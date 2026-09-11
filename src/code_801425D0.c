@@ -3,28 +3,33 @@
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.
  *
- * This object DOES own a .rodata block, 0x80105F74-0x801060E3, even though
- * every function below currently reaches it through extern symbols. The ROM
- * shows the pool: 20.0f, 8.0f, 300.0f, 2^31, 20.0f, a double, 25.0f, then
- * 1.0f, 1.0f and the double 0.1 -- the first-use order of func_80144F0C
- * followed by func_80145298, with two undeduplicated repeats and 0.1 landing
- * at the 4-byte-aligned 0x801060DC. Both are MATCHING_GUIDE's tells for a
- * pool the period assembler built rather than one cc1 emitted. The boundary
- * converges: the cluster references an unbroken run of labels from
- * D_80105F74 to D_801060E0, and nothing outside the cluster references
- * anything inside that range.
+ * This object owns the .rodata block 0x80105F74-0x801060E3, declared in
+ * glover.yaml. The ROM shows an assembler-built pool at its tail: 20.0f,
+ * 8.0f, 300.0f, 2^31, 20.0f, a double, 25.0f, then 1.0f, 1.0f and the
+ * double 0.1 -- the first-use order of func_80144F0C followed by
+ * func_80145298, with two undeduplicated repeats and 0.1 landing at the
+ * 4-byte-aligned 0x801060DC. Both are MATCHING_GUIDE's tells for a pool the
+ * period assembler built rather than one cc1 emitted; fixup_asm.py's
+ * li.s/li.d pooling rule reproduces it once those functions are C with
+ * plain literals. The boundary converges: the cluster references an
+ * unbroken run of labels from D_80105F74 to D_801060E0, and nothing outside
+ * the cluster references anything inside that range.
  *
- * Three of the six functions still in GLOBAL_ASM are blocked on this, not on
- * their C. The 2^31 at 0x801060C0 is emitted by cc1 itself to lower a
- * float->unsigned conversion, so no extern spelling can reproduce it
- * (func_80144F0C stalls at 209/211 without it). And a li.s is a const_double
- * rather than a MEM, so it escapes the unconditional call anti-dependence
- * gcc 2.7's scheduler places on every memory read -- an `extern const f32`
- * load can never be hoisted above a preceding call however it is spelled,
- * which costs func_80142A10 a 4-word shift at 329/415. Emitting the block
- * needs a li.s/li.d pooling rule in tools/fixup_asm.py that does not exist
- * on this branch, so until it does: keep referencing these constants as
- * externs, and keep this object at zero .rodata. */
+ * The block matters to the remaining GLOBAL_ASM functions. The 2^31 at
+ * 0x801060C0 is emitted by cc1 itself to lower a float->unsigned
+ * conversion, so no extern spelling can reproduce it (func_80144F0C stalls
+ * at 209/211 without it). And a li.s is a const_double rather than a MEM,
+ * so it escapes the unconditional call anti-dependence gcc 2.7's scheduler
+ * places on every memory read -- an `extern const f32` load can never be
+ * hoisted above a preceding call however it is spelled, which costs
+ * func_80142A10 a 4-word shift at 329/415.
+ *
+ * Literals belonging to functions that were matched before ownership landed
+ * stay externs (their bytes ride as standalone pragmas below, pinned by
+ * force_not_migration in symbol_addrs.txt); functions decompiled after it
+ * write theirs as plain literals. The block starts at 4 mod 8, so no unit
+ * may emit an .align 3 into it -- symbol_addrs.txt types the two 8-byte
+ * constants as f32 pairs to keep spimdisasm from doing so. */
 
 typedef struct Vec4f {
     /* 0x00 */ f32 x;
@@ -331,6 +336,29 @@ s32  func_80145258(Actor *a);
  * not `f += base`: only that order gives `addu $v0,$v1,$v0`, and with it the
  * ROM's register allocation. Spelled the other way the function scores 49/76.
  */
+/* This object's .rodata starts here (0x80105F74). These literals belong to
+ * functions that are already C and reference them as externs, so the bytes
+ * come from standalone pragmas (force_not_migration in symbol_addrs.txt),
+ * listed in address order ahead of the functions whose migrated chunks
+ * follow them. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F74.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F80.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F8C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F98.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FA4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FBC.s")
+
 s32 func_801425D0(Node **pp, s16 arg) {
     Chunk *c;
     s32 size;
@@ -430,6 +458,13 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80142A10.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_8014308C.s")
+
+/* "NEAR" and the 1.0f after it are referenced from C below as externs, so
+ * their bytes ride as standalone pragmas, kept in the block's address order
+ * (after func_8014308C's "statMtx", before func_80143AFC's floats). */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80106090.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80106098.s")
 
 /* The frame's render-pass driver: opaque list, the 120-slot object array and
  * the wrapped list, then the same three again for the translucent pass, then
