@@ -461,6 +461,31 @@ the only remaining lever would be `volatile`, which is not admissible as a
 codegen device. Read `reorg.c` and `mips.md` before spending a session on a
 delay-slot diff.
 
+**The aliasing register form depends on reference count as well as
+declaration, and a wrapper is indistinguishable from a real member.** Probed
+directly with `cc1-sn0001 -O2 -G0`: a struct-member global referenced *twice*
+in one extended basic block gets `la $reg,SYM+off` into a callee-saved
+register held across calls, then `0($reg)`; a plain scalar keeps `lw SYM` /
+`sw SYM` at every reference; and the same member referenced *once* per block
+goes back to `lui`/`%lo`. A genuine one-field wrapper at offset 0 produces the
+register form too.
+
+Two consequences. First, before concluding that two functions need
+incompatible declarations of one symbol, count their references per extended
+basic block — one declaration can produce both forms. Second, **codegen alone
+cannot tell a one-field wrapper from a real member**, which is precisely why
+a wrapper must be refused on evidence about the object rather than on score.
+That is the trap behind both byte-exact candidates this project has rejected.
+
+**`as -O1` versus `as -O2` changes delay-slot filling, and the harness
+defaults to `-O1`.** gas at `-O2` splits a macro — the `lui`+`sw` of a store
+to a global — so its second half can fill a branch's delay slot, which `-O1`
+leaves unfilled. The Makefile sets the level per TU. `tools/try_match.sh`
+defaults to `-O1`, so on an `as -O2` TU **its score is only a lower bound** and
+a function that links byte-exact can report short: `func_801CC0F4` reads 7/9 at
+`-O1` and is a full match at `-O2`. Pass `AS_OPT=-O2` for such a TU. Check
+`grep ASFLAGS_C Makefile` before trusting any score.
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can
