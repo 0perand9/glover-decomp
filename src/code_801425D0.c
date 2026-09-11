@@ -57,14 +57,23 @@ typedef struct Tri {
     /* 0x00 */ s16 v[3];
 } Tri;
 
+/* One vertex's wave pair. The table is addressed as an array of these, not as
+ * a flat u16 array: func_80144AF8's fix-up loops walk it with a single giv
+ * whose two accesses differ only by the +2 displacement, which is what the
+ * struct spelling gives and the flat spelling does not. */
+typedef struct Wave {
+    /* 0x00 */ u16 a;
+    /* 0x02 */ u16 b;
+} Wave;
+
 typedef struct Mesh {
     /* 0x00 */ s16    count;
     /* 0x02 */ u8     pad02[0x2];
     /* 0x04 */ Vec3f *verts;
     /* 0x08 */ Tri   *tris;
     /* 0x0C */ u8     pad0C[0x4];
-    /* 0x10 */ u16   *wave;
-    /* 0x14 */ u16   *base;
+    /* 0x10 */ Wave  *wave;
+    /* 0x14 */ Wave  *base;
 } Mesh;
 
 /* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
@@ -766,7 +775,120 @@ void func_801437E4(Actor *a) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80143AFC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80144AF8.s")
+/* Clamps the deform mesh's wave table back after func_80144F0C has pushed it.
+ * For each triangle it measures the widest spread of the three vertices' wave
+ * pairs, converts that against the triangle's largest extent in x and in z
+ * (scaled by the actor's unkBC/unkC4 when those are set), adds the resulting
+ * per-vertex step to all three pairs, and walks the three back down again by
+ * the measured spread if any of them crossed 0x7FFF.
+ *
+ * `wv` and `w` walk the same table one triangle apart in time: `wv` is the
+ * read cursor for the triangle being measured and advances in one step, `w`
+ * is the write cursor the update loop leaves pointing past the triangle, so
+ * the fix-up loops address it as w[-1..-3]. Keeping them separate is what
+ * gives the ROM's two loop registers for the reads plus the running one. */
+void func_80144AF8(Actor *a, f32 sx, f32 sz) {
+    Vec3f *p[3];
+    Mdl *mdl;
+    Wave *w;
+    Wave *wv;
+    f32 t;
+    s32 i;
+    s32 j;
+    s32 dx;
+    s32 dz;
+    s32 ax;
+    s32 az;
+    s32 f0;
+    s32 f1;
+    u16 e0;
+    u16 e1;
+    u16 e;
+
+    mdl = a->unkC8->unk0C;
+    w = mdl->unk14->wave;
+    if (w == NULL) {
+        return;
+    }
+    wv = w;
+    for (i = 0; i < mdl->unk14->count; i++) {
+        p[0] = &mdl->unk14->verts[mdl->unk14->tris[i].v[0]];
+        p[1] = &mdl->unk14->verts[mdl->unk14->tris[i].v[1]];
+        p[2] = &mdl->unk14->verts[mdl->unk14->tris[i].v[2]];
+        e0 = abs(wv[0].a - wv[1].a);
+        e = abs(wv[0].a - wv[2].a);
+        if (e > e0) {
+            e0 = e;
+        }
+        e1 = abs(wv[0].b - wv[1].b);
+        e = abs(wv[0].b - wv[2].b);
+        if (e > e1) {
+            e1 = e;
+        }
+        wv += 3;
+        t = p[0]->x - p[1]->x;
+        dx = (0.0f < t) ? (s32)t : (s32)(-t);
+        t = p[0]->x - p[2]->x;
+        ax = (0.0f < t) ? (s32)t : (s32)(-t);
+        if (dx < ax) {
+            dx = ax;
+        }
+        t = p[0]->z - p[1]->z;
+        dz = (0.0f < t) ? (s32)t : (s32)(-t);
+        t = p[0]->z - p[2]->z;
+        az = (0.0f < t) ? (s32)t : (s32)(-t);
+        if (dz < az) {
+            dz = az;
+        }
+        if (a->unkBC != 0.0f) {
+            dx = (s32)((f32)dx * a->unkBC);
+        }
+        if (a->unkC4 != 0.0f) {
+            dz = (s32)((f32)dz * a->unkC4);
+        }
+        if (dz != 0) {
+            ax = (s32)(sx * (f32)e0 / (f32)dz);
+        }
+        if (dx != 0) {
+            az = (s32)(sz * (f32)e1 / (f32)dx);
+        }
+        f0 = 0;
+        f1 = 0;
+        for (j = 0; j < 3; j++) {
+            w->a += ax;
+            if (w->a > 0x7FFF) {
+                f0 = 1;
+            }
+            w->b += az;
+            if (w->b > 0x7FFF) {
+                f1 = 1;
+            }
+            w++;
+        }
+        if (f0 != 0) {
+            if (ax > 0) {
+                for (j = 1; j < 4; j++) {
+                    w[-j].a -= e0;
+                }
+            } else {
+                for (j = 1; j < 4; j++) {
+                    w[-j].a += e0;
+                }
+            }
+        }
+        if (f1 != 0) {
+            if (az > 0) {
+                for (j = 1; j < 4; j++) {
+                    w[-j].b -= e1;
+                }
+            } else {
+                for (j = 1; j < 4; j++) {
+                    w[-j].b += e1;
+                }
+            }
+        }
+    }
+}
 
 /* Animates a deform mesh: for each triangle and each of its three vertices,
  * feeds the vertex through the wave table and accumulates the result into
@@ -774,8 +896,8 @@ void func_801437E4(Actor *a) {
  * pass and the absolute "flow" pass, which rebases each pair off the stored
  * base pair instead of adding to it. */
 void func_80144F0C(Mdl *m) {
-    u16 *wave;
-    u16 *base;
+    Wave *wave;
+    Wave *base;
     s32 i;
     s32 j;
     s32 d;
@@ -788,20 +910,20 @@ void func_80144F0C(Mdl *m) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
                 d = (s32)(func_80149724(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
-                wave[0] += d;
+                wave->a += d;
                 d = (s32)(func_80149724(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
-                wave[1] += d;
-                wave += 2;
+                wave->b += d;
+                wave++;
             }
         }
     } else {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                wave[0] = (u32)((f32)base[0] + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
-                wave[1] = (u32)((f32)base[1] + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
-                wave += 2;
-                base += 2;
+                wave->a = (u32)((f32)base->a + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
+                wave->b = (u32)((f32)base->b + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
+                wave++;
+                base++;
             }
         }
     }
