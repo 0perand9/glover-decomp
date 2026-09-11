@@ -97,9 +97,12 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
 # NOTE: the splat-generated linker script refers to objects as <path>.s.o and
 # <path>.bin.o (extension kept, .o appended), so the rules below must match that
 # naming exactly or the linker will silently drop the input into /DISCARD/.
-C_FILES   := $(shell find src -name '*.c' 2>/dev/null)
-S_FILES   := $(shell find asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
-BIN_FILES := $(shell find assets -name '*.bin' 2>/dev/null)
+# -L follows symlinks: a git worktree symlinks asm/ and assets/ back to the
+# primary checkout (they are generated, so untracked), and plain find would
+# silently descend into nothing and link a ROM with no assembly in it.
+C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
+S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
+BIN_FILES := $(shell find -L assets -name '*.bin' 2>/dev/null)
 O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
              $(foreach f,$(C_FILES),build/$(f).o) \
              $(foreach f,$(BIN_FILES),build/$(f).o)
