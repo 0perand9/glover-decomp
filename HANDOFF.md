@@ -74,15 +74,26 @@ from the same dead batch is still unrecovered.
 
 ## Do these next, in this order
 
-**1. `code_801425D0` rodata ownership.** I briefed an agent that this TU owns
-no rodata; that was **wrong** and cost a whole batch. It does own
-`0x80105F74–0x801060E3`. Evidence: the pool runs in exact first-use order
-across `func_80144F0C` then `func_80145298`, contains two undeduplicated
-repeats, and puts `0.1` at the 4-byte-aligned `0x801060DC`. Declaring it
-unblocks `func_80144F0C` (209/211 — the two words are cc1 emitting a 2^31
-constant to lower a float→unsigned conversion, which has no extern spelling)
-and `func_80142A10` (329/415, length already exact). One agent had the yaml
-declaration in place before dying.
+**1. `code_801425D0` rodata ownership — DONE, merged `92ad715`.** The TU owns
+`0x80105F74–0x801060E3` (evidence: the pool runs in exact first-use order
+across `func_80144F0C` then `func_80145298`, two undeduplicated repeats, `0.1`
+at the 4-byte-aligned `0x801060DC`). The declaration is now on main. It
+unblocks the two functions below, which are the actual next work:
+
+  - **`func_80142A10`** (415 insn, length already exact). An agent got this
+    down to **3 diffs** before a session-limit kill (work lost, not committed):
+    the three diffs were **FP-register assignment for three pooled constants
+    `D_80106074/78/7C` in the `i<3` loop**. That is the pool-ownership /
+    const-hoist signature from MATCHING_GUIDE — with the rodata now owned,
+    revisit whether those three constants want `extern const f32` (hoist into a
+    callee-saved `$f` reg) vs plain `extern f32` (pinned), and match the hoist
+    the ROM actually shows in that loop. This is the closest winnable target.
+  - **`func_80144F0C`** (209/211). The two remaining words are cc1 emitting a
+    2^31 constant to lower a float→unsigned conversion, which has no `extern`
+    spelling. The stale `/tmp/batch/func_80144F0C.c` still reproduces 209/211
+    even with the rodata owned, so ownership did NOT close this gap — it is a
+    codegen-shape problem, possibly a permanent near-miss. Confirm before
+    spending a full session on it.
 
 **2. `func_80186420` (1033 insn, parser).** Untouched, unblocked, the largest
 remaining function.
