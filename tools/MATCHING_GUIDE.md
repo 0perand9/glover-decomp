@@ -187,11 +187,14 @@ near-miss that is exactly one word short around a ternary is this.
 what the ROM has. The same effect appears as `*(p + i)` versus `p[i]`: the
 array form builds one giv per array, the pointer form builds a shared one.
 
-**Extern rodata floats must be declared `const`.** A plain `extern f32 D_x;`
-leaves the load memory-dependent on any intervening store, so loop.c cannot
-hoist it; `extern const f32` sets RTX_UNCHANGING_P and the load moves out of
-the loop into a callee-saved $f register. This has been worth 15+ words in a
-single function.
+**`const` on an extern rodata float means "hoist this".** `extern const f32`
+sets RTX_UNCHANGING_P, which lets the load move above preceding stores and out
+of a loop into a callee-saved $f register; a plain `extern f32` leaves it
+memory-dependent and pinned. Worth 15+ words in one function.
+
+But it is not a blanket rule -- **match the hoist you see in the target.**
+Where the ROM did not hoist the load, `const` is wrong and dropping it is the
+fix. Read whether the target loads inside or outside the loop, then choose.
 
 **Statement order decides address-CSE.** Whether cc1 materialises a symbol
 address into a register (`la $3,X+228; lw $2,0($3)`) or uses the symbolic form
@@ -216,6 +219,25 @@ SImode register (no `andi` ever), but a u8 *parameter* keeps a
 float->unsigned result into it is a plain move. If the target shows that
 pattern, the original had a helper taking u8 parameters -- reproduce it with
 `static __inline`, which this cc1 does inline at -O2.
+
+**Stack-slot assignment at -O2 is two-phase.** BLK-mode locals (arrays,
+structs) get their slots first, in declaration order, each 8-byte aligned with
+the size rounded up to 8. Address-taken *scalars* get slots afterwards, in
+first-use order. A one-element array (`s32 x[1]`) is not BLK-mode and behaves
+as a scalar. Reading the target's frame layout against this rule is the
+fastest way to recover the original's declaration order.
+
+**MEM_IN_STRUCT_P drives aliasing in gcc 2.7.** A varying struct or array
+reference does not conflict with a non-varying non-struct reference, and vice
+versa. So a plain scalar local survives a store through a pointer where an
+array element does not. Declaring a set of spill slots as nine `f32` scalars
+rather than `f32 x[9]` moved one function from 217 to 659 matching words in a
+single edit. The same rule decides which global loads get hoisted across
+pointer stores.
+
+**Chained assignment avoids pointer reloads.** `p->a[i] = p->b = p->c[i] = v;`
+keeps one base register across three float stores; three separate statements
+reload the base each time.
 
 ## Rodata ownership: the governing constraint
 
