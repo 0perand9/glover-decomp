@@ -34,8 +34,11 @@ typedef struct PathPoint {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
     /* 0x08 */ f32 z;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ u8 pad0E[0xA];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u8 pad0E[2];
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ u16 unk14;
+    /* 0x16 */ u16 unk16;
 } PathPoint;
 
 typedef struct Path {
@@ -44,7 +47,9 @@ typedef struct Path {
     /* 0x52 */ u8 pad52[2];
     /* 0x54 */ u8 unk54;
     /* 0x55 */ u8 numPoints;
-    /* 0x56 */ u8 pad56[6];
+    /* 0x56 */ u8 unk56;
+    /* 0x57 */ u8 unk57;
+    /* 0x58 */ s32 unk58;
 } Path;
 
 typedef struct Platform {
@@ -196,6 +201,54 @@ typedef struct Unk82 {
     /* 0x08 */ Actor_80188A5C *unk08;
 } Unk82;
 
+
+typedef struct Spin {
+    /* 0x00 */ u8  pad00[0x5];
+    /* 0x05 */ u8  unk05;
+    /* 0x06 */ u8  pad06[0x16];
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  pad20[0x14];
+    /* 0x34 */ f32 unk34;
+    /* 0x38 */ u8  pad38[0x4];
+    /* 0x3C */ f32 unk3C;
+    /* 0x40 */ u8  pad40[0x20];
+    /* 0x60 */ f32 unk60;
+    /* 0x64 */ u8  pad64[0x4];
+    /* 0x68 */ u8  unk68;
+    /* 0x69 */ u8  unk69;
+    /* 0x6A */ u8  unk6A;
+    /* 0x6B */ u8  pad6B[0x1];
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ u8  pad70[0x28];
+} Spin;
+
+typedef struct Actor_801884A4 {
+    /* 0x000 */ u8 pad000[0x14];
+    /* 0x014 */ s32 unk14;
+    /* 0x018 */ u8 pad018[0x4];
+    /* 0x01C */ s32 unk1C;
+    /* 0x020 */ struct Actor_801884A4 *parent;
+    /* 0x024 */ u8 pad024[0x8];
+    /* 0x02C */ Spin *unk2C;
+    /* 0x030 */ u8 pad030[0x8];
+    /* 0x038 */ Path *unk38;
+    /* 0x03C */ u8 pad03C[0x78];
+    /* 0x0B4 */ Vec3f pos;
+    /* 0x0C0 */ Vec3f prevPos;
+    /* 0x0CC */ u8 pad0CC[0x24];
+    /* 0x0F0 */ s32 unkF0;
+    /* 0x0F4 */ u8 pad0F4[0x48];
+    /* 0x13C */ Orbit orbit;
+} Actor_801884A4;
+
+extern void func_8013FBC0(void *ptr, s32 size);
+extern f32 func_801496C8(f32 arg0);
+extern char D_801090B8[];
+extern char D_801090D0[];
+extern char D_80109420[];
+extern char D_80109454[];
+extern f32 D_801EFCF4;
+
 extern void func_80133900(void *arg0);
 extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 extern void func_80141720(PolyInfo **arg0);
@@ -248,6 +301,8 @@ void func_80181FC4(PathNode *node);
 
 
 
+
+
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_80181FC4(PathNode *node);
@@ -259,6 +314,7 @@ void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
+s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor);
 s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2);
 
 void func_80181FC4(PathNode *node) {
@@ -469,7 +525,131 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801877C0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801884A4.s")
+s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
+    u16 sp18[8];
+    f32 sp28[6];
+    u8 **arg1 = argPtr;
+    Actor_801884A4 *arg2 = actor;
+
+    if (arg0 == 0xC1) {
+        func_801D211C(sp18, *arg1, 6);
+        *arg1 += 6;
+        arg2->orbit.unk3A = sp18[0];
+        arg2->orbit.unk2C = (s16)sp18[1];
+        arg2->orbit.unk34 = (s16)sp18[1];
+        arg2->orbit.unk38 = sp18[2];
+        return 1;
+    }
+    if (arg0 == 0xC2) {
+        func_801D211C(sp18, *arg1, 6);
+        *arg1 += 6;
+        arg2->unk38->points[arg2->unk38->numPoints - 1]->unk16 = sp18[0];
+        arg2->unk38->points[arg2->unk38->numPoints - 1]->unk10 = (s16)sp18[1];
+        arg2->unk38->points[arg2->unk38->numPoints - 1]->unk14 = sp18[2];
+        return 1;
+    }
+    if (arg0 == 0x5E) {
+        if (arg2 != NULL) {
+            if (arg2->unk2C == NULL) {
+                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            } else {
+                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_8013FBC0(arg2->unk2C, 0x98);
+            }
+            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            *arg1 += 4;
+            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            *arg1 += 4;
+            arg2->unk14 |= 0x1000;
+            arg2->unk2C->unk69 = 1;
+            arg2->unk2C->unk05 = 1;
+            arg2->unk2C->unk60 = arg2->unk2C->unk3C =
+                func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
+                                            arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_80109420));
+        }
+        return 1;
+    }
+    if (arg0 == 0x5F) {
+        if (arg2 != NULL) {
+            if (arg2->unk2C == NULL) {
+                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            } else {
+                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_8013FBC0(arg2->unk2C, 0x98);
+            }
+            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            *arg1 += 4;
+            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            *arg1 += 4;
+            func_801D211C(&arg2->unkF0, *arg1, 4);
+            *arg1 += 4;
+            func_801D211C(&arg2->unk2C->unk34, *arg1, 4);
+            *arg1 += 4;
+            if (arg2->unk2C->unk34 != 0.0f) {
+                arg2->unk2C->unk6A = 1;
+            }
+            arg2->unk14 |= 0x3000;
+            arg2->unk2C->unk69 = 1;
+            arg2->unk2C->unk68 = 1;
+            arg2->unk2C->unk05 = 1;
+            arg2->unk2C->unk60 = arg2->unk2C->unk3C =
+                func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
+                                            arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_80109454));
+        }
+        return 1;
+    }
+    if (arg0 == 0xA6) {
+        f32 temp;
+
+        func_801D211C(&arg2->pos, *arg1, 0xC);
+        *arg1 += 0xC;
+        temp = D_801EFCF4;
+        if (arg2->parent != NULL) {
+            arg2->pos.x += arg2->parent->pos.x;
+            arg2->pos.y += arg2->parent->pos.y;
+            arg2->pos.z += arg2->parent->pos.z;
+        }
+        arg2->prevPos = arg2->pos;
+        func_8017D21C((Actor_8018315C *)arg2, temp);
+        return 1;
+    }
+    if (arg0 == 0x6B) {
+        func_801D211C(sp18, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(sp28, *arg1, 0xC);
+        *arg1 += 0xC;
+        func_80182F64((Platform *)arg2, sp28[0], sp28[1], sp28[2], (s16)sp18[0]);
+        return 1;
+    }
+    if (arg0 == 0xA7) {
+        func_801D211C(sp18, *arg1, 2);
+        *arg1 += 2;
+        arg2->unk38->unk57 = sp18[0];
+        arg2->unk38->unk56 = sp18[0];
+        arg2->pos = *(Vec3f *)arg2->unk38->points[(s16)sp18[0]];
+        arg2->prevPos = arg2->pos;
+        arg2->unk38->unk50 = arg2->unk38->points[(s16)sp18[0]]->unk0C;
+        return 1;
+    }
+    if (arg0 == 0x6C) {
+        func_801D211C(&arg2->unk1C, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x6D) {
+        if (arg2->unk38 == NULL) {
+            arg2->unk38 = func_8013FCDC(0x5C, 1, D_80108D34);
+        }
+        func_801D211C(&arg2->unk38->unk58, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     u16 sp18[8];
