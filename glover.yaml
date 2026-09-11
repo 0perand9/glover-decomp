@@ -162,14 +162,20 @@ segments:
       # so strings and floats are referenced as externs. No function in the
       # range contains a jump table, so nothing is blocked by that.
       - [0x0435D0, c, code_801425D0]
-      # The 8 bytes at 0x046678 are the SN object-seam marker between this TU
-      # and code_80145680, the same kind of record as the one at 0x0435C8 that
-      # marks this TU's lower seam. They must live in an asm segment: splat
+      # The 12 bytes at 0x046674 are this TU's .text tail: one word of
+      # alignment padding after the last function, then the 8-byte SN
+      # object-seam marker between this TU and code_80145680 -- the same kind
+      # of record as the one at 0x0435C8 that marks this TU's lower seam. All
+      # of it must live in an asm segment. The marker must, because splat
       # silently DROPS a trailing data symbol that falls at the end of a `c`
       # segment (it emits one .s per function into asm/nonmatchings and data
-      # blobs are not functions), which cost exactly these 8 bytes and shifted
-      # every later symbol down by 8.
-      - [0x046678, asm, main1b2]
+      # blobs are not functions), which cost exactly those 8 bytes and shifted
+      # every later symbol down by 8. The padding word must, because the
+      # linker script uses SUBALIGN(1) and so adds no padding of its own:
+      # while the last function was a GLOBAL_ASM pragma the word rode along
+      # inside its .s, but once that function is C nothing emits it. Same rule
+      # as the lower seam, whose padding stays in main1b.
+      - [0x046674, asm, main1b2]
       - [0x046680, c, code_80145680]
       - [0x047FF4, asm, main2]
       # HUD / sprite-and-bank cluster, 37 functions (vram 0x8014A5C0-0x8014F3F4).

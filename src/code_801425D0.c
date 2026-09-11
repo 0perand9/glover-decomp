@@ -70,6 +70,22 @@ typedef struct Mesh {
 /* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
  * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
  * other, which is what the union spells. */
+/* One keyframe of an animation track: a position (x,y,z) or a quaternion,
+ * plus the tick it lands on. Both tracks share the 0x14-byte stride. */
+typedef struct Key {
+    /* 0x00 */ f32 v[4];
+    /* 0x10 */ s32 t;
+} Key;
+
+typedef struct Anim {
+    /* 0x00 */ u8   pad00[0x10];
+    /* 0x10 */ s16  nPos;
+    /* 0x12 */ s16  nRot;
+    /* 0x14 */ u8   pad14[0xC];
+    /* 0x20 */ Key *pos;
+    /* 0x24 */ Key *rot;
+} Anim;
+
 typedef struct Mdl {
     /* 0x00 */ u8    pad00[0x14];
     /* 0x14 */ Mesh *unk14;
@@ -292,6 +308,7 @@ extern s32     D_801EC8F0;
 extern s32     D_802004E0;
 extern f32     D_801EC8E8;
 extern f32     D_801EC8EC;
+extern u8      D_80290374[];
 extern u8      D_8025D0B0;
 extern s32     D_801EC870;
 extern Vec3fG  D_80269EC0;
@@ -343,6 +360,10 @@ extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
 extern void func_801D2150(void *buf, void *fmt, s32 arg2);
 extern void func_80133900(Actor *a);
 extern f32  func_80149724(f32 phase, f32 arg, s32 table);
+extern void func_80147704(Key *a, Key *b, f32 t, Vec4f *out);
+extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
+extern void func_80148654(f32 *m, u8 *name);
+extern int  abs(int x);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -353,6 +374,7 @@ void func_801431AC(void);
 void func_801437E4(Actor *a);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
 void func_80144F0C(Mdl *m);
+void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
 s32  func_80145258(Actor *a);
 
 /* Relocation pass over one freshly DMA'd object and its two children.
@@ -800,4 +822,88 @@ s32 func_80145258(Actor *a) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80145298.s")
+/* Samples an animation's position and rotation tracks at `t + dt`, wrapping
+ * back to `lo` once the clock passes `lo`..`hi`. Each track is searched for
+ * the first key past the clock; the pair around it is interpolated (linearly
+ * for position, through func_80147704 for the quaternion) and the result is
+ * composed into the matrix func_80148654 publishes. A track with fewer than
+ * two keys just uses its first key. */
+void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
+    Vec4f q;
+    f32 m0[16];
+    f32 m1[16];
+    f32 m2[16];
+    f32 pos[3];
+    f32 px, py, pz;
+    f32 time;
+    f32 frac;
+    s32 d;
+    s16 i0, i1;
+    s32 k;
+
+    i1 = -1;
+    i0 = -1;
+    time = t + dt;
+    if ((f32)hi < time) {
+        time = (f32)lo;
+    }
+    if (o->nPos >= 2) {
+        for (k = 0; k < o->nPos; k++) {
+            if (time < (f32)o->pos[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->pos[i0].t - o->pos[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->pos[i1].t) / frac;
+        } else {
+            i0 = o->nPos - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        pos[0] = o->pos[i1].v[0] + (o->pos[i0].v[0] - o->pos[i1].v[0]) * frac;
+        pos[1] = o->pos[i1].v[1] + (o->pos[i0].v[1] - o->pos[i1].v[1]) * frac;
+        pos[2] = o->pos[i1].v[2] + (o->pos[i0].v[2] - o->pos[i1].v[2]) * frac;
+        px = pos[0];
+        py = pos[1];
+        pz = pos[2];
+    } else {
+        px = o->pos[0].v[0];
+        py = o->pos[0].v[1];
+        pz = o->pos[0].v[2];
+    }
+
+    if (o->nRot >= 2) {
+        i0 = -1;
+        i1 = -1;
+        for (k = 0; k < o->nRot; k++) {
+            if (time < (f32)o->rot[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->rot[i0].t - o->rot[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->rot[i1].t) / frac;
+        } else {
+            i0 = o->nRot - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        func_80147704(&o->rot[i1], &o->rot[i0], frac, &q);
+        func_801484F0(&q, m0);
+    } else {
+        func_801484F0((Vec4f *)o->rot, m0);
+    }
+
+    func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));
+    func_801C5B90(m1, 180.0f, 0.0f, 1.0f, 0.0f);
+    func_801C5580(m0, m1, m0);
+    func_801C5580(m1, m0, m0);
+    func_80148654(m0, D_80290374);
+}
