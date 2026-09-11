@@ -183,6 +183,28 @@ typedef struct Plat {
 } Plat;
 
 
+
+typedef struct BmpHdr {
+    u8 b[0x36];
+} BmpHdr;
+
+extern u16 D_80092030[];
+extern BmpHdr D_80108AA0;
+extern char D_80108AD8[];
+extern char D_80108AE0[];
+extern char D_80108AF4[];
+extern char D_80108B08[];
+extern char D_80108B18[];
+extern char D_80108B20[];
+extern char D_80108B40[];
+extern u8 D_801EC7A8;
+extern s32 D_801EFCBC;
+extern void func_80155A44(char *s);
+extern void func_80155AE4(char *s);
+extern s32 func_8010D4DC(char *name, s32 mode);
+extern void func_8010D728(s32 fd, void *buf, s32 n);
+extern void func_8010D5FC(s32 fd);
+
 extern s32 D_801EFCB8;
 extern char D_80109040[];
 extern char D_8010904C[];
@@ -345,6 +367,7 @@ extern f32   sqrtf(f32);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_80181A40(u8 *buf, u32 count, u32 stride);
+void func_80181B4C(void);
 void func_80181FC4(PathNode *node);
 void func_80182018(Actor *actor);
 void func_80182EB4(Actor_80182EB4 *actor, u8 arg1);
@@ -378,7 +401,53 @@ void func_80181A40(u8 *buf, u32 count, u32 stride) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181B4C.s")
+void func_80181B4C(void) {
+    char name[16];
+    u8 line[320 * 4];
+    BmpHdr hdr;
+    u16 *fb;
+    s32 fd;
+    s32 x;
+    s32 y;
+    s32 i;
+    u16 c;
+    s32 t;
+
+    fb = D_80092030;
+    hdr = D_80108AA0;
+    func_80155A44(D_80108AD8);
+    D_801EC7A8 = 1;
+    func_80139D70(func_801D2150(D_8025D578, D_80108AE0));
+    func_80139D70(func_801D2150(D_8025D578, D_80108AF4));
+    func_801D2150(name, D_80108B08, D_801EFCBC++);
+    fd = func_8010D4DC(name, 0);
+    if (fd == -1) {
+        func_80155AE4(D_80108B18);
+        func_80139D70(func_801D2150(D_8025D578, D_80108B20));
+        return;
+    }
+    func_8010D728(fd, &hdr, 0x36);
+    y = 239;
+    while (y >= 0) {
+        for (x = 0, i = 0; x < 320; x++) {
+            c = fb[y * 320 + x];
+            t = (c >> 1) << 3;
+            line[i] = t;
+            i++;
+            t = (c >> 6) << 3;
+            line[i] = t;
+            i++;
+            t = (c >> 11) << 3;
+            line[i] = t;
+            i++;
+        }
+        y--;
+        func_8010D728(fd, line, 0x3C0);
+    }
+    func_8010D5FC(fd);
+    D_801EC7A8 = 0;
+    func_80155AE4(D_80108B40);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181DC8.s")
 
