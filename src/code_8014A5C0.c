@@ -118,13 +118,20 @@ typedef struct ListB {
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
     /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ u8  pad08[0x10];
+    /* 0x08 */ struct ObjC *unk08; /* parent, when this node is placed relative
+                                    * to another */
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ u8  pad14[4];
     /* 0x18 */ Prim unk18;
     /* 0x30 */ Prim unk30;
     /* 0x48 */ Src *unk48;
     /* 0x4C */ s32 unk4C;
-    /* 0x50 */ s16 unk50;
-    /* 0x52 */ u16 unk52;
+    /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
+                           * cvt.s.w and writes it with sw. func_8014B4A4 wants
+                           * only its low halfword and spells that (u16)unk50,
+                           * which gcc narrows to the big-endian lhu at +2 --
+                           * the same idiom it already uses for (u16)unk4C. */
     /* 0x54 */ s32 unk54;
     /* 0x58 */ s16 unk58;
     /* 0x5A */ s16 unk5A;
@@ -134,7 +141,9 @@ typedef struct ObjC {
     /* 0x5F */ u8  unk5F;
     /* 0x60 */ s16 unk60;
     /* 0x62 */ s16 unk62;
-    /* 0x64 */ u8  pad64[8];
+    /* 0x64 */ s16 unk64;
+    /* 0x66 */ s16 unk66;
+    /* 0x68 */ s32 unk68;
     /* 0x6C */ u8  unk6C;
     /* 0x6D */ u8  unk6D;
     /* 0x6E */ u8  unk6E;
@@ -263,6 +272,18 @@ extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_8025D0C0;
 extern s32 D_802004E0;
+extern s32 D_801ED638;
+/* The camera eye and target. Six separate f32 scalars rather than two Vec3f:
+ * as structs, loop-invariant motion hoists the two base addresses into
+ * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
+ * the lui/%lo symbolic form on every load. */
+extern f32 D_8028F914;
+extern f32 D_8028F918;
+extern f32 D_8028F91C;
+extern f32 D_8028F958;
+extern f32 D_8028FA00;
+extern f32 D_8028FA04;
+extern f32 D_8028FA08;
 extern Entry *D_801ED62C;
 extern Entry *D_801ED630;
 extern Entry *D_801ED634;
@@ -311,6 +332,8 @@ extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void func_801C5398(u8 *arg0, f32 *arg1);
 extern f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
+extern void func_80149568(Vec3f *arg0);
+extern f32  func_80147460(f32 y, f32 x);
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
@@ -693,7 +716,7 @@ void func_8014B4A4(ObjC *n) {
     g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
     g = D_80202240++;
     g->w0 = 0xBD000000;
-    g->w1 = ((u16)n->unk4C << 16) | n->unk52;
+    g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
 
     if (n->unk62 != 0) {
         func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
@@ -709,12 +732,12 @@ void func_8014B4A4(ObjC *n) {
             if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
                 g = D_80202240++;
                 g->w0 = 0xBD000000;
-                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | n->unk52;
+                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
             }
         } else if (n->unk4C > 0) {
             g = D_80202240++;
             g->w0 = 0xBD000000;
-            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | n->unk52;
+            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
         }
     }
 }
@@ -829,7 +852,94 @@ void func_8014BE1C(ObjA *arg0) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C6B0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014CF98.s")
+/* Per-frame placement pass over the ListC chain. A node with unk62 set is a
+ * cylindrical scroller: its horizontal position comes from the bearing of the
+ * camera-to-target vector, wrapped into +-one strip width, and its vertical
+ * position from the camera pitch vector rotated by D_8028F958, clamped so it
+ * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
+ * relative to the parent's already-computed unk68/unk50 and culled against the
+ * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
+ *
+ * The float constants are written as plain literals because this object owns
+ * its own .rodata block (ROM 0x7434..0x75F4); as externs they become MEMs and
+ * the global allocator ranks them differently. 3.141592654 is a double, hence
+ * the cvt.d.s / div.d / cvt.s.d around the divide. */
+void func_8014CF98(void) {
+    u8 sp10[0x40];
+    f32 sp50[16];
+    Vec3f sp90;
+    Vec3f spA0;
+    ObjC *n;
+    ObjC *par;
+    s32 hw;
+    s32 hh;
+    f32 x;
+    f32 y;
+    f32 t;
+
+    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp50);
+    func_801C5398(sp10, sp50);
+
+    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+        if (n->unk62 != 0) {
+            sp90.x = D_8028FA00 - D_8028F914;
+            sp90.y = D_8028FA04 - D_8028F918;
+            sp90.z = D_8028FA08 - D_8028F91C;
+            func_80149568(&sp90);
+            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            x = -(func_80147460(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
+            n->unk68 = x + hw * n->unk62;
+            while (x < -(hw << 1)) {
+                x = x + (hw << 1);
+            }
+            while (x > (hw << 1)) {
+                x = x - (hw << 1);
+            }
+            spA0.x = 0.0f;
+            spA0.z = 500.0f;
+            func_801490AC(&spA0, &spA0, D_8028F958);
+            t = (spA0.x + n->unk66) / 2.0f + 136.0f;
+            y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
+        } else if (n->unk08 == NULL) {
+            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            x = hw;
+            y = hh;
+        } else {
+            par = n->unk08;
+            hw = (par->unk48->unk0C * par->unk58) >> 9;
+            hw = hw * par->unk62;
+            x = par->unk68 + n->unk0C * 4.0f;
+            if (x > hw) {
+                x = x - hw * 2;
+            }
+            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            if (x - hw > 1280.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+            if (x + hw < 0.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            y = par->unk50 + n->unk10 * 4.0f;
+            if (y - hh > 960.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+            if (y + hh < 0.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+        }
+        n->unk60 = 1;
+        n->unk4C = (s32)x - hw;
+        n->unk50 = (s32)y - hh;
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D3AC.s")
 
