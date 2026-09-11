@@ -66,6 +66,24 @@ typedef struct Sprite {
     /* 0x38 */ u8  pad38[0xC];
 } Sprite; /* 0x44 */
 
+typedef f32 Mtx4[4][4];
+
+/* Exactly the layout src/code_801425D0.c already recovered and uses. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+typedef struct Vec3f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3f;
+
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
  * head + sizeof(element), so it is a member of the same object as the head --
@@ -73,15 +91,22 @@ typedef struct Sprite {
  * The distinction is load-bearing, not cosmetic: a plain scalar counter is a
  * non-struct reference, which gcc 2.7's MEM_IN_STRUCT_P rule lets float above
  * the neighbouring link stores. As a member it stays where the ROM has it. */
-
 typedef struct ObjA {
     /* 0x00 */ struct ObjA *next;
     /* 0x04 */ struct ObjA *prev;
-    /* 0x08 */ u8 pad08[0x14];
+    /* 0x08 */ Src *unk08;
+    /* 0x0C */ Vec3f unk0C;      /* world position */
+    /* 0x18 */ s16 unk18;        /* on-screen half-extents */
+    /* 0x1A */ s16 unk1A;
     /* 0x1C */ u8 unk1C;
-    /* 0x1D */ u8 pad1D[4];
+    /* 0x1D */ u8 unk1D;         /* the four prim-colour bytes */
+    /* 0x1E */ u8 unk1E;
+    /* 0x1F */ u8 unk1F;
+    /* 0x20 */ u8 unk20;
     /* 0x21 */ u8 unk21;
-    /* 0x22 */ u8 pad22[7];
+    /* 0x22 */ s8 unk22;         /* lb, so signed */
+    /* 0x23 */ s8 unk23;
+    /* 0x24 */ u8 pad24[5];
     /* 0x29 */ u8 unk29;
     /* 0x2A */ u8 pad2A[0xE];
 } ObjA; /* 0x38 */
@@ -90,7 +115,7 @@ typedef struct ListA {
     /* 0x00 */ ObjA head;
     /* 0x38 */ s32 count;
     /* 0x3C */ s32 unk3C;
-    /* 0x40 */ s32 unk40;
+    /* 0x40 */ Src *unk40;
 } ListA;
 
 typedef struct ObjB {
@@ -255,11 +280,6 @@ typedef struct Actor {
     /* 0xAC */ u8    padAC[0x34];
 } Actor; /* 0xE0 */
 
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
 
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
@@ -300,6 +320,17 @@ extern u8 *D_80269F3C;
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_801ED638;
+extern Fog D_801ED400;
+extern s16 D_801EC7DA;
+extern s16 D_801EC7DC;
+extern s16 D_801EC7DE;
+/* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
+extern s16 D_80202270;
+extern s16 D_80202272;
+extern s16 D_80202274;
+extern s16 D_80202278;
+extern s16 D_8020227A;
+extern s16 D_8020227C;
 /* The camera eye and target. Six separate f32 scalars rather than two Vec3f:
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
@@ -322,7 +353,7 @@ extern u8  D_801ED430[];
 extern u8  D_801ED4A8[];
 extern u8  D_801ED4C0[];
 extern u8  D_801ED538[];
-extern u8  D_8028DC88[];
+extern Mtx4 D_8028DC88;
 extern u8  D_8025D578[];
 
 extern char D_80106464[];
@@ -357,9 +388,12 @@ extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 /* Rotates src about Y by -angle into dst; the two may be the same vector. The
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
 extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
-extern void func_801C5398(u8 *arg0, f32 *arg1);
+extern void func_801C5398(Mtx4 arg0, f32 *arg1);
 extern f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
 extern void func_80149568(Vec3f *arg0);
+extern f32  sqrtf(f32 arg0);
+/* Returns the squared distance between the two points. */
+extern f32  func_80148EBC(f32 *arg0, f32 *arg1);
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_8013CEEC(void);
 extern void func_8013A284(void);
@@ -375,6 +409,7 @@ void func_8014B8F8(ObjA *arg0);
 void func_8014C054(ObjA *arg0);
 void func_8014ED9C(Slot *arg0);
 void func_8014D66C(void);
+void func_8014C6B0(Gfx **arg0, ObjA *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 /* Returns the slot it claimed, or NULL when all 40 are busy. */
 Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
@@ -881,7 +916,119 @@ void func_8014BE1C(ObjA *arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C054.s")
+/* Projects one billboard, culls it against the near/far radii, the frustum and
+ * the screen rectangle, then emits its prim/fog colour and hands the rest to
+ * func_8014C6B0.
+ *
+ * Two shapes here are load-bearing rather than cosmetic. The fade is clamped
+ * with a conditional expression because the ROM keeps the unclamped value and
+ * the clamped one in separate registers (`mov.s $f24,$f4` ahead of the branch),
+ * which `if (a < 0.0f) a = 0.0f;` on a single variable does not produce. And
+ * the two texture scales start from a copy of one another: spelled as two
+ * independent `((s32)(d * D_801EC7DE) << 8) / ...` expressions cse folds the
+ * two shifts into one and the function comes out a word short. */
+void func_8014C054(ObjA *arg0) {
+    f32 d;
+    f32 pw;
+    f32 sx;
+    f32 sy;
+    f32 sz;
+    f32 a;
+    f32 t;
+    s32 w;
+    s32 h;
+    s32 sscale;
+    s32 tscale;
+
+    if (arg0->unk08 == NULL) {
+        return;
+    }
+    if (arg0->unk18 == 0) {
+        return;
+    }
+    if (arg0->unk1A == 0) {
+        return;
+    }
+
+    d = func_80148EBC(&D_8028F914, &arg0->unk0C.x);
+    if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
+        return;
+    }
+    if (d < (f32)(D_801EC7DC * D_801EC7DC)) {
+        return;
+    }
+
+    pw = D_8028DC88[0][3] * arg0->unk0C.x + D_8028DC88[1][3] * arg0->unk0C.y + D_8028DC88[2][3] * arg0->unk0C.z + D_8028DC88[3][3];
+    if (pw <= 0.0f) {
+        return;
+    }
+    sz = D_8028DC88[0][2] * arg0->unk0C.x + D_8028DC88[1][2] * arg0->unk0C.y + D_8028DC88[2][2] * arg0->unk0C.z + D_8028DC88[3][2];
+    if (sz < 0.0f) {
+        return;
+    }
+    sx = D_8028DC88[0][0] * arg0->unk0C.x + D_8028DC88[1][0] * arg0->unk0C.y + D_8028DC88[2][0] * arg0->unk0C.z + D_8028DC88[3][0];
+    sx = sx * D_80202270 / pw + D_80202278;
+    sz = (sz * D_80202274 / pw + D_8020227C) * 32.0f;
+    sy = D_8028DC88[0][1] * arg0->unk0C.x + D_8028DC88[1][1] * arg0->unk0C.y + D_8028DC88[2][1] * arg0->unk0C.z + D_8028DC88[3][1];
+    sy = sy * D_80202272 / pw + D_8020227A;
+
+    t = (sz - 16360.0f) / 16360.0f * D_8028DCC8 + 255.0f - D_8028DCC8;
+    a = (t < 0.0f) ? 0.0f : t;
+    if (a >= 255.0f) {
+        return;
+    }
+
+    sy = 960.0f - sy;
+    d = sqrtf(d);
+
+    w = arg0->unk18 * 33;
+    sx = sx + (f32)((arg0->unk22 * w) << 4) / (d * D_801EC7DE);
+    if (sx > 1280.0f) {
+        return;
+    }
+    if (sx + (f32)((arg0->unk08->unk0C * w) << 4) / (d * D_801EC7DE) <= 0.0f) {
+        return;
+    }
+    h = arg0->unk1A * 33;
+    sy = sy + (f32)((arg0->unk23 * h) << 4) / (d * D_801EC7DE);
+    if (sy > 960.0f) {
+        return;
+    }
+    if (sy + (f32)((arg0->unk08->unk0E * h) << 4) / (d * D_801EC7DE) <= 0.0f) {
+        return;
+    }
+
+    if (D_802892D8.unk3C == 0 && (arg0->unk21 & 1)) {
+        D_802892D8.unk3C = 1;
+        if (D_801ED403 != 0) {
+            Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
+        } else {
+            Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00504B50;
+        }
+    }
+    if (D_801ED403 != 0) {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xF8000000;
+        g->w1 = (D_801ED400.r << 24) | (D_801ED400.g << 16) | (D_801ED400.b << 8) | ((u32)a & 0xFF);
+    }
+    {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xFA000000;
+        g->w1 = (arg0->unk1D << 24) | (arg0->unk1E << 16) | (arg0->unk1F << 8) | arg0->unk20;
+    }
+    sscale = (s32)(d * D_801EC7DE);
+    tscale = sscale;
+    sscale = (sscale << 8) / (arg0->unk18 * 33);
+    tscale = (tscale << 8) / (arg0->unk1A * 33);
+    func_8014C6B0(&D_80202240, arg0, sx, sy, (s32)sz, sscale, tscale);
+    {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xE7000000;
+        g->w1 = 0;
+    }
+    D_802892D8.unk40 = arg0->unk08;
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C6B0.s")
 
