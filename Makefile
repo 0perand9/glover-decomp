@@ -164,6 +164,14 @@ build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
 build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# -O2, verified rather than inferred from the neighbours: the 33 functions
+# below 0x801425D0 all build an $fp frame and spill their arguments, and not
+# one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They
+# keep values in $s0-$s3 and $f20-$f25 across calls, fill delay slots, and
+# hoist loads above the stack-pointer adjustment -- none of which SN cc1 does
+# at -O0. Assembler stays -O1 so gas neither fills nor swaps on its own.
+build/src/code_801425D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
