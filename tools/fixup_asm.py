@@ -103,6 +103,22 @@ LI_FP = re.compile(r'^(\s*)(li\.s|li\.d)\s+\$f(\d+),\s*(\S+)\s*$')
 ENT = re.compile(r'^\s*\.ent\s+(\S+)')
 END = re.compile(r'^\s*\.end\s+(\S+)')
 
+# 7. hazard nop between a floating multiply and a dependent floating multiply
+#
+# The VR4300 cannot forward a multiply result straight into the next multiply,
+# so the period assembler padded the pair. Every other dependent FP-arithmetic
+# pair issues back-to-back, which is why this is a rule about mul->mul and not
+# about FP latency in general. Counted over the ROM's .text, classifying every
+# dependent pair of add/sub/mul/div by opcode:
+#
+#     mul.s -> mul.s   21 with a nop, 0 back-to-back
+#     mul.d -> mul.d    5 with a nop, 0 back-to-back
+#     everything else   0 with a nop, 793 back-to-back
+#
+# (one lone add.d -> mul.d at 0x801CA9D8 carries a nop against 10 that do not;
+# that pair is left alone.)
+FMUL = re.compile(r'^\s*mul\.([sd])\s+\$f(\d+),\s*\$f(\d+),\s*\$f(\d+)\s*$')
+
 
 def bump(offset):
     """Return the operand text for offset+4, numeric or %lo(sym) form."""
@@ -144,6 +160,35 @@ def fixup(src, dst):
             n_fp += 1
         hazard.append(line)
     lines = hazard
+
+    # Pass 1b: insert the VR4300 hazard nop between a floating multiply and a
+    # dependent floating multiply. As above the nop is emitted inside an
+    # explicit .set noreorder, because "as -O1" deletes a nop it believes the
+    # hardware interlocks.
+    want_nop = set()
+    for i, line in enumerate(lines):
+        m = FMUL.match(line.rstrip("\n"))
+        if not m:
+            continue
+        fmt, fd = m.group(1), m.group(2)
+        j = i + 1
+        while j < len(lines) and SKIPPABLE.match(lines[j]):
+            j += 1
+        if j >= len(lines):
+            continue
+        m2 = FMUL.match(lines[j].rstrip("\n"))
+        if m2 and m2.group(1) == fmt and fd in (m2.group(3), m2.group(4)):
+            want_nop.add(j)
+    if want_nop:
+        hazard = []
+        for i, line in enumerate(lines):
+            if i in want_nop:
+                hazard.append("\t.set\tnoreorder\n")
+                hazard.append("\tnop\n")
+                hazard.append("\t.set\treorder\n")
+                n_fp += 1
+            hazard.append(line)
+        lines = hazard
 
     # Pass 2: give every li.s/li.d a .rdata pool entry, and emit each
     # function's pool immediately ahead of its .ent.
