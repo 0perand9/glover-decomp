@@ -1,10 +1,8 @@
 #include "common.h"
 
-/* Model/actor asset-loading cluster, vram 0x801425D0-0x80145674, -O2 -G0.
- * This object owns no .rodata, so every string, float and double it uses is
- * referenced as an extern symbol. */
-
-typedef struct Model Model;
+/* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
+ * 0x80145674, -O2 -G0. This object owns no .rodata, so every string, float
+ * and double it uses is referenced as an extern symbol. */
 
 typedef struct Vec4f {
     /* 0x00 */ f32 x;
@@ -13,10 +11,51 @@ typedef struct Vec4f {
     /* 0x0C */ f32 w;
 } Vec4f;
 
+typedef struct Gfx {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Gfx;
+
+/* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
+ * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
+ * other, which is what the union spells. */
+typedef struct Mdl {
+    /* 0x00 */ u8 pad00[0x30];
+    /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
+} Mdl;
+
+typedef struct Skel {
+    /* 0x00 */ u8   pad00[0xC];
+    /* 0x0C */ Mdl *unk0C;
+} Skel;
+
+typedef struct Anim {
+    /* 0x00 */ u8    pad00[0x2];
+    /* 0x02 */ s8    unk02;
+    /* 0x03 */ u8    pad03[0xD];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ u8    pad1C[0x4];
+    /* 0x20 */ Vec4f unk20;
+} Anim;
+
+typedef struct Morph {
+    /* 0x00 */ u8  pad00[0x48];
+    /* 0x48 */ s32 unk48;
+    /* 0x4C */ f32 unk4C;
+} Morph;
+
+/* The draw/load view of an actor. func_801431AC walks the same objects
+ * through the `Obj` view below; the two deliberately disagree at 0x18, which
+ * the render pass stores as an s32 and the culling test reads as an f32. */
 typedef struct Actor {
     /* 0x00 */ u8    pad00[0x18];
     /* 0x18 */ f32   unk18;
-    /* 0x1C */ u8    pad1C[0x14];
+    /* 0x1C */ s32   unk1C;
+    /* 0x20 */ u8    pad20[0x6];
+    /* 0x26 */ s16   unk26;
+    /* 0x28 */ u8    pad28[0x8];
     /* 0x30 */ f32   unk30;
     /* 0x34 */ f32   unk34;
     /* 0x38 */ f32   unk38;
@@ -27,8 +66,50 @@ typedef struct Actor {
     /* 0xBC */ f32   unkBC;
     /* 0xC0 */ f32   unkC0;
     /* 0xC4 */ f32   unkC4;
-    /* 0xC8 */ Model *unkC8;
+    /* 0xC8 */ Skel *unkC8;
+    /* 0xCC */ u8    padCC[0x8];
+    /* 0xD4 */ Anim *unkD4;
+    /* 0xD8 */ u8    padD8[0x4];
+    /* 0xDC */ Morph *unkDC;
 } Actor;
+
+/* The render-list view of the same objects: intrusive prev/next links and
+ * the 120-slot array's live flag. */
+typedef struct Obj {
+    /* 0x00 */ u8 pad00[0x10];
+    /* 0x10 */ struct Obj *unk10;
+    /* 0x14 */ struct Obj *unk14;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ u8 pad1C[0xB];
+    /* 0x27 */ u8 unk27;
+    /* 0x28 */ u8 pad28[0xA0];
+    /* 0xC8 */ Skel *unkC8;
+    /* 0xCC */ u8 padCC[0x18];
+    /* 0xE4 */ union { u32 w; u8 b; } unkE4;
+    /* 0xE8 */ u8 padE8[0x38];
+} Obj;
+
+typedef struct Obj2 {
+    /* 0x00 */ struct Obj2 *unk00;
+    /* 0x04 */ u8  pad04[0x14];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ u8  pad1C[0x18];
+    /* 0x34 */ u8  unk34[4];
+} Obj2;
+
+typedef struct Wrap {
+    /* 0x00 */ struct Wrap *unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ Obj unk08;
+} Wrap;
+
+typedef struct List2 { Obj2 *next; } List2;
+typedef struct ListW { struct Wrap *next; } ListW;
+
+typedef struct Elem {
+    /* 0x000 */ s16 unk00;
+    /* 0x002 */ u8  pad02[0x2FE];
+} Elem;
 
 /* The relocatable object the loader walks in func_801425D0: an s32 byte size
  * followed by the node itself, so the next object starts `size` bytes on. */
@@ -58,20 +139,109 @@ typedef struct Chunk {
     /* 0x04 */ Node node;
 } Chunk;
 
-extern Chunk *D_80269F68;
-extern Node  *D_8026A140;
-extern Vec4f  D_801ED3D0;
-extern f32    D_80105FBC;
-extern s16    D_801EC7DA;
+/* Three globals that have to be one struct, not three scalars. As separate
+ * scalars gcc 2.7 proves the loads cannot alias the neighbouring struct
+ * stores and hoists them; as struct members MEM_IN_STRUCT_P pins them where
+ * the ROM has them. The same rule applies to the fog block below. */
+typedef struct Vec3fG {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ f32 unk08;
+} Vec3fG;
+
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+extern Chunk  *D_80269F68;
+extern Node   *D_8026A140;
+extern Vec4f   D_801ED3D0;
+extern f32     D_80105FBC;
+extern f32     D_80106098;
+extern s16     D_801EC7DA;
+
+extern u8      D_80106090[];
+extern u8      D_8028F914[];
+extern u8      D_8029F5C9;
+extern List2   D_8026A148;
+/* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
+ * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
+ * CSE, which only fires when the addresses share one symbol. */
+extern Obj     D_80269F70;
+extern u8      D_801EC7F4;
+extern s32     D_801EC86C;
+extern u8      D_801EC7E6;
+extern u8      D_801EC866;
+extern u8      D_801EC7D1;
+extern u8      D_801EC7D2;
+extern u8      D_801EC7EB;
+extern u8      D_801EC7E4;
+extern u8      D_801EC7EC;
+extern u8      D_801E7530;
+extern s32     D_801EC860;
+extern u8      D_80263AC0[];
+extern u8     *D_80269F3C;
+extern Fog     D_801ED400;
+extern Gfx    *D_80202240;
+extern Obj     D_802A2000[];
+extern ListW   D_8029F210;
+extern s32     D_80289310;
+extern Obj    *D_80269F40[];
+extern Elem    D_8029999C[];
+extern Vec3fG  D_80263AB0;
+extern s32     D_80263ABC;
+extern u8      D_801EC87C;
+extern u8      D_8026A144;
+extern u8      D_8025D0B0;
+extern s32     D_801EC870;
+extern Vec3fG  D_80269EC0;
+extern s32     D_801EC868;
+extern Actor  *D_80269F38;
+extern s16     D_801EC87A;
 
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(Model **dst, s32 handle, u8 *name, s32 arg3);
+extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
+extern void func_801804A0(s32, u8 *);
+extern void func_80180534(s32);
+extern void func_801B3D60(void);
+extern f32  func_80148EBC(u8 *, u8 *);
+extern void func_8015C7C4(Obj2 *);
+extern void func_8013CEEC(void);
+extern void func_8013A874(void);
+extern void func_8013A284(void);
+extern void func_8013A1F4(void);
+extern void func_80189224(Obj *);
+extern void *func_8014BB90(void);
+extern void func_8014BE1C(void *);
+extern void func_801A8794(void);
+extern void func_801A7AC4(u8);
+extern void func_801A7B8C(void);
+extern void func_801A6C24(void);
+extern void func_80189C9C(void);
+extern void func_801BB0A4(void);
+extern void func_8013A6B0(void);
+extern void func_8013D624(s32, s32);
+extern void func_80133BD0(Actor *a);
+extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
+extern void func_80149834(f32 *m);
+extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
+extern void func_801484F0(Vec4f *q, f32 *m);
+extern void func_801C5580(f32 *d, f32 *a, f32 *b);
+extern void func_801498CC(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
 void func_80142700(Actor *actor, s32 arg1);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void func_801431AC(void);
+void func_801437E4(Actor *a);
+void func_80143AFC(void *p, f32 v, s32 c, s32 d);
 s32  func_80145258(Actor *a);
 
 /* Relocation pass over one freshly DMA'd object and its two children.
@@ -139,9 +309,249 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_8014308C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_801431AC.s")
+/* The frame's render-pass driver: opaque list, the 120-slot object array and
+ * the wrapped list, then the same three again for the translucent pass, then
+ * the reflection pass, then the sorted list. Emits the fog colour and
+ * fog-position commands around the first pass and closes with a pipe sync and
+ * a cycle-type SETOTHERMODE_H.
+ *
+ * Each display-list site needs its own Gfx * local. Reusing one across the
+ * three blocks makes cc1 insert a `move` at two of them.
+ *
+ * The two list walks load through a local head pointer but compare against
+ * the constant address of the list head. Spelling the initialiser as the
+ * global directly gives a symbolic lw plus a second address materialisation
+ * (one word too many); routing the comparison through the pointer too
+ * coalesces them (one word too few). The ROM has the mix. */
+void func_801431AC(void) {
+    Obj *q;
+    Obj2 *p;
+    Wrap *w;
+    Gfx *g;
+    Gfx *g2;
+    Gfx *g3;
+    List2 *l2;
+    ListW *lw;
+    Mdl *m;
+    u16 fl;
+    void *sp;
+    s32 i;
+    s32 d;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_801437E4.s")
+    func_801804A0(3, D_80106090);
+    if (D_8029F5C9 != 0) {
+        func_801B3D60();
+    }
+    D_80269F70.unkE4.w = 0;
+    D_80269F70.unk14 = &D_80269F70;
+    D_80269F70.unk10 = &D_80269F70;
+    l2 = &D_8026A148;
+    for (p = l2->next; p != (Obj2 *)&D_8026A148; p = p->unk00) {
+        p->unk18 = func_80148EBC(p->unk34, D_8028F914);
+        func_8015C7C4(p);
+    }
+    func_80180534(3);
+    D_801EC86C = 0;
+    D_801EC7E6 = 1;
+    D_801EC866 = 0;
+    D_80269F3C = D_80263AC0 + D_801EC7F4 * 12800;
+    func_801804A0(3, D_80106090);
+    D_801EC7EB = D_801EC7D1;
+    func_8013CEEC();
+    func_8013A874();
+    func_8013A284();
+    func_8013A1F4();
+    if (D_801ED400.enable != 0) {
+        g = D_80202240++;
+        g->w0 = 0xF8000000;
+        g->w1 = ((u32)D_801ED400.r << 24) | ((u32)D_801ED400.g << 16) | ((u32)D_801ED400.b << 8) | 0xFF;
+        g2 = D_80202240++;
+        g2->w0 = 0xBC000008;
+        d = D_801ED400.max - D_801ED400.min;
+        g2->w1 = ((128000 / d) << 16) | (((500 - D_801ED400.min) * 256 / d) & 0xFFFF);
+    }
+    for (q = D_80269F70.unk10; q != &D_80269F70; q = q->unk10) {
+        m = q->unkC8->unk0C;
+        if ((m->flags.w & 0x82) == 0) {
+            if ((m->flags.h.h32 & 8) == 0) {
+                func_80189224(q);
+            }
+            func_801437E4(q);
+        }
+    }
+    for (i = 0; i < 120; i++) {
+        if (D_802A2000[i].unkE4.b != 0 && D_802A2000[i].unkC8 != 0) {
+            func_80189224(&D_802A2000[i]);
+            func_801437E4(&D_802A2000[i]);
+        }
+    }
+    lw = &D_8029F210;
+    for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
+        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) == 0) {
+            func_80189224(&w->unk08);
+            func_801437E4(&w->unk08);
+        }
+    }
+    if (D_80289310 != 0) {
+        sp = func_8014BB90();
+        D_801EC7EB = D_801EC7D1;
+        g3 = D_80202240++;
+        g3->w0 = 0xE7000000;
+        g3->w1 = 0;
+        func_8013CEEC();
+        func_8013A874();
+        func_8013A284();
+        func_8013A1F4();
+    }
+    for (q = D_80269F70.unk14; q != &D_80269F70; q = q->unk14) {
+        m = q->unkC8->unk0C;
+        if ((m->flags.w & 0x82) == 2) {
+            if ((m->flags.h.h32 & 8) == 0) {
+                func_80189224(q);
+            }
+            func_801437E4(q);
+        }
+    }
+    lw = &D_8029F210;
+    for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
+        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) != 0) {
+            func_80189224(&w->unk08);
+            func_801437E4(&w->unk08);
+        }
+    }
+    if (D_80289310 != 0) {
+        func_8014BE1C(sp);
+    }
+    if (D_801E7530 >= 4 && D_801E7530 <= 5) {
+        func_801A8794();
+        D_801EC7E4 = 1;
+        for (q = D_80269F70.unk10; q != &D_80269F70; q = q->unk10) {
+            fl = q->unkC8->unk0C->flags.h.h32;
+            if ((fl & 0x80) != 0) {
+                if ((fl & 8) == 0) {
+                    func_80189224(q);
+                }
+                func_801A7AC4(q->unk27);
+                func_801437E4(q);
+            }
+        }
+        D_801EC7E4 = 0;
+        D_801EC7EC = 1;
+        func_801A7B8C();
+        func_801A6C24();
+        func_80189C9C();
+        func_801BB0A4();
+        D_801EC7EC = 0;
+    }
+    func_8013A6B0();
+    D_801EC866 = 1;
+    func_8013A874();
+    for (i = 0; i < D_801EC860; i++) {
+        D_80269F40[i]->unk18 = 0;
+        if ((D_80269F40[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
+            func_80189224(D_80269F40[i]);
+        }
+        func_801437E4(D_80269F40[i]);
+    }
+    func_8013D624(0, 0);
+    func_80180534(3);
+    g = D_80202240++;
+    g->w0 = 0xE7000000;
+    g->w1 = 0;
+    g = D_80202240++;
+    g->w0 = 0xBA001402;
+    g->w1 = 0;
+}
+
+/* Draw one actor: build its transform, push the animation blend matrices,
+ * then hand the model to func_80143AFC and pop back.
+ *
+ * Three spellings decided this one. The `t` temp is needed because
+ * `D_80263ABC = a->unk1C` followed by `if (a->unk1C != 0)` emits two loads
+ * where the ROM has one. D_80263AB0 and D_80269EC0 must be struct members
+ * rather than scalars so their accesses conflict with the actor's under
+ * MEM_IN_STRUCT_P, which is what pins the ROM's load/store interleave; as
+ * scalars the scheduler hoists all three loads to the top of the block. And
+ * the D_80269EC0 stores are chained so they come out EC8, EC4, EC0 off a
+ * single load, as the ROM has them.
+ *
+ * The frame is 0xF8: 0x10 of outgoing args, then m0/m1/m2 at sp+0x10, +0x50
+ * and +0x90 and the quaternion at +0xD0. cc1 lays BLKmode locals out in
+ * declaration order at -O2, so that order is what reproduces the layout. */
+void func_801437E4(Actor *a) {
+    f32 m0[16];
+    f32 m1[16];
+    f32 m2[16];
+    Vec4f q;
+    f32 val;
+    Anim *p;
+    s32 t;
+
+    val = 0.0f;
+    t = a->unk1C;
+    D_80263ABC = t;
+    if (t != 0 && D_801EC87C == 0) {
+        D_8026A144 = 1;
+    } else {
+        D_8026A144 = 0;
+    }
+    /* Written as one short-circuit test, not nested ifs, because
+     * tools/asm_processor.py locates a compiled function's definition by the
+     * first line matching "name(" that does not end in a semicolon -- a call
+     * in an `if` condition looks exactly like a definition to it, and the
+     * function then gets emitted here instead of at its real position. See
+     * the note in the commit message. */
+    if (D_801EC866 == 0 && func_80145258(a) == 0) return;
+    if (D_801EC7D2 == 0 && D_8025D0B0 != 0) {
+        p = a->unkD4;
+        if (p == NULL || p->unk02 == -1 || D_8029999C[p->unk02].unk00 == 0) {
+            func_80133BD0(a);
+        }
+    }
+    if (a->unk26 == 0) {
+        return;
+    }
+    D_801EC870 = 0;
+    if (D_801EC87C == 1 || D_8026A144 == 0) {
+        func_801C61A0(m2, a->unk34, a->unk38, a->unk3C);
+        func_80149834(m2);
+        p = a->unkD4;
+        if (p != NULL && p->unk18 != 0.0f) {
+            func_801C5F20(m1, p->unk10, p->unk14, p->unk10);
+            func_801484F0(&a->unkD4->unk20, m0);
+            func_801C5580(m1, m0, m1);
+            func_80149834(m1);
+            q = a->unkD4->unk20;
+            q.w = -q.w;
+            func_801484F0(&q, m2);
+            func_80149834(m2);
+        }
+        func_801484F0(&a->unk9C, m0);
+        func_80149834(m0);
+        D_80263AB0.unk00 = a->unkBC;
+        D_80263AB0.unk04 = a->unkC0;
+        D_80263AB0.unk08 = a->unkC4;
+        D_80269EC0.unk00 = D_80269EC0.unk04 = D_80269EC0.unk08 = D_80106098;
+        D_801EC868 = 0;
+        val = 0.0f;
+        if (a->unkDC != NULL && a->unkDC->unk48 != 0) {
+            val = a->unkDC->unk4C;
+        }
+    }
+    D_80269F38 = a;
+    D_801EC87A = a->unk26;
+    if (a->unkC8->unk0C != NULL) {
+        func_80143AFC(a->unkC8->unk0C, val, 0, 0);
+    }
+    if (D_801EC87C == 1 || D_8026A144 == 0) {
+        func_801498CC();
+        func_801498CC();
+        if (a->unkD4 != NULL && a->unkD4->unk18 != 0.0f) {
+            func_801498CC();
+            func_801498CC();
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80143AFC.s")
 
