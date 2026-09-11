@@ -160,6 +160,12 @@ build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80181A40.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80181A40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# vram 0x80188F90-0x8018A9C8, between the "_imp_??_" and "@streamb" object-seam
+# records. -O2, checked directly: no $fp frame anywhere in the range, delay
+# slots carry real instructions, and loop values live in $s0-$s7/$fp across
+# calls. Assembler stays at -O1 so gas neither fills nor swaps delay slots.
+build/src/code_80188F90.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # HUD / sprite-and-bank cluster. -O2: loop-invariant constants are hoisted into
 # $a1-$t0 above the loop, induction variables are strength-reduced (+0x90 per
 # iteration instead of a multiply), every delay slot is filled, and no function

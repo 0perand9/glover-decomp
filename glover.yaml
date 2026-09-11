@@ -131,7 +131,18 @@ segments:
       # Both ends are 16-aligned, so the .align 3 before each .double in the
       # block resolves the same section-relative as absolute.
       - [0x9AA0, .rodata, code_80181A40]
-      - [0xA4F0, rodata, main_rdata2c2]
+      # code_80188F90's own read-only data (ROM 0xA4F0..0xA590, vram
+      # 0x801094F0..0x80109590). This is one whole rcsid run: the "$Revision:"
+      # pair sits at 0x801094F0 and the next one at 0x80109590, and the first
+      # literal is at 0x80109514 = stamp+0x24 exactly. Closed under the
+      # reference rule in both directions -- the only functions that reference
+      # anything in the range are the eight at 0x80189224..0x8018A4FC, all of
+      # which lie inside 0x80188F90..0x8018A9C8, and no function in that text
+      # range references any rodata outside it. Both ends 16-aligned, so the
+      # .align 3 before each .double resolves the same section-relative as
+      # absolute.
+      - [0xA4F0, .rodata, code_80188F90]
+      - [0xA590, rodata, main_rdata2c2]
       - [0xD918, rodata, main_rdata2b]
       - [0xD920, asm, main]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
@@ -228,7 +239,25 @@ segments:
       # against an existing .c drops them and the build loses 8 bytes. Carved
       # as their own asm subsegment they are emitted every time.
       - [0x089F88, asm, main1e2]
-      - [0x089F90, asm, main1f]
+      # New translation unit: the two doubly-linked "registry" modules plus the
+      # light/camera code that follows them, vram 0x80188F90-0x8018A9C8.
+      # Both seams are marked in the ROM itself. SN's linker left a few bytes of
+      # its own object-record text in .text at almost every object boundary:
+      # the 8 bytes at 0x80188F88 are "_imp_??_" (already carved as main1e2) and
+      # the 8 bytes at 0x8018A9C8 are "@streamb". Same kind of record as the
+      # ".idata" at 0x8013FBB8 and the "_fin" at 0x80180A7C. The rodata run
+      # declared above is closed over exactly the functions between them.
+      # -O2, verified here and not inferred: no function in the range builds an
+      # $fp frame (the four $fp mentions are ordinary callee-saved uses such as
+      # "sra $fp, $v0, 1" / "slt $v0, $s1, $fp"), delay slots are filled with
+      # real work, and values stay in $s0-$s7 across calls.
+      # No jump tables and no indirect jumps anywhere in the range.
+      - [0x089F90, c, code_80188F90]
+      # The "@streamb" object-seam record. It must live in an asm segment: splat
+      # silently DROPS a trailing data symbol that falls at the end of a c
+      # segment, because it emits one .s per function and a data blob is not a
+      # function. Left at the head of main1f, which is where it already was.
+      - [0x08B9C8, asm, main1f]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
       # 0x801CB2D0, 13 instructions.
