@@ -65,11 +65,17 @@ typedef struct Tint {
 extern List D_802988C8;
 extern List D_802991A8;
 
+extern u8 D_8025D578[];
+
 extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
 
+extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern void func_80139D70(s32 arg0);
+
 void func_80141720(Node **n);
+void func_80189908(Node *n);
 void func_80149568(Vec3 *v);
 f32 func_801496C8(f32 v);
 
@@ -132,7 +138,25 @@ void func_80189098(Node *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_801890EC.s")
+/* Initialise one entry: the two colour triples arrive as u8 components and are
+ * converted to float, the three UV copies all start at the same value. */
+void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate) {
+    n->cur.x = r;
+    n->cur.y = g;
+    n->cur.z = b;
+    n->tgt.x = r2;
+    n->tgt.y = g2;
+    n->tgt.z = b2;
+    n->rate = rate;
+    n->uv[0] = u;
+    n->duv[0] = u;
+    n->uv[1] = v;
+    n->duv[1] = v;
+    n->unk4C[0] = u;
+    n->unk4C[1] = v;
+    func_80189908(n);
+    n->unk09 = 0;
+}
 
 void func_801891A4(Tint *t, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2) {
     t->cur.r = r;
@@ -195,7 +219,19 @@ void func_80189A58(Node *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189B50.s")
+void func_80189B50(Group *g, s32 id, f32 u, f32 v, f32 w) {
+    Node *n;
+
+    for (n = g->list.head; n != (Node *)&g->list; n = n->next) {
+        if (n->id == id) {
+            n->duv[0] = u;
+            n->duv[1] = v;
+            n->unk54 = w;
+            func_80139D70(func_801D2150(D_8025D578, "new light direction %f %f\n", u, v));
+            return;
+        }
+    }
+}
 
 void func_80189BE8(Group *g, s32 id, f32 du, f32 dv) {
     Node *n;
