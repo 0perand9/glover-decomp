@@ -1,0 +1,156 @@
+# Handoff — Glover (USA) matching decompilation
+
+State as of `24525bf`. Written for whoever picks this up next.
+
+## The contract
+
+The build must reproduce `baserom.z64` exactly. `make verify` is the only
+authority. Two rules govern what may land:
+
+1. **Nothing is committed unless `make verify` reports byte-for-byte
+   identical.** A function that scores 246/247 keeps its `#pragma GLOBAL_ASM`
+   and is reported as a near-miss. This is not negotiable and has been applied
+   consistently — several complete, plausible functions are sitting unmerged
+   because of it.
+
+2. **Byte-exactness is necessary but not sufficient. The C must be plausible
+   recovered source.** Four byte-exact functions have been *rejected* for
+   reaching their match by means the original author would not have written:
+   - `func_80184FC0` — 203/203 only by branching on an uninitialised local to
+     act as a cse barrier. Preserved on `feat/parser-nearmiss` (`3701637`) if
+     that judgement is ever reversed.
+   - `func_8014D3AC` and others — 73/73 only by declaring a scalar as
+     `extern u8 x[]` and reading `[0]`, purely to flip gcc 2.7's
+     `MEM_IN_STRUCT_P` aliasing bit. Decisive evidence it is wrong: the
+     neighbouring `func_8014BE1C` matches 142/142 with the *plain scalar* and
+     only 107/142 with the array form. The ROM contradicts itself under one
+     declaration, so the array spelling is a lucky wrong answer.
+
+   Forbidden: uninitialised reads, dead branches, no-op constructs to steer the
+   register allocator or defeat cse, scalar-as-array to flip aliasing,
+   pre-reading constants into locals to move a load.
+
+## Where it stands
+
+```
+ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
+coverage 10.95% of code (assets excluded)
+pragmas  26 function pragmas, of which 2 are permanent (data, not code)
+```
+
+Clusters carved and their remaining pragmas:
+
+| file | remaining | notes |
+|---|---|---|
+| `code_80139D70.c` | 0 | boot chain + game main thread |
+| `code_80145680.c` | 0 | |
+| `code_8014F400/F510/FE88.c` | 0 | |
+| `code_8017F25C.c` | 1 | `func_801802D8` is ASCII data — **permanent** |
+| `code_801802E0.c` | 0 | |
+| `code_8015B524.c` | 1 | `func_8015C34C` is 4-byte filler — **permanent** |
+| `code_801425D0.c` | 6 | model/actor asset loading |
+| `code_8014A5C0.c` | 11 | sprite/HUD |
+| `code_80181A40.c` | 7 | level/object script parser |
+
+## Blocked right now
+
+All nine agents died simultaneously on an account-level session limit that
+resets **07:10 America/Chicago**. Not a problem with the work. Do not spawn or
+resume agents before then; they will fail identically.
+
+Lost when they died (uncommitted): `func_80182090` at 895/905 with exact
+length, and a near-complete `func_8014ED9C`. Everything that had been committed
+was salvaged and merged.
+
+## Do these next, in this order
+
+**1. `func_80182090` (905 insn, parser).** It reached 895/905 before its agent
+was killed. The literal-pooling fix it was waiting on is now on main
+(`24525bf`): the period assembler appended each pooled constant to `.rdata` as
+it reached the macro, so for a function with a switch the constants used before
+the switch land ahead of the jump table and those after land behind it. This
+function's block is `-5000.0f`, the table, then eight more floats, in exactly
+instruction order. Highest value per effort of anything remaining.
+
+**2. `code_801425D0` rodata ownership.** I briefed an agent that this TU owns
+no rodata; that was **wrong** and cost a whole batch. It does own
+`0x80105F74–0x801060E3`. Evidence: the pool runs in exact first-use order
+across `func_80144F0C` then `func_80145298`, contains two undeduplicated
+repeats, and puts `0.1` at the 4-byte-aligned `0x801060DC`. Declaring it
+unblocks `func_80144F0C` (209/211 — the two words are cc1 emitting a 2^31
+constant to lower a float→unsigned conversion, which has no extern spelling)
+and `func_80142A10` (329/415, length already exact). One agent had the yaml
+declaration in place before dying.
+
+**3. `func_80186420` (1033 insn, parser).** Untouched, unblocked, the largest
+remaining function.
+
+**4. The HUD remainder** (`code_8014A5C0`, 11 pragmas). `func_8014ED9C` and
+`func_8014E8B4` were blocked on splat mislabelling their constants; that is
+fixed (see `symbol_addrs.txt`). The rest are register-allocation ties and
+cross-jumping.
+
+## Closed questions — do not re-litigate
+
+- **`func_8014308C`** — 71/72, one bit: ROM has `beql`, cc1 emits `beqz`. Proven
+  unreachable from C. The adjacent `bnel` matches because *its* annulled store
+  would clobber on the fall-through; here the slot register is reset by the
+  `jal`'s own delay slot, so cc1 proves annulling unnecessary.
+- **`func_801877C0`** was closed at 818/825 *until* rodata ownership landed,
+  then matched 825/825. Its constants were its own compiler pool. This is the
+  pattern: if the remaining diff is register *names* around FP constants,
+  suspect pool ownership rather than grinding on source shape.
+- **`func_801857D4`** — 754/787. The C cannot reach both the hoisted load and
+  the unfilled delay slot; the instruction multiset is right either way.
+
+## Things that will bite you
+
+- **A failed `make split` can still produce a green `make verify`**, because
+  verify reuses stale artifacts. Always check the split's exit status
+  separately. Anything touching `glover.yaml` must be verified from
+  `rm -rf asm && make split && make verify`.
+- **`git` does not always name every file it left conflict markers in.** After
+  a merge, grep every tracked file for markers rather than trusting
+  `git status`.
+- **`try_match.sh` assembles but never links.** It now reports undefined
+  symbols, but a construct can still relocate to the right address for the
+  wrong reason — the successful link is the evidence, not the harness score.
+- **Agents must generate their own split** inside their worktree (`ln -s`
+  `baserom.z64` and `tools/sn272`, then `make split`). Sharing the primary
+  `asm/` means one agent re-splitting destroys it under the others. The
+  Makefile's `PYTHON` default is relative and resolves wrongly in a worktree —
+  pass it absolutely.
+- **A 4-byte-aligned double means the *assembler* pooled a literal**, because
+  cc1 always 8-aligns its own. Three mislabelled constants have been found this
+  way (`D_801060DC`, `D_8010659C`, `D_801065CC`/`D_801065D4`). Expect more.
+
+## Method that works
+
+To find a translation unit: map the rodata symbols each function references,
+then grow the function set until nothing outside it references anything inside
+its rodata range. This converges in one or two rounds.
+
+It does **not** always settle the boundary — twice it was underdetermined. The
+tiebreakers, in order of reliability:
+1. **Optimisation level.** An `$fp` frame with args spilled to stack is `-O0`;
+   values held in `$s0-$s7`/`$f20+` across calls with no `$fp` is `-O2`. A
+   different optimisation level cannot be the same object. This ROM genuinely
+   contains both, in adjacent files — verify, never infer from a neighbour.
+2. **`$Revision:` rcsid pairs.** Every source file emits an unreferenced
+   12-byte build stamp plus two `$Revision:` strings at the head of its own
+   `.rodata` run, always 16-byte aligned, `0x30` bytes before the next file's
+   first literal.
+3. **A string referenced at the same address by two functions.** One literal
+   means one copy per object, so both functions are in one TU.
+
+`tools/MATCHING_GUIDE.md` has the codegen idioms. Read it before writing any C.
+
+## Unmerged branches
+
+- `feat/parser-nearmiss` — 2 commits. `ec45968` is merged; `3701637` is the
+  rejected uninitialised-variable `func_80184FC0`. Kept deliberately.
+- `feat/model-load-rest` — 1 commit, documentation only (`9774426`), recording
+  that the cluster owns a rodata block. Worth merging with item 2 above.
+
+Everything else is fully merged; the `worktree-agent-*` branches are artifacts
+and can be deleted.
