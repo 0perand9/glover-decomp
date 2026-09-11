@@ -252,10 +252,36 @@ segments:
       - [0x050510, c, code_8014F510]
       - [0x050E88, c, code_8014FE88]
       - [0x056B84, asm, main1c]
-      # New cluster: 12 contiguous functions, no jump tables, so the object
-      # needs no .rodata of its own -- every constant it touches is referenced
-      # as an extern, the same pattern code_80139D70 already uses.
+      # Six functions (vram 0x8015B524-0x8015C34C). This is the TAIL of the
+      # object that begins at 0x80155B90 -- a partial carve, not a whole TU:
+      # its rodata is run 26, ROM 0x7EA0..0x81C0, whose literals are
+      # referenced from func_80155B94 upwards, and the functions from
+      # 0x80155B90 to 0x8015B524 are still in asm/main1c. Declared with no
+      # .rodata subsegment, so every constant it touches is an extern; that is
+      # what lets the carve be partial at all.
       - [0x05C524, c, code_8015B524]
+      # The four-byte SN object record at 0x8015C34C (0x00001700), padding this
+      # object's .text up to the 16-byte boundary at 0x8015C350. Its own asm
+      # segment because splat silently DROPS a trailing data symbol that falls
+      # at the end of a `c` segment. splat calls it "func_8015C34C"; it is not
+      # code and was a permanent GLOBAL_ASM pragma inside code_8015B524.c
+      # until this seam was established.
+      - [0x05D34C, asm, main1c2]
+      # New object, head of run 27's TU. Derived from two oracles that were not
+      # used to derive each other:
+      #   * the SN record above marks 0x8015C350 as an object start, and
+      #     0x8015C350 is 16-byte aligned as every seam in this ROM is;
+      #   * run 27's first literal is D_801071E4 = its stamp (0x801071C0)
+      #     + 0x24 exactly, and the first function to reference it is
+      #     func_8015C350 -- the first function above the record. Run 26's
+      #     literals are referenced only from below the record.
+      # Previously these six functions were compiled inside code_8015B524.c,
+      # which therefore spanned two objects. Nothing broke because the two
+      # halves are adjacent and neither owns a .rodata subsegment, but a
+      # function compiled with the wrong object's declarations is the exact
+      # failure mode that makes a correct source spelling impossible -- see
+      # notes/TU_MAP.md on D_8028D9C0 in code_8014A5C0.
+      - [0x05D350, c, code_8015C350]
       - [0x05D924, asm, main1d]
       # Startup cluster: the subsystem-init functions the game main thread
       # (func_8013EB18) calls. 31 splat pieces are really 12 functions -- the
