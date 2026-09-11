@@ -74,10 +74,10 @@ extern s32 D_802AD624; /* bottom  */
 extern s32 D_802AD628; /* left    */
 extern s32 D_802AD62C; /* top     */
 
-/* File-scope state. D_801F46E0 remembers where the display list this library
- * is appending to began, and the two low bits of D_801F46E4 record which of
- * the two render-mode words func_801CD3C0 changed, so func_801CE22C knows
- * which ones to put back. */
+/* File-scope state. The two low bits of D_801F46E4 record which render-mode
+ * words the sprite path left changed, so func_801CE22C knows which ones to put
+ * back; func_801CD3C0 clears it. D_801F46E0 is written by func_801CC118 and
+ * cleared by func_801CD578, and read back by func_801CC118. */
 extern Gfx *D_801F46E0;
 extern u16  D_801F46E4;
 
@@ -112,7 +112,34 @@ void func_801CC0F4(s32 left, s32 right, s32 top, s32 bottom) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CC118.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CD3C0.s")
+/* Opens a sprite sequence in the caller's display list: resets the clipping
+ * window to the whole screen and the saved-render-mode flags, then appends the
+ * eleven RDP setup commands every sprite in the sequence relies on -- pipe
+ * sync, one-cycle mode, the identity texture scale with tile 0 enabled, and
+ * eight further render-state words ending in the sprite render mode. */
+void func_801CD3C0(Gfx **glistp) {
+    Gfx *dl = *glistp;
+
+    D_802AD620 = 320;
+    D_802AD624 = 240;
+    D_801F46E4 = 0;
+    D_802AD628 = 0;
+    D_802AD62C = 0;
+
+    SPCMD(dl++, 0xE7000000, 0x00000000);
+    SPCMD(dl++, 0xBA001402, 0x00000000);
+    SPCMD(dl++, 0xBB000001, 0x80008000);
+    SPCMD(dl++, 0xB9000002, 0x00000000);
+    SPCMD(dl++, 0xBA001301, 0x00000000);
+    SPCMD(dl++, 0xBA000C02, 0x00002000);
+    SPCMD(dl++, 0xBA000903, 0x00000C00);
+    SPCMD(dl++, 0xBA001102, 0x00000000);
+    SPCMD(dl++, 0xBA001001, 0x00000000);
+    SPCMD(dl++, 0xBA000E02, 0x00000000);
+    SPCMD(dl++, 0xB900031D, 0x0F0A7008);
+
+    *glistp = dl;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CD578.s")
 
