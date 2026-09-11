@@ -562,7 +562,50 @@ void func_8014B7F0(Widget *self, WidgetDesc *desc, s16 arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B8F8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014BB90.s")
+/* Draws the ListA chain from the head until it reaches a node flagged
+ * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
+ * from a given node. The `addu $v0,$s0,$zero` in every branch delay slot is
+ * that live return value -- src/code_801425D0.c stores the result and passes
+ * it on. */
+ObjA *func_8014BB90(void) {
+    f32 sp10[16];
+    ObjA *p;
+
+    D_802892D8.unk40 = 0;
+    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
+    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
+    if (D_801ED403 != 0) {
+        Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+    }
+    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
+    func_801C5398(D_8028DC88, sp10);
+    D_802892D8.unk3C = 0;
+    if (D_801ED403 != 0) {
+        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
+        { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+    } else {
+        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
+        { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+    }
+    if (D_801EC7D2 != 0) {
+        p = D_802892D8.head.next;
+        while (p != &D_802892D8.head && (p->unk21 & 1) == 0) {
+            func_8014C054(p);
+            p = p->next;
+        }
+    } else {
+        p = D_802892D8.head.next;
+        while (p != &D_802892D8.head && (p->unk21 & 1) == 0) {
+            func_8014C054(p);
+            if (p->unk29 != 0) {
+                func_8014B8F8(p);
+            }
+            p = p->next;
+        }
+    }
+    return p;
+}
 
 void func_8014BE1C(ObjA *arg0) {
     f32 sp10[16];
