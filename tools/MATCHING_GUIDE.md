@@ -317,13 +317,22 @@ decided by the rule below, not by the stride.
 the lever is expression shape rather than statement order.** local-alloc ranks
 by span and reference count; on a tie it falls back to quantity number, which
 is birth order in the forward scan, so the earlier-generated quantity takes the
-lower-numbered hard register. Statement order is the wrong tool for moving it:
-sched1 leaves same-block generation order alone, and sched2 reshuffles only
-*after* allocation, so what local-alloc sees is the order the expression
-expanded in. An array-of-arrays row expands the row-base load before the column
-shift; an array-of-structs row expands the column shift first. That single
-difference is what put `$v0` on the column and closed the last six words of
-`func_80144F0C`.
+lower-numbered hard register. An array-of-arrays row expands the row-base load
+before the column shift; an array-of-structs row expands the column shift
+first. That single difference is what put `$v0` on the column and closed the
+last six words of `func_80144F0C`.
+
+Be careful about *why* statement order is the wrong tool here, because an
+earlier version of this entry over-generalised it. local-alloc sees
+**post-sched1** order, and sched1 does reorder within a block — demonstrably
+so on `func_80186420`, where `.flow` and `.sched` disagree. It happens not to
+reorder the pair in `func_80144F0C`, which is why generation order survived to
+the allocator there. So: sched1 re-derives order from the dependency graph and
+discards generation order wherever the graph constrains it. Moving statements
+does not help because it does not change the graph. What changes the graph is
+**aliasing** — and what changes generation order, in the cases sched1 leaves
+alone, is expression shape. Check `.flow` against `.sched` to see which
+situation you are in before choosing a lever.
 
 Do not guess at this: `cc1 -da` writes `.rtl`, `.flow`, `.sched` and `.lreg`
 dumps, and the birth order and the quantities can be read straight off them.
@@ -485,6 +494,24 @@ defaults to `-O1`, so on an `as -O2` TU **its score is only a lower bound** and
 a function that links byte-exact can report short: `func_801CC0F4` reads 7/9 at
 `-O1` and is a full match at `-O2`. Pass `AS_OPT=-O2` for such a TU. Check
 `grep ASFLAGS_C Makefile` before trusting any score.
+
+**Switch blocks are laid out in source case-label order, not jump-table
+order.** Worth ~180 words on `func_80184814`. And a tail shared by the arms
+must sit *inside* the then-arm for cross-jumping to absorb the delay-slot
+store.
+
+**Two references to a global in one cse extended basic block always merge;
+two in opposite arms of an `if`/`else` do not**, unless a reference before the
+branch seeds the table. If the ROM repeats a `la` you think should have been
+shared, check which arm each reference is in before reaching for a flag.
+
+**`-fno-expensive-optimizations` is not this ROM's flag.** It reproduces
+repeated `la`s in a micro test, which is tempting, but it changes 416 lines
+inside already-matched functions. Per-TU flag guesses must be checked against
+the functions that already match, not just against the one you are working on.
+
+**The first BLK local's address never becomes a pseudo; every later one's
+does.** Useful for reading declaration order out of a frame.
 
 ## Rodata ownership: the governing constraint
 
