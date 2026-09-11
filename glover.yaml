@@ -346,6 +346,31 @@ segments:
       # its .s, but nothing emits them once it becomes C. Same rule as
       # main1b2 at 0x046674.
       - [0xCF2E4, asm, main_after1b]
+      # sp/sprawdma.c: one function, __osSpRawStartDma, vram
+      # 0x801CE790-0x801CE888 (ROM 0xCF790-0xCF888). Names itself three
+      # times over -- ("EX", "sprawdma.c", 58), (.., 59) and (.., 60) at
+      # 0x801CE7C0/7E4/808, one per argument-alignment assert. Its rodata run
+      # is ROM 0xD680..0xD6A0 (vram 0x8010C680): the assert pair plus one
+      # 8-byte float constant at 0x8010C690 (0x41F0000000000000 = 2^32),
+      # which nothing in this object references and which therefore belongs
+      # to a neighbouring run; only 0x8010C680/0x8010C684 are referenced,
+      # from this function and from nowhere else in the ROM.
+      # Boundaries in .text: above, the 8-byte pad at 0x801CE888. Below,
+      # func_801CE790 starts flush on a 16-byte boundary with no pad -- the
+      # preceding function (__osSpSetPc, 0x801CE760) ends exactly there. That
+      # seam is invisible to the padding oracle, and __osSpSetPc and
+      # __osSpSetStatus (0x801CE750) are excluded from this TU on the
+      # strength of __osSpDeviceBusy at 0x801CE730 being unambiguously its
+      # own object (8 bytes of pad on both sides) -- this library puts one
+      # accessor per object.
+      # Reference closure holds all three ways: rodata is the object's own
+      # assert pair only, no .data and no .bss reference at all, and the only
+      # outside calls are __osSpDeviceBusy and osVirtualToPhysical.
+      # -O2: no $fp frame, all four arguments copied into $s0-$s3 and held
+      # across four calls, delay slots filled (two annulled branches carry the
+      # SP_RD_LEN/SP_WR_LEN register setup).
+      - [0xCF790, c, sprawdma]
+      - [0xCF888, asm, main_after1b2]
       # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
       # 19 instructions. Takes a pointer param, calls into asm, and does a
       # read-modify-write on a struct field.
