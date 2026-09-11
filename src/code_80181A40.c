@@ -139,6 +139,9 @@ typedef struct Plat {
     /* 0xB4 */ f32    unkB4[3];
 } Plat;
 
+
+extern s32 D_801EFCB8;
+
 extern void func_8015CB44(void);
 extern void func_8015C840(Actor *actor);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
@@ -164,17 +167,10 @@ extern u8  D_801092C0[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181A40.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181B4C.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181DC8.s")
-
-void func_80181FC4(PathNode *node);
-
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
+void func_80181A40(u8 *buf, u32 count, u32 stride);
 void func_80181FC4(PathNode *node);
 void func_80182018(Actor *actor);
 void func_80182EB4(Actor_80182EB4 *actor, u8 arg1);
@@ -184,6 +180,34 @@ void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
+
+void func_80181A40(u8 *buf, u32 count, u32 stride) {
+    u32 i;
+    u32 j;
+    u32 k;
+    u32 size;
+    u32 last;
+
+    k = 0;
+    for (i = 0; i < count; i++) {
+        size = count * stride;
+        last = size - 1;
+        for (j = 0; j < count; j++, k++) {
+            buf[k] = ((u32)(buf[(k + 1) % size] + buf[(k + last) % size] +
+                            buf[(k + stride) % size] +
+                            buf[(k - stride + size) % size]) >> 2) +
+                     D_801EFCB8;
+        }
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181B4C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80181DC8.s")
+
+void func_80181FC4(PathNode *node);
+
+
 
 void func_80181FC4(PathNode *node) {
     node->flags |= 2;

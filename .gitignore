@@ -26,3 +26,7 @@ tools/sn64gcc/
 
 __pycache__/
 *.pyc
+
+# Agent worktrees live here. They are checkouts of this same repository, not
+# content belonging to it.
+.claude/

@@ -49,7 +49,10 @@ SYMBASE = re.compile(
 # the divide-by-zero check; the period assembler emitted the div first and
 # padded the branch with a nop. Verified over the ROM's .text: 81 divides are
 # followed by the check branch and none precede it.
-DIV = re.compile(r'^(\s*)(div|divu)\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+),\s*(\$[a-z0-9]+)\s*$')
+# rem/remu are the same assembler macro as div/divu -- same hardware op, same
+# divide-by-zero (and signed overflow) checks -- differing only in taking the
+# result from HI instead of LO.
+DIV = re.compile(r'^(\s*)(div|divu|rem|remu)\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+),\s*(\$[a-z0-9]+)\s*$')
 
 # Bare-symbol GPR load/store, e.g. "lh $3,sym". GNU as expands this to a
 # lui/op pair but counts the macro as ONE instruction when checking the
@@ -137,17 +140,19 @@ def fixup(src, dst):
         m = DIV.match(raw)
         if m:
             indent, op, rd, rs, rt = m.groups()
+            hw = "divu" if op in ("divu", "remu") else "div"
             L = [".set\tnoreorder", ".set\tnoat",
-                 "%s\t$zero,%s,%s" % (op, rs, rt),
+                 "%s\t$zero,%s,%s" % (hw, rs, rt),
                  "bne\t%s,$zero,1f" % rt, "nop", "break\t7", "1:"]
-            if op == "div":
+            if hw == "div":
                 # signed division also gets the INT_MIN / -1 overflow check
                 L += ["addiu\t$at,$zero,-1",
                       "bne\t%s,$at,2f" % rt,
                       "lui\t$at,0x8000",
                       "bne\t%s,$at,2f" % rs,
                       "nop", "break\t6", "2:"]
-            L += ["mflo\t%s" % rd, ".set\tat", ".set\treorder"]
+            L += ["%s\t%s" % ("mfhi" if op.startswith("rem") else "mflo", rd),
+                  ".set\tat", ".set\treorder"]
             out.extend("%s%s\n" % (indent, x) for x in L)
             n_div += 1
             continue
