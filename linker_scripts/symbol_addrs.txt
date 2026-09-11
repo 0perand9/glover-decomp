@@ -54,3 +54,16 @@ D_80109494 = 0x80109494; // force_not_migration:True
 D_801094A0 = 0x801094A0; // force_not_migration:True
 D_801094A8 = 0x801094A8; // force_not_migration:True
 D_801094DC = 0x801094DC; // force_not_migration:True
+
+// Two more period-assembler pools that spimdisasm reads on an 8-byte grid the
+// assembler never used. In both cases a f32 is followed by 4-byte-aligned f64s,
+// so splat merges the float with the double's high word and leaves labels
+// sitting mid-constant (D_801065A0 inside 1.2, D_801065D0 inside 256.0).
+// Verified against the ROM bytes. The assembled output is unchanged -- this
+// only makes the labels land on real constant boundaries, without which
+// func_8014E8B4 and func_8014ED9C cannot be written.
+D_80106598 = 0x80106598; // type:f32 size:0x4
+D_8010659C = 0x8010659C; // type:f64 size:0x8
+D_801065C8 = 0x801065C8; // type:f32 size:0x4
+D_801065CC = 0x801065CC; // type:f64 size:0x8
+D_801065D4 = 0x801065D4; // type:f64 size:0x8

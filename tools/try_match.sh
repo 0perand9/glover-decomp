@@ -92,8 +92,12 @@ if [ -n "$UNDEF" ]; then
         # absolute symbols assigned in the hand-written and generated scripts
         grep -hoE '^[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' linker_scripts/*.txt 2>/dev/null \
             | tr -d ' ='
-        # everything splat labelled in the disassembly
-        grep -rhoE '^[a-z]*label[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' asm/*.s asm/data/*.s 2>/dev/null \
+        # everything splat labelled in the disassembly -- including
+        # asm/nonmatchings/, or every not-yet-decompiled sibling in the same
+        # translation unit is reported as undefined. False positives here are
+        # worse than useless: they train you to ignore the warning.
+        grep -rhoE '^[a-z]*label[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' \
+             asm/*.s asm/data/*.s asm/nonmatchings/*/*.s 2>/dev/null \
             | awk '{print $2}'
         # and everything already decompiled to C
         grep -rhoE '^[A-Za-z_][A-Za-z0-9_ \*]*\bfunc_[0-9A-F]+[[:space:]]*\(' src/*.c 2>/dev/null \
