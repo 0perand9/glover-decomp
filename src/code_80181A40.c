@@ -1190,7 +1190,245 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801835F4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80184814.s")
+typedef struct CamCond {
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ f32 unk0C[3];
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ u8  pad1C[0x8];
+} CamCond;
+
+typedef struct Cond {
+    /* 0x00 */ u8       pad00[0x8];
+    /* 0x08 */ u8       unk08;
+    /* 0x09 */ u8       unk09;
+    /* 0x0A */ s16      unk0A;
+    /* 0x0C */ CamCond *unk0C;
+} Cond;
+
+typedef struct CamAction {
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  pad10[0x8];
+} CamAction;
+
+typedef struct Action {
+    /* 0x00 */ u8         pad00[0x8];
+    /* 0x08 */ s16        unk08;
+    /* 0x0A */ s16        unk0A;
+    /* 0x0C */ s16        unk0C;
+    /* 0x0E */ s16        unk0E;
+    /* 0x10 */ f32        unk10;
+    /* 0x14 */ s16        unk14;
+    /* 0x16 */ s16        unk16;
+    /* 0x18 */ s16        unk18;
+    /* 0x1A */ s16        unk1A;
+    /* 0x1C */ s16        unk1C;
+    /* 0x1E */ s16        unk1E;
+    /* 0x20 */ s32        unk20;
+    /* 0x24 */ CamAction *unk24;
+} Action;
+
+typedef struct Puzzle {
+    /* 0x00 */ u8  pad00[0x8];
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ u8  pad0C[0x10];
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ s16 unk1E;
+    /* 0x20 */ s32 unk20;
+} Puzzle;
+
+extern Puzzle *D_80297C00;
+extern Action *D_80297C04;
+extern Cond   *D_80297C08;
+
+
+extern Puzzle *func_8018E738(void);
+extern void    func_8018E660(Cond *cond, void *arg1);
+extern void    func_8018E698(Action *action, void *arg1);
+extern s32     func_801910AC(s16 arg0);
+extern s32     func_80191024(s16 arg0);
+
+s32 func_80184814(s16 arg0, u8 **arg1) {
+    s16 sp10[12];
+    s16 *hdr;
+    s32 type;
+    s32 sub;
+
+    if (arg0 == 4) {
+        D_80297C00 = func_8018E738();
+        return 1;
+    }
+    if (arg0 == 5) {
+        if (D_80297C00 != NULL) {
+            D_80297C00->unk1C = 0;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 6) {
+        if (D_80297C00 != NULL) {
+            D_80297C00->unk1C = 1;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 7) {
+        if (D_80297C00 != NULL) {
+            func_801D211C(&D_80297C00->unk1E, *arg1, 2);
+            *arg1 += 2;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 8) {
+        if (D_80297C00 != NULL) {
+            func_801D211C(&D_80297C00->unk1C, *arg1, 2);
+            *arg1 += 2;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 0x95) {
+        if (D_80297C00 != NULL) {
+            hdr = sp10;
+            func_801D211C(hdr, *arg1, 2);
+            *arg1 += 2;
+            type = sp10[0];
+            D_80297C08 = func_8013FCDC(0x10, 1, "Condition");
+            sub = type - 9;
+            func_8018E660(D_80297C08, &D_80297C00->unk08);
+            D_80297C08->unk08 = sub;
+            if (func_801910AC(sub)) {
+                D_80297C08->unk0C = func_8013FCDC(0x24, 1, "CamCond");
+                switch (type) {
+                case 0x22:
+                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    func_801D211C(D_80297C08->unk0C->unk0C, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    func_801D211C(&D_80297C08->unk0C->unk18, *arg1, 4);
+                    *arg1 += 4;
+                    break;
+                case 0x23:
+                case 0x25:
+                case 0x27:
+                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    func_801D211C(D_80297C08->unk0C->unk0C, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    break;
+                case 0x24:
+                case 0x26:
+                case 0x28:
+                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    func_801D211C(&D_80297C08->unk0C->unk18, *arg1, 4);
+                    *arg1 += 4;
+                    break;
+                case 0x29:
+                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    func_801D211C(D_80297C08->unk0C->unk0C, *arg1, 8);
+                    *arg1 += 8;
+                    break;
+                }
+            } else {
+                func_801D211C(hdr, *arg1, 2);
+                *arg1 += 2;
+                D_80297C08->unk09 = sp10[0];
+                func_801D211C(&D_80297C08->unk0A, *arg1, 2);
+                *arg1 += 2;
+            }
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 0x96) {
+        if (D_80297C00 != NULL) {
+            D_80297C04 = func_8013FCDC(0x28, 1, "Action");
+            func_801D211C(sp10, *arg1, 2);
+            *arg1 += 2;
+            type = sp10[0];
+            sub = type - 0x2D;
+            D_80297C04->unk0C = sub;
+            D_80297C04->unk08 = -1;
+            func_8018E698(D_80297C04, &D_80297C00->unk20);
+            if (func_80191024(sub)) {
+                D_80297C04->unk24 = func_8013FCDC(0x18, 1, "CamAction");
+                switch (type) {
+                case 0x56:
+                    func_801D211C(&D_80297C04->unk14, *arg1, 0xA);
+                    *arg1 += 0xA;
+                    break;
+                case 0x55:
+                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 4);
+                    *arg1 += 4;
+                    break;
+                case 0x54:
+                    func_801D211C(sp10, *arg1, 0x10);
+                    *arg1 += 0x10;
+                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    D_80297C04->unk14 = sp10[0];
+                    D_80297C04->unk16 = sp10[1];
+                    D_80297C04->unk18 = sp10[2];
+                    D_80297C04->unk1A = sp10[3];
+                    D_80297C04->unk1C = sp10[4];
+                    D_80297C04->unk1E = sp10[5];
+                    D_80297C04->unk10 = sp10[6];
+                    D_80297C04->unk0E = sp10[7];
+                    break;
+                case 0x46:
+                case 0x47:
+                case 0x48:
+                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 4);
+                    *arg1 += 4;
+                    break;
+                case 0x4A:
+                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 4);
+                    *arg1 += 4;
+                    func_801D211C(&D_80297C04->unk24->unk0C, *arg1, 4);
+                    *arg1 += 4;
+                    break;
+                case 0x49:
+                case 0x4D:
+                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 0xC);
+                    *arg1 += 0xC;
+                    break;
+                }
+                func_801D211C(&D_80297C04->unk0A, *arg1, 2);
+                *arg1 += 2;
+            } else {
+                if (sub == 0x11 || sub == 0x12 || sub == 0x13 || sub == 0x0E || sub == 0x0F ||
+                    sub == 0x10 || sub == 8) {
+                    func_801D211C(&D_80297C04->unk14, *arg1, 0xC);
+                    *arg1 += 0xC;
+                } else if (sub == 0x22) {
+                    func_801D211C(&D_80297C04->unk14, *arg1, 8);
+                    *arg1 += 8;
+                }
+                func_801D211C(&D_80297C04->unk10, *arg1, 4);
+                *arg1 += 4;
+                func_801D211C(&D_80297C04->unk0E, *arg1, 2);
+                *arg1 += 2;
+                func_801D211C(&D_80297C04->unk0A, *arg1, 2);
+                *arg1 += 2;
+                func_801D211C(&D_80297C04->unk20, *arg1, 4);
+                *arg1 += 4;
+            }
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
+        }
+        return 1;
+    }
+    return 0;
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80184FC0.s")
 
