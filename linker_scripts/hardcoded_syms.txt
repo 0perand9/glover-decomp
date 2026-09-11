@@ -1,0 +1,49 @@
+/* Symbols the project references that splat did not name.
+ *
+ * splat only creates labels where it detects a reference, so interior addresses
+ * of a data blob (for example the second half of a double, or a constant that is
+ * only ever reached as "othersym + 4") end up unnamed. Declaring them here as
+ * absolute addresses lets C reference them directly. Only the resolved address
+ * matters for matching, not the symbol name, so "%lo(D_8010613C)" and the ROM's
+ * "%lo(D_80106138 + 0x4)" assemble to identical bytes.
+ */
+
+/* Two f64 constants in the main data blob, used by func_80146380. */
+D_8010613C = 0x8010613C;
+D_80106144 = 0x80106144;
+
+/* Interior float constants referenced by func_8013F358; splat names only
+ * the base of each rodata run, so these addresses have no symbol. */
+D_80105D34 = 0x80105D34;
+D_80105D3C = 0x80105D3C;
+
+/* Three f64 constants in func_8013E90C's pool. They sit at 4-aligned (not
+ * 8-aligned) addresses, which is why the ROM loads each as a pair of lwc1
+ * rather than one ldc1; splat only labelled the 8-aligned neighbours, so the
+ * doubles themselves are reachable only as "D_80105CF0 + 0x4" and friends.
+ * Values: 4294967296.0 (2^32), 50.0, 60.0. */
+D_80105CF4 = 0x80105CF4;
+D_80105CFC = 0x80105CFC;
+D_80105D04 = 0x80105D04;
+
+/* double 0.95 in func_8015B524's pool. splat labelled the f32 at 0x80107160
+ * and the next entry at 0x80107168, but not this one, which the ROM reaches
+ * only as "D_80107160 + 0x4". */
+D_80107164 = 0x80107164;
+
+/* Sentinel node heading the third of the three intrusive lists that
+ * func_8015C758 self-links. Unlike its two siblings (D_8026A058, D_8026A148)
+ * splat never saw a reference to its base address, only to interior fields. */
+D_80269F70 = 0x80269F70;
+
+/* cc1 expands sqrtf() to an inline sqrt.s plus a NaN-path call it emits as
+ * "jal sqrtf", so the name has to resolve even though the ROM's copy is
+ * disassembled under its address-derived name in asm/main1d.s. Same routine,
+ * second name -- not a second definition. */
+sqrtf = 0x801C4030;
+
+/* cc1 lowers a 64-bit unsigned division to a call it emits as "__udivdi3"
+ * (func_80180024 divides osClockRate * 19667 by 1000000). Same situation as
+ * sqrtf: the routine is in the ROM under its address-derived name, and the
+ * compiler-chosen name has to resolve to it. */
+__udivdi3 = 0x801D3B40;

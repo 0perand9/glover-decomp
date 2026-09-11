@@ -1,0 +1,11 @@
+// Data symbols whose type splat cannot infer on its own.
+//
+// spimdisasm only emits .asciz where its own string heuristic fires. These four
+// globals are NUL-terminated strings that it dumps as raw .word/.byte instead;
+// each one is a defined string in the Ghidra database. Marking them asciz only
+// changes how the disassembly reads -- the assembled bytes are identical, which
+// "make verify" proves.
+D_801F21BC = 0x801F21BC; // type:asciz size:0x20
+D_801F5600 = 0x801F5600; // type:asciz size:0x24
+D_801F5624 = 0x801F5624; // type:asciz size:0x2C
+D_801F5650 = 0x801F5650; // type:asciz size:0x14

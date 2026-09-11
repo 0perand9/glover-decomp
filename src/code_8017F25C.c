@@ -1,0 +1,480 @@
+#include "common.h"
+
+
+typedef void *OSMesg;
+
+typedef struct { u8 unk00[0x50]; } ModeEntry;
+
+typedef struct {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+} ModeInfo;
+
+typedef struct GameCtx {
+    /* 0x000 */ s16 unk000;
+    /* 0x002 */ s16 unk002;
+    /* 0x004 */ u8  unk004[0x18];
+    /* 0x01C */ u8  unk01C[0x20];
+    /* 0x03C */ u8  unk03C[0x18];
+    /* 0x054 */ u8  unk054[0x20];
+    /* 0x074 */ u8  unk074[0x18];
+    /* 0x08C */ u8  unk08C[0x20];
+    /* 0x0AC */ u8  unk0AC[0x18];
+    /* 0x0C4 */ u8  unk0C4[0x20];
+    /* 0x0E4 */ u8  unk0E4[0x18];
+    /* 0x0FC */ u8  unk0FC[0x20];
+    /* 0x11C */ u8  unk11C[0x18];
+    /* 0x134 */ u8  unk134[0x24];
+    /* 0x158 */ u8  unk158[0x1B0];
+    /* 0x308 */ u8  unk308[0x1B0];
+    /* 0x4B8 */ u8  unk4B8[0x1B0];
+    /* 0x668 */ s32 unk668;
+    /* 0x66C */ s32 unk66C;
+    /* 0x670 */ s32 unk670;
+    /* 0x674 */ s32 unk674;
+    /* 0x678 */ s32 unk678;
+} GameCtx;
+
+typedef struct Node {
+    /* 0x00 */ struct Node *next;
+    /* 0x04 */ void *unk04;
+} Node;
+
+typedef struct Owner {
+    /* 0x000 */ u8 pad000[0x668];
+    /* 0x668 */ Node *list;
+} Owner;
+
+typedef struct OSMesgQueue {
+    /* 0x00 */ u8 pad00[0x18];
+} OSMesgQueue;
+
+typedef struct OSTask {
+    /* 0x00 */ u8 pad00[0x40];
+} OSTask;
+
+typedef struct SCTask {
+    /* 0x00 */ struct SCTask *next;
+    /* 0x04 */ u32            state;
+    /* 0x08 */ u32            flags;
+    /* 0x0C */ void          *framebuffer;
+    /* 0x10 */ OSTask         list;
+    /* 0x50 */ OSMesgQueue   *msgQ;
+    /* 0x54 */ OSMesg         msg;
+} SCTask;
+
+typedef struct Sched {
+    /* 0x000 */ u8           pad000[0x4];
+    /* 0x004 */ OSMesgQueue  unk004;
+    /* 0x01C */ OSMesg       unk01C[8];
+    /* 0x03C */ OSMesgQueue  unk03C;
+    /* 0x054 */ OSMesg       unk054[8];
+    /* 0x074 */ OSMesgQueue  unk074;
+    /* 0x08C */ OSMesg       unk08C[8];
+    /* 0x0AC */ OSMesgQueue  unk0AC;
+    /* 0x0C4 */ OSMesg       unk0C4[8];
+    /* 0x0E4 */ OSMesgQueue  unk0E4;
+    /* 0x0FC */ OSMesg       unk0FC[8];
+    /* 0x11C */ OSMesgQueue  unk11C;
+    /* 0x134 */ OSMesg       unk134[8];
+    /* 0x154 */ u8           pad154[0x66C - 0x154];
+    /* 0x66C */ SCTask      *unk66C;
+    /* 0x670 */ SCTask      *unk670;
+    /* 0x674 */ SCTask      *unk674;
+    /* 0x678 */ s32          unk678;
+} Sched;
+
+
+
+
+typedef struct QueueNode {
+    /* 0x00 */ struct QueueNode *next;
+    /* 0x04 */ void *queue;
+} QueueNode;
+
+typedef struct Obj {
+    u8 pad00[0x11C];
+    OSMesgQueue unk11C;
+} Obj;
+
+typedef struct {
+    u8 pad00[0xC];
+    void *unk0C;
+} Fb;
+
+typedef struct {
+    u8 pad00[0x20];
+} OSTimer;
+
+typedef struct Obj_80180024 {
+    u8 pad00[0x668];
+    QueueNode *unk668;
+} Obj_80180024;
+
+extern void *func_801CE910(void);
+extern void *func_801CEA60(void);
+extern Obj_80180024 D_801FFE60;
+extern u64 D_801F43D0;
+extern s16 D_801EFC9C[];
+extern void func_801C77C0(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
+
+extern f32 D_80108984;
+extern s32 D_80000300;
+extern u8  D_80292C10;
+extern u8  D_80292C18[];
+extern u8  D_80294C30[];
+extern u8  D_80296C30[];
+extern ModeEntry D_801F4790[];
+extern ModeEntry D_801F47B8[];
+extern void func_801C6520(void *arg0, void *arg1, s32 arg2);
+extern void func_801CEAA0(s32 arg0);
+extern void func_801CEE60(void *arg0);
+extern void func_801CF3B0(s32 arg0);
+extern void func_801D211C(void *dst, void *src, s32 len);
+extern void func_801CF020(f32 arg0);
+extern void func_801CEE00(void *arg0, s32 arg1, s32 arg2);
+extern void func_801C7690(s32 arg0, void *arg1, s32 arg2);
+extern void func_801C6550(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
+extern void func_801C7860(void *arg0);
+extern s16 D_801EFC98[2];
+extern u8  D_801EFC90;
+extern u8  D_801EFC91;
+extern u8  D_801EFC92;
+extern u8  D_801EFC94[];
+extern s32 D_801EC7C8;
+extern s16 D_8028D80E;
+extern s16 D_801E753C;
+extern u8  D_801FFC98[];
+extern u8  D_8025CF00[];
+extern u8  D_80202060[];
+extern u8  D_80200168[];
+extern f32 D_80108988;
+extern void *D_80290424;
+extern void func_801C7430(void *mq, void *msg, s32 flag);
+extern void func_801C7980(void *arg0);
+extern void func_801C0B70(void *arg0, s32 arg1);
+extern void func_8014D4D0(void);
+extern s32 func_801C63D0(s32 arg0);
+extern void func_801C7560(void *arg0, void *arg1, s32 arg2);
+extern void func_801C64F0(void);
+extern void func_801CE890(void);
+extern s32  func_801CE8B0(OSTask *tp);
+extern void func_801CE4F0(OSTask *tp);
+extern void func_801CE6FC(OSTask *tp);
+extern void func_801804A0(s32 id, char *name);
+extern void func_80180534(s32 id);
+extern char D_8010898C[];
+extern void func_801CF070(void *frameBufPtr);
+extern char D_80108994[];
+extern char D_80108998[];
+
+
+
+
+/* Forward declarations for functions defined in this file,
+ * generated from the definitions so they cannot drift. */
+void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
+void *func_8017F660(void *arg0);
+void *func_8017F698(void *arg0);
+void func_8017F6D0(void *arg0);
+void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2);
+void func_8017FA1C(Owner *arg0, Node *arg1);
+void func_8017FAF4(Owner *arg0, void *arg1);
+void func_8017FB70(Sched *sc);
+void func_8017FD8C(Sched *sc);
+void func_8017FF5C(Obj *arg0, Fb *arg1);
+void func_80180024(Obj_80180024 *arg0);
+
+void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
+    ModeInfo sp20;
+    s16 sp38;
+    s16 sp3A;
+    f32 sp3C;
+
+    sp38 = 0x3C;
+    sp3A = 0x258;
+    sp3C = D_80108984;
+
+    ctx->unk66C = 0;
+    ctx->unk670 = 0;
+    ctx->unk674 = 0;
+    ctx->unk668 = 0;
+    ctx->unk678 = 1;
+    ctx->unk000 = 1;
+    ctx->unk002 = 3;
+
+    func_801C6520(ctx->unk074, ctx->unk08C, 8);
+    func_801C6520(ctx->unk0AC, ctx->unk0C4, 8);
+    func_801C6520(ctx->unk0E4, ctx->unk0FC, 8);
+    func_801C6520(ctx->unk03C, ctx->unk054, 8);
+    func_801C6520(ctx->unk004, ctx->unk01C, 8);
+    func_801C6520(ctx->unk11C, ctx->unk134, 8);
+
+    func_801CEAA0(0xFE);
+    func_801CEE60(&D_801F4790[arg1]);
+    func_801CF3B0(1);
+
+    if (D_80000300 == 0) {
+        func_801D211C(&sp20, &D_801F47B8[arg1], 0x14);
+        func_801D211C(D_80292C18, &D_801F47B8[arg1], 0x14);
+        sp20.unk08 = (sp38 << 16) + sp3A;
+        func_801D211C(&D_801F47B8[arg1], &sp20, 0x14);
+        func_801CF020(sp3C);
+        D_80292C10 = arg1;
+    }
+
+    func_801CEE00(ctx->unk074, 0x29A, arg2);
+    func_801C7690(4, ctx->unk0AC, 0x29B);
+    func_801C7690(9, ctx->unk0E4, 0x29C);
+    func_801C7690(0xE, ctx->unk074, 0x29D);
+
+    func_801C6550(ctx->unk158, 0x13, func_8017F6D0, ctx, D_80296C30, 0x78);
+    func_801C7860(ctx->unk158);
+    func_801C6550(ctx->unk308, 0x12, func_8017FB70, ctx, D_80294C30, 0x6E);
+    func_801C7860(ctx->unk308);
+    func_801C6550(ctx->unk4B8, 0x11, func_8017FD8C, ctx, &D_80292C10, 0x64);
+    func_801C7860(ctx->unk4B8);
+}
+
+void *func_8017F660(void *arg0) {
+    return (void *)((u8 *)arg0 + 4);
+}
+
+
+void *func_8017F698(void *arg0) {
+    return (void *)((u8 *)arg0 + 0x3C);
+}
+
+
+void func_8017F6D0(void *arg0) {
+    s32 msg = 0;
+
+    while (1) {
+        func_801C7430((u8 *)arg0 + 0x74, &msg, 1);
+        switch (msg) {
+        case 0x29A:
+            D_801EFC98[0]++;
+            D_801EFC98[1]++;
+            if (D_801EFC98[0] >= D_801EFC91 && D_801EC7C8 == 0) {
+                D_801EFC91 = D_801EFC92;
+                D_801EFC98[0] = 0;
+                func_8017FAF4(arg0, D_801EFC94);
+            } else if (D_801EC7C8 != 0 && D_801EFC98[0] >= D_801EFC91) {
+                D_801EFC98[0] = D_801EFC91 - 1;
+            }
+            if (D_801EFC98[1] >= 3) {
+                D_801EFC98[1] = 0;
+                func_8017FAF4(arg0, arg0);
+            }
+            if (D_801EFC90 != 0) {
+                D_801EFC90--;
+                if (D_801EFC90 < 8) {
+                    D_8028D80E = 0xFF;
+                    D_801E753C = 0x12C;
+                }
+                if (D_801EFC90 == 0) {
+                    func_801C7980(D_801FFC98);
+                    func_801C7980(D_8025CF00);
+                    func_801C7980(D_80202060);
+                    func_801C7980(D_80200168);
+                    if (D_80000300 == 0) {
+                        func_801D211C(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
+                        func_801CF020(D_80108988);
+                    }
+                }
+            }
+            break;
+        case 0x29D:
+            func_8017FAF4(arg0, (u8 *)arg0 + 2);
+            func_801C0B70(D_80290424, 0x14);
+            D_801EFC90 = 0x14;
+            func_8014D4D0();
+            break;
+        }
+    }
+}
+
+
+
+
+
+void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2) {
+    s32 mask;
+
+    mask = func_801C63D0(1);
+    arg1->unk04 = arg2;
+    arg1->next = arg0->list;
+    arg0->list = arg1;
+    func_801C63D0(mask);
+}
+
+void func_8017FA1C(Owner *arg0, Node *arg1) {
+    Node *cur;
+    Node *prev;
+    s32 mask;
+
+    cur = arg0->list;
+    prev = NULL;
+    mask = func_801C63D0(1);
+    while (cur != NULL) {
+        if (cur == arg1) {
+            if (prev != NULL) {
+                prev->next = arg1->next;
+            } else {
+                arg0->list = arg1->next;
+            }
+            break;
+        }
+        prev = cur;
+        cur = cur->next;
+    }
+    func_801C63D0(mask);
+}
+
+
+void func_8017FAF4(Owner *arg0, void *arg1) {
+    Node *cur;
+
+    cur = arg0->list;
+    while (cur != NULL) {
+        func_801C7560(cur->unk04, arg1, 0);
+        cur = cur->next;
+    }
+}
+
+
+void func_8017FB70(Sched *sc) {
+    OSMesg  sp10 = NULL;
+    SCTask *sp14 = NULL;
+    SCTask *sp18 = NULL;
+    s32     sp1C = 0;
+
+    while (1) {
+        func_801C7430(&sc->unk004, (OSMesg *)&sp14, 1);
+        func_801C64F0();
+        sp1C = 0;
+        sp18 = sc->unk66C;
+        if (sp18 != NULL) {
+            func_801CE890();
+            func_801C7430(&sc->unk0AC, &sp10, 1);
+            if (func_801CE8B0(&sp18->list)) {
+                sp1C = 1;
+            } else {
+                sp1C = 2;
+            }
+        }
+        func_801804A0(7, D_8010898C);
+        sc->unk670 = sp14;
+        func_801CE4F0(&sp14->list);
+        func_801CE6FC(&sp14->list);
+        func_801C7430(&sc->unk0AC, &sp10, 1);
+        sc->unk670 = NULL;
+        func_80180534(7);
+        if (sc->unk674 != NULL) {
+            func_801C7560(&sc->unk11C, (OSMesg)&sp10, 1);
+        }
+        if (sp1C == 1) {
+            func_801CE4F0(&sp18->list);
+            func_801CE6FC(&sp18->list);
+        } else if (sp1C == 2) {
+            func_801C7560(&sc->unk0AC, (OSMesg)&sp10, 1);
+        }
+        func_801C7560(sp14->msgQ, sp14->msg, 1);
+    }
+}
+
+
+
+
+void func_8017FD8C(Sched *sc) {
+    OSMesg  sp10 = NULL;
+    SCTask *sp14;
+
+    while (1) {
+        func_801C7430(&sc->unk03C, (OSMesg *)&sp14, 1);
+        func_8017FF5C(sc, sp14);
+        if (sc->unk670 != NULL) {
+            sc->unk674 = sp14;
+            func_801C7430(&sc->unk11C, &sp10, 1);
+            sc->unk674 = NULL;
+        }
+        sc->unk66C = sp14;
+        func_801CE4F0(&sp14->list);
+        func_801CE6FC(&sp14->list);
+        func_801804A0(8, D_80108994);
+        func_801804A0(9, D_80108998);
+        func_801C7430(&sc->unk0AC, &sp10, 1);
+        sc->unk66C = NULL;
+        func_80180534(8);
+        func_801C7430(&sc->unk0E4, &sp10, 1);
+        func_80180534(9);
+        if (sc->unk678 != 0) {
+            func_801CF3B0(0);
+            sc->unk678 = 0;
+        }
+        if (sp14->flags & 0x40) {
+            func_801CF070(sp14->framebuffer);
+        }
+        func_801C7560(sp14->msgQ, sp14->msg, 1);
+    }
+}
+
+
+
+
+void func_8017FF5C(Obj *arg0, Fb *arg1) {
+    s32 msg;
+    QueueNode node;
+    void *fb;
+
+    msg = 0;
+    fb = arg1->unk0C;
+    while (func_801CE910() == fb || func_801CEA60() == fb) {
+        func_8017F9A4(arg0, &node, &arg0->unk11C);
+        func_801C7430(&arg0->unk11C, &msg, 1);
+        func_8017FA1C(arg0, &node);
+    }
+}
+
+
+void func_80180024(Obj_80180024 *arg0) {
+    OSMesgQueue mq;
+    OSMesg msgbuf[8];
+    QueueNode node;
+    OSTimer timer;
+    s32 msg;
+    Obj_80180024 *self;
+
+    msg = 0;
+    self = arg0;
+    func_801C6520(&mq, msgbuf, 8);
+    func_8017F9A4(&D_801FFE60, &node, &mq);
+    func_801C77C0(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)10);
+    while (1) {
+        func_801C7430(&mq, (OSMesg *)&msg, 1);
+        if (msg == 10) {
+            D_801EFC9C[0]++;
+            D_801EFC9C[1]++;
+            if (D_801EFC9C[0] >= D_801EFC91 && D_801EC7C8 == 0) {
+                D_801EFC91 = D_801EFC92;
+                D_801EFC9C[0] = 0;
+                func_8017FAF4(self, D_801EFC94);
+            } else if (D_801EC7C8 != 0 && D_801EFC9C[0] >= D_801EFC91) {
+                D_801EFC9C[0] = D_801EFC91 - 1;
+            }
+            if (D_801EFC9C[1] >= 3) {
+                D_801EFC9C[1] = 0;
+                func_8017FAF4(self, self);
+            }
+        }
+    }
+}
+
+
+
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8017F25C/func_801802D8.s")
+

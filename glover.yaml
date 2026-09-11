@@ -1,0 +1,164 @@
+name: Glover (USA)
+sha1: 270be17b3c8da9b88a7b99c2a545b0bce16837f4
+
+options:
+  basename: glover
+  target_path: baserom.z64
+  base_path: .
+  build_path: build
+  asm_path: asm
+  src_path: src
+  asset_path: assets
+  create_asm_dependencies: True
+
+  platform: n64
+  compiler: IDO
+
+  ld_script_path: linker_scripts/glover.ld
+  symbol_addrs_path:
+    - linker_scripts/symbol_addrs.txt
+  undefined_funcs_auto_path: linker_scripts/undefined_funcs_auto.txt
+  undefined_syms_auto_path: linker_scripts/undefined_syms_auto.txt
+
+  # Suppress the ". = ALIGN(., 16)" padding splat emits at the end of every
+  # section and segment. Glover's .text ends at a non-16-aligned address, so
+  # that padding shifts .rodata and the assets segment and breaks the match.
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+
+  find_file_boundaries: True
+  use_legacy_include_asm: False
+  migrate_rodata_to_functions: True
+  asm_inc_header: ""
+  named_regs_for_c_funcs: True
+
+segments:
+  - name: header
+    type: header
+    start: 0x0
+
+  - name: boot
+    type: bin
+    start: 0x40
+
+  # The entry stub is the only code that precedes the data block, so it has to
+  # live in its own segment; otherwise no single section_order can describe the
+  # main segment's physical data -> text -> data layout.
+  - name: entry
+    type: code
+    start: 0x1000
+    vram: 0x80100000
+    subsegments:
+      - [0x1000, asm, entry]
+
+  # Physical layout here is data, then text, then more data. The default splat
+  # linker script emits .text before .data, which would reorder the ROM and
+  # break the match, so the section order is pinned to the on-disk order.
+  - name: main
+    type: code
+    start: 0x1040
+    vram: 0x80100040
+    bss_size: 0xBB690
+    # .bss is NOLOAD so its position costs no ROM bytes, but c subsegments
+    # declare one and splat requires every used section to be listed here.
+    section_order: [".rodata", ".text", ".data", ".bss"]
+    # No alignment padding inside this segment. .text ends at vram 0x801D41CC,
+    # which is not 16-byte aligned, so the default SUBALIGN(16) would insert 4
+    # bytes of padding before .rodata -- shifting every rodata reference by 4
+    # and pushing the assets segment 16 bytes late.
+    # SUBALIGN(1) overrides the alignment each input section declares for
+    # itself. Without it ld inserts *fill* bytes before .rodata, because the
+    # assembler marks that section 8-byte aligned while it must land on the
+    # non-aligned address 0x801D41CC to match.
+    subalign: 1
+    subsegments:
+      - [0x1040, rodata, main_rdata]
+      # This file's read-only data: three switch jump tables interleaved with the
+      # string literals its functions use, in original source order.
+      - [0x6C00, .rodata, code_80139D70]
+      # Split so each piece's size is naturally aligned: 2a holds the .double
+      # entries and so needs 8-byte alignment (size 0x6C48); 2b is strings only
+      # (size 0xC). Left whole, the 8-byte alignment would round 0x6C54 up to
+      # 0x6C58 and shift the ROM by 4.
+      # GNU as resolves .align relative to the section start, not the absolute
+      # address. This run contains .double entries needing 8-byte alignment, so
+      # the main piece must both START and END 8-aligned or as pads it. Peel the
+      # leading 4 bytes (no doubles, so alignment 4 is fine) to get there.
+      - [0x6CCC, rodata, main_rdata2pre]
+      - [0x6CD0, rodata, main_rdata2a]
+      # func_8014F510's TU owns 0x7818..0x7890: a 19-entry jump table, the
+      # texture-error format string, and 11 bytes of trailing data. The end
+      # must stay 16-aligned: cutting at 0x7885 shifted .text off a word
+      # boundary and every jump target with it.
+      - [0x7818, .rodata, code_8014F510]
+      - [0x7890, rodata, main_rdata2a2]
+      # code_8014F400's read-only data: the level-name literals its loader uses
+      # plus its 72-case jump table. Starts 8-aligned so the table's
+      # section-relative offset matches its absolute alignment.
+      - [0x7908, .rodata, code_8014FE88]
+      - [0x7D60, rodata, main_rdata2c]
+      - [0xD918, rodata, main_rdata2b]
+      - [0xD920, asm, main]
+      # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
+      # single translation unit. Undecompiled members stay as GLOBAL_ASM pragmas
+      # inside the .c, so functions convert one at a time without new files.
+      # Boot chain + game main thread. func_80139DE8 (entry) creates the thread
+      # at func_80139ED4, which creates and starts func_8013EB18 -- the game
+      # main thread, which runs the subsystem init sequence.
+      - [0x03AD70, c, code_80139D70]
+      - [0x040BB8, asm, main1b]
+      - [0x046680, c, code_80145680]
+      - [0x047FF4, asm, main2]
+      # Level/render subsystem: 19 functions, ~26KB. Called directly from the
+      # game main thread (func_8013EB18 invokes func_8014F510 and func_80150EA4).
+      - [0x050400, c, code_8014F400]
+      # TU seams: one object gets one .rodata block, so the sources must divide
+      # where the ROM's read-only data does. Partitioned with tools/split_tu.py.
+      - [0x050510, c, code_8014F510]
+      - [0x050E88, c, code_8014FE88]
+      - [0x056B84, asm, main1c]
+      # New cluster: 12 contiguous functions, no jump tables, so the object
+      # needs no .rodata of its own -- every constant it touches is referenced
+      # as an extern, the same pattern code_80139D70 already uses.
+      - [0x05C524, c, code_8015B524]
+      - [0x05D924, asm, main1d]
+      # Startup cluster: the subsystem-init functions the game main thread
+      # (func_8013EB18) calls. 31 splat pieces are really 12 functions -- the
+      # rest are loop-exit trampolines and shared epilogues. -O0, and no jump
+      # tables, so the object needs no .rodata of its own.
+      - [0x08025C, c, code_8017F25C]
+      # func_801802E0 is -O2 while everything above it is -O0, so it cannot be
+      # the same object. The TU boundary is here.
+      - [0x0812E0, c, code_801802E0]
+      - [0x081370, asm, main1e]
+      # Level/object script parser. Found by following string references: these
+      # 18 functions and the rodata block at 0x9AA0..0xA454 reference each other
+      # and nothing outside, which is what a translation unit looks like.
+      # Carved WITHOUT a .rodata subsegment, so the four functions with jump
+      # tables stay as pragmas; the rest reference their strings as externs.
+      - [0x082A40, c, code_80181A40]
+      - [0x089F90, asm, main1f]
+      # First function decompiled to C. Carved out of the monolithic asm so it
+      # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
+      # 0x801CB2D0, 13 instructions.
+      - [0xCC2D0, c, copy]
+      - [0xCC304, asm, main_after]
+      # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
+      # 19 instructions. Takes a pointer param, calls into asm, and does a
+      # read-modify-write on a struct field.
+      - [0xCF8B0, c, flags]
+      - [0xCF8FC, asm, main_after2]
+      # GNU as resolves .align relative to the *section* start, not the absolute
+      # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
+      # every .align 3 before a double lands 4 bytes off and as inserts padding.
+      # Peeling these 4 bytes into their own section makes the main rodata
+      # section start at 0x801D41D0 (16-aligned), so section-relative and
+      # absolute alignment agree and the .align directives become no-ops.
+      - [0xD51CC, data, main_data_pre]
+      - [0xD51D0, data, main_data]
+
+  - name: assets
+    type: bin
+    start: 0xF6680
+
+  - [0x800000]

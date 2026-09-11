@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""
+Rewrite cc1 output so modern binutils produces the bytes the period assembler did.
+
+Two rewrites:
+
+1. move -> addu
+   GCC 2.7 emits "move $d,$s". The period assembler expanded that to addu; GNU as
+   expands it to or (0x00001821 vs 0x00001825).
+
+2. hazard nop after an FP compare
+   The period assembler targeted MIPS II, where the condition flag written by
+   c.cond.fmt is not readable by the very next instruction, so it inserted a nop
+   before bc1t/bc1f. GNU as targeting vr4300 (MIPS III) does not. Measured over
+   the ROM's .text: 2025 FP compares are followed by a nop and none are
+   back-to-back, so this is unconditional.
+
+3. sdc1/ldc1 -> swc1/lwc1 pairs
+   cc1 emits sdc1/ldc1 for doubles regardless of ISA, expecting the assembler to
+   macro-expand them for MIPS I. Assembling for vr4300 (MIPS III) keeps them as
+   real instructions, but the ROM has the expanded word pairs. Assembling the
+   whole file as -march=mips1 would fix this one case and break far more, so the
+   expansion is done here instead.
+
+   Big-endian, so the high word (odd register) goes at the lower address:
+       sdc1 $f12, 0x8($fp)  ->  swc1 $f13, 0x8($fp)
+                                swc1 $f12, 0xC($fp)
+"""
+import re
+import sys
+
+# c.cond.fmt -- an FP compare writing the condition flag
+FPCMP = re.compile(r'^\s*c\.[a-z]+\.[sd]\s')
+# bc1t / bc1f -- a branch reading it
+FPBR  = re.compile(r'^\s*bc1[tf]l?\s')
+# Directives and comments carry no bytes, so they may sit between the
+# compare and the branch without affecting the hazard.
+SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
+
+# Symbol-plus-base memory access, e.g. "lw $5,sym($3)". GNU as expands this
+# using the destination register as scratch whenever dest != base; the period
+# assembler always used $at. When dest == base, GNU as is forced to $at too and
+# already agrees, so only the dest != base case is rewritten here.
+SYMBASE = re.compile(
+    r'^(\s*)(lw|sw|lh|lhu|lb|lbu|sh|sb|lwc1|swc1)\s+'
+    r'(\$[a-z0-9]+),\s*([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\((\$[a-z0-9]+)\)\s*$')
+
+# Three-operand div/divu macro. GNU as puts the div itself in the delay slot of
+# the divide-by-zero check; the period assembler emitted the div first and
+# padded the branch with a nop. Verified over the ROM's .text: 81 divides are
+# followed by the check branch and none precede it.
+DIV = re.compile(r'^(\s*)(div|divu)\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+),\s*(\$[a-z0-9]+)\s*$')
+
+# Bare-symbol GPR load/store, e.g. "lh $3,sym". GNU as expands this to a
+# lui/op pair but counts the macro as ONE instruction when checking the
+# mflo/mult hazard, so it pads with a nop the period assembler did not need.
+# Measured over the ROM's .text: all 14 mflo->mult pairs have exactly two
+# instructions between them and none have fewer.
+# A load may use its destination register as the address scratch; a store may
+# not, because that register holds the value being stored, so it uses $at.
+BARESYM_LOAD  = re.compile(
+    r'^(\s*)(lw|lh|lhu|lb|lbu)\s+(\$[a-z0-9]+),\s*'
+    r'([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\s*$')
+BARESYM_STORE = re.compile(
+    r'^(\s*)(sw|sh|sb)\s+(\$[a-z0-9]+),\s*'
+    r'([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\s*$')
+
+MOVE = re.compile(r'\bmove\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+)')
+# cc1 emits the assembler macros "s.d"/"l.d", not sdc1/ldc1. Two operand forms:
+#   s.d $f12,8($fp)        -> base register
+#   s.d $f0,D_801ED3A8     -> bare symbol, needs $at to form the address
+DFP_BASE = re.compile(r'^(\s*)(s\.d|l\.d)\s+\$f(\d+),\s*(.+?)\((\$[a-z0-9]+)\)\s*$')
+DFP_SYM = re.compile(r'^(\s*)(s\.d|l\.d)\s+\$f(\d+),\s*([A-Za-z_][A-Za-z0-9_]*)\s*$')
+
+
+def bump(offset):
+    """Return the operand text for offset+4, numeric or %lo(sym) form."""
+    off = offset.strip()
+    m = re.fullmatch(r'%lo\((.+)\)', off)
+    if m:
+        inner = m.group(1).strip()
+        return "%%lo(%s + 0x4)" % inner
+    if re.fullmatch(r'-?(0x[0-9A-Fa-f]+|\d+)', off):
+        return hex(int(off, 0) + 4)
+    # anything else: fall back to explicit addition so it is at least visible
+    return "%s + 0x4" % off
+
+
+def fixup(src, dst):
+    out = []
+    n_move = n_dfp = n_fp = n_sym = n_div = n_bare = 0
+    lines = open(src).readlines()
+
+    # Pass 1: insert the MIPS II hazard nop between an FP compare and the
+    # branch that reads its result.
+    # The nop goes immediately BEFORE the branch, not after the compare. At -O2
+    # cc1 puts ".set noreorder" between the two, and a nop placed ahead of that
+    # directive is still in reorder mode, where "as -O1" deletes it as
+    # unneeded -- silently costing one word per FP compare.
+    want_nop = set()
+    for i, line in enumerate(lines):
+        if not FPCMP.match(line):
+            continue
+        j = i + 1
+        while j < len(lines) and SKIPPABLE.match(lines[j]):
+            j += 1
+        if j < len(lines) and FPBR.match(lines[j]):
+            want_nop.add(j)
+    hazard = []
+    for i, line in enumerate(lines):
+        if i in want_nop:
+            hazard.append("\tnop\n")
+            n_fp += 1
+        hazard.append(line)
+    lines = hazard
+
+    for line in lines:
+        raw = line.rstrip("\n")
+        m = BARESYM_LOAD.match(raw)
+        if m:
+            indent, op, rt, sym = m.groups()
+            out.append("%slui\t%s,%%hi(%s)\n" % (indent, rt, sym))
+            out.append("%s%s\t%s,%%lo(%s)(%s)\n" % (indent, op, rt, sym, rt))
+            n_bare += 1
+            continue
+
+        m = BARESYM_STORE.match(raw)
+        if m:
+            indent, op, rt, sym = m.groups()
+            out.append("%s.set\tnoat\n" % indent)
+            out.append("%slui\t$at,%%hi(%s)\n" % (indent, sym))
+            out.append("%s%s\t%s,%%lo(%s)($at)\n" % (indent, op, rt, sym))
+            out.append("%s.set\tat\n" % indent)
+            n_bare += 1
+            continue
+
+        m = DIV.match(raw)
+        if m:
+            indent, op, rd, rs, rt = m.groups()
+            L = [".set\tnoreorder", ".set\tnoat",
+                 "%s\t$zero,%s,%s" % (op, rs, rt),
+                 "bne\t%s,$zero,1f" % rt, "nop", "break\t7", "1:"]
+            if op == "div":
+                # signed division also gets the INT_MIN / -1 overflow check
+                L += ["addiu\t$at,$zero,-1",
+                      "bne\t%s,$at,2f" % rt,
+                      "lui\t$at,0x8000",
+                      "bne\t%s,$at,2f" % rs,
+                      "nop", "break\t6", "2:"]
+            L += ["mflo\t%s" % rd, ".set\tat", ".set\treorder"]
+            out.extend("%s%s\n" % (indent, x) for x in L)
+            n_div += 1
+            continue
+
+        m = SYMBASE.match(raw)
+        if m:
+            indent, op, treg, sym, breg = m.groups()
+            if treg != breg:
+                out.append("%s.set\tnoat\n" % indent)
+                out.append("%slui\t$at,%%hi(%s)\n" % (indent, sym))
+                out.append("%saddu\t$at,$at,%s\n" % (indent, breg))
+                out.append("%s%s\t%s,%%lo(%s)($at)\n" % (indent, op, treg, sym))
+                out.append("%s.set\tat\n" % indent)
+                n_sym += 1
+                continue
+
+        m = DFP_BASE.match(raw)
+        if m:
+            indent, op, reg, off, base = m.groups()
+            reg = int(reg)
+            word = "swc1" if op == "s.d" else "lwc1"
+            out.append("%s%s\t$f%d,%s(%s)\n" % (indent, word, reg + 1, off, base))
+            out.append("%s%s\t$f%d,%s(%s)\n" % (indent, word, reg, bump(off), base))
+            n_dfp += 1
+            continue
+        m = DFP_SYM.match(raw)
+        if m:
+            indent, op, reg, sym = m.groups()
+            reg = int(reg)
+            word = "swc1" if op == "s.d" else "lwc1"
+            out.append("%slui\t$at,%%hi(%s)\n" % (indent, sym))
+            out.append("%s%s\t$f%d,%%lo(%s)($at)\n" % (indent, word, reg + 1, sym))
+            out.append("%s%s\t$f%d,%%lo(%s + 0x4)($at)\n" % (indent, word, reg, sym))
+            n_dfp += 1
+            continue
+        new, k = MOVE.subn(lambda mm: "addu\t%s,%s,$0" % (mm.group(1), mm.group(2)), line)
+        n_move += k
+        out.append(new)
+    open(dst, "w").writelines(out)
+    return n_move, n_dfp, n_fp, n_sym, n_div, n_bare
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: fixup_asm.py <in.s> <out.s>")
+    fixup(sys.argv[1], sys.argv[2])

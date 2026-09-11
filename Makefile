@@ -1,0 +1,208 @@
+# Glover (USA) matching decompilation
+#
+# Primary targets:
+#   make split     - disassemble baserom.z64 into asm/ + assets/ (run once, or after
+#                    editing glover.yaml)
+#   make           - build build/glover.z64
+#   make verify    - build, then prove the result is byte-identical to baserom.z64
+#   make progress  - report how much of the ROM is decompiled to C
+#   make clean     - remove build output
+#   make distclean - also remove split output
+
+BASENAME  := glover
+BASEROM   := baserom.z64
+TARGET    := build/$(BASENAME).z64
+ELF       := build/$(BASENAME).elf
+MAP       := build/$(BASENAME).map
+LDSCRIPT  := linker_scripts/$(BASENAME).ld
+BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
+
+# Toolchain. Override CROSS= if you have your own mips binutils on PATH.
+CROSS   ?= mips-unknown-linux-gnu-
+AS      := $(CROSS)as
+LD      := $(CROSS)ld
+OBJCOPY := $(CROSS)objcopy
+OBJDUMP := $(CROSS)objdump
+NM      := $(CROSS)nm
+
+PYTHON  ?= ../.venv/bin/python
+
+# Period compiler. GCC 2.7.2.3 (1997) is what actually built this game; modern
+# GCC does not come close. Only cc1 is needed -- it emits .s and binutils takes
+# it from there.
+# Default compiler: stock GCC 2.7.2.3, built from source (tools/gcc272/README.md).
+#
+# The real compiler is SN Systems 2.7.2 build 0001 -- Glover is a UK title and SN
+# was the UK vendor toolchain. It reproduces every function stock 2.7.2 does plus
+# ones stock cannot (see the per-file override below). It is NOT the default only
+# because it is a Windows binary and its -O2 path cannot create its temp file
+# under Wine: it exits 0 having emitted just a .file directive and no code. That
+# is a limitation of running it here, not evidence the game used two compilers.
+# Note SN build 0006 is not equivalent to 0001 and matches strictly worse.
+CC1      := tools/sn272/cc1-sn0001
+# Default optimisation level. Glover was NOT built with a single global -O
+# level, so this is only a default -- see the per-file overrides below.
+CC1FLAGS ?= -O2 -quiet
+# cc1 is the compiler proper and expects preprocessed input -- it segfaults on a
+# comment, because in the real pipeline cpp strips those first. Preprocessing is
+# purely textual so a modern cpp is fine here; it cannot affect codegen.
+CPP      ?= cpp
+CPPFLAGS ?= -nostdinc -Iinclude -I.
+
+# -mabi=32 -march=vr4300: the N64's CPU. -no-pad-sections keeps the assembler
+# from inserting alignment padding we did not ask for, which would break matching.
+# -no-pad-sections is load-bearing for matching: without it the assembler rounds
+# each section's size up to its alignment. Glover's .text ends at 0x801D41CC and
+# .rodata at 0x801F5680, neither of which is 16-aligned, so the padding adds 4
+# bytes to each and shifts everything downstream.
+# The assembler's -O level must MATCH the compiler's, per file:
+#
+#   cc1 -O2  ->  as -O2   optimised code leaves its delay slots for the
+#                         assembler to fill, so branches must be swapped.
+#   cc1 -O0  ->  as -O1   unoptimised code has unfilled delay slots in the ROM,
+#                         so branches must NOT be swapped; -O1 additionally
+#                         drops the mult/mflo hazard nops GNU as inserts but the
+#                         period assembler did not.
+#
+# Getting this wrong is silent: a mismatched level changes a function's length
+# and shifts the whole ROM. It also hid for a long time, because editing the
+# Makefile does not invalidate existing objects -- a stale, correctly-built .o
+# kept the ROM matching until the next clean build.
+#
+# -O0 = do not remove unneeded NOPs, do not swap branches. Required for the
+# splat-generated asm, whose nops are the ROM's own bytes and must survive
+# verbatim. (Their .set noreorder is NOT sufficient -- -O1 still strips nops
+# inside those regions, which shifts main_after.s and breaks the match.)
+#
+# -O1 = remove unneeded NOPs but do NOT swap branches. Required for C-derived
+# asm, and both halves matter:
+#   * not swapping branches keeps the assembler from hoisting real instructions
+#     into delay slots. cc1 emits no .set directives and no nops at -O0, leaving
+#     slot scheduling to the assembler, and the original only ever used nops.
+#   * removing unneeded NOPs drops the mult/mflo hazard nops GNU as inserts.
+#     The period assembler did not insert those, so -O0 (which keeps them) left
+#     every integer multiply two instructions too long.
+ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+ASFLAGS := -EB -march=vr4300 -mabi=32 -no-pad-sections -O0 -Iinclude -I.
+# The *_auto.txt fragments are pure symbol assignments emitted by splat for
+# addresses it could not attribute to a split section (mostly .bss). They must
+# be fed to ld alongside the main script or the link fails on undefined refs.
+AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
+             linker_scripts/undefined_funcs_auto.txt \
+             linker_scripts/hardcoded_syms.txt
+LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+           --no-check-sections --accept-unknown-input-arch \
+           -Map $(MAP)
+
+# NOTE: the splat-generated linker script refers to objects as <path>.s.o and
+# <path>.bin.o (extension kept, .o appended), so the rules below must match that
+# naming exactly or the linker will silently drop the input into /DISCARD/.
+C_FILES   := $(shell find src -name '*.c' 2>/dev/null)
+S_FILES   := $(shell find asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
+BIN_FILES := $(shell find assets -name '*.bin' 2>/dev/null)
+O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
+             $(foreach f,$(C_FILES),build/$(f).o) \
+             $(foreach f,$(BIN_FILES),build/$(f).o)
+
+.PHONY: all split verify progress clean distclean check-tools
+
+all: $(TARGET)
+
+# --- split -------------------------------------------------------------------
+split: $(BASEROM)
+	$(PYTHON) -m splat split glover.yaml
+
+# --- assemble ----------------------------------------------------------------
+build/%.s.o: %.s
+	@mkdir -p $(dir $@)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+# C -> .s via the period cc1, then the move fixup, then assemble.
+# GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
+# GNU as expands it to or (0x00001821 vs 0x00001825). Without this rewrite every
+# move in every function is one word off and the ROM stops matching.
+build/%.c.o: %.c
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/asm_processor.py strip $< build/$*.stripped.c
+	$(CPP) $(CPPFLAGS) build/$*.stripped.c -o build/$*.i
+	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
+	$(PYTHON) tools/fixup_asm.py build/$*.raw.s build/$*.fixed.s
+	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
+	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
+
+# --- per-file compiler flags -------------------------------------------------
+# The game code (roughly vram 0x8013C920-0x8015C920) was built unoptimised:
+# frame pointers, every local spilled and reloaded, unfilled delay slots. The
+# library code higher up was built -O2. Compiling an -O0 file at -O2 silently
+# produces a shorter function and shifts the whole ROM, so each file's level has
+# to be pinned explicitly.
+build/src/code_8014F400.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8014F400.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8014F510.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8014F510.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8014FE88.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8014FE88.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# -G0 disables the small-data threshold. Without it cc1 puts short string
+# literals ("NEAR", "doPolu") in .sdata with gp-relative addressing, while the
+# ROM has every literal in .rdata alongside the jump tables.
+# This cluster is -O2, unlike its -O0 neighbours: the code keeps values in
+# $s0-$s5/$f20/$f22 across calls and has no $fp frame, which SN cc1 never
+# does at -O0. The assembler stays at -O1 -- the ROM's delay slots after
+# bc1t/bc1f are unfilled, so gas must still not swap branches.
+build/src/code_8015B524.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8015B524.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801802E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801802E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80181A40.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80181A40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
+build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+
+# Raw binary blobs (assets, and any region not yet classified) are wrapped into
+# relocatable objects so the linker can place them verbatim. The blob must land
+# in .data because that is the section the linker script pulls from.
+build/%.bin.o: %.bin
+	@mkdir -p $(dir $@)
+	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
+
+# --- link + extract ----------------------------------------------------------
+$(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS)
+	@mkdir -p $(dir $@)
+	$(LD) $(LDFLAGS) -o $@ $(O_FILES)
+
+$(TARGET): $(ELF)
+	$(OBJCOPY) -O binary --gap-fill 0x00 --pad-to 0x800000 $< $@
+
+# --- verification ------------------------------------------------------------
+# This is the contract of the whole project: the build must reproduce the ROM
+# exactly. A non-zero exit here fails CI.
+verify: $(TARGET)
+	@$(PYTHON) tools/verify.py $(TARGET) --base $(BASEROM) --map $(MAP) --yaml glover.yaml
+	@echo
+	@$(PYTHON) tools/progress.py
+
+# Fast path: hash only, no diff attribution. Useful in tight edit loops.
+verify-quick: $(TARGET)
+	@echo "$(BASEROM_SHA1)  $(TARGET)" | sha1sum -c - >/dev/null \
+	  && printf '\033[32mOK\033[0m matches\n' \
+	  || (printf "\033[31mMISMATCH\033[0m run 'make verify' for details\n"; exit 1)
+
+progress:
+	@$(PYTHON) tools/progress.py
+
+check-tools:
+	@command -v $(AS) >/dev/null || { echo "missing $(AS) - run: nix-shell"; exit 1; }
+	@command -v $(LD) >/dev/null || { echo "missing $(LD) - run: nix-shell"; exit 1; }
+	@echo "toolchain OK: $$($(AS) --version | head -1)"
+
+clean:
+	rm -rf build
+
+distclean: clean
+	rm -rf asm assets linker_scripts/$(BASENAME).ld \
+	       linker_scripts/undefined_funcs_auto.txt \
+	       linker_scripts/undefined_syms_auto.txt
