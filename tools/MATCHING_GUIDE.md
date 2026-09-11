@@ -266,10 +266,31 @@ The alias needs an entry in linker_scripts/hardcoded_syms.txt.
 (`addiu $s5,$s5,6` at the bottom of the outer loop) and keeps a separate
 `sll $v0,$j,1` for the column; for a `s16 *idx` field, `idx[i*3+j]` reduces to
 a giv in *elements* (`addiu $s5,$s5,3`) and applies the scale after the add,
-one instruction later. The two spellings are otherwise indistinguishable in C
-and produce different register assignments as well. Read the ROM's outer-loop
-`addiu` constant first and pick the form that matches it; guessing costs six
-words per site. (`func_80144F0C`.)
+one instruction later. Read the ROM's outer-loop `addiu` constant first and
+pick the form that matches it; guessing costs six words per site.
+
+But the stride does **not** separate an array of arrays from an array of
+structs. `s16 (*idx)[3]` and `typedef struct { s16 v[3]; } Tri; Tri *tris`
+give the same 6-byte giv and the same five-instruction address computation,
+and on `func_80144F0C` only the struct spelling matched. Which one you have is
+decided by the rule below, not by the stride.
+
+**When two quantities tie, the one *generated* first wins the register, and
+the lever is expression shape rather than statement order.** local-alloc ranks
+by span and reference count; on a tie it falls back to quantity number, which
+is birth order in the forward scan, so the earlier-generated quantity takes the
+lower-numbered hard register. Statement order is the wrong tool for moving it:
+sched1 leaves same-block generation order alone, and sched2 reshuffles only
+*after* allocation, so what local-alloc sees is the order the expression
+expanded in. An array-of-arrays row expands the row-base load before the column
+shift; an array-of-structs row expands the column shift first. That single
+difference is what put `$v0` on the column and closed the last six words of
+`func_80144F0C`.
+
+Do not guess at this: `cc1 -da` writes `.rtl`, `.flow`, `.sched` and `.lreg`
+dumps, and the birth order and the quantities can be read straight off them.
+That turns the whole class of "identical instructions, swapped registers" diff
+from a search into a lookup.
 
 **Landing a call's result in a temp changes which scratch register the
 float->int conversion gets.** `p[0] += (s32)(f(...) * k);` keeps the converted
