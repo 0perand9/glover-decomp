@@ -200,6 +200,12 @@ typedef struct WidgetDesc {
     /* 0x0E */ s16 unk0E;
 } WidgetDesc; /* 0x10 */
 
+typedef struct Vec3f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3f;
+
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
     /* 0x08 */ s32 unk08;
@@ -271,6 +277,9 @@ extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
+/* Rotates src about Y by -angle into dst; the two may be the same vector. The
+ * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
+extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void func_801C5398(u8 *arg0, f32 *arg1);
 
 void func_8014A760(ObjB *arg0);
@@ -279,6 +288,8 @@ void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(ObjA *arg0);
 void func_8014C054(ObjA *arg0);
 void func_8014ED9C(Slot *arg0);
+/* Returns the slot it claimed, or NULL when all 40 are busy. */
+Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -823,7 +834,35 @@ void func_8014E760(void) {
     func_8014FCF8(D_8028F3C8, func_80139CA0(D_80106588), 0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E8B4.s")
+/* Spreads `count` debris sprites evenly around a circle, one call to
+ * func_8014E9F4 each. `v` is only ever read back through .x and .z, which is
+ * why .y is never initialised -- func_801490AC copies it through untouched and
+ * nothing downstream looks at it.
+ *
+ * The three constants here are this object's own literals rather than externs,
+ * and that is load-bearing rather than cosmetic: as `extern const` they are
+ * MEMs, which ranks them differently in the global allocator and exchanges
+ * $f24 and $f26 between `step` and the hoisted 3.0f. See glover.yaml. */
+void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
+    Vec3f v;
+    s32 i;
+    f32 step;
+    f32 ang;
+
+    step = 6.28 / count;
+    ang = func_80147000(6);
+    ang = ang / 3.0f;
+    for (i = 0; i < count; i++) {
+        v.z = 3.0f;
+        v.x = 0.0f;
+        func_801490AC(&v, &v, ang);
+        if (arg3 == 0) {
+            v.z = v.z + 1.2;
+        }
+        func_8014E9F4(arg0, arg1, v.x, v.z, arg3, 0);
+        ang = ang + step;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E9F4.s")
 
