@@ -24,21 +24,56 @@ typedef struct Mdl {
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
 } Mdl;
 
+typedef struct MtxF { f32 m[4][4]; } MtxF;
+
 typedef struct Skel {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ Mdl *unk0C;
+    /* 0x10 */ u8   pad10[0x8];
+    /* 0x18 */ s32  unk18;
 } Skel;
 
-typedef struct Anim {
+/* The five sub-objects func_80142700 allocates, one per flag bit. The ROM
+ * names them itself in the strings it passes to the allocator: "ActBeh%d",
+ * "ActCol%d", "Act_Anim", "Act_Shad", "Act_Stats". */
+typedef struct Beh {
+    /* 0x00 */ u8  pad00[0x2C];
+    /* 0x2C */ f32 unk2C;
+} Beh;
+
+typedef struct Shad {
+    /* 0x00 */ u8   pad00[0xC];
+    /* 0x0C */ u8   unk0C;
+    /* 0x0D */ u8   unk0D;
+    /* 0x0E */ u8   unk0E;
+    /* 0x0F */ u8   pad0F[0x1];
+    /* 0x10 */ MtxF unk10;
+} Shad;
+
+typedef struct Col {
+    /* 0x000 */ s32 unk00[4];
+    /* 0x010 */ u8  pad10[0x34];
+    /* 0x044 */ s32 unk44[4];
+    /* 0x054 */ u8  pad54[0x26];
+    /* 0x07A */ s16 unk7A;
+    /* 0x07C */ u8  pad7C[0x10F];
+    /* 0x18B */ u8  unk18B;
+} Col;
+
+/* unk18 is written as an integer zero by func_80142700 and read as a float
+ * by func_801437E4, so it has to be spelled as both: an f32 field would make
+ * the store go through a float register, an s32 field would make the compare
+ * an integer one. */
+typedef struct Stats {
     /* 0x00 */ u8    pad00[0x2];
     /* 0x02 */ s8    unk02;
     /* 0x03 */ u8    pad03[0xD];
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
-    /* 0x18 */ f32   unk18;
+    /* 0x18 */ union { s32 i; f32 f; } unk18;
     /* 0x1C */ u8    pad1C[0x4];
     /* 0x20 */ Vec4f unk20;
-} Anim;
+} Stats;
 
 typedef struct Morph {
     /* 0x00 */ u8  pad00[0x48];
@@ -53,7 +88,9 @@ typedef struct Actor {
     /* 0x00 */ u8    pad00[0x18];
     /* 0x18 */ f32   unk18;
     /* 0x1C */ s32   unk1C;
-    /* 0x20 */ u8    pad20[0x6];
+    /* 0x20 */ u8    pad20[0x2];
+    /* 0x22 */ u8    unk22;
+    /* 0x23 */ u8    pad23[0x3];
     /* 0x26 */ s16   unk26;
     /* 0x28 */ u8    pad28[0x8];
     /* 0x30 */ f32   unk30;
@@ -67,9 +104,10 @@ typedef struct Actor {
     /* 0xC0 */ f32   unkC0;
     /* 0xC4 */ f32   unkC4;
     /* 0xC8 */ Skel *unkC8;
-    /* 0xCC */ u8    padCC[0x8];
-    /* 0xD4 */ Anim *unkD4;
-    /* 0xD8 */ u8    padD8[0x4];
+    /* 0xCC */ Shad *unkCC;
+    /* 0xD0 */ Beh  *unkD0;
+    /* 0xD4 */ Stats *unkD4;
+    /* 0xD8 */ Col  *unkD8;
     /* 0xDC */ Morph *unkDC;
 } Actor;
 
@@ -203,6 +241,17 @@ extern Vec3fG  D_80269EC0;
 extern s32     D_801EC868;
 extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
+extern u8      D_80105F74[];
+extern u8      D_80105F80[];
+extern u8      D_80105F8C[];
+extern u8      D_80105F98[];
+extern u8      D_80105FA4[];
+extern f32     D_80105FB0;
+extern f32     D_80105FB4;
+extern f32     D_80105FB8;
+extern s32     D_801EC810;
+extern s32     D_801EC814;
+extern MtxF    D_801F0238;
 
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
@@ -233,6 +282,9 @@ extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801484F0(Vec4f *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
 extern void func_801498CC(void);
+extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
+extern void func_801D2150(void *buf, void *fmt, s32 arg2);
+extern void func_80133900(Actor *a);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -288,7 +340,55 @@ s32 func_801425D0(Node **pp, s16 arg) {
     return size;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80142700.s")
+/* Attach an actor's optional sub-objects, one per flag bit. Each allocation
+ * names itself: the "%d" ones format a running counter into a stack buffer
+ * first, so D_801EC814 and D_801EC810 are post-incremented in the call.
+ *
+ * Which stores are chained decides the register allocation. unkBC/unkC0/unkC4
+ * and unk0C/unk0D are chained so each keeps one base register; the rest are
+ * separate statements, and the ROM reloads the base for each one. */
+void func_80142700(Actor *actor, s32 flags) {
+    char buf[0x18];
+    s32 i;
+
+    actor->unkBC = actor->unkC0 = actor->unkC4 = D_80105FB0;
+    if (flags & 1) {
+        func_801D2150(buf, D_80105F74, D_801EC814++);
+        actor->unkD0 = func_8013FCDC(0x50, 1, buf);
+        actor->unkD0->unk2C = D_80105FB4;
+    }
+    if (flags & 2) {
+        func_801D2150(buf, D_80105F80, D_801EC810++);
+        actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
+        actor->unkD8->unk18B = 1;
+        actor->unkD8->unk7A = 0x20;
+        for (i = 0; i < 4; i++) {
+            actor->unkD8->unk00[i] = 0;
+            actor->unkD8->unk44[i] = 0;
+        }
+    }
+    if (flags & 4) {
+        if (actor->unkC8 != 0 && actor->unkC8->unk18 != 0) {
+            actor->unkDC = func_8013FCDC(0x50, 1, D_80105F8C);
+            func_80133900(actor);
+        }
+    }
+    if (flags & 8) {
+        actor->unkCC = func_8013FCDC(0x58, 1, D_80105F98);
+        actor->unkCC->unk10 = D_801F0238;
+        actor->unkCC->unk0C = actor->unkCC->unk0D = 0xFF;
+        actor->unkCC->unk0E = 0xA;
+    }
+    if (flags & 0x10) {
+        actor->unkD4 = func_8013FCDC(0x34, 1, D_80105FA4);
+        actor->unkD4->unk02 = -1;
+        actor->unkD4->unk18.i = 0;
+        actor->unkD4->unk10 = D_80105FB8;
+        actor->unkD4->unk14 = D_80105FB8;
+    }
+    actor->unk22 = 1;
+    actor->unk26 = 0x64;
+}
 
 /* Load a model by name into an actor and place it. The chained assignment on
  * unkBC/unkC0/unkC4 is required: it emits the stores in C4, C0, BC order off
@@ -484,7 +584,7 @@ void func_801437E4(Actor *a) {
     f32 m2[16];
     Vec4f q;
     f32 val;
-    Anim *p;
+    Stats *p;
     s32 t;
 
     val = 0.0f;
@@ -516,7 +616,7 @@ void func_801437E4(Actor *a) {
         func_801C61A0(m2, a->unk34, a->unk38, a->unk3C);
         func_80149834(m2);
         p = a->unkD4;
-        if (p != NULL && p->unk18 != 0.0f) {
+        if (p != NULL && p->unk18.f != 0.0f) {
             func_801C5F20(m1, p->unk10, p->unk14, p->unk10);
             func_801484F0(&a->unkD4->unk20, m0);
             func_801C5580(m1, m0, m1);
@@ -546,7 +646,7 @@ void func_801437E4(Actor *a) {
     if (D_801EC87C == 1 || D_8026A144 == 0) {
         func_801498CC();
         func_801498CC();
-        if (a->unkD4 != NULL && a->unkD4->unk18 != 0.0f) {
+        if (a->unkD4 != NULL && a->unkD4->unk18.f != 0.0f) {
             func_801498CC();
             func_801498CC();
         }
