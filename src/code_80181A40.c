@@ -1042,4 +1042,3 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80188F88.s")

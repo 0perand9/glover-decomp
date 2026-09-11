@@ -137,6 +137,12 @@ segments:
       # Carved WITHOUT a .rodata subsegment, so the four functions with jump
       # tables stay as pragmas; the rest reference their strings as externs.
       - [0x082A40, c, code_80181A40]
+      # Eight bytes of "_imp_??_" between the last function of the cluster and
+      # the next object. They are not code and belong to no function, so splat
+      # emits them only while creating the .c from scratch -- a fresh split
+      # against an existing .c drops them and the build loses 8 bytes. Carved
+      # as their own asm subsegment they are emitted every time.
+      - [0x089F88, asm, main1e2]
       - [0x089F90, asm, main1f]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
