@@ -10,11 +10,21 @@ FLAGS=${*:--O2}
 # near-misses (e.g. float literals losing 3 mantissa bits), which in turn
 # invited bogus "fixes" like passing a float as a u32 bit pattern.
 CC1=${CC1:-tools/sn272/cc1-sn0001}
+# Assembler optimisation level. Most TUs assemble at -O1, but not all -- the
+# Makefile sets it per TU and src/sprite.c needs -O2. It matters here because
+# gas -O2 splits a macro (e.g. the lui+sw of a store to a global) so the second
+# half can fill a branch's delay slot, which -O1 leaves unfilled. Getting it
+# wrong does not merely change a word: the score becomes a LOWER BOUND, and a
+# function that links byte-exact can report short. func_801CC0F4 reported 7/9
+# at -O1 and is a full match at -O2.
+# Check what the Makefile sets for your TU (grep ASFLAGS_C) and pass it:
+#     AS_OPT=-O2 bash tools/try_match.sh cand.c func_801CC0F4 '-O2 -G0'
+AS_OPT=${AS_OPT:--O1}
 T=$(mktemp -d)
 cpp -nostdinc -Iinclude -I. "$CFILE" -o "$T/x.i" || exit 1
 $CC1 "$T/x.i" -o "$T/x.s" $FLAGS -quiet || exit 1
 ${PYTHON:-python3} tools/fixup_asm.py "$T/x.s" "$T/y.s"
-mips-unknown-linux-gnu-as -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -o "$T/y.o" "$T/y.s" || exit 1
+mips-unknown-linux-gnu-as -EB -march=vr4300 -mabi=32 -no-pad-sections "$AS_OPT" -o "$T/y.o" "$T/y.s" || exit 1
 mips-unknown-linux-gnu-objcopy -O binary --only-section=.text "$T/y.o" "$T/y.bin" || exit 1
 # Record which .text offsets carry a relocation. Those words still hold a
 # placeholder (0 address) until link time, so only their opcode and registers
