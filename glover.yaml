@@ -297,6 +297,30 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+      # libaudio's save.c: the ALSave filter's pull and param handlers, vram
+      # 0x801CB060-0x801CB188 (ROM 0xCC060-0xCC188). The object names itself:
+      # func_801CB060 passes ("EX", "save.c", 34) to the assert handler at
+      # func_801CA030 -- the IRIX assert() macro quoting its own parameter
+      # name. Its rodata run begins at ROM 0xD610 (vram 0x8010C610) and only
+      # 0x8010C610/0x8010C614 are referenced, from this function and nowhere
+      # else; the run is left in main_rdata2c2b because the four bytes at
+      # 0x8010C61C are uninitialised linker-buffer text ("lein"), not data
+      # this object emits.
+      # Boundaries: the 12-byte pad ending at 0x801CB060 below and the
+      # 8-byte pad at 0x801CB188 above, both landing on 16-byte boundaries
+      # where functions in this region are only 4-aligned.
+      # The two functions are one object, not two, even though func_801CB160
+      # starts flush on a 16-byte boundary with no pad between them:
+      # 0x801C86A4 loads both addresses into $a1/$a2 and passes them to one
+      # call, i.e. registers them together as one filter's pull and param
+      # handlers, and they are the only two users of the private struct's
+      # fields +0x00 (source) and +0x14 (output address) -- func_801CB060
+      # reads both, func_801CB160 writes them for params 1 and 6.
+      # -O2: no $fp frame, the five incoming arguments are copied into
+      # $s0-$s5 and held across the indirect call to the source filter, and
+      # delay slots carry real work.
+      - [0xCC060, c, save]
+      - [0xCC188, asm, main1f2]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
       # 0x801CB2D0, 13 instructions.
