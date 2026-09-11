@@ -243,6 +243,24 @@ pointer stores.
 keeps one base register across three float stores; three separate statements
 reload the base each time.
 
+**A lone `$v1`-for-`$a0` register diff means a call argument was lost.** If
+the only remaining diffs are one pseudo sitting in `$v1` (or any non-arg
+register) where the ROM has `$a0`-`$a3`, with identical opcodes otherwise,
+suspect a nearby callee whose prototype was recovered with too few arguments.
+The original passes that value to the call; the copy preference is the only
+surviving trace, because once the pseudo is allocated to the arg register the
+argument move is a no-op and is deleted. Check the callee's disassembly for
+reads of `$a0`-`$a3` before grinding on source shape. Found on
+`func_80182090`, where `func_8018B44C` actually takes the group pointer.
+
+**A `%lo` constant off by a multiple of the element size points at an interior
+alias.** When your build's `%lo` relocation constant disagrees with the ROM by
+`n * sizeof(elem)` while the index math carries an explicit `addiu +-k`, the
+original addressed the array through its own symbol for `base + n*size` (e.g.
+`D_802996E8 = &D_802993E8[1]`, indexed `[count-1]`). Spelling the access off
+the array head folds the offset into the index and moves the reloc constant.
+The alias needs an entry in linker_scripts/hardcoded_syms.txt.
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can
@@ -288,6 +306,15 @@ linker_scripts/symbol_addrs.txt adjust it when it decides wrong:
 * `force_not_migration:True` keeps a literal out of a function's chunk. Needed
   when the owning function is already C and refers to the literal as an
   `extern` -- otherwise the bytes vanish with the pragma.
+
+For a decompiled function containing a `switch`, cc1's `.rdata` chunk order
+is: strings first (ahead of the `.ent`), then the pooled `li.s` constants and
+the jump table interleaved in .s-stream order -- a float whose load precedes
+the switch lands ahead of the table, floats after it land behind. Verifying
+the pool from an isolated object can show a spurious 4-byte pad before the
+table's `.align 3`; in the real full-TU section context the block base makes
+the alignment free and the pad disappears. Judge padding only from the linked
+section, never from a standalone object.
 
 ## Verification, and what the harness cannot see
 

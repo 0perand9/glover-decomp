@@ -1,6 +1,6 @@
 # Handoff — Glover (USA) matching decompilation
 
-State as of `24525bf`. Written for whoever picks this up next.
+State as of `7d4b41b`. Written for whoever picks this up next.
 
 ## The contract
 
@@ -34,9 +34,16 @@ authority. Two rules govern what may land:
 
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 10.95% of code (assets excluded)
-pragmas  26 function pragmas, of which 2 are permanent (data, not code)
+coverage 9.28% of code (assets excluded)
+pragmas  25 function pragmas, of which 2 are permanent (data, not code)
 ```
+
+(The 10.95% previously quoted here was inflated: tools/progress.py expected a
+size header on each nonmatching .s that splat's C-segment output does not
+emit, so pragma'd asm inside C files was silently counted as decompiled and
+the number never moved when a function graduated. Fixed at `7d4b41b`+; the
+tool now sizes pragmas from the linker map. 9.28% is the honest figure for
+the same tree.)
 
 Clusters carved and their remaining pragmas:
 
@@ -50,29 +57,24 @@ Clusters carved and their remaining pragmas:
 | `code_8015B524.c` | 1 | `func_8015C34C` is 4-byte filler — **permanent** |
 | `code_801425D0.c` | 6 | model/actor asset loading |
 | `code_8014A5C0.c` | 11 | sprite/HUD |
-| `code_80181A40.c` | 7 | level/object script parser |
+| `code_80181A40.c` | 6 | level/object script parser |
 
-## Blocked right now
+## Recently landed
 
-All nine agents died simultaneously on an account-level session limit that
-resets **07:10 America/Chicago**. Not a problem with the work. Do not spawn or
-resume agents before then; they will fail identically.
-
-Lost when they died (uncommitted): `func_80182090` at 895/905 with exact
-length, and a near-complete `func_8014ED9C`. Everything that had been committed
-was salvaged and merged.
+**`func_80182090` (905 insn, parser) — matched 905/905 and merged**
+(`7d4b41b`). The 895/905 state lost to the session-limit kill was recovered
+from the dead agent's scratchpad; the last 8 words were a register-preference
+tell: `func_8018B44C` actually takes the group pointer as an argument (it
+reads `$a0` — doubly-linked-list unlink plus counter decrement). Three new
+codegen facts from this work are now in tools/MATCHING_GUIDE.md (arg-register
+copy-preference diffs, interior array aliases behind shifted `%lo` constants,
+rodata chunk order around a switch). Note `D_802996E8 = &D_802993E8[1]` and
+`D_80108CAC` were added to hardcoded_syms.txt; a near-miss `func_8014ED9C`
+from the same dead batch is still unrecovered.
 
 ## Do these next, in this order
 
-**1. `func_80182090` (905 insn, parser).** It reached 895/905 before its agent
-was killed. The literal-pooling fix it was waiting on is now on main
-(`24525bf`): the period assembler appended each pooled constant to `.rdata` as
-it reached the macro, so for a function with a switch the constants used before
-the switch land ahead of the jump table and those after land behind it. This
-function's block is `-5000.0f`, the table, then eight more floats, in exactly
-instruction order. Highest value per effort of anything remaining.
-
-**2. `code_801425D0` rodata ownership.** I briefed an agent that this TU owns
+**1. `code_801425D0` rodata ownership.** I briefed an agent that this TU owns
 no rodata; that was **wrong** and cost a whole batch. It does own
 `0x80105F74–0x801060E3`. Evidence: the pool runs in exact first-use order
 across `func_80144F0C` then `func_80145298`, contains two undeduplicated
@@ -82,10 +84,10 @@ constant to lower a float→unsigned conversion, which has no extern spelling)
 and `func_80142A10` (329/415, length already exact). One agent had the yaml
 declaration in place before dying.
 
-**3. `func_80186420` (1033 insn, parser).** Untouched, unblocked, the largest
+**2. `func_80186420` (1033 insn, parser).** Untouched, unblocked, the largest
 remaining function.
 
-**4. The HUD remainder** (`code_8014A5C0`, 11 pragmas). `func_8014ED9C` and
+**3. The HUD remainder** (`code_8014A5C0`, 11 pragmas). `func_8014ED9C` and
 `func_8014E8B4` were blocked on splat mislabelling their constants; that is
 fixed (see `symbol_addrs.txt`). The rest are register-allocation ties and
 cross-jumping.

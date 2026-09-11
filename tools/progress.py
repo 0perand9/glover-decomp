@@ -18,16 +18,37 @@ CODE_SEG_START = 0x1000
 CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
 
 
-def global_asm_bytes():
+def map_symbol_sizes(map_path):
+    """Size of every symbol in the linker map: delta to the next address."""
+    import bisect
+    try:
+        text = open(map_path, errors="replace").read()
+    except OSError:
+        return {}
+    syms = re.findall(r"^\s+0x([0-9a-fA-F]{8,16})\s+(\S+)\s*$", text, re.M)
+    addr = {n: int(a, 16) & 0xFFFFFFFF for a, n in syms}
+    slist = sorted(set(addr.values()))
+    sizes = {}
+    for n, a in addr.items():
+        i = bisect.bisect_right(slist, a)
+        if i < len(slist):
+            sizes[n] = slist[i] - a
+    return sizes
+
+
+def global_asm_bytes(map_path="build/glover.map"):
     """Bytes that live in a .c but are still assembly via #pragma GLOBAL_ASM.
 
-    Those must not count as decompiled: the .c is only a container. Each
-    nonmatchings file declares its own size on its first line, e.g.
-    "nonmatching func_801CE8B0, 0x4C".
+    Those must not count as decompiled: the .c is only a container. The size
+    of each pragma'd chunk comes from a "nonmatching <sym>, 0xSIZE" line in
+    its .s when present; splat's C-segment output omits the size, so the
+    fallback is the symbol's extent in the linker map (delta to the next
+    symbol address, exact for this fully-labelled ROM).
     """
-    import glob
+    import glob, os.path
     pragma = re.compile(r'#pragma\s+GLOBAL_ASM\s*\(\s*"([^"]+)"\s*\)')
-    size_re = re.compile(r'^\s*nonmatching\s+\S+\s*,\s*(0x[0-9A-Fa-f]+|\d+)')
+    size_re = re.compile(r'^\s*nonmatching\s+(\S+?),\s*(0x[0-9A-Fa-f]+|\d+)\s*$', re.M)
+    map_sizes = map_symbol_sizes(map_path)
     per_obj = {}
     for c in glob.glob("src/**/*.c", recursive=True):
         total = 0
@@ -36,13 +57,19 @@ def global_asm_bytes():
         except OSError:
             continue
         for m in pragma.finditer(text):
+            path = m.group(1)
+            size = None
             try:
-                first = open(m.group(1), errors="replace").readline()
+                sm = size_re.search(open(path, errors="replace").read())
+                if sm:
+                    size = int(sm.group(2), 0)
             except OSError:
-                continue
-            sm = size_re.match(first)
-            if sm:
-                total += int(sm.group(1), 0)
+                pass
+            if size is None:
+                sym = os.path.splitext(os.path.basename(path))[0]
+                size = map_sizes.get(sym)
+            if size:
+                total += size
         if total:
             per_obj["build/" + c + ".o"] = total
     return per_obj
