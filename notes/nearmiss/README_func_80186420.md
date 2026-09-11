@@ -71,6 +71,35 @@ decide it either — cc1 does emit `#.set volatile` around the store, but gcc
 2.7's `true_dependence` only forces a dependence when *both* MEMs are
 volatile, so the scheduler ignores it.
 
+**The `-da` dumps prove this, they do not merely suggest it.** `.flow`
+(pre-scheduling) has the four insns in exactly the ROM's order:
+
+```
+insn 2164  (set (mem:SI (symbol_ref "D_802900E0")) (reg/v:SI 75))        <- nil deps
+insn 2167  (set (reg:SI 599) (mem/s:SI (plus (reg/v:SI 75) (const_int 84))))
+insn 2169  (set (mem/s:SF (plus (reg:SI 599) 4)) (const_double:SF 0))
+insn 2172  (set (reg:QI 600) (mem:QI (symbol_ref "D_801E7531")))
+```
+
+so generation order is already right and no source rearrangement is needed
+or possible. `.sched` (after sched1) has them as `2167, 2174, 2164, 2169` —
+our wrong order. sched1 is the whole difference, and insn 2164 carries an
+empty dependency list, which is why its priority is the lowest in the block
+and it sinks.
+
+Better still, cc1 annotates the aliasing decision itself. The struct
+references print as `mem/s` — `MEM_IN_STRUCT_P` set — while the global prints
+as plain `mem`:
+
+```
+(mem/s:SI (plus (reg/v:SI 75) (const_int 84)))     <- arg2->unk54, mem/s
+(mem:SI (symbol_ref:SI ("D_802900E0")))            <- plain mem, no /s
+```
+
+That mismatched pair is exactly the one gcc 2.7's `true_dependence` exempts,
+so no dependence is recorded and nothing can depend on the store. The fix
+therefore has to put `/s` on `D_802900E0`, and nothing else will do.
+
 What does decide it is aliasing. cc1's list scheduler ranks by length of the
 dependency path to the end of the block; `sw $s1, D_802900E0` has no
 dependents, so it sorts last. The ROM's order requires two memory
