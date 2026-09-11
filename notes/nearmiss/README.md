@@ -18,6 +18,7 @@ Score each with:
 | `func_8014ED9C_341of380.c` | `func_8014ED9C` | 341/380 | 1 instruction short: cc1 always fills a `j` delay slot the ROM leaves empty |
 | `func_8014C6B0_512of570.c` | `func_8014C6B0` | 512/570 | 3 instructions short: a post-reload cross-jump merge the ROM does not have |
 | `func_8014D66C_992of1085.c` | `func_8014D66C` | 992/1085 | 2 instructions short: a pointer reload the ROM gets from `MEM_IN_STRUCT_P`, plus scheduling/regalloc noise |
+| `func_8014E9F4_97of206.c` | `func_8014E9F4` | 97/206 | correct length; 2 root-cause defects, one of which needs a declaration that contradicts a matching sibling |
 
 `func_80144F0C_201of211_exactshape.c` is the most informative of the three
 `func_80144F0C` candidates even though it does not score highest: its
@@ -269,3 +270,162 @@ array, so the `%lo` relocations resolve identically.
 No `sqrtf`, `fmodf` or 64-bit division. The `r`/`g`/`b`
 "may be used uninitialized" warnings are the ROM's own `$s4`/`$s5`/`$s6`
 save-and-restore, with both halves guarded by the same `unk30 >= 0x14` test.
+
+## func_8014E9F4 — 97/206, and the score badly understates it
+
+Claims a debris slot out of the 40-entry `D_8028DCD0` table, initialises it per
+`kind`, calls `func_8014A5C0`, then inserts it into the `D_8028D9C0` list sorted
+by the `unk14` halfword.
+
+**The length is correct (206/206 instructions)** and there are only **two
+root-cause defects, each exactly one instruction**. They cancel in length, so
+the build is shifted +1 from `0x8014EAE0` to `0x8014EC64` and re-aligns after —
+which is the whole reason the word score reads 97. Do not read this as "a third
+of the function is wrong".
+
+A byte-exact 206/206 build is reachable but only through three devices that are
+exactly what the rules forbid, so it was **not** shipped. The devices are
+described below precisely enough to reconstruct, and deliberately not committed
+as a file, so nobody lifts one into `src/` by accident.
+
+### Defect 1 — the delay slot at 0x8014EAE0. Diagnosed from the period sources, and not a source-shape problem.
+
+The ROM's `kind == 0 || kind == 6` arm is five instructions:
+
+    8014EAE0  sb    $v0, 0x8D($s1)      # $v0 == 5
+    8014EAE4  bnez  $a1, .L8014EAF0
+    8014EAE8   addiu $v0, $zero, 0x15   # delay slot, always executed
+    8014EAEC  addiu $v0, $zero, 0x7     # fall-through only, overwrites
+    8014EAF0  sb    $v0, 0x8D($s1)
+
+i.e. reorg stole the branch *target's* first instruction into the delay slot and
+redirected past it, which let the arm's trailing `j` die as a fall-through. Any
+candidate instead gets six, because `fill_simple_delay_slots` grabs the
+preceding `sb` and blocks the eager fill.
+
+This was settled by reading gcc 2.7.2.3's `reorg.c`, `sched.c` and
+`config/mips/mips.md` rather than by guessing. `fill_simple_delay_slots`' backward
+scan takes `prev_nonnote_insn(branch)` if it clears three resource tests and
+`eligible_for_delay`. For `bnez $a1`, `set = {}` and `needed = {a1}`; the
+`sb $v0,0x8D($s1)` sets only memory and has length 1, and MIPS's `define_delay`
+demands only `dslot == no && length == 1` — stores qualify, since only
+`branch,jump,call,xfer,hilo,fcmp,load` carry `dslot=yes`. **That store is
+therefore unconditionally eligible and always wins the slot. No permutation of
+the arm can change it.**
+
+A survey of all 26 sites of this idiom in the ROM backs that up: in every one of
+the 12 inspected, the instruction before the branch is *ineligible* — a two-word
+global store (`lui`+`sh`/`swc1`), an insn setting the branch's own compare
+register, a `slt`/`andi`/`lb` (loads are `dslot=yes`), or a `CODE_LABEL` /
+filled `SEQUENCE` immediately before the branch, which makes `stop_search_p`
+abort the scan. The ROM shape was reproduced in a lab file from two consecutive
+`?:` whose first join label lands just before the second branch. **So the ROM's
+five-instruction form requires an ineligible insn or a label immediately before
+the branch — and here the ROM shows a plain, eligible `sb` there.**
+
+Ruled out with measurements, so nobody redoes them:
+
+* **"default then conditional override"** (`mode = 0x15; if (kind == 0) mode = 7;
+  p->unk8D = mode;`) is the right *pre-reorg* shape — the `li 0x15` sits
+  immediately before the branch, the backward scan picks it, and the result is
+  exactly the ROM. But gcc 2.7's `schedule_insns` is a **backward** list
+  scheduler and a dangling `li` always sinks to the front of the block: in the
+  `-dS` dump it stays in the ready list from T-2 to T-15 because
+  `potential_hazard` promotes a store over an `li` at every step. Reorg then
+  steals the hoisted `li` for the *outer* `beqz`'s slot, costing an instruction.
+  All spellings: 137-139/206.
+* WAR/WAW pinning of that `li` keeps the relative order but hoists the whole
+  chain: 138/206.
+* Ternary, inverted tests, two separate `if`s (gcc threads them into the
+  if/else), `switch`, pointer-to-field: 98-99/206.
+* **Whole-struct or whole-pointer `volatile` is definitively wrong: 35/206**, so
+  it is not a blanket qualifier.
+
+The one lever that reproduces `0x8014EAD8..0x8014EB00` byte for byte is making
+*that single store* a volatile MEM: `resource_conflicts_p` returns 1 whenever
+either side's `volatil` flag is set, so the whole backward scan is rejected and
+the eager fill happens. `volatile u8 unk8D` alone takes the candidate to
+**154/206** with that window exact. **A lone volatile byte in the middle of a
+debris record is not credible recovered source, so it is not shipped.**
+
+### Defect 2 — the list prologue at 0x8014EC68, and a hard contradiction with a matching sibling
+
+ROM: `lui $s0 / lw $s0,%lo(D_8028D9C0)($s0)` — the bare-symbol macro — **then**
+a separate `lui $v0 / addiu $v0` for the sentinel. Four instructions.
+Candidate: `la $v0, D_8028D9C0` then `lw $s0, 0($v0)`, reusing `$v0` as the
+sentinel. Three.
+
+Cause: `memory_address()` calls `force_reg` on any `CONSTANT_ADDRESS_P` address
+"to get a chance to cse them", and every `COMPONENT_REF`/`ARRAY_REF` on a static
+object goes through it. Only a top-level scalar `VAR_DECL`'s `DECL_RTL` survives
+as `(mem (symbol_ref))`. So the ROM wants `extern Slot *D_8028D9C0;` with
+`q = D_8028D9C0;`, not `D_8028D9C0.head.next`. Making just that change: **196/206.**
+
+**But that contradicts the already-matching sibling `func_8014AB20`.** Its ROM at
+`0x8014AB44` is:
+
+    8014AB44  lui   $v0, 0x8029
+    8014AB48  addiu $v0, $v0, %lo(D_8028D9C0)
+    8014AB4C  lw    $s0, 0x0($v0)
+    8014AB50  beql  $s0, $v0, ...
+
+— the member form, address materialised once and `$v0` reused as the sentinel,
+which is exactly what `D_8028D9C0.head.next` gives and what it is currently
+written as. Under the pointer spelling it would be one instruction short; under
+the struct spelling `func_8014E9F4` is one instruction short. Both fits are
+natural under their own declaration and irreconcilable under a single one. No
+context lever flips either form while keeping the other spelling (tested
+`while`/`for`/`do`, `&D_8028D9C0` vs `&D_8028D9C0.head`, a flattened `ListB`,
+`*(Slot **)&D_8028D9C0`, a one-field struct, and early-return restructuring of
+the `if (p->unk00 == NULL)` guard).
+
+**This is the single most important open question about this cluster.** The two
+functions both reference the string at `0x8010646C`, which is inside this
+object's own rodata run, and one literal means one copy per object — that is the
+evidence the yaml cites for putting them in one TU. Yet the ROM spells the same
+global two ways. Either the TU boundary is wrong, or one of the two current fits
+is coincidentally right rather than right. **Settle that before spending more on
+this function**; it is all that stands between the shipped candidate and ~196.
+
+### Defect 3 — the counter at 0x8014ECE4..0x8014ECF4 (7 words)
+
+ROM: `lui / lw %lo(D_8028DA34) / addiu / lui $at / sw %lo(D_8028DA34)` — direct
+symbol addressing **and** ordered after both link stores. Those two are mutually
+exclusive in gcc 2.7:
+
+* member/array/one-field-struct gives the correct *order* (the memory dependence
+  is retained) but `la` + `0(reg)` addressing;
+* a standalone `extern s32 D_8028DA34;` gives the correct *addressing* but
+  floats above the link stores, because `sched.c`'s `true_`/`anti_`/
+  `output_dependence` exempt a fixed-address non-struct MEM from conflicting
+  with a varying-address in-struct MEM. This is exactly what the TU header
+  comment already warns about. It also flips the whole `$s0`/`$s1` allocation:
+  132/206. The statement's position is irrelevant — all five placements give 132.
+
+The only resolution found is the standalone scalar counter **plus** making
+`q->unk04 = p;` a non-`MEM_IN_STRUCT_P` store via
+`*(Slot **)((u8 *)q + 4) = p;`. That reaches 206/206. Only the *last* link store
+matters. `func_8014AB20` again does the identical `p->prev = node;` as a plain
+member store and matches, so this is the same contradiction as defect 2.
+
+### Genuine source finding, shipped
+
+`p->unk88 = 1;` comes **before** `p->unk0C = x;`, not between it and
+`p->unk10 = y;` — the ROM schedules `li $v0,1` ahead of the
+`mtc1 $s0,$f0`/`cvt.s.w` pair. Worth +3 words in every aligned context
+(196 -> 199, 154 -> 157).
+
+### Other notes
+
+Six internal `j`s, all verified byte-exact in the full-match build:
+`8014EA70 -> 8014ED00`, `8014EAFC -> 8014EC1C`, `8014EB44 -> 8014EBA8`,
+`8014EB68 -> 8014EB90`, `8014EBAC -> 8014EC1C`, `8014EC04 -> 8014EC1C`. The
+shipped candidate emits the same six, uniformly +4 from `8014EAE4` onward, plus
+one spurious `j` at `8014EAE8 -> 8014EAF4` which *is* defect 1.
+
+No field type differs from `src/code_8014A5C0.c`; all are opcode-confirmed.
+`"SCREEN DEBRIS"` is a plain literal (this object owns its rodata),
+`D_8010646C` stays an extern because the copy is shared with `func_8014AB20`,
+and the `i == 39` / `i` reaching 40 latent bug is reproduced verbatim. The
+`(ObjB *)p` cast for the `func_8014A5C0` call is cosmetic — embedding `ObjB` in
+`Slot` changes no codegen.
