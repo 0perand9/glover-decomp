@@ -11,19 +11,68 @@ Generate this table with:
     python -c "import re;rom=open('baserom.z64','rb').read();
     print([hex(m.start()) for m in re.finditer(rb'\$Revision: 1\.17 \$\x00\$Revision: 1\.49 \$\x00',rom)])"
 
-## How far to trust it
+## The rule holds — confirmed
 
-Confirmed: `code_801425D0`'s rodata range, which was derived the expensive way
-(reference closure over the TU's functions), starts at ROM 0x6F74 — exactly its
-stamp at 0x6F50 plus the 0x24-byte pair. So for that file the rule
-"rodata run = [stamp, next stamp), literals begin at stamp+0x24" is exact.
+    a file's .rodata run = [its stamp, the next stamp)
+    its first literal    = stamp + 0x24
 
-Not confirmed generally: `code_80139D70` (rodata 0x6C00) and `code_80181A40`
-(rodata 0x9AA0) do **not** line up with a stamp the same way. Either those two
-declared ranges cover only part of the file's run, or some files emit the stamp
-somewhere other than the head. **Treat a stamp as a strong prior on a boundary,
-not as proof.** The reference-closure method in HANDOFF.md is still what
-settles a boundary; this table tells you where to point it.
+Confirmed by mapping all 50 runs in the first region to their referencing
+functions: the function address space partitions across the runs almost
+perfectly monotonically. Four independent stamp+0x24 confirmations were checked
+by hand while carving `code_80188F90` (runs 18, 32, 33, 34), plus the original
+`code_801425D0` case.
+
+**The two apparent exceptions were not exceptions — both declarations are
+simply partial.**
+
+- `code_80139D70`'s declared `.rodata` starts at ROM `0x6C00`, but its run's
+  real head is the stamp at `0x6BA0`, and `func_80139D94` references
+  `D_80105BC4` = `0x6BC4` = stamp + 0x24. The literals from `0x6BC4` to
+  `0x6C00` belong to the same object and are still sitting in `main_rdata`.
+  It links because the pieces are adjacent.
+- `code_80181A40`'s declared rodata starts at `0x9AA0`, mid-run; its run's head
+  is the stamp at `0x99D0`.
+
+## A second, independent seam oracle
+
+SN's toolchain left fragments of its own object records in `.text` at object
+boundaries. `code_80188F90`'s two seams carry `_imp_??_` at `0x80188F88` and
+`@streamb` at `0x8018A9C8`. The same kind of record sits at `.idata`
+`0x8013FBB8`, `_fin` `0x80180A7C`, `?str` `0x8018E37C`, `INK 4.20`
+`0x8012ACB8` and a dozen more, and every one checked lands exactly where the
+rodata rule independently predicts a boundary. Enumerate them with
+`grep 'dlabel D_' asm/**/*.s` over the text `.s` files.
+
+Two oracles that agree is what makes a boundary safe to act on. Reference
+closure remains the confirmation of last resort.
+
+## Known carving errors, found by applying the rule backwards
+
+**`code_80181A40` currently spans two source files.** Stamp #35 at `0x9BA0`
+lies *inside* its declared rodata range. The missing front of its run
+(`0x801089F4`–`0x80108A9C`) is referenced by functions still sitting in
+`asm/main1e.s` at `0x80180A80`–`0x8018189C`, so those functions belong to the
+same object as `code_80181A40`'s first few. Both halves are `-O2` and the
+rodata order happens to be monotone, which is the only reason it verifies.
+
+The fix: split `code_80181A40` at a function boundary between `func_80181F0C`
+and `func_80182F64`, and extend the lower half down to `0x80180A80`. The `_fin`
+record at `0x80180A7C` marks that seam, and `code_801802E0`'s empty run #33
+(one of the 0x30 gaps) independently confirms it ends at `0x80180A7C`.
+
+**Two more of the same shape, uninvestigated:** run 25's functions stop at
+`0x80155AE4` while `code_8014FE88` is carved through `0x80156B84`; run 26 spans
+`main1c` *and* `code_8015B524`.
+
+## The trap when you own a rodata run
+
+splat drops the unreferenced rcsid pair wherever its own ordering happens to
+fall — nothing references it, so rodata migration cannot place it. In
+`code_80188F90` it landed between two functions in the middle of the file.
+**The `D_<stamp>.s` pragma must be moved to the top of the generated `.c` by
+hand**, or every literal in the run is emitted 0x24 bytes early. This cost 59
+bytes across five functions before it was spotted, and every future TU that
+owns a rodata run will hit it.
 
 A gap of exactly 0x30 between consecutive stamps means the file in between
 emitted no literals at all, only its stamp.
@@ -90,8 +139,16 @@ emitted no literals at all, only its stamp.
 
 ## What this means for scheduling work
 
-Five translation units have carved rodata. The first rodata region holds **50**
-stamps. So roughly 45 source files in the main segment are still entirely
-untouched, and this table gives each one's rodata run up front instead of
-requiring a discovery pass per cluster.
+Ten translation units are carved. The first rodata region holds **50** stamps,
+so roughly 40 source files in the main segment are still entirely untouched —
+and this table gives each one's rodata run up front instead of costing a
+discovery pass per cluster. `code_80188F90` was carved from this table plus the
+seam records in about one session, 12 of its 17 functions matching, which is
+the intended use.
+
+Pick the next TU the same way: a run whose referencing functions form a
+contiguous block, with an SN object record at each end, preferably adjacent to
+carved territory. Verify the optimisation level for the TU itself — this ROM
+contains both `-O0` and `-O2` files *in adjacent objects*, and inferring it
+from a neighbour has been wrong twice.
 
