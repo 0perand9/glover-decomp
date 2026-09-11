@@ -130,17 +130,63 @@ typedef struct Owner {
     /* 0x55 */ u8 unk55;
 } Owner;
 
+typedef union Axes4 {
+    s8  b[4];
+    s32 w;
+} Axes4;
+
+typedef struct Orbit98 {
+    /* 0x00 */ u8    unk00[4];
+    /* 0x04 */ Axes4 unk04;
+    /* 0x08 */ u8    unk08[0x30];
+    /* 0x38 */ f32   unk38[3];
+    /* 0x44 */ u8    unk44[0x18];
+    /* 0x5C */ f32   unk5C[3];
+    /* 0x68 */ u8    unk68[0x30];
+} Orbit98;
+
+typedef struct Rec40 {
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ u8  unk0E[2];
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ u8  unk16[2];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ u8  unk1E[2];
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ s16 unk24;
+    /* 0x26 */ u8  unk26[2];
+    /* 0x28 */ f32 unk28[3];
+    /* 0x34 */ f32 unk34[3];
+} Rec40;
+
 typedef struct Plat {
-    /* 0x00 */ u8     unk00[0x28];
-    /* 0x28 */ Orbit *unk28;
-    /* 0x2C */ u8     unk2C[0xC];
-    /* 0x38 */ Owner *unk38;
-    /* 0x3C */ u8     unk3C[0x78];
-    /* 0xB4 */ f32    unkB4[3];
+    /* 0x00 */ u8       unk00[0x14];
+    /* 0x14 */ s32      unk14;
+    /* 0x18 */ u8       unk18[0x8];
+    /* 0x20 */ struct Plat *unk20;
+    /* 0x24 */ u8       unk24[0x4];
+    /* 0x28 */ Orbit   *unk28;
+    /* 0x2C */ Orbit98 *unk2C;
+    /* 0x30 */ u8       unk30[0x4];
+    /* 0x34 */ Rec40   *unk34;
+    /* 0x38 */ Owner   *unk38;
+    /* 0x3C */ u8       unk3C[0x78];
+    /* 0xB4 */ f32      unkB4[3];
 } Plat;
 
 
 extern s32 D_801EFCB8;
+extern char D_80109040[];
+extern char D_8010904C[];
+extern char D_80109080[];
+extern char D_801090B8[];
+extern Plat *func_8017DBA0(s16 arg0);
+extern f32 func_801496C8(f32 a);
+extern f32 func_801C4040(f32 a);
+extern f32 func_801C6000(f32 a);
 
 extern void func_8015CB44(void);
 extern void func_8015C840(Actor *actor);
@@ -168,6 +214,8 @@ extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
 
 
+
+
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_80181A40(u8 *buf, u32 count, u32 stride);
@@ -179,6 +227,7 @@ void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4);
 void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
+s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
 
 void func_80181A40(u8 *buf, u32 count, u32 stride) {
@@ -331,7 +380,130 @@ void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80184FC0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801852EC.s")
+s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
+    f32 sp10[2];
+    s16 sp18[8];
+    Plat *parent;
+    s32 i;
+    s32 j;
+    s32 k;
+    f32 dist;
+    f32 ang;
+
+    if (arg0 == 0x58) {
+        if (arg2->unk34 == NULL) {
+            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+        }
+        func_801D211C(&arg2->unk34->unk14, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(&arg2->unk34->unk10, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x59) {
+        if (arg2->unk34 == NULL) {
+            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+        }
+        func_801D211C(&arg2->unk34->unk24, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(&arg2->unk34->unk20, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk34->unk28[0], *arg1, 0xC);
+        *arg1 += 0xC;
+        return 1;
+    }
+    if (arg0 == 0x5A) {
+        if (arg2->unk34 == NULL) {
+            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+        }
+        func_801D211C(&arg2->unk34->unk1C, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(&arg2->unk34->unk18, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x71) {
+        func_801D211C(sp18, *arg1, 2);
+        *arg1 += 2;
+        if (sp18[0] != 0) {
+            if (arg2->unk38 == NULL || arg2->unk38->unk55 == 0) {
+                arg2->unk20 = func_8017DBA0(sp18[0]);
+                if (arg2->unk20 == NULL) {
+                    func_80139D70(func_801D2150(D_8025D578, D_8010904C, sp18[0], D_802904D0));
+                }
+            } else {
+                func_80139D70(func_801D2150(D_8025D578, D_80109080, D_802904D0));
+            }
+        }
+        return 1;
+    }
+    if (arg0 == 0x73) {
+        if (arg2->unk34 == NULL) {
+            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+        }
+        func_801D211C(&arg2->unk34->unk0C, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(&arg2->unk34->unk00[0], *arg1, 0xC);
+        *arg1 += 0xC;
+        return 1;
+    }
+    if (arg0 == 0x74) {
+        if (arg2->unk34 == NULL) {
+            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+        }
+        func_801D211C(&arg2->unk34->unk34[0], *arg1, 0xC);
+        *arg1 += 0xC;
+        return 1;
+    }
+    if (arg0 == 0x7B) {
+        arg2->unk14 |= 0x40;
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+        }
+        parent = arg2->unk20;
+        if (parent == NULL) {
+            return 1;
+        }
+        if (parent->unk2C == NULL) {
+            return 1;
+        }
+        arg2->unk2C->unk04 = parent->unk2C->unk04;
+        k = 10;
+        j = 0;
+        for (i = 0; i < 3; i++) {
+            arg2->unk2C->unk38[i] += parent->unk2C->unk38[i];
+            arg2->unk2C->unk5C[i] += parent->unk2C->unk38[i];
+            if (parent->unk2C->unk04.b[i] == 0) {
+                sp10[j] = arg2->unkB4[i] - parent->unkB4[i];
+                j++;
+            } else {
+                k = i;
+            }
+        }
+        if (k == 10) {
+            return 1;
+        }
+        dist = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
+        ang = func_80147460(sp10[1], sp10[0]);
+        if (k == 1) {
+            ang -= parent->unk2C->unk38[1];
+        } else {
+            ang += parent->unk2C->unk38[k];
+        }
+        ang = func_801496C8(ang);
+        sp10[0] = dist * func_801C4040(ang);
+        sp10[1] = dist * func_801C6000(ang);
+        j = 0;
+        for (i = 0; i < 3; i++) {
+            if (parent->unk2C->unk04.b[i] == 0) {
+                arg2->unkB4[i] = sp10[j] + parent->unkB4[i];
+                j++;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801857D4.s")
 
