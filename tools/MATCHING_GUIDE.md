@@ -442,6 +442,25 @@ multiply.
 **sched1 emits two independent adjacent stores in reverse source order.**
 Closed the last 4 words of `func_80189BE8`.
 
+**A bare-symbol global access survives only as a top-level scalar
+`VAR_DECL`.** `memory_address` force-regs every `COMPONENT_REF` on a static
+object, so `obj.field` always materialises the address into a register while a
+plain scalar keeps the `%hi`/`%lo` symbolic form. This is the cleanest way to
+read a declaration off the ROM — and if two functions in one TU need opposite
+answers for the same symbol, that is evidence about the *TU boundary*, not an
+invitation to pick the higher-scoring spelling.
+
+**A store before a branch is unconditionally delay-slot eligible, so you
+cannot stop `reorg` taking it.** MIPS's `define_delay` in `mips.md` requires
+only `dslot == no && length == 1`, and the backward scan always takes the
+first eligible insn, which blocks the eager fill that produces some ROM
+shapes. A survey of all 26 instances of the idiom in this ROM found the
+preceding instruction ineligible in every case inspected — so where the ROM
+fills the slot differently, something about the preceding insn differs, and
+the only remaining lever would be `volatile`, which is not admissible as a
+codegen device. Read `reorg.c` and `mips.md` before spending a session on a
+delay-slot diff.
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can
