@@ -417,6 +417,23 @@ segments:
       # return).
       - [0xD04C0, c, sirawwrite]
       - [0xD052C, asm, main_after2c]
+      # si/sirawdma.c: one function, __osSiRawStartDma, vram
+      # 0x801CF710-0x801CF7C8 (ROM 0xD0710-0xD07C8). Names itself via
+      # ("EX", "sirawdma.c", 55) at 0x801CF730; rodata run ROM 0xD6D0..0xD6E0
+      # (vram 0x8010C6D0), sixteen bytes, both ends 16-aligned, referenced
+      # from nowhere else in the ROM.
+      # Boundaries in .text: the 4-byte pad ending at 0x801CF710 below and
+      # the 8-byte pad at 0x801CF7C8 above -- functions here are only
+      # 4-aligned, so both are section starts. Reference closure holds all
+      # three ways: rodata is just this object's assert pair, and there is no
+      # .data or .bss reference at all (only the SI register block and
+      # PIF_RAM's 0x1FC007C0). Its only outside calls are osWritebackDCache,
+      # osVirtualToPhysical, osInvalDCache and __osSiDeviceBusy.
+      # -O2: no $fp frame, direction and dramAddr held in $s1/$s0 across four
+      # calls, delay slots filled (two annulled branches carry the register
+      # setup for the SI_PIF_ADDR_{RD,WR}64B selection).
+      - [0xD0710, c, sirawdma]
+      - [0xD07C8, asm, main_after2d]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.
