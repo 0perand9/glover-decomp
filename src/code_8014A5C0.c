@@ -17,16 +17,36 @@ typedef struct Tile {
     /* 0x0E */ s16 unk0E;
 } Tile; /* 0x10 */
 
-/* Texture/bitmap source descriptor handed to func_8014A5C0. */
+/* Texture/bitmap source descriptor handed to func_8014A5C0. unk18/unk1A are
+ * signed: func_8014B4A4 passes them to a prototype-less callee, so the field's
+ * own signedness picks lh over lhu. */
 typedef struct Src {
     /* 0x00 */ u8  pad00[0xC];
     /* 0x0C */ u16 unk0C;
     /* 0x0E */ u16 unk0E;
     /* 0x10 */ u8  pad10[8];
-    /* 0x18 */ u16 unk18;
-    /* 0x1A */ u16 unk1A;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
     /* 0x1C */ s32 unk1C;
+    /* 0x20 */ s32 unk20;
 } Src;
+
+/* The 0x18-byte primitive record func_801C6270 fills in. Its 0x14-byte payload
+ * is written by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF,
+ * sh 0x10/0x12); the 0x18 stride comes from ObjC holding two of them, at
+ * +0x18 and +0x30. */
+typedef struct Prim {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s16 unk08;
+    /* 0x0A */ s16 unk0A;
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ s8  unk0E;
+    /* 0x0F */ s8  unk0F;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ u8  pad14[4];
+} Prim; /* 0x18 */
 
 /* The 0x44-byte sprite record. D_801ED34C is the template that func_8014A5C0
  * struct-assigns into each new ObjB. */
@@ -98,13 +118,23 @@ typedef struct ListB {
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
     /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ u8  pad08[0x40];
-    /* 0x48 */ s32 unk48;
-    /* 0x4C */ u8  pad4C[8];
+    /* 0x08 */ u8  pad08[0x10];
+    /* 0x18 */ Prim unk18;
+    /* 0x30 */ Prim unk30;
+    /* 0x48 */ Src *unk48;
+    /* 0x4C */ s32 unk4C;
+    /* 0x50 */ s16 unk50;
+    /* 0x52 */ u16 unk52;
     /* 0x54 */ s32 unk54;
-    /* 0x58 */ u8  pad58[8];
+    /* 0x58 */ s16 unk58;
+    /* 0x5A */ s16 unk5A;
+    /* 0x5C */ u8  unk5C;
+    /* 0x5D */ u8  unk5D;
+    /* 0x5E */ u8  unk5E;
+    /* 0x5F */ u8  unk5F;
     /* 0x60 */ s16 unk60;
-    /* 0x62 */ u8  pad62[0xA];
+    /* 0x62 */ s16 unk62;
+    /* 0x64 */ u8  pad64[8];
     /* 0x6C */ u8  unk6C;
     /* 0x6D */ u8  unk6D;
     /* 0x6E */ u8  unk6E;
@@ -239,6 +269,7 @@ extern s32  func_801D2150(void *buf, void *fmt, ...);
 extern Tile *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
+extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 extern void func_801C5398(u8 *arg0, f32 *arg1);
 
@@ -536,7 +567,48 @@ void func_8014B360(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B4A4.s")
+/* Emits the node's primitive record plus its colour and position commands,
+ * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
+ * a scrolling element, kept on screen by the unk4C sign test. */
+void func_8014B4A4(ObjC *n) {
+    Gfx *g;
+
+    func_801C6270(&n->unk18, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
+                  n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
+                  n->unk48->unk1A, 0, 0);
+    g = D_80202240++;
+    g->w0 = 0x09000018;
+    g->w1 = (u32)&n->unk18 - 0x80000000;
+    g = D_80202240++;
+    g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
+    g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
+    g = D_80202240++;
+    g->w0 = 0xBD000000;
+    g->w1 = ((u16)n->unk4C << 16) | n->unk52;
+
+    if (n->unk62 != 0) {
+        func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
+                      n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
+                      n->unk48->unk1A, 0, 0);
+        g = D_80202240++;
+        g->w0 = 0x09000018;
+        g->w1 = (u32)&n->unk30 - 0x80000000;
+        g = D_80202240++;
+        g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
+        g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
+        if (n->unk4C < 0) {
+            if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
+                g = D_80202240++;
+                g->w0 = 0xBD000000;
+                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | n->unk52;
+            }
+        } else if (n->unk4C > 0) {
+            g = D_80202240++;
+            g->w0 = 0xBD000000;
+            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | n->unk52;
+        }
+    }
+}
 
 void func_8014B7F0(Widget *self, WidgetDesc *desc, s16 arg2) {
     self->unk24 = *desc;
@@ -562,7 +634,50 @@ void func_8014B7F0(Widget *self, WidgetDesc *desc, s16 arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B8F8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014BB90.s")
+/* Draws the ListA chain from the head until it reaches a node flagged
+ * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
+ * from a given node. The `addu $v0,$s0,$zero` in every branch delay slot is
+ * that live return value -- src/code_801425D0.c stores the result and passes
+ * it on. */
+ObjA *func_8014BB90(void) {
+    f32 sp10[16];
+    ObjA *p;
+
+    D_802892D8.unk40 = 0;
+    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
+    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
+    if (D_801ED403 != 0) {
+        Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+    }
+    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
+    func_801C5398(D_8028DC88, sp10);
+    D_802892D8.unk3C = 0;
+    if (D_801ED403 != 0) {
+        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
+        { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+    } else {
+        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
+        { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+    }
+    if (D_801EC7D2 != 0) {
+        p = D_802892D8.head.next;
+        while (p != &D_802892D8.head && (p->unk21 & 1) == 0) {
+            func_8014C054(p);
+            p = p->next;
+        }
+    } else {
+        p = D_802892D8.head.next;
+        while (p != &D_802892D8.head && (p->unk21 & 1) == 0) {
+            func_8014C054(p);
+            if (p->unk29 != 0) {
+                func_8014B8F8(p);
+            }
+            p = p->next;
+        }
+    }
+    return p;
+}
 
 void func_8014BE1C(ObjA *arg0) {
     f32 sp10[16];
