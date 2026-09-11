@@ -163,3 +163,95 @@ The ROM tells you the type; do not guess from context.
   and losing it resizes the caller's outgoing-argument area and its stack frame.
 * `extern float x;` and `extern f32 x;` are not always equivalent through the
   typedef -- cc1 can wrap one in a SAVE_EXPR and hoist an extra load.
+
+## -O2 idioms that decide matches
+
+This ROM contains both -O0 and -O2 code, sometimes in adjacent translation
+units. Determine the level before writing any C: an $fp frame with arguments
+spilled straight to stack slots is -O0; values held in $s0-$s7/$f20+ across
+calls with no $fp, strength-reduced loops and filled delay slots is -O2.
+Guessing from a neighbouring file has been wrong twice.
+
+At -O2 the following source choices change the output. Each was found the
+expensive way.
+
+**Ternary arm placement decides branch-likely.** `(c) ? A : 1` puts A on the
+fall-through and cc1 fuses the whole thing into a `beql`, one instruction
+shorter. The inverted spelling `(!c) ? 1 : A` puts A on the taken side, and
+delay-slot reorg copies A into a plain `bnez` slot and redirects past it. A
+near-miss that is exactly one word short around a ternary is this.
+
+**Operand order of an address `addu` follows how you spell the access.**
+`arr[i].field = v` emits `addu $v0,$giv,$base`; a pointer temp inside the loop
+(`p = &arr[i]; p->field = v;`) emits `addu $v0,$base,$giv`, which is usually
+what the ROM has. The same effect appears as `*(p + i)` versus `p[i]`: the
+array form builds one giv per array, the pointer form builds a shared one.
+
+**Extern rodata floats must be declared `const`.** A plain `extern f32 D_x;`
+leaves the load memory-dependent on any intervening store, so loop.c cannot
+hoist it; `extern const f32` sets RTX_UNCHANGING_P and the load moves out of
+the loop into a callee-saved $f register. This has been worth 15+ words in a
+single function.
+
+**Statement order decides address-CSE.** Whether cc1 materialises a symbol
+address into a register (`la $3,X+228; lw $2,0($3)`) or uses the symbolic form
+(`lw $2,X+228`) depends only on the order of surrounding statements, and it
+changes instruction count. If a count must be read before a pointer is first
+assigned, write it in that order even when it reads oddly.
+
+**Chained assignment stores right-to-left.** `a->x = a->y = a->z = 0.0f;`
+emits the stores in z,y,x order and hoists the zero into one register. Three
+separate statements do not.
+
+**Scalar fields beat an array for small vectors.** With `f32 n[3]`, fold stops
+distributing a comparison over the elements and the duplicated compare arms
+collapse. Three named fields keep the distribution.
+
+**A redundant guard can be load-bearing.** `if (n > 0) for (i = 0; i < n; i++)`
+produces the ROM's duplicated `blez`; the bare `for` does not.
+
+**Getting a promoted-subreg parameter.** cc1 promotes a u8 *local* to a plain
+SImode register (no `andi` ever), but a u8 *parameter* keeps a
+`(subreg:QI (reg:SI))`, so reading it costs an `andi` and writing a
+float->unsigned result into it is a plain move. If the target shows that
+pattern, the original had a helper taking u8 parameters -- reproduce it with
+`static __inline`, which this cc1 does inline at -O2.
+
+## Rodata ownership: the governing constraint
+
+One object file gets exactly one contiguous `.rodata` block, so a C file can
+own only one contiguous run of the ROM's read-only data. Two regimes:
+
+**TU owns no .rodata block** (the common case so far). The object must emit
+zero bytes of .rodata. Every string, float and double is referenced as an
+`extern` symbol; a literal allocates a constant-pool entry with nowhere to
+live. Check with `objdump -h` -- do not trust the match score alone.
+
+**TU owns a .rodata block.** Then the C must emit its literals itself, in the
+ROM's order, and the block's start and end must be respected. A jump table
+forces this regime: a switch generates a table into the TU's own rodata, so a
+function with a switch cannot be decompiled until its TU owns a block.
+
+Finding a TU's extent: map the rodata symbols each function references, then
+grow the function set until nothing outside it references anything inside its
+rodata range. That converges in one or two rounds and gives a boundary derived
+from the data rather than guessed.
+
+Two tells that a block belongs to the period assembler rather than to cc1:
+constants at 4-byte-aligned addresses (cc1 always 8-aligns a double in its
+pool), and several undeduplicated copies of the same value. Both mean the
+original source wrote plain literals and the assembler pooled them in
+first-use order.
+
+## Verification, and what the harness cannot see
+
+`tools/try_match.sh` assembles but never links. Undefined symbols therefore
+appear as relocations and a function can report FULL MATCH while being
+unlinkable. Two real cases: `sqrtf()`, which cc1 expands to an inline `sqrt.s`
+plus a NaN-path `jal sqrtf`, and a 64-bit divide lowered to `__udivdi3`.
+Both are emitted by the compiler under names the ROM's own disassembly does
+not use, and both needed an alias in linker_scripts/hardcoded_syms.txt.
+
+If your C uses sqrtf, fmodf, or 64-bit division or modulo, say so explicitly
+when reporting. The only authority on correctness is `make verify` reporting
+byte-for-byte against the base ROM.
