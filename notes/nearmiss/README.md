@@ -17,6 +17,7 @@ Score each with:
 | `func_80144F0C_201of211_exactshape.c` | `func_80144F0C` | 201/211 | 10 words, **all of them a pure `$v0`/`$v1` swap** — every instruction is otherwise correct |
 | `func_8014ED9C_341of380.c` | `func_8014ED9C` | 341/380 | 1 instruction short: cc1 always fills a `j` delay slot the ROM leaves empty |
 | `func_8014C6B0_512of570.c` | `func_8014C6B0` | 512/570 | 3 instructions short: a post-reload cross-jump merge the ROM does not have |
+| `func_8014D66C_992of1085.c` | `func_8014D66C` | 992/1085 | 2 instructions short: a pointer reload the ROM gets from `MEM_IN_STRUCT_P`, plus scheduling/regalloc noise |
 
 `func_80144F0C_201of211_exactshape.c` is the most informative of the three
 `func_80144F0C` candidates even though it does not score highest: its
@@ -165,3 +166,106 @@ should be unified — `ObjA.unk29` is `WidgetDesc.unk05` of the `unk24` member.
 That unification is not what is blocking this function, so it was left alone.
 
 See HANDOFF.md for the full diagnosis of each.
+
+## func_8014D66C — 992/1085
+
+The mode-specific HUD: inventory tints, the boss bar, the numeric readouts and
+the fill rectangles. The harness reports **544/1085**, which badly understates
+it — the candidate is **1083 instructions against the target's 1085**, so
+everything past the deficit is compared against the wrong window. Aligned for
+the shift, **992 of 1085 words are identical**. Four whole regions are
+byte-exact: 0x8014D66C..0x8014DDF4 (the first 483 instructions),
+0x8014DE64..0x8014DF08, 0x8014DFB8..0x8014E374 and 0x8014E5AC..end.
+
+Note the function is 1085 instructions (`nonmatching func_8014D66C, 0x10F4`),
+not the ~270 the dispatching brief guessed. One `.s` file, no absorbed
+fragments.
+
+The literal pool comes out in the ROM's exact order, which independently
+confirms the control-flow reconstruction: the three format strings `"%8d"`,
+`"%2d"`, `"%d/%d"` in `.rdata` ahead of the `.ent`, then double `2.0`, double
+`2.0` again **undeduplicated**, `210.0f`, `280.0f`, `3.0f`, `64.0f`, `127.0f`,
+and `2147483648.0f` (gcc's float-to-unsigned bias, not authored).
+
+All nine internal `j` targets are structurally correct — every one is the ROM's
+target shifted by exactly the one 2-instruction deficit.
+
+### What is left, in order of size
+
+* **The entire 2-word deficit is at 0x8014DF5C**, in the boss bar. The ROM
+  reloads the *pointer* `D_802997BC` (`lui`/`lw`) before its second `->unk30`
+  read; the candidate keeps it in a register. The candidate does reload the
+  *field*, so the intervening `D_8028DA40[i].unk18/unk1C` stores are
+  invalidating in-struct loads but not the plain non-struct global pointer
+  load — gcc 2.7's `MEM_IN_STRUCT_P` rule again. **Flipping it would mean
+  declaring `D_802997BC` as an array or struct member purely to change the
+  aliasing bit, which is the explicitly forbidden hack, so it was left
+  alone.** Reordering the four statements in that block and turning the early
+  return into a wrapping `if` are all neutral or worse. Costs 2 words directly
+  and about 10 more in consequent scheduling order.
+* **~65 words, 0x8014E378..0x8014E5A8** (fill rectangles): scheduling and
+  allocation noise. The `lw D_80202240` sits two slots later than the ROM's,
+  and inside the cross-jumped tail the ROM reuses one register for both `w0`
+  and `w1`, creating an anti-dependence that pins the `andi`/`sll` pair after
+  the `w0` store; the candidate gets distinct registers and hoists them. All
+  same-opcode/different-register or adjacent reordering.
+* **~12 words, 0x8014DDF8..0x8014DE60** (the `"%2d"` strlen append): same
+  instruction count, but the ROM evaluates the store's base pointer *before*
+  `func_801D20F8` so it lands in `$s0`, where gcc's `preexpand_calls` puts it
+  after. Four spellings tried.
+* **1 word at 0x8014E6F0**: `$a1` vs `$v0`, register only.
+
+### Source shapes that were each worth a lot — keep these
+
+* The eight inventory tints written out longhand with the constant **stored
+  into the fields in both arms**, not via a shared `u8 c`. With a temp,
+  `jump.c` if-converts the inner test to a branchless `xori`/`negu`/`ori`.
+  **Worth 344 words.**
+* `Gfx` emit macros with a **block-local `Gfx *_g`** rather than one
+  function-wide `gfx`: a shared pseudo lives across every emit site and
+  local-alloc inserts a `move` at each one. Worth ~70 words.
+* The skip test spelled **positively**, `if (D_8029F5C8 == 0 || i < 7 || i >= 13)`,
+  rather than a negated `continue` guard — fold merges the first two terms
+  into the ROM's single bitwise `or` + `bnez` and leaves the third separate.
+* `for (i = 0, j = 0; ...)` rather than `j = 0;` ahead of the loop, for the
+  ROM's `i`-then-`j` zeroing order.
+* Separate locals for the inner-loop x and the bar offset (`d = h + 1`).
+  Sharing one temp lengthens its live range into a callee-saved register, and
+  `y - (h + 1)` written inline folds to `(y - 1) - h` where the ROM computes
+  `h + 1` and then subtracts.
+* `abs()` — the gcc builtin, expanding inline to `bltzl`/`negu`. No call and
+  no linker alias.
+
+### A latent bug in the original, forced by the frame layout
+
+`s16 sp10[4]`, not `[5]`. gcc rounds the BLK slot up to a multiple of 8, and
+only 4 elements or fewer reproduce the ROM's frame (0x68, spills at
+0x1C/0x34/0x38). The loop writes `sp10[0..4]`, so **the original overruns this
+array by one halfword into frame padding.** That is what the ROM's frame
+layout forces, and it is flagged here because it looks like a bug rather than
+a recovery error.
+
+### Integration would need
+
+`ObjB` given named fields in place of padding: `pad0C[8]` becomes
+`f32 unk0C; f32 unk10;` and `pad16[0xA]` becomes `pad16[2]; s32 unk18;
+s32 unk1C;`. Offsets, the 0x74 size and the alignment are unchanged, so the
+matching siblings are unaffected. Keep the TU's existing `Src *unk08` /
+`Tile *unk24` / `Sprite unk28` types — the standalone candidate uses `void *`
+and `pad28[0x44]` only because those types are not in the file, and the
+substitution changes neither size nor alignment. **The `func_8014B110`
+candidate independently recovered the same `ObjB` fields, which corroborates
+them.**
+
+New types the candidate introduces, none conflicting with the TU's: `Meter`
+(0x18 — the `D_80284DC0[9]` readout array, of which `D_80284DD4`,
+`D_80284DC8`, `D_80284DEC` and `D_80284E08/10/1C` are all members), `Stats`
+(0x190, `D_801FAA90[]` indexed by `D_80202218`, with `unk1A[]`/`unkE0[]`
+paired), `Boss` (`*D_802997BC`) and `Rgb` (0x08, `D_801F19C0[]`). Also
+`D_801F8FF0`/`D_801F8FF4`/`D_801F8BDC`/`D_801F8BE0` are `D_801F8BD0[9].unk0C`
+/`.unk10` and `[0].unk0C`/`.unk10` — the same addresses reached through the
+array, so the `%lo` relocations resolve identically.
+
+No `sqrtf`, `fmodf` or 64-bit division. The `r`/`g`/`b`
+"may be used uninitialized" warnings are the ROM's own `$s4`/`$s5`/`$s6`
+save-and-restore, with both halves guarded by the same `unk30 >= 0x14` test.
