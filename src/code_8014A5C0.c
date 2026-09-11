@@ -66,6 +66,24 @@ typedef struct Sprite {
     /* 0x38 */ u8  pad38[0xC];
 } Sprite; /* 0x44 */
 
+typedef f32 Mtx4[4][4];
+
+/* Exactly the layout src/code_801425D0.c already recovered and uses. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+typedef struct Vec3f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3f;
+
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
  * head + sizeof(element), so it is a member of the same object as the head --
@@ -73,15 +91,22 @@ typedef struct Sprite {
  * The distinction is load-bearing, not cosmetic: a plain scalar counter is a
  * non-struct reference, which gcc 2.7's MEM_IN_STRUCT_P rule lets float above
  * the neighbouring link stores. As a member it stays where the ROM has it. */
-
 typedef struct ObjA {
     /* 0x00 */ struct ObjA *next;
     /* 0x04 */ struct ObjA *prev;
-    /* 0x08 */ u8 pad08[0x14];
+    /* 0x08 */ Src *unk08;
+    /* 0x0C */ Vec3f unk0C;      /* world position */
+    /* 0x18 */ s16 unk18;        /* on-screen half-extents */
+    /* 0x1A */ s16 unk1A;
     /* 0x1C */ u8 unk1C;
-    /* 0x1D */ u8 pad1D[4];
+    /* 0x1D */ u8 unk1D;         /* the four prim-colour bytes */
+    /* 0x1E */ u8 unk1E;
+    /* 0x1F */ u8 unk1F;
+    /* 0x20 */ u8 unk20;
     /* 0x21 */ u8 unk21;
-    /* 0x22 */ u8 pad22[7];
+    /* 0x22 */ s8 unk22;         /* lb, so signed */
+    /* 0x23 */ s8 unk23;
+    /* 0x24 */ u8 pad24[5];
     /* 0x29 */ u8 unk29;
     /* 0x2A */ u8 pad2A[0xE];
 } ObjA; /* 0x38 */
@@ -90,7 +115,7 @@ typedef struct ListA {
     /* 0x00 */ ObjA head;
     /* 0x38 */ s32 count;
     /* 0x3C */ s32 unk3C;
-    /* 0x40 */ s32 unk40;
+    /* 0x40 */ Src *unk40;
 } ListA;
 
 typedef struct ObjB {
@@ -118,13 +143,20 @@ typedef struct ListB {
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
     /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ u8  pad08[0x10];
+    /* 0x08 */ struct ObjC *unk08; /* parent, when this node is placed relative
+                                    * to another */
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ u8  pad14[4];
     /* 0x18 */ Prim unk18;
     /* 0x30 */ Prim unk30;
     /* 0x48 */ Src *unk48;
     /* 0x4C */ s32 unk4C;
-    /* 0x50 */ s16 unk50;
-    /* 0x52 */ u16 unk52;
+    /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
+                           * cvt.s.w and writes it with sw. func_8014B4A4 wants
+                           * only its low halfword and spells that (u16)unk50,
+                           * which gcc narrows to the big-endian lhu at +2 --
+                           * the same idiom it already uses for (u16)unk4C. */
     /* 0x54 */ s32 unk54;
     /* 0x58 */ s16 unk58;
     /* 0x5A */ s16 unk5A;
@@ -134,7 +166,9 @@ typedef struct ObjC {
     /* 0x5F */ u8  unk5F;
     /* 0x60 */ s16 unk60;
     /* 0x62 */ s16 unk62;
-    /* 0x64 */ u8  pad64[8];
+    /* 0x64 */ s16 unk64;
+    /* 0x66 */ s16 unk66;
+    /* 0x68 */ s32 unk68;
     /* 0x6C */ u8  unk6C;
     /* 0x6D */ u8  unk6D;
     /* 0x6E */ u8  unk6E;
@@ -156,7 +190,14 @@ typedef struct Sub {
     /* 0x0C */ s16 unk0C;
     /* 0x0E */ s16 unk0E;
     /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[0x4B];
+    /* The padding is split so the struct's alignment is 4 rather than 2. That is
+     * load-bearing: func_8014AD0C's `unk00 == 4 && unk01 == 0x2C` is merged by
+     * fold_truthop into one adjacent-field compare, and get_best_mode widens the
+     * access up to the struct's alignment. At alignment 2 that is an `lhu`
+     * against 0x42C; at alignment 4 it is the ROM's `lw` + `and 0xFFFF0000`
+     * against 0x042C0000. Offsets and the 0x60 size are unchanged. */
+    /* 0x11 */ u8  pad11[3];
+    /* 0x14 */ s32 pad14[0x12];
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
 } Sub; /* 0x60 */
@@ -200,6 +241,46 @@ typedef struct WidgetDesc {
     /* 0x0E */ s16 unk0E;
 } WidgetDesc; /* 0x10 */
 
+/* The queued-text record owned by code_80145680.c. func_8014AD0C touches only
+ * its alpha byte; the three globals below are assigned from func_801469E4. */
+typedef struct Entry {
+    /* 0x00 */ struct Entry *next;
+    /* 0x04 */ struct Entry *prev;
+    /* 0x08 */ u8  text[0x40];
+    /* 0x48 */ s32 x;
+    /* 0x4C */ s32 y;
+    /* 0x50 */ f32 scaleX;
+    /* 0x54 */ f32 scaleY;
+    /* 0x58 */ u8  r;
+    /* 0x59 */ u8  g;
+    /* 0x5A */ u8  b;
+    /* 0x5B */ u8  a;
+    /* 0x5C */ s32 state;
+    /* 0x60 */ s32 unk60;
+} Entry; /* 0x64 */
+
+/* Shared with src/code_801425D0.c, which owns the fuller view of this object
+ * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
+ * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
+ * the quaternion at unk9C it writes. */
+typedef struct Vec4f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+    /* 0x0C */ f32 w;
+} Vec4f;
+
+typedef struct Actor {
+    /* 0x00 */ u8    pad00[0x3C];
+    /* 0x3C */ f32   unk3C;
+    /* 0x40 */ u8    pad40[0x38];
+    /* 0x78 */ f32   unk78[3];
+    /* 0x84 */ u8    pad84[0x18];
+    /* 0x9C */ Vec4f unk9C;
+    /* 0xAC */ u8    padAC[0x34];
+} Actor; /* 0xE0 */
+
+
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
     /* 0x08 */ s32 unk08;
@@ -231,6 +312,39 @@ extern u8  D_801EC7D2;
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_8025D0C0;
+extern s32 D_802004E0;
+extern s32 D_801EC818;
+extern s16 D_801EC7DE;
+extern s16 D_801E758C;
+extern u8 *D_80269F3C;
+extern Actor D_8028D7E8;
+extern Actor D_8028D8D8;
+extern s32 D_801ED638;
+extern Fog D_801ED400;
+extern s16 D_801EC7DA;
+extern s16 D_801EC7DC;
+extern s16 D_801EC7DE;
+/* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
+extern s16 D_80202270;
+extern s16 D_80202272;
+extern s16 D_80202274;
+extern s16 D_80202278;
+extern s16 D_8020227A;
+extern s16 D_8020227C;
+/* The camera eye and target. Six separate f32 scalars rather than two Vec3f:
+ * as structs, loop-invariant motion hoists the two base addresses into
+ * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
+ * the lui/%lo symbolic form on every load. */
+extern f32 D_8028F914;
+extern f32 D_8028F918;
+extern f32 D_8028F91C;
+extern f32 D_8028F958;
+extern f32 D_8028FA00;
+extern f32 D_8028FA04;
+extern f32 D_8028FA08;
+extern Entry *D_801ED62C;
+extern Entry *D_801ED630;
+extern Entry *D_801ED634;
 
 extern Gfx D_801ED558[];
 extern Gfx D_801ED578[];
@@ -239,7 +353,7 @@ extern u8  D_801ED430[];
 extern u8  D_801ED4A8[];
 extern u8  D_801ED4C0[];
 extern u8  D_801ED538[];
-extern u8  D_8028DC88[];
+extern Mtx4 D_8028DC88;
 extern u8  D_8025D578[];
 
 extern char D_80106464[];
@@ -271,7 +385,22 @@ extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
-extern void func_801C5398(u8 *arg0, f32 *arg1);
+/* Rotates src about Y by -angle into dst; the two may be the same vector. The
+ * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
+extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
+extern void func_801C5398(Mtx4 arg0, f32 *arg1);
+extern f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
+extern void func_80149568(Vec3f *arg0);
+extern f32  sqrtf(f32 arg0);
+/* Returns the squared distance between the two points. */
+extern f32  func_80148EBC(f32 *arg0, f32 *arg1);
+extern f32  func_80147460(f32 y, f32 x);
+extern void func_8013CEEC(void);
+extern void func_8013A284(void);
+extern void func_8013A1F4(void);
+extern void func_8013A6B0(void);
+extern void func_801437E4(Actor *a);
+extern void func_8015C350(Vec4f *arg0, f32 *arg1);
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
@@ -279,10 +408,30 @@ void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(ObjA *arg0);
 void func_8014C054(ObjA *arg0);
 void func_8014ED9C(Slot *arg0);
+void func_8014D66C(void);
+void func_8014C6B0(Gfx **arg0, ObjA *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
+/* Returns the slot it claimed, or NULL when all 40 are busy. */
+Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
 }
+
+/* This object owns ROM 0x7434..0x75F4 of .rodata, so every byte of that run has
+ * to be emitted from this file, in ascending rodata address order. Three kinds
+ * of unit carry bytes: a function pragma carries the literals splat migrated
+ * into its .s, a decompiled function carries whatever cc1 pools for it, and a
+ * standalone D_*.s pragma carries what neither can. These three are the third
+ * kind -- the object's own unreferenced 12-byte build stamp and "$Revision:"
+ * rcsid pair that open the run, and the two strings whose only referents
+ * (func_8014A5C0 and func_8014AB20) are already C and name them as externs.
+ * Note splat only writes a standalone D_*.s if this file already names it in a
+ * pragma, so these lines have to exist before the split that produces them. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106434.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106464.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_8010646C.s")
 
 void func_8014A5C0(ObjB *arg0) {
     char sp10[16];
@@ -501,7 +650,58 @@ void func_8014ACB4(ObjA *node) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014AD0C.s")
+/* Per-frame HUD pass: emit the sprite-bank setup, walk the sprite list, run the
+ * mode-specific HUD, then pulse the alpha of the three queued text entries.
+ *
+ * The three 2147483648.0f entries this function's literal pool ends up holding
+ * are gcc's float-to-unsigned bias for the implicit f32 -> u8 alpha store, not
+ * constants the author wrote. */
+void func_8014AD0C(void) {
+    Gfx *gfx;
+    ObjB *p;
+
+    gfx = D_80202240++;
+    gfx->w0 = 0xE7000000;
+    gfx->w1 = 0;
+    gfx = D_80202240++;
+    gfx->w0 = 0x06000000;
+    gfx->w1 = (u32)D_801ED4A8;
+    gfx = D_80202240++;
+    gfx->w0 = 0x06000000;
+    gfx->w1 = (u32)D_801ED430;
+
+    if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
+        p = D_8028D9C0.head.next;
+        while (p != &D_8028D9C0.head) {
+            if (p->unk6C != 0) {
+                func_8014B110(p);
+            }
+            p = p->next;
+        }
+    }
+
+    /* The four-way test has to nest under the `== 4` rather than join it as a
+     * fifth && term: left-associated && would fold the first two into the
+     * bitwise form and lose the ROM's separate bne. */
+    if (D_801E7530[0].unk00 == 4) {
+        if (D_801E7530[0].unk01 != 0x2B && D_801E7530[0].unk01 != 0x27 &&
+            D_801E7530[0].unk01 != 0x2C && D_801E7530[0].unk01 != 0x2D) {
+            func_8014D66C();
+        }
+    }
+
+    if (D_801E7530[0].unk00 == 4 && D_801E7530[0].unk01 == 0x2C) {
+        if (D_801ED62C != NULL) {
+            D_801ED62C->a = (func_80149724(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        }
+        if (D_801ED630 != NULL) {
+            D_801ED630->a = (func_80149724(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        }
+        if (D_801ED634 != NULL) {
+            D_801ED634->a = (func_80149724(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        }
+    }
+}
 
 void func_8014B03C(void) {
     Gfx *gfx;
@@ -584,7 +784,7 @@ void func_8014B4A4(ObjC *n) {
     g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
     g = D_80202240++;
     g->w0 = 0xBD000000;
-    g->w1 = ((u16)n->unk4C << 16) | n->unk52;
+    g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
 
     if (n->unk62 != 0) {
         func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
@@ -600,12 +800,12 @@ void func_8014B4A4(ObjC *n) {
             if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
                 g = D_80202240++;
                 g->w0 = 0xBD000000;
-                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | n->unk52;
+                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
             }
         } else if (n->unk4C > 0) {
             g = D_80202240++;
             g->w0 = 0xBD000000;
-            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | n->unk52;
+            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
         }
     }
 }
@@ -716,13 +916,265 @@ void func_8014BE1C(ObjA *arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C054.s")
+/* Projects one billboard, culls it against the near/far radii, the frustum and
+ * the screen rectangle, then emits its prim/fog colour and hands the rest to
+ * func_8014C6B0.
+ *
+ * Two shapes here are load-bearing rather than cosmetic. The fade is clamped
+ * with a conditional expression because the ROM keeps the unclamped value and
+ * the clamped one in separate registers (`mov.s $f24,$f4` ahead of the branch),
+ * which `if (a < 0.0f) a = 0.0f;` on a single variable does not produce. And
+ * the two texture scales start from a copy of one another: spelled as two
+ * independent `((s32)(d * D_801EC7DE) << 8) / ...` expressions cse folds the
+ * two shifts into one and the function comes out a word short. */
+void func_8014C054(ObjA *arg0) {
+    f32 d;
+    f32 pw;
+    f32 sx;
+    f32 sy;
+    f32 sz;
+    f32 a;
+    f32 t;
+    s32 w;
+    s32 h;
+    s32 sscale;
+    s32 tscale;
+
+    if (arg0->unk08 == NULL) {
+        return;
+    }
+    if (arg0->unk18 == 0) {
+        return;
+    }
+    if (arg0->unk1A == 0) {
+        return;
+    }
+
+    d = func_80148EBC(&D_8028F914, &arg0->unk0C.x);
+    if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
+        return;
+    }
+    if (d < (f32)(D_801EC7DC * D_801EC7DC)) {
+        return;
+    }
+
+    pw = D_8028DC88[0][3] * arg0->unk0C.x + D_8028DC88[1][3] * arg0->unk0C.y + D_8028DC88[2][3] * arg0->unk0C.z + D_8028DC88[3][3];
+    if (pw <= 0.0f) {
+        return;
+    }
+    sz = D_8028DC88[0][2] * arg0->unk0C.x + D_8028DC88[1][2] * arg0->unk0C.y + D_8028DC88[2][2] * arg0->unk0C.z + D_8028DC88[3][2];
+    if (sz < 0.0f) {
+        return;
+    }
+    sx = D_8028DC88[0][0] * arg0->unk0C.x + D_8028DC88[1][0] * arg0->unk0C.y + D_8028DC88[2][0] * arg0->unk0C.z + D_8028DC88[3][0];
+    sx = sx * D_80202270 / pw + D_80202278;
+    sz = (sz * D_80202274 / pw + D_8020227C) * 32.0f;
+    sy = D_8028DC88[0][1] * arg0->unk0C.x + D_8028DC88[1][1] * arg0->unk0C.y + D_8028DC88[2][1] * arg0->unk0C.z + D_8028DC88[3][1];
+    sy = sy * D_80202272 / pw + D_8020227A;
+
+    t = (sz - 16360.0f) / 16360.0f * D_8028DCC8 + 255.0f - D_8028DCC8;
+    a = (t < 0.0f) ? 0.0f : t;
+    if (a >= 255.0f) {
+        return;
+    }
+
+    sy = 960.0f - sy;
+    d = sqrtf(d);
+
+    w = arg0->unk18 * 33;
+    sx = sx + (f32)((arg0->unk22 * w) << 4) / (d * D_801EC7DE);
+    if (sx > 1280.0f) {
+        return;
+    }
+    if (sx + (f32)((arg0->unk08->unk0C * w) << 4) / (d * D_801EC7DE) <= 0.0f) {
+        return;
+    }
+    h = arg0->unk1A * 33;
+    sy = sy + (f32)((arg0->unk23 * h) << 4) / (d * D_801EC7DE);
+    if (sy > 960.0f) {
+        return;
+    }
+    if (sy + (f32)((arg0->unk08->unk0E * h) << 4) / (d * D_801EC7DE) <= 0.0f) {
+        return;
+    }
+
+    if (D_802892D8.unk3C == 0 && (arg0->unk21 & 1)) {
+        D_802892D8.unk3C = 1;
+        if (D_801ED403 != 0) {
+            Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
+        } else {
+            Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00504B50;
+        }
+    }
+    if (D_801ED403 != 0) {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xF8000000;
+        g->w1 = (D_801ED400.r << 24) | (D_801ED400.g << 16) | (D_801ED400.b << 8) | ((u32)a & 0xFF);
+    }
+    {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xFA000000;
+        g->w1 = (arg0->unk1D << 24) | (arg0->unk1E << 16) | (arg0->unk1F << 8) | arg0->unk20;
+    }
+    sscale = (s32)(d * D_801EC7DE);
+    tscale = sscale;
+    sscale = (sscale << 8) / (arg0->unk18 * 33);
+    tscale = (tscale << 8) / (arg0->unk1A * 33);
+    func_8014C6B0(&D_80202240, arg0, sx, sy, (s32)sz, sscale, tscale);
+    {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xE7000000;
+        g->w1 = 0;
+    }
+    D_802892D8.unk40 = arg0->unk08;
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C6B0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014CF98.s")
+/* Per-frame placement pass over the ListC chain. A node with unk62 set is a
+ * cylindrical scroller: its horizontal position comes from the bearing of the
+ * camera-to-target vector, wrapped into +-one strip width, and its vertical
+ * position from the camera pitch vector rotated by D_8028F958, clamped so it
+ * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
+ * relative to the parent's already-computed unk68/unk50 and culled against the
+ * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
+ *
+ * The float constants are written as plain literals because this object owns
+ * its own .rodata block (ROM 0x7434..0x75F4); as externs they become MEMs and
+ * the global allocator ranks them differently. 3.141592654 is a double, hence
+ * the cvt.d.s / div.d / cvt.s.d around the divide. */
+void func_8014CF98(void) {
+    u8 sp10[0x40];
+    f32 sp50[16];
+    Vec3f sp90;
+    Vec3f spA0;
+    ObjC *n;
+    ObjC *par;
+    s32 hw;
+    s32 hh;
+    f32 x;
+    f32 y;
+    f32 t;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D3AC.s")
+    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp50);
+    func_801C5398(sp10, sp50);
+
+    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+        if (n->unk62 != 0) {
+            sp90.x = D_8028FA00 - D_8028F914;
+            sp90.y = D_8028FA04 - D_8028F918;
+            sp90.z = D_8028FA08 - D_8028F91C;
+            func_80149568(&sp90);
+            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            x = -(func_80147460(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
+            n->unk68 = x + hw * n->unk62;
+            while (x < -(hw << 1)) {
+                x = x + (hw << 1);
+            }
+            while (x > (hw << 1)) {
+                x = x - (hw << 1);
+            }
+            spA0.x = 0.0f;
+            spA0.z = 500.0f;
+            func_801490AC(&spA0, &spA0, D_8028F958);
+            t = (spA0.x + n->unk66) / 2.0f + 136.0f;
+            y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
+        } else if (n->unk08 == NULL) {
+            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            x = hw;
+            y = hh;
+        } else {
+            par = n->unk08;
+            hw = (par->unk48->unk0C * par->unk58) >> 9;
+            hw = hw * par->unk62;
+            x = par->unk68 + n->unk0C * 4.0f;
+            if (x > hw) {
+                x = x - hw * 2;
+            }
+            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            if (x - hw > 1280.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+            if (x + hw < 0.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            y = par->unk50 + n->unk10 * 4.0f;
+            if (y - hh > 960.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+            if (y + hh < 0.0f) {
+                n->unk60 = 0;
+                continue;
+            }
+        }
+        n->unk60 = 1;
+        n->unk4C = (s32)x - hw;
+        n->unk50 = (s32)y - hh;
+    }
+}
+
+
+/* Renders the pause/menu view: the HUD flag is cleared for the duration and
+ * restored on the way out.
+ *
+ * Two spellings here are load-bearing and were read back off the ROM.
+ *
+ * The flag is taken through a pointer. With the plain `saved = D_801ED403;
+ * D_801ED403 = 0;` the two accesses are bare-symbol macros, each two words,
+ * and a two-word store cannot fill the jal's delay slot -- the function comes
+ * out 74 instructions with a nop there. The ROM materialises the address once
+ * (`la $v0`) and fills the slot with `sb $zero,0($v0)`, which is what the
+ * pointer gives. The restore is spelled as the symbol again, and that is not
+ * an inconsistency in the recovery: writing `*flag = saved;` keeps the pointer
+ * live across all six calls, costing a second callee-saved register.
+ *
+ * unk3C is assigned separately in each arm of the outer test rather than
+ * through one store after it. The ROM has a single `swc1` ahead of the
+ * `la $s0`, which is a cross-jumped tail: cross-jumping runs after reload, so
+ * the merged store lands in front of the address load that the scheduler had
+ * already placed first in that block. Written as one store after the if/else
+ * the store is in the block from the start, the scheduler ranks the address
+ * load above it (its result feeds the call argument, the store's only
+ * successor is the call itself, an anti-dependence of cost zero), and the two
+ * come out in the opposite order. */
+void func_8014D3AC(void) {
+    u8 *flag;
+    u8 saved;
+    f32 t;
+
+    flag = &D_801ED403;
+    saved = *flag;
+    *flag = 0;
+    func_8013CEEC();
+    D_801EC818 = 1;
+    func_8013A284();
+    func_8013A1F4();
+    func_8013A6B0();
+    if (D_80269F3C != NULL) {
+        func_801437E4(&D_8028D7E8);
+        if (D_801EC7DE >= 0x47) {
+            t = 150.0f;
+            if (D_801E758C < 0x97) {
+                t = D_801E758C;
+            }
+            D_8028D8D8.unk3C = t;
+        } else {
+            D_8028D8D8.unk3C = D_801E758C;
+        }
+        func_801437E4(&D_8028D8D8);
+        D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
+        func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+    }
+    D_801ED403 = saved;
+}
+
 
 void func_8014D4D0(void) {
     func_8012A738(0, 0, 0);
@@ -767,6 +1219,22 @@ void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, u16 arg4) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D66C.s")
 
+/* The six texture-bank filenames, sitting in the run between func_8014D66C's
+ * literals and func_8014E8B4's. Their only referent is func_8014E760 below,
+ * which is already C, so they are standalone pragmas for the same reason as the
+ * three at the head of the file. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106548.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106554.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106564.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106574.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106580.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106588.s")
+
 void func_8014E760(void) {
     Slot *p;
     s32 i;
@@ -791,7 +1259,35 @@ void func_8014E760(void) {
     func_8014FCF8(D_8028F3C8, func_80139CA0(D_80106588), 0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E8B4.s")
+/* Spreads `count` debris sprites evenly around a circle, one call to
+ * func_8014E9F4 each. `v` is only ever read back through .x and .z, which is
+ * why .y is never initialised -- func_801490AC copies it through untouched and
+ * nothing downstream looks at it.
+ *
+ * The three constants here are this object's own literals rather than externs,
+ * and that is load-bearing rather than cosmetic: as `extern const` they are
+ * MEMs, which ranks them differently in the global allocator and exchanges
+ * $f24 and $f26 between `step` and the hoisted 3.0f. See glover.yaml. */
+void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
+    Vec3f v;
+    s32 i;
+    f32 step;
+    f32 ang;
+
+    step = 6.28 / count;
+    ang = func_80147000(6);
+    ang = ang / 3.0f;
+    for (i = 0; i < count; i++) {
+        v.z = 3.0f;
+        v.x = 0.0f;
+        func_801490AC(&v, &v, ang);
+        if (arg3 == 0) {
+            v.z = v.z + 1.2;
+        }
+        func_8014E9F4(arg0, arg1, v.x, v.z, arg3, 0);
+        ang = ang + step;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E9F4.s")
 

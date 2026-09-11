@@ -62,11 +62,70 @@ D_801094DC = 0x801094DC; // force_not_migration:True
 // Verified against the ROM bytes. The assembled output is unchanged -- this
 // only makes the labels land on real constant boundaries, without which
 // func_8014E8B4 and func_8014ED9C cannot be written.
+// Giving a symbol an explicit entry here also makes splat treat it as
+// user-declared and stop migrating it into the chunk of the function that
+// references it. Inside code_8014A5C0's own .rodata block that would drop the
+// bytes on the floor, so each of the three carries an explicit owner. They have
+// to land *inside* the owning function's chunk, not after it -- 0x8010659C sits
+// between that function's 6.28 and the next function's literals, and
+// 0x801065CC/0x801065D4 sit in the middle of func_8014ED9C's run -- and a
+// standalone pragma can only be placed before or after a whole chunk.
+// Typed f32 rather than f64 for a second reason beyond the alignment one: a
+// symbol spimdisasm renders as .word lands in `.section .rodata` while a float
+// lands in `.section .late_rodata`, and since each .s emits its .rodata chunk
+// ahead of its .late_rodata chunk, one f64 among floats jumps to the front of
+// its function's run and reorders the block.
 D_80106598 = 0x80106598; // type:f32 size:0x4
-D_8010659C = 0x8010659C; // type:f64 size:0x8
+D_8010659C = 0x8010659C; // type:f32 size:0x4 function_owner:func_8014E8B4
+D_801065A0 = 0x801065A0; // type:f32 size:0x4 function_owner:func_8014E8B4
 D_801065C8 = 0x801065C8; // type:f32 size:0x4
-D_801065CC = 0x801065CC; // type:f64 size:0x8
-D_801065D4 = 0x801065D4; // type:f64 size:0x8
+D_801065CC = 0x801065CC; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065D0 = 0x801065D0; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065D4 = 0x801065D4; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065D8 = 0x801065D8; // type:f32 size:0x4 function_owner:func_8014ED9C
+
+// code_8014A5C0's block starts at 0x80106434, which is 4 mod 8, so a constant
+// that is 8-aligned in the ROM sits at a section-relative offset of 4 mod 8.
+// asm_processor rewrites splat's .late_rodata to .rdata and gas's MIPS backend
+// auto-aligns a .double to 8 within its section, so every one of these would
+// gain 4 bytes of padding and shift the rest of the block -- the object came
+// out 0x1C4 bytes instead of 0x1C0. Typing both halves as f32 makes spimdisasm
+// emit two .float lines instead of a .double, which gas does not align. This is
+// the same fix code_801425D0 uses for its own 4-mod-8 block.
+// Each also needs an explicit owner: an entry in this file marks a symbol
+// user-declared, which by itself stops splat migrating it into the chunk of the
+// function that uses it, and inside an owned block that would drop the bytes.
+D_801064E8 = 0x801064E8; // type:f32 size:0x4 function_owner:func_8014CF98
+D_801064EC = 0x801064EC; // type:f32 size:0x4 function_owner:func_8014CF98
+D_80106508 = 0x80106508; // type:f32 size:0x4 function_owner:func_8014D3AC
+D_8010650C = 0x8010650C; // type:f32 size:0x4 function_owner:func_8014D3AC
+D_80106520 = 0x80106520; // type:f32 size:0x4 function_owner:func_8014D66C
+D_80106524 = 0x80106524; // type:f32 size:0x4 function_owner:func_8014D66C
+D_80106528 = 0x80106528; // type:f32 size:0x4 function_owner:func_8014D66C
+D_8010652C = 0x8010652C; // type:f32 size:0x4 function_owner:func_8014D66C
+D_80106590 = 0x80106590; // type:f32 size:0x4 function_owner:func_8014E8B4
+D_80106594 = 0x80106594; // type:f32 size:0x4 function_owner:func_8014E8B4
+D_801065E0 = 0x801065E0; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065E4 = 0x801065E4; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065E8 = 0x801065E8; // type:f32 size:0x4 function_owner:func_8014ED9C
+D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
+
+// code_8014A5C0 owns ROM 0x7434..0x75F4 of .rodata (see glover.yaml for why).
+// These are the members of that block that no remaining GLOBAL_ASM function can
+// carry: the object's own unreferenced build stamp and "$Revision:" rcsid pair
+// at the head of the run, and the literals whose only referents are functions
+// that are already C and name them as externs. Migration would attach them to
+// asm that no longer exists, so they are emitted standalone and listed in
+// code_8014A5C0.c in rodata address order.
+D_80106434 = 0x80106434; // force_not_migration:True
+D_80106464 = 0x80106464; // force_not_migration:True
+D_8010646C = 0x8010646C; // force_not_migration:True
+D_80106548 = 0x80106548; // force_not_migration:True
+D_80106554 = 0x80106554; // force_not_migration:True
+D_80106564 = 0x80106564; // force_not_migration:True
+D_80106574 = 0x80106574; // force_not_migration:True
+D_80106580 = 0x80106580; // force_not_migration:True
+D_80106588 = 0x80106588; // force_not_migration:True
 
 // code_801425D0 owns ROM 0x6F74..0x70E4 of .rodata. The block's rodata for
 // functions that are already decompiled: their literals are referenced from C
