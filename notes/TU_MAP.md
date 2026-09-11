@@ -23,10 +23,48 @@ Generate this table with:
     python -c "import re;rom=open('baserom.z64','rb').read();
     print([hex(m.start()) for m in re.finditer(rb'\$Revision: 1\.17 \$\x00\$Revision: 1\.49 \$\x00',rom)])"
 
-## The rule holds — confirmed
+## The rule holds — confirmed, but state it in the right units
 
-    a file's .rodata run = [its stamp, the next stamp)
-    its first literal    = stamp + 0x24
+The table below lists the address of the **`$Revision:` pair**. The pair is not
+the head of the run: every file's `.rodata` section begins with a 12-byte build
+stamp, *then* the 0x24-byte pair, then its literals. So
+
+    a file's .rodata section = [pair - 0xC, next_pair - 0xC)
+    its first literal        = pair + 0x24
+    a file with no literals  = exactly 0x30 bytes, which is why a 0x30 gap
+                               between consecutive pairs means "stamp only"
+
+Taking the run as `[pair, next_pair)` gives the right *size* but misattributes
+the 12 bytes at each end. Checked on run 23 (`code_8014A5C0`): build stamp
+`0x7434..0x7440`, pair `0x7440..0x7464`, first literal `D_80106464` at `0x7464`
+used by `func_8014A5C0`, last literal `0x75F0`, then the next file's build
+stamp at `0x75F4` and its pair at `0x7600`. Same shape on run 34
+(pair `0x99D0`, first literal `0x99F4` = `D_801089F4`, referenced by
+`func_80180A80`, the first function of that object).
+
+### Carved `.rodata` subsegments need NOT be consistent about the head
+
+`code_801425D0`'s declared range starts at its first literal (`0x6F74` =
+pair + 0x24), `code_8014A5C0`'s starts at the build stamp (`0x7434` =
+pair − 0xC), and `code_80188F90`'s starts at the pair itself (`0xA4F0`),
+leaving its own build stamp at `0xA4E4` inside `code_80181A40`'s declared
+range. All three verify, and that is not luck: the subsegment list is only a
+partition of contiguous ROM bytes into named sections, so the ROM is identical
+wherever the names are cut, provided the bytes stay in ascending order and no
+`.align` inside a piece causes padding (see the `4 mod 8` rules in
+`glover.yaml`).
+
+Where the choice *does* matter is `migrate_rodata_to_functions`: splat migrates
+a rodata symbol into the referencing function only when the symbol lies in a
+`.rodata` subsegment of the same `c` segment. The build stamp and the pair are
+referenced by nothing, so they can never be migrated and must be emitted by a
+hand-placed pragma (see the trap below).
+
+**Convention to follow from here on:** a `.rodata` subsegment that claims to be
+an object's rodata should start at `pair − 0xC`, because that is genuinely
+where the object's section starts, and end at the next object's `pair − 0xC`.
+Do not "fix" `code_801425D0` or `code_80188F90` to match — the churn buys
+nothing and every re-layout risks the ROM.
 
 Confirmed by mapping all 50 runs in the first region to their referencing
 functions: the function address space partitions across the runs almost
@@ -97,23 +135,222 @@ non-code 8- or 12-byte blobs sitting after a `jr $ra` + `nop` and padding to a
 16-byte boundary. Find them by scanning for that shape, not by grepping
 labels.
 
-## Known carving errors, found by applying the rule backwards
+## A fifth oracle: object starts are 16-byte aligned, without exception
 
-**`code_80181A40` currently spans two source files.** Stamp #35 at `0x9BA0`
-lies *inside* its declared rodata range. The missing front of its run
-(`0x801089F4`–`0x80108A9C`) is referenced by functions still sitting in
-`asm/main1e.s` at `0x80180A80`–`0x8018189C`, so those functions belong to the
-same object as `code_80181A40`'s first few. Both halves are `-O2` and the
-rodata order happens to be monotone, which is the only reason it verifies.
+Every one of the sixteen object boundaries in the game region that carries an
+SN record lands on a 16-byte-aligned address:
 
-The fix: split `code_80181A40` at a function boundary between `func_80181F0C`
-and `func_80182F64`, and extend the lower half down to `0x80180A80`. The `_fin`
-record at `0x80180A7C` marks that seam, and `code_801802E0`'s empty run #33
-(one of the 0x30 gaps) independently confirms it ends at `0x80180A7C`.
+    8013FBC0  801425D0  80145680  80147000  8014F400  80155B90  8015C350
+    80162BE0  80165340  801779C0  801802E0  80180A80  80188F90  8018A9D0
+    8018E380  8018E660
 
-**Two more of the same shape, uninvestigated:** run 25's functions stop at
-`0x80155AE4` while `code_8014FE88` is carved through `0x80156B84`; run 26 spans
-`main1c` *and* `code_8015B524`.
+Sixteen for sixteen. So **an address that is not 16-byte aligned cannot be an
+object start**, which rules out candidate boundaries for free and is the
+cheapest check available. It immediately condemns `code_8014FE88`'s lower
+boundary (`0x8014FE88`, 8 mod 16) and `code_8015B524`'s (`0x8015B524`,
+4 mod 16) as object starts — both are partial carves, not TU heads.
+
+### Scanning for the records
+
+Do not grep for ASCII: only some records are text (`_fin`, `_imp_??_`,
+`@streamb`, `.idata`, `INK 4.20`, `?str`). Others are arbitrary bytes
+(`C4000301 60000601` at `0x801425C8`, `14000000 03000000 0A000000` at
+`0x80155B84`, `00001700` at `0x8015C34C`). Scan for the *shape* instead:
+
+    jr $ra at A, delay slot at A+4, then 4/8/12 bytes from A+8 up to the next
+    16-byte boundary that no jal, branch or .data function pointer targets.
+
+Written out, that is `scratch/seams2.py` in the `feat/tu-boundaries` history.
+It has false positives — a leaf function reached only through a table looks
+identical — so reject any candidate whose first word is a prologue
+(`27BD FFxx`) or otherwise obviously decodes as code.
+
+### The two oracles agree everywhere they both speak
+
+Every genuine SN record in the game region lands on a run boundary, and **not
+one lands inside a run's span of referencing functions**. Conversely a run
+boundary need not carry a record: `0x8014A5C0` (run 23), `~0x80150110`
+(run 25) and `0x80182090` (run 35) have none. So
+
+* a record is *positive* evidence of a boundary — trust it;
+* the absence of a record is **not** evidence against one — roughly a third of
+  boundaries have none.
+
+## The one place two oracles genuinely disagree: `code_8014A5C0`
+
+This is the most important entry in this file. Two oracles say
+`code_8014A5C0` is one object; two say it is two. **It is two**, with the
+boundary at `0x8014E760`, and the reasoning for preferring one pair of oracles
+over the other is given below because the same shape will recur.
+
+### The contradiction, established by compilation rather than by score
+
+`D_8028D9C0` is the sprite/HUD list head and `D_8028DA34` its counter at
+`+0x74`. Probed directly with `cc1-sn0001 -O2 -G0`, the period compiler's rule
+is:
+
+| declaration | references per extended basic block | emitted |
+|---|---|---|
+| struct member (any offset, incl. 0) | one | `lw $2,SYM+off` (macro → `lui`/`%lo`) |
+| struct member (any offset, incl. 0) | two or more | `la $3,SYM+off` then `0($3)` |
+| bare scalar | any number | `lw $2,SYM` / `sw $2,SYM` at every reference |
+
+The ROM uses **both forms for the same two addresses**, and the split is
+contiguous:
+
+    member form   func_8014A9D8  func_8014AAB8  func_8014AB20
+                  func_8014AD0C  func_8014B03C   (+ func_8014B110 on +0x78)
+    scalar form   func_8014E9F4  func_8014ED9C
+
+The cleanest single pair: `func_8014AAB8` and `func_8014ED9C` contain the
+*character-identical* unlink
+(`node->prev->next = node->next; node->next->prev = node->prev;
+node->next = NULL; count--;`) and the counter comes out
+`la $3,D_8028D9C0+116` / `0($3)` in the first and `lui`/`%lo` twice in the
+second.
+
+Both fits are forced, not merely higher-scoring:
+
+* the five member-form functions are **already byte-exact in the linked
+  build** with `extern ListB D_8028D9C0;`, and `func_8014AD0C` even shares one
+  base — `la $a1,D_8028D9C0+116` then `-116($a1)` for the head — which only a
+  direct member reference on a static produces;
+* `func_8014E9F4`'s head load is **four words** in the ROM
+  (`lui $s0 / lw $s0,%lo / lui $v0 / addiu $v0`) where the member declaration
+  gives **three** (`la $v0 / lw $s0,0($v0)`). That is an instruction-count
+  difference, not a register-name one. Nine source spellings (`.head.next`
+  vs `((ObjB *)&L)->next` vs a cast on the struct vs a local head alias vs
+  `for(;;)` with the test in the body …) and seven flag settings (`-O1`,
+  `-O2`, `-O3`, `-fno-strength-reduce`, `-fno-expensive-optimizations`,
+  `-fno-cse-follow-jumps`, `-fno-force-mem`) all give `la`. The bare-scalar
+  declaration reproduces the ROM exactly, register for register.
+
+One C translation unit cannot hold two declarations of one address. So the
+declarations differ, so the objects differ.
+
+### Where the boundary is: `0x8014E760`
+
+Reference closure over every `.data`/`.bss`/rodata global, evaluated at each
+16-byte-aligned function start inside the TU, has one sharp interior minimum:
+
+    0x8014B110   12 globals straddle       0x8014C6B0   15
+    0x8014B360   12                        0x8014D4D0   10
+    0x8014B7F0   11                        0x8014D5E0   11
+    0x8014BB90   11                        0x8014E760    4   <-- minimum
+
+and the four that straddle `0x8014E760` are exactly the error-report plumbing
+plus the contested list: `D_8010646C` ("oo la la\n"), `D_8025D578` (the
+message buffer, a genuine cross-file global), `D_8028D9C0`, `D_8028DA34`.
+Nothing else crosses.
+
+So the upper object is `[0x8014E760, 0x8014F3F4)` — `func_8014E760`,
+`func_8014E8B4`, `func_8014E9F4`, `func_8014ED2C`, `func_8014ED9C`,
+`func_8014F38C` — with rodata `0x80106548..0x801065F4`, and its upper seam is
+the 12-byte record at `0x8014F3F4`.
+
+### What the other two oracles say, and why they lose
+
+**The stamp oracle says one object** and it is not weakly stated: run 23 has
+exactly one `$Revision:` pair, all thirteen referencing functions' pool
+entries advance monotonically in first-use order across the whole range, and
+ROM-wide every record-delimited text range contains at least one stamp run —
+there is no demonstrated stampless game object anywhere. The 50 stamps also
+imply ~14 KB per object, which matches the measured sizes of every carved TU.
+
+**The shared-literal oracle says one object**: `"oo la la\n"` occurs exactly
+once in the ROM, at `0x8010646C`, sitting precisely where `func_8014AB20`'s
+pool entry belongs — and a second reference from `func_8014E9F4` is textbook
+`output_constant_def` deduplication *within one compilation unit*. A strict
+adjacent-`%hi`/`%lo` scan of the whole ROM finds 23 literals referenced by
+functions more than `0x400` apart and **every one stays inside a single run**,
+including inside `code_80181A40`, where none of them crosses its known split.
+
+Both of those are **negative inferences resting on an unverified completeness
+premise** — "every game object stamps", "this is a compiler literal and not a
+named const". The codegen and closure oracles are **positive and mechanically
+reproducible**. An impossibility beats an improbability, so:
+
+* accept two objects;
+* accept that the upper object emits no `$Revision:` pair, i.e. does not
+  include the header that carries it. This is the first such case in the ROM
+  and is the price of the verdict — say so out loud rather than hiding it;
+* accept that `0x8010646C` is a **named, externally visible const string**
+  defined in the lower object and declared `extern` in the upper, not an
+  anonymous literal. The build already spells it that way
+  (`extern char D_8010646C[];` plus a `D_8010646C.s` data pragma), so nothing
+  has to change mechanically. `D_8025D578` crossing the same seam is
+  corroboration: the error path is shared plumbing, and a shared message
+  string is the kind of thing that sits next to it.
+
+If someone later finds a member spelling that yields the four-word head load,
+this verdict flips and the stamp oracle wins. That is the one experiment worth
+running before acting on it.
+
+### Not executed
+
+`src/code_8014A5C0.c` is under active work (the HUD remainder, and the
+`func_8014B110` / FP-pool question from the sprite TU). The split is written
+out ready to run in `notes/TU_BOUNDARY_PLANS.md`; it does not touch
+`func_8014B110`, which stays in the lower object.
+
+## Known carving errors, found by applying the rules backwards
+
+### `code_80181A40` spans two source files — confirmed, split point pinned
+
+The split is at **`0x80182090`**, and it is the only candidate: it is the sole
+16-byte-aligned function start between `func_80181DC8` (the last function to
+reference run 34) and `func_80182090` (the first to reference run 35). The
+function starts in that window are `func_80181DC8` (8 mod 16),
+`func_80181FC4` (4), `func_80182018` (8), `func_80182090` (0).
+
+The lower object is `[0x80180A80, 0x80182090)` — seven functions,
+`func_80180A80  func_80180B78  func_80181A40  func_80181B4C  func_80181DC8
+func_80181FC4  func_80182018` — and owns run 34, ROM `0x99C4..0x9B94`
+(`pair − 0xC` to `next pair − 0xC`). Its lower seam is the `_fin` record at
+`0x80180A7C`, and `code_801802E0`'s empty run 33 independently confirms the
+object below it ends there.
+
+The upper object is `[0x80182090, 0x80188F90)` and owns run 35, ROM
+`0x9B94..0xA4E4`. Its upper seam is the `_imp_??_` record at `0x80188F88`.
+
+Reference closure holds in both directions once false positives are removed.
+Run 34's literals `0x801089F4..0x80108B98` are referenced only by
+`func_80180A80`, `func_80180B78`, `func_80181B4C` and `func_80181DC8`; run
+35's only by functions at or above `0x80182090`. The apparent outside
+references from `func_801C9D24` (into run 34) and `func_801D3020` /
+`func_801D34F8` (into run 35) are artefacts of a flow-insensitive `%hi`/`%lo`
+tracker and do not survive a strict adjacent-pair match.
+
+**DO NOT execute this without checking who is in the file** — see
+`notes/TU_BOUNDARY_PLANS.md` for the exact segment lines, the functions that
+move, the Makefile change and the traps.
+
+### run 25 — NOT an error. The note that said it was misread a ROM offset.
+
+The previous version of this file said "run 25's functions stop at
+`0x80155AE4` while `code_8014FE88` is carved through `0x80156B84`". That
+`0x80156B84` is the **ROM offset `0x056B84`** written with a vram prefix.
+`ROM 0x056B84` is `vram 0x80155B84`, and `0x80155B84` is exactly the 12-byte
+SN record `14000000 03000000 0A000000` that pads run 25's object up to the
+object start at `0x80155B90`. So `code_8014FE88`'s upper boundary is right,
+and the record already sits at the head of `asm/main1c.s` where it belongs.
+The functions between `func_80155AE4` and the record simply reference no
+rodata.
+
+### Third error, newly found and NOT fixed: the F400 / F510 / FE88 split
+
+Runs 24 and 25 cover two objects, but three TUs are carved over the same text.
+`0x8014F400` is a record-confirmed object start. Run 24's literals are
+referenced by `func_8014F510` and `func_8014FCF8` only, so **`func_8014F400`
+and `func_8014F510` are the same object** and the boundary at `0x8014F510` is
+spurious. Run 25's object then begins at the only 16-byte-aligned function
+start between `func_8014FCF8` and run 25's first referencing function
+`func_8015092C`, which is **`0x80150110`** — not `0x8014FE88` (8 mod 16, and
+therefore impossible).
+
+Left alone deliberately: correcting it means merging two fully matched ~26 KB
+`-O0` files and moving a third boundary, for no byte and no unblocked
+function. Evidence level: 16-alignment plus rodata closure, no record.
 
 ## The trap when you own a rodata run
 
