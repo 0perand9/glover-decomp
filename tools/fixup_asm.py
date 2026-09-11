@@ -110,20 +110,33 @@ LI_FP = re.compile(r'^(\s*)(li\.s|li\.d)\s+\$f(\d+),\s*(\S+)\s*$')
 ENT = re.compile(r'^\s*\.ent\s+(\S+)')
 END = re.compile(r'^\s*\.end\s+(\S+)')
 
-# 7. hazard nop between a floating multiply and a dependent floating multiply
+# 7. hazard nop between a floating multiply and any following floating multiply
 #
-# The VR4300 cannot forward a multiply result straight into the next multiply,
-# so the period assembler padded the pair. Every other dependent FP-arithmetic
-# pair issues back-to-back, which is why this is a rule about mul->mul and not
-# about FP latency in general. Counted over the ROM's .text, classifying every
-# dependent pair of add/sub/mul/div by opcode:
+# The period assembler padded every multiply that is followed immediately by
+# another multiply. Every other FP-arithmetic pairing issues back-to-back,
+# which is why this is a rule about mul->mul and not about FP latency in
+# general. Counted over the whole of the ROM's .text, classifying every
+# adjacent pair of add/sub/mul/div by opcode and by whether the second reads
+# the first's result:
 #
-#     mul.s -> mul.s   21 with a nop, 0 back-to-back
-#     mul.d -> mul.d    5 with a nop, 0 back-to-back
-#     everything else   0 with a nop, 793 back-to-back
+#                    back-to-back   with a nop
+#     mul.s -> mul.s  dependent          0           21
+#     mul.s -> mul.s  independent        0           82
+#     mul.d -> mul.d  dependent          0            5
+#     mul.d -> mul.d  independent        0            4
+#     mul.d -> mul.s  independent        0            2
+#     everything else               ~1300             0
+#
+# So the nop does NOT depend on the pair being dependent, and does not depend
+# on the two multiplies sharing a format. This rule was originally written
+# with both of those conditions and it under-padded 88 of the ROM's 114
+# mul->mul sites -- every one of them a function that could never have matched
+# and would have looked like an unexplained one-word deficit. It cannot
+# regress an already-matched function: a matched function's instruction stream
+# *is* the ROM's, and the ROM has no back-to-back mul->mul anywhere.
 #
 # (one lone add.d -> mul.d at 0x801CA9D8 carries a nop against 10 that do not;
-# that pair is left alone.)
+# that pair is not a multiply pair and is left alone.)
 FMUL = re.compile(r'^\s*mul\.([sd])\s+\$f(\d+),\s*\$f(\d+),\s*\$f(\d+)\s*$')
 
 
@@ -173,8 +186,8 @@ def fixup(src, dst):
         hazard.append(line)
     lines = hazard
 
-    # Pass 1b: insert the VR4300 hazard nop between a floating multiply and a
-    # dependent floating multiply. As above the nop is emitted inside an
+    # Pass 1b: insert the VR4300 hazard nop between a floating multiply and any
+    # floating multiply that follows it. As above the nop is emitted inside an
     # explicit .set noreorder, because "as -O1" deletes a nop it believes the
     # hardware interlocks.
     want_nop = set()
@@ -182,14 +195,14 @@ def fixup(src, dst):
         m = FMUL.match(line.rstrip("\n"))
         if not m:
             continue
-        fmt, fd = m.group(1), m.group(2)
         j = i + 1
         while j < len(lines) and SKIPPABLE.match(lines[j]):
             j += 1
         if j >= len(lines):
             continue
-        m2 = FMUL.match(lines[j].rstrip("\n"))
-        if m2 and m2.group(1) == fmt and fd in (m2.group(3), m2.group(4)):
+        # Unconditional: neither a data dependence nor a matching format is
+        # required. See the note on rule 7 above for the ROM-wide counts.
+        if FMUL.match(lines[j].rstrip("\n")):
             want_nop.add(j)
     if want_nop:
         hazard = []
