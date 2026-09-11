@@ -250,7 +250,10 @@ three that pay for themselves:
 - `.lreg` gives every pseudo as `Register N used R times across L insns`, which
   is exactly the input to local/global-alloc's priority
   `floor_log2(R) * R * size / L`. When two quantities compete for a register,
-  compute both and the winner is arithmetic, not guesswork.
+  compute both and the winner is arithmetic, not guesswork. This is not a
+  heuristic: the formula was checked against `.greg`'s actual ordering on a
+  1000-instruction function and reproduced it exactly, to four significant
+  figures across six FP quantities. Treat it as a lookup.
 - `.loop` is loop.c's whole decision trace: `possible biv, reg N, const = K`,
   then every giv with its `mult` and `add`, which givs were combined, and what
   each reduced to. Any "wrong number of loop pointers" or "wrong stride" diff
@@ -317,13 +320,22 @@ decided by the rule below, not by the stride.
 the lever is expression shape rather than statement order.** local-alloc ranks
 by span and reference count; on a tie it falls back to quantity number, which
 is birth order in the forward scan, so the earlier-generated quantity takes the
-lower-numbered hard register. Statement order is the wrong tool for moving it:
-sched1 leaves same-block generation order alone, and sched2 reshuffles only
-*after* allocation, so what local-alloc sees is the order the expression
-expanded in. An array-of-arrays row expands the row-base load before the column
-shift; an array-of-structs row expands the column shift first. That single
-difference is what put `$v0` on the column and closed the last six words of
-`func_80144F0C`.
+lower-numbered hard register. An array-of-arrays row expands the row-base load
+before the column shift; an array-of-structs row expands the column shift
+first. That single difference is what put `$v0` on the column and closed the
+last six words of `func_80144F0C`.
+
+Be careful about *why* statement order is the wrong tool here, because an
+earlier version of this entry over-generalised it. local-alloc sees
+**post-sched1** order, and sched1 does reorder within a block — demonstrably
+so on `func_80186420`, where `.flow` and `.sched` disagree. It happens not to
+reorder the pair in `func_80144F0C`, which is why generation order survived to
+the allocator there. So: sched1 re-derives order from the dependency graph and
+discards generation order wherever the graph constrains it. Moving statements
+does not help because it does not change the graph. What changes the graph is
+**aliasing** — and what changes generation order, in the cases sched1 leaves
+alone, is expression shape. Check `.flow` against `.sched` to see which
+situation you are in before choosing a lever.
 
 Do not guess at this: `cc1 -da` writes `.rtl`, `.flow`, `.sched` and `.lreg`
 dumps, and the birth order and the quantities can be read straight off them.
@@ -502,6 +514,68 @@ defaults to `-O1`, so on an `as -O2` TU **its score is only a lower bound** and
 a function that links byte-exact can report short: `func_801CC0F4` reads 7/9 at
 `-O1` and is a full match at `-O2`. Pass `AS_OPT=-O2` for such a TU. Check
 `grep ASFLAGS_C Makefile` before trusting any score.
+
+**Switch blocks are laid out in source case-label order, not jump-table
+order.** Worth ~180 words on `func_80184814`. And a tail shared by the arms
+must sit *inside* the then-arm for cross-jumping to absorb the delay-slot
+store.
+
+**Two references to a global in one cse extended basic block always merge;
+two in opposite arms of an `if`/`else` do not**, unless a reference before the
+branch seeds the table. If the ROM repeats a `la` you think should have been
+shared, check which arm each reference is in before reaching for a flag.
+
+**`-fno-expensive-optimizations` is not this ROM's flag.** It reproduces
+repeated `la`s in a micro test, which is tempting, but it changes 416 lines
+inside already-matched functions. Per-TU flag guesses must be checked against
+the functions that already match, not just against the one you are working on.
+
+**The first BLK local's address never becomes a pseudo; every later one's
+does.** Useful for reading declaration order out of a frame.
+
+### What invalidates a cached global load in gcc 2.7
+
+Microtested one case per function, counting `lw $N,%lo(sym)` occurrences:
+
+| store | kills a cached global scalar load? |
+|---|---|
+| to a distinct global `s32`/`u8`/`s16`/`f32` | **no** |
+| to a global array element, constant or variable index | **no** |
+| through a plain pointer (`*p = v`) | **yes** |
+| to any address-taken local | **yes** |
+
+This is `true_dependence` plus `fixed_scalar_and_varying_struct_p`: a fixed
+scalar at a `SYMBOL_REF` is exempt from a *varying struct* store, and
+`memrefs_conflict_p` separates two distinct `SYMBOL_REF`s — but 2.7 has no
+`base_alias_check`, so it cannot separate a register- or frame-based address
+from a symbol, and a varying **non**-struct store therefore kills the cache.
+Use the table before theorising about why a load did or did not survive.
+
+### More expression-level levers
+
+**`abs()` always costs a copy, so the ROM's in-place negate is explicit
+source.** cc1 expands `ABS_EXPR` as `t = x; if (t >= 0) goto L; t = -t; L:`,
+and `expand_abs` deliberately allocates a fresh pseudo whenever the target is
+mentioned in the operand — so `(f32)abs(dt)` emits
+`bgez` / `addu $v0,$a0,$zero` / `negu`. The ROM's `bltzl $v0,+1` / `negu` is
+`if (dt < 0) { dt = -dt; }` written out. Do **not** "improve" that to
+`(dt < 0 ? -dt : dt)`: on `func_80143AFC` the ternary scores 119/1023 against
+605 for the statement form.
+
+**Fold reaches through a pointer-to-integer cast to associate constants.**
+`(u32)(p + i*K + C) - C2` folds to `p + i*K + (C-C2)`; `(u32)(p + (i*K + C)) - C2`
+does not. On MIPS that is `sll` / `addu base` / `addu <folded>` versus
+`sll` / `addiu C` / `addu base` / `lui` / `subu`. Parenthesising the scaled
+index buries the constant inside a non-constant operand where fold cannot
+reach it.
+
+**A chained assignment `a = b = c = K` is not free.** It gives the chain head
+`c` an extra reference, which can move it several places up global-alloc's
+priority order and rotate a whole group of callee-saved registers. Three
+separate assignments are the same length but a different allocation. Read
+this together with the two entries above on chained assignment: the chain is
+right for the *store order* and for keeping one base register, and still
+wrong if the ROM's register assignment says the original wrote it out.
 
 ## Rodata ownership: the governing constraint
 

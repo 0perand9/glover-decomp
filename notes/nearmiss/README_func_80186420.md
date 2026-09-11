@@ -71,6 +71,35 @@ decide it either — cc1 does emit `#.set volatile` around the store, but gcc
 2.7's `true_dependence` only forces a dependence when *both* MEMs are
 volatile, so the scheduler ignores it.
 
+**The `-da` dumps prove this, they do not merely suggest it.** `.flow`
+(pre-scheduling) has the four insns in exactly the ROM's order:
+
+```
+insn 2164  (set (mem:SI (symbol_ref "D_802900E0")) (reg/v:SI 75))        <- nil deps
+insn 2167  (set (reg:SI 599) (mem/s:SI (plus (reg/v:SI 75) (const_int 84))))
+insn 2169  (set (mem/s:SF (plus (reg:SI 599) 4)) (const_double:SF 0))
+insn 2172  (set (reg:QI 600) (mem:QI (symbol_ref "D_801E7531")))
+```
+
+so generation order is already right and no source rearrangement is needed
+or possible. `.sched` (after sched1) has them as `2167, 2174, 2164, 2169` —
+our wrong order. sched1 is the whole difference, and insn 2164 carries an
+empty dependency list, which is why its priority is the lowest in the block
+and it sinks.
+
+Better still, cc1 annotates the aliasing decision itself. The struct
+references print as `mem/s` — `MEM_IN_STRUCT_P` set — while the global prints
+as plain `mem`:
+
+```
+(mem/s:SI (plus (reg/v:SI 75) (const_int 84)))     <- arg2->unk54, mem/s
+(mem:SI (symbol_ref:SI ("D_802900E0")))            <- plain mem, no /s
+```
+
+That mismatched pair is exactly the one gcc 2.7's `true_dependence` exempts,
+so no dependence is recorded and nothing can depend on the store. The fix
+therefore has to put `/s` on `D_802900E0`, and nothing else will do.
+
 What does decide it is aliasing. cc1's list scheduler ranks by length of the
 dependency path to the end of the block; `sw $s1, D_802900E0` has no
 dependents, so it sorts last. The ROM's order requires two memory
@@ -92,11 +121,17 @@ Both halves are the "declare a scalar as an array/struct to flip
 `MEM_IN_STRUCT_P`" move the contract rejects, and in both cases the ROM
 itself says the plain scalar is right:
 
-* **`D_801E7530`** — `src/code_80181A40.c` *already* declares
-  `extern s8 D_801E7530;` (a scalar) and two already-matched functions in this
-  same TU read it as `D_801E7530 == 0xD`. The array spelling does not merely
-  lack support, it does not even compile alongside the existing declaration
-  without rewriting matched code into the forbidden `[0]` form.
+* **`D_801E7530` — objection withdrawn, and this half is probably right.**
+  An earlier draft of this file claimed the TU's existing
+  `extern s8 D_801E7530;` ruled the array form out. That was measured
+  afterwards and is **wrong**: rewriting the declaration to
+  `extern s8 D_801E7530[];` and the two matched-code reads to
+  `D_801E7530[0]` leaves `make verify` byte-for-byte identical
+  (sha1 `270be17b…`). Unlike the `func_8014BE1C` precedent, the ROM does not
+  discriminate between the two spellings here. `func_801835F4` independently
+  needs the same array form for two of its own sites, and the dense run of
+  individually-addressed bytes at `0x801E7530`–`0x801E7544` supports one
+  multi-byte object. So this half is not the blocker.
 * **`D_802900E0`** — the neighbouring `D_802900E4` is read with `lwc1`, i.e.
   it is a float, so `0x802900E0` is not an element of a `Plat *` array; the
   TU already declares `extern s32 D_802900F0;` as a plain scalar and
@@ -104,9 +139,12 @@ itself says the plain scalar is right:
   into `0x802900xx` through a base register, only through per-symbol
   `%hi`/`%lo` pairs.
 
-So this is a genuine near-miss of the same intractable class as
-`func_801857D4` and `func_80142A10`: the C cannot express the dependence the
-ROM's schedule was built from.
+**The whole objection therefore rests on `D_802900E0` alone**, and that one
+holds: it is the flagged aliasing flip, with no supporting evidence and three
+independent facts against it. Since fixing `D_801E7530` alone only reaches
+1027/1033 (measured), the function stays a near-miss of the same intractable
+class as `func_801857D4` and `func_80142A10`: the C cannot express the
+dependence the ROM's schedule was built from.
 
 ## Codegen facts proved on the way (all new, all worth keeping)
 
