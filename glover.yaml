@@ -143,6 +143,22 @@ segments:
       # absolute.
       - [0xA4F0, .rodata, code_80188F90]
       - [0xA590, rodata, main_rdata2c2]
+      # sprite.c's own .rodata run: ROM 0xD660..0xD670, vram
+      # 0x8010C660..0x8010C670. Sixteen bytes, both ends 16-aligned, holding
+      # exactly the two strings the IRIX assert() macro needs -- the literal
+      # "EX" (the macro quotes its own parameter name rather than
+      # stringifying it) and the __FILE__ string "sprite.c". Both are
+      # referenced only by func_801CD578 and by nothing else in the ROM, and
+      # func_801CD578 references no rodata outside this range, so the run is
+      # closed in both directions. The neighbouring runs are the same shape
+      # and name their own objects: 0xD640 is "EX"+"synthesizer.c" (the
+      # object at 0x801CB7D0) and 0xD670 belongs to "sprawdma.c" territory,
+      # reached first from func_801CE300 which is past this object's end.
+      # This region of .text carries no $Revision rcsid stamps at all -- the
+      # last one in the ROM is #50 at 0xCF40 -- so the stamp oracle does not
+      # apply here; the embedded __FILE__ string replaces it.
+      - [0xD660, .rodata, sprite]
+      - [0xD670, rodata, main_rdata2c2b]
       - [0xD918, rodata, main_rdata2b]
       - [0xD920, asm, main]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
@@ -263,6 +279,50 @@ segments:
       # 0x801CB2D0, 13 instructions.
       - [0xCC2D0, c, copy]
       - [0xCC304, asm, main_after]
+      # The N64 SDK sprite library's sprite.c: eight functions, vram
+      # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
+      # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
+      # func_801CA030, which is the IRIX assert() macro's
+      # __assert(expr, __FILE__, __LINE__).
+      #
+      # Boundary evidence, four independent ways:
+      #  * Alignment padding. Functions in this part of .text are only
+      #    4-aligned (0x801CB5DC, 0x801CC0E8, 0x801CD578, 0x801CE22C all
+      #    start at 4 mod 16), so every run of nops that pads up to a
+      #    16-byte boundary between two functions is a section start, i.e. an
+      #    object boundary. Validated backwards: there is not one such pad
+      #    inside any of the ten TUs already carved, and the pad at
+      #    0x80139D6C ends exactly at code_80139D70's first function. Here
+      #    the pads are the 4 bytes at 0x801CC0CC (ending at this TU's first
+      #    function) and the 12 bytes at 0x801CE2E4 (ending at the next
+      #    object's first function, func_801CE2F0). Between those two there
+      #    is no pad at all.
+      #  * Its .rodata run, declared above, is closed in both directions.
+      #  * Its private statics are closed: D_801F46E0 and D_801F46E4 (.data)
+      #    are referenced from 12 sites, every one of them between
+      #    0x801CC2B8 and 0x801CE2A4, and from nowhere else in the ROM.
+      #  * Its file-scope state is closed: D_802AD620/624/628/62C (.bss, the
+      #    four scissor bounds that func_801CC0F4 sets) are referenced from
+      #    38 sites, every one between 0x801CC0F4 and 0x801CE038, and from
+      #    nowhere else.
+      # The $Revision rcsid oracle does NOT reach this far: the last stamp in
+      # the ROM's first rodata region is #50 at ROM 0xCF40 = vram 0x8010BF40,
+      # whose file begins at func_801BB9AC, and everything above that is
+      # library code with no stamp. Nor is there an SN object-record seam
+      # anywhere between 0x801BB710 and 0x801D3B38.
+      # -O2, verified here: no function builds an $fp frame (func_801CC118
+      # and func_801CD578 save $fp only as an ordinary callee-saved
+      # register), incoming arguments are copied into $t5/$t8 rather than
+      # spilled, values stay in $s0-$s7 and $f20-$f24 across the calls, and
+      # delay slots carry real work.
+      - [0xCD0D0, c, sprite]
+      # sprite.c's 12 bytes of .text alignment padding, which put the next
+      # object on a 16-byte boundary. It has to live in an asm segment: the
+      # linker script uses SUBALIGN(1) and adds no padding of its own, so
+      # while the last function is a GLOBAL_ASM pragma the words ride inside
+      # its .s, but nothing emits them once it becomes C. Same rule as
+      # main1b2 at 0x046674.
+      - [0xCF2E4, asm, main_after1b]
       # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
       # 19 instructions. Takes a pointer param, calls into asm, and does a
       # read-modify-write on a struct field.

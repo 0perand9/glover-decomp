@@ -184,6 +184,19 @@ build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # at -O0. Assembler stays -O1 so gas neither fills nor swaps on its own.
 build/src/code_801425D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The N64 SDK sprite library's sprite.c, vram 0x801CC0D0-0x801CE2E4. Named by
+# the "sprite.c" __FILE__ string its assert passes to func_801CA030.
+# -O2, verified for this object and not inferred from a neighbour: neither of
+# the two big functions builds an $fp frame (func_801CC118 stores $fp at
+# 0x70($sp) and func_801CD578 at 0x78($sp) as ordinary callee-saved
+# registers, and neither ever copies $sp into it), incoming arguments are
+# copied straight into $t5/$t8 instead of being spilled, $s0-$s7 and
+# $f20-$f24 hold values across the calls, the scissor bounds are hoisted out
+# of the tile loop, and the delay slot of the jal to the assert handler
+# carries a real store. Assembler stays at -O1, as for every other -O2 file
+# here, so gas neither fills nor swaps delay slots of its own accord.
+build/src/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/sprite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
