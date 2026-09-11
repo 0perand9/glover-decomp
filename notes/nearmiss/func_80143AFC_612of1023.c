@@ -1,9 +1,9 @@
-/* func_80143AFC -- 605/1023, built 1015 insn vs target 1023 (8 SHORT).
+/* func_80143AFC -- 612/1023, built 1015 insn vs target 1023 (8 SHORT).
  * Supersedes notes/nearmiss/func_80143AFC_decode.c (125/1023).  Everything in
  * that file's header still holds; this header records only what changed and
  * what is left.  Score with:
  *   nix-shell shell.nix --run \
- *     "bash tools/try_match.sh notes/nearmiss/func_80143AFC_605of1023.c \
+ *     "bash tools/try_match.sh notes/nearmiss/func_80143AFC_612of1023.c \
  *      func_80143AFC '-O2 -G0'"
  *
  * ============================ CLOSED THIS SESSION ============================
@@ -40,6 +40,22 @@
  *    segment (everything up to `jal func_80147704`) from 459 to the ROM's
  *    exact 456.  Do not "improve" this into `(f32)(dt < 0 ? -dt : dt)`: that
  *    scores 119/1023 at 1027 insn.
+ *
+ * 4. `sx = sy = sz = 1.0f;` is wrong; the original writes three separate
+ *    assignments, `sx = 1.0f; sy = 1.0f; sz = 1.0f;`.  Same instruction count,
+ *    but the chain gives sz an extra reference (it is the chain head, and sy
+ *    then references it) which lifts sz to the top of global-alloc's priority
+ *    order and shifts all four of sx/sy/sz/pz one callee-saved FPR.  With
+ *    separate assignments `.lreg` reads
+ *      reg 82 (sy): 9 refs / 512 insns    -> 3*9/512  = 0.0527
+ *      reg 81 (sx): 7 / 511               -> 2*7/511  = 0.0274
+ *      reg 80 (pz): 4 / 303               -> 2*4/303  = 0.0264
+ *      reg 83 (sz): 6 / 508               -> 2*6/508  = 0.0236
+ *    and `.greg` allocates in exactly that order, giving $f22/$f24/$f26/$f28.
+ *    The ROM's order is sy, pz, sx, sz -- i.e. pz just ahead of sx, whose
+ *    priorities differ by 4% -- so ONE more reference on pz (or one fewer on
+ *    sx) finishes it.  Worth 8 of the 14 FPR words; the remaining 6 are the
+ *    sx/pz pair at 0x80143B78 and 0x80143DB0/DB8/DD0.
  *
  * ============================ WHAT IS LEFT ============================
  *
@@ -137,23 +153,20 @@
  *          dt  = m->pos[i0].t - m->pos[i1].t;
  *          if (dt < 0) { dt = -dt; }
  *          frac = num / (f32)dt;
- *        UNTESTED -- try this first, it is worth ~48 words.
+ *        TRIED AND REJECTED: hoisting the numerator into its own statement
+ *        does NOT help.  With a new `f32 num` local it scores 587/1023 and
+ *        restructures the index math badly (the index lands in $v1); reusing
+ *        `frac` as the temp (`frac = t - (f32)m->pos[i1].t; ... frac = frac /
+ *        (f32)dt;`) compiles to output identical to this file, 605 before
+ *        item 4.  So the ordering is not reachable by moving the numerator.
+ *        The remaining lever is whatever makes `(s16)i1` a quantity
+ *        local-alloc places before `m->pos` -- note the ROM reuses $a0 for
+ *        `(s16)i1` and then for `m->pos[i1].t`, and $v0 for `m->pos[i0].t`
+ *        and then for `dt`, i.e. its allocation is maximally in-place.
  *
- *    C2  14 words.  sx/sy/sz land in the wrong callee-saved FPRs.  ROM:
- *        sy=$f22 (shares the 1.0f constant's register, hence only two
- *        `mov.s` at 0x80143B78/0x80143B80), one of px/py/pz=$f24, sx=$f26,
- *        sz=$f28.  This file: sz=$f22, sx=$f24, sy=$f26, that p*=$f28.
- *        `.greg`'s allocation order here is `... 83 81 82 80 ...` and `.lreg`
- *        gives reg 83: 8 refs / 511 insns, reg 81: 7/510, reg 82: 7/510,
- *        reg 80: 4/303 -- which reproduces that order exactly under
- *        `floor_log2(R)*R*size/L` (0.047, 0.0275, 0.0275, 0.0264), so the
- *        formula from the guide is confirmed on this function.  To get the
- *        ROM's order sz needs the LOWEST priority of the three and sy the
- *        highest: one fewer reference on sz, one more on sy.  The lever is the
- *        `sx = sy = sz = 1.0f` chain, which fixes the birth order sz, sy, sx
- *        and gives sz the extra reference currently putting it first -- try
- *        three separate assignments and the reversed chain, and re-read
- *        `.lreg` rather than guessing.
+ *    C2  6 words (was 14 before item 4).  sx and pz are still swapped:
+ *        ROM sx=$f26 / pz=$f24, this file sx=$f24 / pz=$f26.  See item 4 for
+ *        the exact priority arithmetic and how close it is.
  *
  *    C3  8 words.  `m->unk3C` is in $a0 in the ROM (0x8014422C, 0x8014426C),
  *        $v0 here.  Same shape otherwise.
@@ -299,7 +312,9 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
     Part *part;
 
     i0 = -1;
-    sx = sy = sz = 1.0f;
+    sx = 1.0f;
+    sy = 1.0f;
+    sz = 1.0f;
     if (D_801EC87C == 1 || D_8026A144 == 0) {
         i1 = -1;
         if (m->nPos >= 2) {
