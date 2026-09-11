@@ -21,10 +21,14 @@ authority. Two rules govern what may land:
      that judgement is ever reversed.
    - `func_8014D3AC` and others — 73/73 only by declaring a scalar as
      `extern u8 x[]` and reading `[0]`, purely to flip gcc 2.7's
-     `MEM_IN_STRUCT_P` aliasing bit. Decisive evidence it is wrong: the
+     `MEM_IN_STRUCT_P` aliasing bit. Decisive evidence it was wrong: the
      neighbouring `func_8014BE1C` matches 142/142 with the *plain scalar* and
-     only 107/142 with the array form. The ROM contradicts itself under one
-     declaration, so the array spelling is a lucky wrong answer.
+     only 107/142 with the array form. **`func_8014D3AC` has since been
+     matched 73/73 with the plain scalar**, which vindicates the rejection
+     outright — the honest declaration was reachable, and holding the line for
+     it cost one function's delay and bought a correct one. `func_80186420`
+     now has a byte-exact candidate rejected for the same move, kept as
+     `notes/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c`.
 
    Forbidden: uninitialised reads, dead branches, no-op constructs to steer the
    register allocator or defeat cse, scalar-as-array to flip aliasing,
@@ -34,102 +38,114 @@ authority. Two rules govern what may land:
 
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 9.28% of code (assets excluded)
-pragmas  25 function pragmas, of which 2 are permanent (data, not code)
+coverage 10.39% of code (assets excluded)
+pragmas  21 function pragmas across 6 files, of which 2 are permanent (data)
+TUs      10 carved
 ```
-
-(The 10.95% previously quoted here was inflated: tools/progress.py expected a
-size header on each nonmatching .s that splat's C-segment output does not
-emit, so pragma'd asm inside C files was silently counted as decompiled and
-the number never moved when a function graduated. Fixed at `7d4b41b`+; the
-tool now sizes pragmas from the linker map. 9.28% is the honest figure for
-the same tree.)
-
-Clusters carved and their remaining pragmas:
 
 | file | remaining | notes |
 |---|---|---|
-| `code_80139D70.c` | 0 | boot chain + game main thread |
-| `code_80145680.c` | 0 | |
-| `code_8014F400/F510/FE88.c` | 0 | |
+| `code_8014A5C0.c` | 6 | HUD/sprite. Owns its rodata as of this session. **Boundary under audit** — see below |
+| `code_80188F90.c` | 5 | carved this session from the stamp map; 12 of 17 matched |
+| `code_80181A40.c` | 5 | level/object script parser. **Spans two source files** — see below |
+| `code_801425D0.c` | 3 | model/actor loading; 2 of the 3 are permanent near-misses |
 | `code_8017F25C.c` | 1 | `func_801802D8` is ASCII data — **permanent** |
-| `code_801802E0.c` | 0 | |
 | `code_8015B524.c` | 1 | `func_8015C34C` is 4-byte filler — **permanent** |
-| `code_801425D0.c` | 6 | model/actor asset loading |
-| `code_8014A5C0.c` | 11 | sprite/HUD |
-| `code_80181A40.c` | 6 | level/object script parser |
+| everything else | 0 | |
 
-## Recently landed
+## The boundary oracles — read `notes/TU_MAP.md` before carving anything
 
-**`func_80182090` (905 insn, parser) — matched 905/905 and merged**
-(`7d4b41b`). The 895/905 state lost to the session-limit kill was recovered
-from the dead agent's scratchpad; the last 8 words were a register-preference
-tell: `func_8018B44C` actually takes the group pointer as an argument (it
-reads `$a0` — doubly-linked-list unlink plus counter decrement). Three new
-codegen facts from this work are now in tools/MATCHING_GUIDE.md (arg-register
-copy-preference diffs, interior array aliases behind shifted `%lo` constants,
-rodata chunk order around a switch). Note `D_802996E8 = &D_802993E8[1]` and
-`D_80108CAC` were added to hardcoded_syms.txt. The `func_8014ED9C` work from
-the same dead batch has since been recovered and is **not** a near-miss: its
-best candidate scores 303/380 with the wrong length
-(`notes/nearmiss/func_8014ED9C_303of380.c`). Treat it as untouched work.
+The single biggest change to how this project works. Every source file emits a
+12-byte build stamp plus a 0x24-byte `$Revision:` pair at the head of its own
+`.rodata` run, and there are exactly **55** in the ROM — a direct count of the
+game's source files. A run is `[stamp, next stamp)`. Independently, SN's
+toolchain left fragments of its own object records in `.text` at every object
+boundary (`_imp_??_`, `@streamb`, `_fin`, `?str`, `.idata`, `INK 4.20`, …),
+and every one checked lands exactly where the stamp rule predicts.
+
+Two agreeing oracles is what makes a boundary safe to act on; reference
+closure remains the confirmation of last resort. `code_80188F90` was carved
+this way in about one session with 12 of its 17 functions matching, which is
+the intended use. Roughly 40 source files are still untouched and this table
+gives each one's rodata run up front.
+
+**Applying the oracles backwards found errors in boundaries carved before they
+existed.** A wrong boundary is expensive in a particular way: it makes the
+correct source spelling *impossible*, so the next agent grinds against a
+contradiction rather than a codegen problem. Two are known:
+
+- **`code_80181A40` spans two source files.** Stamp #35 lies inside its
+  declared rodata range, its run's real head is 0x60 earlier, and functions
+  still in `asm/main1e.s` at `0x80180A80`–`0x8018189C` belong with its first
+  few. It verifies only because both halves are `-O2` and the rodata order
+  happens to be monotone. Split point is a function boundary between
+  `func_80181F0C` and `func_80182F64`; the `_fin` record at `0x80180A7C` marks
+  the lower seam.
+- **`code_8014A5C0` may be two objects.** The ROM spells `D_8028D9C0` two
+  incompatible ways inside it: `func_8014E9F4` needs the bare-symbol form
+  (which only a top-level scalar `VAR_DECL` survives as) and the already-
+  matching `func_8014AB20` needs the member form. Worth ~100 words. But both
+  functions reference the string at `0x8010646C` inside this object's own
+  rodata run, and one literal means one copy per object — which is the
+  evidence the yaml cites for one TU. So either the boundary is wrong or one
+  fit is coincidental. **Do not resolve this by declaring whichever way scores
+  better**; that is the error the contract exists to prevent.
+
+Two more of the same shape are unexamined: run 25's functions stop at
+`0x80155AE4` while `code_8014FE88` is carved through `0x80156B84`, and run 26
+spans `main1c` *and* `code_8015B524`.
+
+## Carving a TU: the traps, all already paid for
+
+- splat **drops the unreferenced rcsid pair** wherever its own ordering falls,
+  and since nothing references it, rodata migration cannot place it. **Move
+  the `D_<stamp>.s` pragma to the top of the generated `.c` by hand** or every
+  literal in the run lands 0x24 bytes early. Cost 59 bytes across five
+  functions.
+- splat silently **drops a trailing data symbol** at the end of a `c` segment,
+  because it emits one `.s` per function and data blobs are not functions.
+  Seam records must live in an `asm` segment.
+- `SUBALIGN(1)` means `.text` alignment padding rides inside a pragma'd
+  function's `.s` and stops being emitted once that function becomes C,
+  shifting the ROM by 4. Extend the neighbouring `asm` segment over the
+  padding word (see `main1b2` at `0x046674`).
+- A rodata block starting 4 mod 8 must carry no `.align 3`; type its 8-byte
+  constants as `f32` pairs in `symbol_addrs.txt`.
+- **Verify the optimisation level for the TU itself.** This ROM contains both
+  `-O0` and `-O2` files in adjacent objects and inferring from a neighbour has
+  been wrong twice. Beware false positives: `sra $fp,$v0,1` is an ordinary
+  callee-saved use, not an `$fp` frame.
+
+## Read the compiler dumps instead of guessing
+
+`cc1 -da` writes a dump per pass. `.lreg`/`.greg` give every pseudo as
+`used R times across L insns`, the exact input to the allocator's
+`floor_log2(R) * R * size / L` priority. `.loop` is loop.c's whole biv/giv
+decision trace. `.rtl`/`.flow`/`.sched` give generation order either side of
+scheduling. **Five functions were closed this way after blind spelling
+searches had failed, one of them after 38 attempts.** This is the most
+valuable section of `tools/MATCHING_GUIDE.md`; read it before writing C.
 
 ## Do these next, in this order
 
-**1. `code_801425D0` rodata ownership — DONE, merged `92ad715`.** The TU owns
-`0x80105F74–0x801060E3` (evidence: the pool runs in exact first-use order
-across `func_80144F0C` then `func_80145298`, two undeduplicated repeats, `0.1`
-at the 4-byte-aligned `0x801060DC`). The declaration is now on main.
+**1. Settle the two boundary questions above.** They gate real work:
+`code_8014A5C0`'s `D_8028D9C0` contradiction is worth ~100 words on
+`func_8014E9F4` alone, and `code_80181A40`'s split has to happen before anyone
+reasons about that TU's rodata ownership again. An audit of both, plus runs 25
+and 26, is the highest-value job on the board because it makes other people's
+work possible rather than adding one function.
 
-  Both functions it was meant to unblock have since been re-measured against
-  current main. Their candidates live on `feat/nearmiss-candidates` in
-  `notes/nearmiss/` — score them with `tools/try_match.sh`, do not rebuild them.
+**2. Carve more TUs from the stamp map.** Roughly 40 source files are
+untouched and each one's rodata run is already known. The `0x801Cxxxx` sprite
+library is the pick of them: it consumes the context object whose type would
+also unblock `func_8014B110` (stuck at 133/148 for exactly that reason).
 
-  - **`func_80144F0C` — 205/211, and it is the best remaining target.** The
-    description of this function in the previous handoff was wrong on both
-    counts: it was never at 209/211 on this tree (the file named there scores
-    195/211), and the gap is not a 2^31 float→unsigned constant — there is no
-    such constant in the diff. The 16 diffs were a six-word `mfc1`/`lhu` group
-    and five words at each of two `idx[i][j]` address computations. Two facts
-    (both now in MATCHING_GUIDE) closed ten of them: landing each call result
-    in an `s32` temp before the `+=` moves the `mfc1` scratch register to
-    `$a0`, which kills the six-word group outright, and the outer-loop
-    `addiu $s5,$s5,6` proves `idx` is `s16 (*)[3]` indexed `[i][j]` rather than
-    a flat array, which takes each index site from five words to three. What is
-    left is **6 words, three at each of the two index sites**. The most informative candidate is
-    `func_80144F0C_201of211_exactshape.c`: every one of its 211 instructions
-    is correct and only `$v0`/`$v1` are swapped in ten of them, which pins the
-    remainder to a single local-alloc tie between the base-pointer quantity and
-    the `j*2` quantity. An 18-way sweep (index form × access spelling × temp
-    shape) plus twenty hand-written variants produced nothing above 205; the
-    two shapes that reach it fail differently, so both are kept.
-
-  - **`func_80142A10` — 412/415, recovered, and the last 3 words look
-    unreachable.** The 412/415 state lost to the session-limit kill was
-    recovered from the dead agent's scratchpad and reproduces on current main
-    (`notes/nearmiss/func_80142A10_412of415.c`). The previous handoff's
-    diagnosis — "FP-register assignment for three pooled constants, revisit
-    `extern const f32` vs `extern f32`" — is wrong. The registers are already
-    right: `D_80106074`→`$f22`, `D_80106078`→`$f20`, `D_8010607C`→`$f0` in
-    both builds. The only difference is the *order* in which the three `lwc1`s
-    are emitted: the ROM has 6074, 6078, 607C; we get 607C first. All four
-    const/non-const combinations were tried and none of them moves it, as did
-    eight placements of the two statements that read the constants. The cause
-    is sched1 priority (see MATCHING_GUIDE): the 607C load feeds three stores
-    in the same block, which lengthens its dependency path and ranks it ahead
-    of the two loads whose values are only used after the following calls.
-    Source order cannot override it — the pre-sched RTL *does* flip when the
-    statements are swapped, and sched1 puts it back. Same intractable class as
-    `func_801857D4` and `func_8014B8F8` unless someone finds a source shape
-    that shortens the store chain.
-
-**2. `func_80186420` (1033 insn, parser).** Untouched, unblocked, the largest
-remaining function.
-
-**3. The HUD remainder** (`code_8014A5C0`, 11 pragmas). `func_8014ED9C` and
-`func_8014E8B4` were blocked on splat mislabelling their constants; that is
-fixed (see `symbol_addrs.txt`). The rest are register-allocation ties and
-cross-jumping.
+**3. The documented near-misses**, all preserved in `notes/nearmiss/` with
+their diagnoses and scores — do not rebuild them from scratch:
+`func_80186420` 1027/1033, `func_8014D66C` 992/1085, `func_8014C6B0` 512/570,
+`func_8014ED9C` 341/380, `func_8014E9F4` 97/206 (196/206 with the pointer
+spelling, pending item 1), `func_80143AFC` 125/1023 but fully decoded,
+`func_80181DC8` 103/127, `func_80189E78` 104/118, `func_80189908` 85 vs 84.
 
 ## Closed questions — do not re-litigate
 
@@ -143,6 +159,24 @@ cross-jumping.
   suspect pool ownership rather than grinding on source shape.
 - **`func_801857D4`** — 754/787. The C cannot reach both the hoisted load and
   the unfilled delay slot; the instruction multiset is right either way.
+- **`func_80142A10`** — 412/415. The three pooled constants are in the *right*
+  registers; only the emission order of their three `lwc1`s differs, and that
+  is sched1 ranking a load by the length of its dependency path to the end of
+  the block. The 607C load feeds three stores and so outranks two loads whose
+  values are only used after the following calls. Statement order cannot
+  override it: the pre-sched RTL does flip, and sched1 puts it back. All four
+  const/non-const combinations and eight statement placements were tried.
+- **`func_80186420`** — 1027/1033, measured by a *linked* verify reporting one
+  24-byte differing range, not a harness score. Four instructions, same
+  multiset and same registers, different order. cc1's scheduler needs two
+  memory dependencies that gcc 2.7 creates only when both MEMs carry
+  `MEM_IN_STRUCT_P`, and no admissible declaration provides them.
+- **Delay-slot diffs where the ROM fills a slot you cannot.** MIPS's
+  `define_delay` requires only `dslot == no && length == 1`, so a store before
+  a branch is unconditionally eligible and `reorg`'s backward scan always takes
+  it. Established from gcc 2.7.2.3's `reorg.c` and `mips.md` plus a survey of
+  all 26 instances of the idiom in the ROM. `volatile` would change it and is
+  not admissible as a codegen device.
 - **`func_8014B8F8`** (HUD, `code_8014A5C0`) — a `try_match.sh` **FULL MATCH is
   a trap here**. The candidate in the 05:xx scratchpad
   (`func_8014B8F8_final.c`, -O2) assembles to 166/166 modulo relocs, and its C
