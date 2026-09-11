@@ -250,7 +250,10 @@ three that pay for themselves:
 - `.lreg` gives every pseudo as `Register N used R times across L insns`, which
   is exactly the input to local/global-alloc's priority
   `floor_log2(R) * R * size / L`. When two quantities compete for a register,
-  compute both and the winner is arithmetic, not guesswork.
+  compute both and the winner is arithmetic, not guesswork. This is not a
+  heuristic: the formula was checked against `.greg`'s actual ordering on a
+  1000-instruction function and reproduced it exactly, to four significant
+  figures across six FP quantities. Treat it as a lookup.
 - `.loop` is loop.c's whole decision trace: `possible biv, reg N, const = K`,
   then every giv with its `mult` and `add`, which givs were combined, and what
   each reduced to. Any "wrong number of loop pointers" or "wrong stride" diff
@@ -512,6 +515,50 @@ the functions that already match, not just against the one you are working on.
 
 **The first BLK local's address never becomes a pseudo; every later one's
 does.** Useful for reading declaration order out of a frame.
+
+### What invalidates a cached global load in gcc 2.7
+
+Microtested one case per function, counting `lw $N,%lo(sym)` occurrences:
+
+| store | kills a cached global scalar load? |
+|---|---|
+| to a distinct global `s32`/`u8`/`s16`/`f32` | **no** |
+| to a global array element, constant or variable index | **no** |
+| through a plain pointer (`*p = v`) | **yes** |
+| to any address-taken local | **yes** |
+
+This is `true_dependence` plus `fixed_scalar_and_varying_struct_p`: a fixed
+scalar at a `SYMBOL_REF` is exempt from a *varying struct* store, and
+`memrefs_conflict_p` separates two distinct `SYMBOL_REF`s — but 2.7 has no
+`base_alias_check`, so it cannot separate a register- or frame-based address
+from a symbol, and a varying **non**-struct store therefore kills the cache.
+Use the table before theorising about why a load did or did not survive.
+
+### More expression-level levers
+
+**`abs()` always costs a copy, so the ROM's in-place negate is explicit
+source.** cc1 expands `ABS_EXPR` as `t = x; if (t >= 0) goto L; t = -t; L:`,
+and `expand_abs` deliberately allocates a fresh pseudo whenever the target is
+mentioned in the operand — so `(f32)abs(dt)` emits
+`bgez` / `addu $v0,$a0,$zero` / `negu`. The ROM's `bltzl $v0,+1` / `negu` is
+`if (dt < 0) { dt = -dt; }` written out. Do **not** "improve" that to
+`(dt < 0 ? -dt : dt)`: on `func_80143AFC` the ternary scores 119/1023 against
+605 for the statement form.
+
+**Fold reaches through a pointer-to-integer cast to associate constants.**
+`(u32)(p + i*K + C) - C2` folds to `p + i*K + (C-C2)`; `(u32)(p + (i*K + C)) - C2`
+does not. On MIPS that is `sll` / `addu base` / `addu <folded>` versus
+`sll` / `addiu C` / `addu base` / `lui` / `subu`. Parenthesising the scaled
+index buries the constant inside a non-constant operand where fold cannot
+reach it.
+
+**A chained assignment `a = b = c = K` is not free.** It gives the chain head
+`c` an extra reference, which can move it several places up global-alloc's
+priority order and rotate a whole group of callee-saved registers. Three
+separate assignments are the same length but a different allocation. Read
+this together with the two entries above on chained assignment: the chain is
+right for the *store order* and for keeping one base register, and still
+wrong if the ROM's register assignment says the original wrote it out.
 
 ## Rodata ownership: the governing constraint
 
