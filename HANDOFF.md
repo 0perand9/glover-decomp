@@ -72,28 +72,70 @@ gives each one's rodata run up front.
 **Applying the oracles backwards found errors in boundaries carved before they
 existed.** A wrong boundary is expensive in a particular way: it makes the
 correct source spelling *impossible*, so the next agent grinds against a
-contradiction rather than a codegen problem. Two are known:
+contradiction rather than a codegen problem. An audit has now been done. State
+of play:
 
-- **`code_80181A40` spans two source files.** Stamp #35 lies inside its
-  declared rodata range, its run's real head is 0x60 earlier, and functions
-  still in `asm/main1e.s` at `0x80180A80`–`0x8018189C` belong with its first
-  few. It verifies only because both halves are `-O2` and the rodata order
-  happens to be monotone. Split point is a function boundary between
-  `func_80181F0C` and `func_80182F64`; the `_fin` record at `0x80180A7C` marks
-  the lower seam.
-- **`code_8014A5C0` may be two objects.** The ROM spells `D_8028D9C0` two
-  incompatible ways inside it: `func_8014E9F4` needs the bare-symbol form
-  (which only a top-level scalar `VAR_DECL` survives as) and the already-
-  matching `func_8014AB20` needs the member form. Worth ~100 words. But both
-  functions reference the string at `0x8010646C` inside this object's own
-  rodata run, and one literal means one copy per object — which is the
-  evidence the yaml cites for one TU. So either the boundary is wrong or one
-  fit is coincidental. **Do not resolve this by declaring whichever way scores
-  better**; that is the error the contract exists to prevent.
+- **`code_8015B524` was two objects — fixed.** Six matched functions moved to
+  `src/code_8015C350.c`. The seam is a 4-byte SN record at `0x8015C34C`, which
+  is the thing this project had been carrying as "`func_8015C34C` is 4-byte
+  filler — permanent". One of the two permanent pragmas is therefore resolved
+  rather than tolerated; only `func_801802D8` (ASCII data) remains permanent.
+- **`code_8014A5C0` is two source files, splitting at `0x8014E760`** — settled
+  by compilation, not by score, and **this is the one place two oracles
+  genuinely disagree.** Read the section in `notes/TU_MAP.md` before acting on
+  it. Codegen and reference closure say two objects; the stamp oracle and the
+  shared-literal oracle both say one. The verdict went to codegen because those
+  are positive reproducible results while the others are negative inferences
+  from unverified completeness premises — but **the price is that the upper
+  object emits no `$Revision:` pair, the first such case in the ROM.** If
+  anyone finds a member spelling that yields the ROM's four-word head load, the
+  verdict flips. Run that experiment before relying on it. **The split is
+  planned but NOT executed**; see `notes/TU_BOUNDARY_PLANS.md`.
+- **`code_80181A40` is two source files, split point pinned to `0x80182090`.**
+  Full plan — segment lines, the seven functions that move, Makefile entries,
+  and the traps — is in `notes/TU_BOUNDARY_PLANS.md`, ready to execute. Two
+  details matter: cut at the rcsid *pairs*, not at `pair − 0xC`, because
+  `pair − 0xC` is 4 mod 8 and would throw every `.align 3` in the block off by
+  4; and each half then owns an unreferenced pair, so **both** `D_<pair>.s`
+  pragmas must be hand-moved to the top of their `.c`.
+- **Run 25 was never an error.** The earlier note claimed `code_8014FE88` is
+  carved through `0x80156B84`; that figure was the ROM offset `0x056B84`
+  written with a vram prefix. `ROM 0x056B84` is `vram 0x80155B84`, exactly the
+  SN record padding that object up to its start. My note, my misreading.
+- **A third error exists and is deliberately not fixed.** Runs 24 and 25 cover
+  two objects but three TUs are carved over the same text: `0x8014F510` is
+  spurious (`func_8014F400` and `func_8014F510` are one object), and run 25's
+  object starts at `0x80150110`, not `0x8014FE88`. Fixing it means merging two
+  fully matched ~26 KB `-O0` files for no byte and no unblocked function. Left
+  alone on purpose.
 
-Two more of the same shape are unexamined: run 25's functions stop at
-`0x80155AE4` while `code_8014FE88` is carved through `0x80156B84`, and run 26
-spans `main1c` *and* `code_8015B524`.
+**Two more oracles, one of them free:**
+
+- **Object starts are 16-byte aligned** — 16 for 16 across every
+  record-confirmed boundary. An unaligned address cannot be an object start,
+  which condemns `0x8014FE88` and `0x8015B524` as TU heads for nothing.
+- **A record's presence is positive evidence; its absence is not evidence
+  against.** About a third of boundaries have no record, including
+  `code_8014A5C0`'s own lower seam. Also: records are **not** all ASCII
+  (`C4000301`, `14000000 03000000 0A000000`, `00001700`) — scan for the shape,
+  and reject candidates whose first word is a prologue (`27BD FFxx`), which is
+  the dominant false positive.
+
+**The run-head rule, corrected.** The stamp table lists the `$Revision:` pair,
+which is *not* the head — every file's `.rodata` opens with a 12-byte build
+stamp, then the 0x24-byte pair, then literals:
+
+```
+section = [pair - 0xC, next_pair - 0xC)        first literal = pair + 0x24
+```
+
+`[pair, next_pair)` gives the right size but misattributes 12 bytes at each
+end. Carved subsegments do **not** need to be consistent about this and the
+three conventions in the tree all verify; where it bites is
+`migrate_rodata_to_functions`, which can never place the unreferenced
+stamp/pair, and `.align 3` resolution — `pair − 0xC` and `pair + 0x24` are
+always 4 mod 8 while the pair itself is always 16-aligned. Do not re-cut the
+existing files; the churn buys nothing.
 
 ## Carving a TU: the traps, all already paid for
 
