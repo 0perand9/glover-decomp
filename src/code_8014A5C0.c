@@ -5,6 +5,18 @@ typedef struct Gfx {
     /* 0x04 */ u32 w1;
 } Gfx;
 
+/* One entry of the tile list func_8014A760 builds: source rect plus a pointer
+ * into the image data. */
+typedef struct Tile {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ s16 unk0E;
+} Tile; /* 0x10 */
+
 /* Texture/bitmap source descriptor handed to func_8014A5C0. */
 typedef struct Src {
     /* 0x00 */ u8  pad00[0xC];
@@ -13,6 +25,7 @@ typedef struct Src {
     /* 0x10 */ u8  pad10[8];
     /* 0x18 */ u16 unk18;
     /* 0x1A */ u16 unk1A;
+    /* 0x1C */ s32 unk1C;
 } Src;
 
 /* The 0x44-byte sprite record. D_801ED34C is the template that func_8014A5C0
@@ -21,10 +34,16 @@ typedef struct Sprite {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s16 unk04;
     /* 0x06 */ s16 unk06;
-    /* 0x08 */ u8  pad08[0x28];
+    /* 0x08 */ u8  pad08[0x20];
+    /* 0x28 */ s16 unk28;
+    /* 0x2A */ s16 unk2A;
+    /* 0x2C */ s16 unk2C;
+    /* 0x2E */ s16 unk2E;
     /* 0x30 */ u8  unk30;
     /* 0x31 */ u8  unk31;
-    /* 0x32 */ u8  pad32[0x12];
+    /* 0x32 */ u8  pad32[2];
+    /* 0x34 */ Tile *unk34;
+    /* 0x38 */ u8  pad38[0xC];
 } Sprite; /* 0x44 */
 
 /* Three circular doubly-linked lists. In each case the counter splat labelled
@@ -65,7 +84,7 @@ typedef struct ObjB {
     /* 0x21 */ u8  unk21;
     /* 0x22 */ u8  unk22;
     /* 0x23 */ u8  unk23;
-    /* 0x24 */ s32 unk24;
+    /* 0x24 */ Tile *unk24;
     /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ u8  pad70[4];
@@ -217,7 +236,7 @@ extern void func_8012A738(s32 arg0, s32 arg1, s32 arg2);
 extern void func_80139D70(s32 arg0);
 extern s32  func_80139CA0(char *arg0);
 extern s32  func_801D2150(void *buf, void *fmt, ...);
-extern s32  func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
+extern Tile *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
@@ -266,7 +285,86 @@ void func_8014A5C0(ObjB *arg0) {
     func_8014A760(arg0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014A760.s")
+void func_8014A760(ObjB *obj) {
+    Src *img;
+    Tile *p;
+    s32 w;
+    s32 h;
+    s32 tw;
+    s32 th;
+    s32 nx;
+    s32 ny;
+    s32 i;
+    s32 j;
+    s32 total;
+    s32 rem;
+    s32 rem2;
+    s32 t;
+
+    img = obj->unk08;
+    th = 0x20;
+    w = img->unk0C;
+    h = img->unk0E;
+    tw = 0x20;
+    if (w >= 0x41) {
+        th = 0x10;
+    }
+    if (w >= 0x81) {
+        th = 8;
+    }
+    nx = w / tw;
+    ny = h / th;
+    nx += (w % tw != 0);
+    ny += (h % th != 0);
+    p = obj->unk24;
+    total = nx * ny;
+    for (j = 0; j < ny; j++) {
+        for (i = 0; i < nx; i++) {
+            p->unk04 = i * tw;
+            p->unk06 = 0;
+            if (w < 0x20) {
+                p->unk00 = w;
+            } else if (i == nx - 1 && i > 0) {
+                rem = w % tw;
+                p->unk00 = rem;
+                if (rem == 0) {
+                    p->unk00 = tw;
+                }
+            } else {
+                p->unk00 = tw;
+            }
+            p->unk02 = w;
+            p->unk08 = img->unk1C + j * th * w * 2;
+            if (h < th) {
+                p->unk0C = h;
+            } else if (j == ny - 1 && j > 0) {
+                rem2 = h % th;
+                p->unk0C = rem2;
+                if (rem2 == 0) {
+                    p->unk0C = th;
+                }
+            } else {
+                p->unk0C = th;
+            }
+            p->unk0E = 0;
+            p++;
+        }
+    }
+    t = img->unk0E;
+    if (th < t) {
+        t = th;
+    }
+    obj->unk28.unk2C = t;
+    t = img->unk0E;
+    if (th < t) {
+        t = th;
+    }
+    obj->unk28.unk2E = t;
+    obj->unk28.unk28 = total;
+    obj->unk28.unk2A = total * 12 + 0x18;
+    obj->unk28.unk34 = obj->unk24;
+}
+
 
 void func_8014A9D8(void) {
     D_8028D9C0.head.next = D_8028D9C0.head.prev = &D_8028D9C0.head;
