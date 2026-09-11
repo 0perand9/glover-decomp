@@ -337,6 +337,41 @@ segments:
       # $f20+ and held across calls, and delay slots carry real work.
       - [0xCA300, c, env]
       - [0xCAD00, asm, main1f1b]
+      # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
+      # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
+      # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at
+      # func_801CA030.
+      #
+      # .rodata run: 0x8010C5B0..0x8010C610. Head is the assert pair; then
+      # func_801CA844's 8-entry jump table at 0x8010C5C0 (every target is
+      # inside func_801CA844); then per-function constant pools --
+      # 0x8010C5E0/5E8 for func_801CA844, 0x8010C5F0 for func_801CAA34,
+      # 0x8010C5F8/600/608 for func_801CAFC8. cc1 pools constants per
+      # function, not per file, which is why 1.0 appears three times in this
+      # one run.
+      #
+      # Boundary evidence:
+      #  * Both seams are real pads: 4 bytes ending at 0x801CA480 below and
+      #    12 bytes at 0x801CB054 above, in a region where functions are only
+      #    4-aligned.
+      #  * Reference closure holds all three ways. rodata: the only functions
+      #    referencing anything in 0x8010C5B0..0x8010C610 are func_801CA480,
+      #    func_801CA844, func_801CAA34 and func_801CAFC8, all inside, and no
+      #    function inside references rodata outside it. .data: only
+      #    D_801F46D0, the shared libaudio driver pointer. .bss: not one
+      #    reference from any of the eight.
+      #  * One interior seam is *not* decidable from padding: func_801CA830
+      #    (5 instructions) starts flush on a 16-byte boundary. It is kept in
+      #    this TU because the rodata order is monotone in function order
+      #    across the whole run, because splitting there would orphan a
+      #    5-instruction function with no rodata of its own, and because
+      #    libaudio's reverb.c is publicly known to hold about this many
+      #    functions -- the filter's new/pull/param plus the buffer helpers.
+      #    Recorded here because it is the weakest claim in this carve.
+      # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
+      # delay slots filled.
+      - [0xCB480, c, reverb]
+      - [0xCC054, asm, main1f1c]
       # libaudio's save.c: the ALSave filter's pull and param handlers, vram
       # 0x801CB060-0x801CB188 (ROM 0xCC060-0xCC188). The object names itself:
       # func_801CB060 passes ("EX", "save.c", 34) to the assert handler at
