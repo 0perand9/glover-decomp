@@ -156,7 +156,14 @@ typedef struct Sub {
     /* 0x0C */ s16 unk0C;
     /* 0x0E */ s16 unk0E;
     /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[0x4B];
+    /* The padding is split so the struct's alignment is 4 rather than 2. That is
+     * load-bearing: func_8014AD0C's `unk00 == 4 && unk01 == 0x2C` is merged by
+     * fold_truthop into one adjacent-field compare, and get_best_mode widens the
+     * access up to the struct's alignment. At alignment 2 that is an `lhu`
+     * against 0x42C; at alignment 4 it is the ROM's `lw` + `and 0xFFFF0000`
+     * against 0x042C0000. Offsets and the 0x60 size are unchanged. */
+    /* 0x11 */ u8  pad11[3];
+    /* 0x14 */ s32 pad14[0x12];
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
 } Sub; /* 0x60 */
@@ -200,6 +207,24 @@ typedef struct WidgetDesc {
     /* 0x0E */ s16 unk0E;
 } WidgetDesc; /* 0x10 */
 
+/* The queued-text record owned by code_80145680.c. func_8014AD0C touches only
+ * its alpha byte; the three globals below are assigned from func_801469E4. */
+typedef struct Entry {
+    /* 0x00 */ struct Entry *next;
+    /* 0x04 */ struct Entry *prev;
+    /* 0x08 */ u8  text[0x40];
+    /* 0x48 */ s32 x;
+    /* 0x4C */ s32 y;
+    /* 0x50 */ f32 scaleX;
+    /* 0x54 */ f32 scaleY;
+    /* 0x58 */ u8  r;
+    /* 0x59 */ u8  g;
+    /* 0x5A */ u8  b;
+    /* 0x5B */ u8  a;
+    /* 0x5C */ s32 state;
+    /* 0x60 */ s32 unk60;
+} Entry; /* 0x64 */
+
 typedef struct Vec3f {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -237,6 +262,10 @@ extern u8  D_801EC7D2;
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_8025D0C0;
+extern s32 D_802004E0;
+extern Entry *D_801ED62C;
+extern Entry *D_801ED630;
+extern Entry *D_801ED634;
 
 extern Gfx D_801ED558[];
 extern Gfx D_801ED578[];
@@ -281,6 +310,7 @@ extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
 extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void func_801C5398(u8 *arg0, f32 *arg1);
+extern f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
@@ -288,6 +318,7 @@ void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(ObjA *arg0);
 void func_8014C054(ObjA *arg0);
 void func_8014ED9C(Slot *arg0);
+void func_8014D66C(void);
 /* Returns the slot it claimed, or NULL when all 40 are busy. */
 Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
@@ -528,7 +559,58 @@ void func_8014ACB4(ObjA *node) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014AD0C.s")
+/* Per-frame HUD pass: emit the sprite-bank setup, walk the sprite list, run the
+ * mode-specific HUD, then pulse the alpha of the three queued text entries.
+ *
+ * The three 2147483648.0f entries this function's literal pool ends up holding
+ * are gcc's float-to-unsigned bias for the implicit f32 -> u8 alpha store, not
+ * constants the author wrote. */
+void func_8014AD0C(void) {
+    Gfx *gfx;
+    ObjB *p;
+
+    gfx = D_80202240++;
+    gfx->w0 = 0xE7000000;
+    gfx->w1 = 0;
+    gfx = D_80202240++;
+    gfx->w0 = 0x06000000;
+    gfx->w1 = (u32)D_801ED4A8;
+    gfx = D_80202240++;
+    gfx->w0 = 0x06000000;
+    gfx->w1 = (u32)D_801ED430;
+
+    if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
+        p = D_8028D9C0.head.next;
+        while (p != &D_8028D9C0.head) {
+            if (p->unk6C != 0) {
+                func_8014B110(p);
+            }
+            p = p->next;
+        }
+    }
+
+    /* The four-way test has to nest under the `== 4` rather than join it as a
+     * fifth && term: left-associated && would fold the first two into the
+     * bitwise form and lose the ROM's separate bne. */
+    if (D_801E7530[0].unk00 == 4) {
+        if (D_801E7530[0].unk01 != 0x2B && D_801E7530[0].unk01 != 0x27 &&
+            D_801E7530[0].unk01 != 0x2C && D_801E7530[0].unk01 != 0x2D) {
+            func_8014D66C();
+        }
+    }
+
+    if (D_801E7530[0].unk00 == 4 && D_801E7530[0].unk01 == 0x2C) {
+        if (D_801ED62C != NULL) {
+            D_801ED62C->a = (func_80149724(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        }
+        if (D_801ED630 != NULL) {
+            D_801ED630->a = (func_80149724(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        }
+        if (D_801ED634 != NULL) {
+            D_801ED634->a = (func_80149724(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+        }
+    }
+}
 
 void func_8014B03C(void) {
     Gfx *gfx;
