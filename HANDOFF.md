@@ -104,6 +104,21 @@ cross-jumping.
   suspect pool ownership rather than grinding on source shape.
 - **`func_801857D4`** — 754/787. The C cannot reach both the hoisted load and
   the unfilled delay slot; the instruction multiset is right either way.
+- **`func_8014B8F8`** (HUD, `code_8014A5C0`) — a `try_match.sh` **FULL MATCH is
+  a trap here**. The candidate in the 05:xx scratchpad
+  (`func_8014B8F8_final.c`, -O2) assembles to 166/166 modulo relocs, and its C
+  is clean, plausible source — a `WidgetAnim` at Widget+0x24 plus two
+  `step8`/`step16` inlines. Integrated into the TU (adopting `WidgetAnim`,
+  which only touches sibling `func_8014B7F0` via same-offset field renames and
+  keeps it byte-exact), a full `make verify` is **2 bytes off**: two internal
+  `j` in the shared divide-by-`(frames-1)` block target the `nop` at
+  `0x8014B998` in the ROM but the `div` one instruction later at `0x8014B99C`
+  in our build. Every one of the 166 instructions is byte-identical; only the
+  26-bit target field of those two jumps differs, which `try_match` cannot see
+  because it treats jump targets as relocations. This is a cc1 jump-optimiser
+  cross-jump-extent / delay-slot decision (does the merge label sit before or
+  after the scheduling nop), same intractable class as `func_801857D4`. Do not
+  re-attempt from a standalone full-match without a linked `make verify`.
 
 ## Things that will bite you
 
