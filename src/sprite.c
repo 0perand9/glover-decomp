@@ -103,7 +103,12 @@ void func_801CC0E8(Sprite *sp, s16 x, s16 y) {
     sp->y = y;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CC0F4.s")
+void func_801CC0F4(s32 left, s32 right, s32 top, s32 bottom) {
+    D_802AD628 = left;
+    D_802AD62C = top;
+    D_802AD620 = right;
+    D_802AD624 = bottom;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CC118.s")
 

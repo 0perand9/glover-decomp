@@ -196,7 +196,7 @@ build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # carries a real store. Assembler stays at -O1, as for every other -O2 file
 # here, so gas neither fills nor swaps delay slots of its own accord.
 build/src/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/sprite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/sprite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
