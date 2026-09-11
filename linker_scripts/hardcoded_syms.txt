@@ -47,3 +47,10 @@ sqrtf = 0x801C4030;
  * sqrtf: the routine is in the ROM under its address-derived name, and the
  * compiler-chosen name has to resolve to it. */
 __udivdi3 = 0x801D3B40;
+
+/* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
+ * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
+ * double). spimdisasm sees eight bytes at an 8-aligned address and emits one
+ * bogus ".double 0.0078125...", leaving the real second constant unlabelled.
+ * func_80145298 cannot be decompiled without a name for it. */
+D_801060DC = 0x801060DC;
