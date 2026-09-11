@@ -297,6 +297,46 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+      # libaudio's env.c (the ALEnvMixer filter), vram 0x801C9300-0x801C9D00
+      # (ROM 0xCA300-0xCAD00), four functions. The object names itself:
+      # func_801C9300 and func_801C9920 both pass ("EX", "env.c", ...) to the
+      # assert handler at func_801CA030 -- the IRIX assert() macro quoting its
+      # own parameter name instead of stringifying it.
+      #
+      # .rodata run: 0x8010C480..0x8010C4F0. Head is the assert pair; then
+      # func_801C9300's 18-entry jump table at 0x8010C490 (every target is
+      # inside func_801C9300); then 1.0/0.5/0.5 at 0x8010C4D8/4E0/4E8 for
+      # func_801C9C20. Left in main_rdata2c2b for now -- the functions are
+      # still pragmas.
+      #
+      # Boundary evidence:
+      #  * Lower seam: the 4-byte nop pad ending at 0x801C9300, which is a
+      #    section start because functions in this region are only 4-aligned.
+      #  * Upper seam: func_801C9C20 ends flush on the 16-byte boundary
+      #    0x801C9D00 with no pad, so the padding oracle cannot see it. It is
+      #    settled by rodata alignment instead: 0x8010C4D8, which
+      #    func_801C9C20 needs, is 8-aligned but NOT 16-aligned, and every
+      #    rodata section start in this region is 16-aligned, so
+      #    func_801C9C20's constants cannot begin a section and it must be
+      #    inside this object. The next block, 0x8010C4F0, IS 16-aligned and
+      #    belongs to func_801C9D24, whose constants are a log2 table for
+      #    17/32..31/32 plus ln2, 2^30 and 65535.0 -- a software log/exp
+      #    helper, a different concern from envelope mixing.
+      #  * Reference closure holds all three ways. rodata: nothing outside
+      #    0x801C9300..0x801C9D00 references anything in
+      #    0x8010C480..0x8010C4F0, and these four functions reference no
+      #    rodata outside it. .data: D_801F45B0 (an s16 table read with lh)
+      #    is referenced from exactly three sites, 0x801C9354, 0x801C9A40 and
+      #    0x801C9AAC, all inside. .bss: not one reference from any of the
+      #    four. The only other datum touched is D_801F46D0, the libaudio
+      #    driver pointer, which is written by func_801CB190 and read from
+      #    seven objects -- a genuine extern, not private state.
+      # Neither the $Revision rcsid oracle nor the SN object-record oracle
+      # reaches this region.
+      # -O2: no $fp frame anywhere, arguments are copied into $s0-$s5 and
+      # $f20+ and held across calls, and delay slots carry real work.
+      - [0xCA300, c, env]
+      - [0xCAD00, asm, main1f1b]
       # libaudio's save.c: the ALSave filter's pull and param handlers, vram
       # 0x801CB060-0x801CB188 (ROM 0xCC060-0xCC188). The object names itself:
       # func_801CB060 passes ("EX", "save.c", 34) to the assert handler at
