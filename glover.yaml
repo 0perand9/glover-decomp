@@ -434,6 +434,31 @@ segments:
       # setup for the SI_PIF_ADDR_{RD,WR}64B selection).
       - [0xD0710, c, sirawdma]
       - [0xD07C8, asm, main_after2d]
+      # pi/pirawread.c: one function, __osPiRawReadIo, vram
+      # 0x801D03E0-0x801D0474 (ROM 0xD13E0-0xD1474). Names itself via
+      # ("EX", "pirawread.c", 61) at 0x801D03FC; rodata run ROM
+      # 0xD6E0..0xD6EC (vram 0x8010C6E0), referenced from nowhere else.
+      # The jump table at 0x8010C6EC immediately after it is NOT this
+      # object's -- its seven entries all target 0x801D1644..0x801D1734,
+      # inside the object at 0x801D13E0, which is the next one in this
+      # region to emit any rodata at all.
+      # Boundaries in .text: below, func_801D03E0 starts flush at a 16-byte
+      # boundary with no pad (the preceding function is osEepromLongRead,
+      # a loop over __osSiRawStartDma-style 8-byte blocks, and is a
+      # different object); above, the 12-byte pad at 0x801D0474. The lower
+      # seam is therefore one the padding oracle cannot see and is taken on
+      # the strength of the one-function-per-object rule established across
+      # this library plus the fact that the preceding function is plainly
+      # EEPROM code, not PI raw access.
+      # Reference closure holds all three ways: rodata is just the assert
+      # pair; the only absolute address touched outside the PI register block
+      # is osRomBase at 0x80000308, which is boot-area OS state and not a
+      # .data or .bss symbol of ours.
+      # -O2: no $fp frame, devAddr and data held in $s1/$s0 across the assert
+      # call, and the PI_STATUS busy-wait is the unrolled form gcc produces
+      # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
+      - [0xD13E0, c, pirawread]
+      - [0xD1474, asm, main_after2e]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.
