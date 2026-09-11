@@ -112,6 +112,46 @@ The loads must all precede the stores (they do in the ROM, and pointer
 aliasing would forbid hoisting them otherwise), which pins the
 read-all / compute / write-all shape.
 
+## What the `-da` dumps say
+
+The dumps localise this exactly, and rule out the two mechanisms the guide
+offers. For the first channel, `.lreg` gives:
+
+| pseudo | what it is | refs / insns | we allocate |
+|---|---|---|---|
+| 78 | the shared `f32 t` | 27 / 61 | `$f4` (hard 36) |
+| 81 | the `1.0f/255.0f` constant | 2 / 6 | `$f2` (34) |
+| 82 | `t * (1.0f/255.0f)` | 2 / 3 | `$f2` (34) |
+| 83 | the `1.0f` constant | 2 / 4 | `$f0` (32) |
+| 84 | `1.0f - t*(1/255)` | 2 / 3 | `$f0` (32) |
+
+`.greg` shows `t` is the only quantity global-alloc handles — `;; 16 regs to
+allocate: 78 …`, first in priority order, and it takes `$f4`, which is what
+the ROM has. Everything else is block-local, so local-alloc runs with
+`$f0`, `$f2`, `$f6`… free.
+
+The pairs that share a register are the pairs local-alloc *combined*: 82 into
+81 (both `$f2`), and 84 into 83 (both `$f0`). The ROM instead has 84 in
+`$f6`, chained off 82. `combine_regs` takes the first input operand that dies,
+and for `(minus (reg 83) (reg 82))` that is 83 — the `1.0f`. C offers no way
+to write `1.0f - y` with the constant as the second operand, and the negated
+spelling `-(y - 1.0f)` costs an instruction (9/127).
+
+The mechanism is confirmed rather than guessed: holding `1.0f` in a variable
+live across all three channels is the one edit that makes cc1 use hard reg 38
+(`$f6`) at all — `;; Hard regs used: … 36 38 67` instead of stopping at 36 —
+because 83 then no longer dies at the subtraction and 84 combines with 82.
+It also collapses the three pooled `1.0f` into one, so it scores 36/127. The
+ROM has three `li.s 1.0f` *and* the chain in `$f6`, which needs each
+channel's `1.0f` pseudo to have a third reference that costs no instruction,
+and there is no such instruction in the block.
+
+Two things the guide suggests were measured and are not the cause: making the
+constants MEMs instead of CONST_DOUBLEs (three `extern f32` for the `1.0f`,
+then three for the reciprocal) leaves the allocation bit-identical, and
+generation order is already correct — `.flow` and `.sched` agree on the
+instruction order, so no scheduling is involved here at all.
+
 Same intractable class as the `$v0`/`$v1` tie in `func_80144F0C`: the
 instruction multiset, order and integer registers are all correct and only
 the float register assignment differs.
