@@ -351,6 +351,51 @@ segments:
       # read-modify-write on a struct field.
       - [0xCF8B0, c, flags]
       - [0xCF8FC, asm, main_after2]
+      # The N64 SDK's si/sirawread.c: one function, __osSiRawReadIo, vram
+      # 0x801CF410-0x801CF4A0 (ROM 0xD0410-0xD04A0). The object names itself:
+      # func_801CF410 passes ("EX", "sirawread.c", 51) and ("EX",
+      # "sirawread.c", 52) to the assert handler at func_801CA030, which is
+      # the IRIX assert() macro's __assert(expr, __FILE__, __LINE__) -- the
+      # macro quotes its own parameter name instead of stringifying it, so
+      # every asserting object in this part of .text leaves
+      # "EX\0\0<file>.c\0" at the head of its own rodata run. Here that run is
+      # ROM 0xD6A0..0xD6B0 (vram 0x8010C6A0), referenced only from this
+      # function.
+      #
+      # Boundary evidence:
+      #  * Alignment padding. Functions here are only 4-aligned, so a run of
+      #    nops padding up to a 16-byte boundary between two functions marks
+      #    a section (i.e. object) start. The pad below is the single nop at
+      #    0x801CF40C; above, func_801CF410 ends flush at 0x801CF4A0, which
+      #    is itself 16-aligned, and the 8-byte pad at 0x801CF4B8 closes the
+      #    *next* object.
+      #  * That upper seam is therefore one the padding oracle cannot see:
+      #    0x801CF4A0 holds __osSiDeviceBusy (func_801CF4A0), and whether it
+      #    is a separate object or the tail of this one is not decidable from
+      #    padding alone. Two arguments put it in its own object, which is
+      #    why it is excluded here. (a) Its SP-side twin __osSpDeviceBusy
+      #    (func_801CE730) *is* unambiguously its own object -- 8 bytes of pad
+      #    on both sides. (b) Counting all 74 function starts between
+      #    0x801CE2F0 and 0x801D2000: 43 are preceded by a pad, 13 sit at a
+      #    non-16-aligned address (so are certainly interior), and 18 are
+      #    16-aligned but unpadded. If every padded start is a section start
+      #    then there are about 43/0.75 = 57 sections, of which about 14
+      #    should land flush by chance -- so most of those 18 flush starts are
+      #    real section starts, and one function per object is the rule in
+      #    this library.
+      #  * Reference closure holds all three ways: the only rodata this
+      #    function touches is 0x8010C6A0/0x8010C6A4 (its own assert pair,
+      #    referenced from nowhere else in the ROM), and it touches no .data
+      #    and no .bss at all -- its only other operands are the immediate
+      #    0xA0000000 cache mapping and the SI register block.
+      # Neither the $Revision rcsid oracle nor the SN object-record oracle
+      # reaches this region (last stamp is #50 at ROM 0xCF40, and there is no
+      # SN record between 0x801BB710 and 0x801D3B38).
+      # -O2: no $fp frame, both incoming arguments are copied straight into
+      # $s0/$s1 and held across two calls, and the branch delay slots carry
+      # real work (the $ra spill, and the -1 return value).
+      - [0xD0410, c, sirawread]
+      - [0xD04A0, asm, main_after2b]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.
