@@ -204,6 +204,14 @@ extern void func_80155AE4(char *s);
 extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
+typedef struct Cameo {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ s32 count;
+    /* 0x10 */ u8  *list[1];
+} Cameo;
+
+extern Cameo *D_801EFCEC;
+extern void func_8012ACE4(Cameo *c);
 
 extern s32 D_801EFCB8;
 extern char D_80109040[];
@@ -376,6 +384,7 @@ void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4);
 void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
+s32 func_80183340(s16 arg0, u8 **pp);
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor);
@@ -605,7 +614,83 @@ void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108DB8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80183340.s")
+/* The case bodies come out in source order while the jump table is indexed by
+ * case number, so the ROM's layout -- 0, 1, 5, 2, 3, 4, 6 -- is the order the
+ * original wrote them in. */
+s32 func_80183340(s16 arg0, u8 **pp) {
+    u8 *inst;
+    Cameo *c;
+
+    if (arg0 == 0xAA) {
+        D_801EFCEC = func_8013FCDC(0x60, 1, "Cameo");
+        func_8012ACE4(D_801EFCEC);
+        return 1;
+    }
+    if (arg0 != 0xAB) {
+        return 0;
+    }
+    inst = func_8013FCDC(0x1C, 1, "CameoInst");
+    func_801D211C(inst, *pp, 2);
+    *pp = *pp + 2;
+    switch (*(s16 *)inst) {
+    case 0:
+        func_801D211C(inst + 0xA, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xC, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xE, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0x18, *pp, 4);
+        *pp = *pp + 4;
+        break;
+    case 1:
+        func_801D211C(inst + 0xA, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xC, *pp, 0xC);
+        *pp = *pp + 0xC;
+        break;
+    case 5:
+        func_801D211C(inst + 0xA, *pp, 2);
+        *pp = *pp + 2;
+        break;
+    case 2:
+        func_801D211C(inst + 0xA, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xC, *pp, 0xC);
+        *pp = *pp + 0xC;
+        func_801D211C(inst + 0x18, *pp, 4);
+        *pp = *pp + 4;
+        break;
+    case 3:
+        func_801D211C(inst + 0xA, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xC, *pp, 4);
+        *pp = *pp + 4;
+        break;
+    case 4:
+        func_801D211C(inst + 0xA, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xC, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xE, *pp, 2);
+        *pp = *pp + 2;
+        break;
+    case 6:
+        func_801D211C(inst + 0xC, *pp, 2);
+        *pp = *pp + 2;
+        func_801D211C(inst + 0xE, *pp, 2);
+        *pp = *pp + 2;
+        break;
+    }
+    func_801D211C(inst + 4, *pp, 2);
+    *pp = *pp + 2;
+    func_801D211C(inst + 6, *pp, 2);
+    *pp = *pp + 2;
+    c = D_801EFCEC;
+    c->list[c->count] = inst;
+    c->count = c->count + 1;
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801835F4.s")
 

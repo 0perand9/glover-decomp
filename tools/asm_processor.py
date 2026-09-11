@@ -53,22 +53,24 @@ def split_functions(spath):
         if m:
             cur_name = m.group(1)
             seen_first = True
-            cur = [ln]
+            # cc1 emits a function's literal pool -- its string constants, and
+            # the jump table of any switch -- in a .rdata chunk just *ahead* of
+            # the .ent, between it and the previous function's .end. Those
+            # bytes belong to the function that follows, so they travel with
+            # it. While a file is all C the distinction is invisible, because
+            # the units are written out back to back either way; it starts to
+            # matter the moment a GLOBAL_ASM pragma sits between two C
+            # functions, because then the pool has to land on the correct side
+            # of the pragma's own rodata.
+            cur = trailer + [ln]
+            trailer = []
             i += 1
             while i < len(lines):
                 cur.append(lines[i])
                 if re.match(r'\s*\.end\s+' + re.escape(cur_name), lines[i]):
                     break
                 i += 1
-            # Keep whatever follows the function -- notably the .rdata chunks
-            # holding its jump table and string literals -- attached to it.
-            # cc1 interleaves those with .text, and the ROM has them in exactly
-            # that order, so sweeping them into a trailer would reorder the
-            # output section.
             i += 1
-            while i < len(lines) and not re.match(r'\s*\.ent\s+\S+', lines[i]):
-                cur.append(lines[i])
-                i += 1
             funcs.append((cur_name, "".join(cur)))
             cur_name = None
             continue
