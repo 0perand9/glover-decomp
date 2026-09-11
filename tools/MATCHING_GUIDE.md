@@ -351,6 +351,97 @@ source order. If your only diff is the relative order of two or three adjacent
 `lwc1`s where one feeds nearby stores, this is what you are fighting, and it is
 not reachable from C. (`func_80142A10`, 412/415.)
 
+### Declaration shape and aliasing
+
+**A counter that sits beside a list head is a member of the same struct.**
+`MEM_IN_STRUCT_P` lets a plain scalar global load move above stores made
+through a struct pointer; declared as `list.count` it conflicts and stays put.
+Worth 11 of 21 words on `func_80189098`.
+
+**But a counter incremented in place wants to stay a scalar.**
+`if (++D_80297C10 == 1)` needs symbolic `%lo` addressing; declared as an array
+cc1 materialises the address into a register and `func_80186420` drops from
+1033 to 1018. These two entries pull in opposite directions, which is the
+point: the aliasing bit is not a knob to turn until the score improves, it is
+a fact about what the original declaration was. Decide it from the other
+references to the symbol, not from the score.
+
+**Two references to one address must be structurally different expressions if
+the ROM materialises it twice.** `func_80188A5C` computes `0x80297C18` twice
+with no CSE; spelling both as the same symbol makes cc1 share one register and
+costs 47 bytes. Writing one as `(u8 *)&D_80297C10 + 8` and the other off its
+own symbol keeps them distinct. **`try_match` cannot see this** — it was caught
+only by a linked `make verify`.
+
+### Inlining and calls
+
+**Non-static `__inline` gives you both copies.** `func_80189040` is open-coded
+inside `func_8018978C` *and* exists out-of-line at its own address;
+`__inline` without `static` reproduces both byte-exactly. The inlined copy
+addresses a counter symbolically where the standalone one materialises the
+address into a register — same source, different register pressure.
+
+**Inside a `switch`, a call shared by every arm must be written in every
+arm.** cc1's cross-jumping merges the tails itself and produces the ROM's
+shared labels. Writing the call once after the switch does not reproduce it.
+
+**A short-circuit guard followed by an error path puts the error block where
+the source puts it.** `if (ok || x == 0) { normal } else { warning }` is not
+interchangeable with `if (!ok && x != 0) { warning; return; } normal;` — the
+negated spelling inlines the warning and shifts everything after it by one
+instruction.
+
+**Store-then-reload around a call means two statements.** `x += d; x = f(x);`
+stores the sum and reloads it; `x = f(x + d)` keeps it in a register and
+spills the delta to a callee-saved FP register instead.
+
+### Addresses and pointers
+
+**`sw $v0, 0x0($v0)` — the stored value equal to the store address — is a
+pointer dereference, not a self-reference.** `head = tail = (Node *)&head`
+emits both stores through `$at`. The ROM's form comes from
+`Node *s = (Node *)&list; list.tail = s; s->next = s;` — register form for
+offset 0, symbolic for the other. Spelling the pair as a two-pointer struct
+makes cse anchor at `list+4` and derive both, which is wrong either way.
+
+**Two uses of a stack-buffer address in one block are CSE'd into a
+callee-saved register, but only if a pointer holds it.** The ROM materialises
+`&sp18` once into `$s1` and copies it to `$a0` at each call — one instruction
+*longer* than recomputing. Passing the array directly at both sites
+recomputes `addiu $a0,$sp,0x18` and comes out a word short; a local
+`s16 *hdr = sp18;` assigned immediately before its first use reproduces the
+ROM. Assigning it earlier in the block orders the two instructions wrongly.
+
+**`&p->arr[i]` cannot produce `(base + i*size) + offset`.** The front end
+rewrites `&x[y]` to `x + y` and fold reassociates `(p + K) + i*s` into
+`p + (i*s + K)`, putting the `addiu` on the index. Neither passing the array
+as a pointer nor making the elements a struct changes it. Written-out integer
+arithmetic associates left to right and keeps the constant outermost, which is
+the form that works: `(f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38)`.
+
+### Types read off the codegen
+
+**A `u8` parameter compared against a `u8` struct field costs an `andi`.** If
+the ROM has no mask there, the parameter is `s32`.
+
+**One `s16` array explains both `lh` and `lhu` on the same slot.** Uses needing
+the sign-extended value (`sw` into an `s32`, a `beqz`, a call argument) emit
+`lh`; uses where only the low bits survive (`sb`, `sh`, `andi`) emit `lhu`,
+because `force_to_mode` rewrites the sign-extend to a zero-extend. No `u16`
+alias and no casts are needed — and inventing one to explain the `lhu` sends
+you down a blind alley.
+
+**The frame proves an array's length.** At -O2 a BLK local rounds up to 8, so
+subtracting outgoing arguments and saved registers from the frame size
+distinguishes `s16 x[8]` from `s16 x[4]`.
+
+**`* 0.5` is a double.** The source writing a bare `0.5` gives
+`cvt.d.s`/`mul.d`/`cvt.s.d` and a `.late_rodata` double, not an `f32`
+multiply.
+
+**sched1 emits two independent adjacent stores in reverse source order.**
+Closed the last 4 words of `func_80189BE8`.
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can
