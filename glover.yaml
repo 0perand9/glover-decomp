@@ -109,6 +109,22 @@ segments:
       - [0x040BB8, asm, main1b]
       - [0x046680, c, code_80145680]
       - [0x047FF4, asm, main2]
+      # HUD / sprite-and-bank cluster, 37 functions (vram 0x8014A5C0-0x8014F3F4).
+      # Boundary derived, not guessed: each source file in this ROM emits an
+      # unreferenced 12-byte build stamp followed by two "$Revision: N.NN $"
+      # strings at the head of its own .rodata run. Those markers sit at
+      # 0x801060E4, 0x80106154, 0x80106434 and 0x801065F4, so this file's
+      # read-only data is exactly [0x80106434, 0x801065F4): first literal
+      # D_80106464 ("bit-%d", used by func_8014A5C0), last D_801065F0 (used by
+      # func_8014ED9C). Every symbol in that run is referenced only by functions
+      # in 0x8014A5C0-0x8014F3F4 and by nothing outside, and two of them
+      # (D_8010646C, shared by func_8014AB20 and func_8014E9F4) tie the span
+      # together -- one string, one copy, therefore one object. -O2, and no jump
+      # tables anywhere in the range, so the object needs no .rodata of its own.
+      - [0x04B5C0, c, code_8014A5C0]
+      # 12 bytes of unreferenced data sitting in .text after the last function.
+      # Left as asm so the c segment stays pure code.
+      - [0x0503F4, asm, main2b]
       # Level/render subsystem: 19 functions, ~26KB. Called directly from the
       # game main thread (func_8013EB18 invokes func_8014F510 and func_80150EA4).
       - [0x050400, c, code_8014F400]
