@@ -261,6 +261,37 @@ original addressed the array through its own symbol for `base + n*size` (e.g.
 the array head folds the offset into the index and moves the reloc constant.
 The alias needs an entry in linker_scripts/hardcoded_syms.txt.
 
+**A giv's stride tells you whether the original indexed 2D or flat.** For a
+`s16 (*idx)[3]` field, `idx[i][j]` strength-reduces to a giv in *bytes*
+(`addiu $s5,$s5,6` at the bottom of the outer loop) and keeps a separate
+`sll $v0,$j,1` for the column; for a `s16 *idx` field, `idx[i*3+j]` reduces to
+a giv in *elements* (`addiu $s5,$s5,3`) and applies the scale after the add,
+one instruction later. The two spellings are otherwise indistinguishable in C
+and produce different register assignments as well. Read the ROM's outer-loop
+`addiu` constant first and pick the form that matches it; guessing costs six
+words per site. (`func_80144F0C`.)
+
+**Landing a call's result in a temp changes which scratch register the
+float->int conversion gets.** `p[0] += (s32)(f(...) * k);` keeps the converted
+value in `$v0`/`$v1`; `t = (s32)(f(...) * k); p[0] += t;` lengthens that
+quantity's live range enough to push it past `$v0`/`$v1` in local-alloc's
+order, so it lands in `$a0` -- which is what the ROM often has. If the only
+diffs around a `trunc.w.s`/`mfc1` pair are the GPR, try the temp before
+anything else. Worth six words across two sites in `func_80144F0C`, and it is
+ordinary source, not a register-allocator hack.
+
+**sched1 ranks a load by what depends on it, and no statement order overrides
+that.** In one basic block, a load whose value feeds stores later in the same
+block is scheduled *ahead* of loads whose values are only used after the block,
+because gcc 2.7's list scheduler prioritises by the longest dependency path to
+the end of the block (the store chain adds a link; a value merely live across
+the following calls adds none). Moving the statements in the source does not
+change it -- the pre-sched RTL order flips, and sched1 puts it back. Confirmed
+by deleting the dependent stores, at which point the remaining loads stay in
+source order. If your only diff is the relative order of two or three adjacent
+`lwc1`s where one feeds nearby stores, this is what you are fighting, and it is
+not reachable from C. (`func_80142A10`, 412/415.)
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can

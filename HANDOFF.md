@@ -69,31 +69,59 @@ reads `$a0` — doubly-linked-list unlink plus counter decrement). Three new
 codegen facts from this work are now in tools/MATCHING_GUIDE.md (arg-register
 copy-preference diffs, interior array aliases behind shifted `%lo` constants,
 rodata chunk order around a switch). Note `D_802996E8 = &D_802993E8[1]` and
-`D_80108CAC` were added to hardcoded_syms.txt; a near-miss `func_8014ED9C`
-from the same dead batch is still unrecovered.
+`D_80108CAC` were added to hardcoded_syms.txt. The `func_8014ED9C` work from
+the same dead batch has since been recovered and is **not** a near-miss: its
+best candidate scores 303/380 with the wrong length
+(`notes/nearmiss/func_8014ED9C_303of380.c`). Treat it as untouched work.
 
 ## Do these next, in this order
 
 **1. `code_801425D0` rodata ownership — DONE, merged `92ad715`.** The TU owns
 `0x80105F74–0x801060E3` (evidence: the pool runs in exact first-use order
 across `func_80144F0C` then `func_80145298`, two undeduplicated repeats, `0.1`
-at the 4-byte-aligned `0x801060DC`). The declaration is now on main. It
-unblocks the two functions below, which are the actual next work:
+at the 4-byte-aligned `0x801060DC`). The declaration is now on main.
 
-  - **`func_80142A10`** (415 insn, length already exact). An agent got this
-    down to **3 diffs** before a session-limit kill (work lost, not committed):
-    the three diffs were **FP-register assignment for three pooled constants
-    `D_80106074/78/7C` in the `i<3` loop**. That is the pool-ownership /
-    const-hoist signature from MATCHING_GUIDE — with the rodata now owned,
-    revisit whether those three constants want `extern const f32` (hoist into a
-    callee-saved `$f` reg) vs plain `extern f32` (pinned), and match the hoist
-    the ROM actually shows in that loop. This is the closest winnable target.
-  - **`func_80144F0C`** (209/211). The two remaining words are cc1 emitting a
-    2^31 constant to lower a float→unsigned conversion, which has no `extern`
-    spelling. The stale `/tmp/batch/func_80144F0C.c` still reproduces 209/211
-    even with the rodata owned, so ownership did NOT close this gap — it is a
-    codegen-shape problem, possibly a permanent near-miss. Confirm before
-    spending a full session on it.
+  Both functions it was meant to unblock have since been re-measured against
+  current main. Their candidates live on `feat/nearmiss-candidates` in
+  `notes/nearmiss/` — score them with `tools/try_match.sh`, do not rebuild them.
+
+  - **`func_80144F0C` — 205/211, and it is the best remaining target.** The
+    description of this function in the previous handoff was wrong on both
+    counts: it was never at 209/211 on this tree (the file named there scores
+    195/211), and the gap is not a 2^31 float→unsigned constant — there is no
+    such constant in the diff. The 16 diffs were a six-word `mfc1`/`lhu` group
+    and five words at each of two `idx[i][j]` address computations. Two facts
+    (both now in MATCHING_GUIDE) closed ten of them: landing each call result
+    in an `s32` temp before the `+=` moves the `mfc1` scratch register to
+    `$a0`, which kills the six-word group outright, and the outer-loop
+    `addiu $s5,$s5,6` proves `idx` is `s16 (*)[3]` indexed `[i][j]` rather than
+    a flat array, which takes each index site from five words to three. What is
+    left is **6 words, three at each of the two index sites**. The most informative candidate is
+    `func_80144F0C_201of211_exactshape.c`: every one of its 211 instructions
+    is correct and only `$v0`/`$v1` are swapped in ten of them, which pins the
+    remainder to a single local-alloc tie between the base-pointer quantity and
+    the `j*2` quantity. An 18-way sweep (index form × access spelling × temp
+    shape) plus twenty hand-written variants produced nothing above 205; the
+    two shapes that reach it fail differently, so both are kept.
+
+  - **`func_80142A10` — 412/415, recovered, and the last 3 words look
+    unreachable.** The 412/415 state lost to the session-limit kill was
+    recovered from the dead agent's scratchpad and reproduces on current main
+    (`notes/nearmiss/func_80142A10_412of415.c`). The previous handoff's
+    diagnosis — "FP-register assignment for three pooled constants, revisit
+    `extern const f32` vs `extern f32`" — is wrong. The registers are already
+    right: `D_80106074`→`$f22`, `D_80106078`→`$f20`, `D_8010607C`→`$f0` in
+    both builds. The only difference is the *order* in which the three `lwc1`s
+    are emitted: the ROM has 6074, 6078, 607C; we get 607C first. All four
+    const/non-const combinations were tried and none of them moves it, as did
+    eight placements of the two statements that read the constants. The cause
+    is sched1 priority (see MATCHING_GUIDE): the 607C load feeds three stores
+    in the same block, which lengthens its dependency path and ranks it ahead
+    of the two loads whose values are only used after the following calls.
+    Source order cannot override it — the pre-sched RTL *does* flip when the
+    statements are swapped, and sched1 puts it back. Same intractable class as
+    `func_801857D4` and `func_8014B8F8` unless someone finds a source shape
+    that shortens the store chain.
 
 **2. `func_80186420` (1033 insn, parser).** Untouched, unblocked, the largest
 remaining function.
@@ -136,7 +164,11 @@ cross-jumping.
 - **A failed `make split` can still produce a green `make verify`**, because
   verify reuses stale artifacts. Always check the split's exit status
   separately. Anything touching `glover.yaml` must be verified from
-  `rm -rf asm && make split && make verify`.
+  `rm -rf asm && make split && make verify`. It cuts the other way too: `main`
+  at `d441829` was found with an `asm/` missing
+  `code_8014A5C0/func_8014B8F8.s`, so `make verify` failed on a commit that is
+  in fact byte-exact. **Before believing a red verify, re-split from scratch.**
+  The commit verified clean immediately afterwards.
 - **`git` does not always name every file it left conflict markers in.** After
   a merge, grep every tracked file for markers rather than trusting
   `git status`.
@@ -179,6 +211,13 @@ tiebreakers, in order of reliability:
   rejected uninitialised-variable `func_80184FC0`. Kept deliberately.
 - `feat/model-load-rest` — 1 commit, documentation only (`9774426`), recording
   that the cluster owns a rodata block. Worth merging with item 2 above.
+- `feat/nearmiss-candidates` — 1 commit, `notes/nearmiss/` only: the candidate
+  C for `func_80142A10` (412/415), `func_80144F0C` (205/211 two ways, plus the
+  201/211 exact-shape one) and `func_8014ED9C` (303/380), with a README giving
+  each score and what is left. Deliberately not merged: none is byte-exact, so
+  none may enter `src/`. It exists because two of these were lost once
+  already — an agent is killed at its session limit and everything in `/tmp`
+  goes with it. **Put a near-miss on this branch rather than in `/tmp`.**
 
 Everything else is fully merged; the `worktree-agent-*` branches are artifacts
 and can be deleted.
