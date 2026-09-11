@@ -145,49 +145,37 @@ def fixup(src, dst):
         hazard.append(line)
     lines = hazard
 
-    # Pass 2: give every li.s/li.d a .rdata pool entry, and emit each
-    # function's pool immediately ahead of its .ent.
-    pool_at = {}    # index of a .ent line -> the pool block to print before it
-    li_label = {}   # index of a li line   -> its pool label
+    # Pass 2: give every li.s/li.d a .rdata pool entry, emitted at the point of
+    # the li itself.
+    #
+    # The period assembler appended the value to .rdata as it reached the macro,
+    # so the pool is interleaved with whatever else the compiler puts in .rdata
+    # while walking the same function. That only shows up once a function has a
+    # switch: cc1 drops the jump table into .rdata in the middle of the text
+    # stream, and the ROM has the constants used before the switch ahead of the
+    # table and the ones used after it behind. func_80182090's block is
+    # -5000.0f, the table, then eight more floats, in exactly instruction order.
+    # Emitting the pool as one block ahead of .ent reproduces the same bytes for
+    # a function with no switch (func_801877C0, func_80181DC8) and the wrong
+    # order for one with a switch.
     counter = 0
-    i = 0
-    while i < len(lines):
-        m = ENT.match(lines[i])
-        if not m:
-            i += 1
-            continue
-        name = m.group(1)
-        entries = []
-        j = i + 1
-        while j < len(lines) and not END.match(lines[j]):
-            mm = LI_FP.match(lines[j].rstrip("\n"))
-            if mm:
-                label = "$FP%d" % counter
-                counter += 1
-                li_label[j] = label
-                entries.append((label, mm.group(2), float(mm.group(4))))
-            j += 1
-        if entries:
-            block = ["\t.rdata\n", "\t.align\t2\n"]
-            for label, op, val in entries:
-                block.append("%s:\n" % label)
-                packed = struct.pack(">f" if op == "li.s" else ">d", val)
-                for k in range(0, len(packed), 4):
-                    block.append("\t.word\t0x%08X\n" %
-                                 struct.unpack(">I", packed[k:k + 4])[0])
-            block.append("\t.text\n")
-            pool_at[i] = "".join(block)
-        i = j + 1
-
     out2 = []
-    for i, line in enumerate(lines):
-        if i in pool_at:
-            out2.append(pool_at[i])
-        if i in li_label:
-            mm = LI_FP.match(line.rstrip("\n"))
+    for line in lines:
+        mm = LI_FP.match(line.rstrip("\n"))
+        if mm:
             indent, op, reg, _ = mm.groups()
             reg = int(reg)
-            label = li_label[i]
+            label = "$FP%d" % counter
+            counter += 1
+            out2.append("\t.rdata\n")
+            out2.append("\t.align\t2\n")
+            out2.append("%s:\n" % label)
+            packed = struct.pack(">f" if op == "li.s" else ">d",
+                                 float(mm.group(4)))
+            for k in range(0, len(packed), 4):
+                out2.append("\t.word\t0x%08X\n" %
+                            struct.unpack(">I", packed[k:k + 4])[0])
+            out2.append("\t.text\n")
             out2.append("%slui\t$at,%%hi(%s)\n" % (indent, label))
             if op == "li.s":
                 out2.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg, label))
