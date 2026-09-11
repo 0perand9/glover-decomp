@@ -1,6 +1,8 @@
---- /tmp/b86420/code_80181A40.c.orig	2026-09-11 16:51:11.734661315 -0500
-+++ src/code_80181A40.c	2026-09-11 16:54:35.945824710 -0500
-@@ -102,6 +102,8 @@
+diff --git a/src/code_80181A40.c b/src/code_80181A40.c
+index 1b9ed47..f41e4dd 100644
+--- a/src/code_80181A40.c
++++ b/src/code_80181A40.c
+@@ -102,6 +102,8 @@ typedef struct Actor_80182F0C {
  typedef struct Mesh {
      /* 0x00 */ u8 pad00[0x14];
      /* 0x14 */ s16 *unk14;
@@ -9,7 +11,7 @@
  } Mesh;
  
  typedef struct Model {
-@@ -224,13 +226,81 @@
+@@ -224,13 +226,81 @@ typedef struct Blur {
      /* 0x57C */ u8  unk57C[4];
  } Blur;
  
@@ -92,7 +94,7 @@
      /* 0x020 */ struct Plat *unk20;
      /* 0x024 */ u8       unk24[0x4];
      /* 0x028 */ Orbit   *unk28;
-@@ -238,14 +308,28 @@
+@@ -238,14 +308,28 @@ typedef struct Plat {
      /* 0x030 */ s32      unk30;
      /* 0x034 */ Rec40   *unk34;
      /* 0x038 */ Owner   *unk38;
@@ -126,7 +128,7 @@
      /* 0x0A8 */ s32      unkA8;
      /* 0x0AC */ u8       padAC[0x4];
      /* 0x0B0 */ f32      unkB0;
-@@ -265,6 +349,42 @@
+@@ -265,6 +349,42 @@ typedef struct Plat {
  } Plat;
  
  
@@ -169,7 +171,7 @@
  
  typedef struct BmpHdr {
      u8 b[0x36];
-@@ -329,8 +449,13 @@
+@@ -329,8 +449,13 @@ typedef struct Unk30 {
  } Unk30;
  
  typedef struct UnkFCF0 {
@@ -184,7 +186,7 @@
  } UnkFCF0;
  
  typedef struct Actor_80188A5C {
-@@ -431,7 +556,7 @@
+@@ -431,7 +556,7 @@ typedef struct Vent {
      /* 0x64 */ Vec3f unk64;
  } Vent;
  
@@ -193,7 +195,7 @@
  extern s16 D_801EFD44;
  extern Vent *D_801EFCE8;
  extern UnkFCF0 *D_801EFCF0;
-@@ -473,10 +598,16 @@
+@@ -473,10 +598,16 @@ extern void  func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 a
  extern char  D_801090D0[];
  
  
@@ -214,7 +216,7 @@
  
  
  /* Forward declarations for functions defined in this file,
-@@ -494,6 +625,7 @@
+@@ -494,6 +625,7 @@ void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg
  s32 func_80183340(s16 arg0, u8 **pp);
  void func_80182090(s32 arg0);
  s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
@@ -222,7 +224,7 @@
  s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
  s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
  s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor);
-@@ -756,9 +888,7 @@
+@@ -756,9 +888,7 @@ void func_80182090(s32 arg0) {
  
      D_80297C12 = 10000;
      D_80297C22 = 0;
@@ -233,7 +235,7 @@
      D_801EFCFC = 0;
      D_801EFDD0 = 0;
      D_802900F0 = 0;
-@@ -1329,7 +1459,378 @@
+@@ -1329,7 +1459,378 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
  
  #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801857D4.s")
  
@@ -613,7 +615,7 @@
  
  s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
      u16 sp10[8];
-@@ -1883,7 +2384,7 @@
+@@ -1883,7 +2384,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
          *arg1 += 4;
          func_801D211C(D_80297C18, *arg1, 8);
          *arg1 += 8;
