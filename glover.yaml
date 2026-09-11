@@ -86,6 +86,25 @@ segments:
       # leading 4 bytes (no doubles, so alignment 4 is fine) to get there.
       - [0x6CCC, rodata, main_rdata2pre]
       - [0x6CD0, rodata, main_rdata2a]
+      # code_801425D0's read-only data (ROM 0x6F74..0x70E4, vram
+      # 0x80105F74..0x801060E4). Boundary derived, not guessed: the 12
+      # functions of that TU reference the unbroken run of labels
+      # D_80105F74..D_801060E0 and nothing outside the TU references into the
+      # range. The tail from 0x70B4 is an assembler-built li.s/li.d pool
+      # (undeduplicated repeats, the 0.1 double 4-aligned at 0x70DC), which is
+      # MATCHING_GUIDE's tell for constants written as plain literals in the
+      # source. The block starts 4 mod 8, so nothing in it may carry an
+      # .align 3 -- the two 8-byte constants are typed as f32 pairs in
+      # symbol_addrs.txt to keep spimdisasm from emitting one.
+      - [0x6F74, .rodata, code_801425D0]
+      # The block ends at 0x70E4, which is 4 mod 16. The remainder of the old
+      # main_rdata2a run contains .double entries whose .align 3 GNU as
+      # resolves against the section start, so the main piece must start
+      # 16-aligned (the same peel main_rdata2pre does above): the 12 bytes at
+      # 0x70E4 are the next object's unreferenced build stamp, all words, and
+      # 0x70F0 is its 16-aligned "$Revision:" rcsid pair.
+      - [0x70E4, rodata, main_rdata2a1pre]
+      - [0x70F0, rodata, main_rdata2a1]
       # func_8014F510's TU owns 0x7818..0x7890: a 19-entry jump table, the
       # texture-error format string, and 11 bytes of trailing data. The end
       # must stay 16-aligned: cutting at 0x7885 shifted .text off a word
