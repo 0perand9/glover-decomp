@@ -102,18 +102,20 @@ def source_units(cpath, compiled_names):
         if m:
             units.append((idx, "asm", m.group(1)))
     for name in compiled_names:
-        # the definition is the first occurrence of "name(" on a line that is
-        # neither a prototype (ends in ;) nor a call (starts with whitespace and
-        # does not look like a declaration)
-        pat = re.compile(r'\b' + re.escape(name) + r'\s*\(')
+        # A definition is a top-level declarator: it starts in column 0 with a
+        # return type. Matching a bare "name(" anywhere instead treats a CALL as
+        # the definition -- "if (func_X(a) == 0) {" passes both the not-a-
+        # prototype and not-an-extern tests -- and the function then gets
+        # emitted at the caller's position instead of its own. That silently
+        # moved one function 0xE9C bytes early.
+        pat = re.compile(r'^[A-Za-z_][A-Za-z0-9_ \*]*\b' + re.escape(name) + r'\s*\(')
         found = None
         for idx, line in enumerate(lines):
-            if not pat.search(line):
+            if not pat.match(line):
                 continue
-            stripped = line.strip()
-            if stripped.endswith(";"):
+            if line.rstrip().endswith(";"):
                 continue          # prototype
-            if stripped.startswith(("extern", "static extern")):
+            if line.startswith(("extern", "static extern")):
                 continue
             found = idx
             break
