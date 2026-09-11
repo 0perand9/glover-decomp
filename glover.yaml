@@ -97,6 +97,22 @@ segments:
       # section-relative offset matches its absolute alignment.
       - [0x7908, .rodata, code_8014FE88]
       - [0x7D60, rodata, main_rdata2c]
+      # The level/object script parser's own read-only data (ROM 0x9AA0..0xA4F0,
+      # vram 0x80108AA0..0x801094F0). Derived from the data, not guessed: every
+      # rodata symbol in this range is referenced only by the 24 functions of
+      # code_80181A40, and the first symbol referenced from outside is
+      # D_80109514. Within the range the per-function reference windows advance
+      # monotonically with function address, which is what a single object's
+      # rodata looks like.
+      # The end is 0xA4F0 rather than the last referenced byte because every
+      # `$Revision:` rcsid pair in the ROM starts 16-byte aligned and begins an
+      # object's rodata; 0xA4F0 holds such a pair, and the preceding 11 bytes
+      # are this object's trailing zero padding. The two established TU blocks
+      # above end the same way (0x7890 and 0x7D60 are both rcsid pairs).
+      # Both ends are 16-aligned, so the .align 3 before each .double in the
+      # block resolves the same section-relative as absolute.
+      - [0x9AA0, .rodata, code_80181A40]
+      - [0xA4F0, rodata, main_rdata2c2]
       - [0xD918, rodata, main_rdata2b]
       - [0xD920, asm, main]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
@@ -132,10 +148,10 @@ segments:
       - [0x0812E0, c, code_801802E0]
       - [0x081370, asm, main1e]
       # Level/object script parser. Found by following string references: these
-      # 18 functions and the rodata block at 0x9AA0..0xA454 reference each other
+      # 24 functions and the rodata block at 0x9AA0..0xA4F0 reference each other
       # and nothing outside, which is what a translation unit looks like.
-      # Carved WITHOUT a .rodata subsegment, so the four functions with jump
-      # tables stay as pragmas; the rest reference their strings as externs.
+      # That block is declared as this object's .rodata above, so the functions
+      # whose switches lower to jump tables have somewhere to put them.
       - [0x082A40, c, code_80181A40]
       # Eight bytes of "_imp_??_" between the last function of the cluster and
       # the next object. They are not code and belong to no function, so splat

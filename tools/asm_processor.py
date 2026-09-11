@@ -145,7 +145,13 @@ def merge(cpath, spath, out):
                 # belongs with. It is ordinary read-only data here.
                 o.write(re.sub(r'^\s*\.section\s+\.late_rodata\s*$', '    .rdata',
                                open(val).read(), flags=re.M))
-                o.write("\n    .set at\n    .set reorder\n")
+                # An .s holding only data leaves the assembler in .rodata, and
+                # nothing puts it back: the next C function then assembles into
+                # the middle of the rodata block, and its .end cannot even size
+                # it because the label and the end of the body are in different
+                # sections. Restore .text after every include. For a function's
+                # .s, which already ends there, this is a no-op.
+                o.write("\n    .set at\n    .set reorder\n    .text\n")
         o.write(trailer)
 
 

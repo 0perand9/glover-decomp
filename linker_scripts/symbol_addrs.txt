@@ -9,3 +9,48 @@ D_801F21BC = 0x801F21BC; // type:asciz size:0x20
 D_801F5600 = 0x801F5600; // type:asciz size:0x24
 D_801F5624 = 0x801F5624; // type:asciz size:0x2C
 D_801F5650 = 0x801F5650; // type:asciz size:0x14
+
+// code_80181A40 owns ROM 0x9AA0..0xA4F0 of .rodata. Nine string literals in
+// that block are referenced by two functions each, so spimdisasm refuses to
+// migrate them and splat emits them as standalone pragmas -- which lands them
+// after the owning function's whole rodata chunk instead of in the middle of
+// it, reordering the block. Naming the owner puts each one back where the ROM
+// has it. Each owner is the function whose own rodata brackets the symbol.
+D_80108C90 = 0x80108C90; // function_owner:func_80182090
+D_80108C9C = 0x80108C9C; // function_owner:func_80182090
+D_80108CAC = 0x80108CAC; // function_owner:func_80182090
+D_80108CB8 = 0x80108CB8; // function_owner:func_80182090
+D_80108CC4 = 0x80108CC4; // function_owner:func_80182090
+D_801090D0 = 0x801090D0; // function_owner:func_801857D4
+D_801090E8 = 0x801090E8; // function_owner:func_801857D4
+D_801090F4 = 0x801090F4; // function_owner:func_801857D4
+D_80109100 = 0x80109100; // function_owner:func_801857D4
+
+// The same block's rodata for functions that are already decompiled. Their
+// literals are referenced from C as externs, so the bytes have to come from a
+// standalone pragma instead of riding along with a function's asm -- which no
+// longer exists once the function is C. Blocking migration keeps each one its
+// own .s, to be listed in code_80181A40.c in address order.
+D_80108D40 = 0x80108D40; // force_not_migration:True
+D_80108D4C = 0x80108D4C; // force_not_migration:True
+D_80108D8C = 0x80108D8C; // force_not_migration:True
+D_80108DB8 = 0x80108DB8; // force_not_migration:True
+D_8010904C = 0x8010904C; // force_not_migration:True
+D_80109080 = 0x80109080; // force_not_migration:True
+D_80109234 = 0x80109234; // force_not_migration:True
+D_80109278 = 0x80109278; // force_not_migration:True
+D_801092C0 = 0x801092C0; // force_not_migration:True
+D_80108AD8 = 0x80108AD8; // force_not_migration:True
+D_80108AE0 = 0x80108AE0; // force_not_migration:True
+D_80108AF4 = 0x80108AF4; // force_not_migration:True
+D_80108B08 = 0x80108B08; // force_not_migration:True
+D_80108B18 = 0x80108B18; // force_not_migration:True
+D_80108B20 = 0x80108B20; // force_not_migration:True
+D_80108B40 = 0x80108B40; // force_not_migration:True
+D_80109420 = 0x80109420; // force_not_migration:True
+D_80109454 = 0x80109454; // force_not_migration:True
+D_80109488 = 0x80109488; // force_not_migration:True
+D_80109494 = 0x80109494; // force_not_migration:True
+D_801094A0 = 0x801094A0; // force_not_migration:True
+D_801094A8 = 0x801094A8; // force_not_migration:True
+D_801094DC = 0x801094DC; // force_not_migration:True

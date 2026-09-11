@@ -401,6 +401,30 @@ void func_80181A40(u8 *buf, u32 count, u32 stride) {
     }
 }
 
+/* This object owns ROM 0x9AA0..0xA4F0 of .rodata, so every byte of that block
+ * has to be emitted here, in ROM order. Data belonging to a function that is
+ * still asm rides along inside that function's .s; the standalone D_*.s
+ * pragmas below carry the rest -- literals shared by two functions, or owned
+ * by a function that is already C and refers to them as externs. Their
+ * position in this file is what fixes their position in the block, so they
+ * must stay in ascending address order relative to each other and to the
+ * function pragmas. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108AA0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108AD8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108AE0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108AF4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108B08.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108B18.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108B20.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108B40.s")
+
 void func_80181B4C(void) {
     char name[16];
     u8 line[320 * 4];
@@ -481,6 +505,8 @@ void func_80182018(Actor *actor) {
     }
     func_8015C840(actor);
 }
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108B98.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80182090.s")
 
@@ -568,6 +594,16 @@ void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg
         }
     }
 }
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108D34.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108D40.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108D4C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108D8C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108DB8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80183340.s")
 
@@ -702,6 +738,14 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109040.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_8010904C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109080.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_801090B8.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801857D4.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80186420.s")
@@ -784,7 +828,17 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109234.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109278.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_801092C0.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801877C0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109420.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109454.s")
 
 s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
     u16 sp18[8];
@@ -911,6 +965,16 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
     }
     return 0;
 }
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109488.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109494.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_801094A0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_801094A8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_801094DC.s")
 
 s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     u16 sp18[8];
