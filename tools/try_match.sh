@@ -73,4 +73,43 @@ for i in range(n):
     print(f"  {tag} {va:08X}  {w:08X}  {g:08X}   {dis(w):32s} | {dis(g)}")
 print(f"\n{ok}/{tn} words match" + ("   *** FULL MATCH (modulo relocs) ***" if ok==tn and n==tn else ""))
 PY
+
+# --- link check -------------------------------------------------------------
+# The comparison above is relocation-aware: a word carrying a relocation is
+# compared on opcode and registers only, because the address is not filled in
+# until link time. That is correct for matching, but it means an UNDEFINED
+# symbol is indistinguishable from a correct reference, and the function
+# reports a full match while being unlinkable.
+#
+# This matters because cc1 emits some calls itself, under names the ROM's own
+# disassembly never uses: sqrtf() becomes an inline sqrt.s plus a NaN-path
+# "jal sqrtf", and a 64-bit divide becomes "__udivdi3". Both needed an alias
+# in linker_scripts/hardcoded_syms.txt before the real build would link.
+UNDEF=$(mips-unknown-linux-gnu-nm -u "$T/y.o" 2>/dev/null | awk '{print $NF}' | sort -u)
+if [ -n "$UNDEF" ]; then
+    KNOWN="$T/known.txt"
+    {
+        # absolute symbols assigned in the hand-written and generated scripts
+        grep -hoE '^[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' linker_scripts/*.txt 2>/dev/null \
+            | tr -d ' ='
+        # everything splat labelled in the disassembly
+        grep -rhoE '^[a-z]*label[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' asm/*.s asm/data/*.s 2>/dev/null \
+            | awk '{print $2}'
+        # and everything already decompiled to C
+        grep -rhoE '^[A-Za-z_][A-Za-z0-9_ \*]*\bfunc_[0-9A-F]+[[:space:]]*\(' src/*.c 2>/dev/null \
+            | grep -oE 'func_[0-9A-F]+'
+    } | sort -u > "$KNOWN"
+    MISSING=""
+    for sym in $UNDEF; do
+        grep -qxF "$sym" "$KNOWN" || MISSING="$MISSING $sym"
+    done
+    if [ -n "$MISSING" ]; then
+        printf '\n\033[31mWILL NOT LINK\033[0m  undefined:%s\n' "$MISSING"
+        echo "  Nothing defines these. If a name looks like a compiler builtin"
+        echo "  (sqrtf, __udivdi3, fmodf) cc1 emitted the call itself and the"
+        echo "  name needs an alias in linker_scripts/hardcoded_syms.txt."
+        echo "  Otherwise it is a typo or a symbol splat never labelled."
+    fi
+fi
+
 rm -rf "$T"
