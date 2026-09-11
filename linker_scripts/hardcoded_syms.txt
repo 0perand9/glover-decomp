@@ -54,3 +54,18 @@ __udivdi3 = 0x801D3B40;
  * bogus ".double 0.0078125...", leaving the real second constant unlabelled.
  * func_80145298 cannot be decompiled without a name for it. */
 D_801060DC = 0x801060DC;
+
+/* "Plat_Plane" -- pooled by func_80182090 (now C, so the string is an
+ * anonymous literal in its .rdata chunk) but also referenced by the still-asm
+ * func_801857D4. The C emits the bytes at this address; the asm needs the
+ * name to resolve to them. */
+D_80108CAC = 0x80108CAC;
+
+/* func_80182090 addresses the level-object array through two bases: the
+ * array head D_802993E8 (indexed [D_801F0198], the slot being configured)
+ * and this alias one element in, indexed [D_801F0198 - 1] after
+ * func_80191640 has advanced the count. The ROM's relocations prove the
+ * second base: %lo values 0x9964/0x9984 = 0x802996E8 + 0x27C/0x29C, with an
+ * explicit "addiu -1" in the index math. Writing it off D_802993E8 folds the
+ * +1/-1 away and shifts both constants by 0x300. */
+D_802996E8 = 0x802996E8;
