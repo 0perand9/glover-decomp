@@ -43,11 +43,37 @@ typedef struct Gfx {
     /* 0x04 */ u32 w1;
 } Gfx;
 
+typedef struct Vec3f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3f;
+
+/* One triangle of the deform mesh. The outer-loop giv advances by 6 bytes,
+ * so the row is an object of its own rather than a flat s16 array; spelling
+ * it as a struct is also what orders the two halves of the element address
+ * the way the ROM has them. */
+typedef struct Tri {
+    /* 0x00 */ s16 v[3];
+} Tri;
+
+typedef struct Mesh {
+    /* 0x00 */ s16    count;
+    /* 0x02 */ u8     pad02[0x2];
+    /* 0x04 */ Vec3f *verts;
+    /* 0x08 */ Tri   *tris;
+    /* 0x0C */ u8     pad0C[0x4];
+    /* 0x10 */ u16   *wave;
+    /* 0x14 */ u16   *base;
+} Mesh;
+
 /* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
  * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
  * other, which is what the union spells. */
 typedef struct Mdl {
-    /* 0x00 */ u8 pad00[0x30];
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ Mesh *unk14;
+    /* 0x18 */ u8    pad18[0x18];
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
 } Mdl;
 
@@ -262,6 +288,10 @@ extern Vec3fG  D_80263AB0;
 extern s32     D_80263ABC;
 extern u8      D_801EC87C;
 extern u8      D_8026A144;
+extern s32     D_801EC8F0;
+extern s32     D_802004E0;
+extern f32     D_801EC8E8;
+extern f32     D_801EC8EC;
 extern u8      D_8025D0B0;
 extern s32     D_801EC870;
 extern Vec3fG  D_80269EC0;
@@ -312,6 +342,7 @@ extern void func_801498CC(void);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
 extern void func_801D2150(void *buf, void *fmt, s32 arg2);
 extern void func_80133900(Actor *a);
+extern f32  func_80149724(f32 phase, f32 arg, s32 table);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -321,6 +352,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_801431AC(void);
 void func_801437E4(Actor *a);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
+void func_80144F0C(Mdl *m);
 s32  func_80145258(Actor *a);
 
 /* Relocation pass over one freshly DMA'd object and its two children.
@@ -714,7 +746,44 @@ void func_801437E4(Actor *a) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80144AF8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80144F0C.s")
+/* Animates a deform mesh: for each triangle and each of its three vertices,
+ * feeds the vertex through the wave table and accumulates the result into
+ * that vertex's u16 pair. D_801EC8F0 selects between the additive "ripple"
+ * pass and the absolute "flow" pass, which rebases each pair off the stored
+ * base pair instead of adding to it. */
+void func_80144F0C(Mdl *m) {
+    u16 *wave;
+    u16 *base;
+    s32 i;
+    s32 j;
+    s32 d;
+    Vec3f *v;
+
+    wave = m->unk14->wave;
+    base = m->unk14->base;
+    if (D_801EC8F0 == 0) {
+        for (i = 0; i < m->unk14->count; i++) {
+            for (j = 0; j < 3; j++) {
+                v = &m->unk14->verts[m->unk14->tris[i].v[j]];
+                d = (s32)(func_80149724(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
+                wave[0] += d;
+                d = (s32)(func_80149724(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
+                wave[1] += d;
+                wave += 2;
+            }
+        }
+    } else {
+        for (i = 0; i < m->unk14->count; i++) {
+            for (j = 0; j < 3; j++) {
+                v = &m->unk14->verts[m->unk14->tris[i].v[j]];
+                wave[0] = (u32)((f32)base[0] + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
+                wave[1] = (u32)((f32)base[1] + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
+                wave += 2;
+                base += 2;
+            }
+        }
+    }
+}
 
 /* Distance test against a per-object threshold. The 0x40-byte frame holds a
  * local array the body never reads -- cc1 still assigns BLKmode locals their
