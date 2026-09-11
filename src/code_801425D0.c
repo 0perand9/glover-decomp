@@ -1,8 +1,30 @@
 #include "common.h"
 
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
- * 0x80145674, -O2 -G0. This object owns no .rodata, so every string, float
- * and double it uses is referenced as an extern symbol. */
+ * 0x80145674, built -O2 -G0 and assembled at -O1.
+ *
+ * This object DOES own a .rodata block, 0x80105F74-0x801060E3, even though
+ * every function below currently reaches it through extern symbols. The ROM
+ * shows the pool: 20.0f, 8.0f, 300.0f, 2^31, 20.0f, a double, 25.0f, then
+ * 1.0f, 1.0f and the double 0.1 -- the first-use order of func_80144F0C
+ * followed by func_80145298, with two undeduplicated repeats and 0.1 landing
+ * at the 4-byte-aligned 0x801060DC. Both are MATCHING_GUIDE's tells for a
+ * pool the period assembler built rather than one cc1 emitted. The boundary
+ * converges: the cluster references an unbroken run of labels from
+ * D_80105F74 to D_801060E0, and nothing outside the cluster references
+ * anything inside that range.
+ *
+ * Three of the six functions still in GLOBAL_ASM are blocked on this, not on
+ * their C. The 2^31 at 0x801060C0 is emitted by cc1 itself to lower a
+ * float->unsigned conversion, so no extern spelling can reproduce it
+ * (func_80144F0C stalls at 209/211 without it). And a li.s is a const_double
+ * rather than a MEM, so it escapes the unconditional call anti-dependence
+ * gcc 2.7's scheduler places on every memory read -- an `extern const f32`
+ * load can never be hoisted above a preceding call however it is spelled,
+ * which costs func_80142A10 a 4-word shift at 329/415. Emitting the block
+ * needs a li.s/li.d pooling rule in tools/fixup_asm.py that does not exist
+ * on this branch, so until it does: keep referencing these constants as
+ * externs, and keep this object at zero .rodata. */
 
 typedef struct Vec4f {
     /* 0x00 */ f32 x;
