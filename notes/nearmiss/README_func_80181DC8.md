@@ -97,6 +97,9 @@ Source shapes tried, all either 103 or worse:
 | separate `u8` result variables | 36 |
 | loads deferred into their channels | 19 |
 | no float temp (u8 straight into the expression) | 12 |
+| `+ 1.0f` instead of `+ 1.0` (still folds to a double) | 103 |
+| one inline helper with a constant direction flag | 36 |
+| the reciprocal held in a shared `f32` variable | 35 |
 
 The `u8` locals are right: channels 2 and 3 read them through
 `andi $v0,$reg,0xFF`, the QImode-pseudo signature, while channel 1 feeds
