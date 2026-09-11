@@ -20,15 +20,14 @@ typedef struct Actor {
 
 typedef struct MeshInfo { s16 numPolys; } MeshInfo;
 
-typedef struct Geom { u8 pad00[0x14]; MeshInfo *unk14; } Geom;
+typedef struct Geom { u8 pad00[0x4]; char name[0x10]; MeshInfo *unk14; } Geom;
 
 typedef struct Holder_80182EB4 { u8 pad00[0xC]; Geom *unk0C; } Holder_80182EB4;
 
-typedef struct PolyInfo { u8 pad00[0x74]; u8 unk74; u8 pad75[3]; } PolyInfo;
+typedef struct PolyInfo { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 typedef struct Actor_80182EB4 { u8 pad000[0x148]; Holder_80182EB4 *unk148; u8 pad14C[0x14]; PolyInfo *unk160; } Actor_80182EB4;
 
-typedef struct Actor_80182F0C { u8 pad000[0xC8]; Holder_80182EB4 *unkC8; u8 pad0CC[0x14]; PolyInfo *unkE0; } Actor_80182F0C;
 
 typedef struct PathPoint {
     /* 0x00 */ f32 x;
@@ -79,6 +78,26 @@ typedef struct Vec4f {
     /* 0x08 */ f32 z;
     /* 0x0C */ f32 w;
 } Vec4f;
+
+typedef struct Actor_80182F0C {
+    /* 0x000 */ struct Actor_80182F0C *next;
+    /* 0x004 */ u8 pad004[0x1C];
+    /* 0x020 */ s16 unk20;
+    /* 0x022 */ u8 pad022[0x3];
+    /* 0x025 */ u8 unk25;
+    /* 0x026 */ u8 pad026[0x2];
+    /* 0x028 */ s32 unk28;
+    /* 0x02C */ u8 pad02C[0x4];
+    /* 0x030 */ f32 unk30;
+    /* 0x034 */ Vec3f unk34;
+    /* 0x040 */ u8 pad040[0x5C];
+    /* 0x09C */ Vec4f unk9C;
+    /* 0x0AC */ u8 pad0AC[0x10];
+    /* 0x0BC */ Vec3f unkBC;
+    /* 0x0C8 */ Holder_80182EB4 *unkC8;
+    /* 0x0CC */ u8 pad0CC[0x14];
+    /* 0x0E0 */ PolyInfo *unkE0;
+} Actor_80182F0C;
 
 typedef struct Mesh {
     /* 0x00 */ u8 pad00[0x14];
@@ -206,24 +225,43 @@ typedef struct Blur {
 } Blur;
 
 typedef struct Plat {
-    /* 0x00 */ u8       unk00[0xC];
-    /* 0x0C */ f32      unk0C;
-    /* 0x10 */ u8       unk10[0x4];
-    /* 0x14 */ s32      unk14;
-    /* 0x18 */ u8       unk18[0x8];
-    /* 0x20 */ struct Plat *unk20;
-    /* 0x24 */ u8       unk24[0x4];
-    /* 0x28 */ Orbit   *unk28;
-    /* 0x2C */ Orbit98 *unk2C;
-    /* 0x30 */ u8       unk30[0x4];
-    /* 0x34 */ Rec40   *unk34;
-    /* 0x38 */ Owner   *unk38;
-    /* 0x3C */ u8       unk3C[0x1C];
-    /* 0x58 */ Blur    *unk58;
-    /* 0x5C */ u8       unk5C[0x4C];
-    /* 0xA8 */ s32      unkA8;
-    /* 0xAC */ u8       unkAC[0x8];
-    /* 0xB4 */ f32      unkB4[3];
+    /* 0x000 */ struct Plat *unk00;
+    /* 0x004 */ u8       pad04[0x8];
+    /* 0x00C */ f32      unk0C;
+    /* 0x010 */ u8       unk10[0x4];
+    /* 0x014 */ s32      unk14;
+    /* 0x018 */ u8       unk18[0x8];
+    /* 0x020 */ struct Plat *unk20;
+    /* 0x024 */ u8       unk24[0x4];
+    /* 0x028 */ Orbit   *unk28;
+    /* 0x02C */ Orbit98 *unk2C;
+    /* 0x030 */ s32      unk30;
+    /* 0x034 */ Rec40   *unk34;
+    /* 0x038 */ Owner   *unk38;
+    /* 0x03C */ s32      unk3C;
+    /* 0x040 */ s32      unk40;
+    /* 0x044 */ u8       pad44[0x14];
+    /* 0x058 */ Blur    *unk58;
+    /* 0x05C */ u8       pad5C[0x24];
+    /* 0x080 */ u8       unk80[0x20];
+    /* 0x0A0 */ s16      unkA0;
+    /* 0x0A2 */ u8       padA2[0x6];
+    /* 0x0A8 */ s32      unkA8;
+    /* 0x0AC */ u8       padAC[0x4];
+    /* 0x0B0 */ f32      unkB0;
+    /* 0x0B4 */ f32      unkB4[3];
+    /* 0x0C0 */ u8       padC0[0x30];
+    /* 0x0F0 */ f32      unkF0;
+    /* 0x0F4 */ u8       padF4[0x28];
+    /* 0x11C */ Vec4f    unk11C;
+    /* 0x12C */ u8       pad12C[0x10];
+    /* 0x13C */ f32      unk13C;
+    /* 0x140 */ f32      unk140;
+    /* 0x144 */ f32      unk144;
+    /* 0x148 */ Model   *unk148;
+    /* 0x14C */ u8       pad14C[0x14];
+    /* 0x160 */ PolyInfo *unk160;
+    /* 0x164 */ u8       pad164[0x1C];
 } Plat;
 
 
@@ -374,9 +412,28 @@ extern void func_80141720(PolyInfo **arg0);
 extern void func_8017CF00(Actor_80188A5C *arg0);
 extern void func_801B922C(void *arg0);
 extern void func_8018E610(Unk82 *arg0);
+typedef struct Vent {
+    /* 0x00 */ u8    pad00[0x8];
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ u8    unk0D;
+    /* 0x0E */ u8    unk0E;
+    /* 0x0F */ u8    unk0F;
+    /* 0x10 */ u16   unk10[6];
+    /* 0x1C */ s16   unk1C[6];
+    /* 0x28 */ u16   unk28;
+    /* 0x2A */ u8    pad2A[0x2];
+    /* 0x2C */ Vec3f unk2C;
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Plat *unk44;
+    /* 0x48 */ u8    unk48[0x1C];
+    /* 0x64 */ Vec3f unk64;
+} Vent;
+
 extern u8 D_80297C10[];
 extern s16 D_801EFD44;
-extern void *D_801EFCE8;
+extern Vent *D_801EFCE8;
 extern UnkFCF0 *D_801EFCF0;
 extern u8 D_80109488[];
 extern u8 D_80109494[];
@@ -435,6 +492,7 @@ void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80183340(s16 arg0, u8 **pp);
+void func_80182090(s32 arg0);
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
@@ -568,7 +626,394 @@ void func_80182018(Actor *actor) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80108B98.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80182090.s")
+typedef struct Node2 {
+    /* 0x00 */ struct Node2 *prev;
+    /* 0x04 */ struct Node2 *next;
+    /* 0x08 */ u8  pad08[0x5];
+    /* 0x0D */ s8  unk0D;
+    /* 0x0E */ u8  pad0E[0x16];
+    /* 0x24 */ Vec3f unk24;
+    /* 0x30 */ u8  pad30[0x20];
+    /* 0x50 */ f32 unk50;
+    /* 0x54 */ u8  unk54[0x24];
+} Node2;
+
+typedef struct Group {
+    /* 0x000 */ struct Group *prev;
+    /* 0x004 */ struct Group *next;
+    /* 0x008 */ struct Node2 *unk08;
+    /* 0x00C */ struct Node2 *unk0C;
+    /* 0x010 */ u8  pad010[0xA8];
+    /* 0x0B8 */ s32 unkB8;
+    /* 0x0BC */ u8  pad0BC[0x4];
+    /* 0x0C0 */ Vec3f unkC0;
+    /* 0x0CC */ f32 unkCC;
+} Group;
+
+typedef struct Shadow {
+    /* 0x00 */ struct Shadow *next;
+    /* 0x04 */ u8 pad04[0x44];
+    /* 0x48 */ Vec3f unk48;
+    /* 0x54 */ u8 pad54[0x8C];
+    /* 0xE0 */ PolyInfo *unkE0;
+} Shadow;
+
+typedef struct Decal {
+    /* 0x00 */ struct Decal *next;
+    /* 0x04 */ u8 pad04[0x4];
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ u8 pad14[0xC];
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ Vec3f unk24;
+} Decal;
+
+typedef struct Unk300 {
+    /* 0x000 */ u8  pad000[0x27C];
+    /* 0x27C */ s32 unk27C;
+    /* 0x280 */ u8  pad280[0x10];
+    /* 0x290 */ f32 unk290[6];
+    /* 0x2A8 */ u8  pad2A8[0x58];
+} Unk300;
+
+typedef struct Unk12 {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u8  pad04[0x8];
+} Unk12;
+
+extern s16    D_80297C12;
+extern s16    D_80297C22;
+extern s32    D_801EFCFC;
+extern s32    D_801EFDD0;
+extern s32    D_802900F0;
+extern s32    D_801F19BC;
+extern s32    D_801F19B8;
+extern s32    D_801EFD00;
+extern s32    D_801EFCF8;
+extern s32    D_8029F9A4;
+extern Vec3f  D_8029F9AC;
+extern Vec3f  D_801EFCCC;
+extern Vec3f  D_801EFCD8;
+extern u8     D_80290430[];
+extern s8     D_801E7530;
+extern s32    D_801F0198;
+extern s32    D_80299398;
+extern Unk300 D_802993E8[];
+extern Unk300 D_802996E8[];
+extern Unk12  D_801EFDE4[];
+extern Actor_80182F0C D_8026A148;
+extern Plat   D_802904D4;
+extern Shadow D_80299290;
+extern Group  D_802993A0;
+extern Decal  D_802AA918;
+
+extern void *func_80152498(s32 arg0);
+extern void  func_8018B3B8(void);
+extern void  func_801B6370(void);
+extern s32   func_801D20F8(u8 *s);
+extern void  func_801785E0(void *arg0, s32 arg1, s32 arg2, void *arg3, s32 arg4);
+extern void  func_801B9164(Vent *vent);
+extern void  func_80179ECC(Plat *plat);
+extern s32   func_80139CA0(char *name);
+extern void  func_80191640(s16 arg0, f32 x, f32 y, f32 z, s16 arg4, f32 arg5);
+extern void  func_80197794(Unk300 *arg0, s32 arg1, s32 arg2);
+extern void  func_801975A8(u8 **pp);
+extern void  func_8019764C(u8 **pp);
+extern void  func_801976F0(u8 **pp);
+extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Vec4f *arg4, s32 arg5);
+extern void  func_801627AC(Actor_80182F0C *actor);
+extern f32   func_8015B524(void *arg0, void *arg1, void *arg2, s32 arg3);
+extern void  func_8018B44C(Group *g);
+extern f32   func_80148E48(Vec3f *a, Vec3f *b);
+
+extern s32 func_801835F4(s16 arg0, u8 **pp);
+extern s32 func_80184814(s16 arg0, u8 **pp);
+extern s32 func_80184FC0(s16 arg0, u8 **pp);
+extern s32 func_80186420(s16 arg0, u8 **pp, Plat *plat);
+extern s32 func_801857D4(s16 arg0, u8 **pp);
+
+void func_80182090(s32 arg0) {
+    s16 sp18[2];
+    u8 *p;
+    s32 sp24;
+    s16 sp28;
+    f32 sp2C;
+    f32 sp30;
+    f32 sp34;
+    f32 sp38;
+    PolyInfo *sp3C;
+    Plat *plat;
+    Group *g;
+    Group *nextG;
+    Actor_80182F0C *actor;
+    Actor_80182F0C *nextActor;
+    Shadow *sh;
+    Decal *dc;
+    Node2 *n;
+    s32 i;
+    s16 op;
+    f32 maxDist;
+    s32 numPolys;
+
+    D_80297C12 = 10000;
+    D_80297C22 = 0;
+    /* The first two bytes of the D_80297C10 block are a counter; the block
+     * is declared u8[] because func_80188A5C indexes bytes off it. */
+    *(s16 *)D_80297C10 = 0;
+    D_801EFCFC = 0;
+    D_801EFDD0 = 0;
+    D_802900F0 = 0;
+    D_801F19BC = 0;
+    D_801F19B8 = 0;
+    if (arg0 == 0x2A && D_801EFD00 >= 0x2A) {
+        D_801EFD00 = arg0;
+    }
+    if (D_801EFD00 == arg0) {
+        D_8029F9AC = D_801EFCD8;
+        D_801EFCF8 = 0;
+        D_801EFCFC = 0;
+    } else if (D_801EFD00 != -1) {
+        D_801EFCFC = 2;
+        D_8029F9AC.x = 0.0f;
+        D_8029F9AC.z = 0.0f;
+        D_801EFCCC.x = 0.0f;
+        D_801EFCCC.z = 0.0f;
+        D_8029F9A4 = 0;
+        D_801EFCF8 = 0;
+        D_8029F9AC.y = -5000.0f;
+        D_801EFCCC.y = -5000.0f;
+    } else {
+        D_801EFCF8 = 1;
+    }
+    if (arg0 == 9) {
+        D_801EFD00 = -1;
+        D_801EFCF8 = 1;
+    }
+
+    p = func_80152498(arg0);
+    for (i = 0; i < 10; i++) {
+        func_8013FBC0(&D_80290430[i * 0x10], 0x10);
+    }
+    func_8018B3B8();
+    func_801B6370();
+    if (p == NULL) {
+        return;
+    }
+    sp3C = (PolyInfo *)p;
+    p = p + 4;
+    func_80139D70(func_801D2150(D_8025D578, "\nParsing landscape file %s\n", p));
+    p += func_801D20F8(p) + 1;
+
+    /* plat is only given a value by the platform opcodes (0x62/0x5D); the
+     * handlers receive whatever it last held, and the script format
+     * guarantees a platform comes before anything that needs one. The ROM
+     * does the same: the register carrying plat is passed uninitialised on
+     * the first iteration. */
+    op = *(u16 *)p;
+    while (op != 0x7D00) {
+        p += 2;
+        if (D_801E7530 == 0xD) {
+            break;
+        }
+        if (!func_801835F4(op, &p) && !func_80183340(op, &p) && !func_80184814(op, &p) &&
+            !func_80184FC0(op, &p) && !func_801852EC(op, &p, plat) &&
+            !func_80186420(op, &p, plat) && !func_80187444(op, &p, plat) &&
+            !func_801877C0(op, &p, plat) && !func_801884A4(op, &p, (Actor_801884A4 *)plat) &&
+            !func_80188A5C(op, &p, (Actor_80188A5C *)plat) && !func_801857D4(op, &p)) {
+        if (op == 0xA2) {
+            D_801EFD44 = 0xA2;
+            D_801EFCE8 = func_8013FCDC(0x70, 1, "Vent");
+            func_801831FC(&D_801EFCE8->unk08, &p, 2);
+            func_801831FC(&D_801EFCE8->unk0A, &p, 2);
+            func_801831FC(sp18, &p, 2);
+            if (sp18[0] != 0) {
+                D_801EFCE8->unk44 = func_8017DBA0(sp18[0]);
+            }
+            func_801831FC(&D_801EFCE8->unk38, &p, 0xC);
+            func_801831FC(&D_801EFCE8->unk2C, &p, 0xC);
+            D_801EFCE8->unk0D = 1;
+            switch (D_801EFCE8->unk08) {
+            case 9:
+                D_801EFCE8->unk0C = 0x18;
+                break;
+            case 0:
+                D_801EFCE8->unk0C = 4;
+                if (D_801EFCE8->unk44 != NULL) {
+                    D_801EFCE8->unk64.x = D_801EFCE8->unk38.x + D_801EFCE8->unk44->unkB4[0];
+                    D_801EFCE8->unk64.y = D_801EFCE8->unk38.y + D_801EFCE8->unk44->unkB4[1];
+                    D_801EFCE8->unk64.z = D_801EFCE8->unk38.z + D_801EFCE8->unk44->unkB4[2];
+                } else {
+                    D_801EFCE8->unk64 = D_801EFCE8->unk38;
+                }
+                func_801785E0(D_801EFCE8->unk48, 0x24, 0x64, &D_801EFCE8->unk64, 0x64);
+                break;
+            case 1:
+            case 2:
+                D_801EFCE8->unk0C = 5;
+                break;
+            case 3:
+                D_801EFCE8->unk0C = 0x11;
+                break;
+            case 4:
+                D_801EFCE8->unk0C = 0x12;
+                break;
+            case 5:
+                D_801EFCE8->unk0C = 0x13;
+                break;
+            case 6:
+                D_801EFCE8->unk0C = 0x14;
+                break;
+            case 7:
+                D_801EFCE8->unk0C = 0x15;
+                break;
+            case 10:
+                D_801EFCE8->unk0C = 0xD;
+                break;
+            }
+            func_801B9164(D_801EFCE8);
+        } else if (op == 0xA3) {
+            func_801831FC(&D_801EFCE8->unk10[D_801EFCE8->unk0F], &p, 2);
+            func_801831FC(&D_801EFCE8->unk1C[D_801EFCE8->unk0F], &p, 2);
+            if (D_801EFCE8->unk0F == 0) {
+                if (D_801EFCE8->unk1C[0] == -1) {
+                    D_801EFCE8->unk0E = 1;
+                }
+                D_801EFCE8->unk28 = D_801EFCE8->unk10[0];
+            }
+            D_801EFCE8->unk0F = D_801EFCE8->unk0F + 1;
+        } else if (op == 0x62) {
+            D_801EFCF4 = 0.0f;
+            D_801EFD44 = 0x62;
+            plat = func_8013FCDC(0x180, 1, "Platform");
+            func_80179ECC(plat);
+            func_80142700((Actor_80183240 *)plat->unk80, 0);
+            func_801831FC(&sp24, &p, 4);
+            func_801831FC(D_80297C18, &p, 8);
+            func_80151FD0(&plat->unk148, sp24, D_80297C18, 1);
+            if (sp24 == func_80139CA0("exitpost.ndo")) {
+                plat->unkB0 = 20.0f;
+                func_80142700((Actor_80183240 *)plat->unk80, 4);
+                func_80133998(plat->unk80, 0, 1, 0, 0);
+                plat->unk13C = plat->unk144 = 1.5f;
+                plat->unk140 = 2.0f;
+            }
+            numPolys = plat->unk148->unk0C->unk14[0];
+            plat->unk160 = func_8013FCDC(numPolys * 0x78, 1, "Plat_Plane");
+            plat->unkA8 = 0x10004;
+            plat->unkA0 = 0x3B;
+            func_8015C840((Actor *)plat->unk80);
+            plat->unk11C = D_801ED3D0;
+            plat->unkF0 = 1.0f;
+        } else if (op == 0x5D) {
+            plat = func_8013FCDC(0x180, 1, "Platform");
+            plat->unk11C = D_801ED3D0;
+            func_80179ECC(plat);
+            plat->unkA0 = 0x3B;
+            plat->unk14 |= 0x80;
+            func_80142700((Actor_80183240 *)plat->unk80, 0);
+            plat->unkF0 = 1.0f;
+        } else if (op == 0x83) {
+            func_801831FC(&sp28, &p, 2);
+            func_801831FC(sp18, &p, 2);
+            func_801831FC(&sp2C, &p, 4);
+            func_801831FC(&sp30, &p, 4);
+            func_801831FC(&sp34, &p, 4);
+            func_801831FC(&sp38, &p, 4);
+            func_80191640(sp28, sp2C, sp30, sp34, sp18[0], sp38);
+            D_802996E8[D_801F0198 - 1].unk290[3] = -1.0f;
+            if (D_801EFDE4[sp28].unk00 & 0x40) {
+                D_80299398 = D_80299398 + 1;
+            }
+        } else if (op == 0xA1) {
+            func_801831FC(D_802993E8[D_801F0198].unk290, &p, 0x18);
+        } else if (op == 0xBA) {
+            D_802996E8[D_801F0198 - 1].unk27C |= 4;
+        } else if (op == 0x84) {
+            func_80197794(&D_802993E8[D_801F0198], 0, 0);
+        } else if (op == 0x9A) {
+            func_801975A8(&p);
+        } else if (op == 0x9B) {
+            func_8019764C(&p);
+        } else if (op == 0x9C) {
+            func_801976F0(&p);
+        }
+        }
+        op = *(u16 *)p;
+    }
+
+    func_80141720(&sp3C);
+    if (D_801E7530 == 0xD) {
+        return;
+    }
+
+    for (actor = D_8026A148.next; actor != &D_8026A148; actor = nextActor) {
+        nextActor = actor->next;
+        if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
+            numPolys = actor->unkC8->unk0C->unk14->numPolys;
+            if (numPolys > 0) {
+                actor->unkE0 = func_8013FCDC(numPolys * 0x78, 1, "Obj_Planes");
+                actor->unk30 = func_801570AC(actor->unkC8->unk0C->unk14, &actor->unk34,
+                                             actor->unkE0, &actor->unkBC, &actor->unk9C,
+                                             actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
+                if (actor->unk20 == 0x3C) {
+                    func_80182F0C(actor, actor->unk25);
+                } else {
+                    func_80141720(&actor->unkE0);
+                }
+            } else {
+                func_80139D70(func_801D2150(D_8025D578, "WARNING - zero poly object %s\n\n",
+                                            actor->unkC8->unk0C->name));
+                func_801627AC(actor);
+            }
+        }
+    }
+
+    for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
+        if (plat->unk14 & 0x20000) {
+            plat->unk14 &= ~0x20000;
+        } else if (plat->unk38 == 0 && plat->unk2C == 0 && plat->unk28 == 0 &&
+                   plat->unk40 == 0 && plat->unk30 == 0 && plat->unk34 == 0 &&
+                   plat->unk3C == 0 && plat->unk20 == 0) {
+            plat->unk14 |= 0x20000;
+        }
+    }
+
+    for (sh = D_80299290.next; sh != &D_80299290; sh = sh->next) {
+        sh->unkE0->unk00 = func_8015B524(&sh->unk48, &sh->unkE0->unk04, &plat, 0);
+    }
+
+    for (g = D_802993A0.next; g != &D_802993A0; g = nextG) {
+        nextG = g->next;
+        if (g->unkB8 == 0) {
+            func_8018B44C(g);
+            func_80141720((PolyInfo **)&g);
+        } else {
+            g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
+            for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
+                g->unkC0.x += n->unk24.x;
+                g->unkC0.y += n->unk24.y;
+                g->unkC0.z += n->unk24.z;
+                if (n->unk0D != 0) {
+                    n->unk50 = func_8015B524(&n->unk24, n->unk54, &plat, 0);
+                }
+            }
+            g->unkC0.x = g->unkC0.x * (1.0f / g->unkB8);
+            g->unkC0.y = g->unkC0.y * (1.0f / g->unkB8);
+            g->unkC0.z = g->unkC0.z * (1.0f / g->unkB8);
+            maxDist = 1.0f;
+            for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
+                f32 d = func_80148E48(&g->unkC0, &n->unk24);
+                if (maxDist < d) {
+                    maxDist = d;
+                }
+            }
+            g->unkCC = maxDist + 30.0f;
+        }
+    }
+
+    for (dc = D_802AA918.next; dc != &D_802AA918; dc = dc->next) {
+        dc->unk20 = func_8015B524(&dc->unk08, &dc->unk24, &plat, 0);
+    }
+}
 
 void func_80182EB4(Actor_80182EB4 *actor, u8 arg1) {
     s32 i;
