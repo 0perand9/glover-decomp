@@ -34,6 +34,13 @@ import sys
 FPCMP = re.compile(r'^\s*c\.[a-z]+\.[sd]\s')
 # bc1t / bc1f -- a branch reading it
 FPBR  = re.compile(r'^\s*bc1[tf]l?\s')
+# An FP multiply followed immediately by another FP multiply always carries a
+# nop between them in this ROM: 114 such pairs, every one separated, zero
+# back-to-back. No other FP pairing ever is -- mul.s->add.s is 415 adjacent
+# and 0 separated, sub.s->mul.s 162/0, mul.s->div.s 89/0. Same evidence shape
+# as the compare/branch rule above, so the period assembler treated
+# multiply->multiply as a hazard and GNU as does not.
+FPMUL = re.compile(r'^\s*mul\.[sd]\s')
 # Directives and comments carry no bytes, so they may sit between the
 # compare and the branch without affecting the hazard.
 SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
@@ -130,12 +137,17 @@ def fixup(src, dst):
     # unneeded -- silently costing one word per FP compare.
     want_nop = set()
     for i, line in enumerate(lines):
-        if not FPCMP.match(line):
+        head = FPCMP.match(line) or FPMUL.match(line)
+        if not head:
             continue
         j = i + 1
         while j < len(lines) and SKIPPABLE.match(lines[j]):
             j += 1
-        if j < len(lines) and FPBR.match(lines[j]):
+        if j >= len(lines):
+            continue
+        if FPCMP.match(line) and FPBR.match(lines[j]):
+            want_nop.add(j)
+        elif FPMUL.match(line) and FPMUL.match(lines[j]):
             want_nop.add(j)
     hazard = []
     for i, line in enumerate(lines):
