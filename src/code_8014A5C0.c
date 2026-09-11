@@ -234,6 +234,27 @@ typedef struct Entry {
     /* 0x60 */ s32 unk60;
 } Entry; /* 0x64 */
 
+/* Shared with src/code_801425D0.c, which owns the fuller view of this object
+ * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
+ * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
+ * the quaternion at unk9C it writes. */
+typedef struct Vec4f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+    /* 0x0C */ f32 w;
+} Vec4f;
+
+typedef struct Actor {
+    /* 0x00 */ u8    pad00[0x3C];
+    /* 0x3C */ f32   unk3C;
+    /* 0x40 */ u8    pad40[0x38];
+    /* 0x78 */ f32   unk78[3];
+    /* 0x84 */ u8    pad84[0x18];
+    /* 0x9C */ Vec4f unk9C;
+    /* 0xAC */ u8    padAC[0x34];
+} Actor; /* 0xE0 */
+
 typedef struct Vec3f {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -272,6 +293,12 @@ extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_8025D0C0;
 extern s32 D_802004E0;
+extern s32 D_801EC818;
+extern s16 D_801EC7DE;
+extern s16 D_801E758C;
+extern u8 *D_80269F3C;
+extern Actor D_8028D7E8;
+extern Actor D_8028D8D8;
 extern s32 D_801ED638;
 /* The camera eye and target. Six separate f32 scalars rather than two Vec3f:
  * as structs, loop-invariant motion hoists the two base addresses into
@@ -334,6 +361,12 @@ extern void func_801C5398(u8 *arg0, f32 *arg1);
 extern f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
 extern void func_80149568(Vec3f *arg0);
 extern f32  func_80147460(f32 y, f32 x);
+extern void func_8013CEEC(void);
+extern void func_8013A284(void);
+extern void func_8013A1F4(void);
+extern void func_8013A6B0(void);
+extern void func_801437E4(Actor *a);
+extern void func_8015C350(Vec4f *arg0, f32 *arg1);
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
@@ -941,7 +974,60 @@ void func_8014CF98(void) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D3AC.s")
+/* Renders the pause/menu view: the HUD flag is cleared for the duration and
+ * restored on the way out.
+ *
+ * Two spellings here are load-bearing and were read back off the ROM.
+ *
+ * The flag is taken through a pointer. With the plain `saved = D_801ED403;
+ * D_801ED403 = 0;` the two accesses are bare-symbol macros, each two words,
+ * and a two-word store cannot fill the jal's delay slot -- the function comes
+ * out 74 instructions with a nop there. The ROM materialises the address once
+ * (`la $v0`) and fills the slot with `sb $zero,0($v0)`, which is what the
+ * pointer gives. The restore is spelled as the symbol again, and that is not
+ * an inconsistency in the recovery: writing `*flag = saved;` keeps the pointer
+ * live across all six calls, costing a second callee-saved register.
+ *
+ * unk3C is assigned separately in each arm of the outer test rather than
+ * through one store after it. The ROM has a single `swc1` ahead of the
+ * `la $s0`, which is a cross-jumped tail: cross-jumping runs after reload, so
+ * the merged store lands in front of the address load that the scheduler had
+ * already placed first in that block. Written as one store after the if/else
+ * the store is in the block from the start, the scheduler ranks the address
+ * load above it (its result feeds the call argument, the store's only
+ * successor is the call itself, an anti-dependence of cost zero), and the two
+ * come out in the opposite order. */
+void func_8014D3AC(void) {
+    u8 *flag;
+    u8 saved;
+    f32 t;
+
+    flag = &D_801ED403;
+    saved = *flag;
+    *flag = 0;
+    func_8013CEEC();
+    D_801EC818 = 1;
+    func_8013A284();
+    func_8013A1F4();
+    func_8013A6B0();
+    if (D_80269F3C != NULL) {
+        func_801437E4(&D_8028D7E8);
+        if (D_801EC7DE >= 0x47) {
+            t = 150.0f;
+            if (D_801E758C < 0x97) {
+                t = D_801E758C;
+            }
+            D_8028D8D8.unk3C = t;
+        } else {
+            D_8028D8D8.unk3C = D_801E758C;
+        }
+        func_801437E4(&D_8028D8D8);
+        D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
+        func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+    }
+    D_801ED403 = saved;
+}
+
 
 void func_8014D4D0(void) {
     func_8012A738(0, 0, 0);
