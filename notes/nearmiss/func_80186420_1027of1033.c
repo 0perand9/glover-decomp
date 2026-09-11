@@ -16,9 +16,11 @@ typedef struct UnkFCF0 {
     /* 0xC8 */ Model *unkC8;
 } UnkFCF0;
 
+typedef union Axes4 { s8 b[4]; s32 w; } Axes4;
+
 typedef struct Orbit98 {
     /* 0x00 */ f32 unk00;
-    /* 0x04 */ s8  unk04[4];
+    /* 0x04 */ Axes4 unk04;
     /* 0x08 */ u8  pad08[0x64];
     /* 0x6C */ f32 unk6C;
 } Orbit98;
@@ -331,7 +333,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk50 = func_8013FCDC(0x24, 1, "Plat_Cat");
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
-            arg2->unk2C->unk04[0] = 1;
+            arg2->unk2C->unk04.b[0] = 1;
         } else {
             func_80139D70(func_801D2150(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
