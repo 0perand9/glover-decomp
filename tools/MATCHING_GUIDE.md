@@ -105,11 +105,14 @@ types. Always cross-check field offsets and types against the disassembly.
   something, make sure it is declared; if it is an SDK macro such as
   `GPACK_RGBA5551`, define it as a `#define` **in your .c file**.
 
-* **Avoid emitting `.rodata`.** A `switch` produces a jump table and FP constants
-  may be pooled; both land in `.rodata`, which duplicates data already present in
-  the ROM and shifts everything after it. If your function needs a jump table,
-  say so in your report -- an if/else chain is usually matchable instead, and if
-  not, the function must wait for infrastructure.
+* **Emit `.rodata` only if the TU owns a block.** A `switch` produces a jump
+  table and a floating literal is pooled; both land in `.rodata`. In a file
+  whose object owns no block those bytes duplicate data already in the ROM and
+  shift everything after it -- say so in your report, an if/else chain is
+  usually matchable instead. In a file that owns one, the opposite holds:
+  write the `switch` and write the literals, because the ROM's bytes have to
+  come from somewhere and the C is now the only source for them. See "Rodata
+  ownership" below for which files are which.
 
 * **Report absorbed fragments.** The splitter cuts functions at internal jump
   targets, so one real function often spans several `.s` files. The harness
@@ -135,6 +138,7 @@ build is re-verified after any change:
 | `sym($reg)` -> use `$at` as scratch | confirmed by disassembly both ways |
 | `div`/`divu` -> explicit check expansion | 81 div-then-branch, 0 branch-then-div |
 | bare-symbol load/store -> explicit `lui`+op | 14 mflo->mult pairs, all 2 apart |
+| `li.s`/`li.d` into `$fN` -> pooled in `.rdata` | func_80181DC8's 17-entry pool matches the emitted macros one for one |
 
 If a function is stuck and the difference is a *register choice* or an *extra
 nop* rather than different instructions, suspect this layer rather than the C.
@@ -263,7 +267,27 @@ Two tells that a block belongs to the period assembler rather than to cc1:
 constants at 4-byte-aligned addresses (cc1 always 8-aligns a double in its
 pool), and several undeduplicated copies of the same value. Both mean the
 original source wrote plain literals and the assembler pooled them in
-first-use order.
+first-use order. fixup_asm now reproduces that pooling, so in a file that owns
+a block those constants are written as ordinary C literals -- `1.0f`, `0.82`.
+Never as `extern`s, and never as a `const` global either: making the constant a
+MEM instead of a CONST_DOUBLE changes its allocno priority and moves it to a
+different callee-saved FP register.
+
+Ordering inside an owned block is decided by the order of units in the .c, and
+the .c must list them ascending by rodata address. Three kinds of unit carry
+bytes: a function pragma carries the rodata splat migrated into its .s, a
+standalone `D_*.s` pragma carries a literal splat could not attribute to one
+function, and a decompiled C function carries whatever cc1 pools for it --
+its strings and jump table in a `.rdata` chunk just ahead of its `.ent`, then
+its floating constants. Splat decides the first two; two knobs in
+linker_scripts/symbol_addrs.txt adjust it when it decides wrong:
+
+* `function_owner:func_XXXXXXXX` forces a literal shared by two functions into
+  that function's chunk. Without it splat emits it standalone, which lands it
+  after the owning function's whole chunk instead of in the middle of it.
+* `force_not_migration:True` keeps a literal out of a function's chunk. Needed
+  when the owning function is already C and refers to the literal as an
+  `extern` -- otherwise the bytes vanish with the pragma.
 
 ## Verification, and what the harness cannot see
 

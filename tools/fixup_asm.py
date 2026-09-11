@@ -27,6 +27,7 @@ Two rewrites:
                                 swc1 $f12, 0xC($fp)
 """
 import re
+import struct
 import sys
 
 # c.cond.fmt -- an FP compare writing the condition flag
@@ -75,6 +76,33 @@ MOVE = re.compile(r'\bmove\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+)')
 DFP_BASE = re.compile(r'^(\s*)(s\.d|l\.d)\s+\$f(\d+),\s*(.+?)\((\$[a-z0-9]+)\)\s*$')
 DFP_SYM = re.compile(r'^(\s*)(s\.d|l\.d)\s+\$f(\d+),\s*([A-Za-z_][A-Za-z0-9_]*)\s*$')
 
+# 6. li.s / li.d into an FP register -> a read-only constant pool
+#
+# cc1 never materialises a floating constant itself; it emits the assembler
+# macro "li.s $f0,2.55e2" and leaves the choice to the assembler. GNU as builds
+# the value in $at and moves it across (lui/mtc1) whenever the low half is zero.
+# The period assembler always appended the value to the object's .rdata and
+# loaded it, which is why these constants exist in the ROM at all.
+#
+# The ROM shows how its pool was built, and the rule is mechanical:
+#   * entries in first-use order, one per li, with no deduplication -- 1.0f and
+#     255.0f each appear three times in func_80181DC8's pool;
+#   * no alignment for a double, which is why two of that pool's doubles sit at
+#     4-aligned addresses where cc1's own pool would have 8-aligned them.
+# Both are the tells MATCHING_GUIDE.md lists for assembler-pooled data.
+#
+# The pool goes just ahead of the function's .ent, after whatever .rdata cc1
+# already emitted there for its string literals: in func_801877C0 the strings
+# come first and the four constants close the block.
+#
+# A file whose object owns no .rodata must not reach here -- the pool would be
+# bytes the ROM has no room for. fixup_asm has no way to know that, so the
+# caller does: only a .c whose translation unit owns a rodata block may use a
+# floating literal.
+LI_FP = re.compile(r'^(\s*)(li\.s|li\.d)\s+\$f(\d+),\s*(\S+)\s*$')
+ENT = re.compile(r'^\s*\.ent\s+(\S+)')
+END = re.compile(r'^\s*\.end\s+(\S+)')
+
 
 def bump(offset):
     """Return the operand text for offset+4, numeric or %lo(sym) form."""
@@ -91,7 +119,7 @@ def bump(offset):
 
 def fixup(src, dst):
     out = []
-    n_move = n_dfp = n_fp = n_sym = n_div = n_bare = 0
+    n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
 
     # Pass 1: insert the MIPS II hazard nop between an FP compare and the
@@ -116,6 +144,62 @@ def fixup(src, dst):
             n_fp += 1
         hazard.append(line)
     lines = hazard
+
+    # Pass 2: give every li.s/li.d a .rdata pool entry, and emit each
+    # function's pool immediately ahead of its .ent.
+    pool_at = {}    # index of a .ent line -> the pool block to print before it
+    li_label = {}   # index of a li line   -> its pool label
+    counter = 0
+    i = 0
+    while i < len(lines):
+        m = ENT.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        name = m.group(1)
+        entries = []
+        j = i + 1
+        while j < len(lines) and not END.match(lines[j]):
+            mm = LI_FP.match(lines[j].rstrip("\n"))
+            if mm:
+                label = "$FP%d" % counter
+                counter += 1
+                li_label[j] = label
+                entries.append((label, mm.group(2), float(mm.group(4))))
+            j += 1
+        if entries:
+            block = ["\t.rdata\n", "\t.align\t2\n"]
+            for label, op, val in entries:
+                block.append("%s:\n" % label)
+                packed = struct.pack(">f" if op == "li.s" else ">d", val)
+                for k in range(0, len(packed), 4):
+                    block.append("\t.word\t0x%08X\n" %
+                                 struct.unpack(">I", packed[k:k + 4])[0])
+            block.append("\t.text\n")
+            pool_at[i] = "".join(block)
+        i = j + 1
+
+    out2 = []
+    for i, line in enumerate(lines):
+        if i in pool_at:
+            out2.append(pool_at[i])
+        if i in li_label:
+            mm = LI_FP.match(line.rstrip("\n"))
+            indent, op, reg, _ = mm.groups()
+            reg = int(reg)
+            label = li_label[i]
+            out2.append("%slui\t$at,%%hi(%s)\n" % (indent, label))
+            if op == "li.s":
+                out2.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg, label))
+            else:
+                # Big-endian: the word at the lower address goes to the odd
+                # register, the same order l.d expands to just above.
+                out2.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg + 1, label))
+                out2.append("%slwc1\t$f%d,%%lo(%s + 0x4)($at)\n" % (indent, reg, label))
+            n_lit += 1
+            continue
+        out2.append(line)
+    lines = out2
 
     for line in lines:
         raw = line.rstrip("\n")
@@ -192,7 +276,7 @@ def fixup(src, dst):
         n_move += k
         out.append(new)
     open(dst, "w").writelines(out)
-    return n_move, n_dfp, n_fp, n_sym, n_div, n_bare
+    return n_move, n_dfp, n_fp, n_sym, n_div, n_bare, n_lit
 
 
 if __name__ == "__main__":
