@@ -1,10 +1,22 @@
 # Translation-unit map from the rcsid stamps
 
-Every source file in this ROM emits the same pair of rcsid strings,
+Every source file **of the game itself** emits the same pair of rcsid strings,
 `$Revision: 1.17 $\0$Revision: 1.49 $\0` (0x24 bytes), into its own `.rodata`
 run. Scanning `baserom.z64` for that pair finds **55** of them, every one
-16-byte aligned. That is a count of the source files, and each stamp bounds one
-file's rodata.
+16-byte aligned, and each stamp bounds one file's rodata.
+
+> **Scope limit — read this before using the table.** An earlier version of
+> this file called 55 "a count of the source files". That is wrong. The stamp
+> comes from a header the game's own sources include and the **N64 SDK
+> libraries do not**, so the table covers `.text` only up to about
+> `0x801BB9AC` and says nothing above it. The last stamp is #50 at ROM
+> `0xCF40`; its first literal at `0x8010BF64` is referenced by
+> `func_801BB9AC`, which is where that file begins. Everything above is
+> library code emitting no stamp at all — and it is a large fraction of
+> `.text`. Use the assert-name oracle below there instead.
+>
+> The SN object-record oracle **also fails in that region**: there is no SN
+> record anywhere between `0x801BB710` and `0x801D3B38`, 96 KB of `.text`.
 
 Generate this table with:
 
@@ -45,6 +57,45 @@ rodata rule independently predicts a boundary. Enumerate them with
 
 Two oracles that agree is what makes a boundary safe to act on. Reference
 closure remains the confirmation of last resort.
+
+## Third oracle, and the strongest: objects name themselves
+
+The SDK libraries call the IRIX `assert()` macro, which has the historical bug
+of quoting its parameter name instead of stringifying it:
+
+    #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
+
+So every object that asserts leaves `"EX\0\0<file>.c\0"` at the head of its
+own rodata run, and `__FILE__` gives the **actual source file name**. That is
+strictly more than either other oracle provides: not just where an object
+begins, but what it is called. `func_801CD578` passes
+`("EX", "sprite.c", 715)`, which is how `src/sprite.c` got its real name
+instead of `src/code_801CC0D0.c`.
+
+In rodata order the run of names reads `env.c`, `reverb.c`, `save.c`,
+`synthesizer.c`, `sprite.c`, `sprawdma.c`, `sirawread.c`, `sirawwrite.c`,
+`sirawdma.c`, `pirawread.c` — the SDK audio and PI/SI libraries. Grep the
+rodata for `\bEX\0` to enumerate them.
+
+## Fourth oracle for the library region: alignment padding
+
+Functions in the library region are only 4-aligned, so a run of `nop`s padding
+*up to* a 16-byte boundary between two functions marks a section start.
+Validated backwards, which is what makes it usable: **there is not one such
+pad inside any of the eleven TUs carved so far**, and the pad at `0x80139D6C`
+ends exactly on `code_80139D70`'s first function.
+
+The two kinds of seam are complementary and distinguishable: in game-source
+territory the seams are *non-zero* SN records (`0x801425C8`, `0x80145678`,
+`0x8018A9C8`); in library territory they are zero padding.
+
+## Correction on enumerating the SN records
+
+`grep 'dlabel D_'` is **not** a correct enumeration — splat only emits a
+`dlabel` for records it has already been told about. The records are non-zero,
+non-code 8- or 12-byte blobs sitting after a `jr $ra` + `nop` and padding to a
+16-byte boundary. Find them by scanning for that shape, not by grepping
+labels.
 
 ## Known carving errors, found by applying the rule backwards
 
