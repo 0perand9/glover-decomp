@@ -78,7 +78,7 @@ emits `li.s`/`li.d` macros (CONST_DOUBLE), the same form the ROM's pool was
 built from, so the constants are not MEMs. Verified by reading the raw cc1
 `.s` before `fixup_asm.py` runs.
 
-Source shapes tried, all either 103 or worse:
+Twenty-two source shapes were measured; none beats 103:
 
 | shape | score |
 |---|---|
@@ -100,6 +100,10 @@ Source shapes tried, all either 103 or worse:
 | `+ 1.0f` instead of `+ 1.0` (still folds to a double) | 103 |
 | one inline helper with a constant direction flag | 36 |
 | the reciprocal held in a shared `f32` variable | 35 |
+| an `s32` temp between the `u8` and the float | 103 |
+| clamp written `if (255.0f < t)` | 103 |
+| the three stores in reverse order | 100 |
+| `(f32)r` in the expression instead of a float temp | 12 |
 
 The `u8` locals are right: channels 2 and 3 read them through
 `andi $v0,$reg,0xFF`, the QImode-pseudo signature, while channel 1 feeds
