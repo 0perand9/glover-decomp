@@ -1,17 +1,39 @@
 #include "common.h"
 
 typedef struct Gfx {
-    u32 w0;
-    u32 w1;
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
 } Gfx;
 
-/* Three circular doubly-linked lists. In each case the ROM's apparently
- * standalone counter (D_80289310, D_8028DA34, D_8028F3C0) sits at
- * head + sizeof(element), i.e. it is a member of the same object as the list
- * head. That is not a cosmetic choice: a plain scalar counter is a non-struct
- * reference, which gcc 2.7 lets float above the neighbouring link stores, and
- * the decrement then lands on the wrong side of them. As a struct member it
- * stays pinned where the ROM has it. */
+/* Texture/bitmap source descriptor handed to func_8014A5C0. */
+typedef struct Src {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E;
+    /* 0x10 */ u8  pad10[8];
+    /* 0x18 */ u16 unk18;
+    /* 0x1A */ u16 unk1A;
+} Src;
+
+/* The 0x44-byte sprite record. D_801ED34C is the template that func_8014A5C0
+ * struct-assigns into each new ObjB. */
+typedef struct Sprite {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ u8  pad08[0x28];
+    /* 0x30 */ u8  unk30;
+    /* 0x31 */ u8  unk31;
+    /* 0x32 */ u8  pad32[0x12];
+} Sprite; /* 0x44 */
+
+/* Three circular doubly-linked lists. In each case the counter splat labelled
+ * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
+ * head + sizeof(element), so it is a member of the same object as the head --
+ * func_8014B03C literally computes addiu $a0,$a1,-0x74 back from one of them.
+ * The distinction is load-bearing, not cosmetic: a plain scalar counter is a
+ * non-struct reference, which gcc 2.7's MEM_IN_STRUCT_P rule lets float above
+ * the neighbouring link stores. As a member it stays where the ROM has it. */
 
 typedef struct ObjA {
     /* 0x00 */ struct ObjA *next;
@@ -23,24 +45,31 @@ typedef struct ObjA {
     /* 0x22 */ u8 pad22[7];
     /* 0x29 */ u8 unk29;
     /* 0x2A */ u8 pad2A[0xE];
-} ObjA; /* size 0x38 */
+} ObjA; /* 0x38 */
 
 typedef struct ListA {
     /* 0x00 */ ObjA head;
     /* 0x38 */ s32 count;
+    /* 0x3C */ s32 unk3C;
+    /* 0x40 */ s32 unk40;
 } ListA;
 
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ u8 pad08[0xC];
+    /* 0x08 */ Src *unk08;
+    /* 0x0C */ u8  pad0C[8];
     /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8 pad16[0xE];
-    /* 0x24 */ u8 unk24[4];
-    /* 0x28 */ u8 pad28[0x44];
+    /* 0x16 */ u8  pad16[0xA];
+    /* 0x20 */ u8  unk20;
+    /* 0x21 */ u8  unk21;
+    /* 0x22 */ u8  unk22;
+    /* 0x23 */ u8  unk23;
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32 unk6C;
-    /* 0x70 */ u8 pad70[4];
-} ObjB; /* size 0x74 */
+    /* 0x70 */ u8  pad70[4];
+} ObjB; /* 0x74 */
 
 typedef struct ListB {
     /* 0x00 */ ObjB head;
@@ -50,14 +79,18 @@ typedef struct ListB {
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
     /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ u8 pad08[0x40];
+    /* 0x08 */ u8  pad08[0x40];
     /* 0x48 */ s32 unk48;
-    /* 0x4C */ u8 pad4C[8];
+    /* 0x4C */ u8  pad4C[8];
     /* 0x54 */ s32 unk54;
-    /* 0x58 */ u8 pad58[8];
+    /* 0x58 */ u8  pad58[8];
     /* 0x60 */ s16 unk60;
-    /* 0x62 */ u8 pad62[0xE];
-} ObjC; /* size 0x70 */
+    /* 0x62 */ u8  pad62[0xA];
+    /* 0x6C */ u8  unk6C;
+    /* 0x6D */ u8  unk6D;
+    /* 0x6E */ u8  unk6E;
+    /* 0x6F */ u8  unk6F;
+} ObjC; /* 0x70 */
 
 typedef struct ListC {
     /* 0x00 */ ObjC head;
@@ -77,19 +110,33 @@ typedef struct Sub {
     /* 0x11 */ u8  pad11[0x4B];
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
-} Sub;
+} Sub; /* 0x60 */
 
-/* 40-entry sprite/HUD slot table. */
-typedef struct EntC {
-    /* 0x00 */ u8  pad00[0x88];
+/* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
+ * arrays -- they are unk88/unk8A of this struct, which splat named after the
+ * nearest label. */
+typedef struct Slot {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  unk20[3];
+    /* 0x23 */ u8  unk23;
+    /* 0x24 */ u8  unk24[0x64];
     /* 0x88 */ s16 unk88;
-    /* 0x8A */ u8  pad8A[6];
-} EntC; /* size 0x90 */
+    /* 0x8A */ s16 unk8A;
+    /* 0x8C */ s32 unk8C;
+} Slot; /* 0x90 */
 
 typedef struct WidgetSub {
     /* 0x00 */ s32 *unk00;
     /* 0x04 */ s16 unk04;
-    /* 0x06 */ u8 pad06[2];
+    /* 0x06 */ u8  pad06[2];
 } WidgetSub;
 
 typedef struct WidgetDesc {
@@ -102,7 +149,7 @@ typedef struct WidgetDesc {
     /* 0x0A */ u16 unk0A;
     /* 0x0C */ u16 unk0C;
     /* 0x0E */ s16 unk0E;
-} WidgetDesc; /* size 0x10 */
+} WidgetDesc; /* 0x10 */
 
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
@@ -124,28 +171,100 @@ extern ListA D_802892D8;
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 extern Sub   D_801E7530[];
-extern EntC  D_8028DCD0[];
+extern Slot  D_8028DCD0[];
+extern Gfx  *D_80202240;
 
-extern Gfx *D_80202240;
-extern u8   D_801ED4A8[];
-extern u8   D_801ED430[];
-extern u8   D_801EC7D9;
-extern u8   D_8025D578[];
-extern u8   D_8010646C[];
+extern Sprite D_801ED34C;
+extern s32 D_801ED628;
+extern u8  D_801ED403;
+extern s16 D_801ED404[];
+extern u8  D_801EC7D2;
+extern u8  D_801EC7D9;
+extern f32 D_8028DCC8;
+extern u8 *D_8025D0C0;
+
+extern Gfx D_801ED558[];
+extern Gfx D_801ED578[];
+extern Gfx D_801ED5E8[];
+extern u8  D_801ED430[];
+extern u8  D_801ED4A8[];
+extern u8  D_801ED4C0[];
+extern u8  D_801ED538[];
+extern u8  D_8028DC88[];
+extern u8  D_8025D578[];
+
+extern char D_80106464[];
+extern char D_8010646C[];
+extern char D_80106548[];
+extern char D_80106554[];
+extern char D_80106564[];
+extern char D_80106574[];
+extern char D_80106580[];
+extern char D_80106588[];
+
+extern u8 D_8028D8CC[];
+extern u8 D_80289394[];
+extern u8 D_8028D7D8[];
+extern u8 D_8028D8D0[];
+extern u8 D_8028D8D4[];
+extern u8 D_8028F3C8[];
 /* D_8028DCF8 is D_8028DCD0 + 0x28; kept under its own name because that is the
  * relocation the ROM uses here. */
-extern u8   D_8028DCF8[];
+extern u8 D_8028DCF8[];
 
 extern void func_80141720(void *arg0);
 extern void func_8012A738(s32 arg0, s32 arg1, s32 arg2);
 extern void func_80139D70(s32 arg0);
+extern s32  func_80139CA0(char *arg0);
 extern s32  func_801D2150(void *buf, void *fmt, ...);
+extern s32  func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 extern s32  func_80147000(s16 arg0);
+extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
+extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
+extern void func_801C5398(u8 *arg0, f32 *arg1);
 
+void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
-void func_8014ED9C(EntC *arg0);
+void func_8014B4A4(ObjC *arg0);
+void func_8014B8F8(ObjA *arg0);
+void func_8014C054(ObjA *arg0);
+void func_8014ED9C(Slot *arg0);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014A5C0.s")
+static __inline s32 ceildiv(s32 n, s32 d) {
+    return n / d + (n % d != 0);
+}
+
+void func_8014A5C0(ObjB *arg0) {
+    char sp10[16];
+    Src *p = arg0->unk08;
+    s32 dw;
+    s32 dh;
+    s32 n;
+
+    dw = 0x20;
+    dh = 0x20;
+    if (p->unk0C >= 0x41) {
+        dw = 0x10;
+    }
+    if (p->unk0C >= 0x81) {
+        dw = 8;
+    }
+    n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
+
+    func_801D2150(sp10, D_80106464, D_801ED628++);
+    arg0->unk24 = func_8013FCDC(n << 4, 1, sp10);
+    arg0->unk22 = 0xFF;
+    arg0->unk21 = 0xFF;
+    arg0->unk20 = 0xFF;
+    arg0->unk23 = 0x7F;
+    arg0->unk28 = D_801ED34C;
+    arg0->unk28.unk30 = p->unk18;
+    arg0->unk28.unk31 = p->unk1A;
+    arg0->unk28.unk04 = p->unk0C;
+    arg0->unk28.unk06 = p->unk0E;
+    arg0->unk6C = 1;
+    func_8014A760(arg0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014A760.s")
 
@@ -182,7 +301,7 @@ void func_8014AA20(ObjC *node) {
 
 void func_8014AAB8(ObjB *node) {
     if (node->next != NULL) {
-        func_80141720(node->unk24);
+        func_80141720(&node->unk24);
         node->prev->next = node->next;
         node->next->prev = node->prev;
         node->next = NULL;
@@ -282,7 +401,42 @@ void func_8014B03C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B110.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B360.s")
+void func_8014B360(void) {
+    ObjC *n;
+
+    if (D_8028F350.count != 0) {
+        {
+            Gfx *g = D_80202240++;
+            g->w0 = 0xE7000000;
+            g->w1 = 0;
+        }
+        {
+            Gfx *g = D_80202240++;
+            g->w0 = 0x06000000;
+            g->w1 = (u32)D_801ED4C0;
+        }
+        {
+            Gfx *g = D_80202240++;
+            g->w0 = 0x06000000;
+            g->w1 = (u32)D_801ED538;
+        }
+
+        for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+            if (n->unk60 != 0 && n->unk48 != 0) {
+                Gfx *g = D_80202240++;
+                g->w0 = 0xFA000000;
+                g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->unk6F;
+                func_8014B4A4(n);
+            }
+        }
+    }
+
+    {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xE7000000;
+        g->w1 = 0;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B4A4.s")
 
@@ -312,7 +466,42 @@ void func_8014B7F0(Widget *self, WidgetDesc *desc, s16 arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014BB90.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014BE1C.s")
+void func_8014BE1C(ObjA *arg0) {
+    f32 sp10[16];
+    ObjA *p;
+
+    D_802892D8.unk40 = 0;
+    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
+    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
+    if (D_801ED403 != 0) {
+        Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+    }
+    func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
+    func_801C5398(D_8028DC88, sp10);
+    if (D_801ED403 != 0) {
+        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
+        { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+    } else {
+        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
+        { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+    }
+    p = arg0;
+    if (D_801EC7D2 != 0) {
+        while (p != &D_802892D8.head) {
+            func_8014C054(p);
+            p = p->next;
+        }
+    } else {
+        while (p != &D_802892D8.head) {
+            func_8014C054(p);
+            if (p->unk29 != 0) {
+                func_8014B8F8(p);
+            }
+            p = p->next;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C054.s")
 
@@ -365,7 +554,29 @@ void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, u16 arg4) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D66C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E760.s")
+void func_8014E760(void) {
+    Slot *p;
+    s32 i;
+
+    for (i = 0; i < 0x28; i++) {
+        p = &D_8028DCD0[i];
+        D_8028DCD0[i].unk88 = 0;
+        D_8028DCD0[i].unk8A = 0;
+        p->unk18 = p->unk1C = 0x400;
+        p->unk0C = 0;
+        p->unk10 = 0;
+        p->unk14 = 1;
+        p->unk23 = 0xFF;
+        p->unk00 = 0;
+    }
+
+    func_8014FCF8(D_8028D8CC, func_80139CA0(D_80106548), 0);
+    func_8014FCF8(D_80289394, func_80139CA0(D_80106554), 0);
+    func_8014FCF8(D_8028D7D8, func_80139CA0(D_80106564), 0);
+    func_8014FCF8(D_8028D8D0, func_80139CA0(D_80106574), 0);
+    func_8014FCF8(D_8028D8D4, func_80139CA0(D_80106580), 0);
+    func_8014FCF8(D_8028F3C8, func_80139CA0(D_80106588), 0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E8B4.s")
 
