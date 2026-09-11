@@ -243,6 +243,44 @@ pointer stores.
 keeps one base register across three float stores; three separate statements
 reload the base each time.
 
+**Read the `-da` dumps instead of guessing; three of them answer three whole
+classes of diff.** `cc1 -da` writes one file per pass beside the input. The
+three that pay for themselves:
+
+- `.lreg` gives every pseudo as `Register N used R times across L insns`, which
+  is exactly the input to local/global-alloc's priority
+  `floor_log2(R) * R * size / L`. When two quantities compete for a register,
+  compute both and the winner is arithmetic, not guesswork.
+- `.loop` is loop.c's whole decision trace: `possible biv, reg N, const = K`,
+  then every giv with its `mult` and `add`, which givs were combined, and what
+  each reduced to. Any "wrong number of loop pointers" or "wrong stride" diff
+  is a lookup in this file.
+- `.rtl`, `.flow` and `.sched` together give generation order before and after
+  scheduling, which is what settles the birth-order tie above.
+
+On `func_80144AF8` both remaining diffs were resolved by reading a dump rather
+than by trying spellings; on `func_80144F0C` the answer came first try after
+~38 blind spellings had failed.
+
+**Lengthening a variable's live range can *win* the register fight, because
+priority divides by live length.** Counter-intuitive but load-bearing: with a
+private counter in four fix-up loops, `.lreg` gave the counter `44 refs / 36
+insns` -> 5*44/36 = 6.1, beating the loop pointer's `14 / 8` -> 3*14/8 = 5.25,
+so the counter took `$v1`. Reusing a counter already live in an enclosing loop
+stretched its range past the crossover and handed `$v1` to the pointer, which
+is what the ROM has. That closed the last 26 words of `func_80144AF8` in one
+edit. So when the ROM puts a *pointer* where you have a *counter*, ask whether
+the original reused an existing loop variable rather than declaring a new one.
+
+**Three stack slots at `0x0/0x4/0x8($sp)` are more likely a local array than
+spills.** A `T *p[3]` local looks exactly like three spilled pointers, but it
+also does something spills cannot: storing through it carries
+`MEM_IN_STRUCT_P`, so it invalidates a *varying* struct load and stops cse
+unifying repeated `x->field` reads. If the ROM reloads a pointer it could
+obviously have kept, and the frame has a suspiciously exact size, look for the
+array before trying to force a spill. Diagnosing this as a spill on
+`func_80144AF8` cost one session; there was no spill.
+
 **A lone `$v1`-for-`$a0` register diff means a call argument was lost.** If
 the only remaining diffs are one pseudo sitting in `$v1` (or any non-arg
 register) where the ROM has `$a0`-`$a3`, with identical opcodes otherwise,
