@@ -136,6 +136,7 @@ def main():
         existing_macros[m.group(1)] = norm(m.group(0))
 
     decls, macros, typedefs, bodies = [], [], [], {}
+    renames = {}
     conflicts = []
     for f in funcs:
         pre, body = split_batch(os.path.join(batchdir, f + ".c"), f)
@@ -164,6 +165,7 @@ def main():
                 text = re.sub(r'\b%s\b' % re.escape(name), newname, text)
                 pre = re.sub(r'\b%s\b' % re.escape(name), newname, pre)
                 body = re.sub(r'\b%s\b' % re.escape(name), newname, body)
+                renames[name] = newname
                 conflicts.append("%s: typedef %s renamed to %s" % (f, name, newname))
                 name = newname
             # Several files in one batch often carry the same helper type. If a
@@ -252,6 +254,16 @@ def main():
         end_of_types = m.end() if m else 0
 
     block = ""
+    # A typedef captured before a later rename still names the old type.
+    # Renaming Holder -> Holder_X after Actor was captured leaves Actor
+    # pointing at the ORIGINAL Holder, which compiles whenever the two
+    # happen to share the fields being used and silently selects the wrong
+    # layout when they do not.
+    for _k, _t in enumerate(typedefs):
+        for _old, _new in renames.items():
+            _t = re.sub(r'(?<![\w.])%s\b' % re.escape(_old), _new, _t)
+        typedefs[_k] = _t
+
     if typedefs:
         block += "\n\n" + "\n\n".join(typedefs)
     if macros:
