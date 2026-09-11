@@ -154,6 +154,12 @@ build/src/code_8014FE88.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # bc1t/bc1f are unfilled, so gas must still not swap branches.
 build/src/code_8015B524.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8015B524.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The object above the SN record at 0x8015C34C. -O2, verified for this object
+# and not inherited from its neighbour below: func_8015C580 keeps the loop
+# counter and the SceneObj pointer in $s0/$s1 across two calls, builds no $fp
+# frame, and fills the delay slots of the recursive tail calls with real work.
+build/src/code_8015C350.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8015C350.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801802E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801802E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet

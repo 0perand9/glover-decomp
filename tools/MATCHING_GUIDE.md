@@ -454,13 +454,30 @@ multiply.
 **sched1 emits two independent adjacent stores in reverse source order.**
 Closed the last 4 words of `func_80189BE8`.
 
-**A bare-symbol global access survives only as a top-level scalar
-`VAR_DECL`.** `memory_address` force-regs every `COMPONENT_REF` on a static
-object, so `obj.field` always materialises the address into a register while a
-plain scalar keeps the `%hi`/`%lo` symbolic form. This is the cleanest way to
-read a declaration off the ROM — and if two functions in one TU need opposite
-answers for the same symbol, that is evidence about the *TU boundary*, not an
-invitation to pick the higher-scoring spelling.
+**The addressing form of a global access reads its declaration off the ROM.**
+Measured directly against `cc1-sn0001 -O2 -G0`, in all three cases:
+
+| declaration | refs per extended basic block | emitted |
+|---|---|---|
+| struct member, any offset incl. 0 | one | `lw $2,SYM+off` (macro → `lui`/`%lo`) |
+| struct member, any offset incl. 0 | two or more | `la $3,SYM+off` then `0($3)` |
+| bare scalar | any number | `lw $2,SYM` / `sw $2,SYM` every time |
+
+An earlier version of this entry said `memory_address` force-regs *every*
+`COMPONENT_REF`, so that `obj.field` "always" materialises the address. That is
+wrong: a member referenced once per block keeps the `%hi`/`%lo` form and is
+indistinguishable from a scalar. The register form is CSE sharing the symbolic
+address, and it needs two references to trigger.
+
+The instruction *count* is the part that cannot be argued with. At offset 0
+with two references, the member form is three words
+(`la $r,SYM` + `lw $d,0($r)`) and the scalar form is four
+(`lui $d,%hi` + `lw $d,%lo` + `la $r,SYM`), so the ROM tells you which
+declaration it was regardless of register naming. And if two functions in one
+TU need opposite answers for the same symbol, that is evidence about the *TU
+boundary*, not an invitation to pick the higher-scoring spelling — see
+`notes/TU_MAP.md` on `D_8028D9C0`, where it settled a boundary against two
+other oracles.
 
 **A store before a branch is unconditionally delay-slot eligible, so you
 cannot stop `reorg` taking it.** MIPS's `define_delay` in `mips.md` requires

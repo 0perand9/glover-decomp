@@ -224,11 +224,6 @@ typedef struct SceneObj {
 
 extern f32 sqrtf(f32);
 
-s32 func_8015C4C8(void);
-void func_8015C580(SceneObj *arg0);
-void func_8015C758(void);
-void func_8015C7C4(Node *arg0);
-void func_8015C840(Node *arg0);
 
 
 /* Forward declarations for functions defined in this file,
@@ -238,12 +233,6 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8015C1D4(Obj *obj);
-void func_8015C350(Quat *arg0, f32 *arg1);
-s32 func_8015C4C8(void);
-void func_8015C580(SceneObj *arg0);
-void func_8015C758(void);
-void func_8015C7C4(Node *arg0);
-void func_8015C840(Node *arg0);
 
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Actor **arg2, Ctx *arg3) {
     Vec3f sp10;
@@ -453,165 +442,5 @@ void func_8015C1D4(Obj *obj) {
             pA[i].y = pB[i].y + obj->unk34.y;
             pA[i].z = pB[i].z + obj->unk34.z;
         }
-    }
-}
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015B524/func_8015C34C.s")
-
-void func_8015C350(Quat *arg0, f32 *arg1) {
-    Quat sp10;
-    Quat sp20;
-    s32 i;
-
-    *arg0 = D_801ED3D0;
-    for (i = 0; i < 3; i++) {
-        if (arg1[D_801EFC80[i]] != 0.0f) {
-            switch (D_801EFC80[i]) {
-            case 0:
-                sp10.x = D_801071E4;
-                sp10.y = 0.0f;
-                sp10.z = 0.0f;
-                break;
-            case 1:
-                sp10.x = 0.0f;
-                sp10.y = D_801071E4;
-                sp10.z = 0.0f;
-                break;
-            case 2:
-                sp10.x = 0.0f;
-                sp10.y = 0.0f;
-                sp10.z = D_801071E4;
-                break;
-            }
-            sp10.w = arg1[D_801EFC80[i]];
-            func_80148C3C(&sp20, &sp10);
-            func_801488C0(arg0, arg0, &sp20);
-        }
-    }
-}
-
-s32 func_8015C4C8(void) {
-    s16 var;
-
-    if (D_8028FBFB == 0 && D_8029F9A4 == D_802902D8) {
-        var = D_802903AC->unk04;
-        if (var == 3 || var == 5) {
-            return 1;
-        }
-        if (var == 11 || var == 12) {
-            return 1;
-        }
-        if (var == 14 || var == 15) {
-            return 1;
-        }
-        if (var == 16 || var == 43) {
-            return 1;
-        }
-        if (var == 33) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-void func_8015C580(SceneObj *arg0) {
-    s32 i;
-    Spr *sp;
-
-    if (arg0->unk28 > 0) {
-        for (i = 0; i < arg0->unk28; i++) {
-            sp = (Spr *)func_8013FCDC(0x38, 1, D_801071E8);
-            sp->unk08 = arg0->unk2C[i].unk00;
-            sp->unk0C = D_801ED3C4;
-            if ((arg0->unk2C[i].unk16 & 8) == 0) {
-                arg0->unk2C[i].unk16 |= 8;
-                if (sp->unk08->unk0C == 0x10) {
-                    arg0->unk2C[i].unk0E = arg0->unk2C[i].unk0E * 2;
-                }
-                if (sp->unk08->unk0E == 0x10) {
-                    arg0->unk2C[i].unk10 = arg0->unk2C[i].unk10 * 2;
-                }
-            }
-            sp->unk1F = 0xFF;
-            sp->unk1E = 0xFF;
-            sp->unk1D = 0xFF;
-            sp->unk20 = 0x80;
-            if (arg0->unk0D < 0xFF) {
-                sp->unk21 = 1;
-            } else {
-                sp->unk21 = 0;
-            }
-            sp->unk22 = -sp->unk08->unk0C / 2;
-            sp->unk23 = -sp->unk08->unk0E / 2;
-            func_8014AC1C(sp, 0);
-            arg0->unk2C[i].unk04 = sp;
-        }
-    }
-    if (arg0->unk34 != 0) {
-        func_8015C580(arg0->unk34);
-    }
-    if (arg0->unk38 != 0) {
-        func_8015C580(arg0->unk38);
-    }
-}
-
-void func_8015C758(void) {
-    D_8026A148.unkE4 = 0;
-    D_8026A148.unk00 = D_8026A148.unk04 = &D_8026A148;
-    D_8026A058.unkE4 = 0;
-    D_8026A058.unk08 = D_8026A058.unk0C = &D_8026A058;
-    D_80269F70.unkE4 = 0;
-    D_80269F70.unk10 = D_80269F70.unk14 = &D_80269F70;
-    D_80269F70.unk18 = 0.0f;
-}
-
-void func_8015C7C4(Node *arg0) {
-    Node *p;
-
-    if (D_80269F70.unkE4 != 0) {
-        for (p = &D_80269F70; p != D_80269F70.unk14; p = p->unk10) {
-            if (arg0->unk18 < p->unk18) {
-                break;
-            }
-        }
-    } else {
-        p = &D_80269F70;
-    }
-    D_80269F70.unkE4 += 1;
-    arg0->unk10 = p;
-    arg0->unk14 = p->unk14;
-    p->unk14->unk10 = arg0;
-    p->unk14 = arg0;
-}
-
-void func_8015C840(Node *arg0) {
-    Node *p;
-    Node *q;
-    SceneObj *o;
-
-    p = D_8026A148.unk00;
-    if (arg0->unk00 == 0) {
-        if ((arg0->unk28 & 4) == 0) {
-            q = D_8026A058.unk08;
-            D_8026A058.unkE4 += 1;
-            arg0->unk08 = q;
-            arg0->unk0C = q->unk0C;
-            q->unk0C->unk08 = arg0;
-            q->unk0C = arg0;
-        }
-        if (arg0->unkC8 != 0) {
-            o = ((Holder *)arg0->unkC8)->unk0C;
-            if ((o->unk32 & 2) != 0) {
-                p = &D_8026A148;
-            }
-            if (o != 0) {
-                func_8015C580(o);
-            }
-        }
-        D_8026A148.unkE4 += 1;
-        arg0->unk00 = p;
-        arg0->unk04 = p->unk04;
-        p->unk04->unk00 = arg0;
-        p->unk04 = arg0;
     }
 }
