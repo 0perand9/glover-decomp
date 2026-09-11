@@ -401,6 +401,40 @@ segments:
       # 0x801CB2D0, 13 instructions.
       - [0xCC2D0, c, copy]
       - [0xCC304, asm, main_after]
+      # libaudio's synthesizer.c (the ALSynth), vram 0x801CB310-0x801CB9A8
+      # (ROM 0xCC310-0xCC9A8), ten functions. The object names itself:
+      # func_801CB8F8 passes ("EX", "synthesizer.c", ...) to the assert
+      # handler at func_801CA030.
+      #
+      # .rodata run: 0x8010C620..0x8010C660. Three per-function pools in
+      # function order -- 1e6/0.5 at 0x8010C620 for func_801CB864, the same
+      # pair again at 0x8010C630 for func_801CB8AC, and the assert pair at
+      # 0x8010C640 for func_801CB8F8, followed by zero padding up to
+      # sprite.c's run at 0x8010C660. The duplicated 1e6/0.5 pair is direct
+      # evidence that cc1 pools constants per function rather than per file.
+      #
+      # Boundary evidence:
+      #  * Both seams are real pads: 12 bytes ending at 0x801CB310 below
+      #    (0x801CB304, which splat calls a function, is that pad) and 8
+      #    bytes at 0x801CB9A8 above.
+      #  * Reference closure holds all three ways. rodata: only
+      #    func_801CB864, func_801CB8AC and func_801CB8F8 reference anything
+      #    in 0x8010C620..0x8010C660, all inside, and no function inside
+      #    references rodata outside it. .data: only D_801F46D0, the shared
+      #    libaudio driver pointer (written from func_801CB190 in the object
+      #    two seams below). .bss: not one reference from any of the ten.
+      #  * Two interior seams are *not* decidable from padding: func_801CB7D0
+      #    and func_801CB9A0 both start flush on 16-byte boundaries. They are
+      #    kept in this TU because every other start in the range is at a
+      #    non-16-aligned address and so is certainly interior, which chains
+      #    func_801CB824/864/8AC/8F8 to func_801CB7D0 and hence to the
+      #    assert that names the file; func_801CB9A0 (two instructions) is
+      #    kept on the same reasoning as reverb.c's func_801CA830. Recorded
+      #    here as the weakest claims in this carve.
+      # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
+      # delay slots filled.
+      - [0xCC310, c, synthesizer]
+      - [0xCC9A8, asm, main_after0b]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
