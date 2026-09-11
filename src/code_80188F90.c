@@ -13,7 +13,7 @@ typedef struct Node {
     /* 0x04 */ struct Node *prev;
     /* 0x08 */ u8 id;
     /* 0x09 */ u8 unk09;
-    /* 0x0A */ u8 unk0A[2];
+    /* 0x0A */ s16 unk0A;
     /* 0x0C */ Vec3 unk0C;
     /* 0x18 */ f32 unk18;
     /* 0x1C */ f32 unk1C;
@@ -40,6 +40,7 @@ typedef struct List {
     /* 0x04 */ Node *tail;
     /* 0x08 */ u8 unk08[0x50];
     /* 0x58 */ s16 count;
+    /* 0x5A */ s16 unk5A;
 } List;
 
 /* Both registries live 8 bytes into a larger header whose address is what the
@@ -74,8 +75,11 @@ extern u8 D_802988BA;
 extern s32 func_801D2150(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 
+f32 sqrtf(f32 x);
+
 void func_80141720(Node **n);
 void func_80189908(Node *n);
+void func_80189A58(Node *n);
 void func_80149568(Vec3 *v);
 f32 func_801496C8(f32 v);
 
@@ -115,7 +119,11 @@ void func_80188FD8(Node *n) {
     }
 }
 
-void func_80189040(Node *n) {
+/* Declared inline, and genuinely inlined into func_8018978C below: that call
+ * site has this whole body open-coded, down to spilling the parameter to its
+ * own stack slot for func_80141720. A non-static "__inline" still emits the
+ * out-of-line copy the rest of the game calls. */
+__inline void func_80189040(Node *n) {
     if (n->next != NULL) {
         n->prev->next = n->next;
         n->next->prev = n->prev;
@@ -189,7 +197,33 @@ void func_801891E4(Tint *t, u8 r, u8 g, u8 b) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189224.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_8018978C.s")
+/* Per-frame update over the whole registry: age each entry out, drop the ones
+ * whose colour has faded to nothing, and re-evaluate the rest. */
+void func_8018978C(void) {
+    Node *n;
+    Node *next;
+
+    D_802991A8.unk5A = 0;
+    for (n = D_802991A8.head; n != (Node *)&D_802991A8; n = next) {
+        next = n->next;
+        if (n->unk0A > 0) {
+            n->unk0A = n->unk0A - 1;
+            if (n->unk0A == 0) {
+                n->tgt.x = n->tgt.y = n->tgt.z = 0.0f;
+            }
+        } else if (n->unk0A == 0) {
+            if (sqrtf(n->cur.x * n->cur.x + n->cur.y * n->cur.y + n->cur.z * n->cur.z) < 1.0f) {
+                func_80189040(n);
+                continue;
+            }
+        }
+        if (n->unk09 == 2) {
+            D_802991A8.unk5A = D_802991A8.unk5A + 1;
+        }
+        func_80189908(n);
+        func_80189A58(n);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189908.s")
 
