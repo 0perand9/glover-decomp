@@ -141,13 +141,41 @@ typedef union Axes4 {
 } Axes4;
 
 typedef struct Orbit98 {
-    /* 0x00 */ u8    unk00[4];
+    /* 0x00 */ f32   unk00;
     /* 0x04 */ Axes4 unk04;
-    /* 0x08 */ u8    unk08[0x30];
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ u16   unk0A;
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ u8    unk0D;
+    /* 0x0E */ u8    unk0E[2];
+    /* 0x10 */ u16   unk10;
+    /* 0x12 */ u8    unk12[2];
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ f32   unk20;
+    /* 0x24 */ f32   unk24;
+    /* 0x28 */ f32   unk28;
+    /* 0x2C */ f32   unk2C;
+    /* 0x30 */ f32   unk30;
+    /* 0x34 */ f32   unk34;
     /* 0x38 */ f32   unk38[3];
-    /* 0x44 */ u8    unk44[0x18];
+    /* 0x44 */ f32   unk44[3];
+    /* 0x50 */ f32   unk50[3];
     /* 0x5C */ f32   unk5C[3];
-    /* 0x68 */ u8    unk68[0x30];
+    /* 0x68 */ u8    unk68[4];
+    /* 0x6C */ f32   unk6C;
+    /* 0x70 */ f32   unk70;
+    /* 0x74 */ f32   unk74;
+    /* 0x78 */ s32   unk78;
+    /* 0x7C */ s32   unk7C;
+    /* 0x80 */ s32   unk80;
+    /* 0x84 */ u16   unk84;
+    /* 0x86 */ u16   unk86;
+    /* 0x88 */ u8    unk88[8];
+    /* 0x90 */ s32   unk90;
+    /* 0x94 */ u16   unk94;
+    /* 0x96 */ u16   unk96;
 } Orbit98;
 
 typedef struct Rec40 {
@@ -167,8 +195,20 @@ typedef struct Rec40 {
     /* 0x34 */ f32 unk34[3];
 } Rec40;
 
+/* The motion-blur trail func_801877C0 hangs off a platform. Only the two
+ * fields it touches are named; the rest is the 0x580 bytes the allocation
+ * asks for. */
+typedef struct Blur {
+    /* 0x000 */ u8  unk000[0x577];
+    /* 0x577 */ u8  unk577;
+    /* 0x578 */ f32 unk578;
+    /* 0x57C */ u8  unk57C[4];
+} Blur;
+
 typedef struct Plat {
-    /* 0x00 */ u8       unk00[0x14];
+    /* 0x00 */ u8       unk00[0xC];
+    /* 0x0C */ f32      unk0C;
+    /* 0x10 */ u8       unk10[0x4];
     /* 0x14 */ s32      unk14;
     /* 0x18 */ u8       unk18[0x8];
     /* 0x20 */ struct Plat *unk20;
@@ -178,7 +218,11 @@ typedef struct Plat {
     /* 0x30 */ u8       unk30[0x4];
     /* 0x34 */ Rec40   *unk34;
     /* 0x38 */ Owner   *unk38;
-    /* 0x3C */ u8       unk3C[0x78];
+    /* 0x3C */ u8       unk3C[0x1C];
+    /* 0x58 */ Blur    *unk58;
+    /* 0x5C */ u8       unk5C[0x4C];
+    /* 0xA8 */ s32      unkA8;
+    /* 0xAC */ u8       unkAC[0x8];
     /* 0xB4 */ f32      unkB4[3];
 } Plat;
 
@@ -364,6 +408,12 @@ extern u8  D_80109278[];
 extern u8  D_801092C0[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
+extern void  func_8013FBC0(void *ptr, s32 size);
+extern f32   func_801494CC(f32 arg0, f32 arg1);
+extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
+extern void  func_801BAF8C(Blur *blur);
+extern void  func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6);
+extern char  D_801090D0[];
 
 
 
@@ -387,6 +437,7 @@ void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg
 s32 func_80183340(s16 arg0, u8 **pp);
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
+s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor);
 s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2);
 
@@ -919,7 +970,275 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_801092C0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801877C0.s")
+s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
+    f32 sp20[9];
+    u16 sp48[8];
+    Vec3f sp58;
+    Vec3f sp68;
+    f32 sp78;
+    f32 sp7C;
+    f32 sp80;
+    f32 sp84;
+    Orbit98 *p;
+    s32 i;
+    s32 j;
+    f32 t;
+
+    if (arg0 == 0xC3) {
+        func_801D211C(sp48, *arg1, 6);
+        *arg1 += 6;
+        arg2->unk2C->unk86 = sp48[0];
+        arg2->unk2C->unk78 = (s16)sp48[1];
+        arg2->unk2C->unk80 = (s16)sp48[1];
+        arg2->unk2C->unk84 = sp48[2];
+        return 1;
+    }
+    if (arg0 == 0xC5) {
+        func_801D211C(sp48, *arg1, 6);
+        *arg1 += 6;
+        arg2->unk2C->unk96 = sp48[0];
+        arg2->unk2C->unk90 = (s16)sp48[1];
+        arg2->unk2C->unk94 = sp48[2];
+        return 1;
+    }
+    if (arg0 == 0x9F) {
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_8013FBC0(arg2->unk2C, 0x98);
+        }
+        func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk70, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk28, *arg1, 4);
+        *arg1 += 4;
+        arg2->unkA8 |= 0x4000;
+        arg2->unk14 |= 0x10000;
+        return 1;
+    }
+    if (arg0 == 0x7C) {
+        func_801D211C(sp48, *arg1, 4);
+        *arg1 += 4;
+        if (arg2->unk2C->unk14 == 0.0f) {
+            arg2->unk2C->unk0C = sp48[0];
+            arg2->unk2C->unk0A = sp48[1];
+            p = arg2->unk2C;
+            p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0));
+        }
+        return 1;
+    }
+    if (arg0 == 0x7D) {
+        if (arg2->unk2C->unk0C == 0) {
+            func_801D211C(&arg2->unk2C->unk0A, *arg1, 2);
+            *arg1 += 2;
+            func_801D211C(&arg2->unk2C->unk14, *arg1, 4);
+            *arg1 += 4;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0));
+        }
+        return 1;
+    }
+    if (arg0 == 0x7E) {
+        func_801D211C(&arg2->unk2C->unk28, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x7F) {
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_8013FBC0(arg2->unk2C, 0x98);
+        }
+        func_801D211C(sp48, *arg1, 2);
+        *arg1 += 2;
+        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
+        func_801D211C((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
+        *arg1 += 4;
+        arg2->unk2C->unk30 = arg2->unk2C->unk38[(s16)sp48[0]];
+        func_801D211C(arg2->unk2C, *arg1, 4);
+        *arg1 += 4;
+        arg2->unk2C->unk6C = 1.0f;
+        return 1;
+    }
+    if (arg0 == 0x80) {
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_8013FBC0(arg2->unk2C, 0x98);
+        }
+        func_801D211C(sp48, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(&sp78, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&sp7C, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&sp80, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&sp84, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(sp20, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&sp48[1], *arg1, 2);
+        *arg1 += 2;
+        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
+        arg2->unk2C->unk38[(s16)sp48[0]] = arg2->unk2C->unk30 = arg2->unk2C->unk5C[(s16)sp48[0]] = sp80;
+        if (sp78 > 0.0f) {
+            arg2->unk2C->unk68[(s16)sp48[0]] = 1;
+        }
+        arg2->unk14 |= 0x10;
+        arg2->unk2C->unk6C = sp20[0];
+        arg2->unk2C->unk1C = sp78;
+        arg2->unk2C->unk28 = sp7C;
+        arg2->unk2C->unk2C = sp84;
+        arg2->unk2C->unk70 = (s16)sp48[1];
+        arg2->unk2C->unk10 |= 3;
+        return 1;
+    }
+    if (arg0 == 0x81) {
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_8013FBC0(arg2->unk2C, 0x98);
+        }
+        func_801D211C(sp48, *arg1, 2);
+        *arg1 += 2;
+        func_801D211C(&sp78, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk28, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk24, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk2C, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk70, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&arg2->unk2C->unk10, *arg1, 2);
+        *arg1 += 2;
+        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
+        if (sp78 > 0.0f) {
+            arg2->unk2C->unk68[(s16)sp48[0]] = 1;
+        }
+        arg2->unk14 |= 0x10;
+        arg2->unk2C->unk1C = sp78;
+        return 1;
+    }
+    if (arg0 == 0x60) {
+        if (arg2 != NULL) {
+            if (arg2->unk2C == NULL) {
+                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            } else {
+                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_8013FBC0(arg2->unk2C, 0x98);
+            }
+            arg2->unk2C->unk04.b[1] = 1;
+            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            *arg1 += 4;
+            arg2->unk14 |= 0x400;
+            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            *arg1 += 4;
+            arg2->unk2C->unk68[1] = 1;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 0x61) {
+        if (arg2 != NULL) {
+            if (arg2->unk2C == NULL) {
+                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            } else {
+                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_8013FBC0(arg2->unk2C, 0x98);
+            }
+            arg2->unk2C->unk04.b[1] = 1;
+            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            *arg1 += 4;
+            arg2->unk14 |= 0x800;
+            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            *arg1 += 4;
+            arg2->unk2C->unk68[1] = 1;
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
+        }
+        return 1;
+    }
+    if (arg0 == 0x70) {
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+        } else {
+            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_8013FBC0(arg2->unk2C, 0x98);
+        }
+        func_801D211C(sp48, *arg1, 2);
+        *arg1 += 2;
+        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
+        func_801D211C((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
+        *arg1 += 4;
+        arg2->unk2C->unk30 = arg2->unk2C->unk38[(s16)sp48[0]];
+        func_801D211C(&arg2->unk2C->unk18, *arg1, 4);
+        *arg1 += 4;
+        arg2->unk2C->unk6C = 1.0f;
+        func_801D211C(sp20, *arg1, 4);
+        *arg1 += 4;
+        func_801D211C(&sp48[1], *arg1, 2);
+        *arg1 += 2;
+        for (i = 0; i < (s16)sp48[1]; i++) {
+            for (j = 0; j < 3; j++) {
+                arg2->unk2C->unk50[j] -= func_801494CC(arg2->unk2C->unk38[j], 0.0f) / arg2->unk2C->unk18;
+                arg2->unk2C->unk38[j] += arg2->unk2C->unk50[j];
+                arg2->unk2C->unk38[j] = func_801496C8(arg2->unk2C->unk38[j]);
+                t = arg2->unk2C->unk50[j];
+                if (t > 0.0f) {
+                } else {
+                    t = -t;
+                }
+                if (t <= 0.0005) {
+                    arg2->unk2C->unk50[j] = 0.0f;
+                }
+            }
+        }
+        sp58.x = 0.0f;
+        sp58.y = -arg2->unk0C;
+        sp58.z = 0.0f;
+        func_8014915C(&sp58, &sp58, arg2->unk2C->unk30, ((s8 *)sp48)[1]);
+        sp68 = sp58;
+        sp68.x = sp68.x * 0.82;
+        sp68.y = sp68.y * 0.82;
+        sp68.z = sp68.z * 0.82;
+        sp58.x += arg2->unkB4[0];
+        sp58.y += arg2->unkB4[1];
+        sp58.z += arg2->unkB4[2];
+        sp68.x += arg2->unkB4[0];
+        sp68.y += arg2->unkB4[1];
+        sp68.z += arg2->unkB4[2];
+        if (sp20[0] != 0.0f) {
+            arg2->unk58 = func_8013FCDC(0x580, 1, "Blur");
+            arg2->unk58->unk578 = sp20[0];
+            func_801BAF8C(arg2->unk58);
+            func_801BA644(arg2->unk58, &sp58, &sp68, 0xFF, 0, 0x14, 0x14);
+            arg2->unk58->unk577 = 0xFF;
+        }
+        return 1;
+    }
+    if (arg0 == 0x78) {
+        func_801D211C(&arg2->unk2C->unk08, *arg1, 2);
+        *arg1 += 2;
+        return 1;
+    }
+    return 0;
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/D_80109420.s")
 
