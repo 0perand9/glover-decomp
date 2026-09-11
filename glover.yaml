@@ -396,6 +396,27 @@ segments:
       # real work (the $ra spill, and the -1 return value).
       - [0xD0410, c, sirawread]
       - [0xD04A0, asm, main_after2b]
+      # si/sirawwrite.c: one function, __osSiRawWriteIo, vram
+      # 0x801CF4C0-0x801CF52C (ROM 0xD04C0-0xD052C). Names itself via
+      # ("EX", "sirawwrite.c", 52) at 0x801CF4E0; its rodata run is ROM
+      # 0xD6B0..0xD6C4 (vram 0x8010C6B0), 17 bytes, referenced from nowhere
+      # else in the ROM. The 12 bytes from 0xD6C4 to 0xD6D0 are *not* part
+      # of it -- they hold the uninitialised text "_p__winminor" left in the
+      # linker's own buffer, the rodata analogue of the SN object records
+      # that mark seams in .text lower down. That garbage is inter-section
+      # padding, which is what independently confirms 0x8010C6B0 and
+      # 0x8010C6D0 as rodata section starts here.
+      # Boundaries in .text: the 8-byte pad ending at 0x801CF4C0 below and
+      # the 4-byte pad at 0x801CF52C above, both landing on 16-byte
+      # boundaries in a region where functions are only 4-aligned.
+      # Reference closure holds all three ways: the only rodata is the
+      # object's own assert pair, and there is no .data or .bss reference at
+      # all -- only the SI register block and the 0xA0000000 cache mapping.
+      # -O2: no $fp frame, both arguments live in $s0/$s1 across the calls,
+      # delay slots filled (including an annulled bnel carrying the -1
+      # return).
+      - [0xD04C0, c, sirawwrite]
+      - [0xD052C, asm, main_after2c]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.
