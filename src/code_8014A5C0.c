@@ -284,6 +284,22 @@ static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
 }
 
+/* This object owns ROM 0x7434..0x75F4 of .rodata, so every byte of that run has
+ * to be emitted from this file, in ascending rodata address order. Three kinds
+ * of unit carry bytes: a function pragma carries the literals splat migrated
+ * into its .s, a decompiled function carries whatever cc1 pools for it, and a
+ * standalone D_*.s pragma carries what neither can. These three are the third
+ * kind -- the object's own unreferenced 12-byte build stamp and "$Revision:"
+ * rcsid pair that open the run, and the two strings whose only referents
+ * (func_8014A5C0 and func_8014AB20) are already C and name them as externs.
+ * Note splat only writes a standalone D_*.s if this file already names it in a
+ * pragma, so these lines have to exist before the split that produces them. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106434.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106464.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_8010646C.s")
+
 void func_8014A5C0(ObjB *arg0) {
     char sp10[16];
     Src *p = arg0->unk08;
@@ -766,6 +782,22 @@ void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, u16 arg4) {
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D66C.s")
+
+/* The six texture-bank filenames, sitting in the run between func_8014D66C's
+ * literals and func_8014E8B4's. Their only referent is func_8014E760 below,
+ * which is already C, so they are standalone pragmas for the same reason as the
+ * three at the head of the file. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106548.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106554.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106564.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106574.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106580.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106588.s")
 
 void func_8014E760(void) {
     Slot *p;
