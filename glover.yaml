@@ -107,6 +107,34 @@ segments:
       # main thread, which runs the subsystem init sequence.
       - [0x03AD70, c, code_80139D70]
       - [0x040BB8, asm, main1b]
+      # Model/actor asset-loading cluster: 12 contiguous functions,
+      # vram 0x801425D0-0x80145674. Boundary derived, not guessed:
+      #   * Lower seam: every function from 0x8013FBC0 up to and including the
+      #     one ending at 0x801425C8 builds an $fp frame (-O0). From 0x801425D0
+      #     onwards not one function touches $fp, values live in $s0-$s7 and
+      #     $f20+ across calls and delay slots are filled (-O2). A different
+      #     optimisation level cannot be the same object. The 8 bytes at
+      #     0x801425C8 that splat calls "func_801425C8" are the .text alignment
+      #     padding that puts the next object on a 16-byte boundary; they stay
+      #     in main1b.
+      #   * Upper seam: the already-established code_80145680 object. The last
+      #     function ends at 0x80145674 and the 12 bytes to 0x80145680 are
+      #     again 16-byte alignment padding, so the seam is real.
+      #   * Rodata check: the 12 functions reference 0x80105F74-0x801060E0 and
+      #     nothing anywhere else in the ROM references into that range, so the
+      #     set is closed under the rodata rule.
+      # Carved WITHOUT a .rodata subsegment -- the object must emit no rodata,
+      # so strings and floats are referenced as externs. No function in the
+      # range contains a jump table, so nothing is blocked by that.
+      - [0x0435D0, c, code_801425D0]
+      # The 8 bytes at 0x046678 are the SN object-seam marker between this TU
+      # and code_80145680, the same kind of record as the one at 0x0435C8 that
+      # marks this TU's lower seam. They must live in an asm segment: splat
+      # silently DROPS a trailing data symbol that falls at the end of a `c`
+      # segment (it emits one .s per function into asm/nonmatchings and data
+      # blobs are not functions), which cost exactly these 8 bytes and shifted
+      # every later symbol down by 8.
+      - [0x046678, asm, main1b2]
       - [0x046680, c, code_80145680]
       - [0x047FF4, asm, main2]
       # Level/render subsystem: 19 functions, ~26KB. Called directly from the
