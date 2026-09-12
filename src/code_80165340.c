@@ -14,6 +14,18 @@
  * is how cc1 multiplies by 45; a 45-byte row is what makes arg0 the row. */
 extern u8 D_801EEC44[][45];
 
+typedef struct Sub {
+    /* 0x00 */ u8  pad00[0x70];
+    /* 0x70 */ f32 unk70;
+} Sub;
+
+typedef struct Top {
+    /* 0x000 */ u8   pad000[0x178];
+    /* 0x178 */ Sub *unk178;
+} Top;
+
+extern Top *D_802903B0;
+
 u8 func_80165340(s32 arg0, s32 arg1) {
     return D_801EEC44[arg0][arg1];
 }
@@ -68,7 +80,16 @@ u8 func_80165340(s32 arg0, s32 arg1) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176AFC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176C3C.s")
+/* The `&&` is the ROM's own shape, not a stylistic choice: the "false" value
+ * is materialised in the `beqz` delay slot, which is what short-circuit
+ * evaluation of a boolean-valued expression produces.  The 0.0f comparand
+ * comes from `mtc1 $zero` rather than from a pool literal, which is how cc1
+ * spells the float constant zero. */
+s32 func_80176C3C(void) {
+    Sub *s = D_802903B0->unk178;
+
+    return (s != NULL) && (s->unk70 != 0.0f);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176C70.s")
 

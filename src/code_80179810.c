@@ -53,7 +53,18 @@ void func_80179EAC(void) {
     D_802904D0.sentinel.prev = D_802904D0.sentinel.next = &D_802904D0.sentinel;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179ECC.s")
+/* Insert at the head.  `&sentinel` is reached as `&count + 4` -- the single
+ * `addiu $v1,$v1,4` after the count store -- which is the related-value
+ * evidence that the count and the sentinel are one object. */
+void func_80179ECC(NodeS *n) {
+    if (n->prev == NULL) {
+        D_802904D0.count++;
+        n->prev = &D_802904D0.sentinel;
+        n->next = D_802904D0.sentinel.next;
+        D_802904D0.sentinel.next->prev = n;
+        D_802904D0.sentinel.next = n;
+    }
+}
 
 /* The test reuses the loaded `n->prev` as the value stored one instruction
  * later, which is why the guard is on prev rather than on next. */
