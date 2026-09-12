@@ -550,6 +550,29 @@ checkout and cannot disturb the others. The brief must contain:
 
 Agents may spawn their own subagents; that works well, one per function.
 
+## Do not re-split the shared tree while agents are live
+
+The driver's own merge routine -- `rm -rf asm build`, re-split, `make verify`
+-- regenerates `asm/` in the primary checkout. An agent worktree that
+SYMLINKS the primary's `asm/` instead of carrying its own then has the rug
+pulled out mid-run, and the failure does not look like a shared-state
+problem: it presents as a duplicate-symbol link error, a pragma whose `.s` has
+vanished, or an unaccountable byte mismatch. One agent lost time this way and
+saw `pad_801802D8.s.o` start colliding with `code_8017F25C.c.o`, purely
+because the regenerated `asm/` came from a yaml newer than its worktree held.
+
+So:
+
+- **Each agent makes its own split inside its own worktree** and verifies from
+  that. Say so in the dispatch. `PYTHON=../.venv/bin/python` in the Makefile
+  is relative to the PRIMARY checkout and must be overridden in a worktree.
+- **An agent that edits `glover.yaml` must keep its splits local**, because its
+  re-splits break the others the same way.
+- The driver should batch merges rather than re-splitting once per branch, and
+  when several branches are queued, merge them all and verify once.
+
+This cost real agent time and was entirely self-inflicted.
+
 ## Merging
 
 Never fast-forward blindly. The procedure, in order:
