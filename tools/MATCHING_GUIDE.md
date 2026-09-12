@@ -808,15 +808,28 @@ typing those as narrow fields will mis-size every struct in the file.
 plain one-case switch.** `beql $a1,$v0,+1` guarding a single store needs no
 source trickery; do not go looking for a construct to explain it.
 
-**Published SDK signatures are a guide, not evidence — check the polarity.**
-`sprawdma.c`'s direction test is *inverted* relative to the documented
-`__osSpRawStartDma`: the fall-through arm of `bnez` ORs in `0xC`, so
-`direction == 0` selects `SP_WR_LEN`, not `SP_RD_LEN`. `sirawdma.c` is the same
-(`direction == 0` selects `SI_PIF_ADDR_RD64B`). Writing the SDK's polarity
-produces the wrong branch layout. SDK knowledge has now misled three times in
-this region — twice on which object a function lives in, once on polarity —
-while being genuinely useful for register maps and call shapes. Use it to read
-faster; let the disassembly decide, and say in a comment which you did.
+**Published SDK signatures are a guide — but check them against *source*, not
+against prose or your own expectation.** This entry previously claimed that
+this ROM's `sprawdma.c` had its direction test *inverted* relative to the
+documented `__osSpRawStartDma`, with `direction == 0` selecting `SP_WR_LEN`
+rather than `SP_RD_LEN`. **That was wrong.** libreultra's actual source does
+exactly what this ROM does:
+
+    if (direction == OS_READ)
+        IO_WRITE(SP_WR_LEN_REG, size - 1);
+
+`OS_READ` is 0, and writing the SP's *write*-length register is how you make
+the RSP read. The claim came from comparing against a mental model of what
+`OS_READ` ought to mean. Nothing was inverted, and an agent nearly wrote the
+wrong branch layout to "correct" it.
+
+**There is a matching decompilation of libultra**, `n64decomp/libreultra`,
+whose `src/io/` carries the same filenames this ROM's assert strings give.
+Consult it before reasoning about any SDK object. Where it and the ROM
+disagree, the ROM wins and the difference gets documented — but on the four
+`libultra/io` objects checked here there was **no structural difference at
+all**, only that Glover linked an assert-enabled build where libreultra
+decompiled an NDEBUG one.
 
 **A free-list pop needs the long spelling.**
 `ALLink *node = NULL; if (h != NULL) { node = h; … } return node;` gives the
