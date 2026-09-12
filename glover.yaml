@@ -767,6 +767,18 @@ segments:
       # $f20+ and held across calls, and delay slots carry real work.
       - [0xCA300, c, libaudio/env]
       - [0xCAD00, asm, main1f1b]
+      - [0xCB038, asm, pad_801CA038]
+      # libaudio's filter.c: alFilterNew alone, vram 0x801CA040-0x801CA05C
+      # (ROM 0xCB040-0xCB05C). Seven instructions installing a filter's
+      # (handler, setParam) pair and its type into the shared ALFilter header,
+      # which is what every *New constructor in drvrnew.c calls it for.
+      # Boundaries: both seams are real pads -- 8 bytes ending at 0x801CA040
+      # below and 4 bytes at 0x801CA05C above, where functions in this region
+      # are only 4-aligned. No .rodata, .data or .bss of its own, so the file
+      # name comes from the reference decompilations rather than from the ROM.
+      - [0xCB040, c, libaudio/filter]
+      - [0xCB05C, asm, pad_801CA05C]
+      - [0xCB060, asm, main1f1b2]
       # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
       # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
       # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at
