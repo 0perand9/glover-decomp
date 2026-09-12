@@ -38,6 +38,26 @@
  * entry and the object still emits zero bytes of .rodata.  Run 45 will have to
  * be carved as a subsegment the first time a function here needs cc1 to pool a
  * literal of its own.
+ *
+ * WHAT BLOCKS THE REST OF THIS FILE IS RODATA OWNERSHIP, and it is now
+ * quantified rather than anticipated.  Referencing a pooled f32 as an extern
+ * works and five matched functions here do it.  A pooled DOUBLE cannot be
+ * referenced at all: every one of them sits at an address 4 mod 8 -- which is
+ * MATCHING_GUIDE.md's own tell that the period ASSEMBLER pooled it from a
+ * plain source literal rather than cc1 pooling it 8-aligned -- and splat has
+ * labelled only the f32 four bytes below, so the ROM's
+ * `lwc1 $f5,%lo(D_xxxx+4)` / `lwc1 $f4,%lo(D_yyyy)` pair has no symbol to
+ * name.  Across the two TUs there are 113 distinct pooled doubles and NOT ONE
+ * has a label at its own address.
+ *
+ * Counted per function: of the 37 still-pragma'd functions in these two
+ * objects, 24 load a pooled double and one more (func_801B1498) needs a jump
+ * table.  So carving runs 45 and 46 as .rodata subsegments -- which
+ * notes/MAIN1F_CARVE.md calls mechanical and deliberately left undone -- is
+ * the single change that unblocks two thirds of what is left.  Once the run is
+ * owned, those constants are written as ordinary C literals and fixup_asm
+ * reproduces the assembler's first-use pooling; the 4-mod-8 alignment is the
+ * evidence that that is what the original source did.
  */
 
 #include "common.h"
