@@ -789,3 +789,13 @@ D_80101658 = 0x80101658; // function_owner:func_8012643C
 // the ASSEMBLER pooled the constant, since cc1 always 8-aligns its own.
 D_80101660 = 0x80101660; // function_owner:func_8012643C
 D_80101728 = 0x80101728; // function_owner:func_8012860C
+
+// src/code_8011C7F0.c -- the (0.0, 600.0, 900.0) vector at 0x801E7630 that
+// func_8012519C hands to func_801490AC. splat emits no label here because
+// nothing relocates against the base: the ROM materialises %lo(D_801E7634),
+// the vector.y member, and derives the base as $s0 - 4. Declaring it lets the
+// source name the object it plainly is, and %lo(D_801E7630 + 4) assembles
+// identically to %lo(D_801E7634), so no byte moves. It is a separate object
+// from the bare f32 at 0x801E762C, which func_80125040 reaches with the fully
+// symbolic form at all six of its references.
+D_801E7630 = 0x801E7630;

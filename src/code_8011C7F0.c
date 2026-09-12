@@ -164,7 +164,30 @@ void func_801456DC(void);
 void func_801627AC(void *obj);
 void func_8013FC38(void *base, s32 size);
 extern Fog   D_801ED400;
-extern s16   D_801E753C;
+/* A current/target halfword pair, not a lone s16. The ROM proves BOTH
+ * members: func_80122F9C materialises the address once into a register and
+ * then reaches +0 three times and +2 twice through it, which a bare scalar
+ * cannot produce -- DECL_RTL is already (mem (symbol_ref)) so no pseudo ever
+ * exists and every reference costs its own lui, 18/67. This is a genuine
+ * two-field aggregate the codegen forces, not a one-field wrapper: the
+ * forbidden move is inventing a wrapper around a single scalar, and here the
+ * second member is referenced in the ROM. The other uses in this file, and
+ * func_8014D3AC's two D_801E758C reads in src/code_8014A5C0.c, are one
+ * reference per extended basic block, where member and scalar are
+ * byte-identical -- so nothing already matching is contradicted. A
+ * two-element s16 array scores the same 67/67; the codegen does not
+ * discriminate array-element from struct-member here, and cur/target is the
+ * reading the arithmetic supports. */
+typedef struct Fade {
+    /* 0x00 */ s16 cur;
+    /* 0x02 */ s16 target;
+} Fade;
+
+extern Fade  D_801E753C;
+extern Fade  D_801E758C;
+extern s32   D_801E7610;
+extern s32   D_801E7614;
+extern s16   D_8028D80E;
 
 /* Unlinks the node, destroys its payload and frees it. Declared `void *` here
  * exactly as src/code_8014A5C0.c declares it, because this object passes it
@@ -425,8 +448,6 @@ void func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
                    s32 arg8, void *text, s32 arg10);
 
 typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
-/* Three words, as src/code_8015C350.c declares the same symbol. */
-typedef struct Vec3  { s32 unk00; s32 unk04; s32 unk08; } Vec3;
 
 /* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
  * holds {0x0A,0x28,0x1388}, {0x05,0x32,0x2710}, {0x03,0x3C,0x3A98}, {0,0,0}.
@@ -443,7 +464,13 @@ extern Difficulty D_801E7500[];
 extern Vec3f D_801EFCD8;   /* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
-extern Vec3  D_801ED3C4;
+/* Float members here, where src/code_8015C350.c calls the same symbol a
+ * three-word `Vec3` and copies it into a field of that type. The bytes cannot
+ * discriminate: the object is all zeros and a 12-byte struct copy is the same
+ * integer lw/sw pair either way. func_8011C870 below copies it into
+ * D_802978E8's leading vector and then writes that vector's .y with `swc1`,
+ * so within this object the members are floats. */
+extern Vec3f D_801ED3C4;
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
 extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
@@ -468,8 +495,44 @@ void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). */
-void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3 *arg4,
+void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4,
                    s32 arg5, s32 arg6);
+
+/* The title-screen camera: a leading position vector, then three floats
+ * func_80180B78 also reaches with lwc1/swc1. Whether 0xC/0x10/0x14 are
+ * members of this object or three separate f32 scalars is NOT decided by the
+ * bytes -- %lo(sym+0xC) and %lo(sym_plus_C) assemble identically. */
+typedef struct Cam {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ f32   unk0C;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+} Cam;
+
+extern Cam   D_802978E8;
+extern u8    D_801EC7EA;
+/* The vector at 0x801E7630 is (0.0, 600.0, 900.0) in main_data and is a
+ * SEPARATE object from the bare f32 at 0x801E762C: func_80125040 reaches
+ * 0x801E762C with the fully symbolic lui/%lo form at all six of its
+ * references, which a struct member sharing an address pseudo could not do.
+ * splat emits no label at 0x801E7630 because nothing relocates against the
+ * base -- the ROM materialises %lo(D_801E7634) and derives the base as
+ * $s0 - 4 -- so it is declared in linker_scripts/symbol_addrs.txt.
+ * %lo(D_801E7630 + 4) and %lo(D_801E7634) assemble identically. */
+extern Vec3f D_801E7630;
+extern Vec3f D_801E763C;
+extern f32   D_801E7648;
+extern Vec3f D_801F83FC;
+extern Vec3f D_801F8408;
+extern u8    D_801E7541;
+extern s16   D_801E753E;
+extern s32   D_801E746C;
+/* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
+extern s32   D_80000300;
+extern s32   D_80290198;
+extern u8    D_801EC7D2;
+
+void func_80141874(void);
 
 extern Asset *D_80297900;
 extern Asset *D_80297904;
@@ -606,7 +669,16 @@ typedef struct LevelBest {
 } LevelBest; /* 0x06 */
 
 extern LevelBest D_801E6790[];
-extern u8  D_801E7584;
+/* An array, not a scalar. func_80128DF8 materialises the address once and
+ * reaches it three times through the register; the scalar spelling builds 70
+ * instructions against the ROM's 69 (6/69), because three references at
+ * offset 0 cost lui+lbu, lui+sb, lui+sb where the ROM has lui+addiu and three
+ * 0($a1). splat has separately referenced labels at 0x801E7585 and
+ * 0x801E7586, so a byte array is a supported reading of the object rather
+ * than a wrapper invented around one byte. The single-reference uses
+ * elsewhere in this file and in src/code_80139D70.c are byte-identical either
+ * way. */
+extern u8  D_801E7584[];
 extern f32 D_801F94CC;
 
 /* Two adjacent word pairs. The AGGREGATE reference is proved and the shape is
@@ -685,7 +757,19 @@ __inline void func_8011C810(void) {
     func_8014A9FC();
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C870.s")
+/* The 12-byte `lw/lw/sw/sw/lw/sw` with both addresses held in pseudos is
+ * move_by_pieces, i.e. a whole-struct assignment -- three scalar assignments
+ * would address each word symbolically. cc1 pools the three 50.0f uses into
+ * one entry, which is why the run has only two literals here. */
+void func_8011C870(void) {
+    D_802978E8.unk00 = D_801ED3C4;
+    D_801EC7EA = 2;
+    D_802978E8.unk00.y = -700.0f;
+    D_802978E8.unk0C = 50.0f;
+    D_802978E8.unk10 = 50.0f;
+    D_802978E8.unk14 = 50.0f;
+    func_80141874();
+}
 
 /* Per-level setup. The first function in this object to need the .rodata run:
  * it owns four strings and the -5000.0f in the pool, and could not have been
@@ -784,7 +868,7 @@ void func_8011CAF8(void) {
  * order would emit r, g, b. */
 void func_8011CCF0(void) {
     D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-    D_801E753C = 300;
+    D_801E753C.cur = 300;
     func_801C0A2C(1, 1);
     while (func_801C0B00(1) != 0) {
     }
@@ -841,7 +925,7 @@ void func_8011F9F4(void) {
     D_801EAA44[D_801EAB24].unk13 = 0;
     D_801E7530[0].unk04 = 0;
     D_801E7530[0].unk03 = 0;
-    D_801E7584 = 0;
+    D_801E7584[0] = 0;
     D_8028FBF8 = 0;
     func_8013FBC0(D_80290188, 100);
     D_801EAA44[D_801EAB24].unk10 = D_80290188[2] =
@@ -887,7 +971,7 @@ void func_8011FB8C(void) {
     D_801E7530[0].unk04 = 0;
     D_801E7530[0].unk03 = 0;
     D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
-    D_801E7584 = 0;
+    D_801E7584[0] = 0;
     D_801EFD00 = -1;
     D_8028FBF8 = 0;
     func_8013FBC0(D_80290188, 100);
@@ -999,7 +1083,7 @@ void func_80122D90(void) {
     if (D_801E7478 == 1) {
         func_80145E30();
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C = 300;
+        D_801E753C.cur = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
@@ -1021,7 +1105,7 @@ void func_80122D90(void) {
         D_801E7530[0].unk00 = 1;
         D_801E7478 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C = 300;
+        D_801E753C.cur = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
@@ -1031,7 +1115,53 @@ void func_80122D90(void) {
     func_80145680(0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122F9C.s")
+/* Two fades approaching their targets: the first geometrically, the second by
+ * a fixed step per direction. Four spellings are forced, each with the
+ * alternative measured:
+ *
+ * `(f32)(target - cur)` needs the explicit cast. Without it the frame is
+ * vars=16 instead of 24 and the two `addiu $sp` words are wrong (65/67). The
+ * cast is invisible in the instruction stream -- cvt.s.w happens either way
+ * -- but RTL expansion allocates one more discarded 8-byte stack temp.
+ *
+ * `(cur >= 0) ? cur : 0` likewise costs one more temp than
+ * `(cur < 0) ? 0 : cur`, same nor/sra/and.
+ *
+ * `(x - k < 0) ? 0 : (x - k)` keeps a generic COND_EXPR -- two subus, the
+ * move copy, bltz/j/move 0 -- while `(x - k >= 0) ? (x - k) : 0` folds to
+ * MAX_EXPR and comes out branchless. Symmetrically the second arm needs
+ * `(x + k >= t) ? t : (x + k)`; the inverted spelling folds to MIN_EXPR and
+ * emits the short bnel/move form.
+ *
+ * The snap test is `< 10`, not `>= 10`: the ROM's `bnel` runs its annulled
+ * `sh $zero` when taken, i.e. when `slti 0xA` is true. And `if (v > 255)` is
+ * a statement (slti 0x100 + beql), not a ternary. */
+void func_80122F9C(void) {
+    s32 v;
+
+    if (D_801E753C.cur != D_801E753C.target) {
+        D_801E753C.cur = D_801E753C.cur + (f32)(D_801E753C.target - D_801E753C.cur) / 6.0f;
+        if (D_801E753C.target == 0) {
+            if (D_801E753C.cur < 10) {
+                D_801E753C.cur = 0;
+            }
+        }
+    }
+
+    if (D_801E758C.cur != D_801E758C.target) {
+        if (D_801E758C.cur > D_801E758C.target) {
+            D_801E758C.cur = (D_801E758C.cur - D_801E7614 < 0) ? 0 : (D_801E758C.cur - D_801E7614);
+        } else {
+            D_801E758C.cur = (D_801E758C.cur + D_801E7610 >= D_801E758C.target) ? D_801E758C.target : (D_801E758C.cur + D_801E7610);
+        }
+    }
+
+    v = (D_801E753C.cur >= 0) ? D_801E753C.cur : 0;
+    if (v > 255) {
+        v = 255;
+    }
+    D_8028D80E = v;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801230A8.s")
 
@@ -1137,7 +1267,17 @@ void func_80125040(void) {
                   &D_801ED3C4, 5, 0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012519C.s")
+/* Both constants are bare doubles: the ROM has cvt.d.s / mul.d / cvt.s.d and
+ * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
+ * and add.s. `lw $a2,%lo(D_801E7648)` for the third argument is plain o32 --
+ * only the first two FP arguments travel in $f12/$f14. */
+void func_8012519C(void) {
+    D_801E7630.y = D_801E7630.y + sinf(D_801E7648 * 2.4);
+    func_801490AC(&D_801F83FC, &D_801E7630, D_801E7648);
+    func_801490AC(&D_801F8408, &D_801E763C, D_801E7648);
+    D_801E7648 = D_801E7648 + 0.005;
+    func_80162EAC(D_801F83FC.x, D_801F83FC.y, D_801F83FC.z, &D_801F8408, &D_801ED3C4, 5, 0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125294.s")
 
@@ -1160,14 +1300,14 @@ s32 func_8012801C(void) {
 
     ret = 0;
     if (D_801F94CC < D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score) {
-        if (D_801E7584 & 2) {
+        if (D_801E7584[0] & 2) {
             D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score = D_801F94CC;
             D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[0] = D_801FA9A8[0];
             D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[1] = D_801FA9A8[1];
             D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[2] = D_801FA9A8[2];
         }
     }
-    if (D_801E7584 & 2) {
+    if (D_801E7584[0] & 2) {
         D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
         if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
             D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
