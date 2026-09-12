@@ -78,12 +78,67 @@ typedef struct ObjC {
     /* 0x04 */ u8 pad04[0x6C];
 } ObjC; /* 0x70 */
 
+typedef struct ListB {
+    /* 0x00 */ ObjB head;
+    /* 0x74 */ s32  count;
+} ListB;
+
 typedef struct ListC {
     /* 0x00 */ ObjC head;
     /* 0x70 */ s32  count;
 } ListC;
 
+/* The three types src/code_8014FE88.c recovered for the scene-object table:
+ * a 0x10-byte record per bank, holding the allocation to free, a live count,
+ * and a pointer to 8-byte entries. Reproduced at its offsets. */
+typedef struct Unk80150EA4Obj {
+    /* 0x00 */ s32 pad00[3];
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 pad10[14];
+} Unk80150EA4Obj;
+
+typedef struct Unk80150EA4Elem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+} Unk80150EA4Elem;
+
+typedef struct Unk8028F82C {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ Unk80150EA4Elem *unk08;
+    /* 0x0C */ s32 unk0C;
+} Unk8028F82C;
+
+/* Two further arrays of records whose first member is the allocation
+ * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
+ * 0x10; nothing else about either record is reached from here. */
+typedef struct Unk8028F7DC {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[8];
+} Unk8028F7DC; /* 0xC */
+
+typedef struct Unk801F1B24 {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[0xC];
+} Unk801F1B24; /* 0x10 */
+
 extern ListC D_8028F350;
+extern ListB D_8028D9C0;
+extern Unk8028F82C D_8028F82C[];
+extern Unk8028F7DC D_8028F7DC[];
+extern Unk801F1B24 D_801F1B24[];
+extern u8 D_8028F8E0[];
+extern u8 D_8028F9CC[];
+extern u8 D_802B0D10;
+
+void func_80155A44(char *name);
+void func_80145E30(void);
+void func_8014F38C(void);
+void func_80162694(s32 arg0);
+void func_8014A9D8(void);
+void func_801456DC(void);
+void func_801627AC(void *obj);
+void func_8013FC38(void *base, s32 size);
 extern Fog   D_801ED400;
 extern s16   D_801E753C;
 
@@ -101,7 +156,7 @@ void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
 /* Defined further down this same object. */
-void func_8011C810(void);
+__inline void func_8011C810(void);
 void func_8011CD50(s32 arg0);
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
@@ -324,14 +379,34 @@ void func_8011C7F0(void) {
     func_8011C810();
 }
 
-/* Drains D_8028F350 and re-heads it. `next` has to be read before the node is
- * freed, and `n` is the object's only address-taken local: it lands at
+/* Drains D_8028F350 and re-heads it. Declared `__inline` and NOT static,
+ * which emits both copies: this out-of-line one, which func_8011C7F0 calls,
+ * and an open-coded copy at the tail of func_8011CAF8. That is not a
+ * stylistic choice -- it is the only thing that reproduces func_8011CAF8, and
+ * two independent effects show it:
+ *
+ *   - expand_inline_function does not go through expand_expr's force_reg of a
+ *     COMPONENT_REF's constant address, so the inlined copy keeps the
+ *     symbolic form and costs FOUR words (`lui`/`lw %lo` for the load plus a
+ *     separate `la` for the sentinel) where this copy shares one address
+ *     register and costs three.
+ *   - the inlined copy's own `n` gets a stack slot of its own rather than
+ *     reusing the caller's, which is the extra 8 bytes in func_8011CAF8's
+ *     0x40 frame.
+ *
+ * Writing the loop out inside func_8011CAF8 scores 76/126 and gets both of
+ * those wrong; calling it here closes the function at 126/126. This is the
+ * same mechanism as func_80189040 in src/code_80188F90.c and func_8014AAB8 in
+ * src/code_8014A5C0.c.
+ *
+ * `next` has to be read before the node is freed, and `n` is this function's
+ * only address-taken local: it lands at
  * frame-vars offset 0 (0x10($sp), immediately above the four-word outgoing
  * argument area), which is why its address is rematerialised as
  * `addiu $a0,$sp,0x10` rather than being kept in a callee-saved register --
  * for an object at vars+0 expand_expr's ADDR_EXPR case returns the bare
  * virtual-stack-vars REG and no pseudo is ever allocated. */
-void func_8011C810(void) {
+__inline void func_8011C810(void) {
     ObjC *n;
     ObjC *next;
 
@@ -386,7 +461,54 @@ void func_8011C8F4(s32 level) {
     func_8014FCF8(&D_802988BC, func_80139CA0("lightning.bmp"), 0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CAF8.s")
+/* Level teardown: stop the scene's sounds, free every bank's allocations and
+ * the two object lists, then hand the whole upper region back to the heap.
+ *
+ * The 0x54 bound on the first loop is the giv's, not the source's: $s1 tracks
+ * &D_8028F82C[i].unk04 and is compared against base+0x54, which is five
+ * 0x10-byte records. `D_8028F82C[i].unk04` is reloaded after the call inside
+ * the inner loop because the call invalidates the cached global.
+ *
+ * The heap hand-back is spelled exactly as src/code_80139D70.c already spells
+ * the same call byte-exactly. */
+void func_8011CAF8(void) {
+    s32 i;
+    s32 j;
+    ObjB *b;
+    ObjB *bnext;
+
+    func_801C0A2C(3, 1);
+    while (func_801C0B00(3) != 0) {
+    }
+    func_80155A44("freescn");
+    func_80145E30();
+    func_8014F38C();
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < D_8028F82C[i].unk04; j++) {
+            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        }
+        func_80141720(&D_8028F82C[i].unk00);
+        D_8028F82C[i].unk04 = 0;
+    }
+    for (i = 0; i < 5; i++) {
+        func_80141720(&D_8028F7DC[i].unk00);
+    }
+    for (i = 0; i < 38; i++) {
+        func_80141720(&D_801F1B24[i].unk00);
+    }
+    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+        bnext = b->next;
+        func_80141720(&b);
+    }
+    func_8014A9D8();
+    func_8011C810();
+    func_801456DC();
+    func_801627AC(D_8028F8E0);
+    func_801627AC(D_8028F9CC);
+    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    func_80150EA4(0);
+    func_80162BE0();
+}
 
 /* The chained assignment is the ROM's own store order, not a choice: cc1
  * evaluates `a = b = c = 0` right to left, so the three `sb $zero` come out at
