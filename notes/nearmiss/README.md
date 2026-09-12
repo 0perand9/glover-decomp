@@ -38,6 +38,7 @@ score is only a lower bound.
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
 | `_Ldtob` | `libultra/libc/xldtob.c` | 266/272 | **266/272** | 6 | exact | needs `--no-pool-doubles` + `--no-construct-floats`; see below |
+| `_Genld` | `libultra/libc/xldtob.c` | 324/360 | **326/360** | 36 | exact | 33 of the 36 are one register swap; see below |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
 | `spDraw` | `sp/sprite.c` | 50/813 | **654/813** | 159 | exact | register allocation only; see below |
@@ -363,13 +364,41 @@ the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
   loop's stretches a live range across `ldiv` and forces a callee-saved
   register where the ROM has `$v1`) — that one alone is worth 30 words.
 
-- **`_Genld`** (`libultra/libc/xldtob.c`, 0x801D34F8, 360 instructions) — **not
-  attempted.** The only remaining function in the printf cluster. Its signature
-  is settled by its one caller: `_Ldtob` passes `(px, code, p, nsig, xexp)`
-  with the first four in `$a0`-`$a3` and `xexp` as a fifth word at `sp+0x10`,
-  the last two sign-extended shorts. It owns the `"0"` pad string at
-  0x8010C910. When it is written, `xldtob.c` needs its `.rodata` run carved out
-  of `main_rdata2c2e` the way `xprintf.c`'s now is.
+- **`_Genld`** (`libultra/libc/xldtob.c`, 0x801D34F8, 360 instructions) —
+  **324/360 flat, 326/360 LCS, EXACT LENGTH, first attempt.** File:
+  `_Genld_324of360.c`; its header is the full write-up. This was recorded as
+  "not attempted"; it is now fully decoded.
+
+  **33 of the 36 remaining words are a single register choice.** The ROM holds
+  `nsig` in `$s5` and `xexp` in `$s4`; we get them the other way round, and
+  every one of those 33 words is byte-identical once the two register numbers
+  are exchanged — same opcode, same other operands, same position. The other
+  three are sched1 ordering in one memcpy setup at 0x801D3688. Control flow,
+  statement order, member assignments and every other register are already the
+  ROM's.
+
+  The swap is not obviously a source problem: the two parameters are declared
+  in the order the ABI fixes (`nsig` fourth in `$a3`, `xexp` fifth at
+  `sp+0x40`), so their pseudo numbers are fixed, and `global.c`'s
+  `allocno_compare` breaks a priority tie by allocno number — which gives
+  `nsig` the earlier register, as we get. For the ROM's assignment `xexp` must
+  have the strictly higher `floor_log2(refs) * refs / live_length`, and with an
+  otherwise identical instruction stream the reference counts are identical
+  too, so it turns on a live-length difference of a few insns. Four nudges were
+  measured and none moves it.
+
+  What the ROM pinned, each by exclusion — read the header for all of them, but
+  three are worth naming here: **the exponent digits are a NESTED chain** that
+  tests `xexp < 100` before `xexp < 1000` (two sequential `if`s cost 14 words);
+  **the sign branch tests the positive case** (`if (0 <= xexp) '+' else '-'`,
+  which is what makes the ROM's `bltz` go to the minus arm); and
+  **`px->n1 += nsig` comes before `px->nz1 = xexp - nsig`** in the
+  `nsig < xexp` arm, because the reverse lets cc1 forward the stored `px->n1`
+  into the '.' write instead of reloading it the way the ROM does — worth 18
+  words and one instruction of length. Also measured: the two %g range tests
+  are **not** interchangeable, `-4 <= xexp` must come before
+  `xexp < px->prec` or px->prec is loaded ahead of the cheap constant test and
+  the function comes out eight instructions short.
 
 - **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
   Rebuilt from scratch this session; the previously reported 754/787 was never
