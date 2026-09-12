@@ -584,3 +584,34 @@ __osEPiRawWriteIo = 0x801D1A10;
 __osPiCreateAccessQueue = 0x801D1B60;
 __osPiGetAccess = 0x801D1BB4;
 __osPiRelAccess = 0x801D1C20;
+
+// The gu (graphics utility) library, vram 0x801C4030-0x801C61A0. Named here so
+// the parts of the block that are still assembly -- gu/lookat.c,
+// gu/lookathil.c, gu/rotate.c and gu/translate.c, which call almost all of
+// these -- resolve to the objects now built from C. Every name is argued from
+// behaviour in the .c that defines it; see src/libultra/gu/.
+// 0x801C4030 (sqrtf) is deliberately NOT renamed: it already has an alias in
+// hardcoded_syms.txt for the NaN path cc1 emits, and naming it here as well
+// would define the symbol twice.
+cosf = 0x801C4040; // gu/cosf.c -- takes ABS(x), shifts by half a period
+guLookAtF = 0x801C4190; // gu/lookat.c
+guLookAt = 0x801C4510; // gu/lookat.c
+guMtxF2L = 0x801C5300; // gu/mtxutil.c
+guMtxL2F = 0x801C5398; // gu/mtxutil.c
+guMtxIdentF = 0x801C5440; // gu/mtxutil.c
+guMtxIdent = 0x801C5490; // gu/mtxutil.c
+guMtxCatF = 0x801C5580; // gu/mtxcatf.c
+guMtxXFMF = 0x801C565C; // gu/mtxcatf.c
+guMtxCatL = 0x801C5710; // gu/mtxcatl.c
+guMtxXFML = 0x801C5784; // gu/mtxcatl.c
+guPerspectiveF = 0x801C5810; // gu/perspective.c
+guPerspective = 0x801C59C0; // gu/perspective.c
+guNormalize = 0x801C5E70; // gu/normalize.c
+guScaleF = 0x801C5F20; // gu/scale.c
+guScale = 0x801C5F80; // gu/scale.c
+sinf = 0x801C6000; // gu/sinf.c -- has the small-argument exit cos cannot have
+// gu/libm_vals.s, a text-less object: four bytes at a 16-byte boundary with
+// twelve of padding after, which is that file's ".align 4". Both cosf and sinf
+// return it for a NaN argument, so it has to carry its real name for the two
+// .c files to reference it.
+__libm_qnan_f = 0x8010C270;

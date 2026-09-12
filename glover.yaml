@@ -187,6 +187,45 @@ segments:
       # absolute.
       - [0xA4F0, .rodata, code_80188F90]
       - [0xA590, rodata, main_rdata2c2]
+      # --- gu/ rodata, 0xD210..0xD368 -------------------------------------
+      # Three of the gu objects own .rodata and the runs are assigned by
+      # ordering: each run is 16-aligned, and their order (cosf, libm_vals,
+      # lookat, lookathil, perspective, sinf) is the order of the .text they
+      # belong to (0x801C4040, -, 0x801C4190, 0x801C48A0, 0x801C5810,
+      # 0x801C6000). Every reference into each run comes from inside its own
+      # object and no reference crosses a run boundary, so the assignment is
+      # closed in both directions.
+      #
+      # gu/cosf.c: 0xD210..0xD268. P[5], rpi, pihi, pilo and zero in
+      # declaration order, then the period assembler's own pool -- two
+      # undeduplicated copies of 0.5, one per li.d, 8-aligned. The eight zero
+      # bytes at 0xD268 are NOT this object's: they are the original linker
+      # aligning gu/libm_vals.s's four bytes up to 0xD270, which that file
+      # asks for with .align 4. They stay in the asm run below, which is what
+      # lets cosf.c own its pool exactly -- cc1 emits 88 bytes and 88 bytes is
+      # what the subsegment is.
+      - [0xD210, .rodata, libultra/gu/cosf]
+      # 0xD268..0xD280: cosf.c's trailing alignment, then gu/libm_vals.s
+      # (__libm_qnan_f at 0xD270, 4 bytes on its own 16-byte boundary with 12
+      # of padding after -- a text-less object, which is why it has a rodata
+      # run and no .text).
+      - [0xD268, rodata, main_rdata2c2gu1]
+      # gu/lookat.c: 0xD280..0xD2A0, 32 bytes. -1.0 and 1.0 as doubles, once
+      # for each of the two functions. The first reciprocal square root is
+      # negated and the other two are not, which is why -1.0 appears at all.
+      - [0xD280, .rodata, libultra/gu/lookat]
+      # 0xD2A0..0xD2D0: gu/lookathil.c's six doubles. Not carved yet.
+      - [0xD2A0, rodata, main_rdata2c2gu1b]
+      # gu/perspective.c: 0xD2D0..0xD310, 64 bytes. The same four doubles
+      # twice -- 3.1415926/180.0, 2.0, 131072.0 and 2147483648.0 -- because
+      # the assembler pooled each li.d where it met it and cc1 pools per
+      # function, not per file. Reaches the next boundary exactly.
+      - [0xD2D0, .rodata, libultra/gu/perspective]
+      # gu/sinf.c: 0xD310..0xD368, 88 bytes, laid out exactly as cosf.c's is.
+      # The eight zero bytes at 0xD368 are the next object's alignment and
+      # stay in the asm run below.
+      - [0xD310, .rodata, libultra/gu/sinf]
+      - [0xD368, rodata, main_rdata2c2gu2]
       # env.c's own .rodata run: ROM 0xD480..0xD4F0, vram
       # 0x8010C480..0x8010C4F0. Sixteen bytes of assert pair ("EX" and
       # "env.c"), then alEnvmixerPull's seventeen-entry jump table at 0xD490,
@@ -552,6 +591,63 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+      # === gu/, the SDK's graphics-utility library, 0x801C4030-0x801C61A0 ===
+      # Twelve objects. The whole block is -O2 and went through the SDK's
+      # assembler, not the game's: real ldc1/sdc1, li.s expanded inline,
+      # li.d pooled, and the hazard nops that assembler inserts and GNU as
+      # does not. Built with -march=mips2 -G 0 and FIXUPFLAGS := --sdk; see
+      # the Makefile.
+      #
+      # Boundary evidence per object is in each .c. In summary, six seams are
+      # pad-proved (0x801C4040, 0x801C48A0, 0x801C5300, 0x801C5710,
+      # 0x801C5B90, 0x801C5E70, 0x801C5F20, 0x801C6000) and four are flush
+      # bets corroborated by .rodata ownership or by a reference file's
+      # function set closing exactly there (0x801C4190, 0x801C5580,
+      # 0x801C5810, 0x801C61A0).
+      #
+      # gu/sqrtf.s: two instructions, "sqrt.s $f0,$f12" in a jr's delay slot.
+      # Hand-written assembly, not C, and kept as an asm subsegment for the
+      # same reason os/probetlb is -- a .c holding one GLOBAL_ASM pragma would
+      # misrepresent it as a compiled object. It is the NaN-fixup target cc1
+      # emits for the sqrtf() builtin, which is why guNormalize can call it
+      # without the name appearing in any C; the alias is already in
+      # linker_scripts/hardcoded_syms.txt. 8-byte pad above it.
+      - [0x0C5030, asm, libultra/gu/sqrtf]
+      - [0x0C5038, asm, pad_801C4038]
+      - [0x0C5040, c, libultra/gu/cosf]
+      - [0x0C5190, c, libultra/gu/lookat]
+      - [0x0C5894, asm, pad_801C4894]
+      # gu/lookathil.c: guLookAtHiliteF (0x801C48A0) and guLookAtHilite
+      # (0x801C5224), no pad between them. Not carved as C: 609 instructions in
+      # the first function. It owns .rodata 0x8010C2A0-0x8010C2D0, whose 127.0
+      # and 128.0 are the hilite texture's coordinate scales. Bounded by the
+      # 12-byte pad at 0x801C4894 below and the 8-byte pad at 0x801C52F8 above,
+      # so both its seams are proofs.
+      - [0x0C58A0, asm, main1f0a]
+      - [0x0C6300, c, libultra/gu/mtxutil]
+      - [0x0C6580, c, libultra/gu/mtxcatf]
+      - [0x0C6708, asm, pad_801C5708]
+      - [0x0C6710, c, libultra/gu/mtxcatl]
+      - [0x0C6810, c, libultra/gu/perspective]
+      - [0x0C6B88, asm, pad_801C5B88]
+      # gu/rotate.c: guRotateF (0x801C5B90) and guRotate (0x801C5CEC), plus
+      # the 12-byte pad at 0x801C5E64. The identification is proved -- the
+      # axis-angle matrix, guNormalize on (x,y,z), the angle times the static
+      # float at 0x801F43A0 (0x3C8EFA35 = pi/180 as a float, sixteen bytes of
+      # .data on their own boundary, which is this object's .data run), then
+      # sinf/cosf and the (1-cos) outer product. Not carved as C: the object
+      # would have to own that .data run, and splitting main_data has not been
+      # done. guRotateF is otherwise decompiled and reaches 100 of 181 words;
+      # see notes/nearmiss/.
+      - [0x0C6B90, asm, main1f0b]
+      - [0x0C6E70, c, libultra/gu/normalize]
+      - [0x0C6F18, asm, pad_801C5F18]
+      - [0x0C6F20, c, libultra/gu/scale]
+      - [0x0C6FFC, asm, pad_801C5FFC]
+      - [0x0C7000, c, libultra/gu/sinf]
+      # gu/translate.c (0x801C61A0, guTranslateF + guTranslate) onwards: not
+      # part of this carve.
+      - [0x0C71A0, asm, main1f0c]
 
       # ---- the SDK's os/ kernel layer, vram 0x801C62B0-0x801C7D8C ----------
       # Every boundary below is pad-proved except the four called out as flush.

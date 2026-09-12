@@ -399,6 +399,43 @@ build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --pad-rodata16
 build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
 build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 
+# The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
+# the io objects above and for the same reason, but here the three behaviours
+# --sdk selects are all load-bearing rather than incidental, because this is
+# matrix and trig code:
+#   * real ldc1/sdc1 -- every one of these objects loads a double or spills an
+#     $f20+ register, and the swc1/lwc1 pair the non-SDK path writes would
+#     double the instruction count of every constant load;
+#   * li.s expanded inline as lui/mtc1 -- which is why guMtxIdentF's 1.0 and
+#     guMtxF2L's 65536.0 are in the instruction stream and not in .rodata;
+#   * li.d pooled into .rodata rather than built inline -- which is where
+#     cosf.c's and sinf.c's two copies of 0.5 and all eight of
+#     perspective.c's doubles come from. That is the --no-construct-floats
+#     below, not a fixup_asm rewrite: GNU as materialises any double whose low
+#     word is zero from two mtc1s, and 0.5, 2.0 and 131072.0 are all of that
+#     shape. All three objects come out byte-identical in .text AND .rodata
+#     with the flag and wrong without it.
+# Two hazard rules the SDK's assembler applies and GNU as does not were also
+# measured here and are documented in fixup_asm.py: the FP compare/branch nop
+# is doubled when the branch's delay slot is filled (25 of 25 sites above
+# 0x801C4030, against 19 of 19 single where it is empty, and always single in
+# the game's own code), and both the coprocessor-move and the multiply hazards
+# reach across a filled delay slot.
+SDK_GU_TUS := \
+  src/libultra/gu/cosf.c \
+  src/libultra/gu/lookat.c \
+  src/libultra/gu/sinf.c \
+  src/libultra/gu/mtxutil.c \
+  src/libultra/gu/mtxcatf.c \
+  src/libultra/gu/mtxcatl.c \
+  src/libultra/gu/perspective.c \
+  src/libultra/gu/normalize.c \
+  src/libultra/gu/scale.c
+
+$(foreach f,$(SDK_GU_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
+$(foreach f,$(SDK_GU_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
+$(foreach f,$(SDK_GU_TUS),build/$(f).o): FIXUPFLAGS := --sdk --no-pool-doubles
+
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
 # in .data because that is the section the linker script pulls from.

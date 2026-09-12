@@ -180,6 +180,20 @@ END = re.compile(r'^\s*\.end\s+(\S+)')
 FMUL = re.compile(r'^\s*mul\.([sd])\s+\$f(\d+),\s*\$f(\d+),\s*\$f(\d+)\s*$')
 
 
+def _slot_filled(lines, j):
+    """True when the branch at lines[j] has a real instruction in its delay slot.
+
+    cc1 brackets a branch and its slot in ".set noreorder"/".set nomacro", so
+    the slot is simply the next byte-carrying line after the branch.
+    """
+    k = j + 1
+    while k < len(lines) and SKIPPABLE.match(lines[k]):
+        k += 1
+    if k >= len(lines):
+        return False
+    return lines[k].split("#")[0].strip() != "nop"
+
+
 def bump(offset):
     """Return the operand text for offset+4, numeric or %lo(sym) form."""
     off = offset.strip()
@@ -193,7 +207,8 @@ def bump(offset):
     return "%s + 0x4" % off
 
 
-def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
+def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
+          pool_doubles=True):
     out = []
     n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
@@ -204,39 +219,40 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
     # cc1 puts ".set noreorder" between the two, and a nop placed ahead of that
     # directive is still in reorder mode, where "as -O1" deletes it as
     # unneeded -- silently costing one word per FP compare.
+    # It is a MINIMUM DISTANCE and not a fixed count of nops: instructions the
+    # compiler already put between the compare and the branch count towards it,
+    # and the assembler pads only the shortfall. Under --sdk the minimum is 2
+    # when the branch's delay slot is filled and 1 when it is empty (see the
+    # COPMOVE note above for the counts); everywhere else it is 1, which is
+    # what the pre-existing behaviour amounts to, since with a minimum of 1 an
+    # already-nonzero gap needs no padding.
     want_nop = {}
     for i, line in enumerate(lines):
-        head = FPCMP.match(line) or FPMUL.match(line)
-        if not head:
+        if FPMUL.match(line):
+            j = i + 1
+            while j < len(lines) and SKIPPABLE.match(lines[j]):
+                j += 1
+            if j < len(lines) and FPMUL.match(lines[j]):
+                want_nop[j] = want_nop.get(j, 0) + 1
+        if not FPCMP.match(line):
             continue
+        # Walk forward to the branch that reads the condition flag, counting
+        # the byte-carrying instructions already in between.
         j = i + 1
-        while j < len(lines) and SKIPPABLE.match(lines[j]):
+        gap = 0
+        while j < len(lines):
+            if SKIPPABLE.match(lines[j]):
+                j += 1
+                continue
+            if FPBR.match(lines[j]) or FPCMP.match(lines[j]):
+                break
+            gap += 1
             j += 1
-        if j >= len(lines):
+        if j >= len(lines) or not FPBR.match(lines[j]):
             continue
-        if FPCMP.match(line) and FPBR.match(lines[j]):
-            # How WIDE the gap is depends on the assembler, and the ROM splits
-            # the two cleanly. Counting every FP-compare-followed-by-bc1 site
-            # in the ROM and classifying it by whether the branch's delay slot
-            # is filled:
-            #
-            #                             empty slot   filled slot
-            #     game code, 0x80100000-0x801BB6A0   914 x 1 nop   1087 x 1 nop
-            #     SDK library, 0x801C4030-0x801D4200  18 x 1 nop     25 x 2 nop
-            #
-            # 2001 game sites at one nop with no exception, 43 SDK sites split
-            # perfectly on the delay slot with no exception. cc1 fills a delay
-            # slot only by wrapping the branch in its own ".set noreorder", so
-            # "filled slot" and "inside a cc1 noreorder block" are the same
-            # test, and that is the one made here. In reorder mode the
-            # assembler is placing both the hazard and the slot and one nop is
-            # what it emits; in noreorder mode the SDK's assembler demanded two
-            # instructions of separation and the game's demanded one.
-            want_nop[j] = 1
-            if sdk and any(NOREORDER.match(lines[k]) for k in range(i + 1, j)):
-                want_nop[j] = 2
-        elif FPMUL.match(line) and FPMUL.match(lines[j]):
-            want_nop[j] = 1
+        need = 2 if (sdk and _slot_filled(lines, j)) else 1
+        if gap < need:
+            want_nop[j] = want_nop.get(j, 0) + (need - gap)
     hazard = []
     for i, line in enumerate(lines):
         for _ in range(want_nop.get(i, 0)):
@@ -273,6 +289,40 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
                 n_fp += 1
             hazard.append(line)
         lines = hazard
+
+    # Pass 1b2 (--sdk only): the multiply hazard also fires across a filled
+    # branch delay slot. An FP multiply whose immediately preceding instruction
+    # is a branch's delay slot carries a nop: 3 of 3 such sites above
+    # 0x801C4030 have one and 0 of 83 below 0x801BB6A0 do. Two of the three are
+    # a multiply in the slot and so are already covered by pass 1b -- the pass
+    # runs after it, so a nop it already inserted breaks the adjacency and
+    # nothing is doubled -- and the third is sinf's
+    # "bnez / cvt.d.s $f6,$f12 / nop / mul.d $f4,$f6,$f6" at 0x801C6020.
+    if sdk:
+        want_nop = set()
+        for i, line in enumerate(lines):
+            if not FMUL.match(line.rstrip("\n")):
+                continue
+            j = i - 1
+            while j >= 0 and SKIPPABLE.match(lines[j]):
+                j -= 1
+            if j < 0 or lines[j].split("#")[0].strip() == "nop":
+                continue
+            k = j - 1
+            while k >= 0 and SKIPPABLE.match(lines[k]):
+                k -= 1
+            if k >= 0 and BRANCH.match(lines[k].rstrip("\n")):
+                want_nop.add(i)
+        if want_nop:
+            hazard = []
+            for i, line in enumerate(lines):
+                if i in want_nop:
+                    hazard.append("\t.set\tnoreorder\n")
+                    hazard.append("\tnop\n")
+                    hazard.append("\t.set\treorder\n")
+                    n_fp += 1
+                hazard.append(line)
+            lines = hazard
 
     # Pass 1c: insert the SDK assembler's coprocessor-move hazard nop for the
     # case GNU as cannot see -- a move immediately followed by a branch whose
@@ -405,6 +455,14 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
             out2.append("%smtc1\t$at,$f%d\n" % (indent, reg))
             n_lit += 1
             continue
+        if mm and sdk and not pool_doubles:
+            # Leave the li.d alone: "as --no-construct-floats" pools it.
+            # It must NOT fall through to the non-SDK rewrite below, which
+            # splits a double into two lwc1 halves -- that is a different
+            # assembler's behaviour and costs an instruction per load.
+            out2.append(line)
+            n_lit += 1
+            continue
         if mm and sdk:
             # li.d is the other half of the same rule, and the SDK assembler
             # made the OPPOSITE choice for it: a single-precision value is
@@ -416,6 +474,16 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
             #     lui $at, %hi(D_8010C670); ldc1 $f0, %lo(D_8010C670)($at)
             # while the 0.5f and 2^31 singles in the same function are the
             # inline lui/mtc1 form four instructions later.
+            #
+            # --no-pool-doubles turns this off for a TU that needs the
+            # ASSEMBLER to do the pooling instead. Both routes emit the same
+            # two instructions, so .text is unaffected, but they lay .rdata
+            # out differently: this one appends a fresh entry at each point
+            # of use, whereas "as --no-construct-floats" collects them its
+            # own way. io/aisetfreq.c and the libaudio objects match the
+            # route taken here; the gu objects match the assembler's, which
+            # is why they pass the flag. The two are mutually exclusive per
+            # TU -- running both is what makes cosf.c four bytes long.
             indent, op, reg, _ = mm.groups()
             reg = int(reg)
             label = "$FP%d" % counter
@@ -574,9 +642,10 @@ if __name__ == "__main__":
     sdk = "--sdk" in argv
     pad_rodata16 = "--pad-rodata16" in argv
     pad_data16 = "--pad-data16" in argv
-    known = ("--sdk", "--pad-rodata16", "--pad-data16")
+    pool_doubles = "--no-pool-doubles" not in argv
+    known = ("--sdk", "--pad-rodata16", "--pad-data16", "--no-pool-doubles")
     argv = [a for a in argv if a not in known]
     if len(argv) != 2:
         raise SystemExit("usage: fixup_asm.py [--sdk] [--pad-rodata16] "
-                         "[--pad-data16] <in.s> <out.s>")
-    fixup(argv[0], argv[1], sdk, pad_rodata16, pad_data16)
+                         "[--pad-data16] [--no-pool-doubles] <in.s> <out.s>")
+    fixup(argv[0], argv[1], sdk, pad_rodata16, pad_data16, pool_doubles)
