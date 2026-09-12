@@ -161,7 +161,7 @@ extern s32 func_801C63D0(s32 arg0);
 extern void func_801C7560(void *arg0, void *arg1, s32 arg2);
 extern void func_801C64F0(void);
 extern void osSpTaskYield(void);
-extern s32  func_801CE8B0(OSTask *tp);
+extern s32  osSpTaskYielded(OSTask *tp);
 extern void osSpTaskLoad(OSTask *tp);
 extern void osSpTaskStartGo(OSTask *tp);
 extern void func_801804A0(s32 id, char *name);
@@ -360,7 +360,7 @@ void func_8017FB70(Sched *sc) {
         if (sp18 != NULL) {
             osSpTaskYield();
             func_801C7430(&sc->unk0AC, &sp10, 1);
-            if (func_801CE8B0(&sp18->list)) {
+            if (osSpTaskYielded(&sp18->list)) {
                 sp1C = 1;
             } else {
                 sp1C = 2;

@@ -774,10 +774,15 @@ segments:
       # sprawdma.c, the 4-byte pad above begins flags.c.
       - [0xCF890, c, libultra/io/sptaskyield]
       - [0xCF8AC, asm, pad_801CE8AC]
-      # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
-      # 19 instructions. Takes a pointer param, calls into asm, and does a
-      # read-modify-write on a struct field.
-      - [0xCF8B0, c, flags]
+      # io/sptaskyielded.c: osSpTaskYielded, ROM 0xCF8B0..0xCF8FC, 19
+      # instructions. This was carved earlier as src/flags.c with its function
+      # unnamed; naming the SP accessors identified it. Its callee is
+      # __osSpGetStatus, bit 8 of the result is SP_STATUS_YIELDED and bit 7 is
+      # SP_STATUS_YIELD, and the word it folds the bit into at +0x04 of its
+      # argument is OSTask's t.flags. 4-byte pads on both sides, and both are
+      # now closed against named objects -- sptaskyield.c below, spgetstat.c
+      # above.
+      - [0xCF8B0, c, libultra/io/sptaskyielded]
       - [0xCF8FC, asm, main_after2]
       # io/spgetstat.c: __osSpGetStatus, 0x801CE900-0x801CE910. 4-byte pad
       # below; FLUSH above, where the VI chain starts.
