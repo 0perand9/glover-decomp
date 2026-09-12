@@ -30,32 +30,30 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * RODATA is referenced as externs rather than owned: every float and double
- * this object's decompiled functions need already has a label in the split's
- * data, so nothing here allocates a constant-pool entry and the object still
- * emits zero bytes of .rodata.  Run 46 will have to be carved as a subsegment
- * before func_801B1498 can be decompiled -- its switch is dense enough that
- * cc1 emits a jump table, jtbl_8010B880, which lives inside the run.
+ * RODATA IS NOW OWNED.  Run 46 is declared as a ".rodata, code_801AE510"
+ * subsegment in glover.yaml, so this object emits its own pool: a function
+ * here writes its floating constants as ORDINARY C LITERALS and fixup_asm
+ * appends them to the function's pool in first-use order with no alignment,
+ * exactly as the period assembler did.  Never as an extern and never as a
+ * const global -- that makes the constant a MEM instead of a CONST_DOUBLE and
+ * moves it to a different callee-saved FP register.  func_801B1498's jump
+ * table, jtbl_8010B880, is likewise inside the run and now nameable.
  *
- * WHAT BLOCKS THE REST OF THIS FILE IS RODATA OWNERSHIP, and it is now
- * quantified rather than anticipated.  Referencing a pooled f32 as an extern
- * works and five matched functions here do it.  A pooled DOUBLE cannot be
- * referenced at all: every one of them sits at an address 4 mod 8 -- which is
- * MATCHING_GUIDE.md's own tell that the period ASSEMBLER pooled it from a
- * plain source literal rather than cc1 pooling it 8-aligned -- and splat has
- * labelled only the f32 four bytes below, so the ROM's
- * `lwc1 $f5,%lo(D_xxxx+4)` / `lwc1 $f4,%lo(D_yyyy)` pair has no symbol to
- * name.  Across the two TUs there are 113 distinct pooled doubles and NOT ONE
- * has a label at its own address.
+ * The functions decompiled before the carve still name their pooled f32s as
+ * externs (D_8010B8AC/B0/B4, D_8010BAA8).  That links and is byte-exact, but
+ * it is not what the original source said, and each one costs a standalone
+ * pragma plus a force_not_migration:True entry to keep its bytes in the run.
  *
- * Counted per function: of the 37 still-pragma'd functions in these two
- * objects, 24 load a pooled double and one more (func_801B1498) needs a jump
- * table.  So carving runs 45 and 46 as .rodata subsegments -- which
- * notes/MAIN1F_CARVE.md calls mechanical and deliberately left undone -- is
- * the single change that unblocks two thirds of what is left.  Once the run is
- * owned, those constants are written as ordinary C literals and fixup_asm
- * reproduces the assembler's first-use pooling; the 4-mod-8 alignment is the
- * evidence that that is what the original source did.
+ * The pre-carve note in this header said a pooled double "cannot be referenced
+ * at all: every one of them sits at an address 4 mod 8 ... 113 distinct pooled
+ * doubles and NOT ONE has a label at its own address".  The 113 is right and
+ * the conclusion was right; the diagnosis was half wrong.  57 of the 113 are
+ * 8-aligned, typed correctly by spimdisasm, and do carry a label at their own
+ * address; the 56 that are 4 mod 8 are the unnameable ones, because from the
+ * ROM's %lo(X+4) / %lo(X+8) pair spimdisasm types the 8-aligned word at X as
+ * an f64 and swallows the real double's high word.  16 of the still-pragma'd
+ * functions in the two objects load one.  See src/code_801A8E30.c's header and
+ * notes/MAIN1F_CARVE.md for the mechanism and the traps.
  */
 /*
  * THE ONE BET IN THIS CARVE -- 0x801B4010 vs 0x801B4030.
@@ -319,6 +317,15 @@ void func_801963AC(void);
 void func_801964B0(void);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
 
+/* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
+ * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
+ * points at it, so rodata migration cannot place it and splat drops it
+ * wherever its own ordering falls; it has to lead the file's rodata by hand or
+ * every later literal lands 0x24 bytes early.  Everything below is in
+ * ascending rodata order -- within an owned block the order of the units in
+ * this .c IS the order of the bytes. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B570.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
 
 void func_801AEB0C(void *arg0) {
@@ -392,13 +399,38 @@ void func_801B13CC(void) {
     }
 }
 
-/* Blocked on rodata ownership: the switch here is dense enough that cc1 emits
- * a jump table, jtbl_8010B880, which lives inside this object's own rcsid run
- * 46 (0x8010B570..0x8010BAC0). A TU that does not own a .rodata block cannot
- * emit the table, so this function cannot be decompiled until run 46 is carved
- * as a subsegment. Its sibling func_801B150C below switches on the same field
- * and is fine, because two case groups get a decision tree instead. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1498.s")
+/* THE SWITCH HALF OF THE RODATA UNBLOCK, and the reason this function was the
+ * one the pre-carve note singled out.  It was not blocked on a constant at all
+ * but on its jump table: the switch is dense enough that cc1 emits one, the
+ * table lives inside this object's own run 46 at 0x8010B880, and a TU that
+ * owns no .rodata block cannot emit a table.  Now that the run is owned, cc1
+ * emits the table and then the four floats behind it -- 0x1C bytes of table
+ * then 7.0f, 6.0f, 5.0f, 8.0f at 0x8010B89C..0x8010B8AC, which is exactly what
+ * the ROM has.  Its sibling func_801B150C below never needed this: two case
+ * groups get a decision tree instead of a table.
+ *
+ * The case ORDER is a recovery, not a preference.  cc1 emits case bodies in
+ * source order, and the ROM's bodies run 7.0f, 6.0f, 5.0f, 8.0f while its
+ * table maps 0,2,5 -> 8.0f and 1,3 -> 7.0f.  So the source cannot have listed
+ * the cases in numeric order: the 1/3 group came first and the 0/2/5 group
+ * last.  The fall-through 0.0f is the mtc1 $zero the table's range check
+ * branches to. */
+f32 func_801B1498(void) {
+    switch (D_8029F487) {
+    case 1:
+    case 3:
+        return 7.0f;
+    case 4:
+        return 6.0f;
+    case 6:
+        return 5.0f;
+    case 0:
+    case 2:
+    case 5:
+        return 8.0f;
+    }
+    return 0.0f;
+}
 
 f32 func_801B150C(void) {
     if (D_802901B0 != 0) {
@@ -417,6 +449,16 @@ f32 func_801B150C(void) {
     }
     return 0.0f;
 }
+
+/* func_801B150C's three pooled floats, the ones the function just above reads
+ * as externs.  It is already C, so there is no .s for them to ride along in
+ * and migration would drop them; symbol_addrs.txt blocks migration and they
+ * come in here, at the addresses they occupy in the run. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8AC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1580.s")
 
@@ -525,6 +567,18 @@ void func_801B392C(s32 arg0) {
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B39DC.s")
+
+/* The tail of run 46.  D_8010BAA8 is func_801B3CA8's pooled entry (that
+ * function is C, so migration is blocked in symbol_addrs.txt); D_8010BAB0
+ * carries the low half of the 0.7 double at 0x8010BAAC -- 4 mod 8, so
+ * spimdisasm can only attribute its high word -- followed by the twelve bytes
+ * of linker debris ("?\?0__non_rtt") that pad the object up to the next run's
+ * 16-byte line.  Those twelve bytes are NOT this object's data; they are the
+ * fill between sections and are carried here only because a run has to be
+ * emitted whole. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAA8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB0.s")
 
 /* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result

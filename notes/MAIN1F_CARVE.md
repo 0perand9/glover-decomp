@@ -169,7 +169,160 @@ ROM's. It bit func_8018A9D0 and func_8018A9F8, and it presented as 7587
 differing ranges beginning in `.rodata` at ROM `0x1008` — nowhere near the
 functions involved.
 
-## What this carve deliberately does NOT do
+## Carving the rodata runs — twelve of the fourteen are done
+
+**Twelve of the fourteen runs are now `.rodata` subsegments owned by their
+objects**, verified byte-for-byte at sha1
+`270be17b3c8da9b88a7b99c2a545b0bce16837f4`:
+
+| run | object | ROM | standalone pragmas it needed |
+|---|---|---|---|
+| 37 | `code_8018A9D0` | 0xA590..0xA600 | 2 |
+| 38 | `code_8018B310` | 0xA600..0xA7D0 | 1 |
+| 39 | `code_8018E380` | 0xA7D0..0xA810 | 2 |
+| 40 | `code_8018E660` | 0xA810..0xAA50 | 1 |
+| 41 | `code_80191120` | 0xAA50..0xB480 | **not carved** — `.c` owned by another agent |
+| 42 | `code_80197360` | 0xB480..0xB830 | 8 |
+| 43 | `code_8019A990` | 0xB830..0xC0E0 | **not carved** — `.c` owned by another agent |
+| 44 | `code_801A6820` | 0xC0E0..0xC200 | 3 |
+| 45 | `code_801A8E30` | 0xC200..0xC570 | 6 + 7 `force_not_migration` |
+| 46 | `code_801AE510` | 0xC570..0xCAC0 | 3 + 1 jtbl |
+| 47 | `code_801B4010` | 0xCAC0..0xCCC0 | 3 |
+| 48 | `code_801B6370` | 0xCCC0..0xCDB0 | 3 |
+| 49 | `code_801B7B40` | 0xCDB0..0xCF40 | 2 |
+| 50 | `code_801BB710` | 0xCF40..? | **not carved** — upper end unknown, see below |
+
+Runs 45 and 46 were done first, because they were the two with live demand; the
+other ten were then a transcription of the same mechanism. **Runs 41 and 43 are
+mechanical whenever their `.c` files are free** — carving a run means editing
+its `.c` to place the head pragma, and both were being worked when this landed.
+They sit between carved runs as plain `rodata` subsegments and that is
+expressible: splat flushes a standalone `rodata` subsegment immediately before
+the next `.rodata`-owning `c` segment, and these objects' text is in the same
+order as their runs.
+
+**Run 50 is a different question and should not be done by transcription.** Its
+lower end is a pair but its upper end is not: the run head at `0xCF40` is
+followed by `code_801BB710`'s strings, jump tables and floats through about
+`0x8010C060`, then a 0x100-byte 0..8 lookup table and then atan/log series
+coefficients (`3FB55555 55555555`, `3FE62E42 FEFA39EC`) which are library
+material, not game data. The seam between them has to be established before the
+run can be closed. Everything from `0xCF40` up to the first `gu/` run is left
+in `main_rdata2c2f`.
+
+What follows is the mechanism. The section below it is the original decision not
+to carve, kept because its reasoning still holds for run 50.
+
+### What was actually blocking the functions
+
+`src/code_801A8E30.c`'s header said "113 distinct pooled doubles and NOT ONE
+has a label at its own address". The 113 is right, the conclusion is right, and
+the diagnosis was **half wrong** — which matters, because the correct form tells
+you *which* doubles are affected and why an `extern` was never the answer:
+
+* 113 distinct doubles are loaded from the two objects, each by the `lwc1`
+  pair GNU as expands `l.d` into on MIPS I (odd register from base+0, even
+  register from base+4).
+* **57 are 8-aligned.** spimdisasm types those correctly and labels them at
+  their own address; the ROM spells them `%lo(D_X)` / `%lo(D_X + 0x4)`, one
+  symbol, and they *are* nameable.
+* **56 are 4 mod 8, and those are the broken ones.** From the pair
+  `%lo(X+4)` / `%lo(X+8)` spimdisasm types the 8-aligned word at X as an f64,
+  which swallows the real double's high word, so no symbol lands on the
+  double's own address and the load reads as two references to two unrelated
+  symbols. **16** of the remaining functions in the two objects load one.
+
+Either way the fix is the one `MATCHING_GUIDE.md` already prescribes: own the
+run, write the constants as ordinary C literals, and let `fixup_asm`'s `li.d`
+pooling reproduce the assembler's unaligned first-use pool. An `extern double`
+would be wrong even where it links — it makes the constant a MEM instead of a
+CONST_DOUBLE and moves it to a different callee-saved FP register.
+
+### The mechanism, in the order you need it
+
+1. **Cut at the pair.** Both are 16-aligned. `pair - 0xC` is linker debris
+   belonging to the object below: `00000000 000A92B6 000A8FB0` for run 45,
+   `??0__non_rtt` for run 46. Confirms what this file already said.
+
+2. **The jump-table lookback does NOT apply anywhere in `main1f`, and this is
+   measured for all fourteen runs.** `MAIN_CARVE.md`'s rule that a `switch`
+   puts its tables *below* the rcsid pair is a **cc1** rule. These pools were
+   built by the period assembler, which appends in first-use order, so a jump
+   table sits wherever its function's first pool reference falls —
+   `jtbl_8010B238` (`func_801A9054`) at `pair + 0x38` and `jtbl_8010B880`
+   (`func_801B1498`) at `pair + 0x310`, both **above** their own pair. The
+   test is cheap and decisive: scan every word of all fourteen runs for a value
+   inside **any** of the fourteen objects' text ranges. **485 such words
+   exist, and every one points into the text of the object that owns the run it
+   sits in** — zero foreign pointers in either direction. Runs 37, 39, 44, 48
+   and 49 contain no text pointers at all. So no run's head is further back
+   than its pair, and this is now a settled fact about `main1f` rather than a
+   per-run check.
+
+3. **Budget for unreferenced and orphaned pool entries — 34 pragmas over the
+   twelve runs, 144 bytes in runs 45 and 46 alone.** Three kinds, and every one
+   of them has to be named in the `.c` *before* the split that generates it:
+   - the unreferenced 0x24-byte `$Revision:` pair at each run head;
+   - unreferenced pool entries: `D_8010B364`/`D_8010B368` ("Bullet\0\0" plus
+     the high word of a 4-mod-8 double), `D_8010B4EC`, `D_8010BAB0`. Name
+     strings reached through the `.data` record table, and the low halves of
+     4-mod-8 doubles, are the two recurring cases;
+   - literals whose owning function is **already C**. Seven of these. They need
+     `force_not_migration:True` in `symbol_addrs.txt` as well, or splat tries
+     to migrate them into an `.s` that does not exist and the bytes vanish.
+
+   Finding them: move the `.c` aside, re-split so splat writes a fresh one with
+   the complete pragma list, then diff the byte coverage of the real split's
+   `asm/nonmatchings/<tu>/*.s` against the run's extent. Both `.rodata`
+   (strings, `.asciz`) and `.late_rodata` (floats, jump tables) chunks count,
+   and a missing byte is *not* reported by anything — it surfaces later as a
+   jump-alignment storm in unrelated files.
+
+4. **A new splat trap: `.late_rodata_alignment`.** When a jump table is the
+   **first** element of a function's migrated `.late_rodata`, splat writes
+   `.late_rodata_alignment 8` ahead of it. That is an IDO/asm-processor
+   directive; `tools/asm_processor.py` does not consume it and GNU as rejects
+   it (`unknown pseudo-op`). Fix without touching `tools/`: give the table
+   `force_not_migration:True` and its own pragma immediately ahead of its
+   function's, which keeps the bytes in address order and emits plain
+   `.section .rodata`. `jtbl_8010B880` needs this; `jtbl_8010B238` does not,
+   and the difference is not the table's alignment — both are 8-aligned.
+
+5. **Ordering.** Within an owned block the order of the units in the `.c` *is*
+   the order of the bytes, so every pragma — function or standalone — has to be
+   listed ascending by rodata address. Units that carry no rodata can sit
+   anywhere. A standalone `D_*.s` can only be placed before or after a whole
+   chunk, never inside one.
+
+6. **`.align 3` is free here.** Both runs start 16-aligned, so the `.align 3`
+   spimdisasm writes ahead of a migrated `.double` resolves to a no-op at its
+   section-relative offset. A run that started 4 mod 8 would need its 8-byte
+   constants typed as `f32` pairs instead (`HANDOFF.md`'s rule); none of the
+   fourteen does, because every pair in this region is 16-aligned.
+
+### How the ten follow-on runs were done, and what it cost
+
+Ten runs took one pass, because the whole search can be mechanised:
+
+* declare all ten `.rodata` subsegments at once;
+* move the ten `.c` files aside and re-split, so splat writes a **fresh** `.c`
+  for each with its complete pragma list and a full symbol map;
+* restore the real `.c` files, re-split, and diff the byte coverage of each
+  object's `asm/nonmatchings/<tu>/*.s` against its run extent. Every missing
+  range is a symbol that needs a hand-written pragma;
+* read the insertion point straight off the fresh split's address-ordered unit
+  list: a standalone symbol goes immediately before the pragma of the next
+  *function* unit above it, or after the previous one if it is the run's tail.
+
+25 pragmas across the ten, all of them **already standalone in the fresh
+split** — i.e. unreferenced or shared pool entries — so not one of them needed
+`force_not_migration:True`. That is the difference from runs 45 and 46: nothing
+decompiled in those ten objects yet references a pooled literal. The coverage
+diff is the pre-flight check that matters; it runs off a split alone, in about
+a minute, and catches a deficit before a build can turn it into a jump-alignment
+storm.
+
+## The original decision not to carve them, kept for its reasoning
 
 **The fourteen rodata runs are not yet carved as `.rodata` subsegments.** The
 table above records each object's run exactly, so adding them is mechanical,
@@ -222,6 +375,39 @@ Matched so far:
     code_801B7B40  func_801B7BD0 func_801B87C4 func_801B87E8 func_801B9140
                    func_801B9164 func_801B91A0 func_801B91D0 func_801B97EC
                    func_801B9824 func_801B985C func_801BAF6C func_801BB064
+
+A per-object count rather than a name list, because the name list went stale
+within one session and a count can be regenerated. All confirmed by a linked
+`make verify`. **205 function `GLOBAL_ASM` pragmas remain in the region**, down
+from the 232 this section used to record.
+
+Regenerate the table by moving each `.c` aside, re-splitting so splat writes a
+fresh one naming every function, and differencing that against the real `.c`'s
+pragmas.
+
+| object | functions | pragmas left | matched |
+|---|---|---|---|
+| `code_8018A9D0` | 5 | 2 | 3 |
+| `code_8018B310` | 20 | 10 | 10 |
+| `code_8018E380` | 3 | 1 | 2 |
+| `code_8018E660` | 15 | 9 | 6 |
+| `code_80191120` | ? | 34 | (another agent's, not counted) |
+| `code_80197360` | 22 | 21 | 1 |
+| `code_8019A990` | ? | 33 | (another agent's, not counted) |
+| `code_801A6820` | 16 | 13 | 3 |
+| `code_801A8E30` | 43 | 18 | **25** |
+| `code_801AE510` | 29 | 16 | **13** |
+| `code_801B4010` | 11 | 8 | 3 |
+| `code_801B6370` | 10 | 10 | 0 |
+| `code_801B7B40` | 35 | 23 | 12 |
+| `code_801BB710` | ? | 7 | (not counted) |
+
+**78 matched across the eleven objects counted.** The two that the rodata carve
+itself closed are `func_801AA74C` (87/87, in `code_801A8E30`; four literals
+including a double at 4 mod 8, all written as plain C and pooled by fixup_asm)
+and `func_801B1498` (29/29, in `code_801AE510`; a `switch`, so cc1 emits
+`jtbl_8010B880` itself). Those two are the proof that owning a run unblocks
+work rather than just relabelling data.
 
 func_8018B310 and func_8018B358 are new symbols, declared in
 `linker_scripts/symbol_addrs.txt`: the non-instruction fill word ahead of them
