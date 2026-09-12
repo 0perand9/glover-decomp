@@ -314,6 +314,18 @@ spelling, pending item 1), `func_80143AFC` 125/1023 but fully decoded,
   the ROM and only the first word is emitted. Because these segments are laid
   out data → text → data, a 4-byte rodata deficit moves `.text` too and every
   later symbol with it.
+- **splat accepts a wrong-but-plausible segment address silently, and drops a
+  function's `.s`.** A `c` segment written as `0x04D760` instead of `0x04F760`
+  (vram `0x8014C760`, i.e. inside another function) produced no error and no
+  warning — it simply emitted no `.s` for one function, which then failed to
+  build. After any segment change, check that every `GLOBAL_ASM` pragma has
+  its file:
+
+  ```
+  for f in $(grep -ho 'nonmatchings/[^"]*' src/*.c | sort -u); do
+      [ -f "asm/$f" ] || echo "MISSING asm/$f"
+  done
+  ```
 - **When the ROM has shifted, `tools/diff_func.py` reports nonsense.** It
   showed 127/127 words differing for a function that is actually 103/127,
   because every address moved. Diagnose a shift with `cmp` against the

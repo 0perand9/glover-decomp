@@ -490,21 +490,40 @@ the only remaining lever would be `volatile`, which is not admissible as a
 codegen device. Read `reorg.c` and `mips.md` before spending a session on a
 delay-slot diff.
 
-**The aliasing register form depends on reference count as well as
-declaration, and a wrapper is indistinguishable from a real member.** Probed
-directly with `cc1-sn0001 -O2 -G0`: a struct-member global referenced *twice*
-in one extended basic block gets `la $reg,SYM+off` into a callee-saved
-register held across calls, then `0($reg)`; a plain scalar keeps `lw SYM` /
-`sw SYM` at every reference; and the same member referenced *once* per block
-goes back to `lui`/`%lo`. A genuine one-field wrapper at offset 0 produces the
-register form too.
+**Member versus bare scalar: the mechanism, and when it is an
+instruction-count argument.** Two earlier versions of this entry were wrong in
+opposite directions, so here is what the `.rtl` dumps actually show.
 
-Two consequences. First, before concluding that two functions need
-incompatible declarations of one symbol, count their references per extended
-basic block — one declaration can produce both forms. Second, **codegen alone
-cannot tell a one-field wrapper from a real member**, which is precisely why
-a wrapper must be refused on evidence about the object rather than on score.
-That is the trap behind both byte-exact candidates this project has rejected.
+`expand_expr` force-regs *any* `COMPONENT_REF`'s constant address
+(`change_address` → `memory_address` → `break_out_memory_refs`)
+**unconditionally** — the `(set (reg N) (symbol_ref))` is present in both the
+one-reference and two-reference dumps. What is conditional is the *fold-back*:
+`combine` folds the symbol back into the MEM **iff that pseudo has exactly one
+use**. So:
+
+| declaration | refs in one cse EBB | emitted |
+|---|---|---|
+| member at any offset | one | folded: `lw $2,SYM+off` |
+| member at any offset | two or more | pseudo shared, no fold: `la $3,SYM+off` then `0($3)` |
+| bare scalar | any | `DECL_RTL` is already `(mem (symbol_ref))`, no pseudo ever exists |
+
+**The instruction-count argument only exists at offset 0.** There, a member
+with two refs costs 3 words and a bare scalar's load-plus-separate-`la` costs
+4, so the ROM's word count distinguishes them. At non-zero offsets the counts
+are equal and the codegen cannot tell you which declaration the original had —
+you need evidence about the object instead.
+
+And the reference count is not a free lever: the two references must be in the
+*same* extended basic block to share the pseudo. Putting an `if`/`else` join
+between them splits the EBB and produces the bare-scalar word count *from a
+member declaration* — which is how `code_8014A5C0`'s boundary was settled
+structurally rather than by exhaustion, since the ROM's four words are adjacent
+with no label between them and so cannot be two EBBs.
+
+Practical consequence: **a one-field wrapper at offset 0 is still
+indistinguishable from a real member** (same table row), so a wrapper must be
+refused on evidence about the object, never on score. That is the trap behind
+every byte-exact candidate this project has rejected.
 
 **`as -O1` versus `as -O2` changes delay-slot filling, and the harness
 defaults to `-O1`.** gas at `-O2` splits a macro — the `lui`+`sw` of a store
@@ -599,6 +618,22 @@ cheaper than a `SYMBOL_REF` under `-G0`. So a ROM that declines to merge two
 references in one block had no pseudo at the first reference, which usually
 means they are different symbols at one address — and that needs alias
 evidence, not a guess.
+
+**Exactly four things leave a conditional branch's delay slot free for
+`fill_eager_delay_slots`**, and a single-instruction store or load before the
+branch is *never* one of them — `reorg`'s backward scan always takes it. The
+four: a `CODE_LABEL` immediately before the branch (`stop_search_p` with
+`labels_p`); a preceding store already consumed by a *preceding call's* slot; a
+preceding store that is a two-instruction global macro (`eligible_for_delay`
+rejects it); or an empty predecessor. If the ROM leaves such a slot filled from
+the target thread and your build fills it from before the branch, check which
+of the four the ROM has — and if it has none, the shape is not reachable from
+admissible C. Reusable probes: `notes/nearmiss/probe_reorg_delay_slot{,2}.py`.
+
+**`.lreg` prints the hard-register answer, not just the inputs.** Lines read
+`;; Register N in M.`, with `$f0 = 32`, `$f2 = 34`, `$f4 = 36`, `$f6 = 38`.
+So an FP register question is a two-line lookup rather than a derivation from
+the priority formula — look for the assignment before computing anything.
 
 ### More expression-level levers
 
