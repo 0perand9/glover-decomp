@@ -250,7 +250,10 @@ three that pay for themselves:
 - `.lreg` gives every pseudo as `Register N used R times across L insns`, which
   is exactly the input to local/global-alloc's priority
   `floor_log2(R) * R * size / L`. When two quantities compete for a register,
-  compute both and the winner is arithmetic, not guesswork.
+  compute both and the winner is arithmetic, not guesswork. This is not a
+  heuristic: the formula was checked against `.greg`'s actual ordering on a
+  1000-instruction function and reproduced it exactly, to four significant
+  figures across six FP quantities. Treat it as a lookup.
 - `.loop` is loop.c's whole decision trace: `possible biv, reg N, const = K`,
   then every giv with its `mult` and `add`, which givs were combined, and what
   each reduced to. Any "wrong number of loop pointers" or "wrong stride" diff
@@ -451,13 +454,30 @@ multiply.
 **sched1 emits two independent adjacent stores in reverse source order.**
 Closed the last 4 words of `func_80189BE8`.
 
-**A bare-symbol global access survives only as a top-level scalar
-`VAR_DECL`.** `memory_address` force-regs every `COMPONENT_REF` on a static
-object, so `obj.field` always materialises the address into a register while a
-plain scalar keeps the `%hi`/`%lo` symbolic form. This is the cleanest way to
-read a declaration off the ROM — and if two functions in one TU need opposite
-answers for the same symbol, that is evidence about the *TU boundary*, not an
-invitation to pick the higher-scoring spelling.
+**The addressing form of a global access reads its declaration off the ROM.**
+Measured directly against `cc1-sn0001 -O2 -G0`, in all three cases:
+
+| declaration | refs per extended basic block | emitted |
+|---|---|---|
+| struct member, any offset incl. 0 | one | `lw $2,SYM+off` (macro → `lui`/`%lo`) |
+| struct member, any offset incl. 0 | two or more | `la $3,SYM+off` then `0($3)` |
+| bare scalar | any number | `lw $2,SYM` / `sw $2,SYM` every time |
+
+An earlier version of this entry said `memory_address` force-regs *every*
+`COMPONENT_REF`, so that `obj.field` "always" materialises the address. That is
+wrong: a member referenced once per block keeps the `%hi`/`%lo` form and is
+indistinguishable from a scalar. The register form is CSE sharing the symbolic
+address, and it needs two references to trigger.
+
+The instruction *count* is the part that cannot be argued with. At offset 0
+with two references, the member form is three words
+(`la $r,SYM` + `lw $d,0($r)`) and the scalar form is four
+(`lui $d,%hi` + `lw $d,%lo` + `la $r,SYM`), so the ROM tells you which
+declaration it was regardless of register naming. And if two functions in one
+TU need opposite answers for the same symbol, that is evidence about the *TU
+boundary*, not an invitation to pick the higher-scoring spelling — see
+`notes/TU_MAP.md` on `D_8028D9C0`, where it settled a boundary against two
+other oracles.
 
 **A store before a branch is unconditionally delay-slot eligible, so you
 cannot stop `reorg` taking it.** MIPS's `define_delay` in `mips.md` requires
@@ -512,6 +532,99 @@ the functions that already match, not just against the one you are working on.
 
 **The first BLK local's address never becomes a pseudo; every later one's
 does.** Useful for reading declaration order out of a frame.
+
+### What invalidates a cached global load in gcc 2.7
+
+Microtested one case per function, counting `lw $N,%lo(sym)` occurrences:
+
+| store | kills a cached global scalar load? |
+|---|---|
+| to a distinct global `s32`/`u8`/`s16`/`f32` | **no** |
+| to a global array element, constant or variable index | **no** |
+| through a plain pointer (`*p = v`) | **yes** |
+| to any address-taken local | **yes** |
+| **any QImode store at a varying address** — incl. `p->bytefield = v` | **yes, and it wipes the whole table** |
+
+That last row is the one to remember. `note_mem_written` sets `writes->all`
+when `!((MEM_IN_STRUCT_P(x) || GET_CODE(XEXP(x,0)) == PLUS) && GET_MODE(x) != QImode)`
+— the `QImode` exemption is there because ANSI lets a `char *` alias anything.
+So a single `u8` store through a pointer invalidates cse's *entire* memory
+table, struct or not, `PLUS` address or not. The only four things that set
+`all` are: that QImode case, a BLKmode store at any address, a
+`(mem (scratch))`, and a varying non-struct store at a bare-`REG` address.
+Verified by inserting `*(u8 *)m = 3;` into a region and watching all eight
+previously-CSE'd loads come back.
+
+This is `true_dependence` plus `fixed_scalar_and_varying_struct_p`: a fixed
+scalar at a `SYMBOL_REF` is exempt from a *varying struct* store, and
+`memrefs_conflict_p` separates two distinct `SYMBOL_REF`s — but 2.7 has no
+`base_alias_check`, so it cannot separate a register- or frame-based address
+from a symbol, and a varying **non**-struct store therefore kills the cache.
+Use the table before theorising about why a load did or did not survive.
+
+**Only a `CODE_LABEL` ends a cse block in *both* passes.** `cse_end_of_basic_block`
+terminates on a `CODE_LABEL`, on `NOTE_INSN_LOOP_END` when `after_loop == 0`,
+or on `NOTE_INSN_SETJMP` — and there is no mid-block table flush, since
+overrunning `max_qty` calls `abort()` rather than flushing, and `PATHLENGTH`
+only caps how many branches a path follows. So wrapping code in `do { } while (0)`
+*does* break cse1 and restore CSE'd loads — and then cse2 runs with
+`after_loop == 1`, which disables exactly that break, and deletes them again.
+A bare `goto L; L:` does not help either: jump.c deletes it before cse1 ever
+runs. If you need a block boundary in both passes you need a real label with a
+real use, and a conditional jump is followed only when
+`LABEL_NUSES(target) == 1` and the insn before the target label is a `BARRIER`.
+
+**`combine_regs` only ever fires for a pseudo confined to one basic block.**
+local-alloc owns block-local quantities and only local-alloc combines, so
+sharing one local across two `switch` arms silently promotes it to
+global-alloc and forfeits every combine in both. On `func_801835F4` a single
+`s16` reused for two cases cost an `addiu` in place plus the `lhu`+`sll`/`sra`
+load form; splitting it into two locals recovered four words and three register
+names at once. `.lreg` says it in one line — a quantity annotated "in block N"
+is local-alloc's, one without is global-alloc's. This is the `func_80144AF8`
+live-range entry seen from the other side: the same rule, opposite direction.
+
+**`-fcse-skip-blocks` carries cse's table across a block the branch skips, but
+only while that block is straight-line.** Two chained conditions put a
+conditional jump inside it and the constant is rematerialised. Useful as an
+*exclusion*: if the ROM shares a constant in one register across a merge label
+and the skipped block is not straight-line, cse cannot be the mechanism, so the
+original had a variable.
+
+**cse merges two identical address computations in one basic block
+unconditionally**, for every spelling tried, and an intervening `jal` does not
+break it — `invalidate_for_call` drops only hard registers. `move_by_pieces`
+always calls `copy_addr_to_reg`, and cse's `COST` makes a pseudo strictly
+cheaper than a `SYMBOL_REF` under `-G0`. So a ROM that declines to merge two
+references in one block had no pseudo at the first reference, which usually
+means they are different symbols at one address — and that needs alias
+evidence, not a guess.
+
+### More expression-level levers
+
+**`abs()` always costs a copy, so the ROM's in-place negate is explicit
+source.** cc1 expands `ABS_EXPR` as `t = x; if (t >= 0) goto L; t = -t; L:`,
+and `expand_abs` deliberately allocates a fresh pseudo whenever the target is
+mentioned in the operand — so `(f32)abs(dt)` emits
+`bgez` / `addu $v0,$a0,$zero` / `negu`. The ROM's `bltzl $v0,+1` / `negu` is
+`if (dt < 0) { dt = -dt; }` written out. Do **not** "improve" that to
+`(dt < 0 ? -dt : dt)`: on `func_80143AFC` the ternary scores 119/1023 against
+605 for the statement form.
+
+**Fold reaches through a pointer-to-integer cast to associate constants.**
+`(u32)(p + i*K + C) - C2` folds to `p + i*K + (C-C2)`; `(u32)(p + (i*K + C)) - C2`
+does not. On MIPS that is `sll` / `addu base` / `addu <folded>` versus
+`sll` / `addiu C` / `addu base` / `lui` / `subu`. Parenthesising the scaled
+index buries the constant inside a non-constant operand where fold cannot
+reach it.
+
+**A chained assignment `a = b = c = K` is not free.** It gives the chain head
+`c` an extra reference, which can move it several places up global-alloc's
+priority order and rotate a whole group of callee-saved registers. Three
+separate assignments are the same length but a different allocation. Read
+this together with the two entries above on chained assignment: the chain is
+right for the *store order* and for keeping one base register, and still
+wrong if the ROM's register assignment says the original wrote it out.
 
 ## Rodata ownership: the governing constraint
 
