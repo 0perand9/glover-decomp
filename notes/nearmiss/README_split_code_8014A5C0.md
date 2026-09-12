@@ -233,3 +233,91 @@ segment as `0x04D760`. That is wrong — `ROM = vram - 0x800FF000`, so
 `0x8014E760` is `0x04F760`. `0x04D760` is vram `0x8014C760`, which is inside
 `func_8014C6B0`; splat accepts it silently and drops `func_8014D66C`'s `.s`
 file, which is how it was caught. The `.rodata` line (`0x7548`) is correct.
+
+## 5. CORRECTION: the two "declarations" are one declaration plus `__inline`
+
+Everything in section 1 above measured correctly and concluded wrongly. The
+counter question was reopened from the *other* end -- "what object gives
+symbolic addressing AND struct aliasing at once" -- and the answer makes the
+split's load-bearing fact evaporate.
+
+### The contradiction, restated
+
+The ROM's upper functions need the counter MEM to be **both**
+
+* `(mem (symbol_ref SYM+0x74))` -- no address pseudo, so `lui/%lo` on the load
+  and `lui $at/%lo` on the store; and
+* `MEM_IN_STRUCT_P` -- so gcc 2.7's `true_dependence` does not exempt it from
+  conflicting with the link stores and it stays *below* them.
+
+Those are contradictory for a reference written directly in the function:
+symbolic needs a bare scalar `VAR_DECL` (whose `DECL_RTL` is already a MEM, so
+`memory_address` is never called), and a bare scalar is exactly what floats
+above `p->next = q`. `probe_member_vs_scalar4.py` runs 20 spellings -- scalar
+s32/u32, member at +0x74, one-field wrapper, two-field struct, `s32[]`,
+`s32[1]`, union, 32-bit bitfields, array-of-ListB, nested struct, value routed
+through a local, load and store split by a join -- and every one is either
+`register + PINNED` or `symbolic + HOISTED`. Never both.
+
+### The answer
+
+`func_8014AAB8` and `func_8014AB20` are **`__inline`**, and the upper functions
+contain **open-coded copies** of them. `expand_inline_function` copies the
+callee's saved RTL instead of re-running `expand_expr`, so it never reaches
+`memory_address` -> `break_out_memory_refs` -> `force_reg`: the inlined MEM
+keeps the constant address *and* `MEM_IN_STRUCT_P`. One declaration produces
+both shapes, in the same TU, from the same source text.
+
+Measured (`probe_member_vs_scalar4.py` part 2, and on the real functions):
+
+| | out-of-line copy | inlined copy |
+|---|---|---|
+| counter address | `la $r,SYM+0x74` + `0($r)` | `lui/%lo` + `lui $at/%lo` |
+| counter placement | pinned below the link stores | pinned below the link stores |
+| head load | `la $r,SYM` + `lw 0($r)` -- 3 words | `lui/lw %lo` + separate `la` -- **4 words** |
+| matches | ROM `func_8014AAB8` / `func_8014AB20` | ROM `func_8014ED9C` / `func_8014E9F4` |
+
+The last row is the one that matters: **a member declaration does give four
+words for the head load**, when the reference is inlined. Section 1's
+"structural, not merely unobserved" argument assumed the reference went through
+`expand_expr` in the caller's own expansion. It does not, and the 62
+experiments all tested the wrong shape -- none of them inlined anything.
+
+### What it buys, measured
+
+* `func_8014E9F4` 196 -> **203/206 LCS**. Segments 3, 4 and 5
+  (0x8014EC5C..0x8014ED00) go from 2/18, 2/2, 25/32 to **18/18, 2/2, 32/32** --
+  the entire inlined insert, register for register, including the four-word
+  head load and the symbolic counter update.
+* `func_8014ED9C` 368 -> **372/380 LCS**; segment 5 62/69 -> 68/69, and the
+  counter update at 0x8014F20C is byte-exact.
+* Candidates: `func_8014E9F4_inline_203of206.c`,
+  `func_8014ED9C_inline_372of380.c`. They carry `static __inline` only so that
+  `try_match` sees the target function first in `.text`; the real source has a
+  non-static `__inline`, which also emits the out-of-line copy.
+* `__inline` on `func_8014AAB8` and `func_8014AB20` in `src/code_8014A5C0.c` is
+  **committed and `make verify` is byte-for-byte** (sha1
+  `270be17b3c8da9b88a7b99c2a545b0bce16837f4`): marking them inline does not
+  perturb the out-of-line copies, and the five byte-exact functions still
+  match.
+
+### Consequence for the boundary (not acted on here)
+
+The inline can only be expanded if the callee body is visible, so landing
+either candidate requires `code_8014A5C0.c` and `code_8014E760.c` to be **one
+translation unit**. Three independent things now point that way:
+
+1. The codegen above -- one declaration, both shapes, byte-exact.
+2. `glover.yaml`'s own `.rodata` rule: *"each source file in this ROM emits an
+   unreferenced 12-byte build stamp followed by two `$Revision: N.NN $`
+   strings at the head of its own `.rodata` run"*, with markers at
+   `0x801060E4`, `0x80106154`, `0x80106434` and `0x801065F4`. The run
+   `[0x80106434, 0x801065F4)` is therefore one file's. The split's upper object
+   starts at `0x80106548`, which carries **no build stamp** -- section 1 above
+   even records the tell: *"The upper object also has no unreferenced data at
+   all."*
+3. `D_8010646C` (`"oo la la\n"`) is referenced from both sides. The original
+   "one string, one copy, therefore one object" inference was right.
+
+Acting on this means editing `glover.yaml` and the linker script, which is
+outside what this session was allowed to commit. Left for the driver.

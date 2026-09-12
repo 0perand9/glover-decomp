@@ -542,7 +542,15 @@ void func_8014AA20(ObjC *node) {
     }
 }
 
-void func_8014AAB8(ObjB *node) {
+/* __inline, and not static: this TU emits the out-of-line copy here *and*
+ * open-codes the body into func_8014E9F4 / func_8014ED9C. The two copies look
+ * like two different declarations of D_8028D9C0 -- `la` + `0(reg)` here, bare
+ * %hi/%lo there -- because expand_inline_function does not go through
+ * expand_expr's force_reg of a COMPONENT_REF's constant address, so the
+ * inlined MEM keeps both the symbolic address and MEM_IN_STRUCT_P. It is one
+ * declaration. See notes/nearmiss/README_split_code_8014A5C0.md section 5 and
+ * probe_member_vs_scalar4.py. */
+__inline void func_8014AAB8(ObjB *node) {
     if (node->next != NULL) {
         func_80141720(&node->unk24);
         node->prev->next = node->next;
@@ -552,7 +560,8 @@ void func_8014AAB8(ObjB *node) {
     }
 }
 
-void func_8014AB20(ObjB *node) {
+/* See the note on func_8014AAB8. */
+__inline void func_8014AB20(ObjB *node) {
     ObjB *p;
 
     if (node->next != NULL) {

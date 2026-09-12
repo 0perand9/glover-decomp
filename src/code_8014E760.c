@@ -27,10 +27,8 @@ typedef struct Slot {
     /* 0x8C */ s32 unk8C;
 } Slot; /* 0x90 */
 
-/* One node of the circular, sentinel-headed sprite/HUD draw list. The list
- * head itself lives at D_8028D9C0 in the object below, which declares it as a
- * struct; this object reaches it as two bare scalars -- see the header comment
- * and notes/TU_MAP.md. */
+/* One node of the circular, sentinel-headed sprite/HUD draw list, whose head
+ * and counter live at D_8028D9C0 as one `ListB`. */
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
@@ -42,13 +40,24 @@ extern Slot D_8028DCD0[];
  * relocation the ROM uses here. */
 extern u8   D_8028DCF8[];
 
-/* The sprite/HUD draw list, reached from here as two bare scalars: the head's
- * next pointer and the node count. The object below spells the same two
- * addresses as members of one `ListB` struct, and no single declaration
- * produces both forms -- which is the evidence that put the TU boundary at
- * 0x8014E760. */
-extern ObjB *D_8028D9C0;
-extern s32   D_8028DA34;
+/* The sprite/HUD draw list: one object, head at +0x00 and the node count at
+ * +0x74, declared exactly as code_8014A5C0.c declares it.
+ *
+ * This used to be spelled as two bare scalars (`ObjB *D_8028D9C0` and
+ * `s32 D_8028DA34`) because func_8014E9F4 and func_8014ED9C address both with
+ * a bare %hi/%lo pair where the list functions below use `la` + `0(reg)`, and
+ * no directly-written declaration produces both forms. It is not two
+ * declarations: those two functions contain *inlined copies* of func_8014AB20
+ * and func_8014AAB8, and expand_inline_function never reaches the force_reg in
+ * memory_address, so the inlined MEM keeps the symbolic address and its
+ * MEM_IN_STRUCT_P at once. Measured in notes/nearmiss/probe_member_vs_scalar4.py;
+ * consequences in notes/nearmiss/README_split_code_8014A5C0.md section 5. */
+typedef struct ListB {
+    /* 0x00 */ ObjB head;
+    /* 0x74 */ s32 count;
+} ListB;
+
+extern ListB D_8028D9C0;
 
 extern u8 D_8028D8CC[];
 extern u8 D_80289394[];
