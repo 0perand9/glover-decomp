@@ -36,8 +36,9 @@ score is only a lower bound.
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
 | `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
-| `_Printf` | `libultra/libc/xprintf.c` | 50/348 | **310/348** | 38 | -2 | SDK: needs `SDK=1 AS_OPT=-O2` |
-| `_Ldtob` | `libultra/libc/xldtob.c` | 143/272 | **246/272** | 26 | +1 | SDK: needs `SDK=1 AS_OPT=-O2` |
+| `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
+| `_Ldtob` | `libultra/libc/xldtob.c` | 266/272 | **266/272** | 6 | exact | needs `--no-pool-doubles` + `--no-construct-floats`; see below |
+| `_Genld` | `libultra/libc/xldtob.c` | 324/360 | **326/360** | 36 | exact | 33 of the 36 are one register swap; see below |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
 | `spDraw` | `sp/sprite.c` | 50/813 | **654/813** | 159 | exact | register allocation only; see below |
@@ -268,37 +269,121 @@ is the ROM's, and it was found by a link error, not by a score.
   pointer and not a duplicate of it.
 
 
-- **`_Printf`** — **50/348 flat, 310/348 LCS, two instructions short.** Files:
-  `_Printf_346of348.c` (best), `_Printf_347len_ptrform.c` (one instruction
-  closer, same LCS), `_Printf_gotoloop_FALSIFIED.c` (a recorded dead end). The
-  full diagnosis is in the header of the first. Short version: the address of
-  the flag-bit table is hoisted out of the *outer* format loop as well as the
-  inner flags loop, taking a seventh callee-saved register and renaming the two
-  scan quantities across the whole function; the ROM hoists `&fchars` (two
-  references) but not `&fbits` (one). Plus two missing `andi` zero-extends at
-  the two `'*'` tests. Measure with
+- **`_Printf`** — **55/348 flat, 338/348 LCS, two instructions short, and the
+  residual is PROVED rather than estimated.** File:
+  `_Printf_346of348_338LCS.c` (rebuilt from the ROM this session; read its
+  header, it is the full write-up). The three older `_Printf_*` files in this
+  directory are **header-only — their C bodies were never written to disk**, so
+  the candidates they describe were lost; the two that are superseded now say
+  so at the top. `_Printf_gotoloop_FALSIFIED.c` still records a real dead end.
+
+  Compile the current candidate, hand-insert one `andi $3,$4,0x00ff` at each of
+  the two `'*'` tests (and let the `- '0'` read the raw load), run
+  `fixup_asm --sdk` and assemble: the result is **348/348 FULL MATCH**. So
+  everything else — every register, every delay slot — is already the ROM's.
+  The patch is a diagnostic only; rewriting an opcode cc1 chose is a compiler
+  difference and is inadmissible in `fixup_asm` on the guide's own test.
+
+  What changed this session, and it corrects the previous diagnosis: the
+  `&fbits` hoist out of the outer format loop (the 7th callee-saved register
+  and the function-wide rename) was recorded as "not a source shape" and as a
+  `move_movables` reference-count split. **It is a source shape — the pad
+  loop's.** Guarding the pad loop with `if (0 < len)` removes the hoist
+  entirely and puts the `lui`/`addiu` in the flags-loop preheader where the ROM
+  has it. Nothing about `fbits` was touched. Two further facts were measured:
+  the pad loop needs the guard *and* the `for` form (the `for` is what makes
+  reorg annul the five `blezl`s and steal the loop increment, via
+  `mostly_true_jump`'s loop-note prediction — a `do`/`while` loses 20 words at
+  the same length), and the literal-run length must share a variable with the
+  pad *chunk*, not the pad *count*, or the `$s0`/`$s1` pair comes out swapped.
+
+  Nine spellings of the remaining `andi` were measured and all fail; the andi
+  survives only when the load and the zero-extend are in different basic
+  blocks, and then the raw value does not reach the block that needs it.
+  `combine.c` is byte-identical between gcc 2.7.2.2 and 2.7.2.3, so this is not
+  a stock point-release gap; `cc1-sn0006` is far worse (336 insn, 216 LCS) and
+  `gcc272`, `gcc272kmc` and `sn64gcc` will not compile the file. Same family as
+  the `simplify_shift_const` gap in `MATCHING_GUIDE.md`. Measure with
 
       SDK=1 AS_OPT=-O2 SEGSCORE=1 bash tools/try_match.sh \
-          notes/nearmiss/_Printf_346of348.c _Printf_801D21E0 '-O2 -G0'
+          notes/nearmiss/_Printf_346of348_338LCS.c _Printf_801D21E0 '-O2 -G0'
 
   `_Putfld`, `_Litob` and `_Ldunscale` in the same object are byte-exact, so
   the shared `_Pfd` descriptor in `src/libultra/libc/xstdio.h` is settled and
   must not be contradicted.
 
-- **`_Ldtob`** — **143/272 flat, 246/272 LCS, one instruction long.** File:
-  `_Ldtob_246of272.c`; the header carries the full list of what the ROM pinned
-  (six separate facts, each measured) and the two things ruled out. The open
-  item is the asymmetry between the two exponent-scaling branches: the divide
-  branch sign-extends a register for its loop counter where the multiply branch
-  does not, and the register assignment around it is still not the ROM's.
+- **`_Ldtob`** — **266/272, EXACT LENGTH, six words short.** File:
+  `_Ldtob_266of272.c` (rebuilt from the ROM this session; its header is the
+  full write-up). The older `_Ldtob_246of272.c` is **header-only — its C body
+  was never written to disk** and it now says so at the top; every fact it
+  recorded is confirmed by the rebuild.
 
-- **`_Genld`** (`libultra/libc/xldtob.c`, 0x801D34F8, 360 instructions) — **not
-  attempted.** The only remaining function in the printf cluster. Its signature
-  is settled by its one caller: `_Ldtob` passes `(px, code, p, nsig, xexp)`
-  with the first four in `$a0`-`$a3` and `xexp` as a fifth word at `sp+0x10`,
-  the last two sign-extended shorts. It owns the `"0"` pad string at
-  0x8010C910. When it is written, `xldtob.c` needs its `.rodata` run carved out
-  of `main_rdata2c2e` the way `xprintf.c`'s now is.
+  **Measure it through the assembler-pooling route, not the harness default.**
+  The two double-pooling routes disagree on the LENGTH of this function, which
+  corrects `MATCHING_GUIDE.md`: the guide says both routes emit the same two
+  instructions and differ only in `.rdata`, but `fixup_asm`'s inline
+  `.rdata/.align/.word/.text` pool makes GNU `as` emit a hazard `nop` across
+  the section switch. Here `li.d $f22,1e8` follows two `mtc1 $0,$f24/$f25` and
+  the inline route gains a `nop` the ROM does not have. So **xldtob.c must be
+  built `--sdk --no-pool-doubles` with `--no-construct-floats`**, the way the
+  gu objects are. Nothing in the TU verifies today that contradicts it
+  (`_Ldunscale` is byte-exact and has no FP constants), so the choice was open
+  and is now settled by measurement. Under the harness default it reads 273
+  instructions, one long, same 266 LCS.
+
+  The residual is six words: two instances of `px->prec + K + xexp`, where the
+  ROM groups `(prec + K) + xexp` and cc1 groups `prec + (xexp + K)` — same
+  three opcodes, and at the second site the regrouping also lets cc1 pick `lhu`
+  where the ROM has `lh`. Eleven spellings were measured; every one that parses
+  gives the same 266, because fold-const normalises the chain before expand
+  sees it. Same class as `_Printf`'s two `andi`s.
+
+  What took it from 244 to 266, each by exclusion: the function uses
+  `default; if (cond) override;` in three places (an if/else reloads
+  `px->prec`, leaves a delay slot empty and needs a `j`); the second
+  `code == 'f'` test instead needs a block-scope `int prec = px->prec;` and the
+  two prec temporaries are two separate block-scope locals, because the ROM
+  holds them in `$a0` and `$a1`; `nsig = p - &ac[1]` and not `p - 1 - ac`,
+  which fold turns into `p - (ac + 1)` and comes out one instruction short;
+  and each exponent-scaling loop needs its own counter (sharing the digit
+  loop's stretches a live range across `ldiv` and forces a callee-saved
+  register where the ROM has `$v1`) — that one alone is worth 30 words.
+
+- **`_Genld`** (`libultra/libc/xldtob.c`, 0x801D34F8, 360 instructions) —
+  **324/360 flat, 326/360 LCS, EXACT LENGTH, first attempt.** File:
+  `_Genld_324of360.c`; its header is the full write-up. This was recorded as
+  "not attempted"; it is now fully decoded.
+
+  **33 of the 36 remaining words are a single register choice.** The ROM holds
+  `nsig` in `$s5` and `xexp` in `$s4`; we get them the other way round, and
+  every one of those 33 words is byte-identical once the two register numbers
+  are exchanged — same opcode, same other operands, same position. The other
+  three are sched1 ordering in one memcpy setup at 0x801D3688. Control flow,
+  statement order, member assignments and every other register are already the
+  ROM's.
+
+  The swap is not obviously a source problem: the two parameters are declared
+  in the order the ABI fixes (`nsig` fourth in `$a3`, `xexp` fifth at
+  `sp+0x40`), so their pseudo numbers are fixed, and `global.c`'s
+  `allocno_compare` breaks a priority tie by allocno number — which gives
+  `nsig` the earlier register, as we get. For the ROM's assignment `xexp` must
+  have the strictly higher `floor_log2(refs) * refs / live_length`, and with an
+  otherwise identical instruction stream the reference counts are identical
+  too, so it turns on a live-length difference of a few insns. Four nudges were
+  measured and none moves it.
+
+  What the ROM pinned, each by exclusion — read the header for all of them, but
+  three are worth naming here: **the exponent digits are a NESTED chain** that
+  tests `xexp < 100` before `xexp < 1000` (two sequential `if`s cost 14 words);
+  **the sign branch tests the positive case** (`if (0 <= xexp) '+' else '-'`,
+  which is what makes the ROM's `bltz` go to the minus arm); and
+  **`px->n1 += nsig` comes before `px->nz1 = xexp - nsig`** in the
+  `nsig < xexp` arm, because the reverse lets cc1 forward the stored `px->n1`
+  into the '.' write instead of reloading it the way the ROM does — worth 18
+  words and one instruction of length. Also measured: the two %g range tests
+  are **not** interchangeable, `-4 <= xexp` must come before
+  `xexp < px->prec` or px->prec is loaded ahead of the cheap constant test and
+  the function comes out eight instructions short.
 
 - **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
   Rebuilt from scratch this session; the previously reported 754/787 was never

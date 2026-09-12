@@ -534,6 +534,16 @@ build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --pad-rodata16
 #   viswapcontext.c .rodata is the 8-byte 2^32 its u32-to-float conversion
 #                   pools, and the run to sirawread.c's pool is sixteen.
 build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
+# xldtob.c: fixup's inline .rdata pool is WRONG for this TU. fixup writes the
+# pool mid-stream (.rdata/.align/.word/.text) and GNU as emits a hazard nop
+# across the section switch -- in _Ldtob, li.d $f22,1e8 follows two
+# mtc1 $0,$f24/$f25 and gains a nop the ROM does not have. So this TU takes
+# the ASSEMBLER's pooling route instead. The choice was genuinely open here
+# (_Ldunscale is byte-exact and has no FP constants) and is settled by
+# measurement. See MATCHING_GUIDE: the claim that the two routes leave .text
+# identical was wrong.
+build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles
+build/src/libultra/libc/xldtob.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
 build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 
 # The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as

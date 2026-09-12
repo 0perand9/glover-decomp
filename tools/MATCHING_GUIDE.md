@@ -225,11 +225,27 @@ applied to the same TU**:
 - `as --no-construct-floats` lets the assembler pool it, with `fixup_asm
   --no-pool-doubles` leaving the `li.d` alone. The gu objects match this.
 
-Both emit the same two instructions, so `.text` is unaffected; they differ in
-how `.rdata` is laid out. Running both is what made `cosf.c` four bytes long.
-Note also that `--no-pool-doubles` must leave the `li.d` *untouched* rather
-than fall through to the non-SDK rewrite, which splits a double into two
-`lwc1` halves — getting that wrong took one build from +16 to +64 bytes.
+**CORRECTED. This entry used to say "both emit the same two instructions, so
+`.text` is unaffected; they differ in how `.rdata` is laid out". The second
+half is right and the first half is WRONG.** `fixup_asm` writes its pool
+*inline*, mid-instruction-stream (`.rdata` / `.align` / `.word` / `.text`), and
+GNU `as` emits a hazard nop across that section switch. So the route does
+change `.text`, by a whole instruction, and only at sites where the switch
+lands inside a hazard window. `_Ldtob` is the case that caught it: `li.d
+$f22,1e8` follows two `mtc1 $0,$f24/$f25`, and the inline route gains a nop
+the ROM does not have. `xldtob.c` therefore takes the assembler's route --
+`--sdk --no-pool-doubles` plus `--no-construct-floats` -- and that setting is
+verified not to disturb `_Ldunscale`, the one already-matching function in the
+TU, which has no FP constants and so could not have revealed the difference.
+
+**So the choice between the two routes is per-TU and must be MEASURED, not
+inherited.** A TU whose matched functions happen to have no FP constants tells
+you nothing about which route it wants.
+
+Running both routes at once is what made `cosf.c` four bytes long. And
+`--no-pool-doubles` must leave the `li.d` *untouched* rather than fall through
+to the non-SDK rewrite, which splits a double into two `lwc1` halves — getting
+that wrong took one build from +16 to +64 bytes.
 
 Without `--no-construct-floats`, `as` materialises any double whose low word
 is zero (0.5, 2.0, 131072.0 ...) from two `mtc1`s. Watch for the trap this
