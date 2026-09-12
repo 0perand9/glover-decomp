@@ -4,47 +4,37 @@ Score them with:
 
     nix-shell shell.nix --run "bash tools/try_match.sh notes/nearmiss/<file> <func> '-O2 -G0'"
 
-## `func_80189E78` — 104/118, `func_80189E78_104of118.c`
+## `func_80189E78` — **MATCHED**, now in `src/code_80188F90.c`
 
-Correct length and the correct 118 instructions; the whole function matches
-except **14 words in one place**, the address computation for
-`D_802989D0[i].pos = *pos;` / `D_802989D0[i].dir = *dir;`.
+Closed. Two facts were needed and both are recorded in the comment above the
+function:
 
-ROM:
+* The guard is `if (func_80148EBC(...) > (f32)(D_801EC7DA * D_801EC7DA))`, not
+  the conversion-first spelling. With the multiply first its `cvt.s.w` result
+  is live across the call and takes a callee-saved `$f20`, which pushes both
+  `f32` parameters up to `$f22`/`$f24`, adds a second pair of `swc1`/`lwc1`
+  saves and grows the frame by 8.
 
-    sll   $v0, $v1, 2          (in the beq's delay slot)
-    lui   $a0, %hi(D_802989D0)
-    addiu $a0, $a0, %lo(D_802989D0)
-    addu  $v0, $v0, $v1
-    sll   $v0, $v0, 3
-    addu  $v1, $v0, $a0
+* The last 12 words were **not** downstream of that. The ROM materialises the
+  table base into a register as a standalone instruction *before* the `i*40`
+  expansion, and no array reference can do that: `expand_expr`'s
+  `both_summands` unconditionally puts the `MULT` first in the address rtx
+  ("Put a constant term last and put a multiplication first"), and
+  `force_operand` then expands operand 0 before forcing operand 1, so the
+  symbol's `lui`/`addiu` is always emitted immediately before the `addu`.
+  So the base was a pointer local in the original. Proven by exclusion:
 
-ours:
+  - an assigned-but-unused local is deleted, so the local must be *used* by
+    the `.pos` copy (a variant with it unused scores the old 104/118);
+  - with *both* copies spelled `tbl[i]`, cse shares one row address and
+    reaches `.dir` at `0xC` off it — 116 instructions against 118. Only the
+    array form gives `.dir` the distinct constant `D_802989D0+12`, which cse
+    then rewrites against the base register as the ROM's `addiu $a0,$a0,0xC`.
 
-    sll   $v0, $v1, 2
-    addu  $v0, $v0, $v1
-    sll   $v0, $v0, 3
-    lui   $v1, %hi(D_802989D0)
-    addiu $v1, $v1, %lo(D_802989D0)
-    addu  $a0, $v0, $v1
-
-Same instruction multiset. The array-base quantity is born one position later
-than in the ROM (after the multiply-by-40 expansion instead of inside it),
-which swaps `$a0` and `$v1` for the rest of the two struct copies. This is the
-local-alloc tie / sched1 birth-order class from MATCHING_GUIDE; the next step
-is a `cc1 -da` `.lreg`/`.sched` dump rather than more source guessing.
-
-Two things that were needed to get this far and are worth keeping:
-
-* Writing the guard as `if (func_80148EBC(...) > (f32)(D_801EC7DA * D_801EC7DA))`
-  rather than `if ((f32)(...) < func_80148EBC(...))`. The comparison is the
-  same, but the spelling decides which operand is evaluated first: with the
-  multiply first its `cvt.s.w` result is live across the call and has to go
-  into a callee-saved `$f20`, which pushes both `f32` parameters up to
-  `$f22`/`$f24`, adds a second pair of `swc1/lwc1` saves and grows the frame by
-  8. Worth 4 instructions and the whole register assignment.
-* `pos`/`dir` are copied with plain struct assignment (`lw`/`sw` triples), not
-  field by field, which would give `lwc1`/`swc1`.
+  The mechanism was read off `cc1 -da`: `.sched` shows the block scheduled
+  bottom-up with `rank_for_schedule` breaking priority ties by **largest**
+  `INSN_LUID` (`ready[0]` is taken), so sched1 reproduces generation order
+  here and the diff was a generation-order fact, not a scheduling one.
 
 ## `func_80189908` — 85 instructions built against 84, `func_80189908_84vs85.c`
 

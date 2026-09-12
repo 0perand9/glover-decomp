@@ -63,8 +63,26 @@ typedef struct Tint {
     /* 0x08 */ Colour tgt;
 } Tint;
 
+/* One slot of the 50-entry request table at 0x802989D0. */
+typedef struct Req {
+    /* 0x00 */ Vec3 pos;
+    /* 0x0C */ Vec3 dir;
+    /* 0x18 */ u8 unk18;
+    /* 0x19 */ u8 unk19;
+    /* 0x1A */ u8 unk1A;
+    /* 0x1B */ u8 unk1B;
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ s16 unk1E;
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ f32 unk24;
+} Req;
+
 extern List D_802988C8;
 extern List D_802991A8;
+
+extern Req D_802989D0[50];
+extern Vec3 D_8028F914;
+extern s16 D_801EC7DA;
 
 extern u8 D_8025D578[];
 
@@ -82,6 +100,8 @@ void func_80189908(Node *n);
 void func_80189A58(Node *n);
 void func_80149568(Vec3 *v);
 f32 func_801496C8(f32 v);
+void func_80149398(Vec3 *dst, Vec3 *a, f32 wa, Vec3 *b, f32 wb);
+f32 func_80148EBC(Vec3 *a, Vec3 *b);
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every
  * source file in this ROM emits. Nothing points at it, so splat cannot place
@@ -287,6 +307,56 @@ void func_80189BE8(Group *g, s32 id, f32 du, f32 dv) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189C9C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189E78.s")
+/* Queue a request in the first free slot of the table, if the midpoint of the
+ * segment is close enough to the camera.
+ *
+ * Two spellings here are forced by the ROM's codegen and are not free choices:
+ *
+ *  - The comparison is written with the call first. Putting the int->float
+ *    conversion first makes its result live across func_80148EBC, so it takes
+ *    a callee-saved $f20, which pushes arg8/arg9 up to $f22/$f24, adds a
+ *    second pair of swc1/lwc1 saves and grows the frame by 8.
+ *
+ *  - "tbl" holds the table base and the .pos copy goes through it, while the
+ *    .dir copy goes through the array symbol. The ROM materialises the base
+ *    into a register as a standalone instruction *before* the i*40 expansion,
+ *    which an array reference can never do: expand_expr's both_summands puts
+ *    the MULT first in the address rtx, and force_operand then always expands
+ *    it before forcing the symbol. So the base was a variable in the original.
+ *    It also has to be the .pos copy that uses it and the .dir copy that does
+ *    not: with both spelled tbl[i], cse shares one row address and reaches
+ *    .dir at 0xC off it, two instructions short of the ROM. Off the symbol,
+ *    D_802989D0+12 is a distinct constant, and cse rewrites it against the
+ *    base register as the ROM's "addiu $a0,$a0,0xC". */
+void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6,
+                   u16 arg7, f32 arg8, f32 arg9) {
+    Vec3 mid;
+    Req *tbl;
+    s32 i;
+
+    func_80149398(&mid, pos, 0.5f, dir, 0.5f);
+    if (func_80148EBC(&mid, &D_8028F914) > (f32)(D_801EC7DA * D_801EC7DA)) {
+        return;
+    }
+    for (i = 0; i < 50; i++) {
+        if (D_802989D0[i].unk1C == 0) {
+            break;
+        }
+    }
+    if (i == 50) {
+        return;
+    }
+    tbl = D_802989D0;
+    tbl[i].pos = *pos;
+    D_802989D0[i].dir = *dir;
+    D_802989D0[i].unk18 = arg2;
+    D_802989D0[i].unk19 = arg3;
+    D_802989D0[i].unk1A = arg4;
+    D_802989D0[i].unk1B = arg5;
+    D_802989D0[i].unk1E = arg7;
+    D_802989D0[i].unk20 = arg8;
+    D_802989D0[i].unk24 = arg9;
+    D_802989D0[i].unk1C = arg6;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_8018A050.s")
