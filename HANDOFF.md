@@ -57,6 +57,19 @@ authority. Two rules govern what may land:
      `func_8014D3AC`, `func_80186420`, `func_80143AFC`'s `u32 *` display list
      (twice), and `func_80202240`'s declaration. Check any scoring candidate
      against the byte-exact siblings before reporting it.
+   - **`#line N "file.c"` is allowed; filler lines to reach a line number are
+     not.** The SDK libraries call the IRIX `assert()` macro, so their asserting
+     function bakes in `__FILE__` and `__LINE__`. Our build preprocesses
+     `build/src/X.stripped.c`, so `__FILE__` cannot come out right by itself,
+     and the line number implies ~50 lines of preamble whose content is
+     unrecoverable. A single `#line 51 "sirawread.c"` supplies both — verified
+     through this pipeline: `__FILE__` becomes the string and `__LINE__`
+     becomes `li $6,0x33`. That is admissible because it **records two
+     recovered facts and fabricates nothing**, in the same family as a
+     `#pragma GLOBAL_ASM`. Writing 50 lines of invented declarations to push
+     the assert down to line 51 is **not** admissible: it manufactures content
+     that reads as recovered source, which is the same category error as a
+     dead branch. Comment the directive to say what it records.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
