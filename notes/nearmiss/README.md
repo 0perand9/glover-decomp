@@ -36,6 +36,8 @@ score is only a lower bound.
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
 | `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
+| `_Printf` | `libultra/libc/xprintf.c` | 50/348 | **310/348** | 38 | -2 | SDK: needs `SDK=1 AS_OPT=-O2` |
+| `_Ldtob` | `libultra/libc/xldtob.c` | 143/272 | **246/272** | 26 | +1 | SDK: needs `SDK=1 AS_OPT=-O2` |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
 | `spDraw` | `sp/sprite.c` | 50/813 | **654/813** | 159 | exact | register allocation only; see below |
@@ -280,6 +282,38 @@ the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
   in memory at `0x3C` for its whole range? It is not a spill of the returned
   pointer and not a duplicate of it.
 
+
+- **`_Printf`** — **50/348 flat, 310/348 LCS, two instructions short.** Files:
+  `_Printf_346of348.c` (best), `_Printf_347len_ptrform.c` (one instruction
+  closer, same LCS), `_Printf_gotoloop_FALSIFIED.c` (a recorded dead end). The
+  full diagnosis is in the header of the first. Short version: the address of
+  the flag-bit table is hoisted out of the *outer* format loop as well as the
+  inner flags loop, taking a seventh callee-saved register and renaming the two
+  scan quantities across the whole function; the ROM hoists `&fchars` (two
+  references) but not `&fbits` (one). Plus two missing `andi` zero-extends at
+  the two `'*'` tests. Measure with
+
+      SDK=1 AS_OPT=-O2 SEGSCORE=1 bash tools/try_match.sh \
+          notes/nearmiss/_Printf_346of348.c _Printf_801D21E0 '-O2 -G0'
+
+  `_Putfld`, `_Litob` and `_Ldunscale` in the same object are byte-exact, so
+  the shared `_Pfd` descriptor in `src/libultra/libc/xstdio.h` is settled and
+  must not be contradicted.
+
+- **`_Ldtob`** — **143/272 flat, 246/272 LCS, one instruction long.** File:
+  `_Ldtob_246of272.c`; the header carries the full list of what the ROM pinned
+  (six separate facts, each measured) and the two things ruled out. The open
+  item is the asymmetry between the two exponent-scaling branches: the divide
+  branch sign-extends a register for its loop counter where the multiply branch
+  does not, and the register assignment around it is still not the ROM's.
+
+- **`_Genld`** (`libultra/libc/xldtob.c`, 0x801D34F8, 360 instructions) — **not
+  attempted.** The only remaining function in the printf cluster. Its signature
+  is settled by its one caller: `_Ldtob` passes `(px, code, p, nsig, xexp)`
+  with the first four in `$a0`-`$a3` and `xexp` as a fifth word at `sp+0x10`,
+  the last two sign-extended shorts. It owns the `"0"` pad string at
+  0x8010C910. When it is written, `xldtob.c` needs its `.rodata` run carved out
+  of `main_rdata2c2e` the way `xprintf.c`'s now is.
 
 - **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
   Rebuilt from scratch this session; the previously reported 754/787 was never

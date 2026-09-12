@@ -30,9 +30,22 @@
  *   assert. The grouping, the order and the call structure are the ROM's.
  *
  * When the other two are written, the rodata run at 0x8010C8B0-0x8010C918 has
- * to move out of main_rdata2c2d into a ".rodata, libultra/libc/xldtob"
+ * to move out of main_rdata2c2e (it was main_rdata2c2d until xprintf.c's own
+ * run was carved out from under it) into a ".rodata, libultra/libc/xldtob"
  * subsegment. _Ldunscale needs none of it, which is why it can be written
- * first without disturbing the layout.
+ * first without disturbing the layout. The order inside that run is already
+ * known, and it is the order the C has to declare things in: the nine-double
+ * ladder and the "NaN"/"Inf" strings are file-scope statics, emitted at parse
+ * time, so they come first and in declaration order; 1.0 and 1e8 are cc1's
+ * pooled literals for _Ldtob and land after its body; "0" is _Genld's, after
+ * its body.
+ *
+ * _Ldtob has a preserved candidate at 143/272 flat and 246/272 LCS, one
+ * instruction long -- notes/nearmiss/_Ldtob_246of272.c, whose header lists the
+ * six codegen facts it pinned and the two spellings it ruled out. _Genld has
+ * not been attempted; its signature is settled by its only caller, which
+ * passes (px, code, p, nsig, xexp) with xexp as a fifth word at sp+0x10 and
+ * the last two as sign-extended shorts.
  */
 #include "xstdio.h"
 

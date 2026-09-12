@@ -312,6 +312,14 @@ $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 
+# xlitob.c owns .data (its two digit strings) and its run ends eleven bytes
+# short of the next object's 16-byte boundary. Those bytes can only come from a
+# trailing alignment directive in this object's own .data, because an
+# alignment directive is content and survives the output section's SUBALIGN(1)
+# where a section attribute does not -- the same reason io/aisetnextbuf.c needs
+# it.
+build/src/libultra/libc/xlitob.c.o: FIXUPFLAGS := --sdk --pad-data16
+
 # libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. Its own rule and not part of
 # SDK_LIBC_TUS because the assembler level differs and that difference is
 # measured, not assumed: the ROM's epilogue is "lw $ra / addiu $sp / jr $ra /

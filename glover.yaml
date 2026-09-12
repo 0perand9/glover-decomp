@@ -405,6 +405,22 @@ segments:
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
       - [0xD6E0, .rodata, libultra/io/pirawread]
       - [0xD6F0, rodata, main_rdata2c2d]
+      # libc/xprintf.c's .rodata, ROM 0xD730..0xD8B0, vram
+      # 0x8010C730..0x8010C8B0. Four pieces: _Printf's " +-#0" flag string, the
+      # {1,2,4,8,0x10,0} bit table it indexes with the offset strchr returns
+      # (the sixth word is real content, not padding -- a nul immediately after
+      # the '%' makes strchr return the terminator's address, offset 5), its
+      # "hlL" length-modifier string, and then _Putfld's 84-entry conversion
+      # jump table, which is emitted by the C now that _Putfld is written.
+      # The eight bytes at 0x8010C8A8 close the run: they are the original
+      # linker's inter-section padding up to xldtob.c's 16-byte boundary and
+      # hold stale buffer text rather than zeros, so they cannot come from an
+      # .align directive and are carried by a GLOBAL_ASM pragma in the .c.
+      - [0xD730, .rodata, libultra/libc/xprintf]
+      # libc/xldtob.c's .rodata, still unowned while _Ldtob and _Genld are
+      # assembly: the powers-of-ten ladder at 0x8010C8B0, "NaN"/"Inf" at
+      # 0x8010C8F8/0x8010C8FC, 1.0 and 1e8, and _Genld's "0" pad at 0x8010C910.
+      - [0xD8B0, rodata, main_rdata2c2e]
       - [0xD918, rodata, main_rdata2b]
       - [0xD920, asm, main]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
@@ -1814,6 +1830,18 @@ segments:
       # the ROM is one of osCreateViManager's own, and there are no others.
       - [0xF5770, .data, libultra/io/vimgr]
       - [0xF578C, data, main_data_c]
+      # libc/xlitob.c's .data, ROM 0xF6650..0xF6680, vram
+      # 0x801F5650..0x801F5680: the two digit strings _Litob indexes, lower
+      # case first and the upper-case one selected when the conversion
+      # character is 'X'. They are .data and not .rodata, which is the evidence
+      # that the original declared them without const. Each is seventeen bytes
+      # rounded up to twenty, because gcc's DATA_ALIGNMENT bumps an array's
+      # alignment to a word; the eleven bytes above the second string are this
+      # object's padding up to the 16-byte boundary and are emitted from the C
+      # by fixup_asm's --pad-data16, the same mechanism io/aisetnextbuf.c uses.
+      # Ownership is closed by reference: _Litob is the only reader of either
+      # string anywhere in the ROM.
+      - [0xF6650, .data, libultra/libc/xlitob]
 
       # --- .bss ---
       # The first bss subsegments in this yaml. .bss is NOLOAD, so none of this
