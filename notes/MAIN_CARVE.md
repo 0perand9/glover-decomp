@@ -1,0 +1,222 @@
+# Carving the `main` blob — vram 0x8010C920-0x80139D70
+
+185 KB, 14.9% of the 1,005,248 B code budget, with no translation unit at all
+until this pass. **Twelve objects are now carved** (`src/code_80110520.c`
+through `src/code_80132940.c`); each `.c` header states its own boundary
+evidence. This file is the method and the arithmetic behind all of them.
+
+## The subsegment has exactly 17 objects, and you can count them
+
+The single most useful fact: the rcsid-run oracle of `notes/TU_MAP.md`
+**partitions this text range completely**. Mapping every `%hi`/`%lo` reference
+in `.text` 0x8010C920–0x801BBA00 back to the run it lands in gives a
+monotone map from run number to text address, and runs 1–17 land inside this
+subsegment:
+
+| run | rodata range | text addresses referencing it | carved as |
+|---|---|---|---|
+| 1 | 0x80100070-0x801000A0 | (pair only) | — |
+| 2 | 0x801000A0-0x80100220 | 0x8010E1C4..0x801104B0 | — |
+| 3 | 0x80100220-0x80100400 | 0x80110600..0x80112724 | `code_80110520` |
+| 4 | 0x80100400-0x80100600 | 0x80112868..0x80114678 | `code_80112830` |
+| 5 | 0x80100600-0x80100840 | 0x80114740..0x80116EC0 | `code_80114740` |
+| 6 | 0x80100840-0x80100A70 | 0x80117130..0x80118A7C | `code_80117020` |
+| 7 | 0x80100A70-0x80100C30 | 0x80118C08..0x8011AA5C | `code_80118B70` |
+| 8 | 0x80100C30-0x80100DC0 | 0x8011ABAC..0x8011C658 | `code_8011AB30` |
+| 9 | 0x80100DC0-0x80101890 | 0x8011C874..0x8012A6F4 | `code_8011C7F0` |
+| 10 | 0x80101890-0x801019A0 | 0x8012B084..0x8012C268 | `code_8012ACC0` |
+| 11 | 0x801019A0-0x801019D0 | (pair only) | `code_8012C2B0` |
+| 12 | 0x801019D0-0x80101F70 | 0x8012C620..0x80132650 | `code_8012C5E0` |
+| 13 | 0x80101F70-0x80101FA0 | (pair only) | `code_801326F0` |
+| 14 | 0x80101FA0-0x80101FD0 | (pair only) | `code_80132940` |
+| 15 | 0x80101FD0-0x80105910 | (see below) | — |
+| 16 | 0x80105910-0x80105940 | 0x80133D98 | — |
+| 17 | 0x80105940-0x80105BA0 | 0x80136478..0x80139C0C | — |
+
+Run 18's first literal (0x80105BC4) is referenced by `func_80139D94`, the
+second function of the already-carved `code_80139D70`, which closes the range
+at the top. So **a boundary has to lie in the gap between one run's last
+referencing instruction and the next run's first** — a window of between 0x40
+and 0x3D0 bytes, before any fill is looked at. That is what makes the fill
+oracle decisive instead of suggestive: there is exactly one 16-aligned
+function start in each window that also carries fill.
+
+Reproduce the table with `scratch`-style scans, or note the two mechanics that
+make it work:
+
+* **Parse the ROM, not `asm/main.s`.** spimdisasm bails to `.word` data at
+  every fill blob and swallows the following code into the data symbol, so
+  eight `%hi`/`%lo` pairs in `main.s` are unresolved text. Scanning `main.s`
+  alone loses runs 6 entirely and truncates 5 and 7.
+* **A `%hi`/`%lo` tracker produces artefacts.** Run 1 appeared to be
+  referenced from 0x80120770, four objects away. It is not: the register the
+  tracker was following had been reloaded. Sanity-check any reference that
+  breaks monotonicity before believing it — this is the same class of artefact
+  as `func_801C9D24`'s apparent reference into run 34.
+
+## Jump tables come BEFORE the pair, not after
+
+`notes/TU_MAP.md` says a run's first literal is `pair + 0x24`, and that holds
+for every run here that has literals. But the object containing
+`func_8010D170` owns a **switch jump table at 0x80100040**, which is *below*
+stamp 1 at 0x80100070. Its nine entries (0x8010D268..0x8010D328) are all
+branch targets inside `func_8010D170`, so it is certainly that function's
+jump table and certainly in that object's `.rodata`.
+
+So an object's `.rodata` is `[jump tables][rcsid pair][literals]`, and for any
+object with a `switch`, `pair - 0xC` is not merely unsafe (which run 35
+already showed) — the run's real head is further back still, by the size of
+its jump tables. None of the twelve objects carved here has this problem:
+their runs were verified by reference closure from both sides.
+
+## The rodata padding is not zeroed here either
+
+`TU_MAP`'s fifth oracle — stale linker-buffer text in the inter-section rodata
+padding — is live in this region. The twelve bytes immediately before a pair,
+the slot `TU_MAP` calls the "build stamp", were dumped for all 18 runs:
+
+| before pair | bytes | reading |
+|---|---|---|
+| run 4 (0x801003F4) | `73656C64 6F6E6500 0C040100` | `seldone\0` + 4 |
+| run 5 (0x801005F4) | `801146D4 39190867 65745F64` | a text pointer, then `get_d` |
+| run 6 (0x80100834) | `42540000 63686172 5F747261` | 53.0f, then `char_tra` (MSVC `char_traits`) |
+| run 14 (0x80101F94) | `69635F73 7472696E 673C6368` | `ic_string<ch` |
+| run 15 (0x80101FC4) | `47565238 00756E6E 616D6564` | `GVR8\0unnamed` |
+
+and the rest are either zeros (runs 1, 2) or plainly the **previous** run's own
+float literals — run 9's is `41880000 40800000 3E99999A`, i.e. 17.0f, 4.0f,
+0.3f. So the run-35 finding generalises: `pair - 0xC` is *never* reliably a
+build stamp in this region. It is sometimes zero, sometimes PE debris, and
+sometimes the lower object's constants. **Cut at the pair.**
+
+The debris rows are still useful as a third oracle: the padding is not zeroed,
+it is the same PE-image material as the `.text` fill, and it appears exactly
+where the rodata partition says a section ends.
+
+## What is NOT carved, and why
+
+**0x8010C920-0x80110518 (runs 1 and 2).** This is not ordinary game C. It
+contains:
+
+* hand-written exception vectors at 0x8010D860 and 0x8010D898 (`mtc0 $k0,$30`,
+  then a `jr $k0` to 0x8010D9CC, then six `nop`s of vector padding);
+* a vector-installer at 0x8010D8D0 that copies those stubs over 0x80000180 and
+  0x80000000 word by word;
+* cache loops at 0x8010D97C (`cache 0x01`, i.e. invalidate ICache over
+  0x80000000..0x80001FF0) and 0x8010D998 (`cache 0x00` over 0x80003FE0);
+* `mfc0 $v0,$12` / `mtc0 $a0,$12` leaves at 0x8010D9B4 and 0x8010D9C0 —
+  `__osGetSR` / `__osSetSR` in shape;
+* `strlen` at 0x8010D470, and a family of identically-shaped wrappers at
+  0x8010D490/D4DC/D56C/D5FC/D664/D728/D7F0 that bracket everything in
+  `__osDisableInt`/`__osRestoreInt` (0x8010C920/0x8010C958) and issue command
+  codes 0x101, 0x202, 0x303, 0x404, 0x505, 0x606, 0x707 to a mailbox at
+  0xB1FF0000 — the SN Systems development board. This is SN's host-comms
+  library, which is why it emits no rcsid.
+
+Objects here are many, small, and separated by FLUSH boundaries only. The best
+available seam for run 2's object is **0x8010E0D0**, a two-instruction empty
+function (`jr $ra; nop`) that ends the hand-written block flush on the 16-byte
+line; run 2's first reference is 0x8010E1C4, so the seam is in
+(0x8010D9C0, 0x8010E1C4]. That is a bet, so it is not declared. Note also
+that 0x8010E0D8 and 0x8010E174 are genuine function starts whose first
+instruction pair is a hoisted `lui`/`lw` *above* the `addiu $sp` — do not
+mistake either for fill.
+
+**0x80133900-0x80139D70 (runs 15, 16, 17), left as `main2z`.** Three objects,
+and the two internal seams have **no fill at all**:
+
+* run 15/16 seam is in (0x80133900, 0x80133D98]; the only 16-aligned function
+  starts there are 0x80133B90 and 0x80133BD0, both FLUSH;
+* run 16/17 seam is in (0x80133D9C, 0x80136478]; the only candidate is
+  0x80133E60, FLUSH (and a prologue).
+
+Each is a ~78% bet on its own. Run 15 is also the odd one out: 0x3940 bytes of
+localised UI strings (`PRESS START`, `APPUIE SUR START`, `DRÜCKE START`,
+`CONTROLLER IS NOT CONNECTED`, …) that **no** `%hi`/`%lo` in the ROM
+references, because they are reached through a pointer array. Reference
+closure therefore cannot help here, which is exactly why the seams are still
+open. Run 16 holds one literal, `-1.0f` at 0x80105934, referenced once from
+0x80133D9C.
+
+There is also a 14th proposed boundary at **0x80139C40** (fill
+`30C02E69 64617461 24340000`, ".idata$4") which is real fill and 16-aligned,
+but it sits above run 17's last reference (0x80139C0C) and below
+`code_80139D70`, so the object it starts owns no run in the table. Either it
+is an object that emits no rcsid — like the SN library below and like
+`code_8014A5C0`'s upper object — or one of the run 15/16/17 assignments is off
+by one. Not resolved; not declared.
+
+## Two false positives in `tools/find_boundaries.py`, one cause
+
+The tool's calibration reports zero false positives against 186 known object
+starts. In this region it has **two**, and they share a single cause: **its
+instruction validator rejects coprocessor-0 register moves**, so real code
+containing `mfc0`/`mtc0` is scored as "a word that cannot be an instruction".
+
+| reported start | "fill" | what it really is |
+|---|---|---|
+| 0x8010D9C0 | `40026000 03E00008 00000000` | `mfc0 $v0,$12` + `jr $ra` + `nop` — the whole three-instruction `__osGetSR`-shaped leaf at 0x8010D9B4, which `func_8010C920` calls by `jal` |
+| 0x8011C780 | `34085200 40882000 0000000D` | `ori $t0,$zero,0x5200` / `mtc0 $t0,$4` / `break 0` — the middle of the RSP boot microcode |
+
+`0x40026000` and `0x40882000` are both COP0 moves; `0x0000000D` is `break`,
+which its validator also rejects. Note that 0x8010D9C0 may still *be* an
+object start (`getsr.c`/`setsr.c` are separate files in libultra, and its
+predecessor ends flush) — the point is only that the fill evidence offered for
+it is not fill. 0x8011C780 is unambiguously interior.
+
+**Proposed patch, measured, not applied** (`tools/` is off-limits by rule):
+in whatever decodes a word to decide "cannot be an instruction", accept
+primary opcode 0x10 (COP0) with `rs` in {0, 4} — `mfc0`/`mtc0` — and SPECIAL
+`funct` 0x0D (`break`). Dry-run effect over the whole ROM: the two rows above
+disappear from the candidate list and no other candidate in any region
+changes, because no other reported fill contains a COP0 move or a `break`.
+Recall is unaffected; precision returns to 100%.
+
+Separately, the tool **misses** 0x80112830, whose one-word fill
+`0x0A00CCA8` is a syntactically valid `j`. Its target is 0x800332A0, outside
+the ROM's address space, so it cannot be an instruction that executes. Adding
+"a `j`/`jal` whose target is outside the loaded segments counts as
+not-an-instruction" would find it; the same test fires nowhere else in the
+`main` blob, so it costs no precision there. It was not measured across the
+library region and should be before it is adopted.
+
+## Optimisation level, measured per object
+
+Verified, never inferred from a neighbour. `addu $fp, $sp, $zero`
+(`0x03A0F021`) is the `-O0` frame-pointer setup; `sra $fp, $v0, 1` and friends
+are ordinary callee-saved uses and were excluded.
+
+| object | opt | evidence |
+|---|---|---|
+| `code_80110520` … `code_8012ACC0` | -O2 | no `addu $fp,$sp,$zero` anywhere in 0x80110520-0x8012C2B0 |
+| **`code_8012C2B0`** | **-O0** | 3 of 9 functions build an `$fp` frame and spill arguments to it |
+| `code_8012C5E0` | -O2 | none in 0x8012C5E0-0x801326F0 |
+| `code_801326F0` | -O2 | none in its two functions |
+| **`code_80132940`** | **-O0** | 28 of 43 functions build an `$fp` frame |
+
+The two `-O0` objects are bracketed by `-O2` objects on both sides, which is
+an **independent proof of four of the twelve boundaries**: a different
+optimisation level cannot be the same translation unit. This is the strongest
+tiebreaker `HANDOFF.md` lists and it happens to land on the two objects whose
+runs carry no literals, i.e. the two cheapest places to start matching.
+
+## Where to start matching
+
+In order of cheapness:
+
+1. **`code_80132940`** — `-O0`, 43 functions in 0xFC0 bytes, no rodata
+   literals at all. Twelve of them are 21-line `$fp`-frame functions and
+   twelve more are 10-line leaves, almost certainly a getter/setter pair per
+   field. `-O0` codegen is near-mechanical.
+2. **`code_8012C2B0`** — `-O0`, 9 functions, no rodata literals.
+   `func_8012C2B0` is called from 0x8010E128 and 0x8010E1E4 as
+   `f(ptr, 0, 0x25800)`, which is a `bzero`/`memset` shape.
+3. **`code_801326F0`** — `-O2`, two functions, no rodata literals, 0x250
+   bytes.
+
+Everything above those needs its rodata run claimed first. The runs are all
+16-aligned at the pair, so cutting `main_rdata` at the pair (the convention
+`TU_MAP` settles on) is safe for every one of them; remember that the
+unreferenced pair needs a hand-written `D_<pair>` pragma at the top of the
+`.c` *before* the split that generates it, or every literal in the run lands
+0x24 bytes early.
