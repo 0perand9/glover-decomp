@@ -444,3 +444,53 @@ and nothing else tried does.
 
 The `lwl/lwr` pair at `80183D4C` also confirms the `Fog` object is byte-aligned
 (all `u8` fields), which our candidate already reproduces.
+
+---
+
+# Fourth session: the exclusion re-derived from the ROM, independently
+
+Nothing moved. Re-measured: flat 340/1160, **LCS 1131/1160**, 1161 instructions
+against 1160. The candidate is still `func_801835F4_1131of1160.c`.
+
+The only thing worth adding is that the exclusion which closes this function
+was checked again **without reading the third session's arithmetic**, because
+the whole verdict hangs on it and it had only ever been derived once.
+
+**The frame, from the ROM alone.** The outgoing-argument area is `0x28`: the
+ten-argument call spills its 5th..10th arguments to `0x10`, `0x14`, `0x18`,
+`0x1C`, `0x20`, `0x24($sp)`, so args run `0x00`–`0x27` and the vars area starts
+at `$sp+0x28`. The callee-saved area is six GPRs at `0x60`–`0x77`
+(`$s0`–`$s4`, `$ra`) and six FP registers at `0x78`–`0x8F` (`$f20`–`$f25`),
+total frame `0x90`. gcc 2.7's `compute_frame_size` puts the highest saved GPR
+at `args + var_size + gp_reg_size - 4`, and `$ra` is at `0x74`, so
+`var_size = 0x74 - 0x28 - 0x14 = 0x38` — 56 bytes, `$sp+0x28`–`$sp+0x5F`.
+
+**That leaves exactly one layout.** The halfword reads `lh 0x28($sp)` …
+`lh 0x36($sp)` put a 16-byte `s16[8]` at vars offset 0. A 12-byte BLK object
+next gets vars offset 16 (`$sp+0x38`) and its size rounds to 16, so the scalar
+phase starts at vars offset 32 — `$sp+0x48` — and that is precisely where the
+ROM's five address-taken scalars sit (`0x48`, `0x4C`, `0x50`, `0x54`, `0x58`),
+ending at `0x5C` with 4 bytes of slack. Every byte of the 56 is accounted for
+and no other assignment fits. In particular the 12-byte object **cannot** be
+three address-taken `f32` scalars instead: they would be allocated in the
+scalar phase at `0x38`/`0x3C`/`0x40` and push the remaining scalars to `0x44`,
+which the ROM does not have.
+
+**So `&sp38` is the second BLK local, its address is a `PLUS`, and it gets a
+pseudo.** The premise this rests on — that the BLK phase runs first in
+declaration order — is now itself measured rather than assumed, in
+`notes/nearmiss/probe_stack_slots.c`: a scalar declared *before* two arrays and
+address-taken *first* still lands above both. Before that probe, "declare the
+float object first" looked like an untried escape; it is not one, because the
+`s16[8]` is pinned to vars offset 0 by its own reads and only one object can be
+there.
+
+**Verdict, stated plainly: `func_801835F4` cannot be byte-exact.** Sites 1 and 2
+are unreachable from C, and because they are, an alias for sites 3 and 4 could
+not make the function exact either — so inventing that alias would spend a
+precedent for nothing. 1131/1160 is the ceiling and this is a permanent
+near-miss unless someone falsifies the frame arithmetic above. The three
+independent residuals that are *not* blocked (the 3-word delay slot at
+`80183894`, the 2-word cross-jump tail, the 6 branch offsets) are worth nothing
+on their own, since the branch offsets only self-correct once the lengths are
+right and the lengths cannot be.
