@@ -216,7 +216,7 @@ segments:
       # ahead of that 8-byte constant pair supplies the three padding bytes,
       # exactly as D_8010C690 does for sprawdma.c. The
       # `- [0xD670, rodata, main_rdata2c2b]` line then goes away.
-      - [0xD660, .rodata, libsprite/sprite]
+      - [0xD660, .rodata, sp/sprite]
       # The four SI/SP/PI raw-access objects below own their own .rodata runs.
       # Each is a single function whose only rodata is the pair the IRIX
       # assert() macro bakes in -- the literal "EX" (the macro quotes its own
@@ -656,7 +656,7 @@ segments:
       # register), incoming arguments are copied into $t5/$t8 rather than
       # spilled, values stay in $s0-$s7 and $f20-$f24 across the calls, and
       # delay slots carry real work.
-      - [0xCD0D0, c, libsprite/sprite]
+      - [0xCD0D0, c, sp/sprite]
       # sprite.c's 12 bytes of .text alignment padding, which put the next
       # object on a 16-byte boundary. It has to live in an asm segment: the
       # linker script uses SUBALIGN(1) and adds no padding of its own, so

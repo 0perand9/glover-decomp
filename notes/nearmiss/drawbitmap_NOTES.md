@@ -1,26 +1,35 @@
-# `func_801CC118` (`src/sprite.c`) — decoded skeleton, no candidate yet
+# `drawbitmap` (`src/sp/sprite.c`) — decoded skeleton, no candidate yet
 
 1194 instructions, vram 0x801CC118-0x801CD3BC. **References no rodata at all**,
-so it raises none of the ownership questions `func_801CD578` does. What follows
-is read off `asm/nonmatchings/sprite/func_801CC118.s`; nothing here is guessed.
+so it raises none of the ownership questions `spDraw` does. What follows
+is read off `asm/nonmatchings/sp/sprite/drawbitmap.s`; nothing here is guessed.
 
 **Score anything for this function with the SDK assembler mode** or the numbers
 are meaningless — this TU is `as -march=mips2 -G 0` plus `fixup_asm --sdk`:
 
     SEGSCORE=1 SDK=1 AS_OPT=-O2 bash tools/try_match.sh cand.c func_801CC118 '-O2 -G0'
 
+(try_match.sh takes the vram out of the symbol name, so it has to be passed
+the func_ spelling even though the function is now called drawbitmap.)
+
 ## Signature — confirmed from both ends
 
-    void func_801CC118(Gfx **glistp, Sprite *sp, Bitmap *bm,
-                       s32 ulx, s32 uly, s32 lrx, s32 lry,
-                       s32 s, s32 t, s32 dsdx, s32 dtdy);
+    static void drawbitmap(Gfx **glp, Sprite *s, Bitmap *b,
+                           s32 x, s32 y, s32 xx, s32 yy,
+                           s32 fs, s32 ft, s32 sx, s32 sy);
+
+(the argument roles read off the ROM are: the display-list pointer, the
+sprite, the bitmap, the upper-left and lower-right screen corners, the
+texture coordinates at the upper-left corner, and the s/t per-pixel steps.
+`static` because spDraw is its only caller anywhere in the ROM and it is the
+one function in the object outside the sp* interface.)
 
 Eleven arguments. `$a0`-`$a3` are `glistp, sp, bm, ulx`; the rest arrive at
 `0x88/0x8C/0x90/0x94/0x98/0x9C/0xA0($sp)` with a 0x78 frame, i.e. the caller's
-`0x10..0x28`, which is exactly what `func_801CD578` stores there. The parameter
+`0x10..0x28`, which is exactly what `spDraw` stores there. The parameter
 copies at the top are `$t5 = sp` and `$t8 = bm`; `$t0 = *glistp` is the working
 display-list pointer and is **not** address-taken here (contrast
-`func_801CD578`, where it is), so every `dl++` is register arithmetic and only
+`spDraw`, where it is), so every `dl++` is register arithmetic and only
 the final `sw $t0,0x0($s2)` at 0x801CD390 writes it back.
 
 ## Frame
@@ -51,7 +60,7 @@ No outgoing-argument area — this function calls nothing — so locals start at
 3. **Right/bottom clamp**, `bnel`-guarded, into `0x3C`/`0x44`.
 4. **`if (bm->buf == D_801F46E0) goto <emit>;`** at 0x801CC2C4 — `D_801F46E0`
    caches the last bitmap loaded into TMEM, so a repeat skips the whole load.
-   `func_801CD578` clears it on entry, which is why the file header describes
+   `spDraw` clears it on entry, which is why the file header describes
    it that way.
 5. **`switch (sp->bmsiz)`** (field `0x31`) with cases 0, 1, 2, 3 — the
    `G_IM_SIZ_4b/8b/16b/32b` values. cc1 built it as a comparison tree, not a
@@ -69,15 +78,15 @@ No outgoing-argument area — this function calls nothing — so locals start at
    rectangle, then `0xB4` and `0xB3` carry the four halfwords, then `0xE7`
    pipe sync, then `*glistp = dl`.
 
-## Things already established that carry over from `func_801CD578`
+## Things already established that carry over from `spDraw`
 
-* `Sprite` and `Bitmap` layouts are in `notes/nearmiss/func_801CD578_652of813.c`
+* `Sprite` and `Bitmap` layouts are in `notes/nearmiss/spDraw_652of813.c`
   and were confirmed field by field against this function too
   (`bm->width` 0x00, `width_img` 0x02, `s` 0x04, `t` 0x06, `buf` 0x08,
   `actualHeight` 0x0C).
 * `sp->attr` bit `0x20` and `sp->bmfmt == 1` gate the `dsdx << 2` versus
   `dtdy`-from-stack choice at 0x801CD2B4, the same pair that appears five times
-  in `func_801CD578`.
+  in `spDraw`.
 * The `div` at 0x801CC504 is the assembler's macro expansion (explicit
   divide-by-zero and overflow checks), which `fixup_asm` already reproduces —
   do not try to spell it.

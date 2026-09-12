@@ -1,62 +1,73 @@
-#include "common.h"
+/* spDraw (vram 0x801CD578), 652/813 LCS-aligned. Not admissible: the contract
+ * is byte-for-byte or nothing. Score it the way the TU is built, or the number
+ * is noise -- this reads 32/813 without --sdk and 652/813 with:
+ *
+ *     SEGSCORE=1 SDK=1 AS_OPT=-O2 bash tools/try_match.sh \
+ *         notes/nearmiss/spDraw_652of813.c func_801CD578 '-O2 -G0'
+ *
+ * (try_match.sh takes the vram out of the symbol name, so it has to be passed
+ * the func_ spelling even though the function is now called spDraw.)
+ *
+ * WHAT IS NOW KNOWN, AND ONE THING THAT WAS RECORDED WRONG.
+ *
+ * 1. The Sprite reference profile is EXACTLY RIGHT. An earlier note read the
+ *    register ranking as implying the original makes about 13 fewer references
+ *    to the Sprite * than this candidate does. It does not. Counting every
+ *    load and store through the Sprite base register, the ROM and this
+ *    candidate agree on all 26 distinct field offsets and on the count at
+ *    every single one -- 15 at +0x14, 10 at +0x30, 4 at +0x02, 4 at +0x1B,
+ *    2 at each of ten more, 1 at each of twelve more, 65 in total, identical.
+ *    So the Sprite usage is not where the difference is, and no amount of
+ *    hoisting sp->attr or sp->bmfmt into locals will help -- that would move
+ *    the census AWAY from the ROM. Whatever outranks the Sprite * for $s0 is
+ *    a different pseudo.
+ *
+ * 2. The "entry display-list pointer in two homes" is one spill, and the
+ *    frame says exactly where. Both frames are 0x98. Both use 0x10-0x28 as
+ *    the outgoing argument area for the drawbitmap call, 0x30 as the
+ *    address-taken home of dl (the only `addiu $a0, $sp, N` in the function
+ *    is `$sp, 0x30` at 0x801CDE78, feeding drawbitmap), 0x40/0x44/0x48/0x4C
+ *    as one-shot spills around that call, 0x50 as the one-shot spill around
+ *    the __assert call, and 0x58 upwards for the callee-saved registers.
+ *    The ONLY difference in the whole frame is 0x3C: the ROM writes dl_start
+ *    there at 0x801CD600 and reads it back once at 0x801CE1AC, and this
+ *    candidate never uses the slot at all because it keeps dl_start in a
+ *    register for its whole live range.
+ *
+ *    That is a pressure difference, not a spelling difference: the ROM is one
+ *    live value short of registers across the tile loop and this candidate is
+ *    not. So the original has one more variable live across the loop than
+ *    this does -- and that same extra pseudo is what takes $s0 ahead of the
+ *    Sprite *, which is the whole of the $s0/$s1 swap that misaligns the
+ *    function from its second instruction onward. Find that one variable and
+ *    both recorded problems go at once.
+ *
+ * 3. #line 715 is confirmed from the ROM: `addiu $a2, $zero, 0x2CB` at
+ *    0x801CE1C4, the third argument of the only __assert call in the object.
+ *    0x2CB = 715.
+ *
+ * 4. The rodata-ownership recipe in glover.yaml is still needed. Compiled the
+ *    way the TU is built (-O2 -G0, --sdk, as -march=mips2 -G 0) this file
+ *    emits exactly 13 bytes of .rodata and no float pool at all: 4 for "EX\0"
+ *    rounded up and 9 for "sprite.c\0". li.s expanding inline settles the
+ *    question the yaml comment left open -- there is no pool to own -- but 13
+ *    bytes still falls three short of the 16-byte run at 0xD660..0xD670, so
+ *    the three padding bytes still have to come from somewhere and the recipe
+ *    beside the subsegment stands as written.
+ */
+#include <PR/gbi.h>
+#include <PR/sp.h>
+#include <assert.h>
 
-typedef struct Gfx { u32 w0; u32 w1; } Gfx;
+extern s32 scissor_xmax;
+extern s32 scissor_ymax;
+extern s32 scissor_xmin;
+extern s32 scissor_ymin;
+extern void *prev_bmbuf;
+extern u16 sp_attr;
 
-typedef struct Bitmap {
-    /* 0x00 */ s16 width;
-    /* 0x02 */ s16 width_img;
-    /* 0x04 */ s16 s;
-    /* 0x06 */ s16 t;
-    /* 0x08 */ void *buf;
-    /* 0x0C */ s16 actualHeight;
-    /* 0x0E */ s16 LUToffset;
-} Bitmap;
-
-typedef struct Sprite {
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-    /* 0x04 */ s16 width;
-    /* 0x06 */ s16 height;
-    /* 0x08 */ f32 scalex;
-    /* 0x0C */ f32 scaley;
-    /* 0x10 */ s16 expx;
-    /* 0x12 */ s16 expy;
-    /* 0x14 */ u16 attr;
-    /* 0x16 */ s16 zdepth;
-    /* 0x18 */ u8 red;
-    /* 0x19 */ u8 green;
-    /* 0x1A */ u8 blue;
-    /* 0x1B */ u8 alpha;
-    /* 0x1C */ s16 startTLUT;
-    /* 0x1E */ s16 nTLUT;
-    /* 0x20 */ void *LUT;
-    /* 0x24 */ s16 istart;
-    /* 0x26 */ s16 istep;
-    /* 0x28 */ s16 nbitmaps;
-    /* 0x2A */ s16 ndisplist;
-    /* 0x2C */ s16 bmheight;
-    /* 0x2E */ s16 bmHreal;
-    /* 0x30 */ u8 bmfmt;
-    /* 0x31 */ u8 bmsiz;
-    /* 0x32 */ s16 unk32;
-    /* 0x34 */ Bitmap *bitmap;
-    /* 0x38 */ Gfx *rsp_dl;
-    /* 0x3C */ Gfx *rsp_dl_next;
-    /* 0x40 */ s16 frac_s;
-    /* 0x42 */ s16 frac_t;
-} Sprite;
-
-extern void __assert(const char *, const char *, s32);
-extern void func_801CC118(Gfx **, Sprite *, Bitmap *, s32, s32, s32, s32, s32, s32, s32, s32);
-
-extern Gfx *D_801F46E0;
-extern u16 D_801F46E4;
-extern s32 D_802AD620;
-extern s32 D_802AD624;
-extern s32 D_802AD628;
-extern s32 D_802AD62C;
-
-#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
+extern void drawbitmap(Gfx **glp, Sprite *s, Bitmap *b, s32 x, s32 y, s32 xx,
+                       s32 yy, s32 fs, s32 ft, s32 sx, s32 sy);
 
 #define SPCMD(pkt, hi, lo)         \
 {                                  \
@@ -67,7 +78,7 @@ extern s32 D_802AD62C;
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | (((g) << 3) & 0x7C0) | (((b) >> 2) & 0x3E) | ((a) & 0x1))
 
-Gfx *func_801CD578(Sprite *sp) {
+Gfx *spDraw(Sprite *sp) {
     Gfx *dl;
     Gfx *dl_start;
     Gfx *dl_head;
@@ -92,7 +103,7 @@ Gfx *func_801CD578(Sprite *sp) {
         return NULL;
     }
 
-    D_801F46E0 = NULL;
+    prev_bmbuf = NULL;
     dl = sp->rsp_dl_next;
     if (dl == NULL) {
         dl = sp->rsp_dl;
@@ -103,45 +114,45 @@ Gfx *func_801CD578(Sprite *sp) {
     dl_start = dl;
 
 
-    if (D_801F46E4 & 0x400) {
-        D_801F46E4 = ~sp->attr;
+    if (sp_attr & 0x400) {
+        sp_attr = ~sp->attr;
     }
     if (sp->attr & 0x400) {
-        D_801F46E4 = sp->attr;
+        sp_attr = sp->attr;
     }
 
-    if (sp->attr != D_801F46E4) {
+    if (sp->attr != sp_attr) {
         if (sp->attr & 0x1) {
-            if (!(D_801F46E4 & 0x1)) {
+            if (!(sp_attr & 0x1)) {
                 SPCMD(dl++, 0xB900031D, 0x00504240);
             }
         } else {
-            if (D_801F46E4 & 0x1) {
+            if (sp_attr & 0x1) {
                 SPCMD(dl++, 0xB900031D, 0x0F0A7008);
             }
         }
         if (sp->attr & 0x2) {
-            if (!(D_801F46E4 & 0x2)) {
+            if (!(sp_attr & 0x2)) {
                 SPCMD(dl++, 0xF9000000, 0xFFFFFF01);
                 SPCMD(dl++, 0xB9000002, 0x00000001);
             }
         } else {
-            if (D_801F46E4 & 0x2) {
+            if (sp_attr & 0x2) {
                 SPCMD(dl++, 0xB9000002, 0x00000000);
             }
         }
         if (sp->attr & 0x80) {
-            if (!(D_801F46E4 & 0x80)) {
+            if (!(sp_attr & 0x80)) {
                 SPCMD(dl++, 0xBA000C02, 0x00003000);
             }
         } else {
-            if (D_801F46E4 & 0x80) {
+            if (sp_attr & 0x80) {
                 SPCMD(dl++, 0xBA000C02, 0x00002000);
             }
         }
     }
     attr = sp->attr;
-    D_801F46E4 = attr;
+    sp_attr = attr;
 
     if (attr & 0x8) {
         SPCMD(dl++, 0xEE000000, (sp->zdepth & 0xFFFF) << 16);
@@ -278,7 +289,7 @@ Gfx *func_801CD578(Sprite *sp) {
                 lrx -= (sp->bmfmt != 1);
             }
             if (bm->buf != NULL) {
-                func_801CC118(&dl, sp, bm, ulx, uly, lrx, lry, ss, tt, dsdx, dtdy);
+                drawbitmap(&dl, sp, bm, ulx, uly, lrx, lry, ss, tt, dsdx, dtdy);
             }
             tx += bm->width;
             ex += sp->expx;
@@ -298,18 +309,18 @@ Gfx *func_801CD578(Sprite *sp) {
         y0 = sp->y;
         x1 = (s32)((f32)x0 + (f32)sp->width * scalex - 1.0f);
         y1 = (s32)((f32)y0 + (f32)sp->height * scaley - 1.0f);
-        if (x0 < D_802AD620 && y0 < D_802AD624 && x1 >= D_802AD628 && y1 >= D_802AD62C) {
-            if (x0 < D_802AD628) {
-                x0 = D_802AD628;
+        if (x0 < scissor_xmax && y0 < scissor_ymax && x1 >= scissor_xmin && y1 >= scissor_ymin) {
+            if (x0 < scissor_xmin) {
+                x0 = scissor_xmin;
             }
-            if (x1 >= D_802AD620) {
-                x1 = D_802AD620 - 1;
+            if (x1 >= scissor_xmax) {
+                x1 = scissor_xmax - 1;
             }
-            if (y0 < D_802AD62C) {
-                y0 = D_802AD62C;
+            if (y0 < scissor_ymin) {
+                y0 = scissor_ymin;
             }
-            if (y1 >= D_802AD624) {
-                y1 = D_802AD624 - 1;
+            if (y1 >= scissor_ymax) {
+                y1 = scissor_ymax - 1;
             }
             col = GPACK_RGBA5551(sp->red, sp->green, sp->blue, sp->alpha >> 7);
             SPCMD(dl++, 0xBB000000, 0x80008000);
