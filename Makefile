@@ -178,12 +178,18 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 # library code higher up was built -O2. Compiling an -O0 file at -O2 silently
 # produces a shorter function and shifts the whole ROM, so each file's level has
 # to be pinned explicitly.
+# Run 24's object, [0x8014F400, 0x80150110), and run 25's,
+# [0x80150110, 0x80155B84). Both -O0, measured per object rather than
+# inherited: all 4 functions of the first and all 15 of the second open with
+# `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) and spill their
+# arguments to the frame pointer. Because BOTH are -O0 the opt-level oracle
+# cannot place the seam between them -- see src/code_8014F400.c for the three
+# mechanisms that do. (These two replace three files: code_8014F510.c was a
+# spurious split of run 24's object and code_8014FE88.c's head was 8 mod 16.)
 build/src/code_8014F400.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8014F400.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_8014F510.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8014F510.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_8014FE88.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8014FE88.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80150110.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # -G0 disables the small-data threshold. Without it cc1 puts short string
 # literals ("NEAR", "doPolu") in .sdata with gp-relative addressing, while the
 # ROM has every literal in .rdata alongside the jump tables.

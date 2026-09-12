@@ -139,18 +139,23 @@ segments:
       # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
       # in this ROM emits ahead of its own literals.
       - [0x75F4, rodata, main_rdata2a1b]
-      # func_8014F510's TU owns 0x7818..0x7890: a 19-entry jump table, the
-      # texture-error format string, and 11 bytes of trailing data. The end
-      # must stay 16-aligned: cutting at 0x7885 shifted .text off a word
-      # boundary and every jump target with it.
-      - [0x7818, .rodata, code_8014F510]
+      # Run 24's object owns 0x7600..0x7890; this piece, 0x7818..0x7890, is
+      # the part of it the object's jump table and texture-error format string
+      # need (19 entries plus 11 bytes of trailing data). The end must stay
+      # 16-aligned: cutting at 0x7885 shifted .text off a word boundary and
+      # every jump target with it. Renamed from code_8014F510 when
+      # func_8014F400 and func_8014F510 were merged into one TU -- 0x8014F510
+      # was never an object start (see the `c` segment comment below).
+      # Still a partial claim: run 24's literals begin at 0x7624.
+      - [0x7818, .rodata, code_8014F400]
       - [0x7890, rodata, main_rdata2a2]
-      # code_8014FE88's read-only data (the comment here used to say
-      # code_8014F400's, which owns none of it): the level-name literals its
-      # loader uses plus its 72-case jump table. Starts 8-aligned so the
-      # table's section-relative offset matches its absolute alignment. This
-      # is a partial carve -- run 25's literals begin at 0x78B4, not 0x7908.
-      - [0x7908, .rodata, code_8014FE88]
+      # Run 25's object: the level-name literals its loader uses plus its
+      # 72-case jump table. Starts 8-aligned so the table's section-relative
+      # offset matches its absolute alignment. This is a partial carve --
+      # run 25's literals begin at 0x78B4, not 0x7908. Renamed from
+      # code_8014FE88 when that object's UNALIGNED head (8 mod 16) was
+      # corrected to 0x80150110.
+      - [0x7908, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
@@ -647,32 +652,62 @@ segments:
       # Left as asm so the c segment stays pure code -- and because splat
       # silently drops a trailing data symbol at the end of a c segment.
       - [0x0503F4, asm, main2b]
-      # ONE function, func_8014F400 (0x110 bytes). The comment that used to sit
-      # here -- "Level/render subsystem: 19 functions, ~26KB" -- described the
-      # whole F400/F510/FE88 cluster before it was partitioned and was left
-      # attached to the smallest piece.
+      # RUN 24'S OBJECT, WHOLE: [0x8014F400, 0x80150110), 4 functions --
+      # func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
       #
-      # 0x8014F400 IS a real object start: the 12-byte SN record
-      # "00000301 04000000 01000000" at 0x8014F3F4 pads the object below up to
-      # it (carved as main2b). But the boundary at 0x8014F510 below is
-      # SPURIOUS: rodata run 24 (ROM 0x7600..0x7890) is referenced only by
-      # func_8014F510 and func_8014FCF8, so func_8014F400 and func_8014F510
-      # are the same object. And 0x8014FE88 is 8 mod 16, which no object start
-      # in this ROM is -- run 25's object really begins at 0x80150110, the only
-      # 16-aligned function start between func_8014FCF8 and run 25's first
-      # referencing function func_8015092C.
-      # Left alone deliberately: fixing it means merging two fully matched
-      # ~26 KB -O0 files and moving a third boundary, for no byte and no
-      # unblocked function. See notes/TU_MAP.md.
+      # THREE TUs used to be carved over what is really TWO objects here. Both
+      # of the old interior seams are gone:
+      #
+      #   * 0x8014F510 was SPURIOUS. Run 24's literals (ROM 0x7600..0x7890)
+      #     are referenced only from func_8014F510 and func_8014FCF8
+      #     (instructions 0x8014F550..0x8014FE4C), so func_8014F400 -- which
+      #     references no rodata at all -- can only be run 24's object's own,
+      #     and D_8028F780/D_8028F814 tie it to func_8014F510 directly. The
+      #     seam came from tools/split_tu.py partitioning on rodata blocks,
+      #     which is not the same partition as the rcsid runs.
+      #
+      #   * 0x8014FE88 was 8 mod 16 -- one of the two UNALIGNED starts
+      #     notes/TU_MAP.md condemns, and impossible, since object starts in
+      #     this ROM are 16-byte aligned 16 for 16. Run 25's object begins at
+      #     0x80150110, so func_8014FE88 is this object's last function.
+      #
+      # THE HEAD is record-proved: the 12-byte SN record
+      # "00000301 04000000 01000000" at 0x8014F3F4 pads code_8014A5C0 (run 23)
+      # up to it, carved as main2b. Runs are strictly monotonic, so there is no
+      # room for an object between run 23's and run 24's.
+      #
+      # THE TAIL, 0x80150110, rests on three mechanisms:
+      #   1. the RCSID PARTITION, parsed from the ROM: run 24's referencing
+      #      instructions are 0x8014F550..0x8014FE4C and run 25's
+      #      0x80150A64..0x80155B14, so the seam lies in
+      #      (0x8014FE4C, 0x80150A64];
+      #   2. 16-ALIGNMENT: that window holds exactly four function starts --
+      #      0x8014FE88 (8 mod 16), 0x80150110 (0), 0x80150168 (8), 0x8015092C
+      #      (12) -- so 0x80150110 is the only one the window admits;
+      #   3. REFERENCE CLOSURE: D_8028F780 and D_8028F814 are referenced by
+      #      func_8014F400, func_8014F510 and func_8014FE88 and by nothing at
+      #      or above 0x80150110. Over every global referenced in
+      #      [0x8014F400, 0x80155B90) the straddle count is 5 at 0x8014FE88 and
+      #      3 at 0x80150110, and the remaining three (D_8025D578, the shared
+      #      error-message buffer; D_802846F8; and D_B02607C0, a cart-domain
+      #      hardware address) straddle every candidate in the window.
+      #
+      # TWO oracles are SILENT on this seam and it is worth saying so.
+      # (a) Opt level: both objects are -O0 (4 `addu $fp,$sp,$zero` frames
+      # below the seam, 15 above), so the mechanism that fixed 0x80155B90 and
+      # 0x8017F200 cannot be used here. (b) Fill: func_8014FE88 ends flush,
+      # the lone zero word at 0x8015010C is its jr $ra's delay slot, and
+      # check_boundaries.py therefore reports SLOT for code_80150110 and will
+      # keep doing so. The three mechanisms above are what make it a proof.
+      # Full derivation in src/code_8014F400.c.
       - [0x050400, c, code_8014F400]
-      # These two seams came from tools/split_tu.py partitioning on rodata
-      # blocks, which is not the same partition as the rcsid runs -- see above.
-      - [0x050510, c, code_8014F510]
-      # Upper boundary is correct and record-confirmed: ROM 0x056B84 is
-      # vram 0x80155B84, where the 12-byte SN record "14000000 03000000
-      # 0A000000" pads run 25's object up to the object start at 0x80155B90.
-      # The record sits at the head of main1c, which is where it belongs.
-      - [0x050E88, c, code_8014FE88]
+      # RUN 25'S OBJECT, WHOLE: [0x80150110, 0x80155B84), 15 functions. Head
+      # corrected from 0x8014FE88 (8 mod 16) -- see above. Upper boundary
+      # unchanged and record-confirmed: ROM 0x056B84 is vram 0x80155B84, where
+      # the 12-byte SN record "14000000 03000000 0A000000" pads this object up
+      # to the object start at 0x80155B90. The record sits at the head of
+      # main1c, which is where it belongs.
+      - [0x051110, c, code_80150110]
       # main1c is now ONLY the 12-byte SN object record
       # "14000000 03000000 0A000000" at vram 0x80155B84, which pads run 25's
       # object up to the 16-byte boundary at 0x80155B90. Its own asm segment
