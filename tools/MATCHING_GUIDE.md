@@ -625,16 +625,37 @@ references in one block had no pseudo at the first reference, which usually
 means they are different symbols at one address — and that needs alias
 evidence, not a guess.
 
-**Exactly four things leave a conditional branch's delay slot free for
-`fill_eager_delay_slots`**, and a single-instruction store or load before the
-branch is *never* one of them — `reorg`'s backward scan always takes it. The
-four: a `CODE_LABEL` immediately before the branch (`stop_search_p` with
-`labels_p`); a preceding store already consumed by a *preceding call's* slot; a
-preceding store that is a two-instruction global macro (`eligible_for_delay`
-rejects it); or an empty predecessor. If the ROM leaves such a slot filled from
-the target thread and your build fills it from before the branch, check which
-of the four the ROM has — and if it has none, the shape is not reachable from
-admissible C. Reusable probes: `notes/nearmiss/probe_reorg_delay_slot{,2}.py`.
+**Exactly four things leave a conditional branch's delay slot free for the
+*backward* scan**, and a single-instruction store or load before the branch is
+never one of them — `reorg`'s backward scan always takes it. The four: a
+`CODE_LABEL` immediately before the branch (`stop_search_p` with `labels_p`); a
+preceding store already consumed by a *preceding call's* slot; a preceding
+store that is a two-instruction global macro (`eligible_for_delay` rejects it);
+or an empty predecessor. Reusable probes:
+`notes/nearmiss/probe_reorg_delay_slot{,2}.py`.
+
+**But do not conclude from a trapping insn that the *thread* scan gave up.**
+`fill_slots_from_thread`'s loop condition is `(! lose || own_thread)`, and for
+a fall-through thread it always owns the thread — so an insn that loses on
+`may_trap_p` only sets `lose` and updates `set`/`needed`, and **the scan
+continues past it**. A trapping first insn costs you that one insn, not the
+search. An earlier version of this file said the opposite, and it was wrong.
+
+**On MIPS an annulled delay slot can only come from the *target* thread.**
+`mips.md`'s `define_delay` for `type=branch` is `[eligible, nil, branch_likely]`,
+so `ANNUL_IFTRUE_SLOTS` is undefined. A `beql` in cc1's output is therefore
+always `INSN_FROM_TARGET_P` — which tells you which side an insn came from
+without reading a dump. Read it *after* inversion, since `relax_delay_slots`
+flips that bit when it inverts a jump around an unconditional jump. Corollary:
+if the ROM has `beql` where you emit `beq` (or vice versa), the question is
+whether a register is provably dead at the merge label, not how the arms are
+spelled.
+
+**A back edge alone changes delay-slot filling elsewhere in the function.**
+The same statements written straight-line rather than in a `for` loop flipped a
+fill roughly **900 instructions away** — loop-depth weighting of `REG_N_REFS`
+reaching `mark_target_live_regs`. Before blaming a local spelling for a
+delay-slot diff, check whether anything nearby became or stopped being a loop.
 
 **`.lreg` prints the hard-register answer, not just the inputs.** Lines read
 `;; Register N in M.`, with `$f0 = 32`, `$f2 = 34`, `$f4 = 36`, `$f6 = 38`.
