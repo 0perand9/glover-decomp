@@ -97,9 +97,15 @@ typedef struct UnkD8 {
 /* func_8019149C's tree node -- a different object from Unk300: it is walked
  * recursively through two child pointers and has an inline array of element
  * pointers between them. */
+/* Both sizes come from func_80191120's own allocate-and-copy: it asks
+ * func_8013FCDC for 0x40 bytes and copies 0x40, and 0x18 for each element.
+ * The 4-byte padding member is what keeps Prim word-ALIGNED -- declared as a
+ * bare u8[0x18] the struct's alignment is 1 and cc1 copies it with
+ * lwl/lwr/swl/swr pairs, twelve instructions too many. */
 typedef struct Prim {
     /* 0x00 */ u8   pad00[0x4];
     /* 0x04 */ void *unk04;
+    /* 0x08 */ u8   pad08[0x10];
 } Prim;
 
 typedef struct MeshNode {
@@ -108,6 +114,7 @@ typedef struct MeshNode {
     /* 0x2C */ Prim *unk2C[2];
     /* 0x34 */ struct MeshNode *unk34;
     /* 0x38 */ struct MeshNode *unk38;
+    /* 0x3C */ u8   pad3C[0x4];
 } MeshNode;
 
 typedef struct UnkC8 {
@@ -173,7 +180,11 @@ extern UnkD0 D_801ED8F0[];
  * subsegment yet, so it has to be named as an extern rather than written as a
  * literal.  Same interim convention as src/code_80180A80.c. */
 extern char D_8010A110[];
+extern char D_80109D04[];
+extern char D_80109D0C[];
 extern u8   D_8025D578[];
+
+extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
@@ -206,7 +217,36 @@ extern void func_801919F4(Unk300 *o, s32 idx);
  * through it. */
 void func_8019149C(MeshNode *n);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191120.s")
+/* The deep-copy counterpart of func_8019149C below, and it uses the same
+ * "pp = dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
+ * that function's note.  The 0x40-byte "*dst = *src" comes out as a four-word
+ * copy loop rather than straight-line code, which is cc1's movstrsi above its
+ * unrolling threshold. */
+MeshNode *func_80191120(MeshNode *src) {
+    MeshNode *dst;
+    Prim **pp;
+    Prim *q;
+    s32 i;
+
+    dst = func_8013FCDC(sizeof(MeshNode), 1, D_80109D04);
+    *dst = *src;
+    if (src->count != 0) {
+        for (i = 0; i < src->count; i++) {
+            pp = dst->unk2C;
+            pp += i;
+            q = func_8013FCDC(sizeof(Prim), 1, D_80109D0C);
+            *q = **pp;
+            *pp = q;
+        }
+    }
+    if (dst->unk34 != NULL) {
+        dst->unk34 = func_80191120(dst->unk34);
+    }
+    if (dst->unk38 != NULL) {
+        dst->unk38 = func_80191120(dst->unk38);
+    }
+    return dst;
+}
 
 /* The do/while with the decrement inside the subscript is required: it is what
  * makes cc1 strength-reduce the subscript into the descending pointer the ROM
