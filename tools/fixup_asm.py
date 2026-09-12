@@ -54,12 +54,36 @@ FPMUL = re.compile(r'^\s*mul\.[sd]\s')
 # Directives and comments carry no bytes, so they may sit between the
 # compare and the branch without affecting the hazard.
 SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
-NOP = re.compile(r'^\s*nop\s*$')
 # A branch with a label target, e.g. "bgez $v1, .L801CA9DC".
 BR_LBL = re.compile(r'^\s*b[a-z0-9]*\s+.*?,\s*([.\w]+)\s*$')
 FPDIV = re.compile(r'^\s*div\.[sd]\s')
 FPANY = re.compile(r'^\s*(add|sub|mul|div|neg|abs|mov|cvt|trunc|c)\.[sdw]')
 LABEL = re.compile(r'^([.\w]+):')
+NOREORDER = re.compile(r'^\s*\.set\s+noreorder\s*$')
+# A coprocessor move into a general register, and the branches whose delay slot
+# may then read it. See pass 1c.
+COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0)\s+(\$\w+)\s*,')
+BRANCH = re.compile(r'^\s*(j|jal|b|beq|bne|beqz|bnez|blez|bgtz|bltz|bgez|bgezal|bltzal|bc1[tf])l?\s')
+# Instructions whose FIRST operand is read rather than written. For everything
+# else a leading "$r," is a destination, and writing a register is not a hazard.
+FIRST_IS_SOURCE = re.compile(r'^\s*(s[bhwdc]|sw[lr]|swc1|sdc1|beq|bne|blez|bgtz|bltz|bgez|j|jr|jalr|mult|multu|div|divu|teq|tne|mtc1|ctc1|mtc0)\w*\s')
+
+
+def reads_reg(line, reg):
+    """Does this instruction read REG? Conservative in the safe direction: a
+    register that only appears as a destination does not count."""
+    text = line.split('#')[0].rstrip()
+    if not text.strip():
+        return False
+    parts = text.split(None, 1)
+    if len(parts) < 2:
+        return False
+    ops = [o.strip() for o in parts[1].split(',')]
+    if not FIRST_IS_SOURCE.match(text) and ops:
+        ops = ops[1:]
+    return any(re.search(r'(?<![\w$])' + re.escape(reg) + r'(?![\w])', o)
+               for o in ops)
+
 
 # Symbol-plus-base memory access, e.g. "lw $5,sym($3)". GNU as expands this
 # using the destination register as scratch whenever dest != base; the period
@@ -169,7 +193,7 @@ def bump(offset):
     return "%s + 0x4" % off
 
 
-def fixup(src, dst, sdk=False):
+def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
     out = []
     n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
@@ -180,8 +204,7 @@ def fixup(src, dst, sdk=False):
     # cc1 puts ".set noreorder" between the two, and a nop placed ahead of that
     # directive is still in reorder mode, where "as -O1" deletes it as
     # unneeded -- silently costing one word per FP compare.
-    want_nop = set()
-    want_two = set()
+    want_nop = {}
     for i, line in enumerate(lines):
         head = FPCMP.match(line) or FPMUL.match(line)
         if not head:
@@ -192,29 +215,33 @@ def fixup(src, dst, sdk=False):
         if j >= len(lines):
             continue
         if FPCMP.match(line) and FPBR.match(lines[j]):
-            # Two nops, not one, when cc1 filled the branch's delay slot.
-            # cc1 emits the compare, a "#nop" COMMENT, then .set noreorder /
-            # branch / slot. GNU as inserts nothing inside .set noreorder, so
-            # whatever fixup puts here is all there is -- and the period
-            # assembler evidently flushed the hazard conservatively at the
-            # .set noreorder boundary, emitting two. The correlation is exact
-            # across every FP branch in the SDK library objects: filled slot ->
-            # 2 slots between compare and branch, empty slot -> 1. Nine sites,
-            # no exceptions. Only applied under --sdk, since the game's own
-            # code went through a different assembler.
-            want_nop.add(j)
-            if sdk and j + 1 < len(lines) and not NOP.match(lines[j + 1]):
-                want_two.add(j)
+            # How WIDE the gap is depends on the assembler, and the ROM splits
+            # the two cleanly. Counting every FP-compare-followed-by-bc1 site
+            # in the ROM and classifying it by whether the branch's delay slot
+            # is filled:
+            #
+            #                             empty slot   filled slot
+            #     game code, 0x80100000-0x801BB6A0   914 x 1 nop   1087 x 1 nop
+            #     SDK library, 0x801C4030-0x801D4200  18 x 1 nop     25 x 2 nop
+            #
+            # 2001 game sites at one nop with no exception, 43 SDK sites split
+            # perfectly on the delay slot with no exception. cc1 fills a delay
+            # slot only by wrapping the branch in its own ".set noreorder", so
+            # "filled slot" and "inside a cc1 noreorder block" are the same
+            # test, and that is the one made here. In reorder mode the
+            # assembler is placing both the hazard and the slot and one nop is
+            # what it emits; in noreorder mode the SDK's assembler demanded two
+            # instructions of separation and the game's demanded one.
+            want_nop[j] = 1
+            if sdk and any(NOREORDER.match(lines[k]) for k in range(i + 1, j)):
+                want_nop[j] = 2
         elif FPMUL.match(line) and FPMUL.match(lines[j]):
-            want_nop.add(j)
+            want_nop[j] = 1
     hazard = []
     for i, line in enumerate(lines):
-        if i in want_nop:
+        for _ in range(want_nop.get(i, 0)):
             hazard.append("\tnop\n")
             n_fp += 1
-            if i in want_two:
-                hazard.append("\tnop\n")
-                n_fp += 1
         hazard.append(line)
     lines = hazard
 
@@ -247,7 +274,65 @@ def fixup(src, dst, sdk=False):
             hazard.append(line)
         lines = hazard
 
-    # Pass 1c: a nop before an FP op at a label reached by a branch whose
+    # Pass 1c: insert the SDK assembler's coprocessor-move hazard nop for the
+    # case GNU as cannot see -- a move immediately followed by a branch whose
+    # DELAY SLOT cc1 filled.
+    #
+    # The plain form of this rule (the move's destination read by the very next
+    # instruction) is already reproduced by -march=mips2, because as places the
+    # nop itself. It cannot place this one: cc1 fills a delay slot only inside
+    # its own ".set noreorder", and as inserts nothing there.
+    #
+    # The discriminator is the delay slot being filled, and NOT -- as this pass
+    # first assumed -- whether anything reads the register. Taking every
+    # coprocessor move directly followed by a branch that does not itself read
+    # the move's destination, and splitting on whether the slot is filled:
+    #
+    #                                 empty slot      filled slot
+    #     game code    0x80100000-0x801BB6A0   88 x no nop   258 no nop, 1 nop
+    #     SDK library  0x801C4030-0x801D4200   13 x no nop    10 x NOP
+    #
+    # 23 SDK sites splitting perfectly with no exception, against 346 of 347
+    # game sites carrying nothing. The first version of this pass required the
+    # delay slot to READ the destination; that is true of 4 of the 10 and it
+    # matched io/aisetfreq.c, but it left io/viswapcontext.c one word short at
+    # 0x801CF1B8, where the slot is "sll $v0, $s2, 2" and the register is not
+    # read for another three instructions.
+    #
+    # Read with the plain form of the rule (170 of 174 padded above 0x801BF918,
+    # 0 of 1118 below 0x801BB6A0), and with the FP-compare rule in pass 1 which
+    # splits on exactly the same test, the SDK's assembler is demanding one
+    # more instruction of separation than GNU as whenever it is the compiler
+    # and not the assembler that placed the delay slot.
+    if sdk:
+        want_nop = {}
+        for i, line in enumerate(lines):
+            m = COPMOVE.match(line.rstrip("\n"))
+            if not m:
+                continue
+            dstreg = m.group(2)
+            j = i + 1
+            while j < len(lines) and SKIPPABLE.match(lines[j]):
+                j += 1
+            if j + 1 >= len(lines):
+                continue
+            if not BRANCH.match(lines[j].rstrip("\n")):
+                continue
+            # The test is the delay slot being FILLED, which is the same as
+            # the branch sitting inside a cc1 ".set noreorder" -- NOT whether
+            # anything reads the register. See the counts above.
+            if any(NOREORDER.match(lines[k]) for k in range(i + 1, j)):
+                want_nop[j] = 1
+        if want_nop:
+            hazard = []
+            for i, line in enumerate(lines):
+                if i in want_nop:
+                    hazard.append("\tnop\n")
+                    n_move += 1
+                hazard.append(line)
+            lines = hazard
+
+    # Pass 1d: a nop before an FP op at a label reached by a branch whose
     # delay slot holds an FP divide.
     #
     # Rule 7 above covers multiply->multiply only. This is divide->multiply
@@ -321,8 +406,31 @@ def fixup(src, dst, sdk=False):
             n_lit += 1
             continue
         if mm and sdk:
-            # li.d in an SDK object has not been seen yet; leave it to as.
-            out2.append(line)
+            # li.d is the other half of the same rule, and the SDK assembler
+            # made the OPPOSITE choice for it: a single-precision value is
+            # built in $at and moved across, a double-precision one is appended
+            # to the object's .rdata and loaded with a real ldc1. The ROM
+            # spells both halves out in io/aisetfreq.c, whose only rodata is
+            # the 8-byte 0x41F0000000000000 (2^32) that cc1's unsigned-int-to-
+            # float conversion asks for as "li.d", loaded at 0x801CE324 by
+            #     lui $at, %hi(D_8010C670); ldc1 $f0, %lo(D_8010C670)($at)
+            # while the 0.5f and 2^31 singles in the same function are the
+            # inline lui/mtc1 form four instructions later.
+            indent, op, reg, _ = mm.groups()
+            reg = int(reg)
+            label = "$FP%d" % counter
+            counter += 1
+            packed = struct.pack(">d", float(mm.group(4)))
+            out2.append("\t.rdata\n")
+            out2.append("\t.align\t3\n")
+            out2.append("%s:\n" % label)
+            for k in range(0, len(packed), 4):
+                out2.append("\t.word\t0x%08X\n" %
+                            struct.unpack(">I", packed[k:k + 4])[0])
+            out2.append("\t.text\n")
+            out2.append("%slui\t$at,%%hi(%s)\n" % (indent, label))
+            out2.append("%sldc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg, label))
+            n_lit += 1
             continue
         if mm:
             indent, op, reg, _ = mm.groups()
@@ -425,6 +533,38 @@ def fixup(src, dst, sdk=False):
         new, k = MOVE.subn(lambda mm: "addu\t%s,%s,$0" % (mm.group(1), mm.group(2)), line)
         n_move += k
         out.append(new)
+    # Materialise the ORIGINAL link's per-object section alignment.
+    #
+    # Every C object in the SDK library region starts its .rodata (and, where it
+    # has one, its .data) on a 16-byte boundary, so wherever the object's own
+    # content stops short of the next multiple of 16 the original linker wrote
+    # the difference out as padding. Our objects still DECLARE that alignment --
+    # gas records .rodata as 2**4 -- but splat's generated script puts
+    # SUBALIGN(1) on the output section, which overrides every input section's
+    # alignment and drops the padding on the floor. The result is that an object
+    # whose pool is not a multiple of 16 cannot be carved at all: everything
+    # above it shifts down by the missing bytes.
+    #
+    # A trailing ".align 4" fixes it, because an alignment directive is
+    # CONTENT, not an attribute -- gas lays the fill bytes into the section and
+    # they survive SUBALIGN(1) untouched. Measured: a .data of one byte plus
+    # ".align 4" assembles to a 16-byte section, and a .rodata of fifteen bytes
+    # plus ".align 4" to a 16-byte section, both under -no-pad-sections.
+    #
+    # It is opt-in per TU rather than implied by --sdk because whether the
+    # padding belongs to THIS object depends on what follows it: io/vi.c's data
+    # ends at 0x801F4768 with the next object starting right there, so padding
+    # it to 16 would overwrite a neighbour. Turn it on only where the ROM shows
+    # the gap.
+    if pad_rodata16:
+        out.append("\t.rdata\n")
+        out.append("\t.align\t4\n")
+        out.append("\t.text\n")
+    if pad_data16:
+        out.append("\t.data\n")
+        out.append("\t.align\t4\n")
+        out.append("\t.text\n")
+
     open(dst, "w").writelines(out)
     return n_move, n_dfp, n_fp, n_sym, n_div, n_bare, n_lit
 
@@ -432,7 +572,11 @@ def fixup(src, dst, sdk=False):
 if __name__ == "__main__":
     argv = sys.argv[1:]
     sdk = "--sdk" in argv
-    argv = [a for a in argv if a != "--sdk"]
+    pad_rodata16 = "--pad-rodata16" in argv
+    pad_data16 = "--pad-data16" in argv
+    known = ("--sdk", "--pad-rodata16", "--pad-data16")
+    argv = [a for a in argv if a not in known]
     if len(argv) != 2:
-        raise SystemExit("usage: fixup_asm.py [--sdk] <in.s> <out.s>")
-    fixup(argv[0], argv[1], sdk)
+        raise SystemExit("usage: fixup_asm.py [--sdk] [--pad-rodata16] "
+                         "[--pad-data16] <in.s> <out.s>")
+    fixup(argv[0], argv[1], sdk, pad_rodata16, pad_data16)

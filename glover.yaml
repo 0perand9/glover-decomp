@@ -296,12 +296,28 @@ segments:
       # pragma. Two of the four need this, and in both cases the bytes so
       # carried are not the object's own -- they are documented as such in the
       # .c and in symbol_addrs.txt.
-      - [0xD670, rodata, main_rdata2c2b]
-      # sp/sprawdma.c: pool 0xD680..0xD68F ("EX" + "sprawdma.c"). The 8-byte
-      # constant pair at 0xD690 is not this object's -- nothing in it refers to
-      # them -- but its .align 3 is what supplies the one padding byte at
-      # 0xD68F, so the pair rides along as an unreferenced blob.
+      # io/aisetfreq.c: pool 0xD670..0xD678, the 8-byte 0x41F0000000000000
+      # (2^32) its unsigned-int-to-float conversion asks the assembler for as
+      # "li.d". Not an assert pair and not a program constant -- the region map
+      # previously recorded it as "a lone 30.0f", which was 0x41F00000 read as a
+      # single when it is the high word of the double. The remaining eight bytes
+      # to 0xD680 are the original linker's alignment of the next run and get
+      # their own subsegment, which works here only because 0xD678 is 4-aligned
+      # (spimdisasm drops the remainder of a run that starts unaligned).
+      - [0xD670, .rodata, libultra/io/aisetfreq]
+      - [0xD678, rodata, main_rdata2c2b]
+      # sp/sprawdma.c: pool 0xD680..0xD68F ("EX" + "sprawdma.c"), 15 bytes, plus
+      # the one padding byte at 0xD68F from its trailing .align 4
+      # (--pad-rodata16 in the Makefile).
       - [0xD680, .rodata, libultra/io/sprawdma]
+      # io/viswapcontext.c: pool 0xD690..0xD698, the 8-byte 0x41F0000000000000
+      # (2^32) its unsigned-int-to-float conversion asks for as "li.d" -- the
+      # same constant aisetfreq.c owns at 0xD670, and for the same reason. The
+      # eight bytes to 0xD6A0 are the original linker's alignment and come from
+      # a trailing .align 4. This run used to ride along inside sprawdma.c's
+      # subsegment as an unreferenced blob, because nothing in the build could
+      # emit sprawdma.c's own padding byte without it.
+      - [0xD690, .rodata, libultra/io/viswapcontext]
       # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
       # bytes, so it reaches the next boundary on its own and needs no filler.
       - [0xD6A0, .rodata, libultra/io/sirawread]
@@ -311,17 +327,18 @@ segments:
       # own buffer at 0xD6C4 -- the rodata analogue of the SN object records
       # that mark seams in .text lower down.
       - [0xD6B0, .rodata, libultra/io/sirawwrite]
-      # si/sirawdma.c's run, 0xD6D0..0xD6E0. NOT carved: its pool is 15 bytes
-      # and nothing in this build emits the one padding byte at 0xD6DF. In the
-      # original link that byte was ld aligning the next object's .rodata up to
-      # 16, and our C objects still declare that alignment -- but SUBALIGN(1)
-      # on .main (see subalign above) overrides every input section's alignment,
-      # so it never happens. So sirawdma.c and pirawread.c cannot both own their
-      # runs; only one of the two can be C, and pirawread.c is the one taken
-      # here because it leaves this run untouched. __osSiRawStartDma itself is
-      # byte-exact (46/46, see notes/nearmiss/) and is held back only by this
-      # byte.
-      - [0xD6D0, rodata, main_rdata2c2c]
+      # si/sirawdma.c: pool 0xD6D0..0xD6DF ("EX" + "sirawdma.c"), fifteen bytes,
+      # plus the one padding byte at 0xD6DF that takes the run to 0xD6E0.
+      # That byte is why this object and pirawread.c were mutually exclusive
+      # for a long time: it is the original linker aligning the next object's
+      # .rodata up to 16, our objects still declare that alignment, and
+      # SUBALIGN(1) on .main overrides every input section's alignment so it
+      # was never honoured. The way out is that an ALIGNMENT DIRECTIVE IS
+      # CONTENT -- SUBALIGN can override a section's alignment attribute but
+      # not fill bytes gas has already laid into the section -- so a trailing
+      # ".align 4" emits it. fixup_asm's --pad-rodata16, set for this TU in the
+      # Makefile, appends one. Both objects now own their runs.
+      - [0xD6D0, .rodata, libultra/io/sirawdma]
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
       - [0xD6E0, .rodata, libultra/io/pirawread]
@@ -1142,7 +1159,30 @@ segments:
       # $s0/$s1 and held across two calls, and the branch delay slots carry
       # real work (the $ra spill, and the -1 return value).
       - [0xD0410, c, libultra/io/sirawread]
-      - [0xD04A0, asm, main_after2b]
+      # --- The rest of io/: SI, the controller and EEPROM family, PI, the
+      # device manager and 64DD, plus four os/ objects that sit among them.
+      # 0x801CF4A0 through 0x801D1C48, carved as 26 objects.
+      #
+      # The partition is the alignment-pad one: of the 26 seams, 18 are real
+      # pads (4, 8 or 12 bytes of nops up to a 16-byte boundary, in a region
+      # where functions are only 4-aligned) and 8 are flush bets, each called
+      # out in the .c that owns it. Every multi-function run here contains
+      # exactly the set of functions one reference file groups -- three for
+      # contreaddata.c, siacs.c, controller.c, conteepwrite.c, leointerrupt.c
+      # and piacs.c, two for conteepread.c -- with no run left over and no file
+      # split across a pad, which is the reference-closure oracle agreeing with
+      # the padding oracle on all 26 at once.
+      #
+      # The evidence for each object is in its own .c file: what it calls, what
+      # it is called by, and which absolute addresses it touches. Two ROM facts
+      # worth pulling out here:
+      #   * pimgr.c holds ONE function. It installs 0x801D13E0 (in devmgr.c) as
+      #     the PI manager's thread entry, where the reference decompilation
+      #     keeps a static ramromMain inside pimgr.c itself.
+      #   * devmgr.c also holds one function, not two: there is a single
+      #     jr $ra in 0x801D13E0..0x801D1798.
+      - [0xD04A0, c, libultra/io/si]
+      - [0xD04B8, asm, pad_801CF4B8]
       # si/sirawwrite.c: one function, __osSiRawWriteIo, vram
       # 0x801CF4C0-0x801CF52C (ROM 0xD04C0-0xD052C). Names itself via
       # ("EX", "sirawwrite.c", 52) at 0x801CF4E0; its rodata run is ROM
@@ -1163,7 +1203,9 @@ segments:
       # delay slots filled (including an annulled bnel carrying the -1
       # return).
       - [0xD04C0, c, libultra/io/sirawwrite]
-      - [0xD052C, asm, main_after2c]
+      - [0xD052C, asm, pad_801CF52C]
+      - [0xD0530, c, libultra/io/contreaddata]
+      - [0xD070C, asm, pad_801CF70C]
       # si/sirawdma.c: one function, __osSiRawStartDma, vram
       # 0x801CF710-0x801CF7C8 (ROM 0xD0710-0xD07C8). Names itself via
       # ("EX", "sirawdma.c", 55) at 0x801CF730; rodata run ROM 0xD6D0..0xD6E0
@@ -1180,7 +1222,18 @@ segments:
       # calls, delay slots filled (two annulled branches carry the register
       # setup for the SI_PIF_ADDR_{RD,WR}64B selection).
       - [0xD0710, c, libultra/io/sirawdma]
-      - [0xD07C8, asm, main_after2d]
+      - [0xD07C8, asm, pad_801CF7C8]
+      - [0xD07D0, c, libultra/io/siacs]
+      - [0xD08B8, asm, pad_801CF8B8]
+      - [0xD08C0, c, libultra/io/controller]
+      - [0xD0BCC, asm, pad_801CFBCC]
+      - [0xD0BD0, c, libultra/io/conteepprobe]
+      - [0xD0C44, asm, pad_801CFC44]
+      - [0xD0C50, c, libultra/io/conteepwrite]
+      - [0xD1030, c, libultra/io/conteepread]
+      - [0xD1280, c, libultra/io/conteeplongwrite]
+      - [0xD1364, asm, pad_801D0364]
+      - [0xD1370, c, libultra/io/conteeplongread]
       # pi/pirawread.c: one function, __osPiRawReadIo, vram
       # 0x801D03E0-0x801D0474 (ROM 0xD13E0-0xD1474). Names itself via
       # ("EX", "pirawread.c", 61) at 0x801D03FC; rodata run ROM
@@ -1205,8 +1258,25 @@ segments:
       # call, and the PI_STATUS busy-wait is the unrolled form gcc produces
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
       - [0xD13E0, c, libultra/io/pirawread]
-      - [0xD1474, asm, main_after2e]
-
+      - [0xD1474, asm, pad_801D0474]
+      - [0xD1480, c, libultra/io/pimgr]
+      - [0xD1610, c, libultra/io/pirawdma]
+      - [0xD16E0, c, libultra/io/epirawdma]
+      - [0xD18AC, asm, pad_801D08AC]
+      - [0xD18B0, c, libultra/io/pidma]
+      - [0xD1944, asm, pad_801D0944]
+      - [0xD1950, c, libultra/os/jammesg]
+      - [0xD1A84, asm, pad_801D0A84]
+      - [0xD1A90, c, libultra/io/pigetcmdq]
+      - [0xD1AB0, c, libultra/io/cartrominit]
+      - [0xD1B84, asm, pad_801D0B84]
+      - [0xD1B90, c, libultra/io/leodiskinit]
+      - [0xD1C84, asm, pad_801D0C84]
+      - [0xD1C90, c, libultra/io/leointerrupt]
+      - [0xD2320, c, libultra/io/driverominit]
+      - [0xD23DC, asm, pad_801D13DC]
+      - [0xD23E0, c, libultra/io/devmgr]
+      - [0xD2798, asm, pad_801D1798]
       # ---- the last three os/ objects, vram 0x801D17A0-0x801D1878 ---------
       # os/resetglobalintmask.c: __osResetGlobalIntMask. NOTE the region map
       # has this object and the next one SWAPPED. This one clears bits and
@@ -1229,7 +1299,13 @@ segments:
       # above.
       - [0x0D2830, c, libultra/os/yieldthread]
       - [0x0D2878, asm, pad_801D1878]
-      - [0x0D2880, asm, main_after2e2]
+      - [0xD2880, c, libultra/io/epirawread]
+      - [0xD2A10, c, libultra/io/epirawwrite]
+      - [0xD2B54, asm, pad_801D1B54]
+      - [0xD2B60, c, libultra/io/piacs]
+      # The 8-byte pad above piacs.c runs into io/epidma.c at 0x801D1C50 and
+      # then on into libc/, neither of which is this range.
+      - [0xD2C48, asm, main_after2e]
       # libc/bcopy.s: bcopy, vram 0x801D1D00-0x801D201C (ROM 0xD2D00-0xD301C).
       # Hand-written assembly, not C, and kept as an `asm` subsegment for that
       # reason -- 199 instructions with no stack frame at all, free use of $at,
@@ -1365,6 +1441,32 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
+      # 0x801F46F0, which the function reads and writes as its hardware-fixup
+      # flag. It is .data and not .bss even though it initialises to zero --
+      # cc1-sn0001 emits "static u8 x = 0" as ".data / .byte 0" -- which is why
+      # this can be a real static in the .c instead of an extern. The three
+      # bytes behind it stay with main_data.
+      # The byte is followed by fifteen bytes of the original linker's
+      # alignment padding, up to io/vi.c's data at 0x801F4700, and those are
+      # emitted from this object too -- a trailing ".align 4" (see the
+      # --pad-data16 note in the Makefile), because an alignment directive is
+      # content and survives the output section's SUBALIGN(1) where a section
+      # attribute does not. Emitting them as a `data` subsegment instead does
+      # not work: the run starts 1 mod 4 and spimdisasm rounds its LENGTH down
+      # to a whole number of words, so fifteen bytes come out as twelve and
+      # everything above shifts down by three.
+      - [0xF56F0, .data, libultra/io/aisetnextbuf]
+      # io/vi.c's .data, ROM 0xF5700..0xF5768, vram 0x801F4700..0x801F4768.
+      # 104 bytes in three pieces, in declaration order: the two 0x30-byte
+      # __OSViContext records the object bzeroes and hands out, then the two
+      # pointers into them. The ROM proves the grouping outright -- the words at
+      # 0x801F4760 and 0x801F4764 hold 0x801F4700 and 0x801F4730, which is
+      # "&vi[0]" and "&vi[1]" written out by the compiler, so __osViCurr and
+      # __osViNext are this object's own initialised data and not somebody
+      # else's.
+      - [0xF5700, .data, libultra/io/vi]
+      - [0xF5768, data, main_data_c]
 
   - name: assets
     type: bin

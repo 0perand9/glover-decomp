@@ -38,6 +38,56 @@
 #define AI_DACRATE_REG       0x04500010
 #define AI_BITRATE_REG       0x04500014
 
+/* AI_STATUS_REG's top bit, the one __osAiDeviceBusy returns. It is spelled as
+ * a SHIFT and not as 0x80000000, and that is a fact the ROM spells rather than
+ * a style choice: `1 << 31` has type int, so `(s32)status & AI_STATUS_FIFO_FULL`
+ * ands against a negative constant, gcc's integer_pow2p rejects it, the
+ * frontend's single-bit-test-to-shift shortcut never fires, and combine folds
+ * the surviving `(and x signbit) != 0` into `x < 0` -- which is the
+ * "slti $v0, $v0, 0" at 0x801CE4E0. Written 0x80000000 (unsigned) the shortcut
+ * fires instead and the function ends "srl $v0, $v0, 31". */
+#define AI_STATUS_FIFO_FULL  (1 << 31)
+
+/* The three constants osAiSetFrequency works to, all read off its immediates:
+ * the 0x84 of "sltiu $v0, $a2, 0x84", the 0x10 of the "addiu $a3, $zero, 0x10"
+ * in the annulled delay slot at 0x801CE3B4, and the 1 it writes to
+ * AI_CONTROL_REG to turn DMA on. */
+#define AI_MIN_DAC_RATE      132
+#define AI_MAX_BIT_RATE      16
+#define AI_CONTROL_DMA_ON    1
+
+/* The two VI registers io/vi.c touches directly: __osViInit spins on
+ * VI_CURRENT_REG until the current half-line is 10 or less, then blanks the
+ * display by writing 0 to VI_CONTROL_REG. */
+#define VI_CONTROL_REG       0x04400000
+#define VI_CURRENT_REG       0x04400010
+
+/* The rest of the VI register block, which only io/viswapcontext.c writes. The
+ * names come from which OSViMode field the ROM stores into each. */
+#define VI_ORIGIN_REG        0x04400004
+#define VI_WIDTH_REG         0x04400008
+#define VI_INTR_REG          0x0440000C
+#define VI_BURST_REG         0x04400014
+#define VI_V_SYNC_REG        0x04400018
+#define VI_H_SYNC_REG        0x0440001C
+#define VI_LEAP_REG          0x04400020
+#define VI_H_START_REG       0x04400024
+#define VI_V_START_REG       0x04400028
+#define VI_V_BURST_REG       0x0440002C
+#define VI_X_SCALE_REG       0x04400030
+#define VI_Y_SCALE_REG       0x04400034
+
+/* The VI control-register bits io/visetspecial.c sets and clears. Each is an
+ * immediate in osViSetSpecialFeatures: ori 0x8 / andi -0x9 for gamma, ori 0x4 /
+ * andi -0x5 for gamma dither, ori 0x10 / andi -0x11 for divot, lui 0x1 (that
+ * is 0x10000) and "addiu $v1, $zero, -0x301" for the dither filter and the
+ * anti-alias field it clears with it. */
+#define VI_CTRL_GAMMA_DITHER_ON  0x00004
+#define VI_CTRL_GAMMA_ON         0x00008
+#define VI_CTRL_DIVOT_ON         0x00010
+#define VI_CTRL_ANTIALIAS_MASK   0x00300
+#define VI_CTRL_DITHER_FILTER_ON 0x10000
+
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010

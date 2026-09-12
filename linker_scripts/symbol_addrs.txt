@@ -289,10 +289,31 @@ osViSetYScale = 0x801CF020; // io/visetyscale.c
 osViSwapBuffer = 0x801CF070; // io/viswapbuf.c
 __osViSwapContext = 0x801CF0C0; // io/viswapcontext.c
 osViBlack = 0x801CF3B0; // io/viblack.c
+// osViClock, the pixel clock in Hz. 0x02E6D354 = 48681812 is the NTSC value,
+// which is what identifies it. io/aisetfreq.c divides it by the requested
+// frequency to get the DAC rate and then by the DAC rate again to report the
+// frequency actually programmed.
+osViClock = 0x801F43D8;
 // The two VI context pointers vi.c defines, in .data. 0x801F4760 is the one
 // __osViGetCurrentContext returns outright, which is what tells them apart.
+// Both are now emitted from vi.c itself, initialised, which is why the ROM has
+// 0x801F4700 and 0x801F4730 in them.
 __osViCurr = 0x801F4760;
 __osViNext = 0x801F4764;
+// The three OSViMode tables __osViInit chooses between on osTvType, 0x50 bytes
+// each. The selection order in the ROM names them: tvType 0 takes 0x801F5520,
+// tvType 2 takes 0x801F5570 and everything else falls through to 0x801F54D0,
+// and OS_TV_TYPE_PAL/NTSC/MPAL are 0/1/2.
+osViModeNtscLan1 = 0x801F54D0;
+osViModePalLan1 = 0x801F5520;
+osViModeMpalLan1 = 0x801F5570;
+// libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
+// osDriveRomInit, each of which clears a record before filling it in.
+bzero = 0x801D2020;
+// The two cache accessors io/sirawdma.c brackets its transfer with. Both are
+// hand-written assembly in os/, and which is which is settled by the direction
+// they guard: the writeback runs on the OS_WRITE side, before the 64-byte PIF
+// buffer is handed to the SI, and the invalidate on the OS_READ side, after.
 // OS internals these objects call. All three are hand-written assembly:
 // __osDisableInt/__osRestoreInt are mfc0/mtc0 on the status register, and
 // __osProbeTLB drives tlbp/tlbr directly.
@@ -465,7 +486,6 @@ _Putfld = 0x801D2750;
 // bzero is what __osViInit, osCartRomInit, osLeoDiskInit and osDriveRomInit
 // each call to clear a handle.
 bcopy = 0x801D1D00;
-bzero = 0x801D2020;
 // libc/ldiv.c, vram 0x801D2E60-0x801D3018 -- one object, two functions,
 // pad-proved on both sides. Corrects SDK_REGION_MAP's "llcvt.c" for this run.
 ldiv = 0x801D2E60;
@@ -493,3 +513,74 @@ _Litob = 0x801D2C10;
 _Ldtob = 0x801D3020;
 _Ldunscale = 0x801D3460;
 _Genld = 0x801D34F8;
+
+// --- the rest of io/, 0x801CF4A0-0x801D1C48 -------------------------------
+// Every name below is carried by the object that owns it; the evidence for
+// each is in that object's .c file. Three of them were already reachable from
+// src/ under their splat placeholders (func_801CF530, func_801CF5B8 and
+// func_801D0480), which are kept as aliases in hardcoded_syms.txt.
+// io/si.c
+// io/contreaddata.c
+osContStartReadData = 0x801CF530;
+osContGetReadData = 0x801CF5B8;
+__osPackReadData = 0x801CF654;
+// io/siacs.c
+__osSiCreateAccessQueue = 0x801CF7D0;
+__osSiGetAccess = 0x801CF824;
+__osSiRelAccess = 0x801CF890;
+// io/controller.c
+osContInit = 0x801CF8C0;
+__osContGetInitData = 0x801CFA5C;
+__osPackRequestData = 0x801CFB10;
+// io/conteepprobe.c
+osEepromProbe = 0x801CFBD0;
+// io/conteepwrite.c
+osEepromWrite = 0x801CFC50;
+__osPackEepWriteData = 0x801CFDD8;
+__osEepStatus = 0x801CFE9C;
+// io/conteepread.c
+osEepromRead = 0x801D0030;
+__osPackEepReadData = 0x801D01C4;
+// io/conteeplongwrite.c
+osEepromLongWrite = 0x801D0280;
+// io/conteeplongread.c
+osEepromLongRead = 0x801D0370;
+// io/pimgr.c
+osCreatePiManager = 0x801D0480;
+// io/pirawdma.c
+__osPiRawStartDma = 0x801D0610;
+// io/epirawdma.c
+__osEPiRawStartDma = 0x801D06E0;
+// io/pidma.c
+osPiStartDma = 0x801D08B0;
+// os/jammesg.c
+osJamMesg = 0x801D0950;
+// io/pigetcmdq.c
+osPiGetCmdQueue = 0x801D0A90;
+// io/cartrominit.c
+osCartRomInit = 0x801D0AB0;
+// io/leodiskinit.c
+osLeoDiskInit = 0x801D0B90;
+// io/leointerrupt.c
+__osLeoInterrupt = 0x801D0C90;
+__osLeoAbnormalResume = 0x801D119C;
+__osLeoResume = 0x801D126C;
+// io/driverominit.c
+osDriveRomInit = 0x801D1320;
+// io/devmgr.c
+__osDevMgrMain = 0x801D13E0;
+// __osDevMgrMain's UNREACHABLE epilogue. The function ends in "j 0x801D1410",
+// an infinite loop, so cc1's register-restore tail is never entered and
+// spimdisasm sees no reference to it and labels nothing -- which silently
+// dropped 36 bytes of .text until it was declared here. Exactly the same shape
+// as func_801CEDB0, viMgrMain's epilogue one object down.
+func_801D1774 = 0x801D1774; // type:func size:0x24
+// os/yieldthread.c
+// io/epirawread.c
+__osEPiRawReadIo = 0x801D1880;
+// io/epirawwrite.c
+__osEPiRawWriteIo = 0x801D1A10;
+// io/piacs.c
+__osPiCreateAccessQueue = 0x801D1B60;
+__osPiGetAccess = 0x801D1BB4;
+__osPiRelAccess = 0x801D1C20;

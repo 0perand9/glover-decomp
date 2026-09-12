@@ -52,10 +52,13 @@ s32 __osSpRawStartDma(s32 direction, u32 devAddr, void *dramAddr, u32 size) {
     return 0;
 }
 
-/* Not this object's bytes: an 8-byte 2^32 / 0.0 constant pair belonging to a
- * neighbouring run, which nothing in this function references. It is carried
- * here because the ".align 3" spimdisasm writes ahead of it is also what emits
- * the single padding byte at 0x8010C68F, where cc1's constant pool ends -- and
- * no separate rodata subsegment can emit that byte (see
- * linker_scripts/symbol_addrs.txt). */
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/io/sprawdma/D_8010C690.s")
+/* This object's .rodata is its assert pair and nothing else: 15 bytes, 0x8010C680
+ * to 0x8010C68F, plus the one padding byte the original linker wrote to reach
+ * 0x8010C690. That byte comes from a trailing ".align 4" -- fixup_asm's
+ * --pad-rodata16, set for this TU in the Makefile -- because an alignment
+ * directive is content and survives the output section's SUBALIGN(1).
+ *
+ * Until that mechanism existed this file carried the 8-byte 2^32 constant at
+ * 0x8010C690 as an unreferenced GLOBAL_ASM blob, purely so that spimdisasm's
+ * ".align 3" ahead of it would supply the padding byte. That constant belongs
+ * to io/viswapcontext.c, which now owns it. */

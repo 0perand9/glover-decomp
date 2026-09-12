@@ -22,6 +22,6 @@ void osViSetMode(OSViMode *modep) {
 
     __osViNext->modep = modep;
     __osViNext->state = VI_STATE_MODE_UPDATED;
-    __osViNext->control = ((OSViMode *)__osViNext->modep)->ctrl;
+    __osViNext->control = __osViNext->modep->comRegs.ctrl;
     __osRestoreInt(saveMask);
 }

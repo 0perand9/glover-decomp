@@ -69,3 +69,23 @@ D_80108CAC = 0x80108CAC;
  * explicit "addiu -1" in the index math. Writing it off D_802993E8 folds the
  * +1/-1 away and shifts both constants by 0x300. */
 D_802996E8 = 0x802996E8;
+
+/* The boot-time global at 0x80000300: the TV standard, 0 = PAL, 1 = NTSC,
+ * 2 = MPAL. It lives in the 0x80000000 boot area, which no segment of this
+ * split covers, so it has to be declared as an absolute address.
+ * __osViInit reads it to pick between the three OSViMode tables. */
+osTvType = 0x80000300;
+
+/* osInvalDCache and osWritebackDCache, now named in symbol_addrs.txt because
+ * io/sirawdma.c calls them by name. Four files in src/ still reach them by
+ * their splat placeholders, so both spellings are kept until those are
+ * renamed; only the resolved address matters for matching. */
+func_801C62C0 = 0x801C62C0;
+func_801C6470 = 0x801C6470;
+
+/* Three functions in the io carve that src/ still reaches by their splat
+ * placeholders. Only the resolved address matters for matching, so both
+ * spellings are kept until those call sites are renamed. */
+func_801CF530 = 0x801CF530;
+func_801CF5B8 = 0x801CF5B8;
+func_801D0480 = 0x801D0480;
