@@ -2,16 +2,30 @@
  * vram 0x8011C7F0-0x8012ACC0 (0xE4D0 bytes, 48 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
- * notes/MAIN_CARVE.md.
+ * had no translation unit at all. Method and oracles: notes/MAIN_CARVE.md.
  *
  * rodata run 9: 0x80100DC0-0x80101890. First literal 0x80100DE4 (= pair +
  * 0x24), last one referenced from this text range 0x8010188C. Nothing
  * outside 0x8011C7F0-0x8012ACC0 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * this object references outside it. CLAIMED in glover.yaml as a `.rodata`
+ * subsegment at ROM 0x1DC0..0x2890, which is what unblocks any function here
+ * that needs a literal -- and the run also holds this object's three switch
+ * jump tables (jtbl_80100FC0, jtbl_801011D0, jtbl_80101528), so the functions
+ * containing those switches were unreachable until it was claimed.
+ *
+ * Only one unit in this file carries rodata bytes of its own: the
+ * unreferenced 0x24-byte $Revision: pair at the head of the run, which
+ * nothing points at, so splat cannot place it by migration and it has to lead
+ * the file by hand. Everything else in the run reaches its address through
+ * `function_owner:` in linker_scripts/symbol_addrs.txt -- thirteen literals
+ * splat's migration leaves behind, either because more than one function
+ * references them or because they are strings and untyped words, which it
+ * does not migrate. Carrying those as standalone GLOBAL_ASM units instead was
+ * tried and is wrong: a standalone unit lands AHEAD of the whole chunk of the
+ * function that follows it, so D_801011B4, whose address falls between
+ * func_8011FF40's own D_80101148 and D_801011C8, inserted a four-byte pad at
+ * 0x80101148 and shifted 109 bytes of strings. See that file for the
+ * derivation of each owner.
  *
  * LOWER boundary 0x8011C7F0 -- PAD. The RSP boot blob ends at 0x8011C7EC with one zero word of padding.
  * That word is NOT a delay slot -- 0x8011C7E4 is a `j` and 0x8011C7E8 is
@@ -25,59 +39,1468 @@
  *
  * The largest object in the blob: 0xE4D0 bytes, 48 functions. Run 9 is
  * correspondingly the largest run at 0xAD0 bytes and 416 distinct
- * literals.
+ * literals, of which 374 are referenced from this text range.
+ *
+ * Three findings here generalise beyond this file:
+ *
+ *   - A NON-STATIC `__inline` function emits both copies and they are NOT
+ *     identical. expand_inline_function skips expand_expr's force_reg of a
+ *     COMPONENT_REF's constant address, so the inlined copy keeps the
+ *     symbolic form and costs an extra word, and its locals get stack slots
+ *     of their own rather than reusing the caller's. func_8011CAF8 went
+ *     76/126 to 126/126 on that alone. If a stretch of a function looks like
+ *     a verbatim copy of a sibling AND the frame is bigger than the locals
+ *     explain, suspect an inlined call -- the two symptoms have one cause.
+ *   - A chain of `if (x == k) return c;` statements followed by a value
+ *     return puts the cross-jumped tail blocks in the wrong ORDER; cc1's own
+ *     assembly shows the merged block placed after the value block. One
+ *     `if/else if/.../else` chain assigning a single result variable fixes
+ *     it (func_80124FF8, 11/18 to 18/18). And the single result variable is
+ *     often required outright, where the ROM zeroes an accumulator in a
+ *     branch's delay slot and returns it (func_80128F0C, 18/26 to 26/26).
+ *     But do NOT collapse equality tests into one ||/&& chain when their
+ *     constants are ADJACENT: fold's build_range_check merges them into one
+ *     range test, so separate `beq`s mean separate tests in the source.
+ *   - A standalone `D_*` GLOBAL_ASM unit lands AHEAD of the whole chunk of
+ *     the function after it, so it is only correct for a literal below that
+ *     function's own range. Use `function_owner:` for anything inside it.
  */
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C7F0.s")
+typedef struct Tile Tile;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C810.s")
+/* Fog, Sprite, ObjB, ObjC and ListC are the layouts src/code_801425D0.c and
+ * src/code_8014A5C0.c already recovered and match against; only the members
+ * this object actually reaches are named here, the rest is padding at the
+ * established offsets. Contradicting a sibling's layout is not an option, so
+ * these are copied rather than re-derived. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C870.s")
+typedef struct Sprite {
+    /* 0x00 */ u8    pad00[0x34];
+    /* 0x34 */ Tile *unk34;
+    /* 0x38 */ u8    pad38[0xC];
+} Sprite; /* 0x44 */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C8F4.s")
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ u8     pad04[0x20];
+    /* 0x24 */ Tile  *unk24;
+    /* 0x28 */ Sprite unk28;
+    /* 0x6C */ u8     pad6C[8];
+} ObjB; /* 0x74 */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CAF8.s")
+typedef struct ObjC {
+    /* 0x00 */ struct ObjC *next;
+    /* 0x04 */ u8 pad04[0x6C];
+} ObjC; /* 0x70 */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CCF0.s")
+typedef struct ListB {
+    /* 0x00 */ ObjB head;
+    /* 0x74 */ s32  count;
+} ListB;
+
+typedef struct ListC {
+    /* 0x00 */ ObjC head;
+    /* 0x70 */ s32  count;
+} ListC;
+
+/* The three types src/code_8014FE88.c recovered for the scene-object table:
+ * a 0x10-byte record per bank, holding the allocation to free, a live count,
+ * and a pointer to 8-byte entries. Reproduced at its offsets. */
+typedef struct Unk80150EA4Obj {
+    /* 0x00 */ s32 pad00[3];
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 pad10[14];
+} Unk80150EA4Obj;
+
+typedef struct Unk80150EA4Elem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+} Unk80150EA4Elem;
+
+typedef struct Unk8028F82C {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ Unk80150EA4Elem *unk08;
+    /* 0x0C */ s32 unk0C;
+} Unk8028F82C;
+
+/* Two further arrays of records whose first member is the allocation
+ * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
+ * 0x10; nothing else about either record is reached from here. */
+typedef struct Unk8028F7DC {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[8];
+} Unk8028F7DC; /* 0xC */
+
+typedef struct Unk801F1B24 {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[0xC];
+} Unk801F1B24; /* 0x10 */
+
+extern ListC D_8028F350;
+extern ListB D_8028D9C0;
+extern Unk8028F82C D_8028F82C[];
+extern Unk8028F7DC D_8028F7DC[];
+extern Unk801F1B24 D_801F1B24[];
+extern u8 D_8028F8E0[];
+extern u8 D_8028F9CC[];
+extern u8 D_802B0D10;
+
+void func_80155A44(char *name);
+void func_80145E30(void);
+void func_8014F38C(void);
+void func_80162694(s32 arg0);
+void func_8014A9D8(void);
+void func_801456DC(void);
+void func_801627AC(void *obj);
+void func_8013FC38(void *base, s32 size);
+extern Fog   D_801ED400;
+/* A current/target halfword pair, not a lone s16. The ROM proves BOTH
+ * members: func_80122F9C materialises the address once into a register and
+ * then reaches +0 three times and +2 twice through it, which a bare scalar
+ * cannot produce -- DECL_RTL is already (mem (symbol_ref)) so no pseudo ever
+ * exists and every reference costs its own lui, 18/67. This is a genuine
+ * two-field aggregate the codegen forces, not a one-field wrapper: the
+ * forbidden move is inventing a wrapper around a single scalar, and here the
+ * second member is referenced in the ROM. The other uses in this file, and
+ * func_8014D3AC's two D_801E758C reads in src/code_8014A5C0.c, are one
+ * reference per extended basic block, where member and scalar are
+ * byte-identical -- so nothing already matching is contradicted. A
+ * two-element s16 array scores the same 67/67; the codegen does not
+ * discriminate array-element from struct-member here, and cur/target is the
+ * reading the arithmetic supports. */
+typedef struct Fade {
+    /* 0x00 */ s16 cur;
+    /* 0x02 */ s16 target;
+} Fade;
+
+extern Fade  D_801E753C;
+extern Fade  D_801E758C;
+extern s32   D_801E7610;
+extern s32   D_801E7614;
+extern s16   D_8028D80E;
+
+/* Unlinks the node, destroys its payload and frees it. Declared `void *` here
+ * exactly as src/code_8014A5C0.c declares it, because this object passes it
+ * two different pointer-to-pointer types. */
+void func_80141720(void *p);
+/* Resets D_8028F350 to an empty circular list; decompiled and byte-exact in
+ * src/code_8014A5C0.c. */
+void func_8014A9FC(void);
+/* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
+ * object calls. */
+void func_8014AAB8(ObjB *node);
+void func_801C0A2C(s32 arg0, s32 arg1);
+s32  func_801C0B00(s32 arg0);
+
+/* Defined further down this same object. */
+void func_8011C810(void);
+void func_8011CD50(s32 arg0);
+
+/* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
+ * D_801EAA44. Every offset that file names is unchanged (unk00/01/02 at 0-2,
+ * unk0C, unk10) and the size is still 0x1C; this object reaches three more
+ * members inside what that file left as padding, so pad03[9] is split into
+ * one filler byte plus the words at +4 and +8, and pad11[11] into unk11 plus
+ * ten. Widths from the opcodes: `lw` and a signed `srav` on +4 and +8, `lbu`
+ * on +0x11. The member offsets themselves are NOT proved by the codegen --
+ * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
+ * whether the source said a member or a separate scalar. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ u8  pad14[4];
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
+extern SaveSlot D_801EAA44[];
+/* s16 in src/code_80132940.c, which indexes the same array with it. */
+extern s16 D_801EAB24;
+/* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
+ * mask single bits out of it. */
+extern s32 D_80297BEC;
+/* 0x18-byte records with a signed low/high pair at +0 and +2. Only the two
+ * bounds are reached from this object; the base address is spelled at the
+ * first member because %lo(sym) and %lo(base + k) assemble identically, so
+ * the bytes cannot say where the record really starts. */
+typedef struct Band {
+    /* 0x00 */ s8 lo;
+    /* 0x01 */ u8 pad01;
+    /* 0x02 */ s8 hi;
+    /* 0x03 */ u8 pad03[0x15];
+} Band; /* 0x18 */
+
+extern Band D_801E7392[];
+
+/* 0x38-byte per-level records; this object reads only the word at +0, which
+ * it uses as a bit position. Same caveat about the base address. */
+typedef struct Level {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u8  pad04[0x34];
+} Level; /* 0x38 */
+
+extern Level D_801E693C[];
+
+/* The per-actor graphics chain. 0x8028D8B0 is NOT a global of its own -- it
+ * is D_8028D7E8.unkC8, and 0x8028D9A0 is D_8028D8D8.unkC8. The codegen proves
+ * it rather than merely allowing it: as a bare `extern GfxA *` a cached
+ * pointer load is exempted by true_dependence's !MEM_IN_STRUCT_P clause, so
+ * it survives the `sh ...,0x32($v1)` store and cse folds the second load
+ * away, and func_80120A90 builds 156 instructions against the ROM's 162
+ * (76/162). As a struct member the two loads per block come back and it is
+ * 162/162. func_8012A738, the only other user, is byte-neutral under the
+ * rewrite. */
+typedef struct Src {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ u16   unk0C;
+    /* 0x0E */ u16   unk0E;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ u8    pad14[4];
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ void *unk1C;
+    /* 0x20 */ s32   unk20;
+} Src; /* 0x24 */
+
+typedef struct GfxC {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ u8    pad02[0x16];
+    /* 0x18 */ u8   *unk18;
+    /* 0x1C */ u8    pad1C[4];
+    /* 0x20 */ Src **unk20;
+} GfxC;
+
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ GfxC *unk14;
+    /* 0x18 */ u8    pad18[0x1A];
+    /* 0x32 */ u16   unk32;
+} GfxB;
+
+typedef struct GfxA {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ GfxB *unk0C;
+} GfxA;
+
+typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
+typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
+
+/* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
+ * graphics chain this object walks (that file leaves it a Skel *). */
+typedef struct Actor {
+    /* 0x00 */ u8    pad00[0x26];
+    /* 0x26 */ s16   unk26;
+    /* 0x28 */ u8    pad28[0xC];
+    /* 0x34 */ f32   unk34;
+    /* 0x38 */ f32   unk38;
+    /* 0x3C */ f32   unk3C;
+    /* 0x40 */ u8    pad40[0x38];
+    /* 0x78 */ f32   unk78[3];
+    /* 0x84 */ u8    pad84[0x18];
+    /* 0x9C */ Vec4f unk9C;
+    /* 0xAC */ u8    padAC[0x10];
+    /* 0xBC */ f32   unkBC;
+    /* 0xC0 */ f32   unkC0;
+    /* 0xC4 */ f32   unkC4;
+    /* 0xC8 */ GfxA *unkC8;
+    /* 0xCC */ u8    padCC[0x14];
+} Actor; /* 0xE0 */
+
+extern Actor D_8028D7E8;
+extern Actor D_8028D8D8;
+/* 0x80 bytes of 0xFFFFFFFF in main_data -- an 8x8 white RGBA16 tile, which is
+ * what the 8/8/3/3 dimensions stored into D_80297918[0] describe. */
+extern u8    D_801E7480[];
+/* One record, and the array spelling is required: D_80297918[0].unk1C makes
+ * expand_expr rewrite the ARRAY_REF as *(&array + off), which force_regs the
+ * constant address -- the ROM's `la $s2,D_80297934` / `sw $v0,0($s2)`, from
+ * which cse then derives &D_80297918[0] as `addiu $s2,$s2,-0x1C` for the two
+ * display-list stores. A plain `Src D_80297918;` emits the %lo macro store
+ * and loses the shared address register. */
+extern Src   D_80297918[];
+
+/* The loaded-asset handle src/code_80145680.c recovered as
+ * `struct Asset { u8 pad[0x1C]; s32 unk1C; }`. Same size and same unk1C; two
+ * halfwords this object reads with `lhu` are named inside what that file left
+ * as padding. */
+typedef struct Asset {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E;
+    /* 0x10 */ u8  pad10[0xC];
+    /* 0x1C */ u8 *unk1C;
+} Asset; /* 0x20 */
+
+/* The handle/volume pair the mixer wants: a 0x1C-byte record with the handle
+ * at +0 and the volume at +8, embedded at seven different offsets in five
+ * different owners. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32 handle;
+    /* 0x04 */ u8  pad04[4];
+    /* 0x08 */ s32 vol;
+    /* 0x0C */ u8  pad0C[0x10];
+} SfxSlot; /* 0x1C */
+
+typedef struct Orbit {
+    /* 0x00 */ u8      pad00[0x28];
+    /* 0x28 */ SfxSlot sfx;
+} Orbit;
+
+typedef struct Orbit98 {
+    /* 0x00 */ u8      pad00[0x74];
+    /* 0x74 */ SfxSlot sfx;
+    /* 0x90 */ u8      pad90[8];
+} Orbit98; /* 0x98 */
+
+typedef struct Wave {
+    /* 0x00 */ u8      pad00[0x18];
+    /* 0x18 */ SfxSlot sfx;
+} Wave;
+
+/* A subset of the Plat layout src/code_80182090.c recovered, at its offsets.
+ * unk00, unk14, unk28 (Orbit *), unk2C (Orbit98 *) and the three floats at
+ * 0xB4 are that file's own names; 0xA6 is named inside its padA2[6], and the
+ * SfxSlot at 0x164 is its pad164[0x1C] -- 0x164 + 0x1C is exactly the 0x180
+ * size, so the slot is the struct's tail. unk3C is an s32 there because that
+ * file only stores to it; this object dereferences it, so it is a pointer. */
+typedef struct Plat {
+    /* 0x000 */ struct Plat *unk00;
+    /* 0x004 */ u8       pad04[0x10];
+    /* 0x014 */ s32      unk14;
+    /* 0x018 */ u8       pad18[0x10];
+    /* 0x028 */ Orbit   *unk28;
+    /* 0x02C */ Orbit98 *unk2C;
+    /* 0x030 */ u8       pad30[0xC];
+    /* 0x03C */ Wave    *unk3C;
+    /* 0x040 */ u8       pad40[0x66];
+    /* 0x0A6 */ s16      unkA6;
+    /* 0x0A8 */ u8       padA8[0xC];
+    /* 0x0B4 */ f32      unkB4[3];
+    /* 0x0C0 */ u8       padC0[0xA4];
+    /* 0x164 */ SfxSlot  sfx;
+} Plat; /* 0x180 */
+
+/* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
+ * padding past what that file needed spelled out: its
+ * `ListO { NodeO sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
+ * bytes as a 0x80 NodeO followed by the count, and likewise ListN. NodeM is
+ * src/code_801A8E30.c's 0x184. All three are walked backwards through
+ * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
+typedef struct NodeO {
+    /* 0x00 */ struct NodeO *prev;
+    /* 0x04 */ struct NodeO *next;
+    /* 0x08 */ u8      pad08[0x22];
+    /* 0x2A */ s16     id;
+    /* 0x2C */ u8      pad2C[0x2C];
+    /* 0x58 */ SfxSlot sfx;
+    /* 0x74 */ u8      pad74[0xC];
+} NodeO; /* 0x80 */
+
+typedef struct ListO {
+    /* 0x00 */ NodeO sentinel;
+    /* 0x80 */ s32   count;
+} ListO;
+
+typedef struct NodeN {
+    /* 0x00 */ struct NodeN *prev;
+    /* 0x04 */ struct NodeN *next;
+    /* 0x08 */ s16     unk08;
+    /* 0x0A */ s16     id;
+    /* 0x0C */ u8      unk0C;
+    /* 0x0D */ u8      unk0D;
+    /* 0x0E */ s16     unk0E;
+    /* 0x10 */ u8      pad10[0x38];
+    /* 0x48 */ SfxSlot sfx;
+    /* 0x64 */ u8      pad64[0xC];
+} NodeN; /* 0x70 */
+
+typedef struct ListN {
+    /* 0x00 */ NodeN sentinel;
+    /* 0x70 */ s32   count;
+} ListN;
+
+typedef struct NodeM {
+    /* 0x000 */ struct NodeM *prev;
+    /* 0x004 */ struct NodeM *next;
+    /* 0x008 */ u8      pad008[0x24];
+    /* 0x02C */ s16     unk2C;
+    /* 0x02E */ u8      pad02E[0xE];
+    /* 0x03C */ Vec3f   unk3C;
+    /* 0x048 */ u8      pad048[0x5C];
+    /* 0x0A4 */ Vec4f   unkA4;
+    /* 0x0B4 */ u8      pad0B4[0xB4];
+    /* 0x168 */ SfxSlot sfx;
+} NodeM; /* 0x184 */
+
+typedef struct ListM {
+    /* 0x000 */ NodeM sentinel;
+    /* 0x184 */ s32   count;
+} ListM;
+
+/* src/code_80182090.c's Unk300, with the tail of its pad2A8[0x58] named:
+ * 0x2C8 + 2 * 0x1C is exactly 0x300, and D_802999B0 is &D_802996E8[0].sfx[0]. */
+typedef struct Unk300 {
+    /* 0x000 */ u8      pad000[0x2C8];
+    /* 0x2C8 */ SfxSlot sfx[2];
+} Unk300; /* 0x300 */
+
+extern ListO   D_802AA7A0;
+extern Plat    D_802904D4;
+extern ListN   D_802AAF60;
+extern ListM   D_8029F210;
+extern Unk300  D_802996E8[];
+extern SfxSlot D_8029014C[2];
+extern SfxSlot D_8029F58C[2];
+extern s32     D_801F0198;
+/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
+ * constant -- it drives a real `mult`. */
+extern s16     D_801E765A;
+
+void func_801C0C70(s32 arg0, s32 arg1);
+
+extern s32 D_801E7478;
+extern u8  D_801E760E;
+/* u8 in src/code_80139D70.c. */
+extern u8  D_80202218;
+/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
+ * this object passes its address as a message string. */
+extern u8  D_801E7544[];
+
+/* u8 parameter: decompiled and byte-exact as such in src/code_80145680.c. */
+void func_80145680(u8 arg0);
+void func_8014D548(void);
+/* char * in src/code_80180A80.c, which passes it a string. */
+void func_80155AE4(char *s);
+void func_8014D4D0(void);
+s32  func_8014D5E0(void);
+/* Eleven arguments: four in registers and seven on the stack at
+ * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
+ * is args 2-5, which the two call sites show directly -- one passes
+ * FF/FF/9B/FF and the other FF/FF/FF/FF. */
+s32  func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
+                   s32 arg8, void *text, s32 arg10);
+
+
+/* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
+ * holds {0x0A,0x28,0x1388}, {0x05,0x32,0x2710}, {0x03,0x3C,0x3A98}, {0,0,0}.
+ * Only unk00 is reached from here, by an `lbu` at index * 4. A plain
+ * `u8 D_801E7500[][4]` is byte-identical, so the struct is the data's shape
+ * rather than something the codegen proves. */
+typedef struct Difficulty {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ s16 unk02;
+} Difficulty; /* 0x04 */
+
+extern Difficulty D_801E7500[];
+extern Vec3f D_801EFCD8;   /* src/code_80182090.c's own spelling */
+extern Vec3f D_801F83E4;
+extern Vec3f D_801F83F0;
+/* Float members here, where src/code_8015C350.c calls the same symbol a
+ * three-word `Vec3` and copies it into a field of that type. The bytes cannot
+ * discriminate: the object is all zeros and a 12-byte struct copy is the same
+ * integer lw/sw pair either way. func_8011C870 below copies it into
+ * D_802978E8's leading vector and then writes that vector's .y with `swc1`,
+ * so within this object the members are floats. */
+extern Vec3f D_801ED3C4;
+extern s32   D_801E65C0;
+extern s32   D_801E65C4;
+extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
+extern f32   D_801E762C;
+extern void *D_8028FAC8;
+extern f32   D_8028FB24;
+extern Vec3f D_8029030C;   /* three floats, as src/code_80139D70.c has it */
+
+/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
+ * words and func_8012801C needs the aggregate for its own neighbour. Spelling
+ * this store as an array element costs func_8011FB8C 14 words (104/118):
+ * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
+ * true_dependence exemption and lets sched1 pull the store above the two `lh`
+ * loads. Different symbols at different addresses, so this is not a
+ * contradiction -- the same per-TU divergence the file already records for
+ * D_801FA9A8. */
+extern s32 D_80299398;
+
+f32  sinf(f32 x);
+void func_8013FBC0(void *base, s32 size);
+void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
+/* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
+ * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
+ * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). */
+void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4,
+                   s32 arg5, s32 arg6);
+
+/* The title-screen camera: a leading position vector, then three floats
+ * func_80180B78 also reaches with lwc1/swc1. Whether 0xC/0x10/0x14 are
+ * members of this object or three separate f32 scalars is NOT decided by the
+ * bytes -- %lo(sym+0xC) and %lo(sym_plus_C) assemble identically. */
+typedef struct Cam {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ f32   unk0C;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+} Cam;
+
+extern Cam   D_802978E8;
+extern u8    D_801EC7EA;
+/* The vector at 0x801E7630 is (0.0, 600.0, 900.0) in main_data and is a
+ * SEPARATE object from the bare f32 at 0x801E762C: func_80125040 reaches
+ * 0x801E762C with the fully symbolic lui/%lo form at all six of its
+ * references, which a struct member sharing an address pseudo could not do.
+ * splat emits no label at 0x801E7630 because nothing relocates against the
+ * base -- the ROM materialises %lo(D_801E7634) and derives the base as
+ * $s0 - 4 -- so it is declared in linker_scripts/symbol_addrs.txt.
+ * %lo(D_801E7630 + 4) and %lo(D_801E7634) assemble identically. */
+extern Vec3f D_801E7630;
+extern Vec3f D_801E763C;
+extern f32   D_801E7648;
+extern Vec3f D_801F83FC;
+extern Vec3f D_801F8408;
+extern u8    D_801E7541;
+extern s16   D_801E753E;
+extern s32   D_801E746C;
+/* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
+extern s32   D_80000300;
+extern s32   D_80290198;
+extern u8    D_801EC7D2;
+
+void func_80141874(void);
+
+/* The controller table, 0x190 bytes per port. The stride is the ROM's own
+ * index expansion, ((x * 3) << 3 + x) << 4 = 400x. This was briefly carried
+ * as two arrays, D_801FAA92 and D_801FAAC6, which is the "one field as a
+ * separate global" move the contract forbids: 0x801FAAC6 is this record's
+ * +0x34. Both spellings emit the same bytes -- %hi/%lo of D_801FAA92 + 0x34
+ * and of D_801FAAC6 are the same 0x8020/0xAAC6 -- so only the reloc's symbol
+ * and addend differ, and one array is the honest reading. The base is still
+ * spelled at `stick` without claiming the record starts there. */
+typedef struct Pad190 {
+    /* 0x000 */ s16 stick;
+    /* 0x002 */ u8  pad02[0x32];
+    /* 0x034 */ u8  unk34;
+    /* 0x035 */ u8  unk35;
+    /* 0x036 */ u8  unk36;
+    /* 0x037 */ u8  unk37;
+    /* 0x038 */ u8  pad38[0x158];
+} Pad190; /* 0x190 */
+
+extern Pad190 D_801FAA92[];
+extern s16 D_801E7668;
+extern s16 D_801E766A;
+extern s16 D_801EC7DE;
+extern s16 D_801EC7E0;   /* s16 in src/code_80139D70.c */
+extern u8  D_801EC7D8;   /* u8 in src/code_8014F400.c and its siblings */
+
+int  abs(int x);
+void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void func_8015C350(Vec4f *arg0, f32 *arg1);
+void func_8014F510(s32 arg0);
+void func_8010F9C0(s32 *p);
+
+/* The text-entry record src/code_80145680.c recovered; func_80125294 writes
+ * the `y` of two of them. */
+typedef struct Entry {
+    /* 0x00 */ struct Entry *next;
+    /* 0x04 */ struct Entry *prev;
+    /* 0x08 */ u8   text[0x40];
+    /* 0x48 */ s32  x;
+    /* 0x4C */ s32  y;
+    /* 0x50 */ f32  scaleX;
+    /* 0x54 */ f32  scaleY;
+    /* 0x58 */ u8   r;
+    /* 0x59 */ u8   g;
+    /* 0x5A */ u8   b;
+    /* 0x5B */ u8   a;
+    /* 0x5C */ s32  state;
+    /* 0x60 */ s32  unk60;
+} Entry;
+
+/* Both of these have to be AGGREGATE references, and the reason is cse, not
+ * style. expand_expr forces an aggregate's base into a register at offset 0 --
+ * the ROM's `la $a0,D_801F8420` with four `0($a0)` accesses -- and
+ * MEM_IN_STRUCT_P sets cse's `in_struct`, so `note_mem_written` marks the
+ * `D_801F8414[i]->y` stores `nonscalar` and `invalidate_memory` drops the
+ * cached values. That is what produces the ROM's reloads. Spelled as four
+ * bare scalars, cse keeps the stored values and folds `D_801F8420 + v` into
+ * the already-computed sum: six instructions short for D_801F8420, and four
+ * short plus a whole segment of wrong allocation for D_801F8414. By contrast
+ * D_801F841C stays a bare f32 -- symbolic at all four references and never
+ * invalidated, which an aggregate at offset 0 would have changed. */
+extern Entry *D_801F8414[2];
+extern f32    D_801F8420[2];
+extern f32    D_801F841C;
+
+extern Vec4f  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
+extern f32    D_801F1A6C;
+extern s32    D_801E7470;   /* s32 in src/code_80139D70.c */
+extern s16    D_802902FE;   /* s16 in src/code_80139D70.c */
+extern s16    D_80299960;
+extern u8     D_801E764C;
+extern char  *D_801EAB54[];
+extern char  *D_801EAB60[];
+
+void   func_8010F94C(void);
+void   func_8012AD30(s32 arg0);
+s32    func_80147000(s16 arg0);        /* as src/code_8014A5C0.c */
+NodeM *func_801AA5BC(s32 arg0);
+void   func_801A8E54(NodeM *node);
+/* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
+void   func_80177A14(u8 arg0);
+extern s32  D_801E747C;
+extern s32  D_80201004;   /* s32 in src/code_80145680.c */
+extern s32  D_802004E0;   /* s32 in src/code_80145680.c */
+extern u8   D_801E7598;
+extern u8   D_801E7599;
+extern s32  D_801E7594;
+extern s32  D_801F7D90[];
+extern char *D_801EACE0;
+extern char *D_801EAD20[][3];
+extern s16  D_801E7586;
+
+void func_8011D88C(s32 arg0);
+void func_8012643C(void);
+void func_80145CEC(s32 arg0);
+s32  func_801399EC(s32 arg0);
+/* All three are defined further down this same object. */
+void func_8011F9F4(void);
+void func_8011FB8C(void);
+void func_8011FD80(void);
+
+extern Asset *D_80297900;
+extern Asset *D_80297904;
+extern Asset *D_802988BC;
+extern s16 D_801EC7DA;
+extern u8  D_8025D578[];
+extern u8  D_802902D8[];
+extern u8  D_8029F978[];
+
+void func_801758D0(s32 arg0);
+void func_801AE510(void);
+void func_80162BE0(void);
+void func_80139D70(s32 arg0);
+void func_8015C924(u8 *arg0);
+void func_80182090(s32 arg0);
+void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void func_801A7360(void);
+s32  func_80139CA0(char *name);
+void func_8014FCF8(void *out, s32 key, s32 verbose);
+void func_80181A40(u8 *buf, u32 count, u32 stride);
+
+/* The parameter is s32 here, and that is forced rather than chosen.
+ * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but
+ * func_8011C8F4 passes an ordinary int loop counter with a bare
+ * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
+ * `sll 16 / sra 16` and the function comes out one instruction long (129/129
+ * with s32, 51/129 with s16). The sibling is not contradicted: both of its
+ * call sites pass a value loaded out of s16 storage, which emits the same
+ * `lh` into $a0 whichever width the prototype has, so its own bytes do not
+ * prove s16. */
+Plat *func_8017DBA0(s32 arg0);
+
+/* The six-entry high-score table. The layout comes from the DATA, not from
+ * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
+ * a descending score followed by three initials and a NUL at +4, and the
+ * backup copy at D_801EAA14 is memcpy'd as 0x30 bytes in the already-matching
+ * src/code_80139D70.c -- 6 * 8 = 0x30 exactly. src/code_80139D70.c and
+ * src/code_80132940.c declare the same symbol `extern u8 D_801EA9E4[]`, which
+ * is not a contradiction: they only hand it to memcpy and osEepromLongRead as
+ * a byte blob, where both spellings are identical. */
+typedef struct HiScore {
+    /* 0x00 */ s32  score;
+    /* 0x04 */ char name[4];
+} HiScore; /* 0x08 */
+
+extern HiScore D_801EA9E4[];
+
+/* The entered initials. src/code_80139D70.c declares this as a bare
+ * `extern u8 D_801FA9A8` because it only stores one byte into it, which at
+ * offset 0 assembles identically; this object passes its ADDRESS, so the
+ * array spelling is the one that reconciles both. */
+extern u8 D_801FA9A8[];
+
+/* The prototype src/code_8014F510.c already established. */
+extern s32 sprintf(void *buf, void *fmt, ...);
+
+void func_80132B5C(void);
+void func_80132DA8(void);
+
+/* The one-time and per-restart subsystem init runs. Every call site passes no
+ * argument and ignores the result. */
+void func_8014A9D8(void);
+void func_80188F90(void);
+void func_80188FB4(void);
+void func_801A6820(void);
+void func_8014ABEC(void);
+void func_8015C758(void);
+void func_801A8E30(void);
+void func_801B4010(void);
+void func_8018A9D0(void);
+void func_80179EAC(void);
+void func_801B9140(void);
+void func_8018E6F8(void);
+void func_8018E5F0(void);
+void func_8018B3D8(void);
+void func_8012ACC0(void);
+void func_8018B3B8(void);
+void func_801BAF6C(void);
+void func_801B87C4(void);
+void func_801B7B40(void);
+void func_801779F0(void);
+
+/* Widths read off the opcodes at every reference in the ROM, not guessed:
+ * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
+ * D_802901E0 only by `lw`/`sw` (7 references). */
+extern s16 D_8028FBF8;
+extern s32 D_802901E0;
+
+/* The 0x60-byte per-something record src/code_8014A5C0.c recovered as
+ * `Sub D_801E7530[]`, at its offsets; unk02 and unk03 are named inside the
+ * pad02[0xA] that file left, and the s32 pad14 that keeps the struct's
+ * alignment at 4 is preserved. The four level bytes this object reads are
+ * unk00..unk03 of element 0.
+ *
+ * This file used to declare them as four bare `extern s8`, which matched
+ * everywhere here because cse folds each chain to a single `lb` -- no
+ * reference is emitted more than once per block, so the member/scalar
+ * distinction is invisible. func_8012801C is the function that discriminates:
+ * it reloads the byte and re-does the index arithmetic after every store into
+ * D_801E6790[], which only a MEM_IN_STRUCT_P reference does.
+ * sched.c's true_dependence exempts a load that is
+ * `!MEM_IN_STRUCT_P && !rtx_addr_varies_p` from a varying struct store, so a
+ * bare s8 survives the stores and gets cse'd -- 167/168 and the wrong
+ * addressing. Declaring it as the member the sibling already uses is both the
+ * consistent and the correct reading; a one-element `extern s8 x[]` would be
+ * the forbidden aliasing flip and was rejected. */
+typedef struct Sub {
+    /* 0x00 */ s8  unk00;
+    /* 0x01 */ s8  unk01;
+    /* 0x02 */ s8  unk02;
+    /* 0x03 */ s8  unk03;
+    /* 0x04 */ u8  unk04;
+    /* 0x05 */ u8  unk05[7];
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ s16 unk0E;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  pad11[3];
+    /* 0x14 */ s32 pad14[0x10];
+    /* 0x54 */ u8  unk54;
+    /* 0x55 */ u8  pad55[7];
+    /* 0x5C */ s16 unk5C;
+    /* 0x5E */ s16 unk5E;
+} Sub; /* 0x60 */
+
+extern Sub D_801E7530[];
+
+/* Per-level best time: a 6-byte record, the time at +0 and three entered
+ * initials plus a NUL at +2. From the DATA, not codegen -- main_data.data.s
+ * at 0x801E6790 holds thirty-two such records over the 0xC0 bytes
+ * src/code_80132940.c checksums and EEPROM-writes as `extern u8
+ * D_801E6790[]`. Not a contradiction: that file only hands the symbol over as
+ * a length-counted blob, where both spellings are identical. */
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+
+extern LevelBest D_801E6790[];
+/* An array, not a scalar. func_80128DF8 materialises the address once and
+ * reaches it three times through the register; the scalar spelling builds 70
+ * instructions against the ROM's 69 (6/69), because three references at
+ * offset 0 cost lui+lbu, lui+sb, lui+sb where the ROM has lui+addiu and three
+ * 0($a1). splat has separately referenced labels at 0x801E7585 and
+ * 0x801E7586, so a byte array is a supported reading of the object rather
+ * than a wrapper invented around one byte. The single-reference uses
+ * elsewhere in this file and in src/code_80139D70.c are byte-identical either
+ * way. */
+extern u8  D_801E7584[];
+extern f32 D_801F94CC;
+
+/* Two adjacent word pairs. The AGGREGATE reference is proved and the shape is
+ * not: as bare `extern s32` (the spelling src/code_80182090.c and
+ * src/code_80132940.c use) the same true_dependence clause lets sched1 hoist
+ * the second word's load above the store into D_801EAA44[i].unk04 and
+ * func_8012801C reads 167/168; with both as aggregates it is 168/168.
+ * %lo(sym+4) and %lo(sym_plus_4) assemble identically, so array-of-two versus
+ * two members cannot be told apart -- the array reading is supported, not
+ * proved, by func_8011F9F4 in this same object passing &D_80290188 with a
+ * byte count. src/code_80132940.c carries the scalar spelling byte-exactly,
+ * so this is a per-TU divergence like the D_801FA9A8 one above. */
+extern s32 D_80290188[];
+extern s32 D_80299394[];
+
+void func_801335A8(s32 arg0);
+void func_80132C04(void);
+
+/* Takes the level index as an ordinary int: the two callers below both load
+ * the byte with a sign-extending `lb` and pass it with no mask, so the
+ * parameter cannot be narrower than the sign-extended value. */
+void func_8011FF40(s32 level);
+
+/* The head of this object's .rodata run: the unreferenced 0x24-byte
+ * $Revision: pair every source file in this ROM emits. Nothing points at it,
+ * so splat cannot place it by migration and drops it wherever its own
+ * ordering falls; it has to lead the file by hand or every later literal in
+ * the run is emitted 0x24 bytes early. It is also the lowest rodata address
+ * this object owns, so it must precede every function unit.
+ *
+ * Unlike most runs, there is no 12-byte build stamp in front of this pair:
+ * ROM 0x1DB0-0x1DBF is the previous object's own float pool (pi, 17.0, 4.0,
+ * 0.3), so the cut is at the pair itself, which is 16-aligned at both ends of
+ * the run. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/D_80100DC0.s")
+
+void func_8011C7F0(void) {
+    func_8011C810();
+}
+
+/* Drains D_8028F350 and re-heads it. Two copies of this loop exist in the
+ * ROM and they are NOT the same code, which is what forces the shape here:
+ * this one is reached by `jal` and shares one address register for the head
+ * load and the sentinel (three words), while the copy at the tail of
+ * func_8011CAF8 is open-coded, keeps the symbolic form for the load and
+ * materialises the sentinel separately (four words), and owns an extra stack
+ * slot. That asymmetry is expand_inline_function: it does not go through
+ * expand_expr's force_reg of a COMPONENT_REF's constant address, and an
+ * inlined body's locals get slots of their own. Writing the loop out inside
+ * func_8011CAF8 scores 76/126; inlining it scores 126/126.
+ *
+ * So the open-coded copy comes from the `static __inline` helper below, NOT
+ * from declaring this function `__inline`. That was tried and is excluded:
+ * with `__inline` on func_8011C810, cc1 also inlines the two calls in
+ * func_8011DF60's switch arms, where the ROM has real `jal`s, and
+ * func_8011DF60 comes out 0x624 against the ROM's 0x5BC -- 104 bytes and 26
+ * instructions long. A static helper is invisible to those call sites because
+ * nothing else calls it.
+ *
+ * `next` has to be read before the node is freed, and `n` is this function's
+ * only address-taken local: it lands at frame-vars offset 0 (0x10($sp), just
+ * above the four-word outgoing argument area), which is why its address is
+ * rematerialised as `addiu $a0,$sp,0x10` rather than kept in a callee-saved
+ * register -- for an object at vars+0 expand_expr's ADDR_EXPR case returns
+ * the bare virtual-stack-vars REG and no pseudo is ever allocated. */
+void func_8011C810(void) {
+    ObjC *n;
+    ObjC *next;
+
+    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+        next = n->next;
+        func_80141720(&n);
+    }
+    func_8014A9FC();
+}
+
+/* The inlined twin of func_8011C810 above. It has no address of its own in
+ * the ROM -- it is only ever open-coded, into func_8011CAF8 -- so the name is
+ * descriptive rather than recovered. */
+static __inline void drainSceneList(void) {
+    ObjC *n;
+    ObjC *next;
+
+    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+        next = n->next;
+        func_80141720(&n);
+    }
+    func_8014A9FC();
+}
+
+/* The 12-byte `lw/lw/sw/sw/lw/sw` with both addresses held in pseudos is
+ * move_by_pieces, i.e. a whole-struct assignment -- three scalar assignments
+ * would address each word symbolically. cc1 pools the three 50.0f uses into
+ * one entry, which is why the run has only two literals here. */
+void func_8011C870(void) {
+    D_802978E8.unk00 = D_801ED3C4;
+    D_801EC7EA = 2;
+    D_802978E8.unk00.y = -700.0f;
+    D_802978E8.unk0C = 50.0f;
+    D_802978E8.unk10 = 50.0f;
+    D_802978E8.unk14 = 50.0f;
+    func_80141874();
+}
+
+/* Per-level setup. The first function in this object to need the .rodata run:
+ * it owns four strings and the -5000.0f in the pool, and could not have been
+ * written while the run sat in main_rdata.
+ *
+ * `p->unkB4[1]` is 0xB8, inside the three floats src/code_80182090.c already
+ * recovered at 0xB4 -- no new member is needed for it. The shared
+ * `addiu $a1,$zero,0x2A` in the `beq`'s delay slot is reorg hoisting the
+ * argument both calls to func_80133998 need; it is not a source-level
+ * hoist. */
+void func_8011C8F4(s32 level) {
+    s32 i;
+    Plat *p;
+
+    func_801758D0(1);
+    func_801AE510();
+    func_80162BE0();
+    func_80139D70(sprintf(D_8025D578, "IMP:level:%d\n", level));
+    func_8015C924(D_802902D8);
+    func_8015C924(D_8029F978);
+    D_801EC7DA = 1000;
+    func_80182090(level);
+    if (level == 8) {
+        for (i = D_801EAA44[D_801EAB24].unk13 + 1; i < 8; i++) {
+            p = func_8017DBA0(i);
+            p->unkA6 = 0;
+            p->unkB4[1] = -5000.0f;
+            p->unk14 &= 0xFFFDFFFF;
+        }
+    }
+    if (D_801E7530[0].unk01 != 0x28) {
+        func_80133998(D_802902D8, 0x2A, 1, 0, 0);
+    }
+    func_80133998(D_8029F978, 0x2A, 1, 0, 0);
+    func_801A7360();
+    func_8014FCF8(&D_80297900, func_80139CA0("restart.bmp"), 0);
+    for (i = 0; i < 50; i++) {
+        func_80181A40(D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+    }
+    func_8014FCF8(&D_80297904, func_80139CA0("bubble.bmp"), 0);
+    func_8014FCF8(&D_802988BC, func_80139CA0("lightning.bmp"), 0);
+}
+
+/* Level teardown: stop the scene's sounds, free every bank's allocations and
+ * the two object lists, then hand the whole upper region back to the heap.
+ *
+ * The 0x54 bound on the first loop is the giv's, not the source's: $s1 tracks
+ * &D_8028F82C[i].unk04 and is compared against base+0x54, which is five
+ * 0x10-byte records. `D_8028F82C[i].unk04` is reloaded after the call inside
+ * the inner loop because the call invalidates the cached global.
+ *
+ * The heap hand-back is spelled exactly as src/code_80139D70.c already spells
+ * the same call byte-exactly. */
+void func_8011CAF8(void) {
+    s32 i;
+    s32 j;
+    ObjB *b;
+    ObjB *bnext;
+
+    func_801C0A2C(3, 1);
+    while (func_801C0B00(3) != 0) {
+    }
+    func_80155A44("freescn");
+    func_80145E30();
+    func_8014F38C();
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < D_8028F82C[i].unk04; j++) {
+            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        }
+        func_80141720(&D_8028F82C[i].unk00);
+        D_8028F82C[i].unk04 = 0;
+    }
+    for (i = 0; i < 5; i++) {
+        func_80141720(&D_8028F7DC[i].unk00);
+    }
+    for (i = 0; i < 38; i++) {
+        func_80141720(&D_801F1B24[i].unk00);
+    }
+    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+        bnext = b->next;
+        func_80141720(&b);
+    }
+    func_8014A9D8();
+    drainSceneList();
+    func_801456DC();
+    func_801627AC(D_8028F8E0);
+    func_801627AC(D_8028F9CC);
+    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    func_80150EA4(0);
+    func_80162BE0();
+}
+
+/* The chained assignment is the ROM's own store order, not a choice: cc1
+ * evaluates `a = b = c = 0` right to left, so the three `sb $zero` come out at
+ * +2, +1, +0, which is what the ROM has. Three separate statements in source
+ * order would emit r, g, b. */
+void func_8011CCF0(void) {
+    D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+    D_801E753C.cur = 300;
+    func_801C0A2C(1, 1);
+    while (func_801C0B00(1) != 0) {
+    }
+    func_8011CD50(1);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CD50.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011D88C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011DF60.s")
+/* The title screen's menu. The three-way `switch` is the reason this object
+ * needed its .rodata run: its jump table lives there. Each arm writes out the
+ * whole shared prologue -- cc1's cross-jumping merges the identical tails
+ * itself and produces the ROM's shared labels, which writing the sequence
+ * once after the switch does not.
+ *
+ * `line * spacing` with both as locals is the ROM's own `li 25` / `mult`,
+ * not a folded 25 constant. The two alpha ternaries are spelled in opposite
+ * senses (`== 0 ? 0xFF : 100` and `!= 1 ? 150 : 0xFF`) because ternary arm
+ * placement decides which value lands on the fall-through, and the ROM puts a
+ * different one there each time. */
+void func_8011DF60(void) {
+    s32 i;
+    s32 line = 1;
+    s32 spacing = 25;
+
+    D_801E7530[0].unk00 = 1;
+    if (D_801E747C == 0) {
+        func_80145680(0);
+        D_801E7584[0] = 0;
+        D_80201004 = 0;
+        D_802004E0 = 0;
+        D_801E7598 = 0;
+        D_801E7599 = 0;
+        func_8011FD80();
+        D_8028FAC8 = &D_801ED3C4;
+        func_8011D88C(7);
+        D_801ED400.enable = 0;
+        func_8014D548();
+        for (i = 13; i >= 0; i--) {
+            D_801F7D90[i] = 0;
+        }
+        D_801F7D90[13] = func_801469E4(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
+                                       0.8f, 0.8f, 0, D_801EACE0, 1);
+        D_801E7594 = 999;
+    }
+    if (D_802004E0 >= 26) {
+        func_80155AE4("titlescn");
+    }
+    func_80125040();
+    func_8012643C();
+    if (D_801E7594 != D_801E7598) {
+        D_801E7594 = D_801E7598;
+        for (i = 0; i < 11; i++) {
+            func_80145CEC(D_801F7D90[i]);
+        }
+        D_801F7D90[0] = func_801469E4(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
+                                      (D_801E7598 == 0) ? 0xFF : 100,
+                                      1.0f, 1.0f, 0, D_801EAD20[0][D_801E7586], 1);
+        D_801F7D90[1] = func_801469E4(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
+                                      (D_801E7598 != 1) ? 150 : 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAD20[1][D_801E7586], 1);
+        D_801F7D90[2] = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
+                                      (D_801E7598 == 2) ? 0xFF : 150,
+                                      1.0f, 1.0f, 0, D_801EAD20[2][D_801E7586], 1);
+    }
+    D_801E747C = D_801E747C + 1;
+    if (D_801E7599 == 0) {
+        if (func_801399EC(D_80202218) != 0) {
+            func_8014D4D0();
+            D_801E7599 = 200;
+        }
+    }
+    if (D_801FAA92[D_80202218].stick >= 51) {
+        if (D_801E7599 == 0) {
+            if (D_801E7598 != 0) {
+                D_801E7598 = D_801E7598 - 1;
+                D_801E7599 = 10;
+            }
+        }
+    } else if (D_801FAA92[D_80202218].stick < -50) {
+        if (D_801E7599 == 0) {
+            if (D_801E7598 < 2) {
+                D_801E7598 = D_801E7598 + 1;
+                D_801E7599 = 10;
+            }
+        }
+    } else {
+        D_801E7599 = 0;
+    }
+    if (D_801E7599 != 0) {
+        D_801E7599 = D_801E7599 - 1;
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7599 = 0;
+        D_801E747C = 0;
+        for (i = 0; i < 14; i++) {
+            func_80145CEC(D_801F7D90[i]);
+        }
+        switch (D_801E7598) {
+        case 0:
+            func_8011C810();
+            D_80201004 = 0;
+            D_802004E0 = 0;
+            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+            D_801E753C.cur = 300;
+            func_801C0A2C(1, 1);
+            while (func_801C0B00(1) != 0) {
+            }
+            func_8011CD50(1);
+            func_8011FB8C();
+            func_80155A44("titlescn");
+            func_8011FF40(D_801E7530[0].unk01);
+            break;
+        case 1:
+            func_8011C810();
+            D_80201004 = 0;
+            D_802004E0 = 0;
+            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+            D_801E753C.cur = 300;
+            func_801C0A2C(1, 1);
+            while (func_801C0B00(1) != 0) {
+            }
+            func_8011CD50(1);
+            func_8011F9F4();
+            func_80155A44("titlescn");
+            func_8011FF40(0x2E);
+            break;
+        case 2:
+            D_801E7530[0].unk00 = 2;
+            break;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011E51C.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011EAB8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011F9F4.s")
+/* Starts a fresh run. Three spellings here are pinned by exclusion:
+ *
+ * The `unk04 = unk12 = 0` chain is required (89/102 as two statements). A
+ * QImode store to a varying address sets cse's `writes_ptr->all` and kills
+ * EVERY cached memory reference, scalars included, because ANSI lets char *
+ * alias anything; an SImode store into a struct array only sets `nonscalar`.
+ * So the `sb` at +0x12 kills the cached `lh D_801EAB24` and the `sw` at +0x04
+ * does not. The ROM shares one index across +0x12 and +0x04 and reloads only
+ * for +0x13, which happens only if the +0x04 address was computed before the
+ * inner store was expanded -- that is the chain.
+ *
+ * The clearing loop walks a pointer and `i` is initialised FIRST. Indexing
+ * (`D_801E7530[0].unk05[i] = 0`) keeps the symbolic `sb $0,SYM($a2)` form and
+ * loses the ROM's pointer giv (67/102); declaring the pointer before the
+ * `for` gives the right instructions but swaps $a2/$a3 (89/102), because
+ * local-alloc breaks a tie on birth order and the pointer is then born first.
+ *
+ * unk05's base is proved at 0x801E7535 rather than 0x801E7534: func_8011FB8C
+ * below reduces the same array to a giv starting at 0x801E7536 with the
+ * counter at 1 and the bound `slti 0x7`, so base + 1 = 0x7536. A base at
+ * 0x7534 would need `slti 0x8`.
+ *
+ * The Vec3f zeroing is again a right-to-left chain: the stores come out
+ * 0xE0, 0xDC, 0xD8. */
+void func_8011F9F4(void) {
+    s32 i;
+    u8 *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FB8C.s")
+    D_801EFD00 = -1;
+    D_80299398 = 0;
+    D_801EFCD8.x = D_801EFCD8.y = D_801EFCD8.z = 0.0f;
+    D_801EAA44[D_801EAB24].unk18 = D_801E65C0;
+    D_801EAA44[D_801EAB24].unk1A = D_801E65C4;
+    for (i = 6, p = &D_801E7530[0].unk05[6]; i >= 0; i--) {
+        *p-- = 0;
+    }
+    D_801EAA44[D_801EAB24].unk04 = D_801EAA44[D_801EAB24].unk12 = 0;
+    D_801EAA44[D_801EAB24].unk13 = 0;
+    D_801E7530[0].unk04 = 0;
+    D_801E7530[0].unk03 = 0;
+    D_801E7584[0] = 0;
+    D_8028FBF8 = 0;
+    func_8013FBC0(D_80290188, 100);
+    D_801EAA44[D_801EAB24].unk10 = D_80290188[2] =
+        D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
+    D_80290188[3] = 3;
+    D_80290188[22] = 15;
+    D_8028FAC8 = &D_8029030C;
+    D_8028FB24 = 180.0f;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FD64.s")
+/* Reloads a run from the save slot. Two levers, both with the alternative
+ * excluded:
+ *
+ * The loop body is `if`/`else` with a store in each arm, not a ternary:
+ * `x = cond ? 1 : 0` folds to the bare `(y >> s) & 1`, one `sb` and no
+ * branch, and the address then has a single use so loop.c will not reduce it
+ * to a pointer giv. Two stores give the ROM's `beql` with `sb $zero` in the
+ * annulled slot AND the pointer giv, plus the hoisted 1 in $a3.
+ *
+ * `D_801E7530[0].unk01 = ...unk13;` sits where the LOAD is in the ROM, not
+ * where the store is (102/118 if moved to the store's position). This
+ * CORRECTS the store-order oracle as tools/MATCHING_GUIDE.md states it:
+ * stores to DISTINCT FIXED globals have output_dependence 0, because two
+ * different symbol_refs never conflict in memrefs_conflict_p, so sched1 does
+ * reorder them freely. The oracle only holds for stores sched1 cannot prove
+ * disjoint -- through a pointer, or into the same object. Same reason the
+ * `?:` for D_80290188[2] has to precede the `[3]` store: written the other
+ * way round the store is emitted ahead of the branch and in symbolic form,
+ * 55/118. */
+void func_8011FB8C(void) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FD80.s")
+    D_80299398 = 0;
+    D_801E65C0 = D_801EAA44[D_801EAB24].unk18;
+    D_801E65C4 = D_801EAA44[D_801EAB24].unk1A;
+    for (i = 1; i < 7; i++) {
+        if ((D_801EAA44[D_801EAB24].unk04 >> ((i - 1) * 5 + 3)) & 1) {
+            D_801E7530[0].unk05[i] = 1;
+        } else {
+            D_801E7530[0].unk05[i] = 0;
+        }
+    }
+    D_801E7530[0].unk04 = 0;
+    D_801E7530[0].unk03 = 0;
+    D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
+    D_801E7584[0] = 0;
+    D_801EFD00 = -1;
+    D_8028FBF8 = 0;
+    func_8013FBC0(D_80290188, 100);
+    D_80290188[2] = (D_801EAA44[D_801EAB24].unk10 < 3)
+                        ? 3
+                        : D_801EAA44[D_801EAB24].unk10;
+    D_80290188[3] = 3;
+    D_80290188[22] = 15;
+    D_8028FAC8 = &D_8029030C;
+    D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
+    D_8028FB24 = 180.0f;
+    D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
+    D_801FA9A8[1] = D_801EAA44[D_801EAB24].unk01;
+    D_801FA9A8[2] = D_801EAA44[D_801EAB24].unk02;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FE48.s")
+/* Store order is not a guess: sched1 makes every memory write depend on every
+ * pending read and write with no aliasing test, so stores never reorder among
+ * themselves and the emitted `sh` before `sw` is the original's order. */
+void func_8011FD64(void) {
+    D_8028FBF8 = 0;
+    D_802901E0 = 15;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FF08.s")
+/* The same 21-call init run as func_8011FE48 below, with one extra call at
+ * the end. The two are a genuine source duplicate pair rather than one
+ * calling the other: both open-code the whole run, and the only difference in
+ * the ROM is the trailing `jal func_8014A9FC`. */
+void func_8011FD80(void) {
+    func_8014A9D8();
+    func_80188F90();
+    func_80188FB4();
+    func_801A6820();
+    func_8014ABEC();
+    func_8015C758();
+    func_801A8E30();
+    func_801B4010();
+    func_8018A9D0();
+    func_80179EAC();
+    func_801B9140();
+    func_80179EAC();
+    func_8018E6F8();
+    func_8018E5F0();
+    func_8018B3D8();
+    func_8012ACC0();
+    func_8018B3B8();
+    func_801BAF6C();
+    func_801B87C4();
+    func_801B7B40();
+    func_801779F0();
+    func_8014A9FC();
+}
+
+void func_8011FE48(void) {
+    func_8014A9D8();
+    func_80188F90();
+    func_80188FB4();
+    func_801A6820();
+    func_8014ABEC();
+    func_8015C758();
+    func_801A8E30();
+    func_801B4010();
+    func_8018A9D0();
+    func_80179EAC();
+    func_801B9140();
+    func_80179EAC();
+    func_8018E6F8();
+    func_8018E5F0();
+    func_8018B3D8();
+    func_8012ACC0();
+    func_8018B3B8();
+    func_801BAF6C();
+    func_801B87C4();
+    func_801B7B40();
+    func_801779F0();
+}
+
+/* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
+ * Tile * at 0x34 -- so this drops the sprite's tile and then the node's. */
+void func_8011FF08(ObjB *node) {
+    func_8014AAB8(node);
+    func_80141720(&node->unk28.unk34);
+    func_80141720(&node->unk24);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FF40.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120A90.s")
+/* Builds the two fade actors. The store-order oracle does NOT apply to the
+ * runs of stores here: they are (mem (const (plus (symbol_ref D_8028D7E8)
+ * N))) at distinct N, so memrefs_conflict_p proves them disjoint and sched1
+ * reorders them freely. Writing the statements in the natural order -- scale,
+ * then the three rotation components -- gives the ROM's emitted order AND its
+ * literal pool order at once; assuming the oracle and reordering to match the
+ * stores got the stores right and the pool wrong, 159/162.
+ *
+ * `f32 unk78[3]` is required rather than three scalars: the same ARRAY_REF
+ * force_reg that the D_80297918 note above describes is what makes unk78[0]
+ * come out as `swc1 $f2,0x78($s0)` while the members around it stay
+ * symbolic. */
+void func_80120A90(void) {
+    s16 i;
+
+    D_80297918[0].unk1C = D_801E7480;
+    D_80297918[0].unk0C = D_80297918[0].unk0E = 8;
+    D_80297918[0].unk10 = 3;
+    D_80297918[0].unk12 = 3;
+    D_80297918[0].unk1A = 2;
+    D_80297918[0].unk18 = 0;
+
+    func_80142928(&D_8028D7E8, "fadeplane.ndo", 0.0f, 0.0f, 400.0f, 0);
+    D_8028D7E8.unkBC = 1.0f;
+    D_8028D7E8.unkC0 = 1.0f;
+    D_8028D7E8.unkC4 = 1.0f;
+    D_8028D7E8.unk78[0] = -1.57f;
+    D_8028D7E8.unk78[1] = 0.0f;
+    D_8028D7E8.unk78[2] = 1.57f;
+    D_8028D7E8.unkC8->unk0C->unk32 |= 2;
+    D_8028D7E8.unk26 = 0x80;
+    D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
+    func_8015C350(&D_8028D7E8.unk9C, D_8028D7E8.unk78);
+
+    func_80142928(&D_8028D8D8, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
+    D_8028D8D8.unk78[0] = 1.57f;
+    D_8028D8D8.unk78[1] = 0.0f;
+    D_8028D8D8.unk78[2] = 0.0f;
+    D_8028D8D8.unkBC = 0.2f;
+    D_8028D8D8.unkC0 = 0.2f;
+    D_8028D8D8.unkC4 = 0.2f;
+    D_8028D8D8.unk34 = 0.0f;
+    D_8028D8D8.unk38 = 0.0f;
+    D_8028D8D8.unk3C = 13.0f;
+    D_8028D8D8.unkC8->unk0C->unk32 |= 2;
+    D_8028D8D8.unk26 = 0x80;
+    for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
+        D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
+    }
+    func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80121FCC.s")
+void func_80121FCC(void) {
+    func_8011FF40(D_801E7530[0].unk01);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80121FF4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122D68.s")
+/* Byte-for-byte the same body as func_80121FCC above; two distinct entry
+ * points onto the same one-line call exist in the ROM. */
+void func_80122D68(void) {
+    func_8011FF40(D_801E7530[0].unk01);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122D90.s")
+/* The error screen: put it up on the first tick, then wait for a press.
+ * D_801E7478 is the tick counter, D_801E760E a hold-off timer. */
+void func_80122D90(void) {
+    func_80145680(1);
+    D_801E7478 = D_801E7478 + 1;
+    if (D_801E7478 == 1) {
+        func_80145E30();
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C.cur = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        func_8014D548();
+        func_80155AE4("errorscn");
+        func_801469E4(0xA0, 0x3C, 0xFF, 0xFF, 0x9B, 0xFF, 1.0f, 1.0f, 0,
+                      D_801E7544, 1);
+        func_801469E4(0xA0, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                      "PRESS A TO CONTINUE", 1);
+    }
+    if (D_801E760E == 0) {
+        if (D_801FAA92[D_80202218].unk34 != 0) {
+            D_801E760E = 0xC8;
+            func_8014D4D0();
+        }
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7530[0].unk00 = 1;
+        D_801E7478 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C.cur = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        D_801E760E = 0;
+    }
+    func_80145680(0);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122F9C.s")
+/* Two fades approaching their targets: the first geometrically, the second by
+ * a fixed step per direction. Four spellings are forced, each with the
+ * alternative measured:
+ *
+ * `(f32)(target - cur)` needs the explicit cast. Without it the frame is
+ * vars=16 instead of 24 and the two `addiu $sp` words are wrong (65/67). The
+ * cast is invisible in the instruction stream -- cvt.s.w happens either way
+ * -- but RTL expansion allocates one more discarded 8-byte stack temp.
+ *
+ * `(cur >= 0) ? cur : 0` likewise costs one more temp than
+ * `(cur < 0) ? 0 : cur`, same nor/sra/and.
+ *
+ * `(x - k < 0) ? 0 : (x - k)` keeps a generic COND_EXPR -- two subus, the
+ * move copy, bltz/j/move 0 -- while `(x - k >= 0) ? (x - k) : 0` folds to
+ * MAX_EXPR and comes out branchless. Symmetrically the second arm needs
+ * `(x + k >= t) ? t : (x + k)`; the inverted spelling folds to MIN_EXPR and
+ * emits the short bnel/move form.
+ *
+ * The snap test is `< 10`, not `>= 10`: the ROM's `bnel` runs its annulled
+ * `sh $zero` when taken, i.e. when `slti 0xA` is true. And `if (v > 255)` is
+ * a statement (slti 0x100 + beql), not a ternary. */
+void func_80122F9C(void) {
+    s32 v;
+
+    if (D_801E753C.cur != D_801E753C.target) {
+        D_801E753C.cur = D_801E753C.cur + (f32)(D_801E753C.target - D_801E753C.cur) / 6.0f;
+        if (D_801E753C.target == 0) {
+            if (D_801E753C.cur < 10) {
+                D_801E753C.cur = 0;
+            }
+        }
+    }
+
+    if (D_801E758C.cur != D_801E758C.target) {
+        if (D_801E758C.cur > D_801E758C.target) {
+            D_801E758C.cur = (D_801E758C.cur - D_801E7614 < 0) ? 0 : (D_801E758C.cur - D_801E7614);
+        } else {
+            D_801E758C.cur = (D_801E758C.cur + D_801E7610 >= D_801E758C.target) ? D_801E758C.target : (D_801E758C.cur + D_801E7610);
+        }
+    }
+
+    v = (D_801E753C.cur >= 0) ? D_801E753C.cur : 0;
+    if (v > 255) {
+        v = 255;
+    }
+    D_8028D80E = v;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801230A8.s")
 
@@ -85,42 +1508,588 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801246AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80124F2C.s")
+/* Maps a level index onto its world. The parameter is s8, which is what
+ * produces the ROM's two different extensions of $a0: fold's
+ * build_range_check rewrites each two-sided `level >= lo && level <= hi` into
+ * `(unsigned char)(level - lo) <= hi - lo`, giving `addiu -lo / andi 0xFF /
+ * sltiu n+1`, while the equality tests need the QImode subreg widened, which
+ * is the one-off `sll 24 / sra 24` cse'd into $a1 for the whole body.
+ *
+ * The ranges have to be written two-sided. A one-sided `level < 10` makes
+ * build_range_check emit a signed `slti` against 9; the ROM's
+ * `andi 0xFF / sltiu 0xA` is only reachable with the `>= 0` bound present, so
+ * the low bound was in the original.
+ *
+ * `level == 0x2D` is a separate `if` rather than a third arm of the first
+ * chain: folded in, cc1 emits `beq $a1,$v0` straight to the epilogue with the
+ * zero in the delay slot, one word shorter than the ROM's
+ * `bne $a1,$v0` + `j`, which is the jump-if-false shape of a standalone `if`.
+ *
+ * The tail is a ternary, not two returns: `xori 1 / negu / andi 7 / ori 6` is
+ * cc1's branchless COND_EXPR expansion for two constants differing in one low
+ * bit, and the `if` form emits a branch instead. */
+s32 func_80124F2C(s8 level) {
+    if ((level >= 0 && level <= 9) || level == 0x2C) {
+        return 0;
+    }
+    if (level == 0x2D) {
+        return 0;
+    }
+    if (level >= 10 && level <= 14) {
+        return 1;
+    }
+    if (level >= 15 && level <= 19) {
+        return 2;
+    }
+    if (level >= 20 && level <= 24) {
+        return 3;
+    }
+    if (level >= 25 && level <= 29) {
+        return 4;
+    }
+    if (level >= 30 && level <= 34) {
+        return 5;
+    }
+    if (level == 0x2A) {
+        return D_801E7530[0].unk03;
+    }
+    return (level < 0x2E) ? 6 : 7;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80124FF8.s")
+/* The else-if chain and the single result variable are both forced. Six
+ * separate `if (x == k) return 0;` statements followed by `return x != 13;`
+ * produce every one of these instructions in the right order but lay the two
+ * tail blocks out the other way round -- cc1's own output puts `$L6: move
+ * $2,$0` AFTER the value block, so the five branch displacements come out two
+ * words long and the last two words are swapped, 11/18. Writing it as one
+ * chain assigning a result puts the shared zero block where the ROM has it.
+ *
+ * The tests cannot be one `||` or `&&` chain either: fold's
+ * build_range_check merges the adjacent constants 1, 2 and 3 into
+ * `(unsigned)(x - 1) <= 2`, and the ROM has three separate `beq`. */
+s32 func_80124FF8(void) {
+    s32 ret;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125040.s")
+    if (D_801E7530[0].unk00 == 1) {
+        ret = 0;
+    } else if (D_801E7530[0].unk00 == 2) {
+        ret = 0;
+    } else if (D_801E7530[0].unk00 == 3) {
+        ret = 0;
+    } else if (D_801E7530[0].unk00 == 7) {
+        ret = 0;
+    } else if (D_801E7530[0].unk00 == 11) {
+        ret = 0;
+    } else {
+        ret = D_801E7530[0].unk00 != 13;
+    }
+    return ret;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012519C.s")
+/* Drives the title-screen camera along two sine paths. `2.4` and `0.005` are
+ * bare doubles, not floats: the ROM has cvt.d.s / mul.d / cvt.s.d and
+ * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
+ * and add.s and 4-byte constants.
+ *
+ * `D_801F83F0.x = D_801F83F0.z = 0.0f;` is one chain, not two statements: the
+ * ROM stores .z at 0x801F83F8 BEFORE .x, which is the right-to-left order a
+ * chained assignment gives. */
+void func_80125040(void) {
+    D_801F83E4.x = 0.0f;
+    D_801F83E4.y = sinf(D_801E762C * 3.0f) * 300.0f + 400.0f;
+    D_801F83E4.z = sinf(D_801E762C * 2.4) * 400.0f + 1000.0f;
+    func_801490AC(&D_801F83E4, &D_801F83E4, D_801E762C);
+    D_801F83F0.x = D_801F83F0.z = 0.0f;
+    D_801F83F0.y = sinf(D_801E762C) * 400.0f + 400.0f;
+    D_801E762C += 0.005;
+    func_80162EAC(D_801F83E4.x, D_801F83E4.y, D_801F83E4.z, &D_801F83F0,
+                  &D_801ED3C4, 5, 0);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125294.s")
+/* Both constants are bare doubles: the ROM has cvt.d.s / mul.d / cvt.s.d and
+ * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
+ * and add.s. `lw $a2,%lo(D_801E7648)` for the third argument is plain o32 --
+ * only the first two FP arguments travel in $f12/$f14. */
+void func_8012519C(void) {
+    D_801E7630.y = D_801E7630.y + sinf(D_801E7648 * 2.4);
+    func_801490AC(&D_801F83FC, &D_801E7630, D_801E7648);
+    func_801490AC(&D_801F8408, &D_801E763C, D_801E7648);
+    D_801E7648 = D_801E7648 + 0.005;
+    func_80162EAC(D_801F83FC.x, D_801F83FC.y, D_801F83FC.z, &D_801F8408, &D_801ED3C4, 5, 0);
+}
+
+/* The end-of-level flyby. Two spellings are forced and both are about cse
+ * invalidation rather than arithmetic -- see the D_801F8414 note above.
+ *
+ * The `>= 104.0f` test is a NESTED `if`, not `&&`: with `&&` fold turns
+ * TRUTH_ANDIF into TRUTH_AND (both operands cheap, no side effects) and
+ * do_jump evaluates both as values, giving bc1t/addiu/addu twice plus an
+ * `and` and a `beqz` -- nothing like the ROM's two `bc1f`s.
+ *
+ * `D_801E7530[0].unk54 |= 1` is the member, not the bare `extern u8
+ * D_801E7584` this file also carries: the COMPONENT_REF at a constant address
+ * is force_reg'd, giving the ROM's `la $v1` + `lbu 0($v1)` + `ori` +
+ * `sb 0($v1)`, where the scalar emits two symbolic macros instead. The
+ * other reference to that byte in this file is a plain store, identical
+ * either way, so the member spelling reconciles both.
+ *
+ * `1.5` and `0.7` are bare doubles (cvt.d.s / add.d / mul.d / cvt.s.d). Note
+ * spimdisasm mis-groups this pool: 0x801015E0 is a .float and the .double 1.5
+ * sits at 0x801015E4, 4 mod 8, because this cc1 does not 8-align its pooled
+ * doubles. */
+void func_80125294(void) {
+    NodeM *node;
+    f32 v;
+
+    if (D_801E7530[0].unk01 == 40) {
+        if (D_801E7470 == 1) {
+            func_8010F94C();
+            D_801EC7D2 = 0;
+            func_8012AD30(2);
+            D_802902FE = 100;
+            D_80299960 = 200;
+        } else if (D_801E7470 < 20) {
+            D_8029030C.x = func_80147000(21) - 10;
+            D_8029030C.y = func_80147000(21) + 240;
+            D_8029030C.z = func_80147000(21) - 10;
+            D_801E7470++;
+            return;
+        } else if (D_801E7470 == 20) {
+            D_802902FE = 0;
+            node = func_801AA5BC(15);
+            node->unk3C = D_8029030C;
+            node->unkA4 = D_801ED3D0;
+            node->unk2C = D_801F1A6C;
+            func_801A8E54(node);
+        } else if (D_801E7470 < 40) {
+            D_801E7470++;
+            return;
+        }
+    }
+    if (D_801E7470 == 1) {
+        func_80177A14(D_801E7530[0].unk03 * 4 + 30 + func_80147000(2));
+        func_80145680(0);
+        D_801F8414[0] = (Entry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAB54[D_801E7586], 1);
+        D_801F8414[1] = (Entry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAB60[D_801E7586], 1);
+        D_801F841C = 0.0f;
+        D_801F8420[0] = -32.0f;
+        D_801F8420[1] = 288.0f;
+        func_8012A77C(D_80290188[0]);
+    }
+    v = D_801F841C + 1.5;
+    D_801F8420[0] = D_801F8420[0] + v;
+    D_801F8420[1] = D_801F8420[1] - v;
+    D_801F8414[0]->y = D_801F8420[0];
+    D_801F8414[1]->y = D_801F8420[1];
+    D_801F841C = v;
+    D_801E7470++;
+    if (D_801F8420[0] + v >= 104.0f) {
+        if (v > 0.0f) {
+            D_801F8414[0]->y = 104;
+            D_801F8420[0] = 104.0f;
+            D_801F8414[1]->y = 120;
+            D_801F8420[1] = 120.0f;
+            if (v < 5.0f) {
+                D_801F841C = 0.0f;
+            } else {
+                D_801F841C = -v * 0.7;
+            }
+        }
+    }
+    if ((D_801E764C == 0 && D_801FAA92[D_80202218].unk34 != 0 && D_801E7470 >= 20) ||
+        D_801E7470 == 100) {
+        D_801E764C = 200;
+        func_8014D4D0();
+        D_801E7530[0].unk54 |= 1;
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7470 = 0;
+        D_801E764C = 0;
+        D_801EC7D2 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C.cur = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        func_8011CAF8();
+        D_801E7530[0].unk00 = 1;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125794.s")
 
+/* The four zero bytes that pad the "%s %d/%d" string above out to 0x80101664,
+ * where the period assembler pooled a 0.9 double. spimdisasm cuts the string
+ * symbol at 8 bytes and assumes the double must start on the next 8-byte
+ * boundary, so it spells the load as %lo(D_80101660 + 0x4) and needs a symbol
+ * at 0x80101660 that nothing references directly. A double at 4 mod 8 is
+ * itself the tell that the ASSEMBLER pooled the constant rather than cc1,
+ * which always 8-aligns its own. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012643C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012801C.s")
+/* End-of-level bookkeeping: beat the level's best time if the run counts,
+ * mark the level (and its no-death variant) complete in the save slot, then
+ * roll the run counters and commit. */
+s32 func_8012801C(void) {
+    s32 ret;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801282BC.s")
+    ret = 0;
+    if (D_801F94CC < D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score) {
+        if (D_801E7584[0] & 2) {
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score = D_801F94CC;
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[0] = D_801FA9A8[0];
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[1] = D_801FA9A8[1];
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[2] = D_801FA9A8[2];
+        }
+    }
+    if (D_801E7584[0] & 2) {
+        D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
+        if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
+            D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
+            ret = 1;
+        }
+    }
+    D_80299394[0] = D_80299394[1];
+    D_80299394[1] = 0;
+    D_801EAA44[D_801EAB24].unk0C = D_80290188[0] + D_80290188[1] * 10;
+    func_801335A8(ret);
+    func_80132C04();
+    func_80132B5C();
+    func_80132DA8();
+    return ret;
+}
+
+/* The language/mode select screen. Three things are pinned:
+ *
+ * The D_8028F350 drain is the inlined helper, not a written-out loop -- the
+ * four words `lui`/`lw %lo` plus a separate `la` are the open-coded
+ * signature, and the inline's own `n` is why cc1 reports vars=0x18 with `n`
+ * at 0x10($sp) and `mode` at 0x18($sp).
+ *
+ * `if (D_801E766A == 0) { ... } else { D_801E766A--; }` is that way round.
+ * The natural `if (!= 0) decrement; else ...` lays the decrement arm inline
+ * where the ROM has it last: 184/212 against 212/212, the whole difference
+ * being `bnez` for `beqz` at 0x80128574 and 28 words of downstream layout.
+ *
+ * `mode = 6` genuinely appears twice. Both stores are in the ROM -- one in
+ * the first branch's delay slot at 0x801282DC and one at 0x801284E0 -- and
+ * the first is dead on every path but cannot be deleted because `mode`'s
+ * address escapes to func_8010F9C0.
+ *
+ * D_801FAA92[D_80202218] is written out at each use rather than cached in a
+ * local: that is what re-loads D_80202218 and re-computes the 400x index
+ * after the `mode = 4` store, which is what the ROM does. */
+void func_801282BC(void) {
+    s32 mode;
+
+    mode = 6;
+    if (D_801E747C == 0) {
+        D_80201004 = 0;
+        D_802004E0 = 0;
+        func_8014A9D8();
+        func_80188F90();
+        func_80188FB4();
+        func_801A6820();
+        func_8014ABEC();
+        func_8015C758();
+        func_801A8E30();
+        func_801B4010();
+        func_8018A9D0();
+        func_80179EAC();
+        func_801B9140();
+        func_80179EAC();
+        func_8018E6F8();
+        func_8018E5F0();
+        func_8018B3D8();
+        func_8012ACC0();
+        func_8018B3B8();
+        func_801BAF6C();
+        func_801B87C4();
+        func_801B7B40();
+        func_801779F0();
+        func_8014A9FC();
+        D_8028FAC8 = &D_801ED3C4;
+        func_8011D88C(1);
+        D_801ED400.enable = 0;
+        func_8014D548();
+    }
+    if (D_802004E0 >= 0x1A) {
+        func_80155AE4("u3dtg");
+    }
+    func_80125040();
+    if (D_801E747C == 0) {
+        D_801E7668 = D_801EC7DE;
+        D_801EC7E0 = 0x2D;
+        D_801EC7DE = 0x2D;
+        D_801ED400.r = 0x82;
+        D_801ED400.g = 0x82;
+        D_801ED400.b = 0xC8;
+        D_801ED400.enable = 1;
+        D_801EC7DA = 0x9C4;
+        func_8014F510(0);
+        drainSceneList();
+        func_8014D548();
+        func_80145680(1);
+    }
+    D_801E747C = D_801E747C + 1;
+    if (D_801EC7D8 == 0) {
+        mode = 6;
+        if (D_801FAA92[D_80202218].unk34 != 0 || D_801FAA92[D_80202218].unk35 != 0 ||
+            D_801FAA92[D_80202218].unk37 != 0) {
+            mode = 4;
+        }
+        if (D_801FAA92[D_80202218].unk36 != 0) {
+            mode = 5;
+        }
+        if (D_801E766A == 0) {
+            if (D_801FAA92[D_80202218].stick != 0) {
+                if (abs(D_801FAA92[D_80202218].stick) >= 0x29) {
+                    D_801E766A = 2;
+                }
+                if (D_801FAA92[D_80202218].stick >= 0x29) {
+                    mode = 1;
+                } else if (D_801FAA92[D_80202218].stick < -0x28) {
+                    mode = 0;
+                }
+            }
+        } else {
+            D_801E766A = D_801E766A - 1;
+        }
+        func_8010F9C0(&mode);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012860C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128D34.s")
+/* A gate on the currently selected save slot. The single result variable is
+ * the ROM's own shape, not a convenience: $a2 is zeroed once in the delay
+ * slot of the first branch, every failure path reaches one `jr $ra` /
+ * `addu $v0,$a2,$zero`, and the two success points only set $a2 to 1. The
+ * 0x1C stride appears as the ((i << 3) - i) << 2 that src/code_80132940.c
+ * already proved for this array. */
+s32 func_80128D34(void) {
+    s32 ret;
+    s32 shift;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128DF8.s")
+    ret = 0;
+    if (D_80297BEC & 0x2000000) {
+        ret = 1;
+    } else if (D_801EAA44[D_801EAB24].unk11 != 0) {
+        shift = (D_801E7530[0].unk03 - 1) * 5;
+        if ((D_801EAA44[D_801EAB24].unk04 >> (shift + 4)) & 1) {
+            ret = 1;
+        } else if (((D_801EAA44[D_801EAB24].unk08 >> shift) & 1) &&
+                   ((D_801EAA44[D_801EAB24].unk08 >> (shift + 1)) & 1) &&
+                   ((D_801EAA44[D_801EAB24].unk08 >> (shift + 2)) & 1)) {
+            ret = 1;
+        }
+    }
+    return ret;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128F0C.s")
+/* Ends a run. `(f32)D_80290198` is an explicit cast: the ROM does cvt.s.w
+ * then cvt.d.s, where `int / double` would be a single cvt.d.w. The two
+ * divisors really are typed differently -- div.d against the 60Hz frame time
+ * and div.s against 20.0f -- so one is a double literal and the other an
+ * f32. The single `swc1` at the merge is jump.c cross-jumping the two arms'
+ * identical two-word tails, so the if/else with a store per arm is right and
+ * a ternary is not needed. `|= 2` and `|= 3` are indistinguishable here,
+ * since combine folds (x|1)|2 to ori x,3. */
+void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
+    if ((D_801E7584[0] & 1) == 0 || arg0 == 15) {
+        D_801E7584[0] |= 1;
+        if (arg2 != 0) {
+            D_801E7584[0] |= 2;
+        }
+        D_801E7541 = arg0;
+        if (D_801E753E == 0) {
+            func_8014D4D0();
+        }
+        D_801E746C = 0;
+        if (D_80000300 == 0) {
+            D_801F94CC = (f32)D_80290198 / 16.666666666666668;
+        } else {
+            D_801F94CC = (f32)D_80290198 / 20.0f;
+        }
+        if (arg1 != 0) {
+            D_801EC7D2 = 1;
+        }
+        if (arg0 == 15) {
+            func_8012A77C(D_80290188[0]);
+        }
+    }
+}
+
+/* The single result variable is required, not cosmetic: the ROM initialises
+ * $a1 with `addu $a1,$zero,$zero` in the first branch's delay slot and
+ * returns it with `addu $v0,$a1,$zero`. Spelled with `return 1` / `return 0`
+ * the same logic scores 18/26 -- it puts the constant in $v0 at each exit and
+ * emits `bnez` with a bare nop where the ROM has `bnel`. The six constants
+ * are far enough apart that fold's build_range_check finds nothing to merge,
+ * which is why one `||` chain survives here as six separate compares. */
+s32 func_80128F0C(void) {
+    s32 ret = 0;
+
+    if (D_801E7530[0].unk01 == 0xE || D_801E7530[0].unk01 == 0x13 || D_801E7530[0].unk01 == 0x18 ||
+        D_801E7530[0].unk01 == 0x1D || D_801E7530[0].unk01 == 0x22 || D_801E7530[0].unk01 == 0x29) {
+        ret = 1;
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128F74.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80129AFC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A738.s")
+/* Paints one RGB triple into all four bytes-of-4 slots of a quad. The two
+ * induction variables in the ROM -- one at the base and one at base+2, which
+ * serves p[2] at 0 and p[1] at -1 -- are loop.c combining the p+1 giv into
+ * the p+2 one, not two source pointers. */
+void func_8012A738(u8 r, u8 g, u8 b) {
+    u8 *p;
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A77C.s")
+    p = D_8028D7E8.unkC8->unk0C->unk14->unk18;
+    for (i = 0; i < 4; i++) {
+        p[0] = r;
+        p[1] = g;
+        p[2] = b;
+        p += 4;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A850.s")
+/* Inserts a run into the high-score table. Three things are read off the ROM
+ * rather than chosen:
+ *
+ * The struct assignment in the shift loop is `lw 0 / lw 4 / sw 0 / sw 4` with
+ * both pointers stepping -8, which a byte-blob spelling cannot produce.
+ *
+ * `rank`'s sentinel is 7 and the guard is `<`, not `!=`: the ROM has
+ * `slti $v0,$t1,0x7`, where a `!=` test would load 7 into a register and
+ * `bne`. The shift loop starts at 5, not 6 -- $t0 is base+0x28 and $a3 is
+ * base+0x20 -- so the sixth record is the one discarded, and the `rank < 5`
+ * test is cc1's rotation of the loop's own first `i > rank`, not a source
+ * condition.
+ *
+ * `i` is reused for both loops: the ROM puts the search counter and the shift
+ * counter in the same $a2. A separate second counter changes the allocation. */
+void func_8012A77C(s32 score) {
+    s32 i;
+    s32 rank = 7;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012ABFC.s")
+    for (i = 0; i < 6; i++) {
+        if (score >= D_801EA9E4[i].score) {
+            rank = i;
+            break;
+        }
+    }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012AC54.s")
+    if (rank < 7) {
+        for (i = 5; i > rank; i--) {
+            D_801EA9E4[i] = D_801EA9E4[i - 1];
+        }
+        D_801EA9E4[rank].score = score;
+        sprintf(D_801EA9E4[rank].name, D_801FA9A8);
+        func_80132B5C();
+        func_80132DA8();
+    }
+}
+
+/* Re-scales every live sound's volume by the master level. The block appears
+ * ten times in the ROM, verbatim, and it CANNOT be a helper taking a
+ * SfxSlot *: `static __inline void f(SfxSlot *s)` comes out the right length
+ * and matches all four pointer-based sites, but on the two array-based loops
+ * the inlined address temp survives -- two givs plus the symbol hoisted into
+ * a callee-saved register, and a 0x38 frame where the ROM has 0x30 -- for
+ * 10/235. The ROM has one giv holding the byte offset and two independent
+ * symbolic accesses, which is what direct field access gives. So the original
+ * either wrote the ten blocks out or used a macro; the two are byte-identical
+ * here, so this choice carries no claim.
+ *
+ * `mult` / `mflo` / `bltzl +1` / `addiu 0x7FFF` / `sra 15` is `/ 0x8000`, not
+ * `>> 15`: a shift is a bare `sra`, while the bltzl-guarded bias is
+ * expand_divmod's signed-divide-by-2^k. */
+#define RESCALE_SFX(s)                                                  \
+    if ((s).handle != 0 && (s).vol > 0) {                               \
+        func_801C0C70((s).handle, (s).vol * D_801E765A / 0x8000);       \
+    }
+
+/* The last loop reuses `i` rather than declaring a third counter. That is the
+ * ROM's own allocation: with a separate `k` it lands in the previous loop's
+ * register, reorg then steals the sentinel `addu` from the fall-through and
+ * emits a plain `beq` where the ROM has `beql` with the counter init in the
+ * annulled slot -- 165/235. Reusing `i` puts it back and closes the
+ * function. */
+void func_8012A850(void) {
+    NodeO *o;
+    NodeN *n;
+    NodeM *m;
+    Plat *plat;
+    s32 i;
+    s32 j;
+
+    for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = o->prev) {
+        RESCALE_SFX(o->sfx);
+    }
+    for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
+        RESCALE_SFX(plat->sfx);
+        if (plat->unk2C != NULL) {
+            RESCALE_SFX(plat->unk2C->sfx);
+        }
+        if (plat->unk28 != NULL) {
+            RESCALE_SFX(plat->unk28->sfx);
+        }
+        if (plat->unk3C != NULL) {
+            RESCALE_SFX(plat->unk3C->sfx);
+        }
+    }
+    for (i = 0; i < D_801F0198; i++) {
+        for (j = 0; j < 2; j++) {
+            RESCALE_SFX(D_802996E8[i].sfx[j]);
+        }
+    }
+    for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {
+        RESCALE_SFX(n->sfx);
+    }
+    for (m = D_8029F210.sentinel.prev; m != &D_8029F210.sentinel; m = m->prev) {
+        RESCALE_SFX(m->sfx);
+    }
+    for (i = 0; i < 2; i++) {
+        RESCALE_SFX(D_8029014C[i]);
+        RESCALE_SFX(D_8029F58C[i]);
+    }
+}
+
+/* Records 1 through 6 only -- the giv starts at 0x18, one record in. */
+s32 func_8012ABFC(s32 v) {
+    s32 i;
+
+    for (i = 1; i < 7; i++) {
+        if (v >= D_801E7392[i].lo && v <= D_801E7392[i].hi) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Both the `level == 10` test and the D_801E693C load are loop-invariant and
+ * both stay inside the loop in the ROM. The load is not hoisted because a
+ * conditional exit precedes it, so loop.c cannot prove it executes on every
+ * iteration; only the invariant 0x38 index arithmetic (spelled
+ * ((level << 3) - level) << 3) is moved above the loop. */
+s32 func_8012AC54(s32 level) {
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        if (level == 10) {
+            return 1;
+        }
+        if ((D_801EAA44[i].unk04 >> D_801E693C[level].unk00) & 1) {
+            return 1;
+        }
+    }
+    return 0;
+}

@@ -9,11 +9,11 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**16.55% of code decompiled to C**, byte-for-byte identical to the original ROM.
+**17.95% of code decompiled to C**, byte-for-byte identical to the original ROM.
 
 ```
-decompiled (C)    166,384 B   16.55%
-remaining (asm)   838,864 B   83.45%
+decompiled (C)    180,416 B   17.95%
+remaining (asm)   824,832 B   82.05%
 code total      1,005,248 B
                                     (+ 7,383,360 B of raw assets, excluded below)
 ```
@@ -22,9 +22,9 @@ code total      1,005,248 B
 |---|---|
 | source files | 158 |
 | of those, complete (no assembly left) | 101 |
-| functions still in assembly | 545 |
+| functions still in assembly | 512 |
 | object boundaries proved | 138 |
-| preserved near-miss candidates | 56 |
+| preserved near-miss candidates | 58 |
 
 Run `make progress` for live numbers.
 
@@ -61,7 +61,7 @@ declaring a scalar as a one-element array to flip an aliasing flag, declaring on
 struct field as a separate global, inventing an aggregate to host a member whose
 base the ROM does not reveal.
 
-**Ten byte-exact candidates have been rejected under rule 2.** The ruling test is
+**Eleven byte-exact candidates have been rejected under rule 2**, and two already-landed constructs were later found in violation and removed. The ruling test is
 whether the ROM's code generation *requires* the construct, shown by excluding
 the alternative mechanism — not whether adding it improves the score. A rejected
 candidate is preserved with its diagnosis rather than deleted.

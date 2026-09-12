@@ -850,3 +850,88 @@ D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
 // function's, which emits a plain ".section .rodata" and keeps the bytes in
 // address order. jtbl_8010B238 in run 45 does NOT hit it, and the difference is
 // not alignment -- both tables are 8-aligned.
+
+// src/code_8011C7F0.c -- the six literals in rodata run 9 that more than one
+// function in the object references. splat cannot attribute a shared literal
+// to a function on its own, so with the run migrated it emitted none of them
+// and the link failed on an undefined D_8010127C.
+//
+// The owner is not a guess and does not rest on the score. Two independent
+// facts agree on every one of the six: cc1 pools a constant into the chunk of
+// the FIRST function that uses it, and the owner named here is the first
+// referencing function in text order in all six cases; and each of these
+// addresses falls inside (D_801010C0, D_801012B0, D_801012C0) or exactly at
+// the head of (D_8010127C) a run of literals that the same function
+// references EXCLUSIVELY. 367 of the run's 373 referenced symbols have a
+// single referencing function and need nothing here.
+D_801010C0 = 0x801010C0; // function_owner:func_8011E51C
+D_801010E8 = 0x801010E8; // function_owner:func_8011EAB8
+D_801010F0 = 0x801010F0; // function_owner:func_8011EAB8
+D_8010127C = 0x8010127C; // function_owner:func_80120D18
+D_801012B0 = 0x801012B0; // function_owner:func_80120D18
+D_801012C0 = 0x801012C0; // function_owner:func_80120D18
+// The seven literals in run 9 that splat's rodata migration leaves behind for
+// a different reason: it migrates floats, doubles and jump tables into the
+// referencing function's own .s but not strings, and not a word it has not
+// typed. Each of these is referenced by exactly ONE function, so there is no
+// ownership question -- naming the owner just puts the bytes in that
+// function's chunk, at their own address, which is where the original
+// assembler pooled them. Carrying them as standalone GLOBAL_ASM units instead
+// puts the whole unit AHEAD of the function's chunk, which is wrong for any
+// literal whose address falls inside it: D_801011B4 sits between
+// func_8011FF40's own D_80101148 and D_801011C8, and the standalone form
+// inserted a four-byte pad at 0x80101148 and shifted 109 bytes of strings.
+D_8010107C = 0x8010107C; // function_owner:func_8011DF60
+D_801010DC = 0x801010DC; // function_owner:func_8011EAB8
+D_801011B4 = 0x801011B4; // function_owner:func_8011FF40
+D_801013BC = 0x801013BC; // function_owner:func_80121FF4
+D_80101658 = 0x80101658; // function_owner:func_8012643C
+// The four zero bytes padding the string at 0x80101658 out to 0x80101664,
+// where the period assembler pooled a 0.9 double. spimdisasm cuts the string
+// at 8 bytes and assumes the double starts on the next 8-byte boundary, so it
+// spells the load as %lo(D_80101660 + 0x4) and needs a symbol here that
+// nothing references directly. A double at 4 mod 8 is itself the tell that
+// the ASSEMBLER pooled the constant, since cc1 always 8-aligns its own.
+D_80101660 = 0x80101660; // function_owner:func_8012643C
+D_80101728 = 0x80101728; // function_owner:func_8012860C
+
+// src/code_8011C7F0.c -- the (0.0, 600.0, 900.0) vector at 0x801E7630 that
+// func_8012519C hands to func_801490AC. splat emits no label here because
+// nothing relocates against the base: the ROM materialises %lo(D_801E7634),
+// the vector.y member, and derives the base as $s0 - 4. Declaring it lets the
+// source name the object it plainly is, and %lo(D_801E7630 + 4) assembles
+// identically to %lo(D_801E7634), so no byte moves. It is a separate object
+// from the bare f32 at 0x801E762C, which func_80125040 reaches with the fully
+// symbolic form at all six of its references.
+D_801E7630 = 0x801E7630;
+
+// src/code_8011C7F0.c -- the period assembler pooled three consecutive
+// doubles in run 9 at 4 mod 8 (0x8010177C, 0x80101784, 0x8010178C), and
+// spimdisasm force-8-aligns a double, so it invented two bogus ones that each
+// straddle two real constants: D_80101780 = "9999999A 3F847AE1" is the low
+// half of the first plus the high half of 0.01, and D_80101788 =
+// "47AE147B 4030AAAA" is the low half of 0.01 plus the high half of
+// 16.666666666666668. That misattribution puts the four bytes at 0x8010178C
+// -- which belong to func_80128DF8 -- inside func_8012860C.s, so the two
+// cannot both emit them. Typing the halves as f32 words stops spimdisasm
+// forming a double and stops it writing the .align 3, which is the remedy
+// MATCHING_GUIDE prescribes for a 4 mod 8 block.
+D_80101780 = 0x80101780; // type:f32 size:4
+D_80101784 = 0x80101784; // type:f32 size:4
+D_80101788 = 0x80101788; // type:f32 size:4
+D_8010178C = 0x8010178C; // type:f32 size:4
+
+// src/code_8011C7F0.c -- the key-repeat timer byte at 0x801E7599, beside the
+// menu index at 0x801E7598. The ROM reaches it as %lo(D_801E7598 + 1), so
+// splat never made a label, but the two are independent state: func_8011DF60
+// tests the index for equality and counts the timer down. %lo(D_801E7599) and
+// %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
+D_801E7599 = 0x801E7599;
+
+// src/code_8011C7F0.c -- the one Src record func_80120A90 fills in and hands
+// to both fade actors display lists. It sits inside splat s 0x14-byte bss
+// blob at 0x80297910 with no label of its own, because the ROM reaches its
+// members as %lo(D_80297910 + k). %lo(D_80297918) assembles identically, so
+// naming it moves no byte; the 0x24-byte record then runs to 0x8029793C,
+// which is exactly the next label splat already emits.
+D_80297918 = 0x80297918;

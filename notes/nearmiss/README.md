@@ -29,6 +29,9 @@ score is only a lower bound.
 | `func_801963AC` | `code_80191120.c` | 6/65 | **62/65** | 3 | -2 | residual is ONE duplicated global load; see the file header |
 | `func_801A02A0` | `code_8019A990.c` | 89/105 | **101/105** | 4 | exact | residual is ONE basic block's schedule; multiset and length correct |
 | `func_80193B14` | `code_80191120.c` | 1/70 | **53/70** | 17 | -4 | residual is ONE extra pointer pseudo (an inlined parameter); see the file header |
+
+| `func_8011E51C` | `code_8011C7F0.c` | 63/359 | **331/359** | 28 | +6 | one missing live value, see the file |
+| `func_801230A8` | `code_8011C7F0.c` | 86/283 | **279/283** | 4 | -1 | source believed complete; blocked by a fixup_asm hazard-gap bug, see the file |
 | `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
