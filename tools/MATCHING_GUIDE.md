@@ -709,7 +709,13 @@ correct this section and re-test the two functions below.
    `INSN_LUID(y) - INSN_LUID(x)`, a stable descending sort, so the scheduler
    **preserves generation order and offers no freedom**.
 
-(2) and (3) agree with each other and contradict (1). But (3) as stated cannot
+4. *(from `func_80189908`)* sched1 breaks a priority tie by **largest**
+   `INSN_LUID` and takes `ready[0]`, scheduling bottom-up, so on a tie chain it
+   reproduces generation order exactly. Practical test: **diff `.flow` against
+   `.sched`; if they are equal, your diff is a generation-order fact, not a
+   scheduling one.**
+
+(2), (3) and (4) agree with each other and contradict (1). But (3) as stated cannot
 be complete, because a measured experiment on `func_80142A10` contradicts it:
 with the two statements swapped, the pre-sched RTL order is `f22, f20, f0` and
 the **emitted** order is `f0, f22, f20`. sched1 demonstrably reordered against
@@ -727,6 +733,37 @@ is a hypothesis, not a result.
 - Every "intractable scheduler tie" verdict in this file is suspect.
   `func_801CB5DC` was called a sched1 tie-break and then **matched 108/108**
   once someone checked — the tie was a generation-order difference all along.
+
+**An array reference can never materialise its base before the index.**
+`expand_expr`'s `both_summands` unconditionally puts the multiplication first
+and the constant last, and `force_operand` then expands operand 0 before
+forcing operand 1 — so a symbol's `lui`/`addiu` always lands immediately before
+the `addu`. **A base register born earlier than the index expansion is the
+surviving trace of a pointer local.** The two forms can also coexist: with a
+pointer used for a field at offset 0 and the array symbol for a field at offset
+K, cse rewrites `sym+K` against the base register as an `addiu`, giving two row
+addresses; spelling both through the pointer collapses them to one.
+
+Be careful what you conclude from that. On `func_80189E78` it is *true* that
+the ROM needs two distinct row addresses and that no uniform spelling produces
+them — and the asymmetric spelling that does was **rejected** (see
+`notes/nearmiss/func_80189E78_118of118_INADMISSIBLE.c`). When no uniform
+spelling reaches the ROM, the recovered **structure** is wrong; that is a
+finding about the source, not a licence to mix spellings.
+
+**A pointer to an array element survives cse only while its rtx differs from
+the MEM address form.** `&n->uv[i]` folds to `n + (i*4 + 0x3C)` and survives;
+every written-out spelling — `(u8 *)n + i*4 + 0x3C`, `(f32 *)((f32 *)n + i) + 15`
+— folds to `(n + i*4) + 0x3C`, matches the MEM address exactly, and cse deletes
+the pointer outright. **This qualifies the "written-out integer arithmetic
+keeps the constant outermost" entry elsewhere in this file**: that entry is
+right about the tree and wrong as a recipe here, because it is exactly that
+tree which makes the pointer disappear. Which one you want depends on whether
+you need the pointer to survive.
+
+**A hoisted load that fills an FP hazard slot means the source read the value
+above the branch.** gcc 2.7 has no gcse, so it can never have hoisted the load
+itself — if the ROM loads once where you load per-arm, the original had a temp.
 
 ### More expression-level levers
 
