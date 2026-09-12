@@ -29,6 +29,67 @@
  */
 #include "common.h"
 
+typedef struct Tile Tile;
+
+/* Fog, Sprite, ObjB, ObjC and ListC are the layouts src/code_801425D0.c and
+ * src/code_8014A5C0.c already recovered and match against; only the members
+ * this object actually reaches are named here, the rest is padding at the
+ * established offsets. Contradicting a sibling's layout is not an option, so
+ * these are copied rather than re-derived. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+typedef struct Sprite {
+    /* 0x00 */ u8    pad00[0x34];
+    /* 0x34 */ Tile *unk34;
+    /* 0x38 */ u8    pad38[0xC];
+} Sprite; /* 0x44 */
+
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ u8     pad04[0x20];
+    /* 0x24 */ Tile  *unk24;
+    /* 0x28 */ Sprite unk28;
+    /* 0x6C */ u8     pad6C[8];
+} ObjB; /* 0x74 */
+
+typedef struct ObjC {
+    /* 0x00 */ struct ObjC *next;
+    /* 0x04 */ u8 pad04[0x6C];
+} ObjC; /* 0x70 */
+
+typedef struct ListC {
+    /* 0x00 */ ObjC head;
+    /* 0x70 */ s32  count;
+} ListC;
+
+extern ListC D_8028F350;
+extern Fog   D_801ED400;
+extern s16   D_801E753C;
+
+/* Unlinks the node, destroys its payload and frees it. Declared `void *` here
+ * exactly as src/code_8014A5C0.c declares it, because this object passes it
+ * two different pointer-to-pointer types. */
+void func_80141720(void *p);
+/* Resets D_8028F350 to an empty circular list; decompiled and byte-exact in
+ * src/code_8014A5C0.c. */
+void func_8014A9FC(void);
+/* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
+ * object calls. */
+void func_8014AAB8(ObjB *node);
+void func_801C0A2C(s32 arg0, s32 arg1);
+s32  func_801C0B00(s32 arg0);
+
+/* Defined further down this same object. */
+void func_8011C810(void);
+void func_8011CD50(s32 arg0);
+
 /* Widths read off the opcodes at every reference in the ROM, not guessed:
  * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
  * D_802901E0 only by `lw`/`sw` (7 references). */
@@ -45,9 +106,27 @@ extern s8 D_801E7531;
  * parameter cannot be narrower than the sign-extended value. */
 void func_8011FF40(s32 level);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C7F0.s")
+void func_8011C7F0(void) {
+    func_8011C810();
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C810.s")
+/* Drains D_8028F350 and re-heads it. `next` has to be read before the node is
+ * freed, and `n` is the object's only address-taken local: it lands at
+ * frame-vars offset 0 (0x10($sp), immediately above the four-word outgoing
+ * argument area), which is why its address is rematerialised as
+ * `addiu $a0,$sp,0x10` rather than being kept in a callee-saved register --
+ * for an object at vars+0 expand_expr's ADDR_EXPR case returns the bare
+ * virtual-stack-vars REG and no pseudo is ever allocated. */
+void func_8011C810(void) {
+    ObjC *n;
+    ObjC *next;
+
+    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+        next = n->next;
+        func_80141720(&n);
+    }
+    func_8014A9FC();
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C870.s")
 
@@ -55,7 +134,18 @@ void func_8011FF40(s32 level);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CAF8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CCF0.s")
+/* The chained assignment is the ROM's own store order, not a choice: cc1
+ * evaluates `a = b = c = 0` right to left, so the three `sb $zero` come out at
+ * +2, +1, +0, which is what the ROM has. Three separate statements in source
+ * order would emit r, g, b. */
+void func_8011CCF0(void) {
+    D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+    D_801E753C = 300;
+    func_801C0A2C(1, 1);
+    while (func_801C0B00(1) != 0) {
+    }
+    func_8011CD50(1);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CD50.s")
 
@@ -83,7 +173,13 @@ void func_8011FD64(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FE48.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FF08.s")
+/* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
+ * Tile * at 0x34 -- so this drops the sprite's tile and then the node's. */
+void func_8011FF08(ObjB *node) {
+    func_8014AAB8(node);
+    func_80141720(&node->unk28.unk34);
+    func_80141720(&node->unk24);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FF40.s")
 
