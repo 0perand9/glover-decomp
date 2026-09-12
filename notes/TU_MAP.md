@@ -112,8 +112,55 @@ instead of `src/code_801CC0D0.c`.
 
 In rodata order the run of names reads `env.c`, `reverb.c`, `save.c`,
 `synthesizer.c`, `sprite.c`, `sprawdma.c`, `sirawread.c`, `sirawwrite.c`,
-`sirawdma.c`, `pirawread.c` — the SDK audio and PI/SI libraries. Grep the
-rodata for `\bEX\0` to enumerate them.
+`sirawdma.c`, `pirawread.c`, `epirawread.c` — the SDK audio and PI/SI
+libraries. Grep the rodata for `\bEX\0` to enumerate them.
+
+> **Do not carry the stamp rule's run arithmetic over to the names.** I wrote
+> this section by analogy with the stamps and the analogy does not hold.
+> `[name, next name)` is **not** a rodata run: an object that never calls
+> `assert()` emits no name, so unnamed rodata sits between named runs.
+> `env.c`'s name is at `0x8010C480` but its run *ends* at `0x8010C4F0`, well
+> before `reverb.c`'s name at `0x8010C5B0` — the gap is two objects that never
+> assert. Treating name-to-name as a run **over-claims rodata ownership**,
+> which is exactly the error that makes a function's correct spelling
+> unreachable. A name tells you an object *starts at or before* it and what it
+> is called. It does not bound the run.
+
+## Fifth oracle: the inter-section rodata padding is not zeroed
+
+Rodata section starts in the library region are 16-aligned, and the padding
+between sections holds **stale linker-buffer text** rather than zeros —
+`"lein"` after `save.c`'s name at `0x8010C61C`, `"_p__winminor"` after
+`sirawwrite.c`'s at `0x8010C6C4`, `"therr\0___thr +-#0"` after
+`epirawread.c`'s at `0x8010C724`. This is the rodata analogue of the SN
+`.text` records, and it is positive evidence of a section end.
+
+Combined with 16-alignment it settles boundaries the other oracles cannot: a
+function whose constants are 8- but not 16-aligned cannot begin a section, so
+the function belongs to the object before it. That is what fixed `env.c`'s
+upper boundary.
+
+## The padding oracle's blind spot, quantified
+
+A `.text` pad exists only when the previous object's last function does **not**
+end on a 16-byte boundary. When it happens to end aligned there is no pad, and
+the next object's start is indistinguishable from an interior function. Call
+that a *flush boundary*.
+
+Counting all 74 function starts in `0x801CE2F0`–`0x801D2000`: **43** preceded
+by a real pad, **13** at non-16-aligned addresses (certainly interior), and
+**18** 16-aligned but unpadded. If every padded start is a section start there
+are about 57 sections, so roughly 14 of those 18 must also be section starts —
+each flush boundary is about **78% likely** to be real, and about 4 of the 18
+are interior.
+
+So: a pad is proof, a flush boundary is a 78% bet. Seven of the nine SDK
+carves rest on at least one flush boundary, and each is named in `glover.yaml`
+as the weakest claim of its carve. **State which of your boundaries is a flush
+boundary when you carve one** — a later contradiction should send someone
+straight to it rather than to a re-derivation.
+
+
 
 ## Fourth oracle for the library region: alignment padding
 

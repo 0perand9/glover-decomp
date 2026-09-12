@@ -1,8 +1,10 @@
-# `func_801835F4` — 1118/1160 instructions correct, six address-hoist sites short
+# `func_801835F4` — 1125/1160 instructions correct, four cse-merge sites short
 
 `src/code_80181A40.c`, `-O2 -G0`, 1160 instructions (0x1220 bytes). The
 largest remaining function in the project. Candidate:
-`func_801835F4_1118of1160_aligned.c`.
+`func_801835F4_1125of1160_aligned.c` (all-admissible), plus
+`func_801835F4_1131of1160_shared_const_VARIANT.c` which scores 6 higher by a
+means whose admissibility needs a ruling -- see "Second session" below.
 
 `tools/try_match.sh` reports **47/1160**, which is misleading: the positional
 score collapses because the earliest of six ±1-word shifts is at instruction
@@ -122,3 +124,171 @@ independently suggests one multi-byte object.
 It was **not** landed here, because on its own it changes no bytes and neither
 function that wants it is byte-exact yet. It is a decision for whoever lands
 one of them.
+
+---
+
+# Second session: 1118 -> 1125 (1131 with one contested edit)
+
+Two of the six sites closed, plus a register-rename group that was not one of
+the six. Method was the `-da` dumps and two micro tests, not spelling sweeps.
+Scores below are *aligned-exact* against the ROM window; the harness's
+positional score is still meaningless for this function.
+
+## Closed
+
+### Site 6, `80183E90` -- the `D_80297C20` increment. CLOSED.
+
+ROM `addiu $a1,$a1,0x1` (in place, `n` dead); ours was `addiu $v0,$a1,0x1`,
+which also pushed the `ch->unk3C` reload from `$v0` to `$v1`. Four words.
+
+`.lreg` gives the answer in one line:
+
+    Register 88 used 6 times across 23 insns; dies in 2 places; 2 bytes; GR_REGS
+
+Register 88 is the `s16 n` local, and the candidate reused it for *both* the
+`sp28[0]` value in case 0xBB and the `D_80297C20` counter in case 0xBF. That
+makes it live in more than one basic block, so local-alloc treats it as a
+non-local quantity (`reg_qty == -1`) and `combine_regs` is never offered the
+chance to fold the increment's fresh destination (register 414, `in 2`) into
+it. **Declaring a separate `s16 m` for the case-0xBF counter** makes it a
+local quantity, `combine_regs` fires, and all four words fall -- *and* the
+`lhu`+`sll`/`sra` load form is preserved, which the two obvious statement
+reorderings both destroy (increment before the pointer store: 1079; increment
+after the three zero stores: 1088, which reverts to a single `lh`).
+
+This is the exact inverse of the `func_80144AF8` lesson in
+`MATCHING_GUIDE.md` ("reusing a counter already live in an enclosing loop
+closed 26 words"). Both are the same rule seen from opposite sides: **what
+matters is whether the pseudo is confined to one basic block**, because that
+is what decides whether local-alloc or global-alloc owns it, and only
+local-alloc combines. Sharing a local across two `switch` arms is the cheapest
+way to accidentally promote it.
+
+### Bonus: `80183800`/`80183810`/`80183824` -- `$a0` vs `$a1`. CLOSED.
+
+Three words, not in the original six. They fell out of the same edit: with the
+counter split off, case 0xBB's `n` is block-local and takes `$a0` where the
+shared pseudo had been forced to `$a1`. In the ROM these really are two
+different registers (`$a0` in case 0xBB, `$a1` in case 0xBF), which is
+independent confirmation that the original had two variables.
+
+### Site 5, `80183860`/`801838E4` -- the `0xFF` constant. CLOSED, with a caveat.
+
+ROM holds `0xFF` in `$s1` across `jal func_801B7BD0` *and across the merge
+label* at `.L801838A8`, five uses of one register. Ours rematerialised it
+(`addiu $a0,$zero,0xFF` before, `addiu $v0,$zero,0xFF` after): six words.
+
+A micro test settles the mechanism exactly. Four shapes, one `sb` of `0xFF`
+before an `if`, four after:
+
+| shape | result |
+|---|---|
+| `if (c) { p->f = K; }` -- simple if, no jump inside | **one** `li 255`, shared in `$17` |
+| `if (p->f == K) return 1;` -- single test, body falls through | **one** `li 255` |
+| `if (A[i] == 0) { if (p->f == K) return 1; }` | **two** `li 255` |
+| `if (A[i] == 0 && p->f == K) return 1;` | **two** `li 255` |
+
+So `-fcse-skip-blocks` (on at `-O2`) *does* carry cse's table across a block
+the branch skips -- but only when the skipped block is straight-line. Two
+chained conditions put a conditional jump inside it, cse gives up, and the
+constant is rematerialised. The ROM's code at `80183894` has exactly that
+two-branch shape, so **cse cannot be what shares the `0xFF` in the ROM**: the
+value has to be one pseudo from the start, which from C means a variable.
+
+Writing `alpha = 0xFF; tip->unk2C = alpha; ... = alpha;` scores 1131 and is
+byte-correct across all six words. It is committed separately as
+`func_801835F4_1131of1160_shared_const_VARIANT.c` rather than as the main
+candidate, because a local whose only purpose is to hold a literal is close
+enough to "no-op construct to steer the register allocator" that it wants a
+ruling, not a unilateral decision. **Nothing turns on that ruling today** --
+the function cannot be byte-exact while the four sites below stand -- but it
+should be settled before anyone tries to land it, and the *mechanism* is
+proved either way.
+
+## Still open: four sites, all one mechanism, and it is not a spelling
+
+| ROM addr | what |
+|---|---|
+| `801836AC`/`801836F4` | `&sp38` in case 0xBE |
+| `801841C8`/`801841E8` | `&sp38` in case 0x93 |
+| `80183A68`/`80183A84` | `&D_801EFCC0` in case 1 |
+| `80183C98`/`80183D20` | `&D_801ED400` in case 0xA5 |
+
+At each, the ROM computes one address twice; cse1 merges ours into a pseudo
+that then has to live across a call in `$s0`, costing the `addu` copies and
+the register renames. `.rtl` shows expand already makes a fresh pseudo per
+reference (registers 366 and 89 for `D_801ED400`, 114 and 131 for `&sp38`);
+`.cse` shows cse1 deleting the second set and rewriting every use to the
+first pseudo.
+
+Three things were newly ruled out this session:
+
+1. **`-fno-expensive-optimizations` is excluded for the upper half too, on its
+   own evidence.** The previous session excluded it because it changes
+   already-matched functions -- all of which are in the *lower* half of this
+   mis-carved TU, so that argument did not actually cover `func_801835F4` and
+   it was worth re-testing. Compiling the candidate with it gives
+   **1004/1160 at 1204 instructions**: it does de-merge the four `la`s, but it
+   also de-merges the `*pp` load/store fusion (`lw $a1,0($s1)` ...
+   `addiu $a1,$a1,n` ... `sw $a1,0($s1)`) that the ROM has at ~20 sites,
+   adding 44 instructions. The flag is wrong for this function on its own
+   merits, not just by neighbourhood.
+
+2. **No spelling of the same object avoids the merge.** A micro test of five
+   shapes -- `&A`, a sized array, the first field `&A.x`, an extra intervening
+   call, and an element-wise copy instead of a struct assignment -- merges in
+   all five. `move_by_pieces` calls `copy_addr_to_reg` on both operands
+   unconditionally, so a struct assignment always asks for the address in a
+   register; and cse's `COST` makes a pseudo (0) strictly cheaper than a
+   `SYMBOL_REF` (2 insns under `-G0`), so the substitution is always taken.
+
+3. **A call does not break it.** cse's `invalidate_for_call` only drops *hard*
+   registers, so the pseudo survives every `jal` in between. This is why the
+   ROM's form -- first reference straight into `$a0`, which the call then
+   clobbers -- is reachable only if no pseudo is created at the first
+   reference at all.
+
+What that leaves, stated plainly so the next person does not re-derive it:
+
+* For **`&sp38`** the merge looks unreachable. The first BLK local's address
+  is `(reg virtual-stack-vars)` itself, so each use is a plain copy that
+  reload expands independently -- which is exactly why `sp28` at frame offset
+  0 matches with two independent `addiu $a0,$sp,0x28` in case 0x99. `sp38`
+  sits at frame offset 16, so its address is a `PLUS`, `force_operand` makes a
+  pseudo, and cse merges. `sp28` has to be the local at offset 0 (its
+  `lhu 0x28($sp)` ... `lh 0x36($sp)` reads pin it), and the outgoing-argument
+  area is 0x28 bytes because of the two 10-argument calls, which pins
+  `$sp+0x38` to frame offset 16. There is no third ordering.
+
+* For **`&D_801EFCC0`** and **`&D_801ED400`** there *is* a hypothesis, and it
+  is a declaration question rather than a codegen one: the ROM's refusal to
+  merge two references in one cse basic block is only possible if the two are
+  **different symbols** that the linker resolves to the same address -- the
+  memcpy destinations being individual byte/vector globals, and the `Fog *`
+  base and the struct-copy source being a separately-declared object at the
+  same address, which would need an alias in `hardcoded_syms.txt`. Unlike the
+  interior-alias case in `MATCHING_GUIDE.md` there is **no `%lo` offset
+  evidence** here: both spellings assemble to the same bytes, so the only
+  evidence is the cse behaviour itself. **It was deliberately not acted on.**
+  Since `&sp38` cannot be fixed by an alias at all, an alias cannot make this
+  function byte-exact, so there is nothing to gain by guessing and a real
+  precedent to lose.
+
+## Also still open: one word at `80183898`
+
+ROM fills the `bnez` delay slot with `addiu $v0,$zero,0x1F` and uses a plain
+`beq`; we emit `nop`, then the `lh`, then `beql`. GNU `as` under `.set
+reorder` only fills a branch's slot from the *preceding* instruction, and that
+is the `lbu` feeding the branch, so it inserts the `nop`. cc1's own `reorg`
+declined the slot because the first instruction of the fall-through thread is
+`lh $v1,0x18($s0)` -- a MEM read, so `may_trap_p`, which reorg will not
+execute speculatively without annulling. The ROM's fall-through begins with
+the non-trapping `addiu 0x1F` instead, so reorg took it.
+
+So this reduces to generation order inside a three-instruction block: `lh`,
+`li 0x1F`, `beq`. Expand emits the comparison's left operand first and `fold`
+canonicalises the constant to the right, so the load is always first
+(`0x1F == tip->unk18` produces byte-identical output -- measured). sched1
+then *prefers* the load first anyway, since its longer latency gives it the
+higher priority to the block end. Nesting the two `if`s instead of `&&` also
+produces byte-identical output. No lever found.

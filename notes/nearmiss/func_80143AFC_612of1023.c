@@ -57,6 +57,138 @@
  *    sx) finishes it.  Worth 8 of the 14 FPR words; the remaining 6 are the
  *    sx/pz pair at 0x80143B78 and 0x80143DB0/DB8/DD0.
  *
+ * ====================== SESSION 3: THE DEFICIT IS CLOSED ======================
+ *
+ * The 8-instruction deficit is now a DEFINITIVE NEGATIVE RESULT.  Both of the
+ * avenues left by session 2 were run to the ground; the conclusion is that the
+ * ROM's eight `D_80202240` loads are not reachable from admissible C in this
+ * source shape.  Do not spend another session on it.  What follows is the
+ * whole mechanism, so nobody has to re-derive it.
+ *
+ * AVENUE 2 (a table flush / path-length limit in cse.c) IS REFUTED BY SOURCE.
+ * Read gcc-2.7.2.3 cse.c.  A cse "basic block" is computed by
+ * `cse_end_of_basic_block`, whose scan loop is
+ *     while (p && GET_CODE (p) != CODE_LABEL) { ... p = NEXT_INSN (p); }
+ * and the ONLY three things that end it are:
+ *   - any CODE_LABEL (regardless of LABEL_NUSES),
+ *   - a NOTE_INSN_LOOP_END, but only when `after_loop == 0`,
+ *   - a NOTE_INSN_SETJMP.
+ * There is no mid-block hash-table flush anywhere: `max_qty` is
+ * `max (val.nsets * 2, 500) + max_reg` and overrunning it calls `abort ()`,
+ * not a flush (cse_basic_block line ~8566).  The `val.nsets * 2 + next_qty >
+ * max_qty` test at ~8550 governs only whether cse *extends* past a label that
+ * has just become unreferenced.  `PATHLENGTH` (10) caps how many branches a
+ * path may FOLLOW; hitting it does not end the block, it just falls through.
+ *
+ * And the fall-through arm is always in the block.  A conditional jump is
+ * followed only when
+ *     (follow_jumps||skip_blocks) && path_size < PATHLENGTH-1
+ *     && LABEL_NUSES (JUMP_LABEL (p)) == 1
+ *     && the insn before the target label is a BARRIER
+ * but when it IS followed, `cse_main` does not advance `insn`; it re-enters
+ * `cse_end_of_basic_block`, which flips the last TAKEN entry to NOT_TAKEN and
+ * re-walks.  That DFS enumerates every path, so the fall-through arm is CSE'd
+ * with the block-entry table on some pass no matter what.  Confirmed on this
+ * function: the `.cse` dump's own trace prints
+ *     ;; Processing block from 1829 to 2032 / to 2010 / to 1969 / to 1947 /
+ *     ;; to 1899
+ * i.e. one block head (insn 1829 = the matrix-block `D_80202240` load, which
+ * is the join label 0x801445F8) and five path variants covering all five
+ * deleted loads.
+ *
+ * PROVED, and worth knowing generally: a NOTE_INSN_LOOP_END does end cse1's
+ * block and does restore all eight loads -- wrapping the matrix-block
+ * display-list write in `do { ... } while (0)` takes `.cse` from 3 surviving
+ * loads to 8.  It changes NOTHING, because cse2 (`-frerun-cse-after-loop`, on
+ * at -O2) runs with `after_loop == 1`, which disables exactly that break, and
+ * cse2 deletes the same five again (`.cse2` is back to 3).  So any
+ * NOTE-based block break is useless here; only a CODE_LABEL works in both
+ * passes, and the ROM's instruction stream has no branch that could create
+ * one between the matrix push and the `m->unk18` test.  A bare `goto L; L:`
+ * is deleted by jump.c before cse1 and scores exactly 612 again.
+ *
+ * AVENUE 1 (find an invalidating store) IS CLOSED BY AN EXHAUSTIVE GATE.
+ * The cached entry is `(mem:SI (symbol_ref "D_80202240"))`: `in_memory = 1`,
+ * `in_struct = 0`, non-varying address.  `invalidate_memory` drops an entry
+ * only when
+ *     p->in_memory && (all || (nonscalar && p->in_struct)
+ *                          || cse_rtx_addr_varies_p (p->exp))
+ * so for this entry ONLY `writes->all` can do it, and `note_mem_written` sets
+ * `all` in exactly four cases:
+ *   1. a BLKmode store (struct/array assignment) -- any address;
+ *   2. `(mem (scratch))`, i.e. a clobber-everything;
+ *   3. a varying-address store that is neither MEM_IN_STRUCT_P nor
+ *      PLUS-addressed -- i.e. `*p = v` through a scalar pointer at offset 0;
+ *   4. ANY varying-address QImode store, even `p->bytefield = v` and even at a
+ *      PLUS address -- the guard is
+ *        ! ((MEM_IN_STRUCT_P (x) || GET_CODE (XEXP (x,0)) == PLUS)
+ *           && GET_MODE (x) != QImode)
+ *      because ANSI lets char pointers alias anything.  (This one was not in
+ *      the guide and is broadly useful: a single `u8` store through a pointer
+ *      wipes cse's whole memory table.)
+ * A CALL_INSN also invalidates everything, via `invalidate_memory (&everything)`.
+ * The ROM's region 0x801445F8-0x8014465C is 26 instructions and contains
+ * exactly five stores -- `D_80202240`, `gfx->w0`, `D_801EC86C`, `gfx->w1`,
+ * `D_801EC870` -- no call, no `sb`, no block move.  Three are fixed-address
+ * scalars (only `var`, then `invalidate` + `refers_to_mem_p` proves the
+ * symbols disjoint) and two are varying MEM_IN_STRUCT_P SImode struct stores
+ * (`nonscalar` only).  None sets `all`.  And there is no spare instruction to
+ * host a fifth operation: a store that sets `all` costs at least one word, and
+ * the ROM is only 8 words longer than this file, all 8 accounted for below.
+ *
+ * THE SIBLING'S EVIDENCE, RE-CHECKED FROM THE ROM AND STRONGER THAN STATED.
+ * `func_801431AC` (byte-exact on main) at 0x801432F0:
+ *     lui   $a2, %hi(D_80202240)
+ *     lw    $a2, %lo(D_80202240)($a2)   <- ONE load for BOTH sites
+ *     sw    $v0, 0x0($a2)               <- g->w0  = 0xF8000000
+ *     ...
+ *     sw    $a1, 0x8($a2)               <- g2->w0, folded to $a2 + 8
+ *     sw    $v0, 0x4($a2)               <- g->w1
+ * So cse folds `D_80202240` THROUGH the first `++` and across two `Gfx *`
+ * struct stores, exactly as this file's geometry arms do (`addiu $v0,$a1,0x10`).
+ * That kills, independently and from matching code, every spelling that would
+ * make the load reload: `volatile`, `u32 *`, struct member, array element.
+ *
+ * THE LENGTH IS NOW FULLY ACCOUNTED FOR.  Measured, not guessed:
+ *   this file (one shared `gfx` local)                     1015
+ *   ..._611of1023_blockscoped.c (per-site `Gfx *` local)   1010
+ *   blockscoped + one invalidating store (`*(u8 *)m = 3`,  1026
+ *       which costs 2 words)                            => 1024
+ *   minus the seg-16 alpha-clamp +1 (item B below)       => 1023  EXACT
+ * So the ROM's shape is per-site block-scoped `Gfx *` locals -- which is also
+ * literally what the gbi `gDma1p`/`gSPSetGeometryMode` macros expand to
+ * (`{ Gfx *_g = (Gfx *)(pkt); _g->words.w0 = ..; _g->words.w1 = ..; }`) --
+ * plus exactly one operation in the matrix-push region that sets `writes->all`.
+ * The blockscoped file is therefore the more faithful base even though it
+ * scores one word lower (611 vs 612); prefer it for future work.
+ *
+ * WHAT THE PRIZE IS ACTUALLY WORTH.  Segment-aligned scoring (split the
+ * streams at every `jal` so the deficit's misalignment does not propagate past
+ * one segment) gives 620/1023, not ~930.  Per segment, target/matched:
+ *   seg  0 @80143AFC 457  365     seg 10 @80144390  86  37
+ *   seg  6 @801442A4  33   17     seg 14 @80144598  89  16  (deficit)
+ *   seg 11 @801444E8  23   10     seg 15 @801446FC  22   1  (deficit)
+ *   seg 16 @80144754  93   37     seg 19 @80144980  30  12
+ * So the deficit is worth ~94 words (segs 14+15), and the register allocation
+ * is worth ~290 -- the opposite of the previous ranking.  seg 0 alone is 92
+ * words and needs no length fix.  Attack seg 0, seg 10 and seg 16 first.
+ *
+ * ALSO TRIED AND REJECTED THIS SESSION (numerator hoisting, item C1):
+ *   `frac = t - (f32)m->pos[i1].t; dt = ...; if (dt<0) dt=-dt;
+ *    frac = frac/(f32)dt;`                                        594/1023
+ *   same but with `dt` computed first, then the numerator          612/1023
+ *       (identical output to this file -- confirms session 2's note)
+ * Both put the numerator chain in the block, but sched1 orders it
+ * `subu; mtc1; cvt` where the ROM has `mtc1; cvt; sub.s; subu`, and reorg then
+ * fills the branch's delay slot with `sub.s` and uses `bgez` instead of the
+ * ROM's `bltzl` + `negu`.  The ROM's `bltzl` is the tell: a branch-likely with
+ * the TARGET-thread insn in the slot means reorg found nothing before the
+ * branch it could move, i.e. the insn immediately preceding it must be the
+ * `subu` that feeds it.  So the correct source puts the whole numerator chain
+ * before the `subu` AND leaves the `subu` last; neither statement order tried
+ * achieves that.  Read `.sched` for the base and for variant A side by side
+ * before trying more spellings.
+ *
  * ============================ WHAT IS LEFT ============================
  *
  * Segment counts (streams split at `jal` boundaries, target vs this file):

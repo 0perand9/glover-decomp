@@ -34,6 +34,47 @@ authority. Two rules govern what may land:
    register allocator or defeat cse, scalar-as-array to flip aliasing,
    pre-reading constants into locals to move a load.
 
+   **Rulings on cases that came close to the line.** The list above is not
+   self-applying; these are the precedents.
+
+   - **A named local holding a literal, read at more than one site, is
+     allowed.** `u8 alpha = 0xFF; tip->unk2C = alpha; ... = alpha;` in
+     `func_801835F4` is ordinary source: the variable is read, twice, and
+     `0xFF` is an immediate so there is no load being relocated. It was also
+     *required* by the ROM — a four-shape micro test showed
+     `-fcse-skip-blocks` cannot carry the constant across the merge label
+     because a conditional jump sits in the skipped block, so the ROM's single
+     shared register can only come from one pseudo, i.e. a variable in the
+     original. That is a recovery, not a lever.
+   - **The test that separates the two.** Ask whether the ROM's codegen
+     *requires* the construct, demonstrated by excluding the alternative
+     mechanism — not whether adding it improves the score. The same local
+     holding a literal used at **one** site only, added because it scored
+     better, would be inadmissible: there the ROM gives no evidence a variable
+     existed and the construct is indistinguishable from a lever.
+   - **A spelling contradicted by already-matching code is wrong regardless of
+     its score.** This has now settled six questions: `func_8014BE1C`,
+     `func_8014D3AC`, `func_80186420`, `func_80143AFC`'s `u32 *` display list
+     (twice), and `func_80202240`'s declaration. Check any scoring candidate
+     against the byte-exact siblings before reporting it.
+   - **`#line N "file.c"` is allowed; filler lines to reach a line number are
+     not.** The SDK libraries call the IRIX `assert()` macro, so their asserting
+     function bakes in `__FILE__` and `__LINE__`. Our build preprocesses
+     `build/src/X.stripped.c`, so `__FILE__` cannot come out right by itself,
+     and the line number implies ~50 lines of preamble whose content is
+     unrecoverable. A single `#line 51 "sirawread.c"` supplies both — verified
+     through this pipeline: `__FILE__` becomes the string and `__LINE__`
+     becomes `li $6,0x33`. That is admissible because it **records two
+     recovered facts and fabricates nothing**, in the same family as a
+     `#pragma GLOBAL_ASM`. Writing 50 lines of invented declarations to push
+     the assert down to line 51 is **not** admissible: it manufactures content
+     that reads as recovered source, which is the same category error as a
+     dead branch. Comment the directive to say what it records.
+   - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
+     the scalar-as-array trick; it was later matched 73/73 with the plain
+     scalar. Holding the line cost one function's delay and bought a correct
+     one.
+
 ## Where it stands
 
 ```
@@ -287,16 +328,19 @@ tiebreakers, in order of reliability:
   rejected uninitialised-variable `func_80184FC0`. Kept deliberately.
 - `feat/model-load-rest` — 1 commit, documentation only (`9774426`), recording
   that the cluster owns a rodata block. Worth merging with item 2 above.
-- `feat/nearmiss-candidates` — 1 commit, `notes/nearmiss/` only: the candidate
-  C for `func_80142A10` (412/415), `func_80144F0C` (205/211 two ways, plus the
-  201/211 exact-shape one) and `func_8014ED9C` (303/380), with a README giving
-  each score and what is left. Deliberately not merged: none is byte-exact, so
-  none may enter `src/`. It exists because two of these were lost once
-  already — an agent is killed at its session limit and everything in `/tmp`
-  goes with it. **Put a near-miss on this branch rather than in `/tmp`.**
+Near-misses now live in `notes/nearmiss/` **on `main`**, not on a side branch.
+The old `feat/nearmiss-candidates` branch has been folded in and deleted: its
+`func_80144F0C` candidates were superseded when that function matched 211/211,
+its `func_8014ED9C` 303/380 was superseded by the 341/380 on main, and its one
+still-live file, `func_80142A10_412of415.c`, is now on `main` (re-verified at
+412/415 when it was moved). Keeping a live near-miss on a branch nobody
+remembers is a worse failure mode than the `/tmp` loss it was invented to
+prevent.
 
-Everything else is fully merged; the `worktree-agent-*` branches are artifacts
-and can be deleted.
+Everything else is fully merged. Merged `feat/*` and `worktree-agent-*`
+branches are artifacts — delete them as you go rather than at the end; this
+session let 18 branches and 20 worktrees pile up, which made a fully-merged
+tree look like nothing had landed.
 
 ---
 
