@@ -91,6 +91,9 @@
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
+/* 0xA4800018 is the address __osSiDeviceBusy materialises with lui/ori at
+ * 0x801CF4A0, i.e. 0x04800018 through IO_READ's 0xA0000000 or. */
+#define SI_STATUS_REG        0x04800018
 
 #define PIF_RAM_START        0x1FC007C0
 
