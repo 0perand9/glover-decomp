@@ -52,6 +52,31 @@ with no TU at all: `main1f` (235 KB), `main` (185 KB), `main1d` (142 KB).
 Nothing in them can be worked until it is carved, and every carve needs a
 boundary. These candidates are the queue.
 
+
+## What the fill proves about the build host
+
+The debris is not random. Collected across the candidates it reads:
+
+    "INK 4.20"      a LINK 4.20 version banner
+    "idata$4"       .idata$4 -- a PE/COFF import-table section name
+    "D.dll/  "      a DLL filename fragment
+    "_imp_??_"      the PE import-thunk prefix, plus MSVC name mangling
+    "tor@DU?$"      more MSVC mangling (?$, @DU)
+    "tcstok._"      _tcstok, the MSVC CRT TCHAR-macro form of strtok
+    "cspbrk._"      strcspn / strpbrk
+    "len.__im"      ...len next to __imp_
+    "?str" "$bas"   fragments of mangled names
+
+So the tool that laid this fill was a **Windows-hosted linker**, and what
+leaked into its output buffer was pieces of its own executable image: its PE
+import table, the CRT functions it imports, and its version string. That is
+independent corroboration of the oracle -- this content cannot be program
+data, cannot be MIPS code, and cannot be anything but uninitialised buffer, so
+every place it appears is genuinely the end of an object.
+
+It also dates and places the toolchain, which is worth having on the record
+separately from the boundary question.
+
 ## Current snapshot
 
     main  (185424 B, vram 0x8010C920-0x80139D70)  14 candidate(s)
