@@ -16,9 +16,15 @@
  *
  * The address is recomputed from ALSynth+0x34 for each of the four uses --
  * four separate "lw 0x34($s1)" -- rather than being held in a register across
- * the calls, which is what a named local would have produced. The source
- * therefore spells the sub-object out at each site, and only the index
- * multiply is common-subexpressioned into $s0.
+ * the calls. The source therefore spells the sub-object out at each site, and
+ * only the index multiply is common-subexpressioned into $s0.
+ *
+ * That is measured, not assumed. Hoisting the address into a named local
+ * (`ALFx *fx = &s->auxBus[bus].fx[0];` and passing `fx` three times) builds 36
+ * instructions against the ROM's 37 and scores 10/37: gcc keeps the pointer in
+ * a saved register, which also shifts the whole register assignment by one --
+ * the ROM's $s1 becomes $s2 from the second instruction onwards. The four
+ * reloads are what the codegen requires.
  *
  * The return value is that same address, computed a fourth time after the last
  * call. Nothing in this ROM calls alSynAllocFX, so the return value's use is
