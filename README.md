@@ -9,24 +9,30 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**15.90% of code decompiled to C**, byte-for-byte identical to the original ROM.
+**15.99% of code decompiled to C**, byte-for-byte identical to the original ROM.
 
 ```
-decompiled (C)    159,876 B   15.90%
-remaining (asm)   845,372 B   84.10%
+decompiled (C)    160,704 B   15.99%
+remaining (asm)   844,544 B   84.01%
 code total      1,005,248 B
                                     (+ 7,383,360 B of raw assets, excluded below)
 ```
 
 | | |
 |---|---|
-| source files | 154 |
-| of those, complete (no assembly left) | 103 |
-| functions still in assembly | 450 |
-| object boundaries proved | 134 |
+| source files | 158 |
+| of those, complete (no assembly left) | 101 |
+| functions still in assembly | 547 |
+| object boundaries proved | 138 |
 | preserved near-miss candidates | 56 |
 
 Run `make progress` for live numbers.
+
+Note that the function count *rises* as work proceeds: carving a blob into
+translation units converts opaque assembly into individually addressable
+functions, each of which then shows up as an outstanding `GLOBAL_ASM` pragma.
+Uncarved assembly has gone from 622 KB to well under a quarter of that, which is
+the number that reflects progress on structure.
 
 The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
 work. It links verbatim in any matching decomp, so the percentages above are
@@ -257,7 +263,8 @@ the compiler's nop is always `0x00000000`). A lone *non-zero* word above an
 already-spent delay slot **is** a proof. **A one-word zero pad is not a proof.**
 
 An unaligned declared boundary cannot be an object start, so it is definitely
-wrong. Two remain.
+wrong. **There are none left** — the last two were resolved by the optimisation
+level and reference-closure oracles respectively.
 
 ## Matching constraints (do not break these)
 

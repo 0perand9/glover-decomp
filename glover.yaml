@@ -139,18 +139,23 @@ segments:
       # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
       # in this ROM emits ahead of its own literals.
       - [0x75F4, rodata, main_rdata2a1b]
-      # func_8014F510's TU owns 0x7818..0x7890: a 19-entry jump table, the
-      # texture-error format string, and 11 bytes of trailing data. The end
-      # must stay 16-aligned: cutting at 0x7885 shifted .text off a word
-      # boundary and every jump target with it.
-      - [0x7818, .rodata, code_8014F510]
+      # Run 24's object owns 0x7600..0x7890; this piece, 0x7818..0x7890, is
+      # the part of it the object's jump table and texture-error format string
+      # need (19 entries plus 11 bytes of trailing data). The end must stay
+      # 16-aligned: cutting at 0x7885 shifted .text off a word boundary and
+      # every jump target with it. Renamed from code_8014F510 when
+      # func_8014F400 and func_8014F510 were merged into one TU -- 0x8014F510
+      # was never an object start (see the `c` segment comment below).
+      # Still a partial claim: run 24's literals begin at 0x7624.
+      - [0x7818, .rodata, code_8014F400]
       - [0x7890, rodata, main_rdata2a2]
-      # code_8014FE88's read-only data (the comment here used to say
-      # code_8014F400's, which owns none of it): the level-name literals its
-      # loader uses plus its 72-case jump table. Starts 8-aligned so the
-      # table's section-relative offset matches its absolute alignment. This
-      # is a partial carve -- run 25's literals begin at 0x78B4, not 0x7908.
-      - [0x7908, .rodata, code_8014FE88]
+      # Run 25's object: the level-name literals its loader uses plus its
+      # 72-case jump table. Starts 8-aligned so the table's section-relative
+      # offset matches its absolute alignment. This is a partial carve --
+      # run 25's literals begin at 0x78B4, not 0x7908. Renamed from
+      # code_8014FE88 when that object's UNALIGNED head (8 mod 16) was
+      # corrected to 0x80150110.
+      - [0x7908, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
@@ -510,7 +515,74 @@ segments:
       #    Declaring them would be a 78% bet each; left for someone who can add
       #    a second oracle.
       # ==========================================================================
+      # WHAT IS LEFT OF the `main` asm blob: [0x8010C920, 0x8010E0D0), 6064
+      # bytes, and it is NOT C. It is SN's host-comms library plus the
+      # hand-written exception plumbing that notes/MAIN_CARVE.md describes:
+      # __osDisableInt/__osRestoreInt at 0x8010C920/0x8010C958, the command
+      # wrappers that talk to the SN development board's mailbox at
+      # 0xB1FF0000, the exception vectors at 0x8010D860/0x8010D898, the
+      # vector installer, the ICache/DCache invalidate loops, and an
+      # exception dump that reads all 32 COP0 registers.
       - [0xD920, asm, main]
+      # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
+      #
+      # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
+      # 0x8010E0D0 as "the best available seam ... That is a bet, so it is not
+      # declared." It is not a bet any more. The mechanism is LANGUAGE, and it
+      # is the same one already accepted for main_asmblob_8011C720 above --
+      # cc1 cannot emit these instructions, so a blob containing them cannot
+      # share a translation unit with C.
+      #
+      # MEASURED OVER BOTH SIDES OF THE SEAM, counting whole-word decodings:
+      #
+      #                          [0x8010C920,       [0x8010E0D0,
+      #                           0x8010E0D0)        0x80110518)
+      #   COP0 (mfc0/mtc0/tlb)          51                  0
+      #   cache                          2                  0
+      #   break                          1                  0
+      #   ld / sd (64-bit)             121                  0
+      #   $k0 or $k1 as an operand     217                  0
+      #
+      # Zero above, 392 below. cc1 -mabi=32 emits none of these: $k0/$k1 are
+      # reserved for the exception handler and are not allocatable, ld/sd are
+      # not generated for 32-bit scalars, and COP0 moves, `cache` and `break`
+      # have no C spelling at all. The function immediately below the seam is
+      # decisive on its own -- it ends `ld $t0,0x208($k0)` / `sd $t0,0x110($k0)`
+      # at 0x8010E0BC and 0x8010E0C4, restoring saved registers through the
+      # kernel-reserved base register.
+      #
+      # (The four apparent $k0/$k1 uses the same scan reports above the seam
+      # were checked and are FALSE POSITIVES: 0x8010EF40, 0x8010EF44,
+      # 0x8010F08C and 0x8010F090 are swc1/lwc1 on $f27 and $f26, where the
+      # rt field is an FP register number and not a GPR. The real count is
+      # zero.)
+      #
+      # THE SEAM IS THEN UNIQUE. The language partition puts it above
+      # 0x8010DFD4 (the last mfc0) and the rcsid partition puts it at or below
+      # 0x8010E1C8 (run 2's first referencing instruction, run 2 being the
+      # only run this text references). There is no function boundary at all
+      # between 0x8010DFD4 and 0x8010E0D0 -- the COP0-dump function runs
+      # through its jr $ra at 0x8010E0C8 -- and the only function starts in
+      # (0x8010E0D0, 0x8010E1C8] are 0x8010E0D8 (8 mod 16) and 0x8010E174
+      # (4 mod 16), both excluded because object starts in this ROM are
+      # 16-byte aligned without exception. So 0x8010E0D0 is the only
+      # admissible address in the window.
+      #
+      # By fill class it is FLUSH and that is not what is relied on.
+      #
+      # NOTE ON THE FIRST FUNCTION: 0x8010E0D0 is `jr $ra` + nop, an eight-byte
+      # empty stub, and it is the target of no jal, so spimdisasm never gave it
+      # a label -- it folded those two words into the end of the COP0-dump
+      # function above. Declaring the segment here is what makes splat name
+      # func_8010E0D0, the same way the segment boundary alone recovered
+      # func_80155B90 and func_80139C40.
+      #
+      # -O2: not one `addu $fp,$sp,$zero` in the range. No splat mis-split:
+      # all 23 labels spimdisasm already emitted here are preceded by
+      # jr $ra + delay slot and every one contains a jr $ra of its own.
+      #
+      # RODATA: run 2, ROM 0x10A0..0x1220, deliberately NOT claimed.
+      - [0xF0D0, c, code_8010E0D0]
       # "len\0__im" -- _tcslen next to the PE __imp_ thunk prefix.
       - [0x11518, asm, main_seam_80110518]
       - [0x11520, c, code_80110520]
@@ -558,9 +630,107 @@ segments:
       - [0x33940, c, code_80132940]
       # "D.dll/  " -- a DLL filename fragment from the import table.
       - [0x348F8, asm, main_seam_801338F8]
-      # Runs 15, 16 and 17 -- three objects whose two internal seams are FLUSH
-      # only. See the block comment above.
+      # WHAT IS LEFT OF main2z: [0x80133900, 0x80133E60), 1376 bytes, SIX
+      # functions, all -O2. This is runs 15 and 16, and the ONE seam between
+      # them is the only boundary in this region still undeclared. It is
+      # DECLINED, not overlooked:
+      #
+      #   * run 15 is the 0x3940-byte localised UI string table and NO %hi/%lo
+      #     anywhere in the ROM references it -- it is reached through a
+      #     pointer array -- so the reference oracle cannot see its object at
+      #     all;
+      #   * run 16 holds exactly one literal, -1.0f at 0x80105934, referenced
+      #     exactly once, from 0x80133D9C inside func_80133BD0. So the seam
+      #     lies in (0x80133900, 0x80133D9C] and the only 16-aligned function
+      #     starts in it are 0x80133B90 and 0x80133BD0. (0x80133B9C is 12 mod
+      #     16 and excluded.)
+      #   * BOTH are FLUSH -- a ~78% bet each -- and all three other oracles
+      #     are silent. Optimisation level cannot help: all six functions here
+      #     are -O2, not one builds an $fp frame. Reference closure over
+      #     globals cannot help either, and this was measured rather than
+      #     assumed: NO global straddles either candidate, because none of the
+      #     six functions reaches a global through a %hi/%lo pair at all --
+      #     they are struct accessors on pointer arguments. Zero straddle at
+      #     0x80133B90 and zero at 0x80133BD0 does not discriminate.
+      #
+      # So the seam is a coin-flip between two FLUSH candidates and is left
+      # undeclared. One soft observation for whoever returns to it, offered as
+      # a hint and not as evidence: func_80133B90 and func_80133B9C are a pair
+      # of three-instruction accessors that both load offset 0xDC of their
+      # pointer argument, so they are almost certainly the same object as each
+      # other, which means the seam is at one end of the pair, not inside it.
       - [0x34900, asm, main2z]
+      # RUN 17'S OBJECT: [0x80133E60, 0x80139C34), NINE functions, 24020 bytes.
+      # One of the two "no fill at all" seams notes/MAIN_CARVE.md declined.
+      #
+      # THE LOWER SEAM IS PROVED BY OPTIMISATION LEVEL, the mechanism that did
+      # not exist when this region was declined. `addu $fp,$sp,$zero`
+      # (0x03A0F021, SN cc1's -O0 frame-pointer setup) occurs NINE times in
+      # [0x80133E60, 0x80139C34) and NOT ONCE in [0x80133900, 0x80133E60)
+      # below. The nine are one per function and each lies in its function's
+      # prologue. Below the seam there is no frame pointer anywhere:
+      # func_80133900's FIRST instruction is `addu $a3,$a0,$zero` with no
+      # stack adjustment at all, and func_80133B90 is three instructions
+      # (lw 0xDC($a0) / jr $ra / move) -- at -O0 cc1 spills every parameter to
+      # the frame before using it, so neither can be -O0. A different
+      # optimisation level cannot be the same translation unit.
+      #
+      # By fill class this seam is FLUSH and nothing changes that:
+      # func_80133E24's jr $ra is at 0x80133E58, its delay slot at 0x80133E5C,
+      # and there is no padding. The fill oracle is silent; opt level is what
+      # makes it a proof.
+      #
+      # Independently, the rcsid partition agrees: run 17's 140 references
+      # span instructions 0x8013647C..0x80139C0C, all inside this range, and
+      # run 16's single reference is at 0x80133D9C, below it. No function
+      # references two runs.
+      #
+      # SPLAT MIS-SPLITS THIS OBJECT 9 -> 22 (-O0 loop epilogues); the extents
+      # are in linker_scripts/symbol_addrs.txt.
+      - [0x34E60, c, code_80133E60]
+      # FILL, proof, and the fill spimdisasm turned into a function: twelve
+      # NON-ZERO bytes "30C02E69 64617461 24340000" -- ASCII ".idata$4", the
+      # PE/COFF import-table section name -- after func_80139ACC's jr $ra at
+      # 0x80139C2C and its delay slot at 0x80139C30. tools/find_boundaries.py
+      # has reported this one from the start; what was missing was a reason to
+      # believe the object above it is an object (see below). splat calls the
+      # blob "func_80139C34" and swallows the real function at 0x80139C40 into
+      # it; there is no 0x03E00008 in the blob, and a compiled function always
+      # returns. Its own asm segment splits them, and splat then names
+      # func_80139C40 by itself.
+      - [0x3AC34, asm, main2z2]
+      # A THREE-FUNCTION OBJECT THAT EMITS NO rcsid PAIR: [0x80139C40,
+      # 0x80139D70), 304 bytes. func_80139C40 loads the CRC-32 polynomial
+      # 0x04C11DB7 and a base of 0x80000000, i.e. it is a checksum routine
+      # over RAM.
+      #
+      # notes/MAIN_CARVE.md reported this boundary as real fill at a 16-byte
+      # boundary but could not declare it, because "the object it starts owns
+      # no run in the table" and notes/TU_MAP.md records that no stampless
+      # game object had ever been demonstrated. It is demonstrated now, and by
+      # FOUR proofs, none of them a codegen argument:
+      #
+      #   1. lower seam, FILL: the twelve non-zero ".idata$4" bytes above.
+      #   2. lower seam, OPTIMISATION LEVEL: run 17's object below is -O0
+      #      (nine $fp frames) and this object has none.
+      #   3. upper seam, PAD: two zero words at 0x80139D68 and 0x80139D6C,
+      #      after func_80139D14's jr $ra at 0x80139D64 -- two words, so not a
+      #      single delay slot. check_boundaries.py already reports
+      #      code_80139D70 as PAD, proof.
+      #   4. upper seam, OPTIMISATION LEVEL: code_80139D70's object above is
+      #      -O0, 26 $fp frames starting at 0x80139D78, the third instruction
+      #      of func_80139D70.
+      #
+      # So this object is -O2 between two -O0 objects, with fill proofs at both
+      # ends, and it references no rcsid run: scanned over its whole 304 bytes,
+      # not one %hi/%lo pair lands in any of the 55 stamp runs. The completeness
+      # premise "every game object stamps" is therefore FALSE, and TU_MAP's
+      # entry that leans on it should be read with that in mind. A plausible
+      # reason, offered as explanation and not as evidence: a CRC-32 routine
+      # over RAM is a utility rather than one of the game's own source files,
+      # so it need not include the header that carries the pair -- the same
+      # reason MAIN_CARVE gives for the SN host-comms layer lower down.
+      - [0x3AC40, c, code_80139C40]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
       # single translation unit. Undecompiled members stay as GLOBAL_ASM pragmas
       # inside the .c, so functions convert one at a time without new files.
@@ -568,7 +738,62 @@ segments:
       # at func_80139ED4, which creates and starts func_8013EB18 -- the game
       # main thread, which runs the subsystem init sequence.
       - [0x03AD70, c, code_80139D70]
+      # main1b is now ONLY the 8-byte SN object record at vram 0x8013FBB8
+      # (".idata" debris), which pads code_80139D70's object up to the 16-byte
+      # boundary at 0x8013FBC0. Its own asm segment because splat silently
+      # DROPS a trailing data symbol at the end of a `c` segment.
       - [0x040BB8, asm, main1b]
+      # RUN 19'S OBJECT, WHOLE: [0x8013FBC0, 0x801425C8), 13 functions, 10760
+      # bytes. Previously the whole of asm/main1b, with no translation unit.
+      #
+      # THE RCSID PARTITION SAYS "ONE OBJECT" AND LEAVES NOTHING OVER. Every
+      # %hi/%lo pair in .text 0x8013FBB8-0x801425D0, parsed from the ROM and
+      # matched only within three instructions, lands in rodata run 19 (pair
+      # 0x80105D60, literals 0x80105D84..0x80105F20) and in NO other run --
+      # 26 references, zero exceptions, spanning instructions
+      # 0x8013FCAC..0x80142524, i.e. the full width of the text. Run 18 is
+      # code_80139D70's and run 20 is code_801425D0's, both already declared.
+      #
+      # BOTH SEAMS were already established and are not newly claimed here:
+      # the 8-byte record at 0x8013FBB8 below, and above, the OPT-LEVEL seam
+      # that code_801425D0's comment derives -- every function from 0x8013FBC0
+      # to 0x801425C8 builds an $fp frame (-O0) and not one function from
+      # 0x801425D0 up does (-O2). What is new is only that the text between
+      # them is now a TU.
+      #
+      # SPLAT MIS-SPLITS THIS OBJECT 13 -> 40, and the merges are in
+      # linker_scripts/symbol_addrs.txt. At -O0 gcc gives each loop its own
+      # epilogue block reached by an unconditional `j`, so spimdisasm sees
+      # `j` + delay slot and opens a new label. 27 of its 40 labels are such
+      # fragments. THE COUNT IS INDEPENDENTLY CONFIRMED: `addu $fp,$sp,$zero`
+      # (0x03A0F021, the -O0 frame setup) occurs exactly 13 times in the
+      # range, and each occurrence is within the first four instructions of
+      # one of the 13 declared function starts -- 13 for 13, one frame per
+      # function, none in any fragment.
+      #
+      # One of the 13, func_801420E0, is the target of NO jal and of no
+      # function pointer anywhere in the ROM, so the "not called" heuristic
+      # alone would have condemned it. It is a real function: 0x801420C8 is a
+      # complete epilogue (addu $sp,$fp,0 / lw $ra / lw $fp / addiu $sp /
+      # jr $ra / nop), 0x801420E0 is `addiu $sp,$sp,-0x28` with its own frame
+      # setup at 0x801420EC. notes/MAIN_CARVE.md warns about exactly this and
+      # it fires here.
+      #
+      # RODATA: run 19 deliberately NOT claimed. Note for whoever does:
+      # func_80141874 contains a `jr $reg` jump-table dispatch at 0x80141A70,
+      # so this object HAS a switch, and per notes/MAIN_CARVE.md jump tables
+      # are emitted BEFORE the rcsid pair -- the run's real head is further
+      # back than 0x80105D60 by the size of its tables. Do not cut at the pair
+      # here without checking that first.
+      - [0x040BC0, c, code_8013FBC0]
+      # The 8 bytes at 0x0435C8 (vram 0x801425C8) are this object's trailing
+      # .text padding up to the 16-byte boundary at 0x801425D0 -- the same
+      # kind of SN record as the one at 0x8013FBB8 below. splat calls the blob
+      # "func_801425C8"; it is not code. Its own asm segment for the same
+      # reason as main1b: splat DROPS a trailing data symbol at the end of a
+      # `c` segment, and once the last function is no longer a GLOBAL_ASM
+      # pragma nothing else emits the bytes.
+      - [0x0435C8, asm, main1b3]
       # Model/actor asset-loading cluster: 12 contiguous functions,
       # vram 0x801425D0-0x80145674. Boundary derived, not guessed:
       #   * Lower seam: every function from 0x8013FBC0 up to and including the
@@ -604,7 +829,49 @@ segments:
       # as the lower seam, whose padding stays in main1b.
       - [0x046674, asm, main1b2]
       - [0x046680, c, code_80145680]
+      # main2 is now ONLY the 12-byte SN object record "03012600 00000200
+      # 00000000" at vram 0x80146FF4, which pads code_80145680's object up to
+      # the 16-byte boundary at 0x80147000. Its own asm segment because splat
+      # silently DROPS a trailing data symbol at the end of a `c` segment.
       - [0x047FF4, asm, main2]
+      # RUN 22'S OBJECT, WHOLE: [0x80147000, 0x8014A5C0), 57 functions -- the
+      # vector/matrix/quaternion maths layer. 13772 bytes that had no TU.
+      #
+      # THE RCSID PARTITION IS DECISIVE AND SAYS "ONE OBJECT". Every %hi/%lo
+      # pair in .text 0x80146FF4-0x8014A5C0, parsed from the ROM and matched
+      # only within three instructions, lands in rodata run 22 (pair
+      # 0x80106160, literals 0x80106184..0x80106430) and in NO other run --
+      # 168 references, zero exceptions. Run 21 (pair 0x801060F0) is
+      # referenced only from 0x8014570C..0x80146A60, i.e. entirely inside
+      # code_80145680 below; run 23 (pair 0x80106440) only from func_8014A5C0
+      # upwards. So this text owns exactly one run and there is nothing left
+      # over on either side.
+      #
+      # THE HEAD is FILL-proved: func_80146CC8's jr $ra is at 0x80146FEC, its
+      # delay slot at 0x80146FF0, and the twelve non-zero bytes above it pad
+      # up to 0x80147000. check_boundaries.py: FILL, proof.
+      #
+      # THE TAIL is the already-derived head of code_8014A5C0 (run 23). This
+      # object ends FLUSH at it -- func_8014A50C's jr $ra is at 0x8014A5B8 and
+      # 0x8014A5C0 is `addiu $sp,$sp,-0x30`, a prologue, with no fill between.
+      # The seam is not newly claimed here; it was already declared and
+      # derived from run 23's closure plus the "oo la la\n" shared literal.
+      #
+      # NO SPLAT MIS-SPLIT: the object is -O2 (not one `addu $fp,$sp,$zero` in
+      # the whole range, versus 13 in code_801425D0's object two objects
+      # below), so the -O0 loop-epilogue trap does not apply. All 57 labels
+      # spimdisasm emits are real function starts: each is preceded by
+      # jr $ra + delay slot, and every one whose first basic block lacks a
+      # jr $ra is the target of a jal. No symbol_addrs.txt entry is needed.
+      #
+      # RODATA: run 22, ROM 0x7160..0x7440, deliberately NOT claimed -- it
+      # still sits in main_rdata2a1. Claim it when someone needs an object's
+      # pooled literal to match a function here (the func_801877C0 case,
+      # 818 -> 825 the moment ownership landed). Note the run is large and the
+      # object contains switches, so per notes/MAIN_CARVE.md the run's real
+      # head is further back than the pair by the size of its jump tables --
+      # check that before cutting.
+      - [0x048000, c, code_80147000]
       # HUD / sprite-and-bank cluster, 37 functions (vram 0x8014A5C0-0x8014F3F4).
       # Boundary derived, not guessed: each source file in this ROM emits an
       # unreferenced 12-byte build stamp followed by two "$Revision: N.NN $"
@@ -647,47 +914,118 @@ segments:
       # Left as asm so the c segment stays pure code -- and because splat
       # silently drops a trailing data symbol at the end of a c segment.
       - [0x0503F4, asm, main2b]
-      # ONE function, func_8014F400 (0x110 bytes). The comment that used to sit
-      # here -- "Level/render subsystem: 19 functions, ~26KB" -- described the
-      # whole F400/F510/FE88 cluster before it was partitioned and was left
-      # attached to the smallest piece.
+      # RUN 24'S OBJECT, WHOLE: [0x8014F400, 0x80150110), 4 functions --
+      # func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
       #
-      # 0x8014F400 IS a real object start: the 12-byte SN record
-      # "00000301 04000000 01000000" at 0x8014F3F4 pads the object below up to
-      # it (carved as main2b). But the boundary at 0x8014F510 below is
-      # SPURIOUS: rodata run 24 (ROM 0x7600..0x7890) is referenced only by
-      # func_8014F510 and func_8014FCF8, so func_8014F400 and func_8014F510
-      # are the same object. And 0x8014FE88 is 8 mod 16, which no object start
-      # in this ROM is -- run 25's object really begins at 0x80150110, the only
-      # 16-aligned function start between func_8014FCF8 and run 25's first
-      # referencing function func_8015092C.
-      # Left alone deliberately: fixing it means merging two fully matched
-      # ~26 KB -O0 files and moving a third boundary, for no byte and no
-      # unblocked function. See notes/TU_MAP.md.
+      # THREE TUs used to be carved over what is really TWO objects here. Both
+      # of the old interior seams are gone:
+      #
+      #   * 0x8014F510 was SPURIOUS. Run 24's literals (ROM 0x7600..0x7890)
+      #     are referenced only from func_8014F510 and func_8014FCF8
+      #     (instructions 0x8014F550..0x8014FE4C), so func_8014F400 -- which
+      #     references no rodata at all -- can only be run 24's object's own,
+      #     and D_8028F780/D_8028F814 tie it to func_8014F510 directly. The
+      #     seam came from tools/split_tu.py partitioning on rodata blocks,
+      #     which is not the same partition as the rcsid runs.
+      #
+      #   * 0x8014FE88 was 8 mod 16 -- one of the two UNALIGNED starts
+      #     notes/TU_MAP.md condemns, and impossible, since object starts in
+      #     this ROM are 16-byte aligned 16 for 16. Run 25's object begins at
+      #     0x80150110, so func_8014FE88 is this object's last function.
+      #
+      # THE HEAD is record-proved: the 12-byte SN record
+      # "00000301 04000000 01000000" at 0x8014F3F4 pads code_8014A5C0 (run 23)
+      # up to it, carved as main2b. Runs are strictly monotonic, so there is no
+      # room for an object between run 23's and run 24's.
+      #
+      # THE TAIL, 0x80150110, rests on three mechanisms:
+      #   1. the RCSID PARTITION, parsed from the ROM: run 24's referencing
+      #      instructions are 0x8014F550..0x8014FE4C and run 25's
+      #      0x80150A64..0x80155B14, so the seam lies in
+      #      (0x8014FE4C, 0x80150A64];
+      #   2. 16-ALIGNMENT: that window holds exactly four function starts --
+      #      0x8014FE88 (8 mod 16), 0x80150110 (0), 0x80150168 (8), 0x8015092C
+      #      (12) -- so 0x80150110 is the only one the window admits;
+      #   3. REFERENCE CLOSURE: D_8028F780 and D_8028F814 are referenced by
+      #      func_8014F400, func_8014F510 and func_8014FE88 and by nothing at
+      #      or above 0x80150110. Over every global referenced in
+      #      [0x8014F400, 0x80155B90) the straddle count is 5 at 0x8014FE88 and
+      #      3 at 0x80150110, and the remaining three (D_8025D578, the shared
+      #      error-message buffer; D_802846F8; and D_B02607C0, a cart-domain
+      #      hardware address) straddle every candidate in the window.
+      #
+      # TWO oracles are SILENT on this seam and it is worth saying so.
+      # (a) Opt level: both objects are -O0 (4 `addu $fp,$sp,$zero` frames
+      # below the seam, 15 above), so the mechanism that fixed 0x80155B90 and
+      # 0x8017F200 cannot be used here. (b) Fill: func_8014FE88 ends flush,
+      # the lone zero word at 0x8015010C is its jr $ra's delay slot, and
+      # check_boundaries.py therefore reports SLOT for code_80150110 and will
+      # keep doing so. The three mechanisms above are what make it a proof.
+      # Full derivation in src/code_8014F400.c.
       - [0x050400, c, code_8014F400]
-      # These two seams came from tools/split_tu.py partitioning on rodata
-      # blocks, which is not the same partition as the rcsid runs -- see above.
-      - [0x050510, c, code_8014F510]
-      # Upper boundary is correct and record-confirmed: ROM 0x056B84 is
-      # vram 0x80155B84, where the 12-byte SN record "14000000 03000000
-      # 0A000000" pads run 25's object up to the object start at 0x80155B90.
-      # The record sits at the head of main1c, which is where it belongs.
-      - [0x050E88, c, code_8014FE88]
+      # RUN 25'S OBJECT, WHOLE: [0x80150110, 0x80155B84), 15 functions. Head
+      # corrected from 0x8014FE88 (8 mod 16) -- see above. Upper boundary
+      # unchanged and record-confirmed: ROM 0x056B84 is vram 0x80155B84, where
+      # the 12-byte SN record "14000000 03000000 0A000000" pads this object up
+      # to the object start at 0x80155B90. The record sits at the head of
+      # main1c, which is where it belongs.
+      - [0x051110, c, code_80150110]
+      # main1c is now ONLY the 12-byte SN object record
+      # "14000000 03000000 0A000000" at vram 0x80155B84, which pads run 25's
+      # object up to the 16-byte boundary at 0x80155B90. Its own asm segment
+      # because splat silently DROPS a trailing data symbol at the end of a
+      # `c` segment, and because it is not code.
       - [0x056B84, asm, main1c]
-      # Six functions (vram 0x8015B524-0x8015C34C). This is the TAIL of the
-      # object that begins at 0x80155B90 -- a partial carve, not a whole TU:
-      # its rodata is run 26, ROM 0x7EA0..0x81C0, whose literals are
-      # referenced from func_80155B94 upwards, and the functions from
-      # 0x80155B90 to 0x8015B524 are still in asm/main1c. Declared with no
-      # .rodata subsegment, so every constant it touches is an extern; that is
-      # what lets the carve be partial at all.
-      - [0x05C524, c, code_8015B524]
+      # RUN 26'S OBJECT, WHOLE: [0x80155B90, 0x8015C34C), 15 functions.
+      #
+      # This replaces `code_8015B524`, which was a PARTIAL carve of this same
+      # object starting at 0x8015B524 -- 4 mod 16, one of the two UNALIGNED
+      # object starts notes/TU_MAP.md condemns, and the last of the three to be
+      # fixed. Object starts in this ROM are 16-byte aligned without exception
+      # (16 for 16 across every record-confirmed seam), so 0x8015B524 could
+      # never have been one. The 22944 bytes below it were `asm/main1c`.
+      #
+      # THREE INDEPENDENT PROOFS, none used to derive another:
+      #
+      # 1. FILL. The 12-byte record above sits after func_80155AE4's jr $ra
+      #    (0x80155B78) and its delay slot, and is non-zero -- so it is linker
+      #    fill, not a delay slot, and not a one-word pad.
+      #    tools/check_boundaries.py: "FILL, 3 word(s) of non-zero fill after
+      #    a jr $ra -- proof".
+      #
+      # 2. OPTIMISATION LEVEL, measured for both objects rather than inferred
+      #    from a neighbour. `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0
+      #    frame-pointer setup) occurs 15 times in [0x80150110, 0x80155B90) --
+      #    once at the head of every one of that object's 15 functions -- and
+      #    NOT ONCE in [0x80155B90, 0x8015C350). A different optimisation
+      #    level cannot be the same translation unit. This is the same
+      #    mechanism that fixed code_8017F25C's head, on a different seam.
+      #
+      # 3. THE RCSID PARTITION. Every %hi/%lo pair in .text
+      #    0x8014F400-0x8015C350, parsed from the ROM (not from asm/*.s --
+      #    spimdisasm bails to .word at each fill blob and swallows the next
+      #    function), maps back to exactly one rcsid run of notes/TU_MAP.md:
+      #    run 24 (instr 0x8014F550..0x8014FE4C), run 25
+      #    (0x80150A64..0x80155B14), run 26 (0x80155C3C..0x8015BA60). ZERO
+      #    functions reference two runs and the ranges are strictly monotonic
+      #    and non-overlapping, so the object count over this text is three.
+      #    The 25/26 seam therefore lies in (0x80155B14, 0x80155C3C], and
+      #    0x80155B90 is the ONLY function start in that window.
+      #
+      # Nothing interior: tools/find_boundaries.py proposes no candidate
+      # anywhere in [0x80155B90, 0x8015C350), no function in the range
+      # references a second run, and no label in it lacks a jr $ra.
+      #
+      # Its rodata is run 26, ROM 0x7EA0..0x81C0, still left in main_rdata --
+      # not claimed, for the reason notes/MAIN1D_CARVE.md gives: ownership only
+      # pays when a function being matched uses pooled literals.
+      - [0x056B90, c, code_80155B90]
       # The four-byte SN object record at 0x8015C34C (0x00001700), padding this
       # object's .text up to the 16-byte boundary at 0x8015C350. Its own asm
       # segment because splat silently DROPS a trailing data symbol that falls
       # at the end of a `c` segment. splat calls it "func_8015C34C"; it is not
       # code and was a permanent GLOBAL_ASM pragma inside code_8015B524.c
-      # until this seam was established.
+      # (now code_80155B90.c) until this seam was established.
       - [0x05D34C, asm, main1c2]
       # New object, head of run 27's TU. Derived from two oracles that were not
       # used to derive each other:

@@ -238,9 +238,16 @@ SN record lands on a 16-byte-aligned address:
 
 Sixteen for sixteen. So **an address that is not 16-byte aligned cannot be an
 object start**, which rules out candidate boundaries for free and is the
-cheapest check available. It immediately condemns `code_8014FE88`'s lower
-boundary (`0x8014FE88`, 8 mod 16) and `code_8015B524`'s (`0x8015B524`,
-4 mod 16) as object starts — both are partial carves, not TU heads.
+cheapest check available. It condemned `code_8014FE88`'s lower boundary
+(`0x8014FE88`, 8 mod 16) and `code_8015B524`'s (`0x8015B524`, 4 mod 16) as
+object starts — both were partial carves, not TU heads. **Both are now
+fixed**, to `0x80150110` and `0x80155B90`; see the `check_boundaries.py`
+section below and `notes/REMAINDER_CARVE.md`.
+
+Add to the list of record-confirmed 16-aligned starts, from the carves in
+`notes/REMAINDER_CARVE.md`: `80139C40` (12-byte `.idata$4` record at
+`0x80139C34`) and `80147000` (12-byte record at `0x80146FF4`). Eighteen for
+eighteen.
 
 ### Scanning for the records
 
@@ -296,6 +303,26 @@ So all three oracles now agree on **one object**:
    stated price and is now simply evidence;
 3. the shared literal `D_8010646C`, referenced from both sides. The original
    "one string, one copy, one object" inference in `glover.yaml` was right.
+
+> **AND THE STAMP ORACLE'S COMPLETENESS PREMISE HAS SINCE BEEN FALSIFIED.**
+> Point 2 above, and the "no demonstrated stampless game object anywhere" line
+> in the history below, are no longer true. `src/code_80139C40.c` is a
+> three-function, 304-byte object that references **no rcsid run at all**, and
+> its boundaries are proved four ways without any codegen argument: FILL
+> (`.idata$4`, twelve non-zero bytes at `0x80139C34`) and PAD (two zero words
+> at `0x80139D68`) at the two ends, plus an optimisation-level change at each
+> — it is `-O2` between two `-O0` objects. See
+> `notes/REMAINDER_CARVE.md`.
+>
+> This does **not** reopen `code_8014A5C0`: that verdict was reversed on the
+> `__inline` mechanism, which is independent of the stamp count, and point 1
+> still stands on its own. What it does mean is that "the upper object would
+> emit no pair" was never the decisive price it was taken for, and **the
+> premise must not be used again as if it were established**. A stampless
+> object is unusual, not impossible — `code_80139C40` loads the CRC-32
+> polynomial `0x04C11DB7`, so a utility rather than one of the game's own
+> source files, which is the same reason `MAIN_CARVE` gives for the SN
+> host-comms layer emitting none.
 
 **The lesson is not "trust the stamp oracle".** It is that an exhaustive search
 over *spellings* cannot exclude a mechanism that operates on a *different
@@ -436,9 +463,9 @@ impossible. The checker turns each claim into a verdict against the ROM:
     FLUSH      16-aligned but preceded by code -- about a 78% bet
     UNALIGNED  not 16-aligned, so it cannot be an object start at all
 
-Current state: **134 pad-proved, 38 flush bets, 2 unaligned.** Run it after any
-segment change. (Was 3 unaligned; `code_8017F25C`'s head is fixed — see
-below.)
+Current state: **138 pad-proved, 40 flush bets, 0 unaligned.** Run it after
+any segment change. **All three UNALIGNED starts are now fixed** — see the
+section below and `notes/REMAINDER_CARVE.md`.
 
 It deliberately does **not** check rodata heads (decided by the stamp and
 ordering oracles, not by code padding) or `main*` continuation segments, which
@@ -446,13 +473,43 @@ legitimately resume mid-line where a carved object ended. Flagging those made
 it report 22 false positives, and a check people learn to ignore is worse than
 no check.
 
-### The three it condemned — one is now FIXED, two remain
+### The three it condemned — ALL THREE ARE NOW FIXED
 
-- **`code_8014FE88`** (8 mod 16) — already suspected. The audit put run 25's
-  object at `0x80150110` and called `0x8014F510` spurious; the alignment
-  oracle now condemns this head independently.
-- **`code_8015B524`** (4 mod 16) — its *upper* boundary was fixed when
-  `code_8015C350` was split out, but its **head is still wrong**.
+- **`code_8014FE88`** (8 mod 16) — **FIXED. The head is `0x80150110`**, and
+  the spurious `0x8014F510` seam is gone with it: three TUs had been carved
+  over two objects, and they are now `code_8014F400` =
+  `[0x8014F400, 0x80150110)` (4 functions) and `code_80150110` =
+  `[0x80150110, 0x80155B84)` (15 functions). The audit below had the answer
+  right; what it lacked was a mechanism, and there are three. (1) The rcsid
+  partition puts the 24/25 seam in `(0x8014FE4C, 0x80150A64]`. (2) That
+  window holds exactly four function starts — `0x8014FE88` (8 mod 16),
+  `0x80150110` (0), `0x80150168` (8), `0x8015092C` (12) — so 16-alignment
+  admits one. (3) Reference closure puts `func_8014FE88` in the LOWER object:
+  `D_8028F780` and `D_8028F814` are referenced by `func_8014F400`,
+  `func_8014F510` and `func_8014FE88` and by nothing at or above
+  `0x80150110`, and the straddle count over every global referenced in
+  `[0x8014F400, 0x80155B90)` is 5 at `0x8014FE88` against 3 at `0x80150110`.
+  **Note for anyone re-deriving it: TWO oracles are silent on this seam.**
+  Optimisation level cannot help, because *both* objects are `-O0` (4 frames
+  below, 15 above) — the first seam in this project where that oracle was
+  tried and came back empty. And no fill was emitted, so
+  `check_boundaries.py` reports SLOT for `code_80150110` and will keep doing
+  so.
+- **`code_8015B524`** (4 mod 16) — **FIXED. The head is `0x80155B90`**, which
+  is also the `main1c` carve: the 22944 bytes below the old head were
+  `asm/main1c` and are now the same object's own pragmas, as
+  `src/code_80155B90.c`. Three proofs: FILL (the 12-byte record
+  `14000000 03000000 0A000000` at `0x80155B84`, non-zero and above a spent
+  delay slot), OPTIMISATION LEVEL (`addu $fp,$sp,$zero` 15 times in
+  `[0x80150110, 0x80155B90)` and not once in `[0x80155B90, 0x8015C350)`), and
+  the rcsid partition (the 25/26 seam lies in `(0x80155B14, 0x80155C3C]` and
+  `0x80155B90` is the only function start in it).
+  **And a fourth error the old declaration was hiding: `func_80155B94` was
+  never a function start.** With `main1c` beginning at `0x80155B84` splat
+  emitted a SIXTEEN-byte data label and opened the first function at
+  `0x80155B94`, swallowing `0x80155B90` — which is `addiu $sp,$sp,-0x48`, an
+  ordinary prologue. Giving the record its own 12-byte `asm` segment splits
+  them and splat names `func_80155B90` itself.
 - **`code_8017F25C`** (12 mod 16) — **FIXED. The head is `0x8017F200`.**
   Corrected while carving `main1d`; the checker now reports **2 unaligned**.
   The mechanism is the optimisation level, measured for the region rather than
@@ -470,13 +527,21 @@ no check.
   oracle is silent here and the opt-level argument is what makes it a proof.
   Full derivation in `notes/MAIN1D_CARVE.md`.
 
-Neither remaining case is urgent: both verify byte-for-byte, because a
-mis-declared head still partitions the same bytes in the same order. They
-matter the moment someone needs rodata ownership or an inlining argument in
-those files, which is exactly when a wrong boundary makes the right answer
-unreachable. **The `code_8017F25C` fix is the worked example** that such a
-head can be corrected cheaply when a mechanism is available: it cost one
-hand-written `GLOBAL_ASM` pragma and no bytes.
+All three are fixed and each cost nothing in bytes — a mis-declared head
+partitions the same bytes in the same order, which is exactly why a passing
+build never caught any of them. What they cost was correctness of the
+*declarations* the next matcher reads, and that is the bill that came due
+here: `code_8014FE88`'s head was wrong for several sessions, and fixing it
+turned out to also delete a spurious seam and merge two of the three files it
+had split.
+
+**The pattern across all three fixes is worth stating once.** In every case
+the alignment oracle said which address was impossible, the rcsid partition
+said which window the answer was in, and a *third*, different mechanism
+picked the address inside that window — optimisation level for
+`code_8017F25C` and `code_8015B524`, reference closure for `code_8014FE88`.
+The alignment rule alone narrows; it does not decide. Expect to need a third
+mechanism, and expect it to be a different one each time.
 
 
 ## Known carving errors, found by applying the rules backwards
@@ -619,11 +684,34 @@ emitted no literals at all, only its stamp.
 | 48 | 0x00CCC0 | 0x8010BCC0 |  |  |
 | 49 | 0x00CDB0 | 0x8010BDB0 |  |  |
 | 50 | 0x00CF40 | 0x8010BF40 |  |  |
-| 51 | 0x0F6680 | 0x801F5680 |  |  |
-| 52 | 0x0F66B0 | 0x801F56B0 |  |  |
-| 53 | 0x0F66E0 | 0x801F56E0 |  |  |
-| 54 | 0x0F6710 | 0x801F5710 |  |  |
-| 55 | 0x0F6740 | 0x801F5740 |  |  |
+| ~~51~~ | 0x0F6680 | — | **NOT RODATA — see below** |
+| ~~52~~ | 0x0F66B0 | — | **NOT RODATA** |
+| ~~53~~ | 0x0F66E0 | — | **NOT RODATA** |
+| ~~54~~ | 0x0F6710 | — | **NOT RODATA** |
+| ~~55~~ | 0x0F6740 | — | **NOT RODATA** |
+
+### Rows 51–55 are inside the ASSET blob, not in any rodata run — CORRECTED
+
+The vram column for those five rows was computed as `ROM + 0x800FF000`, and
+**that arithmetic does not apply to that part of the ROM**. `glover.yaml`
+declares `{ start: 0xF6680, type: bss, vram: 0x801F5680, name: main_bss }`:
+`0xF6680` is where the `assets` bin segment begins — the loaded data ends
+there — and `0x801F5680` is BSS, which has no ROM backing at all. So those
+five byte patterns sit inside the asset blob and belong to no rodata run.
+**The real count of game-source rcsid runs is 50**, which is what the scope
+note at the top of this file already says; only these five table rows
+disagreed.
+
+This is worth keeping as a trap rather than a footnote, because it produces a
+convincing false positive. A `%hi`/`%lo` scan of the `main` remnant appeared
+to show **seven references into "run 51"** from SN's host-comms layer, which
+would have meant that library stamped itself. They are ordinary BSS accesses:
+`lui $at,0x801F` / `sw $zero,0x5680($at)` at `0x8010C9FC`/`0x8010CA00` and
+five more of the same shape, plus `lui $k0,0x801F` / `addiu $k0,0x5690` at
+`0x8010D9CC`. **A stamp-run mapper must bound the last run of each cluster**,
+or it absorbs every `.data` and `.bss` address above it. The game's rodata
+region ends at the first library rodata, `env.c`'s assert name at
+`0x8010C480`.
 
 ## What this means for scheduling work
 

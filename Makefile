@@ -178,21 +178,63 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 # library code higher up was built -O2. Compiling an -O0 file at -O2 silently
 # produces a shorter function and shifts the whole ROM, so each file's level has
 # to be pinned explicitly.
+# Run 24's object, [0x8014F400, 0x80150110), and run 25's,
+# [0x80150110, 0x80155B84). Both -O0, measured per object rather than
+# inherited: all 4 functions of the first and all 15 of the second open with
+# `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) and spill their
+# arguments to the frame pointer. Because BOTH are -O0 the opt-level oracle
+# cannot place the seam between them -- see src/code_8014F400.c for the three
+# mechanisms that do. (These two replace three files: code_8014F510.c was a
+# spurious split of run 24's object and code_8014FE88.c's head was 8 mod 16.)
 build/src/code_8014F400.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8014F400.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_8014F510.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8014F510.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_8014FE88.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8014FE88.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80150110.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # -G0 disables the small-data threshold. Without it cc1 puts short string
 # literals ("NEAR", "doPolu") in .sdata with gp-relative addressing, while the
 # ROM has every literal in .rdata alongside the jump tables.
-# This cluster is -O2, unlike its -O0 neighbours: the code keeps values in
-# $s0-$s5/$f20/$f22 across calls and has no $fp frame, which SN cc1 never
-# does at -O0. The assembler stays at -O1 -- the ROM's delay slots after
-# bc1t/bc1f are unfilled, so gas must still not swap branches.
-build/src/code_8015B524.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8015B524.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 26's object, [0x80155B90, 0x8015C34C). -O2, unlike its -O0 neighbour
+# below, and this is the mechanism that fixed the object's head: `addu
+# $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) occurs 15 times in
+# [0x80150110, 0x80155B90) -- once per function -- and NOT ONCE in
+# [0x80155B90, 0x8015C350). The code here keeps values in $s0-$s5/$f20-$f25
+# across calls and builds no $fp frame, which SN cc1 never does at -O0.
+# (Was code_8015B524.c, a partial carve of this same object whose declared
+# head was 4 mod 16. See src/code_80155B90.c for the full derivation.)
+# The assembler stays at -O1 -- the ROM's delay slots after bc1t/bc1f are
+# unfilled, so gas must still not swap branches.
+build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 2's object, [0x8010E0D0, 0x80110518) -- the lowest C object in the ROM,
+# above SN's hand-written host-comms and exception plumbing. -O2, measured:
+# no `addu $fp,$sp,$zero` anywhere in the range.
+build/src/code_8010E0D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 17's object, [0x80133E60, 0x80139C34) -- the -O0 middle of the old
+# main2z. -O0, measured, and the measurement is also this object's lower
+# boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
+# range, one per function, and 0 times in [0x80133900, 0x80133E60) below.
+build/src/code_80133E60.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The three-function CRC object, [0x80139C40, 0x80139D70). -O2, and measured
+# for the object itself: no $fp frame in its 304 bytes, while BOTH neighbours
+# are -O0 (9 frames below, 26 above). That sandwich is two of the four proofs
+# this object's boundaries rest on -- see glover.yaml.
+build/src/code_80139C40.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80139C40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 19's object, [0x8013FBC0, 0x801425C8) -- the model/actor asset loader.
+# -O0, measured for this object: `addu $fp,$sp,$zero` (0x03A0F021) occurs
+# exactly 13 times in the range, once per function, and not once from
+# 0x801425D0 up (code_801425D0's object is -O2). That contrast is the seam.
+build/src/code_8013FBC0.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8013FBC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 22's object, [0x80147000, 0x8014A5C0) -- the vector/matrix/quaternion
+# maths layer. -O2, measured for this object rather than inherited: there is
+# not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) anywhere
+# in the range, against 13 of them in code_801425D0's object two objects
+# below. Assembler at -O1 as for every game TU.
+build/src/code_80147000.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop
 # counter and the SceneObj pointer in $s0/$s1 across two calls, builds no $fp

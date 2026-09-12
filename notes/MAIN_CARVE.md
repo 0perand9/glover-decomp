@@ -95,6 +95,48 @@ where the rodata partition says a section ends.
 
 ## What is NOT carved, and why
 
+> **BOTH DECLINATIONS IN THIS SECTION HAVE SINCE BEEN OVERTURNED**, and the
+> reasoning below is kept because it is the record of what was missing rather
+> than of what was wrong. Read `notes/REMAINDER_CARVE.md` for the derivations.
+>
+> * **`0x8010C920-0x80110518`** — run 2's object is
+>   `[0x8010E0D0, 0x80110518)`, exactly the seam this section names as "the
+>   best available" and calls a bet. What upgraded it is **LANGUAGE**, the
+>   mechanism this file already uses for `main_asmblob_8011C720`: counting
+>   whole-word decodings, `[0x8010C920, 0x8010E0D0)` holds 51 COP0 moves, 2
+>   `cache`, 1 `break`, 121 `ld`/`sd` and 217 genuine `$k0`/`$k1` operands,
+>   and `[0x8010E0D0, 0x80110518)` holds **zero** of all five. The function
+>   just below the seam ends `ld $t0,0x208($k0)` / `sd $t0,0x110($k0)`. With
+>   `0x8010E1C8` (run 2's first reference) bounding it above, no function
+>   boundary at all between `0x8010DFD4` and `0x8010E0D0`, and 16-alignment
+>   excluding `0x8010E0D8` and `0x8010E174`, the address is unique. What is
+>   left as `asm/main` is `[0x8010C920, 0x8010E0D0)`, and this section's
+>   description of its contents is exactly right.
+>
+> * **`0x80133900-0x80139D70` (`main2z`)** — two of its three seams are
+>   declared, by **OPTIMISATION LEVEL**, which did not exist as an oracle when
+>   this was written. `addu $fp,$sp,$zero` occurs 0 times in
+>   `[0x80133900, 0x80133E60)`, 9 times in `[0x80133E60, 0x80139C34)`, 0 times
+>   in `[0x80139C40, 0x80139D70)` and 26 times in `code_80139D70` — so the
+>   region is `-O2 / -O0 / -O2 / -O0` and both of the FLUSH seams this section
+>   calls ~78% bets fall on an opt-level change. `0x80133E60` is exactly the
+>   candidate named below.
+>
+> * **The 14th proposal at `0x80139C40`** is also declared. This section is
+>   right that "the object it starts owns no run in the table" — it references
+>   no rodata at all — and that turned out to be the answer rather than the
+>   obstacle: it is a genuinely **stampless** three-function object, proved
+>   four ways (FILL below, PAD above, and an opt-level change at each end).
+>   It loads the CRC-32 polynomial `0x04C11DB7`, so it is a utility rather
+>   than one of the game's own source files, which is the same reason this
+>   file gives for the SN host-comms layer emitting no rcsid.
+>
+> * **The run 15/16 seam is still open** and this section's reasoning for why
+>   still holds. Two further oracles were tried and both are *measured*
+>   silent: all six functions in `[0x80133900, 0x80133E60)` are `-O2`, and
+>   **no global straddles either candidate**, because none of the six reaches
+>   a global through a `%hi`/`%lo` pair at all.
+
 **0x8010C920-0x80110518 (runs 1 and 2).** This is not ordinary game C. It
 contains:
 

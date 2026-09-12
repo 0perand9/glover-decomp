@@ -1,5 +1,60 @@
 #include "common.h"
 
+/* RUN 26'S OBJECT, WHOLE: vram [0x80155B90, 0x8015C34C), 13 functions.
+ *
+ * This file replaces src/code_8015B524.c, which was a PARTIAL carve of this
+ * same object: its declared head 0x8015B524 is 4 mod 16 and was one of the
+ * two UNALIGNED object starts notes/TU_MAP.md condemns. Object starts in this
+ * ROM are 16-byte aligned without exception -- 16 for 16 across every
+ * record-confirmed seam -- so 0x8015B524 could not have been one. The eight
+ * functions below it were asm/main1c (22944 bytes) and are now this object's
+ * own GLOBAL_ASM pragmas.
+ *
+ * THE HEAD IS 0x80155B90, AND THREE INDEPENDENT MECHANISMS PROVE IT:
+ *
+ * 1. FILL. func_80155AE4's jr $ra is at 0x80155B78 and its delay slot at
+ *    0x80155B7C; the twelve bytes "14000000 03000000 0A000000" at 0x80155B84
+ *    are the SN object record padding that object up to 0x80155B90. Non-zero,
+ *    three words, above an already-spent delay slot -- so neither a delay
+ *    slot nor a one-word pad. check_boundaries.py: FILL, proof.
+ *
+ * 2. OPTIMISATION LEVEL, measured for BOTH objects and not inherited from a
+ *    neighbour. `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame-pointer
+ *    setup) occurs 15 times in [0x80150110, 0x80155B90) -- once at the head
+ *    of every one of that object's fifteen functions -- and NOT ONCE in
+ *    [0x80155B90, 0x8015C350). func_80155B90 instead saves $f20-$f25 and
+ *    $s0/$s1 across calls with no frame pointer at all, which SN cc1 never
+ *    does at -O0. A different optimisation level cannot be the same
+ *    translation unit. Same mechanism that fixed code_8017F25C's head.
+ *
+ * 3. THE RCSID PARTITION. Every %hi/%lo pair in .text 0x8014F400-0x8015C350,
+ *    parsed from the ROM rather than from asm/*.s, maps back to exactly one
+ *    rcsid run: run 24 (referencing instructions 0x8014F550..0x8014FE4C),
+ *    run 25 (0x80150A64..0x80155B14), run 26 (0x80155C3C..0x8015BA60). No
+ *    function references two runs and the ranges are strictly monotonic and
+ *    non-overlapping. The 25/26 seam therefore lies in
+ *    (0x80155B14, 0x80155C3C], and 0x80155B90 is the only function start in
+ *    that window.
+ *
+ * A FOURTH THING THE OLD DECLARATION GOT WRONG: splat had been swallowing
+ * this object's first instruction. With main1c starting at 0x80155B84 it
+ * emitted a 16-byte data label D_80155B84 and opened the first function at
+ * 0x80155B94, so `func_80155B94` -- a symbol that existed in every previous
+ * split -- was never a function start at all. 0x80155B90 is
+ * `addiu $sp,$sp,-0x48`, an ordinary prologue. Giving the record its own
+ * 12-byte asm segment splits them and splat names func_80155B90 by itself.
+ *
+ * OPT LEVEL: -O2, measured as above. The assembler stays at -O1 as it does
+ * for every game TU: at gas's default -O2 a store-to-global macro's second
+ * half is pulled into the preceding jr $ra delay slot and the function comes
+ * out four bytes short.
+ *
+ * RODATA: run 26, ROM 0x7EA0..0x81C0, deliberately NOT claimed as a .rodata
+ * subsegment -- every literal this file touches is an extern, which is what
+ * lets the five matched functions stay matched across the re-head.
+ */
+
+
 
 typedef struct {
     /* 0x00 */ f32 x;
@@ -234,6 +289,25 @@ void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8015C1D4(Obj *obj);
 
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80155B90.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80155D54.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_801570AC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_8015739C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80157708.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158D44.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158DC4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158F84.s")
+
+/* The five functions below were byte-exact in src/code_8015B524.c before this
+ * re-head and are unchanged; only the object they belong to changed. */
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Actor **arg2, Ctx *arg3) {
     Vec3f sp10;
     Vec3f sp20;

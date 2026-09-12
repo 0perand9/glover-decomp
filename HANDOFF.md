@@ -375,12 +375,43 @@ subsegment's TEXT position**, and a standalone filler is **hoisted to just
 before the next sibling**. So the objects' required addresses must ascend in
 the same order as their text. Full derivation in `notes/IO_REST_NOTES.md`.
 
-**2. The remaining boundary questions.** Three declared object starts are
-UNALIGNED and therefore cannot be object starts: `code_8014FE88` (8 mod 16),
-`code_8015B524` (4 mod 16), `code_8017F25C` (12 mod 16). Run
-`tools/check_boundaries.py`. Note its verdicts changed: a lone zero word is now
+**2. The remaining boundary questions.** ~~Three declared object starts are
+UNALIGNED~~ — **ALL THREE ARE NOW FIXED and `tools/check_boundaries.py`
+reports 0 unaligned** (138 pad-proved, 40 flush bets). `code_8017F25C` became
+`0x8017F200` during the `main1d` carve; `code_8015B524` became `0x80155B90`
+and `code_8014FE88` became `0x80150110`, both derived in
+`notes/REMAINDER_CARVE.md`. Run `tools/check_boundaries.py` after any segment
+change anyway. Note its verdicts changed a while back: a lone zero word is
 reported as SLOT (a `jr $ra` delay slot) rather than PAD, and twelve
 boundaries moved from proof to bet — **a one-word pad is not a proof**.
+
+**Every CPU blob in the ROM is now carved**, and `tools/find_boundaries.py`
+proposes no candidate anywhere in game code — the nine that remain are RSP
+microcode (`main1f2`, not decompilation work) or library. The open boundary
+questions are down to exactly one, and it is DECLINED with the measurement
+that declines it: the run 15/16 seam inside the 1376 bytes left as `main2z`,
+where two FLUSH candidates (`0x80133B90`, `0x80133BD0`) cannot be separated
+because all four oracles are *measured* silent — no `%hi`/`%lo` anywhere
+references run 15, both sides are `-O2`, and no global straddles either
+candidate. See `notes/REMAINDER_CARVE.md`.
+
+**Two corrections that landed with those carves and that change how the
+oracles should be read:**
+
+* **`TU_MAP`'s stamp-table rows 51–55 are not rodata.** They sit inside the
+  `assets` bin segment; vram `0x801F5680` is `main_bss`, and the
+  `ROM + 0x800FF000` arithmetic that produced their vram column does not apply
+  above `0xF6680`. The count of game-source rcsid runs is **50**. This
+  produces a convincing false positive if you do not bound the last run of
+  each cluster — it made SN's host-comms layer appear to reference "run 51"
+  seven times.
+* **The premise "every game object emits a `$Revision:` pair" is FALSE.**
+  `src/code_80139C40.c` is a three-function, 304-byte object that references
+  no rcsid run at all, and its boundaries are proved four ways without any
+  codegen argument (FILL below, PAD above, and an optimisation-level change at
+  each end — it is `-O2` between two `-O0` objects). This does not reopen
+  `code_8014A5C0`, whose reversal rested on `__inline`, but the premise must
+  not be used again as if established.
 
 `code_8014A5C0`'s split is Plan B in `notes/TU_BOUNDARY_PLANS.md` but the
 verdict FLIPPED, so the split must NOT be executed; the plan is superseded.

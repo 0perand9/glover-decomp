@@ -1,5 +1,43 @@
 #include "common.h"
 
+/* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
+ *
+ * This file replaces src/code_8014FE88.c, whose declared head 0x8014FE88 is
+ * 8 mod 16 and was one of the two UNALIGNED object starts
+ * notes/TU_MAP.md condemns. Object starts in this ROM are 16-byte aligned
+ * without exception -- 16 for 16 across every record-confirmed seam -- so
+ * 0x8014FE88 could not have been one. func_8014FE88 has moved into
+ * src/code_8014F400.c, which is run 24's object and carries the full
+ * derivation; the summary is that the rcsid partition puts the 24/25 seam in
+ * (0x8014FE4C, 0x80150A64], 0x80150110 is the only 16-aligned function start
+ * in that window, and D_8028F780/D_8028F814 are referenced by
+ * func_8014F400/F510/FE88 and by nothing at or above 0x80150110, so the
+ * three of them are one object.
+ *
+ * THE UPPER SEAM is record-proved and unchanged: the 12 bytes
+ * "14000000 03000000 0A000000" at 0x80155B84 pad this object up to
+ * 0x80155B90, where run 26's object (src/code_80155B90.c) begins.
+ *
+ * OPT LEVEL: -O0, measured for this object: `addu $fp,$sp,$zero`
+ * (0x03A0F021) occurs 15 times in [0x80150110, 0x80155B90), once at the
+ * head of each of the fifteen functions, and not once in
+ * [0x80155B90, 0x8015C350) above it. That contrast is what proves the upper
+ * seam; it says nothing about the lower one, because run 24's object is -O0
+ * as well.
+ *
+ * BY FILL CLASS THIS SEAM IS ONLY A BET, and check_boundaries.py says so: it
+ * reports SLOT, because func_8014FE88 ends flush on the 16-byte line and the
+ * lone zero word at 0x8015010C is its jr $ra's delay slot, not padding. No
+ * fill was emitted here at all. Expect that row to keep reading SLOT; the
+ * partition, the alignment rule and the closure argument are what make the
+ * boundary a proof.
+ *
+ * RODATA: the declared subsegment (ROM 0x7908..0x7D60) is renamed with this
+ * file. It remains a partial claim on run 25 -- the run's literals begin at
+ * 0x78B4, not 0x7908 -- and is left that way deliberately.
+ */
+
+
 
 typedef struct {
     /* 0x0 */ u8 *unk00;   /* func_8014FCF8 uses this member as a pointer */
@@ -422,7 +460,6 @@ extern f32 func_801C4030(f32 arg0);
  * generated from the definitions so they cannot drift. */
 void func_8014F400(void);
 void func_8014FCF8(void **out, s32 key, s32 verbose);
-void func_8014FE88(void);
 s32 func_80150110(s32 arg0, s32 arg1);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
@@ -438,40 +475,6 @@ void func_80153588(Obj_80153588 *arg0);
 void func_80154300(Unk80154300 *arg0);
 void func_80155A44(s32 arg0);
 void func_80155AE4(s32 arg0);
-
-void func_8014FE88(void) {
-    s32 i;
-    s32 j;
-    Obj_8014FE88 *p;
-    u16 *q;
-    u16 t;
-
-    for (i = 0; i < D_8028F814; i++) {
-        p = D_8028F780[i];
-        q = p->unk20;
-        p->unkA = p->unkA + abs(p->unk8);
-        while (p->unkA >= 0x40) {
-            if (p->unk8 > 0) {
-                t = q[p->unk4];
-                for (j = p->unk4; j < p->unk5; j++) {
-                    q[j] = q[j + 1];
-                }
-                q[p->unk5] = t;
-                p->unkA = p->unkA - 0x40;
-            } else {
-                t = q[p->unk5];
-                for (j = p->unk5; p->unk4 < j; j--) {
-                    q[j] = q[j - 1];
-                }
-                q[p->unk4] = t;
-                p->unkA = p->unkA - 0x40;
-            }
-        }
-    }
-}
-
-
-
 
 s32 func_80150110(s32 arg0, s32 arg1) {
     s32 v;
