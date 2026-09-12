@@ -324,3 +324,9 @@ __osTimerServicesInit = 0x801C7A80; // os/timerintr.c
 __osTimerInterrupt = 0x801C7AD4; // os/timerintr.c
 __osSetTimerIntr = 0x801C7C10; // os/timerintr.c
 __osInsertTimer = 0x801C7C70; // os/timerintr.c
+
+// Kernel state the os/ layer reads and writes.
+__osThreadTail = 0x801F43F0; // queue sentinel -- osCreateMesgQueue seeds both wait queues with it
+__OSGlobalIntMask = 0x801F43E0; // read by osSetIntMask and the exception handler
+__osBaseCounter = 0x802AD5E0; // CP0 Count value __osCurrentTime was last aligned to
+__osCurrentTime = 0x802AD5E8; // the 64-bit software clock osGetTime adds the elapsed count to

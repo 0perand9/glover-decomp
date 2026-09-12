@@ -542,7 +542,7 @@ segments:
       # os/createmesgqueue.c: osCreateMesgQueue. Compiled C. Nine instructions
       # storing __osThreadTail (0x801F43F0) into both the mtqueue and fullqueue
       # heads, then validCount = 0, first = 0, msgCount and msg. 12-byte pad.
-      - [0x0C7520, asm, libultra/os/createmesgqueue]
+      - [0x0C7520, c, libultra/os/createmesgqueue]
       - [0x0C7544, asm, pad_801C6544]
       # os/createthread.c: osCreateThread. Compiled C. Plants the address of
       # __osCleanupThread (0x801C6F60, inside exceptasm.s) as the new thread's
@@ -572,7 +572,7 @@ segments:
       # os/gettime.c: osGetTime. Compiled C -- calls osGetCount and folds it
       # into the 64-bit software counter base at 0x802AD5E0 that timerintr.c
       # maintains. 12-byte pad.
-      - [0x0C8080, asm, libultra/os/gettime]
+      - [0x0C8080, c, libultra/os/gettime]
       - [0x0C8104, asm, pad_801C7104]
       # os/initialize.c: osInitialize, ONE function, 0x801C7110-0x801C7320.
       # Compiled C. Installs the exception vectors at 0x80000000/0x80/0x100/
@@ -637,7 +637,7 @@ segments:
       # os/thread.c: __osDequeueThread, thirteen instructions, and the
       # reference's thread.c holds exactly this one function. Compiled C.
       # 12-byte pad.
-      - [0x0C8A40, asm, libultra/os/thread]
+      - [0x0C8A40, c, libultra/os/thread]
       - [0x0C8A74, asm, pad_801C7A74]
       # os/timerintr.c: four functions, 0x801C7A80-0x801C7D78, no pads between
       # them, and the reference file holds exactly those four in that order:

@@ -279,9 +279,19 @@ SDK_IO_TUS := \
   src/libultra/os/getthreadpri.c \
   src/libultra/os/virtualtophysical.c
 
-$(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-$(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+# The os/ kernel layer, vram 0x801C62B0-0x801C7D8C. Same build as the io
+# objects above and for the same reason: these went through the SDK's
+# assembler, so -march=mips2 -G 0 plus fixup_asm --sdk. Most of the os block is
+# hand-written assembly in the SDK and is carved as asm subsegments instead;
+# only the genuinely compiled objects appear here.
+SDK_OS_TUS := \
+  src/libultra/os/createmesgqueue.c \
+  src/libultra/os/gettime.c \
+  src/libultra/os/thread.c
+
+$(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
+$(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+$(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
