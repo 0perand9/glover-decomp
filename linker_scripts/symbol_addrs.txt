@@ -662,3 +662,15 @@ sinf = 0x801C6000; // gu/sinf.c -- has the small-argument exit cos cannot have
 // return it for a NaN argument, so it has to carry its real name for the two
 // .c files to reference it.
 __libm_qnan_f = 0x8010C270;
+
+// src/code_8018B310.c -- two functions at the head of the object that
+// spimdisasm could not find on its own. The 4 bytes of linker fill at
+// 0x8018B30C are not an instruction (0x5C8B0200 is BGTZL with rt = 11), so
+// spimdisasm gave up on the whole stretch and emitted it as one data blob
+// "D_8018B30C" running to the next referenced label at 0x8018B3B8. The words
+// from 0x8018B310 on are ordinary MIPS: two complete functions, each ending
+// "jr $ra" + nop, doing the count++/link and the malloc+init of the
+// D_80299390 registry that func_8018B3B8 initialises. Declared here so the
+// fill and the code stop being one symbol.
+func_8018B310 = 0x8018B310; // type:func size:0x48
+func_8018B358 = 0x8018B358; // type:func size:0x60

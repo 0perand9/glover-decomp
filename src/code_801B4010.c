@@ -1,0 +1,100 @@
+/*
+ * code_801B4010 -- vram 0x801B4010-0x801B6370, 11 functions, 9056 bytes.
+ *
+ * Object 11 of the fourteen carved out of the main1f blob, which was the
+ * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
+ * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
+ *
+ * RODATA.  This object owns rcsid run 47, ROM 0xCAC0..0xCCC0
+ * (vram 0x8010BAC0..0x8010BCC0).  notes/TU_MAP.md's stamp oracle says a
+ * file's literals begin at its "$Revision:" pair + 0x24, and
+ * 0x8010BAE4 is referenced by func_801B4078 -- the first
+ * rodata-referencing function of this text range.  Reference closure over the
+ * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
+ * not one function references two runs, and the runs' function ranges are
+ * strictly monotonic and non-overlapping.
+ *
+ * LOWER SEAM 0x801B4010.  FLUSH, AND THE ONE BET IN THIS CARVE. See the note below.
+ *
+ * UPPER SEAM 0x801B6370.  FILL -- 12 bytes at 0x801B6364.
+ *
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * the first library rodata, and there are exactly fourteen object starts in
+ * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
+ * Nothing is left over on either side.  A fifteenth game object hiding in
+ * here would have to emit no stamp, and no stampless game object has ever
+ * been demonstrated in this ROM.
+ *
+ * -O2, verified for the whole subsegment and not inferred from a neighbour:
+ * there is not one "addu $fp, $sp, $zero" anywhere in main1f, so no function
+ * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
+ * uses.
+ *
+ * Nothing here is decompiled yet.  The point of the carve is that it can be:
+ * a function in an uncarved blob cannot be worked at all, because its object's
+ * rodata ownership and its neighbours are unknown.
+ */
+/*
+ * THE ONE BET IN THIS CARVE -- 0x801B4010 vs 0x801B4030.
+ *
+ * Run 46's last referencing function is func_801B3EF4 and run 47's first is
+ * func_801B4078, which is 8 mod 16 and so cannot be an object start.  The
+ * 16-byte-aligned function starts in the window are exactly two,
+ * func_801B4010 and func_801B4030, and there is no fill at either: both are
+ * flush.  check_boundaries.py reports SLOT for 0x801B4010.
+ *
+ * 0x801B4010 is chosen on the structure of the two functions.  They are the
+ * init and the insert of one doubly-linked registry: func_801B4010 zeroes the
+ * count at D_8029928C and points both D_80299250 and D_80299254 at the
+ * sentinel, func_801B4030 increments that count and links a node in.  The
+ * same init/insert pair opens object 1 of this very carve -- func_8018A9D0
+ * (init of D_8029924C, setting D_80299244 and D_80299248) followed
+ * immediately by func_8018A9F8 (insert) -- at the head of the object, and
+ * that object's head is record-proved by "@streamb".  Below the window,
+ * func_801B3EF4 is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
+ * 0x801AFB68, every one of them inside code_801AE510, so the cut cannot go
+ * any lower.
+ *
+ * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
+ * candidates and by func_8011CD50 outside; D_80299250 by func_801B4030 and
+ * three functions higher in code_801B4010, but also by func_801AC2F4 and
+ * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
+ * are .bss globals, so crossing an object seam proves nothing about it --
+ * unlike a rodata literal.  The member-vs-scalar codegen oracle that settled
+ * code_8014A5C0 cannot speak here either: func_801B4030 reaches D_80299250
+ * both as -0x3C($v1) off a D_8029928C base and as a bare %lo, and for a
+ * member at offset 0 those two spellings assemble to identical bytes.
+ * func_801B4010's five callers are all in the `main` subsegment, so it is
+ * non-static either way.
+ *
+ * WHY THE BET IS CHEAP.  Neither func_801B4010 nor func_801B4030 references
+ * any rodata, so whichever way it falls the rodata ownership of both objects
+ * is unchanged and no other function's spelling is affected.  The cost of
+ * being wrong is one 0x20-byte function sitting in the wrong file.  If a
+ * contradiction ever shows up in code_801AE510 or code_801B4010, come here
+ * first.
+ */
+
+#include "common.h"
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4010.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4030.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4078.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B48DC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4BBC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4D90.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B52BC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5458.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5490.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5F74.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B614C.s")

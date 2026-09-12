@@ -641,6 +641,95 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+      #
+      # ==== main1f carved: fourteen game objects, 0x8018A9D0-0x801BC70C ====
+      #
+      # This was the single largest uncarved blob in the ROM (235 KB, 23% of
+      # the code budget). It is carved by TWO oracles that close on each other
+      # exactly:
+      #
+      #  (a) the rcsid stamp oracle. notes/TU_MAP.md's stamps 37..50 are the
+      #      fourteen $Revision: runs between code_80188F90's (run 36) and the
+      #      first library rodata. Each run's FIRST literal is pair + 0x24, and
+      #      for all fourteen that address is referenced by the first function
+      #      of the block below. Reference closure is exact in both directions:
+      #      across all 437 labels in main1f NO function references two runs,
+      #      and the runs' function ranges are strictly monotonic and
+      #      non-overlapping (measured, see the run table in each .c).
+      #  (b) the linker-fill oracle. TWELVE of the fourteen starts have
+      #      non-zero or non-instruction fill immediately below them, i.e. are
+      #      FILL proofs. The remaining two (0x80197360, 0x801B4010) are called
+      #      out in their own .c.
+      #
+      # Fourteen runs and fourteen fill/forced object starts, with nothing left
+      # over on either side, is what makes the partition safe: a fifteenth game
+      # object hiding in here would have to emit no stamp, and no stampless
+      # game object has ever been demonstrated.
+      #
+      # The whole 235 KB is -O2, verified not inferred: there is not one
+      # "addu $fp, $sp, $zero" in the entire subsegment, so no function builds
+      # an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
+      # uses.
+      #
+      # Every pad below is its own asm subsegment because a pad cannot live
+      # inside a c subsegment (splat emits one .s per function and silently
+      # drops a trailing data symbol).
+      - [0x08B9D0, c, code_8018A9D0]
+      # FILL proof for 0x8018B310, and one tools/find_boundaries.py MISSES:
+      # the single word 0x5C8B0200 here is opcode 0x17 (BGTZL), which requires
+      # rt == 0 and has rt = 11, so it is not an instruction -- spimdisasm says
+      # so too, emitting ".word 0x5C8B0200 /* invalid instruction */".
+      # find_boundaries' is_code() only tests the primary opcode, so it reads
+      # this word as code and throws the fill away. See notes/BOUNDARY_CANDIDATES.md.
+      - [0x08C30C, asm, pad_8018B30C]
+      - [0x08C310, c, code_8018B310]
+      # "?str"
+      - [0x08F37C, asm, pad_8018E37C]
+      - [0x08F380, c, code_8018E380]
+      # "@QAEAAV1"
+      - [0x08F658, asm, pad_8018E658]
+      - [0x08F660, c, code_8018E660]
+      # "ackfail@stdi"
+      - [0x092114, asm, pad_80191114]
+      - [0x092120, c, code_80191120]
+      # One word of zero pad. This is NOT check_boundaries' SLOT case: the
+      # delay slot of func_801971A8's "jr $ra" at 0x80197354 is the nop at
+      # 0x80197358, which is inside the function, and the word at 0x8019735C is
+      # a second zero word after it. A delay slot cannot account for two.
+      - [0x09835C, asm, pad_8019735C]
+      - [0x098360, c, code_80197360]
+      # Eight bytes of fill that spimdisasm disassembled and splat therefore
+      # labelled "func_8019A988": the words are 0000C800 00000000, i.e.
+      # "sll $t9, $zero, 0" and a zero, and there is no jr $ra -- a compiled
+      # function always returns, so this is not one. find_boundaries misses it
+      # for the same reason as 0x8018B30C.
+      - [0x09B988, asm, pad_8019A988]
+      - [0x09B990, c, code_8019A990]
+      # "  `.L....3.1"
+      - [0x0A7814, asm, pad_801A6814]
+      - [0x0A7820, c, code_801A6820]
+      # " . `.ida" -- also labelled as a function by splat, also with no jr $ra.
+      - [0x0A9E28, asm, pad_801A8E28]
+      - [0x0A9E30, c, code_801A8E30]
+      # 00000800 00000700 -- "sll $zero, $zero, 28" writes $zero with a nonzero
+      # shift amount, which cc1 does not emit. No jr $ra either.
+      - [0x0AF508, asm, pad_801AE508]
+      - [0x0AF510, c, code_801AE510]
+      - [0x0B5010, c, code_801B4010]
+      - [0x0B7364, asm, pad_801B6364]
+      - [0x0B7370, c, code_801B6370]
+      # "ta$5"
+      - [0x0B8B34, asm, pad_801B7B34]
+      - [0x0B8B40, c, code_801B7B40]
+      # 00000800 00000700 8C003F3F -- the third word is "lw $zero, 0x3F3F($zero)".
+      - [0x0BC704, asm, pad_801BB704]
+      - [0x0BC710, c, code_801BB710]
+      # One zero word of pad, then RSP microcode. Everything from 0x801BC710 up
+      # to the gu/ library at 0x801C4030 is RSP vector code, not CPU code, and
+      # is not decompilation work: the "functions" there use COP2 opcodes
+      # (0x4Axxxxxx), the RSP's lqv/sqv loads and its own branch encodings, and
+      # most of them never execute a jr $ra. Left as one asm subsegment.
+      - [0x0BD70C, asm, main1f2]
       # === gu/, the SDK's graphics-utility library, 0x801C4030-0x801C61A0 ===
       # Twelve objects. The whole block is -O2 and went through the SDK's
       # assembler, not the game's: real ldc1/sdc1, li.s expanded inline,
