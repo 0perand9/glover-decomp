@@ -18,7 +18,7 @@
  *
  * ================================ READ FIRST ================================
  * THIS FILE IS THE THREE-FUNCTION CARVE THE BRIEF ASKED FOR, AND THE ROM SAYS
- * THE CARVE IS WRONG. See $S/env_onefile_842of842.c: with _frexpf and _ldexpf
+ * THE CARVE IS WRONG. See notes/nearmiss/env_onefile_842of842.c: with _frexpf and _ldexpf
  * declared `__inline__`, ONE translation unit holding all seven functions --
  * alEnvmixerPull, alEnvmixerParam, _pullSubFrame, _frexpf, _ldexpf, _getRate,
  * _getVol -- assembles byte-for-byte identical to 0x801C9300-0x801CA028, all
@@ -123,7 +123,7 @@
  * 0x801C9F40, between the square-and-multiply loop's trailing "mul.d $f0,$f0,
  * $f0" (a branch delay slot) and the "mul.d $f2,$f2,$f2" at the loop-exit
  * label. Pass 1b's forward walk stops at the label and pass 1b2's backward
- * walk stops at it too, so neither fires. See $S/fixup_asm-mulmul-label.patch:
+ * walk stops at it too, so neither fires. See notes/fixup_asm-mulmul-label.patch:
  * two lines, and the measurement behind it is that all 114 FP multiply pairs
  * in the ROM carry exactly one nop and none is adjacent.
  */

@@ -1,4 +1,4 @@
-/* Candidate lifted out of $S/cents2ratio_full.c for scoring; that file is
+/* Candidate lifted out of notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c for scoring; that file is
  * the deliverable and carries the evidence. Only the function named in this
  * file's name is emitted here, so try_match compares against it.
  *   SDK=1 AS_OPT=-O2 bash tools/try_match.sh <this file> func_801C9D00 '-O2 -G0'

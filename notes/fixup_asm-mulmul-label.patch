@@ -45,7 +45,7 @@
 # two cannot be a reason not to. The two boundary-crossing sites are
 # 0x801C9F44 (above) and 0x801CA01C in _getVol -- the latter already works,
 # because cc1 puts no label between that pair and pass 1b2 catches it.
-# The probe is $S/wk/probe_mulmul.py.
+# The probe is notes/nearmiss/probe_mulmul.py.
 #
 # NO REGRESSION.  Every .c in src/ was compiled with cc1-sn0001 -O2 -G0 and run
 # through both the committed fixup_asm.py and this one; the two .s outputs are
@@ -53,7 +53,7 @@
 # built, by construction: it can only ADD a nop between two multiplies, and the
 # ROM has no adjacent multiply pair anywhere for it to add one wrongly to.
 #
-# With this applied, and with $S/cents2ratio_full.c (or $S/env_onefile_842of842.c)
+# With this applied, and with notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c (or notes/nearmiss/env_onefile_842of842.c)
 # in the tree, 0x801C9D00-0x801CA028 is byte-exact, 202/202 words.
 
 --- a/tools/fixup_asm.py

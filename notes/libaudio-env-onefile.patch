@@ -58,17 +58,17 @@ index 080ba92..9a1c794 100644
 + * (a static helper called once still gets a `jal`), and `static __inline__`
 + * inlines but emits no out-of-line body, which loses 0x801C9D00's nine words.
 + *
-+ * ONE TOOL CHANGE IS NEEDED: $S/fixup_asm-mulmul-label.patch, two lines, so
++ * ONE TOOL CHANGE IS NEEDED: notes/fixup_asm-mulmul-label.patch, two lines, so
 + * that pass 1b's multiply->multiply nop crosses a label. Without it the object
 + * is one word short at 0x801C9F40 and reads 784/841.
 + *
 + * This file is a candidate, not a merge: dropping it in means retiring the
 + * planned cents2ratio.c object and the 0x801C9D00 split in glover.yaml, which
-+ * is the coordinator's call. $S/cents2ratio_full.c is the same three functions
++ * is the coordinator's call. notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c is the same three functions
 + * carved as a separate object if the split is kept; it also reaches 202/202,
 + * at the cost of a second copy of _frexpf.
 + *
-+ * Verify with:  bash $S/wk/verify_onefile.sh
++ * Verify with:  bash the two patches plus "make verify" -- run end to end, byte-identical
 + * (that wrapper exists because the two #line switch-backs below name
 + * build/src/libaudio/env.stripped.c, which is right for the real build but
 + * makes gas refuse a scratch compile -- "file table slot 1 is already
