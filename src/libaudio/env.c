@@ -1,3 +1,58 @@
+/* env_onefile_842of842.c -- env.c with its tail put back.
+ *
+ * THIS IS THE HEADLINE RESULT. 842/842 words over 0x801C9300-0x801CA028 and
+ * 0x100/0x100 bytes of .rodata over 0x8010C480-0x8010C580, in ONE translation
+ * unit, seven functions:
+ *
+ *     alEnvmixerPull  alEnvmixerParam  _pullSubFrame  _frexpf
+ *     _ldexpf         _getRate         _getVol
+ *
+ * i.e. exactly 2.0I's env.c, in exactly 2.0I's order, with nothing split out.
+ * The "_getRate and _getVol are not in env.c" finding in notes/LIBAUDIO.md is
+ * wrong, and so is the rodata-alignment argument behind it: env.c's own pool
+ * at 0x8010C4D8 is three doubles, 0x18 bytes, and 0x8010C4D8 + 0x18 is
+ * 0x8010C4F0 exactly. The log2 table starting on a 16-byte line is arithmetic,
+ * not a section start.
+ *
+ * WHAT CHANGED against the committed src/libaudio/env.c:
+ *   1. `static f64 _frexpf` becomes `__inline__ f64 _frexpf`.
+ *   2. `__inline__ f64 _ldexpf`, `_getRate` and `_getVol` are appended, in
+ *      that order.
+ * Nothing above _frexpf is touched, so the five assert line numbers the
+ * dating argument rests on are unchanged.
+ *
+ * WHY `__inline__` AND NOT `static`. gcc 2.7 emits an out-of-line copy of a
+ * non-static inline function, in source position, AND inlines every call to
+ * it. That is precisely what the ROM has: bodies at 0x801C9C20 and 0x801C9D00
+ * that no `jal` anywhere in the ROM reaches, while _getRate's one _frexpf call
+ * and three _ldexpf calls appear inline -- the frexp loops open-coded with
+ * `ex` in memory at 0x40($sp) because the inlined call took its address, and
+ * the three _ldexpf calls constant-folded into the pooled 2^30, 16.0 and 2^30.
+ * Measured exclusions: cc1-sn0001 at -O2 does not inline an ordinary static
+ * (a static helper called once still gets a `jal`), and `static __inline__`
+ * inlines but emits no out-of-line body, which loses 0x801C9D00's nine words.
+ *
+ * ONE TOOL CHANGE IS NEEDED: notes/fixup_asm-mulmul-label.patch, two lines, so
+ * that pass 1b's multiply->multiply nop crosses a label. Without it the object
+ * is one word short at 0x801C9F40 and reads 784/841.
+ *
+ * This file is a candidate, not a merge: dropping it in means retiring the
+ * planned cents2ratio.c object and the 0x801C9D00 split in glover.yaml, which
+ * is the coordinator's call. notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c is the same three functions
+ * carved as a separate object if the split is kept; it also reaches 202/202,
+ * at the cost of a second copy of _frexpf.
+ *
+ * Verify with:  bash the two patches plus "make verify" -- run end to end, byte-identical
+ * (that wrapper exists because the two #line switch-backs below name
+ * build/src/libaudio/env.stripped.c, which is right for the real build but
+ * makes gas refuse a scratch compile -- "file table slot 1 is already
+ * occupied". It rewrites them to whatever it is compiling, then runs
+ * whole.sh at 0x801C9300 and rod.sh at 0x8010C480. The .rodata comparison
+ * shows 17 words differing: those are alEnvmixerPull's jump table, which
+ * still holds section-relative offsets before linking.)
+ *
+ * The original env.c header follows.
+ */
 /* env.c -- libaudio's envelope mixer, the per-voice pan/volume stage of the
  * synthesis graph. vram 0x801C9300-0x801C9D00, four functions.
  *
@@ -13,27 +68,30 @@
  * decompals/ultralib (SDK 2.0I-2.0L), whose src/audio/env.c carries this exact
  * filename.
  *
- * TWO DIFFERENCES FROM 2.0I, both recorded rather than smoothed over:
+ * NO DIFFERENCE FROM 2.0I IN CONTENT OR ORDER. Seven functions --
+ * alEnvmixerPull, alEnvmixerParam, _pullSubFrame, _frexpf, _ldexpf, _getRate,
+ * _getVol -- exactly 2.0I's set, in exactly 2.0I's order. The two helpers are
+ * declared `__inline__` rather than plain static, which is what puts an
+ * out-of-line body at 0x801C9C20 and 0x801C9D00 with no `jal` anywhere in the
+ * ROM reaching either, while _getRate's calls to them are inlined.
  *
- *  1. 2.0I's env.c holds seven functions -- alEnvmixerPull, alEnvmixerParam,
- *     _pullSubFrame, _getRate, _getVol, _frexpf and _ldexpf. This object holds
- *     four. _getRate is not missing: it is at 0x801C9D24, in the object ABOVE
- *     this one, and _pullSubFrame calls across the object boundary to reach it.
- *     The boundary is not a guess -- that function's constants are a log2 table
- *     starting at 0x8010C4F0, which is 16-aligned where every rodata section
- *     start in this region is, while this object's own pool at 0x8010C4D8 is
- *     only 8-aligned and so cannot begin a section. So in Glover's SDK the rate
- *     and volume helpers had not yet been folded into env.c.
+ * .rodata run 0x8010C480-0x8010C580, 0x100 bytes, and this object owns all of
+ * it: the assert pair, alEnvmixerPull's 17-entry jump table at 0x8010C490,
+ * _frexpf's 1.0/0.5/0.5 pool at 0x8010C4D8, _getRate's log2 table at
+ * 0x8010C4F0 and its ten pooled doubles. The table having exactly seventeen
+ * live entries is what fixes the AL_FILTER_* numbering at 0..16 with no gaps.
+ * 0x8010C4D8 + 0x18 = 0x8010C4F0, which is why the log2 table looks like it
+ * starts a 16-aligned section when it only continues this one.
  *
- *  2. _frexpf survives here with no caller anywhere in the ROM -- its only user
- *     would have been _getRate/_getVol, which now live elsewhere. gcc 2.7 emits
- *     an unreferenced static, so this is exactly what the source below produces.
- *
- * .rodata run 0x8010C480-0x8010C4F0, and this object owns it: the assert pair
- * and alEnvmixerPull's 17-entry jump table at 0x8010C490 both come from the
- * source below, and _frexpf's 1.0/0.5/0.5 pool rides in on its pragma. The
- * table having exactly seventeen live entries is what fixes the AL_FILTER_*
- * numbering at 0..16 with no gaps.
+ * Function-by-function extents:
+ *     0x801C9300  alEnvmixerPull   339 words
+ *     0x801C984C  alEnvmixerParam   53 words
+ *     0x801C9920  _pullSubFrame    192 words
+ *     0x801C9C20  _frexpf          56 words, no callers
+ *     0x801C9D00  _ldexpf           9 words, no callers
+ *     0x801C9D24  _getRate        160 words
+ *     0x801C9FA4  _getVol          33 words
+ *     0x801CA028  8 bytes of pad up to __assert on the next 16-byte line
  */
 #include "synthInternals.h"
 #include <PR/os_internal.h>
@@ -381,7 +439,7 @@ static Acmd *_pullSubFrame(void *filter, s16 *inp, s16 *outp, s32 outCount,
  * survives is the unreferenced static gcc 2.7 emits anyway.  The three pool
  * entries at 0x8010C4D8 are its 1.0 and its two 0.5s; cc1 pools per use, which
  * is why 0.5 appears twice. */
-static f64 _frexpf(f64 value, s32 *eptr)
+__inline__ f64 _frexpf(f64 value, s32 *eptr)
 {
     f64 absvalue;
 
@@ -397,4 +455,108 @@ static f64 _frexpf(f64 value, s32 *eptr)
         --*eptr;
 
     return value > 0.0 ? absvalue : -absvalue;
+}
+
+#define NBITS     3
+#define NPOS      (1 << NBITS)
+#define NFRACBITS 30
+
+/* ln 2, to double precision. */
+#define M_LN2     0.69314718055994530942
+
+__inline__ f64 _ldexpf(f64 in, s32 ex)
+{
+    if (ex)
+        in *= (f64)(1 << ex);
+
+    return in;
+}
+
+s16 _getRate(f64 vol, f64 tgt, s32 count, u16 *ratel)
+{
+    f64 invn;
+    s16 ratem;
+
+    invn = 1.0 / count;
+
+    if (count == 0) {
+        if (vol <= tgt) {
+            *ratel = 0xFFFF;
+            return 0x7FFF;
+        }
+        *ratel = 0;
+        return 0;
+    }
+
+    if (tgt < 1.0)
+        tgt = 1.0;
+    if (vol <= 0.0)
+        vol = 1.0;
+
+    {
+        f64 logtbl[NPOS] = {
+            -0.912537, -0.752072, -0.607683, -0.476438,
+            -0.356144, -0.245112, -0.142019, -0.045804,
+        };
+        f64 mant;
+        f64 eps;
+        f64 rate;
+        s32 ex;
+        s32 indx;
+        s32 i_invn;
+
+        i_invn = _ldexpf(invn, NFRACBITS);
+
+        mant = _frexpf(tgt / vol, &ex);
+        indx = _ldexpf(mant, NBITS + 1);
+
+        eps = (logtbl[indx - NPOS] + ex) * M_LN2 /
+              _ldexpf(1.0, NFRACBITS);
+
+        rate = 1.0;
+        eps += 1.0;
+        while (i_invn) {
+            if (i_invn & 1)
+                rate *= eps;
+            i_invn >>= 1;
+            eps *= eps;
+        }
+
+        rate *= rate;
+        rate *= rate;
+        rate *= rate;
+
+        ratem = rate;
+        *ratel = (s32)((rate - (f32)ratem) * 65535.0);
+    }
+
+    return ratem;
+}
+
+f32 _getVol(f32 ivol, s32 samples, s16 ratem, u16 ratel)
+{
+    f32 rate;
+    f32 result;
+    s32 n;
+    s32 i;
+
+    n = samples >> 3;
+    if (n == 0)
+        return ivol;
+
+    rate = ratem << 16;
+    rate += ratel;
+    rate /= 65536.0f;
+
+    result = 1.0;
+    for (i = 0; i < 32; i++) {
+        if (n & 1)
+            result *= rate;
+        n >>= 1;
+        if (n == 0)
+            break;
+        rate *= rate;
+    }
+
+    return ivol * result;
 }

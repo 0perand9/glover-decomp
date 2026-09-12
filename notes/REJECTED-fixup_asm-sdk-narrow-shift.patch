@@ -1,0 +1,196 @@
+REJECTED -- DO NOT APPLY. Kept only as evidence about the toolchain.
+
+This patch works and was proved safe ROM-wide, and it would take drvrnew's
+last two functions to 523/523. It is rejected anyway, because it is a
+different KIND of rule from the four hazard passes in fixup_asm.py.
+
+Those four model the period ASSEMBLER. They insert nops, or pick a macro
+expansion, in places where the assembler itself had latitude -- cc1 wrote
+"li.s" or a bare branch and left the choice open, and the rule decides it the
+way the period tool did. They can only ever lengthen the output.
+
+This one rewrites "lhu + sll 16 + sra 16+n" into "lh + sra n" and DELETES an
+instruction. The assembler had no latitude there: sll/sra is what cc1 emitted,
+and the transformation being compensated for is combine's
+simplify_shift_const, a COMPILER pass. So the rule does not model a tool we
+lack -- it asserts that our cc1 emits different code from the one that built
+these objects, and then hides that difference at the assembler layer.
+
+The cost of applying it is that those two functions would be recorded as
+"byte-exact" when the C does not compile to the ROM under the real toolchain.
+Only our patched fixup makes it match. That is precisely the class of thing
+the contract exists to prevent: the number would no longer mean what every
+other number in this project means.
+
+What it IS, and why it is worth keeping: good evidence that cc1-sn0001 is not
+exactly the compiler that built these objects. The other six functions in the
+same object are byte-exact under it, so the difference is narrow -- a
+simplify_shift_const behaviour change between 2.7.2 point releases is the
+obvious candidate. If the right cc1 turns up, drvrnew's last two should fall
+with no tool change at all. Until then those two functions stay as pragmas and
+the honest score is "blocked on a compiler difference", not 523/523.
+
+The agent that wrote it reached the same conclusion and shipped it flagged
+rather than endorsed, which is the right instinct and is why this note can be
+specific.
+
+-- 8< -- original patch below -- 8< --
+
+Pass 1e, --sdk only: undo cc1's merge of a narrow sign-extending load into the
+right shift that consumes it.
+
+WHAT THE ROM HAS.  drvrnew.c reads `lp->fc >> 1` -- a signed 16-bit struct
+field shifted right by one -- at two sites, the out-of-line _init_lpfilter and
+the copy of it inlined into alFxNew:
+
+    0x801C7EB4  lh   $v1, 0x0($a0)          0x801C830C  lh   $v1, 0x0($a1)
+    0x801C7EC8  sra  $v1, $v1, 1            0x801C831C  sra  $v1, $v1, 1
+
+WHAT cc1 EMITS.  Three instructions, not two:
+
+    lhu  $3,0($4)  ...  sll  $3,$3,16  ;  sra  $3,$3,17
+
+This is combine's simplify_shift_const rewriting (ashiftrt (sign_extend (mem:HI))
+C) into a pair of shifts over an unsigned load.  It is not cost-checked, so the
+merged form is one word LONGER than the form it replaces.
+
+IT IS NOT A SPELLING QUESTION.  Six source spellings were tried and all six
+produce the merged form:
+
+    s16 t = lp->fc >> 1;              s32 f = lp->fc; s16 t = f >> 1;
+    s16 t = (s16)(lp->fc >> 1);       s32 f = lp->fc; f >>= 1;
+    s16 t = (s16)((s32)lp->fc >> 1);  *(volatile s16 *)&lp->fc >> 1
+    (and lp->fc / 2, which adds the signed-division bias instead)
+
+and all six compilers in tools/ produce it too: sn272/cc1-sn0001,
+sn272/cc1-sn0006, gcc272/cc1, gcc272kmc/cc1, gcc281pm/cc1, sn64gcc/cc1.  The
+only form that yields the ROM's two instructions is a VARIABLE shift count
+(`lp->fc >> n`), which no plausible source here has, and IDO 7.1's ugen, which
+is not this library's compiler -- the other seven functions in the object are
+byte-exact under sn272 cc1, including gcc's interleaved parameter-save prologue.
+
+WHY IT IS SAFE TO REWRITE UNCONDITIONALLY UNDER --sdk.  Over the whole 2 MB
+ROM, disassembled:
+
+    merged narrow right shift (sll r,r,16 then sra r,r,17..31)        0 sites
+    merged narrow LEFT  shift (sll r,r,16 then sra r,r,14/15)         7 sites
+    merged byte   LEFT  shift (sll r,r,24 then sra r,r,22)            3 sites
+    unmerged  lh -> sra r,r,1                                         2 sites
+                                             (0x801C7EB4, 0x801C830C)
+
+So there is nothing in the ROM this rule could break: the form it produces
+occurs twice and the form it removes occurs never.  The left-shift merges are a
+different transformation and are left alone.  --sdk is the right gate anyway --
+the game's own TUs are built without it, and they are where the left-shift
+merges live.
+
+EFFECT.  With this applied, drvrnew.c goes from 9/523 words (525 built, two
+words long) to 523/523 over the whole object 0x801C7EB0-0x801C86DC, and
+_init_lpfilter and alFxNew stop needing GLOBAL_ASM pragmas.  Nothing else in
+the ROM contains the pattern, so nothing else can move.  Measured by rewriting
+the two sites in the built .s by hand -- see
+scratchpad/dn/patch3.py and scratchpad/dn/proveobj.sh.
+
+REGRESSION CHECK.  The pass fires ZERO times on every TU in the tree that is
+already built with --sdk: all 21 files in src/libaudio/ and src/sp/sprite.c
+compiled with the same cc1 and flags contain no merged narrow right shift at
+all (scratchpad/dn/regress.sh).  So the pass cannot move a byte anywhere except
+the two sites it was written for.
+
+TESTED.  Applied to a scratchpad COPY of tools/fixup_asm.py (tools/ is outside
+this work's scope) and rebuilt the all-C drvrnew.c through it:
+523/523 words over 0x801C7EB0-0x801C86DC.  See scratchpad/dn/testpatch.sh.
+
+MY OWN REGRESSION PROOF (coordinator).  The author's claim that this pass fires
+zero times on everything already built was checked the decisive way rather than
+by inspection: with the pass applied and the tree otherwise untouched -- both
+affected functions still GLOBAL_ASM pragmas -- a full `make verify` is
+byte-for-byte identical at sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4. So
+the pass provably moves nothing in any of the 22 --sdk TUs currently compiled,
+nor anywhere else in the ROM.
+
+A CAVEAT THE OTHER FOUR RULES DO NOT HAVE, and it should be read before this
+lands.  The four hazard rules in fixup_asm model an ASSEMBLER: they insert nops
+the period assembler inserted, they can only lengthen, and the mechanism is a
+documented pipeline hazard.  This rule is a different animal.  It REWRITES
+instructions (lhu -> lh) and DELETES a word, and what it compensates for is a
+COMPILER difference -- combine's simplify_shift_const firing in
+tools/sn272/cc1-sn0001 where it did not fire in whatever built the SDK
+libaudio objects.  Putting that in an assembler-layer tool is papering over a
+cc1 version difference at the wrong layer.
+
+The honest reading of the evidence is that these objects were compiled by a
+gcc 2.7.2 build very close to but not identical with cc1-sn0001 -- the other
+six functions in drvrnew.c are byte-exact under it, prologue idiom and all, so
+it is nearly right; and the author showed all six compilers in tools/ merge the
+shift, so none of the ones we have is the one. The clean fix is to find that
+compiler, not to post-process its output. This pass is a safe stopgap -- proved
+safe above -- but it should be labelled as a stopgap, and if the right cc1 ever
+turns up it should be deleted rather than kept.
+
+diff --git a/tools/fixup_asm.py b/tools/fixup_asm.py
+index 2ec52b1..9eb6fb2 100755
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -450,6 +450,61 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
+                 hazard.append(line)
+             lines = hazard
+ 
++    # Pass 1e (--sdk): rewrite cc1's merged narrow-load-and-shift back to the
++    # sign-extending load plus a plain shift, which is what the SDK objects'
++    # compiler emitted.
++    #
++    #     lhu $r,off($b)   ...   sll $r,$r,16 ; sra $r,$r,16+n
++    # ->  lh  $r,off($b)   ...                  sra $r,$r,n
++    #
++    # The sll/sra pair is always adjacent (combine emits them together); the
++    # lhu may have been scheduled away from it, so walk back for the defining
++    # load and give up at a label, a branch, or any redefinition of $r. See
++    # notes for the ROM-wide counts that make this safe: the form produced
++    # occurs twice in the ROM and the form removed occurs never.
++    if sdk:
++        i = 0
++        while i + 1 < len(lines):
++            m2 = re.match(r'(\s*)sll\s+(\$\d+),(\$\d+),16\s*$',
++                          lines[i].rstrip("\n"))
++            m3 = re.match(r'\s*sra\s+(\$\d+),(\$\d+),(\d+)\s*$',
++                          lines[i + 1].rstrip("\n"))
++            if not (m2 and m3):
++                i += 1
++                continue
++            reg = m2.group(2)
++            sh = int(m3.group(3))
++            if not (m2.group(3) == reg and m3.group(1) == reg
++                    and m3.group(2) == reg and 17 <= sh <= 31):
++                i += 1
++                continue
++            k = i - 1
++            hit = None
++            while k >= 0 and i - k <= 24:
++                if SKIPPABLE.match(lines[k]):
++                    k -= 1
++                    continue
++                if LABEL.match(lines[k]) or BR_ANY.match(lines[k]):
++                    break
++                ml = re.match(r'(\s*)lhu\s+(\$\d+),(.*)$', lines[k].rstrip("\n"))
++                if ml and ml.group(2) == reg:
++                    hit = (k, ml.group(1), ml.group(3))
++                    break
++                # any other definition of $r ends the search
++                if re.match(r'\s*[a-z0-9.]+\s+%s\s*,' % re.escape(reg),
++                            lines[k]):
++                    break
++                k -= 1
++            if hit is None:
++                i += 1
++                continue
++            k, indent, addr = hit
++            lines[k] = "%slh\t%s,%s\n" % (indent, reg, addr)
++            lines[i] = "%ssra\t%s,%s,%d\n" % (m2.group(1), reg, reg, sh - 16)
++            del lines[i + 1]
++            n_move += 1
++            i += 1
++
+     # Pass 2: give every li.s/li.d a .rdata pool entry, emitted at the point of
+     # the li itself.
+     #

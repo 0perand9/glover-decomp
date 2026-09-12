@@ -46,6 +46,11 @@ typedef struct {
 #define A_SETVOL     0x09
 #define A_DMEMMOVE   0x0A
 #define A_LOADADPCM  0x0B
+/* Read off the top byte of a w0 load.c's _decodeChunk stores:
+ *   A_ADPCM    0x01000000  the "lui $v0, 0x0100" at 0x801C9194
+ *   A_SETLOOP  0x0F000000  the "lui $v0, 0x0F00" at 0x801C9130 */
+#define A_ADPCM      0x01
+#define A_SETLOOP    0x0F
 #define A_MIXER      0x0C
 #define A_INTERLEAVE 0x0D
 #define A_POLEF      0x0E
@@ -61,6 +66,12 @@ typedef struct {
 #define A_VOL       0x04
 #define A_RATE      0x00
 #define A_AUX       0x08
+/* The ADPCM decoder's "reload the loop state" flag. _decodeChunk tests
+ * bit 1 of its flags argument with "andi $v0, $s7, 0x2" at 0x801C9120,
+ * and alAdpcmPull sets it with "ori $v0, $v0, 0x2" at 0x801C8904 on every
+ * pass after the first. Same value as A_LEFT -- the flags byte means a
+ * different thing per opcode. */
+#define A_LOOP      0x02
 #define A_MAIN      0x00
 
 #define _SHIFTL(v, s, w) ((u32)(((u32)(v) & ((1 << (w)) - 1)) << (s)))
@@ -126,19 +137,81 @@ typedef struct {
 }
 
 /* w0 = op | dmem, w1 = byte count. From alFxPull's "lui $v1, 0x0200; ori
- * $v1, 0x0800", i.e. A_CLEARBUFF with AL_AUX_R_OUT. */
+ * $v1, 0x0800", i.e. A_CLEARBUFF with AL_AUX_R_OUT.
+ *
+ * The DMEM field is 24 bits, by the same evidence as aDMEMMove's source:
+ * alAdpcmPull ands a computed address against a lui 0xFF / ori 0xFFFF pair at
+ * 0x801C8AE4 before oring in "lui $v0, 0x0200", and alRaw16Pull does the same
+ * at 0x801C8E88. alFxPull could not show it -- its dmem argument is a
+ * constant, which folds identically at either width. */
 #define aClearBuffer(pkt, d, c)                                              \
 {                                                                            \
     Acmd *_a = (Acmd *)pkt;                                                  \
-    _a->w0 = _SHIFTL(A_CLEARBUFF, 24, 8) | _SHIFTL(d, 0, 16);                \
+    _a->w0 = _SHIFTL(A_CLEARBUFF, 24, 8) | _SHIFTL(d, 0, 24);                \
     _a->w1 = (u32)(c);                                                       \
 }
 
-/* w0 = op | source dmem, w1 = destination dmem | byte count. */
+/* The ADPCM frame in ucode terms: 16 samples, and a codebook vector of 8
+ * entries. ADPCMFSIZE is alAdpcmPull's "addiu $v0, $zero, 0x10" at 0x801C879C;
+ * ADPCMVSIZE is the trailing "sll 3" of alLoadParam's bookSize computation at
+ * 0x801C8F40. ADPCM_STATE is 16 halfwords: alLoadNew allocates two 0x20-byte
+ * blocks for it ("addiu $s1, $zero, 0x20" at 0x801C84F0) and alLoadParam
+ * copies one with a 0x20 byte count at 0x801C8F7C. */
+#define ADPCMVSIZE   8
+#define ADPCMFSIZE   16
+typedef s16 ADPCM_STATE[ADPCMFSIZE];
+
+/* w0 = op | flags, w1 the physical address of the decoder state block. The
+ * field split is _decodeChunk's "andi 0xFF" / "sll 16" / or with lui 0x0100 at
+ * 0x801C918C-0x801C9198, and w1 is the bare physical address stored at
+ * 0x801C91B0. */
+#define aADPCMdec(pkt, f, s)                                                 \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_ADPCM, 24, 8) | _SHIFTL(f, 16, 8);                    \
+    _a->w1 = (u32)(s);                                                       \
+}
+
+/* w0 is nothing but the opcode (0x801C9134) and w1 a bare physical address
+ * (0x801C9148): the decoder is told where its saved loop state lives. */
+#define aSetLoop(pkt, a)                                                     \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_SETLOOP, 24, 8);                                      \
+    _a->w1 = (u32)(a);                                                       \
+}
+
+/* w0 = op | source dmem, w1 = destination dmem | byte count.
+ *
+ * The SOURCE field is 24 bits wide, not 16. alResamplePull builds the mask
+ * 0x00FFFFFF with the "lui $v1, 0xFF" / "ori $v1, $v1, 0xFFFF" pair at
+ * 0x801CA22C and 0x801CA234, ands it at 0x801CA240 against a SIGN-extending
+ * "lh 0x18($sp)" of its s16 dmem local, ors in "lui $v1, 0x0A00" at 0x801CA248
+ * and stores the result as w0 at 0x801CA24C. A 16-bit field cannot produce
+ * that constant -- it produces "andi 0xFFFF" in one instruction. The
+ * destination and the count stay 16 bits each ("lhu 0x0($s3)" then "sll 16",
+ * and "andi 0xFFFF").
+ *
+ * alFxPull's own aDMEMMove at 0x801CA7D8-0x801CA7EC looks 16-bit-shaped and is
+ * NOT a counterexample. It builds the same 0x0A000000 w0 from a register
+ * holding 0x800 via "sll 16" / "srl 16" -- a bare zero-extension with no mask
+ * at all, which is what a 24-bit mask COLLAPSES TO when gcc already knows the
+ * operand has no bits above 15, i.e. when it is unsigned 16-bit. A signed s16
+ * under the same 24-bit macro keeps the explicit and, which is exactly what
+ * alResamplePull shows. So one 24-bit macro explains both sites and the
+ * difference between them is the operand's signedness.
+ *
+ * That is worth knowing for alFxPull, whose single remaining bad word at
+ * 0x801CA7E0 is this very instruction (235/236, see notes/LIBAUDIO.md): the
+ * diagnosis recorded there assumed a 16-bit field and blamed the s16/u16
+ * choice alone. Untested prediction, recorded rather than acted on: the pair
+ * (24-bit field, unsigned 16-bit `output`) may be what the ROM wants. The
+ * earlier u16 attempt was made against the 16-bit macro, where it constant
+ * folded the whole word away. */
 #define aDMEMMove(pkt, i, o, c)                                              \
 {                                                                            \
     Acmd *_a = (Acmd *)pkt;                                                  \
-    _a->w0 = _SHIFTL(A_DMEMMOVE, 24, 8) | _SHIFTL(i, 0, 16);                 \
+    _a->w0 = _SHIFTL(A_DMEMMOVE, 24, 8) | _SHIFTL(i, 0, 24);                 \
     _a->w1 = _SHIFTL(o, 16, 16) | _SHIFTL(c, 0, 16);                         \
 }
 
@@ -170,12 +243,17 @@ typedef struct {
     _a->w1 = (u32)(s);                                                       \
 }
 
-/* w0's low half is a count of coefficients (32 in _filterBuffer), w1 the
- * physical address of the book. */
+/* w0's low bits are a count of coefficients (32 in _filterBuffer), w1 the
+ * physical address of the book.
+ *
+ * The count is 24 bits, not 16: alAdpcmPull loads f->bookSize at 0x801C8728,
+ * ands it against a lui 0xFF / ori 0xFFFF pair at 0x801C8734 and ors in "lui
+ * $v1, 0x0B00". _filterBuffer's own use passes a constant and cannot tell the
+ * two widths apart. */
 #define aLoadADPCM(pkt, c, d)                                                \
 {                                                                            \
     Acmd *_a = (Acmd *)pkt;                                                  \
-    _a->w0 = _SHIFTL(A_LOADADPCM, 24, 8) | _SHIFTL(c, 0, 16);                \
+    _a->w0 = _SHIFTL(A_LOADADPCM, 24, 8) | _SHIFTL(c, 0, 24);                \
     _a->w1 = (u32)(d);                                                       \
 }
 

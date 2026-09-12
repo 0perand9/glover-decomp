@@ -1,0 +1,78 @@
+# fixup_asm --sdk, fourth hazard gap: the multiply->multiply nop must cross a
+# label.
+#
+# THE SITE.  _getRate at 0x801C9D24 ends its square-and-multiply loop with the
+# multiply in the back edge's delay slot and starts the next basic block with
+# another multiply:
+#
+#     801C9F38  bnez  $a0, .L801C9F28
+#     801C9F3C   mul.d $f0,$f0,$f0        <- producer, in the delay slot
+#     801C9F40  nop                       <- fixup_asm does not emit this
+#     801C9F44  mul.d $f2,$f2,$f2         <- consumer, AT the branch target
+#
+# cc1 hands that to fixup_asm as
+#
+#         bne     $4,$0,$L45
+#         mul.d   $f4,$f4,$f4
+#         .set    macro
+#         .set    reorder
+#
+#     $L44:
+#         mul.d   $f2,$f2,$f2
+#
+# Pass 1b walks FORWARD from the producer over SKIPPABLE lines (comments,
+# .set, blank) and stops dead on "$L44:", so it never sees the second
+# multiply. Pass 1b2 walks BACKWARD from the consumer and stops on the same
+# label, so its "producer is a delay slot" test never runs either. Neither
+# fires and the object comes out one word short, which shifts every later
+# word: _getRate reads 135/160 flat (159/160 LCS) instead of 160/160.
+#
+# THE MEASUREMENT.  Take every FP multiply in the ROM's .text that is followed
+# by another FP multiply with at most one instruction between them, and split
+# on whether that instruction is a nop and on whether the pair crosses a basic
+# block boundary (the second multiply is a branch target, or the first is in a
+# branch delay slot):
+#
+#                              straight-line   across a boundary
+#     adjacent, no nop                     0                   0
+#     separated by one nop                45                   2      SDK region
+#     adjacent, no nop                     0                   0
+#     separated by one nop                67                   0      game code
+#
+# 114 pairs, every one of them separated, none adjacent, over both the SDK
+# library region 0x801BB700-0x801D3B60 and the game's own code. So the period
+# assembler flushed the multiply pair unconditionally, and a label between the
+# two cannot be a reason not to. The two boundary-crossing sites are
+# 0x801C9F44 (above) and 0x801CA01C in _getVol -- the latter already works,
+# because cc1 puts no label between that pair and pass 1b2 catches it.
+# The probe is notes/nearmiss/probe_mulmul.py.
+#
+# NO REGRESSION.  Every .c in src/ was compiled with cc1-sn0001 -O2 -G0 and run
+# through both the committed fixup_asm.py and this one; the two .s outputs are
+# byte-identical for all of them. The amendment changes nothing that is already
+# built, by construction: it can only ADD a nop between two multiplies, and the
+# ROM has no adjacent multiply pair anywhere for it to add one wrongly to.
+#
+# With this applied, and with notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c (or notes/nearmiss/env_onefile_842of842.c)
+# in the tree, 0x801C9D00-0x801CA028 is byte-exact, 202/202 words.
+
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -272,12 +272,15 @@
+         if not m:
+             continue
+         j = i + 1
+-        while j < len(lines) and SKIPPABLE.match(lines[j]):
++        while j < len(lines) and (SKIPPABLE.match(lines[j])
++                                  or LABEL.match(lines[j])):
+             j += 1
+         if j >= len(lines):
+             continue
+         # Unconditional: neither a data dependence nor a matching format is
+-        # required. See the note on rule 7 above for the ROM-wide counts.
++        # required, and a label between the two multiplies does not stop it --
++        # the ROM has no back-to-back multiply pair anywhere, including the
++        # four whose second multiply is a branch target.  See rule 7 above.
+         if FMUL.match(lines[j].rstrip("\n")):
+             want_nop.add(j)
+     if want_nop:

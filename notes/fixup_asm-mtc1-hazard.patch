@@ -1,0 +1,19 @@
+diff --git a/tools/fixup_asm.py b/tools/fixup_asm.py
+index 2ec52b1..e0f9c44 100755
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -61,9 +61,11 @@ FPANY = re.compile(r'^\s*(add|sub|mul|div|neg|abs|mov|cvt|trunc|c)\.[sdw]')
+ LABEL = re.compile(r'^([$.\w]+):')
+ BR_ANY = re.compile(r'^\s*(b[a-z0-9]*|j|jal|jr)\s')
+ NOREORDER = re.compile(r'^\s*\.set\s+noreorder\s*$')
+-# A coprocessor move into a general register, and the branches whose delay slot
+-# may then read it. See pass 1c.
+-COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0)\s+(\$\w+)\s*,')
++# A coprocessor move in EITHER direction, and the branches whose delay slot may
++# then read it. See pass 1c. mtc1/dmtc1/ctc1 are here because the hazard is the
++# move's, not the destination file's: the SDK assembler flushed an mtc1 ahead
++# of a branch it could not schedule for exactly as it flushed an mfc1.
++COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0|mtc1|dmtc1|ctc1|mtc0|ctc0)\s+(\$\w+)\s*,')
+ BRANCH = re.compile(r'^\s*(j|jal|b|beq|bne|beqz|bnez|blez|bgtz|bltz|bgez|bgezal|bltzal|bc1[tf])l?\s')
+ # Instructions whose FIRST operand is read rather than written. For everything
+ # else a leading "$r," is a destination, and writing a register is not a hazard.

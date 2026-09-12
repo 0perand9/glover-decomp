@@ -237,6 +237,34 @@ creates: `_frexpf` built that way comes out the **correct length** at 43/56,
 because three `lui/mtc1/mtc1` triples happen to cancel three missing nops.
 Right length is not right shape.
 
+### What belongs in fixup_asm, and what does not
+
+Every rule in `fixup_asm.py` models the period **assembler**: it decides
+something the assembler itself had latitude over. cc1 wrote `li.s`, or a
+branch with an unfilled slot, and left the expansion open; the rule picks the
+expansion the period tool picked. Such a rule can only lengthen the output or
+choose between encodings of the same instruction.
+
+A rule that **deletes an instruction cc1 emitted, or rewrites an opcode cc1
+chose, does not belong here** -- it is compensating for a *compiler*
+difference, and the assembler never had a say. The test to apply: *did cc1
+leave this open, or did cc1 decide it?*
+
+This was settled by rejecting a working, ROM-wide-safe rule that would have
+rewritten `lhu; sll 16; sra 16+n` into `lh; sra n` and taken two functions to
+523/523. The transformation it compensated for is combine's
+`simplify_shift_const`. Applying it would have recorded those functions as
+byte-exact when the C does not compile to the ROM under the real toolchain --
+only under our patched fixup. The number would stop meaning what every other
+number in this project means, which is worse than a pragma.
+
+See `notes/REJECTED-fixup_asm-sdk-narrow-shift.patch`. Its real value is as
+evidence that `cc1-sn0001` is not exactly the compiler that built those
+objects -- the other six functions in the same object are byte-exact under it,
+so the gap is narrow, and a `simplify_shift_const` change between 2.7.2 point
+releases is the obvious candidate. If the right cc1 appears, those functions
+fall with no tool change.
+
 ## Types come from opcodes
 
 The ROM tells you the type; do not guess from context.

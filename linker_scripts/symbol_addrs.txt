@@ -378,15 +378,24 @@ alSynDelete = 0x801CB9A0; // still inside synthesizer.c here, syndelete.c by 2.0
 // in a fixed order with arguments whose types the ROM fixes, and two of them
 // (alSaveNew, alEnvmixerNew) are additionally confirmed because they load the
 // matching pull/param handler pair into $a1/$a2 for one call.
+// alFxNew registers alFxPull and alFxParam with filter type AL_FX (5), and is
+// confirmed a second way by alSynAllocFX -- its only caller outside drvrnew.c
+// -- which passes it (&auxBus[bus].fx[0], config, heap).
+alFxNew = 0x801C7F54; // (ALFx *, ALSynConfig *, ALHeap *)
 alEnvmixerNew = 0x801C83EC; // registers alEnvmixerPull and alEnvmixerParam
 alLoadNew = 0x801C84A4; // (ALLoadFilter *, ALDMANew, ALHeap *)
 alResampleNew = 0x801C8554; // (ALResampler *, ALHeap *)
 alAuxBusNew = 0x801C85E0; // (ALAuxBus *, ALFilter **, s32)
 alMainBusNew = 0x801C863C; // (ALMainBus *, ALFilter **, s32)
 alSaveNew = 0x801C8698; // registers alSavePull and alSaveParam
+// load.c's two pullers, one per compression type. alLoadParam installs
+// whichever matches the wavetable's type byte ("lbu 0x8" at 0x801C8EF4).
+alAdpcmPull = 0x801C86E0; // type 0, AL_ADPCM_WAVE
+alRaw16Pull = 0x801C8B24; // type 1, AL_RAW16_WAVE
 alLoadParam = 0x801C8EC0; // (void *, s32, void *)
 alAuxBusParam = 0x801C92CC; // takes AL_FILTER_ADD_SOURCE from alSynNew
 alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew
+alResamplePull = 0x801CA1D0; // registered with alResampleParam by alResampleNew
 alResampleParam = 0x801CA3BC; // (void *, s32, void *)
 alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
 // The run of one-function syn* objects. Each queues one parameter message and
@@ -395,6 +404,9 @@ alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
 // six transposed rows of notes/SDK_REGION_MAP.md; the immediate is the whole
 // of the evidence and it is unambiguous.
 alSynAddPlayer = 0x801CB9B0; // list insert into drvr->head under osSetIntMask
+// alSynAllocVoice returns a FLAG, not a voice -- "sltu $v0, $zero, $v0" at
+// 0x801CBB0C. Its one caller in the ROM is the sequence layer at 0x801C0608.
+alSynAllocVoice = 0x801CBA00; // (ALSynth *, ALVoice *, ALVoiceConfig *) -> s32
 alSynStopVoice = 0x801CBBE0; // type 0x0F AL_FILTER_STOP_VOICE
 alSynStartVoice = 0x801CBC60; // type 0x0E AL_FILTER_START_VOICE
 alSynSetPitch = 0x801CBD00; // type 0x07 AL_FILTER_SET_PITCH, f32 payload

@@ -237,7 +237,30 @@ segments:
       # out to the double's alignment, so the run closes exactly on 0xD4F0 and
       # needs no trailing blob of its own.
       - [0xD480, .rodata, libaudio/env]
-      - [0xD4F0, rodata, main_rdata2c2y]
+      # resample.c's own .rodata run: ROM 0xD580..0xD5B0, vram
+      # 0x8010C580..0x8010C5B0. Two entries, both cc1's own and both emitted
+      # behind their own ".align 3": the f64 1.99996 that alResamplePull's
+      # ratio clamp compares against (the ldc1 at 0x801CA274), then
+      # alResampleParam's nine-entry jump table at 0x8010C588, whose last
+      # entry is at 0x8010C5AC. The single zero word above it is the align
+      # pad that closes the run exactly where reverb.c's begins at 0xD5B0.
+      # The clamp is what proves the literal is a DOUBLE: the compare widens
+      # f->ratio with a cvt.d.s and does c.lt.d against this pooled f64, while
+      # the assignment two instructions later is a single-precision li.s of
+      # 0x3FFFFEB0. A float literal would need neither the cvt.d.s nor this
+      # rodata entry.
+      #
+      # cc1's pool is 0x2C bytes -- 8 for the double, 0x24 for the nine-entry
+      # table -- and the ROM's run is 0x30, because the original object's
+      # section was padded up to the 16-byte line where reverb.c's begins.
+      # cc1 emits no trailing .align of its own (nothing follows the table in
+      # this TU), so those four bytes cannot come from the source. Leaving them
+      # inside this subsegment costs .rodata four bytes and shifts every later
+      # address: a full verify came back with 728 differing ranges, all of them
+      # a uniform four-byte slide. They are carried as their own splat blob
+      # instead, which is the same fix sirawdma.c's one padding byte needed.
+      - [0xD580, .rodata, libaudio/resample]
+      - [0xD5AC, rodata, main_rdata2c2y2]
       # reverb.c's own .rodata run: ROM 0xD5B0..0xD610, vram
       # 0x8010C5B0..0x8010C610. The assert pair, alFxParamHdl's eight-entry
       # jump table at 0xD5C0 and that function's two doubles ride in on the
@@ -839,7 +862,42 @@ segments:
       # 8-byte pad above.
       - [0x0C8DF0, asm, libultra/os/probetlb]
       - [0x0C8EA8, asm, pad_801C7EA8]
-      - [0x0C8EB0, asm, main1f1]
+      # libaudio's drvrnew.c: the constructors for every stage of the synthesis
+      # graph, vram 0x801C7EB0-0x801C86DC (ROM 0xC8EB0-0xC96DC), eight
+      # functions -- _init_lpfilter, alFxNew, alEnvmixerNew, alLoadNew,
+      # alResampleNew, alAuxBusNew, alMainBusNew, alSaveNew, in that order.
+      # The run is unpadded from end to end: all seven internal seams are a
+      # jr $ra delay slot immediately followed by the next function's first
+      # instruction. The upper seam at 0x801C86E0 is PAD-proved (one zero word
+      # at 0x801C86DC over alSaveNew's FILLED "addiu $sp, $sp, 0x18").
+      #
+      # Six of the eight are C. _init_lpfilter and alFxNew keep their pragmas
+      # for one compiler-layer word each -- cc1 lowers the signed 16-bit
+      # "lp->fc >> 1" as lhu/sll 16/sra 17 where the ROM has lh/sra 1 -- see
+      # src/libaudio/drvrnew.c and notes/LIBAUDIO.md.
+      #
+      # Because those two are still assembly, this object's .rodata
+      # (0x8010C440-0x8010C478) and its .data run (0x801F4420-0x801F45B0) are
+      # referenced ONLY from their .s files and stay in the data splat; they
+      # become this file's own when the last two functions do. That is why
+      # there is no `.rodata, libaudio/drvrnew` subsegment here yet.
+      - [0x0C8EB0, c, libaudio/drvrnew]
+      - [0xC96DC, asm, pad_801C86DC]
+      # libaudio's load.c: the wave loader every physical voice begins with,
+      # vram 0x801C86E0-0x801C91E4 (ROM 0xC96E0-0xCA1E4), four functions --
+      # alAdpcmPull, alRaw16Pull, alLoadParam and the static _decodeChunk both
+      # pullers call. alLoadNew registers 0x801C86E0 and 0x801C8EC0 as this
+      # filter's (handler, setParam) pair; alLoadParam then swaps the handler
+      # for alAdpcmPull or alRaw16Pull depending on the wavetable's type byte.
+      # Boundaries, both PAD and both proof: one zero word at 0x801C86DC below
+      # (drvrnew.c's own jr $ra delay slot above it is FILLED, so it is padding
+      # and not a function tail) and three zero words at 0x801C91E4 above,
+      # likewise over a filled delay slot. 0x801C91E4 is not 16-aligned, which
+      # is why that pad is carried as its own subsegment.
+      # The object emits no .rodata, .data or .bss at all -- no asserts and no
+      # pooled constants -- so it needs no rodata subsegment and cannot name
+      # itself; the file name is the reference decompilations'.
+      - [0xC96E0, c, libaudio/load]
       - [0xCA1E4, asm, pad_801C91E4]
       # libaudio's auxbus.c: the auxiliary (wet) mixing bus, vram
       # 0x801C91F0-0x801C92FC (ROM 0xCA1F0-0xCA2FC), two functions. They are
@@ -894,7 +952,17 @@ segments:
       # -O2: no $fp frame anywhere, arguments are copied into $s0-$s5 and
       # $f20+ and held across calls, and delay slots carry real work.
       - [0xCA300, c, libaudio/env]
-      - [0xCAD00, asm, main1f1b]
+      - [0xCB028, asm, pad_801CA028]
+      # The assert handler, vram 0x801CA030-0x801CA038 (ROM 0xCB030-0xCB038).
+      # Two words -- "jr $ra" and its delay nop -- so the handler every assert
+      # in the SDK libraries calls does nothing at all. Both seams are real
+      # pads: 8 bytes ending at 0x801CA030 below (the word above them is the
+      # previous object's own jr $ra delay slot, so this is a pad and not the
+      # lone-zero-word delay-slot case) and 8 bytes at 0x801CA038 above, where
+      # filter.c begins. Which archive the object came from is not settled by
+      # the ROM -- it sits inside the libaudio run, and the reference
+      # decompilations keep __assert in a debug/ directory of its own.
+      - [0xCB030, c, libultra/debug/assert]
       - [0xCB038, asm, pad_801CA038]
       # libaudio's filter.c: alFilterNew alone, vram 0x801CA040-0x801CA05C
       # (ROM 0xCB040-0xCB05C). Seven instructions installing a filter's
@@ -918,7 +986,19 @@ segments:
       # alResampleNew installs, i.e. a different filter. This object touches no
       # .rodata, .data or .bss at all, so closure cannot be used either way.
       - [0xCB060, c, libaudio/mainbus]
-      - [0xCB1D0, asm, main1f1b2]
+      # libaudio's resample.c: the rate-conversion stage of every physical
+      # voice, vram 0x801CA1D0-0x801CA47C (ROM 0xCB1D0-0xCB47C), two functions.
+      # One object, not two: alResampleNew hands 0x801CA1D0 and 0x801CA3BC to a
+      # single alFilterNew call as this filter's (handler, setParam) pair with
+      # the type immediate 1 = AL_RESAMPLE.
+      # Boundaries: the lower seam at 0x801CA1D0 is a FLUSH bet (alMainBusParam
+      # ends exactly on the 16-byte line) backed by that registration; the
+      # upper seam is a one-word PAD at 0x801CA47C, and it is a real pad rather
+      # than a delay slot because alResampleParam's jr $ra delay slot at
+      # 0x801CA478 is FILLED with "addiu $sp, $sp, 0x18".
+      # It owns the .rodata run at ROM 0xD580..0xD5B0 -- see that subsegment.
+      - [0xCB1D0, c, libaudio/resample]
+      - [0xCB47C, asm, pad_801CA47C]
       # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
       # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
       # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at
@@ -1051,6 +1131,29 @@ segments:
       # delay slots filled.
       - [0xCC310, c, libaudio/synthesizer]
       - [0xCC9A8, asm, main_after0b]
+      # libaudio's synaddplayer.c: alSynAddPlayer alone, vram
+      # 0x801CB9B0-0x801CBA00 (ROM 0xCC9B0-0xCCA00). A list push onto
+      # drvr->head bracketed by osSetIntMask(1)/osSetIntMask(saved), copying
+      # drvr->curSamples into the client's samplesLeft.
+      # Boundaries: the lower seam is a real 8-byte pad ending at 0x801CB9B0
+      # (synthesizer.c sits under it); the upper seam at 0x801CBA00 is a FLUSH
+      # bet -- this function ends exactly on the 16-byte line -- backed by
+      # 0x801CBA00 being alSynAllocVoice, a different kind of function, and by
+      # every other object in this run being one entry point per file.
+      - [0xCC9B0, c, libaudio/synaddplayer]
+      # libaudio's synallocvoice.c: alSynAllocVoice and the static allocator it
+      # calls, vram 0x801CBA00-0x801CBBE0 (ROM 0xCCA00-0xCCBE0), two functions.
+      # The interior seam is not a bet: 0x801CBB28 is 8 mod 16, so it cannot be
+      # an object head, and the "jal 0x801CBB28" at 0x801CBA48 is the only
+      # reference to it in the ROM -- the two are certainly one TU.
+      # Both outer seams are FLUSH bets with zero pad words: the word below
+      # 0x801CBA00 and the word below 0x801CBBE0 are both 27BD0020, a FILLED
+      # jr $ra delay slot, so neither is the lone-zero-word SLOT case either.
+      # What backs the split is what the neighbours are -- alSynAddPlayer below
+      # touches nothing but osSetIntMask and alSynStopVoice above is one of the
+      # six one-message setters -- plus the one-file-per-entry-point layout the
+      # rest of this run follows.
+      - [0xCCA00, c, libaudio/synallocvoice]
       # The run of one-function syn* objects, vram 0x801CB9B0-0x801CBF70. All
       # seven have the same shape -- return at once if the virtual voice has no
       # physical voice behind it, allocate a parameter message, fill it in, and
@@ -1091,7 +1194,18 @@ segments:
       - [0xCCE48, asm, pad_801CBE48]
       - [0xCCE50, c, libaudio/synsetfxmix]
       - [0xCCEE0, c, libaudio/synsetpan]
-      - [0xCCF70, asm, main_after0b2]
+      # libaudio's synallocfx.c: alSynAllocFX alone, vram
+      # 0x801CBF70-0x801CC004 (ROM 0xCCF70-0xCD004). It indexes the driver's
+      # aux-bus array by 0x4C = sizeof(ALAuxBus), constructs the ALFx embedded
+      # at +0x20 of the chosen bus, hangs that bus underneath it as its source,
+      # and adds the effects unit as a source of the MAIN bus -- alMainBusParam,
+      # not alAuxBusParam. It is the only caller of alFxNew outside drvrnew.c.
+      # Boundaries: the lower seam at 0x801CBF70 is a FLUSH bet (alSynSetPan
+      # ends exactly on the line); the upper seam is a real 12-byte pad at
+      # 0x801CC004, above which the sprite library's small objects begin.
+      - [0xCCF70, c, libaudio/synallocfx]
+      - [0xCD004, asm, pad_801CC004]
+      - [0xCD010, asm, main_after0b2]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at

@@ -61,9 +61,11 @@ FPANY = re.compile(r'^\s*(add|sub|mul|div|neg|abs|mov|cvt|trunc|c)\.[sdw]')
 LABEL = re.compile(r'^([$.\w]+):')
 BR_ANY = re.compile(r'^\s*(b[a-z0-9]*|j|jal|jr)\s')
 NOREORDER = re.compile(r'^\s*\.set\s+noreorder\s*$')
-# A coprocessor move into a general register, and the branches whose delay slot
-# may then read it. See pass 1c.
-COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0)\s+(\$\w+)\s*,')
+# A coprocessor move in EITHER direction, and the branches whose delay slot may
+# then read it. See pass 1c. mtc1/dmtc1/ctc1 are here because the hazard is the
+# move's, not the destination file's: the SDK assembler flushed an mtc1 ahead
+# of a branch it could not schedule for exactly as it flushed an mfc1.
+COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0|mtc1|dmtc1|ctc1|mtc0|ctc0)\s+(\$\w+)\s*,')
 BRANCH = re.compile(r'^\s*(j|jal|b|beq|bne|beqz|bnez|blez|bgtz|bltz|bgez|bgezal|bltzal|bc1[tf])l?\s')
 # Instructions whose FIRST operand is read rather than written. For everything
 # else a leading "$r," is a destination, and writing a register is not a hazard.
@@ -272,12 +274,15 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
         if not m:
             continue
         j = i + 1
-        while j < len(lines) and SKIPPABLE.match(lines[j]):
+        while j < len(lines) and (SKIPPABLE.match(lines[j])
+                                  or LABEL.match(lines[j])):
             j += 1
         if j >= len(lines):
             continue
         # Unconditional: neither a data dependence nor a matching format is
-        # required. See the note on rule 7 above for the ROM-wide counts.
+        # required, and a label between the two multiplies does not stop it --
+        # the ROM has no back-to-back multiply pair anywhere, including the
+        # four whose second multiply is a branch target.  See rule 7 above.
         if FMUL.match(lines[j].rstrip("\n")):
             want_nop.add(j)
     if want_nop:

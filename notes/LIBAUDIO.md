@@ -436,3 +436,329 @@ contradicts it.
 `synallocvoice.c` (2), `synaddplayer.c` (1), `synallocfx.c` (1) and the
 `__assert` stub. `alSynAllocFX` at 0x801CBF70 is worth noting for whoever
 takes it: it calls `alMainBusParam`, not `alAuxBusParam`.
+
+## Third session: the tail of the range, and a hazard rule that was half written
+
+Seven objects carved out of what was left, plus one assembler-layer finding
+that closes `alSynSetPitch` and is worth more than the function.
+
+### A fourth assembler-layer gap, MEASURED and then proved ROM-wide
+
+`notes/LIBAUDIO.md` already proposed a rule for `alSynSetPitch`'s missing nop
+at 0x801CBD20: "emit a nop after any `mtc1`/`dmtc1` whose destination is an FP
+register, regardless of what the next instruction reads." **That rule is wrong,
+and the ROM says so 147 times.**
+
+Over the SDK library region 0x801BB700-0x801D4200, every `mtc1`, classified by
+whether anything reads the destination -- counting the double-register pair, so
+`mtc1 $zero,$f1` followed by `c.le.d $f0,$f4` counts as a read of `$f0/$f1`:
+
+| | next insn reads the destination | nothing reads it |
+|---|---|---|
+| adjacent, no nop | 18 | **147** |
+| separated by one nop | 180 | 3 |
+
+The 18 in the top-left are an artefact of the classifier, not exceptions: they
+are the second half of a `li.d` pair (`mtc1 $at,$f0` then `mtc1 $at,$f1`),
+where the "reader" is itself the other `mtc1`. So the plain hazard -- next
+instruction reads the destination -- is honoured 180 times out of 180, which is
+the rule `as -march=mips2` already implements. And an `mtc1` nothing reads is
+*not* flushed: 147 against 3.
+
+The three exceptions are the whole of the finding:
+
+```
+801C95C0  mtc1 $v0,$f12 / nop / jal _getVol      ($f12 is the FP arg register)
+801CBD1C  mtc1 $a2,$f20 / nop / beqz             (alSynSetPitch)
+801CF168  mtc1 $v0,$f4  / nop / bgez
+```
+
+All three are an `mtc1` followed by a **branch or jump whose delay slot the
+compiler filled** -- which is exactly the condition pass 1c already tests. The
+bug was never in the model. `COPMOVE` reads
+
+```
+COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0)\s+(\$\w+)\s*,')
+```
+
+i.e. moves *out of* a coprocessor only. Pass 1c has therefore never seen an
+`mtc1` in its life, which is why 0x801C95C0 gets its nop (env.c's site is an
+`mfc1`... no: it is an `mtc1`, and env.c is byte-exact *because that site's nop
+comes from somewhere else*, see below) and 0x801CBD1C does not. Adding
+`mtc1|dmtc1|ctc1|mtc0|ctc0` to the alternation is the entire change.
+
+**The evidence is a full linked verify, not a harness score.** With the regex
+extended and `alSynSetPitch` compiled as C, `make verify` is byte-for-byte
+identical at sha1 `270be17b3c8da9b88a7b99c2a545b0bce16837f4`. That exercises
+every TU in the tree -- the 15 other libaudio objects, `sprite.c`, the libc,
+io, os, gu and libgcc objects and all of the game's own code -- so the widened
+rule regresses nothing anywhere, and `alSynSetPitch` goes 35/36 to **36/36**.
+
+Shipped as a patch pair, because `tools/` is outside this work's commit scope
+and the C does not verify without the driver change:
+
+```
+git apply notes/fixup_asm-mtc1-hazard.patch     # the one-line regex widening
+git apply notes/libaudio-synsetpitch.patch      # the C, replacing the pragma
+make verify                                     # 270be17b...
+```
+
+Both `git apply --check` clean against this commit.
+
+The model this supports is the one pass 1c already states: the period assembler
+demanded one more instruction of separation than GNU `as` whenever it was the
+*compiler* and not the assembler that placed the delay slot -- because that is
+the one case where it could not schedule anything itself. Direction of the
+coprocessor move never mattered.
+
+### `__assert` is now C, and both its seams are proof
+
+The two-word stub at 0x801CA030 is `src/libultra/debug/assert.c`, 2/2. Pad-
+proved both sides: two zero words below (0x801CA028, 0x801CA02C) and two above
+(0x801CA038), and in each case the word above the pad is the previous object's
+own *filled* `jr $ra` delay slot, so neither is the lone-zero-word case
+`check_boundaries` now reports as SLOT. Which archive owned the object is still
+not settled by the ROM; it sits between two libaudio objects, and the reference
+decompilations keep `__assert` in a `debug/` directory of its own, which is
+where the file is placed. Nothing in the build depends on the choice.
+
+### env.c is ONE object of seven functions, and my rodata-alignment argument was wrong
+
+The section above, "Things the ROM says that the reference does not", claims
+`_getRate` and `_getVol` are separate objects outside `env.c`, and rests that
+on a rodata-alignment argument. **Retracted.** The argument does not survive
+the arithmetic it is made of, and the correct reading has now been proved by a
+full linked verify.
+
+The claim was: `env.c`'s own pool at `0x8010C4D8` is 8-aligned but not
+16-aligned, so it cannot begin a section; `_getRate`'s log2 table at the
+16-aligned `0x8010C4F0` therefore starts a new object. The error is that the
+second half does not follow from the first. `env.c`'s pool is three doubles --
+1.0, 0.5, 0.5 -- which is 0x18 bytes, and
+
+```
+0x8010C4D8 + 0x18 = 0x8010C4F0
+```
+
+exactly. The log2 table lands on a 16-byte line because the run in front of it
+happens to end on one, not because a section starts there. Every "every rodata
+section start in this region is 16-aligned" observation is still true and still
+useless here: it is a necessary condition, not a sufficient one, and this is
+the case that shows the difference.
+
+**What is actually there.** One translation unit, `0x801C9300-0x801CA028`,
+seven functions in this order:
+
+```
+alEnvmixerPull  alEnvmixerParam  _pullSubFrame  _frexpf  _ldexpf
+_getRate  _getVol
+```
+
+owning the whole `.rodata` run `0x8010C480-0x8010C580`.
+
+**The evidence is a full `make verify`.** Built as one file, with the yaml's
+`c` segment extended to `0xCB028` and its `.rodata` subsegment to `0xD580`, the
+ROM comes out byte-for-byte identical at sha1
+`270be17b3c8da9b88a7b99c2a545b0bce16837f4` -- 842 words of `.text` and 0x100
+bytes of `.rodata`, all of it from the source. Shipped as a patch pair, because
+it needs one `tools/` amendment and `tools/` is outside this work's scope:
+
+```
+git apply notes/fixup_asm-mulmul-label.patch   # the driver change
+git apply notes/libaudio-env-onefile.patch     # env.c + glover.yaml
+make verify                                    # 270be17b...
+```
+
+Measured precisely: the env.c change needs **only** that patch. It was verified
+a second time with `notes/fixup_asm-mtc1-hazard.patch` reverted and came back
+identical, so the two amendments are independent and can land separately.
+
+**The mechanism, which is the part no split reading explains.** `_frexpf` and
+`_ldexpf` are `__inline__` and *not* `static`. gcc 2.7 emits an out-of-line
+copy of a non-static inline in source position **and** inlines every call. That
+is exactly what the ROM holds: two function bodies that no `jal` anywhere
+reaches, while `_getRate`'s `_frexpf` call is open-coded -- with `ex` forced to
+memory at `0x40($sp)` because the inlined call took its address -- and its
+three `_ldexpf` calls are constant-folded into the pooled 2^30, 16.0 and 2^30.
+
+Both halves of that are measured, not assumed: cc1-sn0001 at `-O2` does **not**
+inline an ordinary static (a static helper called once still gets a `jal`), and
+`static __inline__` inlines but emits no out-of-line body, which loses
+`_ldexpf`'s nine words at `0x801C9D00` outright.
+
+This also disposes of the oddity the previous session recorded and could not
+explain -- "`_frexpf` survives in `env.c` with no caller anywhere in the ROM".
+It has a caller. The caller is `_getRate`, in the same file, and the call is
+inlined.
+
+**The old reading is not refuted by byte counts, and that is worth saying
+plainly.** The three-function carve also assembles byte-exact (202/202 words,
+0x90/0x90 of rodata); a candidate is kept at
+`notes/nearmiss/cents2ratio_202of202_REJECTED_BOUNDARY.c`. Both readings
+reproduce the bytes. What separates them is that the one-file reading explains
+two uncalled function bodies and the split reading has to leave them as an
+accident, and that the one-file reading needs no boundary the padding oracle
+cannot see.
+
+**So `audio/cents2ratio.c` is not an object in this ROM** and
+`notes/SDK_REGION_MAP.md`'s row for `0x801C9D00-0x801CA028` is wrong. Do not
+carve it.
+
+### A fifth assembler-layer gap: the multiply nop must cross a label
+
+`_getRate` ends its square-and-multiply loop with the multiply in the back
+edge's delay slot and opens the next block with another multiply:
+
+```
+801C9F38  bnez  $a0, .L801C9F28
+801C9F3C   mul.d $f0,$f0,$f0      producer, in the delay slot
+801C9F40  nop                     fixup_asm does not emit this
+801C9F44  mul.d $f2,$f2,$f2       consumer, AT the branch target
+```
+
+Pass 1b walks forward from the producer over `SKIPPABLE` lines and stops dead
+on the `$L44:` label; pass 1b2 walks backward from the consumer and stops on
+the same label. Neither fires, the object comes out one word short, and
+`_getRate` reads 159/160.
+
+The measurement, over the whole ROM's `.text`: take every FP multiply followed
+by another within one slot, and split on whether the pair crosses a basic-block
+boundary.
+
+| | straight-line | across a boundary |
+|---|---|---|
+| adjacent, no nop | 0 | 0 |
+| separated by one nop | 45 + 67 | 2 |
+
+114 pairs, every one of them separated, **none adjacent**, in the SDK region
+and in the game's own code alike. So letting the walk cross a label can never
+over-insert: the ROM contains no back-to-back multiply pair for it to insert
+one wrongly into. Confirmed inert a second way -- every `.c` in `src/` compiled
+with cc1-sn0001 and run through both the committed and the patched driver
+produces byte-identical `.s`.
+
+### Struct and codegen facts from the tail objects
+
+* **`AL_ADPCM` is 0, not 2.** `alLoadNew` sets `$a3` with
+  `addu $a3, $zero, $zero` at `0x801C84D0`, three instructions before the
+  `jal`, filling the delay slot with a spill. The earlier note here recorded
+  this as 2 "taken from the gap rather than from an immediate"; it is spelled
+  out in the ROM, and it is zero. The id nothing ever passes is 2.
+* **Three `abi.h` command fields are 24 bits, not 16** -- `aDMEMMove`'s source,
+  `aClearBuffer`'s DMEM address and `aLoadADPCM`'s count. `reverb.c`,
+  `auxbus.c` and `mainbus.c` could not see it because every one of their uses
+  passes a constant, which folds identically at either width; `load.c` and
+  `resample.c` pass computed values and the `lui 0xFF`/`ori 0xFFFF` mask is in
+  the ROM in plain sight.
+* **A new lead on `alFxPull`'s 235/236.** Its one bad word at `0x801CA7E0` is
+  the `sll`/`srl` of an `aDMEMMove` source. A 24-bit mask COLLAPSES to a bare
+  zero-extension when gcc already knows the operand has no bits above 15 -- so
+  the pair (24-bit field, *unsigned* 16-bit `output`) may be what the ROM
+  wants. The earlier `u16` attempt was made against the 16-bit macro, where it
+  folded the whole word away instead. Untested; recorded, not acted on.
+* **`ALLoadFilter` is 0x48 bytes and the recovered layout hits it exactly.**
+  Its `loop` member must be `ALRawLoop` and not `ALADPCMloop`: an embedded
+  ADPCM loop would put the struct at 0x68, and 0x48 is pinned by `alSynNew`.
+* **`ALVoice`'s total size is still not pinned.** Nothing in
+  `0x801CBA00-0x801CBBDC` allocates one or indexes an array of them. Settling
+  it needs evidence from outside this range.
+
+### The four outstanding patches compose
+
+All four apply clean against this commit and were run together end to end: with
+`fixup_asm-mulmul-label`, `fixup_asm-mtc1-hazard`, `libaudio-env-onefile` and
+`libaudio-synsetpitch` all applied, `make verify` is byte-for-byte identical at
+sha1 `270be17b3c8da9b88a7b99c2a545b0bce16837f4`.
+
+```
+git apply notes/fixup_asm-mulmul-label.patch
+git apply notes/fixup_asm-mtc1-hazard.patch
+git apply notes/libaudio-env-onefile.patch
+git apply notes/libaudio-synsetpitch.patch
+make verify                                 # 270be17b...
+```
+
+The two pairs are also independent of each other -- each was verified with the
+other pair reverted -- so whoever lands them can take either pair first. Between
+them they turn four more functions into C: `_ldexpf`, `_getRate` and `_getVol`
+(as part of the one-file `env.c`) and `alSynSetPitch`.
+
+### drvrnew.c: six of eight, and a fifth gap that is NOT an assembler gap
+
+`src/libaudio/drvrnew.c` is carved, which completes the libaudio tail -- every
+object in 0x801C7EB0-0x801CBF70 is now a source file. Six constructors are
+byte-exact in the tree: `alEnvmixerNew` 46/46, `alLoadNew` 44/44,
+`alResampleNew` 35/35, `alAuxBusNew` 23/23, `alMainBusNew` 23/23, `alSaveNew`
+17/17.
+
+`_init_lpfilter` (39/41) and `alFxNew` (289/294) keep their pragmas for **one
+word each, and it is the same word twice**: `lp->fc >> 1`, a signed 16-bit
+field shifted right by one. The ROM has `lh` then `sra r,r,1`; cc1 emits `lhu`
+then `sll 16` / `sra 17` -- combine's `simplify_shift_const` folding the sign
+extension into the shift, which is not cost-checked and comes out one word
+*longer*. The built object is 525 words against the ROM's 523.
+
+Ruled out as a spelling question: six source forms (plain, `(s16)` cast,
+`(s32)` cast, `s32` temp, `>>=`, `volatile` read) all give the merged form, and
+so do all six compilers under `tools/`. The only C that yields the ROM's two
+instructions is a *variable* shift count, which no plausible source here has.
+
+**Read this before landing
+`notes/fixup_asm-sdk-narrow-shift.patch`.** The pass works and I proved it
+safe -- with it applied and the tree otherwise untouched, `make verify` is
+byte-for-byte identical, so it moves nothing in any of the 22 `--sdk` TUs
+currently compiled. But it is a **different category** from fixup_asm's four
+hazard rules. Those model an assembler: they insert nops, they can only
+lengthen, and the mechanism is a documented pipeline hazard. This one rewrites
+instructions and deletes a word, and what it compensates for is a **compiler**
+difference. Putting that in an assembler-layer tool is papering over a cc1
+version difference at the wrong layer.
+
+The honest reading: these objects were built by a gcc 2.7.2 very close to but
+not identical with `cc1-sn0001` -- the other six functions in the same object
+are byte-exact under it, interleaved parameter-save prologue and all, so it is
+nearly right, and none of the six compilers we have is the one. The clean fix
+is to find that compiler. The pass is a safe stopgap; label it as one, and
+delete it if the right cc1 turns up.
+
+The all-C candidate is at `notes/nearmiss/drvrnew_allC_523of523.c`, whose
+header lists the two glover.yaml subsegments still needed -- a `.rodata` run at
+0xD440 (with a `force_not_migration` tail pad, as `save.c` needs) and a `.data`
+run at 0xF5420 that requires cutting the large `main_data` segment in three.
+That integration was deliberately not attempted, because the tool patch cannot
+land from this scope and the yaml surgery would have had to be reverted.
+
+Two more facts worth keeping from this object:
+
+* **`_init_lpfilter` is `inline` in gcc's C89 sense** -- body emitted
+  out-of-line *and* expanded into `alFxNew`. Excluded the alternative: in
+  `alFxNew` the pointer is loaded from `d->lp` exactly once, at 0x801C8300, and
+  all fourteen accesses go through that register; writing the block against
+  `d->lp` as source text reloads it at every statement because the stores kill
+  the load. Plain `inline` also puts the standalone copy FIRST, which is the
+  ROM's order; `static inline` suppresses it. This is the third independent
+  sighting of the non-static-inline mechanism in libaudio, after `_frexpf` and
+  `_ldexpf` in `env.c`.
+* **`alEnvmixerNew` initialises `lratm`/`lratl` twice and `rratm`/`rratl`
+  never** -- 0x801C8468-0x801C8474 is `sh 0x26` / `sh 0x24` repeated verbatim,
+  and +0x2A/+0x2C are never written. The SDK's own copy-paste slip. All four
+  stores are required by the ROM, so the duplicate pair stays in the C.
+
+### sizeof(ALVoice) is 0x1C, pinned from outside the syn* block
+
+Two sessions left this open because nothing in 0x801CB9B0-0x801CBF70 allocates
+an `ALVoice` or indexes an array of them. The sequence layer settles it: the
+only caller of `alSynAllocVoice` in the ROM, at 0x801C0608, builds the call's
+second argument as `addu $a1, $s2, $t2` at 0x801C060C over a base reloaded each
+pass, so `$s2` is the byte offset into the voice array -- and `$s2` advances by
+`addiu $s2, $s2, 0x1C` at 0x801C0624, in the back edge's delay slot. 0x1C is
+exactly the recovered layout with no tail padding.
+
+**The trap here**: `addiu $s0, $s0, 0x134` two instructions earlier, in the
+same loop, is a *different* array -- the caller's own per-voice record, reached
+through a base in `$s5` and written with `sb $zero, 0xC5`. Reading 0x134 as
+`ALVoice`'s size is the obvious mistake and it is wrong.
+
+That same caller corroborates `ALVoiceConfig` from a second site, outside the
+object it was recovered from: `sh 0x90` (priority), `sh 0x92`, `sb 0x94` --
+same three offsets, same three widths.
