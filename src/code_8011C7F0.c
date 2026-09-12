@@ -1354,7 +1354,38 @@ s32 func_80128D34(void) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128DF8.s")
+/* Ends a run. `(f32)D_80290198` is an explicit cast: the ROM does cvt.s.w
+ * then cvt.d.s, where `int / double` would be a single cvt.d.w. The two
+ * divisors really are typed differently -- div.d against the 60Hz frame time
+ * and div.s against 20.0f -- so one is a double literal and the other an
+ * f32. The single `swc1` at the merge is jump.c cross-jumping the two arms'
+ * identical two-word tails, so the if/else with a store per arm is right and
+ * a ternary is not needed. `|= 2` and `|= 3` are indistinguishable here,
+ * since combine folds (x|1)|2 to ori x,3. */
+void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
+    if ((D_801E7584[0] & 1) == 0 || arg0 == 15) {
+        D_801E7584[0] |= 1;
+        if (arg2 != 0) {
+            D_801E7584[0] |= 2;
+        }
+        D_801E7541 = arg0;
+        if (D_801E753E == 0) {
+            func_8014D4D0();
+        }
+        D_801E746C = 0;
+        if (D_80000300 == 0) {
+            D_801F94CC = (f32)D_80290198 / 16.666666666666668;
+        } else {
+            D_801F94CC = (f32)D_80290198 / 20.0f;
+        }
+        if (arg1 != 0) {
+            D_801EC7D2 = 1;
+        }
+        if (arg0 == 15) {
+            func_8012A77C(D_80290188[0]);
+        }
+    }
+}
 
 /* The single result variable is required, not cosmetic: the ROM initialises
  * $a1 with `addu $a1,$zero,$zero` in the first branch's delay slot and

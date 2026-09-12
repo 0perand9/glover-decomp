@@ -799,3 +799,19 @@ D_80101728 = 0x80101728; // function_owner:func_8012860C
 // from the bare f32 at 0x801E762C, which func_80125040 reaches with the fully
 // symbolic form at all six of its references.
 D_801E7630 = 0x801E7630;
+
+// src/code_8011C7F0.c -- the period assembler pooled three consecutive
+// doubles in run 9 at 4 mod 8 (0x8010177C, 0x80101784, 0x8010178C), and
+// spimdisasm force-8-aligns a double, so it invented two bogus ones that each
+// straddle two real constants: D_80101780 = "9999999A 3F847AE1" is the low
+// half of the first plus the high half of 0.01, and D_80101788 =
+// "47AE147B 4030AAAA" is the low half of 0.01 plus the high half of
+// 16.666666666666668. That misattribution puts the four bytes at 0x8010178C
+// -- which belong to func_80128DF8 -- inside func_8012860C.s, so the two
+// cannot both emit them. Typing the halves as f32 words stops spimdisasm
+// forming a double and stops it writing the .align 3, which is the remedy
+// MATCHING_GUIDE prescribes for a 4 mod 8 block.
+D_80101780 = 0x80101780; // type:f32 size:4
+D_80101784 = 0x80101784; // type:f32 size:4
+D_80101788 = 0x80101788; // type:f32 size:4
+D_8010178C = 0x8010178C; // type:f32 size:4
