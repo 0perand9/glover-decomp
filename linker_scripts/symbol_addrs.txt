@@ -270,6 +270,11 @@ osViSetYScale = 0x801CF020; // io/visetyscale.c
 osViSwapBuffer = 0x801CF070; // io/viswapbuf.c
 __osViSwapContext = 0x801CF0C0; // io/viswapcontext.c
 osViBlack = 0x801CF3B0; // io/viblack.c
+// osViClock, the pixel clock in Hz. 0x02E6D354 = 48681812 is the NTSC value,
+// which is what identifies it. io/aisetfreq.c divides it by the requested
+// frequency to get the DAC rate and then by the DAC rate again to report the
+// frequency actually programmed.
+osViClock = 0x801F43D8;
 // The two VI context pointers vi.c defines, in .data. 0x801F4760 is the one
 // __osViGetCurrentContext returns outright, which is what tells them apart.
 __osViCurr = 0x801F4760;

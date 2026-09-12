@@ -54,6 +54,31 @@ FPMUL = re.compile(r'^\s*mul\.[sd]\s')
 # Directives and comments carry no bytes, so they may sit between the
 # compare and the branch without affecting the hazard.
 SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
+NOREORDER = re.compile(r'^\s*\.set\s+noreorder\s*$')
+# A coprocessor move into a general register, and the branches whose delay slot
+# may then read it. See pass 1c.
+COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0)\s+(\$\w+)\s*,')
+BRANCH = re.compile(r'^\s*(j|jal|b|beq|bne|beqz|bnez|blez|bgtz|bltz|bgez|bgezal|bltzal|bc1[tf])l?\s')
+# Instructions whose FIRST operand is read rather than written. For everything
+# else a leading "$r," is a destination, and writing a register is not a hazard.
+FIRST_IS_SOURCE = re.compile(r'^\s*(s[bhwdc]|sw[lr]|swc1|sdc1|beq|bne|blez|bgtz|bltz|bgez|j|jr|jalr|mult|multu|div|divu|teq|tne|mtc1|ctc1|mtc0)\w*\s')
+
+
+def reads_reg(line, reg):
+    """Does this instruction read REG? Conservative in the safe direction: a
+    register that only appears as a destination does not count."""
+    text = line.split('#')[0].rstrip()
+    if not text.strip():
+        return False
+    parts = text.split(None, 1)
+    if len(parts) < 2:
+        return False
+    ops = [o.strip() for o in parts[1].split(',')]
+    if not FIRST_IS_SOURCE.match(text) and ops:
+        ops = ops[1:]
+    return any(re.search(r'(?<![\w$])' + re.escape(reg) + r'(?![\w])', o)
+               for o in ops)
+
 
 # Symbol-plus-base memory access, e.g. "lw $5,sym($3)". GNU as expands this
 # using the destination register as scratch whenever dest != base; the period
@@ -174,7 +199,7 @@ def fixup(src, dst, sdk=False):
     # cc1 puts ".set noreorder" between the two, and a nop placed ahead of that
     # directive is still in reorder mode, where "as -O1" deletes it as
     # unneeded -- silently costing one word per FP compare.
-    want_nop = set()
+    want_nop = {}
     for i, line in enumerate(lines):
         head = FPCMP.match(line) or FPMUL.match(line)
         if not head:
@@ -185,12 +210,31 @@ def fixup(src, dst, sdk=False):
         if j >= len(lines):
             continue
         if FPCMP.match(line) and FPBR.match(lines[j]):
-            want_nop.add(j)
+            # How WIDE the gap is depends on the assembler, and the ROM splits
+            # the two cleanly. Counting every FP-compare-followed-by-bc1 site
+            # in the ROM and classifying it by whether the branch's delay slot
+            # is filled:
+            #
+            #                             empty slot   filled slot
+            #     game code, 0x80100000-0x801BB6A0   914 x 1 nop   1087 x 1 nop
+            #     SDK library, 0x801C4030-0x801D4200  18 x 1 nop     25 x 2 nop
+            #
+            # 2001 game sites at one nop with no exception, 43 SDK sites split
+            # perfectly on the delay slot with no exception. cc1 fills a delay
+            # slot only by wrapping the branch in its own ".set noreorder", so
+            # "filled slot" and "inside a cc1 noreorder block" are the same
+            # test, and that is the one made here. In reorder mode the
+            # assembler is placing both the hazard and the slot and one nop is
+            # what it emits; in noreorder mode the SDK's assembler demanded two
+            # instructions of separation and the game's demanded one.
+            want_nop[j] = 1
+            if sdk and any(NOREORDER.match(lines[k]) for k in range(i + 1, j)):
+                want_nop[j] = 2
         elif FPMUL.match(line) and FPMUL.match(lines[j]):
-            want_nop.add(j)
+            want_nop[j] = 1
     hazard = []
     for i, line in enumerate(lines):
-        if i in want_nop:
+        for _ in range(want_nop.get(i, 0)):
             hazard.append("\tnop\n")
             n_fp += 1
         hazard.append(line)
@@ -225,6 +269,56 @@ def fixup(src, dst, sdk=False):
             hazard.append(line)
         lines = hazard
 
+    # Pass 1c: insert the SDK assembler's coprocessor-move hazard nop for the
+    # one case GNU as cannot see -- when the register the move writes is read
+    # by the DELAY SLOT of an immediately following branch.
+    #
+    # The plain form of this rule (the move's destination read by the very next
+    # instruction) is already reproduced by -march=mips2, because as places the
+    # nop itself. It cannot place this one: cc1 fills a delay slot only inside
+    # its own ".set noreorder", where as inserts nothing, and the branch that
+    # opens the block does not itself read the register, so even in reorder
+    # mode as would see no hazard.
+    #
+    # The ROM is unanimous about it. Taking every coprocessor move whose
+    # destination is read by the delay slot of the branch that follows it, and
+    # which the branch itself does not read:
+    #
+    #     game code,   0x80100000-0x801BB6A0 :  0 of 85 carry a nop
+    #     SDK library, 0x801C4030-0x801D4200 :  4 of  4 carry a nop
+    #       0x801C50A4, 0x801C595C, 0x801C5B14 (gu/), 0x801CE368 (io/aisetfreq.c)
+    #
+    # Read together with the plain form (170 of 174 padded above 0x801BF918,
+    # 0 of 1118 below 0x801BB6A0) the SDK's assembler is treating the delay
+    # slot as though it sat directly behind the move, which is what an
+    # assembler that hoists the slot before hazard analysis would do.
+    if sdk:
+        want_nop = {}
+        for i, line in enumerate(lines):
+            m = COPMOVE.match(line.rstrip("\n"))
+            if not m:
+                continue
+            dstreg = m.group(2)
+            j = i + 1
+            while j < len(lines) and SKIPPABLE.match(lines[j]):
+                j += 1
+            if j + 1 >= len(lines):
+                continue
+            if not BRANCH.match(lines[j].rstrip("\n")):
+                continue
+            if reads_reg(lines[j], dstreg):
+                continue        # as already handles this one
+            if reads_reg(lines[j + 1], dstreg):
+                want_nop[j] = 1
+        if want_nop:
+            hazard = []
+            for i, line in enumerate(lines):
+                if i in want_nop:
+                    hazard.append("\tnop\n")
+                    n_move += 1
+                hazard.append(line)
+            lines = hazard
+
     # Pass 2: give every li.s/li.d a .rdata pool entry, emitted at the point of
     # the li itself.
     #
@@ -258,8 +352,31 @@ def fixup(src, dst, sdk=False):
             n_lit += 1
             continue
         if mm and sdk:
-            # li.d in an SDK object has not been seen yet; leave it to as.
-            out2.append(line)
+            # li.d is the other half of the same rule, and the SDK assembler
+            # made the OPPOSITE choice for it: a single-precision value is
+            # built in $at and moved across, a double-precision one is appended
+            # to the object's .rdata and loaded with a real ldc1. The ROM
+            # spells both halves out in io/aisetfreq.c, whose only rodata is
+            # the 8-byte 0x41F0000000000000 (2^32) that cc1's unsigned-int-to-
+            # float conversion asks for as "li.d", loaded at 0x801CE324 by
+            #     lui $at, %hi(D_8010C670); ldc1 $f0, %lo(D_8010C670)($at)
+            # while the 0.5f and 2^31 singles in the same function are the
+            # inline lui/mtc1 form four instructions later.
+            indent, op, reg, _ = mm.groups()
+            reg = int(reg)
+            label = "$FP%d" % counter
+            counter += 1
+            packed = struct.pack(">d", float(mm.group(4)))
+            out2.append("\t.rdata\n")
+            out2.append("\t.align\t3\n")
+            out2.append("%s:\n" % label)
+            for k in range(0, len(packed), 4):
+                out2.append("\t.word\t0x%08X\n" %
+                            struct.unpack(">I", packed[k:k + 4])[0])
+            out2.append("\t.text\n")
+            out2.append("%slui\t$at,%%hi(%s)\n" % (indent, label))
+            out2.append("%sldc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg, label))
+            n_lit += 1
             continue
         if mm:
             indent, op, reg, _ = mm.groups()

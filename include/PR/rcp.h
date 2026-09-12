@@ -48,6 +48,14 @@
  * fires instead and the function ends "srl $v0, $v0, 31". */
 #define AI_STATUS_FIFO_FULL  (1 << 31)
 
+/* The three constants osAiSetFrequency works to, all read off its immediates:
+ * the 0x84 of "sltiu $v0, $a2, 0x84", the 0x10 of the "addiu $a3, $zero, 0x10"
+ * in the annulled delay slot at 0x801CE3B4, and the 1 it writes to
+ * AI_CONTROL_REG to turn DMA on. */
+#define AI_MIN_DAC_RATE      132
+#define AI_MAX_BIT_RATE      16
+#define AI_CONTROL_DMA_ON    1
+
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
