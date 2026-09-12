@@ -283,6 +283,7 @@ SDK_IO_TUS := \
   src/libultra/io/viswapcontext.c \
   src/libultra/io/viblack.c \
   src/libultra/io/si.c \
+  src/libultra/io/pirawdma.c \
   src/libultra/os/getthreadpri.c \
   src/libultra/os/virtualtophysical.c
 

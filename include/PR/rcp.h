@@ -15,6 +15,16 @@
  * 0x801D0420 and 0x801D0434; the split into the two named bits is the SDK's. */
 #define PI_STATUS_REG        0x04600010
 
+/* The rest of the PI block, all four of them immediates in
+ * __osPiRawStartDma (0x801D0610) and __osEPiRawStartDma (0x801D06E0):
+ * 0xA4600000 takes osVirtualToPhysical's result, 0xA4600004 takes the
+ * cartridge address, and the direction switch stores size-1 to 0xA460000C for
+ * OS_READ or 0xA4600008 for OS_WRITE. */
+#define PI_DRAM_ADDR_REG     0x04600000
+#define PI_CART_ADDR_REG     0x04600004
+#define PI_RD_LEN_REG        0x04600008
+#define PI_WR_LEN_REG        0x0460000C
+
 #define PI_STATUS_DMA_BUSY   0x1
 #define PI_STATUS_IO_BUSY    0x2
 

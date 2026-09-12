@@ -1,0 +1,38 @@
+diff --git a/tools/fixup_asm.py b/tools/fixup_asm.py
+index 2ec52b1..9b936b2 100755
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -90,6 +90,24 @@ def reads_reg(line, reg):
+ # using the destination register as scratch whenever dest != base; the period
+ # assembler always used $at. When dest == base, GNU as is forced to $at too and
+ # already agrees, so only the dest != base case is rewritten here.
++#
++# The SDK library objects are the exception, and only for GPR LOADS. Every
++# symbol-plus-base site in the image, counted with lui/addu/op triples and
++# excluding the dest == index sites where gas has no choice:
++#
++#   region                         GPR load      store       lwc1
++#                                  $at   dest    $at  dest    $at
++#   0x80100000-0x801BB6A0 (game)   617     0     277    0     163
++#   0x801BB6A0-0x801BF918           16     0       4    0       5
++#   0x801BF918-0x801D4200 (SDK)      0     5       3    0       0
++#
++# Above 0x801BF918 the split is total: 5 of 5 GPR loads use their own
++# destination (0x801C15F0, 0x801C642C, 0x801D0740, 0x801D18F0, 0x801D1A44 --
++# four lw and one lhu) and 3 of 3 stores still use $at, which is exactly what
++# GNU as does unaided. So under --sdk a GPR load is left for gas to expand;
++# stores and coprocessor loads keep the rewrite, and gas would send those to
++# $at anyway.
++SYMBASE_SDK_SKIP = ("lw", "lh", "lhu", "lb", "lbu")
+ SYMBASE = re.compile(
+     r'^(\s*)(lw|sw|lh|lhu|lb|lbu|sh|sb|lwc1|swc1)\s+'
+     r'(\$[a-z0-9]+),\s*([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\((\$[a-z0-9]+)\)\s*$')
+@@ -597,7 +615,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
+         m = SYMBASE.match(raw)
+         if m:
+             indent, op, treg, sym, breg = m.groups()
+-            if treg != breg:
++            if treg != breg and not (sdk and op in SYMBASE_SDK_SKIP):
+                 out.append("%s.set\tnoat\n" % indent)
+                 out.append("%slui\t$at,%%hi(%s)\n" % (indent, sym))
+                 out.append("%saddu\t$at,$at,%s\n" % (indent, breg))

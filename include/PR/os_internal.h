@@ -11,6 +11,12 @@
 #define OS_READ  0
 #define OS_WRITE 1
 
+/* kseg0/kseg1 to physical. The ROM spells it as a mask, not a subtraction:
+ * "lui $a1, 0x1FFF / ori $a1, $a1, 0xFFFF / and $v1, $v1, $a1" in
+ * __osPiRawStartDma at 0x801D0670-0x801D068C, applied to
+ * "osRomBase | devAddr". */
+#define K0_TO_PHYS(x) ((u32)(x) & 0x1FFFFFFF)
+
 extern u32 osVirtualToPhysical(void *);
 
 /* The cartridge base the PI accessors take their device addresses relative to,

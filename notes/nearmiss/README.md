@@ -37,6 +37,33 @@ score is only a lower bound.
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | not attempted | — | 969 | — | decode note only |
+| `__osEPiRawStartDma` | `io/epirawdma.c` | 112/115 | **112/115** | 3 | exact | tool patch, see below |
+| `__osEPiRawReadIo` | `io/epirawread.c` | 97/100 | **97/100** | 3 | exact | tool patch, see below |
+| `__osEPiRawWriteIo` | `io/epirawwrite.c` | 78/81 | **78/81** | 3 | exact | tool patch, see below |
+
+## The three `epiraw*` candidates are NOT source problems
+
+All three are byte-exact **except** the same three words, and the C is
+finished: `__osEPiRawStartDma` 115/115, `__osEPiRawReadIo` 100/100 and
+`__osEPiRawWriteIo` 81/81 were all measured with
+`notes/fixup_asm_sdk_symbase_load.patch` applied. Without it each is exactly
+three words short, and those three words are the `lui`/`addu`/`lw` the
+assembler writes for the one `__osCurrentHandle[domain]` load: the ROM uses the
+load's own destination register as the address scratch, `fixup_asm`'s SYMBASE
+rewrite forces `$at`.
+
+Do not grind on the source shape. `git apply notes/fixup_asm_sdk_symbase_load.patch`,
+then these three files drop into `src/libultra/io/` as-is (change the
+`#include "src/libultra/io/piint.h"` back to `#include "piint.h"`, move the
+shared `OSPiHandle` into `piint.h`, and add the three TUs to `SDK_IO_TUS`).
+The patch's own header comment carries the ROM-wide counts; `make verify` was
+re-run with the patch applied and no source change and is still byte-for-byte
+identical, so nothing already matching depends on the old behaviour.
+
+`epirawread.c` additionally owns `.rodata` 0x8010C710-0x8010C724 (its
+`"EX"`/`"epirawread.c"` assert pair, reached with `#line 43`), so landing it
+needs the same rodata-ownership treatment `io/sirawread.c` already has, and
+the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
 
 ## What is left on each, where it is known
 
