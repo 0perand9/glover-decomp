@@ -54,6 +54,12 @@ FPMUL = re.compile(r'^\s*mul\.[sd]\s')
 # Directives and comments carry no bytes, so they may sit between the
 # compare and the branch without affecting the hazard.
 SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
+NOP = re.compile(r'^\s*nop\s*$')
+# A branch with a label target, e.g. "bgez $v1, .L801CA9DC".
+BR_LBL = re.compile(r'^\s*b[a-z0-9]*\s+.*?,\s*([.\w]+)\s*$')
+FPDIV = re.compile(r'^\s*div\.[sd]\s')
+FPANY = re.compile(r'^\s*(add|sub|mul|div|neg|abs|mov|cvt|trunc|c)\.[sdw]')
+LABEL = re.compile(r'^([.\w]+):')
 
 # Symbol-plus-base memory access, e.g. "lw $5,sym($3)". GNU as expands this
 # using the destination register as scratch whenever dest != base; the period
@@ -175,6 +181,7 @@ def fixup(src, dst, sdk=False):
     # directive is still in reorder mode, where "as -O1" deletes it as
     # unneeded -- silently costing one word per FP compare.
     want_nop = set()
+    want_two = set()
     for i, line in enumerate(lines):
         head = FPCMP.match(line) or FPMUL.match(line)
         if not head:
@@ -185,7 +192,19 @@ def fixup(src, dst, sdk=False):
         if j >= len(lines):
             continue
         if FPCMP.match(line) and FPBR.match(lines[j]):
+            # Two nops, not one, when cc1 filled the branch's delay slot.
+            # cc1 emits the compare, a "#nop" COMMENT, then .set noreorder /
+            # branch / slot. GNU as inserts nothing inside .set noreorder, so
+            # whatever fixup puts here is all there is -- and the period
+            # assembler evidently flushed the hazard conservatively at the
+            # .set noreorder boundary, emitting two. The correlation is exact
+            # across every FP branch in the SDK library objects: filled slot ->
+            # 2 slots between compare and branch, empty slot -> 1. Nine sites,
+            # no exceptions. Only applied under --sdk, since the game's own
+            # code went through a different assembler.
             want_nop.add(j)
+            if sdk and j + 1 < len(lines) and not NOP.match(lines[j + 1]):
+                want_two.add(j)
         elif FPMUL.match(line) and FPMUL.match(lines[j]):
             want_nop.add(j)
     hazard = []
@@ -193,6 +212,9 @@ def fixup(src, dst, sdk=False):
         if i in want_nop:
             hazard.append("\tnop\n")
             n_fp += 1
+            if i in want_two:
+                hazard.append("\tnop\n")
+                n_fp += 1
         hazard.append(line)
     lines = hazard
 
@@ -224,6 +246,47 @@ def fixup(src, dst, sdk=False):
                 n_fp += 1
             hazard.append(line)
         lines = hazard
+
+    # Pass 1c: a nop before an FP op at a label reached by a branch whose
+    # delay slot holds an FP divide.
+    #
+    # Rule 7 above covers multiply->multiply only. This is divide->multiply
+    # ACROSS a branch: the div.d issues in the delay slot, so at the target
+    # label its result is one slot younger than it looks. It is deliberately
+    # not a general "FP arith then FP op" rule -- _loadOutputBuffer has a
+    # cvt.s.d immediately followed by a mul.s reading that same register with
+    # no nop, and matches 134/134. The divide reaching the label through a
+    # delay slot is the only thing that distinguishes the two sites.
+    #
+    # --sdk only: the game's own code went through a different assembler.
+    if sdk:
+        labels = {}
+        for i, line in enumerate(lines):
+            m = LABEL.match(line)
+            if m:
+                labels[m.group(1)] = i
+        want_nop = set()
+        for i, line in enumerate(lines):
+            m = BR_LBL.match(line)
+            if not (m and i + 1 < len(lines) and FPDIV.match(lines[i + 1])):
+                continue
+            t = labels.get(m.group(1))
+            if t is None:
+                continue
+            j = t + 1
+            while j < len(lines) and (SKIPPABLE.match(lines[j])
+                                      or LABEL.match(lines[j])):
+                j += 1
+            if j < len(lines) and FPANY.match(lines[j]):
+                want_nop.add(j)
+        if want_nop:
+            hazard = []
+            for i, line in enumerate(lines):
+                if i in want_nop:
+                    hazard.append("\tnop\n")
+                    n_fp += 1
+                hazard.append(line)
+            lines = hazard
 
     # Pass 2: give every li.s/li.d a .rdata pool entry, emitted at the point of
     # the li itself.
