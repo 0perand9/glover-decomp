@@ -114,9 +114,33 @@ typedef struct Ctl {
     /* 0x02 */ s8 unk02;
 } Ctl;
 
+/* The 0x38-byte sub-record, two per Body.  func_801A8EF8 walks them as an
+ * array -- "addiu $s1,$s1,0x38" off Obj+0xEC with a per-kind count -- and
+ * func_801AA8D4 initialises sub[0].unk2C/unk2E and sub[1].unk2C/unk2E with
+ * the same two expressions, which is what fixes the element size and the
+ * field offsets inside it. */
+typedef struct Sub2 {
+    /* 0x00 */ u8 unk00[0x14];
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ u8 unk18[0xD];
+    /* 0x25 */ u8 unk25;
+    /* 0x26 */ u8 unk26[2];
+    /* 0x28 */ u16 unk28;
+    /* 0x2A */ u16 unk2A;
+    /* 0x2C */ s16 unk2C;
+    /* 0x2E */ s16 unk2E;
+    /* 0x30 */ s16 unk30;
+    /* 0x32 */ u8 unk32[6];
+} Sub2;
+
 typedef struct Body {
-    /* 0x000 */ u8 unk000[0x1C];
-    /* 0x01C */ u8 unk01C[8];
+    /* 0x000 */ u8 unk000[0x18];
+    /* 0x018 */ s16 unk018;
+    /* 0x01A */ u8 unk01A[2];
+    /* 0x01C */ s16 unk01C;
+    /* 0x01E */ u8 unk01E[2];
+    /* 0x020 */ u32 unk020;
     /* 0x024 */ s16 unk024;
     /* 0x026 */ u8 unk026[2];
     /* 0x028 */ u32 flags;
@@ -128,23 +152,15 @@ typedef struct Body {
     /* 0x058 */ Vec3 vel;
     /* 0x064 */ u8 unk064[4];
     /* 0x068 */ f32 unk068;
-    /* 0x06C */ u8 unk06C[0x68];
-    /* 0x0D4 */ Ctl *ctl;
+    /* 0x06C */ u8 unk06C[0x60];
+    /* 0x0CC */ Ctl *ctl;
+    /* 0x0D0 */ u8 unk0D0[4];
+    /* 0x0D4 */ s8 *unk0D4;
     /* 0x0D8 */ struct Owner *unk0D8;
-    /* 0x0DC */ u8 unk0DC[0xA];
-    /* 0x0E6 */ s16 unk0E6;
-    /* 0x0E8 */ u8 unk0E8[0x18];
-    /* 0x100 */ s16 unk100;
-    /* 0x102 */ s16 unk102;
-    /* 0x104 */ u8 unk104[0xD];
-    /* 0x111 */ u8 unk111;
-    /* 0x112 */ u8 unk112[2];
-    /* 0x114 */ u16 unk114;
-    /* 0x116 */ u16 unk116;
-    /* 0x118 */ u8 unk118[2];
-    /* 0x11A */ s16 unk11A;
-    /* 0x11C */ s16 unk11C;
-    /* 0x11E */ u8 unk11E[0x36];
+    /* 0x0DC */ u8 unk0DC[2];
+    /* 0x0DE */ s16 unk0DE;
+    /* 0x0E0 */ u8 unk0E0[4];
+    /* 0x0E4 */ Sub2 sub[2];
     /* 0x154 */ s16 unk154;
     /* 0x156 */ u8 unk156[3];
     /* 0x159 */ u8 kind;
@@ -300,7 +316,7 @@ void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 void func_801B7344(Vec3 *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3 *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
-Body *func_801B66D4(s32 arg0, Vec3 *arg1, u8 *arg2, s32 arg3, s32 arg4);
+Obj *func_801B66D4(s32 arg0, Vec3 *arg1, u8 *arg2, s32 arg3, s32 arg4);
 s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
 void func_80148D50(Vec3 *a, Vec3 *b, f32 t);
 void func_80167604(s32 arg0);
@@ -318,7 +334,9 @@ f32 sqrtf(f32 x);
 void func_801B70F8(Vec3 *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_801B362C(Body *arg0, s32 arg1, s32 arg2, f32 arg3);
 
-void func_801AA8D4(void);
+Obj *func_801AA5BC(s32 arg0);
+void func_801A96A8(Obj *arg0, s32 arg1, s32 arg2);
+void func_801AA8D4(Body *b);
 void func_801A8EF8(Obj *n);
 
 /* Same forced chained assignment as func_801A6820; see the note there. */
@@ -330,8 +348,13 @@ void func_801A8E30(void) {
 /* Appends ahead of the tail and then bumps one of two per-kind tallies. The
  * two equality tests per arm are both evaluated -- cc1's simple_operand_p
  * turns the "||" into a non-short-circuit TRUTH_OR, which is where the pair of
- * xori/sltiu/or comes from. */
-void func_801A8E54(Obj *n) {
+ * xori/sltiu/or comes from.
+ *
+ * Declared non-static __inline because func_801AA8D4 has this whole body
+ * open-coded, link stores and both tallies, and the out-of-line copy still has
+ * to exist at 0x801A8E54 for the rest of the game to call.  Same construct and
+ * same reason as func_80189040 in src/code_80188F90.c. */
+__inline void func_801A8E54(Obj *n) {
     Obj *tail = D_8029F210.sentinel.prev;
 
     n->next = tail;
@@ -360,7 +383,32 @@ void func_801AA8A8(Body *b) {
     func_801B70F8(&b->pos, 3, 0, 5.0f);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA8D4.s")
+/* Spawns two of kind 4 at the caller's position and links each in.  This is
+ * the function that CONFIRMS the Body/Obj split independently of the vtable:
+ * it copies arg0+0x34/0x38/0x3C into ret+0x3C/0x40/0x44, i.e. a Body's
+ * position into an Obj's, and the 8-byte shift is visible in one instruction
+ * stream.  The three velocity stores at ret+0x60/0x64/0x68 likewise pin
+ * Body.vel to a 12-byte vector rather than two f32s with a hole. */
+void func_801AA8D4(Body *b) {
+    s32 i;
+
+    func_80178134(0x6A, &b->pos, 100, 128);
+    for (i = 0; i < 2; i++) {
+        Obj *o = func_801AA5BC(4);
+
+        o->body.pos = b->pos;
+        o->body.vel.x = func_80147000(7) - 3;
+        o->body.vel.y = func_80147000(7) - 3;
+        o->body.vel.z = func_80147000(7) - 3;
+        func_801A96A8(o, 0, 0);
+        func_801A8E54(o);
+        o->body.sub[0].unk2C = func_80147000(0x100) + 0xC4;
+        o->body.sub[0].unk2E = func_80147000(0x38) + 0xDC;
+        o->body.sub[1].unk2C = func_80147000(0x100) + 0xC4;
+        o->body.sub[1].unk2E = func_80147000(0x38) + 0xDC;
+        o->body.flags = o->body.flags & ~0x20000;
+    }
+}
 
 void func_801AAA98(Body *b) {
     Vec3 *pos = &b->pos;
@@ -432,21 +480,21 @@ void func_801AACD4(Body *b) {
 }
 
 void func_801AAD50(Body *b) {
-    Body *p = func_801B66D4(0xB, &b->unk040, D_801ED3C4, 0, 0);
+    Obj *p = func_801B66D4(0xB, &b->unk040, D_801ED3C4, 0, 0);
 
     if (p != NULL) {
-        p->unk111 = 2;
-        p->unk100 = p->unk100 * 3;
-        p->unk102 = p->unk102 * 3;
-        p->unk024 = 0;
-        p->unk0E6 = 0;
-        p->unk116 = p->unk116 * 3;
-        p->unk114 = p->unk114 * 3;
+        p->body.sub[0].unk25 = 2;
+        p->body.sub[0].unk14 = p->body.sub[0].unk14 * 3;
+        p->body.sub[0].unk16 = p->body.sub[0].unk16 * 3;
+        p->body.unk01C = 0;
+        p->body.unk0DE = 0;
+        p->body.sub[0].unk2A = p->body.sub[0].unk2A * 3;
+        p->body.sub[0].unk28 = p->body.sub[0].unk28 * 3;
     }
 }
 
-void func_801AADDC(void) {
-    func_801AA8D4();
+void func_801AADDC(Body *b) {
+    func_801AA8D4(b);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AADFC.s")
@@ -531,10 +579,10 @@ s32 func_801AB2F0(Obj *self) {
             if (func_80148EBC(&self->body.pos, &n->body.pos) <=
                 (self->body.radius + n->body.radius) *
                     (self->body.radius + n->body.radius)) {
-                Ctl *c = n->body.ctl;
+                s8 *c = n->body.unk0D4;
 
-                if (c->unk00 != 0) {
-                    c->unk00--;
+                if (*c != 0) {
+                    (*c)--;
                     func_80148D50(&n->body.vel, &self->body.vel, 0.9f);
                     func_80178134(0x77, &self->body.pos, 100, 128);
                     return 1;
@@ -639,25 +687,25 @@ void func_801ADFC8(s16 arg0) {
  * each, so combine folds every %lo back into its own instruction).  A single
  * `Sub *s = &...subs[i]` is one pseudo with five uses, no fold, one base
  * register -- nine words shorter than the ROM. */
-void func_801AE0CC(Body *b, s16 arg1) {
+void func_801AE0CC(Obj *o, s16 arg1) {
     s32 i;
 
     switch (arg1) {
     case 0:
-        if (D_802996E8[b->ctl->unk02].unk020 != 0x20) {
+        if (D_802996E8[o->body.ctl->unk02].unk020 != 0x20) {
             for (i = 0; i < 2; i++) {
-                if (D_802996E8[b->ctl->unk02].subs[i].unk08 != 0) {
-                    func_801785E0(&D_802996E8[b->ctl->unk02].subs[i],
-                                  D_802996E8[b->ctl->unk02].subs[i].unk12,
-                                  D_802996E8[b->ctl->unk02].subs[i].unk08,
-                                  D_802996E8[b->ctl->unk02].subs[i].unk14,
-                                  D_802996E8[b->ctl->unk02].subs[i].unk10);
+                if (D_802996E8[o->body.ctl->unk02].subs[i].unk08 != 0) {
+                    func_801785E0(&D_802996E8[o->body.ctl->unk02].subs[i],
+                                  D_802996E8[o->body.ctl->unk02].subs[i].unk12,
+                                  D_802996E8[o->body.ctl->unk02].subs[i].unk08,
+                                  D_802996E8[o->body.ctl->unk02].subs[i].unk14,
+                                  D_802996E8[o->body.ctl->unk02].subs[i].unk10);
                 }
             }
         }
         break;
     case 1:
-        func_80195D50(&D_802996E8[b->ctl->unk02]);
+        func_80195D50(&D_802996E8[o->body.ctl->unk02]);
         break;
     case 2:
         break;
@@ -691,13 +739,13 @@ void func_801AE244(void) {
 }
 
 void func_801AE2E8(s16 arg0, Vec3 *arg1, u8 *arg2) {
-    Body *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
+    Obj *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {
-        p->unk11C = 0xF;
-        p->unk11A = 0xF;
-        p->flags = p->flags | 1;
-        p->pos.y = p->pos.y - D_8010B544;
+        p->body.sub[0].unk30 = 0xF;
+        p->body.sub[0].unk2E = 0xF;
+        p->body.unk020 = p->body.unk020 | 1;
+        p->body.radius = p->body.radius - D_8010B544;
     }
 }
 
