@@ -27,7 +27,131 @@
 #include <PR/os_internal.h>
 #include <assert.h>
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/alFxPull.s")
+/* The filter's pull entry point. Runs the upstream filter, folds its stereo
+ * aux output down to mono in AL_AUX_L_OUT, writes that into the head of the
+ * DRAM delay line, then walks the taps: each one reads its delayed samples out
+ * of the line, mixes the feed-forward and feedback taps, low-passes, writes
+ * back, and adds its share into AL_AUX_R_OUT. Finally the accumulated wet
+ * signal is copied back over AL_AUX_L_OUT for whoever pulls this filter.
+ *
+ * buff1/buff2 are the two DMEM scratch halves. When a tap's read point in DRAM
+ * is exactly where the previous tap's was, the samples are already sitting in
+ * buff2 and the load is skipped by swapping the two names instead -- which is
+ * the only reason the pair exists rather than one fixed buffer each.
+ *
+ * prev_out_ptr is what makes that test work, and the ROM is explicit about a
+ * detail that reads like a slip: it is set to &r->input[+d->output], with the
+ * index POSITIVE, while out_ptr two lines up is &r->input[-d->output]. The
+ * bottom of the loop is "lw 0x18($s3) / sll 1 / addu $fp" at 0x801CA774 --
+ * an addu, against the subu at 0x801CA5E0 that builds out_ptr from the same
+ * two values. Both signs are in the ROM in plain sight, so this is the
+ * original source's, not a recovery artefact.
+ *
+ * Two codegen facts this body settles, each by the instruction that would not
+ * otherwise be there:
+ *
+ * The three tap coefficients are handed to aMix through a (u16) cast. Each of
+ * the three blocks has a spare register-to-register move between the "lh" that
+ * loads the s16 field and the "andi 0xFFFF" that masks it -- 0x801CA648,
+ * 0x801CA6A8, 0x801CA744 -- and the branch above it tests the loaded value
+ * while the mask reads the copy. That copy is the HImode conversion; passing
+ * the field unconverted masks it in place and the function comes out three
+ * instructions short.
+ *
+ * aDMEMMove's source field really is 24 bits, and this is the site that had
+ * been read as evidence against it. The last aDMEMMove builds its w0 from a
+ * register holding 0x800 through "sll 16 / srl 16" -- a bare zero-extension,
+ * no mask -- where a 16-bit field gives "sll 16 / sra 16" and leaves the
+ * function one word short of the ROM. The 24-bit mask is what lets combine
+ * drop the sign half of the extension instead of the whole thing. Note the
+ * same variable, `output`, folds to a plain "ori 0x800" in the gain aMix just
+ * above, because that macro's field IS 16 bits: one variable, two widths, two
+ * different lowerings, and the ROM has both. */
+Acmd *alFxPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p)
+{
+    Acmd     *ptr = p;
+    ALFx     *r = (ALFx *)filter;
+    ALFilter *source = r->filter.source;
+    s16       i, buff1, buff2, input, output;
+    s16      *in_ptr, *out_ptr, gain, *prev_out_ptr = 0;
+    ALDelay  *d;
+
+/* Line 75 and the file name, both read off the ROM: the assert pair at
+ * 0x8010C5B0 is "EX"/"reverb.c" and the immediate at 0x801CA4E0 is 0x4B. The
+ * directive has to sit inside the body -- at file scope cc1 turns it into a
+ * .file that collides with the slot asm_processor's stripped copy holds. */
+#line 75 "reverb.c"
+    assert(source);
+/* ...and back, so the next .ent re-announces the name the build is really
+ * compiling. Only __FILE__ at the assert above reaches the output. */
+#line 67 "build/src/libaudio/reverb.stripped.c"
+
+    ptr = (*source->handler)(source, outp, outCount, sampleOffset, p);
+
+    input  = AL_AUX_L_OUT;
+    output = AL_AUX_R_OUT;
+    buff1  = AL_TEMP_0;
+    buff2  = AL_TEMP_1;
+
+    /* .707 of each aux channel, summed into the left one. 0xda83 and 0x5a82
+     * are the ROM's own two gains, at 0x801CA51C and 0x801CA534. */
+    aSetBuffer(ptr++, 0, AL_TEMP_0, AL_TEMP_0, outCount << 1);
+    aMix(ptr++, 0, 0xda83, AL_AUX_L_OUT, input);
+    aMix(ptr++, 0, 0x5a82, AL_AUX_R_OUT, input);
+
+    ptr = _saveBuffer(r, r->input, input, outCount, ptr);
+    aClearBuffer(ptr++, output, outCount << 1);
+
+    for (i = 0; i < r->section_count; i++) {
+        d = &r->delay[i];
+        in_ptr  = &r->input[-d->input];
+        out_ptr = &r->input[-d->output];
+
+        if (in_ptr == prev_out_ptr) {
+            gain  = buff2;
+            buff2 = buff1;
+            buff1 = gain;
+        } else {
+            ptr = _loadBuffer(r, in_ptr, buff1, outCount, ptr);
+        }
+
+        ptr = _loadOutputBuffer(r, d, buff2, outCount, ptr);
+
+        if (d->ffcoef != 0) {
+            aMix(ptr++, 0, (u16)d->ffcoef, buff1, buff2);
+            /* Nothing downstream will touch buff2, so it can go back to the
+             * line now. With a resampler or a low-pass it cannot: the one
+             * moved the read point and the other has yet to run. */
+            if (d->rs == 0 && d->lp == 0)
+                ptr = _saveBuffer(r, out_ptr, buff2, outCount, ptr);
+        }
+
+        if (d->fbcoef != 0) {
+            aMix(ptr++, 0, (u16)d->fbcoef, buff2, buff1);
+            ptr = _saveBuffer(r, in_ptr, buff1, outCount, ptr);
+        }
+
+        if (d->lp)
+            ptr = _filterBuffer(d->lp, buff2, outCount, ptr);
+
+        if (d->rs == 0)
+            ptr = _saveBuffer(r, out_ptr, buff2, outCount, ptr);
+
+        if (d->gain)
+            aMix(ptr++, 0, (u16)d->gain, buff2, output);
+
+        prev_out_ptr = &r->input[d->output];
+    }
+
+    /* Advance the write head, wrapping when it passes the end of the line. */
+    r->input += outCount;
+    if (r->input > &r->base[r->length])
+        r->input -= r->length;
+
+    aDMEMMove(ptr++, output, AL_AUX_L_OUT, outCount << 1);
+
+    return ptr;
+}
 
 /* Param handler. The only parameter this filter takes is its upstream filter;
  * everything else is ignored and the return is always 0. Anything that

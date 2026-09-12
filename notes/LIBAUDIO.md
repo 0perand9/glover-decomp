@@ -1,9 +1,9 @@
-# libaudio: what the four objects say, and what is still blocking one function
+# libaudio: what the four objects say, and what is still blocking three
 
 `src/libaudio/{env,reverb,save,synthesizer}.c` are the N64 SDK's own audio
 library. All four carry the SDK's names, signatures and struct layouts.
 
-20 of their 24 functions are byte-exact **in the tree**. Three more --
+21 of their 24 functions are byte-exact **in the tree**. Three more --
 `_frexpf`, `_doModFunc` and `alFxParamHdl` -- are byte-exact but cannot be
 committed here, because each needs a change to `tools/fixup_asm.py` and
 `tools/` is outside this work's commit scope. Both halves ship as patches
@@ -18,15 +18,17 @@ make verify                                      # 270be17b3c8da9b88a7b99c2a545b
 That pair has been run end to end. The C on its own does not verify -- three
 missing nops shift 83% of the ROM -- so the two patches are one change.
 
-The twenty-fourth function, `alFxPull`, is 235/236 and is a codegen question,
-not an assembler one; see "One near-miss" below.
+The twenty-fourth function, `alFxPull`, is now **in the tree at 236/236**, so
+`reverb.c` is a complete source file. It was a codegen question and not an
+assembler one, and the diagnosis recorded here had the right site and the wrong
+field width; see "The near-miss that was not an assembler problem" below.
 
 ## Where each object stands
 
 | file | functions | in tree | with both patches | still open |
 |---|---|---|---|---|
 | `env.c` | 4 | 3 | 4 | -- |
-| `reverb.c` | 8 | 5 | 7 | `alFxPull` |
+| `reverb.c` | 8 | **6** | 8 | -- |
 | `save.c` | 2 | 2 | 2 | -- |
 | `synthesizer.c` | 10 | 10 | 10 | -- |
 
@@ -156,29 +158,44 @@ it cannot reorder. Where it had freedom, it emitted nothing, which is why the
 40 and the 103 are adjacent. This is a model, not a measurement; the counts
 above are the measurement.
 
-## One near-miss that is not an assembler problem
+## The near-miss that was not an assembler problem: CLOSED, 236/236
 
-`alFxPull` is **235/236**. The single differing word is at 0x801CA7E0:
+`alFxPull` was recorded here at 235/236 with one differing word at 0x801CA7E0,
+`sll`/`srl` in the ROM against `sll`/`sra` built. It is now in the tree as C
+and `reverb.c` is a complete source file. The 235/236 candidate itself was
+never preserved, so this was a fresh derivation; the note below is kept because
+the diagnosis recorded here was half right and half wrong, and the wrong half
+is the instructive part.
 
-```
-ROM    sll $v1, $t3, 16 ; srl $v1, $v1, 16     (zero-extend)
-built  sll $v1, $t3, 16 ; sra $v1, $v1, 16     (sign-extend)
-```
+Right: the word is `_SHIFTL(output, 0, N)` in the final `aDMEMMove` and
+`output` is an `s16` local holding `AL_AUX_R_OUT`.
 
-This is `_SHIFTL(output, 0, 16)` in the final `aDMEMMove`, where `output` is an
-`s16` local holding `AL_AUX_R_OUT`. Both forms are two instructions and both
-give the same value, so combine is choosing between equivalent lowerings of
-`(and (sign_extend x) 0xffff)`. Everything tried moves it the wrong way:
+Wrong: `N` is not 16. **aDMEMMove's source field is 24 bits**, which
+`alResamplePull` shows in plain sight (a `lui 0xFF` / `ori 0xFFFF` mask at
+0x801CA22C) and which this site had been read as evidence *against*. With the
+24-bit mask, combine drops the sign half of the extension and leaves a bare
+zero-extension -- `sll 16` / `srl 16`, the ROM's word. With a 16-bit mask it
+keeps the sign extension and gives `sra`, which is exactly the one word that
+was stuck. The same variable still folds to a plain `ori 0x800` in the gain
+`aMix` one block earlier, because *that* macro's field really is 16 bits: one
+variable, two field widths, two different lowerings, and the ROM has both.
 
-* declaring `output` as `u16` -> gcc constant-folds the whole `w0` (loses 3 words)
-* casting `(u16)output` at the call site -> same fold
-* swapping the macro's `|` operand order -> no change
-* dropping the inner `(u32)` from `_SHIFTL` -> no change
-* passing the local `input` as the destination instead of the constant ->
-  much worse, shifts the whole command-building block
+That also explains why the five recorded attempts all moved it the wrong way.
+Every one of them was made against the 16-bit macro, where `u16` makes the
+mask a no-op and gcc folds the whole word away.
 
-The structure is otherwise confirmed correct by 235 exact words including the
-buffer swap, all eight conditional command arms and the ring-buffer wrap.
+The second thing needed was three instructions, not one: the tap coefficients
+go to `aMix` through a `(u16)` cast. Each of the three blocks carries a spare
+register-to-register move between the `lh` of the `s16` field and the `andi
+0xFFFF` that masks it -- 0x801CA648, 0x801CA6A8, 0x801CA744 -- with the branch
+testing the loaded value and the mask reading the copy. That copy is the HImode
+conversion; without the cast the mask happens in place.
+
+One thing the ROM says that reads like a slip in the original, recorded because
+it is in the ROM twice over: the loop-carried `prev_out_ptr` is set from a
+POSITIVE index, `&r->input[d->output]` (`addu $fp` at 0x801CA780), while
+`out_ptr` two lines above is built from the negative one (`subu $a0` at
+0x801CA5E0) out of the same two values.
 
 ## Things the ROM says that the reference does not
 
