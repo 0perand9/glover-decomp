@@ -77,7 +77,63 @@
 
 #include "common.h"
 
-extern u8 D_8029030C[];
+typedef struct Vec3 {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3;
+
+/* 0x8029F46C..0x8029F487 is ONE object, and that is a codegen result rather
+ * than an inference from adjacency.  func_801B1344 stores into +0x1A, +0x00,
+ * +0x04 (a 12-byte copy) and +0x12 in that order, with the 12-byte copy sitting
+ * BETWEEN the two scalar stores and the s16 store.  Declared as four separate
+ * globals, sched1 pulls all three scalar stores past the copy to the end of the
+ * block and every one of six source orderings comes out the same way -- gcc
+ * 2.7's output_dependence tests aliasing, so stores to distinct SYMBOL_REFs are
+ * free to reorder.  Declared as members of one object they stay put. */
+typedef struct Party {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ Vec3 unk04;
+    /* 0x10 */ u8 unk10[2];
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ u8 unk14[6];
+    /* 0x1A */ u8 unk1A;
+    /* 0x1B */ s8 mode;
+} Party;
+
+typedef struct Slot {
+    /* 0x00 */ u8 unk00[0x44];
+    /* 0x44 */ u32 unk44;
+} Slot;
+
+/* Same argument, one block further out: 0x8029F9A0, 0x8029F9D0 and 0x8029FA48
+ * are one object.  With D_8029FA48 a separate global its load is the first
+ * instruction of func_801B1344; as a member of the object the 12-byte copy
+ * writes into, it lands where the ROM has it, immediately after that copy, and
+ * the whole function falls into place. */
+typedef struct World {
+    /* 0x000 */ u32 flags;
+    /* 0x004 */ u8 unk004[0x2C];
+    /* 0x030 */ Vec3 unk030;
+    /* 0x03C */ u8 unk03C[0x6C];
+    /* 0x0A8 */ Slot *unk0A8;
+} World;
+
+typedef struct Mode {
+    /* 0x00 */ u8 unk00[4];
+    /* 0x04 */ s16 unk04;
+} Mode;
+
+/* One of the four candidates func_801B33A0 picks the largest unk04 from. */
+typedef struct Cand {
+    /* 0x00 */ u8 unk00[4];
+    /* 0x04 */ f32 unk04;
+} Cand;
+
+typedef struct ObjB {
+    /* 0x000 */ u8 unk000[0xD8];
+    /* 0x0D8 */ Cand **unk0D8;
+} ObjB;
 
 /* 16 bytes of output buffer; the type func_801B1B4C fills it with is not
  * recovered, only its size and 4-byte alignment, which is all the frame
@@ -85,6 +141,17 @@ extern u8 D_8029030C[];
 typedef struct OutQ {
     /* 0x00 */ u8 unk00[0x10];
 } OutQ;
+
+extern u8 D_8029030C[];
+extern Vec3 D_801ED3C4;
+extern Party D_8029F46C;
+extern World D_8029F9A0;
+extern Mode *D_802903AC;
+extern s32 D_801EFCFC;
+extern s32 D_802901B0;
+extern f32 D_8010B8AC;
+extern f32 D_8010B8B0;
+extern f32 D_8010B8B4;
 
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 
@@ -102,13 +169,42 @@ void func_801B1B4C(u8 *arg0, OutQ *arg1);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B10B8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1344.s")
+void func_801B1344(s16 arg0) {
+    D_8029F9A0.unk030 = D_801ED3C4;
+    D_8029F46C.unk1A = 0;
+    D_8029F46C.unk00 = 0;
+    D_8029F46C.unk04 = D_801ED3C4;
+    D_8029F46C.unk12 = arg0;
+    D_8029F9A0.flags = D_8029F9A0.flags | D_8029F9A0.unk0A8->unk44;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B13CC.s")
 
+/* Blocked on rodata ownership: the switch here is dense enough that cc1 emits
+ * a jump table, jtbl_8010B880, which lives inside this object's own rcsid run
+ * 46 (0x8010B570..0x8010BAC0). A TU that does not own a .rodata block cannot
+ * emit the table, so this function cannot be decompiled until run 46 is carved
+ * as a subsegment. Its sibling func_801B150C below switches on the same field
+ * and is fine, because two case groups get a decision tree instead. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1498.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B150C.s")
+f32 func_801B150C(void) {
+    if (D_802901B0 != 0) {
+        return D_8010B8AC;
+    }
+    switch (D_8029F46C.mode) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        return D_8010B8B0;
+    case 6:
+        return D_8010B8B4;
+    }
+    return 0.0f;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1580.s")
 
@@ -126,13 +222,45 @@ void func_801B1E48(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B2A1C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B2AF0.s")
+/* ret is a real variable rather than two "return" constants: the ROM keeps it
+ * in $a1 across the whole function and copies it to $v0 at both exits, which
+ * "return 0"/"return 1" does not produce. */
+s32 func_801B2AF0(void) {
+    s16 t;
+    s32 ret;
+
+    ret = 0;
+    if (D_801EFCFC == 0) {
+        t = D_802903AC->unk04;
+        if (t == 3 || t == 5 || t == 14 || t == 15) {
+            ret = 1;
+        }
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B2B58.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B31A8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B33A0.s")
+/* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
+ * lwc1 come out in the other order and the fcmp operands swap, 23/26. */
+void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
+    s32 i;
+
+    *best = o->unk0D8[0];
+    *bestIdx = 0;
+    for (i = 1; i < 4; i++) {
+        Cand *c = o->unk0D8[i];
+
+        if (c != NULL) {
+            if (c->unk04 > (*best)->unk04) {
+                *best = c;
+                *bestIdx = i;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3408.s")
 
