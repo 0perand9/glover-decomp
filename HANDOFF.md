@@ -34,6 +34,34 @@ authority. Two rules govern what may land:
    register allocator or defeat cse, scalar-as-array to flip aliasing,
    pre-reading constants into locals to move a load.
 
+   **Rulings on cases that came close to the line.** The list above is not
+   self-applying; these are the precedents.
+
+   - **A named local holding a literal, read at more than one site, is
+     allowed.** `u8 alpha = 0xFF; tip->unk2C = alpha; ... = alpha;` in
+     `func_801835F4` is ordinary source: the variable is read, twice, and
+     `0xFF` is an immediate so there is no load being relocated. It was also
+     *required* by the ROM — a four-shape micro test showed
+     `-fcse-skip-blocks` cannot carry the constant across the merge label
+     because a conditional jump sits in the skipped block, so the ROM's single
+     shared register can only come from one pseudo, i.e. a variable in the
+     original. That is a recovery, not a lever.
+   - **The test that separates the two.** Ask whether the ROM's codegen
+     *requires* the construct, demonstrated by excluding the alternative
+     mechanism — not whether adding it improves the score. The same local
+     holding a literal used at **one** site only, added because it scored
+     better, would be inadmissible: there the ROM gives no evidence a variable
+     existed and the construct is indistinguishable from a lever.
+   - **A spelling contradicted by already-matching code is wrong regardless of
+     its score.** This has now settled six questions: `func_8014BE1C`,
+     `func_8014D3AC`, `func_80186420`, `func_80143AFC`'s `u32 *` display list
+     (twice), and `func_80202240`'s declaration. Check any scoring candidate
+     against the byte-exact siblings before reporting it.
+   - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
+     the scalar-as-array trick; it was later matched 73/73 with the plain
+     scalar. Holding the line cost one function's delay and bought a correct
+     one.
+
 ## Where it stands
 
 ```
