@@ -84,6 +84,24 @@ segments:
     bss_contains_common: True
     subsegments:
       - [0x1040, rodata, main_rdata]
+      # code_8011C7F0's read-only data -- rodata run 9, vram
+      # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
+      # The cut is at the $Revision: pair, not at pair - 0xC: the twelve bytes
+      # in front of it (ROM 0x1DB0) are the PREVIOUS object's own float pool
+      # (0x40490FDB, 0x41880000, 0x40800000, 0x3E99999A), not a build stamp, so
+      # this run has no stamp of its own to own. Cutting at the pair also puts
+      # both ends of the block on a 16-byte boundary, which is what lets the
+      # three .align 3 doubles inside it resolve without a pad -- GNU as
+      # resolves .align against the section start.
+      # The extent is the one code_8011C7F0.c's header derived: first literal
+      # 0x80100DE4 = pair + 0x24, last referenced 0x8010188C, nothing outside
+      # vram 0x8011C7F0..0x8012ACC0 references into the range and no function
+      # in that range references outside it. The run also holds this object's
+      # three switch jump tables (jtbl_80100FC0, jtbl_801011D0,
+      # jtbl_80101528), which is why those functions could not be decompiled
+      # while the run sat in main_rdata.
+      - [0x1DC0, .rodata, code_8011C7F0]
+      - [0x2890, rodata, main_rdata1b]
       # This file's read-only data: three switch jump tables interleaved with the
       # string literals its functions use, in original source order.
       - [0x6C00, .rodata, code_80139D70]

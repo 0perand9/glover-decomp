@@ -2,16 +2,30 @@
  * vram 0x8011C7F0-0x8012ACC0 (0xE4D0 bytes, 48 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
- * notes/MAIN_CARVE.md.
+ * had no translation unit at all. Method and oracles: notes/MAIN_CARVE.md.
  *
  * rodata run 9: 0x80100DC0-0x80101890. First literal 0x80100DE4 (= pair +
  * 0x24), last one referenced from this text range 0x8010188C. Nothing
  * outside 0x8011C7F0-0x8012ACC0 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * this object references outside it. CLAIMED in glover.yaml as a `.rodata`
+ * subsegment at ROM 0x1DC0..0x2890, which is what unblocks any function here
+ * that needs a literal -- and the run also holds this object's three switch
+ * jump tables (jtbl_80100FC0, jtbl_801011D0, jtbl_80101528), so the functions
+ * containing those switches were unreachable until it was claimed.
+ *
+ * Only one unit in this file carries rodata bytes of its own: the
+ * unreferenced 0x24-byte $Revision: pair at the head of the run, which
+ * nothing points at, so splat cannot place it by migration and it has to lead
+ * the file by hand. Everything else in the run reaches its address through
+ * `function_owner:` in linker_scripts/symbol_addrs.txt -- thirteen literals
+ * splat's migration leaves behind, either because more than one function
+ * references them or because they are strings and untyped words, which it
+ * does not migrate. Carrying those as standalone GLOBAL_ASM units instead was
+ * tried and is wrong: a standalone unit lands AHEAD of the whole chunk of the
+ * function that follows it, so D_801011B4, whose address falls between
+ * func_8011FF40's own D_80101148 and D_801011C8, inserted a four-byte pad at
+ * 0x80101148 and shifted 109 bytes of strings. See that file for the
+ * derivation of each owner.
  *
  * LOWER boundary 0x8011C7F0 -- PAD. The RSP boot blob ends at 0x8011C7EC with one zero word of padding.
  * That word is NOT a delay slot -- 0x8011C7E4 is a `j` and 0x8011C7E8 is
@@ -234,6 +248,19 @@ extern s8 D_801E7531;
  * D_801E7531 with a sign-extending `lb` and pass it with no mask, so the
  * parameter cannot be narrower than the sign-extended value. */
 void func_8011FF40(s32 level);
+
+/* The head of this object's .rodata run: the unreferenced 0x24-byte
+ * $Revision: pair every source file in this ROM emits. Nothing points at it,
+ * so splat cannot place it by migration and drops it wherever its own
+ * ordering falls; it has to lead the file by hand or every later literal in
+ * the run is emitted 0x24 bytes early. It is also the lowest rodata address
+ * this object owns, so it must precede every function unit.
+ *
+ * Unlike most runs, there is no 12-byte build stamp in front of this pair:
+ * ROM 0x1DB0-0x1DBF is the previous object's own float pool (pi, 17.0, 4.0,
+ * 0.3), so the cut is at the pair itself, which is 16-aligned at both ends of
+ * the run. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/D_80100DC0.s")
 
 void func_8011C7F0(void) {
     func_8011C810();
@@ -473,6 +500,13 @@ s32 func_80124FF8(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125794.s")
 
+/* The four zero bytes that pad the "%s %d/%d" string above out to 0x80101664,
+ * where the period assembler pooled a 0.9 double. spimdisasm cuts the string
+ * symbol at 8 bytes and assumes the double must start on the next 8-byte
+ * boundary, so it spells the load as %lo(D_80101660 + 0x4) and needs a symbol
+ * at 0x80101660 that nothing references directly. A double at 4 mod 8 is
+ * itself the tell that the ASSEMBLER pooled the constant rather than cc1,
+ * which always 8-aligns its own. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012643C.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012801C.s")

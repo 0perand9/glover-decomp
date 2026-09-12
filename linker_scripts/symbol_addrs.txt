@@ -745,3 +745,47 @@ func_801336E8 = 0x801336E8; // type:func size:0x218
 // fill and the code stop being one symbol.
 func_8018B310 = 0x8018B310; // type:func size:0x48
 func_8018B358 = 0x8018B358; // type:func size:0x60
+
+// src/code_8011C7F0.c -- the six literals in rodata run 9 that more than one
+// function in the object references. splat cannot attribute a shared literal
+// to a function on its own, so with the run migrated it emitted none of them
+// and the link failed on an undefined D_8010127C.
+//
+// The owner is not a guess and does not rest on the score. Two independent
+// facts agree on every one of the six: cc1 pools a constant into the chunk of
+// the FIRST function that uses it, and the owner named here is the first
+// referencing function in text order in all six cases; and each of these
+// addresses falls inside (D_801010C0, D_801012B0, D_801012C0) or exactly at
+// the head of (D_8010127C) a run of literals that the same function
+// references EXCLUSIVELY. 367 of the run's 373 referenced symbols have a
+// single referencing function and need nothing here.
+D_801010C0 = 0x801010C0; // function_owner:func_8011E51C
+D_801010E8 = 0x801010E8; // function_owner:func_8011EAB8
+D_801010F0 = 0x801010F0; // function_owner:func_8011EAB8
+D_8010127C = 0x8010127C; // function_owner:func_80120D18
+D_801012B0 = 0x801012B0; // function_owner:func_80120D18
+D_801012C0 = 0x801012C0; // function_owner:func_80120D18
+// The seven literals in run 9 that splat's rodata migration leaves behind for
+// a different reason: it migrates floats, doubles and jump tables into the
+// referencing function's own .s but not strings, and not a word it has not
+// typed. Each of these is referenced by exactly ONE function, so there is no
+// ownership question -- naming the owner just puts the bytes in that
+// function's chunk, at their own address, which is where the original
+// assembler pooled them. Carrying them as standalone GLOBAL_ASM units instead
+// puts the whole unit AHEAD of the function's chunk, which is wrong for any
+// literal whose address falls inside it: D_801011B4 sits between
+// func_8011FF40's own D_80101148 and D_801011C8, and the standalone form
+// inserted a four-byte pad at 0x80101148 and shifted 109 bytes of strings.
+D_8010107C = 0x8010107C; // function_owner:func_8011DF60
+D_801010DC = 0x801010DC; // function_owner:func_8011EAB8
+D_801011B4 = 0x801011B4; // function_owner:func_8011FF40
+D_801013BC = 0x801013BC; // function_owner:func_80121FF4
+D_80101658 = 0x80101658; // function_owner:func_8012643C
+// The four zero bytes padding the string at 0x80101658 out to 0x80101664,
+// where the period assembler pooled a 0.9 double. spimdisasm cuts the string
+// at 8 bytes and assumes the double starts on the next 8-byte boundary, so it
+// spells the load as %lo(D_80101660 + 0x4) and needs a symbol here that
+// nothing references directly. A double at 4 mod 8 is itself the tell that
+// the ASSEMBLER pooled the constant, since cc1 always 8-aligns its own.
+D_80101660 = 0x80101660; // function_owner:func_8012643C
+D_80101728 = 0x80101728; // function_owner:func_8012860C
