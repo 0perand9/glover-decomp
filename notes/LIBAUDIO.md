@@ -682,3 +682,83 @@ The two pairs are also independent of each other -- each was verified with the
 other pair reverted -- so whoever lands them can take either pair first. Between
 them they turn four more functions into C: `_ldexpf`, `_getRate` and `_getVol`
 (as part of the one-file `env.c`) and `alSynSetPitch`.
+
+### drvrnew.c: six of eight, and a fifth gap that is NOT an assembler gap
+
+`src/libaudio/drvrnew.c` is carved, which completes the libaudio tail -- every
+object in 0x801C7EB0-0x801CBF70 is now a source file. Six constructors are
+byte-exact in the tree: `alEnvmixerNew` 46/46, `alLoadNew` 44/44,
+`alResampleNew` 35/35, `alAuxBusNew` 23/23, `alMainBusNew` 23/23, `alSaveNew`
+17/17.
+
+`_init_lpfilter` (39/41) and `alFxNew` (289/294) keep their pragmas for **one
+word each, and it is the same word twice**: `lp->fc >> 1`, a signed 16-bit
+field shifted right by one. The ROM has `lh` then `sra r,r,1`; cc1 emits `lhu`
+then `sll 16` / `sra 17` -- combine's `simplify_shift_const` folding the sign
+extension into the shift, which is not cost-checked and comes out one word
+*longer*. The built object is 525 words against the ROM's 523.
+
+Ruled out as a spelling question: six source forms (plain, `(s16)` cast,
+`(s32)` cast, `s32` temp, `>>=`, `volatile` read) all give the merged form, and
+so do all six compilers under `tools/`. The only C that yields the ROM's two
+instructions is a *variable* shift count, which no plausible source here has.
+
+**Read this before landing
+`notes/fixup_asm-sdk-narrow-shift.patch`.** The pass works and I proved it
+safe -- with it applied and the tree otherwise untouched, `make verify` is
+byte-for-byte identical, so it moves nothing in any of the 22 `--sdk` TUs
+currently compiled. But it is a **different category** from fixup_asm's four
+hazard rules. Those model an assembler: they insert nops, they can only
+lengthen, and the mechanism is a documented pipeline hazard. This one rewrites
+instructions and deletes a word, and what it compensates for is a **compiler**
+difference. Putting that in an assembler-layer tool is papering over a cc1
+version difference at the wrong layer.
+
+The honest reading: these objects were built by a gcc 2.7.2 very close to but
+not identical with `cc1-sn0001` -- the other six functions in the same object
+are byte-exact under it, interleaved parameter-save prologue and all, so it is
+nearly right, and none of the six compilers we have is the one. The clean fix
+is to find that compiler. The pass is a safe stopgap; label it as one, and
+delete it if the right cc1 turns up.
+
+The all-C candidate is at `notes/nearmiss/drvrnew_allC_523of523.c`, whose
+header lists the two glover.yaml subsegments still needed -- a `.rodata` run at
+0xD440 (with a `force_not_migration` tail pad, as `save.c` needs) and a `.data`
+run at 0xF5420 that requires cutting the large `main_data` segment in three.
+That integration was deliberately not attempted, because the tool patch cannot
+land from this scope and the yaml surgery would have had to be reverted.
+
+Two more facts worth keeping from this object:
+
+* **`_init_lpfilter` is `inline` in gcc's C89 sense** -- body emitted
+  out-of-line *and* expanded into `alFxNew`. Excluded the alternative: in
+  `alFxNew` the pointer is loaded from `d->lp` exactly once, at 0x801C8300, and
+  all fourteen accesses go through that register; writing the block against
+  `d->lp` as source text reloads it at every statement because the stores kill
+  the load. Plain `inline` also puts the standalone copy FIRST, which is the
+  ROM's order; `static inline` suppresses it. This is the third independent
+  sighting of the non-static-inline mechanism in libaudio, after `_frexpf` and
+  `_ldexpf` in `env.c`.
+* **`alEnvmixerNew` initialises `lratm`/`lratl` twice and `rratm`/`rratl`
+  never** -- 0x801C8468-0x801C8474 is `sh 0x26` / `sh 0x24` repeated verbatim,
+  and +0x2A/+0x2C are never written. The SDK's own copy-paste slip. All four
+  stores are required by the ROM, so the duplicate pair stays in the C.
+
+### sizeof(ALVoice) is 0x1C, pinned from outside the syn* block
+
+Two sessions left this open because nothing in 0x801CB9B0-0x801CBF70 allocates
+an `ALVoice` or indexes an array of them. The sequence layer settles it: the
+only caller of `alSynAllocVoice` in the ROM, at 0x801C0608, builds the call's
+second argument as `addu $a1, $s2, $t2` at 0x801C060C over a base reloaded each
+pass, so `$s2` is the byte offset into the voice array -- and `$s2` advances by
+`addiu $s2, $s2, 0x1C` at 0x801C0624, in the back edge's delay slot. 0x1C is
+exactly the recovered layout with no tail padding.
+
+**The trap here**: `addiu $s0, $s0, 0x134` two instructions earlier, in the
+same loop, is a *different* array -- the caller's own per-voice record, reached
+through a base in `$s5` and written with `sb $zero, 0xC5`. Reading 0x134 as
+`ALVoice`'s size is the obvious mistake and it is wrong.
+
+That same caller corroborates `ALVoiceConfig` from a second site, outside the
+object it was recovered from: `sh 0x90` (priority), `sh 0x92`, `sb 0x94` --
+same three offsets, same three widths.
