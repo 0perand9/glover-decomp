@@ -22,19 +22,27 @@ typedef struct {
 } Acmd;
 
 /* Opcodes, each taken from the top byte of a w0 this ROM stores:
+ *   A_CLEARBUFF  0x02000000  alFxPull,           reverb.c 0x801CA584
  *   A_LOADBUFF   0x04000000  _loadBuffer,        reverb.c 0x801CACE8
+ *   A_RESAMPLE   0x05000000  _loadOutputBuffer,  reverb.c 0x801CABB0
  *   A_SAVEBUFF   0x06000000  alSavePull,         save.c   0x801CB128
  *   A_SEGMENT    0x07000000  alAudioFrame,       synthesizer.c
  *   A_SETBUFF    0x08000000  alSavePull,         save.c   0x801CB0F4
+ *   A_DMEMMOVE   0x0A000000  alFxPull,           reverb.c 0x801CA7E4
+ *   A_MIXER      0x0C000000  alFxPull,           reverb.c 0x801CA51C
  *   A_LOADADPCM  0x0B000000  _filterBuffer,      reverb.c 0x801CAF6C
  *   A_INTERLEAVE 0x0D000000  alSavePull,         save.c   0x801CB104
  *   A_POLEF      0x0E000000  _filterBuffer,      reverb.c 0x801CAF9C
  */
+#define A_CLEARBUFF  0x02
 #define A_LOADBUFF   0x04
+#define A_RESAMPLE   0x05
 #define A_SAVEBUFF   0x06
 #define A_SEGMENT    0x07
 #define A_SETBUFF    0x08
+#define A_DMEMMOVE   0x0A
 #define A_LOADADPCM  0x0B
+#define A_MIXER      0x0C
 #define A_INTERLEAVE 0x0D
 #define A_POLEF      0x0E
 
@@ -87,6 +95,45 @@ typedef struct {
     Acmd *_a = (Acmd *)pkt;                                                  \
     _a->w0 = _SHIFTL(A_SEGMENT, 24, 8);                                      \
     _a->w1 = _SHIFTL(s, 24, 8) | _SHIFTL(b, 0, 24);                          \
+}
+
+/* w0 = op | flags | pitch ratio, w1 the physical address of the resampler
+ * state. The flags byte is _loadOutputBuffer's "lbu 0x27" of the 32-bit first
+ * field, narrowed by this macro's 8-bit mask. */
+#define aResample(pkt, f, p, s)                                              \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_RESAMPLE, 24, 8) | _SHIFTL(f, 16, 8) |                \
+             _SHIFTL(p, 0, 16);                                              \
+    _a->w1 = (u32)(s);                                                       \
+}
+
+/* w0 = op | dmem, w1 = byte count. From alFxPull's "lui $v1, 0x0200; ori
+ * $v1, 0x0800", i.e. A_CLEARBUFF with AL_AUX_R_OUT. */
+#define aClearBuffer(pkt, d, c)                                              \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_CLEARBUFF, 24, 8) | _SHIFTL(d, 0, 16);                \
+    _a->w1 = (u32)(c);                                                       \
+}
+
+/* w0 = op | source dmem, w1 = destination dmem | byte count. */
+#define aDMEMMove(pkt, i, o, c)                                              \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_DMEMMOVE, 24, 8) | _SHIFTL(i, 0, 16);                 \
+    _a->w1 = _SHIFTL(o, 16, 16) | _SHIFTL(c, 0, 16);                         \
+}
+
+/* w0 = op | flags | gain, w1 = source dmem | destination dmem. The gain is a
+ * bare 16-bit fraction: alFxPull's first two mixes are 0x0C00DA83 and
+ * 0x0C005A82, the .707 pair. */
+#define aMix(pkt, f, g, i, o)                                                \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_MIXER, 24, 8) | _SHIFTL(f, 16, 8) |                   \
+             _SHIFTL(g, 0, 16);                                              \
+    _a->w1 = _SHIFTL(i, 16, 16) | _SHIFTL(o, 0, 16);                         \
 }
 
 /* w0's low half is a count of coefficients (32 in _filterBuffer), w1 the

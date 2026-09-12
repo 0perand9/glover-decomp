@@ -133,6 +133,33 @@ typedef struct {
     /* 0x18 */ s32      first;
 } ALSave;
 
+/* The decoder and resampler stages of a physical voice. Nothing in these four
+ * objects reaches inside either, so only their sizes are recovered: alSynNew
+ * builds each voice at +0x10 and +0x58 within a 0xDC-byte PVoice, which fixes
+ * them at 0x48 and 0x34 bytes. */
+typedef struct { u8 opaque[0x48]; } ALLoadFilter;
+
+/* The resampler. Three of its fields are reached from reverb.c's
+ * _loadOutputBuffer, which drives one of these per delay tap to implement the
+ * chorus: it hands +0x14 to osVirtualToPhysical for the ucode's state block,
+ * carries the fractional sample remainder in +0x20, and clears +0x24 once the
+ * ucode has been told to reload. +0x24 is a 32-bit field -- the ROM reads it as
+ * "lbu 0x27" because aResample masks it to 8 bits, and writes all four bytes
+ * with "sw $zero, 0x24". The rest is the SDK's and is not reached from here. */
+typedef struct {
+    /* 0x00 */ ALFilter filter;
+    /* 0x14 */ void    *state;
+    /* 0x18 */ f32      ratio;
+    /* 0x1C */ s32      upitch;
+    /* 0x20 */ f32      delta;
+    /* 0x24 */ s32      first;
+    /* 0x28 */ u8       unk28[0x34 - 0x28];
+} ALResampler;
+
+/* The resampler's fixed-point unity ratio, 1<<15. Read off _loadOutputBuffer's
+ * "lui $at, 0x4700", which is 32768.0f. */
+#define UNITY_PITCH 32768
+
 /* The reverb's one-pole low-pass state. fcvec is 8-aligned because the SDK
  * unions it with an s64; that alignment is what puts fstate at +0x28 rather
  * than +0x22, and the ROM's "lw 0x28" / "lw 0x2C" confirm it. */
@@ -157,7 +184,7 @@ typedef struct {
     /* 0x18 */ s32        rsdelta;
     /* 0x1C */ f32        rsgain;
     /* 0x20 */ ALLowPass *lp;
-    /* 0x24 */ void      *rs;
+    /* 0x24 */ ALResampler *rs;
 } ALDelay;
 
 /* The effects filter itself: a DRAM ring buffer plus section_count taps. */
@@ -170,13 +197,6 @@ typedef struct {
     /* 0x24 */ u8         section_count;
     /* 0x28 */ ALSetParam paramHdl;
 } ALFx;
-
-/* The decoder and resampler stages of a physical voice. Nothing in these four
- * objects reaches inside either, so only their sizes are recovered: alSynNew
- * builds each voice at +0x10 and +0x58 within a 0xDC-byte PVoice, which fixes
- * them at 0x48 and 0x34 bytes. */
-typedef struct { u8 opaque[0x48]; } ALLoadFilter;
-typedef struct { u8 opaque[0x34]; } ALResampler;
 
 /* One physical voice. The 0xDC stride is alSynNew's own "addiu $s2, $s2, 0xDC"
  * at the bottom of its voice-construction loop, and every member offset below

@@ -48,9 +48,73 @@ s32 alFxParam(void *filter, s32 paramID, void *param)
 
 #pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/_loadOutputBuffer.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/_loadBuffer.s")
+/* Read `count` samples out of the DRAM delay line at `curr_ptr` into the DMEM
+ * buffer `buff`. curr_ptr is forced back inside the line if it has run below
+ * the base, and a read that would run off the end is split in two and wrapped.
+ * The trailing aSetBuffer restores the count for whatever comes next. */
+Acmd *_loadBuffer(ALFx *r, s16 *curr_ptr, s32 buff, s32 count, Acmd *p)
+{
+    Acmd *ptr = p;
+    s32   after_end, before_end;
+    s16  *updated_ptr, *delay_end;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/_saveBuffer.s")
+    delay_end = &r->base[r->length];
+
+    if (curr_ptr < r->base)
+        curr_ptr += r->length;
+    updated_ptr = curr_ptr + count;
+
+    if (updated_ptr > delay_end) {
+        after_end = updated_ptr - delay_end;
+        before_end = delay_end - curr_ptr;
+
+        aSetBuffer(ptr++, 0, buff, 0, before_end << 1);
+        aLoadBuffer(ptr++, osVirtualToPhysical(curr_ptr));
+        aSetBuffer(ptr++, 0, buff + (before_end << 1), 0, after_end << 1);
+        aLoadBuffer(ptr++, osVirtualToPhysical(r->base));
+    } else {
+        aSetBuffer(ptr++, 0, buff, 0, count << 1);
+        aLoadBuffer(ptr++, osVirtualToPhysical(curr_ptr));
+    }
+
+    aSetBuffer(ptr++, 0, 0, 0, count << 1);
+
+    return ptr;
+}
+
+/* The mirror image: write `count` samples from DMEM back into the delay line,
+ * wrapping the same way. Note the trailing aSetBuffer is inside the wrapping
+ * arm here, not after the if -- that asymmetry with _loadBuffer above is the
+ * ROM's, and it is what the two functions' identical 92-instruction lengths
+ * come out of. */
+Acmd *_saveBuffer(ALFx *r, s16 *curr_ptr, s32 buff, s32 count, Acmd *p)
+{
+    Acmd *ptr = p;
+    s32   after_end, before_end;
+    s16  *updated_ptr, *delay_end;
+
+    delay_end = &r->base[r->length];
+
+    if (curr_ptr < r->base)
+        curr_ptr += r->length;
+    updated_ptr = curr_ptr + count;
+
+    if (updated_ptr > delay_end) {
+        after_end = updated_ptr - delay_end;
+        before_end = delay_end - curr_ptr;
+
+        aSetBuffer(ptr++, 0, 0, buff, before_end << 1);
+        aSaveBuffer(ptr++, osVirtualToPhysical(curr_ptr));
+        aSetBuffer(ptr++, 0, 0, buff + (before_end << 1), after_end << 1);
+        aSaveBuffer(ptr++, osVirtualToPhysical(r->base));
+        aSetBuffer(ptr++, 0, 0, 0, count << 1);
+    } else {
+        aSetBuffer(ptr++, 0, 0, buff, count << 1);
+        aSaveBuffer(ptr++, osVirtualToPhysical(curr_ptr));
+    }
+
+    return ptr;
+}
 
 /* Emit the three-packet sequence that runs one tap's one-pole low-pass filter
  * in place over `count` samples at DMEM address `buff`, and return the packet
