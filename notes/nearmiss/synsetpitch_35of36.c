@@ -1,42 +1,26 @@
-/* alSynSetPitch at 0x801CBD00 -- 35/36 words, blocked at the assembler layer.
+/* alSynSetPitch, 0x801CBD00 -- 35/36 as the tree stands, 36/36 with
+ * notes/fixup_asm-mtc1-hazard.patch applied.
  *
- *   SDK=1 AS_OPT=-O2 bash tools/try_match.sh <this file> func_801CBD00 '-O2 -G0'
+ * This file is the candidate src/libaudio/synsetpitch.c's comment refers to;
+ * it had been recorded as preserved but was missing from the tree, so it is
+ * rebuilt here from the ROM and the five byte-exact sibling setters.
  *
- * Every word is in the right order and the only difference is one missing nop
- * at 0x801CBD20, immediately after the mtc1 that moves the incoming f32 into
- * $f20:
+ * The residual is ONE word and it is an assembler-layer nop, not a C problem:
+ * the ROM has a nop at 0x801CBD20 between "mtc1 $a2, $f20" and the following
+ * beqz, and fixup_asm does not emit it because its COPMOVE pattern matches
+ * only moves OUT of a coprocessor, so pass 1c has never seen an mtc1. Without
+ * that word every later instruction is shifted by one and the positional
+ * harness reports 8/36; the LCS-aligned figure is 35/36, and the diff head
+ * shows the first eight words matching and the rest matching one slot late.
  *
- *     801CBD18  lw    $v0, 0x8($s0)
- *     801CBD1C  mtc1  $a2, $f20
- *     801CBD20  nop                      <- fixup_asm/as do not emit this
- *     801CBD24  beqz  $v0, .L801CBD78
- *     801CBD28   addu $s1, $a0, $zero
- *
- * This is not the coprocessor-hazard rule that --sdk already implements. That
- * rule fires when the instruction following a coprocessor move reads the
- * move's destination register. Here the next instruction is a branch on an
- * integer register and $f20 is not read until the "swc1 $f20, 0xC($a2)"
- * twenty words later, so GNU as with -march=mips2 sees no hazard and inserts
- * nothing, while the period assembler evidently flushed an mtc1 into an FP
- * register unconditionally.
- *
- * Proposed rule, gated on --sdk: emit a nop after any mtc1/dmtc1 whose
- * destination is an FP register, regardless of what the next instruction
- * reads.
- *
- * The diagnosis is safe because the five sibling objects in the same run of
- * setters -- synstopvoice, synstartvoice, synsetvol, synsetfxmix, synsetpan --
- * are all byte-exact with the identical body. The only structural difference
- * here is the f32 parameter, and therefore the mtc1.
- *
- * Note also the statement order: the delta assignment has to come FIRST in the
- * parameter-fill block. That is what puts drvr in $s1 and the payload argument
- * in $s2 rather than the other way round, and it is worth 26 words on its own
- * across each of these six functions. See the commit message for the carve.
+ * The measurement behind the fix, and why the previously proposed
+ * "unconditional nop after mtc1" rule is wrong by 147 counterexamples, is in
+ * notes/LIBAUDIO.md. Apply the patch pair and this file goes into
+ * src/libaudio/synsetpitch.c in place of its GLOBAL_ASM pragma.
  */
 #include "synthInternals.h"
 
-void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 ratio)
+void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 pitch)
 {
     ALParam *update;
 
@@ -45,7 +29,7 @@ void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 ratio)
         if (update) {
             update->delta = drvr->paramSamples + v->pvoice->offset;
             update->type = AL_FILTER_SET_PITCH;
-            update->data.f = ratio;
+            update->data.f = pitch;
             update->next = 0;
             (*v->pvoice->channelKnob->setParam)(v->pvoice->channelKnob,
                                                 AL_FILTER_ADD_UPDATE, update);
