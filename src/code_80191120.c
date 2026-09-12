@@ -41,14 +41,7 @@
 
 #include "common.h"
 
-/* The object this file is mostly about.  Its name and its size come from
- * src/code_80182090.c, which already declares the global array
- * "extern Unk300 D_802996E8[]" and the prototype
- * "func_80197794(Unk300 *, s32, s32)" -- one of the calls made from this
- * object's func_801A28AC neighbour.  0x300 bytes; only the fields the
- * decompiled functions below touch are named.  src/code_80197360.c recovered
- * an overlapping subset of the same layout under the local name ObjK. */
-/* The two sub-objects Unk300's pointer block reaches, same partial recovery as
+/* The sub-objects Unk300's pointer block reaches, same partial recovery as
  * src/code_8019A990.c's.  UnkD0 is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
 typedef struct UnkD0 {
@@ -86,6 +79,34 @@ typedef struct UnkD8 {
     /* 0x18B */ u8 count;
 } UnkD8;
 
+/* func_8019149C's tree node -- a different object from Unk300: it is walked
+ * recursively through two child pointers and has an inline array of element
+ * pointers between them. */
+typedef struct Prim {
+    /* 0x00 */ u8   pad00[0x4];
+    /* 0x04 */ void *unk04;
+} Prim;
+
+typedef struct MeshNode {
+    /* 0x00 */ u8   pad00[0x28];
+    /* 0x28 */ s32  count;
+    /* 0x2C */ Prim *unk2C[2];
+    /* 0x34 */ struct MeshNode *unk34;
+    /* 0x38 */ struct MeshNode *unk38;
+} MeshNode;
+
+typedef struct UnkC8 {
+    /* 0x00 */ u8 pad00[0xC];
+    /* 0x0C */ MeshNode *unk0C;
+} UnkC8;
+
+/* The object this file is mostly about.  Its name and its size come from
+ * src/code_80182090.c, which already declares the global array
+ * "extern Unk300 D_802996E8[]" and the prototype
+ * "func_80197794(Unk300 *, s32, s32)" -- one of the calls made from this
+ * object's func_801A28AC neighbour.  0x300 bytes; only the fields the
+ * decompiled functions below touch are named.  src/code_80197360.c recovered
+ * an overlapping subset of the same layout under the local name ObjK. */
 typedef struct Unk300 {
     /* 0x000 */ u8  pad000[0x20];
     /* 0x020 */ s16 unk020;
@@ -95,7 +116,8 @@ typedef struct Unk300 {
     /* 0x0BC */ f32 unkBC;
     /* 0x0C0 */ f32 unkC0;
     /* 0x0C4 */ f32 unkC4;
-    /* 0x0C8 */ u8  pad0C8[0x8];
+    /* 0x0C8 */ UnkC8 *unkC8;
+    /* 0x0CC */ u8  pad0CC[0x4];
     /* 0x0D0 */ UnkD0 *unkD0;
     /* 0x0D4 */ UnkD4 *unkD4;
     /* 0x0D8 */ UnkD8 *unkD8;
@@ -120,21 +142,6 @@ typedef struct Unk802903AC {
     /* 0x04 */ s16 unk04;
 } Unk802903AC;
 
-/* func_8019149C's tree node -- a different object from Unk300: it is walked
- * recursively through two child pointers and has an inline array of element
- * pointers between them. */
-typedef struct Prim {
-    /* 0x00 */ u8   pad00[0x4];
-    /* 0x04 */ void *unk04;
-} Prim;
-
-typedef struct MeshNode {
-    /* 0x00 */ u8   pad00[0x28];
-    /* 0x28 */ s32  count;
-    /* 0x2C */ Prim *unk2C[2];
-    /* 0x34 */ struct MeshNode *unk34;
-    /* 0x38 */ struct MeshNode *unk38;
-} MeshNode;
 
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
@@ -164,6 +171,10 @@ extern void func_80173F6C(s32 arg0);
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
 extern void func_801919F4(Unk300 *o, s32 idx);
+
+/* Defined below; declared here because the inline body it wraps recurses
+ * through it. */
+void func_8019149C(MeshNode *n);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191120.s")
 
@@ -207,7 +218,21 @@ void func_80191260(void) {
  * The duplicated `addiu $s0,$s2,0x2C` either side of the loop label is one
  * instruction in the pre-reorg code: reorg stole the loop top into the
  * branch's annulled slot, which is what makes the branch `bnel`. */
-void func_8019149C(MeshNode *n) {
+/* The body is a separate inline function, and that is forced by the ROM
+ * rather than a tidying choice.  func_80191548 below emits this whole body a
+ * second time, so it was shared source; and in func_80191548 the ROM loads
+ * the node into $s0 and then copies it to $s2, with every body reference
+ * going through $s2 and $s0 dying immediately.  That copy is an inlined
+ * function's PARAMETER pseudo: writing the body out again with a local
+ * `n` coalesces the two and loses it, 57/62.  Called through the helper it is
+ * 62/62, and func_8019149C itself stays 43/43 either way.
+ *
+ * It cannot be `static __inline void func_8019149C()` used directly, because
+ * func_80195794 calls func_8019149C out of line four times and gcc 2.7 makes
+ * the inline decision per function, not per call site.  So the original had a
+ * global recursive entry point wrapping an inline body.  Both names here and
+ * the struct names are ours; the ROM carries none. */
+static __inline void releaseMeshNode(MeshNode *n) {
     MeshNode *p = n;
     Prim **pp;
     s32 i;
@@ -229,7 +254,24 @@ void func_8019149C(MeshNode *n) {
     func_80141720(&p);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191548.s")
+void func_8019149C(MeshNode *n) {
+    releaseMeshNode(n);
+}
+
+/* No intermediate `MeshNode *n` local: naming one makes its pseudo coalesce
+ * with the inlined parameter and the ROM's "addu $s2,$s0,$zero" disappears
+ * (57/62).  Reading o->unkC8->unk0C straight into the call keeps three
+ * pseudos -- the cse'd o->unkC8 in a caller-saved $v0, the loaded node in
+ * $s0, and the inline's parameter in $s2 -- which is what the ROM has. */
+void func_80191548(Unk300 *o, s32 idx) {
+    if (o->unkC8 != NULL) {
+        if (o->unkC8->unk0C != NULL) {
+            releaseMeshNode(o->unkC8->unk0C);
+            func_80141720(&o->unkC8);
+            D_802996A8[idx]--;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191640.s")
 
