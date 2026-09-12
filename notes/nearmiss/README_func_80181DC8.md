@@ -1,5 +1,10 @@
 # `func_80181DC8` — 103/127, blocked on FP register allocation
 
+> **Moved since this was written.** The TU was split at `0x80182090`;
+> this function now lives in `src/code_80180A80.c`, the lower object,
+> and its asm under `asm/nonmatchings/code_80180A80/`. See the third
+> session at the bottom of this file.
+
 `src/code_80181A40.c`, `-O2 -G0`, 127 instructions, leaf function with no
 stack frame. Candidate: `func_80181DC8_103of127.c`.
 
@@ -285,3 +290,64 @@ later and gets a higher-numbered register. No source shape found that does it
 without also changing the instruction sequence, but that is the shape of the
 answer, and it is a different search from the 25 arithmetic spellings already
 measured.
+
+---
+
+# Third session: rodata ownership landed, and it changes nothing. 103/127.
+
+The `func_801877C0` precedent — "if the remaining diff is register *names*
+around FP constants, suspect pool ownership rather than grinding on source
+shape" — has now been **tested and falsified for this function**. Recording it
+as a clean negative so nobody spends the session again.
+
+## What was tested
+
+`code_80181A40` was split at `0x80182090` into two objects, and
+`func_80181DC8` now sits in `src/code_80180A80.c`, which owns rcsid run 34
+(ROM `0x99D0..0x9BA0`) **outright** — including the front of the run
+(`0x99F4..0x9AA0`) that before the split belonged to no TU at all and sat in
+the `main_rdata2c` asm segment. The candidate was compiled inside that TU and
+measured against a *linked* build, not a standalone harness.
+
+## Result: 103/127, the same 24 words
+
+Byte-identical residual to the previous two sessions: 24 words differing only
+in FP register number, no change in opcode, operand order, GPR or sequence.
+The pool addresses are exactly right — every `lwc1` in our build carries the
+ROM's own `%lo(D_80108B44)` … `%lo(D_80108B98)` offsets — so ownership was
+already correct for this pool before the split and the split did not give the
+allocator anything new. The register-*count* diagnosis in the previous section
+stands: local-alloc commits `$f0`/`$f2` in our build and four registers per
+channel block in the ROM.
+
+**Do not retry this via rodata ownership.** The open question is still the one
+at the end of the previous section: what additional block-local FP quantity
+does the ROM's channel block contain such that local-alloc has to reach 38.
+
+## Measuring it: two traps
+
+1. **`diff_func.py` reports 127/127 when the function is fine.** Making
+   `func_80181DC8` C costs the object 4 bytes of `.rodata` (below), and
+   because this segment's physical layout is data -> text -> data, a
+   `.rodata` deficit shifts `.text` as well. The whole ROM moves 4 bytes,
+   `diff_func` compares a window offset by one word, and every instruction
+   "differs". Compare at `vram - 4` (or `cmp` the ROM and find the first
+   differing byte) before believing a score of 0.
+2. **The 4 bytes are run 34's trailing alignment pad at `0x9B9C`.** The ROM
+   has `4F000000 00000000` at `0x9B98`/`0x9B9C`, the second word being the
+   pad that brings run 35's pair to a 16-byte boundary. splat's migrated
+   `.s` emits it; `cc1` + `fixup_asm.py` does not, because the pad is not
+   part of any pool. Whoever finally matches this function has to emit it —
+   e.g. a `force_not_migration` symbol at `0x80108B9C` pragma'd after the
+   function — or the build will be 4 bytes short with the *function itself*
+   byte-exact.
+
+## One claim from session one re-checked and confirmed
+
+Raw `cc1` output for this function contains 17 `li.s`/`li.d` macros and zero
+`$FP` pool labels (`build/src/code_80180A80.raw.s`). The `.rdata` / `$FPn`
+pools visible in `build/src/code_80180A80.s` are created by
+`tools/fixup_asm.py`, not by the compiler. So the constants really are
+`CONST_DOUBLE`s and not MEMs, as session one said, and "the pool is
+assembler-pooled" remains the right reading of the 4-mod-8 doubles.
+

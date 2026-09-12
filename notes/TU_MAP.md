@@ -42,6 +42,35 @@ stamp at `0x75F4` and its pair at `0x7600`. Same shape on run 34
 (pair `0x99D0`, first literal `0x99F4` = `D_801089F4`, referenced by
 `func_80180A80`, the first function of that object).
 
+### But `pair - 0xC` is NOT a safe place to cut, and run 35 disproves it
+
+Corrected while executing the `code_80181A40` split. The 12 bytes before a
+pair are a build stamp **on the runs where they were checked**, and that is
+not all of them:
+
+| run | `pair - 0xC .. pair` | what is actually there |
+|---|---|---|
+| 23 | `0x7434..0x7440` | build stamp |
+| 34 | `0x99C4..0x99D0` | twelve zero bytes |
+| 35 | `0x9B94..0x9BA0` | **`func_80181DC8`'s last two pool literals** (`255.0f` at `0x9B94`, `2147483648.0f` at `0x9B98`) plus one word of zero pad |
+
+`0x80108B94` and `0x80108B98` are loaded by adjacent `%hi`/`%lo` pairs inside
+`func_80181DC8`, which lives at `0x80181DC8` — in the object *below* run 35.
+So for run 35 the section genuinely starts at the pair, and the "convention to
+follow from here on" stated below (cut at `pair - 0xC`) would have moved two of
+the lower object's own constants into the upper object. That is not a cosmetic
+mis-cut: it makes the lower object's rodata non-contiguous and the lower
+object's `func_80181DC8` unmatchable by construction.
+
+**So: `pair - 0xC` is a hypothesis to be checked per run, never a default.**
+Check it by asking whether any function *below* the boundary references the
+twelve bytes; if any does, cut at the pair. The `.align 3` argument points the
+same way — the pair is always 16-aligned and `pair - 0xC` is always 4 mod 8 —
+so cutting at the pair is both safer and simpler, and `code_80188F90` and both
+halves of the parser now do it. This also means the "0x30 bytes before the
+first literal" arithmetic is a *size* claim about the pair plus a stamp, and
+must not be turned into an *address* claim about where a section starts.
+
 ### Carved `.rodata` subsegments need NOT be consistent about the head
 
 `code_801425D0`'s declared range starts at its first literal (`0x6F74` =
@@ -60,9 +89,14 @@ a rodata symbol into the referencing function only when the symbol lies in a
 referenced by nothing, so they can never be migrated and must be emitted by a
 hand-placed pragma (see the trap below).
 
-**Convention to follow from here on:** a `.rodata` subsegment that claims to be
-an object's rodata should start at `pair − 0xC`, because that is genuinely
-where the object's section starts, and end at the next object's `pair − 0xC`.
+**Convention to follow from here on:** a `.rodata` subsegment that claims to
+be an object's rodata should start **at the pair** and end at the next
+object's pair. The earlier version of this line said `pair − 0xC` "because
+that is genuinely where the object's section starts"; that is true only on the
+runs where the twelve preceding bytes really are a build stamp, and run 35
+shows they can instead be the *previous* object's literals — see the table
+above. Cutting at the pair is also the only choice that keeps the piece
+16-aligned, so `.align 3` resolves the same section-relative as absolute.
 Do not "fix" `code_801425D0` or `code_80188F90` to match — the churn buys
 nothing and every re-layout risks the ROM.
 
@@ -342,7 +376,16 @@ out ready to run in `notes/TU_BOUNDARY_PLANS.md`; it does not touch
 
 ## Known carving errors, found by applying the rules backwards
 
-### `code_80181A40` spans two source files — confirmed, split point pinned
+### `code_80181A40` spans two source files — FIXED
+
+Executed. `src/code_80180A80.c` is the lower object and `src/code_80182090.c`
+the upper; the ROM is byte-for-byte identical and all 18 previously byte-exact
+functions of the old file are still C and still byte-exact. The derivation
+below stood up unchanged; what the *mechanics* got wrong is written up in
+`notes/TU_BOUNDARY_PLANS.md` under "What the plan got wrong", and one of its
+four items (splat only writes a standalone `D_*.s` for an unreferenced symbol
+if the `.c` already names it) applies to every future carve.
+
 
 The split is at **`0x80182090`**, and it is the only candidate: it is the sole
 16-byte-aligned function start between `func_80181DC8` (the last function to
@@ -352,13 +395,17 @@ function starts in that window are `func_80181DC8` (8 mod 16),
 
 The lower object is `[0x80180A80, 0x80182090)` — seven functions,
 `func_80180A80  func_80180B78  func_80181A40  func_80181B4C  func_80181DC8
-func_80181FC4  func_80182018` — and owns run 34, ROM `0x99C4..0x9B94`
-(`pair − 0xC` to `next pair − 0xC`). Its lower seam is the `_fin` record at
+func_80181FC4  func_80182018` — and owns run 34, carved as ROM
+`0x99D0..0x9BA0` (pair to next pair; the twelve zero bytes at `0x99C4` stay in
+`main_rdata2c`, and the twelve bytes at `0x9B94` are *not* run 35's build
+stamp but `func_80181DC8`'s last two pool literals plus a word of pad -- see
+the corrected head rule above). Its lower seam is the `_fin` record at
 `0x80180A7C`, and `code_801802E0`'s empty run 33 independently confirms the
 object below it ends there.
 
-The upper object is `[0x80182090, 0x80188F90)` and owns run 35, ROM
-`0x9B94..0xA4E4`. Its upper seam is the `_imp_??_` record at `0x80188F88`.
+The upper object is `[0x80182090, 0x80188F90)` and owns run 35, carved as ROM
+`0x9BA0..0xA4F0` (the last 12 bytes are `code_80188F90`'s build stamp, which
+`code_80181A40` carried before the split and the upper object carries now). Its upper seam is the `_imp_??_` record at `0x80188F88`.
 
 Reference closure holds in both directions once false positives are removed.
 Run 34's literals `0x801089F4..0x80108B98` are referenced only by
@@ -368,9 +415,10 @@ references from `func_801C9D24` (into run 34) and `func_801D3020` /
 `func_801D34F8` (into run 35) are artefacts of a flow-insensitive `%hi`/`%lo`
 tracker and do not survive a strict adjacent-pair match.
 
-**DO NOT execute this without checking who is in the file** — see
-`notes/TU_BOUNDARY_PLANS.md` for the exact segment lines, the functions that
-move, the Makefile change and the traps.
+The `func_801C9D24` artefact was verified rather than assumed: that
+function's only rodata references are eight adjacent `%hi`/`%lo` pairs into
+`D_8010C530..D_8010C578`, and reference closure over run 34 now holds in both
+directions over exactly the seven functions of the lower object.
 
 ### run 25 — NOT an error. The note that said it was misread a ROM offset.
 

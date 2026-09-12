@@ -1,14 +1,20 @@
 # Two TU splits, worked out and ready to execute
 
-Both were derived and checked in the `feat/tu-boundaries` session. Neither was
-executed, in both cases because another agent was inside the file at the time.
-The evidence is in `notes/TU_MAP.md`; this file is the mechanics only.
+Both were derived and checked in the `feat/tu-boundaries` session. The
+evidence is in `notes/TU_MAP.md`; this file is the mechanics only.
 
 Address conversion for this segment: `ROM = vram - 0x800FF000`.
 
+**Plan A is EXECUTED** (`src/code_80180A80.c` + `src/code_80182090.c`, ROM
+byte-for-byte identical). Everything it predicted about the split point, the
+segment lines, the alignment and the `.text` seam was right. Four things it
+did not predict are recorded in "What the plan got wrong" at the end of Plan
+A — **read that before executing Plan B**, because three of the four are
+properties of the plan *style*, not of this TU.
+
 ---
 
-## Plan A — `code_80181A40` splits at `0x80182090`
+## Plan A — `code_80181A40` splits at `0x80182090` (EXECUTED)
 
 ### Why here and nowhere else
 
@@ -128,6 +134,67 @@ build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 6. Verify from `rm -rf asm && make split && make verify`, checking the split's
    exit status separately. Rearranging segments is the change that silently
    shifts the ROM.
+
+### What the plan got wrong
+
+Executed on `feat/parser-recarve`. The split point, the seven-function lower
+object, all four segment lines, both Makefile entries, the `-O2` level, trap 2
+(no `.text` padding at the new seam -- confirmed against the ROM: `jr $ra` at
+`0x80182088`, `nop` at `0x8018208C`, `0x80182090` = `addiu $sp,$sp,-0x70`),
+trap 3 and trap 4 were all correct as written. Trap 5's prediction was also
+right: run 34's front migrated into `asm/nonmatchings/code_80180A80/
+func_80180A80.s` and `func_80180B78.s`, as `.late_rodata`. The
+`func_801C9D24` reference was checked by hand and **is** an artefact -- that
+function's only rodata references are eight adjacent `%hi`/`%lo` pairs into
+`D_8010C530..D_8010C578`, nothing in run 34.
+
+Four things the plan did not say, in the order they bit:
+
+1. **Trap 1 is not symmetric, and "move the pragma to the top" is only half
+   of it.** splat writes a standalone `D_*.s` for an unreferenced symbol
+   **only if the `.c` already names it in a pragma** (the point
+   `src/code_8014A5C0.c` already makes in its own comment). A *new* `.c`
+   that splat generates from scratch gets one for free; an *existing* `.c`
+   does not, and splat silently emits nothing at all -- no warning, no
+   missing-file error, just a short object. So:
+   - the lower object's `.c` was generated fresh and did contain a
+     `D_801089D0` pragma, but splat placed it **after** `func_80180A80`,
+     whose migrated literal is 0x24 bytes later. That is the trap as
+     described, and hand-moving it to the top fixed it.
+   - the upper object's `.c` already existed, so its `D_80108BA0` pragma had
+     to be **written by hand before the split that generates the .s**. The
+     method that makes this safe: temporarily move the existing `.c` aside,
+     run the split, and read the pragma list splat generates from scratch --
+     it is the authoritative ordering, and for the upper it put
+     `D_80108BA0` first by itself.
+
+2. **The upper half's unreferenced blob is 0x194 bytes, not 0x24.** The plan
+   said "an unreferenced rcsid pair". `D_80108BA0` spans `0x9BA0..0x9C6C`:
+   the pair plus 0x170 bytes of unreferenced model-name strings
+   (`"vanish.ndo"`, `"boomer.ndo"`, ...). Before the split those strings were
+   carried by the `D_80108B98` blob, which began at a *referenced* address
+   (`func_80181DC8`'s last pool entry) and ran to the next known symbol at
+   `0x80108D34`. Cutting at `0x9BA0` destroys that blob and orphans the
+   strings with it. Cost if missed: 0x194 bytes, not 59.
+
+3. **`D_80108B98` must NOT be pragma'd in the lower half.** Its two words are
+   the tail of `func_80181DC8`'s pool, so once the lower object owns run 34
+   they migrate into `func_80181DC8.s`. The generated `.c` inherits a
+   `D_80108B98` pragma from the old file; leaving it in emits those bytes
+   twice.
+
+4. **A trailing-pad deficit is waiting for whoever decompiles
+   `func_80181DC8`.** Not a split problem -- the split verifies -- but it is
+   latent in this object. The ROM's run 34 ends `... 4F000000 00000000` at
+   `0x9B98`/`0x9B9C`, where the second word is the section's alignment pad
+   bringing run 35 to 16. splat's migrated `.s` emits that word; `cc1` plus
+   `fixup_asm.py` does not, so turning `func_80181DC8` into C makes the
+   object's `.rodata` 4 bytes short. Because this segment's physical layout
+   is data -> text -> data, that deficit shifts `.text` too and the *whole
+   ROM* moves 4 bytes, which reads at first like a `.text` bug 0x1000 bytes
+   into the file. Diagnose it by `cmp`, not by `diff_func.py`: a 4-byte
+   `.rodata` shift makes `diff_func` report 127/127 differing for a function
+   that is 103/127.
 
 ---
 

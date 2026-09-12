@@ -141,25 +141,40 @@ segments:
       # is a partial carve -- run 25's literals begin at 0x78B4, not 0x7908.
       - [0x7908, .rodata, code_8014FE88]
       - [0x7D60, rodata, main_rdata2c]
-      # The level/object script parser's read-only data (ROM 0x9AA0..0xA4F0,
-      # vram 0x80108AA0..0x801094F0). Every rodata symbol in this range is
-      # referenced only by the 24 functions of code_80181A40, and the first
-      # symbol referenced from outside is D_80109514 -- but that closure is
-      # one-directional and hides a real error: this range is the TAIL of run
-      # 34 plus ALL of run 35, i.e. TWO objects. The stamp at 0x9BA0 lies
-      # inside it, and run 34's front (0x99F4..0x80108AA0) is referenced by
-      # func_80180A80/func_80180B78, still in asm/main1e. The split is at
-      # text 0x80182090; segment lines in notes/TU_BOUNDARY_PLANS.md. Within the range the per-function reference windows advance
-      # monotonically with function address, which is what a single object's
-      # rodata looks like.
-      # The end is 0xA4F0 rather than the last referenced byte because every
-      # `$Revision:` rcsid pair in the ROM starts 16-byte aligned and begins an
-      # object's rodata; 0xA4F0 holds such a pair, and the preceding 11 bytes
-      # are this object's trailing zero padding. The two established TU blocks
-      # above end the same way (0x7890 and 0x7D60 are both rcsid pairs).
-      # Both ends are 16-aligned, so the .align 3 before each .double in the
-      # block resolves the same section-relative as absolute.
-      - [0x9AA0, .rodata, code_80181A40]
+      # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
+      # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
+      # referenced only by the seven functions in [0x80180A80, 0x80182090):
+      # 0x801089F4 by func_80180A80, 0x801089F8..0x80108A9C by func_80180B78,
+      # 0x80108AA0..0x80108B40 by func_80181B4C, and the li.s/li.d pool
+      # 0x80108B44..0x80108B98 by func_80181DC8. The apparent outside
+      # reference from func_801C9D24 is a flow-insensitive %hi/%lo tracker
+      # artefact -- that function's only rodata references are to
+      # D_8010C530..D_8010C578, checked by hand.
+      # Cut at the "$Revision:" pair (0x99D0) rather than at the object's true
+      # section start (0x99C4 = pair - 0xC) because the pair is 16-byte
+      # aligned and pair - 0xC is 4 mod 8, which would make every .align 3 in
+      # the block resolve 4 bytes off. The 12 bytes at 0x99C4 stay in
+      # main_rdata2c. Same choice code_80188F90 already makes at 0xA4F0.
+      # The pair itself is referenced by nothing, so rodata migration can
+      # never place it: it is emitted by the hand-placed D_801089D0 pragma at
+      # the top of src/code_80180A80.c and that pragma must stay first.
+      - [0x99D0, .rodata, code_80180A80]
+      # Run 35 -- the UPPER parser object, src/code_80182090.c (ROM
+      # 0x9BA0..0xA4F0, vram 0x80108BA0..0x801094F0). Referenced only by
+      # functions at or above 0x80182090; the apparent outside references from
+      # func_801D3020 / func_801D34F8 are the same %hi/%lo tracker artefact.
+      # Ends at 0xA4F0 rather than at its own last byte 0xA4E4 so that it
+      # carries code_80188F90's 12-byte build stamp (0xA4E4..0xA4F0) -- which
+      # is exactly what code_80181A40 did before the split. NOTE: those 12
+      # bytes are a build stamp, not "this object's trailing zero padding" as
+      # the comment here used to claim.
+      # Starts at run 35's "$Revision:" pair for the same alignment reason as
+      # above, so the 12 bytes at 0x9B94 (func_80181DC8's last two pool
+      # entries plus one word of padding) belong to run 34 and stay below.
+      # Both ends 16-aligned, so the .align 3 before each .double in the block
+      # resolves the same section-relative as absolute. The unreferenced pair
+      # at 0x80108BA0 needs the same hand-placed pragma treatment.
+      - [0x9BA0, .rodata, code_80182090]
       # code_80188F90's own read-only data (ROM 0xA4F0..0xA590, vram
       # 0x801094F0..0x80109590). This is one whole rcsid run: the "$Revision:"
       # pair sits at 0x801094F0 and the next one at 0x80109590, and the first
@@ -330,13 +345,34 @@ segments:
       # func_801802E0 is -O2 while everything above it is -O0, so it cannot be
       # the same object. The TU boundary is here.
       - [0x0812E0, c, code_801802E0]
+      # Ends with the 4-byte "_fin" object record at 0x81A7C, which marks the
+      # lower parser object's seam and must stay in an asm segment (splat
+      # silently drops a trailing data symbol at the end of a c segment).
       - [0x081370, asm, main1e]
-      # Level/object script parser. Found by following string references: these
-      # 24 functions and the rodata block at 0x9AA0..0xA4F0 reference each other
-      # and nothing outside, which is what a translation unit looks like.
-      # That block is declared as this object's .rodata above, so the functions
-      # whose switches lower to jump tables have somewhere to put them.
-      - [0x082A40, c, code_80181A40]
+      # Level/object script parser, LOWER object: seven functions,
+      # vram 0x80180A80..0x80182090, owning rodata run 34 declared above.
+      # Its lower seam is the "_fin" record at 0x80180A7C; its upper seam is
+      # 0x80182090, the only 16-byte-aligned function start between
+      # func_80181DC8 (the last function referencing run 34) and
+      # func_80182090 (the first referencing run 35) -- the alternatives
+      # func_80181FC4 (4 mod 16) and func_80182018 (8 mod 16) fail the
+      # alignment oracle. func_80182018 ends jr $ra / nop at 0x80182088 /
+      # 0x8018208C with 0x80182090's prologue immediately after, so there is
+      # no alignment word riding inside the last function for SUBALIGN(1) to
+      # strand at the new seam. -O2, same as the upper object.
+      - [0x081A80, c, code_80180A80]
+      # Level/object script parser, UPPER object: vram
+      # 0x80182090..0x80188F90, owning rodata run 35 declared above. Its upper
+      # seam is the "_imp_??_" record at 0x80188F88 (carved as main1e2).
+      # These two segments were a single `code_80181A40` until the rodata
+      # stamp oracle showed the block at 0x9AA0..0xA4F0 to be the tail of run
+      # 34 plus all of run 35, i.e. two objects. The old reference-closure
+      # argument ("every symbol in 0x9AA0..0xA4F0 is referenced only from this
+      # text range") was true but one-directional, and hid the error: it never
+      # asked whether anything in the text range referenced rodata *below*
+      # 0x9AA0, which func_80180A80, func_80180B78, func_80181B4C and
+      # func_80181DC8 all do.
+      - [0x083090, c, code_80182090]
       # Eight bytes of "_imp_??_" between the last function of the cluster and
       # the next object. They are not code and belong to no function, so splat
       # emits them only while creating the .c from scratch -- a fresh split

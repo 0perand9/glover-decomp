@@ -164,8 +164,10 @@ build/src/code_801802E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801802E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_80181A40.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80181A40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80180A80.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80182090.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # vram 0x80188F90-0x8018A9C8, between the "_imp_??_" and "@streamb" object-seam
 # records. -O2, checked directly: no $fp frame anywhere in the range, delay
 # slots carry real instructions, and loop values live in $s0-$s7/$fp across

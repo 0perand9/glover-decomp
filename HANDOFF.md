@@ -80,15 +80,16 @@ authority. Two rules govern what may land:
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
 coverage 10.39% of code (assets excluded)
-pragmas  21 function pragmas across 6 files, of which 2 are permanent (data)
-TUs      10 carved
+pragmas  24 function pragmas across 7 files, of which 1 is permanent (data)
+TUs      11 carved
 ```
 
 | file | remaining | notes |
 |---|---|---|
 | `code_8014A5C0.c` | 6 | HUD/sprite. Owns its rodata as of this session. **Boundary under audit** — see below |
 | `code_80188F90.c` | 5 | carved this session from the stamp map; 12 of 17 matched |
-| `code_80181A40.c` | 5 | level/object script parser. **Spans two source files** — see below |
+| `code_80182090.c` | 4 | level/object script parser, upper object. Split out of `code_80181A40.c` |
+| `code_80180A80.c` | 3 | same parser, lower object. 2 of the 3 arrived as asm from `main1e`; the third is `func_80181DC8` |
 | `code_801425D0.c` | 3 | model/actor loading; 2 of the 3 are permanent near-misses |
 | `code_8017F25C.c` | 1 | `func_801802D8` is ASCII data — **permanent** |
 | `code_8015B524.c` | 1 | `func_8015C34C` is 4-byte filler — **permanent** |
@@ -132,13 +133,21 @@ of play:
   anyone finds a member spelling that yields the ROM's four-word head load, the
   verdict flips. Run that experiment before relying on it. **The split is
   planned but NOT executed**; see `notes/TU_BOUNDARY_PLANS.md`.
-- **`code_80181A40` is two source files, split point pinned to `0x80182090`.**
-  Full plan — segment lines, the seven functions that move, Makefile entries,
-  and the traps — is in `notes/TU_BOUNDARY_PLANS.md`, ready to execute. Two
-  details matter: cut at the rcsid *pairs*, not at `pair − 0xC`, because
-  `pair − 0xC` is 4 mod 8 and would throw every `.align 3` in the block off by
-  4; and each half then owns an unreferenced pair, so **both** `D_<pair>.s`
-  pragmas must be hand-moved to the top of their `.c`.
+- **`code_80181A40` was two source files — fixed.** Split at `0x80182090`
+  into `src/code_80180A80.c` (7 functions, owns rcsid run 34) and
+  `src/code_80182090.c` (owns run 35); `func_80180A80` and `func_80180B78`
+  came out of `asm/main1e.s` into the lower object, whose seam is the `_fin`
+  record at `0x80180A7C`. `func_801C9D24`'s apparent reference into run 34 was
+  verified to be a `%hi`/`%lo` tracker artefact. All 18 previously byte-exact
+  functions survived the move byte-exact. **Two findings from the execution
+  generalise** and are written up in `notes/TU_BOUNDARY_PLANS.md`:
+  splat writes a standalone `D_*.s` for an unreferenced symbol only if the
+  `.c` **already names it in a pragma**, so for any pre-existing `.c` the
+  pragma must be hand-written *before* the split that generates it and
+  splat reports nothing at all if it is missing; and `pair − 0xC` is **not** a
+  safe section start — run 35's twelve preceding bytes are
+  `func_80181DC8`'s own pool literals, not a build stamp
+  (`notes/TU_MAP.md` now says so).
 - **Run 25 was never an error.** The earlier note claimed `code_8014FE88` is
   carved through `0x80156B84`; that figure was the ROM offset `0x056B84`
   written with a vram prefix. `ROM 0x056B84` is `vram 0x80155B84`, exactly the
@@ -211,12 +220,11 @@ valuable section of `tools/MATCHING_GUIDE.md`; read it before writing C.
 
 ## Do these next, in this order
 
-**1. Settle the two boundary questions above.** They gate real work:
-`code_8014A5C0`'s `D_8028D9C0` contradiction is worth ~100 words on
-`func_8014E9F4` alone, and `code_80181A40`'s split has to happen before anyone
-reasons about that TU's rodata ownership again. An audit of both, plus runs 25
-and 26, is the highest-value job on the board because it makes other people's
-work possible rather than adding one function.
+**1. Settle the remaining boundary question.** `code_80181A40`'s split is
+done; `code_8014A5C0`'s is still Plan B in `notes/TU_BOUNDARY_PLANS.md` and is
+worth ~100 words on `func_8014E9F4` alone through the `D_8028D9C0`
+contradiction. Read Plan A's "What the plan got wrong" first — three of its
+four items are properties of the plan style, not of that TU.
 
 **2. Carve more TUs from the stamp map.** Roughly 40 source files are
 untouched and each one's rodata run is already known. The `0x801Cxxxx` sprite
@@ -229,6 +237,9 @@ their diagnoses and scores — do not rebuild them from scratch:
 `func_8014ED9C` 341/380, `func_8014E9F4` 97/206 (196/206 with the pointer
 spelling, pending item 1), `func_80143AFC` 125/1023 but fully decoded,
 `func_80181DC8` 103/127, `func_80189E78` 104/118, `func_80189908` 85 vs 84.
+  `func_80181DC8` has now had the `func_801877C0` rodata-ownership hypothesis
+  tested against it and **falsified** — its object owns run 34 outright and the
+  residual is the same 24 FP-register words. Do not retry it that way.
 
 ## Closed questions — do not re-litigate
 

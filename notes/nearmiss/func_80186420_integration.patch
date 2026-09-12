@@ -1,7 +1,7 @@
-diff --git a/src/code_80181A40.c b/src/code_80181A40.c
+diff --git a/src/code_80182090.c b/src/code_80182090.c
 index 1b9ed47..f41e4dd 100644
---- a/src/code_80181A40.c
-+++ b/src/code_80181A40.c
+--- a/src/code_80182090.c
++++ b/src/code_80182090.c
 @@ -102,6 +102,8 @@ typedef struct Actor_80182F0C {
  typedef struct Mesh {
      /* 0x00 */ u8 pad00[0x14];
@@ -237,9 +237,9 @@ index 1b9ed47..f41e4dd 100644
      D_802900F0 = 0;
 @@ -1329,7 +1459,378 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
  
- #pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_801857D4.s")
+ #pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_801857D4.s")
  
--#pragma GLOBAL_ASM("asm/nonmatchings/code_80181A40/func_80186420.s")
+-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_80186420.s")
 +s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
 +    s16 sp18[8];
 +    Plat *tgt;

@@ -1,5 +1,10 @@
 # `func_801835F4` — 1125/1160 instructions correct, four cse-merge sites short
 
+> **Renamed since this was written.** The TU was split at `0x80182090`;
+> this function now lives in `src/code_80182090.c` and its asm under
+> `asm/nonmatchings/code_80182090/`. Paths below that still say
+> `code_80181A40` are historical.
+
 `src/code_80181A40.c`, `-O2 -G0`, 1160 instructions (0x1220 bytes). The
 largest remaining function in the project. Candidate:
 `func_801835F4_1125of1160_aligned.c` (all-admissible), plus
