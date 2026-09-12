@@ -124,6 +124,31 @@ segments:
       # carry an .align 3 -- every 8-byte constant is typed as an f32 pair in
       # symbol_addrs.txt to stop spimdisasm emitting one.
       - [0x7434, .rodata, code_8014A5C0]
+      # The upper object of the old code_8014A5C0 carve owns 0x7548..0x75F4:
+      # the six texture-bank .bmp filenames, func_8014E8B4's pooled literals,
+      # func_8014E9F4's "SCREEN DEBRIS" string and func_8014ED9C's assembler
+      # li.s/li.d pool. It emits NO "$Revision:" pair of its own -- the run's
+      # single pair at 0x7440 stays with the object below. That is the one
+      # anomaly the two-object reading has to accept, and it is accepted because
+      # the alternative is impossible rather than merely improbable: func_8014E9F4
+      # loads D_8028D9C0 in four words (lui/lw %lo for the value, lui/addiu for
+      # the address) where any struct-member declaration of that symbol gives
+      # three (la + lw 0(reg)), while the five functions below are byte-exact
+      # only with the member declaration. Re-checked here against 62 further
+      # experiments -- 34 member spellings (nested, union, array element,
+      # pointer-in-a-local, cast-deref, wrapper at offset 0, loop shape) and
+      # 20 flag settings (-G4/-G8/-G16, -fno-rerun-cse-after-loop,
+      # -fno-cse-follow-jumps, -fno-cse-skip-blocks, ...) -- every one of which
+      # gave three words. The mechanism is structural: expand_expr force-regs a
+      # COMPONENT_REF's constant address (break_out_memory_refs), combine folds
+      # the symbol back into the MEM only when that pseudo has exactly one use,
+      # and a second reference in the same cse extended basic block makes cse
+      # share the pseudo. A bare scalar never gets a pseudo at all, so it alone
+      # yields four. See notes/TU_MAP.md.
+      # Starts 8-byte aligned, so nothing in here needs f32-pair retyping to
+      # suppress an .align 3 -- but the constants already carry it, and the
+      # piece below still starts 4 mod 8, so leave symbol_addrs.txt alone.
+      - [0x7548, .rodata, code_8014E760]
       # 0x75F4 is the next object's unreferenced 12-byte build stamp followed by
       # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
       # in this ROM emits ahead of its own literals.
@@ -245,24 +270,32 @@ segments:
       # in 0x8014A5C0-0x8014F3F4 and by nothing outside. -O2, and no jump
       # tables anywhere in the range.
       #
-      # CORRECTION: this comment used to argue that D_8010646C, referenced by
-      # both func_8014AB20 and func_8014E9F4, "ties the span together -- one
-      # string, one copy, therefore one object". That inference is now believed
-      # WRONG and this segment is believed to be TWO objects splitting at
-      # 0x8014E760. The ROM spells D_8028D9C0 as a struct member in
-      # func_8014A9D8/AAB8/AB20/AD0C/B03C and as a bare scalar in
-      # func_8014E9F4/ED9C, and no single declaration produces both -- checked
-      # by compiling nine source spellings under seven flag settings with
-      # cc1-sn0001. Reference closure over every global agrees: only four
-      # symbols straddle 0x8014E760 against 10-15 at every other 16-aligned
-      # candidate inside the range. Under that reading D_8010646C is a named
-      # extern const string in the lower object, not a pooled literal -- which
-      # is already how the build spells it. Full argument in notes/TU_MAP.md,
-      # mechanics in notes/TU_BOUNDARY_PLANS.md. Not split here because the
-      # file is under active work.
+      # CORRECTION, now executed: this comment used to argue that D_8010646C,
+      # referenced by both func_8014AB20 and func_8014E9F4, "ties the span
+      # together -- one string, one copy, therefore one object". That inference
+      # is WRONG. The span is TWO objects splitting at 0x8014E760. The ROM
+      # spells D_8028D9C0 as a struct member in
+      # func_8014A9D8/AAB8/AB20/AD0C/B03C/B110 and as a bare scalar in
+      # func_8014E9F4/ED9C, and no single declaration produces both: the member
+      # form is three words at offset 0 (la + lw 0(reg)) and the ROM's load is
+      # four (lui/lw %lo for the value, lui/addiu for the address). 9 spellings
+      # and 7 flag settings were tried when the boundary was first derived, and
+      # a further 34 member spellings and 20 flag settings before executing the
+      # split; all 62 gave three words. See the .rodata comment above for the
+      # mechanism and notes/TU_MAP.md for the full argument.
+      # Reference closure agrees independently: only four symbols straddle
+      # 0x8014E760 (D_8010646C, D_8025D578, D_8028D9C0, D_8028DA34) against
+      # 10-15 at every other 16-aligned candidate inside the range. Under that
+      # reading D_8010646C is a named extern const string defined in the lower
+      # object, not a pooled literal -- which is already how the build spells
+      # it. func_8014D66C ends jr $ra at 0x8014E758 + nop at 0x8014E75C, so
+      # there is no .text alignment padding for SUBALIGN(1) to strand at the
+      # new seam.
       - [0x04B5C0, c, code_8014A5C0]
+      - [0x04F760, c, code_8014E760]
       # 12 bytes of unreferenced data sitting in .text after the last function.
-      # Left as asm so the c segment stays pure code.
+      # Left as asm so the c segment stays pure code -- and because splat
+      # silently drops a trailing data symbol at the end of a c segment.
       - [0x0503F4, asm, main2b]
       # ONE function, func_8014F400 (0x110 bytes). The comment that used to sit
       # here -- "Level/render subsystem: 19 functions, ~26KB" -- described the
