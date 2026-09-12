@@ -164,6 +164,12 @@ extern s8 D_801E7531;
  * literals once the run is carved.  D_8010AEF8 is 8-aligned so it needed no
  * new symbol; the double at 0x8010A924 that func_8019BF64 uses is 4 mod 8 and
  * has no splat label, which is why that function is not done here. */
+extern f32 D_8010A91C;
+extern f32 D_8010A920;
+/* 0.7, at a 4-mod-8 address, which is why the ROM loads it as a pair of lwc1
+ * and why splat never labelled it -- it is only reachable as
+ * "D_8010A920 + 0x4".  Declared in linker_scripts/hardcoded_syms.txt. */
+extern f64 D_8010A924;
 extern f32 D_8010A8CC;
 extern f32 D_8010A8D0;
 extern f32 D_8010A8D4;
@@ -264,7 +270,31 @@ void func_8019B658(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B968.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019BF64.s")
+/* The second comparison is spelled field-first ("start > K") and not
+ * constant-first ("K < start"), and the ROM discriminates: cc1 generates the
+ * two operand loads in source order, so the constant-first spelling loads K
+ * into $f2 and the field into $f0 and emits "c.lt.s $f2,$f0".  The ROM loads
+ * the field first and compares "c.lt.s $f0,$f2" -- 43/47 against 47/47, four
+ * words, no length change.  The first comparison is already field-first.
+ *
+ * The "lw $v1,0xDC($a0)" at the end of the first if-body is not a second
+ * source-level read: the three stores invalidate the cached load (both are
+ * struct MEMs, so they alias in gcc 2.7), and the fall-through path keeps the
+ * original. */
+void func_8019BF64(Unk300 *o) {
+    if (o->unkDC->unk02 == 15) {
+        if (o->unkDC->start < D_8010A91C) {
+            o->unk058 = o->unk05C = o->unk060 = 0.0f;
+        }
+        if (o->unkDC->unk02 == 15) {
+            if (o->unkDC->start > D_8010A920) {
+                o->unk058 = o->unk058 * D_8010A924;
+                o->unk05C = o->unk05C * D_8010A924;
+                o->unk060 = o->unk060 * D_8010A924;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019C020.s")
 
