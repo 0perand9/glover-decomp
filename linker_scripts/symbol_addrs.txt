@@ -209,3 +209,35 @@ __osSpRawStartDma = 0x801CE790; // libultra sp/sprawdma.c, confirmed against lib
 __osSiRawStartDma = 0x801CF710; // libultra si/sirawdma.c, confirmed against libreultra
 osPiRawReadIo = 0x801D03E0; // libultra pi/pirawread.c -- public name, no __os prefix
 osRomBase = 0x80000308; // libultra OS global, the cartridge base ORed into PI device addresses
+
+// sp/sprite.c. The sprite library's published interface, cross-checked against
+// decompals/ultralib and then confirmed against what this ROM's code does with
+// each one -- see the note above each function in src/sp/sprite.c. drawbitmap
+// is static in the original -- it is spDraw's only caller anywhere in the ROM and
+// the one function here outside the sp* interface, but splat has no way to
+// emit a local label for a GLOBAL_ASM body, so it is global in the .s.
+spSetAttribute = 0x801CC0D0; // attr |= x, the setter half of spScale's pair
+spSetZ = 0x801CC0E0; // Sprite.zdepth, the field spDraw emits under SP_Z
+spMove = 0x801CC0E8; // Sprite.x and .y
+spScissor = 0x801CC0F4; // the four bounds drawbitmap clips against
+drawbitmap = 0x801CC118; // static, spDraw's only callee
+spInit = 0x801CD3C0; // resets the bounds to 320x240 and opens the sequence
+spDraw = 0x801CD578; // returns the sub-list start and names the file in its assert
+spFinish = 0x801CE22C; // closes the sequence, restores what sp_attr records
+// sprite.c's six file-scope statics. The .bss order (xmax, ymax, xmin, ymin)
+// and the .data order (prev_bmbuf then sp_attr) are the reference's declaration
+// order, which is independent corroboration of the names.
+prev_bmbuf = 0x801F46E0; // last bitmap loaded into TMEM, cleared by spDraw
+sp_attr = 0x801F46E4; // attributes the emitted RDP state currently reflects
+scissor_xmax = 0x802AD620; // spScissor's 2nd argument, spInit resets it to 320
+scissor_ymax = 0x802AD624; // spScissor's 4th argument, spInit resets it to 240
+scissor_xmin = 0x802AD628; // spScissor's 1st argument, spInit resets it to 0
+scissor_ymin = 0x802AD62C; // spScissor's 3rd argument, spInit resets it to 0
+
+// The sprite library's three one-function neighbours below sprite.c, each its
+// own object padded out to a 16-byte boundary -- the same split ultralib has as
+// color.c, clearattribute.c and spscale.c. Named from their bodies and, for the
+// pair, from spScale's own use of them.
+spColor = 0x801CC010; // stores r,g,b at Sprite +0x18..0x1A and the 5th argument, arriving at 0x13($sp), at +0x1B
+spClearAttribute = 0x801CC030; // attr &= ~x, the clear half of spScale's pair
+spScale = 0x801CC050; // writes scalex/scaley, then clears SP_SCALE if both are 1.0 and sets it otherwise

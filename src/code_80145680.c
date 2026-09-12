@@ -33,9 +33,15 @@ extern u8 D_801ED390;
 extern u8 D_801ED391;
 extern u8 D_801ED392;
 extern u8 D_801ED393;
-extern void func_801CE22C(u8 **arg0);
-extern void func_801CC0D0(TextCtx *arg0, s32 arg1);
-extern void func_801CC030(TextCtx *arg0, s32 arg1);
+/* The N64 SDK sprite library, src/sp/sprite.c and its three one-function
+ * neighbours. This file's TextCtx is that library's Sprite -- every offset
+ * recovered here lines up with one (unk04/unk06 width/height, unk10 expx,
+ * unk20 LUT, unk28 nbitmaps, unk34 bitmap, unk3C rsp_dl_next) -- but these
+ * declarations still carry this TU's own provisional types rather than
+ * <PR/sp.h>'s. Retyping them belongs to this TU's work, not the library's. */
+extern void spFinish(u8 **arg0);
+extern void spSetAttribute(TextCtx *arg0, s32 arg1);
+extern void spClearAttribute(TextCtx *arg0, s32 arg1);
 extern f64 D_801ED3A8;
 extern f64 D_801ED3B0;
 extern s32 D_801ED324;
@@ -94,10 +100,10 @@ extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
 extern void func_80146008(TextCtx *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
-extern void func_801CC0E8(TextCtx *ctx, s32 a, s32 b);
-extern void func_801CC010(TextCtx *ctx, u8 r, u8 g, u8 b, u8 a);
-extern void func_801CC050(TextCtx *ctx, f32 a, f32 b);
-extern u32 func_801CD578(TextCtx *ctx);
+extern void spMove(TextCtx *ctx, s32 a, s32 b);
+extern void spColor(TextCtx *ctx, u8 r, u8 g, u8 b, u8 a);
+extern void spScale(TextCtx *ctx, f32 a, f32 b);
+extern u32 spDraw(TextCtx *ctx);
 extern s16 D_801EC904;
 extern Entry *D_802847F8;
 extern f32 D_801ED3BC;
@@ -131,7 +137,7 @@ void func_80145CEC(Node *node);
 
 extern void func_80141720(Node **arg0);
 extern s32 func_801D20F8(u8 *arg0);
-extern void func_801CD3C0(s32 *arg0);
+extern void spInit(s32 *arg0);
 extern s32 D_801ED384;
 extern s32 D_801ED388;
 extern f64 D_8010613C;
@@ -437,7 +443,7 @@ void func_80146380(s32 *arg0) {
     s32 sp10;
 
     sp10 = *arg0;
-    func_801CD3C0(&sp10);
+    spInit(&sp10);
     D_801ED388 = D_801ED384;
     *arg0 = sp10;
     D_801ED390 = 0xFF;
@@ -455,7 +461,7 @@ void func_80146380(s32 *arg0) {
 /* Hand a copy of the pointer to the callee, then store it back biased by 8. */
 void func_80146468(u8 **arg0) {
     u8 *p = *arg0;
-    func_801CE22C(&p);
+    spFinish(&p);
     *arg0 = p - 8;
 }
 
@@ -491,9 +497,9 @@ void func_80146594(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
 /* Enable or disable the same resource depending on the flag. */
 void func_80146604(s32 arg0) {
     if (arg0 != 0) {
-        func_801CC0D0(&D_801ED34C, 3);
+        spSetAttribute(&D_801ED34C, 3);
     } else {
-        func_801CC030(&D_801ED34C, 3);
+        spClearAttribute(&D_801ED34C, 3);
     }
 }
 
@@ -524,12 +530,12 @@ void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
     func_80146008(ctx, text, info, D_801ED39C, D_801ED3A0);
     ctx->unk10 = info->u10.h.unk12;
     ctx->unk3C = D_8028DA38;
-    func_801CC0E8(ctx, D_801ED394, D_801ED398);
-    func_801CC010(ctx, D_801ED390, D_801ED391, D_801ED392, D_801ED393);
-    func_801CC050(ctx, (f32)D_801ED3A8, (f32)D_801ED3B0);
+    spMove(ctx, D_801ED394, D_801ED398);
+    spColor(ctx, D_801ED390, D_801ED391, D_801ED392, D_801ED393);
+    spScale(ctx, (f32)D_801ED3A8, (f32)D_801ED3B0);
     tmp = gfx++;
     tmp->w0 = 0x06000000;
-    tmp->w1 = func_801CD578(ctx);
+    tmp->w1 = spDraw(ctx);
     D_8028DA38 = ctx->unk3C;
     *gfxp = gfx;
     ctx->unk10 = 0;
