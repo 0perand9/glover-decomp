@@ -30,9 +30,31 @@ typedef u64   OSTime;
  *                      ahead of the tail sentinel.
  */
 typedef struct OSThread_s {
-    struct OSThread_s *next;
-    OSPri              priority;
+    struct OSThread_s  *next;
+    OSPri               priority;
+    struct OSThread_s **queue;
+    struct OSThread_s  *tlnext;
+    u16                 state;
+    u16                 flags;
+    OSId                id;
+    s32                 fp;
 } OSThread;
+
+/* Thread states. osYieldThread stores the halfword 2 into state, which is the
+ * runnable state -- it is putting the current thread back on the run queue,
+ * not blocking it.
+ */
+#define OS_STATE_STOPPED  1
+#define OS_STATE_RUNNABLE 2
+#define OS_STATE_RUNNING  4
+#define OS_STATE_WAITING  8
+
+/* The RCP bit pair of the interrupt mask. __osResetGlobalIntMask spells the
+ * constant out as an "ori $s0, $s0, 0x401" -- see resetglobalintmask.c.
+ */
+#define OS_IM_RCP 0x401
+
+typedef u32 OSHWIntr;
 
 /* OSMesgQueue. The six words osCreateMesgQueue writes, in the order it writes
  * them: "sw $v0, 0x0($a0)" and "sw $v0, 0x4($a0)" plant &__osThreadTail in the
@@ -72,5 +94,22 @@ extern u32  __osDisableInt(void);
 extern void __osRestoreInt(u32);
 
 extern void __osDequeueThread(OSThread **queue, OSThread *t);
+extern void __osEnqueueAndYield(OSThread **queue);
+
+/* The thread queues, in the order the ROM lays them out immediately above
+ * __osThreadTail: __osRunQueue at 0x801F43F8, __osActiveQueue at 0x801F43FC,
+ * __osRunningThread at 0x801F4400. __osThreadTail occupies the two words at
+ * 0x801F43F0 just below, so the four line up exactly as the SDK's thread.c
+ * declares them.
+ */
+extern OSThread *__osRunQueue;
+extern OSThread *__osActiveQueue;
+extern OSThread *__osRunningThread;
+
+/* The OS-internal mask of interrupts the hardware is allowed to raise at all,
+ * at 0x801F43E0. osSetIntMask reads it and the two accessors below are the
+ * only writers.
+ */
+extern u32 __OSGlobalIntMask;
 
 #endif /* OSINT_H */

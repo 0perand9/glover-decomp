@@ -1153,6 +1153,30 @@ segments:
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
       - [0xD13E0, c, libultra/io/pirawread]
       - [0xD1474, asm, main_after2e]
+
+      # ---- the last three os/ objects, vram 0x801D17A0-0x801D1878 ---------
+      # os/resetglobalintmask.c: __osResetGlobalIntMask. NOTE the region map
+      # has this object and the next one SWAPPED. This one clears bits and
+      # spells OS_IM_RCP out as "nor $s0, $zero, $s0" then "ori $s0, $s0,
+      # 0x401" before the "and", which is "~(mask & ~OS_IM_RCP)" by De Morgan
+      # -- that is the reset. 8-byte pads both ends, both pad-proved.
+      - [0x0D27A0, c, libultra/os/resetglobalintmask]
+      - [0x0D27E8, asm, pad_801D17E8]
+      # os/setglobalintmask.c: __osSetGlobalIntMask. A plain "or" with no
+      # mention of OS_IM_RCP, and two instructions shorter than the clearing
+      # twin -- the two missing ones are exactly that nor/ori pair. End is
+      # FLUSH against yieldthread.c.
+      - [0x0D27F0, c, libultra/os/setglobalintmask]
+      # os/yieldthread.c: osYieldThread. Marks the running thread runnable
+      # ("sh $a1, 0x10($v1)" with $a1 = 2, which fixes OSThread.state as a u16
+      # at offset 0x10) and re-enters __osRunQueue at 0x801F43F8. That address
+      # sits directly above the two words of __osThreadTail at 0x801F43F0,
+      # with __osActiveQueue and __osRunningThread following -- the same order
+      # the reference's thread.c declares them in. Start FLUSH, 8-byte pad
+      # above.
+      - [0x0D2830, c, libultra/os/yieldthread]
+      - [0x0D2878, asm, pad_801D1878]
+      - [0x0D2880, asm, main_after2e2]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

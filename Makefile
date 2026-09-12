@@ -287,7 +287,10 @@ SDK_IO_TUS := \
 SDK_OS_TUS := \
   src/libultra/os/createmesgqueue.c \
   src/libultra/os/gettime.c \
-  src/libultra/os/thread.c
+  src/libultra/os/thread.c \
+  src/libultra/os/resetglobalintmask.c \
+  src/libultra/os/setglobalintmask.c \
+  src/libultra/os/yieldthread.c
 
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.

@@ -330,3 +330,12 @@ __osThreadTail = 0x801F43F0; // queue sentinel -- osCreateMesgQueue seeds both w
 __OSGlobalIntMask = 0x801F43E0; // read by osSetIntMask and the exception handler
 __osBaseCounter = 0x802AD5E0; // CP0 Count value __osCurrentTime was last aligned to
 __osCurrentTime = 0x802AD5E8; // the 64-bit software clock osGetTime adds the elapsed count to
+__osRunQueue = 0x801F43F8; // osYieldThread enqueues the running thread on it
+__osActiveQueue = 0x801F43FC; // sits between __osRunQueue and __osRunningThread
+
+// The two global interrupt mask accessors. NOTE the region map has these
+// swapped: 0x801D17A0 clears bits and mentions OS_IM_RCP as an "ori 0x401",
+// which is the reset; 0x801D17F0 is a plain "or", which is the set.
+__osResetGlobalIntMask = 0x801D17A0; // os/resetglobalintmask.c
+__osSetGlobalIntMask = 0x801D17F0; // os/setglobalintmask.c
+osYieldThread = 0x801D1830; // os/yieldthread.c
