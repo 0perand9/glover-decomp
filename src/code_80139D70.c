@@ -7,7 +7,7 @@ extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
 extern s32 D_801FB6A0;
 extern u8  D_801EC7AA;
-extern void func_801C7110(void);
+extern void osInitialize(void);
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 D_80000430[];
 extern u8 D_801EC7E8;
@@ -139,7 +139,7 @@ extern s32 D_801FB268;
 extern s32 D_801FB280;
 extern s32 D_801EC7F0;
 extern u8  D_801FA9B0;
-extern s32  func_801C62B0(void);
+extern s32  osGetCount(void);
 extern void func_80180370(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
@@ -184,7 +184,7 @@ extern f32   D_80105CDC;
 extern f64   D_80105CE0;
 extern f64   D_80105CE8;
 extern f32   D_80105CF0;
-extern void func_801C7430(void *arg0, void *arg1, s32 arg2);
+extern void osRecvMesg(void *arg0, void *arg1, s32 arg2);
 extern void func_80165230(void);
 extern f32  func_8014944C(f32 arg0, f32 arg1);
 extern f32  func_80148EBC(V3 *arg0, V3 *arg1);
@@ -334,14 +334,14 @@ extern Gfx  *D_80202240;
 extern Gfx   D_80025C60[];
 
 extern void func_801D0480(s32 arg0, void *arg1, void *arg2, s32 arg3);
-extern void func_801C6550(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
-extern void func_801C7860(void *arg0);
-extern void func_801C76F0(s32 arg0, s32 arg1);
+extern void osCreateThread(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
+extern void osStartThread(void *arg0);
+extern void osSetThreadPri(s32 arg0, s32 arg1);
 extern u8 D_801FBC80;
 extern u8 D_801FBC50;
 extern u8 D_801FFC98;
 extern u8 D_801EC7AC;
-extern void func_801C6520(void *arg0, void *arg1, s32 arg2);
+extern void osCreateMesgQueue(void *arg0, void *arg1, s32 arg2);
 extern u8 D_80201008;
 extern u8 D_802586EC;
 extern u8 D_80201C40;
@@ -350,8 +350,8 @@ extern u8 D_80201C28;
 extern u8 D_802586F0;
 extern u8 D_801FFE48;
 extern u8 D_8020226C;
-extern void func_801C6470(void *arg0, u32 arg1);
-extern void func_801C7560(void *arg0, void *arg1, s32 arg2);
+extern void osWritebackDCache(void *arg0, u32 arg1);
+extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
 extern u8    D_801EC7D0;
 extern s32   D_801EC7C8;
 extern u8 *D_8025D0C0;
@@ -465,31 +465,31 @@ void func_80139DE8(void) {
     s32 *p;
     s32 sp20[16];
 
-    func_801C7110();
+    osInitialize();
     p = (s32 *)0xFFB000;
     for (i = 0; i < 0x10; i++, p++) {
         osPiRawReadIo((u32)p, (u32 *)&sp20[i]);
     }
-    func_801C6550(&D_801FB6A0, 1, func_80139ED4, 0, &D_801FBC50, D_801EC7AA);
-    func_801C7860(&D_801FB6A0);
+    osCreateThread(&D_801FB6A0, 1, func_80139ED4, 0, &D_801FBC50, D_801EC7AA);
+    osStartThread(&D_801FB6A0);
 }
 
 
 void func_80139ED4(void *arg0) {
     func_801D0480(0x96, &D_801FBC80, &D_801FBC50, 0xC);
-    func_801C6550(&D_801FFC98, 3, func_8013EB18, (void *)arg0, &D_801FFC98, D_801EC7AC);
-    func_801C7860(&D_801FFC98);
-    func_801C76F0(0, 0);
+    osCreateThread(&D_801FFC98, 3, func_8013EB18, (void *)arg0, &D_801FFC98, D_801EC7AC);
+    osStartThread(&D_801FFC98);
+    osSetThreadPri(0, 0);
     for (;;) {
     }
 }
 
 
 void func_80139F80(void) {
-    func_801C6520(&D_80201008, &D_802586EC, 1);
-    func_801C6520(&D_80201C40, &D_80258EF8, 1);
-    func_801C6520(&D_80201C28, &D_802586F0, 1);
-    func_801C6520(&D_801FFE48, &D_8020226C, 1);
+    osCreateMesgQueue(&D_80201008, &D_802586EC, 1);
+    osCreateMesgQueue(&D_80201C40, &D_80258EF8, 1);
+    osCreateMesgQueue(&D_80201C28, &D_802586F0, 1);
+    osCreateMesgQueue(&D_801FFE48, &D_8020226C, 1);
 }
 
 void func_8013A018(s32 arg0, s32 arg1) {
@@ -1137,10 +1137,10 @@ void func_8013D8AC(void) {
     if (D_801EC7D0 == 1) {
         return;
     }
-    func_801C6470(D_8025D0C0, 0x2B230);
+    osWritebackDCache(D_8025D0C0, 0x2B230);
     i = 1;
     while (i < D_801EC7D0) {
-        func_801C7560(D_80201020, D_80202244[i], 1);
+        osSendMesg(D_80201020, D_80202244[i], 1);
         D_801EC7C8++;
         i++;
     }
@@ -1154,13 +1154,13 @@ void func_8013D990(s32 arg0) {
     D_80202218 = func_80133E60();
     D_80202218 = func_80133E60();
     func_80132A9C();
-    func_801C6550(D_80202060, 6, func_8013DF34, (void *)arg0, D_80202060, D_801EC7AE);
-    func_801C7860(D_80202060);
+    osCreateThread(D_80202060, 6, func_8013DF34, (void *)arg0, D_80202060, D_801EC7AE);
+    osStartThread(D_80202060);
     func_80132A30();
-    func_801C6520(D_8025D140, D_80202220, 8);
+    osCreateMesgQueue(D_8025D140, D_80202220, 8);
     func_8017F9A4(D_801FFE60, D_80202210, D_8025D140);
-    func_801C6550(D_8025CF00, 4, func_8013E1B0, (void *)arg0, D_8025CF00, D_801EC7AD);
-    func_801C7860(D_8025CF00);
+    osCreateThread(D_8025CF00, 4, func_8013E1B0, (void *)arg0, D_8025CF00, D_801EC7AD);
+    osStartThread(D_8025CF00);
     D_801E747C = 0;
     D_80297BEC = 0;
 
@@ -1191,7 +1191,7 @@ void func_8013D990(s32 arg0) {
     D_801E7530 = 1;
 
     while (1) {
-        func_801C7430(D_8025D140, &msg, 1);
+        osRecvMesg(D_8025D140, &msg, 1);
         func_80145D88();
 
         if (msg->unk00 == 9) {
@@ -1275,18 +1275,18 @@ void func_8013DF34(s32 arg0) {
     s16 *sp50 = NULL;
     s32 sp54;
 
-    func_801C6520(sp10, sp28, 8);
+    osCreateMesgQueue(sp10, sp28, 8);
     func_8017F9A4(&D_801FFE60, sp48, sp10);
 
     while (1) {
         if (D_801EC7F6 == 0) {
-            func_801C7430(sp10, &sp50, 1);
+            osRecvMesg(sp10, &sp50, 1);
             if (*sp50 == 9) {
-                D_80296C30 = func_801C62B0();
+                D_80296C30 = osGetCount();
                 func_80180370();
                 func_801804A0(2, "CONTROL");
                 func_801CF530(&D_801FB268);
-                func_801C7430(&D_801FB268, NULL, 1);
+                osRecvMesg(&D_801FB268, NULL, 1);
                 func_801CF5B8(&D_801FB280);
                 if (D_801EC7F0 == 2) {
                     func_80135568(D_80202218);
@@ -1347,7 +1347,7 @@ void func_8013E1B0(s32 arg0) {
     f32 sp1C;
 
     while (1) {
-        func_801C7430(&D_80258EE0, &sp14, 1);
+        osRecvMesg(&D_80258EE0, &sp14, 1);
         switch (*sp14) {
         case 9:
             if (D_801EC7C8 == 0) {
@@ -1458,21 +1458,21 @@ void func_8013E90C(void) {
     s32 end;
     register f64 delta;
 
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    func_801C7430(&D_80258EE0, NULL, 1);
-    start = func_801C62B0();
-    func_801C7430(&D_80258EE0, NULL, 1);
-    end = func_801C62B0();
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    start = osGetCount();
+    osRecvMesg(&D_80258EE0, NULL, 1);
+    end = osGetCount();
 
     D_802586E8 = end - start;
 
@@ -1515,7 +1515,7 @@ void func_8013EB18(void *arg0) {
     D_801ED402 = 0;
     D_801ED401 = 0;
     D_801ED400 = 0;
-    func_801C6520(&D_80258EE0, &D_80200900, 8);
+    osCreateMesgQueue(&D_80258EE0, &D_80200900, 8);
     func_8017F9A4(&D_801FFE60, &D_802008F8, &D_80258EE0);
     D_80201020 = func_8017F698(&D_801FFE60);
     D_802586E0 = 2;
