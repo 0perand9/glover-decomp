@@ -289,7 +289,8 @@ SDK_IO_TUS := \
 # small-data threshold and would otherwise go to .sdata behind $gp where the
 # ROM addresses them with lui/addiu out of .rodata.
 SDK_LIBC_TUS := \
-  src/libultra/libc/string.c
+  src/libultra/libc/string.c \
+  src/libultra/libc/sprintf.c
 
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.

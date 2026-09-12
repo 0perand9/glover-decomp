@@ -422,7 +422,7 @@ extern u8 D_801094DC[];
 
 extern void func_8015C840(Actor *actor);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 extern u8 D_8025D578[];
 extern s32 D_802904D0;
@@ -663,7 +663,7 @@ void func_80182090(s32 arg0) {
     }
     sp3C = (PolyInfo *)p;
     p = p + 4;
-    func_80139D70(func_801D2150(D_8025D578, "\nParsing landscape file %s\n", p));
+    func_80139D70(sprintf(D_8025D578, "\nParsing landscape file %s\n", p));
     p += strlen(p) + 1;
 
     /* plat is only given a value by the platform opcodes (0x62/0x5D); the
@@ -823,7 +823,7 @@ void func_80182090(s32 arg0) {
                     func_80141720(&actor->unkE0);
                 }
             } else {
-                func_80139D70(func_801D2150(D_8025D578, "WARNING - zero poly object %s\n\n",
+                func_80139D70(sprintf(D_8025D578, "WARNING - zero poly object %s\n\n",
                                             actor->unkC8->unk0C->name));
                 func_801627AC(actor);
             }
@@ -923,10 +923,10 @@ void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4) {
                 }
             }
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80108D4C, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80108D4C, D_802904D0));
         }
     } else {
-        func_80139D70(func_801D2150(D_8025D578, D_80108D8C, D_802904D0));
+        func_80139D70(sprintf(D_8025D578, D_80108D8C, D_802904D0));
     }
 }
 
@@ -1125,7 +1125,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
         if (D_80297C00 != NULL) {
             D_80297C00->unk1C = 0;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1133,7 +1133,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
         if (D_80297C00 != NULL) {
             D_80297C00->unk1C = 1;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1142,7 +1142,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             memcpy(&D_80297C00->unk1E, *arg1, 2);
             *arg1 += 2;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1151,7 +1151,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             memcpy(&D_80297C00->unk1C, *arg1, 2);
             *arg1 += 2;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1207,7 +1207,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 *arg1 += 2;
             }
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1285,7 +1285,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 *arg1 += 4;
             }
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1344,10 +1344,10 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk38 == NULL || arg2->unk38->unk55 == 0) {
                 arg2->unk20 = func_8017DBA0(sp18[0]);
                 if (arg2->unk20 == NULL) {
-                    func_80139D70(func_801D2150(D_8025D578, D_8010904C, sp18[0], D_802904D0));
+                    func_80139D70(sprintf(D_8025D578, D_8010904C, sp18[0], D_802904D0));
                 }
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_80109080, D_802904D0));
+                func_80139D70(sprintf(D_8025D578, D_80109080, D_802904D0));
             }
         }
         return 1;
@@ -1468,7 +1468,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109234, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80109234, D_802904D0));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
@@ -1492,7 +1492,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
 
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109278, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80109278, D_802904D0));
         }
         return 1;
     }
@@ -1503,7 +1503,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk28->unk10, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801092C0, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_801092C0, D_802904D0));
         }
         return 1;
     }
@@ -1551,7 +1551,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -1575,7 +1575,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             p = arg2->unk2C;
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0));
         }
         return 1;
     }
@@ -1586,7 +1586,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk2C->unk14, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0));
         }
         return 1;
     }
@@ -1599,7 +1599,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -1617,7 +1617,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -1652,7 +1652,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -1684,7 +1684,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
@@ -1695,7 +1695,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             *arg1 += 4;
             arg2->unk2C->unk68[1] = 1;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
         }
         return 1;
     }
@@ -1704,7 +1704,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
@@ -1715,7 +1715,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             *arg1 += 4;
             arg2->unk2C->unk68[1] = 1;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
         }
         return 1;
     }
@@ -1723,7 +1723,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -1818,7 +1818,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -1832,7 +1832,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109420));
+            func_80139D70(sprintf(D_8025D578, D_80109420));
         }
         return 1;
     }
@@ -1841,7 +1841,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -1863,7 +1863,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109454));
+            func_80139D70(sprintf(D_8025D578, D_80109454));
         }
         return 1;
     }
@@ -2038,7 +2038,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
             memcpy(arg2->unk13C, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801094A8, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_801094A8, D_802904D0));
         }
         return 1;
     }

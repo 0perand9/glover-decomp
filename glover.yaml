@@ -997,7 +997,17 @@ segments:
       # after epirawread.c's assert pair is 0x8010C730, which is _Printf's.
       - [0xD30C0, c, libultra/libc/string]
       - [0xD3144, asm, pad_801D2144]
-      - [0xD3150, asm, main_after2f]
+      # libc/sprintf.c: sprintf plus the static output callback it hands to
+      # _Printf, vram 0x801D2150-0x801D21DC (ROM 0xD3150-0xD31DC). Both seams
+      # are pad-proofs -- string.c's twelve nops at 0x801D2144 below, one nop
+      # at 0x801D21DC above padding up to _Printf at 0x801D21E0 -- and there
+      # is no padding between the two functions, so they are one object. That
+      # grouping is also forced by the code: sprintf takes the callback's
+      # address with lui/addiu %hi/%lo, and nothing else in the ROM refers to
+      # it. Emits no rodata; the next run is _Printf's " +-#0" at 0x8010C730.
+      - [0xD3150, c, libultra/libc/sprintf]
+      - [0xD31DC, asm, pad_801D21DC]
+      - [0xD31E0, asm, main_after2f]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

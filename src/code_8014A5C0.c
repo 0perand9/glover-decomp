@@ -413,7 +413,7 @@ extern void func_80141720(void *arg0);
 extern void func_8012A738(s32 arg0, s32 arg1, s32 arg2);
 extern void func_80139D70(s32 arg0);
 extern s32  func_80139CA0(char *arg0);
-extern s32  func_801D2150(void *buf, void *fmt, ...);
+extern s32  sprintf(void *buf, void *fmt, ...);
 extern Tile *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
@@ -484,7 +484,7 @@ void func_8014A5C0(ObjB *arg0) {
     }
     n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
 
-    func_801D2150(sp10, D_80106464, D_801ED628++);
+    sprintf(sp10, D_80106464, D_801ED628++);
     arg0->unk24 = func_8013FCDC(n << 4, 1, sp10);
     arg0->unk22 = 0xFF;
     arg0->unk21 = 0xFF;
@@ -639,7 +639,7 @@ __inline void func_8014AB20(ObjB *node) {
     p = D_8028D9C0.head.next;
     while (p != &D_8028D9C0.head) {
         if (p == NULL) {
-            func_80139D70(func_801D2150(D_8025D578, D_8010646C));
+            func_80139D70(sprintf(D_8025D578, D_8010646C));
         }
         if (p->unk14 < node->unk14) {
             break;

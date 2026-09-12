@@ -2,7 +2,7 @@
 
 extern u8  D_8025D578[];
 extern s32 D_80105BC4;
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
 extern s32 D_801FB6A0;
@@ -462,7 +462,7 @@ void func_80139D70(s32 arg0) {
 }
 
 void func_80139D94(s32 arg0) {
-    func_80139D70(func_801D2150(&D_8025D578, &D_80105BC4, arg0));
+    func_80139D70(sprintf(&D_8025D578, &D_80105BC4, arg0));
 }
 
 void func_80139DE8(void) {
@@ -1119,7 +1119,7 @@ void func_8013D624(s32 arg0, s32 arg1) {
     D_8025D0C8[D_801EC7D0] = D_80202244[D_801EC7D0]->unk44;
 
     if (D_80202244[D_801EC7D0]->unk44 >= 0x4E20) {
-        func_80139D70(func_801D2150(D_8025D578, "Overran the graphics list......."));
+        func_80139D70(sprintf(D_8025D578, "Overran the graphics list......."));
         return;
         func_80139D94((s32)"GFX LIST");
     }

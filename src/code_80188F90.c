@@ -90,7 +90,7 @@ extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
 
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 
 f32 sqrtf(f32 x);
@@ -281,7 +281,7 @@ void func_80189B50(Group *g, s32 id, f32 u, f32 v, f32 w) {
             n->duv[0] = u;
             n->duv[1] = v;
             n->unk54 = w;
-            func_80139D70(func_801D2150(D_8025D578, "new light direction %f %f\n", u, v));
+            func_80139D70(sprintf(D_8025D578, "new light direction %f %f\n", u, v));
             return;
         }
     }

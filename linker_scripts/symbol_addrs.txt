@@ -287,3 +287,15 @@ __osRunningThread = 0x801F4400; // written by __osDispatchThread and __osEnqueue
 strchr = 0x801D20C0;
 strlen = 0x801D20F8;
 memcpy = 0x801D211C;
+// libc/sprintf.c, vram 0x801D2150-0x801D21DC -- one object, two functions.
+// _Sprintf_out is static in the ROM's object and the name is ours; sprintf is
+// the only thing that refers to it, by lui/addiu %hi/%lo on its address.
+sprintf = 0x801D2150;
+_Sprintf_out = 0x801D21A8;
+// libc/xprintf.c, vram 0x801D21E0-0x801D2C0C -- one object, two functions,
+// proved by the rodata it owns: _Printf reads the flag string " +-#0" at
+// 0x8010C730, indexes the {1,2,4,8,0x10} flag-bit table at 0x8010C738 and
+// scans "hlL" at 0x8010C750, and _Putfld's switch on the conversion code is
+// the 84-entry jump table at 0x8010C758.
+_Printf = 0x801D21E0;
+_Putfld = 0x801D2750;
