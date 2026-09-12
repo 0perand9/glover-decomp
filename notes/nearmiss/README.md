@@ -27,6 +27,7 @@ score is only a lower bound.
 |---|---|---|---|---|---|---|
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
 | `func_801963AC` | `code_80191120.c` | 6/65 | **62/65** | 3 | -2 | residual is ONE duplicated global load; see the file header |
+| `func_801A02A0` | `code_8019A990.c` | 89/105 | **101/105** | 4 | exact | residual is ONE basic block's schedule; multiset and length correct |
 | `func_80193B14` | `code_80191120.c` | 1/70 | **53/70** | 17 | -4 | residual is ONE extra pointer pseudo (an inlined parameter); see the file header |
 | `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
