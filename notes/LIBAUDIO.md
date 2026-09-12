@@ -436,3 +436,88 @@ contradicts it.
 `synallocvoice.c` (2), `synaddplayer.c` (1), `synallocfx.c` (1) and the
 `__assert` stub. `alSynAllocFX` at 0x801CBF70 is worth noting for whoever
 takes it: it calls `alMainBusParam`, not `alAuxBusParam`.
+
+## Third session: the tail of the range, and a hazard rule that was half written
+
+Seven objects carved out of what was left, plus one assembler-layer finding
+that closes `alSynSetPitch` and is worth more than the function.
+
+### A fourth assembler-layer gap, MEASURED and then proved ROM-wide
+
+`notes/LIBAUDIO.md` already proposed a rule for `alSynSetPitch`'s missing nop
+at 0x801CBD20: "emit a nop after any `mtc1`/`dmtc1` whose destination is an FP
+register, regardless of what the next instruction reads." **That rule is wrong,
+and the ROM says so 147 times.**
+
+Over the SDK library region 0x801BB700-0x801D4200, every `mtc1`, classified by
+whether anything reads the destination -- counting the double-register pair, so
+`mtc1 $zero,$f1` followed by `c.le.d $f0,$f4` counts as a read of `$f0/$f1`:
+
+| | next insn reads the destination | nothing reads it |
+|---|---|---|
+| adjacent, no nop | 18 | **147** |
+| separated by one nop | 180 | 3 |
+
+The 18 in the top-left are an artefact of the classifier, not exceptions: they
+are the second half of a `li.d` pair (`mtc1 $at,$f0` then `mtc1 $at,$f1`),
+where the "reader" is itself the other `mtc1`. So the plain hazard -- next
+instruction reads the destination -- is honoured 180 times out of 180, which is
+the rule `as -march=mips2` already implements. And an `mtc1` nothing reads is
+*not* flushed: 147 against 3.
+
+The three exceptions are the whole of the finding:
+
+```
+801C95C0  mtc1 $v0,$f12 / nop / jal _getVol      ($f12 is the FP arg register)
+801CBD1C  mtc1 $a2,$f20 / nop / beqz             (alSynSetPitch)
+801CF168  mtc1 $v0,$f4  / nop / bgez
+```
+
+All three are an `mtc1` followed by a **branch or jump whose delay slot the
+compiler filled** -- which is exactly the condition pass 1c already tests. The
+bug was never in the model. `COPMOVE` reads
+
+```
+COPMOVE = re.compile(r'^\s*(mfc1|dmfc1|cfc1|mfc0|cfc0)\s+(\$\w+)\s*,')
+```
+
+i.e. moves *out of* a coprocessor only. Pass 1c has therefore never seen an
+`mtc1` in its life, which is why 0x801C95C0 gets its nop (env.c's site is an
+`mfc1`... no: it is an `mtc1`, and env.c is byte-exact *because that site's nop
+comes from somewhere else*, see below) and 0x801CBD1C does not. Adding
+`mtc1|dmtc1|ctc1|mtc0|ctc0` to the alternation is the entire change.
+
+**The evidence is a full linked verify, not a harness score.** With the regex
+extended and `alSynSetPitch` compiled as C, `make verify` is byte-for-byte
+identical at sha1 `270be17b3c8da9b88a7b99c2a545b0bce16837f4`. That exercises
+every TU in the tree -- the 15 other libaudio objects, `sprite.c`, the libc,
+io, os, gu and libgcc objects and all of the game's own code -- so the widened
+rule regresses nothing anywhere, and `alSynSetPitch` goes 35/36 to **36/36**.
+
+Shipped as a patch pair, because `tools/` is outside this work's commit scope
+and the C does not verify without the driver change:
+
+```
+git apply notes/fixup_asm-mtc1-hazard.patch     # the one-line regex widening
+git apply notes/libaudio-synsetpitch.patch      # the C, replacing the pragma
+make verify                                     # 270be17b...
+```
+
+Both `git apply --check` clean against this commit.
+
+The model this supports is the one pass 1c already states: the period assembler
+demanded one more instruction of separation than GNU `as` whenever it was the
+*compiler* and not the assembler that placed the delay slot -- because that is
+the one case where it could not schedule anything itself. Direction of the
+coprocessor move never mattered.
+
+### `__assert` is now C, and both its seams are proof
+
+The two-word stub at 0x801CA030 is `src/libultra/debug/assert.c`, 2/2. Pad-
+proved both sides: two zero words below (0x801CA028, 0x801CA02C) and two above
+(0x801CA038), and in each case the word above the pad is the previous object's
+own *filled* `jr $ra` delay slot, so neither is the lone-zero-word case
+`check_boundaries` now reports as SLOT. Which archive owned the object is still
+not settled by the ROM; it sits between two libaudio objects, and the reference
+decompilations keep `__assert` in a `debug/` directory of its own, which is
+where the file is placed. Nothing in the build depends on the choice.

@@ -362,6 +362,7 @@ SDK_LIBAUDIO_TUS := \
 	src/libaudio/mainbus.c \
 	src/libaudio/sl.c \
 	src/libaudio/synaddplayer.c \
+	src/libaudio/synallocvoice.c \
 	src/libaudio/synallocfx.c \
 	src/libaudio/synsetfxmix.c \
 	src/libaudio/synsetpan.c \

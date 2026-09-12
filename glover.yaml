@@ -1071,7 +1071,19 @@ segments:
       # 0x801CBA00 being alSynAllocVoice, a different kind of function, and by
       # every other object in this run being one entry point per file.
       - [0xCC9B0, c, libaudio/synaddplayer]
-      - [0xCCA00, asm, main_after0b1]
+      # libaudio's synallocvoice.c: alSynAllocVoice and the static allocator it
+      # calls, vram 0x801CBA00-0x801CBBE0 (ROM 0xCCA00-0xCCBE0), two functions.
+      # The interior seam is not a bet: 0x801CBB28 is 8 mod 16, so it cannot be
+      # an object head, and the "jal 0x801CBB28" at 0x801CBA48 is the only
+      # reference to it in the ROM -- the two are certainly one TU.
+      # Both outer seams are FLUSH bets with zero pad words: the word below
+      # 0x801CBA00 and the word below 0x801CBBE0 are both 27BD0020, a FILLED
+      # jr $ra delay slot, so neither is the lone-zero-word SLOT case either.
+      # What backs the split is what the neighbours are -- alSynAddPlayer below
+      # touches nothing but osSetIntMask and alSynStopVoice above is one of the
+      # six one-message setters -- plus the one-file-per-entry-point layout the
+      # rest of this run follows.
+      - [0xCCA00, c, libaudio/synallocvoice]
       # The run of one-function syn* objects, vram 0x801CB9B0-0x801CBF70. All
       # seven have the same shape -- return at once if the virtual voice has no
       # physical voice behind it, allocate a parameter message, fill it in, and

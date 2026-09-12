@@ -246,6 +246,18 @@ typedef struct {
     /* 0x28 */ ALSetParam paramHdl;
 } ALFx;
 
+/* The allocation request alSynAllocVoice takes. Three fields, every one of them
+ * a load in alSynAllocVoice's prologue and nowhere else in the ROM: "lhu 0x0"
+ * at 0x801CBA14, with the sign-extending "lh 0x0" at 0x801CBA44 handing the
+ * same field to the allocator, makes +0x00 an s16; "lhu 0x2" at 0x801CBA30
+ * makes +0x02 an s16; "lbu 0x4" at 0x801CBA24 makes +0x04 a u8. Nothing
+ * allocates one or steps an array of them, so the total size is not pinned. */
+typedef struct {
+    /* 0x00 */ s16 priority;
+    /* 0x02 */ s16 fxBus;
+    /* 0x04 */ u8  unityPitch;
+} ALVoiceConfig;
+
 /* A virtual voice -- the client's handle on a note. Every offset below is a
  * load or a store in the 0x801CB9B0-0x801CBF70 block:
  *
@@ -284,7 +296,11 @@ typedef struct ALVoice_s {
  * is an argument that loop passes. */
 struct PVoice_s {
     /* 0x00 */ ALLink        node;
-    /* 0x08 */ void         *vvoice;
+    /* 0x08 */ ALVoice      *vvoice;   /* alSynAllocVoice's "lw 0x8" at
+                                          0x801CBA68 feeds a "sw $zero, 0x8"
+                                          at 0x801CBA74, and the allocator's
+                                          "lh 0x16($v0)" at 0x801CBB88 reads
+                                          the priority through it */
     /* 0x0C */ ALFilter     *channelKnob;
     /* 0x10 */ ALLoadFilter  decoder;
     /* 0x58 */ ALResampler   resampler;
@@ -366,6 +382,7 @@ extern void alFilterNew(ALFilter *f, ALCmdHandler h, ALSetParam s, s32 type);
 /* The run of one-function syn* objects at 0x801CB9B0-0x801CBF70. Each queues
  * one parameter message against a virtual voice's channel knob, and each is
  * named by the message-type immediate it stores. */
+extern s32  alSynAllocVoice(ALSynth *drvr, ALVoice *v, ALVoiceConfig *vc);
 extern void alSynStartVoice(ALSynth *drvr, ALVoice *v, void *table);
 extern void alSynStopVoice(ALSynth *drvr, ALVoice *v);
 extern void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 ratio);

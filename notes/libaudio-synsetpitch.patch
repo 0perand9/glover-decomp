@@ -1,0 +1,25 @@
+diff --git a/src/libaudio/synsetpitch.c b/src/libaudio/synsetpitch.c
+index 131b105..0a953f1 100644
+--- a/src/libaudio/synsetpitch.c
++++ b/src/libaudio/synsetpitch.c
+@@ -40,4 +40,19 @@
+  */
+ #include "synthInternals.h"
+ 
+-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synsetpitch/alSynSetPitch.s")
++void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 pitch)
++{
++    ALParam *update;
++
++    if (v->pvoice) {
++        update = __allocParam();
++        if (update) {
++            update->delta = drvr->paramSamples + v->pvoice->offset;
++            update->type = AL_FILTER_SET_PITCH;
++            update->data.f = pitch;
++            update->next = 0;
++            (*v->pvoice->channelKnob->setParam)(v->pvoice->channelKnob,
++                                                AL_FILTER_ADD_UPDATE, update);
++        }
++    }
++}

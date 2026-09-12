@@ -399,6 +399,9 @@ alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
 // six transposed rows of notes/SDK_REGION_MAP.md; the immediate is the whole
 // of the evidence and it is unambiguous.
 alSynAddPlayer = 0x801CB9B0; // list insert into drvr->head under osSetIntMask
+// alSynAllocVoice returns a FLAG, not a voice -- "sltu $v0, $zero, $v0" at
+// 0x801CBB0C. Its one caller in the ROM is the sequence layer at 0x801C0608.
+alSynAllocVoice = 0x801CBA00; // (ALSynth *, ALVoice *, ALVoiceConfig *) -> s32
 alSynStopVoice = 0x801CBBE0; // type 0x0F AL_FILTER_STOP_VOICE
 alSynStartVoice = 0x801CBC60; // type 0x0E AL_FILTER_START_VOICE
 alSynSetPitch = 0x801CBD00; // type 0x07 AL_FILTER_SET_PITCH, f32 payload
