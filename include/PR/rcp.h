@@ -25,6 +25,22 @@
 #define PI_RD_LEN_REG        0x04600008
 #define PI_WR_LEN_REG        0x0460000C
 
+/* The two PI bus-timing register sets. Which name goes with which address is
+ * fixed by __osEPiRawStartDma (0x801D0738-0x801D0818), which copies four
+ * OSPiHandle bytes out to them: latency (+0x05) to 0x14/0x24, pageSize (+0x06)
+ * to 0x1C/0x2C, relDuration (+0x07) to 0x20/0x30 and pulse (+0x08) to
+ * 0x18/0x28. The DOM1 set is the one it uses when handle->domain is 0.
+ * osLeoDiskInit writes the DOM2 four directly, with the same values it puts in
+ * its own handle. */
+#define PI_BSD_DOM1_LAT_REG  0x04600014
+#define PI_BSD_DOM1_PWD_REG  0x04600018
+#define PI_BSD_DOM1_PGS_REG  0x0460001C
+#define PI_BSD_DOM1_RLS_REG  0x04600020
+#define PI_BSD_DOM2_LAT_REG  0x04600024
+#define PI_BSD_DOM2_PWD_REG  0x04600028
+#define PI_BSD_DOM2_PGS_REG  0x0460002C
+#define PI_BSD_DOM2_RLS_REG  0x04600030
+
 #define PI_STATUS_DMA_BUSY   0x1
 #define PI_STATUS_IO_BUSY    0x2
 
