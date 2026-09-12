@@ -15,6 +15,16 @@ Two rewrites:
    the ROM's .text: 2025 FP compares are followed by a nop and none are
    back-to-back, so this is unconditional.
 
+--sdk: the N64 SDK library objects (everything above vram ~0x801BB700) went
+   through a DIFFERENT assembler from the game's own code, and two of the
+   rewrites below are wrong for them. Passing --sdk leaves "s.d"/"l.d" and
+   "li.s"/"li.d" alone so GNU as (invoked as -march=mips2 -G 0 for those TUs)
+   expands them the way that assembler did: s.d becomes a real sdc1, and li.s
+   becomes lui(/ori)/mtc1 rather than a .rodata pool entry. That assembler also
+   inserts a hazard nop after a coprocessor move whose destination the next
+   instruction reads -- 170 of 174 such pairs above 0x801BF918 carry one and
+   0 of 1118 below 0x801BB6A0 do -- which -march=mips2 also reproduces.
+
 3. sdc1/ldc1 -> swc1/lwc1 pairs
    cc1 emits sdc1/ldc1 for doubles regardless of ISA, expecting the assembler to
    macro-expand them for MIPS I. Assembling for vr4300 (MIPS III) keeps them as
@@ -153,7 +163,7 @@ def bump(offset):
     return "%s + 0x4" % off
 
 
-def fixup(src, dst):
+def fixup(src, dst, sdk=False):
     out = []
     n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
@@ -232,6 +242,25 @@ def fixup(src, dst):
     out2 = []
     for line in lines:
         mm = LI_FP.match(line.rstrip("\n"))
+        if mm and sdk and mm.group(2) == "li.s":
+            # The SDK objects' assembler built the value in $at and moved it
+            # across instead of pooling it. Written out here rather than left
+            # for GNU as because as does not apply its coprocessor-move hazard
+            # rule to an instruction it emitted inside its own macro, and the
+            # ROM has the nop.
+            indent, op, reg, _ = mm.groups()
+            reg = int(reg)
+            bits = struct.unpack(">I", struct.pack(">f", float(mm.group(4))))[0]
+            out2.append("%slui\t$at,0x%x\n" % (indent, bits >> 16))
+            if bits & 0xFFFF:
+                out2.append("%sori\t$at,$at,0x%x\n" % (indent, bits & 0xFFFF))
+            out2.append("%smtc1\t$at,$f%d\n" % (indent, reg))
+            n_lit += 1
+            continue
+        if mm and sdk:
+            # li.d in an SDK object has not been seen yet; leave it to as.
+            out2.append(line)
+            continue
         if mm:
             indent, op, reg, _ = mm.groups()
             reg = int(reg)
@@ -311,7 +340,7 @@ def fixup(src, dst):
                 n_sym += 1
                 continue
 
-        m = DFP_BASE.match(raw)
+        m = None if sdk else DFP_BASE.match(raw)
         if m:
             indent, op, reg, off, base = m.groups()
             reg = int(reg)
@@ -320,7 +349,7 @@ def fixup(src, dst):
             out.append("%s%s\t$f%d,%s(%s)\n" % (indent, word, reg, bump(off), base))
             n_dfp += 1
             continue
-        m = DFP_SYM.match(raw)
+        m = None if sdk else DFP_SYM.match(raw)
         if m:
             indent, op, reg, sym = m.groups()
             reg = int(reg)
@@ -338,6 +367,9 @@ def fixup(src, dst):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: fixup_asm.py <in.s> <out.s>")
-    fixup(sys.argv[1], sys.argv[2])
+    argv = sys.argv[1:]
+    sdk = "--sdk" in argv
+    argv = [a for a in argv if a != "--sdk"]
+    if len(argv) != 2:
+        raise SystemExit("usage: fixup_asm.py [--sdk] <in.s> <out.s>")
+    fixup(argv[0], argv[1], sdk)

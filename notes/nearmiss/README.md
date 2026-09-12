@@ -131,3 +131,37 @@ score is only a lower bound.
   result; do not attack the swap separately.
 - **`func_80144AF8_decode.c`** — historical. That function matched 261/261.
 
+- **`func_801CD578`** (`sprite.c`, the SDK sprite library's sprite-draw entry)
+  — `func_801CD578_652of813.c`: **187/813 flat, 652/813 LCS**, 812 instructions
+  against 813. Measure it with the SDK assembler mode, or every number is
+  meaningless:
+
+      SEGSCORE=1 SDK=1 AS_OPT=-O2 bash tools/try_match.sh \
+          notes/nearmiss/func_801CD578_652of813.c func_801CD578 '-O2 -G0'
+
+  Everything from the prologue to 801CDABC is byte-identical except register
+  *names*; the whole body decodes and the display-list command words, the
+  clipping path, the bitmap loop and the assert are all reproduced. Two things
+  are left, and they are coupled:
+
+  1. **One instruction, `sw $t8,0x3C($sp)` at 801CD600.** The ROM holds the
+     entry value of `dl` in *two* places — a pseudo in `$t8`, used for the
+     first emitted command at 801CD674 and for the return value, and a
+     spilled pseudo at `0x3C($sp)`, used only as the base of the assert's
+     `(dl - start)` subtraction. One source variable cannot produce both:
+     whichever home the pseudo gets, both uses read it. Adding a second
+     `Gfx *` local does produce exactly the ROM's two homes and the right
+     length, but costs 8 bytes of frame (0xA0 against 0x98) because the spill
+     slot stops falling in the padding hole the ROM reuses — see
+     `scratch`-side variant `v3` in the session log. Both spellings are in
+     this file's history; the one-variable form scores higher today.
+  2. **Register naming.** The ROM allocates `$t5/$t6/$t7/$t8` where this
+     candidate gets `$t3/$t4/$t5/$t7`, and swaps `$s0`/`$s1` (the ROM puts the
+     `Sprite *` parameter in `$s1` and `lry` in `$s0`). `.greg` shows the
+     allocno lists are otherwise identical, so this is `find_free_reg` seeing
+     `$t3`/`$t4` already taken in the ROM and not here — one more live value
+     somewhere in the middle of the function.
+
+  Also unresolved, worth one instruction: the loop-entry guard at 801CDBF0 is
+  `slt $v0,$s4,$v0` + `beqz` in the ROM (cse canonicalised the loop index to
+  `ty`'s register, which also holds 0) where cc1 here folds it to `blez`.
