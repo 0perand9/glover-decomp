@@ -339,3 +339,95 @@ not written down:
   where the single fill word is `0x00000300`.
 
 
+
+
+---
+
+# The game region is EXHAUSTED — every remaining candidate is library or RSP
+
+After the carves in `notes/REMAINDER_CARVE.md`, `tools/find_boundaries.py`
+proposes **nine** candidates ROM-wide and **not one of them is in game code**:
+
+    main1f2        (RSP vector microcode -- NOT decompilation work)
+        0x801BCD20  0x801BDDB0  0x801C2200  0x801C2C10  0x801C3710
+    main1f0c       0x801C6270
+    main_after0b2  0x801CC030  0x801CC050
+    main_after2h   0x801D41A0
+
+`main`, `main1b`, `main1c`, `main1d`, `main1f`, `main2`, `main2z` and the
+`code_*` segments are all clean. The 14 candidates the `main` snapshot above
+lists are all resolved: twelve became declared object starts, `0x8010D9C0` is
+the COP0 false positive `MAIN_CARVE` diagnoses, and **`0x80139C40` is now
+declared** (`src/code_80139C40.c`).
+
+`main1f2`'s five should still be treated as unproven for the reason already
+recorded above: `03E00008` occurs in RSP data by coincidence, so the `jr $ra`
+test is not valid there.
+
+## `0x80139C40` — the tool was right and the blocker was elsewhere
+
+`MAIN_CARVE` reported this one as "real fill and 16-aligned, but it sits above
+run 17's last reference and below `code_80139D70`, so the object it starts
+owns no run in the table. … Not resolved; not declared."
+
+It is declared now, and the fill was never the problem. The object is
+`[0x80139C40, 0x80139D70)`, three functions, and it genuinely **owns no run**
+— it references no rodata at all. What made that acceptable is a second
+mechanism at each end: it is `-O2` and **both** neighbours are `-O0`
+(nine `addu $fp,$sp,$zero` below it, twenty-six above), so the opt-level
+oracle proves both seams independently of the fill. Four proofs on three
+functions.
+
+The general point for this file: **when the fill oracle fires and the
+reference oracle is silent, that is not a reason to doubt the fill.** It can
+be a reason to go looking for a third oracle, and the cheapest one is the
+optimisation level.
+
+## Two more instances of splat swallowing the function above a blob
+
+`notes/MAIN1D_CARVE.md` records that spimdisasm ends the previous function at
+its `jr $ra` and opens a new label on the first fill word, appending the real
+function's body to the blob. Two more, both fixed the same way — by giving the
+blob its own `asm` subsegment, with **no `symbol_addrs.txt` entry needed**:
+
+* **`D_80155B84`** (`main1c`'s record). The record is 12 bytes but splat
+  emitted a **sixteen**-byte label and opened the first function at
+  `0x80155B94`. So `func_80155B94`, a symbol present in every previous split,
+  was never a function start; `0x80155B90` is `addiu $sp,$sp,-0x48`.
+* **`func_80139C34`** (the `.idata$4` fill). Twelve bytes of fill with the
+  real `func_80139C40` appended. The blob contains no `03E00008`, and the
+  `jr $ra` test fires on it exactly as this file predicts.
+
+And one case that is the same *shape* but not a blob: **`func_8010E0D0`** and
+**`func_8010E558`** are each `jr $ra` + nop, eight-byte empty stubs that are
+the target of no `jal`, so spimdisasm folded their two words into the end of
+the function above and never labelled them at all. Declaring a segment at
+`0x8010E0D0` recovered the first; splat then emitted **both** as
+`void f(void) {}` in C by itself.
+
+So: **a declared segment boundary alone recovers a hidden function**, three
+times in one pass, and it is strictly cheaper than a hand-declared symbol.
+Reach for it before `symbol_addrs.txt`.
+
+## The two structurally invisible boundaries — a third and fourth instance
+
+This file already records that `0x8019A990` and `0x80179810` are invisible to
+the fill scan because their fill words (`sll $t9,$zero,0`, `addiu $s6,$at,0`)
+are well-formed instructions, and that tightening `is_code()` is **not** the
+fix. Two of this pass's seams are invisible for a different and more basic
+reason, and they belong on the same list:
+
+* **`0x80150110`** — no fill at all. `func_8014FE88` ends flush and the lone
+  zero word at `0x8015010C` is its `jr $ra`'s delay slot.
+  `check_boundaries.py` correctly reports SLOT.
+* **`0x80133E60`** and **`0x8010E0D0`** — no fill at all, FLUSH.
+  `func_80133E24`'s `jr $ra` is at `0x80133E58` with its slot at `0x80133E5C`
+  and no padding; same shape at `0x8010E0D0`.
+
+None of these is a tool bug and none of them is fixable in `is_code()`. They
+are the "recall is incomplete" case this file warns about, and what settled
+them was, respectively, reference closure, optimisation level, and language.
+**The fill scan's job is to propose; three of this pass's six new objects were
+proved by mechanisms it has no access to.**
+
+No patch is proposed and `tools/` is untouched.
