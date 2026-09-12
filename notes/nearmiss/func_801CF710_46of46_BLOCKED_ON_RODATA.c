@@ -36,10 +36,38 @@
  * this file with GLOBAL_ASM pragmas after the function, and revert
  * src/pirawread.c to a pragma.
  *
- * If a way is ever found to emit a lone padding byte -- a 4-aligned symbol
- * splat can be told to start at 0x8010C6DC without breaking cc1's string, or
- * a splat/spimdisasm version that handles unaligned rodata sections -- both
- * files can land and this file goes straight into src/ unchanged.
+ * Where the byte SHOULD have come from
+ * -------------------------------------
+ * The original link did not special-case anything here: every one of these
+ * objects declares a 16-byte-aligned .rodata, and the byte at 0x8010C6DF is
+ * just ld aligning the next input section up to it. Our build reproduces that
+ * alignment exactly -- readelf on build/src/libultra/io/pirawread.c.o reports
+ * .rodata with an alignment of 16, as do all the C objects in this directory.
+ *
+ * What throws it away is SUBALIGN(1) on the .main output section, which splat
+ * emits because glover.yaml sets "subalign: 1" (see the comment there: the
+ * segment's .text ends on a non-16-aligned address, so the default
+ * SUBALIGN(16) would insert four bytes of padding and shift everything after
+ * it). SUBALIGN overrides the alignment EVERY input section in that output
+ * section declares, so pirawread.c.o's alignment of 16 never gets honoured
+ * and ld places its .rodata flush against the 15 bytes cc1 emitted for
+ * sirawdma.c. That is the whole of the blocker: not that nothing can emit the
+ * byte, but that the thing which would have emitted it is globally disabled
+ * for a reason that has nothing to do with this file.
+ *
+ * That narrows what a fix has to look like. It does not need unaligned rodata
+ * support in spimdisasm; it needs a way to re-introduce alignment at one
+ * point inside an otherwise SUBALIGN(1) section. Either of these would do it:
+ *
+ *   - a per-subsegment "align" in splat that emits ". = ALIGN(., 16);" before
+ *     the subsegment's entries rather than only at section or segment end
+ *     (splat 0.50's segment.align is only consulted by _end_section and
+ *     _end_segment, both of which this project disables); or
+ *   - per-subsegment subalign, so the run from 0xD6D0 onwards could opt back
+ *     in to SUBALIGN(16) while the rest of .main stays at 1.
+ *
+ * Either one lands both files with no other change, and this file goes
+ * straight into src/ unchanged. Until then the two remain mutually exclusive.
  */
 
 #include "common.h"
