@@ -41,6 +41,19 @@
 
 #include "common.h"
 
+typedef struct Vec3 {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3;
+
+/* A base point and a per-axis random range, copied out of Unk300 as one
+ * 24-byte struct assignment (func_80193C2C's four-then-two lw/sw block move). */
+typedef struct Spread {
+    /* 0x00 */ Vec3 base;
+    /* 0x0C */ Vec3 range;
+} Spread;
+
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
  * src/code_8019A990.c's.  UnkD0 is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
@@ -53,7 +66,9 @@ typedef struct UnkD0 {
 typedef struct UnkD4 {
     /* 0x00 */ u8  pad00[0x2];
     /* 0x02 */ s8  unk02;
-    /* 0x03 */ u8  pad03[0x2D];
+    /* 0x03 */ u8  pad03[0x5];
+    /* 0x08 */ u8  unk08;
+    /* 0x09 */ u8  pad09[0x27];
     /* 0x30 */ s16 unk30;
 } UnkD4;
 
@@ -108,31 +123,35 @@ typedef struct UnkC8 {
  * decompiled functions below touch are named.  src/code_80197360.c recovered
  * an overlapping subset of the same layout under the local name ObjK. */
 typedef struct Unk300 {
-    /* 0x000 */ u8  pad000[0x20];
-    /* 0x020 */ s16 unk020;
-    /* 0x022 */ u8  pad022[0x16];
-    /* 0x038 */ f32 unk038;
-    /* 0x03C */ u8  pad03C[0x80];
-    /* 0x0BC */ f32 unkBC;
-    /* 0x0C0 */ f32 unkC0;
-    /* 0x0C4 */ f32 unkC4;
+    /* 0x000 */ u8   pad000[0x20];
+    /* 0x020 */ s16  unk020;
+    /* 0x022 */ u8   pad022[0x12];
+    /* 0x034 */ Vec3 unk034;
+    /* 0x040 */ u8   pad040[0x7C];
+    /* 0x0BC */ f32  unkBC;
+    /* 0x0C0 */ f32  unkC0;
+    /* 0x0C4 */ f32  unkC4;
     /* 0x0C8 */ UnkC8 *unkC8;
-    /* 0x0CC */ u8  pad0CC[0x4];
+    /* 0x0CC */ u8   pad0CC[0x4];
     /* 0x0D0 */ UnkD0 *unkD0;
     /* 0x0D4 */ UnkD4 *unkD4;
     /* 0x0D8 */ UnkD8 *unkD8;
-    /* 0x0DC */ u8  pad0DC[0x50];
-    /* 0x12C */ s32 unk12C;
-    /* 0x130 */ u8  pad130[0xA0];
-    /* 0x1D0 */ u8  unk1D0[0x7E];
-    /* 0x24E */ s16 unk24E;
+    /* 0x0DC */ u8   pad0DC[0xC];
+    /* 0x0E8 */ Spread unkE8;
+    /* 0x100 */ s32  unk100;
+    /* 0x104 */ u8   pad104[0x28];
+    /* 0x12C */ s32  unk12C;
+    /* 0x130 */ u8   pad130[0xA0];
+    /* 0x1D0 */ u8   unk1D0[0x7E];
+    /* 0x24E */ s16  unk24E;
     /* 0x250 */ void *unk250;
-    /* 0x254 */ u8  unk254;
-    /* 0x255 */ u8  unk255;
-    /* 0x256 */ u8  pad256[0x2];
-    /* 0x258 */ s32 unk258;
-    /* 0x25C */ s32 unk25C;
-    /* 0x260 */ u8  pad260[0xA0];
+    /* 0x254 */ u8   unk254;
+    /* 0x255 */ u8   unk255;
+    /* 0x256 */ u8   pad256[0x2];
+    /* 0x258 */ s32  unk258;
+    /* 0x25C */ s32  unk25C;
+    /* 0x260 */ Vec3 unk260;
+    /* 0x26C */ u8   pad26C[0x94];
 } Unk300;
 
 /* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
@@ -158,8 +177,19 @@ extern u8   D_8025D578[];
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
-extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+/* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a
+ * pooled float constant there.  Every call in this file passes zero, and
+ * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
+ * are the same either way here. */
+extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
+
+/* s32 and not s16: func_80193C2C passes a trunc.w.s result straight into $a0
+ * with no sign-extending sll/sra pair, which an s16 parameter would have
+ * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
+ * match only because their call sites pass constants. */
+extern s32  func_80147000(s32 arg0);
+extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
 extern void func_80141720(void *p);
 extern void func_80133900(Unk300 *o);
 extern void func_8015C840(Unk300 *o);
@@ -303,7 +333,35 @@ void func_8019321C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193B14.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193C2C.s")
+/* `r` has to be a named local rather than "(f32)o->unk100" written inside the
+ * loop condition: as an expression cc1 keeps the converted value in a
+ * caller-saved register and recomputes it, and the function comes out four
+ * instructions short -- exactly the $f20/$f21 save/restore pair and the 8
+ * bytes of frame they need.  A variable makes the quantity live across the
+ * three calls, which is what puts it in a callee-saved $f20.  It is a value
+ * that is read, not a construct added for the allocator.
+ *
+ * `p` is declared before `s` because the ROM puts it at frame-vars offset 0:
+ * a 12-byte Vec3 rounded to 16 at 0x10, then the 24-byte Spread at 0x20, over
+ * a 16-byte argument area. */
+void func_80193C2C(Unk300 *o) {
+    Vec3 p;
+    Spread s;
+    f32 r;
+
+    s = o->unkE8;
+    r = o->unk100;
+    do {
+        p.x = s.base.x + func_80147000((s32)s.range.x);
+        if (o->unkD4->unk08 != 0) {
+            p.y = s.base.y + func_80147000((s32)s.range.y);
+        } else {
+            p.y = o->unk034.y;
+        }
+        p.z = s.base.z + func_80147000((s32)s.range.z);
+    } while (func_80148EBC(&o->unk260, &p) < r * r);
+    o->unk260 = p;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193D60.s")
 
@@ -413,7 +471,7 @@ f32 func_8019655C(Unk300 *o) {
                 best = v;
             }
         } else if (o->unkD8->arr[i].flags & 0x10) {
-            v = o->unk038 - o->unkD8->arr[i].unk00 + o->unkD8->arr[i].unk18;
+            v = o->unk034.y - o->unkD8->arr[i].unk00 + o->unkD8->arr[i].unk18;
             if (best < v) {
                 best = v;
             }
