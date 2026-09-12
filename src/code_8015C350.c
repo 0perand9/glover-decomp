@@ -328,3 +328,41 @@ void func_8015C840(Node *arg0) {
         p->unk04 = arg0;
     }
 }
+
+/* ------------------------------------------------------------------------
+ * The rest of run 27's object, vram 0x8015C924-0x80162BD8.  These 30
+ * functions were in asm/main1d until this carve; the segment now covers the
+ * whole object its header always claimed.  Written by hand rather than by
+ * splat, which never rewrites an existing .c -- a missing pragma here is a
+ * silently dropped function, not a build error.
+ * ------------------------------------------------------------------------ */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015C924.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CA7C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CB44.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CC70.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CD4C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CE38.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015D020.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015E0A0.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015EE6C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F098.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F910.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160228.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8016049C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160610.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160728.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160830.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160920.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160B6C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160CC4.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160E00.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160E80.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160EFC.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8016225C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801625F0.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162694.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801626EC.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801627AC.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801628F4.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162A38.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162B60.s")
