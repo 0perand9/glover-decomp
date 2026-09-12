@@ -33,11 +33,96 @@ score is only a lower bound.
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
+| `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | not attempted | — | 969 | — | decode note only |
 
 ## What is left on each, where it is known
+
+- **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
+  Rebuilt from scratch this session; the previously reported 754/787 was never
+  preserved and was not recoverable from any branch, so nothing was carried
+  over. Files: `func_801857D4_754of787.c` (the first complete decode) and
+  `func_801857D4_762of787.c` (current best). Measure with
+
+      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_762of787.c \
+          func_801857D4 '-O2 -G0'
+
+  It is the platform opcodes of the same script parser: `0x8D` Rope_Plat,
+  `0x90` Sine_Plat, `0x8F` Orbit_Plat, tested in that order as a plain `if`
+  chain — not a `switch`, because 0x8D/0x90/0x8F is not sorted and gcc 2.7
+  builds a sorted balanced tree, which is exactly what the *inner*
+  `switch (sp50)` on 0x58/0x59/0x5A does emit. The prototype is pinned by
+  already-matching code: `func_80182090` calls `func_801857D4(op, &p)` with
+  `s16 op`.
+
+  Three things it needed, each measured:
+
+  1. **The frame.** Vars start at `$sp+0x18` (outgoing args are 0x18 because of
+     the five-argument `func_80182F64`). `assign_stack_local` rounds a BLK
+     local's size up to 8 but aligns an address-taken scalar only to its own
+     mode, so the ROM's second BLK at `0x40` and its first scalar at `0x50` fix
+     the two arrays at *rounded* sizes 0x28 and 0x10 — `f32 sp18[9..10]` and
+     `s16 sp40[5..8]`. The codegen cannot narrow it further than that range;
+     `f32 sp18[10]` / `s16 sp40[8]` is the choice here, and `s16 sp40[8]`
+     matches `func_801835F4`'s own `s16 sp28[8]`. With the naive `f32[7]` /
+     `s16[3]` the frame comes out 0xB8 against the ROM's 0xC8 and the whole
+     function misaligns.
+  2. **44 bytes of the vars area are compiler slack, not locals.** Our own
+     build leaves an identical 0x2C-byte gap above its last declared local, so
+     the ROM's gap is not evidence of undiscovered locals. Worth writing down
+     because it looks exactly like a missing declaration.
+  3. **The three float stores through `plat->unk2C` are one chained
+     assignment**, `a->unk38[n] = a->unk30 = a->unk5C[n] = v;`. As three
+     statements the base is reloaded twice — a varying struct store kills a
+     `MEM_IN_STRUCT_P` load — and the stores come out in source order; chained,
+     one base serves all three and they emit right-to-left, which is the ROM's
+     `0x5C`, `0x30`, `0x38` order. Eight words.
+
+  The 25 that remain are in three places:
+
+  - **~21 words in one 20-instruction window of case 0x8D**, around
+    `plat->unk2C->unk28 = sp18[3] + sp18[6] * (t >= i ? i : t);`. The
+    *structure* is already right, and it was reached by exclusion rather than
+    search: the ROM loads `sp18[6]` **once before** the branch and multiplies
+    in **both** arms, which no if/else and no float-typed ternary can produce.
+    That shape is gcc 2.7's `fold` distributing a binary operator over a
+    `COND_EXPR` and wrapping the other operand in a `SAVE_EXPR` — the same
+    machinery as the `simple_operand_p` note in `MATCHING_GUIDE.md`. What is
+    still wrong is sched1's order inside the block (ours hoists the
+    `D_80297C22` load and its `sll` above the `D_80297C12` increment; the ROM
+    puts them after) and the register fallout: `D_80297C12`'s value sits in
+    `$a0` where the ROM has `$v1`, and the two pooled floats take `$f2`/`$f4`
+    the other way round. Six spellings of the statement were swept and 762 is
+    the ceiling for every one; both orderings of the surrounding
+    five-statement group and `D_80297C12++` versus `= D_80297C12 + 1` also give
+    762, so the lever is not in that group.
+  - **2 words in case 0x8F's mirror index.** The ROM computes
+    `(sp40[0] - i) + (sp40[2] - 1)` as `addiu -1` then `addu`; every single
+    expression spelling gives `addu` then `addiu -1`, because gcc 2.7's `fold`
+    hoists an integer literal out of whichever operand carries it onto the
+    other one — verified on six spellings in a micro test (`(a-i)+(b-1)`,
+    `a-i+b-1`, `(b-1)+(a-i)`, `b-1+a-i`, and both branch senses). Reaching the
+    ROM's order needs `sp40[2] - 1` to be a *variable* at fold time, i.e. a
+    separate statement in the original. **Not written that way here**, because
+    a temp added for two words is exactly the construct the contract rejects
+    unless the ROM forces it, and this exclusion has so far been run over
+    expression spellings only, not over the neighbouring statements.
+  - **2 words: `bnel` where the ROM has `bnez`**, on the outer-loop back edges
+    of cases 0x90 and 0x8F (the identical edge in case 0x8D is already
+    `bnez`). `reorg` takes `addiu $a0,0x180` from the loop head into the slot
+    in both builds; the ROM leaves it non-annulled, so `$a0` is provably dead
+    on the fall-through there and is not in ours. Untraced.
+
+  **Integration is not free** and has not been done: the TU's `Plat` needs
+  `f32 unk1C` at 0x1C and `s16 unk6C` at 0x6C, `Owner` needs `f32 unk58`, and
+  `D_80290430` wants a 0x10-byte record type in place of today's
+  `extern u8 D_80290430[]` (which would also rewrite `func_80182090`'s
+  `&D_80290430[i * 0x10]` to `&D_80290430[i]`). The `"Plat_Plane"` literal must
+  dedup against `func_80182090`'s copy at `D_80108CAC`, and `"Plat_Spin"` must
+  stay the `D_801090B8` extern, or the TU's rodata grows and the ROM shifts.
+
 
 - **`func_80180B78`** — **not attempted; structural decode only**, in
   `notes/nearmiss/func_80180B78_decode.md`. 969 instructions, and the largest
