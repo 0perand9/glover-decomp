@@ -391,6 +391,7 @@ alSaveNew = 0x801C8698; // registers alSavePull and alSaveParam
 alLoadParam = 0x801C8EC0; // (void *, s32, void *)
 alAuxBusParam = 0x801C92CC; // takes AL_FILTER_ADD_SOURCE from alSynNew
 alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew
+alResamplePull = 0x801CA1D0; // registered with alResampleParam by alResampleNew
 alResampleParam = 0x801CA3BC; // (void *, s32, void *)
 alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
 // The run of one-function syn* objects. Each queues one parameter message and

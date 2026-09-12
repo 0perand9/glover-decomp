@@ -193,7 +193,38 @@ typedef struct { u8 opaque[0x48]; } ALLoadFilter;
  * carries the fractional sample remainder in +0x20, and clears +0x24 once the
  * ucode has been told to reload. +0x24 is a 32-bit field -- the ROM reads it as
  * "lbu 0x27" because aResample masks it to 8 bits, and writes all four bytes
- * with "sw $zero, 0x24". The rest is the SDK's and is not reached from here. */
+ * with "sw $zero, 0x24".
+ *
+ * resample.c fills in the rest. Each offset below is an instruction inside
+ * 0x801CA1D0-0x801CA47C:
+ *   +0x00  filter   alResamplePull's "lw $a0, 0x0($s2)" at 0x801CA200 loads
+ *                   the upstream filter out of the shared header, and
+ *                   alResampleParam's "sw $a2, 0x0($a0)" at 0x801CA3F0 is the
+ *                   AL_FILTER_SET_SOURCE arm writing it back
+ *   +0x14  state    "lw $a0, 0x14($s2)" at 0x801CA384, straight into
+ *                   osVirtualToPhysical for aResample's state block
+ *   +0x18  ratio    "lwc1 0x18($s2)" at 0x801CA26C/0x801CA2A0/0x801CA320 and
+ *                   "swc1 0x18($s2)" at 0x801CA29C -- an f32
+ *   +0x1C  upitch   "lw $v0, 0x1C($s2)" at 0x801CA20C selects the DMEM-move
+ *                   path; alResampleParam writes 0 at 0x801CA404 and 1 at
+ *                   0x801CA450 -- a full word, not a flag byte
+ *   +0x20  delta    "lwc1 0x20($s2)" at 0x801CA2E0 and "swc1 0x20($s2)" at
+ *                   0x801CA308 -- an f32; cleared as a word by
+ *                   "sw $zero, 0x20($v1)" at 0x801CA3F8
+ *   +0x24  first    "lbu $a0, 0x27($s2)" at 0x801CA354 (aResample masks it to
+ *                   8 bits), "sw $zero, 0x24($s2)" at 0x801CA394 and
+ *                   "sw $v0, 0x24($v1)" at 0x801CA3FC -- 32 bits
+ *   +0x30  motion   "sw $zero, 0x30($v1)" at 0x801CA400 in the AL_FILTER_RESET
+ *                   arm and "sw $v0, 0x30($v1)" at 0x801CA424 in the
+ *                   AL_FILTER_START arm, storing 0 and 1 -- the same
+ *                   AL_STOPPED/AL_PLAYING pair ALEnvMixer carries at its own
+ *                   +0x48
+ *
+ * +0x28 and +0x2C are the only words nothing in this ROM touches; they are
+ * named for ALEnvMixer's own ctrlList/ctrlTail pair, which sits at the same
+ * relative place in that struct. What IS pinned is the size: alSynNew builds
+ * the resampler at PVoice+0x58 and the envmixer at +0x8C, i.e. 0x34 bytes,
+ * and this layout agrees with it exactly. */
 typedef struct {
     /* 0x00 */ ALFilter filter;
     /* 0x14 */ void    *state;
@@ -201,7 +232,9 @@ typedef struct {
     /* 0x1C */ s32      upitch;
     /* 0x20 */ f32      delta;
     /* 0x24 */ s32      first;
-    /* 0x28 */ u8       unk28[0x34 - 0x28];
+    /* 0x28 */ ALParam *ctrlList;
+    /* 0x2C */ ALParam *ctrlTail;
+    /* 0x30 */ s32      motion;
 } ALResampler;
 
 /* The resampler's fixed-point unity ratio, 1<<15. Read off _loadOutputBuffer's
@@ -411,6 +444,10 @@ extern void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp);
 extern Acmd *alEnvmixerPull(void *filter, s16 *outp, s32 outCount,
                             s32 sampleOffset, Acmd *p);
 extern s32 alEnvmixerParam(void *filter, s32 paramID, void *param);
+
+/* resample.c */
+extern Acmd *alResamplePull(void *filter, s16 *outp, s32 outCount,
+                            s32 sampleOffset, Acmd *p);
 
 /* reverb.c */
 extern Acmd *alFxPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset,

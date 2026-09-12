@@ -134,11 +134,37 @@ typedef struct {
     _a->w1 = (u32)(c);                                                       \
 }
 
-/* w0 = op | source dmem, w1 = destination dmem | byte count. */
+/* w0 = op | source dmem, w1 = destination dmem | byte count.
+ *
+ * The SOURCE field is 24 bits wide, not 16. alResamplePull builds the mask
+ * 0x00FFFFFF with the "lui $v1, 0xFF" / "ori $v1, $v1, 0xFFFF" pair at
+ * 0x801CA22C and 0x801CA234, ands it at 0x801CA240 against a SIGN-extending
+ * "lh 0x18($sp)" of its s16 dmem local, ors in "lui $v1, 0x0A00" at 0x801CA248
+ * and stores the result as w0 at 0x801CA24C. A 16-bit field cannot produce
+ * that constant -- it produces "andi 0xFFFF" in one instruction. The
+ * destination and the count stay 16 bits each ("lhu 0x0($s3)" then "sll 16",
+ * and "andi 0xFFFF").
+ *
+ * alFxPull's own aDMEMMove at 0x801CA7D8-0x801CA7EC looks 16-bit-shaped and is
+ * NOT a counterexample. It builds the same 0x0A000000 w0 from a register
+ * holding 0x800 via "sll 16" / "srl 16" -- a bare zero-extension with no mask
+ * at all, which is what a 24-bit mask COLLAPSES TO when gcc already knows the
+ * operand has no bits above 15, i.e. when it is unsigned 16-bit. A signed s16
+ * under the same 24-bit macro keeps the explicit and, which is exactly what
+ * alResamplePull shows. So one 24-bit macro explains both sites and the
+ * difference between them is the operand's signedness.
+ *
+ * That is worth knowing for alFxPull, whose single remaining bad word at
+ * 0x801CA7E0 is this very instruction (235/236, see notes/LIBAUDIO.md): the
+ * diagnosis recorded there assumed a 16-bit field and blamed the s16/u16
+ * choice alone. Untested prediction, recorded rather than acted on: the pair
+ * (24-bit field, unsigned 16-bit `output`) may be what the ROM wants. The
+ * earlier u16 attempt was made against the 16-bit macro, where it constant
+ * folded the whole word away. */
 #define aDMEMMove(pkt, i, o, c)                                              \
 {                                                                            \
     Acmd *_a = (Acmd *)pkt;                                                  \
-    _a->w0 = _SHIFTL(A_DMEMMOVE, 24, 8) | _SHIFTL(i, 0, 16);                 \
+    _a->w0 = _SHIFTL(A_DMEMMOVE, 24, 8) | _SHIFTL(i, 0, 24);                 \
     _a->w1 = _SHIFTL(o, 16, 16) | _SHIFTL(c, 0, 16);                         \
 }
 

@@ -360,6 +360,7 @@ SDK_LIBAUDIO_TUS := \
 	src/libaudio/heapalloc.c \
 	src/libaudio/heapinit.c \
 	src/libaudio/mainbus.c \
+	src/libaudio/resample.c \
 	src/libaudio/sl.c \
 	src/libaudio/synaddplayer.c \
 	src/libaudio/synallocvoice.c \

@@ -238,6 +238,30 @@ segments:
       # needs no trailing blob of its own.
       - [0xD480, .rodata, libaudio/env]
       - [0xD4F0, rodata, main_rdata2c2y]
+      # resample.c's own .rodata run: ROM 0xD580..0xD5B0, vram
+      # 0x8010C580..0x8010C5B0. Two entries, both cc1's own and both emitted
+      # behind their own ".align 3": the f64 1.99996 that alResamplePull's
+      # ratio clamp compares against (the ldc1 at 0x801CA274), then
+      # alResampleParam's nine-entry jump table at 0x8010C588, whose last
+      # entry is at 0x8010C5AC. The single zero word above it is the align
+      # pad that closes the run exactly where reverb.c's begins at 0xD5B0.
+      # The clamp is what proves the literal is a DOUBLE: the compare widens
+      # f->ratio with a cvt.d.s and does c.lt.d against this pooled f64, while
+      # the assignment two instructions later is a single-precision li.s of
+      # 0x3FFFFEB0. A float literal would need neither the cvt.d.s nor this
+      # rodata entry.
+      #
+      # cc1's pool is 0x2C bytes -- 8 for the double, 0x24 for the nine-entry
+      # table -- and the ROM's run is 0x30, because the original object's
+      # section was padded up to the 16-byte line where reverb.c's begins.
+      # cc1 emits no trailing .align of its own (nothing follows the table in
+      # this TU), so those four bytes cannot come from the source. Leaving them
+      # inside this subsegment costs .rodata four bytes and shifts every later
+      # address: a full verify came back with 728 differing ranges, all of them
+      # a uniform four-byte slide. They are carried as their own splat blob
+      # instead, which is the same fix sirawdma.c's one padding byte needed.
+      - [0xD580, .rodata, libaudio/resample]
+      - [0xD5AC, rodata, main_rdata2c2y2]
       # reverb.c's own .rodata run: ROM 0xD5B0..0xD610, vram
       # 0x8010C5B0..0x8010C610. The assert pair, alFxParamHdl's eight-entry
       # jump table at 0xD5C0 and that function's two doubles ride in on the
@@ -928,7 +952,19 @@ segments:
       # alResampleNew installs, i.e. a different filter. This object touches no
       # .rodata, .data or .bss at all, so closure cannot be used either way.
       - [0xCB060, c, libaudio/mainbus]
-      - [0xCB1D0, asm, main1f1b2]
+      # libaudio's resample.c: the rate-conversion stage of every physical
+      # voice, vram 0x801CA1D0-0x801CA47C (ROM 0xCB1D0-0xCB47C), two functions.
+      # One object, not two: alResampleNew hands 0x801CA1D0 and 0x801CA3BC to a
+      # single alFilterNew call as this filter's (handler, setParam) pair with
+      # the type immediate 1 = AL_RESAMPLE.
+      # Boundaries: the lower seam at 0x801CA1D0 is a FLUSH bet (alMainBusParam
+      # ends exactly on the 16-byte line) backed by that registration; the
+      # upper seam is a one-word PAD at 0x801CA47C, and it is a real pad rather
+      # than a delay slot because alResampleParam's jr $ra delay slot at
+      # 0x801CA478 is FILLED with "addiu $sp, $sp, 0x18".
+      # It owns the .rodata run at ROM 0xD580..0xD5B0 -- see that subsegment.
+      - [0xCB1D0, c, libaudio/resample]
+      - [0xCB47C, asm, pad_801CA47C]
       # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
       # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
       # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at
