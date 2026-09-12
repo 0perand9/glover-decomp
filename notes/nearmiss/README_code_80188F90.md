@@ -36,40 +36,67 @@ function:
   `INSN_LUID` (`ready[0]` is taken), so sched1 reproduces generation order
   here and the diff was a generation-order fact, not a scheduling one.
 
-## `func_80189908` — 85 instructions built against 84, `func_80189908_84vs85.c`
+## `func_80189908` — 82 instructions against 84, `func_80189908.c`
 
-Structure is right (the +-`n->unk54` clamped step over `uv[0..1]`, then the
-0/0/127 vector rotated by both angles into `n->dir`), and the constant pooling
-is right. One instruction too many, in the inner if:
+flat 37/84, **LCS 71/84** (was flat 4, LCS 48). Everything except the loop's
+induction variables is understood, and a probe below makes the whole if-region
+byte-exact.
 
-ROM shares **one** load of `n->uv[i]` between the two arms of each inner `if`,
-and **one** store between all four arms, reaching the store through a register:
+Two facts closed the clamp:
 
-    lwc1  $f4, 0x54($s2)
-    c.lt.s $f2, $f4
-    lwc1  $f0, 0x3C($s0)      <- single load, fills the FP-compare hazard slot
-    bc1t  .L801899B8
-     addu $v0, $s1, $zero     <- $s1 = $s0 + 0x3C, computed before the call
-    j     func_801899BC
-     add.s $f0, $f0, $f4
-    .L801899B8:
-    add.s $f0, $f0, $f2
-    func_801899BC:
-    swc1  $f0, 0x0($v0)
+* **The value is read once per *outer* arm, not once per inner arm.** The ROM
+  loads `n->uv[i]` between the `c.lt.s` and the inner branch — it fills the FP
+  hazard slot, so no nop is needed there — and gcc 2.7 has no gcse and cannot
+  hoist it out of two arms. An explicit `t = n->uv[i];` at the top of each
+  outer arm, with the arms written `*u = t + d;` etc, reproduces it. That is
+  the whole reason the earlier candidate was one instruction long: it had three
+  loads (two arms plus the cross-jumped `A`/`D` tail) where the ROM has two.
 
-Ours duplicates the load into the `bc1t` delay slot and again at the merge
-label, and addresses the store as `0x3C($s0)`, so there is no `$v0`/`$s1`
-address quantity and dbr has nothing to put in the delay slot.
+* **The store goes through `f32 *u = &n->uv[i]`, computed in the loop's head
+  block.** The loads keep the `0x3C($s0)` form and only the store is
+  `0x0($v0)`, because cse's extended basic block reaches the loads (the arms
+  are entered by fall-through or across a BARRIER) but stops at the merge
+  label, which has several predecessors — so the store's `(mem (reg))` never
+  gets folded back to the displacement form.
 
-Tried and rejected: `n->uv[i] = n->uv[i] + d` vs `n->uv[i] += d` (identical
-output); a `f32 *u = &n->uv[i]` local used for the arm stores (87 insn, worse);
-a `static __inline` helper taking `(f32 *u, f32 d, Node *n)` so the clamp gets
-a pointer parameter and still re-reads `n->unk54` per arm (85 insn, identical
-to the plain spelling — cse rewrites `(mem (reg u))` back to `0x3C($s0)`).
+Do **not** spell the pointer as written-out arithmetic. `(f32 *)((u8 *)n +
+i * 4 + 0x3C)` and `(f32 *)((f32 *)n + i) + 15` both give the tree
+`(n + i*4) + 60`, which is exactly the MEM address form, so cse folds the
+pointer away entirely and the function comes out 80 instructions with no
+pointer at all. The pointer survives *because* `&n->uv[i]` folds to
+`n + (i*4 + 0x3C)`, a different rtx.
 
-gcc 2.7 has no gcse, so it cannot hoist a load out of both arms of an `if` by
-itself: the single load means the original wrote the value once. But every
-spelling that loads it once also makes the *store* go through the same
-register, which the ROM does not do for the `func_801496C8` call that follows.
-Whatever shape produces "one load, one store through a register, and a second
-load through the giv two instructions later" has not been found yet.
+### What is left: one induction variable too many
+
+`cc1 -da`'s `.loop` says it in four lines:
+
+    Insn 42: giv reg 87 ... mult 4 add 60
+    Insn 50: giv reg 90 ... mult 4 add (reg/v:SI 72)
+    giv at 50 combined with giv at 159
+    giv at 42 reduced to (reg:SI 132)
+
+`&n->uv[i]` folds to `n + (i*4 + 0x3C)`, so its giv is `mult 4 add 60`, which
+differs from the memory giv's `mult 4 add n` by a non-constant. `combine_givs`
+therefore cannot derive one from the other and reduces the pointer into its own
+induction variable (`$s3` counting 0x3C..0x44), which then also captures the
+exit test (`slti $v0,$s3,0x44`). The ROM has one reduced giv, `$s0 = n + i*4`,
+computes the pointer from it each iteration as `addiu $s1,$s0,0x3C` — that is
+what a *combined* giv looks like — and tests `slt $v0,$s0,$s3` against
+`$s3 = n + 8`. So the ROM's pointer giv had `add = n + 0x3C`. Finding the
+spelling that produces that tree without letting cse fold the pointer away is
+the remaining work.
+
+### The probe: `func_80189908_lenexact_probe.c`
+
+84/84 instructions, flat 55, LCS 59, and **every instruction from the first
+`c.lt.s` through the shared `swc1 $f0,0x0($v0)` matches byte for byte**,
+including both `addu $v0,$s1,$zero` delay-slot fills and the plain `bc1t`/`j`
+pair that the ROM has where a single-pointer spelling gets `bc1tl`. It gets
+there by adding `p = u;` at the top of each outer arm and storing through `p`,
+which supplies the second pseudo the ROM's copies imply.
+
+`p = u;` is a bare alias and is **not admissible source** — it is kept only to
+pin down what is left, which is now exactly the induction-variable structure
+above and nothing in the if. Its lower LCS than the plain candidate is pure
+register renaming from that same extra giv.
+
