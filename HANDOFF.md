@@ -79,21 +79,60 @@ authority. Two rules govern what may land:
 
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 10.39% of code (assets excluded)
-pragmas  24 function pragmas across 7 files, of which 1 is permanent (data)
-TUs      11 carved
+coverage 10.66% of code (assets excluded)
+pragmas  38 function pragmas, of which 1 is permanent (ASCII data)
+TUs      26 source files
 ```
+
+The tree is now split between **Glover's own code** and **prebuilt N64 SDK
+library objects**, which are not the same job and should not be worked the same
+way:
+
+| | |
+|---|---|
+| `src/code_*.c`, `copy.c`, `flags.c` | the game. Reverse-engineered from the ROM; no reference exists. |
+| `src/libultra/io/`, `src/libaudio/`, `src/sp/` | SDK library objects. **Matching decompilations of these exist publicly** — see `notes/SDK_REFERENCES.md`. Transcribe, do not reverse-engineer. |
+
+### The game's own code
 
 | file | remaining | notes |
 |---|---|---|
-| `code_8014A5C0.c` | 6 | HUD/sprite. Owns its rodata as of this session. **Boundary under audit** — see below |
-| `code_80188F90.c` | 5 | carved this session from the stamp map; 12 of 17 matched |
-| `code_80182090.c` | 4 | level/object script parser, upper object. Split out of `code_80181A40.c` |
-| `code_80180A80.c` | 3 | same parser, lower object. 2 of the 3 arrived as asm from `main1e`; the third is `func_80181DC8` |
+| `code_8014A5C0.c` | 8 | HUD/sprite. Was split at `0x8014E760` and **reunited** — that split was wrong. |
+| `code_80188F90.c` | 4 | 12 of 17 matched |
+| `code_80182090.c` | 4 | level/object script parser, upper object |
+| `code_80180A80.c` | 3 | same parser, lower object |
 | `code_801425D0.c` | 3 | model/actor loading; 2 of the 3 are permanent near-misses |
 | `code_8017F25C.c` | 1 | `func_801802D8` is ASCII data — **permanent** |
-| `code_8015B524.c` | 1 | `func_8015C34C` is 4-byte filler — **permanent** |
-| everything else | 0 | |
+
+### The SDK libraries — the bulk of what is left
+
+**354 functions in `0x801BB6A0`–`0x801D4200` are still in raw assembly**
+against 16 carved. This is the largest tractable block in the project and the
+cheapest, because the reference decompilations give you the source.
+
+Read `notes/SDK_REFERENCES.md` before touching any of it. The essentials:
+
+- **`decompals/ultralib`** covers libultra, libaudio and the sprite library at
+  SDK 2.0I–2.0L. **`n64decomp/libreultra`** covers libultra; its `src/io/`
+  filenames match this ROM's exactly.
+- **Glover linked a DEBUG build** (`libultra_d.a`). Our objects call
+  `assert()`; both references ship NDEBUG sources. Our asserts are real.
+- **Glover's SDK predates 2.0I**, on two independent signals — `synthesizer.c`
+  is a pre-split monolith where 2.0I has ~20 one-function `syn*.c` files, and
+  ultralib's `env.c` still carries a header comment naming it `envmixer.c`.
+- So the references are a guide to **structure and names, not source to copy**.
+  Where one disagrees with this ROM, **the ROM wins** and the disagreement is a
+  fact about Glover's SDK version worth recording.
+- Only **11** objects assert and all 11 are found, so the assert-name oracle is
+  exhausted. Everything further must be identified by behaviour against the
+  references.
+
+**These objects were assembled by a different assembler** — see the traps
+section. `FIXUPFLAGS := --sdk` per TU, and score with `SDK=1 AS_OPT=-O2`.
+Without it a score is *noise, not a lower bound*: one function reads 32/813
+without and 652/813 with.
+
+`src/libultra/io/sirawread.c` is the template for a finished library object.
 
 ## The boundary oracles — read `notes/TU_MAP.md` before carving anything
 
