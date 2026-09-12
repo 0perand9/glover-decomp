@@ -201,6 +201,23 @@ existing files; the churn buys nothing.
   function's `.s` and stops being emitted once that function becomes C,
   shifting the ROM by 4. Extend the neighbouring `asm` segment over the
   padding word (see `main1b2` at `0x046674`).
+- **A separate `rodata` subsegment cannot supply filler bytes.** spimdisasm
+  works in whole words: a section starting at a non-4-aligned address
+  silently came out three bytes short, which shifted `.text` and produced
+  ~200 "jump to a non-instruction-aligned address" errors in *unrelated*
+  files. When an object's pool ends short of the next 16-byte boundary the
+  filler must come from the `.align` spimdisasm writes ahead of the first
+  symbol *past* the pool — keep that symbol in the owning subsegment as
+  `force_not_migration` and pull it in with a `GLOBAL_ASM` pragma. Document
+  in place that the blob does not belong to the object carrying it.
+- **Two adjacent objects can be mutually exclusive about rodata ownership.**
+  `sirawdma.c`'s pool is 15 bytes and its one padding byte can only come from
+  an `.align` belonging to `pirawread.c`'s own string, so exactly one of the
+  two may own its run. `func_801CF710` is byte-exact at 46/46 and held back
+  for that reason alone; the swap steps are in `notes/nearmiss/`.
+- **splat's linker-script `.rodata` order** is the text-segment order, with
+  each standalone `rodata` subsegment flushed immediately before the next
+  `.rodata`-owning `c` segment. Not visible from the yaml.
 - A rodata block starting 4 mod 8 must carry no `.align 3`; type its 8-byte
   constants as `f32` pairs in `symbol_addrs.txt`.
 - **Verify the optimisation level for the TU itself.** This ROM contains both
