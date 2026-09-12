@@ -209,6 +209,24 @@ build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # here, so gas neither fills nor swaps delay slots of its own accord.
 build/src/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/sprite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+# The SI/SP/PI raw-access accessors. Each is one function, which is the whole
+# object, and each is the assert() caller that names its own file. -O2 (no $fp
+# frame, arguments held in $s0-$s3 across the calls, delay slots carrying real
+# work) and the assembler at -O2 to match, which is what splits the store
+# macros so their second half can fill a branch's delay slot.
+# -G0 is load-bearing here and not merely conventional: the assert pair is a
+# 3-byte string ("EX") and a ~12-byte one, both under the default 8-byte
+# small-data threshold, so without it cc1 puts them in .sdata behind
+# gp-relative addressing while the ROM addresses them with lui/addiu out of
+# .rodata.
+build/src/sprawdma.c.o:   CC1FLAGS  := -O2 -G0 -quiet
+build/src/sprawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/sirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
+build/src/sirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/sirawwrite.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
+build/src/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

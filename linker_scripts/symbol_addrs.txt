@@ -167,3 +167,35 @@ D_80105FCC = 0x80105FCC; // type:asciz size:0xC
 D_80105FD8 = 0x80105FD8; // type:asciz size:0x10
 D_80105FE8 = 0x80105FE8; // type:asciz size:0xC
 D_80106054 = 0x80106054; // type:asciz size:0xC
+
+// The SI/SP/PI raw-access objects own their .rodata runs, because each one is
+// a single function whose only rodata is the IRIX assert() macro's pair -- the
+// literal "EX" and the __FILE__ string -- and cc1 re-emits both from the
+// source. cc1's constant pool ends where the file string ends, but the
+// original linker then padded up to the next object's 16-byte boundary, and
+// the bytes it left (zero padding, and in one case uninitialised text out of
+// its own buffer) still have to be emitted by something.
+//
+// A separate `rodata` subsegment cannot hold them: spimdisasm works in whole
+// words, so it can neither start a section nor place a symbol at an address
+// that is not 4-aligned -- a section starting at 0x8010C6C1 silently loses its
+// last three bytes. The padding therefore has to come from an .align directive
+// *inside* the owning file's own section, which means the first symbol after
+// the pool must be marked force_not_migration so splat emits it as a
+// standalone .s for the .c to pull in with a GLOBAL_ASM pragma; spimdisasm
+// writes that symbol's .align ahead of it, and GNU as resolves it against the
+// section start, which is 16-aligned in every case here.
+//
+// sprawdma.c: pool is 0x8010C680..0x8010C68F (15 bytes). The 8-byte constant
+// pair at 0x8010C690 is NOT this object's -- nothing in it refers to them --
+// but its .align 3 is what pads the one byte at 0x8010C68F, so the pair rides
+// along in sprawdma.c as an unreferenced blob.
+D_8010C690 = 0x8010C690; // force_not_migration:True
+
+// sirawwrite.c: pool is 0x8010C6B0..0x8010C6C1 (17 bytes). The three bytes at
+// 0x8010C6C1 are zero padding and the twelve at 0x8010C6C4 are the
+// uninitialised text "_p__winminor" the original linker left in its buffer --
+// the rodata analogue of the SN object records that mark seams in .text lower
+// down. align:4 makes spimdisasm emit the ".align 2" that supplies the three
+// padding bytes; without it a word-typed symbol gets no alignment directive.
+D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
