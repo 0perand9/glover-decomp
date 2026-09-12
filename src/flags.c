@@ -1,6 +1,6 @@
 /* func_801CE8B0 at vram 0x801CE8B0.
  *
- * Queries func_801CE900 about the object, extracts one status bit from bit 8 of
+ * Queries __osSpGetStatus about the object, extracts one status bit from bit 8 of
  * the result, and if bit 7 is set folds that bit into the object's flags word
  * while clearing bit 1. The extracted bit is returned either way.
  *
@@ -20,10 +20,10 @@ typedef struct Thing {
     int flags;  /* 0x4 */
 } Thing;
 
-extern u32 func_801CE900(Thing *arg);
+extern u32 __osSpGetStatus(Thing *arg);
 
 int func_801CE8B0(Thing *arg) {
-    u32 r = func_801CE900(arg);
+    u32 r = __osSpGetStatus(arg);
     u32 bit = r >> 8;
 
     bit &= 1;

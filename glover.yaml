@@ -482,6 +482,28 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+      # os/virtualtophysical.c: osVirtualToPhysical, vram 0x801C7D90-0x801C7DE4.
+      # One function, which is the whole object. The symbol was already named in
+      # linker_scripts/symbol_addrs.txt; this carve gives it a file and a body.
+      # The two range tests appear in the ROM as "vaddr - 0x80000000 <=
+      # 0x1FFFFFFF" and "vaddr + 0x60000000 <= 0x1FFFFFFF", which is what gcc
+      # makes of the SDK's IS_KSEG0/IS_KSEG1 pair; the shared 0x1FFFFFFF is
+      # hoisted into $v1 once and reused by both comparisons and both masks.
+      # Boundaries: 4-byte pad ending at 0x801C7D90 below (the object under it is
+      # __osSetCompare, three instructions of hand-written assembly), 12-byte pad
+      # at 0x801C7DE4 above.
+      - [0x0C8D90, c, libultra/os/virtualtophysical]
+      - [0x0C8DE4, asm, pad_801C7DE4]
+      # os/probetlb: __osProbeTLB, vram 0x801C7DF0-0x801C7EA8, the only caller of
+      # which is osVirtualToPhysical just below. Hand-written assembly, not C:
+      # it drives tlbp and tlbr directly, uses $at freely, allocates $t0-$t5
+      # with no regard for the ABI and builds no stack frame. Kept as an `asm`
+      # subsegment for that reason -- a `c` subsegment full of one GLOBAL_ASM
+      # pragma would misrepresent it as a compiled object. 12-byte pad below,
+      # 8-byte pad above.
+      - [0x0C8DF0, asm, libultra/os/probetlb]
+      - [0x0C8EA8, asm, pad_801C7EA8]
+      - [0x0C8EB0, asm, main1f1]
       # libaudio's env.c (the ALEnvMixer filter), vram 0x801C9300-0x801C9D00
       # (ROM 0xCA300-0xCAD00), four functions. The object names itself:
       # func_801C9300 and func_801C9920 both pass ("EX", "env.c", ...) to the
@@ -664,6 +686,63 @@ segments:
       # its .s, but nothing emits them once it becomes C. Same rule as
       # main1b2 at 0x046674.
       - [0xCF2E4, asm, main_after1b]
+      # --- The audio-interface and RSP accessors of the SDK's io library. ---
+      # Neither oracle that works lower down reaches here: the last $Revision
+      # rcsid stamp is at ROM 0xCF40, and there is no SN object record anywhere
+      # between 0x801BB710 and 0x801D3B38. What is left is alignment padding,
+      # .rodata ordering and reference closure, and every boundary below is a
+      # real pad unless it is called a FLUSH bet.
+      # Pads cannot be folded into a `c` subsegment (the C file emits only its
+      # functions), so each one gets its own tiny `asm` piece named for the
+      # address it starts at.
+      #
+      # io/aigetlen.c: osAiGetLength, 0x801CE2F0-0x801CE300, four instructions
+      # reading AI_LEN_REG. The 12-byte pad below it ends sprite.c, already
+      # carved. Its upper seam is FLUSH -- osAiSetFrequency starts on the
+      # 16-byte boundary at 0x801CE300 with no pad -- and rests on the rodata
+      # argument in the next entry.
+      - [0xCF2F0, c, libultra/io/aigetlen]
+      # io/aisetfreq.c: osAiSetFrequency, 0x801CE300-0x801CE428, writing
+      # AI_CONTROL, AI_DACRATE and AI_BITRATE. This object owns the .rodata run
+      # at 0x8010C670 -- one 30.0f, then zero padding to 0x8010C680. That run
+      # sits between sprite.c's assert pair at 0x8010C660 and sprawdma.c's at
+      # 0x8010C680, and in .text this is the only object between those two that
+      # emits any rodata at all. That both assigns the run and corroborates the
+      # flush seam below it.
+      - [0xCF300, c, libultra/io/aisetfreq]
+      - [0xCF428, asm, pad_801CE428]
+      # io/aisetnextbuf.c: osAiSetNextBuffer, 0x801CE430-0x801CE4C4. Identified
+      # by libultra's hardware workaround -- the static byte at 0x801F46F0 that
+      # backs the buffer pointer up by 0x2000, and is then recomputed as
+      # "(bufPtr + size) is a multiple of 0x2000". Real pads on both sides.
+      - [0xCF430, c, libultra/io/aisetnextbuf]
+      - [0xCF4C4, asm, pad_801CE4C4]
+      # io/ai.c: __osAiDeviceBusy, 0x801CE4D0-0x801CE4E4. 12-byte pads on both
+      # sides, which is the interesting part: pads never occur inside an object
+      # anywhere in this library, so the ROM proves this predicate is its OWN
+      # object. Some libultra versions declare it inside aisetnextbuf.c instead.
+      - [0xCF4D0, c, libultra/io/ai]
+      - [0xCF4E4, asm, pad_801CE4E4]
+      # io/sptask.c: osSpTaskLoad (0x801CE4F0) and osSpTaskStartGo (0x801CE6FC),
+      # 0x801CE4F0-0x801CE728. One object, not two: there is no pad between the
+      # two functions. osSpTaskStartGo is named outright by its constant --
+      # __osSpSetStatus(0x125) is CLR_HALT|CLR_BROKE|CLR_SSTEP|SET_INTR_BREAK.
+      - [0xCF4F0, c, libultra/io/sptask]
+      - [0xCF728, asm, pad_801CE728]
+      # io/sp.c: __osSpDeviceBusy, 0x801CE730-0x801CE748, masking SP_STATUS with
+      # 0x1C (DMA_BUSY|DMA_FULL|IO_FULL). 8-byte pads both sides.
+      - [0xCF730, c, libultra/io/sp]
+      - [0xCF748, asm, pad_801CE748]
+      # io/spsetstat.c: __osSpSetStatus, 0x801CE750-0x801CE760. 8-byte pad
+      # below; the upper seam is FLUSH -- __osSpSetPc begins at 0x801CE760 with
+      # no pad. Taken because these are two distinct accessors and because the
+      # next object's own upper edge lands exactly on sprawdma.c, already
+      # carved, leaving no room for a different partition.
+      - [0xCF750, c, libultra/io/spsetstat]
+      # io/spsetpc.c: __osSpSetPc, 0x801CE760-0x801CE790. Refuses unless
+      # SP_STATUS's halt bit is set. FLUSH seam below (see above); the upper
+      # seam is proved by the existing sprawdma.c carve starting at 0x801CE790.
+      - [0xCF760, c, libultra/io/spsetpc]
       # sp/sprawdma.c: one function, __osSpRawStartDma, vram
       # 0x801CE790-0x801CE888 (ROM 0xCF790-0xCF888). Names itself three
       # times over -- ("EX", "sprawdma.c", 58), (.., 59) and (.., 60) at
@@ -689,11 +768,106 @@ segments:
       # SP_RD_LEN/SP_WR_LEN register setup).
       - [0xCF790, c, libultra/io/sprawdma]
       - [0xCF888, asm, main_after1b2]
+      # io/sptaskyield.c: osSpTaskYield, 0x801CE890-0x801CE8AC -- a single call
+      # to __osSpSetStatus(0x400), the set-SIG0 yield request. Both sides are
+      # closed against already-carved objects: the 8-byte pad below ends
+      # sprawdma.c, the 4-byte pad above begins flags.c.
+      - [0xCF890, c, libultra/io/sptaskyield]
+      - [0xCF8AC, asm, pad_801CE8AC]
       # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
       # 19 instructions. Takes a pointer param, calls into asm, and does a
       # read-modify-write on a struct field.
       - [0xCF8B0, c, flags]
       - [0xCF8FC, asm, main_after2]
+      # io/spgetstat.c: __osSpGetStatus, 0x801CE900-0x801CE910. 4-byte pad
+      # below; FLUSH above, where the VI chain starts.
+      - [0xCF900, c, libultra/io/spgetstat]
+      # --- The VI objects, 0x801CE910 through 0x801CF410. ---
+      # An unbroken chain: every seam from 0x801CE948 up is a real alignment
+      # pad, and the chain closes exactly on sirawread.c at 0x801CF410, which
+      # was already carved. Only two seams inside it are flush bets, both named
+      # below. The chain landing on a known object is what makes the partition
+      # as a whole hard to get wrong.
+      # The context pointers these objects share are the .data words 0x801F4760
+      # (__osViCurr, the one __osViGetCurrentContext returns outright) and
+      # 0x801F4764 (__osViNext, the one every setter writes).
+      # io/vigetcurrframebuf.c: osViGetCurrentFramebuffer, 0x801CE910-0x801CE948.
+      - [0xCF910, c, libultra/io/vigetcurrframebuf]
+      - [0xCF948, asm, pad_801CE948]
+      # io/vi.c: __osViInit, 0x801CE950-0x801CEA54. Bzeroes two context records,
+      # points 0x801F4760/0x801F4764 at them, picks one of the three OSViMode
+      # tables at 0x801F54D0/0x801F5520/0x801F5570 by reading osTvType out of
+      # the boot globals at 0x80000300, and finishes through __osViSwapContext.
+      # The file is vi.c rather than viinit.c because the object owns those two
+      # pointers as well as the function.
+      - [0xCF950, c, libultra/io/vi]
+      - [0xCFA54, asm, pad_801CEA54]
+      # io/vigetnextframebuf.c: osViGetNextFramebuffer, 0x801CEA60-0x801CEA98 --
+      # vigetcurrframebuf.c instruction for instruction, off __osViNext.
+      - [0xCFA60, c, libultra/io/vigetnextframebuf]
+      - [0xCFA98, asm, pad_801CEA98]
+      # io/vimgr.c: osCreateViManager (0x801CEAA0) and viMgrMain (0x801CEC38),
+      # 0x801CEAA0-0x801CEDD0. One object: no pad between them, and
+      # osCreateViManager takes viMgrMain's address as the thread entry, which
+      # ties them together independently of the padding. osCreateViManager is
+      # identified by its call sequence -- osGetThreadPri, osSetThreadPri,
+      # osCreateMesgQueue three times, osSetEventMesg, osCreateThread,
+      # osStartThread, __osViInit.
+      # Note that spimdisasm calls 0x801CEDB0 a function; it is not one, it is
+      # viMgrMain's epilogue, reached by an early return -- it restores
+      # $s0-$s4 and $ra from a frame no prologue there sets up.
+      # 8-byte pad below; the upper seam is FLUSH.
+      - [0xCFAA0, c, libultra/io/vimgr]
+      # os/getthreadpri.c: osGetThreadPri, 0x801CEDD0-0x801CEDE8 -- "t ? t : the
+      # thread at 0x801F4400, then field +0x04". 0x801F4400 is the word
+      # __osDispatchThread and __osEnqueueAndYield write, i.e. __osRunningThread.
+      # FLUSH below (vimgr.c ends on the 16-byte boundary), real pad above. The
+      # flush bet is taken on grounds of subsystem: this is an os/ object, not
+      # part of the VI manager, and one function per object is this library's
+      # rule everywhere it can be checked.
+      - [0xCFDD0, c, libultra/os/getthreadpri]
+      - [0xCFDE8, asm, pad_801CEDE8]
+      # io/vigetcurrcontext.c: __osViGetCurrentContext, 0x801CEDF0-0x801CEDFC.
+      # Three instructions returning __osViCurr.
+      - [0xCFDF0, c, libultra/io/vigetcurrcontext]
+      - [0xCFDFC, asm, pad_801CEDFC]
+      # io/visetevent.c: osViSetEvent, 0x801CEE00-0x801CEE58 -- stores (queue,
+      # message, retraceCount) to __osViNext +0x10/+0x14/+0x02. Those three
+      # stores are what pin those three context fields.
+      - [0xCFE00, c, libultra/io/visetevent]
+      - [0xCFE58, asm, pad_801CEE58]
+      # io/visetmode.c: osViSetMode, 0x801CEE60-0x801CEEAC. The tell is that it
+      # ASSIGNS the state halfword (to 1) instead of or-ing a bit into it, which
+      # no other setter in this directory does.
+      - [0xCFE60, c, libultra/io/visetmode]
+      - [0xCFEAC, asm, pad_801CEEAC]
+      # io/visetspecial.c: osViSetSpecialFeatures, 0x801CEEB0-0x801CF014 -- the
+      # long run of per-feature set/clear pairs over the context's control word,
+      # including the 0xFFFEFFFF clear no other object here performs.
+      - [0xCFEB0, c, libultra/io/visetspecial]
+      - [0xD0014, asm, pad_801CF014]
+      # io/visetyscale.c: osViSetYScale, 0x801CF020-0x801CF064 -- stores its f32
+      # argument to __osViNext +0x24, the second of the two twelve-byte scale
+      # sub-structures, and or-s 0x04 into the state.
+      - [0xD0020, c, libultra/io/visetyscale]
+      - [0xD0064, asm, pad_801CF064]
+      # io/viswapbuf.c: osViSwapBuffer, 0x801CF070-0x801CF0B4 -- stores to
+      # __osViNext +0x04 and or-s 0x10 into the state.
+      - [0xD0070, c, libultra/io/viswapbuf]
+      - [0xD00B4, asm, pad_801CF0B4]
+      # io/viswapcontext.c: __osViSwapContext, 0x801CF0C0-0x801CF3AC. The only
+      # object in this region that writes the whole VI register block,
+      # 0xA4400004 through 0xA4400034. It owns the .rodata run at 0x8010C690
+      # (one 30.0f, then padding), which lies between sprawdma.c's assert pair
+      # at 0x8010C680 and sirawread.c's at 0x8010C6A0 -- exactly the .text band
+      # this object occupies, and it is the only rodata-emitting object in it.
+      - [0xD00C0, c, libultra/io/viswapcontext]
+      - [0xD03AC, asm, pad_801CF3AC]
+      # io/viblack.c: osViBlack, 0x801CF3B0-0x801CF40C -- sets or clears 0x20 in
+      # the state depending on its u8 argument. The 4-byte pad above it runs
+      # straight into sirawread.c, closing the chain.
+      - [0xD03B0, c, libultra/io/viblack]
+      - [0xD040C, asm, pad_801CF40C]
       # The N64 SDK's si/sirawread.c: one function, __osSiRawReadIo, vram
       # 0x801CF410-0x801CF4A0 (ROM 0xD0410-0xD04A0). The object names itself:
       # func_801CF410 passes ("EX", "sirawread.c", 51) and ("EX",

@@ -209,3 +209,44 @@ __osSpRawStartDma = 0x801CE790; // libultra sp/sprawdma.c, confirmed against lib
 __osSiRawStartDma = 0x801CF710; // libultra si/sirawdma.c, confirmed against libreultra
 osPiRawReadIo = 0x801D03E0; // libultra pi/pirawread.c -- public name, no __os prefix
 osRomBase = 0x80000308; // libultra OS global, the cartridge base ORed into PI device addresses
+
+// --- The SDK io library's AI, SP and VI objects, vram 0x801CE2F0-0x801CF410.
+// Every name below was read out of the ROM's own behaviour (register block
+// touched, constants, call shape) and then checked against the reference
+// decompilations' file and function names; where the two disagree the ROM wins
+// and the disagreement is recorded in glover.yaml beside the carve.
+osAiGetLength = 0x801CE2F0; // io/aigetlen.c -- reads AI_LEN_REG
+osAiSetFrequency = 0x801CE300; // io/aisetfreq.c -- writes AI_CONTROL/DACRATE/BITRATE
+osAiSetNextBuffer = 0x801CE430; // io/aisetnextbuf.c -- the 0x2000 hardware workaround
+__osAiDeviceBusy = 0x801CE4D0; // io/ai.c -- AI_STATUS_REG sign bit, its own object here
+osSpTaskLoad = 0x801CE4F0; // io/sptask.c
+osSpTaskStartGo = 0x801CE6FC; // io/sptask.c -- __osSpSetStatus(0x125)
+__osSpSetStatus = 0x801CE750; // io/spsetstat.c
+__osSpSetPc = 0x801CE760; // io/spsetpc.c -- refuses unless SP_STATUS_HALT
+osSpTaskYield = 0x801CE890; // io/sptaskyield.c -- __osSpSetStatus(SP_SET_SIG0)
+__osSpGetStatus = 0x801CE900; // io/spgetstat.c
+osViGetCurrentFramebuffer = 0x801CE910; // io/vigetcurrframebuf.c
+__osViInit = 0x801CE950; // io/vi.c -- also owns __osViCurr/__osViNext
+osViGetNextFramebuffer = 0x801CEA60; // io/vigetnextframebuf.c
+osCreateViManager = 0x801CEAA0; // io/vimgr.c
+viMgrMain = 0x801CEC38; // io/vimgr.c -- the VI manager thread entry
+osGetThreadPri = 0x801CEDD0; // os/getthreadpri.c
+__osViGetCurrentContext = 0x801CEDF0; // io/vigetcurrcontext.c
+osViSetEvent = 0x801CEE00; // io/visetevent.c
+osViSetMode = 0x801CEE60; // io/visetmode.c
+osViSetSpecialFeatures = 0x801CEEB0; // io/visetspecial.c
+osViSetYScale = 0x801CF020; // io/visetyscale.c
+osViSwapBuffer = 0x801CF070; // io/viswapbuf.c
+__osViSwapContext = 0x801CF0C0; // io/viswapcontext.c
+osViBlack = 0x801CF3B0; // io/viblack.c
+// The two VI context pointers vi.c defines, in .data. 0x801F4760 is the one
+// __osViGetCurrentContext returns outright, which is what tells them apart.
+__osViCurr = 0x801F4760;
+__osViNext = 0x801F4764;
+// OS internals these objects call. All three are hand-written assembly:
+// __osDisableInt/__osRestoreInt are mfc0/mtc0 on the status register, and
+// __osProbeTLB drives tlbp/tlbr directly.
+__osDisableInt = 0x801C6F70;
+__osRestoreInt = 0x801C6F90;
+__osProbeTLB = 0x801C7DF0; // os/probetlb -- called only by osVirtualToPhysical
+__osRunningThread = 0x801F4400; // written by __osDispatchThread and __osEnqueueAndYield

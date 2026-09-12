@@ -360,7 +360,7 @@ extern void func_801802E0(void);
 extern void func_8017F25C(void *arg0, s32 arg1, u8 arg2);
 extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
 extern void *func_8017F698(void *arg0);
-extern void func_801CEEB0(s32 arg0);
+extern void osViSetSpecialFeatures(s32 arg0);
 extern void func_8013FC38(void *arg0, s32 arg1);
 extern void func_80139C40(void);
 extern void func_8011FD80(void);
@@ -1519,7 +1519,7 @@ void func_8013EB18(void *arg0) {
     func_8017F9A4(&D_801FFE60, &D_802008F8, &D_80258EE0);
     D_80201020 = func_8017F698(&D_801FFE60);
     D_802586E0 = 2;
-    func_801CEEB0(0x66);
+    osViSetSpecialFeatures(0x66);
     func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
 
     D_80202244 = D_8025D0F0;

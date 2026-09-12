@@ -18,6 +18,26 @@
 #define PI_STATUS_DMA_BUSY   0x1
 #define PI_STATUS_IO_BUSY    0x2
 
+/* The SP control block. SP_STATUS_REG's halt bit is the one __osSpSetPc
+ * refuses on; the 0x1C triple __osSpDeviceBusy masks is DMA_BUSY | DMA_FULL |
+ * IO_FULL. SP_PC_REG lives in its own 0x04080000 block, which is why the ROM
+ * reaches it with a bare lui: its low halfword is zero. */
+#define SP_STATUS_REG        0x04040010
+#define SP_PC_REG            0x04080000
+
+#define SP_STATUS_HALT       0x0001
+
+/* The audio interface. Every one of these five is an address some object in
+ * src/libultra/io touches: osAiGetLength reads LEN, __osAiDeviceBusy reads
+ * STATUS, osAiSetNextBuffer writes DRAM_ADDR and LEN, and osAiSetFrequency
+ * writes CONTROL, DACRATE and BITRATE. */
+#define AI_DRAM_ADDR_REG     0x04500000
+#define AI_LEN_REG           0x04500004
+#define AI_CONTROL_REG       0x04500008
+#define AI_STATUS_REG        0x0450000C
+#define AI_DACRATE_REG       0x04500010
+#define AI_BITRATE_REG       0x04500014
+
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
