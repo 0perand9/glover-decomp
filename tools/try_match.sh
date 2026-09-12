@@ -131,6 +131,36 @@ if os.environ.get('SEGSCORE'):
         bar = '' if m == tlen else '   *'
         print(f"  {si:3d}  {vram+a*4:08X}  {tlen:6d}  {m:7d}  {flag}{bar}")
     print(f"\n  {tot}/{tn} segment-aligned")
+
+    # Segmenting at jal does nothing for a function with no internal calls --
+    # it degenerates to one segment and a single missing instruction still
+    # wrecks the number (func_801C984C: 1/53, one insn short). So also do a
+    # proper LCS alignment, which is independent of calls and localises the
+    # edits. This is what a hand count approximates when someone reports
+    # "52/53" for a candidate the harness scores at 1.
+    def eq(wi, gi):
+        wv = struct.unpack('>I', want[wi*4:wi*4+4])[0]
+        gv = struct.unpack('>I', got[gi*4:gi*4+4])[0]
+        if wv == gv:
+            return True
+        if gi*4 in relocs:
+            if (wv >> 26) in (2, 3):
+                return (gv >> 26) == (wv >> 26)
+            return (wv >> 16) == (gv >> 16)
+        return False
+    prev = [0]*(n+1)
+    for i in range(1, tn+1):
+        cur = [0]*(n+1)
+        for j in range(1, n+1):
+            cur[j] = prev[j-1]+1 if eq(i-1, j-1) else max(prev[j], cur[j-1])
+        prev = cur
+    print(f"  {prev[n]}/{tn} LCS-aligned   (call-independent; survives a length error)")
+    if prev[n] > ok:
+        print(f"  The whole-function score above ({ok}) is depressed by "
+              f"{prev[n]-ok} words of pure misalignment.")
+        print("  Fix the length first -- until then the flat score measures "
+              "where the first")
+        print("  length error is, not how close the source is.")
     print("  The per-segment column is the actionable part: it says WHERE the")
     print("  work is. Treat the total as method-dependent -- how you bound a")
     print("  segment and align inside it changes it by a lot -- and do not")
