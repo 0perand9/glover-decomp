@@ -609,7 +609,49 @@ segments:
       # as the lower seam, whose padding stays in main1b.
       - [0x046674, asm, main1b2]
       - [0x046680, c, code_80145680]
+      # main2 is now ONLY the 12-byte SN object record "03012600 00000200
+      # 00000000" at vram 0x80146FF4, which pads code_80145680's object up to
+      # the 16-byte boundary at 0x80147000. Its own asm segment because splat
+      # silently DROPS a trailing data symbol at the end of a `c` segment.
       - [0x047FF4, asm, main2]
+      # RUN 22'S OBJECT, WHOLE: [0x80147000, 0x8014A5C0), 57 functions -- the
+      # vector/matrix/quaternion maths layer. 13772 bytes that had no TU.
+      #
+      # THE RCSID PARTITION IS DECISIVE AND SAYS "ONE OBJECT". Every %hi/%lo
+      # pair in .text 0x80146FF4-0x8014A5C0, parsed from the ROM and matched
+      # only within three instructions, lands in rodata run 22 (pair
+      # 0x80106160, literals 0x80106184..0x80106430) and in NO other run --
+      # 168 references, zero exceptions. Run 21 (pair 0x801060F0) is
+      # referenced only from 0x8014570C..0x80146A60, i.e. entirely inside
+      # code_80145680 below; run 23 (pair 0x80106440) only from func_8014A5C0
+      # upwards. So this text owns exactly one run and there is nothing left
+      # over on either side.
+      #
+      # THE HEAD is FILL-proved: func_80146CC8's jr $ra is at 0x80146FEC, its
+      # delay slot at 0x80146FF0, and the twelve non-zero bytes above it pad
+      # up to 0x80147000. check_boundaries.py: FILL, proof.
+      #
+      # THE TAIL is the already-derived head of code_8014A5C0 (run 23). This
+      # object ends FLUSH at it -- func_8014A50C's jr $ra is at 0x8014A5B8 and
+      # 0x8014A5C0 is `addiu $sp,$sp,-0x30`, a prologue, with no fill between.
+      # The seam is not newly claimed here; it was already declared and
+      # derived from run 23's closure plus the "oo la la\n" shared literal.
+      #
+      # NO SPLAT MIS-SPLIT: the object is -O2 (not one `addu $fp,$sp,$zero` in
+      # the whole range, versus 13 in code_801425D0's object two objects
+      # below), so the -O0 loop-epilogue trap does not apply. All 57 labels
+      # spimdisasm emits are real function starts: each is preceded by
+      # jr $ra + delay slot, and every one whose first basic block lacks a
+      # jr $ra is the target of a jal. No symbol_addrs.txt entry is needed.
+      #
+      # RODATA: run 22, ROM 0x7160..0x7440, deliberately NOT claimed -- it
+      # still sits in main_rdata2a1. Claim it when someone needs an object's
+      # pooled literal to match a function here (the func_801877C0 case,
+      # 818 -> 825 the moment ownership landed). Note the run is large and the
+      # object contains switches, so per notes/MAIN_CARVE.md the run's real
+      # head is further back than the pair by the size of its jump tables --
+      # check that before cutting.
+      - [0x048000, c, code_80147000]
       # HUD / sprite-and-bank cluster, 37 functions (vram 0x8014A5C0-0x8014F3F4).
       # Boundary derived, not guessed: each source file in this ROM emits an
       # unreferenced 12-byte build stamp followed by two "$Revision: N.NN $"

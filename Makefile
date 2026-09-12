@@ -205,6 +205,13 @@ build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # unfilled, so gas must still not swap branches.
 build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 22's object, [0x80147000, 0x8014A5C0) -- the vector/matrix/quaternion
+# maths layer. -O2, measured for this object rather than inherited: there is
+# not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) anywhere
+# in the range, against 13 of them in code_801425D0's object two objects
+# below. Assembler at -O1 as for every game TU.
+build/src/code_80147000.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop
 # counter and the SceneObj pointer in $s0/$s1 across two calls, builds no $fp
