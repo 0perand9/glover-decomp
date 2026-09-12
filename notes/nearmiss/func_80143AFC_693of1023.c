@@ -1,4 +1,4 @@
-/* SESSION 4 BASE -- func_80143AFC, 685/1023 whole-function, 915/1023
+/* SESSION 4 BASE -- func_80143AFC, 693/1023 whole-function, 925/1023
  * segment-aligned (session 3 left 611 / 786).  Per-site block-scoped `Gfx *`
  * locals, i.e. the session-3 "blockscoped" shape, which is the length-correct
  * one; its header note follows below.  Read the SEGMENT table, not the
@@ -7,7 +7,7 @@
  * aggregate understates everything after segment 13.
  *
  *   nix-shell shell.nix --run "SEGSCORE=1 bash tools/try_match.sh \
- *     notes/nearmiss/func_80143AFC_685of1023.c func_80143AFC '-O2 -G0'"
+ *     notes/nearmiss/func_80143AFC_693of1023.c func_80143AFC '-O2 -G0'"
  *
  * ====================================================================
  * SESSION 4 FINDING 1 -- `abs()`, and why it is worth 63 words.
@@ -122,12 +122,27 @@
  * 4 differ only because pos.z's store reuses pz's register while pos.x's and
  * pos.y's stores use scratch.
  *
+ * ====================================================================
+ * SESSION 4 FINDING 4 -- func_8017DBA0 takes an argument.
+ * ====================================================================
+ * Segments 2, 4 and 18 are now EXACT.  Their 10 words were the guide's
+ * "lone $v1-for-$a0 diff means a call argument was lost" pattern, in its
+ * purest form: at all three sites the ROM has the tested flag in $a0 and then
+ * `jal func_8017DBA0` with a `nop` delay slot -- no argument setup, because
+ * the value is already in the argument register.  The prototype was recovered
+ * as `void` by two previous sessions; the real one is already written down in
+ * ALREADY-MATCHING code, src/code_80181A40.c:303,
+ *     extern Plat *func_8017DBA0(s16 arg0);
+ * and called with an argument at two sites there.  The calls here are
+ *     func_801488C0(func_8017DBA0(m->unk3C->unk21) + 0x11C, ...)   (x2)
+ *     part = (Part *)func_8017DBA0(m->unk3C->unk20);
+ * i.e. each site passes the very field it just tested, which reads like a
+ * platform lookup by id.  Once the argument exists, the copy preference puts
+ * the flag pseudo in $a0 and the pointer follows.
+ * Worth doing before any register grinding: grep the whole tree for every
+ * callee's prototype, not just the current TU.
+ *
  * Also still differing:
- *   seg 2 / seg 4 / seg 18, 10 words: `m->unk3C` wants $a0 where we give
- *     $v0, at all three `if (m->unk3C != NULL && m->unk3C->unk21 != 0)` sites
- *     (the ROM reuses $a0 for the `lbu` too).  Both are short-lived
- *     quantities that local-alloc should give the lowest free register to,
- *     and nothing obvious occupies $v0/$v1 there -- unexamined.
  *   seg 10 is now EXACT (86/86).  Its 4 words were the same pattern as the
  *     interpolation: the display-list alpha is two statements,
  *         frac = (f32)D_801EC87A / 100.0f;
@@ -357,7 +372,7 @@ extern void  func_80147704(Key *a, Key *b, f32 t, Vec4f *out);
 extern void  func_801C5300(u8 *a, void *b);
 extern void  func_801C565C(u8 *m, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 extern void  func_801488C0(u8 *a, u8 *b, Vec4f *q);
-extern u8   *func_8017DBA0(void);
+extern u8   *func_8017DBA0(s16 id);
 extern void  func_8013A874(void);
 extern void  func_80153588(Mdl *m);
 extern void  func_801528E0(Mdl *m);
@@ -518,12 +533,12 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
             func_80147704(&m->rot[i1], &m->rot[i0], frac, &q);
             func_801484F0(&q, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                func_801488C0(func_8017DBA0() + 0x11C, (u8 *)D_80269F38 + 0x9C, &q);
+                func_801488C0(func_8017DBA0(m->unk3C->unk21) + 0x11C, (u8 *)D_80269F38 + 0x9C, &q);
             }
         } else {
             func_801484F0((Vec4f *)m->rot, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                func_801488C0(func_8017DBA0() + 0x11C, (u8 *)D_80269F38 + 0x9C, (Vec4f *)m->rot);
+                func_801488C0(func_8017DBA0(m->unk3C->unk21) + 0x11C, (u8 *)D_80269F38 + 0x9C, (Vec4f *)m->rot);
             }
         }
 
@@ -663,7 +678,7 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
         m->unk3C->unk0C = m->unk3C->cur;
         m->unk3C->cur = pos;
         if (m->unk3C->unk20 != 0) {
-            part = (Part *)func_8017DBA0();
+            part = (Part *)func_8017DBA0(m->unk3C->unk20);
             part->unkB4 = pos;
         }
     }
