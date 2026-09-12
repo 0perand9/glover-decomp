@@ -82,6 +82,60 @@ for i in range(n):
     tag='  ' if w==g else ('~r' if reloc else '!!')
     print(f"  {tag} {va:08X}  {w:08X}  {g:08X}   {dis(w):32s} | {dis(g)}")
 print(f"\n{ok}/{tn} words match" + ("   *** FULL MATCH (modulo relocs) ***" if ok==tn and n==tn else ""))
+
+# Segment-aligned scoring. A whole-function score is dominated by alignment:
+# one missing instruction shifts every later word and the tail reads as garbage,
+# so the number stops measuring how close the source is and starts measuring
+# where the first length error happens. That has mis-ranked work twice -- one
+# function read 5/148 when an alignment-aware count put it at 133, and another
+# looked ~310 words better than it was, which sent an agent at the wrong region
+# first.
+#
+# Splitting both streams at every jal bounds the damage: a length error inside
+# one call-to-call segment cannot propagate past it. Per-segment numbers tell
+# you WHERE the work is. Enabled with SEGSCORE=1; off by default so the normal
+# output is unchanged.
+if os.environ.get('SEGSCORE'):
+    def segs(buf, count):
+        out, start = [], 0
+        for k in range(count):
+            w = struct.unpack('>I', buf[k*4:k*4+4])[0]
+            if (w >> 26) == 3:            # jal ends a segment (after its delay slot)
+                out.append((start, min(k+2, count)))
+                start = min(k+2, count)
+        if start < count:
+            out.append((start, count))
+        return out
+    ws, gs = segs(want, tn), segs(got, n)
+    print(f"\n  segment-aligned ({len(ws)} target segments, {len(gs)} built)")
+    print("  seg  vram      target  matched  deficit")
+    tot = 0
+    for si, (a, b) in enumerate(ws):
+        tlen = b - a
+        if si < len(gs):
+            ga, gb = gs[si]
+            glen = gb - ga
+            m = 0
+            for k in range(min(tlen, glen)):
+                wv = struct.unpack('>I', want[(a+k)*4:(a+k)*4+4])[0]
+                gv = struct.unpack('>I', got[(ga+k)*4:(ga+k)*4+4])[0]
+                if wv == gv:
+                    m += 1
+                elif (ga+k)*4 in relocs:
+                    m += 1 if ((wv >> 26) in (2, 3) and (gv >> 26) == (wv >> 26)) \
+                           or ((wv >> 16) == (gv >> 16)) else 0
+        else:
+            glen, m = 0, 0
+        tot += m
+        flag = '' if glen == tlen else f'  <-- {glen-tlen:+d} insn'
+        bar = '' if m == tlen else '   *'
+        print(f"  {si:3d}  {vram+a*4:08X}  {tlen:6d}  {m:7d}  {flag}{bar}")
+    print(f"\n  {tot}/{tn} segment-aligned")
+    print("  The per-segment column is the actionable part: it says WHERE the")
+    print("  work is. Treat the total as method-dependent -- how you bound a")
+    print("  segment and align inside it changes it by a lot -- and do not")
+    print("  quote it as a score. Segments flagged with an insn delta hold a")
+    print("  length error; segments marked * differ without one.")
 PY
 
 # --- link check -------------------------------------------------------------
