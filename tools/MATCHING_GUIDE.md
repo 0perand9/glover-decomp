@@ -247,6 +247,12 @@ reload the base each time.
 classes of diff.** `cc1 -da` writes one file per pass beside the input. The
 three that pay for themselves:
 
+- **sched1 runs backwards.** `priority()` is depth *from the block start* with
+  `cost - 1`, so unit-latency insns all get priority 1 and do not move; ties go
+  to `INSN_LUID`. And `local-alloc.c`'s `qty_compare` has **no** tie-break,
+  unlike `global.c`'s `allocno_compare` which falls back to allocno number
+  (= declaration order); `find_free_reg` pass 0 can only reuse an
+  already-used hard register, so pass 1 takes the lowest free one.
 - `.lreg` gives every pseudo as `Register N used R times across L insns`, which
   is exactly the input to local/global-alloc's priority
   `floor_log2(R) * R * size / L`. When two quantities compete for a register,
@@ -634,6 +640,35 @@ admissible C. Reusable probes: `notes/nearmiss/probe_reorg_delay_slot{,2}.py`.
 `;; Register N in M.`, with `$f0 = 32`, `$f2 = 34`, `$f4 = 36`, `$f6 = 38`.
 So an FP register question is a two-line lookup rather than a derivation from
 the priority formula — look for the assignment before computing anything.
+
+**A construct that *assembles* to a branch need not *be* a branch in the
+RTL.** `abs()` is `BUILT_IN_ABS` → `abs:SI` → mips.md's `abssi2`, a **single**
+insn of type `multi` whose template is literally
+`bltzl %1,1f; subu %0,$0,%0; 1:`. The hand-written `if (dt < 0) dt = -dt;`
+emits the same two instructions but is a real `jump_insn` plus `negsi2`, which
+**terminates the basic block**. On `func_80143AFC` that one difference
+controlled 68 words: with the block split, a numerator could never share a
+block with its subtraction, and three sessions read the resulting schedule as a
+tie-break problem. **When a schedule diff will not move however you arrange the
+statements, check whether the ROM's sequence is one mips.md `multi` template
+rather than two insns.** Grep `mips.md` for the mnemonic pair.
+
+Note this cuts against an earlier entry in this file which says `abs()` always
+costs a copy and the ROM's in-place negate is explicit source. Both are true
+and they are about different things: `expand_abs` does allocate a fresh pseudo
+when the target appears in the operand, so the *copy* is real — but the
+`bltzl`/`negu` pair itself is one insn either way, and it is the block
+structure, not the copy, that decides the surrounding schedule.
+
+**Check the byte-exact siblings in the same TU for the same computation before
+inventing a spelling.** `func_80145298` had `func_80143AFC`'s interpolation
+idiom, character for character, and had been byte-exact for two sessions while
+three agents searched for it. Grep the TU for the ROM's constants and for the
+callee names before writing anything.
+
+**Grep the whole tree for a callee's prototype before grinding on registers.**
+Ten words of `func_80143AFC` were a lost argument whose correct prototype was
+already written down in a different source file.
 
 ### More expression-level levers
 
