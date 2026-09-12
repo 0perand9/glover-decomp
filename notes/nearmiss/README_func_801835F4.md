@@ -1,15 +1,22 @@
-# `func_801835F4` — 1125/1160 instructions correct, four cse-merge sites short
+# `func_801835F4` — LCS 1131/1160, four cse-merge sites and one delay slot short
 
 > **Renamed since this was written.** The TU was split at `0x80182090`;
 > this function now lives in `src/code_80182090.c` and its asm under
 > `asm/nonmatchings/code_80182090/`. Paths below that still say
 > `code_80181A40` are historical.
 
-`src/code_80181A40.c`, `-O2 -G0`, 1160 instructions (0x1220 bytes). The
-largest remaining function in the project. Candidate:
-`func_801835F4_1125of1160_aligned.c` (all-admissible), plus
-`func_801835F4_1131of1160_shared_const_VARIANT.c` which scores 6 higher by a
-means whose admissibility needs a ruling -- see "Second session" below.
+`src/code_80182090.c`, `-O2 -G0`, 1160 instructions (0x1220 bytes). The
+largest remaining function in the project. **Current candidate:
+`func_801835F4_1131of1160.c`** -- its `u8 alpha = 0xFF` has since been ruled
+admissible (see HANDOFF.md's rulings), so it is the one to build on.
+`func_801835F4_1125of1160_aligned.c` is the earlier, six-words-worse one.
+
+Measure it with the alignment-aware score, never the flat one:
+
+    SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801835F4_1131of1160.c \
+        func_801835F4 '-O2 -G0'
+
+which reports flat 340/1160 and **LCS 1131/1160** at 1161 instructions.
 
 `tools/try_match.sh` reports **47/1160**, which is misleading: the positional
 score collapses because the earliest of six ±1-word shifts is at instruction
@@ -279,21 +286,161 @@ What that leaves, stated plainly so the next person does not re-derive it:
   function byte-exact, so there is nothing to gain by guessing and a real
   precedent to lose.
 
-## Also still open: one word at `80183898`
+## Also still open: three words at `80183894`-`801838A0`
 
-ROM fills the `bnez` delay slot with `addiu $v0,$zero,0x1F` and uses a plain
-`beq`; we emit `nop`, then the `lh`, then `beql`. GNU `as` under `.set
-reorder` only fills a branch's slot from the *preceding* instruction, and that
-is the `lbu` feeding the branch, so it inserts the `nop`. cc1's own `reorg`
-declined the slot because the first instruction of the fall-through thread is
-`lh $v1,0x18($s0)` -- a MEM read, so `may_trap_p`, which reorg will not
-execute speculatively without annulling. The ROM's fall-through begins with
-the non-trapping `addiu 0x1F` instead, so reorg took it.
+> **The second session's diagnosis of this site was wrong** and is corrected
+> below. It said `reorg` declines the slot "because the first instruction of
+> the fall-through thread is `may_trap_p`". `reorg` does no such thing: it
+> *scans past* a trapping insn in a thread it owns and takes the next eligible
+> one. See the micro test.
 
-So this reduces to generation order inside a three-instruction block: `lh`,
-`li 0x1F`, `beq`. Expand emits the comparison's left operand first and `fold`
-canonicalises the constant to the right, so the load is always first
-(`0x1F == tip->unk18` produces byte-identical output -- measured). sched1
-then *prefers* the load first anyway, since its longer latency gives it the
-higher priority to the block end. Nesting the two `if`s instead of `&&` also
-produces byte-identical output. No lever found.
+ROM, at the second `D_801EAA55` test in case `0xBB`:
+
+    bnez  $v0, .L801838A8
+     addiu $v0, $zero, 0x1F      <- slot, from the fall-through thread
+    lh    $v1, 0x18($s0)
+    beq   $v1, $v0, <epilogue>
+     addiu $v0, $zero, 0x1       <- slot, non-annulled
+
+Ours emits an unfilled `bnez` (so GNU `as` inserts a `nop`, which is the whole
+`+1` length error), then `lh`, then `li 0x1F`, then **`beql`**. Three words.
+
+### The micro test that corrects the diagnosis
+
+    typedef struct S { short f; int g; } S;
+    extern unsigned char G[];
+    extern int h(S *);
+    int t(S *p, int i) {
+        h(p);
+        if (G[i] == 0) { if (p->f == 0x1F) return 1; }
+        h(p);  p->g = 5;  return 2;
+    }
+
+`cc1-sn0001 -O2 -G0` gives **exactly the ROM's shape** -- `bne` with `li 31`
+in the slot, then the `lh`, then a plain `beq` with `li 1` in its slot. The
+leading `h(p)` only exists to consume the one movable insn before the branch,
+so that the backward scan of `fill_simple_delay_slots` finds nothing and the
+eager fill is forced to use the fall-through thread. Without it the slot is
+filled with a `move` from before the branch (still correct behaviour, wrong
+control).
+
+So the source shape here is **right**, and `fill_slots_from_thread`'s loop
+condition is `(! lose || own_thread)`: once it owns the thread -- which it
+always does for a fall-through with `allow_fallthrough` -- a losing insn sets
+`lose` and updates `set`/`needed`, and the scan **continues**. The `lh` loses
+on `may_trap_p`; the `li 0x1F` two insns later wins. That is a general result
+worth keeping: *a trapping first insn does not end the search, it only costs
+that one insn.*
+
+### What actually causes it
+
+`beql` means `must_annul` was set, and on MIPS `define_delay` supplies only
+the annul-if-false slot (`branch_likely`), so `ANNUL_IFTRUE_SLOTS` is
+undefined and an annulled fill can only come from a *target* thread. Both
+words therefore come from one fact: at the merge label, the value in `$v0` is
+not provably dead, so neither the `li 0x1F` nor the `li 1` can be taken
+non-annulled.
+
+Three experiments, each a single recompile of the 1131 candidate:
+
+1. **It is not any of the four address-hoist sites.** De-merging all four at
+   once (two private `sp38` arrays, and `D_801EFCC0`/`D_801ED400` spelled as
+   second symbols) still leaves the slot unfilled and the branch `beql`. So
+   this word is independent of them and will not fall out when they do.
+2. **It is the `for` loop in case `0x99`.** Truncating the function after each
+   case in turn: every cut through case `0x99` fills the slot, the whole
+   function does not. Narrowed to lines `for (sp58 = 0; sp58 < sp28[0];
+   sp58++) { bd->unk08 = bd->unk08->next; }`. Deleting just those three lines
+   fills the slot.
+3. **It is the loop, not the insns.** Replacing the loop with the same
+   statements straight-line (`sp58 = 0; bd->unk08 = bd->unk08->next; sp58 =
+   sp58 + 1;`) also fills the slot. So it is the back edge -- loop-depth
+   weighting of `REG_N_REFS`, hence allocation, hence what `mark_target_live_regs`
+   maps as live at the merge label -- not code size or register count.
+
+The loop is required: our case `0x99` is byte-correct against the ROM
+(`8018478C`-`801847D4`) apart from one branch target, so the ROM has the same
+loop and still fills the slot. The perturbation must therefore come from
+somewhere else in the function that is still wrong, and the only things still
+wrong are the four sites -- but experiment 1 rules out their *direct* effect,
+so if there is a path it is through allocation pressure rather than through
+the sites themselves.
+
+Nine source variations swept, all still unfilled: `alpha` as `s32`, `alpha`
+initialised at its declaration, `alpha` declared first, nested `if`s instead
+of `&&`, `tip->unk2C` stored before `tip->unk99 |= 1`, `sp58` as `s16`, the
+loop as a `while`, plus the previous session's Yoda spelling. **No lever
+found.** Reproducing the perturbation in a micro test also failed (the same
+function shape plus an unrelated loop still fills the slot), so it needs the
+full function's register pressure.
+
+---
+
+# Third session: the complete 29-word inventory, and two exclusions made final
+
+Nothing moved: the candidate is still `func_801835F4_1131of1160.c` at
+flat 340/1160, LCS 1131/1160, 1161 instructions against 1160.
+
+An LCS-aligned word-by-word diff of the whole function accounts for all 29:
+
+| words | where | cause |
+|---|---|---|
+| 12 | `801836AC`, `801836F4`, `80183A68`, `80183A8C`-`80183AA8`, `80183C98`, `80183D20`, `801841C8`, `801841E8` | the four address-hoist sites |
+| 6 | `80183A94`-`80183AA8` | the struct copy's schedule and registers, a *consequence* of site 3 |
+| 6 | `80183668`, `80183690`, `80183770`, `80183A5C`, `80183C78`, `801841BC` | branch **offsets** only -- they self-correct the moment the lengths are right |
+| 3 | `80183894`-`801838A0` | the delay slot above |
+| 2 | `801836F0`, `801847A8` | cross-jumping picked a different `return 1` tail |
+
+The last row is new and worth recording. Two branches -- case `0xBE`'s early
+return and case `0x99`'s loop-entry guard -- need a `j <epilogue>; addiu
+$v0,1` block to jump to. The ROM sends both to case `1`'s tail at `80183A54`;
+we send both to case `0xBB`'s at `$L76`, 71 words earlier, and case `0xBB`'s
+tail is unreferenced in the ROM. Both blocks are identical two-insn tails, so
+this is jump.c's cross-jump representative, chosen off the `jump_chain` list
+rather than by source order. Making case `0xBB`'s tail unmergeable (returning
+a different value) does move the choice but does **not** fix the delay slot,
+so the two are independent.
+
+## Sites 1 and 2 (`&sp38`) are now excluded by direct measurement
+
+The second session argued this from the sources. It reproduces in four lines:
+
+    void t(void) {
+        short a[8];
+        float b[3];
+        cp(a, P, 16);  cp(b, P, 12);
+        use(a[0], b, a[1]);  use(a[2], a, a[3]);
+    }
+
+`cc1-sn0001 -O2 -G0` gives, for the **first** BLK local, two independent
+`addu $4,$sp,16` / `addu $5,$sp,16`; for the **second**, one `addu $16,$sp,32`
+and two `move`s off it. That is exactly the ROM-versus-ours difference at both
+`&sp38` sites, and the reason is `force_reg` returning its argument unchanged
+when it is already a REG: the first BLK local's address *is*
+`virtual_stack_vars_rtx`, every later one's is a `PLUS` that gets a pseudo,
+which cse then merges.
+
+The ROM's frame pins which is which and leaves no freedom: `args = 0x28` (two
+ten-argument calls) puts the vars area at `$sp+0x28`; the `lh 0x28($sp)` …
+`lh 0x36($sp)` reads make the 16-byte `s16[8]` the local at offset 0; so the
+12-byte object is at offset 16 and its address is unavoidably a pseudo.
+**These two sites cannot be reached from C**, and because they cannot, an
+alias for sites 3/4 could not make the function byte-exact either -- which is
+why that alias still must not be invented.
+
+## Site 4 re-read: the ROM does merge, just into two groups
+
+Worth stating precisely, because it narrows what an explanation would have to
+look like. At `80183D20` the ROM materialises `&D_801ED400` into `$s0` and
+then uses it **five** times (`$s0`, `$s0+1`, `$s0+2` as the three arguments to
+`func_80181DC8`, then `lwl/lwr 0($s0)` for the struct copy). So cse merged that
+group. What it did *not* do is merge that group with the `la $a0,D_801ED400`
+of the second `func_801D211C` a few insns earlier, in the same straight-line
+block. Site 3 has the same signature. So the ROM is not "not merging"; it is
+merging two references that our build merges into a third. Any explanation has
+to separate the memcpy destination from the later base while leaving the later
+base's own uses merged -- which is what two symbols at one address would do,
+and nothing else tried does.
+
+The `lwl/lwr` pair at `80183D4C` also confirms the `Fog` object is byte-aligned
+(all `u8` fields), which our candidate already reproduces.

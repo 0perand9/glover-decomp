@@ -41,7 +41,16 @@ score is only a lower bound.
 - **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
 - **`func_8014B110`** — blocker SOLVED: D_8028DA38 is ListB D_8028D9C0 + 0x78, type Gfx *. Also needs the FP pool literals (1024.0f/2.0f, not extern f32)
 - **`func_80181DC8`** — NOT a combine tie: a register-COUNT difference, ROM's local-alloc commits four FP regs per channel block where ours commits two plus global-alloc's
-- **`func_801835F4`** — four address-hoist sites left; two closed. Site 5's last word is a bnez delay slot reorg declines because the fall-through's first insn is may_trap_p
+- **`func_801835F4`** — the 29 words are now fully itemised: 18 from the four
+  address-hoist sites, 6 pure branch-offset shifts that self-correct once the
+  lengths are right, 3 the `bnez` delay slot at `80183894`, 2 a cross-jump
+  representative. **Sites 1 and 2 (`&sp38`) are excluded by measurement** — a
+  four-line micro test shows the first BLK local's address is never a pseudo
+  and every later one's is, and the ROM's frame leaves no other layout. Since
+  an alias cannot help those, it cannot make the function byte-exact, so the
+  alias idea for sites 3/4 stays unbuilt. The delay slot is **not** caused by
+  the four sites (measured) and **is** perturbed by the `for` loop in case
+  `0x99` (measured); no lever found in nine variations
 
 ## Closed — do not attempt
 
