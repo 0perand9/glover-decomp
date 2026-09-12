@@ -252,7 +252,9 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     Bd *bd;
     s16 *hdr;
     s16 n;
+    s16 m;
     Fog *fog;
+    u8 alpha;
 
     if (arg0 == 0xBD) {
         func_801D211C(sp28, *pp, 6);
@@ -302,7 +304,8 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         tip->unk08.z = sp50;
         tip->unkB0 = func_80147000(100);
         tip->unk99 |= 1;
-        tip->unk2C = 0xFF;
+        alpha = 0xFF;
+        tip->unk2C = alpha;
         if (D_801EAA55[D_801EAB24 * 0x1C] == 0 && tip->unk18 == 0x1F) {
             return 1;
         }
@@ -310,7 +313,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         tip->unk80 = D_802AA798;
         tip->unk84 = tip->unk08;
         tip->unk90 = tip->unk92 = 0x2C;
-        tip->unk95 = tip->unk96 = tip->unk97 = tip->unk98 = 0xFF;
+        tip->unk95 = tip->unk96 = tip->unk97 = tip->unk98 = alpha;
         tip->unk9A = -tip->unk80->unk0C / 2;
         tip->unk9B = -tip->unk80->unk0E / 2;
         func_8014AC1C(tip->unk78, 0);
@@ -408,9 +411,9 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             ch->unk3C->unk04 = 0.0f;
             ch->unk3C->unk08 = 100.0f;
         } else {
-            n = D_80297C20;
-            D_80297C20 = n + 1;
-            ch->unk3C = &D_801E76B0[n];
+            m = D_80297C20;
+            D_80297C20 = m + 1;
+            ch->unk3C = &D_801E76B0[m];
             ch->unk3C->unk00 = 0.0f;
             ch->unk3C->unk04 = 0.0f;
             ch->unk3C->unk08 = 0.0f;

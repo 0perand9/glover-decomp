@@ -155,3 +155,133 @@ instruction order, so no scheduling is involved here at all.
 Same intractable class as the `$v0`/`$v1` tie in `func_80144F0C`: the
 instruction multiset, order and integer registers are all correct and only
 the float register assignment differs.
+
+---
+
+# Second session: still 103/127, but the diagnosis was wrong in one load-bearing way
+
+No score improvement. The reason is worth recording, because the previous
+diagnosis ("one local-alloc combine tie at the `sub.s`") sent the search at
+the wrong target, and three measurements now rule that framing out.
+
+## The ROM does not have one shared `f32 t`
+
+Read the ROM's three channels side by side and the float temp is **not in the
+same register in all three**:
+
+| | channel 1 (0.086, divide) | channel 2 (0.04, multiply) | channel 3 (0.06, divide) |
+|---|---|---|---|
+| the float temp `t` | `mtc1 $v0,$f4` | `mtc1 $v0,$f2` | `mtc1 $v0,$f4` |
+| the `1/255` -> product -> difference chain | `$f6` | `$f6` | `$f6` |
+| the `1.0f` and the double accumulator | `$f0` | `$f0` | `$f0` |
+| the pooled double constant | `$f2`/`$f3` | `$f4`/`$f5` | `$f2`/`$f3` |
+
+A single pseudo gets a single hard register — gcc 2.7 does no live-range
+splitting — so **`t` cannot be one pseudo in the ROM**. The two register sets
+are mutually exclusive: channel 2 puts a *local* DFmode quantity on `$f4`,
+which a global `t` living in `$f4` would conflict with.
+
+That kills the previous reading of the `.greg` dump. `;; 16 regs to allocate:
+78 …` does put our `t` first in global-alloc's priority order and it does take
+`$f4`, which matches channels 1 and 3 — but matching two of three was read as
+matching, and channel 2 was attributed to knock-on. It isn't.
+
+**Three distinct `f32` temps, one per channel, produce byte-identical output**
+(re-measured; the earlier table's "distinct float temps per channel | 103" is
+right but the reason matters): local-alloc only ever commits `$f0` and `$f2`
+in our build, so global-alloc hands all three temps the same first-free
+register, `$f4`. Splitting the variable changes nothing unless something else
+occupies `$f4` in channel 2's block.
+
+## The real invariant is how many FP registers local-alloc commits
+
+`.lreg`'s assignment lines are unambiguous — every block-local FP quantity in
+our build goes to hard reg 32 or 34:
+
+    ;; Register 80 in 34.   ;; Register 81 in 34.   ;; Register 82 in 34.
+    ;; Register 83 in 32.   ;; Register 84 in 32.   ;; Register 85 in 32.
+    ... (no local FP quantity anywhere in the function gets 36 or 38)
+
+and `.greg` closes it:
+
+    ;; Hard regs used:  2 3 4 5 6 7 8 9 29 32 33 34 35 36 67
+
+`38` (`$f6`) is never used — `grep -c 'in 38\.'` over `.lreg` is 0. The ROM
+uses `$f6` in all three channels. So the ROM's local-alloc commits **four** FP
+hard registers per channel block (32, 34, 36, 38) where ours commits **two**
+(32, 34) plus global-alloc's 36. Everything in the 24-word residual follows
+from that one difference, and it is a *register-count* difference, not an
+operand-order difference.
+
+## So it is not a combine at the `sub.s` after all
+
+The previous note argued the ROM combined pseudo 84 (the difference) into 82
+(the product) where `combine_regs` combines it into 83 (the `1.0f`), and that
+C offers no way to write `1.0f - y` with the constant second. That argument
+still holds as far as it goes — MIPS `subsf3` is `(minus op1 op2)`, `fold`
+canonicalises the constant to op1, and op1 always dies — but it is not what
+the ROM needs.
+
+In the ROM there need be **no combine at the `sub.s` at all**. The chain
+quantity `{1/255 const, product}` is allocated `$f6`; it dies at the
+subtraction; and the difference, allocated independently *after* 32/34/36 are
+committed, gets the register the chain has just vacated. `sub.s $f6,$f0,$f6`
+is what independent allocation looks like when only 38 is left, and it is
+indistinguishable from a combine.
+
+The same reframing applies to `cvt.d.s $f4,$f4` in channels 1 and 3, which the
+previous note did not address. `(double)t` sharing `t`'s register cannot be a
+combine, because `t` spans the clamp branch and so is global-allocated, and
+local-alloc never combines into a global quantity. It is again two independent
+allocations landing on 36 because `t` dies at exactly the insn where
+`(double)t` is born, so they do not conflict.
+
+## Newly measured, beyond the 22 shapes already in the table
+
+| shape | score |
+|---|---|
+| divisor named as an `f64` local, `t = t / d` | 78 |
+| `t = (f64)t / (...)` explicit cast | 103 |
+| separate result variable `u` per channel, `t` kept for the input | 86 |
+
+The last one is the informative failure. It is structurally what the ROM looks
+like — `t` dying inside the block at the `cvt.d.s`, a second variable carrying
+the clamped result across the branch — and it makes things *worse* in a
+specific way: the whole result chain moves off `$f4` onto `$f2`
+(`cvt.s.d $f2,$f2`, `c.lt.s $f0,$f2`, `mov.s $f2,$f0`, `trunc.w.s $f0,$f2`),
+breaking eight words that were previously right. So the ROM reuses one
+variable for input and result — the candidate's shape is correct — and the
+`$f6` chain has to come from somewhere other than the variable structure.
+
+## Where a next attempt should look
+
+Not at spellings of the arithmetic: 25 are now measured and the ceiling is
+103. The question is narrower and answerable from `.lreg`:
+
+**what additional block-local FP quantity does the ROM's channel block contain
+that ours does not, such that local-alloc has to reach 38?**
+
+Our channel-1 block has six local FP quantities (the `1/255` chain, the
+`1.0f`, the two pooled doubles, the double accumulator, and the `255.0f`) and
+they two-colour. The ROM's needs four colours.
+
+Two candidates were checked and are *not* it:
+
+* The pooled double constants are two separate quantities per channel, not
+  one; `.lreg` gives each `2 times across 3 insns; 8 bytes`, and the ROM
+  reloads the second one (`lwc1 $f3,B54; lwc1 $f2,B58`) rather than reusing
+  the first, so this matches already.
+* The `2147483648.0f` float->unsigned guard constant is **not** it either.
+  The whole conversion tail (`80181E38`-`80181E6C` in channel 1) is
+  byte-identical in our build, so that quantity's live range already agrees.
+
+Which leaves the conflict graph itself. The `$f6` chain and the `$f4` `t` in
+the ROM overlap the pooled double constant's range, which is what forces four
+colours; in our build the `1.0f`/difference/accumulator all collapse onto
+`$f0` and the chain onto `$f2`, so nothing overlaps three-deep. The lever, if
+there is one, has to *lengthen* the `1/255` chain's live range past the double
+constant's — priority divides by live length, so a longer chain is allocated
+later and gets a higher-numbered register. No source shape found that does it
+without also changing the instruction sequence, but that is the shape of the
+answer, and it is a different search from the 25 arithmetic spellings already
+measured.
