@@ -405,6 +405,47 @@ Itemisation confirmed (4 register + 4 delay slot). New facts:
    `trunc.w.s`/`mfc1`/`sll`/`sra` of `(s16) y`, because `y` is a float and the
    conversion is not live in the common predecessor, whereas `(s16) x` and
    `(s16) dsdx` already are.
+   **Where item 1 stands after reading `jump.c` (re-measured 512/570 flat,
+   542/570 LCS, 567 insns against 570).** `jump_optimize`'s cross-jumping tries
+   a simplejump two ways (`jump.c:1969`): **path 1** is
+   `find_cross_jump (insn, JUMP_LABEL (insn), 1, …)`, which walks backward from
+   the *label*; **path 2**, tried only if path 1 found nothing, iterates
+   `jump_chain[INSN_UID (JUMP_LABEL (insn))]` and calls
+   `find_cross_jump (insn, target, 2, …)`.
+   - **Path 1 is already excluded at the `t` site, and this is the difference
+     from the `s` site.** Walking back from the merge label `0x8014CF58` lands
+     on the *third* arm's single insn `andi $v0,$t0,0xFFFF` (the
+     `else t = ult & 0xFFFF;` case, `0x8014CF54`), which differs from arm 1's
+     `andi $v0,$v0,0xFFFF` in one register, so the very first comparison fails.
+   - **So the whole question is path 2**, which on the face of it must fire:
+     `jump_chain` is built in a full prepass over every insn
+     (`jump.c:209`) so arm 2's `j 0x8014CF58` is already on the chain, the two
+     tails `and $v0,$v0,$v1` / `subu $v0,$t0,$v0` / `andi $v0,$v0,0xFFFF` are
+     register-identical in the ROM, and three matches against `minimum = 2`
+     leaves `minimum < 0`. jump2 runs after reload (`toplev.c:3142`, between
+     sched2 and `dbr_schedule`) so the registers are final and nothing renames
+     afterwards.
+   - **Path 2's one escape hatch was checked and does NOT apply here.**
+     `INSN_UID (JUMP_LABEL (insn)) < max_uid` (`jump.c:1985`) does disable path
+     2 for any label created *during* the pass, and `max_uid` is indeed
+     computed once at `jump.c:174` ahead of the `while (changed)` loop — so a
+     `get_label_before` label minted by an earlier `do_cross_jump` is
+     permanently invisible to path 2. But `0x8014CF58` is an ordinary
+     expand-time if/else merge label, so its UID is below `max_uid` and path 2
+     is live for it.
+   - **Therefore item 1 is not a source-shape question, and the obvious
+     rewrite is excluded by the ROM's own length.** To stop path 2 the two arms
+     must share fewer than two insns (`minimum = 2` fires at `minimum <= 0`,
+     i.e. at two matches). Hoisting `t = (ult - v) & 0xFFFF;` out of the inner
+     `if`/`else` does exactly that — `MAX(x,0)` ends `nor/sra31/and` and
+     `MIN(x,0)` ends `slti/negu/and`, leaving only the `and` in common — but it
+     also removes one `subu` and one `andi` from the ROM, which duplicates both
+     in both arms. So the ROM's source is the spelling already in the
+     candidate, the three-insn tail really is register-identical at jump2 time
+     (which runs after reload, so nothing renames afterwards), and cc1's merge
+     is forced. Same intractable class as `func_801857D4` — do not sweep
+     statement shapes for it.
+
 2. **FP register swap at 0x8014CD34..0x8014CDF4 (8 words), a `.lreg` lookup.**
    The pooled `4096.0f` shared by the `lrx` and `lry` statements is pseudo 560,
    `used 3 times across 20 insns in block 18`, priority

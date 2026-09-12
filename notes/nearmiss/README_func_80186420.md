@@ -144,6 +144,50 @@ itself says the plain scalar is right:
   into `0x802900xx` through a base register, only through per-symbol
   `%hi`/`%lo` pairs.
 
+## The "nothing else will do" claim, now enumerated rather than asserted
+
+Re-measured this session: **1027/1033 segment-aligned, 1030/1033 LCS** with
+`SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_80186420_1027of1033.c
+func_80186420 '-O2 -G0'`, unchanged.
+
+`sched.c:817`'s `true_dependence (mem = the store, x = the load)` returns
+non-zero only if `memrefs_conflict_p` fires (it does — a `SYMBOL_REF` against a
+`(plus (reg) (const))` falls off the end of `memrefs_conflict_p` and returns 1)
+**and neither of two exemption clauses holds.** For dependence (1) the clause
+that fires is the second one:
+
+```
+! (MEM_IN_STRUCT_P (x) && rtx_addr_varies_p (x) && GET_MODE (x) != QImode
+   && ! MEM_IN_STRUCT_P (mem) && ! rtx_addr_varies_p (mem))
+```
+
+with `x` = `(mem/s:SI (plus (reg/v 75) 84))` and `mem` =
+`(mem:SI (symbol_ref "D_802900E0"))`. There are therefore exactly **five** ways
+to break it, and four are closed by the ROM itself:
+
+| clause term | what the source would have to do | status |
+|---|---|---|
+| `MEM_IN_STRUCT_P (x)` false | spell `arg2->unk54` as a non-member deref, e.g. `*(Rest **)((u8 *)arg2 + 0x54)` | the TU's `Plat` already has `unk54` and 18 byte-exact functions use it; a raw cast here is contradicted by matching code |
+| `rtx_addr_varies_p (x)` false | load at a fixed address | the ROM's `lw $v0,0x54($s1)` is register-based |
+| `GET_MODE (x) == QImode` | the load is a byte | it is a pointer, `lw` |
+| `rtx_addr_varies_p (mem)` true | store through a register | the ROM's `lui $at` / `sw ...%lo(D_802900E0)($at)` is a fixed symbol |
+| `MEM_IN_STRUCT_P (mem)` true | declare `D_802900E0` inside an aggregate | **the flagged move** |
+
+So the blocker is not "no spelling was found", it is that the dependence has a
+five-term precondition and the ROM pins four of the five terms itself.
+
+**And the aggregate has no independent support.** The neighbours were surveyed
+this session (`grep -rn 'D_802900E[048C]\|D_802900F0' asm/ src/`): `D_802900E4`
+is read with `lwc1` **and has its address taken** and passed as an argument at
+three sites (`0x8016DF74`, `0x8016E048`, `0x8016E144`); `D_802900E8` is
+`lw`/`sw`-ed as an integer and *also* has its address taken separately
+(`0x801720A8`); `D_802900EC` is a plain `lw`. Four differently-typed objects,
+two of which are addressed individually, and **not one reference anywhere in
+the ROM reaches any of them through a base register at a non-zero offset** —
+which is the only thing that would be positive evidence for one aggregate. A
+struct declaration here would be a `MEM_IN_STRUCT_P` flip with nothing behind
+it, which is exactly the construct the contract rejects.
+
 **The whole objection therefore rests on `D_802900E0` alone**, and that one
 holds: it is the flagged aliasing flip, with no supporting evidence and three
 independent facts against it. Since fixing `D_801E7530` alone only reaches
