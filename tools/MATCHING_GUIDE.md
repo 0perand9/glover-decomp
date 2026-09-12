@@ -324,6 +324,29 @@ near-miss that is exactly one word short around a ternary is this.
 what the ROM has. The same effect appears as `*(p + i)` versus `p[i]`: the
 array form builds one giv per array, the pointer form builds a shared one.
 
+**But the lever that decides whether loop.c REDUCES the giv at all is how many
+times the pointer is ASSIGNED per iteration, not which form you index with.**
+`&arr[i]` expands to `base + (i*elt + off)`, and loop.c's `.loop` dump reports
+that inner giv as `mult <elt> add <off>` and reduces it to a walking pointer —
+a fourth callee-saved register and an `addiu $rN,$rN,<elt>` at the loop bottom.
+Writing the pointer in two statements,
+
+    pp = n->arr;      /* loop-invariant base */
+    pp += i;          /* same pseudo, second assignment */
+
+leaves the pseudo `set` twice inside the loop, so it is neither loop-invariant
+nor a giv, and the ROM's `addiu $rB,$rObj,<off>` / `sll $rT,$i,2` /
+`addu $rB,$rB,$rT` falls out instead. Measured on `func_8019149C`
+(`src/code_80191120.c`): `&n->unk2C[i]` 22/43, a pointer temp holding
+`&n->unk2C[i]` 22/43, `n->unk2C + i` 22/43 (this one hoists the invariant and
+still reduces), the two-statement form 43/43. `func_80191120` and
+`func_8019655C` in the same object need it too.
+
+A related read-off: the duplicated `addiu $rB,$rObj,<off>` that appears both
+just before the loop label and in the branch's delay slot is ONE instruction
+before reorg. Reorg stole the loop top into an annulled slot, which is what
+makes the branch `bnel`. Do not count it as two.
+
 **`const` on an extern rodata float means "hoist this".** `extern const f32`
 sets RTX_UNCHANGING_P, which lets the load move above preceding stores and out
 of a loop into a callee-saved $f register; a plain `extern f32` leaves it
@@ -936,6 +959,23 @@ scheduler have to keep them ordered. Six source orderings failed on
 the same merge at `0x8029F5C4` — forced independently by `func_801B13CC` —
 retro-fixed `func_801B3CA8` from 40/46 to 46/46. Store order is a probe for
 aggregate membership, not a free readout of statement order.
+
+Two further mechanism details, measured independently by a second agent:
+`memrefs_conflict_p` proves non-overlap for two MEMs that are **the same base
+register plus different constant offsets**, so a run of stores through one
+struct pointer at distinct offsets carries no dependencies at all. And the
+unconditional behaviour my original entry described does exist, but only as a
+fallback: a block with more than 32 pending memory refs makes
+`sched_analyze_insn` call `flush_pending_lists`, after which every dependency
+is created without a test (`sched.c:1740`). So the old rule was a description
+of the overflow path, generalised to everything.
+
+`func_80194754` is the worked counter-example: three stores at +0x58, +0x60,
++0x5C are EMITTED 0x5C, 0x58, 0x60, and only the source order 0x58, 0x60, 0x5C
+reaches 93/93. All six permutations were measured (93, 89, 89, 89, 86, 86), so
+the ROM does discriminate between source orders — it just does not hand them
+to you unchanged. **Read the emitted store order as a hypothesis, not a
+readout.**
 
 Where the stores DO alias the old consequence still holds: on `func_801857D4`,
 two stores through `plat->unk2C` really do pin
