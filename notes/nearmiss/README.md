@@ -27,6 +27,7 @@ score is only a lower bound.
 |---|---|---|---|---|---|---|
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
 | `func_8011E51C` | `code_8011C7F0.c` | 63/359 | **331/359** | 28 | +6 | one missing live value, see the file |
+| `func_801230A8` | `code_8011C7F0.c` | 86/283 | **279/283** | 4 | -1 | source believed complete; blocked by a fixup_asm hazard-gap bug, see the file |
 | `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
