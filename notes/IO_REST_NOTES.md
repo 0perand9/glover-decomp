@@ -89,7 +89,24 @@ It landed three things:
   the blob would emit sprawdma's own padding byte.
 * `io/aisetnextbuf.c` — owns the full sixteen bytes to `io/vi.c`'s data.
 
-## Two splat traps that cost real time
+## Three splat traps that cost real time
+
+* **An SDK object's `.rodata` run is not the distance to the next literal, and
+  guessing it three bytes long shifts the ENTIRE image.** `cc1` writes its
+  `.align` BEFORE each constant and not after the last one, so a pool of
+  `"EX\0"` plus a 12-character file name is **seventeen** bytes, not twenty:
+  3 rounded to 4, then 13, with no trailing pad. Declaring the subsegment
+  0x8010C710..0x8010C724 for `epirawread.c` therefore reserved 20 bytes for an
+  object that contributes 17, `.text` landed three bytes low, and every `jal`
+  in the image became misaligned — **8844 "jump to a non-instruction-aligned
+  address" errors across about a hundred unrelated files**, from `entry.s` to
+  `__umoddi3`. The diagnostic names the file whose jump could not be resolved
+  and never the object that shifted, so it reads as a problem anywhere but the
+  cause. When it appears, check the pool length of whatever `.rodata` you last
+  declared before anything else. The fix is `io/sirawwrite.c`'s shape: run the
+  subsegment to the next 16-byte boundary and carry the trailing bytes as an
+  unreferenced `GLOBAL_ASM` blob whose `align:4` gives spimdisasm the `.align
+  2` that supplies the pad.
 
 * **A `data` subsegment starting at a non-4-aligned address has its LENGTH
   rounded down to whole words.** The fifteen bytes from 0xF56F1 came out as
@@ -172,7 +189,12 @@ groups (three each for `contreaddata.c`, `siacs.c`, `controller.c`,
 `conteepwrite.c`, `leointerrupt.c`, `piacs.c`; two for `conteepread.c`), with
 no run left over and no file split across a pad.
 
-## `.bss` now exists, and both objects that were blocked on it have landed
+## `.bss` now exists, and all seven objects that were blocked on it have landed
+
+Two in the first round (`io/sptask.c`, `io/vimgr.c`, ordinary `static`s) and
+five in the second (`io/siacs.c`, `io/piacs.c`, `io/cartrominit.c`,
+`io/leodiskinit.c`, `io/driverominit.c`, whose globals are COMMON symbols and
+need the three link settings in correction 2).
 
 This section used to say that `osSpTaskLoad` and `io/vimgr.c` were byte-exact
 and unlandable because `glover.yaml` had **no `bss` subsegments at all**, so
@@ -184,15 +206,29 @@ compiling viMgrMain emits it, exactly as the `devmgr.c` shape predicted.
 
 ### What is declared
 
-Four subsegments, all at the END of `main`'s list, in ascending vram. Two are
-objects, two are opaque filler that claims nothing about what lives inside:
+Thirteen subsegments, all at the END of `main`'s list, in ascending vram.
+Seven are objects; the other six are opaque filler that claims nothing about
+what lives inside:
 
 | vram | kind | size | evidence for the address |
 |---|---|---|---|
 | 0x801F5680 | `bss` filler `main_bss` | 0xB7FB0 | `main_BSS_START`, i.e. where ld lands `.main_bss` after `.main_data` |
 | 0x802AD630 | `.bss` `libultra/io/sptask` | 0x40 | `tmpTask`: `osSpTaskLoad` materialises 0x802AD630 at 0x801CE500 and bcopies 0x40 bytes into it. The object below it corroborates the seam — the audio object at 0x801CC0D0-0x801CE2E4 owns D_802AD620/624/628/62C, ending at exactly 0x802AD630 |
 | 0x802AD670 | `.bss` `libultra/io/vimgr` | 0x1220 | tmpTask + 0x40. The VI manager's statics run contiguously to 0x802AE890 |
-| 0x802AE890 | `bss` filler `main_bss_hi` | 0x2480 | viCounterMsg (an OSIoMesg) + 0x18, up to the `bss_size` declared on the segment |
+| 0x802AE890 | `.bss` `libultra/io/siacs` | 0x28 | `__osSiCreateAccessQueue`'s two lui/addiu pairs: buffer 0x802AE890, queue 0x802AE8A0. Both COMMON |
+| 0x802AE8B8 | `bss` filler `main_bss_hi` | 0x12A8 | up to cartrominit's handle |
+| 0x802AFB60 | `.bss` `libultra/io/cartrominit` | 0x74 | `CartRomHandle`, the lui/addiu pair at 0x801D0B68, corroborated by the `{&CartRomHandle, &LeoDiskHandle}` initialiser at 0x801F55E0 |
+| 0x802AFBD4 | `bss` filler `main_bss_hi2` | 0xC | the original linker aligning the next 0x74 common to 16 |
+| 0x802AFBE0 | `.bss` `libultra/io/leodiskinit` | 0x74 | `LeoDiskHandle`, from `$s1` = handle + 4 at 0x801D0BB8 |
+| 0x802AFC54 | `bss` filler `main_bss_hi2b` | 0x100C | opens with `__osDiskHandle`, which leodiskinit.c declares extern — ownership unsettled, see correction 5 |
+| 0x802B0C60 | `.bss` `libultra/io/driverominit` | 0x74 | `DriveRomHandle`, the lui/addiu pair at 0x801D13C0 |
+| 0x802B0CD4 | `bss` filler `main_bss_hi3` | 0xC | alignment up to the PI queue |
+| 0x802B0CE0 | `.bss` `libultra/io/piacs` | 0x28 | `__osPiCreateAccessQueue`'s two pairs, plus osCreatePiManager's own reference to the queue at 0x801D0564 |
+| 0x802B0D08 | `bss` filler `main_bss_hi4` | 0x8 | up to the `bss_size` declared on the segment |
+
+The five COMMON-owning objects need the three link settings described in
+correction 2 below; the two from the first round (`sptask`, `vimgr`) hold
+ordinary `static`s and need none of them.
 
 `io/vimgr.c` also owns `.data` at 0x801F4770-0x801F478C (`__osViDevMgr`), with
 ownership closed by reference: every reference to those seven words anywhere in
@@ -218,6 +254,31 @@ Both cost a cycle to find, and neither is visible from the yaml.
    way to move an object's `.bss` out of that default position; the auto
    siblings for later text subsegments then flow in after it, still in text
    order, which is what makes a filler → object → filler chain work at all.
+
+**Measured more precisely when the five COMMON-owning objects were chained
+in.** Constraint 2 above is right about the effect but vague about the rule,
+and the rule matters because it decides which chains are expressible:
+
+* a `.bss` **sibling is emitted at its `c` subsegment's TEXT position** in the
+  generated script, not at the position the bss list gives it in the yaml;
+* a standalone `bss` **filler is hoisted to sit immediately before the next
+  `.bss` sibling** in the chain, and the last filler goes last.
+
+So a filler → object → filler chain works **only when the objects' required
+`.bss` addresses ascend in the same order as their text addresses**. For the
+io objects they do, which is itself a corroboration of the layout:
+text 0x801CF7D0 < 0x801D0AB0 < 0x801D0B90 < 0x801D1320 < 0x801D1B60 against
+.bss 0x802AE890 < 0x802AFB60 < 0x802AFBE0 < 0x802B0C60 < 0x802B0CE0.
+
+**The same two rules govern `.data` siblings**, which is what let `siacs.c`'s
+and `piacs.c`'s created-once flags be carved out of the middle of
+`main_data_c`.
+
+**SUBALIGN(1) reaches the COMMON pseudo-section too.** An object's COMMON
+block gets alignment 1, so its BASE is wherever the previous input left `.`;
+only the offsets of symbols *within* the block are aligned. Every 16-byte gap
+between two objects' commons therefore has to come from a declared filler, not
+from the section's own alignment.
 
 ### To carve another object's `.bss`
 
@@ -338,10 +399,34 @@ Five, each measured. The first two supersede claims above.
    4. GNU as's `.lcomm` ladder caps at 8 and puts the queue at offset 8 --
    measured directly, not inferred. So `siacs.c` and `piacs.c` are an ordinary
    one-entry buffer plus one queue declared as globals, and all six of their
-   functions are byte-exact; see `notes/nearmiss/`. The rule leaves this file's
-   `vimgr.c` reasoning intact, because vimgr's statics are `static`, hence
-   `.lcomm`, hence on the 8-byte ladder -- which is exactly why `viThread`
-   (0x1B0) sits at offset 8 and not 0x10.
+   functions are byte-exact -- **both objects have since LANDED**, along with
+   the three rom-init accessors and the three `epiraw*` objects. The rule
+   leaves this file's `vimgr.c` reasoning intact, because vimgr's statics are
+   `static`, hence `.lcomm`, hence on the 8-byte ladder -- which is exactly why
+   `viThread` (0x1B0) sits at offset 8 and not 0x10.
+
+   **Confirmed independently, and the same rule holds for GNU as.** A bare
+   `.comm name,size` records exactly `pow2 >= size` capped at 16: measured
+   4 -> 4, 0x18 -> 16, 0x74 -> 16, 0x1B0 -> 16, 0x1000 -> 16. So the original
+   linker's rule and gas's agree and no per-symbol alignment had to be
+   invented.
+
+   **What it took to place them, all in tracked build files and no tool
+   change:** `bss_contains_common: True` on the `main` segment (splat emits
+   `<obj>(.bss COMMON .scommon)`), `-G 0` on the link (ld's default -G 8 pushes
+   any common of 8 bytes or under into a synthetic `.scommon` section laid out
+   AHEAD of the object's COMMON block, which would put `siacs.c`'s queue 4
+   bytes past its buffer instead of 16), and `--sort-common=ascending` (ld's
+   default is *no sort*: link-hash-table order, under which `siacs.c` comes out
+   right and `piacs.c`'s identically declared pair comes out reversed).
+   `--sort-common` is not a claim that the original linker sorted -- it
+   allocated in order of appearance, and ascending coincides with that only for
+   objects declared smallest-alignment-first.
+
+   One asymmetry the link forced, and it is the ROM's: `piacs.c`'s
+   created-once flag is NOT static, because `osCreatePiManager` reads
+   0x801F55F0 directly at 0x801D04E4. `siacs.c`'s twin at 0x801F54B0 is
+   private.
 
 3. **0x801D08B0 is `osEPiStartDma`, not `osPiStartDma`.** Three arguments (its
    one caller at 0x801C358C passes three and `$a3` is untouched), it plants an
@@ -352,17 +437,38 @@ Five, each measured. The first two supersede claims above.
    the extended entry point in `epidma.c`.
 
 4. **`fixup_asm`'s SYMBASE rewrite is wrong for GPR loads under `--sdk`.**
-   Above 0x801BF918 every symbol-plus-base GPR load in the image uses its own
-   destination as the address scratch (5 of 5) and every store uses `$at` (3 of
-   3), which is GNU as's own unaided behaviour; below that boundary 633 loads
-   and 281 stores all use `$at`. The rewrite forces `$at` for both, which is
-   the whole remaining diff on `epirawdma.c`, `epirawread.c` and
-   `epirawwrite.c`. Patch and counts in
-   `notes/fixup_asm_sdk_symbase_load.patch`.
+   The rewrite forces `$at` where the ROM uses the load's own destination as
+   the address scratch, which was the whole remaining diff on `epirawdma.c`,
+   `epirawread.c` and `epirawwrite.c`. The rule is in `tools/fixup_asm.py`
+   and all three objects are now byte-exact with it. **The counts originally
+   written here were wrong** ("5 of 5 above 0x801BF918") and the corrected
+   basis is in the tool and in `notes/nearmiss/README.md`: measured over the
+   real library region, 0x801C4030 and up, it is 4 on `dest` and 14 on `$at`,
+   and the reason the rule is still safe is that the 14 are in hand-written
+   `.s` objects fixup never processes or in objects where cc1 emitted the
+   already-expanded form.
 
 5. **`0x802AD5A0`/`0x802AD5A4` are not `leointerrupt.c`'s own `.bss`.** They are
    `__osEventStateTab[8]` -- 0x802AD5A0 minus the table base 0x802AD560 is
-   0x40, i.e. eight 8-byte entries in. So that object owns no `.bss` at all,
-   and its only other state reference, 0x802AFC54, is `leodiskinit.c`'s global
-   `__osDiskHandle`. Event 8 sits between the two independently derived
-   neighbours `OS_EVENT_COUNTER` 3 and `OS_EVENT_VI` 7 in the same table.
+   0x40, i.e. eight 8-byte entries in. Event 8 sits between the two
+   independently derived neighbours `OS_EVENT_COUNTER` 3 and `OS_EVENT_VI` 7 in
+   the same table.
+
+   **The claim this entry used to add -- that 0x802AFC54 is "`leodiskinit.c`'s
+   global `__osDiskHandle`" -- is RETRACTED as an ownership claim.** The
+   address and the name are right; which object DEFINES it is not settled.
+   0x802AFC54 is flush against `LeoDiskHandle + 0x74` with no alignment gap,
+   which is equally consistent with being `leodiskinit.c`'s second common and
+   with being the first common of whichever object the linker placed next --
+   and 0x802AFC58..0x802B0C60 above it is referenced from nowhere in the whole
+   image, so an object with unreferenced state does sit there.
+   `src/libultra/io/leodiskinit.c` declares it `extern`, which is the weaker
+   claim, and the four bytes stay inside the unattributed `.bss` filler.
+
+   This is not only caution. The other reading is **not expressible** in this
+   build: the original linker allocated an object's commons in order of
+   appearance, GNU ld can only sort them by alignment, and
+   `--sort-common=ascending` -- which `siacs.c` and `piacs.c` require -- puts a
+   four-byte pointer BELOW a 0x74 handle declared before it. So if the two are
+   one object, `leodiskinit.c` is one declaration from correct and the blocker
+   is ld.

@@ -199,6 +199,13 @@ D_8010C690 = 0x8010C690; // force_not_migration:True
 // down. align:4 makes spimdisasm emit the ".align 2" that supplies the three
 // padding bytes; without it a word-typed symbol gets no alignment directive.
 D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
+
+// epirawread.c: same shape as sirawwrite.c above. cc1's pool is
+// 0x8010C710..0x8010C721 (17 bytes), the three bytes at 0x8010C721 are zero
+// padding and the twelve at 0x8010C724 are uninitialised text ("ther",
+// "r\0__", "_thr") out of the original linker's buffer. align:4 makes
+// spimdisasm emit the ".align 2" that supplies the three padding bytes.
+D_8010C724 = 0x8010C724; // align:4 force_not_migration:True
 // save.c: cc1's pool is 11 bytes ("EX\0" rounded to 4, then "save.c\0"), one
 // short of the 12 the original object contributed. The four bytes at
 // 0x8010C61C are the uninitialised text "lein" the original linker left in its
@@ -313,6 +320,39 @@ osViModeMpalLan1 = 0x801F5570;
 // the split keeps its own labels for the interior words that raw asm still
 // references.
 __osPiDevMgr = 0x801F55C0;
+// The head of the PI handle list. Defined in .data by an object that is still
+// raw assembly; every rom-init accessor pushes its own handle onto it, and
+// osCartRomInit's "lw $v1 / sw $s0" pair at 0x801D0B50 is what fixes the
+// address. Named here so the C objects that reference it link against the
+// split's own definition.
+__osPiTable = 0x801F55DC;
+// The per-domain last-programmed handle array io/epirawdma.c indexes, two
+// words at 0x801F55E0 initialised to {&CartRomHandle, &LeoDiskHandle}. Still
+// defined in raw .data because ownership of that run is not settled -- see
+// src/libultra/io/epirawdma.c's header; named here so epirawdma.c can reach it.
+__osCurrentHandle = 0x801F55E0;
+// The three OSPiHandles the rom-init accessors own, all COMMON symbols in
+// .bss. Each address is the lui/addiu pair its own accessor materialises, and
+// the first two are corroborated from a second object: 0x801F55E0 is
+// initialised to {&CartRomHandle, &LeoDiskHandle}. Named here so that
+// initialiser resolves against the C definitions rather than against a filler
+// label.
+CartRomHandle = 0x802AFB60;
+LeoDiskHandle = 0x802AFBE0;
+DriveRomHandle = 0x802B0C60;
+// The 64DD handle pointer, written by osLeoDiskInit and read five times by
+// leointerrupt.c. It is not attributed to an object: it sits flush against
+// LeoDiskHandle + 0x74, which is equally consistent with being leodiskinit.c's
+// second common and with being the next object's first, and the ROM does not
+// separate the two. See src/libultra/io/leodiskinit.c's header.
+__osDiskHandle = 0x802AFC54;
+// io/piacs.c's one-slot access queue, a COMMON symbol in .bss. Named here
+// because osCreatePiManager -- still raw assembly -- takes its address at
+// 0x801D0564 to install it as the PI device manager's acsQueue.
+__osPiAccessQueue = 0x802B0CF0;
+// io/piacs.c's created-once flag. External, unlike io/siacs.c's: pimgr.c reads
+// it at 0x801D04E4 to decide whether to call __osPiCreateAccessQueue.
+__osPiAccessQueueCreated = 0x801F55F0;
 // libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
 // osDriveRomInit, each of which clears a record before filling it in.
 bzero = 0x801D2020;

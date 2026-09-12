@@ -71,6 +71,17 @@ segments:
     # assembler marks that section 8-byte aligned while it must land on the
     # non-aligned address 0x801D41CC to match.
     subalign: 1
+    # Emit each object's .bss input statement as "<obj>(.bss COMMON .scommon)"
+    # instead of "<obj>(.bss)". A global tentative definition (`OSPiHandle
+    # CartRomHandle;`) compiles to `.comm`, and a common lives in no input
+    # section, so without this ld has nowhere in .main_bss to put it and drops
+    # the whole image's commons into one ORPHAN section immediately after
+    # .main_bss -- at an address the instruction stream contradicts. Naming
+    # COMMON inside each object's own statement gives every object's commons
+    # their own slot in the .bss chain, which is what the original linker did.
+    # A bare `*(COMMON)` at the end of .main_bss is NOT equivalent and does not
+    # work; see notes/IO_REST_NOTES.md.
+    bss_contains_common: True
     subsegments:
       - [0x1040, rodata, main_rdata]
       # This file's read-only data: three switch jump tables interleaved with the
@@ -404,7 +415,24 @@ segments:
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
       - [0xD6E0, .rodata, libultra/io/pirawread]
+      # devmgr.c's jump table, 0xD6F0..0xD710: eight words of targets inside
+      # __osDevMgrMain (0x801D1644-0x801D1734), which is still assembly, so it
+      # cannot yet be emitted from a .c.
       - [0xD6F0, rodata, main_rdata2c2d]
+      # pi/epirawread.c, the eleventh and last assert pair in the ROM: cc1's
+      # pool is 0xD710..0xD721 ("EX\0" rounded to 4, then "epirawread.c\0"),
+      # seventeen bytes. The three bytes at 0xD721 are zero padding and the
+      # twelve at 0xD724 are uninitialised text out of the original linker's
+      # own buffer, so the subsegment runs to xprintf.c's boundary at 0xD730
+      # and the .c carries the twelve bytes as an unreferenced GLOBAL_ASM
+      # blob -- exactly io/sirawwrite.c's arrangement, and for the same reason:
+      # spimdisasm's ".align 2" ahead of that blob is the only place the three
+      # pad bytes can come from. Declaring 0xD710..0xD724 for the object and
+      # 0xD724 as a separate `rodata` subsegment does NOT work: the object then
+      # contributes seventeen bytes where twenty were reserved and the whole
+      # .text lands three bytes low, which surfaces as thousands of "jump to a
+      # non-instruction-aligned address" errors in unrelated files.
+      - [0xD710, .rodata, libultra/io/epirawread]
       # libc/xprintf.c's .rodata, ROM 0xD730..0xD8B0, vram
       # 0x8010C730..0x8010C8B0. Four pieces: _Printf's " +-#0" flag string, the
       # {1,2,4,8,0x10,0} bit table it indexes with the offset strchr returns
@@ -1940,6 +1968,22 @@ segments:
       # the ROM is one of osCreateViManager's own, and there are no others.
       - [0xF5770, .data, libultra/io/vimgr]
       - [0xF578C, data, main_data_c]
+      # io/siacs.c's one static: the created-once flag for the SI access
+      # mutex, ROM 0xF64B0, vram 0x801F54B0. .data and not .bss for the same
+      # reason as io/aisetnextbuf.c's flag -- cc1-sn0001 emits an explicitly
+      # zero-initialised static as ".data / .word 0". Four bytes exactly; the
+      # 0x1C zero bytes above it stay with the filler, because this object's
+      # .data needs no trailing alignment of its own (the next NAMED object's
+      # data is osViModeNtscLan1 at 0x801F54D0, which the filler covers).
+      # Ownership is closed by reference: 0x801F54B0 is read or written only
+      # by __osSiGetAccess and __osSiCreateAccessQueue.
+      - [0xF64B0, .data, libultra/io/siacs]
+      - [0xF64B4, data, main_data_c2]
+      # io/piacs.c's twin of the above, ROM 0xF65F0, vram 0x801F55F0, and the
+      # same closure: only __osPiGetAccess and __osPiCreateAccessQueue touch
+      # it.
+      - [0xF65F0, .data, libultra/io/piacs]
+      - [0xF65F4, data, main_data_c3]
       # libc/xlitob.c's .data, ROM 0xF6650..0xF6680, vram
       # 0x801F5650..0x801F5680: the two digit strings _Litob indexes, lower
       # case first and the upper-case one selected when the conversion
@@ -1996,7 +2040,40 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x802AD670, name: libultra/io/vimgr }
       # Above the VI manager, unattributed again, up to the end of the bss_size
       # declared on this segment.
-      - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
+      # The five COMMON-owning objects. Everything from here up is placed by
+      # `bss_contains_common` on this segment, which emits each object's .bss
+      # input statement as "<obj>(.bss COMMON .scommon)"; a global tentative
+      # definition compiles to `.comm` and lives in no input section, so
+      # without that clause ld drops every common in the image into one orphan
+      # section after .main_bss. Two measured properties of splat's emission
+      # order make the filler -> object -> filler chain work: a `.bss` sibling
+      # is written at its `c` subsegment's TEXT position, and a standalone
+      # `bss` filler is hoisted to sit immediately before the next `.bss`
+      # sibling. So the chain is only expressible because these objects' .bss
+      # addresses ascend in the same order as their text does --
+      # 0x801CF7D0 < 0x801D0AB0 < 0x801D1320 < 0x801D1B60 against
+      # 0x802AE890 < 0x802AFB60 < 0x802B0C60 < 0x802B0CE0.
+      #
+      # Each address is read off an instruction: the lui/addiu pair that
+      # materialises the handle or the queue. The sizes are the C's, and the
+      # gaps inside an object are ld's ascending common sort reproducing the
+      # original linker's pow2-at-or-above-size-capped-at-16 alignment.
+      - { start: 0xF6680, type: .bss, vram: 0x802AE890, name: libultra/io/siacs }
+      - { start: 0xF6680, type: bss,  vram: 0x802AE8B8, name: main_bss_hi }
+      - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
+      # Twelve bytes: cartrominit.c's 0x74 handle ends at 0x802AFBD4 and the
+      # original linker aligned the next 0x74 common up to 0x802AFBE0.
+      - { start: 0xF6680, type: bss,  vram: 0x802AFBD4, name: main_bss_hi2 }
+      - { start: 0xF6680, type: .bss, vram: 0x802AFBE0, name: libultra/io/leodiskinit }
+      # 0x802AFC54 is __osDiskHandle, declared extern by leodiskinit.c and left
+      # unattributed here -- see that file's header for why the ROM does not
+      # settle which object defines it and why this build cannot put it inside
+      # leodiskinit.c's own COMMON block.
+      - { start: 0xF6680, type: bss,  vram: 0x802AFC54, name: main_bss_hi2b }
+      - { start: 0xF6680, type: .bss, vram: 0x802B0C60, name: libultra/io/driverominit }
+      - { start: 0xF6680, type: bss,  vram: 0x802B0CD4, name: main_bss_hi3 }
+      - { start: 0xF6680, type: .bss, vram: 0x802B0CE0, name: libultra/io/piacs }
+      - { start: 0xF6680, type: bss,  vram: 0x802B0D08, name: main_bss_hi4 }
 
   - name: assets
     type: bin

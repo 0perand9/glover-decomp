@@ -51,14 +51,24 @@ typedef struct OSPiHandle_s {
     /* 0x14 */ u32 transferInfo[0x18];
 } OSPiHandle;
 
+/* The head of the singly linked handle list, at 0x801F55DC. Every rom-init
+ * accessor pushes its own handle onto it under __osDisableInt; the list is
+ * threaded through OSPiHandle's own +0x00 member. */
+extern OSPiHandle *__osPiTable;
+
 /* The two PI domains, as __osEPiRawStartDma's "bnez $a2" at 0x801D0754
  * separates them: domain 0 takes the DOM1 register set and anything else the
  * DOM2 set. */
 #define PI_DOMAIN1 0
 #define PI_DOMAIN2 1
 
-/* Device type 0. osCartRomInit is the only writer and it stores a zero. */
+/* The device types the rom-init accessors stamp into OSPiHandle's +0x04 byte.
+ * The ROM fixes the VALUES and nothing else: osCartRomInit stores a zero,
+ * osDriveRomInit an immediate 1, osLeoDiskInit an immediate 2. The names are
+ * the reference decompilations' and are not confirmed by anything here. */
 #define DEVICE_TYPE_CART 0
+#define DEVICE_TYPE_BULK 1
+#define DEVICE_TYPE_64DD 2
 
 /* The message header and I/O message. Identical to the pair io/vimgr.c
  * derives for itself from the VI manager's own messages; the offsets here are

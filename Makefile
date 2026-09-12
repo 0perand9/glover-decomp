@@ -93,7 +93,35 @@ FIXUPFLAGS :=
 AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
              linker_scripts/undefined_funcs_auto.txt \
              linker_scripts/hardcoded_syms.txt
+
+# -G 0 matches the -G 0 every object is compiled and assembled with. ld's own
+# default is -G 8, and the MIPS backend uses that threshold to move any COMMON
+# symbol of 8 bytes or fewer into a synthetic .scommon input section, which is
+# laid out ahead of the object's COMMON block. That splits an object's commons
+# into two runs in the wrong order: io/siacs.c's four-byte message buffer would
+# land in .scommon and its 0x18 queue in COMMON, and under SUBALIGN(1) the
+# queue would then sit four bytes past the buffer instead of sixteen. With
+# -G 0 nothing is small and each object's commons form one run. No .sdata,
+# .sbss or $gp-relative data exists in this ROM, so the flag changes nothing
+# else -- verified byte-identical with it and no other change.
+#
+# --sort-common=ascending decides the order of the commons INSIDE one object.
+# ld's default is no sort at all: it walks the link hash table, so the order is
+# whatever the symbol names hash to. That is deterministic but arbitrary, and
+# it is wrong -- with the default, io/siacs.c's buffer and queue come out in
+# the ROM's order and io/piacs.c's identically declared pair come out reversed,
+# which is 8 wrong bytes. "ascending" walks each object's commons in order of
+# increasing alignment, and since GNU as gives a bare `.comm` the alignment
+# "power of two at or above its size, capped at 16" (measured: 4 -> 4,
+# 0x18 -> 16, 0x74 -> 16, 0x1000 -> 16), that puts a 4-byte message buffer at
+# offset 0 and a 0x18-byte queue at 0x10 in both objects, which is what the
+# ROM has. It is NOT a claim that the original linker sorted: the original
+# allocated in order of appearance, and this flag reproduces that only for
+# objects whose commons happen to be declared smallest-alignment-first. See
+# notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
+# two orders disagree.
 LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+           -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
@@ -301,6 +329,14 @@ SDK_IO_TUS := \
   src/libultra/io/pirawdma.c \
   src/libultra/io/pidma.c \
   src/libultra/io/pigetcmdq.c \
+  src/libultra/io/cartrominit.c \
+  src/libultra/io/leodiskinit.c \
+  src/libultra/io/driverominit.c \
+  src/libultra/io/siacs.c \
+  src/libultra/io/piacs.c \
+  src/libultra/io/epirawdma.c \
+  src/libultra/io/epirawwrite.c \
+  src/libultra/io/epirawread.c \
   src/libultra/io/conteepprobe.c \
   src/libultra/io/conteeplongread.c \
   src/libultra/os/getthreadpri.c \
