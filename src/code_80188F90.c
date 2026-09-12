@@ -77,6 +77,63 @@ typedef struct Req {
     /* 0x24 */ f32 unk24;
 } Req;
 
+/* The SDK light records the RSP consumes. D_80297C38 is 0xC80 bytes, exactly
+ * 100 slots of two lights (one per viewport, indexed by D_801EC7F4); the next
+ * symbol, D_802988B8, starts right after it. */
+typedef struct {
+    /* 0x00 */ u8 col[3];
+    /* 0x03 */ s8 pad1;
+    /* 0x04 */ u8 colc[3];
+    /* 0x07 */ s8 pad2;
+    /* 0x08 */ s8 dir[3];
+    /* 0x0B */ s8 pad3;
+} Light_t;
+
+typedef union {
+    Light_t l;
+    s32 force_structure_alignment[4];
+} Light;
+
+typedef struct {
+    /* 0x00 */ u8 col[3];
+    /* 0x03 */ s8 pad1;
+    /* 0x04 */ u8 colc[3];
+    /* 0x07 */ s8 pad2;
+} Ambient_t;
+
+typedef union {
+    Ambient_t l;
+    s32 force_structure_alignment[2];
+} Ambient;
+
+/* The renderer object func_80189224 is called with; only the flag word at
+ * +0x28 is used here. */
+typedef struct Obj_80189224 {
+    /* 0x00 */ u8 pad00[0x28];
+    /* 0x28 */ s32 unk28;
+} Obj_80189224;
+
+typedef struct Gfx {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Gfx;
+
+/* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
+ * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
+ * member is what the ROM's schedule requires -- a struct reference conflicts
+ * with the display-list stores made through a Gfx *, so the load cannot float
+ * above them the way a bare scalar's would. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+typedef struct Unk80154300 Unk80154300;
+
 extern List D_802988C8;
 extern List D_802991A8;
 
@@ -86,11 +143,25 @@ extern s16 D_801EC7DA;
 
 extern u8 D_8025D578[];
 
+extern Gfx *D_80202240;
+/* The eight bytes Group reserves ahead of its list are this registry's ambient
+ * light: func_80189224 hands &D_802991A0 straight to the RSP as the frame's
+ * last gSPLight. */
+extern Ambient D_802991A0;
+extern Light D_80297C38[100][2];
+extern s32 D_801EFD50;
+extern u8 D_801EC7F4;
+extern s32 D_80297C30;
+extern Fog D_801ED400;
+extern Unk80154300 *D_802988BC;
+
 extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
+extern void func_80154300(Unk80154300 *arg0);
+extern void func_8018A050(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
 extern void func_80139D70(s32 arg0);
 
 f32 sqrtf(f32 x);
@@ -215,7 +286,120 @@ void func_801891E4(Tint *t, u8 r, u8 g, u8 b) {
     D_802988BA = b;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189224.s")
+/* Emits this frame's lights. Each live registry entry becomes one 12-byte
+ * Light in the D_80297C38 buffer plus a gSPLight referring to it, and the
+ * ambient at &D_802991A0 closes the list. D_801EFD50 is the global light
+ * counter, capped at 100 slots. The arg0->unk28 & 0x10000 arm skips entries
+ * flagged unk09 == 2 and so emits count - unk5A lights, which is the count
+ * func_8018978C maintains in unk5A.
+ *
+ * Three spellings the ROM's codegen pins down:
+ *
+ * - D_801EFD50 and D_801EC7F4 are read into locals *before* the six float
+ *   conversions. The ROM's two loads sit in the loop body's first basic block
+ *   while the shift-and-add forming the light address sits in the join block
+ *   after the last conversion, and a single &D_80297C38[D_801EFD50][...]
+ *   cannot straddle a basic-block boundary (fixuns_truncsfsi2 is a
+ *   define_expand with real labels, so each conversion ends a block).
+ *
+ * - the light address adds the array base *last*, (idx*32 + sub*16) + base.
+ *   &D_80297C38[idx][sub] folds the other way, to idx*32 + (sub*16 + base),
+ *   and costs 42 words. The gSPLight argument below is written with the array
+ *   form precisely because the ROM emits that second association there.
+ *
+ * - every local is function-scope, which is what stops sched1 from promoting
+ *   the "l =" insn. With a block-scope Light *l the pseudo has a single set,
+ *   adjust_priority plants it immediately before its first use, and the
+ *   0x03000010 constant is pushed to the head of the block ahead of the
+ *   address -- which then takes $a3 away from idx and rotates four more
+ *   registers. */
+void func_80189224(Obj_80189224 *arg0) {
+    Node *n;
+    s32 num;
+    Light *l;
+    s32 idx;
+    s32 sub;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 dx;
+    u8 dy;
+    u8 dz;
+
+    num = 1;
+    if (D_801EFD50 >= 100) {
+        return;
+    }
+    if (arg0->unk28 & 0x10000) {
+        { Gfx *g = D_80202240; g->w0 = 0xBC000002; g->w1 = (D_802991A8.count - D_802991A8.unk5A + 1) * 32 - 0x80000000; D_80202240 = g + 1; }
+        for (n = D_802991A8.head; n != (Node *)&D_802991A8; n = n->next) {
+            if (n->unk09 != 2) {
+                idx = D_801EFD50;
+                sub = D_801EC7F4;
+                r = n->cur.x;
+                g = n->cur.y;
+                b = n->cur.z;
+                dx = n->unk0C.x;
+                dy = n->unk0C.y;
+                dz = n->unk0C.z;
+                l = (Light *)((u8 *)D_80297C38 + (idx * 32 + sub * 16));
+
+                l->l.col[0] = r;
+                l->l.col[1] = g;
+                l->l.col[2] = b;
+                l->l.pad1 = 0;
+                l->l.colc[0] = r;
+                l->l.colc[1] = g;
+                l->l.colc[2] = b;
+                l->l.pad2 = 0;
+                l->l.pad3 = 0;
+                l->l.dir[0] = dx;
+                l->l.dir[1] = dy;
+                l->l.dir[2] = dz;
+                { Gfx *g2 = D_80202240++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+                num++;
+                D_801EFD50 = D_801EFD50 + 1;
+                if (D_801EFD50 >= 100) {
+                    return;
+                }
+            }
+        }
+    } else {
+        { Gfx *g = D_80202240; g->w0 = 0xBC000002; g->w1 = (D_802991A8.count + 1) * 32 - 0x80000000; D_80202240 = g + 1; }
+        for (n = D_802991A8.head; n != (Node *)&D_802991A8; n = n->next) {
+            idx = D_801EFD50;
+            sub = D_801EC7F4;
+            r = n->cur.x;
+            g = n->cur.y;
+            b = n->cur.z;
+            dx = n->unk0C.x;
+            dy = n->unk0C.y;
+            dz = n->unk0C.z;
+            l = (Light *)((u8 *)D_80297C38 + (idx * 32 + sub * 16));
+
+            l->l.col[0] = r;
+            l->l.col[1] = g;
+            l->l.col[2] = b;
+            l->l.pad1 = 0;
+            l->l.colc[0] = r;
+            l->l.colc[1] = g;
+            l->l.colc[2] = b;
+            l->l.pad2 = 0;
+            l->l.pad3 = 0;
+            l->l.dir[0] = dx;
+            l->l.dir[1] = dy;
+            l->l.dir[2] = dz;
+            { Gfx *g2 = D_80202240++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+            num++;
+            D_801EFD50 = D_801EFD50 + 1;
+            if (D_801EFD50 >= 100) {
+                return;
+            }
+        }
+    }
+    { Gfx *g = D_80202240; g->w0 = 0x03000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&D_802991A0; D_80202240 = g + 1; }
+    D_80297C30 = arg0->unk28;
+}
 
 /* Per-frame update over the whole registry: age each entry out, drop the ones
  * whose colour has faded to nothing, and re-evaluate the rest. */
@@ -305,7 +489,37 @@ void func_80189BE8(Group *g, s32 id, f32 du, f32 dv) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189C9C.s")
+/* Emit the deferred effect requests. The whole display-list preamble is issued
+ * once, on the first live slot found, which is what the `started` flag is for;
+ * each live slot then ages by one frame. */
+void func_80189C9C(void) {
+    s32 i;
+    s32 started;
+
+    started = 0;
+    for (i = 0; i < 50; i++) {
+        if (D_802989D0[i].unk1C != 0) {
+            if (started == 0) {
+                { Gfx *g = D_80202240; g->w0 = 0xB6000000; g->w1 = 0x00020000; D_80202240 = g + 1; }
+                if (D_801ED400.enable != 0) {
+                    { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC8104B50; }
+                    { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+                } else {
+                    { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00504B50; }
+                    { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+                }
+                func_80154300(D_802988BC);
+                started = 1;
+            }
+            func_8018A050(&D_802989D0[i].pos, &D_802989D0[i].dir,
+                          D_802989D0[i].unk18, D_802989D0[i].unk19,
+                          D_802989D0[i].unk1A, D_802989D0[i].unk1B,
+                          D_802989D0[i].unk1E, D_802989D0[i].unk20,
+                          D_802989D0[i].unk24);
+            D_802989D0[i].unk1C--;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189E78.s")
 
