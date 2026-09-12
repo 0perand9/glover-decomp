@@ -366,6 +366,38 @@ extern s16     D_801E765A;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
+/* 0x190-byte per-controller records. The stride is the ROM's own index
+ * expansion, ((x*3) << 3 + x) << 4 = 400x; only the byte at +0 is read here,
+ * and the base is spelled at that member without claiming the record starts
+ * there. */
+typedef struct Unk190 {
+    /* 0x000 */ u8 unk00;
+    /* 0x001 */ u8 pad01[0x18F];
+} Unk190; /* 0x190 */
+
+extern Unk190 D_801FAAC6[];
+extern s32 D_801E7478;
+extern u8  D_801E760E;
+/* u8 in src/code_80139D70.c. */
+extern u8  D_80202218;
+/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
+ * this object passes its address as a message string. */
+extern u8  D_801E7544[];
+
+/* u8 parameter: decompiled and byte-exact as such in src/code_80145680.c. */
+void func_80145680(u8 arg0);
+void func_8014D548(void);
+/* char * in src/code_80180A80.c, which passes it a string. */
+void func_80155AE4(char *s);
+void func_8014D4D0(void);
+s32  func_8014D5E0(void);
+/* Eleven arguments: four in registers and seven on the stack at
+ * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
+ * is args 2-5, which the two call sites show directly -- one passes
+ * FF/FF/9B/FF and the other FF/FF/FF/FF. */
+void func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
+                   s32 arg8, void *text, s32 arg10);
+
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
@@ -786,7 +818,45 @@ void func_80122D68(void) {
     func_8011FF40(D_801E7530[0].unk01);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122D90.s")
+/* The error screen: put it up on the first tick, then wait for a press.
+ * D_801E7478 is the tick counter, D_801E760E a hold-off timer. */
+void func_80122D90(void) {
+    func_80145680(1);
+    D_801E7478 = D_801E7478 + 1;
+    if (D_801E7478 == 1) {
+        func_80145E30();
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        func_8014D548();
+        func_80155AE4("errorscn");
+        func_801469E4(0xA0, 0x3C, 0xFF, 0xFF, 0x9B, 0xFF, 1.0f, 1.0f, 0,
+                      D_801E7544, 1);
+        func_801469E4(0xA0, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                      "PRESS A TO CONTINUE", 1);
+    }
+    if (D_801E760E == 0) {
+        if (D_801FAAC6[D_80202218].unk00 != 0) {
+            D_801E760E = 0xC8;
+            func_8014D4D0();
+        }
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7530[0].unk00 = 1;
+        D_801E7478 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        D_801E760E = 0;
+    }
+    func_80145680(0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122F9C.s")
 
