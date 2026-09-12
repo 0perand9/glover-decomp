@@ -302,6 +302,7 @@ typedef struct GfxA {
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
+typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
 typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
 
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
@@ -441,7 +442,13 @@ typedef struct ListN {
 typedef struct NodeM {
     /* 0x000 */ struct NodeM *prev;
     /* 0x004 */ struct NodeM *next;
-    /* 0x008 */ u8      pad008[0x160];
+    /* 0x008 */ u8      pad008[0x24];
+    /* 0x02C */ s16     unk2C;
+    /* 0x02E */ u8      pad02E[0xE];
+    /* 0x03C */ Vec3f   unk3C;
+    /* 0x048 */ u8      pad048[0x5C];
+    /* 0x0A4 */ Vec4f   unkA4;
+    /* 0x0B4 */ u8      pad0B4[0xB4];
     /* 0x168 */ SfxSlot sfx;
 } NodeM; /* 0x184 */
 
@@ -493,7 +500,6 @@ s32  func_8014D5E0(void);
 s32  func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
                    s32 arg8, void *text, s32 arg10);
 
-typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
 
 /* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
  * holds {0x0A,0x28,0x1388}, {0x05,0x32,0x2710}, {0x03,0x3C,0x3A98}, {0,0,0}.
@@ -523,7 +529,7 @@ extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
 extern f32   D_801E762C;
 extern void *D_8028FAC8;
 extern f32   D_8028FB24;
-extern u8    D_8029030C[]; /* u8[] in src/code_801AE510.c */
+extern Vec3f D_8029030C;   /* three floats, as src/code_80139D70.c has it */
 
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and func_8012801C needs the aggregate for its own neighbour. Spelling
@@ -610,6 +616,56 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_8015C350(Vec4f *arg0, f32 *arg1);
 void func_8014F510(s32 arg0);
 void func_8010F9C0(s32 *p);
+
+/* The text-entry record src/code_80145680.c recovered; func_80125294 writes
+ * the `y` of two of them. */
+typedef struct Entry {
+    /* 0x00 */ struct Entry *next;
+    /* 0x04 */ struct Entry *prev;
+    /* 0x08 */ u8   text[0x40];
+    /* 0x48 */ s32  x;
+    /* 0x4C */ s32  y;
+    /* 0x50 */ f32  scaleX;
+    /* 0x54 */ f32  scaleY;
+    /* 0x58 */ u8   r;
+    /* 0x59 */ u8   g;
+    /* 0x5A */ u8   b;
+    /* 0x5B */ u8   a;
+    /* 0x5C */ s32  state;
+    /* 0x60 */ s32  unk60;
+} Entry;
+
+/* Both of these have to be AGGREGATE references, and the reason is cse, not
+ * style. expand_expr forces an aggregate's base into a register at offset 0 --
+ * the ROM's `la $a0,D_801F8420` with four `0($a0)` accesses -- and
+ * MEM_IN_STRUCT_P sets cse's `in_struct`, so `note_mem_written` marks the
+ * `D_801F8414[i]->y` stores `nonscalar` and `invalidate_memory` drops the
+ * cached values. That is what produces the ROM's reloads. Spelled as four
+ * bare scalars, cse keeps the stored values and folds `D_801F8420 + v` into
+ * the already-computed sum: six instructions short for D_801F8420, and four
+ * short plus a whole segment of wrong allocation for D_801F8414. By contrast
+ * D_801F841C stays a bare f32 -- symbolic at all four references and never
+ * invalidated, which an aggregate at offset 0 would have changed. */
+extern Entry *D_801F8414[2];
+extern f32    D_801F8420[2];
+extern f32    D_801F841C;
+
+extern Vec4f  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
+extern f32    D_801F1A6C;
+extern s32    D_801E7470;   /* s32 in src/code_80139D70.c */
+extern s16    D_802902FE;   /* s16 in src/code_80139D70.c */
+extern s16    D_80299960;
+extern u8     D_801E764C;
+extern char  *D_801EAB54[];
+extern char  *D_801EAB60[];
+
+void   func_8010F94C(void);
+void   func_8012AD30(s32 arg0);
+s32    func_80147000(s16 arg0);        /* as src/code_8014A5C0.c */
+NodeM *func_801AA5BC(s32 arg0);
+void   func_801A8E54(NodeM *node);
+/* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
+void   func_80177A14(u8 arg0);
 extern s32  D_801E747C;
 extern s32  D_80201004;   /* s32 in src/code_80145680.c */
 extern s32  D_802004E0;   /* s32 in src/code_80145680.c */
@@ -746,7 +802,9 @@ typedef struct Sub {
     /* 0x0E */ s16 unk0E;
     /* 0x10 */ u8  unk10;
     /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x12];
+    /* 0x14 */ s32 pad14[0x10];
+    /* 0x54 */ u8  unk54;
+    /* 0x55 */ u8  pad55[7];
     /* 0x5C */ s16 unk5C;
     /* 0x5E */ s16 unk5E;
 } Sub; /* 0x60 */
@@ -1163,7 +1221,7 @@ void func_8011F9F4(void) {
         D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = D_8029030C;
+    D_8028FAC8 = &D_8029030C;
     D_8028FB24 = 180.0f;
 }
 
@@ -1211,7 +1269,7 @@ void func_8011FB8C(void) {
                         : D_801EAA44[D_801EAB24].unk10;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = D_8029030C;
+    D_8028FAC8 = &D_8029030C;
     D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
     D_8028FB24 = 180.0f;
     D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
@@ -1560,7 +1618,106 @@ void func_8012519C(void) {
     func_80162EAC(D_801F83FC.x, D_801F83FC.y, D_801F83FC.z, &D_801F8408, &D_801ED3C4, 5, 0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125294.s")
+/* The end-of-level flyby. Two spellings are forced and both are about cse
+ * invalidation rather than arithmetic -- see the D_801F8414 note above.
+ *
+ * The `>= 104.0f` test is a NESTED `if`, not `&&`: with `&&` fold turns
+ * TRUTH_ANDIF into TRUTH_AND (both operands cheap, no side effects) and
+ * do_jump evaluates both as values, giving bc1t/addiu/addu twice plus an
+ * `and` and a `beqz` -- nothing like the ROM's two `bc1f`s.
+ *
+ * `D_801E7530[0].unk54 |= 1` is the member, not the bare `extern u8
+ * D_801E7584` this file also carries: the COMPONENT_REF at a constant address
+ * is force_reg'd, giving the ROM's `la $v1` + `lbu 0($v1)` + `ori` +
+ * `sb 0($v1)`, where the scalar emits two symbolic macros instead. The
+ * other reference to that byte in this file is a plain store, identical
+ * either way, so the member spelling reconciles both.
+ *
+ * `1.5` and `0.7` are bare doubles (cvt.d.s / add.d / mul.d / cvt.s.d). Note
+ * spimdisasm mis-groups this pool: 0x801015E0 is a .float and the .double 1.5
+ * sits at 0x801015E4, 4 mod 8, because this cc1 does not 8-align its pooled
+ * doubles. */
+void func_80125294(void) {
+    NodeM *node;
+    f32 v;
+
+    if (D_801E7530[0].unk01 == 40) {
+        if (D_801E7470 == 1) {
+            func_8010F94C();
+            D_801EC7D2 = 0;
+            func_8012AD30(2);
+            D_802902FE = 100;
+            D_80299960 = 200;
+        } else if (D_801E7470 < 20) {
+            D_8029030C.x = func_80147000(21) - 10;
+            D_8029030C.y = func_80147000(21) + 240;
+            D_8029030C.z = func_80147000(21) - 10;
+            D_801E7470++;
+            return;
+        } else if (D_801E7470 == 20) {
+            D_802902FE = 0;
+            node = func_801AA5BC(15);
+            node->unk3C = D_8029030C;
+            node->unkA4 = D_801ED3D0;
+            node->unk2C = D_801F1A6C;
+            func_801A8E54(node);
+        } else if (D_801E7470 < 40) {
+            D_801E7470++;
+            return;
+        }
+    }
+    if (D_801E7470 == 1) {
+        func_80177A14(D_801E7530[0].unk03 * 4 + 30 + func_80147000(2));
+        func_80145680(0);
+        D_801F8414[0] = (Entry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAB54[D_801E7586], 1);
+        D_801F8414[1] = (Entry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAB60[D_801E7586], 1);
+        D_801F841C = 0.0f;
+        D_801F8420[0] = -32.0f;
+        D_801F8420[1] = 288.0f;
+        func_8012A77C(D_80290188[0]);
+    }
+    v = D_801F841C + 1.5;
+    D_801F8420[0] = D_801F8420[0] + v;
+    D_801F8420[1] = D_801F8420[1] - v;
+    D_801F8414[0]->y = D_801F8420[0];
+    D_801F8414[1]->y = D_801F8420[1];
+    D_801F841C = v;
+    D_801E7470++;
+    if (D_801F8420[0] + v >= 104.0f) {
+        if (v > 0.0f) {
+            D_801F8414[0]->y = 104;
+            D_801F8420[0] = 104.0f;
+            D_801F8414[1]->y = 120;
+            D_801F8420[1] = 120.0f;
+            if (v < 5.0f) {
+                D_801F841C = 0.0f;
+            } else {
+                D_801F841C = -v * 0.7;
+            }
+        }
+    }
+    if ((D_801E764C == 0 && D_801FAA92[D_80202218].unk34 != 0 && D_801E7470 >= 20) ||
+        D_801E7470 == 100) {
+        D_801E764C = 200;
+        func_8014D4D0();
+        D_801E7530[0].unk54 |= 1;
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7470 = 0;
+        D_801E764C = 0;
+        D_801EC7D2 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C.cur = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        func_8011CAF8();
+        D_801E7530[0].unk00 = 1;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125794.s")
 
