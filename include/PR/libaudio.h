@@ -88,6 +88,81 @@ typedef struct {
     /* 0x20 */ s32     *params;
 } ALSynConfig;
 
+/* Compression types. alLoadParam narrows the wavetable's type field with
+ * "lbu 0x8" at 0x801C8EF4 and dispatches on 0 and 1: value 0 installs
+ * alAdpcmPull as the filter's handler (the branch at 0x801C8EF8), value 1
+ * installs alRaw16Pull (0x801C8F00). */
+#define AL_ADPCM_WAVE  0
+#define AL_RAW16_WAVE  1
+
+/* The ADPCM codebook. alLoadParam reads both words at 0x801C8F54 and
+ * 0x801C8F58, and alAdpcmPull takes the address of the third field with
+ * "addiu $v0, $v0, 0x8" at 0x801C875C, so the vectors start at +0x08. */
+typedef struct {
+    /* 0x00 */ s32 order;
+    /* 0x04 */ s32 npredictors;
+    /* 0x08 */ s16 book[1];
+} ALADPCMBook;
+
+/* The two loop records. Both are three u32 -- alLoadParam copies them field
+ * for field into the loader's own copy at 0x801C8F80-0x801C8FA8 (ADPCM) and
+ * 0x801C8FE0-0x801C8FF8 (raw16). The ADPCM one carries a saved decoder state
+ * after them, whose address alLoadParam takes with "addiu $a0, $a0, 0xC" at
+ * 0x801C8FB8.
+ *
+ * They are u32 and not s32: every comparison against them in both pullers is
+ * an sltu -- 0x801C8774, 0x801C88B0, 0x801C8B6C, 0x801C8C68 -- and alAdpcmPull
+ * divides loop.start by 16 with a logical "srl $v1, $v1, 4" at 0x801C8830
+ * rather than the biased shift a signed divide would need. */
+typedef struct {
+    /* 0x00 */ u32 start;
+    /* 0x04 */ u32 end;
+    /* 0x08 */ u32 count;
+} ALRawLoop;
+
+typedef struct {
+    /* 0x00 */ u32         start;
+    /* 0x04 */ u32         end;
+    /* 0x08 */ u32         count;
+    /* 0x0C */ ADPCM_STATE state;
+} ALADPCMloop;
+
+/* The per-type tails of the wavetable's union. alLoadParam reads the loop
+ * pointer at +0x0C in both arms (0x801C8F74, 0x801C8FD4) and the book pointer
+ * at +0x10 in the ADPCM arm only (0x801C8F50), which is what makes these a
+ * union rather than one struct. */
+typedef struct {
+    /* 0x00 */ ALADPCMloop *loop;
+    /* 0x04 */ ALADPCMBook *book;
+} ALADPCMWaveInfo;
+
+typedef struct {
+    /* 0x00 */ ALRawLoop *loop;
+} ALRAWWaveInfo;
+
+/* The wavetable -- the client's description of one sampled sound.
+ *   +0x00 base   alAdpcmPull "lw 0x0($a0)" at 0x801C89A0 and alLoadParam
+ *                "lw 0x0($a2)" at 0x801C8EE4, both used as a byte address
+ *   +0x04 len    alAdpcmPull 0x801C89A4 and alLoadParam 0x801C8F20/0x801C8F48,
+ *                which rounds it down to a whole number of ADPCM frames IN
+ *                PLACE -- so the field is writable, and s32
+ *   +0x08 type   "lbu 0x8" at 0x801C8EF4 and 0x801C9038: a real one-byte
+ *                field, by the same big-endian argument that fixed
+ *                ALSynConfig::fxType
+ *   +0x09 flags  not touched by this ROM; the byte the union's 4-alignment
+ *                leaves free
+ *   +0x0C waveInfo */
+typedef struct ALWaveTable_s {
+    /* 0x00 */ u8  *base;
+    /* 0x04 */ s32  len;
+    /* 0x08 */ u8   type;
+    /* 0x09 */ u8   flags;
+    /* 0x0C */ union {
+                   ALADPCMWaveInfo adpcmWave;
+                   ALRAWWaveInfo   rawWave;
+               } waveInfo;
+} ALWaveTable;
+
 /* Times in this library are microseconds. __nextSampleTime returns one and
  * _timeToSamples converts one, both against ALSynth's outputRate. */
 typedef s32 ALMicroTime;

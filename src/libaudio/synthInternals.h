@@ -63,13 +63,18 @@ typedef struct ALFilter_s {
 #define AL_FILTER_SET_FXAMT         16
 
 /* Filter type ids, the fourth argument every constructor in drvrnew.c hands
- * alFilterNew. Six of the eight are read straight out of the ROM as the
- * immediate in that call's delay slot: alResampleNew passes 1, alSaveNew 3,
- * alEnvmixerNew 4, alFxNew 5, alAuxBusNew 6 and alMainBusNew 7. alLoadNew
- * fills the delay slot with a spill instead and sets $a3 earlier, so its 2 is
- * the one value here taken from the gap rather than from an immediate. */
+ * alFilterNew. EVERY ONE of them is read out of the ROM, not inferred. Six are
+ * the immediate in that call's delay slot -- alResampleNew passes 1 at
+ * 0x801C8580, alSaveNew 3 at 0x801C86BC, alEnvmixerNew 4, alFxNew 5,
+ * alAuxBusNew 6 at 0x801C8614 and alMainBusNew 7 at 0x801C8670.
+ *
+ * alLoadNew's is 0. It fills the delay slot with a spill and sets $a3 three
+ * instructions earlier instead, with "addu $a3, $zero, $zero" at 0x801C84D0.
+ * An earlier note here recorded this as 2 "taken from the gap rather than from
+ * an immediate"; that was wrong in both halves -- the value is spelled out in
+ * the ROM, and it is zero. The id nothing in this ROM ever passes is 2. */
+#define AL_ADPCM      0
 #define AL_RESAMPLE   1
-#define AL_ADPCM      2
 #define AL_SAVE       3
 #define AL_ENVMIX     4
 #define AL_FX         5
@@ -185,7 +190,79 @@ typedef struct {
  * objects reaches inside either, so only their sizes are recovered: alSynNew
  * builds each voice at +0x10 and +0x58 within a 0xDC-byte PVoice, which fixes
  * them at 0x48 and 0x34 bytes. */
-typedef struct { u8 opaque[0x48]; } ALLoadFilter;
+/* Physical address of a KSEG0 pointer. load.c converts inline, with a bare
+ * "and 0x1FFFFFFF" -- 0x801C8760 (the codebook), 0x801C9144 (the loop state)
+ * and 0x801C91AC (the decoder state) -- where save.c and reverb.c emit a jal
+ * to osVirtualToPhysical. A call would leave a jal and a $ra spill and there
+ * is neither, so in this object the conversion is a macro. */
+#define K0_TO_PHYS(x) ((u32)(x) & 0x1FFFFFFF)
+
+/* The DMEM address the compressed bitstream is loaded to before decoding.
+ * alAdpcmPull holds it in $s7, sets it to zero at 0x801C877C and never writes
+ * it again, then passes it as _decodeChunk's `inp`. */
+#define AL_DECODER_IN 0
+
+/* The client's DMA callback as the decoder actually calls it, fixed by
+ * _decodeChunk's indirect call at 0x801C90C4: $a0 is f->memin (a byte
+ * address), $a1 the byte count, $a2 f->dmaState, and the return is a DRAM
+ * address whose low three bits are then tested. ALDMANew, already in
+ * libaudio.h, is the factory that returns one of these -- alLoadNew's
+ * "jalr $s3" at 0x801C851C, result stored to +0x30. */
+typedef s32 (*ALDMAproc)(s32 addr, s32 len, void *state);
+
+/* One voice's wave loader. 0x48 bytes, which is what alSynNew's PVoice
+ * arithmetic already pinned it at -- the recovered layout below comes out at
+ * exactly that with nothing forced.
+ *
+ *   +0x00 filter    alLoadNew hands its address straight to alFilterNew with
+ *                   no offset added (0x801C84D8), and alLoadParam writes the
+ *                   handler at +0x04 (0x801C8F1C, 0x801C8FD0)
+ *   +0x14 state     the 0x20-byte block aADPCMdec is given; alLoadNew's first
+ *                   alHeapDBAlloc result (0x801C850C), read by _decodeChunk at
+ *                   0x801C91A0
+ *   +0x18 lstate    the second 0x20-byte block (0x801C8520), the one aSetLoop
+ *                   is given (0x801C9138) and the one alLoadParam seeds from
+ *                   the wavetable's saved loop state (0x801C8FB0)
+ *   +0x1C loop      three u32 BY VALUE, not a pointer: alLoadParam writes
+ *                   +0x1C, +0x20 and +0x24 individually (0x801C8F88,
+ *                   0x801C8F98, 0x801C8FA8) and both pullers read them
+ *                   individually. It must be ALRawLoop and not ALADPCMloop --
+ *                   an embedded ADPCM loop would put the struct at 0x68, and
+ *                   0x48 is pinned. The ADPCM saved state is copied OUT of the
+ *                   wavetable's loop into lstate instead (0x801C8FB4)
+ *   +0x28 table     alLoadParam stores its `param` here (0x801C8EE0) and every
+ *                   later access reloads it from here
+ *   +0x2C bookSize  written at 0x801C8F70, read by alAdpcmPull at 0x801C8728
+ *                   as aLoadADPCM's count
+ *   +0x30 dma       alLoadNew stores dmaNew's return here (0x801C8524); all
+ *                   three call sites load it from here
+ *   +0x34 dmaState  alLoadNew passes &f->dmaState -- "addiu $a0, $s0, 0x34" at
+ *                   0x801C8518 -- to dmaNew, which fills it in
+ *   +0x38 sample    the wave-relative sample position; zeroed at 0x801C8EEC
+ *                   and 0x801C9028, advanced by outCount in both pullers
+ *   +0x3C lastsam   how many samples of the last decoded frame are already in
+ *                   DMEM, kept modulo 16 ("andi 0xF" at 0x801C8978). Not
+ *                   touched by alRaw16Pull, which has no frames
+ *   +0x40 first     the ucode's "reload my state" flag, and the flags byte the
+ *                   pullers hand _decodeChunk verbatim -- so its value 1 is
+ *                   A_INIT. Cleared after every chunk at 0x801C91B4
+ *   +0x44 memin     the DRAM byte address the next DMA reads from; set to the
+ *                   wavetable base at 0x801C8EF0/0x801C9034 and advanced by
+ *                   both pullers */
+typedef struct {
+    /* 0x00 */ ALFilter     filter;
+    /* 0x14 */ ADPCM_STATE *state;
+    /* 0x18 */ ADPCM_STATE *lstate;
+    /* 0x1C */ ALRawLoop    loop;
+    /* 0x28 */ ALWaveTable *table;
+    /* 0x2C */ s32          bookSize;
+    /* 0x30 */ ALDMAproc    dma;
+    /* 0x34 */ void        *dmaState;
+    /* 0x38 */ s32          sample;
+    /* 0x3C */ s32          lastsam;
+    /* 0x40 */ s32          first;
+    /* 0x44 */ s32          memin;
+} ALLoadFilter;
 
 /* The resampler. Three of its fields are reached from reverb.c's
  * _loadOutputBuffer, which drives one of these per delay tap to implement the
@@ -444,6 +521,19 @@ extern void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp);
 extern Acmd *alEnvmixerPull(void *filter, s16 *outp, s32 outCount,
                             s32 sampleOffset, Acmd *p);
 extern s32 alEnvmixerParam(void *filter, s32 paramID, void *param);
+
+/* load.c -- the two pullers alLoadParam installs, one per compression type. */
+extern Acmd *alAdpcmPull(void *filter, s16 *outp, s32 outCount,
+                         s32 sampleOffset, Acmd *p);
+extern Acmd *alRaw16Pull(void *filter, s16 *outp, s32 outCount,
+                         s32 sampleOffset, Acmd *p);
+
+/* The object carved as src/copy.c is libaudio's alCopy: alLoadParam is its
+ * only caller in this library, at 0x801C8FB4, with (src, dst, 0x20) -- which
+ * is what confirms src/copy.c's existing argument order, and 0x20 is
+ * sizeof(ADPCM_STATE). Left under its splat name because that is the name
+ * src/copy.c defines; renaming both is a separate change. */
+extern void func_801CB2D0(void *src, void *dst, s32 n);
 
 /* resample.c */
 extern Acmd *alResamplePull(void *filter, s16 *outp, s32 outCount,

@@ -359,6 +359,7 @@ SDK_LIBAUDIO_TUS := \
 	src/libaudio/filter.c \
 	src/libaudio/heapalloc.c \
 	src/libaudio/heapinit.c \
+	src/libaudio/load.c \
 	src/libaudio/mainbus.c \
 	src/libaudio/resample.c \
 	src/libaudio/sl.c \

@@ -388,6 +388,10 @@ alResampleNew = 0x801C8554; // (ALResampler *, ALHeap *)
 alAuxBusNew = 0x801C85E0; // (ALAuxBus *, ALFilter **, s32)
 alMainBusNew = 0x801C863C; // (ALMainBus *, ALFilter **, s32)
 alSaveNew = 0x801C8698; // registers alSavePull and alSaveParam
+// load.c's two pullers, one per compression type. alLoadParam installs
+// whichever matches the wavetable's type byte ("lbu 0x8" at 0x801C8EF4).
+alAdpcmPull = 0x801C86E0; // type 0, AL_ADPCM_WAVE
+alRaw16Pull = 0x801C8B24; // type 1, AL_RAW16_WAVE
 alLoadParam = 0x801C8EC0; // (void *, s32, void *)
 alAuxBusParam = 0x801C92CC; // takes AL_FILTER_ADD_SOURCE from alSynNew
 alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew

@@ -864,6 +864,22 @@ segments:
       - [0x0C8DF0, asm, libultra/os/probetlb]
       - [0x0C8EA8, asm, pad_801C7EA8]
       - [0x0C8EB0, asm, main1f1]
+      - [0xC96DC, asm, pad_801C86DC]
+      # libaudio's load.c: the wave loader every physical voice begins with,
+      # vram 0x801C86E0-0x801C91E4 (ROM 0xC96E0-0xCA1E4), four functions --
+      # alAdpcmPull, alRaw16Pull, alLoadParam and the static _decodeChunk both
+      # pullers call. alLoadNew registers 0x801C86E0 and 0x801C8EC0 as this
+      # filter's (handler, setParam) pair; alLoadParam then swaps the handler
+      # for alAdpcmPull or alRaw16Pull depending on the wavetable's type byte.
+      # Boundaries, both PAD and both proof: one zero word at 0x801C86DC below
+      # (drvrnew.c's own jr $ra delay slot above it is FILLED, so it is padding
+      # and not a function tail) and three zero words at 0x801C91E4 above,
+      # likewise over a filled delay slot. 0x801C91E4 is not 16-aligned, which
+      # is why that pad is carried as its own subsegment.
+      # The object emits no .rodata, .data or .bss at all -- no asserts and no
+      # pooled constants -- so it needs no rodata subsegment and cannot name
+      # itself; the file name is the reference decompilations'.
+      - [0xC96E0, c, libaudio/load]
       - [0xCA1E4, asm, pad_801C91E4]
       # libaudio's auxbus.c: the auxiliary (wet) mixing bus, vram
       # 0x801C91F0-0x801C92FC (ROM 0xCA1F0-0xCA2FC), two functions. They are
