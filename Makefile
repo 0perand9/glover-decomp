@@ -237,8 +237,8 @@ build/src/sprite.c.o: FIXUPFLAGS := --sdk
 # .rodata.
 build/src/sprawdma.c.o:   CC1FLAGS  := -O2 -G0 -quiet
 build/src/sprawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/sirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
-build/src/sirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libultra/io/sirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
+build/src/libultra/io/sirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/sirawwrite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet

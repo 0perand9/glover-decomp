@@ -276,7 +276,7 @@ segments:
       - [0xD680, .rodata, sprawdma]
       # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
       # bytes, so it reaches the next boundary on its own and needs no filler.
-      - [0xD6A0, .rodata, sirawread]
+      - [0xD6A0, .rodata, libultra/io/sirawread]
       # si/sirawwrite.c: pool 0xD6B0..0xD6C1 ("EX" + "sirawwrite.c"). Carries
       # the three zero padding bytes at 0xD6C1 and the twelve bytes of
       # uninitialised text ("_p__winminor") the original linker left in its
@@ -753,7 +753,7 @@ segments:
       # -O2: no $fp frame, both incoming arguments are copied straight into
       # $s0/$s1 and held across two calls, and the branch delay slots carry
       # real work (the $ra spill, and the -1 return value).
-      - [0xD0410, c, sirawread]
+      - [0xD0410, c, libultra/io/sirawread]
       - [0xD04A0, asm, main_after2b]
       # si/sirawwrite.c: one function, __osSiRawWriteIo, vram
       # 0x801CF4C0-0x801CF52C (ROM 0xD04C0-0xD052C). Names itself via
