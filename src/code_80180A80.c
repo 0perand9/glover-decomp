@@ -1,5 +1,11 @@
 #include "common.h"
 
+typedef struct Vec3f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3f;
+
 /* One node of the level script's path/link tree. func_80181FC4 walks it. */
 typedef struct PathNode {
     /* 0x00 */ u8 pad00[0x32];
@@ -33,11 +39,23 @@ extern char D_80108B08[];
 extern char D_80108B18[];
 extern char D_80108B20[];
 extern char D_80108B40[];
+extern s32 D_80297BEC;
+extern s32 D_8028FB6C;
+extern u8 D_801EC7D2;
+extern f32 D_8028F958;
+extern f32 D_8028F95C;
+extern Vec3f D_8028F914;
+extern Vec3f D_8028FA00;
 extern u8 D_801EC7A8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
 extern u8 D_8025D578[];
 
+extern void func_8012643C(void);
+extern void func_801BC43C(void);
+extern void func_8011BCB8(void);
+extern void func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
+extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void func_80155A44(char *s);
 extern void func_80155AE4(char *s);
 extern s32 func_8010D4DC(char *name, s32 mode);
@@ -50,6 +68,7 @@ extern void func_8015C840(Actor *actor);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
+void func_80180B78(void);
 void func_80181A40(u8 *buf, u32 count, u32 stride);
 void func_80181B4C(void);
 void func_80181FC4(PathNode *node);
@@ -64,7 +83,32 @@ void func_80182018(Actor *actor);
  * emitted 0x24 bytes early. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_801089D0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/func_80180A80.s")
+/* Per-frame entry point for this object: run the script update, then service
+ * the two subsystems, then re-derive the listener position at D_8028FA00 --
+ * 100 units straight out along z, pitched by -D_8028F958 and yawed by
+ * D_8028F95C, offset from the camera at D_8028F914. Skipped entirely while
+ * D_8028FB6C or D_801EC7D2 is set. The 100.0f is this function's own pooled
+ * literal (D_801089F4 in run 34). */
+void func_80180A80(void) {
+    Vec3f sp10;
+
+    func_80180B78();
+    func_8012643C();
+    func_801BC43C();
+    if (D_80297BEC & 0x20) {
+        func_8011BCB8();
+    }
+    if (D_8028FB6C == 0 && D_801EC7D2 == 0) {
+        sp10.x = 0.0f;
+        sp10.y = 0.0f;
+        sp10.z = 100.0f;
+        func_8014915C(&sp10, &sp10, -D_8028F958, 0);
+        func_801490AC(&sp10, &sp10, D_8028F95C);
+        D_8028FA00.x = D_8028F914.x + sp10.x;
+        D_8028FA00.y = D_8028F914.y + sp10.y;
+        D_8028FA00.z = D_8028F914.z + sp10.z;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/func_80180B78.s")
 
