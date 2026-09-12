@@ -983,6 +983,31 @@ segments:
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
       - [0xD13E0, c, libultra/io/pirawread]
       - [0xD1474, asm, main_after2e]
+      # libc/bcopy.s: bcopy, vram 0x801D1D00-0x801D201C (ROM 0xD2D00-0xD301C).
+      # Hand-written assembly, not C, and kept as an `asm` subsegment for that
+      # reason -- 199 instructions with no stack frame at all, free use of $at,
+      # $t0-$t5 allocated with no regard for the ABI, a `b` where a compiler
+      # emits `j`, and trapping `add` where gcc 2.7 emits `addu` for every
+      # pointer arithmetic it does. It references no symbol and emits no
+      # rodata. Called by osSpTaskLoad.
+      # Both seams are pad-proofs: the 8-byte pad at 0x801D1CF8 that ends
+      # osEPiStartDma below, and the 4-byte pad at 0x801D201C above.
+      - [0xD2D00, asm, libultra/libc/bcopy]
+      - [0xD301C, asm, pad_801D201C]
+      # libc/bzero.s: bzero, vram 0x801D2020-0x801D20C0 (ROM 0xD3020-0xD30C0).
+      # Hand-written assembly for the same reasons -- 40 instructions, no
+      # frame, $at used freely, and an `swl` to handle the unaligned head that
+      # no gcc 2.7 output in this ROM contains. Called by __osViInit,
+      # osCartRomInit, osLeoDiskInit and osDriveRomInit, each of which clears
+      # a handle. Emits no rodata.
+      # Lower seam is the 4-byte pad at 0x801D201C, a pad-proof. The UPPER
+      # seam is FLUSH: bzero's last instruction ends exactly on the 16-byte
+      # boundary at 0x801D20C0 and there is no padding to prove the seam. It
+      # is taken on the strength of the object above it -- string.c's three
+      # functions are exactly the reference file's contents, and a fourth
+      # function ahead of strchr would have to be part of string.c, which no
+      # grouping of these routines supports.
+      - [0xD3020, asm, libultra/libc/bzero]
       # libc/string.c: strchr, strlen, memcpy, vram 0x801D20C0-0x801D2144
       # (ROM 0xD30C0-0xD3144). Both seams are pad-proofs, not bets: bzero ends
       # flush at 0x801D20C0 below after its own 4-byte pad at 0x801D201C, and

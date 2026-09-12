@@ -299,3 +299,11 @@ _Sprintf_out = 0x801D21A8;
 // the 84-entry jump table at 0x8010C758.
 _Printf = 0x801D21E0;
 _Putfld = 0x801D2750;
+// libc/bcopy.s and libc/bzero.s, vram 0x801D1D00-0x801D201C and
+// 0x801D2020-0x801D20C0. Both are hand-written assembly, not compiled C: no
+// stack frame, free use of $at, and instructions gcc 2.7 never emits here
+// (trapping add in bcopy, swl in bzero). bcopy is osSpTaskLoad's block move;
+// bzero is what __osViInit, osCartRomInit, osLeoDiskInit and osDriveRomInit
+// each call to clear a handle.
+bcopy = 0x801D1D00;
+bzero = 0x801D2020;
