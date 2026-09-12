@@ -1,4 +1,4 @@
-/* SESSION 4 BASE -- func_80143AFC, 681/1023 whole-function, 911/1023
+/* SESSION 4 BASE -- func_80143AFC, 685/1023 whole-function, 915/1023
  * segment-aligned (session 3 left 611 / 786).  Per-site block-scoped `Gfx *`
  * locals, i.e. the session-3 "blockscoped" shape, which is the length-correct
  * one; its header note follows below.  Read the SEGMENT table, not the
@@ -7,7 +7,7 @@
  * aggregate understates everything after segment 13.
  *
  *   nix-shell shell.nix --run "SEGSCORE=1 bash tools/try_match.sh \
- *     notes/nearmiss/func_80143AFC_681of1023.c func_80143AFC '-O2 -G0'"
+ *     notes/nearmiss/func_80143AFC_685of1023.c func_80143AFC '-O2 -G0'"
  *
  * ====================================================================
  * SESSION 4 FINDING 1 -- `abs()`, and why it is worth 63 words.
@@ -128,7 +128,21 @@
  *     (the ROM reuses $a0 for the `lbu` too).  Both are short-lived
  *     quantities that local-alloc should give the lowest free register to,
  *     and nothing obvious occupies $v0/$v1 there -- unexamined.
- *   seg 10, 4 words; seg 13, 3 words -- unexamined.
+ *   seg 10 is now EXACT (86/86).  Its 4 words were the same pattern as the
+ *     interpolation: the display-list alpha is two statements,
+ *         frac = (f32)D_801EC87A / 100.0f;
+ *         frac = frac * (f32)m->unk0D;
+ *     not one expression.  Written as one, the divide lands in a scratch FP
+ *     register and the multiply moves the result into frac; written as two,
+ *     both target frac, which is the ROM's `div.s $f8,$f0,$f2` followed by
+ *     `mul.s $f8,$f8,$f0`.  Same lesson as `frac = (f32)abs(dt);` above: when
+ *     the ROM accumulates into the destination register, the original had a
+ *     statement boundary there.
+ *   seg 13, 3 words: not real.  One is the `lui $v1,0x104` that the ROM has in
+ *     a delay slot where we emit `nop` -- it is the high half of the
+ *     0x01040040 display-list word whose store is inside the CLOSED cse
+ *     region -- and the other two are branch displacements that differ only
+ *     because the segment-14 deficit moves their targets.
  *   seg 14 (-8) and seg 15 (-6): the CLOSED cse negative result.  Do not
  *     reopen; see notes/nearmiss/func_80143AFC_612of1023.c.
  *
@@ -546,7 +560,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
             if (m->unk18 == NULL) {
                 D_801EC7E3 = 1;
             }
-            frac = (f32)D_801EC87A / 100.0f * (f32)m->unk0D;
+            frac = (f32)D_801EC87A / 100.0f;
+            frac = frac * (f32)m->unk0D;
             if (255.0f < frac) {
                 frac = 255.0f;
             }
