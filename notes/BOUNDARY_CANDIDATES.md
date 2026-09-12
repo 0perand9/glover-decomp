@@ -304,3 +304,38 @@ segment boundary is sufficient. (`main1f` needed hand-declared symbols for the
 equivalent case only because the blob there was left inside a larger segment.)
 This is another reason to parse the ROM rather than `asm/*.s` when mapping
 `%hi`/`%lo` to runs: two whole functions are hidden inside data labels.
+
+## What the fill scan structurally cannot see (measured, not conjectured)
+
+Two real boundaries are invisible to `find_boundaries.py` and will stay so:
+`0x8019A990` in main1f and `0x80179810` in main1d. **Tightening `is_code()`
+further is NOT the fix, and this is a negative measurement rather than a
+guess:** their fill words are `addiu $s6,$at,0` and `sll $t9,$zero,0`, which
+are perfectly well-formed instructions. No field-by-field validator can reject
+them, because there is nothing wrong with them as encodings.
+
+So the reserved-field patch that recovered `0x8018B310` does not generalise to
+this class. Both things are true and it is worth keeping them apart: that
+patch was worth applying — it recovered one real boundary with zero false
+positives, measured — and it does nothing for these two.
+
+What identifies this class instead is **unreachability**: no `j`, `jal` or
+branch anywhere targets the address, and no word in the ROM equals it, so the
+"code" after the `jr $ra` cannot be entered. That is a different test from
+"is this a legal instruction", and implementing it would mean a reachability
+pass rather than a validator tweak. Not built; recorded so nobody reaches for
+`is_code()` again.
+
+### One verdict distinction now worth stating explicitly
+
+`check_boundaries.py` already separates these correctly, but the reasoning was
+not written down:
+
+* **one ZERO word** above a branch or jump is that branch's delay slot, so a
+  SLOT *bet* — cc1's nop is always `0x00000000`, so a zero word there is
+  exactly what a filled slot looks like;
+* **one NON-ZERO word** above an already-spent delay slot is a *proof*, since
+  cc1 would have emitted a nop and did not. `0x801779C0` is the worked case,
+  where the single fill word is `0x00000300`.
+
+
