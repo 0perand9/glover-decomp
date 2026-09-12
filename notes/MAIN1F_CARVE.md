@@ -169,14 +169,49 @@ ROM's. It bit func_8018A9D0 and func_8018A9F8, and it presented as 7587
 differing ranges beginning in `.rodata` at ROM `0x1008` — nowhere near the
 functions involved.
 
-## Carving the rodata runs — runs 45 and 46 are done, the rest is mechanical
+## Carving the rodata runs — twelve of the fourteen are done
 
-**Runs 45 and 46 are now `.rodata` subsegments owned by `code_801A8E30` and
-`code_801AE510`** (`glover.yaml`, ROM `0xC200..0xC570` and `0xC570..0xCAC0`),
-verified byte-for-byte. What follows is the mechanism, so the remaining twelve
-are a transcription rather than a re-derivation. The section below this one is
-the original decision not to do it, kept because its reasoning still holds for
-the runs nobody needs yet.
+**Twelve of the fourteen runs are now `.rodata` subsegments owned by their
+objects**, verified byte-for-byte at sha1
+`270be17b3c8da9b88a7b99c2a545b0bce16837f4`:
+
+| run | object | ROM | standalone pragmas it needed |
+|---|---|---|---|
+| 37 | `code_8018A9D0` | 0xA590..0xA600 | 2 |
+| 38 | `code_8018B310` | 0xA600..0xA7D0 | 1 |
+| 39 | `code_8018E380` | 0xA7D0..0xA810 | 2 |
+| 40 | `code_8018E660` | 0xA810..0xAA50 | 1 |
+| 41 | `code_80191120` | 0xAA50..0xB480 | **not carved** — `.c` owned by another agent |
+| 42 | `code_80197360` | 0xB480..0xB830 | 8 |
+| 43 | `code_8019A990` | 0xB830..0xC0E0 | **not carved** — `.c` owned by another agent |
+| 44 | `code_801A6820` | 0xC0E0..0xC200 | 3 |
+| 45 | `code_801A8E30` | 0xC200..0xC570 | 6 + 7 `force_not_migration` |
+| 46 | `code_801AE510` | 0xC570..0xCAC0 | 3 + 1 jtbl |
+| 47 | `code_801B4010` | 0xCAC0..0xCCC0 | 3 |
+| 48 | `code_801B6370` | 0xCCC0..0xCDB0 | 3 |
+| 49 | `code_801B7B40` | 0xCDB0..0xCF40 | 2 |
+| 50 | `code_801BB710` | 0xCF40..? | **not carved** — upper end unknown, see below |
+
+Runs 45 and 46 were done first, because they were the two with live demand; the
+other ten were then a transcription of the same mechanism. **Runs 41 and 43 are
+mechanical whenever their `.c` files are free** — carving a run means editing
+its `.c` to place the head pragma, and both were being worked when this landed.
+They sit between carved runs as plain `rodata` subsegments and that is
+expressible: splat flushes a standalone `rodata` subsegment immediately before
+the next `.rodata`-owning `c` segment, and these objects' text is in the same
+order as their runs.
+
+**Run 50 is a different question and should not be done by transcription.** Its
+lower end is a pair but its upper end is not: the run head at `0xCF40` is
+followed by `code_801BB710`'s strings, jump tables and floats through about
+`0x8010C060`, then a 0x100-byte 0..8 lookup table and then atan/log series
+coefficients (`3FB55555 55555555`, `3FE62E42 FEFA39EC`) which are library
+material, not game data. The seam between them has to be established before the
+run can be closed. Everything from `0xCF40` up to the first `gu/` run is left
+in `main_rdata2c2f`.
+
+What follows is the mechanism. The section below it is the original decision not
+to carve, kept because its reasoning still holds for run 50.
 
 ### What was actually blocking the functions
 
@@ -209,21 +244,24 @@ CONST_DOUBLE and moves it to a different callee-saved FP register.
    belonging to the object below: `00000000 000A92B6 000A8FB0` for run 45,
    `??0__non_rtt` for run 46. Confirms what this file already said.
 
-2. **The jump-table lookback does NOT apply in `main1f`, and this was
-   checked.** `MAIN_CARVE.md`'s rule that a `switch` puts its tables *below*
-   the rcsid pair is a **cc1** rule. These pools were built by the period
-   assembler, which appends in first-use order, so a jump table sits wherever
-   its function's first pool reference falls — `jtbl_8010B238`
-   (`func_801A9054`) at `pair + 0x38` and `jtbl_8010B880`
-   (`func_801B1498`) at `pair + 0x310`, both **above** their own pair. Test
-   used, cheap and decisive: scan every word of runs 44–46 for a value inside a
-   *neighbouring* object's text range. Zero hits in either direction, so no
-   run's head needs moving back. Run it for the other runs before trusting a
-   head.
+2. **The jump-table lookback does NOT apply anywhere in `main1f`, and this is
+   measured for all fourteen runs.** `MAIN_CARVE.md`'s rule that a `switch`
+   puts its tables *below* the rcsid pair is a **cc1** rule. These pools were
+   built by the period assembler, which appends in first-use order, so a jump
+   table sits wherever its function's first pool reference falls —
+   `jtbl_8010B238` (`func_801A9054`) at `pair + 0x38` and `jtbl_8010B880`
+   (`func_801B1498`) at `pair + 0x310`, both **above** their own pair. The
+   test is cheap and decisive: scan every word of all fourteen runs for a value
+   inside **any** of the fourteen objects' text ranges. **485 such words
+   exist, and every one points into the text of the object that owns the run it
+   sits in** — zero foreign pointers in either direction. Runs 37, 39, 44, 48
+   and 49 contain no text pointers at all. So no run's head is further back
+   than its pair, and this is now a settled fact about `main1f` rather than a
+   per-run check.
 
-3. **Budget for unreferenced and orphaned pool entries — 144 bytes over two
-   runs, nine pragmas.** Three kinds, and every one of them has to be named in
-   the `.c` *before* the split that generates it:
+3. **Budget for unreferenced and orphaned pool entries — 34 pragmas over the
+   twelve runs, 144 bytes in runs 45 and 46 alone.** Three kinds, and every one
+   of them has to be named in the `.c` *before* the split that generates it:
    - the unreferenced 0x24-byte `$Revision:` pair at each run head;
    - unreferenced pool entries: `D_8010B364`/`D_8010B368` ("Bullet\0\0" plus
      the high word of a 4-mod-8 double), `D_8010B4EC`, `D_8010BAB0`. Name
@@ -262,15 +300,27 @@ CONST_DOUBLE and moves it to a different callee-saved FP register.
    constants typed as `f32` pairs instead (`HANDOFF.md`'s rule); none of the
    fourteen does, because every pair in this region is 16-aligned.
 
-### What is left
+### How the ten follow-on runs were done, and what it cost
 
-Twelve runs. Ten are free to do (37–40, 42, 44, 47–50). **Runs 41 and 43 are
-not** while `src/code_80191120.c` and `src/code_8019A990.c` are owned by other
-agents — carving a run means editing its `.c` to place the head pragma. Leaving
-them as plain `rodata` subsegments between carved ones is expressible: splat
-flushes a standalone `rodata` subsegment immediately before the next
-`.rodata`-owning `c` segment, and these objects' text is in the same order as
-their runs, so the addresses still come out ascending.
+Ten runs took one pass, because the whole search can be mechanised:
+
+* declare all ten `.rodata` subsegments at once;
+* move the ten `.c` files aside and re-split, so splat writes a **fresh** `.c`
+  for each with its complete pragma list and a full symbol map;
+* restore the real `.c` files, re-split, and diff the byte coverage of each
+  object's `asm/nonmatchings/<tu>/*.s` against its run extent. Every missing
+  range is a symbol that needs a hand-written pragma;
+* read the insertion point straight off the fresh split's address-ordered unit
+  list: a standalone symbol goes immediately before the pragma of the next
+  *function* unit above it, or after the previous one if it is the run's tail.
+
+25 pragmas across the ten, all of them **already standalone in the fresh
+split** — i.e. unreferenced or shared pool entries — so not one of them needed
+`force_not_migration:True`. That is the difference from runs 45 and 46: nothing
+decompiled in those ten objects yet references a pooled literal. The coverage
+diff is the pre-flight check that matters; it runs off a split alone, in about
+a minute, and catches a deficit before a build can turn it into a jump-alignment
+storm.
 
 ## The original decision not to carve them, kept for its reasoning
 

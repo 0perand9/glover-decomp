@@ -98,6 +98,27 @@ void func_8018A9F8(Node *n) {
     }
 }
 
+/* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 37, ROM 0xA590..0xA600,
+ * declared as a ".rodata, code_8018A9D0" subsegment in glover.yaml.  So a
+ * function here writes its floating constants as ORDINARY C LITERALS and
+ * fixup_asm appends them to that function's pool in first-use order with no
+ * alignment, which is what the period assembler did; never as an extern,
+ * which would make the constant a MEM instead of a CONST_DOUBLE and move it
+ * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
+ * the rodata runs", has the mechanism.
+ *
+ * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
+ * head of the run.  Nothing points at it, so rodata migration cannot place it
+ * and splat drops it wherever its own ordering falls; it has to lead the
+ * file's rodata by hand or every literal in the run lands 0x24 bytes early.
+ * Every standalone D_* pragma in this file is an unreferenced or shared pool
+ * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
+ * function pragmas -- inside an owned block the order of the units in this .c
+ * is the order of the bytes. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/D_80109590.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/D_801095B0.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AA60.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AE5C.s")
