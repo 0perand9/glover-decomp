@@ -543,6 +543,17 @@ Microtested one case per function, counting `lw $N,%lo(sym)` occurrences:
 | to a global array element, constant or variable index | **no** |
 | through a plain pointer (`*p = v`) | **yes** |
 | to any address-taken local | **yes** |
+| **any QImode store at a varying address** — incl. `p->bytefield = v` | **yes, and it wipes the whole table** |
+
+That last row is the one to remember. `note_mem_written` sets `writes->all`
+when `!((MEM_IN_STRUCT_P(x) || GET_CODE(XEXP(x,0)) == PLUS) && GET_MODE(x) != QImode)`
+— the `QImode` exemption is there because ANSI lets a `char *` alias anything.
+So a single `u8` store through a pointer invalidates cse's *entire* memory
+table, struct or not, `PLUS` address or not. The only four things that set
+`all` are: that QImode case, a BLKmode store at any address, a
+`(mem (scratch))`, and a varying non-struct store at a bare-`REG` address.
+Verified by inserting `*(u8 *)m = 3;` into a region and watching all eight
+previously-CSE'd loads come back.
 
 This is `true_dependence` plus `fixed_scalar_and_varying_struct_p`: a fixed
 scalar at a `SYMBOL_REF` is exempt from a *varying struct* store, and
@@ -550,6 +561,18 @@ scalar at a `SYMBOL_REF` is exempt from a *varying struct* store, and
 `base_alias_check`, so it cannot separate a register- or frame-based address
 from a symbol, and a varying **non**-struct store therefore kills the cache.
 Use the table before theorising about why a load did or did not survive.
+
+**Only a `CODE_LABEL` ends a cse block in *both* passes.** `cse_end_of_basic_block`
+terminates on a `CODE_LABEL`, on `NOTE_INSN_LOOP_END` when `after_loop == 0`,
+or on `NOTE_INSN_SETJMP` — and there is no mid-block table flush, since
+overrunning `max_qty` calls `abort()` rather than flushing, and `PATHLENGTH`
+only caps how many branches a path follows. So wrapping code in `do { } while (0)`
+*does* break cse1 and restore CSE'd loads — and then cse2 runs with
+`after_loop == 1`, which disables exactly that break, and deletes them again.
+A bare `goto L; L:` does not help either: jump.c deletes it before cse1 ever
+runs. If you need a block boundary in both passes you need a real label with a
+real use, and a conditional jump is followed only when
+`LABEL_NUSES(target) == 1` and the insn before the target label is a `BARRIER`.
 
 ### More expression-level levers
 
