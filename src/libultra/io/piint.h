@@ -62,8 +62,13 @@ extern OSPiHandle *__osPiTable;
 #define PI_DOMAIN1 0
 #define PI_DOMAIN2 1
 
-/* Device type 0. osCartRomInit is the only writer and it stores a zero. */
+/* The device types the rom-init accessors stamp into OSPiHandle's +0x04 byte.
+ * The ROM fixes the VALUES and nothing else: osCartRomInit stores a zero,
+ * osDriveRomInit an immediate 1, osLeoDiskInit an immediate 2. The names are
+ * the reference decompilations' and are not confirmed by anything here. */
 #define DEVICE_TYPE_CART 0
+#define DEVICE_TYPE_BULK 1
+#define DEVICE_TYPE_64DD 2
 
 /* The message header and I/O message. Identical to the pair io/vimgr.c
  * derives for itself from the VI manager's own messages; the offsets here are

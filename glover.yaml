@@ -1900,6 +1900,8 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
       - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
       - { start: 0xF6680, type: bss,  vram: 0x802AFBD4, name: main_bss_hi2 }
+      - { start: 0xF6680, type: .bss, vram: 0x802B0C60, name: libultra/io/driverominit }
+      - { start: 0xF6680, type: bss,  vram: 0x802B0CD4, name: main_bss_hi3 }
 
   - name: assets
     type: bin
