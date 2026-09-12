@@ -260,19 +260,41 @@ typedef struct Level {
 
 extern Level D_801E693C[];
 
-/* The graphics context chain. Only the three links this object walks are
- * named. D_8028D8B0 is a 0x1C-byte bss object whose first word is this
- * pointer; at offset 0 with a single reference per block, a member and a bare
- * scalar emit the same `lw $2,SYM`, so the codegen does not discriminate and
- * the bare pointer is the simpler reading rather than a proved one. */
+/* The per-actor graphics chain. 0x8028D8B0 is NOT a global of its own -- it
+ * is D_8028D7E8.unkC8, and 0x8028D9A0 is D_8028D8D8.unkC8. The codegen proves
+ * it rather than merely allowing it: as a bare `extern GfxA *` a cached
+ * pointer load is exempted by true_dependence's !MEM_IN_STRUCT_P clause, so
+ * it survives the `sh ...,0x32($v1)` store and cse folds the second load
+ * away, and func_80120A90 builds 156 instructions against the ROM's 162
+ * (76/162). As a struct member the two loads per block come back and it is
+ * 162/162. func_8012A738, the only other user, is byte-neutral under the
+ * rewrite. */
+typedef struct Src {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ u16   unk0C;
+    /* 0x0E */ u16   unk0E;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ u8    pad14[4];
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ void *unk1C;
+    /* 0x20 */ s32   unk20;
+} Src; /* 0x24 */
+
 typedef struct GfxC {
-    /* 0x00 */ u8  pad00[0x18];
-    /* 0x18 */ u8 *unk18;
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ u8    pad02[0x16];
+    /* 0x18 */ u8   *unk18;
+    /* 0x1C */ u8    pad1C[4];
+    /* 0x20 */ Src **unk20;
 } GfxC;
 
 typedef struct GfxB {
     /* 0x00 */ u8    pad00[0x14];
     /* 0x14 */ GfxC *unk14;
+    /* 0x18 */ u8    pad18[0x1A];
+    /* 0x32 */ u16   unk32;
 } GfxB;
 
 typedef struct GfxA {
@@ -280,7 +302,41 @@ typedef struct GfxA {
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
-extern GfxA *D_8028D8B0;
+typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
+
+/* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
+ * graphics chain this object walks (that file leaves it a Skel *). */
+typedef struct Actor {
+    /* 0x00 */ u8    pad00[0x26];
+    /* 0x26 */ s16   unk26;
+    /* 0x28 */ u8    pad28[0xC];
+    /* 0x34 */ f32   unk34;
+    /* 0x38 */ f32   unk38;
+    /* 0x3C */ f32   unk3C;
+    /* 0x40 */ u8    pad40[0x38];
+    /* 0x78 */ f32   unk78[3];
+    /* 0x84 */ u8    pad84[0x18];
+    /* 0x9C */ Vec4f unk9C;
+    /* 0xAC */ u8    padAC[0x10];
+    /* 0xBC */ f32   unkBC;
+    /* 0xC0 */ f32   unkC0;
+    /* 0xC4 */ f32   unkC4;
+    /* 0xC8 */ GfxA *unkC8;
+    /* 0xCC */ u8    padCC[0x14];
+} Actor; /* 0xE0 */
+
+extern Actor D_8028D7E8;
+extern Actor D_8028D8D8;
+/* 0x80 bytes of 0xFFFFFFFF in main_data -- an 8x8 white RGBA16 tile, which is
+ * what the 8/8/3/3 dimensions stored into D_80297918[0] describe. */
+extern u8    D_801E7480[];
+/* One record, and the array spelling is required: D_80297918[0].unk1C makes
+ * expand_expr rewrite the ARRAY_REF as *(&array + off), which force_regs the
+ * constant address -- the ROM's `la $s2,D_80297934` / `sw $v0,0($s2)`, from
+ * which cse then derives &D_80297918[0] as `addiu $s2,$s2,-0x1C` for the two
+ * display-list stores. A plain `Src D_80297918;` emits the %lo macro store
+ * and loses the shared address register. */
+extern Src   D_80297918[];
 
 /* The loaded-asset handle src/code_80145680.c recovered as
  * `struct Asset { u8 pad[0x1C]; s32 unk1C; }`. Same size and same unk1C; two
@@ -415,16 +471,6 @@ extern s16     D_801E765A;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
-/* 0x190-byte per-controller records. The stride is the ROM's own index
- * expansion, ((x*3) << 3 + x) << 4 = 400x; only the byte at +0 is read here,
- * and the base is spelled at that member without claiming the record starts
- * there. */
-typedef struct Unk190 {
-    /* 0x000 */ u8 unk00;
-    /* 0x001 */ u8 pad01[0x18F];
-} Unk190; /* 0x190 */
-
-extern Unk190 D_801FAAC6[];
 extern s32 D_801E7478;
 extern u8  D_801E760E;
 /* u8 in src/code_80139D70.c. */
@@ -534,16 +580,36 @@ extern u8    D_801EC7D2;
 
 void func_80141874(void);
 
-/* The controller table, 0x190 per port -- the same stride as D_801FAAC6
- * above, which is this table reached through a different member. Two symbols
- * at two offsets into one object; %lo makes them indistinguishable, so
- * neither spelling is a claim about where the record starts. */
+/* The controller table, 0x190 bytes per port. The stride is the ROM's own
+ * index expansion, ((x * 3) << 3 + x) << 4 = 400x. This was briefly carried
+ * as two arrays, D_801FAA92 and D_801FAAC6, which is the "one field as a
+ * separate global" move the contract forbids: 0x801FAAC6 is this record's
+ * +0x34. Both spellings emit the same bytes -- %hi/%lo of D_801FAA92 + 0x34
+ * and of D_801FAAC6 are the same 0x8020/0xAAC6 -- so only the reloc's symbol
+ * and addend differ, and one array is the honest reading. The base is still
+ * spelled at `stick` without claiming the record starts there. */
 typedef struct Pad190 {
     /* 0x000 */ s16 stick;
-    /* 0x002 */ u8  pad02[0x18E];
+    /* 0x002 */ u8  pad02[0x32];
+    /* 0x034 */ u8  unk34;
+    /* 0x035 */ u8  unk35;
+    /* 0x036 */ u8  unk36;
+    /* 0x037 */ u8  unk37;
+    /* 0x038 */ u8  pad38[0x158];
 } Pad190; /* 0x190 */
 
 extern Pad190 D_801FAA92[];
+extern s16 D_801E7668;
+extern s16 D_801E766A;
+extern s16 D_801EC7DE;
+extern s16 D_801EC7E0;   /* s16 in src/code_80139D70.c */
+extern u8  D_801EC7D8;   /* u8 in src/code_8014F400.c and its siblings */
+
+int  abs(int x);
+void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void func_8015C350(Vec4f *arg0, f32 *arg1);
+void func_8014F510(s32 arg0);
+void func_8010F9C0(s32 *p);
 extern s32  D_801E747C;
 extern s32  D_80201004;   /* s32 in src/code_80145680.c */
 extern s32  D_802004E0;   /* s32 in src/code_80145680.c */
@@ -1224,7 +1290,57 @@ void func_8011FF08(ObjB *node) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FF40.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120A90.s")
+/* Builds the two fade actors. The store-order oracle does NOT apply to the
+ * runs of stores here: they are (mem (const (plus (symbol_ref D_8028D7E8)
+ * N))) at distinct N, so memrefs_conflict_p proves them disjoint and sched1
+ * reorders them freely. Writing the statements in the natural order -- scale,
+ * then the three rotation components -- gives the ROM's emitted order AND its
+ * literal pool order at once; assuming the oracle and reordering to match the
+ * stores got the stores right and the pool wrong, 159/162.
+ *
+ * `f32 unk78[3]` is required rather than three scalars: the same ARRAY_REF
+ * force_reg that the D_80297918 note above describes is what makes unk78[0]
+ * come out as `swc1 $f2,0x78($s0)` while the members around it stay
+ * symbolic. */
+void func_80120A90(void) {
+    s16 i;
+
+    D_80297918[0].unk1C = D_801E7480;
+    D_80297918[0].unk0C = D_80297918[0].unk0E = 8;
+    D_80297918[0].unk10 = 3;
+    D_80297918[0].unk12 = 3;
+    D_80297918[0].unk1A = 2;
+    D_80297918[0].unk18 = 0;
+
+    func_80142928(&D_8028D7E8, "fadeplane.ndo", 0.0f, 0.0f, 400.0f, 0);
+    D_8028D7E8.unkBC = 1.0f;
+    D_8028D7E8.unkC0 = 1.0f;
+    D_8028D7E8.unkC4 = 1.0f;
+    D_8028D7E8.unk78[0] = -1.57f;
+    D_8028D7E8.unk78[1] = 0.0f;
+    D_8028D7E8.unk78[2] = 1.57f;
+    D_8028D7E8.unkC8->unk0C->unk32 |= 2;
+    D_8028D7E8.unk26 = 0x80;
+    D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
+    func_8015C350(&D_8028D7E8.unk9C, D_8028D7E8.unk78);
+
+    func_80142928(&D_8028D8D8, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
+    D_8028D8D8.unk78[0] = 1.57f;
+    D_8028D8D8.unk78[1] = 0.0f;
+    D_8028D8D8.unk78[2] = 0.0f;
+    D_8028D8D8.unkBC = 0.2f;
+    D_8028D8D8.unkC0 = 0.2f;
+    D_8028D8D8.unkC4 = 0.2f;
+    D_8028D8D8.unk34 = 0.0f;
+    D_8028D8D8.unk38 = 0.0f;
+    D_8028D8D8.unk3C = 13.0f;
+    D_8028D8D8.unkC8->unk0C->unk32 |= 2;
+    D_8028D8D8.unk26 = 0x80;
+    for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
+        D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
+    }
+    func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
 
@@ -1261,7 +1377,7 @@ void func_80122D90(void) {
                       "PRESS A TO CONTINUE", 1);
     }
     if (D_801E760E == 0) {
-        if (D_801FAAC6[D_80202218].unk00 != 0) {
+        if (D_801FAA92[D_80202218].unk34 != 0) {
             D_801E760E = 0xC8;
             func_8014D4D0();
         }
@@ -1489,7 +1605,105 @@ s32 func_8012801C(void) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801282BC.s")
+/* The language/mode select screen. Three things are pinned:
+ *
+ * The D_8028F350 drain is the inlined helper, not a written-out loop -- the
+ * four words `lui`/`lw %lo` plus a separate `la` are the open-coded
+ * signature, and the inline's own `n` is why cc1 reports vars=0x18 with `n`
+ * at 0x10($sp) and `mode` at 0x18($sp).
+ *
+ * `if (D_801E766A == 0) { ... } else { D_801E766A--; }` is that way round.
+ * The natural `if (!= 0) decrement; else ...` lays the decrement arm inline
+ * where the ROM has it last: 184/212 against 212/212, the whole difference
+ * being `bnez` for `beqz` at 0x80128574 and 28 words of downstream layout.
+ *
+ * `mode = 6` genuinely appears twice. Both stores are in the ROM -- one in
+ * the first branch's delay slot at 0x801282DC and one at 0x801284E0 -- and
+ * the first is dead on every path but cannot be deleted because `mode`'s
+ * address escapes to func_8010F9C0.
+ *
+ * D_801FAA92[D_80202218] is written out at each use rather than cached in a
+ * local: that is what re-loads D_80202218 and re-computes the 400x index
+ * after the `mode = 4` store, which is what the ROM does. */
+void func_801282BC(void) {
+    s32 mode;
+
+    mode = 6;
+    if (D_801E747C == 0) {
+        D_80201004 = 0;
+        D_802004E0 = 0;
+        func_8014A9D8();
+        func_80188F90();
+        func_80188FB4();
+        func_801A6820();
+        func_8014ABEC();
+        func_8015C758();
+        func_801A8E30();
+        func_801B4010();
+        func_8018A9D0();
+        func_80179EAC();
+        func_801B9140();
+        func_80179EAC();
+        func_8018E6F8();
+        func_8018E5F0();
+        func_8018B3D8();
+        func_8012ACC0();
+        func_8018B3B8();
+        func_801BAF6C();
+        func_801B87C4();
+        func_801B7B40();
+        func_801779F0();
+        func_8014A9FC();
+        D_8028FAC8 = &D_801ED3C4;
+        func_8011D88C(1);
+        D_801ED400.enable = 0;
+        func_8014D548();
+    }
+    if (D_802004E0 >= 0x1A) {
+        func_80155AE4("u3dtg");
+    }
+    func_80125040();
+    if (D_801E747C == 0) {
+        D_801E7668 = D_801EC7DE;
+        D_801EC7E0 = 0x2D;
+        D_801EC7DE = 0x2D;
+        D_801ED400.r = 0x82;
+        D_801ED400.g = 0x82;
+        D_801ED400.b = 0xC8;
+        D_801ED400.enable = 1;
+        D_801EC7DA = 0x9C4;
+        func_8014F510(0);
+        drainSceneList();
+        func_8014D548();
+        func_80145680(1);
+    }
+    D_801E747C = D_801E747C + 1;
+    if (D_801EC7D8 == 0) {
+        mode = 6;
+        if (D_801FAA92[D_80202218].unk34 != 0 || D_801FAA92[D_80202218].unk35 != 0 ||
+            D_801FAA92[D_80202218].unk37 != 0) {
+            mode = 4;
+        }
+        if (D_801FAA92[D_80202218].unk36 != 0) {
+            mode = 5;
+        }
+        if (D_801E766A == 0) {
+            if (D_801FAA92[D_80202218].stick != 0) {
+                if (abs(D_801FAA92[D_80202218].stick) >= 0x29) {
+                    D_801E766A = 2;
+                }
+                if (D_801FAA92[D_80202218].stick >= 0x29) {
+                    mode = 1;
+                } else if (D_801FAA92[D_80202218].stick < -0x28) {
+                    mode = 0;
+                }
+            }
+        } else {
+            D_801E766A = D_801E766A - 1;
+        }
+        func_8010F9C0(&mode);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012860C.s")
 
@@ -1581,7 +1795,7 @@ void func_8012A738(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
-    p = D_8028D8B0->unk0C->unk14->unk18;
+    p = D_8028D7E8.unkC8->unk0C->unk14->unk18;
     for (i = 0; i < 4; i++) {
         p[0] = r;
         p[1] = g;
