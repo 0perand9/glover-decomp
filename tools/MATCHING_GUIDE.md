@@ -148,6 +148,95 @@ Note the last rule has a trap worth remembering: a **load** may use its
 destination register as the address scratch, but a **store** may not, because
 that register holds the value being stored. Stores must use `$at`.
 
+## The SDK assembler's hazard family (`--sdk`, five rules, one cause)
+
+The library objects went through a different assembler than the game's own
+code, and every difference between the two comes down to a single fact:
+
+> **Whenever it was cc1 and not the assembler that placed a branch's delay
+> slot, the SDK's assembler demanded one more instruction of separation than
+> GNU `as` does.**
+
+cc1 fills a delay slot only by wrapping the branch in its own `.set noreorder`,
+and `as` inserts nothing inside `noreorder` — so whatever `fixup_asm` emits is
+all there is. That one sentence generates rules 1, 1b2 and 1c below. Each was
+adopted only after counting the pattern across the whole ROM and finding a
+clean split with no exceptions; the counts are in the pass comments in
+`tools/fixup_asm.py` and should be re-read before touching any of them.
+
+The decisive measurement, for the coprocessor-move rule — every
+move-followed-by-branch site in the image, classified two ways:
+
+| region | branch reads dest? | slot filled? | nop | no nop |
+|---|---|---|---|---|
+| game 0x80100000-0x801BB6A0 | yes | yes | 0 | 8 |
+| game | yes | no | 0 | 3 |
+| game | no | yes | 0 | 255 |
+| game | no | no | 0 | 88 |
+| library 0x801C4030-0x801D4200 | no | yes | **10** | 0 |
+| library | no | no | 0 | **13** |
+
+The library has no branch-reads-dest sites at all, and the remaining 23 split
+purely on whether the slot is filled. Two agents independently proposed
+narrower versions of this rule ("the slot must read the register"); that is
+true of only 4 of the 10 and misses two sites inside the gu objects
+themselves. **The discriminator is the filled slot, not the dependence.**
+
+Rule 1 is a minimum **distance**, not a count of nops: insert `need - already
+present`, where `need` is 2 under `--sdk` with a filled slot and 1 otherwise.
+Instructions cc1 already scheduled into the gap count towards it. Two agents
+converged on this formulation from disjoint evidence (the trig objects and
+the libaudio front end) after a fixed-count version came up one nop short at
+4 of its 9 sites. In the game's code `need` is always 1, which is why a
+non-zero gap there never needs padding.
+
+Rule 1d is a **dependence** rule and the only one in the family that is: a nop
+before a `mul.d` reading a register the immediately preceding instruction
+wrote, when that instruction is across a basic-block boundary. Over
+0x801BB700-0x801D3B60, 40 such pairs are adjacent with the producer in the
+same straight-line run and carry nothing; 6 carry one nop and all 6 have the
+producer across a boundary. It is `mul.d` only — 0x801C1C90 and 0x801C1F90 are
+`mul.s` at a branch target with a dependent `add.s` adjacent and no nop, so
+widening to any FP consumer is wrong by 21 counterexamples, and reading it as
+a coprocessor-load rule is wrong 103-to-2.
+
+**RETRACTED.** An earlier version of rule 1d claimed the hazard was a *divide*
+reaching a label through a delay slot. It was wrong twice over. It never ran
+at all: `BR_LBL` and `LABEL` were both spelled `[.\w]+`, which excludes `$`,
+and every label cc1 emits is `$L12:` — the regexes had been written against
+spimdisasm's `.L801CA9DC` spelling, the disassembler's rather than the
+compiler's. And when the regex was fixed, the nop at the site that motivated
+it turned out to protect a fall-through dependence on `add.d`'s `$f4`, not the
+delay slot's `div.d`. Both halves of a rule can be wrong while the rule still
+appears to fire in the right place. Verifying that a rule is SAFE (the build
+stays byte-exact) is not verifying it is CORRECT — nothing exercised it.
+
+### `li.s` and `li.d` take different routes, and they are exclusive per TU
+
+The SDK assembler built a single-precision constant in `$at` and moved it
+across, but appended a double to the object's `.rdata` and loaded it with a
+real `ldc1`. `io/aisetfreq.c` spells both halves out in one function.
+
+There are two ways to get the double pooled, and **they must not both be
+applied to the same TU**:
+
+- `fixup_asm` writes the `.rdata` entry itself (the default under `--sdk`).
+  `io/aisetfreq.c`, `io/viswapcontext.c` and the libaudio objects match this.
+- `as --no-construct-floats` lets the assembler pool it, with `fixup_asm
+  --no-pool-doubles` leaving the `li.d` alone. The gu objects match this.
+
+Both emit the same two instructions, so `.text` is unaffected; they differ in
+how `.rdata` is laid out. Running both is what made `cosf.c` four bytes long.
+Note also that `--no-pool-doubles` must leave the `li.d` *untouched* rather
+than fall through to the non-SDK rewrite, which splits a double into two
+`lwc1` halves — getting that wrong took one build from +16 to +64 bytes.
+
+Without `--no-construct-floats`, `as` materialises any double whose low word
+is zero (0.5, 2.0, 131072.0 ...) from two `mtc1`s. Watch for the trap this
+creates: `_frexpf` built that way comes out the **correct length** at 43/56,
+because three `lui/mtc1/mtc1` triples happen to cancel three missing nops.
+Right length is not right shape.
+
 ## Types come from opcodes
 
 The ROM tells you the type; do not guess from context.
@@ -862,6 +951,69 @@ intervening call invalidates cse. Decide it from whether a call sits between
 the uses, not by trying both. Related: a function-scope local passed as a
 call's first argument will win `$a0` away from the parameter.
 
+## Facts proved this round (each by exclusion, not by score)
+
+**A struct member is pinned behind a varying struct store where a bare scalar
+is not.** `true_dependence`'s exemption requires `!MEM_IN_STRUCT_P(x) &&
+!varying(x)` **on the load**. So a fixed non-struct load floats above a varying
+struct store, and the same address spelled as a member does not. Control,
+which is what makes this usable: a `u32 *` store at a bare REG address pins the
+load; one at REG+4 does not. This is the mechanism behind the member-vs-scalar
+entry above, and it is worth 5 words on `D_801ED403` — which is therefore the
+`.enable` member of a `Fog`, not a scalar, in any TU that schedules it against
+pointer stores.
+
+**`x--` and `x = x - 1` differ in giv ACCOUNTING, not instruction count.** `--`
+records no second DEST_ADDR giv, so `combine_givs` bases the store on a
+different giv and a reference count moves between allocnos, flipping the
+outcome of global-alloc's `floor_log2(R)*R*size/L`. 8 words from one edit.
+
+**Every local at function scope suppresses sched1's `adjust_priority`
+promotion of the assignment insn.** Worth 31 words in `func_80189224`. Related:
+`adjust_priority`/`birthing_insn_p` promotes single-assignment pseudos to
+`LAUNCH_PRIORITY` 0x7f000001, and `reg_n_sets[R] == 1` is the source-visible
+lever for it.
+
+**Order of first use breaks saved-register ties.** In the libaudio `syn*`
+setters, `drvr` and the payload have one use each; the allocation ties, and the
+tie breaks on which is mentioned first. Writing the parameter-fill block in the
+obvious order (type, payload, next, delta) gives 35 instructions against a
+36-instruction target and 10/36; moving the `delta` line — the only expression
+mentioning `drvr` — to the top gives 36/36. The same one-line move took all
+five matching siblings from short-and-wrong to byte-exact.
+
+**Signedness of a mask decides whether a bit test becomes a shift.**
+`(1 << 31)` is an `int`, so `INT_MIN`; against a signed value the mask stays
+negative, `integer_pow2p` reads its sign-extended high word and says "not a
+power of two", `do_store_flag`'s bit-test-to-shift shortcut never fires, and
+combine folds the surviving `(and x signbit) != 0` into `x < 0` — an `slti`
+where the ROM has an `srl`. Spell it `0x80000000`. The two reference
+decompilations disagree with each other on exactly this header line; the ROM
+picks the shift.
+
+**A double constant used more than once is not kept in an FP register.** In
+`gu/lookat.c` the reused 1.0 lives in the GPR pair `$s6/$s7` and is
+re-materialised with two `mtc1`s at each use, while the once-used -1.0 is a
+plain `ldc1`.
+
+**Reciprocal square roots are computed in double.** `-1.0 / sqrtf(...)` with no
+`f` suffix; `-1.0f` gives one `div.s` and loses four instructions per
+normalisation.
+
+**A double-width intermediate must be spelled back down to `f32`.** Splitting
+`val -= RANGE/2; return d->rsgain * val;` gives `cvt.s.d` + `mul.s`; folding it
+into one expression keeps everything in double and costs four words.
+
+**One source store can be two ROM stores.** `d->rsval = cond ? a : b` puts one
+`swc1` per arm into two different branches' delay slots.
+
+**`x * 2.0` on doubles lowers to `add.d x,x,x`** — and not for want of a pool
+entry, since the same file pools a real 2.0 later.
+
+**cc1-sn0001 emits an explicitly zero-initialised static as `.data`/`.byte 0`,
+not `.bss`.** Which is why some statics are carveable as ordinary `.data` and
+others are not.
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can
@@ -916,6 +1068,63 @@ the pool from an isolated object can show a spurious 4-byte pad before the
 table's `.align 3`; in the real full-TU section context the block base makes
 the alignment free and the pad disappears. Judge padding only from the linked
 section, never from a standalone object.
+
+## Traps found this round
+
+**splat drops an unreachable epilogue with no warning.** `__osDevMgrMain` ends
+in an infinite `j`, so cc1's register-restore tail is unreferenced and
+unlabelled, and the object came out 0x24 short until it was declared:
+`func_801D1774 = 0x801D1774; // type:func size:0x24`. The same shape is why
+`func_801CEDB0` needs no name of its own — it is `viMgrMain`'s unreachable
+epilogue, and matching `viMgrMain` in C reproduces it.
+
+**A `data` subsegment's LENGTH is rounded down to whole words.** 15 bytes from
+0xF56F1 became 12 and shifted everything above it by 3, silently. `type:u8`
+does not help.
+
+**splat prints `Error:` and still exits 0.** "Unable to determine a segment for
+osRomBase" is printed on every split and is benign — but it means grepping the
+split log for "Error" cannot be the standing check. splat's own suggested fix
+(`absolute:True`) BREAKS THE LINK, because this build relies on splat emitting
+that symbol into `undefined_syms_auto.txt`. By contrast "segments out of order"
+DOES exit nonzero. So: check the exit status, and check that every GLOBAL_ASM
+pragma still has its `.s`.
+
+**A lone zero word before a boundary may be a delay slot, not padding.** `jr
+$ra` plus its nop is the ordinary tail of a leaf function and looks identical
+to one word of padding. `tools/check_boundaries.py` now reports these as SLOT
+rather than PAD; twelve boundaries moved from proof to bet when that was fixed,
+and every one of them was preceded by `03E00008`. **A one-word pad is not a
+proof.**
+
+**An `.align` is content, not an attribute.** `SUBALIGN(1)` overrides what a
+section *declares*; it cannot touch fill bytes gas has already laid in. A
+trailing `.align 4` emits the byte — which is what `fixup_asm --pad-rodata16`
+/ `--pad-data16` do, and what finally landed `__osSiRawStartDma` without
+needing a splat change.
+
+**When merging two branches that both edit `glover.yaml`, merge by ADDRESS.** A
+union of the two sides concatenates them and leaves entries out of order, which
+splat rejects. Group each entry with its preceding comment block and sort.
+
+## Method: derive from the ROM, do not transcribe the references
+
+The reference decompilations under `../ultralib` and
+`../libreultra` are a **fact-checking oracle**, not a
+source to copy: use them to confirm a field offset, a symbol name, or whether a
+reading of the control flow is right. Those files carry explicit SGI
+proprietary notices, and none of their banners, comment prose or bodies should
+enter this tree. Derive each body from the ROM disassembly using this project's
+own recovered names and types.
+
+This is policy, and it also pays. Two agents reached it independently, and one
+of them found six transposed region-map rows precisely because it was reading
+ROM evidence — each `syn*` setter stores its message type as an immediate,
+`addiu $v0,$zero,N; sh $v0,0x8` — that nobody copying a reference would have
+had reason to look at.
+
+Where the ROM and a reference disagree, the ROM wins and the disagreement gets
+recorded rather than smoothed over.
 
 ## Verification, and what the harness cannot see
 
