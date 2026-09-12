@@ -1,7 +1,7 @@
 /* synthesizer.c -- libaudio's synthesis driver: builds one audio frame's worth
  * of RSP command list, services the clients whose events fall inside it, and
  * owns the physical-voice and parameter-message pools. vram
- * 0x801CB310-0x801CB9A8, ten functions, nine of them C here.
+ * 0x801CB310-0x801CB9A8, ten functions, all of them C here.
  *
  * Written as the SDK's own source rather than as recovered C. The object names
  * itself: __nextSampleTime hands the pair ("EX", "synthesizer.c") and line 307
@@ -50,6 +50,9 @@
 #include "synthInternals.h"
 #include <assert.h>
 
+#define AL_FX_NONE         0
+#define AL_MAX_RSP_SAMPLES 160
+
 #ifndef MIN
 #   define MIN(a,b) (((a)<(b))?(a):(b))
 #endif
@@ -58,7 +61,97 @@
  * it from above. */
 static s32 __nextSampleTime(ALSynth *drvr, ALPlayer **client);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synthesizer/alSynNew.s")
+/* Build the driver. Allocates everything out of the client's heap, wires the
+ * fixed part of the filter graph -- physical voices into the aux bus, aux bus
+ * into the main bus, main bus into the save filter -- and pre-builds the
+ * free lists.
+ *
+ * Every allocation size here is the ROM's own alHeapAlloc immediate, and each
+ * one pins a struct: 0x1C for ALSave, 0x4C for ALAuxBus, 0x20 for ALMainBus,
+ * 0xDC for PVoice and 0x1C for ALParam. AL_MAX_RSP_SAMPLES is the literal 160
+ * stored into maxOutSamples. */
+void alSynNew(ALSynth *drvr, ALSynConfig *c)
+{
+    s32       i;
+    PVoice   *voice;
+    PVoice   *voices;
+    ALHeap   *hp = c->heap;
+    ALSave   *save;
+    ALFilter *feeds;
+    ALParam  *updates;
+    ALParam  *update;
+
+    drvr->head          = 0;
+    drvr->numPVoices    = c->maxPVoices;
+    drvr->curSamples    = 0;
+    drvr->paramSamples  = 0;
+    drvr->outputRate    = c->outputRate;
+    drvr->maxOutSamples = AL_MAX_RSP_SAMPLES;
+    drvr->dma           = c->dmaproc;
+
+    save = alHeapAlloc(hp, 1, sizeof(ALSave));
+    alSaveNew(save);
+    drvr->outputFilter = (ALFilter *)save;
+
+    /* One effects bus is all this version supports. */
+    drvr->auxBus = alHeapAlloc(hp, 1, sizeof(ALAuxBus));
+    drvr->maxAuxBusses = 1;
+    feeds = alHeapAlloc(hp, c->maxPVoices, sizeof(ALFilter *));
+    alAuxBusNew(drvr->auxBus, feeds, c->maxPVoices);
+
+    drvr->mainBus = alHeapAlloc(hp, 1, sizeof(ALMainBus));
+    feeds = alHeapAlloc(hp, c->maxPVoices, sizeof(ALFilter *));
+    alMainBusNew(drvr->mainBus, feeds, c->maxPVoices);
+
+    /* With an effect configured the aux bus feeds the effect, which feeds the
+     * main bus; without one it feeds the main bus directly. */
+    if (c->fxType != AL_FX_NONE)
+        alSynAllocFX(drvr, 0, c, hp);
+    else
+        alMainBusParam(drvr->mainBus, AL_FILTER_ADD_SOURCE, &drvr->auxBus[0]);
+
+    drvr->pFreeList.next = 0;
+    drvr->pFreeList.prev = 0;
+    drvr->pLameList.next = 0;
+    drvr->pLameList.prev = 0;
+    drvr->pAllocList.next = 0;
+    drvr->pAllocList.prev = 0;
+
+    voices = alHeapAlloc(hp, c->maxPVoices, sizeof(PVoice));
+    for (i = 0; i < c->maxPVoices; i++) {
+        voice = &voices[i];
+        alLink((ALLink *)voice, &drvr->pFreeList);
+        voice->vvoice = 0;
+
+        alLoadNew(&voice->decoder, drvr->dma, hp);
+        alLoadParam(&voice->decoder, AL_FILTER_SET_SOURCE, 0);
+
+        alResampleNew(&voice->resampler, hp);
+        alResampleParam(&voice->resampler, AL_FILTER_SET_SOURCE,
+                        &voice->decoder);
+
+        alEnvmixerNew(&voice->envmixer, hp);
+        alEnvmixerParam(&voice->envmixer, AL_FILTER_SET_SOURCE,
+                        &voice->resampler);
+
+        alAuxBusParam(drvr->auxBus, AL_FILTER_ADD_SOURCE, &voice->envmixer);
+
+        voice->channelKnob = (ALFilter *)&voice->envmixer;
+    }
+
+    alSaveParam(save, AL_FILTER_SET_SOURCE, drvr->mainBus);
+
+    /* The parameter-message pool, threaded onto one singly-linked free list. */
+    updates = alHeapAlloc(hp, c->maxUpdates, sizeof(ALParam));
+    drvr->paramList = 0;
+    for (i = 0; i < c->maxUpdates; i++) {
+        update = &updates[i];
+        update->next = drvr->paramList;
+        drvr->paramList = update;
+    }
+
+    drvr->heap = hp;
+}
 
 /* Build one audio frame's command list. Called once per video frame, and the
  * video interrupt is what the clients use as their clock.

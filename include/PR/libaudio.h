@@ -54,6 +54,31 @@ typedef struct {
 extern void *alHeapDBAlloc(u8 *file, s32 line, ALHeap *hp, s32 num, s32 size);
 #define alHeapAlloc(hp, num, size) alHeapDBAlloc(0, 0, hp, num, size)
 
+/* The DMA callback the client hands the library; alSynNew stores it in the
+ * driver and passes it to each voice's decoder. Its shape is not reached from
+ * these four objects, so it is carried as an opaque function pointer. */
+typedef void *(*ALDMANew)(void *);
+
+/* The client's configuration block. alSynNew is the only reader in these four
+ * objects and it reads six of these fields; each offset below is one of its
+ * loads. maxVVoices at +0x00 and the two fields at +0x0C and +0x20 are not
+ * touched here and are carried at the sizes their neighbours force.
+ *
+ * fxType is a BYTE. alSynNew tests it with "lbu 0x1C", and on a big-endian
+ * target that is byte 0 of the word -- gcc picks byte 3 when it narrows a
+ * 32-bit field, so this is a real u8 field and not a narrowed load. */
+typedef struct {
+    /* 0x00 */ s32      maxVVoices;
+    /* 0x04 */ s32      maxPVoices;
+    /* 0x08 */ s32      maxUpdates;
+    /* 0x0C */ s32      maxFXbusses;
+    /* 0x10 */ ALDMANew dmaproc;
+    /* 0x14 */ ALHeap  *heap;
+    /* 0x18 */ s32      outputRate;
+    /* 0x1C */ u8       fxType;
+    /* 0x20 */ s32     *params;
+} ALSynConfig;
+
 /* Times in this library are microseconds. __nextSampleTime returns one and
  * _timeToSamples converts one, both against ALSynth's outputRate. */
 typedef s32 ALMicroTime;

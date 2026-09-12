@@ -278,3 +278,23 @@ _timeToSamplesNoRound = 0x801CB864; // synthesizer.c
 _timeToSamples = 0x801CB8AC; // synthesizer.c, rounds down to a multiple of 16
 __nextSampleTime = 0x801CB8F8; // synthesizer.c, asserts ("EX", "synthesizer.c", 0x133)
 alSynDelete = 0x801CB9A0; // still inside synthesizer.c here, syndelete.c by 2.0I
+
+// The rest of libaudio's filter graph. Each of these is its own object and
+// none is carved yet, but synthesizer.c and reverb.c call into them by name,
+// so they are named here. Every one is confirmed from its call site rather
+// than guessed: alSynNew builds each physical voice by calling New/Param pairs
+// in a fixed order with arguments whose types the ROM fixes, and two of them
+// (alSaveNew, alEnvmixerNew) are additionally confirmed because they load the
+// matching pull/param handler pair into $a1/$a2 for one call.
+alEnvmixerNew = 0x801C83EC; // registers alEnvmixerPull and alEnvmixerParam
+alLoadNew = 0x801C84A4; // (ALLoadFilter *, ALDMANew, ALHeap *)
+alResampleNew = 0x801C8554; // (ALResampler *, ALHeap *)
+alAuxBusNew = 0x801C85E0; // (ALAuxBus *, ALFilter **, s32)
+alMainBusNew = 0x801C863C; // (ALMainBus *, ALFilter **, s32)
+alSaveNew = 0x801C8698; // registers alSavePull and alSaveParam
+alLoadParam = 0x801C8EC0; // (void *, s32, void *)
+alAuxBusParam = 0x801C92CC; // takes AL_FILTER_ADD_SOURCE from alSynNew
+alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew
+alResampleParam = 0x801CA3BC; // (void *, s32, void *)
+alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
+_init_lpfilter = 0x801C7EB0; // reverb.c's alFxParamHdl calls it on the ALLowPass

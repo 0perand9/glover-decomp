@@ -211,6 +211,11 @@ typedef struct PVoice_s {
     /* 0xD8 */ s32           offset;
 } PVoice;
 
+/* The two mixing busses. Nothing in these four objects reaches inside either;
+ * only their sizes are recovered, from the alHeapAlloc calls in alSynNew. */
+typedef struct { u8 opaque[0x4C]; } ALAuxBus;
+typedef struct { u8 opaque[0x20]; } ALMainBus;
+
 /* The synthesis driver. Read off alSynNew, which writes every field below, and
  * off the five functions in synthesizer.c that are already C. The two marked
  * "inferred" are the ones alSynNew sets to a constant and nothing in these
@@ -222,17 +227,32 @@ typedef struct {
     /* 0x14 */ ALLink      pLameList;
     /* 0x1C */ s32         paramSamples;   /* time of the next param change */
     /* 0x20 */ s32         curSamples;     /* samples since the driver began */
-    /* 0x24 */ void       *dma;            /* alSynNew: c->dmaproc */
+    /* 0x24 */ ALDMANew    dma;            /* alSynNew: c->dmaproc */
     /* 0x28 */ ALHeap     *heap;
     /* 0x2C */ ALParam    *paramList;
-    /* 0x30 */ void       *mainBus;
-    /* 0x34 */ void       *auxBus;
+    /* 0x30 */ ALMainBus  *mainBus;
+    /* 0x34 */ ALAuxBus   *auxBus;
     /* 0x38 */ ALFilter   *outputFilter;
     /* 0x3C */ s32         numPVoices;     /* alSynNew: c->maxPVoices */
     /* 0x40 */ s32         maxAuxBusses;   /* alSynNew stores 1 */
     /* 0x44 */ s32         outputRate;
     /* 0x48 */ s32         maxOutSamples;  /* alSynNew stores 160 */
 } ALSynth;
+
+/* The rest of the filter graph, reached from alSynNew as it builds each
+ * physical voice. Every one of these is a separate object in this ROM; the
+ * addresses are in linker_scripts/symbol_addrs.txt. */
+extern void alSaveNew(ALSave *f);
+extern void alLoadNew(ALLoadFilter *f, ALDMANew dma, ALHeap *hp);
+extern s32  alLoadParam(void *filter, s32 paramID, void *param);
+extern void alResampleNew(ALResampler *r, ALHeap *hp);
+extern s32  alResampleParam(void *filter, s32 paramID, void *param);
+extern void alAuxBusNew(ALAuxBus *m, void *sources, s32 maxSources);
+extern s32  alAuxBusParam(void *filter, s32 paramID, void *param);
+extern void alMainBusNew(ALMainBus *m, void *sources, s32 maxSources);
+extern s32  alMainBusParam(void *filter, s32 paramID, void *param);
+extern void alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
+extern void _init_lpfilter(ALLowPass *lp);
 
 /* The library's single piece of global state, at 0x801F46D0. alInit stores the
  * caller's ALGlobals there and alClose clears it; seven objects read it. Its
@@ -268,6 +288,7 @@ extern Acmd *alSavePull(void *filter, s16 *outp, s32 outCount,
 extern s32 alSaveParam(void *filter, s32 paramID, void *param);
 
 /* synthesizer.c */
+extern void alSynNew(ALSynth *drvr, ALSynConfig *c);
 extern void alSynDelete(ALSynth *drvr);
 extern ALParam *__allocParam(void);
 extern void __freeParam(ALParam *param);
