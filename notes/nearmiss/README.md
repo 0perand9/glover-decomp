@@ -36,7 +36,7 @@ score is only a lower bound.
 | `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
-| `func_80180B78` | `code_80180A80.c` | not attempted | — | 969 | — | decode note only |
+| `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
 
 ## What is left on each, where it is known
 
@@ -137,6 +137,67 @@ score is only a lower bound.
   divide by 3), the six callees whose prototypes are already in the tree, and a
   suggested order of attack. The three camera blocks each own their own pooled
   float, so they are three source literals.
+
+- **`func_80180B78`** — **852/946 flat, 888/946 LCS, length exact**, in
+  `notes/nearmiss/func_80180B78_852of946.c`. 16 of its 18 jal-delimited
+  segments are byte-exact. The remaining 94 words are all one mechanism, in
+  two places (segment 0's block at `0x80181024`, 565/622, and segment 9 at
+  `0x801816AC`, 87/124): three 12-byte struct copies, each a single
+  `movstrsi_internal` insn of priority 1, which sched1 plants in the first
+  FP-queue stall it finds instead of at the head of the block where the ROM
+  has them. Two exits are closed. `adjust_priority` promotes every FP
+  temporary in those blocks to `LAUNCH_PRIORITY` because each is a
+  single-assignment pseudo, and the ROM holds all six subtraction results live
+  at once in six different FP registers — so `reg_n_sets`, the one
+  source-visible lever on the promotion, cannot be moved. And a memory
+  dependence cannot pin the copy either: `sched.c`'s
+  `true_dependence`/`anti_dependence` fall through to `memrefs_conflict_p`,
+  which needs both MEMs to share a `SYMBOL_REF`, and the spellings that do
+  share one all score *worse* because making the store a struct member costs
+  it the symbolic addressing the ROM has (eight combinations measured,
+  `probe_func80180B78_seg9.py`). Six statement orderings of block C were also
+  measured (`probe_func80180B78_blockc.py`); three of them change the
+  instruction count. Same class as `func_80142A10` and `func_801857D4`.
+
+  **Eight facts recovered along the way, each by exclusion. Reuse these.**
+  - `D_801FB110`/`D_801FB111` are two `u8` flags that the outer guard reads
+    together as a word (`*(u32 *)&D_801FB110 & 0xFFFF0000`). A single `u32`
+    declaration cannot give the arms: `(x & 0x00FF0000)` emits
+    `lui 0xFF`/`and`/`beql`, never the ROM's `lbu` at +1.
+  - `if (!(p->unk14 & 0x80)) count++;` **if-converts** to the ROM's
+    `andi`/`sltu`/`addu`. The value form `count += (x & 0x80) == 0` cannot:
+    `do_store_flag` (gcc-2.7.2.3 `expr.c:9799`) unconditionally rewrites any
+    `(x & pow2) == 0` used as a value into `((x >> n) ^ 1) & 1`. Six spellings
+    measured.
+  - `p->q->a = p->q->b = v` must be chained; the first store is through a
+    pointer, which wipes cse's table, so two statements reload `p->q`.
+  - The eye/target components at `0x8028F914` and `0x8028FA00` are bare `f32`
+    scalars, not `Vec3f` members. Each is referenced twice in one extended
+    basic block, and the member spelling makes cse share the offset-0 address
+    pseudo with the struct copy's base, emitting `la`+`0($r)` where the ROM is
+    symbolic. `func_80180A80` does not contradict it — it touches each
+    component once, where the two spellings agree.
+  - A three-component clamp is plain `G.x = G.x < K ? K : G.x;` on a `Vec3f`
+    global. A pointer local reads better and is **three words longer**: cse
+    propagates the constant address into every MEM and each access folds to
+    the symbolic form, where the member spelling keeps one `la` and 0/4/8
+    offsets. Five shapes measured.
+  - `strlen` returns an **unsigned** type here — the loop guard is `sltu`.
+  - A 16-byte round-up must be `len += 0x10 - len % 0x10;`. Any spelling of
+    `len = len + 0x10 - len % 0x10` lets fold cancel the `len` against the one
+    inside the expansion of `%`, giving `(len/16)*16 + 16` and no `subu` pair.
+  - The `strlen` loop's counter and the byte count passed to the later write
+    are **one local**. With two, the counter and loop.c's giv swap `$s0`/`$s1`
+    and the count lands in `$a2`; with one it holds `$s0` across the loop's
+    calls and the giv takes `$s1`, which is the ROM. Four spellings measured.
+
+  **Two free tells worth generalising.** A 12-byte struct copy comes out
+  `lw,lw,sw,sw,lw,sw` when neither address is shared with a neighbouring
+  reference and `lw,lw,lw,sw,sw,sw` when cse hands it an already-live base
+  register. And `move_by_pieces` (gcc-2.7.2.3 `expr.c:1425`) copies an address
+  to a register **only when it is `CONSTANT_P`** — MIPS has no auto-increment
+  — so `(plus (reg) (const))` is left alone. That is how you read a struct
+  copy's operand spelling straight off the ROM.
 
 - **`func_8018A050`** — **593/606 flat, 598/606 LCS, exact length.** Eleven of
   the twelve call-bounded segments are byte-exact; the 13 words left are one
@@ -490,3 +551,37 @@ Concrete finding in segments 6-10 — the log/assert region that calls
   Also unresolved, worth one instruction: the loop-entry guard at 801CDBF0 is
   `slt $v0,$s4,$v0` + `beqz` in the ROM (cse canonicalised the loop index to
   `ty`'s register, which also holds 0) where cc1 here folds it to `blez`.
+
+### Adjudication on `func_80180B78`'s type claims (added when merging)
+
+Two of the reported "types other TUs should adopt" were checked before being
+propagated, and one does not survive.
+
+**`func_80177A14(u8)` — CONFIRMED, and on stronger evidence than the report
+had.** It was inferred from argument registers; the other call sites prove it.
+Two of them put `andi $a0, $a0, 0xff` in the jal's DELAY SLOT (0x80124BA8 and
+0x80125448), which is the truncation cc1 emits when a wider expression is
+passed to a `u8` parameter. Another loads the argument with `lbu`
+(0x8011DEB4), and three pass small immediates (`li $a0,70/43/59`). Nineteen
+call sites, none contradicting.
+
+**`func_801B760C` — POINTER confirmed, element type NOT confirmed.** Two sites
+pass `move $a0, $s0` and one passes `addiu $a0, $s0, -164`, i.e. address
+arithmetic off a base, so the parameter is a pointer and not a scalar. Nothing
+in the eight call sites fixes the pointed-to type; `Vec3f *` is consistent with
+the surrounding `swc1` traffic but is not proved. Use it, and do not cite it
+as evidence for anything else.
+
+**`D_8028F914`/`918`/`91C` and `D_8028FA00`/`04`/`08` — the claim that the ROM
+proves bare `f32` scalars rather than `Vec3f` is WITHDRAWN.** `%lo(D_8028FA04)`
+and `%lo(D_8028FA00 + 4)` assemble to the same bytes, so the two spellings are
+byte-identical by construction and no disassembly can separate them. The
+separate `lui %hi` per access is suggestive but not probative: cse is free to
+share a `%hi` across struct members and equally free not to.
+`src/code_80180A80.c` already spells them as `Vec3f` members and is byte-exact
+at 62/62, so the existing spelling is not contradicted and was left alone.
+
+This is the same situation as the BLK-size rule: **the codegen does not
+discriminate, so say that instead of reporting a recovered type.** Changing
+already-matching code on a claim the bytes cannot support would be a
+regression in faithfulness dressed up as a correction.
