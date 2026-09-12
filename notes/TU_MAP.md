@@ -263,6 +263,43 @@ boundary need not carry a record: `0x8014A5C0` (run 23), `~0x80150110`
 * the absence of a record is **not** evidence against one — roughly a third of
   boundaries have none.
 
+## ⚠ RESOLVED AGAINST THE CODEGEN ARGUMENT — `code_8014A5C0` is ONE object
+
+**The split described below was executed and is being reverted. Read this
+first; the section after it is kept as the record of how the wrong answer was
+reached, because the reasoning was careful and still wrong.**
+
+The two-object verdict rested on one fact: `func_8014E9F4` loads `D_8028D9C0`
+in **four** words where any struct-member declaration gives **three**. That was
+tested hard — 34 member spellings and 20 flag settings, all giving three — and
+the verdict was accepted with its price stated: the upper object would emit no
+`$Revision:` pair, the first such case in the ROM.
+
+**The missing premise was `__inline`.** `expand_inline_function` copies the
+callee's saved RTL and never reaches `memory_address` →
+`break_out_memory_refs` → `force_reg`, so an **inlined** member reference keeps
+both the constant address (symbolic `lui`/`%lo`, four words) *and*
+`MEM_IN_STRUCT_P`. `func_8014E9F4` and `func_8014ED9C` contain open-coded
+copies of `func_8014AB20` and `func_8014AAB8`. One declaration —
+`ListB D_8028D9C0` with `count` at `+0x74` — produces both shapes, and with it
+the whole inlined region is byte-exact.
+
+So all three oracles now agree on **one object**:
+
+1. the codegen, once inlining is admitted;
+2. the rcsid stamp rule — the upper object has no build stamp, which was the
+   stated price and is now simply evidence;
+3. the shared literal `D_8010646C`, referenced from both sides. The original
+   "one string, one copy, one object" inference in `glover.yaml` was right.
+
+**The lesson is not "trust the stamp oracle".** It is that an exhaustive search
+over *spellings* cannot exclude a mechanism that operates on a *different
+axis* — here, one function's body being emitted inside another. 62 experiments
+were run and none could have found it. When a codegen argument contradicts two
+structural oracles, the missing premise is more likely than the oracles being
+wrong, and the way to find it is to ask what else could produce the observed
+RTL, not to try more spellings.
+
 ## The one place two oracles genuinely disagree: `code_8014A5C0`
 
 This is the most important entry in this file. Two oracles say
