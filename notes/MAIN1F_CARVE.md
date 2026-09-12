@@ -188,8 +188,16 @@ bytes can belong to the object below.
 
 ## Functions matched so far
 
-55 of the region's functions, all confirmed by a linked `make verify`
-(232 GLOBAL_ASM pragmas remain):
+76 of the region's functions, all confirmed by a linked `make verify`.
+**213 function pragmas remain**, counted directly rather than subtracted from
+the earlier figure of 232, which does not reconcile (232 - 21 = 211):
+
+    code_8018A9D0  2   code_80191120 23   code_801A8E30 33   code_801B6370 10
+    code_8018B310 10   code_80197360 21   code_801AE510 28   code_801B7B40 23
+    code_8018E380  1   code_8019A990 25   code_801B4010  8   code_801BB710  7
+    code_8018E660  9   code_801A6820 13
+
+Matched so far:
 
     code_8018A9D0  func_8018A9D0 func_8018A9F8 func_8018B2D4
     code_8018B310  func_8018B310 func_8018B358 func_8018B3B8 func_8018B3D8
@@ -198,9 +206,13 @@ bytes can belong to the object below.
     code_8018E380  func_8018E5F0 func_8018E610
     code_8018E660  func_8018E660 func_8018E698 func_8018E6D0 func_8018E6E8
                    func_8018E6F8 func_8018E7A4
-    code_80191120  func_80191260
+    code_80191120  func_80191120 func_80191260 func_8019149C func_80191548
+                   func_80191640 func_8019321C func_80193C2C func_80194754
+                   func_80194CC8 func_80195CD4 func_801964B0 func_8019655C
     code_80197360  func_801982F0
-    code_8019A990  func_8019B02C func_801A2944 func_801A67E4
+    code_8019A990  func_8019B02C func_8019B658 func_8019B7AC func_8019BF64
+                   func_8019DB7C func_801A2944 func_801A28AC func_801A297C
+                   func_801A40F4 func_801A446C func_801A67E4
     code_801A6820  func_801A6820 func_801A6FC0 func_801A8794
     code_801A8E30  func_801A8E30 func_801AA8A8 func_801AAB10 func_801AAB3C
                    func_801AAB88 func_801AABD0 func_801AAC00 func_801AADDC
@@ -252,3 +264,43 @@ the commit messages and in place in the `.c` files:
 3. **an s32 search key where the field is s16**, required to keep the
    sign-extending `sll` out of a loop-guard branch's delay slot so that reorg
    still annuls it into a `beql`.
+
+## Objects 5 and 7: what the next agent needs (added with the 21 above)
+
+**Both objects are pinned to `as -O1`** by the Makefile and both compile at
+`-O2 -G0`.  Score with `'-O2 -G0'`: without `-G0` an `extern f32` is addressed
+off `$gp`, which reads as a diff nowhere near its cause.
+
+**`Unk300` is one type and three partial views of it were being carried
+separately** -- `ObjT` and `ObjR` in `code_8019A990` and `ObjK` in
+`code_80197360`.  `code_8019A990` is now unified on `Unk300`; `code_80197360`'s
+`ObjK` should be folded in the same way when someone is next in that file.  The
+chain that proves it: `func_801A28AC` passes `&D_802996E8[i]` (declared
+`Unk300 *` in `code_80182090`) to `func_8019321C`, which writes
+0x250/0x254/0x255/0x258; `func_80198C20` in `code_80197360` hands ONE pointer
+to `func_801A297C`, `func_801A40F4` and `func_801A446C` while itself touching
+0x248/0x24A/0x258/0x278/0xDC; and `code_80197360`'s already-matching
+`func_801982F0` writes that same 0x250/0x254/0x255/0x258 block.
+
+**Prototype corrections that other TUs are carrying wrong** (each matches at
+its own call sites by coincidence, so only the site named here discriminates):
+
+| callee | correction | what proves it |
+|---|---|---|
+| `func_80133998` | arg4 is `f32`, not `s32` | `func_8019B658` passes a pooled float there; a zero shows `sw $zero` either way because gcc 2.7's `movsf` stores CONST_DOUBLE 0.0 to memory with `sw $0` |
+| `func_80147000` | arg0 is `s32`, not `s16` | `func_80193C2C` feeds it a `trunc.w.s` result with no sign-extending `sll`/`sra` |
+| `func_80191640` | arg0 AND arg4 are `s32`, not `s16` | either as `s16` inserts an `sll 16`/`sra 16` pair the ROM does not have |
+| `func_80178134` | arg1 is a `Vec3 *`, not `u8 *` | the ROM passes `&o->unk034`, which `func_80148EBC` (a Vec3 distance) is called on too |
+| `func_80191794` | `(Unk300 *, f32, f32, f32, s32, f32, s32)` | read off `func_80191640`'s call, three args on the stack |
+
+**Rodata is still NOT carved for either run**, and the interim convention
+(extern-per-literal) now covers ~20 constants.  Five 4-mod-8 doubles that splat
+never labelled are declared in `linker_scripts/hardcoded_syms.txt` rather than
+`symbol_addrs.txt`, deliberately: a `type:f64` entry would make spimdisasm emit
+a `.double` and gas would 8-align it inside its section, which is the trap
+`TU_MAP.md` already records for `code_8014A5C0`'s pool.
+
+**`func_80196610` is blocked on rodata**, not on source shape: it switches
+through `jtbl_8010A3D0`, and a `switch` in C makes cc1 emit its own jump table
+into this TU's `.rodata`, which shifts the image.  It needs run 41 carved
+first.
