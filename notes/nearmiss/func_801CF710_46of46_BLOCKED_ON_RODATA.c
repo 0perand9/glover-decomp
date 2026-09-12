@@ -1,7 +1,7 @@
 /* si/sirawdma.c -- __osSiRawStartDma, vram 0x801CF710-0x801CF7C8.
  *
  * 46/46, measured with AS_OPT=-O2:
- *   AS_OPT=-O2 bash tools/try_match.sh <this file> func_801CF710 '-O2 -G0'
+ *   AS_OPT=-O2 bash tools/try_match.sh <this file> __osSiRawStartDma '-O2 -G0'
  *   -> 46/46 words match   *** FULL MATCH (modulo relocs) ***
  *
  * This is NOT a codegen near-miss. The function is byte-exact. It is held
@@ -36,10 +36,38 @@
  * this file with GLOBAL_ASM pragmas after the function, and revert
  * src/pirawread.c to a pragma.
  *
- * If a way is ever found to emit a lone padding byte -- a 4-aligned symbol
- * splat can be told to start at 0x8010C6DC without breaking cc1's string, or
- * a splat/spimdisasm version that handles unaligned rodata sections -- both
- * files can land and this file goes straight into src/ unchanged.
+ * Where the byte SHOULD have come from
+ * -------------------------------------
+ * The original link did not special-case anything here: every one of these
+ * objects declares a 16-byte-aligned .rodata, and the byte at 0x8010C6DF is
+ * just ld aligning the next input section up to it. Our build reproduces that
+ * alignment exactly -- readelf on build/src/libultra/io/pirawread.c.o reports
+ * .rodata with an alignment of 16, as do all the C objects in this directory.
+ *
+ * What throws it away is SUBALIGN(1) on the .main output section, which splat
+ * emits because glover.yaml sets "subalign: 1" (see the comment there: the
+ * segment's .text ends on a non-16-aligned address, so the default
+ * SUBALIGN(16) would insert four bytes of padding and shift everything after
+ * it). SUBALIGN overrides the alignment EVERY input section in that output
+ * section declares, so pirawread.c.o's alignment of 16 never gets honoured
+ * and ld places its .rodata flush against the 15 bytes cc1 emitted for
+ * sirawdma.c. That is the whole of the blocker: not that nothing can emit the
+ * byte, but that the thing which would have emitted it is globally disabled
+ * for a reason that has nothing to do with this file.
+ *
+ * That narrows what a fix has to look like. It does not need unaligned rodata
+ * support in spimdisasm; it needs a way to re-introduce alignment at one
+ * point inside an otherwise SUBALIGN(1) section. Either of these would do it:
+ *
+ *   - a per-subsegment "align" in splat that emits ". = ALIGN(., 16);" before
+ *     the subsegment's entries rather than only at section or segment end
+ *     (splat 0.50's segment.align is only consulted by _end_section and
+ *     _end_segment, both of which this project disables); or
+ *   - per-subsegment subalign, so the run from 0xD6D0 onwards could opt back
+ *     in to SUBALIGN(16) while the rest of .main stays at 1.
+ *
+ * Either one lands both files with no other change, and this file goes
+ * straight into src/ unchanged. Until then the two remain mutually exclusive.
  */
 
 #include "common.h"
@@ -49,12 +77,12 @@ extern void __assert(const char *, const char *, s32);
 
 /* __osSiDeviceBusy, at vram 0x801CF4A0 -- its own object, as everything in
  * this library is. */
-extern s32 func_801CF4A0(void);
+extern s32 __osSiDeviceBusy(void);
 
 /* osWritebackDCache, osVirtualToPhysical, osInvalDCache. */
-extern void func_801C6470(void *, u32);
-extern u32 func_801C7D90(void *);
-extern void func_801C62C0(void *, u32);
+extern void osWritebackDCache(void *, u32);
+extern u32 osVirtualToPhysical(void *);
+extern void osInvalDCache(void *, u32);
 
 #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
@@ -65,17 +93,17 @@ extern void func_801C62C0(void *, u32);
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
 #define PIF_RAM_START         0x1FC007C0
 
-s32 func_801CF710(s32 direction, void *dramAddr) {
+s32 __osSiRawStartDma(s32 direction, void *dramAddr) {
 #line 55 "sirawdma.c"
     assert(((u32)dramAddr & 0x3) == 0);
 
-    if (func_801CF4A0()) {
+    if (__osSiDeviceBusy()) {
         return -1;
     }
     if (direction == 1) {
-        func_801C6470(dramAddr, 64);
+        osWritebackDCache(dramAddr, 64);
     }
-    IO_WRITE(SI_DRAM_ADDR_REG, func_801C7D90(dramAddr));
+    IO_WRITE(SI_DRAM_ADDR_REG, osVirtualToPhysical(dramAddr));
     /* Which way round the test goes is read off the ROM: the fall-through arm
      * of the "bnel $s1, $zero" ORs in 4, so direction == 0 selects
      * SI_PIF_ADDR_RD64B. */
@@ -85,7 +113,7 @@ s32 func_801CF710(s32 direction, void *dramAddr) {
         IO_WRITE(SI_PIF_ADDR_WR64B_REG, PIF_RAM_START);
     }
     if (direction == 0) {
-        func_801C62C0(dramAddr, 64);
+        osInvalDCache(dramAddr, 64);
     }
     return 0;
 }

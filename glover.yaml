@@ -259,12 +259,15 @@ segments:
       # that mark seams in .text lower down.
       - [0xD6B0, .rodata, libultra/io/sirawwrite]
       # si/sirawdma.c's run, 0xD6D0..0xD6E0. NOT carved: its pool is 15 bytes
-      # and the one padding byte at 0xD6DF can only be emitted by an .align
-      # belonging to the next symbol, which is 0x8010C6E0 -- pirawread.c's own
-      # "EX". So sirawdma.c and pirawread.c cannot both own their runs; only
-      # one of the two can be C, and pirawread.c is the one taken here because
-      # it leaves this run untouched. func_801CF710 itself is byte-exact
-      # (46/46, see notes/nearmiss/) and is held back only by this byte.
+      # and nothing in this build emits the one padding byte at 0xD6DF. In the
+      # original link that byte was ld aligning the next object's .rodata up to
+      # 16, and our C objects still declare that alignment -- but SUBALIGN(1)
+      # on .main (see subalign above) overrides every input section's alignment,
+      # so it never happens. So sirawdma.c and pirawread.c cannot both own their
+      # runs; only one of the two can be C, and pirawread.c is the one taken
+      # here because it leaves this run untouched. __osSiRawStartDma itself is
+      # byte-exact (46/46, see notes/nearmiss/) and is held back only by this
+      # byte.
       - [0xD6D0, rodata, main_rdata2c2c]
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
