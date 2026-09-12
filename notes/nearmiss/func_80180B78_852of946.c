@@ -1,3 +1,15 @@
+/* func_80180B78 -- candidate, 852/946 words, length exact. NOT byte-exact,
+ * so this does not land; the pragma in src/code_80180A80.c stays.
+ *
+ * Debug/free-camera update, called once per frame from func_80180A80. Three
+ * things are stacked in it: a "cycle to the next/previous object" selector
+ * over the D_802904D4 circular list, two identical camera-follow blocks over
+ * the two camera objects, and a long run of one-line debug-key handlers.
+ *
+ * Every spelling below that looks odd was measured against the alternative;
+ * see the comment at each one, the probe scripts beside this file, and the
+ * summary of what is still wrong at the bottom.
+ */
 #include "common.h"
 
 typedef struct Vec3f {
@@ -77,6 +89,11 @@ typedef struct Group {
     /* 0x00 */ u8 pad00[0x4];
 } Group;
 
+/* Two adjacent debug-key flags. The guard below reads both as one word; the
+ * arms read them individually. A single u32 declaration does NOT reproduce
+ * the arms: cc1 emits lui 0xFF / and / beql for (x & 0x00FF0000), never the
+ * ROM's lbu at +1. So these are two u8 objects and the guard is a deliberate
+ * word read of the pair. */
 extern u8 D_801FB110;
 extern u8 D_801FB111;
 extern s16 D_801FB0D0;
@@ -113,6 +130,12 @@ extern f32 D_80290310;
 extern f32 D_80290314;
 extern Vec3f D_801ED3C4;
 extern f32 D_801ED680;
+/* The camera eye and target are three f32 scalars each, not a Vec3f. Each is
+ * referenced twice in one extended basic block below, and with Vec3f members
+ * cse shares the offset-0 address pseudo with the struct copy's base and
+ * emits la+0($r) where the ROM has the symbolic form. func_80180A80 does not
+ * contradict this: it touches each component once, where both spellings give
+ * the same code. */
 extern f32 D_8028F914;
 extern f32 D_8028F918;
 extern f32 D_8028F91C;
@@ -179,6 +202,10 @@ void func_80180B78(void) {
         count = 0;
         found = 0;
         for (p = D_802904D4.next; p != (Obj *)&D_802904D4; p = p->next) {
+            /* Written as a branch; cc1 if-converts it to andi/sltu/addu.
+             * "count += (p->unk14 & 0x80) == 0" cannot reach that: see
+             * do_store_flag in gcc-2.7.2.3 expr.c, which rewrites any
+             * (x & pow2) == 0 used as a value into ((x >> n) ^ 1) & 1. */
             if (!(p->unk14 & 0x80)) {
                 count++;
             }
@@ -189,6 +216,8 @@ void func_80180B78(void) {
         if (count == 0) {
             return;
         }
+        /* The loop above leaves p at the list head, which is where the walks
+         * below start when the current selection is not in the list. */
         sp10 = D_8029030C;
         if (D_801FB111) {
             if (found) {
@@ -230,6 +259,9 @@ void func_80180B78(void) {
             cam->unk58 = D_801ED3C4;
             cam->unk58.y -= D_801ED680;
             if (!(D_801EFCB4->unk14 & 4)) {
+                /* Chained: the first store goes through a pointer, which
+                 * wipes cse's memory table, so two statements reload
+                 * cam->unkD8. */
                 cam->unkD8->unk178 = cam->unkD8->unk17C = D_801EFCB4;
             }
         }
@@ -251,6 +283,12 @@ void func_80180B78(void) {
         if (!(D_801EFCB4->unk14 & 4)) {
             cam->unkD8->unk178 = cam->unkD8->unk17C = D_801EFCB4;
         }
+        /* Save the previous eye/target, then apply the delta the level moved
+         * by. These two 12-byte copies are the unsolved part of this
+         * function: cc1 makes each one a single movstrsi_internal insn of
+         * priority 1 and sched1 plants it in the first FP-queue stall it
+         * finds, instead of at the head of the block where the ROM has it.
+         * Six statement orderings were measured; this is the best. */
         D_8028F920 = *(Vec3f *)&D_8028F914;
         D_8028FA0C = *(Vec3f *)&D_8028FA00;
         D_8028F914 -= sp10.x;
@@ -339,6 +377,12 @@ void func_80180B78(void) {
                     D_8029F9AC = D_8029030C;
                     D_8029F9B0 += D_8029F9A8 + 20.0f;
                     D_8029F9D0 = D_8029F9D4 = D_8029F9D8 = 0.0f;
+                    /* 0x8029F9AC again, spelled through the camera struct.
+                     * The ROM materialises that address into two different
+                     * registers inside this one basic block, so the two
+                     * references cannot be the same expression: cse merges
+                     * them and the copy loses its own la. Same pattern as
+                     * func_80188A5C in tools/MATCHING_GUIDE.md. */
                     D_8029F978.unk40 = D_8029F978.unk34;
                     D_801EFCFC = 0;
                     D_8029F9A0 = D_801ED934[D_8029F487].unk00;
@@ -369,8 +413,15 @@ void func_80180B78(void) {
                     }
                 }
                 D_801FAA18 = func_8010D4DC(D_802846F8, 0);
+                /* Same local as the loop counter above. With a second local
+                 * the ROM's registers are unreachable: the counter and
+                 * loop.c's giv swap $s0/$s1 and the count lands in $a2.
+                 * Measured -- see probe_func80180B78_loop.py. */
                 i = D_801FB260 - D_801EC768;
                 if (i & 0xF) {
+                    /* Must be "+=". Written "i = i + 0x10 - i % 0x10" fold
+                     * cancels the i against the one inside the expansion of
+                     * %, giving (i/16)*16 + 16 and no subu pair. */
                     i += 0x10 - i % 0x10;
                 }
                 *(s32 *)D_801EC768 = i;
@@ -398,3 +449,36 @@ void func_80180B78(void) {
         func_801AEC14();
     }
 }
+
+/* What is still wrong, and why. Measured per jal-delimited segment with
+ * probe_func80180B78_segdiff.py:
+ *
+ *   seg 0   565/622   the block at 0x80181024 above. Same 77 instructions as
+ *                     the ROM; the two struct copies sit in the middle of the
+ *                     arithmetic instead of at the head.
+ *   seg 9    87/124   the same thing for the copy at 0x801816AC: the
+ *                     0x8029F9B8 <- 0x8029F9AC copy is hoisted above the
+ *                     store to 0x8029F9B0.
+ *   the other 16 segments are byte-exact.
+ *
+ * The mechanism, read off cc1 -da's x.i.sched trace: every FP temporary in
+ * these blocks is a single-assignment pseudo, so adjust_priority promotes its
+ * defining insn to LAUNCH_PRIORITY (0x7f000001) the moment it becomes ready.
+ * The movstrsi copies stay at priority 1 and are taken only when the ready
+ * list empties, which happens at an FP-queue stall in the middle of the
+ * block. The one source-visible lever on that promotion is reg_n_sets, and
+ * the ROM holds all six subtraction results live at once in six different FP
+ * registers, which proves each one is its own pseudo. So the promotion cannot
+ * be suppressed from the source.
+ *
+ * The other route would be a memory dependence pinning the copy, and that is
+ * closed too: sched.c's true_dependence/anti_dependence fall through to
+ * memrefs_conflict_p, which needs both MEMs to share a SYMBOL_REF. A copy
+ * operand and a scalar store are different symbols by construction, and the
+ * spellings that do share one (eight combinations, probe_func80180B78_seg9.py)
+ * all score worse, because making the store a struct member costs it the
+ * symbolic addressing the ROM has.
+ *
+ * Same class as func_80142A10 and func_801857D4: right instruction multiset,
+ * right registers, emission order decided by sched1.
+ */

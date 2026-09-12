@@ -35,23 +35,70 @@ score is only a lower bound.
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
-| `func_80180B78` | `code_80180A80.c` | not attempted | — | 969 | — | decode note only |
+| `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
 
 ## What is left on each, where it is known
 
-- **`func_80180B78`** — **not attempted; structural decode only**, in
-  `notes/nearmiss/func_80180B78_decode.md`. 969 instructions, and the largest
-  untouched function in the game's own code. It is three stacked things: a
-  next/previous selector over the `D_802904D4` circular list (four near-identical
-  copies of one ~22-instruction idiom), three near-identical camera-follow
-  blocks, and about a dozen independent one-line debug-key handlers on the
-  `D_801FB0xx` byte flags. The note gives the top-level control flow, the
-  selector's C shape including why the five-instruction `xori`/`sltiu`/`and`
-  run is a plain `&&`, one camera block written out, the two non-obvious
-  idioms in the key handlers (an `i*28` struct stride and a reciprocal-multiply
-  divide by 3), the six callees whose prototypes are already in the tree, and a
-  suggested order of attack. The three camera blocks each own their own pooled
-  float, so they are three source literals.
+- **`func_80180B78`** — **852/946 flat, 888/946 LCS, length exact**, in
+  `notes/nearmiss/func_80180B78_852of946.c`. 16 of its 18 jal-delimited
+  segments are byte-exact. The remaining 94 words are all one mechanism, in
+  two places (segment 0's block at `0x80181024`, 565/622, and segment 9 at
+  `0x801816AC`, 87/124): three 12-byte struct copies, each a single
+  `movstrsi_internal` insn of priority 1, which sched1 plants in the first
+  FP-queue stall it finds instead of at the head of the block where the ROM
+  has them. Two exits are closed. `adjust_priority` promotes every FP
+  temporary in those blocks to `LAUNCH_PRIORITY` because each is a
+  single-assignment pseudo, and the ROM holds all six subtraction results live
+  at once in six different FP registers — so `reg_n_sets`, the one
+  source-visible lever on the promotion, cannot be moved. And a memory
+  dependence cannot pin the copy either: `sched.c`'s
+  `true_dependence`/`anti_dependence` fall through to `memrefs_conflict_p`,
+  which needs both MEMs to share a `SYMBOL_REF`, and the spellings that do
+  share one all score *worse* because making the store a struct member costs
+  it the symbolic addressing the ROM has (eight combinations measured,
+  `probe_func80180B78_seg9.py`). Six statement orderings of block C were also
+  measured (`probe_func80180B78_blockc.py`); three of them change the
+  instruction count. Same class as `func_80142A10` and `func_801857D4`.
+
+  **Eight facts recovered along the way, each by exclusion. Reuse these.**
+  - `D_801FB110`/`D_801FB111` are two `u8` flags that the outer guard reads
+    together as a word (`*(u32 *)&D_801FB110 & 0xFFFF0000`). A single `u32`
+    declaration cannot give the arms: `(x & 0x00FF0000)` emits
+    `lui 0xFF`/`and`/`beql`, never the ROM's `lbu` at +1.
+  - `if (!(p->unk14 & 0x80)) count++;` **if-converts** to the ROM's
+    `andi`/`sltu`/`addu`. The value form `count += (x & 0x80) == 0` cannot:
+    `do_store_flag` (gcc-2.7.2.3 `expr.c:9799`) unconditionally rewrites any
+    `(x & pow2) == 0` used as a value into `((x >> n) ^ 1) & 1`. Six spellings
+    measured.
+  - `p->q->a = p->q->b = v` must be chained; the first store is through a
+    pointer, which wipes cse's table, so two statements reload `p->q`.
+  - The eye/target components at `0x8028F914` and `0x8028FA00` are bare `f32`
+    scalars, not `Vec3f` members. Each is referenced twice in one extended
+    basic block, and the member spelling makes cse share the offset-0 address
+    pseudo with the struct copy's base, emitting `la`+`0($r)` where the ROM is
+    symbolic. `func_80180A80` does not contradict it — it touches each
+    component once, where the two spellings agree.
+  - A three-component clamp is plain `G.x = G.x < K ? K : G.x;` on a `Vec3f`
+    global. A pointer local reads better and is **three words longer**: cse
+    propagates the constant address into every MEM and each access folds to
+    the symbolic form, where the member spelling keeps one `la` and 0/4/8
+    offsets. Five shapes measured.
+  - `strlen` returns an **unsigned** type here — the loop guard is `sltu`.
+  - A 16-byte round-up must be `len += 0x10 - len % 0x10;`. Any spelling of
+    `len = len + 0x10 - len % 0x10` lets fold cancel the `len` against the one
+    inside the expansion of `%`, giving `(len/16)*16 + 16` and no `subu` pair.
+  - The `strlen` loop's counter and the byte count passed to the later write
+    are **one local**. With two, the counter and loop.c's giv swap `$s0`/`$s1`
+    and the count lands in `$a2`; with one it holds `$s0` across the loop's
+    calls and the giv takes `$s1`, which is the ROM. Four spellings measured.
+
+  **Two free tells worth generalising.** A 12-byte struct copy comes out
+  `lw,lw,sw,sw,lw,sw` when neither address is shared with a neighbouring
+  reference and `lw,lw,lw,sw,sw,sw` when cse hands it an already-live base
+  register. And `move_by_pieces` (gcc-2.7.2.3 `expr.c:1425`) copies an address
+  to a register **only when it is `CONSTANT_P`** — MIPS has no auto-increment
+  — so `(plus (reg) (const))` is left alone. That is how you read a struct
+  copy's operand spelling straight off the ROM.
 
 - **`func_8018A050`** — **593/606 flat, 598/606 LCS, exact length.** Eleven of
   the twelve call-bounded segments are byte-exact; the 13 words left are one
