@@ -298,3 +298,12 @@ alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew
 alResampleParam = 0x801CA3BC; // (void *, s32, void *)
 alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
 _init_lpfilter = 0x801C7EB0; // reverb.c's alFxParamHdl calls it on the ALLowPass
+// env.c's private equal-power pan table, 128 s16 entries. Referenced only from
+// alEnvmixerPull and _pullSubFrame, at 0x801C9354, 0x801C9A40 and 0x801C9AAC,
+// and indexed by pan and by 127-pan for the two channels.
+eqpower = 0x801F45B0; // env.c, still in the uncarved data segment
+// env.c's volume-ramp estimator. Like _getRate it is a static inside env.c in
+// ultralib but a separate object here, at 0x801C9FA4. alEnvmixerPull converts
+// its first argument with a cvt.s.w at the call site, which is what fixes that
+// parameter as f32 rather than an integer.
+_getVol = 0x801C9FA4; // (f32 ivol, s32 samples, s16 ratem, u16 ratel)

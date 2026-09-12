@@ -187,6 +187,18 @@ segments:
       # absolute.
       - [0xA4F0, .rodata, code_80188F90]
       - [0xA590, rodata, main_rdata2c2]
+      # env.c's own .rodata run: ROM 0xD480..0xD4F0, vram
+      # 0x8010C480..0x8010C4F0. Sixteen bytes of assert pair ("EX" and
+      # "env.c"), then alEnvmixerPull's seventeen-entry jump table at 0xD490,
+      # then _frexpf's 1.0/0.5/0.5 pool at 0xD4D8. The first two now come from
+      # the source -- cc1 emits the strings once for both asserting functions
+      # and the table for the switch -- and the pool rides in on _frexpf's own
+      # GLOBAL_ASM pragma, which is still assembly. cc1's .align 3 ahead of
+      # that pool supplies the zero word at 0xD4D4 that pads the 68-byte table
+      # out to the double's alignment, so the run closes exactly on 0xD4F0 and
+      # needs no trailing blob of its own.
+      - [0xD480, .rodata, libaudio/env]
+      - [0xD4F0, rodata, main_rdata2c2y]
       # save.c's own .rodata run: ROM 0xD610..0xD61C, vram
       # 0x8010C610..0x8010C61C. Twelve bytes, holding exactly the pair the
       # IRIX assert() macro bakes in -- the literal "EX" (the macro quotes its

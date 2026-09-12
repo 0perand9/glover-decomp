@@ -95,6 +95,40 @@ typedef struct ALParam_s {
     /* 0x18 */ union { f32 f; s32 i; } yetstillmoredata;
 } ALParam;
 
+struct PVoice_s;
+typedef struct PVoice_s PVoice;
+
+/* Three parameter messages that overlay ALParam's payload. Every offset below
+ * is one of alEnvmixerPull's own loads, and every one of them is in the arm of
+ * the switch that handles the matching message type. */
+typedef struct {
+    /* 0x00 */ ALParam *next;
+    /* 0x04 */ s32      delta;
+    /* 0x08 */ s16      type;
+    /* 0x0A */ s16      unity;
+    /* 0x0C */ void    *wave;
+} ALStartParam;
+
+typedef struct {
+    /* 0x00 */ ALParam *next;
+    /* 0x04 */ s32      delta;
+    /* 0x08 */ s16      type;
+    /* 0x0A */ s16      unity;
+    /* 0x0C */ f32      pitch;
+    /* 0x10 */ s16      volume;
+    /* 0x12 */ u8       pan;
+    /* 0x13 */ u8       fxMix;
+    /* 0x14 */ s32      samples;
+    /* 0x18 */ void    *wave;
+} ALStartParamAlt;
+
+typedef struct {
+    /* 0x00 */ ALParam *next;
+    /* 0x04 */ s32      delta;
+    /* 0x08 */ s16      type;
+    /* 0x0C */ PVoice  *pvoice;
+} ALFreeParam;
+
 /* The envelope mixer -- one per physical voice. Every offset here is read off
  * env.c: _pullSubFrame hands +0x14 to osVirtualToPhysical, reads the pan/vol
  * pair at +0x18/+0x1A, writes the six rate/target halfwords at +0x24..+0x2F
@@ -201,7 +235,7 @@ typedef struct {
 /* One physical voice. The 0xDC stride is alSynNew's own "addiu $s2, $s2, 0xDC"
  * at the bottom of its voice-construction loop, and every member offset below
  * is an argument that loop passes. */
-typedef struct PVoice_s {
+struct PVoice_s {
     /* 0x00 */ ALLink        node;
     /* 0x08 */ void         *vvoice;
     /* 0x0C */ ALFilter     *channelKnob;
@@ -209,7 +243,7 @@ typedef struct PVoice_s {
     /* 0x58 */ ALResampler   resampler;
     /* 0x8C */ ALEnvMixer    envmixer;
     /* 0xD8 */ s32           offset;
-} PVoice;
+};
 
 /* The two mixing busses. Nothing in these four objects reaches inside either;
  * only their sizes are recovered, from the alHeapAlloc calls in alSynNew. */
@@ -302,5 +336,10 @@ extern s32 _timeToSamplesNoRound(ALSynth *synth, s32 micros);
  * together with the log2 table its rodata needs. In 2.0I it is a static inside
  * env.c. See the note at the head of env.c. */
 extern s16 _getRate(f64 vol, f64 tgt, s32 count, u16 *ratel);
+
+/* _getVol is the same story, at 0x801C9FA4 -- also outside env.c here, also a
+ * static inside it in 2.0I. alEnvmixerPull converts its first argument with a
+ * cvt.s.w at the call, which is what fixes the parameter as f32. */
+extern f32 _getVol(f32 ivol, s32 samples, s16 ratem, u16 ratel);
 
 #endif /* _SYNTHINTERNALS_H_ */

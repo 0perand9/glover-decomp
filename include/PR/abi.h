@@ -22,29 +22,46 @@ typedef struct {
 } Acmd;
 
 /* Opcodes, each taken from the top byte of a w0 this ROM stores:
+ *   A_ENVMIXER   0x03000000  _pullSubFrame,      env.c    0x801C9BC8
  *   A_CLEARBUFF  0x02000000  alFxPull,           reverb.c 0x801CA584
  *   A_LOADBUFF   0x04000000  _loadBuffer,        reverb.c 0x801CACE8
  *   A_RESAMPLE   0x05000000  _loadOutputBuffer,  reverb.c 0x801CABB0
  *   A_SAVEBUFF   0x06000000  alSavePull,         save.c   0x801CB128
  *   A_SEGMENT    0x07000000  alAudioFrame,       synthesizer.c
  *   A_SETBUFF    0x08000000  alSavePull,         save.c   0x801CB0F4
+ *   A_SETVOL     0x09000000  _pullSubFrame,      env.c    0x801C9B10
  *   A_DMEMMOVE   0x0A000000  alFxPull,           reverb.c 0x801CA7E4
  *   A_MIXER      0x0C000000  alFxPull,           reverb.c 0x801CA51C
  *   A_LOADADPCM  0x0B000000  _filterBuffer,      reverb.c 0x801CAF6C
  *   A_INTERLEAVE 0x0D000000  alSavePull,         save.c   0x801CB104
  *   A_POLEF      0x0E000000  _filterBuffer,      reverb.c 0x801CAF9C
  */
+#define A_ENVMIXER   0x03
 #define A_CLEARBUFF  0x02
 #define A_LOADBUFF   0x04
 #define A_RESAMPLE   0x05
 #define A_SAVEBUFF   0x06
 #define A_SEGMENT    0x07
 #define A_SETBUFF    0x08
+#define A_SETVOL     0x09
 #define A_DMEMMOVE   0x0A
 #define A_LOADADPCM  0x0B
 #define A_MIXER      0x0C
 #define A_INTERLEAVE 0x0D
 #define A_POLEF      0x0E
+
+/* The flag byte the builders below put at bits 16..23. Every value is read off
+ * a w0 this ROM stores: _pullSubFrame's two aSetBuffers use 0 and 8, its five
+ * aSetVolumes use 6, 4, 2, 0 and 8, and its two aEnvMixers use 9 and 8. Those
+ * nine numbers determine the whole set. */
+#define A_INIT      0x01
+#define A_CONTINUE  0x00
+#define A_LEFT      0x02
+#define A_RIGHT     0x00
+#define A_VOL       0x04
+#define A_RATE      0x00
+#define A_AUX       0x08
+#define A_MAIN      0x00
 
 #define _SHIFTL(v, s, w) ((u32)(((u32)(v) & ((1 << (w)) - 1)) << (s)))
 
@@ -134,6 +151,23 @@ typedef struct {
     _a->w0 = _SHIFTL(A_MIXER, 24, 8) | _SHIFTL(f, 16, 8) |                   \
              _SHIFTL(g, 0, 16);                                              \
     _a->w1 = _SHIFTL(i, 16, 16) | _SHIFTL(o, 0, 16);                         \
+}
+
+/* w0 = op | flags | volume, w1 = target | rate fraction. */
+#define aSetVolume(pkt, f, v, t, r)                                          \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_SETVOL, 24, 8) | _SHIFTL(f, 16, 8) |                  \
+             _SHIFTL(v, 0, 16);                                              \
+    _a->w1 = _SHIFTL(t, 16, 16) | _SHIFTL(r, 0, 16);                         \
+}
+
+/* w0 = op | flags, w1 the physical address of the envelope state block. */
+#define aEnvMixer(pkt, f, s)                                                 \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_ENVMIXER, 24, 8) | _SHIFTL(f, 16, 8);                 \
+    _a->w1 = (u32)(s);                                                       \
 }
 
 /* w0's low half is a count of coefficients (32 in _filterBuffer), w1 the
