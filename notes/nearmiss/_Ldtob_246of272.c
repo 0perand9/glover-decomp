@@ -1,3 +1,8 @@
+/* HEADER ONLY -- NO C BODY. This file was preserved with its diagnosis but
+ * without the code it describes, so the candidate itself was lost. It is
+ * superseded by _Ldtob_266of272.c, which was rebuilt from the ROM, comes out
+ * at the ROM's exact length, and confirms every fact recorded below.
+ */
 /* _Ldtob, libc/xldtob.c at 0x801D3020 -- 143/272 flat, 246/272 LCS, ONE
  * instruction long. Derived from the ROM disassembly; score it with
  *

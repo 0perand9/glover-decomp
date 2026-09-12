@@ -37,7 +37,7 @@ score is only a lower bound.
 | `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
-| `_Ldtob` | `libultra/libc/xldtob.c` | 143/272 | **246/272** | 26 | +1 | SDK: needs `SDK=1 AS_OPT=-O2` |
+| `_Ldtob` | `libultra/libc/xldtob.c` | 266/272 | **266/272** | 6 | exact | needs `--no-pool-doubles` + `--no-construct-floats`; see below |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
 | `spDraw` | `sp/sprite.c` | 50/813 | **654/813** | 159 | exact | register allocation only; see below |
@@ -326,12 +326,42 @@ the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
   the shared `_Pfd` descriptor in `src/libultra/libc/xstdio.h` is settled and
   must not be contradicted.
 
-- **`_Ldtob`** — **143/272 flat, 246/272 LCS, one instruction long.** File:
-  `_Ldtob_246of272.c`; the header carries the full list of what the ROM pinned
-  (six separate facts, each measured) and the two things ruled out. The open
-  item is the asymmetry between the two exponent-scaling branches: the divide
-  branch sign-extends a register for its loop counter where the multiply branch
-  does not, and the register assignment around it is still not the ROM's.
+- **`_Ldtob`** — **266/272, EXACT LENGTH, six words short.** File:
+  `_Ldtob_266of272.c` (rebuilt from the ROM this session; its header is the
+  full write-up). The older `_Ldtob_246of272.c` is **header-only — its C body
+  was never written to disk** and it now says so at the top; every fact it
+  recorded is confirmed by the rebuild.
+
+  **Measure it through the assembler-pooling route, not the harness default.**
+  The two double-pooling routes disagree on the LENGTH of this function, which
+  corrects `MATCHING_GUIDE.md`: the guide says both routes emit the same two
+  instructions and differ only in `.rdata`, but `fixup_asm`'s inline
+  `.rdata/.align/.word/.text` pool makes GNU `as` emit a hazard `nop` across
+  the section switch. Here `li.d $f22,1e8` follows two `mtc1 $0,$f24/$f25` and
+  the inline route gains a `nop` the ROM does not have. So **xldtob.c must be
+  built `--sdk --no-pool-doubles` with `--no-construct-floats`**, the way the
+  gu objects are. Nothing in the TU verifies today that contradicts it
+  (`_Ldunscale` is byte-exact and has no FP constants), so the choice was open
+  and is now settled by measurement. Under the harness default it reads 273
+  instructions, one long, same 266 LCS.
+
+  The residual is six words: two instances of `px->prec + K + xexp`, where the
+  ROM groups `(prec + K) + xexp` and cc1 groups `prec + (xexp + K)` — same
+  three opcodes, and at the second site the regrouping also lets cc1 pick `lhu`
+  where the ROM has `lh`. Eleven spellings were measured; every one that parses
+  gives the same 266, because fold-const normalises the chain before expand
+  sees it. Same class as `_Printf`'s two `andi`s.
+
+  What took it from 244 to 266, each by exclusion: the function uses
+  `default; if (cond) override;` in three places (an if/else reloads
+  `px->prec`, leaves a delay slot empty and needs a `j`); the second
+  `code == 'f'` test instead needs a block-scope `int prec = px->prec;` and the
+  two prec temporaries are two separate block-scope locals, because the ROM
+  holds them in `$a0` and `$a1`; `nsig = p - &ac[1]` and not `p - 1 - ac`,
+  which fold turns into `p - (ac + 1)` and comes out one instruction short;
+  and each exponent-scaling loop needs its own counter (sharing the digit
+  loop's stretches a live range across `ldiv` and forces a callee-saved
+  register where the ROM has `$v1`) — that one alone is worth 30 words.
 
 - **`_Genld`** (`libultra/libc/xldtob.c`, 0x801D34F8, 360 instructions) — **not
   attempted.** The only remaining function in the printf cluster. Its signature
