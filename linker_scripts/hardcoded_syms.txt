@@ -150,3 +150,7 @@ D_8010A924 = 0x8010A924;
  * "D_8010A270 + 0x4".  Used by func_80194754. */
 D_8010A26C = 0x8010A26C;
 D_8010A274 = 0x8010A274;
+
+/* One more, in rcsid run 43 (code_8019A990's pool): the f64 at 0x8010AC2C,
+ * reached as "D_8010AC28 + 0x4".  Used by func_801A02A0. */
+D_8010AC2C = 0x8010AC2C;
