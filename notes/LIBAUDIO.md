@@ -662,3 +662,23 @@ produces byte-identical `.s`.
 * **`ALVoice`'s total size is still not pinned.** Nothing in
   `0x801CBA00-0x801CBBDC` allocates one or indexes an array of them. Settling
   it needs evidence from outside this range.
+
+### The four outstanding patches compose
+
+All four apply clean against this commit and were run together end to end: with
+`fixup_asm-mulmul-label`, `fixup_asm-mtc1-hazard`, `libaudio-env-onefile` and
+`libaudio-synsetpitch` all applied, `make verify` is byte-for-byte identical at
+sha1 `270be17b3c8da9b88a7b99c2a545b0bce16837f4`.
+
+```
+git apply notes/fixup_asm-mulmul-label.patch
+git apply notes/fixup_asm-mtc1-hazard.patch
+git apply notes/libaudio-env-onefile.patch
+git apply notes/libaudio-synsetpitch.patch
+make verify                                 # 270be17b...
+```
+
+The two pairs are also independent of each other -- each was verified with the
+other pair reverted -- so whoever lands them can take either pair first. Between
+them they turn four more functions into C: `_ldexpf`, `_getRate` and `_getVol`
+(as part of the one-file `env.c`) and `alSynSetPitch`.
