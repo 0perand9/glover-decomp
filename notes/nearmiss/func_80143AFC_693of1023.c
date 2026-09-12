@@ -105,22 +105,63 @@
  * py=$s1.  The ROM is sy=$f22, pz=$f24, sx=$f26, sz=$f28, px=$f30, py=$s1,
  * so four of the six are now right and ONLY sx and pz are still swapped.
  *
- * WHAT IS LEFT, and the arithmetic for the sx/pz swap (6 words in segment 0,
- * 1 each in segments 6, 8, 16, 20 -- 10 words total).  The swap needs
- * P(pz) > P(sx), i.e. 8/Lpz > 14/Lsx, i.e. exactly ONE of:
- *     Lsx >= 531   (currently 506 -- sx must die ~25 insns later)
- *     Lpz <= 288   (currently 303 -- pz must die ~15 insns earlier)
- *     refs(pz) = 5 (then 2*5/303 = 330 > 276 and the order is exact)
- * Measured negative results for the third: the shape of the pos.x/px
- * assignment does not change refs(pz).  All four of
+ * ====================================================================
+ * WHAT IS LEFT: the sx/pz swap, and why it is probably NOT independently
+ * fixable while the function is 14 instructions short.
+ * ====================================================================
+ * 10 words: 6 in segment 0, 1 each in segments 6, 8, 16, 20.  Nothing else
+ * outside the closed segment-14/15 deficit differs.
+ *
+ * Current stats for this file (from .lreg):
+ *     sy 9 refs / 509 insns -> 3*9/509 *10000 = 530
+ *     sx 7 / 508            -> 2*7/508        = 275
+ *     pz 4 / 303            -> 2*4/303        = 264
+ *     sz 6 / 505            -> 2*6/505        = 237
+ *     px 3 / 296 = 101      py 3 / 301 = 99
+ * allocation order sy, sx, pz, sz, px, py -> $f22,$f24,$f26,$f28,$f30,$s1.
+ * The ROM needs sy, pz, sx, sz, px, py.  So the requirement is exactly
+ *     P(pz) >= P(sx)  <=>  8/Lpz >= 14/Lsx  <=>  Lsx >= 531
+ * (>= because a tie goes to the lower allocno and pz is 80, sx is 81).
+ * Lsx is 508, so it is 23 short.
+ *
+ * VERIFIED by direct experiment, not inferred: padding the display-list
+ * region between the `D_801EC870 + 1` and `if (m->unk18 != NULL)` with
+ * throwaway statements moves Lsx and leaves Lpz at 303 (that region is inside
+ * sx's live range and outside pz's).  At Lsx = 526 the order is still
+ * sy, sx, pz, sz; at Lsx = 534 it becomes sy, pz, sx, sz and the dispositions
+ * become `80 in 56` ($f24 = pz) and `81 in 58` ($f26 = sx) -- the ROM's
+ * assignment, exactly as the formula predicts.  The padding itself is of
+ * course inadmissible and is NOT in this file; it was a measurement only.
+ *
+ * The consequence: the CLOSED 14-instruction deficit of segments 14 and 15
+ * sits entirely inside sx/sy/sz's live range (0x80144598-0x80144754, while sx
+ * is live 0x80143B78-0x80144A28) and entirely outside pz's (which dies at the
+ * func_801C61A0 call at 0x80144320).  Recovering those 14 instructions would
+ * take Lsx to roughly 522 on its own -- most of the 23-insn gap -- so the
+ * sx/pz swap is coupled to the deficit and should not be attacked as an
+ * independent problem.  Anyone reopening this should close the deficit first
+ * and re-measure, not hunt for a spelling that lengthens sx by 23 insns.
+ *
+ * Measured negative results on the ref-count route (refs(pz) = 5 would also
+ * do it, giving 2*5/303 = 330 > 275): the shape of the pos.x/px assignment
+ * does not change refs(pz).  All of
  *     pos.x = E; px = pos.x;              (interleaved per component)
  *     pos.x = E; pos.y = E; pos.z = E; then the three reads in any order
  *     px = pos.x = E;
  * give pz 4 refs / 303 insns identically; `pos.x = px = E;` is catastrophic
  * (26/1023) because it makes px/py/pz the stored values and loses $s1.
- * So the lever is a live length, not a ref count.  Note px's 3 refs and pz's
- * 4 differ only because pos.z's store reuses pz's register while pos.x's and
- * pos.y's stores use scratch.
+ * All six orderings of the three `s? = 1.0f;` statements were also measured:
+ * sx,sy,sz and sy,sx,sz both give 693/925 and none of the other four is
+ * better.  Note px's 3 refs and pz's 4 differ only because pos.z's store
+ * reuses pz's register while pos.x's and pos.y's stores use scratch.
+ *
+ * Cross-check that the ref counts are already right: counting callee-saved FP
+ * register occurrences in the two .s files gives the ROM
+ *     $f22 8, $f24 4, $f26 6, $f28 6, $f30 3
+ * and this file
+ *     $f22 8, $f24 6, $f26 4, $f28 6, $f30 3
+ * -- the same multiset, with only $f24 and $f26 exchanged.  There is no
+ * missing or extra reference anywhere in the six quantities.
  *
  * ====================================================================
  * SESSION 4 FINDING 4 -- func_8017DBA0 takes an argument.
