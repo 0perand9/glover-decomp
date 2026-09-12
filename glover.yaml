@@ -186,6 +186,21 @@ segments:
       # This region of .text carries no $Revision rcsid stamps at all -- the
       # last one in the ROM is #50 at 0xCF40 -- so the stamp oracle does not
       # apply here; the embedded __FILE__ string replaces it.
+      #
+      # Still assembly, because func_801CD578 (813 instructions) is still a
+      # pragma and its .s carries the sixteen bytes verbatim. When it is
+      # decompiled the same treatment as the four raw-access objects below
+      # applies, and the recipe is already worked out: write the real
+      # assert() with `#line 715 "sprite.c"` (715 = 0x2CB, the immediate of
+      # the `addiu $a2, $zero, 0x2CB` at 0x801CE1C4, the only assert in the
+      # object; func_801CC118 references no rodata at all). cc1's pool is
+      # then 13 bytes -- 4 for "EX\0" rounded up, 9 for "sprite.c\0" -- three
+      # short of 0xD670, so extend this subsegment to 0xD680, mark
+      # D_8010C670 force_not_migration in symbol_addrs.txt and GLOBAL_ASM its
+      # .s into sprite.c after the function: the .align 3 spimdisasm writes
+      # ahead of that 8-byte constant pair supplies the three padding bytes,
+      # exactly as D_8010C690 does for sprawdma.c. The
+      # `- [0xD670, rodata, main_rdata2c2b]` line then goes away.
       - [0xD660, .rodata, sprite]
       # The four SI/SP/PI raw-access objects below own their own .rodata runs.
       # Each is a single function whose only rodata is the pair the IRIX
