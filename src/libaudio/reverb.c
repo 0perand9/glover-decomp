@@ -83,8 +83,8 @@ typedef struct ALLowPass {
     /* 0x2C */ s32   first;
 } ALLowPass;
 
-/* osVirtualToPhysical. */
-extern void *func_801C7D90(void *);
+/* osVirtualToPhysical, at vram 0x801C7D90 -- libultra, its own object. */
+extern u32 osVirtualToPhysical(void *);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CA480.s")
 
@@ -116,8 +116,8 @@ Acmd *func_801CAF2C(ALLowPass *lp, s32 dmem, s32 count, Acmd *p) {
     Acmd *ptr = p;
 
     aSetBuffer(ptr++, 0, dmem, dmem, count << 1);
-    aLoadADPCM(ptr++, 32, func_801C7D90(lp->fcvec));
-    aPoleFilter(ptr++, lp->first, lp->fc, func_801C7D90(lp->fstate));
+    aLoadADPCM(ptr++, 32, osVirtualToPhysical(lp->fcvec));
+    aPoleFilter(ptr++, lp->first, lp->fc, osVirtualToPhysical(lp->fstate));
     lp->first = 0;
 
     return ptr;
