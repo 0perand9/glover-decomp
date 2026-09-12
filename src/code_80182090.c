@@ -266,26 +266,6 @@ typedef struct Plat {
 
 
 
-typedef struct BmpHdr {
-    u8 b[0x36];
-} BmpHdr;
-
-extern u16 D_80092030[];
-extern BmpHdr D_80108AA0;
-extern char D_80108AD8[];
-extern char D_80108AE0[];
-extern char D_80108AF4[];
-extern char D_80108B08[];
-extern char D_80108B18[];
-extern char D_80108B20[];
-extern char D_80108B40[];
-extern u8 D_801EC7A8;
-extern s32 D_801EFCBC;
-extern void func_80155A44(char *s);
-extern void func_80155AE4(char *s);
-extern s32 func_8010D4DC(char *name, s32 mode);
-extern void func_8010D728(s32 fd, void *buf, s32 n);
-extern void func_8010D5FC(s32 fd);
 typedef struct Cameo {
     /* 0x00 */ u8  pad00[0xC];
     /* 0x0C */ s32 count;
@@ -295,7 +275,6 @@ typedef struct Cameo {
 extern Cameo *D_801EFCEC;
 extern void func_8012ACE4(Cameo *c);
 
-extern s32 D_801EFCB8;
 extern char D_80109040[];
 extern char D_8010904C[];
 extern char D_80109080[];
@@ -441,7 +420,6 @@ extern u8 D_801094A0[];
 extern u8 D_801094A8[];
 extern u8 D_801094DC[];
 
-extern void func_8015CB44(void);
 extern void func_8015C840(Actor *actor);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
 extern s32 func_801D2150(void *buf, void *fmt, ...);
@@ -481,10 +459,6 @@ extern char  D_801090D0[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80181A40(u8 *buf, u32 count, u32 stride);
-void func_80181B4C(void);
-void func_80181FC4(PathNode *node);
-void func_80182018(Actor *actor);
 void func_80182EB4(Actor_80182EB4 *actor, u8 arg1);
 void func_80182F0C(Actor_80182F0C *actor, u8 arg1);
 void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4);
@@ -498,133 +472,6 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor);
 s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2);
-
-void func_80181A40(u8 *buf, u32 count, u32 stride) {
-    u32 i;
-    u32 j;
-    u32 k;
-    u32 size;
-    u32 last;
-
-    k = 0;
-    for (i = 0; i < count; i++) {
-        size = count * stride;
-        last = size - 1;
-        for (j = 0; j < count; j++, k++) {
-            buf[k] = ((u32)(buf[(k + 1) % size] + buf[(k + last) % size] +
-                            buf[(k + stride) % size] +
-                            buf[(k - stride + size) % size]) >> 2) +
-                     D_801EFCB8;
-        }
-    }
-}
-
-/* This object owns ROM 0x9AA0..0xA4F0 of .rodata, so every byte of that block
- * has to be emitted here, in ROM order. Data belonging to a function that is
- * still asm rides along inside that function's .s; the standalone D_*.s
- * pragmas below carry the rest -- literals shared by two functions, or owned
- * by a function that is already C and refers to them as externs. Their
- * position in this file is what fixes their position in the block, so they
- * must stay in ascending address order relative to each other and to the
- * function pragmas. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108AA0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108AD8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108AE0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108AF4.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108B08.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108B18.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108B20.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108B40.s")
-
-void func_80181B4C(void) {
-    char name[16];
-    u8 line[320 * 4];
-    BmpHdr hdr;
-    u16 *fb;
-    s32 fd;
-    s32 x;
-    s32 y;
-    s32 i;
-    u16 c;
-    s32 t;
-
-    fb = D_80092030;
-    hdr = D_80108AA0;
-    func_80155A44(D_80108AD8);
-    D_801EC7A8 = 1;
-    func_80139D70(func_801D2150(D_8025D578, D_80108AE0));
-    func_80139D70(func_801D2150(D_8025D578, D_80108AF4));
-    func_801D2150(name, D_80108B08, D_801EFCBC++);
-    fd = func_8010D4DC(name, 0);
-    if (fd == -1) {
-        func_80155AE4(D_80108B18);
-        func_80139D70(func_801D2150(D_8025D578, D_80108B20));
-        return;
-    }
-    func_8010D728(fd, &hdr, 0x36);
-    y = 239;
-    while (y >= 0) {
-        for (x = 0, i = 0; x < 320; x++) {
-            c = fb[y * 320 + x];
-            t = (c >> 1) << 3;
-            line[i] = t;
-            i++;
-            t = (c >> 6) << 3;
-            line[i] = t;
-            i++;
-            t = (c >> 11) << 3;
-            line[i] = t;
-            i++;
-        }
-        y--;
-        func_8010D728(fd, line, 0x3C0);
-    }
-    func_8010D5FC(fd);
-    D_801EC7A8 = 0;
-    func_80155AE4(D_80108B40);
-}
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_80181DC8.s")
-
-void func_80181FC4(PathNode *node);
-
-
-
-void func_80181FC4(PathNode *node) {
-    node->flags |= 2;
-    if (node->unk34 != NULL) {
-        func_80181FC4(node->unk34);
-    }
-    if (node->unk38 != NULL) {
-        func_80181FC4(node->unk38);
-    }
-}
-
-void func_80182018(Actor *actor) {
-    PathNode *node;
-
-    func_8015CB44();
-    if (actor->unkC8 != NULL) {
-        node = actor->unkC8->unk0C;
-        node->flags |= 2;
-        if (node->unk34 != NULL) {
-            func_80181FC4(node->unk34);
-        }
-        if (node->unk38 != NULL) {
-            func_80181FC4(node->unk38);
-        }
-    }
-    func_8015C840(actor);
-}
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108B98.s")
 
 typedef struct Node2 {
     /* 0x00 */ struct Node2 *prev;
@@ -730,6 +577,17 @@ extern s32 func_80184814(s16 arg0, u8 **pp);
 extern s32 func_80184FC0(s16 arg0, u8 **pp);
 extern s32 func_80186420(s16 arg0, u8 **pp, Plat *plat);
 extern s32 func_801857D4(s16 arg0, u8 **pp);
+
+/* This object owns ROM 0x9BA0..0xA4F0 of .rodata (rcsid run 35), so every byte
+ * of that run has to be emitted from this file in ascending rodata address
+ * order. The run opens with the unreferenced "$Revision:" rcsid pair every
+ * source file in this ROM emits, followed by 0x170 bytes of model-name strings
+ * that nothing in .text points at either. Nothing references them, so splat
+ * cannot place them by migration and only invents a symbol there while
+ * creating a .c from scratch -- the pragma has to lead this file's rodata by
+ * hand, and has to exist here before the split that generates the .s, or every
+ * later literal in the run is emitted 0x194 bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108BA0.s")
 
 void func_80182090(s32 arg0) {
     s16 sp18[2];
