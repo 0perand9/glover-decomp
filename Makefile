@@ -320,6 +320,7 @@ SDK_IO_TUS := \
   src/libultra/io/piacs.c \
   src/libultra/io/epirawdma.c \
   src/libultra/io/epirawwrite.c \
+  src/libultra/io/epirawread.c \
   src/libultra/io/conteepprobe.c \
   src/libultra/io/conteeplongread.c \
   src/libultra/os/getthreadpri.c \

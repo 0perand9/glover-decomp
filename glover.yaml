@@ -415,7 +415,24 @@ segments:
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
       - [0xD6E0, .rodata, libultra/io/pirawread]
+      # devmgr.c's jump table, 0xD6F0..0xD710: eight words of targets inside
+      # __osDevMgrMain (0x801D1644-0x801D1734), which is still assembly, so it
+      # cannot yet be emitted from a .c.
       - [0xD6F0, rodata, main_rdata2c2d]
+      # pi/epirawread.c, the eleventh and last assert pair in the ROM: cc1's
+      # pool is 0xD710..0xD721 ("EX\0" rounded to 4, then "epirawread.c\0"),
+      # seventeen bytes. The three bytes at 0xD721 are zero padding and the
+      # twelve at 0xD724 are uninitialised text out of the original linker's
+      # own buffer, so the subsegment runs to xprintf.c's boundary at 0xD730
+      # and the .c carries the twelve bytes as an unreferenced GLOBAL_ASM
+      # blob -- exactly io/sirawwrite.c's arrangement, and for the same reason:
+      # spimdisasm's ".align 2" ahead of that blob is the only place the three
+      # pad bytes can come from. Declaring 0xD710..0xD724 for the object and
+      # 0xD724 as a separate `rodata` subsegment does NOT work: the object then
+      # contributes seventeen bytes where twenty were reserved and the whole
+      # .text lands three bytes low, which surfaces as thousands of "jump to a
+      # non-instruction-aligned address" errors in unrelated files.
+      - [0xD710, .rodata, libultra/io/epirawread]
       # libc/xprintf.c's .rodata, ROM 0xD730..0xD8B0, vram
       # 0x8010C730..0x8010C8B0. Four pieces: _Printf's " +-#0" flag string, the
       # {1,2,4,8,0x10,0} bit table it indexes with the offset strchr returns

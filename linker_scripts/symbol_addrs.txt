@@ -199,6 +199,13 @@ D_8010C690 = 0x8010C690; // force_not_migration:True
 // down. align:4 makes spimdisasm emit the ".align 2" that supplies the three
 // padding bytes; without it a word-typed symbol gets no alignment directive.
 D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
+
+// epirawread.c: same shape as sirawwrite.c above. cc1's pool is
+// 0x8010C710..0x8010C721 (17 bytes), the three bytes at 0x8010C721 are zero
+// padding and the twelve at 0x8010C724 are uninitialised text ("ther",
+// "r\0__", "_thr") out of the original linker's buffer. align:4 makes
+// spimdisasm emit the ".align 2" that supplies the three padding bytes.
+D_8010C724 = 0x8010C724; // align:4 force_not_migration:True
 // save.c: cc1's pool is 11 bytes ("EX\0" rounded to 4, then "save.c\0"), one
 // short of the 12 the original object contributed. The four bytes at
 // 0x8010C61C are the uninitialised text "lein" the original linker left in its
