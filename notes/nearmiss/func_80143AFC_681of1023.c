@@ -1,104 +1,139 @@
-/* SESSION 4 BASE -- func_80143AFC, 611/1023 whole-function, 838/1023
- * segment-aligned (up from 786 for the session-3 blockscoped file).  Derived
- * from notes/nearmiss/func_80143AFC_611of1023_blockscoped.c, whose header note
- * below still applies: this is the per-site block-scoped `Gfx *` shape, which
- * is the length-correct one.  Use the segment table, not the whole-function
- * word count: the remaining 13-instruction deficit (segments 14 and 15, the
- * closed cse negative result) shifts every later word and pins the aggregate
- * at 611 no matter what else improves.
+/* SESSION 4 BASE -- func_80143AFC, 681/1023 whole-function, 911/1023
+ * segment-aligned (session 3 left 611 / 786).  Per-site block-scoped `Gfx *`
+ * locals, i.e. the session-3 "blockscoped" shape, which is the length-correct
+ * one; its header note follows below.  Read the SEGMENT table, not the
+ * whole-function count: the remaining 13-instruction deficit (segments 14 and
+ * 15, the closed cse negative result) shifts every later word, so the
+ * aggregate understates everything after segment 13.
  *
- * SESSION 4 CHANGES, both in the Sub[] loop, worth +52 segment-aligned words:
+ *   nix-shell shell.nix --run "SEGSCORE=1 bash tools/try_match.sh \
+ *     notes/nearmiss/func_80143AFC_681of1023.c func_80143AFC '-O2 -G0'"
  *
- *  1. The alpha clamp is a conditional EXPRESSION, not an if/else:
+ * ====================================================================
+ * SESSION 4 FINDING 1 -- `abs()`, and why it is worth 63 words.
+ * ====================================================================
+ * The three interpolation blocks are
+ *
+ *     dt = m->pos[i0].t - m->pos[i1].t;
+ *     frac = (f32)abs(dt);
+ *     frac = (t - (f32)m->pos[i1].t) / frac;
+ *
+ * -- which is *character for character* what the byte-exact sibling
+ * func_80145298 already has (src/code_801425D0.c, and that TU already declares
+ * `extern int abs(int x);`).  Session 3 spelled it `if (dt < 0) dt = -dt;`
+ * and then spent two sessions on the resulting schedule.  Both spellings
+ * assemble to `bltzl`/`negu`, which is why the byte pattern looked right and
+ * the diff looked like a scheduling problem.  They are not the same thing:
+ *
+ *   - `if (dt < 0) dt = -dt;` is a REAL jump_insn plus a negsi2 in the RTL.
+ *     It TERMINATES THE BASIC BLOCK.  The `bltzl` is reorg afterwards filling
+ *     an annulled delay slot from the target.
+ *   - `abs(dt)` is gcc's BUILT_IN_ABS -> `abs:SI` -> mips.md's `abssi2`, which
+ *     is ONE insn of type "multi" whose template is literally
+ *         %(bltzl\t%1,1f\n\tsubu\t%0,%z2,%0\n1:%)
+ *     (mips.md line 1526, the dest==src arm, taken because mips_isa >= 2).
+ *     No block boundary.
+ *
+ * Everything session 3 recorded about that region was really this.  With the
+ * block split, `t - (f32)m->pos[i1].t` cannot be in the same block as the
+ * subtraction, so sched1 could never produce the ROM's
+ * `mtc1; cvt; sub.s; subu; bltzl; negu`; hoisting the numerator into the
+ * block only moved the split.  With abssi2 the whole body is one block and
+ * sched1 reproduces the ROM's order and its interleaving of the two index
+ * chains, which also fixes the $a0/$a1 assignment of `(s16)i1` and `m->pos`
+ * for free -- with one block there is no longer a local-vs-global split
+ * between them.  Segment 0 went 383/457 -> 433/457.
+ *
+ * The third statement matters separately, and for a reason worth keeping:
+ * `frac = (f32)abs(dt);` then `frac = num / frac;` puts the converted
+ * denominator in FRAC'S OWN register, which is the ROM's
+ *     mtc1 $v0,$f8 ; cvt.s.w $f8,$f8 ; div.s $f8,$f0,$f8
+ * (one FP temp, not two).  Folding it into one expression -- `frac = (t -
+ * (f32)m->pos[i1].t) / (f32)abs(...)` -- needs a second FP temp and costs 6
+ * words per site, 18 in total.  Segment 0: 433/457 -> 451/457.
+ *
+ * GENERAL LESSON, and the one to carry to other functions: a construct that
+ * assembles to a branch is not necessarily a branch in the RTL.  When a
+ * schedule diff will not move no matter how the statements are arranged, check
+ * whether the ROM's instruction sequence is a single mips.md "multi" template
+ * rather than separate insns.  And check the byte-exact siblings in the same
+ * TU for the same computation before inventing a spelling: func_80145298 had
+ * the answer the whole time.
+ *
+ * ====================================================================
+ * SESSION 4 FINDING 2 -- the Sub[] loop, +52 words.
+ * ====================================================================
+ *  1. The alpha clamp is a conditional EXPRESSION:
  *         m->sub[k].unk04->unk20 = (sa < 0x100) ? sa : 0xFF;
  *     `expand_assignment` expands the lvalue before the rhs, so the
  *     `lw $a1,0x4($v0)` that computes `part` lands in the block BEFORE the
  *     clamp branch.  That is what lets reorg fill the *next* branch's delay
- *     slot with `sb $v1,0x20($a1)` (ROM 80144838/8014483C), which is the
- *     +1-instruction diff session 3 had localised but not explained.  The
- *     if/else spelling puts the address in the merge block, so the `sb` has
- *     nothing movable before it and gcc emits a `nop`.
- *     Polarity matters and is counter-intuitive: `(sa < 0x100) ? sa : 0xFF`
- *     is right, `(sa >= 0x100) ? 0xFF : sa` is 3 words worse and +2 long.
- *     Two separate stores in two arms is +6 long (no cross-jump merge).
- *
- *  2. The following flag test is spelled with the arms swapped:
+ *     slot with `sb $v1,0x20($a1)` (ROM 80144838/8014483C) -- the +1
+ *     instruction session 3 localised but did not explain.  The if/else
+ *     spelling leaves the address in the merge block and gcc emits a `nop`.
+ *     Polarity is counter-intuitive: `(sa < 0x100) ? sa : 0xFF` is right;
+ *     `(sa >= 0x100) ? 0xFF : sa` is 3 words worse and +2 long; two separate
+ *     stores in two arms is +6 long (cross-jumping does not merge them).
+ *  2. The following flag test has the arms swapped:
  *         if (sa >= 0xFF) { ... &= 0xFE; } else { ... |= 1; }
- *     gcc emits `jumpifnot(cond) -> else_label`, so the ROM's
+ *     gcc emits jumpifnot(cond) -> else_label, so the ROM's
  *     `slti $v0,$a0,0xFF; bnez $v0, <the |=1 arm>` is the `>=` spelling with
- *     the `&= 0xFE` arm as the fallthrough.  Worth 3 words and it makes
- *     segment 17 exact.  (Same idiom the decode note records for `nPos >= 2`.)
+ *     `&= 0xFE` as the fallthrough.  Makes segment 17 exact.
+ *  3. The Sub[] alpha is its own variable (`sa`).  The ROM has the
+ *     display-list alpha in $a2 and the Sub[] alpha in $a0; one variable is
+ *     one pseudo and therefore one hard register, so they cannot be the same.
+ *     Sharing costs 3 words in segment 10.  The clamp value is likewise a
+ *     compiler temp ($v1 in the ROM), not `dt`.
  *
- *  3. The Sub[] loop's alpha is its OWN variable (`sa`), not the `alpha` the
- *     D_801EC878 block uses.  One shared variable is one pseudo and therefore
- *     one hard register; the ROM has the display-list alpha in $a2 and the
- *     Sub[] alpha in $a0, so they cannot be the same variable.  Sharing it
- *     costs 3 words in segment 10.  Likewise the clamp value is a compiler
- *     temp ($v1 in the ROM), not the `dt` the interpolation uses: giving `dt`
- *     that extra use lengthens its range and moves it off $v1.
+ * ====================================================================
+ * SESSION 4 FINDING 3 -- sx/sy/sz are three statements, not a chain.
+ * ====================================================================
+ *     sx = 1.0f;  sy = 1.0f;  sz = 1.0f;
+ * not `sx = sy = sz = 1.0f;`.  Worth 10 words across segments 0/8/16/20.
+ * Pseudo number = declaration order (81=sx, 82=sy, 83=sz, 78=px, 79=py,
+ * 80=pz) and global.c's `allocno_compare` priority
+ *     floor_log2(refs) * refs / live_length
+ * reproduces the allocation order exactly.  The chained spelling gives
+ *     83 sz 8/506 -> 474 | 81 sx 7/505 -> 277 | 82 sy 7/505 -> 277
+ *     80 pz 4/303 -> 264 | 78 px 3/296 -> 101 | 79 py 3/301 ->  99
+ * and find_reg hands out the lowest free callee-saved FP register in that
+ * order ($f22,$f24,$f26,$f28,$f30, then $s1 when the FP regs run out), i.e.
+ * sz,sx,sy,pz,px,py.  Three statements give
+ *     82 sy 9/507 -> 532 | 81 sx 7/506 -> 276 | 80 pz 4/303 -> 264
+ *     83 sz 6/503 -> 238 | 78 px 3/296 -> 101 | 79 py 3/301 ->  99
+ * i.e. sy,sx,pz,sz,px,py -> sy=$f22, sx=$f24, pz=$f26, sz=$f28, px=$f30,
+ * py=$s1.  The ROM is sy=$f22, pz=$f24, sx=$f26, sz=$f28, px=$f30, py=$s1,
+ * so four of the six are now right and ONLY sx and pz are still swapped.
  *
- * Segment 16 went 40/93 -> 91/93 and is now exact apart from the sx/sy FP
- * register assignment described below.  Segments still differing, all
- * register-allocation, no length error:
+ * WHAT IS LEFT, and the arithmetic for the sx/pz swap (6 words in segment 0,
+ * 1 each in segments 6, 8, 16, 20 -- 10 words total).  The swap needs
+ * P(pz) > P(sx), i.e. 8/Lpz > 14/Lsx, i.e. exactly ONE of:
+ *     Lsx >= 531   (currently 506 -- sx must die ~25 insns later)
+ *     Lpz <= 288   (currently 303 -- pz must die ~15 insns earlier)
+ *     refs(pz) = 5 (then 2*5/303 = 330 > 276 and the order is exact)
+ * Measured negative results for the third: the shape of the pos.x/px
+ * assignment does not change refs(pz).  All four of
+ *     pos.x = E; px = pos.x;              (interleaved per component)
+ *     pos.x = E; pos.y = E; pos.z = E; then the three reads in any order
+ *     px = pos.x = E;
+ * give pz 4 refs / 303 insns identically; `pos.x = px = E;` is catastrophic
+ * (26/1023) because it makes px/py/pz the stored values and loses $s1.
+ * So the lever is a live length, not a ref count.  Note px's 3 refs and pz's
+ * 4 differ only because pos.z's store reuses pz's register while pos.x's and
+ * pos.y's stores use scratch.
  *
- *   seg  0   383/457   the three interpolation blocks (63 words, 21 each,
- *                      identical at all three sites) + 4 words of FP regs
- *   seg  2   4 words   m->unk3C wants $a0, we give $v0
- *   seg  4   4 words   same site, scale arm
- *   seg  6   1 word    pz: ROM $f24, ours $f28
- *   seg  8   3 words   sx/sy/sz FP rotation
- *   seg 13   3 words   D_801EC87C/D_80263ABC block
- *   seg 16   2 words   sx/sy FP rotation
- *   seg 18   2 words   m->unk3C wants $a0
- *   seg 20   3 words   sx/sy/sz FP rotation
- *
- * THE FP REGISTER ROTATION (13-14 words, segments 0/6/8/16/20).  Six
- * call-crossing FP quantities compete for five callee-saved FP registers plus
- * one GPR.  From the .greg dump of this file, pseudo = declaration order
- * (81=sx, 82=sy, 83=sz, 78=px, 79=py, 80=pz) and global.c's `allocno_compare`
- * priority floor_log2(refs)*refs/live_length reproduces the observed order
- * exactly:
- *     83 sz  8 refs/506 -> 474      81 sx  7/505 -> 277
- *     82 sy  7/505     -> 277       80 pz  4/303 -> 264
- *     78 px  3/296     -> 101       79 py  3/301 ->  99
- * allocated in that order to $f22,$f24,$f26,$f28,$f30,$s1 (lowest free first;
- * find_reg pass 0 can only reuse an already-used reg, so pass 1 takes the
- * lowest).  The ROM has sx=$f26, sy=$f22, sz=$f28, pz=$f24, px=$f30, py=$s1,
- * i.e. the order sy, pz, sx, sz, px, py.  That requires
- *     14/Lsy > 8/Lpz > 14/Lsx > 24/Lsz
- * hence Lsx > 1.75*Lpz and Lsz > 1.714*Lsx > 3*Lpz -- sz live more than three
- * times as long as pz and sx strictly longer than sy.  With `sx = sy = sz =
- * 1.0f` all three have essentially the same range, so THE CHAINED ASSIGNMENT
- * CANNOT BE THE ORIGINAL SHAPE.  Whatever is right has to split sx's and sy's
- * live lengths.  Note also that the ROM loads the 1.0f straight into $f22 =
- * sy and movs it to sx and sz, whereas `sx = sy = sz = 1.0f` loads into sz
- * (insn 24 sets the sz pseudo; insns 26 and 28 copy from it), so the innermost
- * assignment of the original chain is sy, not sz -- another sign the three are
- * not one chained statement.
+ * Also still differing:
+ *   seg 2 / seg 4 / seg 18, 10 words: `m->unk3C` wants $a0 where we give
+ *     $v0, at all three `if (m->unk3C != NULL && m->unk3C->unk21 != 0)` sites
+ *     (the ROM reuses $a0 for the `lbu` too).  Both are short-lived
+ *     quantities that local-alloc should give the lowest free register to,
+ *     and nothing obvious occupies $v0/$v1 there -- unexamined.
+ *   seg 10, 4 words; seg 13, 3 words -- unexamined.
+ *   seg 14 (-8) and seg 15 (-6): the CLOSED cse negative result.  Do not
+ *     reopen; see notes/nearmiss/func_80143AFC_612of1023.c.
  *
  * Original session-3 header follows.
  * ----------------------------------------------------------------------
- */
-
-/* SESSION 3 NOTE -- READ THIS FIRST.  This file, not the 612 one, is the
- * length-correct source shape.  Per-site block-scoped `Gfx *` locals are what
- * the gbi `gDma1p` / `gSPSetGeometryMode` macros expand to, and the measured
- * length accounting confirms it:
- *     this file                                              1010 insn
- *     this file + one store that sets cse's `writes->all`     1024 (after
- *         subtracting the 2 words the probe store itself costs)
- *     minus the seg-16 alpha-clamp +1                         1023 EXACT
- * The 612of1023 file shares one `gfx` local across all eight display-list
- * sites and is 1015; with the same probe it lands 1028, i.e. five words long,
- * because each geometry arm then needs an `addu $aN,$vN,$zero` copy.  So
- * prefer this shape.  It scores one word lower (611 vs 612) only because of
- * the deficit's misalignment.
- *
- * The remaining 8-instruction deficit is a CLOSED NEGATIVE RESULT; the full
- * mechanism (gcc 2.7 cse.c `cse_end_of_basic_block`, `note_mem_written`,
- * `invalidate_memory`, and why no admissible C sets `writes->all` in that
- * region) is written up in notes/nearmiss/func_80143AFC_612of1023.c under
- * "SESSION 3: THE DEFICIT IS CLOSED".  Do not re-open it.
  */
 
 /* func_80143AFC -- 125/1023. NOT close on words; what this file is worth is
@@ -204,6 +239,8 @@
  */
 
 #include "common.h"
+
+extern int abs(int x);
 
 typedef struct Vec4f { f32 x, y, z, w; } Vec4f;
 typedef struct Gfx { u32 w0; u32 w1; } Gfx;
@@ -329,7 +366,9 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
     Part *part;
 
     i0 = -1;
-    sx = sy = sz = 1.0f;
+    sx = 1.0f;
+    sy = 1.0f;
+    sz = 1.0f;
     if (D_801EC87C == 1 || D_8026A144 == 0) {
         i1 = -1;
         if (m->nPos >= 2) {
@@ -358,10 +397,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
             }
             if (i1 != -1) {
                 dt = m->pos[i0].t - m->pos[i1].t;
-                if (dt < 0) {
-                    dt = -dt;
-                }
-                frac = (t - (f32)m->pos[i1].t) / (f32)dt;
+                frac = (f32)abs(dt);
+                frac = (t - (f32)m->pos[i1].t) / frac;
             } else {
                 i0 = m->nPos - 1;
                 i1 = i0;
@@ -407,10 +444,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
             }
             if (i1 != -1) {
                 dt = m->scale[i0].t - m->scale[i1].t;
-                if (dt < 0) {
-                    dt = -dt;
-                }
-                frac = (t - (f32)m->scale[i1].t) / (f32)dt;
+                frac = (f32)abs(dt);
+                frac = (t - (f32)m->scale[i1].t) / frac;
             } else {
                 i0 = m->nScale - 1;
                 i1 = i0;
@@ -459,10 +494,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
             }
             if (i1 != -1) {
                 dt = m->rot[i0].t - m->rot[i1].t;
-                if (dt < 0) {
-                    dt = -dt;
-                }
-                frac = (t - (f32)m->rot[i1].t) / (f32)dt;
+                frac = (f32)abs(dt);
+                frac = (t - (f32)m->rot[i1].t) / frac;
             } else {
                 i0 = m->nRot - 1;
                 i1 = i0;
