@@ -29,10 +29,16 @@ The table below lists the address of the **`$Revision:` pair**. The pair is not
 the head of the run: every file's `.rodata` section begins with a 12-byte build
 stamp, *then* the 0x24-byte pair, then its literals. So
 
-    a file's .rodata section = [pair - 0xC, next_pair - 0xC)
+    a file's .rodata section = [pair - 0xC, next_pair - 0xC)   <-- NOT A DEFAULT
     its first literal        = pair + 0x24
     a file with no literals  = exactly 0x30 bytes, which is why a 0x30 gap
                                between consecutive pairs means "stamp only"
+
+> **Do not act on the first line without reading the next section.** It holds
+> on the runs where it was checked and is **false on run 35**, where those
+> twelve bytes are the *previous* object's pool literals. Cutting there makes
+> a function unmatchable by construction. Cut at the pair unless you have
+> checked.
 
 Taking the run as `[pair, next_pair)` gives the right *size* but misattributes
 the 12 bytes at each end. Checked on run 23 (`code_8014A5C0`): build stamp

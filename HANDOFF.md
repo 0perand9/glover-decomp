@@ -308,6 +308,16 @@ spelling, pending item 1), `func_80143AFC` 125/1023 but fully decoded,
   `asm/` means one agent re-splitting destroys it under the others. The
   Makefile's `PYTHON` default is relative and resolves wrongly in a worktree —
   pass it absolutely.
+- **Making a function C can cost its object a few bytes of `.rodata`, which
+  shifts the whole ROM.** A run's trailing alignment pad may be bytes that
+  `cc1` + `fixup_asm.py` do not reproduce — run 34's is `4F000000 00000000` in
+  the ROM and only the first word is emitted. Because these segments are laid
+  out data → text → data, a 4-byte rodata deficit moves `.text` too and every
+  later symbol with it.
+- **When the ROM has shifted, `tools/diff_func.py` reports nonsense.** It
+  showed 127/127 words differing for a function that is actually 103/127,
+  because every address moved. Diagnose a shift with `cmp` against the
+  baserom first, then go back to `diff_func`.
 - **A 4-byte-aligned double means the *assembler* pooled a literal**, because
   cc1 always 8-aligns its own. Three mislabelled constants have been found this
   way (`D_801060DC`, `D_8010659C`, `D_801065CC`/`D_801065D4`). Expect more.
