@@ -539,6 +539,18 @@ the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
   candidate's direct `p->unk84` spelling stays
 - **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
 - **`func_80189E78`** — **a byte-exact 118/118 exists and was REJECTED** (`func_80189E78_118of118_INADMISSIBLE.c`): it needs `tbl[i].pos` spelled through a local used exactly once, amid a run of `D_802989D0[i]` accesses, purely so cse yields two distinct row addresses. The mechanism is real — the ROM materialises the base before the index, which an array reference cannot do — but no uniform spelling reaches it (both-array is 116 insns, both-pointer collapses to one address), which says the recovered *structure* is wrong, not that the original wrote the asymmetry.
+- **`func_8018B3D8`** (`code_8018B310.c`, one of the fourteen new `main1f`
+  TUs) — **a byte-exact 9/9 exists and was REJECTED**
+  (`func_8018B3D8_9of9_INADMISSIBLE_split_decl.c`): it declares the registry's
+  `next` pointer at 0x802993A4 as a free-standing global while `prev` at
+  0x802993A0 and the count at 0x80299478 stay members of one struct — two
+  declarations of one object in one TU, the same move that sank
+  `func_8014D3AC`'s and `func_80186420`'s candidates. Decisive against it:
+  `func_8018B3FC` in the same TU is byte-exact at 20/20 with 0x802993A4 as the
+  member. **Not a live near-miss** — the honest one declaration reaches 9/9 too
+  and has landed, via the chained assignment
+  `sentinel.next = sentinel.prev = &sentinel`; see `notes/MAIN1F_CARVE.md`.
+  This is the second vindication of the rule after `func_8014D3AC`.
 - **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
 - **`func_8014B110`** — blocker SOLVED, but **the +0x78 claim is RETRACTED**:
   `D_8028DA38` is a *standalone* `Gfx *` graphics-buffer pointer, not part of the

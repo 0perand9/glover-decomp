@@ -1,0 +1,246 @@
+# Carving `main1f` — the derivation
+
+`main1f` was the single largest uncarved blob in the ROM: **235,112 bytes of
+`.text`, vram `0x8018A9C8`–`0x801C4030`, about 23% of the whole 1,005,248-byte
+code budget**, with no translation unit at all. Nothing in it could be worked
+by anyone, because a function in an uncarved blob has no known object, so its
+rodata ownership, its optimisation level and its neighbours are all unknown.
+
+It is now **fourteen `c` subsegments** covering `0x8018A9D0`–`0x801BC710`, plus
+one `asm` subsegment (`main1f2`) for the RSP microcode above them.
+
+## The answer
+
+| # | object | end | size | rcsid run | lower-seam evidence |
+|---|---|---|---|---|---|
+| 1 | `code_8018A9D0` | 0x8018B310 | 0x93C | 37 | FILL `@streamb` at 0x8018A9C8 |
+| 2 | `code_8018B310` | 0x8018E380 | 0x3070 | 38 | FILL 0x5C8B0200 at 0x8018B30C |
+| 3 | `code_8018E380` | 0x8018E660 | 0x2D8 | 39 | FILL `?str` at 0x8018E37C |
+| 4 | `code_8018E660` | 0x80191120 | 0x2AB4 | 40 | FILL `@QAEAAV1` at 0x8018E658 |
+| 5 | `code_80191120` | 0x80197360 | 0x623C | 41 | FILL `ackfail@stdi` at 0x80191114 |
+| 6 | `code_80197360` | 0x8019A990 | 0x3628 | 42 | PAD, two zero words |
+| 7 | `code_8019A990` | 0x801A6820 | 0xBE84 | 43 | FILL `0000C800 00000000` at 0x8019A988 |
+| 8 | `code_801A6820` | 0x801A8E30 | 0x2608 | 44 | FILL 12 bytes at 0x801A6814 |
+| 9 | `code_801A8E30` | 0x801AE510 | 0x56D8 | 45 | FILL ` . `.ida` at 0x801A8E28 |
+| 10 | `code_801AE510` | 0x801B4010 | 0x5AF8 | 46 | FILL `00000800 00000700` at 0x801AE508 |
+| 11 | `code_801B4010` | 0x801B6370 | 0x2354 | 47 | **FLUSH — the one bet** |
+| 12 | `code_801B6370` | 0x801B7B40 | 0x17C4 | 48 | FILL 12 bytes at 0x801B6364 |
+| 13 | `code_801B7B40` | 0x801BB710 | 0x3BC4 | 49 | FILL `ta$5` at 0x801B7B34 |
+| 14 | `code_801BB710` | 0x801BC710 | 0xFFC | 50 | FILL 12 bytes at 0x801BB704 |
+
+Twelve of the fourteen starts are FILL or PAD proofs under
+`tools/check_boundaries.py`. The two that are not are `0x80197360` (argued
+below) and `0x801B4010` (the bet, argued in `src/code_801B4010.c`).
+
+## Oracle 1 — the rcsid runs, and why they reach this far
+
+`notes/TU_MAP.md` warns that its stamp table "says nothing above about
+`0x801BB9AC`". That is true of the *top* of the table and it is exactly the
+limit that matters here: stamps **37 to 50** are the fourteen `$Revision:`
+runs between `code_80188F90`'s (run 36, `ROM 0xA4F0`) and the first library
+rodata, and they cover precisely the text this carve partitions.
+
+Run boundaries, as ROM offsets (vram = ROM + 0x800FF000):
+
+    37 A590   38 A600   39 A7D0   40 A810   41 AA50   42 B480   43 B830
+    44 C0E0   45 C200   46 C570   47 CAC0   48 CCC0   49 CDB0   50 CF40
+
+`TU_MAP`'s rule is that a file's first literal is at `pair + 0x24`. For **all
+fourteen** runs that address is referenced by the first rodata-referencing
+function of the text block above, which is the check that ties each run to a
+text range:
+
+| run | pair + 0x24 | first referencing function |
+|---|---|---|
+| 37 | 0x801095B4 | func_8018AA60 |
+| 38 | 0x80109624 | func_8018B4C4 |
+| 39 | 0x801097F4 | func_8018E380 |
+| 40 | 0x80109834 | func_8018E738 |
+| 41 | 0x80109A74 | (the `.ndo` name table, reached through a `.data` pointer array; the first direct reference is func_80191120 at 0x80109D04) |
+| 42 | 0x8010A4A4 | func_80197360 |
+| 43 | 0x8010A854 | func_8019A990 |
+| 44 | 0x8010B104 | func_801A6844 |
+| 45 | 0x8010B224 | func_801A9054 |
+| 46 | 0x8010B594 | func_801AE510 |
+| 47 | 0x8010BAE4 | func_801B4078 |
+| 48 | 0x8010BCE4 | func_801B6370 |
+| 49 | 0x8010BDD4 | func_801B7C0C |
+| 50 | 0x8010BF64 | func_801BB9AC |
+
+Reference closure is exact **in both directions**, which is the part the
+`code_80181A40` post-mortem in `TU_MAP` says the old one-directional argument
+missed. Measured over all 437 labels in `asm/main1f.s`, matching only
+`%hi`/`%lo` pairs within three instructions of each other:
+
+* **no function references two different runs**, and
+* the runs' referencing-function ranges are **strictly monotonic and
+  non-overlapping** — run *n*'s last referencing function is below run *n+1*'s
+  first, for all thirteen adjacent pairs.
+
+The three shared literals that do exist are all *within* one object
+(`0x80109D04`/`0x80109D0C` by func_80191120 and func_80191284;
+`0x8010A4E8` by func_801975A8, func_8019764C and func_801976F0;
+`0x8010B114` by func_801A7360 and func_801A87CC; `0x8010BBC4` by
+func_801B52BC and func_801B614C), so the shared-literal oracle agrees with the
+partition rather than crossing it.
+
+## Oracle 2 — linker fill, and two boundaries the tool cannot see
+
+`tools/find_boundaries.py` proposes 20 starts in this region. Twelve of my
+fourteen carry fill; two of those twelve are boundaries **the tool does not
+report**, and the reason is a bug worth fixing (see
+`notes/BOUNDARY_CANDIDATES.md`):
+
+* **`0x8018B310`.** The fill is one word, `0x5C8B0200`. Its primary opcode is
+  0x17 (BGTZL), which the tool's `is_code()` accepts — but BGTZL requires
+  `rt == 0` and this has `rt = 11`, so the word is not an instruction at all.
+  spimdisasm agrees: splat emitted it as a `.word` carrying its own "invalid
+  instruction" comment. Because the fill word looked like code, the fill was
+  discarded and the boundary never proposed.
+* **`0x8019A990`.** The fill is eight bytes, `0000C800 00000000`, which
+  disassembles as `sll $t9, $zero, 0` plus a zero. splat labelled it
+  `func_8019A988` — but there is no `jr $ra` in it, and a compiled function
+  always returns. cc1's nop is always `0x00000000`; it has no reason to shift
+  `$zero` into `$t9`.
+
+Three further fill blobs in the region were likewise mislabelled as functions
+by splat and are likewise real seams: `func_801A8E28` (` . `.ida`),
+`func_801AE508` (`00000800 00000700`) and `func_801BB704`
+(`00000800 00000700 8C003F3F`, the third word `lw $zero, 0x3F3F($zero)`). All
+three were already reported by the tool, from the ROM side.
+
+**The no-`jr $ra` test is a cheap independent check on any fill candidate**,
+and it is the one that separates "splat called this a function" from "this is
+really a function". Use it alongside the byte pattern.
+
+## Why fourteen and not fifteen
+
+Fourteen rcsid runs, fourteen object starts, nothing left over on either side.
+That is the load-bearing claim, because it is what excludes a boundary that
+neither oracle happens to see:
+
+* a fifteenth *game* object hiding inside the range would have to emit no
+  `$Revision:` pair, and `TU_MAP` records that no stampless game object has
+  ever been demonstrated in this ROM (the one candidate,
+  `code_8014A5C0`'s upper half, was resolved the other way);
+* below `0x8018A9D0` the `@streamb` record closes `code_80188F90`, and above
+  `0x801BC710` there is no game code left to own a run — see the next section.
+
+## The top of the region is RSP microcode, not CPU code
+
+Run 50's object is `[0x801BB710, 0x801BC710)`, seven functions. Everything from
+`0x801BC710` up to the `gu/` library at `0x801C4030` is **RSP vector code**:
+COP2 opcodes (`0x4Axxxxxx`), the RSP's own load/store and branch encodings, and
+"functions" that never execute a `jr $ra` — 30 of the labels in that stretch
+have no `jr $ra` at all. It is not decompilation work and is carved as one
+`asm` subsegment, `main1f2`.
+
+This also explains four of `find_boundaries`' 20 proposals —
+`0x801BD670`, `0x801BD690`, `0x801BDCC0`, `0x801BDCE0` — which fall inside the
+microcode data blobs and are almost certainly false positives: they come in two
+pairs 0x20 apart carrying identical "debris", which is what a data table looks
+like, not what two object seams look like. The stricter instruction validator
+described in `notes/BOUNDARY_CANDIDATES.md` drops all four.
+
+## `0x80197360` is a PAD, not a SLOT
+
+`check_boundaries.py` reports SLOT — "lone zero word is `03E00008`'s delay
+slot, not padding" — whenever it finds one zero word above a `jr $ra`, and
+that verdict is a bet. It does not apply here. func_801971A8's `jr $ra` is at
+`0x80197354` and its delay slot is the nop at `0x80197358`, *inside* the
+function; the word at `0x8019735C` is a **second** zero word, and one delay
+slot cannot account for two. The checker agrees once it counts them: it reports
+`PAD, 2 zero word(s) before it -- proof`.
+
+## Optimisation level: -O2, measured
+
+The whole 235 KB is -O2, and this is measured for the subsegment rather than
+inferred from a neighbour — `TU_MAP` records that inferring it from a
+neighbour has been wrong twice. There is **not one `addu $fp, $sp, $zero`**
+anywhere in `asm/main1f.s`, so no function in any of the fourteen objects
+builds an -O0 frame pointer. The 77 `$fp` mentions are ordinary callee-saved
+uses.
+
+The **assembler** stays at -O1, as it does for every other game TU, and that
+is not cosmetic: see the Makefile note added with this carve. At the default
+-O2 gas splits a store-to-global macro so its second half fills the preceding
+`jr $ra` delay slot, which makes the function four bytes shorter than the
+ROM's. It bit func_8018A9D0 and func_8018A9F8, and it presented as 7587
+differing ranges beginning in `.rodata` at ROM `0x1008` — nowhere near the
+functions involved.
+
+## What this carve deliberately does NOT do
+
+**The fourteen rodata runs are not yet carved as `.rodata` subsegments.** The
+table above records each object's run exactly, so adding them is mechanical,
+but it was left out on purpose: rodata ownership only pays when someone is
+matching a function that uses pooled literals (the `func_801877C0` case, 818 →
+825 the moment ownership landed), and every function matched so far in this
+region references no rodata at all. Whoever needs it should expect the two
+traps `TU_MAP` documents — splat drops the unreferenced `$Revision:` pair
+wherever its own ordering falls, so the `D_<pair>.s` pragma has to be
+hand-placed at the top of the `.c` *before* the split that generates it, and
+each run's last twelve bytes are the **next** run's build stamp.
+
+Cut each run at its pair, not at `pair - 0xC`: every pair here is 16-aligned,
+`pair - 0xC` is 4 mod 8, and run 35 is the standing proof that those twelve
+bytes can belong to the object below.
+
+## Functions matched so far
+
+27 of the region's ~420 functions, all confirmed by a linked `make verify`:
+
+    code_8018A9D0  func_8018A9D0 func_8018A9F8 func_8018B2D4
+    code_8018B310  func_8018B310 func_8018B358 func_8018B3B8 func_8018B3D8
+                   func_8018B3FC func_8018B44C func_8018B47C func_8018B48C
+    code_8018E380  func_8018E5F0 func_8018E610
+    code_8018E660  func_8018E660 func_8018E698 func_8018E6D0 func_8018E6E8
+                   func_8018E6F8
+    code_80191120  func_80191260
+    code_80197360  func_801982F0
+    code_8019A990  func_801A67E4
+    code_801A6820  func_801A6820 func_801A6FC0
+    code_801A8E30  func_801A8E30 func_801AB0A4 func_801AADDC
+    code_801B4010  func_801B4010 func_801B5458
+
+func_8018B310 and func_8018B358 are new symbols, declared in
+`linker_scripts/symbol_addrs.txt`: the non-instruction fill word ahead of them
+made spimdisasm give up on the whole stretch and emit `0x8018B30C`–`0x8018B3B8`
+as one data blob, so before this carve they were not functions at all.
+
+## The idiom this region is built out of
+
+Almost everything small in `main1f` is a **circular doubly-linked registry
+with an embedded sentinel** — the same shape `code_80188F90` next door
+recovered byte-exact. The List's own words are the sentinel's links, so
+`(Node *)&list` is itself a usable node and the list is never null-checked.
+There are at least nine distinct instances, and they differ in three ways that
+each change the codegen:
+
+* **where the links sit in the Node** — `+0x00/+0x04` for most, but
+  `+0x34/+0x38` for `code_8018A9D0`'s;
+* **where the count sits relative to the sentinel** — `+0x3C`, `+0x50`,
+  `+0xB0`, `+0x100`, `+0xD8`, `+0x90`, `+0x184`, and *before* the sentinel in
+  `code_8018E380`'s;
+* **whether the list is a file-scope global or a parameter.**
+
+The count must be declared as a **member of the same object as the sentinel**,
+not as a free-standing scalar. That is what makes its address a *related value*
+of the sentinel's, which is the only thing that produces the negative `addiu`
+the ROM uses to form the sentinel pointer (`-0x3C` at 0x8018A9DC, `-0x100` at
+0x8018B33C, `-0xD8` at 0x8018B3E0, `-0x50` at 0x8018E71C). A bare scalar gives
+a two-instruction `lui`/`sw` with no register for cse to relate to. This is the
+same reason `code_80188F90` gives for its own `count`, arrived at
+independently.
+
+Three further codegen facts, each established by exclusion, are written up in
+the commit messages and in place in the `.c` files:
+
+1. **the chained sentinel assignment** (`a.next = a.prev = &a`), required
+   wherever the ROM's `jr` delay slot is empty;
+2. **the do/while with the decrement inside the subscript**, required to get
+   cc1 to strength-reduce a descending table clear into the ROM's second
+   induction variable;
+3. **an s32 search key where the field is s16**, required to keep the
+   sign-extending `sll` out of a loop-guard branch's delay slot so that reorg
+   still annuls it into a `beql`.
