@@ -39,7 +39,31 @@
  *
  * The largest object in the blob: 0xE4D0 bytes, 48 functions. Run 9 is
  * correspondingly the largest run at 0xAD0 bytes and 416 distinct
- * literals.
+ * literals, of which 374 are referenced from this text range.
+ *
+ * Three findings here generalise beyond this file:
+ *
+ *   - A NON-STATIC `__inline` function emits both copies and they are NOT
+ *     identical. expand_inline_function skips expand_expr's force_reg of a
+ *     COMPONENT_REF's constant address, so the inlined copy keeps the
+ *     symbolic form and costs an extra word, and its locals get stack slots
+ *     of their own rather than reusing the caller's. func_8011CAF8 went
+ *     76/126 to 126/126 on that alone. If a stretch of a function looks like
+ *     a verbatim copy of a sibling AND the frame is bigger than the locals
+ *     explain, suspect an inlined call -- the two symptoms have one cause.
+ *   - A chain of `if (x == k) return c;` statements followed by a value
+ *     return puts the cross-jumped tail blocks in the wrong ORDER; cc1's own
+ *     assembly shows the merged block placed after the value block. One
+ *     `if/else if/.../else` chain assigning a single result variable fixes
+ *     it (func_80124FF8, 11/18 to 18/18). And the single result variable is
+ *     often required outright, where the ROM zeroes an accumulator in a
+ *     branch's delay slot and returns it (func_80128F0C, 18/26 to 26/26).
+ *     But do NOT collapse equality tests into one ||/&& chain when their
+ *     constants are ADJACENT: fold's build_range_check merges them into one
+ *     range test, so separate `beq`s mean separate tests in the source.
+ *   - A standalone `D_*` GLOBAL_ASM unit lands AHEAD of the whole chunk of
+ *     the function after it, so it is only correct for a literal below that
+ *     function's own range. Use `function_owner:` for anything inside it.
  */
 #include "common.h"
 
