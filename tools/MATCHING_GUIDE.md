@@ -366,6 +366,31 @@ not to the following offset, so the next object's offset gives you a range.
 `s16[8]`. Pick the one the sibling functions use and say in the commit that
 the codegen does not discriminate, rather than reporting a recovered length.
 
+**A local's address becomes a pseudo iff the local is NOT at frame-vars offset
+0, and that decides whether cse shares it.** `expand_expr`'s ADDR_EXPR case
+ends in `force_operand (XEXP (op0, 0), NULL_RTX)` (`expr.c:6336`). For the
+object at vars+0 the address IS the bare virtual-stack-vars REG, which
+`force_operand` returns unchanged, so no pseudo ever exists and every use
+instantiates its own `addiu $r,$sp,off`. For any later object the address is
+`(plus (reg 69) off)`, a pseudo is allocated, and cse merges the second
+reference intra-block unconditionally -- which also costs a callee-saved
+register. Measured both ways in `notes/nearmiss/probe_addr_pseudo.c`, with a
+conditional branch and a call between the two uses so it isolates the pseudo
+rather than the block structure:
+
+    2nd BLK local (vars+8):  addu $17,$sp,24 / move $4,$17 / move $5,$17
+                             3 insns, regs= 3/0
+    1st BLK local (vars+0):  addu $4,$sp,16 ... addu $5,$sp,16
+                             2 insns, regs= 2/0
+
+**Read as an oracle this runs backwards from the obvious direction: a REPEATED
+stack-buffer address in the ROM says the local is FIRST in declaration order,
+and a shared address in a callee-saved register says it is not.** It is a
+statement about declaration order, not about statement order or distance.
+This inverts the reading in the old `func_80186420` note, which took two
+materialisations as evidence the address had been cse'd into a callee-saved
+register -- that is the shape of the OTHER case.
+
 **MEM_IN_STRUCT_P drives aliasing in gcc 2.7.** A varying struct or array
 reference does not conflict with a non-varying non-struct reference, and vice
 versa. So a plain scalar local survives a store through a pointer where an

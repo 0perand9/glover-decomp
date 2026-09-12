@@ -26,6 +26,7 @@ score is only a lower bound.
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
+| `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
 | `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
@@ -404,6 +405,47 @@ Itemisation confirmed (4 register + 4 delay slot). New facts:
    `trunc.w.s`/`mfc1`/`sll`/`sra` of `(s16) y`, because `y` is a float and the
    conversion is not live in the common predecessor, whereas `(s16) x` and
    `(s16) dsdx` already are.
+   **Where item 1 stands after reading `jump.c` (re-measured 512/570 flat,
+   542/570 LCS, 567 insns against 570).** `jump_optimize`'s cross-jumping tries
+   a simplejump two ways (`jump.c:1969`): **path 1** is
+   `find_cross_jump (insn, JUMP_LABEL (insn), 1, …)`, which walks backward from
+   the *label*; **path 2**, tried only if path 1 found nothing, iterates
+   `jump_chain[INSN_UID (JUMP_LABEL (insn))]` and calls
+   `find_cross_jump (insn, target, 2, …)`.
+   - **Path 1 is already excluded at the `t` site, and this is the difference
+     from the `s` site.** Walking back from the merge label `0x8014CF58` lands
+     on the *third* arm's single insn `andi $v0,$t0,0xFFFF` (the
+     `else t = ult & 0xFFFF;` case, `0x8014CF54`), which differs from arm 1's
+     `andi $v0,$v0,0xFFFF` in one register, so the very first comparison fails.
+   - **So the whole question is path 2**, which on the face of it must fire:
+     `jump_chain` is built in a full prepass over every insn
+     (`jump.c:209`) so arm 2's `j 0x8014CF58` is already on the chain, the two
+     tails `and $v0,$v0,$v1` / `subu $v0,$t0,$v0` / `andi $v0,$v0,0xFFFF` are
+     register-identical in the ROM, and three matches against `minimum = 2`
+     leaves `minimum < 0`. jump2 runs after reload (`toplev.c:3142`, between
+     sched2 and `dbr_schedule`) so the registers are final and nothing renames
+     afterwards.
+   - **Path 2's one escape hatch was checked and does NOT apply here.**
+     `INSN_UID (JUMP_LABEL (insn)) < max_uid` (`jump.c:1985`) does disable path
+     2 for any label created *during* the pass, and `max_uid` is indeed
+     computed once at `jump.c:174` ahead of the `while (changed)` loop — so a
+     `get_label_before` label minted by an earlier `do_cross_jump` is
+     permanently invisible to path 2. But `0x8014CF58` is an ordinary
+     expand-time if/else merge label, so its UID is below `max_uid` and path 2
+     is live for it.
+   - **Therefore item 1 is not a source-shape question, and the obvious
+     rewrite is excluded by the ROM's own length.** To stop path 2 the two arms
+     must share fewer than two insns (`minimum = 2` fires at `minimum <= 0`,
+     i.e. at two matches). Hoisting `t = (ult - v) & 0xFFFF;` out of the inner
+     `if`/`else` does exactly that — `MAX(x,0)` ends `nor/sra31/and` and
+     `MIN(x,0)` ends `slti/negu/and`, leaving only the `and` in common — but it
+     also removes one `subu` and one `andi` from the ROM, which duplicates both
+     in both arms. So the ROM's source is the spelling already in the
+     candidate, the three-insn tail really is register-identical at jump2 time
+     (which runs after reload, so nothing renames afterwards), and cc1's merge
+     is forced. Same intractable class as `func_801857D4` — do not sweep
+     statement shapes for it.
+
 2. **FP register swap at 0x8014CD34..0x8014CDF4 (8 words), a `.lreg` lookup.**
    The pooled `4096.0f` shared by the `lrx` and `lry` statements is pseudo 560,
    `used 3 times across 20 insns in block 18`, priority
@@ -456,6 +498,53 @@ Concrete finding in segments 6-10 — the log/assert region that calls
   we emit it after them. And it uses `$s1` for the address and `$s0` for the
   value where we use `$s0` and `$v1`.
 
+
+- **`func_80184FC0`** — **174/203 flat, 199/203 LCS, 204 built against 203**,
+  in `notes/nearmiss/func_80184FC0_199of203.c`. This was previously carried as
+  UNSCORED (`func_80184FC0_from_abandoned_branch.c`, written against the old
+  `code_80181A40.c` carve and never re-measured) and the only byte-exact
+  version was the rejected one that branched on an uninitialised local. The
+  salvaged body is sound: with the barrier removed, the two-argument prototype
+  the TU already declares, `g->unk20->unk0E` corrected to **u16** (the ROM
+  reads it with `lhu`) and `g->unk0D` to **s8** (stored from a `lbu` value,
+  read back with `lb`), everything except one instruction is byte-identical.
+
+  **The whole 4-word residual is one instruction and it is closed.** In case
+  0x87 the ROM computes `&sp18` twice — `addiu $a0,$sp,0x18` for the memcpy and
+  `addiu $a1,$sp,0x18` in `func_8018DD54`'s delay slot — where we share one
+  computation through `$s0` (`addiu $s0` + two `addu` copies). The extra word
+  also shifts the branch offsets at `0x80185210` and `0x80185234`, which is the
+  other 2.
+
+  The mechanism is `expand_expr`'s ADDR_EXPR case (gcc-2.7.2.3 `expr.c:6336`),
+  `force_operand (XEXP (op0, 0), NULL_RTX)`: **a local at frame-vars offset 0
+  has a bare REG address and never becomes a pseudo, so cse cannot share it and
+  every use instantiates its own `addiu`; any later local's address is
+  `(plus (reg 69) off)`, gets a pseudo, and cse merges the second reference
+  intra-block unconditionally.** Both halves measured in one file,
+  `notes/nearmiss/probe_addr_pseudo.c` — `pA` reproduces our three
+  instructions, `pB` reproduces the ROM's two exactly. **This generalises: a
+  repeated stack-buffer address in the ROM is a statement about which local is
+  first, not about statement order.**
+
+  So the ROM's shape needs the `Vec3f` at frame-vars offset 0, and the ROM's
+  own frame forbids it. Vars start at `0x10` (no call exceeds four argument
+  words, so outgoing args are the o32 minimum) and the saves at
+  `0x40/0x44/0x48` close them at `0x40`; the addresses the ROM touches pin four
+  BLK objects at `0x10` (4-byte record), `0x18` (the Vec3f), `0x28` (sprintf
+  buffer) and `0x38` (three s16), and the BLK phase is declaration order, so
+  the Vec3f is necessarily **second**. Closed escapes: the 12 bytes are a
+  BLKmode struct not three `f32` scalars (the copy into the Garib is
+  `lw/lw/lw/sw/sw/sw`, i.e. `movstrsi`; scalars would be `lwc1`/`swc1`); the
+  record at `0x10` cannot be an address-taken scalar because the scalar phase
+  runs after the entire BLK phase; the guard must be the single
+  `sp38[0] != 7 && sp38[0] != 9` (the `xori/sltu/.../and` is fold collapsing
+  TRUTH_ANDIF, and the `beqz`-to-epilogue sense rules out the `||`/`else`
+  forms — the early-return spelling builds 206 insns / 195/203); and
+  `-fcse-skip-blocks` cannot be the difference because `cse_main`
+  (`cse.c:8354`) reprocesses the same block with the branch NOT_TAKEN
+  afterwards, which is independently confirmed by the ROM reusing the guard's
+  `sp38[0]` load as the call's first argument in `$a0`.
 
 ## Closed — do not attempt
 

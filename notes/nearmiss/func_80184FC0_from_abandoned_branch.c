@@ -1,4 +1,11 @@
-/* func_80184FC0 -- candidate recovered from the abandoned branch
+/* SUPERSEDED -- see notes/nearmiss/func_80184FC0_199of203.c, which is this
+ * body re-scored against the current carve with the inadmissible `dummy` cse
+ * barrier removed, two type errors fixed (g->unk20->unk0E is u16, g->unk0D is
+ * s8) and the two-argument prototype the TU already declares. That file
+ * measures 199/203 LCS and names the mechanism for the last word. Kept here
+ * only as the provenance of the body.
+ *
+ * func_80184FC0 -- candidate recovered from the abandoned branch
  * feat/parser-nearmiss, which was written against src/code_80181A40.c before
  * that TU was re-carved into code_80182090.c. The function is STILL UNMATCHED
  * on main, so this is live work, not history.
