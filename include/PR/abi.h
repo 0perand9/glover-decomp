@@ -1,0 +1,110 @@
+#ifndef _ABI_H_
+#define _ABI_H_
+
+/* PR/abi.h -- the audio microcode's command interface, as much of it as the
+ * four libaudio objects in this ROM actually emit.
+ *
+ * Nothing here is assumed. Every opcode and every field position was read out
+ * of the words these objects store into the command list; the justification
+ * for each is recorded beside it, naming the function and the instruction it
+ * came from. The SDK keeps this in <PR/abi.h> and <PR/libaudio.h> includes it,
+ * which is why it lives here rather than beside the sources.
+ */
+
+#include "common.h"
+
+/* One command packet. The SDK spells this as a union of one struct per
+ * command; the two-word view is what the ROM's stores show and is all these
+ * objects need -- every builder below writes exactly w0 then w1. */
+typedef struct {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Acmd;
+
+/* Opcodes, each taken from the top byte of a w0 this ROM stores:
+ *   A_LOADBUFF   0x04000000  _loadBuffer,        reverb.c 0x801CACE8
+ *   A_SAVEBUFF   0x06000000  alSavePull,         save.c   0x801CB128
+ *   A_SEGMENT    0x07000000  alAudioFrame,       synthesizer.c
+ *   A_SETBUFF    0x08000000  alSavePull,         save.c   0x801CB0F4
+ *   A_LOADADPCM  0x0B000000  _filterBuffer,      reverb.c 0x801CAF6C
+ *   A_INTERLEAVE 0x0D000000  alSavePull,         save.c   0x801CB104
+ *   A_POLEF      0x0E000000  _filterBuffer,      reverb.c 0x801CAF9C
+ */
+#define A_LOADBUFF   0x04
+#define A_SAVEBUFF   0x06
+#define A_SEGMENT    0x07
+#define A_SETBUFF    0x08
+#define A_LOADADPCM  0x0B
+#define A_INTERLEAVE 0x0D
+#define A_POLEF      0x0E
+
+#define _SHIFTL(v, s, w) ((u32)(((u32)(v) & ((1 << (w)) - 1)) << (s)))
+
+/* Each builder binds its packet argument to a local before dereferencing it.
+ * That is what lets a caller write aSetBuffer(ptr++, ...), which is how every
+ * one of these is used here, and it is load-bearing for codegen -- see the
+ * note on _filterBuffer in reverb.c. */
+
+/* w0 = op | flags | dmemin, w1 = dmemout | count. Field split read off
+ * _loadBuffer: "or $v0, dmem, 0x08000000" then "andi $v0, count<<1, 0xFFFF"
+ * into w1, and off alSavePull's second setbuffer, whose w1 is a bare
+ * outCount<<2 with no high half. */
+#define aSetBuffer(pkt, f, i, o, c)                                          \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_SETBUFF, 24, 8) | _SHIFTL(f, 16, 8) |                 \
+             _SHIFTL(i, 0, 16);                                              \
+    _a->w1 = _SHIFTL(o, 16, 16) | _SHIFTL(c, 0, 16);                         \
+}
+
+/* w1 is a bare physical address -- _loadBuffer stores osVirtualToPhysical()'s
+ * return into it unshifted and unmasked. */
+#define aLoadBuffer(pkt, s)                                                  \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_LOADBUFF, 24, 8);                                     \
+    _a->w1 = (u32)(s);                                                       \
+}
+
+#define aSaveBuffer(pkt, s)                                                  \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_SAVEBUFF, 24, 8);                                     \
+    _a->w1 = (u32)(s);                                                       \
+}
+
+/* w1 = left | right, both 16-bit DMEM addresses. From alSavePull's
+ * "lui $a3, 0x0440; ori $a3, 0x0580", i.e. AL_MAIN_L_OUT and AL_MAIN_R_OUT. */
+#define aInterleave(pkt, l, r)                                               \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_INTERLEAVE, 24, 8);                                   \
+    _a->w1 = _SHIFTL(l, 16, 16) | _SHIFTL(r, 0, 16);                         \
+}
+
+#define aSegment(pkt, s, b)                                                  \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_SEGMENT, 24, 8);                                      \
+    _a->w1 = _SHIFTL(s, 24, 8) | _SHIFTL(b, 0, 24);                          \
+}
+
+/* w0's low half is a count of coefficients (32 in _filterBuffer), w1 the
+ * physical address of the book. */
+#define aLoadADPCM(pkt, c, d)                                                \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_LOADADPCM, 24, 8) | _SHIFTL(c, 0, 16);                \
+    _a->w1 = (u32)(d);                                                       \
+}
+
+/* w0 = op | flags | gain, w1 the physical address of the filter state. */
+#define aPoleFilter(pkt, fl, g, s)                                           \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_POLEF, 24, 8) | _SHIFTL(fl, 16, 8) |                  \
+             _SHIFTL(g, 0, 16);                                              \
+    _a->w1 = (u32)(s);                                                       \
+}
+
+#endif /* _ABI_H_ */

@@ -244,6 +244,27 @@ build/src/libultra/io/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -n
 build/src/libultra/io/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 
+# The four N64 SDK libaudio objects: env.c, reverb.c, save.c and synthesizer.c.
+# Same regime as libsprite/sprite.c above, and for the same reasons -- these
+# objects went through the SDK's own assembler, not the one the game's code
+# used. -march=mips2 restores the coprocessor-hazard nops, assembles l.d/s.d as
+# real ldc1/sdc1, and with -G 0 expands li.s inline instead of pooling it;
+# fixup_asm's matching rewrites are disabled by --sdk. -G0 on cc1 keeps the
+# short assert strings ("EX") out of .sdata, where the ROM addresses them out
+# of .rodata with lui/addiu.
+build/src/libaudio/env.c.o:         CC1FLAGS   := -O2 -G0 -quiet
+build/src/libaudio/env.c.o:         ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/env.c.o:         FIXUPFLAGS := --sdk
+build/src/libaudio/reverb.c.o:      CC1FLAGS   := -O2 -G0 -quiet
+build/src/libaudio/reverb.c.o:      ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/reverb.c.o:      FIXUPFLAGS := --sdk
+build/src/libaudio/save.c.o:        CC1FLAGS   := -O2 -G0 -quiet
+build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/save.c.o:        FIXUPFLAGS := --sdk
+build/src/libaudio/synthesizer.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
+
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
 # in .data because that is the section the linker script pulls from.

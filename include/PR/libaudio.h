@@ -1,0 +1,82 @@
+#ifndef _LIBAUDIO_H_
+#define _LIBAUDIO_H_
+
+/* PR/libaudio.h -- the public face of the N64 SDK's audio library, cut down to
+ * the declarations the four libaudio objects in this ROM (env.c, reverb.c,
+ * save.c, synthesizer.c) actually reach.
+ *
+ * Everything here is justified from the disassembly; the justification is
+ * recorded beside each item. Nothing was added because a published header is
+ * known to carry it. The library's *internal* surface -- the filter graph, the
+ * driver record and the per-filter structs -- lives in synthInternals.h beside
+ * the sources, which is where the SDK keeps it.
+ */
+
+#include "common.h"
+#include <PR/abi.h>
+
+/* The library's intrusive doubly-linked list node, and the two operators over
+ * it. Read off alLink at vram 0x801CB1EC and alUnlink at 0x801CB20C:
+ * alLink(node, after) writes node->prev = after, node->next = after->next,
+ * patches the old successor's prev when there is one, and finally
+ * after->next = node; alUnlink splices both neighbours around node. So +0x00
+ * is next and +0x04 is prev.
+ *
+ * synthesizer.c uses both ends: _collectPVoices walks `next` to drain a list,
+ * and __allocParam pops a free-list head through it. */
+typedef struct ALLink_s {
+    /* 0x00 */ struct ALLink_s *next;
+    /* 0x04 */ struct ALLink_s *prev;
+} ALLink;
+
+extern void alLink(ALLink *node, ALLink *after);
+extern void alUnlink(ALLink *node);
+
+/* The library's bump allocator. Read off alHeapInit at 0x801CB240, which
+ * rounds the caller's base up to 16 and stores it to +0x00 and +0x04, puts
+ * the length at +0x08 and zeroes +0x0C, and off alHeapDBAlloc at 0x801CB280,
+ * which multiplies num by size and advances +0x04 within base+len.
+ *
+ * Only alSynNew touches a heap in these four objects, and it is still assembly,
+ * so this exists to give ALSynth's own `heap` field a type. */
+typedef struct {
+    /* 0x00 */ u8  *base;
+    /* 0x04 */ u8  *cur;
+    /* 0x08 */ s32  len;
+    /* 0x0C */ s32  count;
+} ALHeap;
+
+/* alHeapDBAlloc carries the caller's file and line so a debug build can report
+ * a leak; alSynNew passes 0 for both, i.e. the library was built without
+ * _DEBUG even though it *was* built without NDEBUG (the asserts are real).
+ * That pair of settings is a fact about Glover's build, not a contradiction --
+ * the two are separate switches. */
+extern void *alHeapDBAlloc(u8 *file, s32 line, ALHeap *hp, s32 num, s32 size);
+#define alHeapAlloc(hp, num, size) alHeapDBAlloc(0, 0, hp, num, size)
+
+/* Times in this library are microseconds. __nextSampleTime returns one and
+ * _timeToSamples converts one, both against ALSynth's outputRate. */
+typedef s32 ALMicroTime;
+
+/* A client of the synthesis driver -- a sequence player or a sound player.
+ * Read off alAudioFrame and __nextSampleTime, which are the only readers here:
+ * +0x00 is the link to the next client (walked by __nextSampleTime's loop),
+ * +0x08 is the callback alAudioFrame invokes with the client as its only
+ * argument, and +0x10 is the sample count alAudioFrame accumulates into.
+ * +0x04 and +0x0C are untouched by these four objects and are left as the
+ * public header's own names, which is also what their sizes allow. */
+typedef ALMicroTime (*ALVoiceHandler)(void *);
+
+typedef struct ALPlayer_s {
+    /* 0x00 */ struct ALPlayer_s *next;
+    /* 0x04 */ void              *clientData;
+    /* 0x08 */ ALVoiceHandler     handler;
+    /* 0x0C */ ALMicroTime        callTime;
+    /* 0x10 */ s32                samplesLeft;
+} ALPlayer;
+
+/* The one public entry point among these four objects: synthesizer.c's
+ * alAudioFrame builds a frame's worth of command list. */
+extern Acmd *alAudioFrame(Acmd *cmdList, s32 *cmdLen, s16 *outBuf, s32 outLen);
+
+#endif /* _LIBAUDIO_H_ */
