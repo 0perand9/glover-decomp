@@ -574,6 +574,32 @@ runs. If you need a block boundary in both passes you need a real label with a
 real use, and a conditional jump is followed only when
 `LABEL_NUSES(target) == 1` and the insn before the target label is a `BARRIER`.
 
+**`combine_regs` only ever fires for a pseudo confined to one basic block.**
+local-alloc owns block-local quantities and only local-alloc combines, so
+sharing one local across two `switch` arms silently promotes it to
+global-alloc and forfeits every combine in both. On `func_801835F4` a single
+`s16` reused for two cases cost an `addiu` in place plus the `lhu`+`sll`/`sra`
+load form; splitting it into two locals recovered four words and three register
+names at once. `.lreg` says it in one line — a quantity annotated "in block N"
+is local-alloc's, one without is global-alloc's. This is the `func_80144AF8`
+live-range entry seen from the other side: the same rule, opposite direction.
+
+**`-fcse-skip-blocks` carries cse's table across a block the branch skips, but
+only while that block is straight-line.** Two chained conditions put a
+conditional jump inside it and the constant is rematerialised. Useful as an
+*exclusion*: if the ROM shares a constant in one register across a merge label
+and the skipped block is not straight-line, cse cannot be the mechanism, so the
+original had a variable.
+
+**cse merges two identical address computations in one basic block
+unconditionally**, for every spelling tried, and an intervening `jal` does not
+break it — `invalidate_for_call` drops only hard registers. `move_by_pieces`
+always calls `copy_addr_to_reg`, and cse's `COST` makes a pseudo strictly
+cheaper than a `SYMBOL_REF` under `-G0`. So a ROM that declines to merge two
+references in one block had no pseudo at the first reference, which usually
+means they are different symbols at one address — and that needs alias
+evidence, not a guess.
+
 ### More expression-level levers
 
 **`abs()` always costs a copy, so the ROM's in-place negate is explicit
