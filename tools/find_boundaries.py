@@ -42,32 +42,78 @@ def word(rom, off):
     return struct.unpack(">I", rom[off:off + 4])[0]
 
 
+# Instruction validity, used only to tell fill from code. STRICTER THAN THE
+# PRIMARY OPCODE: a word whose opcode is legal but whose reserved register
+# fields are non-zero is not an instruction, and accepting it throws the
+# fill away. 0x5C8B0200 forced this -- opcode 0x17 is BGTZL, which requires
+# rt == 0, and there rt = 11; spimdisasm itself emits it as ".word ..."
+# with "invalid instruction". Missing it lost the boundary at 0x8018B310.
+# Erring LOOSE is the safe direction here: more words counting as code
+# means FEWER proposed boundaries, never a wrong one.
+SPECIAL_OK = {0,2,3,4,6,7,8,9,0x0C,0x0D,0x10,0x11,0x12,0x13,0x14,0x16,0x17,
+              0x18,0x19,0x1A,0x1B,0x1C,0x1D,0x1E,0x1F,
+              0x20,0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x2A,0x2B,0x2C,0x2D,
+              0x2E,0x2F,0x38,0x3A,0x3B,0x3C,0x3E,0x3F}
+OP_OK = {1,2,3,4,5,6,7,8,9,0xA,0xB,0xC,0xD,0xE,0xF,0x10,0x11,0x14,0x15,0x16,
+         0x17,0x20,0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x28,0x29,0x2A,0x2B,
+         0x2C,0x2D,0x2E,0x2F,0x30,0x31,0x34,0x35,0x37,0x38,0x39,0x3C,0x3D,0x3F}
+
+
 def is_code(x):
-    """Conservative: could this word be an instruction cc1 would emit?"""
     op = x >> 26
+    rs = (x >> 21) & 0x1F
+    rt = (x >> 16) & 0x1F
+    rd = (x >> 11) & 0x1F
+    sa = (x >> 6) & 0x1F
+    f  = x & 0x3F
     if x == 0:
         return True
-    if op == 0x10:
-        # COP0 moves. mfc0 is rs=0, mtc0 is rs=4; the ROM's exception vectors,
-        # cache routines and RSP boot microcode are full of them. Rejecting
-        # these produced two false positives (0x8010D9C0, where the "fill" is
-        # really the three-instruction leaf "mfc0 $v0,$12 / jr $ra / nop", and
-        # 0x8011C780 mid-microcode).
-        return ((x >> 21) & 0x1F) in (0, 4)
     if op == 0:
-        f = x & 0x3F
-        rd = (x >> 11) & 0x1F
-        if f in (0x0C, 0x0D):
-            return True                       # syscall, break
-        if rd == 0 and f in (0x20, 0x21, 0x24, 0x25, 0x2A, 0x2B, 0, 2, 3):
-            return False                      # writes $zero: not real code
-        return f in (0, 2, 3, 4, 6, 7, 8, 9, 0x10, 0x11, 0x12, 0x13, 0x18,
-                     0x19, 0x1A, 0x1B, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
-                     0x26, 0x27, 0x2A, 0x2B)
-    return op in (1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF,
-                  0x11, 0x14, 0x15, 0x16, 0x17, 0x20, 0x21, 0x22, 0x23, 0x24,
-                  0x25, 0x26, 0x28, 0x29, 0x2A, 0x2B, 0x2E, 0x31, 0x35, 0x39,
-                  0x3D)
+        if f not in SPECIAL_OK:
+            return False
+        if f in (0, 2, 3) and rs != 0:            # sll/srl/sra
+            return False
+        if f in (4, 6, 7) and sa != 0:            # sllv/srlv/srav
+            return False
+        if f == 8 and (rt or rd or sa):           # jr
+            return False
+        if f == 9 and (rt or sa):                 # jalr
+            return False
+        if f in (0x10, 0x12) and (rs or rt or sa):  # mfhi/mflo
+            return False
+        if f in (0x11, 0x13) and (rt or rd or sa):  # mthi/mtlo
+            return False
+        if f in (0x18, 0x19, 0x1A, 0x1B) and (rd or sa):  # mult/div
+            return False
+        if f in (0x20,0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x2A,0x2B,
+                 0x2C,0x2D,0x2E,0x2F) and sa != 0:
+            return False
+        # arithmetic writing $zero is not something cc1 emits
+        if rd == 0 and f in (0x20,0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x2A,
+                             0x2B,0,2,3,4,6,7):
+            return False
+        return True
+    if op not in OP_OK:
+        return False
+    if op == 1:                                   # REGIMM
+        return rt in (0,1,2,3,0x10,0x11,0x12,0x13)
+    if op in (6, 7, 0x16, 0x17):                  # blez/bgtz/blezl/bgtzl
+        return rt == 0
+    if op == 0x11:                                # COP1
+        if rs in (0,2,4,6):                       # mfc1/cfc1/mtc1/ctc1
+            return sa == 0 and f == 0
+        if rs == 8:                               # bc1t/bc1f
+            return rt in (0,1,2,3)
+        if rs in (0x10, 0x11, 0x14, 0x15):        # fmt ops
+            return True
+        return False
+    if op in (0x28,0x29,0x2A,0x2B,0x2E,0x22,0x26,0x20,0x21,0x23,0x24,0x25,
+              0x27,0x2C,0x2D,0x2F,0x30,0x31,0x34,0x35,0x37,0x38,0x39,0x3C,
+              0x3D,0x3F,0x0F,0x18,0x19,0x1A,0x1B):
+        pass
+    if op == 0x0F:                                # lui
+        return rs == 0
+    return True
 
 
 def scan(rom, lo, hi):
