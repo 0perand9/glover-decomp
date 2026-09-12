@@ -199,6 +199,14 @@ segments:
       # needs no trailing blob of its own.
       - [0xD480, .rodata, libaudio/env]
       - [0xD4F0, rodata, main_rdata2c2y]
+      # reverb.c's own .rodata run: ROM 0xD5B0..0xD610, vram
+      # 0x8010C5B0..0x8010C610. The assert pair, alFxParamHdl's eight-entry
+      # jump table at 0xD5C0 and that function's two doubles ride in on the
+      # pragmas of the functions that are still assembly; _loadOutputBuffer's
+      # own 1.0 at 0xD5F0 comes from the source. 1.0 appears twice in the run
+      # (0xD5F0 and 0xD608) because cc1 pools constants per function, not per
+      # file. The run closes exactly on 0xD610, where save.c's begins.
+      - [0xD5B0, .rodata, libaudio/reverb]
       # save.c's own .rodata run: ROM 0xD610..0xD61C, vram
       # 0x8010C610..0x8010C61C. Twelve bytes, holding exactly the pair the
       # IRIX assert() macro bakes in -- the literal "EX" (the macro quotes its

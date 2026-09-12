@@ -46,7 +46,60 @@ s32 alFxParam(void *filter, s32 paramID, void *param)
 
 #pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/alFxParamHdl.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/_loadOutputBuffer.s")
+/* Load one tap's output into `buff`, resampling it if the tap is chorused.
+ *
+ * Without a resampler this is a straight read of the delay line at
+ * -d->output. With one, the read point is modulated: _doModFunc returns a
+ * signed offset in samples, which is turned into a pitch ratio against the
+ * tap's own length, quantised to the resampler's 1/32768 resolution, and used
+ * to decide how many source samples this frame needs. rsdelta tracks how far
+ * the read point has drifted from where it started, and the resampler's own
+ * delta carries the fractional sample across frames.
+ *
+ * ramalign is the number of samples the read has to back up by to reach an
+ * 8-byte boundary; those extra samples are loaded and then skipped by starting
+ * the resampler's input that far in. */
+Acmd *_loadOutputBuffer(ALFx *r, ALDelay *d, s32 buff, s32 incount, Acmd *p)
+{
+    Acmd *ptr = p;
+    s32   ratio, count, rbuff = AL_TEMP_2;
+    s16  *out_ptr;
+    f32   fincount, fratio, delta;
+    s32   ramalign = 0, length;
+
+    if (d->rs) {
+        length = d->output - d->input;
+        delta = _doModFunc(d, incount);
+
+        /* Turn the sample offset into a pitch ratio and quantise it to what
+         * the microcode can actually represent. */
+        delta /= length;
+        delta = (s32)(delta * UNITY_PITCH);
+        delta = delta / UNITY_PITCH;
+        fratio = 1.0 - delta;
+
+        fincount = d->rs->delta + (fratio * (f32)incount);
+        count = (s32)fincount;
+        d->rs->delta = fincount - (f32)count;
+
+        out_ptr = &r->input[-(d->output - d->rsdelta)];
+        ramalign = ((s32)out_ptr & 0x7) >> 1;
+
+        ptr = _loadBuffer(r, out_ptr - ramalign, rbuff, count + ramalign, ptr);
+
+        ratio = (s32)(fratio * UNITY_PITCH);
+        aSetBuffer(ptr++, 0, rbuff + (ramalign << 1), buff, incount << 1);
+        aResample(ptr++, d->rs->first, ratio, osVirtualToPhysical(d->rs->state));
+
+        d->rs->first = 0;
+        d->rsdelta += count - incount;
+    } else {
+        out_ptr = &r->input[-d->output];
+        ptr = _loadBuffer(r, out_ptr, buff, incount, ptr);
+    }
+
+    return ptr;
+}
 
 /* Read `count` samples out of the DRAM delay line at `curr_ptr` into the DMEM
  * buffer `buff`. curr_ptr is forced back inside the line if it has run below
