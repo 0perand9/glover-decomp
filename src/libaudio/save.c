@@ -4,7 +4,7 @@
  * 0x801CB060-0x801CB188.
  *
  * The object names itself: func_801CB060 hands the pair ("EX", "save.c") and
- * line 34 to the assert handler at func_801CA030, which is the IRIX assert()
+ * line 34 to the assert handler at __assert, which is the IRIX assert()
  * macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))

@@ -46,7 +46,7 @@ typedef struct Sprite {
     /* 0x42 */ s16 frac_t;
 } Sprite;
 
-extern void func_801CA030(const char *, const char *, s32);
+extern void __assert(const char *, const char *, s32);
 extern void func_801CC118(Gfx **, Sprite *, Bitmap *, s32, s32, s32, s32, s32, s32, s32, s32);
 
 extern Gfx *D_801F46E0;
@@ -56,7 +56,7 @@ extern s32 D_802AD624;
 extern s32 D_802AD628;
 extern s32 D_802AD62C;
 
-#define assert(EX) ((EX) ? (void)0 : func_801CA030("EX", __FILE__, __LINE__))
+#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
 #define SPCMD(pkt, hi, lo)         \
 {                                  \

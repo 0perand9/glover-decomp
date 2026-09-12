@@ -4,7 +4,7 @@
  * 0x801CA480-0x801CB054, eight functions.
  *
  * The object names itself: func_801CA480 hands the pair ("EX", "reverb.c")
- * and a line number to the assert handler at func_801CA030, which is the IRIX
+ * and a line number to the assert handler at __assert, which is the IRIX
  * assert() macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))

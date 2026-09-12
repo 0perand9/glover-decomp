@@ -3,7 +3,7 @@
 /* synthesizer.c -- the libaudio synthesis driver, vram 0x801CB310-0x801CB9A8.
  *
  * The object names itself: func_801CB8F8 hands the pair ("EX",
- * "synthesizer.c") and a line number to the assert handler at func_801CA030,
+ * "synthesizer.c") and a line number to the assert handler at __assert,
  * which is the IRIX assert() macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))

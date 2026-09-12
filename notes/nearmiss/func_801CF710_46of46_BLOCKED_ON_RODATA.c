@@ -45,7 +45,7 @@
 #include "common.h"
 
 /* __assert, at vram 0x801CA030. */
-extern void func_801CA030(const char *, const char *, s32);
+extern void __assert(const char *, const char *, s32);
 
 /* __osSiDeviceBusy, at vram 0x801CF4A0 -- its own object, as everything in
  * this library is. */
@@ -56,7 +56,7 @@ extern void func_801C6470(void *, u32);
 extern u32 func_801C7D90(void *);
 extern void func_801C62C0(void *, u32);
 
-#define assert(EX) ((EX) ? (void)0 : func_801CA030("EX", __FILE__, __LINE__))
+#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
 #define IO_WRITE(a, d) (*(volatile u32 *)((a) | 0xA0000000) = (u32)(d))
 

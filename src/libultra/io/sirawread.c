@@ -4,7 +4,7 @@
  * 0x801CF410-0x801CF4A0. One function, which is the whole object.
  *
  * The object names itself: it hands ("EX", "sirawread.c", 51) and
- * ("EX", "sirawread.c", 52) to the assert handler at func_801CA030, which is
+ * ("EX", "sirawread.c", 52) to the assert handler at __assert, which is
  * the IRIX assert() macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
@@ -24,13 +24,13 @@
  */
 
 /* __assert, at vram 0x801CA030. */
-extern void func_801CA030(const char *, const char *, s32);
+extern void __assert(const char *, const char *, s32);
 
 /* __osSiDeviceBusy, at vram 0x801CF4A0. A separate object -- this library puts
  * one accessor per object -- which is why it is only declared here. */
 extern s32 func_801CF4A0(void);
 
-#define assert(EX) ((EX) ? (void)0 : func_801CA030("EX", __FILE__, __LINE__))
+#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
 /* IO_READ/IO_WRITE reach the SI register block through the uncached kseg1
  * mapping, which is the lone "| 0xA0000000" the ROM shows here. */

@@ -4,8 +4,8 @@
  * 0x801CE790-0x801CE888. One function, which is the whole object.
  *
  * The object names itself three times over: it hands ("EX", "sprawdma.c", 58),
- * (.., 59) and (.., 60) to the assert handler at func_801CA030, one per
- * argument-alignment assert. func_801CA030 is the IRIX assert() macro
+ * (.., 59) and (.., 60) to the assert handler at __assert, one per
+ * argument-alignment assert. __assert is the IRIX assert() macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
  *
@@ -27,7 +27,7 @@
  */
 
 /* __assert, at vram 0x801CA030. */
-extern void func_801CA030(const char *, const char *, s32);
+extern void __assert(const char *, const char *, s32);
 
 /* __osSpDeviceBusy, at vram 0x801CE730 -- unambiguously its own object (eight
  * bytes of .text padding on both sides). */
@@ -36,7 +36,7 @@ extern s32 func_801CE730(void);
 /* osVirtualToPhysical, at vram 0x801C7D90. */
 extern u32 func_801C7D90(void *);
 
-#define assert(EX) ((EX) ? (void)0 : func_801CA030("EX", __FILE__, __LINE__))
+#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
 #define IO_WRITE(a, d) (*(volatile u32 *)((a) | 0xA0000000) = (u32)(d))
 

@@ -4,7 +4,7 @@
  * 0x801D03E0-0x801D0474. One function, which is the whole object.
  *
  * The object names itself: it hands ("EX", "pirawread.c", 61) to the assert
- * handler at func_801CA030, which is the IRIX assert() macro
+ * handler at __assert, which is the IRIX assert() macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
  *
@@ -21,13 +21,13 @@
  */
 
 /* __assert, at vram 0x801CA030. */
-extern void func_801CA030(const char *, const char *, s32);
+extern void __assert(const char *, const char *, s32);
 
 /* osRomBase, the OS boot-area word at 0x80000308 -- the cartridge base the PI
  * device address is taken relative to. Not a .data or .bss symbol of ours. */
 extern u32 D_80000308;
 
-#define assert(EX) ((EX) ? (void)0 : func_801CA030("EX", __FILE__, __LINE__))
+#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
 #define IO_READ(a) (*(volatile u32 *)((a) | 0xA0000000))
 

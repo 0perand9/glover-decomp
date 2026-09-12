@@ -3,7 +3,7 @@
 /* sprite.c -- the display-list sprite library, vram 0x801CC0D0-0x801CE2E4.
  *
  * The object names itself: func_801CD578 hands the pair ("EX", "sprite.c")
- * and a line number to the assert handler at func_801CA030, which is the
+ * and a line number to the assert handler at __assert, which is the
  * IRIX assert() macro
  *
  *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
