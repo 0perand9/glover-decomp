@@ -67,9 +67,11 @@ typedef struct UnkD4 {
 } UnkD4;
 
 typedef struct UnkD8 {
-    /* 0x00 */ u8  pad00[0x70];
-    /* 0x70 */ f32 unk70;
-    /* 0x74 */ f32 unk74;
+    /* 0x000 */ u8  pad000[0x70];
+    /* 0x070 */ f32 unk70;
+    /* 0x074 */ f32 unk74;
+    /* 0x078 */ u8  pad078[0x110];
+    /* 0x188 */ u8  unk188;
 } UnkD8;
 
 typedef struct SpanR {
@@ -128,11 +130,19 @@ typedef struct Unk300 {
     /* 0x0D4 */ UnkD4 *unkD4;
     /* 0x0D8 */ UnkD8 *unkD8;
     /* 0x0DC */ SpanR *unkDC;
-    /* 0x0E0 */ u8  pad0E0[0x178];
+    /* 0x0E0 */ u8  pad0E0[0x4];
+    /* 0x0E4 */ s16 unkE4;
+    /* 0x0E6 */ u8  pad0E6[0x162];
+    /* 0x248 */ s16 unk248;
+    /* 0x24A */ u8  pad24A[0xE];
     /* 0x258 */ s32 unk258;
-    /* 0x25C */ u8  pad25C[0x1E];
+    /* 0x25C */ s32 unk25C;
+    /* 0x260 */ u8  pad260[0x1A];
     /* 0x27A */ s16 unk27A;
-    /* 0x27C */ u8  pad27C[0x84];
+    /* 0x27C */ u8  pad27C[0x14];
+    /* 0x290 */ Vec3 unk290;
+    /* 0x29C */ Vec3 unk29C;
+    /* 0x2A8 */ u8  pad2A8[0x58];
 } Unk300;
 
 extern Unk300 D_802996E8[];
@@ -157,6 +167,9 @@ extern s8 D_801E7531;
 extern f32 D_8010A8CC;
 extern f32 D_8010A8D0;
 extern f32 D_8010A8D4;
+extern f32 D_8010AA1C;
+extern f64 D_8010AA20;
+extern f32 D_8010AA28;
 extern f32 D_8010AEF0;
 extern f32 D_8010AEF4;
 extern f64 D_8010AEF8;
@@ -169,6 +182,10 @@ extern Vec3 D_8029030C;
  * is called on that same address here. */
 extern void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
+extern s32  func_80149044(Vec3 *a, Vec3 *b);
+extern void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
+extern f32  func_80147460(f32 y, f32 x);
+extern f32  func_801496C8(f32 a);
 
 /* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
  * pooled float constant there (lwc1 D_8010A8D0 / swc1 0x10($sp)).  Callers
@@ -181,6 +198,14 @@ extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern s32  func_80147000(s16 arg0);
 extern void func_8019321C(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
+
+/* Forward declaration for a function defined LOWER in this file than its
+ * first caller.  It is load-bearing, not tidiness: without a prototype in
+ * scope cc1 applies the default argument promotions, so the f32 goes out as a
+ * double (cvt.d.s $f12,$f12) and the pointer lands in $a2 instead of $a1.
+ * try_match cannot see this, because in a standalone candidate the callee is
+ * an extern with a prototype -- it took a linked `make verify` to find. */
+s32 func_801A2944(f32 x, Unk300 *o);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019A990.s")
 
@@ -249,7 +274,41 @@ void func_8019B658(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019D58C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019DB7C.s")
+/* sp10 is declared before sp20 because the ROM puts it at frame-vars offset 0
+ * (BLK locals get their slots in declaration order, 12 bytes each rounded to
+ * 16, so 0x10 and 0x20 with a 16-byte argument area below).
+ *
+ * sp20.y is deliberately never written -- the ROM writes only 0x20 and 0x28 of
+ * that slot.  Nothing here READS it; func_80149428 receives the address, so
+ * this reproduces the original's behaviour rather than relying on an
+ * uninitialised value. */
+void func_8019DB7C(Unk300 *o) {
+    Vec3 sp10;
+    Vec3 sp20;
+
+    if (o->unkE4 == 0x17 && o->unk25C == 2) {
+        func_80178134(0x68, &o->unk034, 0x32, 0x8C);
+    }
+    if (o->unkD8->unk188 != 0) {
+        if (o->unkDC->unk02 != 7) {
+            if (func_801A2944(D_8010AA1C, o) != 0) {
+                func_80178134(0xDA, &o->unk034, 0x32, 0x80);
+            }
+            o->unk058 = o->unk058 * D_8010AA20;
+            o->unk060 = o->unk060 * D_8010AA20;
+        }
+        if (o->unk248 == 0) {
+            if (func_80149044(&o->unk290, &o->unk034) == 0) {
+                sp20.x = o->unk290.x + o->unk29C.x / D_8010AA28;
+                sp20.z = o->unk290.z + o->unk29C.z / D_8010AA28;
+                func_80149428(&sp10, &sp20, &o->unk034);
+                o->unk088 = func_801496C8(func_80147460(sp10.x, sp10.z));
+                func_80197794(o, 1, 0);
+                o->unk248 = 0x50;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019DCE4.s")
 
