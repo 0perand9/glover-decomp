@@ -173,7 +173,6 @@ void func_80180B78(void) {
     s32 found;
     s32 mode;
     s32 i;
-    s32 len;
     f32 t;
 
     if (*(u32 *)&D_801FB110 & 0xFFFF0000) {
@@ -370,12 +369,12 @@ void func_80180B78(void) {
                     }
                 }
                 D_801FAA18 = func_8010D4DC(D_802846F8, 0);
-                len = D_801FB260 - D_801EC768;
-                if (len & 0xF) {
-                    len += 0x10 - len % 0x10;
+                i = D_801FB260 - D_801EC768;
+                if (i & 0xF) {
+                    i += 0x10 - i % 0x10;
                 }
-                *(s32 *)D_801EC768 = len;
-                func_8010D728(D_801FAA18, D_801EC768, len);
+                *(s32 *)D_801EC768 = i;
+                func_8010D728(D_801FAA18, D_801EC768, i);
                 func_8010D5FC(D_801FAA18);
                 func_80141720(&D_801EC768);
                 D_801EC7F0 = 0;
