@@ -29,6 +29,22 @@
  */
 #include "common.h"
 
+/* Widths read off the opcodes at every reference in the ROM, not guessed:
+ * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
+ * D_802901E0 only by `lw`/`sw` (7 references). */
+extern s16 D_8028FBF8;
+extern s32 D_802901E0;
+
+/* The current level/stage index. `lb` at every reference, and already
+ * declared s8 in code_80139D70.c and code_8019A990.c, which compare it
+ * against 0x2E and 0x2F. */
+extern s8 D_801E7531;
+
+/* Takes the level index as an ordinary int: the two callers below both load
+ * D_801E7531 with a sign-extending `lb` and pass it with no mask, so the
+ * parameter cannot be narrower than the sign-extended value. */
+void func_8011FF40(s32 level);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C7F0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C810.s")
@@ -55,7 +71,13 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FB8C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FD64.s")
+/* Store order is not a guess: sched1 makes every memory write depend on every
+ * pending read and write with no aliasing test, so stores never reorder among
+ * themselves and the emitted `sh` before `sw` is the original's order. */
+void func_8011FD64(void) {
+    D_8028FBF8 = 0;
+    D_802901E0 = 15;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FD80.s")
 
@@ -69,11 +91,17 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80121FCC.s")
+void func_80121FCC(void) {
+    func_8011FF40(D_801E7531);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80121FF4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122D68.s")
+/* Byte-for-byte the same body as func_80121FCC above; two distinct entry
+ * points onto the same one-line call exist in the ROM. */
+void func_80122D68(void) {
+    func_8011FF40(D_801E7531);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122D90.s")
 

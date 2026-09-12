@@ -279,6 +279,15 @@ build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # left empty, and gas -O2 fills it. Measured, not assumed -- the same C is
 # 42/45 at gas -O2 and 45/45 at gas -O1.
 build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
+# 48 functions). -O2: no function in the range builds an $fp frame, values
+# live in $s0-$s7 across calls, loops are strength-reduced and delay slots are
+# filled. The assembler must stay at -O1: at -O2 gas splits the lui/sw macro
+# of a store to a global so its second half fills the `jr $ra` delay slot,
+# which makes func_8011FD64 come out four bytes short (measured: 7/7 words at
+# gas -O1, 6 words and a length mismatch at gas -O2).
+build/src/code_8011C7F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # -O2, verified rather than inferred from the neighbours: the 33 functions
 # below 0x801425D0 all build an $fp frame and spill their arguments, and not
 # one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They
