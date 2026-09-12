@@ -721,6 +721,25 @@ once — planted immediately in front of its first consumer, shortening R's live
 range. In real blocks this overrides the computed priority entirely, so **when
 an insn becomes ready matters far more than what `priority()` says.**
 
+**A fourth comparison exists, and it is not a no-op: `schedule_select`'s
+`potential_hazard`.** When the settled model above was written, `schedule_select`
+was inspected and judged "a no-op for the memory unit (multiplicity 1,
+issue-delay 0)". A later trace contradicts that, so treat the following as the
+stronger evidence — it is an observation, where the no-op call was an inference:
+
+On MIPS every memory-unit insn (load, store, xfer) returns non-zero
+`potential_hazard` and every unit-less insn (integer arith, `li`) returns 0, and
+`schedule_select` prefers the **greater** hazard within a same-priority run.
+`x.i.sched` shows it directly — `ready list at T-2: … 159 (1), now 159 156 …`
+followed by `insn 156 has a greater potential hazard`: the `li` sorts first in
+the ready list and still loses to every store, at every step, so it ends up
+emitted at the **block head**.
+
+**The hard exclusion that follows:** a constant load can never be the last insn
+of a block that still has an unscheduled store — unless `adjust_priority`
+promotes it, which requires `reg_n_sets == 1`. If you are trying to move a `li`
+down a block past a store, stop; it cannot go there.
+
 **sched2** disables the promotion (`birthing_insn_p` returns 0 post-reload) and
 its `INSN_LUID`s are **sched1's output order**. That is how the passes compose:
 sched1 decides, sched2's LUID tie-break preserves.
