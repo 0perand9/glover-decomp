@@ -895,6 +895,16 @@ segments:
       # $f20+ and held across calls, and delay slots carry real work.
       - [0xCA300, c, libaudio/env]
       - [0xCAD00, asm, main1f1b]
+      # The assert handler, vram 0x801CA030-0x801CA038 (ROM 0xCB030-0xCB038).
+      # Two words -- "jr $ra" and its delay nop -- so the handler every assert
+      # in the SDK libraries calls does nothing at all. Both seams are real
+      # pads: 8 bytes ending at 0x801CA030 below (the word above them is the
+      # previous object's own jr $ra delay slot, so this is a pad and not the
+      # lone-zero-word delay-slot case) and 8 bytes at 0x801CA038 above, where
+      # filter.c begins. Which archive the object came from is not settled by
+      # the ROM -- it sits inside the libaudio run, and the reference
+      # decompilations keep __assert in a debug/ directory of its own.
+      - [0xCB030, c, libultra/debug/assert]
       - [0xCB038, asm, pad_801CA038]
       # libaudio's filter.c: alFilterNew alone, vram 0x801CA040-0x801CA05C
       # (ROM 0xCB040-0xCB05C). Seven instructions installing a filter's
@@ -1051,6 +1061,17 @@ segments:
       # delay slots filled.
       - [0xCC310, c, libaudio/synthesizer]
       - [0xCC9A8, asm, main_after0b]
+      # libaudio's synaddplayer.c: alSynAddPlayer alone, vram
+      # 0x801CB9B0-0x801CBA00 (ROM 0xCC9B0-0xCCA00). A list push onto
+      # drvr->head bracketed by osSetIntMask(1)/osSetIntMask(saved), copying
+      # drvr->curSamples into the client's samplesLeft.
+      # Boundaries: the lower seam is a real 8-byte pad ending at 0x801CB9B0
+      # (synthesizer.c sits under it); the upper seam at 0x801CBA00 is a FLUSH
+      # bet -- this function ends exactly on the 16-byte line -- backed by
+      # 0x801CBA00 being alSynAllocVoice, a different kind of function, and by
+      # every other object in this run being one entry point per file.
+      - [0xCC9B0, c, libaudio/synaddplayer]
+      - [0xCCA00, asm, main_after0b1]
       # The run of one-function syn* objects, vram 0x801CB9B0-0x801CBF70. All
       # seven have the same shape -- return at once if the virtual voice has no
       # physical voice behind it, allocate a parameter message, fill it in, and
@@ -1091,7 +1112,18 @@ segments:
       - [0xCCE48, asm, pad_801CBE48]
       - [0xCCE50, c, libaudio/synsetfxmix]
       - [0xCCEE0, c, libaudio/synsetpan]
-      - [0xCCF70, asm, main_after0b2]
+      # libaudio's synallocfx.c: alSynAllocFX alone, vram
+      # 0x801CBF70-0x801CC004 (ROM 0xCCF70-0xCD004). It indexes the driver's
+      # aux-bus array by 0x4C = sizeof(ALAuxBus), constructs the ALFx embedded
+      # at +0x20 of the chosen bus, hangs that bus underneath it as its source,
+      # and adds the effects unit as a source of the MAIN bus -- alMainBusParam,
+      # not alAuxBusParam. It is the only caller of alFxNew outside drvrnew.c.
+      # Boundaries: the lower seam at 0x801CBF70 is a FLUSH bet (alSynSetPan
+      # ends exactly on the line); the upper seam is a real 12-byte pad at
+      # 0x801CC004, above which the sprite library's small objects begin.
+      - [0xCCF70, c, libaudio/synallocfx]
+      - [0xCD004, asm, pad_801CC004]
+      - [0xCD010, asm, main_after0b2]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at

@@ -361,6 +361,8 @@ SDK_LIBAUDIO_TUS := \
 	src/libaudio/heapinit.c \
 	src/libaudio/mainbus.c \
 	src/libaudio/sl.c \
+	src/libaudio/synaddplayer.c \
+	src/libaudio/synallocfx.c \
 	src/libaudio/synsetfxmix.c \
 	src/libaudio/synsetpan.c \
 	src/libaudio/synsetpitch.c \
@@ -370,6 +372,12 @@ SDK_LIBAUDIO_TUS := \
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+# The assert handler at 0x801CA030, which every asserting SDK object calls. It
+# is two words and holds no constants, so it needs the --sdk assembler regime
+# but not --no-construct-floats.
+build/src/libultra/debug/assert.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libultra/debug/assert.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libultra/debug/assert.c.o: FIXUPFLAGS := --sdk
 # The os/ kernel layer, vram 0x801C62B0-0x801C7D8C. Same build as the io
 # objects above and for the same reason: these went through the SDK's
 # assembler, so -march=mips2 -G 0 plus fixup_asm --sdk. Most of the os block is

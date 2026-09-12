@@ -372,7 +372,7 @@ extern void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 ratio);
 extern void alSynSetVol(ALSynth *drvr, ALVoice *v, s16 vol, ALMicroTime delta);
 extern void alSynSetPan(ALSynth *drvr, ALVoice *v, u8 pan);
 extern void alSynSetFXMix(ALSynth *drvr, ALVoice *v, u8 fxmix);
-extern void alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
+extern ALFx *alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
 extern void _init_lpfilter(ALLowPass *lp);
 
 /* The library's single piece of global state, at 0x801F46D0. alInit stores the

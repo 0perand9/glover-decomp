@@ -378,6 +378,10 @@ alSynDelete = 0x801CB9A0; // still inside synthesizer.c here, syndelete.c by 2.0
 // in a fixed order with arguments whose types the ROM fixes, and two of them
 // (alSaveNew, alEnvmixerNew) are additionally confirmed because they load the
 // matching pull/param handler pair into $a1/$a2 for one call.
+// alFxNew registers alFxPull and alFxParam with filter type AL_FX (5), and is
+// confirmed a second way by alSynAllocFX -- its only caller outside drvrnew.c
+// -- which passes it (&auxBus[bus].fx[0], config, heap).
+alFxNew = 0x801C7F54; // (ALFx *, ALSynConfig *, ALHeap *)
 alEnvmixerNew = 0x801C83EC; // registers alEnvmixerPull and alEnvmixerParam
 alLoadNew = 0x801C84A4; // (ALLoadFilter *, ALDMANew, ALHeap *)
 alResampleNew = 0x801C8554; // (ALResampler *, ALHeap *)
