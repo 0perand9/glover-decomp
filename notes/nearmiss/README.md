@@ -59,9 +59,14 @@ score is only a lower bound.
   only when both MEMs carry `MEM_IN_STRUCT_P`. A byte-exact candidate exists
   and is **rejected** — `func_80186420_1033of1033_INADMISSIBLE.c`, kept as
   documentation of the mechanism. Do not merge it.
-- **`func_80143AFC`** 611/1023 flat, **LCS 865/1023**. Its 8-instruction
-  deficit is closed as a proven negative result from `cse.c`. What remains is
-  register allocation; prefer the `_blockscoped` candidate, which scores one
-  word lower and is the faithful shape (the gbi `gDma1p` expansion).
+- **`func_80143AFC`** — best candidate `func_80143AFC_693of1023.c`:
+  **693/1023 flat, 958/1023 LCS**, up from 611/865. Everything outside
+  segments 13/14/15 is now exact except one FP register swap, and that swap is
+  **coupled to the closed deficit** rather than independent — it needs
+  `Lsx >= 531` against 508, and the live range that would supply it is exactly
+  the display-list region whose 14 instructions are proven unreachable from
+  `cse.c`. Recovering the deficit alone takes `Lsx` to only ~522. So this
+  function is at its admissible ceiling unless someone overturns the `cse.c`
+  result; do not attack the swap separately.
 - **`func_80144AF8_decode.c`** — historical. That function matched 261/261.
 
