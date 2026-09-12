@@ -47,9 +47,18 @@ def is_code(x):
     op = x >> 26
     if x == 0:
         return True
+    if op == 0x10:
+        # COP0 moves. mfc0 is rs=0, mtc0 is rs=4; the ROM's exception vectors,
+        # cache routines and RSP boot microcode are full of them. Rejecting
+        # these produced two false positives (0x8010D9C0, where the "fill" is
+        # really the three-instruction leaf "mfc0 $v0,$12 / jr $ra / nop", and
+        # 0x8011C780 mid-microcode).
+        return ((x >> 21) & 0x1F) in (0, 4)
     if op == 0:
         f = x & 0x3F
         rd = (x >> 11) & 0x1F
+        if f in (0x0C, 0x0D):
+            return True                       # syscall, break
         if rd == 0 and f in (0x20, 0x21, 0x24, 0x25, 0x2A, 0x2B, 0, 2, 3):
             return False                      # writes $zero: not real code
         return f in (0, 2, 3, 4, 6, 7, 8, 9, 0x10, 0x11, 0x12, 0x13, 0x18,
