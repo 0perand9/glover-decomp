@@ -83,7 +83,15 @@ score is only a lower bound.
 - **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
 - **`func_80189E78`** — **a byte-exact 118/118 exists and was REJECTED** (`func_80189E78_118of118_INADMISSIBLE.c`): it needs `tbl[i].pos` spelled through a local used exactly once, amid a run of `D_802989D0[i]` accesses, purely so cse yields two distinct row addresses. The mechanism is real — the ROM materialises the base before the index, which an array reference cannot do — but no uniform spelling reaches it (both-array is 116 insns, both-pointer collapses to one address), which says the recovered *structure* is wrong, not that the original wrote the asymmetry.
 - **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
-- **`func_8014B110`** — blocker SOLVED: D_8028DA38 is ListB D_8028D9C0 + 0x78, type Gfx *. Also needs the FP pool literals (1024.0f/2.0f, not extern f32)
+- **`func_8014B110`** — blocker SOLVED, but **the +0x78 claim is RETRACTED**:
+  `D_8028DA38` is a *standalone* `Gfx *` graphics-buffer pointer, not part of the
+  list object -- it is referenced by name from three other TUs. The FP-pool fix is
+  confirmed: writing `1024.0f`/`2.0f` as literals rather than `extern f32` keeps
+  1024.0 in `$f20` across all three calls, and everything to 0x8014B23C is then
+  byte-identical. The residual is one local-alloc comparison shown to be
+  *arithmetically* structural -- four SF pseudos all with `R = 2`, so priority
+  reduces to `2/L`, and the ROM's assignment needs `L136 <= L145` where the spans
+  differ by exactly 1. That same decision is also the missing word. 19 variants tried
 - **`func_80181DC8`** — NOT a combine tie: a register-COUNT difference, ROM's local-alloc commits four FP regs per channel block where ours commits two plus global-alloc's
 - **`func_801835F4`** — the 29 words are now fully itemised: 18 from the four
   address-hoist sites, 6 pure branch-offset shifts that self-correct once the
@@ -95,6 +103,177 @@ score is only a lower bound.
   alias idea for sites 3/4 stays unbuilt. The delay slot is **not** caused by
   the four sites (measured) and **is** perturbed by the `for` loop in case
   `0x99` (measured); no lever found in nine variations
+
+## Session findings — `code_8014A5C0.c` (delay slots, sched1/sched2, cross-jumping)
+
+All four numbers below were re-measured against this tree, and `make verify` is
+green (`sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4`) after the work, so the
+~29 byte-exact functions in this TU are unaffected.
+
+### A codegen fact proved this session — `schedule_select`'s hazard tie-break
+
+In gcc 2.7's `sched.c`, when several ready insns share the same `INSN_PRIORITY`,
+`schedule_select` does **not** fall through to the `INSN_LUID` tie-break: it
+first picks the insn with the largest
+`potential_hazard (insn_unit (insn), insn, 0)`. On MIPS every `memory`-unit
+insn (mips.md: `load`, `store`, `xfer`) returns a non-zero hazard and every
+unit-less insn (plain arith, `li`) returns 0.
+
+Experiment: `func_8014E9F4`'s `kind == 0 || kind == 6` arm, with the else value
+hoisted into a two-set local so that a `li` sits last in the block. `x.i.sched`
+prints
+
+    ;; ready list at T-2: 128 (1) 133 (1) ... 156 (1) 159 (1), now 159 156 151 ...
+    ;; insn 156 has a greater potential hazard, now 156 159 151 ...
+
+insn 159 is the `li`, insn 156 a `sb`. The `li` is at the head of the sorted
+ready list (highest LUID) and still loses, at every step, to whichever store is
+still unscheduled — so it ends up emitted **first** in the block.
+
+**Consequence, and it is a hard exclusion:** a constant load can never be the
+last insn of a block that still has an unscheduled store, *unless* it is
+birthing-promoted (`adjust_priority` -> `LAUNCH_PRIORITY`, which needs
+`reg_n_sets[R] == 1`). Any plan that relies on "put a non-store immediately
+above the branch so `fill_simple_delay_slots` cannot take the store" must
+therefore also arrange for that insn's pseudo to be assigned exactly once.
+
+### `func_8014E9F4` — 3 words, and the `fill_simple` route is now excluded
+
+The handoff's corrected diagnosis is confirmed, and the escape it suggested is
+**measured and ruled out**. Three shapes, all built and scored in this tree:
+
+| shape | insns | flat | LCS |
+|---|---|---|---|
+| committed candidate (`if (kind == 0) p->unk8D = 7; else p->unk8D = 0x15;`) | 207 | 59 | 203 |
+| `t = 0x15; if (kind == 0) t = 7; p->unk8D = t;` | **206** | 190 | 203 |
+| `t = 0x15; if (kind == 0) p->unk8D = 7; else p->unk8D = t;` | **206** | 203 | **204** |
+
+The two-set local (row 2) gets the length right, but sched1 pushes the `li` to
+the *head* of the block by the hazard rule above, so it takes `$v1` and the
+slot still gets the store. The single-set local (row 3) *is* birthing-promoted:
+`x.i.sched` shows `159 (7f000001)` taken at T-2, the `li` lands immediately
+above the branch, and `fill_simple_delay_slots` takes it into the slot — the
+ROM's five-instruction shape exactly. What is left there is a three-word
+rotation: in **sched2** the promotion is off (`birthing_insn_p` returns 0
+post-reload), every priority in the block is 1 (`ADJUST_COST` zeroes the
+anti/output deps that chain the `$v0` reuse), and at T-2 `sh $zero,0x82($s1)`
+beats the `li` on the same hazard rule and goes into the slot instead:
+
+    ;; ready list at T-2: 151 (1) 159 (1), now 159 151
+    ;; insn 151 has a greater potential hazard, now 151 159
+
+Neither shape is admissible recovered source — row 3 in particular has the else
+arm storing a local while the then arm stores a literal — so the committed
+candidate stands.
+
+**What this leaves.** Because sched2 puts `sb $v0,0x8D($s1)` last in the block
+for *every* spelling of that arm, the ROM's slot can only have been filled by
+`fill_eager_delay_slots` from the target thread, which requires
+`fill_simple_delay_slots`' backward scan to have rejected that store. Read
+against `reorg.c` there is no resource reason for it to: for a `bnez`,
+`mark_set_resources (insn, &set, 0, 0)` leaves `set` empty (the pattern's only
+dest is `(pc)`) and `mark_referenced_resources (insn, &needed, 0)` gives
+`needed = {$a1}` with `needed.memory == 0`, while the store sets only memory;
+and `eligible_for_delay` passes because mips.md's `dslot` attribute is `yes`
+only for `branch,jump,call,load,xfer,hilo,fcmp` — `store` is not in that list.
+The ROM takes exactly this kind of store elsewhere in the same function
+(0x8014EBF4's `bne` slot holds the preceding `sw $v1,0x8($s1)`), so the
+mechanism is live there. **Do not spend another session on arm spellings**; the
+open question is what makes those two sites differ, not another way to write
+the `if`.
+
+### `func_8014ED9C` — 8 words; the delay-slot half is the same open question
+
+Itemisation confirmed (4 register + 4 delay slot). New facts:
+
+- The empty slot is `j func_8014F33C` at 0x8014F324. Verified from cc1's own
+  `.s` that cc1 emits the fill itself, inside `.set noreorder`/`.set nomacro`,
+  so `fixup_asm.py` and `as -O1` are **not** involved — this is `reorg`, not the
+  assembler. mips.md's `define_delay` for `type = "jump"` is
+  `(and (eq_attr "dslot" "no") (eq_attr "length" "1"))`, and the preceding
+  `mul.s $f0,$f22,$f0` is `fmul` / length 1, so it is eligible; an
+  unconditional jump's pattern `(set (pc) (label_ref ...))` leaves both `set`
+  and `needed` empty. Same class as `func_8014E9F4` above.
+- The ROM's **other two** unfilled slots in that region are explained, and we
+  already reproduce them — which is what makes the third one anomalous. `beqz`
+  at 0x8014F2D4 is blocked because the preceding `andi` sets `$v0`, which the
+  branch reads, and the `lbu` before it puts `memory` into `needed`, killing
+  every store further back. `bc1f` at 0x8014F310 is blocked because `c.lt.s`
+  (`fcmp`) and `mtc1` (`xfer`) both carry `dslot = yes`, and the insn before
+  them is the `jal`'s filled SEQUENCE, which `stop_search_p` stops on.
+
+### `func_8014C6B0` — 28 words, three independent items (first real diagnosis)
+
+1. **−3 instructions: a cross-jump the ROM did not make.** The two `dtdy` arms
+   of the `t` computation (0x8014CEEC and 0x8014CF20) end with an identical
+   `and $v0,$v0,$v1` / `subu $v0,$t0,$v0` / `andi $v0,$v0,0xFFFF` tail. cc1's
+   post-reload `jump_optimize (insns, 1, 1, 0)` (toplev.c, after sched2 and
+   before `dbr_schedule`) merges them and invents a label; the ROM keeps both
+   copies. `find_cross_jump` is reached through the `jump_chain` path — both
+   arms are simplejumps to the same label, `minimum = 2`, three insns match —
+   so on the face of it our version *must* merge.
+   **The decisive evidence that this is site-specific and not a general fact:**
+   the sibling `s` computation 100 bytes earlier (0x8014CE84..0x8014CEC4) has
+   the identical shape — same `MAX`/`MIN` idioms, same three-insn tail — and the
+   ROM **is** cross-jumped there (`j func_8014CEB8`, into a compiler-made
+   label), and we reproduce that byte-for-byte. So the difference is in the `t`
+   arms, not in the pass. The only structural difference between the two sites
+   is that the `t` arms each additionally carry the
+   `trunc.w.s`/`mfc1`/`sll`/`sra` of `(s16) y`, because `y` is a float and the
+   conversion is not live in the common predecessor, whereas `(s16) x` and
+   `(s16) dsdx` already are.
+2. **FP register swap at 0x8014CD34..0x8014CDF4 (8 words), a `.lreg` lookup.**
+   The pooled `4096.0f` shared by the `lrx` and `lry` statements is pseudo 560,
+   `used 3 times across 20 insns in block 18`, priority
+   `floor_log2(3) * 3 * 1 / 20 = 0.15` — the **lowest** of the nine FP
+   quantities in that block, so it is assigned last and takes `$f6` (38). The
+   ROM gives it `$f2` (34), which requires it to outrank pseudo 572
+   (`2 refs / 5 insns` -> `1 * 2 * 1 / 5 = 0.40`). There are exactly two ways to
+   get there: either `L(560) <= 7`, i.e. the `lrx` and `lry` statements sit
+   closer together in the original than in this candidate, or the literal has a
+   **fourth** reference somewhere in the function
+   (`floor_log2(4) * 4 * 1 / 20 = 0.40`, a tie — and `qty_compare` has no
+   tie-break, so the earlier-born quantity 560 wins).
+3. **Prologue / global register assignment (5 words).** The function is a leaf
+   (no `jal`; the whole body is a single `try_match` segment). The ROM puts
+   parameter 0 in `$t9` (call-clobbered), the stack argument from `0x20($sp)`
+   in `$s1`, and the constant `-0x10` in `$s0`; we put parameter 0 in `$s0`,
+   the stack argument in `$t9`, and `-0x10` in `$s1` — and the two `sw $s0` /
+   `sw $s1` saves come out in the opposite order. Since nothing is live across
+   a call, this is pure `global.c` `allocno_compare` ordering and should be a
+   `.greg` read.
+
+### `func_8014D66C` — 75 words (first real diagnosis)
+
+1010/1085 LCS, 1083 built against 1085. The segment table localises all of it:
+segments 0-5, 11, 12, 16 and 18 are byte-exact; the work is in segments 6-10
+(0x8014DDD8-0x8014E01C), 13/14 (0x8014E0F0-0x8014E43C), 15 and 17. The length
+errors are −2 in segment 7 (0x8014DE28), +2 in segment 9 and −2 in segment 10,
+netting −2 overall.
+
+Concrete finding in segments 6-10 — the log/assert region that calls
+`func_801D2150` once and `func_801D20F8` twice:
+
+- The ROM materialises the **address** of the symbol once into `$s1`
+  (`lui` + `addiu`) and reads `lw $a0,0x0($s1)` at all three call sites, while
+  separately re-loading the symbol's **value** with the bare-scalar form
+  (`lui $s0` / `lw $s0,%lo`) at each of the two `func_801D20F8` sites. We emit
+  the same two addressing forms, so the "two declarations at one address"
+  question is already answered correctly in the candidate — what differs is
+  *when* and *where*.
+- The ROM loads that value **before** the call and keeps it in the
+  callee-saved `$s0` across it (`lui $s0` / `lw $s0` at 0x8014DE2C/30, then
+  `jal` at 0x8014DE34, then `addu $s0,$s0,$v0`). We load it **after** the call,
+  into `$v1`. This is the guide's "statement order decides address-CSE": the
+  ROM's source reads the base into a local before the call, ours computes it
+  inside the subscript of the assignment. Rewriting those two statements as
+  `base = SYM; n = func_801D20F8(...); base[n + 8] = K;` is the first thing to
+  try.
+- The ROM also hoists the format-string address (`lui $a1` / `addiu $a1`, at
+  0x8014DDF8/DDFC) to the very top of the region, ahead of the argument loads;
+  we emit it after them. And it uses `$s1` for the address and `$s0` for the
+  value where we use `$s0` and `$v1`.
+
 
 ## Closed — do not attempt
 
