@@ -28,6 +28,64 @@ typedef struct ALFilter {
     /* 0x08 */ s32 (*setParam)(void *, s32, void *);
 } ALFilter;
 
+/* The audio ABI's command packet, and the three packet builders this file
+ * uses. Their originals live in the SDK's abi.h; the packing reproduced here
+ * is read off the emitted shifts and masks.
+ *
+ * The one structural detail that matters is that each builder binds its `pkt`
+ * argument to a local before dereferencing it. That is what lets a caller
+ * pass `ptr++`, and it is load-bearing for codegen -- see func_801CAF2C. */
+typedef struct Acmd {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Acmd;
+
+#define A_SETBUFF   0x08
+#define A_LOADADPCM 0x0B
+#define A_POLEF     0x0E
+
+#define _SHIFTL(v, s, w) ((u32)(((u32)(v) & ((1 << (w)) - 1)) << (s)))
+
+#define aSetBuffer(pkt, f, i, o, c)                                          \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_SETBUFF, 24, 8) | _SHIFTL(f, 16, 8) |                 \
+             _SHIFTL(i, 0, 16);                                              \
+    _a->w1 = _SHIFTL(o, 16, 16) | _SHIFTL(c, 0, 16);                         \
+}
+
+#define aLoadADPCM(pkt, c, d)                                                \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                  \
+    _a->w0 = _SHIFTL(A_LOADADPCM, 24, 8) | _SHIFTL(c, 0, 16);                \
+    _a->w1 = (u32)d;                                                         \
+}
+
+#define aPoleFilter(pkt, fl, g, s)                                           \
+{                                                                            \
+    Acmd *_a = (Acmd *)pkt;                                                   \
+    _a->w0 = _SHIFTL(A_POLEF, 24, 8) | _SHIFTL(fl, 16, 8) |                  \
+             _SHIFTL(g, 0, 16);                                              \
+    _a->w1 = (u32)s;                                                         \
+}
+
+/* libaudio's one-pole low-pass state, as reached by func_801CAF2C. Every
+ * offset is read off the disassembly, and two of the accesses are narrowed
+ * loads of 32-bit fields rather than narrow fields: `lhu 0x2(lp)` is
+ * `lp->fc & 0xFFFF` and `lbu 0x2F(lp)` is `lp->first & 0xFF` -- the latter
+ * confirmed by the `sw $zero, 0x2C(lp)` that clears all four bytes of the
+ * same field. */
+typedef struct ALLowPass {
+    /* 0x00 */ s32   fc;         /* cutoff, packed into aPoleFilter's w0 */
+    /* 0x04 */ u8    unk04[4];   /* not referenced in this file */
+    /* 0x08 */ s16   fcvec[16];  /* the filter's ADPCM coefficient book */
+    /* 0x28 */ void *fstate;
+    /* 0x2C */ s32   first;
+} ALLowPass;
+
+/* osVirtualToPhysical. */
+extern void *func_801C7D90(void *);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CA480.s")
 
 /* Param handler. The only parameter this filter takes is its upstream
@@ -49,6 +107,20 @@ s32 func_801CA830(ALFilter *f, s32 paramID, void *param) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CADBC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CAF2C.s")
+/* Emit the three-packet sequence that runs the reverb's one-pole low-pass
+ * filter in place over `count` samples at DMEM address `dmem`, and return the
+ * packet pointer past them. `first` is the ucode's "reload the filter state"
+ * flag, set by whoever last changed the coefficients and cleared here once
+ * the ucode has been told to honour it. */
+Acmd *func_801CAF2C(ALLowPass *lp, s32 dmem, s32 count, Acmd *p) {
+    Acmd *ptr = p;
+
+    aSetBuffer(ptr++, 0, dmem, dmem, count << 1);
+    aLoadADPCM(ptr++, 32, func_801C7D90(lp->fcvec));
+    aPoleFilter(ptr++, lp->first, lp->fc, func_801C7D90(lp->fstate));
+    lp->first = 0;
+
+    return ptr;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CAFC8.s")

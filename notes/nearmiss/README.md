@@ -25,31 +25,64 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
-| `func_801CAF2C` | `reverb.c` | 31/39 | **37/39** | 2 | -1 | AS_OPT=-O2 |
-| `func_801C984C` | `env.c` | 1/53 | **50/53** | 3 | -1 | AS_OPT=-O2 |
-| `func_801CB5DC` | `synthesizer.c` | 102/108 | **104/108** | 4 | exact | AS_OPT=-O2 |
 | `func_8014E9F4` | `code_8014E760.c` | 97/206 | **196/206** | 10 | exact | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
 | `func_8014ED9C` | `code_8014E760.c` | 341/380 | **368/380** | 12 | -1 | — |
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
-| `func_80181DC8` | `code_80181A40.c` | 103/127 | **103/127** | 24 | exact | — |
+| `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
-| `func_801835F4` | `code_80181A40.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
+| `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_80189908` | `code_80188F90.c` | 4/84 | **48/84** | 36 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 
 ## What is left on each, where it is known
 
-- **`func_801CAF2C`** — combine folds `ptr += 3; return ptr;` into one addiu into $v0; ROM writes back to $s0 then copies, needing >1 use of the pointer pseudo after the add
-- **`func_801C984C`** — ROM keeps a second copy of the mixer pointer in $v1 for exactly one store; 4 spellings and 6 flag combinations recorded
-- **`func_801CB5DC`** — the six words are a permutation of three prologue argument copies -- a sched1 tie-break, same class as func_80142A10
-- **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. **Now shown NOT reachable from C** (22 arm spellings; the eager fill needs the bnez to be the first insn of its basic block and nothing branches to 0x8014EAE4) — see README_split_code_8014A5C0.md
+- **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. **Now shown NOT reachable from admissible C** (22 arm spellings; exactly four things leave such a slot free and the ROM has none) — see README_split_code_8014A5C0.md
 - **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
 - **`func_8014B110`** — blocker SOLVED: D_8028DA38 is ListB D_8028D9C0 + 0x78, type Gfx *. Also needs the FP pool literals (1024.0f/2.0f, not extern f32)
 - **`func_80181DC8`** — NOT a combine tie: a register-COUNT difference, ROM's local-alloc commits four FP regs per channel block where ours commits two plus global-alloc's
 - **`func_801835F4`** — four address-hoist sites left; two closed. Site 5's last word is a bnez delay slot reorg declines because the fall-through's first insn is may_trap_p
 
 ## Closed — do not attempt
+
+- **`func_801CB5DC`** 108/108, byte-exact and merged. The six prologue words
+  were **not** a sched tie-break, and the earlier note calling them one was
+  wrong. Read `rank_for_schedule` in gcc 2.7's `sched.c`: for equal
+  `INSN_PRIORITY` and equal dependence class it returns
+  `INSN_LUID(y) - INSN_LUID(x)`, a *stable descending-LUID sort*, so the
+  scheduler preserves generation order exactly and there is no freedom to
+  exploit. All five entry moves have priority 1 (priority is the longest path
+  from the block *start*, via `LOG_LINKS`, and a param copy has no in-block
+  predecessor but the anti-dep on its own save), so their forward order is
+  literally generation order. `assign_parms` emits argument copies in ABI
+  order, which is fixed — therefore the ROM's `addu $s5,$a2,$zero` landing
+  *after* `addu $s4,$s7,$zero` can only come from a copy of the third argument
+  generated after the body's first statements. A cursor local
+  (`s16 *out = outBuf;`) does exactly that: combine folds the `assign_parms`
+  copy into it (i2dest dies in i3, `added_sets_2 == 0`), relocating the single
+  surviving move to the higher LUID.
+
+- **`func_801C984C`** 53/53, byte-exact and merged. The ROM's second copy of
+  the mixer pointer is the libaudio two-view idiom: the object reaches
+  `filter` both as the generic `ALFilter *` header and as the concrete
+  `ALEnvMixer *`. cse canonicalises every reference along the dispatch path
+  onto the ALFilter view, which coalesces with the incoming `$a0`, so the
+  ALEnvMixer view keeps its own pseudo at exactly one site — the
+  `e->last = param` store after the if/else merge `CODE_LABEL`, which cse's
+  path from the entry block cannot reach. That pseudo takes `$v1` and its
+  entry copy is what reorg drops into the first dispatch branch's delay slot.
+  Verified in the `.cse2` dump: 12 references on the ALFilter pseudo, 2 on the
+  ALEnvMixer one. The `source`-local variant recorded earlier fails because it
+  wins `$a0` away from the parameter; two *views of the same object* do not.
+
+- **`func_801CAF2C`** 39/39, byte-exact and merged. The non-fold of
+  `ptr += 3` into the return move is **not** a second use of the pointer: it
+  is `can_combine_p`'s "don't combine across a CALL_INSN" rule
+  (`INSN_CUID(i2) < last_call_cuid && ! CONSTANT_P (src)`). The audio ABI's
+  packet builders bind `Acmd *_a = (Acmd *)pkt;` before dereferencing, so
+  `aPoleFilter(ptr++, ..., osVirtualToPhysical(lp->fstate))` sequences the
+  `ptr++` *ahead* of the call that computes `w1`. combine then refuses to fold
+  the add into `(set (reg $2) ptr)` and both insns survive.
 
 - **`func_80142A10`** 412/415 (LCS 413). sched1 ranks a load by its dependency
   path to the end of the block; the three `lwc1`s are in the right registers
