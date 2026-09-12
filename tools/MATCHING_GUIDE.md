@@ -357,19 +357,13 @@ diffs around a `trunc.w.s`/`mfc1` pair are the GPR, try the temp before
 anything else. Worth six words across two sites in `func_80144F0C`, and it is
 ordinary source, not a register-allocator hack.
 
-**sched1 ranks a load by what depends on it, and no statement order overrides
-that.** In one basic block, a load whose value feeds stores later in the same
-block is scheduled *ahead* of loads whose values are only used after the block,
-because gcc 2.7's list scheduler prioritises by the longest dependency path to
-the end of the block (the store chain adds a link; a value merely live across
-the following calls adds none). Moving the statements in the source does not
-change it -- the pre-sched RTL order flips, and sched1 puts it back. Confirmed
-by deleting the dependent stores, at which point the remaining loads stay in
-source order. If your only diff is the relative order of two or three adjacent
-`lwc1`s where one feeds nearby stores, this is what you are fighting, and it is
-not reachable from C. (`func_80142A10`, 412/415.)
-
-### Declaration shape and aliasing
+**sched1's ordering is settled — see the dedicated section below.** The
+short version: `priority()` is depth from the block *start*, the scheduler
+runs backwards, and the dominant effect is `adjust_priority` promoting a
+single-assignment pseudo's defining insn to the head of the ready list. An
+earlier version of this bullet said priority is the longest path to the *end*
+of the block; that is backwards and it retired one function for the wrong
+reason.
 
 **A counter that sits beside a list head is a member of the same struct.**
 `MEM_IN_STRUCT_P` lets a plain scalar global load move above stores made
@@ -457,8 +451,7 @@ distinguishes `s16 x[8]` from `s16 x[4]`.
 `cvt.d.s`/`mul.d`/`cvt.s.d` and a `.late_rodata` double, not an `f32`
 multiply.
 
-**sched1 emits two independent adjacent stores in reverse source order.**
-Closed the last 4 words of `func_80189BE8`.
+**sched1 emits two independent adjacent stores in reverse source order.** Closed the last 4 words of `func_80189BE8` — but **the rule as phrased is too broad and has not been re-derived** against the settled model below. It is most likely the birthing promotion on the stored values, or the dependence-class test, rather than anything about stores. Check the `.sched` trace before relying on it.
 
 **The addressing form of a global access reads its declaration off the ROM.**
 Measured directly against `cc1-sn0001 -O2 -G0`, in all three cases:
@@ -691,79 +684,75 @@ callee names before writing anything.
 Ten words of `func_80143AFC` were a lost argument whose correct prototype was
 already written down in a different source file.
 
-### ⚠ The sched1 model is UNRESOLVED — three incompatible statements in this file
+### sched1: what gcc 2.7's scheduler actually does
 
-Three agents have described gcc 2.7's `sched1` three different ways this
-session, and **two closed functions were retired using the first one**. Do not
-rely on any of them without checking `sched.c` yourself; if you settle it,
-correct this section and re-test the two functions below.
+Settled against `gcc-2.7.2.x/sched.c` and measured on `cc1-sn0001`. The probe is
+`notes/nearmiss/probe_sched1_model.py` — **run it before trusting anything
+here.**
 
-1. *(used to close `func_80142A10`)* priority is the longest dependency path to
-   the **end** of the block, so a load feeding nearby stores outranks a load
-   whose value is only used after the block.
-2. *(from `func_80143AFC`)* sched1 runs **backwards**; `priority()` is depth
-   **from the block start** with `cost - 1`, so unit-latency insns all get
-   priority 1 and do not move; ties go to `INSN_LUID`.
-3. *(from `func_801CB5DC`)* `priority()` walks `LOG_LINKS`, measuring the
-   longest path from the block **start**; `rank_for_schedule` breaks a tie with
-   `INSN_LUID(y) - INSN_LUID(x)`, a stable descending sort, so the scheduler
-   **preserves generation order and offers no freedom**.
+**Direction.** `priority()` walks **`LOG_LINKS`** — the insns an insn depends
+*on* — so it is the longest path from the block **start**, never to the end.
+`schedule_block` runs **backwards**: the first insn taken off the ready list is
+emitted **last**. An insn is ready when every insn depending on it is scheduled.
 
-4. *(from `func_80189908`)* sched1 breaks a priority tie by **largest**
-   `INSN_LUID` and takes `ready[0]`, scheduling bottom-up, so on a tie chain it
-   reproduces generation order exactly. Practical test: **diff `.flow` against
-   `.sched`; if they are equal, your diff is a generation-order fact, not a
-   scheduling one.**
+**Edge weight** is `insn_cost(producer) - 1`. MIPS `ADJUST_COST` zeroes anti-
+and output-dependences, so those weigh **0**; true dependences weigh the
+producer's function-unit READY-DELAY minus one: **load 3, xfer 2, fcmp 3,
+fadd 4, fmul 7 (SF) / 8 (DF), fdiv 23/36, imul 17, idiv 38, store and plain
+arith 1**. A load therefore adds **+2** to every consumer. "Everything is unit
+latency so nothing moves" is false on this target.
 
-(2), (3) and (4) agree with each other and contradict (1). But (3) as stated cannot
-be complete, because a measured experiment on `func_80142A10` contradicts it:
-with the two statements swapped, the pre-sched RTL order is `f22, f20, f0` and
-the **emitted** order is `f0, f22, f20`. sched1 demonstrably reordered against
-generation order there. The likely reconciliation is the **dependence-class
-test** in `rank_for_schedule`, which runs *between* the priority compare and
-the LUID tie-break and prefers an insn independent of the last scheduled one —
-so "preserves generation order" holds only when the class test ties too. That
-is a hypothesis, not a result.
+**`rank_for_schedule` compares, in order:** priority descending; then
+**dependence class w.r.t. `last_scheduled_insn`** descending — class 3
+(independent, or latency 1) beats class 1 (the last-placed insn truly consumes
+this one with latency > 1); class 2 is unreachable on MIPS because
+`ADJUST_COST` zeroes anti/output; then `INSN_LUID` descending, which keeps
+generation order. **The class test is real and decisive whenever priority
+ties** — which is why "the scheduler preserves generation order" is too strong.
 
-**Consequences if (2)/(3) are right and (1) is wrong:**
+**The dominant effect is `adjust_priority`, and it is not a priority
+computation at all.** In sched1 only (`reload_completed == 0`), every insn is
+passed through `adjust_priority` the instant it becomes ready. REG_DEAD notes
+are already stripped, so it reduces to: *if this is a birthing insn, set its
+priority to `LAUNCH_PRIORITY` (0x7f000001)*. `birthing_insn_p` is true for
+`(set (reg R) …)` when **R is live at that point and `reg_n_sets[R] == 1`**. A
+promoted insn goes straight to the head of the ready list and is taken at
+once — planted immediately in front of its first consumer, shortening R's live
+range. In real blocks this overrides the computed priority entirely, so **when
+an insn becomes ready matters far more than what `priority()` says.**
 
-- `func_80142A10` (412/415, closed) was retired on (1). Its closure may still
-  stand via the class test, but the stated reason would be wrong.
-- `func_801857D4` (754/787, closed) was retired on the older reading too.
-- Every "intractable scheduler tie" verdict in this file is suspect.
-  `func_801CB5DC` was called a sched1 tie-break and then **matched 108/108**
-  once someone checked — the tie was a generation-order difference all along.
+**sched2** disables the promotion (`birthing_insn_p` returns 0 post-reload) and
+its `INSN_LUID`s are **sched1's output order**. That is how the passes compose:
+sched1 decides, sched2's LUID tie-break preserves.
 
-**An array reference can never materialise its base before the index.**
-`expand_expr`'s `both_summands` unconditionally puts the multiplication first
-and the constant last, and `force_operand` then expands operand 0 before
-forcing operand 1 — so a symbol's `lui`/`addiu` always lands immediately before
-the `addu`. **A base register born earlier than the index expansion is the
-surviving trace of a pointer local.** The two forms can also coexist: with a
-pointer used for a field at offset 0 and the array symbol for a field at offset
-K, cse rewrites `sym+K` against the base register as an `addiu`, giving two row
-addresses; spelling both through the pointer collapses them to one.
+**Practical consequences.**
 
-Be careful what you conclude from that. On `func_80189E78` it is *true* that
-the ROM needs two distinct row addresses and that no uniform spelling produces
-them — and the asymmetric spelling that does was **rejected** (see
-`notes/nearmiss/func_80189E78_118of118_INADMISSIBLE.c`). When no uniform
-spelling reaches the ROM, the recovered **structure** is wrong; that is a
-finding about the source, not a licence to mix spellings.
+- Two loads of pooled constants in one block can come out in either order with
+  no change to the dependence graph, because their *readiness times* differ: a
+  value consumed inside the block waits for its consumers plus the load's own
+  3-cycle queue delay, while a value only live-out waits only for the
+  anti-dependence from the next call — and backwards, the call is reached first.
+- **`reg_n_sets` is a source-visible lever.** Assigning a local a second time
+  *anywhere in the function* suppresses its promotion and can flip a whole
+  group's emitted order. Probe case 2 shows the same block, same graph, same
+  statement order, flipped by a later unrelated assignment.
+- Statement order still controls the **priority-1 tail group**, which sched1
+  empties in descending LUID and therefore emits in generation order. That is
+  where "moving a statement moves the insn" is true; elsewhere it is not.
 
-**A pointer to an array element survives cse only while its rtx differs from
-the MEM address form.** `&n->uv[i]` folds to `n + (i*4 + 0x3C)` and survives;
-every written-out spelling — `(u8 *)n + i*4 + 0x3C`, `(f32 *)((f32 *)n + i) + 15`
-— folds to `(n + i*4) + 0x3C`, matches the MEM address exactly, and cse deletes
-the pointer outright. **This qualifies the "written-out integer arithmetic
-keeps the constant outermost" entry elsewhere in this file**: that entry is
-right about the tree and wrong as a recipe here, because it is exactly that
-tree which makes the pointer disappear. Which one you want depends on whether
-you need the pointer to survive.
+**Read `x.i.sched`, do not reason about it.** `cc1 -da` writes
+`schedule_block`'s full trace into the dump header: per-insn
+`priority = N, ref_count = M`, then a `ready list at T-k: …, now …` line per
+step showing the list before and after `rank_for_schedule`. **T-1 is the last
+insn of the emitted block; T-max is the first.** A priority printed as
+`7f000001` is a promotion; `7ffffxxx` is `TAIL_PRIORITY - i`, pinned at the
+block end. `x.i.sched2` carries the same trace for the post-reload pass. This
+turns a scheduler diff from an argument into a lookup.
 
-**A hoisted load that fills an FP hazard slot means the source read the value
-above the branch.** gcc 2.7 has no gcse, so it can never have hoisted the load
-itself — if the ROM loads once where you load per-arm, the original had a temp.
+**What this cost.** Four incompatible statements of this model were in circulation
+before it was settled, one function was retired on the backwards version, and a
+second was declared intractable partly on it. If a verdict in this file rests on
+scheduling, check it against the trace.
 
 ### More expression-level levers
 
