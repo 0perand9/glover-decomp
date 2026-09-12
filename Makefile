@@ -185,6 +185,47 @@ build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # calls. Assembler stays at -O1 so gas neither fills nor swaps delay slots.
 build/src/code_80188F90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# --- the fourteen objects carved out of main1f, vram 0x8018A9D0-0x801BC710 ---
+# All -O2, and that is measured for the whole subsegment rather than inferred
+# from a neighbour: there is not one "addu $fp, $sp, $zero" anywhere in main1f,
+# so no function in any of the fourteen builds an -O0 frame pointer.
+#
+# The ASSEMBLER stays at -O1, which is not cosmetic. At the default -O2 gas
+# splits a store-to-global macro so its second half fills the preceding
+# "jr $ra" delay slot, which makes the function FOUR BYTES SHORTER than the
+# ROM's and shifts every later symbol. func_8018A9D0 and func_8018A9F8 both
+# hit this: each assembled to 0x24/0x64 instead of 0x28/0x68 and the ROM came
+# out 8 bytes short, which presented as 7587 differing ranges starting in
+# .rodata at ROM 0x1008 rather than as anything near the functions involved.
+# The ROM keeps the nop, so the original assembler did not do the split.
+build/src/code_8018A9D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8018A9D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018B310.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8018B310.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018E380.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8018E380.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018E660.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8018E660.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80191120.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80191120.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80197360.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80197360.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8019A990.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8019A990.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801A6820.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801A6820.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801A8E30.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801A8E30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801AE510.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801AE510.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801B4010.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801B4010.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801B6370.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801B6370.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801B7B40.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801B7B40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801BB710.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801BB710.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # HUD / sprite-and-bank cluster. -O2: loop-invariant constants are hoisted into
 # $a1-$t0 above the loop, induction variables are strength-reduced (+0x90 per
 # iteration instead of a multiply), every delay slot is filled, and no function

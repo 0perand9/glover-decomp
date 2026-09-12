@@ -42,12 +42,80 @@
 
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018A9D0.s")
+typedef struct Vec3 {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018A9F8.s")
+/* One entry of the registry this object owns. The links are at +0x34/+0x38
+ * rather than at the head of the record, which is why the sentinel below has
+ * to be the whole Node and not a two-word stub: the list code dereferences
+ * (Node *)&list, so &list must be 0x34 bytes BELOW the head pointer. That is
+ * exactly the "-0x3C" in func_8018A9D0 and func_8018A9F8. */
+typedef struct Node {
+    /* 0x00 */ u8 unk00[0x18];
+    /* 0x18 */ Vec3 dir;
+    /* 0x24 */ u8 unk24[0xC];
+    /* 0x30 */ s32 id;
+    /* 0x34 */ struct Node *prev;
+    /* 0x38 */ struct Node *next;
+} Node;
+
+/* Circular doubly-linked registry with an embedded sentinel, the same shape
+ * code_80188F90 next door recovered byte-exact -- sentinel->next is the head
+ * and sentinel->prev is the tail, so (Node *)&list is itself a usable node.
+ *
+ * count has to be a member rather than a free-standing global for the same
+ * reason it does in code_80188F90: as a member its address is a related value
+ * of the sentinel's, which is what lets cse form the sentinel pointer as
+ * "&count - 0x3C" -- the negative addiu at 0x8018A9DC and 0x8018AA20. A bare
+ * scalar gives a two-instruction lui/sw with no register to relate to and the
+ * sentinel address is then materialised separately. */
+typedef struct List {
+    /* 0x00 */ Node sentinel;
+    /* 0x3C */ s32 count;
+} List;
+
+extern List D_80299210;
+
+void func_80149568(Vec3 *v);
+
+void func_8018A9D0(void) {
+    D_80299210.count = 0;
+    D_80299210.sentinel.next = &D_80299210.sentinel;
+    D_80299210.sentinel.prev = &D_80299210.sentinel;
+}
+
+void func_8018A9F8(Node *n) {
+    if (n->prev == NULL) {
+        D_80299210.count++;
+        n->next = &D_80299210.sentinel;
+        n->prev = D_80299210.sentinel.prev;
+        D_80299210.sentinel.prev->next = n;
+        D_80299210.sentinel.prev = n;
+        func_80149568(&n->dir);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AA60.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AE5C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018B2D4.s")
+/* Walks the registry backwards from n->prev looking for a node whose id
+ * matches. The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
+ * slot zeroes the return value, which on the fall-through path would clobber
+ * the sentinel address that the very next instruction copies into $a0, so
+ * reorg has to annul it. (Contrast func_8014308C, where the ROM's beql is NOT
+ * reachable from C because the slot register is reset by a jal's own delay
+ * slot and cc1 can prove annulling unnecessary.) */
+Node *func_8018B2D4(Node *n, s32 id) {
+    Node *p;
+
+    for (p = n->prev; p != &D_80299210.sentinel; p = p->prev) {
+        if (p->id == id) {
+            return p;
+        }
+    }
+    return NULL;
+}
