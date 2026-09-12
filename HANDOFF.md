@@ -328,16 +328,19 @@ tiebreakers, in order of reliability:
   rejected uninitialised-variable `func_80184FC0`. Kept deliberately.
 - `feat/model-load-rest` — 1 commit, documentation only (`9774426`), recording
   that the cluster owns a rodata block. Worth merging with item 2 above.
-- `feat/nearmiss-candidates` — 1 commit, `notes/nearmiss/` only: the candidate
-  C for `func_80142A10` (412/415), `func_80144F0C` (205/211 two ways, plus the
-  201/211 exact-shape one) and `func_8014ED9C` (303/380), with a README giving
-  each score and what is left. Deliberately not merged: none is byte-exact, so
-  none may enter `src/`. It exists because two of these were lost once
-  already — an agent is killed at its session limit and everything in `/tmp`
-  goes with it. **Put a near-miss on this branch rather than in `/tmp`.**
+Near-misses now live in `notes/nearmiss/` **on `main`**, not on a side branch.
+The old `feat/nearmiss-candidates` branch has been folded in and deleted: its
+`func_80144F0C` candidates were superseded when that function matched 211/211,
+its `func_8014ED9C` 303/380 was superseded by the 341/380 on main, and its one
+still-live file, `func_80142A10_412of415.c`, is now on `main` (re-verified at
+412/415 when it was moved). Keeping a live near-miss on a branch nobody
+remembers is a worse failure mode than the `/tmp` loss it was invented to
+prevent.
 
-Everything else is fully merged; the `worktree-agent-*` branches are artifacts
-and can be deleted.
+Everything else is fully merged. Merged `feat/*` and `worktree-agent-*`
+branches are artifacts — delete them as you go rather than at the end; this
+session let 18 branches and 20 worktrees pile up, which made a fully-merged
+tree look like nothing had landed.
 
 ---
 
