@@ -42,36 +42,68 @@
 
 #include "common.h"
 
-/* The record every function in this object works on. It is also the node of
- * the registry below: func_801A8E54 links one of these into D_8029F210 and
- * the count sits immediately above the sentinel, so sizeof(Obj) is 0x184.
+typedef struct Vec3 {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3;
+
+/* THE TWO RECORD TYPES IN THIS OBJECT, and why there are two.
  *
- * The two float triples at 0x34 and 0x40 are the one declaration that fits
- * every reference: the ROM loads an f32 at 0x38 (func_801AE2E8) and at 0x40
- * (func_801AC2F4) and separately hands the addresses 0x34 and 0x40 to the
- * sound and effect helpers, which is what an array-of-three unifies. Their
- * length is not what the codegen pins -- only the f32 at 0x38 and 0x40 and
- * the two taken addresses are. */
-typedef struct Obj {
-    /* 0x000 */ struct Obj *prev;
-    /* 0x004 */ struct Obj *next;
-    /* 0x008 */ u8 unk008[0x1C];
+ * Every function between func_801AA74C and func_801ACBD0 is reached only
+ * through a table of 0xC0-byte per-kind records in .data around 0x801F1168 --
+ * none of them is the target of a `jal` anywhere in the ROM.  Slot 0 of that
+ * record (offset +0) and slot 1 (offset +4) hold two different handlers, and
+ * they do NOT take the same argument type:
+ *
+ *   slot 0   func_801AAC30 rec+0, func_801AABD0 rec+1, func_801AAB10 rec+2,
+ *            func_801AAC00 rec+5, func_801AAA98 rec+6, func_801AA8A8 rec+7,
+ *            func_801AA8D4 rec+8, func_801AA74C rec+9, func_801AADDC rec+10,
+ *            func_801AAB3C rec-9, func_801AAB88 rec-2, func_801AACD4 rec-5,
+ *            func_801AAD50 rec-16/-10/-4, func_801AADFC rec-8
+ *   slot 1   func_801AB58C rec+0, func_801AB0AC rec+1, func_801AB404 rec+4,
+ *            func_801AB140 rec+5, func_801AB2F0 rec+7, func_801AAFC8 rec+8,
+ *            func_801AB0A4 rec+9, func_801AB88C rec+10, func_801ABD38 rec-3,
+ *            func_801AC2F4 rec-5, func_801AC398 rec-6, func_801AC518 rec-7,
+ *            func_801ACBD0 rec-8
+ *
+ * The two slots' handlers disagree about where the position vector is by
+ * exactly 8 bytes.  func_801AAA98 (slot 0) hands arg0+0x34 to func_80178134,
+ * which passes it straight to func_80148EBC; func_80148EBC reads +0x0, +0x4
+ * and +0x8 off both its arguments, so that IS a Vec3.  func_801AB2F0 (slot 1)
+ * hands arg0+0x3C to the same two functions.  Both cannot be the Vec3 of one
+ * struct -- and 8 is the size of the list links, which func_801A8E54 puts at
+ * +0x00/+0x04 of the record it links into D_8029F210, whose kind byte
+ * func_801AB2F0 also reads at +0x161.
+ *
+ * So: Obj is the list node, Body is the record starting 8 bytes in, slot 0
+ * takes a Body * and slot 1 takes an Obj *.  Everything else falls out and
+ * cross-checks: Obj+0x2C (func_801AB2F0, func_801AC2F4) is Body+0x24
+ * (func_801AAD50); Obj+0x40 (func_801AC2F4) is Body+0x38, the y of the
+ * position; Obj+0x60/+0x68 (func_801AAFC8) are Body+0x58/+0x60, the x and z
+ * of one 12-byte vector; Obj+0xDC (func_801AB2F0) is Body+0xD4.
+ *
+ * The codegen cannot distinguish Body * from Obj * on its own -- both are
+ * pointers and the offsets just shift -- so this is recovered from the table
+ * and from func_80148EBC's own body, not from a score. */
+typedef struct Body {
+    /* 0x000 */ u8 unk000[0x1C];
+    /* 0x01C */ u8 unk01C[8];
     /* 0x024 */ s16 unk024;
-    /* 0x026 */ s16 unk026;
+    /* 0x026 */ u8 unk026[2];
     /* 0x028 */ u32 flags;
-    /* 0x02C */ s16 unk02C;
-    /* 0x02E */ u8 unk02E[6];
-    /* 0x034 */ f32 unk034[3];
-    /* 0x040 */ f32 unk040[3];
-    /* 0x04C */ u8 unk04C[0x14];
-    /* 0x060 */ f32 unk060;
+    /* 0x02C */ u8 unk02C[4];
+    /* 0x030 */ f32 radius;
+    /* 0x034 */ Vec3 pos;
+    /* 0x040 */ Vec3 unk040;
+    /* 0x04C */ u8 unk04C[0xC];
+    /* 0x058 */ Vec3 vel;
     /* 0x064 */ u8 unk064[4];
     /* 0x068 */ f32 unk068;
-    /* 0x06C */ u8 unk06C[4];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ u8 unk074[0x6C];
-    /* 0x0E0 */ struct Owner *unk0E0;
-    /* 0x0E4 */ u8 unk0E4[2];
+    /* 0x06C */ u8 unk06C[0x68];
+    /* 0x0D4 */ s8 *unk0D4;
+    /* 0x0D8 */ struct Owner *unk0D8;
+    /* 0x0DC */ u8 unk0DC[0xA];
     /* 0x0E6 */ s16 unk0E6;
     /* 0x0E8 */ u8 unk0E8[0x18];
     /* 0x100 */ s16 unk100;
@@ -84,15 +116,21 @@ typedef struct Obj {
     /* 0x118 */ u8 unk118[2];
     /* 0x11A */ s16 unk11A;
     /* 0x11C */ s16 unk11C;
-    /* 0x11E */ u8 unk11E[0x3E];
-    /* 0x15C */ s16 unk15C;
-    /* 0x15E */ u8 unk15E[3];
-    /* 0x161 */ u8 kind;
-    /* 0x162 */ u8 unk162[2];
-    /* 0x164 */ void *unk164;
-    /* 0x168 */ u8 unk168[4];
-    /* 0x16C */ s32 unk16C;
-    /* 0x170 */ u8 unk170[0x14];
+    /* 0x11E */ u8 unk11E[0x36];
+    /* 0x154 */ s16 unk154;
+    /* 0x156 */ u8 unk156[3];
+    /* 0x159 */ u8 kind;
+    /* 0x15A */ u8 unk15A[2];
+    /* 0x15C */ void *unk15C;
+    /* 0x160 */ u8 unk160[4];
+    /* 0x164 */ s32 unk164;
+    /* 0x168 */ u8 unk168[0x14];
+} Body;
+
+typedef struct Obj {
+    /* 0x000 */ struct Obj *prev;
+    /* 0x004 */ struct Obj *next;
+    /* 0x008 */ Body body;
 } Obj;
 
 typedef struct Owner {
@@ -115,7 +153,7 @@ typedef struct ListM {
     /* 0x184 */ s32 count;
 } ListM;
 
-/* One field of a 0xC0-byte per-kind record indexed by Obj.kind: the ROM's
+/* One field of a 0xC0-byte per-kind record indexed by Body.kind: the ROM's
  * index is kind * 0xC0 (sll 1 / addu / sll 6). Spelling it as
  * "extern f32 D_801F03B8[]" indexed [kind * 48] gives the same three
  * instructions but allocates 8 bytes of frame vars nothing reads, which is
@@ -128,14 +166,19 @@ typedef struct Kind {
 /* The block whose base address func_801AAC30 keeps in one register.  Its
  * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
  * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
- * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0. */
+ * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0.  +0xC is
+ * a Vec3: func_801AAA98 hands it to func_80148EBC. */
 typedef struct Blk {
     /* 0x000 */ u32 flags;
     /* 0x004 */ u8 unk004[8];
-    /* 0x00C */ u8 unk00C[0x24];
+    /* 0x00C */ Vec3 unk00C;
+    /* 0x018 */ u8 unk018[0x18];
     /* 0x030 */ u8 unk030[0x18];
     /* 0x048 */ f32 unk048;
-    /* 0x04C */ u8 unk04C[0x58];
+    /* 0x04C */ u8 unk04C[4];
+    /* 0x050 */ f32 unk050;
+    /* 0x054 */ f32 unk054;
+    /* 0x058 */ u8 unk058[0x4C];
     /* 0x0A4 */ void *unk0A4;
     /* 0x0A8 */ u8 unk0A8[4];
     /* 0x0AC */ void *unk0AC;
@@ -168,7 +211,7 @@ extern ListJ D_80299250;
 extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
-extern Obj *D_802900C8;
+extern Body *D_802900C8;
 extern Hud D_8028FAC8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -179,8 +222,8 @@ extern s32 D_801F19BC;
 extern s8 D_801E7531;
 extern f32 D_801F1A78;
 extern f32 D_8010B38C;
+extern f32 D_8010B3A8;
 extern f32 D_8010B544;
-extern u8 D_8029030C[];
 extern u8 D_801ED3C4[];
 extern u8 D_802902D8[];
 extern u8 D_8029F978[];
@@ -188,14 +231,14 @@ extern u8 D_8029F978[];
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
 s32 func_80147000(s32 arg0);
-f32 func_80148EBC(u8 *arg0, f32 *arg1);
+f32 func_80148EBC(Vec3 *a, Vec3 *b);
 void func_80176AFC(void);
-void func_80178134(s32 arg0, f32 *arg1, s32 arg2, s32 arg3);
-void func_801B7344(f32 *arg0, s32 arg1, f32 arg2);
-void func_801B7494(f32 *arg0, s32 arg1, f32 arg2);
-void func_801B7764(f32 *arg0, s32 arg1, s32 arg2);
-Obj *func_801B66D4(s32 arg0, f32 *arg1, u8 *arg2, s32 arg3, s32 arg4);
-s32 func_801B5F74(void *arg0, NodeJ *arg1, s32 arg2);
+void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+void func_801B7344(Vec3 *arg0, s32 arg1, f32 arg2);
+void func_801B7494(Vec3 *arg0, s32 arg1, f32 arg2);
+void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
+Body *func_801B66D4(s32 arg0, Vec3 *arg1, u8 *arg2, s32 arg3, s32 arg4);
+s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -203,8 +246,8 @@ f32 sqrtf(f32 x);
  * is non-zero) instead of loading it from a pool. Getting the prototype lost
  * makes cc1 pass a double instead: two swc1 to the stack and a pooled
  * constant, 0/11. */
-void func_801B70F8(f32 *arg0, s32 arg1, s32 arg2, f32 arg3);
-void func_801B362C(Obj *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B70F8(Vec3 *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B362C(Body *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 void func_801AA8D4(void);
 void func_801A8EF8(Obj *n);
@@ -227,9 +270,9 @@ void func_801A8E54(Obj *n) {
     tail->prev->next = n;
     tail->prev = n;
     D_8029F210.count++;
-    if (n->kind == 0xB || n->kind == 0x19) {
+    if (n->body.kind == 0xB || n->body.kind == 0x19) {
         D_801F19B8++;
-    } else if (n->kind == 0xC || n->kind == 0x1C) {
+    } else if (n->body.kind == 0xC || n->body.kind == 0x1C) {
         D_801F19BC++;
     }
 }
@@ -244,83 +287,83 @@ void func_801A8E54(Obj *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA74C.s")
 
-void func_801AA8A8(Obj *o) {
-    func_801B70F8(o->unk034, 3, 0, 5.0f);
+void func_801AA8A8(Body *b) {
+    func_801B70F8(&b->pos, 3, 0, 5.0f);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA8D4.s")
 
-void func_801AAA98(Obj *o) {
-    f32 *pos = o->unk034;
+void func_801AAA98(Body *b) {
+    Vec3 *pos = &b->pos;
 
     func_80178134(0x6A, pos, 100, 128);
     func_801B7344(pos, 5, 1.0f);
-    if (func_80148EBC(D_8029030C, pos) < D_8010B38C) {
+    if (func_80148EBC(&D_80290300.unk00C, pos) < D_8010B38C) {
         func_801743A8(2, 1);
     }
 }
 
-void func_801AAB10(Obj *o) {
-    func_801B362C(o, D_8029F970, 5, 1.0f);
+void func_801AAB10(Body *b) {
+    func_801B362C(b, D_8029F970, 5, 1.0f);
 }
 
-void func_801AAB3C(Obj *o) {
-    f32 *pos = o->unk034;
+void func_801AAB3C(Body *b) {
+    Vec3 *pos = &b->pos;
 
     func_80178134(22, pos, 100, 128);
     func_80178134(31, pos, 50, 128);
 }
 
-void func_801AAB88(Obj *o) {
-    f32 *pos = o->unk034;
+void func_801AAB88(Body *b) {
+    Vec3 *pos = &b->pos;
 
     func_801B7764(pos, 5, 19);
     func_80178134(31, pos, 100, 128);
 }
 
-void func_801AABD0(Obj *o) {
-    func_801B362C(o, D_8029F43C, 10, 1.8f);
+void func_801AABD0(Body *b) {
+    func_801B362C(b, D_8029F43C, 10, 1.8f);
 }
 
 /* Character-identical to func_801AABD0; they really are two functions. */
-void func_801AAC00(Obj *o) {
-    func_801B362C(o, D_8029F43C, 10, 1.8f);
+void func_801AAC00(Body *b) {
+    func_801B362C(b, D_8029F43C, 10, 1.8f);
 }
 
-/* b is a real local: the ROM keeps &D_80290300 in one register and reaches
+/* blk is a real local: the ROM keeps &D_80290300 in one register and reaches
  * flags, +0xC and +0x30 off it. Spelling the three references straight off the
  * symbol folds each %lo back into its own instruction and comes out one word
  * long, because combine only declines the fold when a single pseudo has more
  * than one use -- and three references to three different members are three
  * pseudos with one use each. */
-void func_801AAC30(Obj *o) {
-    Blk *b;
+void func_801AAC30(Body *b) {
+    Blk *blk;
 
-    if (D_802900C8 == o) {
+    if (D_802900C8 == b) {
         func_80173F6C(1);
-        b = &D_80290300;
-        D_8028FAC8.unk00 = b->unk00C;
-        D_8028FAC8.unk08 = b->unk030;
-        b->flags = b->flags & ~0x4000;
+        blk = &D_80290300;
+        D_8028FAC8.unk00 = (u8 *)&blk->unk00C;
+        D_8028FAC8.unk08 = blk->unk030;
+        blk->flags = blk->flags & ~0x4000;
         func_801743A8(2, 1);
     }
-    func_801B362C(o, D_8029F460, 10, 1.8f);
-    func_80178134(0x88, o->unk034, 0xFF, 0x28);
+    func_801B362C(b, D_8029F460, 10, 1.8f);
+    func_80178134(0x88, &b->pos, 0xFF, 0x28);
 }
 
-void func_801AACD4(Obj *o) {
+void func_801AACD4(Body *b) {
     if (func_80147000(10) < 5) {
         if (D_801E7531 == 13) {
             if (func_80147000(10) < 5) {
-                func_80178134(2, o->unk034, 0x50, 0x96);
+                func_80178134(2, &b->pos, 0x50, 0x96);
             }
         }
-        func_801B7494(o->unk034, 1, 2.0f);
+        func_801B7494(&b->pos, 1, 2.0f);
     }
 }
 
-void func_801AAD50(Obj *o) {
-    Obj *p = func_801B66D4(0xB, o->unk040, D_801ED3C4, 0, 0);
+void func_801AAD50(Body *b) {
+    Body *p = func_801B66D4(0xB, &b->unk040, D_801ED3C4, 0, 0);
 
     if (p != NULL) {
         p->unk111 = 2;
@@ -342,11 +385,14 @@ void func_801AADDC(void) {
 s32 func_801AAFC8(Obj *o) {
     f32 len;
 
-    if (o->unk164 == NULL) {
-        len = sqrtf(o->unk060 * o->unk060 + o->unk068 * o->unk068);
+    if (o->body.unk15C == NULL) {
+        len = sqrtf(o->body.vel.x * o->body.vel.x +
+                    o->body.vel.z * o->body.vel.z);
         if (len != 0.0f) {
-            o->unk060 = o->unk060 * ((len + D_801F03B8[o->kind].unk00) / len);
-            o->unk068 = o->unk068 * ((len + D_801F03B8[o->kind].unk00) / len);
+            o->body.vel.x = o->body.vel.x *
+                ((len + D_801F03B8[o->body.kind].unk00) / len);
+            o->body.vel.z = o->body.vel.z *
+                ((len + D_801F03B8[o->body.kind].unk00) / len);
         }
     }
     return 0;
@@ -356,7 +402,41 @@ s32 func_801AB0A4(void) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB0AC.s")
+/* Two block-scoped locals, not one function-scoped one: a single `s32` spanning
+ * both arms is a global-alloc quantity, local-alloc's combine_regs never fires,
+ * and the else arm loses the ROM's in-place `addiu $v1,$v1,-0xA` (35/37).
+ *
+ * `if (v < 0) { v = 0; }` is what produces the branchless nor/sra/and; six
+ * spellings were measured and the ternaries that reach the same three
+ * instructions are indistinguishable from it, while `(v < 0) ? 0 : v` gives a
+ * branch and two stores and `if (v <= 0)` gives slt/subu/and. */
+s32 func_801AB0AC(Obj *o) {
+    if (o->body.unk0D8->unk188 != 0) {
+        s32 hot = o->body.unk164 + 40;
+
+        if (hot > 120) {
+            hot = 120;
+        }
+        o->body.unk164 = hot;
+    } else {
+        s32 cool = o->body.unk164 - 10;
+
+        if (cool < 0) {
+            cool = 0;
+        }
+        o->body.unk164 = cool;
+    }
+    if (o->body.unk154 >= 21) {
+        if (o->body.unk0D8->unk188 != 0) {
+            if (o->body.unk0D8->unk189 == 0) {
+                if (o->body.unk068 <= D_8010B3A8) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB140.s")
 
@@ -374,12 +454,12 @@ s32 func_801AC2F4(Obj *o) {
     NodeJ *p;
 
     if (D_801E7531 == 13) {
-        if (o->unk040[0] < D_801F1A78) {
-            o->unk02C = 1;
+        if (o->body.pos.y < D_801F1A78) {
+            o->body.unk024 = 1;
         }
     }
     for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
-        if (func_801B5F74(o->unk008, p, 0) != 0) {
+        if (func_801B5F74(&o->body, p, 0) != 0) {
             return 1;
         }
     }
@@ -415,7 +495,7 @@ void func_801AE204(s16 arg0) {
     }
 }
 
-/* n->unk164 is loaded once and compared against both addresses, which are
+/* n->body.unk15C is loaded once and compared against both addresses, which are
  * hoisted into $s4/$s3 because the loop contains a call. */
 void func_801AE244(void) {
     Obj *n;
@@ -423,21 +503,21 @@ void func_801AE244(void) {
 
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = next) {
         next = n->prev;
-        if (n->unk164 == D_802902D8 || n->unk164 == D_8029F978 ||
+        if (n->body.unk15C == D_802902D8 || n->body.unk15C == D_8029F978 ||
             D_801E7531 == 0x1C) {
             func_801A8EF8(n);
         }
     }
 }
 
-void func_801AE2E8(s16 arg0, f32 *arg1, u8 *arg2) {
-    Obj *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
+void func_801AE2E8(s16 arg0, Vec3 *arg1, u8 *arg2) {
+    Body *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {
         p->unk11C = 0xF;
         p->unk11A = 0xF;
         p->flags = p->flags | 1;
-        p->unk034[1] = p->unk034[1] - D_8010B544;
+        p->pos.y = p->pos.y - D_8010B544;
     }
 }
 
