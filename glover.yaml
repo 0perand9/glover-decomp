@@ -362,11 +362,144 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+      # libaudio's env.c (the ALEnvMixer filter), vram 0x801C9300-0x801C9D00
+      # (ROM 0xCA300-0xCAD00), four functions. The object names itself:
+      # func_801C9300 and func_801C9920 both pass ("EX", "env.c", ...) to the
+      # assert handler at func_801CA030 -- the IRIX assert() macro quoting its
+      # own parameter name instead of stringifying it.
+      #
+      # .rodata run: 0x8010C480..0x8010C4F0. Head is the assert pair; then
+      # func_801C9300's 18-entry jump table at 0x8010C490 (every target is
+      # inside func_801C9300); then 1.0/0.5/0.5 at 0x8010C4D8/4E0/4E8 for
+      # func_801C9C20. Left in main_rdata2c2b for now -- the functions are
+      # still pragmas.
+      #
+      # Boundary evidence:
+      #  * Lower seam: the 4-byte nop pad ending at 0x801C9300, which is a
+      #    section start because functions in this region are only 4-aligned.
+      #  * Upper seam: func_801C9C20 ends flush on the 16-byte boundary
+      #    0x801C9D00 with no pad, so the padding oracle cannot see it. It is
+      #    settled by rodata alignment instead: 0x8010C4D8, which
+      #    func_801C9C20 needs, is 8-aligned but NOT 16-aligned, and every
+      #    rodata section start in this region is 16-aligned, so
+      #    func_801C9C20's constants cannot begin a section and it must be
+      #    inside this object. The next block, 0x8010C4F0, IS 16-aligned and
+      #    belongs to func_801C9D24, whose constants are a log2 table for
+      #    17/32..31/32 plus ln2, 2^30 and 65535.0 -- a software log/exp
+      #    helper, a different concern from envelope mixing.
+      #  * Reference closure holds all three ways. rodata: nothing outside
+      #    0x801C9300..0x801C9D00 references anything in
+      #    0x8010C480..0x8010C4F0, and these four functions reference no
+      #    rodata outside it. .data: D_801F45B0 (an s16 table read with lh)
+      #    is referenced from exactly three sites, 0x801C9354, 0x801C9A40 and
+      #    0x801C9AAC, all inside. .bss: not one reference from any of the
+      #    four. The only other datum touched is D_801F46D0, the libaudio
+      #    driver pointer, which is written by func_801CB190 and read from
+      #    seven objects -- a genuine extern, not private state.
+      # Neither the $Revision rcsid oracle nor the SN object-record oracle
+      # reaches this region.
+      # -O2: no $fp frame anywhere, arguments are copied into $s0-$s5 and
+      # $f20+ and held across calls, and delay slots carry real work.
+      - [0xCA300, c, env]
+      - [0xCAD00, asm, main1f1b]
+      # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
+      # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
+      # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at
+      # func_801CA030.
+      #
+      # .rodata run: 0x8010C5B0..0x8010C610. Head is the assert pair; then
+      # func_801CA844's 8-entry jump table at 0x8010C5C0 (every target is
+      # inside func_801CA844); then per-function constant pools --
+      # 0x8010C5E0/5E8 for func_801CA844, 0x8010C5F0 for func_801CAA34,
+      # 0x8010C5F8/600/608 for func_801CAFC8. cc1 pools constants per
+      # function, not per file, which is why 1.0 appears three times in this
+      # one run.
+      #
+      # Boundary evidence:
+      #  * Both seams are real pads: 4 bytes ending at 0x801CA480 below and
+      #    12 bytes at 0x801CB054 above, in a region where functions are only
+      #    4-aligned.
+      #  * Reference closure holds all three ways. rodata: the only functions
+      #    referencing anything in 0x8010C5B0..0x8010C610 are func_801CA480,
+      #    func_801CA844, func_801CAA34 and func_801CAFC8, all inside, and no
+      #    function inside references rodata outside it. .data: only
+      #    D_801F46D0, the shared libaudio driver pointer. .bss: not one
+      #    reference from any of the eight.
+      #  * One interior seam is *not* decidable from padding: func_801CA830
+      #    (5 instructions) starts flush on a 16-byte boundary. It is kept in
+      #    this TU because the rodata order is monotone in function order
+      #    across the whole run, because splitting there would orphan a
+      #    5-instruction function with no rodata of its own, and because
+      #    libaudio's reverb.c is publicly known to hold about this many
+      #    functions -- the filter's new/pull/param plus the buffer helpers.
+      #    Recorded here because it is the weakest claim in this carve.
+      # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
+      # delay slots filled.
+      - [0xCB480, c, reverb]
+      - [0xCC054, asm, main1f1c]
+      # libaudio's save.c: the ALSave filter's pull and param handlers, vram
+      # 0x801CB060-0x801CB188 (ROM 0xCC060-0xCC188). The object names itself:
+      # func_801CB060 passes ("EX", "save.c", 34) to the assert handler at
+      # func_801CA030 -- the IRIX assert() macro quoting its own parameter
+      # name. Its rodata run begins at ROM 0xD610 (vram 0x8010C610) and only
+      # 0x8010C610/0x8010C614 are referenced, from this function and nowhere
+      # else; the run is left in main_rdata2c2b because the four bytes at
+      # 0x8010C61C are uninitialised linker-buffer text ("lein"), not data
+      # this object emits.
+      # Boundaries: the 12-byte pad ending at 0x801CB060 below and the
+      # 8-byte pad at 0x801CB188 above, both landing on 16-byte boundaries
+      # where functions in this region are only 4-aligned.
+      # The two functions are one object, not two, even though func_801CB160
+      # starts flush on a 16-byte boundary with no pad between them:
+      # 0x801C86A4 loads both addresses into $a1/$a2 and passes them to one
+      # call, i.e. registers them together as one filter's pull and param
+      # handlers, and they are the only two users of the private struct's
+      # fields +0x00 (source) and +0x14 (output address) -- func_801CB060
+      # reads both, func_801CB160 writes them for params 1 and 6.
+      # -O2: no $fp frame, the five incoming arguments are copied into
+      # $s0-$s5 and held across the indirect call to the source filter, and
+      # delay slots carry real work.
+      - [0xCC060, c, save]
+      - [0xCC188, asm, main1f2]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
       # 0x801CB2D0, 13 instructions.
       - [0xCC2D0, c, copy]
       - [0xCC304, asm, main_after]
+      # libaudio's synthesizer.c (the ALSynth), vram 0x801CB310-0x801CB9A8
+      # (ROM 0xCC310-0xCC9A8), ten functions. The object names itself:
+      # func_801CB8F8 passes ("EX", "synthesizer.c", ...) to the assert
+      # handler at func_801CA030.
+      #
+      # .rodata run: 0x8010C620..0x8010C660. Three per-function pools in
+      # function order -- 1e6/0.5 at 0x8010C620 for func_801CB864, the same
+      # pair again at 0x8010C630 for func_801CB8AC, and the assert pair at
+      # 0x8010C640 for func_801CB8F8, followed by zero padding up to
+      # sprite.c's run at 0x8010C660. The duplicated 1e6/0.5 pair is direct
+      # evidence that cc1 pools constants per function rather than per file.
+      #
+      # Boundary evidence:
+      #  * Both seams are real pads: 12 bytes ending at 0x801CB310 below
+      #    (0x801CB304, which splat calls a function, is that pad) and 8
+      #    bytes at 0x801CB9A8 above.
+      #  * Reference closure holds all three ways. rodata: only
+      #    func_801CB864, func_801CB8AC and func_801CB8F8 reference anything
+      #    in 0x8010C620..0x8010C660, all inside, and no function inside
+      #    references rodata outside it. .data: only D_801F46D0, the shared
+      #    libaudio driver pointer (written from func_801CB190 in the object
+      #    two seams below). .bss: not one reference from any of the ten.
+      #  * Two interior seams are *not* decidable from padding: func_801CB7D0
+      #    and func_801CB9A0 both start flush on 16-byte boundaries. They are
+      #    kept in this TU because every other start in the range is at a
+      #    non-16-aligned address and so is certainly interior, which chains
+      #    func_801CB824/864/8AC/8F8 to func_801CB7D0 and hence to the
+      #    assert that names the file; func_801CB9A0 (two instructions) is
+      #    kept on the same reasoning as reverb.c's func_801CA830. Recorded
+      #    here as the weakest claims in this carve.
+      # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
+      # delay slots filled.
+      - [0xCC310, c, synthesizer]
+      - [0xCC9A8, asm, main_after0b]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
@@ -411,11 +544,144 @@ segments:
       # its .s, but nothing emits them once it becomes C. Same rule as
       # main1b2 at 0x046674.
       - [0xCF2E4, asm, main_after1b]
+      # sp/sprawdma.c: one function, __osSpRawStartDma, vram
+      # 0x801CE790-0x801CE888 (ROM 0xCF790-0xCF888). Names itself three
+      # times over -- ("EX", "sprawdma.c", 58), (.., 59) and (.., 60) at
+      # 0x801CE7C0/7E4/808, one per argument-alignment assert. Its rodata run
+      # is ROM 0xD680..0xD6A0 (vram 0x8010C680): the assert pair plus one
+      # 8-byte float constant at 0x8010C690 (0x41F0000000000000 = 2^32),
+      # which nothing in this object references and which therefore belongs
+      # to a neighbouring run; only 0x8010C680/0x8010C684 are referenced,
+      # from this function and from nowhere else in the ROM.
+      # Boundaries in .text: above, the 8-byte pad at 0x801CE888. Below,
+      # func_801CE790 starts flush on a 16-byte boundary with no pad -- the
+      # preceding function (__osSpSetPc, 0x801CE760) ends exactly there. That
+      # seam is invisible to the padding oracle, and __osSpSetPc and
+      # __osSpSetStatus (0x801CE750) are excluded from this TU on the
+      # strength of __osSpDeviceBusy at 0x801CE730 being unambiguously its
+      # own object (8 bytes of pad on both sides) -- this library puts one
+      # accessor per object.
+      # Reference closure holds all three ways: rodata is the object's own
+      # assert pair only, no .data and no .bss reference at all, and the only
+      # outside calls are __osSpDeviceBusy and osVirtualToPhysical.
+      # -O2: no $fp frame, all four arguments copied into $s0-$s3 and held
+      # across four calls, delay slots filled (two annulled branches carry the
+      # SP_RD_LEN/SP_WR_LEN register setup).
+      - [0xCF790, c, sprawdma]
+      - [0xCF888, asm, main_after1b2]
       # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
       # 19 instructions. Takes a pointer param, calls into asm, and does a
       # read-modify-write on a struct field.
       - [0xCF8B0, c, flags]
       - [0xCF8FC, asm, main_after2]
+      # The N64 SDK's si/sirawread.c: one function, __osSiRawReadIo, vram
+      # 0x801CF410-0x801CF4A0 (ROM 0xD0410-0xD04A0). The object names itself:
+      # func_801CF410 passes ("EX", "sirawread.c", 51) and ("EX",
+      # "sirawread.c", 52) to the assert handler at func_801CA030, which is
+      # the IRIX assert() macro's __assert(expr, __FILE__, __LINE__) -- the
+      # macro quotes its own parameter name instead of stringifying it, so
+      # every asserting object in this part of .text leaves
+      # "EX\0\0<file>.c\0" at the head of its own rodata run. Here that run is
+      # ROM 0xD6A0..0xD6B0 (vram 0x8010C6A0), referenced only from this
+      # function.
+      #
+      # Boundary evidence:
+      #  * Alignment padding. Functions here are only 4-aligned, so a run of
+      #    nops padding up to a 16-byte boundary between two functions marks
+      #    a section (i.e. object) start. The pad below is the single nop at
+      #    0x801CF40C; above, func_801CF410 ends flush at 0x801CF4A0, which
+      #    is itself 16-aligned, and the 8-byte pad at 0x801CF4B8 closes the
+      #    *next* object.
+      #  * That upper seam is therefore one the padding oracle cannot see:
+      #    0x801CF4A0 holds __osSiDeviceBusy (func_801CF4A0), and whether it
+      #    is a separate object or the tail of this one is not decidable from
+      #    padding alone. Two arguments put it in its own object, which is
+      #    why it is excluded here. (a) Its SP-side twin __osSpDeviceBusy
+      #    (func_801CE730) *is* unambiguously its own object -- 8 bytes of pad
+      #    on both sides. (b) Counting all 74 function starts between
+      #    0x801CE2F0 and 0x801D2000: 43 are preceded by a pad, 13 sit at a
+      #    non-16-aligned address (so are certainly interior), and 18 are
+      #    16-aligned but unpadded. If every padded start is a section start
+      #    then there are about 43/0.75 = 57 sections, of which about 14
+      #    should land flush by chance -- so most of those 18 flush starts are
+      #    real section starts, and one function per object is the rule in
+      #    this library.
+      #  * Reference closure holds all three ways: the only rodata this
+      #    function touches is 0x8010C6A0/0x8010C6A4 (its own assert pair,
+      #    referenced from nowhere else in the ROM), and it touches no .data
+      #    and no .bss at all -- its only other operands are the immediate
+      #    0xA0000000 cache mapping and the SI register block.
+      # Neither the $Revision rcsid oracle nor the SN object-record oracle
+      # reaches this region (last stamp is #50 at ROM 0xCF40, and there is no
+      # SN record between 0x801BB710 and 0x801D3B38).
+      # -O2: no $fp frame, both incoming arguments are copied straight into
+      # $s0/$s1 and held across two calls, and the branch delay slots carry
+      # real work (the $ra spill, and the -1 return value).
+      - [0xD0410, c, sirawread]
+      - [0xD04A0, asm, main_after2b]
+      # si/sirawwrite.c: one function, __osSiRawWriteIo, vram
+      # 0x801CF4C0-0x801CF52C (ROM 0xD04C0-0xD052C). Names itself via
+      # ("EX", "sirawwrite.c", 52) at 0x801CF4E0; its rodata run is ROM
+      # 0xD6B0..0xD6C4 (vram 0x8010C6B0), 17 bytes, referenced from nowhere
+      # else in the ROM. The 12 bytes from 0xD6C4 to 0xD6D0 are *not* part
+      # of it -- they hold the uninitialised text "_p__winminor" left in the
+      # linker's own buffer, the rodata analogue of the SN object records
+      # that mark seams in .text lower down. That garbage is inter-section
+      # padding, which is what independently confirms 0x8010C6B0 and
+      # 0x8010C6D0 as rodata section starts here.
+      # Boundaries in .text: the 8-byte pad ending at 0x801CF4C0 below and
+      # the 4-byte pad at 0x801CF52C above, both landing on 16-byte
+      # boundaries in a region where functions are only 4-aligned.
+      # Reference closure holds all three ways: the only rodata is the
+      # object's own assert pair, and there is no .data or .bss reference at
+      # all -- only the SI register block and the 0xA0000000 cache mapping.
+      # -O2: no $fp frame, both arguments live in $s0/$s1 across the calls,
+      # delay slots filled (including an annulled bnel carrying the -1
+      # return).
+      - [0xD04C0, c, sirawwrite]
+      - [0xD052C, asm, main_after2c]
+      # si/sirawdma.c: one function, __osSiRawStartDma, vram
+      # 0x801CF710-0x801CF7C8 (ROM 0xD0710-0xD07C8). Names itself via
+      # ("EX", "sirawdma.c", 55) at 0x801CF730; rodata run ROM 0xD6D0..0xD6E0
+      # (vram 0x8010C6D0), sixteen bytes, both ends 16-aligned, referenced
+      # from nowhere else in the ROM.
+      # Boundaries in .text: the 4-byte pad ending at 0x801CF710 below and
+      # the 8-byte pad at 0x801CF7C8 above -- functions here are only
+      # 4-aligned, so both are section starts. Reference closure holds all
+      # three ways: rodata is just this object's assert pair, and there is no
+      # .data or .bss reference at all (only the SI register block and
+      # PIF_RAM's 0x1FC007C0). Its only outside calls are osWritebackDCache,
+      # osVirtualToPhysical, osInvalDCache and __osSiDeviceBusy.
+      # -O2: no $fp frame, direction and dramAddr held in $s1/$s0 across four
+      # calls, delay slots filled (two annulled branches carry the register
+      # setup for the SI_PIF_ADDR_{RD,WR}64B selection).
+      - [0xD0710, c, sirawdma]
+      - [0xD07C8, asm, main_after2d]
+      # pi/pirawread.c: one function, __osPiRawReadIo, vram
+      # 0x801D03E0-0x801D0474 (ROM 0xD13E0-0xD1474). Names itself via
+      # ("EX", "pirawread.c", 61) at 0x801D03FC; rodata run ROM
+      # 0xD6E0..0xD6EC (vram 0x8010C6E0), referenced from nowhere else.
+      # The jump table at 0x8010C6EC immediately after it is NOT this
+      # object's -- its seven entries all target 0x801D1644..0x801D1734,
+      # inside the object at 0x801D13E0, which is the next one in this
+      # region to emit any rodata at all.
+      # Boundaries in .text: below, func_801D03E0 starts flush at a 16-byte
+      # boundary with no pad (the preceding function is osEepromLongRead,
+      # a loop over __osSiRawStartDma-style 8-byte blocks, and is a
+      # different object); above, the 12-byte pad at 0x801D0474. The lower
+      # seam is therefore one the padding oracle cannot see and is taken on
+      # the strength of the one-function-per-object rule established across
+      # this library plus the fact that the preceding function is plainly
+      # EEPROM code, not PI raw access.
+      # Reference closure holds all three ways: rodata is just the assert
+      # pair; the only absolute address touched outside the PI register block
+      # is osRomBase at 0x80000308, which is boot-area OS state and not a
+      # .data or .bss symbol of ours.
+      # -O2: no $fp frame, devAddr and data held in $s1/$s0 across the assert
+      # call, and the PI_STATUS busy-wait is the unrolled form gcc produces
+      # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
+      - [0xD13E0, c, pirawread]
+      - [0xD1474, asm, main_after2e]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.
