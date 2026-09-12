@@ -89,6 +89,42 @@ def main():
     print(f"{args.symbol}  vram 0x{vram:08X}  rom 0x{start:06X}-0x{end:06X} "
           f"({(end - start) // 4} instructions)\n")
 
+    # This tool compares base[off] against built[off] at the SAME rom offset,
+    # so it is only meaningful when nothing earlier in the ROM has moved. If
+    # something has, every address is wrong and every instruction "differs" --
+    # it once reported 127/127 differing for a function that was actually
+    # 103/127. Detect that and say so, instead of printing 127 lines of noise.
+    first = next((i for i in range(min(len(base), len(built)))
+                  if base[i] != built[i]), None)
+    if first is not None and first < start:
+        # Try to locate where this function actually landed, so the report
+        # names the shift rather than just its existence.
+        probe = base[start:start + 16]
+        delta = None
+        if len(probe) == 16:
+            for d in range(-0x400, 0x401, 4):
+                o = start + d
+                if 0 <= o and built[o:o + 16] == probe:
+                    delta = d
+                    break
+        print(f"{RED}THE ROM HAS SHIFTED{OFF}  base and built first differ at "
+              f"rom 0x{first:06X}, which is before this function at "
+              f"0x{start:06X}.")
+        if delta:
+            print(f"  This function's prologue is at offset {delta:+d} in the "
+                  f"built ROM, so every address below is misaligned by that.")
+        else:
+            print("  This function's prologue was not found within +-0x400, so "
+                  "either it changed too or the shift is larger.")
+        print("  The comparison below is MEANINGLESS until the shift is fixed. "
+              "A shift is")
+        print("  usually a .rodata size change -- a trailing alignment pad that "
+              "cc1 +")
+        print("  fixup_asm.py do not reproduce -- and because these segments "
+              "are laid out")
+        print("  data -> text -> data, a few rodata bytes move .text too. Fix "
+              "that first.\n")
+
     bad = 0
     for off in range(start, min(end, len(base)), 4):
         wb = struct.unpack(">I", base[off:off + 4])[0]
