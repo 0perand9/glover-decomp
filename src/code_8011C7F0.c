@@ -189,12 +189,6 @@ extern s16 D_801EAB24;
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 extern s32 D_80297BEC;
-/* `lb` at this object's reference. Across the ROM the symbol is reached by
- * lb, lbu and sb, which one s8 explains on its own -- force_to_mode rewrites
- * the sign-extend to a zero-extend wherever only the low bits survive -- so
- * there is no u8 alias to invent. */
-extern s8 D_801E7533;
-
 /* 0x18-byte records with a signed low/high pair at +0 and +2. Only the two
  * bounds are reached from this object; the base address is spelled at the
  * first member because %lo(sym) and %lo(base + k) assemble identically, so
@@ -351,14 +345,74 @@ void func_801779F0(void);
 extern s16 D_8028FBF8;
 extern s32 D_802901E0;
 
-/* The current level/stage index. `lb` at every reference, and already
- * declared s8 in code_80139D70.c and code_8019A990.c, which compare it
- * against 0x2E and 0x2F. */
-extern s8 D_801E7530;
-extern s8 D_801E7531;
+/* The 0x60-byte per-something record src/code_8014A5C0.c recovered as
+ * `Sub D_801E7530[]`, at its offsets; unk02 and unk03 are named inside the
+ * pad02[0xA] that file left, and the s32 pad14 that keeps the struct's
+ * alignment at 4 is preserved. The four level bytes this object reads are
+ * unk00..unk03 of element 0.
+ *
+ * This file used to declare them as four bare `extern s8`, which matched
+ * everywhere here because cse folds each chain to a single `lb` -- no
+ * reference is emitted more than once per block, so the member/scalar
+ * distinction is invisible. func_8012801C is the function that discriminates:
+ * it reloads the byte and re-does the index arithmetic after every store into
+ * D_801E6790[], which only a MEM_IN_STRUCT_P reference does.
+ * sched.c's true_dependence exempts a load that is
+ * `!MEM_IN_STRUCT_P && !rtx_addr_varies_p` from a varying struct store, so a
+ * bare s8 survives the stores and gets cse'd -- 167/168 and the wrong
+ * addressing. Declaring it as the member the sibling already uses is both the
+ * consistent and the correct reading; a one-element `extern s8 x[]` would be
+ * the forbidden aliasing flip and was rejected. */
+typedef struct Sub {
+    /* 0x00 */ s8  unk00;
+    /* 0x01 */ s8  unk01;
+    /* 0x02 */ s8  unk02;
+    /* 0x03 */ s8  unk03;
+    /* 0x04 */ u8  pad04[8];
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ s16 unk0E;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  pad11[3];
+    /* 0x14 */ s32 pad14[0x12];
+    /* 0x5C */ s16 unk5C;
+    /* 0x5E */ s16 unk5E;
+} Sub; /* 0x60 */
+
+extern Sub D_801E7530[];
+
+/* Per-level best time: a 6-byte record, the time at +0 and three entered
+ * initials plus a NUL at +2. From the DATA, not codegen -- main_data.data.s
+ * at 0x801E6790 holds thirty-two such records over the 0xC0 bytes
+ * src/code_80132940.c checksums and EEPROM-writes as `extern u8
+ * D_801E6790[]`. Not a contradiction: that file only hands the symbol over as
+ * a length-counted blob, where both spellings are identical. */
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+
+extern LevelBest D_801E6790[];
+extern u8  D_801E7584;
+extern f32 D_801F94CC;
+
+/* Two adjacent word pairs. The AGGREGATE reference is proved and the shape is
+ * not: as bare `extern s32` (the spelling src/code_80182090.c and
+ * src/code_80132940.c use) the same true_dependence clause lets sched1 hoist
+ * the second word's load above the store into D_801EAA44[i].unk04 and
+ * func_8012801C reads 167/168; with both as aggregates it is 168/168.
+ * %lo(sym+4) and %lo(sym_plus_4) assemble identically, so array-of-two versus
+ * two members cannot be told apart -- the array reading is supported, not
+ * proved, by func_8011F9F4 in this same object passing &D_80290188 with a
+ * byte count. src/code_80132940.c carries the scalar spelling byte-exactly,
+ * so this is a per-TU divergence like the D_801FA9A8 one above. */
+extern s32 D_80290188[];
+extern s32 D_80299394[];
+
+void func_801335A8(s32 arg0);
+void func_80132C04(void);
 
 /* Takes the level index as an ordinary int: the two callers below both load
- * D_801E7531 with a sign-extending `lb` and pass it with no mask, so the
+ * the byte with a sign-extending `lb` and pass it with no mask, so the
  * parameter cannot be narrower than the sign-extended value. */
 void func_8011FF40(s32 level);
 
@@ -448,7 +502,7 @@ void func_8011C8F4(s32 level) {
             p->unk14 &= 0xFFFDFFFF;
         }
     }
-    if (D_801E7531 != 0x28) {
+    if (D_801E7530[0].unk01 != 0x28) {
         func_80133998(D_802902D8, 0x2A, 1, 0, 0);
     }
     func_80133998(D_8029F978, 0x2A, 1, 0, 0);
@@ -613,7 +667,7 @@ void func_8011FF08(ObjB *node) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
 
 void func_80121FCC(void) {
-    func_8011FF40(D_801E7531);
+    func_8011FF40(D_801E7530[0].unk01);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80121FF4.s")
@@ -621,7 +675,7 @@ void func_80121FCC(void) {
 /* Byte-for-byte the same body as func_80121FCC above; two distinct entry
  * points onto the same one-line call exist in the ROM. */
 void func_80122D68(void) {
-    func_8011FF40(D_801E7531);
+    func_8011FF40(D_801E7530[0].unk01);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80122D90.s")
@@ -677,7 +731,7 @@ s32 func_80124F2C(s8 level) {
         return 5;
     }
     if (level == 0x2A) {
-        return D_801E7533;
+        return D_801E7530[0].unk03;
     }
     return (level < 0x2E) ? 6 : 7;
 }
@@ -696,18 +750,18 @@ s32 func_80124F2C(s8 level) {
 s32 func_80124FF8(void) {
     s32 ret;
 
-    if (D_801E7530 == 1) {
+    if (D_801E7530[0].unk00 == 1) {
         ret = 0;
-    } else if (D_801E7530 == 2) {
+    } else if (D_801E7530[0].unk00 == 2) {
         ret = 0;
-    } else if (D_801E7530 == 3) {
+    } else if (D_801E7530[0].unk00 == 3) {
         ret = 0;
-    } else if (D_801E7530 == 7) {
+    } else if (D_801E7530[0].unk00 == 7) {
         ret = 0;
-    } else if (D_801E7530 == 11) {
+    } else if (D_801E7530[0].unk00 == 11) {
         ret = 0;
     } else {
-        ret = D_801E7530 != 13;
+        ret = D_801E7530[0].unk00 != 13;
     }
     return ret;
 }
@@ -729,7 +783,37 @@ s32 func_80124FF8(void) {
  * which always 8-aligns its own. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012643C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012801C.s")
+/* End-of-level bookkeeping: beat the level's best time if the run counts,
+ * mark the level (and its no-death variant) complete in the save slot, then
+ * roll the run counters and commit. */
+s32 func_8012801C(void) {
+    s32 ret;
+
+    ret = 0;
+    if (D_801F94CC < D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score) {
+        if (D_801E7584 & 2) {
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score = D_801F94CC;
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[0] = D_801FA9A8[0];
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[1] = D_801FA9A8[1];
+            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[2] = D_801FA9A8[2];
+        }
+    }
+    if (D_801E7584 & 2) {
+        D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
+        if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
+            D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
+            ret = 1;
+        }
+    }
+    D_80299394[0] = D_80299394[1];
+    D_80299394[1] = 0;
+    D_801EAA44[D_801EAB24].unk0C = D_80290188[0] + D_80290188[1] * 10;
+    func_801335A8(ret);
+    func_80132C04();
+    func_80132B5C();
+    func_80132DA8();
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801282BC.s")
 
@@ -749,7 +833,7 @@ s32 func_80128D34(void) {
     if (D_80297BEC & 0x2000000) {
         ret = 1;
     } else if (D_801EAA44[D_801EAB24].unk11 != 0) {
-        shift = (D_801E7533 - 1) * 5;
+        shift = (D_801E7530[0].unk03 - 1) * 5;
         if ((D_801EAA44[D_801EAB24].unk04 >> (shift + 4)) & 1) {
             ret = 1;
         } else if (((D_801EAA44[D_801EAB24].unk08 >> shift) & 1) &&
@@ -773,8 +857,8 @@ s32 func_80128D34(void) {
 s32 func_80128F0C(void) {
     s32 ret = 0;
 
-    if (D_801E7531 == 0xE || D_801E7531 == 0x13 || D_801E7531 == 0x18 ||
-        D_801E7531 == 0x1D || D_801E7531 == 0x22 || D_801E7531 == 0x29) {
+    if (D_801E7530[0].unk01 == 0xE || D_801E7530[0].unk01 == 0x13 || D_801E7530[0].unk01 == 0x18 ||
+        D_801E7530[0].unk01 == 0x1D || D_801E7530[0].unk01 == 0x22 || D_801E7530[0].unk01 == 0x29) {
         ret = 1;
     }
     return ret;
