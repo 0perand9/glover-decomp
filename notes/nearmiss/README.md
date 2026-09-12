@@ -25,7 +25,6 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
-| `func_801C984C` | `env.c` | 1/53 | **50/53** | 3 | -1 | AS_OPT=-O2 |
 | `func_801CB5DC` | `synthesizer.c` | 102/108 | **104/108** | 4 | exact | AS_OPT=-O2 |
 | `func_8014E9F4` | `code_8014A5C0.c` | 97/206 | **196/206** | 10 | exact | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
@@ -39,7 +38,6 @@ score is only a lower bound.
 
 ## What is left on each, where it is known
 
-- **`func_801C984C`** — ROM keeps a second copy of the mixer pointer in $v1 for exactly one store; 4 spellings and 6 flag combinations recorded
 - **`func_801CB5DC`** — the six words are a permutation of three prologue argument copies -- a sched1 tie-break, same class as func_80142A10
 - **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. NOT mostly the declaration -- fix the slot first
 - **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
@@ -48,6 +46,19 @@ score is only a lower bound.
 - **`func_801835F4`** — four address-hoist sites left; two closed. Site 5's last word is a bnez delay slot reorg declines because the fall-through's first insn is may_trap_p
 
 ## Closed — do not attempt
+
+- **`func_801C984C`** 53/53, byte-exact and merged. The ROM's second copy of
+  the mixer pointer is the libaudio two-view idiom: the object reaches
+  `filter` both as the generic `ALFilter *` header and as the concrete
+  `ALEnvMixer *`. cse canonicalises every reference along the dispatch path
+  onto the ALFilter view, which coalesces with the incoming `$a0`, so the
+  ALEnvMixer view keeps its own pseudo at exactly one site — the
+  `e->last = param` store after the if/else merge `CODE_LABEL`, which cse's
+  path from the entry block cannot reach. That pseudo takes `$v1` and its
+  entry copy is what reorg drops into the first dispatch branch's delay slot.
+  Verified in the `.cse2` dump: 12 references on the ALFilter pseudo, 2 on the
+  ALEnvMixer one. The `source`-local variant recorded earlier fails because it
+  wins `$a0` away from the parameter; two *views of the same object* do not.
 
 - **`func_801CAF2C`** 39/39, byte-exact and merged. The non-fold of
   `ptr += 3` into the return move is **not** a second use of the pointer: it
