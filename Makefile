@@ -195,6 +195,21 @@ build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
 build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The two -O0 objects of the carved `main` blob. Measured, not inferred: 28 of
+# code_80132940's functions and 3 of code_8012C2B0's build a real frame with
+# "addu $fp, $sp, $zero" and spill their incoming arguments to it, while every
+# neighbouring object on both sides has no $fp frame anywhere. See
+# notes/MAIN_CARVE.md and each file's header. Assembler stays at -O1 so gas
+# neither fills the -O0 delay slots nor swaps branches.
+build/src/code_80132940.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012C2B0.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's
+# epilogue is "addiu $sp / jr $ra / nop" in the ROM, i.e. the delay slot is
+# left empty, and gas -O2 fills it. Measured, not assumed -- the same C is
+# 42/45 at gas -O2 and 45/45 at gas -O1.
+build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # -O2, verified rather than inferred from the neighbours: the 33 functions
 # below 0x801425D0 all build an $fp frame and spill their arguments, and not
 # one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They

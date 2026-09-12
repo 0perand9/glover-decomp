@@ -662,3 +662,34 @@ sinf = 0x801C6000; // gu/sinf.c -- has the small-argument exit cos cannot have
 // return it for a NaN argument, so it has to carry its real name for the two
 // .c files to reference it.
 __libm_qnan_f = 0x8010C270;
+
+// Function extents splat cannot infer in the two -O0 objects of the carved
+// `main` blob. At -O0 gcc gives a loop its own epilogue block and reaches it
+// with an unconditional `j`, so the last thing before the epilogue is a `j`
+// plus its delay slot rather than `jr $ra`. spimdisasm reads that as the end
+// of a function and starts a new one, which turns one function into two to
+// six. Every address merged below was checked: none is a jal target, none is
+// the target of a function pointer, and each is preceded by a `j` and its
+// delay slot, never by `jr $ra`.
+//
+// code_8012C2B0: merges 0x8012C318 into func_8012C2B0, and 0x8012C420,
+// 0x8012C428, 0x8012C5A8, 0x8012C5B0, 0x8012C5C0 into func_8012C3BC.
+func_8012C2B0 = 0x8012C2B0; // type:func size:0x7C
+func_8012C3BC = 0x8012C3BC; // type:func size:0x224
+// code_80132940: fifteen epilogue blocks, twelve of them the tail of an
+// identically shaped setter.
+func_80132990 = 0x80132990; // type:func size:0xA0
+func_80132A30 = 0x80132A30; // type:func size:0x6C
+func_80132A9C = 0x80132A9C; // type:func size:0x6C
+func_80132B08 = 0x80132B08; // type:func size:0x54
+func_80132B5C = 0x80132B5C; // type:func size:0x54
+func_80132BB0 = 0x80132BB0; // type:func size:0x54
+func_80132C04 = 0x80132C04; // type:func size:0x54
+func_80132C58 = 0x80132C58; // type:func size:0x54
+func_80132CAC = 0x80132CAC; // type:func size:0x54
+func_80132D00 = 0x80132D00; // type:func size:0x54
+func_80132D54 = 0x80132D54; // type:func size:0x54
+func_80132DA8 = 0x80132DA8; // type:func size:0x54
+func_80132DFC = 0x80132DFC; // type:func size:0x1F8
+func_801333D0 = 0x801333D0; // type:func size:0x120
+func_801336E8 = 0x801336E8; // type:func size:0x218
