@@ -293,6 +293,39 @@ scheduling. **Five functions were closed this way after blind spelling
 searches had failed, one of them after 38 attempts.** This is the most
 valuable section of `tools/MATCHING_GUIDE.md`; read it before writing C.
 
+## The `main` blob is carved — read `notes/MAIN_CARVE.md`
+
+`main` (vram 0x8010C920-0x80139D70, 185 KB, 14.9% of the code budget) had no
+translation unit at all. **Twelve are now carved**, each closing exactly one
+rcsid rodata run, all twelve boundaries proof-class under
+`check_boundaries.py` (11 FILL, 1 PAD — no FLUSH bets). Three of them are
+worked: `code_8012C2B0` COMPLETE (3/3, an LZSS decompressor),
+`code_80132940` COMPLETE (28/28, the EEPROM save layer), `code_801326F0` 1/2.
+
+The method generalises to `main1d` and `main1f` and is written up in
+`notes/MAIN_CARVE.md`. Three things from it belong here:
+
+- **The rcsid runs partition the text, so you can count the objects.** Mapping
+  every `%hi`/`%lo` in `.text` 0x8010C920-0x801BBA00 back to its run gives a
+  monotone map; runs 1-17 land inside `main`, so `main` is 17 objects, and each
+  boundary is pinned to a 0x40-0x3D0 byte window *before* any fill is looked
+  at. That is what makes the fill oracle decisive rather than suggestive.
+  **Parse the ROM, not `asm/*.s`** — spimdisasm bails to `.word` at every fill
+  blob and swallows the next function, which silently loses whole runs.
+- **Jump tables are emitted BEFORE the rcsid pair.** `func_8010D170`'s switch
+  table is at 0x80100040, below stamp 1 at 0x80100070. So for an object with a
+  `switch`, the run's head is further back than `pair - 0xC`. Dumping
+  `pair - 0xC` for all 18 runs in the first region: zeros twice, PE debris five
+  times, and otherwise the *lower* object's own float literals. **Cut at the
+  pair.**
+- **`find_boundaries.py` has two false positives, one cause:** its instruction
+  validator rejects COP0 register moves, so 0x8010D9C0 (`mfc0 $v0,$12` + `jr
+  $ra` + `nop`, a leaf `func_8010C920` calls) and 0x8011C780 (`mtc0 $t0,$4` +
+  `break 0`, inside the RSP boot microcode) both read as fill. A measured patch
+  is proposed in the notes and deliberately not applied. It also *misses*
+  0x80112830, whose one-word fill is a syntactically valid `j` to an address
+  outside the ROM.
+
 ## Do these next, in this order
 
 Four agents are in flight as of this update: the parser near-miss

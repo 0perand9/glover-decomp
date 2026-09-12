@@ -200,23 +200,85 @@ optimisation level cannot be the same translation unit. This is the strongest
 tiebreaker `HANDOFF.md` lists and it happens to land on the two objects whose
 runs carry no literals, i.e. the two cheapest places to start matching.
 
-## Where to start matching
+## splat mis-splits every -O0 function that contains a loop
 
-In order of cheapness:
+At `-O0` gcc gives each loop its own epilogue block and reaches it with an
+unconditional `j`, so the last instruction before the epilogue is a `j` plus
+its delay slot rather than `jr $ra`. spimdisasm reads that as the end of a
+function and opens a new one. In `code_80132940` that turned 28 functions into
+43 symbols and in `code_8012C2B0` 3 into 9. **A pragma for an epilogue block
+cannot be decompiled**, so this has to be fixed before the file is workable:
+declare the real extent as `func_ADDR = 0xADDR; // type:func size:0xNN` in
+`symbol_addrs.txt` and delete the fragment's pragma from the `.c` by hand
+(splat will not rewrite an existing `.c`, so a stale pragma becomes a missing
+`.s` and a build failure).
 
-1. **`code_80132940`** — `-O0`, 43 functions in 0xFC0 bytes, no rodata
-   literals at all. Twelve of them are 21-line `$fp`-frame functions and
-   twelve more are 10-line leaves, almost certainly a getter/setter pair per
-   field. `-O0` codegen is near-mechanical.
-2. **`code_8012C2B0`** — `-O0`, 9 functions, no rodata literals.
-   `func_8012C2B0` is called from 0x8010E128 and 0x8010E1E4 as
-   `f(ptr, 0, 0x25800)`, which is a `bzero`/`memset` shape.
-3. **`code_801326F0`** — `-O2`, two functions, no rodata literals, 0x250
-   bytes.
+Three tests identify a fragment, and all three should agree:
 
-Everything above those needs its rodata run claimed first. The runs are all
-16-aligned at the pair, so cutting `main_rdata` at the pair (the convention
-`TU_MAP` settles on) is safe for every one of them; remember that the
-unreferenced pair needs a hand-written `D_<pair>` pragma at the top of the
+* its address is not the target of any `jal` anywhere in the ROM;
+* it is not the value of any word that could be a function pointer;
+* the two words before it are a `j` and its delay slot, never `jr $ra`.
+
+Sixteen of the twenty-one merged here begin with `addu $sp, $fp, $zero`, which
+restores `$sp` from the frame pointer and cannot be anything but an epilogue.
+**"Not called" alone is not enough**: six addresses the same heuristic flagged
+(0x80116F4C, 0x80118FA4, 0x8011DF60, 0x8011FD64, 0x801282BC, 0x8012D3D4) are
+each preceded by `jr $ra` + delay slot, so they are real functions that simply
+have no reaching `jal`.
+
+## What has been decompiled, and the codegen facts it cost
+
+| object | state |
+|---|---|
+| `code_8012C2B0` | **COMPLETE**, 3/3 |
+| `code_80132940` | **COMPLETE**, 28/28 |
+| `code_801326F0` | 1/2 (`func_80132880`) |
+| the other nine | boundary only |
+
+Four facts worth carrying to the rest of the blob, each with the measurement
+that establishes it:
+
+1. **`x * 2^n` and `x << n` are different code when `x` is a short.**
+   `func_8012C3BC`'s window offset is `0x1000 - ((len & 0xF0) * 16 + *src++)`
+   and is 135/135; written `<< 4` it is 133/135, and so is
+   `(s16)(len & 0xF0) << 4`. The two words are the `sll 16` / `sra 16` pair
+   that widens the AND result from s16 to int. gcc 2.7's `build_binary_op`
+   handles `LSHIFT_EXPR` with `result_type = type0` and `converted = 1`, so a
+   shift stays in HImode and needs no extension, while `MULT_EXPR` takes the
+   usual arithmetic conversions and emits one. **So: a sign-extension sitting
+   between a halfword mask and its scale means the source multiplied.**
+
+2. **An assignment used as a value does not reload.** `if ((len = *src++) == 0)`
+   emits `addu` / `sh` / `sll` / `sra` — the stored value sign-extended in
+   place. Two statements emit `sh` then `lh`. Worth 6 words in
+   `func_8012C3BC`.
+
+3. **Comparison signedness follows the variable's own type.** `s16 i; i < 5`
+   gives `lh` + `slti`; `u8 i; i < 6` gives `lbu` + `sltiu`. The load width
+   already fixes the variable to a halfword or a byte, so the `slti`/`sltiu`
+   split reads straight off the declaration. These two cases do **not**
+   discriminate between unsigned-preserving promotion in this cc1 and a range
+   deduction, and no claim is made about which it is.
+
+4. **`cc1 -O2` does not imply `as -O2`.** `code_801326F0` is `-O2` and needs
+   the assembler at `-O1`: `func_80132880`'s epilogue is
+   `addiu $sp / jr $ra / nop` in the ROM, the delay slot deliberately empty,
+   and gas `-O2` fills it — 42/45. The same C at gas `-O1` is 45/45. Check the
+   epilogue's slot before assuming the pair.
+
+## Where to start matching next
+
+1. **`code_801326F0`**'s remaining `func_801326F0` (0x190) — a long run of
+   global initialisations, `-O2`, no rodata. Tedious but mechanical.
+2. **`code_8012ACC0`** (10 functions, 0x15F0) and **`code_80110520`**
+   (5 functions, 0x2310) are the smallest of the nine untouched objects.
+3. **`code_8011C7F0`** is the big one: 48 functions, 0xE4D0.
+
+Everything except `code_8012C2B0`, `code_801326F0` and `code_80132940` needs
+its rodata run claimed before a function that uses a literal can match — those
+three own runs with no literals at all, which is why they went first. The runs
+are all 16-aligned at the pair, so cutting `main_rdata` at the pair (the
+convention `TU_MAP` settles on) is safe for every one of them; remember that
+the unreferenced pair needs a hand-written `D_<pair>` pragma at the top of the
 `.c` *before* the split that generates it, or every literal in the run lands
 0x24 bytes early.
