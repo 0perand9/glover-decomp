@@ -421,6 +421,40 @@ running before acting on it.
 out ready to run in `notes/TU_BOUNDARY_PLANS.md`; it does not touch
 `func_8014B110`, which stays in the lower object.
 
+## Boundaries are now machine-checked: `tools/check_boundaries.py`
+
+Every object start declared in `glover.yaml` is a hand-entered claim, and a
+wrong one does not fail the build — it makes a function's correct spelling
+impossible. The checker turns each claim into a verdict against the ROM:
+
+    PAD        zero words immediately before a 16-aligned start -- proof
+    FLUSH      16-aligned but preceded by code -- about a 78% bet
+    UNALIGNED  not 16-aligned, so it cannot be an object start at all
+
+Current state: **36 pad-proved, 12 flush bets, 3 unaligned.** Run it after any
+segment change.
+
+It deliberately does **not** check rodata heads (decided by the stamp and
+ordering oracles, not by code padding) or `main*` continuation segments, which
+legitimately resume mid-line where a carved object ended. Flagging those made
+it report 22 false positives, and a check people learn to ignore is worse than
+no check.
+
+### The three it condemns
+
+- **`code_8014FE88`** (8 mod 16) — already suspected. The audit put run 25's
+  object at `0x80150110` and called `0x8014F510` spurious; the alignment
+  oracle now condemns this head independently.
+- **`code_8015B524`** (4 mod 16) — its *upper* boundary was fixed when
+  `code_8015C350` was split out, but its **head is still wrong**.
+- **`code_8017F25C`** (12 mod 16) — **new**, not previously suspected.
+
+None is urgent: all three verify byte-for-byte, because a mis-declared head
+still partitions the same bytes in the same order. They matter the moment
+someone needs rodata ownership or an inlining argument in those files, which
+is exactly when a wrong boundary makes the right answer unreachable.
+
+
 ## Known carving errors, found by applying the rules backwards
 
 ### `code_80181A40` spans two source files — FIXED
