@@ -86,7 +86,7 @@ typedef struct ALLowPass {
 /* osVirtualToPhysical. */
 extern void *func_801C7D90(void *);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CA480.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CA480.s")
 
 /* Param handler. The only parameter this filter takes is its upstream
  * filter; everything else is ignored and the return is always 0. */
@@ -99,13 +99,13 @@ s32 func_801CA830(ALFilter *f, s32 paramID, void *param) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CA844.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CA844.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CAA34.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CAA34.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CAC4C.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CAC4C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CADBC.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CADBC.s")
 
 /* Emit the three-packet sequence that runs the reverb's one-pole low-pass
  * filter in place over `count` samples at DMEM address `dmem`, and return the
@@ -123,4 +123,4 @@ Acmd *func_801CAF2C(ALLowPass *lp, s32 dmem, s32 count, Acmd *p) {
     return ptr;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/reverb/func_801CAFC8.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/func_801CAFC8.s")

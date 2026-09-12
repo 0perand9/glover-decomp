@@ -39,7 +39,7 @@ typedef struct ALEnvMixer {
     /* 0x48 */ s32      unk48;
 } ALEnvMixer;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/env/func_801C9300.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/env/func_801C9300.s")
 
 /* Param handler. Case 1 rebinds the upstream filter; case 3 appends a
  * parameter update to the pending list; cases 4 and 9 latch state and then
@@ -94,6 +94,6 @@ s32 func_801C984C(void *filter, s32 paramID, void *param) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/env/func_801C9920.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/env/func_801C9920.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/env/func_801C9C20.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/env/func_801C9C20.s")

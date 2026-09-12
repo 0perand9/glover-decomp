@@ -73,4 +73,4 @@ s32 func_801CE790(s32 direction, void *spAddr, void *dramAddr, u32 size) {
  * the single padding byte at 0x8010C68F, where cc1's constant pool ends -- and
  * no separate rodata subsegment can emit that byte (see
  * linker_scripts/symbol_addrs.txt). */
-#pragma GLOBAL_ASM("asm/nonmatchings/sprawdma/D_8010C690.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libultra/io/sprawdma/D_8010C690.s")

@@ -53,4 +53,4 @@ s32 func_801CF4C0(u32 devAddr, u32 data) {
  * run: the ".align 2" spimdisasm writes ahead of D_8010C6C4 is also what
  * emits the three padding bytes, which no separate rodata subsegment can do
  * (see linker_scripts/symbol_addrs.txt). */
-#pragma GLOBAL_ASM("asm/nonmatchings/sirawwrite/D_8010C6C4.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libultra/io/sirawwrite/D_8010C6C4.s")

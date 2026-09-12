@@ -110,7 +110,7 @@ void func_801CC0F4(s32 left, s32 right, s32 top, s32 bottom) {
     D_802AD624 = bottom;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CC118.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libsprite/sprite/func_801CC118.s")
 
 /* Opens a sprite sequence in the caller's display list: resets the clipping
  * window to the whole screen and the saved-render-mode flags, then appends the
@@ -141,7 +141,7 @@ void func_801CD3C0(Gfx **glistp) {
     *glistp = dl;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/sprite/func_801CD578.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libsprite/sprite/func_801CD578.s")
 
 void func_801CE22C(Gfx **glistp) {
     Gfx *dl = *glistp;

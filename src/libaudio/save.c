@@ -37,7 +37,7 @@ typedef struct ALSave {
     /* 0x14 */ void    *dramout;
 } ALSave;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/save/func_801CB060.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/save/func_801CB060.s")
 
 /* Param handler. Only two of the filter parameters mean anything here: one
  * sets the upstream filter, the other the DRAM address the saved samples go

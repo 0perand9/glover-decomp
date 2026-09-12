@@ -104,7 +104,7 @@ void func_801CB7D0(ALSynth *drvr);
 extern s32 func_801CB8F8(ALSynth *drvr, ALPlayer **client);
 extern s32 func_801CB864(ALSynth *drvr, s32 time);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/synthesizer/func_801CB310.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synthesizer/func_801CB310.s")
 
 /* Build one audio frame's command list. Services every client whose next
  * event falls inside the frame, then walks the output filter over the frame
@@ -202,11 +202,11 @@ void func_801CB824(ALSynth *drvr, ALLink *node) {
     func_801CB1EC(node, &drvr->pAllocList);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/synthesizer/func_801CB864.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synthesizer/func_801CB864.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/synthesizer/func_801CB8AC.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synthesizer/func_801CB8AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/synthesizer/func_801CB8F8.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synthesizer/func_801CB8F8.s")
 
 /* Empty a list in place. */
 void func_801CB9A0(ALLink *head) {

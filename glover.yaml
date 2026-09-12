@@ -216,7 +216,7 @@ segments:
       # ahead of that 8-byte constant pair supplies the three padding bytes,
       # exactly as D_8010C690 does for sprawdma.c. The
       # `- [0xD670, rodata, main_rdata2c2b]` line then goes away.
-      - [0xD660, .rodata, sprite]
+      - [0xD660, .rodata, libsprite/sprite]
       # The four SI/SP/PI raw-access objects below own their own .rodata runs.
       # Each is a single function whose only rodata is the pair the IRIX
       # assert() macro bakes in -- the literal "EX" (the macro quotes its own
@@ -248,7 +248,7 @@ segments:
       # constant pair at 0xD690 is not this object's -- nothing in it refers to
       # them -- but its .align 3 is what supplies the one padding byte at
       # 0xD68F, so the pair rides along as an unreferenced blob.
-      - [0xD680, .rodata, sprawdma]
+      - [0xD680, .rodata, libultra/io/sprawdma]
       # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
       # bytes, so it reaches the next boundary on its own and needs no filler.
       - [0xD6A0, .rodata, libultra/io/sirawread]
@@ -257,7 +257,7 @@ segments:
       # uninitialised text ("_p__winminor") the original linker left in its
       # own buffer at 0xD6C4 -- the rodata analogue of the SN object records
       # that mark seams in .text lower down.
-      - [0xD6B0, .rodata, sirawwrite]
+      - [0xD6B0, .rodata, libultra/io/sirawwrite]
       # si/sirawdma.c's run, 0xD6D0..0xD6E0. NOT carved: its pool is 15 bytes
       # and the one padding byte at 0xD6DF can only be emitted by an .align
       # belonging to the next symbol, which is 0x8010C6E0 -- pirawread.c's own
@@ -268,7 +268,7 @@ segments:
       - [0xD6D0, rodata, main_rdata2c2c]
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
-      - [0xD6E0, .rodata, pirawread]
+      - [0xD6E0, .rodata, libultra/io/pirawread]
       - [0xD6F0, rodata, main_rdata2c2d]
       - [0xD918, rodata, main_rdata2b]
       - [0xD920, asm, main]
@@ -517,7 +517,7 @@ segments:
       # reaches this region.
       # -O2: no $fp frame anywhere, arguments are copied into $s0-$s5 and
       # $f20+ and held across calls, and delay slots carry real work.
-      - [0xCA300, c, env]
+      - [0xCA300, c, libaudio/env]
       - [0xCAD00, asm, main1f1b]
       # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
       # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
@@ -552,7 +552,7 @@ segments:
       #    Recorded here because it is the weakest claim in this carve.
       # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
       # delay slots filled.
-      - [0xCB480, c, reverb]
+      - [0xCB480, c, libaudio/reverb]
       - [0xCC054, asm, main1f1c]
       # libaudio's save.c: the ALSave filter's pull and param handlers, vram
       # 0x801CB060-0x801CB188 (ROM 0xCC060-0xCC188). The object names itself:
@@ -576,7 +576,7 @@ segments:
       # -O2: no $fp frame, the five incoming arguments are copied into
       # $s0-$s5 and held across the indirect call to the source filter, and
       # delay slots carry real work.
-      - [0xCC060, c, save]
+      - [0xCC060, c, libaudio/save]
       - [0xCC188, asm, main1f2]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
@@ -615,7 +615,7 @@ segments:
       #    here as the weakest claims in this carve.
       # -O2: no $fp frame, values held in $s0-$s7 and $f20+ across calls,
       # delay slots filled.
-      - [0xCC310, c, synthesizer]
+      - [0xCC310, c, libaudio/synthesizer]
       - [0xCC9A8, asm, main_after0b]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
@@ -653,7 +653,7 @@ segments:
       # register), incoming arguments are copied into $t5/$t8 rather than
       # spilled, values stay in $s0-$s7 and $f20-$f24 across the calls, and
       # delay slots carry real work.
-      - [0xCD0D0, c, sprite]
+      - [0xCD0D0, c, libsprite/sprite]
       # sprite.c's 12 bytes of .text alignment padding, which put the next
       # object on a 16-byte boundary. It has to live in an asm segment: the
       # linker script uses SUBALIGN(1) and adds no padding of its own, so
@@ -684,7 +684,7 @@ segments:
       # -O2: no $fp frame, all four arguments copied into $s0-$s3 and held
       # across four calls, delay slots filled (two annulled branches carry the
       # SP_RD_LEN/SP_WR_LEN register setup).
-      - [0xCF790, c, sprawdma]
+      - [0xCF790, c, libultra/io/sprawdma]
       - [0xCF888, asm, main_after1b2]
       # Second decompiled function: func_801CE8B0, ROM 0xCF8B0..0xCF8FC,
       # 19 instructions. Takes a pointer param, calls into asm, and does a
@@ -755,7 +755,7 @@ segments:
       # -O2: no $fp frame, both arguments live in $s0/$s1 across the calls,
       # delay slots filled (including an annulled bnel carrying the -1
       # return).
-      - [0xD04C0, c, sirawwrite]
+      - [0xD04C0, c, libultra/io/sirawwrite]
       - [0xD052C, asm, main_after2c]
       # si/sirawdma.c: one function, __osSiRawStartDma, vram
       # 0x801CF710-0x801CF7C8 (ROM 0xD0710-0xD07C8). Names itself via
@@ -772,7 +772,7 @@ segments:
       # -O2: no $fp frame, direction and dramAddr held in $s1/$s0 across four
       # calls, delay slots filled (two annulled branches carry the register
       # setup for the SI_PIF_ADDR_{RD,WR}64B selection).
-      - [0xD0710, c, sirawdma]
+      - [0xD0710, c, libultra/io/sirawdma]
       - [0xD07C8, asm, main_after2d]
       # pi/pirawread.c: one function, __osPiRawReadIo, vram
       # 0x801D03E0-0x801D0474 (ROM 0xD13E0-0xD1474). Names itself via
@@ -797,7 +797,7 @@ segments:
       # -O2: no $fp frame, devAddr and data held in $s1/$s0 across the assert
       # call, and the PI_STATUS busy-wait is the unrolled form gcc produces
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
-      - [0xD13E0, c, pirawread]
+      - [0xD13E0, c, libultra/io/pirawread]
       - [0xD1474, asm, main_after2e]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
