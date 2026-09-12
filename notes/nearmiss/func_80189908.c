@@ -1,10 +1,6 @@
 #include "common.h"
 
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
+typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
 
 typedef struct Node {
     /* 0x00 */ struct Node *next;
@@ -31,24 +27,29 @@ void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
 
 void func_80189908(Node *n) {
     Vec3 v;
+    f32 *u;
+    f32 t;
     f32 d;
     s32 i;
 
     n->uv[0] += n->unk18;
     n->uv[1] += n->unk1C;
     for (i = 0; i < 2; i++) {
+        u = &n->uv[i];
         d = func_801494CC(n->duv[i], n->uv[i]);
         if (0.0f < d) {
+            t = n->uv[i];
             if (d < n->unk54) {
-                n->uv[i] += d;
+                *u = t + d;
             } else {
-                n->uv[i] += n->unk54;
+                *u = t + n->unk54;
             }
         } else {
+            t = n->uv[i];
             if (d < -n->unk54) {
-                n->uv[i] -= n->unk54;
+                *u = t - n->unk54;
             } else {
-                n->uv[i] += d;
+                *u = t + d;
             }
         }
         n->uv[i] = func_801496C8(n->uv[i]);

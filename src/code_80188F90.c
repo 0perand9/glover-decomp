@@ -63,8 +63,26 @@ typedef struct Tint {
     /* 0x08 */ Colour tgt;
 } Tint;
 
+/* One slot of the 50-entry request table at 0x802989D0. */
+typedef struct Req {
+    /* 0x00 */ Vec3 pos;
+    /* 0x0C */ Vec3 dir;
+    /* 0x18 */ u8 unk18;
+    /* 0x19 */ u8 unk19;
+    /* 0x1A */ u8 unk1A;
+    /* 0x1B */ u8 unk1B;
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ s16 unk1E;
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ f32 unk24;
+} Req;
+
 extern List D_802988C8;
 extern List D_802991A8;
+
+extern Req D_802989D0[50];
+extern Vec3 D_8028F914;
+extern s16 D_801EC7DA;
 
 extern u8 D_8025D578[];
 
@@ -82,6 +100,8 @@ void func_80189908(Node *n);
 void func_80189A58(Node *n);
 void func_80149568(Vec3 *v);
 f32 func_801496C8(f32 v);
+void func_80149398(Vec3 *dst, Vec3 *a, f32 wa, Vec3 *b, f32 wb);
+f32 func_80148EBC(Vec3 *a, Vec3 *b);
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every
  * source file in this ROM emits. Nothing points at it, so splat cannot place

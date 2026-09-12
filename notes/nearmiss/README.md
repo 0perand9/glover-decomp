@@ -28,17 +28,18 @@ score is only a lower bound.
 | `func_8014E9F4` | `code_8014E760.c` | 97/206 | **196/206** | 10 | exact | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
 | `func_8014ED9C` | `code_8014E760.c` | 341/380 | **368/380** | 12 | -1 | — |
+| `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
-| `func_80189908` | `code_80188F90.c` | 4/84 | **48/84** | 36 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 
 ## What is left on each, where it is known
 
 - **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. **Now shown NOT reachable from admissible C** (22 arm spellings; exactly four things leave such a slot free and the ROM has none) — see README_split_code_8014A5C0.md
-- **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
+- **`func_80189E78`** — **a byte-exact 118/118 exists and was REJECTED** (`func_80189E78_118of118_INADMISSIBLE.c`): it needs `tbl[i].pos` spelled through a local used exactly once, amid a run of `D_802989D0[i]` accesses, purely so cse yields two distinct row addresses. The mechanism is real — the ROM materialises the base before the index, which an array reference cannot do — but no uniform spelling reaches it (both-array is 116 insns, both-pointer collapses to one address), which says the recovered *structure* is wrong, not that the original wrote the asymmetry.
+- **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
 - **`func_8014B110`** — blocker SOLVED: D_8028DA38 is ListB D_8028D9C0 + 0x78, type Gfx *. Also needs the FP pool literals (1024.0f/2.0f, not extern f32)
 - **`func_80181DC8`** — NOT a combine tie: a register-COUNT difference, ROM's local-alloc commits four FP regs per channel block where ours commits two plus global-alloc's
 - **`func_801835F4`** — the 29 words are now fully itemised: 18 from the four
