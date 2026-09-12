@@ -95,6 +95,8 @@ extern void __osRestoreInt(u32);
 
 extern void __osDequeueThread(OSThread **queue, OSThread *t);
 extern void __osEnqueueAndYield(OSThread **queue);
+extern void __osEnqueueThread(OSThread **queue, OSThread *t);
+extern void __osDispatchThread(void);
 
 /* The thread queues, in the order the ROM lays them out immediately above
  * __osThreadTail: __osRunQueue at 0x801F43F8, __osActiveQueue at 0x801F43FC,
@@ -111,5 +113,43 @@ extern OSThread *__osRunningThread;
  * only writers.
  */
 extern u32 __OSGlobalIntMask;
+
+/* The event dispatch table at 0x802AD560, written by osSetEventMesg and read
+ * by exceptasm.s's send_mesg. Each entry is eight bytes: osSetEventMesg scales
+ * the event number with "sll $s0, $s0, 3" before adding the table base, then
+ * stores the queue at +0x0 and the message at +0x4.
+ */
+typedef struct {
+    OSMesgQueue *messageQueue;
+    OSMesg       message;
+} __OSEventState;
+
+typedef s32 OSEvent;
+
+extern __OSEventState __osEventStateTab[];
+
+/* OSTimer, laid out by the six stores at the head of osSetTimer: next and prev
+ * at 0x0 and 0x4, the 64-bit interval at 0x8, the 64-bit countdown value at
+ * 0x10, then the queue at 0x18 and the message at 0x1C. The two OSTime fields
+ * are written as register pairs, which is what shows them to be 64 bits wide
+ * rather than two unrelated words.
+ */
+typedef struct OSTimer_s {
+    struct OSTimer_s *next;
+    struct OSTimer_s *prev;
+    OSTime            interval;
+    OSTime            value;
+    OSMesgQueue      *mq;
+    OSMesg            msg;
+} OSTimer;
+
+/* The timer list head at 0x801F4410. osSetTimer compares __osTimerList->next
+ * against the timer it just inserted to decide whether the hardware compare
+ * register has to be reprogrammed.
+ */
+extern OSTimer *__osTimerList;
+
+extern OSTime __osInsertTimer(OSTimer *t);
+extern void   __osSetTimerIntr(OSTime tim);
 
 #endif /* OSINT_H */

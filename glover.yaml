@@ -567,7 +567,7 @@ segments:
       - [0x0C7F70, asm, libultra/os/interrupt]
       - [0x0C7FAC, asm, pad_801C6FAC]
       # os/destroythread.c: osDestroyThread. Compiled C. 4-byte pad.
-      - [0x0C7FB0, asm, libultra/os/destroythread]
+      - [0x0C7FB0, c, libultra/os/destroythread]
       - [0x0C807C, asm, pad_801C707C]
       # os/gettime.c: osGetTime. Compiled C -- calls osGetCount and folds it
       # into the 64-bit software counter base at 0x802AD5E0 that timerintr.c
@@ -620,19 +620,19 @@ segments:
       # os/seteventmesg.c: osSetEventMesg. Compiled C -- writes the
       # __osEventStateTab entry (0x802AD560) that exceptasm.s's send_mesg
       # reads. 4-byte pad.
-      - [0x0C8690, asm, libultra/os/seteventmesg]
+      - [0x0C8690, c, libultra/os/seteventmesg]
       - [0x0C86EC, asm, pad_801C76EC]
       # os/setthreadpri.c: osSetThreadPri. Compiled C. 8-byte pad.
-      - [0x0C86F0, asm, libultra/os/setthreadpri]
+      - [0x0C86F0, c, libultra/os/setthreadpri]
       - [0x0C87B8, asm, pad_801C77B8]
       # os/settimer.c: osSetTimer. Compiled C. 12-byte pad.
-      - [0x0C87C0, asm, libultra/os/settimer]
+      - [0x0C87C0, c, libultra/os/settimer]
       - [0x0C8854, asm, pad_801C7854]
       # os/startthread.c: osStartThread. Compiled C. 8-byte pad.
       - [0x0C8860, asm, libultra/os/startthread]
       - [0x0C8978, asm, pad_801C7978]
       # os/stopthread.c: osStopThread. Compiled C. 12-byte pad.
-      - [0x0C8980, asm, libultra/os/stopthread]
+      - [0x0C8980, c, libultra/os/stopthread]
       - [0x0C8A34, asm, pad_801C7A34]
       # os/thread.c: __osDequeueThread, thirteen instructions, and the
       # reference's thread.c holds exactly this one function. Compiled C.

@@ -332,6 +332,8 @@ __osBaseCounter = 0x802AD5E0; // CP0 Count value __osCurrentTime was last aligne
 __osCurrentTime = 0x802AD5E8; // the 64-bit software clock osGetTime adds the elapsed count to
 __osRunQueue = 0x801F43F8; // osYieldThread enqueues the running thread on it
 __osActiveQueue = 0x801F43FC; // sits between __osRunQueue and __osRunningThread
+__osTimerList = 0x801F4410; // timer list head, compared against by osSetTimer
+__osEventStateTab = 0x802AD560; // 8-byte entries, written by osSetEventMesg and read by send_mesg
 
 // The two global interrupt mask accessors. NOTE the region map has these
 // swapped: 0x801D17A0 clears bits and mentions OS_IM_RCP as an "ori 0x401",
