@@ -1,6 +1,22 @@
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80165340.s")
+/* Object 0x80165340-0x801779BC, rodata run 29 (pair 0x80107710).  The largest
+ * of the five objects carved out of the main1d blob -- 35 functions, 0x12680
+ * bytes.  -O2, measured: no `addu $fp,$sp,$zero` anywhere in the object.
+ *
+ * Lower seam: FILL, eight bytes of ASCII "      0 " at 0x80165338, after
+ * func_80165230's jr $ra and its delay slot.  Upper seam: FILL, the one
+ * non-zero word 0x00000300 at 0x801779BC.  Both are proofs; the derivation
+ * and the rcsid-run partition behind them are in notes/MAIN1D_CARVE.md.
+ */
+
+/* 45 bytes per row.  The row scale is synthesized as (x*3)<<4 - (x*3), which
+ * is how cc1 multiplies by 45; a 45-byte row is what makes arg0 the row. */
+extern u8 D_801EEC44[][45];
+
+u8 func_80165340(s32 arg0, s32 arg1) {
+    return D_801EEC44[arg0][arg1];
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8016536C.s")
 
