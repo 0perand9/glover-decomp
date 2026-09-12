@@ -133,7 +133,12 @@ extern void func_801C6520(void *arg0, void *arg1, s32 arg2);
 extern void osCreateViManager(s32 arg0);
 extern void osViSetMode(void *arg0);
 extern void osViBlack(s32 arg0);
-extern void func_801D211C(void *dst, void *src, s32 len);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern void memcpy(void *dst, void *src, s32 len);
 extern void osViSetYScale(f32 arg0);
 extern void osViSetEvent(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C7690(s32 arg0, void *arg1, s32 arg2);
@@ -218,10 +223,10 @@ void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     osViBlack(1);
 
     if (D_80000300 == 0) {
-        func_801D211C(&sp20, &D_801F47B8[arg1], 0x14);
-        func_801D211C(D_80292C18, &D_801F47B8[arg1], 0x14);
+        memcpy(&sp20, &D_801F47B8[arg1], 0x14);
+        memcpy(D_80292C18, &D_801F47B8[arg1], 0x14);
         sp20.unk08 = (sp38 << 16) + sp3A;
-        func_801D211C(&D_801F47B8[arg1], &sp20, 0x14);
+        memcpy(&D_801F47B8[arg1], &sp20, 0x14);
         osViSetYScale(sp3C);
         D_80292C10 = arg1;
     }
@@ -281,7 +286,7 @@ void func_8017F6D0(void *arg0) {
                     func_801C7980(D_80202060);
                     func_801C7980(D_80200168);
                     if (D_80000300 == 0) {
-                        func_801D211C(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
+                        memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
                         osViSetYScale(D_80108988);
                     }
                 }

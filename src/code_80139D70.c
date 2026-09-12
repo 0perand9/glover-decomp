@@ -116,7 +116,12 @@ extern void func_80132C04(void);
 extern void func_80132CAC(void);
 extern void func_80132D00(void);
 extern void func_80132DA8(void);
-extern void func_801D211C(u8 *dst, u8 *src, s32 len);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern void func_80145D88(void);
 extern void func_8011E51C(void);
 extern void func_8010FC84(void);
@@ -1171,13 +1176,13 @@ void func_8013D990(s32 arg0) {
         func_80132D54();
         func_801336E8();
     } else {
-        func_801D211C(D_801EA9E4, D_801EAA14, 0x30);
-        func_801D211C(D_801E6790, D_801E6850, 0x1E);
-        func_801D211C(D_801E67AE, D_801E686E, 0x1E);
-        func_801D211C(D_801E67CC, D_801E688C, 0x1E);
-        func_801D211C(D_801E67EA, D_801E68AA, 0x1E);
-        func_801D211C(D_801E6808, D_801E68C8, 0x1E);
-        func_801D211C(D_801E6826, D_801E68E6, 0x1E);
+        memcpy(D_801EA9E4, D_801EAA14, 0x30);
+        memcpy(D_801E6790, D_801E6850, 0x1E);
+        memcpy(D_801E67AE, D_801E686E, 0x1E);
+        memcpy(D_801E67CC, D_801E688C, 0x1E);
+        memcpy(D_801E67EA, D_801E68AA, 0x1E);
+        memcpy(D_801E6808, D_801E68C8, 0x1E);
+        memcpy(D_801E6826, D_801E68E6, 0x1E);
         func_80132B5C();
         func_80132C04();
         func_80132CAC();

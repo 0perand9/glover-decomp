@@ -281,3 +281,9 @@ __osDisableInt = 0x801C6F70;
 __osRestoreInt = 0x801C6F90;
 __osProbeTLB = 0x801C7DF0; // os/probetlb -- called only by osVirtualToPhysical
 __osRunningThread = 0x801F4400; // written by __osDispatchThread and __osEnqueueAndYield
+// libc/string.c, vram 0x801D20C0-0x801D2144 -- one object, three functions.
+// Named by their callers: _Printf calls strchr on the flag string " +-#0",
+// _Putfld calls strlen, _Litob and sprintf.c's callback call memcpy.
+strchr = 0x801D20C0;
+strlen = 0x801D20F8;
+memcpy = 0x801D211C;

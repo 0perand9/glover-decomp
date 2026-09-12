@@ -983,6 +983,21 @@ segments:
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
       - [0xD13E0, c, libultra/io/pirawread]
       - [0xD1474, asm, main_after2e]
+      # libc/string.c: strchr, strlen, memcpy, vram 0x801D20C0-0x801D2144
+      # (ROM 0xD30C0-0xD3144). Both seams are pad-proofs, not bets: bzero ends
+      # flush at 0x801D20C0 below after its own 4-byte pad at 0x801D201C, and
+      # the twelve nops at 0x801D2144 pad up to sprintf.c at 0x801D2150. There
+      # is no padding anywhere inside the run, which is what makes the three
+      # functions one object; libultra's libc/string.c holds exactly these
+      # three in this order, which corroborates both grouping and name.
+      # The three are named by their callers, not by shape: _Printf calls
+      # strchr on " +-#0" at 0x8010C730, _Putfld calls strlen, _Litob and
+      # sprintf.c's callback call memcpy.
+      # Emits no .rodata, .data or .bss and references none: the rodata run
+      # after epirawread.c's assert pair is 0x8010C730, which is _Printf's.
+      - [0xD30C0, c, libultra/libc/string]
+      - [0xD3144, asm, pad_801D2144]
+      - [0xD3150, asm, main_after2f]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

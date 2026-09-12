@@ -366,7 +366,12 @@ extern Bank D_8028F828[];
 extern u8 D_80106D98[];
 
 extern s32 func_8013FCDC(s32 size, s32 arg1, void *name);
-extern void func_801D211C(void *dst, void *src, s32 len);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern void memcpy(void *dst, void *src, s32 len);
 extern s32 D_801ED670;
 extern u8 D_801068B4[];
 extern s32 *D_8029F438;
@@ -567,7 +572,7 @@ void func_8015092C(Obj *arg0, s32 arg1) {
                 arg0->unk14->unk10 = func_80150110(arg0->unk14->unk10, arg1);
                 func_801D2150(buf, D_801068B4, D_801ED670++);
                 arg0->unk14->unk14 = func_8013FCDC(arg0->unk14->unk00 * 12, 1, buf);
-                func_801D211C((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
+                memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
             }
             if (arg0->unk14->unk1C != 0) {
                 arg0->unk14->unk1C = func_80150110(arg0->unk14->unk1C, arg1);

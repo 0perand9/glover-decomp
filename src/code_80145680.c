@@ -136,7 +136,12 @@ void func_80145CEC(Node *node);
 
 
 extern void func_80141720(Node **arg0);
-extern s32 func_801D20F8(u8 *arg0);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern s32 strlen(u8 *arg0);
 extern void spInit(s32 *arg0);
 extern s32 D_801ED384;
 extern s32 D_801ED388;
@@ -175,13 +180,13 @@ void func_801456DC(void) {
     D_801ED330 = D_801EC900;
     D_801ED344 = D_802846F0;
 
-    n = func_801D20F8(D_801EC908);
+    n = strlen(D_801EC908);
     for (i = 0; i < n; i++) {
         D_801ECAAC[i].unk0 = D_801EC994[i] + D_801EC900->unk1C;
     }
     D_801ED32C = D_801EC900->unk1C;
 
-    n = func_801D20F8(D_801EC940);
+    n = strlen(D_801EC940);
     for (i = 0; i < n; i++) {
         D_801ECE0C[i].unk0 = D_801ECA00[i] + D_802846F0->unk1C;
     }
@@ -219,7 +224,7 @@ s16 func_80145928(u8 *str, f32 scale, f32 arg2) {
     u8 *glyph;
 
     total = 0.0f;
-    len = func_801D20F8(str);
+    len = strlen(str);
     for (i = 0; i < len; i++) {
         glyph = func_801462E0(D_802846F4->chars, str[i]);
         if (glyph == NULL) {
@@ -515,7 +520,7 @@ void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
     Gfx *gfx;
     Gfx *tmp;
 
-    D_801ED3B8 = func_801D20F8(text);
+    D_801ED3B8 = strlen(text);
     if (D_801EC7F4 != 0) {
         if ((u32)D_80284F58 + (0xB4 - D_801ED3B8) * 0x60 < D_8028DA38) return;
     } else {
@@ -591,7 +596,7 @@ void func_80146B98(u8 *str) {
     u8 i;
     u8 len;
 
-    len = func_801D20F8(str);
+    len = strlen(str);
     for (i = 0; i < len; i++) {
         if (str[i] > 0x30 && str[i] < 0x3A) {
             str[i] = str[i] + 0x90;
@@ -618,7 +623,7 @@ void func_80146CC8(u8 *str) {
     u8 i;
     u8 len;
 
-    len = func_801D20F8(str);
+    len = strlen(str);
     for (i = 0; i < len; i++) {
         if (str[i] >= 0x41 && str[i] <= 0x5A) {
             str[i] = str[i] + 0x60;

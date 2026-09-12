@@ -279,6 +279,22 @@ SDK_IO_TUS := \
   src/libultra/os/getthreadpri.c \
   src/libultra/os/virtualtophysical.c
 
+# The SDK's libc, vram 0x801D1D00-0x801D3B60. Same assembler configuration as
+# the rest of the library region (-march=mips2 -G 0 plus fixup_asm --sdk) and
+# -O2, both measured per object rather than inherited: every loop here is
+# rotated with its test at the bottom and its delay slots filled, none of the
+# functions builds an $fp frame, and _Printf/_Putfld/_Ldtob hold their state in
+# $s0-$s7 across calls. -G0 matters for xprintf.c and xldtob.c, whose string
+# literals (" +-#0", "hlL", "NaN", "Inf", "0") are all under the default 8-byte
+# small-data threshold and would otherwise go to .sdata behind $gp where the
+# ROM addresses them with lui/addiu out of .rodata.
+SDK_LIBC_TUS := \
+  src/libultra/libc/string.c
+
+$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
+$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
