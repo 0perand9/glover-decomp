@@ -21,19 +21,43 @@ example `pirawread.c` asserts only `data != NULL` and does **not** check that
 `devAddr` is word-aligned, while both SI accessors do check their address. That
 asymmetry is invisible under NDEBUG.
 
-## Glover's SDK is OLDER than 2.0I
+## How old Glover's SDK is — corrected
 
-Two independent signals, both from filenames this ROM gives us directly via the
-assert strings:
+Two signals were recorded here and **both were wrong**. They are struck through
+below so nobody rebuilds an argument on them.
 
-1. **`synthesizer.c` does not exist in ultralib 2.0I–2.0L.** That version has
-   the synthesizer split across many one-function files — `synaddplayer.c`,
-   `synallocvoice.c`, `synfreefx.c`, `syngetfxref.c`, `synsetfxparam.c`, and
-   about twenty more. Our ROM has a single `synthesizer.c` containing ten
-   functions, i.e. **the pre-split monolith**.
-2. **`env.c` in ultralib still carries a header comment naming it
-   `envmixer.c`**, the name it had before a rename. Ours is `env.c`, so we are
-   after that rename and before the synthesizer split.
+1. ~~**`synthesizer.c` does not exist in ultralib 2.0I–2.0L**, so ours is the
+   pre-split monolith of ~twenty `alSyn*` entry points.~~ **RETRACTED.**
+   `ultralib/src/audio/synthesizer.c` does exist, alongside the nineteen
+   `syn*.c` files, and it holds nine of our ten functions in our exact order.
+   Ours is simply their `synthesizer.c`. The `syn*.c` files were never in it,
+   and in this ROM they are a separate, still-uncarved object starting at
+   0x801CB9B0 that already calls into ours through a global symbol.
+2. ~~**`env.c` in ultralib still carries a header comment naming it
+   `envmixer.c`**, so we are past a rename.~~ **RETRACTED.** That is SGI's own
+   stale file header and is present in both references, so it dates nothing.
+
+What actually survives, from `notes/LIBAUDIO.md`:
+
+* **Assert line numbers, five of them, all agreeing.** ultralib carries
+  explicit `#line` directives guarded by `BUILD_VERSION < VERSION_J` whose only
+  purpose is to put particular asserts on particular lines for older builds.
+  Ours land on exactly those lines in all five cases across three files. This
+  is the strongest evidence available and only an assert-enabled build can see
+  it — but note it places us at *or before* 2.0I, not strictly before, because
+  2.0I shares that numbering.
+* **Three file-split differences that do point earlier.** `alSynDelete` is
+  still inside `synthesizer.c` here where 2.0I has `syndelete.c`; `_getRate`
+  and `_getVol` are separate objects here where 2.0I has them as statics inside
+  `env.c`. A fourth, `_timeToSamples` spelling its conversion out inline rather
+  than calling `_timeToSamplesNoRound`, points the same way.
+* **One counter-indication.** The `$Revision:` pair this ROM carries, 1.17 and
+  1.49, is the same pair ultralib's `env.c` and `reverb.c` carry as `#ident`
+  lines, which suggests the same vintage rather than an older one.
+
+**So the version is not established.** Do not let a version assumption drive a
+decompilation decision: where the ROM differs from the reference, record the
+difference and follow the ROM.
 
 `reverb.c`, `save.c` and `env.c` do exist under those exact names in 2.0I, so
 those three can be read against ultralib directly.
