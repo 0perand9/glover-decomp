@@ -535,6 +535,176 @@ segments:
       # segment, because it emits one .s per function and a data blob is not a
       # function. Left at the head of main1f, which is where it already was.
       - [0x08B9C8, asm, main1f]
+
+      # ---- the SDK's os/ kernel layer, vram 0x801C62B0-0x801C7D8C ----------
+      # Every boundary below is pad-proved except the four called out as flush.
+      # Pads in this block are 4, 8 or 12 bytes and always all-zero; each gets
+      # its own asm subsegment because a pad cannot live inside a c subsegment.
+      #
+      # A large fraction of this block is hand-written assembly in the SDK
+      # (.s files, not .c), so those objects are carved as `asm` subsegments
+      # and no C is written for them: emitting a `c` file that is nothing but a
+      # GLOBAL_ASM pragma would misrepresent a hand-written object as a
+      # compiled one. Which are which is recorded per entry.
+
+      # os/getcount.s: osGetCount. Hand-written. PROVED -- "mfc0 $v0, $9" reads
+      # the CP0 Count register and no other SDK function does that. 4-byte pad.
+      - [0x0C72B0, asm, libultra/os/getcount]
+      - [0x0C72BC, asm, pad_801C62BC]
+      # os/invaldcache.s: osInvalDCache. Hand-written. PROVED by its three cache
+      # ops -- 0x15 (Hit-Writeback-Invalidate D), 0x11 (Hit-Invalidate D) and
+      # 0x01 (Index-Writeback-Invalidate D) -- over DCACHE_SIZE 0x2000 with a
+      # 16-byte line. Structurally instruction-for-instruction the reference's
+      # osInvalDCache. Followed by the 96-byte object below, not by a pad.
+      - [0x0C72C0, asm, libultra/os/invaldcache]
+      # os/parameters.s: 96 bytes of zeros at 0x801C6370-0x801C63D0. This is the
+      # anomaly that was flagged before anything here was carved, and it is NOT
+      # alignment padding -- pads in this region are 4/8/12 bytes, and neither
+      # end of this run is at an alignment that 96 bytes could be padding to.
+      # It is a whole object. parameters.s consists of ABS() directives binding
+      # the boot globals (leoBootID 0x800001A0, osTvType 0x80000300, osRomType,
+      # osRomBase, osResetType, osCicId, osVersion, osMemSize, osAppNMIBuffer)
+      # to fixed absolute addresses in the boot block. ABS() emits no bytes, so
+      # the file's entire .text contribution is its trailing ".space 0x60" --
+      # exactly 96 zero bytes, which is exactly what is here. Those same boot
+      # globals are the ones osInitialize just below writes at 0x80000300,
+      # which is the independent corroboration that this object is linked in.
+      - [0x0C7370, asm, libultra/os/parameters]
+      # os/setintmask.s: osSetIntMask. Hand-written. PROVED -- it is the only
+      # SDK function that indexes __osRcpImTable, and the ROM does exactly that
+      # at 0x801C6434: "srl $t0, $t0, 15" then "lhu $t2, %lo(D_8010C370)($t2)",
+      # i.e. the 64-entry halfword MI_INTR->MI_INTR_MASK conversion table, here
+      # living at 0x8010C370. It reads CP0 SR, folds in the disabled bits of
+      # __OSGlobalIntMask (0x801F43E0), writes MI_INTR_MASK (0xA430000C) and
+      # writes SR back. Start is FLUSH against osInvalDCache's parameters.s
+      # neighbour; end is pad-proved.
+      # NOTE: the region map listed this as "__osSetGlobalIntMask or
+      # osSetIntMask". It is osSetIntMask; __osSetGlobalIntMask is a separate
+      # object at 0x801D17A0.
+      - [0x0C73D0, asm, libultra/os/setintmask]
+      # os/writebackdcache.s: osWritebackDCache. Hand-written -- cache 0x19
+      # (Hit-Writeback D) over a 16-byte line, same skeleton as invaldcache.
+      # 12-byte pad.
+      - [0x0C7470, asm, libultra/os/writebackdcache]
+      - [0x0C74E4, asm, pad_801C64E4]
+      # os/writebackdcacheall.s: osWritebackDCacheAll. Hand-written, 10
+      # instructions, the unconditional index-writeback loop over all 0x2000
+      # bytes with no argument handling at all. 8-byte pad.
+      - [0x0C74F0, asm, libultra/os/writebackdcacheall]
+      - [0x0C7518, asm, pad_801C6518]
+      # os/createmesgqueue.c: osCreateMesgQueue. Compiled C. Nine instructions
+      # storing __osThreadTail (0x801F43F0) into both the mtqueue and fullqueue
+      # heads, then validCount = 0, first = 0, msgCount and msg. 12-byte pad.
+      - [0x0C7520, c, libultra/os/createmesgqueue]
+      - [0x0C7544, asm, pad_801C6544]
+      # os/createthread.c: osCreateThread. Compiled C. Plants the address of
+      # __osCleanupThread (0x801C6F60, inside exceptasm.s) as the new thread's
+      # return address, fills the context, and appends to __osActiveQueue under
+      # an __osDisableInt/__osRestoreInt pair. End is FLUSH against exceptasm.s.
+      - [0x0C7550, c, libultra/os/createthread]
+      # os/exceptasm.s: six functions, 0x801C6620-0x801C6F6C, no pads between
+      # any of them, and the reference file holds exactly these six. This is the
+      # CPU exception handler and it is hand-written kernel assembly -- it runs
+      # on the exception stack with no frame, saves and restores the full
+      # register file including CP0 state, and dispatches MI_INTR against
+      # MI_INTR_MASK and then SP_STATUS, VI_CURRENT, AI_STATUS, PI_STATUS and
+      # SI_STATUS through a jump table. It will never be C. The six are
+      # __osException 0x801C6620, send_mesg 0x801C6B94, __osEnqueueAndYield
+      # 0x801C6C84, __osEnqueueThread 0x801C6D8C, __osPopThread 0x801C6DD4 and
+      # __osDispatchThread 0x801C6DE4. 4-byte pad.
+      - [0x0C7620, asm, libultra/os/exceptasm]
+      - [0x0C7F6C, asm, pad_801C6F6C]
+      # os/interrupt.s: __osDisableInt and __osRestoreInt. Hand-written. PROVED
+      # -- both do "mfc0 $t, $12", clear resp. OR back the SR IE bit, "mtc0",
+      # and return the old mask. 4-byte pad.
+      - [0x0C7F70, asm, libultra/os/interrupt]
+      - [0x0C7FAC, asm, pad_801C6FAC]
+      # os/destroythread.c: osDestroyThread. Compiled C. 4-byte pad.
+      - [0x0C7FB0, c, libultra/os/destroythread]
+      - [0x0C807C, asm, pad_801C707C]
+      # os/gettime.c: osGetTime. Compiled C -- calls osGetCount and folds it
+      # into the 64-bit software counter base at 0x802AD5E0 that timerintr.c
+      # maintains. 12-byte pad.
+      - [0x0C8080, c, libultra/os/gettime]
+      - [0x0C8104, asm, pad_801C7104]
+      # os/initialize.c: osInitialize, ONE function, 0x801C7110-0x801C7320.
+      # Compiled C. Installs the exception vectors at 0x80000000/0x80/0x100/
+      # 0x180 from __osException, reads the ROM header through osPiRawReadIo,
+      # drives __osSiRawReadIo/__osSiRawWriteIo and writes the boot globals at
+      # 0x80000300 that parameters.s above declares.
+      # NOTE: the region map gave this object as 0x801C7110-0x801C732C,
+      # "osInitialize (+ one accessor)". The accessor is a separate object --
+      # os/getsr.s, below -- so initialize.c ends at 0x801C7320. The seam at
+      # 0x801C7320 is FLUSH (osInitialize happens to end 16-aligned).
+      - [0x0C8110, asm, libultra/os/initialize]
+      # os/getsr.s: __osGetSR. Hand-written, three instructions:
+      # "mfc0 $v0, $12; jr $ra; nop". 4-byte pad.
+      - [0x0C8320, asm, libultra/os/getsr]
+      - [0x0C832C, asm, pad_801C732C]
+      # os/invalicache.s: osInvalICache. Hand-written. The instruction cache
+      # twin of invaldcache: cache 0x10 (Hit-Invalidate I) and 0x00
+      # (Index-Invalidate I) over ICACHE_SIZE 0x4000 with a 32-byte line. The
+      # 0x4000/0x20 pair is what distinguishes it from the D-cache routines.
+      # 12-byte pad.
+      - [0x0C8330, asm, libultra/os/invalicache]
+      - [0x0C83A4, asm, pad_801C73A4]
+      # os/setfpccsr.s: __osSetFpcCsr. Hand-written, four instructions:
+      # "cfc1 $v0, $31; ctc1 $a0, $31; jr $ra; nop" -- read the old FP control/
+      # status and install the new one. FLUSH against setsr.s above it.
+      - [0x0C83B0, asm, libultra/os/setfpccsr]
+      # os/setsr.s: __osSetSR. Hand-written, four instructions:
+      # "mtc0 $a0, $12; nop; jr $ra; nop". FLUSH both sides.
+      - [0x0C83C0, asm, libultra/os/setsr]
+      # os/maptlbrdb.s: osMapTLBRdb. Hand-written, and an
+      # instruction-for-instruction match for the reference: save CP0 EntryHi,
+      # set Index to 31 (the last TLB entry), PageMask to 0 (4K), EntryHi to
+      # K2BASE 0xC0000000, EntryLo0 to (0x80000000 >> 6) | 0x17
+      # (uncached|dirty|valid|global), EntryLo1 to 1 (global), tlbwi, restore
+      # EntryHi. The fixed index-31 / fixed-0xC0000000 pair is the remote
+      # debugger window and nothing else. 8-byte pad.
+      - [0x0C83D0, asm, libultra/os/maptlbrdb]
+      - [0x0C8428, asm, pad_801C7428]
+      # os/recvmesg.c: osRecvMesg. Compiled C. 12-byte pad.
+      - [0x0C8430, c, libultra/os/recvmesg]
+      - [0x0C8554, asm, pad_801C7554]
+      # os/sendmesg.c: osSendMesg. Compiled C. End is FLUSH against
+      # seteventmesg.c.
+      - [0x0C8560, c, libultra/os/sendmesg]
+      # os/seteventmesg.c: osSetEventMesg. Compiled C -- writes the
+      # __osEventStateTab entry (0x802AD560) that exceptasm.s's send_mesg
+      # reads. 4-byte pad.
+      - [0x0C8690, c, libultra/os/seteventmesg]
+      - [0x0C86EC, asm, pad_801C76EC]
+      # os/setthreadpri.c: osSetThreadPri. Compiled C. 8-byte pad.
+      - [0x0C86F0, c, libultra/os/setthreadpri]
+      - [0x0C87B8, asm, pad_801C77B8]
+      # os/settimer.c: osSetTimer. Compiled C. 12-byte pad.
+      - [0x0C87C0, c, libultra/os/settimer]
+      - [0x0C8854, asm, pad_801C7854]
+      # os/startthread.c: osStartThread. Compiled C. 8-byte pad.
+      - [0x0C8860, asm, libultra/os/startthread]
+      - [0x0C8978, asm, pad_801C7978]
+      # os/stopthread.c: osStopThread. Compiled C. 12-byte pad.
+      - [0x0C8980, c, libultra/os/stopthread]
+      - [0x0C8A34, asm, pad_801C7A34]
+      # os/thread.c: __osDequeueThread, thirteen instructions, and the
+      # reference's thread.c holds exactly this one function. Compiled C.
+      # 12-byte pad.
+      - [0x0C8A40, c, libultra/os/thread]
+      - [0x0C8A74, asm, pad_801C7A74]
+      # os/timerintr.c: four functions, 0x801C7A80-0x801C7D78, no pads between
+      # them, and the reference file holds exactly those four in that order:
+      # __osTimerServicesInit 0x801C7A80, __osTimerInterrupt 0x801C7AD4,
+      # __osSetTimerIntr 0x801C7C10, __osInsertTimer 0x801C7C70. Compiled C.
+      # 8-byte pad.
+      - [0x0C8A80, c, libultra/os/timerintr]
+      - [0x0C8D78, asm, pad_801C7D78]
+      # os/setcompare.s: __osSetCompare. Hand-written. PROVED -- "mtc0 $a0,
+      # $11" writes the CP0 Compare register, which only this function does.
+      # 4-byte pad, and above it sits os/virtualtophysical.c.
+      - [0x0C8D80, asm, libultra/os/setcompare]
+      - [0x0C8D8C, asm, pad_801C7D8C]
+
       # os/virtualtophysical.c: osVirtualToPhysical, vram 0x801C7D90-0x801C7DE4.
       # One function, which is the whole object. The symbol was already named in
       # linker_scripts/symbol_addrs.txt; this carve gives it a file and a body.
@@ -1036,6 +1206,30 @@ segments:
       # for the do/while spelling of the SDK's WAIT_ON_IOBUSY macro.
       - [0xD13E0, c, libultra/io/pirawread]
       - [0xD1474, asm, main_after2e]
+
+      # ---- the last three os/ objects, vram 0x801D17A0-0x801D1878 ---------
+      # os/resetglobalintmask.c: __osResetGlobalIntMask. NOTE the region map
+      # has this object and the next one SWAPPED. This one clears bits and
+      # spells OS_IM_RCP out as "nor $s0, $zero, $s0" then "ori $s0, $s0,
+      # 0x401" before the "and", which is "~(mask & ~OS_IM_RCP)" by De Morgan
+      # -- that is the reset. 8-byte pads both ends, both pad-proved.
+      - [0x0D27A0, c, libultra/os/resetglobalintmask]
+      - [0x0D27E8, asm, pad_801D17E8]
+      # os/setglobalintmask.c: __osSetGlobalIntMask. A plain "or" with no
+      # mention of OS_IM_RCP, and two instructions shorter than the clearing
+      # twin -- the two missing ones are exactly that nor/ori pair. End is
+      # FLUSH against yieldthread.c.
+      - [0x0D27F0, c, libultra/os/setglobalintmask]
+      # os/yieldthread.c: osYieldThread. Marks the running thread runnable
+      # ("sh $a1, 0x10($v1)" with $a1 = 2, which fixes OSThread.state as a u16
+      # at offset 0x10) and re-enters __osRunQueue at 0x801F43F8. That address
+      # sits directly above the two words of __osThreadTail at 0x801F43F0,
+      # with __osActiveQueue and __osRunningThread following -- the same order
+      # the reference's thread.c declares them in. Start FLUSH, 8-byte pad
+      # above.
+      - [0x0D2830, c, libultra/os/yieldthread]
+      - [0x0D2878, asm, pad_801D1878]
+      - [0x0D2880, asm, main_after2e2]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

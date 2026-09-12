@@ -118,39 +118,77 @@ boundary.
 
 ### 0x801C62B0–0x801C7EA8 — `os/` core
 
+**Fully carved.** Every object below has its own subsegment, and every
+boundary is pad-proved except the four marked *flush*. The whole block
+partitions into 29 objects; `glover.yaml` carries the evidence for each.
+
 | vram | object | file | conf |
 |---|---|---|---|
-| 0x801C62B0 | `osGetCount` | `os/getcount.s` | **proved** — `mfc0 $v0, $9` |
-| 0x801C62C0 | `osInvalDCache` | `os/invaldcache.s` | medium |
-| 0x801C6370–0x801C63D0 | **96 bytes of zeros** | — | anomaly, see below |
-| 0x801C63D0 | `__osSetGlobalIntMask` or `osSetIntMask` | `os/…intmask` | medium — writes MI_INTR_MASK (0xA430000C) through `__OSGlobalIntMask` (0x801F43E0) |
-| 0x801C6470 | `osWritebackDCache` | `os/writebackdcache.s` | high |
-| 0x801C64F0 | `osWritebackDCacheAll` | `os/writebackdcacheall.s` | medium |
-| 0x801C6520 | `osCreateMesgQueue` | `os/createmesgqueue.c` | **high** — nine instructions initialising both queue heads to `__osThreadTail` (0x801F43F0), then count/first/msg |
-| 0x801C6550 | `osCreateThread` | `os/createthread.c` | high — plants the address of 0x801C6F60 as the thread's return address, appends to the active queue under `__osDisableInt` |
-| 0x801C6620–0x801C6F6C | `__osException`, `send_mesg`, `__osEnqueueAndYield`, `__osEnqueueThread`, `__osPopThread`, `__osDispatchThread` | `os/exceptasm.s` | **high** — six functions, no pads between them; the first reads MI_INTR, MI_INTR_MASK, SP_STATUS, VI_CURRENT, AI_STATUS, PI_STATUS and SI_STATUS in one jump-table dispatch, which is the exception handler and nothing else |
-| 0x801C6F70, 0x801C6F90 | `__osDisableInt`, `__osRestoreInt` | `os/interrupt.s` | **proved** — `mfc0 $12`, clear/or the IE bit, `mtc0` |
-| 0x801C6FB0 | `osDestroyThread` | `os/destroythread.c` | medium |
-| 0x801C7080 | `osGetTime` | `os/gettime.c` | high — `osGetCount` plus the 64-bit counter base at 0x802AD5E0 |
-| 0x801C7110–0x801C732C | `osInitialize` (+ one accessor) | `os/initialize.c` | **high** — installs exception vectors at 0x80000000/0x80/0x100/0x180 from `__osException`, reads the ROM header through `osPiRawReadIo`, drives `__osSiRawReadIo`/`__osSiRawWriteIo` and writes the boot globals at 0x80000300 |
-| 0x801C7330, 0x801C73B0, 0x801C73C0, 0x801C73D0 | CP0 accessors (`getsr`/`setsr`/`getfpccsr`/`setfpccsr`/`getconfig`) | `os/*.s` | low — four tiny handwritten objects, not yet told apart |
-| 0x801C7430 | `osRecvMesg` | `os/recvmesg.c` | **high** |
-| 0x801C7560 | `osSendMesg` | `os/sendmesg.c` | **high** |
-| 0x801C7690 | `osSetEventMesg` | `os/seteventmesg.c` | high — writes `__osEventStateTab` (0x802AD560), the table `send_mesg` reads |
-| 0x801C76F0 | `osSetThreadPri` | `os/setthreadpri.c` | high — `__osDequeueThread` + `__osEnqueueThread` + `__osEnqueueAndYield`, and it is what `osCreateViManager`/`osCreatePiManager` bracket their thread creation with |
-| 0x801C77C0 | `osSetTimer` | `os/settimer.c` | high |
-| 0x801C7860 | `osStartThread` | `os/startthread.c` | high |
-| 0x801C7980 | `osStopThread` | `os/stopthread.c` | medium |
-| 0x801C7A40 | `__osDequeueThread` | `os/thread.c` | **high** — thirteen instructions, and the reference's `thread.c` holds exactly this one function |
-| 0x801C7A80–0x801C7D78 | `__osTimerServicesInit`, `__osTimerInterrupt`, `__osSetTimerIntr`, `__osInsertTimer` | `os/timerintr.c` | **high** — four functions, no pads, and the reference file holds exactly those four in that order |
-| 0x801C7D80 | `__osSetCompare` | `os/setcompare.s` | **proved** — `mtc0 $a0, $11` |
-| 0x801C7D90 | `osVirtualToPhysical` | `os/virtualtophysical.c` | **carved, 21/21** |
-| 0x801C7DF0 | `__osProbeTLB` | `os/probetlb.s` | **carved** (as an `asm` subsegment — it is handwritten: `tlbp`, `tlbr`, free use of `$at`, no frame) |
+| 0x801C62B0 | `osGetCount` | `os/getcount.s` | **proved** — `mfc0 $v0, $9`. Assembly |
+| 0x801C62C0 | `osInvalDCache` | `os/invaldcache.s` | **proved** — cache ops 0x15/0x11/0x01 over D, 0x2000/16. Assembly |
+| 0x801C6370–0x801C63D0 | `os/parameters.s` — 96 zero bytes | `os/parameters.s` | **proved** — see below. Assembly |
+| 0x801C63D0 | `osSetIntMask` | `os/setintmask.s` | **proved** — it is the only SDK function that indexes `__osRcpImTable`, and it does: `srl $t0, $t0, 15` then `lhu $t2, %lo(0x8010C370)($t2)`. Assembly |
+| 0x801C6470 | `osWritebackDCache` | `os/writebackdcache.s` | high — cache 0x19, D. Assembly |
+| 0x801C64F0 | `osWritebackDCacheAll` | `os/writebackdcacheall.s` | high. Assembly |
+| 0x801C6520 | `osCreateMesgQueue` | `os/createmesgqueue.c` | **matched 9/9** |
+| 0x801C6550 | `osCreateThread` | `os/createthread.c` | **matched 52/52**. Upper seam *flush* |
+| 0x801C6620–0x801C6F6C | `__osException`, `send_mesg`, `__osEnqueueAndYield`, `__osEnqueueThread`, `__osPopThread`, `__osDispatchThread` | `os/exceptasm.s` | **high** — six functions, no pads. Hand-written kernel assembly; will never be C |
+| 0x801C6F70, 0x801C6F90 | `__osDisableInt`, `__osRestoreInt` | `os/interrupt.s` | **proved**. Assembly |
+| 0x801C6FB0 | `osDestroyThread` | `os/destroythread.c` | **matched 51/51** |
+| 0x801C7080 | `osGetTime` | `os/gettime.c` | **matched 33/33** |
+| 0x801C7110–0x801C7320 | `osInitialize` **alone** | `os/initialize.c` | high — not yet matched, see below. Upper seam *flush* |
+| 0x801C7320 | `__osGetSR` | `os/getsr.s` | **proved** — `mfc0 $v0, $12; jr $ra; nop`. Assembly |
+| 0x801C7330 | `osInvalICache` | `os/invalicache.s` | **proved** — cache 0x10/0x00 over I, 0x4000/32. Assembly |
+| 0x801C73B0 | `__osSetFpcCsr` | `os/setfpccsr.s` | **proved** — `cfc1 $v0, $31; ctc1 $a0, $31`. Assembly. *Flush* both sides |
+| 0x801C73C0 | `__osSetSR` | `os/setsr.s` | **proved** — `mtc0 $a0, $12; nop`. Assembly |
+| 0x801C73D0 | `osMapTLBRdb` | `os/maptlbrdb.s` | **proved** — `tlbwi` into index 31 mapping 0xC0000000. Assembly |
+| 0x801C7430 | `osRecvMesg` | `os/recvmesg.c` | **matched 73/73** |
+| 0x801C7560 | `osSendMesg` | `os/sendmesg.c` | **matched 76/76**. Upper seam *flush* |
+| 0x801C7690 | `osSetEventMesg` | `os/seteventmesg.c` | **matched 23/23** |
+| 0x801C76F0 | `osSetThreadPri` | `os/setthreadpri.c` | **matched 50/50** |
+| 0x801C77C0 | `osSetTimer` | `os/settimer.c` | **matched 37/37** |
+| 0x801C7860 | `osStartThread` | `os/startthread.c` | **near miss 69/70** — see `notes/nearmiss/startthread_69of70.c` |
+| 0x801C7980 | `osStopThread` | `os/stopthread.c` | **matched 45/45** |
+| 0x801C7A40 | `__osDequeueThread` | `os/thread.c` | **matched 13/13** |
+| 0x801C7A80–0x801C7D78 | `__osTimerServicesInit`, `__osTimerInterrupt`, `__osSetTimerIntr`, `__osInsertTimer` | `os/timerintr.c` | **matched whole** — 21/21, 79/79, 24/24, 66/66 |
+| 0x801C7D80 | `__osSetCompare` | `os/setcompare.s` | **proved** — `mtc0 $a0, $11`. Assembly |
+| 0x801C7D90 | `osVirtualToPhysical` | `os/virtualtophysical.c` | **matched 21/21** |
+| 0x801C7DF0 | `__osProbeTLB` | `os/probetlb.s` | **carved** as assembly |
 
-**The 96-byte hole at 0x801C6370–0x801C63D0** is not an alignment pad: pads in
-this region are 4, 8 or 12 bytes. Ninety-six zero bytes sitting between two
-functions is either an object whose content is all zeros or a region the
-splitter failed to label. Worth resolving before anything is carved across it.
+Two rows of the previous map were wrong and are corrected above:
+
+- **0x801C63D0 is `osSetIntMask`**, not `__osSetGlobalIntMask`. The latter is a
+  separate object at 0x801D17F0.
+- **`initialize.c` is `osInitialize` alone**, ending at 0x801C7320. What the
+  map counted as "one accessor" inside it is `os/getsr.s`, its own object.
+  The four "CP0 accessors, not yet told apart" are five, and all five are now
+  identified instruction-for-instruction against the reference `.s` files.
+
+**The 96-byte hole at 0x801C6370–0x801C63D0 is `os/parameters.s`.** Resolved.
+That file consists of `ABS()` directives binding the boot globals — `leoBootID`
+at 0x800001A0, then `osTvType`, `osRomType`, `osRomBase`, `osResetType`,
+`osCicId`, `osVersion`, `osMemSize` and `osAppNMIBuffer` through 0x8000031C —
+to fixed absolute addresses in the boot block, followed by a trailing
+`.space 0x60`. `ABS()` emits no bytes, so that `.space` *is* the object's
+entire `.text` contribution: exactly 96 zero bytes. This explains the thing
+that made it look anomalous — neither end sits at an alignment that 96 bytes
+could be padding to, because it is content, not padding. The same boot globals
+are the ones `osInitialize` writes at 0x80000300, which independently confirms
+the object is linked in.
+
+**`osInitialize` is the one unmatched C object left in this block** (132
+instructions). It is not blocked on anything in `os/`: it needs a handful of
+boot-global declarations plus two symbols that live in the `libc/` range
+another subsystem owns — the 64-bit divide helper at 0x801D3B40, which gcc
+emits itself and would need an alias in `hardcoded_syms.txt`, and `bzero` at
+0x801D2020. Left for whoever owns that range to coordinate with. Its shape is
+already legible: save/patch SR and FPCSR, spin on `__osSiRawReadIo` /
+`__osSiRawWriteIo` against 0x1FC007FC, copy the 16 bytes at `__osException`
+into each of the four exception vectors at 0x80000000/0x80/0x100/0x180,
+writeback and invalidate those 0x190 bytes, `osMapTLBRdb`, read the ROM header
+through `osPiRawReadIo`, then derive the counter frequency (the constants
+0x02F5B2D2 and 0x02E6025C are the NTSC and PAL counts per second) and clear
+`osAppNMIBuffer` with `bzero` when the reset type says cold boot.
 
 ### 0x801C7EB0–0x801CC010 — `audio/`
 
@@ -234,13 +272,29 @@ its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
 | 0x801D0C90–0x801D1318 | `__osLeoInterrupt` and helpers | `io/leointerrupt.c` | medium — three functions, the ASIC registers 0xA5000508/0xA5000510, `__osEPiRawStartDma` |
 | 0x801D1320 | `osDriveRomInit` | `io/driverominit.c` | high — the same shape again over 0xA6000000 |
 | 0x801D13E0–0x801D1798 | `__osDevMgrMain` (+1) | `io/devmgr.c` | **high** — the seven-entry jump table at 0x8010C6EC dispatches inside it, and it is the thread entry `osCreatePiManager` installs |
-| 0x801D17A0 | `__osSetGlobalIntMask` | `os/setglobalintmask.c` | medium |
-| 0x801D17F0 | `__osResetGlobalIntMask` | `os/resetglobalintmask.c` | medium |
-| 0x801D1830 | `osYieldThread` | `os/yieldthread.c` | low |
+| 0x801D17A0 | `__osResetGlobalIntMask` | `os/resetglobalintmask.c` | **matched 18/18** — the map had this and the next row SWAPPED; see below |
+| 0x801D17F0 | `__osSetGlobalIntMask` | `os/setglobalintmask.c` | **matched 16/16**. Upper seam *flush* |
+| 0x801D1830 | `osYieldThread` | `os/yieldthread.c` | **matched 18/18** |
 | 0x801D1880 | `osEPiRawReadIo` | `io/epirawread.c` | **proved** — it asserts, and the `__FILE__` string at 0x8010C714 is `epirawread.c` |
 | 0x801D1A10 | `osEPiRawWriteIo` | `io/epirawwrite.c` | high — instruction-for-instruction the read function with the transfer reversed, and it does not assert (consistent with only eleven objects asserting) |
 | 0x801D1B60–0x801D1C48 | `__osPiCreateAccessQueue`, `__osPiGetAccess`, `__osPiRelAccess` | `io/piacs.c` | **high** |
 | 0x801D1C50 | `osEPiStartDma` | `io/epidma.c` | high |
+
+**The two global interrupt mask accessors were swapped in this map.** The ROM
+settles it on a constant rather than on shape. 0x801D17A0 builds `~mask | 0x401`
+with a `nor`/`ori` pair before its `and`, and 0x401 is `OS_IM_RCP` — that is
+`~(mask & ~OS_IM_RCP)` by De Morgan, which is the *clearing* operation, so it
+is `__osResetGlobalIntMask`. 0x801D17F0 is a plain `or` that never mentions
+`OS_IM_RCP`, because turning a bit on cannot drop the RCP bits the way turning
+one off could; that is the setter. The two-instruction length difference
+between the objects is exactly that `nor`/`ori` pair.
+
+`osYieldThread` at 0x801D1830 also pins two layout facts used throughout the
+`os/` carve: its `sh $a1, 0x10($v1)` with `$a1 = 2` makes `OSThread.state` a
+**u16 at offset 0x10**, and its queue argument `&__osRunQueue` at 0x801F43F8
+lands directly above the two words of `__osThreadTail` at 0x801F43F0, with
+`__osActiveQueue` and `__osRunningThread` following at 0x801F43FC and
+0x801F4400 — the declaration order of the reference's `thread.c`.
 
 ### 0x801D1D00–0x801D4200 — `libc/`
 

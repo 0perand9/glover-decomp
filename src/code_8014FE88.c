@@ -355,10 +355,10 @@ extern u8 D_80106DF4[];
 extern u8 D_80106E14[];
 extern u8 D_801E7544[];
 extern u8 D_801E7530;
-extern void func_801C62C0(void *addr, s32 len);
-extern void func_801C6470(void *addr, s32 len);
+extern void osInvalDCache(void *addr, s32 len);
+extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
-extern void func_801C7430(void *mq, void *msg, s32 flag);
+extern void osRecvMesg(void *mq, void *msg, s32 flag);
 extern s32 func_80141C2C(void *start, void *end);
 extern void func_80141DD8(s32 arg0, void *arg1, void *arg2);
 
@@ -1087,10 +1087,10 @@ s32 func_80152498(s32 count) {
 
     p = D_B0492500;
     for (i = 0; i < count; i++) {
-        func_801C62C0(&size, 4);
-        func_801C6470(&size, 4);
+        osInvalDCache(&size, 4);
+        osWritebackDCache(&size, 4);
         func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-        func_801C7430(D_80201008, 0, 1);
+        osRecvMesg(D_80201008, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
             func_80155A44(D_80106DE4);
@@ -1099,10 +1099,10 @@ s32 func_80152498(s32 count) {
             return 0;
         }
     }
-    func_801C62C0(&size, 4);
-    func_801C6470(&size, 4);
+    osInvalDCache(&size, 4);
+    osWritebackDCache(&size, 4);
     func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-    func_801C7430(D_80201008, 0, 1);
+    osRecvMesg(D_80201008, 0, 1);
     ret = func_8013FCDC(func_80141C2C(p, p + size.v), 1, D_80106E14);
     func_80141DD8(ret, p, p + size.v);
     return ret;
@@ -1118,10 +1118,10 @@ s32 func_801526C4(s32 count) {
 
     p = D_B077BBE0;
     for (i = 0; i < count; i++) {
-        func_801C62C0(&size, 4);
-        func_801C6470(&size, 4);
+        osInvalDCache(&size, 4);
+        osWritebackDCache(&size, 4);
         func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-        func_801C7430(D_80201008, 0, 1);
+        osRecvMesg(D_80201008, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
             func_80155A44(D_80106E20);
@@ -1130,10 +1130,10 @@ s32 func_801526C4(s32 count) {
             return 0;
         }
     }
-    func_801C62C0(&size, 4);
-    func_801C6470(&size, 4);
+    osInvalDCache(&size, 4);
+    osWritebackDCache(&size, 4);
     func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-    func_801C7430(D_80201008, 0, 1);
+    osRecvMesg(D_80201008, 0, 1);
     p = p + 4;
     ret = func_8013FCDC(size.v, 1, D_80106E4C);
     func_80141DD8(ret, p, p + size.v);

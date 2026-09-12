@@ -422,10 +422,10 @@ extern u8 D_80106DF4[];
 extern u8 D_80106E14[];
 extern u8 D_801E7544[];
 extern u8 D_801E7530;
-extern void func_801C62C0(void *addr, s32 len);
-extern void func_801C6470(void *addr, s32 len);
+extern void osInvalDCache(void *addr, s32 len);
+extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
-extern void func_801C7430(void *mq, void *msg, s32 flag);
+extern void osRecvMesg(void *mq, void *msg, s32 flag);
 extern s32 func_80141C2C(void *start, void *end);
 extern void func_80141DD8(s32 arg0, void *arg1, void *arg2);
 

@@ -378,3 +378,65 @@ eqpower = 0x801F45B0; // env.c, still in the uncarved data segment
 // its first argument with a cvt.s.w at the call site, which is what fixes that
 // parameter as f32 rather than an integer.
 _getVol = 0x801C9FA4; // (f32 ivol, s32 samples, s16 ratem, u16 ratel)
+
+// ---- the SDK's os/ kernel layer, 0x801C62B0-0x801C7D8C -------------------
+// Hand-written assembly objects (.s in the SDK, carved as asm subsegments).
+osGetCount = 0x801C62B0; // os/getcount.s -- mfc0 $v0, $9
+osInvalDCache = 0x801C62C0; // os/invaldcache.s -- cache 0x15/0x11/0x01, D, 0x2000
+osSetIntMask = 0x801C63D0; // os/setintmask.s -- indexes __osRcpImTable at 0x8010C370
+osWritebackDCache = 0x801C6470; // os/writebackdcache.s -- cache 0x19, D
+osWritebackDCacheAll = 0x801C64F0; // os/writebackdcacheall.s -- unconditional index writeback
+__osGetSR = 0x801C7320; // os/getsr.s -- mfc0 $v0, $12
+osInvalICache = 0x801C7330; // os/invalicache.s -- cache 0x10/0x00, I, 0x4000
+__osSetFpcCsr = 0x801C73B0; // os/setfpccsr.s -- cfc1/ctc1 $31
+__osSetSR = 0x801C73C0; // os/setsr.s -- mtc0 $a0, $12
+osMapTLBRdb = 0x801C73D0; // os/maptlbrdb.s -- tlbwi index 31 mapping 0xC0000000
+__osSetCompare = 0x801C7D80; // os/setcompare.s -- mtc0 $a0, $11
+__osRcpImTable = 0x8010C370; // os/setintmask.s rodata -- 64 halfwords, MI_INTR to MI_INTR_MASK
+
+// os/exceptasm.s -- six functions, hand-written kernel assembly, no pads between.
+__osException = 0x801C6620; // exception entry, dispatches MI_INTR then the device status regs
+send_mesg = 0x801C6B94; // exceptasm.s internal -- posts an event message
+__osEnqueueAndYield = 0x801C6C84;
+__osEnqueueThread = 0x801C6D8C;
+__osPopThread = 0x801C6DD4;
+__osDispatchThread = 0x801C6DE4;
+__osCleanupThread = 0x801C6F60; // the return address osCreateThread plants in a new thread
+
+// Compiled C objects of the os/ layer.
+osCreateMesgQueue = 0x801C6520; // os/createmesgqueue.c
+osCreateThread = 0x801C6550; // os/createthread.c
+osDestroyThread = 0x801C6FB0; // os/destroythread.c
+osGetTime = 0x801C7080; // os/gettime.c
+osInitialize = 0x801C7110; // os/initialize.c
+osRecvMesg = 0x801C7430; // os/recvmesg.c
+osSendMesg = 0x801C7560; // os/sendmesg.c
+osSetEventMesg = 0x801C7690; // os/seteventmesg.c
+osSetThreadPri = 0x801C76F0; // os/setthreadpri.c
+osSetTimer = 0x801C77C0; // os/settimer.c
+osStartThread = 0x801C7860; // os/startthread.c
+osStopThread = 0x801C7980; // os/stopthread.c
+__osDequeueThread = 0x801C7A40; // os/thread.c -- the whole object
+__osTimerServicesInit = 0x801C7A80; // os/timerintr.c
+__osTimerInterrupt = 0x801C7AD4; // os/timerintr.c
+__osSetTimerIntr = 0x801C7C10; // os/timerintr.c
+__osInsertTimer = 0x801C7C70; // os/timerintr.c
+
+// Kernel state the os/ layer reads and writes.
+__osThreadTail = 0x801F43F0; // queue sentinel -- osCreateMesgQueue seeds both wait queues with it
+__OSGlobalIntMask = 0x801F43E0; // read by osSetIntMask and the exception handler
+__osBaseCounter = 0x802AD5E0; // CP0 Count value __osCurrentTime was last aligned to
+__osCurrentTime = 0x802AD5E8; // the 64-bit software clock osGetTime adds the elapsed count to
+__osRunQueue = 0x801F43F8; // osYieldThread enqueues the running thread on it
+__osActiveQueue = 0x801F43FC; // sits between __osRunQueue and __osRunningThread
+__osTimerList = 0x801F4410; // timer list head, compared against by osSetTimer
+__osViIntrCount = 0x802AD5E4; // cleared by __osTimerServicesInit, between __osBaseCounter and __osCurrentTime
+__osTimerCounter = 0x802AD5F0; // CP0 Count the timer list was last serviced at
+__osEventStateTab = 0x802AD560; // 8-byte entries, written by osSetEventMesg and read by send_mesg
+
+// The two global interrupt mask accessors. NOTE the region map has these
+// swapped: 0x801D17A0 clears bits and mentions OS_IM_RCP as an "ori 0x401",
+// which is the reset; 0x801D17F0 is a plain "or", which is the set.
+__osResetGlobalIntMask = 0x801D17A0; // os/resetglobalintmask.c
+__osSetGlobalIntMask = 0x801D17F0; // os/setglobalintmask.c
+osYieldThread = 0x801D1830; // os/yieldthread.c

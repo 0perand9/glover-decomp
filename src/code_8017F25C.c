@@ -119,7 +119,7 @@ extern void *osViGetNextFramebuffer(void);
 extern Obj_80180024 D_801FFE60;
 extern u64 D_801F43D0;
 extern s16 D_801EFC9C[];
-extern void func_801C77C0(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
+extern void osSetTimer(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
 
 extern f32 D_80108984;
 extern s32 D_80000300;
@@ -129,16 +129,16 @@ extern u8  D_80294C30[];
 extern u8  D_80296C30[];
 extern ModeEntry D_801F4790[];
 extern ModeEntry D_801F47B8[];
-extern void func_801C6520(void *arg0, void *arg1, s32 arg2);
+extern void osCreateMesgQueue(void *arg0, void *arg1, s32 arg2);
 extern void osCreateViManager(s32 arg0);
 extern void osViSetMode(void *arg0);
 extern void osViBlack(s32 arg0);
 extern void func_801D211C(void *dst, void *src, s32 len);
 extern void osViSetYScale(f32 arg0);
 extern void osViSetEvent(void *arg0, s32 arg1, s32 arg2);
-extern void func_801C7690(s32 arg0, void *arg1, s32 arg2);
-extern void func_801C6550(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
-extern void func_801C7860(void *arg0);
+extern void osSetEventMesg(s32 arg0, void *arg1, s32 arg2);
+extern void osCreateThread(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
+extern void osStartThread(void *arg0);
 extern s16 D_801EFC98[2];
 extern u8  D_801EFC90;
 extern u8  D_801EFC91;
@@ -153,13 +153,13 @@ extern u8  D_80202060[];
 extern u8  D_80200168[];
 extern f32 D_80108988;
 extern void *D_80290424;
-extern void func_801C7430(void *mq, void *msg, s32 flag);
-extern void func_801C7980(void *arg0);
+extern void osRecvMesg(void *mq, void *msg, s32 flag);
+extern void osStopThread(void *arg0);
 extern void func_801C0B70(void *arg0, s32 arg1);
 extern void func_8014D4D0(void);
-extern s32 func_801C63D0(s32 arg0);
-extern void func_801C7560(void *arg0, void *arg1, s32 arg2);
-extern void func_801C64F0(void);
+extern s32 osSetIntMask(s32 arg0);
+extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
+extern void osWritebackDCacheAll(void);
 extern void osSpTaskYield(void);
 extern s32  osSpTaskYielded(OSTask *tp);
 extern void osSpTaskLoad(OSTask *tp);
@@ -206,12 +206,12 @@ void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     ctx->unk000 = 1;
     ctx->unk002 = 3;
 
-    func_801C6520(ctx->unk074, ctx->unk08C, 8);
-    func_801C6520(ctx->unk0AC, ctx->unk0C4, 8);
-    func_801C6520(ctx->unk0E4, ctx->unk0FC, 8);
-    func_801C6520(ctx->unk03C, ctx->unk054, 8);
-    func_801C6520(ctx->unk004, ctx->unk01C, 8);
-    func_801C6520(ctx->unk11C, ctx->unk134, 8);
+    osCreateMesgQueue(ctx->unk074, ctx->unk08C, 8);
+    osCreateMesgQueue(ctx->unk0AC, ctx->unk0C4, 8);
+    osCreateMesgQueue(ctx->unk0E4, ctx->unk0FC, 8);
+    osCreateMesgQueue(ctx->unk03C, ctx->unk054, 8);
+    osCreateMesgQueue(ctx->unk004, ctx->unk01C, 8);
+    osCreateMesgQueue(ctx->unk11C, ctx->unk134, 8);
 
     osCreateViManager(0xFE);
     osViSetMode(&D_801F4790[arg1]);
@@ -227,16 +227,16 @@ void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     }
 
     osViSetEvent(ctx->unk074, 0x29A, arg2);
-    func_801C7690(4, ctx->unk0AC, 0x29B);
-    func_801C7690(9, ctx->unk0E4, 0x29C);
-    func_801C7690(0xE, ctx->unk074, 0x29D);
+    osSetEventMesg(4, ctx->unk0AC, 0x29B);
+    osSetEventMesg(9, ctx->unk0E4, 0x29C);
+    osSetEventMesg(0xE, ctx->unk074, 0x29D);
 
-    func_801C6550(ctx->unk158, 0x13, func_8017F6D0, ctx, D_80296C30, 0x78);
-    func_801C7860(ctx->unk158);
-    func_801C6550(ctx->unk308, 0x12, func_8017FB70, ctx, D_80294C30, 0x6E);
-    func_801C7860(ctx->unk308);
-    func_801C6550(ctx->unk4B8, 0x11, func_8017FD8C, ctx, &D_80292C10, 0x64);
-    func_801C7860(ctx->unk4B8);
+    osCreateThread(ctx->unk158, 0x13, func_8017F6D0, ctx, D_80296C30, 0x78);
+    osStartThread(ctx->unk158);
+    osCreateThread(ctx->unk308, 0x12, func_8017FB70, ctx, D_80294C30, 0x6E);
+    osStartThread(ctx->unk308);
+    osCreateThread(ctx->unk4B8, 0x11, func_8017FD8C, ctx, &D_80292C10, 0x64);
+    osStartThread(ctx->unk4B8);
 }
 
 void *func_8017F660(void *arg0) {
@@ -253,7 +253,7 @@ void func_8017F6D0(void *arg0) {
     s32 msg = 0;
 
     while (1) {
-        func_801C7430((u8 *)arg0 + 0x74, &msg, 1);
+        osRecvMesg((u8 *)arg0 + 0x74, &msg, 1);
         switch (msg) {
         case 0x29A:
             D_801EFC98[0]++;
@@ -276,10 +276,10 @@ void func_8017F6D0(void *arg0) {
                     D_801E753C = 0x12C;
                 }
                 if (D_801EFC90 == 0) {
-                    func_801C7980(D_801FFC98);
-                    func_801C7980(D_8025CF00);
-                    func_801C7980(D_80202060);
-                    func_801C7980(D_80200168);
+                    osStopThread(D_801FFC98);
+                    osStopThread(D_8025CF00);
+                    osStopThread(D_80202060);
+                    osStopThread(D_80200168);
                     if (D_80000300 == 0) {
                         func_801D211C(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
                         osViSetYScale(D_80108988);
@@ -304,11 +304,11 @@ void func_8017F6D0(void *arg0) {
 void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2) {
     s32 mask;
 
-    mask = func_801C63D0(1);
+    mask = osSetIntMask(1);
     arg1->unk04 = arg2;
     arg1->next = arg0->list;
     arg0->list = arg1;
-    func_801C63D0(mask);
+    osSetIntMask(mask);
 }
 
 void func_8017FA1C(Owner *arg0, Node *arg1) {
@@ -318,7 +318,7 @@ void func_8017FA1C(Owner *arg0, Node *arg1) {
 
     cur = arg0->list;
     prev = NULL;
-    mask = func_801C63D0(1);
+    mask = osSetIntMask(1);
     while (cur != NULL) {
         if (cur == arg1) {
             if (prev != NULL) {
@@ -331,7 +331,7 @@ void func_8017FA1C(Owner *arg0, Node *arg1) {
         prev = cur;
         cur = cur->next;
     }
-    func_801C63D0(mask);
+    osSetIntMask(mask);
 }
 
 
@@ -340,7 +340,7 @@ void func_8017FAF4(Owner *arg0, void *arg1) {
 
     cur = arg0->list;
     while (cur != NULL) {
-        func_801C7560(cur->unk04, arg1, 0);
+        osSendMesg(cur->unk04, arg1, 0);
         cur = cur->next;
     }
 }
@@ -353,13 +353,13 @@ void func_8017FB70(Sched *sc) {
     s32     sp1C = 0;
 
     while (1) {
-        func_801C7430(&sc->unk004, (OSMesg *)&sp14, 1);
-        func_801C64F0();
+        osRecvMesg(&sc->unk004, (OSMesg *)&sp14, 1);
+        osWritebackDCacheAll();
         sp1C = 0;
         sp18 = sc->unk66C;
         if (sp18 != NULL) {
             osSpTaskYield();
-            func_801C7430(&sc->unk0AC, &sp10, 1);
+            osRecvMesg(&sc->unk0AC, &sp10, 1);
             if (osSpTaskYielded(&sp18->list)) {
                 sp1C = 1;
             } else {
@@ -370,19 +370,19 @@ void func_8017FB70(Sched *sc) {
         sc->unk670 = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
-        func_801C7430(&sc->unk0AC, &sp10, 1);
+        osRecvMesg(&sc->unk0AC, &sp10, 1);
         sc->unk670 = NULL;
         func_80180534(7);
         if (sc->unk674 != NULL) {
-            func_801C7560(&sc->unk11C, (OSMesg)&sp10, 1);
+            osSendMesg(&sc->unk11C, (OSMesg)&sp10, 1);
         }
         if (sp1C == 1) {
             osSpTaskLoad(&sp18->list);
             osSpTaskStartGo(&sp18->list);
         } else if (sp1C == 2) {
-            func_801C7560(&sc->unk0AC, (OSMesg)&sp10, 1);
+            osSendMesg(&sc->unk0AC, (OSMesg)&sp10, 1);
         }
-        func_801C7560(sp14->msgQ, sp14->msg, 1);
+        osSendMesg(sp14->msgQ, sp14->msg, 1);
     }
 }
 
@@ -394,11 +394,11 @@ void func_8017FD8C(Sched *sc) {
     SCTask *sp14;
 
     while (1) {
-        func_801C7430(&sc->unk03C, (OSMesg *)&sp14, 1);
+        osRecvMesg(&sc->unk03C, (OSMesg *)&sp14, 1);
         func_8017FF5C(sc, sp14);
         if (sc->unk670 != NULL) {
             sc->unk674 = sp14;
-            func_801C7430(&sc->unk11C, &sp10, 1);
+            osRecvMesg(&sc->unk11C, &sp10, 1);
             sc->unk674 = NULL;
         }
         sc->unk66C = sp14;
@@ -406,10 +406,10 @@ void func_8017FD8C(Sched *sc) {
         osSpTaskStartGo(&sp14->list);
         func_801804A0(8, D_80108994);
         func_801804A0(9, D_80108998);
-        func_801C7430(&sc->unk0AC, &sp10, 1);
+        osRecvMesg(&sc->unk0AC, &sp10, 1);
         sc->unk66C = NULL;
         func_80180534(8);
-        func_801C7430(&sc->unk0E4, &sp10, 1);
+        osRecvMesg(&sc->unk0E4, &sp10, 1);
         func_80180534(9);
         if (sc->unk678 != 0) {
             osViBlack(0);
@@ -418,7 +418,7 @@ void func_8017FD8C(Sched *sc) {
         if (sp14->flags & 0x40) {
             osViSwapBuffer(sp14->framebuffer);
         }
-        func_801C7560(sp14->msgQ, sp14->msg, 1);
+        osSendMesg(sp14->msgQ, sp14->msg, 1);
     }
 }
 
@@ -434,7 +434,7 @@ void func_8017FF5C(Obj *arg0, Fb *arg1) {
     fb = arg1->unk0C;
     while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
         func_8017F9A4(arg0, &node, &arg0->unk11C);
-        func_801C7430(&arg0->unk11C, &msg, 1);
+        osRecvMesg(&arg0->unk11C, &msg, 1);
         func_8017FA1C(arg0, &node);
     }
 }
@@ -450,11 +450,11 @@ void func_80180024(Obj_80180024 *arg0) {
 
     msg = 0;
     self = arg0;
-    func_801C6520(&mq, msgbuf, 8);
+    osCreateMesgQueue(&mq, msgbuf, 8);
     func_8017F9A4(&D_801FFE60, &node, &mq);
-    func_801C77C0(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)10);
+    osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)10);
     while (1) {
-        func_801C7430(&mq, (OSMesg *)&msg, 1);
+        osRecvMesg(&mq, (OSMesg *)&msg, 1);
         if (msg == 10) {
             D_801EFC9C[0]++;
             D_801EFC9C[1]++;
