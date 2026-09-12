@@ -202,3 +202,4 @@ D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
 __assert = 0x801CA030; // IRIX assert handler, called by every SDK object here
 __osSiRawReadIo = 0x801CF410; // libultra si/sirawread.c, confirmed against libreultra
 __osSiDeviceBusy = 0x801CF4A0; // libultra, its own object -- one accessor per object here
+__osSiRawWriteIo = 0x801CF4C0; // libultra si/sirawwrite.c, confirmed against libreultra
