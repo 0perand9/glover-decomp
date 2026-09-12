@@ -97,6 +97,17 @@ extern void __osDequeueThread(OSThread **queue, OSThread *t);
 extern void __osEnqueueAndYield(OSThread **queue);
 extern void __osEnqueueThread(OSThread **queue, OSThread *t);
 extern void __osDispatchThread(void);
+extern OSThread *__osPopThread(OSThread **queue);
+
+extern void osStartThread(OSThread *t);
+
+/* The blocking flag osSendMesg and osRecvMesg take. Both compare it against a
+ * literal in the ROM -- osRecvMesg branches on "flag != 0" to decide whether
+ * to give up, and osSendMesg branches on "flag == 1" to decide whether to
+ * wait -- which is what fixes NOBLOCK as 0 and BLOCK as 1.
+ */
+#define OS_MESG_NOBLOCK 0
+#define OS_MESG_BLOCK   1
 
 /* The thread queues, in the order the ROM lays them out immediately above
  * __osThreadTail: __osRunQueue at 0x801F43F8, __osActiveQueue at 0x801F43FC,

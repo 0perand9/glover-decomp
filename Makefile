@@ -295,7 +295,9 @@ SDK_OS_TUS := \
   src/libultra/os/settimer.c \
   src/libultra/os/stopthread.c \
   src/libultra/os/destroythread.c \
-  src/libultra/os/setthreadpri.c
+  src/libultra/os/setthreadpri.c \
+  src/libultra/os/sendmesg.c \
+  src/libultra/os/recvmesg.c
 
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.

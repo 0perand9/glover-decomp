@@ -612,11 +612,11 @@ segments:
       - [0x0C83D0, asm, libultra/os/maptlbrdb]
       - [0x0C8428, asm, pad_801C7428]
       # os/recvmesg.c: osRecvMesg. Compiled C. 12-byte pad.
-      - [0x0C8430, asm, libultra/os/recvmesg]
+      - [0x0C8430, c, libultra/os/recvmesg]
       - [0x0C8554, asm, pad_801C7554]
       # os/sendmesg.c: osSendMesg. Compiled C. End is FLUSH against
       # seteventmesg.c.
-      - [0x0C8560, asm, libultra/os/sendmesg]
+      - [0x0C8560, c, libultra/os/sendmesg]
       # os/seteventmesg.c: osSetEventMesg. Compiled C -- writes the
       # __osEventStateTab entry (0x802AD560) that exceptasm.s's send_mesg
       # reads. 4-byte pad.
