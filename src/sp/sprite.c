@@ -172,8 +172,15 @@ void spInit(Gfx **glistp) {
  * names the file, and the only one here that asserts -- the bound it checks
  * is Sprite.ndisplist against the command count it has emitted.
  *
- * Still assembly at 652/813 matched instructions; see
- * notes/nearmiss/func_801CD578_652of813.c for the two open problems. */
+ * Still assembly. 654/813 LCS-aligned at the correct length, and the whole
+ * remaining gap is register allocation -- every one of the 159 differing
+ * words differs only in which register it names. The ROM has one more value
+ * live across the tile loop than any candidate so far, kept in memory at
+ * 0x3C($sp) for its whole range and read once, for the assert; that extra
+ * value is what reverses the Sprite pointer against `lry` in $s0/$s1 and
+ * `ty` against the bm+8 induction variable in $s4/$s5. Four things are ruled
+ * out by measurement, including the compiler: see the spDraw entry in
+ * notes/nearmiss/README.md, and notes/nearmiss/spDraw_652of813.c. */
 #pragma GLOBAL_ASM("asm/nonmatchings/sp/sprite/spDraw.s")
 
 /* Closes a sprite sequence: restores the identity texture scale, puts back

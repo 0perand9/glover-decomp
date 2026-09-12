@@ -37,8 +37,65 @@ score is only a lower bound.
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
+| `spDraw` | `sp/sprite.c` | 50/813 | **654/813** | 159 | exact | register allocation only; see below |
+| `spDraw` (two-homes) | `sp/sprite.c` | 406/813 | 625/813 | 188 | +2 | isolates the 0x3C slot; not the best |
 
 ## What is left on each, where it is known
+
+- **`spDraw`** (`src/sp/sprite.c`, 0x801CD578) — **654/813 LCS, exact length,
+  and the entire remaining gap is register allocation.** The structure is
+  right: every one of the 159 differing words differs only in which register
+  it names. Files: `spDraw_652of813.c` (best) and
+  `spDraw_twohomes_625of813.c` (one isolated fact, see its header).
+
+  The allocation census, ROM against the best candidate. Nine callee-saved
+  registers and five caller-saved values are live across the `drawbitmap`
+  call in BOTH, and thirteen of the fourteen assignments agree. The
+  disagreement is two transposed pairs:
+
+  | value | ROM | candidate |
+  |---|---|---|
+  | `sp` (the Sprite \*) | `$s1` | `$s0` |
+  | `lry` | `$s0` | `$s1` |
+  | `ty` | `$s4` | `$s5` |
+  | bm+8 induction variable | `$s5` | `$s4` |
+  | `tt` `tx` `uly` `i` `bm` | `$s2 $s3 $s6 $s7 $fp` | same |
+  | `dtdy` | `$t2` | `$t2` |
+  | `ex` `ey` `dsdx` `dl_start` | `$t5 $t6 $t7 $t8` | `$t3 $t4 $t5 $t7` |
+
+  Plus one extra live value in the ROM, which is almost certainly the cause of
+  both transpositions: a second home for the entry display-list pointer at
+  `0x3C($sp)`, written once at 0x801CD600 and read once at 0x801CE1AC for the
+  assert, while `$t8` holds the same pointer for the first emitted command and
+  the return. `$t8` has its own caller-save slot at `0x50`, so `0x3C` is not
+  its spill.
+
+  What has been ruled out, each by measurement rather than by argument:
+
+  1. **It is not the Sprite reference profile.** All 26 offsets and the count
+     at every one of them agree, 65 references in total. Hoisting `sp->attr`
+     or `sp->bmfmt` into a local moves the census AWAY from the ROM.
+  2. **It is not a missing induction variable.** An earlier reading suspected
+     the ROM's second pointer into the Bitmap array (`$s5` = bm+8, serving
+     `bm->buf` and `bm->actualHeight`) was something the candidate lacked. It
+     is not: the candidate builds the same giv, in `$s4`. Both loops carry
+     exactly two pointers into the array.
+  3. **It is not a duplicate local.** Spelling the second home as a second
+     `Gfx *` assigned from `dl` produces the 0x801CD600 store and fixes the
+     first segment's length error (flat 50 -> 406), but gcc gives it a
+     call-clobbered register and a sixth caller-save slot, so the frame comes
+     out 0xA0 against the ROM's 0x98 and the LCS drops to 625.
+  4. **It is not the compiler.** Scored under all four other cc1 builds in
+     `tools/`: `sn272/cc1-sn0006` 407/813, stock `gcc272/cc1` 569/813, and
+     both come out the wrong length as well. `cc1-sn0001` at 654 is the best
+     available by a wide margin, so this is not the `simplify_shift_const`
+     kind of point-release gap that blocks `drvrnew.c`.
+
+  So the open question is narrow and stated exactly: what one more live value
+  does the original have, such that gcc has no register for it and leaves it
+  in memory at `0x3C` for its whole range? It is not a spill of the returned
+  pointer and not a duplicate of it.
+
 
 - **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
   Rebuilt from scratch this session; the previously reported 754/787 was never
