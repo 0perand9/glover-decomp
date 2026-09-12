@@ -267,17 +267,18 @@ segments:
       # own buffer at 0xD6C4 -- the rodata analogue of the SN object records
       # that mark seams in .text lower down.
       - [0xD6B0, .rodata, libultra/io/sirawwrite]
-      # si/sirawdma.c's run, 0xD6D0..0xD6E0. NOT carved: its pool is 15 bytes
-      # and nothing in this build emits the one padding byte at 0xD6DF. In the
-      # original link that byte was ld aligning the next object's .rodata up to
-      # 16, and our C objects still declare that alignment -- but SUBALIGN(1)
-      # on .main (see subalign above) overrides every input section's alignment,
-      # so it never happens. So sirawdma.c and pirawread.c cannot both own their
-      # runs; only one of the two can be C, and pirawread.c is the one taken
-      # here because it leaves this run untouched. __osSiRawStartDma itself is
-      # byte-exact (46/46, see notes/nearmiss/) and is held back only by this
-      # byte.
-      - [0xD6D0, rodata, main_rdata2c2c]
+      # si/sirawdma.c: pool 0xD6D0..0xD6DF ("EX" + "sirawdma.c"), fifteen bytes,
+      # plus the one padding byte at 0xD6DF that takes the run to 0xD6E0.
+      # That byte is why this object and pirawread.c were mutually exclusive
+      # for a long time: it is the original linker aligning the next object's
+      # .rodata up to 16, our objects still declare that alignment, and
+      # SUBALIGN(1) on .main overrides every input section's alignment so it
+      # was never honoured. The way out is that an ALIGNMENT DIRECTIVE IS
+      # CONTENT -- SUBALIGN can override a section's alignment attribute but
+      # not fill bytes gas has already laid into the section -- so a trailing
+      # ".align 4" emits it. fixup_asm's --pad-rodata16, set for this TU in the
+      # Makefile, appends one. Both objects now own their runs.
+      - [0xD6D0, .rodata, libultra/io/sirawdma]
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
       - [0xD6E0, .rodata, libultra/io/pirawread]

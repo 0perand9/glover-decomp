@@ -291,6 +291,12 @@ osViModeMpalLan1 = 0x801F5570;
 // libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
 // osDriveRomInit, each of which clears a record before filling it in.
 bzero = 0x801D2020;
+// The two cache accessors io/sirawdma.c brackets its transfer with. Both are
+// hand-written assembly in os/, and which is which is settled by the direction
+// they guard: the writeback runs on the OS_WRITE side, before the 64-byte PIF
+// buffer is handed to the SI, and the invalidate on the OS_READ side, after.
+osInvalDCache = 0x801C62C0;
+osWritebackDCache = 0x801C6470;
 // OS internals these objects call. All three are hand-written assembly:
 // __osDisableInt/__osRestoreInt are mfc0/mtc0 on the status register, and
 // __osProbeTLB drives tlbp/tlbr directly.

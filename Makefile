@@ -247,6 +247,8 @@ build/src/libultra/io/sirawwrite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/libultra/io/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libultra/io/sirawdma.c.o:   CC1FLAGS  := -O2 -G0 -quiet
+build/src/libultra/io/sirawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 
 # The AI, SP and VI objects of the SDK's io library, plus os/getthreadpri.c and
 # os/virtualtophysical.c. All -O2, and all assembled the way the rest of the SDK
@@ -299,7 +301,7 @@ $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 #   sirawdma.c      .rodata is the fifteen bytes of its assert pair and the run
 #                   to pirawread.c's pool at 0x8010C6E0 is sixteen.
 build/src/libultra/io/aisetnextbuf.c.o: FIXUPFLAGS := --sdk --pad-data16
-build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --sdk --pad-rodata16
+build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

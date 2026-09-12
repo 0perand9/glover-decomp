@@ -75,3 +75,10 @@ D_802996E8 = 0x802996E8;
  * split covers, so it has to be declared as an absolute address.
  * __osViInit reads it to pick between the three OSViMode tables. */
 osTvType = 0x80000300;
+
+/* osInvalDCache and osWritebackDCache, now named in symbol_addrs.txt because
+ * io/sirawdma.c calls them by name. Four files in src/ still reach them by
+ * their splat placeholders, so both spellings are kept until those are
+ * renamed; only the resolved address matters for matching. */
+func_801C62C0 = 0x801C62C0;
+func_801C6470 = 0x801C6470;
