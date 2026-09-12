@@ -41,6 +41,189 @@ score is only a lower bound.
 | `spDraw` | `sp/sprite.c` | 50/813 | **654/813** | 159 | exact | register allocation only; see below |
 | `spDraw` (two-homes) | `sp/sprite.c` | 406/813 | 625/813 | 188 | +2 | isolates the 0x3C slot; not the best |
 
+| `func_80180B78` | `code_80180A80.c` | not attempted | — | 969 | — | decode note only |
+| `__osEPiRawStartDma` | `io/epirawdma.c` | 112/115 | **112/115** | 3 | exact | tool patch, see below |
+| `__osEPiRawReadIo` | `io/epirawread.c` | 97/100 | **97/100** | 3 | exact | tool patch, see below |
+| `__osEPiRawWriteIo` | `io/epirawwrite.c` | 78/81 | **78/81** | 3 | exact | tool patch, see below |
+
+| `osCartRomInit` | `io/cartrominit.c` | **53/53** | 53/53 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+| `osLeoDiskInit` | `io/leodiskinit.c` | **61/61** | 61/61 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+| `osDriveRomInit` | `io/driverominit.c` | **47/47** | 47/47 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+
+| `io/siacs.c` (3 fns) | `io/siacs.c` | **58/58** | 58/58 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+| `io/piacs.c` (3 fns) | `io/piacs.c` | **58/58** | 58/58 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+
+## siacs.c and piacs.c: all six functions byte-exact, same blocker
+
+`siacs_58of58_BLOCKED_ON_BSS_COMMON.c` and its PI twin cover all three
+functions of each object in one stream with **zero mismatching words** over
+all 58 -- `__osSiCreateAccessQueue` 21, `__osSiGetAccess` 27,
+`__osSiRelAccess` 10. Score them as one file against the first symbol
+(`sym_801CF7D0` / `sym_801D1B60`); the harness prints "58/21" because it takes
+the target length from the first function's `jr $ra`, and the number to read
+is that no line is marked `!!`.
+
+Two things the ROM decided here:
+
+* **`__osSiCreateAccessQueue` is non-static `__inline`.** `__osSiGetAccess`
+  does not call it -- it open-codes the flag store, the `osCreateMesgQueue`
+  and the `osSendMesg` inline -- and yet the out-of-line copy exists at
+  0x801CF7D0 with its own `jr $ra`. `__inline` without `static` emits both,
+  and the two differ exactly as the ROM has them: the standalone copy keeps
+  the queue address in `$s0` across its two calls, the inlined copy
+  re-materialises it at each use. Same idiom as `func_80189040` in
+  `tools/MATCHING_GUIDE.md`.
+* **The wait is `OS_MESG_BLOCK` and the post is `OS_MESG_NOBLOCK`**, read off
+  the `addiu $a2, $zero, 0x1` in `osRecvMesg`'s delay slot against the
+  `addu $a2, $zero, $zero` in both `osSendMesg`'s.
+
+Blocked on the same `*(COMMON)` clause as the three rom-init objects, plus one
+extra step: each also owns four bytes of `.data` for its create-once flag
+(0x801F54B0 for SI, 0x801F55F0 for PI, both currently inside
+`main_data_c.data.s`), so landing them needs that data subsegment split too.
+
+## The three rom-init candidates are FINISHED and blocked on the linker script
+
+All three are byte-exact standalone and the C is done. They cannot land
+because each defines one global `OSPiHandle` that the ROM puts in `.bss`, and
+this build has no way to place it:
+
+* A **global tentative definition** (`OSPiHandle CartRomHandle;`) makes cc1
+  emit `.comm`, and the splat-generated script's `.main_bss` lists inputs as
+  `<obj>(.bss)` only -- there is no `*(COMMON)`, so the symbol becomes an
+  orphan and its address is not 0x802AFB60. Since the address is baked into
+  the instruction stream by a `lui`/`addiu` pair, a wrong address is wrong
+  ROM bytes.
+* **`-fno-common` does not help, and this is worth knowing before anyone
+  tries it.** cc1-sn0001 under `-fno-common` emits the variable into
+  **`.data`**, not `.bss` -- `.globl LeoDiskHandle / .data / .align 2 /
+  .space 116`. That is the same quirk already recorded for explicitly
+  zero-initialised statics. It would put 116 bytes of real data in the ROM
+  and shift everything. Measured, not assumed; and `.text` is identical with
+  and without the flag (47/47, 53/53, 61/61 either way), so the flag is
+  codegen-neutral and simply useless here.
+* `static` would reach `.bss` via `.lcomm`, but the ROM contradicts internal
+  linkage: the two words at 0x801F55E0 are initialised to
+  `{&CartRomHandle, &LeoDiskHandle}` from a different object, so both are
+  global. Writing `static` (or `extern`) to get the bytes out would be
+  asserting an ownership the ROM denies, and no landed file in
+  `src/libultra/` does that.
+
+**What unblocks them, and what does NOT.** A bare `*(COMMON)` at the end of
+`.main_bss` is not enough, and this was measured rather than guessed. Linking
+one object with `.comm foo,116` against a script shaped like
+`glover.ld`'s -- `.main_bss (NOLOAD) : SUBALIGN(1) { a.o(.bss); }` and nothing
+else -- ld places the commons as an ORPHAN section immediately after
+`.main_bss`, all of them in one contiguous run:
+
+```
+.main_bss    0x80100040   0x0
+ COMMON      0x80100040   0x74  a.o
+             0x80100040        foo
+```
+
+So every common in the image would land in one block above 0x802B0D10, and
+the three handles need to sit at 0x802AFB60, 0x802AFBE0 and 0x802B0C60. What
+is needed is `COMMON` **inside each object's own input statement** -- splat
+emitting `build/src/libultra/io/cartrominit.c.o(.bss COMMON);` instead of
+`(.bss)` -- so each object's commons land in its own slot in the chain. Then
+the `.bss` chain in `glover.yaml` can be split as below. This is the same
+shape of blocker `io/sptask.c` and `io/vimgr.c` sat behind before `.bss`
+existed at all.
+
+One thing to check when that lands: GNU as records an alignment for each
+common symbol, and the layout below needs 16 for the 0x74 and 0x18 sized ones
+and 4 for the four-byte ones. If as's default does not match, the fillers can
+absorb the inter-object difference but NOT the intra-object one in
+`siacs.c`/`piacs.c`, where the queue has to sit 0x10 past a 4-byte buffer.
+
+### The .bss layout, derived and ready to use
+
+```
+main_bss_hi      0x802AE890 .. 0x802AFB60   filler
+.bss cartrominit 0x802AFB60 .. 0x802AFBD4   CartRomHandle, 0x74
+                 0x802AFBD4 .. 0x802AFBE0   12 bytes, common alignment
+.bss leodiskinit 0x802AFBE0 .. 0x802AFC54   LeoDiskHandle, 0x74
+                 0x802AFC54 .. 0x802AFC58   __osDiskHandle, 4
+                 0x802AFC58 .. 0x802B0C60   filler
+.bss driverominit 0x802B0C60 .. 0x802B0CD4  DriveRomHandle, 0x74
+                 0x802B0CD4 .. 0x802B0CE0   12 bytes, common alignment
+.bss piacs       0x802B0CE0 .. 0x802B0D10   (see the siacs/piacs note)
+```
+
+**The alignment rule that makes this layout derivable, and it also solves the
+siacs/piacs puzzle.** The original linker aligned each COMMON symbol to the
+power of two at or above its size, capped at 16. Every case in the image
+agrees:
+
+| symbol | size | address | align implied |
+|---|---|---|---|
+| `CartRomHandle` | 0x74 | 0x802AFB60 | 16 |
+| `LeoDiskHandle` | 0x74 | 0x802AFBE0 | 16 |
+| `__osDiskHandle` | 4 | 0x802AFC54 | 4 |
+| `DriveRomHandle` | 0x74 | 0x802B0C60 | 16 |
+| siacs msg buffer | 4 | 0x802AE890 | 4 |
+| `__osSiAccessQueue` | 0x18 | 0x802AE8A0 | 16 |
+| piacs msg buffer | 4 | 0x802B0CE0 | 4 |
+| `__osPiAccessQueue` | 0x18 | 0x802B0CF0 | 16 |
+
+The last four are the point. `notes/IO_REST_NOTES.md` records an unexplained
+12-byte gap between `siacs.c`'s one-entry message buffer and its queue, and
+GNU as's `.lcomm` ladder (which caps at 8) cannot produce it -- a 4-byte
+buffer followed by a 0x18-byte queue comes out at offsets 0 and 8, measured.
+Under the rule above the queue is 16-aligned and lands at 0x10, which is
+exactly what the ROM has, in BOTH objects. So `siacs.c` and `piacs.c` declare
+an ordinary one-entry buffer and one queue, as global commons, and need no
+invented filler static. They are blocked on the same `*(COMMON)` clause.
+
+It does not disturb `io/vimgr.c`: its statics are `static`, so `.lcomm`, so
+the 8-byte ladder, which is why `viThread` (0x1B0) sits at offset 8 and not
+0x10. The one gap that rule does NOT explain is vimgr's own 8 unreferenced
+bytes before `viThreadStack`, which stays as `notes/IO_REST_NOTES.md` has it.
+
+### The codegen fact these three proved, by exclusion
+
+**The "already initialised" guard is an EARLY RETURN, not an if-wrapped
+body.** Nine spellings of the if-wrapped form were measured on
+`osDriveRomInit` -- plain, `register`-qualified `saveMask`, a pointer local
+for the insertion, a pointer local for the whole body, the two list stores
+swapped, a comma expression, the bzero target spelled as a byte offset, the
+`speed` store moved -- and every one came out **45 of 47 with identical
+instruction content**. The early return is 47/47.
+
+The mechanism: with the body inside an `if`, the merge block keeps the
+struct's base register (`&handle + 0xC`, which cc1 builds for the word
+accesses) live to the return, so `&handle` is derived from it as one
+`addu $v0, $s0, -0xC` and one callee-saved register suffices. With an early
+return the base dies inside the body, so the tail re-materialises the address
+as a fresh `lui`/`addiu` pair and the list-insertion pointer takes a second
+callee-saved register -- which is the ROM's `$s0`/`$s1` pair and its extra
+`sw`/`lw`. That accounts for exactly the two missing words.
+
+## The three `epiraw*` candidates are NOT source problems
+
+All three are byte-exact **except** the same three words, and the C is
+finished: `__osEPiRawStartDma` 115/115, `__osEPiRawReadIo` 100/100 and
+`__osEPiRawWriteIo` 81/81 were all measured with
+`notes/fixup_asm_sdk_symbase_load.patch` applied. Without it each is exactly
+three words short, and those three words are the `lui`/`addu`/`lw` the
+assembler writes for the one `__osCurrentHandle[domain]` load: the ROM uses the
+load's own destination register as the address scratch, `fixup_asm`'s SYMBASE
+rewrite forces `$at`.
+
+Do not grind on the source shape. `git apply notes/fixup_asm_sdk_symbase_load.patch`,
+then these three files drop into `src/libultra/io/` as-is (change the
+`#include "src/libultra/io/piint.h"` back to `#include "piint.h"`, move the
+shared `OSPiHandle` into `piint.h`, and add the three TUs to `SDK_IO_TUS`).
+The patch's own header comment carries the ROM-wide counts; `make verify` was
+re-run with the patch applied and no source change and is still byte-for-byte
+identical, so nothing already matching depends on the old behaviour.
+
+`epirawread.c` additionally owns `.rodata` 0x8010C710-0x8010C724 (its
+`"EX"`/`"epirawread.c"` assert pair, reached with `#line 43`), so landing it
+needs the same rodata-ownership treatment `io/sirawread.c` already has, and
+the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
+
 ## What is left on each, where it is known
 
 - **`spDraw`** (`src/sp/sprite.c`, 0x801CD578) — **654/813 LCS, exact length,

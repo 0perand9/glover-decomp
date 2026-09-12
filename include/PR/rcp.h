@@ -15,6 +15,32 @@
  * 0x801D0420 and 0x801D0434; the split into the two named bits is the SDK's. */
 #define PI_STATUS_REG        0x04600010
 
+/* The rest of the PI block, all four of them immediates in
+ * __osPiRawStartDma (0x801D0610) and __osEPiRawStartDma (0x801D06E0):
+ * 0xA4600000 takes osVirtualToPhysical's result, 0xA4600004 takes the
+ * cartridge address, and the direction switch stores size-1 to 0xA460000C for
+ * OS_READ or 0xA4600008 for OS_WRITE. */
+#define PI_DRAM_ADDR_REG     0x04600000
+#define PI_CART_ADDR_REG     0x04600004
+#define PI_RD_LEN_REG        0x04600008
+#define PI_WR_LEN_REG        0x0460000C
+
+/* The two PI bus-timing register sets. Which name goes with which address is
+ * fixed by __osEPiRawStartDma (0x801D0738-0x801D0818), which copies four
+ * OSPiHandle bytes out to them: latency (+0x05) to 0x14/0x24, pageSize (+0x06)
+ * to 0x1C/0x2C, relDuration (+0x07) to 0x20/0x30 and pulse (+0x08) to
+ * 0x18/0x28. The DOM1 set is the one it uses when handle->domain is 0.
+ * osLeoDiskInit writes the DOM2 four directly, with the same values it puts in
+ * its own handle. */
+#define PI_BSD_DOM1_LAT_REG  0x04600014
+#define PI_BSD_DOM1_PWD_REG  0x04600018
+#define PI_BSD_DOM1_PGS_REG  0x0460001C
+#define PI_BSD_DOM1_RLS_REG  0x04600020
+#define PI_BSD_DOM2_LAT_REG  0x04600024
+#define PI_BSD_DOM2_PWD_REG  0x04600028
+#define PI_BSD_DOM2_PGS_REG  0x0460002C
+#define PI_BSD_DOM2_RLS_REG  0x04600030
+
 #define PI_STATUS_DMA_BUSY   0x1
 #define PI_STATUS_IO_BUSY    0x2
 
@@ -91,6 +117,9 @@
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
+/* 0xA4800018 is the address __osSiDeviceBusy materialises with lui/ori at
+ * 0x801CF4A0, i.e. 0x04800018 through IO_READ's 0xA0000000 or. */
+#define SI_STATUS_REG        0x04800018
 
 #define PIF_RAM_START        0x1FC007C0
 
