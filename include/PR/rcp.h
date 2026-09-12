@@ -56,6 +56,17 @@
 #define AI_MAX_BIT_RATE      16
 #define AI_CONTROL_DMA_ON    1
 
+/* The VI control-register bits io/visetspecial.c sets and clears. Each is an
+ * immediate in osViSetSpecialFeatures: ori 0x8 / andi -0x9 for gamma, ori 0x4 /
+ * andi -0x5 for gamma dither, ori 0x10 / andi -0x11 for divot, lui 0x1 (that
+ * is 0x10000) and "addiu $v1, $zero, -0x301" for the dither filter and the
+ * anti-alias field it clears with it. */
+#define VI_CTRL_GAMMA_DITHER_ON  0x00004
+#define VI_CTRL_GAMMA_ON         0x00008
+#define VI_CTRL_DIVOT_ON         0x00010
+#define VI_CTRL_ANTIALIAS_MASK   0x00300
+#define VI_CTRL_DITHER_FILTER_ON 0x10000
+
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010

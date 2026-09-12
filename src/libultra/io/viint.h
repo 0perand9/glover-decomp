@@ -2,6 +2,7 @@
 #define _VIINT_H_
 
 #include "common.h"
+#include <PR/rcp.h>
 
 /* The VI manager's private header, recovered from the accessors in this
  * directory rather than assumed. Every field offset below is one a function in
@@ -23,6 +24,15 @@
  * read by __osViSwapContext, which is still assembly.
  */
 
+/* The mode descriptor. Only its comRegs.ctrl word at +0x04 is reached from an
+ * object carved here: osViSetMode copies it into the context's control field,
+ * and osViSetSpecialFeatures reads its anti-alias bits back out of it when the
+ * dither filter is switched off. */
+typedef struct {
+    /* 0x00 */ u8 type;
+    /* 0x04 */ u32 ctrl;
+} OSViMode;
+
 typedef struct {
     /* 0x00 */ f32 factor;
     /* 0x04 */ u16 offset;
@@ -33,7 +43,7 @@ typedef struct {
     /* 0x00 */ u16 state;
     /* 0x02 */ u16 retraceCount;
     /* 0x04 */ void *framep;
-    /* 0x08 */ void *modep;
+    /* 0x08 */ OSViMode *modep;
     /* 0x0C */ u32 control;
     /* 0x10 */ void *msgq;
     /* 0x14 */ void *msg;
@@ -47,15 +57,21 @@ typedef struct {
 #define VI_STATE_MODE_UPDATED   0x01
 #define VI_STATE_XSCALE_UPDATED 0x02
 #define VI_STATE_YSCALE_UPDATED 0x04
+#define VI_STATE_CTRL_UPDATED   0x08
 #define VI_STATE_BUFFER_UPDATED 0x10
 #define VI_STATE_BLACK          0x20
 
-/* The mode descriptor, used here only for its comRegs.ctrl word at +0x04,
- * which osViSetMode copies into the context's control field. */
-typedef struct {
-    /* 0x00 */ u8 type;
-    /* 0x04 */ u32 ctrl;
-} OSViMode;
+/* The feature selectors osViSetSpecialFeatures takes. Each is one "andi $s0, N"
+ * in that function, in this order, and they pair on/off across six control
+ * bits; they belong to the public os_vi.h, which is not carved. */
+#define OS_VI_GAMMA_ON          0x0001
+#define OS_VI_GAMMA_OFF         0x0002
+#define OS_VI_GAMMA_DITHER_ON   0x0004
+#define OS_VI_GAMMA_DITHER_OFF  0x0008
+#define OS_VI_DIVOT_ON          0x0010
+#define OS_VI_DIVOT_OFF         0x0020
+#define OS_VI_DITHER_FILTER_ON  0x0040
+#define OS_VI_DITHER_FILTER_OFF 0x0080
 
 extern __OSViContext *__osViCurr;
 extern __OSViContext *__osViNext;
