@@ -62,6 +62,21 @@
 #define VI_CONTROL_REG       0x04400000
 #define VI_CURRENT_REG       0x04400010
 
+/* The rest of the VI register block, which only io/viswapcontext.c writes. The
+ * names come from which OSViMode field the ROM stores into each. */
+#define VI_ORIGIN_REG        0x04400004
+#define VI_WIDTH_REG         0x04400008
+#define VI_INTR_REG          0x0440000C
+#define VI_BURST_REG         0x04400014
+#define VI_V_SYNC_REG        0x04400018
+#define VI_H_SYNC_REG        0x0440001C
+#define VI_LEAP_REG          0x04400020
+#define VI_H_START_REG       0x04400024
+#define VI_V_START_REG       0x04400028
+#define VI_V_BURST_REG       0x0440002C
+#define VI_X_SCALE_REG       0x04400030
+#define VI_Y_SCALE_REG       0x04400034
+
 /* The VI control-register bits io/visetspecial.c sets and clears. Each is an
  * immediate in osViSetSpecialFeatures: ori 0x8 / andi -0x9 for gamma, ori 0x4 /
  * andi -0x5 for gamma dither, ori 0x10 / andi -0x11 for divot, lui 0x1 (that

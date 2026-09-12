@@ -302,6 +302,13 @@ $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 #                   to pirawread.c's pool at 0x8010C6E0 is sixteen.
 build/src/libultra/io/aisetnextbuf.c.o: FIXUPFLAGS := --sdk --pad-data16
 build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --pad-rodata16
+#   sprawdma.c      .rodata is the fifteen bytes of its assert pair; it used to
+#                   carry viswapcontext.c's constant as a blob just to get the
+#                   sixteenth byte out of spimdisasm's .align.
+#   viswapcontext.c .rodata is the 8-byte 2^32 its u32-to-float conversion
+#                   pools, and the run to sirawread.c's pool is sixteen.
+build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
+build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

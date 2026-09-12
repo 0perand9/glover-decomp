@@ -270,28 +270,35 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
         lines = hazard
 
     # Pass 1c: insert the SDK assembler's coprocessor-move hazard nop for the
-    # one case GNU as cannot see -- when the register the move writes is read
-    # by the DELAY SLOT of an immediately following branch.
+    # case GNU as cannot see -- a move immediately followed by a branch whose
+    # DELAY SLOT cc1 filled.
     #
     # The plain form of this rule (the move's destination read by the very next
     # instruction) is already reproduced by -march=mips2, because as places the
     # nop itself. It cannot place this one: cc1 fills a delay slot only inside
-    # its own ".set noreorder", where as inserts nothing, and the branch that
-    # opens the block does not itself read the register, so even in reorder
-    # mode as would see no hazard.
+    # its own ".set noreorder", and as inserts nothing there.
     #
-    # The ROM is unanimous about it. Taking every coprocessor move whose
-    # destination is read by the delay slot of the branch that follows it, and
-    # which the branch itself does not read:
+    # The discriminator is the delay slot being filled, and NOT -- as this pass
+    # first assumed -- whether anything reads the register. Taking every
+    # coprocessor move directly followed by a branch that does not itself read
+    # the move's destination, and splitting on whether the slot is filled:
     #
-    #     game code,   0x80100000-0x801BB6A0 :  0 of 85 carry a nop
-    #     SDK library, 0x801C4030-0x801D4200 :  4 of  4 carry a nop
-    #       0x801C50A4, 0x801C595C, 0x801C5B14 (gu/), 0x801CE368 (io/aisetfreq.c)
+    #                                 empty slot      filled slot
+    #     game code    0x80100000-0x801BB6A0   88 x no nop   258 no nop, 1 nop
+    #     SDK library  0x801C4030-0x801D4200   13 x no nop    10 x NOP
     #
-    # Read together with the plain form (170 of 174 padded above 0x801BF918,
-    # 0 of 1118 below 0x801BB6A0) the SDK's assembler is treating the delay
-    # slot as though it sat directly behind the move, which is what an
-    # assembler that hoists the slot before hazard analysis would do.
+    # 23 SDK sites splitting perfectly with no exception, against 346 of 347
+    # game sites carrying nothing. The first version of this pass required the
+    # delay slot to READ the destination; that is true of 4 of the 10 and it
+    # matched io/aisetfreq.c, but it left io/viswapcontext.c one word short at
+    # 0x801CF1B8, where the slot is "sll $v0, $s2, 2" and the register is not
+    # read for another three instructions.
+    #
+    # Read with the plain form of the rule (170 of 174 padded above 0x801BF918,
+    # 0 of 1118 below 0x801BB6A0), and with the FP-compare rule in pass 1 which
+    # splits on exactly the same test, the SDK's assembler is demanding one
+    # more instruction of separation than GNU as whenever it is the compiler
+    # and not the assembler that placed the delay slot.
     if sdk:
         want_nop = {}
         for i, line in enumerate(lines):
@@ -306,9 +313,10 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
                 continue
             if not BRANCH.match(lines[j].rstrip("\n")):
                 continue
-            if reads_reg(lines[j], dstreg):
-                continue        # as already handles this one
-            if reads_reg(lines[j + 1], dstreg):
+            # The test is the delay slot being FILLED, which is the same as
+            # the branch sitting inside a cc1 ".set noreorder" -- NOT whether
+            # anything reads the register. See the counts above.
+            if any(NOREORDER.match(lines[k]) for k in range(i + 1, j)):
                 want_nop[j] = 1
         if want_nop:
             hazard = []

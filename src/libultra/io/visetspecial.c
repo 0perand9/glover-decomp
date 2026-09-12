@@ -54,7 +54,7 @@ void osViSetSpecialFeatures(u32 func) {
     }
     if (func & OS_VI_DITHER_FILTER_OFF) {
         __osViNext->control &= ~VI_CTRL_DITHER_FILTER_ON;
-        __osViNext->control |= __osViNext->modep->ctrl & VI_CTRL_ANTIALIAS_MASK;
+        __osViNext->control |= __osViNext->modep->comRegs.ctrl & VI_CTRL_ANTIALIAS_MASK;
     }
 
     __osViNext->state |= VI_STATE_CTRL_UPDATED;

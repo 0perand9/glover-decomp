@@ -253,11 +253,18 @@ segments:
       # (spimdisasm drops the remainder of a run that starts unaligned).
       - [0xD670, .rodata, libultra/io/aisetfreq]
       - [0xD678, rodata, main_rdata2c2b]
-      # sp/sprawdma.c: pool 0xD680..0xD68F ("EX" + "sprawdma.c"). The 8-byte
-      # constant pair at 0xD690 is not this object's -- nothing in it refers to
-      # them -- but its .align 3 is what supplies the one padding byte at
-      # 0xD68F, so the pair rides along as an unreferenced blob.
+      # sp/sprawdma.c: pool 0xD680..0xD68F ("EX" + "sprawdma.c"), 15 bytes, plus
+      # the one padding byte at 0xD68F from its trailing .align 4
+      # (--pad-rodata16 in the Makefile).
       - [0xD680, .rodata, libultra/io/sprawdma]
+      # io/viswapcontext.c: pool 0xD690..0xD698, the 8-byte 0x41F0000000000000
+      # (2^32) its unsigned-int-to-float conversion asks for as "li.d" -- the
+      # same constant aisetfreq.c owns at 0xD670, and for the same reason. The
+      # eight bytes to 0xD6A0 are the original linker's alignment and come from
+      # a trailing .align 4. This run used to ride along inside sprawdma.c's
+      # subsegment as an unreferenced blob, because nothing in the build could
+      # emit sprawdma.c's own padding byte without it.
+      - [0xD690, .rodata, libultra/io/viswapcontext]
       # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
       # bytes, so it reaches the next boundary on its own and needs no filler.
       - [0xD6A0, .rodata, libultra/io/sirawread]

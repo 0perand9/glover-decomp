@@ -24,17 +24,49 @@
  * read by __osViSwapContext, which is still assembly.
  */
 
-/* The mode descriptor. The real record is 0x50 bytes -- the three tables at
- * 0x801F54D0, 0x801F5520 and 0x801F5570 are that far apart -- but only its
- * first two fields are reached from any object carved here: osViSetMode copies
- * the +0x04 word into the context's control field, osViSetSpecialFeatures
- * reads its anti-alias bits back out of it, and __osViInit does both. The rest
- * of the record belongs to the vimode*.c objects, which are not carved, so it
- * is left undeclared rather than guessed at. */
+/* The mode descriptor, 0x50 bytes -- which is exactly the spacing of the three
+ * tables at 0x801F54D0, 0x801F5520 and 0x801F5570. Every field below is one
+ * __osViSwapContext loads, and the register it loads it into is what names it:
+ *
+ *   comRegs  +0x04 ctrl      the word osViSetMode copies into the context
+ *            +0x08 width     -> VI_WIDTH_REG
+ *            +0x0C burst     -> VI_BURST_REG
+ *            +0x10 vSync     -> VI_V_SYNC_REG
+ *            +0x14 hSync     -> VI_H_SYNC_REG
+ *            +0x18 leap      -> VI_LEAP_REG
+ *            +0x1C hStart    -> VI_H_START_REG, and the one VI_STATE_BLACK
+ *                              masks to zero
+ *            +0x20 xScale    the context's x.scale comes from here
+ *            +0x24 vCurrent  not reached from any object carved here
+ *
+ * The two field records are 0x14 bytes each and are indexed by the low bit of
+ * VI_CURRENT_REG, which the ROM computes as a multiply by 20 (sll 2, add, sll
+ * 2) off the mode pointer. */
+typedef struct {
+    /* 0x00 */ u32 ctrl;
+    /* 0x04 */ u32 width;
+    /* 0x08 */ u32 burst;
+    /* 0x0C */ u32 vSync;
+    /* 0x10 */ u32 hSync;
+    /* 0x14 */ u32 leap;
+    /* 0x18 */ u32 hStart;
+    /* 0x1C */ u32 xScale;
+    /* 0x20 */ u32 vCurrent;
+} OSViCommonRegs; /* size 0x24 */
+
+typedef struct {
+    /* 0x00 */ u32 origin;
+    /* 0x04 */ u32 yScale;
+    /* 0x08 */ u32 vStart;
+    /* 0x0C */ u32 vBurst;
+    /* 0x10 */ u32 vIntr;
+} OSViFieldRegs; /* size 0x14 */
+
 typedef struct {
     /* 0x00 */ u8 type;
-    /* 0x04 */ u32 ctrl;
-} OSViMode;
+    /* 0x04 */ OSViCommonRegs comRegs;
+    /* 0x28 */ OSViFieldRegs fldRegs[2];
+} OSViMode; /* size 0x50 */
 
 /* osTvType's three values, as __osViInit's compare chain gives them: it tests
  * against 0 first and against 2 second, and the mode tables it picks are the
@@ -75,6 +107,8 @@ typedef struct {
 #define VI_STATE_CTRL_UPDATED   0x08
 #define VI_STATE_BUFFER_UPDATED 0x10
 #define VI_STATE_BLACK          0x20
+#define VI_STATE_REPEATLINE     0x40
+#define VI_STATE_FADE           0x80
 
 /* The feature selectors osViSetSpecialFeatures takes. Each is one "andi $s0, N"
  * in that function, in this order, and they pair on/off across six control
