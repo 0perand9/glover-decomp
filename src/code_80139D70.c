@@ -8,7 +8,7 @@ extern u8 D_802B0D40[];
 extern s32 D_801FB6A0;
 extern u8  D_801EC7AA;
 extern void func_801C7110(void);
-extern void func_801D03E0(s32 *arg0, s32 *arg1);
+extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 D_80000430[];
 extern u8 D_801EC7E8;
 extern u8 D_801EC7E9;
@@ -468,7 +468,7 @@ void func_80139DE8(void) {
     func_801C7110();
     p = (s32 *)0xFFB000;
     for (i = 0; i < 0x10; i++, p++) {
-        func_801D03E0(p, &sp20[i]);
+        osPiRawReadIo((u32)p, (u32 *)&sp20[i]);
     }
     func_801C6550(&D_801FB6A0, 1, func_80139ED4, 0, &D_801FBC50, D_801EC7AA);
     func_801C7860(&D_801FB6A0);

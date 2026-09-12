@@ -1,52 +1,44 @@
-#include "common.h"
-
-/* pi/pirawread.c -- the N64 SDK's raw PI read accessor, __osPiRawReadIo, vram
+/* pi/pirawread.c -- the N64 SDK's raw PI read accessor, vram
  * 0x801D03E0-0x801D0474. One function, which is the whole object.
  *
- * The object names itself: it hands ("EX", "pirawread.c", 61) to the assert
- * handler at __assert, which is the IRIX assert() macro
+ * Written as the SDK's own source rather than as recovered C: the structure,
+ * name and signature are libreultra's matching decompilation of libultra
+ * (n64decomp/libreultra, src/io/pirawread.c), which carries this exact
+ * filename. Note the name really is osPiRawReadIo, with no __os prefix,
+ * unlike its siblings in this directory -- this one is a public entry point,
+ * and Glover's own code calls it (func_80139DE8 reads sixteen words from ROM
+ * address 0xFFB000 through it).
  *
- *     #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
+ * The #line records two facts read out of the ROM and invents nothing: the
+ * file name is the .rodata string at 0x8010C6E4, and the line number is the
+ * immediate of the "addiu $a2, $zero, 0x3D" at 0x801D0410, filling the assert
+ * call's delay slot. It is needed because the build preprocesses a stripped
+ * copy, so __FILE__ would otherwise expand to a build path. Lines 1-60 of the
+ * original are header preamble whose content is not recoverable, and none of
+ * it is invented here.
  *
- * quoting its own parameter name rather than stringifying the argument.
- *
- * The #line directive records two facts read out of the ROM and invents
- * nothing: the file name is the .rodata string at 0x8010C6E4, and the line
- * number is the immediate of the "addiu $a2, $zero, 0x3D" that fills the
- * assert call's delay slot. It is needed because the build preprocesses
- * build/src/pirawread.c.stripped.c, so __FILE__ would otherwise expand to the
- * build path, and because the original's lines 1-60 are SDK header preamble
- * that is not part of this file. Nothing about that preamble's content is
- * recoverable and none of it is invented here.
+ * The only departure from libreultra is the assert(): Glover linked an
+ * assert-ENABLED build of libultra, libreultra decompiled one built with
+ * NDEBUG. Worth noting that this object asserts only that the destination is
+ * non-NULL, and does NOT assert that devAddr is word-aligned the way its SI
+ * siblings assert their addresses. Everything else -- the WAIT_ON_IOBUSY
+ * spin and the "osRomBase | devAddr" read -- the two agree on exactly.
  */
+#include <PR/os_internal.h>
+#include <assert.h>
+#include "piint.h"
 
-/* __assert, at vram 0x801CA030. */
-extern void __assert(const char *, const char *, s32);
-
-/* osRomBase, the OS boot-area word at 0x80000308 -- the cartridge base the PI
- * device address is taken relative to. Not a .data or .bss symbol of ours. */
-extern u32 D_80000308;
-
-#define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
-
-#define IO_READ(a) (*(volatile u32 *)((a) | 0xA0000000))
-
-#define PI_STATUS_REG 0x04600010
-
-s32 func_801D03E0(u32 devAddr, u32 *data) {
+s32 osPiRawReadIo(u32 devAddr, u32 *data) {
     u32 stat;
 
+/* The directive must sit INSIDE the body: at file scope cc1 emits a .file for
+ * it, which collides with the one asm_processor's stripped copy already
+ * occupies ("file table slot 1 is already occupied"). Inside a function it
+ * becomes a .loc and the line number still reaches the assert call. */
 #line 61 "pirawread.c"
     assert(data != NULL);
 
-    /* The SDK's WAIT_ON_IOBUSY: load once, then spin. The ROM has the load
-     * duplicated ahead of the loop and the address hoisted into $v1, which is
-     * what this spelling produces -- a plain "while (IO_READ(..) & 3);" does
-     * not, because it re-tests before the first load. */
-    stat = IO_READ(PI_STATUS_REG);
-    while (stat & 3) {
-        stat = IO_READ(PI_STATUS_REG);
-    }
-    *data = IO_READ(D_80000308 | devAddr);
+    WAIT_ON_IOBUSY(stat);
+    *data = IO_READ(osRomBase | devAddr);
     return 0;
 }

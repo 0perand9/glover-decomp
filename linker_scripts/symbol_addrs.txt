@@ -207,3 +207,5 @@ osVirtualToPhysical = 0x801C7D90; // libultra os/virtualtophysical.c -- KSEG0/KS
 __osSpDeviceBusy = 0x801CE730; // libultra, its own object -- SP_STATUS_REG & DMA_BUSY|DMA_FULL|IO_FULL
 __osSpRawStartDma = 0x801CE790; // libultra sp/sprawdma.c, confirmed against libreultra
 __osSiRawStartDma = 0x801CF710; // libultra si/sirawdma.c, confirmed against libreultra
+osPiRawReadIo = 0x801D03E0; // libultra pi/pirawread.c -- public name, no __os prefix
+osRomBase = 0x80000308; // libultra OS global, the cartridge base ORed into PI device addresses

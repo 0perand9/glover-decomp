@@ -13,6 +13,11 @@
 
 extern u32 osVirtualToPhysical(void *);
 
+/* The cartridge base the PI accessors take their device addresses relative to,
+ * one of libultra's low-memory OS globals at 0x80000308. Not a symbol of ours
+ * -- it lives below the segments this ROM defines. */
+extern u32 osRomBase;
+
 /* The SP busy accessor, vram 0x801CE730 -- its own object, like everything in
  * this library. libreultra reaches it from src/os/osint.h, which this tree has
  * no counterpart for (there is no src/libultra/os yet), so it is declared here
