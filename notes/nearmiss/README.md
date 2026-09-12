@@ -25,7 +25,6 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
-| `func_801CB5DC` | `synthesizer.c` | 102/108 | **104/108** | 4 | exact | AS_OPT=-O2 |
 | `func_8014E9F4` | `code_8014A5C0.c` | 97/206 | **196/206** | 10 | exact | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
 | `func_8014ED9C` | `code_8014A5C0.c` | 341/380 | **368/380** | 12 | -1 | — |
@@ -38,7 +37,6 @@ score is only a lower bound.
 
 ## What is left on each, where it is known
 
-- **`func_801CB5DC`** — the six words are a permutation of three prologue argument copies -- a sched1 tie-break, same class as func_80142A10
 - **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. NOT mostly the declaration -- fix the slot first
 - **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
 - **`func_8014B110`** — blocker SOLVED: D_8028DA38 is ListB D_8028D9C0 + 0x78, type Gfx *. Also needs the FP pool literals (1024.0f/2.0f, not extern f32)
@@ -46,6 +44,23 @@ score is only a lower bound.
 - **`func_801835F4`** — four address-hoist sites left; two closed. Site 5's last word is a bnez delay slot reorg declines because the fall-through's first insn is may_trap_p
 
 ## Closed — do not attempt
+
+- **`func_801CB5DC`** 108/108, byte-exact and merged. The six prologue words
+  were **not** a sched tie-break, and the earlier note calling them one was
+  wrong. Read `rank_for_schedule` in gcc 2.7's `sched.c`: for equal
+  `INSN_PRIORITY` and equal dependence class it returns
+  `INSN_LUID(y) - INSN_LUID(x)`, a *stable descending-LUID sort*, so the
+  scheduler preserves generation order exactly and there is no freedom to
+  exploit. All five entry moves have priority 1 (priority is the longest path
+  from the block *start*, via `LOG_LINKS`, and a param copy has no in-block
+  predecessor but the anti-dep on its own save), so their forward order is
+  literally generation order. `assign_parms` emits argument copies in ABI
+  order, which is fixed — therefore the ROM's `addu $s5,$a2,$zero` landing
+  *after* `addu $s4,$s7,$zero` can only come from a copy of the third argument
+  generated after the body's first statements. A cursor local
+  (`s16 *out = outBuf;`) does exactly that: combine folds the `assign_parms`
+  copy into it (i2dest dies in i3, `added_sets_2 == 0`), relocating the single
+  surviving move to the higher LUID.
 
 - **`func_801C984C`** 53/53, byte-exact and merged. The ROM's second copy of
   the mixer pointer is the libaudio two-view idiom: the object reaches
