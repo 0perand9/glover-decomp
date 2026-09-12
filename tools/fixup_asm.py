@@ -51,6 +51,15 @@ FPBR  = re.compile(r'^\s*bc1[tf]l?\s')
 # as the compare/branch rule above, so the period assembler treated
 # multiply->multiply as a hazard and GNU as does not.
 FPMUL = re.compile(r'^\s*mul\.[sd]\s')
+# A coprocessor move, and a branch.  --sdk only: the SDK's assembler counted the
+# branch DELAY SLOT as the consumer of a coprocessor move's destination, so
+# "mfc1 $3,$f0 / j L / move $2,$3" carries a nop between the move and the
+# branch. Counted over the ROM: above 0x801C4030 all 4 such sequences have the
+# nop, and below 0x801BB6A0 none of 98 do -- the same evidence shape as the
+# next-instruction form of the same hazard that -march=mips2 already supplies.
+COPMOVE = re.compile(r'^\s*(?:d?mfc1|d?mtc1|cfc1|ctc1|mfc0|mtc0)\s+(\$\w+)\s*,')
+BRANCH = re.compile(r'^\s*(?:b|beq|bne|bgez|bltz|bgtz|blez|beqz|bnez|bc1[tf]|'
+                    r'j|jal|jr|jalr)l?\s')
 # Directives and comments carry no bytes, so they may sit between the
 # compare and the branch without affecting the hazard.
 SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
@@ -150,6 +159,20 @@ END = re.compile(r'^\s*\.end\s+(\S+)')
 FMUL = re.compile(r'^\s*mul\.([sd])\s+\$f(\d+),\s*\$f(\d+),\s*\$f(\d+)\s*$')
 
 
+def _slot_filled(lines, j):
+    """True when the branch at lines[j] has a real instruction in its delay slot.
+
+    cc1 brackets a branch and its slot in ".set noreorder"/".set nomacro", so
+    the slot is simply the next byte-carrying line after the branch.
+    """
+    k = j + 1
+    while k < len(lines) and SKIPPABLE.match(lines[k]):
+        k += 1
+    if k >= len(lines):
+        return False
+    return lines[k].split("#")[0].strip() != "nop"
+
+
 def bump(offset):
     """Return the operand text for offset+4, numeric or %lo(sym) form."""
     off = offset.strip()
@@ -174,7 +197,7 @@ def fixup(src, dst, sdk=False):
     # cc1 puts ".set noreorder" between the two, and a nop placed ahead of that
     # directive is still in reorder mode, where "as -O1" deletes it as
     # unneeded -- silently costing one word per FP compare.
-    want_nop = set()
+    want_nop = {}
     for i, line in enumerate(lines):
         head = FPCMP.match(line) or FPMUL.match(line)
         if not head:
@@ -185,12 +208,12 @@ def fixup(src, dst, sdk=False):
         if j >= len(lines):
             continue
         if FPCMP.match(line) and FPBR.match(lines[j]):
-            want_nop.add(j)
+            want_nop[j] = 2 if (sdk and _slot_filled(lines, j)) else 1
         elif FPMUL.match(line) and FPMUL.match(lines[j]):
-            want_nop.add(j)
+            want_nop[j] = 1
     hazard = []
     for i, line in enumerate(lines):
-        if i in want_nop:
+        for _ in range(want_nop.get(i, 0)):
             hazard.append("\tnop\n")
             n_fp += 1
         hazard.append(line)
@@ -225,6 +248,73 @@ def fixup(src, dst, sdk=False):
             hazard.append(line)
         lines = hazard
 
+    # Pass 1b2 (--sdk only): the multiply hazard also fires across a filled
+    # branch delay slot. An FP multiply whose immediately preceding instruction
+    # is a branch's delay slot carries a nop: 3 of 3 such sites above
+    # 0x801C4030 have one and 0 of 83 below 0x801BB6A0 do. Two of the three are
+    # a multiply in the slot and so are already covered by pass 1b -- the pass
+    # runs after it, so a nop it already inserted breaks the adjacency and
+    # nothing is doubled -- and the third is sinf's
+    # "bnez / cvt.d.s $f6,$f12 / nop / mul.d $f4,$f6,$f6" at 0x801C6020.
+    if sdk:
+        want_nop = set()
+        for i, line in enumerate(lines):
+            if not FMUL.match(line.rstrip("\n")):
+                continue
+            j = i - 1
+            while j >= 0 and SKIPPABLE.match(lines[j]):
+                j -= 1
+            if j < 0 or lines[j].split("#")[0].strip() == "nop":
+                continue
+            k = j - 1
+            while k >= 0 and SKIPPABLE.match(lines[k]):
+                k -= 1
+            if k >= 0 and BRANCH.match(lines[k].rstrip("\n")):
+                want_nop.add(i)
+        if want_nop:
+            hazard = []
+            for i, line in enumerate(lines):
+                if i in want_nop:
+                    hazard.append("\t.set\tnoreorder\n")
+                    hazard.append("\tnop\n")
+                    hazard.append("\t.set\treorder\n")
+                    n_fp += 1
+                hazard.append(line)
+            lines = hazard
+
+    # Pass 1c (--sdk only): the coprocessor-move hazard reaches into the branch
+    # delay slot. GNU as stops at the next instruction, so "mfc1 $3,$f0 / j L /
+    # move $2,$3" assembles back-to-back; the SDK's assembler put a nop between
+    # the move and the branch. See the note on COPMOVE above for the counts.
+    if sdk:
+        want_nop = set()
+        for i, line in enumerate(lines):
+            m = COPMOVE.match(line.rstrip("\n"))
+            if not m:
+                continue
+            dest = m.group(1)
+            j = i + 1
+            while j < len(lines) and SKIPPABLE.match(lines[j]):
+                j += 1
+            if j >= len(lines) or not BRANCH.match(lines[j].rstrip("\n")):
+                continue
+            k = j + 1
+            while k < len(lines) and SKIPPABLE.match(lines[k]):
+                k += 1
+            if k >= len(lines):
+                continue
+            slot = lines[k].split("#")[0]
+            if re.search(re.escape(dest) + r'\b', slot):
+                want_nop.add(j)
+        if want_nop:
+            hazard = []
+            for i, line in enumerate(lines):
+                if i in want_nop:
+                    hazard.append("\tnop\n")
+                    n_fp += 1
+                hazard.append(line)
+            lines = hazard
+
     # Pass 2: give every li.s/li.d a .rdata pool entry, emitted at the point of
     # the li itself.
     #
@@ -258,7 +348,15 @@ def fixup(src, dst, sdk=False):
             n_lit += 1
             continue
         if mm and sdk:
-            # li.d in an SDK object has not been seen yet; leave it to as.
+            # li.d in an SDK object IS pooled, unlike li.s -- but GNU as does
+            # that itself once it is told not to build a double inline, so the
+            # rewrite belongs in the assembler flags and not here. Pass
+            # "--no-construct-floats"; without it as materialises any double
+            # whose low word is zero (0.5, 2.0, 131072.0 ...) from two mtc1s,
+            # where the ROM has a pooled ldc1. Established by the libaudio
+            # carve and confirmed here against gu/cosf.c, gu/sinf.c and
+            # gu/perspective.c, all three of which come out byte-identical in
+            # .text AND in .rodata with the flag and wrong without it.
             out2.append(line)
             continue
         if mm:
