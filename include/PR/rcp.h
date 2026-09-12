@@ -38,6 +38,16 @@
 #define AI_DACRATE_REG       0x04500010
 #define AI_BITRATE_REG       0x04500014
 
+/* AI_STATUS_REG's top bit, the one __osAiDeviceBusy returns. It is spelled as
+ * a SHIFT and not as 0x80000000, and that is a fact the ROM spells rather than
+ * a style choice: `1 << 31` has type int, so `(s32)status & AI_STATUS_FIFO_FULL`
+ * ands against a negative constant, gcc's integer_pow2p rejects it, the
+ * frontend's single-bit-test-to-shift shortcut never fires, and combine folds
+ * the surviving `(and x signbit) != 0` into `x < 0` -- which is the
+ * "slti $v0, $v0, 0" at 0x801CE4E0. Written 0x80000000 (unsigned) the shortcut
+ * fires instead and the function ends "srl $v0, $v0, 31". */
+#define AI_STATUS_FIFO_FULL  (1 << 31)
+
 #define SI_DRAM_ADDR_REG     0x04800000
 #define SI_PIF_ADDR_RD64B_REG 0x04800004
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
