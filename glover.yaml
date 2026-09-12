@@ -187,7 +187,59 @@ segments:
       # last one in the ROM is #50 at 0xCF40 -- so the stamp oracle does not
       # apply here; the embedded __FILE__ string replaces it.
       - [0xD660, .rodata, sprite]
+      # The four SI/SP/PI raw-access objects below own their own .rodata runs.
+      # Each is a single function whose only rodata is the pair the IRIX
+      # assert() macro bakes in -- the literal "EX" (the macro quotes its own
+      # parameter name rather than stringifying the condition) and the
+      # __FILE__ string -- and cc1 re-emits both from the source, the file
+      # name via a `#line N "<file>.c"` that records the name read off the ROM
+      # string and the line read off the assert call's `addiu $a2` immediate.
+      # So the run belongs to the .c, and it ends where cc1's constant pool
+      # ends: 4 bytes for "EX\0" rounded up, plus the file string with its
+      # NUL, with no trailing .align because gas runs with -no-pad-sections.
+      #
+      # Every one of these runs STARTS 16-aligned, which is the original
+      # linker's per-object alignment, so each object's own .align directives
+      # resolve the same section-relative as absolute. Where cc1's pool does
+      # not reach the next 16-byte boundary the padding has to be emitted by
+      # something, and spimdisasm cannot do it from a separate `rodata`
+      # subsegment: it works in whole words, so a section starting at an
+      # address that is not 4-aligned silently loses the remainder (a section
+      # at 0x8010C6C1 came out three bytes short). The padding therefore comes
+      # from the .align that spimdisasm writes ahead of the first symbol
+      # AFTER the pool, which means that symbol lives inside the owning file's
+      # own subsegment, marked force_not_migration in symbol_addrs.txt so it
+      # is emitted as a standalone .s the .c pulls in with a GLOBAL_ASM
+      # pragma. Two of the four need this, and in both cases the bytes so
+      # carried are not the object's own -- they are documented as such in the
+      # .c and in symbol_addrs.txt.
       - [0xD670, rodata, main_rdata2c2b]
+      # sp/sprawdma.c: pool 0xD680..0xD68F ("EX" + "sprawdma.c"). The 8-byte
+      # constant pair at 0xD690 is not this object's -- nothing in it refers to
+      # them -- but its .align 3 is what supplies the one padding byte at
+      # 0xD68F, so the pair rides along as an unreferenced blob.
+      - [0xD680, .rodata, sprawdma]
+      # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
+      # bytes, so it reaches the next boundary on its own and needs no filler.
+      - [0xD6A0, .rodata, sirawread]
+      # si/sirawwrite.c: pool 0xD6B0..0xD6C1 ("EX" + "sirawwrite.c"). Carries
+      # the three zero padding bytes at 0xD6C1 and the twelve bytes of
+      # uninitialised text ("_p__winminor") the original linker left in its
+      # own buffer at 0xD6C4 -- the rodata analogue of the SN object records
+      # that mark seams in .text lower down.
+      - [0xD6B0, .rodata, sirawwrite]
+      # si/sirawdma.c's run, 0xD6D0..0xD6E0. NOT carved: its pool is 15 bytes
+      # and the one padding byte at 0xD6DF can only be emitted by an .align
+      # belonging to the next symbol, which is 0x8010C6E0 -- pirawread.c's own
+      # "EX". So sirawdma.c and pirawread.c cannot both own their runs; only
+      # one of the two can be C, and pirawread.c is the one taken here because
+      # it leaves this run untouched. func_801CF710 itself is byte-exact
+      # (46/46, see notes/nearmiss/) and is held back only by this byte.
+      - [0xD6D0, rodata, main_rdata2c2c]
+      # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
+      # bytes, so no filler. 0xD6F0 is the next object's jump table.
+      - [0xD6E0, .rodata, pirawread]
+      - [0xD6F0, rodata, main_rdata2c2d]
       - [0xD918, rodata, main_rdata2b]
       - [0xD920, asm, main]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
