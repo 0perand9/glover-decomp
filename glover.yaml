@@ -705,13 +705,92 @@ segments:
       # converse trap is just as real: D_8028D9C0 in code_8014A5C0 looked like
       # two declarations in two objects for exactly this reason and was one
       # declaration plus __inline -- see notes/TU_MAP.md for both halves.
+      # --- main1d, vram 0x8015C924-0x8017F25C: CARVED -----------------------
+      # 141 KB, the last large uncarved blob in the ROM. FIVE objects, runs
+      # 27-31; derivation in notes/MAIN1D_CARVE.md.
+      #
+      # The partition comes first and the fill only confirms it. Every
+      # %hi/%lo pair in .text 0x8015C350-0x80180400, parsed from the ROM (NOT
+      # from asm/*.s -- spimdisasm bails to .word at each fill blob and
+      # swallows the next function), maps back to exactly one rcsid run:
+      # ZERO functions reference two runs, and the runs' referencing-function
+      # ranges are strictly monotonic and non-overlapping. That fixes the
+      # object count at five and pins each seam to the window between one
+      # run's last referencing instruction and the next run's first. Every one
+      # of the five windows contains exactly one 16-byte-aligned function
+      # start, and every one of those carries fill.
+      #
+      # Run 27's object is [0x8015C350, 0x80162BE0) -- which is the extent
+      # code_8015C350's own header already declared while carving only its
+      # first six functions. This extends that segment over the remaining 30
+      # functions of its own object. Its trailing fill goes to main1d1 because
+      # splat silently DROPS a trailing data symbol at the end of a `c`
+      # segment.
       - [0x05D350, c, code_8015C350]
-      - [0x05D924, asm, main1d]
+      # FILL, proof. func_80162B60's jr $ra is at 0x80162BCC and its delay
+      # slot at 0x80162BD0, so the zero word at 0x80162BD4 and these two
+      # non-zero words are padding up to 0x80162BE0 -- not a delay slot, and
+      # not one word, so not a SLOT bet. spimdisasm agrees: it emits them as a
+      # dlabel rather than as code.
+      - [0x063BD8, asm, main1d1]
+      - [0x063BE0, c, code_80162BE0]
+      # FILL, proof: eight bytes of ASCII "      0 " after func_80165230's
+      # jr $ra and its delay slot. splat calls the blob "func_80165338" and
+      # swallows the real function at 0x80165340 into it; the blob contains no
+      # 0x03E00008, and a compiled function always returns.
+      - [0x066338, asm, main1d2]
+      - [0x066340, c, code_80165340]
+      # FILL, proof -- and the one case where the word count matters. One
+      # NON-ZERO word, 0x00000300, sits at 0x801779BC. func_8017797C's jr $ra
+      # is at 0x801779B4 and its delay slot is the zero word at 0x801779B8, so
+      # the delay slot is already accounted for. cc1's nop is always
+      # 0x00000000, so a non-zero word above a spent delay slot is linker
+      # fill. A lone ZERO word here would have been a SLOT bet; this is a
+      # proof. splat again swallows the real function at 0x801779C0.
+      - [0x0789BC, asm, main1d3]
+      - [0x0789C0, c, code_801779C0]
+      # FILL, proof, and INVISIBLE to tools/find_boundaries.py -- it proposes
+      # no boundary here. Eight bytes, "24360000 00000000", after
+      # func_80179524's jr $ra (0x80179800) and its delay slot. 0x24360000
+      # decodes as `addiu $s6, $at, 0`, so the tool's is_code() accepts it and
+      # rule 2 discards the fill with it: exactly the bug that hid 0x8019A990
+      # in main1f (notes/BOUNDARY_CANDIDATES.md). What condemns it as code:
+      # splat labels the pair "func_80179808" and there is no 0x03E00008 in
+      # it, it is the target of no j, jal or branch anywhere in the ROM, and
+      # no ROM word anywhere equals its address -- so it is unreachable. cc1
+      # has no reason to emit `addiu $s6,$at,0`; $at is the assembler's own
+      # temporary and never a source in compiled code.
+      - [0x07A808, asm, main1d4]
+      - [0x07A810, c, code_80179810]
       # Startup cluster: the subsystem-init functions the game main thread
       # (func_8013EB18) calls. 31 splat pieces are really 12 functions -- the
       # rest are loop-exit trampolines and shared epilogues. -O0, and no jump
       # tables, so the object needs no .rodata of its own.
-      - [0x08025C, c, code_8017F25C]
+      #
+      # HEAD CORRECTED 0x8017F25C -> 0x8017F200, which resolves the third of
+      # the three UNALIGNED starts notes/TU_MAP.md condemns: 0x8017F25C is
+      # 12 mod 16 and no object start in this ROM is unaligned, while
+      # 0x8017F200 is 16-aligned. The mechanism is the OPTIMISATION LEVEL, the
+      # strongest tiebreaker available, and it is measured rather than
+      # inferred: `addu $fp,$sp,$zero` (0x03A0F021, the -O0 frame setup)
+      # occurs 12 times in [0x8017F200, 0x801802E0) and NOT ONCE anywhere in
+      # 0x8015C350-0x8017F200. func_8017F200 builds an -O0 frame; the function
+      # ending at 0x8017F1F8 holds $s0-$s3 and $f20/$f21 across calls with no
+      # frame pointer, i.e. -O2. A different optimisation level cannot be the
+      # same translation unit, so func_8017F200 is this object's first
+      # function and not run 31's last. Independently, run 32's first
+      # referenced literal is reached from 0x8017F29C, above func_8017F200,
+      # and run 31's last from 0x8017F1A0, below it -- so the rcsid partition
+      # puts the seam in (0x8017F1A0, 0x8017F29C] and 0x8017F200 is the only
+      # 16-aligned function start in that window.
+      #
+      # By FILL class this seam is only a bet, and check_boundaries.py says so
+      # -- it reports SLOT, because the lone zero word at 0x8017F1FC is the
+      # delay slot of the jr $ra at 0x8017F1F8 rather than padding, so no fill
+      # was emitted here at all. The opt-level mechanism is what makes the
+      # boundary a proof; the fill oracle is simply silent. Note the checker's
+      # verdict column will keep reading SLOT for this row.
+      - [0x080200, c, code_8017F25C]
       # func_801802E0 is -O2 while everything above it is -O0, so it cannot be
       # the same object. The TU boundary is here.
       # The eight bytes at 0x801802D8 are code_8017F25C's trailing FILL, not a

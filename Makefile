@@ -199,6 +199,26 @@ build/src/code_8015B524.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # frame, and fills the delay slots of the recursive tail calls with real work.
 build/src/code_8015C350.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8015C350.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The four objects carved out of the main1d blob (notes/MAIN1D_CARVE.md).
+# All four are -O2, and that is MEASURED for the whole region rather than
+# inferred from a neighbour: `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0
+# frame setup) does not occur once in 0x8015C350-0x8017F200. It occurs 12
+# times immediately above, in code_8017F25C, which is why that object's head
+# moved down to 0x8017F200 -- see glover.yaml.
+#
+# The ASSEMBLER stays at -O1 like every other game TU, and that is not
+# cosmetic: at the default -O2 gas splits a store-to-global macro so its
+# second half fills the preceding jr $ra delay slot, leaving the function four
+# bytes short of the ROM's. In main1f that presented as 7587 differing ranges
+# beginning in .rodata, nowhere near the functions involved.
+build/src/code_80162BE0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80162BE0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80165340.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801779C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801779C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80179810.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80179810.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801802E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801802E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet

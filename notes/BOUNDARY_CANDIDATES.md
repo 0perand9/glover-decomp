@@ -218,3 +218,89 @@ RSP data and microcode by coincidence, so every candidate the tool reports
 inside `main1f2` should be treated as unproven until someone establishes that
 the surrounding words are CPU instructions at all. Nine of the remaining
 candidates in the current snapshot are in that region.
+
+
+---
+
+# `main1d` is carved — and the tool missed two of its five boundaries
+
+`main1d`'s three candidates above (`0x80162BE0`, `0x80165340`, `0x801779C0`)
+are gone from the snapshot: the whole 141 KB is now five `c` subsegments plus
+four `asm` subsegments for the seam fill. The derivation is in
+`notes/MAIN1D_CARVE.md`. All three of the tool's proposals were **right**;
+what belongs here is the two it could not propose, and one correction to how
+its verdicts should be read.
+
+## `0x80179810` — the `is_code()` bug again, and the field patch does NOT fix it
+
+The fill is eight bytes, `24360000 00000000`, after `func_80179524`'s `jr $ra`
+at `0x80179800` and its delay slot. `0x24360000` is `addiu $s6, $at, 0`: a
+fully legal instruction with **no reserved fields**. So `is_code()` accepts
+it, rule 2 concludes the fill "looks like code", and the boundary is never
+proposed.
+
+This is the same failure as `0x8019A990` in `main1f` (`0000C800 00000000`),
+and it matters because **the reserved-field patch proposed above does not
+catch either of them.** `addiu` and `sll` are both well-formed. Tightening
+`is_code()` field-by-field is therefore not the fix for this class; the two
+checks that *do* separate fill from code here cost nothing and are already
+recommended elsewhere in this file:
+
+* **no `jr $ra` in the blob.** A compiled function always returns. Over
+  `main1d`'s 115 labels this fires on exactly one — the fill blob — with no
+  false positives among the 113 real functions.
+* **unreachability.** `0x80179808` is the target of no `j`, `jal` or branch
+  anywhere in `0x8010C920`–`0x801D4200`, and **no ROM word anywhere equals
+  its address**, so it is in no function-pointer table either. Nothing can
+  reach it.
+
+A third, weaker signal: `$at` is the assembler's own temporary and is never a
+source operand in compiled code, so `addiu $s6,$at,0` is not something cc1
+emits at all.
+
+**No patch is proposed and `tools/` is untouched.** The measurement offered is
+only the negative one: the existing strict-validator patch in
+`notes/patches/` would still miss this boundary, so anyone adopting it should
+not expect recall here to improve.
+
+## `0x8017F200` — invisible to this oracle in principle, not by a bug
+
+The fifth seam emits **no fill at all**: the function below ends flush on the
+16-byte line. `check_boundaries.py` reports SLOT for it, correctly — the lone
+zero word above it is a `jr $ra` delay slot. So both fill oracles are
+genuinely silent, and the boundary is proved by the **optimisation level**
+instead (`addu $fp,$sp,$zero` occurs 12 times above it and not once below).
+This is the case the calibration table's "recall is incomplete" warning is
+about, and it is worth having one worked example on the record: the boundary
+was found by the rcsid-run partition, and confirmed by a mechanism the fill
+scan has no access to.
+
+It also resolves one of the three UNALIGNED starts in
+`notes/TU_MAP.md`: `code_8017F25C`'s head was 12 mod 16 and is now
+`0x8017F200`. `check_boundaries.py` reports **2 unaligned** where it reported
+3.
+
+## One clarification on reading the verdicts
+
+`0x801779C0`'s fill is a **single** word. The project rule that "a one-word
+pad is not a proof" is about a one-word **zero** pad, which is really a delay
+slot — that is the SLOT verdict, and it is a bet. Here `func_8017797C`'s
+delay slot is the zero word at `0x801779B8`, already spent, and the word at
+`0x801779BC` is `0x00000300`, **non-zero**. cc1's nop is always
+`0x00000000`, so a non-zero word above a spent delay slot can only be linker
+fill. The checker agrees and prints
+`FILL, 1 word(s) of non-zero fill after a jr $ra -- proof`. So: one zero word
+is a bet, one non-zero word is a proof, and the two must not be conflated.
+
+## splat swallows the function above a fill blob
+
+Two of `main1d`'s blobs had the **real** function's body appended to them by
+spimdisasm, because it ended the previous function at its `jr $ra` and opened
+a new label on the first fill word: `func_80165338` and `func_801779BC`, both
+0x34 bytes where the fill is 8 and 4. Giving each blob its own `asm`
+subsegment splits them and splat then names `func_80165340` and
+`func_801779C0` by itself — **no `symbol_addrs.txt` entry is needed**, the
+segment boundary is sufficient. (`main1f` needed hand-declared symbols for the
+equivalent case only because the blob there was left inside a larger segment.)
+This is another reason to parse the ROM rather than `asm/*.s` when mapping
+`%hi`/`%lo` to runs: two whole functions are hidden inside data labels.
