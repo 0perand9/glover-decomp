@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""
+Check every object boundary declared in glover.yaml against the ROM.
+
+The yaml's addresses are hand-entered claims about where one object ends and
+the next begins. They are the most expensive kind of thing to get wrong -- a
+bad boundary does not fail the build, it makes a function's correct source
+spelling impossible, and the next person spends a session fighting a
+contradiction instead of a codegen problem. This turns each claim into a
+checked fact.
+
+Three oracles, in descending strength (see notes/TU_MAP.md):
+
+  PAD     a run of zero words immediately before the boundary, ending on a
+          16-byte line. The previous object did not end 16-aligned, so the
+          linker padded it. This is proof.
+  FLUSH   16-aligned, but the preceding word is real code. The previous object
+          happened to end on the line, so no pad exists and the boundary is
+          indistinguishable from an interior function. About a 78% bet -- of
+          74 starts measured in the library region, 43 were padded, 13 were
+          non-aligned interiors, and 18 were aligned-but-unpadded of which
+          roughly 14 are real.
+  UNALIGNED  not 16-aligned. Object starts are 16-aligned 16 for 16 across
+          every record-confirmed boundary, so this cannot be an object start.
+
+Exit status is 1 if any boundary is UNALIGNED, else 0. FLUSH is reported, not
+failed: plenty are real, and the point is that they are visible.
+
+    tools/check_boundaries.py            # all boundaries
+    tools/check_boundaries.py --flush    # only the bets
+"""
+import re
+import struct
+import sys
+
+BASE_VRAM = 0x80100000
+BASE_ROM = 0x1000
+
+GREEN = "\033[32m"; YELLOW = "\033[33m"; RED = "\033[31m"; DIM = "\033[2m"; OFF = "\033[0m"
+
+
+def segments(path="glover.yaml"):
+    out = []
+    for line in open(path):
+        m = re.match(r"\s*- \[(0x[0-9A-Fa-f]+), ([.\w]+), ([\w/]+)\]", line)
+        if m:
+            out.append((int(m.group(1), 16), m.group(2), m.group(3)))
+    return sorted(out)
+
+
+def main():
+    only_flush = "--flush" in sys.argv
+    rom = open("baserom.z64", "rb").read()
+    segs = segments()
+
+    # Only .text-hosted OBJECT STARTS are checkable this way. Two kinds of
+    # segment are not object starts and must not be flagged:
+    #   - a rodata run's head, decided by the stamp/ordering oracles rather
+    #     than by code padding;
+    #   - a "main*" asm segment, which resumes the still-unclaimed pool where
+    #     a carved object ended. Those legitimately begin mid-line, directly
+    #     after the previous object's last instruction.
+    # Flagging either would make this tool cry wolf, and a check people learn
+    # to ignore is worse than no check.
+    def is_object_start(kind, name):
+        if name.startswith("pad_"):
+            return False
+        if kind == "c":
+            return True
+        return kind == "asm" and not re.match(r"main|entry|boot", name)
+    pad = flush = bad = skipped = 0
+    print(f"{'segment':<34} {'vram':>10}  verdict")
+    print("-" * 62)
+    for off, kind, name in segs:
+        if not is_object_start(kind, name):
+            skipped += 1
+            continue
+        vram = BASE_VRAM + off - BASE_ROM
+        if off < 4 or off + 4 > len(rom):
+            skipped += 1
+            continue
+        prev = struct.unpack(">I", rom[off - 4:off])[0]
+        if vram % 16:
+            bad += 1
+            verdict = f"{RED}UNALIGNED{OFF}  cannot be an object start"
+        elif prev == 0:
+            n = 1
+            while off - 4 * (n + 1) >= 0 and struct.unpack(
+                    ">I", rom[off - 4 * (n + 1):off - 4 * n])[0] == 0:
+                n += 1
+            pad += 1
+            if only_flush:
+                continue
+            verdict = f"{GREEN}PAD{OFF}        {n} zero word(s) before it -- proof"
+        else:
+            flush += 1
+            verdict = f"{YELLOW}FLUSH{OFF}      prev word {prev:08X} is code -- ~78% bet"
+        print(f"{name:<34} {vram:#010x}  {verdict}")
+
+    print("-" * 62)
+    print(f"  {GREEN}{pad} pad-proved{OFF}   {YELLOW}{flush} flush bets{OFF}   "
+          f"{RED}{bad} unaligned{OFF}   {DIM}{skipped} not checkable this way{OFF}")
+    if bad:
+        print(f"\n{RED}An unaligned boundary is not an object start.{OFF} Either the "
+              f"address is wrong or\nthe segment is an interior split, which "
+              f"splat accepts silently.")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
