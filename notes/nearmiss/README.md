@@ -26,6 +26,7 @@ score is only a lower bound.
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
+| `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
 | `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
@@ -456,6 +457,53 @@ Concrete finding in segments 6-10 — the log/assert region that calls
   we emit it after them. And it uses `$s1` for the address and `$s0` for the
   value where we use `$s0` and `$v1`.
 
+
+- **`func_80184FC0`** — **174/203 flat, 199/203 LCS, 204 built against 203**,
+  in `notes/nearmiss/func_80184FC0_199of203.c`. This was previously carried as
+  UNSCORED (`func_80184FC0_from_abandoned_branch.c`, written against the old
+  `code_80181A40.c` carve and never re-measured) and the only byte-exact
+  version was the rejected one that branched on an uninitialised local. The
+  salvaged body is sound: with the barrier removed, the two-argument prototype
+  the TU already declares, `g->unk20->unk0E` corrected to **u16** (the ROM
+  reads it with `lhu`) and `g->unk0D` to **s8** (stored from a `lbu` value,
+  read back with `lb`), everything except one instruction is byte-identical.
+
+  **The whole 4-word residual is one instruction and it is closed.** In case
+  0x87 the ROM computes `&sp18` twice — `addiu $a0,$sp,0x18` for the memcpy and
+  `addiu $a1,$sp,0x18` in `func_8018DD54`'s delay slot — where we share one
+  computation through `$s0` (`addiu $s0` + two `addu` copies). The extra word
+  also shifts the branch offsets at `0x80185210` and `0x80185234`, which is the
+  other 2.
+
+  The mechanism is `expand_expr`'s ADDR_EXPR case (gcc-2.7.2.3 `expr.c:6336`),
+  `force_operand (XEXP (op0, 0), NULL_RTX)`: **a local at frame-vars offset 0
+  has a bare REG address and never becomes a pseudo, so cse cannot share it and
+  every use instantiates its own `addiu`; any later local's address is
+  `(plus (reg 69) off)`, gets a pseudo, and cse merges the second reference
+  intra-block unconditionally.** Both halves measured in one file,
+  `notes/nearmiss/probe_addr_pseudo.c` — `pA` reproduces our three
+  instructions, `pB` reproduces the ROM's two exactly. **This generalises: a
+  repeated stack-buffer address in the ROM is a statement about which local is
+  first, not about statement order.**
+
+  So the ROM's shape needs the `Vec3f` at frame-vars offset 0, and the ROM's
+  own frame forbids it. Vars start at `0x10` (no call exceeds four argument
+  words, so outgoing args are the o32 minimum) and the saves at
+  `0x40/0x44/0x48` close them at `0x40`; the addresses the ROM touches pin four
+  BLK objects at `0x10` (4-byte record), `0x18` (the Vec3f), `0x28` (sprintf
+  buffer) and `0x38` (three s16), and the BLK phase is declaration order, so
+  the Vec3f is necessarily **second**. Closed escapes: the 12 bytes are a
+  BLKmode struct not three `f32` scalars (the copy into the Garib is
+  `lw/lw/lw/sw/sw/sw`, i.e. `movstrsi`; scalars would be `lwc1`/`swc1`); the
+  record at `0x10` cannot be an address-taken scalar because the scalar phase
+  runs after the entire BLK phase; the guard must be the single
+  `sp38[0] != 7 && sp38[0] != 9` (the `xori/sltu/.../and` is fold collapsing
+  TRUTH_ANDIF, and the `beqz`-to-epilogue sense rules out the `||`/`else`
+  forms — the early-return spelling builds 206 insns / 195/203); and
+  `-fcse-skip-blocks` cannot be the difference because `cse_main`
+  (`cse.c:8354`) reprocesses the same block with the branch NOT_TAKEN
+  afterwards, which is independently confirmed by the ROM reusing the guard's
+  `sp38[0]` load as the call's first argument in `$a0`.
 
 ## Closed — do not attempt
 
