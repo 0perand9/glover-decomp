@@ -100,21 +100,75 @@ boundary.
 
 ### 0x801C4030–0x801C6270 — `gu/` (graphics utility) and the math it uses
 
-| vram | object | file | conf |
+**Carved, and mostly matched.** Twelve objects, eight of them now built from C
+and byte-exact; see `src/libultra/gu/` and the block in `glover.yaml`. Scores
+below are whole-object comparisons — every word of the object's `.text`,
+plus its `.rodata` where it owns any.
+
+**Correction: `sinf` and `cosf` were listed the wrong way round.** The earlier
+table had 0x801C4040 as `sinf` and 0x801C6000 as `cosf`. The ROM says the
+opposite, on three independent signals:
+
+* 0x801C4040 begins `mtc1 $zero,$f0 / c.lt.s $f0,$f12 / bc1t / mov.s / neg.s`,
+  which is `|x|`. Replacing an argument by its absolute value is only valid for
+  an **even** function, so this is the cosine.
+* 0x801C4040 adds a half before rounding and takes it off again — the shift
+  by a half period that turns the sine polynomial into a cosine.
+* 0x801C6000 has a small-argument early exit (`xpt >= 0xE6`, i.e.
+  |x| >= 2^-12, else `return x`) and a second one for |x| < 1.5. `sin x ≈ x`
+  near zero; there is no such shortcut for cos, and 0x801C4040 has neither.
+
+| vram | object | file | state |
 |---|---|---|---|
-| 0x801C4030–0x801C4038 | `sqrtf` | `gu/sqrtf.s` | high — two instructions, `sqrt.s`+`jr` |
-| 0x801C4040–0x801C4190 | `sinf` | `gu/sinf.c` | high — 11-double polynomial, called by every rotation builder |
-| 0x801C4190–0x801C48A0 | `guLookAtF`, `guLookAt` | `gu/lookat.c` | medium — pair shape, `sqrtf` + `guMtxIdentF` + `guMtxF2L`; seam between the two is flush |
-| 0x801C48A0–0x801C5300 | `guLookAtHiliteF`, `guLookAtHilite` | `gu/lookathil.c` | medium — 609-instruction first function with 127.0/128.0 in its pool, which are the hilite texture scales |
-| 0x801C5300–0x801C5580 | `guMtxF2L`, `guMtxL2F`, `guMtxIdentF`, `guMtxIdent` | `gu/mtxutil.c` | **high** — four functions, no pads between them, and the reference file holds exactly those four; `0x47800000`/`0x37800000` (65536 and its reciprocal) and the `0xFFFF0000` int/frac split are F2L/L2F outright |
-| 0x801C5580–0x801C5710 | `guMtxCatF`, `guMtxXFMF` | `gu/mtxcatf.c` | high — pair, and the reference groups exactly this pair |
-| 0x801C5710–0x801C5810 | `guMtxCatL`, `guMtxXFML` | `gu/mtxcatl.c` | high — same pair one level down, each calling `guMtxL2F`/`guMtxF2L` |
-| 0x801C5810–0x801C5B90 | `guPerspectiveF`, `guPerspective` | `gu/perspective.c` | medium — uses both `sinf` and `cosf` (the cotangent), `guMtxIdentF`, four pooled doubles |
-| 0x801C5B90–0x801C5E70 | `guRotateF`, `guRotate` | `gu/rotate.c` | **proved** — axis-angle matrix: `guNormalize` on (x,y,z), angle × the static at 0x801F43A0, then `cosf`/`sinf` and the (1−cos) outer-product terms |
-| 0x801C5E70–0x801C5F18 | `guNormalize` | `gu/normalize.c` | high — `sqrtf` on the sum of three squares, writes back through three pointers |
-| 0x801C5F20–0x801C6000 | `guScaleF`, `guScale` | `gu/scale.c` | high |
-| 0x801C6000–0x801C61A0 | `cosf` | `gu/cosf.c` | high — the sibling polynomial, same callers as `sinf` |
-| 0x801C61A0–0x801C6270 | `guTranslateF`, `guTranslate` | `gu/translate.c` | high |
+| 0x801C4030–0x801C4038 | `sqrtf` | `gu/sqrtf.s` | **carved** as an `asm` subsegment — two instructions, `sqrt.s` in a `jr`'s delay slot, hand-written. It is the NaN-fixup target cc1 emits for the `sqrtf()` builtin. |
+| 0x801C4040–0x801C4190 | **`cosf`** | `gu/cosf.c` | **84/84** — owns .rodata 0x8010C210–0x8010C268 |
+| 0x801C4190–0x801C48A0 | `guLookAtF`, `guLookAt` | `gu/lookat.c` | carved, still asm. Owns .rodata 0x8010C280–0x8010C2A0 (−1.0 and 1.0, once per function) |
+| 0x801C48A0–0x801C5300 | `guLookAtHiliteF`, `guLookAtHilite` | `gu/lookathil.c` | carved, still asm. Owns .rodata 0x8010C2A0–0x8010C2D0 |
+| 0x801C5300–0x801C5580 | `guMtxF2L`, `guMtxL2F`, `guMtxIdentF`, `guMtxIdent` | `gu/mtxutil.c` | **160/160** — the four-function run is confirmed exactly as recorded |
+| 0x801C5580–0x801C5708 | `guMtxCatF`, `guMtxXFMF` | `gu/mtxcatf.c` | **98/98** |
+| 0x801C5710–0x801C5810 | `guMtxCatL`, `guMtxXFML` | `gu/mtxcatl.c` | **64/64** |
+| 0x801C5810–0x801C5B88 | `guPerspectiveF`, `guPerspective` | `gu/perspective.c` | **222/222** — owns .rodata 0x8010C2D0–0x8010C310 |
+| 0x801C5B90–0x801C5E64 | `guRotateF`, `guRotate` | `gu/rotate.c` | **confirmed as recorded**, still asm. 100/181; see `notes/nearmiss/` |
+| 0x801C5E70–0x801C5F18 | `guNormalize` | `gu/normalize.c` | **42/42** |
+| 0x801C5F20–0x801C5FFC | `guScaleF`, `guScale` | `gu/scale.c` | **55/55** |
+| 0x801C6000–0x801C61A0 | **`sinf`** | `gu/sinf.c` | **104/104** — owns .rodata 0x8010C310–0x8010C368 |
+| 0x801C61A0–0x801C6270 | `guTranslateF`, `guTranslate` | `gu/translate.c` | not carved (outside the range worked) |
+
+**A thirteenth object has no `.text` at all.** 0x8010C270 is `__libm_qnan_f`,
+four bytes of quiet NaN (0x7F810000) on their own 16-byte boundary with twelve
+of padding after — which is `gu/libm_vals.s`'s `.align 4`. Both trig objects
+return it for a NaN argument. It is why `cosf.c`'s pool stops at 0x8010C268
+and cannot reach the next boundary: those eight bytes are the linker aligning
+the *next* object, not this one's data.
+
+**Seams.** Eight are pad-proved (0x801C4040, 0x801C48A0, 0x801C5300,
+0x801C5710, 0x801C5B90, 0x801C5E70, 0x801C5F20, 0x801C6000) and four are
+**flush bets**, each corroborated by something else:
+
+* **0x801C4190** (cosf → lookat) — corroborated by the `.rodata` split:
+  nothing above 0x801C4190 touches cosf's run and nothing below touches
+  lookat's at 0x8010C280.
+* **0x801C5580** (mtxutil → mtxcatf) — corroborated by mtxutil's function set
+  closing exactly at four, and by mtxcatf's own upper pad.
+* **0x801C5810** (mtxcatl → perspective) — corroborated by perspective owning
+  its own `.rodata` run and by its upper pad.
+* **0x801C61A0** (sinf → translate) — corroborated by the `.rodata` split.
+
+**Where the ROM disagrees with the reference decompilations.** Nowhere
+structurally. Both `decompals/ultralib` and `n64decomp/libreultra` group
+exactly the function sets this ROM's pads delimit, in the same order, for every
+one of the twelve objects. Two differences are worth recording and neither is
+evidence about a version:
+
+* `guMtxIdentF`, `guMtxF2L`, `guScaleF`, `guPerspectiveF` and `guRotateF` are
+  **non-static `__inline`** here. Each is open-coded inside the fixed-point
+  wrapper that follows it *and* kept out of line for the other objects that
+  call it. The references carry them as ordinary functions; that is a build
+  flag or a keyword, not a different source file.
+* `gu/rotate.c` owns a `.data` run: the `static float` at 0x801F43A0
+  (0x3C8EFA35 = pi/180 as a float) on its own 16-byte boundary with twelve
+  zero bytes after. Non-`const`, so `.data` and not `.rodata`. That run is
+  what blocks decompiling the object — owning it means splitting `main_data`.
 
 ### 0x801C62B0–0x801C7EA8 — `os/` core
 
