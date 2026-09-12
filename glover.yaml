@@ -563,9 +563,107 @@ segments:
       - [0x33940, c, code_80132940]
       # "D.dll/  " -- a DLL filename fragment from the import table.
       - [0x348F8, asm, main_seam_801338F8]
-      # Runs 15, 16 and 17 -- three objects whose two internal seams are FLUSH
-      # only. See the block comment above.
+      # WHAT IS LEFT OF main2z: [0x80133900, 0x80133E60), 1376 bytes, SIX
+      # functions, all -O2. This is runs 15 and 16, and the ONE seam between
+      # them is the only boundary in this region still undeclared. It is
+      # DECLINED, not overlooked:
+      #
+      #   * run 15 is the 0x3940-byte localised UI string table and NO %hi/%lo
+      #     anywhere in the ROM references it -- it is reached through a
+      #     pointer array -- so the reference oracle cannot see its object at
+      #     all;
+      #   * run 16 holds exactly one literal, -1.0f at 0x80105934, referenced
+      #     exactly once, from 0x80133D9C inside func_80133BD0. So the seam
+      #     lies in (0x80133900, 0x80133D9C] and the only 16-aligned function
+      #     starts in it are 0x80133B90 and 0x80133BD0. (0x80133B9C is 12 mod
+      #     16 and excluded.)
+      #   * BOTH are FLUSH -- a ~78% bet each -- and all three other oracles
+      #     are silent. Optimisation level cannot help: all six functions here
+      #     are -O2, not one builds an $fp frame. Reference closure over
+      #     globals cannot help either, and this was measured rather than
+      #     assumed: NO global straddles either candidate, because none of the
+      #     six functions reaches a global through a %hi/%lo pair at all --
+      #     they are struct accessors on pointer arguments. Zero straddle at
+      #     0x80133B90 and zero at 0x80133BD0 does not discriminate.
+      #
+      # So the seam is a coin-flip between two FLUSH candidates and is left
+      # undeclared. One soft observation for whoever returns to it, offered as
+      # a hint and not as evidence: func_80133B90 and func_80133B9C are a pair
+      # of three-instruction accessors that both load offset 0xDC of their
+      # pointer argument, so they are almost certainly the same object as each
+      # other, which means the seam is at one end of the pair, not inside it.
       - [0x34900, asm, main2z]
+      # RUN 17'S OBJECT: [0x80133E60, 0x80139C34), NINE functions, 24020 bytes.
+      # One of the two "no fill at all" seams notes/MAIN_CARVE.md declined.
+      #
+      # THE LOWER SEAM IS PROVED BY OPTIMISATION LEVEL, the mechanism that did
+      # not exist when this region was declined. `addu $fp,$sp,$zero`
+      # (0x03A0F021, SN cc1's -O0 frame-pointer setup) occurs NINE times in
+      # [0x80133E60, 0x80139C34) and NOT ONCE in [0x80133900, 0x80133E60)
+      # below. The nine are one per function and each lies in its function's
+      # prologue. Below the seam there is no frame pointer anywhere:
+      # func_80133900's FIRST instruction is `addu $a3,$a0,$zero` with no
+      # stack adjustment at all, and func_80133B90 is three instructions
+      # (lw 0xDC($a0) / jr $ra / move) -- at -O0 cc1 spills every parameter to
+      # the frame before using it, so neither can be -O0. A different
+      # optimisation level cannot be the same translation unit.
+      #
+      # By fill class this seam is FLUSH and nothing changes that:
+      # func_80133E24's jr $ra is at 0x80133E58, its delay slot at 0x80133E5C,
+      # and there is no padding. The fill oracle is silent; opt level is what
+      # makes it a proof.
+      #
+      # Independently, the rcsid partition agrees: run 17's 140 references
+      # span instructions 0x8013647C..0x80139C0C, all inside this range, and
+      # run 16's single reference is at 0x80133D9C, below it. No function
+      # references two runs.
+      #
+      # SPLAT MIS-SPLITS THIS OBJECT 9 -> 22 (-O0 loop epilogues); the extents
+      # are in linker_scripts/symbol_addrs.txt.
+      - [0x34E60, c, code_80133E60]
+      # FILL, proof, and the fill spimdisasm turned into a function: twelve
+      # NON-ZERO bytes "30C02E69 64617461 24340000" -- ASCII ".idata$4", the
+      # PE/COFF import-table section name -- after func_80139ACC's jr $ra at
+      # 0x80139C2C and its delay slot at 0x80139C30. tools/find_boundaries.py
+      # has reported this one from the start; what was missing was a reason to
+      # believe the object above it is an object (see below). splat calls the
+      # blob "func_80139C34" and swallows the real function at 0x80139C40 into
+      # it; there is no 0x03E00008 in the blob, and a compiled function always
+      # returns. Its own asm segment splits them, and splat then names
+      # func_80139C40 by itself.
+      - [0x3AC34, asm, main2z2]
+      # A THREE-FUNCTION OBJECT THAT EMITS NO rcsid PAIR: [0x80139C40,
+      # 0x80139D70), 304 bytes. func_80139C40 loads the CRC-32 polynomial
+      # 0x04C11DB7 and a base of 0x80000000, i.e. it is a checksum routine
+      # over RAM.
+      #
+      # notes/MAIN_CARVE.md reported this boundary as real fill at a 16-byte
+      # boundary but could not declare it, because "the object it starts owns
+      # no run in the table" and notes/TU_MAP.md records that no stampless
+      # game object had ever been demonstrated. It is demonstrated now, and by
+      # FOUR proofs, none of them a codegen argument:
+      #
+      #   1. lower seam, FILL: the twelve non-zero ".idata$4" bytes above.
+      #   2. lower seam, OPTIMISATION LEVEL: run 17's object below is -O0
+      #      (nine $fp frames) and this object has none.
+      #   3. upper seam, PAD: two zero words at 0x80139D68 and 0x80139D6C,
+      #      after func_80139D14's jr $ra at 0x80139D64 -- two words, so not a
+      #      single delay slot. check_boundaries.py already reports
+      #      code_80139D70 as PAD, proof.
+      #   4. upper seam, OPTIMISATION LEVEL: code_80139D70's object above is
+      #      -O0, 26 $fp frames starting at 0x80139D78, the third instruction
+      #      of func_80139D70.
+      #
+      # So this object is -O2 between two -O0 objects, with fill proofs at both
+      # ends, and it references no rcsid run: scanned over its whole 304 bytes,
+      # not one %hi/%lo pair lands in any of the 55 stamp runs. The completeness
+      # premise "every game object stamps" is therefore FALSE, and TU_MAP's
+      # entry that leans on it should be read with that in mind. A plausible
+      # reason, offered as explanation and not as evidence: a CRC-32 routine
+      # over RAM is a utility rather than one of the game's own source files,
+      # so it need not include the header that carries the pair -- the same
+      # reason MAIN_CARVE gives for the SN host-comms layer lower down.
+      - [0x3AC40, c, code_80139C40]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
       # single translation unit. Undecompiled members stay as GLOBAL_ASM pragmas
       # inside the .c, so functions convert one at a time without new files.

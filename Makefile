@@ -205,6 +205,18 @@ build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # unfilled, so gas must still not swap branches.
 build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 17's object, [0x80133E60, 0x80139C34) -- the -O0 middle of the old
+# main2z. -O0, measured, and the measurement is also this object's lower
+# boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
+# range, one per function, and 0 times in [0x80133900, 0x80133E60) below.
+build/src/code_80133E60.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The three-function CRC object, [0x80139C40, 0x80139D70). -O2, and measured
+# for the object itself: no $fp frame in its 304 bytes, while BOTH neighbours
+# are -O0 (9 frames below, 26 above). That sandwich is two of the four proofs
+# this object's boundaries rest on -- see glover.yaml.
+build/src/code_80139C40.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80139C40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 19's object, [0x8013FBC0, 0x801425C8) -- the model/actor asset loader.
 # -O0, measured for this object: `addu $fp,$sp,$zero` (0x03A0F021) occurs
 # exactly 13 times in the range, once per function, and not once from
