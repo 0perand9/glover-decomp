@@ -27,7 +27,7 @@ extern void __assert(const char *, const char *, s32);
 
 /* __osSiDeviceBusy, at vram 0x801CF4A0 -- a separate object (this library puts
  * one accessor per object), which is why it is only declared here. */
-extern s32 func_801CF4A0(void);
+extern s32 __osSiDeviceBusy(void);
 
 #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
@@ -37,7 +37,7 @@ s32 func_801CF4C0(u32 devAddr, u32 data) {
 #line 52 "sirawwrite.c"
     assert((devAddr & 0x3) == 0);
 
-    if (func_801CF4A0()) {
+    if (__osSiDeviceBusy()) {
         return -1;
     }
     IO_WRITE(devAddr, data);

@@ -130,7 +130,11 @@ build/%.s.o: %.s
 build/%.c.o: %.c
 	@mkdir -p $(dir $@)
 	$(PYTHON) tools/asm_processor.py strip $< build/$*.stripped.c
-	$(CPP) $(CPPFLAGS) build/$*.stripped.c -o build/$*.i
+	# -I$(dir $<) so a quoted include resolves against the ORIGINAL source
+	# directory. asm_processor strips into build/, so without it a library
+	# object's own private header (siint.h, piint.h -- the SDK keeps them
+	# beside the source, not in include/) is unreachable.
+	$(CPP) $(CPPFLAGS) -I$(dir $<) build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
