@@ -90,6 +90,63 @@ s32  func_801C0B00(s32 arg0);
 void func_8011C810(void);
 void func_8011CD50(s32 arg0);
 
+/* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
+ * D_801EAA44. Every offset that file names is unchanged (unk00/01/02 at 0-2,
+ * unk0C, unk10) and the size is still 0x1C; this object reaches three more
+ * members inside what that file left as padding, so pad03[9] is split into
+ * one filler byte plus the words at +4 and +8, and pad11[11] into unk11 plus
+ * ten. Widths from the opcodes: `lw` and a signed `srav` on +4 and +8, `lbu`
+ * on +0x11. The member offsets themselves are NOT proved by the codegen --
+ * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
+ * whether the source said a member or a separate scalar. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  pad12[10];
+} SaveSlot; /* 0x1C */
+
+extern SaveSlot D_801EAA44[];
+/* s16 in src/code_80132940.c, which indexes the same array with it. */
+extern s16 D_801EAB24;
+/* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
+ * mask single bits out of it. */
+extern s32 D_80297BEC;
+/* `lb` at this object's reference. Across the ROM the symbol is reached by
+ * lb, lbu and sb, which one s8 explains on its own -- force_to_mode rewrites
+ * the sign-extend to a zero-extend wherever only the low bits survive -- so
+ * there is no u8 alias to invent. */
+extern s8 D_801E7533;
+
+/* The one-time and per-restart subsystem init runs. Every call site passes no
+ * argument and ignores the result. */
+void func_8014A9D8(void);
+void func_80188F90(void);
+void func_80188FB4(void);
+void func_801A6820(void);
+void func_8014ABEC(void);
+void func_8015C758(void);
+void func_801A8E30(void);
+void func_801B4010(void);
+void func_8018A9D0(void);
+void func_80179EAC(void);
+void func_801B9140(void);
+void func_8018E6F8(void);
+void func_8018E5F0(void);
+void func_8018B3D8(void);
+void func_8012ACC0(void);
+void func_8018B3B8(void);
+void func_801BAF6C(void);
+void func_801B87C4(void);
+void func_801B7B40(void);
+void func_801779F0(void);
+
 /* Widths read off the opcodes at every reference in the ROM, not guessed:
  * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
  * D_802901E0 only by `lw`/`sw` (7 references). */
@@ -169,9 +226,58 @@ void func_8011FD64(void) {
     D_802901E0 = 15;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FD80.s")
+/* The same 21-call init run as func_8011FE48 below, with one extra call at
+ * the end. The two are a genuine source duplicate pair rather than one
+ * calling the other: both open-code the whole run, and the only difference in
+ * the ROM is the trailing `jal func_8014A9FC`. */
+void func_8011FD80(void) {
+    func_8014A9D8();
+    func_80188F90();
+    func_80188FB4();
+    func_801A6820();
+    func_8014ABEC();
+    func_8015C758();
+    func_801A8E30();
+    func_801B4010();
+    func_8018A9D0();
+    func_80179EAC();
+    func_801B9140();
+    func_80179EAC();
+    func_8018E6F8();
+    func_8018E5F0();
+    func_8018B3D8();
+    func_8012ACC0();
+    func_8018B3B8();
+    func_801BAF6C();
+    func_801B87C4();
+    func_801B7B40();
+    func_801779F0();
+    func_8014A9FC();
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FE48.s")
+void func_8011FE48(void) {
+    func_8014A9D8();
+    func_80188F90();
+    func_80188FB4();
+    func_801A6820();
+    func_8014ABEC();
+    func_8015C758();
+    func_801A8E30();
+    func_801B4010();
+    func_8018A9D0();
+    func_80179EAC();
+    func_801B9140();
+    func_80179EAC();
+    func_8018E6F8();
+    func_8018E5F0();
+    func_8018B3D8();
+    func_8012ACC0();
+    func_8018B3B8();
+    func_801BAF6C();
+    func_801B87C4();
+    func_801B7B40();
+    func_801779F0();
+}
 
 /* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
  * Tile * at 0x34 -- so this drops the sprite's tile and then the node's. */
@@ -229,7 +335,31 @@ void func_80122D68(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012860C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128D34.s")
+/* A gate on the currently selected save slot. The single result variable is
+ * the ROM's own shape, not a convenience: $a2 is zeroed once in the delay
+ * slot of the first branch, every failure path reaches one `jr $ra` /
+ * `addu $v0,$a2,$zero`, and the two success points only set $a2 to 1. The
+ * 0x1C stride appears as the ((i << 3) - i) << 2 that src/code_80132940.c
+ * already proved for this array. */
+s32 func_80128D34(void) {
+    s32 ret;
+    s32 shift;
+
+    ret = 0;
+    if (D_80297BEC & 0x2000000) {
+        ret = 1;
+    } else if (D_801EAA44[D_801EAB24].unk11 != 0) {
+        shift = (D_801E7533 - 1) * 5;
+        if ((D_801EAA44[D_801EAB24].unk04 >> (shift + 4)) & 1) {
+            ret = 1;
+        } else if (((D_801EAA44[D_801EAB24].unk08 >> shift) & 1) &&
+                   ((D_801EAA44[D_801EAB24].unk08 >> (shift + 1)) & 1) &&
+                   ((D_801EAA44[D_801EAB24].unk08 >> (shift + 2)) & 1)) {
+            ret = 1;
+        }
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128DF8.s")
 
