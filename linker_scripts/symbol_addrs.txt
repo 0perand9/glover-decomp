@@ -745,3 +745,52 @@ func_801336E8 = 0x801336E8; // type:func size:0x218
 // fill and the code stop being one symbol.
 func_8018B310 = 0x8018B310; // type:func size:0x48
 func_8018B358 = 0x8018B358; // type:func size:0x60
+
+// src/code_8013FBC0.c (run 19's object, the model/actor asset loader below
+// code_801425D0) -- the -O0 loop-epilogue mis-split again, and the worst case
+// of it so far: spimdisasm emits FORTY labels over THIRTEEN functions.
+//
+// Every one of the 27 merged addresses was checked three ways, as
+// notes/MAIN_CARVE.md requires all three to agree: none is the target of a
+// jal anywhere in .text, none is the value of any word in the ROM (so none is
+// in a function-pointer table), and each is preceded by an unconditional `j`
+// and its delay slot rather than by `jr $ra`. Six of them begin
+// `addu $sp,$fp,$zero`, which restores $sp from the frame pointer and cannot
+// be anything but an epilogue.
+//
+// THE COUNT IS INDEPENDENTLY CONFIRMED, which is what makes these extents a
+// measurement rather than a guess: `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's
+// -O0 frame-pointer setup) occurs exactly THIRTEEN times in
+// [0x8013FBC0, 0x801425C8) -- at 0x8013FBC8, 0x8013FC44, 0x8013FCE8,
+// 0x8013FE08, 0x80140538, 0x80140C24, 0x801411E4, 0x8014172C, 0x80141794,
+// 0x80141880, 0x80141C38, 0x80141DE4 and 0x801420EC -- and each one lies
+// within the first four instructions of one of the thirteen starts below.
+// Thirteen frames, thirteen functions, one each, and not one frame setup
+// inside any of the 27 fragments.
+//
+// func_801420E0 is the one that needs saying out loud: it is the target of NO
+// jal and of no function pointer, so the "not called" heuristic alone would
+// have condemned it as a fragment. It is a real function. 0x801420C8 is a
+// complete epilogue (addu $sp,$fp,0 / lw $ra / lw $fp / addiu $sp / jr $ra /
+// nop) and 0x801420E0 is `addiu $sp,$sp,-0x28` with its own frame setup at
+// 0x801420EC. MAIN_CARVE lists six addresses in the `main` blob where the
+// same heuristic misfired for the same reason.
+//
+// One merge has a different cause worth recording: 0x80141A7C is preceded not
+// by `j` + slot but by `j` + slot + one extra zero word, because
+// func_80141874 dispatches a switch through `jr $reg` at 0x80141A70. So this
+// object contains a jump table, which is why its rodata run must not be cut
+// at the rcsid pair without checking below it first.
+func_8013FBC0 = 0x8013FBC0; // type:func size:0x78
+func_8013FC38 = 0x8013FC38; // type:func size:0xA4
+func_8013FCDC = 0x8013FCDC; // type:func size:0x11C
+func_8013FDF8 = 0x8013FDF8; // type:func size:0x730
+func_80140528 = 0x80140528; // type:func size:0x6F4
+func_80140C1C = 0x80140C1C; // type:func size:0x5C0
+func_801411DC = 0x801411DC; // type:func size:0x544
+func_80141720 = 0x80141720; // type:func size:0x6C
+func_8014178C = 0x8014178C; // type:func size:0xE8
+func_80141874 = 0x80141874; // type:func size:0x3B8
+func_80141C2C = 0x80141C2C; // type:func size:0x1AC
+func_80141DD8 = 0x80141DD8; // type:func size:0x308
+func_801420E0 = 0x801420E0; // type:func size:0x4E8

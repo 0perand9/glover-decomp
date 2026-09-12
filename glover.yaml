@@ -573,7 +573,62 @@ segments:
       # at func_80139ED4, which creates and starts func_8013EB18 -- the game
       # main thread, which runs the subsystem init sequence.
       - [0x03AD70, c, code_80139D70]
+      # main1b is now ONLY the 8-byte SN object record at vram 0x8013FBB8
+      # (".idata" debris), which pads code_80139D70's object up to the 16-byte
+      # boundary at 0x8013FBC0. Its own asm segment because splat silently
+      # DROPS a trailing data symbol at the end of a `c` segment.
       - [0x040BB8, asm, main1b]
+      # RUN 19'S OBJECT, WHOLE: [0x8013FBC0, 0x801425C8), 13 functions, 10760
+      # bytes. Previously the whole of asm/main1b, with no translation unit.
+      #
+      # THE RCSID PARTITION SAYS "ONE OBJECT" AND LEAVES NOTHING OVER. Every
+      # %hi/%lo pair in .text 0x8013FBB8-0x801425D0, parsed from the ROM and
+      # matched only within three instructions, lands in rodata run 19 (pair
+      # 0x80105D60, literals 0x80105D84..0x80105F20) and in NO other run --
+      # 26 references, zero exceptions, spanning instructions
+      # 0x8013FCAC..0x80142524, i.e. the full width of the text. Run 18 is
+      # code_80139D70's and run 20 is code_801425D0's, both already declared.
+      #
+      # BOTH SEAMS were already established and are not newly claimed here:
+      # the 8-byte record at 0x8013FBB8 below, and above, the OPT-LEVEL seam
+      # that code_801425D0's comment derives -- every function from 0x8013FBC0
+      # to 0x801425C8 builds an $fp frame (-O0) and not one function from
+      # 0x801425D0 up does (-O2). What is new is only that the text between
+      # them is now a TU.
+      #
+      # SPLAT MIS-SPLITS THIS OBJECT 13 -> 40, and the merges are in
+      # linker_scripts/symbol_addrs.txt. At -O0 gcc gives each loop its own
+      # epilogue block reached by an unconditional `j`, so spimdisasm sees
+      # `j` + delay slot and opens a new label. 27 of its 40 labels are such
+      # fragments. THE COUNT IS INDEPENDENTLY CONFIRMED: `addu $fp,$sp,$zero`
+      # (0x03A0F021, the -O0 frame setup) occurs exactly 13 times in the
+      # range, and each occurrence is within the first four instructions of
+      # one of the 13 declared function starts -- 13 for 13, one frame per
+      # function, none in any fragment.
+      #
+      # One of the 13, func_801420E0, is the target of NO jal and of no
+      # function pointer anywhere in the ROM, so the "not called" heuristic
+      # alone would have condemned it. It is a real function: 0x801420C8 is a
+      # complete epilogue (addu $sp,$fp,0 / lw $ra / lw $fp / addiu $sp /
+      # jr $ra / nop), 0x801420E0 is `addiu $sp,$sp,-0x28` with its own frame
+      # setup at 0x801420EC. notes/MAIN_CARVE.md warns about exactly this and
+      # it fires here.
+      #
+      # RODATA: run 19 deliberately NOT claimed. Note for whoever does:
+      # func_80141874 contains a `jr $reg` jump-table dispatch at 0x80141A70,
+      # so this object HAS a switch, and per notes/MAIN_CARVE.md jump tables
+      # are emitted BEFORE the rcsid pair -- the run's real head is further
+      # back than 0x80105D60 by the size of its tables. Do not cut at the pair
+      # here without checking that first.
+      - [0x040BC0, c, code_8013FBC0]
+      # The 8 bytes at 0x0435C8 (vram 0x801425C8) are this object's trailing
+      # .text padding up to the 16-byte boundary at 0x801425D0 -- the same
+      # kind of SN record as the one at 0x8013FBB8 below. splat calls the blob
+      # "func_801425C8"; it is not code. Its own asm segment for the same
+      # reason as main1b: splat DROPS a trailing data symbol at the end of a
+      # `c` segment, and once the last function is no longer a GLOBAL_ASM
+      # pragma nothing else emits the bytes.
+      - [0x0435C8, asm, main1b3]
       # Model/actor asset-loading cluster: 12 contiguous functions,
       # vram 0x801425D0-0x80145674. Boundary derived, not guessed:
       #   * Lower seam: every function from 0x8013FBC0 up to and including the

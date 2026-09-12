@@ -205,6 +205,12 @@ build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # unfilled, so gas must still not swap branches.
 build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 19's object, [0x8013FBC0, 0x801425C8) -- the model/actor asset loader.
+# -O0, measured for this object: `addu $fp,$sp,$zero` (0x03A0F021) occurs
+# exactly 13 times in the range, once per function, and not once from
+# 0x801425D0 up (code_801425D0's object is -O2). That contrast is the seam.
+build/src/code_8013FBC0.c.o: CC1FLAGS  := -O0 -G0 -quiet
+build/src/code_8013FBC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 22's object, [0x80147000, 0x8014A5C0) -- the vector/matrix/quaternion
 # maths layer. -O2, measured for this object rather than inherited: there is
 # not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) anywhere
