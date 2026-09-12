@@ -680,6 +680,16 @@ typing those as narrow fields will mis-size every struct in the file.
 plain one-case switch.** `beql $a1,$v0,+1` guarding a single store needs no
 source trickery; do not go looking for a construct to explain it.
 
+**Published SDK signatures are a guide, not evidence — check the polarity.**
+`sprawdma.c`'s direction test is *inverted* relative to the documented
+`__osSpRawStartDma`: the fall-through arm of `bnez` ORs in `0xC`, so
+`direction == 0` selects `SP_WR_LEN`, not `SP_RD_LEN`. `sirawdma.c` is the same
+(`direction == 0` selects `SI_PIF_ADDR_RD64B`). Writing the SDK's polarity
+produces the wrong branch layout. SDK knowledge has now misled three times in
+this region — twice on which object a function lives in, once on polarity —
+while being genuinely useful for register maps and call shapes. Use it to read
+faster; let the disassembly decide, and say in a comment which you did.
+
 **A free-list pop needs the long spelling.**
 `ALLink *node = NULL; if (h != NULL) { node = h; … } return node;` gives the
 ROM's 11 instructions; `node = h; if (node)` keeps one pseudo and comes out 10.
