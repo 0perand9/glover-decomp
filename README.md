@@ -1,70 +1,143 @@
 # Glover (USA) — matching decompilation
 
-A byte-exact decompilation project for *Glover* (N64, USA rev 0).
-
-The single invariant of this project: **the build must reproduce the original ROM
-byte-for-byte.** Every change is validated against that invariant.
+A byte-exact decompilation of *Glover* (N64, USA rev 0).
 
 ```
 baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
               cart NGVE   entry 0x80100000   libultra 1444
 ```
 
+## Status
+
+**15.90% of code decompiled to C**, byte-for-byte identical to the original ROM.
+
+```
+decompiled (C)    159,876 B   15.90%
+remaining (asm)   845,372 B   84.10%
+code total      1,005,248 B
+                                    (+ 7,383,360 B of raw assets, excluded below)
+```
+
+| | |
+|---|---|
+| source files | 154 |
+| of those, complete (no assembly left) | 103 |
+| functions still in assembly | 450 |
+| object boundaries proved | 134 |
+| preserved near-miss candidates | 56 |
+
+Run `make progress` for live numbers.
+
+The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
+work. It links verbatim in any matching decomp, so the percentages above are
+measured against the ~1 MB of actual code, not against the ROM size. Headline
+figures that include assets are misleading and this project does not quote them.
+
 ## The ROM is not part of this repository
 
-`baserom.z64` is deliberately in `.gitignore`, along with `asm/` and `assets/`,
-because everything in those directories is derived from the copyrighted game
-image. You supply your own dump. Nothing here redistributes the game.
+`baserom.z64` is in `.gitignore`, along with `asm/` and `assets/`, because
+everything in those directories is derived from the copyrighted game image. You
+supply your own dump. Nothing here redistributes the game.
 
-## Layout discovered
+## The contract
 
-| ROM range           | VRAM                    | Contents                           |
-|---------------------|-------------------------|------------------------------------|
-| `0x000000`–`0x000040` | —                     | cartridge header                   |
-| `0x000040`–`0x001000` | `0xA4000040`          | IPL3 boot code                     |
-| `0x001000`–`0x0F6680` | `0x80100000`          | main segment: `.text/.rodata/.data`|
-| —                     | `0x801F5680`–`0x802B0D10` | `.bss` (0xBB690, zeroed at boot) |
-| `0x0F6680`–`0x800000` | —                     | assets / data                      |
+Two rules govern every change, and the second is the one people underestimate.
 
-The `.bss` bounds are not guessed — they are read directly out of the entry stub
-at ROM `0x1000`, which zeroes exactly that range before calling `main`:
+**1. The build must reproduce the ROM byte-for-byte.** Always. There is never a
+"broken" period — see *How matching stays guaranteed* below.
+
+**2. Byte-exactness is necessary but not sufficient.** The C must be plausible
+recovered source: something a 1997 programmer could have written without knowing
+what the compiler would do with it. Constructs that exist only to steer code
+generation are rejected *even when the output is byte-identical* — uninitialised
+reads, dead branches, no-op statements that nudge the register allocator,
+declaring a scalar as a one-element array to flip an aliasing flag, declaring one
+struct field as a separate global, inventing an aggregate to host a member whose
+base the ROM does not reveal.
+
+**Ten byte-exact candidates have been rejected under rule 2.** The ruling test is
+whether the ROM's code generation *requires* the construct, shown by excluding
+the alternative mechanism — not whether adding it improves the score. A rejected
+candidate is preserved with its diagnosis rather than deleted.
+
+A corollary that has earned its keep: a spelling contradicted by already-matching
+code is wrong regardless of its score.
+
+## Layout
+
+| ROM range             | VRAM                      | Contents                            |
+|-----------------------|---------------------------|-------------------------------------|
+| `0x000000`–`0x000040` | —                         | cartridge header                    |
+| `0x000040`–`0x001000` | `0xA4000040`              | IPL3 boot code                      |
+| `0x001000`–`0x0F6680` | `0x80100000`              | main segment: `.text/.rodata/.data` |
+| —                     | `0x801F5680`–`0x802B0D10` | `.bss` (0xBB690, zeroed at boot)    |
+| `0x0F6680`–`0x800000` | —                         | assets / data                       |
+
+The `.bss` bounds are not guessed — they are read out of the entry stub at ROM
+`0x1000`, which zeroes exactly that range before calling `main`:
 
 ```
 lui   $t0, 0x801F ; addiu $t0, $t0, 0x5680     # bss start
 lui   $t1, 0x802B ; addiu $t1, $t1, 0x0D10     # bss end
 ```
 
+### Two different jobs in one image
+
+The code splits into two halves that are worked differently:
+
+- **Glover's own code**, roughly `0x80100000`–`0x801BB6A0`. Reverse-engineered
+  from nothing. No reference exists.
+- **Prebuilt N64 SDK library objects**, roughly `0x801C4030`–`0x801D4200` —
+  libultra (`io`, `os`, `libc`, `gu`), libaudio, the sprite library, and libgcc's
+  64-bit helpers. Public decompilations of these exist and are used as a
+  **fact-checking oracle only** (field offsets, symbol names, control-flow
+  readings); bodies are derived from the ROM. Those sources carry proprietary
+  notices, so no banner, comment prose or body text from them enters this tree.
+
+The distinction is load-bearing because **the two halves were assembled by
+different assemblers.** The SDK objects have no coprocessor-hazard nops, real
+`sdc1`/`ldc1`, and inline `li.s`. A score taken with the wrong assembler settings
+is noise, not a lower bound — on one object, 32/813 versus 652/813.
+
+Note the boundary is `0x801C4030`, not `0x801BF918`: the band between them is the
+audio front end, which is game code. That has caught two separate contributors.
+
 ## Compiler
 
 **SN Systems 2.7.2.SN32.3.7 Build 0001** (compiled 19 Feb 1997), run under Wine.
 
-This was established empirically, not guessed. Across the 26 functions matched so
-far:
+Established empirically, not guessed:
 
 | Compiler | Result |
 |---|---|
-| IDO 7.1 / 5.3 | ruled out -- never emits a frame pointer, and allocates `$t6`-`$t9` where this ROM uses `$v0`/`$v1` |
+| IDO 7.1 / 5.3 | ruled out — never emits a frame pointer, and allocates `$t6`–`$t9` where this ROM uses `$v0`/`$v1` |
 | stock GCC 2.7.2.2 / 2.7.2.3 (built from source) | 23/24 |
-| gcc2.7.2kmc (decompals build) | 23/24 -- byte-identical to stock |
+| gcc2.7.2kmc (decompals build) | 23/24 — byte-identical to stock |
 | gcc2.8.1pm (Paper Mario build) | far worse; breaks functions that otherwise match |
-| SN64-gcc 2.7.2-970404 (Linux recreation) | 0/24 -- completely different codegen |
+| SN64-gcc 2.7.2-970404 (Linux recreation) | 0/24 — completely different codegen |
 | **SN Systems 2.7.2 Build 0001** | **24/24** |
 
 Glover came from a UK studio, and SN Systems (Bristol) was the toolchain European
-console developers used, so this fits the history. Note **build 0006 is not
-equivalent to 0001** and matches strictly worse.
+console developers used, so this fits the history. **Build 0006 is not equivalent
+to 0001** and matches strictly worse.
 
 Alternatives are kept under `tools/` for comparison: `gcc272/` (stock, built from
-source -- see its README for the four fixes needed to build a 1997 compiler with
-modern GCC), `gcc272kmc/`, `gcc281pm/`, `sn64gcc/`. `tools/try_match.sh` honours a
+source — see its README for the four fixes needed to build a 1997 compiler with a
+modern one), `gcc272kmc/`, `gcc281pm/`, `sn64gcc/`. `tools/try_match.sh` honours a
 `CC1` environment variable so any of them can be swapped in for a single test.
+
+There is evidence the SDK library objects were built by a *slightly* different
+2.7.2 — one object has six functions byte-exact under this compiler and two that
+need a `simplify_shift_const` behaviour it does not have. See
+`notes/REJECTED-fixup_asm-sdk-narrow-shift.patch`, which documents the difference
+and explains why papering over it at the assembler layer was refused.
 
 ### Running a 1997 Windows compiler under Wine
 
 `cc1n64.exe` resolves its temp directory from `TMPDIR` only. Wine does not pass
-`TMPDIR` through to Windows processes -- it sets `TEMP`/`TMP`, which this build
-ignores. It therefore falls back to `\` and builds a path like `\/ctaNNNNN`,
-which Wine cannot resolve (it handles `\name` but not `\/name`).
+`TMPDIR` through to Windows processes — it sets `TEMP`/`TMP`, which this build
+ignores. It falls back to `\` and builds a path like `\/ctaNNNNN`, which Wine
+cannot resolve (it handles `\name` but not `\/name`).
 
 The consequence is nasty: **every `-O` level above `-O0` fails silently.** The
 compiler exits 0 having written only a `.file` directive and no code, which then
@@ -83,18 +156,26 @@ match the compiler's:
     cc1 -O2  ->  as -O2    optimised code leaves delay slots for the assembler to
                            fill, so branches must be swapped.
 
-Getting this wrong is silent -- it changes a function's length and shifts the ROM.
+Getting this wrong is silent — it changes a function's length and shifts the ROM.
 It also hides: editing the Makefile does not invalidate existing objects, so a
 stale correctly-built `.o` can keep the ROM matching until the next clean build.
 **Run a clean build before trusting a green result.**
 
+`-O0` objects bring a second trap: gcc gives a loop its own epilogue block reached
+by an unconditional `j`, and the disassembler reads `j` plus delay slot as a
+function end. One 28-function object came out as 43 symbols. A pragma for an
+epilogue block cannot be decompiled, so those merges are declared explicitly in
+`linker_scripts/symbol_addrs.txt`.
+
 See `tools/MATCHING_GUIDE.md` for the C-level idioms that decide whether an
-individual function matches.
+individual function matches. It is long because every entry is a measured fact
+with the alternative it excludes; several entries are marked **CORRECTED** or
+**RETRACTED** where a later measurement overturned an earlier one.
 
 ## Workflow
 
 ```sh
-nix-shell            # drops you in a shell with mips binutils + make
+nix-shell            # mips binutils + make
 make split           # disassemble baserom.z64 -> asm/ + assets/   (once)
 make                 # assemble + link -> build/glover.z64
 make verify          # prove build/glover.z64 == baserom.z64
@@ -112,89 +193,128 @@ raw blob (.bin)  ->  disassembled (.s)  ->  decompiled (.c)
        so it matches         to same bytes       the same bytes
 ```
 
-Anything not yet understood stays a raw blob that links in verbatim, so the ROM
-matches from day one. Each promotion of a region to `.s` or `.c` is only accepted
-if `make verify` still passes. There is never a "broken" period.
+Anything not yet understood stays a raw blob that links in verbatim. Each
+promotion of a region is only accepted if `make verify` still passes.
 
-### What `make verify` does
+### Tools
 
-`tools/verify.py` compares the built ROM to the base ROM and, on mismatch,
-attributes every differing byte range back to the object and section that
-produced it via the linker `.map`:
+| tool | what it does |
+|---|---|
+| `verify.py` | compares built ROM to base, attributes every differing byte back to the object and section that produced it via the linker map |
+| `try_match.sh` | scores one candidate function; `SEGSCORE=1` splits at every `jal` to localise the wrong segment, and LCS alignment handles call-free stretches |
+| `diff_func.py` | per-word diff that **detects a shifted ROM and says so** instead of reporting nonsense |
+| `check_boundaries.py` | turns every declared object boundary into a checked verdict (below) |
+| `find_boundaries.py` | proposes *undeclared* object boundaries from alignment fill |
+| `check_candidates.py` | fails if a preserved near-miss carries no actual code |
+| `fixup_asm.py` | bridges GNU `as` to the period assembler; each rewrite is justified by a ROM-wide count in its comment |
 
-```
-MISMATCH  build does not match baserom
-    built sha1 a1b2...  base sha1 270b...
+`check_candidates.py` exists because the preservation rule was once satisfied in
+letter and defeated in substance: four candidates were "preserved" as a filename,
+a score and a diagnosis with **no C body**, and three functions had to be rebuilt
+from the ROM as a result. A score in a filename with nothing behind it reads as
+preserved work and is not.
 
-    2 differing range(s), 48 bytes total (0.0006% of ROM)
+## Finding translation-unit boundaries
 
-    [  0] rom 0x03ADE8-0x03AE18 (   48 B)  seg main+0x39DE8 vram 0x80139DE8  <- build/src/boot.c.o(.text)+0x0
-          base  27 bd ff 98 af bf 00 64 ...
-          built 27 bd ff 98 af bf 00 60 ...
+Recovering *where one object file ends and the next begins* is a large part of the
+work, because a wrong boundary does not fail the build — it makes a function's
+correct source spelling impossible, and the next person spends a session fighting
+a contradiction instead of a code-generation problem.
 
-    bytes wrong per object:
-          48  build/src/boot.c.o
-```
+**A passing build is not evidence that a boundary is right.** One object was
+carved separately, verified byte-exact at 202/202, and was still wrong: those
+functions were the tail of the object below. Both carves verify, so the bytes
+cannot discriminate. Only a mechanism can.
 
-Exit status is 0 on match and 1 on mismatch, so it drops straight into CI or a
-pre-commit hook.
+Oracles in rough order of strength:
+
+1. **The rcsid partition.** Mapping every `%hi`/`%lo` in `.text` back to its
+   `$Revision` string run partitions the text monotonically — no function
+   references two runs, and run ranges are strictly monotonic and
+   non-overlapping. This fixes the object *count* and pins each seam to a narrow
+   window before anything else is consulted. Parse the ROM for this, not the
+   disassembler's output, which bails to `.word` at fill blobs and swallows the
+   next function.
+2. **Alignment fill.** Objects start 16-byte aligned, and the period linker
+   padded up to that boundary **without zeroing** — it emitted whatever was in
+   its buffer. So pads in this ROM read as `_imp_??_`, `.idata$4`, `tcstok`,
+   `INK 4.20`: fragments of a Windows-hosted linker's own PE image, including
+   MSVC-mangled names and its version banner. Fill only exists at an object's
+   end, so finding fill finds a boundary.
+3. **Optimisation level.** Where two adjacent objects were built at different
+   levels, a frequency split locates the seam even with no fill. The `-O0`
+   frame-pointer setup `addu $fp,$sp,$zero` occurring 0 times below an address
+   and 12 times above it is a proof.
+4. **Language.** A blob that programs coprocessor-0 registers or ends in `break`
+   cannot be a C object, because the compiler cannot emit those.
+5. **Reference closure** over `.rodata`/`.data`/`.bss`, and assert `__FILE__`
+   names where the debug library was linked (it was — Glover links `libultra_d`).
+
+`check_boundaries.py` verdicts: **PAD** (zero fill — proof), **FILL** (non-zero
+fill after a completed `jr $ra` — proof), **FLUSH** (~78% bet), **SLOT** (a lone
+*zero* word above a branch, which is that branch's delay slot — so a bet, since
+the compiler's nop is always `0x00000000`). A lone *non-zero* word above an
+already-spent delay slot **is** a proof. **A one-word zero pad is not a proof.**
+
+An unaligned declared boundary cannot be an object start, so it is definitely
+wrong. Two remain.
 
 ## Matching constraints (do not break these)
 
-Four settings are load-bearing. Each was found by `make verify` reporting a
-mismatch, and changing any of them silently breaks the byte-exact build:
+Each was found by `make verify` reporting a mismatch, and changing any of them
+silently breaks the byte-exact build.
 
 1. **`section_order: [".data", ".text", ".rodata"]`** — the main segment is
-   physically data, then code, then data. splat's default script emits `.text`
-   first, which reorders the ROM.
+   physically data, then code, then data. The default emits `.text` first, which
+   reorders the ROM.
 
 2. **`ld_align_section_vram_end: False` / `ld_align_segment_vram_end: False`** —
-   splat otherwise emits `. = ALIGN(., 16)` at each section end. `.text` ends at
+   otherwise `. = ALIGN(., 16)` is emitted at each section end. `.text` ends at
    `0x801D41CC`, so that pads 4 bytes and shifts everything after it.
 
 3. **`as -no-pad-sections`** — without it the assembler rounds each section's
    *size* up to its alignment, adding 4 bytes to both `.text` and `.rodata`.
 
-4. **`subalign: 1` plus the rodata split at `0xD51D0`** — the subtlest one.
-   GNU `as` resolves `.align` **relative to the section start**, not the absolute
-   address. `.rodata` begins at `0x801D41CC` (= 4 mod 8), so an `.align 3` before
-   a `double` that is 8-aligned in the ROM lands 4 bytes off and `as` inserts
+4. **`subalign: 1` plus the rodata split at `0xD51D0`** — GNU `as` resolves
+   `.align` **relative to the section start**, not the absolute address.
+   `.rodata` begins at `0x801D41CC` (= 4 mod 8), so an `.align 3` before a
+   `double` that is 8-aligned in the ROM lands 4 bytes off and `as` inserts
    padding. Splitting the first 4 bytes into their own section makes the main
-   rodata section start at `0x801D41D0` (16-aligned), so section-relative and
-   absolute alignment agree and those `.align` directives become no-ops.
+   section start 16-aligned, so section-relative and absolute alignment agree.
 
-## Status
+5. **`bss_contains_common: True`** — emits each object's `.bss` input statement
+   as `<obj>(.bss COMMON .scommon)`, which is the only way to place a specific
+   object's commons. Without it the linker gathers all commons into one orphan
+   run after `.main_bss`.
 
-Run `make progress` for live numbers. As of the last session:
+6. **`-G 0` on the link** — the default is `-G 8`, and the MIPS backend then
+   moves small commons into a synthetic `.scommon` laid out *ahead* of the
+   object's COMMON block, putting one queue 4 bytes past its buffer instead of
+   16.
 
-```
-decompiled (C)    45,268 B   0.54%   ~60 functions
-disassembled     959,980 B  11.44%
-raw assets     7,383,360 B  88.02%   (textures/audio/levels; stays binary in any decomp)
-```
+7. **`--sort-common=ascending`** — the linker's default is *no sort*, i.e.
+   hash-table order, which happened to match the ROM in one object and reversed
+   an identically-declared pair in another. This is **not** a claim the original
+   linker sorted; it allocated in order of appearance, and ascending coincides
+   with that for objects declared smallest-alignment-first.
 
-The asset region is not decompilation work -- it is data that links verbatim in
-any matching decomp. The real target is the ~818 KB of `.text`, so C coverage
-against *code* is several times the headline figure.
+## Diagnostics lie about location
 
-Fully decompiled: `code_80145680` (the font/text subsystem, 24/24 functions).
-In progress: `code_80139D70` (boot chain, main loop, per-frame tick) and
-`code_8014F400` (level/model loading and mesh rendering).
+Three separate times, a length error surfaced as damage nowhere near its cause:
 
-### Known blockers
+- An `as -O2` macro splitting into a `jr $ra` delay slot produced 7587 differing
+  ranges *beginning in `.rodata`*.
+- A three-byte `.rodata` deficit in one object produced 8844
+  `jump to a non-instruction-aligned address` errors across ~100 unrelated files.
+- The same class of error was once diagnosed as "a `jal` target resolving
+  differently"; no symbol had moved at all.
 
-Five functions match byte-for-byte but cannot be integrated yet. Each contains a
-`switch` whose jump table gcc emits into `.rodata`, and the ROM interleaves those
-tables with the string constants from the same functions -- one translation
-unit's read-only data in source order. Since an object's `.rodata` is a single
-contiguous block, placing the tables means emitting the strings inline too.
+**The diagnostic names the file whose jump failed, never the object that
+shifted.** If a storm of alignment errors appears, suspect a size mismatch in
+whatever was declared last, not the files named. And note the compiler writes its
+`.align` *before* each constant and not after the last, so a pool's real length
+can be shorter than the gap to the next literal suggests.
 
-That part is solved and proven: with the strings inlined and `-G0` set, the C
-emits the block byte-exact (verified 51/51 words, including both tables and the
-interleaved literals). What remains is that splat orders `.rodata` entries by
-subsegment declaration, and the trailing asm data lands after the C object's
-contribution instead of immediately following it -- which shifts the ROM.
-
-The fix is a linker-script ordering change, not a compiler-output change. The
-script is a build input, so correcting it (by configuration, or by maintaining
-the file directly) does not add to the post-processing layer.
+Relatedly: `objdump -d` collapses runs of identical instructions into `...`, so
+repeated nops vanish. Two "missing hazard nops" were chased that were artifacts
+of the diff tool, not of the build.
