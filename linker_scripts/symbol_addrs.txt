@@ -207,6 +207,17 @@ D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
 // padding byte; without it .rodata comes out one byte short and every .text
 // address after it loses its 4-byte alignment.
 D_8010C61C = 0x8010C61C; // align:4 force_not_migration:True
+// synthesizer.c: cc1's pool ends at 0x8010C652 and the original object
+// contributed bytes to the next 16-byte boundary at 0x8010C660. Those 14 zero
+// bytes have to be emitted from inside this file's own subsegment, because a
+// separate subsegment's .align is relative to its own section start and emits
+// nothing -- .rodata would come out short and every .text address after it
+// would lose its 4-byte alignment. The symbol is placed at 0x8010C654 rather
+// than at 0x8010C652 for two reasons: spimdisasm works in whole words and
+// silently drops the remainder of a symbol that does not start 4-aligned, and
+// align:4 then makes it emit the ".align 2" that supplies the two bytes
+// between the end of the pool and the symbol.
+D_8010C654 = 0x8010C654; // align:4 force_not_migration:True
 __assert = 0x801CA030; // IRIX assert handler, called by every SDK object here
 __osSiRawReadIo = 0x801CF410; // libultra si/sirawread.c, confirmed against libreultra
 __osSiDeviceBusy = 0x801CF4A0; // libultra, its own object -- one accessor per object here

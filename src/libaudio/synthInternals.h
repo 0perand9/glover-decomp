@@ -198,10 +198,10 @@ typedef struct PVoice_s {
 typedef struct {
     /* 0x00 */ ALPlayer   *head;
     /* 0x04 */ ALLink      pFreeList;
-    /* 0x0C */ ALLink      pLameList;
-    /* 0x14 */ ALLink      pAllocList;
-    /* 0x1C */ s32         curSamples;
-    /* 0x20 */ s32         paramSamples;
+    /* 0x0C */ ALLink      pAllocList;
+    /* 0x14 */ ALLink      pLameList;
+    /* 0x1C */ s32         paramSamples;   /* time of the next param change */
+    /* 0x20 */ s32         curSamples;     /* samples since the driver began */
     /* 0x24 */ void       *dma;            /* alSynNew: c->dmaproc */
     /* 0x28 */ ALHeap     *heap;
     /* 0x2C */ ALParam    *paramList;
@@ -209,9 +209,9 @@ typedef struct {
     /* 0x34 */ void       *auxBus;
     /* 0x38 */ ALFilter   *outputFilter;
     /* 0x3C */ s32         numPVoices;     /* alSynNew: c->maxPVoices */
-    /* 0x40 */ s32         numAuxBusses;   /* inferred: alSynNew stores 1 */
+    /* 0x40 */ s32         maxAuxBusses;   /* alSynNew stores 1 */
     /* 0x44 */ s32         outputRate;
-    /* 0x48 */ s32         maxOutSamples;  /* inferred: alSynNew stores 160 */
+    /* 0x48 */ s32         maxOutSamples;  /* alSynNew stores 160 */
 } ALSynth;
 
 /* The library's single piece of global state, at 0x801F46D0. alInit stores the

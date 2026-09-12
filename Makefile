@@ -252,17 +252,24 @@ build/src/libultra/io/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -n
 # fixup_asm's matching rewrites are disabled by --sdk. -G0 on cc1 keeps the
 # short assert strings ("EX") out of .sdata, where the ROM addresses them out
 # of .rodata with lui/addiu.
+# --no-construct-floats is load-bearing and specific to these four objects. cc1
+# emits every f64 constant as a "li.d", and GNU as normally builds one inline
+# from two mtc1s whenever the low word is zero -- which is true of 0.5, so the
+# 0.5 in _timeToSamples came out as lui/mtc1/mtc1 where the ROM has a pooled
+# ldc1. The flag makes as put every li.d in the literal pool, which is what the
+# period assembler did. It does not affect li.s: fixup_asm --sdk has already
+# expanded those inline, so as never sees one.
 build/src/libaudio/env.c.o:         CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/env.c.o:         ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/env.c.o:         ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/libaudio/env.c.o:         FIXUPFLAGS := --sdk
 build/src/libaudio/reverb.c.o:      CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/reverb.c.o:      ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/reverb.c.o:      ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/libaudio/reverb.c.o:      FIXUPFLAGS := --sdk
 build/src/libaudio/save.c.o:        CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/libaudio/save.c.o:        FIXUPFLAGS := --sdk
 build/src/libaudio/synthesizer.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into

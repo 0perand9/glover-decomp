@@ -211,7 +211,15 @@ segments:
       # which costs .rodata one byte and knocks every .text address after it
       # off its 4-byte alignment.
       - [0xD610, .rodata, libaudio/save]
-      - [0xD620, rodata, main_rdata2c2a]
+      # synthesizer.c's own .rodata run: ROM 0xD620..0xD660, three per-function
+      # pools in function order -- 1e6/0.5 for _timeToSamplesNoRound, the same
+      # pair again for _timeToSamples, then "EX"+"synthesizer.c" for
+      # __nextSampleTime. All three now come from the source. cc1's pool is
+      # 0x32 bytes and the original object contributed 0x40, so the trailing
+      # zero padding is carried here too, as a standalone splat symbol the .c
+      # pulls in with a GLOBAL_ASM pragma -- the same arrangement save.c and
+      # sirawwrite.c use, and for the same reason.
+      - [0xD620, .rodata, libaudio/synthesizer]
       # sprite.c's own .rodata run: ROM 0xD660..0xD670, vram
       # 0x8010C660..0x8010C670. Sixteen bytes, both ends 16-aligned, holding
       # exactly the two strings the IRIX assert() macro needs -- the literal
