@@ -336,6 +336,9 @@ void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
 void func_80195D50(Stage *arg0);
 void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, s32 arg3, s32 arg4);
+void func_8014915C(Vec3 *dst, Vec3 *src, f32 arg2, s32 arg3);
+void func_80189E78(Vec3 *arg0, Vec3 *arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6,
+                   s32 arg7, f32 arg8, f32 arg9);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -406,7 +409,42 @@ __inline void func_801A8E54(Obj *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA5BC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA74C.s")
+/* THE FIRST FUNCTION HERE TO USE THE OWNED RODATA RUN, and the proof that the
+ * carve works.  Its four literals are written as ordinary C -- 40.0f, the
+ * DOUBLE 10.0, 6.0f, 1.0f -- and fixup_asm appends them to this function's
+ * pool ahead of its .ent in first-use order with no alignment, which is what
+ * the period assembler did: they land at 0x8010B378, 0x8010B37C, 0x8010B384
+ * and 0x8010B388, so the 10.0 sits at 4 mod 8 exactly as the ROM has it.  Not
+ * one of them could be an extern -- the 10.0 has no symbol at its own address
+ * for the same reason 55 other doubles in these two runs do not.
+ *
+ * Two recoveries in the shape.  The offset is (f32)rand / 10.0 and NOT
+ * rand / 10.0: the ROM converts int -> float -> double (mtc1, cvt.s.w,
+ * cvt.d.s) before the div.d, where a direct int/double would be one cvt.d.w.
+ * And the members are stored x, z, y: the 40.0f store is the one reorg pulls
+ * into the jal's delay slot, which it can only do if that store is the last
+ * instruction of the block, so y was assigned last in the source. */
+void func_801AA74C(Body *b) {
+    Vec3 sp28;
+    s32 i;
+    s32 a;
+    s32 c;
+
+    func_80178134(0x3E, &b->pos, 100, 160);
+    for (i = 0; i < 5; i++) {
+        sp28.x = 0.0f;
+        sp28.z = 0.0f;
+        sp28.y = 40.0f;
+        func_8014915C(&sp28, &sp28, (f32) func_80147000(0x40) / 10.0, 2);
+        sp28.x += b->pos.x;
+        sp28.y += b->pos.y;
+        sp28.z += b->pos.z;
+        a = (func_80147000(0x60) - 0x60) & 0xFF;
+        c = (func_80147000(0x60) - 0x60) & 0xFF;
+        func_80189E78(&b->pos, &sp28, a, c, (func_80147000(0x60) - 0x60) & 0xFF, 8, 2, 0x16,
+                      6.0f, 1.0f);
+    }
+}
 
 void func_801AA8A8(Body *b) {
     func_801B70F8(&b->pos, 3, 0, 5.0f);
