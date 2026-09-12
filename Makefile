@@ -284,6 +284,8 @@ SDK_IO_TUS := \
   src/libultra/io/viblack.c \
   src/libultra/io/si.c \
   src/libultra/io/pirawdma.c \
+  src/libultra/io/pidma.c \
+  src/libultra/io/pigetcmdq.c \
   src/libultra/os/getthreadpri.c \
   src/libultra/os/virtualtophysical.c
 
@@ -392,7 +394,8 @@ SDK_OS_TUS := \
   src/libultra/os/sendmesg.c \
   src/libultra/os/recvmesg.c \
   src/libultra/os/createthread.c \
-  src/libultra/os/timerintr.c
+  src/libultra/os/timerintr.c \
+  src/libultra/os/jammesg.c
 
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.

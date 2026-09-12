@@ -1,13 +1,28 @@
-/* io/pigetcmdq -- carved, not yet decompiled.
+/* io/pigetcmdq.c -- osPiGetCmdQueue, vram 0x801D0A90-0x801D0AB0. Eight
+ * instructions, which is the whole object.
  *
- * osPiGetCmdQueue, 0x801D0A90-0x801D0AB0. Eight instructions and no calls:
- * it returns &__osPiDevMgr.cmdQueue (0x801F55C8) if __osPiDevMgr.active
- * (0x801F55C0) is set, and NULL otherwise.
+ * It reads the PI device manager's active flag at 0x801F55C0 and, if the
+ * manager is running, returns the WORD at 0x801F55C8. That the second access
+ * is an "lw" and not an "addiu" is the whole content of the function: the
+ * cmdQueue member is a POINTER, so this returns the queue the PI manager was
+ * given rather than the address of a queue embedded in the record. The
+ * earlier note in notes/IO_REST_NOTES.md that it "returns &__osPiDevMgr.cmdQueue"
+ * is corrected by the opcode.
  *
- * Boundaries: 12-byte pad below at 0x801D0A84. FLUSH above: osCartRomInit starts on the
- * 16-byte boundary at 0x801D0AB0 with no pad. The bet rests on one accessor
- * per object, which holds everywhere in this library that a pad can check it.
+ * The NULL result sits in the "addu $v0, $zero, $zero" filling the branch's
+ * delay slot, which is why the function is eight instructions and not nine.
+ *
+ * Boundaries: 12-byte pad ending at 0x801D0A90 below. Above, the seam at
+ * 0x801D0AB0 is FLUSH and NOT the PAD that a lone zero word suggests -- that
+ * word is this function's own "jr $ra" delay slot, since the jr is at
+ * 0x801D0AA8. See the one-word-pad warning in notes/IO_REST_NOTES.md.
  */
 #include "common.h"
+#include "piint.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/io/pigetcmdq/osPiGetCmdQueue.s")
+OSMesgQueue *osPiGetCmdQueue(void) {
+    if (!__osPiDevMgr.active) {
+        return NULL;
+    }
+    return __osPiDevMgr.cmdQueue;
+}

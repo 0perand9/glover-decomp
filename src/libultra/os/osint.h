@@ -167,6 +167,9 @@ extern OSThread *__osPopThread(OSThread **queue);
 
 extern void osStartThread(OSThread *t);
 extern s32  osSendMesg(OSMesgQueue *mq, OSMesg msg, s32 flag);
+/* The head-insertion form, os/jammesg.c. Same signature; it differs only in
+ * stepping mq->first backwards instead of appending at first + validCount. */
+extern s32  osJamMesg(OSMesgQueue *mq, OSMesg msg, s32 flag);
 
 /* The blocking flag osSendMesg and osRecvMesg take. Both compare it against a
  * literal in the ROM -- osRecvMesg branches on "flag != 0" to decide whether

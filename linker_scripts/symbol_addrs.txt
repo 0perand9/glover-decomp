@@ -307,6 +307,12 @@ __osViNext = 0x801F4764;
 osViModeNtscLan1 = 0x801F54D0;
 osViModePalLan1 = 0x801F5520;
 osViModeMpalLan1 = 0x801F5570;
+// The PI device manager, the OSDevMgr twin of __osViDevMgr. Seven words:
+// osPiGetCmdQueue reads the active flag at +0x00 and the cmdQueue POINTER at
+// +0x08, and osCreatePiManager fills the rest. Only the head is named here so
+// the split keeps its own labels for the interior words that raw asm still
+// references.
+__osPiDevMgr = 0x801F55C0;
 // libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
 // osDriveRomInit, each of which clears a record before filling it in.
 bzero = 0x801D2020;
@@ -573,8 +579,10 @@ osCreatePiManager = 0x801D0480;
 __osPiRawStartDma = 0x801D0610;
 // io/epirawdma.c
 __osEPiRawStartDma = 0x801D06E0;
-// io/pidma.c
-osPiStartDma = 0x801D08B0;
+// io/pidma.c -- the EXTENDED entry point. Three arguments, it plants an
+// OSPiHandle into the message at +0x14, and it stamps message type 15 or 16
+// rather than 11 or 12. Carved as osPiStartDma; the ROM says otherwise.
+osEPiStartDma = 0x801D08B0;
 // os/jammesg.c
 osJamMesg = 0x801D0950;
 // io/pigetcmdq.c
