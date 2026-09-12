@@ -914,3 +914,57 @@ This is the same situation as the BLK-size rule: **the codegen does not
 discriminate, so say that instead of reporting a recovered type.** Changing
 already-matching code on a claim the bytes cannot support would be a
 regression in faithfulness dressed up as a correction.
+
+### The three EPI raw-access functions: rule proved, integration still blocked
+
+`epirawdma_112of115`, `epirawread_97of100`, `epirawwrite_78of81`. Status after
+an integration attempt by the driver, so the next attempt starts here rather
+than from scratch.
+
+**The `--sdk` SYMBASE GPR-load rule is PROVED NECESSARY, and is now in
+`tools/fixup_asm.py`.** Built with the candidate but WITHOUT `--sdk`,
+`epirawdma` links at the correct ROM size and differs from the baserom by
+exactly **9 bytes in one range**, at 0x801D0740:
+
+    base   lui $v1,0x801F ; addu $v1,$v1,$v0 ; lw $v1,0x55E0($v1)
+    built  lui $at,0x801F ; addu $at,$at,$v0 ; lw $v1,0x55E0($at)
+
+The ROM uses the load's own destination as address scratch; unaided fixup
+forces `$at`. That is positive proof rather than a score improvement, and
+0x801D0740 / 0x801D18F0 / 0x801D1A44 -- one in each of these three objects --
+are three of the only four such `dest`-scratch sites in the whole library.
+
+**The rule's ORIGINAL JUSTIFICATION WAS WRONG and has been rewritten in the
+tool.** It claimed the SDK region splits totally, 5 of 5 GPR loads on `dest`
+and 0 on `$at`. Measured over the real library region (0x801C4030 and up --
+*not* 0x801BF918; the band below is the audio front end, which is game code,
+a trap that has now caught two separate agents) it is **4 on `dest`, 14 on
+`$at`**. There is no clean regional rule. The real basis is narrower: for the
+SDK TUs we compile, cc1's `sym($base)` GPR loads match gas's unaided
+expansion, and the 14 `$at` sites are in hand-written `.s` objects fixup never
+processes or in objects where cc1 emitted the already-expanded form, so
+SYMBASE never matches them at all.
+
+**What still blocks integration is NOT the rule and NOT the candidates'
+`.text`.** All three objects build to exactly the right size (0x1CC/0x190/
+0x144 = 115/100/81 words) with no `.data` and no `.bss`. But as soon as any of
+them carries a real body AND gets `--sdk`, the link fails with
+`jump to a non-instruction-aligned address` repeated at `.text+0xFFF8` onward
+-- inside a large asm blob, **not** inside these objects. Tried and ruled out:
+
+* adding them to `SDK_IO_TUS` (which also applies `-march=mips2 -G 0 -O2`);
+* per-file `FIXUPFLAGS := --sdk` alone, leaving `ASFLAGS_C` at the default --
+  so it is not the assembler flags.
+
+So something these three define or reference collides at link time. The
+offsets being ~64 KB into a blob suggests a `jal` whose target symbol resolves
+differently once the function is a real C definition rather than a pragma.
+Next step is to find which symbol: build with `--sdk`, then compare
+`build/glover.map` against a known-good map for the symbol whose address
+moved, rather than guessing.
+
+One integration detail already fixed: each candidate carried its own copy of
+`typedef struct OSPiHandle_s`, byte-identical to `piint.h`'s, which is a
+redefinition error once the file is compiled in-tree rather than scored
+standalone. The copies are stripped in the preserved candidates.
+

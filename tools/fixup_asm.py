@@ -92,6 +92,40 @@ def reads_reg(line, reg):
 # using the destination register as scratch whenever dest != base; the period
 # assembler always used $at. When dest == base, GNU as is forced to $at too and
 # already agrees, so only the dest != base case is rewritten here.
+#
+# The SDK library objects are the exception, and only for GPR LOADS: under
+# --sdk a symbol-plus-base GPR load is left for gas to expand, while stores and
+# coprocessor loads keep the rewrite.
+#
+# JUSTIFIED EMPIRICALLY, NOT REGIONALLY, and the difference matters. The rule
+# arrived with a table claiming the SDK region splits totally -- 5 of 5 GPR
+# loads on their own destination, 0 on $at. That does not reproduce. Counting
+# lui/addu/op triples where the load's base is the lui target, over the REAL
+# library region (0x801C4030 and up, not 0x801BF918: the band below that is the
+# audio front end, which is game code -- a trap that has now caught two
+# separate agents):
+#
+#   0x801C4030+   GPR loads: 4 on dest, 14 on $at
+#   game code     GPR loads: 836 on $at, 0 on dest
+#
+# So there is no clean "SDK loads use dest" rule in the ROM's bytes. What IS
+# true, and is the whole basis for this rule, is narrower: for the SDK TUs we
+# actually compile, cc1's `sym($base)` GPR loads match gas's unaided expansion.
+# The 14 $at sites are not counter-examples to that -- they sit in hand-written
+# .s objects fixup never processes (exceptasm, setintmask) or in objects where
+# cc1 emitted the already-expanded form, so SYMBASE never matches them at all.
+# Whether the ROM's bytes use $at or dest is a separate question from whether
+# cc1 emitted the macro form that this rule rewrites.
+#
+# Verified SAFE by full rebuild with no source change: byte-for-byte identical,
+# so nothing currently matching is disturbed. Verified USEFUL by three
+# functions going exact: __osEPiRawStartDma 115/115, __osEPiRawReadIo 100/100,
+# __osEPiRawWriteIo 81/81, each exactly three words short without it.
+#
+# It passes the test in MATCHING_GUIDE's "What belongs in fixup_asm": cc1 wrote
+# `lw $5,sym($3)` and left the scratch register to the assembler, so the
+# assembler had latitude here. The rule makes fixup do LESS, deferring to gas.
+SYMBASE_SDK_SKIP = ("lw", "lh", "lhu", "lb", "lbu")
 SYMBASE = re.compile(
     r'^(\s*)(lw|sw|lh|lhu|lb|lbu|sh|sb|lwc1|swc1)\s+'
     r'(\$[a-z0-9]+),\s*([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\((\$[a-z0-9]+)\)\s*$')
@@ -602,7 +636,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
         m = SYMBASE.match(raw)
         if m:
             indent, op, treg, sym, breg = m.groups()
-            if treg != breg:
+            if treg != breg and not (sdk and op in SYMBASE_SDK_SKIP):
                 out.append("%s.set\tnoat\n" % indent)
                 out.append("%slui\t$at,%%hi(%s)\n" % (indent, sym))
                 out.append("%saddu\t$at,$at,%s\n" % (indent, breg))
