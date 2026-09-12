@@ -626,6 +626,37 @@ this together with the two entries above on chained assignment: the chain is
 right for the *store order* and for keeping one base register, and still
 wrong if the ROM's register assignment says the original wrote it out.
 
+### Reading the audio libraries
+
+**cc1 pools FP constants per function, not per file.** `synthesizer.c`'s run
+carries the same 1e6/0.5 pair *twice*, once for each of two functions, and
+`reverb.c`'s carries 1.0 three times. **Duplicated constants inside one rodata
+run are not evidence of two objects** — do not use them that way when arguing
+a boundary.
+
+**`lhu x,0x02(b)` and `lbu x,0x2F(b)` are narrowed masked loads of 32-bit
+fields at +0x00 and +0x2C, not `u16`/`u8` fields.** gcc picks the big-endian
+low half or low byte for `x & 0xFFFF` / `x & 0xFF`. Proven by a
+`sw $zero,0x2C(b)` writing all four bytes of the same field. This is what the
+audio ABI's field-packing macros produce and it recurs throughout libaudio —
+typing those as narrow fields will mis-size every struct in the file.
+
+**gcc 2.7 emits a branch to the fall-through with an annulled delay slot from a
+plain one-case switch.** `beql $a1,$v0,+1` guarding a single store needs no
+source trickery; do not go looking for a construct to explain it.
+
+**A free-list pop needs the long spelling.**
+`ALLink *node = NULL; if (h != NULL) { node = h; … } return node;` gives the
+ROM's 11 instructions; `node = h; if (node)` keeps one pseudo and comes out 10.
+
+**Caching a field in a local versus respelling it decides the whole register
+assignment, and it cuts both ways.** `func_801CB5DC` went 3/108 → 102/108
+purely from writing `f = drvr->outputFilter;` once instead of at three use
+sites. But `func_801CAC4C` needs `r->base` *respelled* at each use, because an
+intervening call invalidates cse. Decide it from whether a call sits between
+the uses, not by trying both. Related: a function-scope local passed as a
+call's first argument will win `$a0` away from the parameter.
+
 ## Rodata ownership: the governing constraint
 
 One object file gets exactly one contiguous `.rodata` block, so a C file can
