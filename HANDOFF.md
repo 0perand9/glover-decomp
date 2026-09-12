@@ -406,9 +406,15 @@ checkout and cannot disturb the others. The brief must contain:
    ```
    ln -sfn "$PRIMARY/baserom.z64" baserom.z64
    ln -sfn "$PRIMARY/tools/sn272"  tools/sn272
+   ls -l baserom.z64 tools/sn272          # BOTH must resolve -- see below
    nix-shell "$PRIMARY/shell.nix" --run \
        'make PYTHON=/path/to/venv/bin/python split'
    ```
+
+   **Tell the agent to verify both symlinks.** `make split` succeeds without
+   `tools/sn272`, so a missing toolchain link does not surface until the first
+   `try_match`, by which point the agent is debugging the wrong thing. This
+   has happened.
 
    with `PRIMARY=/path/to/glover`. `shell.nix` is tracked —
    leave it alone. **Every agent generates its own split.** Symlinking the
