@@ -354,7 +354,13 @@ SDK_LIBAUDIO_TUS := \
 	src/libaudio/heapalloc.c \
 	src/libaudio/heapinit.c \
 	src/libaudio/mainbus.c \
-	src/libaudio/sl.c
+	src/libaudio/sl.c \
+	src/libaudio/synsetfxmix.c \
+	src/libaudio/synsetpan.c \
+	src/libaudio/synsetpitch.c \
+	src/libaudio/synsetvol.c \
+	src/libaudio/synstartvoice.c \
+	src/libaudio/synstopvoice.c
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk

@@ -246,6 +246,39 @@ typedef struct {
     /* 0x28 */ ALSetParam paramHdl;
 } ALFx;
 
+/* A virtual voice -- the client's handle on a note. Every offset below is a
+ * load or a store in the 0x801CB9B0-0x801CBF70 block:
+ *
+ *   +0x00  node        alSynAllocVoice's helper hands &v->node to alLink
+ *   +0x08  pvoice      read by all seven parameter entry points, which do
+ *                      nothing at all when it is null, and written at the
+ *                      bottom of alSynAllocVoice (both directions of the
+ *                      pairing: pvoice->vvoice = v and v->pvoice = pvoice)
+ *   +0x14  s16         zeroed by alSynAllocVoice
+ *   +0x16  priority    alSynAllocVoice stores the request's priority here and
+ *                      the helper reads it back with lh/lhu to compare voices
+ *   +0x18  s16         alSynAllocVoice takes it from the request's +0x02
+ *   +0x1A  unity       alSynAllocVoice takes it from the request's +0x04 with
+ *                      an lbu, and alSynStartVoice reads it with lhu into the
+ *                      start message's own unity field at +0x0A
+ *
+ * +0x0C..+0x13 is one pointer this block only ever zeroes (alSynAllocVoice's
+ * "sw $zero, 0xC") plus four bytes nothing here touches, so the names are the
+ * SDK's rather than the ROM's. The struct's total SIZE is not pinned by
+ * anything in this range: no object here allocates an ALVoice or indexes an
+ * array of them, so nothing constrains the tail and nothing here depends on
+ * it. */
+typedef struct ALVoice_s {
+    /* 0x00 */ ALLink  node;
+    /* 0x08 */ PVoice *pvoice;
+    /* 0x0C */ void   *table;
+    /* 0x10 */ void   *clientPrivate;
+    /* 0x14 */ s16     state;
+    /* 0x16 */ s16     priority;
+    /* 0x18 */ s16     fxMix;
+    /* 0x1A */ s16     unity;
+} ALVoice;
+
 /* One physical voice. The 0xDC stride is alSynNew's own "addiu $s2, $s2, 0xDC"
  * at the bottom of its voice-construction loop, and every member offset below
  * is an argument that loop passes. */
@@ -329,6 +362,16 @@ extern s32  alMainBusParam(void *filter, s32 paramID, void *param);
 
 /* filter.c -- the header constructor every one of the above calls. */
 extern void alFilterNew(ALFilter *f, ALCmdHandler h, ALSetParam s, s32 type);
+
+/* The run of one-function syn* objects at 0x801CB9B0-0x801CBF70. Each queues
+ * one parameter message against a virtual voice's channel knob, and each is
+ * named by the message-type immediate it stores. */
+extern void alSynStartVoice(ALSynth *drvr, ALVoice *v, void *table);
+extern void alSynStopVoice(ALSynth *drvr, ALVoice *v);
+extern void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 ratio);
+extern void alSynSetVol(ALSynth *drvr, ALVoice *v, s16 vol, ALMicroTime delta);
+extern void alSynSetPan(ALSynth *drvr, ALVoice *v, u8 pan);
+extern void alSynSetFXMix(ALSynth *drvr, ALVoice *v, u8 fxmix);
 extern void alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
 extern void _init_lpfilter(ALLowPass *lp);
 

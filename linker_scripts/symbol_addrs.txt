@@ -368,6 +368,18 @@ alAuxBusParam = 0x801C92CC; // takes AL_FILTER_ADD_SOURCE from alSynNew
 alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew
 alResampleParam = 0x801CA3BC; // (void *, s32, void *)
 alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
+// The run of one-function syn* objects. Each queues one parameter message and
+// each is named by the message-type immediate it stores into the message's
+// type field ("addiu $v0, $zero, N" then "sh $v0, 0x8"). These six corrected
+// six transposed rows of notes/SDK_REGION_MAP.md; the immediate is the whole
+// of the evidence and it is unambiguous.
+alSynAddPlayer = 0x801CB9B0; // list insert into drvr->head under osSetIntMask
+alSynStopVoice = 0x801CBBE0; // type 0x0F AL_FILTER_STOP_VOICE
+alSynStartVoice = 0x801CBC60; // type 0x0E AL_FILTER_START_VOICE
+alSynSetPitch = 0x801CBD00; // type 0x07 AL_FILTER_SET_PITCH, f32 payload
+alSynSetVol = 0x801CBD90; // type 0x0B AL_FILTER_SET_VOLUME, +_timeToSamples
+alSynSetFXMix = 0x801CBE50; // type 0x10 AL_FILTER_SET_FXAMT, u8 payload
+alSynSetPan = 0x801CBEE0; // type 0x0C AL_FILTER_SET_PAN, u8 payload
 _init_lpfilter = 0x801C7EB0; // reverb.c's alFxParamHdl calls it on the ALLowPass
 // The shared ALFilter-header constructor, its own object at 0x801CA040. Named
 // from its job rather than from any string: all eight drvrnew.c constructors

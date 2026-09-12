@@ -938,6 +938,47 @@ segments:
       # delay slots filled.
       - [0xCC310, c, libaudio/synthesizer]
       - [0xCC9A8, asm, main_after0b]
+      # The run of one-function syn* objects, vram 0x801CB9B0-0x801CBF70. All
+      # seven have the same shape -- return at once if the virtual voice has no
+      # physical voice behind it, allocate a parameter message, fill it in, and
+      # hand it to the voice's channel knob as an AL_FILTER_ADD_UPDATE -- and
+      # each one NAMES ITSELF, because the message type it stores is an
+      # immediate: "addiu $v0, $zero, N" followed by "sh $v0, 0x8(update)".
+      #
+      # Those immediates correct six rows of notes/SDK_REGION_MAP.md, which had
+      # this whole block assigned in transposed pairs:
+      #   0x801CBBE0  0xF  AL_FILTER_STOP_VOICE   alSynStopVoice  (map: start)
+      #   0x801CBC60  0xE  AL_FILTER_START_VOICE  alSynStartVoice (map: stop)
+      #   0x801CBD00  0x7  AL_FILTER_SET_PITCH    alSynSetPitch   (map: setvol)
+      #   0x801CBD90  0xB  AL_FILTER_SET_VOLUME   alSynSetVol     (map: setpitch)
+      #   0x801CBE50 0x10  AL_FILTER_SET_FXAMT    alSynSetFXMix   (map: setpan)
+      #   0x801CBEE0  0xC  AL_FILTER_SET_PAN      alSynSetPan     (map: setfxmix)
+      # The payload widths corroborate independently: only 0x801CBD00 moves an
+      # f32 (mtc1/swc1), only 0x801CBD90 takes a fourth argument and converts
+      # it with _timeToSamples, and the two u8 setters mask with andi 0xFF.
+      #
+      # 0x801CB9B0 is alSynAddPlayer -- it brackets a list insertion into the
+      # driver's player chain with osSetIntMask, writing drvr->curSamples into
+      # the client's samplesLeft. It is left as assembly here only because
+      # declaring osSetIntMask belongs to the os/ carve, not this one. The map
+      # had it as alSynGetPriority/alSynFreeVoice, which it is not.
+      - [0xCCBE0, c, libaudio/synstopvoice]
+      - [0xCCC5C, asm, pad_801CBC5C]
+      - [0xCCC60, c, libaudio/synstartvoice]
+      - [0xCCCF4, asm, pad_801CBCF4]
+      # Pad-proved starts in this run: 0x801CBC60 (4 bytes below), 0x801CBD00
+      # (12) and 0x801CBE50 (8). Flush bets: 0x801CBBE0, 0x801CBD90 and
+      # 0x801CBEE0, each of which ends the previous function exactly on the
+      # 16-byte line. The flush splits are supported by the three padded ones
+      # proving the run really is a sequence of small objects, and by the
+      # reference decompilations giving every one of these entry points its own
+      # file.
+      - [0xCCD00, c, libaudio/synsetpitch]
+      - [0xCCD90, c, libaudio/synsetvol]
+      - [0xCCE48, asm, pad_801CBE48]
+      - [0xCCE50, c, libaudio/synsetfxmix]
+      - [0xCCEE0, c, libaudio/synsetpan]
+      - [0xCCF70, asm, main_after0b2]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
