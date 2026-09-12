@@ -1,3 +1,9 @@
+/* HEADER ONLY -- NO C BODY. This file was preserved with its diagnosis but
+ * without the code it describes, so the candidate itself was lost. It is
+ * superseded by _Printf_346of348_338LCS.c, which was rebuilt from the ROM and
+ * carries both a body and a corrected diagnosis (BLOCKER 1 below is wrong:
+ * the &fbits hoist has a source cause, not a move_movables one).
+ */
 /* _Printf, libc/xprintf.c at 0x801D21E0 -- 50/348 flat, 310/348 LCS, TWO
  * instructions short of the ROM's 348. Derived from the ROM disassembly; score
  * it with

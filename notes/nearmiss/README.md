@@ -36,7 +36,7 @@ score is only a lower bound.
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
 | `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
-| `_Printf` | `libultra/libc/xprintf.c` | 50/348 | **310/348** | 38 | -2 | SDK: needs `SDK=1 AS_OPT=-O2` |
+| `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
 | `_Ldtob` | `libultra/libc/xldtob.c` | 143/272 | **246/272** | 26 | +1 | SDK: needs `SDK=1 AS_OPT=-O2` |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
 | `func_80180B78` | `code_80180A80.c` | 852/946 | **888/946** | 94 | exact | sched1 placement of 3 struct copies |
@@ -283,18 +283,44 @@ the trailing three padding bytes at 0x8010C721 come from cc1's own `.align`.
   pointer and not a duplicate of it.
 
 
-- **`_Printf`** — **50/348 flat, 310/348 LCS, two instructions short.** Files:
-  `_Printf_346of348.c` (best), `_Printf_347len_ptrform.c` (one instruction
-  closer, same LCS), `_Printf_gotoloop_FALSIFIED.c` (a recorded dead end). The
-  full diagnosis is in the header of the first. Short version: the address of
-  the flag-bit table is hoisted out of the *outer* format loop as well as the
-  inner flags loop, taking a seventh callee-saved register and renaming the two
-  scan quantities across the whole function; the ROM hoists `&fchars` (two
-  references) but not `&fbits` (one). Plus two missing `andi` zero-extends at
-  the two `'*'` tests. Measure with
+- **`_Printf`** — **55/348 flat, 338/348 LCS, two instructions short, and the
+  residual is PROVED rather than estimated.** File:
+  `_Printf_346of348_338LCS.c` (rebuilt from the ROM this session; read its
+  header, it is the full write-up). The three older `_Printf_*` files in this
+  directory are **header-only — their C bodies were never written to disk**, so
+  the candidates they describe were lost; the two that are superseded now say
+  so at the top. `_Printf_gotoloop_FALSIFIED.c` still records a real dead end.
+
+  Compile the current candidate, hand-insert one `andi $3,$4,0x00ff` at each of
+  the two `'*'` tests (and let the `- '0'` read the raw load), run
+  `fixup_asm --sdk` and assemble: the result is **348/348 FULL MATCH**. So
+  everything else — every register, every delay slot — is already the ROM's.
+  The patch is a diagnostic only; rewriting an opcode cc1 chose is a compiler
+  difference and is inadmissible in `fixup_asm` on the guide's own test.
+
+  What changed this session, and it corrects the previous diagnosis: the
+  `&fbits` hoist out of the outer format loop (the 7th callee-saved register
+  and the function-wide rename) was recorded as "not a source shape" and as a
+  `move_movables` reference-count split. **It is a source shape — the pad
+  loop's.** Guarding the pad loop with `if (0 < len)` removes the hoist
+  entirely and puts the `lui`/`addiu` in the flags-loop preheader where the ROM
+  has it. Nothing about `fbits` was touched. Two further facts were measured:
+  the pad loop needs the guard *and* the `for` form (the `for` is what makes
+  reorg annul the five `blezl`s and steal the loop increment, via
+  `mostly_true_jump`'s loop-note prediction — a `do`/`while` loses 20 words at
+  the same length), and the literal-run length must share a variable with the
+  pad *chunk*, not the pad *count*, or the `$s0`/`$s1` pair comes out swapped.
+
+  Nine spellings of the remaining `andi` were measured and all fail; the andi
+  survives only when the load and the zero-extend are in different basic
+  blocks, and then the raw value does not reach the block that needs it.
+  `combine.c` is byte-identical between gcc 2.7.2.2 and 2.7.2.3, so this is not
+  a stock point-release gap; `cc1-sn0006` is far worse (336 insn, 216 LCS) and
+  `gcc272`, `gcc272kmc` and `sn64gcc` will not compile the file. Same family as
+  the `simplify_shift_const` gap in `MATCHING_GUIDE.md`. Measure with
 
       SDK=1 AS_OPT=-O2 SEGSCORE=1 bash tools/try_match.sh \
-          notes/nearmiss/_Printf_346of348.c _Printf_801D21E0 '-O2 -G0'
+          notes/nearmiss/_Printf_346of348_338LCS.c _Printf_801D21E0 '-O2 -G0'
 
   `_Putfld`, `_Litob` and `_Ldunscale` in the same object are byte-exact, so
   the shared `_Pfd` descriptor in `src/libultra/libc/xstdio.h` is settled and
