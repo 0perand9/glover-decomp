@@ -84,6 +84,9 @@ CPPFLAGS ?= -nostdinc -Iinclude -I.
 #     every integer multiply two instructions too long.
 ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 ASFLAGS := -EB -march=vr4300 -mabi=32 -no-pad-sections -O0 -Iinclude -I.
+# Extra flags for tools/fixup_asm.py, set per TU. Empty for the game's own
+# code; "--sdk" for the SDK library objects, whose assembler differs.
+FIXUPFLAGS :=
 # The *_auto.txt fragments are pure symbol assignments emitted by splat for
 # addresses it could not attribute to a split section (mostly .bss). They must
 # be fed to ld alongside the main script or the link fails on undefined refs.
@@ -129,7 +132,7 @@ build/%.c.o: %.c
 	$(PYTHON) tools/asm_processor.py strip $< build/$*.stripped.c
 	$(CPP) $(CPPFLAGS) build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
-	$(PYTHON) tools/fixup_asm.py build/$*.raw.s build/$*.fixed.s
+	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
 
@@ -208,7 +211,20 @@ build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # carries a real store. Assembler stays at -O1, as for every other -O2 file
 # here, so gas neither fills nor swaps delay slots of its own accord.
 build/src/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/sprite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+# The assembler for this object is NOT the one the game's own code went
+# through. Measured over the ROM's .text, a coprocessor move followed by an
+# instruction that uses its destination is separated by a nop 170 times out of
+# 174 above vram 0x801BF918 and never once (0/1118) below 0x801BB6A0 -- the
+# libraries were assembled for an ISA without cop interlocks and the game code
+# for the vr4300, which has them. "-march=mips2" makes GNU as insert exactly
+# those nops. It also assembles "s.d"/"l.d" as real sdc1/ldc1, which this
+# object's prologue has and the game's code does not, and with "-G 0" it
+# expands "li.s" inline as lui(/ori)/mtc1 instead of pooling the value, which
+# is why this object's .rodata run holds only the two assert strings.
+# fixup_asm's own s.d and li.s rewrites must be disabled for the same reason;
+# see --sdk there.
+build/src/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/sprite.c.o: FIXUPFLAGS := --sdk
 # The SI/SP/PI raw-access accessors. Each is one function, which is the whole
 # object, and each is the assert() caller that names its own file. -O2 (no $fp
 # frame, arguments held in $s0-$s3 across the calls, delay slots carrying real
