@@ -210,7 +210,7 @@ build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # of the tile loop, and the delay slot of the jal to the assert handler
 # carries a real store. Assembler stays at -O1, as for every other -O2 file
 # here, so gas neither fills nor swaps delay slots of its own accord.
-build/src/libsprite/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/sp/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # The assembler for this object is NOT the one the game's own code went
 # through. Measured over the ROM's .text, a coprocessor move followed by an
 # instruction that uses its destination is separated by a nop 170 times out of
@@ -223,8 +223,8 @@ build/src/libsprite/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # is why this object's .rodata run holds only the two assert strings.
 # fixup_asm's own s.d and li.s rewrites must be disabled for the same reason;
 # see --sdk there.
-build/src/libsprite/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libsprite/sprite.c.o: FIXUPFLAGS := --sdk
+build/src/sp/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk
 # The SI/SP/PI raw-access accessors. Each is one function, which is the whole
 # object, and each is the assert() caller that names its own file. -O2 (no $fp
 # frame, arguments held in $s0-$s3 across the calls, delay slots carrying real
