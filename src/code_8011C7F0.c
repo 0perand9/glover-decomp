@@ -245,18 +245,126 @@ typedef struct Asset {
     /* 0x1C */ u8 *unk1C;
 } Asset; /* 0x20 */
 
-/* A subset of the Plat layout src/code_80182090.c recovered, at its offsets:
- * unk14 and the three floats at 0xB4 are that file's own names, and 0xA6 is
- * named inside its padA2[6]. */
+/* The handle/volume pair the mixer wants: a 0x1C-byte record with the handle
+ * at +0 and the volume at +8, embedded at seven different offsets in five
+ * different owners. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32 handle;
+    /* 0x04 */ u8  pad04[4];
+    /* 0x08 */ s32 vol;
+    /* 0x0C */ u8  pad0C[0x10];
+} SfxSlot; /* 0x1C */
+
+typedef struct Orbit {
+    /* 0x00 */ u8      pad00[0x28];
+    /* 0x28 */ SfxSlot sfx;
+} Orbit;
+
+typedef struct Orbit98 {
+    /* 0x00 */ u8      pad00[0x74];
+    /* 0x74 */ SfxSlot sfx;
+    /* 0x90 */ u8      pad90[8];
+} Orbit98; /* 0x98 */
+
+typedef struct Wave {
+    /* 0x00 */ u8      pad00[0x18];
+    /* 0x18 */ SfxSlot sfx;
+} Wave;
+
+/* A subset of the Plat layout src/code_80182090.c recovered, at its offsets.
+ * unk00, unk14, unk28 (Orbit *), unk2C (Orbit98 *) and the three floats at
+ * 0xB4 are that file's own names; 0xA6 is named inside its padA2[6], and the
+ * SfxSlot at 0x164 is its pad164[0x1C] -- 0x164 + 0x1C is exactly the 0x180
+ * size, so the slot is the struct's tail. unk3C is an s32 there because that
+ * file only stores to it; this object dereferences it, so it is a pointer. */
 typedef struct Plat {
-    /* 0x000 */ u8  pad00[0x14];
-    /* 0x014 */ s32 unk14;
-    /* 0x018 */ u8  pad18[0x8E];
-    /* 0x0A6 */ s16 unkA6;
-    /* 0x0A8 */ u8  padA8[0xC];
-    /* 0x0B4 */ f32 unkB4[3];
-    /* 0x0C0 */ u8  padC0[0xC8];
-} Plat; /* 0x188 */
+    /* 0x000 */ struct Plat *unk00;
+    /* 0x004 */ u8       pad04[0x10];
+    /* 0x014 */ s32      unk14;
+    /* 0x018 */ u8       pad18[0x10];
+    /* 0x028 */ Orbit   *unk28;
+    /* 0x02C */ Orbit98 *unk2C;
+    /* 0x030 */ u8       pad30[0xC];
+    /* 0x03C */ Wave    *unk3C;
+    /* 0x040 */ u8       pad40[0x66];
+    /* 0x0A6 */ s16      unkA6;
+    /* 0x0A8 */ u8       padA8[0xC];
+    /* 0x0B4 */ f32      unkB4[3];
+    /* 0x0C0 */ u8       padC0[0xA4];
+    /* 0x164 */ SfxSlot  sfx;
+} Plat; /* 0x180 */
+
+/* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
+ * padding past what that file needed spelled out: its
+ * `ListO { NodeO sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
+ * bytes as a 0x80 NodeO followed by the count, and likewise ListN. NodeM is
+ * src/code_801A8E30.c's 0x184. All three are walked backwards through
+ * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
+typedef struct NodeO {
+    /* 0x00 */ struct NodeO *prev;
+    /* 0x04 */ struct NodeO *next;
+    /* 0x08 */ u8      pad08[0x22];
+    /* 0x2A */ s16     id;
+    /* 0x2C */ u8      pad2C[0x2C];
+    /* 0x58 */ SfxSlot sfx;
+    /* 0x74 */ u8      pad74[0xC];
+} NodeO; /* 0x80 */
+
+typedef struct ListO {
+    /* 0x00 */ NodeO sentinel;
+    /* 0x80 */ s32   count;
+} ListO;
+
+typedef struct NodeN {
+    /* 0x00 */ struct NodeN *prev;
+    /* 0x04 */ struct NodeN *next;
+    /* 0x08 */ s16     unk08;
+    /* 0x0A */ s16     id;
+    /* 0x0C */ u8      unk0C;
+    /* 0x0D */ u8      unk0D;
+    /* 0x0E */ s16     unk0E;
+    /* 0x10 */ u8      pad10[0x38];
+    /* 0x48 */ SfxSlot sfx;
+    /* 0x64 */ u8      pad64[0xC];
+} NodeN; /* 0x70 */
+
+typedef struct ListN {
+    /* 0x00 */ NodeN sentinel;
+    /* 0x70 */ s32   count;
+} ListN;
+
+typedef struct NodeM {
+    /* 0x000 */ struct NodeM *prev;
+    /* 0x004 */ struct NodeM *next;
+    /* 0x008 */ u8      pad008[0x160];
+    /* 0x168 */ SfxSlot sfx;
+} NodeM; /* 0x184 */
+
+typedef struct ListM {
+    /* 0x000 */ NodeM sentinel;
+    /* 0x184 */ s32   count;
+} ListM;
+
+/* src/code_80182090.c's Unk300, with the tail of its pad2A8[0x58] named:
+ * 0x2C8 + 2 * 0x1C is exactly 0x300, and D_802999B0 is &D_802996E8[0].sfx[0]. */
+typedef struct Unk300 {
+    /* 0x000 */ u8      pad000[0x2C8];
+    /* 0x2C8 */ SfxSlot sfx[2];
+} Unk300; /* 0x300 */
+
+extern ListO   D_802AA7A0;
+extern Plat    D_802904D4;
+extern ListN   D_802AAF60;
+extern ListM   D_8029F210;
+extern Unk300  D_802996E8[];
+extern SfxSlot D_8029014C[2];
+extern SfxSlot D_8029F58C[2];
+extern s32     D_801F0198;
+/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
+ * constant -- it drives a real `mult`. */
+extern s16     D_801E765A;
+
+void func_801C0C70(s32 arg0, s32 arg1);
 
 extern Asset *D_80297900;
 extern Asset *D_80297904;
@@ -922,7 +1030,70 @@ void func_8012A77C(s32 score) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A850.s")
+/* Re-scales every live sound's volume by the master level. The block appears
+ * ten times in the ROM, verbatim, and it CANNOT be a helper taking a
+ * SfxSlot *: `static __inline void f(SfxSlot *s)` comes out the right length
+ * and matches all four pointer-based sites, but on the two array-based loops
+ * the inlined address temp survives -- two givs plus the symbol hoisted into
+ * a callee-saved register, and a 0x38 frame where the ROM has 0x30 -- for
+ * 10/235. The ROM has one giv holding the byte offset and two independent
+ * symbolic accesses, which is what direct field access gives. So the original
+ * either wrote the ten blocks out or used a macro; the two are byte-identical
+ * here, so this choice carries no claim.
+ *
+ * `mult` / `mflo` / `bltzl +1` / `addiu 0x7FFF` / `sra 15` is `/ 0x8000`, not
+ * `>> 15`: a shift is a bare `sra`, while the bltzl-guarded bias is
+ * expand_divmod's signed-divide-by-2^k. */
+#define RESCALE_SFX(s)                                                  \
+    if ((s).handle != 0 && (s).vol > 0) {                               \
+        func_801C0C70((s).handle, (s).vol * D_801E765A / 0x8000);       \
+    }
+
+/* The last loop reuses `i` rather than declaring a third counter. That is the
+ * ROM's own allocation: with a separate `k` it lands in the previous loop's
+ * register, reorg then steals the sentinel `addu` from the fall-through and
+ * emits a plain `beq` where the ROM has `beql` with the counter init in the
+ * annulled slot -- 165/235. Reusing `i` puts it back and closes the
+ * function. */
+void func_8012A850(void) {
+    NodeO *o;
+    NodeN *n;
+    NodeM *m;
+    Plat *plat;
+    s32 i;
+    s32 j;
+
+    for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = o->prev) {
+        RESCALE_SFX(o->sfx);
+    }
+    for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
+        RESCALE_SFX(plat->sfx);
+        if (plat->unk2C != NULL) {
+            RESCALE_SFX(plat->unk2C->sfx);
+        }
+        if (plat->unk28 != NULL) {
+            RESCALE_SFX(plat->unk28->sfx);
+        }
+        if (plat->unk3C != NULL) {
+            RESCALE_SFX(plat->unk3C->sfx);
+        }
+    }
+    for (i = 0; i < D_801F0198; i++) {
+        for (j = 0; j < 2; j++) {
+            RESCALE_SFX(D_802996E8[i].sfx[j]);
+        }
+    }
+    for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {
+        RESCALE_SFX(n->sfx);
+    }
+    for (m = D_8029F210.sentinel.prev; m != &D_8029F210.sentinel; m = m->prev) {
+        RESCALE_SFX(m->sfx);
+    }
+    for (i = 0; i < 2; i++) {
+        RESCALE_SFX(D_8029014C[i]);
+        RESCALE_SFX(D_8029F58C[i]);
+    }
+}
 
 /* Records 1 through 6 only -- the giv starts at 0x18, one record in. */
 s32 func_8012ABFC(s32 v) {
