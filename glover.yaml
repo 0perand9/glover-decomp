@@ -1676,7 +1676,64 @@ segments:
       # __osViNext are this object's own initialised data and not somebody
       # else's.
       - [0xF5700, .data, libultra/io/vi]
-      - [0xF5768, data, main_data_c]
+      # Eight bytes of the original linker's alignment padding: io/vi.c's data
+      # ends at 0x801F4768 and io/vimgr.c's begins on the 16-byte boundary at
+      # 0x801F4770. Nothing in the ROM references either word.
+      - [0xF5768, data, main_data_c_pre]
+      # io/vimgr.c's .data, ROM 0xF5770..0xF578C, vram 0x801F4770..0x801F478C:
+      # __osViDevMgr, the seven-word OSDevMgr the VI manager installs itself
+      # into. It is .data and not .bss because it is explicitly zero-initialised
+      # -- cc1-sn0001 emits "static X = {0}" as .data -- which is the same rule
+      # that placed io/aisetnextbuf.c's flag and io/vi.c's contexts. Ownership
+      # is closed by reference: every reference to these seven words anywhere in
+      # the ROM is one of osCreateViManager's own, and there are no others.
+      - [0xF5770, .data, libultra/io/vimgr]
+      - [0xF578C, data, main_data_c]
+
+      # --- .bss ---
+      # The first bss subsegments in this yaml. .bss is NOLOAD, so none of this
+      # costs a ROM byte; what it buys is ADDRESSES. splat emits .bss inputs in
+      # subsegment order with no address forcing, so a `c` object's static lands
+      # at main_BSS_START plus the sum of every .bss ahead of it in the list.
+      # With no bss subsegments at all, .main_bss was empty and the first static
+      # to appear anywhere would have landed at 0x801F5680 -- about 0xB8000
+      # below where the ROM puts it.
+      #
+      # Two constraints force the shape below. splat requires every subsegment
+      # in a group to be in ascending VRAM order, so bss cannot be written
+      # inline next to the object that owns it; and splat auto-generates a .bss
+      # sibling for every text subsegment that has no explicit one, placing it
+      # in text order ahead of everything declared here. Declaring a `.bss`
+      # sibling by name is therefore the only way to move an object's .bss out
+      # of that default position and into the filler chain.
+      #
+      # Every address here is read off the ROM; the two fillers deliberately
+      # claim nothing about what lives inside them.
+      #
+      #  * 0x801F5680 is main_BSS_START, where ld lands .main_bss after
+      #    .main_data.
+      #  * 0x802AD630 is `tmpTask`, io/sptask.c's static OSTask: osSpTaskLoad
+      #    bcopies its argument there before starting the DMA. The object below
+      #    it in .bss corroborates the seam -- the audio object at
+      #    0x801CC0D0-0x801CE2E4 owns D_802AD620/624/628/62C, ending at exactly
+      #    0x802AD630.
+      #  * 0x802AD670 is io/vimgr.c's first static, 0x40 bytes above tmpTask,
+      #    i.e. exactly one OSTask later: the two objects' .bss are contiguous,
+      #    which is also their text order. vimgr.c's seven statics run
+      #    0x802AD670..0x802AE890 contiguously and in declaration order, and
+      #    osCreateThread is passed 0x802AE830 as the stack top -- exactly where
+      #    the static after the stack begins.
+      #
+      # To carve another object's .bss, split the filler either side of it and
+      # insert a `.bss` sibling, keeping the total across the chain unchanged.
+      - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
+      #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
+      #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.
+      - { start: 0xF6680, type: .bss, vram: 0x802AD670, name: libultra/io/vimgr }
+      # Above the VI manager, unattributed again, up to the end of the bss_size
+      # declared on this segment.
+      - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
 
   - name: assets
     type: bin

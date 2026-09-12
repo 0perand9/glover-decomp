@@ -102,8 +102,11 @@ It landed three things:
   register-restore tail at 0x801D1774 is never entered, nothing references it,
   spimdisasm labels nothing, and the object came out 0x24 short. Declaring
   `func_801D1774 = 0x801D1774; // type:func size:0x24` fixes it. `viMgrMain`
-  has the same shape at `func_801CEDB0`, which was already known — expect one
-  per non-returning function.
+  has the same shape at `func_801CEDB0` — expect one per non-returning
+  function. Note the trap is specific to carving the object as **asm**: once
+  `viMgrMain` became C the epilogue came back on its own and no
+  `symbol_addrs.txt` entry was needed, so `__osDevMgrMain` will shed its entry
+  the day `devmgr.c` is decompiled.
 
 ## Where the ROM disagrees with the reference decompilations
 
@@ -136,7 +139,8 @@ Observations. Not evidence for a version.
 * `devmgr.c`'s "(+1)" was right, for the reason in the trap above.
 * `0x801CEDB0` "is not a function" is right, and it is not a defect either:
   cc1 emits the epilogue of a function that never returns, and matching
-  `viMgrMain` in C will reproduce it.
+  `viMgrMain` in C reproduces it. **Confirmed** — `io/vimgr.c` is now C and the
+  pragma is gone.
 
 ## Boundaries
 
@@ -168,44 +172,120 @@ groups (three each for `contreaddata.c`, `siacs.c`, `controller.c`,
 `conteepwrite.c`, `leointerrupt.c`, `piacs.c`; two for `conteepread.c`), with
 no run left over and no file split across a pad.
 
-## Still blocked, and on exactly what
+## `.bss` now exists, and both objects that were blocked on it have landed
 
-Both are **byte-exact already**, measured with `SDK=1 AS_OPT=-O2`, and both are
-held back only by `.bss` placement:
+This section used to say that `osSpTaskLoad` and `io/vimgr.c` were byte-exact
+and unlandable because `glover.yaml` had **no `bss` subsegments at all**, so
+`.main_bss` received nothing and the first static to appear anywhere would have
+landed at `main_BSS_START` instead of ~0xB8000 higher. That is fixed. Both
+objects are in, `make verify` is byte-for-byte identical, and `func_801CEDB0`
+is gone as a pragma — it was viMgrMain's unreachable epilogue all along and
+compiling viMgrMain emits it, exactly as the `devmgr.c` shape predicted.
 
-| function | score | static it needs |
-|---|---|---|
-| `osSpTaskLoad` (`io/sptask.c`) | **131/131** | `static OSTask tmpTask;` at 0x802AD630 |
-| `viMgrMain` + `osCreateViManager` (`io/vimgr.c`) | not measured | seven statics, 0x802AD670–0x802AE890 |
+### What is declared
 
-The blocker is structural and is **not** this range's to fix. `glover.yaml` has
-**no `bss` subsegments at all**, so `.main_bss` receives nothing and starts at
-0x801F567D immediately after `.main`. A C object that declares a static lands
-its `.bss` at that address, not at 0x802AD630, and the reference in the
-instruction stream is then wrong. Placing one requires accounting for the
-~0xB8000 bytes of `.bss` below it with filler `bss` subsegments — a change to
-the whole ROM's bss layout, shared with every other subsystem.
+Four subsegments, all at the END of `main`'s list, in ascending vram. Two are
+objects, two are opaque filler that claims nothing about what lives inside:
 
-Note the distinction that made `io/aisetnextbuf.c` and `io/vi.c` landable:
-**cc1-sn0001 emits an explicitly zero-initialised static as `.data`/`.byte 0`,
-not as `.bss`.** Those two objects' state is therefore loaded data, inside
-`main_data`, and carves as an ordinary `.data` subsegment. `tmpTask` and the VI
-manager's statics are uninitialised (`.lcomm`), live above `main_data`'s end,
-and are genuinely `.bss`.
+| vram | kind | size | evidence for the address |
+|---|---|---|---|
+| 0x801F5680 | `bss` filler `main_bss` | 0xB7FB0 | `main_BSS_START`, i.e. where ld lands `.main_bss` after `.main_data` |
+| 0x802AD630 | `.bss` `libultra/io/sptask` | 0x40 | `tmpTask`: `osSpTaskLoad` materialises 0x802AD630 at 0x801CE500 and bcopies 0x40 bytes into it. The object below it corroborates the seam — the audio object at 0x801CC0D0-0x801CE2E4 owns D_802AD620/624/628/62C, ending at exactly 0x802AD630 |
+| 0x802AD670 | `.bss` `libultra/io/vimgr` | 0x1220 | tmpTask + 0x40. The VI manager's statics run contiguously to 0x802AE890 |
+| 0x802AE890 | `bss` filler `main_bss_hi` | 0x2480 | viCounterMsg (an OSIoMesg) + 0x18, up to the `bss_size` declared on the segment |
 
-`io/vimgr.c` is worth a note of its own even unmatched: its seven statics are
-**contiguous and in declaration order**, which is independent corroboration of
-the TU grouping —
+`io/vimgr.c` also owns `.data` at 0x801F4770-0x801F478C (`__osViDevMgr`), with
+ownership closed by reference: every reference to those seven words anywhere in
+the image is one of `osCreateViManager`'s own. The eight bytes below it,
+0x801F4768-0x801F4770, are the original linker's alignment padding between
+`io/vi.c`'s data and this, and are left in a `data` subsegment.
 
-    0x802AD670  retrace (u16, viMgrMain's own static)
-    0x802AD678  viThread          (0x1B0)
-    0x802AD830  viThreadStack     (0x1000, and osCreateThread is passed
-                                   0x802AE830 as the stack top, which is
-                                   exactly where the next static begins)
-    0x802AE830  viEventQueue      (0x18)
-    0x802AE848  viEventBuf[5]     (0x14)
-    0x802AE860  viRetraceMsg      (type 13 = OS_MESG_TYPE_VRETRACE)
-    0x802AE878  viCounterMsg      (type 14 = OS_MESG_TYPE_COUNTER)
+### The two splat constraints that force this shape
+
+Both cost a cycle to find, and neither is visible from the yaml.
+
+1. **A `bss` subsegment cannot be written inline next to the object that owns
+   it.** splat validates that every subsegment in a group is in ascending
+   *vram* order, and a bss address is ~0xB8000 above the text it belongs to, so
+   the split exits nonzero with *"contains subsegments which are out of
+   ascending vram order"*. All bss must sit after the last `data` subsegment.
+2. **But `.bss` inputs are emitted in subsegment order, with no address
+   forcing**, so an object's `.bss` lands at `main_BSS_START` plus the sum of
+   everything ahead of it in that list — and splat AUTO-GENERATES a `.bss`
+   sibling for every text subsegment that lacks an explicit one, placing it in
+   text order *ahead* of anything declared at the end. Declaring an explicit
+   `.bss` sibling **by the owning `c` subsegment's name** is therefore the only
+   way to move an object's `.bss` out of that default position; the auto
+   siblings for later text subsegments then flow in after it, still in text
+   order, which is what makes a filler → object → filler chain work at all.
+
+### To carve another object's `.bss`
+
+Split the filler either side of it and insert a `.bss` sibling, keeping the
+total across the chain unchanged. Nothing needs renumbering: the two fillers
+are deliberately opaque, and their generated `.s` files are just `.space` runs
+labelled at whatever addresses the rest of the ROM happens to reference.
+
+Two things to be careful of, both learned the hard way here:
+
+* A filler's declared `vram` must equal its **actual link address**, because
+  splat writes its symbols as labels at absolute addresses inside a `.space`
+  run. Shrink an object's `.bss` below its declared extent and the next filler
+  slides down under it, taking every symbol in it — that presents as dozens of
+  small diffs spread over unrelated objects, each one an address off by the
+  amount of the slide.
+* The declared extent of a `.bss` sibling is what splat uses to decide which
+  symbols it must NOT generate. Declare a range for an object whose C does not
+  actually define those symbols and the link fails with undefined references
+  rather than silently mislaying anything, which is the good failure mode.
+
+### What a complete `.bss` layout would still need
+
+The 0xB7FB0 filler below 0x802AD630 is the whole game's `.bss` plus most of
+libultra's, and **none of it is attributed**. Splitting it is per-object work
+of exactly the kind done here, and each split needs the same two things:
+
+* **An address.** Read it off the instruction stream, not off a declaration
+  order — the `%hi`/`%lo` pair that materialises the static is the evidence.
+* **Ownership.** Reference closure over the range is the strong form: if every
+  reference to a range comes from one object's functions, that object owns it.
+  This is cheap to run over the split tree (`grep -rhoE 'D_802A…' asm/`) and it
+  is what settled both cases here — 0x802AD630-0x802AD670 is referenced only
+  from `osSpTaskLoad`, and 0x802AD670-0x802AE890 only from `vimgr.c`'s two
+  functions.
+
+The known landmarks inside the filler, all from objects already carved or
+named, are the kernel's clock block — `__osBaseCounter` 0x802AD5E0,
+`__osViIntrCount` 0x802AD5E4, `__osCurrentTime` 0x802AD5E8 (8 bytes, so
+0x802AD5EC is its low word) — and the audio object's four scissor words at
+0x802AD620-0x802AD630. Above the VI manager, `osCreatePiManager` names
+`piThread` at 0x802AE990 with its 0x1000 stack at 0x802AEB40-0x802AFB40 and the
+PI command queue at 0x802AFB40; that object is the obvious next carve, and its
+thread/stack pair is what pins `OSThread` at 0x1B0 (see below).
+
+### The one judgement call in the VI manager's `.bss`
+
+**Eight unreferenced bytes at 0x802AD828**, between `viThread` and
+`viThreadStack`. They are declared as a static in `io/vimgr.c` and the file
+documents why; the short version is that both alternative explanations are
+excluded by measurement, which leaves an object as the only thing that can be
+there:
+
+* *"our `OSThread` is eight bytes too small"* is excluded by `io/pimgr.c`.
+  `osCreatePiManager`'s thread is at 0x802AE990 and the stack top it hands
+  `osCreateThread` is 0x802AFB40; at the same 0x1000 stack size that puts the
+  stack base at 0x802AEB40, exactly 0x1B0 above the thread, **with no gap**.
+* *"the assembler 16-aligns a large `.lcomm`"* is excluded by `viThread`
+  itself. cc1 emits bare `.lcomm name,size` with no alignment directive, so all
+  the alignment is the assembler's, and GNU as uses a size-threshold ladder
+  capped at 8. Any ladder extended one step to 16-align the 0x1000 stack would
+  also 16-align `viThread`, whose size 0x1B0 is a multiple of 16 — and the ROM
+  puts `viThread` at offset 8, not 0x10.
+
+If that reasoning is ever rejected, the alternative is a `fixup_asm.py` rule
+that gives a `.lcomm` 16-byte alignment under some condition narrow enough to
+spare `viThread`, and no such condition has been found. Nothing was found that
+references 0x802AD828, so its name and type stay unrecoverable.
 
 ## `__osAiDeviceBusy`'s fifth word
 
