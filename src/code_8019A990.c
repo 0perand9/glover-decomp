@@ -74,21 +74,22 @@ typedef struct UnkD8 {
     /* 0x188 */ u8  unk188;
 } UnkD8;
 
+typedef struct Vec3 {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3;
+
 typedef struct SpanR {
     /* 0x00 */ u8  pad00[0x2];
     /* 0x02 */ s16 unk02;
     /* 0x04 */ s32 unk04;
     /* 0x08 */ u8  pad08[0x4];
     /* 0x0C */ f32 len;
-    /* 0x10 */ u8  pad10[0x3C];
+    /* 0x10 */ u8  pad10[0x38];
+    /* 0x48 */ Vec3 *unk48;
     /* 0x4C */ f32 start;
 } SpanR;
-
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
 
 /* The object this file is mostly about, 0x300 bytes.  Name and size from
  * src/code_80182090.c, which declares "extern Unk300 D_802996E8[]" and
@@ -104,7 +105,9 @@ typedef struct Vec3 {
  * 0x250/0x254/0x255/0x258 block.  So the 0x24x/0x25x state block and the
  * 0xCC..0xDC pointer block belong to the same object. */
 typedef struct Unk300 {
-    /* 0x000 */ u8  pad000[0x28];
+    /* 0x000 */ u8  pad000[0x22];
+    /* 0x022 */ s8  unk022;
+    /* 0x023 */ u8  pad023[0x5];
     /* 0x028 */ s32 flags;
     /* 0x02C */ u8  pad02C[0x8];
     /* 0x034 */ Vec3 unk034;
@@ -137,12 +140,14 @@ typedef struct Unk300 {
     /* 0x24A */ u8  pad24A[0xE];
     /* 0x258 */ s32 unk258;
     /* 0x25C */ s32 unk25C;
-    /* 0x260 */ u8  pad260[0x1A];
+    /* 0x260 */ u8  pad260[0x18];
+    /* 0x278 */ s16 unk278;
     /* 0x27A */ s16 unk27A;
     /* 0x27C */ u8  pad27C[0x14];
     /* 0x290 */ Vec3 unk290;
     /* 0x29C */ Vec3 unk29C;
-    /* 0x2A8 */ u8  pad2A8[0x58];
+    /* 0x2A8 */ u8  pad2A8[0x20];
+    /* 0x2C8 */ u8  unk2C8[0x38];
 } Unk300;
 
 extern Unk300 D_802996E8[];
@@ -161,9 +166,8 @@ extern s8 D_801E7531;
 /* Pool literals of this object's own rcsid run 43 (ROM 0xB830..0xC0E0), which
  * notes/MAIN1F_CARVE.md records but deliberately does not carve as a .rodata
  * subsegment.  Same interim convention as D_8010A8A0 above: extern now, plain
- * literals once the run is carved.  D_8010AEF8 is 8-aligned so it needed no
- * new symbol; the double at 0x8010A924 that func_8019BF64 uses is 4 mod 8 and
- * has no splat label, which is why that function is not done here. */
+ * literals once the run is carved.  The 8-aligned ones needed no new symbol;
+ * the 4-mod-8 doubles are declared in linker_scripts/hardcoded_syms.txt. */
 extern f32 D_8010A91C;
 extern f32 D_8010A920;
 /* 0.7, at a 4-mod-8 address, which is why the ROM loads it as a pair of lwc1
@@ -189,6 +193,13 @@ extern Vec3 D_8029030C;
 extern void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
 extern s32  func_80149044(Vec3 *a, Vec3 *b);
+extern void func_801785E0(void *arg0, s32 arg1, s32 arg2, Vec3 *arg3, s32 arg4);
+extern void func_8014D61C(s32 a, s32 b, s32 c, s32 d, s32 e);
+extern void func_801BA0E0(Vec3 *p, f32 a, f32 b, void *o, f32 c, f32 d);
+extern void func_801B9974(Vec3 *p, s32 a, f32 b, f32 c, s32 d, s32 e);
+extern void func_80195D50(Unk300 *o);
+extern f32  D_8010A8D8;
+extern f32  D_8010A8DC;
 extern void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
 extern f32  func_80147460(f32 y, f32 x);
 extern f32  func_801496C8(f32 a);
@@ -266,7 +277,28 @@ void func_8019B658(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B7AC.s")
+void func_8019B7AC(Unk300 *o) {
+    if (o->unkE4 == 0x17 && o->unk25C == 1 && o->unkDC->unk02 != 0xC) {
+        func_80178134(0x68, &o->unk034, 0x64, 0x80);
+    }
+    if (o->unk258 != 0) {
+        if (o->unk258 == 2) {
+            func_801785E0(o->unk2C8, 0x69, 0x64, &o->unk034, 0x80);
+        }
+        o->unkDC->len = o->unkDC->unk48[o->unkDC->unk02].y * 2.0f;
+        if (o->unk258 >= 0x64 && o->unkDC->unk02 != 0xC) {
+            func_80133998(o, 0xC, 0, 0, 0.0f);
+            o->unk278 = 0x64;
+        }
+    }
+    if (o->unk022 != 2 && o->unkDC->unk02 == 0xC && o->unkDC->unk04 != 0) {
+        func_8014D61C(0xFF, 0xC8, 0x32, 0xFF, -0x14);
+        func_801BA0E0(&o->unk034, 60.0f, 180.0f, o, D_8010A8D8, D_8010A8DC);
+        func_801B9974(&o->unk034, 0xE, 2500.0f, 1250.0f, 1, 3);
+        func_80178134(0x6A, &o->unk034, 0xFF, 0x80);
+        func_80195D50(o);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B968.s")
 
