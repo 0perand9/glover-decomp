@@ -1676,7 +1676,19 @@ segments:
       # __osViNext are this object's own initialised data and not somebody
       # else's.
       - [0xF5700, .data, libultra/io/vi]
-      - [0xF5768, data, main_data_c]
+      # Eight bytes of the original linker's alignment padding: io/vi.c's data
+      # ends at 0x801F4768 and io/vimgr.c's begins on the 16-byte boundary at
+      # 0x801F4770. Nothing in the ROM references either word.
+      - [0xF5768, data, main_data_c_pre]
+      # io/vimgr.c's .data, ROM 0xF5770..0xF578C, vram 0x801F4770..0x801F478C:
+      # __osViDevMgr, the seven-word OSDevMgr the VI manager installs itself
+      # into. It is .data and not .bss because it is explicitly zero-initialised
+      # -- cc1-sn0001 emits "static X = {0}" as .data -- which is the same rule
+      # that placed io/aisetnextbuf.c's flag and io/vi.c's contexts. Ownership
+      # is closed by reference: every reference to these seven words anywhere in
+      # the ROM is one of osCreateViManager's own, and there are no others.
+      - [0xF5770, .data, libultra/io/vimgr]
+      - [0xF578C, data, main_data_c]
 
       # --- .bss ---
       # The first bss subsegments in this yaml. .bss is NOLOAD, so none of this
@@ -1716,11 +1728,9 @@ segments:
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
-      # The VI manager's seven statics, 0x802AD670..0x802AE890. Still a filler
-      # because io/vimgr.c is still assembly; when it becomes C this block
-      # becomes a `.bss` sibling named libultra/io/vimgr, with the same two
-      # addresses and no other change.
-      - { start: 0xF6680, type: bss,  vram: 0x802AD670, name: main_bss_mid }
+      #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
+      #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.
+      - { start: 0xF6680, type: .bss, vram: 0x802AD670, name: libultra/io/vimgr }
       # Above the VI manager, unattributed again, up to the end of the bss_size
       # declared on this segment.
       - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
