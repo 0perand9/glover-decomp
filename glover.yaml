@@ -515,7 +515,74 @@ segments:
       #    Declaring them would be a 78% bet each; left for someone who can add
       #    a second oracle.
       # ==========================================================================
+      # WHAT IS LEFT OF the `main` asm blob: [0x8010C920, 0x8010E0D0), 6064
+      # bytes, and it is NOT C. It is SN's host-comms library plus the
+      # hand-written exception plumbing that notes/MAIN_CARVE.md describes:
+      # __osDisableInt/__osRestoreInt at 0x8010C920/0x8010C958, the command
+      # wrappers that talk to the SN development board's mailbox at
+      # 0xB1FF0000, the exception vectors at 0x8010D860/0x8010D898, the
+      # vector installer, the ICache/DCache invalidate loops, and an
+      # exception dump that reads all 32 COP0 registers.
       - [0xD920, asm, main]
+      # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
+      #
+      # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
+      # 0x8010E0D0 as "the best available seam ... That is a bet, so it is not
+      # declared." It is not a bet any more. The mechanism is LANGUAGE, and it
+      # is the same one already accepted for main_asmblob_8011C720 above --
+      # cc1 cannot emit these instructions, so a blob containing them cannot
+      # share a translation unit with C.
+      #
+      # MEASURED OVER BOTH SIDES OF THE SEAM, counting whole-word decodings:
+      #
+      #                          [0x8010C920,       [0x8010E0D0,
+      #                           0x8010E0D0)        0x80110518)
+      #   COP0 (mfc0/mtc0/tlb)          51                  0
+      #   cache                          2                  0
+      #   break                          1                  0
+      #   ld / sd (64-bit)             121                  0
+      #   $k0 or $k1 as an operand     217                  0
+      #
+      # Zero above, 392 below. cc1 -mabi=32 emits none of these: $k0/$k1 are
+      # reserved for the exception handler and are not allocatable, ld/sd are
+      # not generated for 32-bit scalars, and COP0 moves, `cache` and `break`
+      # have no C spelling at all. The function immediately below the seam is
+      # decisive on its own -- it ends `ld $t0,0x208($k0)` / `sd $t0,0x110($k0)`
+      # at 0x8010E0BC and 0x8010E0C4, restoring saved registers through the
+      # kernel-reserved base register.
+      #
+      # (The four apparent $k0/$k1 uses the same scan reports above the seam
+      # were checked and are FALSE POSITIVES: 0x8010EF40, 0x8010EF44,
+      # 0x8010F08C and 0x8010F090 are swc1/lwc1 on $f27 and $f26, where the
+      # rt field is an FP register number and not a GPR. The real count is
+      # zero.)
+      #
+      # THE SEAM IS THEN UNIQUE. The language partition puts it above
+      # 0x8010DFD4 (the last mfc0) and the rcsid partition puts it at or below
+      # 0x8010E1C8 (run 2's first referencing instruction, run 2 being the
+      # only run this text references). There is no function boundary at all
+      # between 0x8010DFD4 and 0x8010E0D0 -- the COP0-dump function runs
+      # through its jr $ra at 0x8010E0C8 -- and the only function starts in
+      # (0x8010E0D0, 0x8010E1C8] are 0x8010E0D8 (8 mod 16) and 0x8010E174
+      # (4 mod 16), both excluded because object starts in this ROM are
+      # 16-byte aligned without exception. So 0x8010E0D0 is the only
+      # admissible address in the window.
+      #
+      # By fill class it is FLUSH and that is not what is relied on.
+      #
+      # NOTE ON THE FIRST FUNCTION: 0x8010E0D0 is `jr $ra` + nop, an eight-byte
+      # empty stub, and it is the target of no jal, so spimdisasm never gave it
+      # a label -- it folded those two words into the end of the COP0-dump
+      # function above. Declaring the segment here is what makes splat name
+      # func_8010E0D0, the same way the segment boundary alone recovered
+      # func_80155B90 and func_80139C40.
+      #
+      # -O2: not one `addu $fp,$sp,$zero` in the range. No splat mis-split:
+      # all 23 labels spimdisasm already emitted here are preceded by
+      # jr $ra + delay slot and every one contains a jr $ra of its own.
+      #
+      # RODATA: run 2, ROM 0x10A0..0x1220, deliberately NOT claimed.
+      - [0xF0D0, c, code_8010E0D0]
       # "len\0__im" -- _tcslen next to the PE __imp_ thunk prefix.
       - [0x11518, asm, main_seam_80110518]
       - [0x11520, c, code_80110520]

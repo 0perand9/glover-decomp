@@ -205,6 +205,11 @@ build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # unfilled, so gas must still not swap branches.
 build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 2's object, [0x8010E0D0, 0x80110518) -- the lowest C object in the ROM,
+# above SN's hand-written host-comms and exception plumbing. -O2, measured:
+# no `addu $fp,$sp,$zero` anywhere in the range.
+build/src/code_8010E0D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 17's object, [0x80133E60, 0x80139C34) -- the -O0 middle of the old
 # main2z. -O0, measured, and the measurement is also this object's lower
 # boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
