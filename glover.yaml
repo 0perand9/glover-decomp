@@ -159,7 +159,7 @@ segments:
       # above end the same way (0x7890 and 0x7D60 are both rcsid pairs).
       # Both ends are 16-aligned, so the .align 3 before each .double in the
       # block resolves the same section-relative as absolute.
-      - [0x9AA0, .rodata, code_80181A40]
+      - [0x9AA0, .rodata, code_80182090]
       # code_80188F90's own read-only data (ROM 0xA4F0..0xA590, vram
       # 0x801094F0..0x80109590). This is one whole rcsid run: the "$Revision:"
       # pair sits at 0x801094F0 and the next one at 0x80109590, and the first
@@ -336,7 +336,7 @@ segments:
       # and nothing outside, which is what a translation unit looks like.
       # That block is declared as this object's .rodata above, so the functions
       # whose switches lower to jump tables have somewhere to put them.
-      - [0x082A40, c, code_80181A40]
+      - [0x082A40, c, code_80182090]
       # Eight bytes of "_imp_??_" between the last function of the cluster and
       # the next object. They are not code and belong to no function, so splat
       # emits them only while creating the .c from scratch -- a fresh split
