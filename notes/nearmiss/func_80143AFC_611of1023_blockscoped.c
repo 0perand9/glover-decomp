@@ -1,3 +1,24 @@
+/* SESSION 3 NOTE -- READ THIS FIRST.  This file, not the 612 one, is the
+ * length-correct source shape.  Per-site block-scoped `Gfx *` locals are what
+ * the gbi `gDma1p` / `gSPSetGeometryMode` macros expand to, and the measured
+ * length accounting confirms it:
+ *     this file                                              1010 insn
+ *     this file + one store that sets cse's `writes->all`     1024 (after
+ *         subtracting the 2 words the probe store itself costs)
+ *     minus the seg-16 alpha-clamp +1                         1023 EXACT
+ * The 612of1023 file shares one `gfx` local across all eight display-list
+ * sites and is 1015; with the same probe it lands 1028, i.e. five words long,
+ * because each geometry arm then needs an `addu $aN,$vN,$zero` copy.  So
+ * prefer this shape.  It scores one word lower (611 vs 612) only because of
+ * the deficit's misalignment.
+ *
+ * The remaining 8-instruction deficit is a CLOSED NEGATIVE RESULT; the full
+ * mechanism (gcc 2.7 cse.c `cse_end_of_basic_block`, `note_mem_written`,
+ * `invalidate_memory`, and why no admissible C sets `writes->all` in that
+ * region) is written up in notes/nearmiss/func_80143AFC_612of1023.c under
+ * "SESSION 3: THE DEFICIT IS CLOSED".  Do not re-open it.
+ */
+
 /* func_80143AFC -- 125/1023. NOT close on words; what this file is worth is
  * the decode. All 1023 instructions have been read, every global and callee
  * has a type, and the overall control-flow shape below is confirmed against
