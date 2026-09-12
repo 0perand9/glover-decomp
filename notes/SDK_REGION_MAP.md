@@ -24,7 +24,10 @@ directory layout. Those are flagged.
 
 Neither of the oracles that work lower down reaches here — the last `$Revision`
 rcsid stamp is at ROM 0xCF40, and there is no SN object record anywhere between
-0x801BB710 and 0x801D3B38. What works:
+0x801BB710 and 0x801D3B38. **That upper endpoint is the address of the first
+record, not the end of the evidence**: there are three SN records at 0x801D3B38,
+0x801D419C and 0x801D41CC, and they prove two of the seams in the libgcc
+cluster. See "The `ll.c` question, answered" below. What works:
 
 1. **Alignment padding.** A run of `nop`s padding up to a 16-byte boundary
    between functions that are otherwise only 4-aligned is a section start, and
@@ -246,31 +249,120 @@ its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
 
 | vram | object | file | conf |
 |---|---|---|---|
-| 0x801D1D00 | `bcopy` | `libc/bcopy.s` | high — 199 instructions, no symbol references, called by `osSpTaskLoad` |
-| 0x801D2020 | `bzero` | `libc/bzero.s` | **high** — called by `__osViInit`, `osCartRomInit`, `osLeoDiskInit` and `osDriveRomInit`, each of which clears a handle |
-| 0x801D20C0 | `strchr` | `libc/string.c` | **proved** — `_Printf` calls it on the flag string `" +-#0"` at 0x8010C730 |
-| 0x801D20F8 | `strlen` | `libc/string.c` | **proved** — same object, called by `_Putfld` |
-| 0x801D211C | `memcpy` | `libc/string.c` | **proved** — same object, called by `_Litob` and the `sprintf` callback |
-| 0x801D2150–0x801D21DC | `sprintf` + its output callback | `libc/sprintf.c` | **high** — 22 instructions taking the address of the 13-instruction callback and passing both to `_Printf` |
+| 0x801D1D00 | `bcopy` | `libc/bcopy.s` | **carved as `asm`** — hand-written, not C: no frame, free `$at`, trapping `add`, `b` for `j` |
+| 0x801D2020 | `bzero` | `libc/bzero.s` | **carved as `asm`** — hand-written too (no frame, `$at`, `swl`). Upper seam is **flush** |
+| 0x801D20C0 | `strchr` | `libc/string.c` | **carved, 14/14** |
+| 0x801D20F8 | `strlen` | `libc/string.c` | **carved, 9/9** |
+| 0x801D211C | `memcpy` | `libc/string.c` | **carved, 10/10** |
+| 0x801D2150–0x801D21DC | `sprintf` + its output callback | `libc/sprintf.c` | **carved, 35/35** |
 | 0x801D21E0 | `_Printf` | `libc/xprintf.c` | **proved** — owns `" +-#0"` at 0x8010C730, the `{1,2,4,8,0x10}` flag-bit table at 0x8010C738 and `"hlL"` at 0x8010C750 |
 | 0x801D2750 | `_Putfld` | `libc/xprintf.c` | **proved** — same object, and the 84-entry conversion jump table at 0x8010C758 is its `switch (code)` |
-| 0x801D2C10 | `_Litob` | `libc/xlitob.c` | high — called by `_Putfld`, drives the 64-bit divide helpers, uses `memcpy` |
-| 0x801D2E60–0x801D3018 | two long-long conversion helpers | `libc/llcvt.c` | medium — called by both `_Ldtob` and `_Litob` |
+| 0x801D2C10 | `_Litob` | `libc/xlitob.c` | **carved** (TU only, body still asm) — pad-proved both sides; the function name is the reference's, not the ROM's |
+| 0x801D2E60–0x801D3018 | `ldiv`, `lldiv` | `libc/ldiv.c` | **carved, 110/110** — NOT `llcvt.c`; see the correction below |
 | 0x801D3020 | `_Ldtob` | `libc/xldtob.c` | **proved** — owns the powers-of-ten table 10…1e256 at 0x8010C8B0 and the `"NaN"`/`"Inf"` strings at 0x8010C8F8 |
-| 0x801D3460 | `_Ldunscale` | `libc/xldtob.c` | high — same object, 38 instructions, called only by `_Ldtob` |
+| 0x801D3460 | `_Ldunscale` | `libc/xldtob.c` | **carved, 38/38** |
 | 0x801D34F8 | `_Genld` | `libc/xldtob.c` | high — same object, owns the `"0"` pad string at 0x8010C910 and the divide-by-ten magic constants |
-| 0x801D3AA0, 0x801D3B40, 0x801D41A0 | `__ull_div` / `__ull_rem` / `__ll_div`-family wrappers | `libc/ll.c` | medium |
-| 0x801D3B60 | `__ull_divremi` | `libc/ll.c` | **high** — 399 instructions, and the table at 0x8010C070 it indexes is a significant-bit-count lookup (`0,1,2,2,3,3,3,3,4×8,5×16,6×16…`), which is the divide normalisation step |
+| 0x801D3AA0 | `__divdi3` | libgcc, **not** `libc/ll.c` | **carved** — named by cc1 itself; `lldiv`'s matched call site lands here |
+| 0x801D3B40 | `__udivdi3` | libgcc, **not** `libc/ll.c` | **carved, 8/8** |
+| 0x801D41A0 | `__umoddi3` | libgcc, **not** `libc/ll.c` | high — passes the address of a local as the remainder pointer and returns what was stored |
+| 0x801D3B60 | `__udivmoddi4` | libgcc, **not** `libc/ll.c` | **high** — 399 instructions; it reads a fifth argument off the stack at sp+0x18 and stores the remainder through it only when non-null, which is libgcc's signature exactly. The bit-count table at 0x8010C070 is its normalisation step |
 
-Note that the ROM puts those four long-long routines in **four separate
-objects** (pads between all of them), where the reference keeps them in one
-`ll.c`. Recorded as an observation; do not read a version claim into it.
+#### The `ll.c` question, answered
+
+**Four separate objects: confirmed. But they are not `ll.c`, and that is why.**
+`__divdi3`, `__udivdi3`, `__udivmoddi4` and `__umoddi3` are the *compiler's*
+64-bit integer runtime, not the SDK's. libgcc is built one function per object
+(libgcc2.c compiled once per `-DL_<name>`), so one object per routine is the
+normal and expected layout, and no disagreement with any SDK version is
+involved. The reference decompilations' `ll.c` is a different file that happens
+to declare similarly-named wrappers.
+
+The names are not inferred from shape. This cc1 emits them: compiling `a / b`
+on two `long long`s produces a call to `__divdi3`, `a % b` produces `__moddi3`,
+and the unsigned forms produce `__udivdi3` and `__umoddi3`. `lldiv` at
+0x801D2EE4 is a real, matched call site and its call lands on 0x801D3AA0.
+`__udivmoddi4` is identified by its signature: 0x801D3B60 reads a fifth
+argument off the stack at sp+0x18 and stores the remainder through it only when
+it is non-null, 0x801D3B40 passes a null there and returns the quotient, and
+0x801D41A0 passes the address of a local, ignores the return value and hands
+back what was stored.
+
+Three of the four seams are **proved**, one is flush:
+
+| seam | evidence |
+|---|---|
+| 0x801D3A98 → 0x801D3AA0 | eight nops — pad-proof |
+| 0x801D3B38 → 0x801D3B40 | **SN object record** (`tor@DU?$`) |
+| 0x801D3B5C → 0x801D3B60 | **flush** — no padding, 16-aligned |
+| 0x801D419C → 0x801D41A0 | **SN object record** (`$bas`) |
+| 0x801D41CC | **SN object record** (`V?$b`) — end of `__umoddi3` |
+
+These objects were also assembled differently from the SDK's libraries: they do
+**not** have their delay slots filled. `__udivdi3`'s epilogue is
+`lw $ra / addiu $sp / jr $ra / nop`, and it scores 8/8 with the assembler at
+**-O1** and seven instructions (one short) at -O2, which is the level every SDK
+object carved in this region needs. Consistent with a prebuilt `libgcc.a`.
+
+#### Correction: 0x801D2E60–0x801D3018 is `ldiv.c`, not `llcvt.c`
+
+The map called this run "two long-long conversion helpers, `libc/llcvt.c`" on
+the strength of it being called by both `_Ldtob` and `_Litob`. That is wrong.
+`llcvt.c` holds the long-long/floating conversions (`__d_to_ll` and its seven
+siblings) and not one of them is here. What is here is `ldiv` and `lldiv`: each
+divides, multiplies the quotient back, subtracts for the remainder, then
+applies the C89 truncation fixup. Both are now carved and byte-exact, and the
+reference's `ldiv.c` holds exactly this pair in exactly this order — the
+same "reference file whose function set matches an unpadded run" corroboration
+that named `string.c`. There is **no `llcvt.c` object anywhere in
+0x801D1D00–0x801D4200**.
+
+#### The SN object-record oracle is alive here after all
+
+"no SN object record anywhere between 0x801BB710 and 0x801D3B38" was true, but
+its upper endpoint was chosen as the address of the *first record*. There are
+three, all in the libgcc cluster: 0x801D3B38, 0x801D419C and 0x801D41CC. The
+search simply stopped one address short of them.
+
+#### Codegen facts established while carving this region
+
+All four measured, none inferred:
+
+- **`char` is unsigned in this compiler.** Every character load in `string.c`
+  is `lbu`, and `char ch = c;` at the head of `strchr` emits the
+  `andi $a1, $a1, 0xFF` at 0x801D20C4. A signed `char` gives `sll`/`sra`
+  there, and the function does not match.
+- **`va_start` is `__builtin_next_arg`,** not the portable
+  `(char *)&parmN + sizeof(parmN)`. `sprintf` forms its `va_list` with a bare
+  `addiu $a3, $sp, 0x20` in a delay slot; taking the address of `fmt` makes the
+  parameter addressable and costs an extra `sw $a2, 0x1C($sp)` the ROM does not
+  have.
+- **At -O2 this cc1 expands `memcpy()` and `strlen()` inline** when they are
+  declared with their standard prototypes — `memcpy(d, s, 12)` becomes six
+  `lwl`/`lwr`/`swl`/`swr` pairs. The ROM never does: every one of the ~40
+  constant-size copies in `code_80182090.c` (an -O2 object) is a `jal` to
+  0x801D211C. The game's call sites therefore keep their existing local
+  `extern` declarations — no `const`, `s32` count — which conflict with the
+  builtin and disable the expansion. **`-fno-builtin` is not the answer:** it
+  also kills the builtin `abs()` that `code_801425D0.c`'s matching functions
+  depend on, and the link fails on an undefined `abs`.
+- **The libgcc objects assemble at -O1, the SDK's libc at -O2.** See above.
+
+#### Mechanics trap worth knowing
+
+splat will not emit `asm/nonmatchings/<seg>/<name>.s` for a user-named function
+until the `.c` exists and already names that path in a pragma. Adding the name
+to `symbol_addrs.txt` first renames every *call site* and then silently
+produces no *definition*, and the link fails on an undefined symbol with no
+warning from the split. Write the `.c` with the pragma paths you intend, then
+split.
 
 ## Where the oracles stood
 
 - rcsid stamps: **useless here**, as documented — nothing above ROM 0xCF40.
-- SN object records: **useless here** — none between 0x801BB710 and
-  0x801D3B38.
+- SN object records: **not useless after all.** None between 0x801BB710 and
+  0x801D3B38, but three at and above that address — 0x801D3B38, 0x801D419C,
+  0x801D41CC — which is exactly the libgcc cluster whose object split was the
+  open question. The original search stopped one address short of them.
 - assert `__FILE__` names: **exhausted** — the eleven were already known, and
   this pass found no twelfth.
 - alignment padding: **the workhorse.** It partitioned the whole region and was
