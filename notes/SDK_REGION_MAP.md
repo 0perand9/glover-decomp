@@ -251,36 +251,55 @@ through `osPiRawReadIo`, then derive the counter frequency (the constants
 
 | vram | object | file | conf |
 |---|---|---|---|
-| 0x801C7EB0–0x801C86D8 | `_init_lpfilter`, `alFxNew`, `alEnvmixerNew`, `alLoadNew`, `alResampleNew`, `alAuxBusNew`, `alMainBusNew`, `alSaveNew` | `audio/drvrnew.c` | **high** — eight functions, no pads between them, and the reference file holds exactly those eight in that order. Each constructor stores a (handler, param) function-pointer pair, and those pairs are what name the objects below |
+| 0x801C7EB0–0x801C86DC | `_init_lpfilter`, `alFxNew`, `alEnvmixerNew`, `alLoadNew`, `alResampleNew`, `alAuxBusNew`, `alMainBusNew`, `alSaveNew` | `audio/drvrnew.c` | **high** — **confirmed this session**: the unpadded run is 0x801C7EB0-0x801C86DC, eight functions with no pad anywhere between them, and the reference file holds exactly those eight in exactly that order. Their filter-type arguments to `alFilterNew` are also now read off the ROM -- resample 1, save 3, envmix 4, fx 5, aux bus 6, main bus 7, with load's 2 the only one taken from the gap rather than an immediate. Each constructor stores a (handler, param) function-pointer pair, and those pairs are what name the objects below |
 | 0x801C86E0–0x801C91E4 | the load filter: handler, ADPCM and raw decoders, param | `audio/load.c` | **high** — `alLoadNew` stores 0x801C86E0 and 0x801C8EC0 as its pair; the `0x38E38E39` magic is division by 9, the ADPCM frame size |
-| 0x801C91F0–0x801C92FC | `alAuxBusPull`, `alAuxBusParam` | `audio/auxbus.c` | **high** — the pair `alAuxBusNew` stores |
+| 0x801C91F0–0x801C92FC | `alAuxBusPull`, `alAuxBusParam` | `audio/auxbus.c` | **carved** — both byte-exact. Pad-proved both seams |
 | 0x801C9300–0x801C9D00 | the envelope mixer | `audio/env.c` | **carved** (names itself via assert) |
 | 0x801C9D00–0x801CA028 | cents/ratio conversion, 3 functions | `audio/cents2ratio.c` | medium — a log2 table plus ten pooled doubles; called from `env.c` |
-| 0x801CA030 | `__assert` | — | **proved** — the IRIX assert handler every asserting object calls |
-| 0x801CA040 | `alFilterNew` | `audio/filter.c` | **high** — seven instructions storing handler/param/type; the reference's `filter.c` holds exactly this one function |
-| 0x801CA060–0x801CA1D0 | `alMainBusPull`, `alMainBusParam` | `audio/mainbus.c` | **high** — the pair `alMainBusNew` stores |
+| 0x801CA030 | `__assert` | — | **proved**, and it is a STUB: the whole object is `jr $ra` plus its delay nop, two words, pad-proved 8 bytes on each side. Glover linked an assert handler that returns without doing anything, so the asserts throughout libaudio cost two instructions and a call and have no effect. Not carved -- which library owns it was not settled, and libc is another carve's territory |
+| 0x801CA040 | `alFilterNew` | `audio/filter.c` | **carved** — byte-exact. Pad-proved both seams. It pins ALFilter's tail: `inp`/`outp` are the halfwords at +0x0C/+0x0E, `type` the word at +0x10 |
+| 0x801CA060–0x801CA1D0 | `alMainBusPull`, `alMainBusParam` | `audio/mainbus.c` | **carved** — both byte-exact. Pad-proved below, *flush* above |
 | 0x801CA1D0–0x801CA47C | `alResamplePull`, `alResampleParam` | `audio/resample.c` | **high** — the pair `alResampleNew` stores |
 | 0x801CA480–0x801CB054 | the FX/reverb filter | `audio/reverb.c` | **carved** (names itself) |
 | 0x801CB060–0x801CB188 | the save filter | `audio/save.c` | **carved** (names itself) |
-| 0x801CB190–0x801CB22C | `alInit`, `alClose`, `alHeapInit`, `alHeapAlloc`-family | `audio/sl.c` + heap | medium — `alInit` sets `alGlobals` (0x801F46D0) and calls `alSynNew`; four functions, no pads |
-| 0x801CB240 | heap accessor | `audio/heapcheck.c` | low |
-| 0x801CB280 | `alHeapDBAlloc`/`alHeapAlloc` | `audio/heapalloc.c` | medium |
+| 0x801CB190–0x801CB23C | `alInit`, `alClose`, `alLink`, `alUnlink` | `audio/sl.c` | **carved** — all four byte-exact. Pad-proved both seams, and all three interior starts are non-16-aligned so the grouping is proved, not bet. The heap is NOT in this object |
+| 0x801CB240–0x801CB274 | `alHeapInit` **alone** | `audio/heapinit.c` | **carved** — byte-exact, pad-proved both seams. The map guessed `heapcheck.c` here, which is wrong -- this is the heap constructor. Where `alHeapCheck` lives was not established; note its reference body is entirely `_DEBUG`-guarded and this build has `_DEBUG` off, so it would compile to a two-instruction `return 0` |
+| 0x801CB280–0x801CB2C8 | `alHeapDBAlloc` **alone** | `audio/heapalloc.c` | **carved** — byte-exact, pad-proved both seams |
 | 0x801CB2D0 | small audio helper | — | low |
 | 0x801CB310–0x801CB9A8 | the synthesizer | `audio/synthesizer.c` | **carved** (names itself) |
-| 0x801CB9B0 | `alSynGetPriority`/`alSynFreeVoice` | `audio/syn*.c` | low |
-| 0x801CBA00–0x801CBBDC | `alSynAllocVoice` (+ its helper) | `audio/synallocvoice.c` | medium |
-| 0x801CBBE0 | `alSynStartVoice` | `audio/synstartvoice.c` | medium |
-| 0x801CBC60 | `alSynStopVoice` | `audio/synstopvoice.c` | medium |
-| 0x801CBD00 | `alSynSetVol` | `audio/synsetvol.c` | medium |
-| 0x801CBD90 | `alSynSetPitch` | `audio/synsetpitch.c` | medium |
-| 0x801CBE50 | `alSynSetPan` | `audio/synsetpan.c` | medium |
-| 0x801CBEE0 | `alSynSetFXMix` | `audio/synsetfxmix.c` | medium |
+| 0x801CB9B0 | `alSynAddPlayer` | `audio/synaddplayer.c` | **proved** — a list insert into `drvr->head` bracketed by `osSetIntMask`, writing `drvr->curSamples` into the client's `samplesLeft`. NOT `alSynGetPriority`/`alSynFreeVoice`. Left as asm only because declaring `osSetIntMask` belongs to the `os/` carve |
+| 0x801CBA00–0x801CBBDC | `alSynAllocVoice` (+ its helper) | `audio/synallocvoice.c` | medium — the helper at 0x801CBB28 is the only caller of `alLink`/`alUnlink` here |
+| 0x801CBBE0 | `alSynStopVoice` | `audio/synstopvoice.c` | **carved** — byte-exact. Type 0x0F |
+| 0x801CBC60 | `alSynStartVoice` | `audio/synstartvoice.c` | **carved** — byte-exact. Type 0x0E |
+| 0x801CBD00 | `alSynSetPitch` | `audio/synsetpitch.c` | **carved**, still asm — 35/36, see below. Type 0x07, f32 payload |
+| 0x801CBD90 | `alSynSetVol` | `audio/synsetvol.c` | **carved** — byte-exact. Type 0x0B, the only one with four arguments |
+| 0x801CBE50 | `alSynSetFXMix` | `audio/synsetfxmix.c` | **carved** — byte-exact. Type 0x10 |
+| 0x801CBEE0 | `alSynSetPan` | `audio/synsetpan.c` | **carved** — byte-exact. Type 0x0C |
 | 0x801CBF70 | `alSynAllocFX` | `audio/synallocfx.c` | high — it is the only caller of `alFxNew` outside `drvrnew.c` |
 
-The `syn*` block is nine one-function objects, each calling the same
-synthesizer-internal at 0x801CB78C. The reference has one file per function
-with exactly these names; which function is which within the block is medium
-confidence, resting on argument shape rather than anything the ROM spells.
+**The `syn*` setter block names itself, and the map had it transposed in
+pairs.** Every one of these objects stores its message type as an immediate --
+`addiu $v0, $zero, N` then `sh $v0, 0x8(update)` -- so the ROM spells which
+function is which, and six rows above were corrected from it:
+
+| vram | type id | is | map said |
+|---|---|---|---|
+| 0x801CBBE0 | 0x0F `AL_FILTER_STOP_VOICE` | `alSynStopVoice` | start |
+| 0x801CBC60 | 0x0E `AL_FILTER_START_VOICE` | `alSynStartVoice` | stop |
+| 0x801CBD00 | 0x07 `AL_FILTER_SET_PITCH` | `alSynSetPitch` | setvol |
+| 0x801CBD90 | 0x0B `AL_FILTER_SET_VOLUME` | `alSynSetVol` | setpitch |
+| 0x801CBE50 | 0x10 `AL_FILTER_SET_FXAMT` | `alSynSetFXMix` | setpan |
+| 0x801CBEE0 | 0x0C `AL_FILTER_SET_PAN` | `alSynSetPan` | setfxmix |
+
+Three things corroborate independently of the type ids: only 0x801CBD00 moves
+an `f32` (`mtc1`/`swc1`), only 0x801CBD90 takes a fourth argument and converts
+it with `_timeToSamples`, and the two `u8` setters mask with `andi 0xFF`.
+
+All seven objects in the block share one shape -- return at once if the virtual
+voice has no physical voice, allocate a parameter message, fill it, and hand it
+to the voice's channel knob as an `AL_FILTER_ADD_UPDATE`. The shared call is
+`__allocParam` at 0x801CB78C, in `synthesizer.c`; `alSynAddPlayer` at
+0x801CB9B0 is the exception and calls only `osSetIntMask`.
 
 ### 0x801CC010–0x801CE2E4 — `sp/` (the sprite library)
 

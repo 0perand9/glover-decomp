@@ -62,6 +62,20 @@ typedef struct ALFilter_s {
 #define AL_FILTER_STOP_VOICE        15
 #define AL_FILTER_SET_FXAMT         16
 
+/* Filter type ids, the fourth argument every constructor in drvrnew.c hands
+ * alFilterNew. Six of the eight are read straight out of the ROM as the
+ * immediate in that call's delay slot: alResampleNew passes 1, alSaveNew 3,
+ * alEnvmixerNew 4, alFxNew 5, alAuxBusNew 6 and alMainBusNew 7. alLoadNew
+ * fills the delay slot with a spill instead and sets $a3 earlier, so its 2 is
+ * the one value here taken from the gap rather than from an immediate. */
+#define AL_RESAMPLE   1
+#define AL_ADPCM      2
+#define AL_SAVE       3
+#define AL_ENVMIX     4
+#define AL_FX         5
+#define AL_AUX_BUS    6
+#define AL_MAIN_BUS   7
+
 /* Voice states, as stored in ALEnvMixer's motion field: alEnvmixerParam's
  * AL_FILTER_RESET arm writes 0 and its AL_FILTER_START arm writes 1, and
  * _pullSubFrame does nothing unless the field reads 1. */
@@ -232,6 +246,39 @@ typedef struct {
     /* 0x28 */ ALSetParam paramHdl;
 } ALFx;
 
+/* A virtual voice -- the client's handle on a note. Every offset below is a
+ * load or a store in the 0x801CB9B0-0x801CBF70 block:
+ *
+ *   +0x00  node        alSynAllocVoice's helper hands &v->node to alLink
+ *   +0x08  pvoice      read by all seven parameter entry points, which do
+ *                      nothing at all when it is null, and written at the
+ *                      bottom of alSynAllocVoice (both directions of the
+ *                      pairing: pvoice->vvoice = v and v->pvoice = pvoice)
+ *   +0x14  s16         zeroed by alSynAllocVoice
+ *   +0x16  priority    alSynAllocVoice stores the request's priority here and
+ *                      the helper reads it back with lh/lhu to compare voices
+ *   +0x18  s16         alSynAllocVoice takes it from the request's +0x02
+ *   +0x1A  unity       alSynAllocVoice takes it from the request's +0x04 with
+ *                      an lbu, and alSynStartVoice reads it with lhu into the
+ *                      start message's own unity field at +0x0A
+ *
+ * +0x0C..+0x13 is one pointer this block only ever zeroes (alSynAllocVoice's
+ * "sw $zero, 0xC") plus four bytes nothing here touches, so the names are the
+ * SDK's rather than the ROM's. The struct's total SIZE is not pinned by
+ * anything in this range: no object here allocates an ALVoice or indexes an
+ * array of them, so nothing constrains the tail and nothing here depends on
+ * it. */
+typedef struct ALVoice_s {
+    /* 0x00 */ ALLink  node;
+    /* 0x08 */ PVoice *pvoice;
+    /* 0x0C */ void   *table;
+    /* 0x10 */ void   *clientPrivate;
+    /* 0x14 */ s16     state;
+    /* 0x16 */ s16     priority;
+    /* 0x18 */ s16     fxMix;
+    /* 0x1A */ s16     unity;
+} ALVoice;
+
 /* One physical voice. The 0xDC stride is alSynNew's own "addiu $s2, $s2, 0xDC"
  * at the bottom of its voice-construction loop, and every member offset below
  * is an argument that loop passes. */
@@ -245,10 +292,33 @@ struct PVoice_s {
     /* 0xD8 */ s32           offset;
 };
 
-/* The two mixing busses. Nothing in these four objects reaches inside either;
- * only their sizes are recovered, from the alHeapAlloc calls in alSynNew. */
-typedef struct { u8 opaque[0x4C]; } ALAuxBus;
-typedef struct { u8 opaque[0x20]; } ALMainBus;
+/* The two mixing busses. Both carry the same three fields after the shared
+ * filter header, and all three offsets are read off the ROM: alAuxBusNew at
+ * 0x801C85E0 and alMainBusNew at 0x801C863C each zero +0x14, store their
+ * `len` argument to +0x18 and their `ptr` argument to +0x1C, and both pull
+ * handlers load the source array from +0x1C and re-read the count from +0x14
+ * on every iteration of their mixing loop.
+ *
+ * The sizes are alSynNew's own alHeapAlloc arguments: 0x20 for ALMainBus,
+ * which is exactly the header plus these three words, and 0x4C for ALAuxBus,
+ * which is that plus one embedded 0x2C-byte ALFx -- so the aux bus really does
+ * carry its effects unit by value rather than by pointer. */
+typedef struct {
+    /* 0x00 */ ALFilter   filter;
+    /* 0x14 */ s32        sourceCount;
+    /* 0x18 */ s32        maxSources;
+    /* 0x1C */ ALFilter **sources;
+} ALMainBus;
+
+#define AL_MAX_AUX_BUS_FX 1
+
+typedef struct {
+    /* 0x00 */ ALFilter   filter;
+    /* 0x14 */ s32        sourceCount;
+    /* 0x18 */ s32        maxSources;
+    /* 0x1C */ ALFilter **sources;
+    /* 0x20 */ ALFx       fx[AL_MAX_AUX_BUS_FX];
+} ALAuxBus;
 
 /* The synthesis driver. Read off alSynNew, which writes every field below, and
  * off the five functions in synthesizer.c that are already C. The two marked
@@ -282,9 +352,26 @@ extern s32  alLoadParam(void *filter, s32 paramID, void *param);
 extern void alResampleNew(ALResampler *r, ALHeap *hp);
 extern s32  alResampleParam(void *filter, s32 paramID, void *param);
 extern void alAuxBusNew(ALAuxBus *m, void *sources, s32 maxSources);
+extern Acmd *alAuxBusPull(void *filter, s16 *outp, s32 outCount,
+                          s32 sampleOffset, Acmd *p);
 extern s32  alAuxBusParam(void *filter, s32 paramID, void *param);
 extern void alMainBusNew(ALMainBus *m, void *sources, s32 maxSources);
+extern Acmd *alMainBusPull(void *filter, s16 *outp, s32 outCount,
+                           s32 sampleOffset, Acmd *p);
 extern s32  alMainBusParam(void *filter, s32 paramID, void *param);
+
+/* filter.c -- the header constructor every one of the above calls. */
+extern void alFilterNew(ALFilter *f, ALCmdHandler h, ALSetParam s, s32 type);
+
+/* The run of one-function syn* objects at 0x801CB9B0-0x801CBF70. Each queues
+ * one parameter message against a virtual voice's channel knob, and each is
+ * named by the message-type immediate it stores. */
+extern void alSynStartVoice(ALSynth *drvr, ALVoice *v, void *table);
+extern void alSynStopVoice(ALSynth *drvr, ALVoice *v);
+extern void alSynSetPitch(ALSynth *drvr, ALVoice *v, f32 ratio);
+extern void alSynSetVol(ALSynth *drvr, ALVoice *v, s16 vol, ALMicroTime delta);
+extern void alSynSetPan(ALSynth *drvr, ALVoice *v, u8 pan);
+extern void alSynSetFXMix(ALSynth *drvr, ALVoice *v, u8 fxmix);
 extern void alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
 extern void _init_lpfilter(ALLowPass *lp);
 
@@ -297,6 +384,10 @@ typedef struct {
 } ALGlobals;
 
 extern ALGlobals *alGlobals;
+
+/* sl.c -- the library's open/close pair, at 0x801CB190 and 0x801CB1BC. */
+extern void alInit(ALGlobals *g, ALSynConfig *c);
+extern void alClose(ALGlobals *glob);
 
 /* env.c */
 extern void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp);
