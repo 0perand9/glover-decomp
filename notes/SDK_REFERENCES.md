@@ -56,10 +56,28 @@ repeat: every source file including those two headers emits both. That points
 to Glover's headers being the *same vintage* as the objects ultralib
 decompiled, not older.
 
-Do **not** read ultralib's checked-in `include/PR/sp.h` (1.16, dated
-1998/04/17) and `gu.h` (1.48, 1999/07/13) as "one older than ours". Those are
-ultralib's own later header copies, a different artifact from the idents baked
-into the objects. Comparing across the two is not meaningful.
+I first wrote that comparing ultralib's checked-in `sp.h` (1.16, 1998/04/17)
+and `gu.h` (1.48, 1999/07/13) against our 1.17/1.49 was "not meaningful". That
+was wrong-headed — RCS revisions are **per file with independent lineages**, so
+`sp.h` sitting at 1.16 from April 1998 while `gu.h` is at 1.48 from July 1999
+is exactly what you expect from a header that simply stopped changing. Those
+numbers *are* comparable.
+
+What is wrong is the **mapping** I guessed. `1.17` is not `sp.h`: it appears in
+42 `io` files, 9 `audio`, 5 `rg`, 1 `sp` and 1 `sched`, and a file carrying it
+(`io/pigetstat.c`) includes only `PR/os_internal.h` and `PRinternal/piint.h`.
+A header included across `io`, `audio`, `rg` and `sched` is a broadly-included
+internal header, not the sprite header. `1.49` is likewise spread across
+`audio/` and `gu/`. **Which headers they are is not established.**
+
+The decisive observation is elsewhere: **ultralib's checked-in headers carry
+neither 1.17 nor 1.49 anywhere** — its snapshot is `os_internal.h` 1.20,
+`os.h` 1.168, `ultratypes.h` 1.6, `libaudio.h` 1.173, `sp.h` 1.16, `gu.h` 1.48.
+So ultralib checked in a *later* header snapshot than the objects it
+decompiled were built against, and the only place 1.17/1.49 survive there is as
+`#ident` lines transcribed **from those objects**. Our ROM carries the same
+pair. That is a direct same-vintage match between Glover's build and the build
+ultralib decompiled, and it is the strongest version evidence available.
 
 ### Where that leaves it
 
