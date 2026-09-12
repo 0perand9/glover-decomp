@@ -142,7 +142,11 @@ typedef struct Unk300 {
     /* 0x022 */ u8   unk022;
     /* 0x023 */ u8   pad023[0x11];
     /* 0x034 */ Vec3 unk034;
-    /* 0x040 */ u8   pad040[0x38];
+    /* 0x040 */ u8   pad040[0x18];
+    /* 0x058 */ f32  unk058;
+    /* 0x05C */ f32  unk05C;
+    /* 0x060 */ f32  unk060;
+    /* 0x064 */ u8   pad064[0x14];
     /* 0x078 */ f32  unk078[0x9];
     /* 0x09C */ Quat unk09C;
     /* 0x0AC */ u8   pad0AC[0x10];
@@ -157,7 +161,9 @@ typedef struct Unk300 {
     /* 0x0DC */ u8   pad0DC[0xC];
     /* 0x0E8 */ Spread unkE8;
     /* 0x100 */ s32  unk100;
-    /* 0x104 */ u8   pad104[0x28];
+    /* 0x104 */ u8   pad104[0x8];
+    /* 0x10C */ s32  unk10C;
+    /* 0x110 */ u8   pad110[0x1C];
     /* 0x12C */ s32  unk12C;
     /* 0x130 */ u8   pad130[0xA0];
     /* 0x1D0 */ u8   unk1D0[0x78];
@@ -205,6 +211,20 @@ extern void  func_8015C350(Quat *arg0, f32 *arg1);
 
 extern s32   D_801F0198;
 extern u8   *D_801F00A8[];
+extern Vec3  D_8029030C;
+extern Vec3  D_8029F9AC;
+
+/* Pool literals of this object's own rcsid run 41, spelled as externs because
+ * the run is recorded in notes/MAIN1F_CARVE.md but deliberately not carved as
+ * a .rodata subsegment yet.  15.0f, 0.5 and 0.8; the two doubles are at
+ * 4-mod-8 addresses and are declared in linker_scripts/hardcoded_syms.txt. */
+extern f32   D_8010A268;
+extern f64   D_8010A26C;
+extern f64   D_8010A274;
+
+extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
+extern void  func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+extern f32   func_80148DB0(Vec3 *a, Vec3 *b);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
@@ -463,7 +483,53 @@ void func_80193C2C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194548.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194754.s")
+/* The three-store block at the bottom is in source order 058, 060, 05C even
+ * though the ROM EMITS 05C, 058, 060.  sched1 reordered the stores: gcc 2.7's
+ * memrefs_conflict_p proves three struct MEMs at distinct constant offsets off
+ * one base cannot overlap, so they carry no dependency on each other and the
+ * scheduler is free to move them.  All six orders were measured -- 93/93 for
+ * this one, 89/93 for three of the others, 86/93 for the last two.  This is a
+ * counter-example to the "stores never reorder among themselves in sched1"
+ * rule in tools/MATCHING_GUIDE.md: that holds only where the addresses cannot
+ * be distinguished.
+ *
+ * `d` is genuinely uninitialised when neither the 0x40 nor the 0x80 flag is
+ * set, and that is the ROM's own behaviour, not a matching device: the ROM
+ * reads $f20 at the c.lt.s with no path having written it, and ANY
+ * initialisation adds an instruction.  The original evidently relied on one of
+ * the two flags always accompanying 0x800000.
+ *
+ * 50.0f reaches func_8016049C as a bare `lui $a2,0x4248`, not a pooled load:
+ * an f32 argument past the first two goes in a GPR as a word under o32. */
+void func_80194754(Unk300 *o) {
+    f32 d;
+
+    if (o->unk25C == 0) {
+        if (!(o->unk10C & 0x1)) {
+            o->unk058 = o->unk05C = o->unk060 = 0.0f;
+        }
+        o->unk05C = o->unkE8.base.y;
+        func_8016049C(o, o->unkE8.base.z, 50.0f);
+        if (!(o->unk10C & 0x4000)) {
+            func_80133998(o, 7, 0, 0, 0.0f);
+        }
+        if (o->unk020 == 0x1D) {
+            func_80178134(0x13, &o->unk034, 0x64, 0x80);
+        }
+    }
+    if (o->unk10C & 0x800000) {
+        if (o->unk10C & 0x40) {
+            d = func_80148DB0(&o->unk034, &D_8029030C);
+        } else if (o->unk10C & 0x80) {
+            d = func_80148DB0(&o->unk034, &D_8029F9AC);
+        }
+        if (d < D_8010A268) {
+            o->unk058 = o->unk058 * D_8010A26C;
+            o->unk060 = o->unk060 * D_8010A26C;
+            o->unk05C = o->unk05C - D_8010A274;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801948C8.s")
 

@@ -144,3 +144,9 @@ D_802994B0 = 0x802994B0;
  * emit a .double and gas would then 8-align it inside its section. */
 D_8010A19C = 0x8010A19C;
 D_8010A924 = 0x8010A924;
+
+/* Two more of the same, in rcsid run 41 (code_80191120's pool): 0.5 at
+ * 0x8010A26C, reached as "D_8010A268 + 0x4", and 0.8 at 0x8010A274, reached as
+ * "D_8010A270 + 0x4".  Used by func_80194754. */
+D_8010A26C = 0x8010A26C;
+D_8010A274 = 0x8010A274;
