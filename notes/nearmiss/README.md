@@ -45,6 +45,38 @@ score is only a lower bound.
 | `osLeoDiskInit` | `io/leodiskinit.c` | **61/61** | 61/61 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
 | `osDriveRomInit` | `io/driverominit.c` | **47/47** | 47/47 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
 
+| `io/siacs.c` (3 fns) | `io/siacs.c` | **58/58** | 58/58 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+| `io/piacs.c` (3 fns) | `io/piacs.c` | **58/58** | 58/58 | 0 | exact | BYTE-EXACT, blocked on `*(COMMON)` |
+
+## siacs.c and piacs.c: all six functions byte-exact, same blocker
+
+`siacs_58of58_BLOCKED_ON_BSS_COMMON.c` and its PI twin cover all three
+functions of each object in one stream with **zero mismatching words** over
+all 58 -- `__osSiCreateAccessQueue` 21, `__osSiGetAccess` 27,
+`__osSiRelAccess` 10. Score them as one file against the first symbol
+(`sym_801CF7D0` / `sym_801D1B60`); the harness prints "58/21" because it takes
+the target length from the first function's `jr $ra`, and the number to read
+is that no line is marked `!!`.
+
+Two things the ROM decided here:
+
+* **`__osSiCreateAccessQueue` is non-static `__inline`.** `__osSiGetAccess`
+  does not call it -- it open-codes the flag store, the `osCreateMesgQueue`
+  and the `osSendMesg` inline -- and yet the out-of-line copy exists at
+  0x801CF7D0 with its own `jr $ra`. `__inline` without `static` emits both,
+  and the two differ exactly as the ROM has them: the standalone copy keeps
+  the queue address in `$s0` across its two calls, the inlined copy
+  re-materialises it at each use. Same idiom as `func_80189040` in
+  `tools/MATCHING_GUIDE.md`.
+* **The wait is `OS_MESG_BLOCK` and the post is `OS_MESG_NOBLOCK`**, read off
+  the `addiu $a2, $zero, 0x1` in `osRecvMesg`'s delay slot against the
+  `addu $a2, $zero, $zero` in both `osSendMesg`'s.
+
+Blocked on the same `*(COMMON)` clause as the three rom-init objects, plus one
+extra step: each also owns four bytes of `.data` for its create-once flag
+(0x801F54B0 for SI, 0x801F55F0 for PI, both currently inside
+`main_data_c.data.s`), so landing them needs that data subsegment split too.
+
 ## The three rom-init candidates are FINISHED and blocked on the linker script
 
 All three are byte-exact standalone and the C is done. They cannot land
@@ -72,10 +104,33 @@ this build has no way to place it:
   asserting an ownership the ROM denies, and no landed file in
   `src/libultra/` does that.
 
-**What unblocks them:** one `*(COMMON)` in the `.main_bss` output section of
-the splat-generated linker script, then the `.bss` chain in `glover.yaml` can
-be split as below. This is the same shape of blocker `io/sptask.c` and
-`io/vimgr.c` sat behind before `.bss` existed at all.
+**What unblocks them, and what does NOT.** A bare `*(COMMON)` at the end of
+`.main_bss` is not enough, and this was measured rather than guessed. Linking
+one object with `.comm foo,116` against a script shaped like
+`glover.ld`'s -- `.main_bss (NOLOAD) : SUBALIGN(1) { a.o(.bss); }` and nothing
+else -- ld places the commons as an ORPHAN section immediately after
+`.main_bss`, all of them in one contiguous run:
+
+```
+.main_bss    0x80100040   0x0
+ COMMON      0x80100040   0x74  a.o
+             0x80100040        foo
+```
+
+So every common in the image would land in one block above 0x802B0D10, and
+the three handles need to sit at 0x802AFB60, 0x802AFBE0 and 0x802B0C60. What
+is needed is `COMMON` **inside each object's own input statement** -- splat
+emitting `build/src/libultra/io/cartrominit.c.o(.bss COMMON);` instead of
+`(.bss)` -- so each object's commons land in its own slot in the chain. Then
+the `.bss` chain in `glover.yaml` can be split as below. This is the same
+shape of blocker `io/sptask.c` and `io/vimgr.c` sat behind before `.bss`
+existed at all.
+
+One thing to check when that lands: GNU as records an alignment for each
+common symbol, and the layout below needs 16 for the 0x74 and 0x18 sized ones
+and 4 for the four-byte ones. If as's default does not match, the fillers can
+absorb the inter-object difference but NOT the intra-object one in
+`siacs.c`/`piacs.c`, where the queue has to sit 0x10 past a 4-byte buffer.
 
 ### The .bss layout, derived and ready to use
 

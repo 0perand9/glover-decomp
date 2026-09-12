@@ -317,3 +317,52 @@ the shortcut fires again and the `srl` comes back.
 * Alignment padding did 18 of the 26 seams on its own.
 * `.rodata` **ordering** did the other two rodata-owning objects, and the 2^32
   correction above turns that from a positional argument into a functional one.
+
+## Corrections and additions from the io-pragmas round
+
+Five, each measured. The first two supersede claims above.
+
+1. **`osPiGetCmdQueue` returns the WORD at `__osPiDevMgr+0x08`, not its
+   address.** The entry above says it "returns `&__osPiDevMgr.cmdQueue`"; the
+   instruction at 0x801D0AA4 is an `lw`, so `cmdQueue` is a pointer member and
+   the function hands back the queue the PI manager was given. Corrected by the
+   opcode, and the object is now C at 8/8.
+
+2. **The 12-byte gap between `siacs.c`'s message buffer and its queue is
+   COMMON alignment, not an unrecoverable static.** The original linker aligned
+   each COMMON symbol to the power of two at or above its size, capped at 16.
+   Eight cases agree with no exception: the four-byte buffers at 0x802AE890 and
+   0x802B0CE0 take alignment 4, the 0x18 queues at 0x802AE8A0 and 0x802B0CF0
+   take 16, the three 0x74 `OSPiHandle`s at 0x802AFB60, 0x802AFBE0 and
+   0x802B0C60 take 16, and the four-byte `__osDiskHandle` at 0x802AFC54 takes
+   4. GNU as's `.lcomm` ladder caps at 8 and puts the queue at offset 8 --
+   measured directly, not inferred. So `siacs.c` and `piacs.c` are an ordinary
+   one-entry buffer plus one queue declared as globals, and all six of their
+   functions are byte-exact; see `notes/nearmiss/`. The rule leaves this file's
+   `vimgr.c` reasoning intact, because vimgr's statics are `static`, hence
+   `.lcomm`, hence on the 8-byte ladder -- which is exactly why `viThread`
+   (0x1B0) sits at offset 8 and not 0x10.
+
+3. **0x801D08B0 is `osEPiStartDma`, not `osPiStartDma`.** Three arguments (its
+   one caller at 0x801C358C passes three and `$a3` is untouched), it plants an
+   `OSPiHandle` into the message at +0x14, and it stamps message type 15 or 16
+   rather than the plain 11 or 12. Renamed in `symbol_addrs.txt`. The FILE name
+   `pidma.c` is left alone and is a guess either way: the object emits no
+   rodata, so nothing in the ROM spells it, and the SDK's own layout would put
+   the extended entry point in `epidma.c`.
+
+4. **`fixup_asm`'s SYMBASE rewrite is wrong for GPR loads under `--sdk`.**
+   Above 0x801BF918 every symbol-plus-base GPR load in the image uses its own
+   destination as the address scratch (5 of 5) and every store uses `$at` (3 of
+   3), which is GNU as's own unaided behaviour; below that boundary 633 loads
+   and 281 stores all use `$at`. The rewrite forces `$at` for both, which is
+   the whole remaining diff on `epirawdma.c`, `epirawread.c` and
+   `epirawwrite.c`. Patch and counts in
+   `notes/fixup_asm_sdk_symbase_load.patch`.
+
+5. **`0x802AD5A0`/`0x802AD5A4` are not `leointerrupt.c`'s own `.bss`.** They are
+   `__osEventStateTab[8]` -- 0x802AD5A0 minus the table base 0x802AD560 is
+   0x40, i.e. eight 8-byte entries in. So that object owns no `.bss` at all,
+   and its only other state reference, 0x802AFC54, is `leodiskinit.c`'s global
+   `__osDiskHandle`. Event 8 sits between the two independently derived
+   neighbours `OS_EVENT_COUNTER` 3 and `OS_EVENT_VI` 7 in the same table.
