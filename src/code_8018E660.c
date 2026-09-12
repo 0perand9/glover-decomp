@@ -37,15 +37,106 @@
 
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E660.s")
+/* Generic list links: these four take the list as a parameter rather than
+ * naming a global, so the same pair of link functions serves two different
+ * owning types -- ListF, whose count is at +0x10, and ListG, whose count is at
+ * +0x28. The list's own first two words are the sentinel's links. */
+typedef struct NodeF {
+    /* 0x00 */ struct NodeF *prev;
+    /* 0x04 */ struct NodeF *next;
+} NodeF;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E698.s")
+typedef struct ListF {
+    /* 0x00 */ NodeF sentinel;
+    /* 0x08 */ u8 unk08[8];
+    /* 0x10 */ s32 count;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+} ListF;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E6D0.s")
+typedef struct ListG {
+    /* 0x00 */ NodeF sentinel;
+    /* 0x08 */ u8 unk08[0x20];
+    /* 0x28 */ s32 count;
+} ListG;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E6E8.s")
+/* A third registry, a file-scope one this time: node 0x50 bytes, count at
+ * +0x50, plus the 100-entry table func_8018E6F8 clears alongside it. */
+typedef struct NodeH {
+    /* 0x00 */ struct NodeH *prev;
+    /* 0x04 */ struct NodeH *next;
+    /* 0x08 */ u8 unk08[0x48];
+} NodeH;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E6F8.s")
+typedef struct ListH {
+    /* 0x00 */ NodeH sentinel;
+    /* 0x50 */ s32 count;
+} ListH;
+
+extern ListH D_802994B0;
+extern s32 D_80299508[100];
+
+/* Inserts at the head of the caller's list. */
+void func_8018E660(NodeF *n, ListF *l) {
+    if (n->next == NULL) {
+        l->count++;
+        n->prev = &l->sentinel;
+        n->next = l->sentinel.next;
+        l->sentinel.next->prev = n;
+        l->sentinel.next = n;
+    }
+}
+
+/* The mirror of func_8018E660: appends at the tail, and on a list whose count
+ * is at +0x28 rather than +0x10. */
+void func_8018E698(NodeF *n, ListG *l) {
+    if (n->next == NULL) {
+        l->count++;
+        n->next = &l->sentinel;
+        n->prev = l->sentinel.prev;
+        l->sentinel.prev->next = n;
+        l->sentinel.prev = n;
+    }
+}
+
+void func_8018E6D0(ListF *l) {
+    l->count = 0;
+    l->sentinel.prev = &l->sentinel;
+    l->sentinel.next = &l->sentinel;
+    l->unk16 = -1;
+}
+
+void func_8018E6E8(ListG *l) {
+    l->count = 0;
+    l->sentinel.prev = &l->sentinel;
+    l->sentinel.next = &l->sentinel;
+}
+
+/* Two things the ROM forces here, both established by exclusion rather than
+ * chosen for score:
+ *
+ *  - the clearing loop must be a do/while with the index decremented INSIDE
+ *    the subscript. The ROM carries two induction variables, the counter in
+ *    $v1 and a pointer in $v0 stepping down by 4 in the branch's delay slot.
+ *    "for (i = 99; i >= 0; i--) a[i] = 0;", the same as a while loop, the same
+ *    with a separate pointer, and "do a[i] = 0; while (--i >= 0);" all give
+ *    the indexed form "lui $at / addu $at,$at,$v0 / sw $zero,0($at)" with no
+ *    giv at all: 2/9 each on the equivalent func_80191260.
+ *  - the sentinel initialisation must be the chained assignment. The store to
+ *    the member at offset 0 is addressed off the count's base (-0x50($v0))
+ *    while the store to offset 4 is a separate lui/%lo macro, which gas at -O1
+ *    will not split and so cannot move into the jr's delay slot -- hence the
+ *    empty slot. Every plain two-statement order folds the second store into
+ *    -0x4C($v0) and then into the slot. Same mechanism as func_8018B3D8. */
+void func_8018E6F8(void) {
+    s32 i = 99;
+
+    do {
+        D_80299508[i--] = 0;
+    } while (i >= 0);
+    D_802994B0.count = 0;
+    D_802994B0.sentinel.next = D_802994B0.sentinel.prev = &D_802994B0.sentinel;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E738.s")
 

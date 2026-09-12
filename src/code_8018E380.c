@@ -38,8 +38,38 @@
 
 #include "common.h"
 
+/* This object's registry. The count comes FIRST, ahead of the sentinel, which
+ * is why func_8018E5F0 reaches the sentinel with "+4" where the other
+ * registries in main1f use a negative offset off the count's own address. */
+typedef struct NodeE {
+    /* 0x00 */ struct NodeE *prev;
+    /* 0x04 */ struct NodeE *next;
+} NodeE;
+
+typedef struct ListE {
+    /* 0x00 */ s32 count;
+    /* 0x04 */ NodeE sentinel;
+} ListE;
+
+extern ListE D_80299488;
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/func_8018E380.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/func_8018E5F0.s")
+void func_8018E5F0(void) {
+    D_80299488.count = 0;
+    D_80299488.sentinel.next = &D_80299488.sentinel;
+    D_80299488.sentinel.prev = &D_80299488.sentinel;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/func_8018E610.s")
+/* Appends at the tail. sentinel.prev is the tail and sentinel.next the head,
+ * so (NodeE *)&sentinel is itself a usable node and the list is never
+ * null-checked. */
+void func_8018E610(NodeE *n) {
+    if (n->prev == NULL) {
+        D_80299488.count++;
+        n->next = &D_80299488.sentinel;
+        n->prev = D_80299488.sentinel.prev;
+        D_80299488.sentinel.prev->next = n;
+        D_80299488.sentinel.prev = n;
+    }
+}

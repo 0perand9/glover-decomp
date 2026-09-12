@@ -41,6 +41,22 @@
 
 #include "common.h"
 
+/* Only the seven fields func_801982F0 touches are recovered; everything else
+ * is padding. unk250 is set to point at the object's own unk130 block. */
+typedef struct ObjK {
+    /* 0x000 */ u8 unk000[0xE8];
+    /* 0x0E8 */ s32 unkE8;
+    /* 0x0EC */ u8 unkEC[0x44];
+    /* 0x130 */ u8 unk130[0x118];
+    /* 0x248 */ s16 unk248;
+    /* 0x24A */ u8 unk24A[6];
+    /* 0x250 */ void *unk250;
+    /* 0x254 */ u8 unk254;
+    /* 0x255 */ u8 unk255;
+    /* 0x256 */ u8 unk256[2];
+    /* 0x258 */ s32 unk258;
+} ObjK;
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80197360.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801975A8.s")
@@ -53,7 +69,12 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019787C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801982F0.s")
+void func_801982F0(ObjK *o) {
+    o->unk258 = 0;
+    o->unk250 = o->unk130;
+    o->unk248 = o->unkE8;
+    o->unk254 = o->unk255;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198310.s")
 

@@ -77,7 +77,30 @@
 
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4010.s")
+/* This object's registry. Note the layout differs from the one
+ * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
+ * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
+ * are at +0x00/+0x04. They are separate record types in separate modules. */
+typedef struct NodeJ {
+    /* 0x00 */ struct NodeJ *prev;
+    /* 0x04 */ struct NodeJ *next;
+    /* 0x08 */ u8 unk08[0x30];
+    /* 0x38 */ s16 id;
+    /* 0x3A */ s16 unk3A;
+} NodeJ;
+
+typedef struct ListJ {
+    /* 0x00 */ NodeJ sentinel;
+    /* 0x3C */ s32 count;
+} ListJ;
+
+extern ListJ D_80299250;
+
+void func_801B4010(void) {
+    D_80299250.count = 0;
+    D_80299250.sentinel.next = &D_80299250.sentinel;
+    D_80299250.sentinel.prev = &D_80299250.sentinel;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4030.s")
 
@@ -91,7 +114,23 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B52BC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5458.s")
+/* The parameter is s32, not s16, and the ROM proves it: with an s16 parameter
+ * cc1 has to sign-extend it (sll/sra), the sll takes the delay slot of the
+ * loop-guard branch, and the branch comes out "beq" instead of the ROM's
+ * "beql" -- 4/14. With s32 the slot carries the zeroed return value, which on
+ * the fall-through path would clobber the sentinel address the next
+ * instruction copies into $a1, so reorg must annul and the beql appears.
+ * Same mechanism as func_8018B2D4 in src/code_8018A9D0.c. */
+NodeJ *func_801B5458(s32 id) {
+    NodeJ *p;
+
+    for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
+        if (p->id == id) {
+            return p;
+        }
+    }
+    return NULL;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5490.s")
 

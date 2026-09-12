@@ -41,9 +41,22 @@
 
 #include "common.h"
 
+extern u8 D_802996A8[59];
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191120.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191260.s")
+/* The do/while with the decrement inside the subscript is required: it is what
+ * makes cc1 strength-reduce the subscript into the descending pointer the ROM
+ * keeps in $v0, stepped in the branch's delay slot. A for loop, a while loop,
+ * a separate walking pointer and "do ...; while (--i >= 0)" all give the
+ * indexed "lui $at / addu $at,$at,$v0 / sb $zero,0($at)" instead, 2/9. */
+void func_80191260(void) {
+    s32 i = 58;
+
+    do {
+        D_802996A8[i--] = 0;
+    } while (i >= 0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191284.s")
 

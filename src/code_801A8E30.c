@@ -39,7 +39,26 @@
 
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A8E30.s")
+typedef struct NodeM {
+    /* 0x000 */ struct NodeM *prev;
+    /* 0x004 */ struct NodeM *next;
+    /* 0x008 */ u8 unk008[0x17C];
+} NodeM;
+
+typedef struct ListM {
+    /* 0x000 */ NodeM sentinel;
+    /* 0x184 */ s32 count;
+} ListM;
+
+extern ListM D_8029F210;
+
+void func_801AA8D4(void);
+
+/* Same forced chained assignment as func_801A6820; see the note there. */
+void func_801A8E30(void) {
+    D_8029F210.sentinel.prev = D_8029F210.sentinel.next = &D_8029F210.sentinel;
+    D_8029F210.count = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A8E54.s")
 
@@ -75,13 +94,17 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAD50.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AADDC.s")
+void func_801AADDC(void) {
+    func_801AA8D4();
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AADFC.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAFC8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB0A4.s")
+s32 func_801AB0A4(void) {
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB0AC.s")
 

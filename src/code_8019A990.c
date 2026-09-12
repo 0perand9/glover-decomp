@@ -41,6 +41,8 @@
 
 #include "common.h"
 
+extern s8 D_801E7531;
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019A990.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B02C.s")
@@ -111,4 +113,14 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A6170.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A67E4.s")
+s32 func_801A67E4(void) {
+    if (D_801E7531 >= 0) {
+        if (D_801E7531 < 3) {
+            return 2;
+        }
+        if (D_801E7531 < 5) {
+            return 1;
+        }
+    }
+    return 0;
+}

@@ -39,7 +39,37 @@
 
 #include "common.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6820.s")
+typedef struct NodeI {
+    /* 0x00 */ struct NodeI *prev;
+    /* 0x04 */ struct NodeI *next;
+    /* 0x08 */ u8 unk08[0x88];
+} NodeI;
+
+typedef struct ListI {
+    /* 0x00 */ NodeI sentinel;
+    /* 0x90 */ s32 count;
+} ListI;
+
+extern ListI D_8029F170;
+
+typedef struct ObjL {
+    /* 0x00 */ u8 unk00[0x2F];
+    /* 0x2F */ u8 unk2F;
+    /* 0x30 */ u8 unk30[0x5B];
+    /* 0x8B */ u8 unk8B;
+} ObjL;
+
+/* The chained assignment with `next` inner is required. The value
+ * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
+ * the base for the offset-0 store; the offset-4 store is a separate lui/%lo
+ * macro that cse never relates to $v0. Two plain statements make cc1 anchor on
+ * whichever member is written first and address the other off it, which is
+ * seven instructions rather than the ROM's nine: prev-then-next 6/9,
+ * next-then-prev 2/9, and putting the count first 2/9. */
+void func_801A6820(void) {
+    D_8029F170.sentinel.prev = D_8029F170.sentinel.next = &D_8029F170.sentinel;
+    D_8029F170.count = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6844.s")
 
@@ -51,7 +81,10 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6C24.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6FC0.s")
+void func_801A6FC0(ObjL *o) {
+    o->unk2F = 0;
+    o->unk8B = 5;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6FD0.s")
 
