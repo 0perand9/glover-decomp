@@ -1841,6 +1841,22 @@ segments:
       # the ROM is one of osCreateViManager's own, and there are no others.
       - [0xF5770, .data, libultra/io/vimgr]
       - [0xF578C, data, main_data_c]
+      # io/siacs.c's one static: the created-once flag for the SI access
+      # mutex, ROM 0xF64B0, vram 0x801F54B0. .data and not .bss for the same
+      # reason as io/aisetnextbuf.c's flag -- cc1-sn0001 emits an explicitly
+      # zero-initialised static as ".data / .word 0". Four bytes exactly; the
+      # 0x1C zero bytes above it stay with the filler, because this object's
+      # .data needs no trailing alignment of its own (the next NAMED object's
+      # data is osViModeNtscLan1 at 0x801F54D0, which the filler covers).
+      # Ownership is closed by reference: 0x801F54B0 is read or written only
+      # by __osSiGetAccess and __osSiCreateAccessQueue.
+      - [0xF64B0, .data, libultra/io/siacs]
+      - [0xF64B4, data, main_data_c2]
+      # io/piacs.c's twin of the above, ROM 0xF65F0, vram 0x801F55F0, and the
+      # same closure: only __osPiGetAccess and __osPiCreateAccessQueue touch
+      # it.
+      - [0xF65F0, .data, libultra/io/piacs]
+      - [0xF65F4, data, main_data_c3]
       # libc/xlitob.c's .data, ROM 0xF6650..0xF6680, vram
       # 0x801F5650..0x801F5680: the two digit strings _Litob indexes, lower
       # case first and the upper-case one selected when the conversion
@@ -1897,11 +1913,32 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x802AD670, name: libultra/io/vimgr }
       # Above the VI manager, unattributed again, up to the end of the bss_size
       # declared on this segment.
-      - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
+      # The five COMMON-owning objects. Everything from here up is placed by
+      # `bss_contains_common` on this segment, which emits each object's .bss
+      # input statement as "<obj>(.bss COMMON .scommon)"; a global tentative
+      # definition compiles to `.comm` and lives in no input section, so
+      # without that clause ld drops every common in the image into one orphan
+      # section after .main_bss. Two measured properties of splat's emission
+      # order make the filler -> object -> filler chain work: a `.bss` sibling
+      # is written at its `c` subsegment's TEXT position, and a standalone
+      # `bss` filler is hoisted to sit immediately before the next `.bss`
+      # sibling. So the chain is only expressible because these objects' .bss
+      # addresses ascend in the same order as their text does --
+      # 0x801CF7D0 < 0x801D0AB0 < 0x801D1320 < 0x801D1B60 against
+      # 0x802AE890 < 0x802AFB60 < 0x802B0C60 < 0x802B0CE0.
+      #
+      # Each address is read off an instruction: the lui/addiu pair that
+      # materialises the handle or the queue. The sizes are the C's, and the
+      # gaps inside an object are ld's ascending common sort reproducing the
+      # original linker's pow2-at-or-above-size-capped-at-16 alignment.
+      - { start: 0xF6680, type: .bss, vram: 0x802AE890, name: libultra/io/siacs }
+      - { start: 0xF6680, type: bss,  vram: 0x802AE8B8, name: main_bss_hi }
       - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
       - { start: 0xF6680, type: bss,  vram: 0x802AFBD4, name: main_bss_hi2 }
       - { start: 0xF6680, type: .bss, vram: 0x802B0C60, name: libultra/io/driverominit }
       - { start: 0xF6680, type: bss,  vram: 0x802B0CD4, name: main_bss_hi3 }
+      - { start: 0xF6680, type: .bss, vram: 0x802B0CE0, name: libultra/io/piacs }
+      - { start: 0xF6680, type: bss,  vram: 0x802B0D08, name: main_bss_hi4 }
 
   - name: assets
     type: bin

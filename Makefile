@@ -104,8 +104,25 @@ AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
 # -G 0 nothing is small and each object's commons form one run. No .sdata,
 # .sbss or $gp-relative data exists in this ROM, so the flag changes nothing
 # else -- verified byte-identical with it and no other change.
+#
+# --sort-common=ascending decides the order of the commons INSIDE one object.
+# ld's default is no sort at all: it walks the link hash table, so the order is
+# whatever the symbol names hash to. That is deterministic but arbitrary, and
+# it is wrong -- with the default, io/siacs.c's buffer and queue come out in
+# the ROM's order and io/piacs.c's identically declared pair come out reversed,
+# which is 8 wrong bytes. "ascending" walks each object's commons in order of
+# increasing alignment, and since GNU as gives a bare `.comm` the alignment
+# "power of two at or above its size, capped at 16" (measured: 4 -> 4,
+# 0x18 -> 16, 0x74 -> 16, 0x1000 -> 16), that puts a 4-byte message buffer at
+# offset 0 and a 0x18-byte queue at 0x10 in both objects, which is what the
+# ROM has. It is NOT a claim that the original linker sorted: the original
+# allocated in order of appearance, and this flag reproduces that only for
+# objects whose commons happen to be declared smallest-alignment-first. See
+# notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
+# two orders disagree.
 LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
-           -G 0 --no-check-sections --accept-unknown-input-arch \
+           -G 0 --sort-common=ascending \
+           --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
 # NOTE: the splat-generated linker script refers to objects as <path>.s.o and
@@ -299,6 +316,8 @@ SDK_IO_TUS := \
   src/libultra/io/pigetcmdq.c \
   src/libultra/io/cartrominit.c \
   src/libultra/io/driverominit.c \
+  src/libultra/io/siacs.c \
+  src/libultra/io/piacs.c \
   src/libultra/io/conteepprobe.c \
   src/libultra/io/conteeplongread.c \
   src/libultra/os/getthreadpri.c \

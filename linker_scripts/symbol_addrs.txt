@@ -327,6 +327,13 @@ __osPiTable = 0x801F55DC;
 // label.
 CartRomHandle = 0x802AFB60;
 DriveRomHandle = 0x802B0C60;
+// io/piacs.c's one-slot access queue, a COMMON symbol in .bss. Named here
+// because osCreatePiManager -- still raw assembly -- takes its address at
+// 0x801D0564 to install it as the PI device manager's acsQueue.
+__osPiAccessQueue = 0x802B0CF0;
+// io/piacs.c's created-once flag. External, unlike io/siacs.c's: pimgr.c reads
+// it at 0x801D04E4 to decide whether to call __osPiCreateAccessQueue.
+__osPiAccessQueueCreated = 0x801F55F0;
 // libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
 // osDriveRomInit, each of which clears a record before filling it in.
 bzero = 0x801D2020;
