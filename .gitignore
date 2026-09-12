@@ -16,13 +16,13 @@ baserom.z64
 *.z64
 
 # Vendored period toolchains (~62MB of binaries).
-tools/sn272/
-tools/ido/
-tools/ido53/
-tools/gcc272/
-tools/gcc272kmc/
-tools/gcc281pm/
-tools/sn64gcc/
+tools/sn272
+tools/ido
+tools/ido53
+tools/gcc272
+tools/gcc272kmc
+tools/gcc281pm
+tools/sn64gcc
 
 __pycache__/
 *.pyc
