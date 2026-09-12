@@ -765,13 +765,14 @@ D_8010B8B0 = 0x8010B8B0; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B4 = 0x8010B8B4; // type:f32 size:0x4 force_not_migration:True
 D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
 
-// func_801B1498's switch table, in run 46. It has to be kept OUT of that
-// function's migrated chunk: when splat packages a jump table as the first
-// element of a function's ".late_rodata" it writes a ".late_rodata_alignment 8"
-// hint ahead of it, which is an IDO/asm-processor directive that this project's
-// tools/asm_processor.py does not consume and GNU as rejects
-// ("unknown pseudo-op"). Carried as its own .s instead, listed in
-// src/code_801AE510.c immediately ahead of func_801B1498 so the bytes stay in
-// address order. jtbl_8010B238 in run 45 does NOT need this -- splat only
-// emits the hint for that one table, and only once it is migrated.
-jtbl_8010B880 = 0x8010B880; // force_not_migration:True
+// NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- func_801B1498 is C and cc1
+// emits its own table -- but the trap it hit is worth recording here, because
+// the next migrated jump table will hit it too. When splat packages a jump
+// table as the FIRST element of a function's ".late_rodata" it writes a
+// ".late_rodata_alignment 8" hint ahead of it, which is an IDO/asm-processor
+// directive that tools/asm_processor.py does not consume and GNU as rejects
+// ("unknown pseudo-op"). The fix without touching tools/ is
+// "force_not_migration:True" plus a standalone pragma immediately ahead of the
+// function's, which emits a plain ".section .rodata" and keeps the bytes in
+// address order. jtbl_8010B238 in run 45 does NOT hit it, and the difference is
+// not alignment -- both tables are 8-aligned.

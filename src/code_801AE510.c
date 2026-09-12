@@ -399,20 +399,38 @@ void func_801B13CC(void) {
     }
 }
 
-/* Blocked on rodata ownership: the switch here is dense enough that cc1 emits
- * a jump table, jtbl_8010B880, which lives inside this object's own rcsid run
- * 46 (0x8010B570..0x8010BAC0). A TU that does not own a .rodata block cannot
- * emit the table, so this function cannot be decompiled until run 46 is carved
- * as a subsegment. Its sibling func_801B150C below switches on the same field
- * and is fine, because two case groups get a decision tree instead. */
-/* func_801B1498's switch table, at the head of its own pool.  Kept out of that
- * function's migrated chunk on purpose: as the first element of a migrated
- * ".late_rodata" splat writes a ".late_rodata_alignment 8" hint ahead of it,
- * which asm_processor does not consume and GNU as rejects.  See
- * linker_scripts/symbol_addrs.txt. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/jtbl_8010B880.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1498.s")
+/* THE SWITCH HALF OF THE RODATA UNBLOCK, and the reason this function was the
+ * one the pre-carve note singled out.  It was not blocked on a constant at all
+ * but on its jump table: the switch is dense enough that cc1 emits one, the
+ * table lives inside this object's own run 46 at 0x8010B880, and a TU that
+ * owns no .rodata block cannot emit a table.  Now that the run is owned, cc1
+ * emits the table and then the four floats behind it -- 0x1C bytes of table
+ * then 7.0f, 6.0f, 5.0f, 8.0f at 0x8010B89C..0x8010B8AC, which is exactly what
+ * the ROM has.  Its sibling func_801B150C below never needed this: two case
+ * groups get a decision tree instead of a table.
+ *
+ * The case ORDER is a recovery, not a preference.  cc1 emits case bodies in
+ * source order, and the ROM's bodies run 7.0f, 6.0f, 5.0f, 8.0f while its
+ * table maps 0,2,5 -> 8.0f and 1,3 -> 7.0f.  So the source cannot have listed
+ * the cases in numeric order: the 1/3 group came first and the 0/2/5 group
+ * last.  The fall-through 0.0f is the mtc1 $zero the table's range check
+ * branches to. */
+f32 func_801B1498(void) {
+    switch (D_8029F487) {
+    case 1:
+    case 3:
+        return 7.0f;
+    case 4:
+        return 6.0f;
+    case 6:
+        return 5.0f;
+    case 0:
+    case 2:
+    case 5:
+        return 8.0f;
+    }
+    return 0.0f;
+}
 
 f32 func_801B150C(void) {
     if (D_802901B0 != 0) {

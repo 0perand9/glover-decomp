@@ -341,28 +341,38 @@ bytes can belong to the object below.
 
 ## Functions matched so far
 
-55 of the region's functions, all confirmed by a linked `make verify`
-(232 GLOBAL_ASM pragmas remain):
+A per-object count rather than a name list, because the name list went stale
+within one session and a count can be regenerated. All confirmed by a linked
+`make verify`. **205 function `GLOBAL_ASM` pragmas remain in the region**, down
+from the 232 this section used to record.
 
-    code_8018A9D0  func_8018A9D0 func_8018A9F8 func_8018B2D4
-    code_8018B310  func_8018B310 func_8018B358 func_8018B3B8 func_8018B3D8
-                   func_8018B3FC func_8018B44C func_8018B47C func_8018B48C
-                   func_8018C55C func_8018DD18
-    code_8018E380  func_8018E5F0 func_8018E610
-    code_8018E660  func_8018E660 func_8018E698 func_8018E6D0 func_8018E6E8
-                   func_8018E6F8 func_8018E7A4
-    code_80191120  func_80191260
-    code_80197360  func_801982F0
-    code_8019A990  func_8019B02C func_801A2944 func_801A67E4
-    code_801A6820  func_801A6820 func_801A6FC0 func_801A8794
-    code_801A8E30  func_801A8E30 func_801AA8A8 func_801AAB10 func_801AAB3C
-                   func_801AAB88 func_801AABD0 func_801AAC00 func_801AADDC
-                   func_801AB0A4 func_801AE204
-    code_801AE510  func_801B1E48
-    code_801B4010  func_801B4010 func_801B4030 func_801B5458
-    code_801B7B40  func_801B7BD0 func_801B87C4 func_801B87E8 func_801B9140
-                   func_801B9164 func_801B91A0 func_801B91D0 func_801B97EC
-                   func_801B9824 func_801B985C func_801BAF6C func_801BB064
+Regenerate the table by moving each `.c` aside, re-splitting so splat writes a
+fresh one naming every function, and differencing that against the real `.c`'s
+pragmas.
+
+| object | functions | pragmas left | matched |
+|---|---|---|---|
+| `code_8018A9D0` | 5 | 2 | 3 |
+| `code_8018B310` | 20 | 10 | 10 |
+| `code_8018E380` | 3 | 1 | 2 |
+| `code_8018E660` | 15 | 9 | 6 |
+| `code_80191120` | ? | 34 | (another agent's, not counted) |
+| `code_80197360` | 22 | 21 | 1 |
+| `code_8019A990` | ? | 33 | (another agent's, not counted) |
+| `code_801A6820` | 16 | 13 | 3 |
+| `code_801A8E30` | 43 | 18 | **25** |
+| `code_801AE510` | 29 | 16 | **13** |
+| `code_801B4010` | 11 | 8 | 3 |
+| `code_801B6370` | 10 | 10 | 0 |
+| `code_801B7B40` | 35 | 23 | 12 |
+| `code_801BB710` | ? | 7 | (not counted) |
+
+**78 matched across the eleven objects counted.** The two that the rodata carve
+itself closed are `func_801AA74C` (87/87, in `code_801A8E30`; four literals
+including a double at 4 mod 8, all written as plain C and pooled by fixup_asm)
+and `func_801B1498` (29/29, in `code_801AE510`; a `switch`, so cc1 emits
+`jtbl_8010B880` itself). Those two are the proof that owning a run unblocks
+work rather than just relabelling data.
 
 func_8018B310 and func_8018B358 are new symbols, declared in
 `linker_scripts/symbol_addrs.txt`: the non-instruction fill word ahead of them
