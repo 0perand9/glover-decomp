@@ -307,3 +307,14 @@ _Putfld = 0x801D2750;
 // each call to clear a handle.
 bcopy = 0x801D1D00;
 bzero = 0x801D2020;
+// libc/ldiv.c, vram 0x801D2E60-0x801D3018 -- one object, two functions,
+// pad-proved on both sides. Corrects SDK_REGION_MAP's "llcvt.c" for this run.
+ldiv = 0x801D2E60;
+lldiv = 0x801D2EE4;
+// The compiler's own 64-bit runtime helpers, one function per object, which is
+// how libgcc is built and why the ROM has pads and SN object records between
+// all of them where the SDK's ll.c would have none. cc1 emits these exact
+// names: compiling "a / b" on two long longs produces a call to __divdi3, and
+// lldiv at 0x801D2EE4 is that call site.
+__divdi3 = 0x801D3AA0;
+__udivdi3 = 0x801D3B40;
