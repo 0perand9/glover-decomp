@@ -90,7 +90,19 @@ typedef struct Vec3f {
  * func_8014B03C literally computes addiu $a0,$a1,-0x74 back from one of them.
  * The distinction is load-bearing, not cosmetic: a plain scalar counter is a
  * non-struct reference, which gcc 2.7's MEM_IN_STRUCT_P rule lets float above
- * the neighbouring link stores. As a member it stays where the ROM has it. */
+ * the neighbouring link stores. As a member it stays where the ROM has it.
+ *
+ * D_8028D9C0's list is addressed in two visibly different shapes inside this
+ * one file -- `la $r,SYM+off` + `0($r)` in func_8014A9D8/AAB8/AB20/AD0C/B03C,
+ * bare %hi/%lo in func_8014E9F4/ED9C -- and that once looked like proof of two
+ * declarations in two translation units, which is how this carve came to be
+ * split at 0x8014E760 for a few hours. It is one declaration: func_8014AAB8
+ * and func_8014AB20 are __inline and the upper two functions contain open-coded
+ * copies of them, and expand_inline_function replays the callee's saved RTL
+ * without ever reaching memory_address -> break_out_memory_refs -> force_reg,
+ * so an inlined member reference keeps the constant address AND
+ * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
+ * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
 typedef struct ObjA {
     /* 0x00 */ struct ObjA *next;
     /* 0x04 */ struct ObjA *prev;
@@ -202,6 +214,44 @@ typedef struct Sub {
     /* 0x5E */ s16 unk5E;
 } Sub; /* 0x60 */
 
+/* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
+ * arrays -- they are unk88/unk8A of this struct, which splat named after the
+ * nearest label.
+ *
+ * The first 0x74 bytes are an ObjB: func_8014E9F4 hands a Slot * to
+ * func_8014A5C0 and to the inlined func_8014AB20 through an (ObjB *) cast, so
+ * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
+ * at unk74..unk8F. */
+typedef struct Slot {
+    /* 0x00 */ struct Slot *unk00;
+    /* 0x04 */ struct Slot *unk04;
+    /* 0x08 */ Src *unk08;
+    /* 0x0C */ f32 unk0C;      /* screen x / y */
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  unk20[3];
+    /* 0x23 */ u8  unk23;
+    /* 0x24 */ u8  unk24[0x48];
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ u8  pad70[4];
+    /* 0x74 */ f32 unk74;      /* per-frame x / y velocity */
+    /* 0x78 */ f32 unk78;
+    /* 0x7C */ u8  pad7C[4];
+    /* 0x80 */ s16 unk80;
+    /* 0x82 */ s16 unk82;
+    /* 0x84 */ s16 unk84;
+    /* 0x86 */ s16 unk86;
+    /* 0x88 */ s16 unk88;      /* in use */
+    /* 0x8A */ s16 unk8A;      /* frames to live */
+    /* 0x8C */ u8  unk8C;
+    /* 0x8D */ u8  unk8D;      /* behaviour flags */
+    /* 0x8E */ u8  unk8E;
+    /* 0x8F */ u8  unk8F;
+} Slot; /* 0x90 */
+
 typedef struct WidgetSub {
     /* 0x00 */ s32 *unk00;
     /* 0x04 */ s16 unk04;
@@ -280,6 +330,7 @@ extern ListA D_802892D8;
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 extern Sub   D_801E7530[];
+extern Slot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
@@ -316,7 +367,7 @@ extern s16 D_8020227C;
 extern f32 D_8028F914;
 extern f32 D_8028F918;
 extern f32 D_8028F91C;
-extern f32 D_8028F958;
+extern f32 D_8028F958[];
 extern f32 D_8028FA00;
 extern f32 D_8028FA04;
 extern f32 D_8028FA08;
@@ -336,20 +387,36 @@ extern u8  D_8025D578[];
 
 extern char D_80106464[];
 extern char D_8010646C[];
+extern char D_80106548[];
+extern char D_80106554[];
+extern char D_80106564[];
+extern char D_80106574[];
+extern char D_80106580[];
+extern char D_80106588[];
 
-extern u8 D_8028D8CC[];
-extern u8 D_80289394[];
-extern u8 D_8028D7D8[];
-extern u8 D_8028D8D0[];
-extern u8 D_8028D8D4[];
-extern u8 D_8028F3C8[];
+/* The six texture-bank handles. They are Src * variables, not byte arrays:
+ * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
+ * variable's value) and func_8014ED9C compares against two of them, while
+ * func_8014E760 hands their ADDRESSES to func_8014FCF8, which is the loader
+ * that fills them in. */
+extern Src *D_8028D8CC;
+extern Src *D_80289394;
+extern Src *D_8028D7D8;
+extern Src *D_8028D8D0;
+extern Src *D_8028D8D4;
+extern Src *D_8028F3C8;
+/* D_8028DCF8 is D_8028DCD0 + 0x28; kept under its own name because that is the
+ * relocation the ROM uses here. */
+extern u8 D_8028DCF8[];
 
 extern void func_80141720(void *arg0);
 extern void func_8012A738(s32 arg0, s32 arg1, s32 arg2);
 extern void func_80139D70(s32 arg0);
+extern s32  func_80139CA0(char *arg0);
 extern s32  func_801D2150(void *buf, void *fmt, ...);
 extern Tile *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 extern s32  func_80147000(s16 arg0);
+extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 /* Rotates src about Y by -angle into dst; the two may be the same vector. The
@@ -374,9 +441,11 @@ void func_8014B110(ObjB *arg0);
 void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(ObjA *arg0);
 void func_8014C054(ObjA *arg0);
+void func_8014ED9C(Slot *arg0);
 void func_8014D66C(void);
 void func_8014C6B0(Gfx **arg0, ObjA *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 /* Returns the slot it claimed, or NULL when all 40 are busy. */
+Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -1052,7 +1121,7 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            func_801490AC(&spA0, &spA0, D_8028F958);
+            func_801490AC(&spA0, &spA0, D_8028F958[0]);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -1193,3 +1262,105 @@ void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, u16 arg4) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D66C.s")
 
+/* The six texture-bank filenames, sitting in the run between func_8014D66C's
+ * literals and func_8014E8B4's. Their only referent is func_8014E760 below,
+ * which is already C, so they are standalone pragmas for the same reason as the
+ * three at the head of the file. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106548.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106554.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106564.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106574.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106580.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106588.s")
+
+void func_8014E760(void) {
+    Slot *p;
+    s32 i;
+
+    for (i = 0; i < 0x28; i++) {
+        p = &D_8028DCD0[i];
+        D_8028DCD0[i].unk88 = 0;
+        D_8028DCD0[i].unk8A = 0;
+        p->unk18 = p->unk1C = 0x400;
+        p->unk0C = 0;
+        p->unk10 = 0;
+        p->unk14 = 1;
+        p->unk23 = 0xFF;
+        p->unk00 = 0;
+    }
+
+    func_8014FCF8(&D_8028D8CC, func_80139CA0(D_80106548), 0);
+    func_8014FCF8(&D_80289394, func_80139CA0(D_80106554), 0);
+    func_8014FCF8(&D_8028D7D8, func_80139CA0(D_80106564), 0);
+    func_8014FCF8(&D_8028D8D0, func_80139CA0(D_80106574), 0);
+    func_8014FCF8(&D_8028D8D4, func_80139CA0(D_80106580), 0);
+    func_8014FCF8(&D_8028F3C8, func_80139CA0(D_80106588), 0);
+}
+
+/* Spreads `count` debris sprites evenly around a circle, one call to
+ * func_8014E9F4 each. `v` is only ever read back through .x and .z, which is
+ * why .y is never initialised -- func_801490AC copies it through untouched and
+ * nothing downstream looks at it.
+ *
+ * The three constants here are this object's own literals rather than externs,
+ * and that is load-bearing rather than cosmetic: as `extern const` they are
+ * MEMs, which ranks them differently in the global allocator and exchanges
+ * $f24 and $f26 between `step` and the hoisted 3.0f. See glover.yaml. */
+void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
+    Vec3f v;
+    s32 i;
+    f32 step;
+    f32 ang;
+
+    step = 6.28 / count;
+    ang = func_80147000(6);
+    ang = ang / 3.0f;
+    for (i = 0; i < count; i++) {
+        v.z = 3.0f;
+        v.x = 0.0f;
+        func_801490AC(&v, &v, ang);
+        if (arg3 == 0) {
+            v.z = v.z + 1.2;
+        }
+        func_8014E9F4(arg0, arg1, v.x, v.z, arg3, 0);
+        ang = ang + step;
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E9F4.s")
+
+void func_8014ED2C(void) {
+    s32 i;
+
+    for (i = 0; i < 40; i++) {
+        if (D_8028DCD0[i].unk88 != 0) {
+            func_8014ED9C(&D_8028DCD0[i]);
+        }
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014ED9C.s")
+
+void func_8014F38C(void) {
+    s32 i;
+    u8 *base;
+    u8 *p;
+    u8 *q;
+
+    i = 0;
+    base = D_8028DCF8;
+    q = base - 4;
+    p = base;
+    while (i < 40) {
+        func_80141720(p + 0x34);
+        func_80141720(q);
+        q += 0x90;
+        p += 0x90;
+        i++;
+    }
+}

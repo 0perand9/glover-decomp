@@ -1,5 +1,25 @@
 # The `code_8014A5C0` split at `0x8014E760`, and the two walls behind it
 
+> **STATUS: the split described in sections 1-4 was WRONG and has been
+> reverted. `code_8014A5C0.c` is one translation unit again, spanning
+> `0x8014A5C0..0x8014F3F4`, and `make verify` is byte-for-byte
+> (`270be17b3c8da9b88a7b99c2a545b0bce16837f4`).**
+>
+> **Read section 5 first.** The load-bearing fact of sections 1-2 -- that a
+> struct-member declaration of `D_8028D9C0` can only give a three-word head
+> load -- is false for an *inlined* reference, and `func_8014E9F4` /
+> `func_8014ED9C` contain inlined copies of `func_8014AB20` /
+> `func_8014AAB8`. Sections 1-4 are kept verbatim as the record of how a
+> careful, exhaustive, 62-experiment search produced a confident wrong answer:
+> every experiment varied the *spelling* and none varied the *mechanism*.
+> Where those sections say "the split was executed", read "was executed and
+> has since been undone". In particular section 4's pragma paths are void --
+> everything is back under `asm/nonmatchings/code_8014A5C0/` -- and the
+> "second, independent defect" at the end of section 2 is not a defect at all:
+> the contradiction it reports (symbolic counter addressing *and*
+> struct-shaped allocation at once) is exactly what inlining produces, and is
+> resolved in section 5.
+
 Companion to `README_func_8014B110.md`. Everything here was measured with
 `cc1-sn0001 -O2 -G0`; the probe scripts (`probe_member_vs_scalar{,2,3}.py`,
 `probe_reorg_delay_slot{,2}.py`) locate the repo from their own path and can be
@@ -36,7 +56,9 @@ more attempt before acting. I tried 62 more and **every one gave three words.**
   `-fforce-addr`, `-fno-force-mem`.
 
 The bare-scalar control reproduces the ROM's four words exactly, register for
-register. The split was executed and `make verify` is byte-for-byte.
+register. The split was executed and `make verify` was byte-for-byte -- and
+the split was still wrong. None of the 62 experiments inlined anything, so
+none of them could have found the shape the ROM actually has; see section 5.
 
 ### Why it is structural, not merely unobserved
 
@@ -221,9 +243,14 @@ dimensions; `img` inlined as `obj->unk08->unk0C`; `img` assigned before and
 after `sp->dl = ...`; `sp->dl` moved above `func_801CD3C0`; explicit
 parenthesisation of the halves.
 
-## 4. Pragma paths moved
+## 4. Pragma paths moved (VOID -- the split is reverted)
 
-`func_8014E9F4`, `func_8014ED9C` and the six `D_801065xx` data pragmas are now
+*Historical. All pragmas in `src/code_8014A5C0.c` are back under
+`asm/nonmatchings/code_8014A5C0/`, and `src/code_8014E760.c` no longer
+exists. The `ROM = vram - 0x800FF000` arithmetic below is still correct and
+still worth remembering.*
+
+`func_8014E9F4`, `func_8014ED9C` and the six `D_801065xx` data pragmas were
 `asm/nonmatchings/code_8014E760/...`. `func_8014B110`, `func_8014B8F8`,
 `func_8014C6B0` and `func_8014D66C` stay in
 `asm/nonmatchings/code_8014A5C0/...`.
@@ -301,7 +328,7 @@ experiments all tested the wrong shape -- none of them inlined anything.
   perturb the out-of-line copies, and the five byte-exact functions still
   match.
 
-### Consequence for the boundary (not acted on here)
+### Consequence for the boundary (ACTED ON: the split is reverted)
 
 The inline can only be expanded if the callee body is visible, so landing
 either candidate requires `code_8014A5C0.c` and `code_8014E760.c` to be **one
@@ -319,5 +346,8 @@ translation unit**. Three independent things now point that way:
 3. `D_8010646C` (`"oo la la\n"`) is referenced from both sides. The original
    "one string, one copy, therefore one object" inference was right.
 
-Acting on this means editing `glover.yaml` and the linker script, which is
-outside what this session was allowed to commit. Left for the driver.
+Done. `glover.yaml`'s `[0x7548, .rodata, code_8014E760]` subsegment was folded
+back into `code_8014A5C0`'s `[0x7434, 0x75F4)` run, the `[0x04F760, c, ...]`
+segment and the two per-TU `Makefile` lines were removed, `src/code_8014E760.c`
+was merged back into `src/code_8014A5C0.c` in address order, and `make verify`
+is byte-for-byte.

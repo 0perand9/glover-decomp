@@ -23,9 +23,44 @@
  * real source func_8014AB20 is a non-static `__inline` in the same TU, which
  * also emits the out-of-line copy at 0x8014AB20 (verified byte-exact).
  *
- * Remaining: 3 words, all in the kind==0||6 arm at 0x8014EAE0 -- the
- * delay-slot shape shown unreachable from admissible C in
- * README_split_code_8014A5C0.md section 2. */
+ * VERIFIED IN THE REAL TU.  The 0x8014E760 split has been reverted, and this
+ * body compiled inside src/code_8014A5C0.c -- against that file's own
+ * non-static `__inline func_8014AB20` and its shared Slot / Src * / ListB
+ * declarations, with 30 other functions ahead of it -- links at exactly the
+ * same 203/206.  Nothing here depends on being alone in a file.  The TU also
+ * carries the three declarations this body needs, all re-verified byte-exact:
+ * the six texture banks as `Src *` (func_8014E760 passes their ADDRESSES to
+ * func_8014FCF8), the fuller Slot layout, and `D_8028F958[]`.
+ *
+ * Remaining: 3 words, all in the kind==0||6 arm at 0x8014EAE0.
+ *
+ * CORRECTED DIAGNOSIS.  The branch there is a plain `bnez` (0x14A00002), not a
+ * `beql`, so annulment has nothing to do with it.  The ROM is
+ *
+ *     sb $v0,0x8D($s1)      ; p->unk8D = 5
+ *     bnez $a1, JOIN
+ *     addiu $v0,$zero,0x15  ; delay -- from the TARGET thread, dead if we fall
+ *     addiu $v0,$zero,7     ;          through, so no `j` is needed
+ *   JOIN: sb $v0,0x8D($s1)
+ *
+ * and cc1 gives instead
+ *
+ *     bnez $a1, JOIN
+ *     sb $v0,0x8D($s1)      ; delay -- from the OWN thread
+ *     j JOIN
+ *     addiu $v0,$zero,7
+ *   JOIN-1: addiu $v0,$zero,0x15
+ *   JOIN: sb $v0,0x8D($s1)
+ *
+ * i.e. one insn more, which is the entire residual (the third word is the
+ * `beqz` offset at 0x8014EAAC shifting with it).  `fill_simple_delay_slots`
+ * runs before `fill_eager_delay_slots` and takes the preceding store, and
+ * having taken it the eager fill that would have collapsed the `j` never gets
+ * the chance.  22 arm spellings have been tried, and so has the ternary
+ * `p->unk8D = (kind == 0) ? 7 : 0x15;` -- cc1 canonicalises it to the same
+ * thing.  What has NOT been excluded is a source shape in which
+ * `p->unk8D = 5` is not the insn immediately above the branch in the same
+ * basic block, which is what would deny the simple fill its candidate. */
 #include "common.h"
 
 typedef struct Src {

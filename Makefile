@@ -183,10 +183,6 @@ build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # keeps a $fp frame -- func_8014D66C's $fp is an ordinary pointer register.
 build/src/code_8014A5C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8014A5C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-# The upper object of the old code_8014A5C0 carve, split off at 0x8014E760 --
-# same flags, confirmed on both sides of the seam.
-build/src/code_8014E760.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8014E760.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet

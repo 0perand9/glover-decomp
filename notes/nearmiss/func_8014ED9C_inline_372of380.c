@@ -9,8 +9,29 @@
  *
  * `static` on the inline is a packaging artifact of this candidate file only.
  *
- * Remaining: the empty delay slot of `j func_8014F33C` at 0x8014F324, same
- * unreachable class as func_8014E9F4's arm. */
+ * VERIFIED IN THE REAL TU.  The 0x8014E760 split has been reverted, and this
+ * body compiled inside src/code_8014A5C0.c -- against that file's own
+ * non-static `__inline func_8014AAB8` and its shared declarations -- links at
+ * exactly the same 372/380.  Splitting `unk24[0x50]` into
+ * `unk24[0x48] / s32 unk6C / u8 pad70[4]`, which is what the TU's Slot needs
+ * for func_8014E9F4, leaves this score unchanged.
+ *
+ * Remaining: 8 words, and only half of them are the delay slot.
+ *
+ * (a) 0x8014F324 `j func_8014F33C` with an EMPTY delay slot.  The ROM puts
+ *     `mul.s $f0,$f22,$f0` *before* the jump and leaves the slot a nop; cc1
+ *     moves the mul into the slot, which is one insn fewer and drags the
+ *     `beqz` at 0x8014F2D4 and the `bc1f` at 0x8014F310 one off with it.
+ *     4 words in total.
+ *
+ * (b) 0x8014F0D4/D8 and 0x8014F154/58: the ROM reads `$a0`, cc1 reads `$a1`.
+ *     4 words of register allocation, NOT a delay slot.  Both clamps keep the
+ *     field's value in two hard registers -- `addu $a1,$a0,$zero` sits in the
+ *     delay slot at 0x8014F094 and we emit it -- and the ROM then uses `$a1`
+ *     in the then-arm and `$a0` in the else-arm, where cc1 coalesces both arms
+ *     onto `$a1`.  Hoisting the two fields into explicit `s32 a` / `s32 b`
+ *     locals is much worse (355/380), so the direct `p->unk84` spelling
+ *     stays. */
 #include "common.h"
 
 typedef struct Vec3f {

@@ -265,7 +265,7 @@ boundary need not carry a record: `0x8014A5C0` (run 23), `~0x80150110`
 
 ## ⚠ RESOLVED AGAINST THE CODEGEN ARGUMENT — `code_8014A5C0` is ONE object
 
-**The split described below was executed and is being reverted. Read this
+**The split described below was executed and HAS BEEN REVERTED. Read this
 first; the section after it is kept as the record of how the wrong answer was
 reached, because the reasoning was careful and still wrong.**
 
@@ -300,7 +300,11 @@ structural oracles, the missing premise is more likely than the oracles being
 wrong, and the way to find it is to ask what else could produce the observed
 RTL, not to try more spellings.
 
-## The one place two oracles genuinely disagree: `code_8014A5C0`
+## HISTORY -- the superseded argument: `code_8014A5C0`
+
+*Everything below this heading is the reasoning that produced the wrong
+boundary. It is kept verbatim, not corrected in place, because the way it
+fails is the lesson. Read the section above for the answer.*
 
 This is the most important entry in this file. Two oracles say
 `code_8014A5C0` is one object; two say it is two. **It is two**, with the
