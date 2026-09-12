@@ -1,5 +1,10 @@
 # `func_80186420` — 1027/1033, and 1033/1033 only by a forbidden means
 
+> **Renamed since this was written.** The TU was split at `0x80182090`;
+> this function now lives in `src/code_80182090.c` and its asm under
+> `asm/nonmatchings/code_80182090/`. Paths below that still say
+> `code_80181A40` are historical.
+
 `src/code_80181A40.c`, the level/object script parser. 1033 instructions,
 `-O2 -G0`. Third (and last) of the `s32 f(s16 opcode, u8 **stream, Plat *plat)`
 opcode handlers in this TU; a flat `if (arg0 == K)` chain over 21 opcodes
