@@ -202,6 +202,26 @@ typedef struct Hud {
     /* 0x08 */ u8 *unk08;
 } Hud;
 
+/* The 0x300-stride table func_801AE0CC indexes by Body.ctl->unk02.  The
+ * subs[] array is at +0x2C8 and its element size 0x1C comes from the loop's
+ * own "addiu $s0,$s0,0x1C". */
+typedef struct Sub {
+    /* 0x00 */ u8 unk00[8];
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ u8 unk0C[4];
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ u8 unk18[4];
+} Sub;
+
+typedef struct Stage {
+    /* 0x000 */ u8 unk000[0x20];
+    /* 0x020 */ s16 unk020;
+    /* 0x022 */ u8 unk022[0x2A6];
+    /* 0x2C8 */ Sub subs[2];
+} Stage;
+
 /* Only unk02C is reached from this object; the full record, its base at
  * 0x8029F978 and why it is not 0x8029F9A0 are in src/code_801AE510.c. */
 typedef struct World {
@@ -229,6 +249,7 @@ extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
 extern World D_8029F978;
+extern Stage D_802996E8[];
 extern Body *D_802900C8;
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
@@ -265,6 +286,8 @@ void func_80148D50(Vec3 *a, Vec3 *b, f32 t);
 void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
+void func_80195D50(Stage *arg0);
+void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, s32 arg3, s32 arg4);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -573,7 +596,53 @@ void func_801ADFC8(s16 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE0CC.s")
+/* THE THIRD CASE LABEL IS RECOVERED; ITS VALUE IS NOT.  gcc 2.7's
+ * balance_case_nodes only splits a case list when it holds MORE than two nodes
+ * (stmt.c, `if (i > 2)`), so a switch with just `case 0` and `case 1` emits a
+ * linear tree -- `beq x,0` then `beq x,1` -- and cannot produce the ROM's
+ * `beq x,1`, then a `x > 1` bound test, then `bne x,0` falling into case 0.
+ * That shape needs three nodes with 1 as the middle one, and the third node's
+ * body must be EMPTY, because the emitted code has no third body and the
+ * third equality test has collapsed into the default.  Both of those are
+ * facts about the source.
+ *
+ * What the codegen cannot tell you is the third label's VALUE: the root's
+ * high bound is 1 for any v > 1, so the bound test is `slti x,2` either way
+ * and the case's own test is deleted because its label is the default's.
+ * Measured: `case 2` and `case 5` both give 78/78.  2 is the smallest
+ * consistent choice, not a recovered constant.
+ *
+ * The five field references are written out rather than going through a
+ * `Sub *` local, and that is an instruction-count argument: the ROM gives each
+ * field its own lui/addu/load off a shared index register, which is what five
+ * references to five DIFFERENT members produce (five pseudos with one use
+ * each, so combine folds every %lo back into its own instruction).  A single
+ * `Sub *s = &...subs[i]` is one pseudo with five uses, no fold, one base
+ * register -- nine words shorter than the ROM. */
+void func_801AE0CC(Body *b, s16 arg1) {
+    s32 i;
+
+    switch (arg1) {
+    case 0:
+        if (D_802996E8[b->ctl->unk02].unk020 != 0x20) {
+            for (i = 0; i < 2; i++) {
+                if (D_802996E8[b->ctl->unk02].subs[i].unk08 != 0) {
+                    func_801785E0(&D_802996E8[b->ctl->unk02].subs[i],
+                                  D_802996E8[b->ctl->unk02].subs[i].unk12,
+                                  D_802996E8[b->ctl->unk02].subs[i].unk08,
+                                  D_802996E8[b->ctl->unk02].subs[i].unk14,
+                                  D_802996E8[b->ctl->unk02].subs[i].unk10);
+                }
+            }
+        }
+        break;
+    case 1:
+        func_80195D50(&D_802996E8[b->ctl->unk02]);
+        break;
+    case 2:
+        break;
+    }
+}
 
 /* The parameter really is s16 here -- the ROM sign-extends it with sll/sra
  * before the compare. Contrast func_801B5458, where an s16 parameter is
