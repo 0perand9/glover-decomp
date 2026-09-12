@@ -64,17 +64,42 @@ typedef struct UnkD4 {
     /* 0x30 */ s16 unk30;
 } UnkD4;
 
+/* UnkD8 carries a counted array of 0x24-byte elements at 0x5C and its u8
+ * count at 0x18B.  The element stride is the ROM's (the giv steps 0x24) and
+ * the three field offsets are its load displacements; the array's LENGTH is
+ * not recoverable -- anything from 2 up to 0x12F/0x24 = 5 would place the
+ * count where it is, and the codegen does not discriminate, so arr[8] here is
+ * only "enough to reach 0x17C" and is not a recovered figure. */
+typedef struct UnkD8Elem {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ u8  pad04[0x14];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ u8  pad1C[0x2];
+    /* 0x1E */ u16 flags;
+    /* 0x20 */ u8  pad20[0x4];
+} UnkD8Elem;
+
+typedef struct UnkD8 {
+    /* 0x000 */ u8 pad000[0x5C];
+    /* 0x05C */ UnkD8Elem arr[8];
+    /* 0x17C */ u8 pad17C[0xF];
+    /* 0x18B */ u8 count;
+} UnkD8;
+
 typedef struct Unk300 {
     /* 0x000 */ u8  pad000[0x20];
     /* 0x020 */ s16 unk020;
-    /* 0x022 */ u8  pad022[0x9A];
+    /* 0x022 */ u8  pad022[0x16];
+    /* 0x038 */ f32 unk038;
+    /* 0x03C */ u8  pad03C[0x80];
     /* 0x0BC */ f32 unkBC;
     /* 0x0C0 */ f32 unkC0;
     /* 0x0C4 */ f32 unkC4;
     /* 0x0C8 */ u8  pad0C8[0x8];
     /* 0x0D0 */ UnkD0 *unkD0;
     /* 0x0D4 */ UnkD4 *unkD4;
-    /* 0x0D8 */ u8  pad0D8[0x54];
+    /* 0x0D8 */ UnkD8 *unkD8;
+    /* 0x0DC */ u8  pad0DC[0x50];
     /* 0x12C */ s32 unk12C;
     /* 0x130 */ u8  pad130[0xA0];
     /* 0x1D0 */ u8  unk1D0[0x7E];
@@ -320,7 +345,45 @@ void func_801964B0(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019655C.s")
+/* TWO locals, not one, and that is forced by cross-jumping.  The three arms
+ * end in the same three-instruction tail (c.lt.s / bc1tl / mov.s), so if all
+ * three write one variable jump.c's do_cross_jump merges all three tails into
+ * a single compare site -- 40 instructions against the ROM's 45.  The ROM
+ * merges only the first two and keeps a third compare whose value sits in $f2
+ * instead of $f0, which is a different pseudo, so the else arm's value was a
+ * different variable in the original.  Three block-scoped variables merge
+ * nothing and give three sites; this pair is the only shape that gives two.
+ *
+ * There is NO redundant "count > 0" guard here, unlike func_8019149C above:
+ * the ROM has a single `blez`, which is the for's own guard on a u8 promoted
+ * to int.  Adding the guard costs an extra `beqz` (measured). */
+f32 func_8019655C(Unk300 *o) {
+    f32 best;
+    f32 v;
+    f32 w;
+    s32 i;
+
+    best = 0.0f;
+    for (i = 0; i < o->unkD8->count; i++) {
+        if (o->unkD8->arr[i].flags & 0x20) {
+            v = o->unkD8->arr[i].unk18;
+            if (best < v) {
+                best = v;
+            }
+        } else if (o->unkD8->arr[i].flags & 0x10) {
+            v = o->unk038 - o->unkD8->arr[i].unk00 + o->unkD8->arr[i].unk18;
+            if (best < v) {
+                best = v;
+            }
+        } else {
+            w = o->unkD8->arr[i].unk18 - o->unkD8->arr[i].unk00;
+            if (best < w) {
+                best = w;
+            }
+        }
+    }
+    return best;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80196610.s")
 
