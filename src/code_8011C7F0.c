@@ -124,6 +124,33 @@ extern s32 D_80297BEC;
  * there is no u8 alias to invent. */
 extern s8 D_801E7533;
 
+/* The six-entry high-score table. The layout comes from the DATA, not from
+ * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
+ * a descending score followed by three initials and a NUL at +4, and the
+ * backup copy at D_801EAA14 is memcpy'd as 0x30 bytes in the already-matching
+ * src/code_80139D70.c -- 6 * 8 = 0x30 exactly. src/code_80139D70.c and
+ * src/code_80132940.c declare the same symbol `extern u8 D_801EA9E4[]`, which
+ * is not a contradiction: they only hand it to memcpy and osEepromLongRead as
+ * a byte blob, where both spellings are identical. */
+typedef struct HiScore {
+    /* 0x00 */ s32  score;
+    /* 0x04 */ char name[4];
+} HiScore; /* 0x08 */
+
+extern HiScore D_801EA9E4[];
+
+/* The entered initials. src/code_80139D70.c declares this as a bare
+ * `extern u8 D_801FA9A8` because it only stores one byte into it, which at
+ * offset 0 assembles identically; this object passes its ADDRESS, so the
+ * array spelling is the one that reconciles both. */
+extern u8 D_801FA9A8[];
+
+/* The prototype src/code_8014F510.c already established. */
+extern s32 sprintf(void *buf, void *fmt, ...);
+
+void func_80132B5C(void);
+void func_80132DA8(void);
+
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
 void func_8014A9D8(void);
@@ -315,7 +342,53 @@ void func_80122D68(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801246AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80124F2C.s")
+/* Maps a level index onto its world. The parameter is s8, which is what
+ * produces the ROM's two different extensions of $a0: fold's
+ * build_range_check rewrites each two-sided `level >= lo && level <= hi` into
+ * `(unsigned char)(level - lo) <= hi - lo`, giving `addiu -lo / andi 0xFF /
+ * sltiu n+1`, while the equality tests need the QImode subreg widened, which
+ * is the one-off `sll 24 / sra 24` cse'd into $a1 for the whole body.
+ *
+ * The ranges have to be written two-sided. A one-sided `level < 10` makes
+ * build_range_check emit a signed `slti` against 9; the ROM's
+ * `andi 0xFF / sltiu 0xA` is only reachable with the `>= 0` bound present, so
+ * the low bound was in the original.
+ *
+ * `level == 0x2D` is a separate `if` rather than a third arm of the first
+ * chain: folded in, cc1 emits `beq $a1,$v0` straight to the epilogue with the
+ * zero in the delay slot, one word shorter than the ROM's
+ * `bne $a1,$v0` + `j`, which is the jump-if-false shape of a standalone `if`.
+ *
+ * The tail is a ternary, not two returns: `xori 1 / negu / andi 7 / ori 6` is
+ * cc1's branchless COND_EXPR expansion for two constants differing in one low
+ * bit, and the `if` form emits a branch instead. */
+s32 func_80124F2C(s8 level) {
+    if ((level >= 0 && level <= 9) || level == 0x2C) {
+        return 0;
+    }
+    if (level == 0x2D) {
+        return 0;
+    }
+    if (level >= 10 && level <= 14) {
+        return 1;
+    }
+    if (level >= 15 && level <= 19) {
+        return 2;
+    }
+    if (level >= 20 && level <= 24) {
+        return 3;
+    }
+    if (level >= 25 && level <= 29) {
+        return 4;
+    }
+    if (level >= 30 && level <= 34) {
+        return 5;
+    }
+    if (level == 0x2A) {
+        return D_801E7533;
+    }
+    return (level < 0x2E) ? 6 : 7;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80124FF8.s")
 
@@ -363,7 +436,22 @@ s32 func_80128D34(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128DF8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128F0C.s")
+/* The single result variable is required, not cosmetic: the ROM initialises
+ * $a1 with `addu $a1,$zero,$zero` in the first branch's delay slot and
+ * returns it with `addu $v0,$a1,$zero`. Spelled with `return 1` / `return 0`
+ * the same logic scores 18/26 -- it puts the constant in $v0 at each exit and
+ * emits `bnez` with a bare nop where the ROM has `bnel`. The six constants
+ * are far enough apart that fold's build_range_check finds nothing to merge,
+ * which is why one `||` chain survives here as six separate compares. */
+s32 func_80128F0C(void) {
+    s32 ret = 0;
+
+    if (D_801E7531 == 0xE || D_801E7531 == 0x13 || D_801E7531 == 0x18 ||
+        D_801E7531 == 0x1D || D_801E7531 == 0x22 || D_801E7531 == 0x29) {
+        ret = 1;
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128F74.s")
 
@@ -371,7 +459,42 @@ s32 func_80128D34(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A738.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A77C.s")
+/* Inserts a run into the high-score table. Three things are read off the ROM
+ * rather than chosen:
+ *
+ * The struct assignment in the shift loop is `lw 0 / lw 4 / sw 0 / sw 4` with
+ * both pointers stepping -8, which a byte-blob spelling cannot produce.
+ *
+ * `rank`'s sentinel is 7 and the guard is `<`, not `!=`: the ROM has
+ * `slti $v0,$t1,0x7`, where a `!=` test would load 7 into a register and
+ * `bne`. The shift loop starts at 5, not 6 -- $t0 is base+0x28 and $a3 is
+ * base+0x20 -- so the sixth record is the one discarded, and the `rank < 5`
+ * test is cc1's rotation of the loop's own first `i > rank`, not a source
+ * condition.
+ *
+ * `i` is reused for both loops: the ROM puts the search counter and the shift
+ * counter in the same $a2. A separate second counter changes the allocation. */
+void func_8012A77C(s32 score) {
+    s32 i;
+    s32 rank = 7;
+
+    for (i = 0; i < 6; i++) {
+        if (score >= D_801EA9E4[i].score) {
+            rank = i;
+            break;
+        }
+    }
+
+    if (rank < 7) {
+        for (i = 5; i > rank; i--) {
+            D_801EA9E4[i] = D_801EA9E4[i - 1];
+        }
+        D_801EA9E4[rank].score = score;
+        sprintf(D_801EA9E4[rank].name, D_801FA9A8);
+        func_80132B5C();
+        func_80132DA8();
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A850.s")
 
