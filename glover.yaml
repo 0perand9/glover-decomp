@@ -864,7 +864,41 @@ segments:
       # $s0-$s5 and held across the indirect call to the source filter, and
       # delay slots carry real work.
       - [0xCC060, c, libaudio/save]
-      - [0xCC188, asm, main1f2]
+      - [0xCC188, asm, pad_801CB188]
+      # libaudio's sl.c: the library's open/close pair plus its two list
+      # primitives, vram 0x801CB190-0x801CB23C (ROM 0xCC190-0xCC23C), four
+      # functions.
+      # Boundaries: both seams are real pads -- 8 bytes ending at 0x801CB190
+      # below (save.c is under it) and 4 bytes at 0x801CB23C above. All three
+      # interior function starts (0x801CB1BC, 0x801CB1EC, 0x801CB20C) are at
+      # non-16-aligned addresses, so each is certainly interior and the four
+      # are certainly one object.
+      # Names come from the call graph, not from a string: 0x801CB190 is the
+      # only writer of the library global at 0x801F46D0 and the only caller of
+      # alSynNew, 0x801CB1BC is the only caller of alSynDelete and the only
+      # place that clears that global, and the two list primitives are what
+      # synthesizer.c's free-list handling calls. alGlobals' storage is left to
+      # the data splat -- the reference's sl.c defines it, but a zero-init
+      # global lands in .bss and that segment is not carved, so ownership of
+      # the word is not decided here.
+      - [0xCC190, c, libaudio/sl]
+      - [0xCC23C, asm, pad_801CB23C]
+      # libaudio's heapinit.c: alHeapInit alone, vram 0x801CB240-0x801CB274
+      # (ROM 0xCC240-0xCC274). Both seams are real pads -- 4 bytes below and 12
+      # above -- so this one function is provably the whole object, which is
+      # also how the reference decompilations lay the heap out.
+      - [0xCC240, c, libaudio/heapinit]
+      - [0xCC274, asm, pad_801CB274]
+      # libaudio's heapalloc.c: alHeapDBAlloc alone, vram 0x801CB280-0x801CB2C8
+      # (ROM 0xCC280-0xCC2C8). Both seams are real pads -- 12 bytes below and 8
+      # above (src/copy.c sits over it).
+      # The body says something about Glover's build: the first two arguments
+      # (file, line) are never touched, hp->count is never bumped and no
+      # per-block header is reserved, so libaudio was compiled with _DEBUG OFF
+      # even though it was compiled with asserts ON. Those are separate
+      # switches, and this is the object that shows it most plainly.
+      - [0xCC280, c, libaudio/heapalloc]
+      - [0xCC2C8, asm, pad_801CB2C8]
       # First function decompiled to C. Carved out of the monolithic asm so it
       # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
       # 0x801CB2D0, 13 instructions.

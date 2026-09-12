@@ -342,6 +342,10 @@ typedef struct {
 
 extern ALGlobals *alGlobals;
 
+/* sl.c -- the library's open/close pair, at 0x801CB190 and 0x801CB1BC. */
+extern void alInit(ALGlobals *g, ALSynConfig *c);
+extern void alClose(ALGlobals *glob);
+
 /* env.c */
 extern void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp);
 extern Acmd *alEnvmixerPull(void *filter, s16 *outp, s32 outCount,

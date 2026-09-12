@@ -46,6 +46,15 @@ typedef struct {
     /* 0x0C */ s32  count;
 } ALHeap;
 
+/* The library aligns every allocation to a cache line. The constant is read
+ * off both halves of the heap: alHeapInit masks its base with "andi 0xF" and
+ * compares the shortfall against an "addiu $v0, $zero, 0x10", and
+ * alHeapDBAlloc rounds its byte count with "+0xF" then "and" against an
+ * "addiu $a0, $zero, -0x10". */
+#define AL_CACHE_ALIGN 15
+
+extern void alHeapInit(ALHeap *hp, u8 *base, s32 len);
+
 /* alHeapDBAlloc carries the caller's file and line so a debug build can report
  * a leak; alSynNew passes 0 for both, i.e. the library was built without
  * _DEBUG even though it *was* built without NDEBUG (the asserts are real).

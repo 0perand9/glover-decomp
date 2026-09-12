@@ -351,7 +351,10 @@ build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
 SDK_LIBAUDIO_TUS := \
 	src/libaudio/auxbus.c \
 	src/libaudio/filter.c \
-	src/libaudio/mainbus.c
+	src/libaudio/heapalloc.c \
+	src/libaudio/heapinit.c \
+	src/libaudio/mainbus.c \
+	src/libaudio/sl.c
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
