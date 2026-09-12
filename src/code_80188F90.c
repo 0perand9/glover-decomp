@@ -77,6 +77,27 @@ typedef struct Req {
     /* 0x24 */ f32 unk24;
 } Req;
 
+typedef struct Gfx {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Gfx;
+
+/* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
+ * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
+ * member is what the ROM's schedule requires -- a struct reference conflicts
+ * with the display-list stores made through a Gfx *, so the load cannot float
+ * above them the way a bare scalar's would. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+typedef struct Unk80154300 Unk80154300;
+
 extern List D_802988C8;
 extern List D_802991A8;
 
@@ -86,11 +107,17 @@ extern s16 D_801EC7DA;
 
 extern u8 D_8025D578[];
 
+extern Gfx *D_80202240;
+extern Fog D_801ED400;
+extern Unk80154300 *D_802988BC;
+
 extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
 
 extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern void func_80154300(Unk80154300 *arg0);
+extern void func_8018A050(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
 extern void func_80139D70(s32 arg0);
 
 f32 sqrtf(f32 x);
@@ -305,7 +332,37 @@ void func_80189BE8(Group *g, s32 id, f32 du, f32 dv) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189C9C.s")
+/* Emit the deferred effect requests. The whole display-list preamble is issued
+ * once, on the first live slot found, which is what the `started` flag is for;
+ * each live slot then ages by one frame. */
+void func_80189C9C(void) {
+    s32 i;
+    s32 started;
+
+    started = 0;
+    for (i = 0; i < 50; i++) {
+        if (D_802989D0[i].unk1C != 0) {
+            if (started == 0) {
+                { Gfx *g = D_80202240; g->w0 = 0xB6000000; g->w1 = 0x00020000; D_80202240 = g + 1; }
+                if (D_801ED400.enable != 0) {
+                    { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC8104B50; }
+                    { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+                } else {
+                    { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00504B50; }
+                    { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+                }
+                func_80154300(D_802988BC);
+                started = 1;
+            }
+            func_8018A050(&D_802989D0[i].pos, &D_802989D0[i].dir,
+                          D_802989D0[i].unk18, D_802989D0[i].unk19,
+                          D_802989D0[i].unk1A, D_802989D0[i].unk1B,
+                          D_802989D0[i].unk1E, D_802989D0[i].unk20,
+                          D_802989D0[i].unk24);
+            D_802989D0[i].unk1C--;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189E78.s")
 
