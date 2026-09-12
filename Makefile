@@ -93,8 +93,19 @@ FIXUPFLAGS :=
 AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
              linker_scripts/undefined_funcs_auto.txt \
              linker_scripts/hardcoded_syms.txt
+
+# -G 0 matches the -G 0 every object is compiled and assembled with. ld's own
+# default is -G 8, and the MIPS backend uses that threshold to move any COMMON
+# symbol of 8 bytes or fewer into a synthetic .scommon input section, which is
+# laid out ahead of the object's COMMON block. That splits an object's commons
+# into two runs in the wrong order: io/siacs.c's four-byte message buffer would
+# land in .scommon and its 0x18 queue in COMMON, and under SUBALIGN(1) the
+# queue would then sit four bytes past the buffer instead of sixteen. With
+# -G 0 nothing is small and each object's commons form one run. No .sdata,
+# .sbss or $gp-relative data exists in this ROM, so the flag changes nothing
+# else -- verified byte-identical with it and no other change.
 LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
-           --no-check-sections --accept-unknown-input-arch \
+           -G 0 --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
 # NOTE: the splat-generated linker script refers to objects as <path>.s.o and

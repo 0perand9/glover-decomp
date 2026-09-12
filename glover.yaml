@@ -71,6 +71,17 @@ segments:
     # assembler marks that section 8-byte aligned while it must land on the
     # non-aligned address 0x801D41CC to match.
     subalign: 1
+    # Emit each object's .bss input statement as "<obj>(.bss COMMON .scommon)"
+    # instead of "<obj>(.bss)". A global tentative definition (`OSPiHandle
+    # CartRomHandle;`) compiles to `.comm`, and a common lives in no input
+    # section, so without this ld has nowhere in .main_bss to put it and drops
+    # the whole image's commons into one ORPHAN section immediately after
+    # .main_bss -- at an address the instruction stream contradicts. Naming
+    # COMMON inside each object's own statement gives every object's commons
+    # their own slot in the .bss chain, which is what the original linker did.
+    # A bare `*(COMMON)` at the end of .main_bss is NOT equivalent and does not
+    # work; see notes/IO_REST_NOTES.md.
+    bss_contains_common: True
     subsegments:
       - [0x1040, rodata, main_rdata]
       # This file's read-only data: three switch jump tables interleaved with the
