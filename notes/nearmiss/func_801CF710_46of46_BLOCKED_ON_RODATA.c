@@ -1,7 +1,7 @@
 /* si/sirawdma.c -- __osSiRawStartDma, vram 0x801CF710-0x801CF7C8.
  *
  * 46/46, measured with AS_OPT=-O2:
- *   AS_OPT=-O2 bash tools/try_match.sh <this file> func_801CF710 '-O2 -G0'
+ *   AS_OPT=-O2 bash tools/try_match.sh <this file> __osSiRawStartDma '-O2 -G0'
  *   -> 46/46 words match   *** FULL MATCH (modulo relocs) ***
  *
  * This is NOT a codegen near-miss. The function is byte-exact. It is held
@@ -49,12 +49,12 @@ extern void __assert(const char *, const char *, s32);
 
 /* __osSiDeviceBusy, at vram 0x801CF4A0 -- its own object, as everything in
  * this library is. */
-extern s32 func_801CF4A0(void);
+extern s32 __osSiDeviceBusy(void);
 
 /* osWritebackDCache, osVirtualToPhysical, osInvalDCache. */
-extern void func_801C6470(void *, u32);
-extern u32 func_801C7D90(void *);
-extern void func_801C62C0(void *, u32);
+extern void osWritebackDCache(void *, u32);
+extern u32 osVirtualToPhysical(void *);
+extern void osInvalDCache(void *, u32);
 
 #define assert(EX) ((EX) ? (void)0 : __assert("EX", __FILE__, __LINE__))
 
@@ -65,17 +65,17 @@ extern void func_801C62C0(void *, u32);
 #define SI_PIF_ADDR_WR64B_REG 0x04800010
 #define PIF_RAM_START         0x1FC007C0
 
-s32 func_801CF710(s32 direction, void *dramAddr) {
+s32 __osSiRawStartDma(s32 direction, void *dramAddr) {
 #line 55 "sirawdma.c"
     assert(((u32)dramAddr & 0x3) == 0);
 
-    if (func_801CF4A0()) {
+    if (__osSiDeviceBusy()) {
         return -1;
     }
     if (direction == 1) {
-        func_801C6470(dramAddr, 64);
+        osWritebackDCache(dramAddr, 64);
     }
-    IO_WRITE(SI_DRAM_ADDR_REG, func_801C7D90(dramAddr));
+    IO_WRITE(SI_DRAM_ADDR_REG, osVirtualToPhysical(dramAddr));
     /* Which way round the test goes is read off the ROM: the fall-through arm
      * of the "bnel $s1, $zero" ORs in 4, so direction == 0 selects
      * SI_PIF_ADDR_RD64B. */
@@ -85,7 +85,7 @@ s32 func_801CF710(s32 direction, void *dramAddr) {
         IO_WRITE(SI_PIF_ADDR_WR64B_REG, PIF_RAM_START);
     }
     if (direction == 0) {
-        func_801C62C0(dramAddr, 64);
+        osInvalDCache(dramAddr, 64);
     }
     return 0;
 }

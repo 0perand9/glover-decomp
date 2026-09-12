@@ -206,3 +206,4 @@ __osSiRawWriteIo = 0x801CF4C0; // libultra si/sirawwrite.c, confirmed against li
 osVirtualToPhysical = 0x801C7D90; // libultra os/virtualtophysical.c -- KSEG0/KSEG1 masks then __osProbeTLB
 __osSpDeviceBusy = 0x801CE730; // libultra, its own object -- SP_STATUS_REG & DMA_BUSY|DMA_FULL|IO_FULL
 __osSpRawStartDma = 0x801CE790; // libultra sp/sprawdma.c, confirmed against libreultra
+__osSiRawStartDma = 0x801CF710; // libultra si/sirawdma.c, confirmed against libreultra
