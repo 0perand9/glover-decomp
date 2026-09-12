@@ -670,6 +670,43 @@ callee names before writing anything.
 Ten words of `func_80143AFC` were a lost argument whose correct prototype was
 already written down in a different source file.
 
+### ⚠ The sched1 model is UNRESOLVED — three incompatible statements in this file
+
+Three agents have described gcc 2.7's `sched1` three different ways this
+session, and **two closed functions were retired using the first one**. Do not
+rely on any of them without checking `sched.c` yourself; if you settle it,
+correct this section and re-test the two functions below.
+
+1. *(used to close `func_80142A10`)* priority is the longest dependency path to
+   the **end** of the block, so a load feeding nearby stores outranks a load
+   whose value is only used after the block.
+2. *(from `func_80143AFC`)* sched1 runs **backwards**; `priority()` is depth
+   **from the block start** with `cost - 1`, so unit-latency insns all get
+   priority 1 and do not move; ties go to `INSN_LUID`.
+3. *(from `func_801CB5DC`)* `priority()` walks `LOG_LINKS`, measuring the
+   longest path from the block **start**; `rank_for_schedule` breaks a tie with
+   `INSN_LUID(y) - INSN_LUID(x)`, a stable descending sort, so the scheduler
+   **preserves generation order and offers no freedom**.
+
+(2) and (3) agree with each other and contradict (1). But (3) as stated cannot
+be complete, because a measured experiment on `func_80142A10` contradicts it:
+with the two statements swapped, the pre-sched RTL order is `f22, f20, f0` and
+the **emitted** order is `f0, f22, f20`. sched1 demonstrably reordered against
+generation order there. The likely reconciliation is the **dependence-class
+test** in `rank_for_schedule`, which runs *between* the priority compare and
+the LUID tie-break and prefers an insn independent of the last scheduled one —
+so "preserves generation order" holds only when the class test ties too. That
+is a hypothesis, not a result.
+
+**Consequences if (2)/(3) are right and (1) is wrong:**
+
+- `func_80142A10` (412/415, closed) was retired on (1). Its closure may still
+  stand via the class test, but the stated reason would be wrong.
+- `func_801857D4` (754/787, closed) was retired on the older reading too.
+- Every "intractable scheduler tie" verdict in this file is suspect.
+  `func_801CB5DC` was called a sched1 tie-break and then **matched 108/108**
+  once someone checked — the tie was a generation-order difference all along.
+
 ### More expression-level levers
 
 **`abs()` always costs a copy, so the ROM's in-place negate is explicit
