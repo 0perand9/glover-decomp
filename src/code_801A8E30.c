@@ -125,13 +125,31 @@ typedef struct Kind {
     /* 0x04 */ u8 unk04[0xBC];
 } Kind;
 
-/* The block whose base address func_801AAC30 keeps in one register. */
+/* The block whose base address func_801AAC30 keeps in one register.  Its
+ * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
+ * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
+ * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0. */
 typedef struct Blk {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ u8 unk04[8];
-    /* 0x0C */ u8 unk0C[0x24];
-    /* 0x30 */ u8 unk30[0x24];
+    /* 0x000 */ u32 flags;
+    /* 0x004 */ u8 unk004[8];
+    /* 0x00C */ u8 unk00C[0x24];
+    /* 0x030 */ u8 unk030[0x18];
+    /* 0x048 */ f32 unk048;
+    /* 0x04C */ u8 unk04C[0x58];
+    /* 0x0A4 */ void *unk0A4;
+    /* 0x0A8 */ u8 unk0A8[4];
+    /* 0x0AC */ void *unk0AC;
+    /* 0x0B0 */ u8 *unk0B0;
 } Blk;
+
+/* Not two bare pointers: func_801B13CC reads and writes unk00 and the ROM
+ * materialises the address into a register, which a bare scalar never does.
+ * See the note in src/code_801AE510.c. */
+typedef struct Hud {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ u8 unk04[4];
+    /* 0x08 */ u8 *unk08;
+} Hud;
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 typedef struct NodeJ {
@@ -151,8 +169,7 @@ extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
 extern Obj *D_802900C8;
-extern u8 *D_8028FAC8;
-extern u8 *D_8028FAD0;
+extern Hud D_8028FAC8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
@@ -282,8 +299,8 @@ void func_801AAC30(Obj *o) {
     if (D_802900C8 == o) {
         func_80173F6C(1);
         b = &D_80290300;
-        D_8028FAC8 = b->unk0C;
-        D_8028FAD0 = b->unk30;
+        D_8028FAC8.unk00 = b->unk00C;
+        D_8028FAC8.unk08 = b->unk030;
         b->flags = b->flags & ~0x4000;
         func_801743A8(2, 1);
     }

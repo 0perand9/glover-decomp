@@ -111,13 +111,69 @@ typedef struct Slot {
  * instruction of func_801B1344; as a member of the object the 12-byte copy
  * writes into, it lands where the ROM has it, immediately after that copy, and
  * the whole function falls into place. */
+typedef struct Face {
+    /* 0x00 */ u8 unk00[0xD];
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ u8 unk0E;
+} Face;
+
 typedef struct World {
     /* 0x000 */ u32 flags;
-    /* 0x004 */ u8 unk004[0x2C];
+    /* 0x004 */ s32 unk004;
+    /* 0x008 */ u8 unk008[4];
+    /* 0x00C */ Vec3 unk00C;
+    /* 0x018 */ u8 unk018[0x18];
     /* 0x030 */ Vec3 unk030;
-    /* 0x03C */ u8 unk03C[0x6C];
+    /* 0x03C */ u8 unk03C[0x48];
+    /* 0x084 */ Vec3 unk084;
+    /* 0x090 */ f32 unk090;
+    /* 0x094 */ u8 unk094[0x10];
+    /* 0x0A4 */ Face *unk0A4;
     /* 0x0A8 */ Slot *unk0A8;
 } World;
+
+/* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
+ * signs rather than adjacency.  func_801AAC30 in code_801A8E30.c reaches
+ * 0x8029030C and 0x80290330 as +0xC and +0x30 off a register holding
+ * 0x80290300; func_801B13CC here reaches the same two addresses as -0xA4 and
+ * -0x80 off a register holding 0x802903B0.  Only one object spans both. */
+typedef struct Blk {
+    /* 0x000 */ u32 flags;
+    /* 0x004 */ u8 unk004[8];
+    /* 0x00C */ u8 unk00C[0x24];
+    /* 0x030 */ u8 unk030[0x18];
+    /* 0x048 */ f32 unk048;
+    /* 0x04C */ u8 unk04C[0x58];
+    /* 0x0A4 */ Face *unk0A4;
+    /* 0x0A8 */ u8 unk0A8[4];
+    /* 0x0AC */ struct Mode *unk0AC;
+    /* 0x0B0 */ u8 *unk0B0;
+} Blk;
+
+/* Both of these are objects rather than bare scalars, and func_801B13CC
+ * settles it by instruction count: it reads and writes each one, and the ROM
+ * materialises the address into a register (`la` then 0($r)), which
+ * MATCHING_GUIDE.md's table says a bare scalar never does -- a bare scalar
+ * emits lui/lw for the read and lui/sw for the write every time.  For the
+ * Timers case the difference is not even cosmetic: with the address in a
+ * register the `D_8029F5C4.unk04 = 0` store is ONE instruction, so reorg can
+ * annul it into the ROM's `bgtzl` delay slot; as a bare scalar it is two, the
+ * slot cannot be filled, and the function comes out a word long. */
+typedef struct Hud {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ u8 unk04[4];
+    /* 0x08 */ u8 *unk08;
+} Hud;
+
+typedef struct Timers {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s8 unk04;
+} Timers;
+
+typedef struct Grid {
+    /* 0x00 */ u8 unk00[0x1C];
+    /* 0x1C */ u8 *cells;
+} Grid;
 
 typedef struct Mode {
     /* 0x00 */ u8 unk00[4];
@@ -146,14 +202,34 @@ extern u8 D_8029030C[];
 extern Vec3 D_801ED3C4;
 extern Party D_8029F46C;
 extern World D_8029F9A0;
-extern Mode *D_802903AC;
+extern Blk D_80290300;
+extern Hud D_8028FAC8;
+extern Timers D_8029F5C4;
+extern Grid *D_8029F440[];
+extern Vec3 D_801ED3E0;
+extern s16 D_801F1A98[];
 extern s32 D_801EFCFC;
 extern s32 D_802901B0;
+extern s32 D_8029F468;
+extern s16 D_802900DC;
+extern s16 D_8028FBD8;
+extern u8 D_8028FBFB;
+extern void *D_802900C8;
+extern f32 D_8028FBCC;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
 extern f32 D_8010B8B4;
+extern f32 D_8010BAA8;
 
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
+s32 func_8015C4C8(void);
+void func_80167604(s32 arg0);
+void func_80175388(u8 *arg0, f32 arg1);
+void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+void func_8018C700(s16 arg0, s32 arg1);
+void func_801963AC(void);
+void func_801964B0(void);
+void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
 
@@ -165,7 +241,25 @@ void func_801B1B4C(u8 *arg0, OutQ *arg1);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B0DDC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B101C.s")
+/* arg0 is s32, not s16: the ROM stores $a0 straight into the s16 at
+ * D_802900DC and into the s32 at D_8029F468 with no sign extension between
+ * them, and an s16 parameter assigned to an s32 costs the sll/sra pair. */
+void func_801B101C(s32 arg0) {
+    D_802900DC = arg0;
+    D_8029F468 = arg0;
+    if (func_8015C4C8() == 1) {
+        D_8028FBD8 = 10;
+        func_80167604(9);
+        D_80290300.flags = D_80290300.flags & ~0x40;
+    }
+    D_8029F9A0.unk004 = 0;
+    if (D_8029F46C.unk00 != 0) {
+        func_801963AC();
+    }
+    if (D_802900C8 != NULL) {
+        func_801964B0();
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B10B8.s")
 
@@ -178,7 +272,22 @@ void func_801B1344(s16 arg0) {
     D_8029F9A0.flags = D_8029F9A0.flags | D_8029F9A0.unk0A8->unk44;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B13CC.s")
+void func_801B13CC(void) {
+    D_80290300.unk0A4->unk0D = 0xFF;
+    D_80290300.unk0A4->unk0E = 30;
+    D_8029F9A0.unk0A4->unk0D = 0xFF;
+    D_8029F9A0.unk0A4->unk0E = 30;
+    func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
+    D_8028FBFB = 7;
+    if (D_8028FAC8.unk00 == (u8 *)&D_8029F9A0.unk00C) {
+        D_8028FAC8.unk00 = D_80290300.unk00C;
+        D_8028FAC8.unk08 = D_80290300.unk030;
+    }
+    D_80290300.unk048 = D_8028FBCC;
+    if (D_8029F5C4.unk04 > 0) {
+        D_8029F5C4.unk04 = 0;
+    }
+}
 
 /* Blocked on rodata ownership: the switch here is dense enough that cc1 emits
  * a jump table, jtbl_8010B880, which lives inside this object's own rcsid run
@@ -231,7 +340,7 @@ s32 func_801B2AF0(void) {
 
     ret = 0;
     if (D_801EFCFC == 0) {
-        t = D_802903AC->unk04;
+        t = D_80290300.unk0AC->unk04;
         if (t == 3 || t == 5 || t == 14 || t == 15) {
             ret = 1;
         }
@@ -266,13 +375,49 @@ void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B362C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B392C.s")
+/* The clamp is a ternary INSIDE the assignment, not "if (v >= 16) v = 15;"
+ * before it.  The ROM fills the clamp branch's delay slot with the third
+ * access's address computation (addu $a2,$v1,$a3), which means that
+ * computation is in the block ahead of the branch.  A separate if-statement
+ * splits the block, leaves the address computation behind the merge label,
+ * and reorg annuls the "v = 15" into a beql instead: 17/44 flat, 24/44 LCS.
+ * With the ternary the target address is expanded before the COND_EXPR and
+ * the whole function matches. */
+void func_801B392C(s32 arg0) {
+    s32 j;
+    s32 i;
+
+    for (j = 0; j < 16; j++) {
+        for (i = 0; i < 16; i++) {
+            s32 k = i * 16 + j;
+            s32 v;
+
+            D_8029F440[arg0]->cells[k] = D_8029F440[arg0]->cells[k] & 0xF;
+            v = (D_8029F440[D_8029F46C.mode]->cells[k] & 0xF) + 1;
+            D_8029F440[arg0]->cells[k] =
+                D_8029F440[arg0]->cells[k] + ((v < 16 ? v : 15) << 4);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B39DC.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3BB8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3CA8.s")
+/* The two Timers stores being members of one object is what puts the
+ * D_8029F5C4.unk00 store into the two idle cycles of the mode load's latency,
+ * where the ROM has it.  As two separate globals they do not conflict, sched1
+ * sinks the store past the table load, and seven source orderings all come
+ * out 40/46.  The merge was forced independently by func_801B13CC. */
+void func_801B3CA8(void) {
+    func_80178134(0xB0, &D_8029F9A0.unk00C, 100, 128);
+    D_8029F5C4.unk00 = 0;
+    func_8018C700(D_801F1A98[D_8029F46C.mode], -1);
+    D_8029F9A0.unk084 = D_801ED3E0;
+    D_8029F5C4.unk04 = -20;
+    D_8029F9A0.unk090 = D_8010BAA8;
+    func_801B7764(&D_8029F9A0.unk00C, 5, 0x13);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3D60.s")
 
