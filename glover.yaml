@@ -205,13 +205,17 @@ segments:
       # lets cosf.c own its pool exactly -- cc1 emits 88 bytes and 88 bytes is
       # what the subsegment is.
       - [0xD210, .rodata, libultra/gu/cosf]
-      # 0xD268..0xD2D0: cosf.c's trailing alignment, then gu/libm_vals.s
+      # 0xD268..0xD280: cosf.c's trailing alignment, then gu/libm_vals.s
       # (__libm_qnan_f at 0xD270, 4 bytes on its own 16-byte boundary with 12
       # of padding after -- a text-less object, which is why it has a rodata
-      # run and no .text), then gu/lookat.c's two constants at 0xD280/0xD288
-      # and gu/lookathil.c's six at 0xD2A0. Those last two objects are not
-      # carved yet.
+      # run and no .text).
       - [0xD268, rodata, main_rdata2c2gu1]
+      # gu/lookat.c: 0xD280..0xD2A0, 32 bytes. -1.0 and 1.0 as doubles, once
+      # for each of the two functions. The first reciprocal square root is
+      # negated and the other two are not, which is why -1.0 appears at all.
+      - [0xD280, .rodata, libultra/gu/lookat]
+      # 0xD2A0..0xD2D0: gu/lookathil.c's six doubles. Not carved yet.
+      - [0xD2A0, rodata, main_rdata2c2gu1b]
       # gu/perspective.c: 0xD2D0..0xD310, 64 bytes. The same four doubles
       # twice -- 3.1415926/180.0, 2.0, 131072.0 and 2147483648.0 -- because
       # the assembler pooled each li.d where it met it and cc1 pools per
@@ -541,13 +545,15 @@ segments:
       - [0x0C5030, asm, libultra/gu/sqrtf]
       - [0x0C5038, asm, pad_801C4038]
       - [0x0C5040, c, libultra/gu/cosf]
-      # gu/lookat.c (0x801C4190, guLookAtF + guLookAt, seam between them
-      # flush) and gu/lookathil.c (0x801C48A0, guLookAtHiliteF +
-      # guLookAtHilite). Not carved: both are large and neither is matched
-      # yet. lookathil.c's lower seam is the 12-byte pad at 0x801C4894 and
-      # mtxutil.c's is the 8-byte pad at 0x801C52F8, so this asm run is
-      # bounded by proofs at both ends.
-      - [0x0C5190, asm, main1f0a]
+      - [0x0C5190, c, libultra/gu/lookat]
+      - [0x0C5894, asm, pad_801C4894]
+      # gu/lookathil.c: guLookAtHiliteF (0x801C48A0) and guLookAtHilite
+      # (0x801C5224), no pad between them. Not carved as C: 609 instructions in
+      # the first function. It owns .rodata 0x8010C2A0-0x8010C2D0, whose 127.0
+      # and 128.0 are the hilite texture's coordinate scales. Bounded by the
+      # 12-byte pad at 0x801C4894 below and the 8-byte pad at 0x801C52F8 above,
+      # so both its seams are proofs.
+      - [0x0C58A0, asm, main1f0a]
       - [0x0C6300, c, libultra/gu/mtxutil]
       - [0x0C6580, c, libultra/gu/mtxcatf]
       - [0x0C6708, asm, pad_801C5708]

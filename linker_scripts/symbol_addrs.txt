@@ -291,6 +291,8 @@ __osRunningThread = 0x801F4400; // written by __osDispatchThread and __osEnqueue
 // hardcoded_syms.txt for the NaN path cc1 emits, and naming it here as well
 // would define the symbol twice.
 cosf = 0x801C4040; // gu/cosf.c -- takes ABS(x), shifts by half a period
+guLookAtF = 0x801C4190; // gu/lookat.c
+guLookAt = 0x801C4510; // gu/lookat.c
 guMtxF2L = 0x801C5300; // gu/mtxutil.c
 guMtxL2F = 0x801C5398; // gu/mtxutil.c
 guMtxIdentF = 0x801C5440; // gu/mtxutil.c

@@ -39,6 +39,11 @@ extern void guMtxXFML(Mtx *m, f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
 extern void guNormalize(f32 *x, f32 *y, f32 *z);
 
+extern void guLookAt(Mtx *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt,
+                     f32 zAt, f32 xUp, f32 yUp, f32 zUp);
+extern void guLookAtF(f32 mf[4][4], f32 xEye, f32 yEye, f32 zEye, f32 xAt,
+                      f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
+
 extern void guScale(Mtx *m, f32 x, f32 y, f32 z);
 extern void guScaleF(f32 mf[4][4], f32 x, f32 y, f32 z);
 

@@ -307,6 +307,7 @@ $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 # reach across a filled delay slot.
 SDK_GU_TUS := \
   src/libultra/gu/cosf.c \
+  src/libultra/gu/lookat.c \
   src/libultra/gu/sinf.c \
   src/libultra/gu/mtxutil.c \
   src/libultra/gu/mtxcatf.c \

@@ -197,20 +197,40 @@ def fixup(src, dst, sdk=False):
     # cc1 puts ".set noreorder" between the two, and a nop placed ahead of that
     # directive is still in reorder mode, where "as -O1" deletes it as
     # unneeded -- silently costing one word per FP compare.
+    # It is a MINIMUM DISTANCE and not a fixed count of nops: instructions the
+    # compiler already put between the compare and the branch count towards it,
+    # and the assembler pads only the shortfall. Under --sdk the minimum is 2
+    # when the branch's delay slot is filled and 1 when it is empty (see the
+    # COPMOVE note above for the counts); everywhere else it is 1, which is
+    # what the pre-existing behaviour amounts to, since with a minimum of 1 an
+    # already-nonzero gap needs no padding.
     want_nop = {}
     for i, line in enumerate(lines):
-        head = FPCMP.match(line) or FPMUL.match(line)
-        if not head:
+        if FPMUL.match(line):
+            j = i + 1
+            while j < len(lines) and SKIPPABLE.match(lines[j]):
+                j += 1
+            if j < len(lines) and FPMUL.match(lines[j]):
+                want_nop[j] = want_nop.get(j, 0) + 1
+        if not FPCMP.match(line):
             continue
+        # Walk forward to the branch that reads the condition flag, counting
+        # the byte-carrying instructions already in between.
         j = i + 1
-        while j < len(lines) and SKIPPABLE.match(lines[j]):
+        gap = 0
+        while j < len(lines):
+            if SKIPPABLE.match(lines[j]):
+                j += 1
+                continue
+            if FPBR.match(lines[j]) or FPCMP.match(lines[j]):
+                break
+            gap += 1
             j += 1
-        if j >= len(lines):
+        if j >= len(lines) or not FPBR.match(lines[j]):
             continue
-        if FPCMP.match(line) and FPBR.match(lines[j]):
-            want_nop[j] = 2 if (sdk and _slot_filled(lines, j)) else 1
-        elif FPMUL.match(line) and FPMUL.match(lines[j]):
-            want_nop[j] = 1
+        need = 2 if (sdk and _slot_filled(lines, j)) else 1
+        if gap < need:
+            want_nop[j] = want_nop.get(j, 0) + (need - gap)
     hazard = []
     for i, line in enumerate(lines):
         for _ in range(want_nop.get(i, 0)):
