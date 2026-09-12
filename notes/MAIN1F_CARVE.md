@@ -188,20 +188,28 @@ bytes can belong to the object below.
 
 ## Functions matched so far
 
-27 of the region's ~420 functions, all confirmed by a linked `make verify`:
+55 of the region's functions, all confirmed by a linked `make verify`
+(232 GLOBAL_ASM pragmas remain):
 
     code_8018A9D0  func_8018A9D0 func_8018A9F8 func_8018B2D4
     code_8018B310  func_8018B310 func_8018B358 func_8018B3B8 func_8018B3D8
                    func_8018B3FC func_8018B44C func_8018B47C func_8018B48C
+                   func_8018C55C func_8018DD18
     code_8018E380  func_8018E5F0 func_8018E610
     code_8018E660  func_8018E660 func_8018E698 func_8018E6D0 func_8018E6E8
-                   func_8018E6F8
+                   func_8018E6F8 func_8018E7A4
     code_80191120  func_80191260
     code_80197360  func_801982F0
-    code_8019A990  func_801A67E4
-    code_801A6820  func_801A6820 func_801A6FC0
-    code_801A8E30  func_801A8E30 func_801AB0A4 func_801AADDC
-    code_801B4010  func_801B4010 func_801B5458
+    code_8019A990  func_8019B02C func_801A2944 func_801A67E4
+    code_801A6820  func_801A6820 func_801A6FC0 func_801A8794
+    code_801A8E30  func_801A8E30 func_801AA8A8 func_801AAB10 func_801AAB3C
+                   func_801AAB88 func_801AABD0 func_801AAC00 func_801AADDC
+                   func_801AB0A4 func_801AE204
+    code_801AE510  func_801B1E48
+    code_801B4010  func_801B4010 func_801B4030 func_801B5458
+    code_801B7B40  func_801B7BD0 func_801B87C4 func_801B87E8 func_801B9140
+                   func_801B9164 func_801B91A0 func_801B91D0 func_801B97EC
+                   func_801B9824 func_801B985C func_801BAF6C func_801BB064
 
 func_8018B310 and func_8018B358 are new symbols, declared in
 `linker_scripts/symbol_addrs.txt`: the non-instruction fill word ahead of them
