@@ -82,3 +82,10 @@ osTvType = 0x80000300;
  * renamed; only the resolved address matters for matching. */
 func_801C62C0 = 0x801C62C0;
 func_801C6470 = 0x801C6470;
+
+/* Three functions in the io carve that src/ still reaches by their splat
+ * placeholders. Only the resolved address matters for matching, so both
+ * spellings are kept until those call sites are renamed. */
+func_801CF530 = 0x801CF530;
+func_801CF5B8 = 0x801CF5B8;
+func_801D0480 = 0x801D0480;
