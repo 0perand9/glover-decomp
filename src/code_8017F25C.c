@@ -481,5 +481,4 @@ void func_80180024(Obj_80180024 *arg0) {
 
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8017F25C/func_801802D8.s")
 

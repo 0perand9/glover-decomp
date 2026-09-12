@@ -560,6 +560,17 @@ segments:
       - [0x08025C, c, code_8017F25C]
       # func_801802E0 is -O2 while everything above it is -O0, so it cannot be
       # the same object. The TU boundary is here.
+      # The eight bytes at 0x801802D8 are code_8017F25C's trailing FILL, not a
+      # function. splat could not disassemble them and fell back to calling
+      # them a "handwritten function", which put a GLOBAL_ASM pragma for
+      # func_801802D8 in that .c -- the one pragma the notes recorded as
+      # permanently un-decompilable ASCII data. It is neither permanent nor a
+      # function: the words are 20202020 37323920, the text "    729 ", left
+      # in the linker's buffer and emitted as alignment fill after the
+      # preceding function's jr $ra and its delay slot. 0x801802E0 below is
+      # 16-aligned and starts a real prologue, so this is a pad and that
+      # boundary is proved rather than a flush bet.
+      - [0x0812D8, asm, pad_801802D8]
       - [0x0812E0, c, code_801802E0]
       # Ends with the 4-byte "_fin" object record at 0x81A7C, which marks the
       # lower parser object's seam and must stay in an asm segment (splat

@@ -48,6 +48,31 @@ def segments(path="glover.yaml"):
     return sorted(out)
 
 
+JR_RA = 0x03E00008
+
+
+def fill_before(rom, off):
+    """A pad does not have to be zeros.
+
+    If the last thing before a boundary is a complete function end -- "jr $ra"
+    followed by its delay slot -- then whatever words sit between that slot and
+    the boundary are FILL, and fill only exists at an object's end. That proves
+    the boundary exactly as a run of zero words does.
+
+    Returns the list of fill words, or None if no function end is in reach.
+    Searched only 4 words back: a longer gap would be data, not alignment.
+    """
+    for k in range(2, 6):
+        if off - 4 * k < 0:
+            break
+        if struct.unpack(">I", rom[off - 4 * k:off - 4 * (k - 1)])[0] == JR_RA:
+            n = k - 2                      # words after the delay slot
+            return [struct.unpack(">I", rom[off - 4 * (n - i):
+                                            off - 4 * (n - i - 1)])[0]
+                    for i in range(n)]
+    return None
+
+
 def is_branch_or_jump(w):
     """True if W is a MIPS branch or jump, i.e. the word after it is a delay
     slot. Used to tell a one-word PAD from a "jr $ra" + nop function tail:
@@ -124,8 +149,19 @@ def main():
                 verdict = (f"{GREEN}PAD{OFF}        {n} zero word(s) "
                            f"before it -- proof")
         else:
-            flush += 1
-            verdict = f"{YELLOW}FLUSH{OFF}      prev word {prev:08X} is code -- ~78% bet"
+            words = fill_before(rom, off)
+            if words:
+                pad += 1
+                if only_flush:
+                    continue
+                raw = b"".join(struct.pack(">I", w) for w in words)
+                txt = "".join(chr(c) if 32 <= c < 127 else "." for c in raw)
+                verdict = (f"{GREEN}FILL{OFF}       {len(words)} word(s) of "
+                           f"non-zero fill after a jr $ra -- proof |{txt}|")
+            else:
+                flush += 1
+                verdict = (f"{YELLOW}FLUSH{OFF}      prev word {prev:08X} "
+                           f"is code -- ~78% bet")
         print(f"{name:<34} {vram:#010x}  {verdict}")
 
     print("-" * 62)
