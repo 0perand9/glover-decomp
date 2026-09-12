@@ -386,10 +386,24 @@ typedef struct {
  *
  * +0x0C..+0x13 is one pointer this block only ever zeroes (alSynAllocVoice's
  * "sw $zero, 0xC") plus four bytes nothing here touches, so the names are the
- * SDK's rather than the ROM's. The struct's total SIZE is not pinned by
- * anything in this range: no object here allocates an ALVoice or indexes an
- * array of them, so nothing constrains the tail and nothing here depends on
- * it. */
+ * SDK's rather than the ROM's.
+ *
+ * THE TOTAL SIZE IS 0x1C, and it is pinned from OUTSIDE this block. Nothing in
+ * 0x801CB9B0-0x801CBF70 allocates an ALVoice or indexes an array of them,
+ * which is why two sessions left the tail open. The sequence layer settles it:
+ * the only caller of alSynAllocVoice in the ROM, at 0x801C0608, allocates
+ * voices in a loop whose $s2 is the byte offset into the voice array -- the
+ * call's second argument is built as "addu $a1, $s2, $t2" at 0x801C060C over a
+ * base reloaded from memory each pass -- and $s2 advances by "addiu $s2, $s2,
+ * 0x1C" at 0x801C0624, in the back edge's delay slot. So the stride is 0x1C,
+ * which is exactly the layout below with no tail padding: the last member is
+ * the s16 at +0x1A.
+ *
+ * That same caller corroborates ALVoiceConfig from a second site, outside the
+ * object that was used to recover it: it builds the request on its own stack
+ * at $sp+0x90 and writes "sh 0x90" (priority, 0x801C0604), "sh 0x92"
+ * (0x801C05F8) and "sb 0x94" (0x801C05EC) -- the same three offsets and the
+ * same three widths. */
 typedef struct ALVoice_s {
     /* 0x00 */ ALLink  node;
     /* 0x08 */ PVoice *pvoice;
