@@ -1715,6 +1715,12 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
+      # The VI manager's seven statics, 0x802AD670..0x802AE890. Still a filler
+      # because io/vimgr.c is still assembly; when it becomes C this block
+      # becomes a `.bss` sibling named libultra/io/vimgr, with the same two
+      # addresses and no other change.
+      - { start: 0xF6680, type: bss,  vram: 0x802AD670, name: main_bss_mid }
       # Above the VI manager, unattributed again, up to the end of the bss_size
       # declared on this segment.
       - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
