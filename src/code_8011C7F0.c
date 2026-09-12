@@ -202,9 +202,11 @@ typedef struct SaveSlot {
     /* 0x0C */ s32 unk0C;
     /* 0x10 */ u8  unk10;
     /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  pad12[1];
+    /* 0x12 */ u8  unk12;
     /* 0x13 */ u8  unk13;
-    /* 0x14 */ u8  pad14[8];
+    /* 0x14 */ u8  pad14[4];
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
 } SaveSlot; /* 0x1C */
 
 extern SaveSlot D_801EAA44[];
@@ -422,6 +424,53 @@ s32  func_8014D5E0(void);
 void func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
                    s32 arg8, void *text, s32 arg10);
 
+typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
+/* Three words, as src/code_8015C350.c declares the same symbol. */
+typedef struct Vec3  { s32 unk00; s32 unk04; s32 unk08; } Vec3;
+
+/* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
+ * holds {0x0A,0x28,0x1388}, {0x05,0x32,0x2710}, {0x03,0x3C,0x3A98}, {0,0,0}.
+ * Only unk00 is reached from here, by an `lbu` at index * 4. A plain
+ * `u8 D_801E7500[][4]` is byte-identical, so the struct is the data's shape
+ * rather than something the codegen proves. */
+typedef struct Difficulty {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ s16 unk02;
+} Difficulty; /* 0x04 */
+
+extern Difficulty D_801E7500[];
+extern Vec3f D_801EFCD8;   /* src/code_80182090.c's own spelling */
+extern Vec3f D_801F83E4;
+extern Vec3f D_801F83F0;
+extern Vec3  D_801ED3C4;
+extern s32   D_801E65C0;
+extern s32   D_801E65C4;
+extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
+extern f32   D_801E762C;
+extern u8   *D_8028FAC8;
+extern f32   D_8028FB24;
+extern u8    D_8029030C[]; /* u8[] in src/code_801AE510.c */
+
+/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
+ * words and func_8012801C needs the aggregate for its own neighbour. Spelling
+ * this store as an array element costs func_8011FB8C 14 words (104/118):
+ * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
+ * true_dependence exemption and lets sched1 pull the store above the two `lh`
+ * loads. Different symbols at different addresses, so this is not a
+ * contradiction -- the same per-TU divergence the file already records for
+ * D_801FA9A8. */
+extern s32 D_80299398;
+
+f32  sinf(f32 x);
+void func_8013FBC0(void *base, s32 size);
+void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
+/* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
+ * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
+ * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). */
+void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3 *arg4,
+                   s32 arg5, s32 arg6);
+
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
@@ -532,7 +581,8 @@ typedef struct Sub {
     /* 0x01 */ s8  unk01;
     /* 0x02 */ s8  unk02;
     /* 0x03 */ s8  unk03;
-    /* 0x04 */ u8  pad04[8];
+    /* 0x04 */ u8  unk04;
+    /* 0x05 */ u8  unk05[7];
     /* 0x0C */ s16 unk0C;
     /* 0x0E */ s16 unk0E;
     /* 0x10 */ u8  unk10;
@@ -751,9 +801,108 @@ void func_8011CCF0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011EAB8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011F9F4.s")
+/* Starts a fresh run. Three spellings here are pinned by exclusion:
+ *
+ * The `unk04 = unk12 = 0` chain is required (89/102 as two statements). A
+ * QImode store to a varying address sets cse's `writes_ptr->all` and kills
+ * EVERY cached memory reference, scalars included, because ANSI lets char *
+ * alias anything; an SImode store into a struct array only sets `nonscalar`.
+ * So the `sb` at +0x12 kills the cached `lh D_801EAB24` and the `sw` at +0x04
+ * does not. The ROM shares one index across +0x12 and +0x04 and reloads only
+ * for +0x13, which happens only if the +0x04 address was computed before the
+ * inner store was expanded -- that is the chain.
+ *
+ * The clearing loop walks a pointer and `i` is initialised FIRST. Indexing
+ * (`D_801E7530[0].unk05[i] = 0`) keeps the symbolic `sb $0,SYM($a2)` form and
+ * loses the ROM's pointer giv (67/102); declaring the pointer before the
+ * `for` gives the right instructions but swaps $a2/$a3 (89/102), because
+ * local-alloc breaks a tie on birth order and the pointer is then born first.
+ *
+ * unk05's base is proved at 0x801E7535 rather than 0x801E7534: func_8011FB8C
+ * below reduces the same array to a giv starting at 0x801E7536 with the
+ * counter at 1 and the bound `slti 0x7`, so base + 1 = 0x7536. A base at
+ * 0x7534 would need `slti 0x8`.
+ *
+ * The Vec3f zeroing is again a right-to-left chain: the stores come out
+ * 0xE0, 0xDC, 0xD8. */
+void func_8011F9F4(void) {
+    s32 i;
+    u8 *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011FB8C.s")
+    D_801EFD00 = -1;
+    D_80299398 = 0;
+    D_801EFCD8.x = D_801EFCD8.y = D_801EFCD8.z = 0.0f;
+    D_801EAA44[D_801EAB24].unk18 = D_801E65C0;
+    D_801EAA44[D_801EAB24].unk1A = D_801E65C4;
+    for (i = 6, p = &D_801E7530[0].unk05[6]; i >= 0; i--) {
+        *p-- = 0;
+    }
+    D_801EAA44[D_801EAB24].unk04 = D_801EAA44[D_801EAB24].unk12 = 0;
+    D_801EAA44[D_801EAB24].unk13 = 0;
+    D_801E7530[0].unk04 = 0;
+    D_801E7530[0].unk03 = 0;
+    D_801E7584 = 0;
+    D_8028FBF8 = 0;
+    func_8013FBC0(D_80290188, 100);
+    D_801EAA44[D_801EAB24].unk10 = D_80290188[2] =
+        D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
+    D_80290188[3] = 3;
+    D_80290188[22] = 15;
+    D_8028FAC8 = D_8029030C;
+    D_8028FB24 = 180.0f;
+}
+
+/* Reloads a run from the save slot. Two levers, both with the alternative
+ * excluded:
+ *
+ * The loop body is `if`/`else` with a store in each arm, not a ternary:
+ * `x = cond ? 1 : 0` folds to the bare `(y >> s) & 1`, one `sb` and no
+ * branch, and the address then has a single use so loop.c will not reduce it
+ * to a pointer giv. Two stores give the ROM's `beql` with `sb $zero` in the
+ * annulled slot AND the pointer giv, plus the hoisted 1 in $a3.
+ *
+ * `D_801E7530[0].unk01 = ...unk13;` sits where the LOAD is in the ROM, not
+ * where the store is (102/118 if moved to the store's position). This
+ * CORRECTS the store-order oracle as tools/MATCHING_GUIDE.md states it:
+ * stores to DISTINCT FIXED globals have output_dependence 0, because two
+ * different symbol_refs never conflict in memrefs_conflict_p, so sched1 does
+ * reorder them freely. The oracle only holds for stores sched1 cannot prove
+ * disjoint -- through a pointer, or into the same object. Same reason the
+ * `?:` for D_80290188[2] has to precede the `[3]` store: written the other
+ * way round the store is emitted ahead of the branch and in symbolic form,
+ * 55/118. */
+void func_8011FB8C(void) {
+    s32 i;
+
+    D_80299398 = 0;
+    D_801E65C0 = D_801EAA44[D_801EAB24].unk18;
+    D_801E65C4 = D_801EAA44[D_801EAB24].unk1A;
+    for (i = 1; i < 7; i++) {
+        if ((D_801EAA44[D_801EAB24].unk04 >> ((i - 1) * 5 + 3)) & 1) {
+            D_801E7530[0].unk05[i] = 1;
+        } else {
+            D_801E7530[0].unk05[i] = 0;
+        }
+    }
+    D_801E7530[0].unk04 = 0;
+    D_801E7530[0].unk03 = 0;
+    D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
+    D_801E7584 = 0;
+    D_801EFD00 = -1;
+    D_8028FBF8 = 0;
+    func_8013FBC0(D_80290188, 100);
+    D_80290188[2] = (D_801EAA44[D_801EAB24].unk10 < 3)
+                        ? 3
+                        : D_801EAA44[D_801EAB24].unk10;
+    D_80290188[3] = 3;
+    D_80290188[22] = 15;
+    D_8028FAC8 = D_8029030C;
+    D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
+    D_8028FB24 = 180.0f;
+    D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
+    D_801FA9A8[1] = D_801EAA44[D_801EAB24].unk01;
+    D_801FA9A8[2] = D_801EAA44[D_801EAB24].unk02;
+}
 
 /* Store order is not a guess: sched1 makes every memory write depend on every
  * pending read and write with no aliasing test, so stores never reorder among
@@ -968,7 +1117,25 @@ s32 func_80124FF8(void) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125040.s")
+/* Drives the title-screen camera along two sine paths. `2.4` and `0.005` are
+ * bare doubles, not floats: the ROM has cvt.d.s / mul.d / cvt.s.d and
+ * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
+ * and add.s and 4-byte constants.
+ *
+ * `D_801F83F0.x = D_801F83F0.z = 0.0f;` is one chain, not two statements: the
+ * ROM stores .z at 0x801F83F8 BEFORE .x, which is the right-to-left order a
+ * chained assignment gives. */
+void func_80125040(void) {
+    D_801F83E4.x = 0.0f;
+    D_801F83E4.y = sinf(D_801E762C * 3.0f) * 300.0f + 400.0f;
+    D_801F83E4.z = sinf(D_801E762C * 2.4) * 400.0f + 1000.0f;
+    func_801490AC(&D_801F83E4, &D_801F83E4, D_801E762C);
+    D_801F83F0.x = D_801F83F0.z = 0.0f;
+    D_801F83F0.y = sinf(D_801E762C) * 400.0f + 400.0f;
+    D_801E762C += 0.005;
+    func_80162EAC(D_801F83E4.x, D_801F83E4.y, D_801F83E4.z, &D_801F83F0,
+                  &D_801ED3C4, 5, 0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012519C.s")
 
