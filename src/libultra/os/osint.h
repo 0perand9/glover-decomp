@@ -148,6 +148,13 @@ extern struct __osThreadTail_s {
 extern OSTime __osCurrentTime;
 extern u32    __osBaseCounter;
 
+/* __osViIntrCount sits at 0x802AD5E4, in the word between __osBaseCounter and
+ * __osCurrentTime -- __osTimerServicesInit clears all three in that order.
+ * __osTimerCounter is the CP0 Count value the timer list was last serviced at.
+ */
+extern u32 __osViIntrCount;
+extern u32 __osTimerCounter;
+
 extern u32  osGetCount(void);
 extern u32  __osDisableInt(void);
 extern void __osRestoreInt(u32);
@@ -159,6 +166,7 @@ extern void __osDispatchThread(void);
 extern OSThread *__osPopThread(OSThread **queue);
 
 extern void osStartThread(OSThread *t);
+extern s32  osSendMesg(OSMesgQueue *mq, OSMesg msg, s32 flag);
 
 /* The blocking flag osSendMesg and osRecvMesg take. Both compare it against a
  * literal in the ROM -- osRecvMesg branches on "flag != 0" to decide whether
@@ -221,5 +229,6 @@ extern OSTimer *__osTimerList;
 
 extern OSTime __osInsertTimer(OSTimer *t);
 extern void   __osSetTimerIntr(OSTime tim);
+extern void   __osSetCompare(u32 value);
 
 #endif /* OSINT_H */

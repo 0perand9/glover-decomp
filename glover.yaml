@@ -644,7 +644,7 @@ segments:
       # __osTimerServicesInit 0x801C7A80, __osTimerInterrupt 0x801C7AD4,
       # __osSetTimerIntr 0x801C7C10, __osInsertTimer 0x801C7C70. Compiled C.
       # 8-byte pad.
-      - [0x0C8A80, asm, libultra/os/timerintr]
+      - [0x0C8A80, c, libultra/os/timerintr]
       - [0x0C8D78, asm, pad_801C7D78]
       # os/setcompare.s: __osSetCompare. Hand-written. PROVED -- "mtc0 $a0,
       # $11" writes the CP0 Compare register, which only this function does.
