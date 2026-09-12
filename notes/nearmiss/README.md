@@ -25,7 +25,6 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
-| `func_801CAF2C` | `reverb.c` | 31/39 | **37/39** | 2 | -1 | AS_OPT=-O2 |
 | `func_801C984C` | `env.c` | 1/53 | **50/53** | 3 | -1 | AS_OPT=-O2 |
 | `func_801CB5DC` | `synthesizer.c` | 102/108 | **104/108** | 4 | exact | AS_OPT=-O2 |
 | `func_8014E9F4` | `code_8014A5C0.c` | 97/206 | **196/206** | 10 | exact | — |
@@ -40,7 +39,6 @@ score is only a lower bound.
 
 ## What is left on each, where it is known
 
-- **`func_801CAF2C`** — combine folds `ptr += 3; return ptr;` into one addiu into $v0; ROM writes back to $s0 then copies, needing >1 use of the pointer pseudo after the add
 - **`func_801C984C`** — ROM keeps a second copy of the mixer pointer in $v1 for exactly one store; 4 spellings and 6 flag combinations recorded
 - **`func_801CB5DC`** — the six words are a permutation of three prologue argument copies -- a sched1 tie-break, same class as func_80142A10
 - **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. NOT mostly the declaration -- fix the slot first
@@ -50,6 +48,15 @@ score is only a lower bound.
 - **`func_801835F4`** — four address-hoist sites left; two closed. Site 5's last word is a bnez delay slot reorg declines because the fall-through's first insn is may_trap_p
 
 ## Closed — do not attempt
+
+- **`func_801CAF2C`** 39/39, byte-exact and merged. The non-fold of
+  `ptr += 3` into the return move is **not** a second use of the pointer: it
+  is `can_combine_p`'s "don't combine across a CALL_INSN" rule
+  (`INSN_CUID(i2) < last_call_cuid && ! CONSTANT_P (src)`). The audio ABI's
+  packet builders bind `Acmd *_a = (Acmd *)pkt;` before dereferencing, so
+  `aPoleFilter(ptr++, ..., osVirtualToPhysical(lp->fstate))` sequences the
+  `ptr++` *ahead* of the call that computes `w1`. combine then refuses to fold
+  the add into `(set (reg $2) ptr)` and both insns survive.
 
 - **`func_80142A10`** 412/415 (LCS 413). sched1 ranks a load by its dependency
   path to the end of the block; the three `lwc1`s are in the right registers
