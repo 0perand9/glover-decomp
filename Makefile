@@ -349,7 +349,9 @@ build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
 # The rest of libaudio, carved out of 0x801C7EB0-0x801CBF70. Identical regime
 # to the four above; listed as a variable because there are a dozen of them.
 SDK_LIBAUDIO_TUS := \
-	src/libaudio/filter.c
+	src/libaudio/auxbus.c \
+	src/libaudio/filter.c \
+	src/libaudio/mainbus.c
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk

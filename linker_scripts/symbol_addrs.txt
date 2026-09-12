@@ -373,6 +373,12 @@ _init_lpfilter = 0x801C7EB0; // reverb.c's alFxParamHdl calls it on the ALLowPas
 // from its job rather than from any string: all eight drvrnew.c constructors
 // call it with (filter, pullHandler, paramHandler, type).
 alFilterNew = 0x801CA040; // (ALFilter *, ALCmdHandler, ALSetParam, s32)
+// The two bus pull handlers, each registered by its *New above alongside the
+// matching *Param already named. alAuxBusPull clears DMEM 0x6C0/0x800
+// (AL_AUX_L_OUT/AL_AUX_R_OUT); alMainBusPull clears 0x440/0x580 and then mixes
+// the aux pair down into them at 0x7FFF.
+alAuxBusPull = 0x801C91F0; // (void *, s16 *, s32, s32, Acmd *)
+alMainBusPull = 0x801CA060; // (void *, s16 *, s32, s32, Acmd *)
 // env.c's private equal-power pan table, 128 s16 entries. Referenced only from
 // alEnvmixerPull and _pullSubFrame, at 0x801C9354, 0x801C9A40 and 0x801C9AAC,
 // and indexed by pan and by 127-pan for the two channels.

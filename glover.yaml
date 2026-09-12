@@ -727,6 +727,21 @@ segments:
       - [0x0C8DF0, asm, libultra/os/probetlb]
       - [0x0C8EA8, asm, pad_801C7EA8]
       - [0x0C8EB0, asm, main1f1]
+      - [0xCA1E4, asm, pad_801C91E4]
+      # libaudio's auxbus.c: the auxiliary (wet) mixing bus, vram
+      # 0x801C91F0-0x801C92FC (ROM 0xCA1F0-0xCA2FC), two functions. They are
+      # one object, not two, even though alAuxBusParam starts flush on a
+      # 16-byte boundary: alAuxBusNew at 0x801C85E0 loads 0x801C91F0 into $a1
+      # and 0x801C92CC into $a2 for a single alFilterNew call, registering them
+      # together as one filter's pull and param handlers with type 6.
+      # Boundaries: both seams are real pads -- 12 bytes ending at 0x801C91F0
+      # below and 4 bytes at 0x801C92FC above (which is env.c's start), in a
+      # region where functions are only 4-aligned.
+      # No .rodata, .data or .bss of its own, so the file name is the reference
+      # decompilations'; the function names are fixed by the DMEM addresses the
+      # pull handler clears, 0x6C0 and 0x800 = AL_AUX_L_OUT/AL_AUX_R_OUT.
+      - [0xCA1F0, c, libaudio/auxbus]
+      - [0xCA2FC, asm, pad_801C92FC]
       # libaudio's env.c (the ALEnvMixer filter), vram 0x801C9300-0x801C9D00
       # (ROM 0xCA300-0xCAD00), four functions. The object names itself:
       # func_801C9300 and func_801C9920 both pass ("EX", "env.c", ...) to the
@@ -778,7 +793,19 @@ segments:
       # name comes from the reference decompilations rather than from the ROM.
       - [0xCB040, c, libaudio/filter]
       - [0xCB05C, asm, pad_801CA05C]
-      - [0xCB060, asm, main1f1b2]
+      # libaudio's mainbus.c: the main (dry) mixing bus, vram
+      # 0x801CA060-0x801CA1D0 (ROM 0xCB060-0xCB1D0), two functions. One object
+      # for the same reason auxbus.c is: alMainBusNew at 0x801C863C hands
+      # 0x801CA060 and 0x801CA1A0 to one alFilterNew call as a pull/param pair,
+      # with type 7.
+      # Boundaries: the lower seam is a real 4-byte pad ending at 0x801CA060
+      # (filter.c sits under it). The upper seam at 0x801CA1D0 is a FLUSH bet --
+      # alMainBusParam ends exactly on the 16-byte line with no pad. What backs
+      # it is the registration evidence: 0x801CA1D0/0x801CA3BC are the pair
+      # alResampleNew installs, i.e. a different filter. This object touches no
+      # .rodata, .data or .bss at all, so closure cannot be used either way.
+      - [0xCB060, c, libaudio/mainbus]
+      - [0xCB1D0, asm, main1f1b2]
       # libaudio's reverb.c (the ALFx filter), vram 0x801CA480-0x801CB054
       # (ROM 0xCB480-0xCC054), eight functions. The object names itself:
       # func_801CA480 passes ("EX", "reverb.c", ...) to the assert handler at

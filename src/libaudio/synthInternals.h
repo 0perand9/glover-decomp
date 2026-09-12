@@ -62,6 +62,20 @@ typedef struct ALFilter_s {
 #define AL_FILTER_STOP_VOICE        15
 #define AL_FILTER_SET_FXAMT         16
 
+/* Filter type ids, the fourth argument every constructor in drvrnew.c hands
+ * alFilterNew. Six of the eight are read straight out of the ROM as the
+ * immediate in that call's delay slot: alResampleNew passes 1, alSaveNew 3,
+ * alEnvmixerNew 4, alFxNew 5, alAuxBusNew 6 and alMainBusNew 7. alLoadNew
+ * fills the delay slot with a spill instead and sets $a3 earlier, so its 2 is
+ * the one value here taken from the gap rather than from an immediate. */
+#define AL_RESAMPLE   1
+#define AL_ADPCM      2
+#define AL_SAVE       3
+#define AL_ENVMIX     4
+#define AL_FX         5
+#define AL_AUX_BUS    6
+#define AL_MAIN_BUS   7
+
 /* Voice states, as stored in ALEnvMixer's motion field: alEnvmixerParam's
  * AL_FILTER_RESET arm writes 0 and its AL_FILTER_START arm writes 1, and
  * _pullSubFrame does nothing unless the field reads 1. */
@@ -245,10 +259,33 @@ struct PVoice_s {
     /* 0xD8 */ s32           offset;
 };
 
-/* The two mixing busses. Nothing in these four objects reaches inside either;
- * only their sizes are recovered, from the alHeapAlloc calls in alSynNew. */
-typedef struct { u8 opaque[0x4C]; } ALAuxBus;
-typedef struct { u8 opaque[0x20]; } ALMainBus;
+/* The two mixing busses. Both carry the same three fields after the shared
+ * filter header, and all three offsets are read off the ROM: alAuxBusNew at
+ * 0x801C85E0 and alMainBusNew at 0x801C863C each zero +0x14, store their
+ * `len` argument to +0x18 and their `ptr` argument to +0x1C, and both pull
+ * handlers load the source array from +0x1C and re-read the count from +0x14
+ * on every iteration of their mixing loop.
+ *
+ * The sizes are alSynNew's own alHeapAlloc arguments: 0x20 for ALMainBus,
+ * which is exactly the header plus these three words, and 0x4C for ALAuxBus,
+ * which is that plus one embedded 0x2C-byte ALFx -- so the aux bus really does
+ * carry its effects unit by value rather than by pointer. */
+typedef struct {
+    /* 0x00 */ ALFilter   filter;
+    /* 0x14 */ s32        sourceCount;
+    /* 0x18 */ s32        maxSources;
+    /* 0x1C */ ALFilter **sources;
+} ALMainBus;
+
+#define AL_MAX_AUX_BUS_FX 1
+
+typedef struct {
+    /* 0x00 */ ALFilter   filter;
+    /* 0x14 */ s32        sourceCount;
+    /* 0x18 */ s32        maxSources;
+    /* 0x1C */ ALFilter **sources;
+    /* 0x20 */ ALFx       fx[AL_MAX_AUX_BUS_FX];
+} ALAuxBus;
 
 /* The synthesis driver. Read off alSynNew, which writes every field below, and
  * off the five functions in synthesizer.c that are already C. The two marked
@@ -282,9 +319,16 @@ extern s32  alLoadParam(void *filter, s32 paramID, void *param);
 extern void alResampleNew(ALResampler *r, ALHeap *hp);
 extern s32  alResampleParam(void *filter, s32 paramID, void *param);
 extern void alAuxBusNew(ALAuxBus *m, void *sources, s32 maxSources);
+extern Acmd *alAuxBusPull(void *filter, s16 *outp, s32 outCount,
+                          s32 sampleOffset, Acmd *p);
 extern s32  alAuxBusParam(void *filter, s32 paramID, void *param);
 extern void alMainBusNew(ALMainBus *m, void *sources, s32 maxSources);
+extern Acmd *alMainBusPull(void *filter, s16 *outp, s32 outCount,
+                           s32 sampleOffset, Acmd *p);
 extern s32  alMainBusParam(void *filter, s32 paramID, void *param);
+
+/* filter.c -- the header constructor every one of the above calls. */
+extern void alFilterNew(ALFilter *f, ALCmdHandler h, ALSetParam s, s32 type);
 extern void alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
 extern void _init_lpfilter(ALLowPass *lp);
 
