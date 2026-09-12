@@ -69,3 +69,9 @@ D_80108CAC = 0x80108CAC;
  * explicit "addiu -1" in the index math. Writing it off D_802993E8 folds the
  * +1/-1 away and shifts both constants by 0x300. */
 D_802996E8 = 0x802996E8;
+
+/* The boot-time global at 0x80000300: the TV standard, 0 = PAL, 1 = NTSC,
+ * 2 = MPAL. It lives in the 0x80000000 boot area, which no segment of this
+ * split covers, so it has to be declared as an absolute address.
+ * __osViInit reads it to pick between the three OSViMode tables. */
+osTvType = 0x80000300;

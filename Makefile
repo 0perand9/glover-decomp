@@ -127,7 +127,11 @@ build/%.s.o: %.s
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
 # GNU as expands it to or (0x00001821 vs 0x00001825). Without this rewrite every
 # move in every function is one word off and the ROM stops matching.
-build/%.c.o: %.c
+# The tools are real inputs to this rule -- fixup_asm decides instruction bytes
+# and section padding -- so they are prerequisites. Without them a change to
+# fixup_asm.py leaves every already-built object stale and `make verify` passes
+# on bytes the current tool would not produce.
+build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	@mkdir -p $(dir $@)
 	$(PYTHON) tools/asm_processor.py strip $< build/$*.stripped.c
 	# -I$(dir $<) so a quoted include resolves against the ORIGINAL source
@@ -282,6 +286,20 @@ SDK_IO_TUS := \
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+
+# Two objects have to emit the padding the ORIGINAL linker put between their
+# section and the next one. Splat's script carries SUBALIGN(1) on the output
+# section, which overrides the 16-byte alignment our objects still declare, so
+# the only way to get those bytes is to make them content: fixup_asm appends a
+# trailing ".align 4", and gas lays the fill into the section where SUBALIGN
+# cannot touch it. See the note on the flags in tools/fixup_asm.py.
+#
+#   aisetnextbuf.c  .data is one byte (its static) and the run to io/vi.c's
+#                   data at 0x801F4700 is sixteen.
+#   sirawdma.c      .rodata is the fifteen bytes of its assert pair and the run
+#                   to pirawread.c's pool at 0x8010C6E0 is sixteen.
+build/src/libultra/io/aisetnextbuf.c.o: FIXUPFLAGS := --sdk --pad-data16
+build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --sdk --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

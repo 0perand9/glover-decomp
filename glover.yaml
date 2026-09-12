@@ -1006,8 +1006,26 @@ segments:
       # cc1-sn0001 emits "static u8 x = 0" as ".data / .byte 0" -- which is why
       # this can be a real static in the .c instead of an extern. The three
       # bytes behind it stay with main_data.
+      # The byte is followed by fifteen bytes of the original linker's
+      # alignment padding, up to io/vi.c's data at 0x801F4700, and those are
+      # emitted from this object too -- a trailing ".align 4" (see the
+      # --pad-data16 note in the Makefile), because an alignment directive is
+      # content and survives the output section's SUBALIGN(1) where a section
+      # attribute does not. Emitting them as a `data` subsegment instead does
+      # not work: the run starts 1 mod 4 and spimdisasm rounds its LENGTH down
+      # to a whole number of words, so fifteen bytes come out as twelve and
+      # everything above shifts down by three.
       - [0xF56F0, .data, libultra/io/aisetnextbuf]
-      - [0xF56F1, data, main_data_b]
+      # io/vi.c's .data, ROM 0xF5700..0xF5768, vram 0x801F4700..0x801F4768.
+      # 104 bytes in three pieces, in declaration order: the two 0x30-byte
+      # __OSViContext records the object bzeroes and hands out, then the two
+      # pointers into them. The ROM proves the grouping outright -- the words at
+      # 0x801F4760 and 0x801F4764 hold 0x801F4700 and 0x801F4730, which is
+      # "&vi[0]" and "&vi[1]" written out by the compiler, so __osViCurr and
+      # __osViNext are this object's own initialised data and not somebody
+      # else's.
+      - [0xF5700, .data, libultra/io/vi]
+      - [0xF5768, data, main_data_c]
 
   - name: assets
     type: bin

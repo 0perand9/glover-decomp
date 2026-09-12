@@ -56,6 +56,12 @@
 #define AI_MAX_BIT_RATE      16
 #define AI_CONTROL_DMA_ON    1
 
+/* The two VI registers io/vi.c touches directly: __osViInit spins on
+ * VI_CURRENT_REG until the current half-line is 10 or less, then blanks the
+ * display by writing 0 to VI_CONTROL_REG. */
+#define VI_CONTROL_REG       0x04400000
+#define VI_CURRENT_REG       0x04400010
+
 /* The VI control-register bits io/visetspecial.c sets and clears. Each is an
  * immediate in osViSetSpecialFeatures: ori 0x8 / andi -0x9 for gamma, ori 0x4 /
  * andi -0x5 for gamma dither, ori 0x10 / andi -0x11 for divot, lui 0x1 (that

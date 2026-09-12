@@ -277,8 +277,20 @@ osViBlack = 0x801CF3B0; // io/viblack.c
 osViClock = 0x801F43D8;
 // The two VI context pointers vi.c defines, in .data. 0x801F4760 is the one
 // __osViGetCurrentContext returns outright, which is what tells them apart.
+// Both are now emitted from vi.c itself, initialised, which is why the ROM has
+// 0x801F4700 and 0x801F4730 in them.
 __osViCurr = 0x801F4760;
 __osViNext = 0x801F4764;
+// The three OSViMode tables __osViInit chooses between on osTvType, 0x50 bytes
+// each. The selection order in the ROM names them: tvType 0 takes 0x801F5520,
+// tvType 2 takes 0x801F5570 and everything else falls through to 0x801F54D0,
+// and OS_TV_TYPE_PAL/NTSC/MPAL are 0/1/2.
+osViModeNtscLan1 = 0x801F54D0;
+osViModePalLan1 = 0x801F5520;
+osViModeMpalLan1 = 0x801F5570;
+// libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
+// osDriveRomInit, each of which clears a record before filling it in.
+bzero = 0x801D2020;
 // OS internals these objects call. All three are hand-written assembly:
 // __osDisableInt/__osRestoreInt are mfc0/mtc0 on the status register, and
 // __osProbeTLB drives tlbp/tlbr directly.

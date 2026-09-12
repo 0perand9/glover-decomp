@@ -24,14 +24,29 @@
  * read by __osViSwapContext, which is still assembly.
  */
 
-/* The mode descriptor. Only its comRegs.ctrl word at +0x04 is reached from an
- * object carved here: osViSetMode copies it into the context's control field,
- * and osViSetSpecialFeatures reads its anti-alias bits back out of it when the
- * dither filter is switched off. */
+/* The mode descriptor. The real record is 0x50 bytes -- the three tables at
+ * 0x801F54D0, 0x801F5520 and 0x801F5570 are that far apart -- but only its
+ * first two fields are reached from any object carved here: osViSetMode copies
+ * the +0x04 word into the context's control field, osViSetSpecialFeatures
+ * reads its anti-alias bits back out of it, and __osViInit does both. The rest
+ * of the record belongs to the vimode*.c objects, which are not carved, so it
+ * is left undeclared rather than guessed at. */
 typedef struct {
     /* 0x00 */ u8 type;
     /* 0x04 */ u32 ctrl;
 } OSViMode;
+
+/* osTvType's three values, as __osViInit's compare chain gives them: it tests
+ * against 0 first and against 2 second, and the mode tables it picks are the
+ * PAL one and the MPAL one in that order. */
+#define OS_TV_TYPE_PAL  0
+#define OS_TV_TYPE_NTSC 1
+#define OS_TV_TYPE_MPAL 2
+
+extern u32 osTvType;
+extern OSViMode osViModeNtscLan1;
+extern OSViMode osViModePalLan1;
+extern OSViMode osViModeMpalLan1;
 
 typedef struct {
     /* 0x00 */ f32 factor;

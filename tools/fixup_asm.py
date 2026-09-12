@@ -188,7 +188,7 @@ def bump(offset):
     return "%s + 0x4" % off
 
 
-def fixup(src, dst, sdk=False):
+def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False):
     out = []
     n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
@@ -479,6 +479,38 @@ def fixup(src, dst, sdk=False):
         new, k = MOVE.subn(lambda mm: "addu\t%s,%s,$0" % (mm.group(1), mm.group(2)), line)
         n_move += k
         out.append(new)
+    # Materialise the ORIGINAL link's per-object section alignment.
+    #
+    # Every C object in the SDK library region starts its .rodata (and, where it
+    # has one, its .data) on a 16-byte boundary, so wherever the object's own
+    # content stops short of the next multiple of 16 the original linker wrote
+    # the difference out as padding. Our objects still DECLARE that alignment --
+    # gas records .rodata as 2**4 -- but splat's generated script puts
+    # SUBALIGN(1) on the output section, which overrides every input section's
+    # alignment and drops the padding on the floor. The result is that an object
+    # whose pool is not a multiple of 16 cannot be carved at all: everything
+    # above it shifts down by the missing bytes.
+    #
+    # A trailing ".align 4" fixes it, because an alignment directive is
+    # CONTENT, not an attribute -- gas lays the fill bytes into the section and
+    # they survive SUBALIGN(1) untouched. Measured: a .data of one byte plus
+    # ".align 4" assembles to a 16-byte section, and a .rodata of fifteen bytes
+    # plus ".align 4" to a 16-byte section, both under -no-pad-sections.
+    #
+    # It is opt-in per TU rather than implied by --sdk because whether the
+    # padding belongs to THIS object depends on what follows it: io/vi.c's data
+    # ends at 0x801F4768 with the next object starting right there, so padding
+    # it to 16 would overwrite a neighbour. Turn it on only where the ROM shows
+    # the gap.
+    if pad_rodata16:
+        out.append("\t.rdata\n")
+        out.append("\t.align\t4\n")
+        out.append("\t.text\n")
+    if pad_data16:
+        out.append("\t.data\n")
+        out.append("\t.align\t4\n")
+        out.append("\t.text\n")
+
     open(dst, "w").writelines(out)
     return n_move, n_dfp, n_fp, n_sym, n_div, n_bare, n_lit
 
@@ -486,7 +518,11 @@ def fixup(src, dst, sdk=False):
 if __name__ == "__main__":
     argv = sys.argv[1:]
     sdk = "--sdk" in argv
-    argv = [a for a in argv if a != "--sdk"]
+    pad_rodata16 = "--pad-rodata16" in argv
+    pad_data16 = "--pad-data16" in argv
+    known = ("--sdk", "--pad-rodata16", "--pad-data16")
+    argv = [a for a in argv if a not in known]
     if len(argv) != 2:
-        raise SystemExit("usage: fixup_asm.py [--sdk] <in.s> <out.s>")
-    fixup(argv[0], argv[1], sdk)
+        raise SystemExit("usage: fixup_asm.py [--sdk] [--pad-rodata16] "
+                         "[--pad-data16] <in.s> <out.s>")
+    fixup(argv[0], argv[1], sdk, pad_rodata16, pad_data16)
