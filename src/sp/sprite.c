@@ -126,7 +126,16 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
  * published interface. Still assembly; the eleven arguments are confirmed
  * from both ends, the first four in $a0-$a3 and the rest at 0x88..0xA0($sp)
  * off a 0x78 frame, which is exactly what spDraw stores at its 0x10..0x28.
- * See notes/nearmiss/func_801CC118_NOTES.md. */
+ *
+ * Two things about it are now settled rather than guessed, and both are in
+ * notes/nearmiss/drawbitmap_NOTES.md. The sixteen bytes at the bottom of its
+ * frame are ONE bit-field struct, not four scalars -- the layout there
+ * reproduces 0x801CD21C-0x801CD2B0 instruction for instruction, including the
+ * sb for the 8-bit command field and the single read-modify-write that gcc
+ * merges two adjacent field writes into. And the four callee-saved registers
+ * $s4-$s7, each written once with zero and never read anywhere in the 1194
+ * instructions, are NOT plain s32 locals threaded through the tile macro:
+ * that spelling was compiled and gcc deletes all four. */
 #pragma GLOBAL_ASM("asm/nonmatchings/sp/sprite/drawbitmap.s")
 
 /* Opens a sprite sequence in the caller's display list: resets the clipping
