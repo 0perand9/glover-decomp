@@ -319,6 +319,11 @@ __osPiDevMgr = 0x801F55C0;
 // address. Named here so the C objects that reference it link against the
 // split's own definition.
 __osPiTable = 0x801F55DC;
+// The per-domain last-programmed handle array io/epirawdma.c indexes, two
+// words at 0x801F55E0 initialised to {&CartRomHandle, &LeoDiskHandle}. Still
+// defined in raw .data, because that initialiser names LeoDiskHandle and
+// io/leodiskinit.c is still a pragma; named here so epirawdma.c can reach it.
+__osCurrentHandle = 0x801F55E0;
 // The three OSPiHandles the rom-init accessors own, all COMMON symbols in
 // .bss. Each address is the lui/addiu pair its own accessor materialises, and
 // the first two are corroborated from a second object: 0x801F55E0 is
