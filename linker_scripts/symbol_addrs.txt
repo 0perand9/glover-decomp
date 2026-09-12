@@ -440,3 +440,56 @@ __osEventStateTab = 0x802AD560; // 8-byte entries, written by osSetEventMesg and
 __osResetGlobalIntMask = 0x801D17A0; // os/resetglobalintmask.c
 __osSetGlobalIntMask = 0x801D17F0; // os/setglobalintmask.c
 osYieldThread = 0x801D1830; // os/yieldthread.c
+// libc/string.c, vram 0x801D20C0-0x801D2144 -- one object, three functions.
+// Named by their callers: _Printf calls strchr on the flag string " +-#0",
+// _Putfld calls strlen, _Litob and sprintf.c's callback call memcpy.
+strchr = 0x801D20C0;
+strlen = 0x801D20F8;
+memcpy = 0x801D211C;
+// libc/sprintf.c, vram 0x801D2150-0x801D21DC -- one object, two functions.
+// _Sprintf_out is static in the ROM's object and the name is ours; sprintf is
+// the only thing that refers to it, by lui/addiu %hi/%lo on its address.
+sprintf = 0x801D2150;
+_Sprintf_out = 0x801D21A8;
+// libc/xprintf.c, vram 0x801D21E0-0x801D2C0C -- one object, two functions,
+// proved by the rodata it owns: _Printf reads the flag string " +-#0" at
+// 0x8010C730, indexes the {1,2,4,8,0x10} flag-bit table at 0x8010C738 and
+// scans "hlL" at 0x8010C750, and _Putfld's switch on the conversion code is
+// the 84-entry jump table at 0x8010C758.
+_Printf = 0x801D21E0;
+_Putfld = 0x801D2750;
+// libc/bcopy.s and libc/bzero.s, vram 0x801D1D00-0x801D201C and
+// 0x801D2020-0x801D20C0. Both are hand-written assembly, not compiled C: no
+// stack frame, free use of $at, and instructions gcc 2.7 never emits here
+// (trapping add in bcopy, swl in bzero). bcopy is osSpTaskLoad's block move;
+// bzero is what __osViInit, osCartRomInit, osLeoDiskInit and osDriveRomInit
+// each call to clear a handle.
+bcopy = 0x801D1D00;
+bzero = 0x801D2020;
+// libc/ldiv.c, vram 0x801D2E60-0x801D3018 -- one object, two functions,
+// pad-proved on both sides. Corrects SDK_REGION_MAP's "llcvt.c" for this run.
+ldiv = 0x801D2E60;
+lldiv = 0x801D2EE4;
+// The compiler's own 64-bit runtime helpers, one function per object, which is
+// how libgcc is built and why the ROM has pads and SN object records between
+// all of them where the SDK's ll.c would have none. cc1 emits these exact
+// names: compiling "a / b" on two long longs produces a call to __divdi3, and
+// lldiv at 0x801D2EE4 is that call site.
+__divdi3 = 0x801D3AA0;
+__udivdi3 = 0x801D3B40;
+// The shared 64-bit divide worker the three helpers above call. It reads its
+// fifth argument (the remainder pointer) off the stack at sp+0x18 and stores
+// through it only when it is non-null, which is libgcc's __udivmoddi4 exactly.
+__udivmoddi4 = 0x801D3B60;
+// libc/xlitob.c and libc/xldtob.c. These four names come from the reference
+// decompilations' file layout, not from anything the ROM spells: neither
+// object asserts. The ROM proves the grouping and the role instead -- the
+// first is the integer conversion _Putfld's jump table dispatches to, and
+// the other three are one unpadded run owning the powers-of-ten ladder at
+// 0x8010C8B0, the NaN/Inf bytes at 0x8010C8F8 and the zero pad at 0x8010C910.
+// The last two are each called from exactly one place, _Ldtob, and nowhere
+// else in the ROM.
+_Litob = 0x801D2C10;
+_Ldtob = 0x801D3020;
+_Ldunscale = 0x801D3460;
+_Genld = 0x801D34F8;

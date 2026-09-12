@@ -366,7 +366,7 @@ extern void func_801484F0(Vec4f *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
 extern void func_801498CC(void);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
-extern void func_801D2150(void *buf, void *fmt, s32 arg2);
+extern void sprintf(void *buf, void *fmt, s32 arg2);
 extern void func_80133900(Actor *a);
 extern f32  func_80149724(f32 phase, f32 arg, s32 table);
 extern void func_80147704(Key *a, Key *b, f32 t, Vec4f *out);
@@ -466,12 +466,12 @@ void func_80142700(Actor *actor, s32 flags) {
 
     actor->unkBC = actor->unkC0 = actor->unkC4 = D_80105FB0;
     if (flags & 1) {
-        func_801D2150(buf, D_80105F74, D_801EC814++);
+        sprintf(buf, D_80105F74, D_801EC814++);
         actor->unkD0 = func_8013FCDC(0x50, 1, buf);
         actor->unkD0->unk2C = D_80105FB4;
     }
     if (flags & 2) {
-        func_801D2150(buf, D_80105F80, D_801EC810++);
+        sprintf(buf, D_80105F80, D_801EC810++);
         actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
         actor->unkD8->unk7A = 0x20;

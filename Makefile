@@ -279,6 +279,43 @@ SDK_IO_TUS := \
   src/libultra/os/getthreadpri.c \
   src/libultra/os/virtualtophysical.c
 
+# The SDK's libc, vram 0x801D1D00-0x801D3B60. Same assembler configuration as
+# the rest of the library region (-march=mips2 -G 0 plus fixup_asm --sdk) and
+# -O2, both measured per object rather than inherited: every loop here is
+# rotated with its test at the bottom and its delay slots filled, none of the
+# functions builds an $fp frame, and _Printf/_Putfld/_Ldtob hold their state in
+# $s0-$s7 across calls. -G0 matters for xprintf.c and xldtob.c, whose string
+# literals (" +-#0", "hlL", "NaN", "Inf", "0") are all under the default 8-byte
+# small-data threshold and would otherwise go to .sdata behind $gp where the
+# ROM addresses them with lui/addiu out of .rodata.
+SDK_LIBC_TUS := \
+  src/libultra/libc/string.c \
+  src/libultra/libc/sprintf.c \
+  src/libultra/libc/ldiv.c \
+  src/libultra/libc/xprintf.c \
+  src/libultra/libc/xlitob.c \
+  src/libultra/libc/xldtob.c
+
+$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
+$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+
+# libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. Its own rule and not part of
+# SDK_LIBC_TUS because the assembler level differs and that difference is
+# measured, not assumed: the ROM's epilogue is "lw $ra / addiu $sp / jr $ra /
+# nop", with the stack adjustment left ahead of the jump and the delay slot
+# empty. as -O2 fills that slot and makes the function seven instructions
+# instead of eight; at -O1 it is byte-exact. Consistent with a prebuilt
+# libgcc.a assembled separately from the SDK's libraries.
+build/src/libgcc/udivdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/udivdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
+# __divdi3 is still GLOBAL_ASM, so only the assembler settings matter here;
+# they are kept identical to __udivdi3's so the two agree when it is written.
+build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
+
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk

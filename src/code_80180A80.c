@@ -44,7 +44,7 @@ extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
 extern void func_80139D70(s32 arg0);
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_8015CB44(void);
 extern void func_8015C840(Actor *actor);
 
@@ -124,13 +124,13 @@ void func_80181B4C(void) {
     hdr = D_80108AA0;
     func_80155A44(D_80108AD8);
     D_801EC7A8 = 1;
-    func_80139D70(func_801D2150(D_8025D578, D_80108AE0));
-    func_80139D70(func_801D2150(D_8025D578, D_80108AF4));
-    func_801D2150(name, D_80108B08, D_801EFCBC++);
+    func_80139D70(sprintf(D_8025D578, D_80108AE0));
+    func_80139D70(sprintf(D_8025D578, D_80108AF4));
+    sprintf(name, D_80108B08, D_801EFCBC++);
     fd = func_8010D4DC(name, 0);
     if (fd == -1) {
         func_80155AE4(D_80108B18);
-        func_80139D70(func_801D2150(D_8025D578, D_80108B20));
+        func_80139D70(sprintf(D_8025D578, D_80108B20));
         return;
     }
     func_8010D728(fd, &hdr, 0x36);

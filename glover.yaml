@@ -1230,6 +1230,133 @@ segments:
       - [0x0D2830, c, libultra/os/yieldthread]
       - [0x0D2878, asm, pad_801D1878]
       - [0x0D2880, asm, main_after2e2]
+      # libc/bcopy.s: bcopy, vram 0x801D1D00-0x801D201C (ROM 0xD2D00-0xD301C).
+      # Hand-written assembly, not C, and kept as an `asm` subsegment for that
+      # reason -- 199 instructions with no stack frame at all, free use of $at,
+      # $t0-$t5 allocated with no regard for the ABI, a `b` where a compiler
+      # emits `j`, and trapping `add` where gcc 2.7 emits `addu` for every
+      # pointer arithmetic it does. It references no symbol and emits no
+      # rodata. Called by osSpTaskLoad.
+      # Both seams are pad-proofs: the 8-byte pad at 0x801D1CF8 that ends
+      # osEPiStartDma below, and the 4-byte pad at 0x801D201C above.
+      - [0xD2D00, asm, libultra/libc/bcopy]
+      - [0xD301C, asm, pad_801D201C]
+      # libc/bzero.s: bzero, vram 0x801D2020-0x801D20C0 (ROM 0xD3020-0xD30C0).
+      # Hand-written assembly for the same reasons -- 40 instructions, no
+      # frame, $at used freely, and an `swl` to handle the unaligned head that
+      # no gcc 2.7 output in this ROM contains. Called by __osViInit,
+      # osCartRomInit, osLeoDiskInit and osDriveRomInit, each of which clears
+      # a handle. Emits no rodata.
+      # Lower seam is the 4-byte pad at 0x801D201C, a pad-proof. The UPPER
+      # seam is FLUSH: bzero's last instruction ends exactly on the 16-byte
+      # boundary at 0x801D20C0 and there is no padding to prove the seam. It
+      # is taken on the strength of the object above it -- string.c's three
+      # functions are exactly the reference file's contents, and a fourth
+      # function ahead of strchr would have to be part of string.c, which no
+      # grouping of these routines supports.
+      - [0xD3020, asm, libultra/libc/bzero]
+      # libc/string.c: strchr, strlen, memcpy, vram 0x801D20C0-0x801D2144
+      # (ROM 0xD30C0-0xD3144). Both seams are pad-proofs, not bets: bzero ends
+      # flush at 0x801D20C0 below after its own 4-byte pad at 0x801D201C, and
+      # the twelve nops at 0x801D2144 pad up to sprintf.c at 0x801D2150. There
+      # is no padding anywhere inside the run, which is what makes the three
+      # functions one object; libultra's libc/string.c holds exactly these
+      # three in this order, which corroborates both grouping and name.
+      # The three are named by their callers, not by shape: _Printf calls
+      # strchr on " +-#0" at 0x8010C730, _Putfld calls strlen, _Litob and
+      # sprintf.c's callback call memcpy.
+      # Emits no .rodata, .data or .bss and references none: the rodata run
+      # after epirawread.c's assert pair is 0x8010C730, which is _Printf's.
+      - [0xD30C0, c, libultra/libc/string]
+      - [0xD3144, asm, pad_801D2144]
+      # libc/sprintf.c: sprintf plus the static output callback it hands to
+      # _Printf, vram 0x801D2150-0x801D21DC (ROM 0xD3150-0xD31DC). Both seams
+      # are pad-proofs -- string.c's twelve nops at 0x801D2144 below, one nop
+      # at 0x801D21DC above padding up to _Printf at 0x801D21E0 -- and there
+      # is no padding between the two functions, so they are one object. That
+      # grouping is also forced by the code: sprintf takes the callback's
+      # address with lui/addiu %hi/%lo, and nothing else in the ROM refers to
+      # it. Emits no rodata; the next run is _Printf's " +-#0" at 0x8010C730.
+      - [0xD3150, c, libultra/libc/sprintf]
+      - [0xD31DC, asm, pad_801D21DC]
+      # libc/xprintf.c: _Printf and _Putfld, vram 0x801D21E0-0x801D2C0C (ROM
+      # 0xD31E0-0xD3C0C). The object names itself through the rodata it owns:
+      # _Printf loads " +-#0" at 0x8010C730 and passes it to strchr to classify
+      # a flag character, indexes the {1,2,4,8,0x10} table at 0x8010C738 with
+      # the offset that comes back, and scans "hlL" at 0x8010C750 the same way
+      # for the length modifier; _Putfld's switch on the conversion character
+      # is the 84-entry jump table at 0x8010C758, whose targets all lie inside
+      # it. Both seams are pad-proofs: one nop at 0x801D21DC below, one at
+      # 0x801D2C0C above. No padding between the two functions.
+      # Carved with both functions still as GLOBAL_ASM; the rodata therefore
+      # stays in main_rdata2c2d and moves into a ".rodata, libultra/libc/
+      # xprintf" subsegment only when the C is written.
+      - [0xD31E0, c, libultra/libc/xprintf]
+      - [0xD3C0C, asm, pad_801D2C0C]
+      # libc/xlitob.c: _Litob, vram 0x801D2C10-0x801D2E54 (ROM 0xD3C10-0xD3E54).
+      # One function, pad-proved both sides (one nop at 0x801D2C0C below,
+      # twelve at 0x801D2E54 above). It is the integer conversion _Putfld's
+      # jump table dispatches to: it takes the same field-descriptor structure
+      # _Putfld builds, picks radix 8/10/16 off the conversion character
+      # ('o' -> 8, 'x'/'X' -> 16, else 10), divides the 64-bit value down with
+      # __umoddi3/__udivdi3/lldiv, indexes one of the two digit strings at
+      # 0x801F5650 and 0x801F5664 (lower case, and the upper-case one selected
+      # when the character is 'X'), and memcpy's the digits out.
+      - [0xD3C10, c, libultra/libc/xlitob]
+      - [0xD3E54, asm, pad_801D2E54]
+      # libc/ldiv.c: ldiv, lldiv, vram 0x801D2E60-0x801D3018 (ROM
+      # 0xD3E60-0xD4018). Both seams are pad-proofs: the twelve nops at
+      # 0x801D2E54 ending _Litob below, the eight at 0x801D3018 padding up to
+      # _Ldtob above. No padding between the two functions, and the reference
+      # decompilations' ldiv.c holds exactly this pair in this order.
+      # This CORRECTS notes/SDK_REGION_MAP.md, which called the object
+      # "llcvt.c". llcvt.c holds the long-long/float conversions and none of
+      # them are here; what is here is ldiv and lldiv, each dividing,
+      # multiplying the quotient back and applying the C89 truncation fixup.
+      # Emits no rodata and references none.
+      - [0xD3E60, c, libultra/libc/ldiv]
+      - [0xD4018, asm, pad_801D3018]
+      # libc/xldtob.c: _Ldtob, _Ldunscale, _Genld, vram 0x801D3020-0x801D3A98
+      # (ROM 0xD4020-0xD4A98). Three functions, no padding between any of them.
+      # The object names itself through its rodata run at 0x8010C8B0: the nine
+      # doubles 10, 100, 1e4, 1e8, 1e16, 1e32, 1e64, 1e128, 1e256 are the
+      # binary-exponent ladder _Ldtob walks to scale a double into decimal
+      # range, the "NaN" and "Inf" bytes at 0x8010C8F8/0x8010C8FC are what it
+      # substitutes for the special exponents, and the "0" at 0x8010C910 is
+      # _Genld's zero padding. Both seams are pad-proofs: eight nops at
+      # 0x801D3018 below, eight at 0x801D3A98 above.
+      # Carved with all three functions still as GLOBAL_ASM, so the rodata
+      # stays in main_rdata2c2d for now.
+      - [0xD4020, c, libultra/libc/xldtob]
+      - [0xD4A98, asm, pad_801D3A98]
+      # libgcc's __divdi3, vram 0x801D3AA0-0x801D3B38. Signed 64-bit divide:
+      # it records the sign of each operand, negates in place with the
+      # two-word negu/sltu/subu sequence, calls __udivmoddi4 at 0x801D3B60
+      # with a null remainder pointer, and negates the quotient back. Named by
+      # cc1, which emits exactly this symbol for "a / b" on two long longs --
+      # lldiv at 0x801D2EE4 is a matched call site that lands here.
+      # Pad-proved below (eight nops at 0x801D3A98); above, the eight bytes at
+      # 0x801D3B38 are an SN object record, so that seam is proved too.
+      - [0xD4AA0, c, libgcc/divdi3]
+      # The eight bytes at 0x801D3B38 are an SN object record ("tor@DU?$",
+      # stale linker-buffer text), so the seam under __udivdi3 is proved. This
+      # is the twelfth such record and it sits exactly at the address
+      # SDK_REGION_MAP gave as the top of the range it had searched, which is
+      # why the region map reported the oracle dead here.
+      - [0xD4B38, asm, pad_801D3B38]
+      # libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. NOT the SDK's ll.c:
+      # 0x801D3AA0/0x801D3B40/0x801D3B60/0x801D41A0 are the compiler's own
+      # 64-bit runtime (__divdi3, __udivdi3, __udivmoddi4, __umoddi3 -- the
+      # names cc1 itself emits), and libgcc is built one function per object,
+      # which is why the ROM pads or leaves a record between every one of them.
+      # Upper seam at 0x801D3B60 is FLUSH: the last instruction ends on the
+      # 16-byte boundary with no padding. It is carried by the record below
+      # plus the fact that 0x801D3B60 is the shared worker this file calls.
+      # Assembled at -O1, not -O2 like the SDK objects: the ROM's epilogue
+      # leaves the stack adjustment ahead of the jump and a nop in the delay
+      # slot, which -O2 would have filled.
+      - [0xD4B40, c, libgcc/udivdi3]
+      - [0xD4B60, asm, main_after2h]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

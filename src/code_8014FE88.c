@@ -366,7 +366,12 @@ extern Bank D_8028F828[];
 extern u8 D_80106D98[];
 
 extern s32 func_8013FCDC(s32 size, s32 arg1, void *name);
-extern void func_801D211C(void *dst, void *src, s32 len);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern void memcpy(void *dst, void *src, s32 len);
 extern s32 D_801ED670;
 extern u8 D_801068B4[];
 extern s32 *D_8029F438;
@@ -386,7 +391,7 @@ extern u8 D_801EC7A7;
 extern u8 D_801EC7D8;
 extern u8 D_8025D578[];
 extern u8 D_80106E78[];
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 extern u8 D_80106E54[];
 extern Unk8028F7D8 D_8028F7D8[5];
@@ -565,9 +570,9 @@ void func_8015092C(Obj *arg0, s32 arg1) {
             }
             if (arg0->unk14->unk10 != 0) {
                 arg0->unk14->unk10 = func_80150110(arg0->unk14->unk10, arg1);
-                func_801D2150(buf, D_801068B4, D_801ED670++);
+                sprintf(buf, D_801068B4, D_801ED670++);
                 arg0->unk14->unk14 = func_8013FCDC(arg0->unk14->unk00 * 12, 1, buf);
-                func_801D211C((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
+                memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
             }
             if (arg0->unk14->unk1C != 0) {
                 arg0->unk14->unk1C = func_80150110(arg0->unk14->unk1C, arg1);
@@ -641,285 +646,285 @@ void func_80150EA4(s32 arg0) {
     case 71:
         sp14 = D_B03CB680;
         sp18 = D_B03CFB40;
-        func_801D2150(D_802846F8, D_801068BC);
+        sprintf(D_802846F8, D_801068BC);
         break;
     case 0:
         sp14 = D_B047D680;
         sp18 = D_B047DA80;
-        func_801D2150(D_802846F8, D_801068C4);
+        sprintf(D_802846F8, D_801068C4);
         break;
     case 67:
         sp14 = D_B0402540;
         sp18 = D_B040A540;
-        func_801D2150(D_802846F8, D_801068CC);
+        sprintf(D_802846F8, D_801068CC);
         break;
     case 66:
         sp14 = D_B046B180;
         sp18 = D_B047D680;
-        func_801D2150(D_802846F8, D_801068D4);
+        sprintf(D_802846F8, D_801068D4);
         break;
     case 68:
         sp14 = D_B047DA80;
         sp18 = D_B0485880;
-        func_801D2150(D_802846F8, D_801068DC);
+        sprintf(D_802846F8, D_801068DC);
         break;
     case 69:
         sp14 = D_B0485880;
         sp18 = D_B0492500;
-        func_801D2150(D_802846F8, D_801068EC);
+        sprintf(D_802846F8, D_801068EC);
         break;
     case 65:
         sp14 = D_B03E15C0;
         sp18 = D_B0402540;
-        func_801D2150(D_802846F8, D_801068F4);
+        sprintf(D_802846F8, D_801068F4);
         break;
     case 64:
         sp14 = D_B037A100;
         sp18 = D_B037EF00;
-        func_801D2150(D_802846F8, D_801068FC);
+        sprintf(D_802846F8, D_801068FC);
         break;
     case 2:
         sp14 = D_B037EF00;
         sp18 = D_B038BC40;
-        func_801D2150(D_802846F8, "HUB_PART1");
+        sprintf(D_802846F8, "HUB_PART1");
         break;
     case 3:
         sp14 = D_B040A540;
         sp18 = D_B0417340;
-        func_801D2150(D_802846F8, "HUB_PART2");
+        sprintf(D_802846F8, "HUB_PART2");
         break;
     case 4:
         sp14 = D_B0417340;
         sp18 = D_B04239C0;
-        func_801D2150(D_802846F8, "HUB_PART3");
+        sprintf(D_802846F8, "HUB_PART3");
         break;
     case 5:
         sp14 = D_B04239C0;
         sp18 = D_B0430040;
-        func_801D2150(D_802846F8, "HUB_PART4");
+        sprintf(D_802846F8, "HUB_PART4");
         break;
     case 6:
         sp14 = D_B0430040;
         sp18 = D_B043C6C0;
-        func_801D2150(D_802846F8, "HUB_PART5");
+        sprintf(D_802846F8, "HUB_PART5");
         break;
     case 7:
         sp14 = D_B043C6C0;
         sp18 = D_B0448D00;
-        func_801D2150(D_802846F8, "HUB_PART6");
+        sprintf(D_802846F8, "HUB_PART6");
         break;
     case 8:
         sp14 = D_B0448D00;
         sp18 = D_B0455640;
-        func_801D2150(D_802846F8, "HUB_PART7");
+        sprintf(D_802846F8, "HUB_PART7");
         break;
     case 9:
         sp14 = D_B0455640;
         sp18 = D_B0462040;
-        func_801D2150(D_802846F8, "HUB_PART8");
+        sprintf(D_802846F8, "HUB_PART8");
         break;
     case 10:
         sp14 = D_B03DB380;
         sp18 = D_B03E15C0;
-        func_801D2150(D_802846F8, "CAVE");
+        sprintf(D_802846F8, "CAVE");
         break;
     case 11:
         sp14 = D_B0462040;
         sp18 = D_B0465DC0;
-        func_801D2150(D_802846F8, "ASSAULT COURSE");
+        sprintf(D_802846F8, "ASSAULT COURSE");
         break;
     case 1:
         sp14 = D_B02607C0;
         sp18 = D_B0282600;
-        func_801D2150(D_802846F8, "GENERIC");
+        sprintf(D_802846F8, "GENERIC");
         break;
     case 12:
         sp14 = D_B0282600;
         sp18 = D_B0287700;
-        func_801D2150(D_802846F8, "ATLANTIS_SHARED");
+        sprintf(D_802846F8, "ATLANTIS_SHARED");
         break;
     case 13:
         sp14 = D_B0287700;
         sp18 = D_B028C700;
-        func_801D2150(D_802846F8, "ATLANTIS_L1");
+        sprintf(D_802846F8, "ATLANTIS_L1");
         break;
     case 14:
         sp14 = D_B028C700;
         sp18 = D_B0293680;
-        func_801D2150(D_802846F8, "ATLANTIS_L2");
+        sprintf(D_802846F8, "ATLANTIS_L2");
         break;
     case 15:
         sp14 = D_B0293680;
         sp18 = D_B02A0200;
-        func_801D2150(D_802846F8, "ATLANTIS_L3A");
+        sprintf(D_802846F8, "ATLANTIS_L3A");
         break;
     case 17:
         sp14 = D_B02A0200;
         sp18 = D_B02B0440;
-        func_801D2150(D_802846F8, "ATLANTIS_BOSS");
+        sprintf(D_802846F8, "ATLANTIS_BOSS");
         break;
     case 18:
         sp14 = D_B02B0440;
         sp18 = D_B02B1B40;
-        func_801D2150(D_802846F8, "ATLANTIS_BONUS");
+        sprintf(D_802846F8, "ATLANTIS_BONUS");
         break;
     case 19:
         sp14 = D_B02B1B40;
         sp18 = D_B02B92C0;
-        func_801D2150(D_802846F8, "CARNIVAL_SHARED");
+        sprintf(D_802846F8, "CARNIVAL_SHARED");
         break;
     case 20:
         sp14 = D_B02B92C0;
         sp18 = D_B02C5980;
-        func_801D2150(D_802846F8, "CARNIVAL_L1");
+        sprintf(D_802846F8, "CARNIVAL_L1");
         break;
     case 21:
         sp14 = D_B02C5980;
         sp18 = D_B02CCA00;
-        func_801D2150(D_802846F8, "CARNIVAL_L2A");
+        sprintf(D_802846F8, "CARNIVAL_L2A");
         break;
     case 23:
         sp14 = D_B02CCA00;
         sp18 = D_B02D6980;
-        func_801D2150(D_802846F8, "CARNIVAL_L3A");
+        sprintf(D_802846F8, "CARNIVAL_L3A");
         break;
     case 25:
         sp14 = D_B02D6980;
         sp18 = D_B02E6540;
-        func_801D2150(D_802846F8, "CARNIVAL_BOSS");
+        sprintf(D_802846F8, "CARNIVAL_BOSS");
         break;
     case 26:
         sp14 = D_B02E6540;
         sp18 = D_B02E8BC0;
-        func_801D2150(D_802846F8, "CARNIVAL_BONUS");
+        sprintf(D_802846F8, "CARNIVAL_BONUS");
         break;
     case 38:
         sp14 = D_B02E8BC0;
         sp18 = D_B02EE880;
-        func_801D2150(D_802846F8, "PIRATES_SHARED");
+        sprintf(D_802846F8, "PIRATES_SHARED");
         break;
     case 39:
         sp14 = D_B02EE880;
         sp18 = D_B02F8580;
-        func_801D2150(D_802846F8, "PIRATES_L1");
+        sprintf(D_802846F8, "PIRATES_L1");
         break;
     case 40:
         sp14 = D_B02F8580;
         sp18 = D_B0304800;
-        func_801D2150(D_802846F8, "PIRATES_L2A");
+        sprintf(D_802846F8, "PIRATES_L2A");
         break;
     case 43:
         sp14 = D_B038BC40;
         sp18 = D_B0396D80;
-        func_801D2150(D_802846F8, "PIRATES_L3B");
+        sprintf(D_802846F8, "PIRATES_L3B");
         break;
     case 44:
         sp14 = D_B0304800;
         sp18 = D_B0314A40;
-        func_801D2150(D_802846F8, "PIRATES_BOSS");
+        sprintf(D_802846F8, "PIRATES_BOSS");
         break;
     case 45:
         sp14 = D_B0314A40;
         sp18 = D_B0316400;
-        func_801D2150(D_802846F8, "PIRATES_BONUS");
+        sprintf(D_802846F8, "PIRATES_BONUS");
         break;
     case 46:
         sp14 = D_B0316400;
         sp18 = D_B0320C80;
-        func_801D2150(D_802846F8, "PREHISTORIC_SHARED");
+        sprintf(D_802846F8, "PREHISTORIC_SHARED");
         break;
     case 47:
         sp14 = D_B0320C80;
         sp18 = D_B0327DC0;
-        func_801D2150(D_802846F8, "PREHISTORIC_L1A");
+        sprintf(D_802846F8, "PREHISTORIC_L1A");
         break;
     case 49:
         sp14 = D_B0327DC0;
         sp18 = D_B0330840;
-        func_801D2150(D_802846F8, "PREHISTORIC_L2A");
+        sprintf(D_802846F8, "PREHISTORIC_L2A");
         break;
     case 52:
         sp14 = D_B0396D80;
         sp18 = D_B039E280;
-        func_801D2150(D_802846F8, "PREHISTORIC_L3B");
+        sprintf(D_802846F8, "PREHISTORIC_L3B");
         break;
     case 53:
         sp14 = D_B0330840;
         sp18 = D_B0337D80;
-        func_801D2150(D_802846F8, "PREHISTORIC_BOSS");
+        sprintf(D_802846F8, "PREHISTORIC_BOSS");
         break;
     case 54:
         sp14 = D_B0337D80;
         sp18 = D_B033C5C0;
-        func_801D2150(D_802846F8, "PREHISTORIC_BONUS");
+        sprintf(D_802846F8, "PREHISTORIC_BONUS");
         break;
     case 55:
         sp14 = D_B033C5C0;
         sp18 = D_B03458C0;
-        func_801D2150(D_802846F8, "FORTRESS_SHARED");
+        sprintf(D_802846F8, "FORTRESS_SHARED");
         break;
     case 56:
         sp14 = D_B03458C0;
         sp18 = D_B0351400;
-        func_801D2150(D_802846F8, "FORTRESS_L1A");
+        sprintf(D_802846F8, "FORTRESS_L1A");
         break;
     case 58:
         sp14 = D_B0351400;
         sp18 = D_B035DDC0;
-        func_801D2150(D_802846F8, "FORTRESS_L2A");
+        sprintf(D_802846F8, "FORTRESS_L2A");
         break;
     case 61:
         sp14 = D_B035DDC0;
         sp18 = D_B0369000;
-        func_801D2150(D_802846F8, "FORTRESS_L3B");
+        sprintf(D_802846F8, "FORTRESS_L3B");
         break;
     case 63:
         sp14 = D_B0369000;
         sp18 = D_B036CBC0;
-        func_801D2150(D_802846F8, "FORTRESS_BONUS");
+        sprintf(D_802846F8, "FORTRESS_BONUS");
         break;
     case 62:
         sp14 = D_B036CBC0;
         sp18 = D_B037A100;
-        func_801D2150(D_802846F8, "FORTRESS_BOSS");
+        sprintf(D_802846F8, "FORTRESS_BOSS");
         break;
     case 27:
         sp14 = D_B03D3D80;
         sp18 = D_B03DB380;
-        func_801D2150(D_802846F8, "OOTW_SHARED");
+        sprintf(D_802846F8, "OOTW_SHARED");
         break;
     case 29:
         sp14 = D_B039E280;
         sp18 = D_B03AB800;
-        func_801D2150(D_802846F8, "OOTW_L2A");
+        sprintf(D_802846F8, "OOTW_L2A");
         break;
     case 30:
         sp14 = D_B03AB800;
         sp18 = D_B03B4540;
-        func_801D2150(D_802846F8, "OOTW_L2B");
+        sprintf(D_802846F8, "OOTW_L2B");
         break;
     case 31:
         sp14 = D_B03B4540;
         sp18 = D_B03BF440;
-        func_801D2150(D_802846F8, "OOTW_L3");
+        sprintf(D_802846F8, "OOTW_L3");
         break;
     case 33:
         sp14 = D_B03BF440;
         sp18 = D_B03CB680;
-        func_801D2150(D_802846F8, "OOTW_BOSS1");
+        sprintf(D_802846F8, "OOTW_BOSS1");
         break;
     case 35:
         sp14 = D_B03CFB40;
         sp18 = D_B03D3D80;
-        func_801D2150(D_802846F8, "OOTW_BONUS");
+        sprintf(D_802846F8, "OOTW_BONUS");
         break;
     case 70:
         sp14 = D_B0465DC0;
         sp18 = D_B046B180;
-        func_801D2150(D_802846F8, "TITLE_BANK");
+        sprintf(D_802846F8, "TITLE_BANK");
         break;
     default:
-        func_80139D70(func_801D2150(D_8025D578, "ERROR: no object bank specified....
+        func_80139D70(sprintf(D_8025D578, "ERROR: no object bank specified....
 "));
         for (;;) {
         }
@@ -929,10 +934,10 @@ void func_80150EA4(s32 arg0) {
     sp10 = func_8013FCDC(func_80141C2C(sp14, sp18), 0, "ObjBank");
     func_80141DD8(sp10, sp14, sp18);
     if (sp10 != 0) {
-        func_80139D70(func_801D2150(D_8025D578, "Loaded object bank %s (size %d)
+        func_80139D70(sprintf(D_8025D578, "Loaded object bank %s (size %d)
 ", D_802846F8, sp1C));
     } else {
-        func_80139D70(func_801D2150(D_8025D578, "Unable to load object bank %s
+        func_80139D70(sprintf(D_8025D578, "Unable to load object bank %s
 ", D_802846F8));
         return;
     }
@@ -942,7 +947,7 @@ void func_80150EA4(s32 arg0) {
         }
     }
     if (i >= 5) {
-        func_80139D70(func_801D2150(D_8025D578, "ERROR:too many object banks
+        func_80139D70(sprintf(D_8025D578, "ERROR:too many object banks
 "));
         return;
     }
@@ -1015,13 +1020,13 @@ void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose) {
     *out = NULL;
     if (name != 0) {
         if (verbose != 0) {
-            func_80139D70(func_801D2150(D_8025D578, D_80106D60, name));
-            func_801D2150(D_801E7544, D_80106D78, name);
+            func_80139D70(sprintf(D_8025D578, D_80106D60, name));
+            sprintf(D_801E7544, D_80106D78, name);
         }
     } else {
-        func_80139D70(func_801D2150(D_8025D578, D_80106D98, key));
+        func_80139D70(sprintf(D_8025D578, D_80106D98, key));
         if (verbose != 0) {
-            func_801D2150(D_801E7544, D_80106DB8);
+            sprintf(D_801E7544, D_80106DB8);
         }
     }
     if (verbose != 0) {
@@ -1075,7 +1080,7 @@ void func_80152330(void **out, s32 arg1) {
         }
     }
     *out = NULL;
-    func_80139D70(func_801D2150(D_8025D578, D_80106D98, arg1));
+    func_80139D70(sprintf(D_8025D578, D_80106D98, arg1));
 }
 
 
@@ -1095,7 +1100,7 @@ s32 func_80152498(s32 count) {
         if (p >= D_B04D5890) {
             func_80155A44(D_80106DE4);
             D_801E7530 = 0xD;
-            func_801D2150(D_801E7544, D_80106DF4);
+            sprintf(D_801E7544, D_80106DF4);
             return 0;
         }
     }
@@ -1126,7 +1131,7 @@ s32 func_801526C4(s32 count) {
         if (p >= D_B077DE20) {
             func_80155A44(D_80106E20);
             D_801E7530 = 0xD;
-            func_801D2150(D_801E7544, D_80106E2C);
+            sprintf(D_801E7544, D_80106E2C);
             return 0;
         }
     }
@@ -1592,7 +1597,7 @@ void func_80154300(Unk80154300 *arg0) {
 
 void func_80155A44(s32 arg0) {
     if (D_801EC7A5 == 1) {
-        func_80139D70(func_801D2150(D_8025D578, D_80106E54, arg0));
+        func_80139D70(sprintf(D_8025D578, D_80106E54, arg0));
     }
     D_801EC7A5 = 0;
     for (;;) {
@@ -1606,7 +1611,7 @@ void func_80155A44(s32 arg0) {
 
 void func_80155AE4(s32 arg0) {
     if (D_801EC7A5 == 0) {
-        func_80139D70(func_801D2150(D_8025D578, D_80106E78, arg0));
+        func_80139D70(sprintf(D_8025D578, D_80106E78, arg0));
     }
     D_801EC7A5 = 1;
     for (;;) {

@@ -422,7 +422,7 @@ extern u8 D_801094DC[];
 
 extern void func_8015C840(Actor *actor);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 extern u8 D_8025D578[];
 extern s32 D_802904D0;
@@ -431,7 +431,7 @@ extern char D_80108D40[];
 extern char D_80108D4C[];
 extern char D_80108D8C[];
 extern void func_8017D21C(Actor_8018315C *actor, f32 arg1);
-extern void *func_801D211C(void *dst, void *src, s32 n);
+extern void *memcpy(void *dst, void *src, s32 n);
 extern void func_80151FD0(Model **dst, s32 arg1, u8 *name, s32 arg3);
 extern void func_80142700(Actor_80183240 *actor, s32 arg1);
 extern u8 D_80297C18[];
@@ -556,7 +556,12 @@ extern Decal  D_802AA918;
 extern void *func_80152498(s32 arg0);
 extern void  func_8018B3B8(void);
 extern void  func_801B6370(void);
-extern s32   func_801D20F8(u8 *s);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern s32   strlen(u8 *s);
 extern void  func_801785E0(void *arg0, s32 arg1, s32 arg2, void *arg3, s32 arg4);
 extern void  func_801B9164(Vent *vent);
 extern void  func_80179ECC(Plat *plat);
@@ -658,8 +663,8 @@ void func_80182090(s32 arg0) {
     }
     sp3C = (PolyInfo *)p;
     p = p + 4;
-    func_80139D70(func_801D2150(D_8025D578, "\nParsing landscape file %s\n", p));
-    p += func_801D20F8(p) + 1;
+    func_80139D70(sprintf(D_8025D578, "\nParsing landscape file %s\n", p));
+    p += strlen(p) + 1;
 
     /* plat is only given a value by the platform opcodes (0x62/0x5D); the
      * handlers receive whatever it last held, and the script format
@@ -818,7 +823,7 @@ void func_80182090(s32 arg0) {
                     func_80141720(&actor->unkE0);
                 }
             } else {
-                func_80139D70(func_801D2150(D_8025D578, "WARNING - zero poly object %s\n\n",
+                func_80139D70(sprintf(D_8025D578, "WARNING - zero poly object %s\n\n",
                                             actor->unkC8->unk0C->name));
                 func_801627AC(actor);
             }
@@ -918,10 +923,10 @@ void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4) {
                 }
             }
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80108D4C, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80108D4C, D_802904D0));
         }
     } else {
-        func_80139D70(func_801D2150(D_8025D578, D_80108D8C, D_802904D0));
+        func_80139D70(sprintf(D_8025D578, D_80108D8C, D_802904D0));
     }
 }
 
@@ -937,7 +942,7 @@ void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2) {
 }
 
 void func_801831FC(void *dst, u8 **pp, s32 n) {
-    func_801D211C(dst, *pp, n);
+    memcpy(dst, *pp, n);
     *pp = *pp + n;
 }
 
@@ -984,61 +989,61 @@ s32 func_80183340(s16 arg0, u8 **pp) {
         return 0;
     }
     inst = func_8013FCDC(0x1C, 1, "CameoInst");
-    func_801D211C(inst, *pp, 2);
+    memcpy(inst, *pp, 2);
     *pp = *pp + 2;
     switch (*(s16 *)inst) {
     case 0:
-        func_801D211C(inst + 0xA, *pp, 2);
+        memcpy(inst + 0xA, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xC, *pp, 2);
+        memcpy(inst + 0xC, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xE, *pp, 2);
+        memcpy(inst + 0xE, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0x18, *pp, 4);
+        memcpy(inst + 0x18, *pp, 4);
         *pp = *pp + 4;
         break;
     case 1:
-        func_801D211C(inst + 0xA, *pp, 2);
+        memcpy(inst + 0xA, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xC, *pp, 0xC);
+        memcpy(inst + 0xC, *pp, 0xC);
         *pp = *pp + 0xC;
         break;
     case 5:
-        func_801D211C(inst + 0xA, *pp, 2);
+        memcpy(inst + 0xA, *pp, 2);
         *pp = *pp + 2;
         break;
     case 2:
-        func_801D211C(inst + 0xA, *pp, 2);
+        memcpy(inst + 0xA, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xC, *pp, 0xC);
+        memcpy(inst + 0xC, *pp, 0xC);
         *pp = *pp + 0xC;
-        func_801D211C(inst + 0x18, *pp, 4);
+        memcpy(inst + 0x18, *pp, 4);
         *pp = *pp + 4;
         break;
     case 3:
-        func_801D211C(inst + 0xA, *pp, 2);
+        memcpy(inst + 0xA, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xC, *pp, 4);
+        memcpy(inst + 0xC, *pp, 4);
         *pp = *pp + 4;
         break;
     case 4:
-        func_801D211C(inst + 0xA, *pp, 2);
+        memcpy(inst + 0xA, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xC, *pp, 2);
+        memcpy(inst + 0xC, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xE, *pp, 2);
+        memcpy(inst + 0xE, *pp, 2);
         *pp = *pp + 2;
         break;
     case 6:
-        func_801D211C(inst + 0xC, *pp, 2);
+        memcpy(inst + 0xC, *pp, 2);
         *pp = *pp + 2;
-        func_801D211C(inst + 0xE, *pp, 2);
+        memcpy(inst + 0xE, *pp, 2);
         *pp = *pp + 2;
         break;
     }
-    func_801D211C(inst + 4, *pp, 2);
+    memcpy(inst + 4, *pp, 2);
     *pp = *pp + 2;
-    func_801D211C(inst + 6, *pp, 2);
+    memcpy(inst + 6, *pp, 2);
     *pp = *pp + 2;
     c = D_801EFCEC;
     c->list[c->count] = inst;
@@ -1120,7 +1125,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
         if (D_80297C00 != NULL) {
             D_80297C00->unk1C = 0;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1128,32 +1133,32 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
         if (D_80297C00 != NULL) {
             D_80297C00->unk1C = 1;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
         }
         return 1;
     }
     if (arg0 == 7) {
         if (D_80297C00 != NULL) {
-            func_801D211C(&D_80297C00->unk1E, *arg1, 2);
+            memcpy(&D_80297C00->unk1E, *arg1, 2);
             *arg1 += 2;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
         }
         return 1;
     }
     if (arg0 == 8) {
         if (D_80297C00 != NULL) {
-            func_801D211C(&D_80297C00->unk1C, *arg1, 2);
+            memcpy(&D_80297C00->unk1C, *arg1, 2);
             *arg1 += 2;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
         }
         return 1;
     }
     if (arg0 == 0x95) {
         if (D_80297C00 != NULL) {
             hdr = sp10;
-            func_801D211C(hdr, *arg1, 2);
+            memcpy(hdr, *arg1, 2);
             *arg1 += 2;
             type = sp10[0];
             D_80297C08 = func_8013FCDC(0x10, 1, "Condition");
@@ -1164,52 +1169,52 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 D_80297C08->unk0C = func_8013FCDC(0x24, 1, "CamCond");
                 switch (type) {
                 case 0x22:
-                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    memcpy(D_80297C08->unk0C->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    func_801D211C(D_80297C08->unk0C->unk0C, *arg1, 0xC);
+                    memcpy(D_80297C08->unk0C->unk0C, *arg1, 0xC);
                     *arg1 += 0xC;
-                    func_801D211C(&D_80297C08->unk0C->unk18, *arg1, 4);
+                    memcpy(&D_80297C08->unk0C->unk18, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x23:
                 case 0x25:
                 case 0x27:
-                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    memcpy(D_80297C08->unk0C->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    func_801D211C(D_80297C08->unk0C->unk0C, *arg1, 0xC);
+                    memcpy(D_80297C08->unk0C->unk0C, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
                 case 0x24:
                 case 0x26:
                 case 0x28:
-                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    memcpy(D_80297C08->unk0C->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    func_801D211C(&D_80297C08->unk0C->unk18, *arg1, 4);
+                    memcpy(&D_80297C08->unk0C->unk18, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x29:
-                    func_801D211C(D_80297C08->unk0C->unk00, *arg1, 0xC);
+                    memcpy(D_80297C08->unk0C->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    func_801D211C(D_80297C08->unk0C->unk0C, *arg1, 8);
+                    memcpy(D_80297C08->unk0C->unk0C, *arg1, 8);
                     *arg1 += 8;
                     break;
                 }
             } else {
-                func_801D211C(hdr, *arg1, 2);
+                memcpy(hdr, *arg1, 2);
                 *arg1 += 2;
                 D_80297C08->unk09 = sp10[0];
-                func_801D211C(&D_80297C08->unk0A, *arg1, 2);
+                memcpy(&D_80297C08->unk0A, *arg1, 2);
                 *arg1 += 2;
             }
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
         }
         return 1;
     }
     if (arg0 == 0x96) {
         if (D_80297C00 != NULL) {
             D_80297C04 = func_8013FCDC(0x28, 1, "Action");
-            func_801D211C(sp10, *arg1, 2);
+            memcpy(sp10, *arg1, 2);
             *arg1 += 2;
             type = sp10[0];
             sub = type - 0x2D;
@@ -1220,17 +1225,17 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 D_80297C04->unk24 = func_8013FCDC(0x18, 1, "CamAction");
                 switch (type) {
                 case 0x56:
-                    func_801D211C(&D_80297C04->unk14, *arg1, 0xA);
+                    memcpy(&D_80297C04->unk14, *arg1, 0xA);
                     *arg1 += 0xA;
                     break;
                 case 0x55:
-                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 4);
+                    memcpy(D_80297C04->unk24->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x54:
-                    func_801D211C(sp10, *arg1, 0x10);
+                    memcpy(sp10, *arg1, 0x10);
                     *arg1 += 0x10;
-                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 0xC);
+                    memcpy(D_80297C04->unk24->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     D_80297C04->unk14 = sp10[0];
                     D_80297C04->unk16 = sp10[1];
@@ -1244,43 +1249,43 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 case 0x46:
                 case 0x47:
                 case 0x48:
-                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 4);
+                    memcpy(D_80297C04->unk24->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x4A:
-                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 4);
+                    memcpy(D_80297C04->unk24->unk00, *arg1, 4);
                     *arg1 += 4;
-                    func_801D211C(&D_80297C04->unk24->unk0C, *arg1, 4);
+                    memcpy(&D_80297C04->unk24->unk0C, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x49:
                 case 0x4D:
-                    func_801D211C(D_80297C04->unk24->unk00, *arg1, 0xC);
+                    memcpy(D_80297C04->unk24->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
                 }
-                func_801D211C(&D_80297C04->unk0A, *arg1, 2);
+                memcpy(&D_80297C04->unk0A, *arg1, 2);
                 *arg1 += 2;
             } else {
                 if (sub == 0x11 || sub == 0x12 || sub == 0x13 || sub == 0x0E || sub == 0x0F ||
                     sub == 0x10 || sub == 8) {
-                    func_801D211C(&D_80297C04->unk14, *arg1, 0xC);
+                    memcpy(&D_80297C04->unk14, *arg1, 0xC);
                     *arg1 += 0xC;
                 } else if (sub == 0x22) {
-                    func_801D211C(&D_80297C04->unk14, *arg1, 8);
+                    memcpy(&D_80297C04->unk14, *arg1, 8);
                     *arg1 += 8;
                 }
-                func_801D211C(&D_80297C04->unk10, *arg1, 4);
+                memcpy(&D_80297C04->unk10, *arg1, 4);
                 *arg1 += 4;
-                func_801D211C(&D_80297C04->unk0E, *arg1, 2);
+                memcpy(&D_80297C04->unk0E, *arg1, 2);
                 *arg1 += 2;
-                func_801D211C(&D_80297C04->unk0A, *arg1, 2);
+                memcpy(&D_80297C04->unk0A, *arg1, 2);
                 *arg1 += 2;
-                func_801D211C(&D_80297C04->unk20, *arg1, 4);
+                memcpy(&D_80297C04->unk20, *arg1, 4);
                 *arg1 += 4;
             }
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1304,9 +1309,9 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
         }
-        func_801D211C(&arg2->unk34->unk14, *arg1, 2);
+        memcpy(&arg2->unk34->unk14, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&arg2->unk34->unk10, *arg1, 4);
+        memcpy(&arg2->unk34->unk10, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -1314,11 +1319,11 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
         }
-        func_801D211C(&arg2->unk34->unk24, *arg1, 2);
+        memcpy(&arg2->unk34->unk24, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&arg2->unk34->unk20, *arg1, 4);
+        memcpy(&arg2->unk34->unk20, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk34->unk28[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk28[0], *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1326,23 +1331,23 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
         }
-        func_801D211C(&arg2->unk34->unk1C, *arg1, 2);
+        memcpy(&arg2->unk34->unk1C, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&arg2->unk34->unk18, *arg1, 4);
+        memcpy(&arg2->unk34->unk18, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
     if (arg0 == 0x71) {
-        func_801D211C(sp18, *arg1, 2);
+        memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] != 0) {
             if (arg2->unk38 == NULL || arg2->unk38->unk55 == 0) {
                 arg2->unk20 = func_8017DBA0(sp18[0]);
                 if (arg2->unk20 == NULL) {
-                    func_80139D70(func_801D2150(D_8025D578, D_8010904C, sp18[0], D_802904D0));
+                    func_80139D70(sprintf(D_8025D578, D_8010904C, sp18[0], D_802904D0));
                 }
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_80109080, D_802904D0));
+                func_80139D70(sprintf(D_8025D578, D_80109080, D_802904D0));
             }
         }
         return 1;
@@ -1351,9 +1356,9 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
         }
-        func_801D211C(&arg2->unk34->unk0C, *arg1, 2);
+        memcpy(&arg2->unk34->unk0C, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&arg2->unk34->unk00[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk00[0], *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1361,7 +1366,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
         }
-        func_801D211C(&arg2->unk34->unk34[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk34[0], *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1436,7 +1441,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     s32 v;
 
     if (arg0 == 0xC4) {
-        func_801D211C(sp10, *arg1, 6);
+        memcpy(sp10, *arg1, 6);
         *arg1 += 6;
         arg2->unk28->unk3A = sp10[0];
         arg2->unk28->unk2C = (s16)sp10[1];
@@ -1445,7 +1450,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0xC6) {
-        func_801D211C(sp10, *arg1, 6);
+        memcpy(sp10, *arg1, 6);
         *arg1 += 6;
         arg2->unk28->unk4A = sp10[0];
         arg2->unk28->unk44 = (s16)sp10[1];
@@ -1454,16 +1459,16 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x75) {
         arg2->unk28 = func_8013FCDC(0x4C, 1, D_80109100);
-        func_801D211C(sp10, *arg1, 2);
+        memcpy(sp10, *arg1, 2);
         *arg1 += 2;
         arg2->unk28->unk04[(s16)sp10[0]] = 1;
         if (arg2->unk38 == 0 || arg2->unk38->unk55 < 2) {
-            func_801D211C(&arg2->unk28->unk18[0], *arg1, 0xC);
+            memcpy(&arg2->unk28->unk18[0], *arg1, 0xC);
             *arg1 += 0xC;
-            func_801D211C(arg2->unk28, *arg1, 4);
+            memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109234, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80109234, D_802904D0));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
@@ -1478,27 +1483,27 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x76) {
         if (arg2->unk28->unk10 == 0.0f) {
-            func_801D211C(&arg2->unk28->unk08, *arg1, 2);
+            memcpy(&arg2->unk28->unk08, *arg1, 2);
             *arg1 += 2;
-            func_801D211C(sp10, *arg1, 2);
+            memcpy(sp10, *arg1, 2);
             *arg1 += 2;
             arg2->unk28->unk0C = sp10[0];
             p = arg2->unk28;
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
 
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109278, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80109278, D_802904D0));
         }
         return 1;
     }
     if (arg0 == 0x77) {
         if (arg2->unk28->unk0C == 0) {
-            func_801D211C(&arg2->unk28->unk08, *arg1, 2);
+            memcpy(&arg2->unk28->unk08, *arg1, 2);
             *arg1 += 2;
-            func_801D211C(&arg2->unk28->unk10, *arg1, 4);
+            memcpy(&arg2->unk28->unk10, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801092C0, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_801092C0, D_802904D0));
         }
         return 1;
     }
@@ -1526,7 +1531,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 t;
 
     if (arg0 == 0xC3) {
-        func_801D211C(sp48, *arg1, 6);
+        memcpy(sp48, *arg1, 6);
         *arg1 += 6;
         arg2->unk2C->unk86 = sp48[0];
         arg2->unk2C->unk78 = (s16)sp48[1];
@@ -1535,7 +1540,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0xC5) {
-        func_801D211C(sp48, *arg1, 6);
+        memcpy(sp48, *arg1, 6);
         *arg1 += 6;
         arg2->unk2C->unk96 = sp48[0];
         arg2->unk2C->unk90 = (s16)sp48[1];
@@ -1546,23 +1551,23 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
-        func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+        memcpy(&arg2->unk2C->unk6C, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk70, *arg1, 4);
+        memcpy(&arg2->unk2C->unk70, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+        memcpy(&arg2->unk2C->unk1C, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk28, *arg1, 4);
+        memcpy(&arg2->unk2C->unk28, *arg1, 4);
         *arg1 += 4;
         arg2->unkA8 |= 0x4000;
         arg2->unk14 |= 0x10000;
         return 1;
     }
     if (arg0 == 0x7C) {
-        func_801D211C(sp48, *arg1, 4);
+        memcpy(sp48, *arg1, 4);
         *arg1 += 4;
         if (arg2->unk2C->unk14 == 0.0f) {
             arg2->unk2C->unk0C = sp48[0];
@@ -1570,23 +1575,23 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             p = arg2->unk2C;
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0));
         }
         return 1;
     }
     if (arg0 == 0x7D) {
         if (arg2->unk2C->unk0C == 0) {
-            func_801D211C(&arg2->unk2C->unk0A, *arg1, 2);
+            memcpy(&arg2->unk2C->unk0A, *arg1, 2);
             *arg1 += 2;
-            func_801D211C(&arg2->unk2C->unk14, *arg1, 4);
+            memcpy(&arg2->unk2C->unk14, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0));
         }
         return 1;
     }
     if (arg0 == 0x7E) {
-        func_801D211C(&arg2->unk2C->unk28, *arg1, 4);
+        memcpy(&arg2->unk2C->unk28, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -1594,16 +1599,16 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
-        func_801D211C(sp48, *arg1, 2);
+        memcpy(sp48, *arg1, 2);
         *arg1 += 2;
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
-        func_801D211C((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
+        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
         *arg1 += 4;
         arg2->unk2C->unk30 = arg2->unk2C->unk38[(s16)sp48[0]];
-        func_801D211C(arg2->unk2C, *arg1, 4);
+        memcpy(arg2->unk2C, *arg1, 4);
         *arg1 += 4;
         arg2->unk2C->unk6C = 1.0f;
         return 1;
@@ -1612,22 +1617,22 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
-        func_801D211C(sp48, *arg1, 2);
+        memcpy(sp48, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&sp78, *arg1, 4);
+        memcpy(&sp78, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&sp7C, *arg1, 4);
+        memcpy(&sp7C, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&sp80, *arg1, 4);
+        memcpy(&sp80, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&sp84, *arg1, 4);
+        memcpy(&sp84, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(sp20, *arg1, 4);
+        memcpy(sp20, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&sp48[1], *arg1, 2);
+        memcpy(&sp48[1], *arg1, 2);
         *arg1 += 2;
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
         arg2->unk2C->unk38[(s16)sp48[0]] = arg2->unk2C->unk30 = arg2->unk2C->unk5C[(s16)sp48[0]] = sp80;
@@ -1647,24 +1652,24 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
-        func_801D211C(sp48, *arg1, 2);
+        memcpy(sp48, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&sp78, *arg1, 4);
+        memcpy(&sp78, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk28, *arg1, 4);
+        memcpy(&arg2->unk2C->unk28, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk24, *arg1, 4);
+        memcpy(&arg2->unk2C->unk24, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk2C, *arg1, 4);
+        memcpy(&arg2->unk2C->unk2C, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+        memcpy(&arg2->unk2C->unk6C, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk70, *arg1, 4);
+        memcpy(&arg2->unk2C->unk70, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk2C->unk10, *arg1, 2);
+        memcpy(&arg2->unk2C->unk10, *arg1, 2);
         *arg1 += 2;
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
         if (sp78 > 0.0f) {
@@ -1679,18 +1684,18 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
-            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
             *arg1 += 4;
             arg2->unk14 |= 0x400;
-            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
             arg2->unk2C->unk68[1] = 1;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
         }
         return 1;
     }
@@ -1699,18 +1704,18 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
-            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
             *arg1 += 4;
             arg2->unk14 |= 0x800;
-            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
             arg2->unk2C->unk68[1] = 1;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
         }
         return 1;
     }
@@ -1718,21 +1723,21 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk2C == NULL) {
             arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
-        func_801D211C(sp48, *arg1, 2);
+        memcpy(sp48, *arg1, 2);
         *arg1 += 2;
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
-        func_801D211C((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
+        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
         *arg1 += 4;
         arg2->unk2C->unk30 = arg2->unk2C->unk38[(s16)sp48[0]];
-        func_801D211C(&arg2->unk2C->unk18, *arg1, 4);
+        memcpy(&arg2->unk2C->unk18, *arg1, 4);
         *arg1 += 4;
         arg2->unk2C->unk6C = 1.0f;
-        func_801D211C(sp20, *arg1, 4);
+        memcpy(sp20, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&sp48[1], *arg1, 2);
+        memcpy(&sp48[1], *arg1, 2);
         *arg1 += 2;
         for (i = 0; i < (s16)sp48[1]; i++) {
             for (j = 0; j < 3; j++) {
@@ -1773,7 +1778,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x78) {
-        func_801D211C(&arg2->unk2C->unk08, *arg1, 2);
+        memcpy(&arg2->unk2C->unk08, *arg1, 2);
         *arg1 += 2;
         return 1;
     }
@@ -1792,7 +1797,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
     Actor_801884A4 *arg2 = actor;
 
     if (arg0 == 0xC1) {
-        func_801D211C(sp18, *arg1, 6);
+        memcpy(sp18, *arg1, 6);
         *arg1 += 6;
         arg2->orbit.unk3A = sp18[0];
         arg2->orbit.unk2C = (s16)sp18[1];
@@ -1801,7 +1806,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
         return 1;
     }
     if (arg0 == 0xC2) {
-        func_801D211C(sp18, *arg1, 6);
+        memcpy(sp18, *arg1, 6);
         *arg1 += 6;
         arg2->unk38->points[arg2->unk38->numPoints - 1]->unk16 = sp18[0];
         arg2->unk38->points[arg2->unk38->numPoints - 1]->unk10 = (s16)sp18[1];
@@ -1813,12 +1818,12 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
-            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
             *arg1 += 4;
-            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
             arg2->unk14 |= 0x1000;
             arg2->unk2C->unk69 = 1;
@@ -1827,7 +1832,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109420));
+            func_80139D70(sprintf(D_8025D578, D_80109420));
         }
         return 1;
     }
@@ -1836,16 +1841,16 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
             if (arg2->unk2C == NULL) {
                 arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
             } else {
-                func_80139D70(func_801D2150(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, D_801090D0));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
-            func_801D211C(&arg2->unk2C->unk6C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
             *arg1 += 4;
-            func_801D211C(&arg2->unk2C->unk1C, *arg1, 4);
+            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
-            func_801D211C(&arg2->unkF0, *arg1, 4);
+            memcpy(&arg2->unkF0, *arg1, 4);
             *arg1 += 4;
-            func_801D211C(&arg2->unk2C->unk34, *arg1, 4);
+            memcpy(&arg2->unk2C->unk34, *arg1, 4);
             *arg1 += 4;
             if (arg2->unk2C->unk34 != 0.0f) {
                 arg2->unk2C->unk6A = 1;
@@ -1858,14 +1863,14 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_80109454));
+            func_80139D70(sprintf(D_8025D578, D_80109454));
         }
         return 1;
     }
     if (arg0 == 0xA6) {
         f32 temp;
 
-        func_801D211C(&arg2->pos, *arg1, 0xC);
+        memcpy(&arg2->pos, *arg1, 0xC);
         *arg1 += 0xC;
         temp = D_801EFCF4;
         if (arg2->parent != NULL) {
@@ -1878,15 +1883,15 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
         return 1;
     }
     if (arg0 == 0x6B) {
-        func_801D211C(sp18, *arg1, 2);
+        memcpy(sp18, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(sp28, *arg1, 0xC);
+        memcpy(sp28, *arg1, 0xC);
         *arg1 += 0xC;
         func_80182F64((Platform *)arg2, sp28[0], sp28[1], sp28[2], (s16)sp18[0]);
         return 1;
     }
     if (arg0 == 0xA7) {
-        func_801D211C(sp18, *arg1, 2);
+        memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         arg2->unk38->unk57 = sp18[0];
         arg2->unk38->unk56 = sp18[0];
@@ -1896,7 +1901,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
         return 1;
     }
     if (arg0 == 0x6C) {
-        func_801D211C(&arg2->unk1C, *arg1, 4);
+        memcpy(&arg2->unk1C, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -1904,7 +1909,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
         if (arg2->unk38 == NULL) {
             arg2->unk38 = func_8013FCDC(0x5C, 1, D_80108D34);
         }
-        func_801D211C(&arg2->unk38->unk58, *arg1, 4);
+        memcpy(&arg2->unk38->unk58, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -1942,7 +1947,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         return 1;
     }
     if (arg0 == 0x5C) {
-        func_801D211C(sp18, *arg1, 2);
+        memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             for (i = 0; i < (s16)sp18[0]; i++) {
@@ -1962,7 +1967,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     }
     if (arg0 == 0x65) {
         arg2->unk24 = func_8013FCDC(0x10, 1, D_80109494);
-        func_801D211C(sp18, *arg1, 2);
+        memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
             arg2->unk14 |= 0x100;
@@ -1973,17 +1978,17 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         if (sp18[0] & 4) {
             arg2->unk14 |= 0x80000;
         }
-        func_801D211C(arg2->unk24, *arg1, 4);
+        memcpy(arg2->unk24, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(&arg2->unk24->unk04, *arg1, 4);
+        memcpy(&arg2->unk24->unk04, *arg1, 4);
         *arg1 += 4;
-        func_801D211C(D_80297C18, *arg1, 8);
+        memcpy(D_80297C18, *arg1, 8);
         *arg1 += 8;
         func_80151FD0(&arg2->unk24->unk04, (s32)arg2->unk24->unk04, &D_80297C10[8], 1);
         return 1;
     }
     if (arg0 == 0xC8) {
-        func_801D211C(sp18, *arg1, 6);
+        memcpy(sp18, *arg1, 6);
         *arg1 += 6;
         arg2->unk24->unk0E = sp18[0];
         arg2->unk24->unk08 = (s16)sp18[1];
@@ -1999,7 +2004,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         return 1;
     }
     if (arg0 == 0x6A) {
-        func_801D211C(sp18, *arg1, 2);
+        memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             v = sp18[0];
@@ -2016,7 +2021,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         return 1;
     }
     if (arg0 == 0x6F) {
-        func_801D211C(arg2->unk6C, *arg1, 2);
+        memcpy(arg2->unk6C, *arg1, 2);
         *arg1 += 2;
         return 1;
     }
@@ -2030,20 +2035,20 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     }
     if (arg0 == 0x79) {
         if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
-            func_801D211C(arg2->unk13C, *arg1, 0xC);
+            memcpy(arg2->unk13C, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
-            func_80139D70(func_801D2150(D_8025D578, D_801094A8, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_801094A8, D_802904D0));
         }
         return 1;
     }
     if (arg0 == 0x7A) {
         arg2->unk30 = func_8013FCDC(0x28, 1, D_801094DC);
-        func_801D211C(arg2->unk30->unk0C, *arg1, 0xC);
+        memcpy(arg2->unk30->unk0C, *arg1, 0xC);
         *arg1 += 0xC;
-        func_801D211C(&arg2->unk30->unk18, *arg1, 2);
+        memcpy(&arg2->unk30->unk18, *arg1, 2);
         *arg1 += 2;
-        func_801D211C(&arg2->unk30->unk1C, *arg1, 2);
+        memcpy(&arg2->unk30->unk1C, *arg1, 2);
         *arg1 += 2;
         arg2->unk30->unk1A = 1;
         return 1;

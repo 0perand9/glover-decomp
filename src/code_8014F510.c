@@ -433,7 +433,12 @@ extern Bank D_8028F828[];
 extern u8 D_80106D98[];
 
 extern s32 func_8013FCDC(s32 size, s32 arg1, void *name);
-extern void func_801D211C(void *dst, void *src, s32 len);
+/* Declared here rather than from <string.h>, and deliberately without
+ * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
+ * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
+ * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
+ * prototype that conflicts with the builtin is what keeps the call. */
+extern void memcpy(void *dst, void *src, s32 len);
 extern s32 D_801ED670;
 extern u8 D_801068B4[];
 extern s32 *D_8029F438;
@@ -453,7 +458,7 @@ extern u8 D_801EC7A7;
 extern u8 D_801EC7D8;
 extern u8 D_8025D578[];
 extern u8 D_80106E78[];
-extern s32 func_801D2150(void *buf, void *fmt, ...);
+extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 extern u8 D_80106E54[];
 extern Unk8028F7D8 D_8028F7D8[5];
@@ -520,101 +525,101 @@ void func_8014F510(s32 arg0) {
     case 18:
         sp14 = D_B025EFC0;
         sp18 = D_B02607C0;
-        func_801D2150(D_802846F8, D_80106624);
+        sprintf(D_802846F8, D_80106624);
         break;
     case 15:
         sp14 = D_B0250880;
         sp18 = D_B0251FC0;
-        func_801D2150(D_802846F8, D_80106634);
+        sprintf(D_802846F8, D_80106634);
         break;
     case 16:
         sp14 = D_B0251FC0;
         sp18 = D_B0253C00;
-        func_801D2150(D_802846F8, D_80106648);
+        sprintf(D_802846F8, D_80106648);
         break;
     case 17:
         sp14 = D_B0253C00;
         sp18 = D_B0255740;
-        func_801D2150(D_802846F8, D_8010665C);
+        sprintf(D_802846F8, D_8010665C);
         break;
     case 10:
         sp14 = D_B01E5F40;
         sp18 = D_B01EA940;
-        func_801D2150(D_802846F8, D_80106670);
+        sprintf(D_802846F8, D_80106670);
         sp20 = 0;
         break;
     case 9:
         sp14 = D_B018F800;
         sp18 = D_B01B0AC0;
-        func_801D2150(D_802846F8, D_80106680);
+        sprintf(D_802846F8, D_80106680);
         break;
     case 11:
         sp14 = D_B01EA940;
         sp18 = D_B0206500;
-        func_801D2150(D_802846F8, D_80106690);
+        sprintf(D_802846F8, D_80106690);
         break;
     case 0:
         sp14 = D_B00F6780;
         sp18 = D_B0115240;
-        func_801D2150(D_802846F8, D_801066A0);
+        sprintf(D_802846F8, D_801066A0);
         break;
     case 1:
         sp14 = D_B01B0AC0;
         sp18 = D_B01E5F40;
-        func_801D2150(D_802846F8, D_801066B0);
+        sprintf(D_802846F8, D_801066B0);
         break;
     case 14:
         sp14 = D_B0206500;
         sp18 = D_B023AB40;
-        func_801D2150(D_802846F8, D_801066B0);
+        sprintf(D_802846F8, D_801066B0);
         break;
     case 2:
         sp14 = D_B0115240;
         sp18 = D_B01266C0;
-        func_801D2150(D_802846F8, D_801066C4);
+        sprintf(D_802846F8, D_801066C4);
         break;
     case 3:
         sp14 = D_B01266C0;
         sp18 = D_B01373C0;
-        func_801D2150(D_802846F8, D_801066D8);
+        sprintf(D_802846F8, D_801066D8);
         break;
     case 4:
         sp14 = D_B01373C0;
         sp18 = D_B0143B00;
-        func_801D2150(D_802846F8, D_801066EC);
+        sprintf(D_802846F8, D_801066EC);
         break;
     case 6:
         sp14 = D_B0143B00;
         sp18 = D_B0157A80;
-        func_801D2150(D_802846F8, D_80106700);
+        sprintf(D_802846F8, D_80106700);
         break;
     case 7:
         sp14 = D_B0157A80;
         sp18 = D_B016BEC0;
-        func_801D2150(D_802846F8, D_80106714);
+        sprintf(D_802846F8, D_80106714);
         break;
     case 8:
         sp14 = D_B016BEC0;
         sp18 = D_B0180F00;
-        func_801D2150(D_802846F8, D_8010672C);
+        sprintf(D_802846F8, D_8010672C);
         break;
     case 5:
         sp14 = D_B0180F00;
         sp18 = D_B018F800;
-        func_801D2150(D_802846F8, D_80106740);
+        sprintf(D_802846F8, D_80106740);
         break;
     case 12:
         sp14 = D_B023AB40;
         sp18 = D_B024DEC0;
-        func_801D2150(D_802846F8, D_80106750);
+        sprintf(D_802846F8, D_80106750);
         break;
     case 13:
         sp14 = D_B024DEC0;
         sp18 = D_B0250880;
-        func_801D2150(D_802846F8, D_80106764);
+        sprintf(D_802846F8, D_80106764);
         break;
     default:
-        func_80139D70(func_801D2150(D_8025D578, D_80106778));
+        func_80139D70(sprintf(D_8025D578, D_80106778));
         func_80139D94(D_80106790);
         break;
     }
@@ -626,16 +631,16 @@ void func_8014F510(s32 arg0) {
     }
     func_80141DD8((s32)sp10, sp14, sp18);
     if (sp10 != 0) {
-        func_80139D70(func_801D2150(D_8025D578, D_801067AC, D_802846F8, sp1C));
+        func_80139D70(sprintf(D_8025D578, D_801067AC, D_802846F8, sp1C));
     } else {
-        func_80139D70(func_801D2150(D_8025D578, D_801067CC, D_802846F8));
+        func_80139D70(sprintf(D_8025D578, D_801067CC, D_802846F8));
         return;
     }
     if (arg0 != 10) {
         while (D_8028F7D8[++sp20].unk04 != 0) {
         }
         if (sp20 >= 5) {
-            func_80139D70(func_801D2150(D_8025D578, D_801067EC));
+            func_80139D70(sprintf(D_8025D578, D_801067EC));
             return;
         }
     }
@@ -683,7 +688,7 @@ void func_8014FCF8(void **out, s32 key, s32 verbose) {
     }
     *out = NULL;
     if (verbose != 0) {
-        func_80139D70(func_801D2150(
+        func_80139D70(sprintf(
             D_8025D578,
             /* The bytes after the NUL are this file's rodata tail: the ROM has
              * them immediately after the string with no padding, so they must
