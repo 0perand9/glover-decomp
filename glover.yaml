@@ -1000,6 +1000,14 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
+      # 0x801F46F0, which the function reads and writes as its hardware-fixup
+      # flag. It is .data and not .bss even though it initialises to zero --
+      # cc1-sn0001 emits "static u8 x = 0" as ".data / .byte 0" -- which is why
+      # this can be a real static in the .c instead of an extern. The three
+      # bytes behind it stay with main_data.
+      - [0xF56F0, .data, libultra/io/aisetnextbuf]
+      - [0xF56F1, data, main_data_b]
 
   - name: assets
     type: bin
