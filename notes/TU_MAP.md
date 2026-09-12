@@ -15,8 +15,13 @@ run. Scanning `baserom.z64` for that pair finds **55** of them, every one
 > library code emitting no stamp at all — and it is a large fraction of
 > `.text`. Use the assert-name oracle below there instead.
 >
-> The SN object-record oracle **also fails in that region**: there is no SN
-> record anywhere between `0x801BB710` and `0x801D3B38`, 96 KB of `.text`.
+> The SN object-record oracle is **sparse** in that region: no record anywhere
+> between `0x801BB710` and `0x801D3B38`, 96 KB of `.text`. But note the
+> endpoint — **`0x801D3B38` IS the first record's address**, not merely the end
+> of the gap. Three exist, at `0x801D3B38`, `0x801D419C` and `0x801D41CC`, and
+> two of `libc`'s seams are record-proved because of them. An earlier version
+> of this file said the oracle was "dead" here, which is wrong: it is silent
+> across the middle and available again at the top.
 
 Generate this table with:
 
