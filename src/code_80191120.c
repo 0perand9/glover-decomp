@@ -41,7 +41,43 @@
 
 #include "common.h"
 
+/* The object this file is mostly about.  Its name and its size come from
+ * src/code_80182090.c, which already declares the global array
+ * "extern Unk300 D_802996E8[]" and the prototype
+ * "func_80197794(Unk300 *, s32, s32)" -- one of the calls made from this
+ * object's func_801A28AC neighbour.  0x300 bytes; only the fields the
+ * decompiled functions below touch are named.  src/code_80197360.c recovered
+ * an overlapping subset of the same layout under the local name ObjK. */
+typedef struct Unk300 {
+    /* 0x000 */ u8  pad000[0x20];
+    /* 0x020 */ s16 unk020;
+    /* 0x022 */ u8  pad022[0x10A];
+    /* 0x12C */ s32 unk12C;
+    /* 0x130 */ u8  pad130[0xA0];
+    /* 0x1D0 */ u8  unk1D0[0x7E];
+    /* 0x24E */ s16 unk24E;
+    /* 0x250 */ void *unk250;
+    /* 0x254 */ u8  unk254;
+    /* 0x255 */ u8  unk255;
+    /* 0x256 */ u8  pad256[0x2];
+    /* 0x258 */ s32 unk258;
+    /* 0x25C */ s32 unk25C;
+    /* 0x260 */ u8  pad260[0xA0];
+} Unk300;
+
 extern u8 D_802996A8[59];
+
+/* The format string lives in this object's own rcsid run 41, which is
+ * recorded in notes/MAIN1F_CARVE.md but deliberately not carved as a .rodata
+ * subsegment yet, so it has to be named as an extern rather than written as a
+ * literal.  Same interim convention as src/code_80180A80.c. */
+extern char D_8010A110[];
+extern u8   D_8025D578[];
+
+extern s32  sprintf(void *buf, void *fmt, ...);
+extern void func_80139D70(s32 arg0);
+extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191120.s")
 
@@ -72,7 +108,19 @@ void func_80191260(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80192F84.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019321C.s")
+void func_8019321C(Unk300 *o) {
+    if (o->unk24E <= 0) {
+        func_80139D70(sprintf(D_8025D578, D_8010A110));
+        return;
+    }
+    o->unk258++;
+    if (o->unk12C == 0) {
+        o->unk255 = o->unk254 + 1;
+    }
+    o->unk254 = 0;
+    o->unk12C = 0;
+    o->unk250 = o->unk1D0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193298.s")
 
@@ -98,7 +146,36 @@ void func_80191260(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801948C8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194CC8.s")
+/* NOT a switch, and that is proved rather than guessed.  The ROM dispatches
+ * "beq x,25" / "slti x,26 + bnez" / "bne x,26", i.e. an equality test against
+ * 25 followed by a LOW-BOUND test against 26.  gcc 2.7.2.3's emit_case_nodes
+ * (stmt.c:5600) emits a case node's own equality test BEFORE any bound test it
+ * needs, and every bound test compares against that same node's own low/high
+ * -- so "beq K" followed by a bound test against K+1 is unreachable from any
+ * case tree.  Measured: the two-case switch spelling is 24/26, exactly the
+ * "slti + bnez" pair short.  The three explicit comparisons are 26/26.
+ *
+ * The branch polarity fixes which arm was the "then": gcc's do_jump lays the
+ * then-body inline and jumps forward on a false condition, and the ROM has the
+ * unk25C path inline with "beq 25" jumping forward to the func_801A9054 call.
+ * So the first test is "!= 25" with the else holding the 25 case; spelling it
+ * "== 25" with an else puts the wrong body inline (measured).
+ *
+ * "o->unk020 >= 26" assembles identically to "> 25"; the bytes do not
+ * discriminate and no claim is made about which the original used. */
+void func_80194CC8(Unk300 *o) {
+    if (o->unk020 != 25) {
+        if (o->unk020 > 25) {
+            if (o->unk020 == 26) {
+                if (o->unk25C == 1) {
+                    func_80133998(o, 0, 0, 0, 0);
+                }
+            }
+        }
+    } else {
+        func_801A9054(o, 3, 0);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194D30.s")
 
