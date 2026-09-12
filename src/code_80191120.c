@@ -48,10 +48,33 @@
  * object's func_801A28AC neighbour.  0x300 bytes; only the fields the
  * decompiled functions below touch are named.  src/code_80197360.c recovered
  * an overlapping subset of the same layout under the local name ObjK. */
+/* The two sub-objects Unk300's pointer block reaches, same partial recovery as
+ * src/code_8019A990.c's.  UnkD0 is 0x50 bytes: func_80195CD4 below sets
+ * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
+typedef struct UnkD0 {
+    /* 0x00 */ u8  pad00[0x48];
+    /* 0x48 */ f32 unk48;
+    /* 0x4C */ u8  pad4C[0x4];
+} UnkD0;
+
+typedef struct UnkD4 {
+    /* 0x00 */ u8  pad00[0x2];
+    /* 0x02 */ s8  unk02;
+    /* 0x03 */ u8  pad03[0x2D];
+    /* 0x30 */ s16 unk30;
+} UnkD4;
+
 typedef struct Unk300 {
     /* 0x000 */ u8  pad000[0x20];
     /* 0x020 */ s16 unk020;
-    /* 0x022 */ u8  pad022[0x10A];
+    /* 0x022 */ u8  pad022[0x9A];
+    /* 0x0BC */ f32 unkBC;
+    /* 0x0C0 */ f32 unkC0;
+    /* 0x0C4 */ f32 unkC4;
+    /* 0x0C8 */ u8  pad0C8[0x8];
+    /* 0x0D0 */ UnkD0 *unkD0;
+    /* 0x0D4 */ UnkD4 *unkD4;
+    /* 0x0D8 */ u8  pad0D8[0x54];
     /* 0x12C */ s32 unk12C;
     /* 0x130 */ u8  pad130[0xA0];
     /* 0x1D0 */ u8  unk1D0[0x7E];
@@ -65,7 +88,34 @@ typedef struct Unk300 {
     /* 0x260 */ u8  pad260[0xA0];
 } Unk300;
 
+/* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
+typedef struct Unk802903AC {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s16 unk04;
+} Unk802903AC;
+
+/* func_8019149C's tree node -- a different object from Unk300: it is walked
+ * recursively through two child pointers and has an inline array of element
+ * pointers between them. */
+typedef struct Prim {
+    /* 0x00 */ u8   pad00[0x4];
+    /* 0x04 */ void *unk04;
+} Prim;
+
+typedef struct MeshNode {
+    /* 0x00 */ u8   pad00[0x28];
+    /* 0x28 */ s32  count;
+    /* 0x2C */ Prim *unk2C[2];
+    /* 0x34 */ struct MeshNode *unk34;
+    /* 0x38 */ struct MeshNode *unk38;
+} MeshNode;
+
 extern u8 D_802996A8[59];
+extern Unk300 D_802996E8[];
+extern Unk300 *D_802900C8;
+extern Unk802903AC *D_802903AC;
+extern UnkD0 D_801ED8F0[];
 
 /* The format string lives in this object's own rcsid run 41, which is
  * recorded in notes/MAIN1F_CARVE.md but deliberately not carved as a .rodata
@@ -78,6 +128,17 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
 extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_80141720(void *p);
+extern void func_80133900(Unk300 *o);
+extern void func_8015C840(Unk300 *o);
+extern void func_801982F0(Unk300 *o);
+extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_801764A8(void);
+extern void func_80173F6C(s32 arg0);
+
+/* Still assembly in this file. */
+extern void func_80191284(Unk300 *o, s32 idx);
+extern void func_801919F4(Unk300 *o, s32 idx);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191120.s")
 
@@ -96,7 +157,52 @@ void func_80191260(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191284.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019149C.s")
+/* Three things here are forced by the ROM rather than chosen.
+ *
+ * (1) The addressable local `p`.  func_80141720 takes the ADDRESS of a
+ * pointer, and the ROM stores the incoming argument to vars+0 once while
+ * reading n->count, n->unk34 and n->unk38 straight out of $s2.  Taking
+ * `&n` instead makes the parameter addressable, and then every dereference
+ * goes through the stack slot -- measured, and it also drops $s2 and the
+ * 0x30 frame.  So the original had a second pointer variable, assigned the
+ * argument and only ever address-taken.
+ *
+ * (2) `pp = n->unk2C; pp += i;` and not `pp = &n->unk2C[i]`.  The subscript
+ * form expands to n + (i*4 + 44), and loop.c reduces that giv: the .loop dump
+ * says "giv at 36 reduced to (reg:SI 90)", which costs a fourth callee-saved
+ * register and an `addiu $s3,$s3,4`.  Assigning pp twice per iteration leaves
+ * the register set twice in the loop, so it is neither invariant nor a giv,
+ * and the ROM's `addiu $s0,$s2,0x2C` / `sll $v0,$s1,2` / `addu $s0,$s0,$v0`
+ * comes out.  Four spellings were measured: the subscript form 22/43, a
+ * pointer temp `&n->unk2C[i]` 22/43, `n->unk2C + i` 22/43, this one 43/43.
+ *
+ * (3) The redundant `!= 0` guard ahead of the loop is the ROM's `beqz`
+ * above the `for`'s own `blez`.
+ *
+ * The duplicated `addiu $s0,$s2,0x2C` either side of the loop label is one
+ * instruction in the pre-reorg code: reorg stole the loop top into the
+ * branch's annulled slot, which is what makes the branch `bnel`. */
+void func_8019149C(MeshNode *n) {
+    MeshNode *p = n;
+    Prim **pp;
+    s32 i;
+
+    if (n->count != 0) {
+        for (i = 0; i < n->count; i++) {
+            pp = n->unk2C;
+            pp += i;
+            func_80141720(&(*pp)->unk04);
+            func_80141720(pp);
+        }
+    }
+    if (n->unk34 != NULL) {
+        func_8019149C(n->unk34);
+    }
+    if (n->unk38 != NULL) {
+        func_8019149C(n->unk38);
+    }
+    func_80141720(&p);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191548.s")
 
@@ -185,13 +291,34 @@ void func_80194CC8(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195794.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195CD4.s")
+/* The chain stores right to left, so the ROM's 0xC4,0xC0,0xBC order comes
+ * from naming unkBC leftmost. */
+void func_80195CD4(Unk300 *o, s32 idx) {
+    o->unkD0 = &D_801ED8F0[idx];
+    func_80191284(o, idx);
+    func_80133900(o);
+    func_8015C840(o);
+    o->unkBC = o->unkC0 = o->unkC4 = 0.0f;
+    func_801919F4(o, idx);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195D50.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801963AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801964B0.s")
+void func_801964B0(void) {
+    Unk300 *o = &D_802996E8[D_802900C8->unkD4->unk02];
+
+    if (o->unk258 != 0) {
+        func_801982F0(o);
+        func_80197794(o, o->unk254, 0);
+    }
+    if (D_802903AC->unk04 == 0x24 || D_802903AC->unk04 == 0x28) {
+        func_801764A8();
+    } else {
+        func_80173F6C(1);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019655C.s")
 
