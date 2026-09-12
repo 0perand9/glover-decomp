@@ -436,8 +436,9 @@ impossible. The checker turns each claim into a verdict against the ROM:
     FLUSH      16-aligned but preceded by code -- about a 78% bet
     UNALIGNED  not 16-aligned, so it cannot be an object start at all
 
-Current state: **36 pad-proved, 12 flush bets, 3 unaligned.** Run it after any
-segment change.
+Current state: **134 pad-proved, 38 flush bets, 2 unaligned.** Run it after any
+segment change. (Was 3 unaligned; `code_8017F25C`'s head is fixed — see
+below.)
 
 It deliberately does **not** check rodata heads (decided by the stamp and
 ordering oracles, not by code padding) or `main*` continuation segments, which
@@ -445,19 +446,37 @@ legitimately resume mid-line where a carved object ended. Flagging those made
 it report 22 false positives, and a check people learn to ignore is worse than
 no check.
 
-### The three it condemns
+### The three it condemned — one is now FIXED, two remain
 
 - **`code_8014FE88`** (8 mod 16) — already suspected. The audit put run 25's
   object at `0x80150110` and called `0x8014F510` spurious; the alignment
   oracle now condemns this head independently.
 - **`code_8015B524`** (4 mod 16) — its *upper* boundary was fixed when
   `code_8015C350` was split out, but its **head is still wrong**.
-- **`code_8017F25C`** (12 mod 16) — **new**, not previously suspected.
+- **`code_8017F25C`** (12 mod 16) — **FIXED. The head is `0x8017F200`.**
+  Corrected while carving `main1d`; the checker now reports **2 unaligned**.
+  The mechanism is the optimisation level, measured for the region rather than
+  inferred: `addu $fp,$sp,$zero` (`0x03A0F021`) occurs 12 times in
+  `[0x8017F200, 0x801802E0)` and **not once** in `0x8015C350`–`0x8017F200`.
+  `func_8017F200` builds an `-O0` frame and spills its arguments to it; the
+  function ending at `0x8017F1F8` holds `$s0`–`$s3` and `$f20`/`$f21` across
+  calls with no frame pointer, i.e. `-O2`. A different optimisation level
+  cannot be the same translation unit, so `func_8017F200` is that object's
+  first function and not the last of the object below. The rcsid partition
+  agrees independently — run 31's last reference is at `0x8017F1A0` and run
+  32's first at `0x8017F29C`, and `0x8017F200` is the only 16-aligned function
+  start in the window. Note the seam emits **no fill**, so
+  `check_boundaries.py` reports SLOT for it and will keep doing so: the fill
+  oracle is silent here and the opt-level argument is what makes it a proof.
+  Full derivation in `notes/MAIN1D_CARVE.md`.
 
-None is urgent: all three verify byte-for-byte, because a mis-declared head
-still partitions the same bytes in the same order. They matter the moment
-someone needs rodata ownership or an inlining argument in those files, which
-is exactly when a wrong boundary makes the right answer unreachable.
+Neither remaining case is urgent: both verify byte-for-byte, because a
+mis-declared head still partitions the same bytes in the same order. They
+matter the moment someone needs rodata ownership or an inlining argument in
+those files, which is exactly when a wrong boundary makes the right answer
+unreachable. **The `code_8017F25C` fix is the worked example** that such a
+head can be corrected cheaply when a mechanism is available: it cost one
+hand-written `GLOBAL_ASM` pragma and no bytes.
 
 
 ## Known carving errors, found by applying the rules backwards
@@ -576,12 +595,12 @@ emitted no literals at all, only its stamp.
 | 24 | 0x007600 | 0x80106600 |  | (contains code_8014F510 rodata) |
 | 25 | 0x007890 | 0x80106890 |  | (contains code_8014FE88 rodata) |
 | 26 | 0x007EA0 | 0x80106EA0 |  |  |
-| 27 | 0x0081C0 | 0x801071C0 |  |  |
-| 28 | 0x0084A0 | 0x801074A0 |  |  |
-| 29 | 0x008710 | 0x80107710 |  |  |
-| 30 | 0x009570 | 0x80108570 |  |  |
-| 31 | 0x009780 | 0x80108780 |  |  |
-| 32 | 0x009960 | 0x80108960 |  |  |
+| 27 | 0x0081C0 | 0x801071C0 |  | code_8015C350 (whole object, main1d carve) |
+| 28 | 0x0084A0 | 0x801074A0 |  | code_80162BE0 (main1d carve) |
+| 29 | 0x008710 | 0x80107710 |  | code_80165340 (main1d carve) |
+| 30 | 0x009570 | 0x80108570 |  | code_801779C0 (main1d carve) |
+| 31 | 0x009780 | 0x80108780 |  | code_80179810 (main1d carve) |
+| 32 | 0x009960 | 0x80108960 |  | code_8017F25C (head fixed to 0x8017F200) |
 | 33 | 0x0099A0 | 0x801089A0 |  |  |
 | 34 | 0x0099D0 | 0x801089D0 |  | (contains code_80181A40 rodata) |
 | 35 | 0x009BA0 | 0x80108BA0 |  |  |
