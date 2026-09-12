@@ -1951,7 +1951,15 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x802AE890, name: libultra/io/siacs }
       - { start: 0xF6680, type: bss,  vram: 0x802AE8B8, name: main_bss_hi }
       - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
+      # Twelve bytes: cartrominit.c's 0x74 handle ends at 0x802AFBD4 and the
+      # original linker aligned the next 0x74 common up to 0x802AFBE0.
       - { start: 0xF6680, type: bss,  vram: 0x802AFBD4, name: main_bss_hi2 }
+      - { start: 0xF6680, type: .bss, vram: 0x802AFBE0, name: libultra/io/leodiskinit }
+      # 0x802AFC54 is __osDiskHandle, declared extern by leodiskinit.c and left
+      # unattributed here -- see that file's header for why the ROM does not
+      # settle which object defines it and why this build cannot put it inside
+      # leodiskinit.c's own COMMON block.
+      - { start: 0xF6680, type: bss,  vram: 0x802AFC54, name: main_bss_hi2b }
       - { start: 0xF6680, type: .bss, vram: 0x802B0C60, name: libultra/io/driverominit }
       - { start: 0xF6680, type: bss,  vram: 0x802B0CD4, name: main_bss_hi3 }
       - { start: 0xF6680, type: .bss, vram: 0x802B0CE0, name: libultra/io/piacs }

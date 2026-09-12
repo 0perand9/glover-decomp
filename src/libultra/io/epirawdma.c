@@ -10,10 +10,12 @@
  *  * __osCurrentHandle is TWO entries indexed by the handle's own domain byte,
  *    not a single word: the load at 0x801D0740 is a lui/addu/lw against
  *    "sll $v0, $a2, 2" off the domain, and the store-back at 0x801D07F0 uses
- *    the same index. It is declared extern here because its definition is
- *    still raw .data at 0x801F55E0 -- the initialiser is
- *    {&CartRomHandle, &LeoDiskHandle} and LeoDiskHandle is not yet a C symbol,
- *    so the object that owns the array cannot be written yet.
+ *    the same index. It is declared extern here: its definition is the two
+ *    words at 0x801F55E0, initialised to {&CartRomHandle, &LeoDiskHandle},
+ *    and which object owns them is not settled. The reference layout puts the
+ *    array in this file, but the eight zero bytes above it at 0x801F55E8 are
+ *    unattributed and unreferenced, so claiming the run would also mean
+ *    claiming where it ends. Left as the weaker declaration.
  *  * The domain test is "domain == PI_DOMAIN1" against the DOM2 register set,
  *    read off the "bnez $a2" at 0x801D0754.
  *  * The direction test is a switch with a default returning -1, the same

@@ -328,8 +328,8 @@ __osPiDevMgr = 0x801F55C0;
 __osPiTable = 0x801F55DC;
 // The per-domain last-programmed handle array io/epirawdma.c indexes, two
 // words at 0x801F55E0 initialised to {&CartRomHandle, &LeoDiskHandle}. Still
-// defined in raw .data, because that initialiser names LeoDiskHandle and
-// io/leodiskinit.c is still a pragma; named here so epirawdma.c can reach it.
+// defined in raw .data because ownership of that run is not settled -- see
+// src/libultra/io/epirawdma.c's header; named here so epirawdma.c can reach it.
 __osCurrentHandle = 0x801F55E0;
 // The three OSPiHandles the rom-init accessors own, all COMMON symbols in
 // .bss. Each address is the lui/addiu pair its own accessor materialises, and
@@ -338,7 +338,14 @@ __osCurrentHandle = 0x801F55E0;
 // initialiser resolves against the C definitions rather than against a filler
 // label.
 CartRomHandle = 0x802AFB60;
+LeoDiskHandle = 0x802AFBE0;
 DriveRomHandle = 0x802B0C60;
+// The 64DD handle pointer, written by osLeoDiskInit and read five times by
+// leointerrupt.c. It is not attributed to an object: it sits flush against
+// LeoDiskHandle + 0x74, which is equally consistent with being leodiskinit.c's
+// second common and with being the next object's first, and the ROM does not
+// separate the two. See src/libultra/io/leodiskinit.c's header.
+__osDiskHandle = 0x802AFC54;
 // io/piacs.c's one-slot access queue, a COMMON symbol in .bss. Named here
 // because osCreatePiManager -- still raw assembly -- takes its address at
 // 0x801D0564 to install it as the PI device manager's acsQueue.
