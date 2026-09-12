@@ -79,9 +79,10 @@ authority. Two rules govern what may land:
 
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 10.66% of code (assets excluded)
-pragmas  38 function pragmas, of which 1 is permanent (ASCII data)
-TUs      26 source files
+coverage 12.81% of code (assets excluded)
+pragmas  123 GLOBAL_ASM pragmas, of which 53 are data (D_*/jtbl_*)
+         -> 70 function pragmas, 1 of them permanent (ASCII data)
+TUs      117 source files
 ```
 
 The tree is now split between **Glover's own code** and **prebuilt N64 SDK
@@ -294,26 +295,47 @@ valuable section of `tools/MATCHING_GUIDE.md`; read it before writing C.
 
 ## Do these next, in this order
 
-**1. Settle the remaining boundary question.** `code_80181A40`'s split is
-done; `code_8014A5C0`'s is still Plan B in `notes/TU_BOUNDARY_PLANS.md` and is
-worth ~100 words on `func_8014E9F4` alone through the `D_8028D9C0`
-contradiction. Read Plan A's "What the plan got wrong" first — three of its
-four items are properties of the plan style, not of that TU.
+Four agents are in flight as of this update: the parser near-miss
+(`func_801835F4` + rebuilding `func_801857D4`), the libaudio tail (~22
+functions in `drvrnew.c`, `load.c`, `cents2ratio.c`, `resample.c`,
+`synallocvoice.c`, `synaddplayer.c`, `synallocfx.c`, `__assert`), the bss
+layout, and `func_80180B78`.
 
-**2. Carve more TUs from the stamp map.** Roughly 40 source files are
-untouched and each one's rodata run is already known. The `0x801Cxxxx` sprite
-library is the pick of them: it consumes the context object whose type would
-also unblock `func_8014B110` (stuck at 133/148 for exactly that reason).
+**1. The bss layout.** `glover.yaml` has NO `bss` subsegments at all, so
+`.main_bss` starts right after `.main` and a C static lands ~0xB8000 bytes
+low. Two finished objects are blocked on it and nothing else:
+`io/sptask.c` (`osSpTaskLoad`, measured **131/131 byte-exact**) needs
+0x802AD630, and `io/vimgr.c` needs 0x802AD670-0x802AE890. `vimgr.c`'s seven
+statics are contiguous in declaration order, with `osCreateThread` passed
+0x802AE830 as the stack top exactly where the next static begins — independent
+corroboration of the grouping. Laying out bss is shared with every subsystem,
+so it was documented rather than done; it is now dispatched.
+
+**2. The remaining boundary questions.** Three declared object starts are
+UNALIGNED and therefore cannot be object starts: `code_8014FE88` (8 mod 16),
+`code_8015B524` (4 mod 16), `code_8017F25C` (12 mod 16). Run
+`tools/check_boundaries.py`. Note its verdicts changed: a lone zero word is now
+reported as SLOT (a `jr $ra` delay slot) rather than PAD, and twelve
+boundaries moved from proof to bet — **a one-word pad is not a proof**.
+
+`code_8014A5C0`'s split is Plan B in `notes/TU_BOUNDARY_PLANS.md` but the
+verdict FLIPPED, so the split must NOT be executed; the plan is superseded.
 
 **3. The documented near-misses**, all preserved in `notes/nearmiss/` with
 their diagnoses and scores — do not rebuild them from scratch:
-`func_80186420` 1027/1033, `func_8014D66C` 992/1085, `func_8014C6B0` 512/570,
-`func_8014ED9C` 341/380, `func_8014E9F4` 97/206 (196/206 with the pointer
-spelling, pending item 1), `func_80143AFC` 125/1023 but fully decoded,
-`func_80181DC8` 103/127, `func_80189E78` 104/118, `func_80189908` 85 vs 84.
-  `func_80181DC8` has now had the `func_801877C0` rodata-ownership hypothesis
+`func_80186420` 1027/1033, `func_8014D66C` 992/1085, `func_8018A050` 598/606
+LCS (exact length, and the note says what NOT to retry), `func_8014C6B0`
+512/570, `func_8014ED9C` 341/380, `func_8014E9F4` 97/206, `func_80143AFC`
+125/1023 but fully decoded, `func_80181DC8` 103/127, `func_80189E78` 104/118,
+`func_80189908` 85 vs 84, `alFxPull` 235/236, `synsetpitch` 35/36,
+`gu/rotate.c` 100/181, `gu/lookathil.c` fully decoded but unattempted.
+  `func_80181DC8` has had the `func_801877C0` rodata-ownership hypothesis
   tested against it and **falsified** — its object owns run 34 outright and the
   residual is the same 24 FP-register words. Do not retry it that way.
+
+**4. What is left in raw assembly.** Roughly 255 real (non-microcode) library
+functions, plus the game's own. About 42 of the "uncarved functions" in the
+library region are RSP microcode, not CPU code, and are not decompilation work.
 
 ## Closed questions — do not re-litigate
 
@@ -431,8 +453,19 @@ tiebreakers, in order of reliability:
 
 ## Unmerged branches
 
-- `feat/parser-nearmiss` — 2 commits. `ec45968` is merged; `3701637` is the
-  rejected uninitialised-variable `func_80184FC0`. Kept deliberately.
+**None. `main` is the only branch.** Five branches were merged in the last
+round (`feat/io-rest`, `feat/gu`, `feat/game-untouched`, `feat/audio-region`,
+`feat/libaudio-rest`) and the 23 merged `feat/*` plus 20 `worktree-agent-*`
+branches were deleted with them.
+
+`feat/parser-nearmiss` was deleted too, but NOT as merged debris — it was
+written against `src/code_80181A40.c`, which no longer exists after that TU was
+re-carved into `code_80182090.c`, so it could never be merged as-is. One of its
+two functions, `func_80184FC0`, is still a pragma on `main`, so its body was
+salvaged first to
+`notes/nearmiss/func_80184FC0_from_abandoned_branch.c`, labelled NOT VERIFIED
+because it has never been scored against the current carve. Re-score before
+trusting it.
 - `feat/model-load-rest` — 1 commit, documentation only (`9774426`), recording
   that the cluster owns a rodata block. Worth merging with item 2 above.
 Near-misses now live in `notes/nearmiss/` **on `main`**, not on a side branch.
