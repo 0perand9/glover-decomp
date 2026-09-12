@@ -41,6 +41,25 @@
 
 #include "common.h"
 
+typedef struct ObjT {
+    /* 0x00 */ u8 unk00[0x28];
+    /* 0x28 */ s32 flags;
+    /* 0x2C */ u8 unk2C[0x80];
+    /* 0xAC */ f32 unkAC;
+    /* 0xB0 */ f32 unkB0;
+    /* 0xB4 */ f32 unkB4;
+    /* 0xB8 */ f32 unkB8;
+} ObjT;
+
+/* 1.0f, and it is this object's own compiler pool entry -- 0x8010A8A0 is
+ * inside rcsid run 43, which is this TU's run (see notes/MAIN1F_CARVE.md).
+ * It has to be spelled as an extern for now because the run is not yet carved
+ * as a .rodata subsegment, so cc1 cannot emit the pool. Whoever carves run 43
+ * should turn this back into a plain 1.0f literal and check the run's size
+ * does not change. Same convention as src/code_80139D70.c and five others. */
+extern f32 D_8010A8A0;
+extern s32 D_802004E0;
+
 typedef struct SpanR {
     /* 0x00 */ u8 unk00[0xC];
     /* 0x0C */ f32 len;
@@ -57,7 +76,17 @@ extern s8 D_801E7531;
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019A990.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B02C.s")
+void func_8019B02C(ObjT *o, f32 v) {
+    o->unkAC = 0.0f;
+    o->unkB4 = 0.0f;
+    o->unkB0 = D_8010A8A0;
+    if (D_802004E0 & 1) {
+        o->unkB8 = v;
+    } else {
+        o->unkB8 = -v;
+    }
+    o->flags &= ~0x20;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B078.s")
 

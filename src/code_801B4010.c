@@ -102,7 +102,19 @@ void func_801B4010(void) {
     D_80299250.sentinel.prev = &D_80299250.sentinel;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4030.s")
+/* Appends at the tail. This is the second of the two functions the object's
+ * lower seam sits between -- see the bet note at the top of the file; it is
+ * the pair (init, insert) being one registry's that makes 0x801B4010 rather
+ * than 0x801B4030 the object start. */
+void func_801B4030(NodeJ *n) {
+    if (n->prev == NULL) {
+        D_80299250.count++;
+        n->next = &D_80299250.sentinel;
+        n->prev = D_80299250.sentinel.prev;
+        D_80299250.sentinel.prev->next = n;
+        D_80299250.sentinel.prev = n;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4078.s")
 

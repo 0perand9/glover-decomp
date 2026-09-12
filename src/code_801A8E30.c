@@ -39,6 +39,9 @@
 
 #include "common.h"
 
+void func_801B7764(u8 *arg0, s32 arg1, s32 arg2);
+void func_80178134(s32 arg0, u8 *arg1, s32 arg2, s32 arg3);
+
 typedef struct ObjS {
     /* 0x00 */ u8 unk00[0x34];
     /* 0x34 */ u8 unk34[4];
@@ -102,9 +105,19 @@ void func_801AAB10(void *arg0) {
     func_801B362C(arg0, D_8029F970, 5, 1.0f);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAB3C.s")
+void func_801AAB3C(ObjS *o) {
+    u8 *p = o->unk34;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAB88.s")
+    func_80178134(22, p, 100, 128);
+    func_80178134(31, p, 50, 128);
+}
+
+void func_801AAB88(ObjS *o) {
+    u8 *p = o->unk34;
+
+    func_801B7764(p, 5, 19);
+    func_80178134(31, p, 100, 128);
+}
 
 void func_801AABD0(void *arg0) {
     func_801B362C(arg0, D_8029F43C, 10, 1.8f);

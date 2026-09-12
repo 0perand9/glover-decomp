@@ -140,7 +140,16 @@ void func_8018E6F8(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E738.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E7A4.s")
+/* Inserts at the head of the file-scope registry func_8018E6F8 initialises. */
+void func_8018E7A4(NodeH *n) {
+    if (n->next == NULL) {
+        D_802994B0.count++;
+        n->prev = &D_802994B0.sentinel;
+        n->next = D_802994B0.sentinel.next;
+        D_802994B0.sentinel.next->prev = n;
+        D_802994B0.sentinel.next = n;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E7F4.s")
 

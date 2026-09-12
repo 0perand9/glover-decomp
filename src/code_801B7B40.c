@@ -38,6 +38,7 @@
 
 #include "common.h"
 
+
 /* Four registries, all the circular-doubly-linked-with-embedded-sentinel shape
  * this whole region is built out of. They differ in the node's size and in
  * where the count sits past the sentinel, and each difference is visible in the
@@ -47,11 +48,14 @@ typedef struct NodeN {
     /* 0x04 */ struct NodeN *next;
     /* 0x08 */ s16 unk08;
     /* 0x0A */ s16 id;
+    /* 0x0C */ u8 unk0C;
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ s16 unk0E;
 } NodeN;
 
 typedef struct ListN {
     /* 0x00 */ NodeN sentinel;
-    /* 0x0C */ u8 unk0C[0x64];
+    /* 0x10 */ u8 unk10[0x60];
     /* 0x70 */ s32 count;
 } ListN;
 
@@ -105,6 +109,8 @@ typedef struct ListQ {
 } ListQ;
 
 extern ListQ D_802AA9E0;
+
+void func_801B922C(NodeN *n);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B7B40.s")
 
@@ -182,7 +188,15 @@ void func_801B91A0(NodeN *n) {
     D_802AAF60.count--;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B91D0.s")
+void func_801B91D0(void) {
+    NodeN *p;
+
+    for (p = D_802AAF60.sentinel.prev; p != &D_802AAF60.sentinel; p = p->prev) {
+        if (p->unk0D != 0) {
+            func_801B922C(p);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B922C.s")
 

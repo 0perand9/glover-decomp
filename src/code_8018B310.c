@@ -45,6 +45,10 @@
 
 #include "common.h"
 
+void func_8018B650(void);
+void func_8018BFA4(void);
+void func_8018D39C(s32 arg0);
+
 /* Three separate registries live in this object, all the same circular
  * doubly-linked shape code_80188F90 and code_8018A9D0 recovered byte-exact:
  * the List's own first two words are the sentinel's links, so (Node *)&list
@@ -208,7 +212,10 @@ void func_8018B48C(Owner *o, NodeD *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018BFA4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018C55C.s")
+void func_8018C55C(void) {
+    func_8018B650();
+    func_8018BFA4();
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018C584.s")
 
@@ -216,7 +223,13 @@ void func_8018B48C(Owner *o, NodeD *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018D39C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DD18.s")
+void func_8018DD18(void) {
+    s32 i;
+
+    for (i = 0; i < 15; i++) {
+        func_8018D39C(i);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DD54.s")
 
