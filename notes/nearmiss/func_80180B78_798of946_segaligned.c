@@ -152,7 +152,7 @@ extern u8 D_801E7530;
 extern s32 D_8028F814;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern s32 strlen(char *s);
+extern u32 strlen(const char *s);
 extern void func_80177A14(u8 arg0);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
 extern void func_801B760C(Vec3f *v);
@@ -342,7 +342,7 @@ void func_80180B78(void) {
                     D_8029F9AC = D_8029030C;
                     D_8029F9B0 += D_8029F9A8 + 20.0f;
                     D_8029F9D0 = D_8029F9D4 = D_8029F9D8 = 0.0f;
-                    D_8029F9B8 = D_8029F9AC;
+                    D_8029F978.unk40 = D_8029F978.unk34;
                     D_801EFCFC = 0;
                     D_8029F9A0 = D_801ED934[D_8029F487].unk00;
                 }
@@ -374,7 +374,7 @@ void func_80180B78(void) {
                 D_801FAA18 = func_8010D4DC(D_802846F8, 0);
                 len = D_801FB260 - D_801EC768;
                 if (len & 0xF) {
-                    len = len + 0x10 - len % 0x10;
+                    len += 0x10 - len % 0x10;
                 }
                 *(s32 *)D_801EC768 = len;
                 func_8010D728(D_801FAA18, D_801EC768, len);
