@@ -1,0 +1,135 @@
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -56,10 +56,11 @@
+ SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
+ NOP = re.compile(r'^\s*nop\s*$')
+ # A branch with a label target, e.g. "bgez $v1, .L801CA9DC".
+-BR_LBL = re.compile(r'^\s*b[a-z0-9]*\s+.*?,\s*([.\w]+)\s*$')
++BR_LBL = re.compile(r'^\s*b[a-z0-9]*\s+.*?,\s*([$.\w]+)\s*$')
+ FPDIV = re.compile(r'^\s*div\.[sd]\s')
+ FPANY = re.compile(r'^\s*(add|sub|mul|div|neg|abs|mov|cvt|trunc|c)\.[sdw]')
+-LABEL = re.compile(r'^([.\w]+):')
++LABEL = re.compile(r'^([$.\w]+):')
++BR_ANY = re.compile(r'^\s*(b[a-z0-9]*|j|jal|jr)\s')
+ 
+ # Symbol-plus-base memory access, e.g. "lw $5,sym($3)". GNU as expands this
+ # using the destination register as scratch whenever dest != base; the period
+@@ -187,11 +188,26 @@
+         if not head:
+             continue
+         j = i + 1
+-        while j < len(lines) and SKIPPABLE.match(lines[j]):
+-            j += 1
++        real = 0
++        if FPCMP.match(line):
++            # Walk to the branch that reads this compare, counting the real
++            # instructions cc1 already put between the two.
++            while j < len(lines):
++                if SKIPPABLE.match(lines[j]) or LABEL.match(lines[j]):
++                    j += 1
++                    continue
++                if FPBR.match(lines[j]) or FPCMP.match(lines[j]):
++                    break
++                real += 1
++                if real >= 2:
++                    break
++                j += 1
++        else:
++            while j < len(lines) and SKIPPABLE.match(lines[j]):
++                j += 1
+         if j >= len(lines):
+             continue
+-        if FPCMP.match(line) and FPBR.match(lines[j]):
++        if FPCMP.match(line) and FPBR.match(lines[j]) and real < 2:
+             # Two nops, not one, when cc1 filled the branch's delay slot.
+             # cc1 emits the compare, a "#nop" COMMENT, then .set noreorder /
+             # branch / slot. GNU as inserts nothing inside .set noreorder, so
+@@ -202,8 +218,12 @@
+             # 2 slots between compare and branch, empty slot -> 1. Nine sites,
+             # no exceptions. Only applied under --sdk, since the game's own
+             # code went through a different assembler.
+-            want_nop.add(j)
+-            if sdk and j + 1 < len(lines) and not NOP.match(lines[j + 1]):
++            filled = j + 1 < len(lines) and not NOP.match(lines[j + 1])
++            need = 2 if (sdk and filled) else 1
++            need -= real
++            if need >= 1:
++                want_nop.add(j)
++            if need >= 2:
+                 want_two.add(j)
+         elif FPMUL.match(line) and FPMUL.match(lines[j]):
+             want_nop.add(j)
+@@ -287,6 +307,73 @@
+                     n_fp += 1
+                 hazard.append(line)
+             lines = hazard
++
++    # Pass 1d: a nop before a "mul.d" that reads a register the immediately
++    # preceding instruction wrote, when that instruction is on the far side of
++    # a basic-block boundary -- either the mul.d sits at a label, or the
++    # producer is a branch delay slot.
++    #
++    # Measured over the SDK library region 0x801BB700-0x801D3B60: of the mul.d
++    # instructions that read a register written by the instruction immediately
++    # ahead of them, 40 are adjacent and every one of those has its producer in
++    # the same straight-line run; 6 carry exactly one nop and every one of
++    # those has the producer across a boundary (5 at a label, 1 in a delay
++    # slot). Zero exceptions either way. It is mul.d only -- 0x801C1C90 and
++    # 0x801C1F90 are both mul.s at a branch target reading a register the
++    # preceding add.s wrote, with no nop.
++    if sdk:
++        def _fp_dest(t):
++            m = re.match(r'\s*(li\.d|ldc1|l\.d|mov\.d|add\.d|sub\.d|mul\.d|div\.d|'
++                         r'neg\.d|abs\.d|sqrt\.d|cvt\.d\.[swl])\s+\$f(\d+)', t)
++            if not m:
++                return set()
++            n = int(m.group(2))
++            return {'$f%d' % n, '$f%d' % (n + 1)}
++
++        def _prev_real(k):
++            k -= 1
++            crossed = False
++            while k >= 0:
++                if SKIPPABLE.match(lines[k]):
++                    k -= 1
++                    continue
++                if LABEL.match(lines[k]):
++                    crossed = True
++                    k -= 1
++                    continue
++                return k, crossed
++            return None, crossed
++
++        want_nop = set()
++        for i, line in enumerate(lines):
++            m = re.match(r'\s*mul\.d\s+\$f\d+,\s*(\$f\d+),\s*(\$f\d+)', line)
++            if not m:
++                continue
++            srcs = set()
++            for r in m.groups():
++                n = int(r[2:])
++                srcs |= {'$f%d' % n, '$f%d' % (n + 1)}
++            p, crossed = _prev_real(i)
++            if p is None:
++                continue
++            if re.match(r'\s*mul\.[sd]\s', lines[p]):
++                continue          # pass 1b already covers multiply->multiply
++            if not (_fp_dest(lines[p]) & srcs):
++                continue
++            q, _ = _prev_real(p)
++            in_slot = q is not None and BR_ANY.match(lines[q])
++            if crossed or in_slot:
++                want_nop.add(i)
++        if want_nop:
++            hazard = []
++            for i, line in enumerate(lines):
++                if i in want_nop:
++                    hazard.append("\t.set\tnoreorder\n")
++                    hazard.append("\tnop\n")
++                    hazard.append("\t.set\treorder\n")
++                    n_fp += 1
++                hazard.append(line)
++            lines = hazard
+ 
+     # Pass 2: give every li.s/li.d a .rdata pool entry, emitted at the point of
+     # the li itself.

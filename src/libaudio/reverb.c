@@ -44,7 +44,78 @@ s32 alFxParam(void *filter, s32 paramID, void *param)
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/alFxParamHdl.s")
+/* The effect's own parameter handler, reached through alFxParam's setParam
+ * slot rather than through alFxParam itself.
+ *
+ * Tap parameters are packed into one id space: id 2 is tap 0's input address
+ * and every further group of eight walks one tap along, so the id splits into
+ * a tap index and a slot within that tap. The ROM's own arithmetic is
+ * "(paramID - 2) / 8" and "(paramID - 2) % 8", and the bgez/addiu pair ahead
+ * of the shift is just gcc rounding the signed divide toward zero. `param`
+ * always points at an s32.
+ *
+ * The return is unconditionally 0; the eight slots are the jump table at
+ * 0x8010C5C0, which is what fixes the numbering below at 0..7 with no gaps. */
+#define FX_INPUT        0
+#define FX_OUTPUT       1
+#define FX_FBCOEF       2
+#define FX_FFCOEF       3
+#define FX_GAIN         4
+#define FX_CHORUSRATE   5
+#define FX_CHORUSDEPTH  6
+#define FX_LPFILT       7
+
+/* The chorus modulator runs over [-RANGE, RANGE]. */
+#define RANGE 2.0
+
+/* Hundredths of a cent to a log ratio: 120000/ln(2), so a depth given in
+ * hundredths of a cent becomes a fraction of the tap's own length. */
+#define CONVERT 173123.404906676
+
+s32 alFxParamHdl(void *filter, s32 paramID, void *param)
+{
+    ALFx *f = (ALFx *)filter;
+    s32   p = (paramID - 2) % 8;
+    s32   s = (paramID - 2) / 8;
+    s32   val = *(s32 *)param;
+
+    switch (p) {
+        case FX_INPUT:
+            /* Both addresses are DMA endpoints, so they are forced to an
+             * 8-byte boundary. */
+            f->delay[s].input = (u32)val & 0xFFFFFFF8;
+            break;
+        case FX_OUTPUT:
+            f->delay[s].output = (u32)val & 0xFFFFFFF8;
+            break;
+        case FX_FFCOEF:
+            f->delay[s].ffcoef = (s16)val;
+            break;
+        case FX_FBCOEF:
+            f->delay[s].fbcoef = (s16)val;
+            break;
+        case FX_GAIN:
+            f->delay[s].gain = (s16)val;
+            break;
+        case FX_CHORUSRATE:
+            /* val is in millihertz. One increment per output sample carries
+             * the modulator across the whole range twice per cycle. */
+            f->delay[s].rsinc = ((((f32)val) / 1000) * RANGE) /
+                                alGlobals->drvr.outputRate;
+            break;
+        case FX_CHORUSDEPTH:
+            f->delay[s].rsgain = (((f32)val) / CONVERT) *
+                                 (f->delay[s].output - f->delay[s].input);
+            break;
+        case FX_LPFILT:
+            if (f->delay[s].lp) {
+                f->delay[s].lp->fc = (s16)val;
+                _init_lpfilter(f->delay[s].lp);
+            }
+            break;
+    }
+    return 0;
+}
 
 /* Load one tap's output into `buff`, resampling it if the tap is chorused.
  *
@@ -192,4 +263,27 @@ Acmd *_filterBuffer(ALLowPass *lp, s32 buff, s32 count, Acmd *p)
     return ptr;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/reverb/_doModFunc.s")
+/* Advance one tap's chorus modulator by `count` samples and return how far
+ * back the read pointer should be pulled, in samples.
+ *
+ * rsval carries a bipolar sawtooth that wraps once it passes +RANGE; folding
+ * its sign turns that into a triangle over [0, RANGE], and taking off half the
+ * range recentres it on zero. rsgain is the depth, in samples, so the result
+ * is already in the units _loadOutputBuffer wants.
+ *
+ * The two stores to rsval are the two arms of the wrap's conditional
+ * expression; cc1 puts one of them in each of the following branches' delay
+ * slots, which is why the ROM stores the field twice. */
+f32 _doModFunc(ALDelay *d, s32 count)
+{
+    f32 val;
+
+    d->rsval += d->rsinc * count;
+    d->rsval = (d->rsval > RANGE) ? d->rsval - (RANGE * 2) : d->rsval;
+
+    val = d->rsval;
+    val = (val < 0) ? -val : val;
+    val -= RANGE / 2;
+
+    return d->rsgain * val;
+}

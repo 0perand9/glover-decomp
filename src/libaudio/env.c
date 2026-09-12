@@ -371,4 +371,30 @@ static Acmd *_pullSubFrame(void *filter, s16 *inp, s16 *outp, s32 outCount,
     return ptr;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/env/_frexpf.s")
+/* Split a double into a mantissa in [0.5, 1.0) and a power of two, the way
+ * frexp() does, but by repeated scaling rather than by picking the exponent
+ * field apart.  *eptr receives the exponent and the mantissa is returned with
+ * the sign of the input.
+ *
+ * Nothing in the ROM calls this: the two functions that would have -- _getRate
+ * and _getVol -- are separate objects here (see the file header), so all that
+ * survives is the unreferenced static gcc 2.7 emits anyway.  The three pool
+ * entries at 0x8010C4D8 are its 1.0 and its two 0.5s; cc1 pools per use, which
+ * is why 0.5 appears twice. */
+static f64 _frexpf(f64 value, s32 *eptr)
+{
+    f64 absvalue;
+
+    *eptr = 0;
+    if (value == 0.0) /* nothing to do for zero */
+        return value;
+
+    absvalue = (value > 0.0) ? value : -value;
+
+    for (; absvalue >= 1.0; absvalue *= 0.5)
+        ++*eptr;
+    for (; absvalue < 0.5; absvalue += absvalue)
+        --*eptr;
+
+    return value > 0.0 ? absvalue : -absvalue;
+}

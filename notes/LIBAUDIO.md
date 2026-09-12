@@ -1,87 +1,160 @@
-# libaudio: what the four objects say, and what is still blocking four functions
+# libaudio: what the four objects say, and what is still blocking one function
 
 `src/libaudio/{env,reverb,save,synthesizer}.c` are the N64 SDK's own audio
-library. All four now carry the SDK's names, signatures and struct layouts.
-20 of their 24 functions are byte-exact; the four that are not are all blocked
-on the **assembler** layer, not on the C, and this file says exactly how.
+library. All four carry the SDK's names, signatures and struct layouts.
+
+20 of their 24 functions are byte-exact **in the tree**. Three more --
+`_frexpf`, `_doModFunc` and `alFxParamHdl` -- are byte-exact but cannot be
+committed here, because each needs a change to `tools/fixup_asm.py` and
+`tools/` is outside this work's commit scope. Both halves ship as patches
+instead:
+
+```
+git apply notes/fixup_asm-sdk-hazards.patch      # the driver change
+git apply notes/libaudio-three-functions.patch   # the C, replacing 3 pragmas
+make verify                                      # 270be17b3c8da9b88a7b99c2a545b0bce16837f4
+```
+
+That pair has been run end to end. The C on its own does not verify -- three
+missing nops shift 83% of the ROM -- so the two patches are one change.
+
+The twenty-fourth function, `alFxPull`, is 235/236 and is a codegen question,
+not an assembler one; see "One near-miss" below.
 
 ## Where each object stands
 
-| file | functions | matched | not matched |
-|---|---|---|---|
-| `env.c` | 4 | 3 | `_frexpf` |
-| `reverb.c` | 8 | 5 | `alFxPull`, `alFxParamHdl`, `_doModFunc` |
-| `save.c` | 2 | 2 | -- |
-| `synthesizer.c` | 10 | 10 | -- |
+| file | functions | in tree | with both patches | still open |
+|---|---|---|---|---|
+| `env.c` | 4 | 3 | 4 | -- |
+| `reverb.c` | 8 | 5 | 7 | `alFxPull` |
+| `save.c` | 2 | 2 | 2 | -- |
+| `synthesizer.c` | 10 | 10 | 10 | -- |
 
-Each of the four objects now owns its own `.rodata` run, so every assert
-string, jump table and floating constant in `0x8010C480..0x8010C660` comes
-from the sources rather than from a data splat.
+Each of the four objects owns its own `.rodata` run, so every assert string,
+jump table and floating constant in `0x8010C480..0x8010C660` comes from the
+sources rather than from a data splat. With the patches applied, `_frexpf`'s
+1.0/0.5/0.5 pool and `_doModFunc`'s 2.0/4.0/1.0 pool are cc1's own rather than
+a pragma's.
 
-## Two assembler-layer rules this work found
+## Three amendments fixup_asm needs
 
-Both were established the same way: the C is byte-identical to the ROM except
-for a nop that `tools/fixup_asm.py` does not emit, and no spelling of the C can
-produce it. Per `tools/MATCHING_GUIDE.md` these are reported rather than fixed
-here, because `tools/` is outside this work's commit scope.
+`notes/fixup_asm-sdk-hazards.patch` is the exact change, against the
+`tools/fixup_asm.py` that carries the first two `--sdk` hazard rules. With it
+applied, `make verify` is byte-for-byte identical
+(sha1 `270be17b3c8da9b88a7b99c2a545b0bce16837f4`) with all three functions as C
+-- so the amendments regress nothing anywhere else in the ROM, including the
+other three libaudio objects, `sprite.c`, the SDK libc, io, os and libgcc TUs.
 
-### 1. An FP compare feeding a branch inside cc1's `.set noreorder` needs TWO nops
+Isolation matrix, LCS-aligned, `SDK=1 AS_OPT=-O2`:
 
-`fixup_asm` pass 1 inserts one nop before a branch that reads an FP compare's
-result. That is right when cc1 leaves the branch in reorder mode, and one short
-when cc1 filled the delay slot and wrapped the branch in `.set noreorder`.
+| | as committed | +(a) | +(a)+(b) | +(a)+(b)+(c) |
+|---|---|---|---|---|
+| `_frexpf` | 49/56 | 49/56 | 53/56 | **56/56** |
+| `_doModFunc` | 34/35 | 34/35 | **35/35** | 35/35 |
+| `alFxParamHdl` | 122/124 | **124/124** | 124/124 | 124/124 |
 
-The correlation is exact across every FP branch in these objects:
+### (a) The label regexes never matched cc1's labels, so rule 2 was dead code
 
-| site | delay slot | slots between compare and branch |
-|---|---|---|
-| `_frexpf` 0x801C9C2C | filled (`sw`) | 2 |
-| `_frexpf` 0x801C9C48 | filled (`mov.d`) | 2 |
-| `_frexpf` 0x801C9C68 | empty (`nop`) | 1 |
-| `_frexpf` 0x801C9C8C | filled (`sw`) | 2 |
-| `_frexpf` 0x801C9CA8 | empty (`nop`) | 1 |
-| `_frexpf` 0x801C9CC0 | filled (`sw`) | 2 |
-| `_frexpf` 0x801C9CE0 | filled (`mov.d`) | 2 |
-| `_doModFunc` 0x801CAFF0 | filled (`swc1`) | 2 |
-| `_doModFunc` 0x801CB01C | filled (`swc1`) | 2 |
+`BR_LBL`'s target group and `LABEL` were both `[.\w]+`, which does not include
+`$`. Every local label cc1 emits is `$L12:`, and every branch to one reads
+`bgez $3,$L12`. So `labels` was always empty for compiler output, every
+`labels.get(...)` returned `None`, and the divide-across-a-branch rule could
+never fire. It was evidently written against the `.L801CA9DC` spelling in
+spimdisasm's output rather than against cc1's.
 
-cc1 emits `c.lt.d`, a `#nop` **comment**, then `.set noreorder` / `bc1f` /
-delay slot. GNU `as` inserts nothing inside `.set noreorder`, so fixup's single
-nop is all there is. The period assembler evidently flushed the hazard
-conservatively at the `.set noreorder` boundary and emitted two.
+Two characters each -- `([$.\w]+)` -- and `alFxParamHdl` goes 122/124 to a full
+124/124 with nothing else changed. The rule's *logic* was right for that site.
 
-Rule to add, gated on `--sdk`: when an FP compare is followed (modulo
-`#`-comments and `.set` directives) by a `.set noreorder` whose branch reads
-the condition, insert **two** nops rather than one.
+### (b) Rule 1 must count the instructions cc1 already put in the gap
 
-Blocks: `_frexpf` (7 sites), `_doModFunc` (2 sites).
-
-### 2. An FP divide in a branch delay slot needs a nop before an FP op at the target
-
-`alFxParamHdl` is 122/124 LCS-aligned. The one missing word is a nop at
-0x801CA9DC, between `add.d` and `mul.d` at a label whose other predecessor is a
-`bgez` with `div.d` in its delay slot:
+The rule as written only looks at the instruction immediately after the
+compare, so it fires only when cc1 emitted the branch adjacent to the compare.
+That misses the case where cc1 already scheduled a real instruction into the
+gap. Four of the nine sites in the original table are that case:
 
 ```
-801CA9C8  bgez  $v1, .L801CA9DC
-801CA9CC    div.d $f2, $f0, $f2     <- delay slot
-801CA9D0  lui   $at, %hi(...)
-801CA9D4  ldc1  $f0, %lo(...)($at)
-801CA9D8  add.d $f4, $f4, $f0
+ROM 0x801C9C8C   c.le.d $f0,$f2      cc1   c.le.d $f0,$f2
+    0x801C9C90   addiu  $v0,$v0,1          addu   $2,$2,1
+    0x801C9C94   nop                       .set   noreorder
+    0x801C9C98   bc1t   .L801C9C80         bc1t   $L7
+    0x801C9C9C    sw    $v0,0x0($a2)       sw     $2,0($6)
+```
+
+There is no `#nop` comment in cc1's output here at all -- cc1 considered the
+hazard already covered by the `addu`. The ROM still has a nop, and the total
+separation is 2, exactly as it is at the sites where the two nops are adjacent
+to the compare.
+
+So the invariant is about the *total* number of slots between compare and
+branch, not about how many nops fixup emits: **2 when cc1 filled the delay
+slot, 1 when it did not**, counting whatever cc1 already put there. Insert
+`need - already_there` nops immediately before the branch. With
+`already_there == 0` that is bit-for-bit the old behaviour, which is why the
+five sites the rule already handled are unaffected.
+
+Sites this adds: `_frexpf` 0x801C9C8C and 0x801C9CC0 (an `addiu` in the gap),
+`_doModFunc` 0x801CB01C (a `mov.s` in the gap). All three are "filled delay
+slot" sites, all three land on 2 total slots.
+
+### (c) A nop before a `mul.d` whose producer is across a block boundary
+
+This is the rule the old rule 2 was a special case of, and the old rule's
+trigger -- "an FP divide in the delay slot" -- was coincidence. At 0x801CA9DC
+the divide does arrive through the delay slot, but the dependence the nop
+protects is the *fall-through* one:
+
+```
+0x801CA9C8  bgez  $v1, .L801CA9DC
+0x801CA9CC   div.d $f2, $f0, $f2      taken path: writes $f2
+0x801CA9D0  lui   $at, %hi(...)
+0x801CA9D4  ldc1  $f0, %lo(...)($at)
+0x801CA9D8  add.d $f4, $f4, $f0       fall-through path: writes $f4
 .L801CA9DC:
-801CA9DC  nop                       <- fixup_asm does not emit this
-801CA9E0  mul.d $f0, $f2, $f4
+0x801CA9DC  nop
+0x801CA9E0  mul.d $f0, $f2, $f4       reads both
 ```
 
-`fixup_asm`'s rule 7 covers `mul`->`mul` only, and this is `div`->`mul` across
-a branch. It is **not** a general "FP arith then FP mul" rule: `_loadOutputBuffer`
-has `cvt.s.d $f20` immediately followed by `mul.s $f2,$f20,$f2` reading that
-same register with no nop, and that function is a full 134/134 match.
+The measurement. Over the SDK library region 0x801BB700-0x801D3B60, take every
+`mul.d` that reads a register written by the instruction immediately ahead of
+it in the linear stream:
 
-The `div.d` reaching the label through the delay slot is the only thing that
-distinguishes the two sites.
+| | producer in the same straight-line run | producer across a boundary |
+|---|---|---|
+| adjacent, no nop | 40 | 0 |
+| separated by one nop | 0 | 6 |
 
-Blocks: `alFxParamHdl` (1 word).
+Zero exceptions in either direction. "Across a boundary" means the `mul.d` is
+at a branch-target label (5 sites: 0x801C7F20, 0x801C8368, 0x801C9C84,
+0x801C9E58, 0x801CA9E0) or the producer is a branch delay slot (1 site:
+0x801C6028). Four further separated pairs are `mul.d` after `mul.d`, which the
+existing unconditional multiply->multiply rule already covers.
+
+It is `mul.d` only, and that is measured too: 0x801C1C90 and 0x801C1F90 are
+both a `mul.s` at a branch target reading a register the immediately preceding
+`add.s` wrote, with no nop between them. Widening (c) to any FP consumer is
+wrong by 21 counterexamples in the same region -- `cvt.d.s`, `neg.s`, `div.s`,
+`div.d`, `c.lt.s`, `trunc.w.d`, `mov.s` and `mul.s` all sit adjacent to a
+dependent producer at a label with nothing between them. The guide's existing
+`_loadOutputBuffer` counterexample (`cvt.s.d` then `mul.s`, 134/134) is one of
+those 21.
+
+The first formulation tried and rejected was a coprocessor-load rule --
+`lwc1`/`ldc1` followed by a use. In this region that is 103 adjacent against 2
+separated, and the 2 separated are 0x801C9C7C and 0x801C9E50, i.e. the two
+`ldc1 $f4` / `mul.d` pairs above. Discriminating on "the use is at a label"
+splits it 103/0 against 0/2, which is what pointed at (c).
+
+### Why the period assembler would do this
+
+Both (b) and (c) are the same shape: the assembler was conservative exactly
+where it could not see, or could not move, the neighbouring instruction. (b)
+flushes the FP-condition hazard to two slots whenever cc1 handed it a branch
+inside `.set noreorder` -- the one case where it cannot schedule anything
+itself. (c) inserts the multiply's operand-hazard nop only when the producer is
+on the far side of a label or inside a delay slot -- again the two cases where
+it cannot reorder. Where it had freedom, it emitted nothing, which is why the
+40 and the 103 are adjacent. This is a model, not a measurement; the counts
+above are the measurement.
 
 ## One near-miss that is not an assembler problem
 
@@ -127,6 +200,13 @@ cannot begin a section. This is also why `_frexpf` survives in env.c with no
 caller anywhere in the ROM -- the only functions that would have used it live
 elsewhere.
 
+`_getRate` corroborates this from a second direction now. Its `0x801C9E50`
+site is the exact instruction sequence as `_frexpf`'s `0x801C9C7C` site, down
+to the register numbers (`ldc1 $f4` / nop / `mul.d $f2,$f2,$f4` at a loop
+head), which is what the two functions sharing a `for (; x >= 1.0; x *= 0.5)`
+loop looks like. Whatever object `_getRate` ends up in, its `_frexpf` is the
+same source.
+
 **`ALSynConfig::fxType` is a `u8`.** `alSynNew` tests it with `lbu 0x1C`, and on
 a big-endian target byte 0 of a word is the top byte; gcc picks byte 3 when it
 narrows a 32-bit field, so this is a real one-byte field.
@@ -136,9 +216,12 @@ narrows a 32-bit field, so this is a real one-byte field.
 masked load of the 32-bit field at +0x00. It is not: +0x00 is `fc` and +0x02 is
 `fgain`, and the gain is what `aPoleFilter` wants. The two spellings are
 indistinguishable in the emitted code because `_SHIFTL` masks to 16 bits either
-way, so the match does not discriminate -- but the struct does. (The guide's
-companion claim about `lbu 0x2F` **is** right: `first` is a 32-bit field at
-+0x2C and the byte load is `aPoleFilter`'s 8-bit mask.)
+way, so the match does not discriminate -- but the struct does.
+`alFxParamHdl`'s `FX_LPFILT` arm now settles it independently: it writes the
+halfword at +0x00 of the `ALLowPass` and then calls `_init_lpfilter`, so +0x00
+is the field a caller sets and +0x02 is the one the filter builder derives.
+(The guide's companion claim about `lbu 0x2F` **is** right: `first` is a 32-bit
+field at +0x2C and the byte load is `aPoleFilter`'s 8-bit mask.)
 
 ## Dating: five asserts agree on pre-2.0J numbering
 
@@ -165,6 +248,34 @@ Note this does **not** by itself place Glover *before* 2.0I -- the guarded
 `alSynDelete`/`_getRate`/`_getVol` file splits are the signals that point
 earlier, and `_timeToSamples` not calling its own helper points the same way.
 
+Nothing in the three functions added here moves that question either way.
+`alFxParamHdl` and `_doModFunc` hold no asserts, and `_frexpf` holds no line
+numbers of any kind.
+
+## Codegen facts these three proved
+
+* **gcc 2.7 lowers a double multiply by 2.0 to `add.d x,x,x`.** `alFxParamHdl`'s
+  chorus-rate arm is `(v/1000) * 2.0 / rate` and the ROM has `add.d $f0,$f0,$f0`
+  where a pooled 2.0 and a `mul.d` would fit in the same space. It is not an
+  artefact of 2.0 being unpoolable: `_doModFunc`, later in the same file,
+  pools a real 2.0 for a comparison.
+* **A double-width intermediate has to be spelled back down to `f32`.**
+  `_doModFunc` ends `val -= RANGE/2; return d->rsgain * val;` with `val` an
+  `f32`, which is `cvt.s.d` then `mul.s`. Writing the same arithmetic as one
+  expression -- `return (val - RANGE/2) * d->rsgain` -- keeps everything in
+  double and costs four words, a `mul.d` and a trailing `cvt.s.d` instead of a
+  `cvt.s.d` and a `mul.s`.
+* **A store the source performs once can appear twice in the ROM.**
+  `_doModFunc`'s `d->rsval = (cond) ? a : b` emits one `swc1` per arm, and cc1
+  puts each in a different branch's delay slot: 0x801CB000 (the else value, in
+  the wrap test's slot) and 0x801CB02C (the then value, sunk into the *next*
+  branch's slot). Reading the pair as two source statements invites a spurious
+  second assignment.
+* **Two 0.5 pool entries are one source constant used twice.** `_frexpf`'s pool
+  at 0x8010C4D8 is 1.0, 0.5, 0.5 because cc1 pools per `li.d` and the function
+  writes `*= 0.5` and `< 0.5` in separate loops. Nothing in the source is
+  duplicated.
+
 ## Build mechanics these objects need
 
 * **`FIXUPFLAGS := --sdk`** and `-march=mips2 -G 0` on the assembler, as for
@@ -175,7 +286,12 @@ earlier, and `_timeToSamples` not calling its own helper points the same way.
   `_timeToSamples`'s 0.5 came out as `lui`/`mtc1`/`mtc1` where the ROM has a
   pooled `ldc1`. The flag makes `as` pool every `li.d`. It does not affect
   `li.s`: `fixup_asm --sdk` has already expanded those inline, so `as` never
-  sees one.
+  sees one. `_frexpf` is the loudest case, and instructive about scores:
+  without the flag each of its three pooled `ldc1`s becomes a `lui`/`mtc1`/`mtc1`
+  triple, +1 word each, which exactly cancels the three nops the function was
+  missing. The length comes out right -- 56 words, no length error reported --
+  and the LCS score is 43/56 instead of 49/56. A function that is the correct
+  length is not therefore correctly shaped.
 * **A `#line` that names the real file must be switched back** before the next
   function's `.ent`, or cc1 re-announces a second file name into the
   assembler's already-occupied slot 1. `sirawread.c` never hit this because its

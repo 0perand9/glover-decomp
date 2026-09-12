@@ -55,10 +55,11 @@ FPMUL = re.compile(r'^\s*mul\.[sd]\s')
 # compare and the branch without affecting the hazard.
 SKIPPABLE = re.compile(r'^\s*(#|\.set\s|$)')
 # A branch with a label target, e.g. "bgez $v1, .L801CA9DC".
-BR_LBL = re.compile(r'^\s*b[a-z0-9]*\s+.*?,\s*([.\w]+)\s*$')
+BR_LBL = re.compile(r'^\s*b[a-z0-9]*\s+.*?,\s*([$.\w]+)\s*$')
 FPDIV = re.compile(r'^\s*div\.[sd]\s')
 FPANY = re.compile(r'^\s*(add|sub|mul|div|neg|abs|mov|cvt|trunc|c)\.[sdw]')
-LABEL = re.compile(r'^([.\w]+):')
+LABEL = re.compile(r'^([$.\w]+):')
+BR_ANY = re.compile(r'^\s*(b[a-z0-9]*|j|jal|jr)\s')
 NOREORDER = re.compile(r'^\s*\.set\s+noreorder\s*$')
 # A coprocessor move into a general register, and the branches whose delay slot
 # may then read it. See pass 1c.
@@ -382,43 +383,69 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
                 hazard.append(line)
             lines = hazard
 
-    # Pass 1d: a nop before an FP op at a label reached by a branch whose
-    # delay slot holds an FP divide.
+    # Pass 1d: a nop before a "mul.d" that reads a register the immediately
+    # preceding instruction wrote, when that instruction is on the far side of
+    # a basic-block boundary -- either the mul.d sits at a label, or the
+    # producer is a branch delay slot.
     #
-    # Rule 7 above covers multiply->multiply only. This is divide->multiply
-    # ACROSS a branch: the div.d issues in the delay slot, so at the target
-    # label its result is one slot younger than it looks. It is deliberately
-    # not a general "FP arith then FP op" rule -- _loadOutputBuffer has a
-    # cvt.s.d immediately followed by a mul.s reading that same register with
-    # no nop, and matches 134/134. The divide reaching the label through a
-    # delay slot is the only thing that distinguishes the two sites.
-    #
-    # --sdk only: the game's own code went through a different assembler.
+    # Measured over the SDK library region 0x801BB700-0x801D3B60: of the mul.d
+    # instructions that read a register written by the instruction immediately
+    # ahead of them, 40 are adjacent and every one of those has its producer in
+    # the same straight-line run; 6 carry exactly one nop and every one of
+    # those has the producer across a boundary (5 at a label, 1 in a delay
+    # slot). Zero exceptions either way. It is mul.d only -- 0x801C1C90 and
+    # 0x801C1F90 are both mul.s at a branch target reading a register the
+    # preceding add.s wrote, with no nop.
     if sdk:
-        labels = {}
-        for i, line in enumerate(lines):
-            m = LABEL.match(line)
-            if m:
-                labels[m.group(1)] = i
+        def _fp_dest(t):
+            m = re.match(r'\s*(li\.d|ldc1|l\.d|mov\.d|add\.d|sub\.d|mul\.d|div\.d|'
+                         r'neg\.d|abs\.d|sqrt\.d|cvt\.d\.[swl])\s+\$f(\d+)', t)
+            if not m:
+                return set()
+            n = int(m.group(2))
+            return {'$f%d' % n, '$f%d' % (n + 1)}
+
+        def _prev_real(k):
+            k -= 1
+            crossed = False
+            while k >= 0:
+                if SKIPPABLE.match(lines[k]):
+                    k -= 1
+                    continue
+                if LABEL.match(lines[k]):
+                    crossed = True
+                    k -= 1
+                    continue
+                return k, crossed
+            return None, crossed
+
         want_nop = set()
         for i, line in enumerate(lines):
-            m = BR_LBL.match(line)
-            if not (m and i + 1 < len(lines) and FPDIV.match(lines[i + 1])):
+            m = re.match(r'\s*mul\.d\s+\$f\d+,\s*(\$f\d+),\s*(\$f\d+)', line)
+            if not m:
                 continue
-            t = labels.get(m.group(1))
-            if t is None:
+            srcs = set()
+            for r in m.groups():
+                n = int(r[2:])
+                srcs |= {'$f%d' % n, '$f%d' % (n + 1)}
+            p, crossed = _prev_real(i)
+            if p is None:
                 continue
-            j = t + 1
-            while j < len(lines) and (SKIPPABLE.match(lines[j])
-                                      or LABEL.match(lines[j])):
-                j += 1
-            if j < len(lines) and FPANY.match(lines[j]):
-                want_nop.add(j)
+            if re.match(r'\s*mul\.[sd]\s', lines[p]):
+                continue          # pass 1b already covers multiply->multiply
+            if not (_fp_dest(lines[p]) & srcs):
+                continue
+            q, _ = _prev_real(p)
+            in_slot = q is not None and BR_ANY.match(lines[q])
+            if crossed or in_slot:
+                want_nop.add(i)
         if want_nop:
             hazard = []
             for i, line in enumerate(lines):
                 if i in want_nop:
+                    hazard.append("\t.set\tnoreorder\n")
                     hazard.append("\tnop\n")
+                    hazard.append("\t.set\treorder\n")
                     n_fp += 1
                 hazard.append(line)
             lines = hazard
