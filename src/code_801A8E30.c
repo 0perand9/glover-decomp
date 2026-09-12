@@ -32,32 +32,44 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * RODATA is still referenced as externs rather than owned: every float this
- * object's decompiled functions need (D_8010B38C, D_8010B544, ...) already has
- * a label in the split's data, so nothing here allocates a constant-pool
- * entry and the object still emits zero bytes of .rodata.  Run 45 will have to
- * be carved as a subsegment the first time a function here needs cc1 to pool a
- * literal of its own.
+ * RODATA IS NOW OWNED.  Run 45 is declared as a ".rodata, code_801A8E30"
+ * subsegment in glover.yaml, so this object emits its own pool and a function
+ * here writes its floating constants as ORDINARY C LITERALS -- 40.0f, 10.0 --
+ * which fixup_asm appends to the function's pool in first-use order with no
+ * alignment, exactly as the period assembler did.  Never as an extern and
+ * never as a const global: that makes the constant a MEM instead of a
+ * CONST_DOUBLE and moves it to a different callee-saved FP register.
  *
- * WHAT BLOCKS THE REST OF THIS FILE IS RODATA OWNERSHIP, and it is now
- * quantified rather than anticipated.  Referencing a pooled f32 as an extern
- * works and five matched functions here do it.  A pooled DOUBLE cannot be
- * referenced at all: every one of them sits at an address 4 mod 8 -- which is
- * MATCHING_GUIDE.md's own tell that the period ASSEMBLER pooled it from a
- * plain source literal rather than cc1 pooling it 8-aligned -- and splat has
- * labelled only the f32 four bytes below, so the ROM's
- * `lwc1 $f5,%lo(D_xxxx+4)` / `lwc1 $f4,%lo(D_yyyy)` pair has no symbol to
- * name.  Across the two TUs there are 113 distinct pooled doubles and NOT ONE
- * has a label at its own address.
+ * The five functions decompiled before the carve still name their pooled f32s
+ * as externs (D_8010B38C, D_8010B544, ...).  That links and is byte-exact, but
+ * it is not what the original source said, and it costs a hand-written
+ * standalone pragma plus a force_not_migration:True entry per literal to keep
+ * the bytes in the run.  Writing the literal in the function is the better
+ * spelling now that it is available; the externs are left alone only because
+ * each change has to be re-verified.
  *
- * Counted per function: of the 37 still-pragma'd functions in these two
- * objects, 24 load a pooled double and one more (func_801B1498) needs a jump
- * table.  So carving runs 45 and 46 as .rodata subsegments -- which
- * notes/MAIN1F_CARVE.md calls mechanical and deliberately left undone -- is
- * the single change that unblocks two thirds of what is left.  Once the run is
- * owned, those constants are written as ordinary C literals and fixup_asm
- * reproduces the assembler's first-use pooling; the 4-mod-8 alignment is the
- * evidence that that is what the original source did.
+ * WHAT THE CARVE FIXED, corrected from the pre-carve note in this header.
+ * That note said a pooled double "cannot be referenced at all: every one of
+ * them sits at an address 4 mod 8 ... 113 distinct pooled doubles and NOT ONE
+ * has a label at its own address".  The 113 is right and the conclusion was
+ * right, but the diagnosis was half wrong.  Measured over both objects:
+ *
+ *   - 113 distinct doubles are loaded, each by the lwc1 pair GNU as expands
+ *     l.d into on MIPS I (odd register from base+0, even from base+4);
+ *   - 57 are 8-aligned, spimdisasm types them correctly, and they DO carry a
+ *     label at their own address -- the ROM spells those %lo(D_X) /
+ *     %lo(D_X + 0x4), one symbol, and an extern could have named them;
+ *   - 56 are 4 mod 8, and only those are unnameable.  From the pair
+ *     %lo(X+4) / %lo(X+8) spimdisasm types the 8-aligned word at X as an f64,
+ *     swallowing the real double's high word, so nothing lands on the
+ *     double's own address.  16 of the still-pragma'd functions load one.
+ *
+ * The 4-mod-8 alignment is still MATCHING_GUIDE.md's tell that the period
+ * ASSEMBLER pooled the value from a plain source literal; so is the complete
+ * absence of deduplication: the double 0.5 appears FIVE times in runs 45 and
+ * 46 (0x8010B548, 0x8010B558, 0x8010B754, 0x8010B854, 0x8010BA1C), and 77 of
+ * the 201 distinct words in the two runs occur more than once.
+ * notes/MAIN1F_CARVE.md has the mechanism and the traps.
  */
 
 #include "common.h"

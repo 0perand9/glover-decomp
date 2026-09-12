@@ -169,7 +169,110 @@ ROM's. It bit func_8018A9D0 and func_8018A9F8, and it presented as 7587
 differing ranges beginning in `.rodata` at ROM `0x1008` — nowhere near the
 functions involved.
 
-## What this carve deliberately does NOT do
+## Carving the rodata runs — runs 45 and 46 are done, the rest is mechanical
+
+**Runs 45 and 46 are now `.rodata` subsegments owned by `code_801A8E30` and
+`code_801AE510`** (`glover.yaml`, ROM `0xC200..0xC570` and `0xC570..0xCAC0`),
+verified byte-for-byte. What follows is the mechanism, so the remaining twelve
+are a transcription rather than a re-derivation. The section below this one is
+the original decision not to do it, kept because its reasoning still holds for
+the runs nobody needs yet.
+
+### What was actually blocking the functions
+
+`src/code_801A8E30.c`'s header said "113 distinct pooled doubles and NOT ONE
+has a label at its own address". The 113 is right, the conclusion is right, and
+the diagnosis was **half wrong** — which matters, because the correct form tells
+you *which* doubles are affected and why an `extern` was never the answer:
+
+* 113 distinct doubles are loaded from the two objects, each by the `lwc1`
+  pair GNU as expands `l.d` into on MIPS I (odd register from base+0, even
+  register from base+4).
+* **57 are 8-aligned.** spimdisasm types those correctly and labels them at
+  their own address; the ROM spells them `%lo(D_X)` / `%lo(D_X + 0x4)`, one
+  symbol, and they *are* nameable.
+* **56 are 4 mod 8, and those are the broken ones.** From the pair
+  `%lo(X+4)` / `%lo(X+8)` spimdisasm types the 8-aligned word at X as an f64,
+  which swallows the real double's high word, so no symbol lands on the
+  double's own address and the load reads as two references to two unrelated
+  symbols. **16** of the remaining functions in the two objects load one.
+
+Either way the fix is the one `MATCHING_GUIDE.md` already prescribes: own the
+run, write the constants as ordinary C literals, and let `fixup_asm`'s `li.d`
+pooling reproduce the assembler's unaligned first-use pool. An `extern double`
+would be wrong even where it links — it makes the constant a MEM instead of a
+CONST_DOUBLE and moves it to a different callee-saved FP register.
+
+### The mechanism, in the order you need it
+
+1. **Cut at the pair.** Both are 16-aligned. `pair - 0xC` is linker debris
+   belonging to the object below: `00000000 000A92B6 000A8FB0` for run 45,
+   `??0__non_rtt` for run 46. Confirms what this file already said.
+
+2. **The jump-table lookback does NOT apply in `main1f`, and this was
+   checked.** `MAIN_CARVE.md`'s rule that a `switch` puts its tables *below*
+   the rcsid pair is a **cc1** rule. These pools were built by the period
+   assembler, which appends in first-use order, so a jump table sits wherever
+   its function's first pool reference falls — `jtbl_8010B238`
+   (`func_801A9054`) at `pair + 0x38` and `jtbl_8010B880`
+   (`func_801B1498`) at `pair + 0x310`, both **above** their own pair. Test
+   used, cheap and decisive: scan every word of runs 44–46 for a value inside a
+   *neighbouring* object's text range. Zero hits in either direction, so no
+   run's head needs moving back. Run it for the other runs before trusting a
+   head.
+
+3. **Budget for unreferenced and orphaned pool entries — 144 bytes over two
+   runs, nine pragmas.** Three kinds, and every one of them has to be named in
+   the `.c` *before* the split that generates it:
+   - the unreferenced 0x24-byte `$Revision:` pair at each run head;
+   - unreferenced pool entries: `D_8010B364`/`D_8010B368` ("Bullet\0\0" plus
+     the high word of a 4-mod-8 double), `D_8010B4EC`, `D_8010BAB0`. Name
+     strings reached through the `.data` record table, and the low halves of
+     4-mod-8 doubles, are the two recurring cases;
+   - literals whose owning function is **already C**. Seven of these. They need
+     `force_not_migration:True` in `symbol_addrs.txt` as well, or splat tries
+     to migrate them into an `.s` that does not exist and the bytes vanish.
+
+   Finding them: move the `.c` aside, re-split so splat writes a fresh one with
+   the complete pragma list, then diff the byte coverage of the real split's
+   `asm/nonmatchings/<tu>/*.s` against the run's extent. Both `.rodata`
+   (strings, `.asciz`) and `.late_rodata` (floats, jump tables) chunks count,
+   and a missing byte is *not* reported by anything — it surfaces later as a
+   jump-alignment storm in unrelated files.
+
+4. **A new splat trap: `.late_rodata_alignment`.** When a jump table is the
+   **first** element of a function's migrated `.late_rodata`, splat writes
+   `.late_rodata_alignment 8` ahead of it. That is an IDO/asm-processor
+   directive; `tools/asm_processor.py` does not consume it and GNU as rejects
+   it (`unknown pseudo-op`). Fix without touching `tools/`: give the table
+   `force_not_migration:True` and its own pragma immediately ahead of its
+   function's, which keeps the bytes in address order and emits plain
+   `.section .rodata`. `jtbl_8010B880` needs this; `jtbl_8010B238` does not,
+   and the difference is not the table's alignment — both are 8-aligned.
+
+5. **Ordering.** Within an owned block the order of the units in the `.c` *is*
+   the order of the bytes, so every pragma — function or standalone — has to be
+   listed ascending by rodata address. Units that carry no rodata can sit
+   anywhere. A standalone `D_*.s` can only be placed before or after a whole
+   chunk, never inside one.
+
+6. **`.align 3` is free here.** Both runs start 16-aligned, so the `.align 3`
+   spimdisasm writes ahead of a migrated `.double` resolves to a no-op at its
+   section-relative offset. A run that started 4 mod 8 would need its 8-byte
+   constants typed as `f32` pairs instead (`HANDOFF.md`'s rule); none of the
+   fourteen does, because every pair in this region is 16-aligned.
+
+### What is left
+
+Twelve runs. Ten are free to do (37–40, 42, 44, 47–50). **Runs 41 and 43 are
+not** while `src/code_80191120.c` and `src/code_8019A990.c` are owned by other
+agents — carving a run means editing its `.c` to place the head pragma. Leaving
+them as plain `rodata` subsegments between carved ones is expressible: splat
+flushes a standalone `rodata` subsegment immediately before the next
+`.rodata`-owning `c` segment, and these objects' text is in the same order as
+their runs, so the addresses still come out ascending.
+
+## The original decision not to carve them, kept for its reasoning
 
 **The fourteen rodata runs are not yet carved as `.rodata` subsegments.** The
 table above records each object's run exactly, so adding them is mechanical,
