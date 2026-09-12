@@ -58,6 +58,43 @@
  */
 
 
+typedef struct {
+    /* 0x0 */ f32 x;
+    /* 0x4 */ f32 y;
+    /* 0x8 */ f32 z;
+} Vec3f;
+
+/* libultra/gu/sqrtf.s, vram 0x801C4030. Spelled as a call rather than as
+ * __builtin_sqrt: the ROM's shape is `sqrt.s` / `c.eq.s $f0,$f0` / `bc1t` over
+ * a `jal`, i.e. the hardware square root with a call to the library routine on
+ * the NaN path, which is what this cc1 emits for a declared sqrtf(). Same
+ * declaration src/code_80155B90.c already uses. */
+extern f32 sqrtf(f32);
+
+/* Forward declarations for functions defined in this file,
+ * generated from the definitions so they cannot drift. */
+void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);
+void func_80148D50(Vec3f *a, Vec3f *b, f32 s);
+void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+f32  func_80148E48(Vec3f *a, Vec3f *b);
+f32  func_80148EBC(Vec3f *a, Vec3f *b);
+void func_801492D4(Vec3f *v);
+void func_801492FC(Vec3f *v);
+void func_80149318(Vec3f *dst, Vec3f *src);
+void func_8014932C(Vec3f *a, Vec3f *b);
+void func_80149350(Vec3f *a, Vec3f *b);
+void func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
+void func_80149398(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
+void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
+void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
+
+/* The XZ-only variants below (no y component) are not truncated
+ * decompilations: the ROM touches offsets 0x0 and 0x8 and not 0x4. They are
+ * the ground-plane forms of their 3D neighbours, and src/code_80155B90.c
+ * corroborates func_80149428 from the call side -- it passes a Vec3f and then
+ * reads only .x and .z from the result. */
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147000.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014707C.s")
@@ -92,21 +129,52 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148C3C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148CC8.s")
+void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
+    dst->x = a->x + b->x * s;
+    dst->y = a->y + b->y * s;
+    dst->z = a->z + b->z * s;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148D0C.s")
+void func_80148D0C(Vec3f *a, Vec3f *b, f32 s) {
+    a->x += b->x * s;
+    a->y += b->y * s;
+    a->z += b->z * s;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148D50.s")
+void func_80148D50(Vec3f *a, Vec3f *b, f32 s) {
+    a->x += b->x * s;
+    a->z += b->z * s;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148D80.s")
+void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
+    dst->x = a->x + b->x * s;
+    dst->z = a->z + b->z * s;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148DB0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148E0C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148E48.s")
+f32 func_80148E48(Vec3f *a, Vec3f *b) {
+    Vec3f d;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148EBC.s")
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+/* The squared-distance form of func_80148E48. The three stores to `d` survive
+ * at -O2 because gcc 2.7 keeps every aggregate in memory, which is why the
+ * function allocates 0x10 of frame it never reads back. */
+f32 func_80148EBC(Vec3f *a, Vec3f *b) {
+    Vec3f d;
+
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148F10.s")
 
@@ -118,23 +186,52 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014915C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801492D4.s")
+void func_801492D4(Vec3f *v) {
+    v->x = -v->x;
+    v->y = -v->y;
+    v->z = -v->z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801492FC.s")
+void func_801492FC(Vec3f *v) {
+    v->x = -v->x;
+    v->z = -v->z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149318.s")
+void func_80149318(Vec3f *dst, Vec3f *src) {
+    dst->x = src->x;
+    dst->z = src->z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014932C.s")
+void func_8014932C(Vec3f *a, Vec3f *b) {
+    a->x += b->x;
+    a->z += b->z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149350.s")
+void func_80149350(Vec3f *a, Vec3f *b) {
+    a->x -= b->x;
+    a->z -= b->z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149374.s")
+void func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b) {
+    dst->x = a->x + b->x;
+    dst->z = a->z + b->z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149398.s")
+void func_80149398(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb) {
+    dst->x = a->x * sa + b->x * sb;
+    dst->y = a->y * sa + b->y * sb;
+    dst->z = a->z * sa + b->z * sb;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801493EC.s")
+void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb) {
+    dst->x = a->x * sa + b->x * sb;
+    dst->z = a->z * sa + b->z * sb;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149428.s")
+void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b) {
+    dst->x = a->x - b->x;
+    dst->z = a->z - b->z;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014944C.s")
 
