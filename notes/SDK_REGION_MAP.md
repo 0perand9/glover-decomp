@@ -252,14 +252,14 @@ through `osPiRawReadIo`, then derive the counter frequency (the constants
 | vram | object | file | conf |
 |---|---|---|---|
 | 0x801C7EB0–0x801C86DC | `_init_lpfilter`, `alFxNew`, `alEnvmixerNew`, `alLoadNew`, `alResampleNew`, `alAuxBusNew`, `alMainBusNew`, `alSaveNew` | `audio/drvrnew.c` | **high** — **confirmed this session**: the unpadded run is 0x801C7EB0-0x801C86DC, eight functions with no pad anywhere between them, and the reference file holds exactly those eight in exactly that order. Their filter-type arguments to `alFilterNew` are also now read off the ROM -- resample 1, save 3, envmix 4, fx 5, aux bus 6, main bus 7, with load's 2 the only one taken from the gap rather than an immediate. Each constructor stores a (handler, param) function-pointer pair, and those pairs are what name the objects below |
-| 0x801C86E0–0x801C91E4 | the load filter: handler, ADPCM and raw decoders, param | `audio/load.c` | **high** — `alLoadNew` stores 0x801C86E0 and 0x801C8EC0 as its pair; the `0x38E38E39` magic is division by 9, the ADPCM frame size |
+| 0x801C86E0–0x801C91E4 | `alAdpcmPull`, `alRaw16Pull`, `alLoadParam`, static `_decodeChunk` | `audio/load.c` | **carved** — all four byte-exact (273/231/107/94). Pad-proved both seams. Emits no .rodata/.data/.bss at all. Recovered `ALLoadFilter` (0x48, exactly the size `alSynNew` pins), `ALWaveTable`, `ALADPCMBook`, `ALRawLoop`, `ALADPCMloop`, `ADPCM_STATE`, `ALDMAproc`. The `0x38E38E39` magic is a SIGNED divide by 9 at both sites |
 | 0x801C91F0–0x801C92FC | `alAuxBusPull`, `alAuxBusParam` | `audio/auxbus.c` | **carved** — both byte-exact. Pad-proved both seams |
 | 0x801C9300–0x801C9D00 | the envelope mixer | `audio/env.c` | **carved** (names itself via assert) |
-| 0x801C9D00–0x801CA028 | cents/ratio conversion, 3 functions | `audio/cents2ratio.c` | medium — a log2 table plus ten pooled doubles; called from `env.c` |
-| 0x801CA030 | `__assert` | — | **proved**, and it is a STUB: the whole object is `jr $ra` plus its delay nop, two words, pad-proved 8 bytes on each side. Glover linked an assert handler that returns without doing anything, so the asserts throughout libaudio cost two instructions and a call and have no effect. Not carved -- which library owns it was not settled, and libc is another carve's territory |
+| 0x801C9D00–0x801CA028 | `_ldexpf`, `_getRate`, `_getVol` | **NOT a separate object** | **this row was wrong.** There is no `cents2ratio.c`: these three are the tail of `env.c`, which is ONE TU running 0x801C9300–0x801CA028 with seven functions and owning rodata 0x8010C480–0x8010C580. Proved by a full linked verify — see notes/LIBAUDIO.md and notes/libaudio-env-onefile.patch. The old rodata-alignment argument for a split is retracted: env.c's pool at 0x8010C4D8 is 0x18 bytes and ends exactly at 0x8010C4F0, so the log2 table's 16-alignment is arithmetic, not a section start. `_frexpf`/`_ldexpf` are non-static `__inline__`, which is why the ROM holds bodies no `jal` reaches |
+| 0x801CA030 | `__assert` | `libultra/debug/assert.c` | **carved** — 2/2, and it is a STUB: `jr $ra` plus its delay nop. Pad-proved 8 bytes each side. Which archive owned it is still not settled by the ROM; placed under `debug/` because that is where the references keep `__assert`, and nothing in the build depends on the choice |
 | 0x801CA040 | `alFilterNew` | `audio/filter.c` | **carved** — byte-exact. Pad-proved both seams. It pins ALFilter's tail: `inp`/`outp` are the halfwords at +0x0C/+0x0E, `type` the word at +0x10 |
 | 0x801CA060–0x801CA1D0 | `alMainBusPull`, `alMainBusParam` | `audio/mainbus.c` | **carved** — both byte-exact. Pad-proved below, *flush* above |
-| 0x801CA1D0–0x801CA47C | `alResamplePull`, `alResampleParam` | `audio/resample.c` | **high** — the pair `alResampleNew` stores |
+| 0x801CA1D0–0x801CA47C | `alResamplePull`, `alResampleParam` | `audio/resample.c` | **carved** — both byte-exact (123/123, 48/48). FLUSH below (backed by the `alResampleNew` registration), one-word PAD above. Owns rodata 0x8010C580–0x8010C5B0; cc1's pool is 4 bytes short of the run, so the trailing align pad is carried as its own splat blob |
 | 0x801CA480–0x801CB054 | the FX/reverb filter | `audio/reverb.c` | **carved** (names itself) |
 | 0x801CB060–0x801CB188 | the save filter | `audio/save.c` | **carved** (names itself) |
 | 0x801CB190–0x801CB23C | `alInit`, `alClose`, `alLink`, `alUnlink` | `audio/sl.c` | **carved** — all four byte-exact. Pad-proved both seams, and all three interior starts are non-16-aligned so the grouping is proved, not bet. The heap is NOT in this object |
@@ -267,15 +267,15 @@ through `osPiRawReadIo`, then derive the counter frequency (the constants
 | 0x801CB280–0x801CB2C8 | `alHeapDBAlloc` **alone** | `audio/heapalloc.c` | **carved** — byte-exact, pad-proved both seams |
 | 0x801CB2D0 | small audio helper | — | low |
 | 0x801CB310–0x801CB9A8 | the synthesizer | `audio/synthesizer.c` | **carved** (names itself) |
-| 0x801CB9B0 | `alSynAddPlayer` | `audio/synaddplayer.c` | **proved** — a list insert into `drvr->head` bracketed by `osSetIntMask`, writing `drvr->curSamples` into the client's `samplesLeft`. NOT `alSynGetPriority`/`alSynFreeVoice`. Left as asm only because declaring `osSetIntMask` belongs to the `os/` carve |
-| 0x801CBA00–0x801CBBDC | `alSynAllocVoice` (+ its helper) | `audio/synallocvoice.c` | medium — the helper at 0x801CBB28 is the only caller of `alLink`/`alUnlink` here |
+| 0x801CB9B0 | `alSynAddPlayer` | `audio/synaddplayer.c` | **carved** — 20/20. A list insert into `drvr->head` bracketed by `osSetIntMask`, writing `drvr->curSamples` into the client's `samplesLeft`. NOT `alSynGetPriority`/`alSynFreeVoice`. PAD below, FLUSH above |
+| 0x801CBA00–0x801CBBDC | `alSynAllocVoice`, static `_allocatePVoice` | `audio/synallocvoice.c` | **carved** — both byte-exact (74/74, 46/46). The interior seam is PROOF, not a bet: 0x801CBB28 is 8 mod 16 so it cannot be an object head. Both outer seams FLUSH. Recovered `ALVoiceConfig`; `PVoice::vvoice` retyped to `ALVoice *`. `ALVoice`'s total size is still not pinned |
 | 0x801CBBE0 | `alSynStopVoice` | `audio/synstopvoice.c` | **carved** — byte-exact. Type 0x0F |
 | 0x801CBC60 | `alSynStartVoice` | `audio/synstartvoice.c` | **carved** — byte-exact. Type 0x0E |
 | 0x801CBD00 | `alSynSetPitch` | `audio/synsetpitch.c` | **carved**, still asm — 35/36, see below. Type 0x07, f32 payload |
 | 0x801CBD90 | `alSynSetVol` | `audio/synsetvol.c` | **carved** — byte-exact. Type 0x0B, the only one with four arguments |
 | 0x801CBE50 | `alSynSetFXMix` | `audio/synsetfxmix.c` | **carved** — byte-exact. Type 0x10 |
 | 0x801CBEE0 | `alSynSetPan` | `audio/synsetpan.c` | **carved** — byte-exact. Type 0x0C |
-| 0x801CBF70 | `alSynAllocFX` | `audio/synallocfx.c` | high — it is the only caller of `alFxNew` outside `drvrnew.c` |
+| 0x801CBF70 | `alSynAllocFX` | `audio/synallocfx.c` | **carved** — 37/37, returns the `ALFx *` it built. Indexes the aux-bus array by 0x4C = sizeof(ALAuxBus) and calls `alMainBusParam`, not `alAuxBusParam`. FLUSH below, 12-byte PAD above |
 
 **The `syn*` setter block names itself, and the map had it transposed in
 pairs.** Every one of these objects stores its message type as an immediate --
