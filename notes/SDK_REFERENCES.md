@@ -34,18 +34,62 @@ example `pirawread.c` asserts only `data != NULL` and does **not** check that
 `devAddr` is word-aligned, while both SI accessors do check their address. That
 asymmetry is invisible under NDEBUG.
 
-## Dating Glover's SDK — RETRACTED, and what actually stands
+## How old Glover's SDK is — corrected
 
-**I previously asserted here that Glover's SDK predates 2.0I on three
-independent signals. Two of those were wrong.** They were built on a web-fetched
-summary of a directory listing rather than on the files, and both collapse once
-the references are read locally.
+Two signals were recorded here and **both were wrong**. They are struck through
+below so nobody rebuilds an argument on them.
 
-| signal | verdict |
-|---|---|
-| `synthesizer.c` absent from 2.0I, so ours is a pre-split monolith | **FALSE.** `synthesizer.c` exists in *both* references, alongside 19 `syn*.c` files. It is a real file, not a monolith we have and they lack. |
-| ultralib's `env.c` carries a header comment naming it `envmixer.c`, so we are past a rename | **NOT A SIGNAL.** That comment is SGI's own stale file header and is present in both references. It says nothing about our version. |
-| `spSetAttribute` inside our `sprite.c`, split out to `setattribute.c` in the reference | **STANDS.** Verified by reading the reference's function list: `src/sp/sprite.c` defines `spSetZ`, `spMove`, `spScissor`, `drawbitmap`, `spInit`, `spDraw`, `spFinish` and **not** `spSetAttribute`, which lives in `setattribute.c`. |
+1. ~~**`synthesizer.c` does not exist in ultralib 2.0I–2.0L**, so ours is the
+   pre-split monolith of ~twenty `alSyn*` entry points.~~ **RETRACTED.**
+   `ultralib/src/audio/synthesizer.c` does exist, alongside the nineteen
+   `syn*.c` files, and it holds nine of our ten functions in our exact order.
+   Ours is simply their `synthesizer.c`. The `syn*.c` files were never in it,
+   and in this ROM they are a separate, still-uncarved object starting at
+   0x801CB9B0 that already calls into ours through a global symbol.
+2. ~~**`env.c` in ultralib still carries a header comment naming it
+   `envmixer.c`**, so we are past a rename.~~ **RETRACTED.** That is SGI's own
+   stale file header and is present in both references, so it dates nothing.
+
+What actually survives, from `notes/LIBAUDIO.md`:
+
+* **Assert line numbers, five of them, all agreeing.** ultralib carries
+  explicit `#line` directives guarded by `BUILD_VERSION < VERSION_J` whose only
+  purpose is to put particular asserts on particular lines for older builds.
+  Ours land on exactly those lines in all five cases across three files. This
+  is the strongest evidence available and only an assert-enabled build can see
+  it — but note it places us at *or before* 2.0I, not strictly before, because
+  2.0I shares that numbering.
+* **Three file-split differences that do point earlier.** `alSynDelete` is
+  still inside `synthesizer.c` here where 2.0I has `syndelete.c`; `_getRate`
+  and `_getVol` are separate objects here where 2.0I has them as statics inside
+  `env.c`. A fourth, `_timeToSamples` spelling its conversion out inline rather
+  than calling `_timeToSamplesNoRound`, points the same way.
+* **One counter-indication.** The `$Revision:` pair this ROM carries, 1.17 and
+  1.49, is the same pair ultralib's `env.c` and `reverb.c` carry as `#ident`
+  lines, which suggests the same vintage rather than an older one.
+
+**So the version is not established.** Do not let a version assumption drive a
+decompilation decision: where the ROM differs from the reference, record the
+difference and follow the ROM.
+
+### Two notes on reading the `$Revision:` numbers
+
+RCS revisions are **per file with independent lineages**, so ultralib's
+`sp.h` at 1.16 (dated 1998/04/17) sitting beside `gu.h` at 1.48 (1999/07/13) is
+just a header that stopped changing — those numbers *are* comparable. What is
+not established is the **mapping**: `1.17` is not `sp.h`. It appears in 42
+`io` files, 9 `audio`, 5 `rg`, 1 `sp` and 1 `sched`, and a file carrying it
+includes only `os_internal.h` and `piint.h`, so it is a broadly-included
+internal header. `1.49` is likewise spread across `audio/` and `gu/`.
+
+And the reason the counter-indication above carries weight: **ultralib's
+checked-in headers carry neither 1.17 nor 1.49 anywhere** — its snapshot is
+`os_internal.h` 1.20, `os.h` 1.168, `ultratypes.h` 1.6, `libaudio.h` 1.173,
+`sp.h` 1.16, `gu.h` 1.48. So it checked in a *later* header snapshot than the
+objects it decompiled, and 1.17/1.49 survive there only as `#ident` lines
+transcribed out of those objects. Our ROM carrying the same pair is therefore a
+direct match against the build ultralib decompiled, not against its headers.
+
 
 ### And a counter-indication
 

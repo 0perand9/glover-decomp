@@ -187,6 +187,59 @@ segments:
       # absolute.
       - [0xA4F0, .rodata, code_80188F90]
       - [0xA590, rodata, main_rdata2c2]
+      # env.c's own .rodata run: ROM 0xD480..0xD4F0, vram
+      # 0x8010C480..0x8010C4F0. Sixteen bytes of assert pair ("EX" and
+      # "env.c"), then alEnvmixerPull's seventeen-entry jump table at 0xD490,
+      # then _frexpf's 1.0/0.5/0.5 pool at 0xD4D8. The first two now come from
+      # the source -- cc1 emits the strings once for both asserting functions
+      # and the table for the switch -- and the pool rides in on _frexpf's own
+      # GLOBAL_ASM pragma, which is still assembly. cc1's .align 3 ahead of
+      # that pool supplies the zero word at 0xD4D4 that pads the 68-byte table
+      # out to the double's alignment, so the run closes exactly on 0xD4F0 and
+      # needs no trailing blob of its own.
+      - [0xD480, .rodata, libaudio/env]
+      - [0xD4F0, rodata, main_rdata2c2y]
+      # reverb.c's own .rodata run: ROM 0xD5B0..0xD610, vram
+      # 0x8010C5B0..0x8010C610. The assert pair, alFxParamHdl's eight-entry
+      # jump table at 0xD5C0 and that function's two doubles ride in on the
+      # pragmas of the functions that are still assembly; _loadOutputBuffer's
+      # own 1.0 at 0xD5F0 comes from the source. 1.0 appears twice in the run
+      # (0xD5F0 and 0xD608) because cc1 pools constants per function, not per
+      # file. The run closes exactly on 0xD610, where save.c's begins.
+      - [0xD5B0, .rodata, libaudio/reverb]
+      # save.c's own .rodata run: ROM 0xD610..0xD61C, vram
+      # 0x8010C610..0x8010C61C. Twelve bytes, holding exactly the pair the
+      # IRIX assert() macro bakes in -- the literal "EX" (the macro quotes its
+      # own parameter name rather than stringifying the condition) and the
+      # __FILE__ string "save.c". Both are referenced only by alSavePull and
+      # by nothing else in the ROM, and neither function in the object
+      # references rodata outside this range, so the run is closed in both
+      # directions. Now owned by src/libaudio/save.c: cc1 re-emits both
+      # strings from the source, the file name via a `#line 34 "save.c"` that
+      # records the name read off the ROM string and the line read off the
+      # assert call's `addiu $a2, $zero, 0x22` immediate.
+      #
+      # cc1's pool is 11 bytes -- 4 for "EX\0" rounded up to the next word,
+      # then 7 for "save.c\0" -- one short of 0xD61C. The pad byte and the four
+      # bytes at 0xD61C are not this object's data: they are uninitialised text
+      # ("lein") the original linker left in its buffer, the rodata analogue of
+      # the SN object-seam records lower down. They are nevertheless carried
+      # INSIDE this subsegment, exactly as sirawwrite.c carries its own tail,
+      # because the ".align 2" spimdisasm writes ahead of D_8010C61C is the
+      # only thing that can supply the pad byte -- an .align in a subsegment of
+      # its own is relative to that object's section start and emits nothing,
+      # which costs .rodata one byte and knocks every .text address after it
+      # off its 4-byte alignment.
+      - [0xD610, .rodata, libaudio/save]
+      # synthesizer.c's own .rodata run: ROM 0xD620..0xD660, three per-function
+      # pools in function order -- 1e6/0.5 for _timeToSamplesNoRound, the same
+      # pair again for _timeToSamples, then "EX"+"synthesizer.c" for
+      # __nextSampleTime. All three now come from the source. cc1's pool is
+      # 0x32 bytes and the original object contributed 0x40, so the trailing
+      # zero padding is carried here too, as a standalone splat symbol the .c
+      # pulls in with a GLOBAL_ASM pragma -- the same arrangement save.c and
+      # sirawwrite.c use, and for the same reason.
+      - [0xD620, .rodata, libaudio/synthesizer]
       # sprite.c's own .rodata run: ROM 0xD660..0xD670, vram
       # 0x8010C660..0x8010C670. Sixteen bytes, both ends 16-aligned, holding
       # exactly the two strings the IRIX assert() macro needs -- the literal

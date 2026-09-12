@@ -199,6 +199,25 @@ D_8010C690 = 0x8010C690; // force_not_migration:True
 // down. align:4 makes spimdisasm emit the ".align 2" that supplies the three
 // padding bytes; without it a word-typed symbol gets no alignment directive.
 D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
+// save.c: cc1's pool is 11 bytes ("EX\0" rounded to 4, then "save.c\0"), one
+// short of the 12 the original object contributed. The four bytes at
+// 0x8010C61C are the uninitialised text "lein" the original linker left in its
+// buffer -- the rodata analogue of the SN object-seam records lower down.
+// align:4 makes spimdisasm emit the ".align 2" that supplies the missing
+// padding byte; without it .rodata comes out one byte short and every .text
+// address after it loses its 4-byte alignment.
+D_8010C61C = 0x8010C61C; // align:4 force_not_migration:True
+// synthesizer.c: cc1's pool ends at 0x8010C652 and the original object
+// contributed bytes to the next 16-byte boundary at 0x8010C660. Those 14 zero
+// bytes have to be emitted from inside this file's own subsegment, because a
+// separate subsegment's .align is relative to its own section start and emits
+// nothing -- .rodata would come out short and every .text address after it
+// would lose its 4-byte alignment. The symbol is placed at 0x8010C654 rather
+// than at 0x8010C652 for two reasons: spimdisasm works in whole words and
+// silently drops the remainder of a symbol that does not start 4-aligned, and
+// align:4 then makes it emit the ".align 2" that supplies the two bytes
+// between the end of the pool and the symbol.
+D_8010C654 = 0x8010C654; // align:4 force_not_migration:True
 __assert = 0x801CA030; // IRIX assert handler, called by every SDK object here
 __osSiRawReadIo = 0x801CF410; // libultra si/sirawread.c, confirmed against libreultra
 __osSiDeviceBusy = 0x801CF4A0; // libultra, its own object -- one accessor per object here
@@ -281,3 +300,81 @@ __osDisableInt = 0x801C6F70;
 __osRestoreInt = 0x801C6F90;
 __osProbeTLB = 0x801C7DF0; // os/probetlb -- called only by osVirtualToPhysical
 __osRunningThread = 0x801F4400; // written by __osDispatchThread and __osEnqueueAndYield
+// The four N64 SDK libaudio objects. Every name below is confirmed from
+// behaviour against decompals/ultralib, whose src/audio carries env.c,
+// reverb.c, save.c and synthesizer.c under these exact filenames -- the same
+// filenames this ROM's own assert strings give. Where the two disagree the
+// difference is recorded in the .c file, not smoothed over.
+//
+// env.c, vram 0x801C9300-0x801C9D00. alEnvmixerNew at 0x801C83EC loads the
+// first two into $a1/$a2 for one call, i.e. registers them as this filter's
+// pull and param handlers.
+alEnvmixerPull = 0x801C9300; // env.c, asserts ("EX", "env.c", 0x102)
+alEnvmixerParam = 0x801C984C; // env.c, the AL_FILTER_* dispatch
+_pullSubFrame = 0x801C9920; // env.c static, asserts ("EX", "env.c", 0x16F)
+_frexpf = 0x801C9C20; // env.c static, f64 frexp -- no caller anywhere in the ROM
+// _getRate is env.c's in 2.0I but a SEPARATE object here, at 0x801C9D24 with
+// its own 16-aligned log2 table at 0x8010C4F0. Named, not carved.
+_getRate = 0x801C9D24; // called from _pullSubFrame with (f64, f64, s32, u16 *)
+// reverb.c, vram 0x801CA480-0x801CB054. Eight functions in ultralib's order.
+alFxPull = 0x801CA480; // reverb.c, asserts ("EX", "reverb.c", 0x4B)
+alFxParam = 0x801CA830; // reverb.c, AL_FILTER_SET_SOURCE only
+alFxParamHdl = 0x801CA844; // reverb.c, the 8-entry jump table at 0x8010C5C0
+_loadOutputBuffer = 0x801CAA34; // reverb.c
+_loadBuffer = 0x801CAC4C; // reverb.c, emits A_LOADBUFF
+_saveBuffer = 0x801CADBC; // reverb.c, emits A_SAVEBUFF
+_filterBuffer = 0x801CAF2C; // reverb.c, emits A_LOADADPCM + A_POLEF
+_doModFunc = 0x801CAFC8; // reverb.c, the chorus modulation triangle
+// save.c, vram 0x801CB060-0x801CB188. alSaveNew at 0x801C8698 registers both.
+alSavePull = 0x801CB060; // save.c, asserts ("EX", "save.c", 0x22)
+alSaveParam = 0x801CB160; // save.c
+// The object at 0x801CB190 -- alInit/alClose plus the list and heap helpers.
+// Named here because synthesizer.c calls into it; not carved by this work.
+alInit = 0x801CB190; // stores alGlobals then calls alSynNew
+alClose = 0x801CB1BC; // calls alSynDelete then clears alGlobals
+alLink = 0x801CB1EC; // splices a node in after another
+alUnlink = 0x801CB20C; // splices a node out
+alHeapInit = 0x801CB240; // rounds base up to 16, then base/cur/len/count
+alHeapDBAlloc = 0x801CB280; // (file, line, hp, num, size)
+alGlobals = 0x801F46D0; // the library's one global, an ALGlobals *
+// synthesizer.c, vram 0x801CB310-0x801CB9A8. Ten functions: ultralib's nine in
+// ultralib's order, plus alSynDelete, which 2.0I has split out to syndelete.c.
+alSynNew = 0x801CB310; // synthesizer.c
+alAudioFrame = 0x801CB5DC; // synthesizer.c, the public entry point
+__allocParam = 0x801CB78C; // synthesizer.c static
+__freeParam = 0x801CB7B8; // synthesizer.c static
+_collectPVoices = 0x801CB7D0; // synthesizer.c
+_freePVoice = 0x801CB824; // synthesizer.c
+_timeToSamplesNoRound = 0x801CB864; // synthesizer.c
+_timeToSamples = 0x801CB8AC; // synthesizer.c, rounds down to a multiple of 16
+__nextSampleTime = 0x801CB8F8; // synthesizer.c, asserts ("EX", "synthesizer.c", 0x133)
+alSynDelete = 0x801CB9A0; // still inside synthesizer.c here, syndelete.c by 2.0I
+
+// The rest of libaudio's filter graph. Each of these is its own object and
+// none is carved yet, but synthesizer.c and reverb.c call into them by name,
+// so they are named here. Every one is confirmed from its call site rather
+// than guessed: alSynNew builds each physical voice by calling New/Param pairs
+// in a fixed order with arguments whose types the ROM fixes, and two of them
+// (alSaveNew, alEnvmixerNew) are additionally confirmed because they load the
+// matching pull/param handler pair into $a1/$a2 for one call.
+alEnvmixerNew = 0x801C83EC; // registers alEnvmixerPull and alEnvmixerParam
+alLoadNew = 0x801C84A4; // (ALLoadFilter *, ALDMANew, ALHeap *)
+alResampleNew = 0x801C8554; // (ALResampler *, ALHeap *)
+alAuxBusNew = 0x801C85E0; // (ALAuxBus *, ALFilter **, s32)
+alMainBusNew = 0x801C863C; // (ALMainBus *, ALFilter **, s32)
+alSaveNew = 0x801C8698; // registers alSavePull and alSaveParam
+alLoadParam = 0x801C8EC0; // (void *, s32, void *)
+alAuxBusParam = 0x801C92CC; // takes AL_FILTER_ADD_SOURCE from alSynNew
+alMainBusParam = 0x801CA1A0; // takes AL_FILTER_ADD_SOURCE from alSynNew
+alResampleParam = 0x801CA3BC; // (void *, s32, void *)
+alSynAllocFX = 0x801CBF70; // (ALSynth *, s16, ALSynConfig *, ALHeap *)
+_init_lpfilter = 0x801C7EB0; // reverb.c's alFxParamHdl calls it on the ALLowPass
+// env.c's private equal-power pan table, 128 s16 entries. Referenced only from
+// alEnvmixerPull and _pullSubFrame, at 0x801C9354, 0x801C9A40 and 0x801C9AAC,
+// and indexed by pan and by 127-pan for the two channels.
+eqpower = 0x801F45B0; // env.c, still in the uncarved data segment
+// env.c's volume-ramp estimator. Like _getRate it is a static inside env.c in
+// ultralib but a separate object here, at 0x801C9FA4. alEnvmixerPull converts
+// its first argument with a cvt.s.w at the call site, which is what fixes that
+// parameter as f32 rather than an integer.
+_getVol = 0x801C9FA4; // (f32 ivol, s32 samples, s16 ratem, u16 ratel)

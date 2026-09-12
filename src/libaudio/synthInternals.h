@@ -1,0 +1,345 @@
+#ifndef _SYNTHINTERNALS_H_
+#define _SYNTHINTERNALS_H_
+
+/* synthInternals.h -- the private header the SDK keeps beside its libaudio
+ * sources, cut down to what this ROM's four objects (env.c, reverb.c, save.c,
+ * synthesizer.c) actually reach.
+ *
+ * Every offset below was read off this ROM's disassembly; where a field is
+ * named but not touched by these four objects it is marked so. The naming is
+ * the SDK's own, cross-checked against decompals/ultralib (SDK 2.0I-2.0L),
+ * which carries env.c, reverb.c, save.c and synthesizer.c under these exact
+ * names. Differences from that version are recorded at the point they occur.
+ */
+
+#include "common.h"
+#include <PR/libaudio.h>
+#include <PR/abi.h>
+
+/* Every stage of the synthesis graph is reached through two function
+ * pointers: one that appends its commands to the audio command list and one
+ * that takes a parameter message. Both signatures are fixed by the indirect
+ * calls in alSavePull (five arguments, the fifth off the stack) and
+ * alEnvmixerParam (three). */
+typedef Acmd *(*ALCmdHandler)(void *, s16 *, s32, s32, Acmd *);
+typedef s32 (*ALSetParam)(void *, s32, void *);
+
+/* The header every filter in the graph shares. Its size is pinned at 0x14 by
+ * three independent objects: ALSave's dramout lands at +0x14 and alSynNew
+ * allocates 0x1C bytes for one, ALEnvMixer's state pointer lands at +0x14,
+ * and ALFx's base pointer lands at +0x14. +0x0C..+0x13 are not touched by any
+ * of the four objects here; they are the SDK's inp/outp/type. */
+typedef struct ALFilter_s {
+    /* 0x00 */ struct ALFilter_s *source;
+    /* 0x04 */ ALCmdHandler       handler;
+    /* 0x08 */ ALSetParam         setParam;
+    /* 0x0C */ s16                inp;
+    /* 0x0E */ s16                outp;
+    /* 0x10 */ s32                type;
+} ALFilter;
+
+/* Parameter message ids. The numbering is not assumed: alEnvmixerPull's jump
+ * table at 0x8010C490 has exactly seventeen live entries, so the ids run 0..16
+ * with no gaps, and four independent call sites fix the ones used here --
+ * alSynNew passes 1 to alSaveParam/alEnvmixerParam/alResampleParam with an
+ * upstream filter and 2 to alAuxBusParam/alMainBusParam with a downstream one,
+ * and alSaveParam's case 6 stores the DRAM output address. */
+#define AL_FILTER_FREE_VOICE        0
+#define AL_FILTER_SET_SOURCE        1
+#define AL_FILTER_ADD_SOURCE        2
+#define AL_FILTER_ADD_UPDATE        3
+#define AL_FILTER_RESET             4
+#define AL_FILTER_SET_WAVETABLE     5
+#define AL_FILTER_SET_DRAM          6
+#define AL_FILTER_SET_PITCH         7
+#define AL_FILTER_SET_UNITY_PITCH   8
+#define AL_FILTER_START             9
+#define AL_FILTER_SET_STATE         10
+#define AL_FILTER_SET_VOLUME        11
+#define AL_FILTER_SET_PAN           12
+#define AL_FILTER_START_VOICE_ALT   13
+#define AL_FILTER_START_VOICE       14
+#define AL_FILTER_STOP_VOICE        15
+#define AL_FILTER_SET_FXAMT         16
+
+/* Voice states, as stored in ALEnvMixer's motion field: alEnvmixerParam's
+ * AL_FILTER_RESET arm writes 0 and its AL_FILTER_START arm writes 1, and
+ * _pullSubFrame does nothing unless the field reads 1. */
+#define AL_STOPPED  0
+#define AL_PLAYING  1
+#define AL_STOPPING 2
+
+/* The RSP's DMEM map, in bytes. Only the addresses this ROM's objects name are
+ * listed, each with the instruction it came from:
+ *   AL_MAIN_L_OUT / AL_MAIN_R_OUT   alSavePull's aInterleave, 0x04400580
+ *   AL_AUX_L_OUT  / AL_AUX_R_OUT    alFxPull's scratch buffers, 0x06C0/0x0800
+ *   AL_TEMP_0 / AL_TEMP_1           alFxPull's 0x0000 / 0x0140 (=320) pair */
+#define AL_TEMP_0       0
+#define AL_TEMP_1     320
+#define AL_TEMP_2     640
+#define AL_MAIN_L_OUT 1088
+#define AL_MAIN_R_OUT 1408
+#define AL_AUX_L_OUT  1728
+#define AL_AUX_R_OUT  2048
+
+/* A queued parameter update. alEnvmixerParam only ever touches the list link;
+ * __allocParam and __freeParam only ever touch the same. The remaining fields
+ * are the SDK's and are not reached from these four objects. */
+typedef struct ALParam_s {
+    /* 0x00 */ struct ALParam_s *next;
+    /* 0x04 */ s32              delta;
+    /* 0x08 */ s16              type;
+    /* 0x0C */ union { f32 f; s32 i; } data;
+    /* 0x10 */ union { f32 f; s32 i; } moredata;
+    /* 0x14 */ union { f32 f; s32 i; } stillmoredata;
+    /* 0x18 */ union { f32 f; s32 i; } yetstillmoredata;
+} ALParam;
+
+struct PVoice_s;
+typedef struct PVoice_s PVoice;
+
+/* Three parameter messages that overlay ALParam's payload. Every offset below
+ * is one of alEnvmixerPull's own loads, and every one of them is in the arm of
+ * the switch that handles the matching message type. */
+typedef struct {
+    /* 0x00 */ ALParam *next;
+    /* 0x04 */ s32      delta;
+    /* 0x08 */ s16      type;
+    /* 0x0A */ s16      unity;
+    /* 0x0C */ void    *wave;
+} ALStartParam;
+
+typedef struct {
+    /* 0x00 */ ALParam *next;
+    /* 0x04 */ s32      delta;
+    /* 0x08 */ s16      type;
+    /* 0x0A */ s16      unity;
+    /* 0x0C */ f32      pitch;
+    /* 0x10 */ s16      volume;
+    /* 0x12 */ u8       pan;
+    /* 0x13 */ u8       fxMix;
+    /* 0x14 */ s32      samples;
+    /* 0x18 */ void    *wave;
+} ALStartParamAlt;
+
+typedef struct {
+    /* 0x00 */ ALParam *next;
+    /* 0x04 */ s32      delta;
+    /* 0x08 */ s16      type;
+    /* 0x0C */ PVoice  *pvoice;
+} ALFreeParam;
+
+/* The envelope mixer -- one per physical voice. Every offset here is read off
+ * env.c: _pullSubFrame hands +0x14 to osVirtualToPhysical, reads the pan/vol
+ * pair at +0x18/+0x1A, writes the six rate/target halfwords at +0x24..+0x2F
+ * into the ucode's setvolume commands, accumulates nSamples into +0x30, passes
+ * +0x34 to _getRate, clears the +0x38 flag and tests +0x48; alEnvmixerParam
+ * appends through +0x3C/+0x40. */
+typedef struct {
+    /* 0x00 */ ALFilter  filter;
+    /* 0x14 */ void     *state;
+    /* 0x18 */ s16       pan;
+    /* 0x1A */ s16       volume;
+    /* 0x1C */ s16       cvolL;
+    /* 0x1E */ s16       cvolR;
+    /* 0x20 */ s16       dryamt;
+    /* 0x22 */ s16       wetamt;
+    /* 0x24 */ u16       lratl;
+    /* 0x26 */ s16       lratm;
+    /* 0x28 */ s16       ltgt;
+    /* 0x2A */ u16       rratl;
+    /* 0x2C */ s16       rratm;
+    /* 0x2E */ s16       rtgt;
+    /* 0x30 */ s32       delta;
+    /* 0x34 */ s32       segEnd;
+    /* 0x38 */ s32       first;
+    /* 0x3C */ ALParam  *ctrlList;
+    /* 0x40 */ ALParam  *ctrlTail;
+    /* 0x44 */ ALFilter **sources;
+    /* 0x48 */ s32       motion;
+} ALEnvMixer;
+
+/* The tail of the graph: hands the interleaved frame back to DRAM. 0x1C bytes,
+ * which is what alSynNew allocates for it. */
+typedef struct {
+    /* 0x00 */ ALFilter filter;
+    /* 0x14 */ s32      dramout;
+    /* 0x18 */ s32      first;
+} ALSave;
+
+/* The decoder and resampler stages of a physical voice. Nothing in these four
+ * objects reaches inside either, so only their sizes are recovered: alSynNew
+ * builds each voice at +0x10 and +0x58 within a 0xDC-byte PVoice, which fixes
+ * them at 0x48 and 0x34 bytes. */
+typedef struct { u8 opaque[0x48]; } ALLoadFilter;
+
+/* The resampler. Three of its fields are reached from reverb.c's
+ * _loadOutputBuffer, which drives one of these per delay tap to implement the
+ * chorus: it hands +0x14 to osVirtualToPhysical for the ucode's state block,
+ * carries the fractional sample remainder in +0x20, and clears +0x24 once the
+ * ucode has been told to reload. +0x24 is a 32-bit field -- the ROM reads it as
+ * "lbu 0x27" because aResample masks it to 8 bits, and writes all four bytes
+ * with "sw $zero, 0x24". The rest is the SDK's and is not reached from here. */
+typedef struct {
+    /* 0x00 */ ALFilter filter;
+    /* 0x14 */ void    *state;
+    /* 0x18 */ f32      ratio;
+    /* 0x1C */ s32      upitch;
+    /* 0x20 */ f32      delta;
+    /* 0x24 */ s32      first;
+    /* 0x28 */ u8       unk28[0x34 - 0x28];
+} ALResampler;
+
+/* The resampler's fixed-point unity ratio, 1<<15. Read off _loadOutputBuffer's
+ * "lui $at, 0x4700", which is 32768.0f. */
+#define UNITY_PITCH 32768
+
+/* The reverb's one-pole low-pass state. fcvec is 8-aligned because the SDK
+ * unions it with an s64; that alignment is what puts fstate at +0x28 rather
+ * than +0x22, and the ROM's "lw 0x28" / "lw 0x2C" confirm it. */
+typedef struct {
+    /* 0x00 */ s16   fc;
+    /* 0x02 */ s16   fgain;
+    /* 0x08 */ union { s16 fccoef[16]; s64 force_aligned; } fcvec;
+    /* 0x28 */ void *fstate;
+    /* 0x2C */ s32   first;
+} ALLowPass;
+
+/* One tap of the reverb line. Size 0x28, pinned by alFxPull's index
+ * arithmetic: "sll 2; addu; sll 3" is i*40. */
+typedef struct {
+    /* 0x00 */ u32        input;
+    /* 0x04 */ u32        output;
+    /* 0x08 */ s16        ffcoef;
+    /* 0x0A */ s16        fbcoef;
+    /* 0x0C */ s16        gain;
+    /* 0x10 */ f32        rsinc;
+    /* 0x14 */ f32        rsval;
+    /* 0x18 */ s32        rsdelta;
+    /* 0x1C */ f32        rsgain;
+    /* 0x20 */ ALLowPass *lp;
+    /* 0x24 */ ALResampler *rs;
+} ALDelay;
+
+/* The effects filter itself: a DRAM ring buffer plus section_count taps. */
+typedef struct {
+    /* 0x00 */ ALFilter   filter;
+    /* 0x14 */ s16       *base;
+    /* 0x18 */ s16       *input;
+    /* 0x1C */ u32        length;
+    /* 0x20 */ ALDelay   *delay;
+    /* 0x24 */ u8         section_count;
+    /* 0x28 */ ALSetParam paramHdl;
+} ALFx;
+
+/* One physical voice. The 0xDC stride is alSynNew's own "addiu $s2, $s2, 0xDC"
+ * at the bottom of its voice-construction loop, and every member offset below
+ * is an argument that loop passes. */
+struct PVoice_s {
+    /* 0x00 */ ALLink        node;
+    /* 0x08 */ void         *vvoice;
+    /* 0x0C */ ALFilter     *channelKnob;
+    /* 0x10 */ ALLoadFilter  decoder;
+    /* 0x58 */ ALResampler   resampler;
+    /* 0x8C */ ALEnvMixer    envmixer;
+    /* 0xD8 */ s32           offset;
+};
+
+/* The two mixing busses. Nothing in these four objects reaches inside either;
+ * only their sizes are recovered, from the alHeapAlloc calls in alSynNew. */
+typedef struct { u8 opaque[0x4C]; } ALAuxBus;
+typedef struct { u8 opaque[0x20]; } ALMainBus;
+
+/* The synthesis driver. Read off alSynNew, which writes every field below, and
+ * off the five functions in synthesizer.c that are already C. The two marked
+ * "inferred" are the ones alSynNew sets to a constant and nothing in these
+ * four objects reads back. */
+typedef struct {
+    /* 0x00 */ ALPlayer   *head;
+    /* 0x04 */ ALLink      pFreeList;
+    /* 0x0C */ ALLink      pAllocList;
+    /* 0x14 */ ALLink      pLameList;
+    /* 0x1C */ s32         paramSamples;   /* time of the next param change */
+    /* 0x20 */ s32         curSamples;     /* samples since the driver began */
+    /* 0x24 */ ALDMANew    dma;            /* alSynNew: c->dmaproc */
+    /* 0x28 */ ALHeap     *heap;
+    /* 0x2C */ ALParam    *paramList;
+    /* 0x30 */ ALMainBus  *mainBus;
+    /* 0x34 */ ALAuxBus   *auxBus;
+    /* 0x38 */ ALFilter   *outputFilter;
+    /* 0x3C */ s32         numPVoices;     /* alSynNew: c->maxPVoices */
+    /* 0x40 */ s32         maxAuxBusses;   /* alSynNew stores 1 */
+    /* 0x44 */ s32         outputRate;
+    /* 0x48 */ s32         maxOutSamples;  /* alSynNew stores 160 */
+} ALSynth;
+
+/* The rest of the filter graph, reached from alSynNew as it builds each
+ * physical voice. Every one of these is a separate object in this ROM; the
+ * addresses are in linker_scripts/symbol_addrs.txt. */
+extern void alSaveNew(ALSave *f);
+extern void alLoadNew(ALLoadFilter *f, ALDMANew dma, ALHeap *hp);
+extern s32  alLoadParam(void *filter, s32 paramID, void *param);
+extern void alResampleNew(ALResampler *r, ALHeap *hp);
+extern s32  alResampleParam(void *filter, s32 paramID, void *param);
+extern void alAuxBusNew(ALAuxBus *m, void *sources, s32 maxSources);
+extern s32  alAuxBusParam(void *filter, s32 paramID, void *param);
+extern void alMainBusNew(ALMainBus *m, void *sources, s32 maxSources);
+extern s32  alMainBusParam(void *filter, s32 paramID, void *param);
+extern void alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
+extern void _init_lpfilter(ALLowPass *lp);
+
+/* The library's single piece of global state, at 0x801F46D0. alInit stores the
+ * caller's ALGlobals there and alClose clears it; seven objects read it. Its
+ * first member is the driver, which is why every reader in synthesizer.c reads
+ * it as a bare ALSynth *. */
+typedef struct {
+    /* 0x00 */ ALSynth drvr;
+} ALGlobals;
+
+extern ALGlobals *alGlobals;
+
+/* env.c */
+extern void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp);
+extern Acmd *alEnvmixerPull(void *filter, s16 *outp, s32 outCount,
+                            s32 sampleOffset, Acmd *p);
+extern s32 alEnvmixerParam(void *filter, s32 paramID, void *param);
+
+/* reverb.c */
+extern Acmd *alFxPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset,
+                      Acmd *p);
+extern s32 alFxParam(void *filter, s32 paramID, void *param);
+extern s32 alFxParamHdl(void *filter, s32 paramID, void *param);
+extern Acmd *_loadOutputBuffer(ALFx *r, ALDelay *d, s32 buff, s32 incount,
+                               Acmd *p);
+extern Acmd *_loadBuffer(ALFx *r, s16 *curr_ptr, s32 buff, s32 count, Acmd *p);
+extern Acmd *_saveBuffer(ALFx *r, s16 *curr_ptr, s32 buff, s32 count, Acmd *p);
+extern Acmd *_filterBuffer(ALLowPass *lp, s32 buff, s32 count, Acmd *p);
+extern f32 _doModFunc(ALDelay *d, s32 count);
+
+/* save.c */
+extern Acmd *alSavePull(void *filter, s16 *outp, s32 outCount,
+                        s32 sampleOffset, Acmd *p);
+extern s32 alSaveParam(void *filter, s32 paramID, void *param);
+
+/* synthesizer.c */
+extern void alSynNew(ALSynth *drvr, ALSynConfig *c);
+extern void alSynDelete(ALSynth *drvr);
+extern ALParam *__allocParam(void);
+extern void __freeParam(ALParam *param);
+extern void _collectPVoices(ALSynth *drvr);
+extern void _freePVoice(ALSynth *drvr, PVoice *pvoice);
+extern s32 _timeToSamples(ALSynth *synth, s32 micros);
+extern s32 _timeToSamplesNoRound(ALSynth *synth, s32 micros);
+
+/* _getRate is declared here because env.c calls it, but in Glover's SDK it is
+ * NOT part of env.c: it lives at 0x801C9D24, in the object above this one,
+ * together with the log2 table its rodata needs. In 2.0I it is a static inside
+ * env.c. See the note at the head of env.c. */
+extern s16 _getRate(f64 vol, f64 tgt, s32 count, u16 *ratel);
+
+/* _getVol is the same story, at 0x801C9FA4 -- also outside env.c here, also a
+ * static inside it in 2.0I. alEnvmixerPull converts its first argument with a
+ * cvt.s.w at the call, which is what fixes the parameter as f32. */
+extern f32 _getVol(f32 ivol, s32 samples, s16 ratem, u16 ratel);
+
+#endif /* _SYNTHINTERNALS_H_ */
