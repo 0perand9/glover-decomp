@@ -35,8 +35,23 @@ score is only a lower bound.
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `func_8014D66C` | `code_8014A5C0.c` | 544/1085 | **1010/1085** | 75 | -2 | — |
+| `func_80180B78` | `code_80180A80.c` | not attempted | — | 969 | — | decode note only |
 
 ## What is left on each, where it is known
+
+- **`func_80180B78`** — **not attempted; structural decode only**, in
+  `notes/nearmiss/func_80180B78_decode.md`. 969 instructions, and the largest
+  untouched function in the game's own code. It is three stacked things: a
+  next/previous selector over the `D_802904D4` circular list (four near-identical
+  copies of one ~22-instruction idiom), three near-identical camera-follow
+  blocks, and about a dozen independent one-line debug-key handlers on the
+  `D_801FB0xx` byte flags. The note gives the top-level control flow, the
+  selector's C shape including why the five-instruction `xori`/`sltiu`/`and`
+  run is a plain `&&`, one camera block written out, the two non-obvious
+  idioms in the key handlers (an `i*28` struct stride and a reciprocal-multiply
+  divide by 3), the six callees whose prototypes are already in the tree, and a
+  suggested order of attack. The three camera blocks each own their own pooled
+  float, so they are three source literals.
 
 - **`func_8018A050`** — **593/606 flat, 598/606 LCS, exact length.** Eleven of
   the twelve call-bounded segments are byte-exact; the 13 words left are one
