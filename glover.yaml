@@ -406,7 +406,117 @@ segments:
       - [0xD6E0, .rodata, libultra/io/pirawread]
       - [0xD6F0, rodata, main_rdata2c2d]
       - [0xD918, rodata, main_rdata2b]
+      # === the `main` blob, vram 0x8010C920-0x80139D70, carved ==================
+      #
+      # This 185 KB subsegment had no translation unit at all. Twelve objects are
+      # now carved out of it. Every boundary below is derived from TWO agreeing
+      # oracles and the evidence class is named per segment; see the header
+      # comment of each `.c` for the full derivation and `notes/MAIN_CARVE.md`
+      # for the method.
+      #
+      # Oracle 1 -- the rcsid runs. Scanning the ROM for the "$Revision: 1.17
+      # $\0$Revision: 1.49 $\0" pair finds 50 runs in the first rodata region
+      # (notes/TU_MAP.md). Mapping every %hi/%lo reference in .text 0x8010C920-
+      # 0x801BBA00 back to its run partitions the text almost perfectly
+      # monotonically, and runs 1-17 land inside exactly this subsegment:
+      #
+      #   run  rodata range          text addresses that reference it
+      #     2  0x801000A0-0x80100220  0x8010E1C4..0x801104B0
+      #     3  0x80100220-0x80100400  0x80110600..0x80112724
+      #     4  0x80100400-0x80100600  0x80112868..0x80114678
+      #     5  0x80100600-0x80100840  0x80114740..0x80116EC0
+      #     6  0x80100840-0x80100A70  0x80117130..0x80118A7C
+      #     7  0x80100A70-0x80100C30  0x80118C08..0x8011AA5C
+      #     8  0x80100C30-0x80100DC0  0x8011ABAC..0x8011C658
+      #     9  0x80100DC0-0x80101890  0x8011C874..0x8012A6F4
+      #    10  0x80101890-0x801019A0  0x8012B084..0x8012C268
+      #    11  0x801019A0-0x801019D0  (pair only, 0x30 -- no literals)
+      #    12  0x801019D0-0x80101F70  0x8012C620..0x80132650
+      #    13  0x80101F70-0x80101FA0  (pair only)
+      #    14  0x80101FA0-0x80101FD0  (pair only)
+      #    15  0x80101FD0-0x80105910  (the localised UI string table; reached
+      #                                only through a pointer array, so no
+      #                                %hi/%lo reference exists)
+      #    16  0x80105910-0x80105940  0x80133D98 (one literal, -1.0f at 0x80105934)
+      #    17  0x80105940-0x80105BA0  0x80136478..0x80139C0C
+      #
+      # A boundary therefore has to lie in the gap between one run's last
+      # referencing instruction and the next run's first.
+      #
+      # Oracle 2 -- the linker fill. Every boundary declared below also carries
+      # non-zero fill between a complete function end (jr $ra + delay slot) and
+      # the 16-byte line, which is `check_boundaries.py`'s FILL verdict: proof.
+      # The fill is the Windows-hosted linker's own PE image leaking into its
+      # output buffer, so it can be neither program data nor MIPS code.
+      # Each fill blob is carved as its own tiny `asm` subsegment because splat
+      # silently DROPS a trailing data symbol at the end of a `c` segment.
+      #
+      # NOT carved, and why:
+      #  * 0x8010C920-0x80110518, left as `main`. Runs 1 and 2 live here, but so
+      #    does hand-written assembly -- exception vectors at 0x8010D860, a
+      #    cache-invalidate loop at 0x8010D97C, __osGetSR/__osSetSR-shaped
+      #    mfc0/mtc0 leaves at 0x8010D9B4/0x8010D9C0, and a host-comms layer
+      #    talking to 0xB1FF0000 (SN's development board). Objects here are many,
+      #    small, and separated only by FLUSH boundaries. Best available seam for
+      #    run 2's object is 0x8010E0D0 (FLUSH, a two-instruction empty
+      #    function): a bet, so not declared.
+      #  * 0x80133900-0x80139D70, left as `main2z`. Holds runs 15, 16 and 17, so
+      #    it is three objects, but the two internal seams have NO fill: the
+      #    candidates are 0x80133B90/0x80133BD0 and 0x80133E60, all FLUSH.
+      #    Declaring them would be a 78% bet each; left for someone who can add
+      #    a second oracle.
+      # ==========================================================================
       - [0xD920, asm, main]
+      # "len\0__im" -- _tcslen next to the PE __imp_ thunk prefix.
+      - [0x11518, asm, main_seam_80110518]
+      - [0x11520, c, code_80110520]
+      # One word, 0x0A00CCA8. find_boundaries.py does NOT report this seam
+      # because the word decodes as a syntactically valid `j`; its target is
+      # 0x800332A0, which is not in the ROM's address space, so it cannot be
+      # code. Run 3's last reference is at 0x80112724 and run 4's first at
+      # 0x80112868, which brackets it, and 0x80112830 is a prologue.
+      - [0x1382C, asm, main_seam_8011282C]
+      - [0x13830, c, code_80112830]
+      # "ength.__" -- the tail of _tcslen/wcslen next to __imp_.
+      - [0x15738, asm, main_seam_80114738]
+      - [0x15740, c, code_80114740]
+      # "cspbrk._" -- _tcscspn/_tcspbrk.
+      - [0x18018, asm, main_seam_80117018]
+      - [0x18020, c, code_80117020]
+      # "tcstok._" -- _tcstok.
+      - [0x19B68, asm, main_seam_80118B68]
+      - [0x19B70, c, code_80118B70]
+      # Three words, "$5.........." -- the tail of an ".idata$5" section name.
+      - [0x1BB24, asm, main_seam_8011AB24]
+      - [0x1BB30, c, code_8011AB30]
+      # Hand-written assembly, NOT a C object: a TLB-programming reset stub
+      # (addi $a3,$zero,0x1080 / mtc0 $a3,$0 / mtc0 $v0,$1 / mtc0 $v1,$2 /
+      # mfc0 $a0,$6, then `break 0` and `j` into 0x84001008). cc1 cannot emit
+      # mtc0 or break, so this cannot share a translation unit with the C on
+      # either side -- a language proof, stronger than the FLUSH its lower edge
+      # would otherwise be. It ends with one word of zero pad at 0x8011C7EC
+      # (which is NOT a delay slot: 0x8011C7E4 is a `j` and 0x8011C7E8 is its
+      # slot), so 0x8011C7F0 is PAD-proved.
+      # find_boundaries.py reports 0x8011C780 instead, which is INSIDE this
+      # stub; see notes/MAIN_CARVE.md for the cause.
+      - [0x1D720, asm, main_asmblob_8011C720]
+      - [0x1D7F0, c, code_8011C7F0]
+      # "INK 4.20" -- the LINK 4.20 version banner.
+      - [0x2BCB8, asm, main_seam_8012ACB8]
+      - [0x2BCC0, c, code_8012ACC0]
+      - [0x2D2A8, asm, main_seam_8012C2A8]
+      - [0x2D2B0, c, code_8012C2B0]
+      - [0x2D5D8, asm, main_seam_8012C5D8]
+      - [0x2D5E0, c, code_8012C5E0]
+      - [0x336E4, asm, main_seam_801326E4]
+      - [0x336F0, c, code_801326F0]
+      - [0x33934, asm, main_seam_80132934]
+      - [0x33940, c, code_80132940]
+      # "D.dll/  " -- a DLL filename fragment from the import table.
+      - [0x348F8, asm, main_seam_801338F8]
+      # Runs 15, 16 and 17 -- three objects whose two internal seams are FLUSH
+      # only. See the block comment above.
+      - [0x34900, asm, main2z]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
       # single translation unit. Undecompiled members stay as GLOBAL_ASM pragmas
       # inside the .c, so functions convert one at a time without new files.
