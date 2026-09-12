@@ -673,21 +673,62 @@ segments:
       # 0A000000" pads run 25's object up to the object start at 0x80155B90.
       # The record sits at the head of main1c, which is where it belongs.
       - [0x050E88, c, code_8014FE88]
+      # main1c is now ONLY the 12-byte SN object record
+      # "14000000 03000000 0A000000" at vram 0x80155B84, which pads run 25's
+      # object up to the 16-byte boundary at 0x80155B90. Its own asm segment
+      # because splat silently DROPS a trailing data symbol at the end of a
+      # `c` segment, and because it is not code.
       - [0x056B84, asm, main1c]
-      # Six functions (vram 0x8015B524-0x8015C34C). This is the TAIL of the
-      # object that begins at 0x80155B90 -- a partial carve, not a whole TU:
-      # its rodata is run 26, ROM 0x7EA0..0x81C0, whose literals are
-      # referenced from func_80155B94 upwards, and the functions from
-      # 0x80155B90 to 0x8015B524 are still in asm/main1c. Declared with no
-      # .rodata subsegment, so every constant it touches is an extern; that is
-      # what lets the carve be partial at all.
-      - [0x05C524, c, code_8015B524]
+      # RUN 26'S OBJECT, WHOLE: [0x80155B90, 0x8015C34C), 15 functions.
+      #
+      # This replaces `code_8015B524`, which was a PARTIAL carve of this same
+      # object starting at 0x8015B524 -- 4 mod 16, one of the two UNALIGNED
+      # object starts notes/TU_MAP.md condemns, and the last of the three to be
+      # fixed. Object starts in this ROM are 16-byte aligned without exception
+      # (16 for 16 across every record-confirmed seam), so 0x8015B524 could
+      # never have been one. The 22944 bytes below it were `asm/main1c`.
+      #
+      # THREE INDEPENDENT PROOFS, none used to derive another:
+      #
+      # 1. FILL. The 12-byte record above sits after func_80155AE4's jr $ra
+      #    (0x80155B78) and its delay slot, and is non-zero -- so it is linker
+      #    fill, not a delay slot, and not a one-word pad.
+      #    tools/check_boundaries.py: "FILL, 3 word(s) of non-zero fill after
+      #    a jr $ra -- proof".
+      #
+      # 2. OPTIMISATION LEVEL, measured for both objects rather than inferred
+      #    from a neighbour. `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0
+      #    frame-pointer setup) occurs 15 times in [0x80150110, 0x80155B90) --
+      #    once at the head of every one of that object's 15 functions -- and
+      #    NOT ONCE in [0x80155B90, 0x8015C350). A different optimisation
+      #    level cannot be the same translation unit. This is the same
+      #    mechanism that fixed code_8017F25C's head, on a different seam.
+      #
+      # 3. THE RCSID PARTITION. Every %hi/%lo pair in .text
+      #    0x8014F400-0x8015C350, parsed from the ROM (not from asm/*.s --
+      #    spimdisasm bails to .word at each fill blob and swallows the next
+      #    function), maps back to exactly one rcsid run of notes/TU_MAP.md:
+      #    run 24 (instr 0x8014F550..0x8014FE4C), run 25
+      #    (0x80150A64..0x80155B14), run 26 (0x80155C3C..0x8015BA60). ZERO
+      #    functions reference two runs and the ranges are strictly monotonic
+      #    and non-overlapping, so the object count over this text is three.
+      #    The 25/26 seam therefore lies in (0x80155B14, 0x80155C3C], and
+      #    0x80155B90 is the ONLY function start in that window.
+      #
+      # Nothing interior: tools/find_boundaries.py proposes no candidate
+      # anywhere in [0x80155B90, 0x8015C350), no function in the range
+      # references a second run, and no label in it lacks a jr $ra.
+      #
+      # Its rodata is run 26, ROM 0x7EA0..0x81C0, still left in main_rdata --
+      # not claimed, for the reason notes/MAIN1D_CARVE.md gives: ownership only
+      # pays when a function being matched uses pooled literals.
+      - [0x056B90, c, code_80155B90]
       # The four-byte SN object record at 0x8015C34C (0x00001700), padding this
       # object's .text up to the 16-byte boundary at 0x8015C350. Its own asm
       # segment because splat silently DROPS a trailing data symbol that falls
       # at the end of a `c` segment. splat calls it "func_8015C34C"; it is not
       # code and was a permanent GLOBAL_ASM pragma inside code_8015B524.c
-      # until this seam was established.
+      # (now code_80155B90.c) until this seam was established.
       - [0x05D34C, asm, main1c2]
       # New object, head of run 27's TU. Derived from two oracles that were not
       # used to derive each other:

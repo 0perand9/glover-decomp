@@ -187,12 +187,18 @@ build/src/code_8014FE88.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # -G0 disables the small-data threshold. Without it cc1 puts short string
 # literals ("NEAR", "doPolu") in .sdata with gp-relative addressing, while the
 # ROM has every literal in .rdata alongside the jump tables.
-# This cluster is -O2, unlike its -O0 neighbours: the code keeps values in
-# $s0-$s5/$f20/$f22 across calls and has no $fp frame, which SN cc1 never
-# does at -O0. The assembler stays at -O1 -- the ROM's delay slots after
-# bc1t/bc1f are unfilled, so gas must still not swap branches.
-build/src/code_8015B524.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8015B524.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 26's object, [0x80155B90, 0x8015C34C). -O2, unlike its -O0 neighbour
+# below, and this is the mechanism that fixed the object's head: `addu
+# $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) occurs 15 times in
+# [0x80150110, 0x80155B90) -- once per function -- and NOT ONCE in
+# [0x80155B90, 0x8015C350). The code here keeps values in $s0-$s5/$f20-$f25
+# across calls and builds no $fp frame, which SN cc1 never does at -O0.
+# (Was code_8015B524.c, a partial carve of this same object whose declared
+# head was 4 mod 16. See src/code_80155B90.c for the full derivation.)
+# The assembler stays at -O1 -- the ROM's delay slots after bc1t/bc1f are
+# unfilled, so gas must still not swap branches.
+build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop
 # counter and the SceneObj pointer in $s0/$s1 across two calls, builds no $fp
