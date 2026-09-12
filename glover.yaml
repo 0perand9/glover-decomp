@@ -1046,6 +1046,25 @@ segments:
       - [0xD3E60, c, libultra/libc/ldiv]
       - [0xD4018, asm, pad_801D3018]
       - [0xD4020, asm, main_after2g]
+      # The eight bytes at 0x801D3B38 are an SN object record ("tor@DU?$",
+      # stale linker-buffer text), so the seam under __udivdi3 is proved. This
+      # is the twelfth such record and it sits exactly at the address
+      # SDK_REGION_MAP gave as the top of the range it had searched, which is
+      # why the region map reported the oracle dead here.
+      - [0xD4B38, asm, pad_801D3B38]
+      # libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. NOT the SDK's ll.c:
+      # 0x801D3AA0/0x801D3B40/0x801D3B60/0x801D41A0 are the compiler's own
+      # 64-bit runtime (__divdi3, __udivdi3, __udivmoddi4, __umoddi3 -- the
+      # names cc1 itself emits), and libgcc is built one function per object,
+      # which is why the ROM pads or leaves a record between every one of them.
+      # Upper seam at 0x801D3B60 is FLUSH: the last instruction ends on the
+      # 16-byte boundary with no padding. It is carried by the record below
+      # plus the fact that 0x801D3B60 is the shared worker this file calls.
+      # Assembled at -O1, not -O2 like the SDK objects: the ROM's epilogue
+      # leaves the stack adjustment ahead of the jump and a nop in the delay
+      # slot, which -O2 would have filled.
+      - [0xD4B40, c, libgcc/udivdi3]
+      - [0xD4B60, asm, main_after2h]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

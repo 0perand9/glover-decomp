@@ -318,3 +318,7 @@ lldiv = 0x801D2EE4;
 // lldiv at 0x801D2EE4 is that call site.
 __divdi3 = 0x801D3AA0;
 __udivdi3 = 0x801D3B40;
+// The shared 64-bit divide worker the three helpers above call. It reads its
+// fifth argument (the remainder pointer) off the stack at sp+0x18 and stores
+// through it only when it is non-null, which is libgcc's __udivmoddi4 exactly.
+__udivmoddi4 = 0x801D3B60;

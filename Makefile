@@ -297,6 +297,17 @@ $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 
+# libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. Its own rule and not part of
+# SDK_LIBC_TUS because the assembler level differs and that difference is
+# measured, not assumed: the ROM's epilogue is "lw $ra / addiu $sp / jr $ra /
+# nop", with the stack adjustment left ahead of the jump and the delay slot
+# empty. as -O2 fills that slot and makes the function seven instructions
+# instead of eight; at -O1 it is byte-exact. Consistent with a prebuilt
+# libgcc.a assembled separately from the SDK's libraries.
+build/src/libgcc/udivdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/udivdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
+
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
