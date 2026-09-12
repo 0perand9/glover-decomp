@@ -39,6 +39,24 @@
 
 #include "common.h"
 
+typedef struct ObjS {
+    /* 0x00 */ u8 unk00[0x34];
+    /* 0x34 */ u8 unk34[4];
+} ObjS;
+
+extern s32 D_8029F970;
+extern s32 D_8029F43C;
+extern s16 D_8029011E;
+
+/* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
+ * why the ROM materialises the constant with lui (plus ori when the low half
+ * is non-zero) instead of loading it from a pool. Getting the prototype lost
+ * makes cc1 pass a double instead: two swc1 to the stack and a pooled
+ * constant, 0/11. */
+void func_801B70F8(u8 *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B362C(void *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_80176AFC(void);
+
 typedef struct NodeM {
     /* 0x000 */ struct NodeM *prev;
     /* 0x004 */ struct NodeM *next;
@@ -72,21 +90,30 @@ void func_801A8E30(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA74C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA8A8.s")
+void func_801AA8A8(ObjS *o) {
+    func_801B70F8(o->unk34, 3, 0, 5.0f);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA8D4.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAA98.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAB10.s")
+void func_801AAB10(void *arg0) {
+    func_801B362C(arg0, D_8029F970, 5, 1.0f);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAB3C.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAB88.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AABD0.s")
+void func_801AABD0(void *arg0) {
+    func_801B362C(arg0, D_8029F43C, 10, 1.8f);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAC00.s")
+/* Character-identical to func_801AABD0; they really are two functions. */
+void func_801AAC00(void *arg0) {
+    func_801B362C(arg0, D_8029F43C, 10, 1.8f);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AAC30.s")
 
@@ -140,7 +167,16 @@ s32 func_801AB0A4(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE0CC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE204.s")
+/* The parameter really is s16 here -- the ROM sign-extends it with sll/sra
+ * before the compare. Contrast func_801B5458, where an s16 parameter is
+ * excluded because the sign extension would steal a delay slot. */
+void func_801AE204(s16 arg0) {
+    if (arg0 == 2) {
+        if (D_8029011E != 0) {
+            func_80176AFC();
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE244.s")
 

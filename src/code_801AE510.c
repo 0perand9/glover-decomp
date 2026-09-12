@@ -77,6 +77,17 @@
 
 #include "common.h"
 
+extern u8 D_8029030C[];
+
+/* 16 bytes of output buffer; the type func_801B1B4C fills it with is not
+ * recovered, only its size and 4-byte alignment, which is all the frame
+ * layout depends on. */
+typedef struct OutQ {
+    /* 0x00 */ u8 unk00[0x10];
+} OutQ;
+
+void func_801B1B4C(u8 *arg0, OutQ *arg1);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEB0C.s")
@@ -105,7 +116,11 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1B4C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1E48.s")
+void func_801B1E48(void) {
+    OutQ sp10;
+
+    func_801B1B4C(D_8029030C, &sp10);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1E70.s")
 

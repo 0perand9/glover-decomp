@@ -41,6 +41,18 @@
 
 #include "common.h"
 
+typedef struct SpanR {
+    /* 0x00 */ u8 unk00[0xC];
+    /* 0x0C */ f32 len;
+    /* 0x10 */ u8 unk10[0x3C];
+    /* 0x4C */ f32 start;
+} SpanR;
+
+typedef struct ObjR {
+    /* 0x00 */ u8 unk00[0xDC];
+    /* 0xDC */ SpanR *unkDC;
+} ObjR;
+
 extern s8 D_801E7531;
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019A990.s")
@@ -95,7 +107,16 @@ extern s8 D_801E7531;
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A28AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A2944.s")
+/* "does [x, x + len) contain start". The ROM's single nop after each FP
+ * compare is the game assembler's hazard rule, not something the C controls. */
+s32 func_801A2944(f32 x, ObjR *o) {
+    SpanR *s = o->unkDC;
+
+    if ((x <= s->start) && (s->start < (x + s->len))) {
+        return 1;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A297C.s")
 

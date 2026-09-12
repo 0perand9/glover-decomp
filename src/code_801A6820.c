@@ -39,6 +39,11 @@
 
 #include "common.h"
 
+void func_8013CEEC(void);
+void func_8013A874(void);
+void func_8013A284(void);
+void func_8013A1F4(void);
+
 typedef struct NodeI {
     /* 0x00 */ struct NodeI *prev;
     /* 0x04 */ struct NodeI *next;
@@ -100,6 +105,11 @@ void func_801A6FC0(ObjL *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A8528.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A8794.s")
+void func_801A8794(void) {
+    func_8013CEEC();
+    func_8013A874();
+    func_8013A284();
+    func_8013A1F4();
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A87CC.s")
