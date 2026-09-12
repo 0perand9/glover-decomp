@@ -322,3 +322,15 @@ __udivdi3 = 0x801D3B40;
 // fifth argument (the remainder pointer) off the stack at sp+0x18 and stores
 // through it only when it is non-null, which is libgcc's __udivmoddi4 exactly.
 __udivmoddi4 = 0x801D3B60;
+// libc/xlitob.c and libc/xldtob.c. These four names come from the reference
+// decompilations' file layout, not from anything the ROM spells: neither
+// object asserts. The ROM proves the grouping and the role instead -- the
+// first is the integer conversion _Putfld's jump table dispatches to, and
+// the other three are one unpadded run owning the powers-of-ten ladder at
+// 0x8010C8B0, the NaN/Inf bytes at 0x8010C8F8 and the zero pad at 0x8010C910.
+// The last two are each called from exactly one place, _Ldtob, and nowhere
+// else in the ROM.
+_Litob = 0x801D2C10;
+_Ldtob = 0x801D3020;
+_Ldunscale = 0x801D3460;
+_Genld = 0x801D34F8;

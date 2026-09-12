@@ -1032,7 +1032,31 @@ segments:
       # it. Emits no rodata; the next run is _Printf's " +-#0" at 0x8010C730.
       - [0xD3150, c, libultra/libc/sprintf]
       - [0xD31DC, asm, pad_801D21DC]
-      - [0xD31E0, asm, main_after2f]
+      # libc/xprintf.c: _Printf and _Putfld, vram 0x801D21E0-0x801D2C0C (ROM
+      # 0xD31E0-0xD3C0C). The object names itself through the rodata it owns:
+      # _Printf loads " +-#0" at 0x8010C730 and passes it to strchr to classify
+      # a flag character, indexes the {1,2,4,8,0x10} table at 0x8010C738 with
+      # the offset that comes back, and scans "hlL" at 0x8010C750 the same way
+      # for the length modifier; _Putfld's switch on the conversion character
+      # is the 84-entry jump table at 0x8010C758, whose targets all lie inside
+      # it. Both seams are pad-proofs: one nop at 0x801D21DC below, one at
+      # 0x801D2C0C above. No padding between the two functions.
+      # Carved with both functions still as GLOBAL_ASM; the rodata therefore
+      # stays in main_rdata2c2d and moves into a ".rodata, libultra/libc/
+      # xprintf" subsegment only when the C is written.
+      - [0xD31E0, c, libultra/libc/xprintf]
+      - [0xD3C0C, asm, pad_801D2C0C]
+      # libc/xlitob.c: _Litob, vram 0x801D2C10-0x801D2E54 (ROM 0xD3C10-0xD3E54).
+      # One function, pad-proved both sides (one nop at 0x801D2C0C below,
+      # twelve at 0x801D2E54 above). It is the integer conversion _Putfld's
+      # jump table dispatches to: it takes the same field-descriptor structure
+      # _Putfld builds, picks radix 8/10/16 off the conversion character
+      # ('o' -> 8, 'x'/'X' -> 16, else 10), divides the 64-bit value down with
+      # __umoddi3/__udivdi3/lldiv, indexes one of the two digit strings at
+      # 0x801F5650 and 0x801F5664 (lower case, and the upper-case one selected
+      # when the character is 'X'), and memcpy's the digits out.
+      - [0xD3C10, c, libultra/libc/xlitob]
+      - [0xD3E54, asm, pad_801D2E54]
       # libc/ldiv.c: ldiv, lldiv, vram 0x801D2E60-0x801D3018 (ROM
       # 0xD3E60-0xD4018). Both seams are pad-proofs: the twelve nops at
       # 0x801D2E54 ending _Litob below, the eight at 0x801D3018 padding up to
@@ -1045,7 +1069,28 @@ segments:
       # Emits no rodata and references none.
       - [0xD3E60, c, libultra/libc/ldiv]
       - [0xD4018, asm, pad_801D3018]
-      - [0xD4020, asm, main_after2g]
+      # libc/xldtob.c: _Ldtob, _Ldunscale, _Genld, vram 0x801D3020-0x801D3A98
+      # (ROM 0xD4020-0xD4A98). Three functions, no padding between any of them.
+      # The object names itself through its rodata run at 0x8010C8B0: the nine
+      # doubles 10, 100, 1e4, 1e8, 1e16, 1e32, 1e64, 1e128, 1e256 are the
+      # binary-exponent ladder _Ldtob walks to scale a double into decimal
+      # range, the "NaN" and "Inf" bytes at 0x8010C8F8/0x8010C8FC are what it
+      # substitutes for the special exponents, and the "0" at 0x8010C910 is
+      # _Genld's zero padding. Both seams are pad-proofs: eight nops at
+      # 0x801D3018 below, eight at 0x801D3A98 above.
+      # Carved with all three functions still as GLOBAL_ASM, so the rodata
+      # stays in main_rdata2c2d for now.
+      - [0xD4020, c, libultra/libc/xldtob]
+      - [0xD4A98, asm, pad_801D3A98]
+      # libgcc's __divdi3, vram 0x801D3AA0-0x801D3B38. Signed 64-bit divide:
+      # it records the sign of each operand, negates in place with the
+      # two-word negu/sltu/subu sequence, calls __udivmoddi4 at 0x801D3B60
+      # with a null remainder pointer, and negates the quotient back. Named by
+      # cc1, which emits exactly this symbol for "a / b" on two long longs --
+      # lldiv at 0x801D2EE4 is a matched call site that lands here.
+      # Pad-proved below (eight nops at 0x801D3A98); above, the eight bytes at
+      # 0x801D3B38 are an SN object record, so that seam is proved too.
+      - [0xD4AA0, c, libgcc/divdi3]
       # The eight bytes at 0x801D3B38 are an SN object record ("tor@DU?$",
       # stale linker-buffer text), so the seam under __udivdi3 is proved. This
       # is the twelfth such record and it sits exactly at the address

@@ -291,7 +291,10 @@ SDK_IO_TUS := \
 SDK_LIBC_TUS := \
   src/libultra/libc/string.c \
   src/libultra/libc/sprintf.c \
-  src/libultra/libc/ldiv.c
+  src/libultra/libc/ldiv.c \
+  src/libultra/libc/xprintf.c \
+  src/libultra/libc/xlitob.c \
+  src/libultra/libc/xldtob.c
 
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
@@ -307,6 +310,11 @@ $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 build/src/libgcc/udivdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libgcc/udivdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
+# __divdi3 is still GLOBAL_ASM, so only the assembler settings matter here;
+# they are kept identical to __udivdi3's so the two agree when it is written.
+build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
 
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
