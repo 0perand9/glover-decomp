@@ -69,3 +69,22 @@ D_80108CAC = 0x80108CAC;
  * explicit "addiu -1" in the index math. Writing it off D_802993E8 folds the
  * +1/-1 away and shifts both constants by 0x300. */
 D_802996E8 = 0x802996E8;
+
+/* The gu library's objects are now built from C under their real names (see
+ * linker_scripts/symbol_addrs.txt), but four of the game's own source files
+ * still call them through the address-derived names splat used to emit. Same
+ * routines, second names -- not second definitions, exactly as the sqrtf alias
+ * above. These lines can be dropped as each caller adopts the real name; the
+ * rename is not done here because three of the four callers declare these with
+ * argument types that do not match the recovered prototypes, and correcting
+ * that is a change to those files' semantics rather than to this carve. */
+func_801C4040 = 0x801C4040;
+func_801C5300 = 0x801C5300;
+func_801C5398 = 0x801C5398;
+func_801C5440 = 0x801C5440;
+func_801C5580 = 0x801C5580;
+func_801C5710 = 0x801C5710;
+func_801C59C0 = 0x801C59C0;
+func_801C5E70 = 0x801C5E70;
+func_801C5F20 = 0x801C5F20;
+func_801C6000 = 0x801C6000;
