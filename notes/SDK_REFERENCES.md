@@ -94,6 +94,21 @@ no per-file value to compare against a reference file's. They are still a
 useful *fingerprint* — matching the pair against a reference's transcribed
 idents is a real test, and it is the one performed above.
 
+**Practical consequence, and it does not depend on resolving the version:**
+treat both references as a guide to *structure and names*, not as source to
+copy. Where a reference disagrees with this ROM, **the ROM wins**, and the
+disagreement is a fact to record beside the carve. It is **not** evidence for a
+version theory, and not a reason to prefer one reference over the other.
+
+**A reference file whose function set exactly matches an unpadded run in this
+ROM is strong corroboration of both the grouping and the name.**
+`os/timerintr.c` (four functions), `audio/drvrnew.c` (eight) and
+`libc/string.c` (three) each landed that way. `ultralib/src/` is organised by
+subsystem — `io/`, `os/`, `libc/`, `gu/`, `audio/`, `sp/`, `sched/`, `gt/`,
+`rg/` — which tells you what kinds of object to expect in the library region
+and how they group. See `SDK_REGION_MAP.md`.
+
+
 ## The sprite library is `sp`, not `libsprite`
 
 `ultralib/src/sp/sprite.c` defines `spInit`, `spDraw`, `spFinish`, `spMove`,
@@ -103,7 +118,12 @@ name and resolves the one grouping I had flagged as weakest.
 
 ## Scale of what is left
 
-The library region `0x801BB6A0`–`0x801D4200` holds **354 functions still in raw
-assembly** against 16 carved into TUs. Only 11 objects assert, so the
-assert-name oracle is exhausted — everything further has to be identified by
-matching behaviour against these reference decompilations.
+The library region `0x801BB6A0`–`0x801D4200` was described here as **354
+functions still in raw assembly**. About **60 of those are not functions at
+all**: 0x801BC710–0x801BF880 is RSP microcode living in `.text`, which the
+splitter disassembles as MIPS. See `SDK_REGION_MAP.md`, which maps the region
+object by object and says how each identification was made.
+
+Only 11 objects assert, so the assert-name oracle is exhausted — everything
+further has to be identified by matching behaviour against these reference
+decompilations.

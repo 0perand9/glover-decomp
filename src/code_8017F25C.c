@@ -114,8 +114,8 @@ typedef struct Obj_80180024 {
     QueueNode *unk668;
 } Obj_80180024;
 
-extern void *func_801CE910(void);
-extern void *func_801CEA60(void);
+extern void *osViGetCurrentFramebuffer(void);
+extern void *osViGetNextFramebuffer(void);
 extern Obj_80180024 D_801FFE60;
 extern u64 D_801F43D0;
 extern s16 D_801EFC9C[];
@@ -130,12 +130,12 @@ extern u8  D_80296C30[];
 extern ModeEntry D_801F4790[];
 extern ModeEntry D_801F47B8[];
 extern void func_801C6520(void *arg0, void *arg1, s32 arg2);
-extern void func_801CEAA0(s32 arg0);
-extern void func_801CEE60(void *arg0);
-extern void func_801CF3B0(s32 arg0);
+extern void osCreateViManager(s32 arg0);
+extern void osViSetMode(void *arg0);
+extern void osViBlack(s32 arg0);
 extern void func_801D211C(void *dst, void *src, s32 len);
-extern void func_801CF020(f32 arg0);
-extern void func_801CEE00(void *arg0, s32 arg1, s32 arg2);
+extern void osViSetYScale(f32 arg0);
+extern void osViSetEvent(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C7690(s32 arg0, void *arg1, s32 arg2);
 extern void func_801C6550(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
 extern void func_801C7860(void *arg0);
@@ -160,14 +160,14 @@ extern void func_8014D4D0(void);
 extern s32 func_801C63D0(s32 arg0);
 extern void func_801C7560(void *arg0, void *arg1, s32 arg2);
 extern void func_801C64F0(void);
-extern void func_801CE890(void);
-extern s32  func_801CE8B0(OSTask *tp);
-extern void func_801CE4F0(OSTask *tp);
-extern void func_801CE6FC(OSTask *tp);
+extern void osSpTaskYield(void);
+extern s32  osSpTaskYielded(OSTask *tp);
+extern void osSpTaskLoad(OSTask *tp);
+extern void osSpTaskStartGo(OSTask *tp);
 extern void func_801804A0(s32 id, char *name);
 extern void func_80180534(s32 id);
 extern char D_8010898C[];
-extern void func_801CF070(void *frameBufPtr);
+extern void osViSwapBuffer(void *frameBufPtr);
 extern char D_80108994[];
 extern char D_80108998[];
 
@@ -213,20 +213,20 @@ void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     func_801C6520(ctx->unk004, ctx->unk01C, 8);
     func_801C6520(ctx->unk11C, ctx->unk134, 8);
 
-    func_801CEAA0(0xFE);
-    func_801CEE60(&D_801F4790[arg1]);
-    func_801CF3B0(1);
+    osCreateViManager(0xFE);
+    osViSetMode(&D_801F4790[arg1]);
+    osViBlack(1);
 
     if (D_80000300 == 0) {
         func_801D211C(&sp20, &D_801F47B8[arg1], 0x14);
         func_801D211C(D_80292C18, &D_801F47B8[arg1], 0x14);
         sp20.unk08 = (sp38 << 16) + sp3A;
         func_801D211C(&D_801F47B8[arg1], &sp20, 0x14);
-        func_801CF020(sp3C);
+        osViSetYScale(sp3C);
         D_80292C10 = arg1;
     }
 
-    func_801CEE00(ctx->unk074, 0x29A, arg2);
+    osViSetEvent(ctx->unk074, 0x29A, arg2);
     func_801C7690(4, ctx->unk0AC, 0x29B);
     func_801C7690(9, ctx->unk0E4, 0x29C);
     func_801C7690(0xE, ctx->unk074, 0x29D);
@@ -282,7 +282,7 @@ void func_8017F6D0(void *arg0) {
                     func_801C7980(D_80200168);
                     if (D_80000300 == 0) {
                         func_801D211C(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
-                        func_801CF020(D_80108988);
+                        osViSetYScale(D_80108988);
                     }
                 }
             }
@@ -358,9 +358,9 @@ void func_8017FB70(Sched *sc) {
         sp1C = 0;
         sp18 = sc->unk66C;
         if (sp18 != NULL) {
-            func_801CE890();
+            osSpTaskYield();
             func_801C7430(&sc->unk0AC, &sp10, 1);
-            if (func_801CE8B0(&sp18->list)) {
+            if (osSpTaskYielded(&sp18->list)) {
                 sp1C = 1;
             } else {
                 sp1C = 2;
@@ -368,8 +368,8 @@ void func_8017FB70(Sched *sc) {
         }
         func_801804A0(7, D_8010898C);
         sc->unk670 = sp14;
-        func_801CE4F0(&sp14->list);
-        func_801CE6FC(&sp14->list);
+        osSpTaskLoad(&sp14->list);
+        osSpTaskStartGo(&sp14->list);
         func_801C7430(&sc->unk0AC, &sp10, 1);
         sc->unk670 = NULL;
         func_80180534(7);
@@ -377,8 +377,8 @@ void func_8017FB70(Sched *sc) {
             func_801C7560(&sc->unk11C, (OSMesg)&sp10, 1);
         }
         if (sp1C == 1) {
-            func_801CE4F0(&sp18->list);
-            func_801CE6FC(&sp18->list);
+            osSpTaskLoad(&sp18->list);
+            osSpTaskStartGo(&sp18->list);
         } else if (sp1C == 2) {
             func_801C7560(&sc->unk0AC, (OSMesg)&sp10, 1);
         }
@@ -402,8 +402,8 @@ void func_8017FD8C(Sched *sc) {
             sc->unk674 = NULL;
         }
         sc->unk66C = sp14;
-        func_801CE4F0(&sp14->list);
-        func_801CE6FC(&sp14->list);
+        osSpTaskLoad(&sp14->list);
+        osSpTaskStartGo(&sp14->list);
         func_801804A0(8, D_80108994);
         func_801804A0(9, D_80108998);
         func_801C7430(&sc->unk0AC, &sp10, 1);
@@ -412,11 +412,11 @@ void func_8017FD8C(Sched *sc) {
         func_801C7430(&sc->unk0E4, &sp10, 1);
         func_80180534(9);
         if (sc->unk678 != 0) {
-            func_801CF3B0(0);
+            osViBlack(0);
             sc->unk678 = 0;
         }
         if (sp14->flags & 0x40) {
-            func_801CF070(sp14->framebuffer);
+            osViSwapBuffer(sp14->framebuffer);
         }
         func_801C7560(sp14->msgQ, sp14->msg, 1);
     }
@@ -432,7 +432,7 @@ void func_8017FF5C(Obj *arg0, Fb *arg1) {
 
     msg = 0;
     fb = arg1->unk0C;
-    while (func_801CE910() == fb || func_801CEA60() == fb) {
+    while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
         func_8017F9A4(arg0, &node, &arg0->unk11C);
         func_801C7430(&arg0->unk11C, &msg, 1);
         func_8017FA1C(arg0, &node);

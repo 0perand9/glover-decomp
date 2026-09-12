@@ -244,6 +244,45 @@ build/src/libultra/io/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -n
 build/src/libultra/io/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 
+# The AI, SP and VI objects of the SDK's io library, plus os/getthreadpri.c and
+# os/virtualtophysical.c. All -O2, and all assembled the way the rest of the SDK
+# library objects are (-march=mips2 -G 0 plus fixup_asm --sdk), because these
+# objects went through the SDK's assembler and not the game's: see the note on
+# src/libsprite/sprite.c above for the measurement that distinguishes the two.
+# None of these particular functions contains a coprocessor move, an s.d or an
+# li.s, so the three behaviours --sdk selects happen not to bite here -- the
+# flags are set this way because that is the configuration each function was
+# scored under, not because a difference was observed.
+SDK_IO_TUS := \
+  src/libultra/io/aigetlen.c \
+  src/libultra/io/aisetfreq.c \
+  src/libultra/io/aisetnextbuf.c \
+  src/libultra/io/ai.c \
+  src/libultra/io/sptask.c \
+  src/libultra/io/sp.c \
+  src/libultra/io/spsetstat.c \
+  src/libultra/io/spsetpc.c \
+  src/libultra/io/sptaskyield.c \
+  src/libultra/io/spgetstat.c \
+  src/libultra/io/vigetcurrframebuf.c \
+  src/libultra/io/vi.c \
+  src/libultra/io/vigetnextframebuf.c \
+  src/libultra/io/vimgr.c \
+  src/libultra/io/vigetcurrcontext.c \
+  src/libultra/io/visetevent.c \
+  src/libultra/io/visetmode.c \
+  src/libultra/io/visetspecial.c \
+  src/libultra/io/visetyscale.c \
+  src/libultra/io/viswapbuf.c \
+  src/libultra/io/viswapcontext.c \
+  src/libultra/io/viblack.c \
+  src/libultra/os/getthreadpri.c \
+  src/libultra/os/virtualtophysical.c
+
+$(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
+$(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+$(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
 # in .data because that is the section the linker script pulls from.
