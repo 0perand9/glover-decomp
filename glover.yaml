@@ -1689,6 +1689,18 @@ segments:
       # the ROM is one of osCreateViManager's own, and there are no others.
       - [0xF5770, .data, libultra/io/vimgr]
       - [0xF578C, data, main_data_c]
+      # libc/xlitob.c's .data, ROM 0xF6650..0xF6680, vram
+      # 0x801F5650..0x801F5680: the two digit strings _Litob indexes, lower
+      # case first and the upper-case one selected when the conversion
+      # character is 'X'. They are .data and not .rodata, which is the evidence
+      # that the original declared them without const. Each is seventeen bytes
+      # rounded up to twenty, because gcc's DATA_ALIGNMENT bumps an array's
+      # alignment to a word; the eleven bytes above the second string are this
+      # object's padding up to the 16-byte boundary and are emitted from the C
+      # by fixup_asm's --pad-data16, the same mechanism io/aisetnextbuf.c uses.
+      # Ownership is closed by reference: _Litob is the only reader of either
+      # string anywhere in the ROM.
+      - [0xF6650, .data, libultra/libc/xlitob]
 
       # --- .bss ---
       # The first bss subsegments in this yaml. .bss is NOLOAD, so none of this

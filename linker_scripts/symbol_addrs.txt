@@ -523,6 +523,11 @@ __udivdi3 = 0x801D3B40;
 // fifth argument (the remainder pointer) off the stack at sp+0x18 and stores
 // through it only when it is non-null, which is libgcc's __udivmoddi4 exactly.
 __udivmoddi4 = 0x801D3B60;
+// The unsigned 64-bit remainder helper, named by cc1 as well: "ull % base" in
+// _Litob is the call site, and 0x801D41A0 is where it lands. It passes the
+// address of a local as __udivmoddi4's fifth argument, ignores the return
+// value and hands back what was stored, which is libgcc's __umoddi3 exactly.
+__umoddi3 = 0x801D41A0;
 // libc/xlitob.c and libc/xldtob.c. These four names come from the reference
 // decompilations' file layout, not from anything the ROM spells: neither
 // object asserts. The ROM proves the grouping and the role instead -- the
