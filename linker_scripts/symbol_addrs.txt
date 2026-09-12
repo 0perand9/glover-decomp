@@ -745,3 +745,33 @@ func_801336E8 = 0x801336E8; // type:func size:0x218
 // fill and the code stop being one symbol.
 func_8018B310 = 0x8018B310; // type:func size:0x48
 func_8018B358 = 0x8018B358; // type:func size:0x60
+
+// main1f rodata runs 45 and 46 (ROM 0xC200..0xCAC0), now owned by
+// src/code_801A8E30.c and src/code_801AE510.c as ".rodata" subsegments.
+// These seven literals belong to functions in those objects that are ALREADY
+// decompiled and name them as externs. Once the object owns the run there is
+// no .s for migration to put the bytes in, so they would vanish and the run
+// would come out short -- which does not surface where it happens: a 4-byte
+// rodata deficit moves .text and every symbol after it. Blocking migration
+// keeps each one its own .s, listed in the .c in address order.
+// Typed f32/f64 exactly as spimdisasm already reads them, so the bytes are
+// unchanged; both runs start 16-aligned, so the .align 3 spimdisasm writes
+// ahead of a .double resolves to a no-op inside the block.
+D_8010B38C = 0x8010B38C; // type:f32 size:0x4 force_not_migration:True
+D_8010B3A8 = 0x8010B3A8; // type:f32 size:0x4 force_not_migration:True
+D_8010B544 = 0x8010B544; // type:f32 size:0x4 force_not_migration:True
+D_8010B8AC = 0x8010B8AC; // type:f32 size:0x4 force_not_migration:True
+D_8010B8B0 = 0x8010B8B0; // type:f32 size:0x4 force_not_migration:True
+D_8010B8B4 = 0x8010B8B4; // type:f32 size:0x4 force_not_migration:True
+D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
+
+// func_801B1498's switch table, in run 46. It has to be kept OUT of that
+// function's migrated chunk: when splat packages a jump table as the first
+// element of a function's ".late_rodata" it writes a ".late_rodata_alignment 8"
+// hint ahead of it, which is an IDO/asm-processor directive that this project's
+// tools/asm_processor.py does not consume and GNU as rejects
+// ("unknown pseudo-op"). Carried as its own .s instead, listed in
+// src/code_801AE510.c immediately ahead of func_801B1498 so the bytes stay in
+// address order. jtbl_8010B238 in run 45 does NOT need this -- splat only
+// emits the hint for that one table, and only once it is migrated.
+jtbl_8010B880 = 0x8010B880; // force_not_migration:True

@@ -369,11 +369,28 @@ __inline void func_801A8E54(Obj *n) {
     }
 }
 
+/* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 45, ROM
+ * 0xC200..0xC570): the unreferenced 0x24-byte "$Revision:" pair every source
+ * file in this ROM emits.  Nothing points at it, so rodata migration cannot
+ * place it and splat drops it wherever its own ordering falls.  It has to lead
+ * the file's rodata by hand or every later literal in the run is emitted 0x24
+ * bytes early.  Everything below is in ascending rodata order for the same
+ * reason: within an owned block the order of the units in this .c IS the order
+ * of the bytes. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B200.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A8EF8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A9054.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A96A8.s")
+
+/* "Bullet\0\0" at 0x8010B364 plus the first half of the 0.7 double at
+ * 0x8010B36C.  Nothing in .text references either -- the name is reached
+ * through the per-kind record table in .data -- so both are standalone. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B364.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B368.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA5BC.s")
 
@@ -497,6 +514,12 @@ void func_801AADDC(Body *b) {
     func_801AA8D4(b);
 }
 
+/* func_801AAA98's own pooled 0.2f.  That function is already C and names the
+ * constant as an extern, so there is no .s for the bytes to ride along in and
+ * migration would drop them: linker_scripts/symbol_addrs.txt blocks migration
+ * and they come in here, at the address they occupy in the run. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B38C.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AADFC.s")
 
 s32 func_801AAFC8(Obj *o) {
@@ -554,6 +577,9 @@ s32 func_801AB0AC(Obj *o) {
     }
     return 0;
 }
+
+/* func_801AB0AC's own pooled literal -- same case as D_8010B38C above. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B3A8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB140.s")
 
@@ -624,6 +650,13 @@ s32 func_801AC2F4(Obj *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC518.s")
 
+/* Twelve bytes at 0x8010B4EC that no %hi/%lo pair in .text names: the low half
+ * of the 1.5 double this pool put at 0x8010B4E4 (4 mod 8, so spimdisasm
+ * attributes only its high word to the function that loads it) followed by the
+ * 8.0 double at 0x8010B4F0.  Unreferenced pool entries have to be carried by
+ * hand or the run comes out short. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B4EC.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACBD0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACDFC.s")
@@ -631,6 +664,10 @@ s32 func_801AC2F4(Obj *o) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AD764.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADAF8.s")
+
+/* func_801AE2E8's own pooled literal -- same case as D_8010B38C above: the
+ * function is C, so migration has nowhere to put the bytes. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B544.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADDC4.s")
 

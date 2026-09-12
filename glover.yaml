@@ -198,6 +198,34 @@ segments:
       # absolute.
       - [0xA4F0, .rodata, code_80188F90]
       - [0xA590, rodata, main_rdata2c2]
+      # --- main1f rodata runs 45 and 46, ROM 0xC200..0xCAC0 ----------------
+      # Two of the fourteen rcsid runs that notes/MAIN1F_CARVE.md assigns to
+      # the fourteen main1f objects, carved as .rodata subsegments so their
+      # objects own them.  Both are cut AT THE PAIR, which is 16-aligned; the
+      # twelve bytes below a pair are never a build stamp in this region (run
+      # 45's are "00000000 000A92B6 000A8FB0" and run 46's are ".?0__non_rtt",
+      # linker debris) and belong to the object below.
+      #
+      # WHY THEY ARE CARVED.  Each object's pool mixes f32 and f64 entries
+      # with NO alignment between them, so 56 of the 113 doubles these two
+      # objects load sit at addresses 4 mod 8.  spimdisasm cannot see those:
+      # from the ROM's "lwc1 $fODD,%lo(X+4)" / "lwc1 $fEVEN,%lo(X+8)" pair it
+      # types the 8-aligned word X as an f64 and swallows the real double's
+      # first half, so no symbol exists at the double's own address and no
+      # declaration can name it.  Owning the run removes the need to: the
+      # constants become ordinary C literals and fixup_asm's li.d pooling
+      # reproduces the assembler's unaligned first-use pool.  See
+      # notes/MAIN1F_CARVE.md, "Carving the rodata runs".
+      #
+      # Neither run needs a jump-table lookback.  MAIN_CARVE.md's rule that a
+      # switch puts its tables BELOW the pair is a cc1 rule; these pools were
+      # built by the period assembler, which appends in first-use order, so
+      # jtbl_8010B238 (func_801A9054's) and jtbl_8010B880 (func_801B1498's)
+      # both sit ABOVE their own pair, inside the run.  Verified: no word
+      # below either pair holds an address inside the object above it.
+      - [0xC200, .rodata, code_801A8E30]
+      - [0xC570, .rodata, code_801AE510]
+      - [0xCAC0, rodata, main_rdata2c2f]
       # --- gu/ rodata, 0xD210..0xD368 -------------------------------------
       # Three of the gu objects own .rodata and the runs are assigned by
       # ordering: each run is 16-aligned, and their order (cosf, libm_vals,

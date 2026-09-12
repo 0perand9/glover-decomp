@@ -319,6 +319,15 @@ void func_801963AC(void);
 void func_801964B0(void);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
 
+/* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
+ * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
+ * points at it, so rodata migration cannot place it and splat drops it
+ * wherever its own ordering falls; it has to lead the file's rodata by hand or
+ * every later literal lands 0x24 bytes early.  Everything below is in
+ * ascending rodata order -- within an owned block the order of the units in
+ * this .c IS the order of the bytes. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B570.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
 
 void func_801AEB0C(void *arg0) {
@@ -398,6 +407,13 @@ void func_801B13CC(void) {
  * emit the table, so this function cannot be decompiled until run 46 is carved
  * as a subsegment. Its sibling func_801B150C below switches on the same field
  * and is fine, because two case groups get a decision tree instead. */
+/* func_801B1498's switch table, at the head of its own pool.  Kept out of that
+ * function's migrated chunk on purpose: as the first element of a migrated
+ * ".late_rodata" splat writes a ".late_rodata_alignment 8" hint ahead of it,
+ * which asm_processor does not consume and GNU as rejects.  See
+ * linker_scripts/symbol_addrs.txt. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/jtbl_8010B880.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1498.s")
 
 f32 func_801B150C(void) {
@@ -417,6 +433,16 @@ f32 func_801B150C(void) {
     }
     return 0.0f;
 }
+
+/* func_801B150C's three pooled floats, the ones the function just above reads
+ * as externs.  It is already C, so there is no .s for them to ride along in
+ * and migration would drop them; symbol_addrs.txt blocks migration and they
+ * come in here, at the addresses they occupy in the run. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8AC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1580.s")
 
@@ -525,6 +551,18 @@ void func_801B392C(s32 arg0) {
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B39DC.s")
+
+/* The tail of run 46.  D_8010BAA8 is func_801B3CA8's pooled entry (that
+ * function is C, so migration is blocked in symbol_addrs.txt); D_8010BAB0
+ * carries the low half of the 0.7 double at 0x8010BAAC -- 4 mod 8, so
+ * spimdisasm can only attribute its high word -- followed by the twelve bytes
+ * of linker debris ("?\?0__non_rtt") that pad the object up to the next run's
+ * 16-byte line.  Those twelve bytes are NOT this object's data; they are the
+ * fill between sections and are carried here only because a run has to be
+ * emitted whole. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAA8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB0.s")
 
 /* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result
