@@ -47,6 +47,13 @@ typedef struct Vec3 {
     /* 0x08 */ f32 z;
 } Vec3;
 
+typedef struct Quat {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+    /* 0x0C */ f32 w;
+} Quat;
+
 /* A base point and a per-axis random range, copied out of Unk300 as one
  * 24-byte struct assignment (func_80193C2C's four-then-two lw/sw block move). */
 typedef struct Spread {
@@ -132,9 +139,13 @@ typedef struct UnkC8 {
 typedef struct Unk300 {
     /* 0x000 */ u8   pad000[0x20];
     /* 0x020 */ s16  unk020;
-    /* 0x022 */ u8   pad022[0x12];
+    /* 0x022 */ u8   unk022;
+    /* 0x023 */ u8   pad023[0x11];
     /* 0x034 */ Vec3 unk034;
-    /* 0x040 */ u8   pad040[0x7C];
+    /* 0x040 */ u8   pad040[0x38];
+    /* 0x078 */ f32  unk078[0x9];
+    /* 0x09C */ Quat unk09C;
+    /* 0x0AC */ u8   pad0AC[0x10];
     /* 0x0BC */ f32  unkBC;
     /* 0x0C0 */ f32  unkC0;
     /* 0x0C4 */ f32  unkC4;
@@ -149,7 +160,10 @@ typedef struct Unk300 {
     /* 0x104 */ u8   pad104[0x28];
     /* 0x12C */ s32  unk12C;
     /* 0x130 */ u8   pad130[0xA0];
-    /* 0x1D0 */ u8   unk1D0[0x7E];
+    /* 0x1D0 */ u8   unk1D0[0x78];
+    /* 0x248 */ s16  unk248;
+    /* 0x24A */ s16  unk24A;
+    /* 0x24C */ s16  unk24C;
     /* 0x24E */ s16  unk24E;
     /* 0x250 */ void *unk250;
     /* 0x254 */ u8   unk254;
@@ -185,6 +199,12 @@ extern char D_80109D0C[];
 extern u8   D_8025D578[];
 
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
+extern void  func_8013FBC0(void *ptr, s32 size);
+extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+extern void  func_8015C350(Quat *arg0, f32 *arg1);
+
+extern s32   D_801F0198;
+extern u8   *D_801F00A8[];
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80139D70(s32 arg0);
@@ -212,6 +232,8 @@ extern void func_80173F6C(s32 arg0);
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
 extern void func_801919F4(Unk300 *o, s32 idx);
+extern void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5,
+                          s32 arg6);
 
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */
@@ -343,7 +365,35 @@ void func_80191548(Unk300 *o, s32 idx) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191640.s")
+/* arg0 and arg4 are s32, and the ROM says so twice: with either declared s16
+ * cc1 inserts a sign-extending "sll 16 / sra 16" pair -- for arg0 ahead of the
+ * D_801F00A8 index, for arg4 ahead of the store into func_80191794's fifth
+ * argument slot -- and neither pair is in the ROM.  src/code_80182090.c
+ * declares this function "func_80191640(s16 arg0, ..., s16 arg4, ...)" and is
+ * byte-exact at its own call sites, which pass values already in range; the
+ * definition is what discriminates.  Fixing the two types also settled the
+ * $s1/$s2 assignment, which had been swapped.
+ *
+ * "o->unkD4->unk02 = D_801F0198++" and not two statements: stores never
+ * reorder in sched1, so the ROM's order -- D_801F0198 stored BEFORE
+ * unkD4->unk02 -- is source order, and the separate-statement spelling stores
+ * the field first. */
+void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
+    Unk300 *o = &D_802996E8[D_801F0198];
+
+    func_8013FBC0(o, 0xE4);
+    func_8013FBC0(o, 0x300);
+    func_80142928(o, D_801F00A8[arg0], x, y, z, 0x1E);
+    o->unk022 = 0;
+    func_8015C350(&o->unk09C, o->unk078);
+    o->unk020 = arg0;
+    o->unkD4->unk02 = D_801F0198++;
+    func_80191284(o, arg0);
+    o->unk24A = 0;
+    o->unk24C = 0;
+    o->unk24E = 0;
+    func_80191794(o, x, y, z, arg4, arg5, arg0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191794.s")
 
