@@ -124,6 +124,50 @@ extern s32 D_80297BEC;
  * there is no u8 alias to invent. */
 extern s8 D_801E7533;
 
+/* 0x18-byte records with a signed low/high pair at +0 and +2. Only the two
+ * bounds are reached from this object; the base address is spelled at the
+ * first member because %lo(sym) and %lo(base + k) assemble identically, so
+ * the bytes cannot say where the record really starts. */
+typedef struct Band {
+    /* 0x00 */ s8 lo;
+    /* 0x01 */ u8 pad01;
+    /* 0x02 */ s8 hi;
+    /* 0x03 */ u8 pad03[0x15];
+} Band; /* 0x18 */
+
+extern Band D_801E7392[];
+
+/* 0x38-byte per-level records; this object reads only the word at +0, which
+ * it uses as a bit position. Same caveat about the base address. */
+typedef struct Level {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u8  pad04[0x34];
+} Level; /* 0x38 */
+
+extern Level D_801E693C[];
+
+/* The graphics context chain. Only the three links this object walks are
+ * named. D_8028D8B0 is a 0x1C-byte bss object whose first word is this
+ * pointer; at offset 0 with a single reference per block, a member and a bare
+ * scalar emit the same `lw $2,SYM`, so the codegen does not discriminate and
+ * the bare pointer is the simpler reading rather than a proved one. */
+typedef struct GfxC {
+    /* 0x00 */ u8  pad00[0x18];
+    /* 0x18 */ u8 *unk18;
+} GfxC;
+
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ GfxC *unk14;
+} GfxB;
+
+typedef struct GfxA {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ GfxB *unk0C;
+} GfxA;
+
+extern GfxA *D_8028D8B0;
+
 /* The six-entry high-score table. The layout comes from the DATA, not from
  * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
  * a descending score followed by three initials and a NUL at +4, and the
@@ -183,6 +227,7 @@ extern s32 D_802901E0;
 /* The current level/stage index. `lb` at every reference, and already
  * declared s8 in code_80139D70.c and code_8019A990.c, which compare it
  * against 0x2E and 0x2F. */
+extern s8 D_801E7530;
 extern s8 D_801E7531;
 
 /* Takes the level index as an ordinary int: the two callers below both load
@@ -390,7 +435,35 @@ s32 func_80124F2C(s8 level) {
     return (level < 0x2E) ? 6 : 7;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80124FF8.s")
+/* The else-if chain and the single result variable are both forced. Six
+ * separate `if (x == k) return 0;` statements followed by `return x != 13;`
+ * produce every one of these instructions in the right order but lay the two
+ * tail blocks out the other way round -- cc1's own output puts `$L6: move
+ * $2,$0` AFTER the value block, so the five branch displacements come out two
+ * words long and the last two words are swapped, 11/18. Writing it as one
+ * chain assigning a result puts the shared zero block where the ROM has it.
+ *
+ * The tests cannot be one `||` or `&&` chain either: fold's
+ * build_range_check merges the adjacent constants 1, 2 and 3 into
+ * `(unsigned)(x - 1) <= 2`, and the ROM has three separate `beq`. */
+s32 func_80124FF8(void) {
+    s32 ret;
+
+    if (D_801E7530 == 1) {
+        ret = 0;
+    } else if (D_801E7530 == 2) {
+        ret = 0;
+    } else if (D_801E7530 == 3) {
+        ret = 0;
+    } else if (D_801E7530 == 7) {
+        ret = 0;
+    } else if (D_801E7530 == 11) {
+        ret = 0;
+    } else {
+        ret = D_801E7530 != 13;
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80125040.s")
 
@@ -457,7 +530,22 @@ s32 func_80128F0C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80129AFC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A738.s")
+/* Paints one RGB triple into all four bytes-of-4 slots of a quad. The two
+ * induction variables in the ROM -- one at the base and one at base+2, which
+ * serves p[2] at 0 and p[1] at -1 -- are loop.c combining the p+1 giv into
+ * the p+2 one, not two source pointers. */
+void func_8012A738(u8 r, u8 g, u8 b) {
+    u8 *p;
+    s32 i;
+
+    p = D_8028D8B0->unk0C->unk14->unk18;
+    for (i = 0; i < 4; i++) {
+        p[0] = r;
+        p[1] = g;
+        p[2] = b;
+        p += 4;
+    }
+}
 
 /* Inserts a run into the high-score table. Three things are read off the ROM
  * rather than chosen:
@@ -498,6 +586,33 @@ void func_8012A77C(s32 score) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012A850.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012ABFC.s")
+/* Records 1 through 6 only -- the giv starts at 0x18, one record in. */
+s32 func_8012ABFC(s32 v) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8012AC54.s")
+    for (i = 1; i < 7; i++) {
+        if (v >= D_801E7392[i].lo && v <= D_801E7392[i].hi) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Both the `level == 10` test and the D_801E693C load are loop-invariant and
+ * both stay inside the loop in the ROM. The load is not hoisted because a
+ * conditional exit precedes it, so loop.c cannot prove it executes on every
+ * iteration; only the invariant 0x38 index arithmetic (spelled
+ * ((level << 3) - level) << 3) is moved above the loop. */
+s32 func_8012AC54(s32 level) {
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        if (level == 10) {
+            return 1;
+        }
+        if ((D_801EAA44[i].unk04 >> D_801E693C[level].unk00) & 1) {
+            return 1;
+        }
+    }
+    return 0;
+}
