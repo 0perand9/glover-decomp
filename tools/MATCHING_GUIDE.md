@@ -916,16 +916,30 @@ of a block that still has an unscheduled store — unless `adjust_priority`
 promotes it, which requires `reg_n_sets == 1`. If you are trying to move a `li`
 down a block past a store, stop; it cannot go there.
 
-**Stores never reorder among themselves, so the emitted store order IS the
-source store order.** `sched_analyze_insn` makes every memory write depend on
-every pending read and write, with no aliasing test at all, so a block full of
-stores hands you the original's statement order for free. On `func_801857D4`
-this placed `D_80297C12 = D_80297C12 + 1;` between two stores through
-`plat->unk2C` without trying anything — read the store order off the ROM
-before sweeping statement placements. It also bounds what statement motion can
-ever buy you: if two candidate orderings differ only in non-store insns,
-sched1 will re-derive the same schedule from the same graph and the score will
-not move.
+**CORRECTED. This entry used to say stores never reorder among themselves,
+because `sched_analyze_insn` creates the dependence "with no aliasing test at
+all". That is wrong — BOTH loops in the store path are gated by an aliasing
+test**, checked against `gcc-2.7.2.3/sched.c` around line 1760:
+
+    pending reads  ->  if (anti_dependence   (pending_mem, dest))  REG_DEP_ANTI
+    pending writes ->  if (output_dependence (pending_mem, dest))  REG_DEP_OUTPUT
+
+So **stores to provably distinct addresses reorder freely**, and two stores to
+different `SYMBOL_REF`s are exactly that case. The old reading held only where
+the stores may alias — through one base register, or into one object.
+
+The corrected rule is a better tool than the wrong one was. When the ROM's
+store order is **unreachable from any statement order you can write**, that is
+evidence the globals involved SHARE AN OBJECT, because only then does the
+scheduler have to keep them ordered. Six source orderings failed on
+`func_801B1344`; merging `0x8029F46C..0x8029F487` into one struct fixed it, and
+the same merge at `0x8029F5C4` — forced independently by `func_801B13CC` —
+retro-fixed `func_801B3CA8` from 40/46 to 46/46. Store order is a probe for
+aggregate membership, not a free readout of statement order.
+
+Where the stores DO alias the old consequence still holds: on `func_801857D4`,
+two stores through `plat->unk2C` really do pin
+`D_80297C12 = D_80297C12 + 1;` between them.
 
 **sched2** disables the promotion (`birthing_insn_p` returns 0 post-reload) and
 its `INSN_LUID`s are **sched1's output order**. That is how the passes compose:
