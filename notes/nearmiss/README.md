@@ -25,9 +25,9 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
-| `func_8014E9F4` | `code_8014E760.c` | 97/206 | **196/206** | 10 | exact | — |
+| `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | exact | needs one TU |
+| `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | needs one TU |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
-| `func_8014ED9C` | `code_8014E760.c` | 341/380 | **368/380** | 12 | -1 | — |
 | `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
@@ -37,7 +37,25 @@ score is only a lower bound.
 
 ## What is left on each, where it is known
 
-- **`func_8014E9F4`** — delay-slot decision at 0x8014EAE0: ROM stores unk8D=5 before the bnez and fills the slot with li $v0,21. **Now shown NOT reachable from admissible C** (22 arm spellings; exactly four things leave such a slot free and the ROM has none) — see README_split_code_8014A5C0.md
+- **`func_8014E9F4`** — 196 -> **203/206**. The list insert at the tail is an
+  **inlined copy of `func_8014AB20`**, and with it the whole region
+  0x8014EC5C..0x8014ED00 (four-word head load, walk, link stores, symbolic
+  counter update, $s0/$s1/$s2) is byte-exact. There is only ONE declaration of
+  the list -- `ListB D_8028D9C0`, `count` at +0x74 -- and the "second
+  declaration" the split was derived from is `expand_inline_function` not
+  taking `expand_expr`'s force-reg path. Candidate:
+  `func_8014E9F4_inline_203of206.c`; mechanism: `probe_member_vs_scalar4.py`.
+  **Landing it needs code_8014A5C0.c and code_8014E760.c to be one TU** -- see
+  README_split_code_8014A5C0.md section 5. The last 3 words are the
+  delay-slot decision at 0x8014EAE0, still not reachable from C (22 arm
+  spellings; the eager fill needs the bnez to be the first insn of its basic
+  block and nothing branches to 0x8014EAE4)
+- **`func_8014ED9C`** — 368 -> **372/380**, same mechanism: the unlink at
+  0x8014F1F0 is an inlined copy of `func_8014AAB8` and its counter update is
+  now byte-exact. The inadmissible one-field `Counter` wrapper is gone.
+  Candidate: `func_8014ED9C_inline_372of380.c`. What is left is the empty
+  delay slot of `j func_8014F33C` at 0x8014F324, the same unreachable class
+- **`func_80189E78`** — float-comparison operand order: conversion first makes its result live across the call, taking $f20
 - **`func_80189E78`** — **a byte-exact 118/118 exists and was REJECTED** (`func_80189E78_118of118_INADMISSIBLE.c`): it needs `tbl[i].pos` spelled through a local used exactly once, amid a run of `D_802989D0[i]` accesses, purely so cse yields two distinct row addresses. The mechanism is real — the ROM materialises the base before the index, which an array reference cannot do — but no uniform spelling reaches it (both-array is 116 insns, both-pointer collapses to one address), which says the recovered *structure* is wrong, not that the original wrote the asymmetry.
 - **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
 - **`func_8014B110`** — blocker SOLVED: D_8028DA38 is ListB D_8028D9C0 + 0x78, type Gfx *. Also needs the FP pool literals (1024.0f/2.0f, not extern f32)
