@@ -48,6 +48,23 @@ def segments(path="glover.yaml"):
     return sorted(out)
 
 
+def is_branch_or_jump(w):
+    """True if W is a MIPS branch or jump, i.e. the word after it is a delay
+    slot. Used to tell a one-word PAD from a "jr $ra" + nop function tail:
+    both are a single zero word before the boundary, but only one is padding.
+    """
+    op = w >> 26
+    if op in (2, 3):                       # j, jal
+        return True
+    if op in (1, 4, 5, 6, 7, 20, 21, 22, 23):   # regimm, beq/bne/blez/bgtz, +likely
+        return True
+    if op == 0x11 and ((w >> 21) & 0x1F) == 8:  # COP1 bc1t/bc1f
+        return True
+    if op == 0 and (w & 0x3F) in (8, 9):   # jr, jalr
+        return True
+    return False
+
+
 def main():
     only_flush = "--flush" in sys.argv
     rom = open("baserom.z64", "rb").read()
@@ -88,10 +105,24 @@ def main():
             while off - 4 * (n + 1) >= 0 and struct.unpack(
                     ">I", rom[off - 4 * (n + 1):off - 4 * n])[0] == 0:
                 n += 1
-            pad += 1
-            if only_flush:
-                continue
-            verdict = f"{GREEN}PAD{OFF}        {n} zero word(s) before it -- proof"
+            # A SINGLE zero word is only padding if it is not a delay slot.
+            # "jr $ra" followed by its nop is the ordinary tail of a leaf
+            # function, and it looks identical to one word of padding unless
+            # the word before it is checked. 0x801D0AB0 was reported as a
+            # one-word pad proof on exactly this mistake -- the zero word is
+            # pigetcmdq.c's jr $ra delay slot, so the seam there is a bet.
+            prev2 = (struct.unpack(">I", rom[off - 8:off - 4])[0]
+                     if n == 1 and off >= 8 else None)
+            if prev2 is not None and is_branch_or_jump(prev2):
+                flush += 1
+                verdict = (f"{YELLOW}SLOT{OFF}       lone zero word is "
+                           f"{prev2:08X}'s delay slot, not padding -- bet")
+            else:
+                pad += 1
+                if only_flush:
+                    continue
+                verdict = (f"{GREEN}PAD{OFF}        {n} zero word(s) "
+                           f"before it -- proof")
         else:
             flush += 1
             verdict = f"{YELLOW}FLUSH{OFF}      prev word {prev:08X} is code -- ~78% bet"
