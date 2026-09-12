@@ -718,9 +718,11 @@ segments:
       - [0xCF430, c, libultra/io/aisetnextbuf]
       - [0xCF4C4, asm, pad_801CE4C4]
       # io/ai.c: __osAiDeviceBusy, 0x801CE4D0-0x801CE4E4. 12-byte pads on both
-      # sides, which is the interesting part: pads never occur inside an object
-      # anywhere in this library, so the ROM proves this predicate is its OWN
-      # object. Some libultra versions declare it inside aisetnextbuf.c instead.
+      # sides, so the ROM proves this predicate is its OWN object -- pads never
+      # occur inside an object anywhere in this library. Both reference
+      # decompilations agree, keeping it in src/io/ai.c, which is where the
+      # file name comes from; the object itself emits no rodata and so spells
+      # nothing.
       - [0xCF4D0, c, libultra/io/ai]
       - [0xCF4E4, asm, pad_801CE4E4]
       # io/sptask.c: osSpTaskLoad (0x801CE4F0) and osSpTaskStartGo (0x801CE6FC),

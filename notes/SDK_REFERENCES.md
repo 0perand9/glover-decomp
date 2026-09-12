@@ -21,26 +21,60 @@ example `pirawread.c` asserts only `data != NULL` and does **not** check that
 `devAddr` is word-aligned, while both SI accessors do check their address. That
 asymmetry is invisible under NDEBUG.
 
-## Glover's SDK is OLDER than 2.0I
+## The SDK version is NOT established
 
-Two independent signals, both from filenames this ROM gives us directly via the
-assert strings:
+An earlier version of this file claimed Glover's SDK predates 2.0I on three
+independent signals. **Two of the three were wrong**, and were built on a
+web-fetched summary of a directory listing rather than on the files. With both
+references cloned locally they collapse:
 
-1. **`synthesizer.c` does not exist in ultralib 2.0I–2.0L.** That version has
-   the synthesizer split across many one-function files — `synaddplayer.c`,
-   `synallocvoice.c`, `synfreefx.c`, `syngetfxref.c`, `synsetfxparam.c`, and
-   about twenty more. Our ROM has a single `synthesizer.c` containing ten
-   functions, i.e. **the pre-split monolith**.
-2. **`env.c` in ultralib still carries a header comment naming it
-   `envmixer.c`**, the name it had before a rename. Ours is `env.c`, so we are
-   after that rename and before the synthesizer split.
+- *"`synthesizer.c` does not exist in 2.0I, so ours is a pre-split monolith."*
+  **False.** `synthesizer.c` exists in both references, alongside the 19
+  one-function `syn*.c` files. It is an ordinary file, not something we have
+  and they lack.
+- *"ultralib's `env.c` carries a header comment naming it `envmixer.c`, so we
+  are past a rename."* **Not a signal.** That comment is SGI's own stale file
+  header and appears in both references. It says nothing about our version.
 
-`reverb.c`, `save.c` and `env.c` do exist under those exact names in 2.0I, so
-those three can be read against ultralib directly.
+**One structural signal survives, and it was verified by reading the function
+list rather than a summary:** `ultralib/src/sp/sprite.c` defines `spSetZ`,
+`spMove`, `spScissor`, `drawbitmap`, `spInit`, `spDraw` and `spFinish`, and
+**not** `spSetAttribute`, which it keeps in its own `setattribute.c`. Ours has
+`spSetAttribute` inside `sprite.c`. That points older.
 
-**Practical consequence:** treat ultralib as a guide to *structure and names*,
-not as a source to copy. Where it disagrees with this ROM, the ROM wins and the
-difference is a fact about Glover's SDK version worth recording.
+**And there is a counter-indication.** The `$Revision:` pair this ROM carries —
+1.17 and 1.49, 55 times and always together — is the same pair that
+`ultralib/src/audio/env.c` and `reverb.c` carry as `#ident` lines. They are
+header-derived idents, which is why they repeat across 55 files, and they point
+at the same vintage as the objects ultralib decompiled rather than an older
+one.
+
+Do **not** compare against ultralib's checked-in `include/PR/sp.h` (1.16) or
+`gu.h` (1.48) and conclude ours are one newer. Those are ultralib's own later
+header copies, a different artifact from the idents baked into the objects.
+
+**Practical consequence, unchanged in substance:** treat both references as a
+guide to *structure and names*, not as source to copy. Where a reference
+disagrees with this ROM, the ROM wins, and the disagreement is a fact to record
+beside the carve. It is **not** evidence for a version theory, and it is not a
+reason to prefer one reference over the other.
+
+## The references are cloned locally
+
+    ../ultralib     (decompals/ultralib)
+    ../libreultra   (n64decomp/libreultra)
+
+Siblings of `glover/`, the same way `oldgcc/` is. Reference material, not part
+of the build: nothing from them is committed here and nothing is copied
+wholesale into `src/`.
+
+`ultralib/src/` is organised by subsystem — `io/`, `os/`, `libc/`, `gu/`,
+`audio/`, `sp/`, `sched/`, `gt/`, `rg/` — which is directly useful for the
+library region: it says what *kinds* of object to expect and how they group.
+A reference file that holds exactly the set of functions an unpadded run in
+this ROM contains is strong corroboration of both the grouping and the name;
+`os/timerintr.c` (four functions), `audio/drvrnew.c` (eight) and
+`libc/string.c` (three) each landed that way. See `SDK_REGION_MAP.md`.
 
 ## The sprite library is `sp`, not `libsprite`
 
@@ -51,7 +85,12 @@ name and resolves the one grouping I had flagged as weakest.
 
 ## Scale of what is left
 
-The library region `0x801BB6A0`–`0x801D4200` holds **354 functions still in raw
-assembly** against 16 carved into TUs. Only 11 objects assert, so the
-assert-name oracle is exhausted — everything further has to be identified by
-matching behaviour against these reference decompilations.
+The library region `0x801BB6A0`–`0x801D4200` was described here as **354
+functions still in raw assembly**. About **60 of those are not functions at
+all**: 0x801BC710–0x801BF880 is RSP microcode living in `.text`, which the
+splitter disassembles as MIPS. See `SDK_REGION_MAP.md`, which maps the region
+object by object and says how each identification was made.
+
+Only 11 objects assert, so the assert-name oracle is exhausted — everything
+further has to be identified by matching behaviour against these reference
+decompilations.

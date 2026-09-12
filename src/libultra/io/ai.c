@@ -12,11 +12,11 @@
  *
  * The file name is the weakest claim here: the function name is certain (it is
  * osAiSetNextBuffer's only callee), but the object emits no rodata, so nothing
- * in the ROM spells its file. libultra keeps this predicate in its own object;
- * "ai.c" is that convention's name for it. What the ROM *does* prove is that
- * the predicate is a separate object from osAiSetNextBuffer, which is where
- * some libultra versions put it -- there is a 12-byte pad between them, and
- * pads never occur inside an object in this library.
+ * in the ROM spells its file. Both reference decompilations put this predicate
+ * in its own src/io/ai.c, which is where the name comes from, and the ROM
+ * independently agrees that it is a separate object from osAiSetNextBuffer --
+ * there is a 12-byte pad between them, and pads never occur inside an object
+ * anywhere in this library.
  *
  * Boundaries: 12-byte pads on both sides, at 0x801CE4D0 and 0x801CE4E4.
  */
