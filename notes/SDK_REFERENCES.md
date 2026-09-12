@@ -34,36 +34,47 @@ example `pirawread.c` asserts only `data != NULL` and does **not** check that
 `devAddr` is word-aligned, while both SI accessors do check their address. That
 asymmetry is invisible under NDEBUG.
 
-## Glover's SDK is OLDER than 2.0I
+## Dating Glover's SDK — RETRACTED, and what actually stands
 
-**Three** independent signals. The first two are filenames this ROM gives us
-directly via its assert strings; the third is an object layout:
+**I previously asserted here that Glover's SDK predates 2.0I on three
+independent signals. Two of those were wrong.** They were built on a web-fetched
+summary of a directory listing rather than on the files, and both collapse once
+the references are read locally.
 
-1. **`synthesizer.c` does not exist in ultralib 2.0I–2.0L.** That version has
-   the synthesizer split across many one-function files — `synaddplayer.c`,
-   `synallocvoice.c`, `synfreefx.c`, `syngetfxref.c`, `synsetfxparam.c`, and
-   about twenty more. Our ROM has a single `synthesizer.c` containing ten
-   functions, i.e. **the pre-split monolith**.
-2. **`env.c` in ultralib still carries a header comment naming it
-   `envmixer.c`**, the name it had before a rename. Ours is `env.c`, so we are
-   after that rename and before the synthesizer split.
+| signal | verdict |
+|---|---|
+| `synthesizer.c` absent from 2.0I, so ours is a pre-split monolith | **FALSE.** `synthesizer.c` exists in *both* references, alongside 19 `syn*.c` files. It is a real file, not a monolith we have and they lack. |
+| ultralib's `env.c` carries a header comment naming it `envmixer.c`, so we are past a rename | **NOT A SIGNAL.** That comment is SGI's own stale file header and is present in both references. It says nothing about our version. |
+| `spSetAttribute` inside our `sprite.c`, split out to `setattribute.c` in the reference | **STANDS.** Verified by reading the reference's function list: `src/sp/sprite.c` defines `spSetZ`, `spMove`, `spScissor`, `drawbitmap`, `spInit`, `spDraw`, `spFinish` and **not** `spSetAttribute`, which lives in `setattribute.c`. |
 
-3. **The sprite library is mid-refactor.** `spSetAttribute` is still the first
-   function inside our `sprite.c`, with no pad between it and `spSetZ` — by
-   2.0I it has moved out to its own `setattribute.c`. But the *rest* of that
-   same split has already happened here: `spColor` (`0x801CC010`),
-   `spClearAttribute` (`0x801CC030`) and `spScale` (`0x801CC050`) are three
-   separate one-function objects, each padded to its own 16-byte boundary,
-   exactly as ultralib's `color.c` / `clearattribute.c` / `spscale.c`. So
-   Glover sits **between two waves of the same refactor**, which brackets the
-   version more tightly than either filename signal alone.
+### And a counter-indication
 
-`reverb.c`, `save.c` and `env.c` do exist under those exact names in 2.0I, so
-those three can be read against ultralib directly.
+The `$Revision:` pair this ROM carries — **1.17 and 1.49**, 55 times each and
+always together — is **the same pair `ultralib/src/audio/env.c` and `reverb.c`
+carry** as `#ident` lines. Those are header-derived idents, which is why they
+repeat: every source file including those two headers emits both. That points
+to Glover's headers being the *same vintage* as the objects ultralib
+decompiled, not older.
 
-**Practical consequence:** treat ultralib as a guide to *structure and names*,
-not as a source to copy. Where it disagrees with this ROM, the ROM wins and the
-difference is a fact about Glover's SDK version worth recording.
+Do **not** read ultralib's checked-in `include/PR/sp.h` (1.16, dated
+1998/04/17) and `gu.h` (1.48, 1999/07/13) as "one older than ours". Those are
+ultralib's own later header copies, a different artifact from the idents baked
+into the objects. Comparing across the two is not meaningful.
+
+### Where that leaves it
+
+**Glover's SDK version is not established.** One structural signal says older
+than the reference; the ident pair says same vintage. Treat any version claim
+as open, and **do not let a version assumption drive a decompilation decision**
+— use the ROM.
+
+### Why you cannot date it from the revisions alone
+
+There are exactly **two** distinct `$Revision:` values in the whole ROM. They
+are header idents, not per-file revisions, so there is no "latest" to take and
+no per-file value to compare against a reference file's. They are still a
+useful *fingerprint* — matching the pair against a reference's transcribed
+idents is a real test, and it is the one performed above.
 
 ## The sprite library is `sp`, not `libsprite`
 

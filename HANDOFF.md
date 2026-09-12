@@ -117,9 +117,12 @@ Read `notes/SDK_REFERENCES.md` before touching any of it. The essentials:
   filenames match this ROM's exactly.
 - **Glover linked a DEBUG build** (`libultra_d.a`). Our objects call
   `assert()`; both references ship NDEBUG sources. Our asserts are real.
-- **Glover's SDK predates 2.0I**, on two independent signals — `synthesizer.c`
-  is a pre-split monolith where 2.0I has ~20 one-function `syn*.c` files, and
-  ultralib's `env.c` still carries a header comment naming it `envmixer.c`.
+- **Glover's SDK version is NOT established.** I previously claimed it predates
+  2.0I on three signals; two of those were wrong and are retracted in
+  `notes/SDK_REFERENCES.md`. One structural signal stands (`spSetAttribute` is
+  inside our `sprite.c`, split out in the reference) and one counter-indication
+  exists (our `$Revision:` ident pair matches the reference's). **Do not let a
+  version assumption drive a decompilation decision** — use the ROM.
 - So the references are a guide to **structure and names, not source to copy**.
   Where one disagrees with this ROM, **the ROM wins** and the disagreement is a
   fact about Glover's SDK version worth recording.
