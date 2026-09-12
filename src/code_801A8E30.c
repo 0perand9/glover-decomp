@@ -86,6 +86,14 @@ typedef struct Vec3 {
  * The codegen cannot distinguish Body * from Obj * on its own -- both are
  * pointers and the offsets just shift -- so this is recovered from the table
  * and from func_80148EBC's own body, not from a score. */
+/* Body.ctl points at this: func_801AB2F0 decrements +0x00 and func_801AE0CC
+ * indexes a table by +0x02. */
+typedef struct Ctl {
+    /* 0x00 */ s8 unk00;
+    /* 0x01 */ u8 unk01;
+    /* 0x02 */ s8 unk02;
+} Ctl;
+
 typedef struct Body {
     /* 0x000 */ u8 unk000[0x1C];
     /* 0x01C */ u8 unk01C[8];
@@ -101,7 +109,7 @@ typedef struct Body {
     /* 0x064 */ u8 unk064[4];
     /* 0x068 */ f32 unk068;
     /* 0x06C */ u8 unk06C[0x68];
-    /* 0x0D4 */ s8 *unk0D4;
+    /* 0x0D4 */ Ctl *ctl;
     /* 0x0D8 */ struct Owner *unk0D8;
     /* 0x0DC */ u8 unk0DC[0xA];
     /* 0x0E6 */ s16 unk0E6;
@@ -194,6 +202,15 @@ typedef struct Hud {
     /* 0x08 */ u8 *unk08;
 } Hud;
 
+/* Only unk02C is reached from this object; the full record, its base at
+ * 0x8029F978 and why it is not 0x8029F9A0 are in src/code_801AE510.c. */
+typedef struct World {
+    /* 0x000 */ u8 unk000[0x28];
+    /* 0x028 */ u32 flags;
+    /* 0x02C */ void *unk02C;
+    /* 0x030 */ u8 unk030[0xA4];
+} World;
+
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
@@ -211,7 +228,13 @@ extern ListJ D_80299250;
 extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
+extern World D_8029F978;
 extern Body *D_802900C8;
+extern u16 D_80290118[];
+extern s32 D_8029019C[];
+extern s32 D_801F19B4;
+extern s32 D_802900E8;
+extern u8 D_8028FBFB;
 extern Hud D_8028FAC8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -226,7 +249,6 @@ extern f32 D_8010B3A8;
 extern f32 D_8010B544;
 extern u8 D_801ED3C4[];
 extern u8 D_802902D8[];
-extern u8 D_8029F978[];
 
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
@@ -239,6 +261,10 @@ void func_801B7494(Vec3 *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
 Body *func_801B66D4(s32 arg0, Vec3 *arg1, u8 *arg2, s32 arg3, s32 arg4);
 s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
+void func_80148D50(Vec3 *a, Vec3 *b, f32 t);
+void func_80167604(s32 arg0);
+void func_8018D39C(s32 arg0);
+void func_8018E260(s32 arg0);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -440,7 +466,44 @@ s32 func_801AB0AC(Obj *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB140.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB2F0.s")
+/* The reach is squared INLINE rather than through a local. A local holding
+ * "self radius + n radius" is live across the func_80148EBC call, so it takes
+ * a callee-saved $f20 and the function grows the two swc1/lwc1 that save it:
+ * 9/69 flat, 60/69 LCS. Written out (or through an SQ() macro, which expands
+ * to the same thing) the sum is computed after the call in $f2, where the ROM
+ * has it.
+ *
+ * `c->unk00--` and not `c->unk00 = c->unk00 - 1`. The two differ only in
+ * where the decrement is emitted: `= x - 1` makes the result a
+ * single-assignment pseudo, sched1's adjust_priority promotes its defining
+ * insn to LAUNCH_PRIORITY and plants it immediately before its consumer -- so
+ * it comes out AFTER the two call-argument addiu instead of before them, and
+ * three words rotate. Same instructions, same registers, 66/69. */
+s32 func_801AB2F0(Obj *self) {
+    Obj *n;
+
+    for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel;
+         n = n->prev) {
+        if (n->body.kind == 0x1A || n->body.kind == 0x1C) {
+            if (func_80148EBC(&self->body.pos, &n->body.pos) <=
+                (self->body.radius + n->body.radius) *
+                    (self->body.radius + n->body.radius)) {
+                Ctl *c = n->body.ctl;
+
+                if (c->unk00 != 0) {
+                    c->unk00--;
+                    func_80148D50(&n->body.vel, &self->body.vel, 0.9f);
+                    func_80178134(0x77, &self->body.pos, 100, 128);
+                    return 1;
+                }
+                func_8018E260(500);
+                n->body.unk024 = 1;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB404.s")
 
@@ -480,7 +543,35 @@ s32 func_801AC2F4(Obj *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADDC4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADFC8.s")
+/* The i == 4 test is spelled inverted -- `if (i != 4) { table } else { call }`
+ * -- because the ROM reaches the call arm by a TAKEN branch and falls through
+ * into the table arm with an explicit `j` past it. The natural
+ * `if (i == 4) { call } else { table }` puts the table store into a `bnel`
+ * annulled slot instead: 57/65, same length and same multiset. */
+void func_801ADFC8(s16 arg0) {
+    s32 i;
+
+    D_80290118[arg0] = D_80290118[arg0] + D_801F19B4;
+    if (arg0 == 2) {
+        if (D_8029F978.unk02C == D_802902D8) {
+            func_80167604(9);
+            D_8028FBFB = 0;
+            D_8029F978.unk02C = NULL;
+        }
+        for (i = 0; i < 15; i++) {
+            if (D_8029019C[i] >= 41) {
+                if (i < 7 || i > 12) {
+                    if (i != 4) {
+                        D_8029019C[i] = 40;
+                    } else {
+                        func_8018D39C(4);
+                        D_802900E8 = 0;
+                    }
+                }
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE0CC.s")
 
@@ -503,7 +594,7 @@ void func_801AE244(void) {
 
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = next) {
         next = n->prev;
-        if (n->body.unk15C == D_802902D8 || n->body.unk15C == D_8029F978 ||
+        if (n->body.unk15C == D_802902D8 || n->body.unk15C == &D_8029F978 ||
             D_801E7531 == 0x1C) {
             func_801A8EF8(n);
         }
