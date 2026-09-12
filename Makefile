@@ -297,6 +297,7 @@ SDK_IO_TUS := \
   src/libultra/io/pirawdma.c \
   src/libultra/io/pidma.c \
   src/libultra/io/pigetcmdq.c \
+  src/libultra/io/cartrominit.c \
   src/libultra/io/conteepprobe.c \
   src/libultra/io/conteeplongread.c \
   src/libultra/os/getthreadpri.c \

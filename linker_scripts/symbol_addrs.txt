@@ -313,6 +313,20 @@ osViModeMpalLan1 = 0x801F5570;
 // the split keeps its own labels for the interior words that raw asm still
 // references.
 __osPiDevMgr = 0x801F55C0;
+// The head of the PI handle list. Defined in .data by an object that is still
+// raw assembly; every rom-init accessor pushes its own handle onto it, and
+// osCartRomInit's "lw $v1 / sw $s0" pair at 0x801D0B50 is what fixes the
+// address. Named here so the C objects that reference it link against the
+// split's own definition.
+__osPiTable = 0x801F55DC;
+// The three OSPiHandles the rom-init accessors own, all COMMON symbols in
+// .bss. Each address is the lui/addiu pair its own accessor materialises, and
+// the first two are corroborated from a second object: 0x801F55E0 is
+// initialised to {&CartRomHandle, &LeoDiskHandle}. Named here so that
+// initialiser resolves against the C definitions rather than against a filler
+// label.
+CartRomHandle = 0x802AFB60;
+DriveRomHandle = 0x802B0C60;
 // libc/bzero.s, called by __osViInit, osCartRomInit, osLeoDiskInit and
 // osDriveRomInit, each of which clears a record before filling it in.
 bzero = 0x801D2020;

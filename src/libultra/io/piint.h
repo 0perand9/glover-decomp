@@ -51,6 +51,11 @@ typedef struct OSPiHandle_s {
     /* 0x14 */ u32 transferInfo[0x18];
 } OSPiHandle;
 
+/* The head of the singly linked handle list, at 0x801F55DC. Every rom-init
+ * accessor pushes its own handle onto it under __osDisableInt; the list is
+ * threaded through OSPiHandle's own +0x00 member. */
+extern OSPiHandle *__osPiTable;
+
 /* The two PI domains, as __osEPiRawStartDma's "bnez $a2" at 0x801D0754
  * separates them: domain 0 takes the DOM1 register set and anything else the
  * DOM2 set. */

@@ -1898,6 +1898,8 @@ segments:
       # Above the VI manager, unattributed again, up to the end of the bss_size
       # declared on this segment.
       - { start: 0xF6680, type: bss,  vram: 0x802AE890, name: main_bss_hi }
+      - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
+      - { start: 0xF6680, type: bss,  vram: 0x802AFBD4, name: main_bss_hi2 }
 
   - name: assets
     type: bin
