@@ -548,7 +548,7 @@ segments:
       # __osCleanupThread (0x801C6F60, inside exceptasm.s) as the new thread's
       # return address, fills the context, and appends to __osActiveQueue under
       # an __osDisableInt/__osRestoreInt pair. End is FLUSH against exceptasm.s.
-      - [0x0C7550, asm, libultra/os/createthread]
+      - [0x0C7550, c, libultra/os/createthread]
       # os/exceptasm.s: six functions, 0x801C6620-0x801C6F6C, no pads between
       # any of them, and the reference file holds exactly these six. This is the
       # CPU exception handler and it is hand-written kernel assembly -- it runs
