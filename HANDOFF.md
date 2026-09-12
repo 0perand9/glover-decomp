@@ -79,10 +79,11 @@ authority. Two rules govern what may land:
 
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 12.81% of code (assets excluded)
-pragmas  123 GLOBAL_ASM pragmas, of which 53 are data (D_*/jtbl_*)
-         -> 70 function pragmas, 1 of them permanent (ASCII data)
-TUs      117 source files
+coverage 14.17% of code (assets excluded), as `make verify` reports it
+pragmas  101 GLOBAL_ASM pragmas, of which 57 are data (D_*/jtbl_*/pad_*)
+         -> 44 function pragmas, 1 of them permanent (ASCII data)
+TUs      124 source files
+         counted as: grep -rho 'GLOBAL_ASM("[^"]*"' src/ | sed 's|.*/||' | sort
 ```
 
 The tree is now split between **Glover's own code** and **prebuilt N64 SDK
@@ -259,6 +260,19 @@ existing files; the churn buys nothing.
   `SDK=1 AS_OPT=-O2 bash tools/try_match.sh …`. Without it a function in
   `sprite.c` reads 32/813 where it is really 652/813 — so an SDK-library score
   measured without `SDK=1` is not a lower bound, it is noise.
+- **An SDK object's `.rodata` pool is NOT the distance to the next literal, and
+  reserving three bytes too many shifts the whole image.** `cc1` writes its
+  `.align` *before* each constant and not after the last one, so `"EX\0"` plus
+  a 12-character file name is **17** bytes (3→4, then 13), not 20. Declaring a
+  20-byte run for `io/epirawread.c` put `.text` three bytes low and produced
+  **8844** `jump to a non-instruction-aligned address` errors across ~100
+  unrelated files, from `entry.s` to `__umoddi3`. The diagnostic names the file
+  whose jump failed, never the object that shifted, so it reads as a problem
+  everywhere except at the cause. When you see it, check the pool length of
+  whatever `.rodata` you last declared **first**. Fix: run the subsegment to
+  the next 16-byte boundary and carry the trailing bytes as an unreferenced
+  `GLOBAL_ASM` blob with `align:4 force_not_migration:True`, as
+  `io/sirawwrite.c` and `io/epirawread.c` both do.
 - **A separate `rodata` subsegment cannot supply filler bytes.** spimdisasm
   works in whole words: a section starting at a non-4-aligned address
   silently came out three bytes short, which shifted `.text` and produced
@@ -301,15 +315,32 @@ functions in `drvrnew.c`, `load.c`, `cents2ratio.c`, `resample.c`,
 `synallocvoice.c`, `synaddplayer.c`, `synallocfx.c`, `__assert`), the bss
 layout, and `func_80180B78`.
 
-**1. The bss layout.** `glover.yaml` has NO `bss` subsegments at all, so
-`.main_bss` starts right after `.main` and a C static lands ~0xB8000 bytes
-low. Two finished objects are blocked on it and nothing else:
-`io/sptask.c` (`osSpTaskLoad`, measured **131/131 byte-exact**) needs
-0x802AD630, and `io/vimgr.c` needs 0x802AD670-0x802AE890. `vimgr.c`'s seven
-statics are contiguous in declaration order, with `osCreateThread` passed
-0x802AE830 as the stack top exactly where the next static begins — independent
-corroboration of the grouping. Laying out bss is shared with every subsystem,
-so it was documented rather than done; it is now dispatched.
+**1. The bss layout — DONE, including COMMON.** `glover.yaml` now has a
+filler → object → filler `.bss` chain and seven objects own a slot in it
+(`io/sptask.c`, `io/vimgr.c`, `io/siacs.c`, `io/piacs.c`, `io/cartrominit.c`,
+`io/leodiskinit.c`, `io/driverominit.c`). Ordinary `static`s worked from the
+first round; a **global** tentative definition needs three more things, all in
+tracked build files and no tool change:
+
+- `bss_contains_common: True` on the `main` segment, which makes splat emit
+  `<obj>(.bss COMMON .scommon)` instead of `<obj>(.bss)`. Without a statement
+  naming COMMON, ld drops every common in the image into one orphan section
+  after `.main_bss`; a bare `*(COMMON)` at the end of `.main_bss` does the same
+  and is not a substitute.
+- `-G 0` on the link. ld's default `-G 8` shoves any common of 8 bytes or under
+  into a synthetic `.scommon` section laid out *ahead* of the object's COMMON
+  block.
+- `--sort-common=ascending`. ld's default is **no sort at all** — link-hash
+  order — which got `io/siacs.c` right and `io/piacs.c`, identically declared,
+  reversed. This is not a claim that the original linker sorted: it allocated
+  in order of appearance, and ascending-by-alignment coincides with that only
+  where an object's commons are declared smallest-alignment-first.
+
+Two emission-order rules decide whether a chain is expressible, and neither is
+visible from the yaml: a `.bss`/`.data` **sibling is emitted at its `c`
+subsegment's TEXT position**, and a standalone filler is **hoisted to just
+before the next sibling**. So the objects' required addresses must ascend in
+the same order as their text. Full derivation in `notes/IO_REST_NOTES.md`.
 
 **2. The remaining boundary questions.** Three declared object starts are
 UNALIGNED and therefore cannot be object starts: `code_8014FE88` (8 mod 16),
