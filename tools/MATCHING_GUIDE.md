@@ -782,6 +782,15 @@ wrong if the ROM's register assignment says the original wrote it out.
 
 ### Reading the audio libraries
 
+**Before anything else: these objects need `--sdk`.** They were assembled by a
+different assembler from the game's own code — no coprocessor-hazard nops,
+real `sdc1`/`ldc1`, and `li.s` expanded inline instead of pooled. Build with
+`FIXUPFLAGS := --sdk` and score with `SDK=1`. A score taken without it is not a
+conservative lower bound, it is noise: one function reads 32/813 without and
+652/813 with. The boundary is sharp — everything above `0x801BF918` is library,
+everything below `0x801BB6A0` is game code, and nothing mixes.
+
+
 **cc1 pools FP constants per function, not per file.** `synthesizer.c`'s run
 carries the same 1e6/0.5 pair *twice*, once for each of two functions, and
 `reverb.c`'s carries 1.0 three times. **Duplicated constants inside one rodata

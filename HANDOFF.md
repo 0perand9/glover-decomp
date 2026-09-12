@@ -201,6 +201,21 @@ existing files; the churn buys nothing.
   function's `.s` and stops being emitted once that function becomes C,
   shifting the ROM by 4. Extend the neighbouring `asm` segment over the
   padding word (see `main1b2` at `0x046674`).
+- **The SDK library objects were assembled by a DIFFERENT assembler, and
+  nothing in them can match without `--sdk`.** Measured across `.text`, with a
+  clean split at `0x801BB69C`/`0x801BF918` and no mixing: a coprocessor move
+  followed by an instruction reading its destination is separated by a `nop`
+  170 times out of 174 in the libraries and **never once (0/1118)** in the
+  game's code; the libraries use real `sdc1`/`ldc1` where the game's code uses
+  a `swc1` pair; and `li.s` expands inline as `lui`/`ori`/`mtc1` rather than
+  being pooled into `.rodata`. They were assembled for an ISA without
+  coprocessor interlocks, the game's code for the vr4300 which has them.
+  `as -march=mips2 -G 0` reproduces all three.
+
+  Use `FIXUPFLAGS := --sdk` per TU in the `Makefile`, and score with
+  `SDK=1 AS_OPT=-O2 bash tools/try_match.sh …`. Without it a function in
+  `sprite.c` reads 32/813 where it is really 652/813 — so an SDK-library score
+  measured without `SDK=1` is not a lower bound, it is noise.
 - **A separate `rodata` subsegment cannot supply filler bytes.** spimdisasm
   works in whole words: a section starting at a non-4-aligned address
   silently came out three bytes short, which shifted `.text` and produced
