@@ -241,7 +241,26 @@ def fixup(src, dst, sdk=False):
     counter = 0
     out2 = []
     for line in lines:
-        mm = None if sdk else LI_FP.match(line.rstrip("\n"))
+        mm = LI_FP.match(line.rstrip("\n"))
+        if mm and sdk and mm.group(2) == "li.s":
+            # The SDK objects' assembler built the value in $at and moved it
+            # across instead of pooling it. Written out here rather than left
+            # for GNU as because as does not apply its coprocessor-move hazard
+            # rule to an instruction it emitted inside its own macro, and the
+            # ROM has the nop.
+            indent, op, reg, _ = mm.groups()
+            reg = int(reg)
+            bits = struct.unpack(">I", struct.pack(">f", float(mm.group(4))))[0]
+            out2.append("%slui\t$at,0x%x\n" % (indent, bits >> 16))
+            if bits & 0xFFFF:
+                out2.append("%sori\t$at,$at,0x%x\n" % (indent, bits & 0xFFFF))
+            out2.append("%smtc1\t$at,$f%d\n" % (indent, reg))
+            n_lit += 1
+            continue
+        if mm and sdk:
+            # li.d in an SDK object has not been seen yet; leave it to as.
+            out2.append(line)
+            continue
         if mm:
             indent, op, reg, _ = mm.groups()
             reg = int(reg)

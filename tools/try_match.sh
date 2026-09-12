@@ -20,11 +20,25 @@ CC1=${CC1:-tools/sn272/cc1-sn0001}
 # Check what the Makefile sets for your TU (grep ASFLAGS_C) and pass it:
 #     AS_OPT=-O2 bash tools/try_match.sh cand.c func_801CC0F4 '-O2 -G0'
 AS_OPT=${AS_OPT:--O1}
+# SDK=1 selects the assembler behaviour of the N64 SDK library objects (vram
+# above ~0x801BB700), which did NOT go through the same assembler as the game's
+# own code: it inserts a hazard nop after a coprocessor move whose destination
+# the next instruction reads, assembles s.d/l.d as real sdc1/ldc1, and expands
+# li.s inline as lui(/ori)/mtc1 instead of pooling the value. -march=mips2 -G 0
+# reproduces all three, provided fixup_asm leaves s.d and li.s alone (--sdk).
+# The Makefile sets the same pair per TU; src/sprite.c is built this way.
+if [ "${SDK:-0}" = 1 ]; then
+    FIXUP_FLAGS=--sdk
+    AS_ARCH="-march=mips2 -G 0"
+else
+    FIXUP_FLAGS=
+    AS_ARCH=-march=vr4300
+fi
 T=$(mktemp -d)
 cpp -nostdinc -Iinclude -I. "$CFILE" -o "$T/x.i" || exit 1
 $CC1 "$T/x.i" -o "$T/x.s" $FLAGS -quiet || exit 1
-${PYTHON:-python3} tools/fixup_asm.py "$T/x.s" "$T/y.s"
-mips-unknown-linux-gnu-as -EB -march=vr4300 -mabi=32 -no-pad-sections "$AS_OPT" -o "$T/y.o" "$T/y.s" || exit 1
+${PYTHON:-python3} tools/fixup_asm.py $FIXUP_FLAGS "$T/x.s" "$T/y.s"
+mips-unknown-linux-gnu-as -EB $AS_ARCH -mabi=32 -no-pad-sections "$AS_OPT" -o "$T/y.o" "$T/y.s" || exit 1
 mips-unknown-linux-gnu-objcopy -O binary --only-section=.text "$T/y.o" "$T/y.bin" || exit 1
 # Record which .text offsets carry a relocation. Those words still hold a
 # placeholder (0 address) until link time, so only their opcode and registers
