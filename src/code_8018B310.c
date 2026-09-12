@@ -1,0 +1,240 @@
+/*
+ * code_8018B310 -- vram 0x8018B310-0x8018E380, 20 functions, 12400 bytes.
+ *
+ * Object 2 of the fourteen carved out of the main1f blob, which was the
+ * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
+ * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
+ *
+ * RODATA.  This object owns rcsid run 38, ROM 0xA600..0xA7D0
+ * (vram 0x80109600..0x801097D0).  notes/TU_MAP.md's stamp oracle says a
+ * file's literals begin at its "$Revision:" pair + 0x24, and
+ * 0x80109624 is referenced by func_8018B4C4 -- the first
+ * rodata-referencing function of this text range.  Reference closure over the
+ * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
+ * not one function references two runs, and the runs' function ranges are
+ * strictly monotonic and non-overlapping.
+ *
+ * LOWER SEAM 0x8018B310.  FILL -- 0x5C8B0200 at 0x8018B30C, see code_8018A9D0.
+  tools/find_boundaries.py does NOT report this boundary: its is_code()
+  tests only the primary opcode, so a word with a legal opcode and an
+  illegal reserved field reads as code and the fill is discarded. The
+  measurement and the proposed fix are in notes/BOUNDARY_CANDIDATES.md.
+  func_8018B310 and func_8018B358 are declared by hand in
+  linker_scripts/symbol_addrs.txt: because the fill word ahead of them is
+  not an instruction, spimdisasm gave up on the whole stretch and emitted
+  0x8018B30C..0x8018B3B8 as one data blob.
+ *
+ * UPPER SEAM 0x8018E380.  FILL -- the 4 bytes at 0x8018E37C are the SN record "?str".
+ *
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * the first library rodata, and there are exactly fourteen object starts in
+ * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
+ * Nothing is left over on either side.  A fifteenth game object hiding in
+ * here would have to emit no stamp, and no stampless game object has ever
+ * been demonstrated in this ROM.
+ *
+ * -O2, verified for the whole subsegment and not inferred from a neighbour:
+ * there is not one "addu $fp, $sp, $zero" anywhere in main1f, so no function
+ * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
+ * uses.
+ *
+ * Nothing here is decompiled yet.  The point of the carve is that it can be:
+ * a function in an uncarved blob cannot be worked at all, because its object's
+ * rodata ownership and its neighbours are unknown.
+ */
+
+#include "common.h"
+
+void func_8018B650(void);
+void func_8018BFA4(void);
+void func_8018D39C(s32 arg0);
+
+/* Three separate registries live in this object, all the same circular
+ * doubly-linked shape code_80188F90 and code_8018A9D0 recovered byte-exact:
+ * the List's own first two words are the sentinel's links, so (Node *)&list
+ * is a usable node and the list is never empty-pointer-checked.
+ *
+ * The sentinel has to be declared as the whole Node rather than a two-word
+ * stub, because `count` sits at the far end of it and the ROM reaches the
+ * sentinel address by subtracting the count's offset from the count's own
+ * address -- the "-0x100" at 0x8018B33C and the "-0xD8" at 0x8018B3E0. That
+ * negative addiu only appears if the two are members of one object, so that
+ * cse can treat the sentinel's address as a related value of the count's. */
+
+/* --- registry B: node 0x100 bytes, count at +0x100 ----------------------- */
+typedef struct NodeB {
+    /* 0x000 */ struct NodeB *prev;
+    /* 0x004 */ struct NodeB *next;
+    /* 0x008 */ u8 unk008[0xC];
+    /* 0x014 */ u8 payload[0xEC];   /* type not recovered; 0xEC bytes, and
+                                     * func_801627AC is its destructor */
+} NodeB;
+
+typedef struct ListB {
+    /* 0x000 */ NodeB sentinel;
+    /* 0x100 */ s32 count;
+} ListB;
+
+extern ListB D_80299290;
+
+/* --- registry C: node 0xD8 bytes, count at +0xD8 ------------------------- */
+typedef struct NodeC {
+    /* 0x00 */ struct NodeC *prev;
+    /* 0x04 */ struct NodeC *next;
+    /* 0x08 */ u8 unk08[0xD0];
+} NodeC;
+
+typedef struct ListC {
+    /* 0x00 */ NodeC sentinel;
+    /* 0xD8 */ s32 count;
+} ListC;
+
+extern ListC D_802993A0;
+
+/* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */
+typedef struct NodeD {
+    /* 0x00 */ struct NodeD *prev;
+    /* 0x04 */ struct NodeD *next;
+    /* 0x08 */ u8 unk08[0xA8];
+} NodeD;
+
+typedef struct ListD {
+    /* 0x00 */ NodeD sentinel;
+    /* 0xB0 */ s32 count;
+} ListD;
+
+typedef struct Owner {
+    /* 0x00 */ u8 unk00[8];
+    /* 0x08 */ ListD list;
+} Owner;
+
+void func_801627AC(void *obj);
+void func_80141720(NodeB **p);
+
+/* Appends at the tail. These two are the functions spimdisasm could not find:
+ * the four bytes of linker fill ahead of func_8018B310 are not an instruction,
+ * so it gave up on the whole stretch and emitted 0x8018B30C..0x8018B3B8 as one
+ * data blob. They are declared in linker_scripts/symbol_addrs.txt. */
+void func_8018B310(NodeB *n) {
+    if (n->prev == NULL) {
+        D_80299290.count++;
+        n->next = &D_80299290.sentinel;
+        n->prev = D_80299290.sentinel.prev;
+        D_80299290.sentinel.prev->next = n;
+        D_80299290.sentinel.prev = n;
+    }
+}
+
+/* Unlinks, destroys the payload and frees the node. func_80141720 takes the
+ * ADDRESS of the caller's pointer -- which is why the parameter is spilled to
+ * 0x18($sp) in the branch's delay slot at 0x8018B368 -- and is the same
+ * free-and-clear helper code_80188F90 calls the same way. */
+void func_8018B358(NodeB *n) {
+    if (n->prev != NULL) {
+        D_80299290.count--;
+        n->prev->next = n->next;
+        n->next->prev = n->prev;
+        func_801627AC(n->payload);
+        func_80141720(&n);
+    }
+}
+
+void func_8018B3B8(void) {
+    D_80299290.count = 0;
+    D_80299290.sentinel.next = &D_80299290.sentinel;
+    D_80299290.sentinel.prev = &D_80299290.sentinel;
+}
+
+/* The chained assignment is REQUIRED by the ROM, not chosen for score. The
+ * store to the member at offset 0 is "sw $v1, -0xD8($v0)", i.e. addressed off
+ * the count's base, while the store to the member at offset 4 is a separate
+ * lui/%lo macro -- and because a macro is two instructions that gas at -O1
+ * will not split, it cannot fill the jr's delay slot, which is why the ROM's
+ * delay slot here is empty and the function is nine words rather than seven.
+ * All three plain two-statement orders were measured and all three give the
+ * second store as "-0xD4($v0)", one instruction, which gas then moves into
+ * the delay slot: count/prev/next 5/9, count/next/prev 4/9, prev/next/count
+ * 5/9. In "a = b = v" the outer assignment consumes the inner one's result, so
+ * the address of `a` is materialised outside the sequence cse relates to $v0.
+ * (The alternative that also reaches 9/9 -- declaring the +4 word as a
+ * free-standing "extern NodeC *D_802993A4" while +0 stays a member -- is
+ * rejected: func_8018B3FC is byte-exact with it as a member, and two
+ * declarations of one object in one TU is the move that got other candidates
+ * thrown out.) */
+void func_8018B3D8(void) {
+    D_802993A0.count = 0;
+    D_802993A0.sentinel.next = D_802993A0.sentinel.prev = &D_802993A0.sentinel;
+}
+
+/* Registry C inserts at the HEAD, where B appends at the tail. */
+void func_8018B3FC(NodeC *n) {
+    if (n->next == NULL) {
+        D_802993A0.count++;
+        n->prev = &D_802993A0.sentinel;
+        n->next = D_802993A0.sentinel.next;
+        D_802993A0.sentinel.next->prev = n;
+        D_802993A0.sentinel.next = n;
+    }
+}
+
+void func_8018B44C(NodeC *n) {
+    n->prev->next = n->next;
+    n->next->prev = n->prev;
+    D_802993A0.count--;
+}
+
+void func_8018B47C(ListD *l) {
+    l->count = 0;
+    l->sentinel.prev = &l->sentinel;
+    l->sentinel.next = &l->sentinel;
+}
+
+/* The list alias `l` is read at five sites, and the ROM requires it: the
+ * address &o->list is computed BEFORE the test (it is what fills the branch's
+ * delay slot at 0x8018B494), which only happens if the expression is evaluated
+ * outside the if. Spelled with every access as o->list.* the addiu lands after
+ * the count increment and the delay slot stays empty, 4/14. */
+void func_8018B48C(Owner *o, NodeD *n) {
+    ListD *l = &o->list;
+
+    if (n->next == NULL) {
+        l->count++;
+        n->prev = &l->sentinel;
+        n->next = l->sentinel.next;
+        l->sentinel.next->prev = n;
+        l->sentinel.next = n;
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018B4C4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018B650.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018BFA4.s")
+
+void func_8018C55C(void) {
+    func_8018B650();
+    func_8018BFA4();
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018C584.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018C700.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018D39C.s")
+
+void func_8018DD18(void) {
+    s32 i;
+
+    for (i = 0; i < 15; i++) {
+        func_8018D39C(i);
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DD54.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DF4C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DFAC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018E260.s")

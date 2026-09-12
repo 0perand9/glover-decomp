@@ -125,3 +125,9 @@ func_801C6000 = 0x801C6000;
  * carved code_8011C7F0.c, the end label has to be declared here. */
 D_8011C720 = 0x8011C720;
 D_8011C7F0 = 0x8011C7F0;
+
+/* The sentinel of the registry func_8018E6F8 (src/code_8018E660.c) sets up.
+ * The ROM only ever reaches it as "D_80299500 - 0x50", so splat gave it no
+ * label of its own -- it falls inside D_802994AC, which spans 0x802994AC to
+ * 0x802994B4. */
+D_802994B0 = 0x802994B0;

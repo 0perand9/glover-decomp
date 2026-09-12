@@ -1,0 +1,125 @@
+/*
+ * code_80191120 -- vram 0x80191120-0x80197360, 35 functions, 25152 bytes.
+ *
+ * Object 5 of the fourteen carved out of the main1f blob, which was the
+ * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
+ * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
+ *
+ * RODATA.  This object owns rcsid run 41, ROM 0xAA50..0xB480
+ * (vram 0x80109A50..0x8010A480).  notes/TU_MAP.md's stamp oracle says a
+ * file's literals begin at its "$Revision:" pair + 0x24, and
+ * 0x80109A74 is referenced by func_80191120 -- the first
+ * rodata-referencing function of this text range.  Reference closure over the
+ * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
+ * not one function references two runs, and the runs' function ranges are
+ * strictly monotonic and non-overlapping.
+ *
+ * LOWER SEAM 0x80191120.  FILL -- "ackfail@stdi" at 0x80191114.
+ *
+ * UPPER SEAM 0x80197360.  PAD -- two zero words at 0x80197358 and 0x8019735C. This is NOT
+  check_boundaries' SLOT case: func_801971A8's "jr $ra" is at
+  0x80197354 and its delay slot is the nop at 0x80197358, so the word at
+  0x8019735C is a second zero word that no delay slot can account for.
+  check_boundaries.py: PAD, proof.
+ *
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * the first library rodata, and there are exactly fourteen object starts in
+ * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
+ * Nothing is left over on either side.  A fifteenth game object hiding in
+ * here would have to emit no stamp, and no stampless game object has ever
+ * been demonstrated in this ROM.
+ *
+ * -O2, verified for the whole subsegment and not inferred from a neighbour:
+ * there is not one "addu $fp, $sp, $zero" anywhere in main1f, so no function
+ * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
+ * uses.
+ *
+ * Nothing here is decompiled yet.  The point of the carve is that it can be:
+ * a function in an uncarved blob cannot be worked at all, because its object's
+ * rodata ownership and its neighbours are unknown.
+ */
+
+#include "common.h"
+
+extern u8 D_802996A8[59];
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191120.s")
+
+/* The do/while with the decrement inside the subscript is required: it is what
+ * makes cc1 strength-reduce the subscript into the descending pointer the ROM
+ * keeps in $v0, stepped in the branch's delay slot. A for loop, a while loop,
+ * a separate walking pointer and "do ...; while (--i >= 0)" all give the
+ * indexed "lui $at / addu $at,$at,$v0 / sb $zero,0($at)" instead, 2/9. */
+void func_80191260(void) {
+    s32 i = 58;
+
+    do {
+        D_802996A8[i--] = 0;
+    } while (i >= 0);
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191284.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019149C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191548.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191640.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191794.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801919F4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80192F84.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019321C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193298.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801936CC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193988.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193B14.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193C2C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193D60.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193FC8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019418C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194354.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194548.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194754.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801948C8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194CC8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194D30.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194FE8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195224.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195794.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195CD4.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195D50.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801963AC.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801964B0.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019655C.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80196610.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801966D8.s")
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801971A8.s")

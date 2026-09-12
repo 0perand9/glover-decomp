@@ -135,3 +135,86 @@ separately from the boundary question.
     41 undeclared object-boundary candidates.
     Recall is incomplete: an object ending flush emits no fill and is
     invisible here. This proposes boundaries; it never rules one out.
+
+
+---
+
+# `main1f` is carved — and the tool missed two of its boundaries
+
+`main1f`'s 20 candidates are gone from the snapshot above: the whole
+235 KB is now fourteen `c` subsegments plus one `asm` subsegment for the RSP
+microcode at the top. The derivation is in `notes/MAIN1F_CARVE.md`. What
+belongs *here* is what the carve found out about this tool.
+
+## The bug: `is_code()` only tests the primary opcode
+
+Rule 2 discards a candidate whose fill "looks like code". `is_code()` decides
+that from the primary opcode (and, for SPECIAL, the funct field plus a check
+that `rd != 0`). It never checks the fields a MIPS instruction requires to be
+zero, so a word with a legal opcode and an illegal reserved field reads as
+code and the fill is thrown away with it.
+
+Two real boundaries in `main1f` are lost that way, and both were then
+confirmed independently by the rcsid-run oracle:
+
+* **`0x8018B310`** — fill is the single word `0x5C8B0200`. Opcode 0x17 is
+  BGTZL, which requires `rt == 0`; this has `rt = 11`. **spimdisasm already
+  agrees it is not an instruction** — splat emits it as a `.word` carrying its
+  own "invalid instruction" comment — so the tool is contradicting the
+  disassembler it shares a repo with.
+* **`0x8019A990`** — fill is `0000C800 00000000`, i.e. `sll $t9, $zero, 0` and
+  a zero. That one *is* a decodable instruction, so no field check saves it;
+  what condemns it is that splat labelled the pair `func_8019A988` and **there
+  is no `jr $ra` in it**. A compiled function always returns. cc1's nop is
+  always `0x00000000` and it has no reason to shift `$zero` into `$t9`.
+
+## The patch, and its measurements
+
+`notes/patches/find_boundaries_strict_is_code.py` is a standalone re-scan with
+the reserved-field checks added to `is_code()` — REGIMM `rt` restricted to the
+eight legal values, `rt == 0` required for blez/bgtz/blezl/bgtzl, `rs == 0` for
+`lui`, `sa == 0` on the SPECIAL forms that require it, `rs == 0` on the
+shift-by-constant forms, and the COP1 `rs` field restricted to the real
+sub-opcodes. It takes a vram range on the command line and prints the same
+lines the tool does.
+
+Calibrated exactly as the tool was — a hit strictly inside a carved `c` object
+is a false positive, since a carved `c` segment is known to be one TU:
+
+| | false positives | SDK 0x801C4030-0x801D4200 | game 0x80100000-0x801BB6A0 |
+|---|---|---|---|
+| `tools/find_boundaries.py` | **0** | fired 102, matched 96 of 142 (68%) | fired 37, matched 17 of 39 (44%) |
+| with the strict validator | **0** | fired 102, matched 96 of 142 (68%) | fired 36, matched 18 of 39 (46%) |
+
+So it is a strict improvement: precision is unchanged at 100%, recall rises,
+and it fires *fewer* times — it adds two real boundaries in the game region and
+drops four hits that fall inside RSP microcode data blobs
+(`0x801BD670`, `0x801BD690`, `0x801BDCC0`, `0x801BDCE0`, which come in two
+pairs 0x20 apart carrying identical debris, the signature of a data table
+rather than of two object seams).
+
+**Caveat, stated because it matters:** the game-region recall numbers include
+this session's own fourteen `main1f` declarations, so that part of the
+measurement is not independent of the carve it came from. The independent
+results are the zero false positives and the unchanged SDK-region recall.
+
+Not applied: `tools/` is off limits to this agent. Dry-run clean, both scanners
+run over the whole ROM, no exceptions raised.
+
+## A second check that costs nothing: fill has no `jr $ra`
+
+Whatever happens to `is_code()`, the cheapest way to tell "splat called this a
+function" from "this really is a function" is to ask whether the label's body
+contains `0x03E00008` anywhere. Over `main1f`'s 437 labels the test names
+exactly the object seams and the microcode, with no false positives among the
+real CPU functions. Five fill blobs in `main1f` had been labelled `func_*` by
+splat and every one of them fails it: `func_8019A988`, `func_801A8E28`,
+`func_801AE508`, `func_801BB704`, and (as a `dlabel`) `D_8018B30C`.
+
+## And a warning the other way
+
+`0x801BC710` upward is **RSP vector code**, not CPU code. `03E00008` occurs in
+RSP data and microcode by coincidence, so every candidate the tool reports
+inside `main1f2` should be treated as unproven until someone establishes that
+the surrounding words are CPU instructions at all. Nine of the remaining
+candidates in the current snapshot are in that region.
