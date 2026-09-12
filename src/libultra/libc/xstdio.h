@@ -86,6 +86,7 @@ typedef struct {
 #define _FNO 0x08
 #define _FZE 0x10
 
+extern void _Putfld(_Pfd *px, va_list *pap, char code, char *p);
 extern void _Litob(_Pfd *px, char code);
 extern void _Ldtob(_Pfd *px, char code);
 
