@@ -75,11 +75,18 @@ typedef struct UnkD8 {
 typedef struct SpanR {
     /* 0x00 */ u8  pad00[0x2];
     /* 0x02 */ s16 unk02;
-    /* 0x04 */ u8  pad04[0x8];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ u8  pad08[0x4];
     /* 0x0C */ f32 len;
     /* 0x10 */ u8  pad10[0x3C];
     /* 0x4C */ f32 start;
 } SpanR;
+
+typedef struct Vec3 {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} Vec3;
 
 /* The object this file is mostly about, 0x300 bytes.  Name and size from
  * src/code_80182090.c, which declares "extern Unk300 D_802996E8[]" and
@@ -98,11 +105,16 @@ typedef struct Unk300 {
     /* 0x000 */ u8  pad000[0x28];
     /* 0x028 */ s32 flags;
     /* 0x02C */ u8  pad02C[0x8];
-    /* 0x034 */ u8  unk034[0x24];
+    /* 0x034 */ Vec3 unk034;
+    /* 0x040 */ u8  pad040[0x18];
     /* 0x058 */ f32 unk058;
     /* 0x05C */ f32 unk05C;
     /* 0x060 */ f32 unk060;
-    /* 0x064 */ u8  pad064[0x48];
+    /* 0x064 */ u8  pad064[0x18];
+    /* 0x07C */ f32 unk07C;
+    /* 0x080 */ u8  pad080[0x8];
+    /* 0x088 */ f32 unk088;
+    /* 0x08C */ u8  pad08C[0x20];
     /* 0x0AC */ f32 unkAC;
     /* 0x0B0 */ f32 unkB0;
     /* 0x0B4 */ f32 unkB4;
@@ -142,12 +154,30 @@ extern s8 D_801E7531;
  * literals once the run is carved.  D_8010AEF8 is 8-aligned so it needed no
  * new symbol; the double at 0x8010A924 that func_8019BF64 uses is 4 mod 8 and
  * has no splat label, which is why that function is not done here. */
+extern f32 D_8010A8CC;
+extern f32 D_8010A8D0;
+extern f32 D_8010A8D4;
 extern f32 D_8010AEF0;
 extern f32 D_8010AEF4;
 extern f64 D_8010AEF8;
 extern f32 D_801EFFC8;
 
-extern void func_80178134(s32 arg0, u8 *arg1, s32 arg2, s32 arg3);
+extern Vec3 D_8029030C;
+
+/* arg1 is the object's own position, not a byte buffer: the ROM passes
+ * &o->unk034, and func_80148EBC -- a Vec3 distance, per src/code_80188F90.c --
+ * is called on that same address here. */
+extern void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
+
+/* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
+ * pooled float constant there (lwc1 D_8010A8D0 / swc1 0x10($sp)).  Callers
+ * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
+ * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
+ * to memory with `sw $0`.  src/code_80182090.c, src/code_80191120.c and
+ * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
+ * call sites pass 0; they should adopt f32. */
+extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern s32  func_80147000(s16 arg0);
 extern void func_8019321C(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
@@ -170,7 +200,40 @@ void func_8019B02C(Unk300 *o, f32 v) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B3DC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B658.s")
+/* A real switch, unlike func_80194CC8's next door.  Four single-valued cases
+ * balance to a root of 6 with {5} on the left and {9,15} on the right, which
+ * is where the ROM's "beq 6 / slti 7 + beqz / beq 5" tree comes from; 9 and
+ * 15 are not contiguous so group_case_nodes leaves them two nodes sharing one
+ * label.  The case bodies come out in source order, so the ROM's layout fixes
+ * the order below as 9/15, then 5, then 6.
+ *
+ * $f20 holds the 0.0f in case 5 because it has to survive two calls, and
+ * case 6 gets $f0 because it has none; $f21 is saved only because gcc saves
+ * callee-saved FP registers in even/odd pairs. */
+void func_8019B658(Unk300 *o) {
+    switch (o->unkDC->unk02) {
+    case 9:
+    case 15:
+        if (func_80148EBC(&o->unk034, &D_8029030C) <= D_8010A8CC) {
+            func_80133998(o, 5, 0, 0, D_8010A8D0);
+        }
+        break;
+    case 5:
+        o->unk058 = o->unk060 = 0.0f;
+        o->unk088 = o->unk07C;
+        if (o->unkDC->unk04 != 0) {
+            if (D_8010A8D4 < func_80148EBC(&o->unk034, &D_8029030C)) {
+                func_80133998(o, 6, 0, 0, 0.0f);
+                func_80133998(o, 15, 1, 1, 0.0f);
+            }
+        }
+        break;
+    case 6:
+        o->unk058 = o->unk060 = 0.0f;
+        o->unk088 = o->unk07C;
+        break;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B7AC.s")
 
@@ -249,7 +312,7 @@ s32 func_801A2944(f32 x, Unk300 *o) {
 void func_801A297C(Unk300 *o) {
     if (o->unkDC->unk02 == 15) {
         if (D_802004E0 % 10 == 0) {
-            func_80178134(0x44, o->unk034, 0x32, 0x80);
+            func_80178134(0x44, &o->unk034, 0x32, 0x80);
         }
     }
 }
@@ -279,7 +342,7 @@ void func_801A40F4(Unk300 *o) {
 void func_801A446C(Unk300 *o) {
     if (D_802004E0 % 20 == o->unkD4->unk02) {
         if (func_80147000(100) < 20) {
-            func_80178134(0xEB, o->unk034, 0x3C, 0x80);
+            func_80178134(0xEB, &o->unk034, 0x3C, 0x80);
         }
     }
 }
