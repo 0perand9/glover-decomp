@@ -815,3 +815,10 @@ D_80101780 = 0x80101780; // type:f32 size:4
 D_80101784 = 0x80101784; // type:f32 size:4
 D_80101788 = 0x80101788; // type:f32 size:4
 D_8010178C = 0x8010178C; // type:f32 size:4
+
+// src/code_8011C7F0.c -- the key-repeat timer byte at 0x801E7599, beside the
+// menu index at 0x801E7598. The ROM reaches it as %lo(D_801E7598 + 1), so
+// splat never made a label, but the two are independent state: func_8011DF60
+// tests the index for equality and counts the timer down. %lo(D_801E7599) and
+// %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
+D_801E7599 = 0x801E7599;

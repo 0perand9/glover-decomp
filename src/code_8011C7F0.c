@@ -203,7 +203,7 @@ void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
 /* Defined further down this same object. */
-__inline void func_8011C810(void);
+void func_8011C810(void);
 void func_8011CD50(s32 arg0);
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
@@ -444,7 +444,7 @@ s32  func_8014D5E0(void);
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
  * is args 2-5, which the two call sites show directly -- one passes
  * FF/FF/9B/FF and the other FF/FF/FF/FF. */
-void func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
+s32  func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
                    s32 arg8, void *text, s32 arg10);
 
 typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
@@ -475,7 +475,7 @@ extern s32   D_801E65C0;
 extern s32   D_801E65C4;
 extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
 extern f32   D_801E762C;
-extern u8   *D_8028FAC8;
+extern void *D_8028FAC8;
 extern f32   D_8028FB24;
 extern u8    D_8029030C[]; /* u8[] in src/code_801AE510.c */
 
@@ -533,6 +533,36 @@ extern s32   D_80290198;
 extern u8    D_801EC7D2;
 
 void func_80141874(void);
+
+/* The controller table, 0x190 per port -- the same stride as D_801FAAC6
+ * above, which is this table reached through a different member. Two symbols
+ * at two offsets into one object; %lo makes them indistinguishable, so
+ * neither spelling is a claim about where the record starts. */
+typedef struct Pad190 {
+    /* 0x000 */ s16 stick;
+    /* 0x002 */ u8  pad02[0x18E];
+} Pad190; /* 0x190 */
+
+extern Pad190 D_801FAA92[];
+extern s32  D_801E747C;
+extern s32  D_80201004;   /* s32 in src/code_80145680.c */
+extern s32  D_802004E0;   /* s32 in src/code_80145680.c */
+extern u8   D_801E7598;
+extern u8   D_801E7599;
+extern s32  D_801E7594;
+extern s32  D_801F7D90[];
+extern char *D_801EACE0;
+extern char *D_801EAD20[][3];
+extern s16  D_801E7586;
+
+void func_8011D88C(s32 arg0);
+void func_8012643C(void);
+void func_80145CEC(s32 arg0);
+s32  func_801399EC(s32 arg0);
+/* All three are defined further down this same object. */
+void func_8011F9F4(void);
+void func_8011FB8C(void);
+void func_8011FD80(void);
 
 extern Asset *D_80297900;
 extern Asset *D_80297904;
@@ -719,34 +749,46 @@ void func_8011C7F0(void) {
     func_8011C810();
 }
 
-/* Drains D_8028F350 and re-heads it. Declared `__inline` and NOT static,
- * which emits both copies: this out-of-line one, which func_8011C7F0 calls,
- * and an open-coded copy at the tail of func_8011CAF8. That is not a
- * stylistic choice -- it is the only thing that reproduces func_8011CAF8, and
- * two independent effects show it:
+/* Drains D_8028F350 and re-heads it. Two copies of this loop exist in the
+ * ROM and they are NOT the same code, which is what forces the shape here:
+ * this one is reached by `jal` and shares one address register for the head
+ * load and the sentinel (three words), while the copy at the tail of
+ * func_8011CAF8 is open-coded, keeps the symbolic form for the load and
+ * materialises the sentinel separately (four words), and owns an extra stack
+ * slot. That asymmetry is expand_inline_function: it does not go through
+ * expand_expr's force_reg of a COMPONENT_REF's constant address, and an
+ * inlined body's locals get slots of their own. Writing the loop out inside
+ * func_8011CAF8 scores 76/126; inlining it scores 126/126.
  *
- *   - expand_inline_function does not go through expand_expr's force_reg of a
- *     COMPONENT_REF's constant address, so the inlined copy keeps the
- *     symbolic form and costs FOUR words (`lui`/`lw %lo` for the load plus a
- *     separate `la` for the sentinel) where this copy shares one address
- *     register and costs three.
- *   - the inlined copy's own `n` gets a stack slot of its own rather than
- *     reusing the caller's, which is the extra 8 bytes in func_8011CAF8's
- *     0x40 frame.
- *
- * Writing the loop out inside func_8011CAF8 scores 76/126 and gets both of
- * those wrong; calling it here closes the function at 126/126. This is the
- * same mechanism as func_80189040 in src/code_80188F90.c and func_8014AAB8 in
- * src/code_8014A5C0.c.
+ * So the open-coded copy comes from the `static __inline` helper below, NOT
+ * from declaring this function `__inline`. That was tried and is excluded:
+ * with `__inline` on func_8011C810, cc1 also inlines the two calls in
+ * func_8011DF60's switch arms, where the ROM has real `jal`s, and
+ * func_8011DF60 comes out 0x624 against the ROM's 0x5BC -- 104 bytes and 26
+ * instructions long. A static helper is invisible to those call sites because
+ * nothing else calls it.
  *
  * `next` has to be read before the node is freed, and `n` is this function's
- * only address-taken local: it lands at
- * frame-vars offset 0 (0x10($sp), immediately above the four-word outgoing
- * argument area), which is why its address is rematerialised as
- * `addiu $a0,$sp,0x10` rather than being kept in a callee-saved register --
- * for an object at vars+0 expand_expr's ADDR_EXPR case returns the bare
- * virtual-stack-vars REG and no pseudo is ever allocated. */
-__inline void func_8011C810(void) {
+ * only address-taken local: it lands at frame-vars offset 0 (0x10($sp), just
+ * above the four-word outgoing argument area), which is why its address is
+ * rematerialised as `addiu $a0,$sp,0x10` rather than kept in a callee-saved
+ * register -- for an object at vars+0 expand_expr's ADDR_EXPR case returns
+ * the bare virtual-stack-vars REG and no pseudo is ever allocated. */
+void func_8011C810(void) {
+    ObjC *n;
+    ObjC *next;
+
+    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+        next = n->next;
+        func_80141720(&n);
+    }
+    func_8014A9FC();
+}
+
+/* The inlined twin of func_8011C810 above. It has no address of its own in
+ * the ROM -- it is only ever open-coded, into func_8011CAF8 -- so the name is
+ * descriptive rather than recovered. */
+static __inline void drainSceneList(void) {
     ObjC *n;
     ObjC *next;
 
@@ -853,7 +895,7 @@ void func_8011CAF8(void) {
         func_80141720(&b);
     }
     func_8014A9D8();
-    func_8011C810();
+    drainSceneList();
     func_801456DC();
     func_801627AC(D_8028F8E0);
     func_801627AC(D_8028F9CC);
@@ -879,7 +921,130 @@ void func_8011CCF0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011D88C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011DF60.s")
+/* The title screen's menu. The three-way `switch` is the reason this object
+ * needed its .rodata run: its jump table lives there. Each arm writes out the
+ * whole shared prologue -- cc1's cross-jumping merges the identical tails
+ * itself and produces the ROM's shared labels, which writing the sequence
+ * once after the switch does not.
+ *
+ * `line * spacing` with both as locals is the ROM's own `li 25` / `mult`,
+ * not a folded 25 constant. The two alpha ternaries are spelled in opposite
+ * senses (`== 0 ? 0xFF : 100` and `!= 1 ? 150 : 0xFF`) because ternary arm
+ * placement decides which value lands on the fall-through, and the ROM puts a
+ * different one there each time. */
+void func_8011DF60(void) {
+    s32 i;
+    s32 line = 1;
+    s32 spacing = 25;
+
+    D_801E7530[0].unk00 = 1;
+    if (D_801E747C == 0) {
+        func_80145680(0);
+        D_801E7584[0] = 0;
+        D_80201004 = 0;
+        D_802004E0 = 0;
+        D_801E7598 = 0;
+        D_801E7599 = 0;
+        func_8011FD80();
+        D_8028FAC8 = &D_801ED3C4;
+        func_8011D88C(7);
+        D_801ED400.enable = 0;
+        func_8014D548();
+        for (i = 13; i >= 0; i--) {
+            D_801F7D90[i] = 0;
+        }
+        D_801F7D90[13] = func_801469E4(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
+                                       0.8f, 0.8f, 0, D_801EACE0, 1);
+        D_801E7594 = 999;
+    }
+    if (D_802004E0 >= 26) {
+        func_80155AE4("titlescn");
+    }
+    func_80125040();
+    func_8012643C();
+    if (D_801E7594 != D_801E7598) {
+        D_801E7594 = D_801E7598;
+        for (i = 0; i < 11; i++) {
+            func_80145CEC(D_801F7D90[i]);
+        }
+        D_801F7D90[0] = func_801469E4(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
+                                      (D_801E7598 == 0) ? 0xFF : 100,
+                                      1.0f, 1.0f, 0, D_801EAD20[0][D_801E7586], 1);
+        D_801F7D90[1] = func_801469E4(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
+                                      (D_801E7598 != 1) ? 150 : 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAD20[1][D_801E7586], 1);
+        D_801F7D90[2] = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
+                                      (D_801E7598 == 2) ? 0xFF : 150,
+                                      1.0f, 1.0f, 0, D_801EAD20[2][D_801E7586], 1);
+    }
+    D_801E747C = D_801E747C + 1;
+    if (D_801E7599 == 0) {
+        if (func_801399EC(D_80202218) != 0) {
+            func_8014D4D0();
+            D_801E7599 = 200;
+        }
+    }
+    if (D_801FAA92[D_80202218].stick >= 51) {
+        if (D_801E7599 == 0) {
+            if (D_801E7598 != 0) {
+                D_801E7598 = D_801E7598 - 1;
+                D_801E7599 = 10;
+            }
+        }
+    } else if (D_801FAA92[D_80202218].stick < -50) {
+        if (D_801E7599 == 0) {
+            if (D_801E7598 < 2) {
+                D_801E7598 = D_801E7598 + 1;
+                D_801E7599 = 10;
+            }
+        }
+    } else {
+        D_801E7599 = 0;
+    }
+    if (D_801E7599 != 0) {
+        D_801E7599 = D_801E7599 - 1;
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7599 = 0;
+        D_801E747C = 0;
+        for (i = 0; i < 14; i++) {
+            func_80145CEC(D_801F7D90[i]);
+        }
+        switch (D_801E7598) {
+        case 0:
+            func_8011C810();
+            D_80201004 = 0;
+            D_802004E0 = 0;
+            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+            D_801E753C.cur = 300;
+            func_801C0A2C(1, 1);
+            while (func_801C0B00(1) != 0) {
+            }
+            func_8011CD50(1);
+            func_8011FB8C();
+            func_80155A44("titlescn");
+            func_8011FF40(D_801E7530[0].unk01);
+            break;
+        case 1:
+            func_8011C810();
+            D_80201004 = 0;
+            D_802004E0 = 0;
+            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+            D_801E753C.cur = 300;
+            func_801C0A2C(1, 1);
+            while (func_801C0B00(1) != 0) {
+            }
+            func_8011CD50(1);
+            func_8011F9F4();
+            func_80155A44("titlescn");
+            func_8011FF40(0x2E);
+            break;
+        case 2:
+            D_801E7530[0].unk00 = 2;
+            break;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011E51C.s")
 
