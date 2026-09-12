@@ -88,6 +88,17 @@ typedef struct ALFilter_s {
 #define AL_PLAYING  1
 #define AL_STOPPING 2
 
+/* The ucode save areas the constructors in drvrnew.c allocate, sized by the
+ * alHeapAlloc immediates that build them. ADPCM_STATE is already in <PR/abi.h>;
+ * these three belong beside it.
+ *   RESAMPLE_STATE  alResampleNew's "addiu $v0, $zero, 0x20" at 0x801C8594 and
+ *                   alFxNew's second chorus allocation, 0x20 at 0x801C825C
+ *   POLEF_STATE     alFxNew's "addiu $v0, $zero, 0x8" at 0x801C82D0
+ *   ENVMIX_STATE    alEnvmixerNew's "addiu $v0, $zero, 0x50" at 0x801C842C */
+typedef s16 RESAMPLE_STATE[16];
+typedef s16 POLEF_STATE[4];
+typedef s16 ENVMIX_STATE[40];
+
 /* The RSP's DMEM map, in bytes. Only the addresses this ROM's objects name are
  * listed, each with the instruction it came from:
  *   AL_MAIN_L_OUT / AL_MAIN_R_OUT   alSavePull's aInterleave, 0x04400580
@@ -489,6 +500,7 @@ typedef struct {
 extern void alSaveNew(ALSave *f);
 extern void alLoadNew(ALLoadFilter *f, ALDMANew dma, ALHeap *hp);
 extern s32  alLoadParam(void *filter, s32 paramID, void *param);
+extern void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *hp);
 extern void alResampleNew(ALResampler *r, ALHeap *hp);
 extern s32  alResampleParam(void *filter, s32 paramID, void *param);
 extern void alAuxBusNew(ALAuxBus *m, void *sources, s32 maxSources);

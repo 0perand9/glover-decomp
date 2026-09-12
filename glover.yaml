@@ -863,7 +863,26 @@ segments:
       # 8-byte pad above.
       - [0x0C8DF0, asm, libultra/os/probetlb]
       - [0x0C8EA8, asm, pad_801C7EA8]
-      - [0x0C8EB0, asm, main1f1]
+      # libaudio's drvrnew.c: the constructors for every stage of the synthesis
+      # graph, vram 0x801C7EB0-0x801C86DC (ROM 0xC8EB0-0xC96DC), eight
+      # functions -- _init_lpfilter, alFxNew, alEnvmixerNew, alLoadNew,
+      # alResampleNew, alAuxBusNew, alMainBusNew, alSaveNew, in that order.
+      # The run is unpadded from end to end: all seven internal seams are a
+      # jr $ra delay slot immediately followed by the next function's first
+      # instruction. The upper seam at 0x801C86E0 is PAD-proved (one zero word
+      # at 0x801C86DC over alSaveNew's FILLED "addiu $sp, $sp, 0x18").
+      #
+      # Six of the eight are C. _init_lpfilter and alFxNew keep their pragmas
+      # for one compiler-layer word each -- cc1 lowers the signed 16-bit
+      # "lp->fc >> 1" as lhu/sll 16/sra 17 where the ROM has lh/sra 1 -- see
+      # src/libaudio/drvrnew.c and notes/LIBAUDIO.md.
+      #
+      # Because those two are still assembly, this object's .rodata
+      # (0x8010C440-0x8010C478) and its .data run (0x801F4420-0x801F45B0) are
+      # referenced ONLY from their .s files and stay in the data splat; they
+      # become this file's own when the last two functions do. That is why
+      # there is no `.rodata, libaudio/drvrnew` subsegment here yet.
+      - [0x0C8EB0, c, libaudio/drvrnew]
       - [0xC96DC, asm, pad_801C86DC]
       # libaudio's load.c: the wave loader every physical voice begins with,
       # vram 0x801C86E0-0x801C91E4 (ROM 0xC96E0-0xCA1E4), four functions --

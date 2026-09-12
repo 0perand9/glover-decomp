@@ -88,6 +88,25 @@ typedef struct {
     /* 0x20 */ s32     *params;
 } ALSynConfig;
 
+/* The effect presets fxType selects. alFxNew's jump table jtbl_8010C448 holds
+ * exactly six entries and is indexed by fxType-1, so the live values are 1..6
+ * and everything else -- 0 included -- takes the default arm. Which preset a
+ * value means is read off the parameter table its arm loads:
+ *   1 -> SMALLROOM_PARAMS  (three taps in a 4000-sample line)
+ *   2 -> BIGROOM_PARAMS    (four taps in a 4000-sample line)
+ *   3 -> CHORUS_PARAMS     (one 800-sample tap modulated at 7.6 Hz)
+ *   4 -> FLANGE_PARAMS     (one feedforward-only tap swept at 0.38 Hz)
+ *   5 -> ECHO_PARAMS       (one 8000-sample tap, unmodulated)
+ *   6 -> the client's own c->params
+ *   default -> NULL_PARAMS (ten zero words: no taps, no delay line) */
+#define AL_FX_NONE       0
+#define AL_FX_SMALLROOM  1
+#define AL_FX_BIGROOM    2
+#define AL_FX_CHORUS     3
+#define AL_FX_FLANGE     4
+#define AL_FX_ECHO       5
+#define AL_FX_CUSTOM     6
+
 /* Compression types. alLoadParam narrows the wavetable's type field with
  * "lbu 0x8" at 0x801C8EF4 and dispatches on 0 and 1: value 0 installs
  * alAdpcmPull as the filter's handler (the branch at 0x801C8EF8), value 1

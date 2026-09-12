@@ -356,6 +356,7 @@ build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
 # to the four above; listed as a variable because there are a dozen of them.
 SDK_LIBAUDIO_TUS := \
 	src/libaudio/auxbus.c \
+	src/libaudio/drvrnew.c \
 	src/libaudio/filter.c \
 	src/libaudio/heapalloc.c \
 	src/libaudio/heapinit.c \

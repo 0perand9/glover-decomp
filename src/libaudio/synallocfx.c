@@ -40,8 +40,6 @@
  */
 #include "synthInternals.h"
 
-extern void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *hp);
-
 ALFx *alSynAllocFX(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp)
 {
     alFxNew(&s->auxBus[bus].fx[0], c, hp);
