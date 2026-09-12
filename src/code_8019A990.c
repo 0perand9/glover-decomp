@@ -41,15 +41,89 @@
 
 #include "common.h"
 
-typedef struct ObjT {
-    /* 0x00 */ u8 unk00[0x28];
-    /* 0x28 */ s32 flags;
-    /* 0x2C */ u8 unk2C[0x80];
-    /* 0xAC */ f32 unkAC;
-    /* 0xB0 */ f32 unkB0;
-    /* 0xB4 */ f32 unkB4;
-    /* 0xB8 */ f32 unkB8;
-} ObjT;
+/* The five sub-objects this file's functions reach through Unk300's pointer
+ * block at 0xCC..0xDC.  Only the fields that are touched are recovered, and
+ * whether some of these are really one type seen through different slots is
+ * NOT established -- UnkD0 is 0x50 bytes (src/code_80191120.c's func_80195CD4
+ * sets unkD0 = &D_801ED8F0[i] and the ROM's index math is i*0x50) and SpanR
+ * fits inside 0x50 too, but nothing yet forces them together, and UnkD4 reads
+ * offset 2 with "lb" where SpanR reads it with "lh". */
+typedef struct UnkCC {
+    /* 0x00 */ u8  pad00[0x8];
+    /* 0x08 */ f32 unk08;
+} UnkCC;
+
+typedef struct UnkD0 {
+    /* 0x00 */ u8  pad00[0x48];
+    /* 0x48 */ f32 unk48;
+    /* 0x4C */ u8  pad4C[0x4];
+} UnkD0;
+
+typedef struct UnkD4 {
+    /* 0x00 */ u8  pad00[0x2];
+    /* 0x02 */ s8  unk02;
+    /* 0x03 */ u8  pad03[0x2D];
+    /* 0x30 */ s16 unk30;
+} UnkD4;
+
+typedef struct UnkD8 {
+    /* 0x00 */ u8  pad00[0x70];
+    /* 0x70 */ f32 unk70;
+    /* 0x74 */ f32 unk74;
+} UnkD8;
+
+typedef struct SpanR {
+    /* 0x00 */ u8  pad00[0x2];
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ u8  pad04[0x8];
+    /* 0x0C */ f32 len;
+    /* 0x10 */ u8  pad10[0x3C];
+    /* 0x4C */ f32 start;
+} SpanR;
+
+/* The object this file is mostly about, 0x300 bytes.  Name and size from
+ * src/code_80182090.c, which declares "extern Unk300 D_802996E8[]" and
+ * "func_80197794(Unk300 *, s32, s32)".
+ *
+ * This replaces three overlapping partial views that were carried separately
+ * (ObjT, ObjR, and src/code_80197360.c's ObjK).  They are one type, and the
+ * chain that shows it is: func_801A28AC below passes &D_802996E8[i] to
+ * func_8019321C, which writes 0x250/0x254/0x255/0x258; func_80198C20 in
+ * code_80197360 passes ONE pointer to func_801A297C, func_801A40F4 and
+ * func_801A446C while itself touching 0x248/0x24A/0x258/0x278/0xDC; and
+ * code_80197360's already-matching func_801982F0 writes the same
+ * 0x250/0x254/0x255/0x258 block.  So the 0x24x/0x25x state block and the
+ * 0xCC..0xDC pointer block belong to the same object. */
+typedef struct Unk300 {
+    /* 0x000 */ u8  pad000[0x28];
+    /* 0x028 */ s32 flags;
+    /* 0x02C */ u8  pad02C[0x8];
+    /* 0x034 */ u8  unk034[0x24];
+    /* 0x058 */ f32 unk058;
+    /* 0x05C */ f32 unk05C;
+    /* 0x060 */ f32 unk060;
+    /* 0x064 */ u8  pad064[0x48];
+    /* 0x0AC */ f32 unkAC;
+    /* 0x0B0 */ f32 unkB0;
+    /* 0x0B4 */ f32 unkB4;
+    /* 0x0B8 */ f32 unkB8;
+    /* 0x0BC */ f32 unkBC;
+    /* 0x0C0 */ f32 unkC0;
+    /* 0x0C4 */ f32 unkC4;
+    /* 0x0C8 */ u8  pad0C8[0x4];
+    /* 0x0CC */ UnkCC *unkCC;
+    /* 0x0D0 */ UnkD0 *unkD0;
+    /* 0x0D4 */ UnkD4 *unkD4;
+    /* 0x0D8 */ UnkD8 *unkD8;
+    /* 0x0DC */ SpanR *unkDC;
+    /* 0x0E0 */ u8  pad0E0[0x178];
+    /* 0x258 */ s32 unk258;
+    /* 0x25C */ u8  pad25C[0x1E];
+    /* 0x27A */ s16 unk27A;
+    /* 0x27C */ u8  pad27C[0x84];
+} Unk300;
+
+extern Unk300 D_802996E8[];
 
 /* 1.0f, and it is this object's own compiler pool entry -- 0x8010A8A0 is
  * inside rcsid run 43, which is this TU's run (see notes/MAIN1F_CARVE.md).
@@ -60,23 +134,27 @@ typedef struct ObjT {
 extern f32 D_8010A8A0;
 extern s32 D_802004E0;
 
-typedef struct SpanR {
-    /* 0x00 */ u8 unk00[0xC];
-    /* 0x0C */ f32 len;
-    /* 0x10 */ u8 unk10[0x3C];
-    /* 0x4C */ f32 start;
-} SpanR;
-
-typedef struct ObjR {
-    /* 0x00 */ u8 unk00[0xDC];
-    /* 0xDC */ SpanR *unkDC;
-} ObjR;
-
 extern s8 D_801E7531;
+
+/* Pool literals of this object's own rcsid run 43 (ROM 0xB830..0xC0E0), which
+ * notes/MAIN1F_CARVE.md records but deliberately does not carve as a .rodata
+ * subsegment.  Same interim convention as D_8010A8A0 above: extern now, plain
+ * literals once the run is carved.  D_8010AEF8 is 8-aligned so it needed no
+ * new symbol; the double at 0x8010A924 that func_8019BF64 uses is 4 mod 8 and
+ * has no splat label, which is why that function is not done here. */
+extern f32 D_8010AEF0;
+extern f32 D_8010AEF4;
+extern f64 D_8010AEF8;
+extern f32 D_801EFFC8;
+
+extern void func_80178134(s32 arg0, u8 *arg1, s32 arg2, s32 arg3);
+extern s32  func_80147000(s16 arg0);
+extern void func_8019321C(Unk300 *o);
+extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019A990.s")
 
-void func_8019B02C(ObjT *o, f32 v) {
+void func_8019B02C(Unk300 *o, f32 v) {
     o->unkAC = 0.0f;
     o->unkB4 = 0.0f;
     o->unkB0 = D_8010A8A0;
@@ -134,11 +212,26 @@ void func_8019B02C(ObjT *o, f32 v) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A21B8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A28AC.s")
+/* Two givs, and they are what the source shape has to produce: the field
+ * accesses go through the symbol indexed by i*0x300 ($s0), while &arr[i] gets
+ * its own walking pointer ($s1).  That is the array-form/pointer-form split in
+ * tools/MATCHING_GUIDE.md -- writing D_802996E8[i] for the fields and taking
+ * &D_802996E8[i] for the calls gives exactly the ROM's pair. */
+void func_801A28AC(void) {
+    s32 i;
+
+    for (i = 1; i < 3; i++) {
+        if (D_802996E8[i].unk258 == 0) {
+            func_8019321C(&D_802996E8[i]);
+            func_80197794(&D_802996E8[i], 2, 1);
+            D_802996E8[i].unk27A = 300;
+        }
+    }
+}
 
 /* "does [x, x + len) contain start". The ROM's single nop after each FP
  * compare is the game assembler's hazard rule, not something the C controls. */
-s32 func_801A2944(f32 x, ObjR *o) {
+s32 func_801A2944(f32 x, Unk300 *o) {
     SpanR *s = o->unkDC;
 
     if ((x <= s->start) && (s->start < (x + s->len))) {
@@ -147,15 +240,49 @@ s32 func_801A2944(f32 x, ObjR *o) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A297C.s")
+/* "D_802004E0 % 10 == 0" and not "== D_802004E0 / 10 * 10": the ROM's
+ * "bne $a0, $v0" with no subtract is combine folding "(x - y) == 0" into
+ * "x == y", which is what the remainder spelling gives.  The sibling
+ * func_801A446C below keeps its "subu" because the remainder is compared
+ * against something other than zero -- the two together are what fix the
+ * spelling. */
+void func_801A297C(Unk300 *o) {
+    if (o->unkDC->unk02 == 15) {
+        if (D_802004E0 % 10 == 0) {
+            func_80178134(0x44, o->unk034, 0x32, 0x80);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A29F0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A40F4.s")
+/* Both chained assignments are ordered by the ROM's store order, which is
+ * source order reversed: cc1 evaluates a chain right to left, so the emitted
+ * sequence 0x74,0x70 comes from "unk70 = unk74 = v" and 0xBC,0xC4,0xC0 from
+ * "unkC0 = unkC4 = unkBC = v".  Writing either chain the other way round
+ * swaps the stores (measured). */
+void func_801A40F4(Unk300 *o) {
+    if (o->unkD4->unk30 != 0) {
+        o->unkD4->unk30 = o->unkD4->unk30 - 1;
+    }
+    if (D_802004E0 == 1) {
+        o->unkD8->unk70 = o->unkD8->unk74 = o->unkD0->unk48 / D_8010AEF0;
+        o->unkDC->start = D_8010AEF4;
+    }
+    o->unkC0 = o->unkC4 = o->unkBC =
+        o->unkD8->unk70 / o->unkD0->unk48 * D_801EFFC8;
+    o->unkCC->unk08 = o->unkD8->unk70 * D_8010AEF8;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A41B4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A446C.s")
+void func_801A446C(Unk300 *o) {
+    if (D_802004E0 % 20 == o->unkD4->unk02) {
+        if (func_80147000(100) < 20) {
+            func_80178134(0xEB, o->unk034, 0x3C, 0x80);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A44F8.s")
 
