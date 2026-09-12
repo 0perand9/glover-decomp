@@ -123,7 +123,9 @@ typedef struct SaveSlot {
     /* 0x0C */ s32 unk0C;
     /* 0x10 */ u8  unk10;
     /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  pad12[10];
+    /* 0x12 */ u8  pad12[1];
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ u8  pad14[8];
 } SaveSlot; /* 0x1C */
 
 extern SaveSlot D_801EAA44[];
@@ -181,6 +183,62 @@ typedef struct GfxA {
 } GfxA;
 
 extern GfxA *D_8028D8B0;
+
+/* The loaded-asset handle src/code_80145680.c recovered as
+ * `struct Asset { u8 pad[0x1C]; s32 unk1C; }`. Same size and same unk1C; two
+ * halfwords this object reads with `lhu` are named inside what that file left
+ * as padding. */
+typedef struct Asset {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E;
+    /* 0x10 */ u8  pad10[0xC];
+    /* 0x1C */ u8 *unk1C;
+} Asset; /* 0x20 */
+
+/* A subset of the Plat layout src/code_80182090.c recovered, at its offsets:
+ * unk14 and the three floats at 0xB4 are that file's own names, and 0xA6 is
+ * named inside its padA2[6]. */
+typedef struct Plat {
+    /* 0x000 */ u8  pad00[0x14];
+    /* 0x014 */ s32 unk14;
+    /* 0x018 */ u8  pad18[0x8E];
+    /* 0x0A6 */ s16 unkA6;
+    /* 0x0A8 */ u8  padA8[0xC];
+    /* 0x0B4 */ f32 unkB4[3];
+    /* 0x0C0 */ u8  padC0[0xC8];
+} Plat; /* 0x188 */
+
+extern Asset *D_80297900;
+extern Asset *D_80297904;
+extern Asset *D_802988BC;
+extern s16 D_801EC7DA;
+extern u8  D_8025D578[];
+extern u8  D_802902D8[];
+extern u8  D_8029F978[];
+
+void func_801758D0(s32 arg0);
+void func_801AE510(void);
+void func_80162BE0(void);
+void func_80139D70(s32 arg0);
+void func_8015C924(u8 *arg0);
+void func_80182090(s32 arg0);
+void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void func_801A7360(void);
+s32  func_80139CA0(char *name);
+void func_8014FCF8(void *out, s32 key, s32 verbose);
+void func_80181A40(u8 *buf, u32 count, u32 stride);
+
+/* The parameter is s32 here, and that is forced rather than chosen.
+ * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but
+ * func_8011C8F4 passes an ordinary int loop counter with a bare
+ * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
+ * `sll 16 / sra 16` and the function comes out one instruction long (129/129
+ * with s32, 51/129 with s16). The sibling is not contradicted: both of its
+ * call sites pass a value loaded out of s16 storage, which emits the same
+ * `lh` into $a0 whichever width the prototype has, so its own bytes do not
+ * prove s16. */
+Plat *func_8017DBA0(s32 arg0);
 
 /* The six-entry high-score table. The layout comes from the DATA, not from
  * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
@@ -286,7 +344,47 @@ void func_8011C810(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C870.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011C8F4.s")
+/* Per-level setup. The first function in this object to need the .rodata run:
+ * it owns four strings and the -5000.0f in the pool, and could not have been
+ * written while the run sat in main_rdata.
+ *
+ * `p->unkB4[1]` is 0xB8, inside the three floats src/code_80182090.c already
+ * recovered at 0xB4 -- no new member is needed for it. The shared
+ * `addiu $a1,$zero,0x2A` in the `beq`'s delay slot is reorg hoisting the
+ * argument both calls to func_80133998 need; it is not a source-level
+ * hoist. */
+void func_8011C8F4(s32 level) {
+    s32 i;
+    Plat *p;
+
+    func_801758D0(1);
+    func_801AE510();
+    func_80162BE0();
+    func_80139D70(sprintf(D_8025D578, "IMP:level:%d\n", level));
+    func_8015C924(D_802902D8);
+    func_8015C924(D_8029F978);
+    D_801EC7DA = 1000;
+    func_80182090(level);
+    if (level == 8) {
+        for (i = D_801EAA44[D_801EAB24].unk13 + 1; i < 8; i++) {
+            p = func_8017DBA0(i);
+            p->unkA6 = 0;
+            p->unkB4[1] = -5000.0f;
+            p->unk14 &= 0xFFFDFFFF;
+        }
+    }
+    if (D_801E7531 != 0x28) {
+        func_80133998(D_802902D8, 0x2A, 1, 0, 0);
+    }
+    func_80133998(D_8029F978, 0x2A, 1, 0, 0);
+    func_801A7360();
+    func_8014FCF8(&D_80297900, func_80139CA0("restart.bmp"), 0);
+    for (i = 0; i < 50; i++) {
+        func_80181A40(D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+    }
+    func_8014FCF8(&D_80297904, func_80139CA0("bubble.bmp"), 0);
+    func_8014FCF8(&D_802988BC, func_80139CA0("lightning.bmp"), 0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CAF8.s")
 
