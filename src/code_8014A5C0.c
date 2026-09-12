@@ -216,23 +216,40 @@ typedef struct Sub {
 
 /* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
  * arrays -- they are unk88/unk8A of this struct, which splat named after the
- * nearest label. */
+ * nearest label.
+ *
+ * The first 0x74 bytes are an ObjB: func_8014E9F4 hands a Slot * to
+ * func_8014A5C0 and to the inlined func_8014AB20 through an (ObjB *) cast, so
+ * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
+ * at unk74..unk8F. */
 typedef struct Slot {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
+    /* 0x00 */ struct Slot *unk00;
+    /* 0x04 */ struct Slot *unk04;
+    /* 0x08 */ Src *unk08;
+    /* 0x0C */ f32 unk0C;      /* screen x / y */
+    /* 0x10 */ f32 unk10;
     /* 0x14 */ s16 unk14;
     /* 0x16 */ s16 unk16;
     /* 0x18 */ s32 unk18;
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ u8  unk20[3];
     /* 0x23 */ u8  unk23;
-    /* 0x24 */ u8  unk24[0x64];
-    /* 0x88 */ s16 unk88;
-    /* 0x8A */ s16 unk8A;
-    /* 0x8C */ s32 unk8C;
+    /* 0x24 */ u8  unk24[0x48];
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ u8  pad70[4];
+    /* 0x74 */ f32 unk74;      /* per-frame x / y velocity */
+    /* 0x78 */ f32 unk78;
+    /* 0x7C */ u8  pad7C[4];
+    /* 0x80 */ s16 unk80;
+    /* 0x82 */ s16 unk82;
+    /* 0x84 */ s16 unk84;
+    /* 0x86 */ s16 unk86;
+    /* 0x88 */ s16 unk88;      /* in use */
+    /* 0x8A */ s16 unk8A;      /* frames to live */
+    /* 0x8C */ u8  unk8C;
+    /* 0x8D */ u8  unk8D;      /* behaviour flags */
+    /* 0x8E */ u8  unk8E;
+    /* 0x8F */ u8  unk8F;
 } Slot; /* 0x90 */
 
 typedef struct WidgetSub {
@@ -350,7 +367,7 @@ extern s16 D_8020227C;
 extern f32 D_8028F914;
 extern f32 D_8028F918;
 extern f32 D_8028F91C;
-extern f32 D_8028F958;
+extern f32 D_8028F958[];
 extern f32 D_8028FA00;
 extern f32 D_8028FA04;
 extern f32 D_8028FA08;
@@ -377,12 +394,17 @@ extern char D_80106574[];
 extern char D_80106580[];
 extern char D_80106588[];
 
-extern u8 D_8028D8CC[];
-extern u8 D_80289394[];
-extern u8 D_8028D7D8[];
-extern u8 D_8028D8D0[];
-extern u8 D_8028D8D4[];
-extern u8 D_8028F3C8[];
+/* The six texture-bank handles. They are Src * variables, not byte arrays:
+ * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
+ * variable's value) and func_8014ED9C compares against two of them, while
+ * func_8014E760 hands their ADDRESSES to func_8014FCF8, which is the loader
+ * that fills them in. */
+extern Src *D_8028D8CC;
+extern Src *D_80289394;
+extern Src *D_8028D7D8;
+extern Src *D_8028D8D0;
+extern Src *D_8028D8D4;
+extern Src *D_8028F3C8;
 /* D_8028DCF8 is D_8028DCD0 + 0x28; kept under its own name because that is the
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
@@ -1099,7 +1121,7 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            func_801490AC(&spA0, &spA0, D_8028F958);
+            func_801490AC(&spA0, &spA0, D_8028F958[0]);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -1272,12 +1294,12 @@ void func_8014E760(void) {
         p->unk00 = 0;
     }
 
-    func_8014FCF8(D_8028D8CC, func_80139CA0(D_80106548), 0);
-    func_8014FCF8(D_80289394, func_80139CA0(D_80106554), 0);
-    func_8014FCF8(D_8028D7D8, func_80139CA0(D_80106564), 0);
-    func_8014FCF8(D_8028D8D0, func_80139CA0(D_80106574), 0);
-    func_8014FCF8(D_8028D8D4, func_80139CA0(D_80106580), 0);
-    func_8014FCF8(D_8028F3C8, func_80139CA0(D_80106588), 0);
+    func_8014FCF8(&D_8028D8CC, func_80139CA0(D_80106548), 0);
+    func_8014FCF8(&D_80289394, func_80139CA0(D_80106554), 0);
+    func_8014FCF8(&D_8028D7D8, func_80139CA0(D_80106564), 0);
+    func_8014FCF8(&D_8028D8D0, func_80139CA0(D_80106574), 0);
+    func_8014FCF8(&D_8028D8D4, func_80139CA0(D_80106580), 0);
+    func_8014FCF8(&D_8028F3C8, func_80139CA0(D_80106588), 0);
 }
 
 /* Spreads `count` debris sprites evenly around a circle, one call to
