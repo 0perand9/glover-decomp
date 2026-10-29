@@ -9,11 +9,11 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**18.70% of code decompiled to C**, byte-for-byte identical to the original ROM.
+**18.81% of code decompiled to C**, byte-for-byte identical to the original ROM.
 
 ```
-decompiled (C)    187,932 B   18.70%
-remaining (asm)   817,316 B   81.30%
+decompiled (C)    189,064 B   18.81%
+remaining (asm)   816,184 B   81.19%
 code total      1,005,248 B
                                     (+ 7,383,360 B of raw assets, excluded below)
 ```
@@ -22,9 +22,9 @@ code total      1,005,248 B
 |---|---|
 | source files | 158 |
 | of those, complete (no assembly left) | 102 |
-| functions still in assembly | 505 |
+| functions still in assembly | 504 |
 | object boundaries proved | 138 |
-| preserved near-miss candidates | 59 |
+| preserved near-miss candidates | 58 |
 
 Run `make progress` for live numbers.
 

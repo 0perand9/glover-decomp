@@ -67,6 +67,9 @@
  */
 #include "common.h"
 
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
 typedef struct Tile Tile;
 
 /* Fog, Sprite, ObjB, ObjC and ListC are the layouts src/code_801425D0.c and
@@ -653,11 +656,16 @@ extern f32    D_801F841C;
 extern Vec4f  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
 extern f32    D_801F1A6C;
 extern s32    D_801E7470;   /* s32 in src/code_80139D70.c */
+extern s16    D_801E7468;   /* the summary screen's tick counter */
+extern s16    D_801E7618;
 extern s16    D_802902FE;   /* s16 in src/code_80139D70.c */
 extern s16    D_80299960;
 extern u8     D_801E764C;
+extern f32    D_801F83E0;   /* the summary screen's fade distance */
 extern char  *D_801EAB54[];
 extern char  *D_801EAB60[];
+extern char  *D_801EAB78[];
+extern char  *D_801EAB84[];
 
 void   func_8010F94C(void);
 void   func_8012AD30(s32 arg0);
@@ -676,11 +684,28 @@ extern s32  D_801F7D90[];
 extern char *D_801EACE0;
 extern char *D_801EAD20[][3];
 extern s16  D_801E7586;
+/* The summary screen's format string. One copy, pooled by func_8011EAB8, the
+ * first function in text order that uses it (it still ships as assembly and
+ * carries the bytes as a function_owner unit); C-ified later functions reach
+ * it by reference exactly as the ROM's lui/addiu pair does here. A string
+ * literal here would make cc1 emit a SECOND copy into this object's rodata. */
+extern char D_801010E8[];
 
 void func_8011D88C(s32 arg0);
 void func_8012643C(void);
 void func_80145CEC(s32 arg0);
 s32  func_801399EC(s32 arg0);
+/* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
+ * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
+ * emit. src/code_8014A5C0.c carried it as u16 -- the callee's own bytes do
+ * not discriminate (an `sb` either way) -- and is corrected to s16 with
+ * this landing; 0x801312D8 in func_801308A4 is the second contradicting
+ * call site. func_8012A77C is defined further down this same object. */
+void func_8012A77C(s32 score);
+void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
+void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void func_8014ED2C(void);
+void func_80132648(void);
 /* All three are defined further down this same object. */
 void func_8011F9F4(void);
 void func_8011FB8C(void);
@@ -1502,7 +1527,83 @@ void func_80122F9C(void) {
     D_8028D80E = v;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801230A8.s")
+/* The end-of-run summary screen. Its tick counter runs to 2 and that is when
+ * the level-end handlers run; from 21 the fade-in begins (the d/4 ramp,
+ * clamped to [-50,50] and to a floor of 1.0f), the banner row is drawn once,
+ * and at 26 the slot boxes are laid out 32px apart from func_80147000's
+ * origin. The "%s %d" row is assembled into a stack buffer with sprintf and
+ * drawn twice, left and right, both scaled 0.9f except in mode 0. */
+void func_801230A8(void) {
+    char buf[64];
+    s32 i;
+    s32 n;
+    s32 mask;
+    s16 *mode;
+    f32 d;
+    f32 scale;
+
+    n = 0;
+    if (++D_801E7468 == 2) {
+        D_801F83E0 = 320.0f;
+        func_801335A8(0);
+        func_8012A77C(D_80290188[0]);
+    }
+    if ((D_801E7468 >= 20 && D_801E7618 == 0 && D_801FAA92[D_80202218].unk34 != 0) ||
+        D_801E7468 == 200) {
+        D_801E7618 = 200;
+        func_8014D4D0();
+    }
+    func_8014ED2C();
+    if (D_801E7468 >= 21) {
+        if (D_801E7468 >= 41) {
+            d = -D_801F83E0 / 4.0f;
+            D_801F83E0 = D_801F83E0 + MIN(MAX(-50.0f, d), 50.0f);
+        }
+        if (D_801F83E0 < 1.0f) {
+            D_801F83E0 = 1.0f;
+        }
+        if (D_801E7468 == 21) {
+            func_8014D61C(0xFF, 0xFF, 0, 0xFF, -30);
+        }
+        if (D_801E7468 == 26) {
+            for (i = 0; i < 10; i++) {
+                func_8014E8B4(8 + i * 32 + func_80147000(8), 30, 4, 6);
+            }
+        }
+        func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+                      D_801EAB78[D_801E7586], 1);
+    }
+    for (i = 0; i < 6; i++) {
+        mask = 1 << (i * 5 + 4);
+        if ((D_801EAA44[D_801EAB24].unk04 & mask) == 0) {
+            n++;
+        }
+    }
+    if (n != 0) {
+        mode = &D_801E7586;
+        sprintf(buf, D_801010E8, D_801EAB84[*mode], n);
+        scale = 0.9f;
+        if (*mode == 0) {
+            scale = 1.0f;
+        }
+        func_801469E4((s16)(D_801F83E0 + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
+                      scale, scale, 1, buf, 1);
+        func_801469E4((s16)(160.0f - D_801F83E0), 120, 0xFF, 0xFF, 0xFF, 0xFF,
+                      scale, scale, 1, D_801EAB84[*mode + 3], 1);
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E7618 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C.cur = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        func_8011CAF8();
+        D_801E747C = 0;
+        func_80132648();
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80123514.s")
 

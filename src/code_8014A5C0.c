@@ -1254,7 +1254,12 @@ s32 func_8014D60C(void) {
     return *(s32 *)&D_801E7530[0].unk0C == 0;
 }
 
-void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, u16 arg4) {
+/* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (func_801230A8)
+ * and at 0x801312D8 (func_801308A4, still assembly) pass -30/-20 and reach the
+ * callee as `addiu $v0,$zero,-0x1E`/`-0x14`, which only a signed declaration
+ * emits. This function's own bytes do not prove either width (an `sb` stores
+ * the low half either way). */
+void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4) {
     func_8012A738(arg0, arg1, arg2);
     D_801E7530[0].unk0C = arg3;
     D_801E7530[0].unk10 = arg4;
