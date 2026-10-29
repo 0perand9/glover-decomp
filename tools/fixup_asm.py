@@ -275,10 +275,26 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             continue
         # Walk forward to the branch that reads the condition flag, counting
         # the byte-carrying instructions already in between.
+        # A LABEL is skipped along with the directives and comments. It carries
+        # no bytes, and the period assembler scanned its input linearly, so a
+        # branch target sitting between the compare and the branch cannot have
+        # changed its decision. Counting the label as an instruction left the
+        # gap at 1 and suppressed the nop, which is one word short: measured on
+        # func_8011AB30, where cc1 emits `c.lt.d / $L94: / .set noreorder /
+        # bc1fl` and the ROM has a nop at 0x8011AF50 with the branch from
+        # 0x8011AF28 targeting it. Pass 1b below already skipped labels; this
+        # is the same omission fixed in the pass that motivated the rule.
+        # CAVEAT, because "make verify" cannot validate this one: the fix fires
+        # at ZERO sites in the current build (counted over all 158 generated
+        # .raw.s files), so the byte-exact build proves it SAFE and not
+        # CORRECT. The evidence that it is correct is the ROM itself at
+        # 0x8011AF50, plus pass 1's own ROM-wide count -- 2025 FP compares
+        # followed by a nop, none back-to-back. It starts being exercised the
+        # moment notes/nearmiss/func_8011AB30_730of1027.c lands.
         j = i + 1
         gap = 0
         while j < len(lines):
-            if SKIPPABLE.match(lines[j]):
+            if SKIPPABLE.match(lines[j]) or LABEL.match(lines[j]):
                 j += 1
                 continue
             if FPBR.match(lines[j]) or FPCMP.match(lines[j]):

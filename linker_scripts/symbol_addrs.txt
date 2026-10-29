@@ -935,3 +935,21 @@ D_801E7599 = 0x801E7599;
 // naming it moves no byte; the 0x24-byte record then runs to 0x8029793C,
 // which is exactly the next label splat already emits.
 D_80297918 = 0x80297918;
+
+// code_8011AB30 owns ROM 0x1C30..0x1DC0 of .rodata (run 8). Two string
+// literals in that block are left behind by spimdisasm's migration -- 
+// "atbonus" because func_8011BDE0 references it twice (once for
+// func_80155A44, once for func_80155AE4), "Plat" because a function gets at
+// most one migrated string. Naming the owner puts both back inside
+// func_8011BDE0's own chunk, where the ROM has them, instead of after it.
+D_80100D40 = 0x80100D40; // function_owner:func_8011BDE0
+D_80100D54 = 0x80100D54; // function_owner:func_8011BDE0
+// The "$Revision:" pair at the head of run 8. Nothing references it, so
+// migration cannot place it; it has to be a standalone unit leading
+// src/code_8011AB30.c or every literal in the run lands 0x24 bytes early.
+D_80100C30 = 0x80100C30; // force_not_migration:True
+// The pooled double at 0x80100D5C -- func_8011BDE0's 0.6, which sits 4 mod 8.
+// spimdisasm types the 8-aligned word at 0x80100D58 as an f64 and swallows the
+// real double's high word, so neither word gets emitted and the link fails on
+// an undefined D_80100D58. Typing the pair as two words makes it emit them.
+D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0

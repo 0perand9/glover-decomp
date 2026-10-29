@@ -341,6 +341,14 @@ build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # left empty, and gas -O2 fills it. Measured, not assumed -- the same C is
 # 42/45 at gas -O2 and 45/45 at gas -O1.
 build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_8011AB30. -O2: no function in the range builds an $fp frame, values
+# live in $s0-$s3/$f20-$f23 across calls and delay slots are filled. The
+# assembler must stay at -O1, and that was measured here rather than inherited:
+# every one of this object's seven functions ends with an unfilled `jr $ra`
+# delay slot, which gas -O2 fills with the stack adjustment. func_8011BCB8
+# reads 39/42 at gas -O2 and is byte-exact at -O1.
+build/src/code_8011AB30.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
 # 48 functions). -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s7 across calls, loops are strength-reduced and delay slots are

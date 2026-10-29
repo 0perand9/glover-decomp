@@ -705,6 +705,128 @@ use**. So:
 | member at any offset | two or more | pseudo shared, no fold: `la $3,SYM+off` then `0($3)` |
 | bare scalar | any | `DECL_RTL` is already `(mem (symbol_ref))`, no pseudo ever exists |
 
+**An int->f32->f64 chain whose double is a loop invariant wants the f32 step
+in the SAME callee-saved register, and a dedicated local cannot get you
+there.** local-alloc runs BEFORE global-alloc. A freshly declared f32 that is
+set and used in one block is a block-local quantity, so local-alloc takes it
+first and hands it the lowest free register ($f0); the double is a global
+allocno that global-alloc later puts in a callee-saved one. `.lreg` says it in
+one line -- ";; Register 82 in 32." -- and no spelling of the local moves it:
+`f64` with an explicit `(f32)` cast, a separate f64 local, an explicit `(f64)`
+at the use site and declaration order were all measured (the last also
+confirming local-alloc has no declaration-order tie-break, unlike
+global-alloc). **The fix is to reuse a variable that is ALREADY a global
+allocno in the register you want** -- on func_8011AB30 that is `speed`, dead
+since the sound block and already living in $f20, and reusing it took the
+function from 1024/1027 to byte-exact. Same shape as func_8012A850 reusing `i`
+rather than declaring a third counter: when the ROM puts a short-lived value in
+a callee-saved register, ask which earlier variable it belongs to before
+inventing a new one.
+
+**A ternary assigned straight to a MEM stores once per arm, and that costs
+you the DELAY SLOT of the next call -- not where you would look for it.**
+`p->field = c ? a : b;` (and the equivalent if/else) emits a store in each arm.
+jump2's cross-jumping merges them, but it runs AFTER sched2 and drops the
+merged store at the HEAD of the merge block, so sched2 never saw it: the next
+call's `li $a0` is still adjacent to the `jal` and reorg takes the `li` for the
+slot. Written `t = c ? a : b; p->field = t;` the single store is in the merge
+block from the start, sched2 moves the unit-less `li` to the block head (the
+schedule_select rule below), and reorg takes the store -- which is what the ROM
+has. `.sched2` shows it directly: with the two-arm form the store sits BEFORE
+the code_label and the `li` after it. Worth 4 words across two sites on
+func_8011AB30.
+
+**Clamp constants are assigned to the variable, not stored directly.** The ROM
+loads a clamp constant into the register the clamped value already occupies and
+stores from there. `x->f = 5.4977871445;` puts the constant in a fresh register
+and wastes the one the value was in; `t = 5.4977871445;` then `x->f = t;`
+reuses it. Worth 4 words on func_8011AB30's pitch clamp, two arms.
+
+**A global struct member written ONCE comes out as the symbolic macro unless
+TWO things are true at once. SOLVED on func_8011AB30; both halves measured.**
+An earlier version of this entry called it a cse2 fold. That is wrong.
+
+*First, expand decides whether a base register can exist at all.* Spelled
+`Obj.field = v` or `Arr[0].field = v` with everything constant, expand builds
+the whole address `(const (plus SYM off))`, force_regs THAT, and the pseudo has
+one use -- combine folds it straight back and no later pass gets a vote. A base
+register exists only if something else already put the object's address in one:
+a pointer variable, or **the address passed to a call** (an array decaying to a
+pointer argument is the common case, and is why the object's real array type
+matters).
+
+*Second, cse folds it anyway if it knows the register's value*, in
+`find_best_addr`:
+
+    if (GET_CODE (addr) != REG
+        && validate_change (insn, loc, fold_rtx (addr, insn), 0))
+      addr = *loc;
+
+before any cost comparison, no guard. The cost model would have refused --
+`mips_address_cost` gives `(plus reg small_int)` = 1 against 2 for a CONST
+symbolic address under `-G0` -- so it is not a decision, it is unconditional.
+
+*So the stores must land in a cse block that does not contain the definition,*
+and `-fcse-skip-blocks` is what bridges them. `cse_end_of_basic_block` skips
+only when `LABEL_NUSES (JUMP_LABEL (p)) == 1`, the last real insn before the
+merge label is not a `CODE_LABEL`, and `no_labels_between_p (p, q)`. **An
+`if (c) { ... }` with no else is skippable; an if/else or a ternary is not** --
+its then-arm ends in a jump, so a BARRIER starts a fresh block.
+
+Consequence, and it is ordinary source rather than a codegen device:
+`x = c ? a : b;` and `x = b; if (c) x = a;` are the same arithmetic and NOT
+interchangeable. On func_8011AB30 the ternary is what makes both stores come
+out as `4($s0)` / `0x10($s0)`; the `if` form gives the symbolic macro for both.
+func_8011FB8C in src/code_8011C7F0.c is the worked example and said so without
+knowing why: "the ?: for D_80290188[2] has to precede the [3] store: written
+the other way round the store is emitted ahead of the branch and in symbolic
+form."
+
+**To find more examples:** scan the ROM for `sw $x,K($r)` with `r = la
+<global>` and intersect with the linker map's function symbols -- pragma'd
+functions carry a `.NON_MATCHING` suffix there, which is a clean way to ask
+"is this one already solved in C?". 62 matching C functions have this shape.
+
+**A base pseudo shared across DIFFERENT offsets of one object does not
+survive cse2 under cc1-sn0001, and that is separate from the table above.**
+The table counts references to ONE address; its "two or more refs" row is a
+read-modify-write, and it emits `la $r,SYM+off` with offset 0. A base at SYM
+carrying several offsets (`4($r)`, `16($r)`) is a different shape: cse1 does
+build it -- the `.cse` dump shows `(mem (plus (reg 233) 4))` with reg 233 at
+four uses, so combine cannot fold it -- and cse2 takes it apart again, so the
+symbolic macro is what comes out. Measured over struct members and array
+elements, with and without the base address already live, with and without an
+intervening call and branch: `notes/nearmiss/probe_cse2_shared_base.c`.
+
+cc1-sn0006, gcc281pm and the sn64gcc 2.7.2-970404 recreation all KEEP the
+shared base. That is tempting, and it is wrong: func_8011BCB8 needs sn0001's
+behaviour at 0x8011BCD8 and is byte-exact in the ROM, while func_8011AB30
+needs the other one at 0x8011B058 -- both in the same object. **Before
+proposing any compiler swap on this project, test the candidate against that
+pair.** A better score somewhere is not evidence; producing both shapes is.
+
+**The SN 2.7.2 line has been swept and it settles this.** A fourth build
+exists that was not in the tree -- `cygnus-2.7.2-970404 SN32.3.7.0004`, from
+decomp.me's manifest, installed as `tools/sn272/n64_sn272_0004`. PE timestamps
+give 0001 = 1997-02-10, 0004 = 1997-08-22, 0006 = 1997-11-26, so the line
+rebases onto the cygnus 970404 snapshot between February and August 1997 and
+that rebase is precisely where the folding changes. Pre-rebase folds;
+post-rebase does not.
+
+Refute a compiler on a WHOLE OBJECT, never on one function. sn0004 and sn0001
+disagree about declarations in a way that makes any single-function verdict
+unsafe: three separate extern scalars give three `lui/sw %lo` macros under
+both, while three members of one struct share a base under 0004 only. So "this
+function is two words short under 0004" can be a statement about your own
+declarations. What settles it is all five byte-exact functions of
+src/code_8011AB30.c at once -- 42/42, 32/32, 37/37, 58/58, 237/237 under
+sn0001, and 40, 31, 34, 62, 221 insns under sn0004: five functions broken in
+BOTH directions by up to sixteen words, which no declaration choice produces.
+
+Builds 0002 and 0003 are not published anywhere findable. **The SN toolchain
+is exhausted as an explanation -- a residual of this shape is a
+source-modelling problem, not a compiler problem.**
+
 **The instruction-count argument only exists at offset 0.** There, a member
 with two refs costs 3 words and a bare scalar's load-plus-separate-`la` costs
 4, so the ROM's word count distinguishes them. At non-zero offsets the counts
@@ -1190,6 +1312,71 @@ entry, since the same file pools a real 2.0 later.
 **cc1-sn0001 emits an explicitly zero-initialised static as `.data`/`.byte 0`,
 not `.bss`.** Which is why some statics are carveable as ordinary `.data` and
 others are not.
+
+## Hoisting a constant: loop.c's arithmetic, and what it proves about the source
+
+**A loop-invariant constant sitting in a callee-saved register means the
+original source had a local.** `func_8011BDE0` compares against `$s3`, loaded
+with 1 in the loop preheader and paid for with a `sw`/`lw` pair in the frame.
+No compiler spends a callee-saved register plus a save/restore on a bare
+comparison literal, and `-dl` says why. loop.c moves a movable when
+
+    threshold * savings * lifetime >= insn_count
+
+with `savings = n_times_set` (a `bcopy` of it -- the count of SETS, not uses)
+and `threshold = (loop_has_call ? 1 : 2) * (1 + n_non_fixed_regs)`. The dump
+prints the inputs directly, so the bar is measurable rather than guessed:
+
+    Insn 324: regno 169 (life 1), move-insn savings 1 not desirable
+    Insn 313: regno 165 (life 87), savings 1  moved to 777
+    Insn 360: regno 174 (life 2), savings 2   moved to 779
+
+With `insn_count` 109 and two moved cases at products 87 and 4 against one
+refused at 1, `threshold` is pinned to [28, 109). Written `kind == 1` the
+constant is materialised immediately before the compare, gets life 1, and can
+never clear the bar; a local assigned a few statements earlier gives it life 4,
+which does. **The exclusion is what makes this a rule-2 pass and not a lever**:
+plain `kind == 1`, a `switch`, and an `s16 kind` all fail to emit `$s3` at all.
+What is recovered is that a local existed and held the value; its name is not.
+
+**Preheader order is the order of the moved sets in the body, then sched1.**
+The `moved to <luid>` numbers are monotonic, so movables land in the preheader
+in the order loop.c walked them -- which is the order of their *sets*, not of
+their uses. sched1 then hoists the loads over the ALU ops, so a `li.s` moves
+ahead of an `addiu $reg,$sp,K` that preceded it. To place a hoisted value at
+position N, read `.cse` to find where the neighbouring movables are actually
+created and put the set between them. Locating them by eye fails: the
+`(plus fp K)` pseudo for `&local` is created by the **struct copy** that writes
+the local, not by the later call that passes its address.
+
+**loop.c will not hoist a user variable's set from inside a conditional.**
+Moving `one = 1;` into either arm of the `if` left it in the loop (and cost a
+word); movable *temps* inside the same arm still move. The set has to sit in
+the unconditionally-executed part of the body.
+
+**`mfc1 $aN,$fM` feeding an integer argument register means that parameter is
+`f32`.** The value is the hoisted `0.0f` pseudo being handed to an o32 integer
+arg slot. The same argument in the other arm of the `if` emitted
+`move $a2,$zero` -- a separate, unhoisted `const_double` that folds. That
+asymmetry is a prototype signal, not a scheduling accident; here it was
+confirmed by the already-matching definition in `src/code_80182090.c`, which
+declares the third parameter `f32`. A stale local prototype in a candidate file
+is worth re-checking against the TU that defines the callee.
+
+**A value that must outlive a call needs a variable; one that need not should
+be a direct field re-read.** The first loop keeps `kind` in `$s0` across
+`func_8013FCDC`, so a local is required. The second loop re-loads `unk06C` into
+`$v0` before each of its two tests -- a variable there would have survived in a
+callee-saved register and mismatched. Same field, opposite spelling, decided by
+whether a call sits in between.
+
+**A shift-tolerant diff is what makes a length error diagnosable.** After the
+first missing word the flat score collapses (185/355 while 350/355 instructions
+were actually correct) and reports only *where the first error is*. An LCS over
+a key of (opcode, registers) -- immediates and jump targets masked on both
+sides, so relocation placeholders compare equal -- aligns across the gap and
+prints the handful of genuine differences. Masking only one side's relocations
+desynchronises the alignment and produces garbage.
 
 ## Rodata ownership: the governing constraint
 
