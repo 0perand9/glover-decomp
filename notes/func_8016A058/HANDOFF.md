@@ -1,0 +1,920 @@
+# func_8016A058 — context dump
+
+Pick up here in a new chat. Read this, then `MAP.md` (1200 lines, every finding
+in detail). `WORKSPACE.md` is the tooling guide.
+
+## What we are doing
+
+Decompiling `func_8016A058` — 7,731 instructions, the largest function in the
+Glover (USA) ROM — to C that compiles **byte-identical** to the original with
+gcc 2.7.2.3 (`tools/sn272/cc1-sn0001 -O2 -G0`). The user legally owns the game.
+Ghidra is available. The repo itself builds and verifies clean today (18.70%
+decompiled); our function is still `#pragma GLOBAL_ASM` at
+`src/code_80165340.c:37`.
+
+Structure: a 44-slot switch on `D_802902D8.unk0D4->unk04`, dispatched by a head
+(0x8016A058..0x8016A874), 39 case bodies, and a shared tail at 0x80171480.
+Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
+`void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
+`func_8016A058.c`.
+
+## State (2026-09-15)
+
+    7826 rows   6448 exact   116 missing    95 extra   (pool 360, branch 308)
+    Latest session (6390 -> 6445 exact, 167 -> 116 missing, 134 -> 106 extra):
+    (1) sec01 uninitialised-ev bug + missing store fixed (+3);
+    (2) sec11 wrong callee (func_801754C0 -> func_8017541C) un-merged a spurious
+        cross-jump and restored sec05's 16 inline rows -- CASCADE (+13);
+    (3) sec11 unk062 -> unk188 field fix (+1);
+    (4) sec30 inline-ternary divisor (+15);
+    (5) sec32 inline shared tail-call per-arm (+11);
+    (6) sec33 inline blend/func_80149398 tail per-arm (+10);
+    (7) sec30 unk12==5 EXIT control-flow bug (+2);
+    (8) sec04 -> case 30 shared-store cross-jump (correct structure, neutral).
+    See SOLVED + CROSS-CASE GOTOS (2026-09-15) below. Two reusable levers this session:
+    INLINE-TERNARY-IN-EXPRESSION (sec30) and INLINE-SHARED-TAIL-PER-ARM (sec32/33).
+    NOTE: branch-len climbed 287->308 as a side effect of the inline restructures
+    (block offsets shifted); those are not real defects and settle as blocks align.
+    VERIFIED clean by full-function scan: all 300 jal callees correct; no wrong
+    call-arg immediates; no wrong andi/ori/slti masks. Remaining diffs are REG
+    alloc (525), branch-len drift (287, self-correcting), POOL artifact (362),
+    cross-jump placement (sec36 D_801FAA90 CSE), and FP scheduling (sec31/42/44/33).
+    BIG (prior): $fp spill eliminated + prologue/epilogue aligned (provisional=20,
+    frame 0x118 natural). sec42 tail restructured (88->64).
+    $fp spill eliminated + prologue/epilogue aligned via provisional=20 (frame 0x118).
+    Latest: sec42 tail RESTRUCTURED + c5 hoist (88->68 fixable, correct control
+    flow + q48 blend + D_801EAB24 hoist). D_801ED3EC unified into D_801ED3E0.unk0C (+9 exact). Earlier:
+    D_8028FB3C s16->f32 (sec31 REAL 3->2; the ROM stores it with
+    swc1, we had it as `= 0` int store). sec30 confirmed unfixable from source
+    (pointer-anchor 45->73, block reorder 45->50, both reverted).
+    This pass: sec20 6->1 (invert-if/else), sec02 5->2 (MIS-SPLIT CONSTANT:
+    `0.75 / 0.75` was really `1.2 / 0.05` -- a genuine wrong-value bug).
+    7th pass: sqrtf resolver (+10), sec02 16->5, sec33 50->44, sec40 21->18.
+    -- 4th pass was 6288 exact / 182 missing / 152 extra --
+
+**sqrtf RESOLVER FIX (was inflating REG/branch across ~10 sites).** gcc
+inlines `sqrtf` as `sqrt.s; c.eq.s (NaN check); bc1t; jal <fallback>` and the
+fallback is a plain `jal sqrtf`. `sqrtf` does not match the resolver's
+`func_[8hex]` pattern, so it was parked at 0x80400000 -> every sqrtf site had a
+bogus `jal 0x80400000` (wrong target = REG + wrong branch-len). The ROM's sqrtf
+fallback lives at 0x801C4030. build.sh/bytes.sh now special-case
+`sqrtf = 0x801C4030;` in the park awk. If a future named libc call parks the
+same way (`nm -u` shows a bare name), map it the same way -- find its ROM
+address from the `jal func_XXXXXXXX` the aligner shows opposite our park call.
+    sec39 + sec43 + sec22 now byte-exact (0 fixable). Frame provisional
+    trimmed to 48 bytes; $fp/f28-f29 allocation is the remaining frame gap.
+    -- earlier this pass: 7888 rows 6285 exact 181 missing 157 extra --
+
+Remaining REAL/ADD/REM rows are now DOMINATED by allocation-class differences,
+not clean bugs: register-class ($fp vs $f28/$f29), addressing-mode (absolute
+global vs pointer+offset for the SAME struct member -- gcc picks per-load,
+looks random, tried both directions), CSE of small constants (xori-imm vs
+reg-compare), and instruction scheduling (same insns, shifted 3-5 slots).
+Confirmed non-productive levers this pass: naming a Vec3* to anchor
+&D_802902D8.unk034 (sec32 8->18, reverted), Sub7530* to anchor D_801E7530[0]
+(sec42 88->112, reverted), statement reorder in sec30 (no change). The clean
+structural bugs (wrong prototype/field-type/constant/operator) are essentially
+exhausted; what is left needs the whole-function allocation to converge, which
+is gated by the FRAME/$fp issue above.
+    Sections at ZERO fixable: sec11, sec22, plus the original 16
+    (sec00 03 07 08 09 17 18 19 21 23 24 25 26 28 37 38).
+
+    sec42  648 exact   88 fixable   <- ob-loop interior (scheduling); no more
+                                       big gap clusters, all under 6 rows now
+    sec33  360 exact   50  (head done; rest = f64 blend sched + POOL dedup)
+    sec30  122 exact   45  (scheduling displacement; statement reorder does
+                            NOTHING here, confirmed -- it is register-driven)
+    sec44  473 exact   33  (do-loop scheduling + strength-reduction base choice)
+    sec31  191 exact   31  (Vec3 push-apart: CSE/reload drift)
+    sec40  371 exact   21  (ramp done; rest = unkDC-pointer reg numbering +
+                            i-loop induction-base choice D_802996E8 vs 80299700)
+    sec01  282 exact   23  (mostly f-reg allocation now)
+    tail   217 exact   18 · sec05 16 (NOT a bug) · sec02 16 · sec14 12
+    sec36  12 (case-40 tail dup) · sec35 10 · sec34 9 (addr-mode drift) · sec27 4
+
+Session-2 cumulative wins: sec44 61->33, sec33 66->50, sec40 77->21,
+sec02 27->16, sec04 17->2, sec22 7->0, sec14 66->12, sec20 33->6, sec11->0.
+Total this session: 5957->6285 exact, 364->181 missing, 301->157 extra.
+
+Checkpoints: `sections.c.ok1` … `.ok25`, then TIMESTAMPED `sections.c.HHMMSS`
+(`./w save` uses time-of-day names, not okN). Latest good = highest timestamp.
+
+
+**$fp SPILL CRACKED (+17 exact, 2026-09-15).** The function was saving $fp
+(9th callee-saved GPR) + $f20-$f27. ROOT CAUSE: a `ve = &D_8029F398[i];
+ve->x...` pointer-walk in sec44's else-branch made gcc keep an EXTRA base
+pointer (a redundant copy of &D_8029F398[0]) live, overflowing into $fp -- a
+WHOLE-FUNCTION frame regression. Reverting to pure indexing
+`D_8029F398[i].x...` dropped $fp entirely: +17 exact, branch-len 306->284,
+prologue no longer saves $fp. This is the handoff's #1 lever ("array indexing
+NOT pointer walking") operating at the frame level: a single pointer-walk
+anywhere can force $fp and desync the entire prologue/epilogue/spill layout.
+So: NEVER introduce `p = &arr[i]; p->field` in a loop that also indexes the
+array elsewhere -- it costs far more (whole-function $fp) than it saves locally.
+PROLOGUE/EPILOGUE ALIGNED (+24 more exact, total 6390): the wire.py PROVISIONAL
+padding was sized to force the frame to 0x120 (ROM size) but that pushed the
+saved-reg area UP, misaligning EVERY save/restore offset. Trimming it to 20
+bytes gives our code its NATURAL frame 0x118 (correct -- we save 8 FPRs not 10),
+and now $ra/$s0-s7/$f20-f27 all save & restore at the ROM's exact offsets. The
+ONLY remaining prologue/epilogue diffs are the `addiu $sp` (0x118 vs 0x120) and
+the 4 $f28/$f29 save+restore rows -- both tied to the ROM saving 2 UNUSED float
+regs ($f28/$f29 are never referenced in the body; a gcc allocation artifact we
+cannot force). ~6 unavoidable rows, but aligning everything else was worth +24.
+LESSON: do NOT pad the provisional to force the ROM frame size; let the frame
+be natural so the save OFFSETS align. Frame-size match is worth less than
+save-offset match.
+
+## STRUCTURAL DECOMP VERIFIED COMPLETE (2026-09-15)
+
+Exhaustively swept every non-scheduling defect class -- ALL clean:
+  - missing stores (REMOVED sw/sh/sb/swc1 to a global) -> none; all are the
+    same stores, differently addressed or placed.
+  - missing calls (REMOVED jal) -> none; sec05's two are cold-block relocation.
+  - signedness/type loads (lb/lbu, lh/lhu, sw/swc1) -> zero.
+  - float-vs-int prototype args (spurious trunc/cvt on a call arg) -> zero.
+  - float/double precision (mul.d/div.d/cvt.d where ROM is .s or vice versa)
+    -> zero (only sec30 has one cvt.d.s that is scheduled differently).
+  - mis-split rodata constants -> all fixed (0.75/0.75->1.2/0.05 etc).
+  - pointer-walks creating spurious base regs -> ve fixed (was the $fp cause).
+
+CONCLUSION: every instruction the ROM emits, we emit (except the dead
+$f28/$f29 saves and cold-block placement). There are NO wrong-operation bugs
+left. The remaining ~366 actionable + ~527 REG rows are 100% gcc's ARRANGEMENT
+of correct instructions -- register allocation (which reg holds which value,
+base-anchor vs absolute addressing), instruction scheduling, and branch-likely
+codegen -- plus the ~6-row $f28/$f29 artifact. Branch-len self-corrects as
+blocks align (348->284 this session); the REG rows need gcc to make identical
+allocation choices, which is emergent from pressure and not source-steerable
+now that the C is structurally correct.
+
+## IMPORTANT: the standalone harness == the real build (codegen-wise)
+
+Verified 2026-09-15: the repo compiles src/code_80165340.c with
+`cc1 -O2 -G0 -quiet` + `as -O1` (Makefile:258-259). bytes.sh/build.sh use the
+EXACT same (`cc1 -O2 -G0`, `as -O1`). So the .text bytes `./w diag` measures
+are byte-identical to what `make verify` would produce for this function.
+
+CONSEQUENCE: getting `./w rom` to LINK would NOT improve the match. The
+register allocation, instruction selection, scheduling, and $fp/frame layout
+are ALREADY exactly the real build's. The only thing the standalone differs on
+is the rodata POOL offset (our pool lands right after our .text; the ROM's is
+in the shared object) -- and POOL rows are already excluded from the bug count.
+So do NOT chase the rodata jtbl integration hoping to fix REG rows: it gives
+ZERO match improvement and risks the passing repo build. The `./w rom` link is
+purely a "can it drop in" milestone, orthogonal to byte-match quality.
+
+The ONLY way to reduce REG/scheduling rows is C-level changes that make gcc
+allocate/schedule differently (the levers). The $fp spill (we use $s0-s7+$fp
+and $f20-f27; ROM uses $s0-s7 and $f20-f29) is a whole-function pressure
+property -- 1 extra int live-range, 2 fewer float. Not yet cracked.
+
+## MEASUREMENT RACE — READ THIS FIRST
+
+`./w diag/win/gaps/rank` compile the WIRED `func_8016A058.c`, and only
+`./w score` (or serve.py's watcher, if the UI is running) re-runs `wire.py`.
+An edit followed immediately by `./w diag` in the same shell command races the
+watcher and can measure the PREVIOUS state. Always do:
+
+    ${PYTHON:-python3} notes/func_8016A058/wire.py && ./w diag secNN
+
+Several "this edit made it worse" results in the old log were this race.
+wire.py's DECL regex now knows `s8`/`u16` locals (it silently dropped them
+before, which broke the wired build with a mid-block declaration).
+
+**Resolver now handles `D_XXXXXXXXf` float-view names.** build.sh/bytes.sh
+matched only `(D_|func_|jtbl_)[0-9A-Fa-f]{8}$`, so a name with a trailing `f`
+(the repo's "accessed as float*" convention, e.g. `D_802900E0f`) fell through
+to the 0x80400000 parked-symbol bucket and mis-resolved -- showing as a bogus
+`lui 0x8040` REG/POOL diff. The regex now accepts an optional `f?` and keeps
+the full name on the LHS (`D_802900E0f = 0x802900E0;`). Any future `D_...f`
+resolves correctly now.
+
+**FRAME SIZE / $fp -- the highest-value unsolved lever (affects EVERY
+stack-touching section as REG rows).** The ROM frame is `0x120`; the ROM saves
+$s0-$s7 and $f20-$f29 (10 float regs) and NEVER uses $fp. Our build was `0x128`
+and saved $fp plus only $f20-$f27. Two parts:
+  1. wire.py emits a PROVISIONAL padding block for unused aggregates the
+     original declared (`Vec3 z1,z2,z3` + ...). It was 56 bytes; the real
+     value is 48 (`Vec3 z1,z2,z3;`), which makes the prologue `addiu $sp`
+     match. Trimmed -> +2 exact. If head's $ra/saved-reg offsets still differ,
+     this block size is the first thing to retune.
+  2. The remaining gap is a register-CLASS choice: the ROM allocated two more
+     values into callee-saved FLOAT regs ($f28/$f29); ours spilled one to the
+     GPR $fp instead. That is whole-function allocation, not steerable from
+     source -- but if peak float pressure drops (e.g. sec42 needs fewer live
+     doubles) $fp should disappear and ~30 head REG rows + epilogue rows across
+     every section flip to exact. This is the big prize behind "registers fall
+     in line."
+
+**MIS-SPLIT CONSTANT: `X / X` (same literal twice) is a red flag.** sec02's
+`D_801EEC40 * 0.75 / 0.75` (== *1) was really `* 1.2 / 0.05` (== *24). The splat
+labelled 0x80107E30/E38 as absurd doubles (4.6e-62); the real doubles STRADDLE
+the labels -- reassemble the words: mul const = word@E34:word@E38 =
+`3FF3333333333333` = 1.2, div const = word@E3C:word@E40 = `3FA999999999999A`
+= 0.05. Symptom in the diff: a REMOVED pair of `lwc1` loads (the ROM loads the
+constant twice) because our identical `0.75/0.75` got CSE'd to one load. When
+you see `* C / C` with the same C, or a REMOVED lwc1-pair, check the rodata
+words at the ROM's %lo offsets and reassemble across the .align boundaries.
+
+**DEFAULT-THEN-OVERRIDE where the ROM DUPLICATES
+
+**DEFAULT-THEN-OVERRIDE where the ROM DUPLICATES: explicit if/else with the
+SIMPLE case falling through.** sec20 had `div = C; if (unk02 != 0) div = C*K;
+r = dist/div;`. gcc CSE'd the `C` load and did ONE divide; the ROM loads `C`
+in BOTH arms and divides in BOTH (no CSE), branching `bnez unk02 -> complex`
+with the simple arm as fall-through. Rewriting as
+`if (unk02 == 0) div = dist/C; else div = dist/(C*K);` -- note the `== 0` so
+the SIMPLE arm is the fall-through and the branch is `bnez` to the complex arm
+-- reproduced the duplicated loads/divides: sec20 6->1. The `!= 0` form (simple
+in the else) gave `beqz` + a backwards `j` and was worse. So: (1) duplicate the
+whole computation into each arm (do not factor a shared temp+CSE), (2) invert
+the condition so the ROM's fall-through arm is your `if` arm. The ternary form
+`cond ? A : B` did NOT work here -- use real if/else.
+
+**Wrong field access = int->float convert
+
+**Wrong field access = int->float convert (mtc1+cvt.s.w) where ROM does lwc1.**
+sec40's `func_80133998(...,0xF,...)` passed `unkDC->unk48[0].unk00 * D_801EF444`
+(unk00 is s16 -> mtc1/cvt.s.w) but the ROM reads `*(f32*)((u8*)unk48 + 0xB8)`
+directly (lwc1). Wrong offset AND wrong type. When our side shows mtc1+cvt.s.w
+on a value the ROM loads with lwc1, we named the wrong (integer) field.
+
+**Signed vs unsigned byte/half loads pin the field's signedness.** Rec.unk00A
+compared `== 1`/`== 10` read as lb (s8) in the ROM; it was u8 (lbu). Value-equal
+but wrong opcode. All lb/lbu and lh/lhu mismatches are now cleared -- if a new
+one appears, flip the field's u8<->s8 / u16<->s16 to match the ROM opcode.
+
+**Fabs idiom: `0 < x` not `x <= 0`.**
+
+**Fabs idiom: `0 < x` not `x <= 0`.** The ROM writes `x = fabs(x)` as
+`if (!(0.0f < x)) x = -x;` (emits `c.lt.s 0, x; bc1t skip; neg`). Our
+`if (x <= 0.0f) x = -x;` emitted `c.le.s x, 0` -- logically equal, wrong
+opcode. sec01's plane-normal fabs fixed this way (REAL 7->6); the loop just
+above it already used the `!(0.0f < best)` idiom, so match it.
+
+**Name a subexpression to fix a store's SCHEDULING position.** sec02 had
+`v = a*a+b*b; unk058.x = unk058.z = 0; func(-(sqrtf(v)/C), ...)`. gcc emitted
+the two zero-stores AFTER the sqrt/div; the ROM puts them BETWEEN the div and
+the negate. Folding the sqrt/div into the named value --
+`v = sqrtf(a*a+b*b) / C; unk058.x = unk058.z = 0; func(-v, ...)` -- made the
+div happen first, the zeros land next, the negate at the call: sec02 16->5.
+This is the one reliable scheduling lever found: when independent stores sit
+between a multi-op float expression and its use, computing the expression into
+a named local first fixes where the stores land.
+
+**CORRECTED 2026-09-15 -- the `- 0.0f` WAS a real (small) source bug.** The ROM's
+`sw $zero,0x2C($sp); lwc1; sub.s` is NOT a spill artifact: 0x2C($sp) is
+`sp28.y`, so the original source is
+    sp28.y = 0.0f;                                   /* -> sw $zero (0.0f==0 bits) */
+    D_802902D8.unk034.y = D_802902D8.unk034.y - sp28.y;   /* -> lwc1 + sub.s */
+Writing it that way reproduces the ROM's three instructions EXACTLY, where
+`- 0.0f` emitted `mtc1 $zero` + `sub.s` and could never match. Applied. Score is
+flat (exact unchanged, +1 extra) only because the block is still mis-scheduled by
+the CSE/hoist issue above, but the idiom is now correct and rows moved 274->275
+of 288 (the right direction -- see the TAIL-ALIGNMENT ROADMAP).
+
+**sec39 was a real prototype bug (now byte-exact).**
+
+**sec39 was a real prototype bug (now byte-exact).** `func_80160610`'s 3rd
+param is `f32`, not `s32`. With `s32` the call emitted `trunc.w.s` (float->int
+convert); the ROM passes the raw f32 bits in $a2 via `lw`. Whenever a call
+shows `trunc.w.s`/`cvt` on an arg the ROM loads with plain `lw`/`lwc1`, the
+prototype's param type is wrong.
+
+**Constant reused across an unrolled sequence wants a named local.** tail's
+three `.../ D_801081A8` divides each reloaded the divisor; the ROM holds it in
+$f20. `t = D_801081A8;` once, then divide by `t` -> the reload disappears
+(-5 extra). Same lever as the pool-constant-in-callee-saved-reg note.
+
+**wire.py now collects tail.c locals** (it only scanned head + case bodies
+before; tail decls were silently dropped and only worked when their names
+happened to collide with a section local). It also knows the `Sub7530` type in
+the DECL regex (ordered before `Sub`).
+
+## Tooling — everything is `./w` from the repo root
+
+`make` and the mips binutils are NOT on PATH by default; `./w` puts them there.
+
+    ./w ui              live viewer -> http://localhost:8765 (edit+save = auto rebuild)
+    ./w score           rebuild + score
+    ./w rank            all 39 sections ranked by fixable rows (ONE build, ~3s)
+    ./w diag secNN -v   one section categorised, with the offending rows
+    ./w win LO HI       aligned ROM-vs-ours window
+    ./w gaps N          worklist: missing/extra clusters >= N
+    ./w swaps           blocks we emit in the wrong place
+    ./w rom             build the REAL rom with this C swapped in
+    ./w verify          build+verify repo as-is (passes)
+
+**Categories matter.** Only REAL + ADDED + REMOVED are bugs:
+
+    REG     right instruction, wrong register   -> allocation, downstream
+    POOL    differs only in the rodata offset   -> harness artifact, NOT a bug
+    BRANCH  right branch, wrong displacement    -> self-fixes, NOT a bug
+
+POOL is because we link this one function standalone: our `.rodata` lands at
+0x80171830 (right after our `.text`), the ROM's pool is at 0x80107xxx with the
+whole object. The CONSTANTS ARE IDENTICAL — verified, e.g. `3ff9999999999999a`
+(1.6) sits at our 0x80171944 and the ROM's 0x80107CD8. Never chase these.
+
+Two classifier bugs already found and fixed — do not reintroduce:
+- COP1 register fields are ft[20:16] fs[15:11] fd[10:6], NOT rs/rt. Getting this
+  wrong inflated REAL ~3x.
+- `./w rank` used to rebuild 78 times (>2 min). It is one build now.
+
+## Levers proven this session (2026-09-14)
+
+- **Named pool-constant variables.** ROM keeps f32 pool constants in
+  callee-saved f-regs across calls (`v = D_8010813C;` -> $f20). The SAME
+  variable can be reassigned different constants in different blocks (sec42's
+  `v` is D_80108134 in the head loop, D_8010813C in the D_8029F468 block, and
+  the ==1 loop's distance temp -- one variable, $f20 everywhere). Which var
+  gets f20 vs f22 is decided by whole-function pseudo priority: if the regs
+  come out SWAPPED, some other block is sharing the variable wrongly.
+- **Drop pointer temps when the ROM reloads.** `if (D_80290140[i]) { use
+  D_80290140[i]->x }` (reload after calls) vs naming `pp` (callee-saved,
+  no reload). The ROM tells you which: fresh `lw` after a jal = no temp.
+  sec36's `wsc` was wrong for this reason -- every use is a fresh
+  `lw 0x304($at)` in the ROM.
+- **Struct copies.** Three integer lw/sw = aggregate assignment
+  (`D_8029F978.unk034 = D_80290200;`, `*(Vec3 *)&a->unk084 = ...`), never
+  member-by-member float copies.
+- **Embedded assignment stops fold.** `(1 - i) * 0x28 - (dd = x - 0x30)`
+  keeps gcc from folding the constants together (sec42 loop 2).
+- **Pointer temp stops reorder.** `hp = &D_801F1A98[i]; a = *hp; b = -1;
+  c = *hp;` keeps the second load AFTER the intervening store (direct array
+  indexing lets gcc prove no-alias and hoist). Same idea: `ip`/`yp`/`bp`
+  pointer vars reproduce la-plus-offset addressing and per-arm stores
+  (sec33 head, sec14, sec20).
+- **Ternary-shaped conditions.** Two ROM patterns that look like && / || but
+  are not: `(a < -lim ? -lim : a) < lim` (sec27 -- the old ||-form was
+  semantically WRONG, recompute happens INSIDE bounds) and
+  `dy > 0 ? dy < A : -dy < B` (sec31 -- the || form re-tests dy<=0, ROM
+  does not). bc1fl with the arm-2 operand in the annulled delay slot is the
+  giveaway.
+- **Real switch statements.** beq mid-value first, then slti split = gcc
+  case tree. sec01's 0/1/2 chain is a `switch`, not if/else.
+- **Fewer call args than the repo prototype.** The ROM's compile unit for
+  this file declared func_80149724 with 3 args (no a3, no 0x10(sp) store)
+  and func_80145298 as (Anim*, f32, s16, s16, f32) with real values, not
+  zeros. Trust the arg-setup instructions, not existing headers.
+- **Field types from opcodes.** lb/lbu/lh/lhu/sh mismatches found and fixed:
+  D_801F1A98 is s16[], D_8029012E s16, D_801EAB24 s16, D_8029F482 s16,
+  Rec.unk260 s16 (the D_80299960 store is really
+  `D_80299700[mode->unk02].unk260 = 10`), INode.unk0D s8, Ctl store in sec20
+  is unk188 not unk062. Seg is {s16,s16,f32,pad} -- sec40 compares
+  `unk48[i].unk04 + lim`, not unk02 + v.
+- **List heads are structs.** `for (on = D_802993A0.next; on != &D_802993A0;)`
+  -- the ROM derives &head as &head.next - 4. Never declare the .next slot
+  (D_802993A4) as its own global.
+- **Single vs double multiply from the cast position.** `(f32)(A) * B`
+  keeps the outer multiply SINGLE (B is f32); `(f32)(A * B)` promotes B to
+  double and emits mul.d. sec04's `unk058.y = (f32)(sum) * (u/k)` was doing a
+  double multiply until the cast was moved inside. Splitting into two
+  statements (`y = (f32)(sum); y = y * (u/k);`) also makes gcc keep the stored
+  value live in the reg for the second op instead of reloading (sec04 17->2).
+- **Chained self-assign reproduces a redundant store.** The ROM stored one
+  loaded value to TWO addresses, one of which was the source: that is
+  `a->unk07C = a->unk088 = a->unk07C;` (one load, store unk088, store unk07C),
+  not `a->unk088 = a->unk07C;` (sec22).
+- **`(u16)` cast forces lhu, and signedness is PER SITE.** A signed s16 field
+  read for `(u32)(x - k) < n` emits lh; the ROM used lhu -> write
+  `(u32)((u16)x - k) < n`. But the SAME field is read signed elsewhere: sec02
+  reads D_8028FBD8.unk12 with `lh`+`slti` at one comparison (`unk12 > 1`,
+  plain) and `lhu`+`sltiu` at another (`(u32)((u16)unk12 - 1) < 4`). Match the
+  opcode at EACH site; do not blanket-cast or blanket-retype the field.
+- **unk062 vs unk188 is a RECURRING mislabel.** The source decompile put
+  `D_802902D8.unk0D8->unk062` where the ROM reads Ctl.unk188 (lbu 0x188) in
+  sec20, sec22 AND sec02. sec11 line ~567 is the ONE genuine unk062 (verified:
+  sec11 is byte-exact). When a lbu offset mismatches by exactly this pair,
+  it is the mislabel; grep `unk062` when a Ctl flag test is off.
+- **df/diff hoist + full-path recompute (sec40 ramp).** `diff = A - B` used in
+  two branch tests wants to be a named local (gcc drops it in the first
+  branch's delay slot), BUT a THIRD path that also needs `A - B` recomputes it
+  fresh -- so `v = (A - B) + B;` there, NOT `v = df + B;`. And the else
+  condition tested `A > 0` when the ROM tested `(A - B) > 0`: a real bug.
+- **Array-element pointer for repeated `arr[i].field`.** `ve = &arr[i];
+  ve->x` vs `arr[i].x` when the ROM forms the element address once and reads
+  members off it (sec44). Same family as the "array indexing not pointer
+  walking" lever but the OTHER direction — here naming the element pointer is
+  what matches, because the loop already had `i` as the index.
+- **Missing-code smells.** A REMOVED cluster ending in a store you never
+  wrote is usually a genuinely missing statement, not scheduling: sec35 was
+  missing a whole else-arm (`unk088 = func_801496C8(func_80147460(unk058.x,
+  unk058.z))`), sec02 was missing `unk058.y = (f32)(D_801EEC40 * 8.0 / 0.05)`
+  after the func_8016049C call.
+
+## Known-stuck residue (do not burn time without a new idea)
+
+- sec36 ADDED 11: cases 36+40 share the `unk038/D_801EC740` tail in the ROM
+  (cross-jumped, one copy at 0x80170238). Our wired build compiles the two
+  copies with different regs so jump.c will not merge them. Likely fixes
+  itself as surrounding allocation converges.
+- sec42 ob-loop interior (~40 rows): per-iteration reload scheduling of
+  ob->unk018 (path-limited cse -- reloads at jump targets, reuse along
+  fallthrough), the D_801EAA48 index math (ROM hoists only the lh, we hoist
+  the whole address; c5/fy/fz variable experiments measured WORSE), and the
+  first-arm break-block layout.
+- sec30/sec31: same-instruction clusters displaced 3-5 slots by the
+  scheduler; driven by register assignment upstream, not by source shape.
+- sec42 loop-2 lhu placement (4 rows): operand-order and += rewrites had
+  no effect; unk2E's load wants to sit between srl and addu.
+
+## The levers that actually work (older notes, still valid)
+
+Five source-level changes that move what looks like scheduling noise:
+
+1. **Array indexing, not pointer walking.** BIGGEST WIN OF THE PROJECT.
+   `r = &D_80299700[i]; r->x` vs `D_80299700[i].x`. The ROM refolds
+   `lui; addu $at,$at,$s0` at every access — the base is in the %lo and $s0 is
+   the byte INDEX. sec44 405 -> 459 exact, plus +37 elsewhere.
+2. **if/else ARM ORDER controls block layout.** `if (w==0){A}else{B}` ->
+   `if (w!=0){B}else{A}`. sec42 565 -> 580. `./w swaps` finds these.
+3. **Operand order in a comparison** (`A < B` vs `B > A`) sets evaluation order,
+   hence schedule and registers. Not universal — gcc canonicalises some.
+4. **Naming a subexpression** forces it to be evaluated first.
+5. **A global read BETWEEN two tests** proves an `||` chain is really two
+   separate `if`s (the load can't live inside one expression).
+
+Plus: a value carried in a register to one store at a merge vs stored per-arm —
+check the ROM's actual store count before assuming. sec01 has exactly 3 `sb` to
+D_8028FBEC, one of them `sb $zero`, which proves per-arm stores in the C with
+cross-jumping merging the shared tails.
+
+## Do NOT retry (all measured, all worse)
+
+- sec01 0x8016B2C4 as a ternary — gcc emits an extra `j`. bc1tl+annulled is the
+  IF form here. (It IS a ternary at 0x8016B1F0 — test each individually.)
+- sec30 `tm = cond ? x : 5.0` — 121 -> 113 exact.
+
+## SOLVED (2026-09-15)
+
+- sec32 switch: +12. Arms did `kind = N; break;` into a shared-tail
+  `func_801A9054(&D_802902D8, kind, 1)`. That makes gcc park `kind` in a
+  callee-saved reg across the merge. The ROM instead sets a1=N per-arm and shares
+  only the `jal`. FIX: INLINE the tail call into each arm with the literal
+  (`func_801A9054(&D_802902D8, N, 1); D_802902D8.unk088=...; return;`); gcc's
+  cross-jumping re-merges the identical calls into one shared jal while keeping
+  a1=N per-arm -- matching the ROM. LESSON: a "shared tail reached via a merge
+  variable" is frequently WRONG. When the ROM sets the call ARG per-arm and shares
+  only the jal, inline the whole call+tail per-arm and let cross-jumping merge it.
+  This is the inverse of the usual "extract a shared tail" instinct.
+- sec33 blend/func_80149398: +10 (missing 137->118, extra 121->108). SAME pattern:
+  the if/else arms set blend, tgt, sp38 then converged to a shared
+  `func_80149398(tgt, tgt, blend, &sp38, 1.0f-blend)`. Inlining that call+`sp38.y+=`
+  into BOTH arms (with the literal tgt per arm) matched the ROM's per-arm arg setup
+  + cross-jumped jal. Branch-len rose (+20) but exact went up -- branch-len is not a
+  real defect and self-corrects. RULE OF THUMB: any local (scalar OR fp OR pointer)
+  set in every arm of an if/else and consumed only at a trailing shared call is a
+  candidate -- inline the call per-arm and measure.
+
+## COMPILER FLAGS ARE CORRECT -- PROVEN BY SWEEP (2026-09-16)
+
+Across sec31, sec34 and sec42 the ROM consistently RELOADS a value where our
+build CSEs it across a basic-block boundary. That pattern looked like it might be
+a FLAG mismatch (gcc 2.7.2 -O2 turns on -fcse-follow-jumps / -fcse-skip-blocks),
+so every plausible flag was swept against the full score. RESULT -- `-O2 -G0`
+alone is the best; DO NOT go flag-hunting again:
+
+    baseline (-O2 -G0)          6448 exact   117 missing    92 extra
+    -fno-peephole               6448          (identical -- no effect at all)
+    -fno-thread-jumps           6386
+    -fno-strength-reduce        6374
+    -fno-force-mem              6372
+    -fno-cse-follow-jumps       6359   (missing 113 but extra 145 -- overcorrects)
+    -fno-schedule-insns2        6269
+    -fno-cse-skip-blocks        6266
+    -fno-expensive-optimizations 5919
+    -fno-delayed-branch         5734
+    -fno-rerun-cse-after-loop   5556
+    -fno-cse-follow-jumps -fno-cse-skip-blocks  -> cc1 FAILS to compile
+
+So the CSE-vs-reload difference is NOT a flag. It comes from basic-block
+STRUCTURE: gcc 2.7.2's CSE works over extended basic blocks, so our source's
+control flow is merging blocks that the original's kept separate. Any further
+progress on sec31/sec34/sec42 has to come from getting the if/else nesting and
+the ORDER of the tests to match the ROM's block layout, not from flags and not
+from spelling tricks.
+
+## INSTRUCTION-MIX DETECTOR (2026-09-15) -- use this to prove "no real bug left"
+
+Per section, histogram the ROM-only rows vs ours-only rows by MNEMONIC and
+subtract. A non-zero count for an ARITHMETIC op (add/sub/mul/div/cvt/sll/...)
+means a genuine missing or spurious computation; a non-zero count for only
+lw/lwc1/sw/swc1/lui/nop/j means the code is semantically right and only the
+memory-op PLACEMENT (CSE, addressing mode, scheduling) differs.
+
+    ./w win <start> <end> | python -c "...histogram '+' vs '-  ' lines..."
+
+Result across every remaining section (2026-09-15): NO section is missing real
+arithmetic. sec31 = +6 lwc1/+5 lui/+4 swc1 (pure CSE/reload); sec34 = +4 lwc1
+(pure addressing mode); sec42 = a few sll/sra/addu (the D_801EAA48[c5*7] index
+recompute / LICM, whose fix regresses); sec30/sec33 = +/-1. This is a SECOND,
+independent confirmation that the decompilation is semantically complete and
+what remains is codegen shape.
+
+## sec01 STORE-SHARING HYBRID (2026-09-15) -- extra 96 -> 92
+
+The histogram showed sec01 emitting 2 MORE `sb` than the ROM. D_8028FBEC is
+written by 5 arms, but the ROM only emits 3 `sb`: two arms store INLINE and then
+`j func_8016B2F0` PAST the merge, while the other three fall into a single shared
+store at func_8016B2E8. Reproduce it exactly with a label + goto inside the
+section (wire.py passes a plain `goto Lxxx;` through untouched, and
+`/* LABEL Lxxx */` emits the label):
+
+    if ((D_80290134 & 1) != 0)      { ev = 2;  ... }        /* merges */
+    else if (d != 0.0f) {
+        if (d < 1.6 || ...)         { D_8028FBEC = 0; ... goto L8016B2F0; }
+        else if (d < 3.5 && ...)    { D_8028FBEC = 1; ... goto L8016B2F0; }
+        else                        { ev = 2;  ... }        /* merges */
+    } else                          { ev = -1; ... }        /* merges */
+    D_8028FBEC = ev;
+    /* LABEL L8016B2F0 */
+
+sb imbalance went to ZERO, sec01 actionable 18 -> 15, global extra 96 -> 92.
+NOTE: neither all-direct NOR all-merged is right -- the ROM is a HYBRID, and only
+the hybrid removes the imbalance. Check the `sb`/`sw` histogram to find more of
+these.
+
+## *** func_8017797C SHARING -- THE REAL STRUCTURE, MEASURED (2026-09-16) ***
+
+A whole-function `jal` census settles this. Counting call sites per callee,
+ROM vs ours, across ALL 298 calls: the ONLY discrepancy in the entire function is
+`func_8017797C` -- ROM 2 sites, ours 4. Everything else matches exactly. So
+cross-jumping is NOT globally broken; it is these sites specifically.
+
+THE ROM'S ACTUAL STRUCTURE IS TWO-LEVEL SHARING:
+  * ONE shared CALL at 0x8016D434 (it lives inside sec17's if-body).
+      - sec31 reaches it with `j func_8016D434` (0x8016DB2C) instead of its own jal
+      - sec42's compare branches to it
+  * ONE shared COMPARE at 0x801710C4 (it lives in sec42):
+      `beq $v1,$v0,8016D434`, with the CONSTANT supplied by each caller:
+      - sec26 does `j func_801710C4` + `addiu $v0,0x23` in the delay slot (0x8016D310)
+      - sec16 does `j func_801710C4` + `addiu $v0,0x48` in the delay slot (0x8016B9CC)
+  * A second shared call at 0x8016E844 (sec34).
+
+WHAT WE PRODUCE: the 6 source-level call sites collapse to 4 jal (gcc merges 2);
+sec26 and sec16 emit their compare INLINE instead of jumping into the shared one.
+
+EXPERIMENTS (all measured, all reverted -- baseline 6448/117 missing/92 extra):
+  * sec31 `goto L8016D434` ALONE -> jal count becomes EXACTLY ROM's (298 vs 298),
+    extra 92->90, branch-len 307->306, exact 6448->6447. Essentially a wash on
+    score, structurally correct. The single cheapest of these changes.
+  * sec31 + sec42 both goto -> also 298 vs 298, but exact 6433.
+  * sec42 goto alone -> exact 6433; sec42's own window goes 3 actionable -> 0.
+
+WHY THEY ALL COST: gcc picks a DIFFERENT SURVIVOR for the merged block than the
+ROM did. ROM keeps the EARLIEST copy (sec17, 0x8016D434); our gcc keeps a LATER
+one (0x8016D320 or 0x80171070 depending on the variant). sec17 then LOSES its
+`jal` and shrinks, which desynchronises ~8 downstream sections (sec38 -6,
+sec17/37/40/41 -2, sec26/39/44 -1). That survivor choice is not controllable from
+C -- it follows from the surrounding block sizes still being wrong.
+
+CONCLUSION: our SOURCE for these sites is right; the gotos are a workaround, not a
+fix. The genuine remaining gap is that sec26 and sec16 must jump INTO the shared
+compare at 0x801710C4 (carrying 0x23 / 0x48), which gcc will only do by
+cross-jumping -- and it currently merges only the call, not the compare.
+
+## TWO sec42 SHAPE DIFFERENCES (2026-09-16) -- NOT correctness bugs, NOT applied
+
+IMPORTANT CORRECTION: these are CODEGEN-SHAPE differences, not bugs. In both
+cases our C is already semantically identical to the ROM -- same values, same
+conditions, same calls. Only the instruction ORDER / sharing differs. Neither is
+applied; both scored WORSE and were reverted. Do not describe them as bugs.
+They are recorded only because they reproduce the ROM's literal shape, which may
+matter once the tail gap closes (see TAIL-ALIGNMENT ROADMAP below).
+
+(1) 0x801710C4 -- sec42's `unk0DC->unk04 == 0x33` BRANCHES INTO sec17's shared
+    `jal func_8017797C` at 0x8016D434 in the ROM, where we emit our own inline
+    copy. Semantically identical; gcc simply did not cross-jump it:
+        sec17:  if (unk0DC->unk04 != 0) { /* LABEL L8016D434 */ func_8017797C(); }
+        sec42:  if (unk0DC->unk04 == 0x33) { goto L8016D434; }
+    Result: that window becomes 8/8 rows with the ROM's exact `beq` sense
+    (ours previously emitted `bne`+inline `jal`). Cost: -2 instructions,
+    tail gap 13 -> 18, global 6448 -> 6433.
+
+(2) 0x80170F00..0x80170F60 -- the unk0C three-way store. TWO separate bugs here:
+    (a) the ROM loads `D_802902D8.unk0DC` ONCE, hoisted above all the branches,
+        and all three arms store through it; we RELOADED it in every arm
+        (6 redundant lui/lw). Fix: hoist into a bare `Ctx *xp;` + `xp = ...;`
+        (a bare decl -- wire.py cannot hoist a decl WITH an initializer).
+        This alone: extra 92 -> 88, regs 499 -> 496.
+    (b) ARM EMISSION ORDER DIFFERS (semantics are IDENTICAL -- the constants are
+        NOT mis-assigned; v<0.2 -> D_80108178 and v>=3.0 -> D_8010817C either
+        way). The ROM emits the arms as
+        [store v][store D_80108178][store D_8010817C] and performs THREE
+        c.lt.d tests (v<0.2, v<3.0, then v<0.2 AGAIN, the third one jumped over
+        by threading from the first). Ours emitted [v][817C][8178] with only two
+        tests. The correct shape is an ELSE-IF CHAIN whose FIRST arm is the
+        v-store, not a nested if/else:
+            if (!(v < 0.2) && v < 3.0) { xp->unk0C = v; }
+            else if (v < 0.2)          { xp->unk0C = D_80108178; }
+            else                       { xp->unk0C = D_8010817C; }
+        With it, 0x80170F48/0x80170F58 load -0x7E88/-0x7E84 in the ROM's
+        emission order (ours emits them the other way round). This is purely
+        ORDER -- re-verify before believing it buys anything. Adding `f64 vd; vd = v;` and testing `vd`
+        lets gcc CSE the cvt.d.s and is slightly better (6442 vs 6439).
+    Residual: gcc still re-loads the 0.2 double for the third test where the ROM
+    keeps it in $f4 -- ~2 rows.
+
+## *** TAIL-ALIGNMENT ROADMAP (2026-09-15) -- THE SINGLE BIGGEST PRIZE ***
+
+Every case body's early exit is `j <tail>`. The ROM's tail is at 0x80171480;
+OURS currently lands at 0x8017144C -- exactly 0x34 (13 instructions) EARLIER,
+because our pre-tail code is 13 instructions SHORT. That one offset makes
+**45 exit rows** mismatch, and they are all counted as BRANCH-LEN (not
+missing/extra), so they are invisible in `actionable` but cost 45 exact rows.
+
+    CLOSE THE 13-INSTRUCTION PRE-TAIL GAP  ->  ~+45 EXACT IN ONE STEP.
+
+Net (REMOVED - ADDED) per section, i.e. how many instructions each is SHORT:
+
+    sec31 +14   <-- dominant; alone nearly closes the whole gap
+    sec34  +4     sec35 +3     sec16 +3     sec33 +2
+    sec44  -2     sec01 -4     sec14 -3     sec27 -2
+    (tail +6 is AFTER the tail starts and does NOT affect the offset)
+    pre-tail net = +15, vs the 13 needed.
+
+sec31 is therefore the highest-value target in the whole function. Its 14
+missing rows are ONE cluster at 0x8016DC74..0x8016DCA4: the ROM RELOADS all six
+Vec3 coords from memory (D_8029030C/10/14 and D_8029F9AC/B0/B4, the last two via
+base regs $v1/$a0) before recomputing sp28 at source lines 821-823, where ours
+keeps them all in registers (CSE after the stores at 811-818).
+
+ROOT CAUSE (measured 2026-09-15, supersedes the $f28/$f29 guess):
+  * The PROLOGUE/EPILOGUE NOW MATCH BYTE-FOR-BYTE, frame 0x120, and WE DO save
+    and restore $f28/$f29 exactly like the ROM (both save them and never use them
+    in the body). The old "$f28/$f29 gap" note is STALE -- that is solved.
+  * sec31 uses the IDENTICAL set of FP registers in ROM and ours
+    ($f0,1,2,3,4,6,8,10,12,13,14,16,18,20,22,24,26). So it is NOT a register
+    budget/pressure difference at all.
+  * The real chain is CSE -> HOIST:
+      lines 811-818 store to D_802902D8.unk034.* / D_8029F978.unk034.*;
+      lines 821-823 read them straight back.
+      gcc CSEs the just-stored values (store-to-load forwarding), so the
+      recomputation becomes PURE REGISTER ARITHMETIC with no memory dependency,
+      and gcc is then free to HOIST it ABOVE the `if (D_802900E0f[0x4F] <= 0.001)`
+      block at 817-820. Our output does exactly that (the two `sub.s` land before
+      the `lw $v0,0xE0($v0)`); the ROM does them after.
+      The ROM did NOT CSE, so it had real LOADS there, and the float store
+      `D_8028FB3C = 0.0f` inside the if-block ALIASES them (gcc 2.7.2 has no
+      strict aliasing), which PINS the recomputation below the if -- producing the
+      10-row reload cluster at 0x8016DC74..DCA4.
+  * So the whole +13 hinges on defeating gcc's store-to-load forwarding across
+    those six globals. Tried: routing the two .y stores through `f32 *`
+    pointers (gcc folds `*(&X)` back to `X` -- literally zero change).
+    No legitimate source spelling found yet; anything that works would have to be
+    a real difference in the original code, not an artificial barrier.
+
+ALSO TRIED AND REGRESSED (do not repeat):
+  - sec16's real 0x48 tail. 0x8016B9C0 loads unk0DC->unk04 + 0x48 and jumps INTO
+    case 42's compare at func_801710C4, i.e. it is semantically
+    `if (D_802902D8.unk0DC->unk04 == 0x48) func_8017797C();` sharing case 42's
+    `== 0x33` code from the `beq` onward. Writing that out is SEMANTICALLY RIGHT
+    but gcc does NOT tail-merge it across that distance: sec16 went 47 -> 57 rows
+    against a ROM 54 (overshoot), exact 6448 -> 6447, extra 92 -> 98. Reverted.
+    If cross-section tail-merging is ever made to work, revisit this one.
+  - sec31 recomputation reordered to x,z,y to match the first block: no change.
+  - sec31 `a + (b + b)` explicit parens to force the ROM's `add.s $f0,$f0`
+    doubling: gcc ignores the grouping; 6448 -> 6442. Reverted.
+  - sec34: the ROM loads .x via the live base reg (`0x0($a0)`) but .y/.z
+    ABSOLUTELY (lui+lwc1) -- that asymmetry is the whole +4. The loop PREAMBLE is
+    byte-identical (both build $a0=&D_802902D8.unk034, $s0=&D_8029F978.unk034),
+    so it is purely gcc's per-load address-CSE choice: it matches SYMBOL_REF+0 to
+    the live reg but re-materialises SYMBOL_REF+4/+8. Mirroring it in C with
+    `Vec3 *pa/*pb` used ONLY for `->x` while leaving .y/.z as globals: 6448->6439.
+    NOTE: wire.py cannot hoist a declaration WITH an initializer -- declare bare
+    and assign in a statement, or the wired file gets a C89 parse error.
+
+TRIED AND REGRESSED on sec31 (do not repeat):
+  - `sp28.y = 0.0f;` + `unk034.y -= sp28.y`   (6448 -> 6448, rows +1)
+  - `sp28.y = 0.0f;` alone, dropping the y store (6448 -> 6441)
+  - reordering the 6 stores to x,z / x,z / y,y ROM order (6448 -> 6442)
+  - The `- 0.0f` is NOT a bug (already documented): the ROM makes 0.0 via
+    `sw $zero,slot; lwc1` because it is reusing a SPILLED stack slot.
+  - D_802900E0f is already `extern f32 *` (a pointer), and the writes in that
+    block (D_8028FB40/D_8028FB3C) are absolute stores, so nothing in the source
+    can legitimately force the reload. Confirmed register-pressure-only.
+
+## CROSS-CASE GOTOS (2026-09-15)
+
+- sec36 -> sec40 SHARED TAIL (+3, sec36 now 147 exact / 0 actionable). sec36 and
+  sec40 have a BYTE-IDENTICAL tail (`if (D_801FAA90[D_80202218].unk038 != 0 &&
+  D_801EC740 == 1) func_801764A8();`) that the ROM cross-jumps to func_80170238.
+  Ours was emitting sec36's copy INLINE (11 ADDED = the D_801FAA90 index recompute).
+  FIX: `/* LABEL L80170238 */` before sec40's copy + `/* TAIL-> L80170238 */ return;`
+  replacing sec36's copy. Removed all 11 ADDED. THIS IS THE KEY CROSS-SECTION
+  PATTERN: two SMALL sections with an identical multi-instruction tail the ROM
+  shares -> label one, goto from the other. (Different from sec32/33 which inline
+  a tail WITHIN one section's arms.)
+- sec42 -> sec23 (func_8016D434, the shared func_8017797C jal): REGRESSED -15,
+  +13 branch-len, reverted. sec42 is 862 rows; ANY cross-jump edit there ripples
+  through hundreds of branch targets. RULE: only do cross-section tail-sharing on
+  SMALL sections (<=~200 rows). Big-section cross-jumps always lose to branch churn.
+
+
+- sec30 unk12==5 EXIT: +2 (real win, row count 176/176). The ROM's D_802901D0
+  test block (func_8016D88C) EXITS (`j func_80171480`) after the D_8029F482 store,
+  so `func_8016536C` (line 366) runs ONLY for unk12>5, not unk12==5. Added an
+  explicit `return;` at the end of the `if (unk12==5)` block. This was a genuine
+  control-flow bug in our source, not just layout.
+- sec04 -> case 30 shared store: added `/* LABEL L8016D894 */` at sec30's
+  `D_8029F482 = 1;` store and `if (D_802901D0 == 0) { return; } /* TAIL-> L8016D894 */
+  return;` in sec04. Removes sec04's 2 inline-store ADDED (now cross-jumps to the
+  shared store like the ROM). Branch SENSE matches after writing the test as
+  `== 0` (beqz->exit, fall-through to goto). Currently score-NEUTRAL: the goto
+  target (our store at func_8016D8B4) is 0x20 off the ROM's func_8016D894, so it
+  reads as branch-len until sec30's internal layout aligns. Kept -- it is the
+  correct structure.
+- sec16 -> case 30 (func_8016D88C) fall-through goto: REGRESSED (-3), reverted.
+  gcc lays the goto out as a far branch, not the ROM's deferred load-and-jump; the
+  ROM re-loads unk04/D_802901D0 at the cross-jump target and defers the unk02==0
+  branch to the block end. The C goto can't force that layout. sec16's two tails
+  (->30, ->42) remain the hard unsolved cross-case work.
+- sec07 (->20/->17) and sec05/sec11 (->39) are already 0-actionable (branch-len
+  only); their stubbed returns produce correct length. Do not touch.
+
+## NEGATIVE RESULTS (2026-09-15) -- do not retry these
+
+- CACHING A STRUCT POINTER IN A LOCAL consistently REGRESSES, even when the ROM
+  clearly CSEs it (loads once, reuses one reg). Tried sec27 (`Ctl *cp` for
+  unk0D8: 6443->6440) and sec42 (`Ctx *xp` for unk0DC across the unk0C ternary:
+  6443->6422, +14 branch-len). Removing the reloads shifts block layout and the
+  branch-len churn + lost alignment outweighs the local win. The ROM's reload vs
+  keep-in-reg is emergent; forcing it from source loses. Leave `D_802902D8.unkXX->`
+  spelled inline.
+- BIG sections (sec42 = 862 rows) are BAD experiment targets: any structural edit
+  ripples through hundreds of branch targets (huge branch-len churn). Restructure
+  SMALL/medium sections only; that's where sec32/sec33 wins came from.
+- sec16 cross-case goto to a real LABEL at func_801710C4 (instead of `goto Lcase_42`
+  head): NEUTRAL. gcc lays the goto out as a far conditional branch, not the ROM's
+  deferred load-and-jump. The cross-case tails (4->30, 5/11->39, 6/16->42, 7->20)
+  remain the hard unsolved structural work.
+
+- sec30 `tm` divisor: +15 exact. The ROM computes `tm = cond ? (f64)x : 5.0`
+  INLINE at the div.d (bc1tl branch-likely, cvt.d.s in the annulled slot). Writing
+  it as a separate statement -- either `tm=5.0; if(..) tm=..;` OR `tm = cond?x:5.0;`
+  -- makes gcc HOIST the whole ternary up to where x is first loaded (7 rows out of
+  place). FIX: inline the ternary directly into the arithmetic operand:
+  `... * 13.5 / (D_80107EF4 < y ? (f64)y : 5.0)`. LESSON: when the ROM has a bc1tl
+  (or bc1fl) with a cvt/mov in the annulled delay slot feeding straight into an
+  arithmetic op, that is an INLINE ternary in the expression, never a preceding
+  statement. Splitting it into a statement hoists it and mis-schedules.
+
+- sec05's 16 "missing" rows WERE a source bug after all — a CASCADE from a wrong
+  callee in sec11. sec11 tail (line 590) called func_801754C0 but the ROM calls
+  func_8017541C (0x8017541C, differ by 0xA4). That made sec11's tail BYTE-identical
+  to sec05's real tail, so gcc cross-jumped them and dropped sec05's 16 inline rows.
+  Fixing the callee un-merged them: sec05 16 REMOVED -> 0, sec11 fixed, +13 exact
+  global. LESSON: a chunk of consecutive REMOVED rows that also appears verbatim in
+  a sibling section = a spurious cross-jump; the real fix is to find what makes the
+  two tails wrongly identical (usually a wrong callee/const/field in ONE of them).
+- sec01 uninitialised-`ev` bug: arms must store `D_8028FBEC = 0/1/2/-1` DIRECTLY
+  (no `ev` local, no trailing `D_8028FBEC = ev`). The (D_80290134 & 1) arm was
+  MISSING its `D_8028FBEC = 2` store entirely. Direct-store-per-arm lets gcc keep
+  the d<1.6/d<3.5 stores inline (sb early) and cross-jump the tail-position arms
+  to the merge, matching the ROM. +3 global, sec01 actionable 33 -> 18.
+
+## Reading the asm
+
+- `lui` + `lwc1` into an ODD register, then the even one 4 bytes later = a f64
+  constant; the symbol is at the LOWER address (where the odd reg loads).
+  Three-instruction shape = unsuffixed double in the C; a single `lwc1` +
+  `c.lt.s` = an `f` suffix.
+- `%lo` displacement is SIGNED: when it is >= 0x8000 the assembler bumps `%hi`
+  by 1, so `lui 0x8011` + `-0x7F3C` is 0x801080C4.
+- The splat MIS-SPLIT some rodata. Found one already: `D_80107DEC` is really
+  84.0 and `$f20` held 0.05 (sec14 was missing a `/ 0.05` on three lines).
+  Suspect this whenever a constant looks absurd, e.g. anything reading
+  `-2.35343828187659745e-185`.
+
+## The blocker for a real ROM build
+
+`./w rom` COMPILES CLEAN and fails at link:
+
+    undefined reference to `.L8016DE50'  (main_rdata2c.rodata.s)
+
+`jtbl_80107BA8` in rodata is still the original 44-entry table of
+`.word .L8016XXXX` pointing at assembly labels. Once the function is C, gcc
+emits its own jump table with its own labels, so the old one must come out of
+`asm/data/main_rdata2c.rodata.s` and be left to the compiler. The function needs
+45 entries, not 44 — `D_80107C58` should start at 0x80107C5C (fix `glover.yaml`).
+
+Two integration fixes already in place: `types.h` is copied to the repo root
+during `./w rom` (the build's cc line is `-Iinclude -I. -Isrc/`), and our `Sub`
+was renamed `Sub7530` because `code_80165340.c` declares a different struct by
+that name.
+
+## Ground rules
+
+- No uninitialised reads, dead branches, or no-op constructs to steer the
+  allocator. No declaring a scalar `extern u8 x[]` to flip aliasing. A "match"
+  that breaks these is a failure.
+- Every `D_8029_03xx` global is a member of `Scene D_802902D8`
+  (offset = addr - 0x802902D8). Never declare one as its own extern.
+- Never change `sizeof()` of Seg, Rec, Pad190, SfxSlot (negative-array asserts).
+- Measure every change with `./w diag secNN` before and after. Several
+  "obviously right" edits scored worse.
+- Do not spawn subagents unless asked.
+
+**ADJACENT GLOBAL = STRUCT MEMBER (real win, +9 exact).** `D_801ED3EC` was a
+separate `extern f32`, but it is `D_801ED3E0.unk0C` (D_801ED3E0 is a Quat at
+0x801ED3E0; +0xC = 0x801ED3EC). The ROM forms `&D_801ED3EC` ONCE (`lui;addiu`),
+uses it for the store `D_801ED3E0.unk0C = unk07C`, and derives `&D_801ED3E0`
+as that `-0xC` for the func_80148C3C arg. Two separate externs made us compute
+two addresses; unifying to `D_801ED3E0.unk0C` let gcc share it (sec40 17->10,
+sec42 88->86). SIGNATURE to hunt: a REAL row `addiu $x,$y,-N` where the ROM
+derives one global address from another N bytes away, or a `lui`-pair the ROM
+collapses. Verify the delta matches a struct field before merging -- do NOT
+blind-merge adjacent externs without the diff showing the derivation.
+
+## sec42 tail -- RESTRUCTURED & LANDED (2026-09-14). Was a mis-reconstruction.
+
+DONE: the back half now matches the ROM's decoded control flow --
+  - B (D_801EFCFC<2) and C (ob-loop) moved INSIDE the `(u16)(unk02-0x30) < 2`
+    block, as the else-if/else of `if (D_8029013C == 1)` (they were wrongly the
+    top-level else of the X check).
+  - the halving loop is now the `else` of `if (X < 2)` (was a separate
+    `if (X >= 2)` re-check).
+  - the w==0 arm builds a SEPARATE Quat q48 and blends it via
+    `func_80148C3C(&spD8, &q48)` (it was building spD8 directly, missing the
+    blend). w!=0 builds spD8 via func_8015C350 and skips func_80148C3C.
+  - `D_801ED3EC` unified into `D_801ED3E0.unk0C` (see adjacent-global note).
+  sec42 fixable 88 -> 64. func_80148C3C(dst,src) WRITES dst=f(src).
+  ALSO landed: the v-clamp `if(v<0.2){0178}elif(v<3.0){v}else{017C}` -> flip to
+  `if(!(v<0.2)){ if(v<3.0)v else 017C } else {0178}` so the small arm is the
+  else (gcc places it out-of-line with bc1t, matching ROM). 68->64.
+  TRIED & REVERTED: caching `cc=D_802902D8.unk0DC` for the clamp stores -- the
+  ROM does cache unk0DC in $v0, and it cut actionable 64->58, BUT it turned 14
+  genuinely-EXACT branch rows into displacement mismatches (+14 branch-len,
+  -12 exact) that will not re-align. For a byte-match goal, do NOT trade exact
+  rows for a lower abstract actionable count via branch-len; exact is truth.
+  ALSO: `c5 = D_801EAB24;` hoisted before the ob-loop now HELPS (75->68) --
+  it regressed BEFORE the restructure but helps after, because the correct
+  control flow changed the register pressure. LESSON: re-try previously-failed
+  hoists after a structural fix; their outcome flips. (fy/fz unk034 hoist still
+  regresses, left out.) The arm-order lever (handoff) also works on the v-clamp.
+REMAINING (frame-bound, not a source bug): spD8 lands at $sp+0x48 / q48 at
+  $sp+0x58; the ROM has spD8=$sp+0x58 / q48=$sp+0x48 -- a 0x10 slot offset that
+  is the $fp/frame layout issue. Declaration order does NOT fix it (wire.py
+  assigns slots globally by first-occurrence). Will settle when the frame
+  converges. The old decode notes below are kept for reference.
+
+## sec42 tail -- decode reference (superseded by the section above)
+
+The back half (0x80170F80..0x801710D4) is a control-flow MIS-RECONSTRUCTION,
+now fully understood. Two stack Quats, not one:
+  spD8 = $sp+0x58  (the OUTPUT, fed to func_80147B10)
+  q48  = $sp+0x48  (a scratch const-quat, only in the w==0 arm)
+func_80148C3C(dst, src) WRITES dst = f(src) -- it does NOT read dst, so dst
+need not be pre-initialised (this resolves the "uninitialised spD8" worry).
+
+ROM control flow (verified from the disassembly):
+  0x801703F0  `beqz $v0,.L8017103C` : if (u16)(unk0DC->unk02-0x30) >= 2 -> jump
+              straight to the HALVING loop at 0x8017103C. Else fall into A.
+  A (X<2): the dd/sv per-arm loop + D_8029013C logic; computes sp28.
+  then w = sqrtf(sp28.x^2+sp28.z^2); if(unk02==0x31){...};
+  w!=0 arm (0x80170FA0): func_8015C350(&spD8,&sp38) builds spD8, then
+      `j 0x80171098` -- SKIPS func_80148C3C entirely.
+  w==0 arm (0x80170FF4): builds q48 ($sp+0x48) from consts D_80108180/84/88,
+      then `j 0x80171030` -> func_80148C3C(&spD8, &q48).
+  HALVING arm (X>=2, 0x8017103C): the D_80290140[i] >>1 loop, then
+      D_801ED3EC = unk07C, then func_80148C3C(&spD8, &D_801ED3E0).
+  all converge at 0x80171098 -> func_80147B10(&unk09C,&spD8,0.15,&unk09C).
+
+So the correct C shape is roughly:
+    if ((u16)(unk02-0x30) < 2) {
+        ... A (existing 1616 body: dd/sv, D_8029013C) computes sp28 ...
+        ... B/C (D_801EFCFC / ob-loop) also feed sp28 -- see note below ...
+        w = sqrtf(...);
+        if (unk02==0x31) {...}
+        if (w != 0) { ...; func_8015C350(&spD8,&sp38); }
+        else { q48.unk00=..; ..; func_80148C3C(&spD8,&q48); }
+    } else {
+        for(i<2){ D_80290140[i] fields >>=1 }
+        D_801ED3EC = unk07C;
+        func_80148C3C(&spD8, &D_801ED3E0);
+    }
+    func_80147B10(&unk09C,&spD8,0.15f,&unk09C);
+    if (unk04==0x33) func_8017797C();
+
+OPEN ITEM: the current source has A/B/C as a flat if/elseif/else
+(`if(X<2){A} else if(D_801EFCFC<2){B} else{C}`), but the ROM's X>=2 goes
+STRAIGHT to halving with NO D_801EFCFC test. So B (D_801EFCFC<2) and C (ob-loop)
+must actually be INNER branches of the X<2 block (they compute sp28 before
+w=sqrt), not the else of X. Re-nest them inside `if(X<2){...}`.
+
+BLOCKER for landing it: stack slots must come out spD8=0x58, q48=0x48. Ours
+currently puts spD8 at 0x48 (0x10 low) -- tied to the frame/$fp issue. A
+partial fix (just the q48 blend) measured 88->89 WORSE because the slots and
+the outer nesting are still off; it is all-or-nothing. Do the full re-nest +
+q48 + halving-as-else in one pass with `./w ui`, and expect the stack offsets
+to only settle once the frame $fp spill is also resolved.
+
+## Next steps
+
+1. sec42 (128 fixable) — `./w diag sec42 -v`, then `./w gaps 6` for its clusters.
+2. sec40 (77) and sec33 (66) are untouched; sec33's REAL is only 11, so it is
+   mostly ADD/REM = structural, which is the tractable kind.
+3. sec14 still has a +33/-23 imbalance after the `/ 0.05` fix.
+4. `./w swaps` output is a standing worklist of misplaced blocks.
+5. The jtbl/yaml fix is what unlocks `./w rom` actually linking.
