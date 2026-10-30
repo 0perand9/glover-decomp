@@ -102,6 +102,8 @@ typedef struct Actor_80182F0C {
 typedef struct Mesh {
     /* 0x00 */ u8 pad00[0x14];
     /* 0x14 */ s16 *unk14;
+    /* 0x18 */ u8 pad18[0x1A];
+    /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
 } Mesh;
 
 typedef struct Model {
@@ -224,13 +226,87 @@ typedef struct Blur {
     /* 0x57C */ u8  unk57C[4];
 } Blur;
 
+/* Per-behaviour records func_80186420 allocates and hangs off a Plat
+ * (the strings are the func_8013FCDC allocation tags it passes: "Plat_Cat",
+ * "Plat_Fan"/"Plat_Magnet", "Plat_Rest", "Plat_Crumb", "Plat_Push",
+ * "Plat_Conf"; sizes match the 0x24/0x20/0x20/0x34/8/0x18 it asks for).
+ * They are defined here, ahead of Plat, because Plat's 0x3C..0x54 members
+ * point at them -- typedef names must be complete-or-declared before use.
+ * Only the members func_80186420 touches are named. */
+typedef struct Cat {
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ u8  pad16[6];
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ u16 unk20;
+    /* 0x22 */ u8  pad22[2];
+} Cat;
+
+typedef struct Fan {
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ u8  pad0E[2];
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ f32 unk14;
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ f32 unk1C;
+} Fan;
+
+typedef struct Rest {
+    /* 0x00 */ u8    pad00[2];
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ Vec3f unk04;
+    /* 0x10 */ u8    pad10[4];
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ u8    pad16;
+    /* 0x17 */ u8    unk17;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+} Rest;
+
+typedef struct Crumb {
+    /* 0x00 */ u8    pad00[2];
+    /* 0x02 */ u16   unk02;
+    /* 0x04 */ u16   unk04;
+    /* 0x06 */ u8    pad06[2];
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ u8    pad18[4];
+    /* 0x1C */ s32   unk1C;
+    /* 0x20 */ u8    pad20[4];
+    /* 0x24 */ s32   unk24;
+    /* 0x28 */ u16   unk28;
+    /* 0x2A */ u16   unk2A;
+    /* 0x2C */ u8    pad2C[8];
+} Crumb;
+
+typedef struct Push {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03;
+    /* 0x04 */ f32 unk04;
+} Push;
+
+typedef struct Conf {
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ f32 unk0C[3];
+} Conf;
+
+/* Tele points back at a Plat, so it is defined after Plat; Plat only needs
+ * the incomplete tag for its 0x4C pointer. */
+struct Tele;
+
 typedef struct Plat {
     /* 0x000 */ struct Plat *unk00;
     /* 0x004 */ u8       pad04[0x8];
     /* 0x00C */ f32      unk0C;
     /* 0x010 */ u8       unk10[0x4];
     /* 0x014 */ s32      unk14;
-    /* 0x018 */ u8       unk18[0x8];
+    /* 0x018 */ s32      unk18;     /* func_80186420 op 0xA8 */
+    /* 0x01C */ f32      unk1C;     /* func_80186420 op 0x5B */
     /* 0x020 */ struct Plat *unk20;
     /* 0x024 */ u8       unk24[0x4];
     /* 0x028 */ Orbit   *unk28;
@@ -238,14 +314,28 @@ typedef struct Plat {
     /* 0x030 */ s32      unk30;
     /* 0x034 */ Rec40   *unk34;
     /* 0x038 */ Owner   *unk38;
-    /* 0x03C */ s32      unk3C;
-    /* 0x040 */ s32      unk40;
-    /* 0x044 */ u8       pad44[0x14];
+    /* 0x03C */ Crumb   *unk3C;     /* "Plat_Crumb", op 0x67 */
+    /* 0x040 */ Push    *unk40;     /* "Plat_Push",  op 0x5B */
+    /* 0x044 */ Conf    *unk44;     /* "Plat_Conf",  op 0x72 */
+    /* 0x048 */ Fan     *unk48;     /* "Plat_Fan"/"Plat_Magnet", ops 0x8A/0x8B */
+    /* 0x04C */ struct Tele *unk4C; /* "Plat_Tele",  op 0x89 */
+    /* 0x050 */ Cat     *unk50;     /* "Plat_Cat",   op 0x69 */
+    /* 0x054 */ Rest    *unk54;     /* "Plat_Rest",  op 0x63 */
     /* 0x058 */ Blur    *unk58;
-    /* 0x05C */ u8       pad5C[0x24];
+    /* 0x05C */ f32      unk5C[3];  /* ops 0x68/0x9E */
+    /* 0x068 */ f32      unk68;     /* op 0x9E */
+    /* 0x06C */ u8       pad6C[0x4];
+    /* 0x070 */ f32      unk70;     /* op 0x6E */
+    /* 0x074 */ u8       unk74;     /* op 0x6E flag bits 1/2/4 */
+    /* 0x075 */ u8       unk75;
+    /* 0x076 */ u8       unk76;
+    /* 0x077 */ u8       pad77[0x9];
     /* 0x080 */ u8       unk80[0x20];
     /* 0x0A0 */ s16      unkA0;
-    /* 0x0A2 */ u8       padA2[0x6];
+    /* 0x0A2 */ u8       padA2;
+    /* 0x0A3 */ u8       unkA3;     /* op 0xB4 */
+    /* 0x0A4 */ u8       padA4[0x2];
+    /* 0x0A6 */ s16      unkA6;     /* op 0xA8 */
     /* 0x0A8 */ s32      unkA8;
     /* 0x0AC */ u8       padAC[0x4];
     /* 0x0B0 */ f32      unkB0;
@@ -263,6 +353,44 @@ typedef struct Plat {
     /* 0x160 */ PolyInfo *unk160;
     /* 0x164 */ u8       pad164[0x1C];
 } Plat;
+
+/* "Plat_Tele" (0x18 bytes), func_80186420 op 0x89. */
+typedef struct Tele {
+    /* 0x00 */ f32   unk00[3];
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ u16   unk10;
+    /* 0x12 */ u16   unk12;
+    /* 0x14 */ Plat *unk14;
+} Tele;
+
+/* "Buzzer" (0x80 bytes) held in D_801EFD04, func_80186420 ops 0xB5/0xB6.
+ * Same shape family as Vent (D_801EFCE8) but a different, larger record, so
+ * it gets its own type rather than reusing Vent's offsets. */
+typedef struct Buzzer {
+    /* 0x00 */ u8    pad00[0x8];
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ Vec3f unk14;
+    /* 0x20 */ Plat *unk20;
+    /* 0x24 */ Plat *unk24;
+    /* 0x28 */ u16   unk28;
+    /* 0x2A */ u16   unk2A;
+    /* 0x2C */ u8    unk2C;
+    /* 0x2D */ u8    unk2D;
+    /* 0x2E */ u8    unk2E;
+    /* 0x2F */ u8    unk2F;
+    /* 0x30 */ u8    unk30;
+    /* 0x31 */ u8    unk31;
+    /* 0x32 */ s16   unk32;
+    /* 0x34 */ s16   unk34[6];
+    /* 0x40 */ s16   unk40[6];
+    /* 0x4C */ s16   unk4C;
+    /* 0x4E */ u8    pad4E[2];
+    /* 0x50 */ f32   unk50;
+    /* 0x54 */ f32   unk54;
+    /* 0x58 */ u8    unk58[0x1C];
+    /* 0x74 */ Vec3f unk74;
+} Buzzer;
 
 
 
@@ -308,8 +436,13 @@ typedef struct Unk30 {
 } Unk30;
 
 typedef struct UnkFCF0 {
-    /* 0x00 */ u8 pad00[0x24];
-    /* 0x24 */ u16 unk24;
+    /* 0x00 */ u8     pad00[0x23];
+    /* 0x23 */ u8     unk23;      /* func_80186420 op 0xB4 */
+    /* 0x24 */ u16    unk24;
+    /* 0x26 */ u8     pad26[2];
+    /* 0x28 */ s32    unk28;      /* func_80186420 op 0xB9 */
+    /* 0x2C */ u8     pad2C[0x9C];
+    /* 0xC8 */ Model *unkC8;      /* func_80186420 op 0xB3 */
 } UnkFCF0;
 
 typedef struct Actor_80188A5C {
@@ -410,7 +543,22 @@ typedef struct Vent {
     /* 0x64 */ Vec3f unk64;
 } Vent;
 
-extern u8 D_80297C10[];
+/* D_80297C10: the level-parse platform counter, a plain s16 scalar.
+ * WHY scalar (it was u8[] with a "*(s16 *)" cast): func_80186420 op 0x63
+ * pre-increments it, and the ROM (0x80186F0C..) does
+ *     lhu v0,%lo(D)(v0) ; addiu v0,1 ; lui at ; sh v0,%lo(D)(at)
+ * -- two independent %hi/%lo address formations. "++*(s16 *)D_80297C10"
+ * makes cc1 save the cast pointer once (addiu v0,v0,%lo(D)) and go through
+ * it, which is a different instruction sequence (measured: mismatch from
+ * 0x80186F0C). Only an lvalue that IS the variable gives the ROM shape.
+ * The other two users keep their exact codegen:
+ *  - func_80182090's "*(s16 *)D_80297C10 = 0" becomes "D_80297C10 = 0":
+ *    a constant-address s16 store either way (one sh).
+ *  - func_80188A5C's byte address "&D_80297C10[8]" becomes
+ *    "(u8 *)&D_80297C10 + 8": the same symbol+8 address constant (it is the
+ *    model-name buffer the TU also knows as D_80297C18).
+ * Whole object re-measured: every byte outside func_80186420 identical. */
+extern s16 D_80297C10;
 extern s16 D_801EFD44;
 extern Vent *D_801EFCE8;
 extern UnkFCF0 *D_801EFCF0;
@@ -541,7 +689,23 @@ extern Vec3f  D_8029F9AC;
 extern Vec3f  D_801EFCCC;
 extern Vec3f  D_801EFCD8;
 extern u8     D_80290430[];
-extern s8     D_801E7530;
+/*
+ * D_801E7530: the byte block at 0x801E7530..; 0x801E7531 and 0x801E7534 are read as
+ * D_801E7530[1] / D_801E7530[4].  WHY: the lb of 0x801E7531 must stay BELOW
+ * "sw \,4(\)" (arg2->unk54->unk04.x = 0).  gcc 2.7 sched.c true_dependence
+ * exempts (store mem/s, varying addr, non-QI) vs (load plain, fixed addr) -- clause 1.
+ * An ARRAY_REF gives the load MEM_IN_STRUCT_P, so the exemption fails and the
+ * dependence sw->lb is recorded.  The README already withdrew its objection to this
+ * half: the array spelling of D_801E7530 is make-verify-neutral for the existing
+ * matched readers, and func_801835F4 needs the same array form independently.
+ * Declared s8 to agree with the TU's existing "extern s8 D_801E7530;" (readers at
+ * src/code_80182090.c:677/807 compare "== 0xD", which needs lb). Those two readers
+ * (func_80182090) now read D_801E7530[0] (README: measured make-verify-
+ * neutral, sha1 270be17b...).
+ * Here the "< 8" test is an UNSIGNED compare in the ROM (ROM 0x80186F34: lbu + sltiu 8),
+ * hence the (u8) cast; the "== 0x29" test needs the sign-extended lb, hence no cast (ROM 0x80187060: lb).
+ */
+extern s8     D_801E7530[];
 extern s32    D_801F0198;
 extern s32    D_80299398;
 extern Unk300 D_802993E8[];
@@ -583,6 +747,59 @@ extern s32 func_80184FC0(s16 arg0, u8 **pp);
 extern s32 func_80186420(s16 arg0, u8 **pp, Plat *plat);
 extern s32 func_801857D4(s16 arg0, u8 **pp);
 
+/* Globals and callees only func_80186420 (so far) uses from this file. */
+extern Buzzer *D_801EFD04;
+extern s16     D_801EAB24;
+extern u8      D_801EAA55[];
+extern Vec3f   D_8028F914;
+extern void    func_80178704(void *arg0);
+extern void    func_801B87E8(Buzzer *arg0);
+extern void    func_801490AC(f32 *arg0, f32 *arg1, f32 arg2);
+/*
+ * D_802900E0 ("current Plat_Rest platform") MUST be MEM_IN_STRUCT_P: a member of an
+ * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
+ * with [0] also scores 1033/1033, file v_array.c).
+ *
+ * WHY THIS IS THE CORRECT SHAPE, not an aliasing trick -- three ROM sites in three
+ * TUs, each discriminating, each reproduced with cc1-sn0001 -O2 -G0 on a minimal
+ * probe of the ROM block (probes: ws/probe_8012643C.c, ws/probe_8017E49C.c):
+ *
+ *                                          plain   volatile  struct  array
+ *   func_80186420 (this; code_80182090)      X        X        OK      OK
+ *     ROM: sw s1,D ; lw v0,0x54(s1) ; sw zero,4(v0) ; lb ...
+ *     plain/volatile: the store has no dependents (true_dependence clause 2
+ *     exempts plain-fixed store vs mem/s-varying load) so it sinks below the lw/lb.
+ *   func_8012643C @0x80127818 (code_8011C7F0)  X        OK       OK      OK
+ *     ROM: lw a2,D_801F8454 ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
+ *     i.e. "D = E; D->unk54->unk02 = 0x41;" with D RE-LOADED right after the store.
+ *     plain: cse forwards the stored register (no reload) and the store sinks
+ *     to the bottom of the block. Only volatile or /s gives store+reload.
+ *   func_8017E49C @0x8017E730 (code_80179810)  X        X        OK      OK
+ *     ROM: lw D ; D_8029030C = D->unkB4 (3 lw/3 sw) ; sh zero,2(s3) ;
+ *          lw D ; lw 0x54 ; lwc1 0x1C   -- the 2nd load of D stays AFTER the stores.
+ *     plain AND volatile: the 2nd "lw D" is independent of the struct stores
+ *     (same clause-1 exemption) and is hoisted to the top of the block
+ *     ("lw D; lw R; lw D; ..."). Only /s keeps it after the stores.
+ *
+ * So the ONLY declaration consistent with all three ROM sites is a MEM_IN_STRUCT_P
+ * one; plain scalar fails all three and volatile fails two.  The README's
+ * counter-arguments do not survive:
+ *   - "nothing reaches 0x802900xx through a base register": at -G0 gcc NEVER uses a
+ *     base register for a fixed-offset member of a global struct; it emits
+ *     %hi/%lo(sym+off), which splat labels as D_802900E4 etc.  Absence of base-reg
+ *     access is therefore what an aggregate predicts, not evidence against it.
+ *   - "D_802900E4 is a float with its address taken / E8 is an int with its address
+ *     taken": heterogeneous members whose addresses are taken individually are normal
+ *     for a struct (&g.field). It only rules out a Plat* ARRAY spanning E0..EC.
+ *   - "D_802900F0 is a matched plain scalar": a one-field struct (or a struct ending
+ *     before 0xF0) does not touch F0.
+ * The struct's true extent is NOT determined by the ROM evidence found here (the only
+ * matched neighbour access, "D_802900E8 = 0;" in func_801ADFC8, sits alone in its block
+ * after a call and cannot discriminate), so the minimal one-field form is used.
+ */
+typedef struct CurPlat { Plat *cur; } CurPlat;
+extern CurPlat D_802900E0;
+
 /* This object owns ROM 0x9BA0..0xA4F0 of .rodata (rcsid run 35), so every byte
  * of that run has to be emitted from this file in ascending rodata address
  * order. The run opens with the unreferenced "$Revision:" rcsid pair every
@@ -619,9 +836,9 @@ void func_80182090(s32 arg0) {
 
     D_80297C12 = 10000;
     D_80297C22 = 0;
-    /* The first two bytes of the D_80297C10 block are a counter; the block
-     * is declared u8[] because func_80188A5C indexes bytes off it. */
-    *(s16 *)D_80297C10 = 0;
+    /* D_80297C10 is the s16 platform counter func_80186420 bumps (see its
+     * declaration for why it is a scalar). */
+    D_80297C10 = 0;
     D_801EFCFC = 0;
     D_801EFDD0 = 0;
     D_802900F0 = 0;
@@ -674,7 +891,7 @@ void func_80182090(s32 arg0) {
     op = *(u16 *)p;
     while (op != 0x7D00) {
         p += 2;
-        if (D_801E7530 == 0xD) {
+        if (D_801E7530[0] == 0xD) {
             break;
         }
         if (!func_801835F4(op, &p) && !func_80183340(op, &p) && !func_80184814(op, &p) &&
@@ -804,7 +1021,7 @@ void func_80182090(s32 arg0) {
     }
 
     func_80141720(&sp3C);
-    if (D_801E7530 == 0xD) {
+    if (D_801E7530[0] == 0xD) {
         return;
     }
 
@@ -1430,7 +1647,411 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_801857D4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_80186420.s")
+/*
+ * func_80186420 -- 1033/1033 (full word match, non-SDK vr4300 assembler, -O1 gas,
+ * which is what the Makefile sets for build/src/code_80182090.c.o).
+ *
+ * The code is that of notes/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c.
+ * What is new is the ARGUMENT: the "inadmissible" ruling rested on the claim that a
+ * MEM_IN_STRUCT_P (aggregate) declaration of D_802900E0 has "no independent support"
+ * in the ROM.  That claim is refuted below by two OTHER ROM functions, in two OTHER
+ * TUs, whose schedules can only be produced when D_802900E0 is MEM_IN_STRUCT_P.
+ * See the comment on the D_802900E0 declaration.
+ *
+ * Score:  nix-shell shell.nix --run "AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh <this> func_80186420 '-O2 -G0'"
+ *   -> 1033/1033 FULL MATCH.  (NOTE: with SDK=1 the build is 1050 insns because SDK mode
+ *      assembles the 0.5 double as real ldc1 etc.; SDK=1 is the wrong assembler for this TU --
+ *      Makefile line for code_80182090 uses -march=vr4300, i.e. non-SDK.  Both the old 1027
+ *      file and this one go to 1050 under SDK=1, so that score is meaningless here.)
+ */
+/*
+ * Spelling notes for landing in this TU (codegen-neutral, re-scored 1033/1033):
+ *  - memcpy/sprintf are this file's names for 0x801D211C/0x801D2150
+ *    (linker_scripts/symbol_addrs.txt); same prototypes as before.
+ *  - Orbit98's 0x04 member is the Axes4 union here, so the "[0] = 1" store
+ *    is spelled .b[0].
+ *  - D_80297C10 is used as the plain s16 scalar it is (see its declaration:
+ *    the ROM's ++ needs the variable itself as the lvalue, not a cast deref).
+ *  - D_801E7531/D_801E7534 are spelled D_801E7530[1]/[4] (array read gives
+ *    the load MEM_IN_STRUCT_P; see the D_801E7530 declaration), and the
+ *    D_802900E0 store is "D_802900E0.cur = arg2" (see its declaration).
+ */
+s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
+    s16 sp18[8];
+    Plat *tgt;
+    Tele *tele;
+    s16 *hdr;
+    s8 idx;
+
+    if (arg0 == 0xB8) {
+        arg2->unk14 |= 0x20000;
+        return 1;
+    }
+    if (arg0 == 0xB3) {
+        if (D_801EFD44 == 0x62) {
+            arg2->unk148->unk0C->unk32 |= 0x20;
+        } else {
+            D_801EFCF0->unkC8->unk0C->unk32 |= 0x20;
+        }
+        return 1;
+    }
+    if (arg0 == 0xB7) {
+        memcpy(&D_801EFCF4, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0xB5) {
+        D_801EFD04 = func_8013FCDC(0x80, 1, "Buzzer");
+        memcpy(&D_801EFD04->unk2A, *arg1, 2);
+        *arg1 += 2;
+        hdr = sp18;
+        memcpy(hdr, *arg1, 4);
+        *arg1 += 4;
+        if (sp18[0] != 0) {
+            D_801EFD04->unk20 = func_8017DBA0(sp18[0]);
+        }
+        if (sp18[1] != 0) {
+            D_801EFD04->unk24 = func_8017DBA0(sp18[1]);
+        }
+        memcpy(&D_801EFD04->unk28, *arg1, 2);
+        *arg1 += 2;
+        memcpy(hdr, *arg1, 8);
+        *arg1 += 8;
+        D_801EFD04->unk2C = sp18[0];
+        D_801EFD04->unk2D = sp18[1];
+        D_801EFD04->unk2E = sp18[2];
+        D_801EFD04->unk2F = sp18[3];
+        memcpy(&D_801EFD04->unk08, *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&D_801EFD04->unk14, *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&D_801EFD04->unk50, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&D_801EFD04->unk54, *arg1, 4);
+        *arg1 += 4;
+        if (!(D_801EFD04->unk28 & 0x20)) {
+            if (D_801EFD04->unk20 != NULL) {
+                D_801EFD04->unk74.x = D_801EFD04->unk08.x + D_801EFD04->unk20->unkB4[0];
+                D_801EFD04->unk74.y = D_801EFD04->unk08.y + D_801EFD04->unk20->unkB4[1];
+                D_801EFD04->unk74.z = D_801EFD04->unk08.z + D_801EFD04->unk20->unkB4[2];
+            } else {
+                D_801EFD04->unk74 = D_801EFD04->unk08;
+            }
+            if (D_801EFD04->unk24 != NULL) {
+                D_801EFD04->unk74.x += D_801EFD04->unk24->unkB4[0];
+                D_801EFD04->unk74.y += D_801EFD04->unk24->unkB4[1];
+                D_801EFD04->unk74.z += D_801EFD04->unk24->unkB4[2];
+            }
+            D_801EFD04->unk74.x += D_801EFD04->unk14.x;
+            D_801EFD04->unk74.y += D_801EFD04->unk14.y;
+            D_801EFD04->unk74.z += D_801EFD04->unk14.z;
+            D_801EFD04->unk74.x *= 0.5;
+            D_801EFD04->unk74.y *= 0.5;
+            D_801EFD04->unk74.z *= 0.5;
+            func_801785E0(D_801EFD04->unk58, 0x3C, 0x64, &D_801EFD04->unk74, 0x80);
+            D_801EFD04->unk30 = 1;
+        }
+        D_801EFD04->unk31 = 1;
+        func_801B87E8(D_801EFD04);
+        return 1;
+    }
+    if (arg0 == 0xB6) {
+        memcpy((s16 *)(D_801EFD04->unk32 * 2 + (s32)D_801EFD04 + 0x34), *arg1, 2);
+        *arg1 += 2;
+        memcpy((s16 *)(D_801EFD04->unk32 * 2 + (s32)D_801EFD04 + 0x40), *arg1, 2);
+        *arg1 += 2;
+        if (D_801EFD04->unk32 == 0) {
+            if (D_801EFD04->unk40[0] == -1) {
+                D_801EFD04->unk31 = 1;
+            } else {
+                D_801EFD04->unk31 = 0;
+                func_80178704(D_801EFD04->unk58);
+            }
+            D_801EFD04->unk4C = D_801EFD04->unk34[0];
+        }
+        D_801EFD04->unk32++;
+        return 1;
+    }
+    if (arg0 == 0xB4) {
+        memcpy(sp18, *arg1, 2);
+        *arg1 += 2;
+        if (D_801EFD44 == 0x92) {
+            D_801EFCF0->unk23 = sp18[0];
+        } else if (D_801EFD44 == 0x62) {
+            arg2->unkA3 = sp18[0];
+        }
+        return 1;
+    }
+    if (arg0 == 0xB9) {
+        if (D_801EFD44 == 0x92) {
+            D_801EFCF0->unk28 |= 0x20000000;
+        } else if (D_801EFD44 == 0x62) {
+            arg2->unkA8 |= 0x20000000;
+        }
+        return 1;
+    }
+    if (arg0 == 0xA8) {
+        memcpy(sp18, *arg1, 2);
+        *arg1 += 2;
+        memcpy(&sp18[1], *arg1, 2);
+        *arg1 += 2;
+        arg2->unk18 = sp18[0];
+        if (sp18[1] == 0) {
+            arg2->unkA6 = 0;
+            arg2->unk14 |= 4;
+            func_80141720(&arg2->unk160);
+        }
+        return 1;
+    }
+    if (arg0 == 0x69) {
+        arg2->unk50 = func_8013FCDC(0x24, 1, "Plat_Cat");
+        if (arg2->unk2C == NULL) {
+            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C->unk04.b[0] = 1;
+        } else {
+            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_8013FBC0(arg2->unk2C, 0x98);
+        }
+        arg2->unk2C->unk6C = 1.0f;
+        memcpy(&arg2->unk50->unk20, *arg1, 2);
+        *arg1 += 2;
+        memcpy(arg2->unk50, *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&arg2->unk50->unk0C, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk50->unk10, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk50->unk1C, *arg1, 4);
+        *arg1 += 4;
+        arg2->unk50->unk14 = 1;
+        return 1;
+    }
+    if (arg0 == 0x68) {
+        arg2->unk14 |= 0x200;
+        memcpy(&arg2->unk5C[0], *arg1, 0xC);
+        *arg1 += 0xC;
+        return 1;
+    }
+    if (arg0 == 0x9E) {
+        arg2->unk14 |= 0x200;
+        memcpy(&arg2->unk5C[0], *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&arg2->unk68, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x89) {
+        memcpy(sp18, *arg1, 4);
+        *arg1 += 4;
+        tgt = func_8017DBA0(sp18[1]);
+        if (tgt != NULL || sp18[1] == 0) {
+            tele = func_8013FCDC(0x18, 1, "Plat_Tele");
+            if (sp18[1] != 0) {
+                tele->unk14 = tgt;
+            }
+            memcpy(&tele->unk10, *arg1, 2);
+            *arg1 += 2;
+            memcpy(&tele->unk12, *arg1, 2);
+            *arg1 += 2;
+            memcpy(tele, *arg1, 0xC);
+            *arg1 += 0xC;
+            tele->unk0E = 1;
+            tele->unk0C = sp18[0];
+            arg2->unk4C = tele;
+        } else {
+            func_80139D70(sprintf(D_8025D578,
+                "WARNING!! Platform %d cannot TELEPORT - no such target tag %d\n",
+                D_802904D0, sp18[1]));
+        }
+        return 1;
+    }
+    if (arg0 == 0x8A) {
+        arg2->unk48 = func_8013FCDC(0x20, 1, "Plat_Fan");
+        memcpy(&arg2->unk48->unk0C, *arg1, 2);
+        *arg1 += 2;
+        memcpy(arg2->unk48, *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&arg2->unk48->unk10, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk48->unk14, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk48->unk18, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk48->unk1C, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x8B) {
+        arg2->unk48 = func_8013FCDC(0x20, 1, "Plat_Magnet");
+        memcpy(&arg2->unk48->unk0C, *arg1, 2);
+        *arg1 += 2;
+        memcpy(arg2->unk48, *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&arg2->unk48->unk10, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk48->unk14, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk48->unk18, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk48->unk1C, *arg1, 4);
+        *arg1 += 4;
+        if (arg2->unk48->unk0C != 0) {
+            arg2->unkA8 |= 0x400;
+        }
+        return 1;
+    }
+    if (arg0 == 0x63) {
+        arg2->unk54 = func_8013FCDC(0x20, 1, "Plat_Rest");
+        memcpy(sp18, *arg1, 2);
+        *arg1 += 2;
+        arg2->unk54->unk17 = sp18[0];
+        memcpy(&arg2->unk54->unk1C, *arg1, 4);
+        *arg1 += 4;
+        if (D_80297C10 == 0 || D_801EAA55[D_801EAB24 * 0x1C] != 2) {
+            arg2->unk54->unk14 = 1;
+            arg2->unk54->unk18 = 1.0f;
+        }
+        if (++D_80297C10 == 1) {
+            if ((u8)D_801E7530[1] < 8) {
+                idx = D_801E7530[4] - 1;
+                switch (idx) {
+                case 0:
+                    arg2->unkB4[0] = 0.0f;
+                    arg2->unkB4[1] = 0.0f;
+                    arg2->unkB4[2] = 1253.0f;
+                    arg2->unk54->unk1C = func_801496C8(3.141592741f);
+                    break;
+                case 1:
+                    arg2->unkB4[0] = -1086.0f;
+                    arg2->unkB4[1] = 0.0f;
+                    arg2->unkB4[2] = 630.0f;
+                    arg2->unk54->unk1C = func_801496C8(8.341592789f);
+                    break;
+                case 2:
+                    arg2->unkB4[0] = 1117.0f;
+                    arg2->unkB4[1] = 0.0f;
+                    arg2->unkB4[2] = 636.0f;
+                    arg2->unk54->unk1C = func_801496C8(4.271592617f);
+                    break;
+                case 3:
+                    arg2->unkB4[0] = -1092.0f;
+                    arg2->unkB4[1] = 0.0f;
+                    arg2->unkB4[2] = -623.0f;
+                    arg2->unk54->unk1C = func_801496C8(7.341592789f);
+                    break;
+                case 4:
+                    arg2->unkB4[0] = 1110.0f;
+                    arg2->unkB4[1] = 0.0f;
+                    arg2->unkB4[2] = -631.0f;
+                    arg2->unk54->unk1C = func_801496C8(5.231592655f);
+                    break;
+                case 5:
+                    arg2->unkB4[0] = -10.0f;
+                    arg2->unkB4[1] = 0.0f;
+                    arg2->unkB4[2] = -1250.0f;
+                    arg2->unk54->unk1C = func_801496C8(6.301592827f);
+                    break;
+                }
+            }
+            /* Store via the /s object.  cc1's .flow order is already the ROM order
+             * (sw D, lw unk54, sw unk04.x, lb); what makes sched1 KEEP it is the two
+             * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
+             * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
+             * four insns form a dependence chain and sched1 cannot reorder them. */
+            D_802900E0.cur = arg2;
+            arg2->unk54->unk04.x = 0.0f;
+            if (D_801E7530[1] == 0x29) {
+                arg2->unk54->unk04.y = 0.0f;
+            } else {
+                arg2->unk54->unk04.y = 195.0f;
+            }
+            arg2->unk54->unk04.z = 169.0f;
+            func_801490AC(&arg2->unk54->unk04.x, &arg2->unk54->unk04.x, arg2->unk54->unk1C);
+            arg2->unk54->unk04.x += arg2->unkB4[0];
+            arg2->unk54->unk04.y += arg2->unkB4[1];
+            arg2->unk54->unk04.z += arg2->unkB4[2];
+            arg2->unk54->unk02 = 0x41;
+            D_8028F914 = arg2->unk54->unk04;
+            arg2->unk54->unk14 = 0;
+        }
+        return 1;
+    }
+    if (arg0 == 0x67) {
+        arg2->unk3C = func_8013FCDC(0x34, 1, "Plat_Crumb");
+        memcpy(&arg2->unk3C->unk02, *arg1, 2);
+        *arg1 += 2;
+        memcpy(&arg2->unk3C->unk04, *arg1, 2);
+        *arg1 += 2;
+        memcpy(&arg2->unk3C->unk08, *arg1, 4);
+        *arg1 += 4;
+        arg2->unk3C->unk0C = *(Vec3f *)&arg2->unkB4[0];
+        return 1;
+    }
+    if (arg0 == 0xC7) {
+        memcpy(sp18, *arg1, 6);
+        *arg1 += 6;
+        arg2->unk3C->unk2A = sp18[0];
+        arg2->unk3C->unk1C = sp18[1];
+        arg2->unk3C->unk24 = sp18[1];
+        arg2->unk3C->unk28 = sp18[2];
+        return 1;
+    }
+    if (arg0 == 0x6E) {
+        memcpy(sp18, *arg1, 2);
+        *arg1 += 2;
+        if (sp18[0] & 1) {
+            arg2->unk74 = 1;
+        }
+        if (sp18[0] & 2) {
+            arg2->unk75 = 1;
+        }
+        if (sp18[0] & 4) {
+            arg2->unk76 = 1;
+        }
+        memcpy(&arg2->unk70, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x8E) {
+        memcpy(sp18, *arg1, 2);
+        *arg1 += 2;
+        if (sp18[0] != 0) {
+            arg2->unk14 |= 0x4000;
+        }
+        arg2->unk14 |= 8;
+        return 1;
+    }
+    if (arg0 == 0x5B) {
+        arg2->unk40 = func_8013FCDC(8, 1, "Plat_Push");
+        memcpy(sp18, *arg1, 2);
+        *arg1 += 2;
+        if (sp18[0] & 1) {
+            arg2->unk40->unk00 = 1;
+        }
+        if (sp18[0] & 2) {
+            arg2->unk40->unk01 = 1;
+        }
+        if (sp18[0] & 4) {
+            arg2->unk40->unk02 = 1;
+        }
+        memcpy(&arg2->unk40->unk04, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unkF0, *arg1, 4);
+        *arg1 += 4;
+        memcpy(&arg2->unk1C, *arg1, 4);
+        *arg1 += 4;
+        return 1;
+    }
+    if (arg0 == 0x72) {
+        arg2->unk44 = func_8013FCDC(0x18, 1, "Plat_Conf");
+        memcpy(arg2->unk44, *arg1, 0xC);
+        *arg1 += 0xC;
+        memcpy(&arg2->unk44->unk0C[0], *arg1, 0xC);
+        *arg1 += 0xC;
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp10[8];
@@ -1984,7 +2605,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         *arg1 += 4;
         memcpy(D_80297C18, *arg1, 8);
         *arg1 += 8;
-        func_80151FD0(&arg2->unk24->unk04, (s32)arg2->unk24->unk04, &D_80297C10[8], 1);
+        func_80151FD0(&arg2->unk24->unk04, (s32)arg2->unk24->unk04, (u8 *)&D_80297C10 + 8, 1);
         return 1;
     }
     if (arg0 == 0xC8) {
