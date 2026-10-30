@@ -2579,6 +2579,18 @@ segments:
       # by __osSiGetAccess and __osSiCreateAccessQueue.
       - [0xF64B0, .data, libultra/io/siacs]
       - [0xF64B4, data, main_data_c2]
+      # io/pimgr.c's .data, ROM 0xF65C0..0xF65DC, vram 0x801F55C0..0x801F55DC:
+      # __osPiDevMgr, the seven-word OSDevMgr record osCreatePiManager fills.
+      # .data and not .bss because it is explicitly zero-initialised, the same
+      # rule vimgr's header documents for __osViDevMgr; the record's shape and
+      # the first three offsets are fixed independently by osPiGetCmdQueue.
+      # main_data_c2 now ends where this begins; the 0x14 bytes above it are
+      # the tail of the old c2 range -- __osPiTable's head word at 0x801F55DC
+      # (piint.h), the `{&CartRomHandle, &LeoDiskHandle}` initialiser at
+      # 0x801F55E0, and the eight bytes of padding above it -- and they stay
+      # unattributed in main_data_c2b.
+      - [0xF65C0, .data, libultra/io/pimgr]
+      - [0xF65DC, data, main_data_c2b]
       # io/piacs.c's twin of the above, ROM 0xF65F0, vram 0x801F55F0, and the
       # same closure: only __osPiGetAccess and __osPiCreateAccessQueue touch
       # it.
@@ -2659,7 +2671,14 @@ segments:
       # gaps inside an object are ld's ascending common sort reproducing the
       # original linker's pow2-at-or-above-size-capped-at-16 alignment.
       - { start: 0xF6680, type: .bss, vram: 0x802AE890, name: libultra/io/siacs }
+      # 0x802AE990 is osCreatePiManager's own thread/stack/queue/buffer block,
+      # 0x11CC bytes closing at 0x802AFB5C -- the thread/stack pair there is
+      # what pins OSThread at 0x1B0 (io/vimgr.c's note). The four bytes from
+      # 0x802AFB5C to cartrominit's handle are a declared static inside that
+      # block (io/pimgr.c), so this filler now stops at 0x802AE990; the bss
+      # note's hoisting rule puts it immediately before the pimgr sibling.
       - { start: 0xF6680, type: bss,  vram: 0x802AE8B8, name: main_bss_hi }
+      - { start: 0xF6680, type: .bss, vram: 0x802AE990, name: libultra/io/pimgr }
       - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
       # Twelve bytes: cartrominit.c's 0x74 handle ends at 0x802AFBD4 and the
       # original linker aligned the next 0x74 common up to 0x802AFBE0.

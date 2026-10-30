@@ -192,7 +192,14 @@ build/src/code_80150110.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # -G0 disables the small-data threshold. Without it cc1 puts short string
 # literals ("NEAR", "doPolu") in .sdata with gp-relative addressing, while the
-# ROM has every literal in .rdata alongside the jump tables.
+# ROM has every literal in .rdata alongside the jump tables. It is also what
+# keeps a C object's .lcomm statics in ONE .bss block in declaration order --
+# the fact the glover.yaml bss chain's address arithmetic assumes: with the
+# default -G 8, gas routes each lcomm of 8 bytes or less into a separate .sbss,
+# ld drops it silently under --no-check-sections, and only the text relocs
+# scream ("'`'.sbss' referenced in section `.text': defined in discarded
+# section"). That was io/pimgr.c's landing failure, fixed by its SDK_IO_TUS
+# membership below; ASFLAGS_C carries the matching `-G 0` for gas itself.
 # Run 26's object, [0x80155B90, 0x8015C34C). -O2, unlike its -O0 neighbour
 # below, and this is the mechanism that fixed the object's head: `addu
 # $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) occurs 15 times in
@@ -447,6 +454,7 @@ SDK_IO_TUS := \
   src/libultra/io/viblack.c \
   src/libultra/io/si.c \
   src/libultra/io/pirawdma.c \
+  src/libultra/io/pimgr.c \
   src/libultra/io/pidma.c \
   src/libultra/io/pigetcmdq.c \
   src/libultra/io/cartrominit.c \

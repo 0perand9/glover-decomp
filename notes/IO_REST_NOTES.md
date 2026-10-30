@@ -321,8 +321,10 @@ named, are the kernel's clock block — `__osBaseCounter` 0x802AD5E0,
 0x802AD5EC is its low word) — and the audio object's four scissor words at
 0x802AD620-0x802AD630. Above the VI manager, `osCreatePiManager` names
 `piThread` at 0x802AE990 with its 0x1000 stack at 0x802AEB40-0x802AFB40 and the
-PI command queue at 0x802AFB40; that object is the obvious next carve, and its
-thread/stack pair is what pins `OSThread` at 0x1B0 (see below).
+PI command queue at 0x802AFB40; **that object has since LANDED as C** — its
+thread/stack pair is what pins `OSThread` at 0x1B0 (see below). The block ends
+with the queue's single-slot buffer at 0x802AFB58, closing at 0x802AFB5C; the
+four bytes to cartrominit's handle are carried by `pimgr.c`'s own statics.
 
 ### The one judgement call in the VI manager's `.bss`
 
