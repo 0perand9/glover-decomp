@@ -1,4 +1,4 @@
-/* func_80184FC0 -- 174/203 flat, 199/203 LCS, 204 built against 203.
+/* CLOSED 2026-10-30 by the inline-helper/EXPAND_SUM landing -- see code_80182090.c. Original state:
  * src/code_80182090.c, the level/object script parser. Opcodes 0x85 (GaribGp
  * allocation), 0x86 (one Garib) and 0x87 (a spawner call).
  *

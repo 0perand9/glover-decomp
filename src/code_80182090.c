@@ -1158,7 +1158,13 @@ void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2) {
     func_8017D21C(actor, arg2);
 }
 
-void func_801831FC(void *dst, u8 **pp, s32 n) {
+/* `inline` (non-static, so this out-of-line copy is still emitted at this
+ * position for the callers ABOVE, which cannot inline a not-yet-defined
+ * function): func_80184FC0 below calls it for every stream read, and only the
+ * inlined expansion reproduces that function's ROM shape -- inlining passes
+ * the destination as an EXPAND_SUM sum straight into $a0 instead of through a
+ * cse-shareable pseudo (see the comment at func_80184FC0). */
+inline void func_801831FC(void *dst, u8 **pp, s32 n) {
     memcpy(dst, *pp, n);
     *pp = *pp + n;
 }
@@ -1510,7 +1516,180 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_80184FC0.s")
+/* ---------------------------------------------------------------------------
+ * func_80184FC0 -- script opcodes 0x85 (GaribGp group), 0x86 (one Garib),
+ * 0x87 (spawner call).  203/203, byte-exact.
+ *
+ * THE CLOSING MECHANISM (why this was 199/203 for so long): every stream read
+ * here is func_801831FC(dst, pp, n) -- the TU's own memcpy-then-advance helper,
+ * defined above and now marked `inline` -- not a hand-written
+ * `memcpy(dst, *pp, n); *pp += n;` pair.  The two spellings differ in exactly
+ * one place, 0x80185280/0x801852CC in case 0x87, where the ROM computes &sp18
+ * TWICE (`addiu $a0,$sp,0x18` for the copy, `addiu $a1,$sp,0x18` in the
+ * delay slot of jal func_8018DD54) instead of once into a callee-saved $s0:
+ *  - Written out by hand, `&sp18` is an ADDR_EXPR expanded with modifier 0:
+ *    expand_expr (expr.c ADDR_EXPR) ends in force_operand(), which for a
+ *    non-zero frame offset `(plus (reg 69) 8)` allocates a pseudo.  The
+ *    second `&sp18` makes another pseudo, cse finds the first one still
+ *    holding sp+24 (no CODE_LABEL between the two uses) and shares it, so the
+ *    value lives across the memcpy call in $s0: addiu $s0 / move $a0 / move $a1
+ *    -- one extra word plus two shifted branch offsets = the old 4-word deficit.
+ *  - Through the inlined helper, expand_inline_function evaluates each actual
+ *    argument with EXPAND_SUM (integrate.c:1279) and, the formal `dst` never
+ *    being stored to, substitutes the raw `(plus (reg 69) 8)` sum into the
+ *    callee body via const_equiv_map.  The copy's destination is then set
+ *    straight into the hard reg $a0 -- no pseudo -- and $a0 is invalidated by
+ *    the call, so cse has nothing to share when func_8018DD54's `&sp18` is
+ *    built; that pseudo is single-use and combine folds it into $a1.  Two
+ *    addiu, exactly the ROM.  (Every other read in the function addresses a
+ *    single-use location, which is why the helper/hand-written spellings are
+ *    otherwise identical and nothing else moved.)
+ *  - The frame proof that a "Vec3f at frame offset 0" escape is impossible
+ *    (record at 0x10, Vec3f 0x18, sprintf buffer 0x28, s16[3] 0x38, saves
+ *    0x40..0x48) is in notes/nearmiss/func_80184FC0_199of203.c; it still
+ *    holds -- the inline route sidesteps it rather than contradicting it.
+ *
+ * Other recovered facts (all ROM-pinned, see the nearmiss note):
+ *  - g->unk20->unk0E is read with lhu => u16; g->unk0D is stored from a u8
+ *    (lbu GaribGp+0xD1) and re-read with lb for `!= 0` => s8.
+ *  - D_801EFD64[3] is the 0x2000-flag sprite (stride 0x10 = WidgetDesc).
+ *  - The guard `sp38[0] != 7 && sp38[0] != 9` is ONE if: fold turns the
+ *    TRUTH_ANDIF into TRUTH_AND, giving the ROM's xori/sltu/xori/sltu/and +
+ *    single beqz; nested ifs or an early return do not.
+ *  - Strings "GaribGp%d"/"Garib" and the -1.0f/1.0f literals are this
+ *    function's own .rodata/.late_rodata (0x80109024..0x8010903C, carried
+ *    by the retired func_80184FC0.s), emitted here by the C in that order.
+ * ------------------------------------------------------------------------- */
+
+typedef struct WidgetSub {
+    /* 0x00 */ s32 *unk00;
+    /* 0x04 */ s16  unk04;
+    /* 0x06 */ u8   pad06[2];
+} WidgetSub;
+
+typedef struct WidgetDesc {
+    /* 0x00 */ WidgetSub *unk00;
+    /* 0x04 */ u8  pad04[1];
+    /* 0x05 */ u8  unk05;
+    /* 0x06 */ u8  unk06;
+    /* 0x07 */ u8  pad07[1];
+    /* 0x08 */ u16 unk08;
+    /* 0x0A */ u16 unk0A;
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E; /* lhu at the unk3B store => unsigned */
+} WidgetDesc; /* 0x10: stride pinned by `sll $v0,$v1,4` in the indexed arm */
+
+typedef struct Garib {
+    /* 0x00 */ u8    pad00[0xD];
+    /* 0x0D */ s8    unk0D; /* stored from u8, re-read with lb => s8 */
+    /* 0x0E */ u8    unk0E;
+    /* 0x0F */ u8    unk0F;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ u8    unk18[8]; /* widget handle passed to func_8014B7F0/AC1C */
+    /* 0x20 */ WidgetDesc *unk20; /* stored there by func_8014B7F0 */
+    /* 0x24 */ Vec3f unk24; /* BLKmode copy: lw/lw/lw/sw/sw/sw (movstrsi) */
+    /* 0x30 */ u8    pad30[5];
+    /* 0x35 */ u8    unk35;
+    /* 0x36 */ u8    unk36;
+    /* 0x37 */ u8    unk37;
+    /* 0x38 */ u8    pad38[2];
+    /* 0x3A */ s8    unk3A;
+    /* 0x3B */ s8    unk3B;
+    /* 0x3C */ u8    pad3C[0x14];
+    /* 0x50 */ f32   unk50;
+    /* 0x54 */ u8    pad54[0x5C];
+} Garib; /* 0xB0: the func_8013FCDC size */
+
+typedef struct GaribGp {
+    /* 0x00 */ u8 pad00[8];
+    /* 0x08 */ u8 unk08[0xC8];
+    /* 0xD0 */ u8 unkD0;
+    /* 0xD1 */ u8 unkD1;
+    /* 0xD2 */ u8 unkD2[2];
+    /* 0xD4 */ u8 padD4[4];
+} GaribGp; /* 0xD8: the func_8013FCDC size */
+
+/* Globals and callees only func_80184FC0 (so far) uses from this file. */
+extern void func_8018B3FC(GaribGp *g);
+extern void func_8018B47C(void *arg0);
+extern void func_8018B48C(GaribGp *gp, Garib *g);
+extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
+extern void func_8014AC1C(void *self, s32 arg1);
+extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+extern GaribGp *D_80297C0C;
+extern s32 D_80299478;
+extern s32 D_80297BEC;
+extern WidgetDesc D_801EFD64[];
+
+s32 func_80184FC0(s16 arg0, u8 **arg1) {
+    /* Declaration order IS the frame: BLK slots are assigned in declaration
+     * order, giving 0x10 / 0x18 / 0x28 / 0x38 exactly as the ROM addresses
+     * them (each BLK slot rounded to 8; vars area 0x10..0x40). */
+    u16 sp10[2];
+    Vec3f sp18;
+    char sp28[0x10];
+    s16 sp38[3];
+    Garib *g;
+
+    if (arg0 == 0x85) {
+        sprintf(sp28, "GaribGp%d", D_80299478);
+        D_80297C0C = func_8013FCDC(0xD8, 1, sp28);
+        func_8018B3FC(D_80297C0C);
+        func_8018B47C(&D_80297C0C->unk08[0]);
+        D_80297C0C->unkD0 = 1;
+        func_801831FC(&D_80297C0C->unkD2[0], arg1, 2);
+        func_801831FC(&sp38[0], arg1, 2);
+        D_80297C0C->unkD1 = sp38[0];
+        return 1;
+    }
+    if (arg0 == 0x86) {
+        func_801831FC(&sp18, arg1, 0xC);
+        func_801831FC(&sp10[0], arg1, 4);
+        g = func_8013FCDC(0xB0, 1, "Garib");
+        func_8018B48C(D_80297C0C, g);
+        g->unk24 = sp18;
+        g->unk0E = sp10[0];
+        g->unk0F = sp10[1];
+        g->unk50 = -1.0f;
+        g->unk0D = D_80297C0C->unkD1;
+        g->unk14 = g->unk10 = 1.0f;
+        if (g->unk0E == 0) {
+            if (D_80297BEC & 0x2000) {
+                func_8014B7F0(&g->unk18[0], &D_801EFD64[3], 0);
+            } else {
+                func_8014B7F0(&g->unk18[0], &D_801EFD64[0], 0);
+            }
+        } else {
+            func_8014B7F0(&g->unk18[0], &D_801EFD64[g->unk0E], 0);
+        }
+        g->unk35 = 0xFF;
+        g->unk36 = 0xFF;
+        g->unk37 = 0xFF;
+        g->unk3A = -g->unk20->unk0C / 2;
+        g->unk3B = -g->unk20->unk0E / 2;
+        if (g->unk0D != 0) {
+            func_8014AC1C(&g->unk18[0], 0);
+        }
+        if (g->unk0E != 2) {
+            D_80299398 += 1;
+        }
+        return 1;
+    }
+    if (arg0 == 0x87) {
+        func_801831FC(&sp38[0], arg1, 2);
+        func_801831FC(&sp38[1], arg1, 2);
+        func_801831FC(&sp38[2], arg1, 2);
+        /* &sp18 here reaches $a0 as the helper's substituted EXPAND_SUM
+         * argument, so the &sp18 below is re-materialized, not shared. */
+        func_801831FC(&sp18, arg1, 0xC);
+        if (sp38[0] != 7 && sp38[0] != 9) {
+            func_8018DD54(sp38[0], &sp18, sp38[1], sp38[2]);
+        }
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 sp10[2];
