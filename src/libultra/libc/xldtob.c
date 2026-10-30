@@ -1,6 +1,6 @@
 /* libc/xldtob.c -- the floating-point conversion behind printf's
  * %e/%E/%f/%g/%G, vram 0x801D3020-0x801D3A98 (ROM 0xD4020-0xD4A98). Three
- * functions; _Ldtob and _Ldunscale are written, _Genld is still GLOBAL_ASM.
+ * functions, all three now written, and the object has no assembly left.
  *
  * What the carve rests on:
  *
@@ -68,7 +68,14 @@
 #include <string.h>
 #include "xstdio.h"
 
+/* Forward declarations. _Genld's definition lives below _Ldunscale because the
+ * ROM lays the three texts out in that order (entry point first), but _Ldtob
+ * calls it; D_8010C910 is the "0" pad itself -- the object references the
+ * blob byte by name, the same mechanism the guide documents for D_80108CAC
+ * (only the resolved address matters; %lo(D_8010C910) assembles identically
+ * to a literal's section-symbol reference). */
 extern void _Genld(_Pfd *px, char code, char *p, short nsig, short xexp);
+extern char D_8010C910[];
 
 static const double powers[] = {
     1e1, 1e2, 1e4, 1e8, 1e16, 1e32, 1e64, 1e128, 1e256,
@@ -229,4 +236,140 @@ short _Ldunscale(short *pex, double *px) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/libc/xldtob/_Genld.s")
+void _Genld(_Pfd *px, char code, char *p, short nsig, short xexp)
+{
+    const char point = '.';
+    if (nsig <= 0)
+    {
+        nsig = 1,
+
+        p = D_8010C910;   /* the pad lands at 0x8010C910, in main_rdata2c2e */
+    }
+
+    if (code == 'f' || ((code == 'g' || code == 'G') && (-4 <= xexp) && (xexp < px->prec)))
+    {         /* 'f' format */
+        ++xexp; /* change to leading digit count */
+        if (code != 'f')
+        { /* fixup for 'g' */
+            if (!(px->flags & _FNO) && nsig < px->prec)
+            {
+                px->prec = nsig;
+            }
+            if ((px->prec -= xexp) < 0)
+            {
+                px->prec = 0;
+            }
+        }
+        if (xexp <= 0)
+        { /* digits only to right of point */
+            px->s[px->n1++] = '0';
+            if (0 < px->prec || px->flags & _FNO)
+            {
+                px->s[px->n1++] = point;
+            }
+            if (px->prec < -xexp)
+            {
+                xexp = -px->prec;
+            }
+            px->nz1 = -xexp;
+            px->prec += xexp;
+            if (px->prec < nsig)
+            {
+                nsig = px->prec;
+            }
+            memcpy(&px->s[px->n1], p, px->n2 = nsig);
+            px->nz2 = px->prec - nsig;
+        }
+        else if (nsig < xexp)
+        { /* zeros before point */
+            memcpy(&px->s[px->n1], p, nsig);
+            px->n1 += nsig;
+            px->nz1 = xexp - nsig;
+            if (0 < px->prec || px->flags & _FNO)
+            {
+                px->s[px->n1] = point, ++px->n2;
+            }
+            px->nz2 = px->prec;
+        }
+        else
+        { /* enough digits before point */
+            memcpy(&px->s[px->n1], p, xexp);
+            px->n1 += xexp;
+            nsig -= xexp;
+            if (0 < px->prec || px->flags & _FNO)
+            {
+                px->s[px->n1++] = point;
+            }
+            if (px->prec < nsig)
+            {
+                nsig = px->prec;
+            }
+            memcpy(&px->s[px->n1], p + xexp, nsig);
+            px->n1 += nsig;
+            px->nz1 = px->prec - nsig;
+        }
+    }
+    else
+    { /* 'e' format */
+        if (code == 'g' || code == 'G')
+        { /* fixup for 'g' */
+            if (nsig < px->prec)
+            {
+                px->prec = nsig;
+            }
+            if (--px->prec < 0)
+            {
+                px->prec = 0;
+            }
+            code = code == 'g' ? 'e' : 'E';
+        }
+        px->s[px->n1++] = *p++;
+        if (0 < px->prec || px->flags & _FNO)
+        {
+            px->s[px->n1++] = point;
+        }
+        if (0 < px->prec)
+        { /* put fraction digits */
+            if (px->prec < --nsig)
+            {
+                nsig = px->prec;
+            }
+            memcpy(&px->s[px->n1], p, nsig);
+            px->n1 += nsig;
+            px->nz1 = px->prec - nsig;
+        }
+        p = (char *)&px->s[px->n1]; /* put exponent */
+        *p++ = code;
+        if (0 <= xexp)
+        {
+            *p++ = '+';
+        }
+        else
+        { /* negative exponent */
+            *p++ = '-';
+            xexp = -xexp;
+        }
+        if (100 <= xexp)
+        { /* put oversize exponent */
+            if (1000 <= xexp)
+            {
+                *p++ = xexp / 1000 + '0', xexp %= 1000;
+            }
+            *p++ = xexp / 100 + '0', xexp %= 100;
+        }
+        *p++ = xexp / 10 + '0', xexp %= 10;
+        *p++ = xexp + '0';
+        px->n2 = p - (char *)&px->s[px->n1];
+    }
+    if ((px->flags & (_FZE | _FMI)) == _FZE)
+    { /* pad with leading zeros */
+        int n =
+            px->n0 + px->n1 + px->nz1 + px->n2 + px->nz2;
+
+        if (n < px->width)
+        {
+            px->nz0 = px->width - n;
+        }
+    }
+}
+
