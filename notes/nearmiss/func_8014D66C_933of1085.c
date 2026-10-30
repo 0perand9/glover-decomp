@@ -40,6 +40,20 @@
  * every use, while the derefed pointer re-materializes per strlen block (lw
  * 0x4E1C($s0)) and becomes the sb accumulator (addu $s0,$s0,$v0; sb *,8($s0)).
  *
+ * REFINED MODEL (2026-10-30, post-V4/V5): truth has EXACTLY 18 nops; my
+ *   baseline build = those 18 + 12 extra = the +12 length excess exactly. V4
+ *   (nested-if short-circuit instead of &&) built 1078 (-7 vs target, -19 vs
+ *   baseline); V5 (comma-operator eased-chain + x-based store) built 1104.
+ *   A single condition re-shape moves the total by ~19 words -- the function's
+ *   residual is ~50 branch-delay-slot FILL decisions whose outcome is
+ *   global-liveness driven, NOT per-site expression text. And the D71C site
+ *   (mtc1->nop->cvt where ROM has mtc1->cvt adjacent) was INVARIANT under
+ *   every condition spelling tried -- the mtc1's SOURCE chain (which load
+ *   feeds $v0, which pseudo is its home) is the untried lever: V4 also
+ *   changed it (test reg became $a0/$v0-mixed) and stayed invariant, so the
+ *   discriminating choice sits BELOW the condition, in the eased-chain
+ *   liveness itself. Baseline 933/692 remains best; V2/V4/V5 all worse.
+ *
  * EXPERIMENT LOG (2026-10-30): V2 (hoist the first if's eased chain into a
  *   declared float temp) scored WORSE (920 LCS/676 seg) and spilled mfc1 to
  *   $s6 -- single-expression in-place form confirmed closest. V3 (one shared
