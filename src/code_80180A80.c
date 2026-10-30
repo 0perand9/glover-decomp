@@ -218,6 +218,7 @@ extern void func_8015C840(Actor *actor);
 void func_80180B78(void);
 void func_80181A40(u8 *buf, u32 count, u32 stride);
 void func_80181B4C(void);
+void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 void func_80181FC4(PathNode *node);
 void func_80182018(Actor *actor);
 
@@ -649,7 +650,138 @@ void func_80181B4C(void) {
     func_80155AE4(D_80108B40);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/func_80181DC8.s")
+/* func_80181DC8 -- per-channel colour curve on three u8s passed by pointer
+ * (ROM 0x80181DC8..0x80181FC0, 127 words, leaf, no frame). Channels 1 and 3
+ * darken (t / (k*(1 - t/255) + 1)), channel 2 brightens
+ * (t + k*(1 - t/255)*t); each result is clamped to 255.0f and written back.
+ *
+ * WHAT CLOSED IT (103/127 -> 127/127). The 24-word residual of the old
+ * candidate (notes/nearmiss/func_80181DC8_103of127.c) was FP register numbers
+ * only: the ROM keeps the `1/255 -> product -> 1.0f-product` chain in $f6 in
+ * all three channels, and channel 2's input float in $f2 where 1 and 3 use
+ * $f4. Two source facts produce exactly that, and both are VALUES-LIVING-
+ * ACROSS-BLOCKS (allocation-class) effects, not arithmetic spellings:
+ *
+ *  1. ONE f32 `x` SHARED BY ALL THREE CHANNELS, built up in three statements
+ *     `x = 1.0f/255.0f; x = fN * x; x = 1.0f - x;`. Because `x` is a user
+ *     variable set in three different basic blocks it is a GLOBAL pseudo
+ *     (local-alloc reg_qty == -1). Consequences, in order:
+ *       - the 1/255 literal is loaded straight into `x` (lwc1 $f6 at
+ *         0x80181DD0/E74/F10) instead of into its own constant pseudo;
+ *       - at the sub.s (0x80181DE8/E90/F2C) local-alloc's combine_regs cannot
+ *         tie the dying `1.0f` pseudo to the output, because the output is not
+ *         a fresh local (reg_qty != -2) -- so `1.0f` stays its own short-lived
+ *         local quantity and takes $f0 (lwc1 $f0 at 0x80181DE4/E8C/F28), which
+ *         is what the ROM has;
+ *       - global-alloc then gives `x` the first FP register free across ALL
+ *         its three live ranges; those overlap locals in $f0 (the 1.0f), the
+ *         input float ($f4 / $f2) and the pooled double ($f2:$f3 / $f4:$f5),
+ *         so the first free one is $f6.
+ *     MEASURED ALTERNATES: `x = fN * (1.0f/255.0f); x = 1.0f - x;` (shared x,
+ *     two statements) 121/127 -- the literal becomes its own local pseudo and
+ *     lands in $f0 (mul.s $f6,$f4,$f0); per-channel x0/x1/x2 112/127 -- each x
+ *     is a block local again, the sub.s ties and the chain falls back to
+ *     $f0/$f2; no `x` at all (the old single expression) 103/127.
+ *     `x *= fN;` and `x = x * fN;` are byte-identical to `x = fN * x;` (127).
+ *
+ *  2. A DISTINCT f32 INPUT PER CHANNEL (f0, f1, f2), separate from the shared
+ *     result `t`. gcc 2.7 does no live-range splitting, so a single input
+ *     pseudo would get a single hard register; the ROM's input sits in $f4
+ *     (mtc1 at 0x80181DD4, 0x80181F18) but in $f2 in channel 2 (mtc1 $v0,$f2 at
+ *     0x80181E7C) -- only a block-local quantity per channel, allocated against
+ *     that block's own neighbours, can do that. `t` on the other hand spans
+ *     each clamp branch, is global, and is $f4 in all three channels (the
+ *     cvt.s.d $f4 at 0x80181E20/EBC/F64), so it stays ONE shared variable.
+ *     MEASURED: one shared input `f` for all channels 68/127; per-channel inputs
+ *     without the `x` change of point 1, 115/127.
+ *
+ * The rest of the shape is unchanged from the old candidate and was already
+ * exact: all three u8s are read before any is written (lbu at 0x80181DC8,
+ * and 0x80181E28/E2C scheduled into channel 1's clamp -- the writes may alias
+ * the reads, so this read-all/compute/write-all order is forced); the u8
+ * locals are QImode pseudos (channels 2/3 re-extend them, `andi ..,0xFF` at
+ * 0x80181E78/F14, while channel 1 folds the zero-extend into its lbu); the
+ * literals are plain decimals because the ROM pool is assembler-pooled from
+ * li.s/li.d (4-mod-8 doubles, undeduplicated repeats: see
+ * notes/nearmiss/README_func_80181DC8.md); the `+ 1.0` and the 0.086/0.04/
+ * 0.06 are doubles, so each channel computes in double and converts back
+ * (cvt.s.d at 0x80181E20/EBC/F64); the three 2147483648.0f pool entries are
+ * gcc's own float->unsigned guard for the `r = t` style u8 stores
+ * (0x80181E38..E6C etc.), not source constants. The clamps are `if`
+ * statements (bc1tl/bc1f at 0x80181E30/EC8/F70); a ternary scored 19/127. */
+void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
+    u8 r;
+    u8 g;
+    u8 b;
+    f32 t;  /* result, global: $f4 in every channel (see point 2 above) */
+    f32 f0; /* per-channel input floats, block locals: $f4 / $f2 / $f4 */
+    f32 f1;
+    f32 f2;
+    f32 x;  /* shared 1-t/255 chain, global: $f6 (see point 1 above) */
+
+    /* 0x80181DC8 lbu; the other two lbu's (0x80181E28/E2C) are hoisted by
+     * sched into channel 1's compare/branch window. */
+    r = *arg0;
+    g = *arg1;
+    b = *arg2;
+
+    /* Channel 1: darken by 0.086. */
+    f0 = r;                        /* 0x80181DD4 mtc1 $v0,$f4; DD8 cvt.s.w */
+    x = 1.0f / 255.0f;             /* 0x80181DCC/DD0 lwc1 $f6 (pool B44) */
+    x = f0 * x;                    /* 0x80181DDC mul.s $f6,$f4,$f6 */
+    x = 1.0f - x;                  /* 0x80181DE4 lwc1 $f0 1.0f; DE8 sub.s $f6,$f0,$f6 */
+    t = f0 / (x * 0.086 + 1.0);    /* DF8 cvt.d.s; DFC mul.d; E0C add.d; E10 cvt.d.s $f4; E14 div.d; E20 cvt.s.d */
+    if (t > 255.0f) {              /* 0x80181E24 c.lt.s; E30 bc1tl */
+        t = 255.0f;                /* 0x80181E34 mov.s (likely-slot) */
+    }
+    r = t;                         /* 0x80181E38..E6C float->unsigned, result in $v1, kept in $t1 (ECC) */
+
+    /* Channel 2: brighten by 0.04. */
+    f1 = g;                        /* 0x80181E78 andi; E7C mtc1 $v0,$f2; E80 cvt.s.w */
+    x = 1.0f / 255.0f;             /* 0x80181E74 lwc1 $f6 (pool B64) */
+    x = f1 * x;                    /* 0x80181E84 mul.s $f6,$f2,$f6 */
+    x = 1.0f - x;                  /* 0x80181E8C lwc1 $f0; E90 sub.s $f6,$f0,$f6 */
+    t = x * 0.04 * f1 + f1;        /* EA0 cvt.d.s; EA4 mul.d; EA8 cvt.d.s $f2,$f2; EAC mul.d; EB0 add.d; EBC cvt.s.d */
+    if (t > 255.0f) {              /* 0x80181EC0 c.lt.s; EC8 bc1f */
+        t = 255.0f;                /* 0x80181ED0 mov.s */
+    }
+    g = t;                         /* 0x80181ED4..F08, kept in $a3 (F74) */
+
+    /* Channel 3: darken by 0.06. */
+    f2 = b;                        /* 0x80181F14 andi; F18 mtc1 $v0,$f4; F1C cvt.s.w */
+    x = 1.0f / 255.0f;             /* 0x80181F10 lwc1 $f6 (pool B7C) */
+    x = f2 * x;                    /* 0x80181F20 mul.s $f6,$f4,$f6 */
+    x = 1.0f - x;                  /* 0x80181F28 lwc1 $f0; F2C sub.s $f6,$f0,$f6 */
+    t = f2 / (x * 0.06 + 1.0);     /* F3C cvt.d.s; F40 mul.d; F50 add.d; F54 cvt.d.s $f4; F58 div.d; F64 cvt.s.d */
+    if (t > 255.0f) {              /* 0x80181F68 c.lt.s; F70 bc1f */
+        t = 255.0f;                /* 0x80181F78 mov.s */
+    }
+    b = t;                         /* 0x80181F7C..FB0, result in $v1 */
+
+    *arg0 = r;                     /* 0x80181FA0 / FB4 sb $t1 (duplicated into both conversion paths) */
+    *arg1 = g;                     /* 0x80181FB8 sb $a3 */
+    *arg2 = b;                     /* 0x80181FC0 sb $v1 in jr's delay slot */
+}
+
+/* Run 34's trailing alignment pad, ROM 0x9B9C (vram 0x80108B9C, one zero
+ * word). WHY IT IS NEEDED: func_80181DC8's 17-entry pool ends at 0x80108B9C
+ * and run 35's object starts its .rodata at the 16-aligned 0x80108BA0. The
+ * original linker produced the gap from the next object's 16-byte section
+ * alignment; splat's script has SUBALIGN(1), which discards that, so while
+ * this function was GLOBAL_ASM the zero word came from its migrated .s and
+ * now that it is C nothing emits it -- without this the whole ROM above it
+ * shifts down 4 bytes (measured: D_80108BA0 linked at 0x80108B9C).
+ * An `.align 4` in .rdata is CONTENT, not an attribute, so gas lays the fill
+ * into the section and it survives SUBALIGN(1) -- the same mechanism as
+ * fixup_asm's --pad-rodata16 (devmgr.c, sirawdma.c), but kept inside this
+ * file so the landing needs no Makefile change. (Measured equivalent: removing
+ * this and adding `build/src/code_80180A80.c.o: FIXUPFLAGS := --pad-rodata16`
+ * to the Makefile also verifies.) WHY HERE: it must sit AFTER
+ * func_80181DC8, the last function in the object that pools anything (the
+ * two below pool nothing), so the pad follows that pool; the object's rodata
+ * starts at 0x801089D0, 16-aligned, so aligning the running offset to 16 is
+ * exactly aligning the address to 0x80108BA0. */
+asm(".rdata\n\t.align\t4\n\t.text");
 
 void func_80181FC4(PathNode *node) {
     node->flags |= 2;

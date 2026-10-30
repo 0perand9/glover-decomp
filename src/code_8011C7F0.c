@@ -254,14 +254,27 @@ typedef struct Band {
 
 extern Band D_801E7392[];
 
-/* 0x38-byte per-level records; this object reads only the word at +0, which
- * it uses as a bit position. Same caveat about the base address. */
+/* 0x38-byte per-level records. The base is now PROVED at 0x801E6910, not at
+ * the word this object first reached: func_8011E51C passes
+ * D_801E6910 + i*0x38 to sprintf("%s", ...) (0x8011E74C..E758), so a
+ * NUL-terminated name starts each record. The word used as a bit position,
+ * formerly spelled as a separate array D_801E693C at +0, is therefore unk2C
+ * (0x801E693C - 0x801E6910 = 0x2C), and func_8011E51C also reads the byte at
+ * +0x35 (lbu of D_801E6945 at 0x8011E928). Re-basing is byte-neutral for the
+ * D_801E693C users (func_8012801C, func_8012AC54): %lo(D_801E693C) and
+ * %lo(D_801E6910 + 0x2C) assemble to the same word, and both spellings are
+ * one symbol per access, so alias analysis sees nothing new -- the full build
+ * re-verifies with the rename. The name's length is a ceiling (the next
+ * thing proved is the word at +0x2C), not a measured string length. */
 typedef struct Level {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u8  pad04[0x34];
+    /* 0x00 */ char name[0x2C];
+    /* 0x2C */ s32  unk2C;
+    /* 0x30 */ u8   pad30[5];
+    /* 0x35 */ u8   unk35;
+    /* 0x36 */ u8   pad36[2];
 } Level; /* 0x38 */
 
-extern Level D_801E693C[];
+extern Level D_801E6910[];
 
 /* The per-actor graphics chain. 0x8028D8B0 is NOT a global of its own -- it
  * is D_8028D7E8.unkC8, and 0x8028D9A0 is D_8028D8D8.unkC8. The codegen proves
@@ -690,6 +703,27 @@ extern s16  D_801E7586;
  * it by reference exactly as the ROM's lui/addiu pair does here. A string
  * literal here would make cc1 emit a SECOND copy into this object's rodata. */
 extern char D_801010E8[];
+/* func_8011E51C (the level-select screen). The cursor, the cursor value the
+ * list was last built for (999 forces a rebuild) and the stick repeat delay:
+ * all `lw`/`sw` words. D_801F7DC8 is the number of levels (42) and
+ * D_801F7DCC the 14 sprite handles of this screen, both reached as plain
+ * words and only from here, so they are declared as what this object sees
+ * (they sit right after func_8011DF60's own D_801F7D90 handles, at [14] and
+ * [15], but nothing in the code proves one aggregate). D_802846F8 is the
+ * text buffer src/code_80180A80.c also sprintf()s into, declared the same
+ * way; D_8028FAF4 is an s32 flag as in src/code_80139D70.c. */
+extern s32  D_801E75A0;
+extern s32  D_801E75A4;
+extern s32  D_801E75A8;
+extern s32  D_801F7DC8;
+extern s32  D_801F7DCC[];
+extern char D_802846F8[];
+extern s32  D_8028FAF4;
+/* Called only from func_8011E51C here; both still ship as assembly
+ * elsewhere, so the prototypes are the call sites' own shapes: two
+ * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
+void func_801C066C(s32 arg0, s32 arg1);
+void func_8010E6AC(void);
 
 void func_8011D88C(s32 arg0);
 void func_8012643C(void);
@@ -1195,7 +1229,197 @@ void func_8011DF60(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011E51C.s")
+/* The level-select screen (ROM 0x8011E51C..0x8011EAB4, 359 words; the debug
+ * sibling of func_8011DF60's title menu above, and built the same way: one
+ * text sprite per visible line via func_801469E4, handles kept in an s32
+ * table, rebuilt only when the selection changes).
+ *
+ * What it does, per frame: force save slot 6 (clear it, mark unk11); on the
+ * first frame load "levelselect", clear the 14 sprite handles and put up the
+ * "SELECT LEVEL" banner; delete the old list when the cursor moved; draw the
+ * seven entries cursor-3..cursor+3 -- the selected one pulsing at 1.4x, the
+ * others at 1.0x, odd rows in blue-less yellow (b = 0); then handle stick
+ * up/down with a repeat delay, preview the level's music on button unk36,
+ * clamp the cursor, and on confirm tear the screen down and start the level.
+ *
+ * Scored with
+ *   AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh <extract> func_8011E51C '-O2 -G0'
+ * (game code; notes/SDK_REGION_MAP.md puts 0x8011C7F0 in the game's own
+ * -O1, non-SDK assembler region, so no SDK=1). 359/359.
+ *
+ * NOTE ON THE OLD NEAR-MISS. notes/nearmiss/func_8011E51C_331of359.c does not
+ * hold this function: its body is a copy of func_8011DF60 (it re-scores 4/359
+ * today, 238 words). Its "331/359, +6 words, one missing live value" numbers
+ * are nonetheless exactly what the first faithful draft of THIS body scores,
+ * so the diagnosis survived the bad preservation -- and it was right: the ROM
+ * saves $fp (0x8011E530) and the draft did not. The missing live value is the
+ * else-branch alpha, see point 4 below.
+ *
+ * The four places where the spelling is pinned, each by measurement:
+ *
+ * 1. `(line << 1) * spacing` for the banner's y (0x8011E5E8 sll $a1,$s2,1;
+ *    0x8011E5F8 mult $a1,$s7). `line * 2 * spacing` and `2 * line * spacing`
+ *    let fold re-associate the constant onto `spacing` (sll $a1,$s7,1;
+ *    mult $s2,$a1); `line * spacing * 2`, `spacing * line * 2`,
+ *    `spacing * 2 * line` and `spacing * (line * 2)` all put a different
+ *    operand pair on the mult. `(line + line) * spacing` is byte-identical to
+ *    the shift. `line`/`spacing` are locals with initialisers for the same
+ *    reason as in func_8011DF60: the ROM materialises 1 and 17 into $s2/$s7
+ *    (0x8011E5A0/E5A8) rather than folding a constant y.
+ *
+ * 2. The cursor clamp is ONE statement,
+ *    `D_801E75A0 = D_801F7DC8 - 1 > MAX0 ? MAX0 : D_801F7DC8 - 1`
+ *    with MAX0 = `(D_801E75A0 > 0 ? D_801E75A0 : 0)` written out twice. The
+ *    ROM (0x8011E93C..0x8011E988) computes MAX0 with cc1's own branch-free
+ *    nor/sra/and, tests `slt MAX0, count-1` with beqz, and on the taken arm
+ *    RELOADS D_801E75A0 and recomputes MAX0 (0x8011E968..E978) -- the
+ *    double evaluation of a macro-style MIN(MAX()). Measured spellings of the
+ *    same value: `C < M ? C : M` (the textbook MIN) 354 words (the select
+ *    turns into branches); `M > C ? C : M` and `M >= C ? C : M` 75/359 (the
+ *    slt operands swap); MAX0 as `cur < 0 ? 0 : cur` inside the MIN 365
+ *    words (branches again instead of nor/sra/and).
+ *
+ * 3. The list loop runs `i` over cursor-3..cursor+3 re-reading D_801E75A0 in
+ *    the bound (0x8011E800, every iteration: the calls clobber it), with
+ *    `line` restarted at 0 and pre-incremented at the top of the body. That
+ *    is the shape loop.c strength-reduces into the ROM's three givs: $s3 =
+ *    &D_801F7DCC[line-1] stepped by 4 (0x8011E718), $s2 = line*spacing+0x37
+ *    stepped by spacing (0x8011E720), and $s4 = i*0x38 for the level record
+ *    (0x8011E818). `line = 0` sits before func_80125040() and lands in that
+ *    call's delay slot (0x8011E660). The `0 <= i && i < D_801F7DC8` guard,
+ *    the odd-row b of `(i & 1) ? 0 : 0xFF` in a u8 (sltiu/negu at
+ *    0x8011E738, re-extended with andi 0xFF at each use), the (s16) on y
+ *    (sll/sra 16 at 0x8011E76C, 0x8011E7C4; dropping it loses those two pairs,
+ *    357 words) and the (u8) on the pulse alpha (andi at 0x8011E7AC; dropping
+ *    it, 358 words) are all read straight off the ROM. Spelling the handle
+ *    store `(&D_801F7DC8)[line]` or the colour `(i & 1) == 0 ? 0xFF : 0` is
+ *    byte-identical.
+ *
+ * 4. THE NINTH CALLEE-SAVED REGISTER: `alpha = 0xFF;` as the first statement
+ *    of the else-if arm, passed as the call's alpha. The ROM holds that 0xFF in
+ *    $fp across the whole loop (0x8011E6F0 addiu $fp,$zero,0xFF in the
+ *    preheader, used at 0x8011E7DC sw $fp,0x14($sp)), which is the extra
+ *    save/restore pair (0x8011E530/0x8011EA78) and the shift of $ra to
+ *    0x5C($sp). Why a statement and not the literal: loop.c hoists an
+ *    invariant `reg = const` only if threshold * uses * lifetime >=
+ *    insn_count, and the `.loop` dump of the literal spelling shows it as
+ *    `regno 163 (life 1), move-insn savings 1 not desirable` against an
+ *    86-insn loop -- the stack-arg store forces the constant into a pseudo
+ *    immediately before the `sw`, so its life is one insn. Set by a statement
+ *    at the head of the arm, the pseudo lives across the other argument
+ *    setups (life > 1) and passes; cse cannot fold it back into the store
+ *    because `sw` has no immediate form. The POSITION is pinned too: hoisted
+ *    movables are emitted in loop order, and the ROM's preheader has $fp
+ *    between the 1 in $s5 (0x8011E6EC) and the 1.0f in $f20 (0x8011E6F4),
+ *    i.e. exactly where the else arm's insns sit. Measured: alpha assigned
+ *    just before the `for` 130/359 and at the top of the loop body 129/359
+ *    (both get $fp but hoist it first, ahead of $s6, reordering the
+ *    preheader); a u8 alpha 74/359; giving the selected arm its own
+ *    `alpha = D_801E747C * 40` 74/359 (u8) / 360 words (s32 with the cast);
+ *    the plain literal 0xFF 365 words (no $fp: the 331/359 near-miss).
+ *
+ * Everything else is ordinary: the slot reset passes &D_801EAA44[6] with the
+ * index already constant (la of D_801EAA44+0xA8 at 0x8011E520) but indexes
+ * unk11 through a reloaded D_801EAB24 (lh at 0x8011E578, after the call);
+ * the stick tests are two independent `if`s inside the repeat-delay `else`
+ * (0x8011E854..0x8011E8CC: the first decrements from the cursor value
+ * already in $a0, the second reloads); D_801FAA92[..].unk36 is the existing
+ * Pad190 member (lbu of D_801FAA92+0x36 = 0x801FAAC8 at 0x8011E900); the
+ * level record's +0x35 byte is Level.unk35 (0x8011E928); the teardown tail
+ * repeats func_8011DF60's sequence including the right-to-left
+ * `r = g = b = 0` chain (sb +2,+1,+0 at 0x8011EA04..EA14). */
+void func_8011E51C(void) {
+    s32 i;
+    s32 line = 1;
+    s32 spacing = 17;
+    u8 col;
+    s32 alpha;
+
+    D_801EAB24 = 6;                                     /* 0x8011E568 sh */
+    func_8013FBC0(&D_801EAA44[6], sizeof(SaveSlot));    /* 0x8011E56C, a1 = 0x1C */
+    D_801EAA44[D_801EAB24].unk11 = 1;                   /* 0x8011E578..E594 */
+    if (D_801E747C == 0) {                              /* 0x8011E5A4 */
+        func_80155A44("levelselect");
+        func_8014D548();
+        for (i = 13; i >= 0; i--) {                     /* 0x8011E5CC, pointer walk down from [13] */
+            D_801F7DCC[i] = 0;
+        }
+        D_801F7DCC[11] = func_801469E4(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
+                                       1.0f, 1.0f, 0, "SELECT LEVEL", 1);   /* 0x8011E624 */
+        func_80155AE4("levelseect");                    /* sic: the ROM's own string */
+        D_801E75A4 = 999;                               /* forces the first list build */
+        D_801F7DC8 = 42;                                /* number of levels */
+    }
+    line = 0;                                           /* delay slot at 0x8011E660 */
+    func_80125040();
+    D_801E747C = D_801E747C + 1;                        /* 0x8011E67C..E684 */
+    if (D_801E75A4 != D_801E75A0) {                     /* 0x8011E688 */
+        for (i = 0; i < 11; i++) {                      /* 0x8011E698 */
+            func_80145CEC(D_801F7DCC[i]);
+        }
+    }
+    func_80145680(1);
+    for (i = D_801E75A0 - 3; i <= D_801E75A0 + 3; i++) {   /* 0x8011E6C4 / exit test 0x8011E800 */
+        line++;
+        if (i >= 0 && i < D_801F7DC8) {                 /* 0x8011E71C, 0x8011E730 */
+            col = (i & 1) ? 0 : 0xFF;                   /* 0x8011E734..E73C */
+            sprintf(D_802846F8, "%s", D_801E6910[i].name);  /* 0x8011E754 */
+            if (i == D_801E75A0) {                      /* 0x8011E764, reloaded after sprintf */
+                D_801F7DCC[line - 1] = func_801469E4(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
+                                                     (u8)(D_801E747C * 40), 1.4f, 1.4f, 1, D_802846F8, 1);
+            } else if (D_801E75A4 != D_801E75A0) {      /* 0x8011E7C0 */
+                alpha = 0xFF;                           /* see point 4: hoisted into $fp */
+                D_801F7DCC[line - 1] = func_801469E4(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
+                                                     alpha, 1.0f, 1.0f, 0, D_802846F8, 1);
+            }                                           /* both calls cross-jump to 0x8011E7F4 */
+        }
+    }
+    func_80145680(0);                                   /* 0x8011E81C */
+    D_801E75A4 = D_801E75A0;                            /* 0x8011E838 */
+    if (D_801E75A8 != 0) {                              /* 0x8011E83C: repeat delay */
+        D_801E75A8--;
+    } else {
+        if (D_801FAA92[D_80202218].stick >= 51) {       /* 0x8011E87C slti 0x33 */
+            D_801E75A0--;
+            D_801E75A8 = 1;
+        }
+        if (D_801FAA92[D_80202218].stick < -50) {       /* 0x8011E8A8 slti -0x32 */
+            D_801E75A8 = 1;
+            D_801E75A0++;
+        }
+    }
+    func_801C066C(2, 20000);                            /* 0x8011E8D4 */
+    if (D_801FAA92[D_80202218].unk36 != 0) {            /* 0x8011E900 */
+        func_80177A14(D_801E6910[D_801E75A0].unk35);    /* 0x8011E92C */
+    }
+    func_8010E6AC();
+    D_801E75A0 = D_801F7DC8 - 1 > (D_801E75A0 > 0 ? D_801E75A0 : 0)
+                     ? (D_801E75A0 > 0 ? D_801E75A0 : 0)
+                     : D_801F7DC8 - 1;                  /* point 2: 0x8011E93C..E988 */
+    if (D_801E75A8 == 0) {                              /* 0x8011E98C */
+        if (func_801399EC(D_80202218) != 0) {
+            func_8014D4D0();
+            D_801E75A8 = 200;
+        }
+    }
+    if (func_8014D5E0() != 0) {                         /* 0x8011E9C0: confirm */
+        D_801E75A8 = 0;
+        D_8028FAF4 = 0;
+        func_8011C810();
+        D_80201004 = 0;
+        D_802004E0 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E753C.cur = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
+        }
+        func_8011CD50(1);
+        func_8011F9F4();
+        func_80155A44("levelselec");                    /* sic */
+        D_801EFD00 = -1;                                /* 0x8011EA68 */
+        func_8011FF40(D_801E75A0);                      /* 0x8011EA6C */
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011EAB8.s")
 
@@ -1838,18 +2062,18 @@ s32 func_8012801C(void) {
     s32 ret;
 
     ret = 0;
-    if (D_801F94CC < D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score) {
+    if (D_801F94CC < D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score) {
         if (D_801E7584[0] & 2) {
-            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].score = D_801F94CC;
-            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[0] = D_801FA9A8[0];
-            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[1] = D_801FA9A8[1];
-            D_801E6790[D_801E693C[D_801E7530[0].unk02].unk00].name[2] = D_801FA9A8[2];
+            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score = D_801F94CC;
+            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[0] = D_801FA9A8[0];
+            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[1] = D_801FA9A8[1];
+            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[2] = D_801FA9A8[2];
         }
     }
     if (D_801E7584[0] & 2) {
-        D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
+        D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E6910[D_801E7530[0].unk02].unk2C;
         if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
-            D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E693C[D_801E7530[0].unk02].unk00;
+            D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E6910[D_801E7530[0].unk02].unk2C;
             ret = 1;
         }
     }
@@ -2176,7 +2400,7 @@ s32 func_8012ABFC(s32 v) {
     return 0;
 }
 
-/* Both the `level == 10` test and the D_801E693C load are loop-invariant and
+/* Both the `level == 10` test and the D_801E6910[level].unk2C load are loop-invariant and
  * both stay inside the loop in the ROM. The load is not hoisted because a
  * conditional exit precedes it, so loop.c cannot prove it executes on every
  * iteration; only the invariant 0x38 index arithmetic (spelled
@@ -2188,7 +2412,7 @@ s32 func_8012AC54(s32 level) {
         if (level == 10) {
             return 1;
         }
-        if ((D_801EAA44[i].unk04 >> D_801E693C[level].unk00) & 1) {
+        if ((D_801EAA44[i].unk04 >> D_801E6910[level].unk2C) & 1) {
             return 1;
         }
     }

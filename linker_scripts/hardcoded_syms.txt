@@ -61,6 +61,13 @@ D_801060DC = 0x801060DC;
  * name to resolve to them. */
 D_80108CAC = 0x80108CAC;
 
+/* "%s" -- pooled by func_8011E51C (now C, so the string is an anonymous
+ * literal in its .rdata chunk, between "levelseect" and "levelselec") but
+ * also referenced by the still-asm func_8012643C (0x801271DC). The C emits
+ * the bytes at this address; the asm needs the name to resolve to them.
+ * Same situation as D_80108CAC above. */
+D_801010C0 = 0x801010C0;
+
 /* func_80182090 addresses the level-object array through two bases: the
  * array head D_802993E8 (indexed [D_801F0198], the slot being configured)
  * and this alias one element in, indexed [D_801F0198 - 1] after
