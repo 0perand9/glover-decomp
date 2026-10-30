@@ -602,7 +602,8 @@ SDK_OS_TUS := \
   src/libultra/os/recvmesg.c \
   src/libultra/os/createthread.c \
   src/libultra/os/timerintr.c \
-  src/libultra/os/jammesg.c
+  src/libultra/os/jammesg.c \
+  src/libultra/os/startthread.c
 
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
@@ -672,11 +673,20 @@ SDK_GU_TUS := \
   src/libultra/gu/perspective.c \
   src/libultra/gu/normalize.c \
   src/libultra/gu/scale.c \
-  src/libultra/gu/translate.c
+  src/libultra/gu/translate.c \
+  src/libultra/gu/rotate.c
 
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): FIXUPFLAGS := --sdk --no-pool-doubles
+# rotate.c: the group's flags plus --pad-data16 -- its single static f32
+# pi/180 sits at 0x801F43A0 and the original linker padded its section to the
+# 16-byte boundary at 0x801F43B0 (same mechanism aisetnextbuf.c proved). This
+# line must come AFTER the group assignment: target-specific variables take the
+# later definition, and the group's bare --sdk --no-pool-doubles would otherwise
+# win and shed the 12 pad bytes, shifting everything above main_data's split by
+# 0xC -- which is exactly how the first landing attempt failed.
+build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-data16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

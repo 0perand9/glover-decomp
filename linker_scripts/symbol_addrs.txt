@@ -698,6 +698,10 @@ guMtxCatL = 0x801C5710; // gu/mtxcatl.c
 guMtxXFML = 0x801C5784; // gu/mtxcatl.c
 guPerspectiveF = 0x801C5810; // gu/perspective.c
 guPerspective = 0x801C59C0; // gu/perspective.c
+guRotateF = 0x801C5B90; // gu/rotate.c -- __inline, but present out of line,
+// 87 words; guRotate's inlined copy of the same body is the 94 words after it
+guRotate = 0x801C5CEC; // gu/rotate.c -- one game caller reaches the out-of-line
+// copy and still spells it func_801C5B90 (see that alias in hardcoded_syms.txt)
 guNormalize = 0x801C5E70; // gu/normalize.c
 guScaleF = 0x801C5F20; // gu/scale.c
 guScale = 0x801C5F80; // gu/scale.c

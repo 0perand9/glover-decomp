@@ -1423,16 +1423,15 @@ segments:
       - [0x0C6710, c, libultra/gu/mtxcatl]
       - [0x0C6810, c, libultra/gu/perspective]
       - [0x0C6B88, asm, pad_801C5B88]
-      # gu/rotate.c: guRotateF (0x801C5B90) and guRotate (0x801C5CEC), plus
-      # the 12-byte pad at 0x801C5E64. The identification is proved -- the
-      # axis-angle matrix, guNormalize on (x,y,z), the angle times the static
-      # float at 0x801F43A0 (0x3C8EFA35 = pi/180 as a float, sixteen bytes of
-      # .data on their own boundary, which is this object's .data run), then
-      # sinf/cosf and the (1-cos) outer product. Not carved as C: the object
-      # would have to own that .data run, and splitting main_data has not been
-      # done. guRotateF is otherwise decompiled and reaches 100 of 181 words;
-      # see notes/nearmiss/.
-      - [0x0C6B90, asm, main1f0b]
+      # gu/rotate.c: guRotateF (0x801C5B90, 87 words) and guRotate
+      # (0x801C5CEC, 94 words), plus the 12-byte pad at 0x801C5E64. Landed
+      # 2026-10-30 on the SDK's ORIGINAL arm of the text -- xxsine/yxsine/
+      # zxsine as macros, not the K-version's named locals; that difference
+      # was the local-alloc suggested-register swap that pinned this at
+      # 100/181. Its 16-byte .data run (the pi/180 float at 0x801F43A0)
+      # is now carved out of main_data below.
+      - [0x0C6B90, c, libultra/gu/rotate]
+      - [0x0C6E64, asm, pad_801C5E64]
       - [0x0C6E70, c, libultra/gu/normalize]
       - [0x0C6F18, asm, pad_801C5F18]
       - [0x0C6F20, c, libultra/gu/scale]
@@ -1590,7 +1589,11 @@ segments:
       - [0x0C87C0, c, libultra/os/settimer]
       - [0x0C8854, asm, pad_801C7854]
       # os/startthread.c: osStartThread. Compiled C. 8-byte pad.
-      - [0x0C8860, asm, libultra/os/startthread]
+      # Landed 2026-10-30: the missing 70th word was never in the C -- it is
+      # old gas never swapping the first instruction after a noreorder block
+      # into the next branch's delay slot; fixup_asm pass
+      # _old_gas_no_swap_after_noreorder now emulates that under --sdk.
+      - [0x0C8860, c, libultra/os/startthread]
       - [0x0C8978, asm, pad_801C7978]
       # os/stopthread.c: osStopThread. Compiled C. 12-byte pad.
       - [0x0C8980, c, libultra/os/stopthread]
@@ -2537,6 +2540,11 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # gu/rotate.c's only static: the f32 pi/180 at vram 0x801F43A0, word
+      # 0x3C8EFA35, whose section --pad-data16 pads to the 16-byte boundary
+      # at 0x801F43B0. The rest of the run continues as main_data_b.
+      - [0xF53A0, .data, libultra/gu/rotate]
+      - [0xF53B0, data, main_data_b]
       # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
       # 0x801F46F0, which the function reads and writes as its hardware-fixup
       # flag. It is .data and not .bss even though it initialises to zero --

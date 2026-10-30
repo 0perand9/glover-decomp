@@ -106,6 +106,12 @@ func_801C5440 = 0x801C5440;
 func_801C5580 = 0x801C5580;
 func_801C5710 = 0x801C5710;
 func_801C59C0 = 0x801C59C0;
+/* func_801C5B90 = guRotateF, now src/libultra/gu/rotate.c. The one game
+ * caller keeps splat's old spelling: src/code_801425D0.c:373 declares
+ * "extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z)" -- an Mtx*
+ * where the landed prototype is f32[4][4], so the rename is that file's
+ * business, not this carve's (see the block comment above). */
+func_801C5B90 = 0x801C5B90;
 func_801C5E70 = 0x801C5E70;
 func_801C5F20 = 0x801C5F20;
 func_801C6000 = 0x801C6000;

@@ -244,6 +244,52 @@ def bump(offset):
     return "%s + 0x4" % off
 
 
+_BRANCH = re.compile(r'^\s*(jal|jalr|j|jr|b|bal|beq|bne|beqz|bnez|blez|bgtz|bltz|bgez|bltzal|bgezal|bc1t|bc1f)\s')
+_UNCOND = re.compile(r'^\s*(jal|jalr|j|jr|b|bal)\s')
+def _real(l):
+    s = l.split('#')[0].strip()
+    return bool(s) and not s.startswith('.') and not s.endswith(':')
+def _single(l):
+    s = l.split('#')[0].strip()
+    parts = s.split(None, 1)
+    ops = parts[1] if len(parts) > 1 else ''
+    if re.search(r'(^|[,(\s])[A-Za-z_.][A-Za-z_0-9.]*', ops.replace('$', '#')):
+        return False  # symbolic operand: may be a multi-insn macro
+    if parts[0] == 'li':
+        v = int(ops.split(',')[1].strip(), 0) & 0xffffffff
+        if not (v < 0x10000 or v >= 0xffff8000 or (v & 0xffff) == 0):
+            return False
+    return True
+def _old_gas_no_swap_after_noreorder(lines):
+    """The SDK's assembler (pre-2.9-era gas) never swaps the FIRST instruction
+    after a .set noreorder block into the delay slot of the branch that
+    follows it (tc-mips.c prev_prev_insn_unreordered).  Modern gas agrees
+    except when the noreorder block ended with an UNCONDITIONAL jump/call:
+    it then clears its insn history and swaps anyway.  Pin that instruction
+    by giving it its own noreorder bracket so gas leaves the slot empty."""
+    out = list(lines)
+    i = 0
+    while i < len(out):
+        if re.match(r'^\s*\.set\s+reorder\s*$', out[i]):
+            p = i - 1
+            while p >= 0 and not re.match(r'^\s*\.set\s+noreorder', out[p]):
+                p -= 1
+            blk = [l for l in out[p:i] if _real(l)]
+            j = i + 1
+            while j < len(out) and not out[j].split('#')[0].strip():
+                j += 1
+            k = j + 1
+            while k < len(out) and not out[k].split('#')[0].strip():
+                k += 1
+            if (blk and _UNCOND.match(blk[0]) and j < len(out) and _real(out[j])
+                    and not _BRANCH.match(out[j]) and _single(out[j])
+                    and k < len(out) and _BRANCH.match(out[k])):
+                out[j:j + 1] = ["\t.set\tnoreorder\n", out[j], "\t.set\treorder\n"]
+                i = j + 2
+        i += 1
+    return out
+
+
 def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
           pool_doubles=True):
     out = []
@@ -706,6 +752,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # ends at 0x801F4768 with the next object starting right there, so padding
     # it to 16 would overwrite a neighbour. Turn it on only where the ROM shows
     # the gap.
+    if sdk:
+        out = _old_gas_no_swap_after_noreorder(out)
     if pad_rodata16:
         out.append("\t.rdata\n")
         out.append("\t.align\t4\n")

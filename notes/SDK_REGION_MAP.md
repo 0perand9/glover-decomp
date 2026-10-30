@@ -131,7 +131,7 @@ opposite, on three independent signals:
 | 0x801C5580–0x801C5708 | `guMtxCatF`, `guMtxXFMF` | `gu/mtxcatf.c` | **98/98** |
 | 0x801C5710–0x801C5810 | `guMtxCatL`, `guMtxXFML` | `gu/mtxcatl.c` | **64/64** |
 | 0x801C5810–0x801C5B88 | `guPerspectiveF`, `guPerspective` | `gu/perspective.c` | **222/222** — owns .rodata 0x8010C2D0–0x8010C310 |
-| 0x801C5B90–0x801C5E64 | `guRotateF`, `guRotate` | `gu/rotate.c` | **confirmed as recorded**, still asm. 100/181; see `notes/nearmiss/` |
+| 0x801C5B90–0x801C5E64 | `guRotateF`, `guRotate` | `gu/rotate.c` | **landed as C 2026-10-30, 181/181** — the blocker was the arm of the source: `xxsine/yxsine/zxsine` as macros (pre-K SDK text), not named locals; see `notes/nearmiss/gu_rotate_100of181.c` |
 | 0x801C5E70–0x801C5F18 | `guNormalize` | `gu/normalize.c` | **42/42** |
 | 0x801C5F20–0x801C5FFC | `guScaleF`, `guScale` | `gu/scale.c` | **55/55** |
 | 0x801C6000–0x801C61A0 | **`sinf`** | `gu/sinf.c` | **104/104** — owns .rodata 0x8010C310–0x8010C368 |
@@ -170,8 +170,11 @@ evidence about a version:
   flag or a keyword, not a different source file.
 * `gu/rotate.c` owns a `.data` run: the `static float` at 0x801F43A0
   (0x3C8EFA35 = pi/180 as a float) on its own 16-byte boundary with twelve
-  zero bytes after. Non-`const`, so `.data` and not `.rodata`. That run is
-  what blocks decompiling the object — owning it means splitting `main_data`.
+  zero bytes after. Non-`const`, so `.data` and not `.rodata`. That run was
+  said to block decompiling the object — it did not: the object landed
+  2026-10-30 with `main_data` split (now `main_data` → 0xF53A0, the rotate
+  `.data` subsegment, and `main_data_b` from 0xF53B0), the twelve pad bytes
+  emitted by the object's own `--pad-data16`.
 
 ### 0x801C62B0–0x801C7EA8 — `os/` core
 
@@ -204,7 +207,7 @@ partitions into 29 objects; `glover.yaml` carries the evidence for each.
 | 0x801C7690 | `osSetEventMesg` | `os/seteventmesg.c` | **matched 23/23** |
 | 0x801C76F0 | `osSetThreadPri` | `os/setthreadpri.c` | **matched 50/50** |
 | 0x801C77C0 | `osSetTimer` | `os/settimer.c` | **matched 37/37** |
-| 0x801C7860 | `osStartThread` | `os/startthread.c` | **near miss 69/70** — see `notes/nearmiss/startthread_69of70.c` |
+| 0x801C7860 | `osStartThread` | `os/startthread.c` | **landed as C 2026-10-30, 70/70** — the missing word was never in the C: old gas never swaps the first instruction after a noreorder block into the following branch's delay slot; fixup_asm pass `_old_gas_no_swap_after_noreorder` now emulates that under `--sdk`. History in `notes/nearmiss/startthread_69of70.c` |
 | 0x801C7980 | `osStopThread` | `os/stopthread.c` | **matched 45/45** |
 | 0x801C7A40 | `__osDequeueThread` | `os/thread.c` | **matched 13/13** |
 | 0x801C7A80–0x801C7D78 | `__osTimerServicesInit`, `__osTimerInterrupt`, `__osSetTimerIntr`, `__osInsertTimer` | `os/timerintr.c` | **matched whole** — 21/21, 79/79, 24/24, 66/66 |
