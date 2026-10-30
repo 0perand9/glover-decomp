@@ -101,6 +101,15 @@ typedef struct UnkD8 {
     /* 0x18B */ u8 count;
 } UnkD8;
 
+/* The record D_8029F46C->unkD4 points into chains through this; only its
+ * +0x08 word is ever written (func_801963AC's 0x29 block, via the sw pair at
+ * 0xDC/0xE0), and the 8-byte lead-in before it is forced by that store's
+ * address, exactly as UnkC8/UnkD0/UnkD4/UnkD8 are typed by their own accessors. */
+typedef struct UnkDC {
+    /* 0x00 */ u8  pad00[0x8];
+    /* 0x08 */ s32 unk08;
+} UnkDC;
+
 /* func_8019149C's tree node -- a different object from Unk300: it is walked
  * recursively through two child pointers and has an inline array of element
  * pointers between them. */
@@ -158,7 +167,10 @@ typedef struct Unk300 {
     /* 0x0D0 */ UnkD0 *unkD0;
     /* 0x0D4 */ UnkD4 *unkD4;
     /* 0x0D8 */ UnkD8 *unkD8;
-    /* 0x0DC */ u8   pad0DC[0xC];
+    /* 0x0DC */ UnkDC *unkDC;   /* typed at func_801963AC's demand: it stores
+                                   0 through ->unk08 (sw $zero,0xDC /
+                                   sw $v1,0xE0 pair form) */
+    /* 0x0E0 */ u8   pad0E0[8];
     /* 0x0E8 */ Spread unkE8;
     /* 0x100 */ s32  unk100;
     /* 0x104 */ u8   pad104[0x8];
@@ -178,7 +190,10 @@ typedef struct Unk300 {
     /* 0x258 */ s32  unk258;
     /* 0x25C */ s32  unk25C;
     /* 0x260 */ Vec3 unk260;
-    /* 0x26C */ u8   pad26C[0x94];
+    /* 0x26C */ u8   pad26C[0xC];
+    /* 0x278 */ s16  unk278;    /* typed at func_801963AC's demand (sh
+                                   $v0,0x278) */
+    /* 0x27A */ u8   pad27A[0x86];
 } Unk300;
 
 /* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
@@ -585,7 +600,49 @@ void func_80195CD4(Unk300 *o, s32 idx) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195D50.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801963AC.s")
+
+/* The two views of the party slot at 0x8029F46C (see func_801963AC's comment). */
+extern struct PartyHead { s32 unk00; } D_8029F46S;
+extern Unk300 *D_8029F46C;
+
+void func_801963AC(void) {
+    Unk300 *o;
+
+    /* The guard reads the SAME word as the chain below, but through the
+     * struct view this region's other files use (code_801AE510.c declares
+     * `extern Party D_8029F46C` and tests .unk00 the same way). That is what
+     * makes the ROM emit D_8029F46C twice: the two references are different
+     * trees -- (mem (symbol_ref D_8029F46S)) nested inside a COMPONENT_REF vs
+     * (mem (symbol_ref D_8029F46C)) as the chain's INDIRECT_REF base -- so
+     * expand emits both loads and cse, whose equivalence table keys on the
+     * rtx, never coalesces them. The single-name spellings (pointer guard
+     * both places, early-return, static-__inline helper, u32 lvalue cast) all
+     * share one tree at expand and come out 63 instructions; see the retained
+     * notes/nearmiss/func_801963AC_62of65_LCS.c for the full exclusion
+     * record. Only the resolved address matters for matching: both names mean
+     * 0x8029F46C; the reference to the second name flows into
+     * linker_scripts/undefined_syms_auto.txt at the next split (where splat resolves it
+     * from the data subsegment's base label), the same way D_802996E8's alias
+     * entry got its address. */
+    if (D_8029F46S.unk00 != 0) {
+        o = &D_802996E8[D_8029F46C->unkD4->unk02];
+        if (o->unk258 != 0) {
+            func_801982F0(o);
+            func_80197794(o, o->unk254, 0);
+        }
+        if (o->unk020 == 0x29) {
+            o->unkDC->unk08 = 0;
+            func_80133B9C(o);
+            o->unk278 = 0x28;
+            func_80133998(o, 0xB, 0, 0, 0);
+            func_80133998(o, 6, 0, 1, 0);
+            func_80133998(o, 1, 0, 1, 0);
+        }
+        o->unk248 = (o->unk248 < 0x3C) ? 0x3C : o->unk248;
+        func_801B1344(1);
+    }
+}
+
 
 void func_801964B0(void) {
     Unk300 *o = &D_802996E8[D_802900C8->unkD4->unk02];

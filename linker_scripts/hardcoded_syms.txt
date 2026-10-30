@@ -70,6 +70,15 @@ D_80108CAC = 0x80108CAC;
  * +1/-1 away and shifts both constants by 0x300. */
 D_802996E8 = 0x802996E8;
 
+/* The party slot at 0x8029F46C under its SECOND name: func_801963AC (in
+ * src/code_80191120.c) guards with the struct view while its body chain keeps
+ * the pointer view, and the two spellings must be different trees for the ROM's
+ * double load to be what the source asks for (see that function's comment).
+ * splat labels an address from the first reference it detects; a second
+ * spelling of one address has to be absolute -- the mechanism this file's
+ * header describes (the D_802996E8 entry right above is the precedent). */
+D_8029F46S = 0x8029F46C;
+
 /* The boot-time global at 0x80000300: the TV standard -- the selector itself
  * carries 0 = PAL and 2 = MPAL (io/vi.c's byte-exact __osViInit and
  * os/initialize.c's osInitialize both branch on it; osInitialize's own
