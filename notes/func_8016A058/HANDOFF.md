@@ -18,6 +18,77 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-10-30b (Opus 5.5 helper): 6451 -> 7036 exact (+585)
+
+    start (d8307c6, re-measured):  7823 rows  6451 exact  497 reg  116 miss  92 extra  307 br  360 pool
+    end:                           7801 rows  7036 exact  309 reg   93 miss  70 extra  284 br    9 pool
+
+Cumulative steps, each measured with ./w score (exact words):
+  6451 -> 6472  HARNESS BUG: bytes.sh linked .text at 0x8016A060, not 0x8016A058
+                (as/ld give the input section 2**4 alignment; both `. = A; .text :`
+                and `.text A :` round up).  Every absolute `j` target was off by 2
+                words.  Now `.text 0x8016A058 : SUBALIGN(4)`.  ALL earlier numbers in
+                this file were measured with that skew.
+  6472 -> 6504  127 f32 pool externs (D_80107xxx/D_80108xxx) -> plain float literals
+                (plain-float-literals law; values from baserom), "Blur" string
+                literal for D_80107B90.
+  -> 6750       .rodata linked AT the ROM pool: `.rodata 0x80107B90 : SUBALIGN(8)`.
+                The function's pool is assembler-built in first-use order with no
+                dedup, so the C now emits the ENTIRE 0x80107B90..0x801081DC block;
+                %hi/%lo of every literal/jtbl compare exactly.
+  -> 6849       ./w pool exposed REAL bugs the old "pool = harness artefact" class hid:
+                sec09 five damping factors were 0.75x5, really 1.05/1.4/1.1/1.05/1.1;
+                sec02 0.75 -> 0.15; tail four placeholder 0.5's -> -14.25/-7.0/-15.0/0.8;
+                sec35 func_8014944C(unk07C, unk088) (2nd arg was a literal 0.1);
+                3.8415927f -> 3.84159255f (cc1 rounds the former 1ulp high);
+                six D_801FAA90 field mixups (unk037/036/03A/03B vs unk01B/01A/036/037);
+                sec23 +-0.2f arms swapped; sec42 `sp38.y = unk07C = unk088 = f()` chain
+                order; sec14 10<x/x<15 clamp restructured (see comment there, +233 incl.
+                the pool realign); sec42 v-clamp `if (v<0.2 || v<3.0){if(v<0.2)..}` + xp.
+  -> 6863       sec31 reload cluster CRACKED: store through a pointer (`pfb = &D_8028FB3C;
+                *pfb = 0.0f`) in the skipped if-block.  cse.c invalidate_skipped_set:
+                a varying-address store sets nonscalar -> all, invalidating every
+                memory value, exactly the ROM's six-coordinate reload.  (Plausible
+                original: FB3C/FB40 are fields of a struct written via pointer.)
+  -> 6873       STACK SLOTS: sec40's quaternion is q48 (ROM $sp+0x48), not spD8.
+                Slots follow FIRST-SEEN declaration order across wire.py's merged
+                locals; ./w spoff is now empty.  Refutes "declaration order does NOT fix it".
+  -> 6880       sec31 push-apart in ROM statement shape (sp28 scaled in place, y doubled).
+  -> 6896       sec33 `hp = (s16 *)((u8 *)ip + 0xC)` pointer assigned early + `!(v < 10.0f)`.
+  -> 7036       ONE NAME = ONE PSEUDO law (biggest lever of the session, +140): wire.py
+                dedupes locals by name and gcc-2.7 has no live-range splitting, so a
+                scratch `v` shared by four sections was one callee-saved pseudo
+                everywhere.  Split into per-web names with the measured greedy
+                (webs.py); kept list + dropped list in the note atop sections.c.
+
+NEW TOOLS (all `./w <cmd>`, all re-run wire.py first):
+  pool   rodata pool vs ROM (LCS over words; jtbl words compare as JT) + every
+         'pool'-class text row.  "0 pool runs differ" = literal values+order exact.
+  spoff  rows differing only in a $sp displacement + ROM-slot -> our-slot map.
+  imm    I-type rows with equal opcode+regs but different immediate (wrong
+         const / field / global, or a scheduling swap of neighbouring fields).
+  webs.py (python, JSON trials) greedy web splitter, keeps only score gains.
+
+UNDERSTOOD BUT NOT FIXED (next agent):
+  * PRE-TAIL GAP: our tail starts at +0x73BC, ROM +0x7428 (27 words short) ->
+    46 `j tail` rows are branch-len.  Net shortfall by section: sec31 ~6, sec16 5,
+    sec34 4, sec35 4, sec42 3, sec14 2 ... closing it is worth ~+45 at once.
+  * use_related_value (cse.c:1781): our cse rewrites a member address as
+    (plus anchor_reg k) when the anchor (first-seen same-symbol address pseudo)
+    is in a DIFFERENT basic block, so combine cannot refold it to %hi/%lo; the
+    ROM keeps .y/.z absolute (sec34 loop, sec31 z after the dy test, sec30
+    unk034.y).  Operand-order and `+=` respellings: no effect.  The anchor/first-
+    seen order is the lever to look at (same-symbol-dep law).
+  * tail clamp (0x801717A0): ROM keeps a redundant t<0 re-test; ours folds it.
+    Hypothesis: cse's single-slot qty_comparison record is overwritten by the
+    t<128 test in the ROM's shape but not in ours.  Inline-ternary and
+    ROM-nesting variants measured -1/-2; reverted.
+  * sec14 0x8016C24C `addu $v0,$s0,$zero`: ROM stores the three dv/x arms
+    through a COPY of yp; a `yq = yp` local was neutral (copy-propagated).
+  * sec01: ROM holds d/m/best in callee-saved $f22 and pick in $s6 (ours in
+    caller-saved) -- the opposite of the web-split direction; merging m into d
+    is semantically wrong (arms read d after writing m).
+
 ## SESSION 2026-10-30 (state 6450/7824 exact, 118 missing, 93 extra, 497 reg, 306 branch)
 
 - Repo-level: pimgr/devmgr/lookathil/translate landed (dd2206e..) plus BOTH former
@@ -193,6 +264,9 @@ and $f20-f27; ROM uses $s0-s7 and $f20-f29) is a whole-function pressure
 property -- 1 extra int live-range, 2 fewer float. Not yet cracked.
 
 ## MEASUREMENT RACE — READ THIS FIRST
+
+(2026-10-30b: the POOL class below is OBSOLETE -- .rodata now links at the ROM
+pool and the C emits it; 'pool' rows are real.  Use ./w pool.)
 
 `./w diag/win/gaps/rank` compile the WIRED `func_8016A058.c`, and only
 `./w score` (or serve.py's watcher, if the UI is running) re-runs `wire.py`.
