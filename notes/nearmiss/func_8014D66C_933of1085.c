@@ -1,15 +1,44 @@
-/* func_8014D66C -- 1010/1085 LCS-aligned (re-measured 2026-10-30; the file
- * name's 992 predates the block-local macro law landing). Exact-length route:
- * game object, as -O1. Per-seg deficit map (SEGSCORE=1 AS_OPT=-O1
+/* func_8014D66C -- 692/1085 segment-aligned, 933/1085 LCS (re-measured
+ * 2026-10-30, full dump in this session's scratchpad d66c_score.txt; the file
+ * name's 1010 was the old pre-nop-localization LCS count). Exact-length route:
+ * game object, as -O1. Per-seg map (SEGSCORE=1 AS_OPT=-O1
  * tools/try_match.sh <this> func_8014D66C '-O2 -G0'):
  *
- *   hard/structural:   seg0 16/15, seg6 20/10, seg7 5/0(-2), seg8 8/2,
- *                      seg9 35/0(+2 -- total divergence from DDE8 on),
- *                      seg10 77/25(-2), seg13 46/42, seg14 165/147,
- *                      seg15 20/17, seg17 157/130
- *   clean:             segs 1-5, 11, 12, 16, 18
- *   The three length errors (-2/+2/-2 at segs 7/9/10) misalign everything
- *   after DDE8; seg9's 0/35 is where the structure itself is still wrong.
+ *   seg  vram       target built  note                seg  vram       target built  note
+ *   0    8014D66C   16     15    *                 10    8014DEE8   77     24    -1 insn
+ *   1    8014D6AC    8      7    *                 11    8014E01C   34     32    *
+ *   2    8014D6CC  144     18    +6 insn           12    8014E0A4   19     15    *
+ *   3    8014D90C  262    238    *                13    8014E0F0   46      0    +4 insn
+ *   4    8014DD24   20     11    +1 insn          14    8014E1A8  165    138    *
+ *   5    8014DD74   25     20    *                15    8014E43C   20     17    *
+ *   6    8014DDD8   20     10    *                16    8014E48C    5      5    CLEAN
+ *   7    8014DE28    5      0    -2 insn          17    8014E4A0  157    122    +1 insn
+ *   8    8014DE3C    8      2    *                18    8014E714   19     18    *
+ *   9    8014DE5C   35      0    +3 insn
+ *
+ * KEY FINDING (2026-10-30, count-matched): every length error here is MY BUILD
+ * EMITTING AN EXTRA NOP. The full dump has exactly 31 rows where built=nop over
+ * a truth insn vs 15 rows where truth has a nop mine lacks; the NET excess is
+ * 15 words = 6(seg2)+1(seg4)+3(seg9)+4(seg13)+1(seg17) -- precisely the five
+ * flagged length errors. The remaining 16 nop-rows are cascade artefacts of the
+ * shifts. So 14D66C is not 10 structurally-wrong statement zones; it is ONE
+ * scheduling law: sites where my cc1 inserts an FP-interlock/delay-slot nop that
+ * SN's did not, cascading ~900 misaligned words.
+ *
+ * LOCALIZED FIRST SITE (seg2, exact mechanism candidate): truth
+ *   D718 mtc1 $v0,$f4 / D71C cvt.s.w $f4,$f4  (ADJACENT)
+ *   D724 trunc.w.s / D728 mfc1 $v0,$f2 / D72C bltzl + D730 negu IN ITS DELAY SLOT
+ * mine emits the identical chain but with a nop between mtc1 and cvt (lands at
+ * D71C) and consequently mfc1->nop->bltzl. Both put negu in bltzl's slot; the
+ * only delta is the inserted nop after the FP move. Candidate text (lines
+ * ~247) is already the exact statement structure (lh of D_801FAA90[idx].unk00
+ * == 0 && abs((s32)([9].unk0C-[0].unk0C-(f32)D_801ED658)) < 2 with two chained
+ * sub.s and the re-add store [0]+(f32)658) -- register-naming deltas at D6E8
+ * ($at-as-shared-base vs my $v0-folded-pointer) ride on top of the shifts.
+ * The two-view/single-load law zone (DDE8+): truth hoists the slot ADDRESS into
+ * $s1 once (lui+addiu, walked +0x20 by the DECC loop) and derefs lw 0($s1) at
+ * every use, while the derefed pointer re-materializes per strlen block (lw
+ * 0x4E1C($s0)) and becomes the sb accumulator (addu $s0,$s0,$v0; sb *,8($s0)).
  *
  * The display-list macros below are the block-local-Gfx-law form (each declares
  * its own Gfx pointer; a shared function-wide one costs a copy per emit site).
