@@ -71,8 +71,44 @@ typedef struct {
  * declaration src/code_80155B90.c already uses. */
 extern f32 sqrtf(f32);
 
+/* Data this object reads and writes. All four are defined by splat in the
+ * still-asm data/bss blobs (asm/data/main_data.data.s,
+ * asm/data/main_bss.bss.s), so these are plain externs: no storage is
+ * claimed here and the link resolves them exactly as it resolved the
+ * GLOBAL_ASM references before.
+ *
+ * D_801ED3F0 -- the random-number state. func_80147000 (still asm) is the
+ *   generator that steps it (x ^= x << 1, then +1 / wrap-to-0 on the sign
+ *   bit, then `% n` via divu); func_8014707C below re-seeds it. Its .data
+ *   initialiser is .word 0x0006151F, the very constant func_8014707C stores,
+ *   which is what identifies it as "reset to the boot seed". Typed s32: the
+ *   generator tests the stepped value with `bltz`, a signed compare, and
+ *   s32 % u32 still promotes to unsigned and so still gives its divu. The
+ *   type does not affect func_8014707C's code (a 32-bit store is `sw` either
+ *   way); it is chosen for the generator that will land next to it.
+ *
+ * D_801DDE20 / D_801DDE22 -- the first two halfwords of a u16 table in .data
+ *   (.short 0x3D0A, 0x007D, then entries). Typed u16 because every read is
+ *   `lhu` (an s16 would have compiled to `lh`). func_801473F8 (still asm)
+ *   indexes the same table at +4, i.e. entries start after these two header
+ *   halfwords. Declared as the two separate symbols splat named because the
+ *   ROM references each by its own %hi/%lo; a `u16 D_801DDE20[]` spelling
+ *   with [0]/[1] also compiles to the identical 15 words (measured), so this
+ *   is a naming choice, not a codegen one.
+ *
+ * D_80284DB4 / D_80284DB6 -- two u16 .bss cells written by func_801473BC
+ *   (`sh`) and read by func_801473F8 (`lhu`, then cvt.s.w), so u16. */
+extern s32 D_801ED3F0;
+extern u16 D_801DDE20;
+extern u16 D_801DDE22;
+extern u16 D_80284DB4;
+extern u16 D_80284DB6;
+
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
+void func_8014707C(void);
+void func_801470F8(Vec3f *dst, Vec3f *src);
+void func_801473BC(void);
 void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);
 void func_80148D50(Vec3f *a, Vec3f *b, f32 s);
@@ -97,17 +133,106 @@ void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147000.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014707C.s")
+/* Re-seed the random-number generator (func_80147000) to its boot value.
+ *
+ * ROM, 6 words:
+ *   8014707C lui  $v0,0x0006      } the constant 0x0006151F, built with
+ *   80147080 ori  $v0,$v0,0x151F  } lui/ori because it does not fit 16 bits
+ *   80147084 lui  $at,%hi(D_801ED3F0)
+ *   80147088 sw   $v0,%lo(D_801ED3F0)($at)
+ *   8014708C jr   $ra
+ *   80147090 nop
+ *
+ * WHY THIS SOURCE: a single constant store to a global and nothing else --
+ * no argument registers are read, no value is left in $v0 for a caller to
+ * use beyond the scratch constant, so `void f(void)`. 0x6151F is written as
+ * the literal the ROM materialises; it equals the .word initialiser of
+ * D_801ED3F0 in .data, which is why this reads as "reset the seed" rather
+ * than "set some value". The `nop` delay slot (not the sw) is the -O1
+ * assembler at work: the Makefile pins this TU's gas at -O1, which does not
+ * hoist the macro-expanded sw into jr's slot. Scored 6/6 FULL MATCH. */
+void func_8014707C(void) {
+    D_801ED3F0 = 0x6151F;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147094.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801470F8.s")
+/* XZ-plane perpendicular: dst = (src.z, 0, -src.x), i.e. src rotated a
+ * quarter turn about the Y axis with the Y component cleared. Another of
+ * the ground-plane helpers of this object (see the XZ note above).
+ *
+ * ROM, 7 words:
+ *   801470F8 lwc1  $f0,0x8($a1)   load src->z
+ *   801470FC sw    $zero,0x4($a0) dst->y = 0
+ *   80147100 swc1  $f0,0x0($a0)   dst->x = src->z
+ *   80147104 lwc1  $f0,0x0($a1)   load src->x
+ *   80147108 neg.s $f0,$f0
+ *   8014710C jr    $ra
+ *   80147110 swc1  $f0,0x8($a0)   dst->z = -src->x  (delay slot)
+ *
+ * WHY THIS STATEMENT ORDER: the x assignment must be written FIRST. With
+ * `dst->y = 0` first, cc1's scheduler keeps source order and emits the
+ * `sw $zero` before the `lwc1` -- measured 5/7, words 0 and 1 swapped. With
+ * x first, the scheduler hoists the independent `sw $zero` into the load
+ * delay of `lwc1 $f0,8($a1)`, giving exactly the ROM's lwc1 / sw / swc1.
+ * The y store is `sw $zero`, not `swc1` of a zeroed FPR: cc1 stores a +0.0f
+ * float constant through the integer zero register, so the plain float
+ * literal `0.0f` is the right spelling (integer `0` also matches, being
+ * converted to the same f32 bit pattern; 0.0f is kept as the typed form).
+ * (Not measured: z-before-x orders, which cannot give the ROM's leading
+ * lwc1 of offset 8 followed by a swc1 to offset 0 before the neg.s.)
+ * Scored 7/7 FULL MATCH. */
+void func_801470F8(Vec3f *dst, Vec3f *src) {
+    dst->x = src->z;
+    dst->y = 0.0f;
+    dst->z = -src->x;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147114.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147260.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801473BC.s")
+/* Initialise the two u16 cells func_801473F8 consumes from the header of
+ * the u16 table at D_801DDE20: D_80284DB4 = header[1] (0x7D in the ROM
+ * data) and D_80284DB6 = header[0] / header[1] (0x3D0A / 0x7D = 125 in the
+ * shipped data; what the quotient means is not yet established).
+ * func_801473F8 then clamps its float argument against D_80284DB6, scales
+ * it by D_80284DB4 and indexes the table body at +4.
+ *
+ * ROM, 15 words:
+ *   801473BC lui  $v1,%hi(D_801DDE22)
+ *   801473C0 lhu  $v1,%lo(D_801DDE22)($v1)   divisor, loaded first
+ *   801473C4 lui  $v0,%hi(D_801DDE20)
+ *   801473C8 lhu  $v0,%lo(D_801DDE20)($v0)   dividend
+ *   801473CC divu $zero,$v0,$v1
+ *   801473D0 bnez $v1,.L801473DC             } gcc's divide-by-zero trap,
+ *   801473D4 nop                             } emitted by cc1 itself for
+ *   801473D8 break 7                         } every integer `/`
+ *   801473DC mflo $v0
+ *   801473E0 lui  $at,%hi(D_80284DB4)
+ *   801473E4 sh   $v1,%lo(D_80284DB4)($at)   D_80284DB4 = divisor
+ *   801473E8 lui  $at,%hi(D_80284DB6)
+ *   801473EC sh   $v0,%lo(D_80284DB6)($at)   D_80284DB6 = quotient
+ *   801473F0 jr   $ra
+ *   801473F4 nop
+ *
+ * WHY THIS SOURCE:
+ * - `divu`, not `div`: both operands are u16 (lhu), and cc1 knows two
+ *   zero-extended halfwords promoted to int are non-negative, so it uses
+ *   the unsigned divide. No cast is needed or wanted.
+ * - STATEMENT ORDER IS PINNED: the D_80284DB4 store must come first. With
+ *   the quotient assignment first, the order of the two `sh` (and the
+ *   loads) changes -- measured 11/15. Writing DB4 = DE22 first also makes
+ *   DE22 the first value loaded, which is why the divisor's lhu precedes
+ *   the dividend's in the ROM; the one loaded register $v1 then serves
+ *   both the divu and the first store (one load, two uses).
+ * - D_801DDE22 is read twice in the source but loaded once: plain globals
+ *   (not volatile) are CSE'd across the two statements at -O2.
+ * Scored 15/15 FULL MATCH. */
+void func_801473BC(void) {
+    D_80284DB4 = D_801DDE22;
+    D_80284DB6 = D_801DDE20 / D_801DDE22;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801473F8.s")
 
