@@ -1,6 +1,21 @@
-/* spDraw (vram 0x801CD578), 652/813 LCS-aligned. Not admissible: the contract
- * is byte-for-byte or nothing. Score it the way the TU is built, or the number
- * is noise -- this reads 32/813 without --sdk and 652/813 with:
+/* spDraw (vram 0x801CD578), 654/813 LCS-aligned at exact length 813. Not
+ * admissible: the contract is byte-for-byte or nothing. Score it the way the
+ * TU is built, or the number is noise -- this reads 32/813 without --sdk.
+ * UPDATED 2026-10-30 from the sp/sprite.c clone analysis (both clones spell
+ * spDraw with THREE pointer locals -- gl, ogl, dl_start -- and the libreultra
+ * file's line 715 IS the `assert((gl - ogl) < s->ndisplist)` line, exactly the
+ * ROM's 0x2CB, so the clone is this function's genealogical source; the game's
+ * own variant differs, since the two-extra-pointer spelling scores 625 here and
+ * +2 long, while the single-pointer form with the `dl_start = dl` assignment
+ * MOVED BEFORE `bm/ex/ey` (the clone's statement order) scores 654. The dead
+ * `dl_head` declaration the old file carried is gone. The remaining 159 words
+ * stay what the old header diagnosed: pure register selection, driven by the
+ * entry pointer's home (register here vs the ROM's stack slot 0x3C written at
+ * 0x801CD600 ~35 insns in, read once at 0x801CE1AC by the assert) -- the clone's
+ * full local set and order (i,x,y,sx,sy,b,gl,ogl,dl_start,isx,isy,tx,ty,tx2,
+ * ty2,x2,y2,ftx,fty,fs,ft,ex,ey) is the untried faithful text; adapting it to
+ * raw SPCMD words is the open job. Clone: ../libreultra/
+ * src/sp/sprite.c lines 392-719 (ultralib's sp/sprite.c is the same lineage).
  *
  *     SEGSCORE=1 SDK=1 AS_OPT=-O2 bash tools/try_match.sh \
  *         notes/nearmiss/spDraw_652of813.c func_801CD578 '-O2 -G0'
@@ -81,7 +96,6 @@ extern void drawbitmap(Gfx **glp, Sprite *s, Bitmap *b, s32 x, s32 y, s32 xx,
 Gfx *spDraw(Sprite *sp) {
     Gfx *dl;
     Gfx *dl_start;
-    Gfx *dl_head;
     Bitmap *bm;
     s32 i;
     f32 scalex;
@@ -108,10 +122,10 @@ Gfx *spDraw(Sprite *sp) {
     if (dl == NULL) {
         dl = sp->rsp_dl;
     }
+    dl_start = dl;
     bm = sp->bitmap;
     ex = 0;
     ey = 0;
-    dl_start = dl;
 
 
     if (sp_attr & 0x400) {
