@@ -514,10 +514,12 @@ segments:
       # pi/pirawread.c: pool 0xD6E0..0xD6F0 ("EX" + "pirawread.c"), exactly 16
       # bytes, so no filler. 0xD6F0 is the next object's jump table.
       - [0xD6E0, .rodata, libultra/io/pirawread]
-      # devmgr.c's jump table, 0xD6F0..0xD710: eight words of targets inside
-      # __osDevMgrMain (0x801D1644-0x801D1734), which is still assembly, so it
-      # cannot yet be emitted from a .c.
-      - [0xD6F0, rodata, main_rdata2c2d]
+      # devmgr.c's jump table, 0xD6F0..0xD710: seven entries for cases
+      # 10..16 of the switch inside __osDevMgrMain (the 0x1D-state machine
+      # block, so named in that file's header) plus four bytes of inter-
+      # section padding at 0xD70C -- emitted from the C now that the function
+      # is, via --pad-rodata16 on this TU.
+      - [0xD6F0, .rodata, libultra/io/devmgr]
       # pi/epirawread.c, the eleventh and last assert pair in the ROM: cc1's
       # pool is 0xD710..0xD721 ("EX\0" rounded to 4, then "epirawread.c\0"),
       # seventeen bytes. The three bytes at 0xD721 are zero padding and the

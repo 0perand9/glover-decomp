@@ -113,6 +113,19 @@ extern void __osCleanupThread(void);
  */
 #define OS_IM_RCP 0x401
 
+/* The two CP0 status mask bits io/devmgr.c's arguments are built from. They
+ * arrive as full lui/ori immediates -- 0x100401 at 0x801D14B4 and 0x100C01
+ * at 0x801D15A0 -- and the relation between them is the evidence:
+ * 0x100C01 = 0x100401 | SR_IBIT4 forces SR_IBIT4 = 0x800 (the SI bit, which
+ * the reference's second call names: __osSetGlobalIntMask(OS_IM_PI |
+ * SR_IBIT4)), and the 0x100000 both share is SR_IBIT5, the PI bit -- so
+ * OS_IM_PI itself decomposes exactly into this repo's SR_IBIT5 plus the
+ * OS_IM_RCP pair above.
+ */
+#define SR_IBIT4   0x00000800
+#define SR_IBIT5   0x00100000
+#define OS_IM_PI   (SR_IBIT5 | OS_IM_RCP)
+
 typedef u32 OSHWIntr;
 
 /* OSMesgQueue. The six words osCreateMesgQueue writes, in the order it writes

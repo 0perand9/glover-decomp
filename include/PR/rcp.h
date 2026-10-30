@@ -44,6 +44,12 @@
 #define PI_STATUS_DMA_BUSY   0x1
 #define PI_STATUS_IO_BUSY    0x2
 
+/* The bit io/devmgr.c stores into PI_STATUS_REG at 0x801D15AC, and the name
+ * the reference rcp.h gives it there ("sw $s4, 0x0($v1)" with $v1 =
+ * PI_STATUS_REG | 0xA0000000 -- the same $s4 that holds the device type 2).
+ */
+#define PI_CLR_INTR          0x2
+
 /* The SP control block. SP_STATUS_REG's halt bit is the one __osSpSetPc
  * refuses on; the 0x1C triple __osSpDeviceBusy masks is DMA_BUSY | DMA_FULL |
  * IO_FULL. SP_PC_REG lives in its own 0x04080000 block, which is why the ROM

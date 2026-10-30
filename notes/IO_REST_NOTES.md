@@ -123,7 +123,10 @@ It landed three things:
   function. Note the trap is specific to carving the object as **asm**: once
   `viMgrMain` became C the epilogue came back on its own and no
   `symbol_addrs.txt` entry was needed, so `__osDevMgrMain` will shed its entry
-  the day `devmgr.c` is decompiled.
+  the day `devmgr.c` is decompiled. **Confirmed a second time**: `io/devmgr.c`
+  landed as C on 2026-10-30 and the 36-byte tail at 0x801D1774 came back from
+  the C on its own — the `func_801D1774` entry is gone from `symbol_addrs.txt`
+  and the object is one C function with no pragma.
 
 ## Where the ROM disagrees with the reference decompilations
 
@@ -153,7 +156,9 @@ Observations. Not evidence for a version.
   the bias constant. This makes the rodata-ordering assignment stronger than it
   was, not weaker — it is now a functional argument rather than a positional
   one.
-* `devmgr.c`'s "(+1)" was right, for the reason in the trap above.
+* `devmgr.c`'s "(+1)" was right, for the reason in the trap above — and the
+  landed C object confirms the whole of it: `__osDevMgrMain` is one function
+  0x801D13E0–0x801D1798 inclusive, dead tail and all.
 * `0x801CEDB0` "is not a function" is right, and it is not a defect either:
   cc1 emits the epilogue of a function that never returns, and matching
   `viMgrMain` in C reproduces it. **Confirmed** — `io/vimgr.c` is now C and the

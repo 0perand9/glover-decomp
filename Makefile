@@ -417,6 +417,12 @@ build/src/libultra/io/sirawwrite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 build/src/libultra/io/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+# devmgr.c: -G0 for the same reason; --pad-rodata16 because its .rodata run is
+# the seven-entry jump table (28 bytes) and the fourth byte of the pad to the
+# next object's 16-aligned run is inside the range it now owns (0x8010C70C).
+build/src/libultra/io/devmgr.c.o:     CC1FLAGS  := -O2 -G0 -quiet
+build/src/libultra/io/devmgr.c.o:     ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+build/src/libultra/io/devmgr.c.o:     FIXUPFLAGS := --pad-rodata16
 build/src/libultra/io/sirawdma.c.o:   CC1FLAGS  := -O2 -G0 -quiet
 build/src/libultra/io/sirawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 

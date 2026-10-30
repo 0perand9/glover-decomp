@@ -33,11 +33,57 @@
  *                    the device address at every raw accessor
  *   0x10 speed       "sw $zero"
  *   0x14 transferInfo  osCartRomInit bzeroes 0x60 bytes from handle + 0x14,
- *                    which is the only thing that fixes this member's size;
- *                    nothing in the ROM reads a field inside it, so it is
- *                    declared as opaque words rather than given an invented
- *                    shape.
+ *                    which is what fixes this member's size. io/devmgr.c reads
+ *                    fields inside it, and those instructions pin the layout
+ *                    below: see the two structs.
  */
+/* The transfer-info record at +0x14, and its two block entries. The shape is
+ * the reference decompilations' -- libreultra's PR/os.h spells both structs
+ * with exactly these members in exactly this order -- and every field io/
+ * devmgr.c touches is independently pinned here by its instruction:
+ *
+ *   cmdType       read by "lw $v0, 0x14($s0)" at 0x801D143C and range-tested
+ *                against 2 ("sltiu $v0, $v0, 0x2" at 0x801D1440 -- the folded
+ *                form of the guard's two ==0/==1 tests)
+ *   transferMode  the halfword read by "lhu $v1, 0x18($s0)" at 0x801D1464 and
+ *                twice more, compared against 3 (0x801D1470, LEO_SECTOR_MODE)
+ *                and 2 (0x801D148C, LEO_TRACK_MODE)
+ *   blockNum      the halfword read by "lhu $v1, 0x1A($s0)" at 0x801D144C --
+ *                the block selector -- and re-read at 0x801D15FC to test == 1
+ *   sectorNum     "sw $v0, 0x1C($s0)" at 0x801D1450, storing -1
+ *   bmCtlShadow   "lw $v1, 0x24($s0)" at 0x801D14CC and three more times, the
+ *                value or'ed with 0x80000000, 0x10000000 and 0x01000000
+ *   block[2]      based at handle + 0x2C ("addiu $s1, $v0, 0x2C" at
+ *                0x801D1468/150C) with a 36-byte stride ("sll $v0,$v1,3 /
+ *                addu / sll $v0,$v0,2" = x9 then x4); block[0]'s first word is
+ *                the error status (compared with 0x1D, then stored 4)
+ *
+ * Inside a block entry the ROM pins errStatus +0x00, dramAddr +0x04 (the
+ * subtract-and-store at 0x801D1478-0x801D1484) and sectorSize +0x0C. What that
+ * leaves unproven -- the entry's other members, and the devAddr and
+ * seqCtlShadow words -- is the reference's shape, constrained only by fitting
+ * the 0x60 bzero and the measured 36-byte stride.
+ */
+typedef struct {
+    /* 0x00 */ u32   errStatus;
+    /* 0x04 */ void *dramAddr;
+    /* 0x08 */ void *C2Addr;
+    /* 0x0C */ u32   sectorSize;
+    /* 0x10 */ u32   C1ErrNum;
+    /* 0x14 */ u32   C1ErrSector[4];
+} __OSBlockInfo;
+
+typedef struct {
+    /* 0x00 */ u32   cmdType;
+    /* 0x04 */ u16   transferMode;
+    /* 0x06 */ u16   blockNum;
+    /* 0x08 */ s32   sectorNum;
+    /* 0x0C */ u32   devAddr;
+    /* 0x10 */ u32   bmCtlShadow;
+    /* 0x14 */ u32   seqCtlShadow;
+    /* 0x18 */ __OSBlockInfo block[2];
+} __OSTranxInfo;
+
 typedef struct OSPiHandle_s {
     /* 0x00 */ struct OSPiHandle_s *next;
     /* 0x04 */ u8 type;
@@ -48,7 +94,7 @@ typedef struct OSPiHandle_s {
     /* 0x09 */ u8 domain;
     /* 0x0C */ u32 baseAddress;
     /* 0x10 */ u32 speed;
-    /* 0x14 */ u32 transferInfo[0x18];
+    /* 0x14 */ __OSTranxInfo transferInfo;
 } OSPiHandle;
 
 /* The head of the singly linked handle list, at 0x801F55DC. Every rom-init
@@ -69,6 +115,36 @@ extern OSPiHandle *__osPiTable;
 #define DEVICE_TYPE_CART 0
 #define DEVICE_TYPE_BULK 1
 #define DEVICE_TYPE_64DD 2
+
+/* The Leo/disk-controller constants io/devmgr.c uses, spelled as the
+ * reference spells them (PRinternal/piint.h for the registers and bits, PR/os.h
+ * for the modes, errors and command types). Every VALUE here is an immediate
+ * in this ROM: the two register addresses arrive via "lui/ori" pairs at
+ * 0x801D14C0 (0x05000510) and 0x801D1554 (0x05000508); the bmCtlShadow bits
+ * via their "lui" halves at 0x801D14D4 (0x80000000), 0x801D152C (0x10000000)
+ * and 0x801D158C (0x01000000); the status bit via "lui $v1, 0x200" at
+ * 0x801D156C; LEO_CMD_TYPE_0/1 as the bounds of the 0x801D1440 range test;
+ * LEO_TRACK_MODE and LEO_SECTOR_MODE as the 2 and 3 at 0x801D148C/146C; and
+ * LEO_ERROR_29, LEO_ERROR_4 and LEO_ERROR_GOOD as the 0x1D addiu at
+ * 0x801D1514, the 4 stored at 0x801D15A4 and the zero test at 0x801D15DC. */
+#define LEO_STATUS                     0x05000508
+#define LEO_BM_CTL                     0x05000510
+#define LEO_BM_CTL_START               0x80000000
+#define LEO_BM_CTL_RESET               0x10000000
+#define LEO_BM_CTL_CLR_MECHANIC_INTR   0x01000000
+#define LEO_STATUS_MECHANIC_INTERRUPT  0x02000000
+#define LEO_CMD_TYPE_0                 0
+#define LEO_CMD_TYPE_1                 1
+#define LEO_TRACK_MODE                 2
+#define LEO_SECTOR_MODE                3
+#define LEO_ERROR_GOOD                 0
+#define LEO_ERROR_4                    4
+#define LEO_ERROR_29                   29
+
+/* The three transfer modes os.h names; only the two above are pinned by this
+ * ROM, and LEO_BLOCK_MODE is included only because the range test at
+ * 0x801D1440 makes {0,1} the exhaustive cmdType pair the modes sit beside. */
+#define LEO_BLOCK_MODE                 1
 
 /* The message header and I/O message. Identical to the pair io/vimgr.c
  * derives for itself from the VI manager's own messages; the offsets here are
@@ -102,9 +178,16 @@ typedef struct {
  * message's header somewhere in this ROM. 13 and 14 come from io/vimgr.c's
  * two event messages; 15 and 16 come from osEPiStartDma's direction test,
  * "addiu $v0, $zero, 0xF" for OS_READ and "addiu $v0, $zero, 0x10"
- * otherwise. The gap at 10-12 is the SDK's non-extended set, which nothing
- * carved so far stores, so those three are not declared here.
+ * otherwise. 10-12 are pinned by io/devmgr.c's jump table at 0x8010C6F0: the
+ * switch is entered with "addiu $v1, $v0, -0xA" and "sltiu $v0, $v1, 0x7", so
+ * the table covers exactly 10..16, and its seven words [1724, 1644, 1678,
+ * 1734, 1734, 16AC, 16E8] put the plain forward at 10 and the dma pair at 11
+ * and 12 -- which is the reference's LOOPBACK/DMAREAD/DMAWRITE triple. The
+ * two shared 1734 targets are the unlabelled 13 and 14 falling to default.
  */
+#define OS_MESG_TYPE_LOOPBACK  10
+#define OS_MESG_TYPE_DMAREAD   11
+#define OS_MESG_TYPE_DMAWRITE  12
 #define OS_MESG_TYPE_VRETRACE  13
 #define OS_MESG_TYPE_COUNTER   14
 #define OS_MESG_TYPE_EDMAREAD  15
