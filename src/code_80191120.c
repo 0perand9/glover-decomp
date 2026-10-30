@@ -237,6 +237,12 @@ extern f32   D_8010A268;
 extern f64   D_8010A26C;
 extern f64   D_8010A274;
 
+/* func_80193B14's pool pair: D_8010A198 is the f32
+ * divisor, D_8010A19C the f64 0.1 at a 4-mod-8 address, declared in
+ * linker_scripts/hardcoded_syms.txt. */
+extern f32   D_8010A198;
+extern f64   D_8010A19C;
+
 extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 extern void  func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 extern f32   func_80148DB0(Vec3 *a, Vec3 *b);
@@ -256,6 +262,9 @@ extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
  * match only because their call sites pass constants. */
 extern s32  func_80147000(s32 arg0);
 extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
+extern f32  func_80147460(f32 y, f32 x);
+extern f32  func_801496C8(f32 a);
+extern f32  func_8014944C(f32 a, f32 b);
 extern void func_80141720(void *p);
 extern void func_80133900(Unk300 *o);
 extern void func_8015C840(Unk300 *o);
@@ -456,7 +465,58 @@ void func_8019321C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193988.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193B14.s")
+/* Two pointer variables, and the ROM requires both.  The object arrives in
+ * $a0 and is carried in TWO callee-saved registers for the whole function:
+ *
+ *     addu $s1, $a0, $zero     ; `o`, the parameter
+ *     addu $s0, $s1, $zero     ; `p`, a copy of it
+ *
+ * Exactly the two if-TESTS of the middle block (0x100, and the second 0x25C)
+ * address through $s1; every other reference -- 0x10C, the first 0x25C, the
+ * func_80133998 argument, 0x34/0x38/0x3C, both 0x88 stores, the return's
+ * 0x88/0x7C -- goes through $s0.  Measured, not assumed (scratch sweep, 2026-10-30):
+ *   - one pointer throughout (either name): 66 insn, the copy is coalesced
+ *     away and $s2 disappears with it (53/70 LCS);
+ *   - `p` everywhere and `o` on any SINGLE use: 59-60/70, or 1-3/70 for
+ *     the block-1 / 0x7C uses -- both middle tests must be `o`, nothing else;
+ *   - the four natural inline-helper splits (block 1, then-body, else-body,
+ *     return expression), all 16 subsets, `static __inline` with `o` passed
+ *     straight in: every one coalesces to 66 insn -- an inline parameter only
+ *     survives as its own pseudo when the argument is a computed expression
+ *     (func_80191548's case), not a plain parameter;
+ *   - block-scoped `Unk300 *p = o;` per statement group: coalesced, 66 insn.
+ * So no tidier spelling reproduces the register split; this one is 70/70.
+ * Why it is correct and not merely allocator-fitting: two live user pseudos
+ * across every call is the ONLY way gcc 2.7 keeps a reg-reg copy of a
+ * parameter (there is no copy-coalescing in global-alloc when both are live),
+ * and the per-use sweep shows the ROM's register for each reference is fixed
+ * by which name the source used there.
+ *
+ * `d` is written and never read: gcc 2.7 keeps stack-MEM stores to a local
+ * aggregate, which is why the three swc1 survive while the same values stay
+ * in $f12/$f14 for func_80147460.  0x7C and 0x88 are elements 1 and 4 of the
+ * f32 unk078[9] block (same RTL as named scalar fields at those offsets).
+ * The return is an f64 compare against D_8010A19C (0.1, 4-mod-8, declared in
+ * linker_scripts/hardcoded_syms.txt), hence cvt.d.s + c.lt.d. */
+s32 func_80193B14(Unk300 *o, Vec3 *pos) {
+    Vec3 d;
+    Unk300 *p = o;
+
+    if (!(p->unk10C & 0x4000)) {
+        if (p->unk25C == 0) {
+            func_80133998(p, 0xF, 1, 0, 0.0f);
+        }
+    }
+    if (o->unk100 == 0) {
+        d.x = pos->x - p->unk034.x;
+        d.y = pos->y - p->unk034.y;
+        d.z = pos->z - p->unk034.z;
+        p->unk078[4] = func_801496C8(func_80147460(d.x, d.z));
+    } else if (o->unk25C == 0) {
+        p->unk078[4] = func_80147000(0x274) / D_8010A198;
+    }
+    return func_8014944C(p->unk078[4], p->unk078[1]) < D_8010A19C;
+}
 
 /* `r` has to be a named local rather than "(f32)o->unk100" written inside the
  * loop condition: as an expression cc1 keeps the converted value in a
