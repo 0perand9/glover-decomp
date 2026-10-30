@@ -1,4 +1,17 @@
-/* func_80189E78 -- BYTE-EXACT 118/118, and REJECTED. Do not merge.
+/* func_80189E78 -- BYTE-EXACT 118/118, REJECTED -- but flagged for REVIEW
+ * under this session's proven laws (2026-10-30): the rejection called the single
+ * `tbl` local "a no-op construct to defeat cse", yet the now-PROVEN law family
+ * says the opposite -- "one load for two consecutive struct writes happens
+ * exactly when the write goes through a scalar pointer variable holding the
+ * address" is the same mechanism that CLOSED spDraw at 813/813 (values living
+ * across blocks / a named pointer home reorganizing allocation). The header's
+ * own mechanism note (ROM materializes the table base as a standalone register
+ * load before the i*40 expansion; expand_expr both_summands + force_operand
+ * operand order make a plain array reference unable to produce it) then makes
+ * the `tbl` spelling the POSITIVE reconstruction, not a defeat. Re-attempt as
+ * landing candidate with the ten-store mix the file already documents; the
+ * same review applies to func_8014D3AC (named in the text below).
+ * ORIGINAL VERDICT FOLLOWS -- BYTE-EXACT 118/118, and REJECTED. Do not merge.
  *
  * Rejected by the driver, overriding the agent that produced it. It reaches
  * byte-exactness only by spelling ONE of ten consecutive field stores through
