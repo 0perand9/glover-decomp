@@ -1,110 +1,81 @@
-/* spDraw (vram 0x801CD578), 654/813 LCS-aligned at exact length 813. Not
- * admissible: the contract is byte-for-byte or nothing. Score it the way the
- * TU is built, or the number is noise -- this reads 32/813 without --sdk.
- *
- * THE TRUTH'S POINTER STRUCTURE, NOW DECODED FROM THE DISASSEMBLY (2026-10-30,
- * head+assert region read directly): there are THREE pointer homes, exactly as
- * the clone's text declares, and the frame says which is which --
- *
- *   gl  (the walking write pointer)   : ADDRESS-TAKEN local, lives in stack
- *       slot 0x30(sp) for the whole function; the entry's `gl =
- *       s->rsp_dl_next; if (gl == NULL) gl = s->rsp_dl;` is the pair of
- *       conditional stores `sw $v0,0x30(sp)` in the bnez delay slot (the
- *       rsp_dl_next arm wins) followed by the fall-through `lw 0x38($s1) /
- *       sw 0x30(sp)`. 0x30 is also the &gl that drawbitmap receives (the
- *       function's ONLY addiu $a0,$sp,N).
- *   dl_start (returned)               : register $t8, loaded ONCE from slot
- *       0x30 (0x801CD5F0) right after the slot is initialised, alive to the
- *       very end (`addu $v0,$t8,$zero` at 0x801CE1E8), spilled to slot 0x50
- *       ONLY across the __assert call (`sw $t8,0x50` / `lw $t8,0x50` around
- *       the jal at 0x801CE1D8/801CE1E0).
- *   ogl (assert-only second name)     : stack slot 0x3C(sp), written ONCE in
- *       the EXTERN-check's delay slot (`sw $t8,0x3C($sp)`, 0x801CD600 --
- *       immediately after $t8's load), read ONCE at 0x801CE1AC (`lw $t9`)
- *       for `subu $v0,$v0,$t9` + `sra $v0,$v0,3` (the Gfx*/8 scaling of
- *       `gl - ogl`) + `lh $v1,0x2A($s1)` (ndisplist is Sprite+0x2A) +
- *       `slt` + the bnez that skips the assert on success.
- *
- * Also decoded: Sprite* itself sits in $s1 (NOT $s0 -- every lhu 0x14($s1));
- * the bitmap iterator (field 0x34) lives in $fp (`lw $fp,0x34($s1)` at
- * 0x801CD5E0, `lhu ...($fp)` per record); ex/ey sit in $t5/$t6 (zeroed at
- * 0x801CD5E4/0x801CD5F4). The clone's local list matches this exactly
- * (i,x,y,sx,sy,b,gl,ogl,dl_start,...) -- b in $fp is why the candidate's
- * $s0/$s1 and $s4/$s5 register choices are reversed throughout. Surgical
- * attempts to graft the third pointer onto this reconstruction (ogl as second
- * local, every declaration/assignment order tried: SD1/SD3/SD4 family) all
- * score 625 at +2-long, so the faithful text is the clone's OWN statements
- * adapted to raw SPCMD words end to end -- not this reconstruction with an
- * extra variable. That adaptation (libreultra src/sp/sprite.c lines 392-719,
- * whose line 715 is this function's assert) remains the open job.
- * UPDATED 2026-10-30 from the sp/sprite.c clone analysis (both clones spell
- * spDraw with THREE pointer locals -- gl, ogl, dl_start -- and the libreultra
- * file's line 715 IS the `assert((gl - ogl) < s->ndisplist)` line, exactly the
- * ROM's 0x2CB, so the clone is this function's genealogical source; the game's
- * own variant differs, since the two-extra-pointer spelling scores 625 here and
- * +2 long, while the single-pointer form with the `dl_start = dl` assignment
- * MOVED BEFORE `bm/ex/ey` (the clone's statement order) scores 654. The dead
- * `dl_head` declaration the old file carried is gone. The remaining 159 words
- * stay what the old header diagnosed: pure register selection, driven by the
- * entry pointer's home (register here vs the ROM's stack slot 0x3C written at
- * 0x801CD600 ~35 insns in, read once at 0x801CE1AC by the assert) -- the clone's
- * full local set and order (i,x,y,sx,sy,b,gl,ogl,dl_start,isx,isy,tx,ty,tx2,
- * ty2,x2,y2,ftx,fty,fs,ft,ex,ey) is the untried faithful text; adapting it to
- * raw SPCMD words is the open job. Clone: ../libreultra/
- * src/sp/sprite.c lines 392-719 (ultralib's sp/sprite.c is the same lineage).
+/* spDraw (vram 0x801CD578) -- BEST CANDIDATE "D": 724/813 LCS-aligned, built
+ * length 809 (4 SHORT -- not admissible yet: the contract is byte-for-byte or
+ * nothing, and a -4-word object shifts everything above it; score it the way
+ * the TU is built or the number is noise -- this reads 32/813 without --sdk):
  *
  *     SEGSCORE=1 SDK=1 AS_OPT=-O2 bash tools/try_match.sh \
- *         notes/nearmiss/spDraw_652of813.c func_801CD578 '-O2 -G0'
+ *         notes/nearmiss/spDraw_724of813.c func_801CD578 '-O2 -G0'
  *
- * (try_match.sh takes the vram out of the symbol name, so it has to be passed
- * the func_ spelling even though the function is now called spDraw.)
+ * (try_match.sh takes the vram from the symbol name, so it must be passed the
+ * func_ spelling even though the function is now named spDraw.)
  *
- * WHAT IS NOW KNOWN, AND ONE THING THAT WAS RECORDED WRONG.
+ * WHAT D CHANGES, AND WHY EACH PIECE IS PROVABLY THE ROM'S SHAPE.
  *
- * 1. The Sprite reference profile is EXACTLY RIGHT. An earlier note read the
- *    register ranking as implying the original makes about 13 fewer references
- *    to the Sprite * than this candidate does. It does not. Counting every
- *    load and store through the Sprite base register, the ROM and this
- *    candidate agree on all 26 distinct field offsets and on the count at
- *    every single one -- 15 at +0x14, 10 at +0x30, 4 at +0x02, 4 at +0x1B,
- *    2 at each of ten more, 1 at each of twelve more, 65 in total, identical.
- *    So the Sprite usage is not where the difference is, and no amount of
- *    hoisting sp->attr or sp->bmfmt into locals will help -- that would move
- *    the census AWAY from the ROM. Whatever outranks the Sprite * for $s0 is
- *    a different pseudo.
+ * 1. SINGLE-POINTER ENTRY (the structure the 654 file already carried) --
+ *    `dl = sp->rsp_dl_next; if (dl == NULL) dl = sp->rsp_dl; dl_start = dl;`
+ *    with the dl_start assignment BEFORE `bm/ex/ey`. It now also resolves the
+ *    $s0/$s1 flip that poisoned every earlier candidate: with D, Sprite* sits
+ *    in $s1 exactly as the ROM does -- prologue lines 0x801CD57C `sw $s1,0x5C`
+ *    and 0x801CD580 `addu $s1,$a0,$zero` byte-match. Cause (confirmed law):
+ *    an extra loop-live pseudo was driving the register flip; a THIRD pointer
+ *    local grafted on was never the answer (the three-pointer graft family
+ *    scores 625 at +2 long; D reaches 724 with the split form, no extra var).
  *
- * 2. The "entry display-list pointer in two homes" is one spill, and the
- *    frame says exactly where. Both frames are 0x98. Both use 0x10-0x28 as
- *    the outgoing argument area for the drawbitmap call, 0x30 as the
- *    address-taken home of dl (the only `addiu $a0, $sp, N` in the function
- *    is `$sp, 0x30` at 0x801CDE78, feeding drawbitmap), 0x40/0x44/0x48/0x4C
- *    as one-shot spills around that call, 0x50 as the one-shot spill around
- *    the __assert call, and 0x58 upwards for the callee-saved registers.
- *    The ONLY difference in the whole frame is 0x3C: the ROM writes dl_start
- *    there at 0x801CD600 and reads it back once at 0x801CE1AC, and this
- *    candidate never uses the slot at all because it keeps dl_start in a
- *    register for its whole live range.
+ * 2. THE SPLIT-STATEMENT WRAP (+70 words, the single biggest lever found):
+ *    `lry = (s32)(...ty + sp->bmheight...); lry += ey; if (sp->attr & 0x20)
+ *    { lry--; }` -- the clone's split shape -- beats the fused
+ *    `lry = (...) + ey; lry -= (sp->bmfmt != 1)`. Dose matters: moving the
+ *    same split into the loop body too (variants E/E2) COSTS 3 LCS and 2 more
+ *    length words, so wrap-split-only is exactly right (D2/D3/E/E2 all land
+ *    715-721, none beat D).
  *
- *    That is a pressure difference, not a spelling difference: the ROM is one
- *    live value short of registers across the tile loop and this candidate is
- *    not. So the original has one more variable live across the loop than
- *    this does -- and that same extra pseudo is what takes $s0 ahead of the
- *    Sprite *, which is the whole of the $s0/$s1 swap that misaligns the
- *    function from its second instruction onward. Find that one variable and
- *    both recorded problems go at once.
+ * 3. THE REMAINING 4 SHORT WORDS ARE LOCALIZED to the entry cluster: ROM
+ *    0x801CD5E0-0x801CD600 holds FOUR stores -- `lw $fp,0x34($s1)` (iterator
+ *    load), `addu $t5,$zero,?` (ex), `lw $t8,0x30(sp)` (dl_start),
+ *    `addu $t6,$zero,?` (ey) -- and then the slot-store `sw $t8,0x3C(sp)` IN
+ *    A BRANCH DELAY SLOT. D emits only three: it has no 0x3C home at all, and
+ *    its ey-zeroing sits in the first beqz's slot (0x801CD5FC) instead of
+ *    0x801CD5F4. Other spill facts D already matches 1:1: the dl_start spill
+ *    around the assert is `lw/sw $t7,0x50(sp)` around the jal at
+ *    0x801CE1D8-801CE1E0 (D's twin at 0x801CDEB0/4->8 already aligns).
+ *    The pointer-structure decode that the old 654 header carried stands:
+ *    gl = address-taken local in slot 0x30(sp) for the whole function (the
+ *    only addiu $a0,$sp,N is $sp,0x30 feeding drawbitmap at 0x801CDE78);
+ *    dl_start in $t8 loaded once from 0x30 and alive to the end; ogl = slot
+ *    0x3C read once at 0x801CE1AC by `subu $v0,$v0,$t9` + `sra $v0,$v0,3`
+ *    (Gfx-pointer divided by 8 -- keep `gl - ogl` in do_switch) +
+ *    `lh $v1,0x2A($s1)` (ndisplist IS Sprite+0x2A) + slt + the bnez that
+ *    skips the assert. ex/ey in $t5/$t6, frame 0x98, 15 callee-saves incl $fp.
  *
- * 3. #line 715 is confirmed from the ROM: `addiu $a2, $zero, 0x2CB` at
- *    0x801CE1C4, the third argument of the only __assert call in the object.
- *    0x2CB = 715.
+ * 4. ONE NOTCH BELOW, the same two-register family persists: the ROM walks
+ *    the iterator with `addiu $s5,$s5,0x10` (0x801DE... DED0) and its
+ *    2nd-deref base is `lw $v0,0($s5)` at 0x8014DE70-family shape; D keeps
+ *    both in $s4. Also banked, the exact call-cluster shape: the
+ *    `(bmfmt != 1)` term compiles as `lbu $v0,0x30($s1) / xori $v0,1 /
+ *    sltu $v0,$zero,$v0 / subu $t1,$t1,$v0` -- raw-word, no boolify.
  *
- * 4. The rodata-ownership recipe in glover.yaml is still needed. Compiled the
- *    way the TU is built (-O2 -G0, --sdk, as -march=mips2 -G 0) this file
- *    emits exactly 13 bytes of .rodata and no float pool at all: 4 for "EX\0"
- *    rounded up and 9 for "sprite.c\0". li.s expanding inline settles the
- *    question the yaml comment left open -- there is no pool to own -- but 13
- *    bytes still falls three short of the 16-byte run at 0xD660..0xD670, so
- *    the three padding bytes still have to come from somewhere and the recipe
- *    beside the subsegment stands as written.
+ * 5. THE $gp/0x4A0 MODEL IS DEAD (settled 2026-10-30 by direct reads): BOTH
+ *    asm/nonmatchings/sp/sprite/drawbitmap.s AND the loader truth
+ *    asm/nonmatchings/code_80180A80/func_80180B78.s (1159 lines) contain ZERO
+ *    occurrences of $gp and of 0x4A0 -- the "$gp = per-sprite object, 0x4A0
+ *    self-reference" model was an analysis artefact of neither function. The
+ *    sp region is genuinely TWO units (drawbitmap.s 1194 + spDraw.s 813) both
+ *    inside the one monolith src/sp/sprite.c, and keeping the monolith is the
+ *    fork's explicit plumbing recommendation (per-object Makefile lines
+ *    387/400/401 already correct: -O2 -G0 -quiet cc1, as -O2, --sdk; a 5/6-unit
+ *    split adds plumbing with zero score upside until both units land). The
+ *    func_80180B78 candidate (852/946, LENGTH-EXACT, lives in code_80180A80.c
+ *    pragma) is the debug/free-camera updater -- cycle selector over the
+ *    D_802904D4 circular list + two camera-follow blocks + one-line key
+ *    handlers -- not the per-sprite loader; its 94-word residual needs the
+ *    per-seg pass.
+ *
+ * Clone genealogy stands: ../libreultra src/sp/sprite.c
+ * lines 392-719 IS this function's source lineage (its line 715 is the ROM's
+ * assert line 0x2CB); D is that text adapted to raw SPCMD words end to end.
+ * All prior superseded variants (SD1/SD3/SD4 twohomes family) live on only in
+ * git history. Fork artifacts: scratchpad ws/spDraw_D.c (this file), _C.c,
+ * _D2/_D3/_E/_E2.c (ruled out), spDraw_BASE.out / spDraw_D.out (full diffs).
  */
 #include <PR/gbi.h>
 #include <PR/sp.h>
@@ -302,9 +273,10 @@ Gfx *spDraw(Sprite *sp) {
                     tt += sp->frac_t;
                 }
                 uly += ey;
-                lry = (s32)((f32)sp->y + (f32)(ty + sp->bmheight) * scaley + 0.9999f) + ey;
+                lry = (s32)((f32)sp->y + (f32)(ty + sp->bmheight) * scaley + 0.9999f);
+                lry += ey;
                 if (sp->attr & 0x20) {
-                    lry -= (sp->bmfmt != 1);
+                    lry--;
                 }
                 if (bm->actualHeight != 0) {
                     h = bm->actualHeight;
