@@ -671,7 +671,8 @@ SDK_GU_TUS := \
   src/libultra/gu/mtxcatl.c \
   src/libultra/gu/perspective.c \
   src/libultra/gu/normalize.c \
-  src/libultra/gu/scale.c
+  src/libultra/gu/scale.c \
+  src/libultra/gu/translate.c
 
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.

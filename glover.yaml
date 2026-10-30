@@ -1438,9 +1438,11 @@ segments:
       - [0x0C6F20, c, libultra/gu/scale]
       - [0x0C6FFC, asm, pad_801C5FFC]
       - [0x0C7000, c, libultra/gu/sinf]
-      # gu/translate.c (0x801C61A0, guTranslateF + guTranslate) onwards: not
-      # part of this carve.
-      - [0x0C71A0, asm, main1f0c]
+      # gu/translate.c: guTranslateF (0x801C61A0) + guTranslate (0x801C61F4),
+      # landed as C. The 12-byte pad at 0x801C6264 and func_801C6270 onwards
+      # are not part of this carve.
+      - [0x0C71A0, c, libultra/gu/translate]
+      - [0x0C7264, asm, main1f0c]
 
       # ---- the SDK's os/ kernel layer, vram 0x801C62B0-0x801C7D8C ----------
       # Every boundary below is pad-proved except the four called out as flush.
