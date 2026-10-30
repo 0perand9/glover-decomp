@@ -398,7 +398,10 @@ build/src/sp/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # fixup_asm's own s.d and li.s rewrites must be disabled for the same reason;
 # see --sdk there.
 build/src/sp/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk
+# sprite.c now carries its own .rodata: spDraw's pooled "EX\0" + "sprite.c\0"
+# (13 bytes). --pad-rodata16 supplies the three trailing pad bytes to close the
+# 16-byte subsegment at 0x8010C660, the same machinery devmgr/sirawdma use.
+build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The SI/SP/PI raw-access accessors. Each is one function, which is the whole
 # object, and each is the assert() caller that names its own file. -O2 (no $fp
 # frame, arguments held in $s0-$s3 across the calls, delay slots carrying real
