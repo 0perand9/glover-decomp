@@ -126,7 +126,7 @@ opposite, on three independent signals:
 | 0x801C4030–0x801C4038 | `sqrtf` | `gu/sqrtf.s` | **carved** as an `asm` subsegment — two instructions, `sqrt.s` in a `jr`'s delay slot, hand-written. It is the NaN-fixup target cc1 emits for the `sqrtf()` builtin. |
 | 0x801C4040–0x801C4190 | **`cosf`** | `gu/cosf.c` | **84/84** — owns .rodata 0x8010C210–0x8010C268 |
 | 0x801C4190–0x801C4894 | `guLookAtF`, `guLookAt` | `gu/lookat.c` | **449/449** — owns .rodata 0x8010C280–0x8010C2A0 (−1.0 and 1.0, once per function) |
-| 0x801C48A0–0x801C52F8 | `guLookAtHiliteF`, `guLookAtHilite` | `gu/lookathil.c` | carved, still asm — the only one left for want of work rather than of a mechanism. Owns .rodata 0x8010C2A0–0x8010C2C8. Fully decoded in `notes/nearmiss/gu_lookathil_decode.md` |
+| 0x801C48A0–0x801C52F8 | `guLookAtHiliteF`, `guLookAtHilite` | `gu/lookathil.c` | **landed as C 2026-10-30, byte-exact on the first pass of the reference text** — 664+55 instructions and .rodata 0x8010C2A0–0x8010C2C8 (five pooled doubles) in one object. The decode that made it a transcription is `notes/nearmiss/gu_lookathil_decode.md`; it held up instruction for instruction, with one prose slip (the FTOFRAC8 clamp is the 127.0f its own quoted hex shows, not "254.0") |
 | 0x801C5300–0x801C5580 | `guMtxF2L`, `guMtxL2F`, `guMtxIdentF`, `guMtxIdent` | `gu/mtxutil.c` | **160/160** — the four-function run is confirmed exactly as recorded |
 | 0x801C5580–0x801C5708 | `guMtxCatF`, `guMtxXFMF` | `gu/mtxcatf.c` | **98/98** |
 | 0x801C5710–0x801C5810 | `guMtxCatL`, `guMtxXFML` | `gu/mtxcatl.c` | **64/64** |

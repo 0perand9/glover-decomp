@@ -683,6 +683,11 @@ __osPiRelAccess = 0x801D1C20;
 cosf = 0x801C4040; // gu/cosf.c -- takes ABS(x), shifts by half a period
 guLookAtF = 0x801C4190; // gu/lookat.c
 guLookAt = 0x801C4510; // gu/lookat.c
+guLookAtHiliteF = 0x801C48A0; // gu/lookathil.c
+guLookAtHilite = 0x801C5224; // gu/lookathil.c -- its one external caller is
+// C (src/code_80139D70.c) and still calls the address-derived name, which is
+// why that alias sits in hardcoded_syms.txt; the only reference to the F twin
+// is guLookAtHilite itself, now inside the same object.
 guMtxF2L = 0x801C5300; // gu/mtxutil.c
 guMtxL2F = 0x801C5398; // gu/mtxutil.c
 guMtxIdentF = 0x801C5440; // gu/mtxutil.c

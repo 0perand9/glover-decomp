@@ -664,6 +664,7 @@ build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 SDK_GU_TUS := \
   src/libultra/gu/cosf.c \
   src/libultra/gu/lookat.c \
+  src/libultra/gu/lookathil.c \
   src/libultra/gu/sinf.c \
   src/libultra/gu/mtxutil.c \
   src/libultra/gu/mtxcatf.c \

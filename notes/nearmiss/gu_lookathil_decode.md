@@ -1,4 +1,4 @@
-# `gu/lookathil.c` — full structural decode, not yet written as C
+# `gu/lookathil.c` — full structural decode (landed as C 2026-10-30, byte-exact on the first pass; kept as the record of what was read off the ROM)
 
 `guLookAtHiliteF` at 0x801C48A0 (609 instructions) and `guLookAtHilite` at
 0x801C5224 (55), vram 0x801C48A0–0x801C52F8. One object; no pad between the two

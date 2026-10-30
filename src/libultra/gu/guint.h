@@ -36,6 +36,11 @@ typedef union {
 #define ROUND(d) (s32)(((d) >= 0.0) ? ((d) + 0.5) : ((d) - 0.5))
 #define ABS(d) ((d) > 0) ? (d) : -(d)
 
+/* The float matrix type, named as the reference's guint.h names it. Same type
+ * as MtxF above, same as the f32 mf[4][4] the landed objects spell inline;
+ * gu/lookathil.c is the first to want the name. */
+typedef f32 Matrix[4][4];
+
 /* The ROM's fixed-point conversions. guMtxF2L scales by 65536 and truncates;
  * guMtxL2F multiplies by the reciprocal, which is why 0x47800000 and
  * 0x37800000 appear as inline lui/mtc1 pairs rather than pooled constants. */

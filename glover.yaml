@@ -324,8 +324,11 @@ segments:
       # for each of the two functions. The first reciprocal square root is
       # negated and the other two are not, which is why -1.0 appears at all.
       - [0xD280, .rodata, libultra/gu/lookat]
-      # 0xD2A0..0xD2D0: gu/lookathil.c's six doubles. Not carved yet.
-      - [0xD2A0, rodata, main_rdata2c2gu1b]
+      # 0xD2A0..0xD2C8: gu/lookathil.c's five doubles (--1.0, 1.0, 0.1, 1.0,
+      # 0.1), emitted by the C. The eight bytes at 0xD2C8 are the next
+      # object's alignment and stay in the asm run.
+      - [0xD2A0, .rodata, libultra/gu/lookathil]
+      - [0xD2C8, rodata, main_rdata2c2gu1b]
       # gu/perspective.c: 0xD2D0..0xD310, 64 bytes. The same four doubles
       # twice -- 3.1415926/180.0, 2.0, 131072.0 and 2147483648.0 -- because
       # the assembler pooled each li.d where it met it and cc1 pools per
@@ -1407,13 +1410,13 @@ segments:
       - [0x0C5040, c, libultra/gu/cosf]
       - [0x0C5190, c, libultra/gu/lookat]
       - [0x0C5894, asm, pad_801C4894]
-      # gu/lookathil.c: guLookAtHiliteF (0x801C48A0) and guLookAtHilite
-      # (0x801C5224), no pad between them. Not carved as C: 609 instructions in
-      # the first function. It owns .rodata 0x8010C2A0-0x8010C2D0, whose 127.0
-      # and 128.0 are the hilite texture's coordinate scales. Bounded by the
-      # 12-byte pad at 0x801C4894 below and the 8-byte pad at 0x801C52F8 above,
-      # so both its seams are proofs.
-      - [0x0C58A0, asm, main1f0a]
+      # gu/lookathil.c: guLookAtHiliteF (0x801C48A0, 609 instructions) and
+      # guLookAtHilite (0x801C5224), no pad between them -- landed as C with
+      # its five pooled doubles (0xD2A0). Bounded by the 12-byte pad at
+      # 0x801C4894 below and the 8-byte pad at 0x801C52F8 above, so both its
+      # seams are proofs.
+      - [0x0C58A0, c, libultra/gu/lookathil]
+      - [0x0C62F8, asm, pad_801C52F8]
       - [0x0C6300, c, libultra/gu/mtxutil]
       - [0x0C6580, c, libultra/gu/mtxcatf]
       - [0x0C6708, asm, pad_801C5708]
