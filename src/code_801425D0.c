@@ -161,16 +161,26 @@ typedef struct Morph {
 
 /* The draw/load view of an actor. func_801431AC walks the same objects
  * through the `Obj` view below; the two deliberately disagree at 0x18, which
- * the render pass stores as an s32 and the culling test reads as an f32. */
+ * the render pass stores as an s32 and the culling test reads as an f32.
+ *
+ * unk00 and unk28 are the words func_80142A10 clears and ORs 4 into (sw $zero
+ * at +0 and an lw/ori/sw at +0x28, so both are full s32 words). Splitting
+ * them out of the old u8 padding moves no offset and leaves the alignment at
+ * 4 (the f32 members already force it), so no other function's code changes.
+ * padE0 brings sizeof to 0xE4: func_80142A10 indexes D_80297940[] and
+ * D_8029F5D8[] with that stride (`addiu $s0,$s0,0xE4` at 0x80142F38), and
+ * nothing else in the TU takes sizeof(Actor) or indexes an Actor array. */
 typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x18];
+    /* 0x00 */ s32   unk00;
+    /* 0x04 */ u8    pad04[0x14];
     /* 0x18 */ f32   unk18;
     /* 0x1C */ s32   unk1C;
     /* 0x20 */ u8    pad20[0x2];
     /* 0x22 */ u8    unk22;
     /* 0x23 */ u8    pad23[0x3];
     /* 0x26 */ s16   unk26;
-    /* 0x28 */ u8    pad28[0x8];
+    /* 0x28 */ s32   unk28;
+    /* 0x2C */ u8    pad2C[0x4];
     /* 0x30 */ f32   unk30;
     /* 0x34 */ f32   unk34;
     /* 0x38 */ f32   unk38;
@@ -187,7 +197,18 @@ typedef struct Actor {
     /* 0xD4 */ Stats *unkD4;
     /* 0xD8 */ Col  *unkD8;
     /* 0xDC */ Morph *unkDC;
+    /* 0xE0 */ u8    padE0[0x4];
 } Actor;
+
+/* One entry of the 30-slot model table func_80142A10 fills: a name buffer
+ * passed straight to the loader, the Skel * it loads into, and an s16 that
+ * marks the slot as already loaded. Stride 0xC0. */
+typedef struct Slot {
+    /* 0x00 */ u8    unk00[0x10];
+    /* 0x10 */ Skel *unk10;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ u8    pad16[0xAA];
+} Slot;
 
 /* The render-list view of the same objects: intrusive prev/next links and
  * the 120-slot array's live flag. */
@@ -335,6 +356,21 @@ extern f32     D_80105FB8;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
 extern MtxF    D_801F0238;
+/* func_80142A10's globals. The model handles are Skel * because that is what
+ * func_80151FD0 loads into (Actor.unkC8 is the same type). */
+extern s8      D_801E7531;
+extern Actor   D_802902D8;
+extern Actor   D_8029F978;
+extern Actor   D_80297940[];
+extern Actor   D_8029F5D8[];
+extern Slot    D_801F0330[];
+extern Skel   *D_8029F5CC;
+extern Skel   *D_8029FA60;
+extern Skel   *D_8029F460;
+extern Skel   *D_8029F43C;
+extern Skel   *D_8029F970;
+extern Skel   *D_8029F0F0;
+extern Skel   *D_802996E4;
 
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
@@ -366,7 +402,12 @@ extern void func_801484F0(Vec4f *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
 extern void func_801498CC(void);
 extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
-extern void sprintf(void *buf, void *fmt, s32 arg2);
+/* Variadic, as every other TU declares it: func_80142A10 calls it with two
+ * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
+ * byte-identical under this prototype, so func_80142700 is unaffected. */
+extern s32  sprintf(void *buf, void *fmt, ...);
+extern void func_80191284(Actor *actor, s32 arg1);
+extern void func_8015C840(Actor *actor);
 extern void func_80133900(Actor *a);
 extern f32  func_80149724(f32 phase, f32 arg, s32 table);
 extern void func_80147704(Key *a, Key *b, f32 t, Vec4f *out);
@@ -379,6 +420,7 @@ extern int  abs(int x);
 s32  func_801425D0(Node **pp, s16 arg);
 void func_80142700(Actor *actor, s32 arg1);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void func_80142A10(void);
 void func_801431AC(void);
 void func_801437E4(Actor *a);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
@@ -518,7 +560,223 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80142A10.s")
+/* func_80142A10 -- 415/415 (seg 415, LCS 415), .rodata 0x80105FC0-0x80106087
+ * byte-identical (200 bytes) from the same object.
+ *
+ * Score:  nix-shell shell.nix --run "AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh \
+ *             <this file> func_80142A10 '-O2 -G0'"
+ * NOTE: SDK must be 0 (the default) for this TU.  SDK=1 selects the SDK
+ * assembler (-march=mips2, s.d -> real sdc1), but the ROM prologue saves the
+ * FP callee-saves as swc1 pairs (0x80142A30-3C: swc1 $f23/$f22/$f21/$f20), and
+ * the Makefile builds code_801425D0.c.o with -march=vr4300 -O1.  Under SDK=1
+ * even the old 412 candidate scores 402 with a -4 insn length error.
+ *
+ * WHY IT CLOSES -- the three residual words were never a scheduling law.
+ * The old near-miss (412/415) and its README spelled every float constant as
+ * an `extern [const] f32 D_801060xx`.  Those are MEMs.  gcc 2.7's sched.c
+ * gives every MEM read an unconditional anti-dependence on the last call
+ * (visible in x.i.sched as `insn_list:REG_DEP_ANTI 333` on every such load),
+ * so a load can never cross a call, and the README's whole analysis (birthing
+ * promotion, tail-group generation order, "order and position not
+ * simultaneously reachable") was correct *for MEM loads* and irrelevant to
+ * what the ROM was built from.
+ *
+ * The rodata block 0x80106060-0x80106084 is an ASSEMBLER-BUILT li.s pool:
+ * 1.0, 0.5, 1.0, 0.05, 1.0, 1.0, 1/45, 0.05, 1.0, 0.05 -- undeduplicated
+ * repeats, one entry per lwc1, in instruction order (lwc1 at 0x80142AAC,
+ * B14, BBC, C24, CA0, D1C, D24, D2C, F44, F4C hit 6060..6084 in address
+ * order).  That is fixup_asm.py rule 6's signature exactly, and this object
+ * owns the block (src/code_801425D0.c header).  So the source wrote plain
+ * float literals.
+ *
+ * A literal is (set (reg:SF) (const_double:SF ...)) -- no MEM, so no call
+ * anti-dependence.  The first loop's 1.0f / 1/45 stores are loop-invariant;
+ * loop.c hoists them into the loop pre-header (insns 988/990 in x.i.sched,
+ * created AFTER everything else in the block, hence the highest LUIDs) right
+ * at the end of the long call-free-for-sched basic block that starts at
+ * .L80142D04 (calls do not end a basic block for gcc 2.7's scheduler).  With
+ * no dependencies at all, sched1 lifts them over the eight sprintf/
+ * func_80139CA0/func_80151FD0 calls to the top of the block, and their high
+ * LUIDs order them AFTER the a0/a1 setup of the first sprintf (insns 349/351)
+ * and BEFORE the 0.05f for the D_8029F978 stores (insn 336).  sched1 output is
+ * therefore  a0, a1, 1.0, 1/45, 0.05, i=0, &D_80297940, swc1 x3, jal  and
+ * sched2's LUID tie-break preserves it -- the ROM's 0x80142D0C-0x80142D54
+ * exactly:
+ *     addiu a0,sp,0x10 / la a1,"crystalball.ndo" / lwc1 $f22,1.0 (6074)
+ *     lwc1 $f20,1/45 (6078) / lwc1 $f0,0.05 (607C) / la s0,D_80297940
+ *     swc1 $f0 -> F978+C4,C0,BC / jal sprintf / [addu s3,zero,zero]
+ * The second loop works the same way and was already right: its 1.0f/0.05f
+ * are hoisted to the pre-header after i=0 (0x80142F3C addu s3 ; 0x80142F44
+ * lwc1 $f22,6080 ; 0x80142F4C lwc1 $f20,6084), which is why the old
+ * candidate's "read D_80106080/84 directly inside the loop" matched and its
+ * "s1 = D_80106074 before the calls" had to be a hand-placed hoist.
+ *
+ * Minimal necessary change: only the FIRST loop's two constants need to be
+ * literals for .text (variant lit_loop1 = 415/415).  All ten are written as
+ * literals here because only then does the li.s pool reproduce the ROM's
+ * .rodata: with literals everywhere the object's .rodata is the 12 strings
+ * (cc1 string constants, first-use order, "gball.ndo" deduplicated) followed by
+ * the 10-entry pool, and it compares equal to baserom 0x6FC0-0x7087.
+ *
+ * INTEGRATION (how this landed in the TU):
+ *  - sprintf's prototype became `extern s32 sprintf(void *buf, void *fmt,
+ *    ...);` (the old 3-arg form cannot take this function's 2-arg calls); the
+ *    rest of the TU's cc1 output is byte-identical under it.
+ *  - the pragma for this function carried its migrated .rodata
+ *    (D_80105FC0..D_80106084); with it gone cc1 emits the strings and
+ *    fixup_asm.py emits the pool ahead of this function's .ent, at the same
+ *    place in the block. No other code references those labels.
+ *  - the candidate's stand-in structs were dropped in favour of the TU's
+ *    types: Actor gained unk00/unk28 and the 0xE4 tail pad (no offsets
+ *    moved), the loader's `Model` is the TU's Skel, and Slot was added next
+ *    to Actor.
+ */
+
+static __inline void loadModel(Actor *a, u8 *name) {
+    s32 handle;
+
+    handle = func_80139CA0(name);
+    func_80151FD0(&a->unkC8, handle, name, 1);
+}
+
+void func_80142A10(void) {
+    u8 buf[0x10];
+    Actor *p;
+    s32 i;
+    s32 handle;
+    s8 type;
+
+    p = &D_802902D8;
+    p->unk00 = 0;
+    p->unk28 |= 4;
+    type = D_801E7531;
+    if (type == 0x28) {
+        loadModel(p, "robot.ndo");
+        if (p->unkC8 != NULL) {
+            func_80142700(p, -1);
+            p->unk34 = 0.0f;
+            p->unk38 = 0.0f;
+            p->unk3C = 0.0f;
+            p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+            p->unk9C = D_801ED3D0;
+        }
+        p->unkBC = p->unkC0 = p->unkC4 = 0.5f;
+        func_80191284(p, 0x26);
+    } else {
+        if (type >= 0x2C && type <= 0x2D) {
+            loadModel(p, "hoop.ndo");
+            if (p->unkC8 != NULL) {
+                func_80142700(p, -1);
+                p->unk34 = 0.0f;
+                p->unk38 = 0.0f;
+                p->unk3C = 0.0f;
+                p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+                p->unk9C = D_801ED3D0;
+            }
+        } else {
+            loadModel(p, "goodglov.ndo");
+            if (p->unkC8 != NULL) {
+                func_80142700(p, -1);
+                p->unk34 = 0.0f;
+                p->unk38 = 0.0f;
+                p->unk3C = 0.0f;
+                p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+                p->unk9C = D_801ED3D0;
+            }
+        }
+        p->unkBC = p->unkC0 = p->unkC4 = 0.05f;
+    }
+    func_8015C840(p);
+
+    p = &D_8029F978;
+    p->unk00 = 0;
+    p->unk28 |= 4;
+    loadModel(p, "gball.ndo");
+    if (p->unkC8 != NULL) {
+        func_80142700(p, 0x1A);
+        p->unk34 = 0.0f;
+        p->unk38 = 0.0f;
+        p->unk3C = 0.0f;
+        p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+        p->unk9C = D_801ED3D0;
+    }
+    func_8015C840(p);                              /* 0x80142D04 jal, a0=s0 in slot */
+    /* 0x80142D2C lwc1 $f0,0.05 (pool 607C) ; 0x80142D3C/44/4C swc1 to
+     * F978+C4,C0,BC via $at.  Chained (C4,C0,BC store order) as everywhere in
+     * this TU.  This literal is NOT loop-invariant code: it is generated here,
+     * below the a0/a1 setup sched1 hoists over it only because 988/990 (the
+     * loop-1 invariants) carry higher LUIDs -- see header. */
+    p->unkBC = p->unkC0 = p->unkC4 = 0.05f;
+
+    sprintf(buf, "crystalball.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_8029F5CC, handle, buf, 0);
+    sprintf(buf, "ballbit.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_8029FA60, handle, buf, 0);
+    sprintf(buf, "snowbit.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_8029F460, handle, buf, 0);
+    sprintf(buf, "boulderbit.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_8029F43C, handle, buf, 0);
+    sprintf(buf, "frag.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_8029F970, handle, buf, 0);
+    sprintf(buf, "explosion.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_8029F0F0, handle, buf, 0);
+    sprintf(buf, "nmefrog.ndo");
+    handle = func_80139CA0(buf);
+    func_80151FD0(&D_802996E4, handle, buf, 0);
+
+    for (i = 0; i < 3; i++) {
+        p = &D_80297940[i];
+        p->unk00 = 0;
+        p->unk28 |= 4;
+        loadModel(p, "gball.ndo");
+        if (p->unkC8 != NULL) {
+            func_80142700(p, 0);
+            p->unk34 = 0.0f;
+            p->unk38 = 0.0f;
+            p->unk3C = 0.0f;
+            /* 0x80142EEC-F4 swc1 $f22 (1.0, pool 6074).  Written as a literal
+             * INSIDE the loop on purpose: loop.c hoists it to the pre-header
+             * as a dependency-free const_double set, which is what lets sched1
+             * lift it above the eight calls to 0x80142D1C.  An
+             * `extern const f32` (MEM) or a local assigned before the calls
+             * cannot reproduce that position+order (old 412/403 candidates). */
+            p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+            p->unk9C = D_801ED3D0;
+        }
+        /* 0x80142F20-28 swc1 $f20 (1/45 = 0x3CB60B61, pool 6078); hoisted the
+         * same way, lands at 0x80142D24 right after the 1.0. */
+        p->unkBC = p->unkC0 = p->unkC4 = 0.022222222f;
+    }
+
+    for (i = 0; i < 4; i++) {
+        p = &D_8029F5D8[i];
+        p->unk00 = 0;
+        p->unk28 |= 4;
+        loadModel(p, "plaster.ndo");
+        if (p->unkC8 != NULL) {
+            func_80142700(p, 0x10);
+            p->unk34 = 0.0f;
+            p->unk38 = 0.0f;
+            p->unk3C = 0.0f;
+            p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+            p->unk9C = D_801ED3D0;
+        }
+        p->unkBC = p->unkC0 = p->unkC4 = 0.05f;
+    }
+
+    for (i = 0; i < 30; i++) {
+        if (D_801F0330[i].unk14 == 0) {
+            handle = func_80139CA0(D_801F0330[i].unk00);
+            func_80151FD0(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_8014308C.s")
 
