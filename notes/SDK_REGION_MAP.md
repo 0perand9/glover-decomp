@@ -387,11 +387,11 @@ lands directly above the two words of `__osThreadTail` at 0x801F43F0, with
 | 0x801D2150–0x801D21DC | `sprintf` + its output callback | `libc/sprintf.c` | **carved, 35/35** |
 | 0x801D21E0 | `_Printf` | `libc/xprintf.c` | **proved** — owns `" +-#0"` at 0x8010C730, the `{1,2,4,8,0x10}` flag-bit table at 0x8010C738 and `"hlL"` at 0x8010C750 |
 | 0x801D2750 | `_Putfld` | `libc/xprintf.c` | **proved** — same object, and the 84-entry conversion jump table at 0x8010C758 is its `switch (code)` |
-| 0x801D2C10 | `_Litob` | `libc/xlitob.c` | **carved** (TU only, body still asm) — pad-proved both sides; the function name is the reference's, not the ROM's |
+| 0x801D2C10 | `_Litob` | `libc/xlitob.c` | **landed as C, 145/145** — pad-proved both sides; body matches the clone text (re-verified 2026-10-30 by scoring the adapted libreultra text: full match); the function name is the reference's, not the ROM's |
 | 0x801D2E60–0x801D3018 | `ldiv`, `lldiv` | `libc/ldiv.c` | **carved, 110/110** — NOT `llcvt.c`; see the correction below |
-| 0x801D3020 | `_Ldtob` | `libc/xldtob.c` | **proved** — owns the powers-of-ten table 10…1e256 at 0x8010C8B0 and the `"NaN"`/`"Inf"` strings at 0x8010C8F8 |
+| 0x801D3020 | `_Ldtob` | `libc/xldtob.c` | **landed as C 2026-10-30, 272/272** (ce139f1) — owns the powers-of-ten ladder 10…1e256 at 0x8010C8B0 and `"NaN"`/`"Inf"` at 0x8010C8F8/FC; the six-word residual closed on STATEMENT structure, not spelling (see the file header) |
 | 0x801D3460 | `_Ldunscale` | `libc/xldtob.c` | **carved, 38/38** |
-| 0x801D34F8 | `_Genld` | `libc/xldtob.c` | high — same object, owns the `"0"` pad string at 0x8010C910 and the divide-by-ten magic constants |
+| 0x801D34F8 | `_Genld` | `libc/xldtob.c` | **landed as C 2026-10-30, 360/360** (d406728) — the libreultra reference text, adapted with repo names, matched first try; the `"0"` pad at 0x8010C910 stays in main_rdata2c2e and is referenced by name |
 | 0x801D3AA0 | `__divdi3` | libgcc, **not** `libc/ll.c` | **carved** — named by cc1 itself; `lldiv`'s matched call site lands here |
 | 0x801D3B40 | `__udivdi3` | libgcc, **not** `libc/ll.c` | **carved, 8/8** |
 | 0x801D41A0 | `__umoddi3` | libgcc, **not** `libc/ll.c` | high — passes the address of a local as the remainder pointer and returns what was stored |

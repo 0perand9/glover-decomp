@@ -502,8 +502,11 @@ $(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
 # trailing alignment directive in this object's own .data, because an
 # alignment directive is content and survives the output section's SUBALIGN(1)
 # where a section attribute does not -- the same reason io/aisetnextbuf.c needs
-# it.
+# it. xprintf.c is now in the same book for the same reason (spaces/zeroes at
+# 0x801F5600, 72 content bytes padded to the boundary at 0x801F5650), and
+# xldtob.c gained it at its 2026-10-30 landing with --no-pool-doubles.
 build/src/libultra/libc/xlitob.c.o: FIXUPFLAGS := --sdk --pad-data16
+build/src/libultra/libc/xprintf.c.o: FIXUPFLAGS := --sdk --pad-data16
 
 # libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. Its own rule and not part of
 # SDK_LIBC_TUS because the assembler level differs and that difference is

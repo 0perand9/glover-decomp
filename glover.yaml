@@ -543,7 +543,11 @@ segments:
       # (the sixth word is real content, not padding -- a nul immediately after
       # the '%' makes strchr return the terminator's address, offset 5), its
       # "hlL" length-modifier string, and then _Putfld's 84-entry conversion
-      # jump table, which is emitted by the C now that _Putfld is written.
+      # jump table. All four are now emitted by the C itself: _Printf landed as
+      # C on 2026-10-30 (348/348 from the libreultra text -- its function-
+      # scope statics fchar/fbit and the inline "hlL" literal supply the first
+      # three pieces in declaration/parse order; the three GLOBAL_ASM pragmas
+      # that used to carry them are gone).
       # The eight bytes at 0x8010C8A8 close the run: they are the original
       # linker's inter-section padding up to xldtob.c's 16-byte boundary and
       # hold stale buffer text rather than zeros, so they cannot come from an
@@ -2625,7 +2629,20 @@ segments:
       # same closure: only __osPiGetAccess and __osPiCreateAccessQueue touch
       # it.
       - [0xF65F0, .data, libultra/io/piacs]
+      # main_data_c3 now runs only to 0xF6600: its last eighty bytes are the
+      # two pad strings below, and the eight-byte 16-boundary pad above xlitob's
+      # digits stays inside the xprintf section's own --pad-data16 tail. What
+      # remains raw here is twelve bytes: one OSMesgQueue record's worth.
       - [0xF65F4, data, main_data_c3]
+      # libc/xprintf.c's .data, ROM 0xF6600..0xF6650, vram
+      # 0x801F5600..0x801F5650 (the LROM offset of its vram -- this chain is
+      # listed in LROM): the 32-space and 32-zero pad strings _Printf's PUT/PAD
+      # macros write from -- statics WITHOUT const (why they are .data at all),
+      # each 33 bytes bumped by gcc's DATA_ALIGNMENT to 36 (spaces at 0xF6600,
+      # zeroes at 0xF6624), the whole closed by --pad-data16 padding to the
+      # 16-byte boundary at 0xF6650: the xlitob mechanism exactly. Ownership
+      # closed by reference: _Printf is the only reader.
+      - [0xF6600, .data, libultra/libc/xprintf]
       # libc/xlitob.c's .data, ROM 0xF6650..0xF6680, vram
       # 0x801F5650..0x801F5680: the two digit strings _Litob indexes, lower
       # case first and the upper-case one selected when the conversion

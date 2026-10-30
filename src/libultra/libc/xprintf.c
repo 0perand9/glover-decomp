@@ -1,6 +1,9 @@
 /* libc/xprintf.c -- the printf engine, vram 0x801D21E0-0x801D2C0C (ROM
- * 0xD31E0-0xD3C0C). Two functions; _Putfld is written, _Printf is still a
- * GLOBAL_ASM pragma (346/348, see notes/nearmiss/).
+ * 0xD31E0-0xD3C0C). Two functions, both written now: _Printf landed 2026-10-30
+ * at 348/348 straight off the libreultra reference text — which retires the
+ * notes/nearmiss/ diagnosis ("two andi words = an SN-local combine.c
+ * difference"): the ROM's lbu+andi pair came out of the faithful text's own
+ * ATOI/PUT/PAD macro shapes; the ROM-derived reconstruction was the artefact.
  *
  * What the carve rests on:
  *
@@ -30,10 +33,10 @@
  *   field still needs.
  *
  * Rodata. This object owns the run 0x8010C730-0x8010C8A8 and it is now carved
- * as its own subsegment. Three of the four pieces still come from _Printf.s,
- * because splat migrates the rodata a pragma'd function references into that
- * function's .s; the fourth, the jump table, is emitted by the C below, which
- * is the only source for those 336 bytes once _Putfld stops being assembly.
+ * as its own subsegment, and since 2026-10-30 ALL FOUR pieces come from this
+ * C: the flag string and the bit table are _Printf's function-scope statics
+ * (emitted in declaration order), "hlL" is the literal in its qual statement,
+ * and the jump table is _Putfld's switch.
  * The eight bytes at 0x8010C8A8 are the linker's inter-section padding up to
  * xldtob.c's 16-byte boundary and hold stale buffer text ("\0__alloc") rather
  * than zeros -- the same oracle sirawwrite.c documents -- so they cannot come
@@ -45,8 +48,10 @@
  * declared them without const, and _Printf's chunk size is read off them
  * rather than chosen -- it emits min(n, sizeof(pad) - 1) per call, which is
  * why the comparison in the ROM is the UNSIGNED `sltiu ,0x21` of
- * `n < sizeof(pad)` and not a signed compare against 32. They stay in
- * main_data_c while _Printf is assembly, since nothing else references them.
+ * `n < sizeof(pad)` and not a signed compare against 32. The object now emits
+ * them itself (statics without const, first one 16-aligned at F5600) via the
+ * .data subsegment and the --pad-data16 per-object flag -- the xlitob.c
+ * mechanism, word-alignment bump and 16-byte-boundary pad included.
  */
 #include <stddef.h>
 #include <string.h>
@@ -57,9 +62,111 @@
  * -- D_8010C730, the " +-#0" string -- so the bit table and "hlL" need units
  * of their own, named here in ascending rodata address so they land between
  * the string and _Putfld's jump table. */
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/libc/xprintf/_Printf.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/libc/xprintf/D_8010C738.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/libc/xprintf/D_8010C750.s")
+#define isdigit(x) ((x >= '0' && x <= '9'))
+
+#define ATOI(dst, src)                   \
+    for (dst = 0; isdigit(*src); ++src)  \
+    {                                    \
+        if (dst < 999)                   \
+            dst = dst * 10 + *src - '0'; \
+    }
+
+#define MAX_PAD ((sizeof(spaces) - 1))
+#define PAD(s, n)                                             \
+    if (0 < (n))                                              \
+    {                                                         \
+        int i, j = (n);                                       \
+        for (; 0 < j; j -= i)                                 \
+        {                                                     \
+            i = MAX_PAD < (unsigned int)j ? (int)MAX_PAD : j; \
+            PUT(s, i);                                        \
+        }                                                     \
+    }
+#define PUT(s, n)                                  \
+    if (0 < (n))                                   \
+    {                                              \
+        if ((arg = (*prout)(arg, s, n)) != NULL)   \
+            x.nchar += (n);                        \
+        else                                       \
+            return x.nchar;                        \
+    }
+static char spaces[] = "                                ";
+static char zeroes[] = "00000000000000000000000000000000";
+
+int _Printf(_Pft prout, char *arg, const char *fmt, va_list args)
+{
+    _Pfd x;
+    const char *s;
+    char c;
+    const char *t;
+    static const char fchar[6] = " +-#0";
+    static const int fbit[6] = {_FSP, _FPL, _FMI, _FNO, _FZE, 0};
+    char ac[32];
+    x.nchar = 0;
+    for (;;)
+    {
+        s = fmt;
+        for (c = *s; c != 0 && c != '%';)
+        {
+
+            c = *++s;
+        }
+        PUT(fmt, s - fmt);
+        if (c == 0)
+            return x.nchar;
+        fmt = ++s;
+        for (x.flags = 0; (t = strchr(fchar, *s)) != NULL; s++)
+        {
+            x.flags |= fbit[t - fchar];
+        }
+        if (*s == '*')
+        {
+            x.width = va_arg(args, int);
+            if (x.width < 0)
+            {
+                x.width = -x.width;
+                x.flags |= _FMI;
+            }
+            s++;
+        }
+        else
+        {
+            ATOI(x.width, s);
+        }
+        if (*s != '.')
+            x.prec = -1;
+        else if (*++s == '*')
+        {
+            x.prec = va_arg(args, int);
+            ++s;
+        }
+        else
+        {
+            ATOI(x.prec, s);
+        }
+        x.qual = strchr("hlL", *s) ? *s++ : '\0';
+        if (x.qual == 'l' && *s == 'l')
+        {
+            x.qual = 'L';
+            ++s;
+        }
+        _Putfld(&x, &args, *s, ac);
+        x.width -= x.n0 + x.nz0 + x.n1 + x.nz1 + x.n2 + x.nz2;
+        if (!(x.flags & _FMI))
+            PAD(spaces, x.width);
+        PUT(ac, x.n0);
+        PAD(zeroes, x.nz0);
+        PUT(x.s, x.n1);
+        PAD(zeroes, x.nz1);
+        PUT(x.s + x.n1, x.n2);
+        PAD(zeroes, x.nz2);
+        if (x.flags & _FMI)
+            PAD(spaces, x.width);
+        fmt = s + 1;
+    }
+    return 0;
+}
+
 
 /* Convert one field. px is the descriptor _Printf built, pap the caller's
  * va_list (by address, so the conversion can consume arguments), code the
