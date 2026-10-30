@@ -97,6 +97,34 @@ typedef struct OSThread_s {
  */
 #define OS_IM_ALL 0x003FFF01
 
+/* Boot-time constants osInitialize uses, each pinned by its own ROM literal:
+ * SR_CU1 is the `lui $a0,(0x20000000>>16)` OR'd into the SR; the four vector
+ * bases are the `lui/ori` pairs on the exception copies (the first is a bare
+ * %hi lui, which is how UT_VEC is distinguishable from the other three);
+ * PIF_RAM_END-3 is the spun address 0x1FC007FC; OS_CLOCK_RATE is the .data
+ * init word-pair at 0x801F43D0 before the *3/4 rewrite; and the three clock
+ * constants are the lui/ori pairs of the tv-type chain. The selector values
+ * come from the landed io/vi.c, whose byte-exact __osViInit selects on the
+ * same global: 0 takes PAL, 2 takes MPAL, anything else falls through to
+ * NTSC -- so OS_TV_PAL is 0 and OS_TV_MPAL is 2, and the NTSC arm needs no
+ * constant. */
+#define TRUE  1                  /* osInitialize's `addiu $v0,$zero,0x1` */
+#define FALSE 0
+#define SR_CU1             0x20000000
+#define PIF_RAM_END        0x1FC007FF   /* END-3 is the spun 0x1FC007FC -- the
+                                           last word's base, not (start+0x40) */
+#define UT_VEC             0x80000000
+#define XUT_VEC            0x80000080
+#define ECC_VEC            0x80000100
+#define E_VEC              0x80000180
+#define OS_CLOCK_RATE      62500000
+#define OS_APP_NMI_BUFSIZE 0x40          /* the `addiu $a1,$zero,0x40` slot */
+#define OS_TV_PAL          0
+#define OS_TV_MPAL         2
+#define VI_NTSC_CLOCK      48681812      /* 0x02E6D354 */
+#define VI_MPAL_CLOCK      48628316      /* 0x02E6025C */
+#define VI_PAL_CLOCK       49656530      /* 0x02F5B2D2 */
+
 extern void __osCleanupThread(void);
 
 /* Thread states. osYieldThread stores the halfword 2 into state, which is the

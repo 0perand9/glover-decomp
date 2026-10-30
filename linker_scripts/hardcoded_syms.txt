@@ -70,11 +70,20 @@ D_80108CAC = 0x80108CAC;
  * +1/-1 away and shifts both constants by 0x300. */
 D_802996E8 = 0x802996E8;
 
-/* The boot-time global at 0x80000300: the TV standard, 0 = PAL, 1 = NTSC,
- * 2 = MPAL. It lives in the 0x80000000 boot area, which no segment of this
- * split covers, so it has to be declared as an absolute address.
- * __osViInit reads it to pick between the three OSViMode tables. */
+/* The boot-time global at 0x80000300: the TV standard -- the selector itself
+ * carries 0 = PAL and 2 = MPAL (io/vi.c's byte-exact __osViInit and
+ * os/initialize.c's osInitialize both branch on it; osInitialize's own
+ * instruction sequence pins the mapping, and the landed vi.c agrees). It lives
+ * in the 0x80000000 boot area, which no segment of this split covers, so it
+ * has to be declared as an absolute address. */
 osTvType = 0x80000300;
+/* The cold-reset selector osInitialize tests with `bnez` before bzero'ing the
+ * NMI buffer: same boot area, same story. Its word reads as D_8000030C in
+ * every not-yet-C caller. */
+osResetType = 0x8000030C;
+/* The 0x40-byte NMI buffer osInitialize bzero's when osResetType says cold
+ * boot; the same boot globals parameters.s binds through ABS(). */
+osAppNMIBuffer = 0x8000031C;
 
 /* osInvalDCache and osWritebackDCache, now named in symbol_addrs.txt because
  * io/sirawdma.c calls them by name. Four files in src/ still reach them by
@@ -117,6 +126,13 @@ func_801C5F20 = 0x801C5F20;
 func_801C6000 = 0x801C6000;
 func_801C61A0 = 0x801C61A0;
 func_801C61F4 = 0x801C61F4;
+
+/* The os/initialize.c globals keep their splat placeholder spellings for the
+ * game's own callers, exactly as the func_ aliases below: D_801F43D0 is
+ * osClockRate (code_80132940.c reaches it by the D_ name), D_801F43DC the
+ * block's +C word. Only the resolved address matters for matching. */
+D_801F43D0 = 0x801F43D0;
+D_801F43DC = 0x801F43DC;
 
 /* The RSP boot microcode, vram 0x8011C720..0x8011C7F0 (0xD0 bytes), and the
  * label one byte past its end. func_8013A018 in code_80139D70.c stores
