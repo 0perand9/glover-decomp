@@ -62,10 +62,12 @@ void tail(void) {
             }
         }
         t = -D_802902D8.unk068 * D_801081C8;
-        if (t < 0.0f) {
-            n = 0;
-        } else if (t < D_801081CC) {
-            n = (s16)t;
+        if (t < D_801081CC) {
+            if (t < 0.0f) {
+                n = 0;
+            } else {
+                n = (s16)t;
+            }
         } else {
             n = 0x80;
         }

@@ -18,6 +18,30 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-10-30 (state 6450/7824 exact, 118 missing, 93 extra, 497 reg, 306 branch)
+
+- Repo-level: pimgr/devmgr/lookathil/translate landed (dd2206e..) plus BOTH former
+  lib blockers: startthread 70/70 and rotate 181/181 at commit dfe4212. The
+  startthread win was an assembler-layer rule (old gas NEVER swaps the first insn
+  after a .set noreorder block into the following branch's delay slot; fixup_asm
+  now has _old_gas_no_swap_after_noreorder under --sdk) and rotate's was a
+  source-ARM question (xxsine/yxsine/zxsine as MACROS, pre-K arm). The no-swap
+  rule is --sdk-gated for now; if game-region residuals are delay-slot-shaped
+  (probe_reorg_delay_slot*.py) it may extend -- a helper session is checking.
+- OPEN EXPERIMENT (this session, not yet reverted): tail.c clamp chain rewritten to
+  the ROM nesting (D_801081CC test outermost, 0.0f inner). exact 6448->6450 but
+  rows 7823->7824: we now emit an extra `mtc1 $zero,$f0` (0.0 materialised) where
+  the ROM preloads 0.0 in $f4 upstream, our compares read $f20 not $f2, and the
+  first branch is bc1f not bc1fl. Held pending the pass-order theory below.
+- PASS-ORDER THEORY (may subsume ALL remaining REG/branch-len residues): the real
+  SN toolchain likely ran mips-ldg-max-conditional-copies BEFORE flow/
+  reorder-blocks; our cc1 (tools/sn272/cc1-sn0001 = bash wrapper running the real
+  Windows cc1n64.exe under WINE, NOT a Linux build) runs it after, per the
+  gcc.11/gcc.7 pass-list evidence. Sources for experiments:
+  ../oldgcc/gcc-2.7.2.{2,3} + build272*.sh. Any rebuilt cc1
+  must first reproduce sn0001 on everything except the pass order (see the
+  stock-cc1 traps warning atop tools/try_match.sh).
+
 ## State (2026-09-15)
 
     7826 rows   6448 exact   116 missing    95 extra   (pool 360, branch 308)
