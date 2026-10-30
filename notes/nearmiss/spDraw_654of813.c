@@ -1,6 +1,42 @@
 /* spDraw (vram 0x801CD578), 654/813 LCS-aligned at exact length 813. Not
  * admissible: the contract is byte-for-byte or nothing. Score it the way the
  * TU is built, or the number is noise -- this reads 32/813 without --sdk.
+ *
+ * THE TRUTH'S POINTER STRUCTURE, NOW DECODED FROM THE DISASSEMBLY (2026-10-30,
+ * head+assert region read directly): there are THREE pointer homes, exactly as
+ * the clone's text declares, and the frame says which is which --
+ *
+ *   gl  (the walking write pointer)   : ADDRESS-TAKEN local, lives in stack
+ *       slot 0x30(sp) for the whole function; the entry's `gl =
+ *       s->rsp_dl_next; if (gl == NULL) gl = s->rsp_dl;` is the pair of
+ *       conditional stores `sw $v0,0x30(sp)` in the bnez delay slot (the
+ *       rsp_dl_next arm wins) followed by the fall-through `lw 0x38($s1) /
+ *       sw 0x30(sp)`. 0x30 is also the &gl that drawbitmap receives (the
+ *       function's ONLY addiu $a0,$sp,N).
+ *   dl_start (returned)               : register $t8, loaded ONCE from slot
+ *       0x30 (0x801CD5F0) right after the slot is initialised, alive to the
+ *       very end (`addu $v0,$t8,$zero` at 0x801CE1E8), spilled to slot 0x50
+ *       ONLY across the __assert call (`sw $t8,0x50` / `lw $t8,0x50` around
+ *       the jal at 0x801CE1D8/801CE1E0).
+ *   ogl (assert-only second name)     : stack slot 0x3C(sp), written ONCE in
+ *       the EXTERN-check's delay slot (`sw $t8,0x3C($sp)`, 0x801CD600 --
+ *       immediately after $t8's load), read ONCE at 0x801CE1AC (`lw $t9`)
+ *       for `subu $v0,$v0,$t9` + `sra $v0,$v0,3` (the Gfx*/8 scaling of
+ *       `gl - ogl`) + `lh $v1,0x2A($s1)` (ndisplist is Sprite+0x2A) +
+ *       `slt` + the bnez that skips the assert on success.
+ *
+ * Also decoded: Sprite* itself sits in $s1 (NOT $s0 -- every lhu 0x14($s1));
+ * the bitmap iterator (field 0x34) lives in $fp (`lw $fp,0x34($s1)` at
+ * 0x801CD5E0, `lhu ...($fp)` per record); ex/ey sit in $t5/$t6 (zeroed at
+ * 0x801CD5E4/0x801CD5F4). The clone's local list matches this exactly
+ * (i,x,y,sx,sy,b,gl,ogl,dl_start,...) -- b in $fp is why the candidate's
+ * $s0/$s1 and $s4/$s5 register choices are reversed throughout. Surgical
+ * attempts to graft the third pointer onto this reconstruction (ogl as second
+ * local, every declaration/assignment order tried: SD1/SD3/SD4 family) all
+ * score 625 at +2-long, so the faithful text is the clone's OWN statements
+ * adapted to raw SPCMD words end to end -- not this reconstruction with an
+ * extra variable. That adaptation (libreultra src/sp/sprite.c lines 392-719,
+ * whose line 715 is this function's assert) remains the open job.
  * UPDATED 2026-10-30 from the sp/sprite.c clone analysis (both clones spell
  * spDraw with THREE pointer locals -- gl, ogl, dl_start -- and the libreultra
  * file's line 715 IS the `assert((gl - ogl) < s->ndisplist)` line, exactly the
