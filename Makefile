@@ -401,7 +401,9 @@ build/src/sp/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sec
 # sprite.c now carries its own .rodata: spDraw's pooled "EX\0" + "sprite.c\0"
 # (13 bytes). --pad-rodata16 supplies the three trailing pad bytes to close the
 # 16-byte subsegment at 0x8010C660, the same machinery devmgr/sirawdma use.
-build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16
+# --hilo-pad too: the SDK assembler's MIPS-I HI/LO hazard padding (nop at a $L label
+# directly above a mult/div; nop window ahead of a noreorder block after mflo) -- rule 9
+build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --hilo-pad
 # The SI/SP/PI raw-access accessors. Each is one function, which is the whole
 # object, and each is the assert() caller that names its own file. -O2 (no $fp
 # frame, arguments held in $s0-$s3 across the calls, delay slots carrying real

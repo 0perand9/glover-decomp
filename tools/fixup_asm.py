@@ -290,8 +290,135 @@ def _old_gas_no_swap_after_noreorder(lines):
     return out
 
 
+# 9. (--hilo-pad, opt-in per TU) the SDK library assembler's HI/LO hazard
+#    padding at labels and ahead of compiler noreorder blocks.
+#
+#    Exists for drawbitmap (src/sp/sprite.c, 0x801CC118), whose C -- the
+#    libreultra source verbatim -- otherwise assembles to 1173 words against
+#    the ROM's 1194; the 21 missing words are exactly these nops (every other
+#    differing word is a relocation or a branch offset shifted by them).
+#
+#    WHY THE PERIOD ASSEMBLER PADS HERE AND GNU as -march=mips2 DOES NOT
+#    -------------------------------------------------------------------
+#    MIPS I/II forbid an instruction that writes HI/LO (mult/multu/div/divu) within
+#    two instructions of an mfhi/mflo.  The SDK assembler enforced that window
+#    conservatively at the two places it could not see the neighbouring
+#    instruction:
+#
+#     (A) A mult/div sitting DIRECTLY at a compiler label ($Lnn:).  Some branch may
+#         arrive from a block ending in mflo, so the assembler pads -- and it pads
+#         ONE nop, with the nop AT the label (the ROM's branch targets are the nop,
+#         e.g. `blez $a0, .L801CC4CC` lands on the nop at 0x801CC4CC, not on the
+#         mult at 0x801CC4D0).
+#
+#           ROM, drawbitmap: 7 of 7 mults that sit directly at a label carry it
+#             (0x801CC4CC, 0x801CC760, 0x801CC9A0, 0x801CCCB0, 0x801CCE68,
+#              0x801CCF98, 0x801CD104).
+#           ROM, drawbitmap: 0 of 9 mults NOT directly at a label carry one --
+#             including $L61 (0x801CCAC4) and $L60 (0x801CCAA0), where the label is
+#             two/four instructions ahead of the mult, i.e. a label merely NEAR the
+#             mult does not trigger it.
+#           Every other C TU built with --sdk: zero $Lnn:->mult/div sites in their
+#             .raw.s (scan_hilo.py over all 114 build/src/{libultra,libgcc,
+#             libaudio,sp} raw.s), so the rule changes no landed object.  The only
+#             hit is ldiv's `div` at its FUNCTION entry label, which this pass
+#             excludes by matching $L labels only (the ROM has no nop there,
+#             0x801D2E60).
+#           CAVEAT: libgcc's __udivmoddi4 (still asm, 0x801D3C64) has a divu
+#             directly at a branch target with NO nop.  libgcc was assembled
+#             separately from the SDK libraries (see the Makefile note on
+#             udivdi3: as -O1, epilogue slot left empty), so it is not counter-
+#             evidence for the SDK assembler -- but it is why this belongs behind
+#             a per-TU opt-in flag rather than under plain --sdk.
+#
+#     (B) An mflo/mfhi followed, before two further instructions, by a block the
+#         COMPILER scheduled itself (.set noreorder).  The assembler cannot look
+#         inside a noreorder block to prove its first instructions are not
+#         mult/div, so it fills the remaining window with nops before entering it.
+#         In drawbitmap this is every CALC_DXT divide: fixup_asm's expansion of
+#         cc1's `div $2,$5,$4` macro ends in `mflo $2`, and cc1's very next thing
+#         is `.set noreorder / j $Lnn / andi $2,$2,0xfff` -- the ROM has
+#         `mflo $v0 / nop / nop / j / andi` at all 7 sites (0x801CC52C,
+#         0x801CC7C0, 0x801CC9F8, 0x801CCB94, 0x801CCD08, 0x801CCEC0,
+#         0x801CD15C).
+#           Contrast in the SAME function: 0x801CCAC8 `mflo $v0 / bgez / nop` --
+#             the branch's slot is EMPTY, so cc1 left it in reorder mode, the
+#             assembler sees the bgez, knows it is no HI/LO writer, and pads
+#             nothing.  0x801CC9A8 `mflo / addiu / slti / beql`: the noreorder
+#             beql starts three instructions after the mflo, outside the window.
+#           aisetfreq.c (landed, --sdk): `mflo $2 / .set reorder / $L7: / j $31`
+#             -- a label and no noreorder block, ROM 0x801CE41C has no nops; the
+#             scan below stops at labels, so it is untouched.
+#           Every other C TU built with --sdk: zero mflo/mfhi/div-macro sites
+#             followed by a noreorder block inside the window (same scan).
+#
+#    The nops are emitted inside `.set noreorder` so that gas -O2 does not delete
+#    them as unneeded (the same reason fixup_asm's own hazard passes do it).
+#
+#    Pipeline position: run AFTER every other pass (including Pass 2's div
+#    macro expansion and the --sdk no-swap bracketing), so the expanded
+#    div's trailing mflo and every compiler .set noreorder block are visible
+#    exactly as gas will see them; the --pad-rodata16/--pad-data16 tails are
+#    appended after it and contain no instructions, so order versus them is
+#    immaterial.
+HILO_SKIPPABLE = re.compile(r'^\s*(#.*)?$|^\s*\.(set|loc|frame|mask|fmask|align|'
+                            r'ent|end|globl|type|size|file)\b')
+HILO_CC1_LABEL = re.compile(r'^\s*\$L\d+:')
+HILO_ANY_LABEL = re.compile(r'^\s*[\w$.]+:')
+HILO_WRITE = re.compile(r'^\s*(mult|multu|div|divu)\s')
+HILO_READ = re.compile(r'^\s*(mflo|mfhi)\s')
+HILO_NOREORDER = re.compile(r'^\s*\.set\s+noreorder\b')
+
+
+def hilo_pass(lines):
+    # ---- (A) one nop between a $Lnn label and a mult/div directly at it ----
+    # Walk back over directives/blank lines (but not past any label) from each
+    # HI/LO writer; only a cc1 $Lnn label triggers (function-entry labels such
+    # as ldiv's do not -- ROM 0x801D2E60 has no nop there).
+    want_a = set()
+    for i, line in enumerate(lines):
+        if not HILO_WRITE.match(line):
+            continue
+        j = i - 1
+        while j >= 0 and HILO_SKIPPABLE.match(lines[j]) and not HILO_ANY_LABEL.match(lines[j]):
+            j -= 1
+        if j >= 0 and HILO_CC1_LABEL.match(lines[j]):
+            want_a.add(i)
+    out = []
+    for i, line in enumerate(lines):
+        if i in want_a:
+            # the nop goes AFTER the label, so branches to $Lnn land on it
+            out += ["\t.set\tnoreorder\n", "\tnop\n", "\t.set\treorder\n"]
+        out.append(line)
+    lines = out
+
+    # ---- (B) fill the 2-insn window after mflo/mfhi before a noreorder block
+    want_b = {}
+    for i, line in enumerate(lines):
+        if not HILO_READ.match(line):
+            continue
+        k, gap = i + 1, 0
+        while k < len(lines) and gap < 2:
+            s = lines[k]
+            if HILO_NOREORDER.match(s):
+                want_b[k] = 2 - gap
+                break
+            if HILO_ANY_LABEL.match(s):
+                break        # a label: the assembler re-syncs, see aisetfreq
+            if not HILO_SKIPPABLE.match(s):
+                gap += 1
+            k += 1
+    out = []
+    for i, line in enumerate(lines):
+        out.append(line)
+        if i in want_b:   # nops go INSIDE the block, ahead of its first insn
+            out += ["\tnop\n"] * want_b[i]
+    return out
+
+
+
 def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
-          pool_doubles=True):
+          pool_doubles=True, hilo_pad=False):
     out = []
     n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
@@ -825,6 +952,10 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # the gap.
     if sdk:
         out = _old_gas_no_swap_after_noreorder(out)
+    if hilo_pad:
+        # after every other pass, so the div expansion's mflo is visible
+        # (see section 9 above hilo_pass for the evidence and the window rule)
+        out = hilo_pass(out)
     if pad_rodata16:
         out.append("\t.rdata\n")
         out.append("\t.align\t4\n")
@@ -844,9 +975,13 @@ if __name__ == "__main__":
     pad_rodata16 = "--pad-rodata16" in argv
     pad_data16 = "--pad-data16" in argv
     pool_doubles = "--no-pool-doubles" not in argv
-    known = ("--sdk", "--pad-rodata16", "--pad-data16", "--no-pool-doubles")
+    hilo_pad = "--hilo-pad" in argv   # opt-in per TU, see section 9
+    known = ("--sdk", "--pad-rodata16", "--pad-data16", "--no-pool-doubles",
+             "--hilo-pad")
     argv = [a for a in argv if a not in known]
     if len(argv) != 2:
         raise SystemExit("usage: fixup_asm.py [--sdk] [--pad-rodata16] "
-                         "[--pad-data16] [--no-pool-doubles] <in.s> <out.s>")
-    fixup(argv[0], argv[1], sdk, pad_rodata16, pad_data16, pool_doubles)
+                         "[--pad-data16] [--no-pool-doubles] [--hilo-pad] "
+                         "<in.s> <out.s>")
+    fixup(argv[0], argv[1], sdk, pad_rodata16, pad_data16, pool_doubles,
+          hilo_pad)

@@ -42,11 +42,14 @@
  * Glover linked an assert-ENABLED build, so spDraw's assert is really there
  * where the reference decompiled a build with it compiled out.
  *
- * STILL SPELLED AS RAW COMMAND WORDS. Every display-list command below is the
- * literal pair of words read off the ROM, annotated with the command byte it
- * carries, rather than the g* macro call the original must have used. The
- * macros leave no trace in a linked ROM -- only the words they produced -- so
- * recovering the spelling means reconstructing gbi.h first. See PR/gbi.h.
+ * STILL SPELLED AS RAW COMMAND WORDS, EXCEPT drawbitmap. Every display-list
+ * command in spInit/spDraw/spFinish is the literal pair of words read off the
+ * ROM, annotated with the command byte it carries, rather than the g* macro
+ * call the original must have used. The macros leave no trace in a linked ROM
+ * -- only the words they produced -- so recovering the spelling means
+ * reconstructing gbi.h first. See PR/gbi.h. drawbitmap is the exception: its
+ * gbi.h 2.0I macro text is reproduced in a local subset just above it (its
+ * multiplies, divides and clamps only come out right from the macro text).
  */
 #include <PR/gbi.h>
 #include <PR/sp.h>
@@ -123,24 +126,620 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
 /* Renders one Bitmap of a sprite into the caller's display list: rejects it
  * against the scissor window, clamps it to the window while compensating the
  * texture coordinates, loads the texel data into TMEM unless prev_bmbuf says
- * it is already there, and emits the texture rectangle.
+ * it is already there, and emits the texture rectangle. static in the
+ * original -- spDraw is its only caller anywhere in the ROM, and it is the
+ * one function here with no sp* name, i.e. not part of the published
+ * interface. Eleven arguments, the first four in $a0-$a3 and the rest at
+ * 0x88..0xA0($sp) off a 0x78 frame, exactly what spDraw stores at its
+ * 0x10..0x28. */
+/* ===========================================================================
+ * drawbitmap (vram 0x801CC118) -- *** FULL MATCH: 1194/1194 words, built
+ * length 1194, "FULL MATCH (modulo relocs)" *** -- WITH ONE ASSEMBLER
+ * PREREQUISITE: the HI/LO hazard pass, tools/fixup_asm.py --hilo-pad (section
+ * 9 there), switched on for this object only by the Makefile's sprite.c
+ * FIXUPFLAGS line. Without it the SAME C builds 1173 words and is short by
+ * exactly 21 assembler nops and nothing else (1153/1194 LCS; every other
+ * differing word is a relocation or a branch offset displaced by those nops).
+ * See "THE 21 NOPS" below.
  *
- * static in the original -- spDraw is its only caller anywhere in the ROM,
- * and it is the one function here with no sp* name, i.e. not part of the
- * published interface. Still assembly; the eleven arguments are confirmed
- * from both ends, the first four in $a0-$a3 and the rest at 0x88..0xA0($sp)
- * off a 0x78 frame, which is exactly what spDraw stores at its 0x10..0x28.
+ * When scored in isolation (try_match, symbol spelled func_801CC118 so the
+ * scorer can read the vram off the name) the function must be non-static, or
+ * cc1 deletes it as unused; in the real TU spDraw calls it and the original
+ * `static` is kept -- it changes no instruction, only the symbol binding.
  *
- * Two things about it are now settled rather than guessed, and both are in
- * notes/nearmiss/drawbitmap_NOTES.md. The sixteen bytes at the bottom of its
- * frame are ONE bit-field struct, not four scalars -- the layout there
- * reproduces 0x801CD21C-0x801CD2B0 instruction for instruction, including the
- * sb for the 8-bit command field and the single read-modify-write that gcc
- * merges two adjacent field writes into. And the four callee-saved registers
- * $s4-$s7, each written once with zero and never read anywhere in the 1194
- * instructions, are NOT plain s32 locals threaded through the tile macro:
- * that spelling was compiled and gcc deletes all four. */
-#pragma GLOBAL_ASM("asm/nonmatchings/sp/sprite/drawbitmap.s")
+ * LANDING NOTE -- why the declarator is ONE line. tools/asm_processor.py merge
+ * re-orders cc1's functions by the source line of each definition, found with
+ * ^[A-Za-z_][A-Za-z0-9_ *]*\bNAME\s*\( -- i.e. the return type and the name
+ * must share a line, the way every other definition in this file (spDraw's
+ * `Gfx *spDraw(Sprite *sp) {` included) is written. libreultra's own two-line
+ * K&R-house style (`static void` / `drawbitmap (...)`) does NOT match, so the
+ * merge files the function under "not found" and emits it LAST: measured, it
+ * then sat at .text+0xF6C instead of +0x48, everything from spInit on moved
+ * down by 0x12A8, and verify failed at 0x801CC118 plus six jal sites in
+ * code_80145680/code_8014A5C0. Same tokens on one line: drawbitmap lands at
+ * 0x801CC118 starting 27BDFF88 (addiu $sp,-0x78), spInit/spDraw/spFinish keep
+ * their current addresses, and .text stays 0x2214 bytes (2181 words). No
+ * alignment pad is involved -- cc1 emits `.align 2` for every function and
+ * the object packs back to back, exactly as spDraw landed.
+ *
+ * ---------------------------------------------------------------------------
+ * WHAT THIS IS
+ * ---------------------------------------------------------------------------
+ * The SDK sprite library's drawbitmap, transcribed STATEMENT FOR STATEMENT
+ * from the genealogical source, ../libreultra/src/sp/
+ * sprite.c lines 91-348, with the ORIGINAL variable set and the ORIGINAL gbi
+ * macro calls. The only edits are: the rmonPrintf/emPrintf blocks under
+ * #ifdef rmDEBUG / DEBUG_SCISSOR (compiled out in the shipped library, so
+ * they contribute nothing) and the `#define LOAD_TEX` / `#ifdef LOAD_TEX`
+ * bracket (always on) are dropped. Same lineage rule that closed spDraw at
+ * 813/813: do not restructure, transcribe.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY EACH LOAD-BEARING CONSTRUCT IS THE ROM'S
+ * ---------------------------------------------------------------------------
+ * 1. The six tile-parameter locals s_clamp/t_clamp/s_mask/t_mask/s_lod/t_lod
+ *    as plain s32, assigned 2,2,0,0,0,0 once ahead of the load switch.
+ *    These ARE the ROM's "$fp = 2 / $s4..$s7 = 0, never read" (0x801CC2A8-
+ *    0x801CC2C8): cc1 assigns the four zero-valued ones callee-saved
+ *    registers, later folds every use of them out of the _SHIFTL terms, and
+ *    nothing at -O2 deletes the now-dead sets; s_clamp keeps $fp and is read
+ *    by every `sll $v1,$fp,8` (cms field). The earlier note's NEGATIVE probe
+ *    (notes/nearmiss/probe_drawbitmap_dead_zeroes.c) was a 3-arm toy: in a
+ *    function that small cse1 propagates the zeros before allocation and the
+ *    sets die. The conclusion "they are not plain locals" does not survive
+ *    the full function.
+ *      ABLATION A1: the six replaced by #define constants -> built 1180,
+ *      968/1194 LCS (vs 1194). They are load-bearing; the narrow-type
+ *      hypothesis in the note is not needed.
+ * 2. Gtexrect gt, *g = &gt -- the 16-byte bit-field struct at 0x00($sp)
+ *    reached through $s0 (`addu $s0,$sp,$zero` 0x801CC17C). Layout is
+ *    gbi.h's own Gtexrect (cmd:8 xl:12 yl:12 / pad1:5 tile:3 xh:12 yh:12 /
+ *    s:16 t:16 / dsdx:16 dtdy:16). The note's struct names the 12-bit
+ *    fields the other way round (xh at w0) because gSPTextureRectangle
+ *    is called as (g->xh, g->yh, g->xl, g->yl) into parameters (xl, yl,
+ *    xh, yh): the SDK's field names are swapped relative to the macro's,
+ *    the bits are identical. The write order cmd, tile, xh, xl, yh, yl, s,
+ *    t, dsdx, dtdy is the source's and gives the ROM's sb + merged RMW +
+ *    1,0,1,0 word interleave at 0x801CD21C-0x801CD2B0.
+ * 3. The load switch with its seven gDPLoadTextureBlock* macro calls plus
+ *    the hand-written YUV split-load loop (bmsiz==2, bmfmt==YUV,
+ *    !TEXSHUF, LUToffset!=0). The comparison tree (no jump table),
+ *    CALC_DXT's `MAX(1,..)` producing the `blez / addiu 0x800` and the
+ *    real `div` (0x801CC504 etc.), MIN(lrs, G_TX_LDBLK_MAX_TXL) producing
+ *    `slti 0x800 / beql / addiu 0x7FF`, and `tex_height/2` producing the
+ *    loop bound `(h - (h>>31)) >> 1` all come from the 2.0I macro text
+ *    unchanged.
+ * 4. dsdx: `if ((s->attr & SP_FASTCOPY) && (s->bmfmt != G_IM_FMT_YUV))
+ *    g->dsdx = sx * 4; else g->dsdx = sx;` -- the bit-field store narrows,
+ *    which is the ROM's `lhu 0x9E($sp)` (low half of the s32 at 0x9C).
+ *
+ * ---------------------------------------------------------------------------
+ * THE 21 NOPS (assembler, not C)
+ * ---------------------------------------------------------------------------
+ * MIPS II: no mult/div within two instructions after mflo/mfhi. The SDK
+ * library's assembler padded conservatively where it could not see the
+ * neighbour:
+ *  (A) a mult directly at a compiler label: 1 nop AT the label -- 7 sites
+ *      (0x801CC4CC 0x801CC760 0x801CC9A0 0x801CCCB0 0x801CCE68 0x801CCF98
+ *      0x801CD104), 7/7; 0/9 mults not directly at a label carry one.
+ *  (B) mflo followed within 2 insns by a compiler `.set noreorder` block:
+ *      fill the window -- the 7 CALC_DXT divides, `mflo / nop / nop / j /
+ *      andi 0xFFF` (0x801CC530 ... 0x801CD160), 7/7.
+ * Neither shape occurs in any other landed --sdk TU (scan over all 114
+ * build/src/{libultra,libgcc,libaudio,sp} raw.s/fixed.s: post-pass is a
+ * byte no-op on every one), so the rule changes nothing already matched.
+ * It DOES fire in four game-code objects (code_8011C7F0, code_8014A5C0,
+ * code_80180A80, code_80155B90), which already match without it -- the game
+ * was assembled by a different assembler -- and libgcc's prebuilt
+ * __udivmoddi4 has a divu at a branch target with no nop (0x801D3C64). Hence:
+ * gate it per TU (opt-in flag on sprite.c only), not on plain --sdk.
+ * ===========================================================================
+ */
+
+/* --- gbi subset for drawbitmap -------------------------------------------
+ * Taken verbatim from libreultra include/2.0I/PR/gbi.h (line numbers given)
+ * with ONE mechanical edit: `_g->words.w0` -> `_g->w0` (and w1), because
+ * this repo's include/PR/gbi.h declares Gfx as the bare {w0, w1} pair and
+ * the rest of this file (SPCMD) and seven game objects write through that.
+ * The member path changes no code: words is the union's first member at
+ * offset 0, so both spellings address the same two words.
+ * Kept local to sprite.c until gbi.h itself is reconstructed. */
+#define _SHIFTL(v, s, w) \
+    ((unsigned int) (((unsigned int)(v) & ((0x01 << (w)) - 1)) << (s)))  /* mbi.h:47 */
+
+#define G_SETTIMG       0xfd    /* gbi.h:166 */
+#define G_SETTILE       0xf5    /* gbi.h:174 */
+#define G_LOADBLOCK     0xf3    /* gbi.h:176 */
+#define G_SETTILESIZE   0xf2    /* gbi.h:177 */
+#define G_RDPPIPESYNC   0xe7    /* gbi.h:187 */
+#define G_RDPLOADSYNC   0xe6    /* gbi.h:188 */
+#define G_TEXRECT       0xe4    /* gbi.h:190 */
+#define G_IMMFIRST      -65     /* gbi.h:129, Fast3D (non-F3DEX) numbering:  */
+#define G_RDPHALF_1     (G_IMMFIRST-11)  /* 0xB4 -- the ROM's 0xB4000000     */
+#define G_RDPHALF_2     (G_IMMFIRST-12)  /* 0xB3 -- the ROM's 0xB3000000     */
+
+#define G_IM_FMT_YUV    1       /* gbi.h:379 */
+#define G_IM_FMT_I      4       /* gbi.h:382 */
+#define G_IM_SIZ_4b     0       /* gbi.h:387-421 */
+#define G_IM_SIZ_8b     1
+#define G_IM_SIZ_16b    2
+#define G_IM_SIZ_32b    3
+#define G_IM_SIZ_8b_BYTES       1
+#define G_IM_SIZ_8b_LINE_BYTES  G_IM_SIZ_8b_BYTES
+#define G_IM_SIZ_16b_BYTES      2
+#define G_IM_SIZ_16b_LINE_BYTES G_IM_SIZ_16b_BYTES
+#define G_IM_SIZ_32b_BYTES      4
+#define G_IM_SIZ_32b_LINE_BYTES 2
+#define G_IM_SIZ_8b_LOAD_BLOCK  G_IM_SIZ_16b
+#define G_IM_SIZ_16b_LOAD_BLOCK G_IM_SIZ_16b
+#define G_IM_SIZ_32b_LOAD_BLOCK G_IM_SIZ_32b
+#define G_IM_SIZ_8b_SHIFT  1
+#define G_IM_SIZ_16b_SHIFT 0
+#define G_IM_SIZ_32b_SHIFT 0
+#define G_IM_SIZ_8b_INCR  1
+#define G_IM_SIZ_16b_INCR 0
+#define G_IM_SIZ_32b_INCR 0
+
+#define G_TX_LOADTILE   7       /* gbi.h:364-372 */
+#define G_TX_RENDERTILE 0
+#define G_TX_CLAMP      0x2
+#define G_TX_NOMASK     0
+#define G_TX_NOLOD      0
+#define G_TEXTURE_IMAGE_FRAC 2  /* gbi.h:263 */
+#define G_TX_DXT_FRAC   11      /* gbi.h:3054 */
+#define G_TX_LDBLK_MAX_TXL 2047 /* gbi.h:3069, RCP 2.0 (!_HW_VERSION_1):
+                                 * the ROM's `slti 0x800 / addiu 0x7FF`      */
+
+#define MAX(a, b) ((a) > (b) ? (a) : (b))   /* gbi.h:3040 */
+#define MIN(a, b) ((a) < (b) ? (a) : (b))   /* gbi.h:3044 */
+#define TXL2WORDS(txls, b_txl)  MAX(1, ((txls)*(b_txl)/8))      /* :3072 */
+#define CALC_DXT(width, b_txl) \
+        (((1 << G_TX_DXT_FRAC) + TXL2WORDS(width, b_txl) - 1) / \
+                                        TXL2WORDS(width, b_txl))
+#define TXL2WORDS_4b(txls)      MAX(1, ((txls)/16))             /* :3077 */
+#define CALC_DXT_4b(width) \
+        (((1 << G_TX_DXT_FRAC) + TXL2WORDS_4b(width) - 1) / \
+                                        TXL2WORDS_4b(width))
+
+#define gDPNoParam(pkt, cmd)                                            \
+{                                                                       \
+        Gfx *_g = (Gfx *)(pkt);                                         \
+                                                                        \
+        _g->w0 = _SHIFTL(cmd, 24, 8);                                   \
+        _g->w1 = 0;                                                     \
+}                                                       /* gbi.h:4206 */
+#define gDPPipeSync(pkt)        gDPNoParam(pkt, G_RDPPIPESYNC)
+#define gDPLoadSync(pkt)        gDPNoParam(pkt, G_RDPLOADSYNC)
+
+#define gImmp1(pkt, c, p0)                                              \
+{                                                                       \
+        Gfx *_g = (Gfx *)(pkt);                                         \
+                                                                        \
+        _g->w0 = _SHIFTL((c), 24, 8);                                   \
+        _g->w1 = (unsigned int)(p0);                                    \
+}                                                       /* gbi.h:1781 */
+
+#define gSetImage(pkt, cmd, fmt, siz, width, i)                         \
+{                                                                       \
+        Gfx *_g = (Gfx *)(pkt);                                         \
+                                                                        \
+        _g->w0 = _SHIFTL(cmd, 24, 8) | _SHIFTL(fmt, 21, 3) |            \
+                 _SHIFTL(siz, 19, 2) | _SHIFTL((width)-1, 0, 12);       \
+        _g->w1 = (unsigned int)(i);                                     \
+}                                                       /* gbi.h:2803 */
+#define gDPSetTextureImage(pkt, f, s, w, i) gSetImage(pkt, G_SETTIMG, f, s, w, i)
+
+#define gDPLoadTileGeneric(pkt, c, tile, uls, ult, lrs, lrt)            \
+{                                                                       \
+        Gfx *_g = (Gfx *)(pkt);                                         \
+                                                                        \
+        _g->w0 = _SHIFTL(c, 24, 8) | _SHIFTL(uls, 12, 12) |             \
+                 _SHIFTL(ult, 0, 12);                                   \
+        _g->w1 = _SHIFTL(tile, 24, 3) | _SHIFTL(lrs, 12, 12) |          \
+                 _SHIFTL(lrt, 0, 12);                                   \
+}                                                       /* gbi.h:3082 */
+#define gDPSetTileSize(pkt, t, uls, ult, lrs, lrt)                      \
+        gDPLoadTileGeneric(pkt, G_SETTILESIZE, t, uls, ult, lrs, lrt)
+
+#define gDPSetTile(pkt, fmt, siz, line, tmem, tile, palette, cmt,       \
+                maskt, shiftt, cms, masks, shifts)                      \
+{                                                                       \
+        Gfx *_g = (Gfx *)(pkt);                                         \
+                                                                        \
+        _g->w0 = _SHIFTL(G_SETTILE, 24, 8) | _SHIFTL(fmt, 21, 3) |      \
+                 _SHIFTL(siz, 19, 2) | _SHIFTL(line, 9, 9) |            \
+                 _SHIFTL(tmem, 0, 9);                                   \
+        _g->w1 = _SHIFTL(tile, 24, 3) | _SHIFTL(palette, 20, 4) |       \
+                 _SHIFTL(cmt, 18, 2) | _SHIFTL(maskt, 14, 4) |          \
+                 _SHIFTL(shiftt, 10, 4) |_SHIFTL(cms, 8, 2) |           \
+                 _SHIFTL(masks, 4, 4) | _SHIFTL(shifts, 0, 4);          \
+}                                                       /* gbi.h:3107 */
+
+#define gDPLoadBlock(pkt, tile, uls, ult, lrs, dxt)                     \
+{                                                                       \
+        Gfx *_g = (Gfx *)(pkt);                                         \
+                                                                        \
+        _g->w0 = (_SHIFTL(G_LOADBLOCK, 24, 8) |                         \
+                  _SHIFTL(uls, 12, 12) | _SHIFTL(ult, 0, 12));          \
+        _g->w1 = (_SHIFTL(tile, 24, 3) |                                \
+                  _SHIFTL((MIN(lrs,G_TX_LDBLK_MAX_TXL)), 12, 12) |      \
+                  _SHIFTL(dxt, 0, 12));                                 \
+}                                                       /* gbi.h:3142 */
+
+#define gDPLoadTextureBlock(pkt, timg, fmt, siz, width, height,         \
+                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
+{                                                                       \
+        gDPSetTextureImage(pkt, fmt, siz##_LOAD_BLOCK, 1, timg);        \
+        gDPSetTile(pkt, fmt, siz##_LOAD_BLOCK, 0, 0, G_TX_LOADTILE,     \
+                0 , cmt, maskt, shiftt, cms, masks, shifts);            \
+        gDPLoadSync(pkt);                                               \
+        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
+                (((width)*(height) + siz##_INCR) >> siz##_SHIFT) -1,    \
+                CALC_DXT(width, siz##_BYTES));                          \
+        gDPPipeSync(pkt);                                               \
+        gDPSetTile(pkt, fmt, siz,                                       \
+                (((width) * siz##_LINE_BYTES)+7)>>3, 0,                 \
+                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
+                shifts);                                                \
+        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
+                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
+                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
+}                                                       /* gbi.h:3176 */
+
+#define gDPLoadTextureBlockS(pkt, timg, fmt, siz, width, height,        \
+                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
+{                                                                       \
+        gDPSetTextureImage(pkt, fmt, siz##_LOAD_BLOCK, 1, timg);        \
+        gDPSetTile(pkt, fmt, siz##_LOAD_BLOCK, 0, 0, G_TX_LOADTILE,     \
+                0 , cmt, maskt, shiftt, cms, masks, shifts);            \
+        gDPLoadSync(pkt);                                               \
+        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
+                (((width)*(height) + siz##_INCR) >> siz##_SHIFT)-1,0);  \
+        gDPPipeSync(pkt);                                               \
+        gDPSetTile(pkt, fmt, siz,                                       \
+                (((width) * siz##_LINE_BYTES)+7)>>3, 0,                 \
+                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
+                shifts);                                                \
+        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
+                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
+                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
+}                                                       /* gbi.h:3219 */
+
+#define gDPLoadTextureBlockYuv(pkt, timg, fmt, siz, width, height,      \
+                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
+{                                                                       \
+        gDPSetTextureImage(pkt, fmt, siz##_LOAD_BLOCK, 1, timg);        \
+        gDPSetTile(pkt, fmt, siz##_LOAD_BLOCK, 0, 0, G_TX_LOADTILE,     \
+                0 , cmt, maskt, shiftt, cms, masks, shifts);            \
+        gDPLoadSync(pkt);                                               \
+        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
+                (((width)*(height) + siz##_INCR) >> siz##_SHIFT) -1,    \
+                CALC_DXT(width, siz##_BYTES));                          \
+        gDPPipeSync(pkt);                                               \
+        gDPSetTile(pkt, fmt, siz,                                       \
+                (((width) * 1)+7)>>3, 0,                                \
+                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
+                shifts);                                                \
+        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
+                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
+                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
+}                                                       /* gbi.h:3196 */
+
+#define gDPLoadTextureBlockYuvS(pkt, timg, fmt, siz, width, height,     \
+                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
+{                                                                       \
+        gDPSetTextureImage(pkt, fmt, siz##_LOAD_BLOCK, 1, timg);        \
+        gDPSetTile(pkt, fmt, siz##_LOAD_BLOCK, 0, 0, G_TX_LOADTILE,     \
+                0 , cmt, maskt, shiftt, cms, masks, shifts);            \
+        gDPLoadSync(pkt);                                               \
+        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
+                (((width)*(height) + siz##_INCR) >> siz##_SHIFT)-1,0);  \
+        gDPPipeSync(pkt);                                               \
+        gDPSetTile(pkt, fmt, siz,                                       \
+                (((width) * 1)+7)>>3, 0,                                \
+                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
+                shifts);                                                \
+        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
+                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
+                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
+}                                                       /* gbi.h:3262 */
+
+#define gDPLoadTextureBlock_4b(pkt, timg, fmt, width, height,           \
+                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
+{                                                                       \
+        gDPSetTextureImage(pkt, fmt, G_IM_SIZ_16b, 1, timg);            \
+        gDPSetTile(pkt, fmt, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0,      \
+                cmt, maskt, shiftt, cms, masks, shifts);                \
+        gDPLoadSync(pkt);                                               \
+        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
+                (((width)*(height)+3)>>2)-1,                            \
+                CALC_DXT_4b(width));                                    \
+        gDPPipeSync(pkt);                                               \
+        gDPSetTile(pkt, fmt, G_IM_SIZ_4b, ((((width)>>1)+7)>>3), 0,     \
+                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
+                shifts);                                                \
+        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
+                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
+                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
+}                                                       /* gbi.h:3483 */
+
+#define gDPLoadTextureBlock_4bS(pkt, timg, fmt, width, height,          \
+                pal, cms, cmt, masks, maskt, shifts, shiftt)            \
+{                                                                       \
+        gDPSetTextureImage(pkt, fmt, G_IM_SIZ_16b, 1, timg);            \
+        gDPSetTile(pkt, fmt, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0,      \
+                cmt, maskt, shiftt, cms, masks, shifts);                \
+        gDPLoadSync(pkt);                                               \
+        gDPLoadBlock(pkt, G_TX_LOADTILE, 0, 0,                          \
+                (((width)*(height)+3)>>2)-1, 0 );                       \
+        gDPPipeSync(pkt);                                               \
+        gDPSetTile(pkt, fmt, G_IM_SIZ_4b, ((((width)>>1)+7)>>3), 0,     \
+                G_TX_RENDERTILE, pal, cmt, maskt, shiftt, cms, masks,   \
+                shifts);                                                \
+        gDPSetTileSize(pkt, G_TX_RENDERTILE, 0, 0,                      \
+                ((width)-1) << G_TEXTURE_IMAGE_FRAC,                    \
+                ((height)-1) << G_TEXTURE_IMAGE_FRAC)                   \
+}                                                       /* gbi.h:3505 */
+
+#define gSPTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy)\
+{                                                                       \
+    Gfx *_g = (Gfx *)(pkt);                                             \
+                                                                        \
+    _g->w0 = (_SHIFTL(G_TEXRECT, 24, 8) | _SHIFTL(xh, 12, 12) |         \
+              _SHIFTL(yh, 0, 12));                                      \
+    _g->w1 = (_SHIFTL(tile, 24, 3) | _SHIFTL(xl, 12, 12) |              \
+              _SHIFTL(yl, 0, 12));                                      \
+    gImmp1(pkt, G_RDPHALF_1, (_SHIFTL(s, 16, 16) | _SHIFTL(t, 0, 16))); \
+    gImmp1(pkt, G_RDPHALF_2, (_SHIFTL(dsdx, 16, 16) | _SHIFTL(dtdy, 0, 16)));\
+}                                                       /* gbi.h:4291 */
+
+/* gbi.h:1603. The texture-rectangle command as a bit-field struct; it is
+ * the 16 bytes at 0x00($sp). */
+typedef struct {
+    unsigned int cmd:8;   /* command                        */
+    unsigned int xl:12;   /* X coordinate of upper left     */
+    unsigned int yl:12;   /* Y coordinate of upper left     */
+    unsigned int pad1:5;  /* Padding                        */
+    unsigned int tile:3;  /* Tile descriptor index          */
+    unsigned int xh:12;   /* X coordinate of lower right    */
+    unsigned int yh:12;   /* Y coordinate of lower right    */
+    unsigned int s:16;    /* S texture coord at top left    */
+    unsigned int t:16;    /* T texture coord at top left    */
+    unsigned int dsdx:16; /* Change in S per change in X    */
+    unsigned int dtdy:16; /* Change in T per change in Y    */
+} Gtexrect;
+
+/* Register map, read off the ROM and reproduced by this text: $t5 = s,
+ * $t8 = b, $t0 = gl, $t2 = tex_width, $t6 = tex_height, $s0 = g (= $sp),
+ * $fp = s_clamp (2), $s4..$s7 = s_mask/t_mask/s_lod/t_lod (0, sets kept,
+ * uses folded), stack 0x1C/0x24 = rs/rt, 0x2C/0x34/0x3C/0x44 = rxh/ryh/
+ * rxl/ryl, 0x4C = the strip loop's spilled SETTILE w1. */
+static void drawbitmap(Gfx **glp, Sprite *s, Bitmap *b,
+                       s32 x, s32 y, s32 xx, s32 yy, s32 fs, s32 ft, s32 sx, s32 sy)
+{
+    s32 rs, rt;
+    s32 rxh, ryh;
+    s32 rxl, ryl;
+    Gfx *gl;
+    s32 tex_width, tex_height;
+    Gtexrect gt, *g;
+    s32 s_clamp, t_clamp,
+        s_mask,  t_mask,
+        s_lod,   t_lod;
+
+    g = &gt;
+
+    tex_width = b->width_img;   /* $t2, lh 0x2(bm) */
+    tex_height= s->bmHreal;     /* $t6, lh 0x2E(sp) */
+
+    gl = *glp;
+
+    /* Scissoring: whole-bitmap reject, straight to the bare epilogue */
+    if( (x >= scissor_xmax) || (y >= scissor_ymax) ) {
+        return;
+    }
+
+    if( (xx < scissor_xmin) || (yy < scissor_ymin) ) {
+        return;
+    }
+
+    /* Clamp each edge to the window; the upper-left clamps also advance the
+     * texture origin by the clipped distance times the 1/scale step. */
+    if (x < scissor_xmin) {
+        rxh = scissor_xmin*4;
+        rs = (b->s<<5) + fs + (((scissor_xmin - x)*sx)>>5);
+    } else {
+        rxh = x*4;
+        rs = (b->s<<5) + fs;
+    };
+
+    if (y < scissor_ymin) {
+        ryh = scissor_ymin*4;
+        rt = (b->t<<5) + ft + (((scissor_ymin-y)*sy)>>5);
+    } else {
+        ryh = y*4;
+        rt = (b->t<<5) + ft;
+    }
+
+    if( xx >= scissor_xmax ) {
+        rxl = scissor_xmax*4;
+    } else {
+        rxl = xx*4;
+    };
+
+    if( yy >= scissor_ymax ) {
+        ryl = scissor_ymax*4;
+    } else {
+        ryl = yy*4;
+    };
+
+    /* LOAD-BEARING (ablation A1, 968/1194 without): see header item 1. */
+    s_clamp = G_TX_CLAMP;   t_clamp = G_TX_CLAMP;
+    s_mask  = G_TX_NOMASK;  t_mask  = G_TX_NOMASK;
+    s_lod   = G_TX_NOLOD;   t_lod   = G_TX_NOLOD;
+
+    /* TMEM load, skipped when this bitmap is what is already loaded. */
+    if( b->buf != prev_bmbuf ) {
+        switch(s->bmsiz) {
+          case G_IM_SIZ_4b:
+            if (s->attr & SP_TEXSHUF) {
+                gDPLoadTextureBlock_4bS(gl++, b->buf, s->bmfmt,
+                                       tex_width, tex_height, 0,
+                                       s_clamp, t_clamp,
+                                       s_mask,  t_mask,
+                                       s_lod,   t_lod);
+            } else {
+                gDPLoadTextureBlock_4b(gl++, b->buf, s->bmfmt,
+                                       tex_width, tex_height, 0,
+                                       s_clamp, t_clamp,
+                                       s_mask,  t_mask,
+                                       s_lod,   t_lod);
+
+            };
+            break;
+          case G_IM_SIZ_8b:
+            if (s->attr & SP_TEXSHUF) {
+                gDPLoadTextureBlockS(gl++, b->buf, s->bmfmt, G_IM_SIZ_8b,
+                                    tex_width, tex_height, 0,
+                                       s_clamp, t_clamp,
+                                       s_mask,  t_mask,
+                                       s_lod,   t_lod);
+            } else {
+                gDPLoadTextureBlock(gl++, b->buf, s->bmfmt, G_IM_SIZ_8b,
+                                    tex_width, tex_height, 0,
+                                       s_clamp, t_clamp,
+                                       s_mask,  t_mask,
+                                       s_lod,   t_lod);
+            };
+            break;
+          case G_IM_SIZ_16b:
+            if (s->bmfmt == G_IM_FMT_YUV ) {
+                if (s->attr & SP_TEXSHUF) {
+                    gDPLoadTextureBlockYuvS(gl++, b->buf, s->bmfmt, G_IM_SIZ_16b,
+                                        tex_width, tex_height, 0,
+                                           s_clamp, t_clamp,
+                                           s_mask,  t_mask,
+                                           s_lod,   t_lod);
+                } else {
+                    if( b->LUToffset != 0 ) { /* Split Y and UV areas */
+                        /* The ROM's one loop (back edge 0x801CCBD8): one
+                         * SETTIMG/SETTILE/LOADSYNC/LOADBLOCK/LOADSYNC group
+                         * per strip, walking addr and tmem. */
+                        unsigned char *uv, *addr;
+                        int j;
+                        s32 tmem, siz;
+
+                        gDPSetTextureImage( gl++, G_IM_FMT_I, G_IM_SIZ_8b, 1, b->buf);
+                        gDPSetTile( gl++, G_IM_FMT_I, G_IM_SIZ_8b, 0, 256, G_TX_LOADTILE, 0,
+                                        t_clamp, t_mask, t_lod,
+                                        s_clamp, s_mask, s_lod );
+                        gDPLoadSync( gl++ );
+                        gDPLoadBlock( gl++, G_TX_LOADTILE, 0,0, tex_width*tex_height -1,
+                                      CALC_DXT(tex_width,1) );
+                        gDPLoadSync( gl++ );
+
+                        uv = ((unsigned char *)b->buf) +
+                                ((tex_width*tex_height)/2)*b->LUToffset;
+
+                        for( j=0; j<=(tex_height/2); j++ ) {
+                            addr = uv + ((tex_height/2) -2 -j)*tex_width;
+                            siz = 3*tex_width;
+                            tmem = (tex_width/8)*(tex_height - 2 - 2*j);
+                            if( tmem < 0 ) {
+                                addr += (-tmem)*8;
+                                siz -= (-tmem)*8;
+                                tmem = 0;
+                            };
+                            if( j == 0 )
+                                siz = 2*tex_width;
+
+                            gDPSetTextureImage( gl++, G_IM_FMT_I, G_IM_SIZ_8b, 1, addr);
+                            gDPSetTile( gl++, G_IM_FMT_I, G_IM_SIZ_8b, 0, tmem,
+                                            G_TX_LOADTILE, 0,
+                                            t_clamp, t_mask, t_lod,
+                                            s_clamp, s_mask, s_lod );
+                            gDPLoadSync( gl++ );
+                            gDPLoadBlock( gl++, G_TX_LOADTILE, 0,0, siz -1,
+                                          CALC_DXT(tex_width,1) );
+                            gDPLoadSync( gl++ );
+                        };
+
+                        gDPSetTile( gl++, s->bmfmt, G_IM_SIZ_16b, (((tex_width) * 1)+7)>>3, 0,
+                                    G_TX_RENDERTILE, 0,
+                                    t_clamp, t_mask, t_lod,
+                                    s_clamp, s_mask, s_lod );
+                        gDPSetTileSize( gl++, G_TX_RENDERTILE, 0, 0,
+                                        ((tex_width)-1) << G_TEXTURE_IMAGE_FRAC,
+                                        ((tex_height)-1) << G_TEXTURE_IMAGE_FRAC );
+
+                    } else {
+                        gDPLoadTextureBlockYuv(gl++, b->buf, s->bmfmt, G_IM_SIZ_16b,
+                                            tex_width, tex_height, 0,
+                                               s_clamp, t_clamp,
+                                               s_mask,  t_mask,
+                                               s_lod,   t_lod);
+                    };
+                };
+            } else {
+                if (s->attr & SP_TEXSHUF) {
+                    gDPLoadTextureBlockS(gl++, b->buf, s->bmfmt, G_IM_SIZ_16b,
+                                        tex_width, tex_height, 0,
+                                           s_clamp, t_clamp,
+                                           s_mask,  t_mask,
+                                           s_lod,   t_lod);
+                } else {
+                    gDPLoadTextureBlock(gl++, b->buf, s->bmfmt, G_IM_SIZ_16b,
+                                        tex_width, tex_height, 0,
+                                           s_clamp, t_clamp,
+                                           s_mask,  t_mask,
+                                           s_lod,   t_lod);
+                };
+            };
+            break;
+          case G_IM_SIZ_32b:
+            if (s->attr & SP_TEXSHUF) {
+                gDPLoadTextureBlockS(gl++, b->buf, s->bmfmt, G_IM_SIZ_32b,
+                                    tex_width, tex_height, 0,
+                                       s_clamp, t_clamp,
+                                       s_mask,  t_mask,
+                                       s_lod,   t_lod);
+            } else {
+                gDPLoadTextureBlock(gl++, b->buf, s->bmfmt, G_IM_SIZ_32b,
+                                    tex_width, tex_height, 0,
+                                       s_clamp, t_clamp,
+                                       s_mask,  t_mask,
+                                       s_lod,   t_lod);
+            };
+            break;
+       }
+       prev_bmbuf = b->buf;
+    }
+
+    /* Assemble the rectangle in the bit-field struct (header item 2). */
+    g->cmd = G_TEXRECT;
+    g->tile = 0;
+
+    g->xh = rxh;
+    g->xl = rxl;
+    g->yh = ryh;
+    g->yl = ryl;
+
+    g->s = rs;
+    g->t = rt;
+
+    if ((s->attr & SP_FASTCOPY) && (s->bmfmt != G_IM_FMT_YUV) )
+        g->dsdx = sx * 4;
+    else
+        g->dsdx = sx;
+
+    g->dtdy = sy;
+
+    gSPTextureRectangle(gl++,g->xh,g->yh,g->xl,g->yl,g->tile,g->s,g->t,g->dsdx,g->dtdy);
+
+    gDPPipeSync(gl++);
+
+    *glp = gl;
+}
 
 /* Opens a sprite sequence in the caller's display list: resets the clipping
  * window to the whole screen and the cached attribute state, then appends the
