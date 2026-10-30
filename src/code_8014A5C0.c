@@ -63,7 +63,12 @@ typedef struct Sprite {
     /* 0x31 */ u8  unk31;
     /* 0x32 */ u8  pad32[2];
     /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8  pad38[0xC];
+    /* 0x38 */ u8  pad38[4];
+    /* 0x3C */ Gfx *unk3C;        /* the display list spDraw builds into (sp.h's
+                                   * rsp_dl_next); func_8014B110 points it at the
+                                   * D_8028D9C0.unk78 cursor before spDraw and
+                                   * reads the advanced value back after */
+    /* 0x40 */ u8  pad40[4];
 } Sprite; /* 0x44 */
 
 typedef f32 Mtx4[4][4];
@@ -137,7 +142,8 @@ typedef struct ObjB {
     /* 0x0C */ f32 unk0C;      /* screen x / y (func_8014D66C writes both) */
     /* 0x10 */ f32 unk10;
     /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8  pad16[2];
+    /* 0x16 */ s16 unk16;      /* current frame of unk70 (lh/lhu+sh in
+                                * func_8014B110, wrapped at unk70->unk04) */
     /* 0x18 */ s32 unk18;      /* the two draw scales, 0x400 = 1.0 */
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ u8  unk20;
@@ -147,12 +153,21 @@ typedef struct ObjB {
     /* 0x24 */ Tile *unk24;
     /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32 unk6C;
-    /* 0x70 */ u8  pad70[4];
+    /* 0x70 */ struct WidgetSub *unk70; /* frame list, or NULL for a still
+                                         * sprite: the same {Src **, s16 count}
+                                         * record a Widget animates from */
 } ObjB; /* 0x74 */
 
+/* unk78 is the display-list cursor the sprite draws advance (splat's
+ * D_8028DA38). It is a member, not a scalar: func_8014B110 reaches it both as
+ * bare %hi/%lo (one use per block) and as an `la` held in $s1 across three
+ * calls (two uses in one block), which is exactly what one member reference
+ * compiles to; the object also provably extends past it (D_8028DA40 =
+ * head + 0x80 is referenced). See notes/nearmiss/README_func_8014B110.md. */
 typedef struct ListB {
     /* 0x00 */ ObjB head;
     /* 0x74 */ s32 count;
+    /* 0x78 */ Gfx *unk78;
 } ListB;
 
 typedef struct ObjC {
@@ -255,8 +270,12 @@ typedef struct Slot {
     /* 0x8F */ u8  unk8F;
 } Slot; /* 0x90 */
 
+/* A frame list: unk00[0..unk04-1] are the frames. Src ** rather than s32 *
+ * because ObjB.unk70 points at the same record and func_8014B110 stores a
+ * frame straight into ObjB.unk08 (Src *) and reads ->unk1C through it; for
+ * func_8014B7F0 the change is type-only (the same lw/sw either way). */
 typedef struct WidgetSub {
-    /* 0x00 */ s32 *unk00;
+    /* 0x00 */ Src **unk00;
     /* 0x04 */ s16 unk04;
     /* 0x06 */ u8  pad06[2];
 } WidgetSub;
@@ -361,7 +380,7 @@ typedef struct Actor {
 
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
-    /* 0x08 */ s32 unk08;
+    /* 0x08 */ Src *unk08;     /* current frame; was s32 -- see WidgetSub */
     /* 0x0C */ u8  pad0C[0xC];
     /* 0x18 */ s16 unk18;
     /* 0x1A */ s16 unk1A;
@@ -524,6 +543,29 @@ extern void  func_80145680(u8 arg0);
  * order gives. It still compiles to `jal strlen` (no strlensi on MIPS); the
  * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
 extern unsigned int strlen(const char *);
+
+/* func_8014B110's globals. D_801EC7F4 selects which of the two frame buffers'
+ * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
+ * the D_8028D9C0.unk78 cursor. */
+extern u8 D_801EC7F4;
+extern u8 D_80289218[];
+extern u8 D_8028D718[];
+/* The libultra sprite calls (src/sp/sprite.c; names from symbol_addrs.txt).
+ * Typed for this file's Sprite; spColor's components are passed as s32 here,
+ * which is what the ROM's caller does (lbu, then a plain register/stack
+ * pass). spDraw returns the start of the list it built. */
+extern void spInit(Gfx **glistp);
+extern void spMove(Sprite *sp, s32 x, s32 y);
+extern void spColor(Sprite *sp, s32 r, s32 g, s32 b, s32 a);
+extern void spScale(Sprite *sp, f32 sx, f32 sy);
+extern Gfx *spDraw(Sprite *sp);
+extern void spFinish(Gfx **glistp);
+
+/* Plain textbook min/max, used by func_8014C6B0. gcc 2.7 turns MAX(v, 0) on
+ * an int into the nor/sra 31/and mask and MIN(v, 0) into slti/negu/and -- the
+ * exact sequences the ROM has -- so no hand-written mask is needed. */
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
@@ -860,7 +902,122 @@ void func_8014B03C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B110.s")
+/* Draws one ListB node as a libultra sprite (func_8014B03C walks the list and
+ * calls this for every node whose unk6C is clear).
+ *
+ * Shape, in ROM order: bail out if the display-list cursor D_8028D9C0.unk78
+ * has already run past this frame's buffer end (D_80289218 / D_8028D718 are
+ * the two double-buffered ends, picked by D_801EC7F4), or if either scale is
+ * zero; step the node's animation (unk70 / unk16); then spInit, point the
+ * sprite's display list at the cursor, spMove/spColor/spScale, emit a
+ * G_DL (0x06) branch to the list spDraw returns, write the advanced cursor
+ * back, spFinish, and leave D_80202240 at the last Gfx written.
+ *
+ * WHY each spelling is the one that matches (148/148, measured with
+ * try_match.sh -O2 -G0, AS_OPT=-O1, game assembler):
+ *
+ * - D_8028D9C0.unk78, not a scalar extern D_8028DA38. It is ListB's member at
+ *   +0x78 (see ListB). The ROM addresses it three ways inside this one
+ *   function -- %hi/%lo at each of the two entry tests (single use per arm),
+ *   and `la $s1` held in a callee-saved register across three calls for the
+ *   read at 0x8014B230 and the write at 0x8014B328 -- and a member reference
+ *   reproduces all three, because cse shares the member's constant address
+ *   only between uses in one extended block.
+ *
+ * - `sp` is &obj->unk28 held in its own variable ($s2), but the animation
+ *   branch reaches Sprite+0x28 / +0x34 through `obj` (0x50($s0), 0x5C($s0))
+ *   while the draw half reaches Sprite+0x3C through `sp` (0x3C($s2)). Spelling
+ *   the first two as sp-> costs two words.
+ *
+ * - 1024.0f and 2.0f are plain literals: this object owns its .rodata, and the
+ *   ROM's D_801064C0 (1024.0) / D_801064C4 (2.0) are cc1's own pool entries in
+ *   first-use order. As literals, 1024.0 is a single pseudo that crosses the
+ *   three calls and lands in $f20 (the only FP callee-saved pair this
+ *   function saves); as `extern f32` it would be a MEM reloaded after each
+ *   call.
+ *
+ * - The spMove position is built in FOUR statements with hw/hh first and
+ *   px/py each assigned twice. This is the load-bearing part:
+ *     * px/py being set twice makes them non-local (global.c) pseudos, so the
+ *       `obj->x - px` subtract is NOT tied to the obj->x load: obj->x lands in
+ *       $f0 and the result reuses the product's register, giving the ROM's
+ *       `sub.s $f6,$f0,$f6` / `sub.s $f4,$f0,$f4`. The one-expression form
+ *       ties the result to obj->x instead, which frees $f0 early, lets sched2
+ *       fill the mul.s->mul.s gap with that lwc1, and loses the assembler's
+ *       hazard nop at 0x8014B288 -- that is the old 147-vs-148 length error.
+ *     * hw and hh computed first, before either scale divide, is what gives
+ *       local-alloc the ROM's quantity priorities (sx/1024 -> $f2,
+ *       unk0C/2 -> $f6, unk0E/2 -> $f4, sy/1024 -> $f0). Every other
+ *       interleaving of the six statements was measured: those starting
+ *       hw,hh score 148, everything else 136-140.
+ *
+ * - spScale recomputes obj->unk18 / 1024.0f instead of reusing the spMove
+ *   scale: the ROM reloads and redivides after the two intervening calls
+ *   (memory is clobbered by a call, and only the constant survives in $f20).
+ *
+ * - `g = gfx++` then two stores through g: the block-local Gfx pointer per
+ *   macro site (gSPDisplayList), matching the post-increment the ROM does on
+ *   the stack slot. */
+void func_8014B110(ObjB *obj) {
+    Sprite *sp = &obj->unk28;
+    Gfx *gfx;
+    Gfx *g;
+    Src *img;
+    f32 hw;
+    f32 hh;
+    f32 px;
+    f32 py;
+
+    if (D_801EC7F4) {
+        if ((u32)D_80289218 < (u32)D_8028D9C0.unk78) {
+            return;
+        }
+    } else {
+        if ((u32)D_8028D718 < (u32)D_8028D9C0.unk78) {
+            return;
+        }
+    }
+    if (obj->unk18 == 0) {
+        return;
+    }
+    if (obj->unk1C == 0) {
+        return;
+    }
+    if (obj->unk70 != 0) {
+        /* A multi-tile sprite (unk28 >= 2) is rebuilt from the new frame by
+         * func_8014A760; a single-tile one just repoints its one tile. */
+        if (obj->unk28.unk28 >= 2) {
+            obj->unk08 = obj->unk70->unk00[obj->unk16];
+            func_8014A760(obj);
+        } else {
+            obj->unk28.unk34->unk08 = obj->unk70->unk00[obj->unk16]->unk1C;
+        }
+        obj->unk16++;
+        if (obj->unk16 >= obj->unk70->unk04) {
+            obj->unk16 = 0;
+        }
+    }
+
+    gfx = D_80202240;
+    spInit(&gfx);
+    sp->unk3C = D_8028D9C0.unk78;
+    img = obj->unk08;
+    hw = img->unk0C / 2.0f;
+    hh = img->unk0E / 2.0f;
+    px = hw * (obj->unk18 / 1024.0f);
+    px = obj->unk0C - px;
+    py = hh * (obj->unk1C / 1024.0f);
+    py = obj->unk10 - py;
+    spMove(sp, (s32)px, (s32)py);
+    spColor(sp, obj->unk20, obj->unk21, obj->unk22, obj->unk23);
+    spScale(sp, obj->unk18 / 1024.0f, obj->unk1C / 1024.0f);
+    g = gfx++;
+    g->w0 = 0x06000000;
+    g->w1 = (u32)spDraw(sp);
+    D_8028D9C0.unk78 = sp->unk3C;
+    spFinish(&gfx);
+    D_80202240 = gfx - 1;
+}
 
 void func_8014B360(void) {
     ObjC *n;
@@ -1162,7 +1319,373 @@ void func_8014C054(ObjA *arg0) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014C6B0.s")
+/* Emits one ListA node's textured rectangle (func_8014C054 is the only
+ * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Src differs
+ * from the one last loaded, D_802892D8.unk40, which the caller updates right
+ * after this returns -- the TLUT/tile load chosen by Src.unk1A (0 = CI4,
+ * 1 = CI8, 2 = 16b, 3 = 32b), then G_TEXRECT + G_RDPHALF_1 + G_RDPHALF_2.
+ * arg5/arg6 are the s/t scales (dsdx/dtdy, 1<<10 = 1:1) the caller derived
+ * from the node's size; unk21 bits 2 and 4 mirror the rectangle in s and t.
+ *
+ * WHY each spelling is the one that matches (570/570, try_match.sh -O2 -G0,
+ * AS_OPT=-O1, game assembler):
+ *
+ * - dtdy/dsdx are s32 locals, declared dtdy FIRST, and every signed use is
+ *   spelled (s16)dsdx / (s16)dtdy.
+ *     * s32, because with s16 locals `dsdx = arg5` is a subreg copy and cse
+ *       rewrites the later `-dsdx` as `-arg5`: that is `negu $t7,$t8` instead
+ *       of the ROM's `addu $t7,$t8,$zero` / `negu $t7,$t7`, and the extra
+ *       reference of arg5/arg6 reorders global.c's allocno priorities (the
+ *       old prologue diff: dlp in $s0 and arg6 in $t9, ROM has dlp in $t9,
+ *       arg6 in $s1, the -16 in $s0). With s32 copies arg6 has exactly 3
+ *       references and the ROM's order falls out.
+ *     * (s16) at the uses, because the ROM sign-extends at each use
+ *       (`sll 16 / sra 16` before the bgez tests and the multiplies), which
+ *       is what a 16-bit view of a 32-bit variable costs.
+ *     * dtdy declared first: the two have the same integer allocno priority
+ *       (5 refs over 637 vs 641 insns), so global.c breaks the tie by pseudo
+ *       number, i.e. declaration order; dtdy must win to take $t6 (ROM) and
+ *       leave $t7 to dsdx.
+ *
+ * - arg4 is s32 (the prototype func_8014C054 is compiled against) and is
+ *   narrowed with (u16) at its one use; the ROM reads only the low half of
+ *   the stack slot (`lhu 0x1A($sp)`), and the cast gives exactly that.
+ *
+ * - D_802892D8.unk40, not a scalar D_80289318: same address (ListA head +
+ *   0x40), and func_8014C054 already stores the node's Src there under this
+ *   name; a single use per block compiles to the same bare %hi/%lo load
+ *   either way.
+ *
+ * - Each Gfx command is a block-local `Gfx *g = dl++;` (one per macro site),
+ *   as everywhere else in this file.
+ *
+ * - lrx/lry are built in place, one operation per statement, starting from
+ *   the integer (unk0C - 1). Because each is assigned four times it is a
+ *   global.c pseudo from the very first statement, so the int->float
+ *   convert, the multiply, the divide and the add all target lrx/lry
+ *   directly and there is no block-local quantity for the chain. That leaves
+ *   only the 4096.0f pseudo and the two int->float conversions of arg5/arg6
+ *   for local-alloc, which then gives the literal $f2 (ROM). In the
+ *   one-expression form the two chains are local quantities of 6 refs each
+ *   and outrank the 3-ref literal, which drops to $f6 -- 8 words of FP
+ *   register swap. 4096.0f is a plain literal for the same pool-ownership
+ *   reason as in func_8014B110 (this object owns D_801064E0).
+ *
+ * - The G_RDPHALF_1 word is ONE expression with the s and t selections as
+ *   nested conditionals -- the gSPTextureRectangle shape, where s and t are
+ *   macro arguments. fold distributes the `<< 16` and `& 0xFFFF` into the
+ *   conditional arms, so every arm carries its own shift/mask exactly as the
+ *   ROM does. Written as if/else statements into s and t instead, the two
+ *   dtdy arms end in the same and/subu/andi triple and jump2's cross-jumping
+ *   merges them (-3 words; the ROM keeps both copies), and sched1 also hoists
+ *   the next `dl++` above the w1 store. As one expression the arms' RTL is
+ *   not identical at jump2 time and the store order stays as in the ROM. */
+void func_8014C6B0(Gfx **dlp, ObjA *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
+    Gfx *dl = *dlp;
+    s32 dtdy;
+    s32 dsdx;
+    s32 xoff;
+    s32 yoff;
+    s32 uls;
+    s32 ult;
+    f32 lrx;
+    f32 lry;
+
+    {
+        Gfx *g = dl++;
+        g->w0 = 0xEE000000;
+        g->w1 = (u16)arg4 << 16;
+    }
+
+    dsdx = arg5;
+    if (w->unk21 & 2) {
+        dsdx = -dsdx;
+    }
+    dtdy = arg6;
+    if (w->unk21 & 4) {
+        dtdy = -dtdy;
+    }
+
+    /* -16 is -0.5 texel in the S10.5 s/t format; for arg5 >= 0x200 the t
+     * origin is pulled back a further 8 per unit of ((s32)y & 3). */
+    yoff = -16;
+    if (arg5 >= 0x200) {
+        yoff -= ((s32) y & 3) * 8;
+    }
+    xoff = -16;
+
+    if (w->unk08 != D_802892D8.unk40) {
+        switch (w->unk08->unk1A) {
+        case 0:
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xBA000E02;
+                g->w1 = 0x8000;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xFD100000;
+                g->w1 = w->unk08->unk20;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE8000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5000100;
+                g->w1 = 0x07000000;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE6000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF0000000;
+                g->w1 = 0x0703C000;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE7000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xFD080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C >> 1) - 1) & 0xFFF);
+                g->w1 = w->unk08->unk1C;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | ((((w->unk08->unk0C >> 1) + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x07080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE6000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF4000000;
+                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 2 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE7000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5000000 | ((w->unk08->unk18 & 7) << 21) | ((((w->unk08->unk0C >> 1) + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x00080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF2000000;
+                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            break;
+        case 1:
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xBA000E02;
+                g->w1 = 0x8000;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xFD100000;
+                g->w1 = w->unk08->unk20;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE8000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5000100;
+                g->w1 = 0x07000000;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE6000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF0000000;
+                g->w1 = 0x073FC000;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE7000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xFD080000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
+                g->w1 = w->unk08->unk1C;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x07080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE6000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF4000000;
+                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE7000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x00080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF2000000;
+                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            break;
+        case 2:
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xBA000E02;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xFD100000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
+                g->w1 = w->unk08->unk1C;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5100000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x07080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE6000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF4000000;
+                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE7000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5100000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x00080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF2000000;
+                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            break;
+        case 3:
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xFD180000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
+                g->w1 = w->unk08->unk1C;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5180000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x07080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE6000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF4000000;
+                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xE7000000;
+                g->w1 = 0;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF5180000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w1 = 0x00080200;
+            }
+            {
+                Gfx *g = dl++;
+                g->w0 = 0xF2000000;
+                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+            }
+            break;
+        }
+    }
+
+    lrx = w->unk08->unk0C - 1;
+    lrx *= 4096.0f;
+    lrx /= arg5;
+    lrx += x;
+    lry = w->unk08->unk0E - 1;
+    lry *= 4096.0f;
+    lry /= arg6;
+    lry += y;
+
+    if (w->unk21 & 2) {
+        uls = w->unk08->unk0C * 32 - xoff - 32;
+    } else {
+        uls = xoff;
+    }
+    if (w->unk21 & 4) {
+        ult = w->unk08->unk0E * 32 - yoff - 32;
+    } else {
+        ult = yoff;
+    }
+
+    {
+        Gfx *g = dl++;
+
+        g->w0 = 0xE4000000 | ((MAX((s16) lrx, 0) & 0xFFF) << 12) | (MAX((s16) lry, 0) & 0xFFF);
+        g->w1 = ((MAX((s16) x, 0) & 0xFFF) << 12) | (MAX((s16) y, 0) & 0xFFF);
+    }
+    {
+        Gfx *g2 = dl++;
+
+        g2->w0 = 0xB4000000;
+        g2->w1 = (((s16) x < 0 ? ((s16) dsdx < 0 ? uls - MAX(((s16) x * (s16) dsdx) >> 7, 0)
+                                                : uls - MIN(((s16) x * (s16) dsdx) >> 7, 0))
+                               : uls) << 16)
+               | ((y < 0.0f ? ((s16) dtdy < 0 ? ult - MAX(((s16) y * (s16) dtdy) >> 7, 0)
+                                              : ult - MIN(((s16) y * (s16) dtdy) >> 7, 0))
+                            : ult) & 0xFFFF);
+    }
+    {
+        Gfx *g = dl++;
+        g->w0 = 0xB3000000;
+        g->w1 = (dsdx << 16) | (u16) dtdy;
+    }
+    *dlp = dl;
+}
 
 /* Per-frame placement pass over the ListC chain. A node with unk62 set is a
  * cylindrical scroller: its horizontal position comes from the bearing of the
