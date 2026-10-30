@@ -1337,7 +1337,97 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014E9F4.s")
+/* func_8014E9F4 landed 2026-10-30. The list insert is the inlined copy of
+ * this TU's own __inline func_8014AB20 (line 633) -- which is why the counter
+ * update comes out symbolic and struct-pinned here (see the D_8028D9C0 note).
+ * The kind==0/6 arm is a FLAG OR: p->unk8D = 5 THEN |= 2 (kind 0) / |= 0x10
+ * (kind 6); cse folds 5|2/5|0x15 to the constants, but the |= keeps the equiv
+ * note off the second setter's pseudo, which is what lets jump2 cross-jump the
+ * two sb stores and drop the j. A register local instead reaches the ROM load
+ * order but 190/206; every plain-store spelling keeps the j. */
+Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
+    Slot *p;
+    s32 i;
+
+    for (i = 0; i < 40; i++) {
+        if (D_8028DCD0[i].unk88 == 0) {
+            break;
+        }
+    }
+    if (i == 39) {
+        if (force == 0) {
+            return NULL;
+        }
+        i = kind;
+    }
+    p = &D_8028DCD0[i];
+    p->unk18 = p->unk1C = 0x400;
+    if (kind == 0 || kind == 6) {
+        p->unk84 = 0x400;
+        p->unk86 = 0x2000;
+        p->unk80 = 0xFF;
+        p->unk8E = 0xF;
+        p->unk8A = 0x14;
+        p->unk82 = 0;
+        p->unk8D = 5;
+        if (kind == 0) { p->unk8D |= 2; } else { p->unk8D |= 0x10; }
+        p->unk08 = D_8028D8CC;
+    } else if (kind == 1) {
+        p->unk8E = 0xF;
+        p->unk8D = 7;
+        p->unk84 = 0x400;
+        p->unk86 = 0xBB8;
+        p->unk80 = 0xFF;
+        p->unk82 = 0;
+        p->unk8A = 0x3C;
+        p->unk08 = D_80289394;
+    } else if (kind == 2) {
+        p->unk8E = 0xF;
+        p->unk8D = 0;
+        p->unk84 = 0x400;
+        p->unk86 = 0x400;
+        p->unk80 = 0x64;
+        p->unk82 = 0x64;
+        p->unk8A = 0x3C;
+        p->unk08 = D_8028D7D8;
+    } else if (kind == 3) {
+        p->unk8E = 0xF;
+        p->unk8D = 0;
+        p->unk84 = 0x400;
+        p->unk86 = 0x400;
+        p->unk80 = 0x64;
+        p->unk82 = 0x64;
+        p->unk8A = 0x3C;
+        p->unk08 = D_8028D8D0;
+    } else if (kind == 4 || kind == 5) {
+        p->unk8E = 0;
+        p->unk8D = 8;
+        p->unk84 = 0x400;
+        p->unk86 = 0x400;
+        p->unk80 = 0xFF;
+        p->unk82 = 0xFF;
+        p->unk8A = 2;
+        p->unk08 = D_8028D8D4;
+        if (kind == 5) {
+            p->unk08 = D_8028F3C8;
+        }
+    } else {
+        func_80139D94("SCREEN DEBRIS");
+    }
+    func_8014A5C0((ObjB *)p);
+    p->unk88 = 1;
+    p->unk0C = x;
+    p->unk10 = y;
+    p->unk14 = 0;
+    p->unk74 = arg2;
+    p->unk78 = arg3;
+    p->unk8C = 0;
+    p->unk8F = func_80147000(50);
+    func_8014AB20((ObjB *)p);
+    p->unk6C = 0;
+    return p;
+}
+
 
 void func_8014ED2C(void) {
     s32 i;
