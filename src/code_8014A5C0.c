@@ -134,9 +134,12 @@ typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
     /* 0x08 */ Src *unk08;
-    /* 0x0C */ u8  pad0C[8];
+    /* 0x0C */ f32 unk0C;      /* screen x / y (func_8014D66C writes both) */
+    /* 0x10 */ f32 unk10;
     /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8  pad16[0xA];
+    /* 0x16 */ u8  pad16[2];
+    /* 0x18 */ s32 unk18;      /* the two draw scales, 0x400 = 1.0 */
+    /* 0x1C */ s32 unk1C;
     /* 0x20 */ u8  unk20;
     /* 0x21 */ u8  unk21;
     /* 0x22 */ u8  unk22;
@@ -288,6 +291,52 @@ typedef struct Entry {
     /* 0x60 */ s32 unk60;
 } Entry; /* 0x64 */
 
+/* The HUD types of func_8014D66C.
+ *
+ * Meter: one animated readout -- a displayed value (unk00) that eases halfway
+ * toward its target (unk04) every frame, a second such pair (unk08/unk0C)
+ * that doubles as the alpha of the queued text entry it drives (unk14).
+ * D_80284DC0 is nine of them; [3].unk14 is the lives text, which is why
+ * 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up as the hoisted slot
+ * address in that function. */
+typedef struct Meter {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ Entry *unk14;
+} Meter; /* 0x18 */
+
+/* Per-player progress record, 0x190 bytes (code_8011AB30.c calls the same
+ * object Pad190). unk1A[] is the "found" flag for each pickup type and unkE0[]
+ * the level it first appears on; the two are indexed together. */
+typedef struct Stats {
+    /* 0x000 */ s16 unk00;
+    /* 0x002 */ s16 unk02;
+    /* 0x004 */ u8  pad04[0x16];
+    /* 0x01A */ u8  unk1A[0xE];
+    /* 0x028 */ u8  pad28[0xB8];
+    /* 0x0E0 */ s32 unkE0[0xE];
+    /* 0x118 */ u8  pad118[0x78];
+} Stats; /* 0x190 */
+
+/* Only the two boss fields the HUD reads: the number of full health-bar
+ * segments (lb, so signed) and the partial segment's fill, 0..20. */
+typedef struct Boss {
+    /* 0x00 */ s8  unk00;
+    /* 0x01 */ u8  pad01[0x2F];
+    /* 0x30 */ s16 unk30;
+} Boss;
+
+/* One colour of the bar palette at D_801F19C0, 8-byte stride. */
+typedef struct Rgb {
+    /* 0x00 */ u8 r;
+    /* 0x01 */ u8 g;
+    /* 0x02 */ u8 b;
+    /* 0x03 */ u8 pad03[5];
+} Rgb; /* 0x08 */
+
 /* Shared with src/code_801425D0.c, which owns the fuller view of this object
  * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
  * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
@@ -435,6 +484,46 @@ extern void func_8013A1F4(void);
 extern void func_8013A6B0(void);
 extern void func_801437E4(Actor *a);
 extern void func_8015C350(Vec4f *arg0, f32 *arg1);
+
+/* func_8014D66C's globals. None of these is referenced anywhere else in this
+ * file. */
+extern u8    D_801ED408;
+extern s32   D_801ED640;
+extern s32   D_801ED644;
+extern s32   D_801ED648;
+extern s32   D_801ED64C;
+extern s16   D_801ED650;
+extern f32   D_801ED654;
+extern s16   D_801ED658;
+extern s16   D_801ED65A;
+extern Rgb   D_801F19C0[];
+extern ObjB  D_801F8BD0[];
+extern Stats D_801FAA90[];
+extern u8    D_80202218;
+extern Meter D_80284DC0[];
+extern ObjB  D_80289320;
+extern ObjB  D_8028DA40[];
+extern ObjB  D_8028F3D0[];
+extern ObjB  D_8028F5A0;
+extern ObjB  D_8028F618;
+extern ObjB  D_8028F708;
+extern s32   D_80290188;
+extern s32   D_8029018C;
+extern s32   D_80290190;
+extern s32   D_80290194;
+extern s32   D_8029019C[];
+extern s32   D_80299398;
+extern Boss *D_802997BC[];
+extern s8    D_8029F5C8;
+extern void  func_80145680(u8 arg0);
+/* The standard prototype on purpose -- the opposite of code_80145680.c. This
+ * must be the compiler's BUILTIN strlen (sizetype return, const char *
+ * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
+ * builtin callees, and func_8014D66C's `text[strlen(text)] = c` stores need
+ * the base pointer loaded before the call, which only the non-pre-expanded
+ * order gives. It still compiles to `jal strlen` (no strlensi on MIPS); the
+ * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
+extern unsigned int strlen(const char *);
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
@@ -1265,7 +1354,401 @@ void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4) {
     D_801E7530[0].unk10 = arg4;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014D66C.s")
+/* The display-list macros func_8014D66C uses. Each one declares its own
+ * block-local Gfx pointer rather than assigning a shared one: with a single
+ * function-wide `Gfx *gfx` the pseudo lives across every emit site and local
+ * allocation inserts a copy at each one, where the ROM gets a fresh register
+ * per macro body. */
+#define gDPPipeSync(pkt)                                                    \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xE7000000;                                                    \
+    _g->w1 = 0;                                                             \
+}
+
+#define gDPSetRenderMode(pkt, mode)                                         \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xB900031D;                                                    \
+    _g->w1 = (u32)(mode);                                                   \
+}
+
+#define gDPSetCycleType(pkt, type)                                          \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xBA001402;                                                    \
+    _g->w1 = (u32)(type);                                                   \
+}
+
+#define gDPSetFillColor(pkt, d)                                             \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xF7000000;                                                    \
+    _g->w1 = (u32)(d);                                                      \
+}
+
+#define gDPFillRectangle(pkt, ulx, uly, lrx, lry)                           \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xF6000000 | (((lrx) & 0x3FF) << 14) | (((lry) & 0x3FF) << 2); \
+    _g->w1 = (((ulx) & 0x3FF) << 14) | (((uly) & 0x3FF) << 2);              \
+}
+
+#define gSPDisplayList(pkt, dl)                                             \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0x06000000;                                                    \
+    _g->w1 = (u32)(dl);                                                     \
+}
+
+#define GPACK_RGBA5551(r, g, b, a) \
+    ((((r) << 8) & 0xf800) | (((g) << 3) & 0x7c0) | (((b) >> 2) & 0x3e) | ((a) & 0x1))
+
+/* The whole per-frame HUD: the pause/inventory screen when D_801ED408 is set,
+ * otherwise the in-game readouts -- the eased counters and their text, the
+ * lives row, the boss health bar on boss levels, and the multi-bar gauge the
+ * remaining modes draw with fill rectangles. 1085/1085 (0x8014D66C-0x8014E760).
+ *
+ * The float constants are plain literals: this function's .rodata ("%8d",
+ * "%2d", "%d/%d" at 0x80106510..) and .late_rodata (from 0x80106520) are its
+ * own, emitted in reference order. The two 2.0s are doubles, hence the
+ * cvt.d.s / div.d / cvt.s.d around each smoothing divide, and they are not
+ * deduplicated because the period assembler pooled each reference
+ * separately. The 2147483648.0f in the pool is gcc's float-to-unsigned bias
+ * for the u8 colour store, not a constant the author wrote.
+ *
+ * The decisive late fixes (notes/nearmiss/func_8014D66C_933of1085.c has the
+ * earlier history): strlen as the compiler builtin (1068 -> 1079), the
+ * second-pass x expression's grouping (-> 1080) and the conditional spelling
+ * of the lives clamp (-> 1085). Each is explained at its statement. */
+void func_8014D66C(void) {
+    s16 sp10[4];
+    Gfx *gfx;
+    ObjB *o;
+    Meter *m;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 t;
+    s32 x;
+    s32 y;
+    s32 h;
+    s32 xx;
+    s32 d;
+    s32 yy;     /* y - d of the current tip pixel, one per draw site */
+    u32 xs;     /* the bar's left-edge field, (x & 0x3FF) << 14 */
+    u8 r;
+    u8 g;
+    u8 b;
+
+    if (D_802004E0 <= 0) {
+        return;
+    }
+    func_80145680(0);
+
+    if (D_801ED408 != 0) {
+        /* Inventory screen: ease the cursor toward the selected cell, snapping
+         * when it is within a pixel, then draw the eleven panels and grey out
+         * the entries whose pickup has not been found yet. */
+        func_8014B110(&D_801F8BD0[0]);
+        if (D_801FAA90[D_80202218].unk00 == 0 &&
+            abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
+            D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
+        } else {
+            D_801F8BD0[9].unk0C = D_801F8BD0[9].unk0C +
+                (D_801F8BD0[0].unk0C + (f32)D_801ED658 +
+                 (f32)D_801FAA90[D_80202218].unk00 / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
+        }
+        if (D_801FAA90[D_80202218].unk02 == 0 &&
+            abs((s32)(D_801F8BD0[9].unk10 - D_801F8BD0[0].unk10 - (f32)D_801ED65A)) < 2) {
+            D_801F8BD0[9].unk10 = D_801F8BD0[0].unk10 + (f32)D_801ED65A;
+        } else {
+            D_801F8BD0[9].unk10 = D_801F8BD0[9].unk10 +
+                (D_801F8BD0[0].unk10 + (f32)D_801ED65A -
+                 (f32)D_801FAA90[D_80202218].unk02 / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
+        }
+        for (i = 0; i < 11; i++) {
+            func_8014B110(&D_801F8BD0[i]);
+        }
+
+        /* Each tint is written out rather than shared through a helper: with a
+         * single `u8 c` holding the result, jump.c collapses the inner test
+         * into a branchless xori/negu/ori the ROM does not have. */
+        if (D_801FAA90[D_80202218].unk1A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[0]) {
+            D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0x64;
+        } else {
+            D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[1]) {
+            D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0x64;
+        } else {
+            D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[2]) {
+            D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0x64;
+        } else {
+            D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[12]) {
+            D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0x64;
+        } else {
+            D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[13]) {
+            D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0x64;
+        } else {
+            D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[10]) {
+            D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0x64;
+        } else {
+            D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[11]) {
+            D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0x64;
+        } else {
+            D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0xFF;
+        }
+        if (D_801FAA90[D_80202218].unk1A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[5]) {
+            D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0x64;
+        } else {
+            D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0xFF;
+        }
+        return;
+    }
+
+    /* Every readout halves the distance to its target, and the second pair
+     * doubles as the alpha of the entry's queued text. */
+    for (i = 0; i < 9; i++) {
+        m = &D_80284DC0[i];
+        if (m->unk04 != m->unk00) {
+            m->unk00 = m->unk00 + (m->unk04 - m->unk00) / 2;
+        }
+        if (m->unk0C != m->unk08) {
+            m->unk08 = m->unk08 + (m->unk0C - m->unk08) / 2;
+        }
+        if (m->unk14 != NULL) {
+            m->unk14->a = m->unk08;
+        }
+    }
+
+    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188);
+
+    /* Three lives pips, filled or empty, drawn from the same two templates. */
+    for (i = 0; i < 3; i++) {
+        o = (i < D_80290194) ? &D_8028F5A0 : &D_8028F618;
+        o->unk18 = o->unk1C = D_80284DC0[2].unk00;
+        o->unk23 = D_80284DC0[2].unk08;
+        o->unk0C = (f32)(i * 0x10 + 0x20);
+        func_8014B110(o);
+    }
+
+    D_8028F708.unk10 = 210.0f;
+    D_8028F708.unk18 = D_8028F708.unk1C = D_80284DC0[3].unk00;
+    D_8028F708.unk23 = D_80284DC0[3].unk08;
+    D_8028F708.unk0C = 280.0f;
+    func_8014B110(&D_8028F708);
+
+    for (i = 0; i < 4; i++) {
+        D_80284DC0[3].unk14->text[i] = 0;
+    }
+    /* The lives count, clamped at zero, then a '*' appended by hand.
+     *
+     * The clamp is a plain conditional. The ROM's branchless nor/sra/and is
+     * what cc1 itself makes of `x < 0 ? 0 : x`; writing the mask out by hand
+     * (`x & (~x >> 31)`) yields the same three ALU ops but in a different RTL
+     * order, and sched1 then emits the fmt ($a1) setup after the text-pointer
+     * load instead of first: 1080/1085 against 1085/1085 for this spelling.
+     * `x > 0 ? x : 0` and `x >= 0 ? x : 0` also match; `x <= 0 ? 0 : x`
+     * does not (1079).
+     *
+     * strlen must be the compiler BUILTIN (see its prototype above the
+     * function). The ROM loads each store's base pointer (lui/lw 0x4E1C into
+     * $s0) BEFORE the jal and carries it across the call in a callee-saved
+     * register, while the call's own argument is re-read through the hoisted
+     * slot address in $s1. That order exists only if the call is not
+     * pre-expanded: expand_expr's MODIFY_EXPR case runs preexpand_calls() over
+     * the statement, which hoists an ordinary CALL_EXPR in front of the
+     * lvalue's base, but explicitly skips DECL_BUILT_IN callees. With the
+     * builtin, expand_assignment expands the ARRAY_REF base first and the
+     * strlen second (still an out-of-line library call -- MIPS has no
+     * strlensi pattern, and the argument is not a constant string). With
+     * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
+     * plain func_801D20F8 extern, the base is fetched after the jal into $v1
+     * and the function drops to 1072/1068. */
+    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290190 < 0 ? 0 : D_80290190);
+    D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
+    D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
+
+    if (D_801E7530[0].unk01 == 13 || D_801E7530[0].unk01 == 18 || D_801E7530[0].unk01 == 23 ||
+        D_801E7530[0].unk01 == 40 || D_801E7530[0].unk01 == 28) {
+        /* Boss levels: one panel per full boss-bar segment, then the partly
+         * drained segment, forced white while the boss flashes.
+         *
+         * Two measured choices (ablations against the 1085/1085 text):
+         * D_802997BC is declared and read as element [0] of an array of Boss
+         * pointers -- as a scalar `Boss *` the function drops to 1064 -- and
+         * the alpha (unk23) is stored before the x position (unk0C), which is
+         * the ROM's store order; swapping the two statements gives 1073. */
+        for (i = 0; i < D_802997BC[0]->unk00; i++) {
+            D_8028DA40[i].unk0C = (f32)(i * 0x20 + 0x2C);
+            func_8014B110(&D_8028DA40[i]);
+        }
+        if (D_802997BC[0]->unk30 == 0) {
+            return;
+        }
+        D_8028DA40[i].unk1C = D_8028DA40[i].unk18 = ((0x14 - D_802997BC[0]->unk30) << 7) + 0x400;
+        D_8028DA40[i].unk23 = D_802997BC[0]->unk30 * 255 / 20;
+        D_8028DA40[i].unk0C = (f32)(i * 0x20 + 0x40);
+        if (D_802997BC[0]->unk30 >= 0x14) {
+            r = D_8028DA40[i].unk20;
+            g = D_8028DA40[i].unk21;
+            b = D_8028DA40[i].unk22;
+            D_8028DA40[i].unk20 = 0xFF;
+            D_8028DA40[i].unk21 = 0xFF;
+            D_8028DA40[i].unk22 = 0xFF;
+        }
+        func_8014B110(&D_8028DA40[i]);
+        if (D_802997BC[0]->unk30 < 0x14) {
+            return;
+        }
+        D_8028DA40[i].unk20 = r;
+        D_8028DA40[i].unk21 = g;
+        D_8028DA40[i].unk22 = b;
+        return;
+    }
+
+    if (D_80299398 != 0) {
+        D_80289320.unk23 = D_80284DC0[0].unk08;
+        D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
+        func_8014B110(&D_80289320);
+        if (D_8029018C >= D_80299398 && D_80299398 > 0) {
+            /* All collected: pulse the label. The 2147483648.0f in the pool is
+             * gcc's float-to-unsigned bias for the u8 store, not a constant the
+             * author wrote. */
+            D_80284DC0[0].unk14->b = 0x80;
+            /* Both colour chains are written r = g = value: the ROM stores g
+             * first, then r. The reversed chain costs a row at each of the
+             * two sites (1083 / 1084). */
+            D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g =
+                func_80149724(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
+        } else {
+            D_80284DC0[0].unk14->b = 0;
+            D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
+        }
+        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_8029018C, D_80299398);
+    }
+
+    gDPPipeSync(D_80202240++);
+    gDPSetRenderMode(D_80202240++, 0x0F0A4000);
+    gDPPipeSync(D_80202240++);
+    gDPSetCycleType(D_80202240++, 0x00300000);
+
+    /* Up to five bars in a two-column grid, each with a wobbling tip made of
+     * one-pixel rectangles. The skip test is spelled positively -- three ors
+     * around the body rather than a negated `continue` guard -- because fold
+     * merges the first two terms into the ROM's single bitwise test. */
+    for (i = 0, j = 0; i < 15; i++) {
+        if (D_8029019C[i] < 3) {
+            continue;
+        }
+        if (D_8029F5C8 == 0 || i < 7 || i >= 13) {
+            gDPSetFillColor(D_80202240++,
+                            (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
+                                            D_801F19C0[i + 1].b, 1) << 16) |
+                            GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
+                                           D_801F19C0[i + 1].b, 1));
+            if (D_8029019C[i] < 10) {
+                t = (D_8029019C[i] - 10) * 3;
+                sp10[j] = ((j & 1) != 0) ? -t : t;
+            } else {
+                sp10[j] = 0;
+            }
+            x = (j % 2) * 260 + D_801ED648 + sp10[j];
+            y = (j / 2) * D_801ED640 + D_801ED644;
+            /* The bar's rectangle is emitted by hand rather than through
+             * gDPFillRectangle because its height depends on the clamp:
+             * w0 is stored first, then h is computed and clamped, then w1.
+             * xs (the left-edge field) must be its own statement above the
+             * clamp -- folding it into the w1 expression gives 1074. */
+            gfx = D_80202240++;
+            gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
+            h = D_8029019C[i] / 18;
+            xs = (x & 0x3FF) << 14;
+            if (h > 0x38) {
+                h = 0x38;
+            }
+            gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
+            if (D_8029019C[i] >= 10) {
+                for (k = 0; k < D_801ED64C; k++) {
+                    if (k < D_801ED64C / 2) {
+                        xx = x + func_80147000(8) + sp10[j];
+                        h = D_8029019C[i] / 18;
+                        if (h > 0x38) {
+                            h = 0x38;
+                        }
+                        d = h + 1;
+                        /* Every tip site takes y - d once into yy and uses
+                         * it for both corners; spelling y - d inline at each
+                         * operand gives 1059. */
+                        yy = y - d;
+                        gDPFillRectangle(D_80202240++, xx, yy, xx + 1, yy + 1);
+                    } else {
+                        xx = x + func_80147000(8) + sp10[j];
+                        if (func_80147000(2) == 1) {
+                            h = D_8029019C[i] / 18;
+                            if (h > 0x38) {
+                                h = 0x38;
+                            }
+                            d = h + 3;
+                            yy = y - d;
+                            gDPFillRectangle(D_80202240++, xx, yy, xx, yy);
+                        } else {
+                            h = D_8029019C[i] / 18;
+                            if (h > 0x38) {
+                                h = 0x38;
+                            }
+                            d = h + 2;
+                            yy = y - d;
+                            gDPFillRectangle(D_80202240++, xx, yy, xx + 1, yy + 1);
+                        }
+                    }
+                }
+            }
+            gDPPipeSync(D_80202240++);
+            j++;
+            if (j == 5) {
+                break;
+            }
+        }
+    }
+
+    gDPPipeSync(D_80202240++);
+    gSPDisplayList(D_80202240++, D_801ED4A8);
+    gSPDisplayList(D_80202240++, D_801ED430);
+
+    /* Second pass over the same bars, placing the sprite that caps each one. */
+    for (i = 0, j = 0; i < 15; i++) {
+        if (D_8029019C[i] < 3) {
+            continue;
+        }
+        if (D_8029F5C8 == 0 || i < 7 || i >= 13) {
+            /* Same left-to-right shape as the first pass's
+             * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
+             * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
+             * adds the column product to that; the grouping
+             * `(j % 2) * 260 + (sp10[j] + 0x22)` lets fold reassociate 0x22
+             * onto the product (addiu on $v0, 1079), and a separate temporary
+             * for sp10[j] + 0x22 perturbs allocation across the loop (1074). */
+            D_8028F3D0[j].unk0C = (f32)((j % 2) * 260 + 0x22 + sp10[j]);
+            func_8014B110(&D_8028F3D0[j]);
+            j++;
+            if (j == 5) {
+                break;
+            }
+        }
+    }
+}
 
 /* The six texture-bank filenames, sitting in the run between func_8014D66C's
  * literals and func_8014E8B4's. Their only referent is func_8014E760 below,
