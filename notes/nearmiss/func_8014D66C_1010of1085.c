@@ -1,3 +1,19 @@
+/* func_8014D66C -- 1010/1085 LCS-aligned (re-measured 2026-10-30; the file
+ * name's 992 predates the block-local macro law landing). Exact-length route:
+ * game object, as -O1. Per-seg deficit map (SEGSCORE=1 AS_OPT=-O1
+ * tools/try_match.sh <this> func_8014D66C '-O2 -G0'):
+ *
+ *   hard/structural:   seg0 16/15, seg6 20/10, seg7 5/0(-2), seg8 8/2,
+ *                      seg9 35/0(+2 -- total divergence from DDE8 on),
+ *                      seg10 77/25(-2), seg13 46/42, seg14 165/147,
+ *                      seg15 20/17, seg17 157/130
+ *   clean:             segs 1-5, 11, 12, 16, 18
+ *   The three length errors (-2/+2/-2 at segs 7/9/10) misalign everything
+ *   after DDE8; seg9's 0/35 is where the structure itself is still wrong.
+ *
+ * The display-list macros below are the block-local-Gfx-law form (each declares
+ * its own Gfx pointer; a shared function-wide one costs a copy per emit site).
+ */
 #include "common.h"
 
 typedef struct Gfx {
