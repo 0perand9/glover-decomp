@@ -1439,7 +1439,133 @@ void func_8014ED2C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014ED9C.s")
+extern f32 D_8028F938;
+extern f32 D_8028F940;
+extern f32 D_8028FB84[];
+extern f32 D_801ED65C;
+extern f32 D_801ED660;
+extern f32 D_801ED664;
+extern f32 D_801ED668;
+typedef struct Env {
+    /* 0x00 */ u8 pad00[6];
+    /* 0x06 */ u8 unk06;
+    /* 0x07 */ u8 pad07[2];
+    /* 0x09 */ s8 unk09;
+    /* 0x0A */ u8 unk0A;
+} Env;
+extern Env D_802AAFE0;
+extern f32  func_801494CC(f32 a, f32 b);
+extern f32  func_801C6000(f32 a);
+
+void func_8014ED9C(Slot *p) {
+    Vec3f v;
+    f32 ang;
+    f32 base;
+    s32 m;
+    f32 t;
+    s32 n;
+
+    if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
+        v.x = 1.0f;
+        v.z = 0.0f;
+        func_801490AC(&v, &v, D_8028F958[1]);
+        p->unk0C = p->unk0C - (v.x * D_8028F938 + v.z * D_8028F940) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
+        p->unk0C = p->unk0C + func_801494CC(D_8028FB84[1], D_8028F958[1]) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
+        if (p->unk0C > 360.0f) {
+            p->unk0C = p->unk0C - 400.0f;
+        } else if (p->unk0C < -40.0f) {
+            p->unk0C = p->unk0C + 400.0f;
+        }
+        if (p->unk08 == D_8028D8D0) {
+            p->unk74 = func_80149724(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
+            func_801490AC(&v, &v, 1.5707964f);
+            t = v.x * D_8028F938 + v.z * D_8028F940;
+            p->unk84 = p->unk86 = (f32)p->unk86 + t * D_801ED664;
+            if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
+                p->unk84 = p->unk86 = D_801ED668;
+            }
+            n = D_802AAFE0.unk06 >> 1;
+            p->unk80 = p->unk82 = (f32)n + (f32)((255 - n) * p->unk84) / D_801ED668;
+            p->unk78 = D_802AAFE0.unk09 * 0.25 + (f32)(D_802AAFE0.unk09 * p->unk84) / D_801ED668;
+        }
+    }
+
+    if (p->unk84 < p->unk86) {
+        s32 d = (p->unk86 - p->unk84) / 2;
+        if (d > 100) {
+            d = 100;
+        }
+        p->unk84 = p->unk84 + d;
+    } else {
+        s32 d = (p->unk84 - p->unk86) / 2;
+        s32 v;
+        if (d < -100) {
+            v = p->unk84 + 100;
+        } else {
+            v = p->unk84 - d;
+        }
+        p->unk84 = v;
+    }
+
+    if (p->unk8E != 0) {
+        p->unk8E = p->unk8E - 1;
+    } else if (p->unk8A & 1) {
+        if (p->unk80 < p->unk82) {
+            s32 d = (p->unk82 - p->unk80) / 2;
+            if (d > 1) {
+                d = 1;
+            }
+            p->unk80 = p->unk80 + d;
+        } else {
+            s32 d = (p->unk80 - p->unk82) / 2;
+            s32 v;
+            if (d < -1) {
+                v = p->unk80 + 1;
+            } else {
+                v = p->unk80 - d;
+            }
+            p->unk80 = v;
+        }
+    }
+
+    p->unk23 = p->unk80;
+    p->unk18 = p->unk1C = p->unk84;
+    if (!(p->unk8D & 8)) {
+        p->unk8A = p->unk8A - 1;
+    }
+
+    if (p->unk8A == 0 ||
+        ((p->unk08 == D_8028D7D8 || p->unk08 == D_8028D8D0) && p->unk10 > 240.0f)) {
+        p->unk88 = 0;
+        p->unk8C = 0;
+        func_8014AAB8((ObjB *)p);
+    }
+
+    p->unk0C = p->unk0C + p->unk74;
+    p->unk10 = p->unk10 - p->unk78;
+    if (p->unk8D & 1) {
+        p->unk74 = p->unk74 * 0.9;
+        if (p->unk78 > 0.0f || (p->unk8D & 0x10)) {
+            p->unk78 = p->unk78 * 0.9;
+        }
+    }
+    if (p->unk8D & 2) {
+        p->unk78 = p->unk78 - 0.5;
+    }
+    if (p->unk8D & 4) {
+        t = (f32)p->unk8F;
+        ang = t / 2.0f;
+        base = (f32)p->unk18;
+        if (func_801C6000(ang) > 0.0f) {
+            m = (s32)(base * func_801C6000(ang));
+        } else {
+            m = (s32)(base * -func_801C6000(ang));
+        }
+        p->unk18 = m + 1;
+    }
+    p->unk8C = p->unk8C + 1;
+    p->unk8F = p->unk8F + 1;
+}
 
 void func_8014F38C(void) {
     s32 i;

@@ -296,6 +296,77 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     n_move = n_dfp = n_fp = n_sym = n_div = n_bare = n_lit = 0
     lines = open(src).readlines()
 
+    # Pass 0 (game assembler only, NOT --sdk): an FP multiply never sits in a
+    # branch/jump/call delay slot.  When cc1's reorg puts mul.s/mul.d into a
+    # slot, the period game assembler hoists it back in front of the branch
+    # and leaves the slot a nop.
+    #
+    # WHY THIS IS A TOOLCHAIN FACT AND NOT A SOURCE SHAPE -- counted over the
+    # ROM's game .text (0x80000400..0x801BB700, i.e. below the SDK objects):
+    #     FP op in ANY delay slot:   add 117/2469   sub 167/1674   div 62/962
+    #                                neg 119/359    mov 365/718    mul   0/2889
+    #     FP op immediately before a branch whose slot is a nop:
+    #                                add 1/66   sub 2/33   div 1/14   mul 56/74
+    # Zero multiplies in slots against ~5-10% for every other FP arithmetic op,
+    # and the multiplies pile up directly in front of nop-slotted branches
+    # instead.  All 8 mul-in-slot sites in the ROM are SDK code (>=0x801C4B78),
+    # so the SDK assembler did not do this and --sdk must skip it.  cc1-sn0001
+    # itself happily fills slots with multiplies under every -mcpu/-mips
+    # setting it accepts, so it is the assembler, the same VR4300 multiply
+    # erratum workaround as the mul->mul hazard nop of pass 1b.
+    #
+    # WHY IT IS SAFE: a delay-slot instruction executes before the branch
+    # target either way, and no branch reads an FPR (bc1t/bc1f read only the
+    # condition flag, which mul does not write), so hoisting is semantics-
+    # preserving for every non-likely branch and for jal (an argument register
+    # written by the multiply is still written before the call).  A LIKELY
+    # branch's slot is annulled on the not-taken path, so it cannot be hoisted
+    # and is left alone (the ROM has no game multiply in a likely slot either,
+    # so this case simply never arises in matching code).
+    #
+    # It runs FIRST so passes 1/1b see the hoisted order: a hoisted multiply
+    # that now sits right after another multiply gets its mul->mul nop.
+    # It cannot regress matched code: a byte-exact function's stream IS the
+    # ROM's, which has no game multiply in a slot, so no matched cc1 output
+    # can contain the pattern this pass rewrites.
+    if not sdk:
+        hoisted = []
+        i = 0
+        # Only a branch inside cc1's ".set noreorder" bracket HAS a filled
+        # slot.  In reorder mode the line after a branch is just the next
+        # instruction (gas pads the slot itself), e.g. code_80155B90's
+        # "bc1f $L42 / mul.s" -- a multiply there is not in a slot and must
+        # not be touched.
+        noreorder = False
+        while i < len(lines):
+            line = lines[i]
+            hoisted.append(line)
+            if re.match(r'^\s*\.set\s+noreorder\s*$', line):
+                noreorder = True
+            elif re.match(r'^\s*\.set\s+reorder\s*$', line):
+                noreorder = False
+            # Likely branches are named explicitly: a generic "ends in l"
+            # test would also catch jal.
+            if (noreorder and BRANCH.match(line) and not re.match(
+                    r'^\s*(beql|bnel|beqzl|bnezl|blezl|bgtzl|bltzl|bgezl|'
+                    r'bc1tl|bc1fl|bltzall|bgezall)\s', line)):
+                # cc1 brackets a filled slot in .set noreorder; the slot is the
+                # very next byte-carrying line (directives/comments skipped).
+                k = i + 1
+                while k < len(lines) and SKIPPABLE.match(lines[k]):
+                    k += 1
+                if k < len(lines) and FPMUL.match(lines[k]):
+                    # emit: mul, <directives between>, branch, nop
+                    hoisted.pop()
+                    hoisted.append(lines[k])
+                    hoisted.append(line)
+                    hoisted.extend(lines[i + 1:k])
+                    hoisted.append("\tnop\n")
+                    i = k + 1
+                    continue
+            i += 1
+        lines = hoisted
+
     # Pass 1: insert the MIPS II hazard nop between an FP compare and the
     # branch that reads its result.
     # The nop goes immediately BEFORE the branch, not after the compare. At -O2
