@@ -31,9 +31,11 @@ def isbr(w):
     op=w>>26
     return op in BR or op==1 or (op==17 and ((w>>21)&31)==8)
 def ispool(a,b):
-    """same instruction, same registers, different immediate -- for a load off
-    $at that is a rodata reference this is the harness placing the pool
-    somewhere else, not a bug we can fix."""
+    """same instruction, same registers, different immediate.  HISTORY: this
+    used to mean "the harness placed the pool elsewhere, not a bug".  Since
+    2026-10-30 bytes.sh links .rodata AT the ROM pool (0x80107B90) and the C
+    emits the whole pool, so these rows are REAL: wrong struct offsets, swapped
+    constants, stack-slot order or scheduling.  Audit with ./w pool / ./w spoff."""
     return (a>>16)==(b>>16) and (a&0xFFFF)!=(b&0xFFFF) and (a>>26) in POOLOP
 def klass(rw,mw):
     if rw==mw: return 'ok'

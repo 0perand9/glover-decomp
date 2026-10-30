@@ -97,7 +97,7 @@ void func_8016A058(void) {
     if (D_802901B0 >= 0x28) {
         sp28.y = 0.0f;
         sp28.z = 0.0f;
-        sp28.x = D_80107B98;
+        sp28.x = 8.0f;
         func_801499A0(&sp38, &sp28, &D_802902D8.unk09C);
         sp28.x = D_802902D8.unk034.x + sp38.x;
         sp28.y = D_802902D8.unk034.y + sp38.y;
@@ -109,7 +109,12 @@ void func_8016A058(void) {
         sp28.y = sp28.y + jit;
         sp38.y = sp38.y - jit;
         if (D_801EEBD0 == NULL) {
-            D_801EEBD0 = func_8013FCDC(0x578, 1, D_80107B90);
+            /* "Blur" is a STRING LITERAL, not the D_80107B90 extern: cc1 emits it into
+             * .rdata ahead of this function's li.s pool, which is exactly the ROM's
+             * 0x80107B90 "Blur\0" + pad, followed by the first li.s literal at
+             * 0x80107B98.  With the whole pool emitted by the C (2026-10-30) the
+             * function's .rodata image is byte-identical to 0x80107B90..0x801081DC. */
+            D_801EEBD0 = func_8013FCDC(0x578, 1, "Blur");
             func_801BAF8C(D_801EEBD0);
             func_801BA644(D_801EEBD0, &sp28, &sp38, 0xFF, 0xFF, 0x1E, 0x1E);
         } else {
@@ -170,11 +175,11 @@ void func_8016A058(void) {
     }
     if (D_802902D8.unk0D4->unk04 != 5 && D_802902D8.unk0D4->unk04 != 0xB) {
         if (D_801E7530[0].unk01 == 0x28) {
-            D_802902D8.unk0D0->unk28 = D_80107B9C;
+            D_802902D8.unk0D0->unk28 = 0.5f;
         } else if (D_802902D8.unk0D4->unk04 == 0x21) {
-            D_802902D8.unk0D0->unk28 = D_80107BA0;
+            D_802902D8.unk0D0->unk28 = 0.2f;
         } else {
-            D_802902D8.unk0D0->unk28 = D_80107BA4;
+            D_802902D8.unk0D0->unk28 = 0.6f;
         }
     }
     if (D_802902D8.unk0D4->unk04 == 0xE || D_802902D8.unk0D4->unk04 == 0x21) {

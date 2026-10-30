@@ -118,6 +118,21 @@ typedef struct Gfx {
     /* 0x04 */ u32 w1;
 } Gfx;
 
+/* One RSP vertex as func_8018A050 fills it (gbi Vtx_t: ob[3], flag, tc[2],
+ * cn[4]); same layout as the Vtx in code_8014F400.c / code_80150110.c. */
+typedef struct {
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ s16 flag;
+    /* 0x08 */ s16 u;
+    /* 0x0A */ s16 v;
+    /* 0x0C */ u8 r;
+    /* 0x0D */ u8 g;
+    /* 0x0E */ u8 b;
+    /* 0x0F */ u8 a;
+} Vtx;
+
 /* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
  * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
  * member is what the ROM's schedule requires -- a struct reference conflicts
@@ -140,6 +155,12 @@ extern List D_802991A8;
 extern Req D_802989D0[50];
 extern Vec3 D_8028F914;
 extern s16 D_801EC7DA;
+
+/* func_8018A050's vertex cursor (advanced by 2n+2 per ribbon), point-chain
+ * scratch (n <= 13, 14 slots) and the angle the sideways offset is rotated by. */
+extern Vtx *D_80269F3C;
+extern Vec3 D_80298928[14];
+extern f32 D_8028F95C;
 
 extern u8 D_8025D578[];
 
@@ -173,6 +194,10 @@ void func_80149568(Vec3 *v);
 f32 func_801496C8(f32 v);
 void func_80149398(Vec3 *dst, Vec3 *a, f32 wa, Vec3 *b, f32 wb);
 f32 func_80148EBC(Vec3 *a, Vec3 *b);
+/* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned
+ * conversion (the 2147483648.0f fix-up, D_80109550) is part of the ROM. */
+s32 func_80147000(u32 n);
+void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every
  * source file in this ROM emits. Nothing points at it, so splat cannot place
@@ -521,6 +546,308 @@ void func_80189C9C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189E78.s")
+/* func_80189E78 -- queue a ribbon request (pos -> dir) in the first free slot
+ * of D_802989D0[50], unless the segment midpoint is too far from the camera.
+ * 118/118, byte-exact. Only caller: src/code_801A8E30.c.
+ *
+ * ROM map (vram):
+ *   80189E78..80189EF4  prologue (arg4/arg5 lbu, arg6/arg7 lhu -- hence u8/u16
+ *                       in the definition), func_80149398(&mid, pos, 0.5f,
+ *                       dir, 0.5f); the two 0.5f are one pool entry
+ *                       (D_80109540) -- identical f32 literals in one function
+ *                       share a constant-pool slot.
+ *   80189EF8..80189F04  func_80148EBC(&mid, &D_8028F914)
+ *   80189F08..80189F2C  (f32)(D_801EC7DA * D_801EC7DA), c.lt.s, early return
+ *   80189F30..80189F58  free-slot scan, unk1C (+0x1C) == 0, stride 0x28
+ *   80189F5C            i == 50 -> return
+ *   80189F64..80189F68  lui/addiu D_802989D0 into $a0 -- the standalone base
+ *                       load that only `tbl = D_802989D0` produces (see 2.)
+ *   80189F6C..80189F8C  i*40 expansion, row = $v0 + $a0, .pos 3-word copy
+ *   80189F90..80189FAC  addiu $a0,$a0,0xC (D_802989D0+12 rewritten against the
+ *                       live base), .dir 3-word copy
+ *   80189FB0..8018A00C  unk18..unk1B sb, unk1E sh, unk20/unk24 swc1, unk1C sh
+ *                       (symbol+%lo form: each store is its own D_802989D0[i]
+ *                       reference, not through tbl)
+ *
+ * Two spellings are forced by the ROM and are not free choices:
+ *
+ *  1. The guard is written call-first:
+ *         if (func_80148EBC(...) > (f32)(D_801EC7DA * D_801EC7DA))
+ *     With the int->float conversion spelled first its cvt.s.w result is live
+ *     across the call, takes callee-saved $f20, pushes arg8/arg9 up to
+ *     $f22/$f24, adds a second swc1/lwc1 save pair and grows the frame by 8.
+ *     Measured: that alternate is not length-exact.
+ *
+ *  2. `tbl` holds the table base and the .pos copy goes through it. This is
+ *     the POSITIVE reconstruction of a pointer local, proven by the
+ *     scalar-pointer-holding-address law (one load / one base register for
+ *     consecutive writes exactly when the write goes through a scalar pointer
+ *     variable that holds the address), the same law that closed spDraw at
+ *     813/813:
+ *       - The ROM materialises the table base (lui/addiu D_802989D0) into a
+ *         register as a STANDALONE instruction before the i*40 expansion. An
+ *         array reference can never do that: expand_expr's both_summands puts
+ *         the MULT first in the address rtx ("put a multiplication first"),
+ *         and force_operand expands operand 0 before forcing operand 1, so a
+ *         plain D_802989D0[i] always emits the symbol's lui/addiu immediately
+ *         before the addu. A base register born early IS the trace of a
+ *         pointer variable assigned the array.
+ *       - Measured alternates (this pass, SEGSCORE, -O2 -G0):
+ *         all ten stores on D_802989D0[i] (no tbl) .......... 104/118
+ *         `tbl = D_802989D0;` assigned but unused ............ 104/118
+ *           (flow deletes the dead local -- it must be USED)
+ *         .pos AND .dir through tbl[i] ...................... 116 insns
+ *           (cse shares one row address and reaches .dir at +0xC off
+ *            it; the ROM's separate addiu $a0,$a0,0xC + addu is gone)
+ *         every store through tbl[i] ........................ 100 insns
+ *           (the eight scalar stores lose their symbol+%lo form)
+ *         this spelling ..................................... 118/118
+ *       Only the .dir copy on the symbol gives D_802989D0+12 as a distinct
+ *       constant, which cse then rewrites against the live base register
+ *       as the ROM's `addiu $a0,$a0,0xC` (80189F90). The eight scalar
+ *       stores keep the lui/addu $at/%lo form (80189FB0..) that only a
+ *       symbol reference produces.
+ *     cc1 -da `.sched` confirms sched1 reproduces generation order here
+ *     (rank_for_schedule tie -> INSN_LUID), so the residual was a
+ *     generation-order fact that only the pointer local supplies.
+ *
+ * unk1C is written LAST (8018A00C): func_80189C9C treats a non-zero unk1C
+ * as "slot live", so this sh is the publish store; moving it changes the
+ * store order the ROM pins (all ten stores conflict through one symbol). */
+void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, u16 arg7, f32 arg8, f32 arg9) {
+    Vec3 mid;
+    Req *tbl;
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_8018A050.s")
+    func_80149398(&mid, pos, 0.5f, dir, 0.5f);
+    if (func_80148EBC(&mid, &D_8028F914) > (f32)(D_801EC7DA * D_801EC7DA)) {
+        return;
+    }
+    for (i = 0; i < 50; i++) {
+        if (D_802989D0[i].unk1C == 0) {
+            break;
+        }
+    }
+    if (i == 50) {
+        return;
+    }
+    tbl = D_802989D0;           /* standalone base-register load (see 2.) */
+    tbl[i].pos = *pos;          /* row copy through the pointer local       */
+    D_802989D0[i].dir = *dir;   /* symbol form: D_802989D0+12 -> addiu 0xC  */
+    D_802989D0[i].unk18 = arg2;
+    D_802989D0[i].unk19 = arg3;
+    D_802989D0[i].unk1A = arg4;
+    D_802989D0[i].unk1B = arg5;
+    D_802989D0[i].unk1E = arg7;
+    D_802989D0[i].unk20 = arg8;
+    D_802989D0[i].unk24 = arg9;
+    D_802989D0[i].unk1C = arg6; /* publish last: non-zero = slot live       */
+}
+
+/* func_8018A050 -- draw one deferred request as a two-vertex-wide jagged
+ * ribbon. 606/606, byte-exact. Only caller: func_80189C9C (once per live slot).
+ *
+ * Emits gDPSetPrimColor(r,g,b,0xFF), builds a chain of n+1 points from *pos to
+ * *dir in D_80298928[14], jitters the interior points by a random amount
+ * scaled by the segment length, converts each point plus a sideways offset
+ * (rotated by the angle D_8028F95C) into a pair of Vtx in *D_80269F3C,
+ * then emits gSPVertex(2n+2) and n pairs of G_TRI2 (0xB1) words.
+ *
+ * ROM map (vram; call-bounded segments as SEGSCORE splits them):
+ *   8018A050..8018A1A8  prologue, PrimColor (0xFA000000), step = 1.0f / n
+ *                       (D_80109544), chain ends, delta * step
+ *   8018A1AC..8018A1FC  loop 1: dst/q element pointers (point chain)
+ *   8018A200..8018A238  sqrtf (inline sqrt.s, NaN path calls func_801C4030)
+ *   8018A23C..8018A270  step = |delta| * 1.4 * scale (double D_80109548)
+ *   8018A274..8018A598  loop 2: jitter, flags & 4 / & 8 / else, nine
+ *                       func_80147000 calls (2147483648.0f = the (u32) cast's
+ *                       fix-up constant), i == 1 || i == n-1 halving by 0.5
+ *   8018A59C..8018A85C  loop 3: the Vtx pairs; first vertex 8018A5E8..8018A690,
+ *                       width table 8018A694..8018A754, func_801490AC at
+ *                       8018A778, second vertex 8018A780..8018A850
+ *   8018A860..8018A8B4  gSPVertex (0x04000000 | ...), D_80269F3C += i * 2
+ *   8018A8B8..end       loop 4: two G_TRI2 words per segment
+ *
+ * The closing fact (this pass): the six coordinate stores are written
+ * `= (s32)<float>`. Without the cast the function is 593/606 at exact length,
+ * and the 13 words are one phenomenon at two sites (8018A5E8, 8018A7C0): the
+ * Vtx element address `addu $a0,$s0,$v0` lands after the trunc.w.s/mfc1
+ * instead of before it, which also renames the converted value $v0 -> $v1.
+ * Read off cc1 -dS (x.i.sched), basic block of the first vertex:
+ *   - Assigning a float straight to an s16 field expands fix_truncsfsi2 with
+ *     destination (subreg:SI (reg:HI n) 0). sched.c's birthing_insn_p only
+ *     recognises (set (reg ...)) -- a SUBREG destination is never a birth, so
+ *     that insn keeps its plain priority.
+ *   - The address insn (set (reg:SI A) (plus s0 base)) IS a birth (single
+ *     set, live below), so adjust_priority raises it to max_priority =
+ *     LAUNCH_PRIORITY when it becomes ready; scheduling bottom-up, it is taken
+ *     first and planted directly above the sh -- our wrong order.
+ *   - With `(s32)` the conversion is (set (reg:SI t) (fix:SI ...)) and the sh
+ *     stores (subreg:HI t). Now the fix is a birth too, both ready insns tie
+ *     at LAUNCH_PRIORITY, and rank_for_schedule's tie-breaks take the
+ *     conversion first: the ROM's lw / lwc1 / addu / trunc / mfc1 / sh.
+ * The cast is applied uniformly to all six coordinates (x/y/z of both
+ * vertices) -- one consistent spelling, not a per-site patch. Measured: the
+ * cast on x alone (both vertices) is also 606/606, because y/z already come
+ * out in ROM order (their address is the cse-shared $a0, no new birth);
+ * neither form changes any other word. The uniform form is the one landed
+ * since it is the natural source (an (s32) of a float into a short field,
+ * e.g. through an int-typed macro) and has no unexplained asymmetry.
+ *
+ * Everything else, each by measurement (carried from the 593/606 near-miss):
+ *  - all three point-chain loops use element pointers, not array subscripts;
+ *    the first loop needs its own pair (`dst`, `q`) because a pointer live
+ *    after the loop is not loop.c-`replaceable` and costs an inserted
+ *    move-insn (+2 words, and 449 -> 582 LCS across the three loops).
+ *  - `step` and the jitter amplitude are ONE f32 local. Two separate locals
+ *    put the reciprocal in caller-saved $f8; the ROM has both in $f20, which
+ *    only happens if they are the same pseudo. Worth 38 words.
+ *  - the index is cast: `(f32)i * (5.0 / n)`, giving cvt.s.w + cvt.d.s where
+ *    a plain `i` gives one cvt.d.w. Three sites; the whole old length error.
+ *  - the G_TRI2 word ORs the 0xB1000000 in LAST. Writing it first, as gbi.h's
+ *    gSP2Triangles does, leaves the constant in the innermost `or`; fold's
+ *    associate wants var-then-con and the ROM agrees. 10 words.
+ *  - `1.4`, `0.5`, `3.0`, `5.0`, `10.0` are doubles (cvt.d.s / mul.d /
+ *    cvt.s.d) and `1.0f`, `2.0f`, `8.0f` floats; the two undeduplicated
+ *    `10.0` pool entries (D_80109570, D_80109578) are two source literals.
+ *    Pool order D_80109544..D_80109580 = first-use order in this body.
+ *  - the colour stores are four separate D_80269F3C[...] array references:
+ *    the ROM reloads D_80269F3C before each sb (8018A654..8018A690) -- a QImode
+ *    store may alias the pointer variable itself, so cse forgets it. A Vtx *
+ *    local for the vertex (assigned per vertex) instead grows the function to
+ *    611 and spills (measured 531/606 LCS), so the coordinate stores are
+ *    array references too.
+ *  - colour bytes are the constant 0xFF held in $s3 for the whole loop. */
+void func_8018A050(Vec3 *pos, Vec3 *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 scale, f32 width) {
+    Vec3 sp10;
+    s32 i;
+    f32 step;
+    Vec3 *p;
+    Vec3 *q;
+    Vec3 *dst;
+
+    { Gfx *gp = D_80202240++; gp->w0 = 0xFA000000; gp->w1 = (r << 24) | (g << 16) | (b << 8) | 0xFF; }
+    step = 1.0f / n;
+    D_80298928[0] = *pos;
+    D_80298928[n] = *dir;
+    sp10.x = dir->x - pos->x;
+    sp10.y = dir->y - pos->y;
+    sp10.z = dir->z - pos->z;
+    sp10.x = sp10.x * step;
+    sp10.y = sp10.y * step;
+    sp10.z = sp10.z * step;
+    for (i = 1; i < n + 1; i++) {
+        dst = &D_80298928[i];
+        q = &D_80298928[i - 1];
+        dst->x = q->x + sp10.x;
+        dst->y = q->y + sp10.y;
+        dst->z = q->z + sp10.z;
+    }
+    step = sqrtf(sp10.x * sp10.x + sp10.y * sp10.y + sp10.z * sp10.z) * 1.4 * scale;
+    for (i = 1; i < n; i++) {
+        if (flags & 4) {
+            sp10.x = func_80147000((u32)step) - step / 2.0f;
+            sp10.y = func_80147000((u32)step) - step / 2.0f;
+            sp10.z = func_80147000((u32)step) - step / 2.0f;
+        } else if (flags & 8) {
+            sp10.x = -func_80147000((u32)step);
+            sp10.y = -func_80147000((u32)step);
+            sp10.z = -func_80147000((u32)step);
+        } else {
+            sp10.x = func_80147000((u32)step);
+            sp10.y = func_80147000((u32)step);
+            sp10.z = func_80147000((u32)step);
+        }
+        if (i == 1 || i == n - 1) {
+            sp10.x = sp10.x * 0.5;
+            sp10.y = sp10.y * 0.5;
+            sp10.z = sp10.z * 0.5;
+        }
+        p = &D_80298928[i];
+        p->x = p->x + sp10.x;
+        p->y = p->y + sp10.y;
+        p->z = p->z + sp10.z;
+    }
+    for (i = 0; i < n + 1; i++) {
+        D_80269F3C[i * 2].x = (s32)D_80298928[i].x;
+        D_80269F3C[i * 2].y = (s32)D_80298928[i].y;
+        D_80269F3C[i * 2].z = (s32)D_80298928[i].z;
+        D_80269F3C[i * 2].flag = 0;
+        D_80269F3C[i * 2].u = 0;
+        D_80269F3C[i * 2].v = (i & 1) ? 0x200 : 0;
+        D_80269F3C[i * 2].r = 0xFF;
+        D_80269F3C[i * 2].g = 0xFF;
+        D_80269F3C[i * 2].b = 0xFF;
+        D_80269F3C[i * 2].a = 0xFF;
+        if (flags & 1) {
+            sp10.x = (f32)i * (5.0 / n) + 3.0;
+        } else if (flags & 2) {
+            if (i < n / 2) {
+                sp10.x = (f32)i * (10.0 / n) + 3.0;
+            } else {
+                sp10.x = (f32)(n - i) * (10.0 / n) + 3.0;
+            }
+        } else {
+            sp10.x = 8.0f;
+        }
+        sp10.x = sp10.x * width;
+        sp10.y = 0.0f;
+        sp10.z = 0.0f;
+        func_801490AC(&sp10, &sp10, D_8028F95C);
+        p = &D_80298928[i];
+        sp10.x = sp10.x + p->x;
+        sp10.y = sp10.y + p->y;
+        sp10.z = sp10.z + p->z;
+        D_80269F3C[i * 2 + 1].x = (s32)sp10.x;
+        D_80269F3C[i * 2 + 1].y = (s32)sp10.y;
+        D_80269F3C[i * 2 + 1].z = (s32)sp10.z;
+        D_80269F3C[i * 2 + 1].flag = 0;
+        D_80269F3C[i * 2 + 1].u = 0x200;
+        D_80269F3C[i * 2 + 1].v = (i & 1) ? 0x200 : 0;
+        D_80269F3C[i * 2 + 1].r = 0xFF;
+        D_80269F3C[i * 2 + 1].g = 0xFF;
+        D_80269F3C[i * 2 + 1].b = 0xFF;
+        D_80269F3C[i * 2 + 1].a = 0xFF;
+    }
+    { Gfx *gp = D_80202240++;
+      gp->w0 = 0x04000000 | ((((i * 2) << 10) | (16 * (i * 2) - 1)) & 0xFFFF);
+      gp->w1 = (u32)D_80269F3C; }
+    D_80269F3C += i * 2;
+    for (i = 0; i < n; i++) {
+        { Gfx *gp = D_80202240++;
+          gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)
+                 | ((((i * 2 + 2) * 2) & 0xFF) << 8)
+                 | (((i * 2 + 1) * 2) & 0xFF)
+                 | 0xB1000000;
+          gp->w1 = ((((i * 2 + 2) * 2) & 0xFF) << 16)
+                 | ((((i * 2 + 3) * 2) & 0xFF) << 8)
+                 | (((i * 2 + 1) * 2) & 0xFF); }
+        { Gfx *gp = D_80202240++;
+          gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)
+                 | ((((i * 2 + 1) * 2) & 0xFF) << 8)
+                 | (((i * 2 + 2) * 2) & 0xFF)
+                 | 0xB1000000;
+          gp->w1 = ((((i * 2 + 2) * 2) & 0xFF) << 16)
+                 | ((((i * 2 + 1) * 2) & 0xFF) << 8)
+                 | (((i * 2 + 3) * 2) & 0xFF); }
+    }
+}
+
+/* This object's trailing .rodata alignment pad, ROM 0xA584..0xA58F (vram
+ * 0x80109584..0x8010958F, three zero words). WHY IT IS NEEDED: func_8018A050's
+ * pool is the last literal run in the object and ends at 0x80109584 (8.0f at
+ * D_80109580); the next object's .rodata starts at the 16-aligned 0x80109590.
+ * The original linker produced the gap from that object's 16-byte section
+ * alignment; splat's script has SUBALIGN(1), which discards it, so while
+ * func_8018A050 was GLOBAL_ASM the three zero words came from its migrated .s
+ * (the `.float 0` x3 after D_80109580). Now that it is C nothing emits them --
+ * measured: without this line the whole ROM above shifts down 12 bytes
+ * (every jump-table/pointer into main reads 0xC low).
+ * An `.align 4` in .rdata is CONTENT, not an attribute, so gas lays the fill
+ * into the section and it survives SUBALIGN(1) -- the same in-file mechanism
+ * as code_80180A80.c's pad after func_80181DC8 (equivalent to fixup_asm's
+ * --pad-rodata16), so the landing needs no Makefile change. WHY HERE: it must
+ * follow the last pooling function (func_8018A050 is the object's last
+ * function); the object's rodata starts at 0x801094F0, 16-aligned, so aligning
+ * the running offset to 16 is exactly aligning the address to 0x80109590. */
+asm(".rdata\n\t.align\t4\n\t.text");

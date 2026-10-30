@@ -14,8 +14,19 @@ mips-unknown-linux-gnu-nm -u $TD/y.o | awk '{print $NF}' | sort -u \
 mips-unknown-linux-gnu-nm -u $TD/y.o | awk '{print $NF}' | sort -u \
   | grep -vE '^(D_|func_|jtbl_)[0-9A-Fa-f]{8}f?$' \
   | awk '{ if ($1=="sqrtf") printf "sqrtf = 0x801C4030;\n"; else printf "%s = 0x80400000;\n", $1 }' >> $TD/syms.ld
-# .text AT the real address, so internal j/branch/%hi/%lo resolve as the ROM's
-{ echo "SECTIONS { . = 0x8016A058; .text : { *(.text) } .rodata : { *(.rodata*) } .data : { *(.data*) } .bss : { *(.bss*) *(COMMON) } }"
+# .text AT the real address, so internal j/branch/%hi/%lo resolve as the ROM's.
+# SUBALIGN(4): the assembler gives .text 2**4 alignment, and both `. = ADDR;
+# .text : {}` and `.text ADDR : {}` then round the INPUT section up to
+# 0x8016A060 -- 8 bytes past the function -- so every absolute `j` target
+# differed from the ROM by 2 words (fixed 2026-10-30: +21 exact, branch-len
+# 307 -> 286; the whole history before that date measured with this skew).
+# .rodata 0x80107B90 SUBALIGN(8): pins our pool at the ROM's pool start (the
+# "Blur" string, then the li.s/li.d literals and the jump tables in emission
+# order), so %hi/%lo of every literal and jtbl compare EXACTLY; SUBALIGN(8)
+# keeps the 2**4 input alignment from padding the start while honouring the
+# jump tables' .align 3.  With this, "pool"-class rows are no longer a
+# harness artefact -- ./w pool audits them.
+{ echo "SECTIONS { .text 0x8016A058 : SUBALIGN(4) { *(.text) } .rodata 0x80107B90 : SUBALIGN(8) { *(.rodata*) } .data : { *(.data*) } .bss : { *(.bss*) *(COMMON) } }"
   cat $TD/syms.ld; } > $TD/link.ld
 mips-unknown-linux-gnu-ld -T $TD/link.ld --no-check-sections -o $TD/y.elf $TD/y.o
 mips-unknown-linux-gnu-objcopy -O binary --only-section=.text $TD/y.elf $TD/y.bin
