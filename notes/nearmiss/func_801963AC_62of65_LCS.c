@@ -26,11 +26,41 @@
  *   - the body in a "static __inline" helper that reads the global itself,
  *     so that the second read is generated after inlining
  *
- * NOT tried, and what the next attempt should be: read the .cse dump and find
- * what ends cse's extended basic block, rather than guessing at source shape.
+ * THE .CSE DUMP HAS NOW BEEN READ (2026-10-30, -da on this very file), and
+ * it REFUTES the framing above: cse never has two loads to share, because
+ * the second load is never GENERATED. The RTL out of the front end already
+ * chains the body onto the guard's value:
+ *
+ *   insn  9  (set (reg:SI 73) (mem:SI (symbol_ref:SI ("D_8029F46C"))))
+ *   jump 11  (if_then_else (eq (reg 73) 0) (label 143) (pc))
+ *   insn 17  (set (reg:SI 75) (mem/s:SI (plus:SI (reg 73) (const 212))))
+ *
+ * -- the body's first read is a COMPONENT_REF whose base expression IS the
+ * same tree as the guard's test operand, so expand_expr emits one load and
+ * every later pass merely sees its result feeding 0xD4(+212). The four
+ * excluded spellings all fail for exactly this reason: they all keep one
+ * shared tree. cse's dumps open with "Processing block from 2 to 143" --
+ * the extended chain -- but that is downstream of a non-question: there is
+ * nothing to de-duplicate. NOTE the `note 13 ... NOTE_INSN_DELETED` sitting
+ * between jump and body in every dump -- the spot where the original's
+ * second materialisation lives.
+ *
+ * WHAT THE ROM THEREFORE IS: two genuinely separate load trees -- guard's
+ * result spilled (`sw $s0,0x20($sp)` is the ONLY thing between them), body
+ * re-reading the symbol fresh, and cse following the jump yet NOT sharing
+ * (why? the equivalence for a symbol_ref mem across a conditional branch
+ * with a plain store in between -- true_dependence, no MEM_IN_STRUCT_P on
+ * the stack slot -- the same dependence law that governs func_80186420).
+ * So the lever is a source shape where the guard's value is stored
+ * SOMEWHERE the body's re-read can alias-check against -- or simply where
+ * the guard tests a DIFFERENT expression that cse cannot tie to the body's
+ * read while both still name D_8029F46C's word. Untested candidates: guard
+ * via a volatile-free u32 lvalue cast; guard reading the same word through
+ * D_8029F468's pair (check whether an alias symbol exists at this address
+ * in the main_data chain, per the D_802996E8 pattern in hardcoded_syms).
  * The neighbouring func_801964B0 is byte-exact (43/43) with the identical
- * index expression and NO guard, and it loads its global once -- so the guard
- * is what the ROM is reacting to.
+ * index expression and NO guard, and it loads its global once -- so the
+ * guard is what the ROM is reacting to.
  *
  * Everything else in the function is confirmed correct by the segment
  * alignment, including the last statement being a ternary and not an "if":
