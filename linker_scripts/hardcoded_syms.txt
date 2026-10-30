@@ -195,3 +195,6 @@ D_8010A274 = 0x8010A274;
 /* One more, in rcsid run 43 (code_8019A990's pool): the f64 at 0x8010AC2C,
  * reached as "D_8010AC28 + 0x4".  Used by func_801A02A0. */
 D_8010AC2C = 0x8010AC2C;
+D_80106194 = 0x80106194;
+D_8010619C = 0x8010619C;
+D_801061A4 = 0x801061A4;

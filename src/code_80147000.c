@@ -64,12 +64,106 @@ typedef struct {
     /* 0x8 */ f32 z;
 } Vec3f;
 
+/* A quaternion, (x, y, z) the vector part and w the scalar part -- the
+ * spelling src/code_80155B90.c already uses for func_80148C3C /
+ * func_801488C0. func_80148C3C also reads an axis-angle through it (axis
+ * in x/y/z, angle in w). */
+typedef struct {
+    /* 0x0 */ f32 x;
+    /* 0x4 */ f32 y;
+    /* 0x8 */ f32 z;
+    /* 0xC */ f32 w;
+} Quat;
+
+/* An axis-aligned box: min corner plus extents. func_80148F10 / FA8 / 9044
+ * read pos at 0x0..0x8 and size at 0xC..0x14. */
+typedef struct {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box;
+
+/* A 4x4 float matrix as an assignable struct. The stack functions copy whole
+ * matrices with `=` (gcc's movstrsi 16-byte lw/sw loop in the ROM), which an
+ * array type cannot do; .m is the f32[4][4] the SDK's guMtxCatF takes. */
+typedef struct {
+    /* 0x00 */ f32 m[4][4];
+} Mtx4;
+
+/* THE MATRIX STACK, D_80284870 in .bss (splat's main_bss blob), one object:
+ *   0x000 stack[20]  20 x 0x40      (splat: D_80284870 .. D_802848AC+0x4C4)
+ *   0x500 top        s16 index      (splat: D_80284D70)
+ *   0x504 cur        current matrix (splat: D_80284D74)
+ * WHY ONE STRUCT: every function here reaches stack[] by arithmetic on the
+ * address of a neighbouring member -- `&top - 0x500` (func_80149750,
+ * func_801497D4, func_80149834), `&cur - 0x504` (func_80149940) -- which is
+ * cse reusing one symbol's address. Distinct globals could not be reached
+ * from each other that way. splat's several D_ labels are just the
+ * addresses the ROM's %hi/%lo pairs happen to resolve to. The 2 bytes
+ * after top are alignment padding for cur. Declared extern: storage stays
+ * in the asm .bss blob. */
+typedef struct {
+    /* 0x000 */ Mtx4 stack[20];
+    /* 0x500 */ s16 top;
+    /* 0x502 */ u8 pad502[2];
+    /* 0x504 */ Mtx4 cur;
+} MtxStack; /* 0x544 */
+
+/* The 0x74-byte sprite object of src/code_8014A5C0.c (ObjB there), as far
+ * as func_8014A460 / func_8014A50C touch it. Member names and offsets are
+ * that file's; unk3C (inside its Sprite unk28, which starts at 0x28) and
+ * unk70 (its pad70) are the two fields only this file writes, added at the
+ * same offsets. The pointer members are void * here because their pointee
+ * types (Src, Tile) are private to that file and never dereferenced here. */
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ struct ObjB *prev;
+    /* 0x08 */ void *unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ u8 pad16[2];
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8 unk20;
+    /* 0x21 */ u8 unk21;
+    /* 0x22 */ u8 unk22;
+    /* 0x23 */ u8 unk23;
+    /* 0x24 */ void *unk24;
+    /* 0x28 */ u8 pad28[0x14];
+    /* 0x3C */ s16 unk3C;
+    /* 0x3E */ u8 pad3E[0x2E];
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ s32 unk70;
+} ObjB; /* 0x74 */
+
 /* libultra/gu/sqrtf.s, vram 0x801C4030. Spelled as a call rather than as
  * __builtin_sqrt: the ROM's shape is `sqrt.s` / `c.eq.s $f0,$f0` / `bc1t` over
  * a `jal`, i.e. the hardware square root with a call to the library routine on
  * the NaN path, which is what this cc1 emits for a declared sqrtf(). Same
  * declaration src/code_80155B90.c already uses. */
 extern f32 sqrtf(f32);
+
+/* libultra/gu/sinf.c (0x801C6000) and gu/cosf.c (0x801C4040): f32 in $f12,
+ * f32 back in $f0. guMtxCatF is gu/mtxcatf.c (0x801C5580), the prototype of
+ * include/PR/gu.h with its array parameters spelled out (that header is not
+ * included here). */
+extern f32 sinf(f32);
+extern f32 cosf(f32);
+extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
+
+/* Other objects' functions. Declarations copied from the files that already
+ * call or define them: sprintf with the (void *, void *, ...) prototype the
+ * repo uses everywhere (code_801425D0.c's note explains it); the debug print
+ * pair func_80139D70 / func_80139D94 (code_8014A5C0.c, code_8014F400.c);
+ * func_80139CA0 / func_8014FCF8 / func_8014A5C0 / func_8014AB20 as
+ * code_8014A5C0.c declares and defines them. */
+extern s32 sprintf(void *buf, void *fmt, ...);
+extern void func_80139D70(s32 arg0);
+extern void func_80139D94(void *arg0);
+extern s32 func_80139CA0(char *arg0);
+extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
+extern void func_8014A5C0(ObjB *arg0);
+extern void func_8014AB20(ObjB *node);
 
 /* Data this object reads and writes. All four are defined by splat in the
  * still-asm data/bss blobs (asm/data/main_data.data.s,
@@ -104,17 +198,92 @@ extern u16 D_801DDE22;
 extern u16 D_80284DB4;
 extern u16 D_80284DB6;
 
+/* The matrix stack (see MtxStack above), and the shared debug-print buffer
+ * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. */
+extern MtxStack D_80284870;
+extern u8 D_8025D578[];
+
+/* RUN 22 .rodata this file reads but does not own (see the RODATA note at
+ * the top): every literal the matched functions use is one of these splat
+ * labels in asm/data/main_rdata2a1.rodata.s, declared extern so the link
+ * resolves them exactly where the ROM has them -- writing them as literals
+ * would make cc1 emit this object's own .rodata and shift the run. The f64
+ * ones are double because the ROM loads them as l.d register pairs and
+ * compares/adds in double (unsuffixed literals in the original source).
+ * Values from the .rodata dump:
+ *   D_801061D8 f32 40000.0             func_801473F8's divisor
+ *   D_80106324 f32 2.0                 func_80148C3C's half-angle
+ *   D_80106328 f64 3.141592654         func_8014944C
+ *   D_80106330 f64 6.283185308         func_8014944C
+ *   D_80106338 f64 -3.141592654        func_801494CC
+ *   D_80106340 f64 3.141592654         func_801494CC
+ *   D_80106348 f64 3.141592654         func_801494CC
+ *   D_80106350 f64 6.283185308         func_801494CC
+ *   D_80106358 f64 6.283185308         func_801494CC
+ *   D_80106360 f64 0.0001              func_80149688
+ *   D_80106368 f64 6.283185308         func_801496C8
+ *   D_80106370 f64 6.283185308         func_801496C8
+ *   D_80106378 f32 1.0                 func_80149750's identity diagonal
+ *   D_8010637C "MatrixStack underflow\n"  func_801498CC
+ *   D_80106394 "POP MATRIX"               func_801498CC
+ * Equal values are separate entries because each use of a literal got its
+ * own pool slot in the original object. */
+extern f32 D_801061D8;
+extern f32 D_80106324;
+extern f64 D_80106328;
+extern f64 D_80106330;
+extern f64 D_80106338;
+extern f64 D_80106340;
+extern f64 D_80106348;
+extern f64 D_80106350;
+extern f64 D_80106358;
+extern f64 D_80106360;
+extern f64 D_80106368;
+extern f64 D_80106370;
+extern f32 D_80106378;
+extern char D_8010637C[];
+extern char D_80106394[];
+
+/* func_80147114's data. D_801D41D0 is the arc-cosine table in .data
+ * (asm/data/main_data.data.s; 0xF56F = pi*20000 at its head, ~pi/2*20000 at
+ * D_801D8FF0, its middle), u16 because every read is lhu. D_80106194 /
+ * D_8010619C / D_801061A4 are the three 4-mod-8 pooled doubles splat could
+ * not label -- they need the three linker_scripts/hardcoded_syms.txt lines
+ * given in func_80147114's comment. D_80106184 is "\n%f\n", D_8010618C is
+ * "ACOS"; D_801061AC / D_801061B0 are 10000.0f / 20000.0f. */
+extern u16 D_801D41D0[];
+extern f64 D_80106194;
+extern f64 D_8010619C;
+extern f64 D_801061A4;
+extern f32 D_801061AC;
+extern f32 D_801061B0;
+extern char D_80106184[];
+extern char D_8010618C[];
+
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
+s32  func_80147000(u32 n);
 void func_8014707C(void);
+void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_801470F8(Vec3f *dst, Vec3f *src);
+f32  func_80147114(f32 x);
 void func_801473BC(void);
+f32  func_801473F8(f32 x);
+void func_801488C0(Quat *dst, Quat *a, Quat *b);
+void func_80148C3C(Quat *dst, Quat *src);
 void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);
 void func_80148D50(Vec3f *a, Vec3f *b, f32 s);
 void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+f32  func_80148DB0(Vec3f *a, Vec3f *b);
+f32  func_80148E0C(Vec3f *a, Vec3f *b);
 f32  func_80148E48(Vec3f *a, Vec3f *b);
 f32  func_80148EBC(Vec3f *a, Vec3f *b);
+s32  func_80148F10(Box *b, Vec3f *p);
+s32  func_80148FA8(Box *b, Vec3f *p, f32 extra);
+s32  func_80149044(Box *b, Vec3f *p);
+void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
+void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
 void func_801492D4(Vec3f *v);
 void func_801492FC(Vec3f *v);
 void func_80149318(Vec3f *dst, Vec3f *src);
@@ -124,6 +293,25 @@ void func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_80149398(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
 void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
 void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
+f32  func_8014944C(f32 a, f32 b);
+f32  func_801494CC(f32 a, f32 b);
+void func_80149568(Vec3f *v);
+void func_80149604(Vec3f *v);
+void func_80149688(f32 *p);
+f32  func_801496C8(f32 a);
+f32  func_80149724(f32 period, f32 offset, s32 t);
+void func_80149750(void);
+void func_801497D4(Mtx4 *m);
+void func_80149834(Mtx4 *m);
+void func_801498CC(void);
+void func_80149940(void);
+void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
+void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+
+/* Still-asm functions of this file that the C here calls. */
+void func_801489F0(Quat *dst, Quat *src);
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* The XZ-only variants below (no y component) are not truncated
  * decompilations: the ROM touches offsets 0x0 and 0x8 and not 0x4. They are
@@ -131,7 +319,65 @@ void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
  * corroborates func_80149428 from the call side -- it passes a Vec3f and then
  * reads only .x and .z from the result. */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147000.s")
+/* The game's random-number generator: step the 32-bit state D_801ED3F0 and
+ * return it modulo n (0 when n is 0). func_8014707C below re-seeds it.
+ *
+ * ROM, 31 words:
+ *   80147000 bnez  $a0,.L80147010          n == 0 ?
+ *   80147004 addiu $sp,$sp,-8              (delay slot: frame set up on both paths)
+ *   80147008 j     .L80147070              } return 0 through the shared epilogue
+ *   8014700C addu  $v0,$zero,$zero         }
+ *   80147010 lw    $v1,D_801ED3F0          state
+ *   80147018 sll   $v0,$v1,1               state << 1
+ *   8014701C xor   $v0,$v1,$v0             state ^ (state << 1), kept in $v0
+ *   80147024 sw    $v0,D_801ED3F0          stored back at once
+ *   80147028 bltz  $v0,.L80147044          the sign-bit test
+ *   8014702C lui   $v1,0x8000              (delay slot: 0x80000000 for the taken arm)
+ *   80147030 addiu $v0,$v0,1 / sw          sign clear: state++
+ *   8014703C j     .L80147054
+ *   80147044 bne   $v0,$v1,.L80147054      sign set: only exactly 0x80000000 ...
+ *   80147050 sw    $zero,D_801ED3F0        ... is wrapped to 0
+ *   80147054 lw    $v1,D_801ED3F0          state reloaded (a global, after stores)
+ *   8014705C divu  $v1,$a0 + break-7 trap  unsigned %
+ *   8014706C mfhi  $v0
+ *   80147070 addiu $sp,$sp,8 / jr / nop
+ *
+ * WHY THIS SOURCE:
+ * - THE SIGN TEST IS `!(D_801ED3F0 & 0x80000000)`, not `D_801ED3F0 >= 0`.
+ *   Both compile to a bltz on the stepped value, but they allocate it
+ *   differently. With `>= 0` (and every respelling of the step measured --
+ *   `^=`, `= x ^ (x << 1)`, `= (x << 1) ^ x`, `x * 2`, a local copy, the
+ *   if/else arms swapped, an unsigned extern with `(s32)x >= 0` or
+ *   `x < 0x80000000`) the xor result is tied to the loaded register $v1, the
+ *   `state + 1` arm is free to fill bltz's delay slot, and the function
+ *   also loses its 8-byte frame: 1/31 (length 28). Adding a dead aggregate
+ *   to force the frame back only reaches 21/31. The mask test is what makes
+ *   cc1 produce the ROM's xor-into-$v0, hoist the 0x80000000 constant into
+ *   the slot and keep the frame: 31/31 with no padding local at all.
+ * - `% n` with u32 n: the ROM divides with divu. The state stays s32 (the
+ *   repo's existing extern; func_8014707C stores it with sw either way) --
+ *   s32 % u32 promotes to unsigned, and the `== 0x80000000` compare is
+ *   against an unsigned constant. Measured: an unsigned extern with the
+ *   same mask test also gives 31/31, so the extern's type is not pinned by
+ *   this function and the established s32 is kept.
+ * - The state is read through the global after the if/else (the reload at
+ *   80147054) because each arm stored to it; no local is involved.
+ * - Callers declare it `s32 func_80147000(s16)` / `(s32)` -- the argument
+ *   is only ever tested and used as a divisor, so u32 here is the type the
+ *   divu says.
+ * Scored 31/31 FULL MATCH. */
+s32 func_80147000(u32 n) {
+    if (n == 0) {
+        return 0;
+    }
+    D_801ED3F0 ^= D_801ED3F0 << 1;
+    if (!(D_801ED3F0 & 0x80000000)) {
+        D_801ED3F0++;
+    } else if (D_801ED3F0 == 0x80000000) {
+        D_801ED3F0 = 0;
+    }
+    return D_801ED3F0 % n;
+}
 
 /* Re-seed the random-number generator (func_80147000) to its boot value.
  *
@@ -155,7 +401,30 @@ void func_8014707C(void) {
     D_801ED3F0 = 0x6151F;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147094.s")
+/* Cross product: dst = a x b, written component by component straight into
+ * dst.
+ *
+ * ROM, 25 words, three identical 8-word groups:
+ *   80147094 lwc1 a->y / lwc1 b->z / mul.s      a.y*b.z
+ *   801470A0 lwc1 b->y / lwc1 a->z / mul.s      a.z*b.y
+ *   801470AC sub.s / swc1 0x0($a0)              dst->x
+ *   801470B4 ...                                dst->y = a.z*b.x - a.x*b.z
+ *   801470D4 ...                                dst->z = a.x*b.y - a.y*b.x
+ *   801470F4 swc1 0x8($a0)                      in jr's delay slot
+ *
+ * WHY THIS SOURCE: each component is stored before the next one's loads,
+ * i.e. three independent assignments to dst. That is the aliasing-unsafe
+ * form (dst == a would corrupt y and z), and the ROM really does it: the
+ * copy-through-a-temporary spelling `Vec3f t; ...; *dst = t;` keeps t in
+ * memory (gcc 2.7 never registerises an aggregate) and costs a frame plus
+ * a word copy -- measured 7/25, length mismatch. Operand order inside each
+ * product follows the ROM's load order (a's member is the first lwc1).
+ * Scored 25/25 FULL MATCH. */
+void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b) {
+    dst->x = a->y * b->z - a->z * b->y;
+    dst->y = a->z * b->x - a->x * b->z;
+    dst->z = a->x * b->y - a->y * b->x;
+}
 
 /* XZ-plane perpendicular: dst = (src.z, 0, -src.x), i.e. src rotated a
  * quarter turn about the Y axis with the Y component cleared. Another of
@@ -188,7 +457,70 @@ void func_801470F8(Vec3f *dst, Vec3f *src) {
     dst->z = -src->x;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147114.s")
+/* acosf by table: range-check x (printing "ACOS" through the debug path
+ * when |x| > 1.000001), return 0 for exactly 1.0, otherwise the u16 entry of
+ * the 20001-entry arc-cosine table D_801D41D0 at (s32)(x * 10000) + 10000,
+ * divided by 20000. (The table runs from 0xF56F = pi*20000 at x = -1 down
+ * through 0x7AB9 ~ pi/2*20000 at the middle, D_801D8FF0 -- an acos table.)
+ *
+ * ROM, 83 words:
+ *   80147114 l.d   (D_80106190 + 4) = 1.000001        cvt.d.s $f20 = (double)x,
+ *                                                    x itself kept in $f22
+ *   80147144 la    $s0,D_801D41D0                     table base, early, in a
+ *                                                    callee-saved register
+ *   80147140 c.lt.d 1.000001,x ; bc1f
+ *   80147154 sprintf(D_8025D578, D_80106184 "\n%f\n", (double)x in $a2/$a3)
+ *   80147174 func_80139D70(that) ; func_80139D94(D_8010618C "ACOS")
+ *   8014718C l.d (D_80106198 + 4) = -1.000001 ; c.lt.d x,-1.000001 ; same print
+ *   801471E0 l.d (D_801061A0 + 4) = 1.0 ; c.eq.d ; bc1t -> mtc1 $zero (0.0f)
+ *   801471FC lwc1 D_801061AC (10000.0f) ; mul.s ; trunc.w.s ; mfc1
+ *   80147210 sll 1 ; addiu 0x4E20 ; addu $s0        t += i + 10000
+ *   8014721C lhu 0($s0) ; lwc1 D_801061B0 (20000.0f) ; cvt ; j ; div.s
+ *
+ * WHY THIS SOURCE:
+ * - `t += (s32)(x * 10000.0f) + 10000; return *t / 20000.0f;` -- the same
+ *   advanced-pointer law as func_801473F8 (the +0x4E20 is added to the
+ *   scaled index before the base, and the lhu has offset 0); `u16 *t =
+ *   D_801D41D0` is assigned at the top, which is what loads the base into
+ *   $s0 before the first test.
+ * - the three range constants are DOUBLES compared against (double)x
+ *   (cvt.d.s once into $f20/$f21, reused by all three tests and passed to
+ *   sprintf as the variadic double) -- unsuffixed literals in the original.
+ * - the two diagnostics are two separate ifs with the identical
+ *   func_80139D70(sprintf(...)) / func_80139D94(...) body (the idiom of
+ *   func_801498CC and code_8014A5C0.c's func_8014AB20).
+ * - THE THREE DOUBLES ARE 4 MOD 8 (0x80106194, 0x8010619C, 0x801061A4):
+ *   the period assembler pooled them on a 4-byte boundary, and splat
+ *   labelled only the 8-aligned neighbours, so the ROM spells them
+ *   %hi/%lo(D_80106190 + 0x4) etc. They have no symbol of their own. The
+ *   repo's convention for exactly this (notes/MAIN1F_CARVE.md, "Five 4-mod-8
+ *   doubles ... are declared in linker_scripts/hardcoded_syms.txt") is to
+ *   name them there; THIS FUNCTION NEEDS THREE NEW LINES in that file:
+ *       D_80106194 = 0x80106194;   double  1.000001 (0x3FF000010C6F7A0B)
+ *       D_8010619C = 0x8010619C;   double -1.000001 (0xBFF000010C6F7A0B)
+ *       D_801061A4 = 0x801061A4;   double  1.0
+ *   Only the resolved address reaches the ROM, so %lo(D_80106194)
+ *   assembles to the same bytes as the ROM's %lo(D_80106190 + 0x4).
+ *   10000.0f / 20000.0f / the two strings are ordinary labelled run-22
+ *   entries (externs like the rest of this file's literals).
+ * Scored 83/83 FULL MATCH. */
+f32 func_80147114(f32 x) {
+    u16 *t = D_801D41D0;
+
+    if (x > D_80106194) {
+        func_80139D70(sprintf(D_8025D578, D_80106184, x));
+        func_80139D94(D_8010618C);
+    }
+    if (x < D_8010619C) {
+        func_80139D70(sprintf(D_8025D578, D_80106184, x));
+        func_80139D94(D_8010618C);
+    }
+    if (x == D_801061A4) {
+        return 0.0f;
+    }
+    t += (s32)(x * D_801061AC) + 10000;
+    return *t / D_801061B0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147260.s")
 
@@ -234,7 +566,59 @@ void func_801473BC(void) {
     D_80284DB6 = D_801DDE20 / D_801DDE22;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801473F8.s")
+/* Table lookup: clamp x to D_80284DB6, scale it by D_80284DB4, and return
+ * the u16 entry at that index of the table body (header at D_801DDE20 is
+ * two halfwords, entries start at +4) divided by 40000.0f. func_801473BC
+ * above sets the two cells from the table's header.
+ *
+ * ROM, 26 words:
+ *   801473F8 lhu   D_80284DB6 / mtc1 / cvt.s.w   (f32)limit
+ *   80147408 c.lt.s $f0,$f12                     limit < x ?
+ *   8014740C lui/addiu $a0,&D_801DDE20           table base, hoisted above
+ *                                                the clamp into its own reg
+ *   80147414 bc1tl  -> mov.s $f12,$f0            x = limit  (likely slot)
+ *   8014741C lhu   D_80284DB4 / mtc1 / cvt.s.w
+ *   8014742C mul.s / trunc.w.s / mfc1            (s32)(x * scale)
+ *   80147438 sll   $v0,$v0,1                     *2
+ *   8014743C addiu $v0,$v0,4                     +4  (the header skip)
+ *   80147440 addu  $a0,$v0,$a0                   base += that
+ *   80147444 lhu   0x0($a0)                      entry, offset 0
+ *   80147448 lwc1  D_801061D8 (40000.0f)
+ *   80147450 mtc1 / cvt.s.w
+ *   80147458 jr ; div.s $f0,$f0,$f2              in the delay slot
+ *
+ * WHY THIS SOURCE:
+ * - `t += (s32)(x * D_80284DB4) + 2; return *t / ...;` -- the pointer is
+ *   ADVANCED and then dereferenced at offset 0. That is the only spelling
+ *   measured that keeps the +4 in the index arithmetic (addiu before the
+ *   addu) instead of folding it into the lhu's displacement:
+ *     (&D_801DDE20)[(s32)(...) + 2]           5/26 (no early base, lhu 4(at))
+ *     (&D_801DDE20)[2 + (s32)(...)]           5/26
+ *     t[(s32)(...) + 2], t a local base       17/26 (lhu 4($v0))
+ *     (t + 2)[(s32)(...)] / u8* byte forms    17/26
+ *     i = (s32)(...) + 2; return t[i];        22/26
+ *     t += (s32)(...) + 2; return *t;         26/26
+ * - `u16 *t = &D_801DDE20;` is assigned BEFORE the clamp: that is what puts
+ *   the lui/addiu of the base at 8014740C, inside the compare's shadow.
+ * - The table is addressed through D_801DDE20 (the repo's existing extern,
+ *   the header's first halfword) because the ROM's relocation is
+ *   %hi/%lo(D_801DDE20) -- there is no separate symbol at +4.
+ * - 40000.0f lives in run 22's still-unclaimed .rodata, so it is the
+ *   extern D_801061D8, not a literal (a literal would emit this object's
+ *   own .rodata and shift the run; see the RODATA note at the top).
+ * - The clamp is `if (x > limit) x = limit;` -- c.lt.s limit,x + bc1tl
+ *   into the mov. limit is a u16 promoted to int then to float (lhu,
+ *   cvt.s.w), so no cast is written.
+ * Scored 26/26 FULL MATCH. */
+f32 func_801473F8(f32 x) {
+    u16 *t = &D_801DDE20;
+
+    if (x > D_80284DB6) {
+        x = D_80284DB6;
+    }
+    t += (s32)(x * D_80284DB4) + 2;
+    return *t / D_801061D8;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147460.s")
 
@@ -248,11 +632,81 @@ void func_801473BC(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148654.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801488C0.s")
+/* Quaternion product dst = a * b (Hamilton, w the scalar part), built in a
+ * stack Quat and copied out so dst may alias a or b. src/code_80155B90.c
+ * declares it `func_801488C0(Quat *dst, Quat *a, Quat *b)`.
+ *
+ * ROM, 76 words:
+ *   801488C0 a.x*b.x, a.y*b.y, a.z*b.z, a.w*b.w ; add, add ; sub.s
+ *   80148900 swc1 0xC($sp)        t.w = a.w*b.w - (a.x*b.x + a.y*b.y + a.z*b.z)
+ *   80148904 a.w*b.x, b.w*a.x, a.y*b.z, a.z*b.y ; add, add, sub
+ *   80148940 swc1 0x0($sp)        t.x
+ *   80148944 ... 80148980 swc1 0x4($sp)   t.y
+ *   80148984 ... 801489C0 swc1 0x8($sp)   t.z
+ *   801489C4 lw x4 ; sw x4 0..0xC($a0)    *dst = t
+ *   (frame 0x10: the temporary only; leaf, no $ra save)
+ *
+ * WHY THIS SOURCE:
+ * - t.w is computed and stored FIRST (the ROM's first swc1 is to +0xC).
+ * - w = a.w*b.w - (dot): the three-term dot is parenthesised and summed
+ *   left to right, then subtracted (add.s, add.s, sub.s $f0,$f0,$f2).
+ * - each vector component is `a.w*b.c + b.w*a.c + (cross term) - (cross
+ *   term)`, summed left to right; the operand order inside every product is
+ *   the ROM's load order ($a1's member first except in the b.w*a.c term,
+ *   where b.w is loaded first).
+ * - `Quat t; ...; *dst = t;` for the stack temporary + 4-word copy, as in
+ *   func_801490AC.
+ * Scored 76/76 FULL MATCH. */
+void func_801488C0(Quat *dst, Quat *a, Quat *b) {
+    Quat t;
+
+    t.w = a->w * b->w - (a->x * b->x + a->y * b->y + a->z * b->z);
+    t.x = a->w * b->x + b->w * a->x + a->y * b->z - a->z * b->y;
+    t.y = a->w * b->y + b->w * a->y + a->z * b->x - a->x * b->z;
+    t.z = a->w * b->z + b->w * a->z + a->x * b->y - a->y * b->x;
+    *dst = t;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801489F0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148C3C.s")
+/* Axis-angle to quaternion: dst = (axis * sin(w/2), cos(w/2)), where src
+ * holds the axis in x/y/z and the angle in w. src/code_80155B90.c already
+ * declares it `func_80148C3C(Quat *dst, Quat *src)`.
+ *
+ * ROM, 35 words:
+ *   80148C3C frame 0x28; save $s0 (src), $s1 (dst), $ra, $f20/$f21
+ *   80148C58 lwc1  $f20,0xC($s0)                src->w
+ *   80148C5C lwc1  $f0,D_80106324 (2.0f)
+ *   80148C64 div.s $f20,$f20,$f0                half = w / 2  (kept in $f20)
+ *   80148C6C jal   sinf ; mov.s $f12,$f20
+ *   80148C74 mov.s $f12,$f20
+ *   80148C78 jal   cosf ; mov.s $f20,$f0         s parked in $f20 in the slot
+ *   80148C80 swc1  $f0,0xC($s1)                 dst->w = cos   (first store)
+ *   80148C84 lwc1/mul.s/swc1 x, y, z            dst->x/y/z = s * src->...
+ *   80148CA0 mul.s $f20,$f20,$f0                last product reuses $f20
+ *
+ * WHY THIS SOURCE:
+ * - `half` is a named local computed ONCE: the division appears once and
+ *   its value is re-fed to cosf from $f20. Writing src->w / 2.0f in both
+ *   calls re-divides after sinf (src->w reloaded across the call) --
+ *   measured 8/35, length mismatch.
+ * - sinf is called before cosf and its result held in `s`; dst->w is the
+ *   first store, straight from cosf's return.
+ * - Products are `s * src->x` (s first): the ROM's mul.s has $f20 as the
+ *   first source operand.
+ * - 2.0f is the extern D_80106324 (run 22 .rodata is not claimed by this
+ *   file; see the RODATA note at the top). Division by it, not a multiply
+ *   by 0.5f, because the ROM has div.s.
+ * Scored 35/35 FULL MATCH. */
+void func_80148C3C(Quat *dst, Quat *src) {
+    f32 half = src->w / D_80106324;
+    f32 s = sinf(half);
+
+    dst->w = cosf(half);
+    dst->x = s * src->x;
+    dst->y = s * src->y;
+    dst->z = s * src->z;
+}
 
 void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
     dst->x = a->x + b->x * s;
@@ -276,9 +730,48 @@ void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
     dst->z = a->z + b->z * s;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148DB0.s")
+/* XZ (ground-plane) distance between a and b: sqrtf(dx*dx + dz*dz), with
+ * the difference produced by func_80149428 (the XZ subtract below) into a
+ * stack Vec3f. src/code_80191120.c calls it with two positions.
+ *
+ * ROM, 23 words:
+ *   80148DB0 addiu $sp,-0x28 ; $v0 = a ; $a2 = b ; $a0 = &d (sp+0x10)
+ *   80148DC4 jal   func_80149428 ; $a1 = $v0       func_80149428(&d, a, b)
+ *   80148DCC lwc1  d.x (0x10) / mul.s              d.x*d.x
+ *   80148DD4 lwc1  d.z (0x18) / mul.s              d.z*d.z  (d.y never read)
+ *   80148DDC add.s $f12
+ *   80148DE0 sqrt.s / c.eq.s / bc1t / jal func_801C4030   sqrtf, NaN path
+ *   80148DFC epilogue
+ *
+ * WHY THIS SOURCE: the argument shuffle ($a0 -> $v0 -> $a1, $a1 -> $a2,
+ * $a0 = sp+0x10) is exactly func_80149428(&d, a, b). sqrtf is the repo's
+ * declared extern, which this cc1 expands to the hardware sqrt.s with the
+ * library call on the NaN path (see the sqrtf note above). d is a Vec3f
+ * because func_80149428 writes x and z through a Vec3f and the frame holds
+ * 12+ bytes at 0x10. Same shape as func_80148E48 below, minus the y term.
+ * Scored 23/23 FULL MATCH. */
+f32 func_80148DB0(Vec3f *a, Vec3f *b) {
+    Vec3f d;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148E0C.s")
+    func_80149428(&d, a, b);
+    return sqrtf(d.x * d.x + d.z * d.z);
+}
+
+/* The squared form of func_80148DB0: dx*dx + dz*dz, no square root.
+ *
+ * ROM, 15 words: the same func_80149428(&d, a, b) call setup as
+ * func_80148DB0, then lwc1 d.x / mul.s, lwc1 d.z / mul.s, add.s into $f0,
+ * with the frame pop in jr's delay slot (80148E44).
+ *
+ * WHY THIS SOURCE: identical to func_80148DB0 minus the sqrtf; the result
+ * lands in $f0 directly because it is the return value. Scored 15/15 FULL
+ * MATCH. */
+f32 func_80148E0C(Vec3f *a, Vec3f *b) {
+    Vec3f d;
+
+    func_80149428(&d, a, b);
+    return d.x * d.x + d.z * d.z;
+}
 
 f32 func_80148E48(Vec3f *a, Vec3f *b) {
     Vec3f d;
@@ -301,15 +794,164 @@ f32 func_80148EBC(Vec3f *a, Vec3f *b) {
     return d.x * d.x + d.y * d.y + d.z * d.z;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148F10.s")
+/* Is point p inside the axis-aligned box b (pos = min corner, size =
+ * extents)? Inclusive on every face.
+ *
+ * ROM, 38 words: for each of x (0x0/0xC), y (0x4/0x10), z (0x8/0x14):
+ *   lwc1 $f4,p->c ; lwc1 $f2,b->pos.c ; c.le.s $f2,$f4 ; bc1f false
+ *   lwc1 $f0,b->size.c ; add.s $f0,$f2,$f0 ; c.le.s $f4,$f0 ; bc1f false
+ * with $v0 = 0 set in the first branch's delay slot (80148F24) and the
+ * final test's bc1tl putting 1 in $v0 (80148F9C).
+ *
+ * WHY THIS SOURCE:
+ * - one `&&` chain returned as an int: cc1 turns it into the branch ladder
+ *   with the 0/1 result in $v0, exactly the ROM's shape.
+ * - each comparison is written with p's member on the LEFT
+ *   (`p->x >= b->pos.x`): that makes p's lwc1 the first of the pair. The
+ *   mirrored spelling `b->pos.x <= p->x` loads b first -- measured on the
+ *   XZ sibling func_80149044, 22/26 (the two lwc1 swapped at each axis).
+ * - pos + size is added inside the comparison (add.s $f0,$f2,$f0 reuses the
+ *   loaded pos), not precomputed.
+ * - Box is a {Vec3f pos; Vec3f size;} pair: offsets 0x0..0x14.
+ * Scored 38/38 FULL MATCH. */
+s32 func_80148F10(Box *b, Vec3f *p) {
+    return p->x >= b->pos.x && p->x <= b->pos.x + b->size.x
+        && p->y >= b->pos.y && p->y <= b->pos.y + b->size.y
+        && p->z >= b->pos.z && p->z <= b->pos.z + b->size.z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148FA8.s")
+/* func_80148F10 with the box's top raised by `extra`: the y upper bound is
+ * pos.y + size.y + extra.
+ *
+ * ROM, 39 words: the same ladder as func_80148F10 plus
+ *   80148FB4 mtc1  $a2,$f6          extra arrives in $a2 (third argument
+ *                                   after two pointers, so an int register)
+ *   80148FF8 add.s $f0,$f0,$f6      (pos.y + size.y) + extra
+ *
+ * WHY THIS SOURCE: `b->pos.y + b->size.y + extra` associates left, giving
+ * the ROM's two add.s in that order. Everything else as func_80148F10
+ * (p's member on the left of each compare). Scored 39/39 FULL MATCH. */
+s32 func_80148FA8(Box *b, Vec3f *p, f32 extra) {
+    return p->x >= b->pos.x && p->x <= b->pos.x + b->size.x
+        && p->y >= b->pos.y && p->y <= b->pos.y + b->size.y + extra
+        && p->z >= b->pos.z && p->z <= b->pos.z + b->size.z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149044.s")
+/* The XZ (ground-plane) form of func_80148F10: is p inside box b,
+ * ignoring y? src/code_8019A990.c calls it `func_80149044(Vec3 *, Vec3 *)`.
+ *
+ * ROM, 26 words: the x and z rungs of func_80148F10's ladder (offsets
+ * 0x0/0xC and 0x8/0x14), $v0 = 0 in the first slot (80149058), bc1tl
+ * -> $v0 = 1 at 801490A0.
+ *
+ * WHY THIS SOURCE: p's member on the LEFT of each compare. Measured:
+ * `b->pos.x <= p->x && ...` gives 22/26 -- the ROM loads p->x ($a1) before
+ * b->pos.x ($a0) at 80149044/48 and p->z before b->pos.z at 80149074/78,
+ * and the b-first spelling swaps both pairs. Scored 26/26 FULL MATCH. */
+s32 func_80149044(Box *b, Vec3f *p) {
+    return p->x >= b->pos.x && p->x <= b->pos.x + b->size.x
+        && p->z >= b->pos.z && p->z <= b->pos.z + b->size.z;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801490AC.s")
+/* Rotate src about the Y axis by -angle into dst (through a stack Vec3f, so
+ * dst may alias src). Callers: src/code_8014A5C0.c / code_80180A80.c declare
+ * it `func_801490AC(Vec3f *dst, Vec3f *src, f32 angle)`.
+ *
+ * ROM, 44 words:
+ *   801490AC mtc1  $a2,$f8               angle (third arg after 2 pointers)
+ *   801490CC neg.s $f20,$f8              -angle, held in callee-saved $f20
+ *   801490D4 jal   cosf ; mov.s $f12,$f20
+ *   801490DC mov.s $f12,$f20
+ *   801490E0 jal   sinf ; mov.s $f20,$f0 c parked in $f20 in the slot
+ *   801490E8 lwc1 src->y ; swc1 0x14($sp)          t.y = src->y   (FIRST)
+ *   801490F0 c*src->x + (-s)*src->z ; swc1 0x10    t.x  (neg.s $f2,$f0)
+ *   8014910C c*src->z + s*src->x   ; swc1 0x18     t.z
+ *   80149124 lw/lw/lw ; sw/sw/sw  0..8($s1)        *dst = t
+ *
+ * WHY THIS SOURCE:
+ * - `Vec3f t` + `*dst = t`: the three swc1 to sp+0x10..0x18 and the
+ *   three-word lw/sw copy are a struct assignment from a stack aggregate.
+ *   Writing dst directly loses the frame copy -- measured 21/44.
+ * - t.y is assigned FIRST: the ROM's first post-call instruction pair is
+ *   the y copy. With t.x first the scheduler keeps source order -- measured
+ *   35/44.
+ * - cosf is called before sinf, both on the same `-angle` (negated once,
+ *   kept in $f20 across the first call). `-s * src->z` is written as the
+ *   negated sine times z (neg.s $f2,$f0 then mul.s), not as a subtraction.
+ * - cosf/sinf are the SDK's gu objects at 0x801C4040/0x801C6000.
+ * Scored 44/44 FULL MATCH. */
+void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle) {
+    Vec3f t;
+    f32 c = cosf(-angle);
+    f32 s = sinf(-angle);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014915C.s")
+    t.y = src->y;
+    t.x = c * src->x + -s * src->z;
+    t.z = c * src->z + s * src->x;
+    *dst = t;
+}
+
+/* Rotate src by `angle` about coordinate axis `axis` (0 = X, 1 = Y,
+ * 2 = Z) into dst, through a stack Vec3f. The two components that change
+ * are chosen by a switch: (u, v) = (1, 2) for X, (2, 0) for Y, (0, 1) for Z,
+ * and then t[u] = c*src[u] - s*src[v], t[v] = c*src[v] + s*src[u].
+ *
+ * ROM, 94 words:
+ *   8014915C frame 0x50 ; $s5 = dst ; $s3 = src ; angle -> $f22 (mtc1 $a2)
+ *   80149170 sll/sra 24 on $a3                   axis is an s8
+ *   801491A4 beq axis,1 / slti 2 / beql axis,2 / beql axis,0
+ *                                                gcc's compare tree for the
+ *                                                switch; $s0 = u, $s1 = v
+ *                                                set in the arms' slots
+ *   801491F4 sll 24 / sra 22 ; addu src ; lwc1   src[axis] (s8 index * 4)
+ *   80149204 addiu $s2,$sp,0x10 ; swc1 t[axis]   (in cosf's delay slot)
+ *   80149214 jal cosf ; ... mul.s $f20 = c * src[u]
+ *   8014922C jal sinf ; neg.s ; mul.s src[v] ; add.s   t[u] (swc1 in the
+ *                                                next cosf's slot)
+ *   8014925C jal cosf ; mul.s src[v] ; jal sinf ; mul.s src[u] ; add.s
+ *   80149280 swc1 t[v]
+ *   80149284 lw x3 / sw x3                       *dst = t
+ *
+ * WHY THIS SOURCE:
+ * - `switch (axis)` with three cases and no default: cc1 emits the compare
+ *   tree (a 3-case switch is below its jump-table threshold, so no jtbl in
+ *   .rodata), and u/v are simply left unset on any other axis value, as in
+ *   the ROM (no default arm exists there).
+ * - u and v are s8 locals: each index use is sll 24 / sra 22, i.e.
+ *   sign-extend a byte then *4.
+ * - cosf(angle) and sinf(angle) are CALLED TWICE each, once per component,
+ *   in the order cos, sin, cos, sin -- the ROM has four jals and keeps only
+ *   angle (in $f22) across them; there is no cached sine/cosine.
+ * - `-sinf(angle) * src[v]` for the first component (neg.s on the return
+ *   value, then mul.s).
+ * - indexing a Vec3f by component number needs the (f32 *) view of src and
+ *   of the temporary; the temporary is a Vec3f so `*dst = t` is the ROM's
+ *   three-word struct copy (as in func_801490AC).
+ * Scored 94/94 FULL MATCH. */
+void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis) {
+    Vec3f t;
+    s8 u;
+    s8 v;
+
+    switch (axis) {
+        case 0:
+            u = 1;
+            v = 2;
+            break;
+        case 1:
+            u = 2;
+            v = 0;
+            break;
+        case 2:
+            u = 0;
+            v = 1;
+            break;
+    }
+    ((f32 *)&t)[axis] = ((f32 *)src)[axis];
+    ((f32 *)&t)[u] = cosf(angle) * ((f32 *)src)[u] + -sinf(angle) * ((f32 *)src)[v];
+    ((f32 *)&t)[v] = cosf(angle) * ((f32 *)src)[v] + sinf(angle) * ((f32 *)src)[u];
+    *dst = t;
+}
 
 void func_801492D4(Vec3f *v) {
     v->x = -v->x;
@@ -358,31 +1000,433 @@ void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->z = a->z - b->z;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014944C.s")
+/* Unsigned angular distance between angles a and b (radians): |a - b|
+ * folded into [0, pi]... as the ROM computes it: if |a - b| > pi the
+ * result is (b - a when a > b, else a - b) + 2pi, otherwise |a - b|.
+ * Callers in src/code_80139D70.c, code_80191120.c declare
+ * `f32 func_8014944C(f32, f32)`.
+ *
+ * ROM, 32 words:
+ *   8014944C sub.s $f4,$f12,$f14            d = a - b
+ *   80149450 mtc1  $zero,$f6
+ *   80149454 c.lt.s $f6,$f4 ; bc1t (mov.s $f0,$f4) ; neg.s $f0,$f4
+ *                                           |d| as `d > 0 ? d : -d`
+ *   80149468 l.d   D_80106328 (pi, double) ; cvt.d.s ; c.lt.d pi,|d|
+ *   80149480 bc1f  .L801494B4 ; mov.s $f0,$f4    (slot: $f0 = d, both arms)
+ *   80149488 c.lt.s $f14,$f12 ; bc1tl -> sub.s $f0,$f14,$f12   a > b ? b - a
+ *   80149498 l.d   D_80106330 (2pi) ; cvt.d.s ; add.d ; j epilogue ; cvt.s.d
+ *   801494B4 c.lt.s $f6,$f0 ; bc1fl -> neg.s $f0,$f0         |d| again
+ *
+ * WHY THIS SOURCE:
+ * - |d| is written as the ternary `d > 0.0f ? d : -d` TWICE (once in the
+ *   test, once as the fall-through return): the ROM computes it twice,
+ *   with two different shapes (bc1t over a neg.s, then bc1fl into a neg.s)
+ *   because the second copy works on the $f0 = d the delay slot set up.
+ * - `((a > b) ? b - a : d) + D_80106330`: the conditional SELECTS between
+ *   the already-computed d and a freshly computed b - a (sub.s $f0,$f14,$f12
+ *   in the likely slot), then adds 2pi. Measured: the if-statement form
+ *   `if (a > b) d = b - a; return d + 2pi;` gives 29/32 (d's register is
+ *   overwritten: sub.s lands in $f4 and the bc1f becomes a bc1fl); the
+ *   same with a separate `r = d` local also gives 32/32 -- the ternary is
+ *   kept as the shorter of the two equivalent spellings. Folding the whole
+ *   function into one `f32 r = d; if ... else ...` gives 25/32.
+ * - pi and 2pi are DOUBLE constants (l.d pairs, cvt.d.s, c.lt.d/add.d,
+ *   cvt.s.d): the original wrote unsuffixed literals. They are run-22
+ *   .rodata entries, so they are the externs D_80106328 / D_80106330 here
+ *   (see the RODATA note at the top); each use is its own pool entry in
+ *   the ROM, which is why two names hold the same 2pi elsewhere.
+ * Scored 32/32 FULL MATCH. */
+f32 func_8014944C(f32 a, f32 b) {
+    f32 d = a - b;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801494CC.s")
+    if ((d > 0.0f ? d : -d) > D_80106328) {
+        return ((a > b) ? b - a : d) + D_80106330;
+    }
+    return d > 0.0f ? d : -d;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149568.s")
+/* Signed angle difference a - b wrapped into (-pi, pi]. Callers in
+ * src/code_8014A5C0.c / code_80182090.c declare `f32 func_801494CC(f32, f32)`.
+ *
+ * ROM, 39 words:
+ *   801494CC sub.s $f4,$f12,$f14                d = a - b
+ *   801494D0 l.d D_80106338 (-pi) ; cvt.d.s $f2,$f4 ; c.lt.d -pi,d
+ *   801494E8 bc1f .L8014950C
+ *   801494F0 l.d D_80106340 (pi) ; c.le.d d,pi
+ *   80149504 bc1t .L80149560 ; mov.s $f0,$f4    in range: return d
+ *   8014950C l.d D_80106348 (pi) ; cvt.d.s ; c.lt.d pi,d
+ *   80149524 bc1tl ; sub.s $f0,$f12,$f14        d > pi: a - b RECOMPUTED
+ *   8014952C l.d D_80106350 (2pi) ; cvt.d.s $f0,$f12 ; add.d   (double)a + 2pi
+ *   80149540 j ; cvt.d.s $f2,$f14               ... - (double)b
+ *   80149548 l.d D_80106358 (2pi) ; cvt.d.s $f0,$f0             (a - b) - 2pi
+ *   80149558 sub.d ; cvt.s.d                    shared tail
+ *
+ * WHY THIS SOURCE:
+ * - The `> pi` arm returns `a - b - 2pi` with a - b written OUT again (the
+ *   ROM's second sub.s at 80149528 -- gcc 2.7's cse is local to extended
+ *   basic blocks, and this block is a join point, so the earlier d is not
+ *   reused). Measured: `return d - 2pi;` there gives 26/39.
+ * - The last arm is `a + 2pi - b`: a is widened and 2pi added BEFORE b is
+ *   subtracted, all in double (cvt.d.s $f0,$f12 / add.d / cvt.d.s $f2,$f14
+ *   / sub.d). Measured: `return d + 2pi;` -- length mismatch.
+ * - The range test is `d > -pi && d <= pi` against two separate constants;
+ *   the second `d > pi` uses yet another pool entry. Five uses, five
+ *   run-22 .rodata doubles (D_80106338..D_80106358), declared as externs
+ *   because this file does not own that .rodata (RODATA note at the top).
+ * Scored 39/39 FULL MATCH. */
+f32 func_801494CC(f32 a, f32 b) {
+    f32 d = a - b;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149604.s")
+    if (d > D_80106338 && d <= D_80106340) {
+        return d;
+    }
+    if (d > D_80106348) {
+        return a - b - D_80106358;
+    }
+    return a + D_80106350 - b;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149688.s")
+/* Normalise v in place (no-op on the zero vector).
+ *
+ * ROM, 39 words:
+ *   80149568 frame 0x18, $s0 = v
+ *   80149578 lwc1/mul.s x, y, z ; add.s ; add.s $f12     x*x + y*y + z*z
+ *   80149598 sqrt.s $f6,$f12 / c.eq.s / bc1t / jal func_801C4030 / mov.s
+ *                                                    len = sqrtf(...)
+ *   801495B8 mtc1 $zero ; c.eq.s len,0 ; bc1t out    if (len != 0)
+ *   801495CC lwc1/div.s x, y, z (all three divides first)
+ *   801495E4 swc1 x, y, z                            then all three stores
+ *
+ * WHY THIS SOURCE: three `v->c /= len` statements. Their three loads and
+ * divides are scheduled ahead of the three stores (the stores are to the
+ * same base at distinct offsets, so cc1's scheduler may lift the later
+ * loads over them); `v->x = v->x / len` spellings measure identically
+ * (checked on the XZ form func_80149604). sqrtf is the repo's extern, as
+ * in func_80148E48. Scored 39/39 FULL MATCH. */
+void func_80149568(Vec3f *v) {
+    f32 len = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801496C8.s")
+    if (len != 0.0f) {
+        v->x /= len;
+        v->y /= len;
+        v->z /= len;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149724.s")
+/* The XZ form of func_80149568: normalise (x, z) in place, y untouched.
+ *
+ * ROM, 33 words: x*x + z*z (offsets 0x0/0x8), sqrt.s + NaN-path jal
+ * (80149628..80149644), `c.eq.s len,0 ; bc1t` skip, then lwc1/div.s x,
+ * lwc1/div.s z, swc1 x, swc1 z.
+ *
+ * WHY THIS SOURCE: as func_80149568. Measured alternate: `v->x = v->x /
+ * len; v->z = v->z / len;` also 33/33 (same RTL); the compound form is kept
+ * for symmetry with the 3D one. Scored 33/33 FULL MATCH. */
+void func_80149604(Vec3f *v) {
+    f32 len = sqrtf(v->x * v->x + v->z * v->z);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149750.s")
+    if (len != 0.0f) {
+        v->x /= len;
+        v->z /= len;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801497D4.s")
+/* Snap *p to exactly 0 when |*p| < 0.0001.
+ *
+ * ROM, 16 words:
+ *   80149688 lwc1  $f0,0($a0)
+ *   8014968C mtc1  $zero,$f4
+ *   80149690 c.lt.s $f4,$f0 ; bc1fl ; neg.s $f0,$f0     |*p| = *p > 0 ? *p : -*p
+ *   801496A0 l.d   D_80106360 (0.0001, double) ; cvt.d.s
+ *   801496B0 c.lt.d $f0,$f2 ; bc1tl ; swc1 $f4,0($a0)   *p = 0.0f (stores the
+ *                                                       already-zero $f4)
+ *
+ * WHY THIS SOURCE:
+ * - |*p| is the `x > 0.0f ? x : -x` idiom (the same one func_8014944C
+ *   uses): c.lt.s 0,x + branch-likely into the neg.s. Measured: the
+ *   `if (t < 0.0f) t = -t;` spelling compiles to c.lt.s x,0 with the
+ *   opposite branch sense -- 14/16. `f32 t = *p; if (!(t > 0.0f)) t = -t;`
+ *   is equivalent and also 16/16; the ternary is kept.
+ * - 0.0001 is a double (l.d pair + cvt.d.s + c.lt.d): an unsuffixed literal
+ *   in the original, here the run-22 .rodata extern D_80106360 (RODATA note
+ *   at the top).
+ * - the stored 0.0f is the `mtc1 $zero,$f4` already made for the compare:
+ *   cse shares the one +0.0f register.
+ * Scored 16/16 FULL MATCH. */
+void func_80149688(f32 *p) {
+    if ((*p > 0.0f ? *p : -*p) < D_80106360) {
+        *p = 0.0f;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149834.s")
+/* Wrap an angle once into [0, 2pi): subtract 2pi if above it, then add 2pi
+ * if negative. Callers in src/code_80191120.c, code_8019A990.c,
+ * code_80182090.c declare `f32 func_801496C8(f32 a)`.
+ *
+ * ROM, 23 words:
+ *   801496C8 l.d   D_80106368 (2pi) ; cvt.d.s $f0,$f12 ; c.lt.d 2pi,a
+ *   801496E0 bc1f ; nop
+ *   801496E8 sub.d ; cvt.s.d $f12,$f0           a -= 2pi (in double)
+ *   801496F0 mtc1 $zero ; c.lt.s a,0
+ *   801496FC bc1fl .L8014971C ; mov.s $f0,$f12  not negative: return a
+ *   80149704 l.d   D_80106370 (2pi) ; cvt.d.s ; add.d ; cvt.s.d $f0
+ *                                               negative: return a + 2pi
+ *   8014971C jr ; nop
+ *
+ * WHY THIS SOURCE: the second step is a RETURNED conditional expression,
+ * `return (a < 0.0f) ? a + 2pi : a;` -- the result goes straight to $f0 on
+ * both arms (mov.s in the likely slot, cvt.s.d into $f0). Measured: the
+ * statement form `if (a < 0.0f) a += 2pi; return a;` writes the sum back
+ * to $f12 and moves it in jr's slot -- 19/23 -- and `if (a < 0.0f) return
+ * a + 2pi; return a;` is one word longer (24 vs 23). The first step is a
+ * plain `if (a > 2pi) a -= 2pi;` (the cvt.s.d back into $f12). The two
+ * 2pi doubles are separate pool entries (two unsuffixed literals in the
+ * original), externs D_80106368 / D_80106370 here (RODATA note at top).
+ * Scored 23/23 FULL MATCH. */
+f32 func_801496C8(f32 a) {
+    if (a > D_80106368) {
+        a -= D_80106368;
+    }
+    return (a < 0.0f) ? a + D_80106370 : a;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801498CC.s")
+/* sinf((t + offset) / period): one sample of a sine wave of the given
+ * period, at integer time t plus a float phase offset. Every caller
+ * multiplies the result by an amplitude, e.g. src/code_801425D0.c's
+ * `func_80149724(20.0f, (f32)..., D_802004E0) * 8.0f` and
+ * src/code_8014A5C0.c's `(func_80149724(2.0f, D_802004E0 / 3.0f, 0) + 1.0f)`
+ * (D_802004E0 is a frame counter there).
+ *
+ * ROM, 11 words:
+ *   80149724 mtc1    $a2,$f0
+ *   80149728 cvt.s.w $f0,$f0                (f32)t   -- t is the 3rd arg,
+ *                                           an int after two floats, so $a2
+ *   8014972C add.s   $f0,$f0,$f14           + offset (2nd arg, $f14)
+ *   80149730 addiu   $sp,$sp,-0x18 / sw $ra,0x10($sp)
+ *   80149738 jal     sinf
+ *   8014973C div.s   $f12,$f0,$f12          (delay slot) the ARGUMENT:
+ *                                           (t + offset) / period, period
+ *                                           being the 1st arg in $f12
+ *   80149740 lw $ra / addiu $sp / jr / nop  sinf's $f0 is returned as is
+ *
+ * WHY THIS SOURCE -- and what the earlier decode
+ * (notes/nearmiss/func_80149724_decode.md) got wrong: the div.s in the
+ * jal's delay slot computes sinf's ARGUMENT into $f12 (the first float
+ * argument register); it is not an operation on sinf's result. sinf
+ * (src/libultra/gu/sinf.c, f32 sinf(f32 x)) takes x in $f12 and returns in
+ * $f0, and nothing follows the call, so the function is a plain
+ * `return sinf(...)`. The candidates C1/C2/C3 recorded there all divided
+ * BY sinf(phase) -- i.e. kept a float live across the call, which is what
+ * forced the $f20/$f21 spill the ROM does not have. With the division
+ * inside the argument nothing is live across the call, so the frame is
+ * just $ra. `(t + offset)`: t is converted (cvt.s.w) and added first,
+ * int promoted to float by the usual conversions; no cast is written.
+ * The callers' extern names the parameters (phase, arg, table); they are
+ * renamed here to what the arithmetic shows. Scored 11/11 FULL MATCH. */
+f32 func_80149724(f32 period, f32 offset, s32 t) {
+    return sinf((t + offset) / period);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149940.s")
+/* Reset the matrix stack (D_80284870, see the MtxStack note above): top = 0,
+ * every entry of every slot zeroed, then slot 0 set to the identity.
+ * Called from src/code_80139D70.c.
+ *
+ * ROM, 33 words:
+ *   80149750 la    $v0,D_80284D70                &s.top  (= s + 0x500)
+ *   80149758 sh    $zero,0($v0)                  s.top = 0
+ *   8014975C $a3 = 0 ; addiu $a2,$v0,-0x500      &s.stack[0], from &s.top
+ *   80149764 ... three nested loops: i < 20 (slti 0x14), j < 4 (slti 4),
+ *            innermost k counted DOWN from 3 (bgez) storing sw $zero
+ *            from m[j][3] back to m[j][0] (addiu $v0,-4)
+ *   801497A4 lwc1  $f0,D_80106378 (1.0f)
+ *   801497AC swc1  -> D_80284870, D_80284884, D_80284898, D_802848AC
+ *                    = s.stack[0].m[0][0], [1][1], [2][2], [3][3]
+ *
+ * WHY THIS SOURCE:
+ * - `D_80284870` is ONE struct: the ROM addresses s.stack as
+ *   `&s.top - 0x500` (addiu $a2,$v0,-0x500) -- cse reusing the address it
+ *   already built for the s.top store. Separate globals for the stack and
+ *   the counter could not be reached from each other's address. The four
+ *   diagonal stores use their own lui each (constant addresses,
+ *   s+0x0/0x14/0x28/0x3C), which is why splat named all four.
+ * - The innermost loop is written ascending (k = 0..3): gcc 2.7's loop
+ *   optimiser reverses it itself (the index is used only for addressing,
+ *   check_dbra_loop), giving the ROM's count-down bgez. Writing it
+ *   descending measures the same 33/33; the ascending form is kept.
+ * - The zero is integer 0 stored to f32 elements: cc1 stores +0.0 via
+ *   sw $zero, same as 0.0f.
+ * - 1.0f is the run-22 .rodata extern D_80106378 (RODATA note at the top),
+ *   loaded once (cse across the four statements).
+ * - THE FOUR DIAGONAL STORES ARE FOUR STATEMENTS IN ASCENDING ORDER
+ *   (m[0][0], [1][1], [2][2], [3][3] -> %lo 0x4870, 0x4884, 0x4898, 0x48AC
+ *   at 801497B0..801497C8). A chained `a = b = c = d = 1.0f` assignment
+ *   evaluates right to left and stores [3][3] FIRST -- it scores "33/33"
+ *   under try_match only because that tool masks the imm16 of relocated
+ *   words, but the linked image differs in the two middle %lo halves
+ *   (0xAC/0x98 for 0x70/0x84; caught by the full make verify). The
+ *   separate statements reproduce the ROM order exactly (checked in the
+ *   object's relocation addends, not just the masked score).
+ * Scored 33/33 FULL MATCH. */
+void func_80149750(void) {
+    s32 i;
+    s32 j;
+    s32 k;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801499A0.s")
+    D_80284870.top = 0;
+    for (i = 0; i < 20; i++) {
+        for (j = 0; j < 4; j++) {
+            for (k = 0; k < 4; k++) {
+                D_80284870.stack[i].m[j][k] = 0;
+            }
+        }
+    }
+    D_80284870.stack[0].m[0][0] = D_80106378;
+    D_80284870.stack[0].m[1][1] = D_80106378;
+    D_80284870.stack[0].m[2][2] = D_80106378;
+    D_80284870.stack[0].m[3][3] = D_80106378;
+}
+
+/* Load matrix m into the current stack slot (clamping a negative top to
+ * 0 first): s.stack[s.top] = *m.
+ *
+ * ROM, 24 words:
+ *   801497D4 la    $v1,D_80284D70                &s.top
+ *   801497DC lh    $v0,0($v1)
+ *   801497E0 bltzl $v0 ; sh $zero,0($v1)         if (s.top < 0) s.top = 0
+ *   801497EC lh    $v0,0($v1)                    s.top reloaded after the store
+ *   801497F4 addiu $v1,$v1,-0x500 ; sll 6 ; addu  &s.stack[s.top]
+ *   80149800 4-word lw/sw loop, 0x40 bytes       64-byte struct assignment
+ *
+ * WHY THIS SOURCE: a struct assignment of a 0x40-byte Mtx4 is gcc 2.7's
+ * movstrsi block move, which for this size is the 16-byte lw/sw loop. The
+ * clamp is `< 0` on the s16 top (lh, bltzl). Measured: `<= -1` also 24/24.
+ * Scored 24/24 FULL MATCH. */
+void func_801497D4(Mtx4 *m) {
+    if (D_80284870.top < 0) {
+        D_80284870.top = 0;
+    }
+    D_80284870.stack[D_80284870.top] = *m;
+}
+
+/* Push: ++s.top, copy m into the new slot, then multiply it by the slot
+ * below -- stack[i] = m * stack[i-1] via guMtxCatF. src/code_801425D0.c
+ * declares it `func_80149834(f32 *m)`.
+ *
+ * ROM, 38 words:
+ *   80149838 la    $a1,D_80284D70 ; lhu $v1,0($a1)       s.top
+ *   80149850 addiu $a0,$a1,-0x500                        &s.stack
+ *   80149854 addiu $v1,1 ; $t0 = $v1 ; andi $v0,$t0,0xFF  i = (u8)(top+1)
+ *   80149860 sll 6 ; addu ; sh $v1,0($a1)                s.top = top+1
+ *   8014986C 0x40-byte lw/sw loop                        s.stack[i] = *m
+ *   80149898 andi 0xFF ; sll 6 ; la D_80284870 ; addu    &s.stack[i]
+ *   801498AC addiu -0x40 ; addu                          &s.stack[i-1]
+ *   801498B4 jal guMtxCatF ; $a2 = $a0                   (stack[i], stack[i-1],
+ *                                                         stack[i])
+ *
+ * WHY THIS SOURCE:
+ * - the slot index is a u8 local: the ROM masks the incremented top with
+ *   andi 0xFF at BOTH uses (80149858, 80149898). Measured: an s32 local
+ *   gives 22/38 (no masks); indexing through s.top directly three times
+ *   gives 15/38 (reloads).
+ * - `u8 i = ++D_80284870.top;` -- pre-increment stored back once (sh at
+ *   80149868), the value kept in $t0 for the second mask.
+ * - guMtxCatF(m, n, res) is the SDK's gu product (0x801C5580); the args
+ *   are res = m = stack[i], n = stack[i-1], the ROM's $a2 = $a0.
+ * - the second address computation uses the D_80284870 symbol directly
+ *   (la at 801498A0): cse no longer has &s.top live after the loop.
+ * Scored 38/38 FULL MATCH. */
+void func_80149834(Mtx4 *m) {
+    u8 i = ++D_80284870.top;
+
+    D_80284870.stack[i] = *m;
+    guMtxCatF(D_80284870.stack[i].m, D_80284870.stack[i - 1].m, D_80284870.stack[i].m);
+}
+
+/* Pop: --s.top, reporting "MatrixStack underflow" through the debug
+ * print path first when the stack is already empty (top == -1).
+ * src/code_801425D0.c declares it `func_801498CC(void)`.
+ *
+ * ROM, 29 words:
+ *   801498D4 la    $s0,D_80284D70 ; lh $v1,0($s0)
+ *   801498E4 li    $v0,-1 ; bne $v1,$v0,.L80149920      if (s.top == -1)
+ *   801498F0 la $a0,D_8025D578 ; la $a1,D_8010637C ; jal sprintf
+ *   80149908 jal func_80139D70 ; $a0 = $v0             func_80139D70(sprintf(...))
+ *   80149910 la $a0,D_80106394 ; jal func_80139D94     ("POP MATRIX")
+ *   80149920 lhu ; addiu -1 ; sh                       s.top--
+ *
+ * WHY THIS SOURCE:
+ * - the test is `== -1`, not `< 0`: the ROM compares against a
+ *   materialised -1 with bne. Measured: `< 0` gives 5/29 (bgez form).
+ * - func_80139D70(sprintf(buf, fmt)) feeds sprintf's return value straight
+ *   to the print routine -- exactly the idiom code_8014A5C0.c's
+ *   func_8014AB20 already uses with the same buffer D_8025D578; externs
+ *   copied from there. The two strings ("MatrixStack underflow\n",
+ *   "POP MATRIX") are run-22 .rodata, so they are externs here.
+ * Scored 29/29 FULL MATCH. */
+void func_801498CC(void) {
+    if (D_80284870.top == -1) {
+        func_80139D70(sprintf(D_8025D578, D_8010637C));
+        func_80139D94(D_80106394);
+    }
+    D_80284870.top--;
+}
+
+/* Copy the top-of-stack matrix out to the "current" matrix:
+ * s.cur = s.stack[s.top]. (D_80284D74, s.cur, is what the still-asm
+ * renderers in code_801425D0 hand on.)
+ *
+ * ROM, 24 words:
+ *   80149940 addiu $sp,$sp,-0x10                 an otherwise UNUSED frame
+ *   80149944 la    $v0,D_80284D74                &s.cur (= s + 0x504)
+ *   8014994C lh    D_80284D70                    s.top
+ *   80149958 addiu $v0,$a3,-0x504 ; sll 6 ; addu &s.stack[s.top], from &s.cur
+ *   80149968 0x40-byte lw/sw loop
+ *   80149994 addiu $sp,$sp,0x10 ; jr ; nop
+ *
+ * WHY THIS SOURCE: the struct assignment is the obvious part; the
+ * 16-byte frame nothing touches is the dead `Vec3f unused`. gcc 2.7 never
+ * registerises an aggregate, so a declared-but-unused one still reserves
+ * its stack slot (the same reason func_80148EBC allocates 0x10 it never
+ * reads back). Measured, with the copy unchanged:
+ *   no local                       22 words, no frame (length mismatch)
+ *   f32 u (scalar)                 22 words (lives in no register at all)
+ *   f32 u[2]   (8 bytes)           frame 8:    22/24
+ *   f32 u[3] / Vec3f (12 bytes)    frame 0x10: 24/24
+ *   f32 u[4]   (16 bytes)          frame 0x10: 24/24
+ *   f32 u[5]   (20 bytes)          frame 0x18: 22/24
+ * so the dead local is 9..16 bytes; Vec3f is this file's own 12-byte
+ * aggregate and the natural leftover in a maths file. The other
+ * spellings of the copy (through an Mtx4 pointer, __builtin_memcpy, a
+ * named temporary) do not make the frame either.
+ * Scored 24/24 FULL MATCH. */
+void func_80149940(void) {
+    Vec3f unused;
+
+    D_80284870.cur = D_80284870.stack[D_80284870.top];
+}
+
+/* Rotate src by quaternion q into dst: func_801489F0 (still asm) converts q
+ * into a 16-byte stack temporary, which func_801499EC (still asm) then
+ * applies to src. src/code_8011AB30.c declares it
+ * `func_801499A0(Vec3 *dst, Vec3 *src, Quat *q)` (code_80155B90.c's
+ * `(Vec3f *, Unk58 *, f32 *)` is the same call with looser types).
+ *
+ * ROM, 19 words:
+ *   801499A0 frame 0x30 ; $s0 = dst ; $s1 = src
+ *   801499B4 addiu $a0,$sp,0x10 ; jal func_801489F0 ; $a1 = $a2
+ *                                                func_801489F0(&t, q)
+ *   801499C4 $a0 = $s0 ; $a1 = $s1 ; jal func_801499EC ; addiu $a2,$sp,0x10
+ *                                                func_801499EC(dst, src, &t)
+ *
+ * WHY THIS SOURCE: the two calls and their argument registers say it all;
+ * t is a Quat (the temporary occupies sp+0x10..0x1F, and func_801489F0
+ * reads a source quaternion's w at +0xC). Scored 19/19 FULL MATCH. */
+void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q) {
+    Quat t;
+
+    func_801489F0(&t, q);
+    func_801499EC(dst, src, &t);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801499EC.s")
 
@@ -390,6 +1434,77 @@ void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014A040.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014A460.s")
+/* Initialise a sprite object (ObjB, the 0x74-byte record of
+ * src/code_8014A5C0.c): bind the named image, place it at (x, y) with depth
+ * `depth`, scales 0x400 (= 1.0), then run func_8014A5C0's setup and set the
+ * alpha byte to 0xFF and the sprite's unk3C.
+ *
+ * ROM, 43 words:
+ *   8014A460 frame 0x28 ; $s3 = 5th arg (0x38($sp)), $s4 = 6th (0x3C($sp))
+ *   8014A478 $s0 = o ; $a0 = name ; $s1 = x ; $s2 = y
+ *   8014A490 jal func_80139CA0                    handle = func_80139CA0(name)
+ *   8014A498 addiu $a0,$s0,8 ; $a1 = $v0 ; jal func_8014FCF8 ; $a2 = 0
+ *   8014A4A8 $a0 = o ; li $v0,0x400
+ *   8014A4B0 mtc1/cvt.s.w x ; swc1 0xC            o->unk0C = x
+ *   8014A4BC mtc1/cvt.s.w y
+ *   8014A4C4 sw $zero,0x70                        o->unk70 = 0
+ *   8014A4C8 sw $v0,0x1C ; sw $v0,0x18            o->unk1C = o->unk18 = 0x400
+ *   8014A4D0 swc1 0x10                            o->unk10 = y
+ *   8014A4D4 jal func_8014A5C0 ; sh $s3,0x14      o->unk14 = depth (slot)
+ *   8014A4DC sb 0xFF,0x23 ; sh $s4,0x3C
+ *
+ * WHY THIS SOURCE:
+ * - STATEMENT ORDER IS PINNED: unk70, unk1C, unk18, unk0C, unk10, unk14.
+ *   cc1's scheduler interleaves the two int->float conversions with the
+ *   integer stores, and only this source order reproduces the ROM's
+ *   interleave. Measured (c=unk0C t=unk10 z=unk70 a=unk1C b=unk18
+ *   d=unk14): czabtd 40/43, czabdt 40/43, czbatd 38/43, czatbd 38/43,
+ *   cabztd 37/43, cztbad 35/43, cztabd 34/43, ctzabd 33/43, ctdzab 33/43,
+ *   zabctd 43/43.
+ * - depth and arg5 are s32 parameters (lw from the caller's stack slots,
+ *   then sh): declaring them s16 makes cc1 read the low halves -- measured
+ *   41/43.
+ * - x and y are ints converted on store (cvt.s.w) into the f32 unk0C/unk10.
+ * - ObjB below mirrors src/code_8014A5C0.c's layout and member names; it
+ *   adds unk3C (inside that file's Sprite unk28, its +0x14) and unk70 (that
+ *   file's pad70) at the same offsets, which only this file touches.
+ * Scored 43/43 FULL MATCH. */
+void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+    func_8014FCF8(&o->unk08, func_80139CA0(name), 0);
+    o->unk70 = 0;
+    o->unk1C = 0x400;
+    o->unk18 = 0x400;
+    o->unk0C = x;
+    o->unk10 = y;
+    o->unk14 = depth;
+    func_8014A5C0(o);
+    o->unk23 = 0xFF;
+    o->unk3C = arg5;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014A50C.s")
+/* func_8014A460 followed by func_8014AB20(o), which links the object into
+ * code_8014A5C0's depth-sorted list.
+ *
+ * ROM, 45 words: identical to func_8014A460 through 8014A584, then
+ *   8014A588 $a0 = o (set up before the last two stores, which go through
+ *            $a0: sb 0xFF,0x23($a0) and, in the jal's slot, sh $s4,0x3C($a0))
+ *   8014A594 jal func_8014AB20
+ *
+ * WHY THIS SOURCE: func_8014A460's body (same pinned store order, same
+ * s32 parameters) plus the call. func_8014AB20 is __inline in
+ * code_8014A5C0.c, but that file still emits its out-of-line copy, which
+ * is what this jal reaches; here it is a plain extern call. Scored 45/45
+ * FULL MATCH. */
+void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+    func_8014FCF8(&o->unk08, func_80139CA0(name), 0);
+    o->unk70 = 0;
+    o->unk1C = 0x400;
+    o->unk18 = 0x400;
+    o->unk0C = x;
+    o->unk10 = y;
+    o->unk14 = depth;
+    func_8014A5C0(o);
+    o->unk23 = 0xFF;
+    o->unk3C = arg5;
+    func_8014AB20(o);
+}
