@@ -70,6 +70,30 @@
  *    handlers -- not the per-sprite loader; its 94-word residual needs the
  *    per-seg pass.
  *
+ * 6. FOLLOW-UP PASS (2026-10-30) closed the spelling question: EVERY
+ *    three-pointer variant (V2/V3/V4 ≡ C/D2: any assignment order, chained
+ *    `ogl = dl_start = dl` stores, init-statement removal) converges to the
+ *    SAME 694@811 -- the third pointer's effect is register PRESSURE, not
+ *    spelling, exactly the pattern that fixed 14D66C's flips. D (two-pointer +
+ *    split-wrap) stays best. The nop-count law does NOT transfer to spDraw:
+ *    truth and D both carry exactly 49 nops -- the -4 is pure content.
+ * 7. TAIL FULLY DECODED (E190-E1F0, verbatim): E190 `sw $v0,0x4($a0)` (the
+ *    second SPCMD pair's tail), E194 `lw $a0,0x30(sp)` reloads gl for the
+ *    assert; E198/9C/A0 `lui $v1,0xB800 / addiu $v0,$a0,8 / sw $v0,0x30(sp)`
+ *    = gl++ per the SPCMD(gSPEndDisplayList=0xB8000000,0) at E1A4/1A6
+ *    (sw $v1,0($a0) + sw $zero,4($a0) -- two-word SPCMD confirmed);
+ *    E1AC-E1C0 the guard (lw 0x3C / lh 0x2A / subu / sra 3 / slt / bnez);
+ *    E1C4 addiu ,0x2CB (=715, the assert line); E1D8 jal __assert with the
+ *    SECOND spill pair (sw $t8,0x50 in its delay slot, lw at the join E1E0);
+ *    E1E4/1E8 return path (lw $v1,0x30; addu $v0,$t8,$zero); and CRITICALLY
+ *    E1EC `sh $v1,0x3C($s1)` -- sp->rsp_dl_next = dl is a HALFWORD store:
+ *    the game's Sprite types rsp_dl_next as u16 (at 0x3C!), or the sw lives
+ *    elsewhere as a split write. Epilogue from E1F0 (lw $ra,0x7C).
+ *    Remaining D-gap inventory: entry-cluster -1 (truth's ey-zero `addu
+ *    $t6,zero,zero` sits at CD5F4, the slot-store sw $t8,0x3C at CD600 -- D
+ *    emits only ey, at CD5FC); iterator flip (`lw $v0,0($s5)` DE70 + `addiu
+ *    $s5,$s5,0x10` DED0 vs D's $s4-for-both); `addiu $s7,$s7,1` BEFORE the
+ *    iterator's +0x10 in truth, after D's addiu $fp.
  * Clone genealogy stands: ../libreultra src/sp/sprite.c
  * lines 392-719 IS this function's source lineage (its line 715 is the ROM's
  * assert line 0x2CB); D is that text adapted to raw SPCMD words end to end.

@@ -40,6 +40,17 @@
  * every use, while the derefed pointer re-materializes per strlen block (lw
  * 0x4E1C($s0)) and becomes the sb accumulator (addu $s0,$s0,$v0; sb *,8($s0)).
  *
+ * EXPERIMENT LOG (2026-10-30): V2 (hoist the first if's eased chain into a
+ *   declared float temp) scored WORSE (920 LCS/676 seg) and spilled mfc1 to
+ *   $s6 -- single-expression in-place form confirmed closest. V3 (one shared
+ *   `Stats *s = &D_801FAA90[D_80202218]` local feeding both derefs) scored
+ *   IDENTICAL to baseline (933/692, D6E8 rows unchanged: $at-vs-$v0 persists).
+ *   Read together with the spDraw sweep (every three-pointer spelling converged
+ *   to 694@811; the fix came from REMOVE-liveness, not re-spelling), the
+ *   surviving signal is: register-naming deltas here are register-PRESSURE
+ *   artifacts, not spelling choices -- attack the liveness structure (loop-live
+ *   temporaries), not the expression text, at the D6E8/DDE8 sites.
+ *
  * The display-list macros below are the block-local-Gfx-law form (each declares
  * its own Gfx pointer; a shared function-wide one costs a copy per emit site).
  */
