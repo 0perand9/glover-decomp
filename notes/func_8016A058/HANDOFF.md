@@ -18,6 +18,55 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-10-30c (Opus 5.5 helper, continued): 7036 -> 7204 exact (+168)
+
+    start (2566276):  7801 rows  7036 exact  309 reg  93 miss  70 extra  284 br  9 pool
+    end:              7796 rows  7204 exact  310 reg  69 miss  65 extra  143 br  5 pool
+
+THE PRE-TAIL GAP IS CLOSED: our shared tail now starts at +0x7428 like the ROM
+(all 46 `j tail` rows exact; branch-len 284 -> 143).  Every pre-tail section now
+nets REM-ADD = 0 except sec42 +3 / sec44 -1 / sec34 -2, which cancel.  ANY
+future length change before the tail must be done in cancelling pairs or the
+46 rows flip back (watch `./w rank` REM-ADD column; branch-len jumps ~+50).
+
+Steps (exact words):
+  7036 -> 7048  sec35 POINTER-ANCHOR LAW: `vl = &D_802902D8.unk058; vl->x ...`
+                with .y/.z still spelled as globals -> siblings stay absolute
+                (cse use_related_value only rewrites them as (plus anchor k) when
+                the anchor is a const-equivalent temp; dumps showed cse2 refolds
+                (plus anchor k) only when no other pseudo holds that address).
+                sec35 now 0 actionable.
+  -> 7059       sec31: same law with the .y members as anchors (pya/pyb).
+  -> 7074       sec30: py30 = &D_8029F978.unk034.y, assigned FIRST in the block.
+  -> 7089       sec34: anchors assigned INSIDE the loop (outside -> loop.c hoists
+                siblings as anchor+4 -> 7039).  x still absolute (ROM: hoisted reg).
+  -> 7089       sec27 cp27 = unk0D8 (+ a/a1 web split): length-exact, score-neutral.
+  -> 7102/7158  sec16: `if (unk02 == 0) { if (unk0DC->unk04 == 0x48) func_8017797C(); }`
+                -- gcc DOES cross-jump it into case 42's 0x33 compare (j 0x801710C4,
+                0x48 in the slot), REFUTING the old "does not tail-merge" note; written
+                as the ELSE arm (`if (unk02 != 0) {...} else {...}`) so it lands last.
+  -> 7100       D_802901D0 is a MEMBER: Gbl.unk1D0 (types.h).  As a struct member its
+                load stays after case 30's D_801FAA90[i].unk0E8 store (varying in-struct
+                store may alias an in-struct load), lands in $v1, and sec16's tail
+                cross-jumps to 0x8016D88C exactly like the ROM.  (-58 transiently: it
+                shortened sec16 and broke tail alignment.)
+  -> 7117       sec14: arms store through `pyb = yp` (copy survives only because pyb
+                is used again later in sec31 -> make_regs_eqv "lives longer" rule).
+  -> 7202       sec01 REAL BUG: the pick block scales unk058.x/.z by the SIGNED ax
+                (ROM $f22), not m; fabs only in the test:
+                `if (0.01 < ((0.0f < ax) ? ax : -ax))`.  Closed the tail gap (+85).
+  -> 7204       sec01 best -> d (one variable in the ROM: $f22).
+
+Tried/dropped this round: removing sec31's pfb (7031), sec34 anchors outside the
+loop (7039), sec35 operand swap (7028), yq copy with a fresh name (neutral),
+ax -> m / ax -> d (7202 / 7117), tail clamp ROM-nesting + inline ternary (-1/-2),
+pya/pfb/py30 instead of pyb for sec14 (7124).
+
+Remaining queue: sec42 (51 fixable, ob-loop + the 0x33 compare that should
+beq into sec17's shared jal), sec44 (42), sec31 k-block FP allocation (53 REG
+rows, all one cluster 0x8016DB34..DC40), sec34 x-anchor as a hoisted register,
+tail clamp re-test, sec33 (13).
+
 ## SESSION 2026-10-30b (Opus 5.5 helper): 6451 -> 7036 exact (+585)
 
     start (d8307c6, re-measured):  7823 rows  6451 exact  497 reg  116 miss  92 extra  307 br  360 pool

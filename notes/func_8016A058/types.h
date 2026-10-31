@@ -344,6 +344,13 @@ typedef struct Gbl {
     /* 0xDE */ u8    padDE[2];
     /* 0xE0 */ struct Ply *unkE0;
     /* 0xE4 */ f32   unkE4;     /* la + lwc1 0($reg) at 8016DF74/8016E048 */
+    /* 0xE8 */ u8    padE8[0x1D0 - 0xE8];
+    /* 0x1D0 */ s32  unk1D0;    /* was the scalar D_802901D0 (2026-10-30b): as a
+                                 * MEMBER its load keeps its place after case 30's
+                                 * D_801FAA90[i].unk0E8 store (varying in-struct
+                                 * store vs in-struct load = possible alias in
+                                 * gcc-2.7), landing in $v1 right before the test
+                                 * so case 16's tail cross-jumps to 0x8016D88C. */
 } Gbl;
 extern Gbl D_80290000;
 
