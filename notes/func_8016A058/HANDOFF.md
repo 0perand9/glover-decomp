@@ -18,6 +18,44 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-10-30d (Opus 5.5 helper, round 3): 7204 -> 7240 exact (+36)
+
+    end: 7240 exact, tail still aligned (pre-tail REM-ADD: sec42 +1, sec44 -1, rest 0)
+
+  7204 -> 7224  SEPARATE-SYMBOL LAW: inside loops the ROM reads the player coords
+                absolutely; cse relates sibling members of ONE symbol and loop.c
+                hoists anchor+offset.  Spelling them as scalar externs
+                D_8029030C/10/14 (D_8029F9AC/B0/B4 for the other actor) removes the
+                relation.  sec44 do-loop + else arm (with `ve = &D_8029F398[i]`
+                walking, ROM $s3 += 0xC -- no $fp problem any more).
+  -> 7230       sec42 ob-loop: y/z arms as separate symbols (ROM hoists the y/z
+                VALUES, f4/f6) + `D_801EAA48[D_801EAB24 * 7]` read inside the loop
+                (no c5 local; +103 together, mostly the y/z arms + tail realign).
+                NOTE: ours STILL hoists the whole &D_801EAA48[c5*7] into $s0; the
+                ROM hoists only the lh and recomputes the index at 0x80170AE4.
+  -> 7240       sec01: m merged into d (ROM keeps d / every m arm / best in $f22;
+                the 1.4 arm becomes `d = (cond) ? (f32)(...) : 1.4f`, the `m = d`
+                arm disappears), ppl from D_802902D8.unk0D8 (absolute), and
+                `d = (*ppl)->b` re-reads the cursor.  sec01 length-exact.
+
+UNDERSTOOD, NOT LANDED (needs a cancelling pair):
+  * sec34 with y/z as separate symbols and x via the struct: the window is
+    40/40 exact (x anchors hoisted into $a0/$s0 exactly as the ROM), but sec34
+    gets 2 words SHORTER -> tail misaligned (7139).  Land it together with a
+    +2-words fix elsewhere (sec42 is +1 short, sec44 -1 long).
+  * jal-merge to sec17 (0x8016D434): the gotos (sec17 label; sec31/sec42 `TAIL->
+    L8016D434`) reproduce the ROM beq shape at 0x801710C4 and the j at 0x8016DB2C,
+    but (a) gcc then picks the WRONG survivor for the jal and (b) sec16/26 stop
+    cross-jumping into case 42's compare (jump.c find_cross_jump needs >= 2
+    matching insns for jump-to-jump; `beq L; j tail` only offers 1).  A kv/kc
+    shared-variable version cross-jumps but one insn too early (lw included) and
+    with v0/v1 swapped.  All variants net -100..-130 because they unbalance the
+    tail; revisit only together with the sec31 two-mov.s and sec42 shortfalls.
+  * sec31 k-block REG cluster: scalar-symbol spelling of x/z is score-identical
+    (allocation, not addressing).
+  * sec42: whole &D_801EAA48[c5*7] still hoisted into $s0 in ours (ROM hoists
+    only the lh); 0x80170488 constant/load order; 0x801709C0 sh placement.
+
 ## SESSION 2026-10-30c (Opus 5.5 helper, continued): 7036 -> 7204 exact (+168)
 
     start (2566276):  7801 rows  7036 exact  309 reg  93 miss  70 extra  284 br  9 pool
