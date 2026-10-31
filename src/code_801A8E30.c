@@ -219,6 +219,16 @@ typedef struct Kind {
     /* 0x04 */ u8 unk04[0xBC];
 } Kind;
 
+/* The SAME 0xC0-byte per-kind record as Kind, but named off its true base
+ * D_801F0344 so the s16 count at the record's offset 0 can be read.  The f32
+ * the other functions reach through D_801F03B8 is this record at +0x74
+ * (0x801F03B8 - 0x801F0344 = 0x74).  func_801A8EF8 indexes it by
+ * Body.kind * 0xC0 (sll 1 / addu / sll 6) exactly as Kind is indexed. */
+typedef struct KindCount {
+    /* 0x00 */ s16 count;
+    /* 0x02 */ u8 pad[0xBE];
+} KindCount;
+
 /* The block whose base address func_801AAC30 keeps in one register.  Its
  * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
  * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
@@ -296,6 +306,7 @@ extern ListJ D_80299250;
 extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
+extern KindCount D_801F0344[];
 extern World D_8029F978;
 extern Stage D_802996E8[];
 extern Body *D_802900C8;
@@ -340,6 +351,10 @@ void func_8014915C(Vec3 *dst, Vec3 *src, f32 arg2, s32 arg3);
 void func_80189E78(Vec3 *arg0, Vec3 *arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6,
                    s32 arg7, f32 arg8, f32 arg9);
 f32 sqrtf(f32 x);
+void func_8014ACB4(Sub2 *arg0);
+void func_80178704(u8 *arg0);
+void func_801625F0(Body *arg0, s32 arg1);
+void func_80141720(Obj **arg0);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half
@@ -394,7 +409,51 @@ __inline void func_801A8E54(Obj *n) {
  * of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B200.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A8EF8.s")
+/* Unlinks a node from the D_8029F210 registry: the exact inverse of the inline
+ * append func_801A8E54 above, built from the same two-tally kind test.  The
+ * leading "n->prev != NULL" guard is the ROM's `lw $v0,0($a0); beqz` -- a node
+ * already unlinked has prev cleared (this function clears it at the end), so
+ * the guard skips the whole body for one.
+ *
+ * Why the byte-correct spelling:
+ *   - The kind decrements are character-for-character the same construct as
+ *     func_801A8E54's increments: cc1's simple_operand_p turns the "||" into a
+ *     non-short-circuit TRUTH_OR, so both equality tests are evaluated and the
+ *     second xori rides in the delay slot of the first arm's branch.
+ *   - D_8029F210.count-- is a struct member read-modify-write, so cc1
+ *     materialises the address once (`la $a0,%lo(D_8029F394)`) and does lw/sw
+ *     off it -- the "two or more refs to one member address" row of the
+ *     addressing table.  A bare scalar would emit lui/%hi twice.
+ *   - The loop bound D_801F0344[n->body.kind].count is re-read every iteration
+ *     (the ROM reloads n, re-reads kind, recomputes the kind*0xC0 index and
+ *     the lh each pass), which is a `for (i=0; i<...count; i++)` with the count
+ *     expression in the condition, not hoisted.
+ *   - func_80141720 takes &n, which is what forces the parameter to the stack
+ *     slot at 0x28($sp) -- the `sw $a0,0x28($sp)` in the opening beqz's delay
+ *     slot and every later `lw ...,0x28($sp)` reload.
+ *   - n->prev = NULL is the `sw $zero,0x0($v0)` reorg pulls into the final
+ *     jal's delay slot. */
+void func_801A8EF8(Obj *n) {
+    s32 i;
+
+    if (n->prev != NULL) {
+        if (n->body.kind == 0xB || n->body.kind == 0x19) {
+            D_801F19B8--;
+        } else if (n->body.kind == 0xC || n->body.kind == 0x1C) {
+            D_801F19BC--;
+        }
+        n->next->prev = n->prev;
+        n->prev->next = n->next;
+        D_8029F210.count--;
+        for (i = 0; i < D_801F0344[n->body.kind].count; i++) {
+            func_8014ACB4(&n->body.sub[i]);
+        }
+        func_80178704(n->body.unk160);
+        func_801625F0(&n->body, -1);
+        n->prev = NULL;
+        func_80141720(&n);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A9054.s")
 
