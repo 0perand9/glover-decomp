@@ -44,6 +44,61 @@ typedef struct ListS {
 
 extern ListS D_802904D0;
 
+/* --- the game "Obj" (the a0 these per-object update helpers all take) and the
+ * types hung off it.  Fields are named by hex offset; only those an already
+ * decompiled function below actually touches are spelled out, the rest is
+ * explicit padding so the offsets are self-checking. ------------------------ */
+typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
+
+/* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
+typedef struct { Vec3f pos; Vec3f size; } Box;
+
+/* A node of the collision registry rooted at the sentinel D_80299250: a
+ * circular doubly-linked list (prev at +0x00, next at +0x04, same layout as the
+ * registries in MAIN1D_CARVE.md) whose node carries a Box at +0x0C. */
+typedef struct ColNode {
+    /* 0x00 */ struct ColNode *prev;
+    /* 0x04 */ struct ColNode *next;
+    /* 0x08 */ u8 pad08[0x4];
+    /* 0x0C */ Box box;
+} ColNode;
+
+/* The per-axis "driver" hung off Obj+0x30: two f32[3] corner vectors, a frame
+ * count and a signed phase counter. */
+typedef struct Drv {
+    /* 0x00 */ f32 a[3];
+    /* 0x0C */ f32 b[3];
+    /* 0x18 */ s16 count;
+    /* 0x1A */ s16 cc;
+    /* 0x1C */ s16 unk1C;
+} Drv;
+
+typedef struct Obj {
+    /* 0x000 */ u8    pad000[0x1C];
+    /* 0x01C */ f32   unk1C;
+    /* 0x020 */ u8    pad020[0x10];
+    /* 0x030 */ Drv  *drv;
+    /* 0x034 */ u8    pad034[0x4C];
+    /* 0x080 */ Vec3f unk80;
+    /* 0x08C */ u8    pad08C[0x28];
+    /* 0x0B4 */ Vec3f unkB4;
+    /* 0x0C0 */ u8    pad0C0[0x18];
+    /* 0x0D8 */ f32   unkD8;
+    /* 0x0DC */ f32   unkDC;
+    /* 0x0E0 */ f32   unkE0;
+    /* 0x0E4 */ u8    pad0E4[0x10];
+    /* 0x0F4 */ f32   unkF4;
+    /* 0x0F8 */ u8    pad0F8[0x44];
+    /* 0x13C */ f32   vals[3];
+} Obj;
+
+extern ColNode D_80299250;    /* collision-registry sentinel */
+extern f32 D_801ED680;        /* 1.2f, in main .data */
+extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
+f32 sqrtf(f32 x);
+s32 func_80148F10(Box *b, Vec3f *p);
+extern void func_801B4078(ColNode *n, Vec3f *v, s32 c);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179810.s")
 
 /* `prev = next = &sentinel` and not the other way round: the chain evaluates
@@ -79,7 +134,67 @@ void func_80179F1C(NodeS *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179F5C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017A38C.s")
+/* Advance the per-axis driver (Obj+0x30) one tick and, when a channel lands on
+ * one of its two corner values within 0.0001, snap it there.
+ *
+ * WHY THIS SPELLING:
+ * - D_801087C0 (the 0.0001 double) is this TU's own cc1 rodata-pool constant; it
+ *   is referenced as an extern here because run 31's .rodata is not carved as
+ *   C-owned, so writing the literal would pool a duplicate and shift the ROM.
+ *   It is loop-invariant, so loop.c hoists its one load into $f6/$f7 as the ROM
+ *   does.
+ * - The |x| test is the ternary `x > 0.0f ? x : -x` (the project's ABS idiom):
+ *   with x a single-assignment local dead after the test, cc1 emits the in-place
+ *   branch-likely `c.lt.s $f8,$x ; bc1fl ; neg.s` rather than the copy form.
+ * - The interpolation step `(b[i]-a[i])/count` is written out IN BOTH the + and
+ *   - arms: the ROM recomputes the divide in each arm (cross-jumped to a shared
+ *   tail), which a single hoisted temp would not reproduce.
+ * - `arg->unk30->...` is respelled at each reference rather than cached in a
+ *   local: the `if (cc==1)` branch splits the cse extended-basic-block, so the
+ *   driver pointer is reloaded once per EBB (once for the step, once for the
+ *   snap) exactly as the ROM does.
+ * Scored 98/98 FULL MATCH. */
+void func_8017A38C(Obj *arg) {
+    s32 i;
+    s32 nsnap;
+    f32 vb;
+    f32 va;
+
+    if (arg->drv == NULL) {
+        return;
+    }
+    if (arg->drv->count == 0) {
+        return;
+    }
+    nsnap = 0;
+    if (arg->drv->cc >= 2) {
+        arg->drv->cc = arg->drv->cc - 1;
+    } else if (arg->drv->cc < -1) {
+        arg->drv->cc = arg->drv->cc + 1;
+    } else if (arg->drv->cc != 0) {
+        for (i = 0; i < 3; i++) {
+            if (arg->drv->cc == 1) {
+                arg->vals[i] += (arg->drv->b[i] - arg->drv->a[i]) / (f32)arg->drv->count;
+            } else {
+                arg->vals[i] -= (arg->drv->b[i] - arg->drv->a[i]) / (f32)arg->drv->count;
+            }
+            vb = arg->vals[i] - arg->drv->b[i];
+            if ((f64)(vb > 0.0f ? vb : -vb) <= D_801087C0) {
+                nsnap++;
+                arg->vals[i] = arg->drv->b[i];
+            } else {
+                va = arg->vals[i] - arg->drv->a[i];
+                if ((f64)(va > 0.0f ? va : -va) <= D_801087C0) {
+                    nsnap++;
+                    arg->vals[i] = arg->drv->a[i];
+                }
+            }
+        }
+    }
+    if (nsnap == 3) {
+        arg->drv->cc = -arg->drv->cc * (arg->drv->unk1C + 1);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017A514.s")
 
@@ -97,7 +212,38 @@ void func_80179F1C(NodeS *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017CF00.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D0FC.s")
+/* Walk the collision registry (D_80299250); for every node whose box contains
+ * the object's test point (func_80148F10), nudge the object out and clamp its
+ * velocity vector (Obj+0xD8..0xE0) to the maximum speed at Obj+0x1C.
+ *
+ * WHY THIS SPELLING:
+ * - D_801ED680 is 1.2f in main .data, referenced extern.
+ * - sqrtf is a cc1 builtin: the call expands to an inline `sqrt.s` plus a
+ *   NaN-path `jal sqrtf` (aliased to 0x801C4030 in hardcoded_syms.txt).
+ * - The clamp stores len into unkF4 unconditionally, then inside the clamp
+ *   divides unk1C by unkF4 three times (once reusing the live `len` register,
+ *   twice reloaded): cc1-sn0001 at -O2 does not CSE the float divide, so the
+ *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
+ *   ROM. */
+void func_8017D0FC(Obj *a0) {
+    ColNode *p;
+    f32 len;
+
+    for (p = D_80299250.prev; p != &D_80299250; p = p->prev) {
+        if (func_80148F10(&p->box, &a0->unkB4)) {
+            a0->unkDC -= D_801ED680;
+            func_801B4078(p, &a0->unk80, 0);
+            len = sqrtf(a0->unkD8 * a0->unkD8 + a0->unkDC * a0->unkDC + a0->unkE0 * a0->unkE0);
+            a0->unkF4 = len;
+            if (a0->unk1C < len) {
+                a0->unkD8 = a0->unkD8 * (a0->unk1C / a0->unkF4);
+                a0->unkDC = a0->unkDC * (a0->unk1C / a0->unkF4);
+                a0->unkE0 = a0->unkE0 * (a0->unk1C / a0->unkF4);
+                a0->unkF4 = a0->unk1C;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D21C.s")
 
