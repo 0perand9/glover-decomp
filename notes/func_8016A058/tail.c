@@ -57,7 +57,11 @@ void tail(void) {
             func_801785E0(D_8029014C, 0x114, 0x64, &D_802902D8.unk034, 0x8C);
         }
         if (D_8029F480 >= 0x29) {
-            *fp = 0x1E;
+            /* ROM writes THIS one via a freshly-materialized folded pair
+             * (`lui $at,0x802A` + `sw $v0,-0xB98($at)` at 0x8017163C/40), not
+             * through the anchor — consistent with the anchor living only in a
+             * caller-saved $t0 that the intervening call kills.  Spell it plain. */
+            D_8029F468 = 0x1E;
             D_8029F486 = 2;
             func_801785E0(D_8029014C, 0x114, 0x64, &D_802902D8.unk034, 0x8C);
         }
