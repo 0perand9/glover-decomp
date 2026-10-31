@@ -98,6 +98,8 @@
 
 #include "common.h"
 
+struct Spawn;
+
 typedef struct Vec3 {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -162,6 +164,8 @@ typedef struct World {
     /* 0x0C8 */ s32 unk0C8;
     /* 0x0CC */ Face *unk0CC;
     /* 0x0D0 */ Slot *unk0D0;
+    /* 0x0D4 */ u8 unk0D4[4];
+    /* 0x0D8 */ struct Spawn *unk0D8;
 } World;
 
 /* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
@@ -225,9 +229,22 @@ typedef struct Rec {
 } Rec;
 
 typedef struct Spawn {
-    /* 0x000 */ u8 unk000[0x18B];
+    /* 0x000 */ u8 unk000[0x70];
+    /* 0x070 */ f32 unk070;
+    /* 0x074 */ f32 unk074;
+    /* 0x078 */ u8 unk078[0x113];
     /* 0x18B */ u8 unk18B;
 } Spawn;
+
+/* D_801ED938 is an array of fixed 0x50-byte records; only the f32 at offset 0
+ * is read here (the per-mode threshold distance).  The stride is a recovery:
+ * func_801B3EF4 forms the element address as mode*0x50 via the
+ * sll2/addu/sll4 chain cc1 strength-reduces *80 into, which an array of
+ * 0x50-byte structs reproduces exactly. */
+typedef struct Rank {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ u8 unk04[0x4C];
+} Rank;
 
 typedef struct Src {
     /* 0x00 */ u8 unk00[0x1C];
@@ -269,7 +286,15 @@ extern Grid *D_8029F440[];
 extern Vec4 D_801ED3E0;
 extern Quat D_8029FA14;
 extern Rec D_80297940[];
-extern Spawn *D_8029FA50;
+/* The spawn cursor at 0x8029FA50 is World.unk0D8, NOT a bare `Spawn *` global,
+ * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
+ * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
+ * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
+ * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
+ * load and reuses it -- 35/71.  As World.unk0D8 the load carries
+ * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
+ * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
+ * func_801AEB0C's single use does not discriminate, so nothing contradicts it. */
 extern Src *D_80297900;
 extern s8 D_8029F487;
 extern s32 D_8029F5CC;
@@ -299,6 +324,9 @@ extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
 extern f32 D_8010B8B4;
 extern f32 D_8010BAA8;
+extern Rank D_801ED938[];
+extern s32 D_8029F460;
+extern f64 D_8010BAAC;
 
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
@@ -316,6 +344,8 @@ void func_8018C700(s16 arg0, s32 arg1);
 void func_801963AC(void);
 void func_801964B0(void);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
+void func_801B362C(World *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_8018D39C(s32 arg0);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
@@ -336,7 +366,7 @@ void func_801AEB0C(void *arg0) {
     }
     D_8029F56C = arg0;
     D_8029F570 = 0;
-    D_8029FA50->unk18B = 4;
+    D_8029F978.unk0D8->unk18B = 4;
     *D_8029F438 = D_80297900->unk1C;
     *D_8029F96C = D_80297900->unk20;
     *D_8029F45C = D_80297900->unk1C;
@@ -630,4 +660,42 @@ void func_801B3CA8(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3D60.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3EF4.s")
+/* Advances the spawn cursor (World.unk0D8) toward the per-mode target distance
+ * and fires two one-shot events.
+ *
+ * SPELLINGS forced by the ROM (both are this file's standing oracles):
+ *  - the cursor is World.unk0D8, not a bare `Spawn *` -- see the note at its
+ *    declaration; the member form reloads the pointer per statement (71/71), the
+ *    scalar form hoists one load (35/71).
+ *  - the mode is D_8029F46C.mode, not the bare s8 D_8029F487: the member access
+ *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F46C+0x1B)
+ *    because the two reads straddle the call, which the bare scalar does not do.
+ *  - the compare is written cursor-first (unk070 > rank+0.7); the other order
+ *    swaps the two cvt.d.s operands and the c.lt.d register pair.
+ *
+ * ARGUMENTS.  (f32 arg0, f32 arg1, f32 arg2): arg0/arg1 arrive in $f12/$f14 as
+ * the first two FP args, and arg2 -- the third FP arg -- has no FP arg register
+ * left under o32 so it comes in the GPR $a2 and is moved into $f22 with mtc1.
+ * arg1 and arg2 are live across the func_801B362C call, which is why cc1 holds
+ * them in the callee-saved $f20/$f22; arg0 is only forwarded to the call (as
+ * $a3 via mfc1) so it never needs saving.
+ *
+ * THE 0.7 IS A DOUBLE.  The first comparison is done in double precision: the
+ * ROM cvt.d.s both sides and adds the double literal 0.7 (0x3FE666666666666...,
+ * pooled at 0x8010BAAC, 4 mod 8).  Writing 0.7 as an ordinary double literal is
+ * the honest spelling; because that address is 4 mod 8 the constant is carried
+ * by the D_8010BAA8/D_8010BAB0 data pragmas and reached through the extern
+ * double D_8010BAAC rather than re-pooled, which keeps run 46 byte-identical.
+ *
+ * The second comparison is single precision (c.le.s): the per-mode threshold is
+ * compared against the cursor's own unk074 with no conversion. */
+void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
+    if ((f64) D_8029F978.unk0D8->unk070 > (f64) D_801ED938[D_8029F46C.mode].unk00 + D_8010BAAC) {
+        func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
+    }
+    D_8029F978.unk0D8->unk074 -= arg1;
+    D_8029F978.unk0D8->unk070 -= arg2;
+    if (D_8029F978.unk0D8->unk074 <= D_801ED938[D_8029F46C.mode].unk00) {
+        func_8018D39C(0xB);
+    }
+}
