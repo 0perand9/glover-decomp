@@ -18,6 +18,32 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-10-30e (main session): 7240 -> 7259 (+19), TAIL ACTIONABLE 10 -> 0
+
+    end: 7259 exact, 306 reg, 48 miss, 48 extra, 114 branch-len, 4 pool; tail 279/297 exact, 0 actionable
+  7240 -> 7251  CLAMP v5 (commit 4c9c2ec): the tail clamp's 5 missing rows closed by
+                the inverted-outer spelling `if(!(tt<0.0f)){ if(tt<128.0f){ inner } else
+                {0x80} } else {0}` with the REDUNDANT inner re-test kept.  Mechanism:
+                every clamp write lands in a branch dS and later writes overwrite; 0.0
+                hoists to its FIRST use (mtc1 $zero,$f4 at 0x801717A0) and both t<0
+                tests read $f4; the re-test survives because cse's single qty_comparison
+                slot is clobbered by the t<128 test between them.  FAILED variants: ||
+                outer (compiled as BITWISE or-fold of two cmp results, 5 rows, 7244)
+                and the flat 4-statement chain (tail skew, 7130).
+  -> 7259       fp = &D_8029F468 pointer anchor (tail:38 read + first write go through
+                *fp) + the SECOND write spelled as a PLAIN global: now structurally
+                exact — anchor materializes lui $s0/addiu -0xB98 + lw 0($s0) and the
+                post-call write folds lui $at + sw -0xB98($at) exactly like the ROM.
+                LAST 2 ACTIONABLE = pure allocation: anchor must land in caller-saved
+                $t0 (ROM) not callee-saved $s0 (ours) — candidate lever per 14B110:
+                an extra reference elsewhere re-ranks global priorities.
+  SEC42 RESULTS this session: V2 `c5 = D_801EAB24;` pre-loop + `D_801EAA48[c5*7]`
+  = 7137; V4 mask/sh pair moved ABOVE the (D_801EFD00-1)<6 test = 7132 + tail skew.
+  Both reverted; the dd8b12c shape (direct in-loop global read) stays the 7240-base.
+  NOTE the dd8b12c lesson stands: re-try failed hoists after structural fixes.
+  Rank now: sec42 47, sec31 21, sec44 19, sec33 13, sec30 4, sec14 4, sec01 3,
+  head 3, sec41 2, sec27 1, sec20 1, tail 0.
+
 ## SESSION 2026-10-30d (Opus 5.5 helper, round 3): 7204 -> 7240 exact (+36)
 
     end: 7240 exact, tail still aligned (pre-tail REM-ADD: sec42 +1, sec44 -1, rest 0)
