@@ -85,8 +85,14 @@ typedef struct Ply {                       /* *D_802900E0 */
 
 /* the nested list walked by case 42: an outer list at D_802993A0 whose nodes
  * each carry an inner list (sentinel at +8, first element at +0xC). */
-/* 0x300-stride records based at 0x80299700; case 44 indexes them as
- * (&DAT_8029970a)[i*0x300] etc, so the base and stride are what matter. */
+/* 0x300-stride records based at the TRUE array start 0x802996E8 (already in
+ * linker_scripts/hardcoded_syms.txt).  The waves that built this file anchored
+ * at 0x80299700 = 996E8 + 0x18, i.e. INSIDE record 0, and named members
+ * accordingly; the ROM's own C started at 996E8 and its anchor materializations
+ * (lui 0x802A / addiu -0x6918) plus member displacements (+0x34 for the Vec3,
+ * tools/imm rows 8016F7FC/801700C0/801700C4) prove it.  Every member here is
+ * the old name + 0x18; all addresses are byte-identical either way (996E8+0x34
+ * == 99700+0x1C for every i, stride unchanged). */
 /* the same Obj list already recovered in src/code_8011AB30.c: next at 0x00,
  * kind at 0x18, position Vec3 at 0xB4. */
 typedef struct Obj {
@@ -98,16 +104,16 @@ typedef struct Obj {
 } Obj;
 
 typedef struct Rec {
-    /* 0x000 */ u8   pad000[0x0A];
-    /* 0x00A */ s8   unk00A;
-    /* 0x00B */ u8   pad00B[0x0D];
-    /* 0x018 */ f32  unk018;
-    /* 0x01C */ Vec3 unk01C;
-    /* 0x028 */ u8   pad028[0x238];
-    /* 0x260 */ s16  unk260;
-    /* 0x262 */ u8   pad262[2];
-    /* 0x264 */ u32  unk264;
-    /* 0x268 */ u8   pad268[0x98];
+    /* 0x000 */ u8   pad000[0x22];
+    /* 0x022 */ s8   unk022;                 /* was spelled unk00A off the 99700 anchor */
+    /* 0x023 */ u8   pad023[0x0D];
+    /* 0x030 */ f32  unk030;                 /* was unk018 */
+    /* 0x034 */ Vec3 unk034;                 /* was unk01C -- the imm-row member */
+    /* 0x040 */ u8   pad040[0x238];
+    /* 0x278 */ s16  unk278;                 /* was unk260 */
+    /* 0x27A */ u8   pad27A[2];
+    /* 0x27C */ u32  unk27C;                 /* was unk264 */
+    /* 0x280 */ u8   pad280[0x80];   /* was pad268[0x98]: base moved -0x18, record still ends 0x300 */
 } Rec;                                     /* 0x300 */
 
 typedef struct INode {
@@ -401,7 +407,7 @@ extern Prop   *D_80290140[2];
 extern Vec3    D_8029F398[];
 extern f32     D_801EEC00;
 extern Obj     D_802904D4;
-extern Rec     D_80299700[];
+extern Rec     D_802996E8[];
 extern Actor  *D_8029020C;
 extern ONode   D_802993A0;
 extern ONode  *D_802993A4;
