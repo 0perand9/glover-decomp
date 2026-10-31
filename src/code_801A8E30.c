@@ -324,6 +324,8 @@ extern s32 D_801F19B8;
 extern s32 D_801F19BC;
 extern s8 D_801E7531;
 extern f32 D_801F1A78;
+extern f32 D_801F1A50;
+extern f32 D_801F1A54;
 extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
@@ -353,6 +355,10 @@ void func_80189E78(Vec3 *arg0, Vec3 *arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg
 f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
 void func_80178704(u8 *arg0);
+void func_801490AC(Vec3 *arg0, Vec3 *arg1, f32 arg2);
+void func_8014D61C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void func_801BA0E0(Vec3 *arg0, f32 arg1, f32 arg2, s32 arg3, f32 arg4, f32 arg5);
+void func_801B9974(Vec3 *arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 void func_801625F0(Body *arg0, s32 arg1);
 void func_80141720(Obj **arg0);
 
@@ -629,7 +635,56 @@ void func_801AADDC(Body *b) {
  * and they come in here, at the address they occupy in the run. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B38C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AADFC.s")
+/* Spawns a burst of six randomised effects at this body's position, then fires
+ * off a fixed sequence of follow-up effects/sounds.
+ *
+ * Pooled-constant note: every float here is written as a literal, never as an
+ * extern.  The .text match depends on it -- the SN compiler loads a literal and
+ * a named `extern const f32` into different FP registers, so naming these would
+ * desync the whole function.  fixup_asm emits them into .late_rodata, and they
+ * land at D_8010B390 (the double 10.0), D_8010B398 (4.0f), D_8010B39C (10.0f),
+ * D_8010B3A0 (25.0f) and D_8010B3A4 (0.2f) -- exactly the run addresses the old
+ * func_801AADFC.s carried.  The emission order is first-reference order, which
+ * is why the division's double 10.0 must be computed *before* the 4.0f/10.0f
+ * vector init below (see the `t` temp): referencing 10.0(double) first puts it
+ * at the front of the pool, matching the original layout [double][4.0][10.0].
+ * That same reordering is what lets the compiler rotate the loop and emit the
+ * `bnel` branch-likely back-edge the original uses. */
+void func_801AADFC(Body *b) {
+    Vec3 sp18;
+    s32 i;
+    u8 *o;
+
+    for (i = 0; i < 6; i++) {
+        /* (f32) cast forces int->single (cvt.s.w); dividing by the *double*
+         * 10.0 then promotes single->double (cvt.d.s) and the result is cut
+         * back to float (cvt.s.d) for the arg.  Writing `/ 10.0f` or dropping
+         * the (f32) cast would collapse this to a single cvt and not match. */
+        f32 t = (f32) func_80147000(0x3F) / 10.0;
+        sp18.x = 4.0f;
+        sp18.y = 10.0f;
+        sp18.z = 0.0f;
+        func_801490AC(&sp18, &sp18, t);
+        o = (u8 *) func_801B66D4(2, &b->pos, (u8 *) &sp18, 0, 0);
+        if (o != NULL) {
+            /* 0xFF and 0x64 recur every iteration past a call, so the compiler
+             * hoists them into callee-saved $s3/$s1 as loop invariants. */
+            o[0x105] = 0xFF;
+            o[0x106] = 0x64;
+            o[0x107] = 0;
+        }
+    }
+    func_8014D61C(0xFF, 0xC8, 0x32, 0xC8, -0x14);
+    func_80178134(0x6A, &b->pos, 0xFF, 0x80);
+    /* D_801F1A50/54 are float globals passed in GPRs (mfc1) because arg0 is a
+     * pointer: the O32 ABI then routes all later FP args through integer regs.
+     * The 25.0f/0.2f go on the stack; 500.0f/250.0f below are lui-built since
+     * their low 16 bits are zero. */
+    func_801BA0E0(&b->pos, D_801F1A50, D_801F1A54, *(s32 *) b->unk02C, 25.0f, 0.2f);
+    func_801B9974(&b->pos, 0xE, 500.0f, 250.0f, 1, 3);
+    func_801B66D4(0xE, &b->pos, D_801ED3C4, 0, 0);
+    func_801B66D4(0xF, &b->pos, D_801ED3C4, 0, 0);
+}
 
 s32 func_801AAFC8(Obj *o) {
     f32 len;
