@@ -57,6 +57,45 @@ typedef struct ObjK {
     /* 0x258 */ s32 unk258;
 } ObjK;
 
+/* The enemy-AI configuration slot.  D_802994CC is the game's per-slot config
+ * array, addressed as D_802994CC[D_801F0198] where D_801F0198 is the slot
+ * currently being configured.  The ROM forms the element address with
+ * sll1 / addu / sll8 -- i.e. index * (3 * 256) = index * 0x300 -- so the
+ * stride is 0x300 and NmeCfg must be exactly 0x300 bytes.  (It is the same
+ * 0x300 object as Unk300 but viewed from its +0xE4 field, which is where the
+ * array base D_802994CC points; see notes/MAIN1F_CARVE.md "Objects 5 and 7".)
+ *
+ * Three parallel instruction tables live at +0x4C / +0xC4 / +0xEC, each an
+ * array of pointers to freshly allocated instruction records, and their fill
+ * counts are three adjacent s16 at +0x166 / +0x168 / +0x16A. */
+typedef struct NmeCfg {
+    /* 0x000 */ u8    pad000[0x4C];
+    /* 0x04C */ void *normal[0x1E];
+    /* 0x0C4 */ void *conditional[0xA];
+    /* 0x0EC */ void *attack[0x1E];
+    /* 0x164 */ u8    pad164[0x2];
+    /* 0x166 */ s16   numNormal;
+    /* 0x168 */ s16   numConditional;
+    /* 0x16A */ s16   numAttack;
+    /* 0x16C */ u8    pad16C[0x300 - 0x16C];
+} NmeCfg;
+
+extern NmeCfg D_802994CC[];
+extern s32    D_801F0198;
+extern u8     D_8025D578[];
+/* "Error: too many instructions\n" -- a literal shared by all three of the
+ * NMEADD* wrappers, so it is this object's single standalone D_8010A4E8 pool
+ * entry (its own #pragma below) and must be referenced as an extern, never
+ * respelled as a C literal (that would pool one private copy per function). */
+extern u8     D_8010A4E8[];
+extern s32    sprintf(void *buf, void *fmt, ...);
+extern void   func_80139D70(s32 arg0);
+extern void   func_80139D94(s32 arg0);
+/* Parses one AI instruction out of the byte stream into *dest; the wrappers
+ * pass their own stream argument straight through (a0 is never touched in the
+ * ROM between entry and the call). */
+extern void   func_80197360(void *stream, void *dest);
+
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
@@ -80,10 +119,40 @@ typedef struct ObjK {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A4E8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801975A8.s")
+/* NMEADDNORMAL -- append one parsed instruction to the slot's "normal" table.
+ * &slot->normal[n] is formed as s0 + (n*4 + 0x4C): the ROM scales the s16
+ * count by 4 and adds the 0x4C array offset BEFORE adding the base, which is
+ * exactly the fold of &base->normal[n] (p + (i*4 + K)).  ++numNormal reads the
+ * s16 with lhu (only the low 16 bits reach the sh store), stores it back, then
+ * sign-extends the same register (sll16/sra16) for the signed >= test.  The
+ * overflow message string is this function's own pooled literal. */
+void func_801975A8(void *stream) {
+    NmeCfg *slot = &D_802994CC[D_801F0198];
+    func_80197360(stream, &slot->normal[slot->numNormal]);
+    if (++slot->numNormal >= 0x1F) {
+        func_80139D70(sprintf(D_8025D578, D_8010A4E8));
+        func_80139D94((s32)"NMEADDNORMAL");
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019764C.s")
+/* NMEADDCONDITIONAL -- identical shape, table at +0xC4, count at +0x168,
+ * capacity 0xB. */
+void func_8019764C(void *stream) {
+    NmeCfg *slot = &D_802994CC[D_801F0198];
+    func_80197360(stream, &slot->conditional[slot->numConditional]);
+    if (++slot->numConditional >= 0xB) {
+        func_80139D70(sprintf(D_8025D578, D_8010A4E8));
+        func_80139D94((s32)"NMEADDCONDITIONAL");
+    }
+}
 
+/* NMEADDATTACK -- table at +0xEC, count at +0x16A, capacity 0x1F.  Byte-exact
+ * as C (41/41) but held as asm: its pooled string "NMEADDATTACK" abuts the
+ * 8-byte-aligned .late_rodata jump table jtbl_8010A540, which belongs to the
+ * still-asm func_8019787C.  splat migrated the 4 alignment-pad bytes into this
+ * function's .rodata chunk; cc1 cannot reproduce them while func_8019787C is
+ * asm (no .align 3 is emitted ahead of the table).  Lands together with
+ * func_8019787C. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801976F0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80197794.s")
