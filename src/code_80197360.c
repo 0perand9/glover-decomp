@@ -67,9 +67,23 @@ typedef struct ObjK {
  *
  * Three parallel instruction tables live at +0x4C / +0xC4 / +0xEC, each an
  * array of pointers to freshly allocated instruction records, and their fill
- * counts are three adjacent s16 at +0x166 / +0x168 / +0x16A. */
+ * counts are three adjacent s16 at +0x166 / +0x168 / +0x16A.
+ *
+ * Head of the slot (+0x00..+0x48) is the "current instruction" scratch record
+ * that func_80197794 copies the selected program step into; it is a 0x48-byte,
+ * 4-aligned blob whose first two halfwords (unk00 = opcode, unk02 = operand)
+ * are the only members the code names.  The program-pointer table whose entries
+ * are copied in is at +0x16C, the live step index is cached at +0x170, a
+ * per-step timer/accumulator is cleared at +0x178, and the operand is mirrored
+ * to +0x196.  Everything between is still padding. */
+typedef struct Instr {
+    /* 0x00 */ s16 unk00;  /* opcode              */
+    /* 0x02 */ s16 unk02;  /* first operand       */
+    /* 0x04 */ s32 w[0x11];
+} Instr; /* 0x48, align 4 */
 typedef struct NmeCfg {
-    /* 0x000 */ u8    pad000[0x4C];
+    /* 0x000 */ Instr instr;
+    /* 0x048 */ u8    pad048[0x4C - 0x48];
     /* 0x04C */ void *normal[0x1E];
     /* 0x0C4 */ void *conditional[0xA];
     /* 0x0EC */ void *attack[0x1E];
@@ -77,8 +91,28 @@ typedef struct NmeCfg {
     /* 0x166 */ s16   numNormal;
     /* 0x168 */ s16   numConditional;
     /* 0x16A */ s16   numAttack;
-    /* 0x16C */ u8    pad16C[0x300 - 0x16C];
+    /* 0x16C */ void **unk16C;  /* program-step pointer table          */
+    /* 0x170 */ u8    unk170;   /* cached live step index              */
+    /* 0x171 */ u8    unk171;
+    /* 0x172 */ u8    pad172[0x178 - 0x172];
+    /* 0x178 */ s32   unk178;   /* per-step timer, cleared on advance  */
+    /* 0x17C */ u8    pad17C[0x196 - 0x17C];
+    /* 0x196 */ s16   unk196;   /* mirror of current instr operand     */
+    /* 0x198 */ u8    pad198[0x300 - 0x198];
 } NmeCfg;
+
+/* The whole 0x300 enemy object, addressed from its base (D_802994CC points at
+ * the +0xE4 field of this, which is where NmeCfg begins -- see above).  Only
+ * the two members func_80197794 reaches below the NmeCfg window are named: a
+ * mode/opcode halfword at +0xE4 (the same halfword as the config's
+ * instr.unk00) and a counter at +0x84 it clears when that mode is 0xD. */
+typedef struct Unk300 {
+    /* 0x000 */ u8  pad000[0x84];
+    /* 0x084 */ s32 unk084;
+    /* 0x088 */ u8  pad088[0xE4 - 0x88];
+    /* 0x0E4 */ s16 unkE4;
+    /* 0x0E6 */ u8  pad0E6[0x300 - 0xE6];
+} Unk300;
 
 extern NmeCfg D_802994CC[];
 extern s32    D_801F0198;
@@ -95,6 +129,11 @@ extern void   func_80139D94(s32 arg0);
  * pass their own stream argument straight through (a0 is never touched in the
  * ROM between entry and the call). */
 extern void   func_80197360(void *stream, void *dest);
+/* Tests one program-step pointer against the object's current state and
+ * returns zero while the step is not yet reached; func_80197794 spins over it
+ * to skip already-satisfied steps.  Takes the whole object, not the config
+ * window, because it inspects fields below +0xE4. */
+extern s32    func_80198310(Unk300 *o, void *instr);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -155,7 +194,38 @@ void func_8019764C(void *stream) {
  * func_8019787C. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801976F0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80197794.s")
+/* Select and load the enemy's current program step.  arg1 is a starting step
+ * index, arg2 a "force" flag.  When the mode halfword at +0xE4 is 0xD the
+ * per-object counter at +0x84 is reset.  Unless forced (arg2 != 0) the index
+ * walks forward over func_80198310 until it reports a step that is now live
+ * (returns nonzero), then the chosen index is cached at +0x170.  The step's
+ * 0x48-byte instruction record is copied into the config head by value: both
+ * sides are 4-aligned Instr, so cc1 emits the aligned lw/sw word-copy loop (no
+ * (src|dst)&3 runtime check and no lwl/lwr path).  The step timer at +0x178 is
+ * zeroed and the just-copied operand (instr.unk02) is mirrored to +0x196.
+ *
+ * `i` is a true s16: arg1 lands in it via the s16 widening of the parameter,
+ * and the loop counter is held as a sign-extended halfword, which is why the
+ * index feeding c->unk16C[i] is produced with sll16/sra16 rather than a bare
+ * register.  The copy is written as a struct assignment, not memcpy, so the
+ * record's alignment is carried from the Instr type and the compiler does not
+ * fall back to the byte-wise unaligned helper. */
+void func_80197794(Unk300 *o, s32 arg1, s32 arg2) {
+    NmeCfg *c = (NmeCfg *)&o->unkE4;
+    s16 i = arg1;
+    if (o->unkE4 == 0xD) {
+        o->unk084 = 0;
+    }
+    if (arg2 == 0) {
+        while (func_80198310(o, c->unk16C[i]) == 0) {
+            i++;
+        }
+    }
+    c->unk170 = i;
+    c->instr = *(Instr *)c->unk16C[i];
+    c->unk178 = 0;
+    c->unk196 = c->instr.unk02;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019787C.s")
 
