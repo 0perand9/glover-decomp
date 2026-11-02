@@ -192,9 +192,13 @@ D_8010A924 = 0x8010A924;
 D_8010A26C = 0x8010A26C;
 D_8010A274 = 0x8010A274;
 
-/* One more, in rcsid run 43 (code_8019A990's pool): the f64 at 0x8010AC2C,
- * reached as "D_8010AC28 + 0x4".  Used by func_801A02A0. */
+/* Two more, in rcsid run 43 (code_8019A990's pool): the f64 at 0x8010AC2C,
+ * reached as "D_8010AC28 + 0x4" (used by func_801A02A0), and the f64 at
+ * 0x8010A93C, reached as "D_8010A938 + 0x4" -- its 8-aligned lower neighbour
+ * A938 IS blob-labelled (the .double whose high word is A93C's low half);
+ * used by func_8019C020. */
 D_8010AC2C = 0x8010AC2C;
+D_8010A93C = 0x8010A93C;
 D_80106194 = 0x80106194;
 D_8010619C = 0x8010619C;
 D_801061A4 = 0x801061A4;

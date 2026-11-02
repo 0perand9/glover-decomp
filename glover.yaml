@@ -283,8 +283,15 @@ segments:
       # Run 41, code_80191120's. Not carved -- another agent owns that .c.
       - [0xAA50, rodata, main_rdata2c2]
       - [0xB480, .rodata, code_80197360]
-      # Run 43, code_8019A990's. Not carved -- another agent owns that .c.
+      # Run 43, code_8019A990's. Mostly verbatim (the interim-extern
+      # convention, see the .c's extern blocks) -- EXCEPT the 32-byte jump
+      # table at 0x8010B080: func_801A6170 is C now, its cc1-emitted jump
+      # table IS the C object's entire .rodata (verified: .align 3 + 8 words,
+      # nothing else), and it owns that span.  The verbatim blob is split
+      # around it: r43 = 0xB830..0xC080, r43b = 0xC0A0..0xC0E0.
       - [0xB830, rodata, main_rdata2c2r43]
+      - [0xC080, .rodata, code_8019A990]
+      - [0xC0A0, rodata, main_rdata2c2r43b]
       - [0xC0E0, .rodata, code_801A6820]
       - [0xC200, .rodata, code_801A8E30]
       - [0xC570, .rodata, code_801AE510]
