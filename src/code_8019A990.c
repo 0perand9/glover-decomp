@@ -54,7 +54,9 @@ typedef struct UnkCC {
 } UnkCC;
 
 typedef struct UnkD0 {
-    /* 0x00 */ u8  pad00[0x48];
+    /* 0x00 */ u8  pad00[0x18];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ u8  pad1C[0x2C];
     /* 0x48 */ f32 unk48;
     /* 0x4C */ u8  pad4C[0x4];
 } UnkD0;
@@ -72,6 +74,7 @@ typedef struct UnkD8 {
     /* 0x074 */ f32 unk74;
     /* 0x078 */ u8  pad078[0x110];
     /* 0x188 */ u8  unk188;
+    /* 0x189 */ u8  unk189;
 } UnkD8;
 
 typedef struct Vec3 {
@@ -109,17 +112,22 @@ typedef struct Unk300 {
     /* 0x022 */ s8  unk022;
     /* 0x023 */ u8  pad023[0x5];
     /* 0x028 */ s32 flags;
-    /* 0x02C */ u8  pad02C[0x8];
+    /* 0x02C */ u8  pad02C[0x4];
+    /* 0x030 */ f32 unk030;
     /* 0x034 */ Vec3 unk034;
     /* 0x040 */ u8  pad040[0x18];
     /* 0x058 */ f32 unk058;
     /* 0x05C */ f32 unk05C;
     /* 0x060 */ f32 unk060;
-    /* 0x064 */ u8  pad064[0x18];
+    /* 0x064 */ u8  pad064[0xC];
+    /* 0x070 */ f32 unk070;
+    /* 0x074 */ u8  pad074[0x8];
     /* 0x07C */ f32 unk07C;
-    /* 0x080 */ u8  pad080[0x8];
+    /* 0x080 */ u8  pad080[0x4];
+    /* 0x084 */ f32 unk084;
     /* 0x088 */ f32 unk088;
-    /* 0x08C */ u8  pad08C[0x20];
+    /* 0x08C */ f32 unk08C;   /* only ever written 0.0f (sw $zero); float by neighbourhood */
+    /* 0x090 */ u8  pad090[0x1C];
     /* 0x0AC */ f32 unkAC;
     /* 0x0B0 */ f32 unkB0;
     /* 0x0B4 */ f32 unkB4;
@@ -140,7 +148,9 @@ typedef struct Unk300 {
     /* 0x24A */ u8  pad24A[0xE];
     /* 0x258 */ s32 unk258;
     /* 0x25C */ s32 unk25C;
-    /* 0x260 */ u8  pad260[0x18];
+    /* 0x260 */ u8  pad260[0xC];
+    /* 0x26C */ s32 unk26C;   /* countdown/timer: ==1 branch, >=2 decrement */
+    /* 0x270 */ u8  pad270[0x8];
     /* 0x278 */ s16 unk278;
     /* 0x27A */ s16 unk27A;
     /* 0x27C */ u8  pad27C[0x14];
@@ -215,6 +225,44 @@ extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern s32  func_80147000(s16 arg0);
 extern void func_8019321C(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
+
+/* func_8019DCE4's callees and data. */
+extern f32  sqrtf(f32 x);
+extern Vec3 D_8029F9AC;
+extern Vec3 D_8029F9D0;
+/* Pool literal of this object's own rcsid run 43; interim extern like
+ * D_8010A8A0 above -- becomes a plain float literal once run 43 is carved. */
+extern f32  D_8010AA2C;
+extern void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
+extern f32  func_80148E48(Vec3 *a, Vec3 *b);
+extern void func_80193298(Unk300 *o, Vec3 *v, s32 a2, s32 a3);
+extern void func_80160228(Unk300 *o, s32 arg1);
+extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
+
+/* func_8019DEE8's callees and run-43 pool literals (all single-lwc1 -> f32). */
+extern f32  D_8010AA30, D_8010AA34, D_8010AA38, D_8010AA3C, D_8010AA40;
+extern f32  D_8010AA44, D_8010AA48, D_8010AA4C, D_8010AA50, D_8010AA54;
+extern void func_801936CC(Unk300 *o, Vec3 *v, s32 arg2, s32 arg3);
+extern void func_80178704(void *arg0);
+extern void func_80149318(Vec3 *dst, Vec3 *src);
+extern void func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
+extern void func_801B7984(Vec3 *p, f32 a);
+/* Defined lower in this file (still a GLOBAL_ASM pragma).  A prototype in scope
+ * is load-bearing: it takes two trailing f32s, so default promotions would
+ * change the call. */
+void func_801A02A0(Vec3 *p, s32 a, f32 b, f32 c);
+
+/* func_8019D294's data and run-43 pool literals.  D_8010A9D8 (2.0f) is the one
+ * reused across the two func_80147000 calls; "const" sets RTX_UNCHANGING_P so
+ * cc1 hoists the single lwc1 into callee-saved $f20 instead of reloading it --
+ * a plain extern stays memory-dependent and reloads, dropping $f20 and two
+ * instructions.  No pool is emitted either way (the bytes live in run 43). */
+extern Vec3 D_801ED3C4;
+extern s32  D_802AA708;
+extern f32  D_8010A9B4, D_8010A9B8, D_8010A9BC, D_8010A9C0, D_8010A9C4;
+extern f32  D_8010A9C8, D_8010A9CC, D_8010A9D0, D_8010A9D4;
+extern const f32 D_8010A9D8;
+extern f32  D_8010A9DC, D_8010A9E0, D_8010A9E4, D_8010A9E8;
 
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
@@ -332,7 +380,75 @@ void func_8019BF64(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019C52C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019D294.s")
+/* Reaction handler keyed on the span type unkDC->unk02, in four blocks.
+ *
+ * A real switch (cases 15, 9, 5, 0xC) whose bodies come out in source order;
+ * case 9 uses "||" short-circuit pairs, cases 15/5/0xC a single test.  Then
+ * three independent re-reads of unkDC->unk02: ==9 toggles flag bit 0x1000000;
+ * ==0xC spawns a jittered Vec3 via func_801B66D4 and sets unk070 to 0.96, else
+ * copies unkD0->unk18 into unk070; ==5 gates a func_801B9974 on a start range.
+ *
+ * FP compares are spelled field-first ("start > K") per the func_8019BF64
+ * idiom.  The run-43 pool constants are externs (see the block above), which
+ * reproduces the ROM's lwc1-from-pool loads without cc1 emitting a duplicate
+ * pool; 2.0f (D_8010A9D8) is extern const so it hoists into $f20 and is reused
+ * across both func_80147000 calls, matching the ROM's single load. */
+void func_8019D294(Unk300 *o) {
+    Vec3 sp18;
+
+    switch (o->unkDC->unk02) {
+    case 15:
+        if (func_801A2944(D_8010A9B4, o)) {
+            func_80178134(0x2E, &o->unk034, 0xA, 0x80);
+        } else if (func_801A2944(D_8010A9B8, o)) {
+            func_80178134(0x2F, &o->unk034, 0xA, 0x80);
+        }
+        break;
+    case 9:
+        if (func_801A2944(D_8010A9BC, o) || func_801A2944(D_8010A9C0, o)) {
+            func_80178134(0x2E, &o->unk034, 0xA, 0x80);
+        } else if (func_801A2944(D_8010A9C4, o) || func_801A2944(D_8010A9C8, o)) {
+            func_80178134(0x2F, &o->unk034, 0xA, 0x80);
+        }
+        break;
+    case 5:
+        if (func_801A2944(D_8010A9CC, o)) {
+            func_80178134(0x2C, &o->unk034, 0xFF, 0x80);
+        }
+        break;
+    case 0xC:
+        if (func_801A2944(D_8010A9D0, o)) {
+            func_80178134(0x2D, &o->unk034, 0x64, 0x80);
+        }
+        break;
+    }
+
+    if (o->unkDC->unk02 == 9) {
+        o->flags |= 0x1000000;
+    } else {
+        o->flags &= ~0x1000000;
+    }
+
+    if (o->unkDC->unk02 == 0xC) {
+        if (o->unkDC->start > D_8010A9D4) {
+            sp18.x = o->unk034.x + (f32)func_80147000(5) - D_8010A9D8;
+            sp18.y = o->unk034.y - o->unk030 + D_8010A9DC;
+            sp18.z = o->unk034.z + (f32)func_80147000(5) - D_8010A9D8;
+            func_801B66D4(0, &sp18, &D_801ED3C4, 0, 0);
+        }
+        o->unk070 = D_8010A9E0;
+    } else {
+        o->unk070 = o->unkD0->unk18;
+    }
+
+    if (o->unkDC->unk02 == 5) {
+        if (o->unkDC->start > D_8010A9E4 && o->unkDC->start < D_8010A9E8) {
+            if (D_802AA708 == 0) {
+                func_801B9974(&o->unk034, 0x32, 700.0f, 350.0f, 1, 2);
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019D58C.s")
 
@@ -372,9 +488,150 @@ void func_8019DB7C(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019DCE4.s")
+/* Per-frame update for a burrowing/charge behaviour.  Four independent blocks:
+ *
+ * 1. The unk26C timer.  "unk26C == 1 && unk278 == 0" then an else-if "unk26C
+ *    >= 2" decrement: cc1 keeps $v1 (the loaded timer) live and hoists the
+ *    else's "< 2" slti into both branch delay slots, which is why the ROM
+ *    shows "slti $v0,$v1,0x2" twice with no separate reload.  "o->unk26C =
+ *    0x14;" is a statement before the func_80148D0C call -- reorg drops its
+ *    "sw $v0" (v0 still holding 0x14) into the jal's delay slot.
+ * 2. The acquire block: a distance test func_80148E48(&pos,&target) <= K, with
+ *    the result-first operand order the ROM's "c.le.s $f0,$f2" demands.
+ * 3. The unkDC->unk02 == 0xC facing block: subtract the global target Vec3
+ *    D_8029030C component-wise into a scratch Vec3, then two atan2/asin-style
+ *    angle computations.  The sqrt.s + NaN-path "jal func_801C4030" is cc1's
+ *    own inline expansion of the declared sqrtf(); func_801C4030 is sqrtf's
+ *    address, aliased in hardcoded_syms.txt, and is NOT a source-level call.
+ * 4. The unkDC->unk02 == 3 && unk25C == 1 block.
+ *
+ * (Vec3 *)&o->unk058 is this object's own three scalar f32s 0x58/0x5C/0x60
+ * (used as scalars in sibling func_8019B658) handed to func_80148D0C as a
+ * Vec3*. */
+void func_8019DCE4(Unk300 *o) {
+    Vec3 sp10;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019DEE8.s")
+    if (o->unk26C == 1 && o->unk278 == 0) {
+        if (o->flags & 0x4000000) {
+            o->unk26C = 0x14;
+            func_80148D0C(&D_8029F9D0, (Vec3 *)&o->unk058, 3.0f);
+        }
+        if (o->unk248 == 0) {
+            o->unk248 = 0x64;
+            o->unk26C = 0;
+        }
+        func_80193298(o, &D_8029F9AC, 0, 0x2001);
+    } else if (o->unk26C >= 2) {
+        o->unk26C = o->unk26C - 1;
+    }
+
+    if (o->unk258 == 0 && o->unk248 == 0) {
+        if (func_80148E48(&o->unk034, &D_8029F9AC) <= D_8010AA2C) {
+            o->unk248 = 0x96;
+            o->unk26C = 1;
+        }
+    }
+
+    if (o->unkDC->unk02 == 0xC) {
+        sp10.x = o->unk034.x - D_8029030C.x;
+        sp10.y = o->unk034.y - D_8029030C.y;
+        sp10.z = o->unk034.z - D_8029030C.z;
+        o->unk088 = func_801496C8(func_80147460(sp10.x, sp10.z));
+        o->unk084 = func_801496C8(func_80147460(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
+        o->unk08C = 0.0f;
+        func_80160228(o, 1);
+        func_80160228(o, 0);
+    }
+
+    if (o->unkDC->unk02 == 3 && o->unk25C == 1) {
+        func_80178134(0x66, &o->unk034, 0x64, 0x80);
+        func_801A9054(o, 0xA, 0);
+        o->unk084 = 0.0f;
+    }
+}
+
+/* Larger reaction handler, four independent "if (unkDC->unk02 == K)" blocks
+ * (K = 11, 5, 9, 10) each re-loading unkDC->unk02 -- NOT a switch -- plus a
+ * final unkE4 == 0x17 block.
+ *
+ * unk2C8 is read in place through the existing u8[0x38] buffer: word 0
+ * (*(s32*)o->unk2C8) is the active-effect handle, word 1 a countdown
+ * decremented by 5 until <= 0, then func_80178704 stops it.  Kept as the array
+ * so sibling func_8019B7AC's "func_801785E0(o->unk2C8, ...)" (array decay) is
+ * undisturbed.
+ *
+ * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
+ * both (writing x,y,z scores 177/216).  The run-43 pool floats D_8010AA30..54
+ * are externs (single lwc1 each, no reuse, so no "const" needed).  flags
+ * gets |= 0x80080000 in the unkE4 branch, &= ~0x80000 in its else.  The shared
+ * literal 2 (unk25C == 2 and func_801B9974's last arg) stays in one register. */
+void func_8019DEE8(Unk300 *o) {
+    Vec3 sp18;
+    Vec3 sp28;
+
+    if (o->unkDC->unk02 == 11) {
+        func_801936CC(o, &D_8029030C, 0, 1);
+    }
+    if (o->unkDC->unk02 == 5) {
+        if (*(s32 *)o->unk2C8 == 0) {
+            func_801785E0(o->unk2C8, 0x26, 0x64, &o->unk034, 0x80);
+        }
+        if (func_801A2944(D_8010AA30, o)) {
+            func_80178134(0x28, &o->unk034, 0x32, 0x80);
+        } else if (func_801A2944(D_8010AA34, o)) {
+            func_80178134(0x28, &o->unk034, 0x32, 0x80);
+        } else if (func_801A2944(D_8010AA38, o)) {
+            func_80178134(0x29, &o->unk034, 0x32, 0x80);
+        } else if (func_801A2944(D_8010AA3C, o)) {
+            func_80178134(0x29, &o->unk034, 0x32, 0x80);
+        }
+    } else {
+        if (*(s32 *)o->unk2C8 != 0) {
+            *(s32 *)(o->unk2C8 + 4) -= 5;
+            if (*(s32 *)(o->unk2C8 + 4) <= 0) {
+                func_80178704(o->unk2C8);
+            }
+        }
+    }
+    if (o->unkDC->unk02 == 9) {
+        if (func_801A2944(D_8010AA40, o)) {
+            func_80178134(0x28, &o->unk034, 0x64, 0x80);
+        } else if (func_801A2944(D_8010AA44, o)) {
+            func_80178134(0x29, &o->unk034, 0x64, 0x80);
+        }
+    }
+    if (o->unkDC->unk02 == 10) {
+        if (func_801A2944(D_8010AA48, o)) {
+            func_80178134(0x27, &o->unk034, 0x64, 0x80);
+        } else if (func_801A2944(D_8010AA4C, o)) {
+            func_80178134(0x27, &o->unk034, 0x64, 0x80);
+        }
+        if (D_802004E0 & 1) {
+            func_80149318(&sp18, &o->unk034);
+            sp18.x = sp18.x + (func_80147000(11) - 5);
+            sp18.z = sp18.z + (func_80147000(11) - 5);
+            sp18.y = o->unk034.y + D_8010AA50;
+            sp28.x = func_80147000(5) - 2;
+            sp28.z = func_80147000(5) - 2;
+            sp28.y = D_8010AA54;
+            func_801B66D4(0x12, &sp18, &sp28, 0, 0);
+        }
+    }
+    if (o->unkE4 == 0x17) {
+        if (o->unk25C == 2) {
+            func_80178134(0x7D, &o->unk034, 0x64, 0x80);
+        }
+        o->flags |= 0x80080000;
+        if (o->unkD8->unk188 != 0 && o->unkD8->unk189 == 0) {
+            func_80178134(0x2A, &o->unk034, 0xC8, 0x80);
+            func_801B9974(&o->unk034, 6, 2000.0f, 1000.0f, 1, 2);
+            func_801B7984(&o->unk034, -20.0f);
+            func_801A02A0(&o->unk034, 0x14, -28.5f, 0.3f);
+        }
+    } else {
+        o->flags &= ~0x80000;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E248.s")
 
@@ -458,6 +715,14 @@ void func_801A40F4(Unk300 *o) {
     o->unkCC->unk08 = o->unkD8->unk70 * D_8010AEF8;
 }
 
+/* func_801A41B4: byte-exact in .text (174/174) but BLOCKED on run-43 rodata
+ * ownership -- it compiler-pools four fixunssfsi 2^31 constants
+ * (D_8010AF00..D_8010AF0C), which live in this TU's verbatim-linked run 43.
+ * Since no currently-matched function in this TU emits any compiler .rodata,
+ * emitting these would duplicate the ROM's bytes and shift the image.  It can
+ * only land once run 43 is carved as a ".rodata, code_8019A990" subsegment,
+ * which requires the whole TU decompiled so the pools tile the run exactly.
+ * Candidate + diagnosis queued in notes/nearmiss/func_801A41B4_174of174_rodata_blocked.c. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A41B4.s")
 
 void func_801A446C(Unk300 *o) {
