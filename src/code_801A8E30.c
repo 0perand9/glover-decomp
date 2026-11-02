@@ -219,6 +219,16 @@ typedef struct Kind {
     /* 0x04 */ u8 unk04[0xBC];
 } Kind;
 
+/* The SAME 0xC0-byte per-kind record as Kind, but named off its true base
+ * D_801F0344 so the s16 count at the record's offset 0 can be read.  The f32
+ * the other functions reach through D_801F03B8 is this record at +0x74
+ * (0x801F03B8 - 0x801F0344 = 0x74).  func_801A8EF8 indexes it by
+ * Body.kind * 0xC0 (sll 1 / addu / sll 6) exactly as Kind is indexed. */
+typedef struct KindCount {
+    /* 0x00 */ s16 count;
+    /* 0x02 */ u8 pad[0xBE];
+} KindCount;
+
 /* The block whose base address func_801AAC30 keeps in one register.  Its
  * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
  * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
@@ -296,6 +306,7 @@ extern ListJ D_80299250;
 extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
+extern KindCount D_801F0344[];
 extern World D_8029F978;
 extern Stage D_802996E8[];
 extern Body *D_802900C8;
@@ -313,6 +324,8 @@ extern s32 D_801F19B8;
 extern s32 D_801F19BC;
 extern s8 D_801E7531;
 extern f32 D_801F1A78;
+extern f32 D_801F1A50;
+extern f32 D_801F1A54;
 extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
@@ -340,6 +353,14 @@ void func_8014915C(Vec3 *dst, Vec3 *src, f32 arg2, s32 arg3);
 void func_80189E78(Vec3 *arg0, Vec3 *arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6,
                    s32 arg7, f32 arg8, f32 arg9);
 f32 sqrtf(f32 x);
+void func_8014ACB4(Sub2 *arg0);
+void func_80178704(u8 *arg0);
+void func_801490AC(Vec3 *arg0, Vec3 *arg1, f32 arg2);
+void func_8014D61C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void func_801BA0E0(Vec3 *arg0, f32 arg1, f32 arg2, s32 arg3, f32 arg4, f32 arg5);
+void func_801B9974(Vec3 *arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
+void func_801625F0(Body *arg0, s32 arg1);
+void func_80141720(Obj **arg0);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half
@@ -394,7 +415,51 @@ __inline void func_801A8E54(Obj *n) {
  * of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B200.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A8EF8.s")
+/* Unlinks a node from the D_8029F210 registry: the exact inverse of the inline
+ * append func_801A8E54 above, built from the same two-tally kind test.  The
+ * leading "n->prev != NULL" guard is the ROM's `lw $v0,0($a0); beqz` -- a node
+ * already unlinked has prev cleared (this function clears it at the end), so
+ * the guard skips the whole body for one.
+ *
+ * Why the byte-correct spelling:
+ *   - The kind decrements are character-for-character the same construct as
+ *     func_801A8E54's increments: cc1's simple_operand_p turns the "||" into a
+ *     non-short-circuit TRUTH_OR, so both equality tests are evaluated and the
+ *     second xori rides in the delay slot of the first arm's branch.
+ *   - D_8029F210.count-- is a struct member read-modify-write, so cc1
+ *     materialises the address once (`la $a0,%lo(D_8029F394)`) and does lw/sw
+ *     off it -- the "two or more refs to one member address" row of the
+ *     addressing table.  A bare scalar would emit lui/%hi twice.
+ *   - The loop bound D_801F0344[n->body.kind].count is re-read every iteration
+ *     (the ROM reloads n, re-reads kind, recomputes the kind*0xC0 index and
+ *     the lh each pass), which is a `for (i=0; i<...count; i++)` with the count
+ *     expression in the condition, not hoisted.
+ *   - func_80141720 takes &n, which is what forces the parameter to the stack
+ *     slot at 0x28($sp) -- the `sw $a0,0x28($sp)` in the opening beqz's delay
+ *     slot and every later `lw ...,0x28($sp)` reload.
+ *   - n->prev = NULL is the `sw $zero,0x0($v0)` reorg pulls into the final
+ *     jal's delay slot. */
+void func_801A8EF8(Obj *n) {
+    s32 i;
+
+    if (n->prev != NULL) {
+        if (n->body.kind == 0xB || n->body.kind == 0x19) {
+            D_801F19B8--;
+        } else if (n->body.kind == 0xC || n->body.kind == 0x1C) {
+            D_801F19BC--;
+        }
+        n->next->prev = n->prev;
+        n->prev->next = n->next;
+        D_8029F210.count--;
+        for (i = 0; i < D_801F0344[n->body.kind].count; i++) {
+            func_8014ACB4(&n->body.sub[i]);
+        }
+        func_80178704(n->body.unk160);
+        func_801625F0(&n->body, -1);
+        n->prev = NULL;
+        func_80141720(&n);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A9054.s")
 
@@ -570,7 +635,56 @@ void func_801AADDC(Body *b) {
  * and they come in here, at the address they occupy in the run. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B38C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AADFC.s")
+/* Spawns a burst of six randomised effects at this body's position, then fires
+ * off a fixed sequence of follow-up effects/sounds.
+ *
+ * Pooled-constant note: every float here is written as a literal, never as an
+ * extern.  The .text match depends on it -- the SN compiler loads a literal and
+ * a named `extern const f32` into different FP registers, so naming these would
+ * desync the whole function.  fixup_asm emits them into .late_rodata, and they
+ * land at D_8010B390 (the double 10.0), D_8010B398 (4.0f), D_8010B39C (10.0f),
+ * D_8010B3A0 (25.0f) and D_8010B3A4 (0.2f) -- exactly the run addresses the old
+ * func_801AADFC.s carried.  The emission order is first-reference order, which
+ * is why the division's double 10.0 must be computed *before* the 4.0f/10.0f
+ * vector init below (see the `t` temp): referencing 10.0(double) first puts it
+ * at the front of the pool, matching the original layout [double][4.0][10.0].
+ * That same reordering is what lets the compiler rotate the loop and emit the
+ * `bnel` branch-likely back-edge the original uses. */
+void func_801AADFC(Body *b) {
+    Vec3 sp18;
+    s32 i;
+    u8 *o;
+
+    for (i = 0; i < 6; i++) {
+        /* (f32) cast forces int->single (cvt.s.w); dividing by the *double*
+         * 10.0 then promotes single->double (cvt.d.s) and the result is cut
+         * back to float (cvt.s.d) for the arg.  Writing `/ 10.0f` or dropping
+         * the (f32) cast would collapse this to a single cvt and not match. */
+        f32 t = (f32) func_80147000(0x3F) / 10.0;
+        sp18.x = 4.0f;
+        sp18.y = 10.0f;
+        sp18.z = 0.0f;
+        func_801490AC(&sp18, &sp18, t);
+        o = (u8 *) func_801B66D4(2, &b->pos, (u8 *) &sp18, 0, 0);
+        if (o != NULL) {
+            /* 0xFF and 0x64 recur every iteration past a call, so the compiler
+             * hoists them into callee-saved $s3/$s1 as loop invariants. */
+            o[0x105] = 0xFF;
+            o[0x106] = 0x64;
+            o[0x107] = 0;
+        }
+    }
+    func_8014D61C(0xFF, 0xC8, 0x32, 0xC8, -0x14);
+    func_80178134(0x6A, &b->pos, 0xFF, 0x80);
+    /* D_801F1A50/54 are float globals passed in GPRs (mfc1) because arg0 is a
+     * pointer: the O32 ABI then routes all later FP args through integer regs.
+     * The 25.0f/0.2f go on the stack; 500.0f/250.0f below are lui-built since
+     * their low 16 bits are zero. */
+    func_801BA0E0(&b->pos, D_801F1A50, D_801F1A54, *(s32 *) b->unk02C, 25.0f, 0.2f);
+    func_801B9974(&b->pos, 0xE, 500.0f, 250.0f, 1, 3);
+    func_801B66D4(0xE, &b->pos, D_801ED3C4, 0, 0);
+    func_801B66D4(0xF, &b->pos, D_801ED3C4, 0, 0);
+}
 
 s32 func_801AAFC8(Obj *o) {
     f32 len;
