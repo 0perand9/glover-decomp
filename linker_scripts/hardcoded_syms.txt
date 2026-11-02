@@ -198,3 +198,10 @@ D_8010AC2C = 0x8010AC2C;
 D_80106194 = 0x80106194;
 D_8010619C = 0x8010619C;
 D_801061A4 = 0x801061A4;
+
+/* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
+ * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
+ * data pragmas; this names the double's own head so func_801B3EF4 can reach it
+ * as "D_8010BAAC"/"D_8010BAAC + 0x4" (the ROM's "D_8010BAA8 + 0x4"/"D_8010BAB0"
+ * -- identical resolved addresses). */
+D_8010BAAC = 0x8010BAAC;
