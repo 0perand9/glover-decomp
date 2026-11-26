@@ -278,7 +278,6 @@ extern f32   func_8014944C(f32 a, f32 b);
 extern void  func_80149568(Vec3f *v);
 extern f32   func_801496C8(f32 a);
 extern void  func_801470F8(Vec3f *dst, Vec3f *src);
-extern f32   func_80147114(f32 x);
 extern void  func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
 extern void  func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
