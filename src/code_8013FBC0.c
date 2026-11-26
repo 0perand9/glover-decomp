@@ -60,7 +60,53 @@
  */
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8013FBC0.s")
+/* One entry of the allocator's block table. 0x14 is not a guess: every index
+ * is multiplied by 0x14, spelled ((i << 2) + i) << 2, and the shuffle loops
+ * copy an entry as five words. `used` is loaded with lbu and stored with sb;
+ * `size` is compared with slt against the s32 request. `name` is the
+ * allocation tag: memcpy'd to +8 and terminated at +8+strlen when shorter
+ * than ten characters, so it runs up to the flag byte at 0x13. */
+typedef struct {
+    /* 0x00 */ u8 *addr;
+    /* 0x04 */ s32 size;
+    /* 0x08 */ char name[11];
+    /* 0x13 */ u8  used;
+} JallocBlock; /* 0x14 */
+
+/* The allocator ("Jalloc" in its own messages): 0x500 block entries followed
+ * by the heap's base and size and four counters. Static blocks fill the table
+ * upwards from entry 0 and dynamic blocks downwards from entry 0x4FF, so
+ * `lastStatic` starts at -1 and `firstDynamic` at 0x500. Every function here
+ * reaches it through a local pointer initialised to &D_8025D690, which is why
+ * the members appear in the ROM as plain 0x64xx($reg) displacements. */
+typedef struct {
+    /* 0x0000 */ JallocBlock blocks[0x500];
+    /* 0x6400 */ u8 *base;
+    /* 0x6404 */ s32 size;
+    /* 0x6408 */ s32 lastStatic;
+    /* 0x640C */ s32 firstDynamic;
+    /* 0x6410 */ s32 staticBytes;
+    /* 0x6414 */ s32 dynamicBytes;
+} Jalloc; /* 0x6418 */
+
+extern Jalloc D_8025D690;
+
+void func_8013FBC0(u8 *ptr, s32 n);
+s32 func_80140C1C(void **p);
+s32 func_801411DC(void **p);
+void func_80141720(void **p);
+void func_8014178C(void);
+
+/* Zero n bytes. The copy of the pointer into a local is the ROM's: the store
+ * goes through 0($fp), not through the spilled argument at 0x10($fp). */
+void func_8013FBC0(u8 *ptr, s32 n) {
+    u8 *p = ptr;
+    s32 i;
+
+    for (i = 0; i < n; i++) {
+        p[i] = 0;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8013FC38.s")
 
@@ -74,9 +120,35 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_801411DC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80141720.s")
+/* Free *p and clear it: try the dynamic end of the table first, then the
+ * static end. Does nothing for a null pointer. */
+void func_80141720(void **p) {
+    if (*p == NULL) {
+        return;
+    }
+    if (func_801411DC(p)) {
+        return;
+    }
+    func_80140C1C(p);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8014178C.s")
+/* Empty the block table. `i` is unsigned (sltiu) and is declared ahead of the
+ * pointer: it has the lower stack slot, though the pointer's initialiser is
+ * emitted first. */
+void func_8014178C(void) {
+    u32 i;
+    Jalloc *j = &D_8025D690;
+
+    for (i = 0; i < 0x500; i++) {
+        j->blocks[i].used = 0;
+        j->blocks[i].addr = 0;
+        j->blocks[i].size = 0;
+    }
+    j->lastStatic = -1;
+    j->firstDynamic = 0x500;
+    j->dynamicBytes = 0;
+    j->staticBytes = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80141874.s")
 
