@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 26'S OBJECT, WHOLE: vram [0x80155B90, 0x8015C34C), 13 functions.
  *
@@ -56,12 +59,6 @@
 
 
 
-typedef struct {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 typedef struct Poly {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ f32 unk04;
@@ -92,8 +89,13 @@ typedef struct MeshA {
     /* 0x0C */ MeshB *unk0C;
 } MeshA;
 
-typedef struct Actor {
-    /* 0x000 */ struct Actor *unk000;
+/* A node of the list rooted at D_802904D4. It was called `Actor` here; that
+ * name now belongs to the 0xE4-byte record in include/structs.h, which this
+ * is not (next at 0, a Vec3f at 0xB4, a mesh at 0x148). Plat is what
+ * code_8015C350.c and three other files call the same list's nodes; the
+ * layouts are not merged yet (notes/reconcile/inventory_classes.md). */
+typedef struct Plat {
+    /* 0x000 */ struct Plat *unk000;
     /* 0x004 */ u8     pad004[0x10];
     /* 0x014 */ s32    unk014;
     /* 0x018 */ u8     pad018[0x56];
@@ -105,7 +107,7 @@ typedef struct Actor {
     /* 0x148 */ MeshA *unk148;
     /* 0x14C */ u8     pad14C[0x14];
     /* 0x160 */ Poly  *unk160;
-} Actor;
+} Plat;
 
 /* One 0xE8 record. It was decompiled from two directions -- as the element of
  * a collider list (position, radius, mesh, polys) and as the node of three
@@ -140,7 +142,7 @@ typedef struct Ctx {
     /* 0x004 */ u8     pad004[0x10];
     /* 0x014 */ f32    unk014;
     /* 0x018 */ u8     pad018[0x160];
-    /* 0x178 */ Actor *unk178;
+    /* 0x178 */ Plat *unk178;
 } Ctx;
 
 typedef struct {
@@ -163,8 +165,6 @@ typedef struct {
     /* 0x9C */ f32    unk9C[15];
     /* 0xD8 */ UnkD8 *unkD8;
 } Obj;
-
-typedef struct { f32 x, y, z, w; } Quat;
 
 typedef struct {
     /* 0x00 */ s16 unk00;
@@ -221,16 +221,13 @@ typedef struct Holder {
 
 extern u8   D_801071E8[];
 extern Vec3 D_801ED3C4;
-extern void *func_8013FCDC(s32 size, s32 count, u8 *tag);
-extern void func_8014AC1C(Spr *arg0, s32 arg1);
+extern void func_8014AC1C(Spr *arg0, void *after);
 extern Node D_80269F70;
 extern Node D_8026A148;
 
-extern void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
-extern void func_8017D7B8(Actor *arg0);
+extern void func_8017D7B8(Plat *arg0);
 extern Ent   D_8026A058;
-extern Actor D_802904D4;
-extern s32   D_802004E0;
+extern Plat D_802904D4;
 extern const f32 D_80107160;
 extern const f64 D_80107164;
 extern const f32 D_8010716C;
@@ -247,15 +244,10 @@ extern f64 D_801071A8;
 extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
-extern void func_801499A0(Vec3f *dst, Unk58 *src, f32 *mtx);
-extern Quat D_801ED3D0;
-extern s8   D_801EFC80[];
 extern const f32 D_801071E4;
-extern void func_80148C3C(Quat *dst, Quat *src);
-extern void func_801488C0(Quat *dst, Quat *a, Quat *b);
 extern u8            D_8028FBFB;
-extern u8           *D_8029F9A4;
-extern u8            D_802902D8[];
+extern Actor D_8029F978;
+extern Actor D_802902D8;
 extern Unk802903AC  *D_802903AC;
 
 
@@ -283,7 +275,7 @@ extern f32 sqrtf(f32);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-f32 func_8015B524(Vec3f *arg0, Poly **arg1, Actor **arg2, Ctx *arg3);
+f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3);
 f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
@@ -308,11 +300,11 @@ void func_8015C1D4(Obj *obj);
 
 /* The five functions below were byte-exact in src/code_8015B524.c before this
  * re-head and are unchanged; only the object they belong to changed. */
-f32 func_8015B524(Vec3f *arg0, Poly **arg1, Actor **arg2, Ctx *arg3) {
+f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     Vec3f sp10;
     Vec3f sp20;
     Ent *ent;
-    Actor *actor;
+    Plat *actor;
     Poly *poly;
     f32 dist;
     f32 best;

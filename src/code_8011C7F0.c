@@ -66,6 +66,9 @@
  *     function's own range. Use `function_owner:` for anything inside it.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -154,18 +157,11 @@ extern ListB D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern u8 D_8028F8E0[];
+extern Actor D_8028F8E0;
 extern u8 D_8028F9CC[];
-extern u8 D_802B0D10;
 
-void func_80155A44(char *name);
-void func_80145E30(void);
-void func_8014F38C(void);
-void func_80162694(s32 arg0);
-void func_8014A9D8(void);
-void func_801456DC(void);
+void func_80162694(void *arg0);
 void func_801627AC(void *obj);
-void func_8013FC38(void *base, s32 size);
 extern Fog   D_801ED400;
 /* A current/target halfword pair, not a lone s16. The ROM proves BOTH
  * members: func_80122F9C materialises the address once into a register and
@@ -192,13 +188,6 @@ extern s32   D_801E7610;
 extern s32   D_801E7614;
 extern s16   D_8028D80E;
 
-/* Unlinks the node, destroys its payload and frees it. Declared `void *` here
- * exactly as src/code_8014A5C0.c declares it, because this object passes it
- * two different pointer-to-pointer types. */
-void func_80141720(void *p);
-/* Resets D_8028F350 to an empty circular list; decompiled and byte-exact in
- * src/code_8014A5C0.c. */
-void func_8014A9FC(void);
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
 void func_8014AAB8(ObjB *node);
@@ -206,7 +195,6 @@ void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
 /* Defined further down this same object. */
-void func_8011C810(void);
 void func_8011CD50(s32 arg0);
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
@@ -236,8 +224,6 @@ typedef struct SaveSlot {
 } SaveSlot; /* 0x1C */
 
 extern SaveSlot D_801EAA44[];
-/* s16 in src/code_80132940.c, which indexes the same array with it. */
-extern s16 D_801EAB24;
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 extern s32 D_80297BEC;
@@ -313,34 +299,13 @@ typedef struct GfxB {
     /* 0x32 */ u16   unk32;
 } GfxB;
 
-typedef struct GfxA {
+typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
-typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
-typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
-
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */
-typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x26];
-    /* 0x26 */ s16   unk26;
-    /* 0x28 */ u8    pad28[0xC];
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x38];
-    /* 0x78 */ f32   unk78[3];
-    /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Vec4f unk9C;
-    /* 0xAC */ u8    padAC[0x10];
-    /* 0xBC */ f32   unkBC;
-    /* 0xC0 */ f32   unkC0;
-    /* 0xC4 */ f32   unkC4;
-    /* 0xC8 */ GfxA *unkC8;
-    /* 0xCC */ u8    padCC[0x14];
-} Actor; /* 0xE0 */
 
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
@@ -463,7 +428,7 @@ typedef struct NodeM {
     /* 0x02E */ u8      pad02E[0xE];
     /* 0x03C */ Vec3f   unk3C;
     /* 0x048 */ u8      pad048[0x5C];
-    /* 0x0A4 */ Vec4f   unkA4;
+    /* 0x0A4 */ Quat   unkA4;
     /* 0x0B4 */ u8      pad0B4[0xB4];
     /* 0x168 */ SfxSlot sfx;
 } NodeM; /* 0x184 */
@@ -487,34 +452,17 @@ extern ListM   D_8029F210;
 extern Unk300  D_802996E8[];
 extern SfxSlot D_8029014C[2];
 extern SfxSlot D_8029F58C[2];
-extern s32     D_801F0198;
-/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
- * constant -- it drives a real `mult`. */
-extern s16     D_801E765A;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
 extern s32 D_801E7478;
 extern u8  D_801E760E;
-/* u8 in src/code_80139D70.c. */
-extern u8  D_80202218;
-/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
- * this object passes its address as a message string. */
-extern u8  D_801E7544[];
 
-/* u8 parameter: decompiled and byte-exact as such in src/code_80145680.c. */
-void func_80145680(u8 arg0);
-void func_8014D548(void);
-/* char * in src/code_80180A80.c, which passes it a string. */
-void func_80155AE4(char *s);
-void func_8014D4D0(void);
-s32  func_8014D5E0(void);
 /* Eleven arguments: four in registers and seven on the stack at
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
  * is args 2-5, which the two call sites show directly -- one passes
  * FF/FF/9B/FF and the other FF/FF/FF/FF. */
-s32  func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
-                   s32 arg8, void *text, s32 arg10);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 
 /* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
@@ -529,7 +477,7 @@ typedef struct Difficulty {
 } Difficulty; /* 0x04 */
 
 extern Difficulty D_801E7500[];
-extern Vec3f D_801EFCD8;   /* src/code_80182090.c's own spelling */
+/* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
 /* Float members here, where src/code_8015C350.c calls the same symbol a
@@ -541,25 +489,11 @@ extern Vec3f D_801F83F0;
 extern Vec3f D_801ED3C4;
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
-extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
 extern f32   D_801E762C;
 extern void *D_8028FAC8;
 extern f32   D_8028FB24;
-extern Vec3f D_8029030C;   /* three floats, as src/code_80139D70.c has it */
-
-/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
- * words and func_8012801C needs the aggregate for its own neighbour. Spelling
- * this store as an array element costs func_8011FB8C 14 words (104/118):
- * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
- * true_dependence exemption and lets sched1 pull the store above the two `lh`
- * loads. Different symbols at different addresses, so this is not a
- * contradiction -- the same per-TU divergence the file already records for
- * D_801FA9A8. */
-extern s32 D_80299398;
 
 f32  sinf(f32 x);
-void func_8013FBC0(void *base, s32 size);
-void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). */
@@ -596,11 +530,8 @@ extern u8    D_801E7541;
 extern s16   D_801E753E;
 extern s32   D_801E746C;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
-extern s32   D_80000300;
 extern s32   D_80290198;
-extern u8    D_801EC7D2;
 
-void func_80141874(void);
 
 /* The controller table, 0x190 bytes per port. The stride is the ROM's own
  * index expansion, ((x * 3) << 3 + x) << 4 = 400x. This was briefly carried
@@ -623,15 +554,9 @@ typedef struct Pad190 {
 extern Pad190 D_801FAA92[];
 extern s16 D_801E7668;
 extern s16 D_801E766A;
-extern s16 D_801EC7DE;
-extern s16 D_801EC7E0;   /* s16 in src/code_80139D70.c */
-extern u8  D_801EC7D8;   /* u8 in src/code_8014F400.c and its siblings */
 
 int  abs(int x);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_8015C350(Vec4f *arg0, f32 *arg1);
-void func_8014F510(s32 arg0);
-void func_8010F9C0(s32 *p);
 
 /* The text-entry record src/code_80145680.c recovered; func_80125294 writes
  * the `y` of two of them. */
@@ -666,12 +591,10 @@ extern Entry *D_801F8414[2];
 extern f32    D_801F8420[2];
 extern f32    D_801F841C;
 
-extern Vec4f  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
+/* the 16-byte quaternion code_801425D0.c recovered */
 extern f32    D_801F1A6C;
-extern s32    D_801E7470;   /* s32 in src/code_80139D70.c */
 extern s16    D_801E7468;   /* the summary screen's tick counter */
 extern s16    D_801E7618;
-extern s16    D_802902FE;   /* s16 in src/code_80139D70.c */
 extern s16    D_80299960;
 extern u8     D_801E764C;
 extern f32    D_801F83E0;   /* the summary screen's fade distance */
@@ -680,16 +603,11 @@ extern char  *D_801EAB60[];
 extern char  *D_801EAB78[];
 extern char  *D_801EAB84[];
 
-void   func_8010F94C(void);
 void   func_8012AD30(s32 arg0);
-s32    func_80147000(s16 arg0);        /* as src/code_8014A5C0.c */
+/* as src/code_8014A5C0.c */
 NodeM *func_801AA5BC(s32 arg0);
-void   func_801A8E54(NodeM *node);
+void func_801A8E54(NodeM *node);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
-void   func_80177A14(u8 arg0);
-extern s32  D_801E747C;
-extern s32  D_80201004;   /* s32 in src/code_80145680.c */
-extern s32  D_802004E0;   /* s32 in src/code_80145680.c */
 extern u8   D_801E7598;
 extern u8   D_801E7599;
 extern s32  D_801E7594;
@@ -723,11 +641,10 @@ extern s32  D_8028FAF4;
  * elsewhere, so the prototypes are the call sites' own shapes: two
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
 void func_801C066C(s32 arg0, s32 arg1);
-void func_8010E6AC(void);
 
 void func_8011D88C(s32 arg0);
 void func_8012643C(void);
-void func_80145CEC(s32 arg0);
+void func_80145CEC(void *node);
 s32  func_801399EC(s32 arg0);
 /* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
@@ -736,34 +653,21 @@ s32  func_801399EC(s32 arg0);
  * this landing; 0x801312D8 in func_801308A4 is the second contradicting
  * call site. func_8012A77C is defined further down this same object. */
 void func_8012A77C(s32 score);
-void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
-void func_8014ED2C(void);
 void func_80132648(void);
-/* All three are defined further down this same object. */
-void func_8011F9F4(void);
-void func_8011FB8C(void);
-void func_8011FD80(void);
 
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
-extern s16 D_801EC7DA;
-extern u8  D_8025D578[];
-extern u8  D_802902D8[];
-extern u8  D_8029F978[];
+extern Actor D_802902D8;
+extern Actor D_8029F978;
 
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
 void func_80162BE0(void);
-void func_80139D70(s32 arg0);
 void func_8015C924(u8 *arg0);
-void func_80182090(s32 arg0);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
-void func_8014FCF8(void *out, s32 key, s32 verbose);
-void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* The parameter is s32 here, and that is forced rather than chosen.
  * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but
@@ -800,31 +704,10 @@ extern u8 D_801FA9A8[];
 /* The prototype src/code_8014F510.c already established. */
 extern s32 sprintf(void *buf, void *fmt, ...);
 
-void func_80132B5C(void);
-void func_80132DA8(void);
 
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
-void func_8014A9D8(void);
-void func_80188F90(void);
-void func_80188FB4(void);
-void func_801A6820(void);
-void func_8014ABEC(void);
-void func_8015C758(void);
-void func_801A8E30(void);
-void func_801B4010(void);
-void func_8018A9D0(void);
-void func_80179EAC(void);
-void func_801B9140(void);
-void func_8018E6F8(void);
-void func_8018E5F0(void);
-void func_8018B3D8(void);
 void func_8012ACC0(void);
-void func_8018B3B8(void);
-void func_801BAF6C(void);
-void func_801B87C4(void);
-void func_801B7B40(void);
-void func_801779F0(void);
 
 /* Widths read off the opcodes at every reference in the ROM, not guessed:
  * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
@@ -907,8 +790,6 @@ extern f32 D_801F94CC;
 extern s32 D_80290188[];
 extern s32 D_80299394[];
 
-void func_801335A8(s32 arg0);
-void func_80132C04(void);
 
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
@@ -1013,8 +894,8 @@ void func_8011C8F4(s32 level) {
     func_801AE510();
     func_80162BE0();
     func_80139D70(sprintf(D_8025D578, "IMP:level:%d\n", level));
-    func_8015C924(D_802902D8);
-    func_8015C924(D_8029F978);
+    func_8015C924(&D_802902D8);
+    func_8015C924(&D_8029F978);
     D_801EC7DA = 1000;
     func_80182090(level);
     if (level == 8) {
@@ -1026,9 +907,9 @@ void func_8011C8F4(s32 level) {
         }
     }
     if (D_801E7530[0].unk01 != 0x28) {
-        func_80133998(D_802902D8, 0x2A, 1, 0, 0);
+        func_80133998(&D_802902D8, 0x2A, 1, 0, 0);
     }
-    func_80133998(D_8029F978, 0x2A, 1, 0, 0);
+    func_80133998(&D_8029F978, 0x2A, 1, 0, 0);
     func_801A7360();
     func_8014FCF8(&D_80297900, func_80139CA0("restart.bmp"), 0);
     for (i = 0; i < 50; i++) {
@@ -1080,7 +961,7 @@ void func_8011CAF8(void) {
     func_8014A9D8();
     drainSceneList();
     func_801456DC();
-    func_801627AC(D_8028F8E0);
+    func_801627AC(&D_8028F8E0);
     func_801627AC(D_8028F9CC);
     func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
@@ -1470,7 +1351,7 @@ void func_8011F9F4(void) {
         D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = &D_8029030C;
+    D_8028FAC8 = &D_802902D8.unk34;
     D_8028FB24 = 180.0f;
 }
 
@@ -1518,7 +1399,7 @@ void func_8011FB8C(void) {
                         : D_801EAA44[D_801EAB24].unk10;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = &D_8029030C;
+    D_8028FAC8 = &D_802902D8.unk34;
     D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
     D_8028FB24 = 180.0f;
     D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
@@ -1620,9 +1501,9 @@ void func_80120A90(void) {
     D_80297918[0].unk18 = 0;
 
     func_80142928(&D_8028D7E8, "fadeplane.ndo", 0.0f, 0.0f, 400.0f, 0);
-    D_8028D7E8.unkBC = 1.0f;
-    D_8028D7E8.unkC0 = 1.0f;
-    D_8028D7E8.unkC4 = 1.0f;
+    D_8028D7E8.unkBC.x = 1.0f;
+    D_8028D7E8.unkBC.y = 1.0f;
+    D_8028D7E8.unkBC.z = 1.0f;
     D_8028D7E8.unk78[0] = -1.57f;
     D_8028D7E8.unk78[1] = 0.0f;
     D_8028D7E8.unk78[2] = 1.57f;
@@ -1635,12 +1516,12 @@ void func_80120A90(void) {
     D_8028D8D8.unk78[0] = 1.57f;
     D_8028D8D8.unk78[1] = 0.0f;
     D_8028D8D8.unk78[2] = 0.0f;
-    D_8028D8D8.unkBC = 0.2f;
-    D_8028D8D8.unkC0 = 0.2f;
-    D_8028D8D8.unkC4 = 0.2f;
-    D_8028D8D8.unk34 = 0.0f;
-    D_8028D8D8.unk38 = 0.0f;
-    D_8028D8D8.unk3C = 13.0f;
+    D_8028D8D8.unkBC.x = 0.2f;
+    D_8028D8D8.unkBC.y = 0.2f;
+    D_8028D8D8.unkBC.z = 0.2f;
+    D_8028D8D8.unk34.x = 0.0f;
+    D_8028D8D8.unk34.y = 0.0f;
+    D_8028D8D8.unk34.z = 13.0f;
     D_8028D8D8.unkC8->unk0C->unk32 |= 2;
     D_8028D8D8.unk26 = 0x80;
     for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
@@ -1971,18 +1852,18 @@ void func_80125294(void) {
             func_8010F94C();
             D_801EC7D2 = 0;
             func_8012AD30(2);
-            D_802902FE = 100;
+            D_802902D8.unk26 = 100;
             D_80299960 = 200;
         } else if (D_801E7470 < 20) {
-            D_8029030C.x = func_80147000(21) - 10;
-            D_8029030C.y = func_80147000(21) + 240;
-            D_8029030C.z = func_80147000(21) - 10;
+            D_802902D8.unk34.x = func_80147000(21) - 10;
+            D_802902D8.unk34.y = func_80147000(21) + 240;
+            D_802902D8.unk34.z = func_80147000(21) - 10;
             D_801E7470++;
             return;
         } else if (D_801E7470 == 20) {
-            D_802902FE = 0;
+            D_802902D8.unk26 = 0;
             node = func_801AA5BC(15);
-            node->unk3C = D_8029030C;
+            node->unk3C = D_802902D8.unk34;
             node->unkA4 = D_801ED3D0;
             node->unk2C = D_801F1A6C;
             func_801A8E54(node);

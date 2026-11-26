@@ -31,6 +31,9 @@
  * linker_scripts/symbol_addrs.txt.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* One save slot, six of them at D_801EAA44. The 0x1C stride is not a guess:
  * every access multiplies the index by 0x1C, spelled ((i << 3) - i) << 2, and
@@ -55,9 +58,6 @@ typedef struct {
 extern u8 D_801EAB28;
 extern u8 D_801FA9B0[];
 
-/* Set by func_80133264 when the EEPROM's four-byte signature matches. */
-extern u8 D_801EAB29;
-
 /* osEepromProbe's result, kept as a flag: every EEPROM access is guarded by
  * it, and the ROM loads it with lh. */
 extern s16 D_801EA9E0;
@@ -68,11 +68,9 @@ extern s16 D_801EA9E0;
  *   D_801EAA44  6 * 0x1C slots, checksums in D_801FA9B8[], default D_801EAB08
  * Every size here is a length argument the ROM passes. */
 extern u8 D_801EA9E4[];
-extern u8 D_801EAA14[];
 extern SaveSlot D_801EAA44[];
 extern u8 D_801EAB08[];
 extern u8 D_801E6790[];
-extern u8 D_801E6850[];
 extern s32 D_801FA9B8[];
 extern s32 D_801FA9D0;
 extern s32 D_801FA9D4;
@@ -82,18 +80,12 @@ extern s32 D_801FA9D4;
 extern u8 *D_801EAB2C;
 extern u8 D_801FB268[];
 
-/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. */
-extern u64 D_801F43D0;
-
 /* Which slot func_801335A8 writes, and the live values it copies in. The ROM
  * reaches each of these as its own %hi/%lo pair with no index, so separate
  * scalars and members of a struct at the same addresses are indistinguishable
  * here; these are spelled as scalars because nothing in this object shows a
  * stride. */
-extern s16 D_801EAB24;
 extern u8 D_801FA9A8;
-extern u8 D_801FA9A9;
-extern u8 D_801FA9AA;
 extern s32 D_80290188;
 extern s32 D_8029018C;
 extern u8 D_80290193;
@@ -108,8 +100,6 @@ extern s32 func_80139D14(u8 *buf, s32 len);
 
 void func_80132940(s16 arg0);
 void func_80132DFC(s16 arg0);
-void func_80132CAC(void);
-void func_80132DA8(void);
 
 /* Push one command byte onto the queue. */
 void func_80132940(s16 arg0) {

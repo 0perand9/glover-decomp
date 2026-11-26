@@ -40,10 +40,10 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
-
-typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
-typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
 
 /* src/code_8011C7F0.c's handle/volume record, with the member func_801B889C
  * writes at +0x10 named. */
@@ -62,9 +62,9 @@ typedef struct SfxSlot {
  * its offsets. unkD8 is inside that file's padC0. */
 typedef struct Plat {
     /* 0x000 */ u8 pad000[0xB4];
-    /* 0x0B4 */ Vec3 unkB4;
+    /* 0x0B4 */ Vec3f unkB4;
     /* 0x0C0 */ u8 padC0[0x18];
-    /* 0x0D8 */ Vec3 unkD8;
+    /* 0x0D8 */ Vec3f unkD8;
     /* 0x0E4 */ u8 padE4[0x38];
     /* 0x11C */ Quat unk11C;
 } Plat;
@@ -94,11 +94,11 @@ typedef struct NodeN {
     /* 0x1C */ u16 unk1C[6];
     /* 0x28 */ s16 unk28;
     /* 0x2A */ s16 unk2A;
-    /* 0x2C */ Vec3 unk2C;
-    /* 0x38 */ Vec3 unk38;
+    /* 0x2C */ Vec3f unk2C;
+    /* 0x38 */ Vec3f unk38;
     /* 0x44 */ Plat *unk44;
     /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ Vec3 unk64;
+    /* 0x64 */ Vec3f unk64;
 } NodeN; /* 0x70 */
 
 typedef struct ListN {
@@ -113,38 +113,19 @@ extern ListN D_802AAF60;
  * tags, "ActBeh%d" and "ActCol%d") at 0xD0 and 0xD8. Only what this object
  * touches: a radius, a centre, a velocity. src/code_8011AB30.c carries the
  * same two vectors as Scene.unk034/unk058 and World.unk034/unk058. */
-typedef struct Beh {
+typedef struct ActBeh {
     /* 0x00 */ f32 unk00;
 } Beh;
 
-typedef struct Col {
+typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x188];
     /* 0x188 */ u8 unk188;
 } Col;
 
-typedef struct Stats {
+typedef struct ActStats {
     /* 0x00 */ u8 pad00[4];
     /* 0x04 */ s16 unk04;
 } Stats;
-
-typedef struct Actor {
-    /* 0x00 */ u8 pad00[0x22];
-    /* 0x22 */ s8 unk22;
-    /* 0x23 */ u8 pad23[5];
-    /* 0x28 */ u32 unk28;
-    /* 0x2C */ struct Actor *unk2C;
-    /* 0x30 */ f32 unk30;
-    /* 0x34 */ Vec3 unk34;
-    /* 0x40 */ u8 pad40[0x18];
-    /* 0x58 */ Vec3 unk58;
-    /* 0x64 */ u8 pad64[0x20];
-    /* 0x84 */ f32 unk84;
-    /* 0x88 */ f32 unk88;
-    /* 0x8C */ u8 pad8C[0x44];
-    /* 0xD0 */ Beh *unkD0;
-    /* 0xD4 */ Stats *unkD4;
-    /* 0xD8 */ Col *unkD8;
-} Actor;
 
 extern Actor D_802902D8;
 extern Actor D_8029F978;
@@ -153,23 +134,22 @@ extern Actor D_8029F978;
  * has the same unk022, flags, unk030 and unk034 at the same offsets). */
 typedef struct Unk300 {
     /* 0x000 */ Actor actor;
-    /* 0x0DC */ u8 pad0DC[0x224];
+    /* 0x0E4 */ u8 pad0E4[0x21C];
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802996E8[];
-extern s32 D_801F0198;
 extern s16 D_8028FBF6;
 
 /* The head of src/code_8011AB30.c's Aud. */
 typedef struct Aud {
-    /* 0x00 */ Vec3 pos;
+    /* 0x00 */ Vec3f pos;
 } Aud;
 
 extern Aud D_8028FA00;
-extern Vec3 D_8028F914;
-extern Vec3 D_8028F938;
-extern Vec3 D_801EC7B0;
-extern Vec3 D_801EC7BC;
+extern Actor D_8028F8E0;
+extern Vec3f D_8028F938;
+extern Vec3f D_801EC7B0;
+extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;
 extern f32 D_801F2114;
 extern f32 D_801F2118;
@@ -180,8 +160,8 @@ extern f32 D_801F211C;
 typedef struct NodeO {
     /* 0x00 */ struct NodeO *prev;
     /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ Vec3 unk08;
-    /* 0x14 */ Vec3 unk14;
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ Vec3f unk14;
     /* 0x20 */ Plat *unk20;
     /* 0x24 */ Plat *unk24;
     /* 0x28 */ s16 unk28;
@@ -200,7 +180,7 @@ typedef struct NodeO {
     /* 0x50 */ f32 unk50;
     /* 0x54 */ f32 unk54;
     /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ Vec3 unk74;
+    /* 0x74 */ Vec3f unk74;
 } NodeO; /* 0x80 */
 
 typedef struct ListO {
@@ -227,11 +207,9 @@ typedef struct Quake {
 
 extern Quake D_802AA708;
 
-extern s32 D_801EC7F0;
 /* The point func_801B9974 measures from. `void *` in src/code_8011C7F0.c and
- * `u8 *` in src/code_8019A990.c; here it goes straight to a Vec3 distance. */
-extern Vec3 *D_8028FAC8;
-extern s32 D_802004E0;
+ * `u8 *` in src/code_8019A990.c; here it goes straight to a Vec3f distance. */
+extern Vec3f *D_8028FAC8;
 
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
@@ -247,7 +225,7 @@ typedef struct NodeP {
 typedef struct Tip {
     /* 0x00 */ struct Tip *prev;
     /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3 unk08;
+    /* 0x08 */ Vec3f unk08;
     /* 0x14 */ u8 unk14;
     /* 0x15 */ u8 unk15;
     /* 0x16 */ s16 unk16;
@@ -257,7 +235,7 @@ typedef struct Tip {
     /* 0x2D */ u8 unk2D;
     /* 0x2E */ u8 pad2E[0x52];
     /* 0x80 */ void *unk80;
-    /* 0x84 */ Vec3 unk84;
+    /* 0x84 */ Vec3f unk84;
     /* 0x90 */ s16 unk90;
     /* 0x92 */ s16 unk92;
     /* 0x94 */ u8 pad94[4];
@@ -355,8 +333,6 @@ extern s32 D_801F2104;
 extern f32 D_801F2108;
 extern u8 D_801F210C;
 extern u8 *D_801EAB6C[];
-extern u8 D_80202218;
-extern u8 D_801EC7D2;
 extern u8 D_801F20F0;
 extern void *D_802AA798[2];
 extern s16 D_802AA700;
@@ -390,8 +366,8 @@ typedef union Vtx {
 
 /* One cross-section of a trail: its two ends and their two alphas. */
 typedef struct Seg {
-    /* 0x00 */ Vec3 unk00;
-    /* 0x0C */ Vec3 unk0C;
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ u8 unk18;
     /* 0x19 */ u8 unk19;
 } Seg; /* 0x1C */
@@ -497,9 +473,9 @@ typedef struct NodeM {
     /* 0x000 */ struct NodeM *prev;
     /* 0x004 */ struct NodeM *next;
     /* 0x008 */ u8 pad008[0x34];
-    /* 0x03C */ Vec3 unk3C;
+    /* 0x03C */ Vec3f unk3C;
     /* 0x048 */ u8 pad048[0x18];
-    /* 0x060 */ Vec3 unk60;
+    /* 0x060 */ Vec3f unk60;
     /* 0x06C */ u8 pad06C[0x80];
     /* 0x0EC */ Sub2 sub[2];
     /* 0x15C */ u8 pad15C[6];
@@ -507,7 +483,7 @@ typedef struct NodeM {
     /* 0x163 */ u8 unk163;
 } NodeM;
 
-extern Vec3 D_801ED3C4;
+extern Vec3f D_801ED3C4;
 
 extern u8 D_801F20F4[][3];
 
@@ -528,50 +504,34 @@ typedef struct Slot {
 
 extern u8 D_801F2180;
 
-void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
 Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
-void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void func_80145680(u8 arg0);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
-void func_8012A738(u8 r, u8 g, u8 b);
-void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
-void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
-void func_801785E0(SfxSlot *slot, s32 arg1, s32 arg2, Vec3 *pos, s32 arg4);
+void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
 void func_80178704(SfxSlot *slot);
 void func_80178760(SfxSlot *slot);
 void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
-void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
-f32 func_801496C8(f32 a);
 void func_80160728(Actor *a, f32 arg1);
 void func_80167604(s32 arg0);
 void func_80174058(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
 void func_80195D50(Unk300 *o);
 void func_801B0DDC(void);
-void func_801B13CC(void);
-f32 func_80148E48(Vec3 *a, Vec3 *b);
-void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
-void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 void func_801B80A4(Tip *p);
-f32 func_80149724(f32 period, f32 offset, s32 t);
-void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
-s32 func_80147000(s32 n);
-Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
-void func_80148CC8(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s);
+Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 void func_801B889C(NodeO *n);
-s32 func_801B8F84(Actor *a, Vec3 *p0, Vec3 *p1);
+s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1);
 void func_801B922C(NodeN *n);
 void func_801BA7B8(NodeQ *n);
 void func_801BA84C(NodeQ *n);
@@ -656,8 +616,8 @@ void func_801B7BD0(Tip *n) {
  *    into the conversion's `j`, where the ROM has the unk98 store. */
 void func_801B7C0C(void) {
     Tip *p;
-    Vec3 dir;
-    Vec3 pos;
+    Vec3f dir;
+    Vec3f pos;
     f32 bob;
 
     D_801F20F0 = 0;
@@ -911,13 +871,14 @@ static __inline s32 clamp(s16 x) {
  *    spelled out in the macro argument: the ROM takes the square root four
  *    times, once per expansion, and pools 10.0 and 5.0 twice;
  *  - the flash is one chained assignment, blue innermost;
- *  - func_80189E78's eighth parameter is signed here. unk28 goes to it through
- *    an lh; with the u16 of its definition in src/code_80188F90.c that load is
- *    an lhu. */
+ *  - func_80189E78's eighth parameter is signed. unk28 goes to it through an
+ *    lh; with a u16 parameter that load is an lhu. The definition in
+ *    src/code_80188F90.c used to say u16 and now says s16: its own code only
+ *    stores the value into a 16-bit member and is the same either way. */
 void func_801B889C(NodeO *n) {
-    Vec3 a;
-    Vec3 b;
-    Vec3 d;
+    Vec3f a;
+    Vec3f b;
+    Vec3f d;
     s32 count;
     s16 i;
     s16 red;
@@ -1008,9 +969,9 @@ void func_801B889C(NodeO *n) {
  *
  * `inv` and `t` are two variables. With the reciprocal kept in `t` until the
  * projection overwrites it the projection lands in $f0, not the ROM's $f4. */
-s32 func_801B8F84(Actor *a, Vec3 *p0, Vec3 *p1) {
-    Vec3 d;
-    Vec3 q;
+s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1) {
+    Vec3f d;
+    Vec3f q;
     f32 len;
     f32 inv;
     f32 t;
@@ -1081,8 +1042,8 @@ void func_801B91D0(void) {
  * none). A zero-length "on" span restarts the cycle by calling this function
  * again, and returns without the tail call the other paths share. */
 void func_801B922C(NodeN *n) {
-    Vec3 dir;
-    Vec3 pos;
+    Vec3f dir;
+    Vec3f pos;
     NodeM *b;
     Pcl *p;
     s32 i;
@@ -1257,7 +1218,7 @@ __inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
  * This was one word short until tools/fixup_asm.py's pass 0a: `hi *= 5.0f`
  * lands in the delay slot of the first clamp's bc1t, the assembler hoists it,
  * and the ROM has the compare's nop ahead of it (0x801B9A80). */
-void func_801B9974(Vec3 *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
+void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
     f32 d;
     f32 lo;
     f32 hi;
@@ -1303,7 +1264,7 @@ void func_801B9974(Vec3 *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
  *    member, the struct form being what every other file matches these same
  *    objects with. */
 void func_801B9C44(void) {
-    Vec3 v;
+    Vec3f v;
     f32 amp;
     f32 t;
     s32 axis;
@@ -1316,10 +1277,10 @@ void func_801B9C44(void) {
             func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
-                    D_8028F914.y += amp / (D_801F2110 * 2.0f);
+                    D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
                     D_8028FA00.pos.y += amp / (D_801F2110 * 2.0f);
                 } else {
-                    D_8028F914.y -= amp / (D_801F2110 * 2.0f);
+                    D_8028F8E0.unk34.y -= amp / (D_801F2110 * 2.0f);
                     D_8028FA00.pos.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
@@ -1359,7 +1320,7 @@ void func_801B9C44(void) {
  * the flag in a scratch register and copies it, `bc1t` over a `li 1`/`li 0`
  * pair, where the ROM sets the caller's variable directly, `bc1f` over
  * `li 0`/`li 1`. */
-__inline s32 func_801BA030(Actor *a, Vec3 *pos, f32 range, Vec3 *d, f32 *dist) {
+__inline s32 func_801BA030(Actor *a, Vec3f *pos, f32 range, Vec3f *d, f32 *dist) {
     d->x = a->unk34.x - pos->x;
     d->y = a->unk34.y - pos->y;
     d->z = a->unk34.z - pos->z;
@@ -1387,12 +1348,12 @@ __inline s32 func_801BA030(Actor *a, Vec3 *pos, f32 range, Vec3 *d, f32 *dist) {
  *    turns it into `a != 8 && a != 0x15` and the two sltiu/or/bnez become
  *    sltu/and/beqz. An inline predicate would do as well; the ROM does not
  *    say which. */
-void func_801BA0E0(Vec3 *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force) {
-    Vec3 d;
+void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force) {
+    Vec3f d;
     f32 dist;
     s32 i;
     s32 hit;
-    Vec3 *v;
+    Vec3f *v;
 
     for (i = 0; i < D_801F0198; i++) {
         if (D_802996E8[i].actor.unk22 != 0 && &D_802996E8[i] != skip) {
@@ -1419,8 +1380,8 @@ void func_801BA0E0(Vec3 *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg
         }
         if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0) {
             D_802902D8.unk28 |= 0x1002000;
-            D_802902D8.unk84 = 1.5707964f;
-            D_802902D8.unk88 = func_801496C8(func_80147460(D_802902D8.unk58.x, D_802902D8.unk58.z));
+            D_802902D8.unk84.x = 1.5707964f;
+            D_802902D8.unk84.y = func_801496C8(func_80147460(D_802902D8.unk58.x, D_802902D8.unk58.z));
             D_802902D8.unkD8->unk188 = 0;
         }
     }
@@ -1464,7 +1425,7 @@ __inline void func_801BA5BC(NodeQ *n) {
 }
 
 /* Starts a trail at its first cross-section. */
-void func_801BA644(NodeQ *n, Vec3 *a, Vec3 *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
+void func_801BA644(NodeQ *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
     n->unk575 = 0;
     n->unk576 = 0;
     n->unk571 = arg3;
@@ -1479,7 +1440,7 @@ void func_801BA644(NodeQ *n, Vec3 *a, Vec3 *b, u8 arg3, u8 arg4, u8 arg5, u8 arg
 }
 
 /* Appends a cross-section at the ring's write index. */
-void func_801BA700(NodeQ *n, Vec3 *a, Vec3 *b) {
+void func_801BA700(NodeQ *n, Vec3f *a, Vec3f *b) {
     n->unk008[n->unk575].unk00 = *a;
     n->unk008[n->unk575].unk0C = *b;
     n->unk008[n->unk575].unk18 = n->unk571;
@@ -1793,7 +1754,7 @@ void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 a
 /* Spawns a type-0x15 particle in one of five colours and scales its two
  * sizes. The pair of 2147483648.0f the pool ends on are cc1's own, one per
  * float-to-u16 conversion. */
-void func_801BB5C4(Vec3 *pos, Vec3 *vel, f32 scale) {
+void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
     Pcl *p = func_801B66D4(0x15, pos, vel, 0, 0);
 
     if (p != NULL) {

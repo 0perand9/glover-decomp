@@ -21,6 +21,9 @@
  * instruction, so this is FILL and not a two-word PAD.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012C5E0.s")
 

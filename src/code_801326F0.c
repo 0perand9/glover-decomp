@@ -24,6 +24,9 @@
  * same C is 45/45. See the Makefile.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef void *OSMesg;
 

@@ -1,10 +1,7 @@
 #include "common.h"
-
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* One node of the level script's path/link tree. func_80181FC4 walks it. */
 typedef struct PathNode {
@@ -14,15 +11,10 @@ typedef struct PathNode {
     /* 0x38 */ struct PathNode *unk38;
 } PathNode;
 
-typedef struct Holder {
+typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ PathNode *unk0C;
 } Holder;
-
-typedef struct Actor {
-    /* 0x00 */ u8 pad00[0xC8];
-    /* 0xC8 */ Holder *unkC8;
-} Actor;
 
 /* A 0x36-byte BMP file header, written out verbatim; func_80181B4C only ever
  * copies the template at D_80108AA0 into a local and writes it to the file. */
@@ -55,22 +47,11 @@ typedef struct ObjList {
     /* 0x04 */ Obj *prev;
 } ObjList;
 
-typedef struct CamTarget {
+typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x178];
     /* 0x178 */ Obj *unk178;
     /* 0x17C */ Obj *unk17C;
 } CamTarget;
-
-typedef struct Cam {
-    /* 0x00 */ u8 pad00[0x30];
-    /* 0x30 */ f32 unk30;
-    /* 0x34 */ Vec3f unk34;
-    /* 0x40 */ Vec3f unk40;
-    /* 0x4C */ u8 pad4C[0xC];
-    /* 0x58 */ Vec3f unk58;
-    /* 0x64 */ u8 pad64[0x74];
-    /* 0xD8 */ CamTarget *unkD8;
-} Cam;
 
 typedef struct Mode {
     /* 0x00 */ u8 pad00[0x4];
@@ -112,15 +93,11 @@ extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
 extern s32 D_8028FB6C;
-extern u8 D_801EC7D2;
-extern f32 D_8028F958;
 extern f32 D_8028F95C;
-extern Vec3f D_8028F914;
+extern Actor D_8028F8E0;
 extern Vec3f D_8028FA00;
-extern u8 D_801EC7A8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
-extern u8 D_8025D578[];
 
 /* --- func_80180B78 (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the
@@ -151,72 +128,50 @@ extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
-extern Vec3f D_8029030C;
 extern Mode *D_802903AC;
 extern Speed *D_802903A8;
-extern Cam D_8029F978;
-extern Cam D_802902D8;
+extern Actor D_8029F978;
+extern Actor D_802902D8;
 extern Vec3f D_8029F9AC;
 extern f32 D_8029F9A8;
 extern f32 D_8029F9B0;
 extern f32 D_80290308;
 extern f32 D_80290310;
 extern Vec3f D_801ED3C4;
-extern f32 D_801ED680;
 
 extern Rec D_801EAA48[];
-extern s16 D_801EAB24;
 extern u8 D_801EFCA0;
 extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
-extern s32 D_80290428;
 extern Group D_802991A0;
-extern u8 D_80202218;
 extern u8 D_801FAACA[];
-extern Obj *D_8029F9A4;
 extern s8 D_8029F487;
 extern Slot D_801ED934[];
-extern s32 D_801EFCFC;
 extern s32 D_8029F9A0;
-extern u8 D_801EEB60;
-extern s32 D_801EC7F0;
 extern char D_802846F8[];
 extern s8 D_801E7531;
 extern Ent D_801E6910[];
 extern u8 *D_801EC768;
 extern s32 D_801FAA18;
 extern u8 D_801E7530;
-extern s32 D_8028F814;
 
 extern u32 strlen(const char *s);
-extern void func_80177A14(u8 arg0);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
 extern void func_801B760C(Vec3f *v);
-extern s32 func_8015C4C8(void);
-extern void func_801963AC(void);
-extern void func_80141720(u8 **p);
-extern void func_8011CCF0(void);
 extern void func_801AEC14(void);
 
 extern void func_8012643C(void);
 extern void func_801BC43C(void);
-extern void func_8011BCB8(void);
-extern void func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
-extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
-extern void func_80155A44(char *s);
-extern void func_80155AE4(char *s);
 extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
-extern void func_80139D70(s32 arg0);
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_8015CB44(void);
+extern void func_8015CB44(Actor *arg0);
 extern void func_8015C840(Actor *actor);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_80180B78(void);
-void func_80181A40(u8 *buf, u32 count, u32 stride);
 void func_80181B4C(void);
 void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 void func_80181FC4(PathNode *node);
@@ -250,11 +205,11 @@ void func_80180A80(void) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        func_8014915C(&sp10, &sp10, -D_8028F958, 0);
+        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78[0], 0);
         func_801490AC(&sp10, &sp10, D_8028F95C);
-        D_8028FA00.x = D_8028F914.x + sp10.x;
-        D_8028FA00.y = D_8028F914.y + sp10.y;
-        D_8028FA00.z = D_8028F914.z + sp10.z;
+        D_8028FA00.x = D_8028F8E0.unk34.x + sp10.x;
+        D_8028FA00.y = D_8028F8E0.unk34.y + sp10.y;
+        D_8028FA00.z = D_8028F8E0.unk34.z + sp10.z;
     }
 }
 
@@ -270,7 +225,7 @@ void func_80180A80(void) {
 void func_80180B78(void) {
     Vec3f sp10;
     Obj *p;
-    Cam *cam;
+    Actor *cam;
     s32 count;
     s32 found;
     s32 mode;
@@ -297,7 +252,7 @@ void func_80180B78(void) {
         }
         /* The loop above leaves p at the list head, which is where the walks
          * below start when the current selection is not in the list. */
-        sp10 = D_8029030C;
+        sp10 = D_802902D8.unk34;
         if (D_801FB111) {
             if (found) {
                 for (p = D_802904D4.next; p != D_801EFCB4; p = p->next) {
@@ -345,7 +300,7 @@ void func_80180B78(void) {
             }
         }
         cam = &D_802902D8;
-        D_8029030C = D_801EFCB4->unkB4;
+        D_802902D8.unk34 = D_801EFCB4->unkB4;
         if (D_801EFCB4->unk30 != NULL) {
             if (1.0f < D_801EFCB4->unk30->unk04) {
                 t = D_801EFCB4->unk30->unk04;
@@ -389,20 +344,20 @@ void func_80180B78(void) {
          * first instead -- a separate D_8028F920 destination -- the source's
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
-        (&D_8028F914)[1] = D_8028F914;
+        (&D_8028F8E0.unk34)[1] = D_8028F8E0.unk34;
         (&D_8028FA00)[1] = D_8028FA00;
-        D_8028F914.x -= sp10.x;
-        D_8028F914.y -= sp10.y;
-        D_8028F914.z -= sp10.z;
+        D_8028F8E0.unk34.x -= sp10.x;
+        D_8028F8E0.unk34.y -= sp10.y;
+        D_8028F8E0.unk34.z -= sp10.z;
         D_8028FA00.x -= sp10.x;
         D_8028FA00.y -= sp10.y;
         D_8028FA00.z -= sp10.z;
-        D_8028F914.x += D_8029030C.x;
-        D_8028F914.y += D_8029030C.y;
-        D_8028F914.z += D_8029030C.z;
-        D_8028FA00.x += D_8029030C.x;
-        D_8028FA00.y += D_8029030C.y;
-        D_8028FA00.z += D_8029030C.z;
+        D_8028F8E0.unk34.x += D_802902D8.unk34.x;
+        D_8028F8E0.unk34.y += D_802902D8.unk34.y;
+        D_8028F8E0.unk34.z += D_802902D8.unk34.z;
+        D_8028FA00.x += D_802902D8.unk34.x;
+        D_8028FA00.y += D_802902D8.unk34.y;
+        D_8028FA00.z += D_802902D8.unk34.z;
     }
     if (D_801FB10A) {
         D_801EAA48[D_801EAB24].unk00 = D_801EAA48[D_801EAB24].unk04 = -1;
@@ -463,7 +418,7 @@ void func_80180B78(void) {
         func_80177A14((D_80290428 + 1) % 61);
     }
     if (D_801FB0F2) {
-        func_801B760C(&D_8029030C);
+        func_801B760C(&D_802902D8.unk34);
     }
     if (D_801FB0F3) {
         func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
@@ -472,7 +427,7 @@ void func_80180B78(void) {
     if (D_80297BEC & 2) {
         if (D_801FAACA[D_80202218 * 400] != 0) {
             if (func_8015C4C8() == 0) {
-                if (D_8029F9A4 != (Obj *)&D_802902D8) {
+                if (D_8029F978.unk2C != (Obj *)&D_802902D8) {
                     func_801963AC();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same
@@ -492,7 +447,7 @@ void func_80180B78(void) {
                      * struct makes cse share one address register between
                      * the two copies. */
                     cam = &D_8029F978;
-                    cam->unk34 = D_8029030C;
+                    cam->unk34 = D_802902D8.unk34;
                     cam->unk34.y += cam->unk30 + 20.0f;
                     cam->unk58.x = cam->unk58.y = cam->unk58.z = 0.0f;
                     cam->unk40 = cam->unk34;
@@ -796,7 +751,7 @@ void func_80181FC4(PathNode *node) {
 void func_80182018(Actor *actor) {
     PathNode *node;
 
-    func_8015CB44();
+    func_8015CB44(actor);
     if (actor->unkC8 != NULL) {
         node = actor->unkC8->unk0C;
         node->flags |= 2;

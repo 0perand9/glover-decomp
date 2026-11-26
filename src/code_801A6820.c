@@ -38,11 +38,10 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
-void func_8013CEEC(void);
-void func_8013A874(void);
-void func_8013A284(void);
-void func_8013A1F4(void);
 
 typedef struct NodeI {
     /* 0x00 */ struct NodeI *prev;

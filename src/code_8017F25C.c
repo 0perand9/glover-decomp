@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 
 typedef void *OSMesg;
@@ -117,12 +120,10 @@ typedef struct Obj_80180024 {
 extern void *osViGetCurrentFramebuffer(void);
 extern void *osViGetNextFramebuffer(void);
 extern Obj_80180024 D_801FFE60;
-extern u64 D_801F43D0;
 extern s16 D_801EFC9C[];
 extern void osSetTimer(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
 
 extern f32 D_80108984;
-extern s32 D_80000300;
 extern u8  D_80292C10;
 extern u8  D_80292C18[];
 extern u8  D_80294C30[];
@@ -147,21 +148,16 @@ extern void osStartThread(void *arg0);
 extern s16 D_801EFC98[2];
 extern u8  D_801EFC90;
 extern u8  D_801EFC91;
-extern u8  D_801EFC92;
 extern u8  D_801EFC94[];
-extern s32 D_801EC7C8;
 extern s16 D_8028D80E;
 extern s16 D_801E753C;
 extern u8  D_801FFC98[];
-extern u8  D_8025CF00[];
-extern u8  D_80202060[];
 extern u8  D_80200168[];
 extern f32 D_80108988;
 extern void *D_80290424;
 extern void osRecvMesg(void *mq, void *msg, s32 flag);
 extern void osStopThread(void *arg0);
 extern void func_801C0B70(void *arg0, s32 arg1);
-extern void func_8014D4D0(void);
 extern s32 osSetIntMask(s32 arg0);
 extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
 extern void osWritebackDCacheAll(void);
@@ -183,7 +179,6 @@ extern char D_80108998[];
  * generated from the definitions so they cannot drift. */
 void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
 void *func_8017F660(void *arg0);
-void *func_8017F698(void *arg0);
 void func_8017F6D0(void *arg0);
 void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2);
 void func_8017FA1C(Owner *arg0, Node *arg1);

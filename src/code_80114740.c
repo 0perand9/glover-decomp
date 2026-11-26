@@ -19,6 +19,9 @@
  * 0x80117018 reading "cspbrk._" -- _tcscspn / _tcspbrk.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114740.s")
 

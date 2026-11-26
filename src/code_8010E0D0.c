@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 2'S OBJECT: vram [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
  * The LOWEST C object in the ROM -- everything below it is SN's hand-written
@@ -121,31 +124,10 @@ typedef struct GfxB {
     /* 0x32 */ u16   unk32;
 } GfxB;
 
-typedef struct GfxA {
+typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
-
-typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
-
-typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x26];
-    /* 0x26 */ s16   unk26;
-    /* 0x28 */ u8    pad28[0xC];
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x38];
-    /* 0x78 */ f32   unk78[3];
-    /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Vec4f unk9C;
-    /* 0xAC */ u8    padAC[0x10];
-    /* 0xBC */ f32   unkBC;
-    /* 0xC0 */ f32   unkC0;
-    /* 0xC4 */ f32   unkC4;
-    /* 0xC8 */ GfxA *unkC8;
-    /* 0xCC */ u8    padCC[0x18];
-} Actor; /* 0xE4 */
 
 typedef struct SaveSlot {
     /* 0x00 */ u8  unk00;
@@ -251,7 +233,6 @@ typedef struct Node {
 } Node; /* 0x58 */
 
 typedef struct Ambient Ambient;
-typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
 
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
@@ -356,16 +337,11 @@ extern s32    D_801F613C;
 extern s16    D_801E7658;
 extern u32    D_801E64B8;
 extern u32    D_801E64BC;
-extern s32    D_801EC860;
 extern Actor *D_80269F40[];
 extern s32    D_801E58A4;
 extern s32    D_801E58B0;
 extern s32    D_801E58B4;
-extern s32    D_802004E0;
 extern Sub    D_801E7530[];
-extern u8     D_801EC7A7;
-extern s32    D_801E58A8;
-extern s32    D_801E747C;
 extern s32    D_801E6608;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
@@ -395,7 +371,6 @@ extern s32    D_801E64F8;
 /* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
  * src/code_8011C7F0.c added. */
 extern SaveSlot D_801EAA44[];
-extern s16    D_801EAB24;
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
  * which screen is up, and the backdrop node they draw. */
 extern u32    D_801E64D4;
@@ -404,22 +379,16 @@ extern ObjC  *D_801F6098;
 /* The menu cursor sprite. */
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
-extern s16    D_801EC7DA;
 /* osTvType. */
-extern s32    D_80000300;
-extern u8     D_801EFC92;
-extern f32    D_801ED3BC;
 extern s32    D_8028FAF4;
 extern ListA  D_802892D8;
 extern ListB  D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern u8     D_8028F8E0[];
+extern Actor D_8028F8E0;
 extern u8     D_8028F9CC[];
-extern u8     D_802B0D10;
 extern Pad190 D_801FAA92[];
-extern u8     D_80202218;
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
 extern Vec3f  D_801ED3C4;
@@ -452,56 +421,20 @@ extern u8     D_801F63AB;
 int  abs(int x);
 void func_8011FF08(ObjB *node);
 void func_801625F0(Actor *arg0, s32 arg1);
-void func_80141720(void *p);
-void func_8012A738(u8 r, u8 g, u8 b);
-void func_80122F9C(void);
-void func_8012C2B0(u8 *dst, u8 c, s32 n);
-s32  func_80147000(u32 n);
-void func_80155A44(char *name);
-void func_8011FB8C(void);
 void func_8011FF40(s32 level);
 void func_8011D88C(s32 arg0);
-void func_8011F9F4(void);
-void func_8013FBC0(void *base, s32 size);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
-void *func_8013FCDC(s32 size, s32 arg1, char *name);
 void func_80142928(Actor *o, char *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_8015C350(Vec4f *arg0, f32 *arg1);
-void func_8014F510(s32 arg0);
 void func_8014AA20(ObjC *node);
 s32  func_80139CA0(char *name);
-void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
-void func_8014D4D0(void);
-s32  func_8014D5E0(void);
-void func_8014D548(void);
-void func_8011C810(void);
-void func_80145D88(void);
-void func_80141874(void);
-void func_8014A9D8(void);
-void func_8014ABEC(void);
-void func_8015C758(void);
-void func_8014A9FC(void);
-void func_80188F90(void);
-void func_801779F0(void);
-void func_80162694(s32 arg0);
-void func_8011FD80(void);
-void func_801456DC(void);
+void func_80162694(void *arg0);
 void func_801627AC(void *obj);
-void func_8013FC38(void *base, s32 size);
-void func_80150EA4(s32 arg0);
 void func_80162BE0(void);
-void func_8010F94C(void);
 void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Node *n);
 void func_801891E4(Ambient *t, u8 r, u8 g, u8 b);
 void func_801B6370(void);
-void func_80177A14(u8 arg0);
-void func_80145680(u8 arg0);
-void func_80155AE4(char *name);
-void func_80125040(void);
-void func_801793DC(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8010F9C0(s32 *arg0);
 void func_8010E558(void);
 s32  func_8010FC10(s32 *arg0);
 void func_8010EBE8(void);
@@ -852,7 +785,7 @@ void func_8010EBE8(void) {
     func_8011FD80();
     func_80141874();
     func_801456DC();
-    func_801627AC(D_8028F8E0);
+    func_801627AC(&D_8028F8E0);
     func_801627AC(D_8028F9CC);
     func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
@@ -869,9 +802,9 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
 
     D_80269F40[D_801EC860] = func_8013FCDC(0xE4, 1, "FGObj");
     func_80142928(D_80269F40[D_801EC860], name, x, y, z, 0);
-    D_80269F40[D_801EC860]->unkBC = sx;
-    D_80269F40[D_801EC860]->unkC0 = sy;
-    D_80269F40[D_801EC860]->unkC4 = sz;
+    D_80269F40[D_801EC860]->unkBC.x = sx;
+    D_80269F40[D_801EC860]->unkBC.y = sy;
+    D_80269F40[D_801EC860]->unkBC.z = sz;
     D_80269F40[D_801EC860]->unk78[0] = rx;
     D_80269F40[D_801EC860]->unk78[1] = ry;
     D_80269F40[D_801EC860]->unk78[2] = rz;
@@ -891,8 +824,8 @@ void func_8010F0B8(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34;
-        D_801E654C[i] = D_80269F40[i]->unk38;
+        D_801E652C[i] = D_80269F40[i]->unk34.x;
+        D_801E654C[i] = D_80269F40[i]->unk34.y;
         D_801E656C[i] = D_80269F40[i]->unk78[1];
     }
     D_801F60A0[0] = 300.0f;
@@ -915,8 +848,8 @@ void func_8010F1AC(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34;
-        D_801E654C[i] = D_80269F40[i]->unk38;
+        D_801E652C[i] = D_80269F40[i]->unk34.x;
+        D_801E654C[i] = D_80269F40[i]->unk34.y;
         D_801E656C[i] = D_80269F40[i]->unk78[1];
         D_801F6430[i] = 3.0f;
     }
@@ -945,19 +878,19 @@ void func_8010F23C(s32 n) {
             : 0xFF;
         switch (D_801E650C[i]) {
         case 0:
-            D_80269F40[i]->unk38 = D_801E654C[i] + D_801F60A0[i];
+            D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 1:
-            D_80269F40[i]->unk38 = D_801E654C[i] - D_801F60A0[i];
+            D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 2:
-            D_80269F40[i]->unk34 = D_801E652C[i] - D_801F60A0[i] * 1.6;
+            D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.6;
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 3:
-            D_80269F40[i]->unk34 = D_801E652C[i] + D_801F60A0[i] * 1.6;
+            D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.6;
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         }
@@ -999,19 +932,19 @@ void func_8010F520(s32 n) {
                 : 0xFF;
             switch (D_801E650C[i]) {
             case 0:
-                D_80269F40[i]->unk38 = D_801E654C[i] + D_801F60A0[i];
+                D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 1:
-                D_80269F40[i]->unk38 = D_801E654C[i] - D_801F60A0[i];
+                D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 2:
-                D_80269F40[i]->unk34 = D_801E652C[i] - D_801F60A0[i] * 1.2;
+                D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.2;
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 3:
-                D_80269F40[i]->unk34 = D_801E652C[i] + D_801F60A0[i] * 1.2;
+                D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.2;
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             }
@@ -1027,8 +960,8 @@ void func_8010F520(s32 n) {
                 }
                 if (D_801F6128[i] >= 3) {
                     for (j = 0; j < n; j++) {
-                        D_80269F40[i]->unk34 = D_801E652C[i];
-                        D_80269F40[i]->unk38 = D_801E654C[i];
+                        D_80269F40[i]->unk34.x = D_801E652C[i];
+                        D_80269F40[i]->unk34.y = D_801E654C[i];
                         D_80269F40[i]->unk78[0] = D_801E656C[i];
                         D_801F60A0[i] = 0.0f;
                     }

@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 19'S OBJECT, WHOLE: vram [0x8013FBC0, 0x801425C8), 13 functions, 10760
  * bytes. Previously the whole of asm/main1b, with no translation unit.
@@ -105,20 +108,9 @@ typedef struct {
 
 extern Jalloc D_8025D690;
 
-/* The shared buffer every file formats its debug output into; the result
- * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
-extern u8 D_8025D578[];
-
-/* func_8013FCDC's switch between the two ends of the table: allocations made
- * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
- * are dynamic. Both are s32 in the files that own them. */
-extern s32 D_802004E0;
-extern s32 D_801EC7CC;
-
 /* The PI I/O message and the message queue its completion is posted to,
  * shared with every other file that reads the ROM (code_8014F400.c and
  * code_80150110.c declare both the same way). */
-extern u8 D_8025D558[];
 extern u8 D_80201008[];
 
 /* The controller read-back and the active controller's index, for
@@ -134,30 +126,21 @@ typedef struct {
 } OSContPad; /* 0x6 */
 
 extern OSContPad D_801FB280[];
-extern u8 D_80202218;
 
 extern void func_801C066C(s32 arg0, s32 arg1);
-extern void func_801793DC(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern s32 sprintf(char *s, const char *fmt, ...);
-extern void func_80139D70(s32 arg0);
-extern void func_80139D94(s32 arg0);
 extern u32 strlen(const char *s);
 extern void *memcpy(void *dst, const void *src, u32 n);
 extern void osInvalDCache(void *vaddr, s32 nbytes);
 extern void osWritebackDCache(void *vaddr, s32 nbytes);
 extern s32 osPiStartDma(void *mb, s32 pri, s32 dir, u32 devAddr, void *vAddr, u32 nbytes, void *mq);
 extern s32 osRecvMesg(void *mq, void *msg, s32 flag);
-extern s32 func_8012C3BC(u8 *src, u8 *dst);
 
-void func_8013FBC0(u8 *ptr, s32 n);
-void *func_8013FCDC(s32 size, s32 clear, char *name);
 void *func_8013FDF8(s32 size, s32 clear, char *name);
 void *func_80140528(s32 size, s32 clear, char *name);
 s32 func_80140C1C(void **p);
 s32 func_801411DC(void **p);
-void func_80141720(void **p);
 void func_8014178C(void);
-void func_80141874(void);
 void func_801420E0(void);
 
 /* Zero n bytes. The copy of the pointer into a local is the ROM's: the store

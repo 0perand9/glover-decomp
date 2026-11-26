@@ -1,6 +1,8 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
-extern u8  D_8025D578[];
 extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -69,15 +71,11 @@ extern f64  D_80105CFC;
 extern f64  D_80105D04;
 
 extern u8 D_801EC7E7;
-extern u8 D_80202060[];
-extern u8 D_8025CF00[];
 extern u8 D_8025D140[];
 extern u8 D_80202220[];
 extern u8 D_80202210[];
 extern u8 D_801EA9E4[];
-extern u8 D_801EAA14[];
 extern u8 D_801E6790[];
-extern u8 D_801E6850[];
 extern u8 D_801E67AE[];
 extern u8 D_801E686E[];
 extern u8 D_801E67CC[];
@@ -88,61 +86,29 @@ extern u8 D_801E6808[];
 extern u8 D_801E68C8[];
 extern u8 D_801E6826[];
 extern u8 D_801E68E6[];
-extern u8  D_80202218;
 extern u8  D_801EC7AE;
 extern u8  D_801EC7AD;
-extern s32 D_801E747C;
 extern s32 D_80297BEC;
-extern u8  D_801EAB29;
 extern u8  D_801FA9A8;
-extern u8  D_801FA9A9;
-extern u8  D_801FA9AA;
 extern u8  D_801E7584;
 extern u8  D_801EC7D3;
-extern s32 D_801EC818;
-extern s32 D_80201004;
-extern s32 D_801E7470;
-extern s32 D_801E58A8;
 extern s32  func_80133E60(void);
-extern void func_80132A9C(void);
-extern void func_80132A30(void);
-extern void func_80132B08(void);
-extern void func_80132BB0(void);
-extern void func_80132C58(void);
-extern void func_80132D54(void);
-extern void func_801336E8(void);
-extern void func_80132B5C(void);
-extern void func_80132C04(void);
-extern void func_80132CAC(void);
-extern void func_80132D00(void);
-extern void func_80132DA8(void);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(u8 *dst, u8 *src, s32 len);
-extern void func_80145D88(void);
-extern void func_8011E51C(void);
-extern void func_8010FC84(void);
 extern void func_8011EAB8(void);
 extern s32  func_8013990C(s32 arg0);
-extern void func_80128DF8(s32 arg0, s32 arg1, s32 arg2);
-extern void func_80155AE4(u8 *name);
-extern void func_80180A80(void);
 extern void func_80123514(void);
-extern void func_80125294(void);
 extern void func_80120D18(void);
-extern void func_80121FCC(void);
 extern void func_80121FF4(void);
-extern void func_80122D68(void);
-extern void func_80122D90(void);
 extern void func_8012860C(void);
 extern s16 D_801EC7F6;
 extern s32 D_80296C30;
 extern s32 D_801FB268;
 extern s32 D_801FB280;
-extern s32 D_801EC7F0;
 extern u8  D_801FA9B0;
 extern s32  osGetCount(void);
 extern void func_80180370(void);
@@ -150,40 +116,18 @@ extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 extern void func_80135568(s32 arg0);
 extern void func_8013407C(s32 arg0);
-extern void func_80132FF4(void);
-extern void func_8013305C(void);
-extern void func_801330C4(void);
-extern void func_8013312C(void);
-extern void func_80133194(void);
-extern void func_801331FC(void);
-extern void func_80133264(void);
-extern void func_80133350(void);
-extern void func_801333D0(void);
-extern void func_801334F0(void);
-extern void func_80132990(void);
 
 extern u8    D_801EC7A4;
-extern u8    D_801EC7A5;
-extern u8    D_801EC7A7;
-extern u8    D_801EC7A8;
 extern Obj  *D_8026A148;
-typedef struct V3 { f32 x; f32 y; f32 z; } V3;
-extern V3 D_8028F914;
-extern V3 D_8028F920;
-extern V3 D_8028FA00;
-extern V3 D_8028FA0C;
-extern V3 D_801F95C8;
-extern V3 D_801F95F0;
-extern s16   D_802902FE;
-extern s16   D_8029F99E;
-extern f32   D_8028F958;
+extern Vec3f D_8028FA00;
+extern Vec3f D_8028FA0C;
+extern Vec3f D_801F95C8;
+extern Vec3f D_801F95F0;
 extern f32   D_8028FB84;
 extern s32   D_80284E98;
 extern s32   D_80289398;
 extern s32  *D_8028DA38;
-extern s32   D_801EC7CC;
 extern s32   D_80105CCC;
-extern s32   D_802004E0;
 extern f32   D_80105CD8;
 extern f32   D_80105CDC;
 extern f64   D_80105CE0;
@@ -191,36 +135,19 @@ extern f64   D_80105CE8;
 extern f32   D_80105CF0;
 extern void osRecvMesg(void *arg0, void *arg1, s32 arg2);
 extern void func_80165230(void);
-extern f32  func_8014944C(f32 arg0, f32 arg1);
-extern f32  func_80148EBC(V3 *arg0, V3 *arg1);
 extern void func_8014308C(void);
-extern void func_8014CF98(void);
-extern void func_8014B360(void);
 extern void func_801B4BBC(void);
-extern void func_8014AD0C(void);
-extern void func_80145EAC(void);
-extern void func_8014B03C(void);
-extern void func_8014D3AC(void);
 extern void func_80180644(void);
-extern void func_80122F9C(void);
 
-extern void func_80178E98(void);
 extern void func_801BC240(void);
 extern f32  func_801C4030(f32);
-extern void func_8014ED2C(void);
-extern void func_8014FE88(void);
-extern void func_80181A40(void *, u16, u16);
-extern s32  func_80124FF8(void);
 extern void func_8017E49C(void);
-extern void func_8018C55C(void);
 extern void func_801B4D90(void);
 extern void func_8018E380(void);
 extern void func_801B6B3C(void);
 extern void func_8018E7F4(void);
 extern void func_8018AE5C(void);
 extern void func_80179810(void);
-extern void func_801B8824(void);
-extern void func_801B7C0C(void);
 extern void func_80194FE8(void);
 extern void func_801A6B5C(void);
 extern void func_8015D020(void *);
@@ -232,16 +159,10 @@ extern void func_80171924(void);
 extern void func_80162FF8(void);
 extern void func_801648E0(void);
 extern void func_801A8528(void);
-extern void func_8018978C(void);
-extern void func_801B91D0(void);
-extern void func_801B9C44(void);
-extern void func_801BB128(void);
 extern void func_8012C5E0(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
 extern s32 D_80105D14;
-extern u8  D_801EC7D2;
-extern s16 D_801EC7E0;
 extern float D_801EC7F8;
 extern f32 D_80105D1C;
 extern f32 D_80105D20;
@@ -271,21 +192,18 @@ extern s32 D_8028FB68;
 extern s32 D_8028FAF4;
 extern s32 D_8028FB94;
 extern s16 D_8029010A;
-extern V3  D_8029F9D0;
-extern V3  D_8029F9DC;
-extern V3  D_8025D678;
-extern V3  D_8029030C;
+extern Vec3f  D_8029F9DC;
+extern Vec3f  D_8025D678;
 extern s32 D_8029F574;
 extern s32 D_8029F9A0;
-extern u8  D_802902D8[];
-extern u8  D_8029F978[];
-extern s32 D_801EC740;
+extern Actor D_802902D8;
+extern Actor D_8029F978;
 extern f32 D_8028FB88;
-extern u8  D_8028F8E0[];
+extern Actor D_8028F8E0;
 extern s32 D_80290134;
 extern s32 D_80290300;
-extern V3  D_802900F8;
-extern V3  D_80290350;
+extern Vec3f  D_802900F8;
+extern Vec3f  D_80290350;
 extern s32 D_801F9688;
 
 extern u8 D_801ED403;
@@ -295,17 +213,16 @@ extern u8 D_801EC7E5;
 extern u16 D_801EC878;
 
 
-extern V3  D_80202248[];
+extern Vec3f  D_80202248[];
 extern f32 D_80202260;
 extern f32 D_80202264;
 extern f32 D_80202268;
-extern V3  D_802586F8[];
+extern Vec3f  D_802586F8[];
 extern f32 D_80105BE4;
 extern f32 D_80105BE8;
 extern f32 D_80105BEC;
 extern s32 D_801EC7BC;
 extern f32 D_8028F95C;
-extern void func_801490AC(f32 *a, s32 *b, f32 c);
 extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \
@@ -314,23 +231,15 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 
 extern Gfx *D_80202240;
 extern s16 D_80202270[8];
-extern u8 D_801EC7F4;
-extern u8 D_801EC7A6;
 extern u8 D_801ED400;
 extern u8 D_801ED401;
 extern u8 D_801ED402;
-extern s16 D_801EC7DA;
-extern s16 D_801EC7DC;
-extern s16 D_801EC7DE;
-extern u8 D_801EC7E6;
 extern f32 D_80105BF0;
 extern f32 D_80105BF4;
 extern f32 D_80105BF8;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 D_8025D0C8[];
-extern u8 D_8025D578[];
-extern u8 D_801EC7D0;
 
 typedef struct { u8 pad[0x2B230]; } BigThing;
 
@@ -357,27 +266,13 @@ extern u8 D_801FFE48;
 extern u8 D_8020226C;
 extern void osWritebackDCache(void *arg0, u32 arg1);
 extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
-extern u8    D_801EC7D0;
-extern s32   D_801EC7C8;
-extern u8 *D_8025D0C0;
 extern void *D_80201020;
-extern void func_801802E0(void);
-extern void func_8017F25C(void *arg0, s32 arg1, u8 arg2);
+extern void func_8017F25C(void *arg0, u8 arg1, u8 arg2);
 extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
-extern void *func_8017F698(void *arg0);
 extern void osViSetSpecialFeatures(s32 arg0);
-extern void func_8013FC38(void *arg0, s32 arg1);
 extern void func_80139C40(void);
-extern void func_8011FD80(void);
-extern void func_801473BC(void);
-extern void func_80149750(void);
 extern void func_80162BE0(void);
-extern void func_801458E8(void);
-extern void func_801456DC(void);
 extern void func_801326F0(void);
-extern void func_80155A44(void *arg0);
-extern void func_80150EA4(s32 arg0);
-extern s32   D_80000300;
 extern u8    D_801FFE60[];
 extern u8    D_801ED400;
 extern u8    D_801ED401;
@@ -386,7 +281,6 @@ extern u8    D_80258EE0;
 extern u8    D_80200900;
 extern u8    D_802008F8;
 extern s16   D_802586E0;
-extern u8    D_802B0D10;
 extern Task *D_8025D0F0[10];
 extern Task *D_8025D118[10];
 extern Task  D_80200920[10];
@@ -394,7 +288,6 @@ extern Task  D_80200C90[10];
 extern u8    D_802004F7;
 extern u8    D_801F6030;
 extern u8    D_80201028;
-extern u8    D_801EC7F4;
 extern BigThing D_80202280[];
 extern u32 D_8025D0B8[];
 extern void *D_8025D0BC;
@@ -403,7 +296,6 @@ extern u8    D_800B7830;
 extern u8    D_80105D0C;
 extern u8  D_8011C720;
 extern u8  D_8011C7F0;
-extern u8  D_801EC7EB;
 extern s32 D_801EC7D4;
 extern u8  D_801F2640;
 extern u8  D_801F2E40;
@@ -411,11 +303,8 @@ extern u8  D_801BDB40;
 extern void func_801BC710(void);
 extern u8 D_430;
 
-extern s32 D_801EFD50;
-extern u8  D_8025D0B0;
 extern void func_801804A0(s32 arg0, s32 *arg1);
 extern void func_80180534(s32 arg0);
-extern void func_801431AC(void);
 
 
 
@@ -430,24 +319,16 @@ extern void func_801431AC(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80139D70(s32 arg0);
-void func_80139D94(s32 arg0);
 void func_80139DE8(void);
 void func_80139ED4(void *arg0);
 void func_80139F80(void);
 void func_8013A018(s32 arg0, s32 arg1);
-void func_8013A1F4(void);
-void func_8013A284(void);
-void func_8013A6B0(void);
-void func_8013A874(void);
 void func_8013C458(void);
 void func_8013C9BC(void);
 void func_8013CA1C(void);
 void func_8013CBBC(void);
-void func_8013CEEC(void);
 void func_8013D24C(void);
 void func_8013D4DC(void);
-void func_8013D624(s32 arg0, s32 arg1);
 void func_8013D8AC(void);
 void func_8013D990(s32 arg0);
 void func_8013DF34(s32 arg0);
@@ -1365,13 +1246,13 @@ void func_8013E1B0(s32 arg0) {
             }
             if (D_801E7531 >= 0x2E) {
                 if (D_8026A148->unkDC == NULL || D_8026A148->unkDC->unk4 == 0) {
-                    D_8028F914 = D_801F95C8;
+                    D_8028F8E0.unk34 = D_801F95C8;
                     D_8028FA00 = D_801F95F0;
                 }
-                D_802902FE = 0;
-                D_8029F99E = 0;
+                D_802902D8.unk26 = 0;
+                D_8029F978.unk26 = 0;
             }
-            D_80202248[D_801EC7F4] = D_8028F914;
+            D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028FA00;
             func_80165230();
             if (D_801E7530 != 1 && D_801E7530 != 2 && D_802004E0 >= 0xB && D_801E7531 >= 0x2E) {
@@ -1380,11 +1261,11 @@ void func_8013E1B0(s32 arg0) {
                 } else {
                     sp1C = D_80105CDC;
                 }
-                if (func_8014944C(D_8028F958, D_8028FB84) > D_80105CE0 ||
+                if (func_8014944C(D_8028F8E0.unk78[0], D_8028FB84) > D_80105CE0 ||
                     func_8014944C(D_8028F95C, D_8028FB88) > D_80105CE8 ||
-                    (func_80148EBC(&D_8028F914, &D_8028F920) > sp1C &&
+                    (func_80148EBC(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
                      (sp18 = (func_80148EBC(&D_8028FA00, &D_8028FA0C) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
-                    D_8028F920 = D_8028F914;
+                    D_8028F8E0.unk40 = D_8028F8E0.unk34;
                     D_8028FA0C = D_8028FA00;
                     func_8013A284();
                 }
@@ -1601,7 +1482,7 @@ void func_8013F2E4(void) {
 
 
 void func_8013F358(void) {
-    V3 sp10;
+    Vec3f sp10;
     f32 sp20;
 
     func_80178E98();
@@ -1663,19 +1544,19 @@ void func_8013F358(void) {
     if (func_80124FF8() != 0 && D_801EC7D2 == 0) {
         func_801804A0(0, &D_80105D14);
         D_8029010A = 0;
-        sp10 = D_8029F9D0;
-        D_8025D678 = D_8029030C;
+        sp10 = D_8029F978.unk58;
+        D_8025D678 = D_802902D8.unk34;
         D_8029F574 &= ~8;
         D_8029F9A0 &= ~0x40000000;
-        func_8015D020(D_802902D8);
-        func_8015D020(D_8029F978);
+        func_8015D020(&D_802902D8);
+        func_8015D020(&D_8029F978);
         D_8029F9DC = sp10;
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {
             D_8028FB88 = D_8028F95C;
         }
-        func_8015D020(D_8028F8E0);
+        func_8015D020(&D_8028F8E0);
         D_80290134 &= ~1;
         if (D_8028FAF4 == 0 || (D_8028FB94 & 2) == 0) {
             func_801ACDFC();

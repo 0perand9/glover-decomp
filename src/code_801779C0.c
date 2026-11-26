@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Object 0x801779C0-0x80179810, rodata run 30 (pair 0x80108570), 17
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
@@ -29,9 +32,6 @@
  * function here touches".  This object is the one that touches the count, and
  * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
  * past the sentinel. */
-typedef struct Vec3 {
-    f32 x, y, z;
-} Vec3;
 
 /* One playing (or playable) positional sound.  src/code_8011AB30.c declares
  * the same 0x1C-byte object as SfxSlot with handle, unk04, vol and unk10 at
@@ -46,19 +46,15 @@ typedef struct SfxSlot {
     /* 0x0C */ s32   unk0C;
     /* 0x10 */ s16   unk10;
     /* 0x12 */ s16   unk12;
-    /* 0x14 */ Vec3 *unk14;
+    /* 0x14 */ Vec3f *unk14;
     /* 0x18 */ f32   unk18;
 } SfxSlot; /* 0x1C */
-
-typedef struct Quat {
-    f32 unk00, unk04, unk08, unk0C;
-} Quat;
 
 /* The object a sound can be attached to, as far as this file reads it: a
  * position at +0xB4 and an orientation at +0x11C. */
 typedef struct Obj {
     /* 0x000 */ u8   unk000[0xB4];
-    /* 0x0B4 */ Vec3 unk0B4;
+    /* 0x0B4 */ Vec3f unk0B4;
     /* 0x0C0 */ u8   unk0C0[0x5C];
     /* 0x11C */ Quat unk11C;
 } Obj;
@@ -71,8 +67,8 @@ typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
     /* 0x04 */ struct NodeP *next;
     /* 0x08 */ SfxSlot slot;
-    /* 0x24 */ Vec3 unk24;
-    /* 0x30 */ Vec3 unk30;
+    /* 0x24 */ Vec3f unk24;
+    /* 0x30 */ Vec3f unk30;
     /* 0x3C */ Obj *unk3C;
     /* 0x40 */ s16  unk40;
     /* 0x42 */ s16  unk42;
@@ -98,7 +94,7 @@ typedef struct ListR {
 } ListR;
 
 extern ListR D_802903C0;
-extern Vec3  D_801ED3C4;
+extern Vec3f  D_801ED3C4;
 extern s32   D_801EF480;
 extern s32   D_801EF488;
 extern u16   D_801EF48C;
@@ -119,7 +115,6 @@ typedef struct Cue {
 
 extern Cue  *D_801EF490;
 extern Cue   D_801EF494[];
-extern s32   D_802004E0;
 
 
 s32  func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
@@ -177,9 +172,6 @@ typedef struct Song {
 extern u8   *D_80290410;
 extern void *D_80290418;
 extern Song  D_80290420;
-extern s32   D_80290428;
-extern u8    D_8025D578[];
-extern s32   D_80000300;
 
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;
  * each ends where the next begins.  D_B04DA9A0..D_B04E3EE0 is the sample
@@ -199,11 +191,9 @@ extern u8 D_B076F340[], D_B076F540[], D_B076F7C0[], D_B076FB00[];
 extern u8 D_B076FD80[], D_B076FF00[], D_B0770200[], D_B0770540[];
 extern u8 D_B0770900[], D_B0770CA0[], D_B0771020[], D_B0771340[];
 extern u8 D_B07717E0[], D_B0771A60[], D_B0771D60[], D_B0772040[];
-extern u8 D_B0775580[], D_B0777420[], D_B077BBE0[];
+extern u8 D_B0775580[], D_B0777420[];
 
 s32  sprintf(void *buf, void *fmt, ...);
-void func_80139D70(s32 arg0);
-void func_80141DD8(s32 arg0, void *arg1, void *arg2);
 s32  func_801C0C1C(s32 arg0);
 void func_801C0C70(s32 arg0, s32 arg1);
 void func_801C0E3C(s32 arg0, s32 arg1);
@@ -493,45 +483,31 @@ void func_80177A14(u8 arg0) {
 
 /* The listener.  0x8028F8E0 is handed to func_8015D020 next to D_802902D8
  * and D_8029F978 (src/code_80139D70.c), so it is the same kind of object as
- * the `Scene` src/code_8011AB30.c recovers at 0x802902D8, and the three
+ * the `Actor` src/code_8011AB30.c recovers at 0x802902D8, and the three
  * addresses this object touches are that layout's members: the position at
  * +0x34, a heading at +0x7C and the mode pointer at +0xD4, whose byte at +9
  * is read here exactly as D_802902D8.unk0D4->unk09 is there.  Other files
- * spell 0x8028F914 and 0x8028F95C as globals of their own (`extern Vec3
+ * spell 0x8028F914 and 0x8028F95C as globals of their own (`extern Vec3f
  * D_8028F914;`, `extern f32 D_8028F95C;`); every reference in this object
  * assembles to the same bytes either way (both measured), so nothing here
  * decides between them. */
-typedef struct Mode {
+typedef struct ActStats {
     /* 0x00 */ u8 unk00[9];
     /* 0x09 */ u8 unk09;
 } Mode;
 
-typedef struct Scene {
-    /* 0x000 */ u8    unk000[0x34];
-    /* 0x034 */ Vec3  unk034;
-    /* 0x040 */ u8    unk040[0x3C];
-    /* 0x07C */ f32   unk07C;
-    /* 0x080 */ u8    unk080[0x54];
-    /* 0x0D4 */ Mode *unk0D4;
-} Scene;
-
-extern Scene D_8028F8E0;
+extern Actor D_8028F8E0;
 extern s32   D_801EF484;
 
 f32  sqrtf(f32 x);
 f32  func_80147460(f32 y, f32 x);
-f32  func_80148E48(Vec3 *a, Vec3 *b);
-f32  func_80148EBC(Vec3 *a, Vec3 *b);
-void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
-f32  func_8014944C(f32 a, f32 b);
-f32  func_801496C8(f32 a);
 
 /* Starts sound arg0 at position arg1, at a volume that falls off linearly
  * to nothing at D_801EF480 units from the listener and panned by the bearing
  * of the source from the listener's heading, and returns its handle (0 when
  * out of range).  arg2 is the volume at no distance, arg3 the pitch.
  *
- * Callers elsewhere declare this `void func_80178134(s32, Vec3 *, s32,
+ * Callers elsewhere declare this `void func_80178134(s32, Vec3f *, s32,
  * s32)`.  The body says otherwise on both counts: $v0 carries the handle out
  * on every path, and arg0, arg2 and arg3 are each sign-extended from 16 bits
  * (sll/sra 16) before use.
@@ -554,15 +530,15 @@ f32  func_801496C8(f32 a);
  *   - the volume passed to the player goes through `unsigned`, the
  *     compare-against-2^31 conversion, and is then masked to a byte: a (u8)
  *     cast.  func_801783A8 below has a plain trunc.w.s in the same place. */
-s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
-    Vec3 sp18;
+s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
+    Vec3f sp18;
     f32 vol;
     f32 d;
     f32 t;
     s32 h;
 
     vol = arg2;
-    d = func_80148EBC(&D_8028F8E0.unk034, arg1);
+    d = func_80148EBC(&D_8028F8E0.unk34, arg1);
     if ((f32)(D_801EF480 * D_801EF480) < d) {
         return 0;
     }
@@ -570,9 +546,9 @@ s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    func_80149428(&sp18, arg1, &D_8028F8E0.unk034);
+    func_80149428(&sp18, arg1, &D_8028F8E0.unk34);
     d = func_801496C8(func_80147460(sp18.x, sp18.z));
-    t = func_8014944C(func_801496C8(D_8028F8E0.unk07C + 1.570796327), d) * (255.0 / 3.141592654);
+    t = func_8014944C(func_801496C8(D_8028F8E0.unk78[1] + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -584,7 +560,7 @@ s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || D_8028F8E0.unk0D4->unk09 != 0) {
+    if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
         func_801C0E3C(h, 0x1E);
     }
     return h;
@@ -604,18 +580,18 @@ s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
  * conflicting with it.  The 0.0f copied into `d` and `t = max - d` both
  * qualify.  With arg4 as the distance the zero conflicts with it (arg4 is
  * still live in the other arm) and stays in $f2: 136/142 LCS. */
-s32 func_801783A8(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3, f32 arg4) {
-    Vec3 sp18;
+s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
+    Vec3f sp18;
     f32 vol;
     f32 d;
     f32 t;
     s32 h;
 
     vol = arg2;
-    if (func_80148E48(&D_8028F8E0.unk034, arg1) - arg4 < 0.0f) {
+    if (func_80148E48(&D_8028F8E0.unk34, arg1) - arg4 < 0.0f) {
         d = 0.0f;
     } else {
-        d = func_80148E48(&D_8028F8E0.unk034, arg1) - arg4;
+        d = func_80148E48(&D_8028F8E0.unk34, arg1) - arg4;
     }
     if ((f32)D_801EF480 < d) {
         return 0;
@@ -623,9 +599,9 @@ s32 func_801783A8(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3, f32 arg4) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    func_80149428(&sp18, arg1, &D_8028F8E0.unk034);
+    func_80149428(&sp18, arg1, &D_8028F8E0.unk34);
     d = func_801496C8(func_80147460(sp18.x, sp18.z));
-    t = func_8014944C(func_801496C8(D_8028F8E0.unk07C + 1.570796327), d) * (255.0 / 3.141592654);
+    t = func_8014944C(func_801496C8(D_8028F8E0.unk78[1] + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -637,7 +613,7 @@ s32 func_801783A8(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3, f32 arg4) {
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || D_8028F8E0.unk0D4->unk09 != 0) {
+    if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
         func_801C0E3C(h, 0x1E);
     }
     return h;
@@ -664,7 +640,7 @@ void func_80178704(SfxSlot *s);
  * func_80178B6C's copy, the parameter's first life is folded into the
  * register it arrived in, so only the second is left and $a0 is what it
  * gets -- which is why those two cannot tell the difference. */
-__inline void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3 *arg3, s16 arg4) {
+__inline void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4) {
     if (arg1 != 0) {
         if (s->handle != 0) {
             func_80178704(s);
@@ -723,7 +699,7 @@ void func_801C0CD4(s32 arg0, s32 arg1);
  * Written inside each arm the square root is folded into the subtraction
  * and never reaches $f20 (177/186 LCS). */
 void func_80178760(SfxSlot *s) {
-    Vec3 sp18;
+    Vec3f sp18;
     f32 f;
 
     if (s->unk12 == 0) {
@@ -733,10 +709,10 @@ void func_80178760(SfxSlot *s) {
         return;
     }
     if (s->unk18 != 0.0f) {
-        if (func_80148E48(&D_8028F8E0.unk034, s->unk14) - s->unk18 < 0.0f) {
+        if (func_80148E48(&D_8028F8E0.unk34, s->unk14) - s->unk18 < 0.0f) {
             f = 0.0f;
         } else {
-            f = func_80148E48(&D_8028F8E0.unk034, s->unk14) - s->unk18;
+            f = func_80148E48(&D_8028F8E0.unk34, s->unk14) - s->unk18;
         }
         if ((f32)D_801EF480 < f) {
             if (s->handle != 0) {
@@ -747,7 +723,7 @@ void func_80178760(SfxSlot *s) {
             return;
         }
     } else {
-        f = func_80148EBC(&D_8028F8E0.unk034, s->unk14);
+        f = func_80148EBC(&D_8028F8E0.unk34, s->unk14);
         if ((f32)(D_801EF480 * D_801EF480) < f) {
             if (s->handle != 0) {
                 func_801C0B70(s->handle, 0);
@@ -761,12 +737,12 @@ void func_80178760(SfxSlot *s) {
     f = (f32)D_801EF480 - f;
     f = f / (f32)D_801EF480;
     s->vol = (f32)s->unk04 * f;
-    func_80149428(&sp18, s->unk14, &D_8028F8E0.unk034);
+    func_80149428(&sp18, s->unk14, &D_8028F8E0.unk34);
     f = func_801496C8(func_80147460(sp18.x, sp18.z));
-    f = func_8014944C(func_801496C8(D_8028F8E0.unk07C + 1.570796327), f) * (255.0 / 3.141592654);
+    f = func_8014944C(func_801496C8(D_8028F8E0.unk78[1] + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
         s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
-        if (D_801EF484 != 0 || D_8028F8E0.unk0D4->unk09 != 0) {
+        if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
             func_801C0E3C(s->handle, 0x1E);
         }
         D_801EF488++;
@@ -783,7 +759,6 @@ void func_80178A48(s32 arg0) {
     D_801EF480 = arg0;
 }
 
-void *func_8013FCDC(s32 size, s32 arg1, void *name);
 
 /* Registers a sound with no position: starts arg0 at 1.8 times volume arg1
  * (capped at 255) and pitch arg2 and links a node for it into the registry.
@@ -818,7 +793,6 @@ void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
     D_801EF488++;
 }
 
-s32  func_80147000(u32 n);
 Obj *func_8017DBA0(s32 arg0);
 
 /* Registers a positional sound.  arg2 is its position, or its offset from
@@ -830,7 +804,7 @@ Obj *func_8017DBA0(s32 arg0);
  * combinations for arg0 and arg3: only this one gives the ROM's $s3/$s4/$s5
  * for arg0, arg2 and arg3 (166/166; the others 60, 146 and 47).  arg1 is
  * stored to unk04 as a whole word with no extension. */
-void func_80178B6C(s32 arg0, s32 arg1, Vec3 *arg2, s16 arg3, s16 arg4,
+void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
                    s16 arg5, s16 arg6, s16 arg7, s16 arg8, f32 arg9) {
     NodeP *p = D_802903C0.sentinel.prev;
     NodeP *n = func_8013FCDC(sizeof(NodeP), 1, "AmbSnd");
@@ -883,13 +857,8 @@ void func_80178E04(void) {
     }
 }
 
-extern u8  D_801EC7D2;
 extern u8  D_801E7584;
-extern s16 D_801E765A;
 
-f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
-void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
-void func_80141720(void *p);
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
  * paused (D_801E7584 bit 0) it only re-applies the master level

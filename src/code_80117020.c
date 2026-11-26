@@ -26,6 +26,9 @@
  * runs, and for why "pair - 0xC" must not be treated as a build stamp here.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80117020/func_80117020.s")
 

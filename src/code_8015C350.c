@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Object 0x8015C350-0x80162BE0, built -O2 -G0 and assembled at -O1: the
  * actor layer -- list membership, motion, platform carrying, triggers and
@@ -24,14 +27,6 @@
  * 0x8015C34C, and run 27's first literal D_801071E4 = stamp + 0x24 exactly,
  * referenced by func_8015C350 -- the first function above the record.
  */
-
-typedef struct {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
-typedef struct { f32 x, y, z, w; } Quat;
 
 typedef struct Img {
     /* 0x00 */ u8   pad00[0xC];
@@ -248,55 +243,30 @@ typedef Ent Node;
 extern Ent D_802902D8;
 extern Ent D_8029F978;
 
-extern Quat D_801ED3D0;
 extern Vec3f D_801ED3C4;
-extern s8   D_801EFC80[];
 extern u8   D_8028FBFB;
 extern s32  D_802901DC;
-extern u8   D_801EEB60;
 extern SurfType D_801ED74C[];
 extern s16  D_802900DC;
 extern Node D_80269F70;
 extern Node D_8026A148;
 extern Ent  D_8026A058;
-extern u8   D_8025D578[];
 extern Quat D_801ED3E0;
 
-extern void  func_80148C3C(Quat *dst, Quat *src);
-extern void  func_801488C0(Quat *dst, Quat *a, Quat *b);
-extern void *func_8013FCDC(s32 size, s32 count, char *tag);
-extern void  func_8014AC1C(Spr *arg0, s32 arg1);
+extern void func_8014AC1C(Spr *arg0, void *after);
 extern void  func_8014ACB4(Spr *arg0);
-extern void  func_80141720(void *arg0);
 extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
-extern s32   func_80147000(u32 n);
 extern f32   func_80147460(f32 y, f32 x);
-extern void  func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
-extern f32   func_8014944C(f32 a, f32 b);
-extern void  func_80149568(Vec3f *v);
-extern f32   func_801496C8(f32 a);
-extern void  func_801470F8(Vec3f *dst, Vec3f *src);
-extern f32   func_80147114(f32 x);
-extern void  func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
-extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
-extern void  func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
-extern void  func_80149604(Vec3f *v);
-extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
-extern void  func_80139D70(s32 arg0);
 extern void  func_80167604(s32 arg0);
 extern void  func_8018D39C(s32 arg0);
 extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
-extern void  func_80178134(s32 arg0, Vec3f *arg1, s32 arg2, s32 arg3);
 extern s32   sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8015C350(Quat *arg0, f32 *arg1);
-__inline s32 func_8015C4C8(void);
 void func_8015C580(SceneObj *arg0);
-void func_8015C758(void);
 void func_8015C7C4(Node *arg0);
 void func_8015C840(Node *arg0);
 void func_8015C924(Ent *arg0);

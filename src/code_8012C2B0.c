@@ -31,6 +31,9 @@
  * linker_scripts/symbol_addrs.txt.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* The output cursor and the running output length -- func_8012C32C advances
  * both. D_801E76C0 is loaded with lw and stored through with sb, so it is a
@@ -44,7 +47,6 @@ extern s32 D_801E76C4;
 extern u8 D_801F9690[];
 extern s16 D_801FA690;
 
-void func_8012C2B0(u8 *dst, u8 c, s32 n);
 void func_8012C32C(u8 arg0);
 
 void func_8012C2B0(u8 *dst, u8 c, s32 n) {

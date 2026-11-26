@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 22'S OBJECT, WHOLE: vram [0x80147000, 0x8014A5C0), 57 functions, 13772
  * bytes. Previously the whole of asm/main2, with no translation unit.
@@ -58,22 +61,6 @@
  */
 
 
-typedef struct {
-    /* 0x0 */ f32 x;
-    /* 0x4 */ f32 y;
-    /* 0x8 */ f32 z;
-} Vec3f;
-
-/* A quaternion, (x, y, z) the vector part and w the scalar part -- the
- * spelling src/code_80155B90.c already uses for func_80148C3C /
- * func_801488C0. func_80148C3C also reads an axis-angle through it (axis
- * in x/y/z, angle in w). */
-typedef struct {
-    /* 0x0 */ f32 x;
-    /* 0x4 */ f32 y;
-    /* 0x8 */ f32 z;
-    /* 0xC */ f32 w;
-} Quat;
 
 /* An axis-aligned box: min corner plus extents. func_80148F10 / FA8 / 9044
  * read pos at 0x0..0x8 and size at 0xC..0x14. */
@@ -158,10 +145,7 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
  * func_80139CA0 / func_8014FCF8 / func_8014A5C0 / func_8014AB20 as
  * code_8014A5C0.c declares and defines them. */
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_80139D70(s32 arg0);
-extern void func_80139D94(void *arg0);
 extern s32 func_80139CA0(char *arg0);
-extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_8014A5C0(ObjB *arg0);
 extern void func_8014AB20(ObjB *node);
 
@@ -192,7 +176,7 @@ extern void func_8014AB20(ObjB *node);
  *
  * D_80284DB4 / D_80284DB6 -- two u16 .bss cells written by func_801473BC
  *   (`sh`) and read by func_801473F8 (`lhu`, then cvt.s.w), so u16. */
-extern s32 D_801ED3F0;
+extern u32 D_801ED3F0;
 extern u16 D_801DDE20;
 extern u16 D_801DDE22;
 extern u16 D_80284DB4;
@@ -201,7 +185,6 @@ extern u16 D_80284DB6;
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer
  * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. */
 extern MtxStack D_80284870;
-extern u8 D_8025D578[];
 
 /* RUN 22 .rodata this file reads but does not own (see the RODATA note at
  * the top): every literal the matched functions use is one of these splat
@@ -262,50 +245,22 @@ extern char D_8010618C[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-s32  func_80147000(u32 n);
 void func_8014707C(void);
 void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
-void func_801470F8(Vec3f *dst, Vec3f *src);
-f32  func_80147114(f32 x);
-void func_801473BC(void);
 f32  func_801473F8(f32 x);
-void func_801488C0(Quat *dst, Quat *a, Quat *b);
-void func_80148C3C(Quat *dst, Quat *src);
-void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
-void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);
-void func_80148D50(Vec3f *a, Vec3f *b, f32 s);
 void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
-f32  func_80148DB0(Vec3f *a, Vec3f *b);
 f32  func_80148E0C(Vec3f *a, Vec3f *b);
-f32  func_80148E48(Vec3f *a, Vec3f *b);
-f32  func_80148EBC(Vec3f *a, Vec3f *b);
 s32  func_80148F10(Box *b, Vec3f *p);
 s32  func_80148FA8(Box *b, Vec3f *p, f32 extra);
 s32  func_80149044(Box *b, Vec3f *p);
-void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
-void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
 void func_801492D4(Vec3f *v);
 void func_801492FC(Vec3f *v);
-void func_80149318(Vec3f *dst, Vec3f *src);
 void func_8014932C(Vec3f *a, Vec3f *b);
 void func_80149350(Vec3f *a, Vec3f *b);
-void func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
-void func_80149398(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
-void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
-void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
-f32  func_8014944C(f32 a, f32 b);
-f32  func_801494CC(f32 a, f32 b);
-void func_80149568(Vec3f *v);
-void func_80149604(Vec3f *v);
 void func_80149688(f32 *p);
-f32  func_801496C8(f32 a);
-f32  func_80149724(f32 period, f32 offset, s32 t);
-void func_80149750(void);
 void func_801497D4(Mtx4 *m);
 void func_80149834(Mtx4 *m);
-void func_801498CC(void);
 void func_80149940(void);
-void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
@@ -354,19 +309,31 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *   to force the frame back only reaches 21/31. The mask test is what makes
  *   cc1 produce the ROM's xor-into-$v0, hoist the 0x80000000 constant into
  *   the slot and keep the frame: 31/31 with no padding local at all.
- * - `% n` with u32 n: the ROM divides with divu. The state stays s32 (the
- *   repo's existing extern; func_8014707C stores it with sw either way) --
- *   s32 % u32 promotes to unsigned, and the `== 0x80000000` compare is
- *   against an unsigned constant. Measured: an unsigned extern with the
- *   same mask test also gives 31/31, so the extern's type is not pinned by
- *   this function and the established s32 is kept.
+ * - `% n` IS UNSIGNED: the ROM divides with divu, which needs one unsigned
+ *   operand. This function cannot say which one: `s32 state % u32 n` and
+ *   `u32 state % s32 n` are both 31/31 (the mask test and the `== 0x80000000`
+ *   compare are against an unsigned constant either way, and func_8014707C
+ *   stores the state with sw).
+ *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either,
+ *   but only this pairing fits all of them AS THEY ARE WRITTEN:
+ *     - func_801B9C44 (code_801B7B40.c) passes an f32, and the ROM converts
+ *       it with a bare `trunc.w.s`, the signed conversion. With `u32 n` in
+ *       scope cc1 emits the unsigned one there (a compare against
+ *       2147483648.0 and a second trunc), five of that object's functions
+ *       move and its .text is 0x30 bytes longer; the call would have to
+ *       read `func_80147000((s32)amp)`.
+ *     - func_8018A050 (code_80188F90.c) passes an f32 nine times and the ROM
+ *       has the UNSIGNED conversion at each; its source writes
+ *       `func_80147000((u32)step)`, which gives that under either prototype.
+ *   So one of the two files carries an explicit cast whichever is right,
+ *   and the ROM cannot tell `u32 n` + `(s32)amp` from `s32 n` + `(u32)step`.
+ *   The second is what the matched sources already say. Every other caller
+ *   is byte-identical under both; the three files that used to declare the
+ *   parameter s16 only pass it values that are 16 bits wide already.
  * - The state is read through the global after the if/else (the reload at
  *   80147054) because each arm stored to it; no local is involved.
- * - Callers declare it `s32 func_80147000(s16)` / `(s32)` -- the argument
- *   is only ever tested and used as a divisor, so u32 here is the type the
- *   divu says.
  * Scored 31/31 FULL MATCH. */
-s32 func_80147000(u32 n) {
+s32 func_80147000(s32 n) {
     if (n == 0) {
         return 0;
     }

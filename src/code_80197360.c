@@ -40,6 +40,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Only the seven fields func_801982F0 touches are recovered; everything else
  * is padding. unk250 is set to point at the object's own unk130 block. */
@@ -115,16 +118,12 @@ typedef struct Unk300 {
 } Unk300;
 
 extern NmeCfg D_802994CC[];
-extern s32    D_801F0198;
-extern u8     D_8025D578[];
 /* "Error: too many instructions\n" -- a literal shared by all three of the
  * NMEADD* wrappers, so it is this object's single standalone D_8010A4E8 pool
  * entry (its own #pragma below) and must be referenced as an extern, never
  * respelled as a C literal (that would pool one private copy per function). */
 extern u8     D_8010A4E8[];
 extern s32    sprintf(void *buf, void *fmt, ...);
-extern void   func_80139D70(s32 arg0);
-extern void   func_80139D94(s32 arg0);
 /* Parses one AI instruction out of the byte stream into *dest; the wrappers
  * pass their own stream argument straight through (a0 is never touched in the
  * ROM between entry and the call). */

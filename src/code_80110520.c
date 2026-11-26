@@ -24,6 +24,9 @@
  * cannot be an instruction that ever executes.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80110520.s")
 

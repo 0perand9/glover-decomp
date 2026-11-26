@@ -1,0 +1,216 @@
+#ifndef VARIABLES_H
+#define VARIABLES_H
+
+/* The game's globals, each declared once.
+ *
+ * A global is here when more than one game file refers to it and every one of
+ * those files is byte-identical with this declaration (make objcheck).
+ *
+ * MEMBER OR GLOBAL OF ITS OWN. An address inside an object is declared as that
+ * object's member, never as a symbol of its own: under this compiler the two
+ * compile differently as soon as a function touches the object twice (see
+ * "The vector-access mechanism" in notes/func_8016A058/HANDOFF.md), so the
+ * spelling is a claim the ROM can test. Where a file is byte-exact only with
+ * the free-standing spelling, it keeps its own declaration, marked
+ * FREE-STANDING EXCEPTION with the measurement, and
+ * notes/reconcile/EXCEPTIONS.md lists it.
+ *
+ * Kept in address order.
+ */
+
+#include "common.h"
+#include "structs.h"
+
+extern s32 D_80000300;
+extern u8 D_801068B4[];
+extern u8 D_801068BC[];
+extern u8 D_801068C4[];
+extern u8 D_801068CC[];
+extern u8 D_801068D4[];
+extern u8 D_801068DC[];
+extern u8 D_801068EC[];
+extern u8 D_801068F4[];
+extern u8 D_801068FC[];
+extern u8 D_80106D60[];
+extern u8 D_80106D78[];
+extern u8 D_80106D98[];
+extern u8 D_80106DB8[];
+extern u8 D_80106DDC[];
+extern u8 D_80106DE4[];
+extern u8 D_80106DF4[];
+extern u8 D_80106E14[];
+extern u8 D_80106E20[];
+extern u8 D_80106E2C[];
+extern u8 D_80106E4C[];
+extern u8 D_80106E54[];
+extern u8 D_80106E78[];
+extern char D_801090D0[];
+extern s32 D_801E58A8;
+extern u8 D_801E6850[];
+extern s32 D_801E7470;
+extern s32 D_801E747C;
+
+/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
+ * this object passes its address as a message string. (code_8011C7F0.c) */
+extern u8 D_801E7544[];
+
+/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
+ * constant -- it drives a real `mult`. (code_8011C7F0.c) */
+extern s16 D_801E765A;
+
+extern u8 D_801EAA14[];
+
+/* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
+extern s16 D_801EAB24;
+
+/* Set by func_80133264 when the EEPROM's four-byte signature matches. (code_80132940.c) */
+extern u8 D_801EAB29;
+
+extern s32 D_801EC740;
+extern u8 D_801EC7A5;
+extern u8 D_801EC7A6;
+extern u8 D_801EC7A7;
+extern u8 D_801EC7A8;
+extern s32 D_801EC7C8;
+
+/* func_8013FCDC's switch between the two ends of the table: allocations made
+ * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
+ * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
+extern s32 D_801EC7CC;
+
+extern u8 D_801EC7D0;
+extern u8 D_801EC7D2;
+extern u8 D_801EC7D8;
+extern s16 D_801EC7DA;
+extern s16 D_801EC7DC;
+extern s16 D_801EC7DE;
+extern s16 D_801EC7E0;
+extern u8 D_801EC7E6;
+extern u8 D_801EC7EB;
+extern u8 D_801EC7EC;
+extern s32 D_801EC7F0;
+extern u8 D_801EC7F4;
+extern s32 D_801EC818;
+extern s32 D_801EC860;
+extern f32 D_801ED3BC;
+extern Quat D_801ED3D0;
+extern s32 D_801ED670;
+extern f32 D_801ED680;
+extern u8 D_801EEB60;
+extern f32 D_801EF444;
+extern s8 D_801EFC80[];
+extern u8 D_801EFC92;
+extern Vec3f D_801EFCD8;
+extern s32 D_801EFCFC;
+extern s32 D_801EFD00;
+extern s32 D_801EFD50;
+extern s32 D_801F0198;
+extern s32 D_801F19B8;
+extern s32 D_801F19BC;
+extern s16 D_801F1A98[];
+
+/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
+extern u64 D_801F43D0;
+
+extern u8 D_801FA9A9;
+extern u8 D_801FA9AA;
+extern s32 D_802004E0;
+
+extern s32 D_80201004;
+extern u8 D_80202060[];
+
+/* u8 in src/code_80139D70.c. (code_8011C7F0.c) */
+extern u8 D_80202218;
+
+extern u8 D_8025CF00[];
+extern u8 D_8025D0B0;
+extern u8 *D_8025D0C0;
+extern u8 D_8025D558[];
+/* The shared buffer every file formats its debug output into; the result
+ * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
+extern u8 D_8025D578[];
+extern s32 D_8028F780[20];
+extern s32 D_8028F814;
+extern s32 *D_8028FBB0;
+extern s32 *D_8028FBB4;
+extern s32 *D_802902D0;
+extern s32 *D_802902D4;
+extern s32 D_80290428;
+
+/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
+ * words and func_8012801C needs the aggregate for its own neighbour. Spelling
+ * this store as an array element costs func_8011FB8C 14 words (104/118):
+ * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
+ * true_dependence exemption and lets sched1 pull the store above the two `lh`
+ * loads. Different symbols at different addresses, so this is not a
+ * contradiction -- the same per-TU divergence the file already records for
+ * D_801FA9A8. (code_8011C7F0.c) */
+extern s32 D_80299398;
+extern s32 *D_8029F438;
+extern s32 *D_8029F45C;
+extern s32 *D_8029F5D0;
+extern s32 *D_8029F968;
+extern s32 *D_8029F96C;
+extern u8 D_802B0D10;
+extern u8 D_B02607C0[];
+extern u8 D_B0282600[];
+extern u8 D_B0287700[];
+extern u8 D_B028C700[];
+extern u8 D_B0293680[];
+extern u8 D_B02A0200[];
+extern u8 D_B02B0440[];
+extern u8 D_B02B1B40[];
+extern u8 D_B02B92C0[];
+extern u8 D_B02C5980[];
+extern u8 D_B02CCA00[];
+extern u8 D_B02D6980[];
+extern u8 D_B02E6540[];
+extern u8 D_B02E8BC0[];
+extern u8 D_B02EE880[];
+extern u8 D_B02F8580[];
+extern u8 D_B0304800[];
+extern u8 D_B0314A40[];
+extern u8 D_B0316400[];
+extern u8 D_B0320C80[];
+extern u8 D_B0327DC0[];
+extern u8 D_B0330840[];
+extern u8 D_B0337D80[];
+extern u8 D_B033C5C0[];
+extern u8 D_B03458C0[];
+extern u8 D_B0351400[];
+extern u8 D_B035DDC0[];
+extern u8 D_B0369000[];
+extern u8 D_B036CBC0[];
+extern u8 D_B037A100[];
+extern u8 D_B037EF00[];
+extern u8 D_B038BC40[];
+extern u8 D_B0396D80[];
+extern u8 D_B039E280[];
+extern u8 D_B03AB800[];
+extern u8 D_B03B4540[];
+extern u8 D_B03BF440[];
+extern u8 D_B03CB680[];
+extern u8 D_B03CFB40[];
+extern u8 D_B03D3D80[];
+extern u8 D_B03DB380[];
+extern u8 D_B03E15C0[];
+extern u8 D_B0402540[];
+extern u8 D_B040A540[];
+extern u8 D_B0417340[];
+extern u8 D_B04239C0[];
+extern u8 D_B0430040[];
+extern u8 D_B043C6C0[];
+extern u8 D_B0448D00[];
+extern u8 D_B0455640[];
+extern u8 D_B0462040[];
+extern u8 D_B0465DC0[];
+extern u8 D_B046B180[];
+extern u8 D_B047D680[];
+extern u8 D_B047DA80[];
+extern u8 D_B0485880[];
+extern u8 D_B0492500[];
+extern u8 D_B04D5890[];
+extern u8 D_B077BBE0[];
+extern u8 D_B077DE20[];
+
+#endif /* VARIABLES_H */

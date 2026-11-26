@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef struct Gfx {
     /* 0x00 */ u32 w0;
@@ -82,12 +85,6 @@ typedef struct Fog {
     /* 0x04 */ s16 min;
     /* 0x06 */ s16 max;
 } Fog;
-
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
 
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
@@ -360,22 +357,6 @@ typedef struct Rgb {
  * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
  * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
  * the quaternion at unk9C it writes. */
-typedef struct Vec4f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ f32 w;
-} Vec4f;
-
-typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x3C];
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x38];
-    /* 0x78 */ f32   unk78[3];
-    /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Vec4f unk9C;
-    /* 0xAC */ u8    padAC[0x34];
-} Actor; /* 0xE0 */
 
 
 typedef struct Widget {
@@ -405,22 +386,14 @@ extern Sprite D_801ED34C;
 extern s32 D_801ED628;
 extern u8  D_801ED403;
 extern s16 D_801ED404[];
-extern u8  D_801EC7D2;
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
-extern u8 *D_8025D0C0;
-extern s32 D_802004E0;
-extern s32 D_801EC818;
-extern s16 D_801EC7DE;
 extern s16 D_801E758C;
 extern u8 *D_80269F3C;
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_801ED638;
 extern Fog D_801ED400;
-extern s16 D_801EC7DA;
-extern s16 D_801EC7DC;
-extern s16 D_801EC7DE;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
 extern s16 D_80202270;
 extern s16 D_80202272;
@@ -451,7 +424,6 @@ extern u8  D_801ED4A8[];
 extern u8  D_801ED4C0[];
 extern u8  D_801ED538[];
 extern Mtx4 D_8028DC88;
-extern u8  D_8025D578[];
 
 extern char D_80106464[];
 extern char D_8010646C[];
@@ -477,32 +449,17 @@ extern Src *D_8028F3C8;
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
 
-extern void func_80141720(void *arg0);
-extern void func_8012A738(s32 arg0, s32 arg1, s32 arg2);
-extern void func_80139D70(s32 arg0);
 extern s32  func_80139CA0(char *arg0);
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern Tile *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
-extern s32  func_80147000(s16 arg0);
-extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 /* Rotates src about Y by -angle into dst; the two may be the same vector. The
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
-extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void func_801C5398(Mtx4 arg0, f32 *arg1);
-extern f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
-extern void func_80149568(Vec3f *arg0);
 extern f32  sqrtf(f32 arg0);
 /* Returns the squared distance between the two points. */
-extern f32  func_80148EBC(f32 *arg0, f32 *arg1);
 extern f32  func_80147460(f32 y, f32 x);
-extern void func_8013CEEC(void);
-extern void func_8013A284(void);
-extern void func_8013A1F4(void);
-extern void func_8013A6B0(void);
 extern void func_801437E4(Actor *a);
-extern void func_8015C350(Vec4f *arg0, f32 *arg1);
 
 /* func_8014D66C's globals. None of these is referenced anywhere else in this
  * file. */
@@ -518,7 +475,6 @@ extern s16   D_801ED65A;
 extern Rgb   D_801F19C0[];
 extern ObjB  D_801F8BD0[];
 extern Stats D_801FAA90[];
-extern u8    D_80202218;
 extern Meter D_80284DC0[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];
@@ -531,10 +487,8 @@ extern s32   D_8029018C;
 extern s32   D_80290190;
 extern s32   D_80290194;
 extern s32   D_8029019C[];
-extern s32   D_80299398;
 extern Boss *D_802997BC[];
 extern s8    D_8029F5C8;
-extern void  func_80145680(u8 arg0);
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
@@ -547,7 +501,6 @@ extern unsigned int strlen(const char *);
 /* func_8014B110's globals. D_801EC7F4 selects which of the two frame buffers'
  * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
  * the D_8028D9C0.unk78 cursor. */
-extern u8 D_801EC7F4;
 extern u8 D_80289218[];
 extern u8 D_8028D718[];
 /* The libultra sprite calls (src/sp/sprite.c; names from symbol_addrs.txt).
@@ -1819,9 +1772,9 @@ void func_8014D3AC(void) {
             if (D_801E758C < 0x97) {
                 t = D_801E758C;
             }
-            D_8028D8D8.unk3C = t;
+            D_8028D8D8.unk34.z = t;
         } else {
-            D_8028D8D8.unk3C = D_801E758C;
+            D_8028D8D8.unk34.z = D_801E758C;
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
@@ -2460,7 +2413,6 @@ typedef struct Env {
     /* 0x0A */ u8 unk0A;
 } Env;
 extern Env D_802AAFE0;
-extern f32  func_801494CC(f32 a, f32 b);
 extern f32  func_801C6000(f32 a);
 
 void func_8014ED9C(Slot *p) {

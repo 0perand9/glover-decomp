@@ -44,6 +44,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 void func_8018B650(void);
 void func_8018BFA4(void);
@@ -109,7 +112,6 @@ typedef struct Owner {
 } Owner;
 
 void func_801627AC(void *obj);
-void func_80141720(NodeB **p);
 
 /* Appends at the tail. These two are the functions spimdisasm could not find:
  * the four bytes of linker fill ahead of func_8018B310 are not an instruction,

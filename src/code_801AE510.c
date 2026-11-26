@@ -97,14 +97,11 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 struct Spawn;
-
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
 
 /* 0x8029F46C..0x8029F487 is ONE object, and that is a codegen result rather
  * than an inference from adjacency.  func_801B1344 stores into +0x1A, +0x00,
@@ -116,7 +113,7 @@ typedef struct Vec3 {
  * free to reorder.  Declared as members of one object they stay put. */
 typedef struct Party {
     /* 0x00 */ s32 unk00;
-    /* 0x04 */ Vec3 unk04;
+    /* 0x04 */ Vec3f unk04;
     /* 0x10 */ u8 unk10[2];
     /* 0x12 */ s16 unk12;
     /* 0x14 */ u8 unk14[6];
@@ -154,11 +151,11 @@ typedef struct World {
     /* 0x028 */ u32 flags;
     /* 0x02C */ s32 unk02C;
     /* 0x030 */ u8 unk030[4];
-    /* 0x034 */ Vec3 unk034;
+    /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8 unk040[0x18];
-    /* 0x058 */ Vec3 unk058;
+    /* 0x058 */ Vec3f unk058;
     /* 0x064 */ u8 unk064[0x48];
-    /* 0x0AC */ Vec3 unk0AC;
+    /* 0x0AC */ Vec3f unk0AC;
     /* 0x0B8 */ f32 unk0B8;
     /* 0x0BC */ u8 unk0BC[0xC];
     /* 0x0C8 */ s32 unk0C8;
@@ -215,18 +212,10 @@ typedef struct Grid {
 } Grid;
 
 typedef struct Vec4 {
-    /* 0x00 */ Vec3 xyz;
+    /* 0x00 */ Vec3f xyz;
     /* 0x0C */ f32 w;
 } Vec4;
 
-/* 16 bytes, handed to func_80148C3C and func_801488C0 as an opaque unit. */
-typedef struct Quat {
-    /* 0x00 */ u8 unk00[0x10];
-} Quat;
-
-typedef struct Rec {
-    /* 0x000 */ u8 unk000[0xE4];
-} Rec;
 
 typedef struct Spawn {
     /* 0x000 */ u8 unk000[0x70];
@@ -276,7 +265,7 @@ typedef struct OutQ {
 } OutQ;
 
 extern u8 D_8029030C[];
-extern Vec3 D_801ED3C4;
+extern Vec3f D_801ED3C4;
 extern Party D_8029F46C;
 extern World D_8029F978;
 extern Blk D_80290300;
@@ -285,7 +274,7 @@ extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
 extern Vec4 D_801ED3E0;
 extern Quat D_8029FA14;
-extern Rec D_80297940[];
+extern Actor D_80297940[];
 /* The spawn cursor at 0x8029FA50 is World.unk0D8, NOT a bare `Spawn *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
  * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
@@ -303,16 +292,9 @@ extern s32 D_8029F588;
 extern s32 D_802901B8[];
 extern void *D_8029F56C;
 extern s32 D_8029F570;
-extern s32 *D_8029F438;
-extern s32 *D_8029F96C;
-extern s32 *D_8029F45C;
 extern s32 *D_8029FA5C;
-extern s32 *D_8029F968;
-extern s32 *D_8029F5D0;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern s16 D_801F1A98[];
-extern s32 D_801EFCFC;
 extern s32 D_802901B0;
 extern s32 D_8029F468;
 extern s16 D_802900DC;
@@ -331,19 +313,13 @@ extern f64 D_8010BAAC;
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void func_80148C3C(Quat *dst, Vec4 *src);
-void func_801488C0(Quat *dst, Quat *a, Quat *b);
 void func_8015C840(void *arg0);
 void func_8015CB44(World *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);
-s32 func_8015C4C8(void);
 void func_80167604(s32 arg0);
 void func_80175388(u8 *arg0, f32 arg1);
-void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 void func_8018C700(s16 arg0, s32 arg1);
-void func_801963AC(void);
-void func_801964B0(void);
-void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
+void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_801B362C(World *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 

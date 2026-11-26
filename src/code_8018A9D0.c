@@ -41,12 +41,9 @@
  */
 
 #include "common.h"
-
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* One entry of the registry this object owns. The links are at +0x34/+0x38
  * rather than at the head of the record, which is why the sentinel below has
@@ -55,7 +52,7 @@ typedef struct Vec3 {
  * exactly the "-0x3C" in func_8018A9D0 and func_8018A9F8. */
 typedef struct Node {
     /* 0x00 */ u8 unk00[0x18];
-    /* 0x18 */ Vec3 dir;
+    /* 0x18 */ Vec3f dir;
     /* 0x24 */ u8 unk24[0xC];
     /* 0x30 */ s32 id;
     /* 0x34 */ struct Node *prev;
@@ -79,7 +76,6 @@ typedef struct List {
 
 extern List D_80299210;
 
-void func_80149568(Vec3 *v);
 
 void func_8018A9D0(void) {
     D_80299210.count = 0;

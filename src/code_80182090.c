@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 
 typedef struct PathNode {
@@ -8,15 +11,10 @@ typedef struct PathNode {
     /* 0x38 */ struct PathNode *unk38;
 } PathNode;
 
-typedef struct Holder {
+typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ PathNode *unk0C;
 } Holder;
-
-typedef struct Actor {
-    /* 0x00 */ u8 pad00[0xC8];
-    /* 0xC8 */ Holder *unkC8;
-} Actor;
 
 typedef struct MeshInfo { s16 numPolys; } MeshInfo;
 
@@ -58,12 +56,6 @@ typedef struct Platform {
     /* 0x38 */ Path *path;
 } Platform;
 
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 typedef struct Actor_8018315C {
     /* 0x00 */ u8 pad00[0x20];
     /* 0x20 */ struct Actor_8018315C *parent;
@@ -71,13 +63,6 @@ typedef struct Actor_8018315C {
     /* 0xB4 */ Vec3f pos;
     /* 0xC0 */ Vec3f prevPos;
 } Actor_8018315C;
-
-typedef struct Vec4f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ f32 w;
-} Vec4f;
 
 typedef struct Actor_80182F0C {
     /* 0x000 */ struct Actor_80182F0C *next;
@@ -91,7 +76,7 @@ typedef struct Actor_80182F0C {
     /* 0x030 */ f32 unk30;
     /* 0x034 */ Vec3f unk34;
     /* 0x040 */ u8 pad040[0x5C];
-    /* 0x09C */ Vec4f unk9C;
+    /* 0x09C */ Quat unk9C;
     /* 0x0AC */ u8 pad0AC[0x10];
     /* 0x0BC */ Vec3f unkBC;
     /* 0x0C8 */ Holder_80182EB4 *unkC8;
@@ -119,7 +104,7 @@ typedef struct Actor_80183240 {
     /* 0x38 */ f32 unk38;
     /* 0x3C */ f32 unk3C;
     /* 0x40 */ u8 pad40[0x5C];
-    /* 0x9C */ Vec4f unk9C;
+    /* 0x9C */ Quat unk9C;
     /* 0xAC */ u8 padAC[0x10];
     /* 0xBC */ f32 unkBC;
     /* 0xC0 */ f32 unkC0;
@@ -343,7 +328,7 @@ typedef struct Plat {
     /* 0x0C0 */ u8       padC0[0x30];
     /* 0x0F0 */ f32      unkF0;
     /* 0x0F4 */ u8       padF4[0x28];
-    /* 0x11C */ Vec4f    unk11C;
+    /* 0x11C */ Quat    unk11C;
     /* 0x12C */ u8       pad12C[0x10];
     /* 0x13C */ f32      unk13C;
     /* 0x140 */ f32      unk140;
@@ -407,8 +392,7 @@ extern char D_80109040[];
 extern char D_8010904C[];
 extern char D_80109080[];
 extern char D_801090B8[];
-extern Plat *func_8017DBA0(s16 arg0);
-extern f32 func_801496C8(f32 a);
+extern Plat *func_8017DBA0(s32 id);
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
 typedef struct Holder148 {
@@ -512,15 +496,12 @@ typedef struct Actor_801884A4 {
     /* 0x13C */ Orbit orbit;
 } Actor_801884A4;
 
-extern void func_8013FBC0(void *ptr, s32 size);
-extern char D_801090D0[];
 extern char D_80109420[];
 extern char D_80109454[];
 extern f32 D_801EFCF4;
 
 extern void func_80133900(void *arg0);
 extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-extern void func_80141720(PolyInfo **arg0);
 extern void func_8017CF00(Actor_80188A5C *arg0);
 extern void func_801B922C(void *arg0);
 extern void func_8018E610(Unk82 *arg0);
@@ -569,10 +550,7 @@ extern u8 D_801094A8[];
 extern u8 D_801094DC[];
 
 extern void func_8015C840(Actor *actor);
-extern void *func_8013FCDC(s32 size, s32 arg1, void *name);
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_80139D70(s32 arg0);
-extern u8 D_8025D578[];
 extern s32 D_802904D0;
 extern char D_80108D34[];
 extern char D_80108D40[];
@@ -584,19 +562,14 @@ extern void func_80151FD0(Model **dst, s32 arg1, u8 *name, s32 arg3);
 extern void func_80142700(Actor_80183240 *actor, s32 arg1);
 extern u8 D_80297C18[];
 extern f32 D_80108DB8;
-extern Vec4f D_801ED3D0;
 extern u8  D_80109100[];
 extern u8  D_80109234[];
 extern u8  D_80109278[];
 extern u8  D_801092C0[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
-extern void  func_8013FBC0(void *ptr, s32 size);
-extern f32   func_801494CC(f32 arg0, f32 arg1);
-extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
 extern void  func_801BAF8C(Blur *blur);
-extern void  func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6);
-extern char  D_801090D0[];
+extern void func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
 
 
 
@@ -614,7 +587,6 @@ void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80183340(s16 arg0, u8 **pp);
-void func_80182090(s32 arg0);
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
@@ -677,17 +649,12 @@ typedef struct Unk12 {
 
 extern s16    D_80297C12;
 extern s16    D_80297C22;
-extern s32    D_801EFCFC;
 extern s32    D_801EFDD0;
 extern s32    D_802900F0;
-extern s32    D_801F19BC;
-extern s32    D_801F19B8;
-extern s32    D_801EFD00;
 extern s32    D_801EFCF8;
-extern s32    D_8029F9A4;
+extern Actor D_8029F978;
 extern Vec3f  D_8029F9AC;
 extern Vec3f  D_801EFCCC;
-extern Vec3f  D_801EFCD8;
 extern u8     D_80290430[];
 /*
  * D_801E7530: the byte block at 0x801E7530..; 0x801E7531 and 0x801E7534 are read as
@@ -706,8 +673,6 @@ extern u8     D_80290430[];
  * hence the (u8) cast; the "== 0x29" test needs the sign-extended lb, hence no cast (ROM 0x80187060: lb).
  */
 extern s8     D_801E7530[];
-extern s32    D_801F0198;
-extern s32    D_80299398;
 extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
@@ -717,8 +682,6 @@ extern Shadow D_80299290;
 extern Group  D_802993A0;
 extern Decal  D_802AA918;
 
-extern void *func_80152498(s32 arg0);
-extern void  func_8018B3B8(void);
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -726,20 +689,16 @@ extern void  func_801B6370(void);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32   strlen(u8 *s);
-extern void  func_801785E0(void *arg0, s32 arg1, s32 arg2, void *arg3, s32 arg4);
+extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
 extern void  func_801B9164(Vent *vent);
 extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
-extern void  func_80191640(s16 arg0, f32 x, f32 y, f32 z, s16 arg4, f32 arg5);
 extern void  func_80197794(Unk300 *arg0, s32 arg1, s32 arg2);
-extern void  func_801975A8(u8 **pp);
-extern void  func_8019764C(u8 **pp);
 extern void  func_801976F0(u8 **pp);
-extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Vec4f *arg4, s32 arg5);
+extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern void  func_801627AC(Actor_80182F0C *actor);
-extern f32   func_8015B524(void *arg0, void *arg1, void *arg2, s32 arg3);
+extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);
-extern f32   func_80148E48(Vec3f *a, Vec3f *b);
 
 extern s32 func_801835F4(s16 arg0, u8 **pp);
 extern s32 func_80184814(s16 arg0, u8 **pp);
@@ -749,12 +708,10 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 
 /* Globals and callees only func_80186420 (so far) uses from this file. */
 extern Buzzer *D_801EFD04;
-extern s16     D_801EAB24;
 extern u8      D_801EAA55[];
-extern Vec3f   D_8028F914;
-extern void    func_80178704(void *arg0);
+extern Actor D_8028F8E0;
+extern void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
-extern void    func_801490AC(f32 *arg0, f32 *arg1, f32 arg2);
 /*
  * D_802900E0 ("current Plat_Rest platform") MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
@@ -857,7 +814,7 @@ void func_80182090(s32 arg0) {
         D_8029F9AC.z = 0.0f;
         D_801EFCCC.x = 0.0f;
         D_801EFCCC.z = 0.0f;
-        D_8029F9A4 = 0;
+        D_8029F978.unk2C = 0;
         D_801EFCF8 = 0;
         D_8029F9AC.y = -5000.0f;
         D_801EFCCC.y = -5000.0f;
@@ -1615,7 +1572,7 @@ extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
-extern void func_8014AC1C(void *self, s32 arg1);
+extern void func_8014AC1C(void *self, void *after);
 extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern GaribGp *D_80297C0C;
 extern s32 D_80299478;
@@ -2150,7 +2107,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             arg2->unk54->unk04.y += arg2->unkB4[1];
             arg2->unk54->unk04.z += arg2->unkB4[2];
             arg2->unk54->unk02 = 0x41;
-            D_8028F914 = arg2->unk54->unk04;
+            D_8028F8E0.unk34 = arg2->unk54->unk04;
             arg2->unk54->unk14 = 0;
         }
         return 1;

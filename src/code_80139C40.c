@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* A THREE-FUNCTION OBJECT THAT EMITS NO rcsid PAIR:
  * vram [0x80139C40, 0x80139D70), 304 bytes, -O2.

@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *
@@ -44,12 +47,6 @@ typedef struct {
     /* 0x4 */ s32 unk04;
     /* 0x8 */ s32 unk08;
 } Unk8028F7D8;
-
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3f;
 
 typedef struct {
     s16 unk00;
@@ -158,8 +155,6 @@ typedef struct {
 } Unk80154300;
 
 
-typedef struct { f32 x, y, z; } Vec3f_801528E0;
-
 typedef struct { s16 unk00, unk02, unk04; } Tri;
 
 typedef struct { u8 r, g, b, a; } RGBA;
@@ -195,8 +190,6 @@ typedef struct {
     Model *unk14;
 } Obj_801528E0;
 
-
-typedef struct { f32 x, y, z; } Vec3f_80153588;
 
 typedef struct {
     s16 unk00;
@@ -265,71 +258,6 @@ typedef struct {
 
 extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];
-extern void func_80120A90(void);
-extern u8 D_801068BC[];
-extern u8 D_801068C4[];
-extern u8 D_801068CC[];
-extern u8 D_801068D4[];
-extern u8 D_801068DC[];
-extern u8 D_801068EC[];
-extern u8 D_801068F4[];
-extern u8 D_801068FC[];
-extern u8 D_B02607C0[];
-extern u8 D_B0282600[];
-extern u8 D_B0287700[];
-extern u8 D_B028C700[];
-extern u8 D_B0293680[];
-extern u8 D_B02A0200[];
-extern u8 D_B02B0440[];
-extern u8 D_B02B1B40[];
-extern u8 D_B02B92C0[];
-extern u8 D_B02C5980[];
-extern u8 D_B02CCA00[];
-extern u8 D_B02D6980[];
-extern u8 D_B02E6540[];
-extern u8 D_B02E8BC0[];
-extern u8 D_B02EE880[];
-extern u8 D_B02F8580[];
-extern u8 D_B0304800[];
-extern u8 D_B0314A40[];
-extern u8 D_B0316400[];
-extern u8 D_B0320C80[];
-extern u8 D_B0327DC0[];
-extern u8 D_B0330840[];
-extern u8 D_B0337D80[];
-extern u8 D_B033C5C0[];
-extern u8 D_B03458C0[];
-extern u8 D_B0351400[];
-extern u8 D_B035DDC0[];
-extern u8 D_B0369000[];
-extern u8 D_B036CBC0[];
-extern u8 D_B037A100[];
-extern u8 D_B037EF00[];
-extern u8 D_B038BC40[];
-extern u8 D_B0396D80[];
-extern u8 D_B039E280[];
-extern u8 D_B03AB800[];
-extern u8 D_B03B4540[];
-extern u8 D_B03BF440[];
-extern u8 D_B03CB680[];
-extern u8 D_B03CFB40[];
-extern u8 D_B03D3D80[];
-extern u8 D_B03DB380[];
-extern u8 D_B03E15C0[];
-extern u8 D_B0402540[];
-extern u8 D_B040A540[];
-extern u8 D_B0417340[];
-extern u8 D_B04239C0[];
-extern u8 D_B0430040[];
-extern u8 D_B043C6C0[];
-extern u8 D_B0448D00[];
-extern u8 D_B0455640[];
-extern u8 D_B0462040[];
-extern u8 D_B0465DC0[];
-extern u8 D_B046B180[];
-extern u8 D_B047D680[];
-extern u8 D_B047DA80[];
-extern u8 D_B0485880[];
 
 #define EMIT_80153588(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
@@ -367,74 +295,32 @@ extern u8 D_801EC879;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 extern Gfx *D_80202240;
-extern u8 D_801EC7EC;
 
 extern u8 D_80106864[];
 
-extern u8 D_80106D60[];
-extern u8 D_80106D78[];
-extern u8 D_80106DB8[];
-extern u8 D_80106DDC[];
 
-extern u8 D_B077BBE0[];
-extern u8 D_B077DE20[];
-extern u8 D_80106E20[];
-extern u8 D_80106E2C[];
-extern u8 D_80106E4C[];
 
 typedef union { u32 v; u64 align; } DmaWord;
 
-extern u8 D_B0492500[];
-extern u8 D_B04D5890[];
-extern u8 D_8025D558[];
 extern u8 D_80201008[];
-extern u8 D_80106DE4[];
-extern u8 D_80106DF4[];
-extern u8 D_80106E14[];
-extern u8 D_801E7544[];
 extern u8 D_801E7530;
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 extern void osRecvMesg(void *mq, void *msg, s32 flag);
-extern s32 func_80141C2C(void *start, void *end);
-extern void func_80141DD8(s32 arg0, void *arg1, void *arg2);
 
 extern Bank D_8028F828[];
-extern u8 D_80106D98[];
 
-extern s32 func_8013FCDC(s32 size, s32 arg1, void *name);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(void *dst, void *src, s32 len);
-extern s32 D_801ED670;
-extern u8 D_801068B4[];
-extern s32 *D_8029F438;
-extern s32 *D_8029F45C;
-extern s32 *D_8028FBB0;
-extern s32 *D_8028FBB4;
-extern s32 *D_8029F968;
-extern s32 *D_8029F96C;
 extern s32 *D_8029FA5C;
-extern s32 *D_802902D0;
-extern s32 *D_802902D4;
-extern s32 *D_8029F5D0;
 
-extern u8 D_801EC7A5;
-extern u8 D_801EC7A6;
-extern u8 D_801EC7A7;
-extern u8 D_801EC7D8;
-extern u8 D_8025D578[];
-extern u8 D_80106E78[];
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_80139D70(s32 arg0);
-extern u8 D_80106E54[];
 extern Unk8028F7D8 D_8028F7D8[5];
-extern s32 D_8028F780[20];
-extern s32 D_8028F814;
 extern f32 func_801C4030(f32 arg0);
 
 
@@ -458,23 +344,14 @@ extern f32 func_801C4030(f32 arg0);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8014F400(void);
-void func_8014FCF8(void **out, s32 key, s32 verbose);
-s32 func_80150110(s32 arg0, s32 arg1);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
-void func_80150EA4(s32 arg0);
 f32 func_80151EC0(Unk80151EC0 *arg0);
 void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
-void func_80152330(void **out, s32 arg1);
-s32 func_80152498(s32 count);
-s32 func_801526C4(s32 count);
 void func_801528E0(Obj_801528E0 *arg0);
 void func_80153588(Obj_80153588 *arg0);
 void func_80154300(Unk80154300 *arg0);
-void func_80155A44(s32 arg0);
-void func_80155AE4(s32 arg0);
 
 s32 func_80150110(s32 arg0, s32 arg1) {
     s32 v;
@@ -1157,8 +1034,8 @@ void func_801528E0(Obj_801528E0 *arg0) {
     s32 sp1C;
     Model *sp20;
     Uv *sp24;
-    Vec3f_801528E0 *sp28;
-    Vec3f_801528E0 *sp2C;
+    Vec3f *sp28;
+    Vec3f *sp2C;
     Tri *sp30;
     Tri *sp34;
     Vtx *sp38;
@@ -1280,8 +1157,8 @@ void func_80153588(Obj_80153588 *arg0) {
     s32 sp1C;
     Model_80153588 *sp20;
     Uv *sp24;
-    Vec3f_80153588 *sp28;
-    Vec3f_80153588 *sp2C;
+    Vec3f *sp28;
+    Vec3f *sp2C;
     Tri *sp30;
     Tri *sp34;
     Vtx *sp38;

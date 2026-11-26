@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Object 0x80179810-0x8017F200, rodata run 31 (pair 0x80108780), 23
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
@@ -48,7 +51,6 @@ extern ListS D_802904D0;
  * types hung off it.  Fields are named by hex offset; only those an already
  * decompiled function below actually touches are spelled out, the rest is
  * explicit padding so the offsets are self-checking. ------------------------ */
-typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
 
 /* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
 typedef struct { Vec3f pos; Vec3f size; } Box;
@@ -93,7 +95,7 @@ typedef struct Obj {
 } Obj;
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
-extern f32 D_801ED680;        /* 1.2f, in main .data */
+/* 1.2f, in main .data */
 extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);

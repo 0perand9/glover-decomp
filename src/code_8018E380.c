@@ -37,6 +37,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* This object's registry. The count comes FIRST, ahead of the sentinel, which
  * is why func_8018E5F0 reaches the sentinel with "+4" where the other

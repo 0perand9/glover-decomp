@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef struct GlyphEntry { u32 unk0; u32 unk4; u32 unk8; u32 unkC; } GlyphEntry;
 typedef struct Gfx { u32 w0; u32 w1; } Gfx;
@@ -71,8 +74,6 @@ extern u8 *D_80202240;
 
 typedef struct Asset { u8 pad[0x1C]; s32 unk1C; } Asset;
 
-extern s32 D_80201004;
-extern s32 D_802004E0;
 extern Asset *D_801EC900;
 extern Asset *D_802846F0;
 extern Asset *D_801ED330;
@@ -87,15 +88,12 @@ extern GlyphEntry D_801ECAAC[];
 extern GlyphEntry D_801ECE0C[];
 extern s32 D_80106114;
 extern s32 D_80106124;
-extern void func_8014F510(s32 arg0);
 extern s32 func_80139CA0(s32 *arg0);
-extern void func_8014FCF8(Asset **arg0, s32 arg1, s32 arg2);
 
 
 
 extern TextCtx D_801ED34C;
 extern s32 D_801ED3B8;
-extern u8  D_801EC7F4;
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
@@ -106,9 +104,7 @@ extern void spScale(TextCtx *ctx, f32 a, f32 b);
 extern u32 spDraw(TextCtx *ctx);
 extern s16 D_801EC904;
 extern Entry *D_802847F8;
-extern f32 D_801ED3BC;
 extern s32 D_8010614C;
-extern Entry *func_8013FCDC(s32 arg0, s32 arg1, s32 *arg2);
 extern f32 D_80106134;
 extern f32 D_80106138;
 extern s16 func_80145928(u8 *str, f32 sx, f32 sy);   /* func_80146468 takes &D_80202240 as u8 ** */
@@ -135,7 +131,6 @@ u8 *func_801462E0(u8 *str, u8 c);
 void func_80145CEC(Node *node);
 
 
-extern void func_80141720(Node **arg0);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
