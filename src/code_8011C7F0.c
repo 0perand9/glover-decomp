@@ -523,7 +523,6 @@ extern Vec3f D_801E763C;
 extern f32   D_801E7648;
 extern Vec3f D_801F83FC;
 extern Vec3f D_801F8408;
-extern u8    D_801E7541;
 extern s16   D_801E753E;
 extern s32   D_801E746C;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
@@ -2072,7 +2071,7 @@ void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
         if (arg2 != 0) {
             D_801E7584[0] |= 2;
         }
-        D_801E7541 = arg0;
+        D_801E7530[0].unk11 = arg0;
         if (D_801E753E == 0) {
             func_8014D4D0();
         }
