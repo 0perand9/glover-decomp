@@ -43,7 +43,6 @@
 #include "variables.h"
 
 void func_8013CEEC(void);
-void func_8013A874(void);
 
 typedef struct NodeI {
     /* 0x00 */ struct NodeI *prev;

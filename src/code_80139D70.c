@@ -404,7 +404,6 @@ void func_80139DE8(void);
 void func_80139ED4(void *arg0);
 void func_80139F80(void);
 void func_8013A018(s32 arg0, s32 arg1);
-void func_8013A874(void);
 void func_8013C458(void);
 void func_8013C9BC(void);
 void func_8013CA1C(void);
