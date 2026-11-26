@@ -72,6 +72,44 @@ typedef struct Fall {
     /* 0x18 */ SfxSlot slot;
 } Fall;
 
+/* The object's own rotation state (Obj+0x2C): the angles this frame and
+ * last, per-axis "this axis turns" flags, and the sound it makes. */
+typedef struct Spin {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ s8    unk04[3];
+    /* 0x07 */ u8    pad07[0x31];
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Vec3f unk44;
+    /* 0x50 */ u8    pad50[0xC];
+    /* 0x5C */ Vec3f unk5C;
+    /* 0x68 */ u8    pad68[0xC];
+    /* 0x74 */ SfxSlot slot;
+} Spin; /* 0x90 */
+
+/* One stop on an object's path. */
+typedef struct Stop {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[4];
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ s16   unk16;
+} Stop;
+
+/* The path an object moves along (Obj+0x38): up to twenty stops, a
+ * countdown, the direction of travel, how many stops there are, the one
+ * being made for and the one last reached, and the speed. */
+typedef struct Path {
+    /* 0x00 */ Stop *stops[20];
+    /* 0x50 */ s16   unk50;
+    /* 0x52 */ u8    pad52[2];
+    /* 0x54 */ s8    unk54;
+    /* 0x55 */ u8    unk55;
+    /* 0x56 */ u8    unk56;
+    /* 0x57 */ u8    unk57;
+    /* 0x58 */ f32   unk58;
+} Path; /* 0x5C */
+
 /* One collision triangle of an object's mesh in world space (Obj+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
@@ -126,9 +164,12 @@ typedef struct Obj {
     /* 0x014 */ u32   unk14;
     /* 0x018 */ u8    pad018[4];
     /* 0x01C */ f32   unk1C;
-    /* 0x020 */ u8    pad020[0x10];
+    /* 0x020 */ struct Obj *unk20;
+    /* 0x024 */ u8    pad024[8];
+    /* 0x02C */ Spin *unk2C;
     /* 0x030 */ Drv  *drv;
-    /* 0x034 */ u8    pad034[8];
+    /* 0x034 */ u8    pad034[4];
+    /* 0x038 */ Path *unk38;
     /* 0x03C */ Fall *unk3C;
     /* 0x040 */ u8    pad040[0x14];
     /* 0x054 */ Fall *unk54;
@@ -142,7 +183,8 @@ typedef struct Obj {
     /* 0x0A8 */ u8    pad0A8[8];
     /* 0x0B0 */ f32   unkB0;
     /* 0x0B4 */ Vec3f unkB4;
-    /* 0x0C0 */ u8    pad0C0[0x18];
+    /* 0x0C0 */ Vec3f unkC0;
+    /* 0x0CC */ Vec3f unkCC;
     /* 0x0D8 */ Vec3f unkD8;
     /* 0x0E4 */ u8    pad0E4[0x10];
     /* 0x0F4 */ f32   unkF4;
@@ -347,7 +389,74 @@ void func_8017A514(Obj *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017A6B8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017AE0C.s")
+/* Carry an object along with the object it is attached to (Obj+0x20, a
+ * chain): add each ancestor's movement this frame to its position, remember
+ * the position and the angles for next frame, and, if the parent turned,
+ * turn the velocity, the offset from the parent and (with flag 0x40) the
+ * object's own angles by the same amount.  *arg1 gets the path stop being
+ * made for, turned likewise; func_8017A6B8 steers by it.
+ *
+ * `par = o->unk20` after the walk is a statement of its own.  The ROM's
+ * entry test branches past that reload (it would be redundant there), which
+ * is reorg threading the branch over an insn it can prove does nothing on
+ * that path, not a second copy of the loop in the source. */
+void func_8017AE0C(Obj *o, Vec3f *arg1) {
+    Vec3f sp10;
+    Obj *par;
+    s32 i;
+    s32 axis;
+
+    o->unkCC = o->unkB4;
+    for (par = o->unk20; par != NULL; par = par->unk20) {
+        for (i = 0; i < 3; i++) {
+            (&o->unkB4.x)[i] += (&par->unkB4.x)[i] - (&par->unkC0.x)[i];
+        }
+    }
+    par = o->unk20;
+    o->unkC0 = o->unkB4;
+    if (o->unk2C != NULL) {
+        o->unk2C->unk44 = o->unk2C->unk38;
+    }
+    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+        *arg1 = o->unk38->stops[o->unk38->unk56]->pos;
+    }
+    if (par == NULL) {
+        return;
+    }
+    if (par->unk2C == NULL) {
+        return;
+    }
+    if (par->unk2C->unk38.y - par->unk2C->unk44.y != 0.0f) {
+        func_801490AC(&o->unkD8, &o->unkD8, par->unk2C->unk38.y - par->unk2C->unk44.y);
+    } else if (par->unk2C->unk38.x - par->unk2C->unk44.x != 0.0f) {
+        func_8014915C(&o->unkD8, &o->unkD8, par->unk2C->unk38.x - par->unk2C->unk44.x, 0);
+    } else if (par->unk2C->unk38.z - par->unk2C->unk44.z != 0.0f) {
+        func_8014915C(&o->unkD8, &o->unkD8, par->unk2C->unk38.z - par->unk2C->unk44.z, 2);
+    }
+    axis = 10;
+    for (i = 0; i < 3; i++) {
+        if ((o->unk14 & 0x40) && par->unk2C != NULL && (&par->unk2C->unk38.x)[i] != (&par->unk2C->unk44.x)[i]) {
+            (&o->unk2C->unk38.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i] + (&par->unk2C->unk38.x)[i] - (&par->unk2C->unk44.x)[i]);
+            (&o->unk2C->unk5C.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i] + (&par->unk2C->unk38.x)[i] - (&par->unk2C->unk44.x)[i]);
+        }
+        if (par->unk2C->unk04[i] != 0) {
+            axis = i;
+        }
+    }
+    if (axis == 10) {
+        return;
+    }
+    sp10.x = o->unkB4.x - par->unkB4.x;
+    sp10.y = o->unkB4.y - par->unkB4.y;
+    sp10.z = o->unkB4.z - par->unkB4.z;
+    func_8014915C(&sp10, &sp10, (&par->unk2C->unk38.x)[axis] - (&par->unk2C->unk44.x)[axis], axis);
+    o->unkB4.x = par->unkB4.x + sp10.x;
+    o->unkB4.y = par->unkB4.y + sp10.y;
+    o->unkB4.z = par->unkB4.z + sp10.z;
+    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+        func_8014915C(arg1, &o->unk38->stops[o->unk38->unk56]->pos, (&par->unk2C->unk38.x)[axis], axis);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017B178.s")
 
