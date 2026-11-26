@@ -207,27 +207,6 @@ typedef struct ListC {
     /* 0x70 */ s32 count;
 } ListC;
 
-/* One 0x60-byte block of per-player state. unk0C/unk0E and unk5C/unk5E are
- * paired timers; func_8014D60C tests the first pair for zero by reading both
- * halfwords as a single word. */
-typedef struct Sub {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ u8  pad02[0xA];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  unk10;
-    /* The padding is split so the struct's alignment is 4 rather than 2. That is
-     * load-bearing: func_8014AD0C's `unk00 == 4 && unk01 == 0x2C` is merged by
-     * fold_truthop into one adjacent-field compare, and get_best_mode widens the
-     * access up to the struct's alignment. At alignment 2 that is an `lhu`
-     * against 0x42C; at alignment 4 it is the ROM's `lw` + `and 0xFFFF0000`
-     * against 0x042C0000. Offsets and the 0x60 size are unchanged. */
-    /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x12];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub; /* 0x60 */
 
 /* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
  * arrays -- they are unk88/unk8A of this struct, which splat named after the
@@ -353,12 +332,6 @@ typedef struct Rgb {
     /* 0x03 */ u8 pad03[5];
 } Rgb; /* 0x08 */
 
-/* Shared with src/code_801425D0.c, which owns the fuller view of this object
- * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
- * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
- * the quaternion at unk9C it writes. */
-
-
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
     /* 0x08 */ Src *unk08;     /* current frame; was s32 -- see WidgetSub */
@@ -378,7 +351,6 @@ typedef struct Widget {
 extern ListA D_802892D8;
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
-extern Sub   D_801E7530[];
 extern Slot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 
@@ -388,10 +360,7 @@ extern u8  D_801ED403;
 extern s16 D_801ED404[];
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
-extern s16 D_801E758C;
 extern u8 *D_80269F3C;
-extern Actor D_8028D7E8;
-extern Actor D_8028D8D8;
 extern s32 D_801ED638;
 extern Fog D_801ED400;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
@@ -405,9 +374,6 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern f32 D_8028F914;
-extern f32 D_8028F918;
-extern f32 D_8028F91C;
 extern f32 D_8028F958[];
 extern f32 D_8028FA00;
 extern f32 D_8028FA04;
@@ -459,7 +425,6 @@ extern void func_801C5398(Mtx4 arg0, f32 *arg1);
 extern f32  sqrtf(f32 arg0);
 /* Returns the squared distance between the two points. */
 extern f32  func_80147460(f32 y, f32 x);
-extern void func_801437E4(Actor *a);
 
 /* func_8014D66C's globals. None of these is referenced anywhere else in this
  * file. */
@@ -1192,7 +1157,7 @@ void func_8014C054(ObjA *arg0) {
         return;
     }
 
-    d = func_80148EBC(&D_8028F914, &arg0->unk0C.x);
+    d = func_80148EBC(&D_8028F8E0.unk34, &arg0->unk0C.x);
     if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
@@ -1670,9 +1635,26 @@ void func_8014CF98(void) {
 
     for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
         if (n->unk62 != 0) {
-            sp90.x = D_8028FA00 - D_8028F914;
-            sp90.y = D_8028FA04 - D_8028F918;
-            sp90.z = D_8028FA08 - D_8028F91C;
+            /* The actor's position is read through a pointer, and that is
+             * the ROM's: all three loads are absolute (lui/lwc1 %lo) inside
+             * this loop, which has a call in it. Measured: the three direct
+             * members `D_8028F8E0.unk34.x/.y/.z` give 0/4/8 off one register
+             * and the function is a word longer; this gives the ROM's bytes
+             * (notes/func_8016A058/HANDOFF.md, "The vector-access
+             * mechanism": a pointer whose value cse knows is folded to a
+             * constant address, a member address is not). The file used to
+             * declare .y and .z as globals of their own, D_8028F918 and
+             * D_8028F91C, which also matches and is not what a member is.
+             * What is NOT the ROM's is the spelling: a block-local pointer,
+             * or an inline or macro taking `Vec3f *`, cannot be told apart.
+             * The left operands are the camera object's position, still
+             * three scalars here; reading them through a pointer as well is
+             * byte-identical too (measured) and waits for that object. */
+            Vec3f *pos = &D_8028F8E0.unk34;
+
+            sp90.x = D_8028FA00 - pos->x;
+            sp90.y = D_8028FA04 - pos->y;
+            sp90.z = D_8028FA08 - pos->z;
             func_80149568(&sp90);
             hw = (n->unk48->unk0C * n->unk58) >> 9;
             hh = (n->unk48->unk0E * n->unk5A) >> 9;
@@ -1769,12 +1751,12 @@ void func_8014D3AC(void) {
         func_801437E4(&D_8028D7E8);
         if (D_801EC7DE >= 0x47) {
             t = 150.0f;
-            if (D_801E758C < 0x97) {
-                t = D_801E758C;
+            if (D_801E7530[0].unk5C < 0x97) {
+                t = D_801E7530[0].unk5C;
             }
             D_8028D8D8.unk34.z = t;
         } else {
-            D_8028D8D8.unk34.z = D_801E758C;
+            D_8028D8D8.unk34.z = D_801E7530[0].unk5C;
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
@@ -2398,8 +2380,6 @@ void func_8014ED2C(void) {
     }
 }
 
-extern f32 D_8028F938;
-extern f32 D_8028F940;
 extern f32 D_8028FB84[];
 extern f32 D_801ED65C;
 extern f32 D_801ED660;
@@ -2427,7 +2407,7 @@ void func_8014ED9C(Slot *p) {
         v.x = 1.0f;
         v.z = 0.0f;
         func_801490AC(&v, &v, D_8028F958[1]);
-        p->unk0C = p->unk0C - (v.x * D_8028F938 + v.z * D_8028F940) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
+        p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
         p->unk0C = p->unk0C + func_801494CC(D_8028FB84[1], D_8028F958[1]) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
@@ -2437,7 +2417,7 @@ void func_8014ED9C(Slot *p) {
         if (p->unk08 == D_8028D8D0) {
             p->unk74 = func_80149724(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
             func_801490AC(&v, &v, 1.5707964f);
-            t = v.x * D_8028F938 + v.z * D_8028F940;
+            t = v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z;
             p->unk84 = p->unk86 = (f32)p->unk86 + t * D_801ED664;
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
                 p->unk84 = p->unk86 = D_801ED668;

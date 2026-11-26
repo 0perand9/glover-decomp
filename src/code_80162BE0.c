@@ -54,18 +54,6 @@ typedef struct Camera {
     /* 0x1CC */ s32   unk1CC;
 } Camera;
 
-/* The game-state record at 0x801E7530 (`Sub` in src/code_8011C7F0.c,
- * `Sub7530` in src/code_80165340.c; 0x60 bytes there). unk01 is the level.
- * It is a member and not a global of its own: func_80162D18 loads it at
- * 0x80162DDC, behind the three stores through unkD0 that precede the test in
- * the source; declared `extern s8 D_801E7531` the load rises above them
- * (86/101). */
-typedef struct Sub7530 {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ u8  pad02[0x5E];
-} Sub7530;                                     /* 0x60 */
-
 /* The two actor sub-objects this file writes to (tags from include/structs.h;
  * only the members this file touches are named). */
 typedef struct ActBeh {                        /* Actor.unkD0 */
@@ -102,19 +90,16 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-extern Sub7530 D_801E7530[];
 extern s32    D_801EEB70;
 extern s32    D_801EEB74;
 extern s16    D_801EEB78;
 extern f32    D_801EEB7C[];
-extern Actor  D_8028F8E0;
 extern Camera D_8028F9C8;
 extern Actor  D_802902D8;
 
 f32  sqrtf(f32);
 f32  func_80147460(f32 y, f32 x);
 void func_801364D0(void);
-void func_80142700(Actor *actor, s32 flags);
 void func_80162D18(void);
 void func_80173CE8(s16 arg0);
 
@@ -152,7 +137,10 @@ void func_80162BE0(void) {
 /* The defaults of the scene's eye and of the camera's state, shared by the
  * set-up above and whatever resets the camera on its own.
  * unk70 is 0x3E888889, the float nearest 4/15; the ROM gives the value and
- * not its spelling (0.2666667f is one bit higher). CHOICE. */
+ * not its spelling (0.2666667f is one bit higher). CHOICE.
+ * The level is read as the member D_801E7530[0].unk01: its load at 0x80162DDC
+ * stays behind the three stores through unkD0 that precede the test, where a
+ * global of its own (`extern s8 D_801E7531`) rises above them (86/101). */
 void func_80162D18(void) {
     D_8028F8E0.unkD8->unk070 = 40.0f;
     D_8028F8E0.unkD8->unk074 = 40.0f;

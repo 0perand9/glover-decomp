@@ -166,7 +166,7 @@ typedef struct {
     /* 0xD8 */ UnkD8 *unkD8;
 } Obj;
 
-typedef struct {
+typedef struct ActStats {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ s16 unk04;
@@ -248,7 +248,6 @@ extern const f32 D_801071E4;
 extern u8            D_8028FBFB;
 extern Actor D_8029F978;
 extern Actor D_802902D8;
-extern Unk802903AC  *D_802903AC;
 
 
 

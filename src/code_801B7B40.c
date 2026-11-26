@@ -146,8 +146,6 @@ typedef struct Aud {
 } Aud;
 
 extern Aud D_8028FA00;
-extern Actor D_8028F8E0;
-extern Vec3f D_8028F938;
 extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;
@@ -252,32 +250,7 @@ typedef struct ListP {
 
 extern ListP D_802AA918;
 
-/* src/code_8011C7F0.c's 0x60-byte record at 0x801E7530, at its offsets, with
- * the two more members this object reads named inside that file's padding:
- * unk12, and unk56, the language, which that file carries separately as
- * `extern s16 D_801E7586`. unk01 is the level. */
-typedef struct Sub {
-    /* 0x00 */ s8 unk00;
-    /* 0x01 */ s8 unk01;
-    /* 0x02 */ s8 unk02;
-    /* 0x03 */ s8 unk03;
-    /* 0x04 */ u8 unk04;
-    /* 0x05 */ u8 unk05[7];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8 unk10;
-    /* 0x11 */ u8 pad11;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ s32 pad14[0x10];
-    /* 0x54 */ u8 unk54;
-    /* 0x55 */ u8 pad55;
-    /* 0x56 */ s16 unk56;
-    /* 0x58 */ u8 pad58[4];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub; /* 0x60 */
 
-extern Sub D_801E7530[];
 
 /* One entry of a cue table: a line of text and what follows it (0 another
  * line, 1 a new page, 2 the end). D_802AA9D8 is the table in use, one of
@@ -609,7 +582,7 @@ void func_801B7BD0(Tip *n) {
  *    pseudo and is formed again at each use (0x18($sp), three times); the
  *    second's is one, and lives in $s3 for the whole loop;
  *  - the level and the flag beside it are members of src/code_8011C7F0.c's
- *    Sub. Both are read off one hoisted register (0($s2), 0x11($s2)); as two
+ *    Unk801E7530. Both are read off one hoisted register (0($s2), 0x11($s2)); as two
  *    scalars neither is hoisted and the function is two words short;
  *  - in the heard arm the image is assigned before the two bytes. The other
  *    way round the 0x8C is at the head of the block and is what reorg copies
@@ -1285,9 +1258,9 @@ void func_801B9C44(void) {
                 }
             } else {
                 if (func_80147000(10) < 5) {
-                    (&D_8028F938.x)[func_80147000(3)] += amp / (D_801F2110 * 2.0f);
+                    (&D_8028F8E0.unk58.x)[func_80147000(3)] += amp / (D_801F2110 * 2.0f);
                 } else {
-                    (&D_8028F938.x)[func_80147000(3)] -= amp / (D_801F2110 * 2.0f);
+                    (&D_8028F8E0.unk58.x)[func_80147000(3)] -= amp / (D_801F2110 * 2.0f);
                 }
                 if (func_80147000(10) < 5) {
                     (&D_8028FA00.pos.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
