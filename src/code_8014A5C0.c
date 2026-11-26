@@ -207,27 +207,6 @@ typedef struct ListC {
     /* 0x70 */ s32 count;
 } ListC;
 
-/* One 0x60-byte block of per-player state. unk0C/unk0E and unk5C/unk5E are
- * paired timers; func_8014D60C tests the first pair for zero by reading both
- * halfwords as a single word. */
-typedef struct Sub {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ u8  pad02[0xA];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  unk10;
-    /* The padding is split so the struct's alignment is 4 rather than 2. That is
-     * load-bearing: func_8014AD0C's `unk00 == 4 && unk01 == 0x2C` is merged by
-     * fold_truthop into one adjacent-field compare, and get_best_mode widens the
-     * access up to the struct's alignment. At alignment 2 that is an `lhu`
-     * against 0x42C; at alignment 4 it is the ROM's `lw` + `and 0xFFFF0000`
-     * against 0x042C0000. Offsets and the 0x60 size are unchanged. */
-    /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x12];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub; /* 0x60 */
 
 /* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
  * arrays -- they are unk88/unk8A of this struct, which splat named after the
@@ -378,7 +357,7 @@ typedef struct Widget {
 extern ListA D_802892D8;
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
-extern Sub   D_801E7530[];
+extern Unk801E7530   D_801E7530[];
 extern Slot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 

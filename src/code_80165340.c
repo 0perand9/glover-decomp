@@ -75,31 +75,7 @@ typedef struct ActBeh {                       /* Actor.unk0D0 */
     /* 0x4C */ f32 unk4C;
 } Cam;
 
-/* Verbatim from src/code_8014A5C0.c (matched), except that its pad02[0xA] is
- * split into the named s8 fields this function reads. Size 0x60 and alignment
- * 4 are unchanged -- that file's comment says the alignment is load-bearing.
- * The ROM holds &D_801E7530[0].unk01 in $t1 and reads unk03/unk07/unk08/unk09/
- * unk0A at +2/+6/+7/+8/+9 off it, which is why they cannot be separate globals. */
-typedef struct Sub7530 {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ u8  pad02;
-    /* 0x03 */ s8  unk03;
-    /* 0x04 */ u8  pad04[3];
-    /* 0x07 */ s8  unk07;
-    /* 0x08 */ s8  unk08;
-    /* 0x09 */ s8  unk09;
-    /* 0x0A */ s8  unk0A;
-    /* 0x0B */ u8  pad0B;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x12];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub7530;                                     /* 0x60 */
-extern Sub7530 D_801E7530[];
+extern Unk801E7530 D_801E7530[];
 
 typedef struct Ply {                       /* *D_802900E0 */
     /* 0x00 */ u8   unk00[0x54];
@@ -2688,30 +2664,30 @@ void func_8016A058(void) {
                         VSUB42(ob);
                     } else if (D_801E7530[0].unk01 >= 2 && D_801E7530[0].unk01 <= 3) {
                         if (ob->unk018 == 8 &&
-                            (D_801E7530[0].unk07 != 0 ||
-                             (D_801E7530[0].unk08 == 0 &&
+                            (D_801E7530[0].unk05[2] != 0 ||
+                             (D_801E7530[0].unk05[3] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
                             VSUB42(ob);
                             break;
                         }
                         if (ob->unk018 == 7 &&
-                            (D_801E7530[0].unk08 != 0 ||
-                             (D_801E7530[0].unk07 == 0 &&
+                            (D_801E7530[0].unk05[3] != 0 ||
+                             (D_801E7530[0].unk05[2] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
                             VSUB42(ob);
                             break;
                         }
                     } else if (D_801E7530[0].unk01 >= 4 && D_801E7530[0].unk01 <= 5) {
                         if (ob->unk018 == 10 &&
-                            (D_801E7530[0].unk09 != 0 ||
-                             (D_801E7530[0].unk0A == 0 &&
+                            (D_801E7530[0].unk05[4] != 0 ||
+                             (D_801E7530[0].unk05[5] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
                             VSUB42(ob);
                             break;
                         }
                         if (ob->unk018 == 9 &&
-                            (D_801E7530[0].unk0A != 0 ||
-                             (D_801E7530[0].unk09 == 0 &&
+                            (D_801E7530[0].unk05[5] != 0 ||
+                             (D_801E7530[0].unk05[4] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
                             VSUB42(ob);
                             break;

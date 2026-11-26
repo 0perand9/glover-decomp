@@ -712,43 +712,8 @@ void func_8012ACC0(void);
 extern s16 D_8028FBF8;
 extern s32 D_802901E0;
 
-/* The 0x60-byte per-something record src/code_8014A5C0.c recovered as
- * `Sub D_801E7530[]`, at its offsets; unk02 and unk03 are named inside the
- * pad02[0xA] that file left, and the s32 pad14 that keeps the struct's
- * alignment at 4 is preserved. The four level bytes this object reads are
- * unk00..unk03 of element 0.
- *
- * This file used to declare them as four bare `extern s8`, which matched
- * everywhere here because cse folds each chain to a single `lb` -- no
- * reference is emitted more than once per block, so the member/scalar
- * distinction is invisible. func_8012801C is the function that discriminates:
- * it reloads the byte and re-does the index arithmetic after every store into
- * D_801E6790[], which only a MEM_IN_STRUCT_P reference does.
- * sched.c's true_dependence exempts a load that is
- * `!MEM_IN_STRUCT_P && !rtx_addr_varies_p` from a varying struct store, so a
- * bare s8 survives the stores and gets cse'd -- 167/168 and the wrong
- * addressing. Declaring it as the member the sibling already uses is both the
- * consistent and the correct reading; a one-element `extern s8 x[]` would be
- * the forbidden aliasing flip and was rejected. */
-typedef struct Sub {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ s8  unk02;
-    /* 0x03 */ s8  unk03;
-    /* 0x04 */ u8  unk04;
-    /* 0x05 */ u8  unk05[7];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x10];
-    /* 0x54 */ u8  unk54;
-    /* 0x55 */ u8  pad55[7];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub; /* 0x60 */
 
-extern Sub D_801E7530[];
+extern Unk801E7530 D_801E7530[];
 
 /* Per-level best time: a 6-byte record, the time at +0 and three entered
  * initials plus a NUL at +2. From the DATA, not codegen -- main_data.data.s
@@ -1327,7 +1292,7 @@ void func_8011E51C(void) {
  * 0xE0, 0xDC, 0xD8. */
 void func_8011F9F4(void) {
     s32 i;
-    u8 *p;
+    s8 *p;
 
     D_801EFD00 = -1;
     D_80299398 = 0;

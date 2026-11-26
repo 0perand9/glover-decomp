@@ -255,25 +255,6 @@ typedef struct State {
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */
 
-/* The 0x60-byte record src/code_8014A5C0.c and src/code_8011C7F0.c index as
- * `Sub D_801E7530[]`; unk00 is the game mode and unk01 the level. */
-typedef struct Sub {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ s8  unk02;
-    /* 0x03 */ s8  unk03;
-    /* 0x04 */ u8  unk04;
-    /* 0x05 */ u8  unk05[7];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x10];
-    /* 0x54 */ u8  unk54;
-    /* 0x55 */ u8  pad55[7];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub; /* 0x60 */
 
 /* Sprite and ObjB are the layouts src/code_8014A5C0.c recovered and
  * src/code_80147000.c and src/code_8011C7F0.c copy; only the members this
@@ -310,7 +291,7 @@ typedef struct ListB {
 } ListB;
 
 /* The current/target halfword pair src/code_8011C7F0.c recovered. Its address
- * is also D_801E7530[0].unk0C/unk0E of the Sub above, which is how
+ * is also D_801E7530[0].unk0C/unk0E of the Unk801E7530 above, which is how
  * src/code_8014A5C0.c reaches it; this object matches with either spelling
  * (measured on func_8010E174, func_8010EBE8 and func_8010FC84), so it follows
  * the file it shares the fade code with and settles nothing. */
@@ -341,7 +322,7 @@ extern Actor *D_80269F40[];
 extern s32    D_801E58A4;
 extern s32    D_801E58B0;
 extern s32    D_801E58B4;
-extern Sub    D_801E7530[];
+extern Unk801E7530    D_801E7530[];
 extern s32    D_801E6608;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
