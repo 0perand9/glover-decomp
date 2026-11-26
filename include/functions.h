@@ -218,4 +218,7 @@ void func_801B1E48(void);
 void func_801B2A1C(void);
 void func_801B3CA8(void);
 
+/* src/code_801B4010.c */
+void func_801B4010(void);
+
 #endif /* FUNCTIONS_H */
