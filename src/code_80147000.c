@@ -258,7 +258,6 @@ void func_801492D4(Vec3f *v);
 void func_801492FC(Vec3f *v);
 void func_8014932C(Vec3f *a, Vec3f *b);
 void func_80149350(Vec3f *a, Vec3f *b);
-void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
 void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_80149568(Vec3f *v);
 void func_80149604(Vec3f *v);
