@@ -12,7 +12,7 @@ mips binutils on PATH for you (neither is there by default — that is why plain
     ./w diag sec42 -v   one section, categorised, with the offending rows
     ./w win LO HI       aligned ROM-vs-ours window
     ./w gaps 8          worklist: missing/extra clusters of >= 8 instructions
-    ./w rom             build the REAL rom with this C in place
+    ./w rom             build the REAL rom with this C in place and compare (LINKING.md)
     ./w verify          build+verify the repo as-is (passes today)
 
 ## The loop
@@ -56,22 +56,13 @@ concentrates in sec42, sec40, sec14, sec33, sec44, sec01.
 `src/code_80165340.c:37` still has the `#pragma GLOBAL_ASM` and the build uses
 the hand-written assembly.
 
-`./w rom` swaps the compiled C in for that pragma, builds, verifies, and always
-puts the pragma back (even if it fails). Today it **compiles clean** and fails
-at link:
-
-    undefined reference to `.L8016DE50'   (main_rdata2c.rodata.s)
-
-That is the jump-table blocker. `jtbl_80107BA8` in rodata is still the original
-table of 44 `.word .L8016XXXX` entries pointing at assembly labels; once the
-function is C, gcc emits its own table with its own labels. The old table has to
-come out of `asm/data/main_rdata2c.rodata.s` and be left to the compiler. (The
-function needs 45 entries, not 44 — `D_80107C58` should start at 0x80107C5C.)
-
-Two integration fixes already made: `types.h` is copied to the repo root during
-`./w rom` so `#include "types.h"` resolves against the build's `-I.`, and our
-`Sub` was renamed `Sub7530` because `code_80165340.c` declares a different
-struct by that name.
+`./w rom` (= `sh notes/func_8016A058/linked.sh`) swaps the compiled C in for
+that pragma, builds the whole ROM with the project's own rule, compares, and
+always puts the pragma back. It links, and prints three buckets against the
+ROM -- the function's text, its pool, and ANYWHERE ELSE (must be 0) -- then the
+linked function against the standalone one (must be 0: it is). `--resplit`
+does it in landing-day order. Everything about it, the findings it produced
+and the landing recipe are in `LINKING.md`.
 
 ## Files
 

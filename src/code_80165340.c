@@ -26,6 +26,14 @@ typedef struct Top {
 
 extern Top *D_802903B0;
 
+/* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits, and
+ * the zero word that 8-aligns func_8016536C's jump table behind it.  Nothing
+ * points at it, so splat cannot place it by migration; it has to lead the
+ * file's rodata by hand or every later literal in the run is emitted 0x28
+ * bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/D_80107710.s")
+
 u8 func_80165340(s32 arg0, s32 arg1) {
     return D_801EEC44[arg0][arg1];
 }

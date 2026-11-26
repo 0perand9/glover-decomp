@@ -992,3 +992,44 @@ D_80100C30 = 0x80100C30; // force_not_migration:True
 // real double's high word, so neither word gets emitted and the link fails on
 // an undefined D_80100D58. Typing the pair as two words makes it emit them.
 D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
+
+// code_80165340 owns rcsid run 29, ROM 0x8710..0x9570 (vram 0x80107710..
+// 0x80108570). Two things in that run stop spimdisasm from migrating a literal
+// into the function that owns it, and each entry below undoes one of them.
+//
+// String literals: with `compiler: IDO` a string is never migrated on a
+// reference alone, so every one needs its owner named. Each owner is the only
+// function that references the string.
+//
+// Assembler-pooled doubles at 4 mod 8: this object's li.d constants were
+// pooled by the period assembler with no alignment, so many sit at 4 mod 8.
+// spimdisasm cuts its symbols at 8-aligned addresses, which leaves the LAST
+// word of one function's pool and the FIRST word of the next function's inside
+// one 8-byte "double" (D_801081D8 is func_8016A058's last word and
+// func_80171924's first). Declaring the upper word as its own f32 puts the cut
+// where the function boundary is. D_80107C5C is the same thing at the end of
+// func_8016A058's jump table: the table is 45 words (0x80107BA8..0x80107C5C),
+// not the 44 spimdisasm finds, and the word after it is the high half of 11.0.
+// Without that entry the table's last slot is an addend-only reference, which
+// ends migration for the function and silently drops the 1416 bytes behind it.
+D_8010790C = 0x8010790C; // function_owner:func_80167604
+D_80107B90 = 0x80107B90; // type:asciz size:0x8 function_owner:func_8016A058
+D_80107C5C = 0x80107C5C; // type:f32 size:0x4 function_owner:func_8016A058
+D_801081DC = 0x801081DC; // type:f32 size:0x4 function_owner:func_80171924
+D_801082E8 = 0x801082E8; // function_owner:func_801735E8
+D_8010832C = 0x8010832C; // type:f32 size:0x4 function_owner:func_80174B58
+D_801083AC = 0x801083AC; // type:f32 size:0x4 function_owner:func_801754C0
+D_801083D0 = 0x801083D0; // function_owner:func_801758D0
+D_801083DC = 0x801083DC; // function_owner:func_801758D0
+D_801083EC = 0x801083EC; // function_owner:func_801758D0
+D_801083F8 = 0x801083F8; // function_owner:func_801758D0
+D_80108404 = 0x80108404; // function_owner:func_801758D0
+D_80108410 = 0x80108410; // function_owner:func_801758D0
+D_8010841C = 0x8010841C; // function_owner:func_801758D0
+D_801084BC = 0x801084BC; // type:f32 size:0x4 function_owner:func_801766C0
+D_801084C4 = 0x801084C4; // type:f32 size:0x4 function_owner:func_80176758
+D_80108510 = 0x80108510; // function_owner:func_80176AFC
+D_80108520 = 0x80108520; // type:asciz size:0xC function_owner:func_80176C70
+D_8010852C = 0x8010852C; // type:f32 size:0x4 function_owner:func_80176C70
+D_80108558 = 0x80108558; // function_owner:func_80177390
+D_8010855C = 0x8010855C; // function_owner:func_80177390

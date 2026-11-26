@@ -3,7 +3,7 @@ next few instructions, so a draft literal can be tied to a specific site."""
 import re,sys,glob,struct
 LO,HI=int(sys.argv[1],16),int(sys.argv[2],16)
 rod={}
-for f in glob.glob('asm/data/*.rodata.s'):
+for f in glob.glob('asm/data/*.rodata.s')+glob.glob('asm/nonmatchings/code_80165340/*.s'):
     for line in open(f):
         m=re.search(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8,16}) \*/',line)
         if m:
@@ -11,7 +11,7 @@ for f in glob.glob('asm/data/*.rodata.s'):
             for i in range(0,len(h),8): rod[a+i//2]=int(h[i:i+8],16)
 ADDR=re.compile(r'%lo\((D_[0-9A-F]{8})(?: \+ (0x[0-9A-F]+))?\)')
 LW=re.compile(r'lwc1\s+\$f(\d+), ')
-pat=re.compile(r'/\* [0-9A-F]+ ([0-9A-F]{8}) [0-9A-F]{8} \*/\s+(.*)')
+pat=re.compile(r'/\* [0-9A-F]+ (801[67][0-9A-F]{4}) [0-9A-F]{8} \*/\s+(.*)')
 lines=[]
 for l in open('asm/nonmatchings/code_80165340/func_8016A058.s'):
     m=pat.search(l)

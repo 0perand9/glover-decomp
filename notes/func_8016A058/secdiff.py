@@ -39,7 +39,7 @@ def key(w):
     return (op, imm)
 
 def load(path, lo, hi):
-    pat = re.compile(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/')
+    pat = re.compile(r'/\* [0-9A-F]+ (801[67][0-9A-F]{4}) ([0-9A-F]{8}) \*/')
     out, vram = [], None
     for l in open(path):
         m = pat.search(l)

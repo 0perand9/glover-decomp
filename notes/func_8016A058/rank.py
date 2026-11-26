@@ -28,7 +28,7 @@ def owner(a):
         if lo<=a<hi: return n
     return '?'
 
-pat=re.compile(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/')
+pat=re.compile(r'/\* [0-9A-F]+ (801[67][0-9A-F]{4}) ([0-9A-F]{8}) \*/')
 rom=[]
 for l in open('asm/nonmatchings/code_80165340/func_8016A058.s'):
     m=pat.search(l)
