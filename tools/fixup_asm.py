@@ -450,12 +450,85 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # branch's slot is annulled on the not-taken path, so it cannot be hoisted
     # and is left alone (the ROM has no game multiply in a likely slot either,
     # so this case simply never arises in matching code).
+    # [That aside is NOT the whole story: the ROM has none in a likely slot
+    # because the assembler hoisted those as well -- 11 sites, see "the eleven
+    # likely branches" under pass 0a below.  The behaviour here is unchanged.]
     #
     # It runs FIRST so passes 1/1b see the hoisted order: a hoisted multiply
     # that now sits right after another multiply gets its mul->mul nop.
     # It cannot regress matched code: a byte-exact function's stream IS the
     # ROM's, which has no game multiply in a slot, so no matched cc1 output
     # can contain the pattern this pass rewrites.
+    #
+    # Pass 0a (inside the hoist): the FP compare->branch hazard nop is decided
+    # BEFORE the multiply is hoisted.  When the branch being emptied is a
+    # bc1t/bc1f that directly follows its compare, cc1 hands us
+    #
+    #         c.lt.s  $f4,$f6
+    #         #nop
+    #         .set    noreorder
+    #         .set    nomacro
+    #         bc1t    $L102
+    #         mul.s   $f2,$f2,$f0             <- in the delay slot
+    #         .set    macro
+    #         .set    reorder
+    #
+    # and the ROM has  c.lt.s / nop / mul.s / bc1t / nop  (func_801B9974,
+    # 0x801B9A7C).  The period assembler padded the compare while the branch
+    # still sat right behind it, and only then moved the multiply in front of
+    # the branch.  Pass 1 below runs AFTER the hoist, finds the multiply
+    # between the two, calls the distance 1 and pads nothing, so without this
+    # the object is one word short (func_801B9974: 179 words against 180).
+    # So the nop is emitted here, ahead of the hoisted multiply; pass 1 then
+    # sees a gap of two and adds nothing.
+    #
+    # THE MEASUREMENT.  Every FP compare in the game's .text
+    # (0x8010C920..0x801BB6A0) whose next FP branch has a multiply immediately
+    # in front of it:
+    #
+    #     c.cond / nop / mul / bc1x / nop        14   (13 mul.s, 1 mul.d)
+    #     c.cond /       mul / bc1x / nop         0
+    #     c.cond /       mul / bc1x / <filled>    1   0x8015AEDC
+    #
+    # The fourteen, by the address of the compare:
+    #     non-likely (3)   0x80165AE8  0x801B10FC  0x801B9A7C
+    #     likely    (11)   0x801137D4  0x801139B4  0x80113B98  0x80113D7C
+    #                      0x80117A44  0x80117C04  0x80117DC8  0x801180B8
+    #                      0x801A7850  0x801A7884  0x801B1C0C
+    # The one site without a nop does not count against it: its slot is FILLED
+    # (a mov.s), so that multiply was never in a slot.  cc1 scheduled it
+    # between the compare and the branch itself, and there it does count
+    # towards the distance, exactly as pass 1 assumes.  Nor is this "a nop
+    # after every compare whose branch has an empty slot": other instructions
+    # in the multiply's position in front of a nop-slotted FP branch (lw x4,
+    # mtc1 x2, la x9, ...) carry no nop.  It is specific to the hoisted
+    # multiply.
+    #
+    # WHAT THIS RULE REACHES: the three non-likely sites, and nothing else.
+    # (The note this rule was proposed with said two of the fourteen were
+    # likely branches.  That was a miscount from reading two dumps; it is
+    # eleven.)
+    #
+    # THE ELEVEN LIKELY BRANCHES are not reached, because the hoist above
+    # skips a likely branch and this nop is only emitted as part of a hoist.
+    # They are NOT implemented here, deliberately -- nothing in the tree can
+    # exercise them yet -- but the ROM is unambiguous about what happened:
+    # the assembler hoisted the multiply out of the ANNULLED slot too.
+    #   - nine (func_80112F80 x4, func_801170DC x4, func_801B1B4C) read
+    #         c.cond / nop / mul A / bc1xl / nop / nop / mul B
+    #     two nops after the branch: the emptied slot, and the mul->mul pad of
+    #     pass 1b between A and B, decided while A still sat in the slot
+    #     directly ahead of B;
+    #   - two (func_801A77D8, both sqrtf() NaN checks) read
+    #         c.eq.s / nop / mul / bc1tl / nop / jal sqrtf / mov.s / mul
+    #     with the branch targeting the instruction after the second multiply.
+    # tools/MATCHING_GUIDE.md, "Assembler-expansion rules", has the two sites
+    # in full and what a rule for them would need.
+    #
+    # SAFE: the output for every .raw.s of the build this was added to (168
+    # files) is byte-identical with and without it -- no matched function
+    # contains the pattern.  CORRECT at the one site available:
+    # func_801B9974 links byte-exact with it and is one word short without.
     if not sdk:
         hoisted = []
         i = 0
@@ -485,6 +558,17 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
                 if k < len(lines) and FPMUL.match(lines[k]):
                     # emit: mul, <directives between>, branch, nop
                     hoisted.pop()
+                    # Pass 0a: an FP branch that directly followed its compare
+                    # (only directives, comments or a label in between) had
+                    # its hazard nop before the multiply was moved in.
+                    if FPBR.match(line):
+                        b = len(hoisted) - 1
+                        while b >= 0 and (SKIPPABLE.match(hoisted[b])
+                                          or LABEL.match(hoisted[b])):
+                            b -= 1
+                        if b >= 0 and FPCMP.match(hoisted[b]):
+                            hoisted.append("\tnop\n")
+                            n_fp += 1
                     hoisted.append(lines[k])
                     hoisted.append(line)
                     hoisted.extend(lines[i + 1:k])
