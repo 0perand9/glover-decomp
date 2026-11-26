@@ -247,7 +247,6 @@ extern Vec3f D_801ED3C4;
 extern s8   D_801EFC80[];
 extern u8   D_8028FBFB;
 extern s32  D_802901DC;
-extern u8   D_801EEB60;
 extern SurfType D_801ED74C[];
 extern s16  D_802900DC;
 extern Node D_80269F70;
