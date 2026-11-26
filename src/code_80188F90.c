@@ -186,7 +186,6 @@ f32 sqrtf(f32 x);
 void func_80189908(Node *n);
 void func_80189A58(Node *n);
 void func_80149568(Vec3f *v);
-void func_80149398(Vec3f *dst, Vec3f *a, f32 wa, Vec3f *b, f32 wb);
 /* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned
  * conversion (the 2147483648.0f fix-up, D_80109550) is part of the ROM. */
 
