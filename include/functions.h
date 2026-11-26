@@ -225,5 +225,6 @@ void func_801B4010(void);
 void func_801B7B40(void);
 void func_801B7C0C(void);
 void func_801B87C4(void);
+void func_801B8824(void);
 
 #endif /* FUNCTIONS_H */
