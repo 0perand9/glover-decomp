@@ -1033,13 +1033,3 @@ D_80108520 = 0x80108520; // type:asciz size:0xC function_owner:func_80176C70
 D_8010852C = 0x8010852C; // type:f32 size:0x4 function_owner:func_80176C70
 D_80108558 = 0x80108558; // function_owner:func_80177390
 D_8010855C = 0x8010855C; // function_owner:func_80177390
-
-// PLACEHOLDER, NOT A RECOVERED OBJECT. src/code_80165340.c's func_8016A058
-// declares `Gbl D_80290000` to host members at 0x80290094..0x802901D0 that
-// the ROM's codegen shows to be struct members (reloads, address pseudos).
-// No instruction in the ROM forms 0x80290000, the address is in the middle
-// of the 0x40-byte blob splat labels D_8028FFD4, and the true base and extent
-// of whatever those members belong to have not been established. The name
-// exists so that C links; it is listed among that function's KNOWN ODDITIES
-// and goes away when the real object(s) are declared.
-D_80290000 = 0x80290000;
