@@ -138,7 +138,7 @@ O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
              $(foreach f,$(C_FILES),build/$(f).o) \
              $(foreach f,$(BIN_FILES),build/$(f).o)
 
-.PHONY: all split verify progress clean distclean check-tools
+.PHONY: all split verify progress clean distclean check-tools objcheck
 
 all: $(TARGET)
 
@@ -166,11 +166,23 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	# directory. asm_processor strips into build/, so without it a library
 	# object's own private header (siint.h, piint.h -- the SDK keeps them
 	# beside the source, not in include/) is unreachable.
-	$(CPP) $(CPPFLAGS) -I$(dir $<) build/$*.stripped.c -o build/$*.i
+	#
+	# -MMD -MP writes build/$*.d, the list of headers this object actually
+	# included, which the -include below reads back. Without it a header is
+	# not a prerequisite of anything: editing one rebuilt no object, and
+	# `make verify` then passed on objects compiled from the old header.
+	$(CPP) $(CPPFLAGS) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
+
+# Header dependencies, one generated file per C object (see -MMD above). The
+# stripped source is the preprocessor's main file, so every .d also names
+# build/<x>.stripped.c; the empty rule keeps make from failing on one that is
+# missing (it is rewritten by the recipe above every time the object builds).
+build/%.stripped.c: ;
+-include $(foreach f,$(C_FILES),build/$(f:.c=.d))
 
 # --- per-file compiler flags -------------------------------------------------
 # The game code (roughly vram 0x8013C920-0x8015C920) was built unoptimised:
@@ -753,6 +765,12 @@ verify: $(TARGET)
 	@$(PYTHON) tools/progress.py
 
 # Fast path: hash only, no diff attribution. Useful in tight edit loops.
+# Rebuild the C objects only (no link) and compare each with the digest of a
+# verified build: notes/reconcile/objcheck.py. For header and declaration
+# changes, which must not move a byte of any object.
+objcheck: $(foreach f,$(C_FILES),build/$(f).o)
+	@$(PYTHON) notes/reconcile/objcheck.py check
+
 verify-quick: $(TARGET)
 	@echo "$(BASEROM_SHA1)  $(TARGET)" | sha1sum -c - >/dev/null \
 	  && printf '\033[32mOK\033[0m matches\n' \
