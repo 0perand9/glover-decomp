@@ -778,7 +778,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
 void func_8012ACC0(void);
-void func_801BAF6C(void);
 
 /* Widths read off the opcodes at every reference in the ROM, not guessed:
  * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
