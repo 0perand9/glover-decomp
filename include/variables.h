@@ -72,6 +72,12 @@ extern u8 D_801EC7A6;
 extern u8 D_801EC7A7;
 extern u8 D_801EC7A8;
 extern s32 D_801EC7C8;
+
+/* func_8013FCDC's switch between the two ends of the table: allocations made
+ * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
+ * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
+extern s32 D_801EC7CC;
+
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result

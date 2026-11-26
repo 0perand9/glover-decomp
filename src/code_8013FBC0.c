@@ -108,11 +108,6 @@ typedef struct {
 
 extern Jalloc D_8025D690;
 
-/* func_8013FCDC's switch between the two ends of the table: allocations made
- * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
- * are dynamic. Both are s32 in the files that own them. */
-extern s32 D_801EC7CC;
-
 /* The PI I/O message and the message queue its completion is posted to,
  * shared with every other file that reads the ROM (code_8014F400.c and
  * code_80150110.c declare both the same way). */
