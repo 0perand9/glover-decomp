@@ -111,10 +111,22 @@ extern u8 D_8025D578[];
 extern s32 D_802004E0;
 extern s32 D_801EC7CC;
 
+/* The PI I/O message and the message queue its completion is posted to,
+ * shared with every other file that reads the ROM (code_8014F400.c and
+ * code_80150110.c declare both the same way). */
+extern u8 D_8025D558[];
+extern u8 D_80201008[];
+
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void func_80139D70(s32 arg0);
+extern void osInvalDCache(void *vaddr, s32 nbytes);
+extern void osWritebackDCache(void *vaddr, s32 nbytes);
+extern s32 osPiStartDma(void *mb, s32 pri, s32 dir, u32 devAddr, void *vAddr, u32 nbytes, void *mq);
+extern s32 osRecvMesg(void *mq, void *msg, s32 flag);
+extern s32 func_8012C3BC(u8 *src, u8 *dst);
 
 void func_8013FBC0(u8 *ptr, s32 n);
+void *func_8013FCDC(s32 size, s32 clear, char *name);
 void *func_8013FDF8(s32 size, s32 clear, char *name);
 void *func_80140528(s32 size, s32 clear, char *name);
 s32 func_80140C1C(void **p);
@@ -325,8 +337,92 @@ void func_8014178C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80141874.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80141C2C.s")
+/* The size a ROM file [start, end) will occupy once loaded. Reads the first
+ * eight bytes; if they open with "FLA2" the file is compressed and the second
+ * word is its unpacked size, stored little-endian, so it is byte-swapped.
+ * Otherwise the size is just end - start.
+ *
+ * `p++` IS AN UNINITIALISED READ AND IT IS THE ROM'S. 0x80141D04..0x80141D10
+ * are lw $v1,0x28($fp) / addiu $v0,$v1,4 / addu $v1,$v0,$zero /
+ * sw $v1,0x28($fp) -- the post-increment of a pointer to a 4-byte type --
+ * and nothing in the function stores to 0x28($fp) before them or reads it
+ * after. It is the remains of a cursor the author stopped using (the size
+ * word is read as hdr[1], straight from 0x34($fp)), and func_80141DD8 carries
+ * the same four instructions. Dropping it loses the four words and moves `v`
+ * and `hdr` down a slot.
+ *
+ * hdr sits at 0x30 here but at 0x38 in func_80141DD8, four bytes past the end
+ * of that function's five scalars: an array is a BLKmode local and
+ * assign_stack_local aligns those to BIGGEST_ALIGNMENT, so no filler local is
+ * needed, or present, there.
+ *
+ * "out = out + ..." accumulates through the slot each time, as the ROM does. */
+s32 func_80141C2C(u8 *start, u8 *end) {
+    s32 size = end - start;
+    u32 out;
+    u32 *p;
+    u32 v;
+    u32 hdr[2];
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80141DD8.s")
+    osInvalDCache(hdr, 8);
+    osWritebackDCache(hdr, 8);
+    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, D_80201008);
+    osRecvMesg(D_80201008, NULL, 1);
+    if (hdr[0] == 0x464C4132) {
+        func_80139D70(sprintf(D_8025D578, "Compressed file found"));
+        p++;
+        v = hdr[1];
+        out = (v >> 24) & 0xFF;
+        out = out + (((v >> 16) & 0xFF) << 8);
+        out = out + (((v >> 8) & 0xFF) << 16);
+        out = out + ((v & 0xFF) << 24);
+    } else {
+        out = size;
+    }
+    func_80139D70(sprintf(D_8025D578, "DMAGetSize:%d\n", out));
+    return out;
+}
+
+/* Load the ROM file [start, end) to dst. A compressed file is read whole
+ * into a temporary block and unpacked from there, skipping the 8-byte header;
+ * anything else is read straight in. */
+void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
+    s32 size = end - start;
+    u32 out;
+    u32 *p;
+    u8 *tmp;
+    u32 v;
+    u32 hdr[2];
+
+    osInvalDCache(hdr, 8);
+    osWritebackDCache(hdr, 8);
+    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, D_80201008);
+    osRecvMesg(D_80201008, NULL, 1);
+    if (hdr[0] == 0x464C4132) {
+        func_80139D70(sprintf(D_8025D578, "Compressed file found"));
+        p++;
+        v = hdr[1];
+        out = (v >> 24) & 0xFF;
+        out = out + (((v >> 16) & 0xFF) << 8);
+        out = out + (((v >> 8) & 0xFF) << 16);
+        out = out + ((v & 0xFF) << 24);
+        tmp = func_8013FCDC(size, 1, "tempdecomp");
+        osInvalDCache(tmp, size);
+        osWritebackDCache(tmp, size);
+        osPiStartDma(D_8025D558, 0, 0, (u32)start, tmp, size, D_80201008);
+        osRecvMesg(D_80201008, NULL, 1);
+        osInvalDCache(dst, out);
+        osWritebackDCache(dst, out);
+        func_8012C3BC(tmp + 8, dst);
+        func_80141720((void **)&tmp);
+        func_80139D70(sprintf(D_8025D578, "DMAMemory:%d\n", out));
+    } else {
+        osInvalDCache(dst, size);
+        osWritebackDCache(dst, size);
+        osPiStartDma(D_8025D558, 0, 0, (u32)start, dst, size, D_80201008);
+        osRecvMesg(D_80201008, NULL, 1);
+        func_80139D70(sprintf(D_8025D578, "DMAMemory:%d\n", size));
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_801420E0.s")
