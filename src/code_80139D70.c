@@ -93,7 +93,6 @@ extern u8  D_801EC7AE;
 extern u8  D_801EC7AD;
 extern s32 D_80297BEC;
 extern u8  D_801FA9A8;
-extern u8  D_801FA9AA;
 extern u8  D_801E7584;
 extern u8  D_801EC7D3;
 extern s32 D_80201004;
