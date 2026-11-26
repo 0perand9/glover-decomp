@@ -197,5 +197,6 @@ void func_8018E6F8(void);
 
 /* src/code_80191120.c */
 void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
+void func_801963AC(void);
 
 #endif /* FUNCTIONS_H */

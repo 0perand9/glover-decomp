@@ -195,7 +195,6 @@ extern u32 strlen(const char *s);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
 extern void func_801B760C(Vec3f *v);
 extern s32 func_8015C4C8(void);
-extern void func_801963AC(void);
 extern void func_801AEC14(void);
 
 extern void func_8012643C(void);
