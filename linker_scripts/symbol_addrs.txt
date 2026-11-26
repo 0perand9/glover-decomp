@@ -1124,3 +1124,24 @@ D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
 D_801071C0 = 0x801071C0; // force_not_migration:True
 D_801072D4 = 0x801072D4; // type:f32 size:0x4 function_owner:func_8015F098
 D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
+
+// code_801779C0 owns rcsid run 30, ROM 0x9570..0x9780 (vram 0x80108570..
+// 0x80108780). Its li.d constants were pooled by the period assembler with no
+// alignment, so from func_801783A8 on they sit at 4 mod 8. spimdisasm cuts its
+// symbols at 8-aligned addresses, which leaves the LAST word of one function's
+// pool and the FIRST word of the next function's inside one 8-byte "double".
+// Declaring the upper word as its own f32, owned by the function it really
+// belongs to, puts each cut where the function boundary is.
+//
+// D_8010870C is the allocation tag "AmbSnd". func_80178A58 and func_80178B6C
+// both name it and cc1 emits one copy per object, with the first function to
+// use it, so it is func_80178A58's; spimdisasm will not migrate a symbol with
+// two referencing functions unless the owner is named.
+D_801086EC = 0x801086EC; // type:f32 size:0x4 function_owner:func_801785E0
+D_801086F4 = 0x801086F4; // type:f32 size:0x4 function_owner:func_80178760
+D_8010870C = 0x8010870C; // type:asciz size:0x8 function_owner:func_80178A58
+D_80108714 = 0x80108714; // type:f32 size:0x4 function_owner:func_80178A58
+D_8010871C = 0x8010871C; // type:f32 size:0x4 function_owner:func_80178B6C
+D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:func_801793DC
+D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:func_80179480
+D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524

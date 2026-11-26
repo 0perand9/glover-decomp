@@ -282,9 +282,20 @@ segments:
       # symbol_addrs.txt. The unreferenced pair is the hand-placed D_80107710
       # pragma at the top of the .c.
       - [0x8710, .rodata, code_80165340]
-      # Runs 30..33 (code_801779C0, code_80179810, code_8017F25C,
-      # code_801802E0), still verbatim.
-      - [0x9570, rodata, main_rdata2c_r30]
+      # Run 30 -- src/code_801779C0.c (ROM 0x9570..0x9780, vram
+      # 0x80108570..0x80108780), cut pair to pair as notes/MAIN1D_CARVE.md
+      # prescribes; both ends are 16-aligned. In order: the "$Revision:" pair,
+      # func_80177A14's one string and its 60-entry jump table, then each
+      # later function's pooled doubles and floats in function order, with
+      # the "AmbSnd" tag func_80178A58 and func_80178B6C share sitting where
+      # the first of them puts it. The last four bytes (0x977C) are zero
+      # padding up to run 31's pair. Claimed because eleven of this object's
+      # functions load a pooled constant, name a string or switch, and none
+      # of them can be built from C until the object owns the run.
+      - [0x9570, .rodata, code_801779C0]
+      # Runs 31..33 (code_80179810, code_8017F25C, code_801802E0), still
+      # verbatim.
+      - [0x9780, rodata, main_rdata2c_r31]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):
