@@ -1,8 +1,19 @@
 #include "common.h"
 
-/* Object 0x8015C350-0x80162BE0 (rodata run 27, ROM 0x81C0..0x84A0).  Only the
- * first six functions are carved here; the rest of the object is still in
- * asm/main1d.
+/* Object 0x8015C350-0x80162BE0, built -O2 -G0 and assembled at -O1: the
+ * actor layer -- list membership, motion, platform carrying, triggers and
+ * teardown.  It owns rodata run 27 (ROM 0x81C0..0x8498), so every literal
+ * below is written as a literal; the pool is the period assembler's, in
+ * li.s/li.d order.  32 of its 36 functions are C.  Still assembly:
+ * func_8015D020, func_8015E0A0 and func_80160EFC (not attempted) and
+ * func_8015F098 (notes/nearmiss/func_8015F098_515of542_LCS.c).
+ *
+ * Seven functions here are `__inline` without `static` -- func_8015C4C8,
+ * func_8015CA7C, func_8015CC70, func_80160728, func_80160830, func_801625F0
+ * and func_801626EC.  Each exists out of line at its own address and is also
+ * open-coded in a later function of this file, which is what a non-static
+ * inline gives; none is open-coded in a function ABOVE its definition
+ * (func_80160610 calls func_80160728 for real).
  *
  * The lower seam is the four-byte SN object record at 0x8015C34C (value
  * 0x00001700), which pads the previous object's .text up to the 16-byte
@@ -483,13 +494,6 @@ void func_8015C840(Node *arg0) {
     }
 }
 
-/* ------------------------------------------------------------------------
- * The rest of run 27's object, vram 0x8015C924-0x80162BD8.  These 30
- * functions were in asm/main1d until this carve; the segment now covers the
- * whole object its header always claimed.  Written by hand rather than by
- * splat, which never rewrites an existing .c -- a missing pragma here is a
- * silently dropped function, not a build error.
- * ------------------------------------------------------------------------ */
 /* Recompute the actor's bounding radius from its collision spheres: the
  * farthest reach of any sphere, measured from the actor for spheres flagged
  * 0x10 (which are in world space) and from the origin for the rest.
