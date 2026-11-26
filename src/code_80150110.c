@@ -399,7 +399,6 @@ extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 extern void osRecvMesg(void *mq, void *msg, s32 flag);
-extern s32 func_80141C2C(void *start, void *end);
 
 extern Bank D_8028F828[];
 extern u8 D_80106D98[];
