@@ -108,7 +108,9 @@ typedef struct NmeCfg {
     /* 0x172 */ u8     pad172[0x2];
     /* 0x174 */ s32    unk174;
     /* 0x178 */ s32    unk178;  /* per-step timer, cleared on advance  */
-    /* 0x17C */ u8     pad17C[0x196 - 0x17C];
+    /* 0x17C */ u8     pad17C[0x188 - 0x17C];
+    /* 0x188 */ s32    unk188;
+    /* 0x18C */ u8     pad18C[0x196 - 0x18C];
     /* 0x196 */ s16    unk196;  /* mirror of current instr operand     */
     /* 0x198 */ u8     pad198[0x1E4 - 0x198];
     /* 0x1E4 */ SfxSlot unk1E4;
@@ -555,7 +557,50 @@ void func_8019A2C8(Actor *a) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A47C.s")
+/* A hopping enemy, driven by its animation.  A one-shot as clip 5 passes
+ * frame 35; on the ground (collision unk188) the horizontal velocity is
+ * halved every frame.  When the clip has finished (unk04): clip 5 repeats
+ * while the hop counter ai.unk188 lasts and then gives way to clip 10; clip 10
+ * launches the hop (clip 7, 8 units a frame upwards, a sound, a steer); and
+ * clip 7 ends on landing with clip 8, clip 5 queued behind it, three more
+ * hops on the counter and the heading advanced by 1.2 through func_801496C8.
+ * The case blocks are in the ROM's order, 5, 10, 7. */
+void func_8019A47C(Unk300 *o) {
+    if (o->actor.unkDC->unk02 == 5 && func_801A2944(35.0f, &o->actor)) {
+        func_80178134(0xDA, &o->actor.unk34, 0x32, 0x76);
+    }
+    if (o->actor.unkD8->unk188 != 0) {
+        o->actor.unk58.x *= 0.5;
+        o->actor.unk58.z *= 0.5;
+    }
+    if (o->actor.unkDC->unk04 != 0) {
+        switch (o->actor.unkDC->unk02) {
+        case 5:
+            if (o->ai.unk188 != 0) {
+                o->ai.unk188--;
+                func_80133998(o, 5, 0, 0, 0.0f);
+            } else {
+                func_80133998(o, 0xA, 0, 0, 0.0f);
+            }
+            break;
+        case 10:
+            func_80133998(o, 7, 0, 0, 0.0f);
+            o->actor.unk58.y = 8.0f;
+            func_80178134(0x68, &o->actor.unk34, 0x32, 0x6E);
+            func_8016049C(&o->actor, 4.0f, 50.0f);
+            break;
+        case 7:
+            if (o->actor.unkD8->unk188 != 0) {
+                func_80133998(o, 8, 0, 0, 0.0f);
+                func_80133998(o, 5, 0, 1, 0.0f);
+                o->ai.unk188 = 3;
+                o->actor.unk84.y = func_801496C8(o->actor.unk84.y + 1.2);
+            }
+            break;
+        }
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A668.s")
 
