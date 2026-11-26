@@ -904,7 +904,6 @@ extern s32 D_80290188[];
 extern s32 D_80299394[];
 
 void func_801335A8(s32 arg0);
-void func_80132C04(void);
 
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
