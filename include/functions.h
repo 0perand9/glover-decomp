@@ -200,4 +200,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
 void func_801963AC(void);
 void func_801964B0(void);
 
+/* src/code_80197360.c */
+void func_801975A8(void *stream);
+
 #endif /* FUNCTIONS_H */
