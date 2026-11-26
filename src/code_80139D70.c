@@ -108,7 +108,6 @@ extern s32 D_801E7470;
 extern s32 D_801E58A8;
 extern s32  func_80133E60(void);
 extern void func_801336E8(void);
-extern void func_80132DA8(void);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM

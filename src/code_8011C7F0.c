@@ -797,7 +797,6 @@ extern u8 D_801FA9A8[];
 /* The prototype src/code_8014F510.c already established. */
 extern s32 sprintf(void *buf, void *fmt, ...);
 
-void func_80132DA8(void);
 
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
