@@ -323,7 +323,6 @@ extern void *D_80201020;
 extern void func_801802E0(void);
 extern void func_8017F25C(void *arg0, s32 arg1, u8 arg2);
 extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
-extern void *func_8017F698(void *arg0);
 extern void osViSetSpecialFeatures(s32 arg0);
 extern void func_80139C40(void);
 extern void func_8011FD80(void);

@@ -185,7 +185,6 @@ extern char D_80108998[];
  * generated from the definitions so they cannot drift. */
 void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
 void *func_8017F660(void *arg0);
-void *func_8017F698(void *arg0);
 void func_8017F6D0(void *arg0);
 void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2);
 void func_8017FA1C(Owner *arg0, Node *arg1);
