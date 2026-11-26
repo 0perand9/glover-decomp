@@ -60,7 +60,7 @@ Not attempted, inside the actor records:
 | `u8 D_8028F914[]`, `u8 D_80290374[]` | code_801425D0.c | opaque byte arrays where the record has a Vec3f and a Quat; needs the call sites read |
 | `f32 D_8028F958[]` | code_8014A5C0.c | indexed [0] and [1]: it is `unk78[]` of the record, the tool does not map an array onto an array |
 | `Vec3f D_8029F9DC`, `Vec3f D_80290350` | code_80139D70.c | a vector where the shared struct has `unk64/68/6C` and `unk78[3]`; one of the two spellings is wrong and that file's use has to say which |
-| `Blk D_80290300` | code_8019A990.c, code_801A8E30.c, code_801AE510.c | a second struct laid over the player's record from +0x28; `Blk`'s members have to be mapped onto `Actor`'s |
+| `Blk D_80290300` | code_8019A990.c, code_801A8E30.c, code_801AE510.c | a second struct laid over the record at 0x802902D8 from +0x28; `Blk`'s members have to be mapped onto `Actor`'s |
 | `Quat D_8029FA14`, `World D_8029F978` | code_801AE510.c | its `World` has a Vec3f + f32 at +0xAC where the shared struct has a Quat (an axis and an angle: both readings are of the same four floats) |
 | `D_802903AC`, `D_8029F9AC` and the file's `Unk300` | code_80191120.c | held by another agent |
 
