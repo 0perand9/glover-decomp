@@ -31,12 +31,9 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * 33 of the 35 functions are C.  The two that are not are held back, each
- * with its body and the reason in notes/nearmiss/:
- *   func_801B9974  one word short until fixup_asm pads an FP compare before
- *                  it hoists a multiply out of the branch's slot
- *                  (notes/fixup_asm-fpcmp-hoisted-mul.patch);
- *   func_801BA84C  byte-exact only with a store nothing reads.
+ * 34 of the 35 functions are C.  The one that is not, func_801BA84C, is
+ * byte-exact only with a store nothing reads and is held back for a ruling,
+ * with its body and the reasoning in notes/nearmiss/.
  *
  * What lives here: the hint-givers (Tip) and their text panel, the beams
  * (NodeO), the launchers (NodeN), the screen shake (Quake), the blast, the
@@ -232,6 +229,9 @@ typedef struct Quake {
 extern Quake D_802AA708;
 
 extern s32 D_801EC7F0;
+/* The point func_801B9974 measures from. `void *` in src/code_8011C7F0.c and
+ * `u8 *` in src/code_8019A990.c; here it goes straight to a Vec3 distance. */
+extern Vec3 *D_8028FAC8;
 extern s32 D_802004E0;
 
 typedef struct NodeP {
@@ -1239,7 +1239,54 @@ __inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B9974.s")
+/* Arms the shake from a distance: nothing beyond `near` of *D_8028FAC8
+ * (except on level 0x26, which always shakes), a length and a strength that
+ * fall off with distance at a fifth per unit and are capped at 1000, and on
+ * level 0x26 five times that, held to 50..800 and 25..400. A shake already
+ * running is only replaced from inside its own radius.
+ *
+ * What the ROM decided:
+ *  - `lo = near - d; lo *= 0.2;` is two statements. As one expression the
+ *    difference stays in $f0 and the distance goes to $f10; the ROM has the
+ *    difference in the variable's own register and the distance in $f12
+ *    (168/180 against 180/180);
+ *  - the clamps are MIN(MAX(x, lo), hi), both macros on `<`. fold distributes
+ *    the outer comparison over the inner ?:, which is the ROM's second test
+ *    of `x < lo` after `x < hi` has passed (0x801B9AA8, 0x801B9AEC);
+ *  - the tail is func_801B9894 open-coded.
+ *
+ * This was one word short until tools/fixup_asm.py's pass 0a: `hi *= 5.0f`
+ * lands in the delay slot of the first clamp's bc1t, the assembler hoists it,
+ * and the ROM has the compare's nop ahead of it (0x801B9A80). */
+void func_801B9974(Vec3 *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
+    f32 d;
+    f32 lo;
+    f32 hi;
+
+    if (D_801EC7F0 == 2) {
+        return;
+    }
+    d = func_80148E48(D_8028FAC8, pos);
+    if (!(d < near) && D_801E7530[0].unk01 != 0x26) {
+        return;
+    }
+    lo = near - d;
+    lo *= 0.2;
+    lo = MIN(lo, 1000.0f);
+    hi = far - d;
+    hi *= 0.2;
+    hi = MIN(hi, 1000.0f);
+    if (D_801E7530[0].unk01 == 0x26) {
+        lo *= 5.0f;
+        hi *= 5.0f;
+        lo = MIN(MAX(lo, 50.0f), 800.0f);
+        hi = MIN(MAX(hi, 25.0f), 400.0f);
+    }
+    if (D_802AA708.unk00 != 0 && !(D_802AA708.unk04 < d)) {
+        return;
+    }
+    func_801B9894(arg1, lo, hi, arg4, flags);
+}
 
 /* Runs the shake: a countdown whose strength eases from unk06 to unk04 along
  * a cosine, spent on whichever of three things the flags ask for -- rolling
