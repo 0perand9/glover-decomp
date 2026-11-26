@@ -611,7 +611,6 @@ extern u8  D_801EC7D8;   /* u8 in src/code_8014F400.c and its siblings */
 
 int  abs(int x);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_8015C350(Quat *arg0, f32 *arg1);
 
 /* The text-entry record src/code_80145680.c recovered; func_80125294 writes
  * the `y` of two of them. */
