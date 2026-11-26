@@ -357,7 +357,7 @@ its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
 | 0x801D1880 | `osEPiRawReadIo` | `io/epirawread.c` | **proved** — it asserts, and the `__FILE__` string at 0x8010C714 is `epirawread.c` |
 | 0x801D1A10 | `osEPiRawWriteIo` | `io/epirawwrite.c` | high — instruction-for-instruction the read function with the transfer reversed, and it does not assert (consistent with only eleven objects asserting) |
 | 0x801D1B60–0x801D1C48 | `__osPiCreateAccessQueue`, `__osPiGetAccess`, `__osPiRelAccess` | `io/piacs.c` | **high** |
-| 0x801D1C50 | `osEPiStartDma` | `io/epidma.c` | high |
+| 0x801D1C50 | `osPiStartDma` | `io/pidma.c` | **matched 42/42** — the PLAIN entry point: seven arguments, message types 11/12, fills pri/retQueue/dramAddr/devAddr/size and stores zero at +0x14. This row used to read `osEPiStartDma` / `io/epidma.c`, which is the object at 0x801D08B0. 8-byte pads both sides, both proofs. File name is the references', not the ROM's |
 
 **The two global interrupt mask accessors were swapped in this map.** The ROM
 settles it on a constant rather than on shape. 0x801D17A0 builds `~mask | 0x401`

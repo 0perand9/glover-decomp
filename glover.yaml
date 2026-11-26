@@ -2423,9 +2423,21 @@ segments:
       - [0xD2A10, c, libultra/io/epirawwrite]
       - [0xD2B54, asm, pad_801D1B54]
       - [0xD2B60, c, libultra/io/piacs]
-      # The 8-byte pad above piacs.c runs into io/epidma.c at 0x801D1C50 and
-      # then on into libc/, neither of which is this range.
-      - [0xD2C48, asm, main_after2e]
+      - [0xD2C48, asm, pad_801D1C48]
+      # io/pidma.c: osPiStartDma, vram 0x801D1C50-0x801D1CF8 (ROM
+      # 0xD2C50-0xD2CF8), one function of 42 instructions and the whole
+      # object. The plain seven-argument PI DMA entry point: message types 11
+      # and 12, priority/retQueue/dramAddr/devAddr/size filled from its own
+      # arguments, zero at +0x14. (The three-argument osEPiStartDma, types 15
+      # and 16, is io/epidma.c at 0x801D08B0; the region map had the two the
+      # wrong way round.) Both seams are pad-proofs: the 8-byte pad at
+      # 0x801D1C48 that ends piacs.c below and the 8-byte pad at 0x801D1CF8
+      # above, which runs up to libc/bcopy.s. Each pad is its own asm
+      # subsegment because SUBALIGN(1) emits no padding of its own. These
+      # three lines replace the asm subsegment main_after2e, which held
+      # exactly pad + function + pad. No rodata, data or bss.
+      - [0xD2C50, c, libultra/io/pidma]
+      - [0xD2CF8, asm, pad_801D1CF8]
       # libc/bcopy.s: bcopy, vram 0x801D1D00-0x801D201C (ROM 0xD2D00-0xD301C).
       # Hand-written assembly, not C, and kept as an `asm` subsegment for that
       # reason -- 199 instructions with no stack frame at all, free use of $at,
@@ -2434,7 +2446,7 @@ segments:
       # pointer arithmetic it does. It references no symbol and emits no
       # rodata. Called by osSpTaskLoad.
       # Both seams are pad-proofs: the 8-byte pad at 0x801D1CF8 that ends
-      # osEPiStartDma below, and the 4-byte pad at 0x801D201C above.
+      # osPiStartDma below, and the 4-byte pad at 0x801D201C above.
       - [0xD2D00, asm, libultra/libc/bcopy]
       - [0xD301C, asm, pad_801D201C]
       # libc/bzero.s: bzero, vram 0x801D2020-0x801D20C0 (ROM 0xD3020-0xD30C0).

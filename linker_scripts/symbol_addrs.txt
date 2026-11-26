@@ -641,6 +641,11 @@ __osEPiRawStartDma = 0x801D06E0;
 // rather than 11 or 12. Carved as osPiStartDma in pidma.c; the ROM says
 // otherwise, and the file was renamed to follow the function.
 osEPiStartDma = 0x801D08B0;
+// io/pidma.c -- the PLAIN entry point: seven arguments, message type 11 or
+// 12, and a zero stored at +0x14 where the extended one plants its handle.
+// The game's own callers still spell it func_801D1C50 (see that alias in
+// hardcoded_syms.txt).
+osPiStartDma = 0x801D1C50;
 // os/jammesg.c
 osJamMesg = 0x801D0950;
 // io/pigetcmdq.c

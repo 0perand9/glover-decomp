@@ -466,7 +466,7 @@ SDK_IO_TUS := \
   src/libultra/io/si.c \
   src/libultra/io/pirawdma.c \
   src/libultra/io/pimgr.c \
-  src/libultra/io/epidma.c \
+  src/libultra/io/epidma.c src/libultra/io/pidma.c \
   src/libultra/io/pigetcmdq.c \
   src/libultra/io/cartrominit.c \
   src/libultra/io/leodiskinit.c \

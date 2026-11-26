@@ -447,6 +447,18 @@ Five, each measured. The first two supersede claims above.
    decompilations' layout, which keeps each entry point in the file named
    after it.
 
+   **One refinement to what `epidma.c`'s header says the ROM decides.** The
+   header records that the priority test must be spelled `!= OS_MESG_PRI_HIGH`
+   and that `==` gives `beq`. That is true of the direct-return forms it
+   tried. The references' own text -- `register s32 ret; if (pri ==
+   OS_MESG_PRI_HIGH) ret = osJamMesg(...); else ret = osSendMesg(...); return
+   ret;` -- was not among them, and it reproduces BOTH objects: a full linked
+   verify with `epidma.c` and `pidma.c` both respelled that way is
+   byte-identical. With a result local it is `!=` that comes out `beq`. So the
+   ROM selects one of two (polarity, result-local) pairs and cannot separate
+   them. Both files are landed in the direct-return spelling so the two agree;
+   respell both or neither.
+
 4. **`fixup_asm`'s SYMBASE rewrite is wrong for GPR loads under `--sdk`.**
    The rewrite forces `$at` where the ROM uses the load's own destination as
    the address scratch, which was the whole remaining diff on `epirawdma.c`,
