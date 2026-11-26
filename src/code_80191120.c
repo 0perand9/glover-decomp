@@ -88,7 +88,9 @@ typedef struct UnkD8Elem {
 typedef struct UnkD8 {
     /* 0x000 */ u8 pad000[0x5C];
     /* 0x05C */ UnkD8Elem arr[8];
-    /* 0x17C */ u8 pad17C[0xF];
+    /* 0x17C */ u8 pad17C[0xC];
+    /* 0x188 */ u8 unk188;
+    /* 0x189 */ u8 pad189[0x2];
     /* 0x18B */ u8 count;
 } UnkD8;
 
@@ -184,7 +186,11 @@ typedef struct Unk300 {
     /* 0x26C */ u8   pad26C[0xC];
     /* 0x278 */ s16  unk278;    /* typed at func_801963AC's demand (sh
                                    $v0,0x278) */
-    /* 0x27A */ u8   pad27A[0x86];
+    /* 0x27A */ u8   pad27A[0x2];
+    /* 0x27C */ s32  unk27C;
+    /* 0x280 */ u8   pad280[0x34];
+    /* 0x2B4 */ s16  unk2B4;
+    /* 0x2B6 */ u8   pad2B6[0x4A];
 } Unk300;
 
 /* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
@@ -212,6 +218,7 @@ extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
+extern Actor D_8029F978;
 extern Vec3f  D_8029F9AC;
 
 extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
@@ -223,6 +230,8 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * are the same either way here. */
 extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_80195D50(Unk300 *o);
 
 /* s32 and not s16: func_80193C2C passes a trunc.w.s result straight into $a0
  * with no sign-extending sll/sra pair, which an s16 parameter would have
@@ -728,11 +737,53 @@ f32 func_8019655C(Unk300 *o) {
     return best;
 }
 
-/* func_80196610's jump table, on its own only because splat's migrated form
- * of a table-first .late_rodata does not assemble (see symbol_addrs.txt). */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/jtbl_8010A3D0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80196610.s")
+/* An enemy's reaction to an event four callers raise (func_8012EFD0,
+ * func_80155D54, func_80176E9C and this file's func_80195224, all still
+ * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk27C, 0x13
+ * does so when unkD8->unk188 is set, 0x1B when it is the record the actor
+ * D_8029F978 points at through unk2C; everything else with unkD8->unk188 set
+ * (and type 0x11 always) clears unk2B4 and calls func_801ADDC4, or from type
+ * 0x2C up is handed to func_80195D50.
+ *
+ * The three shared tails are cc1's cross-jumping, not gotos: the bit-3 store
+ * is written in three arms, the func_801ADDC4 pair in two, and the table's
+ * 0x2B slot points at the default arm's func_80195D50 call.  Which body of
+ * each `if` comes first is the ROM's: with the default's test written
+ * "< 0x2C" and case 0x1B's "!=", the calls change places (32/50). */
+void func_80196610(Unk300 *o) {
+    switch (o->unk020) {
+    case 0x1B:
+        if (D_8029F978.unk2C == (Actor *)o) {
+            o->unk27C |= 8;
+        } else {
+            o->unk2B4 = 0;
+            func_801ADDC4(o, 0, 100);
+        }
+        break;
+    case 0x13:
+        if (o->unkD8->unk188 != 0) {
+            o->unk27C |= 8;
+        }
+        break;
+    case 0x1E:
+    case 0x29:
+        o->unk27C |= 8;
+        break;
+    case 0x2B:
+        func_80195D50(o);
+        break;
+    default:
+        if (o->unkD8->unk188 != 0 || o->unk020 == 0x11) {
+            if (o->unk020 >= 0x2C) {
+                func_80195D50(o);
+            } else {
+                o->unk2B4 = 0;
+                func_801ADDC4(o, 0, 100);
+            }
+        }
+        break;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801966D8.s")
 
