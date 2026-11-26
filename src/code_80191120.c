@@ -6,13 +6,17 @@
  * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
  *
  * RODATA.  This object owns rcsid run 41, ROM 0xAA50..0xB480
- * (vram 0x80109A50..0x8010A480).  notes/TU_MAP.md's stamp oracle says a
- * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x80109A74 is referenced by func_80191120 -- the first
- * rodata-referencing function of this text range.  Reference closure over the
+ * (vram 0x80109A50..0x8010A480), and glover.yaml declares it as this file's
+ * `.rodata` subsegment, cut pair to pair.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
- * strictly monotonic and non-overlapping.
+ * strictly monotonic and non-overlapping.  The run opens with the pair and
+ * the 55 model file names the .data table D_801F00A8 points at (0x80109A74..
+ * 0x80109D04, referenced by no code), then holds each function's literals in
+ * function order: strings are cc1's (one copy per file, in the chunk of the
+ * first function that names it), floats and doubles were pooled by the period
+ * assembler in first-use order with no alignment and no merging, which is why
+ * most of the doubles sit at 4 mod 8.  So the C writes plain literals.
  *
  * LOWER SEAM 0x80191120.  FILL -- "ackfail@stdi" at 0x80191114.
  *
@@ -34,9 +38,6 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
  */
 
 #include "common.h"
@@ -200,11 +201,10 @@ extern Unk300 *D_802900C8;
 extern Unk802903AC *D_802903AC;
 extern UnkD0 D_801ED8F0[];
 
-/* The format string lives in this object's own rcsid run 41, which is
- * recorded in notes/MAIN1F_CARVE.md but deliberately not carved as a .rodata
- * subsegment yet, so it has to be named as an extern rather than written as a
- * literal.  Same interim convention as src/code_80180A80.c. */
-extern char D_8010A110[];
+/* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
+ * externs only while func_80191284, which open-codes func_80191120 and so
+ * names them too, is still assembly: its migrated .s carries the two strings
+ * (function_owner entries in linker_scripts/symbol_addrs.txt). */
 extern char D_80109D04[];
 extern char D_80109D0C[];
 
@@ -213,20 +213,6 @@ extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
 extern Vec3f  D_8029F9AC;
-
-/* Pool literals of this object's own rcsid run 41, spelled as externs because
- * the run is recorded in notes/MAIN1F_CARVE.md but deliberately not carved as
- * a .rodata subsegment yet.  15.0f, 0.5 and 0.8; the two doubles are at
- * 4-mod-8 addresses and are declared in linker_scripts/hardcoded_syms.txt. */
-extern f32   D_8010A268;
-extern f64   D_8010A26C;
-extern f64   D_8010A274;
-
-/* func_80193B14's pool pair: D_8010A198 is the f32
- * divisor, D_8010A19C the f64 0.1 at a 4-mod-8 address, declared in
- * linker_scripts/hardcoded_syms.txt. */
-extern f32   D_8010A198;
-extern f64   D_8010A19C;
 
 extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 
@@ -259,6 +245,14 @@ extern void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5,
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */
 void func_8019149C(MeshNode *n);
+
+/* The head of this object's .rodata run (rcsid run 41, ROM 0xAA50..0xB480):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits,
+ * and behind it the 55 model file names of the table at D_801F00A8, which is
+ * this file's initialised data and still lives in the .data blob.  Nothing in
+ * .text points at any of it, so splat cannot place it by migration; it has to
+ * lead the file's rodata by hand. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/D_80109A50.s")
 
 /* The deep-copy counterpart of func_8019149C below, and it uses the same
  * "pp = dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
@@ -424,7 +418,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
 
 void func_8019321C(Unk300 *o) {
     if (o->unk24E <= 0) {
-        func_80139D70(sprintf(D_8025D578, D_8010A110));
+        func_80139D70(sprintf(D_8025D578, "error:no attack instructions present\n"));
         return;
     }
     o->unk258++;
@@ -473,8 +467,7 @@ void func_8019321C(Unk300 *o) {
  * aggregate, which is why the three swc1 survive while the same values stay
  * in $f12/$f14 for func_80147460.  0x7C and 0x88 are elements 1 and 4 of the
  * f32 unk078[9] block (same RTL as named scalar fields at those offsets).
- * The return is an f64 compare against D_8010A19C (0.1, 4-mod-8, declared in
- * linker_scripts/hardcoded_syms.txt), hence cvt.d.s + c.lt.d. */
+ * The return is an f64 compare against 0.1, hence cvt.d.s + c.lt.d. */
 s32 func_80193B14(Unk300 *o, Vec3f *pos) {
     Vec3f d;
     Unk300 *p = o;
@@ -490,9 +483,9 @@ s32 func_80193B14(Unk300 *o, Vec3f *pos) {
         d.z = pos->z - p->unk034.z;
         p->unk078[4] = func_801496C8(func_80147460(d.x, d.z));
     } else if (o->unk25C == 0) {
-        p->unk078[4] = func_80147000(0x274) / D_8010A198;
+        p->unk078[4] = func_80147000(0x274) / 100.0f;
     }
-    return func_8014944C(p->unk078[4], p->unk078[1]) < D_8010A19C;
+    return func_8014944C(p->unk078[4], p->unk078[1]) < 0.1;
 }
 
 /* `r` has to be a named local rather than "(f32)o->unk100" written inside the
@@ -575,10 +568,10 @@ void func_80194754(Unk300 *o) {
         } else if (o->unk10C & 0x80) {
             d = func_80148DB0(&o->unk034, &D_8029F9AC);
         }
-        if (d < D_8010A268) {
-            o->unk058 = o->unk058 * D_8010A26C;
-            o->unk060 = o->unk060 * D_8010A26C;
-            o->unk05C = o->unk05C - D_8010A274;
+        if (d < 15.0f) {
+            o->unk058 = o->unk058 * 0.5;
+            o->unk060 = o->unk060 * 0.5;
+            o->unk05C = o->unk05C - 0.8;
         }
     }
 }
@@ -735,8 +728,18 @@ f32 func_8019655C(Unk300 *o) {
     return best;
 }
 
+/* func_80196610's jump table, on its own only because splat's migrated form
+ * of a table-first .late_rodata does not assemble (see symbol_addrs.txt). */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/jtbl_8010A3D0.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80196610.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801966D8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801971A8.s")
+
+/* The last word of the run, 0x00078404 at 0x8010A47C: debris between
+ * func_801971A8's last literal and the next object's "$Revision:" pair.  No
+ * code reads it and it is not this file's source; it is carried here so the
+ * run keeps its length. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/D_8010A47C.s")

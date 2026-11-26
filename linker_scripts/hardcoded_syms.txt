@@ -183,24 +183,16 @@ D_8011C7F0 = 0x8011C7F0;
  * 0x802994B4. */
 D_802994B0 = 0x802994B0;
 
-/* Two f64 constants in the main1f compiler pools, both at 4-mod-8 addresses --
- * which is why the ROM loads each as a pair of lwc1 rather than one ldc1, and
- * why splat labelled only the 8-aligned neighbours either side.  0x8010A19C is
- * 0.1, in rcsid run 41 (code_80191120's own pool, reached as
- * "D_8010A198 + 0x4"); 0x8010A924 is 0.7, in run 43 (code_8019A990's, reached
- * as "D_8010A920 + 0x4").  The runs are 4 mod 8 at their heads, which is what
- * puts cc1's own 8-aligned doubles at 4 mod 8 absolute -- see
- * notes/MAIN1F_CARVE.md.  Declared here rather than in symbol_addrs.txt so the
- * disassembled blob is untouched: a "type:f64" entry would make spimdisasm
- * emit a .double and gas would then 8-align it inside its section. */
-D_8010A19C = 0x8010A19C;
+/* An f64 constant in a main1f pool at a 4-mod-8 address -- which is why the
+ * ROM loads it as a pair of lwc1 rather than one ldc1, and why splat labelled
+ * only the 8-aligned neighbours either side.  0x8010A924 is 0.7, in run 43
+ * (code_8019A990's, reached as "D_8010A920 + 0x4").  Declared here rather
+ * than in symbol_addrs.txt so the disassembled blob is untouched: a
+ * "type:f64" entry would make spimdisasm emit a .double and gas would then
+ * 8-align it inside its section.  (Three more of the same stood here for run
+ * 41, 0x8010A19C, 0x8010A26C and 0x8010A274; src/code_80191120.c owns that
+ * run now and writes them as literals.) */
 D_8010A924 = 0x8010A924;
-
-/* Two more of the same, in rcsid run 41 (code_80191120's pool): 0.5 at
- * 0x8010A26C, reached as "D_8010A268 + 0x4", and 0.8 at 0x8010A274, reached as
- * "D_8010A270 + 0x4".  Used by func_80194754. */
-D_8010A26C = 0x8010A26C;
-D_8010A274 = 0x8010A274;
 
 /* Two more, in rcsid run 43 (code_8019A990's pool): the f64 at 0x8010AC2C,
  * reached as "D_8010AC28 + 0x4" (used by func_801A02A0), and the f64 at
