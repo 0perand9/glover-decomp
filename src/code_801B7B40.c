@@ -98,20 +98,43 @@ typedef struct Col {
     /* 0x188 */ u8 unk188;
 } Col;
 
+typedef struct Stats {
+    /* 0x00 */ u8 pad00[4];
+    /* 0x04 */ s16 unk04;
+} Stats;
+
 typedef struct Actor {
-    /* 0x00 */ u8 pad00[0x30];
+    /* 0x00 */ u8 pad00[0x22];
+    /* 0x22 */ s8 unk22;
+    /* 0x23 */ u8 pad23[5];
+    /* 0x28 */ u32 unk28;
+    /* 0x2C */ struct Actor *unk2C;
     /* 0x30 */ f32 unk30;
     /* 0x34 */ Vec3 unk34;
     /* 0x40 */ u8 pad40[0x18];
     /* 0x58 */ Vec3 unk58;
-    /* 0x64 */ u8 pad64[0x6C];
+    /* 0x64 */ u8 pad64[0x20];
+    /* 0x84 */ f32 unk84;
+    /* 0x88 */ f32 unk88;
+    /* 0x8C */ u8 pad8C[0x44];
     /* 0xD0 */ Beh *unkD0;
-    /* 0xD4 */ u8 padD4[4];
+    /* 0xD4 */ Stats *unkD4;
     /* 0xD8 */ Col *unkD8;
 } Actor;
 
 extern Actor D_802902D8;
 extern Actor D_8029F978;
+
+/* An enemy: 0x300 bytes that open with an Actor (src/code_8019A990.c's Unk300
+ * has the same unk022, flags, unk030 and unk034 at the same offsets). */
+typedef struct Unk300 {
+    /* 0x000 */ Actor actor;
+    /* 0x0DC */ u8 pad0DC[0x224];
+} Unk300; /* 0x300 */
+
+extern Unk300 D_802996E8[];
+extern s32 D_801F0198;
+extern s16 D_8028FBF6;
 
 /* The head of src/code_8011AB30.c's Aud. */
 typedef struct Aud {
@@ -413,6 +436,16 @@ void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 f32 sqrtf(f32);
+f32 func_80147460(f32 y, f32 x);
+void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
+f32 func_801496C8(f32 a);
+void func_80160728(Actor *a, f32 arg1);
+void func_80167604(s32 arg0);
+void func_80174058(s32 arg0);
+void func_801743A8(s32 arg0, s32 arg1);
+void func_80195D50(Unk300 *o);
+void func_801B0DDC(void);
+void func_801B13CC(void);
 f32 func_80148E48(Vec3 *a, Vec3 *b);
 void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
 void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
@@ -803,16 +836,100 @@ void func_801B9C44(void) {
     }
 }
 
-/* Offset and distance from `pos` to the actor; true when within `range`. */
-s32 func_801BA030(Actor *a, Vec3 *pos, f32 range, Vec3 *d, f32 *dist) {
+/* Offset and distance from `pos` to the actor; true when within `range`.
+ *
+ * __inline and not static: func_801BA0E0 has it open-coded three times. Those
+ * copies are also what decide how the result is spelled. `return *dist <=
+ * range;` matches here just as well (44/44 either way), but inlined it builds
+ * the flag in a scratch register and copies it, `bc1t` over a `li 1`/`li 0`
+ * pair, where the ROM sets the caller's variable directly, `bc1f` over
+ * `li 0`/`li 1`. */
+__inline s32 func_801BA030(Actor *a, Vec3 *pos, f32 range, Vec3 *d, f32 *dist) {
     d->x = a->unk34.x - pos->x;
     d->y = a->unk34.y - pos->y;
     d->z = a->unk34.z - pos->z;
     *dist = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);
-    return *dist <= range;
+    if (*dist <= range) {
+        return 1;
+    }
+    return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA0E0.s")
+/* A blast at `pos`. Every live enemy within pushRange except `skip` is told
+ * (func_80195D50); each of the two actors within pushRange is thrown away from
+ * the centre in proportion to how far inside it is, with at least 8 of lift
+ * up to 12, and each within hitRange takes the hit.
+ *
+ * What the ROM decided:
+ *  - the three distance tests are func_801BA030 open-coded, so that function
+ *    is __inline, and its result is `if (...) return 1; return 0;` -- see
+ *    there;
+ *  - the first actor's velocity is cleared through a pointer. Cleared as three
+ *    members of D_802902D8, the y store comes out as 4($s0) off the register
+ *    the x store uses; the ROM has y and z absolute and only x through the
+ *    register, which is what cse leaves of `v->y` when it knows what `v` is;
+ *  - "in neither mode 8 nor 0x15" is `(a == 8 || a == 0x15) == 0`. Spelled `!(...)`, fold
+ *    turns it into `a != 8 && a != 0x15` and the two sltiu/or/bnez become
+ *    sltu/and/beqz. An inline predicate would do as well; the ROM does not
+ *    say which. */
+void func_801BA0E0(Vec3 *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force) {
+    Vec3 d;
+    f32 dist;
+    s32 i;
+    s32 hit;
+    Vec3 *v;
+
+    for (i = 0; i < D_801F0198; i++) {
+        if (D_802996E8[i].actor.unk22 != 0 && &D_802996E8[i] != skip) {
+            if (func_801BA030(&D_802996E8[i].actor, pos, pushRange, &d, &dist)) {
+                func_80195D50(&D_802996E8[i]);
+            }
+        }
+    }
+    hit = func_801BA030(&D_802902D8, pos, hitRange, &d, &dist);
+    if (dist < pushRange) {
+        if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0 && D_8028FBF6 == 0) {
+            func_80167604(2);
+        }
+        v = &D_802902D8.unk58;
+        v->x = v->y = v->z = 0.0f;
+        func_80148D0C(v, &d, (pushRange - dist) * force);
+        func_80160728(&D_802902D8, arg4);
+        if (D_802902D8.unk58.y < 12.0f) {
+            D_802902D8.unk58.y = MIN(D_802902D8.unk58.y + 8.0f, 12.0f);
+            func_80160728(&D_802902D8, arg4);
+        }
+        if (D_8029F978.unk2C == &D_802902D8) {
+            func_801B13CC();
+        }
+        if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0) {
+            D_802902D8.unk28 |= 0x1002000;
+            D_802902D8.unk84 = 1.5707964f;
+            D_802902D8.unk88 = func_801496C8(func_80147460(D_802902D8.unk58.x, D_802902D8.unk58.z));
+            D_802902D8.unkD8->unk188 = 0;
+        }
+    }
+    if (hit) {
+        if (D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) {
+            func_801743A8(0, 1);
+        } else {
+            func_80174058(0);
+        }
+    }
+    hit = func_801BA030(&D_8029F978, pos, hitRange, &d, &dist);
+    if (dist < pushRange) {
+        func_80148D0C(&D_8029F978.unk58, &d, (pushRange - dist) * force);
+        func_80160728(&D_8029F978, arg4);
+        if (D_8029F978.unk58.y < 12.0f) {
+            D_8029F978.unk58.y = MIN(D_8029F978.unk58.y + 8.0f, 12.0f);
+            func_80160728(&D_8029F978, arg4);
+        }
+        D_8029F978.unkD8->unk188 = 0;
+    }
+    if (hit) {
+        func_801B0DDC();
+    }
+}
 
 /* Clears a trail: no segment visible, every vertex the template. __inline
  * and not static: it exists at its own address and is also open-coded in
