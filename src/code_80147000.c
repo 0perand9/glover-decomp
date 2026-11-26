@@ -254,7 +254,6 @@ f32  func_80148E0C(Vec3f *a, Vec3f *b);
 s32  func_80148F10(Box *b, Vec3f *p);
 s32  func_80148FA8(Box *b, Vec3f *p, f32 extra);
 s32  func_80149044(Box *b, Vec3f *p);
-void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
 void func_801492D4(Vec3f *v);
 void func_801492FC(Vec3f *v);
 void func_80149318(Vec3f *dst, Vec3f *src);
