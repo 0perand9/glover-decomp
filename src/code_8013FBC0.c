@@ -101,7 +101,22 @@ typedef struct {
 
 extern Jalloc D_8025D690;
 
+/* The shared message buffer every file formats its debug output into, and
+ * the two sinks in code_80139D70.c that take it. */
+extern u8 D_8025D578[];
+
+/* func_8013FCDC's switch between the two ends of the table: allocations made
+ * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
+ * are dynamic. Both are s32 in the files that own them. */
+extern s32 D_802004E0;
+extern s32 D_801EC7CC;
+
+extern s32 sprintf(char *s, const char *fmt, ...);
+extern void func_80139D70(s32 arg0);
+
 void func_8013FBC0(u8 *ptr, s32 n);
+void *func_8013FDF8(s32 size, s32 clear, char *name);
+void *func_80140528(s32 size, s32 clear, char *name);
 s32 func_80140C1C(void **p);
 s32 func_801411DC(void **p);
 void func_80141720(void **p);
@@ -118,9 +133,45 @@ void func_8013FBC0(u8 *ptr, s32 n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8013FC38.s")
+/* Give the allocator its heap, rounding the size down to a multiple of 16.
+ * The rounding is written with %, on an unsigned size: "size & 0xF" builds
+ * the same andi but is 33/41, with $v0 and $v1 exchanged through the test and
+ * the subtraction. */
+void func_8013FC38(u8 *base, u32 size) {
+    Jalloc *j = &D_8025D690;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8013FCDC.s")
+    if (size % 16) {
+        size = size - (size % 16);
+    }
+    j->base = base;
+    j->size = size;
+    func_8014178C();
+    func_80139D70(sprintf(D_8025D578, "Jalloc initialised\n"));
+}
+
+/* Allocate `size` bytes, rounded up to a multiple of 16, tagged with `name`;
+ * `clear` == 1 zeroes the block. Here the size is signed -- the remainder is
+ * the bgez / addiu 0xF / sra / sll / subu sequence of a signed % 16 -- and the
+ * round-up is a compound assignment: "size = (size + 0x10) - (size % 16)" is
+ * 58/71, because fold() reassociates (VAR + CON) - X into VAR - (X - CON),
+ * while the ROM adds the 0x10 first and then subtracts the remainder. */
+void *func_8013FCDC(s32 size, s32 clear, char *name) {
+    void *ret;
+
+    if (size == 0) {
+        func_80139D70(sprintf(D_8025D578, "ZERO MALLOC!!\n"));
+        return NULL;
+    }
+    if (size % 16) {
+        size += 0x10 - (size % 16);
+    }
+    if (D_802004E0 != 0 && D_801EC7CC >= 2) {
+        ret = func_80140528(size, clear, name);
+    } else {
+        ret = func_8013FDF8(size, clear, name);
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8013FDF8.s")
 
