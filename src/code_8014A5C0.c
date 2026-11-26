@@ -475,7 +475,6 @@ extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 /* Rotates src about Y by -angle into dst; the two may be the same vector. The
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
 extern void func_801C5398(Mtx4 arg0, f32 *arg1);
-extern void func_80149568(Vec3f *arg0);
 extern f32  sqrtf(f32 arg0);
 /* Returns the squared distance between the two points. */
 extern f32  func_80147460(f32 y, f32 x);

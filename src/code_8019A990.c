@@ -434,7 +434,6 @@ extern const f32 D_8010B0BC, D_8010B0C0, D_8010B0C4;
 extern const f32 D_8010B0C8, D_8010B0CC, D_8010B0D0;
 extern f32  D_8010B0D4, D_8010B0D8;
 
-extern void func_80149568(Vec3f *v);
 extern s32  func_80160E00(void *a, void *b, f32 c);
 extern void func_80167604(s32 arg0);
 extern s32  func_801A67E4(void);

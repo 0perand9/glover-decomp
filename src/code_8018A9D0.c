@@ -76,7 +76,6 @@ typedef struct List {
 
 extern List D_80299210;
 
-void func_80149568(Vec3f *v);
 
 void func_8018A9D0(void) {
     D_80299210.count = 0;

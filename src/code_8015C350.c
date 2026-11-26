@@ -263,7 +263,6 @@ extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   func_80147460(f32 y, f32 x);
-extern void  func_80149568(Vec3f *v);
 extern void  func_80149604(Vec3f *v);
 extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 extern void  func_80167604(s32 arg0);

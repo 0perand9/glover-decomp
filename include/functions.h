@@ -132,6 +132,7 @@ void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
 void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 f32 func_8014944C(f32 a, f32 b);
 f32 func_801494CC(f32 a, f32 b);
+void func_80149568(Vec3f *v);
 f32 func_801496C8(f32 a);
 f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_80149750(void);
