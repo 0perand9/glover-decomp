@@ -238,7 +238,6 @@ void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
 void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
 s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2);
 s32 func_8016225C(Actor *arg0, Surf *arg1);
-__inline void func_801625F0(Actor *arg0, s32 arg1);
 void func_80162694(SceneObj *arg0);
 __inline void func_801626EC(SceneObj *arg0);
 void func_801627AC(Actor *arg0);
