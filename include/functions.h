@@ -157,5 +157,6 @@ void func_8015C758(void);
 /* src/code_801779C0.c */
 void func_801779F0(void);
 void func_80177A14(u8 arg0);
+void func_80178E98(void);
 
 #endif /* FUNCTIONS_H */
