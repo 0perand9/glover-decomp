@@ -84,7 +84,10 @@ def try_file(f, sym, cont, path, dry):
     """-> (status, detail). status: done / skip / differs"""
     tu = I.load(f)
     d = tu.file_syms.get(sym)
-    c = tu.file_syms.get(cont)
+    base = re.sub(r"\[.*$", "", cont)       # the container may be written D_X[0]
+    c = tu.file_syms.get(base)
+    if base == sym and d is not None and not isinstance(d.t, I.Rec) and not (isinstance(d.t, I.Arr) and isinstance(d.t.of, I.Rec)):
+        c = None                             # the object's own name, used for its first member
     if d is None:
         return "skip", "not declared"
     if c is None or not isinstance(c.t, I.Rec) and not (isinstance(c.t, I.Arr) and isinstance(c.t.of, I.Rec)):
@@ -96,7 +99,9 @@ def try_file(f, sym, cont, path, dry):
         # not declared here: declare it, with the shared type named by --type
         if c is None and CONT_TYPE:
             cont_rec = R.shared_rec(tu, CONT_TYPE)
-            add_decl = "extern %s %s;" % (CONT_TYPE, cont)
+            add_decl = "extern %s %s%s;" % (CONT_TYPE, base, "[]" if base != cont else "")
+            if R.shared_decl_in_scope(tu, base):
+                add_decl = ""                # variables.h already declares it
         if cont_rec is None:
             return "skip", "%s is %s here" % (cont, ("declared `%s`" % I.spell(c.t, cont)) if c else "not declared")
     mt = member_type(cont_rec, path)
@@ -116,6 +121,7 @@ def try_file(f, sym, cont, path, dry):
     if not sts:
         return "skip", "declared in a header"
     lines = text.split("\n")
+    insert_at = None
     for (a, b, base, decls, k, trailing) in reversed(sts):
         rest = decls[:k] + decls[k + 1:]
         if rest:
@@ -124,9 +130,12 @@ def try_file(f, sym, cont, path, dry):
             del lines[a:b + 1]
             P.take_orphan(lines, a)
         if add_decl:
-            lines[a:a] = [add_decl]
-            add_decl = None
+            insert_at = a
     new, n, odd = replace_code("\n".join(lines), sym, expr, array0)
+    if add_decl and insert_at is not None:
+        nl = new.split("\n")
+        nl[insert_at:insert_at] = [add_decl]
+        new = "\n".join(nl)
     if odd:
         return "skip", "declared as an array and used other than as [0] (%d place(s))" % odd
     # a pointer member whose pointee the header leaves incomplete: this file's
@@ -164,7 +173,7 @@ def mark(f, sym, expr, msg):
     sts = V.statements(f, sym)
     lines = open(full).read().split("\n")
     a = sts[0][0]
-    if MARK in "\n".join(lines[max(0, a - 10):a]):
+    if ("0x%s is" % sym[2:]) in "\n".join(lines[max(0, a - 10):a]):
         return
     note = ["/* %s (notes/reconcile/EXCEPTIONS.md). 0x%s is %s" % (MARK, sym[2:], expr)]
     for w in P.wrap("in the files that can say so. " + msg, 74):
@@ -205,6 +214,10 @@ def main():
             continue
         if not V.statements(f, sym):
             continue
+        if f in P.FROZEN:
+            print("held     %s: another agent is editing it" % f)
+            skipped.append((f, "held by another agent"))
+            continue
         status, detail = try_file(f, sym, cont, path, dry)
         print("%-8s %s: %s" % (status, f, detail))
         sys.stdout.flush()
@@ -217,7 +230,7 @@ def main():
     if rc != 0 or "build matches baserom byte-for-byte" not in log:
         P.sh("git checkout -- src")
         raise SystemExit("make verify failed after the change; undone")
-    msg = ["%s is %s%s" % (sym, expr, (" (%d file%s kept on the free-standing symbol)" % (len(differs), "" if len(differs) == 1 else "s")) if differs else ""), ""]
+    msg = ["%s is %s%s" % (sym if sym != re.sub(r"\[.*$", "", cont) else sym + " as a scalar", expr, (" (%d file%s kept on the free-standing symbol)" % (len(differs), "" if len(differs) == 1 else "s")) if differs else ""), ""]
     msg += ["Member now, object identical:"] + ["  %s: %s" % x for x in done] if done else []
     if differs:
         msg += ["", "%s, marked at the extern:" % MARK] + ["  %s: %s" % x for x in differs]
@@ -225,8 +238,8 @@ def main():
         msg += ["", "Left as it is (not attempted):"] + ["  %s: %s" % x for x in skipped]
     msg += ["", "make objcheck: every object identical. make verify: byte-for-byte."]
     P.sh("git add -u src")
-    subprocess.run(["git", "commit", "-q", "-m", "\n".join(msg)], cwd=ROOT)
-    print("COMMITTED %s" % msg[0])
+    r = subprocess.run(["git", "commit", "-q", "-m", "\n".join(msg)], cwd=ROOT, capture_output=True, text=True)
+    print(("COMMITTED %s" % msg[0]) if r.returncode == 0 else "NOT COMMITTED (nothing changed): %s" % msg[0])
 
 
 if __name__ == "__main__":

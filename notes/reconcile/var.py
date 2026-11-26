@@ -159,6 +159,8 @@ def apply(name, decl, note):
     desc, touched = [], []
     orphans = []
     for f in P.game_files():
+        if f in P.FROZEN:
+            continue
         sts = statements(f, name)
         if not sts:
             continue

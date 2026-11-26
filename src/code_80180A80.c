@@ -53,12 +53,12 @@ typedef struct ActCol {
     /* 0x17C */ Obj *unk17C;
 } CamTarget;
 
-typedef struct Mode {
+typedef struct ActStats {
     /* 0x00 */ u8 pad00[0x4];
     /* 0x04 */ s16 unk04;
 } Mode;
 
-typedef struct Speed {
+typedef struct ActBeh {
     /* 0x00 */ u8 pad00[0x4];
     /* 0x04 */ f32 unk04;
 } Speed;
@@ -93,8 +93,6 @@ extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
 extern s32 D_8028FB6C;
-extern f32 D_8028F95C;
-extern Actor D_8028F8E0;
 extern Vec3f D_8028FA00;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
@@ -128,15 +126,8 @@ extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
-extern Mode *D_802903AC;
-extern Speed *D_802903A8;
 extern Actor D_8029F978;
 extern Actor D_802902D8;
-extern Vec3f D_8029F9AC;
-extern f32 D_8029F9A8;
-extern f32 D_8029F9B0;
-extern f32 D_80290308;
-extern f32 D_80290310;
 extern Vec3f D_801ED3C4;
 
 extern Rec D_801EAA48[];
@@ -147,13 +138,10 @@ extern Group D_802991A0;
 extern u8 D_801FAACA[];
 extern s8 D_8029F487;
 extern Slot D_801ED934[];
-extern s32 D_8029F9A0;
 extern char D_802846F8[];
-extern s8 D_801E7531;
 extern Ent D_801E6910[];
 extern u8 *D_801EC768;
 extern s32 D_801FAA18;
-extern u8 D_801E7530;
 
 extern u32 strlen(const char *s);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
@@ -206,7 +194,7 @@ void func_80180A80(void) {
         sp10.y = 0.0f;
         sp10.z = 100.0f;
         func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78[0], 0);
-        func_801490AC(&sp10, &sp10, D_8028F95C);
+        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78[1]);
         D_8028FA00.x = D_8028F8E0.unk34.x + sp10.x;
         D_8028FA00.y = D_8028F8E0.unk34.y + sp10.y;
         D_8028FA00.z = D_8028F8E0.unk34.z + sp10.z;
@@ -275,10 +263,10 @@ void func_80180B78(void) {
             }
         }
         D_801EFCB4 = p;
-        mode = D_802903AC->unk04;
+        mode = D_802902D8.unkD4->unk04;
         if (mode == 3 || mode == 14) {
             cam = &D_8029F978;
-            D_8029F9AC = D_801EFCB4->unkB4;
+            D_8029F978.unk34 = D_801EFCB4->unkB4;
             if (D_801EFCB4->unk30 != NULL) {
                 if (1.0f < D_801EFCB4->unk30->unk04) {
                     t = D_801EFCB4->unk30->unk04;
@@ -287,7 +275,7 @@ void func_80180B78(void) {
                 }
                 cam->unk34.y += cam->unk30 + D_801EFCB4->unk0C * D_801EFCB4->unk140 / t;
             } else {
-                D_8029F9B0 += D_8029F9A8 + D_801EFCB4->unk0C;
+                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->unk0C;
             }
             cam->unk40 = cam->unk34;
             cam->unk58 = D_801ED3C4;
@@ -309,7 +297,7 @@ void func_80180B78(void) {
             }
             cam->unk34.y += cam->unk30 + D_801EFCB4->unk0C * D_801EFCB4->unk140 / t;
         } else {
-            D_80290310 += D_80290308 + D_801EFCB4->unk0C;
+            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->unk0C;
         }
         cam->unk40 = cam->unk34;
         cam->unk58 = D_801ED3C4;
@@ -452,7 +440,7 @@ void func_80180B78(void) {
                     cam->unk58.x = cam->unk58.y = cam->unk58.z = 0.0f;
                     cam->unk40 = cam->unk34;
                     D_801EFCFC = 0;
-                    D_8029F9A0 = D_801ED934[D_8029F487].unk00;
+                    D_8029F978.unk28 = D_801ED934[D_8029F487].unk00;
                 }
             }
         }
@@ -460,20 +448,20 @@ void func_80180B78(void) {
     if (D_801FB10B) {
         if (D_801EEB60 == 0) {
             D_801EEB60 = 1;
-            D_802903A8->unk04 /= 3.0f;
+            D_802902D8.unkD0->unk04 /= 3.0f;
         } else {
             D_801EEB60 = 0;
-            D_802903A8->unk04 *= 3.0f;
+            D_802902D8.unkD0->unk04 *= 3.0f;
         }
     }
-    cam = (D_802903AC->unk04 == 3) ? &D_8029F978 : &D_802902D8;
+    cam = (D_802902D8.unkD4->unk04 == 3) ? &D_8029F978 : &D_802902D8;
     if (D_801FB0EA) {
         if (D_801FB107) {
             if (D_801EC7F0 == 1) {
                 *(s16 *)D_801FB260 = -1;
                 D_801FB260 += 2;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &D_801E6910[D_801E7531]);
+                        &D_801E6910[D_801E7530[0].unk01]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
@@ -497,7 +485,7 @@ void func_80180B78(void) {
                 func_80141720(&D_801EC768);
                 D_801EC7F0 = 0;
             }
-            D_801E7530 = 1;
+            D_801E7530[0].unk00 = 1;
             D_8028F814 = 0;
             func_8011CCF0();
             return;
@@ -506,7 +494,7 @@ void func_80180B78(void) {
     if (D_801FB0F6) {
         cam->unk58.y += 2.0f;
         if (cam == &D_802902D8) {
-            D_802903AC->unk04 = 1;
+            D_802902D8.unkD4->unk04 = 1;
         }
     }
     if (D_801FB0F7) {

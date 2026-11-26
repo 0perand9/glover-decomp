@@ -100,7 +100,9 @@ s32 func_80141C2C(u8 *start, u8 *end);
 void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 
 /* src/code_801425D0.c */
+void func_80142700(Actor *actor, s32 flags);
 void func_801431AC(void);
+void func_801437E4(Actor *a);
 
 /* src/code_80145680.c */
 void func_80145680(u8 arg0);
