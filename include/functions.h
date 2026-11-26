@@ -126,5 +126,6 @@ void func_8014ABEC(void);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);
+void func_8014CF98(void);
 
 #endif /* FUNCTIONS_H */
