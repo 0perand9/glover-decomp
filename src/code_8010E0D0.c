@@ -134,6 +134,74 @@ typedef struct SaveSlot {
     /* 0x1A */ s16 unk1A;
 } SaveSlot; /* 0x1C */
 
+/* The backdrop node: src/code_8014A5C0.c's ObjC at its offsets, with only
+ * the members this object writes named. */
+typedef struct ObjC {
+    /* 0x00 */ struct ObjC *next;
+    /* 0x04 */ struct ObjC *prev;
+    /* 0x08 */ u8   pad08[0x40];
+    /* 0x48 */ Src *unk48;
+    /* 0x4C */ s32  unk4C;
+    /* 0x50 */ u8   pad50[8];
+    /* 0x58 */ s16  unk58;
+    /* 0x5A */ s16  unk5A;
+    /* 0x5C */ u8   pad5C[0x10];
+    /* 0x6C */ u8   unk6C;
+    /* 0x6D */ u8   unk6D;
+    /* 0x6E */ u8   unk6E;
+    /* 0x6F */ u8   unk6F;
+} ObjC; /* 0x70 */
+
+/* Only the link of src/code_8014A5C0.c's 0x38-byte ObjA is reached here. */
+typedef struct ObjA {
+    /* 0x00 */ struct ObjA *next;
+    /* 0x04 */ u8 pad04[0x34];
+} ObjA; /* 0x38 */
+
+typedef struct ListA {
+    /* 0x00 */ ObjA head;
+    /* 0x38 */ s32  count;
+} ListA;
+
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+/* The scene-object bank table and the two allocation arrays, exactly as
+ * src/code_8011C7F0.c declares them for func_8011CAF8. */
+typedef struct Unk80150EA4Obj {
+    /* 0x00 */ s32 pad00[3];
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 pad10[14];
+} Unk80150EA4Obj;
+
+typedef struct Unk80150EA4Elem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+} Unk80150EA4Elem;
+
+typedef struct Unk8028F82C {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ Unk80150EA4Elem *unk08;
+    /* 0x0C */ s32 unk0C;
+} Unk8028F82C;
+
+typedef struct Unk8028F7DC {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[8];
+} Unk8028F7DC; /* 0xC */
+
+typedef struct Unk801F1B24 {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[0xC];
+} Unk801F1B24; /* 0x10 */
+
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
  * 0x14 stride its (n*5)*4; func_801100B8 reaches cur, count and the items
@@ -204,6 +272,11 @@ typedef struct ObjB {
     /* 0x70 */ void  *unk70;
 } ObjB; /* 0x74 */
 
+typedef struct ListB {
+    /* 0x00 */ ObjB head;
+    /* 0x74 */ s32  count;
+} ListB;
+
 /* The current/target halfword pair src/code_8011C7F0.c recovered. */
 typedef struct Fade {
     /* 0x00 */ s16 cur;
@@ -253,6 +326,28 @@ extern s32    D_801E64F8;
  * src/code_8011C7F0.c added. */
 extern SaveSlot D_801EAA44[];
 extern s16    D_801EAB24;
+/* The logo screens' tick counter (unsigned: every test on it is sltiu) and
+ * which screen is up, and the backdrop node they draw. */
+extern u32    D_801E64D4;
+extern s16    D_801E64D8;
+extern ObjC  *D_801F6098;
+/* The menu cursor sprite. */
+extern ObjB   D_801F9208;
+extern Fog    D_801ED400;
+extern s16    D_801EC7DA;
+/* osTvType. */
+extern s32    D_80000300;
+extern u8     D_801EFC92;
+extern f32    D_801ED3BC;
+extern s32    D_8028FAF4;
+extern ListA  D_802892D8;
+extern ListB  D_8028D9C0;
+extern Unk8028F82C D_8028F82C[];
+extern Unk8028F7DC D_8028F7DC[];
+extern Unk801F1B24 D_801F1B24[];
+extern u8     D_8028F8E0[];
+extern u8     D_8028F9CC[];
+extern u8     D_802B0D10;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
@@ -284,6 +379,33 @@ void func_8011F9F4(void);
 void func_8013FBC0(void *base, s32 size);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
+void *func_8013FCDC(s32 size, s32 arg1, char *name);
+void func_80142928(Actor *o, char *name, f32 x, f32 y, f32 z, s32 arg5);
+void func_8015C350(Vec4f *arg0, f32 *arg1);
+void func_8014F510(s32 arg0);
+void func_8014AA20(ObjC *node);
+s32  func_80139CA0(char *name);
+void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
+void func_8014D4D0(void);
+s32  func_8014D5E0(void);
+void func_8014D548(void);
+void func_8011C810(void);
+void func_80145D88(void);
+void func_80141874(void);
+void func_8014A9D8(void);
+void func_8014ABEC(void);
+void func_8015C758(void);
+void func_8014A9FC(void);
+void func_80188F90(void);
+void func_801779F0(void);
+void func_80162694(s32 arg0);
+void func_8011FD80(void);
+void func_801456DC(void);
+void func_801627AC(void *obj);
+void func_8013FC38(void *base, s32 size);
+void func_80150EA4(s32 arg0);
+void func_80162BE0(void);
+void func_8010F94C(void);
 void func_8010E558(void);
 s32  func_8010FC10(s32 *arg0);
 void func_8010EBE8(void);
@@ -352,8 +474,9 @@ s32 func_8010E174(void) {
     return 1;
 }
 
-/* Drops both fade sprites' tiles. */
-void func_8010E2B4(void) {
+/* Drops both fade sprites' tiles. __inline and not static for the same
+ * reason as func_8010E2F4 below: func_8010EBE8 contains an open-coded copy. */
+__inline void func_8010E2B4(void) {
     func_8011FF08(&D_801F6440[0]);
     func_8011FF08(&D_801F6440[1]);
     D_801E64CC = 0;
@@ -463,7 +586,80 @@ void func_8010E6AC(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E86C.s")
+/* The boot logo screens, one call a tick, returning 1 when done. Tick 1
+ * builds the backdrop -- the N64 logo, or the licence screen straight away
+ * when osTvType is non-zero -- which fades in over ticks 2..69. A press after
+ * tick 125 swaps in the licence screen, a second after tick 250 leaves.
+ *
+ * Forced by the ROM, each with the alternative measured:
+ *  - `goto done`: the non-zero osTvType path enters the one copy of the
+ *    teardown directly. A flag tested by the second `if` is not threaded away
+ *    (174 words), and writing the teardown twice leaves two copies of both
+ *    loops (189), because cross-jumping stops at a label.
+ *  - the tick window is two nested tests: `>= 2 && < 70` folds to one range
+ *    check (addiu -2 / sltiu 68).
+ *  - the alpha step re-reads the member in each arm; cross-jumping merges the
+ *    two byte stores and the shared QImode load is what leaves the ROM's
+ *    `andi`. A u8 local is promoted to SImode and has none.
+ *  - the ternary names "n64.bmp" first: that is the pool order, and the
+ *    opposite test sense flips the `bnez` to `beqz`. */
+s32 func_8010E86C(void) {
+    s32 i;
+
+    if (D_801E64D4 == 0) {
+        func_8014F510(0);
+        D_801EC7DA = 30000;
+    }
+    if (D_801E64D4 == 1) {
+        D_801F6098 = func_8013FCDC(0x70, 1, "Backdrop");
+        D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = 0xFF;
+        D_801F6098->unk6F = 0;
+        D_801F6098->unk4C = 10;
+        func_8014AA20(D_801F6098);
+        func_8014FCF8(&D_801F6098->unk48,
+                      func_80139CA0((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
+        D_801F6098->unk58 = 0x400;
+        D_801F6098->unk5A = 0x400;
+        D_801ED400.r = 0;
+        D_801ED400.g = 0;
+        D_801ED400.b = 0;
+    }
+    if (D_801E64D4 >= 2) {
+        if (D_801E64D4 < 70) {
+            if (D_801F6098->unk6F < 0xFF) {
+                if (D_801F6098->unk6F + 10 < 0x100) {
+                    D_801F6098->unk6F += 10;
+                } else {
+                    D_801F6098->unk6F = 0xFF;
+                }
+            }
+        }
+    }
+    D_801E64D4++;
+    if (D_801E64D4 == 125 || D_801E64D4 == 250) {
+        func_8014D4D0();
+    }
+    if (D_801E64D4 > 125 && func_8014D5E0() != 0 && D_801E64D8 == 0) {
+        if (D_80000300 != 0) {
+            goto done;
+        }
+        D_801E64D8 = 1;
+        func_8014FCF8(&D_801F6098->unk48, func_80139CA0("licence.bmp"), 1);
+        func_8014D548();
+    }
+    if (D_801E64D4 > 250 && func_8014D5E0() != 0 && D_801E64D8 == 1) {
+done:
+        for (i = 0; i < 5; i++) {
+            func_80141720(&D_8028F7DC[i].unk00);
+        }
+        for (i = 0; i < 38; i++) {
+            func_80141720(&D_801F1B24[i].unk00);
+        }
+        func_8011C810();
+        return 1;
+    }
+    return 0;
+}
 
 /* Pulses the two highlight colours: D_801E64B8 is the alpha, chasing the
  * random target D_801E64BC by -6 / +5 a tick; a new target is drawn once it
@@ -490,9 +686,107 @@ s32 func_8010EB14(void) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010EBE8.s")
+/* Tears the front end down: sprites, backdrop, the foreground actors, every
+ * bank's allocations and both sprite lists, then hands the upper region back
+ * to the heap. The second half is src/code_8011C7F0.c's func_8011CAF8 nearly
+ * statement for statement and is spelled as that file spells it. The first
+ * three calls after func_80145D88 are func_8010E2B4 open-coded: its two
+ * sprite addresses are separate `la`s here, $s0 and $s0 + 0x74 out of line. */
+void func_8010EBE8(void) {
+    s32 i;
+    s32 j;
+    ObjB *b;
+    ObjB *bnext;
+    ObjA *a;
+    ObjA *anext;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010EEF8.s")
+    D_801EFC92 = 3;
+    D_801ED3BC = 1.0f;
+    func_80155A44("killtitle");
+    func_80145D88();
+    func_8010E2B4();
+    func_8011FF08(&D_801F9208);
+    func_80141720(&D_801F6098);
+    func_8012A738(0, 0, 0);
+    D_801E753C.cur = 300;
+    D_801E753C.target = 300;
+    func_80122F9C();
+    func_8010F94C();
+    D_801E7530[0].unk00 = 4;
+    D_801E58B4 = 1;
+    D_801E58A4 = 1;
+    D_801E58A8 = 7;
+    D_801E747C = 0;
+    D_801E6608 = 0x1F;
+    D_8028FAF4 = 0;
+    D_802004E0 = 0;
+    func_80141874();
+    func_8014A9D8();
+    func_8014ABEC();
+    func_8015C758();
+    func_8014A9FC();
+    func_80188F90();
+    func_801779F0();
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < D_8028F82C[i].unk04; j++) {
+            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        }
+        func_80141720(&D_8028F82C[i].unk00);
+        D_8028F82C[i].unk04 = 0;
+    }
+    for (i = 0; i < 5; i++) {
+        func_80141720(&D_8028F7DC[i].unk00);
+    }
+    for (i = 0; i < 38; i++) {
+        func_80141720(&D_801F1B24[i].unk00);
+    }
+    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+        bnext = b->next;
+        func_8011FF08(b);
+        b->next = NULL;
+        func_80141720(&b);
+    }
+    func_8014A9D8();
+    for (a = D_802892D8.head.next; a != &D_802892D8.head; a = anext) {
+        anext = a->next;
+        func_80141720(&a);
+    }
+    func_8011C810();
+    func_8011FD80();
+    func_80141874();
+    func_801456DC();
+    func_801627AC(D_8028F8E0);
+    func_801627AC(D_8028F9CC);
+    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    func_80150EA4(0);
+    func_80162BE0();
+}
+
+/* Creates one foreground actor from model `name`: position, Euler rotation,
+ * scale, and an alpha that also sets flag 2 on the model unless it is 0xFF.
+ * Every actor's quaternion is then rebuilt from its rotation. Each access
+ * goes back through D_80269F40[D_801EC860], as the ROM reloads it. */
+void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
+                   f32 sx, f32 sy, f32 sz, s32 alpha) {
+    s32 i;
+
+    D_80269F40[D_801EC860] = func_8013FCDC(0xE4, 1, "FGObj");
+    func_80142928(D_80269F40[D_801EC860], name, x, y, z, 0);
+    D_80269F40[D_801EC860]->unkBC = sx;
+    D_80269F40[D_801EC860]->unkC0 = sy;
+    D_80269F40[D_801EC860]->unkC4 = sz;
+    D_80269F40[D_801EC860]->unk78[0] = rx;
+    D_80269F40[D_801EC860]->unk78[1] = ry;
+    D_80269F40[D_801EC860]->unk78[2] = rz;
+    if (alpha != 0xFF) {
+        D_80269F40[D_801EC860]->unkC8->unk0C->unk32 |= 2;
+    }
+    D_80269F40[D_801EC860]->unk26 = alpha;
+    D_801EC860++;
+    for (i = 0; i < D_801EC860; i++) {
+        func_8015C350(&D_80269F40[i]->unk9C, D_80269F40[i]->unk78);
+    }
+}
 
 /* Records the first n foreground actors' rest position (x, y) and yaw, then
  * resets the four swing slots: amplitude 300, speed 4, active. */
