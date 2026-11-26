@@ -31,9 +31,8 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * 34 of the 35 functions are C.  The one that is not, func_801BA84C, is
- * byte-exact only with a store nothing reads and is held back for a ruling,
- * with its body and the reasoning in notes/nearmiss/.
+ * All 35 functions are C.  func_801BA84C carries one store nothing reads,
+ * landed under an owner ruling; the evidence is at the function.
  *
  * What lives here: the hint-givers (Tip) and their text panel, the beams
  * (NodeO), the launchers (NodeN), the screen shake (Quake), the blast, the
@@ -1514,7 +1513,133 @@ void func_801BA7B8(NodeQ *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA84C.s")
+/* The display-list macros func_801BA84C is written with. gSPVertex is the
+ * F3DEX one, through gDma1p: the ROM builds `(n << 10) | (16n - 1)` and masks
+ * it ONCE to 16 bits (`andi 0xFFFF`). The later form masks the count to 6
+ * bits and the size to 10 separately, which is not what the ROM has. */
+#define G_VTX 0x04
+#define G_TRI2 0xB1
+#define _SHIFTL(v, s, w) ((u32)(((u32)(v) & ((0x01 << (w)) - 1)) << (s)))
+#define gDma1p(pkt, c, s, l, p) \
+    { \
+        Gfx *_g = (Gfx *)(pkt); \
+        _g->w0 = (_SHIFTL((c), 24, 8) | _SHIFTL((p), 16, 8) | _SHIFTL((l), 0, 16)); \
+        _g->w1 = (u32)(s); \
+    }
+#define gSPVertex(pkt, v, n, v0) gDma1p(pkt, G_VTX, v, ((n) << 10) | (sizeof(Vtx) * (n) - 1), (v0) * 2)
+#define __gsSP1Triangle_w1(v0, v1, v2) (_SHIFTL((v0) * 2, 16, 8) | _SHIFTL((v1) * 2, 8, 8) | _SHIFTL((v2) * 2, 0, 8))
+#define __gsSP1Triangle_w1f(v0, v1, v2, flag) \
+    (((flag) == 0) ? __gsSP1Triangle_w1(v0, v1, v2) : ((flag) == 1) ? __gsSP1Triangle_w1(v1, v2, v0) : __gsSP1Triangle_w1(v2, v0, v1))
+#define gSP2Triangles(pkt, v00, v01, v02, flag0, v10, v11, v12, flag1) \
+    { \
+        Gfx *_g = (Gfx *)(pkt); \
+        _g->w0 = (_SHIFTL(G_TRI2, 24, 8) | __gsSP1Triangle_w1f(v00, v01, v02, flag0)); \
+        _g->w1 = __gsSP1Triangle_w1f(v10, v11, v12, flag1); \
+    }
+
+/* One cross-section into the vertex buffer: nothing for a dead one (which
+ * also advances the ring's tail), two vertices otherwise. The three
+ * collection loops below are this one body written three times. */
+#define SEG() \
+    if (n->unk008[i].unk18 == 0 && n->unk008[i].unk19 == 0) { \
+        n->unk576++; \
+        if (n->unk576 == 15) { \
+            n->unk576 = 0; \
+        } \
+    } else { \
+        n->unk1B0[n->unk570][nv].v.ob[0] = n->unk008[i].unk00.x; \
+        n->unk1B0[n->unk570][nv].v.ob[1] = n->unk008[i].unk00.y; \
+        n->unk1B0[n->unk570][nv].v.ob[2] = n->unk008[i].unk00.z; \
+        n->unk1B0[n->unk570][nv].v.cn[3] = n->unk008[i].unk18; \
+        nv++; \
+        n->unk1B0[n->unk570][nv].v.ob[0] = n->unk008[i].unk0C.x; \
+        n->unk1B0[n->unk570][nv].v.ob[1] = n->unk008[i].unk0C.y; \
+        n->unk1B0[n->unk570][nv].v.ob[2] = n->unk008[i].unk0C.z; \
+        n->unk1B0[n->unk570][nv].v.cn[3] = n->unk008[i].unk19; \
+        nv++; \
+    }
+
+/* Draws one trail: collects the live cross-sections of the ring, tail to
+ * head, into this frame's vertex buffer, then emits them as a triangle strip
+ * in batches of thirty vertices that overlap by two.
+ *
+ * What the ROM decides:
+ *
+ *  * The batch loop is for (;;) with the test first; a `while (nv > 30)` is
+ *    rotated and tests at the foot.
+ *  * `i`, the collection loops' index, is the batch index too ($t2
+ *    throughout). A separate variable for the batch base scores 430/456.
+ *  * The remainder block is INSIDE the loop: moved out behind it, cc1 loses
+ *    the strength-reduced `nv * 16 - 1` ($t3) and the one 0xB1000000 the two
+ *    triangle loops share, 441/456.
+ *
+ * `i += nv;` in the remainder arm is a store nothing reads. It is here
+ * because the ROM keeps `i` as a plain counter (`addiu $t2,$t2,0x1C` at
+ * 0x801BAE5C) and scales it at each use (`sll $v1,$t2,4` at 0x801BADE0 and
+ * 0x801BAEB4), where cc1 otherwise strength-reduces it into a byte offset
+ * stepped by 0x1C0 (430/456). loop.c leaves an induction variable alone only
+ * if it is set a second time in the loop, has two increments there, or has
+ * one of its two uses outside it; the last is the 441 variant above, and a
+ * second increment of 28 changes the immediate (455/456). So the original
+ * assigned `i` once more inside the loop. WHICH statement did it the ROM
+ * cannot say -- flow deletes the dead store before any code is emitted -- and
+ * advancing the cursor past the vertices just loaded, as the other arm does
+ * with `i += 28;`, is the reading taken. Owner ruling, 2026-11-26: "i += nv;
+ * does seem like it would be added by a developer". Ten alternatives are
+ * scored in notes/code_801B7B40_NOTES.md.
+ *
+ * The first arm looks unreachable: this object keeps both ring indices below
+ * 15 (func_801BA644, func_801BA700 and SEG wrap them), so at most fourteen
+ * cross-sections and twenty-eight vertices are collected and `nv > 30` is
+ * never true. It is in the ROM all the same (its 27-step loop tests at
+ * 0x801BAE4C, `slti $v0,$a3,0x1B`). */
+void func_801BA84C(NodeQ *n) {
+    s32 i;
+    s32 nv = 0;
+    s32 k;
+    s32 count;
+
+    if (n->unk575 < n->unk576) {
+        for (i = n->unk576; i < 15; i++) {
+            SEG();
+        }
+        for (i = 0; i < n->unk575; i++) {
+            SEG();
+        }
+    } else {
+        for (i = n->unk576; i < n->unk575; i++) {
+            SEG();
+        }
+    }
+    i = 0;
+    if (nv < 4) {
+        if (n->unk577 != 0xFF) {
+            n->unk577++;
+        }
+        return;
+    }
+    for (;;) {
+        if (nv > 30) {
+            gSPVertex(D_80202240++, &n->unk1B0[n->unk570][i], 30, 0);
+            for (k = 0; k < 27; k += 2) {
+                gSP2Triangles(D_80202240++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
+            }
+            i += 28;
+            nv -= 28;
+        } else {
+            if (nv != 0) {
+                gSPVertex(D_80202240++, &n->unk1B0[n->unk570][i], nv, 0);
+                i += nv;
+                count = ((nv - 4) / 2 + 1) * 2;
+                for (k = 0; k < count; k += 2) {
+                    gSP2Triangles(D_80202240++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
+                }
+            }
+            break;
+        }
+    }
+    n->unk570 = 1 - n->unk570;
+}
 
 void func_801BAF6C(void) {
     D_802AA9E0.count = 0;
