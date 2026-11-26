@@ -47,22 +47,11 @@ typedef struct ObjList {
     /* 0x04 */ Obj *prev;
 } ObjList;
 
-typedef struct CamTarget {
+typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x178];
     /* 0x178 */ Obj *unk178;
     /* 0x17C */ Obj *unk17C;
 } CamTarget;
-
-typedef struct Cam {
-    /* 0x00 */ u8 pad00[0x30];
-    /* 0x30 */ f32 unk30;
-    /* 0x34 */ Vec3f unk34;
-    /* 0x40 */ Vec3f unk40;
-    /* 0x4C */ u8 pad4C[0xC];
-    /* 0x58 */ Vec3f unk58;
-    /* 0x64 */ u8 pad64[0x74];
-    /* 0xD8 */ CamTarget *unkD8;
-} Cam;
 
 typedef struct Mode {
     /* 0x00 */ u8 pad00[0x4];
@@ -143,8 +132,8 @@ extern Obj *D_801EFCB4;
 extern Vec3f D_8029030C;
 extern Mode *D_802903AC;
 extern Speed *D_802903A8;
-extern Cam D_8029F978;
-extern Cam D_802902D8;
+extern Actor D_8029F978;
+extern Actor D_802902D8;
 extern Vec3f D_8029F9AC;
 extern f32 D_8029F9A8;
 extern f32 D_8029F9B0;
@@ -239,7 +228,7 @@ void func_80180A80(void) {
 void func_80180B78(void) {
     Vec3f sp10;
     Obj *p;
-    Cam *cam;
+    Actor *cam;
     s32 count;
     s32 found;
     s32 mode;
