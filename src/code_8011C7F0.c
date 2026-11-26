@@ -162,7 +162,6 @@ extern u8 D_8028F9CC[];
 extern u8 D_802B0D10;
 
 void func_80155A44(char *name);
-void func_8014F38C(void);
 void func_80162694(s32 arg0);
 void func_801627AC(void *obj);
 extern Fog   D_801ED400;
