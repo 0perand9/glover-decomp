@@ -122,7 +122,8 @@ typedef struct Poly {
 } Poly; /* 0x78 */
 
 /* The mesh those triangles are built from, reached as Obj+0x148 -> +0xC ->
- * +0x14 (MeshA/MeshB/MeshC in src/code_80155B90.c): a triangle count, the
+ * +0x14 (MeshA/MeshB/MeshC in src/code_80155B90.c; +0x148 is the actor's
+ * unkC8, so MeshA is defined under include/structs.h's tag for it): a triangle count, the
  * model-space vertices and three vertex indices per triangle.
  *
  * The index triple is a struct and not `s16 (*)[3]`.  Both give the same
@@ -145,7 +146,7 @@ typedef struct MeshB {
     /* 0x14 */ MeshC *unk14;
 } MeshB;
 
-typedef struct MeshA {
+typedef struct ActSkel {
     /* 0x00 */ u8     pad00[0xC];
     /* 0x0C */ MeshB *unk0C;
 } MeshA;
@@ -154,9 +155,18 @@ typedef struct MeshA {
  * is the node of the circular list at D_802904D4 (prev at +0x00, next at
  * +0x04 as in src/code_801B7B40.c's NodeP; other files call offset 0 `next`):
  * func_80179F5C unlinks its argument with an open-coded func_80179F1C, and
- * func_80179810 reads the id at +0x6C off the nodes it walks.  Fields are
- * named by hex offset; only those a decompiled function below touches are
- * spelled out, the rest is explicit padding. -------------------------------- */
+ * func_80179810 reads the id at +0x6C off the nodes it walks.
+ *
+ * It CARRIES AN ACTOR at +0x80.  func_80179F5C hands &obj->act to
+ * func_801627AC, which destroys an actor (src/code_8015C350.c); the Quat
+ * func_8015C350 and func_801484F0 are given is the actor's unk9C, the
+ * triangles are its unkE0 (0x78 bytes each, "Obj_Planes" in
+ * src/code_80182090.c), and the sound slot at +0x164 starts on the byte the
+ * actor ends.  So what other files call a Plat's unk0B4 is act.unk34, and so
+ * on down the record.
+ *
+ * Fields are named by hex offset; only those a decompiled function below
+ * touches are spelled out, the rest is explicit padding. --------------------- */
 typedef struct Obj {
     /* 0x000 */ struct Obj *prev;
     /* 0x004 */ struct Obj *next;
@@ -177,24 +187,7 @@ typedef struct Obj {
     /* 0x06C */ s16   id;
     /* 0x06E */ u16   unk6E;
     /* 0x070 */ u8    pad070[0x10];
-    /* 0x080 */ Vec3f unk80;
-    /* 0x08C */ u8    pad08C[0x1A];
-    /* 0x0A6 */ s16   unkA6;
-    /* 0x0A8 */ u8    pad0A8[8];
-    /* 0x0B0 */ f32   unkB0;
-    /* 0x0B4 */ Vec3f unkB4;
-    /* 0x0C0 */ Vec3f unkC0;
-    /* 0x0CC */ Vec3f unkCC;
-    /* 0x0D8 */ Vec3f unkD8;
-    /* 0x0E4 */ u8    pad0E4[0x10];
-    /* 0x0F4 */ f32   unkF4;
-    /* 0x0F8 */ u8    pad0F8[0x24];
-    /* 0x11C */ Quat  unk11C;
-    /* 0x12C */ u8    pad12C[0x10];
-    /* 0x13C */ Vec3f unk13C;
-    /* 0x148 */ MeshA *unk148;
-    /* 0x14C */ u8    pad14C[0x14];
-    /* 0x160 */ Poly *unk160;
+    /* 0x080 */ Actor act;
     /* 0x164 */ SfxSlot unk164;
 } Obj; /* 0x180 */
 
@@ -226,7 +219,7 @@ extern ColNode D_80299250;    /* collision-registry sentinel */
 extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
-extern void func_801B4078(ColNode *n, Vec3f *v, s32 c);
+extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
 void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_8015739C(s16 n, Poly *polys, s32 i);
@@ -272,8 +265,9 @@ void func_80179F1C(Obj *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179F5C.s")
 
-/* Advance the per-axis driver (Obj+0x30) one tick and, when a channel lands on
- * one of its two corner values within 0.0001, snap it there.
+/* Advance the per-axis driver (Obj+0x30) one tick -- it moves the actor's
+ * scale (act.unkBC) between its two corners -- and, when a channel lands on
+ * a corner within 0.0001, snap it there.
  *
  * WHY THIS SPELLING:
  * - D_801087C0 (the 0.0001 double) is this TU's own cc1 rodata-pool constant; it
@@ -287,7 +281,7 @@ void func_80179F1C(Obj *n) {
  * - The interpolation step `(b[i]-a[i])/count` is written out IN BOTH the + and
  *   - arms: the ROM recomputes the divide in each arm (cross-jumped to a shared
  *   tail), which a single hoisted temp would not reproduce.
- * - `arg->unk30->...` is respelled at each reference rather than cached in a
+ * - `arg->drv->...` is respelled at each reference rather than cached in a
  *   local: the `if (cc==1)` branch splits the cse extended-basic-block, so the
  *   driver pointer is reloaded once per EBB (once for the step, once for the
  *   snap) exactly as the ROM does.
@@ -312,19 +306,19 @@ void func_8017A38C(Obj *arg) {
     } else if (arg->drv->cc != 0) {
         for (i = 0; i < 3; i++) {
             if (arg->drv->cc == 1) {
-                (&arg->unk13C.x)[i] += ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
+                (&arg->act.unkBC.x)[i] += ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
             } else {
-                (&arg->unk13C.x)[i] -= ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
+                (&arg->act.unkBC.x)[i] -= ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
             }
-            vb = (&arg->unk13C.x)[i] - (&arg->drv->b.x)[i];
+            vb = (&arg->act.unkBC.x)[i] - (&arg->drv->b.x)[i];
             if ((f64)(vb > 0.0f ? vb : -vb) <= D_801087C0) {
                 nsnap++;
-                (&arg->unk13C.x)[i] = (&arg->drv->b.x)[i];
+                (&arg->act.unkBC.x)[i] = (&arg->drv->b.x)[i];
             } else {
-                va = (&arg->unk13C.x)[i] - (&arg->drv->a.x)[i];
+                va = (&arg->act.unkBC.x)[i] - (&arg->drv->a.x)[i];
                 if ((f64)(va > 0.0f ? va : -va) <= D_801087C0) {
                     nsnap++;
-                    (&arg->unk13C.x)[i] = (&arg->drv->a.x)[i];
+                    (&arg->act.unkBC.x)[i] = (&arg->drv->a.x)[i];
                 }
             }
         }
@@ -355,22 +349,22 @@ void func_8017A514(Obj *o) {
         return;
     }
     if (t->unk02 + 0x190 < t->unk00 || D_8028FBD8.unk508->unk54->unk02 != 0) {
-        o->unkB4 = t->unk0C;
-        o->unkA6 = 0x64;
-        o->unkD8.x = o->unkD8.y = o->unkD8.z = 0.0f;
+        o->act.unk34 = t->unk0C;
+        o->act.unk26 = 0x64;
+        o->act.unk58.x = o->act.unk58.y = o->act.unk58.z = 0.0f;
         o->unk14 &= ~4;
         o->unk3C->unk00 = 0;
         return;
     }
     if (t->unk00++ > o->unk3C->unk02) {
-        o->unkA6 = 0;
+        o->act.unk26 = 0;
         o->unk14 |= 4;
         if (o->unk3C->slot.handle != 0) {
             func_80178704(&o->unk3C->slot);
         }
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
-        o->unkD8.y -= D_801ED680 * o->unk3C->unk08;
+        o->act.unk58.y -= D_801ED680 * o->unk3C->unk08;
     }
     if (o->unk3C->slot.unk12 == 0) {
         return;
@@ -382,7 +376,7 @@ void func_8017A514(Obj *o) {
             return;
         }
     } else if (o->unk3C->slot.handle == 0) {
-        func_801785E0(&o->unk3C->slot, o->unk3C->slot.unk12, o->unk3C->slot.unk0C, &o->unkB4, o->unk3C->slot.unk10);
+        func_801785E0(&o->unk3C->slot, o->unk3C->slot.unk12, o->unk3C->slot.unk0C, &o->act.unk34, o->unk3C->slot.unk10);
     }
     func_80178760(&o->unk3C->slot);
 }
@@ -406,14 +400,14 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
     s32 i;
     s32 axis;
 
-    o->unkCC = o->unkB4;
+    o->act.unk4C = o->act.unk34;
     for (par = o->unk20; par != NULL; par = par->unk20) {
         for (i = 0; i < 3; i++) {
-            (&o->unkB4.x)[i] += (&par->unkB4.x)[i] - (&par->unkC0.x)[i];
+            (&o->act.unk34.x)[i] += (&par->act.unk34.x)[i] - (&par->act.unk40.x)[i];
         }
     }
     par = o->unk20;
-    o->unkC0 = o->unkB4;
+    o->act.unk40 = o->act.unk34;
     if (o->unk2C != NULL) {
         o->unk2C->unk44 = o->unk2C->unk38;
     }
@@ -427,11 +421,11 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
         return;
     }
     if (par->unk2C->unk38.y - par->unk2C->unk44.y != 0.0f) {
-        func_801490AC(&o->unkD8, &o->unkD8, par->unk2C->unk38.y - par->unk2C->unk44.y);
+        func_801490AC(&o->act.unk58, &o->act.unk58, par->unk2C->unk38.y - par->unk2C->unk44.y);
     } else if (par->unk2C->unk38.x - par->unk2C->unk44.x != 0.0f) {
-        func_8014915C(&o->unkD8, &o->unkD8, par->unk2C->unk38.x - par->unk2C->unk44.x, 0);
+        func_8014915C(&o->act.unk58, &o->act.unk58, par->unk2C->unk38.x - par->unk2C->unk44.x, 0);
     } else if (par->unk2C->unk38.z - par->unk2C->unk44.z != 0.0f) {
-        func_8014915C(&o->unkD8, &o->unkD8, par->unk2C->unk38.z - par->unk2C->unk44.z, 2);
+        func_8014915C(&o->act.unk58, &o->act.unk58, par->unk2C->unk38.z - par->unk2C->unk44.z, 2);
     }
     axis = 10;
     for (i = 0; i < 3; i++) {
@@ -446,13 +440,13 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
     if (axis == 10) {
         return;
     }
-    sp10.x = o->unkB4.x - par->unkB4.x;
-    sp10.y = o->unkB4.y - par->unkB4.y;
-    sp10.z = o->unkB4.z - par->unkB4.z;
+    sp10.x = o->act.unk34.x - par->act.unk34.x;
+    sp10.y = o->act.unk34.y - par->act.unk34.y;
+    sp10.z = o->act.unk34.z - par->act.unk34.z;
     func_8014915C(&sp10, &sp10, (&par->unk2C->unk38.x)[axis] - (&par->unk2C->unk44.x)[axis], axis);
-    o->unkB4.x = par->unkB4.x + sp10.x;
-    o->unkB4.y = par->unkB4.y + sp10.y;
-    o->unkB4.z = par->unkB4.z + sp10.z;
+    o->act.unk34.x = par->act.unk34.x + sp10.x;
+    o->act.unk34.y = par->act.unk34.y + sp10.y;
+    o->act.unk34.z = par->act.unk34.z + sp10.z;
     if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
         func_8014915C(arg1, &o->unk38->stops[o->unk38->unk56]->pos, (&par->unk2C->unk38.x)[axis], axis);
     }
@@ -469,8 +463,9 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017CF00.s")
 
 /* Walk the collision registry (D_80299250); for every node whose box contains
- * the object's test point (func_80148F10), nudge the object out and clamp its
- * velocity vector (Obj+0xD8..0xE0) to the maximum speed at Obj+0x1C.
+ * the object's position (func_80148F10), pull the object down, hand its actor
+ * to func_801B4078 and clamp its velocity (act.unk58) to the maximum speed at
+ * Obj+0x1C; act.unk74 keeps the speed.
  *
  * WHY THIS SPELLING:
  * - D_801ED680 is 1.2f in main .data, referenced extern.
@@ -486,16 +481,16 @@ void func_8017D0FC(Obj *a0) {
     f32 len;
 
     for (p = D_80299250.prev; p != &D_80299250; p = p->prev) {
-        if (func_80148F10(&p->box, &a0->unkB4)) {
-            a0->unkD8.y -= D_801ED680;
-            func_801B4078(p, &a0->unk80, 0);
-            len = sqrtf(a0->unkD8.x * a0->unkD8.x + a0->unkD8.y * a0->unkD8.y + a0->unkD8.z * a0->unkD8.z);
-            a0->unkF4 = len;
+        if (func_80148F10(&p->box, &a0->act.unk34)) {
+            a0->act.unk58.y -= D_801ED680;
+            func_801B4078(p, &a0->act, 0);
+            len = sqrtf(a0->act.unk58.x * a0->act.unk58.x + a0->act.unk58.y * a0->act.unk58.y + a0->act.unk58.z * a0->act.unk58.z);
+            a0->act.unk74 = len;
             if (a0->unk1C < len) {
-                a0->unkD8.x = a0->unkD8.x * (a0->unk1C / a0->unkF4);
-                a0->unkD8.y = a0->unkD8.y * (a0->unk1C / a0->unkF4);
-                a0->unkD8.z = a0->unkD8.z * (a0->unk1C / a0->unkF4);
-                a0->unkF4 = a0->unk1C;
+                a0->act.unk58.x = a0->act.unk58.x * (a0->unk1C / a0->act.unk74);
+                a0->act.unk58.y = a0->act.unk58.y * (a0->unk1C / a0->act.unk74);
+                a0->act.unk58.z = a0->act.unk58.z * (a0->unk1C / a0->act.unk74);
+                a0->act.unk74 = a0->unk1C;
             }
         }
     }
@@ -528,21 +523,21 @@ void func_8017D21C(Obj *o, f32 arg1) {
         return;
     }
     func_8017D558(o, arg1);
-    mesh = o->unk148->unk0C->unk14;
+    mesh = o->act.unkC8->unk0C->unk14;
     if (o->drv != NULL) {
-        o->drv->a = o->unk13C;
+        o->drv->a = o->act.unkBC;
     }
     for (i = 0; i < mesh->count; i++) {
         for (j = 0; j < 3; j++) {
             tri.v[j].x = mesh->verts[mesh->tris[i].v[j]].x;
             tri.v[j].y = mesh->verts[mesh->tris[i].v[j]].y;
             tri.v[j].z = mesh->verts[mesh->tris[i].v[j]].z;
-            tri.v[j].x *= o->unk13C.x;
-            tri.v[j].y *= o->unk13C.y;
-            tri.v[j].z *= o->unk13C.z;
+            tri.v[j].x *= o->act.unkBC.x;
+            tri.v[j].y *= o->act.unkBC.y;
+            tri.v[j].z *= o->act.unkBC.z;
             len = sqrtf(tri.v[j].x * tri.v[j].x + tri.v[j].y * tri.v[j].y + tri.v[j].z * tri.v[j].z);
-            if (o->unkB0 < len) {
-                o->unkB0 = len;
+            if (o->act.unk30 < len) {
+                o->act.unk30 = len;
             }
             if (o->unk08.x < ABS(tri.v[j].x)) {
                 o->unk08.x = ABS(tri.v[j].x);
@@ -556,11 +551,11 @@ void func_8017D21C(Obj *o, f32 arg1) {
         }
     }
     for (i = 0; i < mesh->count; i++) {
-        func_8015739C(mesh->count, o->unk160, i);
+        func_8015739C(mesh->count, o->act.unkE0, i);
     }
 }
 
-/* Rebuild the object's collision triangles (Obj+0x160) in world space:
+/* Rebuild the object's collision triangles (act.unkE0) in world space:
  * each mesh vertex is scaled by Obj+0x13C, lifted by arg1, turned by the
  * orientation at +0x11C (func_801484F0 makes the matrix) and, once the
  * triangle's normal has been taken from its two edges, moved to the object's
@@ -582,18 +577,18 @@ void func_8017D558(Obj *o, f32 arg1) {
     f32 y;
     f32 z;
 
-    mesh = o->unk148->unk0C->unk14;
+    mesh = o->act.unkC8->unk0C->unk14;
     if (o->unk14 & 0x84) {
         return;
     }
     o->unk6E = D_802004E0;
-    func_801484F0(&o->unk11C, m);
+    func_801484F0(&o->act.unk9C, m);
     for (i = 0; i < mesh->count; i++) {
-        p = &o->unk160[i];
+        p = &((Poly *)o->act.unkE0)[i];
         for (j = 0; j < 3; j++) {
-            x = o->unk13C.x * mesh->verts[mesh->tris[i].v[j]].x;
-            y = o->unk13C.y * mesh->verts[mesh->tris[i].v[j]].y + arg1;
-            z = o->unk13C.z * mesh->verts[mesh->tris[i].v[j]].z;
+            x = o->act.unkBC.x * mesh->verts[mesh->tris[i].v[j]].x;
+            y = o->act.unkBC.y * mesh->verts[mesh->tris[i].v[j]].y + arg1;
+            z = o->act.unkBC.z * mesh->verts[mesh->tris[i].v[j]].z;
             p->v[j].x = m[0] * x + m[4] * y + m[8] * z;
             p->v[j].y = m[1] * x + m[5] * y + m[9] * z;
             p->v[j].z = m[2] * x + m[6] * y + m[10] * z;
@@ -607,9 +602,9 @@ void func_8017D558(Obj *o, f32 arg1) {
         func_80147094(&p->n, &sp10, &sp20);
         func_80149568(&p->n);
         for (j = 0; j < 3; j++) {
-            p->v[j].x += o->unkB4.x;
-            p->v[j].y += o->unkB4.y;
-            p->v[j].z += o->unkB4.z;
+            p->v[j].x += o->act.unk34.x;
+            p->v[j].y += o->act.unk34.y;
+            p->v[j].z += o->act.unk34.z;
         }
         func_8015BA6C(p);
     }
