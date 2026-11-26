@@ -623,6 +623,19 @@ osEepromProbe = 0x801CFBD0;
 osEepromWrite = 0x801CFC50;
 __osPackEepWriteData = 0x801CFDD8;
 __osEepStatus = 0x801CFE9C;
+// The EEPROM objects' PIF RAM image: fifteen command words and the status
+// word at +0x3C, which is what the two packers and __osEepStatus address as
+// 0x802AE98C. Ownership pending -- its bytes are still in the .bss filler.
+__osEepPifRam = 0x802AE950; // size:0x40
+// io/controller.c's, named here because the EEPROM objects are their other
+// users: the last command byte sent to the PIF (sb/lbu), and the EEPROM
+// write-cycle timer, its queue and the queue's one-slot buffer --
+// osEepromLongWrite hands all three to osSetTimer, and osContInit creates the
+// queue over the buffer at 0x801CFA18.
+__osContLastCmd = 0x802AE940;
+__osEepromTimer = 0x802AE8C0; // size:0x20
+__osEepromTimerQ = 0x802AE8E0; // size:0x18
+__osEepromTimerMsg = 0x802AE8F8; // size:0x4
 // io/conteepread.c
 osEepromRead = 0x801D0030;
 __osPackEepReadData = 0x801D01C4;

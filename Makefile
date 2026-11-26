@@ -477,6 +477,9 @@ SDK_IO_TUS := \
   src/libultra/io/epirawwrite.c \
   src/libultra/io/epirawread.c \
   src/libultra/io/conteepprobe.c \
+  src/libultra/io/conteepwrite.c \
+  src/libultra/io/conteepread.c \
+  src/libultra/io/conteeplongwrite.c \
   src/libultra/io/conteeplongread.c \
   src/libultra/os/getthreadpri.c \
   src/libultra/os/virtualtophysical.c
