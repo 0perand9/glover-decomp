@@ -22,6 +22,9 @@
 #include "structs.h"
 
 extern s32 D_802004E0;
+
+/* The shared buffer every file formats its debug output into; the result
+ * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
 
 #endif /* VARIABLES_H */

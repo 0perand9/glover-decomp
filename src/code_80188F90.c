@@ -184,8 +184,6 @@ f32 sqrtf(f32 x);
 
 void func_80189908(Node *n);
 void func_80189A58(Node *n);
-/* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned
- * conversion (the 2147483648.0f fix-up, D_80109550) is part of the ROM. */
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every
  * source file in this ROM emits. Nothing points at it, so splat cannot place

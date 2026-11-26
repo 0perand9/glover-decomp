@@ -550,8 +550,6 @@ void func_80153588(Obj_80153588 *arg0);
 void func_80154300(Unk80154300 *arg0);
 
 
-/* Forward declarations for functions defined in this file,
- * generated from the definitions so they cannot drift. */
 
 
 void func_8014F400(void) {

@@ -18,8 +18,6 @@ typedef struct {
 extern Foo D_802972A0[10];
 
 
-/* Forward declarations for functions defined in this file,
- * generated from the definitions so they cannot drift. */
 
 void func_801802E0(void) {
     s32 i;

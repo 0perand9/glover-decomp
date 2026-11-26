@@ -189,11 +189,6 @@ extern s32   D_801E7610;
 extern s32   D_801E7614;
 extern s16   D_8028D80E;
 
-/* Unlinks the node, destroys its payload and frees it. Declared `void *` here
- * exactly as src/code_8014A5C0.c declares it, because this object passes it
- * two different pointer-to-pointer types. */
-/* Resets D_8028F350 to an empty circular list; decompiled and byte-exact in
- * src/code_8014A5C0.c. */
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
 void func_8014AAB8(ObjB *node);
@@ -493,8 +488,6 @@ extern u8  D_80202218;
  * this object passes its address as a message string. */
 extern u8  D_801E7544[];
 
-/* u8 parameter: decompiled and byte-exact as such in src/code_80145680.c. */
-/* char * in src/code_80180A80.c, which passes it a string. */
 /* Eleven arguments: four in registers and seven on the stack at
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
  * is args 2-5, which the two call sites show directly -- one passes
@@ -712,7 +705,6 @@ s32  func_801399EC(s32 arg0);
  * call site. func_8012A77C is defined further down this same object. */
 void func_8012A77C(s32 score);
 void func_80132648(void);
-/* All three are defined further down this same object. */
 
 extern Asset *D_80297900;
 extern Asset *D_80297904;

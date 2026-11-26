@@ -174,17 +174,30 @@ POSTAMBLE = "\n#endif /* FUNCTIONS_H */\n"
 
 
 def read_header():
-    """-> {section file: {name: (proto, guarded)}}"""
+    """-> {section file: {name: (proto, guarded, [comment lines])}}"""
     secs = {}
     p = os.path.join(ROOT, HEADER)
     if not os.path.exists(p):
         return secs
     cur = None
     guard = None
+    pending = []
+    in_comment = False
+    body = False
     for ln in open(p).read().split("\n"):
-        m = re.match(r"^/\* (src/\S+) \*/$", ln)
+        if ln.startswith('#include "structs.h"'):
+            body = True
+            continue
+        if not body:
+            continue
+        m = re.match(r"^/\* (src/\S+|not defined in C) \*/$", ln)
         if m:
             cur = secs.setdefault(m.group(1), {})
+            pending = []
+            continue
+        if in_comment or ln.startswith("/*"):
+            pending.append(ln)
+            in_comment = "*/" not in ln
             continue
         m = re.match(r"^#ifndef LOCAL_PROTOTYPE_(\w+)", ln)
         if m:
@@ -195,7 +208,8 @@ def read_header():
             continue
         if cur is not None and re.match(r"^[A-Za-z_].*\(.*\);", ln):
             m = re.search(r"(\w+)\s*\(", ln)
-            cur[m.group(1)] = (ln, guard is not None)
+            cur[m.group(1)] = (ln, guard is not None, pending)
+            pending = []
     return secs
 
 
@@ -206,7 +220,9 @@ def write_header(secs):
             continue
         out.append("/* %s */\n" % f)
         for name in sorted(secs[f], key=lambda n: (not n.startswith("func_"), n)):
-            proto, guarded = secs[f][name]
+            proto, guarded, comment = secs[f][name]
+            if comment:
+                out.append("\n".join(comment) + "\n")
             if guarded:
                 out.append("#ifndef LOCAL_PROTOTYPE_%s\n%s\n#endif\n" % (name, proto))
             else:
@@ -248,6 +264,7 @@ def apply(name, proto=None, keep=(), why=""):
     section = src or "not defined in C"
     touched = []
     desc = []
+    orphans = []
     for f in game_files():
         if f in FROZEN:
             continue
@@ -278,12 +295,26 @@ def apply(name, proto=None, keep=(), why=""):
                         k -= 1
                     if "*/" in lines[a - 1]:
                         del lines[k:a]
+                elif not (trailing and not CROSSREF.search(trailing)):
+                    text = take_orphan(lines, a)
+                    if text:
+                        orphans.append((f, text))
                 same = normalise(strip_names(text)) == normalise(strip_names(canon))
                 desc.append("  %s %s: %s" % ("same  " if same else "was   ", f, text))
         open(path, "w").write("\n".join(lines))
         touched.append(f)
     secs = read_header()
-    secs.setdefault(section, {})[name] = (canon, bool(keep))
+    had = secs.get(section, {}).get(name, (None, None, []))[2]
+    # a comment that sat on a removed declaration follows it to the header
+    comment = list(had)
+    if orphans:
+        new = comment_block(orphans)
+        if comment:
+            comment[-1] = re.sub(r"\s*\*/\s*$", "", comment[-1])
+            comment += [" *"] + [re.sub(r"^/\* ", " * ", new[0])] + new[1:]
+        else:
+            comment = new
+    secs.setdefault(section, {})[name] = (canon, bool(keep), comment)
     write_header(secs)
     touched.append(HEADER)
     return canon, section, desc, touched
@@ -337,6 +368,49 @@ def measured(log, canon):
             v["funcs"] or "this object's functions", "es" if v["funcs"] and "," not in v["funcs"] else "",
             v["text"] or "sections differ")
     return res
+
+
+def take_orphan(lines, a):
+    """A declaration was just deleted at index a. If a comment block sat directly
+    above it and nothing is left under that block, cut the block out and return
+    its text (one string, paragraphs kept apart by blank strings in the list);
+    otherwise None. A block with something still under it stays where it is."""
+    if a == 0 or not lines[a - 1].rstrip().endswith("*/"):
+        return None
+    if a < len(lines) and lines[a].strip() and not lines[a].lstrip().startswith("/*"):
+        return None
+    k = a - 1
+    while k >= 0 and "/*" not in lines[k]:
+        k -= 1
+    if k < 0 or not lines[k].startswith("/*"):
+        return None
+    block = lines[k:a]
+    text = []
+    for l in block:
+        l = re.sub(r"^\s*/\*+\s?", "", l)
+        l = re.sub(r"\s*\*+/\s*$", "", l)
+        l = re.sub(r"^\s*\*\s?", "", l)
+        text.append(l.rstrip())
+    del lines[k:a]
+    if 0 < k < len(lines) and not lines[k].strip() and not lines[k - 1].strip():
+        del lines[k]
+    return text
+
+
+def comment_block(paras):
+    """[(source file, [text lines])] -> comment lines for a header."""
+    out = []
+    for i, (src, text) in enumerate(paras):
+        body = [t for t in text]
+        if src:
+            body[-1] = (body[-1] + " (%s)" % src.replace("src/", "")).strip()
+        for j, t in enumerate(body):
+            out.append((" * " + t).rstrip() if out else ("/* " + t).rstrip())
+        if i + 1 < len(paras):
+            out.append(" *")
+    if out:
+        out[-1] += " */"
+    return out
 
 
 def wrap(text, width):

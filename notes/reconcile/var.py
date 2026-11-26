@@ -92,7 +92,7 @@ def survey(name):
     return out
 
 
-def insert_header(name, decl, note):
+def insert_header(name, decl, note, moved=()):
     p = os.path.join(ROOT, HEADER)
     lines = open(p).read().split("\n")
     end = next(i for i, l in enumerate(lines) if l.startswith("#endif /* VARIABLES_H"))
@@ -120,7 +120,14 @@ def insert_header(name, decl, note):
         new.append("/* " + w[0])
         new += [" * " + x for x in w[1:]]
         new[-1] += " */"
+    if moved:
+        # comments that sat on the removed declarations follow it here
+        if not note:
+            new.append("")
+        new += list(moved)
     new.append(decl)
+    if moved or note:
+        new.append("")
     if pos == end:
         # keep one blank line between the last declaration and the #endif
         while pos > start and not lines[pos - 1].strip():
@@ -131,7 +138,12 @@ def insert_header(name, decl, note):
     end = next(i for i, l in enumerate(lines) if l.startswith("#endif /* VARIABLES_H"))
     if lines[end - 1].strip():
         lines.insert(end, "")
-    open(p, "w").write("\n".join(lines))
+    out = []
+    for l in lines:
+        if not l.strip() and out and not out[-1].strip():
+            continue
+        out.append(l)
+    open(p, "w").write("\n".join(out))
 
 
 def apply(name, decl, note):
@@ -145,6 +157,7 @@ def apply(name, decl, note):
         decl = spell[0]
     decl = re.sub(r"\s+", " ", decl.strip())
     desc, touched = [], []
+    orphans = []
     for f in P.game_files():
         sts = statements(f, name)
         if not sts:
@@ -155,15 +168,20 @@ def apply(name, decl, note):
             was = spelled(base, decls[k])
             desc.append("  %s %s: %s" % ("same  " if was == decl else "was   ", f, was))
             rest = decls[:k] + decls[k + 1:]
+            if trailing and P.CROSSREF.search(trailing) and not rest:
+                trailing = ""
             if rest:
                 lines[a:b + 1] = ["extern %s %s;%s" % (base, ", ".join(rest), (" " + trailing) if trailing else "")]
             elif trailing:
                 lines[a:b + 1] = [trailing]
             else:
                 del lines[a:b + 1]
+                text = P.take_orphan(lines, a)
+                if text:
+                    orphans.append((f, text))
         open(path, "w").write("\n".join(lines))
         touched.append(f)
-    insert_header(name, decl, note)
+    insert_header(name, decl, note, P.comment_block(orphans))
     touched.append(HEADER)
     return decl, sorted(desc), touched
 

@@ -49,9 +49,10 @@ None. See `EXCEPTIONS.md`.
 That is a measured result, not a default: each of the 96 differing
 declarations was replaced and its object compared. The two that did change a
 caller were both the DEFINITION under-determined by its own code and decided
-by the caller (`func_80147000`: `s32`, not `u32`; `func_80189E78`'s eighth
-parameter: `s16`, not `u16`). Both definitions were changed, with the
-evidence in their comments, and are byte-identical.
+by its callers (`func_80189E78`'s eighth parameter: `s16`, not `u16`, which
+the ROM decides; `func_80147000`: `s32`, not `u32`, which is a CHOICE the ROM
+does not decide, see `EXCEPTIONS.md`). Both definitions were changed, with
+the evidence in their comments, and are byte-identical.
 
 ## Bugs the wrong declarations were hiding
 

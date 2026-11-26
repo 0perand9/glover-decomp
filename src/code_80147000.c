@@ -309,19 +309,27 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *   to force the frame back only reaches 21/31. The mask test is what makes
  *   cc1 produce the ROM's xor-into-$v0, hoist the 0x80000000 constant into
  *   the slot and keep the frame: 31/31 with no padding local at all.
- * - `% n` IS UNSIGNED BECAUSE THE STATE IS, NOT BECAUSE n IS. The ROM divides
- *   with divu, which needs one unsigned operand. This function alone cannot
- *   say which: `s32 state % u32 n` and `u32 state % s32 n` are both 31/31
- *   (the mask test and the `== 0x80000000` compare are against an unsigned
- *   constant either way, and func_8014707C stores the state with sw). The
- *   callers decide it. func_801B9C44 in code_801B7B40.c passes an f32
- *   through a bare `trunc.w.s`, which is the conversion to a SIGNED int; with
- *   `u32 n` in scope cc1 emits the unsigned conversion there (compare against
- *   2147483648.0 and a second trunc) and five of that object's functions stop
- *   matching, its .text 0x30 bytes long. So n is s32 and the state is u32.
- *   Every other caller is byte-identical under both (make objcheck); the
- *   three files that declared the parameter s16 only ever pass it values
- *   that are 16 bits wide already.
+ * - `% n` IS UNSIGNED: the ROM divides with divu, which needs one unsigned
+ *   operand. This function cannot say which one: `s32 state % u32 n` and
+ *   `u32 state % s32 n` are both 31/31 (the mask test and the `== 0x80000000`
+ *   compare are against an unsigned constant either way, and func_8014707C
+ *   stores the state with sw).
+ *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either,
+ *   but only this pairing fits all of them AS THEY ARE WRITTEN:
+ *     - func_801B9C44 (code_801B7B40.c) passes an f32, and the ROM converts
+ *       it with a bare `trunc.w.s`, the signed conversion. With `u32 n` in
+ *       scope cc1 emits the unsigned one there (a compare against
+ *       2147483648.0 and a second trunc), five of that object's functions
+ *       move and its .text is 0x30 bytes longer; the call would have to
+ *       read `func_80147000((s32)amp)`.
+ *     - func_8018A050 (code_80188F90.c) passes an f32 nine times and the ROM
+ *       has the UNSIGNED conversion at each; its source writes
+ *       `func_80147000((u32)step)`, which gives that under either prototype.
+ *   So one of the two files carries an explicit cast whichever is right,
+ *   and the ROM cannot tell `u32 n` + `(s32)amp` from `s32 n` + `(u32)step`.
+ *   The second is what the matched sources already say. Every other caller
+ *   is byte-identical under both; the three files that used to declare the
+ *   parameter s16 only pass it values that are 16 bits wide already.
  * - The state is read through the global after the if/else (the reload at
  *   80147054) because each arm stored to it; no local is involved.
  * Scored 31/31 FULL MATCH. */
