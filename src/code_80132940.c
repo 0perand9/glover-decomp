@@ -86,7 +86,6 @@ extern u8 D_801FB268[];
  * here; these are spelled as scalars because nothing in this object shows a
  * stride. */
 extern u8 D_801FA9A8;
-extern u8 D_801FA9A9;
 extern u8 D_801FA9AA;
 extern s32 D_80290188;
 extern s32 D_8029018C;
