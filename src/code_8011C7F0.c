@@ -208,7 +208,6 @@ void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
 /* Defined further down this same object. */
-void func_8011C810(void);
 void func_8011CD50(s32 arg0);
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
