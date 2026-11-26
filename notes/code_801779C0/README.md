@@ -23,7 +23,7 @@ are the only evidence, and they are sensitive:
 
 | `func_80179480` body | out of line | `func_80179524` (two copies) |
 |---|---|---|
-| `s16 t = arg0 * 20; t = t + (f32)((f32)arg1 * 0.8);` | 41/41 | 166/185 LCS — loop 1 is 55 insns, under loop.c's threshold of 61, and the 0.8 is hoisted to `$f20` |
+| `s16 t = arg0 * 20; t = t + (f32)((f32)arg1 * 0.8);` | 41/41 | 166/185 LCS — loop 1 is 55 insns and loop.c hoists the 0.8 to `$f20` (its bar for a life-1 movable is `1 + n_non_fixed_regs`, 61 by mips.h; measured only as "moved at 55, not at 93") |
 | `arg0 = arg0 * 20; arg0 = arg0 + (f32)((f32)arg1 * 0.8);` | 41/41 | 173/185 — no hoist, `$f0`/`$f2` swapped in copy 2 |
 | `arg0 = arg0 * 20; f = (f32)arg1 * 0.8; arg0 = arg0 + f;` | 41/41 | 185/185 |
 
@@ -108,10 +108,11 @@ them. A `Makefile` change does not rebuild the object by itself: delete
 
 - `0x8028F914` / `0x8028F95C` / `0x8028F9B4` are members `unk034` / `unk07C` /
   `unk0D4` of a `Scene` at `0x8028F8E0` here (that address is passed to
-  `func_8015D020` beside `D_802902D8` and `D_8029F978`). `code_8011AB30.c`,
-  `code_80139D70.c`, `code_8014A5C0.c` and `code_8011C7F0.c` declare the first
-  two as globals of their own. Every reference in this object is byte-identical
-  under both spellings.
+  `func_8015D020` beside `D_802902D8` and `D_8029F978`). Seven files declare
+  `D_8028F914` as a global of its own (`code_8011AB30.c`, `code_80139D70.c`,
+  `code_801425D0.c`, `code_8014A5C0.c`, `code_80180A80.c`, `code_80182090.c`,
+  `code_80188F90.c`) and three of them `D_8028F95C` as well. Every reference in
+  this object is byte-identical under both spellings.
 - `0x80290420` / `0x80290424` are one object here (`Song { data, handle }`):
   `func_80177A14` is 408/456 with them as two scalars. `code_8017F25C.c`
   declares `extern void *D_80290424;` and references it once, which cannot
@@ -121,9 +122,10 @@ them. A `Makefile` change does not rebuild the object by itself: delete
   scalar.
 - Prototypes other files carry for this object's functions, against what the
   bodies show: `func_80178134` returns the handle and takes `s16` for
-  arguments 0, 2 and 3 (declared `void (s32, Vec3 *, s32, s32)` in four
+  arguments 0, 2 and 3 (declared `void (s32, Vec3 *, s32, s32)` in five
   files); `func_801785E0` takes `(SfxSlot *, s16, s16, Vec3 *, s16)` (declared
-  with `s32` in three files and with `s32` for the position in
+  with `s32` for the three numbers in `code_8011AB30.c`, `code_80182090.c` and
+  `code_8019A990.c`, and as `(Sub *, s16, s16, s32, s32)` in
   `code_801A8E30.c`).
 - The player these functions drive (`func_801C08E4`, `func_801C0B70`,
   `func_801C0C1C`, `func_801C0C70`, `func_801C0CD4`, `func_801C0D40`,
