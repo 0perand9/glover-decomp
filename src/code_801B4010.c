@@ -80,6 +80,13 @@
 #include "functions.h"
 #include "variables.h"
 
+/* An axis-aligned box, min corner plus extents: src/code_80147000.c's type
+ * (private there), the one func_80148FA8 tests a point against. */
+typedef struct Box {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box;
+
 /* This object's registry. Note the layout differs from the one
  * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
@@ -87,7 +94,11 @@
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
     /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[0x30];
+    /* 0x08 */ u8 unk08[0x4];
+    /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
+    /* 0x24 */ u8 unk24[0xC];
+    /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
+    /* 0x34 */ u8 unk34[0x4];
     /* 0x38 */ s16 id;
     /* 0x3A */ s16 unk3A;
 } NodeJ;
@@ -98,6 +109,49 @@ typedef struct ListJ {
 } ListJ;
 
 extern ListJ D_80299250;
+
+/* The 0x90-byte particle func_8013FCDC hands out under the name "Footprint",
+ * which func_801A6844 fills in and func_801A69F8 links into the list at
+ * D_8029F170 (src/code_801A6820.c walks the same records as NodeI/ObjL). */
+typedef struct Ptcl {
+    /* 0x00 */ u8 unk00[0xC];
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8 unk10[0x1C];
+    /* 0x2C */ u8 unk2C;
+    /* 0x2D */ u8 unk2D;
+    /* 0x2E */ u8 unk2E;
+    /* 0x2F */ u8 unk2F;
+    /* 0x30 */ u8 unk30;
+    /* 0x31 */ u8 unk31[0x7];
+    /* 0x38 */ f32 unk38;
+    /* 0x3C */ u8 unk3C[0x4E];
+    /* 0x8A */ u8 unk8A;
+    /* 0x8B */ u8 unk8B[0x5];
+} Ptcl; /* 0x90 */
+
+typedef struct ActStats {
+    /* 0x00 */ u8 unk00[0x4];
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ u8 unk06[0x3];
+    /* 0x09 */ u8 unk09;
+} Stats;
+
+typedef struct ActCol {
+    /* 0x000 */ u8 unk000[0x178];
+    /* 0x178 */ void *unk178;
+} Col;
+
+extern Actor D_802902D8;
+extern Quat D_801ED3E0;
+extern s32 D_80297BF0;
+
+f32 sqrtf(f32 x);
+s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
+void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
+void func_801A69F8(Ptcl *p);
+void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
+void func_801B48DC(f32 y, Actor *a, s32 arg2, s32 arg3);
+void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 void func_801B4010(void) {
     D_80299250.count = 0;
@@ -170,7 +224,50 @@ NodeJ *func_801B5458(s32 id) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5490.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5F74.s")
+/* One actor against one node of the registry: a box with a level surface at
+ * height unk30 inside it (the callers walk D_80299250 with every actor that
+ * can get wet -- func_801AC2F4 in src/code_801A8E30.c, func_8017D0FC in
+ * src/code_80179810.c). Inside the box the actor gets func_801B4078 every
+ * frame, func_801B48DC on the frame its top or bottom edge crosses the
+ * surface, and, if the caller asks (arg2), func_801B614C while it straddles
+ * it. Returns whether any of that happened or the actor's stats say so.
+ *
+ * What the ROM decided:
+ *  - func_801B48DC's first argument is the surface height, a float: the ROM
+ *    never loads $a0 for that call, puts the actor in $a1, and keeps
+ *    n->unk30 in $f12 through both compares of each arm;
+ *  - the two crossing tests are an if / else-if with the call written in
+ *    each arm. Each arm reloads y, the radius and the height (0x801B6014),
+ *    which one `(A && B) || (C && D)` does not: cse follows the fall-through
+ *    into the second half and shares all three (84/118). Cross-jumping then
+ *    merges the two calls into the one the ROM has;
+ *  - the early return is `return 0`, not `return ret`: the ROM zeroes $v0 in
+ *    the delay slot at 0x801B5FD8 instead of copying $s1. */
+s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
+    s32 ret = 0;
+
+    if (func_80148FA8(&n->box, &a->unk34, a->unk30)) {
+        if (a == &D_802902D8 && D_802902D8.unkD4->unk04 == 3) {
+            return 0;
+        }
+        if (n->unk30 <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->unk30) {
+            func_801B48DC(n->unk30, a, 0, 1);
+            ret = 1;
+        } else if (a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk40.y - a->unk30) {
+            func_801B48DC(n->unk30, a, 0, 1);
+            ret = 1;
+        }
+        func_801B4078(n, a, !(a->unk28 & 0x10000000));
+        if (arg2 && a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk34.y + a->unk30) {
+            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178, n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
+            ret = 1;
+        }
+    }
+    if (a->unkD4 != NULL && a->unkD4->unk09 != 0) {
+        ret = 1;
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B614C.s")
 
