@@ -97,6 +97,7 @@ extern Cue  *D_801EF490;
 extern Cue   D_801EF494[];
 extern s32   D_802004E0;
 
+
 s32  func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801C0B70(s32 arg0, s32 arg1);
 void func_801C0D40(s32 arg0, f32 arg1);
@@ -122,7 +123,343 @@ void func_801779F0(void) {
     D_802903C0.count = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80177A14.s")
+/* The streamed music.  D_80290410 is the base of the audio heap's song
+ * area and D_80290428 the number of the song loaded there; both are bare
+ * scalars (D_80290428 is read and written in one block here as two separate
+ * `lui`/`%lo` macros).
+ *
+ * D_80290420 is NOT two scalars.  The ROM forms `la $s0, 0x80290424` and
+ * reads 0($s0) three times across two calls, and does the same for
+ * 0x80290420 around func_80141DD8 -- the address-in-a-register shape cc1
+ * gives only to a member of an aggregate.  Measured: with `extern u8
+ * *D_80290420; extern s32 D_80290424;` every one of those sites is a
+ * symbolic `lw $a0, SYM`, $s0 is never used and the function is 408/456.
+ * The two words also share one 8-byte slot of .bss between objects that
+ * each occupy a slot of their own (0x80290410, 0x80290418, 0x80290428), so
+ * the object is this pair and nothing wider is claimed for it.
+ * src/code_8017F25C.c declares 0x80290424 as `extern void *D_80290424;`;
+ * its one reference cannot tell the two forms apart. */
+typedef struct Song {
+    /* 0x00 */ u8 *data;
+    /* 0x04 */ s32 handle;
+} Song;
+
+extern u8   *D_80290410;
+extern void *D_80290418;
+extern Song  D_80290420;
+extern s32   D_80290428;
+extern u8    D_8025D578[];
+extern s32   D_80000300;
+
+/* The songs in the ROM, as the cart-domain addresses of their first bytes;
+ * each ends where the next begins.  D_B04DA9A0..D_B04E3EE0 is the sample
+ * bank, whose length is the offset of the song area in the heap. */
+extern u8 D_B04DA9A0[], D_B04E3EE0[], D_B06F8720[], D_B06FB420[];
+extern u8 D_B06FE820[], D_B0701460[], D_B0706220[], D_B070C5E0[];
+extern u8 D_B07126C0[], D_B07187E0[], D_B071D800[], D_B07245A0[];
+extern u8 D_B07282E0[], D_B072DDC0[], D_B07318E0[], D_B07356A0[];
+extern u8 D_B07371E0[], D_B073B320[], D_B073E7A0[], D_B07437C0[];
+extern u8 D_B0747080[], D_B074C440[], D_B074F5C0[], D_B0752EC0[];
+extern u8 D_B0756920[], D_B0758340[], D_B0758CE0[], D_B075C440[];
+extern u8 D_B07630A0[], D_B0763DA0[], D_B0765980[], D_B07669C0[];
+extern u8 D_B07683A0[], D_B0768D40[], D_B076A8A0[], D_B076D5A0[];
+extern u8 D_B076D820[], D_B076DB00[], D_B076DF20[], D_B076E440[];
+extern u8 D_B076E700[], D_B076EA80[], D_B076EDC0[], D_B076F0E0[];
+extern u8 D_B076F340[], D_B076F540[], D_B076F7C0[], D_B076FB00[];
+extern u8 D_B076FD80[], D_B076FF00[], D_B0770200[], D_B0770540[];
+extern u8 D_B0770900[], D_B0770CA0[], D_B0771020[], D_B0771340[];
+extern u8 D_B07717E0[], D_B0771A60[], D_B0771D60[], D_B0772040[];
+extern u8 D_B0775580[], D_B0777420[], D_B077BBE0[];
+
+s32  sprintf(void *buf, void *fmt, ...);
+void func_80139D70(s32 arg0);
+void func_80141DD8(s32 arg0, void *arg1, void *arg2);
+s32  func_801C0C1C(s32 arg0);
+void func_801C0C70(s32 arg0, s32 arg1);
+void func_801C0E3C(s32 arg0, s32 arg1);
+s32  func_801C0EE0(void *arg0, void *arg1);
+
+/* Changes the music to song arg0 (1..60; 0 just stops it): fades and stops
+ * the current one, waits for the player to let go of it, reads the new
+ * song's bytes out of the ROM over the old and starts it.
+ *
+ * The 60 arms only pick a ROM range; the load and the start are written
+ * once, after the switch.  The ROM's arms are `la $a1` / `la $a2` / `j` to
+ * one tail, i.e. two locals that the tail passes on, and their order in
+ * the text -- 28..33, 1..27, 42..45, 34..41, 46..60 -- is the order of the
+ * case labels in the source, kept here.  Song 0x1A plays at a different
+ * tempo when osTvType (0x80000300) is PAL. */
+void func_80177A14(u8 arg0) {
+    u8 *start;
+    u8 *end;
+
+    func_801C0E3C(D_80290420.handle, 0);
+    func_801C0C70(D_80290420.handle, 0x50);
+    if (arg0 == D_80290428) {
+        return;
+    }
+    D_80290428 = arg0;
+    func_801C0B70(D_80290420.handle, 1);
+    while (func_801C0C1C(D_80290420.handle)) {
+    }
+    if (arg0 == 0) {
+        return;
+    }
+    switch (arg0) {
+    case 28:
+        start = D_B07630A0;
+        end = D_B0763DA0;
+        break;
+    case 29:
+        start = D_B0763DA0;
+        end = D_B0765980;
+        break;
+    case 30:
+        start = D_B0765980;
+        end = D_B07669C0;
+        break;
+    case 31:
+        start = D_B07669C0;
+        end = D_B07683A0;
+        break;
+    case 32:
+        start = D_B07683A0;
+        end = D_B0768D40;
+        break;
+    case 33:
+        start = D_B0768D40;
+        end = D_B076A8A0;
+        break;
+    case 1:
+        start = D_B06F8720;
+        end = D_B06FB420;
+        break;
+    case 2:
+        start = D_B06FB420;
+        end = D_B06FE820;
+        break;
+    case 3:
+        start = D_B06FE820;
+        end = D_B0701460;
+        break;
+    case 4:
+        start = D_B0701460;
+        end = D_B0706220;
+        break;
+    case 5:
+        start = D_B0706220;
+        end = D_B070C5E0;
+        break;
+    case 6:
+        start = D_B070C5E0;
+        end = D_B07126C0;
+        break;
+    case 7:
+        start = D_B07126C0;
+        end = D_B07187E0;
+        break;
+    case 8:
+        start = D_B075C440;
+        end = D_B07630A0;
+        break;
+    case 9:
+        start = D_B07187E0;
+        end = D_B071D800;
+        break;
+    case 10:
+        start = D_B071D800;
+        end = D_B07245A0;
+        break;
+    case 11:
+        start = D_B0758CE0;
+        end = D_B075C440;
+        break;
+    case 12:
+        start = D_B07245A0;
+        end = D_B07282E0;
+        break;
+    case 13:
+        start = D_B07282E0;
+        end = D_B072DDC0;
+        break;
+    case 14:
+        start = D_B072DDC0;
+        end = D_B07318E0;
+        break;
+    case 15:
+        start = D_B07318E0;
+        end = D_B07356A0;
+        break;
+    case 16:
+        start = D_B07356A0;
+        end = D_B07371E0;
+        break;
+    case 17:
+        start = D_B07371E0;
+        end = D_B073B320;
+        break;
+    case 18:
+        start = D_B073B320;
+        end = D_B073E7A0;
+        break;
+    case 19:
+        start = D_B073E7A0;
+        end = D_B07437C0;
+        break;
+    case 20:
+        start = D_B07437C0;
+        end = D_B0747080;
+        break;
+    case 21:
+        start = D_B0747080;
+        end = D_B074C440;
+        break;
+    case 22:
+        start = D_B074C440;
+        end = D_B074F5C0;
+        break;
+    case 23:
+        start = D_B074F5C0;
+        end = D_B0752EC0;
+        break;
+    case 24:
+        start = D_B0752EC0;
+        end = D_B0756920;
+        break;
+    case 25:
+        start = D_B076A8A0;
+        end = D_B076D5A0;
+        break;
+    case 26:
+        start = D_B0756920;
+        end = D_B0758340;
+        break;
+    case 27:
+        start = D_B0758340;
+        end = D_B0758CE0;
+        break;
+    case 42:
+        start = D_B076FB00;
+        end = D_B076FD80;
+        break;
+    case 43:
+        start = D_B076FD80;
+        end = D_B076FF00;
+        break;
+    case 44:
+        start = D_B076FF00;
+        end = D_B0770200;
+        break;
+    case 45:
+        start = D_B0770200;
+        end = D_B0770540;
+        break;
+    case 34:
+        start = D_B0770540;
+        end = D_B0770900;
+        break;
+    case 35:
+        start = D_B0770900;
+        end = D_B0770CA0;
+        break;
+    case 36:
+        start = D_B0770CA0;
+        end = D_B0771020;
+        break;
+    case 37:
+        start = D_B0771020;
+        end = D_B0771340;
+        break;
+    case 38:
+        start = D_B0771340;
+        end = D_B07717E0;
+        break;
+    case 39:
+        start = D_B07717E0;
+        end = D_B0771A60;
+        break;
+    case 40:
+        start = D_B0771A60;
+        end = D_B0771D60;
+        break;
+    case 41:
+        start = D_B0771D60;
+        end = D_B0772040;
+        break;
+    case 46:
+        start = D_B076D5A0;
+        end = D_B076D820;
+        break;
+    case 47:
+        start = D_B076D820;
+        end = D_B076DB00;
+        break;
+    case 48:
+        start = D_B076DB00;
+        end = D_B076DF20;
+        break;
+    case 49:
+        start = D_B076DF20;
+        end = D_B076E440;
+        break;
+    case 50:
+        start = D_B076F0E0;
+        end = D_B076F340;
+        break;
+    case 51:
+        start = D_B076F340;
+        end = D_B076F540;
+        break;
+    case 52:
+        start = D_B076F540;
+        end = D_B076F7C0;
+        break;
+    case 53:
+        start = D_B076F7C0;
+        end = D_B076FB00;
+        break;
+    case 54:
+        start = D_B076E440;
+        end = D_B076E700;
+        break;
+    case 55:
+        start = D_B076E700;
+        end = D_B076EA80;
+        break;
+    case 56:
+        start = D_B076EA80;
+        end = D_B076EDC0;
+        break;
+    case 57:
+        start = D_B076EDC0;
+        end = D_B076F0E0;
+        break;
+    case 58:
+        start = D_B0772040;
+        end = D_B0775580;
+        break;
+    case 59:
+        start = D_B0775580;
+        end = D_B0777420;
+        break;
+    case 60:
+        start = D_B0777420;
+        end = D_B077BBE0;
+        break;
+    default:
+        func_80139D70(sprintf(D_8025D578, "Error, so song specified\n"));
+        return;
+    }
+    D_80290420.data = D_80290410 + (D_B04E3EE0 - D_B04DA9A0);
+    func_80141DD8((s32)D_80290420.data, start, end);
+    D_80290420.handle = func_801C0EE0(D_80290418, D_80290420.data);
+    while (!func_801C0C1C(D_80290420.handle)) {
+    }
+    func_801C0C70(D_80290420.handle, 0x50);
+    if (arg0 == 0x1A && D_80000300 == 0) {
+        func_801C0DAC(D_80290420.handle, 0x6A);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178134.s")
 
