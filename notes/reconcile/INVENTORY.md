@@ -12,7 +12,7 @@ Expression typing resolved 33361 of 33506 identifier and member references (99.6
 
 | | |
 |---|---|
-| prototypes in include/functions.h | 7248 |
+| prototypes in include/functions.h | 151 |
 | declarations of C-defined functions still written in a caller's .c | 220 |
 | callers kept on their own declaration (PROTOTYPE EXCEPTION) | 0 |
 | functions defined in C (game files) | 523 |

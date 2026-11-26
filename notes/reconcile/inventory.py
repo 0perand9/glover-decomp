@@ -1150,7 +1150,7 @@ def report_functions(tus, sdk_tus):
         out.append("- `%s` in `%s` (%d call%s)" % (name, path, c, "" if c == 1 else "s"))
     out.append("")
 
-    in_header = sum(1 for n in by_name for o in by_name[n] if o.origin.startswith("include/functions.h"))
+    in_header = len({n for n in by_name for o in by_name[n] if o.origin.startswith("include/functions.h")})
     local_decls = sum(1 for n in game_defs for o in by_name.get(n, [])
                       if not o.origin.startswith("include/") and o.tu != game_defs[n].tu)
     marks = 0
