@@ -382,7 +382,7 @@ extern Actor D_802902D8;
 extern Mode *D_802903AC;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
-extern s32  *D_8029F9A4;
+extern Actor D_8029F978;
 extern s16   D_8028FBEE[1];
 extern s16   D_802900DA[1];
 extern u8    D_8028FBFB[1];   /* u8 NOT s8: the ROM's read in func_8019C020 is lbu */
@@ -696,7 +696,7 @@ void func_8019C020(Unk300 *o) {
     StateE4 *sb = (StateE4 *)((u8 *)o + 0xE4);
 
     if (o->flags & 0x4000000) {
-        if (D_8029F9A4 != (s32 *)&D_802902D8 || D_8028FBFB[0] != 0) {
+        if (D_8029F978.unk2C != (s32 *)&D_802902D8 || D_8028FBFB[0] != 0) {
             func_80133998(o, 4, 0, 0, 0.0f);
             o->unk278 = -1;
         }

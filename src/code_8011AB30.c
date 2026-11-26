@@ -301,7 +301,6 @@ extern f32    D_801EE248;
 extern f32    D_801EE298;
 extern s32    D_8029F468;
 extern s16    D_8028FBF4;
-extern u8    *D_8029F9A4;
 extern u8     D_802999E8[];
 extern f32    D_80299A40[];
 extern s32    D_801F7D80;
@@ -662,7 +661,7 @@ void func_8011BCB8(void) {
             D_801EC740 = 2;
         }
     }
-    if (D_8029F9A4 != (u8 *)&D_802902D8) {
+    if (D_8029F978.unk2C != (u8 *)&D_802902D8) {
         func_80167604(3);
     }
 }

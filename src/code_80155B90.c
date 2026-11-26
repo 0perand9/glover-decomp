@@ -246,7 +246,7 @@ extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
 extern const f32 D_801071E4;
 extern u8            D_8028FBFB;
-extern u8           *D_8029F9A4;
+extern Actor D_8029F978;
 extern Actor D_802902D8;
 extern Unk802903AC  *D_802903AC;
 

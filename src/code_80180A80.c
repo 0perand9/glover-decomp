@@ -146,7 +146,6 @@ extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
 extern Group D_802991A0;
 extern u8 D_801FAACA[];
-extern Obj *D_8029F9A4;
 extern s8 D_8029F487;
 extern Slot D_801ED934[];
 extern s32 D_8029F9A0;
@@ -429,7 +428,7 @@ void func_80180B78(void) {
     if (D_80297BEC & 2) {
         if (D_801FAACA[D_80202218 * 400] != 0) {
             if (func_8015C4C8() == 0) {
-                if (D_8029F9A4 != (Obj *)&D_802902D8) {
+                if (D_8029F978.unk2C != (Obj *)&D_802902D8) {
                     func_801963AC();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same
