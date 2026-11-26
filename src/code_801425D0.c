@@ -290,7 +290,6 @@ extern Node   *D_8026A140;
 extern Quat   D_801ED3D0;
 extern f32     D_80105FBC;
 extern f32     D_80106098;
-extern s16     D_801EC7DA;
 
 extern u8      D_80106090[];
 extern u8      D_8028F914[];
