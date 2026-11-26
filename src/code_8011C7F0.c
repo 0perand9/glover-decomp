@@ -499,7 +499,6 @@ extern u8  D_80202218;
 extern u8  D_801E7544[];
 
 /* u8 parameter: decompiled and byte-exact as such in src/code_80145680.c. */
-void func_8014D548(void);
 /* char * in src/code_80180A80.c, which passes it a string. */
 void func_80155AE4(char *s);
 s32  func_8014D5E0(void);
