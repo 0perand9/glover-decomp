@@ -724,7 +724,6 @@ extern void  func_801B9164(Vent *vent);
 extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
 extern void  func_80197794(Unk300 *arg0, s32 arg1, s32 arg2);
-extern void  func_8019764C(u8 **pp);
 extern void  func_801976F0(u8 **pp);
 extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Vec4f *arg4, s32 arg5);
 extern void  func_801627AC(Actor_80182F0C *actor);
