@@ -136,12 +136,13 @@ struct ObjPlane;
  *    `(Vec3f *)&arg0->unkAC` to normalise it; code_801AE510.c, where the ROM
  *    copies those three floats as one aggregate and stores the fourth
  *    separately). The same is true of the global at 0x801ED3E0 it is copied
- *    from. A type shaped { Vec3f; f32 } would need neither cast. Against
- *    making that a second type: func_8016A058 passes a real quaternion
- *    (the result of one func_80148C3C call) as the axis-angle argument of
- *    the next, so in at least one place the original used ONE type for
- *    both, which would make it Quat itself that is { Vec3f; f32 }. That is
- *    a rename of every Quat member access in the tree and is not done.
+ *    from. A type shaped { Vec3f; f32 } would need neither cast. Whether
+ *    that would be a second type or Quat itself is open: func_8016A058 uses
+ *    one 16-byte local (0x48 on its frame) as a quaternion in one case and
+ *    fills it as an axis and an angle for func_80148C3C in another, which
+ *    one type explains and two block-scoped locals sharing a slot would
+ *    explain as well. Either way it is a rename of member accesses across
+ *    the tree for the sake of two casts, and is not done.
  *
  * NOT ON THIS DEFINITION YET: the 0x300-byte record that opens with an actor
  * (`Unk300`, `Rec`, `Stage`) and some per-function views in
