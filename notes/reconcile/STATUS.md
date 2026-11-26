@@ -44,10 +44,11 @@ symbols inside them became members.
 
 **The game-state record (a known item: the fade object declared two ways).**
 `Unk801E7530`, 0x60 bytes; all five struct definitions and all nine
-free-standing spellings of its members, in twelve files, are on it.
+free-standing spellings of its members, in fourteen files, are on it.
 
-**Globals.** 161 in `variables.h`: every global that two or more files
-declared with one and the same type, outside any larger object.
+**Globals.** 161 in `variables.h`: the globals that two or more files
+declared with one and the same type and that lie outside any larger object,
+plus `D_801E7530` and four `Actor` objects.
 
 ## Left, in the order I would take it
 
@@ -55,8 +56,9 @@ declared with one and the same type, outside any larger object.
    0xE8 bytes because it is also the type of the three list sentinels, which
    carry a count at +0xE4. The sentinels are an actor-sized record followed
    by a count (`{ Actor head; s32 count; }`, the idiom the tree already has
-   as `ListC`, `ListB`, `ListP`): 0x8026A058 + 0xE8 is 8 bytes short of
-   0x8026A148, so they are three objects, not an array. Five files type the
+   as `ListC`, `ListB`, `ListP`): 0x80269F70 and 0x8026A058 are exactly 0xE8
+   apart and 0x8026A148 is 8 bytes further than that again, so the three are
+   not one array. Five files type the
    sentinels five ways (`Ent`, `Node`, `Obj` 0x120, `List2`, a pointer). The
    other obstacle is `unk84`: code_8015C350.c indexes it with a variable
    (`unk84[arg1]`), code_80165340.c copies it as an aggregate. `Actor` has it
@@ -65,10 +67,12 @@ declared with one and the same type, outside any larger object.
    `Ent *`) and `D_802902D8` / `D_8029F978` in `variables.h`.
 2. **The six actor sub-objects.** Declared by tag in `structs.h`
    (`struct ActSkel` ... `struct ActAnim`) and defined locally in each file
-   that looks inside one: 8 definitions of the model handle, 10 of
-   "ActCol", 7 of "Act_Stats", and so on (`inventory_classes.md`). Each is a
-   merge like `Actor`'s. "ActCol" is 0x18C bytes by the ROM's own allocator
-   call and four files reach different parts of it.
+   that looks inside one. Definitions carrying each tag today: ActSkel 6,
+   ActStats 8, ActCol 5, ActBeh 4, ActShad 2, ActAnim 2; the files not yet on
+   `Actor` have more under their own names (`inventory_classes.md` groups
+   them: 15 definitions in the model-handle group). Each is a merge like
+   `Actor`'s. "ActCol" is 0x18C bytes by the ROM's own allocator call and
+   the files reach different parts of it.
 3. **The 0x300-byte record that opens with an actor** (`Unk300` in five
    files, `Rec`, `Stage`, `ObjK`): code_80191120.c and code_80197360.c are
    held, so it waits for them.
@@ -90,11 +94,11 @@ declared with one and the same type, outside any larger object.
    here too (its `gSPVertex` is the older F3DEX form).
 7. **Functions still in assembly, declared differently by their callers**
    (15). There is no definition to be the truth; the callee's own code is.
-8. **The other 100 struct names defined more than once.** `inventory_classes.md`
-   groups them by object (80 groups). The ones that are one object under
+8. **The other struct names defined more than once** (102 in all).
+   `inventory_classes.md` groups the definitions by object (85 groups). The ones that are one object under
    several names and already identical in layout (`Fog` x5, `Holder` x4,
    `Unk8028F82C` x4 ...) are mechanical; the generic names that cover
-   unrelated things (`Obj` x12, `Node` x9, `Sub` x6) need renaming apart
+   unrelated things (`Obj` x12, `Node` x11) need renaming apart
    before anything with those names can be shared.
 
 ## Held files

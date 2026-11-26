@@ -33,7 +33,7 @@ object links to the same bytes (`notes/reconcile/member.py`):
   symbols that were globals of their own inside them are members now.
 - **The game-state record** (0x801E7530): `D_801E7530` as a scalar,
   `D_801E7531`, `D_801E753C`, `D_801E753E`, `D_801E7541`, `D_801E7542`,
-  `D_801E7584`, `D_801E7586`, `D_801E758C` in twelve files are members of
+  `D_801E7584`, `D_801E7586`, `D_801E758C` in fourteen files are members of
   `D_801E7530[0]`. That includes the two-member struct `Fade` two files laid
   over 0x801E753C and 0x801E758C, and three "array spellings" that existed
   only to give a load MEM_IN_STRUCT_P (`s8 D_801E7531[]`, `u8 D_801E7584[]`,
