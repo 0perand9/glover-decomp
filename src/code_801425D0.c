@@ -312,7 +312,6 @@ extern MtxF    D_801F0238;
 extern s8      D_801E7531;
 extern Actor   D_802902D8;
 extern Actor   D_8029F978;
-extern Actor   D_80297940[];
 extern Actor   D_8029F5D8[];
 extern Slot    D_801F0330[];
 extern Skel   *D_8029F5CC;
