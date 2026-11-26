@@ -104,5 +104,6 @@ void func_801431AC(void);
 void func_80145680(u8 arg0);
 void func_801456DC(void);
 void func_801458E8(void);
+void func_80145D88(void);
 
 #endif /* FUNCTIONS_H */
