@@ -246,7 +246,6 @@ extern Quat D_801ED3D0;
 extern s8   D_801EFC80[];
 extern const f32 D_801071E4;
 extern void func_80148C3C(Quat *dst, Quat *src);
-extern void func_801488C0(Quat *dst, Quat *a, Quat *b);
 extern u8            D_8028FBFB;
 extern u8           *D_8029F9A4;
 extern u8            D_802902D8[];

@@ -249,7 +249,6 @@ extern char D_8010618C[];
 void func_8014707C(void);
 void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 f32  func_801473F8(f32 x);
-void func_801488C0(Quat *dst, Quat *a, Quat *b);
 void func_80148C3C(Quat *dst, Quat *src);
 void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);

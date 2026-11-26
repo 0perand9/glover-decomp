@@ -115,6 +115,7 @@ s32 func_80147000(s32 n);
 void func_801470F8(Vec3f *dst, Vec3f *src);
 f32 func_80147114(f32 x);
 void func_801473BC(void);
+void func_801488C0(Quat *dst, Quat *a, Quat *b);
 f32 func_8014944C(f32 a, f32 b);
 f32 func_801494CC(f32 a, f32 b);
 f32 func_801496C8(f32 a);
