@@ -220,7 +220,6 @@ extern void func_8014AC1C(Spr *arg0, void *after);
 extern Node D_80269F70;
 extern Node D_8026A148;
 
-extern void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 extern void func_8017D7B8(Actor *arg0);
 extern Ent   D_8026A058;
 extern Actor D_802904D4;

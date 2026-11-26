@@ -312,7 +312,6 @@ extern void func_801B9974(Vec3f *p, s16 arg1, f32 near, f32 far, s16 arg4, s32 f
 extern void func_80195D50(Unk300 *o);
 extern f32  D_8010A8D8;
 extern f32  D_8010A8DC;
-extern void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 extern f32  func_80147460(f32 y, f32 x);
 
 /* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
