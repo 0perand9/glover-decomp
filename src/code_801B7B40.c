@@ -84,15 +84,49 @@ typedef struct Plat {
     /* 0x11C */ Quat unk11C;
 } Plat;
 
-/* The head of the two actors at 0x802902D8 and 0x8029F978, which
- * src/code_801425D0.c declares as one type under this name: a radius and a
- * centre. src/code_8011AB30.c carries the same centre as Scene.unk034 and
- * World.unk034. */
+/* The two actors at 0x802902D8 and 0x8029F978, which src/code_801425D0.c
+ * declares as one type under this name, with Beh and Col (the allocator's own
+ * tags, "ActBeh%d" and "ActCol%d") at 0xD0 and 0xD8. Only what this object
+ * touches: a radius, a centre, a velocity. src/code_8011AB30.c carries the
+ * same two vectors as Scene.unk034/unk058 and World.unk034/unk058. */
+typedef struct Beh {
+    /* 0x00 */ f32 unk00;
+} Beh;
+
+typedef struct Col {
+    /* 0x000 */ u8 pad000[0x188];
+    /* 0x188 */ u8 unk188;
+} Col;
+
 typedef struct Actor {
     /* 0x00 */ u8 pad00[0x30];
     /* 0x30 */ f32 unk30;
     /* 0x34 */ Vec3 unk34;
+    /* 0x40 */ u8 pad40[0x18];
+    /* 0x58 */ Vec3 unk58;
+    /* 0x64 */ u8 pad64[0x6C];
+    /* 0xD0 */ Beh *unkD0;
+    /* 0xD4 */ u8 padD4[4];
+    /* 0xD8 */ Col *unkD8;
 } Actor;
+
+extern Actor D_802902D8;
+extern Actor D_8029F978;
+
+/* The head of src/code_8011AB30.c's Aud. */
+typedef struct Aud {
+    /* 0x00 */ Vec3 pos;
+} Aud;
+
+extern Aud D_8028FA00;
+extern Vec3 D_8028F914;
+extern Vec3 D_8028F938;
+extern Vec3 D_801EC7B0;
+extern Vec3 D_801EC7BC;
+extern f32 D_801F2110;
+extern f32 D_801F2114;
+extern f32 D_801F2118;
+extern f32 D_801F211C;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
@@ -130,15 +164,21 @@ typedef struct ListO {
 extern ListO D_802AA7A0;
 extern s32 D_802AA794;
 
-/* The timed effect func_801B9894 arms. Bare scalars, as src/code_8019A990.c
- * has the first of them: every reference in this object is the symbolic
- * lui/%lo form, including the store-then-reload of D_802AA708. */
-extern s32 D_802AA708;
-extern s16 D_802AA70C;
-extern s16 D_802AA70E;
-extern s32 D_802AA710;
-extern f32 D_802AA714;
-extern s32 D_802AA718;
+/* The timed shake func_801B9894 arms and func_801B9C44 runs. One object:
+ * func_801B9C44 reads and decrements the countdown through a single
+ * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
+ * src/code_8019A990.c, reading it once, has it -- costs four and never puts
+ * its address in a register. */
+typedef struct Quake {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} Quake;
+
+extern Quake D_802AA708;
 
 extern s32 D_801EC7F0;
 extern s32 D_802004E0;
@@ -299,7 +339,9 @@ Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
 f32 sqrtf(f32);
-s32 func_80147000(u32 n);
+f32 func_80149724(f32 period, f32 offset, s32 t);
+void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
+s32 func_80147000(s32 n);
 Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
 void func_80148CC8(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s);
 
@@ -527,21 +569,85 @@ NodeO *func_801B985C(NodeO *n, s32 id) {
 __inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
     if (D_801EC7F0 == 0) {
         if (flags & 4) {
-            D_802AA708 = arg0 / 2 + 1;
+            D_802AA708.unk00 = arg0 / 2 + 1;
         } else {
-            D_802AA708 = arg0;
+            D_802AA708.unk00 = arg0;
         }
-        D_802AA714 = D_802AA708 / (f32)(arg3 * 6.283185308);
-        D_802AA710 = D_802AA714 * 9.424777962 / 2.0 - D_802004E0;
-        D_802AA70E = arg2;
-        D_802AA70C = arg1;
-        D_802AA718 = flags;
+        D_802AA708.unk0C = D_802AA708.unk00 / (f32)(arg3 * 6.283185308);
+        D_802AA708.unk08 = D_802AA708.unk0C * 9.424777962 / 2.0 - D_802004E0;
+        D_802AA708.unk06 = arg2;
+        D_802AA708.unk04 = arg1;
+        D_802AA708.unk10 = flags;
     }
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B9974.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B9C44.s")
+/* Runs the shake: a countdown whose strength eases from unk06 to unk04 along
+ * a cosine, spent on whichever of three things the flags ask for -- rolling
+ * and jolting the camera (2; 8 makes the jolt a vertical judder that
+ * alternates by frame), and kicking the two actors sideways (1).
+ *
+ * What the ROM decided:
+ *  - `v` is never used. The frame is 0x30 where the code accounts for 0x20,
+ *    and an aggregate local is given its slot when it is declared, used or
+ *    not; what it was, beyond 9 to 16 bytes, is not recoverable;
+ *  - func_80147000 takes a SIGNED int in this object: `amp` reaches it through
+ *    a bare trunc.w.s, where the u32 of its definition in src/code_80147000.c
+ *    makes cc1 expand the float-to-unsigned sequence (13 words longer);
+ *  - a vector is indexed by a random axis through the address of its first
+ *    member, the struct form being what every other file matches these same
+ *    objects with. */
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+
+void func_801B9C44(void) {
+    Vec3 v;
+    f32 amp;
+    f32 t;
+    s32 axis;
+
+    if (D_802AA708.unk00 > 0) {
+        D_802AA708.unk00--;
+        t = (func_80149724(D_802AA708.unk0C, D_802AA708.unk08, D_802004E0) + 1.0) / 2.0;
+        amp = t * D_802AA708.unk04 + (1.0f - t) * D_802AA708.unk06;
+        if (D_802AA708.unk10 & 2) {
+            func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
+            if (D_802AA708.unk10 & 8) {
+                if (D_802AA708.unk00 & 1) {
+                    D_8028F914.y += amp / (D_801F2110 * 2.0f);
+                    D_8028FA00.pos.y += amp / (D_801F2110 * 2.0f);
+                } else {
+                    D_8028F914.y -= amp / (D_801F2110 * 2.0f);
+                    D_8028FA00.pos.y -= amp / (D_801F2110 * 2.0f);
+                }
+            } else {
+                if (func_80147000(10) < 5) {
+                    (&D_8028F938.x)[func_80147000(3)] += amp / (D_801F2110 * 2.0f);
+                } else {
+                    (&D_8028F938.x)[func_80147000(3)] -= amp / (D_801F2110 * 2.0f);
+                }
+                if (func_80147000(10) < 5) {
+                    (&D_8028FA00.pos.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
+                } else {
+                    (&D_8028FA00.pos.x)[func_80147000(3)] -= amp / (D_801F2110 * 4.0f);
+                }
+            }
+        }
+        amp = (func_80147000(amp) - amp / 2.0f) / D_801F2114;
+        axis = func_80147000(2);
+        if (axis == 1) {
+            axis = 2;
+        }
+        if (D_802AA708.unk10 & 1) {
+            if (D_802902D8.unkD8->unk188 != 0) {
+                (&D_802902D8.unk58.x)[axis] += amp * 10.0f / D_802902D8.unkD0->unk00;
+            }
+            if (D_8029F978.unkD8->unk188 != 0) {
+                (&D_8029F978.unk58.x)[axis] += amp * 10.0f / D_8029F978.unkD0->unk00;
+            }
+        }
+    }
+}
 
 /* Offset and distance from `pos` to the actor; true when within `range`. */
 s32 func_801BA030(Actor *a, Vec3 *pos, f32 range, Vec3 *d, f32 *dist) {
