@@ -335,15 +335,15 @@ rodata, so the file names are the reference's layout and not the ROM's.
 | 0x801CF410 | `__osSiRawReadIo` | `io/sirawread.c` | **carved** |
 | 0x801CF4A0 | `__osSiDeviceBusy` | `io/si.c` | proved (function), medium (file) |
 | 0x801CF4C0 | `__osSiRawWriteIo` | `io/sirawwrite.c` | **carved** |
-| 0x801CF530–0x801CF70C | `osContStartReadData`, `osContGetReadData`, `__osPackReadData` | `io/contreaddata.c` | high — three functions, no pads; they bracket `__osSiRawStartDma` with `__osSiGetAccess`/`__osSiRelAccess` and read `__osContPifRam` at 0x802AE900 |
+| 0x801CF530–0x801CF70C | `osContStartReadData`, `osContGetReadData`, `__osPackReadData` | `io/contreaddata.c` | **matched 34/34, 39/39, 46/46** — owns no data; the PIF image and the two bytes it reads are `controller.c`'s |
 | 0x801CF710 | `__osSiRawStartDma` | `io/sirawdma.c` | **carved** |
 | 0x801CF7D0–0x801CF8B8 | `__osSiCreateAccessQueue`, `__osSiGetAccess`, `__osSiRelAccess` | `io/siacs.c` | **high** — three functions, no pads, exactly the shape of `piacs.c` at 0x801D1B60 |
-| 0x801CF8C0–0x801CFBCC | `osContInit`, `__osContGetInitData`, `__osPackRequestData` | `io/controller.c` | high — the first waits on `osGetTime`/`osSetTimer` before its first `__osSiRawStartDma`, which is `osContInit`'s signature |
-| 0x801CFBD0 | `osEepromProbe` | `io/conteepprobe.c` | medium |
-| 0x801CFC50–0x801D002C | `osEepromWrite`, `__osPackEepWriteData` (+1) | `io/conteepwrite.c` | medium |
-| 0x801D0030–0x801D0278 | `osEepromRead`, `__osPackEepReadData` | `io/conteepread.c` | medium |
-| 0x801D0280 | `osEepromLongWrite` | `io/conteeplongwrite.c` | medium |
-| 0x801D0370 | `osEepromLongRead` | `io/conteeplongread.c` | medium |
+| 0x801CF8C0–0x801CFBCC | `osContInit`, `__osContGetInitData`, `__osPackRequestData` | `io/controller.c` | **matched 103/103, 45/45, 47/47** — owns its `.data` flag at 0x801F54C0; its six commons at 0x802AE8C0–0x802AE941 stay `extern` in the `.bss` filler because their ROM order is not expressible under `--sort-common=ascending` (IO_REST_NOTES, correction 7) |
+| 0x801CFBD0 | `osEepromProbe` | `io/conteepprobe.c` | **matched 29/29** |
+| 0x801CFC50–0x801D002C | `osEepromWrite`, `__osPackEepWriteData`, `__osEepStatus` | `io/conteepwrite.c` | **matched 98/98, 49/49, 101/101** — the pre-2.0J shape throughout; `__osEepStatus` (0x801CFE9C) fills an `OSContStatus` |
+| 0x801D0030–0x801D0278 | `osEepromRead`, `__osPackEepReadData` | `io/conteepread.c` | **matched 101/101, 47/47** — `__osEepPifRam` (0x802AE950, 0x40) is still `extern` in the `.bss` filler; the references define it here and nothing in the ROM separates this object from `conteepwrite.c` as its owner |
+| 0x801D0280 | `osEepromLongWrite` | `io/conteeplongwrite.c` | **matched 57/57** |
+| 0x801D0370 | `osEepromLongRead` | `io/conteeplongread.c` | **matched 28/28** |
 | 0x801D03E0 | `osPiRawReadIo` | `io/pirawread.c` | **carved** |
 
 ### 0x801D0480–0x801D1D00 — `io/` PI, devmgr, 64DD; `os/` odds
@@ -358,7 +358,7 @@ rodata, so the file names are the reference's layout and not the ROM's.
 | 0x801D0A90 | `osPiGetCmdQueue` | `io/pigetcmdq.c` | **high** — eight instructions returning `&__osPiDevMgr.cmdQueue` if initialised |
 | 0x801D0AB0 | `osCartRomInit` | `io/cartrominit.c` | **high** — reads the cartridge header through `osPiRawReadIo` at 0xB0000000 and fills an `OSPiHandle` |
 | 0x801D0B90 | `osLeoDiskInit` | `io/leodiskinit.c` | high — the same, over the 0xA5000000 (64DD) block |
-| 0x801D0C90–0x801D1318 | `__osLeoInterrupt` and helpers | `io/leointerrupt.c` | medium — three functions, the ASIC registers 0xA5000508/0xA5000510, `__osEPiRawStartDma` |
+| 0x801D0C90–0x801D1318 | `__osLeoInterrupt`, `__osLeoAbnormalResume`, `__osLeoResume` | `io/leointerrupt.c` | **matched 323/323, 52/52, 45/45** — owns `leoDiskStack` (.bss 0x802AFC60, 0x1000), the stack `os/exceptasm.s` loads into `$sp`; nothing in the image takes `__osLeoInterrupt`'s address |
 | 0x801D1320 | `osDriveRomInit` | `io/driverominit.c` | high — the same shape again over 0xA6000000 |
 | 0x801D13E0–0x801D1798 | `__osDevMgrMain` (+1) | `io/devmgr.c` | **high** — the seven-entry jump table at 0x8010C6EC dispatches inside it, and it is the thread entry `osCreatePiManager` installs |
 | 0x801D17A0 | `__osResetGlobalIntMask` | `os/resetglobalintmask.c` | **matched 18/18** — the map had this and the next row SWAPPED; see below |
