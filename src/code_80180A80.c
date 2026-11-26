@@ -172,7 +172,6 @@ extern Slot D_801ED934[];
 extern s32 D_801EFCFC;
 extern s32 D_8029F9A0;
 extern u8 D_801EEB60;
-extern s32 D_801EC7F0;
 extern char D_802846F8[];
 extern s8 D_801E7531;
 extern Ent D_801E6910[];
