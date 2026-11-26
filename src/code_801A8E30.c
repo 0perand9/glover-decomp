@@ -315,7 +315,6 @@ extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
 extern u8 D_801ED3C4[];
-extern Actor D_802902D8;
 
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);

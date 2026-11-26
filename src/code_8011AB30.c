@@ -258,7 +258,6 @@ typedef struct Pad190 {
     /* 0x037 */ u8  pad037[0x159];
 } Pad190; /* 0x190 */
 
-extern Actor  D_802902D8;
 extern Aud    D_8028FA00;
 extern Actor  D_8029F978;
 extern SfxSlot D_8029014C[2];

@@ -630,7 +630,6 @@ void func_80132648(void);
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
-extern Actor D_802902D8;
 extern Actor D_8029F978;
 
 void func_801758D0(s32 arg0);

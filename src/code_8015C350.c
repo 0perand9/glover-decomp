@@ -197,7 +197,6 @@ typedef struct ActBeh {
     /* 0x28 */ f32 unk28;
 } Beh;
 
-extern Actor D_802902D8;
 extern Actor D_8029F978;
 
 extern Vec3f D_801ED3C4;

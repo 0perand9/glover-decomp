@@ -465,7 +465,6 @@ typedef struct Unk164 {
 } Unk164;
 extern Unk164 D_8029F468;
 
-extern Actor D_802902D8;
 extern Actor D_8029F978;
 
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That

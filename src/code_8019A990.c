@@ -366,7 +366,6 @@ s32 func_801A2944(f32 x, Unk300 *o);
  * passes it and offsets it (+0x34).  D_80290300 is the Blk view of the block
  * at 0x80290300 (see the typedef). */
 extern s8   D_8029F486;
-extern Actor D_802902D8;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
 extern Actor D_8029F978;
