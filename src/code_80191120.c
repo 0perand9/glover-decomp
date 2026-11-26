@@ -233,7 +233,6 @@ extern f64   D_8010A19C;
 
 extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 extern s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
-extern f32   func_80148DB0(Vec3f *a, Vec3f *b);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 /* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a
