@@ -177,5 +177,6 @@ void func_80182090(s32 arg0);
 
 /* src/code_80188F90.c */
 void func_80188F90(void);
+void func_80188FB4(void);
 
 #endif /* FUNCTIONS_H */

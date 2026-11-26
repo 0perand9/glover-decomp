@@ -777,7 +777,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
-void func_80188FB4(void);
 void func_801A6820(void);
 void func_801A8E30(void);
 void func_801B4010(void);
