@@ -10,7 +10,7 @@ asm = sys.argv[1]
 ADDR = re.compile(r'%lo\((D_[0-9A-F]{8})(?: \+ (0x[0-9A-F]+))?\)')
 LW   = re.compile(r'lwc1\s+\$f(\d+), ')
 rom = {}
-for f in glob.glob('asm/data/*.rodata.s'):
+for f in glob.glob('asm/data/*.rodata.s')+glob.glob('asm/nonmatchings/code_80165340/*.s'):
     for line in open(f):
         m = re.search(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8,16}) \*/', line)
         if m:

@@ -8,7 +8,7 @@ import os, re, sys, glob, struct, collections
 ASM='asm/nonmatchings/code_80165340/func_8016A058.s'
 M='/tmp/claude-1000/-home-red-test-aidecomp/8b19d9b4-7629-4f28-baf8-8d09eb1f64e8/scratchpad/mon/'
 rodata={}
-for f in glob.glob('asm/data/*.rodata.s'):
+for f in glob.glob('asm/data/*.rodata.s')+glob.glob('asm/nonmatchings/code_80165340/*.s'):
     for line in open(f):
         m=re.search(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8,16}) \*/', line)
         if m:
@@ -22,7 +22,7 @@ for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'ranges
         except ValueError: pass
 ADDR=re.compile(r'%lo\((D_[0-9A-F]{8})(?: \+ (0x[0-9A-F]+))?\)')
 LW  =re.compile(r'lwc1\s+\$f(\d+), ')
-pat =re.compile(r'/\* [0-9A-F]+ ([0-9A-F]{8}) [0-9A-F]{8} \*/\s+(.*)')
+pat =re.compile(r'/\* [0-9A-F]+ (801[67][0-9A-F]{4}) [0-9A-F]{8} \*/\s+(.*)')
 per=collections.defaultdict(list)
 prev=None
 for line in open(ASM):

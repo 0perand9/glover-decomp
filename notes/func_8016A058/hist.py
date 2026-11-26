@@ -3,7 +3,7 @@ points at a type or prototype error rather than a local codegen difference."""
 import re, sys, collections
 import rabbitizer
 rom=collections.Counter(); mine=collections.Counter()
-pat=re.compile(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/')
+pat=re.compile(r'/\* [0-9A-F]+ (801[67][0-9A-F]{4}) ([0-9A-F]{8}) \*/')
 for l in open('asm/nonmatchings/code_80165340/func_8016A058.s'):
     m=pat.search(l)
     if m: rom[str(rabbitizer.Instruction(int(m.group(2),16))).split()[0]]+=1

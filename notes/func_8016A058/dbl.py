@@ -10,7 +10,7 @@ asm = open(sys.argv[1]).read()
 src = open(sys.argv[2]).read()
 pairs = set(re.findall(r'%lo\((D_[0-9A-F]{8}) \+ 0x4\)', asm))
 vals = {}
-for f in glob.glob('asm/data/*.rodata.s'):
+for f in glob.glob('asm/data/*.rodata.s')+glob.glob('asm/nonmatchings/code_80165340/*.s'):
     cur = None
     for line in open(f):
         m = re.match(r'dlabel (D_[0-9A-F]{8})', line)

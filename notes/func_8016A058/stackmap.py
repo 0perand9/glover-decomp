@@ -25,7 +25,7 @@ def sp_off(w):
     if op in MEM or op in (8,9):
         return imm if imm<0x8000 else imm-0x10000
     return None
-pat=re.compile(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/')
+pat=re.compile(r'/\* [0-9A-F]+ (801[67][0-9A-F]{4}) ([0-9A-F]{8}) \*/')
 rom=[]
 for l in open('asm/nonmatchings/code_80165340/func_8016A058.s'):
     m=pat.search(l)
