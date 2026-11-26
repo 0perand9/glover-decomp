@@ -288,7 +288,7 @@ extern ListM  D_8029F210;
 extern s32    D_801E6744;
 extern s32    D_801E6748;
 extern s16    D_801E6752;
-extern s16    D_801E7542;
+extern Unk801E7530 D_801E7530[];
 extern f32    D_801E6730;
 extern f32    D_801E6734;
 extern f32    D_801E6738;
@@ -403,7 +403,7 @@ void func_8011AB30(void) {
     } else {
         D_801F7D74 = 0;
     }
-    if (D_801E7542 != 0) {
+    if (D_801E7530[0].unk12 != 0) {
         D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 5;
     }
