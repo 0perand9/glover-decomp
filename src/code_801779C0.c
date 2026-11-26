@@ -461,9 +461,156 @@ void func_80177A14(u8 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178134.s")
+/* The listener.  0x8028F8E0 is handed to func_8015D020 next to D_802902D8
+ * and D_8029F978 (src/code_80139D70.c), so it is the same kind of object as
+ * the `Scene` src/code_8011AB30.c recovers at 0x802902D8, and the three
+ * addresses this object touches are that layout's members: the position at
+ * +0x34, a heading at +0x7C and the mode pointer at +0xD4, whose byte at +9
+ * is read here exactly as D_802902D8.unk0D4->unk09 is there.  Other files
+ * spell 0x8028F914 and 0x8028F95C as globals of their own (`extern Vec3
+ * D_8028F914;`, `extern f32 D_8028F95C;`); every reference in this object
+ * assembles to the same bytes either way (both measured), so nothing here
+ * decides between them. */
+typedef struct Mode {
+    /* 0x00 */ u8 unk00[9];
+    /* 0x09 */ u8 unk09;
+} Mode;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_801783A8.s")
+typedef struct Scene {
+    /* 0x000 */ u8    unk000[0x34];
+    /* 0x034 */ Vec3  unk034;
+    /* 0x040 */ u8    unk040[0x3C];
+    /* 0x07C */ f32   unk07C;
+    /* 0x080 */ u8    unk080[0x54];
+    /* 0x0D4 */ Mode *unk0D4;
+} Scene;
+
+extern Scene D_8028F8E0;
+extern s32   D_801EF484;
+
+f32  sqrtf(f32 x);
+f32  func_80147460(f32 y, f32 x);
+f32  func_80148E48(Vec3 *a, Vec3 *b);
+f32  func_80148EBC(Vec3 *a, Vec3 *b);
+void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
+f32  func_8014944C(f32 a, f32 b);
+f32  func_801496C8(f32 a);
+
+/* Starts sound arg0 at position arg1, at a volume that falls off linearly
+ * to nothing at D_801EF480 units from the listener and panned by the bearing
+ * of the source from the listener's heading, and returns its handle (0 when
+ * out of range).  arg2 is the volume at no distance, arg3 the pitch.
+ *
+ * Callers elsewhere declare this `void func_80178134(s32, Vec3 *, s32,
+ * s32)`.  The body says otherwise on both counts: $v0 carries the handle out
+ * on every path, and arg0, arg2 and arg3 are each sign-extended from 16 bits
+ * (sll/sra 16) before use.
+ *
+ * What the ROM decides about the locals:
+ *   - the square root lands in its own register, not back in `d` and not
+ *     inside the subtraction: written as one expression the conversion of
+ *     D_801EF480 is evaluated first and has to survive the sqrtf() call in a
+ *     callee-saved register (144/157 LCS, $f24 saved);
+ *   - the fall-off is built in two steps in one register (sub.s then div.s
+ *     in place) and that same register later carries the pan, so they are
+ *     one variable assigned three times;
+ *   - `d` is reused for the bearing, which has to outlive a call;
+ *   - the pan scale is the pooled double 0x40544AD13D509D71.  That is not
+ *     255/pi; it is 255.0 / 3.141592654 to the last bit, the same
+ *     nine-decimal pi the heading offset 1.570796327 is half of, so the
+ *     source divided and the compiler folded;
+ *   - the volume passed to the player goes through `unsigned`, the
+ *     compare-against-2^31 conversion, and is then masked to a byte: a (u8)
+ *     cast.  func_801783A8 below has a plain trunc.w.s in the same place. */
+s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
+    Vec3 sp18;
+    f32 vol;
+    f32 d;
+    f32 dist;
+    f32 t;
+    s32 h;
+
+    vol = arg2;
+    d = func_80148EBC(&D_8028F8E0.unk034, arg1);
+    if ((f32)(D_801EF480 * D_801EF480) < d) {
+        return 0;
+    }
+    dist = sqrtf(d);
+    t = (f32)D_801EF480 - dist;
+    t = t / (f32)D_801EF480;
+    vol = vol * t;
+    func_80149428(&sp18, arg1, &D_8028F8E0.unk034);
+    d = func_801496C8(func_80147460(sp18.x, sp18.z));
+    t = func_8014944C(func_801496C8(D_8028F8E0.unk07C + 1.570796327), d) * (255.0 / 3.141592654);
+    if (arg0 != 0) {
+        vol = vol * 1.8;
+        if (vol > 255.0f) {
+            vol = 255.0f;
+        }
+        h = func_801C08E4(arg0, (u8)vol, t, 0, -1);
+        func_801C0D40(h, (f32)(arg3 - 0x80) / 10.0);
+        func_801C0DAC(h, arg3);
+    } else {
+        h = 0;
+    }
+    if (D_801EF484 != 0 || D_8028F8E0.unk0D4->unk09 != 0) {
+        func_801C0E3C(h, 0x1E);
+    }
+    return h;
+}
+
+/* The same, for a source with a size: arg4 is a radius inside which the
+ * sound is at full volume, and the fall-off is over the distance beyond it
+ * (not squared here, so no square root).
+ *
+ * The clamp calls func_80148E48 twice, once to test and once to keep, which
+ * is what a MAX() of the usual two-evaluation kind expands to.  `d` is a
+ * local and NOT arg4 reassigned, although both live in $f20: the ROM keeps
+ * the 0.0f and the fall-off in $f14, a register no local would get by
+ * default, and the only route to it is global-alloc's preference
+ * propagation -- `d` is copied to $f14 as func_8014944C's second argument,
+ * and that preference passes to a pseudo whose set kills `d` without
+ * conflicting with it.  The 0.0f copied into `d` and `t = max - d` both
+ * qualify.  With arg4 as the distance the zero conflicts with it (arg4 is
+ * still live in the other arm) and stays in $f2: 136/142 LCS. */
+s32 func_801783A8(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3, f32 arg4) {
+    Vec3 sp18;
+    f32 vol;
+    f32 d;
+    f32 t;
+    s32 h;
+
+    vol = arg2;
+    if (func_80148E48(&D_8028F8E0.unk034, arg1) - arg4 < 0.0f) {
+        d = 0.0f;
+    } else {
+        d = func_80148E48(&D_8028F8E0.unk034, arg1) - arg4;
+    }
+    if ((f32)D_801EF480 < d) {
+        return 0;
+    }
+    t = (f32)D_801EF480 - d;
+    t = t / (f32)D_801EF480;
+    vol = vol * t;
+    func_80149428(&sp18, arg1, &D_8028F8E0.unk034);
+    d = func_801496C8(func_80147460(sp18.x, sp18.z));
+    t = func_8014944C(func_801496C8(D_8028F8E0.unk07C + 1.570796327), d) * (255.0 / 3.141592654);
+    if (arg0 != 0) {
+        vol = vol * 1.8;
+        if (vol > 255.0f) {
+            vol = 255.0f;
+        }
+        h = func_801C08E4(arg0, vol, t, 0, -1);
+        func_801C0D40(h, (f32)(arg3 - 0x80) / 10.0);
+        func_801C0DAC(h, arg3);
+    } else {
+        h = 0;
+    }
+    if (D_801EF484 != 0 || D_8028F8E0.unk0D4->unk09 != 0) {
+        func_801C0E3C(h, 0x1E);
+    }
+    return h;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_801785E0.s")
 
