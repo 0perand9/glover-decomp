@@ -28,8 +28,6 @@
  * referenced by func_8015C350 -- the first function above the record.
  */
 
-typedef struct { f32 x, y, z, w; } Quat;
-
 typedef struct Img {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ u16  unk0C;

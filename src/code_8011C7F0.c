@@ -312,8 +312,6 @@ typedef struct GfxA {
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
-typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
-
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */
 typedef struct Actor {
@@ -326,7 +324,7 @@ typedef struct Actor {
     /* 0x40 */ u8    pad40[0x38];
     /* 0x78 */ f32   unk78[3];
     /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Vec4f unk9C;
+    /* 0x9C */ Quat unk9C;
     /* 0xAC */ u8    padAC[0x10];
     /* 0xBC */ f32   unkBC;
     /* 0xC0 */ f32   unkC0;
@@ -456,7 +454,7 @@ typedef struct NodeM {
     /* 0x02E */ u8      pad02E[0xE];
     /* 0x03C */ Vec3f   unk3C;
     /* 0x048 */ u8      pad048[0x5C];
-    /* 0x0A4 */ Vec4f   unkA4;
+    /* 0x0A4 */ Quat   unkA4;
     /* 0x0B4 */ u8      pad0B4[0xB4];
     /* 0x168 */ SfxSlot sfx;
 } NodeM; /* 0x184 */
@@ -614,7 +612,7 @@ extern u8  D_801EC7D8;   /* u8 in src/code_8014F400.c and its siblings */
 
 int  abs(int x);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_8015C350(Vec4f *arg0, f32 *arg1);
+void func_8015C350(Quat *arg0, f32 *arg1);
 
 /* The text-entry record src/code_80145680.c recovered; func_80125294 writes
  * the `y` of two of them. */
@@ -649,7 +647,7 @@ extern Entry *D_801F8414[2];
 extern f32    D_801F8420[2];
 extern f32    D_801F841C;
 
-extern Vec4f  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
+extern Quat  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
 extern f32    D_801F1A6C;
 extern s32    D_801E7470;   /* s32 in src/code_80139D70.c */
 extern s16    D_801E7468;   /* the summary screen's tick counter */

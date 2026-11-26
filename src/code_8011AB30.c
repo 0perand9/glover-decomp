@@ -115,8 +115,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
-
 typedef struct Mode { u8 unk00[4]; s16 unk04; u8 unk06[3]; u8 unk09; } Mode;
 
 typedef struct View {

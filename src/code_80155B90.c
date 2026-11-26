@@ -161,8 +161,6 @@ typedef struct {
     /* 0xD8 */ UnkD8 *unkD8;
 } Obj;
 
-typedef struct { f32 x, y, z, w; } Quat;
-
 typedef struct {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;

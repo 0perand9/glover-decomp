@@ -69,13 +69,6 @@ typedef struct Actor_8018315C {
     /* 0xC0 */ Vec3f prevPos;
 } Actor_8018315C;
 
-typedef struct Vec4f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ f32 w;
-} Vec4f;
-
 typedef struct Actor_80182F0C {
     /* 0x000 */ struct Actor_80182F0C *next;
     /* 0x004 */ u8 pad004[0x1C];
@@ -88,7 +81,7 @@ typedef struct Actor_80182F0C {
     /* 0x030 */ f32 unk30;
     /* 0x034 */ Vec3f unk34;
     /* 0x040 */ u8 pad040[0x5C];
-    /* 0x09C */ Vec4f unk9C;
+    /* 0x09C */ Quat unk9C;
     /* 0x0AC */ u8 pad0AC[0x10];
     /* 0x0BC */ Vec3f unkBC;
     /* 0x0C8 */ Holder_80182EB4 *unkC8;
@@ -116,7 +109,7 @@ typedef struct Actor_80183240 {
     /* 0x38 */ f32 unk38;
     /* 0x3C */ f32 unk3C;
     /* 0x40 */ u8 pad40[0x5C];
-    /* 0x9C */ Vec4f unk9C;
+    /* 0x9C */ Quat unk9C;
     /* 0xAC */ u8 padAC[0x10];
     /* 0xBC */ f32 unkBC;
     /* 0xC0 */ f32 unkC0;
@@ -340,7 +333,7 @@ typedef struct Plat {
     /* 0x0C0 */ u8       padC0[0x30];
     /* 0x0F0 */ f32      unkF0;
     /* 0x0F4 */ u8       padF4[0x28];
-    /* 0x11C */ Vec4f    unk11C;
+    /* 0x11C */ Quat    unk11C;
     /* 0x12C */ u8       pad12C[0x10];
     /* 0x13C */ f32      unk13C;
     /* 0x140 */ f32      unk140;
@@ -576,7 +569,7 @@ extern void func_80151FD0(Model **dst, s32 arg1, u8 *name, s32 arg3);
 extern void func_80142700(Actor_80183240 *actor, s32 arg1);
 extern u8 D_80297C18[];
 extern f32 D_80108DB8;
-extern Vec4f D_801ED3D0;
+extern Quat D_801ED3D0;
 extern u8  D_80109100[];
 extern u8  D_80109234[];
 extern u8  D_80109278[];
@@ -719,7 +712,7 @@ extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
 extern void  func_80197794(Unk300 *arg0, s32 arg1, s32 arg2);
 extern void  func_801976F0(u8 **pp);
-extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Vec4f *arg4, s32 arg5);
+extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern void  func_801627AC(Actor_80182F0C *actor);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);

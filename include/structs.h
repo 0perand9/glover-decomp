@@ -48,4 +48,19 @@ typedef struct Vec3f {
     /* 0x8 */ f32 z;
 } Vec3f; /* 0xC */
 
+/* A quaternion, (x, y, z) the vector part and w the scalar part: what
+ * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
+ * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
+ * an axis-angle through it (axis in x/y/z, angle in w). Every actor record
+ * has two, at +0x9C and +0xAC.
+ * CHOICE of name: nine files called it Quat and five Vec4f; Quat is the maths
+ * file's. Four of the nine named the members unk00..unk0C; x/y/z/w are the
+ * maths file's, whose code is the only code that tells them apart. */
+typedef struct Quat {
+    /* 0x0 */ f32 x;
+    /* 0x4 */ f32 y;
+    /* 0x8 */ f32 z;
+    /* 0xC */ f32 w;
+} Quat; /* 0x10 */
+
 #endif /* STRUCTS_H */

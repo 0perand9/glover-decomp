@@ -34,13 +34,6 @@
  * may emit an .align 3 into it -- symbol_addrs.txt types the two 8-byte
  * constants as f32 pairs to keep spimdisasm from doing so. */
 
-typedef struct Vec4f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ f32 w;
-} Vec4f;
-
 typedef struct Gfx {
     /* 0x00 */ u32 w0;
     /* 0x04 */ u32 w1;
@@ -147,7 +140,7 @@ typedef struct Stats {
     /* 0x14 */ f32   unk14;
     /* 0x18 */ union { s32 i; f32 f; } unk18;
     /* 0x1C */ u8    pad1C[0x4];
-    /* 0x20 */ Vec4f unk20;
+    /* 0x20 */ Quat unk20;
 } Stats;
 
 typedef struct Morph {
@@ -183,7 +176,7 @@ typedef struct Actor {
     /* 0x38 */ f32   unk38;
     /* 0x3C */ f32   unk3C;
     /* 0x40 */ u8    pad40[0x5C];
-    /* 0x9C */ Vec4f unk9C;
+    /* 0x9C */ Quat unk9C;
     /* 0xAC */ u8    padAC[0x10];
     /* 0xBC */ f32   unkBC;
     /* 0xC0 */ f32   unkC0;
@@ -294,7 +287,7 @@ typedef struct Fog {
 
 extern Chunk  *D_80269F68;
 extern Node   *D_8026A140;
-extern Vec4f   D_801ED3D0;
+extern Quat   D_801ED3D0;
 extern f32     D_80105FBC;
 extern f32     D_80106098;
 extern s16     D_801EC7DA;
@@ -386,7 +379,7 @@ extern void func_80133BD0(Actor *a);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_80149834(f32 *m);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
-extern void func_801484F0(Vec4f *q, f32 *m);
+extern void func_801484F0(Quat *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
 /* Variadic, as every other TU declares it: func_80142A10 calls it with two
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
@@ -395,7 +388,7 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
 extern void func_8015C840(Actor *actor);
 extern void func_80133900(Actor *a);
-extern void func_80147704(Key *a, Key *b, f32 t, Vec4f *out);
+extern void func_80147704(Key *a, Key *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void func_80148654(f32 *m, u8 *name);
 extern int  abs(int x);
@@ -944,7 +937,7 @@ void func_801437E4(Actor *a) {
     f32 m0[16];
     f32 m1[16];
     f32 m2[16];
-    Vec4f q;
+    Quat q;
     f32 val;
     Stats *p;
     s32 t;
@@ -1193,7 +1186,7 @@ s32 func_80145258(Actor *a) {
  * composed into the matrix func_80148654 publishes. A track with fewer than
  * two keys just uses its first key. */
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
-    Vec4f q;
+    Quat q;
     f32 m0[16];
     f32 m1[16];
     f32 m2[16];
@@ -1262,7 +1255,7 @@ void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
         func_80147704(&o->rot[i1], &o->rot[i0], frac, &q);
         func_801484F0(&q, m0);
     } else {
-        func_801484F0((Vec4f *)o->rot, m0);
+        func_801484F0((Quat *)o->rot, m0);
     }
 
     func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));

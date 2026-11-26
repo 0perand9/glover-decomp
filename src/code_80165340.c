@@ -28,7 +28,6 @@ typedef struct Sub {
  * ODDITY: several of these declarations disagree with other matched files'
  * (names, member types, and in three cases an object's base); see the last
  * entry of that list. */
-typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
 
 typedef struct Mode {
     /* 0x00 */ u8  unk00[2];
@@ -2531,7 +2530,7 @@ void func_8016A058(void) {
                 }
             }
         }
-        D_801ED3E0.unk0C = D_802902D8.unk07C;
+        D_801ED3E0.w = D_802902D8.unk07C;
         func_80148C3C(&q48, &D_801ED3E0);
         func_801488C0(&D_802902D8.unk09C, &q48, &D_802902D8.unk09C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
@@ -2811,12 +2810,12 @@ void func_8016A058(void) {
                 sp38.z = 0.0f;
                 func_8015C350(&spD8, &sp38.x);
             } else {
-                q48.unk00 = 1.0f;
-                q48.unk08 = q48.unk04 = 0.0f;
+                q48.x = 1.0f;
+                q48.z = q48.y = 0.0f;
                 if (sp28.y > 0.0f) {
-                    q48.unk0C = (-1.5707964f);
+                    q48.w = (-1.5707964f);
                 } else {
-                    q48.unk0C = 1.5707964f;
+                    q48.w = 1.5707964f;
                 }
                 func_80148C3C(&spD8, &q48);
             }
@@ -2834,7 +2833,7 @@ void func_8016A058(void) {
                     pq->unk18 = svb;
                 }
             }
-            D_801ED3E0.unk0C = D_802902D8.unk07C;
+            D_801ED3E0.w = D_802902D8.unk07C;
             func_80148C3C(&spD8, &D_801ED3E0);
         }
         func_80147B10(&D_802902D8.unk09C, &spD8, 0.15f, &D_802902D8.unk09C);

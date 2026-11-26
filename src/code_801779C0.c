@@ -50,10 +50,6 @@ typedef struct SfxSlot {
     /* 0x18 */ f32   unk18;
 } SfxSlot; /* 0x1C */
 
-typedef struct Quat {
-    f32 unk00, unk04, unk08, unk0C;
-} Quat;
-
 /* The object a sound can be attached to, as far as this file reads it: a
  * position at +0xB4 and an orientation at +0x11C. */
 typedef struct Obj {

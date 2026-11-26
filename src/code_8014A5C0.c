@@ -357,12 +357,6 @@ typedef struct Rgb {
  * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
  * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
  * the quaternion at unk9C it writes. */
-typedef struct Vec4f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ f32 w;
-} Vec4f;
 
 typedef struct Actor {
     /* 0x00 */ u8    pad00[0x3C];
@@ -370,7 +364,7 @@ typedef struct Actor {
     /* 0x40 */ u8    pad40[0x38];
     /* 0x78 */ f32   unk78[3];
     /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Vec4f unk9C;
+    /* 0x9C */ Quat unk9C;
     /* 0xAC */ u8    padAC[0x34];
 } Actor; /* 0xE0 */
 
@@ -488,7 +482,7 @@ extern f32  sqrtf(f32 arg0);
 extern f32  func_80148EBC(f32 *arg0, f32 *arg1);
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_801437E4(Actor *a);
-extern void func_8015C350(Vec4f *arg0, f32 *arg1);
+extern void func_8015C350(Quat *arg0, f32 *arg1);
 
 /* func_8014D66C's globals. None of these is referenced anywhere else in this
  * file. */

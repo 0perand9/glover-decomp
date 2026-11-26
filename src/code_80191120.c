@@ -44,13 +44,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Quat {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ f32 w;
-} Quat;
-
 /* A base point and a per-axis random range, copied out of Unk300 as one
  * 24-byte struct assignment (func_80193C2C's four-then-two lw/sw block move). */
 typedef struct Spread {

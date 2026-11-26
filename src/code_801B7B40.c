@@ -46,8 +46,6 @@
 #include "variables.h"
 
 
-typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
-
 /* src/code_8011C7F0.c's handle/volume record, with the member func_801B889C
  * writes at +0x10 named. */
 typedef struct SfxSlot {

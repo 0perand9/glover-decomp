@@ -216,10 +216,6 @@ typedef struct Vec4 {
     /* 0x0C */ f32 w;
 } Vec4;
 
-/* 16 bytes, handed to func_80148C3C and func_801488C0 as an opaque unit. */
-typedef struct Quat {
-    /* 0x00 */ u8 unk00[0x10];
-} Quat;
 
 typedef struct Rec {
     /* 0x000 */ u8 unk000[0xE4];

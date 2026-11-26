@@ -129,8 +129,6 @@ typedef struct GfxA {
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
-typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
-
 typedef struct Actor {
     /* 0x00 */ u8    pad00[0x26];
     /* 0x26 */ s16   unk26;
@@ -141,7 +139,7 @@ typedef struct Actor {
     /* 0x40 */ u8    pad40[0x38];
     /* 0x78 */ f32   unk78[3];
     /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Vec4f unk9C;
+    /* 0x9C */ Quat unk9C;
     /* 0xAC */ u8    padAC[0x10];
     /* 0xBC */ f32   unkBC;
     /* 0xC0 */ f32   unkC0;
@@ -459,7 +457,7 @@ void func_8011D88C(s32 arg0);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
 void func_80142928(Actor *o, char *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_8015C350(Vec4f *arg0, f32 *arg1);
+void func_8015C350(Quat *arg0, f32 *arg1);
 void func_8014AA20(ObjC *node);
 s32  func_80139CA0(char *name);
 void func_80162694(void *arg0);

@@ -61,16 +61,6 @@
  */
 
 
-/* A quaternion, (x, y, z) the vector part and w the scalar part -- the
- * spelling src/code_80155B90.c already uses for func_80148C3C /
- * func_801488C0. func_80148C3C also reads an axis-angle through it (axis
- * in x/y/z, angle in w). */
-typedef struct {
-    /* 0x0 */ f32 x;
-    /* 0x4 */ f32 y;
-    /* 0x8 */ f32 z;
-    /* 0xC */ f32 w;
-} Quat;
 
 /* An axis-aligned box: min corner plus extents. func_80148F10 / FA8 / 9044
  * read pos at 0x0..0x8 and size at 0xC..0x14. */
