@@ -788,12 +788,15 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *    4. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *    5. Pointer temporaries to a Vec3 member: `vl` (case 35), the block-local
- *       `Vec3 *vp` / `vq` (cases 34, 44) and the VSUB42 macro wrapping one
- *       (case 42).  Each site has the ROM evidence that the access went
- *       through a pointer whose value cse knew, and direct members are
- *       measured not to match; what the original wrote to get a pointer there
- *       (an inline or a macro taking `Vec3 *`) the ROM does not say.
+ *    5. Pointer temporaries to a Vec3 member, four sites: the block-local
+ *       `Vec3 *vp` / `vq` in cases 34, 35 and 44, and the VSUB42 macro wrapping
+ *       one in case 42.  At each the ROM reads `.x` through a register and
+ *       `.y`/`.z` absolutely (or hoists them as values), which is an access
+ *       through a pointer whose value cse knew; direct members were measured
+ *       at all four and none matches.  So a pointer is the ROM's.  What is
+ *       ours is its spelling: the original may have had an inline or a macro
+ *       taking `Vec3 *` (the same shape recurs), or thirteen written-out
+ *       blocks where VSUB42 stands; the ROM cannot say.
  *    6. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
  *    7. This file's declarations and the other matched files' disagree in
@@ -830,7 +833,6 @@ void func_8016A058(void) {
     f32 k_31;
     f32 kd_31;
     f64 dk;
-    Vec3 *vl;
     s32 prev;
     s32 chg;
     Quat q48;
@@ -2142,19 +2144,19 @@ void func_8016A058(void) {
                      * literal (0.1f) and broke the pool order from 0x801080A0 on. */
                     if (func_8014944C(D_802902D8.unk07C, D_802902D8.unk084.y) < 0.1) {
                         dk = (D_802902D8.unk074 + 1.5) / D_802902D8.unk074;
-                        /* ODDITY: pointer local.  The scale goes through a pointer;
-                         * plain members cannot give the ROM's 0($s0) / absolute /
-                         * absolute here.  .z already has an address pseudo from the
+                        /* ODDITY: pointer temporary.  The scale goes through a
+                         * pointer; plain members cannot give the ROM's 0($s0) /
+                         * absolute / absolute here (measured: the function
+                         * changes length).  .z already has an address pseudo from the
                          * sqrtf test, and when cse1 rescans from the label after that
                          * test a plain `.x` access ahead of it turns `.z` into 8($s0)
                          * (measured; z-first orders keep it absolute but emit z first).
-                         * Through vl no member address pseudo is created, so y and z
-                         * fold to constants.  Assigning vl before the test and using it
-                         * there too is byte-identical. */
-                        vl = &D_802902D8.unk058;
-                        vl->x = (f32)(vl->x * dk);
-                        vl->y = (f32)(vl->y * dk);
-                        vl->z = (f32)(vl->z * dk);
+                         * Through the pointer no member address pseudo is created, so y and z
+                         * fold to constants. */
+                        { Vec3 *vp = &D_802902D8.unk058;
+                          vp->x = (f32)(vp->x * dk);
+                          vp->y = (f32)(vp->y * dk);
+                          vp->z = (f32)(vp->z * dk); }
                     }
                 }
             } else {
@@ -2273,7 +2275,8 @@ void func_8016A058(void) {
                     u = (f32)j / D_801EEC00;
                     func_80149398(&sp28, &D_8029F398[i], u,
                                   &D_8029F398[i + 1], 1.0f - u);
-                    /* ODDITY: pointer temporary, as in case 34.  ROM 0x8016F29C..2C0
+                    /* ODDITY: pointer temporary, as in case 34 (the else arm
+                     * below matches with plain members).  ROM 0x8016F29C..2C0
                      * reads all three player coords ABSOLUTELY inside this loop.  A
                      * pointer temporary does that in a loop WITH a call: cse1 folds
                      * vp->y/vp->z to constant addresses, and loop.c's single-use
@@ -2290,10 +2293,9 @@ void func_8016A058(void) {
                 /* ROM 0x8016F308 walks the element address in $s3 (+0xC).  The
                  * element through its address, as above; indexed in place the
                  * function changes length (measured). */
-                { Vec3 *vp = &D_802902D8.unk034;
-                  sp28.x = (&D_8029F398[i])->x + vp->x;
-                  sp28.y = (&D_8029F398[i])->y + vp->y;
-                  sp28.z = (&D_8029F398[i])->z + vp->z; }
+                sp28.x = (&D_8029F398[i])->x + D_802902D8.unk034.x;
+                sp28.y = (&D_8029F398[i])->y + D_802902D8.unk034.y;
+                sp28.z = (&D_8029F398[i])->z + D_802902D8.unk034.z;
                 func_80177888(&sp28);
             }
         }
