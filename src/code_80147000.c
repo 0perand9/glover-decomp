@@ -163,7 +163,7 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern s32 func_80139CA0(char *arg0);
 extern void func_8014A5C0(ObjB *arg0);
-extern __inline void func_8014AB20(ObjB *node);
+extern void func_8014AB20(ObjB *node);
 
 /* Data this object reads and writes. All four are defined by splat in the
  * still-asm data/bss blobs (asm/data/main_data.data.s,

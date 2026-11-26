@@ -241,9 +241,10 @@ def apply(name, proto=None, keep=(), why=""):
     if not defs and not frozen_def and not proto:
         raise SystemExit("%s: not defined in C; give --proto" % name)
     src, d = defs[0] if defs else (frozen_def if frozen_def else (None, None))
-    if d and re.search(r"\b(static|__inline)\b", d[2]):
-        raise SystemExit("%s: static or inline definition, not a shared prototype" % name)
-    canon = normalise(proto if proto else d[2])
+    if d and re.search(r"\bstatic\b", d[2]):
+        raise SystemExit("%s: static definition, not a shared prototype" % name)
+    # a non-static __inline function has an out-of-line copy other files call
+    canon = normalise(proto if proto else re.sub(r"\b__inline\s+", "", d[2]))
     section = src or "not defined in C"
     touched = []
     desc = []
@@ -524,7 +525,7 @@ def cmd_align(name):
     if len(defs) != 1:
         raise SystemExit("%s: %d definitions" % (name, len(defs)))
     src, d = defs[0]
-    canon = normalise(d[2])
+    canon = normalise(re.sub(r"\b__inline\s+", "", d[2]))
 
     def run(skip):
         desc, touched, manual = [], [], []

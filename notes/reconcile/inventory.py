@@ -113,6 +113,8 @@ class Rec(T):
 
 
 def with_alias(t, alias):
+    if isinstance(t, Rec):      # one object per definition: uses are recorded on it
+        return t
     c = object.__new__(type(t))
     c.__dict__.update(t.__dict__)
     c.alias = alias
@@ -299,6 +301,7 @@ class TU:
         self.untyped = 0
         self.typed = 0
         self.pragmas = []
+        self.refs = []            # (Rec, member, file, line, column) of every member access
 
     # ---- constant expressions
     def const(self, n):
@@ -645,6 +648,9 @@ class TU:
                 if fname == n.field.name:
                     rec.used.add(fname)
                     self.typed += 1
+                    c = n.field.coord
+                    if c is not None:
+                        self.refs.append((rec, fname, c.file, c.line, c.column))
                     return ft
             self.untyped += 1
             return None

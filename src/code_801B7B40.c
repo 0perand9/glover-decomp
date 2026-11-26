@@ -540,23 +540,19 @@ Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 
 f32 sqrtf(f32);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
-__inline void func_8014AAB8(ObjB *node);
-__inline void func_8014AB20(ObjB *node);
-/* PROTOTYPE EXCEPTION (notes/reconcile/EXCEPTIONS.md). func_80189E78 is defined
- * `void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, u16 arg7, f32 arg8, f32 arg9)` in src/code_80188F90.c.
- * Measured: with that prototype in scope func_801B889C no longer matches
- * (same length, different words). */
+void func_8014AAB8(ObjB *node);
+void func_8014AB20(ObjB *node);
 void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
-__inline void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3 *pos, s16 arg4);
-__inline void func_80178704(SfxSlot *slot);
+void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3 *pos, s16 arg4);
+void func_80178704(SfxSlot *slot);
 void func_80178760(SfxSlot *slot);
 void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
 void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
-__inline void func_80160728(Actor *a, f32 arg1);
+void func_80160728(Actor *a, f32 arg1);
 void func_80167604(s32 arg0);
 void func_80174058(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
@@ -911,9 +907,10 @@ static __inline s32 clamp(s16 x) {
  *    spelled out in the macro argument: the ROM takes the square root four
  *    times, once per expansion, and pools 10.0 and 5.0 twice;
  *  - the flash is one chained assignment, blue innermost;
- *  - func_80189E78's eighth parameter is signed here. unk28 goes to it through
- *    an lh; with the u16 of its definition in src/code_80188F90.c that load is
- *    an lhu. */
+ *  - func_80189E78's eighth parameter is signed. unk28 goes to it through an
+ *    lh; with a u16 parameter that load is an lhu. The definition in
+ *    src/code_80188F90.c used to say u16 and now says s16: its own code only
+ *    stores the value into a 16-bit member and is the same either way. */
 void func_801B889C(NodeO *n) {
     Vec3 a;
     Vec3 b;

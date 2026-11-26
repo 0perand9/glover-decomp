@@ -196,7 +196,7 @@ extern s16   D_8028D80E;
  * src/code_8014A5C0.c. */
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
-__inline void func_8014AAB8(ObjB *node);
+void func_8014AAB8(ObjB *node);
 void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
@@ -667,7 +667,7 @@ extern char  *D_801EAB84[];
 void   func_8012AD30(s32 arg0);
 /* as src/code_8014A5C0.c */
 NodeM *func_801AA5BC(s32 arg0);
-__inline void func_801A8E54(NodeM *node);
+void func_801A8E54(NodeM *node);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
 extern s32  D_801E747C;
 extern s32  D_80201004;   /* s32 in src/code_80145680.c */

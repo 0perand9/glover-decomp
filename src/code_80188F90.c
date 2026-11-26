@@ -550,8 +550,15 @@ void func_80189C9C(void) {
  * 118/118, byte-exact. Only caller: src/code_801A8E30.c.
  *
  * ROM map (vram):
- *   80189E78..80189EF4  prologue (arg4/arg5 lbu, arg6/arg7 lhu -- hence u8/u16
- *                       in the definition), func_80149398(&mid, pos, 0.5f,
+ *   80189E78..80189EF4  prologue (arg4/arg5 lbu, arg6/arg7 lhu -- hence u8
+ *                       and a 16-bit type in the definition; arg7's lhu does
+ *                       NOT make it unsigned: it is only ever stored to the
+ *                       16-bit unk1E, and with `s16 arg7` cc1 emits the same
+ *                       lhu. Its sign is decided by the caller
+ *                       func_801B889C in src/code_801B7B40.c, which loads
+ *                       the argument with lh, so s16. arg6 is stored to
+ *                       unk1C the same way and nothing decides its sign;
+ *                       u16 is kept), func_80149398(&mid, pos, 0.5f,
  *                       dir, 0.5f); the two 0.5f are one pool entry
  *                       (D_80109540) -- identical f32 literals in one function
  *                       share a constant-pool slot.
@@ -613,7 +620,7 @@ void func_80189C9C(void) {
  * unk1C is written LAST (8018A00C): func_80189C9C treats a non-zero unk1C
  * as "slot live", so this sh is the publish store; moving it changes the
  * store order the ROM pins (all ten stores conflict through one symbol). */
-void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, u16 arg7, f32 arg8, f32 arg9) {
+void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9) {
     Vec3 mid;
     Req *tbl;
     s32 i;
