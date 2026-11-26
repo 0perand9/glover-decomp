@@ -137,4 +137,14 @@ extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 extern s32 D_80290428;
 
+/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
+ * words and func_8012801C needs the aggregate for its own neighbour. Spelling
+ * this store as an array element costs func_8011FB8C 14 words (104/118):
+ * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
+ * true_dependence exemption and lets sched1 pull the store above the two `lh`
+ * loads. Different symbols at different addresses, so this is not a
+ * contradiction -- the same per-TU divergence the file already records for
+ * D_801FA9A8. (code_8011C7F0.c) */
+extern s32 D_80299398;
+
 #endif /* VARIABLES_H */

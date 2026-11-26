@@ -513,16 +513,6 @@ extern void *D_8028FAC8;
 extern f32   D_8028FB24;
 extern Vec3f D_8029030C;   /* three floats, as src/code_80139D70.c has it */
 
-/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
- * words and func_8012801C needs the aggregate for its own neighbour. Spelling
- * this store as an array element costs func_8011FB8C 14 words (104/118):
- * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
- * true_dependence exemption and lets sched1 pull the store above the two `lh`
- * loads. Different symbols at different addresses, so this is not a
- * contradiction -- the same per-TU divergence the file already records for
- * D_801FA9A8. */
-extern s32 D_80299398;
-
 f32  sinf(f32 x);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The

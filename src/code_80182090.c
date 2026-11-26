@@ -678,7 +678,6 @@ extern u8     D_80290430[];
  * hence the (u8) cast; the "== 0x29" test needs the sign-extended lb, hence no cast (ROM 0x80187060: lb).
  */
 extern s8     D_801E7530[];
-extern s32    D_80299398;
 extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];

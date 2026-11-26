@@ -497,7 +497,6 @@ extern s32   D_8029018C;
 extern s32   D_80290190;
 extern s32   D_80290194;
 extern s32   D_8029019C[];
-extern s32   D_80299398;
 extern Boss *D_802997BC[];
 extern s8    D_8029F5C8;
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
