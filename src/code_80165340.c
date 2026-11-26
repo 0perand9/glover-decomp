@@ -618,7 +618,6 @@ extern s32      D_801EFD00;
 extern s32      D_801F0198;
 extern s16      D_801F1A98[];
 extern Pad190   D_801FAA90[];
-extern s32      D_802004E0;
 extern u8       D_80202218;
 extern f32      D_8028F95C;
 extern f32      D_8028FBC4;

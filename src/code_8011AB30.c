@@ -299,7 +299,6 @@ extern Pad190 D_801FAA90[];
 extern Cut   *D_801F9628;
 extern u8    *D_801F0118[];
 extern u32    D_8028F908[];
-extern s32    D_802004E0;
 extern s32    D_801F7D70;
 extern s32    D_801F7D74;
 extern s32    D_801F7D84;

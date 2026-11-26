@@ -223,7 +223,6 @@ extern Node D_8026A148;
 extern void func_8017D7B8(Actor *arg0);
 extern Ent   D_8026A058;
 extern Actor D_802904D4;
-extern s32   D_802004E0;
 extern const f32 D_80107160;
 extern const f64 D_80107164;
 extern const f32 D_8010716C;

@@ -115,7 +115,6 @@ typedef struct Cue {
 
 extern Cue  *D_801EF490;
 extern Cue   D_801EF494[];
-extern s32   D_802004E0;
 
 
 s32  func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);

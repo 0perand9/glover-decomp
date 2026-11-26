@@ -261,7 +261,6 @@ extern Unk300 D_802996E8[];
  * should turn this back into a plain 1.0f literal and check the run's size
  * does not change. Same convention as src/code_80139D70.c and five others. */
 extern f32 D_8010A8A0;
-extern s32 D_802004E0;
 
 /* Declared as an ARRAY (not a plain `s8`) on purpose.  It is the switch
  * selector func_801A6170 loads right AFTER its `o->unk26C = 1;` store.  gcc

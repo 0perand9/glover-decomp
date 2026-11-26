@@ -21,4 +21,6 @@
 #include "common.h"
 #include "structs.h"
 
+extern s32 D_802004E0;
+
 #endif /* VARIABLES_H */

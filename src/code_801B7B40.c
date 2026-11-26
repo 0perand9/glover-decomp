@@ -232,7 +232,6 @@ extern s32 D_801EC7F0;
 /* The point func_801B9974 measures from. `void *` in src/code_8011C7F0.c and
  * `u8 *` in src/code_8019A990.c; here it goes straight to a Vec3f distance. */
 extern Vec3f *D_8028FAC8;
-extern s32 D_802004E0;
 
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;

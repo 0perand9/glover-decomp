@@ -361,7 +361,6 @@ extern Actor *D_80269F40[];
 extern s32    D_801E58A4;
 extern s32    D_801E58B0;
 extern s32    D_801E58B4;
-extern s32    D_802004E0;
 extern Sub    D_801E7530[];
 extern u8     D_801EC7A7;
 extern s32    D_801E58A8;

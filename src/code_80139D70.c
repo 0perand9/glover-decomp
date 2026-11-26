@@ -152,7 +152,6 @@ extern s32   D_80289398;
 extern s32  *D_8028DA38;
 extern s32   D_801EC7CC;
 extern s32   D_80105CCC;
-extern s32   D_802004E0;
 extern f32   D_80105CD8;
 extern f32   D_80105CDC;
 extern f64   D_80105CE0;
