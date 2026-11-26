@@ -65,15 +65,118 @@
  * RODATA: run 2, ROM 0x10A0..0x1220, deliberately NOT claimed.
  */
 
+typedef struct Tile Tile;
+typedef struct Actor Actor;
+
+/* Sprite and ObjB are the layouts src/code_8014A5C0.c recovered and
+ * src/code_80147000.c and src/code_8011C7F0.c copy; only the members this
+ * object reaches are named. */
+typedef struct Sprite {
+    /* 0x00 */ u8    pad00[0x34];
+    /* 0x34 */ Tile *unk34;
+    /* 0x38 */ u8    pad38[0xC];
+} Sprite; /* 0x44 */
+
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ struct ObjB *prev;
+    /* 0x08 */ void  *unk08;
+    /* 0x0C */ f32    unk0C;
+    /* 0x10 */ f32    unk10;
+    /* 0x14 */ s16    unk14;
+    /* 0x16 */ s16    unk16;
+    /* 0x18 */ s32    unk18;
+    /* 0x1C */ s32    unk1C;
+    /* 0x20 */ u8     unk20;
+    /* 0x21 */ u8     unk21;
+    /* 0x22 */ u8     unk22;
+    /* 0x23 */ u8     unk23;
+    /* 0x24 */ Tile  *unk24;
+    /* 0x28 */ Sprite unk28;
+    /* 0x6C */ s32    unk6C;
+    /* 0x70 */ void  *unk70;
+} ObjB; /* 0x74 */
+
+/* The current/target halfword pair src/code_8011C7F0.c recovered. */
+typedef struct Fade {
+    /* 0x00 */ s16 cur;
+    /* 0x02 */ s16 target;
+} Fade;
+
+/* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
+extern ObjB   D_801F6440[];
+extern Fade   D_801E753C;
+extern s32    D_801E64C8;
+extern s32    D_801E64CC;
+extern u32    D_801E64B8;
+extern u32    D_801E64BC;
+extern s32    D_801EC860;
+extern Actor *D_80269F40[];
+extern s32    D_801E58A4;
+extern s32    D_801E58B0;
+extern s32    D_801E58B4;
+extern s32    D_802004E0;
+extern u8     D_80092030[];
+extern u8     D_800B7830[];
+/* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
+ * names them, so the records they sit in are not recoverable from the ROM.
+ * Left as the eight bytes the instruction stream addresses: a u8[4] at each
+ * address compiles to the same 53 words, so the codegen does not say more. */
+extern u8     D_801F6330;
+extern u8     D_801F6331;
+extern u8     D_801F6332;
+extern u8     D_801F6333;
+extern u8     D_801F63A8;
+extern u8     D_801F63A9;
+extern u8     D_801F63AA;
+extern u8     D_801F63AB;
+
+int  abs(int x);
+void func_8011FF08(ObjB *node);
+void func_801625F0(Actor *arg0, s32 arg1);
+void func_80141720(void *p);
+void func_8012A738(u8 r, u8 g, u8 b);
+void func_80122F9C(void);
+void func_8012C2B0(u8 *dst, u8 c, s32 n);
+s32  func_80147000(u32 n);
+void func_8010E558(void);
+void func_8010FB80(s32 arg0);
 
 void func_8010E0D0(void) {
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E0D8.s")
+/* Leaves the fade screen once D_801E64C8 is set: black background, both fades
+ * to 300, both framebuffers cleared, then on to state 0xF. The single result
+ * variable is the ROM's layout -- with `return 1;` / `return 0;` in the arms
+ * cc1 emits the short else arm first. Two statements for the Fade pair, in
+ * this order: a chained assignment stores .target first. */
+s32 func_8010E0D8(void) {
+    s32 ret;
+
+    if (D_801E64C8 != 0) {
+        func_8012A738(0, 0, 0);
+        D_801E753C.cur = 300;
+        D_801E753C.target = 300;
+        func_80122F9C();
+        func_8012C2B0(D_80092030, 0, 0x25800);
+        func_8012C2B0(D_800B7830, 0, 0x25800);
+        func_8010FB80(0xF);
+        ret = 1;
+    } else {
+        func_8010E558();
+        ret = 0;
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E174.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E2B4.s")
+/* Drops both fade sprites' tiles. */
+void func_8010E2B4(void) {
+    func_8011FF08(&D_801F6440[0]);
+    func_8011FF08(&D_801F6440[1]);
+    D_801E64CC = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E2F4.s")
 
@@ -88,7 +191,30 @@ void func_8010E558(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E86C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010EB14.s")
+/* Pulses the two highlight colours: D_801E64B8 is the alpha, chasing the
+ * random target D_801E64BC by -6 / +5 a tick; a new target is drawn once it
+ * is within 6. Both are unsigned (sltu), and each test re-reads the alpha the
+ * previous one may have stored. */
+s32 func_8010EB14(void) {
+    D_801F6330 = 0;
+    D_801F6331 = 0xFF;
+    D_801F6332 = 0;
+    D_801F6333 = D_801E64B8;
+    D_801F63A8 = 0;
+    D_801F63A9 = 0xFF;
+    D_801F63AA = 0xE6;
+    D_801F63AB = ~D_801E64B8;
+    if (D_801E64BC < D_801E64B8) {
+        D_801E64B8 -= 6;
+    }
+    if (D_801E64B8 < D_801E64BC) {
+        D_801E64B8 += 5;
+    }
+    if (abs(D_801E64B8 - D_801E64BC) < 6) {
+        D_801E64BC = func_80147000(0xFF);
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010EBE8.s")
 
@@ -102,7 +228,16 @@ void func_8010E558(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F520.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F94C.s")
+/* Frees every foreground actor func_8010EEF8 created. */
+void func_8010F94C(void) {
+    s32 i;
+
+    for (i = 0; i < D_801EC860; i++) {
+        func_801625F0(D_80269F40[i], -1);
+        func_80141720(&D_80269F40[i]);
+    }
+    D_801EC860 = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F9C0.s")
 
@@ -110,7 +245,33 @@ void func_8010E558(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010FB80.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010FC10.s")
+/* Advances a sub-state counter; running off the end of the seven-entry
+ * handler table queues state 0xD and remembers the state being left. The load
+ * and the increment are two statements on one variable -- `v = *arg0 + 1`
+ * puts the load in $v0 and the sum in $a2 -- and the two exclusions are
+ * nested ifs, since `&&` folds them into one xori/sltu/and test. */
+s32 func_8010FC10(s32 *arg0) {
+    s32 v;
+    s32 prev;
+
+    v = *arg0;
+    v++;
+    if (v >= 7) {
+        prev = D_801E58A4;
+        D_801E58A4 = 0xD;
+        D_801E58B4 = prev;
+        v = 0;
+        if (D_802004E0 >= 0xB) {
+            if (prev != 0xA) {
+                if (prev != 6) {
+                    D_801E58B0 = 0x14;
+                }
+            }
+        }
+    }
+    *arg0 = v;
+    return v;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010FC84.s")
 
