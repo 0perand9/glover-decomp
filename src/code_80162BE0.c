@@ -25,7 +25,7 @@ typedef struct Camera {
     /* 0x130 */ s32   unk130;
     /* 0x134 */ Vec3f unk134;
     /* 0x140 */ Vec3f unk140;
-    /* 0x14C */ f32   unk14C;
+    /* 0x14C */ s32   unk14C;
     /* 0x150 */ f32   unk150;
     /* 0x154 */ f32   unk154;
     /* 0x158 */ f32   unk158;
@@ -50,7 +50,7 @@ typedef struct Camera {
     /* 0x1BC */ f32   unk1BC;
     /* 0x1C0 */ f32   unk1C0;
     /* 0x1C4 */ f32   unk1C4;
-    /* 0x1C8 */ f32   unk1C8;
+    /* 0x1C8 */ s16   unk1C8;
     /* 0x1CC */ s32   unk1CC;
 } Camera;
 
