@@ -44,6 +44,37 @@ What changed on the way in, relative to the wired `func_8016A058.c`:
   as a commented PLACEHOLDER so the invented `Gbl` links.  `hardcoded_syms.txt`,
   `glover.yaml` and the `Makefile` are unchanged.
 
+FOLLOW-UP, same day: the oddity list went from 20 entries to 6, every step a
+commit with `make verify` byte-for-byte.  What that established, in one
+place (the evidence is in the source, at the declarations):
+
+* `Tmr` and `Gbl` were one object: 0x5AC bytes at 0x8028FBD8.  func_801758D0
+  zeroes exactly that with func_8013FBC0, forming the address off
+  &D_80290140.  The placeholder `D_80290000` is gone from the source and from
+  `symbol_addrs.txt`.  The 100 bytes behind it are `s32 D_80290188[25]`.
+* The object at 0x8029F468 (0x8029F46C..0x8029F5CB shown, the first word
+  inferred) replaces `fp`, `Flg` and ten separate externs.
+* The object `src/code_8011AB30.c` bases at 0x8028FA00 starts at 0x8028F9C8
+  with an actor record at +4.  This file declares it so; that file is
+  untouched.
+* `Ent` is `Scene`, `Rig` is `Ctl`, a `Rec` opens with a `Scene`; Ctl opens
+  with four `Plane *` and carries eight 0x24-byte records at +0x58.
+* No goto, no raw-offset cast, no literal-holding or unused local is left.
+  Clamps are `MIN(MAX())`, range tests are two-sided comparisons.
+* The frame: 80 of the 104 untouched bytes are stack slots reload allocates
+  and abandons; 24 are unexplained and declared as `u8 sp68[0x18]`.
+
+Three tools came out of it and are reusable for any function:
+
+    sh notes/func_8016A058/objcheck.sh [-v]       this file's object against the ROM
+    python notes/func_8016A058/addrscan.py LO HI  which addresses the ROM forms from which
+    python notes/func_8016A058/bzscan.py          every func_8013FBC0 (zero n bytes) call
+
+`bzscan.py` is the cheapest object-extent oracle found so far: a struct
+cleared in one call gives its base and its sizeof.  `addrscan.py` is a linear
+scan and has false positives where a register is stale (a second
+`addiu $s0,$s0,k` on another branch); read the site before believing a line.
+
 THIS WORKSPACE IS NOW HISTORY.  `head_wip.c` / `sections.c` / `tail.c` /
 `types.h` / `wire.py` still produce the function as it was at 7731/7731, but
 they are not kept in step with `src/`, and `./w score`, `./w rom` and the
