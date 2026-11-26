@@ -53,18 +53,23 @@ typedef struct Spread {
 } Spread;
 
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
- * src/code_8019A990.c's.  UnkD0 is 0x50 bytes: func_80195CD4 below sets
+ * src/code_8019A990.c's.  They are the actor record's (include/structs.h
+ * declares the tags and says which hangs where), so each is defined under
+ * its tag and the two actors D_802902D8 and D_8029F978 reach the same types.
+ * UnkD0 is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
-typedef struct UnkD0 {
+typedef struct ActBeh {
     /* 0x00 */ u8  pad00[0x48];
     /* 0x48 */ f32 unk48;
     /* 0x4C */ u8  pad4C[0x4];
 } UnkD0;
 
-typedef struct UnkD4 {
+typedef struct ActStats {
     /* 0x00 */ u8  pad00[0x2];
     /* 0x02 */ s8  unk02;
-    /* 0x03 */ u8  pad03[0x5];
+    /* 0x03 */ u8  pad03;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ u8  pad06[0x2];
     /* 0x08 */ u8  unk08;
     /* 0x09 */ u8  pad09[0x27];
     /* 0x30 */ s16 unk30;
@@ -85,7 +90,7 @@ typedef struct UnkD8Elem {
     /* 0x20 */ u8  pad20[0x4];
 } UnkD8Elem;
 
-typedef struct UnkD8 {
+typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x5C];
     /* 0x05C */ UnkD8Elem arr[8];
     /* 0x17C */ u8 pad17C[0xC];
@@ -98,7 +103,7 @@ typedef struct UnkD8 {
  * +0x08 word is ever written (func_801963AC's 0x29 block, via the sw pair at
  * 0xDC/0xE0), and the 8-byte lead-in before it is forced by that store's
  * address, exactly as UnkC8/UnkD0/UnkD4/UnkD8 are typed by their own accessors. */
-typedef struct UnkDC {
+typedef struct ActAnim {
     /* 0x00 */ u8  pad00[0x8];
     /* 0x08 */ s32 unk08;
 } UnkDC;
@@ -126,7 +131,7 @@ typedef struct MeshNode {
     /* 0x3C */ u8   pad3C[0x4];
 } MeshNode;
 
-typedef struct UnkC8 {
+typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ MeshNode *unk0C;
 } UnkC8;
@@ -193,18 +198,18 @@ typedef struct Unk300 {
     /* 0x2B6 */ u8   pad2B6[0x4A];
 } Unk300;
 
-/* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
-typedef struct Unk802903AC {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-} Unk802903AC;
-
+/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
+ * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
+ * members this file reads are named; 0x802900C8 is +0x4F0. */
+typedef struct Unk5AC {
+    /* 0x000 */ u8     pad000[0x4F0];
+    /* 0x4F0 */ Actor *unk4F0;
+    /* 0x4F4 */ u8     pad4F4[0xB8];
+} Unk5AC;
 
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
-extern Unk300 *D_802900C8;
-extern Unk802903AC *D_802903AC;
+extern Unk5AC D_8028FBD8;
 extern UnkD0 D_801ED8F0[];
 
 /* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
@@ -219,7 +224,6 @@ extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
 extern Actor D_8029F978;
-extern Vec3f  D_8029F9AC;
 
 extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 
@@ -575,7 +579,7 @@ void func_80194754(Unk300 *o) {
         if (o->unk10C & 0x40) {
             d = func_80148DB0(&o->unk034, &D_802902D8.unk34);
         } else if (o->unk10C & 0x80) {
-            d = func_80148DB0(&o->unk034, &D_8029F9AC);
+            d = func_80148DB0(&o->unk034, &D_8029F978.unk34);
         }
         if (d < 15.0f) {
             o->unk058 = o->unk058 * 0.5;
@@ -684,13 +688,13 @@ void func_801963AC(void) {
 
 
 void func_801964B0(void) {
-    Unk300 *o = &D_802996E8[D_802900C8->unkD4->unk02];
+    Unk300 *o = &D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02];
 
     if (o->unk258 != 0) {
         func_801982F0(o);
         func_80197794(o, o->unk254, 0);
     }
-    if (D_802903AC->unk04 == 0x24 || D_802903AC->unk04 == 0x28) {
+    if (D_802902D8.unkD4->unk04 == 0x24 || D_802902D8.unkD4->unk04 == 0x28) {
         func_801764A8();
     } else {
         func_80173F6C(1);
