@@ -115,7 +115,6 @@ extern s32  func_80133E60(void);
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern void func_8011EAB8(void);
 extern s32  func_8013990C(s32 arg0);
-extern void func_80155AE4(u8 *name);
 extern void func_80180A80(void);
 extern void func_80123514(void);
 extern void func_80120D18(void);
