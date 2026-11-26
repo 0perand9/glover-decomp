@@ -200,9 +200,54 @@ void func_801B4030(NodeJ *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4D90.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BBC4.s")
+/* Throws `count` "Footprint" particles up from (x, y, z), the i-th at
+ * i * arg3 / 2 -- along `dir`, or straight up when the caller passes none.
+ * What func_801A6844's last five arguments mean is that function's to say
+ * (src/code_801A6820.c, still assembly); arg6 is compared with D_80297BF0
+ * and handed on, arg7 goes through sign-extended.
+ *
+ * What the ROM decided:
+ *  - the string leads this function's pool (0x8010BBC4, ahead of the 2.0f at
+ *    0x8010BBD0): cc1 emits a string with the first function to use it, so
+ *    func_801B614C's "Footprint" is this one;
+ *  - `buf` is never used. The frame is 0xE8 and has 0x68 bytes nothing
+ *    touches between `vel` (sp+0x20) and `pos` (sp+0x98); an aggregate local
+ *    gets its slot when it is declared, used or not, in declaration order
+ *    (func_80145258 and func_801B9C44 are the precedents). Its size is
+ *    recoverable only as 0x61..0x68 and what it was is not. func_801B614C
+ *    has the same 0x68 bytes, behind its two vectors;
+ *  - `vel.x = vel.z = 0.0f`: the chain stores z first and from one register
+ *    (swc1 $f22 at 0x801B538C/90, the zero hoisted out of the loop). Three
+ *    statements give two `sw $zero` and no $f22, so the frame is 0xE0. */
+void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7) {
+    Vec3f vel;
+    u8 buf[0x68];
+    Vec3f pos;
+    Ptcl *p;
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B52BC.s")
+    pos.x = x;
+    pos.y = y;
+    pos.z = z;
+    for (i = 1; i <= count; i++) {
+        p = func_8013FCDC(0x90, 1, "Footprint");
+        p->unk0C = 0;
+        if (dir == NULL) {
+            vel.x = vel.z = 0.0f;
+            vel.y = 1.0f;
+            func_801A6844(p, &pos, &vel, (i * arg3) / 2.0f, 80.0f, arg6, 0x26, arg7);
+        } else {
+            func_801A6844(p, &pos, dir, (i * arg3) / 2.0f, 80.0f, arg6, 6, arg7);
+        }
+        p->unk30 = 0;
+        p->unk38 = 0.0f;
+        if (arg6 == D_80297BF0) {
+            p->unk2F = 0xC8;
+        }
+        p->unk8A = 10;
+        func_801A69F8(p);
+    }
+}
 
 /* The parameter is s32, not s16, and the ROM proves it: with an s16 parameter
  * cc1 has to sign-extend it (sll/sra), the sll takes the delay slot of the
