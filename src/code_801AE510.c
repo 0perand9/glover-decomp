@@ -341,7 +341,7 @@ void func_8015CB44(World *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);
 void func_80167604(s32 arg0);
 void func_80175388(u8 *arg0, f32 arg1);
-void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
 void func_801B362C(World *arg0, s32 arg1, s32 arg2, f32 arg3);

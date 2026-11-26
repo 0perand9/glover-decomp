@@ -676,7 +676,7 @@ void func_8017753C(void);
 void func_80177888(Vec3 *a);
 void func_80177910(void);
 void func_8017797C(void);
-void func_80178134(s32 a, Vec3 *b, s32 c, s32 d);
+s32 func_80178134(s16 arg0, Vec3 *b, s16 arg2, s16 arg3);
 void func_801785E0(void *a, s32 b, s32 c, Vec3 *d, s32 e);
 void func_80178704(SfxSlot *a);
 void func_8018DF4C(void);

@@ -284,7 +284,7 @@ extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 extern void  func_80167604(s32 arg0);
 extern void  func_8018D39C(s32 arg0);
 extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
-extern void  func_80178134(s32 arg0, Vec3f *arg1, s32 arg2, s32 arg3);
+extern s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern s32   sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,

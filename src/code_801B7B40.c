@@ -560,7 +560,7 @@ void func_80195D50(Unk300 *o);
 void func_801B0DDC(void);
 f32 func_80148E48(Vec3 *a, Vec3 *b);
 void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
-void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
 void func_801B80A4(Tip *p);
 void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
 Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);

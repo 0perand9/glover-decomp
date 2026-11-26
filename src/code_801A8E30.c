@@ -339,7 +339,7 @@ void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
 f32 func_80148EBC(Vec3 *a, Vec3 *b);
 void func_80176AFC(void);
-void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
 void func_801B7344(Vec3 *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3 *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
