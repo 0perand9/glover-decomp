@@ -126,7 +126,6 @@ extern void func_80132DA8(void);
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern void func_80145D88(void);
-extern void func_8011E51C(void);
 extern void func_8011EAB8(void);
 extern s32  func_8013990C(s32 arg0);
 extern void func_80128DF8(s32 arg0, s32 arg1, s32 arg2);

@@ -35,6 +35,7 @@ void func_8011BCB8(void);
 /* src/code_8011C7F0.c */
 void func_8011C810(void);
 void func_8011CCF0(void);
+void func_8011E51C(void);
 
 /* src/code_8013FBC0.c */
 void func_8013FC38(u8 *base, u32 size);
