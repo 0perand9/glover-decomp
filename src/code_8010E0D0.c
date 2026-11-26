@@ -231,7 +231,7 @@ typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
  * unk10 the state to enter. */
 typedef struct MenuItem {
     /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
+    /* 0x04 */ u32 unk04;
     /* 0x08 */ s32 unk08;
     /* 0x0C */ s32 unk0C;
     /* 0x10 */ s32 unk10;
@@ -239,7 +239,7 @@ typedef struct MenuItem {
 
 typedef struct State {
     /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
-    /* 0x1C */ s32 cur;
+    /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */
@@ -379,6 +379,12 @@ extern s32    D_801E58B8;
 extern s32    D_801E5898;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
+/* The cursor's target scale and x offset, and the integer position it is
+ * easing towards (also written by func_80112F80 in the next object). */
+extern f32    D_801E5890;
+extern f32    D_801E6598;
+extern s32    D_801F63FC;
+extern s32    D_801F6400;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
@@ -445,6 +451,7 @@ void func_80177A14(u8 arg0);
 void func_80145680(u8 arg0);
 void func_80155AE4(char *name);
 void func_80125040(void);
+void func_801793DC(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8010F9C0(s32 *arg0);
 void func_8010E558(void);
 s32  func_8010FC10(s32 *arg0);
@@ -1053,4 +1060,108 @@ void func_8010FC84(void) {
     func_8010E6AC();
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_801100B8.s")
+/* The menu handler: eases the cursor sprite a third of the way to the current
+ * item each tick, steps its scale towards D_801E5890 by 120, and then acts on
+ * the input code -- 0/1 move down/up over the kind-3 items, 2/3 step to the
+ * next/previous item if it is selectable, 4 select, 5 back.
+ *
+ * Read off the opcodes: the item's x goes through the unsigned int-to-float
+ * path (cvt.d.w, bgez, add 4294967296.0) and its y through cvt.s.w, and `cur`
+ * is compared with sltu, so unk04 and cur are u32. Each range test on the
+ * item kind is two nested ifs; `> 0 && < 4` folds to addiu -1 / sltiu 3. The
+ * jump table has seven slots, so input 6 has a case of its own. Case 3's
+ * wrap stores `count`, not count - 1, as the ROM does. */
+s32 func_801100B8(s32 *input, State *state) {
+    s32 n;
+
+    D_801F63FC = (f32)state->items[state->cur].unk04 + D_801E6598;
+    D_801F6400 = state->items[state->cur].unk08;
+    D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
+    D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)D_801F6400) / 3.0f;
+    if ((f32)D_801F9208.unk18 < D_801E5890) {
+        D_801F9208.unk18 += 120;
+        D_801F9208.unk1C += 120;
+    }
+    if ((f32)D_801F9208.unk18 > D_801E5890) {
+        D_801F9208.unk18 -= 120;
+        D_801F9208.unk1C -= 120;
+    }
+    if (D_801F9208.unk18 < 350) {
+        D_801E5890 = 1024.0f;
+    }
+    if (D_801F9208.unk18 > 909) {
+        D_801F9208.unk18 = 0x400;
+        D_801F9208.unk1C = 0x400;
+    }
+    switch (*input) {
+    case 0:
+        if (state->cur < D_801F613C - 1) {
+            func_801793DC(0xD4, 100, 0x80, 0x80);
+        }
+        state->cur++;
+        while (state->items[state->cur].unk00 == 3) {
+            state->cur++;
+        }
+        if (state->items[state->cur].unk00 == 4) {
+            state->cur--;
+        }
+        break;
+    case 1:
+        if (state->cur > D_801F6138) {
+            func_801793DC(0xD4, 100, 0x80, 0x80);
+        }
+        if (state->cur == 0) {
+            state->cur = 1;
+        }
+        state->cur--;
+        while (state->items[state->cur].unk00 == 3) {
+            state->cur--;
+        }
+        break;
+    case 2:
+        n = state->cur + 1;
+        if (state->items[n].unk00 > 0) {
+            if (state->items[n].unk00 < 4) {
+                state->cur = n;
+                if (state->items[n].unk00 == 4) {
+                    state->cur = 0;
+                }
+            }
+        }
+        return 1;
+    case 3:
+        if (state->cur == 0) {
+            n = state->count - 1;
+            if (state->items[n].unk00 > 0) {
+                if (state->items[n].unk00 < 4) {
+                    state->cur = state->count;
+                }
+            }
+        } else {
+            n = state->cur - 1;
+            if (state->items[n].unk00 > 0) {
+                if (state->items[n].unk00 < 4) {
+                    state->cur = n;
+                }
+            }
+        }
+        return 1;
+    case 4:
+        if (state->items[state->cur].unk10 != 0xD) {
+            D_801E58A4 = state->items[state->cur].unk10;
+            D_801E6608 = 0x1F;
+        }
+        func_801793DC(0xD8, 100, 0x80, 0x80);
+        D_801F9208.unk18 = 700;
+        D_801F9208.unk1C = 700;
+        D_801E5890 = 300.0f;
+        return 1;
+    case 5:
+        D_801E58A4 = 1;
+        func_801793DC(0xD9, 100, 0x80, 0x80);
+        return 1;
+    case 6:
+        break;
+    }
+    return 0;
+}
