@@ -3,6 +3,60 @@
 Pick up here in a new chat. Read this, then `MAP.md` (1200 lines, every finding
 in detail). `WORKSPACE.md` is the tooling guide.
 
+## LANDED 2026-11-26 -- `src/code_80165340.c` IS NOW THE SOURCE OF TRUTH
+
+`func_8016A058` is C in `src/code_80165340.c`; its pragma is gone and
+`make verify` is byte-for-byte from a clean split (coverage 25.22% -> 28.30%).
+
+It landed WITH KNOWN ODDITIES, under an owner ruling of 2026-11-26, verbatim:
+
+> for a function this large, its okay for now to have some oddities in my
+> opinion. i would say start an agent and start including that in the build
+> please
+
+Scope: this function, for now.  It is not a relaxation of the contract's
+rule 2 for anything else (the top-level `HANDOFF.md` records it under
+"Rulings on cases that came close to the line").  Every oddity is tagged
+`ODDITY:` at its site in the source and listed, with what would resolve it,
+under "KNOWN ODDITIES" in the function's header comment.  That list is the
+work queue; `grep -n ODDITY src/code_80165340.c` finds the sites.  An entry
+comes off the list when a follow-up commit resolves it with `make verify`
+still byte-for-byte.
+
+What changed on the way in, relative to the wired `func_8016A058.c`:
+
+* types and declarations are written out in the `.c` (no `types.h`); the
+  size-guard typedefs were dropped;
+* 150 unused externs are gone (144 at addresses inside the function's own
+  pool, `D_80107B90` and `D_80107F4C_` among them; `D_80147000_dummy`,
+  `D_8028FBDC`, `D_80290168`, `D_802901D0`, `D_802993A4`, `D_80299960`) and
+  one unused prototype
+  (`func_8016FBAC`); duplicate declarations collapsed;
+* the 39 unused `Lcase_N:` labels and the dead `break;` after case 4's goto
+  are gone; comments were rewritten to say what the ROM shows instead of how
+  the workspace got there (no code token changed in that pass: checked by
+  comparing the source with comments and whitespace stripped);
+* `Top` and `extern Top *D_802903B0` are gone from the file:
+  `func_80176C3C` reads `D_802902D8.unk0D8->unk178` and `Ctl.unk178` is a
+  `Sub *` (LINKING.md's reconciliation; still byte-exact);
+* `linker_scripts/symbol_addrs.txt`: the `D_80107B90` and `D_80107C5C` lines
+  are deleted (their owner is C now), and `D_80290000 = 0x80290000;` is added
+  as a commented PLACEHOLDER so the invented `Gbl` links.  `hardcoded_syms.txt`,
+  `glover.yaml` and the `Makefile` are unchanged.
+
+THIS WORKSPACE IS NOW HISTORY.  `head_wip.c` / `sections.c` / `tail.c` /
+`types.h` / `wire.py` still produce the function as it was at 7731/7731, but
+they are not kept in step with `src/`, and `./w score`, `./w rom` and the
+other tools read `asm/nonmatchings/code_80165340/func_8016A058.s`, which a
+split no longer writes now that the function is C.  To use them again, put
+the pragma back in a scratch checkout and split there.  For follow-up work
+on the landed function the measurement is `make verify` itself (an
+incremental build recompiles one file and relinks).  The ROM's own code can
+be read without a split:
+
+    dd if=baserom.z64 bs=1 skip=$((0x6B058)) count=$((0x78CC)) of=f.bin
+    mips-unknown-linux-gnu-objdump -D -b binary -m mips:4300 -EB --adjust-vma=0x8016A058 f.bin
+
 ## What we are doing
 
 Decompiling `func_8016A058` — 7,731 instructions, the largest function in the

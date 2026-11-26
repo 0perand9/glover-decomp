@@ -74,6 +74,29 @@ authority. Two rules govern what may land:
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
      one.
+   - **`func_8016A058` landed with known oddities, by an owner ruling of
+     2026-11-26. This is an exception for one function, not a relaxation of
+     rule 2.** The ruling, verbatim: "for a function this large, its okay for
+     now to have some oddities in my opinion. i would say start an agent and
+     start including that in the build please". Scope: `func_8016A058` in
+     `src/code_80165340.c` (7,731 instructions, the largest function in the
+     ROM), and "for now" -- the oddities are to be resolved in follow-up
+     commits, each keeping `make verify` byte-for-byte. What it permits there:
+     constructs that are byte-exact but not shown to be original source (a
+     placeholder aggregate `Gbl D_80290000` with a placeholder line in
+     `symbol_addrs.txt`, struct members declared as their own externs, a
+     pointer lever `fp`, frame-padding locals, an unassigned read of `pick`
+     that the ROM itself performs, a single-use flag, gotos, raw-offset
+     casts). The price was that none of them may pass for recovered source:
+     every one is tagged `ODDITY:` at its site and listed under "KNOWN
+     ODDITIES" in the function's header comment, with what would resolve it.
+     **Do not cite this for any other function.** Everywhere else the list
+     above stands exactly as written: a byte-exact candidate that needs an
+     uninitialised read, a lever or an invented aggregate is still reported
+     as a near-miss and keeps its pragma. And do not copy a declaration out
+     of that function's block into another file without checking whether it
+     is on the oddity list -- `Gbl`, `Tmr`, `Flg` and the scalar externs
+     around them are not established objects.
 
 ## Where it stands
 
