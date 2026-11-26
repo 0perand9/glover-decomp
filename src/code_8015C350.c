@@ -104,6 +104,31 @@ typedef struct UnkD8 {
     /* 0x18B */ u8    unk18B;
 } UnkD8;
 
+/* What a collision surface's unk4C points at: the trigger a touching actor
+ * may set off.  unk0C says which kinds of actor it applies to. */
+typedef struct Trig {
+    /* 0x00 */ u8   pad00[0xC];
+    /* 0x0C */ u16  unk0C;
+    /* 0x0E */ s16  unk0E;
+    /* 0x10 */ u16  unk10;
+    /* 0x12 */ u16  unk12;
+} Trig;
+
+typedef struct Surf {
+    /* 0x00 */ u8    pad00[0x4C];
+    /* 0x4C */ Trig *unk4C;
+} Surf;
+
+/* An actor's "Act_Stats" block: unk04 is the state every `D_802903AC->unk04`
+ * in the tree reads (0x802903AC is D_802902D8.unkD4). */
+typedef struct Stats {
+    /* 0x00 */ u8    pad00[3];
+    /* 0x03 */ u8    unk03;
+    /* 0x04 */ s16   unk04;
+    /* 0x06 */ u8    pad06[6];
+    /* 0x0C */ Trig *unk0C;
+} Stats;
+
 /* An actor's "ActBeh" block. */
 typedef struct Beh {
     /* 0x00 */ u8  pad00[0x18];
@@ -127,9 +152,10 @@ typedef struct Ent {
     /* 0x18 */ f32         unk18;
     /* 0x1C */ void       *unk1C;
     /* 0x20 */ s16         unk20;
-    /* 0x22 */ u8          pad22[6];
+    /* 0x22 */ u8          pad22[4];
+    /* 0x26 */ s16         unk26;
     /* 0x28 */ s32         unk28;
-    /* 0x2C */ u8          pad2C[4];
+    /* 0x2C */ struct Ent *unk2C;
     /* 0x30 */ f32         unk30;
     /* 0x34 */ Vec3f       unk34;
     /* 0x40 */ Vec3f       unk40;
@@ -147,7 +173,7 @@ typedef struct Ent {
     /* 0xC8 */ Holder     *unkC8;
     /* 0xCC */ void       *unkCC;
     /* 0xD0 */ Beh        *unkD0;
-    /* 0xD4 */ void       *unkD4;
+    /* 0xD4 */ Stats      *unkD4;
     /* 0xD8 */ UnkD8      *unkD8;
     /* 0xDC */ void       *unkDC;
     /* 0xE0 */ void       *unkE0;
@@ -156,19 +182,15 @@ typedef struct Ent {
 
 typedef Ent Node;
 
-typedef struct Unk802903AC {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-} Unk802903AC;
+extern Ent D_802902D8;
+extern Ent D_8029F978;
 
 extern Quat D_801ED3D0;
 extern Vec3 D_801ED3C4;
 extern s8   D_801EFC80[];
 extern u8   D_8028FBFB;
-extern u8  *D_8029F9A4;
-extern u8   D_802902D8[];
-extern Unk802903AC *D_802903AC;
+extern s32  D_802901DC;
+extern s16  D_802900DC;
 extern Node D_80269F70;
 extern Node D_8026A148;
 extern Ent  D_8026A058;
@@ -198,12 +220,14 @@ extern void  func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
 extern void  func_80149604(Vec3f *v);
 extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 extern void  func_80139D70(s32 arg0);
+extern void  func_80167604(s32 arg0);
+extern void  func_80178134(s32 arg0, Vec3f *arg1, s32 arg2, s32 arg3);
 extern s32   sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_8015C350(Quat *arg0, f32 *arg1);
-s32 func_8015C4C8(void);
+__inline s32 func_8015C4C8(void);
 void func_8015C580(SceneObj *arg0);
 void func_8015C758(void);
 void func_8015C7C4(Node *arg0);
@@ -222,6 +246,7 @@ void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
 void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
 s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2);
 s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2);
+s32 func_8016225C(Ent *arg0, Surf *arg1);
 __inline void func_801625F0(Ent *arg0, s32 arg1);
 void func_80162694(SceneObj *arg0);
 __inline void func_801626EC(SceneObj *arg0);
@@ -269,11 +294,14 @@ void func_8015C350(Quat *arg0, f32 *arg1) {
     }
 }
 
-s32 func_8015C4C8(void) {
+/* Is Glover, with the ball in hand, in one of the states that hold him in
+ * place?  `__inline` without `static`: out of line here and open-coded in
+ * func_8016225C. */
+__inline s32 func_8015C4C8(void) {
     s16 var;
 
-    if (D_8028FBFB == 0 && D_8029F9A4 == D_802902D8) {
-        var = D_802903AC->unk04;
+    if (D_8028FBFB == 0 && D_8029F978.unk2C == &D_802902D8) {
+        var = D_802902D8.unkD4->unk04;
         if (var == 3 || var == 5) {
             return 1;
         }
@@ -678,7 +706,78 @@ s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2) {
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160EFC.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8016225C.s")
+/* An actor has touched a surface: if the surface carries a live trigger that
+ * applies to this kind of actor in Glover's current state, arm it in the
+ * actor's stats block (and in Glover's and the ball's when one stands in for
+ * the other) and play the trigger sound.  Returns whether it fired.
+ *
+ * Glover is D_802902D8 and the ball D_8029F978, both actor records, and the
+ * ROM says the words this function reaches are their members rather than
+ * free-standing globals: `D_802902D8.unk28 &= ~0x40` forms the address once
+ * and uses 0($v0) twice, and D_802902D8.unkD4 is re-read after the word
+ * store through it at 0x801624F0, which a bare scalar pointer would survive.
+ * func_8015C4C8 is open-coded at 0x801622A4. */
+s32 func_8016225C(Ent *arg0, Surf *arg1) {
+    Trig *t;
+
+    if (arg1->unk4C != 0) {
+        if (arg1->unk4C->unk0E != 1) {
+            return 0;
+        }
+        t = arg1->unk4C;
+        if ((arg0->unk20 == 1 && (t->unk0C & 2) && !func_8015C4C8() &&
+             D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 6) ||
+            (arg0->unk20 == 2 &&
+             (((t->unk0C & 1) && D_802902D8.unkD4->unk04 != 5 && D_802902D8.unkD4->unk04 != 3) ||
+              (D_802902D8.unkD4->unk04 == 3 && (t->unk0C & 8)))) ||
+            ((t->unk0C & 4) && arg0->unk20 != 3 && arg0->unk20 != 4)) {
+            if (arg0 == &D_8029F978) {
+                switch (D_802902D8.unkD4->unk04) {
+                case 0xE:
+                    func_80167604(9);
+                    D_802902D8.unk28 &= ~0x40;
+                    break;
+                case 0x14:
+                    func_80167604(1);
+                    D_8029F978.unk2C = 0;
+                    break;
+                }
+            } else if (arg0 == &D_802902D8) {
+                D_802901DC = 0;
+                D_802902D8.unk26 = 100;
+            }
+            if (D_802902D8.unkD4->unk04 == 3 && (arg0 == &D_802902D8 || arg0 == &D_8029F978)) {
+                if (D_802902D8.unkD4->unk0C != 0) {
+                    return 0;
+                }
+                if (D_8029F978.unkD4->unk0C != 0) {
+                    return 0;
+                }
+                D_802902D8.unkD4->unk0C = t;
+                D_802902D8.unkD4->unk03 = t->unk10;
+                D_8029F978.unkD4->unk0C = t;
+                D_8029F978.unkD4->unk03 = t->unk10;
+            } else {
+                if (t->unk0C & 0x40) {
+                    D_802900DC = t->unk10 + t->unk12;
+                    if (arg0 == &D_802902D8) {
+                        D_8029F978.unkD4->unk0C = t;
+                        D_8029F978.unkD4->unk03 = t->unk10 + 1;
+                    } else if (arg0 == &D_8029F978) {
+                        D_802902D8.unkD4->unk0C = t;
+                        D_802902D8.unkD4->unk03 = t->unk10 + 1;
+                    }
+                }
+                arg0->unkD4->unk0C = t;
+                arg0->unkD4->unk03 = t->unk10;
+            }
+            func_80178134(0x13D, &arg0->unk34, 100, 0x80);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* Free the actor's sub-blocks selected by arg1, one bit each.  `__inline`
  * without `static`: func_801627AC carries a copy with arg1 = 0x1F folded
  * through, so all five frees there are unconditional. */
