@@ -248,7 +248,25 @@ typedef struct Weather {
 
 extern Weather D_802AAFD8;
 
+/* What func_801B66D4 hands back, as far as func_801BB5C4 writes it. */
+typedef struct Pcl {
+    /* 0x000 */ u8 pad000[0x100];
+    /* 0x100 */ s16 unk100;
+    /* 0x102 */ s16 unk102;
+    /* 0x104 */ u8 unk104;
+    /* 0x105 */ u8 unk105;
+    /* 0x106 */ u8 unk106;
+    /* 0x107 */ u8 unk107;
+    /* 0x108 */ u8 pad108[0xC];
+    /* 0x114 */ u16 unk114;
+    /* 0x116 */ u16 unk116;
+} Pcl;
+
+extern u8 D_801F20F4[][3];
+
 f32 sqrtf(f32);
+s32 func_80147000(u32 n);
+Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
 void func_80148CC8(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s);
 
 void func_801B889C(NodeO *n);
@@ -629,4 +647,21 @@ void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 a
     D_802AAFD8.unk04 = arg9;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB5C4.s")
+/* Spawns a type-0x15 particle in one of five colours and scales its two
+ * sizes. The pair of 2147483648.0f the pool ends on are cc1's own, one per
+ * float-to-u16 conversion. */
+void func_801BB5C4(Vec3 *pos, Vec3 *vel, f32 scale) {
+    Pcl *p = func_801B66D4(0x15, pos, vel, 0, 0);
+
+    if (p != NULL) {
+        u8 i = func_80147000(5);
+
+        p->unk105 = D_801F20F4[i][0];
+        p->unk106 = D_801F20F4[i][1];
+        p->unk107 = D_801F20F4[i][2];
+        p->unk102 = 0;
+        p->unk100 = 0;
+        p->unk114 = p->unk114 * scale;
+        p->unk116 = p->unk116 * scale;
+    }
+}
