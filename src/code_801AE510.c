@@ -304,7 +304,6 @@ extern s32 *D_8029F968;
 extern s32 *D_8029F5D0;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern s16 D_801F1A98[];
 extern s32 D_802901B0;
 extern s32 D_8029F468;
 extern s16 D_802900DC;
