@@ -269,7 +269,6 @@ extern void  func_80148C3C(Quat *dst, Quat *src);
 extern void  func_801488C0(Quat *dst, Quat *a, Quat *b);
 extern void  func_8014AC1C(Spr *arg0, s32 arg1);
 extern void  func_8014ACB4(Spr *arg0);
-extern void  func_80141720(void *arg0);
 extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);

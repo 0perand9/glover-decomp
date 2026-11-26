@@ -189,7 +189,6 @@ extern void func_8018A050(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, s16 a
 
 f32 sqrtf(f32 x);
 
-void func_80141720(Node **n);
 void func_80189908(Node *n);
 void func_80189A58(Node *n);
 void func_80149568(Vec3 *v);

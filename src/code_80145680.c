@@ -137,7 +137,6 @@ u8 *func_801462E0(u8 *str, u8 c);
 void func_80145CEC(Node *node);
 
 
-extern void func_80141720(Node **arg0);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM

@@ -112,7 +112,6 @@ typedef struct Owner {
 } Owner;
 
 void func_801627AC(void *obj);
-void func_80141720(NodeB **p);
 
 /* Appends at the tail. These two are the functions spimdisasm could not find:
  * the four bytes of linker fill ahead of func_8018B310 are not an instruction,

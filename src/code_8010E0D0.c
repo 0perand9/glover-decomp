@@ -455,7 +455,6 @@ extern u8     D_801F63AB;
 int  abs(int x);
 void func_8011FF08(ObjB *node);
 void func_801625F0(Actor *arg0, s32 arg1);
-void func_80141720(void *p);
 s32  func_80147000(u32 n);
 void func_80155A44(char *name);
 void func_8011FB8C(void);

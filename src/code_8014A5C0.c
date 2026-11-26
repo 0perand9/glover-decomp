@@ -480,7 +480,6 @@ extern Src *D_8028F3C8;
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
 
-extern void func_80141720(void *arg0);
 extern s32  func_80139CA0(char *arg0);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern s32  func_80147000(s16 arg0);

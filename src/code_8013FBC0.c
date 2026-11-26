@@ -153,7 +153,6 @@ void *func_8013FDF8(s32 size, s32 clear, char *name);
 void *func_80140528(s32 size, s32 clear, char *name);
 s32 func_80140C1C(void **p);
 s32 func_801411DC(void **p);
-void func_80141720(void **p);
 void func_8014178C(void);
 void func_80141874(void);
 void func_801420E0(void);

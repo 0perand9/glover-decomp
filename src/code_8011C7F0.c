@@ -197,7 +197,6 @@ extern s16   D_8028D80E;
 /* Unlinks the node, destroys its payload and frees it. Declared `void *` here
  * exactly as src/code_8014A5C0.c declares it, because this object passes it
  * two different pointer-to-pointer types. */
-void func_80141720(void *p);
 /* Resets D_8028F350 to an empty circular list; decompiled and byte-exact in
  * src/code_8014A5C0.c. */
 void func_8014A9FC(void);

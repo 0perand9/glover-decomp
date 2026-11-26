@@ -92,6 +92,7 @@ void func_8013D624(s32 arg0, s32 arg1);
 void func_8013FBC0(u8 *ptr, s32 n);
 void func_8013FC38(u8 *base, u32 size);
 void *func_8013FCDC(s32 size, s32 clear, char *name);
+void func_80141720(void * *p);
 void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 
 #endif /* FUNCTIONS_H */
