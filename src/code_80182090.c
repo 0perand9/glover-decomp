@@ -1605,7 +1605,7 @@ extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
-extern void func_8014AC1C(void *self, s32 arg1);
+extern void func_8014AC1C(void *self, void *after);
 extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern GaribGp *D_80297C0C;
 extern s32 D_80299478;
