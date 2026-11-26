@@ -50,14 +50,54 @@ typedef struct Camera {
     /* 0x1CC */ s32   unk1CC;
 } Camera;
 
-extern s8     D_801E7531;
+/* The game-state record at 0x801E7530 (`Sub` in src/code_8011C7F0.c,
+ * `Sub7530` in src/code_80165340.c; 0x60 bytes there). unk01 is the level.
+ * It is a member and not a global of its own: func_80162D18 loads it at
+ * 0x80162DDC, behind the three stores through unkD0 that precede the test in
+ * the source; declared `extern s8 D_801E7531` the load rises above them
+ * (86/101). */
+typedef struct Sub7530 {
+    /* 0x00 */ s8  unk00;
+    /* 0x01 */ s8  unk01;
+    /* 0x02 */ u8  pad02[0x5E];
+} Sub7530;                                     /* 0x60 */
+
+/* The two actor sub-objects this file writes to (tags from include/structs.h;
+ * only the members this file touches are named). */
+typedef struct ActBeh {                        /* Actor.unkD0 */
+    /* 0x00 */ u8  pad00[8];
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ u8  pad0C[0xC];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ u8  unk24;
+    /* 0x25 */ u8  pad25[3];
+    /* 0x28 */ f32 unk28;
+} Beh;
+
+typedef struct ActCol {                        /* Actor.unkD8 */
+    /* 0x000 */ u8  pad000[0x70];
+    /* 0x070 */ f32 unk070;
+    /* 0x074 */ f32 unk074;
+    /* 0x078 */ u8  pad078[0x113];
+    /* 0x18B */ u8  unk18B;
+} Col;
+
+extern Sub7530 D_801E7530[];
 extern s32    D_801EEB70;
+extern s32    D_801EEB74;
+extern s16    D_801EEB78;
+extern f32    D_801EEB7C[];
 extern Actor  D_8028F8E0;
 extern Camera D_8028F9C8;
 extern Actor  D_802902D8;
 
 f32  sqrtf(f32);
 f32  func_80147460(f32 y, f32 x);
+void func_801364D0(void);
+void func_80142700(Actor *actor, s32 flags);
+void func_80162D18(void);
 void func_80173CE8(s16 arg0);
 
 /* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
@@ -67,9 +107,64 @@ void func_80173CE8(s16 arg0);
  * bytes early. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/D_801074A0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162BE0.s")
+/* Sets the two camera records up from nothing: the scene's eye (D_8028F8E0,
+ * through func_80162D18) and the camera's own actor, which starts at
+ * (33, 30, -48) following the player.
+ * The two records' addresses are formed separately (0x80162BE8, 0x80162C1C):
+ * see the note at Camera. */
+void func_80162BE0(void) {
+    func_8013FBC0((u8 *)&D_8028F8E0, sizeof(Actor));
+    func_80142700(&D_8028F8E0, 0x13);
+    D_8028F8E0.unk20 = 0;
+    func_80162D18();
+    func_8013FBC0((u8 *)&D_8028F9C8.unk004, sizeof(Actor));
+    func_80142700(&D_8028F9C8.unk004, 1);
+    D_8028F9C8.unk004.unk34.x = 33.0f;
+    D_8028F9C8.unk004.unk34.y = 30.0f;
+    D_8028F9C8.unk004.unk34.z = -48.0f;
+    D_8028F9C8.unk004.unk70 = 0.2f;
+    D_8028F9C8.unk004.unkD0->unk1C = 0.8f;
+    D_8028F9C8.unk004.unkD0->unk08 = 30.0f;
+    D_8028F9C8.unk004.unkD0->unk18 = D_8028F9C8.unk004.unk70;
+    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    D_8028F9C8.unk160 = (f32)D_801EEB70;
+    D_8028F9C8.unk15C = (f32)D_801EEB74 * D_801EEB7C[D_801EEB78];
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162D18.s")
+/* The defaults of the scene's eye and of the camera's state, shared by the
+ * set-up above and whatever resets the camera on its own.
+ * unk70 is 0x3E888889, the float nearest 4/15; the ROM gives the value and
+ * not its spelling (0.2666667f is one bit higher). CHOICE. */
+void func_80162D18(void) {
+    D_8028F8E0.unkD8->unk070 = 40.0f;
+    D_8028F8E0.unkD8->unk074 = 40.0f;
+    D_801EEB70 = -30;
+    D_801EEB74 = 100;
+    D_8028F8E0.unk28 = 0x10;
+    D_8028F9C8.unk1B4 = 1;
+    D_8028F9C8.unk1B8 = 0;
+    D_8028F9C8.unk130 = 0;
+    D_8028F8E0.unkD8->unk18B = 1;
+    D_8028F8E0.unk70 = 4.0f / 15.0f;
+    D_8028F8E0.unkD0->unk20 = -1.0f;
+    D_8028F8E0.unkD0->unk1C = 0.8f;
+    D_8028F8E0.unkD0->unk18 = D_8028F8E0.unk70;
+    if (D_801E7530[0].unk01 == 0x28) {
+        D_8028F8E0.unkD0->unk08 = 200.0f;
+    } else {
+        D_8028F8E0.unkD0->unk08 = 20.0f;
+    }
+    D_8028F8E0.unkD0->unk28 = 0.05f;
+    D_8028F8E0.unkD0->unk24 = 1;
+    D_8028F8E0.unk22 = 1;
+    D_8028F9C8.unk000 = 250.0f;
+    D_8028F9C8.unk0F8 = 0;
+    D_8028F9C8.unk1AC = 0;
+    D_8028F9C8.unk174 = 2.0f;
+    D_8028F9C8.unk1A4 = 1;
+    func_801364D0();
+    D_8028F9C8.unk108 = &D_802902D8.unk58;
+}
 
 /* Sends the camera to a fixed shot: the scene's eye goes to (arg0, arg1,
  * arg2), stopped, looking at *arg3, with arg4 as the velocity the look-at
@@ -94,7 +189,7 @@ void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 a
     D_8028F9C8.unk0F0 = D_8028F9C8.unk0EC;
     D_8028F9C8.unk110 = D_8028F9C8.unk004.unk34;
     D_8028F9C8.unk004.unk34 = *arg3;
-    if (D_801E7531 != 0x2B) {
+    if (D_801E7530[0].unk01 != 0x2B) {
         func_80173CE8(arg5 + 10);
         D_8028F9C8.unk1CC = arg6;
     }
