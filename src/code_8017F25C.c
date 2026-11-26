@@ -149,7 +149,6 @@ extern void osStartThread(void *arg0);
 extern s16 D_801EFC98[2];
 extern u8  D_801EFC90;
 extern u8  D_801EFC91;
-extern u8  D_801EFC92;
 extern u8  D_801EFC94[];
 extern s16 D_8028D80E;
 extern s16 D_801E753C;

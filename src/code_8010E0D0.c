@@ -399,7 +399,6 @@ extern ObjC  *D_801F6098;
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
-extern u8     D_801EFC92;
 extern s32    D_8028FAF4;
 extern ListA  D_802892D8;
 extern ListB  D_8028D9C0;
