@@ -21,36 +21,19 @@
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
 
-/* A second circular doubly-linked registry with an embedded sentinel, with
- * prev at +0x00 and next at +0x04 as in src/code_801B7B40.c's NodeP.  This
- * list's node carries its id at +0x6C rather than +0x4A, so it is a distinct
- * node type. */
-typedef struct NodeS {
-    /* 0x00 */ struct NodeS *prev;
-    /* 0x04 */ struct NodeS *next;
-    /* 0x08 */ u8  unk08[0x64];
-    /* 0x6C */ s16 id;
-    /* 0x6E */ u8  unk6E[2];
-} NodeS;
-
-/* Here the count sits BEFORE the sentinel, which is one of the placements
- * notes/MAIN1F_CARVE.md lists for this idiom.  It has to be a member of the
- * same object as the sentinel: that is what makes the sentinel's address a
- * related value of the count's, and so what produces the ROM's single
- * `addiu $v1,$v0,4` in func_80179EAC rather than a second lui/addiu pair.
- * Nothing in the ROM references 0x802904DC..0x80290544, so no other
- * declaration competes for the sentinel's body. */
-typedef struct ListS {
-    /* 0x00 */ s32   count;
-    /* 0x04 */ NodeS sentinel;
-} ListS;
-
-extern ListS D_802904D0;
-
-/* --- the game "Obj" (the a0 these per-object update helpers all take) and the
- * types hung off it.  Fields are named by hex offset; only those an already
- * decompiled function below actually touches are spelled out, the rest is
- * explicit padding so the offsets are self-checking. ------------------------ */
+/* One playing (or playable) positional sound: src/code_801779C0.c owns the
+ * type and its functions (func_801785E0 start, func_80178704 stop,
+ * func_80178760 per-frame update), and this is its declaration. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32   handle;
+    /* 0x04 */ s32   unk04;
+    /* 0x08 */ s32   vol;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ Vec3f *unk14;
+    /* 0x18 */ f32   unk18;
+} SfxSlot; /* 0x1C */
 
 /* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
 typedef struct { Vec3f pos; Vec3f size; } Box;
@@ -65,41 +48,100 @@ typedef struct ColNode {
     /* 0x0C */ Box box;
 } ColNode;
 
-/* The per-axis "driver" hung off Obj+0x30: two f32[3] corner vectors, a frame
- * count and a signed phase counter. */
+/* The per-axis "driver" hung off Obj+0x30: two corner vectors, a frame count
+ * and a signed phase counter.  The corners are Vec3f because func_8017D21C
+ * copies Obj+0x13C into the first as one aggregate; func_8017A38C walks all
+ * three with an index. */
 typedef struct Drv {
-    /* 0x00 */ f32 a[3];
-    /* 0x0C */ f32 b[3];
+    /* 0x00 */ Vec3f a;
+    /* 0x0C */ Vec3f b;
     /* 0x18 */ s16 count;
     /* 0x1A */ s16 cc;
     /* 0x1C */ s16 unk1C;
 } Drv;
 
+/* The timed fall hung off Obj+0x3C: a frame counter with two thresholds, a
+ * weight, the place the object goes back to and the sound it makes. */
+typedef struct Fall {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ s16   unk04;
+    /* 0x06 */ u8    pad06[2];
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ SfxSlot slot;
+} Fall;
+
+/* --- the game "Obj" (the a0 these per-object update helpers all take).  It
+ * is the node of the circular list at D_802904D4 (prev at +0x00, next at
+ * +0x04 as in src/code_801B7B40.c's NodeP; other files call offset 0 `next`):
+ * func_80179F5C unlinks its argument with an open-coded func_80179F1C, and
+ * func_80179810 reads the id at +0x6C off the nodes it walks.  Fields are
+ * named by hex offset; only those a decompiled function below touches are
+ * spelled out, the rest is explicit padding. -------------------------------- */
 typedef struct Obj {
-    /* 0x000 */ u8    pad000[0x1C];
+    /* 0x000 */ struct Obj *prev;
+    /* 0x004 */ struct Obj *next;
+    /* 0x008 */ u8    pad008[0xC];
+    /* 0x014 */ u32   unk14;
+    /* 0x018 */ u8    pad018[4];
     /* 0x01C */ f32   unk1C;
     /* 0x020 */ u8    pad020[0x10];
     /* 0x030 */ Drv  *drv;
-    /* 0x034 */ u8    pad034[0x4C];
+    /* 0x034 */ u8    pad034[8];
+    /* 0x03C */ Fall *unk3C;
+    /* 0x040 */ u8    pad040[0x14];
+    /* 0x054 */ Fall *unk54;
+    /* 0x058 */ u8    pad058[0x14];
+    /* 0x06C */ s16   id;
+    /* 0x06E */ u8    pad06E[0x12];
     /* 0x080 */ Vec3f unk80;
-    /* 0x08C */ u8    pad08C[0x28];
+    /* 0x08C */ u8    pad08C[0x1A];
+    /* 0x0A6 */ s16   unkA6;
+    /* 0x0A8 */ u8    pad0A8[0xC];
     /* 0x0B4 */ Vec3f unkB4;
     /* 0x0C0 */ u8    pad0C0[0x18];
-    /* 0x0D8 */ f32   unkD8;
-    /* 0x0DC */ f32   unkDC;
-    /* 0x0E0 */ f32   unkE0;
+    /* 0x0D8 */ Vec3f unkD8;
     /* 0x0E4 */ u8    pad0E4[0x10];
     /* 0x0F4 */ f32   unkF4;
     /* 0x0F8 */ u8    pad0F8[0x44];
-    /* 0x13C */ f32   vals[3];
-} Obj;
+    /* 0x13C */ Vec3f unk13C;
+    /* 0x148 */ u8    pad148[0x1C];
+    /* 0x164 */ SfxSlot unk164;
+} Obj; /* 0x180 */
+
+/* The registry's count sits BEFORE its sentinel, which is one of the
+ * placements notes/MAIN1F_CARVE.md lists for this idiom.  It has to be a
+ * member of the same object as the sentinel: that is what makes the
+ * sentinel's address a related value of the count's, and so what produces
+ * the ROM's single `addiu $v1,$v0,4` in func_80179EAC rather than a second
+ * lui/addiu pair.  Nothing in the ROM references 0x802904DC..0x80290544, so
+ * no other declaration competes for the sentinel's body. */
+typedef struct ObjList {
+    /* 0x00 */ s32 count;
+    /* 0x04 */ Obj sentinel;
+} ObjList;
+
+extern ObjList D_802904D0;
+
+/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
+ * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
+ * member this file touches is named: the object the player is riding. */
+typedef struct Unk5AC {
+    /* 0x000 */ u8   unk000[0x508];
+    /* 0x508 */ Obj *unk508;
+    /* 0x50C */ u8   unk50C[0xA0];
+} Unk5AC; /* 0x5AC */
+extern Unk5AC D_8028FBD8;
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
-/* 1.2f, in main .data */
 extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Vec3f *v, s32 c);
+void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+void func_80178704(SfxSlot *s);
+void func_80178760(SfxSlot *s);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179810.s")
 
@@ -113,7 +155,7 @@ void func_80179EAC(void) {
 /* Insert at the head.  `&sentinel` is reached as `&count + 4` -- the single
  * `addiu $v1,$v1,4` after the count store -- which is the related-value
  * evidence that the count and the sentinel are one object. */
-void func_80179ECC(NodeS *n) {
+void func_80179ECC(Obj *n) {
     if (n->prev == NULL) {
         D_802904D0.count++;
         n->prev = &D_802904D0.sentinel;
@@ -125,7 +167,7 @@ void func_80179ECC(NodeS *n) {
 
 /* The test reuses the loaded `n->prev` as the value stored one instruction
  * later, which is why the guard is on prev rather than on next. */
-void func_80179F1C(NodeS *n) {
+void func_80179F1C(Obj *n) {
     if (n->prev != NULL) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
@@ -176,19 +218,19 @@ void func_8017A38C(Obj *arg) {
     } else if (arg->drv->cc != 0) {
         for (i = 0; i < 3; i++) {
             if (arg->drv->cc == 1) {
-                arg->vals[i] += (arg->drv->b[i] - arg->drv->a[i]) / (f32)arg->drv->count;
+                (&arg->unk13C.x)[i] += ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
             } else {
-                arg->vals[i] -= (arg->drv->b[i] - arg->drv->a[i]) / (f32)arg->drv->count;
+                (&arg->unk13C.x)[i] -= ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
             }
-            vb = arg->vals[i] - arg->drv->b[i];
+            vb = (&arg->unk13C.x)[i] - (&arg->drv->b.x)[i];
             if ((f64)(vb > 0.0f ? vb : -vb) <= D_801087C0) {
                 nsnap++;
-                arg->vals[i] = arg->drv->b[i];
+                (&arg->unk13C.x)[i] = (&arg->drv->b.x)[i];
             } else {
-                va = arg->vals[i] - arg->drv->a[i];
+                va = (&arg->unk13C.x)[i] - (&arg->drv->a.x)[i];
                 if ((f64)(va > 0.0f ? va : -va) <= D_801087C0) {
                     nsnap++;
-                    arg->vals[i] = arg->drv->a[i];
+                    (&arg->unk13C.x)[i] = (&arg->drv->a.x)[i];
                 }
             }
         }
@@ -198,7 +240,58 @@ void func_8017A38C(Obj *arg) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017A514.s")
+/* The timed fall (Obj+0x3C): counts frames once started, marks the object
+ * as falling (flag 4) past the first threshold, pulls it down by gravity
+ * times the weight past the second, and puts it back where it started 400
+ * frames after the first or as soon as the object the player rides reports
+ * its own first threshold clear.  The second half runs the fall's sound.
+ *
+ * `t` is only the pointer the guards read through; everything after the
+ * reset arm reloads o->unk3C at each use, as the ROM does.  The count is
+ * compared BEFORE it is incremented (`slt` against the value loaded for the
+ * guards, the sum stored from a copy), which is the post-increment inside
+ * the test. */
+void func_8017A514(Obj *o) {
+    Fall *t = o->unk3C;
+
+    if (t == NULL) {
+        return;
+    }
+    if (t->unk00 <= 0) {
+        return;
+    }
+    if (t->unk02 + 0x190 < t->unk00 || D_8028FBD8.unk508->unk54->unk02 != 0) {
+        o->unkB4 = t->unk0C;
+        o->unkA6 = 0x64;
+        o->unkD8.x = o->unkD8.y = o->unkD8.z = 0.0f;
+        o->unk14 &= ~4;
+        o->unk3C->unk00 = 0;
+        return;
+    }
+    if (t->unk00++ > o->unk3C->unk02) {
+        o->unkA6 = 0;
+        o->unk14 |= 4;
+        if (o->unk3C->slot.handle != 0) {
+            func_80178704(&o->unk3C->slot);
+        }
+    }
+    if (o->unk3C->unk00 > o->unk3C->unk04) {
+        o->unkD8.y -= D_801ED680 * o->unk3C->unk08;
+    }
+    if (o->unk3C->slot.unk12 == 0) {
+        return;
+    }
+    if (o->unk3C->unk00 > o->unk3C->unk04) {
+        o->unk3C->slot.unk04 -= 0x3C;
+        if (o->unk3C->slot.unk04 <= 0) {
+            func_80178704(&o->unk3C->slot);
+            return;
+        }
+    } else if (o->unk3C->slot.handle == 0) {
+        func_801785E0(&o->unk3C->slot, o->unk3C->slot.unk12, o->unk3C->slot.unk0C, &o->unkB4, o->unk3C->slot.unk10);
+    }
+    func_80178760(&o->unk3C->slot);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017A6B8.s")
 
@@ -233,14 +326,14 @@ void func_8017D0FC(Obj *a0) {
 
     for (p = D_80299250.prev; p != &D_80299250; p = p->prev) {
         if (func_80148F10(&p->box, &a0->unkB4)) {
-            a0->unkDC -= D_801ED680;
+            a0->unkD8.y -= D_801ED680;
             func_801B4078(p, &a0->unk80, 0);
-            len = sqrtf(a0->unkD8 * a0->unkD8 + a0->unkDC * a0->unkDC + a0->unkE0 * a0->unkE0);
+            len = sqrtf(a0->unkD8.x * a0->unkD8.x + a0->unkD8.y * a0->unkD8.y + a0->unkD8.z * a0->unkD8.z);
             a0->unkF4 = len;
             if (a0->unk1C < len) {
-                a0->unkD8 = a0->unkD8 * (a0->unk1C / a0->unkF4);
-                a0->unkDC = a0->unkDC * (a0->unk1C / a0->unkF4);
-                a0->unkE0 = a0->unkE0 * (a0->unk1C / a0->unkF4);
+                a0->unkD8.x = a0->unkD8.x * (a0->unk1C / a0->unkF4);
+                a0->unkD8.y = a0->unkD8.y * (a0->unk1C / a0->unkF4);
+                a0->unkD8.z = a0->unkD8.z * (a0->unk1C / a0->unkF4);
                 a0->unkF4 = a0->unk1C;
             }
         }
@@ -258,8 +351,8 @@ void func_8017D0FC(Obj *a0) {
  * loop-guard branch's delay slot, which stops reorg annulling the guard into
  * the ROM's `beql`.  The same mechanism is recorded in
  * notes/MAIN1F_CARVE.md. */
-NodeS *func_8017DBA0(s32 id) {
-    NodeS *p;
+Obj *func_8017DBA0(s32 id) {
+    Obj *p;
 
     for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
         if (p->id == id) {
@@ -271,8 +364,8 @@ NodeS *func_8017DBA0(s32 id) {
 
 /* The same search, resumed from a caller-supplied node instead of from the
  * sentinel; it still terminates on the sentinel, so both walk one list. */
-NodeS *func_8017DBD8(NodeS *n, s32 id) {
-    NodeS *p;
+Obj *func_8017DBD8(Obj *n, s32 id) {
+    Obj *p;
 
     for (p = n->prev; p != &D_802904D0.sentinel; p = p->prev) {
         if (p->id == id) {
