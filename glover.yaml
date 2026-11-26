@@ -84,6 +84,29 @@ segments:
     bss_contains_common: True
     subsegments:
       - [0x1040, rodata, main_rdata]
+      # Run 2 -- src/code_8010E0D0.c (ROM 0x10A0..0x1220, vram
+      # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
+      # so the .align 3 ahead of each 8-aligned double and of
+      # func_801100B8's jump table resolves the same section-relative as
+      # absolute. The run's head is the pair itself: the 0x30 bytes in front
+      # of it (ROM 0x1070) are run 1's own pair plus its padding, and the
+      # jump table at 0x80100040 belongs to func_8010D170 below the seam.
+      # This object's one jump table, func_801100B8's, is at the TAIL of the
+      # run (0x80100200, seven words, then that function's 300.0f), where cc1
+      # put it: in stream order between the constants loaded before the
+      # switch and the one loaded inside it.
+      # Extent: first literal 0x801000C4 = pair + 0x24, last 0x8010021C;
+      # every %hi/%lo into [0x801000A0, 0x80100220) comes from text
+      # 0x8010E1C4..0x801104B0, inside this object, and no function of this
+      # object references rodata outside the range.
+      # Claimed so the seventeen functions here that pool a float, name a
+      # string or switch could come out of assembly (all have); the entries
+      # that put each literal in its owner's chunk are in symbol_addrs.txt,
+      # and the unreferenced pair is the hand-placed D_801000A0 pragma at the
+      # top of the .c -- the only bytes of the run that still come from asm.
+      - [0x10A0, .rodata, code_8010E0D0]
+      # Runs 3..7 (code_80110520 .. code_80118B70), still verbatim.
+      - [0x1220, rodata, main_rdata_r3]
       # code_8011C7F0's read-only data -- rodata run 9, vram
       # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
       # The cut is at the $Revision: pair, not at pair - 0xC: the twelve bytes
@@ -745,7 +768,8 @@ segments:
       # all 23 labels spimdisasm already emitted here are preceded by
       # jr $ra + delay slot and every one contains a jr $ra of its own.
       #
-      # RODATA: run 2, ROM 0x10A0..0x1220, deliberately NOT claimed.
+      # RODATA: run 2, ROM 0x10A0..0x1220, claimed above as a .rodata
+      # subsegment.
       - [0xF0D0, c, code_8010E0D0]
       # "len\0__im" -- _tcslen next to the PE __imp_ thunk prefix.
       - [0x11518, asm, main_seam_80110518]
