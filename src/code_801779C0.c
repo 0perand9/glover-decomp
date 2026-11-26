@@ -22,12 +22,34 @@
  * function here touches".  This object is the one that touches the count, and
  * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
  * past the sentinel. */
+typedef struct Vec3 {
+    f32 x, y, z;
+} Vec3;
+
+/* One playing (or playable) positional sound.  src/code_8011AB30.c declares
+ * the same 0x1C-byte object as SfxSlot with handle, unk04, vol and unk10 at
+ * these offsets; this object is the one that owns it, and its functions name
+ * the rest: the sound id, the position the sound is attenuated from, and a
+ * per-slot range.  `vol` is the level last handed to the player, unk04 the
+ * level the slot is asking for. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32   handle;
+    /* 0x04 */ s32   unk04;
+    /* 0x08 */ s32   vol;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ Vec3 *unk14;
+    /* 0x18 */ f32   unk18;
+} SfxSlot; /* 0x1C */
+
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
     /* 0x04 */ struct NodeP *next;
-    /* 0x08 */ u8  unk08[0x42];
+    /* 0x08 */ SfxSlot slot;
+    /* 0x24 */ u8  unk24[0x26];
     /* 0x4A */ s16 id;
-} NodeP;
+} NodeP; /* 0x4C */
 
 /* The count MUST be a member of the same object as the sentinel, and here the
  * ROM proves it rather than merely permitting it.  func_801779C0 references
@@ -45,6 +67,13 @@ typedef struct ListR {
 } ListR;
 
 extern ListR D_802903C0;
+extern Vec3  D_801ED3C4;
+extern s32   D_801EF480;
+extern s32   D_801EF488;
+extern u16   D_801EF48C;
+extern void *D_801EF490;
+
+void func_801C0B70(s32 arg0, s32 arg1);
 
 void func_801779C0(NodeP *n) {
     n->next->prev = n->prev;
@@ -74,23 +103,60 @@ void func_801779F0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_801785E0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178704.s")
+/* Stops a slot's sound, if it has one, and clears the slot.  D_801EF488 is
+ * the count of slots holding a handle, and is a bare scalar: every one of its
+ * read-modify-writes in this object is the two-macro `lw SYM` / `sw SYM`
+ * form.
+ *
+ * __inline, not static: this body exists out of line here and is also
+ * open-coded inside func_80178E04 below, field for field.  The two callers
+ * that sit ABOVE this definition (func_801785E0, and func_80178B6C through
+ * its own inlined copy of func_801785E0) reach it with a jal. */
+__inline void func_80178704(SfxSlot *s) {
+    if (s->handle != 0) {
+        func_801C0B70(s->handle, 0);
+        D_801EF488--;
+    }
+    s->vol = s->unk04;
+    s->unk04 = 0;
+    s->handle = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178760.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178A48.s")
+/* Sets the distance beyond which a positional sound is not started. */
+void func_80178A48(s32 arg0) {
+    D_801EF480 = arg0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178A58.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178B6C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178E04.s")
+/* Silences every registered sound and detaches it from its position.  The
+ * guard is in the source: without it the three clearing stores of
+ * func_80178704 would run for every node, and the ROM skips them (beql) when
+ * the node has no handle. */
+void func_80178E04(void) {
+    NodeP *n;
+
+    for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
+        if (n->slot.handle != 0) {
+            func_80178704(&n->slot);
+        }
+        n->slot.unk14 = &D_801ED3C4;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178E98.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_801793DC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80179468.s")
+/* Installs a cue table (see func_80179524) and rewinds its counter. */
+void func_80179468(void *arg0) {
+    D_801EF48C = 0;
+    D_801EF490 = arg0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80179480.s")
 
