@@ -191,7 +191,7 @@ extern u8 D_B076F340[], D_B076F540[], D_B076F7C0[], D_B076FB00[];
 extern u8 D_B076FD80[], D_B076FF00[], D_B0770200[], D_B0770540[];
 extern u8 D_B0770900[], D_B0770CA0[], D_B0771020[], D_B0771340[];
 extern u8 D_B07717E0[], D_B0771A60[], D_B0771D60[], D_B0772040[];
-extern u8 D_B0775580[], D_B0777420[], D_B077BBE0[];
+extern u8 D_B0775580[], D_B0777420[];
 
 s32  sprintf(void *buf, void *fmt, ...);
 s32  func_801C0C1C(s32 arg0);
