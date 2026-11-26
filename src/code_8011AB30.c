@@ -288,7 +288,6 @@ extern ListM  D_8029F210;
 extern s32    D_801E6744;
 extern s32    D_801E6748;
 extern s16    D_801E6752;
-extern Unk801E7530 D_801E7530[];
 extern f32    D_801E6730;
 extern f32    D_801E6734;
 extern f32    D_801E6738;

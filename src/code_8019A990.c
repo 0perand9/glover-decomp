@@ -274,7 +274,6 @@ extern f32 D_8010A920;
  * "D_8010A920 + 0x4".  Declared in linker_scripts/hardcoded_syms.txt. */
 extern f64 D_8010A924;
 extern f32 D_8010A8CC;
-extern Unk801E7530 D_801E7530[];
 extern f32 D_8010A8D0;
 extern f32 D_8010A8D4;
 extern f32 D_8010AA1C;

@@ -142,7 +142,6 @@ extern char D_802846F8[];
 extern Ent D_801E6910[];
 extern u8 *D_801EC768;
 extern s32 D_801FAA18;
-extern Unk801E7530 D_801E7530[];
 
 extern u32 strlen(const char *s);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);

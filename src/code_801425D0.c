@@ -273,7 +273,6 @@ extern s32     D_801EC86C;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
-extern Unk801E7530 D_801E7530[];
 extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;

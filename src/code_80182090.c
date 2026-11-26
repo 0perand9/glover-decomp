@@ -654,7 +654,6 @@ extern s32    D_801EFCF8;
 extern Actor D_8029F978;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
-extern Unk801E7530 D_801E7530[];
 extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];

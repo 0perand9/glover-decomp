@@ -75,7 +75,6 @@ typedef struct ActBeh {                       /* Actor.unk0D0 */
     /* 0x4C */ f32 unk4C;
 } Cam;
 
-extern Unk801E7530 D_801E7530[];
 
 typedef struct Ply {                       /* *D_802900E0 */
     /* 0x00 */ u8   unk00[0x54];

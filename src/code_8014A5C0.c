@@ -357,7 +357,6 @@ typedef struct Widget {
 extern ListA D_802892D8;
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
-extern Unk801E7530   D_801E7530[];
 extern Slot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 

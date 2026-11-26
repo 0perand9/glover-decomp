@@ -689,7 +689,6 @@ extern s16 D_8028FBF8;
 extern s32 D_802901E0;
 
 
-extern Unk801E7530 D_801E7530[];
 
 /* Per-level best time: a 6-byte record, the time at +0 and three entered
  * initials plus a NUL at +2. From the DATA, not codegen -- main_data.data.s

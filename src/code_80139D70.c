@@ -185,7 +185,6 @@ extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
-extern Unk801E7530 D_801E7530[];
 extern s32 D_8028FB68;
 extern s32 D_8028FAF4;
 extern s32 D_8028FB94;

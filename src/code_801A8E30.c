@@ -311,7 +311,6 @@ extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
 extern s16 D_8029011E;
-extern Unk801E7530 D_801E7530[];
 extern f32 D_801F1A78;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;

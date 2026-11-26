@@ -856,7 +856,6 @@ void func_80178E04(void) {
     }
 }
 
-extern Unk801E7530 D_801E7530[];
 
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is

@@ -311,7 +311,6 @@ extern Actor *D_80269F40[];
 extern s32    D_801E58A4;
 extern s32    D_801E58B0;
 extern s32    D_801E58B4;
-extern Unk801E7530    D_801E7530[];
 extern s32    D_801E6608;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The

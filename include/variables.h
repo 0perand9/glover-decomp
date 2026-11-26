@@ -50,6 +50,10 @@ extern u8 D_801E6850[];
 extern s32 D_801E7470;
 extern s32 D_801E747C;
 
+/* The game-state record; see Unk801E7530 in structs.h for what is and is not
+ * established about it. */
+extern Unk801E7530 D_801E7530[];
+
 /* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
  * this object passes its address as a message string. (code_8011C7F0.c) */
 extern u8 D_801E7544[];

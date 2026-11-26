@@ -251,7 +251,6 @@ typedef struct ListP {
 extern ListP D_802AA918;
 
 
-extern Unk801E7530 D_801E7530[];
 
 /* One entry of a cue table: a line of text and what follows it (0 another
  * line, 1 a new page, 2 the end). D_802AA9D8 is the table in use, one of
