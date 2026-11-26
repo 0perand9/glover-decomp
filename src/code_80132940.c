@@ -71,7 +71,6 @@ extern s16 D_801EA9E0;
  *   D_801EAA44  6 * 0x1C slots, checksums in D_801FA9B8[], default D_801EAB08
  * Every size here is a length argument the ROM passes. */
 extern u8 D_801EA9E4[];
-extern u8 D_801EAA14[];
 extern SaveSlot D_801EAA44[];
 extern u8 D_801EAB08[];
 extern u8 D_801E6790[];
