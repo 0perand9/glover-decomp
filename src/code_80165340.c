@@ -745,7 +745,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *     1's distance, the distances in cases 14, 20 and 31 and the tail's
  *     jitter are all in $f22, a call-saved register most of them
  *     never need; private variables give other registers.  It is called
- *     `lim` here.  Likewise case 2's quotient is case 42's `w` ($f14 for the
+ *     `fv` here.  Likewise case 2's quotient is case 42's `w` ($f14 for the
  *     sqrt temporary comes from w's use as a second argument there), and
  *     `prev`, `dy`, `q48`, `i`, `sp28` and `sp38` are shared between cases.
  *   - Clamps are MIN(MAX()): three tests, the first repeated, is what the
@@ -797,9 +797,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       ours is its spelling: the original may have had an inline or a macro
  *       taking `Vec3 *` (the same shape recurs), or thirteen written-out
  *       blocks where VSUB42 stands; the ROM cannot say.
- *    6. Names: the function-wide float is called `lim`, and v_02, k_31,
- *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *    7. This file's declarations and the other matched files' disagree in
+ *    6. This file's declarations and the other matched files' disagree in
  *       places.  Names and member types: D_8029F978 is a `World` in
  *       src/code_8011AB30.c and a `Scene` here; D_801E7530 has two layouts.
  *       Bases: that file bases its `Aud` at 0x8028FA00 where the ROM shows
@@ -816,27 +814,25 @@ void func_8016A058(void) {
     /* One set of locals for the head, all 39 bodies and the tail.  The order
      * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
-     * register allocation.
-     * ODDITY: several names still carry the case they came from (v_02, k_31,
-     * v_33, v_40). */
+     * register allocation. */
     Scene *sc;
     Vec3 sp28;
     Vec3 sp38;
-    f32 lim;
+    f32 fv;
     Pcl *pc;
     Plane *pl;
     s32 i;
-    f32 v_02;
+    f32 rb;
     f32 w;
     s32 ec;
     f32 dy;
-    f32 k_31;
-    f32 kd_31;
+    f32 k;
+    f32 kd;
     f64 dk;
     s32 prev;
     s32 chg;
     Quat q48;
-    f32 v_40;
+    f32 m;
     f32 h;
     f64 td;
     Plane **ppl;
@@ -844,9 +840,9 @@ void func_8016A058(void) {
     f32 axb;
     f32 az;
     s32 pick;
-    f32 v_33;
-    f32 vc_33;
-    f32 vb_33;
+    f32 g;
+    f32 gc;
+    f32 gb;
     f32 blend;
     f32 blendb;
     f32 hi;
@@ -903,9 +899,9 @@ void func_8016A058(void) {
         sp38.x = D_802902D8.unk034.x - sp38.x;
         sp38.y = D_802902D8.unk034.y - sp38.y;
         sp38.z = D_802902D8.unk034.z - sp38.z;
-        lim = (f32)(func_80147000(5) - 2);
-        sp28.y = sp28.y + lim;
-        sp38.y = sp38.y - lim;
+        fv = (f32)(func_80147000(5) - 2);
+        sp28.y = sp28.y + fv;
+        sp38.y = sp38.y - fv;
         if (D_801EEBD0 == NULL) {
             /* "Blur" is a string literal: cc1 emits it into .rodata ahead of
              * this function's float pool, which is the ROM's 0x80107B90
@@ -1163,33 +1159,33 @@ void func_8016A058(void) {
             D_802902D8.unk0D0->unk0C = 7.0f;
             sq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
         }
-        lim = sqrtf(sq);
-        if (D_80290188[10] != 0) { lim = (f32)(lim * 1.5); }
+        fv = sqrtf(sq);
+        if (D_80290188[10] != 0) { fv = (f32)(fv * 1.5); }
         /* One if / else-if chain, every arm storing D_8028FBD8.unk14 itself.
          * The three arms that end with the store share one `sb $v0` at
          * 0x8016B2EC (cross-jumping), each with its `li $v0` in a delay slot
          * (0x8016B18C, 0x8016B2DC); the other two store first and jump past
          * it (0x8016B234, 0x8016B2CC `j 0x8016B2F0`).  With the store first in
          * the three as well the function changes length (measured).
-         * The `lim == 0.0f` arm comes ahead of the range tests: 0x8016B2DC is
+         * The `fv == 0.0f` arm comes ahead of the range tests: 0x8016B2DC is
          * `li $v0,2` AHEAD of `sh $zero`, i.e. the last arm falls into the
          * shared store with no jump. */
         if ((D_8028FBD8.unk55C & 1) != 0) {
-            lim = 1.0f;
+            fv = 1.0f;
             D_8028FBD8.unk14 = 2;
-        } else if (lim == 0.0f) {
+        } else if (fv == 0.0f) {
             D_8028FBD8.unk14 = -1;
-        } else if (lim < 1.6 || (D_802902D8.flags & 0x8000) != 0) {
+        } else if (fv < 1.6 || (D_802902D8.flags & 0x8000) != 0) {
             D_8028FBD8.unk14 = 0;
             D_8028FBD8.unk26 = D_8028FBD8.unk26 + 1;
             /* 0x8016B1F0..0x8016B230: the product is formed into $f6 and
              * 0x8016B218 does cvt.d.s on THAT before comparing; bc1tl with
              * mov.s in the annulled slot is a conditional expression. */
-            lim = ((f32)(lim * 4.0f) < 2.8)
-                    ? (f32)(lim * 4.0f) : 2.8f;
+            fv = ((f32)(fv * 4.0f) < 2.8)
+                    ? (f32)(fv * 4.0f) : 2.8f;
         /* 0x8016B248: `c.lt.d; bc1f skip` then `lbu unk09; beq 3, skip`: the
          * positive form, falling into this arm. */
-        } else if (lim < 3.5 && D_802902D8.unk0D4->unk09 != 3) {
+        } else if (fv < 3.5 && D_802902D8.unk0D4->unk09 != 3) {
             D_8028FBD8.unk14 = 1;
             /* 0x8016B2B8 increments the counter BEFORE the c.lt.d, so the
              * increment precedes the test. */
@@ -1197,16 +1193,16 @@ void func_8016A058(void) {
             /* The arms compute into a temporary and `mov.s $f22,$f4` rides the
              * j's delay slot (0x8016B238/B2D0): the value tested and the value
              * assigned are one variable, the function-wide float. */
-            lim = ((lim - 0.7) * 0.8 < 1.4) ? (f32)((lim - 0.7) * 0.8) : 1.4f;
+            fv = ((fv - 0.7) * 0.8 < 1.4) ? (f32)((fv - 0.7) * 0.8) : 1.4f;
         } else {
             D_8028FBD8.unk26 = 0;
-            lim = 1.0f;
+            fv = 1.0f;
             D_8028FBD8.unk14 = 2;
         }
         if (D_802902D8.unk0D4->unk04 == 0x1D) {
             pick = -1;
             /* the running minimum is the function-wide float too (ROM $f22) */
-            lim = 2.0f;
+            fv = 2.0f;
             /* 0x8016B390 advances the cursor by 4 in the loop's delay slot and
              * 0x8016B368 loads through it -- a walking pointer, not arr[i]. */
             /* Absolute D_802902D8.unk0D8 here (ROM 0x8016B310 lui/lw), not sc->;
@@ -1219,10 +1215,10 @@ void func_8016A058(void) {
                      * compares (neg.s rides the annulled bc1fl slot at 0x8016B338);
                      * `pick = i` is in the bc1t delay slot at 0x8016B37C, so it
                      * lands BEFORE the negation. */
-                    if ((0.0f < pl->unk00.y) ? (pl->unk00.y < lim) : (-pl->unk00.y < lim)) {
-                        lim = (*ppl)->unk00.y;
+                    if ((0.0f < pl->unk00.y) ? (pl->unk00.y < fv) : (-pl->unk00.y < fv)) {
+                        fv = (*ppl)->unk00.y;
                         pick = i;
-                        if (!(0.0f < lim)) { lim = -lim; }
+                        if (!(0.0f < fv)) { fv = -fv; }
                     }
                 }
             }
@@ -1231,16 +1227,16 @@ void func_8016A058(void) {
              * it, and passes the plane's normal to func_80149318 (matched
              * prototype: func_80149318(Vec3f *dst, Vec3f *src)). */
             if (pick != -1) {
-                lim = D_8028FBD8.unk4A8.x * D_802902D8.unk0D8->unk000[pick]->unk00.x
+                fv = D_8028FBD8.unk4A8.x * D_802902D8.unk0D8->unk000[pick]->unk00.x
                    + D_8028FBD8.unk4A8.z * D_802902D8.unk0D8->unk000[pick]->unk00.z;
                 /* The ROM keeps the SIGNED value in $f22 and scales unk058.x/.z
                  * by it (0x8016B42C/B438 `mul.s ..,$f22`); the fabs is only the
                  * test operand (0x8016B3E0 bc1t + mov.s/neg.s into $f0). */
-                if (0.01 < ((0.0f < lim) ? lim : -lim)) {
+                if (0.01 < ((0.0f < fv) ? fv : -fv)) {
                     func_80149318(&D_802902D8.unk058,
                                   &sc->unk0D8->unk000[pick]->unk00);
-                    D_802902D8.unk058.x = D_802902D8.unk058.x * lim;
-                    D_802902D8.unk058.z = D_802902D8.unk058.z * lim;
+                    D_802902D8.unk058.x = D_802902D8.unk058.x * fv;
+                    D_802902D8.unk058.z = D_802902D8.unk058.z * fv;
                     D_802902D8.unk084.y = func_801496C8(func_80147460(
                         D_802902D8.unk058.x, D_802902D8.unk058.z));
                     axb = D_802902D8.unk0D8->unk000[pick]->unk00.x;
@@ -1264,8 +1260,8 @@ void func_8016A058(void) {
                     break;
                 }
             }
-            if (D_80290188[10] != 0) { lim = (f32)(lim * 1.5); }
-            func_80133B90(&D_802902D8, lim);
+            if (D_80290188[10] != 0) { fv = (f32)(fv * 1.5); }
+            func_80133B90(&D_802902D8, fv);
         }
         func_8017753C();
         break;
@@ -1436,14 +1432,14 @@ void func_8016A058(void) {
             D_802902D8.unk058.y =
                 (f32)(D_802902D8.unk058.y * 0.85 + D_8029F978.unk058.y * 0.15);
         }
-        lim = func_80148E48(&D_802902D8.unk034, &D_8029F978.unk034);
+        fv = func_80148E48(&D_802902D8.unk034, &D_8029F978.unk034);
         if (((D_801EC740 == 2 && D_8028FBD8.unk08 != 0) ||
              /* unk01B / unk01A: ROM 0x8016C120 lbu +0x1B, 0x8016C158
               * lbu +0x1A */
              (D_8028FBD8.unk08 != 0 && D_801FAA90[D_80202218].unk01B == 0 &&
               D_801EC740 != 0)) &&
             D_801FAA90[D_80202218].unk01A == 0) {
-            if (lim < D_8029F978.unk0D8->unk058[0].unk18 + D_801EEC40 * 7.0 / 0.05) {
+            if (fv < D_8029F978.unk0D8->unk058[0].unk18 + D_801EEC40 * 7.0 / 0.05) {
                 if (D_8029F978.unk058.y < D_801EEC40 / 0.05) {
                     if (D_801EC740 != 2) {
                         func_80178134(0xAC, &D_802902D8.unk034, 100, 0x80);
@@ -1508,13 +1504,13 @@ void func_8016A058(void) {
         break;
     case 2:    /* 0x8016C508 */
         if (D_8029F978.unk02C == NULL && D_802902D8.unk058.y < 0.0f) {
-            v_02 = D_8029F978.unk0D8->unk058[0].unk18;
+            rb = D_8029F978.unk0D8->unk058[0].unk18;
             /* `<`, not `>`: 0x8016C578 is `c.lt.s diff,limit; bc1f out`, so the
              * arm runs when the height difference is BELOW r1 + 3 * r2; with the
              * next test it lies between r1 + r2 and r1 + 3 * r2. */
             if (D_802902D8.unk034.y - D_8029F978.unk034.y <
-                    v_02 + D_802902D8.unk0D8->unk058[0].unk18 * 3.0f &&
-                v_02 + D_802902D8.unk0D8->unk058[0].unk18 < D_802902D8.unk034.y - D_8029F978.unk034.y &&
+                    rb + D_802902D8.unk0D8->unk058[0].unk18 * 3.0f &&
+                rb + D_802902D8.unk0D8->unk058[0].unk18 < D_802902D8.unk034.y - D_8029F978.unk034.y &&
                 D_802902D8.unk0D4->unk06 != 0x14) {
                 if (func_80148DB0(&D_802902D8.unk034, &D_8029F978.unk034) <
                     D_8029F978.unk0D8->unk058[0].unk18 + 1.0e1f) {
@@ -1547,13 +1543,13 @@ void func_8016A058(void) {
                               100, 0x80);
                 func_80133998(&D_802902D8, 0x42, 0, 0, 1.4f);
                 /* The quotient is case 42's `w` (its horizontal length), not the
-                 * function-wide `lim`.  0x8016C84C divides into $f22 and 0x8016C870
+                 * function-wide `fv`.  0x8016C84C divides into $f22 and 0x8016C870
                  * negates it there with no call between, so the variable crosses a
-                 * call somewhere else; lim, hi, v2 and w are the four in $f22.
+                 * call somewhere else; fv, hi, v2 and w are the four in $f22.
                  * What picks w is the sqrt temporary: the ROM has it in $f14
                  * (0x8016C824), and it takes its preferences from the variable it
                  * is divided into (global.c expand_preferences).  Only w prefers
-                 * $f14, from `func_80147460(sp28.y, w)` at 0x80170FB8.  With lim or
+                 * $f14, from `func_80147460(sp28.y, w)` at 0x80170FB8.  With fv or
                  * v2 the temporary is in $f2; with hi case 33 moves. */
                 w = sqrtf(D_802902D8.unk058.x * D_802902D8.unk058.x +
                           D_802902D8.unk058.z * D_802902D8.unk058.z) / 4.0f;
@@ -1617,9 +1613,9 @@ void func_8016A058(void) {
                 (f32)(func_80147460(D_8029F978.unk058.x, D_8029F978.unk058.z) + 3.141592654));
         }
         D_802902D8.unk0D8->unk188 = 1;
-        lim = func_80148DB0(&D_8029F978.unk034, &D_8029F978.unk040);
+        fv = func_80148DB0(&D_8029F978.unk034, &D_8029F978.unk040);
         prev = D_8028FBD8.unk14;
-        if (lim < 0.1) {
+        if (fv < 0.1) {
             if (prev != -1) {
                 func_80133998(&D_802902D8, 2, 0, 0, 0.0f);
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
@@ -1647,17 +1643,17 @@ void func_8016A058(void) {
             }
         }
         if (D_802902D8.unk0DC->unk02 == 2) { break; }
-        if (lim > D_801EF454 && D_802902D8.unk0DC->unk02 != 1) {
+        if (fv > D_801EF454 && D_802902D8.unk0DC->unk02 != 1) {
             func_80133998(&D_802902D8, 1, 1, 0, 0.0f);
-        } else if (lim <= D_801EF454 && D_802902D8.unk0DC->unk02 != 0) {
+        } else if (fv <= D_801EF454 && D_802902D8.unk0DC->unk02 != 0) {
             func_80133998(&D_802902D8, 0, 1, 0, 0.0f);
         }
         if (D_802902D8.unk0DC->unk02 == 0) {
-            lim = (f32)(lim / D_801EF450);
+            fv = (f32)(fv / D_801EF450);
         } else {
-            lim = (f32)(lim / (D_801EF450 * 3.0f));
+            fv = (f32)(fv / (D_801EF450 * 3.0f));
         }
-        func_80133B90(&D_802902D8, lim);
+        func_80133B90(&D_802902D8, fv);
         break;
     case 22:    /* 0x8016CED0 */
         if (D_8028FBD8.unk12 == 3) {
@@ -1850,21 +1846,21 @@ void func_8016A058(void) {
          * which crosses calls in cases 1 and 20.  With it in $f22 the coordinate
          * temporaries fall into the ROM's registers by themselves ($f20 z, $f24 x,
          * $f26 60.0). */
-        lim = D_8029F978.unk034.y - D_802902D8.unk034.y;
-        if (lim < 6.0e1f) {
+        fv = D_8029F978.unk034.y - D_802902D8.unk034.y;
+        if (fv < 6.0e1f) {
             sp28.x = D_802902D8.unk034.x - D_8029F978.unk034.x;
             sp28.y = D_802902D8.unk034.y - D_8029F978.unk034.y;
             sp28.z = D_802902D8.unk034.z - D_8029F978.unk034.z;
             if (sp28.x * sp28.x + sp28.z * sp28.z < 2.5e2f) {
-                k_31 = (6.0e1f - lim) / 1.2e2f;
+                k = (6.0e1f - fv) / 1.2e2f;
                 /* Scale, double y, add to one actor, clear y, subtract from the
                  * other (0x8016DBCC..0x8016DC3C: sp28.y is stored three times).
                  * The ROM fixes: z scaled last, the doubling straight after the
                  * scale, x and y added before z, every add before every subtract,
                  * x subtracted before z. */
-                sp28.x = sp28.x * k_31;
-                sp28.y = sp28.y * k_31;
-                sp28.z = sp28.z * k_31;
+                sp28.x = sp28.x * k;
+                sp28.y = sp28.y * k;
+                sp28.z = sp28.z * k;
                 sp28.y = sp28.y + sp28.y;
                 D_8029F978.unk034.x = D_8029F978.unk034.x + sp28.x;
                 D_8029F978.unk034.y = D_8029F978.unk034.y + sp28.y;
@@ -1895,15 +1891,15 @@ void func_8016A058(void) {
                 sp28.z = D_802902D8.unk034.z - D_8029F978.unk034.z;
                 sp28.x = D_802902D8.unk034.x - D_8029F978.unk034.x;
                 sp28.y = D_802902D8.unk034.y - D_8029F978.unk034.y;
-                lim = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
-                if (lim < D_8029F978.unk074) {
+                fv = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+                if (fv < D_8029F978.unk074) {
                     /* The quotient is a value of its own: `div.s $f4,$f22,$f0`
                      * (0x8016DCFC) leaves the distance in $f22, and the scale k
                      * above was in $f2. */
-                    kd_31 = lim / D_8029F978.unk074;
-                    D_8029F978.unk058.x = D_8029F978.unk058.x * kd_31;
-                    D_8029F978.unk058.y = D_8029F978.unk058.y * kd_31;
-                    D_8029F978.unk058.z = D_8029F978.unk058.z * kd_31;
+                    kd = fv / D_8029F978.unk074;
+                    D_8029F978.unk058.x = D_8029F978.unk058.x * kd;
+                    D_8029F978.unk058.y = D_8029F978.unk058.y * kd;
+                    D_8029F978.unk058.z = D_8029F978.unk058.z * kd;
                 }
             }
         }
@@ -1958,14 +1954,14 @@ void func_8016A058(void) {
             if (D_801ED680 * 1.001 < dv) { dv = D_801ED680 * 1.001; }
             D_8028FBD8.unk50C = dv;
         }
-        v_33 = D_8028FBD8.unk50C;
-        if (v_33 < D_801ED680 * 0.25) { v_33 = D_801ED680 * 0.25; }
-        D_8028FBD8.unk50C = v_33;
+        g = D_8028FBD8.unk50C;
+        if (g < D_801ED680 * 0.25) { g = D_801ED680 * 0.25; }
+        D_8028FBD8.unk50C = g;
         if (D_801EC740 == 1) {
             if (D_801FAA90[D_80202218].unk01B != 0) {
-                vb_33 = D_801FAA90[D_80202218].unk004 / 300.0f;
+                gb = D_801FAA90[D_80202218].unk004 / 300.0f;
                 D_802902D8.unk084.x =
-                    func_801496C8(vb_33 < 0.6 ? vb_33 + 3.141592654 : 3.7415926f);
+                    func_801496C8(gb < 0.6 ? gb + 3.141592654 : 3.7415926f);
                 D_802902D8.unk058.x = D_802902D8.unk058.x * 0.85;
                 D_802902D8.unk058.z = D_802902D8.unk058.z * 0.85;
                 D_802902D8.unk0D0->unk0C = 2.3333333f;
@@ -1973,16 +1969,16 @@ void func_8016A058(void) {
                 D_802902D8.unk058.y = D_802902D8.unk058.y * 0.98;
                 D_8028FBD8.unk50C = D_8028FBD8.unk50C * 0.8 + D_801ED680 * 0.8 * 0.2;
             } else {
-                vc_33 = D_801FAA90[D_80202218].unk004 / 90.0f;
+                gc = D_801FAA90[D_80202218].unk004 / 90.0f;
                 D_802902D8.unk084.x =
                     /* 3.84159255f, NOT 3.8415927f: cc1n64 rounds "3.8415927f" to 0x4075DCA8,
                      * the ROM pool word at 0x80108018 is 0x4075DCA7 (pi+0.7 rounded in f32). */
-                    func_801496C8(vc_33 < 0.7 ? vc_33 + 3.141592654 : 3.84159255f);
+                    func_801496C8(gc < 0.7 ? gc + 3.141592654 : 3.84159255f);
                 D_802902D8.flags = D_802902D8.flags | 1;
                 if (D_801FAA90[D_80202218].unk029 == 0) {
-                    v_33 = func_801496C8(D_802902D8.unk078 - 3.141592654);
+                    g = func_801496C8(D_802902D8.unk078 - 3.141592654);
                     D_802902D8.unk058.y = D_802902D8.unk058.y +
-                        D_8028FBD8.unk50C * (1.0 - v_33 / 1.8);
+                        D_8028FBD8.unk50C * (1.0 - g / 1.8);
                 }
             }
         } else {
@@ -2467,17 +2463,17 @@ void func_8016A058(void) {
         /* The macro clamp, with the lower bound added on the right: written
          * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
-        v_40 = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f),
+        m = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f),
                    D_801EF44C - D_801EF448) + D_801EF448;
-        D_801EF444 = v_40;
+        D_801EF444 = m;
         if (D_8028FBD8.unk4F0->unk0DC->unk02 == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Scene's,
              * and it is cleared around the call and set again after it. */
             D_8028FBD8.unk4F0->unk0DC->unk0C =
-                (f32)(D_8028FBD8.unk4F0->unk0DC->unk48[0xF].unk04 * v_40);
+                (f32)(D_8028FBD8.unk4F0->unk0DC->unk48[0xF].unk04 * m);
             D_8028FBD8.unk4F0->flags = D_8028FBD8.unk4F0->flags & ~0x1000000;
             func_8016049C(D_8028FBD8.unk4F0, D_8028FBD8.unk4F0->unk0D0->unk04,
-                          (f32)(D_8028FBD8.unk4F0->unk0D0->unk0C * v_40));
+                          (f32)(D_8028FBD8.unk4F0->unk0D0->unk0C * m));
             D_8028FBD8.unk4F0->flags = D_8028FBD8.unk4F0->flags | 0x1000000;
         } else {
             D_802902D8.flags &= ~8;
@@ -2891,15 +2887,15 @@ void func_8016A058(void) {
          * never needs (no call between its set and its use), as the head's
          * own jitter at 0x8016A14C.  Converted first, divided in place: with
          * `(f32)(..) / t` in one expression the conversion lands in $f0. */
-        lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / 1.0e1f;
-        sp28.x = sp28.x + lim;
-        lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / 1.0e1f;
-        sp28.y = sp28.y + lim;
-        lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / 1.0e1f;
-        sp28.z = sp28.z + lim;
+        fv = (f32)(func_80147000(0x1E) - 0xF);
+        fv = fv / 1.0e1f;
+        sp28.x = sp28.x + fv;
+        fv = (f32)(func_80147000(0x1E) - 0xF);
+        fv = fv / 1.0e1f;
+        sp28.y = sp28.y + fv;
+        fv = (f32)(func_80147000(0x1E) - 0xF);
+        fv = fv / 1.0e1f;
+        sp28.z = sp28.z + fv;
         func_801B66D4(6, &sp28, &D_801ED3C4, 0, 0);
         D_802902D8.unk024 = D_802902D8.unk024 - 1;
         if (D_802902D8.unk024 == 0) {
