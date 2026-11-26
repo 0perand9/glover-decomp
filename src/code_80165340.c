@@ -762,16 +762,11 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       fields, each measured.
  *   13. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
  *       casts between them.  Resolved by: one type, measured.
- *   14. Leftovers: `sg`, `r`, `rad`, `vy`, `best` are never used; `dd` (case
- *       42) is assigned and never read; `dy` in case 3 is a single-use local
- *       that fixes an evaluation order; `ec` (case 2) is assigned inside a
- *       condition.  Deleting an unused local renumbers the pseudos behind
- *       it, so each removal has to be measured.
- *   15. Range tests written as the unsigned subtraction the ROM has (cases
+ *   14. Range tests written as the unsigned subtraction the ROM has (cases
  *       2, 9, 22, 42) instead of two comparisons.
- *   16. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *   15. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *   17. This file's types agree with the other matched files in offsets but
+ *   16. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -784,8 +779,8 @@ void func_8016A058(void) {
      * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
      * register allocation.
-     * ODDITY: sg, r, rad, vy and best are never used; several names still
-     * carry the case they came from (v_02, k_31, v_33, v_40). */
+     * ODDITY: several names still carry the case they came from (v_02, k_31,
+     * v_33, v_40). */
     Scene *sc;
     SfxSlot *sfx;
     Vec3 sp28;
@@ -805,16 +800,10 @@ void func_8016A058(void) {
     s32 prev;
     s32 chg;
     Quat q48;
-    Seg *sg;
-    Rec *r;
     f32 v_40;
-    f32 rad;
-    f32 vy;
     f32 h;
     f64 td;
-    f64 drop;
     Plane **ppl;
-    f32 best;
     f32 sq;
     f32 axb;
     f32 az;
@@ -1051,12 +1040,11 @@ void func_8016A058(void) {
                 func_801B13CC();
             }
         }
-        drop = 9.0 - D_8029F978.unk030;
-        /* ODDITY: single-use local.  0x8016AC5C converts the LHS BEFORE the
-         * RHS's +5.0, so reorg takes the add into the bc1f delay slot; the named
-         * local forces that evaluation order.  (dy is also case 31's.) */
-        dy = D_802902D8.unk034.y - D_8029F978.unk034.y;
-        if (dy > D_8029F978.unk0D8->unk070 + 5.0 + (drop < 0.0 ? 0.0 : drop)) {
+        /* One expression.  With the height difference in a local and the rest
+         * as here, five instructions differ; with the difference written out
+         * and `9.0 - unk030` in a local, twenty-one (both measured). */
+        if (D_802902D8.unk034.y - D_8029F978.unk034.y >
+            D_8029F978.unk0D8->unk070 + 5.0 + MAX(0.0, 9.0 - D_8029F978.unk030)) {
             func_80167604(0xE);
             D_802902D8.unk058.y = D_8029F978.unk058.y;
         }
@@ -1537,14 +1525,14 @@ void func_8016A058(void) {
             D_802902D8.unk058.y =
                 (f32)(D_802902D8.unk058.y + D_801EEC40 * 1.2 / 0.05);
         }
-        /* ODDITY: `ec` is assigned inside the condition and stored at the end of
-         * the block.  The ROM keeps D_801EC740 in a register from this test to
-         * the `D_8028FC04 = ` store (which stores that register, not a constant
-         * 1); other spellings of the copy are not measured. */
         if (D_801FAA90[D_80202218].unk036 != 0 &&
-            D_802902D8.unk0D8->unk188 == 0 && D_8028FBD8.unk12 > 1 &&
-            (ec = D_801EC740) == 1 && D_8028FC04 == 0) {
-            if ((-13.0f) <= D_802902D8.unk058.y) {
+            D_802902D8.unk0D8->unk188 == 0 && D_8028FBD8.unk12 > 1) {
+            /* The ROM keeps D_801EC740 in $s1 from here (0x8016C780) to the
+             * store at the end of the block (0x8016C8B0 `sw $s1`).  Reading
+             * the global again at the store reloads it after the calls and
+             * is two instructions longer (measured). */
+            ec = D_801EC740;
+            if (ec == 1 && D_8028FC04 == 0 && (-13.0f) <= D_802902D8.unk058.y) {
                 func_80178134((s16)(func_80147000(4) + 0xFB), &D_802902D8.unk034,
                               100, 0x80);
                 func_80133998(&D_802902D8, 0x42, 0, 0, 1.4f);
@@ -2588,8 +2576,15 @@ void func_8016A058(void) {
             for (i = 0; i < 2; i++) {
                 pp = D_80290140[i];
                 if (pp != NULL) {
-                    /* ODDITY: `dd` is assigned inside the expression and never read
-                     * again; without the assignment is not measured. */
+                    /* 0x80170418..28: `lh unk18` after the multiply has
+                     * started, `addiu -0x30` on it, then the subtraction.  The
+                     * difference has to be a value of its own, made inside the
+                     * expression: without the assignment fold reassociates it
+                     * to `- unk18 + 0x30` (five instructions differ), and as a
+                     * statement of its own the load comes first (eight).  dd is
+                     * not read again; what the original had here (a variable
+                     * used in code that was since removed, an inline) the ROM
+                     * does not say. */
                     sva = pp->unk2E +
                          (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
                     pp->unk2E = sva;
