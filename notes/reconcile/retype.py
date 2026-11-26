@@ -12,6 +12,14 @@ include/structs.h. Edits the file only; `make objcheck` is the judge.
         of it (printed, so that a comment worth keeping can go to the header)
     retype.py drop FILE Name
         delete FILE's definition of Name only
+    retype.py fit FILE Local Shared        (fit-dry: report, change nothing)
+        for a type whose layouts were merged: map every member FILE's code
+        reaches onto the shared struct BY OFFSET (so `unk38` becomes `pos.y`
+        where the shared struct has a Vec3f at 0x34), then rename, delete the
+        local definition and rename the type. A member with no counterpart of
+        the same shape is a PROBLEM and nothing is changed. Where the shared
+        struct points to a sub-object whose tag the header leaves incomplete,
+        FILE's own type for that offset is given the tag, so it completes it.
 
 Member accesses are found by parsing the preprocessed file, so a member name
 that several structs share (unk00, next) is renamed only where the object is
@@ -223,5 +231,150 @@ def main():
         sys.exit(__doc__)
 
 
+
+
+# --------------------------------------------------------------------------
+# adoption by offset: the file's own layout is mapped onto the shared one
+
+def shared_rec(tu, name):
+    for r in tu.recs:
+        if r.origin.startswith("include/") and (name in r.names or r.tag == name) and r.fields is not None:
+            return r
+    return None
+
+
+def local_rec(tu, name):
+    for r in reversed(tu.recs):
+        if not r.origin.startswith("include/") and (name in r.names or r.tag == name) and r.fields is not None:
+            return r
+    return None
+
+
+INTS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4}
+
+
+def compatible(a, b):
+    """Shapes of a local member and a shared one. -> None if they can stand for
+    each other, else why not; "sign" when only signedness differs."""
+    sa, sb = I.shape(a), I.shape(b)
+    if sa == sb:
+        return None
+    if isinstance(sa, str) and isinstance(sb, str) and sa in INTS and sb in INTS and INTS[sa] == INTS[sb]:
+        return "sign"
+    if isinstance(sa, str) and isinstance(sb, str) and {sa, sb} <= {"ptr", "s32", "u32"}:
+        return "sign"           # a pointer the file kept in an integer: the compiler will say
+    return "local %s, shared %s" % (I.spell(a), I.spell(b))
+
+
+def path_at(rec, off, t, notes):
+    """The member path of `rec` that is the local member of type t at `off`."""
+    lay = I.layout(rec)
+    want = I.size_align(t)[0]
+    for o, s, name, ft in lay[2]:
+        if o == off:
+            why = compatible(t, ft)
+            if why is None or why == "sign":
+                if why:
+                    notes.append("sign")
+                return name
+        if o <= off < o + s:
+            inner = ft
+            prefix = name
+            rel = off - o
+            while True:
+                if isinstance(inner, I.Arr):
+                    es = I.size_align(inner.of)[0]
+                    i = rel // es
+                    prefix += "[%d]" % i
+                    rel -= i * es
+                    inner = inner.of
+                    if rel == 0:
+                        why = compatible(t, inner)
+                        if why is None or why == "sign":
+                            return prefix
+                        if not isinstance(inner, (I.Rec, I.Arr)):
+                            return None
+                    continue
+                if isinstance(inner, I.Rec):
+                    sub = path_at(inner, rel, t, notes)
+                    return prefix + "." + sub if sub else None
+                return None
+    return None
+
+
+def cmd_adopt_offset(path, local, shared, dry=False):
+    tu = load(path)
+    S = shared_rec(tu, shared)
+    L = local_rec(tu, local)
+    if S is None:
+        raise SystemExit("%s: include/structs.h has no %s" % (path, shared))
+    if L is None:
+        raise SystemExit("%s: no local definition of %s" % (path, local))
+    ll = I.layout(L)
+    sl = I.layout(S)
+    mapping, problems, signs = {}, [], []
+    for off, size, name, t in ll[2]:
+        if name not in L.used:
+            continue
+        notes = []
+        p = path_at(S, off, t, notes)
+        if p is None:
+            problems.append("+0x%X %s: no member of %s there with that shape" % (off, I.spell(t, name), shared))
+        else:
+            if p != name:
+                mapping[name] = p
+            if notes:
+                signs.append("+0x%X %s is %s in %s" % (off, I.spell(t, name), p, shared))
+    if L.size_used and ll[0] != sl[0]:
+        signs.append("size 0x%X here, 0x%X shared (the file declares objects of it or does arithmetic on it)" % (ll[0], sl[0]))
+    # the sub-objects: a pointer in the shared struct to a tag the header leaves
+    # incomplete is completed by this file's own type for that offset
+    retag = {}
+    for off, size, name, t in sl[2]:
+        if isinstance(t, I.Ptr) and isinstance(t.to, I.Rec) and t.to.fields is None and t.to.tag:
+            for lo, ls, lname, lt in ll[2]:
+                if lo == off and isinstance(lt, I.Ptr) and isinstance(lt.to, I.Rec) and lt.to.fields is not None \
+                        and not lt.to.origin.startswith("include/") and lt.to is not L:
+                    if lt.to.tag != t.to.tag:
+                        retag[lt.to.name] = (lt.to.tag, t.to.tag)
+    print("%s: %s -> %s" % (path, local, shared))
+    for k, v in sorted(mapping.items()):
+        print("    .%s -> .%s" % (k, v))
+    for k, (old, new) in retag.items():
+        print("    struct tag of %s: %s -> %s" % (k, old or "(none)", new))
+    for s in signs:
+        print("    NOTE " + s)
+    for p in problems:
+        print("    PROBLEM " + p)
+    if problems or dry:
+        return 1 if problems else 0
+    n, probs = rename_members(path, local, mapping) if mapping else (0, [])
+    for p in probs:
+        print("    PROBLEM " + p)
+    for k, (old, new) in retag.items():
+        set_tag(path, k, old, new)
+    removed = drop_def(path, local)
+    k = rename_type(path, local, shared)
+    print("    %d member access(es) renamed, %d mention(s) of the type renamed" % (n, k))
+    return 1 if probs else 0
+
+
+def set_tag(path, name, old, new):
+    span = definition_span(path, name)
+    if span is None:
+        raise SystemExit("%s: cannot find the definition of %s to tag it" % (path, name))
+    lines = open(os.path.join(ROOT, path)).read().split("\n")
+    a = span[0]
+    lines[a], n = re.subn(r"^(\s*typedef\s+struct)(\s+\w+)?(\s*\{)", r"\1 %s\3" % new, lines[a])
+    if n != 1:
+        raise SystemExit("%s:%d: cannot tag `%s`" % (path, a + 1, lines[a]))
+    text = "\n".join(lines)
+    if old:
+        text = re.sub(r"\bstruct\s+%s\b" % re.escape(old), "struct " + new, text)
+    open(os.path.join(ROOT, path), "w").write(text)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ("fit", "fit-dry"):
+        sys.exit(cmd_adopt_offset(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[1] == "fit-dry"))
     main()
