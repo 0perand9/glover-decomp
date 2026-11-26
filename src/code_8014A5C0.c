@@ -482,7 +482,6 @@ extern u8 D_8028DCF8[];
 
 extern s32  func_80139CA0(char *arg0);
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);

@@ -818,7 +818,6 @@ void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
     D_801EF488++;
 }
 
-s32  func_80147000(u32 n);
 Obj *func_8017DBA0(s32 arg0);
 
 /* Registers a positional sound.  arg2 is its position, or its offset from

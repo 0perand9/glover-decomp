@@ -263,7 +263,6 @@ extern char D_8010618C[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-s32  func_80147000(u32 n);
 void func_8014707C(void);
 void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_801470F8(Vec3f *dst, Vec3f *src);

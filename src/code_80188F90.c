@@ -197,7 +197,6 @@ void func_80149398(Vec3 *dst, Vec3 *a, f32 wa, Vec3 *b, f32 wb);
 f32 func_80148EBC(Vec3 *a, Vec3 *b);
 /* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned
  * conversion (the 2147483648.0f fix-up, D_80109550) is part of the ROM. */
-s32 func_80147000(u32 n);
 void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every

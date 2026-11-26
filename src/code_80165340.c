@@ -637,7 +637,6 @@ extern Vec3     D_8029F398[];
 void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
 void func_80133B90(Scene *a, f32 b);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
-s32 func_80147000(s32 arg0);
 f32 func_80147460(f32 a, f32 b);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801488C0(Quat *a, Quat *b, Quat *c);

@@ -332,7 +332,6 @@ extern f32  func_801496C8(f32 a);
  * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
  * call sites pass 0; they should adopt f32. */
 extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
-extern s32  func_80147000(s16 arg0);
 extern void func_8019321C(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 

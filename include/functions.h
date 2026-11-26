@@ -108,4 +108,7 @@ void func_80145D88(void);
 void func_80145E30(void);
 void func_80145EAC(void);
 
+/* src/code_80147000.c */
+s32 func_80147000(u32 n);
+
 #endif /* FUNCTIONS_H */
