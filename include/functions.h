@@ -37,6 +37,7 @@ void func_8011C810(void);
 void func_8011CCF0(void);
 void func_8011E51C(void);
 void func_8011F9F4(void);
+void func_8011FB8C(void);
 void func_80120A90(void);
 void func_80121FCC(void);
 void func_80122D68(void);

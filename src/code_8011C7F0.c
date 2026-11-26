@@ -720,7 +720,6 @@ s32  func_801399EC(s32 arg0);
 void func_8012A77C(s32 score);
 void func_80132648(void);
 /* All three are defined further down this same object. */
-void func_8011FB8C(void);
 void func_8011FD80(void);
 
 extern Asset *D_80297900;
