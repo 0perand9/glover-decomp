@@ -169,6 +169,14 @@ extern void  func_8014AC1C(Spr *arg0, s32 arg1);
 extern void  func_8014ACB4(Spr *arg0);
 extern void  func_80141720(void *arg0);
 extern f32   sqrtf(f32 arg0);
+extern f32   sinf(f32 arg0);
+extern f32   cosf(f32 arg0);
+extern s32   func_80147000(u32 n);
+extern f32   func_80147460(f32 y, f32 x);
+extern void  func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
+extern f32   func_8014944C(f32 a, f32 b);
+extern void  func_80149568(Vec3f *v);
+extern f32   func_801496C8(f32 a);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -183,6 +191,16 @@ __inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
 void func_8015CB44(Ent *arg0);
 void func_8015CC70(f32 *arg0, f32 *arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
+void func_8016049C(Ent *arg0, f32 arg1, f32 arg2);
+__inline void func_80160728(Ent *arg0, f32 arg1);
+__inline void func_80160830(Ent *arg0, f32 arg1);
+void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
+void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
+s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2);
+s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2);
+__inline void func_801625F0(Ent *arg0, s32 arg1);
+void func_80162694(SceneObj *arg0);
+void func_80162B60(Ent *arg0);
 
 void func_8015C350(Quat *arg0, f32 *arg1) {
     Quat sp10;
@@ -479,21 +497,149 @@ void func_8015CD4C(f32 *arg0, f32 *arg1) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F098.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F910.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160228.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8016049C.s")
+/* Accelerate the actor by arg1 along its own heading and cap the ground
+ * (XZ) speed at arg2.
+ *
+ * The XZ length is written back into arg1.  The ROM keeps it in $f22 -- a
+ * callee-saved register although no call follows, and the one arg1 lived in
+ * -- and a separate local lands in $f0 with the two parameters swapped
+ * between $f20 and $f22 (36/93). */
+void func_8016049C(Ent *arg0, f32 arg1, f32 arg2) {
+    f32 ang;
+
+    ang = arg0->unk7C;
+    arg0->unk58.x += arg1 * sinf(ang);
+    arg0->unk58.z += arg1 * cosf(ang);
+    arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
+                        arg0->unk58.z * arg0->unk58.z);
+    if (!(arg0->unk28 & 0x1000000)) {
+        arg1 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.z * arg0->unk58.z);
+        if (arg2 < arg1) {
+            arg0->unk58.x *= arg2 / arg1;
+            arg0->unk58.z *= arg2 / arg1;
+            arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
+                                arg0->unk58.z * arg0->unk58.z);
+        }
+    }
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160610.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160728.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160830.s")
+/* Refresh the actor's speed (unk74) from its velocity and, unless flag
+ * 0x1000000 exempts it, scale the velocity down to arg1.  The three divides
+ * are written out: the ROM re-reads unk74 for the second and third.
+ *
+ * This and func_80160830 are `__inline` without `static`: both exist here out
+ * of line and are open-coded in func_80160920, func_80160B6C and
+ * func_80160CC4 below, while func_80160610 above them makes a real call. */
+__inline void func_80160728(Ent *arg0, f32 arg1) {
+    arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
+                        arg0->unk58.z * arg0->unk58.z);
+    if (!(arg0->unk28 & 0x1000000) && arg1 < arg0->unk74) {
+        arg0->unk58.x *= arg1 / arg0->unk74;
+        arg0->unk58.y *= arg1 / arg0->unk74;
+        arg0->unk58.z *= arg1 / arg0->unk74;
+        arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
+                            arg0->unk58.z * arg0->unk58.z);
+    }
+}
+
+/* The ground-plane form: only the XZ speed is tested and only x and z are
+ * scaled, by arg1 over the 3D speed already in unk74. */
+__inline void func_80160830(Ent *arg0, f32 arg1) {
+    if (!(arg0->unk28 & 0x1000000) &&
+        arg1 < sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.z * arg0->unk58.z)) {
+        arg0->unk58.x *= arg1 / arg0->unk74;
+        arg0->unk58.z *= arg1 / arg0->unk74;
+        arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
+                            arg0->unk58.z * arg0->unk58.z);
+    }
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160920.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160B6C.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160CC4.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160E00.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160E80.s")
+/* Push arg1 by arg2 along arg0's heading, capped at arg3 in 3D ... */
+void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
+    arg1->unk58.x += arg2 * sinf(arg0->unk7C);
+    arg1->unk58.z += arg2 * cosf(arg0->unk7C);
+    func_80160728(arg1, arg3);
+}
+
+/* ... and capped on the ground plane only. */
+void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
+    arg1->unk58.x += arg2 * sinf(arg0->unk7C);
+    arg1->unk58.z += arg2 * cosf(arg0->unk7C);
+    func_80160830(arg1, arg3);
+}
+
+/* Is arg1 within arg2 radians of straight ahead of arg0?  func_80149428
+ * leaves the XZ offset in d, func_80147460 turns it into a bearing. */
+s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2) {
+    Vec3f d;
+
+    func_80149428(&d, &arg1->unk34, &arg0->unk34);
+    if (func_8014944C(arg0->unk7C, func_801496C8(func_80147460(d.x, d.z))) < arg2) {
+        return 1;
+    }
+    return 0;
+}
+
+/* The same test against a bare position. */
+s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2) {
+    Vec3f d;
+
+    func_80149428(&d, arg1, &arg0->unk34);
+    if (func_8014944C(arg0->unk7C, func_801496C8(func_80147460(d.x, d.z))) < arg2) {
+        return 1;
+    }
+    return 0;
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160EFC.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8016225C.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801625F0.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162694.s")
+/* Free the actor's sub-blocks selected by arg1, one bit each.  `__inline`
+ * without `static`: func_801627AC carries a copy with arg1 = 0x1F folded
+ * through, so all five frees there are unconditional. */
+__inline void func_801625F0(Ent *arg0, s32 arg1) {
+    if (arg0->unkC8 != 0) {
+        func_80141720(&arg0->unk1C);
+    }
+    if (arg1 & 1) {
+        func_80141720(&arg0->unkD0);
+    }
+    if (arg1 & 2) {
+        func_80141720(&arg0->unkD8);
+    }
+    if (arg1 & 4) {
+        func_80141720(&arg0->unkDC);
+    }
+    if (arg1 & 8) {
+        func_80141720(&arg0->unkCC);
+    }
+    if (arg1 & 0x10) {
+        func_80141720(&arg0->unkD4);
+    }
+}
+
+/* Free the deform buffer of every node in a model tree, children first. */
+void func_80162694(SceneObj *arg0) {
+    if (arg0->unk34 != 0) {
+        func_80162694(arg0->unk34);
+    }
+    if (arg0->unk38 != 0) {
+        func_80162694(arg0->unk38);
+    }
+    func_80141720(&arg0->unk14->unk14);
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801626EC.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801627AC.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801628F4.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162A38.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162B60.s")
+/* Give the actor a random unit spin axis: three components in -10..10,
+ * normalised by func_80149568. */
+void func_80162B60(Ent *arg0) {
+    arg0->unkAC.x = func_80147000(21) - 10;
+    arg0->unkAC.y = func_80147000(21) - 10;
+    arg0->unkAC.z = func_80147000(21) - 10;
+    func_80149568(&arg0->unkAC);
+}
+
