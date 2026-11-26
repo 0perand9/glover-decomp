@@ -1,5 +1,11 @@
 # Linking func_8016A058 into the real ROM
 
+**LANDED 2026-11-26.** The recipe below was executed (steps 1-5 and 7; step 4
+by a commented placeholder line for `D_80290000` in `symbol_addrs.txt`, under
+the owner ruling recorded in HANDOFF.md).  `linked.sh` needs the function to
+still be a pragma and no longer runs against this tree.  Kept as the record
+of how the link was made possible.
+
 Dry run of 2026-11-26, on `feat/mega-link` (forked from `main` @ 3c125e6). The
 function does not match yet, so nothing here is a landing; what is here is the
 mechanics, a re-runnable linked comparison, and the list of what differs
