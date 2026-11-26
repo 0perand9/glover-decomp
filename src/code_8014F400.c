@@ -551,7 +551,6 @@ extern f32 func_801C4030(f32 arg0);
 
 
 
-s32 func_80150110(s32 arg0, s32 arg1);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
 void func_80150EA4(s32 arg0);
