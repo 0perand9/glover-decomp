@@ -130,5 +130,6 @@ extern u8 D_8025D558[];
  * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
 extern s32 D_8028F780[20];
+extern s32 D_8028F814;
 
 #endif /* VARIABLES_H */
