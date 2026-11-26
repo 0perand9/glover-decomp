@@ -133,5 +133,6 @@ extern s32 D_8028F780[20];
 extern s32 D_8028F814;
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
+extern s32 *D_802902D0;
 
 #endif /* VARIABLES_H */

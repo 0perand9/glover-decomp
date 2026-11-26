@@ -382,7 +382,6 @@ extern s32 *D_8029F45C;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
 extern s32 *D_8029FA5C;
-extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 extern s32 *D_8029F5D0;
 
