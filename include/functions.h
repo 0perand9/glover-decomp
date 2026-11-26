@@ -146,5 +146,6 @@ void func_8014FE88(void);
 s32 func_80150110(s32 arg0, s32 arg1);
 void func_80150EA4(s32 arg0);
 void func_80152330(void * *out, s32 arg1);
+s32 func_80152498(s32 count);
 
 #endif /* FUNCTIONS_H */

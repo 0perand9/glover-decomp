@@ -713,7 +713,6 @@ extern Shadow D_80299290;
 extern Group  D_802993A0;
 extern Decal  D_802AA918;
 
-extern void *func_80152498(s32 arg0);
 extern void  func_8018B3B8(void);
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without

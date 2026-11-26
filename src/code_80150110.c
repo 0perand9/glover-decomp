@@ -461,7 +461,6 @@ void func_8015092C(Obj *arg0, s32 arg1);
 f32 func_80151EC0(Unk80151EC0 *arg0);
 void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
-s32 func_80152498(s32 count);
 s32 func_801526C4(s32 count);
 void func_801528E0(Obj_801528E0 *arg0);
 void func_80153588(Obj_80153588 *arg0);
