@@ -115,6 +115,34 @@ typedef struct NmeCfg {
     /* 0x200 */ u8     pad200[0x21C - 0x200];
 } NmeCfg; /* 0x21C */
 
+/* The sub-objects of an Actor that this file looks inside (structs.h declares
+ * the tags; each file defines the members it needs). */
+struct ActBeh {
+    /* 0x00 */ u8  pad00[0x8];
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ u8  pad0C[0x24];
+    /* 0x30 */ f32 unk30;
+};
+
+struct ActCol {
+    /* 0x000 */ u8  pad000[0x188];
+    /* 0x188 */ u8  unk188;
+};
+
+struct ActAnim {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ u8  pad08[0x4];
+    /* 0x0C */ f32 unk0C;
+};
+
+/* What func_801A9054 hands back (src/code_8011AB30.c's Part). */
+typedef struct Part {
+    /* 0x00 */ u8    pad00[0x60];
+    /* 0x60 */ Vec3f unk60;
+} Part;
+
 /* One enemy: the 0x300-byte records of D_802993E8[].  The other files that
  * touch them (code_80182090.c, code_80191120.c, code_8019A990.c,
  * code_801B7B40.c) each carry a partial view under this name; offsets
@@ -138,6 +166,10 @@ void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80195D50(Unk300 *o);
 s32 func_801A2944(f32 x, Actor *a);
+Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
+void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
+void func_801B70F8(Vec3f *arg0, s32 arg1, s32 arg2, f32 arg3);
+f32 func_801496C8(f32 a);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -283,7 +315,7 @@ void func_801982F0(Unk300 *o) {
  * The second test re-reads the opcode from memory and compares it with the
  * register the first read left ($s1) instead of the literal: cse knows that
  * register holds 1 on the path through the call.  An if/else has no second
- * read at all. */
+ * read at all (39 words, 32/42 LCS). */
 void func_80198F60(Unk300 *o) {
     if (o->ai.instr.unk00 == 1 && o->ai.unk178 == 8) {
         func_801785E0(&o->ai.unk1E4, 6, 0x3C, &o->actor.unk34, 0x80);
@@ -297,7 +329,21 @@ void func_80198F60(Unk300 *o) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199008.s")
+/* While the enemy's animation is clip 0 and its step timer has passed 25:
+ * every tenth frame, a sound and a particle whose upward speed grows with the
+ * time over.  The frame count is converted int -> f32 -> f64 for the divide
+ * (cvt.s.w, cvt.d.s) and the quotient is narrowed again before the add
+ * (add.s), which is the two casts. */
+void func_80199008(Unk300 *o) {
+    Part *p;
+
+    if (o->actor.unkDC->unk02 == 0 && o->ai.unk178 >= 0x1A && D_802004E0 % 10 == 0) {
+        func_80178134(0x54, &o->actor.unk34, 0x3C, 0x80);
+        p = func_801A9054(o, 8, 0);
+        p->unk60.y += (f32)((f32)(o->ai.unk178 - 0x19) / 2.5);
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801990D4.s")
 
