@@ -465,7 +465,6 @@ void func_8015C350(Vec4f *arg0, f32 *arg1);
 void func_8014AA20(ObjC *node);
 s32  func_80139CA0(char *name);
 void func_80188F90(void);
-void func_801779F0(void);
 void func_80162694(s32 arg0);
 void func_8011FD80(void);
 void func_801627AC(void *obj);

@@ -796,7 +796,6 @@ void func_8018B3B8(void);
 void func_801BAF6C(void);
 void func_801B87C4(void);
 void func_801B7B40(void);
-void func_801779F0(void);
 
 /* Widths read off the opcodes at every reference in the ROM, not guessed:
  * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
