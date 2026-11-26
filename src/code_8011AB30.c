@@ -271,7 +271,6 @@ extern Vec3f   D_801F7D64;
 extern Pad190 D_801FAA90[];
 extern Cut   *D_801F9628;
 extern u8    *D_801F0118[];
-extern u32    D_8028F908[];
 extern s32    D_801F7D70;
 extern s32    D_801F7D74;
 extern s32    D_801F7D84;
@@ -357,7 +356,7 @@ void func_8011AB30(void) {
     cam = func_8017DBA0(1);
     n = 0;
     if (D_802004E0 == 0) {
-        D_8028F908[0] = D_8028F908[0] & ~0x10;
+        D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
         D_801F7D88 = 0;
         D_801F7D74 = 0;
         D_801F7D84 = 0;
@@ -840,7 +839,7 @@ void func_8011C36C(void) {
             D_8028F8E0.unk34 = D_8028FA00.unk0FC;
         }
     }
-    D_8028F908[0] = D_8028F908[0] & ~0x10;
+    D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
     if (D_802902D8.unkD4->unk04 == 0x29) {
         D_801F7D80 = D_801F7D80 + 1;
         if (o->unk0B4.z > -100.0f) {
