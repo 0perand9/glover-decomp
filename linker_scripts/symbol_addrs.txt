@@ -1013,6 +1013,10 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // 8-aligned addresses, so it reads 0x801001E8 as one f64 and puts
 // func_801100B8's first four bytes in func_8010FC84's chunk. Typing the two
 // words as f32 puts the cut where the function boundary is.
+//
+// All 22 of those functions are C now and emit these literals themselves, so
+// the entries are inert; they are what makes the run split correctly again if
+// one of the functions ever goes back to a GLOBAL_ASM pragma.
 D_801000D0 = 0x801000D0; // type:asciz size:0xC function_owner:func_8010E2F4
 D_801000DC = 0x801000DC; // type:asciz size:0xC function_owner:func_8010E2F4
 D_80100130 = 0x80100130; // type:asciz size:0xC function_owner:func_8010E86C

@@ -4,6 +4,36 @@
  * The LOWEST C object in the ROM -- everything below it is SN's hand-written
  * host-comms and exception plumbing.
  *
+ * ALL 24 FUNCTIONS ARE C. It is the front end: the two "fade" sprites that
+ * slide across the screen between states (func_8010E2F4..func_8010E6AC), the
+ * boot logo screens (func_8010E86C), the teardown (func_8010EBE8), the
+ * foreground actors that swing in and out (func_8010EEF8..func_8010F94C), and
+ * the menu state machine with its handler table (func_8010F9C0..end).
+ *
+ * Four things found here that are not this object's alone:
+ *
+ *   - `if (c) { ...; return 1; } rest; return 0;` and its mirror image do NOT
+ *     lay out in source order. jump.c's "if (foo) bar; else break;" rewrite
+ *     (gcc-2.7.2.3 jump.c:1800) swaps the two ranges whenever the second ends
+ *     in an unconditional jump, which a `return` is, so the block
+ *     the ROM has LAST is the one the source wrote FIRST. func_8010E0D8 and
+ *     func_8010E174 are `if (!c) { short; return 0; } long; return 1;` and
+ *     the ROM has the short arm at the bottom. A result variable also gives
+ *     that layout but costs $v0 for the block's constants (func_8010E174).
+ *   - func_8010E2B4 and func_8010E2F4 are non-static `__inline`: each exists
+ *     at its own address and open-coded in a later function. The tell is
+ *     addressing -- out of line the two sprites are $s0 and $s0 + 0x74, in
+ *     the copies they are two separate `la`s.
+ *   - An address held in a hoisted register says which SYMBOL the access was
+ *     spelled against. func_8010F520 reads the word at 0x801F6138 as
+ *     0x10($s2), $s2 being &D_801F6128[0]; a separate extern cannot become
+ *     that, so the word is D_801F6128[4] everywhere in this file.
+ *   - tools/try_match.sh reported func_8010E2F4 as a full match with two
+ *     store chains in the wrong order: the six `sb` differ only in their
+ *     relocation addends, which it masks. The linked verify caught it.
+ *     notes/code_8010E0D0/rcmp.py resolves D_/func_ relocations against the
+ *     ROM before comparing and was used for everything after that.
+ *
  * notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
  * 0x8010E0D0 as "the best available seam for run 2's object ... That is a
  * bet, so it is not declared." It is no longer a bet. The mechanism is
@@ -298,7 +328,11 @@ typedef struct ListB {
     /* 0x74 */ s32  count;
 } ListB;
 
-/* The current/target halfword pair src/code_8011C7F0.c recovered. */
+/* The current/target halfword pair src/code_8011C7F0.c recovered. Its address
+ * is also D_801E7530[0].unk0C/unk0E of the Sub above, which is how
+ * src/code_8014A5C0.c reaches it; this object matches with either spelling
+ * (measured on func_8010E174, func_8010EBE8 and func_8010FC84), so it follows
+ * the file it shares the fade code with and settles nothing. */
 typedef struct Fade {
     /* 0x00 */ s16 cur;
     /* 0x02 */ s16 target;
@@ -333,8 +367,10 @@ extern u8     D_801EC7A7;
 extern s32    D_801E58A8;
 extern s32    D_801E747C;
 extern s32    D_801E6608;
-/* Per-actor rest x, rest y and rest yaw, eight slots each (the three arrays
- * are 0x20 apart), and the four swing amplitudes, speeds and active flags. */
+/* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
+ * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
+ * rotation term is read from unk78[1] and written back, displaced, to
+ * unk78[0]: +0x7C and +0x78 in the ROM. */
 extern f32    D_801E652C[];
 extern f32    D_801E654C[];
 extern f32    D_801E656C[];
@@ -350,7 +386,7 @@ extern f32    D_801F6430[];
  * it, D_801F613C, to belong to the same object, so that one stays a scalar. */
 extern s32    D_801F6128[];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
- * yaw divisor. */
+ * divisor that turns an amplitude into the rotation term. */
 extern s32    D_801E650C[];
 extern s32    D_801E64FC[];
 extern f32    D_801E64E8[];
@@ -545,9 +581,10 @@ __inline void func_8010E2B4(void) {
 /* Loads the two fade sprites and parks them off screen, left and right.
  * __inline and not static: the ROM has this body out of line here AND
  * open-coded in func_8010E400 and func_8010E560, where the two sprite
- * addresses are separate `la`s instead of $s0 and $s0 + 0x74 -- an inlined
- * body is replayed from saved RTL and never gets the address pseudo cse
- * relates the pair through. The colour bytes are one chain, like the two
+ * addresses are separate `la`s instead of $s0 and $s0 + 0x74. One source,
+ * both shapes: MATCHING_GUIDE's note on expand_inline_function is the likely
+ * mechanism, the measurement is that all three copies match from this body.
+ * The colour bytes are one chain, like the two
  * scale chains: it stores right to left, which is the ROM's [1] b, g, r then
  * [0] b, g, r (two chains in [0], [1] order store [0] first; the harness
  * cannot see that, the link can). */
@@ -848,8 +885,8 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
     }
 }
 
-/* Records the first n foreground actors' rest position (x, y) and yaw, then
- * resets the four swing slots: amplitude 300, speed 4, active. */
+/* Records the first n foreground actors' rest position (x, y) and rotation
+ * term, then resets the four swing slots: amplitude 300, speed 4, stage 1. */
 void func_8010F0B8(s32 n) {
     s32 i;
 
@@ -887,9 +924,9 @@ void func_8010F1AC(s32 n) {
 
 /* The foreground actors swinging in, once a tick: each takes its alpha from
  * slot 0's amplitude, is displaced from its rest position along the axis and
- * sign its kind (D_801E650C) names -- 0/1 up/down in y, 2/3 left/right in x at
- * 1.6 times the amplitude -- with a matching yaw, and has its amplitude grown
- * by a speed that itself grows 0.8 a tick, up to 500.
+ * sign its kind (D_801E650C) names -- 0/1 plus/minus in y, 2/3 minus/plus in x
+ * at 1.6 times the amplitude -- with unk78[0] displaced to match, and has its
+ * amplitude grown by a speed that itself grows 0.8 a tick, up to 500.
  *
  * The alpha is one conditional expression assigned to the member: the ROM
  * loads the actor pointer before the first test and stores in every arm. As
@@ -1022,11 +1059,13 @@ void func_8010F94C(void) {
  * the State as well as the input code -- the ROM builds the State's address
  * in $a1 and indexes funcs[] off that same register.
  *
- * The count is stored before D_801F6128[4] is cleared. The clear is an array
- * element, so sched1 will not move it across the varying load of `.count`:
- * written first it stays first, 81/92. (With D_801F6128[4] declared as a
- * scalar of its own the opposite order matches instead; func_8010F520 rules
- * that declaration out.) */
+ * The count is stored before D_801F6128[4] is cleared. Written the other way
+ * round the clear is emitted ahead of the index multiply and the `.count`
+ * load, 81/92; the ROM has it after them. (With the word declared as a scalar
+ * of its own the opposite statement order is the one that matches -- a scalar
+ * store sinks below that load and an array element's does not, presumably
+ * MEM_IN_STRUCT_P; not confirmed in a dump. func_8010F520 rules the scalar
+ * declaration out.) */
 void func_8010F9C0(s32 *arg0) {
     D_801F613C = D_801E58BC[D_801E58B4].count;
     D_801F6128[4] = 0;
