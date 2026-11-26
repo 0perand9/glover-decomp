@@ -368,7 +368,6 @@ s32 func_801A2944(f32 x, Unk300 *o);
 extern s8   D_8029F486;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
-extern Actor D_8029F978;
 extern s16   D_8028FBEE[1];
 extern s16   D_802900DA[1];
 extern u8    D_8028FBFB[1];   /* u8 NOT s8: the ROM's read in func_8019C020 is lbu */

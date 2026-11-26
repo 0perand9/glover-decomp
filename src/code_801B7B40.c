@@ -127,7 +127,6 @@ typedef struct ActStats {
     /* 0x04 */ s16 unk04;
 } Stats;
 
-extern Actor D_8029F978;
 
 /* An enemy: 0x300 bytes that open with an Actor (src/code_8019A990.c's Unk300
  * has the same unk022, flags, unk030 and unk034 at the same offsets). */

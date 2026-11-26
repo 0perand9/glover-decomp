@@ -295,7 +295,6 @@ extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
 extern KindCount D_801F0344[];
-extern Actor D_8029F978;
 extern Stage D_802996E8[];
 extern Body *D_802900C8;
 extern u16 D_80290118[];

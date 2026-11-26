@@ -126,7 +126,6 @@ extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
-extern Actor D_8029F978;
 extern Vec3f D_801ED3C4;
 
 extern Rec D_801EAA48[];

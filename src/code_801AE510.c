@@ -248,7 +248,6 @@ typedef struct OutQ {
 extern u8 D_8029030C[];
 extern Vec3f D_801ED3C4;
 extern Party D_8029F46C;
-extern Actor D_8029F978;
 extern Blk D_80290300;
 extern Hud D_8028FAC8;
 extern Timers D_8029F5C4;

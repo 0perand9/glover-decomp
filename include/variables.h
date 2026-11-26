@@ -160,6 +160,7 @@ extern s32 *D_8029F45C;
 extern s32 *D_8029F5D0;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
+extern Actor D_8029F978;
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];
