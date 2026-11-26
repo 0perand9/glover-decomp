@@ -131,5 +131,6 @@ extern u8 D_8025D558[];
 extern u8 D_8025D578[];
 extern s32 D_8028F780[20];
 extern s32 D_8028F814;
+extern s32 *D_8028FBB0;
 
 #endif /* VARIABLES_H */
