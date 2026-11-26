@@ -419,7 +419,43 @@ void func_80199008(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199500.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199758.s")
+/* Per-frame sounds and steering for one enemy kind.  One-shots as animation
+ * clips 5 and 10 pass frames 157 and 191; a positional loop in ai.unk1E4
+ * started with clip 11, and afterwards kept running only while the collision
+ * record's unk188 is set.  Under opcode 7 with operand unk04 == 1 the enemy is
+ * steered (func_8016049C) and its animation's unk0C follows its speed (0.3 of
+ * the velocity's length); after 200 frames of that step func_80195D50 is
+ * called. */
+void func_80199758(Unk300 *o) {
+    if (o->actor.unkDC->unk02 == 5 && func_801A2944(157.0f, &o->actor)) {
+        func_80178134(0x49, &o->actor.unk34, 0x64, 0x80);
+    }
+    if (o->actor.unkDC->unk02 == 0xA && func_801A2944(191.0f, &o->actor)) {
+        func_80178134(0x49, &o->actor.unk34, 0x64, 0x80);
+    }
+    if (o->actor.unkDC->unk02 == 0xB && o->ai.unk1E4.handle == 0) {
+        func_801785E0(&o->ai.unk1E4, 0x4A, 0x64, &o->actor.unk34, 0x80);
+    }
+    if (o->ai.unk1E4.unk04 != 0) {
+        if (o->ai.unk1E4.handle != 0) {
+            if (o->actor.unkD8->unk188 == 0) {
+                func_80178704(&o->ai.unk1E4);
+            }
+        } else if (o->actor.unkD8->unk188 != 0) {
+            func_801785E0(&o->ai.unk1E4, 0x4A, 0x64, &o->actor.unk34, 0x80);
+        }
+    }
+    if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04 == 1) {
+        func_8016049C(&o->actor, 0.85f, o->actor.unkD0->unk08);
+        o->actor.unkDC->unk0C = sqrtf(o->actor.unk58.x * o->actor.unk58.x +
+                                      o->actor.unk58.y * o->actor.unk58.y +
+                                      o->actor.unk58.z * o->actor.unk58.z) * 0.3;
+        if (o->ai.unk178 >= 0xC9) {
+            func_80195D50(o);
+        }
+    }
+}
+
 
 /* Landing.  When the enemy's collision record says it touched ground this
  * frame (unk188 == 1, unk189 == 0): a thud and dust if it was falling faster
