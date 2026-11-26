@@ -226,7 +226,6 @@ extern s32   sprintf(void *buf, void *fmt, ...);
 void func_8015C580(SceneObj *arg0);
 void func_8015C840(Actor *arg0);
 __inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
-void func_8015CB44(Actor *arg0);
 __inline void func_8015CC70(f32 *arg0, f32 *arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
