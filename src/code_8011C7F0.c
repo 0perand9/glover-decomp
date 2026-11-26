@@ -610,7 +610,6 @@ extern s32  D_801E7594;
 extern s32  D_801F7D90[];
 extern char *D_801EACE0;
 extern char *D_801EAD20[][3];
-extern s16  D_801E7586;
 /* The summary screen's format string. One copy, pooled by func_8011EAB8, the
  * first function in text order that uses it (it still ships as assembly and
  * carries the bytes as a function_owner unit); C-ified later functions reach
@@ -993,13 +992,13 @@ void func_8011DF60(void) {
         }
         D_801F7D90[0] = func_801469E4(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
                                       (D_801E7598 == 0) ? 0xFF : 100,
-                                      1.0f, 1.0f, 0, D_801EAD20[0][D_801E7586], 1);
+                                      1.0f, 1.0f, 0, D_801EAD20[0][D_801E7530[0].unk56], 1);
         D_801F7D90[1] = func_801469E4(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
                                       (D_801E7598 != 1) ? 150 : 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAD20[1][D_801E7586], 1);
+                                      1.0f, 1.0f, 0, D_801EAD20[1][D_801E7530[0].unk56], 1);
         D_801F7D90[2] = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
                                       (D_801E7598 == 2) ? 0xFF : 150,
-                                      1.0f, 1.0f, 0, D_801EAD20[2][D_801E7586], 1);
+                                      1.0f, 1.0f, 0, D_801EAD20[2][D_801E7530[0].unk56], 1);
     }
     D_801E747C = D_801E747C + 1;
     if (D_801E7599 == 0) {
@@ -1636,7 +1635,7 @@ void func_801230A8(void) {
             }
         }
         func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                      D_801EAB78[D_801E7586], 1);
+                      D_801EAB78[D_801E7530[0].unk56], 1);
     }
     for (i = 0; i < 6; i++) {
         mask = 1 << (i * 5 + 4);
@@ -1645,7 +1644,7 @@ void func_801230A8(void) {
         }
     }
     if (n != 0) {
-        mode = &D_801E7586;
+        mode = &D_801E7530[0].unk56;
         sprintf(buf, D_801010E8, D_801EAB84[*mode], n);
         scale = 0.9f;
         if (*mode == 0) {
@@ -1836,9 +1835,9 @@ void func_80125294(void) {
         func_80177A14(D_801E7530[0].unk03 * 4 + 30 + func_80147000(2));
         func_80145680(0);
         D_801F8414[0] = (Entry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAB54[D_801E7586], 1);
+                                      1.0f, 1.0f, 0, D_801EAB54[D_801E7530[0].unk56], 1);
         D_801F8414[1] = (Entry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAB60[D_801E7586], 1);
+                                      1.0f, 1.0f, 0, D_801EAB60[D_801E7530[0].unk56], 1);
         D_801F841C = 0.0f;
         D_801F8420[0] = -32.0f;
         D_801F8420[1] = 288.0f;
