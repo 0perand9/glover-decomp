@@ -117,6 +117,23 @@ extern s32 D_801EC7CC;
 extern u8 D_8025D558[];
 extern u8 D_80201008[];
 
+/* The controller read-back and the active controller's index, for
+ * func_801420E0's wait-for-A. D_801FB280 is the array code_80139D70.c hands
+ * to osContGetReadData, so this is src/libultra/io/controller.h's OSContPad;
+ * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
+ * and the lhu at +0, nothing more. */
+typedef struct {
+    /* 0x0 */ u16 button;
+    /* 0x2 */ s8  stick_x;
+    /* 0x3 */ s8  stick_y;
+    /* 0x4 */ u8  errno;
+} OSContPad; /* 0x6 */
+
+extern OSContPad D_801FB280[];
+extern u8 D_80202218;
+
+extern void func_801C066C(s32 arg0, s32 arg1);
+extern void func_801793DC(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void func_80139D70(s32 arg0);
 extern void osInvalDCache(void *vaddr, s32 nbytes);
@@ -134,6 +151,7 @@ s32 func_801411DC(void **p);
 void func_80141720(void **p);
 void func_8014178C(void);
 void func_80141874(void);
+void func_801420E0(void);
 
 /* Zero n bytes. The copy of the pointer into a local is the ROM's: the store
  * goes through 0($fp), not through the spilled argument at 0x10($fp). */
@@ -466,4 +484,60 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_801420E0.s")
+/* Heap consistency check, for each end of the table in turn: every block
+ * must end where its neighbour begins ("crobbed" if not), and the sizes of
+ * the used blocks must add up to the running byte count ("clodged"). On a
+ * failure it reports the frame number and hangs until A is pressed.
+ *
+ * Nothing in the ROM calls this -- no jal and no function pointer -- so it is
+ * a debug routine left in the build.
+ *
+ * The andi 0xFFFF that follows the andi 0x8000 in each wait loop is the C
+ * front end doing the AND in the u16 the member has and then widening the
+ * result; a plain "button & 0x8000" produces it and no cast is involved. */
+void func_801420E0(void) {
+    Jalloc *j = &D_8025D690;
+    u32 i;
+    s32 total;
+
+    total = 0;
+    for (i = 0; i <= j->lastStatic; i++) {
+        if (j->blocks[i].used) {
+            total += j->blocks[i].size;
+        }
+        if (i != 0 && j->blocks[i].addr + j->blocks[i].size != j->blocks[i - 1].addr) {
+            func_80139D70(sprintf(D_8025D578, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
+            func_801C066C(1, 0x55F0);
+            func_801793DC(0xF8, 0x64, 0x80, 0x80);
+            while (!(D_801FB280[D_80202218].button & 0x8000)) {
+            }
+        }
+    }
+    if (total != j->staticBytes) {
+        func_80139D70(sprintf(D_8025D578, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
+        func_801C066C(1, 0x55F0);
+        func_801793DC(0xF8, 0x64, 0x80, 0x80);
+        while (!(D_801FB280[D_80202218].button & 0x8000)) {
+        }
+    }
+    total = 0;
+    for (i = 0x4FF; i >= j->firstDynamic; i--) {
+        if (j->blocks[i].used) {
+            total += j->blocks[i].size;
+        }
+        if (i < 0x4FF && j->blocks[i + 1].addr + j->blocks[i + 1].size != j->blocks[i].addr) {
+            func_80139D70(sprintf(D_8025D578, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
+            func_801C066C(1, 0x55F0);
+            func_801793DC(0xF8, 0x64, 0x80, 0x80);
+            while (!(D_801FB280[D_80202218].button & 0x8000)) {
+            }
+        }
+    }
+    if (total != j->dynamicBytes) {
+        func_80139D70(sprintf(D_8025D578, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
+        func_801C066C(1, 0x55F0);
+        func_801793DC(0xF8, 0x64, 0x80, 0x80);
+        while (!(D_801FB280[D_80202218].button & 0x8000)) {
+        }
+    }
+}
