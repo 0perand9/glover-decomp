@@ -998,6 +998,9 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // migrated on a reference alone, so each needs its owner named. Where two
 // functions share a string the owner is the lower one -- cc1 emits a literal
 // once, at its first use.
+// All thirteen functions are now C and emit these strings themselves, so the
+// entries are inert; they are kept so that a function turned back into a
+// pragma still carries its literals.
 D_80105D84 = 0x80105D84; // function_owner:func_8013FC38
 D_80105D98 = 0x80105D98; // function_owner:func_8013FCDC
 D_80105DA8 = 0x80105DA8; // function_owner:func_8013FDF8

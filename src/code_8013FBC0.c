@@ -175,7 +175,7 @@ void func_8013FC38(u8 *base, u32 size) {
     Jalloc *j = &D_8025D690;
 
     if (size % 16) {
-        size = size - (size % 16);
+        size -= size % 16;
     }
     j->base = base;
     j->size = size;
@@ -221,22 +221,25 @@ void *func_8013FCDC(s32 size, s32 clear, char *name) {
  *
  * On failure it reports, dumps the block list and hangs.
  *
- * THE GOTOS ARE THE ROM'S, shown by excluding the structured spellings. Five
- * unconditional jumps reach two shared addresses, 0x80140344 (fail, from
- * 0x8013FF4C and 0x8013FF9C) and 0x80140420 (found, from 0x8013FE88,
- * 0x80140074 and 0x8014033C), and at -O0 nothing redirects a jump:
+ * THE GOTOS ARE THE ROM'S. Five unconditional jumps reach two shared
+ * addresses, 0x80140344 (fail, from 0x8013FF4C and 0x8013FF9C) and
+ * 0x80140420 (found, from 0x8013FE88, 0x80140074 and 0x8014033C), and at -O0
+ * nothing redirects a jump. Each structured spelling was built and excluded:
  *   - neither target is a loop exit reached by `break`: a loop's end label
  *     is preceded by its back edge, and the instructions ahead of the two
  *     targets jump forwards (to `found`, and to the epilogue);
- *   - the two tests that lead to `fail` are each "bnez over; j fail", which
- *     is what "if (c) <jump statement>" compiles to; an if/else whose else
- *     part was the failure block would branch to it directly;
- *   - the jump at 0x80140074 is not the join of
- *     "if (i == lastStatic + 1) {...} else {...}": that join would land on
- *     the jump at 0x8014033C that ends the else part, not go past it.
- * Only the first of the five could be spelled otherwise (as the join of an
- * if/else around the rest of the search), to the same bytes; it is written
- * like its two siblings.
+ *   - "if (i < j->firstDynamic) { ... }" with the failure block after it
+ *     tests with a single beqz to the block; the ROM has "bnez over; j fail",
+ *     the shape of "if (c) <jump statement>". Measured: 459 instructions
+ *     for 460;
+ *   - "if (i == j->lastStatic + 1) {...} else {...}" followed by one goto
+ *     sends the jump at 0x80140074 to the jump that ends the else part, not
+ *     past it to `found`. Measured, linked: two bytes differ, the target
+ *     field of that one jump -- a difference tools/try_match.sh cannot see;
+ *   - "if (j->lastStatic == -1) {...} else { <everything down to the
+ *     return NULL> }" in place of the first goto loses the nop at
+ *     0x8013FE90, which the `for` rule only emits straight after a label.
+ *     Measured, linked: 1425 bytes differ.
  *
  * The empty "while (1)" is literal: 0x801403FC..0x80140410 are j +0x10 /
  * j +0x10 / j -0x10, cc1's unconditional entry test, its exit jump and the
@@ -317,7 +320,7 @@ fail:
     return NULL;
 
 found:
-    j->staticBytes = j->staticBytes + j->blocks[i].size;
+    j->staticBytes += j->blocks[i].size;
     memcpy(j->blocks[i].name, name, strlen(name));
     if (strlen(name) < 10) {
         j->blocks[i].name[strlen(name)] = 0;
@@ -401,7 +404,7 @@ fail:
     return NULL;
 
 found:
-    j->dynamicBytes = j->dynamicBytes + j->blocks[i].size;
+    j->dynamicBytes += j->blocks[i].size;
     memcpy(j->blocks[i].name, name, strlen(name));
     if (strlen(name) < 10) {
         j->blocks[i].name[strlen(name)] = 0;
@@ -422,9 +425,9 @@ found:
  * one. The entry copies are struct assignments -- the ROM moves five words
  * through $t0-$t3, which is cc1's block move, not member-by-member stores.
  *
- * "x = x - y" rather than "x -= y" for the byte counters: the ROM reloads the
- * pointer for the store and again for the read, and a compound assignment
- * evaluates the address once. */
+ * Compound assignment and its long form ("x -= y", "x = x - y") compile to
+ * the same bytes at -O0 -- both reload the pointer for the read and again
+ * for the store -- so the ROM does not say which the source used. */
 s32 func_80140C1C(void **p) {
     s32 i;
     s32 k;
@@ -446,7 +449,7 @@ s32 func_80140C1C(void **p) {
         return 1;
     }
     if (i == j->lastStatic) {
-        j->staticBytes = j->staticBytes - j->blocks[j->lastStatic].size;
+        j->staticBytes -= j->blocks[j->lastStatic].size;
         j->lastStatic--;
         if (j->lastStatic >= 0 && j->blocks[j->lastStatic].used == 0) {
             j->lastStatic--;
@@ -454,9 +457,9 @@ s32 func_80140C1C(void **p) {
         return 1;
     }
     j->blocks[i].used = 0;
-    j->staticBytes = j->staticBytes - j->blocks[i].size;
+    j->staticBytes -= j->blocks[i].size;
     if (j->blocks[i + 1].used == 0) {
-        j->blocks[i].size = j->blocks[i].size + j->blocks[i + 1].size;
+        j->blocks[i].size += j->blocks[i + 1].size;
         j->blocks[i].addr = j->blocks[i + 1].addr;
         for (k = i + 1; k < j->lastStatic; k++) {
             j->blocks[k] = j->blocks[k + 1];
@@ -464,7 +467,7 @@ s32 func_80140C1C(void **p) {
         j->blocks[j->lastStatic--].used = 0;
     }
     if (i > 0 && j->blocks[i - 1].used == 0) {
-        j->blocks[i - 1].size = j->blocks[i - 1].size + j->blocks[i].size;
+        j->blocks[i - 1].size += j->blocks[i].size;
         j->blocks[i - 1].addr = j->blocks[i].addr;
         for (k = i; k < j->lastStatic; k++) {
             j->blocks[k] = j->blocks[k + 1];
@@ -502,7 +505,7 @@ s32 func_801411DC(void **p) {
         return 1;
     }
     if (i == j->firstDynamic) {
-        j->dynamicBytes = j->dynamicBytes - j->blocks[j->firstDynamic].size;
+        j->dynamicBytes -= j->blocks[j->firstDynamic].size;
         j->firstDynamic++;
         if (j->firstDynamic < 0x500 && j->blocks[j->firstDynamic].used == 0) {
             j->firstDynamic++;
@@ -510,16 +513,16 @@ s32 func_801411DC(void **p) {
         return 1;
     }
     j->blocks[i].used = 0;
-    j->dynamicBytes = j->dynamicBytes - j->blocks[i].size;
+    j->dynamicBytes -= j->blocks[i].size;
     if (j->blocks[i - 1].used == 0) {
-        j->blocks[i].size = j->blocks[i].size + j->blocks[i - 1].size;
+        j->blocks[i].size += j->blocks[i - 1].size;
         for (k = i - 1; k > j->firstDynamic; k--) {
             j->blocks[k] = j->blocks[k - 1];
         }
         j->blocks[j->firstDynamic++].used = 0;
     }
     if (i < 0x4FF && j->blocks[i + 1].used == 0) {
-        j->blocks[i + 1].size = j->blocks[i + 1].size + j->blocks[i].size;
+        j->blocks[i + 1].size += j->blocks[i].size;
         for (k = i; k > j->firstDynamic; k--) {
             j->blocks[k] = j->blocks[k - 1];
         }
@@ -611,15 +614,14 @@ void func_80141874(void) {
  * and nothing in the function stores to 0x28($fp) before them or reads it
  * after. It is the remains of a cursor the author stopped using (the size
  * word is read as hdr[1], straight from 0x34($fp)), and func_80141DD8 carries
- * the same four instructions. Dropping it loses the four words and moves `v`
- * and `hdr` down a slot.
+ * the same four instructions. Without it the function is 103 instructions
+ * for 107 and `v` moves down a slot; "+= 4" on an int or on a byte pointer
+ * is 106, one move short of the post-increment.
  *
  * hdr sits at 0x30 here but at 0x38 in func_80141DD8, four bytes past the end
- * of that function's five scalars: an array is a BLKmode local and
- * assign_stack_local aligns those to BIGGEST_ALIGNMENT, so no filler local is
- * needed, or present, there.
- *
- * "out = out + ..." accumulates through the slot each time, as the ROM does. */
+ * of that function's five scalars. cc1 puts the array on an 8-byte boundary
+ * by itself, so there is no filler local there and none is needed.
+ */
 s32 func_80141C2C(u8 *start, u8 *end) {
     s32 size = end - start;
     u32 out;
@@ -636,9 +638,9 @@ s32 func_80141C2C(u8 *start, u8 *end) {
         p++;
         v = hdr[1];
         out = (v >> 24) & 0xFF;
-        out = out + (((v >> 16) & 0xFF) << 8);
-        out = out + (((v >> 8) & 0xFF) << 16);
-        out = out + ((v & 0xFF) << 24);
+        out += ((v >> 16) & 0xFF) << 8;
+        out += ((v >> 8) & 0xFF) << 16;
+        out += (v & 0xFF) << 24;
     } else {
         out = size;
     }
@@ -666,9 +668,9 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
         p++;
         v = hdr[1];
         out = (v >> 24) & 0xFF;
-        out = out + (((v >> 16) & 0xFF) << 8);
-        out = out + (((v >> 8) & 0xFF) << 16);
-        out = out + ((v & 0xFF) << 24);
+        out += ((v >> 16) & 0xFF) << 8;
+        out += ((v >> 8) & 0xFF) << 16;
+        out += (v & 0xFF) << 24;
         tmp = func_8013FCDC(size, 1, "tempdecomp");
         osInvalDCache(tmp, size);
         osWritebackDCache(tmp, size);
@@ -696,9 +698,8 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
  * Nothing in the ROM calls this -- no jal and no function pointer -- so it is
  * a debug routine left in the build.
  *
- * The andi 0xFFFF that follows the andi 0x8000 in each wait loop is the C
- * front end doing the AND in the u16 the member has and then widening the
- * result; a plain "button & 0x8000" produces it and no cast is involved. */
+ * The andi 0xFFFF that follows the andi 0x8000 in each wait loop needs no
+ * cast: a plain "button & 0x8000" on the u16 member produces both. */
 void func_801420E0(void) {
     Jalloc *j = &D_8025D690;
     u32 i;
