@@ -11,10 +11,21 @@ proves it per object, and names the function that changed.
     python notes/reconcile/objcheck.py save      (only from a tree `make verify` has passed)
 
 The baseline, notes/reconcile/objcheck.baseline, is a digest of every C object
-of a verified build: for each object, each section's contents, each relocation
-(offset, type, symbol NAME, so a renumbered symbol table is not a difference
-but a retargeted relocation is), every symbol, and the bytes of each function.
-`check` fails on any difference at all and exits non-zero.
+of a verified build. What is compared is each section AS THE LINKER WILL WRITE
+IT: every relocation is applied here, with the address the symbol has in the
+ROM (taken from its name, D_8029030C, or from linker_scripts/), so the digest
+is of the bytes that reach the ROM. `check` fails on any difference in those
+bytes, in a section's size or in a symbol the object defines, and exits
+non-zero.
+
+Why resolved and not the raw object: `D_8029030C` and `D_802902D8.unk34` are
+the same address, and an object that swaps one for the other has different
+relocation entries and different in-place addends while linking to identical
+bytes. Comparing raw objects called every such change a failure; it was
+caught on the first one tried. A relocation against a symbol whose address is
+not known here (a function-local label, a section) is resolved relative to
+its section, which is exact as long as the object's own layout is unchanged,
+and a changed layout shows up as changed sizes.
 
 It takes over when a function is decompiled or a pragma changes: that is a
 real change to the object, so re-run `save` after the `make verify` that
@@ -24,6 +35,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 
@@ -34,6 +46,72 @@ SKIP = {".symtab", ".strtab", ".shstrtab"}
 
 def sha(b):
     return hashlib.sha1(b).hexdigest()[:16]
+
+
+_ADDR = None
+
+
+def address(name):
+    """The ROM address of an external symbol, or None."""
+    global _ADDR
+    m = re.match(r"^(?:D|func|jtbl|B)_([0-9A-Fa-f]{8})$", name)
+    if m:
+        return int(m.group(1), 16)
+    if _ADDR is None:
+        _ADDR = {}
+        for f in glob.glob(os.path.join(ROOT, "linker_scripts", "*.txt")):
+            for ln in open(f):
+                m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;", ln)
+                if m:
+                    _ADDR.setdefault(m.group(1), int(m.group(2), 16))
+    return _ADDR.get(name)
+
+
+def s16(x):
+    return x - 0x10000 if x & 0x8000 else x
+
+
+def apply_relocs(data, relocs, syms, unknown):
+    """Apply REL relocations the way ld does. relocs: [(offset, type, symbol index)]."""
+    b = bytearray(data)
+
+    def word(o):
+        return struct.unpack_from(">I", b, o)[0]
+
+    def put(o, v):
+        struct.pack_into(">I", b, o, v & 0xFFFFFFFF)
+
+    def value(i):
+        y = syms[i]
+        if y["sec"] == "UND":
+            a = address(y["name"])
+            if a is None:
+                unknown.add(y["name"])
+                return 0x70000000 + (int(hashlib.sha1(y["name"].encode()).hexdigest()[:6], 16) & ~3)
+            return a
+        return y["value"]            # defined here: section-relative
+
+    pending = []                     # HI16s waiting for their LO16
+    for off, typ, idx in relocs:
+        S = value(idx)
+        w = word(off)
+        if typ == 5:                 # R_MIPS_HI16
+            pending.append((off, idx))
+        elif typ == 6:               # R_MIPS_LO16
+            lo = s16(w & 0xFFFF)
+            for hoff, hidx in pending:
+                hw = word(hoff)
+                ahl = ((hw & 0xFFFF) << 16) + lo
+                put(hoff, (hw & 0xFFFF0000) | (((value(hidx) + ahl + 0x8000) >> 16) & 0xFFFF))
+            pending = []
+            put(off, (w & 0xFFFF0000) | ((S + lo) & 0xFFFF))
+        elif typ == 4:               # R_MIPS_26
+            put(off, (w & 0xFC000000) | (((S + ((w & 0x03FFFFFF) << 2)) >> 2) & 0x03FFFFFF))
+        elif typ == 2:               # R_MIPS_32
+            put(off, w + S)
+        else:
+            unknown.add("relocation type %d" % typ)
+    return bytes(b)
 
 
 def digest(path):
@@ -65,29 +143,34 @@ def digest(path):
             if info & 0xF == 3:      # section symbol
                 n = sec
             syms.append(dict(name=n, value=value, size=size, info=info, other=other, sec=sec))
-    out = {"file": sha(d), "sections": {}, "relocs": {}, "functions": {}}
+    out = {"sections": {}, "functions": {}, "unknown": []}
+    unknown = set()
+    rels = {}
     for s in secs:
-        if s["sname"] in SKIP or s["type"] == 0:
-            continue
-        if s["type"] == 9:           # SHT_REL
+        if s["type"] == 9:           # SHT_REL: applies to section s["info"]
             rows = []
             for i in range(s["size"] // 8):
                 off, info = struct.unpack_from(">II", s["data"], i * 8)
-                rows.append("%x %d %s" % (off, info & 0xFF, syms[info >> 8]["name"]))
-            out["relocs"][s["sname"]] = {"n": len(rows), "sha": sha("\n".join(rows).encode()), "rows": rows}
-        else:
-            out["sections"][s["sname"]] = "%x %x %x %d %s" % (s["type"], s["flags"], s["size"], s["align"], sha(s["data"]))
+                rows.append((off, info & 0xFF, info >> 8))
+            rels[s["info"]] = rows
+    linked = {}
+    for i, s in enumerate(secs):
+        if s["sname"] in SKIP or s["type"] in (0, 9) or s["sname"] in (".pdr", ".reginfo", ".MIPS.abiflags", ".gnu.attributes"):
+            continue
+        data = apply_relocs(s["data"], rels.get(i, []), syms, unknown) if s["data"] else b""
+        linked[s["sname"]] = data
+        out["sections"][s["sname"]] = "%x %x %x %d %s" % (s["type"], s["flags"], s["size"], s["align"], sha(data))
     rows = sorted("%s %s %x %x %x %x" % (y["name"], y["sec"], y["value"], y["size"], y["info"], y["other"])
-                  for y in syms if y["name"] and y["info"] & 0xF != 4)
+                  for y in syms if y["name"] and y["info"] & 0xF not in (3, 4) and y["sec"] != "UND"
+                  and y["info"] >> 4 != 0)
     out["symbols"] = {"n": len(rows), "sha": sha("\n".join(rows).encode()), "rows": rows}
     text = next((s for s in secs if s["sname"] == ".text"), None)
     if text:
         funcs = sorted((y["value"], y["name"]) for y in syms if y["sec"] == ".text" and y["info"] & 0xF == 2)
         for i, (v, n) in enumerate(funcs):
             end = funcs[i + 1][0] if i + 1 < len(funcs) else text["size"]
-            rel = [r for r in out["relocs"].get(".rel.text", {}).get("rows", []) if v <= int(r.split()[0], 16) < end]
-            rel = ["%x %s" % (int(r.split()[0], 16) - v, r.split(" ", 1)[1]) for r in rel]
-            out["functions"][n] = sha(text["data"][v:end] + "\n".join(rel).encode())
+            out["functions"][n] = sha(linked[".text"][v:end])
+    out["unknown"] = sorted(unknown)
     return out
 
 
@@ -97,8 +180,7 @@ def objects():
 
 def slim(dg):
     """What is stored: digests only, not the row lists they were taken over."""
-    return {"file": dg["file"], "sections": dg["sections"],
-            "relocs": {k: "%d %s" % (v["n"], v["sha"]) for k, v in dg["relocs"].items()},
+    return {"sections": dg["sections"],
             "symbols": "%d %s" % (dg["symbols"]["n"], dg["symbols"]["sha"]),
             "functions": dg["functions"]}
 
@@ -134,16 +216,11 @@ def check(which):
         for k in sorted(set(got["sections"]) | set(want["sections"])):
             if got["sections"].get(k) != want["sections"].get(k):
                 print("    section %-16s baseline [%s]  now [%s]" % (k, want["sections"].get(k), got["sections"].get(k)))
-        for k in sorted(set(got["relocs"]) | set(want["relocs"])):
-            if got["relocs"].get(k) != want["relocs"].get(k):
-                print("    relocs  %-16s baseline [%s]  now [%s]" % (k, want["relocs"].get(k), got["relocs"].get(k)))
         if got["symbols"] != want["symbols"]:
             print("    symbols          baseline [%s]  now [%s]" % (want["symbols"], got["symbols"]))
         fd = sorted(k for k in set(got["functions"]) | set(want["functions"]) if got["functions"].get(k) != want["functions"].get(k))
         if fd:
             print("    functions whose bytes or relocations changed: %s" % ", ".join(fd))
-        if got["sections"] == want["sections"] and got["relocs"] == want["relocs"] and got["symbols"] == want["symbols"]:
-            print("    only the file digest differs (section order or padding in the container)")
     gone = [o for o in base if not which and not os.path.exists(os.path.join(ROOT, o))]
     for o in gone:
         if o not in objs:
@@ -152,7 +229,7 @@ def check(which):
     if bad:
         print("objcheck: FAIL, %d of %d objects differ from the baseline" % (bad, len(objs)))
         return 1
-    print("objcheck: OK, %d objects identical to the baseline (sections, relocations, symbols)" % len(objs))
+    print("objcheck: OK, %d objects link to the same bytes as the baseline" % len(objs))
     return 0
 
 
