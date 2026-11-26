@@ -652,6 +652,10 @@ osLeoDiskInit = 0x801D0B90;
 __osLeoInterrupt = 0x801D0C90;
 __osLeoAbnormalResume = 0x801D119C;
 __osLeoResume = 0x801D126C;
+// leointerrupt.c's one COMMON symbol. Named here because its only reference
+// is from hand-written assembly: os/exceptasm.s loads this address into $sp
+// at 0x801C68BC before dispatching the cartridge interrupt.
+leoDiskStack = 0x802AFC60; // size:0x1000
 // io/driverominit.c
 osDriveRomInit = 0x801D1320;
 // io/devmgr.c

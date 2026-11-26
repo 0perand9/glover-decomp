@@ -18,9 +18,10 @@
  * LeoDiskHandle + 0x74 -- flush against the end of this object's handle with
  * no alignment gap. That is consistent with TWO readings and the ROM does not
  * separate them: it could be this object's second COMMON symbol, or the first
- * COMMON symbol of whichever object the linker placed next (the range
- * 0x802AFC58..0x802B0C60 above it is referenced from nowhere in the image, so
- * something with unreferenced state does sit there). It is declared `extern`
+ * COMMON symbol of whichever object the linker placed next (that object is
+ * now known: io/leointerrupt.c, whose 0x1000-byte leoDiskStack is at
+ * 0x802AFC60 -- 16-aligned, so eight pad bytes separate the two either way
+ * and the gap decides nothing). It is declared `extern`
  * here, which is the weaker of the two claims -- the four bytes stay inside
  * the unattributed .bss filler and no object claims them.
  *

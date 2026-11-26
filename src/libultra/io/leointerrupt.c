@@ -26,9 +26,10 @@
  *  * pi_stat is volatile in __osLeoInterrupt and plain in
  *    __osLeoAbnormalResume. The handler stores every PI_STATUS_REG read to
  *    0x18($sp) and loads it straight back before testing it (0x801D0CC0/CD0,
- *    0x801D0D14/D18 and three more busy-waits); the helper keeps the same
- *    macro's value in $v1. Dropping the qualifier from the first is 406
- *    instructions against 420, adding it to the second is 428.
+ *    then 0x801D0D14/D18 and every other read inside its three busy-waits);
+ *    the helper keeps the same macro's value in $v1. Dropping the qualifier
+ *    from the first makes the object 406 instructions against 420, adding it
+ *    to the second 428.
  *  * The C2 test is "sectorNum + 1 != 88", with the add kept: 0x801D0FF8 loads
  *    0x58, 0x801D1000 adds 1, 0x801D1004 compares. Spelled "sectorNum != 87"
  *    it folds and the object comes out one instruction short. The two
@@ -40,7 +41,7 @@
  *    materialises "info + 0x18" into $a2 and the clearing store at 0x801D110C
  *    goes through it, while the error store at 0x801D1104 is folded back to
  *    0x18($s0). Spelled info->block[0] at each use both stores take the folded
- *    form (418/420).
+ *    form and the addiu is gone, two words off.
  *  * C1ErrNum is unsigned where it is range-tested ("sltiu $v0, $a0, 0x4" at
  *    0x801D0F9C) and cast to signed where it is compared with sectorNum (the
  *    "slt" at 0x801D0F38), so sectorNum is the signed member.
@@ -65,7 +66,30 @@
  * __osEPiRawStartDma (io/epirawdma.c); one reference spells the callee
  * without the underscores.
  *
- * The object emits no .rodata.
+ * The object emits no .rodata. Its .bss is leoDiskStack, 0x1000 bytes at
+ * 0x802AFC60, which none of the three functions here touches: the one
+ * reference to it in the image is os/exceptasm.s's cartridge-interrupt arm,
+ * "lui/addiu $sp, 0x802AFC60" then "addiu $sp, $sp, 0xFF0" at
+ * 0x801C68BC-0x801C68C4, ahead of its indirect call through slot 1 of the
+ * hardware-interrupt table at 0x801F43B0. The size is exact on both sides:
+ * 0xFF0 is 0x1000 less one 16-byte frame, and 0x802AFC60 + 0x1000 is
+ * 0x802B0C60, where io/driverominit.c's handle begins.
+ *
+ * That the stack is THIS object's and not exceptasm.s's own is argued from
+ * two measurements, not taken from the reference layout:
+ *
+ *  * Position. It lies between io/leodiskinit.c's .bss and
+ *    io/driverominit.c's, which is where this object's text lies and nowhere
+ *    near exceptasm.s's (0x801C6620), and it is 16-aligned with eight bytes
+ *    of pad below it at 0x802AFC58 -- the alignment a global (COMMON) of this
+ *    size takes under the rule the other io objects established.
+ *  * Nothing in the image takes __osLeoInterrupt's address. There is no jal
+ *    or j to 0x801D0C90, no lui/addiu pair forming it, and no data word
+ *    holding it; the table slot exceptasm.s calls through is zero in .data
+ *    and nothing stores this function there. So the handler is dead code in
+ *    this game, and a library object none of whose functions is referenced
+ *    is linked only if it DEFINES something that is -- which leaves
+ *    leoDiskStack, and __osDiskHandle (see io/leodiskinit.c on that one).
  *
  * Boundaries: 12-byte pad below at 0x801D0C84. FLUSH above: osDriveRomInit
  * starts on the 16-byte boundary at 0x801D1320 with no pad. The bet is argued
@@ -78,6 +102,14 @@
 #include "piint.h"
 
 extern OSPiHandle *__osDiskHandle;
+
+/* The stack is 0x1000 because 0x802AFC60 + 0x1000 is exactly where
+ * DriveRomHandle sits, and exceptasm.s's 0xFF0 is that less one frame. The
+ * macro's name is this tree's, in the style of io/pimgr.c's. */
+#define LEO_STACKSIZE 0x1000
+
+u8 leoDiskStack[LEO_STACKSIZE];
+
 extern s32 __osEPiRawStartDma(OSPiHandle *, s32, u32, void *, u32);
 
 /* The PI event's slot in __osEventStateTab: the two loads in __osLeoResume

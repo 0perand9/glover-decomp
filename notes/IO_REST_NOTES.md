@@ -211,8 +211,8 @@ compiling viMgrMain emits it, exactly as the `devmgr.c` shape predicted.
 
 ### What is declared
 
-Thirteen subsegments, all at the END of `main`'s list, in ascending vram.
-Seven are objects; the other six are opaque filler that claims nothing about
+Fourteen subsegments, all at the END of `main`'s list, in ascending vram.
+Eight are objects; the other six are opaque filler that claims nothing about
 what lives inside:
 
 | vram | kind | size | evidence for the address |
@@ -225,7 +225,8 @@ what lives inside:
 | 0x802AFB60 | `.bss` `libultra/io/cartrominit` | 0x74 | `CartRomHandle`, the lui/addiu pair at 0x801D0B68, corroborated by the `{&CartRomHandle, &LeoDiskHandle}` initialiser at 0x801F55E0 |
 | 0x802AFBD4 | `bss` filler `main_bss_hi2` | 0xC | the original linker aligning the next 0x74 common to 16 |
 | 0x802AFBE0 | `.bss` `libultra/io/leodiskinit` | 0x74 | `LeoDiskHandle`, from `$s1` = handle + 4 at 0x801D0BB8 |
-| 0x802AFC54 | `bss` filler `main_bss_hi2b` | 0x100C | opens with `__osDiskHandle`, which leodiskinit.c declares extern — ownership unsettled, see correction 5 |
+| 0x802AFC54 | `bss` filler `main_bss_hi2b` | 0xC | `__osDiskHandle`, which leodiskinit.c and leointerrupt.c both declare extern — ownership unsettled, see correction 5 — plus the eight bytes aligning the next common to 16 |
+| 0x802AFC60 | `.bss` `libultra/io/leointerrupt` | 0x1000 | `leoDiskStack`: `os/exceptasm.s` loads 0x802AFC60 into `$sp` at 0x801C68BC and adds 0xFF0. COMMON; see correction 6 |
 | 0x802B0C60 | `.bss` `libultra/io/driverominit` | 0x74 | `DriveRomHandle`, the lui/addiu pair at 0x801D13C0 |
 | 0x802B0CD4 | `bss` filler `main_bss_hi3` | 0xC | alignment up to the PI queue |
 | 0x802B0CE0 | `.bss` `libultra/io/piacs` | 0x28 | `__osPiCreateAccessQueue`'s two pairs, plus osCreatePiManager's own reference to the queue at 0x801D0564 |
@@ -466,9 +467,9 @@ Five, each measured. The first two supersede claims above.
    address and the name are right; which object DEFINES it is not settled.
    0x802AFC54 is flush against `LeoDiskHandle + 0x74` with no alignment gap,
    which is equally consistent with being `leodiskinit.c`'s second common and
-   with being the first common of whichever object the linker placed next --
-   and 0x802AFC58..0x802B0C60 above it is referenced from nowhere in the whole
-   image, so an object with unreferenced state does sit there.
+   with being the first common of whichever object the linker placed next
+   (`io/leointerrupt.c`; see correction 6, which also retracts the claim made
+   here that 0x802AFC58..0x802B0C60 "is referenced from nowhere").
    `src/libultra/io/leodiskinit.c` declares it `extern`, which is the weaker
    claim, and the four bytes stay inside the unattributed `.bss` filler.
 
@@ -479,3 +480,51 @@ Five, each measured. The first two supersede claims above.
    four-byte pointer BELOW a 0x74 handle declared before it. So if the two are
    one object, `leodiskinit.c` is one declaration from correct and the blocker
    is ld.
+
+6. **0x802AFC60..0x802B0C60 is `leointerrupt.c`'s `leoDiskStack`, and it IS
+   referenced.** Correction 5 said the range above `__osDiskHandle` "is
+   referenced from nowhere in the whole image". That is wrong by one
+   reference, and the one reference is what identifies the block:
+   `os/exceptasm.s`, in the cartridge-interrupt arm of the exception handler,
+   does `lui $sp, 0x802B` / `addiu $sp, $sp, -0x3A0` / `addiu $sp, $sp, 0xFF0`
+   at 0x801C68BC-0x801C68C4 and then calls through slot 1 of the
+   hardware-interrupt table at 0x801F43B0. So 0x802AFC60 is a stack base and
+   0x1000 is its size (0xFF0 = 0x1000 less one 16-byte frame), closing at
+   0x802B0C60 exactly where `DriveRomHandle` begins. splat had been labelling
+   it `D_802AFC60` inside the filler all along.
+
+   Measured with a register-tracking scan of every instruction and every
+   aligned word in the `main` segment image (ROM 0x1000-0xF6680), the complete
+   list of references into [0x802AFC54, 0x802B0C64) is: `__osDiskHandle`
+   0x802AFC54 six times (one store in `osLeoDiskInit`, five loads in
+   `leointerrupt.c`); 0x802AFC60 once, the `$sp` load above; and
+   `DriveRomHandle` 0x802B0C60. Nothing forms an address in
+   0x802AFC58-0x802AFC60, which is alignment: a 0x1000 common takes 16 under
+   the rule in correction 2. The scan follows `lui` + `addiu`/`ori`/load/store
+   through register moves in straight-line code; it cannot see an address
+   built any other way, and it does not cover the assets.
+
+   Ownership is `leointerrupt.c`'s on two grounds. Position: the block sits
+   between `leodiskinit.c`'s and `driverominit.c`'s `.bss`, i.e. at
+   `leointerrupt.c`'s text position, not at `exceptasm.s`'s. And linkage:
+   nothing in the image takes `__osLeoInterrupt`'s address -- no `jal`/`j` to
+   0x801D0C90, no `lui`/`addiu` pair forming it, no data word holding it, and
+   the table slot is zero in `.data` -- so the handler is dead code in Glover,
+   and an archive member none of whose functions is referenced gets linked
+   only if it defines a symbol that is.
+
+   Landed as a global `u8 leoDiskStack[0x1000]` in `leointerrupt.c` with a
+   `.bss` sibling at 0x802AFC60, `main_bss_hi2b` shrunk from 0x100C to 0xC, and
+   `leoDiskStack = 0x802AFC60` in `symbol_addrs.txt` so `exceptasm.s`'s
+   disassembly resolves against the C definition. Verified byte-identical from
+   a clean split. No link flag changed.
+
+   It does **not** settle `__osDiskHandle`. The four bytes at 0x802AFC54 are
+   still consistent with both readings, and now for a sharper reason: a 4-byte
+   common followed by a 16-aligned one lands at 0x802AFC54 / 0x802AFC60
+   whether the pointer is `leodiskinit.c`'s last common or `leointerrupt.c`'s
+   first. The second reading happens to be expressible under
+   `--sort-common=ascending` (alignment 4 sorts ahead of 16) where the first
+   is not; that is a property of GNU ld and no evidence about the source, and
+   both reference layouts put the definition in `leodiskinit.c`. It stays
+   `extern` in both files and inside the filler.
