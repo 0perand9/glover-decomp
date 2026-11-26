@@ -246,7 +246,6 @@ extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
  * with no sign-extending sll/sra pair, which an s16 parameter would have
  * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
  * match only because their call sites pass constants. */
-extern f32  func_80148EBC(Vec3f *a, Vec3f *b);
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_80133900(Unk300 *o);
 extern void func_8015C840(Unk300 *o);

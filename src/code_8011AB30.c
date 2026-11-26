@@ -372,7 +372,6 @@ Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 Pcl  *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void  func_80167604(s32 arg0);
 void  func_80197794(u8 *arg0, s32 arg1, s32 arg2);
-f32   func_80148EBC(Vec3f *arg0, Vec3f *arg1);
 void  func_801364D0(void);
 void  func_8018315C(Obj *arg0, Vec3f *arg1, f32 arg2);
 void  func_80142700(u8 *arg0, s32 arg1);
