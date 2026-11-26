@@ -537,10 +537,12 @@ f32  func_801496C8(f32 a);
  * (sll/sra 16) before use.
  *
  * What the ROM decides about the locals:
- *   - the square root lands in its own register, not back in `d` and not
- *     inside the subtraction: written as one expression the conversion of
- *     D_801EF480 is evaluated first and has to survive the sqrtf() call in a
- *     callee-saved register (144/157 LCS, $f24 saved);
+ *   - the square root is a statement of its own, not part of the
+ *     subtraction: written as one expression the conversion of D_801EF480
+ *     is evaluated first and has to survive the sqrtf() call in a
+ *     callee-saved register (144/157 LCS, $f24 saved).  Whether it is
+ *     assigned back to `d` or to a local of its own the ROM does not say
+ *     (157/157 both ways); `d` is what func_80178760 does;
  *   - the fall-off is built in two steps in one register (sub.s then div.s
  *     in place) and that same register later carries the pan, so they are
  *     one variable assigned three times;
@@ -556,7 +558,6 @@ s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
     Vec3 sp18;
     f32 vol;
     f32 d;
-    f32 dist;
     f32 t;
     s32 h;
 
@@ -565,8 +566,8 @@ s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3) {
     if ((f32)(D_801EF480 * D_801EF480) < d) {
         return 0;
     }
-    dist = sqrtf(d);
-    t = (f32)D_801EF480 - dist;
+    d = sqrtf(d);
+    t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
     func_80149428(&sp18, arg1, &D_8028F8E0.unk034);
@@ -689,7 +690,8 @@ __inline void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3 *arg3, s16 arg4
  * form.
  *
  * __inline, not static: this body exists out of line here and is also
- * open-coded inside func_80178E04 below, field for field.  The two callers
+ * open-coded inside func_80178E04 and func_80178E98 below, field for field.
+ * The two callers
  * that sit ABOVE this definition (func_801785E0, and func_80178B6C through
  * its own inlined copy of func_801785E0) reach it with a jal. */
 __inline void func_80178704(SfxSlot *s) {
@@ -816,7 +818,7 @@ void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
     D_801EF488++;
 }
 
-s32  func_80147000(s32 arg0);
+s32  func_80147000(u32 n);
 Obj *func_8017DBA0(s32 arg0);
 
 /* Registers a positional sound.  arg2 is its position, or its offset from
