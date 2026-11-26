@@ -81,18 +81,16 @@ void  func_801BAF8C(void *arg0);
 void  func_801BA700(void *a, Vec3 *b, Vec3 *c);
 void  func_801785E0(void *arg0, s32 arg1, s32 arg2, Vec3 *arg3, s32 arg4);
 void  func_80178704(SfxSlot *a);
-void  func_801BB064(void);
+void  func_801BB064(void *a);
 void  func_80141720(void *arg0);
 s32   func_8015C4C8(void);
 
 void func_8016A058(void) {
     Scene *sc;
     SfxSlot *sfx;
-    s16 *tp;
     Vec3 sp28;
     Vec3 sp38;
-    s32 ti;
-    f32 jit;
+    f32 lim;
 
     if (D_802901B0 >= 0x28) {
         sp28.y = 0.0f;
@@ -105,9 +103,9 @@ void func_8016A058(void) {
         sp38.x = D_802902D8.unk034.x - sp38.x;
         sp38.y = D_802902D8.unk034.y - sp38.y;
         sp38.z = D_802902D8.unk034.z - sp38.z;
-        jit = (f32)(func_80147000(5) - 2);
-        sp28.y = sp28.y + jit;
-        sp38.y = sp38.y - jit;
+        lim = (f32)(func_80147000(5) - 2);
+        sp28.y = sp28.y + lim;
+        sp38.y = sp38.y - lim;
         if (D_801EEBD0 == NULL) {
             /* "Blur" is a STRING LITERAL, not the D_80107B90 extern: cc1 emits it into
              * .rdata ahead of this function's li.s pool, which is exactly the ROM's
@@ -125,19 +123,13 @@ void func_8016A058(void) {
             if (D_8029014C[1].handle == 0) {
                 func_801785E0(&D_8029014C[1], 0x81, 0x64, &D_802902D8.unk034, 0xB4);
             } else if (D_802004E0 % 10 == 0) {
-                /* the ROM reaches unk10 through a live base ($s0) for the
-                 * four reads and derives $s1 = $s0+0xC for the store, rather
-                 * than rematerialising the address each time. */
-                tp = &D_8029014C[1].unk10;
-                ti = *tp + func_80147000(0xD) - 6;
-                if (ti >= 0xA0 && *tp + func_80147000(0xD) - 6 >= 0xC8) {
-                    ti = 0xC8;
-                } else if (*tp + func_80147000(0xD) - 6 < 0xA0) {
-                    ti = 0xA0;
-                } else {
-                    ti = (u16)*tp + func_80147000(0xD) - 6;
-                }
-                *tp = ti;
+                /* Four evaluations of the jittered value, tested <0xA0, <0xC8,
+                 * <0xA0 (0x8016A278..0x8016A2F0): the macro clamp, as in case
+                 * 33's writes to this slot.  All four reads are 0xC($s0) off the
+                 * block's unk04 anchor; $s1 = $s0+0xC is the store address,
+                 * made before the right-hand side is expanded. */
+                D_8029014C[1].unk10 =
+                    MIN(MAX(0xA0, D_8029014C[1].unk10 + func_80147000(0xD) - 6), 0xC8);
             }
         } else {
             /* 0x8016A2F4: the ROM forms &slot into $a0 and reads the handle as
@@ -155,13 +147,13 @@ void func_8016A058(void) {
     } else if (D_802901B0 == 1 || D_802004E0 == 1 ||
                (D_80290000.unkE0 != NULL && D_80290000.unkE0->unk54->unk02 != 0)) {
         if (D_801EEBD0 != NULL) {
-            func_801BB064();
+            func_801BB064(D_801EEBD0);
             func_80141720(&D_801EEBD0);
         }
     }
     if (D_802004E0 == 1) {
         if (D_801EEBD4 != NULL) {
-            func_801BB064();
+            func_801BB064(D_801EEBD4);
             func_80141720(&D_801EEBD4);
         }
     }
