@@ -123,7 +123,6 @@ extern Vec3f D_8028FA00;
 extern Vec3f D_8028FA0C;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
-extern s16   D_8029F99E;
 extern f32   D_8028F958;
 extern f32   D_8028FB84;
 extern s32   D_80284E98;
@@ -1253,7 +1252,7 @@ void func_8013E1B0(s32 arg0) {
                     D_8028FA00 = D_801F95F0;
                 }
                 D_802902D8.unk26 = 0;
-                D_8029F99E = 0;
+                D_8029F978.unk26 = 0;
             }
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028FA00;
