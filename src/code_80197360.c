@@ -110,7 +110,8 @@ typedef struct NmeCfg {
     /* 0x178 */ s32    unk178;  /* per-step timer, cleared on advance  */
     /* 0x17C */ u8     pad17C[0x188 - 0x17C];
     /* 0x188 */ s32    unk188;
-    /* 0x18C */ u8     pad18C[0x196 - 0x18C];
+    /* 0x18C */ u8     pad18C[0x194 - 0x18C];
+    /* 0x194 */ s16    unk194;  /* pause: counts down; negative waits for the animation */
     /* 0x196 */ s16    unk196;  /* mirror of current instr operand     */
     /* 0x198 */ u8     pad198[0x1E4 - 0x198];
     /* 0x1E4 */ SfxSlot unk1E4;
@@ -187,6 +188,9 @@ typedef struct Quake {
     /* 0x10 */ s32 unk10;
 } Quake;
 extern Quake  D_802AA708;
+/* A per-frame count func_8019787C keeps and func_80198C20 clears; only this
+ * object touches it. */
+extern s32    D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 /* Tests one program step against the enemy's current state and returns zero
@@ -208,6 +212,49 @@ s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
 void func_80193FC8(Unk300 *o, u32 flags);
 void func_80194CC8(Unk300 *o);
+
+/* The per-kind enemy routines func_80198C20 dispatches to: the ones below it
+ * in this file, then src/code_8019A990.c's. */
+void func_8019787C(Unk300 *o);
+void func_80198F60(Unk300 *o);
+void func_80199008(Unk300 *o);
+void func_801990D4(Unk300 *o);
+void func_801992E0(Actor *a);
+void func_80199500(Unk300 *o);
+void func_80199758(Unk300 *o);
+void func_8019993C(Unk300 *o);
+void func_80199A9C(Unk300 *o);
+void func_8019A018(Unk300 *o);
+void func_8019A2C8(Actor *a);
+void func_8019A668(Unk300 *o);
+void func_8019A990(Unk300 *o);
+void func_8019B078(Unk300 *o);
+void func_8019B3DC(Unk300 *o);
+void func_8019B658(Unk300 *o);
+void func_8019B7AC(Unk300 *o);
+void func_8019B968(Unk300 *o);
+void func_8019BF64(Unk300 *o);
+void func_8019C020(Unk300 *o);
+void func_8019C52C(Unk300 *o);
+void func_8019D294(Unk300 *o);
+void func_8019D58C(Unk300 *o);
+void func_8019DB7C(Unk300 *o);
+void func_8019DCE4(Unk300 *o);
+void func_8019DEE8(Unk300 *o);
+void func_8019E248(Unk300 *o);
+void func_8019E538(Unk300 *o);
+void func_8019E7E8(Unk300 *o);
+void func_8019F0B8(Unk300 *o);
+void func_8019F9F4(Unk300 *o);
+void func_801A0444(Unk300 *o);
+void func_801A1558(Unk300 *o);
+void func_801A21B8(Unk300 *o);
+void func_801A297C(Unk300 *o);
+void func_801A29F0(Unk300 *o);
+void func_801A40F4(Unk300 *o);
+void func_801A446C(Unk300 *o);
+void func_801A44F8(Unk300 *o);
+void func_801A6170(Unk300 *o);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -472,11 +519,156 @@ s32 func_80198A58(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A628.s")
 
-/* The same for func_80198C20's jump table at 0x8010A630: one zero word at
- * 0x8010A62C, behind func_80198310's 0.01.  Goes when func_80198C20 is C. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A62C.s")
+/* One enemy's frame.  Nothing runs for an enemy with no program.  A pause
+ * (ai.unk194) counts down when positive and, when negative, lasts until the
+ * animation finishes; otherwise the conditional program is polled (unless a
+ * reaction is latched in unk174 or unk164 is negative) and the current
+ * instruction is executed (func_8019787C).  Then, for a live enemy
+ * (actor.unk22 == 1), the routine of its kind (actor.unk20, 7..54).
+ *
+ * The case blocks are in the ROM's block order, which is not the table's;
+ * cc1 lays a switch out in source order.  Kinds that share a routine are
+ * adjacent labels on one block.  The 0x8010A62C word ahead of the table is
+ * the pad of cc1's own `.align 3`. */
+void func_80198C20(Unk300 *o) {
+    if (o->ai.numNormal != 0) {
+        if (o->ai.unk194 > 0) {
+            o->ai.unk194--;
+        } else if (o->ai.unk194 < 0) {
+            if (o->actor.unkDC->unk04 != 0) {
+                o->ai.unk194 = 0;
+            }
+        } else {
+            D_8029F100 = 0;
+            if (o->ai.unk174 == 0 && o->ai.unk164 >= 0) {
+                func_80198A58(o);
+            }
+            func_8019787C(o);
+        }
+        if (o->actor.unk22 == 1) {
+            switch (o->actor.unk20) {
+        case 31:
+            func_801A6170(o);
+            break;
+        case 53:
+            func_801A446C(o);
+            break;
+        case 42:
+            func_801A29F0(o);
+            break;
+        case 15:
+            func_801A297C(o);
+            break;
+        case 40:
+            func_801A1558(o);
+            break;
+        case 41:
+            func_801A21B8(o);
+            break;
+        case 34:
+            func_8019A668(o);
+            break;
+        case 35:
+            func_8019E7E8(o);
+            break;
+        case 36:
+            func_8019F0B8(o);
+            break;
+        case 37:
+            func_8019F9F4(o);
+            break;
+        case 38:
+            func_801A0444(o);
+            break;
+        case 39:
+            func_801A44F8(o);
+            break;
+        case 19:
+            func_8019E538(o);
+            break;
+        case 23:
+            func_8019DEE8(o);
+            break;
+        case 33:
+            func_801A40F4(o);
+            break;
+        case 7:
+            func_8019DCE4(o);
+            break;
+        case 54:
+            func_8019DB7C(o);
+            break;
+        case 30:
+            func_8019D58C(o);
+            break;
+        case 21:
+            func_8019D294(o);
+            break;
+        case 25:
+            func_8019C020(o);
+            break;
+        case 27:
+            func_8019B968(o);
+            break;
+        case 26:
+            func_8019E248(o);
+            break;
+        case 24:
+            func_80199008(o);
+            break;
+        case 12:
+            func_8019A2C8(&o->actor);
+            break;
+        case 18:
+            func_8019C52C(o);
+            break;
+        case 11:
+            func_8019A018(o);
+            break;
+        case 28:
+            func_80199A9C(o);
+            break;
+        case 29:
+            func_8019993C(o);
+            break;
+        case 14:
+            func_80199758(o);
+            break;
+        case 16:
+            func_8019A990(o);
+            break;
+        case 22:
+            func_8019B078(o);
+            break;
+        case 8:
+            func_8019B3DC(o);
+            break;
+        case 9:
+            func_8019B7AC(o);
+            break;
+        case 17:
+            func_80199500(o);
+            break;
+        case 45:
+            func_8019B658(o);
+            break;
+        case 50:
+            func_8019BF64(o);
+            break;
+        case 13:
+            func_801992E0(&o->actor);
+            break;
+        case 20:
+            func_801990D4(o);
+            break;
+        case 10:
+            func_80198F60(o);
+            break;
+            }
+        }
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198C20.s")
 
 /* Per-frame sound for one enemy kind.  While its instruction is opcode 1 the
  * positional sound in ai.unk1E4 is started on frame 8 of the step; under any
