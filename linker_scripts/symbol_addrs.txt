@@ -636,9 +636,10 @@ osCreatePiManager = 0x801D0480;
 __osPiRawStartDma = 0x801D0610;
 // io/epirawdma.c
 __osEPiRawStartDma = 0x801D06E0;
-// io/pidma.c -- the EXTENDED entry point. Three arguments, it plants an
+// io/epidma.c -- the EXTENDED entry point. Three arguments, it plants an
 // OSPiHandle into the message at +0x14, and it stamps message type 15 or 16
-// rather than 11 or 12. Carved as osPiStartDma; the ROM says otherwise.
+// rather than 11 or 12. Carved as osPiStartDma in pidma.c; the ROM says
+// otherwise, and the file was renamed to follow the function.
 osEPiStartDma = 0x801D08B0;
 // os/jammesg.c
 osJamMesg = 0x801D0950;

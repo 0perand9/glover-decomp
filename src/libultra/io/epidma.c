@@ -1,9 +1,9 @@
-/* io/pidma.c -- the PI manager's public DMA entry point, vram
- * 0x801D08B0-0x801D0944. One function, 37 instructions, which is the whole
- * object.
+/* io/epidma.c -- the PI manager's EXTENDED DMA entry point, osEPiStartDma,
+ * vram 0x801D08B0-0x801D0944. One function, 37 instructions, which is the
+ * whole object.
  *
  * THE FUNCTION IS THE EXTENDED ENTRY POINT, NOT osPiStartDma. It was carved
- * under that name and the ROM disagrees, three ways:
+ * under that name, in a file called pidma.c, and the ROM disagrees three ways:
  *
  *  * It takes THREE arguments. $a0 is stored to the message's +0x14 (the
  *    OSPiHandle), $a1 is the message itself and $a2 is the direction; $a3 is
@@ -14,11 +14,16 @@
  *  * It plants a handle into the message at all, which is the defining
  *    difference between the two.
  *
- * So `linker_scripts/symbol_addrs.txt` now names it osEPiStartDma. The FILE
- * name is left as pidma.c and is a guess either way: this object emits no
- * rodata, so nothing in the ROM spells it, and the SDK's own layout would put
- * the extended entry point in epidma.c. Replacing one unsupported filename
- * with another buys nothing, so the disagreement is recorded here instead.
+ * The plain seven-argument osPiStartDma is a different object, at 0x801D1C50:
+ * it stamps 11 or 12 ("addiu $v0, $zero, 0xC" / "0xB" at 0x801D1C84/88),
+ * fills +0x02..+0x10 from its own arguments and stores ZERO at +0x14.
+ *
+ * THE FILE NAME is the reference decompilations' and not the ROM's: this
+ * object emits no rodata, so nothing in the image spells it. Both references
+ * keep osEPiStartDma in io/epidma.c and osPiStartDma in io/pidma.c, and with
+ * the function identities settled by the ROM the file names follow the
+ * functions. This file was src/libultra/io/pidma.c until the object at
+ * 0x801D1C50 was carved; that name now belongs to that object.
  *
  * Two things the ROM decides:
  *

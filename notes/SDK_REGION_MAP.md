@@ -343,7 +343,7 @@ its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
 | 0x801D0480 | `osCreatePiManager` | `io/pimgr.c` | **high** — same setup sequence as `osCreateViManager`, and it stores 0x801D0610/0x801D06E0/0x801D13E0 into the device-manager record as its dma/edma/thread entries |
 | 0x801D0610 | `__osPiRawStartDma` | `io/pirawdma.c` | **high** — PI_DRAM_ADDR/CART_ADDR/RD_LEN/WR_LEN plus `osRomBase` |
 | 0x801D06E0 | `__osEPiRawStartDma` | `io/epirawdma.c` | **high** — same, plus the four domain registers |
-| 0x801D08B0 | `osPiStartDma` | `io/pidma.c` | high — `osPiGetCmdQueue` then `osJamMesg`/`osSendMesg` |
+| 0x801D08B0 | `osEPiStartDma` | `io/epidma.c` | **matched 37/37** — the EXTENDED entry point: three arguments, message types 15/16, plants the `OSPiHandle` at +0x14, then `osPiGetCmdQueue` and `osJamMesg`/`osSendMesg`. This row used to read `osPiStartDma` / `io/pidma.c`; it and the 0x801D1C50 row were the wrong way round (IO_REST_NOTES correction 3). File name is the references', not the ROM's — the object emits no rodata |
 | 0x801D0950 | `osJamMesg` | `os/jammesg.c` | high — `osSendMesg`'s twin, differing only in which end of the ring it writes |
 | 0x801D0A90 | `osPiGetCmdQueue` | `io/pigetcmdq.c` | **high** — eight instructions returning `&__osPiDevMgr.cmdQueue` if initialised |
 | 0x801D0AB0 | `osCartRomInit` | `io/cartrominit.c` | **high** — reads the cartridge header through `osPiRawReadIo` at 0xB0000000 and fills an `OSPiHandle` |

@@ -2383,7 +2383,7 @@ segments:
       - [0xD1610, c, libultra/io/pirawdma]
       - [0xD16E0, c, libultra/io/epirawdma]
       - [0xD18AC, asm, pad_801D08AC]
-      - [0xD18B0, c, libultra/io/pidma]
+      - [0xD18B0, c, libultra/io/epidma]
       - [0xD1944, asm, pad_801D0944]
       - [0xD1950, c, libultra/os/jammesg]
       - [0xD1A84, asm, pad_801D0A84]
