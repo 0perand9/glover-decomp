@@ -80,12 +80,6 @@ typedef struct {
 } Unk8028F7D8;
 
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3f;
-
-typedef struct {
     s16 unk00;
     s16 unk02;
     Vec3f *unk04;
@@ -192,8 +186,6 @@ typedef struct {
 } Unk80154300;
 
 
-typedef struct { f32 x, y, z; } Vec3f_801528E0;
-
 typedef struct { s16 unk00, unk02, unk04; } Tri;
 
 typedef struct { u8 r, g, b, a; } RGBA;
@@ -229,8 +221,6 @@ typedef struct {
     Model *unk14;
 } Obj_801528E0;
 
-
-typedef struct { f32 x, y, z; } Vec3f_80153588;
 
 typedef struct {
     s16 unk00;

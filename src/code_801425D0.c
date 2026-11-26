@@ -46,12 +46,6 @@ typedef struct Gfx {
     /* 0x04 */ u32 w1;
 } Gfx;
 
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 /* One triangle of the deform mesh. The outer-loop giv advances by 6 bytes,
  * so the row is an object of its own rather than a flat s16 array; spelling
  * it as a struct is also what orders the two halves of the element address

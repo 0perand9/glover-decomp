@@ -35,4 +35,17 @@
 
 #include "common.h"
 
+/* ---- basic value types -------------------------------------------------- */
+
+/* Three floats. The vector type of the maths functions in code_80147000.c
+ * (func_80148EBC distance, func_80149374 add, func_801499A0 rotate, ...) and
+ * of every position, velocity and scale in the game's objects.
+ * CHOICE of name: 12 files called it Vec3f and 10 Vec3 (one V3), all with
+ * members x, y, z; Vec3f is the maths file's own. */
+typedef struct Vec3f {
+    /* 0x0 */ f32 x;
+    /* 0x4 */ f32 y;
+    /* 0x8 */ f32 z;
+} Vec3f; /* 0xC */
+
 #endif /* STRUCTS_H */

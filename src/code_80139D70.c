@@ -137,13 +137,12 @@ extern u8    D_801EC7A5;
 extern u8    D_801EC7A7;
 extern u8    D_801EC7A8;
 extern Obj  *D_8026A148;
-typedef struct V3 { f32 x; f32 y; f32 z; } V3;
-extern V3 D_8028F914;
-extern V3 D_8028F920;
-extern V3 D_8028FA00;
-extern V3 D_8028FA0C;
-extern V3 D_801F95C8;
-extern V3 D_801F95F0;
+extern Vec3f D_8028F914;
+extern Vec3f D_8028F920;
+extern Vec3f D_8028FA00;
+extern Vec3f D_8028FA0C;
+extern Vec3f D_801F95C8;
+extern Vec3f D_801F95F0;
 extern s16   D_802902FE;
 extern s16   D_8029F99E;
 extern f32   D_8028F958;
@@ -161,7 +160,7 @@ extern f64   D_80105CE8;
 extern f32   D_80105CF0;
 extern void osRecvMesg(void *arg0, void *arg1, s32 arg2);
 extern void func_80165230(void);
-extern f32  func_80148EBC(V3 *arg0, V3 *arg1);
+extern f32  func_80148EBC(Vec3f *arg0, Vec3f *arg1);
 extern void func_8014308C(void);
 extern void func_801B4BBC(void);
 extern void func_80180644(void);
@@ -221,10 +220,10 @@ extern s32 D_8028FB68;
 extern s32 D_8028FAF4;
 extern s32 D_8028FB94;
 extern s16 D_8029010A;
-extern V3  D_8029F9D0;
-extern V3  D_8029F9DC;
-extern V3  D_8025D678;
-extern V3  D_8029030C;
+extern Vec3f  D_8029F9D0;
+extern Vec3f  D_8029F9DC;
+extern Vec3f  D_8025D678;
+extern Vec3f  D_8029030C;
 extern s32 D_8029F574;
 extern s32 D_8029F9A0;
 extern u8  D_802902D8[];
@@ -234,8 +233,8 @@ extern f32 D_8028FB88;
 extern u8  D_8028F8E0[];
 extern s32 D_80290134;
 extern s32 D_80290300;
-extern V3  D_802900F8;
-extern V3  D_80290350;
+extern Vec3f  D_802900F8;
+extern Vec3f  D_80290350;
 extern s32 D_801F9688;
 
 extern u8 D_801ED403;
@@ -245,11 +244,11 @@ extern u8 D_801EC7E5;
 extern u16 D_801EC878;
 
 
-extern V3  D_80202248[];
+extern Vec3f  D_80202248[];
 extern f32 D_80202260;
 extern f32 D_80202264;
 extern f32 D_80202268;
-extern V3  D_802586F8[];
+extern Vec3f  D_802586F8[];
 extern f32 D_80105BE4;
 extern f32 D_80105BE8;
 extern f32 D_80105BEC;
@@ -1532,7 +1531,7 @@ void func_8013F2E4(void) {
 
 
 void func_8013F358(void) {
-    V3 sp10;
+    Vec3f sp10;
     f32 sp20;
 
     func_80178E98();

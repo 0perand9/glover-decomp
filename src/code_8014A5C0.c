@@ -86,12 +86,6 @@ typedef struct Fog {
     /* 0x06 */ s16 max;
 } Fog;
 
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
  * head + sizeof(element), so it is a member of the same object as the head --

@@ -3,12 +3,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 /* One node of the level script's path/link tree. func_80181FC4 walks it. */
 typedef struct PathNode {
     /* 0x00 */ u8 pad00[0x32];

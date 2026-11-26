@@ -71,16 +71,10 @@ typedef struct UnkD4 {
     /* 0x30 */ s16 unk30;
 } UnkD4;
 
-/* Declared before UnkD8 because UnkD8 gained a Vec3 member (unk58). */
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
 
 typedef struct UnkD8 {
     /* 0x000 */ u8  pad000[0x58];
-    /* 0x058 */ Vec3 unk58;   /* func_801A6170 reads it as a whole Vec3 */
+    /* 0x058 */ Vec3f unk58;   /* func_801A6170 reads it as a whole Vec3f */
     /* 0x064 */ u8  pad064[0xC];
     /* 0x070 */ f32 unk70;
     /* 0x074 */ f32 unk74;
@@ -99,7 +93,7 @@ typedef struct SpanR {
     /* 0x0C */ f32 len;
     /* 0x10 */ s16 unk10;     /* func_8019A990's lh at 0x10 */
     /* 0x12 */ u8  pad12[0x36];
-    /* 0x48 */ Vec3 *unk48;
+    /* 0x48 */ Vec3f *unk48;
     /* 0x4C */ f32 start;
 } SpanR;
 
@@ -150,13 +144,13 @@ typedef struct PairAC {
 
 typedef struct Row44 { u8 unk[44]; } Row44;
 
-/* Local launch-parameter block built by func_8019A990: a position Vec3 at +0
-   and a velocity Vec3 at +0x10, 4 bytes of gap between.  &sp18.pos escapes
+/* Local launch-parameter block built by func_8019A990: a position Vec3f at +0
+   and a velocity Vec3f at +0x10, 4 bytes of gap between.  &sp18.pos escapes
    into func_801B66D4, which is what keeps the velocity stores alive. */
 typedef struct LaunchParams {
-    /* 0x00 */ Vec3 pos;
+    /* 0x00 */ Vec3f pos;
     /* 0x0C */ u8   pad0C[0x4];
-    /* 0x10 */ Vec3 vel;
+    /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
 /* Small view of the *D_802903AC mode object: only its s16 at 0x4 is read. */
@@ -185,7 +179,7 @@ typedef struct Unk300 {
     /* 0x028 */ s32 flags;
     /* 0x02C */ u8  pad02C[0x4];
     /* 0x030 */ f32 unk030;
-    /* 0x034 */ Vec3 unk034;
+    /* 0x034 */ Vec3f unk034;
     /* 0x040 */ f32 unk040;   /* func_8019C020 builds the launch position from */
     /* 0x044 */ f32 unk044;   /* these three (base-then-accumulate, see there)  */
     /* 0x048 */ f32 unk048;
@@ -238,8 +232,8 @@ typedef struct Unk300 {
     /* 0x282 */ s16 unk282;   /* func_8019C020: lh, cast to f32 into func_80149724 */
     /* 0x284 */ f32 unk284;
     /* 0x288 */ u8  pad288[0x8];
-    /* 0x290 */ Vec3 unk290;
-    /* 0x29C */ Vec3 unk29C;
+    /* 0x290 */ Vec3f unk290;
+    /* 0x29C */ Vec3f unk29C;
     /* 0x2A8 */ u8  pad2A8[0x8];
     /* 0x2B0 */ f32 unk2B0;   /* func_8019C020's else-arm unk088 fallback */
     /* 0x2B4 */ u8  pad2B4[0x14];
@@ -305,21 +299,21 @@ extern f32 D_8010AEF4;
 extern f64 D_8010AEF8;
 extern f32 D_801EFFC8;
 
-extern Vec3 D_8029030C;
+extern Vec3f D_8029030C;
 
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
- * &o->unk034, and func_80148EBC -- a Vec3 distance, per src/code_80188F90.c --
+ * &o->unk034, and func_80148EBC -- a Vec3f distance, per src/code_80188F90.c --
  * is called on that same address here. */
-extern s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
-extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
-extern s32  func_80149044(Vec3 *a, Vec3 *b);
-extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3 *arg3, s16 arg4);
-extern void func_801BA0E0(Vec3 *p, f32 a, f32 b, void *o, f32 c, f32 d);
-extern void func_801B9974(Vec3 *p, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
+extern s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+extern f32  func_80148EBC(Vec3f *a, Vec3f *b);
+extern s32  func_80149044(Vec3f *a, Vec3f *b);
+extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+extern void func_801BA0E0(Vec3f *p, f32 a, f32 b, void *o, f32 c, f32 d);
+extern void func_801B9974(Vec3f *p, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 extern void func_80195D50(Unk300 *o);
 extern f32  D_8010A8D8;
 extern f32  D_8010A8DC;
-extern void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
+extern void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 extern f32  func_80147460(f32 y, f32 x);
 
 /* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
@@ -335,40 +329,40 @@ extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
-extern Vec3 D_8029F9AC;
-extern Vec3 D_8029F9D0;
+extern Vec3f D_8029F9AC;
+extern Vec3f D_8029F9D0;
 /* Pool literal of this object's own rcsid run 43; interim extern like
  * D_8010A8A0 above -- becomes a plain float literal once run 43 is carved. */
 extern f32  D_8010AA2C;
-extern void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
-extern f32  func_80148E48(Vec3 *a, Vec3 *b);
+extern void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);
+extern f32  func_80148E48(Vec3f *a, Vec3f *b);
 /* arg2 is an f32 (func_8019C020 passes 10.0f through it; the ROM's lwc1 +
  * swc1 0x10($sp) proves it, exactly as the func_80133998 note above).  The
  * already-landed caller passing 0 is unaffected: gcc 2.7's movsf stores the
  * CONST_DOUBLE 0.0 with `sw $zero` like an integer 0. */
-extern void func_80193298(Unk300 *o, Vec3 *v, f32 f, s32 flags);
+extern void func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
 extern void func_80160228(Unk300 *o, s32 arg1);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DEE8's callees and run-43 pool literals (all single-lwc1 -> f32). */
 extern f32  D_8010AA30, D_8010AA34, D_8010AA38, D_8010AA3C, D_8010AA40;
 extern f32  D_8010AA44, D_8010AA48, D_8010AA4C, D_8010AA50, D_8010AA54;
-extern void func_801936CC(Unk300 *o, Vec3 *v, s32 arg2, s32 arg3);
+extern void func_801936CC(Unk300 *o, Vec3f *v, s32 arg2, s32 arg3);
 extern void func_80178704(void *arg0);
-extern void func_80149318(Vec3 *dst, Vec3 *src);
-extern void func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
-extern void func_801B7984(Vec3 *p, f32 a);
+extern void func_80149318(Vec3f *dst, Vec3f *src);
+extern void func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+extern void func_801B7984(Vec3f *p, f32 a);
 /* Defined lower in this file (still a GLOBAL_ASM pragma).  A prototype in scope
  * is load-bearing: it takes two trailing f32s, so default promotions would
  * change the call. */
-void func_801A02A0(Vec3 *p, s32 a, f32 b, f32 c);
+void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data and run-43 pool literals.  D_8010A9D8 (2.0f) is the one
  * reused across the two func_80147000 calls; "const" sets RTX_UNCHANGING_P so
  * cc1 hoists the single lwc1 into callee-saved $f20 instead of reloading it --
  * a plain extern stays memory-dependent and reloads, dropping $f20 and two
  * instructions.  No pool is emitted either way (the bytes live in run 43). */
-extern Vec3 D_801ED3C4;
+extern Vec3f D_801ED3C4;
 extern s32  D_802AA708;
 extern f32  D_8010A9B4, D_8010A9B8, D_8010A9BC, D_8010A9C0, D_8010A9C4;
 extern f32  D_8010A9C8, D_8010A9CC, D_8010A9D0, D_8010A9D4;
@@ -445,9 +439,9 @@ extern const f32 D_8010B0BC, D_8010B0C0, D_8010B0C4;
 extern const f32 D_8010B0C8, D_8010B0CC, D_8010B0D0;
 extern f32  D_8010B0D4, D_8010B0D8;
 
-extern void func_80148D50(Vec3 *a, Vec3 *b, f32 s);
-extern f32  func_80148DB0(Vec3 *a, Vec3 *b);
-extern void func_80149568(Vec3 *v);
+extern void func_80148D50(Vec3f *a, Vec3f *b, f32 s);
+extern f32  func_80148DB0(Vec3f *a, Vec3f *b);
+extern void func_80149568(Vec3f *v);
 extern s32  func_80160E00(void *a, void *b, f32 c);
 extern void func_80167604(s32 arg0);
 extern s32  func_801A67E4(void);
@@ -517,13 +511,13 @@ void func_8019A990(Unk300 *o) {
             ((o->unkDC->start >= D_8010A874) & (o->unkDC->start <= D_8010A878)) ||
             ((o->unkDC->start >= D_8010A87C) & (o->unkDC->start <= D_8010A880))) {
             func_80149318(&sp18.pos, &o->unk034);
-            func_80148D50(&sp18.pos, (Vec3 *)&o->unk058, 0.9f);
+            func_80148D50(&sp18.pos, (Vec3f *)&o->unk058, 0.9f);
 
             sp18.pos.x += func_80147000(5) - 2;
             sp18.pos.z += func_80147000(5) - 2;
             sp18.pos.y = o->unk034.y - o->unkD8->unk70 + D_8010A884;
 
-            sp18.vel = *(Vec3 *)&o->unk058;
+            sp18.vel = *(Vec3f *)&o->unk058;
             sp18.vel.x = sp18.vel.x * D_8010A888;
             sp18.vel.z = sp18.vel.z * D_8010A888;
 
@@ -531,10 +525,10 @@ void func_8019A990(Unk300 *o) {
             sp18.pos.z += func_80147000(5) - 2;
             sp18.pos.y += D_8010A890;
 
-            func_801B66D4(0, &sp18.pos, (Vec3 *)&o->unk058, 0, 0);
+            func_801B66D4(0, &sp18.pos, (Vec3f *)&o->unk058, 0, 0);
         }
 
-        func_80149568((Vec3 *)&o->unk058);
+        func_80149568((Vec3f *)&o->unk058);
         o->unk058 = o->unk058 * sqrtf(o->unk064 * o->unk064 + o->unk068 * o->unk068 + o->unk06C * o->unk06C);
         o->unk05C = o->unk05C * sqrtf(o->unk064 * o->unk064 + o->unk068 * o->unk068 + o->unk06C * o->unk06C);
         o->unk060 = o->unk060 * sqrtf(o->unk064 * o->unk064 + o->unk068 * o->unk068 + o->unk06C * o->unk06C);
@@ -542,7 +536,7 @@ void func_8019A990(Unk300 *o) {
 
     if (o->unkDC->unk02 == 14) {
         if (o->unkDC->start >= D_8010A894) {
-            func_80149318((Vec3 *)&o->unk058, &D_801ED3C4);
+            func_80149318((Vec3f *)&o->unk058, &D_801ED3C4);
         }
     }
 
@@ -557,7 +551,7 @@ void func_8019A990(Unk300 *o) {
         func_80160E00(o, D_802902D8, D_8010A898) == 0 &&
         D_802903AC->unk04 != 0x1C && D_802903AC->unk04 != 9 &&
         D_802900C8[0] == 0 &&
-        func_80148E48((Vec3 *)(D_802902D8 + 0x34), &o->unk034) <=
+        func_80148E48((Vec3f *)(D_802902D8 + 0x34), &o->unk034) <=
             D_80290300.unk08 + o->unkD8->unk70 + D_8010A89C) {
         D_8028FBEE[0] = 4;
         D_80290300.unk04 = o;
@@ -710,8 +704,8 @@ void func_8019C020(Unk300 *o) {
     f32 d1;
     f32 dist;
     f32 m;
-    Vec3 sp18;
-    Vec3 sp28;
+    Vec3f sp18;
+    Vec3f sp28;
     /* Separate base register for the 0xE4 state block (see header note). */
     StateE4 *sb = (StateE4 *)((u8 *)o + 0xE4);
 
@@ -839,7 +833,7 @@ void func_8019C020(Unk300 *o) {
  * A real switch (cases 15, 9, 5, 0xC) whose bodies come out in source order;
  * case 9 uses "||" short-circuit pairs, cases 15/5/0xC a single test.  Then
  * three independent re-reads of unkDC->unk02: ==9 toggles flag bit 0x1000000;
- * ==0xC spawns a jittered Vec3 via func_801B66D4 and sets unk070 to 0.96, else
+ * ==0xC spawns a jittered Vec3f via func_801B66D4 and sets unk070 to 0.96, else
  * copies unkD0->unk18 into unk070; ==5 gates a func_801B9974 on a start range.
  *
  * FP compares are spelled field-first ("start > K") per the func_8019BF64
@@ -848,7 +842,7 @@ void func_8019C020(Unk300 *o) {
  * pool; 2.0f (D_8010A9D8) is extern const so it hoists into $f20 and is reused
  * across both func_80147000 calls, matching the ROM's single load. */
 void func_8019D294(Unk300 *o) {
-    Vec3 sp18;
+    Vec3f sp18;
 
     switch (o->unkDC->unk02) {
     case 15:
@@ -915,8 +909,8 @@ void func_8019D294(Unk300 *o) {
  * this reproduces the original's behaviour rather than relying on an
  * uninitialised value. */
 void func_8019DB7C(Unk300 *o) {
-    Vec3 sp10;
-    Vec3 sp20;
+    Vec3f sp10;
+    Vec3f sp20;
 
     if (o->unkE4 == 0x17 && o->unk25C == 2) {
         func_80178134(0x68, &o->unk034, 0x32, 0x8C);
@@ -952,23 +946,23 @@ void func_8019DB7C(Unk300 *o) {
  *    "sw $v0" (v0 still holding 0x14) into the jal's delay slot.
  * 2. The acquire block: a distance test func_80148E48(&pos,&target) <= K, with
  *    the result-first operand order the ROM's "c.le.s $f0,$f2" demands.
- * 3. The unkDC->unk02 == 0xC facing block: subtract the global target Vec3
- *    D_8029030C component-wise into a scratch Vec3, then two atan2/asin-style
+ * 3. The unkDC->unk02 == 0xC facing block: subtract the global target Vec3f
+ *    D_8029030C component-wise into a scratch Vec3f, then two atan2/asin-style
  *    angle computations.  The sqrt.s + NaN-path "jal func_801C4030" is cc1's
  *    own inline expansion of the declared sqrtf(); func_801C4030 is sqrtf's
  *    address, aliased in hardcoded_syms.txt, and is NOT a source-level call.
  * 4. The unkDC->unk02 == 3 && unk25C == 1 block.
  *
- * (Vec3 *)&o->unk058 is this object's own three scalar f32s 0x58/0x5C/0x60
+ * (Vec3f *)&o->unk058 is this object's own three scalar f32s 0x58/0x5C/0x60
  * (used as scalars in sibling func_8019B658) handed to func_80148D0C as a
- * Vec3*. */
+ * Vec3f*. */
 void func_8019DCE4(Unk300 *o) {
-    Vec3 sp10;
+    Vec3f sp10;
 
     if (o->unk26C == 1 && o->unk278 == 0) {
         if (o->flags & 0x4000000) {
             o->unk26C = 0x14;
-            func_80148D0C(&D_8029F9D0, (Vec3 *)&o->unk058, 3.0f);
+            func_80148D0C(&D_8029F9D0, (Vec3f *)&o->unk058, 3.0f);
         }
         if (o->unk248 == 0) {
             o->unk248 = 0x64;
@@ -1020,8 +1014,8 @@ void func_8019DCE4(Unk300 *o) {
  * gets |= 0x80080000 in the unkE4 branch, &= ~0x80000 in its else.  The shared
  * literal 2 (unk25C == 2 and func_801B9974's last arg) stays in one register. */
 void func_8019DEE8(Unk300 *o) {
-    Vec3 sp18;
-    Vec3 sp28;
+    Vec3f sp18;
+    Vec3f sp28;
 
     if (o->unkDC->unk02 == 11) {
         func_801936CC(o, &D_8029030C, 0, 1);

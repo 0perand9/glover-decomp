@@ -28,7 +28,6 @@ typedef struct Sub {
  * ODDITY: several of these declarations disagree with other matched files'
  * (names, member types, and in three cases an object's base); see the last
  * entry of that list. */
-typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
 typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
 
 typedef struct Mode {
@@ -105,13 +104,13 @@ typedef struct Ply {                       /* *D_802900E0 */
 } Ply;
 
 /* the same Obj list already recovered in src/code_8011AB30.c: next at 0x00,
- * kind at 0x18, position Vec3 at 0xB4. */
+ * kind at 0x18, position Vec3f at 0xB4. */
 typedef struct Obj {
     /* 0x000 */ struct Obj *next;
     /* 0x004 */ u8   unk004[0x14];
     /* 0x018 */ s32  unk018;
     /* 0x01C */ u8   unk01C[0x98];
-    /* 0x0B4 */ Vec3 unk0B4;
+    /* 0x0B4 */ Vec3f unk0B4;
 } Obj;
 
 /* The nested list walked by cases 42 and 44: an outer list at D_802993A0
@@ -126,7 +125,7 @@ typedef struct INode {
     /* 0x0E */ u8   unk0E;
     /* 0x0F */ u8   unk0F;
     /* 0x10 */ u8   unk10[0x14];
-    /* 0x24 */ Vec3 pos;
+    /* 0x24 */ Vec3f pos;
 } INode;
 
 typedef struct ONode {
@@ -137,13 +136,13 @@ typedef struct ONode {
     /* 0x10 */ u8            unk10[0xA8];
     /* 0xB8 */ s32           count;
     /* 0xBC */ u8            unkBC[4];
-    /* 0xC0 */ Vec3          centre;
+    /* 0xC0 */ Vec3f          centre;
     /* 0xCC */ f32           radius;
 } ONode;
 
 typedef struct Prop {                      /* the two D_80290140 entries */
     /* 0x00 */ u8   unk00[0x0C];
-    /* 0x0C */ Vec3 unk0C;
+    /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ s16  unk18;
     /* 0x1A */ s16  unk1A;
     /* 0x1C */ u8   unk1C[0x10];
@@ -153,9 +152,9 @@ typedef struct Prop {                      /* the two D_80290140 entries */
 
 /* A surface the object is in contact with: a plane (normal, then the
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
- * func_80149318 copies its first three floats as a Vec3. */
+ * func_80149318 copies its first three floats as a Vec3f. */
 typedef struct Plane {
-    /* 0x00 */ Vec3 unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
+    /* 0x00 */ Vec3f unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
     /* 0x0C */ f32  unk0C;
     /* 0x10 */ u8   unk10[0x64];
     /* 0x74 */ u8   unk74;
@@ -163,13 +162,13 @@ typedef struct Plane {
 
 /* The 0x24-byte records at Ctl+0x58.  Case 40 indexes them with a variable
  * (0x8016FCB4: `D_802900D8 * 0x24`, then three words copied from +0x58 off
- * the sum), which gives the base, the stride and the Vec3 at +0.  The
+ * the sum), which gives the base, the stride and the Vec3f at +0.  The
  * constant offsets this function uses all land on that grid: +0x70 and +0x74
- * are [0]+0x18 and +0x1C, +0x7C is [1]+0 (a Vec3) and +0x94 is [1]+0x18.
+ * are [0]+0x18 and +0x1C, +0x7C is [1]+0 (a Vec3f) and +0x94 is [1]+0x18.
  * Eight of them end exactly at the next named member, +0x178; that count is
  * the fit, not something the ROM states. */
 typedef struct Hit {
-    /* 0x00 */ Vec3 unk00;
+    /* 0x00 */ Vec3f unk00;
     /* 0x0C */ u8   unk0C[0xC];
     /* 0x18 */ f32  unk18;
     /* 0x1C */ f32  unk1C;
@@ -200,13 +199,13 @@ typedef struct Actor {                     /* *D_8029020C */
     /* 0x004 */ u8   pad004[0x28];
     /* 0x02C */ s16  unk02C;
     /* 0x02E */ u8   pad02E[0x0E];
-    /* 0x03C */ Vec3 unk03C;
+    /* 0x03C */ Vec3f unk03C;
     /* 0x048 */ u8   pad048[0x18];
-    /* 0x060 */ Vec3 unk060;
+    /* 0x060 */ Vec3f unk060;
     /* 0x06C */ u8   pad06C[0x74];
     /* 0x0E0 */ Ctl *unk0E0;
     /* 0x0E4 */ u8   pad0E4b[0x14];
-    /* 0x0F8 */ Vec3 unk0F8;
+    /* 0x0F8 */ Vec3f unk0F8;
     /* 0x104 */ u8   pad104[0x60];
     /* 0x164 */ s32  unk164;
 } Actor;
@@ -240,10 +239,10 @@ typedef struct Scene {
     /* 0x028 */ u32   flags;
     /* 0x02C */ struct Scene *unk02C;   /* World* in src/code_8011AB30.c */
     /* 0x030 */ f32   unk030;
-    /* 0x034 */ Vec3  unk034;
-    /* 0x040 */ Vec3  unk040;
+    /* 0x034 */ Vec3f  unk034;
+    /* 0x040 */ Vec3f  unk040;
     /* 0x04C */ u8    unk04C[0xC];
-    /* 0x058 */ Vec3  unk058;
+    /* 0x058 */ Vec3f  unk058;
     /* 0x064 */ u8    unk064[4];
     /* 0x068 */ f32   unk068;
     /* 0x06C */ u8    unk06C[4];
@@ -252,12 +251,12 @@ typedef struct Scene {
     /* 0x078 */ f32   unk078;
     /* 0x07C */ f32   unk07C;
     /* 0x080 */ u8    unk080[4];
-    /* 0x084 */ Vec3  unk084;             /* copied as one 12-byte aggregate
+    /* 0x084 */ Vec3f  unk084;             /* copied as one 12-byte aggregate
                                            * in case 36 (three lw/sw) */
     /* 0x090 */ u8    unk090[0xC];
     /* 0x09C */ Quat  unk09C;
     /* 0x0AC */ u8    unk0AC[0x10];
-    /* 0x0BC */ Vec3  unk0BC;
+    /* 0x0BC */ Vec3f  unk0BC;
     /* 0x0C8 */ Skel *unk0C8;
     /* 0x0CC */ f32  *unkCC;
     /* 0x0D0 */ Cam  *unk0D0;
@@ -271,7 +270,7 @@ typedef struct Scene {
 
 /* The 0x300-byte records of the array at 0x802996E8 (the base
  * linker_scripts/hardcoded_syms.txt already names): the ROM forms it as
- * `lui 0x802A / addiu -0x6918` and reaches the Vec3 at +0x34 off it
+ * `lui 0x802A / addiu -0x6918` and reaches the Vec3f at +0x34 off it
  * (0x8016F7FC, 0x801700C0).
  * A record opens with a Scene.  Case 40 compares a record's address with the
  * Scene pointer in D_802900C8 (0x801700EC `beql $s2,$v0`), the members read
@@ -411,7 +410,7 @@ typedef struct Unk5AC {
     /* 0x114 */ Scene  unk114;
     /* 0x1F8 */ u8     unk1F8[0x2AC];
     /* 0x4A4 */ f32    unk4A4;
-    /* 0x4A8 */ Vec3   unk4A8;
+    /* 0x4A8 */ Vec3f   unk4A8;
     /* 0x4B4 */ u8     unk4B4[8];
     /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
                                     * (0x8016D124..30): a member is reloaded
@@ -423,7 +422,7 @@ typedef struct Unk5AC {
     /* 0x4D8 */ u8     unk4D8[0x18];
     /* 0x4F0 */ Scene *unk4F0;     /* case 40 reloads it at 0x8016FBCC, 0x8016FD50,
                                     * 0x8016FEA0, ... after each pointer store */
-    /* 0x4F4 */ Vec3   unk4F4;
+    /* 0x4F4 */ Vec3f   unk4F4;
     /* 0x500 */ s16    unk500;
     /* 0x502 */ u8     unk502[2];
     /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
@@ -499,7 +498,7 @@ typedef struct Unk164 {
     /* 0x000 */ s32   unk00;
     /* 0x004 */ Rec  *unk04;      /* `Unk300 *` in src/code_80191120.c; case 42
                                    * reads the s16 at +0x20 of what it points at */
-    /* 0x008 */ Vec3  unk08;
+    /* 0x008 */ Vec3f  unk08;
     /* 0x014 */ u8    unk14[2];
     /* 0x016 */ s16   unk16;
     /* 0x018 */ s16   unk18;
@@ -555,9 +554,9 @@ typedef struct Eye {
     /* 0x000 */ f32   unk000;
     /* 0x004 */ Scene unk004;
     /* 0x0E8 */ u8    unk0E8[0x18];
-    /* 0x100 */ Vec3 *unk100;
+    /* 0x100 */ Vec3f *unk100;
     /* 0x104 */ u8    unk104[4];
-    /* 0x108 */ Vec3 *unk108;
+    /* 0x108 */ Vec3f *unk108;
     /* 0x10C */ u8    unk10C[0x68];
     /* 0x174 */ f32   unk174;
     /* 0x178 */ s16   unk178;
@@ -594,7 +593,7 @@ extern s16      D_801E7462;
 extern SaveSlot D_801EAA44[];
 extern s16      D_801EAB24;
 extern s32      D_801EC740;
-extern Vec3     D_801ED3C4;
+extern Vec3f     D_801ED3C4;
 extern Quat     D_801ED3E0;
 extern f32      D_801ED680;
 extern NodeQ    *D_801EEBD0;
@@ -624,15 +623,15 @@ extern s32      D_802004E0;
 extern u8       D_80202218;
 extern f32      D_8028F95C;
 extern f32      D_8028FBC4;
-extern Vec3     D_802901F0;
+extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
-extern Vec3     D_80290200;
+extern Vec3f     D_80290200;
 extern Actor    *D_8029020C;
 extern Obj      D_802904D4;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
 extern Rec      D_802996E8[];
-extern Vec3     D_8029F398[];
+extern Vec3f     D_8029F398[];
 
 void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
 void func_80133B90(Scene *a, f32 b);
@@ -642,23 +641,23 @@ void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801488C0(Quat *a, Quat *b, Quat *c);
 void func_801489F0(Quat *a, Quat *b);
 void func_80148C3C(Quat *a, Quat *b);
-void func_80148CC8(Vec3 *a, Vec3 *b, void *c, f32 d);
-void func_80148D0C(Vec3 *a, Vec3 *b, f32 c);
-f32 func_80148DB0(Vec3 *a, Vec3 *b);
-f32 func_80148E48(Vec3 *a, Vec3 *b);
-f32 func_80148EBC(Vec3 *a, Vec3 *b);
-void func_801490AC(Vec3 *a, Vec3 *b, f32 c);
-void func_8014915C(Vec3 *a, Vec3 *b, f32 angle, s8 axis);
-void func_80149318(Vec3 *a, Vec3 *b);
-void func_80149374(Vec3 *a, Vec3 *b, Vec3 *c);
-void func_80149398(Vec3 *a, Vec3 *b, f32 c, Vec3 *d, f32 e);
-void func_801493EC(Vec3 *a, Vec3 *b, f32 c, Vec3 *d, f32 e);
-void func_80149428(Vec3 *a, Vec3 *b, Vec3 *c);
-void func_80149568(Vec3 *a);
-void func_801499A0(Vec3 *a, Vec3 *b, Quat *c);
-void func_801499EC(Vec3 *a, Vec3 *b, Quat *c);
+void func_80148CC8(Vec3f *a, Vec3f *b, void *c, f32 d);
+void func_80148D0C(Vec3f *a, Vec3f *b, f32 c);
+f32 func_80148DB0(Vec3f *a, Vec3f *b);
+f32 func_80148E48(Vec3f *a, Vec3f *b);
+f32 func_80148EBC(Vec3f *a, Vec3f *b);
+void func_801490AC(Vec3f *a, Vec3f *b, f32 c);
+void func_8014915C(Vec3f *a, Vec3f *b, f32 angle, s8 axis);
+void func_80149318(Vec3f *a, Vec3f *b);
+void func_80149374(Vec3f *a, Vec3f *b, Vec3f *c);
+void func_80149398(Vec3f *a, Vec3f *b, f32 c, Vec3f *d, f32 e);
+void func_801493EC(Vec3f *a, Vec3f *b, f32 c, Vec3f *d, f32 e);
+void func_80149428(Vec3f *a, Vec3f *b, Vec3f *c);
+void func_80149568(Vec3f *a);
+void func_801499A0(Vec3f *a, Vec3f *b, Quat *c);
+void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015C350(Quat *a, f32 *b);
-void func_8015F910(Vec3 *a, Vec3 *b, Vec3 *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
+void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
 void func_80160228(Scene *a, s32 b);
 void func_8016049C(Scene *a, f32 b, f32 c);
 void func_80160610(Scene *a, f32 b, f32 c);
@@ -673,11 +672,11 @@ void func_80175EC0(void);
 void func_801764A8(void);
 void func_801766C0(void);
 void func_8017753C(void);
-void func_80177888(Vec3 *a);
+void func_80177888(Vec3f *a);
 void func_80177910(void);
 void func_8017797C(void);
-s32 func_80178134(s16 arg0, Vec3 *b, s16 arg2, s16 arg3);
-void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3 *d, s16 arg4);
+s32 func_80178134(s16 arg0, Vec3f *b, s16 arg2, s16 arg3);
+void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3f *d, s16 arg4);
 void func_80178704(SfxSlot *a);
 void func_8018DF4C(void);
 void func_80195D50(Rec *a);
@@ -685,10 +684,10 @@ s32 func_801A2944(f32 a, Scene *b);
 void func_801A9054(Scene *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Scene *a, f32 b, f32 c);
-Pcl *func_801B66D4(s32 a, Vec3 *b, Vec3 *c, s32 d, s32 e);
-void func_801B7344(Vec3 *a, s32 b, f32 c);
-void func_801BA644(void *a, Vec3 *b, Vec3 *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
-void func_801BA700(void *a, Vec3 *b, Vec3 *c);
+Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
+void func_801B7344(Vec3f *a, s32 b, f32 c);
+void func_801BA644(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
+void func_801BA700(void *a, Vec3f *b, Vec3f *c);
 void func_801BAF8C(void *a);
 void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
@@ -803,14 +802,14 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       `li; beq` form, two words off.  So a value is the ROM's; a variable
  *       is the plainest thing that makes one.  Three spellings with a value
  *       are byte-identical and the ROM cannot choose among them.
- *    5. Pointer temporaries to a Vec3 member, four sites: the block-local
- *       `Vec3 *vp` / `vq` in cases 34, 35 and 44, and the VSUB42 macro wrapping
+ *    5. Pointer temporaries to a Vec3f member, four sites: the block-local
+ *       `Vec3f *vp` / `vq` in cases 34, 35 and 44, and the VSUB42 macro wrapping
  *       one in case 42.  At each the ROM reads `.x` through a register and
  *       `.y`/`.z` absolutely (or hoists them as values), which is an access
  *       through a pointer whose value cse knew; direct members were measured
  *       at all four and none matches.  So a pointer is the ROM's.  What is
  *       ours is its spelling: the original may have had an inline or a macro
- *       taking `Vec3 *` (the same shape recurs), or thirteen written-out
+ *       taking `Vec3f *` (the same shape recurs), or thirteen written-out
  *       blocks where VSUB42 stands; the ROM cannot say.
  *    6. This file's declarations and the other matched files' disagree in
  *       places.  Names and member types: D_8029F978 is a `World` in
@@ -833,8 +832,8 @@ void func_8016A058(void) {
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
      * register allocation. */
     Scene *sc;
-    Vec3 sp28;
-    Vec3 sp38;
+    Vec3f sp28;
+    Vec3f sp38;
     f32 fv;
     Pcl *pc;
     Plane *pl;
@@ -2094,7 +2093,7 @@ void func_8016A058(void) {
              * is in its own basic block, and these are used again after the call.
              * vq before vp is the ROM's order.  What the original wrote to get a
              * pointer here (an inline, a macro, a parameter) is not recovered. */
-            Vec3 *vq = &D_8029F978.unk034; Vec3 *vp = &D_802902D8.unk034;
+            Vec3f *vq = &D_8029F978.unk034; Vec3f *vp = &D_802902D8.unk034;
             pl = D_802902D8.unk0D8->unk000[i];
             if (pl != NULL) {
                 if ((vp->x * pl->unk00.x + vp->y * pl->unk00.y +
@@ -2170,7 +2169,7 @@ void func_8016A058(void) {
                          * (measured; z-first orders keep it absolute but emit z first).
                          * Through the pointer no member address pseudo is created, so y and z
                          * fold to constants. */
-                        { Vec3 *vp = &D_802902D8.unk058;
+                        { Vec3f *vp = &D_802902D8.unk058;
                           vp->x = (f32)(vp->x * dk);
                           vp->y = (f32)(vp->y * dk);
                           vp->z = (f32)(vp->z * dk); }
@@ -2300,7 +2299,7 @@ void func_8016A058(void) {
                      * replacement (loops with calls only) folds the one remaining use
                      * of vp into vp->x.  Direct members would hoist the anchor and
                      * read 0/4/8 off it. */
-                    { Vec3 *vp = &D_802902D8.unk034;
+                    { Vec3f *vp = &D_802902D8.unk034;
                       sp28.x = sp28.x + vp->x;
                       sp28.y = sp28.y + vp->y;
                       sp28.z = sp28.z + vp->z; }
@@ -2572,7 +2571,7 @@ void func_8016A058(void) {
          * 0x80170D4C / 0x80170D98 are what cross-jumping leaves of thirteen.
          * Whether the original had a macro, an inline or thirteen written-out
          * blocks the ROM cannot say. */
-    #define VSUB42(o) { Vec3 *vp = &D_802902D8.unk034; \
+    #define VSUB42(o) { Vec3f *vp = &D_802902D8.unk034; \
           sp28.x = (o)->unk0B4.x - vp->x; \
           sp28.y = (o)->unk0B4.y - vp->y; \
           sp28.z = (o)->unk0B4.z - vp->z; }

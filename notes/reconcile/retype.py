@@ -139,21 +139,24 @@ def drop_def(path, name):
         return None
     lines = open(os.path.join(ROOT, path)).read().split("\n")
     a, b = span
-    # a comment block directly above describes the definition and goes with it
+    # A comment block directly above is NOT deleted: it is as often a section
+    # heading for everything that follows as a note on this one type. It is
+    # reported, so that one which did describe the type can be moved by hand.
     c = a
-    if c > 0 and lines[c - 1].rstrip().endswith("*/"):
-        k = c - 1
+    above = []
+    if a > 0 and lines[a - 1].rstrip().endswith("*/"):
+        k = a - 1
         while k >= 0 and "/*" not in lines[k]:
             k -= 1
         if k >= 0 and lines[k].lstrip().startswith("/*"):
-            c = k
+            above = lines[k:a]
     removed = lines[c:b + 1]
     del lines[c:b + 1]
     # do not leave two blank lines where there was one
     if 0 < c < len(lines) and not lines[c].strip() and not lines[c - 1].strip():
         del lines[c]
     open(os.path.join(ROOT, path), "w").write("\n".join(lines))
-    return removed
+    return ["(comment left in place above the deleted definition:)"] + above + ["(deleted:)"] + removed if above else removed
 
 
 def rename_type(path, old, new):

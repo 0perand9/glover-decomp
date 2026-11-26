@@ -51,7 +51,6 @@ extern ListS D_802904D0;
  * types hung off it.  Fields are named by hex offset; only those an already
  * decompiled function below actually touches are spelled out, the rest is
  * explicit padding so the offsets are self-checking. ------------------------ */
-typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
 
 /* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
 typedef struct { Vec3f pos; Vec3f size; } Box;

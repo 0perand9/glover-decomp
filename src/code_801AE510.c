@@ -103,12 +103,6 @@
 
 struct Spawn;
 
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
-
 /* 0x8029F46C..0x8029F487 is ONE object, and that is a codegen result rather
  * than an inference from adjacency.  func_801B1344 stores into +0x1A, +0x00,
  * +0x04 (a 12-byte copy) and +0x12 in that order, with the 12-byte copy sitting
@@ -119,7 +113,7 @@ typedef struct Vec3 {
  * free to reorder.  Declared as members of one object they stay put. */
 typedef struct Party {
     /* 0x00 */ s32 unk00;
-    /* 0x04 */ Vec3 unk04;
+    /* 0x04 */ Vec3f unk04;
     /* 0x10 */ u8 unk10[2];
     /* 0x12 */ s16 unk12;
     /* 0x14 */ u8 unk14[6];
@@ -157,11 +151,11 @@ typedef struct World {
     /* 0x028 */ u32 flags;
     /* 0x02C */ s32 unk02C;
     /* 0x030 */ u8 unk030[4];
-    /* 0x034 */ Vec3 unk034;
+    /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8 unk040[0x18];
-    /* 0x058 */ Vec3 unk058;
+    /* 0x058 */ Vec3f unk058;
     /* 0x064 */ u8 unk064[0x48];
-    /* 0x0AC */ Vec3 unk0AC;
+    /* 0x0AC */ Vec3f unk0AC;
     /* 0x0B8 */ f32 unk0B8;
     /* 0x0BC */ u8 unk0BC[0xC];
     /* 0x0C8 */ s32 unk0C8;
@@ -218,7 +212,7 @@ typedef struct Grid {
 } Grid;
 
 typedef struct Vec4 {
-    /* 0x00 */ Vec3 xyz;
+    /* 0x00 */ Vec3f xyz;
     /* 0x0C */ f32 w;
 } Vec4;
 
@@ -279,7 +273,7 @@ typedef struct OutQ {
 } OutQ;
 
 extern u8 D_8029030C[];
-extern Vec3 D_801ED3C4;
+extern Vec3f D_801ED3C4;
 extern Party D_8029F46C;
 extern World D_8029F978;
 extern Blk D_80290300;
@@ -341,9 +335,9 @@ void func_8015CB44(World *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);
 void func_80167604(s32 arg0);
 void func_80175388(u8 *arg0, f32 arg1);
-s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
+s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 void func_8018C700(s16 arg0, s32 arg1);
-void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
+void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_801B362C(World *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 

@@ -3,12 +3,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
-
 /* One entry of either registry. The list links are the first two words, so
  * (Node *)&list is itself a usable sentinel node. */
 typedef struct Node {
@@ -17,11 +11,11 @@ typedef struct Node {
     /* 0x08 */ u8 id;
     /* 0x09 */ u8 unk09;
     /* 0x0A */ s16 unk0A;
-    /* 0x0C */ Vec3 unk0C;
+    /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ f32 unk18;
     /* 0x1C */ f32 unk1C;
-    /* 0x20 */ Vec3 cur;
-    /* 0x2C */ Vec3 tgt;
+    /* 0x20 */ Vec3f cur;
+    /* 0x2C */ Vec3f tgt;
     /* 0x38 */ f32 rate;
     /* 0x3C */ f32 uv[2];
     /* 0x44 */ f32 duv[2];
@@ -68,8 +62,8 @@ typedef struct Tint {
 
 /* One slot of the 50-entry request table at 0x802989D0. */
 typedef struct Req {
-    /* 0x00 */ Vec3 pos;
-    /* 0x0C */ Vec3 dir;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f dir;
     /* 0x18 */ u8 unk18;
     /* 0x19 */ u8 unk19;
     /* 0x1A */ u8 unk1A;
@@ -156,13 +150,13 @@ extern List D_802988C8;
 extern List D_802991A8;
 
 extern Req D_802989D0[50];
-extern Vec3 D_8028F914;
+extern Vec3f D_8028F914;
 extern s16 D_801EC7DA;
 
 /* func_8018A050's vertex cursor (advanced by 2n+2 per ribbon), point-chain
  * scratch (n <= 13, 14 slots) and the angle the sideways offset is rotated by. */
 extern Vtx *D_80269F3C;
-extern Vec3 D_80298928[14];
+extern Vec3f D_80298928[14];
 extern f32 D_8028F95C;
 
 extern u8 D_8025D578[];
@@ -185,18 +179,18 @@ extern u8 D_802988BA;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80154300(Unk80154300 *arg0);
-extern void func_8018A050(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
+extern void func_8018A050(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
 
 f32 sqrtf(f32 x);
 
 void func_80189908(Node *n);
 void func_80189A58(Node *n);
-void func_80149568(Vec3 *v);
-void func_80149398(Vec3 *dst, Vec3 *a, f32 wa, Vec3 *b, f32 wb);
-f32 func_80148EBC(Vec3 *a, Vec3 *b);
+void func_80149568(Vec3f *v);
+void func_80149398(Vec3f *dst, Vec3f *a, f32 wa, Vec3f *b, f32 wb);
+f32 func_80148EBC(Vec3f *a, Vec3f *b);
 /* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned
  * conversion (the 2147483648.0f fix-up, D_80109550) is part of the ROM. */
-void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
+void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every
  * source file in this ROM emits. Nothing points at it, so splat cannot place
@@ -458,7 +452,7 @@ void func_8018978C(void) {
 /* Step cur toward tgt by rate along the unit vector between them, clamping
  * each component at zero. */
 void func_80189A58(Node *n) {
-    Vec3 d;
+    Vec3f d;
 
     d.x = n->tgt.x - n->cur.x;
     d.y = n->tgt.y - n->cur.y;
@@ -620,8 +614,8 @@ void func_80189C9C(void) {
  * unk1C is written LAST (8018A00C): func_80189C9C treats a non-zero unk1C
  * as "slot live", so this sh is the publish store; moving it changes the
  * store order the ROM pins (all ten stores conflict through one symbol). */
-void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9) {
-    Vec3 mid;
+void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9) {
+    Vec3f mid;
     Req *tbl;
     s32 i;
 
@@ -724,13 +718,13 @@ void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16
  *    611 and spills (measured 531/606 LCS), so the coordinate stores are
  *    array references too.
  *  - colour bytes are the constant 0xFF held in $s3 for the whole loop. */
-void func_8018A050(Vec3 *pos, Vec3 *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 scale, f32 width) {
-    Vec3 sp10;
+void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 scale, f32 width) {
+    Vec3f sp10;
     s32 i;
     f32 step;
-    Vec3 *p;
-    Vec3 *q;
-    Vec3 *dst;
+    Vec3f *p;
+    Vec3f *q;
+    Vec3f *dst;
 
     { Gfx *gp = D_80202240++; gp->w0 = 0xFA000000; gp->w1 = (r << 24) | (g << 16) | (b << 8) | 0xFF; }
     step = 1.0f / n;

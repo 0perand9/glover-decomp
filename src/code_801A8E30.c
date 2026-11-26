@@ -77,12 +77,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
-
 /* THE TWO RECORD TYPES IN THIS OBJECT, and why there are two.
  *
  * Every function between func_801AA74C and func_801ACBD0 is reached only
@@ -105,8 +99,8 @@ typedef struct Vec3 {
  * The two slots' handlers disagree about where the position vector is by
  * exactly 8 bytes.  func_801AAA98 (slot 0) hands arg0+0x34 to func_80178134,
  * which passes it straight to func_80148EBC; func_80148EBC reads +0x0, +0x4
- * and +0x8 off both its arguments, so that IS a Vec3.  func_801AB2F0 (slot 1)
- * hands arg0+0x3C to the same two functions.  Both cannot be the Vec3 of one
+ * and +0x8 off both its arguments, so that IS a Vec3f.  func_801AB2F0 (slot 1)
+ * hands arg0+0x3C to the same two functions.  Both cannot be the Vec3f of one
  * struct -- and 8 is the size of the list links, which func_801A8E54 puts at
  * +0x00/+0x04 of the record it links into D_8029F210, whose kind byte
  * func_801AB2F0 also reads at +0x161.
@@ -161,10 +155,10 @@ typedef struct Body {
     /* 0x028 */ u32 flags;
     /* 0x02C */ u8 unk02C[4];
     /* 0x030 */ f32 radius;
-    /* 0x034 */ Vec3 pos;
-    /* 0x040 */ Vec3 unk040;
+    /* 0x034 */ Vec3f pos;
+    /* 0x040 */ Vec3f unk040;
     /* 0x04C */ u8 unk04C[0xC];
-    /* 0x058 */ Vec3 vel;
+    /* 0x058 */ Vec3f vel;
     /* 0x064 */ u8 unk064[4];
     /* 0x068 */ f32 unk068;
     /* 0x06C */ u8 unk06C[0x60];
@@ -236,11 +230,11 @@ typedef struct KindCount {
  * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
  * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
  * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0.  +0xC is
- * a Vec3: func_801AAA98 hands it to func_80148EBC. */
+ * a Vec3f: func_801AAA98 hands it to func_80148EBC. */
 typedef struct Blk {
     /* 0x000 */ u32 flags;
     /* 0x004 */ u8 unk004[8];
-    /* 0x00C */ Vec3 unk00C;
+    /* 0x00C */ Vec3f unk00C;
     /* 0x018 */ u8 unk018[0x18];
     /* 0x030 */ u8 unk030[0x18];
     /* 0x048 */ f32 unk048;
@@ -337,28 +331,28 @@ extern u8 D_802902D8[];
 
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
-f32 func_80148EBC(Vec3 *a, Vec3 *b);
+f32 func_80148EBC(Vec3f *a, Vec3f *b);
 void func_80176AFC(void);
-s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
-void func_801B7344(Vec3 *arg0, s32 arg1, f32 arg2);
-void func_801B7494(Vec3 *arg0, s32 arg1, f32 arg2);
-void func_801B7764(Vec3 *arg0, s32 arg1, s32 arg2);
-Obj *func_801B66D4(s32 arg0, Vec3 *arg1, u8 *arg2, s32 arg3, s32 arg4);
+s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
+void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
+void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
+Obj *func_801B66D4(s32 arg0, Vec3f *arg1, u8 *arg2, s32 arg3, s32 arg4);
 s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
-void func_80148D50(Vec3 *a, Vec3 *b, f32 t);
+void func_80148D50(Vec3f *a, Vec3f *b, f32 t);
 void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
 void func_80195D50(Stage *arg0);
 void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
-void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
-void func_80189E78(Vec3 *arg0, Vec3 *arg1, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
+void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
+void func_80189E78(Vec3f *arg0, Vec3f *arg1, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
 void func_80178704(u8 *arg0);
-void func_801490AC(Vec3 *arg0, Vec3 *arg1, f32 arg2);
-void func_801BA0E0(Vec3 *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg4, f32 force);
-void func_801B9974(Vec3 *arg0, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
+void func_801490AC(Vec3f *arg0, Vec3f *arg1, f32 arg2);
+void func_801BA0E0(Vec3f *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg4, f32 force);
+void func_801B9974(Vec3f *arg0, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 void func_801625F0(Body *arg0, s32 arg1);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -366,7 +360,7 @@ void func_801625F0(Body *arg0, s32 arg1);
  * is non-zero) instead of loading it from a pool. Getting the prototype lost
  * makes cc1 pass a double instead: two swc1 to the stack and a pooled
  * constant, 0/11. */
-void func_801B70F8(Vec3 *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B70F8(Vec3f *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_801B362C(Body *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 Obj *func_801AA5BC(s32 arg0);
@@ -489,7 +483,7 @@ void func_801A8EF8(Obj *n) {
  * into the jal's delay slot, which it can only do if that store is the last
  * instruction of the block, so y was assigned last in the source. */
 void func_801AA74C(Body *b) {
-    Vec3 sp28;
+    Vec3f sp28;
     s32 i;
     s32 a;
     s32 c;
@@ -542,7 +536,7 @@ void func_801AA8D4(Body *b) {
 }
 
 void func_801AAA98(Body *b) {
-    Vec3 *pos = &b->pos;
+    Vec3f *pos = &b->pos;
 
     func_80178134(0x6A, pos, 100, 128);
     func_801B7344(pos, 5, 1.0f);
@@ -556,14 +550,14 @@ void func_801AAB10(Body *b) {
 }
 
 void func_801AAB3C(Body *b) {
-    Vec3 *pos = &b->pos;
+    Vec3f *pos = &b->pos;
 
     func_80178134(22, pos, 100, 128);
     func_80178134(31, pos, 50, 128);
 }
 
 void func_801AAB88(Body *b) {
-    Vec3 *pos = &b->pos;
+    Vec3f *pos = &b->pos;
 
     func_801B7764(pos, 5, 19);
     func_80178134(31, pos, 100, 128);
@@ -650,7 +644,7 @@ void func_801AADDC(Body *b) {
  * That same reordering is what lets the compiler rotate the loop and emit the
  * `bnel` branch-likely back-edge the original uses. */
 void func_801AADFC(Body *b) {
-    Vec3 sp18;
+    Vec3f sp18;
     s32 i;
     u8 *o;
 
@@ -938,7 +932,7 @@ void func_801AE244(void) {
     }
 }
 
-void func_801AE2E8(s16 arg0, Vec3 *arg1, u8 *arg2) {
+void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2) {
     Obj *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {

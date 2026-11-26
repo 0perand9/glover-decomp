@@ -61,12 +61,6 @@ typedef struct Platform {
     /* 0x38 */ Path *path;
 } Platform;
 
-typedef struct Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 typedef struct Actor_8018315C {
     /* 0x00 */ u8 pad00[0x20];
     /* 0x20 */ struct Actor_8018315C *parent;

@@ -115,7 +115,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
 typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
 
 typedef struct Mode { u8 unk00[4]; s16 unk04; u8 unk06[3]; u8 unk09; } Mode;
@@ -168,7 +167,7 @@ typedef struct Obj {
     /* 0x0A2 */ u8    unk0A2[6];
     /* 0x0A8 */ u32   unk0A8;
     /* 0x0AC */ u8    unk0AC[8];
-    /* 0x0B4 */ Vec3  unk0B4;
+    /* 0x0B4 */ Vec3f  unk0B4;
     /* 0x0C0 */ u8    unk0C0[0x20];
     /* 0x0E0 */ f32   unk0E0;
     /* 0x0E4 */ u8    unk0E4[0xC];
@@ -196,9 +195,9 @@ typedef struct Skel { u8 unk00[4]; } Skel;
 typedef struct Part {
     /* 0x000 */ u8    unk000[0x38];
     /* 0x038 */ f32   unk038;
-    /* 0x03C */ Vec3  unk03C;
+    /* 0x03C */ Vec3f  unk03C;
     /* 0x048 */ u8    unk048[0x18];
-    /* 0x060 */ Vec3  unk060;
+    /* 0x060 */ Vec3f  unk060;
     /* 0x06C */ u8    unk06C[0x54];
     /* 0x0C0 */ f32   unk0C0;
     /* 0x0C4 */ u8    unk0C4[0xC];
@@ -238,9 +237,9 @@ typedef struct Cut {
 
 typedef struct World {
     /* 0x000 */ u8   unk000[0x34];
-    /* 0x034 */ Vec3 unk034;
+    /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8   unk040[0x18];
-    /* 0x058 */ Vec3 unk058;
+    /* 0x058 */ Vec3f unk058;
 } World;
 
 typedef struct Scene {
@@ -249,22 +248,22 @@ typedef struct Scene {
     /* 0x028 */ u32    flags;
     /* 0x02C */ World *unk02C;
     /* 0x030 */ u8     unk030[4];
-    /* 0x034 */ Vec3   unk034;
+    /* 0x034 */ Vec3f   unk034;
     /* 0x040 */ u8     unk040[0x18];
-    /* 0x058 */ Vec3   unk058;
+    /* 0x058 */ Vec3f   unk058;
     /* 0x064 */ u8     unk064[0x24];
     /* 0x088 */ f32    unk088;
     /* 0x08C */ u8     unk08C[0x10];
     /* 0x09C */ Quat   unk09C;
     /* 0x0AC */ u8     unk0AC[0x10];
-    /* 0x0BC */ Vec3   unk0BC;
+    /* 0x0BC */ Vec3f   unk0BC;
     /* 0x0C8 */ u8     unk0C8[0xC];
     /* 0x0D4 */ Mode  *unk0D4;
     /* 0x0D8 */ Ctl   *unk0D8;
 } Scene;
 
 typedef struct Aud {
-    /* 0x000 */ Vec3  pos;
+    /* 0x000 */ Vec3f  pos;
     /* 0x00C */ u8    pad00C[0xBC];
     /* 0x0C8 */ u8   *unk0C8;
     /* 0x0CC */ u8    pad0CC[4];
@@ -272,7 +271,7 @@ typedef struct Aud {
     /* 0x0D4 */ u8    pad0D4[0x20];
     /* 0x0F4 */ s32   unk0F4;
     /* 0x0F8 */ s32   unk0F8;
-    /* 0x0FC */ Vec3  unk0FC;
+    /* 0x0FC */ Vec3f  unk0FC;
     /* 0x108 */ u8    pad108[0x34];
     /* 0x13C */ f32   unk13C;       /* f32: func_8016A058 stores it with swc1 at 0x8016DC70 */
     /* 0x140 */ s16   unk140;
@@ -292,12 +291,12 @@ extern Scene  D_802902D8;
 extern Aud    D_8028FA00;
 extern World  D_8029F978;
 extern SfxSlot D_8029014C[2];
-extern Vec3   D_8028F914;
-extern Vec3   D_801ED3C4;
-extern Vec3   D_801F7D40;
-extern Vec3   D_801F7D4C;
-extern Vec3   D_801F7D58;
-extern Vec3   D_801F7D64;
+extern Vec3f   D_8028F914;
+extern Vec3f   D_801ED3C4;
+extern Vec3f   D_801F7D40;
+extern Vec3f   D_801F7D4C;
+extern Vec3f   D_801F7D58;
+extern Vec3f   D_801F7D64;
 extern Pad190 D_801FAA90[];
 extern Cut   *D_801F9628;
 extern u8    *D_801F0118[];
@@ -359,25 +358,25 @@ extern s16    D_8029011E;
 
 void  func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 s32   func_80139CA0(u8 *arg0);
-void  func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
-void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
-void  func_80149398(Vec3 *arg0, Vec3 *arg1, f32 arg2, Vec3 *arg3, f32 arg4);
-void  func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
+void  func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
+void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
+void  func_80149398(Vec3f *arg0, Vec3f *arg1, f32 arg2, Vec3f *arg3, f32 arg4);
+void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 void  func_8015C350(Quat *arg0, f32 *arg1);
-void  func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3 *arg3, Vec3 *arg4,
+void  func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4,
                     s32 arg5, s32 arg6);
-s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
-void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3 *arg3, s16 arg4);
+s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *arg0);
 Obj  *func_8017DBA0(s32 arg0);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-Pcl  *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
+Pcl  *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void  func_80167604(s32 arg0);
 void  func_80197794(u8 *arg0, s32 arg1, s32 arg2);
-f32   func_80148EBC(Vec3 *arg0, Vec3 *arg1);
+f32   func_80148EBC(Vec3f *arg0, Vec3f *arg1);
 void  func_801364D0(void);
-void  func_8018315C(Obj *arg0, Vec3 *arg1, f32 arg2);
+void  func_8018315C(Obj *arg0, Vec3f *arg1, f32 arg2);
 void  func_80142700(u8 *arg0, s32 arg1);
 void  func_80179ECC(Obj *arg0);
 void  func_80182F64(Obj *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4);
@@ -751,7 +750,7 @@ void func_8011BDE0(void) {
     Obj *n;
     Obj *p;
     Obj *q;
-    Vec3 sp18;
+    Vec3f sp18;
     s32 kind;
     s32 pushKind;
 
@@ -869,7 +868,7 @@ void func_8011C36C(void) {
     Obj *o;
     Obj *p;
     Part *q;
-    Vec3 sp18;
+    Vec3f sp18;
 
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);

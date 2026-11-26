@@ -59,12 +59,6 @@
 
 
 
-typedef struct {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3f;
-
 typedef struct Poly {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ f32 unk04;

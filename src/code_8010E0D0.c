@@ -254,7 +254,6 @@ typedef struct Node {
 } Node; /* 0x58 */
 
 typedef struct Ambient Ambient;
-typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
 
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'

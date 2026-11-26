@@ -44,12 +44,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Vec3 {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} Vec3;
-
 typedef struct Quat {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -60,8 +54,8 @@ typedef struct Quat {
 /* A base point and a per-axis random range, copied out of Unk300 as one
  * 24-byte struct assignment (func_80193C2C's four-then-two lw/sw block move). */
 typedef struct Spread {
-    /* 0x00 */ Vec3 base;
-    /* 0x0C */ Vec3 range;
+    /* 0x00 */ Vec3f base;
+    /* 0x0C */ Vec3f range;
 } Spread;
 
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
@@ -153,7 +147,7 @@ typedef struct Unk300 {
     /* 0x020 */ s16  unk020;
     /* 0x022 */ u8   unk022;
     /* 0x023 */ u8   pad023[0x11];
-    /* 0x034 */ Vec3 unk034;
+    /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8   pad040[0x18];
     /* 0x058 */ f32  unk058;
     /* 0x05C */ f32  unk05C;
@@ -192,7 +186,7 @@ typedef struct Unk300 {
     /* 0x256 */ u8   pad256[0x2];
     /* 0x258 */ s32  unk258;
     /* 0x25C */ s32  unk25C;
-    /* 0x260 */ Vec3 unk260;
+    /* 0x260 */ Vec3f unk260;
     /* 0x26C */ u8   pad26C[0xC];
     /* 0x278 */ s16  unk278;    /* typed at func_801963AC's demand (sh
                                    $v0,0x278) */
@@ -227,8 +221,8 @@ extern void  func_8015C350(Quat *arg0, f32 *arg1);
 
 extern s32   D_801F0198;
 extern u8   *D_801F00A8[];
-extern Vec3  D_8029030C;
-extern Vec3  D_8029F9AC;
+extern Vec3f  D_8029030C;
+extern Vec3f  D_8029F9AC;
 
 /* Pool literals of this object's own rcsid run 41, spelled as externs because
  * the run is recorded in notes/MAIN1F_CARVE.md but deliberately not carved as
@@ -245,8 +239,8 @@ extern f32   D_8010A198;
 extern f64   D_8010A19C;
 
 extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
-extern s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
-extern f32   func_80148DB0(Vec3 *a, Vec3 *b);
+extern s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+extern f32   func_80148DB0(Vec3f *a, Vec3f *b);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 /* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a
@@ -260,7 +254,7 @@ extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
  * with no sign-extending sll/sra pair, which an s16 parameter would have
  * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
  * match only because their call sites pass constants. */
-extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
+extern f32  func_80148EBC(Vec3f *a, Vec3f *b);
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_80133900(Unk300 *o);
 extern void func_8015C840(Unk300 *o);
@@ -494,8 +488,8 @@ void func_8019321C(Unk300 *o) {
  * f32 unk078[9] block (same RTL as named scalar fields at those offsets).
  * The return is an f64 compare against D_8010A19C (0.1, 4-mod-8, declared in
  * linker_scripts/hardcoded_syms.txt), hence cvt.d.s + c.lt.d. */
-s32 func_80193B14(Unk300 *o, Vec3 *pos) {
-    Vec3 d;
+s32 func_80193B14(Unk300 *o, Vec3f *pos) {
+    Vec3f d;
     Unk300 *p = o;
 
     if (!(p->unk10C & 0x4000)) {
@@ -523,10 +517,10 @@ s32 func_80193B14(Unk300 *o, Vec3 *pos) {
  * that is read, not a construct added for the allocator.
  *
  * `p` is declared before `s` because the ROM puts it at frame-vars offset 0:
- * a 12-byte Vec3 rounded to 16 at 0x10, then the 24-byte Spread at 0x20, over
+ * a 12-byte Vec3f rounded to 16 at 0x10, then the 24-byte Spread at 0x20, over
  * a 16-byte argument area. */
 void func_80193C2C(Unk300 *o) {
-    Vec3 p;
+    Vec3f p;
     Spread s;
     f32 r;
 
