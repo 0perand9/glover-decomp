@@ -196,7 +196,6 @@ extern s16   D_8028D80E;
  * two different pointer-to-pointer types. */
 /* Resets D_8028F350 to an empty circular list; decompiled and byte-exact in
  * src/code_8014A5C0.c. */
-void func_8014A9FC(void);
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
 void func_8014AAB8(ObjB *node);

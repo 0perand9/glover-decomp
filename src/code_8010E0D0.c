@@ -472,7 +472,6 @@ s32  func_8014D5E0(void);
 void func_8014D548(void);
 void func_8014ABEC(void);
 void func_8015C758(void);
-void func_8014A9FC(void);
 void func_80188F90(void);
 void func_801779F0(void);
 void func_80162694(s32 arg0);
