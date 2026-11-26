@@ -201,7 +201,7 @@ typedef struct Obj {
     /* 0x004 */ struct Obj *next;
     /* 0x008 */ Vec3f unk08;
     /* 0x014 */ u32   unk14;
-    /* 0x018 */ u8    pad018[4];
+    /* 0x018 */ s32   unk18;
     /* 0x01C */ f32   unk1C;
     /* 0x020 */ struct Obj *unk20;
     /* 0x024 */ void *unk24;
@@ -313,6 +313,16 @@ f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 func_80147460(f32 y, f32 x);
 Obj *func_8017DBD8(Obj *n, s32 id);
+void func_801246AC(Obj *o);
+void func_8018AA60(Obj *o);
+void func_8017A6B8(Obj *o, Vec3f *arg1);
+void func_8017B178(Obj *o);
+void func_8017B780(Obj *o);
+void func_8017BDD0(Obj *o);
+void func_8017C17C(Obj *o);
+void func_8017D0FC(Obj *a0);
+void func_8017D7B8(Obj *o);
+void func_8017E324(Obj *o);
 void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_801A6AEC(NodeI *n);
 void func_801627AC(Actor *a);
@@ -825,7 +835,64 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017C17C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017CF00.s")
+/* One object's frame.  First its own sound (the slot at +0x164): it plays
+ * while the object is moving -- more than half a unit this frame, or at all
+ * if nothing hangs at +0x40 -- and a timed fall, if there is one, is under
+ * way; otherwise it fades by 0x3C a frame and stops.  Then the collision
+ * triangles if they are stale, and every per-object update in turn.
+ *
+ * sp28 is written and never read: the ROM stores the three differences at
+ * $sp+0x28 before squaring them.  The two vectors are BLK locals and take
+ * their slots in declaration order, which puts the stop position (sp18,
+ * handed to func_8017AE0C and func_8017A6B8) first. */
+void func_8017CF00(Obj *o) {
+    Vec3f sp18;
+    Vec3f sp28;
+    f32 dsq;
+
+    if (o->unk164.unk12 != 0) {
+        sp28.x = o->act.unk34.x - o->act.unk40.x;
+        sp28.y = o->act.unk34.y - o->act.unk40.y;
+        sp28.z = o->act.unk34.z - o->act.unk40.z;
+        dsq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
+        if ((o->unk3C == NULL || o->unk3C->unk00 > o->unk3C->unk04) && (dsq > 0.25 || (dsq > 0.0f && o->unk40 == NULL))) {
+            if (o->unk164.handle == 0) {
+                if (o->act.unk26 != 0) {
+                    func_801785E0(&o->unk164, o->unk164.unk12, o->unk164.unk0C, &o->act.unk34, o->unk164.unk10);
+                }
+            } else {
+                o->unk164.unk04 = o->unk164.unk0C;
+                func_80178760(&o->unk164);
+            }
+        } else if (o->unk164.handle != 0) {
+            o->unk164.unk04 -= 0x3C;
+            if (o->unk164.unk04 <= 0) {
+                func_80178704(&o->unk164);
+            } else {
+                func_80178760(&o->unk164);
+            }
+        }
+    }
+    if (o->act.unk23 != 0 && o->unk6E < D_802004E0) {
+        func_8017D7B8(o);
+    }
+    if (o->unk18 != 0) {
+        func_801246AC(o);
+    }
+    if (o->act.unk28 & 0x200000) {
+        func_8017D0FC(o);
+    }
+    func_8018AA60(o);
+    func_8017A514(o);
+    func_8017A38C(o);
+    func_8017AE0C(o, &sp18);
+    func_8017A6B8(o, &sp18);
+    func_8017B178(o);
+    func_8017B780(o);
+    func_8017BDD0(o);
+    func_8017C17C(o);
+    func_8017E324(o);
+}
 
 /* Walk the collision registry (D_80299250); for every node whose box contains
  * the object's position (func_80148F10), pull the object down, hand its actor
