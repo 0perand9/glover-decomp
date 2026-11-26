@@ -304,7 +304,6 @@ extern u8 D_B077DE20[];
 
 typedef union { u32 v; u64 align; } DmaWord;
 
-extern u8 D_B0492500[];
 extern u8 D_B04D5890[];
 extern u8 D_80201008[];
 extern u8 D_801E7530;
