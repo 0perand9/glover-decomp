@@ -75,14 +75,24 @@ typedef struct SfxSlot {
     /* 0x12 */ u8 pad12[0xA];
 } SfxSlot; /* 0x1C */
 
-/* What a NodeO's two ends can be attached to: only the members func_801B889C
- * reads. */
-typedef struct Anchor {
-    /* 0x000 */ u8 unk000[0xB4];
-    /* 0x0B4 */ Vec3 unk0B4;
-    /* 0x0C0 */ u8 unk0C0[0x5C];
+/* The platform a NodeO's two ends can ride on: the two members of
+ * src/code_80182090.c's Plat that func_801B889C reads, at its offsets. */
+typedef struct Plat {
+    /* 0x000 */ u8 pad000[0xB4];
+    /* 0x0B4 */ Vec3 unkB4;
+    /* 0x0C0 */ u8 padC0[0x5C];
     /* 0x11C */ Quat unk11C;
-} Anchor;
+} Plat;
+
+/* The head of the two actors at 0x802902D8 and 0x8029F978, which
+ * src/code_801425D0.c declares as one type under this name: a radius and a
+ * centre. src/code_8011AB30.c carries the same centre as Scene.unk034 and
+ * World.unk034. */
+typedef struct Actor {
+    /* 0x00 */ u8 pad00[0x30];
+    /* 0x30 */ f32 unk30;
+    /* 0x34 */ Vec3 unk34;
+} Actor;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
@@ -91,8 +101,8 @@ typedef struct NodeO {
     /* 0x04 */ struct NodeO *next;
     /* 0x08 */ Vec3 unk08;
     /* 0x14 */ Vec3 unk14;
-    /* 0x20 */ Anchor *unk20;
-    /* 0x24 */ Anchor *unk24;
+    /* 0x20 */ Plat *unk20;
+    /* 0x24 */ Plat *unk24;
     /* 0x28 */ u16 unk28;
     /* 0x2A */ s16 id;
     /* 0x2C */ u8 unk2C;
@@ -238,6 +248,9 @@ typedef struct Weather {
 
 extern Weather D_802AAFD8;
 
+f32 sqrtf(f32);
+void func_80148CC8(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s);
+
 void func_801B889C(NodeO *n);
 void func_801B922C(NodeN *n);
 void func_801BA7B8(NodeQ *n);
@@ -345,7 +358,40 @@ void func_801B8824(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B889C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B8F84.s")
+/* Whether the actor's sphere touches the segment p0..p1: project its centre
+ * onto the segment, reject a foot that falls off either end, and compare the
+ * squared distance to the foot with the squared radius.
+ *
+ * `inv` and `t` are two variables. With the reciprocal kept in `t` until the
+ * projection overwrites it the projection lands in $f0, not the ROM's $f4. */
+s32 func_801B8F84(Actor *a, Vec3 *p0, Vec3 *p1) {
+    Vec3 d;
+    Vec3 q;
+    f32 len;
+    f32 inv;
+    f32 t;
+
+    d.x = p1->x - p0->x;
+    d.y = p1->y - p0->y;
+    d.z = p1->z - p0->z;
+    len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    if (len == 0.0f) {
+        return 0;
+    }
+    inv = 1.0f / len;
+    d.x *= inv;
+    d.y *= inv;
+    d.z *= inv;
+    t = (d.x * a->unk34.x + d.y * a->unk34.y + d.z * a->unk34.z) - (p0->x * d.x + p0->y * d.y + p0->z * d.z);
+    if (t < 0.0f || len < t) {
+        return 0;
+    }
+    func_80148CC8(&q, p0, &d, t);
+    d.x = a->unk34.x - q.x;
+    d.y = a->unk34.y - q.y;
+    d.z = a->unk34.z - q.z;
+    return d.x * d.x + d.y * d.y + d.z * d.z < a->unk30 * a->unk30;
+}
 
 void func_801B9140(void) {
     D_802AAF60.sentinel.prev = D_802AAF60.sentinel.next = &D_802AAF60.sentinel;
@@ -423,7 +469,14 @@ NodeO *func_801B985C(NodeO *n, s32 id) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B9C44.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA030.s")
+/* Offset and distance from `pos` to the actor; true when within `range`. */
+s32 func_801BA030(Actor *a, Vec3 *pos, f32 range, Vec3 *d, f32 *dist) {
+    d->x = a->unk34.x - pos->x;
+    d->y = a->unk34.y - pos->y;
+    d->z = a->unk34.z - pos->z;
+    *dist = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);
+    return *dist <= range;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA0E0.s")
 
