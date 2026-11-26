@@ -56,7 +56,7 @@ typedef struct Ctx {                       /* Scene.unk0DC */
 
 typedef struct Cam {                       /* Scene.unk0D0 */
     /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8  unk04[4];
+    /* 0x04 */ f32 unk04;
     /* 0x08 */ f32 unk08;
     /* 0x0C */ f32 unk0C;
     /* 0x10 */ u8  unk10[0x18];
@@ -64,7 +64,6 @@ typedef struct Cam {                       /* Scene.unk0D0 */
     /* 0x2C */ u8  unk2C[0x20];
     /* 0x4C */ f32 unk4C;
 } Cam;
-/* Cam is also read as a f32 array: [2]=unk08, [3]=unk0C, [0x13]=unk4C */
 
 typedef struct Path {
     /* 0x00 */ f32 unk00;      /* lwc1 0x0($v1) at 0x8016EBC8 */
@@ -116,26 +115,6 @@ typedef struct Obj {
     /* 0x01C */ u8   unk01C[0x98];
     /* 0x0B4 */ Vec3 unk0B4;
 } Obj;
-
-/* The 0x300-byte records of the array at 0x802996E8 (the base
- * linker_scripts/hardcoded_syms.txt already names): the ROM forms it as
- * `lui 0x802A / addiu -0x6918` and reaches the Vec3 at +0x34 off it
- * (0x8016F7FC, 0x801700C0).
- * ODDITY: offsets 0x30 / 0x34 are Scene's unk030 / unk034 and case 40 compares
- * a record's address with the Ent pointer, so Rec, Ent and Scene are probably
- * one type; declared separately here. */
-typedef struct Rec {
-    /* 0x000 */ u8   pad000[0x22];
-    /* 0x022 */ s8   unk022;
-    /* 0x023 */ u8   pad023[0x0D];
-    /* 0x030 */ f32  unk030;
-    /* 0x034 */ Vec3 unk034;
-    /* 0x040 */ u8   pad040[0x238];
-    /* 0x278 */ s16  unk278;
-    /* 0x27A */ u8   pad27A[2];
-    /* 0x27C */ u32  unk27C;
-    /* 0x280 */ u8   pad280[0x80];
-} Rec;                                     /* 0x300 */
 
 /* The nested list walked by cases 42 and 44: an outer list at D_802993A0
  * whose nodes each carry an inner list (sentinel at +8, first element at
@@ -190,7 +169,11 @@ typedef struct Ctl {                       /* Scene.unk0D8, and *D_8029FA50 */
     /* 0x063 */ u8   unk063[0xD];
     /* 0x070 */ f32  unk070;
     /* 0x074 */ f32  unk074;
-    /* 0x078 */ u8   unk078[0x100];
+    /* 0x078 */ u8   unk078[4];
+    /* 0x07C */ Vec3 unk07C;
+    /* 0x088 */ u8   unk088[0xC];
+    /* 0x094 */ f32  unk094;
+    /* 0x098 */ u8   unk098[0xE0];
 
     /* 0x178 */ Sub *unk178;
     /* 0x17C */ u32  unk17C;
@@ -224,7 +207,9 @@ typedef struct Actor {                     /* *D_8029020C */
  * Offsets 0x028/0x034/0x09C/0x0D4/0x0D8 agree with the Scene already
  * recovered in src/code_8011AB30.c. */
 typedef struct Scene {
-    /* 0x000 */ u8    unk000[0x24];
+    /* 0x000 */ u8    unk000[0x22];
+    /* 0x022 */ s8    unk022;
+    /* 0x023 */ u8    unk023;
     /* 0x024 */ s16   unk024;
     /* 0x026 */ s16   unk026;
     /* 0x028 */ u32   flags;
@@ -249,13 +234,34 @@ typedef struct Scene {
     /* 0x09C */ Quat  unk09C;
     /* 0x0AC */ u8    unk0AC[0x10];
     /* 0x0BC */ Vec3  unk0BC;
-    /* 0x0C8 */ u8    unk0C8[4];
+    /* 0x0C8 */ void *unk0C8;
     /* 0x0CC */ f32  *unkCC;
     /* 0x0D0 */ Cam  *unk0D0;
     /* 0x0D4 */ Mode *unk0D4;
     /* 0x0D8 */ Ctl  *unk0D8;
     /* 0x0DC */ Ctx  *unk0DC;
-} Scene;
+    /* 0x0E0 */ u8    unk0E0[4];          /* to 0xE4: the stride src/code_801425D0.c
+                                           * measures for arrays of these (its
+                                           * `Actor`, `addiu $s0,$s0,0xE4`) */
+} Scene;                                   /* 0xE4 */
+
+/* The 0x300-byte records of the array at 0x802996E8 (the base
+ * linker_scripts/hardcoded_syms.txt already names): the ROM forms it as
+ * `lui 0x802A / addiu -0x6918` and reaches the Vec3 at +0x34 off it
+ * (0x8016F7FC, 0x801700C0).
+ * A record opens with a Scene.  Case 40 compares a record's address with the
+ * Scene pointer in D_802900C8 (0x801700EC `beql $s2,$v0`), the members read
+ * here at +0x22, +0x30 and +0x34 are Scene's, and case 36 indexes the array
+ * with a Scene's unk0D4->unk02.  It is not the same type: a Scene is 0xE4
+ * bytes and these records are 0x300. */
+typedef struct Rec {
+    /* 0x000 */ Scene unk000;
+    /* 0x0E4 */ u8    unk0E4[0x194];
+    /* 0x278 */ s16   unk278;
+    /* 0x27A */ u8    unk27A[2];
+    /* 0x27C */ u32   unk27C;
+    /* 0x280 */ u8    unk280[0x80];
+} Rec;                                     /* 0x300 */
 
 typedef struct SfxSlot {
     /* 0x00 */ s32 handle;
@@ -314,47 +320,6 @@ typedef struct Mat {
     /* 0x18 */ f32 unk18;
 } Mat;
 
-/* *D_802900C8 (Gbl.unkC8).  Offsets recovered from case 40 only.
- * ODDITY: every offset named in Ent is one Scene has (0x28 flags, 0x34, 0x58,
- * 0x7C, 0x88, 0x9C, 0xD0, 0xD8, 0xDC) and case 40 passes an Ent where a
- * Scene * is expected; Rig likewise repeats Ctl (+0x188..0x18A).  They are
- * probably Scene and Ctl.  Declared separately, unifying them is unmeasured. */
-typedef struct Rig {                       /* Ent.unkD8 -- same record shape
-                                            * as Ctl; case 40 reads +0x188 */
-    /* 0x000 */ u8   unk000[0x7C];
-    /* 0x07C */ Vec3 unk07C;
-    /* 0x088 */ u8   unk088[0xC];
-    /* 0x094 */ f32  unk094;
-    /* 0x098 */ u8   unk098[0xF0];
-    /* 0x188 */ u8   unk188;
-    /* 0x189 */ u8   unk189;
-    /* 0x18A */ u8   unk18A;
-} Rig;
-
-typedef struct Ent {
-    /* 0x00 */ u8    unk00[0x28];
-    /* 0x28 */ u32   unk28;
-    /* 0x2C */ u8    unk2C[8];
-    /* 0x34 */ Vec3  unk34;
-    /* 0x40 */ u8    unk40[0x18];
-    /* 0x58 */ f32   unk58;
-    /* 0x5C */ f32   unk5C;
-    /* 0x60 */ f32   unk60;
-    /* 0x64 */ u8    unk64[0x18];
-    /* 0x7C */ f32   unk7C;
-    /* 0x80 */ u8    unk80[8];
-    /* 0x88 */ f32   unk88;
-    /* 0x8C */ u8    unk8C[0x10];
-    /* 0x9C */ Quat  unk9C;
-    /* 0xAC */ u8    unkAC[0x1C];
-    /* 0xC8 */ struct Ent *unkC8;
-    /* 0xCC */ u8    unkCC[4];
-    /* 0xD0 */ f32  *unkD0;
-    /* 0xD4 */ u8    unkD4[4];
-    /* 0xD8 */ struct Rig *unkD8;
-    /* 0xDC */ Ctx  *unkDC;
-} Ent;
-
 /* ODDITY: PLACEHOLDER AGGREGATE.  What the ROM shows is that the named
  * members are struct members and not scalars: at four call sites it forms the
  * address once (la) and loads it TWICE for args 9/10 of func_8015F910 (e.g.
@@ -374,7 +339,7 @@ typedef struct Gbl {
     /* 0x98 */ u8    unk98[0x10];
     /* 0xA8 */ void *unkA8;
     /* 0xAC */ u8    unkAC[0x1C];
-    /* 0xC8 */ struct Ent *unkC8;  /* D_802900C8 -- case 40 RELOADS it at
+    /* 0xC8 */ Scene *unkC8;       /* D_802900C8 -- case 40 RELOADS it at
                                     * 0x8016FBCC/FD50/FEA0/...; a fixed scalar
                                     * would stay cached across those pointer
                                     * stores, a member cannot. */
@@ -551,10 +516,6 @@ extern Vec3     D_802901F0;
 extern s32      D_802901FC;
 extern Vec3     D_80290200;
 extern Actor    *D_8029020C;
-/* ODDITY: D_802902D8.unk030 and .unk074 declared as their own externs
- * (case 35).  The member spellings are measured byte-identical. */
-extern f32      D_80290308;
-extern f32      D_8029034C;
 extern Obj      D_802904D4;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
@@ -697,8 +658,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *     0x80170238, ...) is what jump2's cross-jumping leaves of statements
  *     written out in each case, not gotos.  The exceptions are listed below.
  *   - One float variable serves the whole function.  The head's jitter, case
- *     1's distance, the distances in cases 14, 20 and 31, case 40's bound and
- *     the tail's jitter are all in $f22, a call-saved register most of them
+ *     1's distance, the distances in cases 14, 20 and 31 and the tail's
+ *     jitter are all in $f22, a call-saved register most of them
  *     never need; private variables give other registers.  It is called
  *     `lim` here.  Likewise case 2's quotient is case 42's `w` ($f14 for the
  *     sqrt temporary comes from w's use as a second argument there), and
@@ -737,57 +698,34 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       a member, and establishing the extent as for 1.
  *    4. `Flg D_8029F5C4`: the second word is shown to be a member; that the
  *       object is exactly these two words is assumed.
- *    5. D_8029034C and D_80290308 (case 35) are D_802902D8.unk074 / .unk030
- *       declared as their own externs.  Resolved by: the member spellings,
- *       already measured byte-identical.
- *    6. `fp = &D_8029F468` in the tail is a lever for a member access, and
+ *    5. `fp = &D_8029F468` in the tail is a lever for a member access, and
  *       the nine names at 0x8029F468..0x8029F487 are separate externs.
  *       Resolved by: identifying that object; plain `.unk00` then matches.
- *    7. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
+ *    6. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
  *       0x120.  Resolved by: deriving what the frame's untouched 0x68..0xCF
  *       are and declaring only that.
- *    8. Case 44 reads `pick` on a path where it was never assigned.  The ROM
+ *    7. Case 44 reads `pick` on a path where it was never assigned.  The ROM
  *       does (0x8016F174 -> 0x8016F228 tests $s6, unwritten on that path).
  *       Accepted for now by the ruling above; nothing else is known to
  *       reproduce it.
- *    9. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
+ *    8. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *   10. gotos: two in case 1 (over the `unk14 = ev` store), one from case 4
- *       into case 30, two in case 40 (into the arms of an if/else).
- *       Resolved by: case 40's is a MIN(MAX()) clamp, measured
- *       byte-identical; the other two need a structured spelling measured.
- *   11. Clamps expanded by hand: the tail's (`tt`, `n`) and case 40's
- *       (`t_40`, `df`) have macro spellings measured byte-identical; case
- *       42's two (`xp`'s three-way store, `wa`/`sv`) are not measured.
- *   12. Locals that only hold a literal: `lim = 131.0f` and `k = 13.0f`
- *       (case 40), `v = 1.0f` (case 42), `t = 10.0f` (tail).  Resolved by:
- *       excluding the plain literal at each site, or using it.
- *   13. Pointer locals: `sfx` (head), `vl` (case 35), `hs`, `xp`, `p0`/`p1`
- *       (case 42), `ve` (case 44), the `Vec3 *vp` / `vq` temporaries (cases
- *       34, 44) and the VSUB42 macro wrapping one (case 42).  Each has the
- *       ROM evidence that a pointer was involved; none says what the
- *       original wrote to get one.
- *   14. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
- *   15. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain, its
- *       0x24-stride array at Rig+0x58, `unk48 + 0xB8` and `unk48 + 0x250`
- *       (Seg[15].unk04, Seg[49].unk04), `*(s32 *)D_801EEBD4`,
- *       `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read as `Plane **`
- *       (cases 1, 34), the Cam read as `f32 *` (case 20), three Scene floats
- *       copied as a Vec3 (case 36).  Resolved by: giving the structs the
- *       fields, each measured.
- *   16. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
- *       casts between them.  Resolved by: one type, measured.
- *   17. Leftovers: `sg`, `r`, `rad`, `vy`, `best` are never used; `dd` (case
- *       42) is assigned and never read; `dy` in case 3 is a single-use local
- *       that fixes an evaluation order; `ec` (case 2) is assigned inside a
- *       condition.  Deleting an unused local renumbers the pseudos behind
- *       it, so each removal has to be measured.
- *   18. Range tests written as the unsigned subtraction the ROM has (cases
- *       2, 9, 22, 42) instead of two comparisons.
- *   19. Names: the function-wide float is called `lim`, and v_02, k_31,
- *       kd_31, v_33, vb_33, vc_33, v_40, t_40 still carry a case number.
- *   20. This file's types agree with the other matched files in offsets but
+ *    9. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
+ *       into case 30.  Resolved by: a structured spelling, measured.
+ *   10. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
+ *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
+ *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
+ *       pointer was involved; none says what the original wrote to get one.
+ *   11. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
+ *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain off
+ *       Scene.unk0C8 and its 0x24-stride array at Ctl+0x58,
+ *       `*(s32 *)D_801EEBD4`, `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read
+ *       as `Plane **` (cases 1, 34), three Scene floats copied as a Vec3
+ *       (case 36).  Resolved by: giving the structs the fields, each measured.
+ *   13. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
+ *   14. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -800,9 +738,8 @@ void func_8016A058(void) {
      * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
      * register allocation.
-     * ODDITY: sg, r, rad, vy and best are never used; t_40, df, tt and n
-     * exist only for the two hand-expanded clamps; several names still carry
-     * the case they came from (v_02, k_31, v_33, v_40). */
+     * ODDITY: several names still carry the case they came from (v_02, k_31,
+     * v_33, v_40). */
     Scene *sc;
     SfxSlot *sfx;
     Vec3 sp28;
@@ -817,24 +754,15 @@ void func_8016A058(void) {
     f32 dy;
     f32 k_31;
     f32 kd_31;
-    f32 k;
     f64 dk;
     Vec3 *vl;
     s32 prev;
     s32 chg;
     Quat q48;
-    Seg *sg;
-    Rec *r;
     f32 v_40;
-    f32 t_40;
-    f32 df;
-    f32 rad;
-    f32 vy;
     f32 h;
     f64 td;
-    f64 drop;
     Plane **ppl;
-    f32 best;
     f32 sq;
     f32 axb;
     f32 az;
@@ -852,18 +780,13 @@ void func_8016A058(void) {
     Obj *ob;
     ONode *on;
     INode *in;
-    Ctx *xp;
     Prop *pp;
     Prop *pq;
-    Prop *p1;
-    Prop *p0;
     s16 *hs;
-    f32 wa;
     f32 v2;
     f32 v;
     f32 vf;
     f32 vq;
-    s16 sv;
     s16 sva;
     s16 svb;
     s32 dd;
@@ -875,9 +798,6 @@ void func_8016A058(void) {
     f32 ta;
     f32 u;
     s32 j;
-    f32 t;
-    f32 tt;
-    s32 n;
     s32 *fp;
     /* ODDITY: frame padding.  The ROM's frame is 0x120 with locals at
      * 0x28..0xCF and nothing above 0x68 ever touched; these 20 bytes make the
@@ -1079,12 +999,11 @@ void func_8016A058(void) {
                 func_801B13CC();
             }
         }
-        drop = 9.0 - D_8029F978.unk030;
-        /* ODDITY: single-use local.  0x8016AC5C converts the LHS BEFORE the
-         * RHS's +5.0, so reorg takes the add into the bc1f delay slot; the named
-         * local forces that evaluation order.  (dy is also case 31's.) */
-        dy = D_802902D8.unk034.y - D_8029F978.unk034.y;
-        if (dy > D_8029F978.unk0D8->unk070 + 5.0 + (drop < 0.0 ? 0.0 : drop)) {
+        /* One expression.  With the height difference in a local and the rest
+         * as here, five instructions differ; with the difference written out
+         * and `9.0 - unk030` in a local, twenty-one (both measured). */
+        if (D_802902D8.unk034.y - D_8029F978.unk034.y >
+            D_8029F978.unk0D8->unk070 + 5.0 + MAX(0.0, 9.0 - D_8029F978.unk030)) {
             func_80167604(0xE);
             D_802902D8.unk058.y = D_8029F978.unk058.y;
         }
@@ -1307,10 +1226,7 @@ void func_8016A058(void) {
             D_802902D8.unk058.x = D_802902D8.unk058.x * 1.05;
             D_802902D8.unk058.z = D_802902D8.unk058.z * 1.05;
         }
-        /* ODDITY: range test written as the unsigned subtraction the ROM has
-         * (`addiu -2; sltiu 2`); `unk09 >= 2 && unk09 <= 3` is not measured here
-         * (case 42 has that spelling for an s8 and it matches). */
-        if ((u32)(D_802902D8.unk0D4->unk09 - 2) < 2) {
+        if (D_802902D8.unk0D4->unk09 >= 2 && D_802902D8.unk0D4->unk09 <= 3) {
             D_802902D8.unk058.x = D_802902D8.unk058.x * 1.4;
             D_802902D8.unk058.z = D_802902D8.unk058.z * 1.4;
         }
@@ -1555,24 +1471,21 @@ void func_8016A058(void) {
             }
         }
         if (D_8028FBD8.unk12 > 1 && D_8029F978.unk02C == &D_802902D8) { D_8029F978.unk02C = NULL; }
-        /* ODDITY: range test as an unsigned subtraction with a (u16) cast (ROM
-         * 0x8016C670 `lhu; addiu -1; sltiu 4`: the load itself is unsigned); a
-         * two-sided comparison is not measured. */
-        if ((u32)((u16)D_8028FBD8.unk12 - 1) < 4 && D_802902D8.unk0D4->unk06 != 0x12 &&
+        if (D_8028FBD8.unk12 >= 1 && D_8028FBD8.unk12 <= 4 && D_802902D8.unk0D4->unk06 != 0x12 &&
             /* unk01A: ROM 0x8016C6C0 `lbu $v0,-0x5556($at)` is
              * D_801FAA90 + 0x1A */
             D_801FAA90[D_80202218].unk01A != 0 && D_801EC740 == 1) {
             D_802902D8.unk058.y =
                 (f32)(D_802902D8.unk058.y + D_801EEC40 * 1.2 / 0.05);
         }
-        /* ODDITY: `ec` is assigned inside the condition and stored at the end of
-         * the block.  The ROM keeps D_801EC740 in a register from this test to
-         * the `D_8028FC04 = ` store (which stores that register, not a constant
-         * 1); other spellings of the copy are not measured. */
         if (D_801FAA90[D_80202218].unk036 != 0 &&
-            D_802902D8.unk0D8->unk188 == 0 && D_8028FBD8.unk12 > 1 &&
-            (ec = D_801EC740) == 1 && D_8028FC04 == 0) {
-            if ((-13.0f) <= D_802902D8.unk058.y) {
+            D_802902D8.unk0D8->unk188 == 0 && D_8028FBD8.unk12 > 1) {
+            /* The ROM keeps D_801EC740 in $s1 from here (0x8016C780) to the
+             * store at the end of the block (0x8016C8B0 `sw $s1`).  Reading
+             * the global again at the store reloads it after the calls and
+             * is two instructions longer (measured). */
+            ec = D_801EC740;
+            if (ec == 1 && D_8028FC04 == 0 && (-13.0f) <= D_802902D8.unk058.y) {
                 func_80178134((s16)(func_80147000(4) + 0xFB), &D_802902D8.unk034,
                               100, 0x80);
                 func_80133998(&D_802902D8, 0x42, 0, 0, 1.4f);
@@ -1615,8 +1528,7 @@ void func_8016A058(void) {
                               (s16)(func_80147000(0x28) + 0x6E));
             }
         }
-        /* ODDITY: Cam read as an f32 array; [3] is unk0C.  The member is not measured. */
-        D_8029F978.unk0D0->unk0C = ((f32 *)D_802902D8.unk0D0)[3];
+        D_8029F978.unk0D0->unk0C = D_802902D8.unk0D0->unk0C;
         /* 0x8016CAA4 -- case 7 cross-jumps into this call */
         if (((D_8029F978.flags & 0x200000) == 0 || D_8029F978.unk0D4->unk09 == 0) &&
             D_801FAA90[D_80202218].unk03A != 0 && D_801EC740 == 1) {
@@ -1695,8 +1607,7 @@ void func_8016A058(void) {
             D_801EF460 = 3.5f;
             func_80175388(&D_802902D8.unk0D8->unk074, 6.5f);
         }
-        /* ODDITY: range test as an unsigned subtraction, as in case 2. */
-        if ((u32)((u16)D_8028FBD8.unk12 - 4) < 0x12) {
+        if (D_8028FBD8.unk12 >= 4 && D_8028FBD8.unk12 <= 0x15) {
             D_802902D8.unk0D0->unk08 = 14.0f;
             func_8016049C(&D_802902D8, D_801EF460, D_802902D8.unk0D0->unk08);
             D_801EF460 = (f32)(D_801EF460 * 0.95);
@@ -1880,9 +1791,8 @@ void func_8016A058(void) {
          * than computing it there.  A variable of this case's own that holds only
          * the distance is tied to the sqrt temporary and the copy disappears (the
          * section is then a word short); one that holds both keeps the copy but
-         * is given a call-clobbered register.  It is the function-level float that
-         * cases 40 and 44 call `lim`: what pins it to $f22 is its overlap with a
-         * block-local in $f20 in case 40.  With it in $f22 the coordinate
+         * is given a call-clobbered register.  It is the function-wide float,
+         * which crosses calls in cases 1 and 20.  With it in $f22 the coordinate
          * temporaries fall into the ROM's registers by themselves ($f20 z, $f24 x,
          * $f26 60.0). */
         lim = D_8029F978.unk034.y - D_802902D8.unk034.y;
@@ -2173,16 +2083,13 @@ void func_8016A058(void) {
                 D_802902D8.unk088 = func_801496C8(
                     func_80147460(D_802902D8.unk0D8->unk000->unk00,
                                   D_802902D8.unk0D8->unk000->unk08));
-                /* ODDITY: D_8029034C is D_802902D8.unk074 and D_80290308 (below)
-                 * is .unk030, declared as their own externs; the member spellings
-                 * are measured byte-identical. */
-                if (D_8029034C != 0.0f && D_8029034C < 5.0f) {
+                if (D_802902D8.unk074 != 0.0f && D_802902D8.unk074 < 5.0f) {
                     /* 2nd arg is unk088 -- the func_801496C8 result just stored to it.  ROM
                      * 0x8016EBF0 `mov.s $f14,$f0` keeps that value in the arg register and
                      * stores it from $f14; the old `0.1` 2nd arg emitted a spurious extra pool
                      * literal (0.1f) and broke the pool order from 0x801080A0 on. */
                     if (func_8014944C(D_802902D8.unk07C, D_802902D8.unk088) < 0.1) {
-                        dk = (D_8029034C + 1.5) / D_8029034C;
+                        dk = (D_802902D8.unk074 + 1.5) / D_802902D8.unk074;
                         /* ODDITY: pointer local.  The scale goes through a pointer;
                          * plain members cannot give the ROM's 0($s0) / absolute /
                          * absolute here.  .z already has an address pseudo from the
@@ -2206,7 +2113,7 @@ void func_8016A058(void) {
              * not to the unk000 test at 0x8016ECDC */
             if (D_802902D8.unk0D8->unk000 != NULL) {
                 func_80148CC8(&sp28, &D_802902D8.unk034, D_802902D8.unk0D8->unk000,
-                              (f32)(-D_80290308 * 0.88));
+                              (f32)(-D_802902D8.unk030 * 0.88));
                 sp28.x = sp28.x + (f32)(func_80147000(7) - 3);
                 sp28.z = sp28.z + (f32)(func_80147000(7) - 3);
                 sp38.x = (f32)(D_802902D8.unk058.x / 1.4);
@@ -2345,12 +2252,12 @@ void func_8016A058(void) {
              * 0x8016F408 recomputes unk030 + 10.0 AFTER the call, so it is not a
              * named temp. */
             for (i = 0; i < D_801F0198; i++) {
-                if (D_802901FC == 0 && D_802996E8[i].unk022 == 1 &&
-                    D_802996E8[i].unk030 <= D_801EEC14) {
-                    if (func_80148EBC(&D_802996E8[i].unk034, &D_8029020C->unk03C) <
-                        (D_802996E8[i].unk030 + 1.0e1f) *
-                        (D_802996E8[i].unk030 + 1.0e1f)) {
-                        D_802996E8[i].unk022 = 10;
+                if (D_802901FC == 0 && D_802996E8[i].unk000.unk022 == 1 &&
+                    D_802996E8[i].unk000.unk030 <= D_801EEC14) {
+                    if (func_80148EBC(&D_802996E8[i].unk000.unk034, &D_8029020C->unk03C) <
+                        (D_802996E8[i].unk000.unk030 + 1.0e1f) *
+                        (D_802996E8[i].unk000.unk030 + 1.0e1f)) {
+                        D_802996E8[i].unk000.unk022 = 10;
                         D_802996E8[i].unk27C = D_802996E8[i].unk27C | 0x400;
                         D_8029020C->unk164 = 0;
                         if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
@@ -2361,8 +2268,8 @@ void func_8016A058(void) {
                 }
                 if ((D_802996E8[i].unk27C & 0x400) != 0) {
                     ta = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                    func_80149398(&D_802996E8[i].unk034, &D_8029020C->unk03C, ta,
-                                  &D_802996E8[i].unk034, 1.0f - ta);
+                    func_80149398(&D_802996E8[i].unk000.unk034, &D_8029020C->unk03C, ta,
+                                  &D_802996E8[i].unk000.unk034, 1.0f - ta);
                 }
             }
             for (on = D_802993A0.next; on != &D_802993A0; on = on->next) {
@@ -2479,82 +2386,59 @@ void func_8016A058(void) {
          * went to $t0).  Written in place at both, as case 41 writes the same
          * record; a local at either site alone is byte-identical. */
         /* ODDITY: raw-offset casts.  The first argument is
-         * unkC8->unkC8->(+0xC)->(+0x34), two pointer members whose structs are not
+         * unkC8->unk0C8->(+0xC)->(+0x34), two pointer members whose structs are not
          * declared. */
-        func_80145298(*(void **)((u8 *)*(void **)((u8 *)D_80290000.unkC8->unkC8 +
+        func_80145298(*(void **)((u8 *)*(void **)((u8 *)D_80290000.unkC8->unk0C8 +
                                                   0xC) + 0x34),
-                      D_80290000.unkC8->unkDC->unk4C,
-                      D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk00,
-                      D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk02,
-                      D_80290000.unkC8->unkDC->unk0C);
+                      D_80290000.unkC8->unk0DC->unk4C,
+                      D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk00,
+                      D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk02,
+                      D_80290000.unkC8->unk0DC->unk0C);
         sp28.x = 0.0f;
         sp28.y = 9.0f;
-        sp28.z = sqrtf(D_80290000.unkC8->unk58 * D_80290000.unkC8->unk58 +
-                       D_80290000.unkC8->unk60 * D_80290000.unkC8->unk60) - 8.0f;
+        sp28.z = sqrtf(D_80290000.unkC8->unk058.x * D_80290000.unkC8->unk058.x +
+                       D_80290000.unkC8->unk058.z * D_80290000.unkC8->unk058.z) - 8.0f;
         func_801489F0(&q48, &D_802902D8.unk09C);
         func_801499EC(&D_802900CC, &sp28, &q48);
         /* ODDITY: raw-offset cast.  0x8016FCB4..0x8016FCE4: three lw/sw off
-         * (rig + D_802900D8*0x24 + 0x58), i.e. a Vec3 copied out of a 0x24-stride
-         * record array based at rig+0x58 -- not a zero-fill.  Spelled as a cast
-         * because Rig has no such array member yet. */
-        D_802902D8.unk034 = *(Vec3 *)((u8 *)D_80290000.unkC8->unkD8 +
+         * (ctl + D_802900D8*0x24 + 0x58), i.e. a Vec3 copied out of a 0x24-stride
+         * record array based at Ctl+0x58 -- not a zero-fill.  Spelled as a cast
+         * because Ctl has no such array member yet. */
+        D_802902D8.unk034 = *(Vec3 *)((u8 *)D_80290000.unkC8->unk0D8 +
                                       D_802900D8 * 0x24 + 0x58);
-        func_801499A0(&sp28, &D_802900CC, &D_80290000.unkC8->unk9C);
+        func_801499A0(&sp28, &D_802900CC, &D_80290000.unkC8->unk09C);
         D_802902D8.unk034.x = D_802902D8.unk034.x + sp28.x;
         D_802902D8.unk034.y = D_802902D8.unk034.y + sp28.y;
         D_802902D8.unk034.z = D_802902D8.unk034.z + sp28.z;
-        D_80290000.unkC8->unk88 = D_802902D8.unk088;
-        D_802902D8.unk088 = D_802902D8.unk07C = D_80290000.unkC8->unk7C;
-        /* ODDITY: two gotos into the arms of an if/else, with `+ 0.0f`.  This is
-         * a clamp expanded by hand:
-         *   v_40 = MIN(MAX(unk004 / 24.0f, 0.0f), D_801EF44C - D_801EF448) + D_801EF448;
-         * is measured byte-identical (reports/2026-11-26d) and replaces the
-         * block, t_40 and df. */
-        t_40 = D_801FAA90[D_80202218].unk004 / 24.0f;
-        df = D_801EF44C - D_801EF448;
-        if (t_40 > 0.0f) {
-            if (t_40 < df) { goto L40_ramp; }
-            goto L40_full;
-        }
-        if (df > 0.0f) {
-        L40_ramp:
-            v_40 = D_801FAA90[D_80202218].unk004 / 24.0f;
-            if (v_40 > 0.0f) { v_40 = D_801EF448 + v_40; } else { v_40 = D_801EF448 + 0.0f; }
-        } else {
-        L40_full:
-            v_40 = (D_801EF44C - D_801EF448) + D_801EF448;
-        }
+        D_80290000.unkC8->unk088 = D_802902D8.unk088;
+        D_802902D8.unk088 = D_802902D8.unk07C = D_80290000.unkC8->unk07C;
+        /* The macro clamp, with the lower bound added on the right: written
+         * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
+         * out with their operands exchanged (measured). */
+        v_40 = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f),
+                   D_801EF44C - D_801EF448) + D_801EF448;
         D_801EF444 = v_40;
-        if (D_80290000.unkC8->unkDC->unk02 == 0xF) {
+        if (D_80290000.unkC8->unk0DC->unk02 == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Scene's,
              * and it is cleared around the call and set again after it. */
-            /* ODDITY: raw-offset cast, here and at the last call of the case:
-             * +0xB8 off unk48 is Seg[15].unk04 (15 * 0xC + 4), and this arm is
-             * the `unk02 == 0xF` one. */
-            D_80290000.unkC8->unkDC->unk0C =
-                (f32)(*(f32 *)((u8 *)D_80290000.unkC8->unkDC->unk48 + 0xB8) * v_40);
-            D_80290000.unkC8->unk28 = D_80290000.unkC8->unk28 & ~0x1000000;
-            func_8016049C((Scene *)D_80290000.unkC8, D_80290000.unkC8->unkD0[1],
-                          (f32)(D_80290000.unkC8->unkD0[3] * v_40));
-            D_80290000.unkC8->unk28 = D_80290000.unkC8->unk28 | 0x1000000;
+            D_80290000.unkC8->unk0DC->unk0C =
+                (f32)(D_80290000.unkC8->unk0DC->unk48[0xF].unk04 * v_40);
+            D_80290000.unkC8->flags = D_80290000.unkC8->flags & ~0x1000000;
+            func_8016049C(D_80290000.unkC8, D_80290000.unkC8->unk0D0->unk04,
+                          (f32)(D_80290000.unkC8->unk0D0->unk0C * v_40));
+            D_80290000.unkC8->flags = D_80290000.unkC8->flags | 0x1000000;
         } else {
             D_802902D8.flags &= ~8;
-            /* ODDITY: locals holding a literal.  `lim` (the function-wide float)
-             * holds 131.0f for two uses and `k` 13.0f for two calls; k is what
-             * gives lim its conflict with $f20.  Neither has been excluded as a
-             * plain literal at each site. */
-            lim = 131.0f;
-            if (lim <= D_80290000.unkC8->unkDC->unk4C &&
-                D_80290000.unkC8->unkDC->unk4C <= 172.0f) {
-                sp28.x = D_80290000.unkC8->unkD8->unk07C.x - D_80290000.unkC8->unk34.x;
-                sp28.y = D_80290000.unkC8->unkD8->unk07C.y - D_80290000.unkC8->unk34.y;
-                sp28.z = D_80290000.unkC8->unkD8->unk07C.z - D_80290000.unkC8->unk34.z;
+            if (131.0f <= D_80290000.unkC8->unk0DC->unk4C &&
+                D_80290000.unkC8->unk0DC->unk4C <= 172.0f) {
+                sp28.x = D_80290000.unkC8->unk0D8->unk07C.x - D_80290000.unkC8->unk034.x;
+                sp28.y = D_80290000.unkC8->unk0D8->unk07C.y - D_80290000.unkC8->unk034.y;
+                sp28.z = D_80290000.unkC8->unk0D8->unk07C.z - D_80290000.unkC8->unk034.z;
                 func_80149568(&sp28);
-                k = 13.0f;
-                func_80148CC8(&sp38, &D_80290000.unkC8->unk34, &sp28, k);
-                func_80148CC8(&sp28, &D_80290000.unkC8->unkD8->unk07C, &sp28, k);
-                if (D_80290000.unkC8->unkDC->unk4C <
-                    D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk04 + lim) {
+                func_80148CC8(&sp38, &D_80290000.unkC8->unk034, &sp28, 13.0f);
+                func_80148CC8(&sp28, &D_80290000.unkC8->unk0D8->unk07C, &sp28, 13.0f);
+                if (D_80290000.unkC8->unk0DC->unk4C <
+                    D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
                         /* ODDITY: first word of the `void *` object read through a cast */
                         if (*(s32 *)D_801EEBD4 != 0) {
@@ -2569,14 +2453,12 @@ void func_8016A058(void) {
                 func_801BA700(D_801EEBD4, &sp28, &sp38);
             }
             for (i = 0; i < D_801F0198; i++) {
-                /* ODDITY: an Ent pointer compared with a Rec address, and passed as
-                 * a Scene * elsewhere in this case: see the types. */
-                if (D_802996E8[i].unk022 == 1 &&
-                    &D_802996E8[i] != (Rec *)D_80290000.unkC8) {
-                    if (func_80148E48(&D_802996E8[i].unk034,
-                                      &D_80290000.unkC8->unkD8->unk07C) <=
-                        D_802996E8[i].unk030 +
-                            D_80290000.unkC8->unkD8->unk094 + 5.0f) {
+                if (D_802996E8[i].unk000.unk022 == 1 &&
+                    &D_802996E8[i].unk000 != D_80290000.unkC8) {
+                    if (func_80148E48(&D_802996E8[i].unk000.unk034,
+                                      &D_80290000.unkC8->unk0D8->unk07C) <=
+                        D_802996E8[i].unk000.unk030 +
+                            D_80290000.unkC8->unk0D8->unk094 + 5.0f) {
                         func_80195D50(&D_802996E8[i]);
                     }
                 }
@@ -2587,10 +2469,10 @@ void func_8016A058(void) {
         func_801488C0(&D_802902D8.unk09C, &q48, &D_802902D8.unk09C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
         if (D_801FAA90[D_80202218].unk036 != 0 &&
-            D_80290000.unkC8->unkD8->unk188 != 0) {
-            func_80133998((Scene *)D_80290000.unkC8, 0, 0, 0, 0.0f);
-            func_80133998((Scene *)D_80290000.unkC8, 0xF, 1, 1,
-                          *(f32 *)((u8 *)D_80290000.unkC8->unkDC->unk48 + 0xB8) *
+            D_80290000.unkC8->unk0D8->unk188 != 0) {
+            func_80133998(D_80290000.unkC8, 0, 0, 0, 0.0f);
+            func_80133998(D_80290000.unkC8, 0xF, 1, 1,
+                          D_80290000.unkC8->unk0DC->unk48[0xF].unk04 *
                               D_801EF444);
         }
         if (D_801FAA90[D_80202218].unk038 != 0 && D_801EC740 == 1) {
@@ -2635,13 +2517,19 @@ void func_8016A058(void) {
                 D_80290140[i]->unk0C.y = D_802902D8.unk034.y + 20.0f;
             }
         }
-        /* ODDITY: range test as an unsigned subtraction, as in case 2. */
-        if ((u16)(D_802902D8.unk0DC->unk02 - 0x30) < 2) {
+        if (D_802902D8.unk0DC->unk02 >= 0x30 && D_802902D8.unk0DC->unk02 <= 0x31) {
             for (i = 0; i < 2; i++) {
                 pp = D_80290140[i];
                 if (pp != NULL) {
-                    /* ODDITY: `dd` is assigned inside the expression and never read
-                     * again; without the assignment is not measured. */
+                    /* 0x80170418..28: `lh unk18` after the multiply has
+                     * started, `addiu -0x30` on it, then the subtraction.  The
+                     * difference has to be a value of its own, made inside the
+                     * expression: without the assignment fold reassociates it
+                     * to `- unk18 + 0x30` (five instructions differ), and as a
+                     * statement of its own the load comes first (eight).  dd is
+                     * not read again; what the original had here (a variable
+                     * used in code that was since removed, an inline) the ROM
+                     * does not say. */
                     sva = pp->unk2E +
                          (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
                     pp->unk2E = sva;
@@ -2651,27 +2539,21 @@ void func_8016A058(void) {
                 }
             }
             if (D_8029013C == 0 && D_8029F468 != 0) {
-                /* ODDITY: a literal in a local, two pointer locals for one
-                 * pointer, and an expression evaluated twice.  1.0 is in the
-                 * variable that is $f20 everywhere in this case (`mov.s $f12,$f20`
-                 * at both calls); 16.0f is a literal, shared by cse1 in a set-once
-                 * temporary, which is why sched1 puts its load last before the
-                 * first jal (0x8017049C).  The test and the else arm are one
-                 * expression written twice (two calls in the ROM), which is what
-                 * MAX(0, x) expands to; the macro spelling is not measured. */
+                /* One chained assignment of the macro MAX: the ROM makes the call
+                 * twice (0x801704A4, 0x801704F4), once for the test and once
+                 * for the value, and stores unk18 through one register and
+                 * unk1A through a copy of it (0x801704D8 `move $s0,$s1`).
+                 * 1.0 is in the variable that is $f20 everywhere in this case
+                 * (`mov.s $f12,$f20` at both calls): with the literal at both
+                 * calls the function is two instructions shorter (measured).
+                 * 16.0f is a literal, shared by cse1 in a set-once temporary,
+                 * which is why sched1 puts its load last before the first jal
+                 * (0x8017049C).  With the chain the other way round
+                 * (unk18 = unk1A = ..) two instructions differ (measured). */
                 v = 1.0f;
-                p1 = D_80290140[1];
-                wa = (f32)D_80290140[1]->unk18 +
-                    func_80149724(v, (f32)D_802004E0, 0) * 16.0f;
-                p0 = p1;
-                if (wa < 0.0f) {
-                    sv = 0;
-                } else {
-                    sv = (s16)(s32)((f32)D_80290140[1]->unk18 +
-                         func_80149724(v, (f32)D_802004E0, 0) * 16.0f);
-                }
-                p0->unk18 = sv;
-                p1->unk1A = sv;
+                D_80290140[1]->unk1A = D_80290140[1]->unk18 =
+                    MAX(0.0f, (f32)D_80290140[1]->unk18 +
+                              func_80149724(v, (f32)D_802004E0, 0) * 16.0f);
             }
             if (func_801A2944(776.0f, &D_802902D8) != 0) {
                 func_80178134((s16)(0xB2 - D_8029013C), &D_802902D8.unk034, 100, 0x80);
@@ -2707,10 +2589,10 @@ void func_8016A058(void) {
                 for (i = 0; i < D_801F0198; i++) {
                     if ((D_802996E8[i].unk27C & 0x40) != 0 &&
                         (D_802996E8[i].unk27C & 0x80) == 0) {
-                        v = func_80148E48(&D_802996E8[i].unk034,
+                        v = func_80148E48(&D_802996E8[i].unk000.unk034,
                                           &D_802902D8.unk034);
                         if (v < v2) {
-                            sp28 = D_802996E8[i].unk034;
+                            sp28 = D_802996E8[i].unk000.unk034;
                             v2 = v;
                         }
                     }
@@ -2843,28 +2725,16 @@ void func_8016A058(void) {
                      D_8029013C == 0)) {
                     vq = 3.0e2f / sqrtf(sp28.x * sp28.x + sp28.y * sp28.y +
                                            sp28.z * sp28.z);
-                    /* ODDITY: pointer local and a hand-expanded clamp.  ROM
-                     * 0x80170F04..F60: unk0DC is loaded ONCE into $v0 before the tests
-                     * and all three arms store through it (xp); the tests are vq<0.2,
-                     * vq<3.0, then vq<0.2 again reached by fall-through, with the
-                     * vq-store in the bc1fl slot and the arms laid out 0.2f then 3.0f
-                     * (pool order 0.2f at 0x80108178 before 3.0f).  Three tests with a
-                     * redundant one is the MIN(MAX()) shape; that spelling is not
-                     * measured here. */
-                    xp = D_802902D8.unk0DC;
-                    if (vq < 0.2 || vq < 3.0) {
-                        if (vq < 0.2) {
-                            xp->unk0C = 0.2f;
-                        } else {
-                            xp->unk0C = vq;
-                        }
-                    } else {
-                        xp->unk0C = 3.0f;
-                    }
+                    /* The macro clamp, stored through the member (0x80170F04..F60):
+                     * unk0DC is loaded once ahead of the tests and each arm
+                     * stores through it; the tests are vq<0.2, vq<3.0, vq<0.2
+                     * again, in double, and the stored 0.2f and 3.0f follow the
+                     * two doubles in the pool (0x80108168..0x8010817C).
+                     * MAX(vq, 0.2) compares the other way round and does not
+                     * match (measured). */
+                    D_802902D8.unk0DC->unk0C = MIN(MAX(0.2, vq), 3.0);
                 } else {
-                    /* ODDITY: raw-offset cast; +0x250 off unk48 is Seg[49].unk04
-                     * (49 * 0xC + 4), and this arm is the `unk02 == 0x31` one. */
-                    vf = *(f32 *)((u8 *)D_802902D8.unk0DC->unk48 + 0x250);
+                    vf = D_802902D8.unk0DC->unk48[0x31].unk04;
                     if (vf < D_802902D8.unk0DC->unk0C) { vf = D_802902D8.unk0DC->unk0C; }
                     D_802902D8.unk0DC->unk0C = vf;
                 }
@@ -2971,10 +2841,6 @@ void func_8016A058(void) {
 
     /* ---- shared tail: 0x80171480..0x80171924 ---- */
     if (D_8028FBD8.unk16 == 2) {
-        /* ODDITY: local holding a literal, read at three sites.  The ROM keeps
-         * 10.0 in $f20 across the three calls; a literal at each site reloads
-         * it (measured in the workspace's history, not re-measured here). */
-        t = 1.0e1f;
         sp28 = D_802902D8.unk034;
         /* The jitter goes through the function-wide float: 0x801714CC..D4 is
          * mtc1/cvt.s.w/div.s all into $f22, a callee-saved register the value
@@ -2982,13 +2848,13 @@ void func_8016A058(void) {
          * own jitter at 0x8016A14C.  Converted first, divided in place: with
          * `(f32)(..) / t` in one expression the conversion lands in $f0. */
         lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / t;
+        lim = lim / 1.0e1f;
         sp28.x = sp28.x + lim;
         lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / t;
+        lim = lim / 1.0e1f;
         sp28.y = sp28.y + lim;
         lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / t;
+        lim = lim / 1.0e1f;
         sp28.z = sp28.z + lim;
         func_801B66D4(6, &sp28, &D_801ED3C4, 0, 0);
         D_802902D8.unk024 = D_802902D8.unk024 - 1;
@@ -3037,29 +2903,11 @@ void func_8016A058(void) {
                 func_801B7344(&sp28, 4, 0);
             }
         }
-        /* ODDITY: a clamp expanded by hand, with a redundant re-test
-         * (0x80171790..0x801717E8).  The ROM has three tests -- t<0 (bc1tl, 0),
-         * t<128 (bc1fl, 0x80), t<0 again (bc1t, 0) -- then the conversion, with
-         * 0.0 materialised once in $f4 at its first use.  That is what
-         *   (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f)
-         * expands to; written as the call's argument it is measured
-         * byte-identical (reports/2026-11-26d) and replaces this block, `tt`
-         * and `n`. */
-        tt = -D_802902D8.unk068 * 15.0f;
-        if (!(tt < 0.0f)) {
-            if (tt < 128.0f) {
-                if (!(tt < 0.0f)) {
-                    n = (s16)tt;
-                } else {
-                    n = 0;
-                }
-            } else {
-                n = 0x80;
-            }
-        } else {
-            n = 0;
-        }
-        func_80178134(0x9A, &D_802902D8.unk034, n, 0x80);
+        /* The macro clamp as the argument (0x80171790..0x801717E8): three
+         * tests -- t<0 (bc1tl, 0), t<128 (bc1fl, 0x80), t<0 again (bc1t, 0) --
+         * then the conversion, with 0.0 materialised once in $f4. */
+        func_80178134(0x9A, &D_802902D8.unk034,
+                      (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f), 0x80);
     }
     if (D_8029F978.unk0D8->unk188 == 1 && D_8029F484 == 0 &&
         D_8029F978.unk0D8->unk000 != NULL && D_8029F978.unk0D8->unk000->unk74 != 5) {
