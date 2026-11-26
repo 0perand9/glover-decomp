@@ -13,6 +13,13 @@
  * notes/MAIN1D_CARVE.md has both derivations.
  */
 
+/* The head of this object's .rodata run (rcsid run 30, ROM 0x9570..0x9780):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits.
+ * Nothing points at it, so splat cannot place it by migration; it has to lead
+ * the file's rodata by hand or every later literal in the run is emitted 0x24
+ * bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/D_80108570.s")
+
 /* Circular doubly-linked registry with an embedded sentinel -- the idiom
  * notes/MAIN1F_CARVE.md documents, of which this is another instance.  The
  * node layout is NOT guessed: the already-matching src/code_801B7B40.c
