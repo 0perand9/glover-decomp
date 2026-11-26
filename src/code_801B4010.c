@@ -141,12 +141,68 @@ typedef struct ActCol {
     /* 0x178 */ void *unk178;
 } Col;
 
+/* What Actor.unkC8->unk0C points at: src/code_801425D0.c's Mdl, the deforming
+ * mesh func_80144F0C and func_80144AF8 work on. */
+typedef struct Mdl {
+    /* 0x00 */ s32 unk00;       /* the frame func_801B4BBC last deformed it on */
+    /* 0x04 */ u8 unk04[0x2E];
+    /* 0x32 */ u16 unk32;
+} Mdl;
+
+typedef struct ActSkel {
+    /* 0x00 */ u8 unk00[0xC];
+    /* 0x0C */ Mdl *unk0C;
+} Skel;
+
+/* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
+ * src/code_80182090.c's PolyInfo). */
+typedef struct Poly {
+    /* 0x00 */ u8 unk00[0x74];
+    /* 0x74 */ u8 unk74;
+    /* 0x75 */ u8 unk75[0x3];
+} Poly;
+
+/* The actor list at 0x8026A148: a sentinel actor with the count behind it
+ * (func_8015C758 in src/code_8015C350.c sets unk00 = unk04 = &sentinel and
+ * zeroes +0xE4). */
+typedef struct ActList {
+    /* 0x00 */ Actor sentinel;
+    /* 0xE4 */ s32 count;
+} ActList;
+
+/* A node of the registry at 0x802904D0 (src/code_80179810.c's NodeS and Obj:
+ * the count comes first there, the sentinel at +4), which carries an actor at
+ * +0x80. */
+typedef struct NodeS {
+    /* 0x00 */ struct NodeS *prev;
+    /* 0x04 */ struct NodeS *next;
+    /* 0x08 */ u8 unk08[0xC];
+    /* 0x14 */ u32 unk14;
+    /* 0x18 */ u8 unk18[0x44];
+    /* 0x5C */ f32 unk5C;
+    /* 0x60 */ u8 unk60[0x4];
+    /* 0x64 */ f32 unk64;
+    /* 0x68 */ f32 unk68;
+    /* 0x6C */ u8 unk6C[0x14];
+    /* 0x80 */ Actor actor;
+} NodeS;
+
+typedef struct ListS {
+    /* 0x00 */ s32 count;
+    /* 0x04 */ NodeS sentinel;
+} ListS;
+
+extern ActList D_8026A148;
+extern Actor *D_80269F40[];
+extern ListS D_802904D0;
 extern Actor D_802902D8;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;
 
 f32 sqrtf(f32 x);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
+void func_80144AF8(Actor *a, f32 sx, f32 sz);
+void func_80144F0C(Mdl *m);
 void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
@@ -196,7 +252,43 @@ void func_801B4030(NodeJ *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B48DC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4BBC.s")
+/* Once a frame (src/code_80139D70.c calls it): every actor of the list at
+ * 0x8026A148 standing on a type-12 plane has its unk26 eased toward 0x50 by
+ * a factor of 2.5; every deforming mesh (Mdl flag 0x20), in that list and in
+ * the table D_80269F40, is advanced with func_80144F0C; and each registry
+ * node with flag 0x200 and unk68 at rest pushes its own mesh back with
+ * func_80144AF8, once per frame (the Mdl's first word is the frame stamp).
+ *
+ * The 2.5 is a double at 0x8010BBAC, 4 mod 8, straddling what spimdisasm
+ * reads as func_801B48DC's last "double" (see symbol_addrs.txt). */
+void func_801B4BBC(void) {
+    Actor *a;
+    NodeS *o;
+    s32 i;
+
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        if (a->unkE0 != NULL && ((Poly *)a->unkE0)->unk74 == 12) {
+            a->unk26 = a->unk26 - (a->unk26 - 0x50) / 2.5;
+        }
+        if (a->unkC8->unk0C->unk32 & 0x20) {
+            func_80144F0C(a->unkC8->unk0C);
+        }
+    }
+    for (i = 0; i < D_801EC860; i++) {
+        a = D_80269F40[i];
+        if (a->unkC8->unk0C->unk32 & 0x20) {
+            func_80144F0C(a->unkC8->unk0C);
+        }
+    }
+    for (o = D_802904D0.sentinel.prev; o != &D_802904D0.sentinel; o = o->prev) {
+        if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
+            if (D_802004E0 < 12 || o->actor.unkC8->unk0C->unk00 < D_802004E0) {
+                func_80144AF8(&o->actor, -o->unk64, -o->unk5C);
+                o->actor.unkC8->unk0C->unk00 = D_802004E0;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4D90.s")
 
