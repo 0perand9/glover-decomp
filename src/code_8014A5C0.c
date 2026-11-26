@@ -2404,7 +2404,6 @@ void func_8014ED2C(void) {
     }
 }
 
-extern f32 D_8028F938;
 extern f32 D_8028F940;
 extern f32 D_8028FB84[];
 extern f32 D_801ED65C;
@@ -2433,7 +2432,7 @@ void func_8014ED9C(Slot *p) {
         v.x = 1.0f;
         v.z = 0.0f;
         func_801490AC(&v, &v, D_8028F958[1]);
-        p->unk0C = p->unk0C - (v.x * D_8028F938 + v.z * D_8028F940) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
+        p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F940) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
         p->unk0C = p->unk0C + func_801494CC(D_8028FB84[1], D_8028F958[1]) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
@@ -2443,7 +2442,7 @@ void func_8014ED9C(Slot *p) {
         if (p->unk08 == D_8028D8D0) {
             p->unk74 = func_80149724(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
             func_801490AC(&v, &v, 1.5707964f);
-            t = v.x * D_8028F938 + v.z * D_8028F940;
+            t = v.x * D_8028F8E0.unk58.x + v.z * D_8028F940;
             p->unk84 = p->unk86 = (f32)p->unk86 + t * D_801ED664;
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
                 p->unk84 = p->unk86 = D_801ED668;
