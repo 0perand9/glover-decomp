@@ -164,9 +164,7 @@ typedef struct Unk300 {
 extern Unk300 D_802993E8[];
 extern Actor  D_802902D8;
 extern s32    sprintf(void *buf, void *fmt, ...);
-/* Parses one AI instruction out of the level stream into a freshly allocated
- * record and stores its address in *dest. */
-extern void   func_80197360(void *stream, Instr **dest);
+void func_801831FC(void *dst, u8 **pp, s32 n);
 /* Tests one program step against the enemy's current state and returns zero
  * while the step is not yet reached; func_80197794 spins over it to skip
  * already-satisfied steps. */
@@ -205,7 +203,83 @@ void func_80194CC8(Unk300 *o);
  * is the order of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A480.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80197360.s")
+/* NMEInitInstruction -- read one AI instruction from the level stream into a
+ * fresh "Instruct" record and store its address in *dest.  The opcode and the
+ * operand come first (two s16); what follows them depends on the opcode (4 or
+ * 12 bytes at +0x04, and for opcode 3 twelve more at +0x10); every
+ * instruction ends with the same five fields.
+ *
+ * What the ROM decided:
+ *  - The opcode tests are five if/else-if arms of || chains, in this order;
+ *    cc1 pairs the terms off as written (0 with 0x16 as two sltiu and an or,
+ *    1 with 2 as a range, ...).  The third and fourth arms, and the first and
+ *    fifth, come out as the same code; they are separate tests in the ROM, so
+ *    they were separate arms.
+ *  - The five trailing reads are written in every arm.  The ROM has them
+ *    once, directly behind the LAST arm's own read, with the error block
+ *    after them at the very end of the function, and the other arms jump
+ *    into the middle of the last one (0x801974F8, 0x801974FC): that is
+ *    cross-jumping merging identical arm tails.  Written once behind the
+ *    chain, with the error arm returning, the error block is laid out ahead
+ *    of them and the arms are merged differently (135/146 LCS; with a flag
+ *    instead of the return, 137).  A `goto` from the last else to an error
+ *    block at the end of the function is byte-identical to this; the ROM
+ *    cannot tell the two apart.
+ *  - `name` is never written.  The ROM passes sp+0x10 to sprintf for the %s
+ *    with nothing having stored there, and the frame holds 0x100 bytes for
+ *    it below the two halfwords.  It is the original's bug, kept. */
+void func_80197360(void *stream, Instr **dest) {
+    char name[0x100];
+    s16 op;
+    s16 arg;
+
+    func_801831FC(&op, stream, 2);
+    func_801831FC(&arg, stream, 2);
+    *dest = func_8013FCDC(0x48, 1, "Instruct");
+    (*dest)->unk02 = arg;
+    (*dest)->unk00 = op;
+    if (op == 0 || op == 0x16 || op == 1 || op == 2 || op == 9 || op == 0xD) {
+        func_801831FC(&(*dest)->unk04, stream, 0xC);
+        func_801831FC(&(*dest)->unk1C, stream, 4);
+        func_801831FC(&(*dest)->unk30, stream, 4);
+        func_801831FC(&(*dest)->unk3C, stream, 4);
+        func_801831FC(&(*dest)->unk28, stream, 4);
+        func_801831FC(&(*dest)->unk2C, stream, 2);
+    } else if (op == 3) {
+        func_801831FC(&(*dest)->unk04, stream, 0xC);
+        func_801831FC(&(*dest)->unk10, stream, 0xC);
+        func_801831FC(&(*dest)->unk1C, stream, 4);
+        func_801831FC(&(*dest)->unk30, stream, 4);
+        func_801831FC(&(*dest)->unk3C, stream, 4);
+        func_801831FC(&(*dest)->unk28, stream, 4);
+        func_801831FC(&(*dest)->unk2C, stream, 2);
+    } else if (op == 4 || op == 5 || op == 6 || op == 7 || op == 0xC || op == 0xF || op == 0xE ||
+               op == 0x10 || op == 0x12 || op == 0x13 || op == 0x14 || op == 0x15 || op == 0x18) {
+        func_801831FC(&(*dest)->unk04, stream, 4);
+        func_801831FC(&(*dest)->unk1C, stream, 4);
+        func_801831FC(&(*dest)->unk30, stream, 4);
+        func_801831FC(&(*dest)->unk3C, stream, 4);
+        func_801831FC(&(*dest)->unk28, stream, 4);
+        func_801831FC(&(*dest)->unk2C, stream, 2);
+    } else if (op == 8 || op == 0x11) {
+        func_801831FC(&(*dest)->unk04, stream, 4);
+        func_801831FC(&(*dest)->unk1C, stream, 4);
+        func_801831FC(&(*dest)->unk30, stream, 4);
+        func_801831FC(&(*dest)->unk3C, stream, 4);
+        func_801831FC(&(*dest)->unk28, stream, 4);
+        func_801831FC(&(*dest)->unk2C, stream, 2);
+    } else if (op == 0xA || op == 0xB || op == 0x17) {
+        func_801831FC(&(*dest)->unk04, stream, 0xC);
+        func_801831FC(&(*dest)->unk1C, stream, 4);
+        func_801831FC(&(*dest)->unk30, stream, 4);
+        func_801831FC(&(*dest)->unk3C, stream, 4);
+        func_801831FC(&(*dest)->unk28, stream, 4);
+        func_801831FC(&(*dest)->unk2C, stream, 2);
+    } else {
+        func_80139D70(sprintf(D_8025D578, "NMEInitInstruction:error, unrecognised instruction %s\n", name));
+    }
+}
+
 
 /* NMEADDNORMAL -- append one parsed instruction to the slot's "normal" table.
  * &slot->normal[n] is formed as s0 + (n*4 + 0x4C): the ROM scales the s16
