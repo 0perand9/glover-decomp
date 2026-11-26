@@ -72,6 +72,46 @@ typedef struct Fall {
     /* 0x18 */ SfxSlot slot;
 } Fall;
 
+/* One collision triangle of an object's mesh in world space (Obj+0x160
+ * points at an array of them): plane normal and distance, then the three
+ * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
+ * declares the same 0x78 bytes as `Poly` with scalar members. */
+typedef struct Poly {
+    /* 0x00 */ Vec3f n;
+    /* 0x0C */ f32   d;
+    /* 0x10 */ Vec3f v[3];
+    /* 0x34 */ u8    pad34[0x44];
+} Poly; /* 0x78 */
+
+/* The mesh those triangles are built from, reached as Obj+0x148 -> +0xC ->
+ * +0x14 (MeshA/MeshB/MeshC in src/code_80155B90.c): a triangle count, the
+ * model-space vertices and three vertex indices per triangle.
+ *
+ * The index triple is a struct and not `s16 (*)[3]`.  Both give the same
+ * 6-byte stride, but an array-of-arrays row expands the row-base load ahead
+ * of the column shift and an array-of-structs row the shift first, which is
+ * what puts the shift in $v0 in func_8017D558 (147/152 with the array). */
+typedef struct Tri {
+    /* 0x00 */ s16 v[3];
+} Tri; /* 0x6 */
+
+typedef struct MeshC {
+    /* 0x00 */ s16    count;
+    /* 0x02 */ u8     pad02[2];
+    /* 0x04 */ Vec3f *verts;
+    /* 0x08 */ Tri   *tris;
+} MeshC;
+
+typedef struct MeshB {
+    /* 0x00 */ u8     pad00[0x14];
+    /* 0x14 */ MeshC *unk14;
+} MeshB;
+
+typedef struct MeshA {
+    /* 0x00 */ u8     pad00[0xC];
+    /* 0x0C */ MeshB *unk0C;
+} MeshA;
+
 /* --- the game "Obj" (the a0 these per-object update helpers all take).  It
  * is the node of the circular list at D_802904D4 (prev at +0x00, next at
  * +0x04 as in src/code_801B7B40.c's NodeP; other files call offset 0 `next`):
@@ -94,7 +134,8 @@ typedef struct Obj {
     /* 0x054 */ Fall *unk54;
     /* 0x058 */ u8    pad058[0x14];
     /* 0x06C */ s16   id;
-    /* 0x06E */ u8    pad06E[0x12];
+    /* 0x06E */ u16   unk6E;
+    /* 0x070 */ u8    pad070[0x10];
     /* 0x080 */ Vec3f unk80;
     /* 0x08C */ u8    pad08C[0x1A];
     /* 0x0A6 */ s16   unkA6;
@@ -104,9 +145,13 @@ typedef struct Obj {
     /* 0x0D8 */ Vec3f unkD8;
     /* 0x0E4 */ u8    pad0E4[0x10];
     /* 0x0F4 */ f32   unkF4;
-    /* 0x0F8 */ u8    pad0F8[0x44];
+    /* 0x0F8 */ u8    pad0F8[0x24];
+    /* 0x11C */ Quat  unk11C;
+    /* 0x12C */ u8    pad12C[0x10];
     /* 0x13C */ Vec3f unk13C;
-    /* 0x148 */ u8    pad148[0x1C];
+    /* 0x148 */ MeshA *unk148;
+    /* 0x14C */ u8    pad14C[0x14];
+    /* 0x160 */ Poly *unk160;
     /* 0x164 */ SfxSlot unk164;
 } Obj; /* 0x180 */
 
@@ -139,6 +184,10 @@ extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) *
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Vec3f *v, s32 c);
+void func_801484F0(Quat *q, f32 *m);
+void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
+void func_8015BA6C(Poly *arg0);
+void func_8015BE58(Poly *arg0);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80178760(SfxSlot *s);
@@ -342,7 +391,60 @@ void func_8017D0FC(Obj *a0) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D21C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D558.s")
+/* Rebuild the object's collision triangles (Obj+0x160) in world space:
+ * each mesh vertex is scaled by Obj+0x13C, lifted by arg1, turned by the
+ * orientation at +0x11C (func_801484F0 makes the matrix) and, once the
+ * triangle's normal has been taken from its two edges, moved to the object's
+ * position.  func_8015BA6C then finishes the triangle.  Skipped for objects
+ * with flag 0x80 or 4; the frame it was last done is kept at +0x6E.
+ *
+ * The vertex is indexed afresh for each component -- cse merges the three --
+ * rather than through a pointer: `verts[k].x` adds base to the scaled index
+ * (`addu $v0,$v0,$a0`), a pointer temp the other way round (143/152). */
+void func_8017D558(Obj *o, f32 arg1) {
+    Vec3f sp10;
+    Vec3f sp20;
+    f32 m[16];
+    MeshC *mesh;
+    Poly *p;
+    s32 i;
+    s32 j;
+    f32 x;
+    f32 y;
+    f32 z;
+
+    mesh = o->unk148->unk0C->unk14;
+    if (o->unk14 & 0x84) {
+        return;
+    }
+    o->unk6E = D_802004E0;
+    func_801484F0(&o->unk11C, m);
+    for (i = 0; i < mesh->count; i++) {
+        p = &o->unk160[i];
+        for (j = 0; j < 3; j++) {
+            x = o->unk13C.x * mesh->verts[mesh->tris[i].v[j]].x;
+            y = o->unk13C.y * mesh->verts[mesh->tris[i].v[j]].y + arg1;
+            z = o->unk13C.z * mesh->verts[mesh->tris[i].v[j]].z;
+            p->v[j].x = m[0] * x + m[4] * y + m[8] * z;
+            p->v[j].y = m[1] * x + m[5] * y + m[9] * z;
+            p->v[j].z = m[2] * x + m[6] * y + m[10] * z;
+        }
+        sp10.x = p->v[1].x - p->v[0].x;
+        sp10.y = p->v[1].y - p->v[0].y;
+        sp10.z = p->v[1].z - p->v[0].z;
+        sp20.x = p->v[2].x - p->v[0].x;
+        sp20.y = p->v[2].y - p->v[0].y;
+        sp20.z = p->v[2].z - p->v[0].z;
+        func_80147094(&p->n, &sp10, &sp20);
+        func_80149568(&p->n);
+        for (j = 0; j < 3; j++) {
+            p->v[j].x += o->unkB4.x;
+            p->v[j].y += o->unkB4.y;
+            p->v[j].z += o->unkB4.z;
+        }
+        func_8015BA6C(p);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D7B8.s")
 
