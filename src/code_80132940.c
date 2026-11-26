@@ -75,7 +75,6 @@ extern u8 D_801EAA14[];
 extern SaveSlot D_801EAA44[];
 extern u8 D_801EAB08[];
 extern u8 D_801E6790[];
-extern u8 D_801E6850[];
 extern s32 D_801FA9B8[];
 extern s32 D_801FA9D0;
 extern s32 D_801FA9D4;
