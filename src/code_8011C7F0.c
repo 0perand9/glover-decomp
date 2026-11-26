@@ -725,7 +725,6 @@ extern s32  D_8028FAF4;
  * elsewhere, so the prototypes are the call sites' own shapes: two
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
 void func_801C066C(s32 arg0, s32 arg1);
-void func_8010E6AC(void);
 
 void func_8011D88C(s32 arg0);
 void func_8012643C(void);
