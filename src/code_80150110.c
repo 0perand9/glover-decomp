@@ -258,7 +258,6 @@ typedef struct {
 
 extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];
-extern u8 D_801068CC[];
 extern u8 D_801068D4[];
 extern u8 D_801068DC[];
 extern u8 D_801068EC[];
