@@ -44,7 +44,6 @@
 
 void func_8013CEEC(void);
 void func_8013A874(void);
-void func_8013A284(void);
 
 typedef struct NodeI {
     /* 0x00 */ struct NodeI *prev;
