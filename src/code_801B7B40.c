@@ -135,6 +135,19 @@ typedef struct ListP {
 
 extern ListP D_802AA918;
 
+/* One entry of a cue table; D_802AA9D8 is the table in use, one of three by
+ * language (D_801E7586, a real s16 -- src/code_8011C7F0.c). */
+typedef struct Cue {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+} Cue;
+
+extern s16 D_801E7586;
+extern Cue D_801EB538[];
+extern Cue D_801EBB30[];
+extern Cue D_801EC130[];
+extern Cue *D_802AA9D8;
+
 /* A fourth sentinel of the same node type, this one not adjacent to a count
  * that any function here touches. */
 extern NodeP D_802903C0;
@@ -230,7 +243,23 @@ void func_801B922C(NodeN *n);
 void func_801BA7B8(NodeQ *n);
 void func_801BA84C(NodeQ *n);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B7B40.s")
+/* Empties the registry and picks the cue table for the current language.
+ * Chained, with `next` inner, as func_801B87C4 below. */
+void func_801B7B40(void) {
+    D_802AA918.sentinel.prev = D_802AA918.sentinel.next = &D_802AA918.sentinel;
+    D_802AA918.count = 0;
+    switch (D_801E7586) {
+    case 0:
+        D_802AA9D8 = D_801EB538;
+        break;
+    case 1:
+        D_802AA9D8 = D_801EBB30;
+        break;
+    case 2:
+        D_802AA9D8 = D_801EC130;
+        break;
+    }
+}
 
 /* The local `h`, read at four sites, is required, AND so is having the count be
  * a member of the same object as the sentinel. Both were established by
