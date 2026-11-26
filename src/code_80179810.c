@@ -110,6 +110,12 @@ typedef struct Path {
     /* 0x58 */ f32   unk58;
 } Path; /* 0x5C */
 
+/* What hangs off Obj+0x28; this file only sees the sound slot in it. */
+typedef struct Hum {
+    /* 0x00 */ u8      pad00[0x28];
+    /* 0x28 */ SfxSlot slot;
+} Hum; /* 0x44 */
+
 /* One collision triangle of an object's mesh in world space (Obj+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
@@ -175,21 +181,64 @@ typedef struct Obj {
     /* 0x018 */ u8    pad018[4];
     /* 0x01C */ f32   unk1C;
     /* 0x020 */ struct Obj *unk20;
-    /* 0x024 */ u8    pad024[8];
+    /* 0x024 */ void *unk24;
+    /* 0x028 */ Hum  *unk28;
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ Drv  *drv;
-    /* 0x034 */ u8    pad034[4];
+    /* 0x034 */ void *unk34;
     /* 0x038 */ Path *unk38;
     /* 0x03C */ Fall *unk3C;
-    /* 0x040 */ u8    pad040[0x14];
+    /* 0x040 */ void *unk40;
+    /* 0x044 */ void *unk44;
+    /* 0x048 */ void *unk48;
+    /* 0x04C */ void *unk4C;
+    /* 0x050 */ void *unk50;
     /* 0x054 */ Fall *unk54;
-    /* 0x058 */ u8    pad058[0x14];
+    /* 0x058 */ void *unk58;
+    /* 0x05C */ u8    pad05C[0x10];
     /* 0x06C */ s16   id;
     /* 0x06E */ u16   unk6E;
     /* 0x070 */ u8    pad070[0x10];
     /* 0x080 */ Actor act;
     /* 0x164 */ SfxSlot unk164;
 } Obj; /* 0x180 */
+
+/* What an actor is standing on, as far as this file reads it: four object
+ * pointers at +0x178 of the 0x18C-byte "ActCol" block (include/structs.h has
+ * the tag).  func_80179F5C clears whichever of them name a dying object. */
+typedef struct ActCol {
+    /* 0x000 */ u8   pad000[0x178];
+    /* 0x178 */ Obj *unk178[4];
+    /* 0x188 */ u8   pad188[4];
+} Col; /* 0x18C */
+
+/* The 120 records at 0x802A2000, 0x120 bytes each, that open with an actor
+ * and carry an in-use byte behind it (src/code_801425D0.c walks the same
+ * array). */
+typedef struct Rec120 {
+    /* 0x000 */ Actor act;
+    /* 0x0E4 */ u8    unkE4;
+    /* 0x0E5 */ u8    padE5[0x3B];
+} Rec120; /* 0x120 */
+
+/* A node of the registry at 0x8029F170 that src/code_801A6820.c owns (its
+ * NodeI, 0x90 bytes, count behind the sentinel): something that hangs off an
+ * object by an offset, with the object at +0x0C. */
+typedef struct NodeI {
+    /* 0x00 */ struct NodeI *prev;
+    /* 0x04 */ struct NodeI *next;
+    /* 0x08 */ u8     pad08[4];
+    /* 0x0C */ Obj   *unk0C;
+    /* 0x10 */ Vec3f *unk10;
+    /* 0x14 */ Vec3f  unk14;
+    /* 0x20 */ Vec3f  unk20;
+    /* 0x2C */ u8     pad2C[0x64];
+} NodeI; /* 0x90 */
+
+typedef struct ListI {
+    /* 0x00 */ NodeI sentinel;
+    /* 0x90 */ s32   count;
+} ListI;
 
 /* The registry's count sits BEFORE its sentinel, which is one of the
  * placements notes/MAIN1F_CARVE.md lists for this idiom.  It has to be a
@@ -209,11 +258,17 @@ extern ObjList D_802904D0;
  * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
  * member this file touches is named: the object the player is riding. */
 typedef struct Unk5AC {
-    /* 0x000 */ u8   unk000[0x508];
-    /* 0x508 */ Obj *unk508;
-    /* 0x50C */ u8   unk50C[0xA0];
+    /* 0x000 */ u8     unk000[0x508];
+    /* 0x508 */ Obj   *unk508;
+    /* 0x50C */ u8     unk50C[0x4C];
+    /* 0x558 */ NodeI *unk558;
+    /* 0x55C */ u8     unk55C[0x50];
 } Unk5AC; /* 0x5AC */
 extern Unk5AC D_8028FBD8;
+
+extern ListI D_8029F170;
+extern Actor D_8026A148;      /* sentinel of the list of all actors */
+extern Rec120 D_802A2000[120];
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
 extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
@@ -226,6 +281,9 @@ void func_8015739C(s16 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8017D558(Obj *o, f32 arg1);
+void func_801A6AEC(NodeI *n);
+void func_801627AC(Actor *a);
+void func_80179F5C(Obj *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80178760(SfxSlot *s);
@@ -253,8 +311,13 @@ void func_80179ECC(Obj *n) {
 }
 
 /* The test reuses the loaded `n->prev` as the value stored one instruction
- * later, which is why the guard is on prev rather than on next. */
-void func_80179F1C(Obj *n) {
+ * later, which is why the guard is on prev rather than on next.
+ *
+ * __inline, not static: func_80179F5C carries an open-coded copy, with the
+ * count there as two symbolic macros where this body has `la` and two
+ * `0($v1)` -- the difference notes/code_801779C0/README.md section 2
+ * describes for func_801779C0. */
+__inline void func_80179F1C(Obj *n) {
     if (n->prev != NULL) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
@@ -263,7 +326,130 @@ void func_80179F1C(Obj *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179F5C.s")
+/* Destroy an object: stop its four sounds, detach or delete what hangs off
+ * it in the registry at 0x8029F170 (the one node D_8028FBD8.unk558 names is
+ * kept, moved to where it is in the world), clear every actor's
+ * standing-on pointers that name it, destroy its actor, and with arg1 set
+ * destroy the objects attached to it first.  Then unlink it and free its
+ * blocks and itself.
+ *
+ * - `o` has its address taken for the last free, so it lives in its home
+ *   slot and is reloaded after every call.
+ * - The children walk restarts from the head, with the counter back at 0,
+ *   after each recursive call (the list has changed under it); the counter
+ *   is zeroed where it is declared, at the very top of the ROM's body.
+ * - In the loop over the 120 records the two guards index the array and the
+ *   four tests go through `a`, the previous loop's variable: the ROM has the
+ *   guards as symbol-plus-index and the tests as 0xD8 off a walking pointer.
+ *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
+ * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
+void func_80179F5C(Obj *o, s32 arg1) {
+    NodeI *p;
+    NodeI *next;
+    Actor *a;
+    Obj *q;
+    s32 i;
+    s32 n = 0;
+
+    if (o->unk164.handle != 0) {
+        func_80178704(&o->unk164);
+    }
+    if (o->unk2C != NULL && o->unk2C->slot.handle != 0) {
+        func_80178704(&o->unk2C->slot);
+    }
+    if (o->unk28 != NULL && o->unk28->slot.handle != 0) {
+        func_80178704(&o->unk28->slot);
+    }
+    if (o->unk3C != NULL && o->unk3C->slot.handle != 0) {
+        func_80178704(&o->unk3C->slot);
+    }
+    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+        next = p->prev;
+        if (p->unk0C == o) {
+            if (p == D_8028FBD8.unk558) {
+                func_801499A0(&p->unk14, &p->unk14, &p->unk0C->act.unk9C);
+                p->unk14.x += p->unk0C->act.unk34.x;
+                p->unk14.y += p->unk0C->act.unk34.y;
+                p->unk14.z += p->unk0C->act.unk34.z;
+                p->unk20 = *p->unk10;
+                p->unk0C = NULL;
+                p->unk10 = NULL;
+            } else {
+                func_801A6AEC(p);
+            }
+        }
+    }
+    for (a = D_8026A148.unk00; a != &D_8026A148; a = a->unk00) {
+        if (a->unkD8 != NULL) {
+            if (a->unkD8->unk178[0] == o) {
+                a->unkD8->unk178[0] = NULL;
+            }
+            if (a->unkD8->unk178[1] == o) {
+                a->unkD8->unk178[1] = NULL;
+            }
+            if (a->unkD8->unk178[2] == o) {
+                a->unkD8->unk178[2] = NULL;
+            }
+            if (a->unkD8->unk178[3] == o) {
+                a->unkD8->unk178[3] = NULL;
+            }
+        }
+    }
+    for (i = 0; i < 120; i++) {
+        if (D_802A2000[i].unkE4 != 0 && D_802A2000[i].act.unkD8 != NULL) {
+            a = &D_802A2000[i].act;
+            if (a->unkD8->unk178[0] == o) {
+                a->unkD8->unk178[0] = NULL;
+            }
+            if (a->unkD8->unk178[1] == o) {
+                a->unkD8->unk178[1] = NULL;
+            }
+            if (a->unkD8->unk178[2] == o) {
+                a->unkD8->unk178[2] = NULL;
+            }
+            if (a->unkD8->unk178[3] == o) {
+                a->unkD8->unk178[3] = NULL;
+            }
+        }
+    }
+    func_801627AC(&o->act);
+    if (arg1 != 0) {
+        q = D_802904D0.sentinel.prev;
+        while (n < D_802904D0.count) {
+            n++;
+            if (q->unk20 == o) {
+                func_80179F5C(q, 1);
+                q = D_802904D0.sentinel.prev;
+                n = 0;
+            } else {
+                q = q->prev;
+            }
+        }
+    }
+    func_80179F1C(o);
+    if (o->unk38 != NULL) {
+        for (i = 0; i < 20; i++) {
+            func_80141720(&o->unk38->stops[i]);
+        }
+        func_80141720(&o->unk38);
+    }
+    func_80141720(&o->drv);
+    func_80141720(&o->unk48);
+    func_80141720(&o->unk4C);
+    func_80141720(&o->unk50);
+    func_80141720(&o->unk54);
+    func_80141720(&o->unk2C);
+    func_80141720(&o->unk3C);
+    func_80141720(&o->unk28);
+    func_80141720(&o->unk34);
+    func_80141720(&o->unk44);
+    func_80141720(&o->unk44);
+    func_80141720(&o->unk40);
+    func_80141720(&o->act.unkE0);
+    func_80141720(&o->unk24);
+    func_80141720(&o->unk58);
+    func_80141720(&o);
+}
 
 /* Advance the per-axis driver (Obj+0x30) one tick -- it moves the actor's
  * scale (act.unkBC) between its two corners -- and, when a channel lands on
