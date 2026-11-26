@@ -126,6 +126,19 @@ typedef struct Gear {
     /* 0x28 */ Vec3f unk28;
 } Gear;
 
+/* What hangs off Obj+0x54: a scale the object eases towards, an armed flag,
+ * a flag the rest of the game reads at +0x02 (func_8017A514 here,
+ * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
+typedef struct Port {
+    /* 0x00 */ u8    pad00[2];
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ Vec3f unk04;
+    /* 0x10 */ u8    pad10[4];
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ u8    pad16[2];
+    /* 0x18 */ f32   unk18;
+} Port;
+
 /* One collision triangle of an object's mesh in world space (Obj+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
@@ -203,7 +216,7 @@ typedef struct Obj {
     /* 0x048 */ void *unk48;
     /* 0x04C */ void *unk4C;
     /* 0x050 */ void *unk50;
-    /* 0x054 */ Fall *unk54;
+    /* 0x054 */ Port *unk54;
     /* 0x058 */ void *unk58;
     /* 0x05C */ u8    pad05C[0x10];
     /* 0x06C */ s16   id;
@@ -278,6 +291,7 @@ typedef struct Unk5AC {
 } Unk5AC; /* 0x5AC */
 extern Unk5AC D_8028FBD8;
 
+extern Actor D_8028F8E0;
 extern Actor D_802902D8;
 extern Actor D_8029F978;
 extern Vec3f D_801ED3C4;      /* the zero vector */
@@ -299,6 +313,7 @@ f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 func_80147460(f32 y, f32 x);
 Obj *func_8017DBD8(Obj *n, s32 id);
+void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_801A6AEC(NodeI *n);
 void func_801627AC(Actor *a);
 void func_80179F5C(Obj *o, s32 arg1);
@@ -993,6 +1008,44 @@ Obj *func_8017DBD8(Obj *n, s32 id) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017DC10.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017E324.s")
+/* An object with a Port (Obj+0x54): ease its scale an eighth of the way to
+ * the port's target each frame, and while it is armed watch for the second
+ * actor (D_8029F978) coming within the object's radius at or below its
+ * height.  When it does: six puffs flung outwards a radian apart
+ * (func_801BB5C4), the port is disarmed and its target scale zeroed, the
+ * object becomes D_8028FBD8.unk508, the camera actor's position is saved and
+ * sound 0x118 plays.
+ *
+ * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
+ * 8.0f of the divide and of sp10.x is one pool entry, loaded once into
+ * $f20. */
+void func_8017E324(Obj *o) {
+    Vec3f sp10;
+    Port *t = o->unk54;
+    u8 i;
+
+    if (t == NULL) {
+        return;
+    }
+    o->act.unkBC.x = o->act.unkBC.y = o->act.unkBC.z = o->act.unkBC.x - (o->act.unkBC.x - t->unk18) / 8.0f;
+    if (t->unk14 == 0) {
+        return;
+    }
+    if (func_80148DB0(&D_8029F978.unk34, &o->act.unk34) < o->act.unk30 && D_8029F978.unk34.y <= o->act.unk34.y && o->act.unk34.y < D_8029F978.unk40.y) {
+        sp10.x = 8.0f;
+        sp10.y = 0.0f;
+        sp10.z = 0.0f;
+        func_801490AC(&sp10, &sp10, o->unk2C->unk38.y);
+        for (i = 0; i < 6; i++) {
+            func_801490AC(&sp10, &sp10, 1.0f);
+            func_801BB5C4(&o->act.unk34, &sp10, 2.0f);
+        }
+        t->unk14 = 0;
+        t->unk18 = 0.0f;
+        D_8028FBD8.unk508 = o;
+        t->unk04 = D_8028F8E0.unk34;
+        func_80178134(0x118, &D_8029F978.unk34, 0x64, 0x80);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017E49C.s")
