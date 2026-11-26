@@ -140,5 +140,6 @@ void func_8014F38C(void);
 void func_8014F400(void);
 void func_8014F510(s32 arg0);
 void func_8014FCF8(void * *out, s32 key, s32 verbose);
+void func_8014FE88(void);
 
 #endif /* FUNCTIONS_H */

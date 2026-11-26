@@ -551,7 +551,6 @@ extern f32 func_801C4030(f32 arg0);
 
 
 
-void func_8014FE88(void);
 s32 func_80150110(s32 arg0, s32 arg1);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
@@ -571,7 +570,6 @@ void func_80155AE4(s32 arg0);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8014FE88(void);
 
 
 void func_8014F400(void) {
