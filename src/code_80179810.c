@@ -116,6 +116,16 @@ typedef struct Hum {
     /* 0x28 */ SfxSlot slot;
 } Hum; /* 0x44 */
 
+/* What hangs off Obj+0x34: this object's movement along an axis, scaled,
+ * is written to every object with the id at +0x24. */
+typedef struct Gear {
+    /* 0x00 */ u8    pad00[0x20];
+    /* 0x20 */ f32   unk20;
+    /* 0x24 */ s16   unk24;
+    /* 0x26 */ u8    pad26[2];
+    /* 0x28 */ Vec3f unk28;
+} Gear;
+
 /* One collision triangle of an object's mesh in world space (Obj+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
@@ -185,7 +195,7 @@ typedef struct Obj {
     /* 0x028 */ Hum  *unk28;
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ Drv  *drv;
-    /* 0x034 */ void *unk34;
+    /* 0x034 */ Gear *unk34;
     /* 0x038 */ Path *unk38;
     /* 0x03C */ Fall *unk3C;
     /* 0x040 */ void *unk40;
@@ -198,7 +208,9 @@ typedef struct Obj {
     /* 0x05C */ u8    pad05C[0x10];
     /* 0x06C */ s16   id;
     /* 0x06E */ u16   unk6E;
-    /* 0x070 */ u8    pad070[0x10];
+    /* 0x070 */ u8    pad070[8];
+    /* 0x078 */ u16   unk78;
+    /* 0x07A */ u8    pad07A[6];
     /* 0x080 */ Actor act;
     /* 0x164 */ SfxSlot unk164;
 } Obj; /* 0x180 */
@@ -266,6 +278,9 @@ typedef struct Unk5AC {
 } Unk5AC; /* 0x5AC */
 extern Unk5AC D_8028FBD8;
 
+extern Actor D_802902D8;
+extern Actor D_8029F978;
+extern Vec3f D_801ED3C4;      /* the zero vector */
 extern ListI D_8029F170;
 extern Actor D_8026A148;      /* sentinel of the list of all actors */
 extern Rec120 D_802A2000[120];
@@ -281,6 +296,10 @@ void func_8015739C(s16 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8017D558(Obj *o, f32 arg1);
+f32 sinf(f32 x);
+f32 cosf(f32 x);
+f32 func_80147460(f32 y, f32 x);
+Obj *func_8017DBD8(Obj *n, s32 id);
 void func_801A6AEC(NodeI *n);
 void func_801627AC(Actor *a);
 void func_80179F5C(Obj *o, s32 arg1);
@@ -567,7 +586,147 @@ void func_8017A514(Obj *o) {
     func_80178760(&o->unk3C->slot);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017A6B8.s")
+/* Move an object along its path (Obj+0x38), or just damp its velocity and
+ * measure its speed if it has none.  The countdown at +0x50 is what waits at
+ * a stop: negative ranges hold the object while the player (-9..-4) or the
+ * second actor (-15..-10) stands on it, a positive one counts down to the
+ * next stop, and at zero the object makes for the stop in *arg1 -- snapping
+ * to it once within one frame's travel, otherwise accelerating towards it
+ * (or, flag 0x2000, along its own heading) and braking when the stopping
+ * distance says so.  Speed is capped at Obj+0x1C.  Last, an object with a
+ * Gear at +0x34 writes its movement along the gear's axis to every object
+ * that carries the gear's id.
+ *
+ * WHY THIS SPELLING:
+ * - The three countdowns are tested on the decremented value itself (`sh`,
+ *   then sll/sra or sll of the same register): `if (--x == K)`.  A separate
+ *   `x--; if (x == K)` reloads the member (446/469 with the item below).
+ * - `act.unk74 = 0.0f;` is a statement of its own ahead of the chain that
+ *   copies it into the velocity: the ROM stores `$zero` and loads the float
+ *   back.  As the innermost link of the chain the zero is one register.
+ * - `speed * sinf(angle)`: the path pointer is loaded before the call and
+ *   its member after.  This cc1 treats sinf/cosf as built-ins, so
+ *   preexpand_calls leaves them where they stand and the left operand is
+ *   still an unloaded MEM when the call is emitted.
+ * - The speed clamp is func_8017D0FC's, statement for statement. */
+void func_8017A6B8(Obj *o, Vec3f *arg1) {
+    Vec3f sp10;
+    Vec3f sp20;
+    Obj *q;
+    s32 moving;
+    f32 dsq;
+    f32 stop;
+
+    o->act.unk58.x *= o->act.unk70;
+    o->act.unk58.y *= o->act.unk70;
+    o->act.unk58.z *= o->act.unk70;
+    moving = 1;
+    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+        if (o->unk38->unk50 >= -9 && o->unk38->unk50 <= -4) {
+            if (D_8029F978.unkD8->unk178[0] == o) {
+                o->unk38->unk50 = -4;
+            } else {
+                if (--o->unk38->unk50 == -10) {
+                    o->unk38->unk50 = 1;
+                }
+            }
+        }
+        if (o->unk38->unk50 >= -15 && o->unk38->unk50 <= -10) {
+            if (D_802902D8.unkD8->unk178[0] == o) {
+                o->unk38->unk50 = -10;
+            } else {
+                if (--o->unk38->unk50 == -16) {
+                    o->unk38->unk50 = 1;
+                }
+            }
+        }
+        if (o->unk38->unk50 > 0) {
+            if (--o->unk38->unk50 == 0) {
+                o->unk38->unk56 = (o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55;
+            }
+        } else if (o->unk38->unk50 == 0 && (!(o->unk14 & 0x1000) || o->unk2C->unk38.y == o->unk2C->unk5C.y || (o->unk14 & 0x2000))) {
+            if (o->unk20 != NULL) {
+                sp10.x = o->act.unk34.x - o->unk20->act.unk34.x;
+                sp10.y = o->act.unk34.y - o->unk20->act.unk34.y;
+                sp10.z = o->act.unk34.z - o->unk20->act.unk34.z;
+            } else {
+                sp10 = o->act.unk34;
+            }
+            sp20.x = arg1->x - sp10.x;
+            sp20.y = arg1->y - sp10.y;
+            sp20.z = arg1->z - sp10.z;
+            dsq = sp20.x * sp20.x + sp20.y * sp20.y + sp20.z * sp20.z;
+            if (dsq <= o->act.unk74 * o->act.unk74) {
+                if (!(o->unk14 & 0x2000)) {
+                    moving = 0;
+                    if (o->unk20 != NULL) {
+                        o->act.unk34.x = arg1->x + o->unk20->act.unk34.x;
+                        o->act.unk34.y = arg1->y + o->unk20->act.unk34.y;
+                        o->act.unk34.z = arg1->z + o->unk20->act.unk34.z;
+                    } else {
+                        o->act.unk34 = *arg1;
+                    }
+                    o->act.unk58 = D_801ED3C4;
+                    o->act.unk74 = 0.0f;
+                }
+                o->unk38->unk50 = o->unk38->stops[o->unk38->unk56]->unk0C;
+                o->unk38->unk57 = o->unk38->unk56;
+                if (o->unk38->stops[o->unk38->unk57]->unk16 != 0) {
+                    func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk12, o->unk38->stops[o->unk38->unk57]->unk14);
+                }
+                if (o->unk14 & 0x1000) {
+                    o->unk2C->unk5C.y = func_801496C8(func_80147460(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.z));
+                }
+                if (o->unk14 & 0x20) {
+                    if (o->unk38->unk57 == 0 || o->unk38->unk57 == o->unk38->unk55 - 1) {
+                        o->unk38->unk54 = -o->unk38->unk54;
+                    }
+                }
+                if ((o->unk78 & 2) || (o->unk38->unk57 == 0 && (o->unk78 & 1))) {
+                    o->unk78 |= 0x800;
+                }
+            }
+            if (moving) {
+                if (o->unk78 & 0x800) {
+                    o->act.unk74 = 0.0f;
+                    o->act.unk58.x = o->act.unk58.y = o->act.unk58.z = o->act.unk74;
+                } else {
+                    if (o->unk14 & 0x2000) {
+                        o->act.unk58.x -= o->unk38->unk58 * sinf(o->unk2C->unk38.y);
+                        o->act.unk58.y += o->unk38->unk58 * sinf(o->unk2C->unk38.x);
+                        o->act.unk58.z -= o->unk38->unk58 * cosf(o->unk2C->unk38.y);
+                    } else {
+                        stop = (o->unk38->unk58 + o->act.unk74) * o->act.unk74 / (o->unk38->unk58 + o->unk38->unk58);
+                        func_80149568(&sp20);
+                        if (dsq < stop * stop) {
+                            if (o->unk38->unk58 < o->act.unk74) {
+                                func_80148D0C(&o->act.unk58, &sp20, -o->unk38->unk58);
+                            }
+                        } else {
+                            func_80148D0C(&o->act.unk58, &sp20, o->unk38->unk58);
+                        }
+                    }
+                    o->act.unk74 = sqrtf(o->act.unk58.x * o->act.unk58.x + o->act.unk58.y * o->act.unk58.y + o->act.unk58.z * o->act.unk58.z);
+                    if (o->unk1C < o->act.unk74) {
+                        o->act.unk58.x = o->act.unk58.x * (o->unk1C / o->act.unk74);
+                        o->act.unk58.y = o->act.unk58.y * (o->unk1C / o->act.unk74);
+                        o->act.unk58.z = o->act.unk58.z * (o->unk1C / o->act.unk74);
+                        o->act.unk74 = o->unk1C;
+                    }
+                }
+            }
+        } else if (o->unk38->unk50 == -100) {
+            o->unk38->unk50--;
+        }
+    } else {
+        o->act.unk74 = sqrtf(o->act.unk58.x * o->act.unk58.x + o->act.unk58.y * o->act.unk58.y + o->act.unk58.z * o->act.unk58.z);
+    }
+    if (o->unk34 != NULL && o->unk34->unk20 != 0.0f) {
+        for (q = func_8017DBD8(&D_802904D0.sentinel, o->unk34->unk24); q != NULL; q = func_8017DBD8(q, o->unk34->unk24)) {
+            q->unk2C->unk00 = (o->act.unk58.x * o->unk34->unk28.x + o->act.unk58.y * o->unk34->unk28.y + o->act.unk58.z * o->unk34->unk28.z) * o->unk34->unk20;
+        }
+    }
+}
 
 /* Carry an object along with the object it is attached to (Obj+0x20, a
  * chain): add each ancestor's movement this frame to its position, remember
