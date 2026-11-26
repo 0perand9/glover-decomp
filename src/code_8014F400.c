@@ -572,7 +572,6 @@ void func_80155AE4(s32 arg0);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8014F400(void);
 void func_8014F510(s32 arg0);
 void func_8014FCF8(void **out, s32 key, s32 verbose);
 void func_8014FE88(void);

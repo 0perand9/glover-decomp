@@ -136,4 +136,7 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
 void func_8014ED2C(void);
 void func_8014F38C(void);
 
+/* src/code_8014F400.c */
+void func_8014F400(void);
+
 #endif /* FUNCTIONS_H */
