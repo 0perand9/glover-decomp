@@ -388,7 +388,6 @@ extern void func_8014BE1C(void *);
 extern void func_801A7AC4(u8);
 extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
-extern void func_801BB0A4(void);
 extern void func_80133BD0(Actor *a);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_80149834(f32 *m);
