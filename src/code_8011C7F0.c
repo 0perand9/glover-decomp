@@ -735,7 +735,6 @@ extern LevelBest D_801E6790[];
  * than a wrapper invented around one byte. The single-reference uses
  * elsewhere in this file and in src/code_80139D70.c are byte-identical either
  * way. */
-extern u8  D_801E7584[];
 extern f32 D_801F94CC;
 
 /* Two adjacent word pairs. The AGGREGATE reference is proved and the shape is
@@ -965,7 +964,7 @@ void func_8011DF60(void) {
     D_801E7530[0].unk00 = 1;
     if (D_801E747C == 0) {
         func_80145680(0);
-        D_801E7584[0] = 0;
+        D_801E7530[0].unk54 = 0;
         D_80201004 = 0;
         D_802004E0 = 0;
         D_801E7598 = 0;
@@ -1305,7 +1304,7 @@ void func_8011F9F4(void) {
     D_801EAA44[D_801EAB24].unk13 = 0;
     D_801E7530[0].unk04 = 0;
     D_801E7530[0].unk03 = 0;
-    D_801E7584[0] = 0;
+    D_801E7530[0].unk54 = 0;
     D_8028FBF8 = 0;
     func_8013FBC0(D_80290188, 100);
     D_801EAA44[D_801EAB24].unk10 = D_80290188[2] =
@@ -1351,7 +1350,7 @@ void func_8011FB8C(void) {
     D_801E7530[0].unk04 = 0;
     D_801E7530[0].unk03 = 0;
     D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
-    D_801E7584[0] = 0;
+    D_801E7530[0].unk54 = 0;
     D_801EFD00 = -1;
     D_8028FBF8 = 0;
     func_8013FBC0(D_80290188, 100);
@@ -1905,14 +1904,14 @@ s32 func_8012801C(void) {
 
     ret = 0;
     if (D_801F94CC < D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score) {
-        if (D_801E7584[0] & 2) {
+        if (D_801E7530[0].unk54 & 2) {
             D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score = D_801F94CC;
             D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[0] = D_801FA9A8[0];
             D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[1] = D_801FA9A8[1];
             D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[2] = D_801FA9A8[2];
         }
     }
-    if (D_801E7584[0] & 2) {
+    if (D_801E7530[0].unk54 & 2) {
         D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E6910[D_801E7530[0].unk02].unk2C;
         if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
             D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E6910[D_801E7530[0].unk02].unk2C;
@@ -2066,10 +2065,10 @@ s32 func_80128D34(void) {
  * a ternary is not needed. `|= 2` and `|= 3` are indistinguishable here,
  * since combine folds (x|1)|2 to ori x,3. */
 void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
-    if ((D_801E7584[0] & 1) == 0 || arg0 == 15) {
-        D_801E7584[0] |= 1;
+    if ((D_801E7530[0].unk54 & 1) == 0 || arg0 == 15) {
+        D_801E7530[0].unk54 |= 1;
         if (arg2 != 0) {
-            D_801E7584[0] |= 2;
+            D_801E7530[0].unk54 |= 2;
         }
         D_801E7530[0].unk11 = arg0;
         if (D_801E753E == 0) {

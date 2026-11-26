@@ -90,7 +90,6 @@ extern u8  D_801EC7AE;
 extern u8  D_801EC7AD;
 extern s32 D_80297BEC;
 extern u8  D_801FA9A8;
-extern u8  D_801E7584;
 extern u8  D_801EC7D3;
 extern s32  func_80133E60(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -1097,7 +1096,7 @@ void func_8013D990(s32 arg0) {
                     D_80201004++;
                     break;
                 case 5:
-                    if (!(D_801E7584 & 1) && D_801E7530[0].unk01 != 0x2F) {
+                    if (!(D_801E7530[0].unk54 & 1) && D_801E7530[0].unk01 != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
                             (D_8026A148->unkDC != NULL && D_8026A148->unkDC->unk4 != 0)) {
                             func_80128DF8(0xE, 1, 1);

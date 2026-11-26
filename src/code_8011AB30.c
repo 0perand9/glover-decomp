@@ -307,7 +307,6 @@ extern f32    D_801E677C;
 extern f32    D_801E6780;
 extern Obj    D_802904D4;
 extern s32    D_801F7D7C;
-extern u8     D_801E7584;
 extern s32    D_801E6764;
 extern s32    D_801E6768;
 extern s32    D_801E676C;
@@ -710,7 +709,7 @@ void func_8011BDE0(void) {
     s32 kind;
     s32 pushKind;
 
-    if (D_802902D8.unkD4->unk09 == 3 && (D_801E7584 & 1) == 0) {
+    if (D_802902D8.unkD4->unk09 == 3 && (D_801E7530[0].unk54 & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
             func_80128DF8(5, 0, 0);

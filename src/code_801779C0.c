@@ -856,7 +856,7 @@ void func_80178E04(void) {
     }
 }
 
-extern u8  D_801E7584;
+extern Unk801E7530 D_801E7530[];
 
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
@@ -879,7 +879,7 @@ void func_80178E98(void) {
     f32 f;
     s32 v;
 
-    if (D_801EC7D2 != 0 || (D_801E7584 & 1)) {
+    if (D_801EC7D2 != 0 || (D_801E7530[0].unk54 & 1)) {
         for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
                 func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
@@ -1040,13 +1040,13 @@ void func_80179524(void) {
         return;
     }
     for (; e->unk00 >= 0; e++) {
-        if (e->unk04 != -1 || (D_801E7584 & 1)) {
-            if ((D_801E7584 & 1) || func_80179480(e->unk04, e->unk06)) {
+        if (e->unk04 != -1 || (D_801E7530[0].unk54 & 1)) {
+            if ((D_801E7530[0].unk54 & 1) || func_80179480(e->unk04, e->unk06)) {
                 func_801C0B70(e->handle, 0);
             }
         }
     }
-    if (D_801E7584 & 1) {
+    if (D_801E7530[0].unk54 & 1) {
         return;
     }
     for (e = D_801EF490; e->unk00 >= 0; e++) {
