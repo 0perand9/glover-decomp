@@ -476,7 +476,6 @@ extern Bank D_8028F828[];
 extern void memcpy(void *dst, void *src, s32 len);
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
-extern s32 *D_8028FBB4;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
 extern s32 *D_8029FA5C;
