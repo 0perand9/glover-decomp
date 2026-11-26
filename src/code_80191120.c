@@ -555,8 +555,14 @@ void func_80193988(Unk300 *o) {
  * aggregate, which is why the three swc1 survive while the same values stay
  * in $f12/$f14 for func_80147460.  0x7C and 0x88 are elements 1 and 4 of the
  * f32 unk078[9] block (same RTL as named scalar fields at those offsets).
- * The return is an f64 compare against 0.1, hence cvt.d.s + c.lt.d. */
-s32 func_80193B14(Unk300 *o, Vec3f *pos) {
+ * The compare is in double against 0.1, hence cvt.d.s + c.lt.d.
+ *
+ * `__inline` without `static`, because the ROM has this function twice: here
+ * and open-coded at the end of func_80193FC8.  The open-coded copy is also
+ * what decides the two return statements: with `return f() < 0.1;` this copy
+ * is the same 70 words and func_80193FC8's ends "bc1t / li 1 / move 0" where
+ * the ROM has "bc1f / move 0 / li 1" (110/113). */
+__inline s32 func_80193B14(Unk300 *o, Vec3f *pos) {
     Vec3f d;
     Unk300 *p = o;
 
@@ -573,7 +579,10 @@ s32 func_80193B14(Unk300 *o, Vec3f *pos) {
     } else if (o->unk25C == 0) {
         p->unk078[4] = func_80147000(0x274) / 100.0f;
     }
-    return func_8014944C(p->unk078[4], p->unk078[1]) < 0.1;
+    if (func_8014944C(p->unk078[4], p->unk078[1]) < 0.1) {
+        return 1;
+    }
+    return 0;
 }
 
 /* `r` has to be a named local rather than "(f32)o->unkE4.unk1C.i" written inside the
@@ -608,7 +617,29 @@ void func_80193C2C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193D60.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193FC8.s")
+/* NME_FACEPLAYER: func_80193B14 with the position of the player (flag
+ * 0x40), of the ball (0x80), or of whichever of the two is nearer (0x100).
+ * With none of the three it reports the error and goes on to turn towards
+ * `target` all the same, unassigned: the ROM's error path at 0x80194064
+ * falls into the turn with nothing having written $s1. */
+s32 func_80193FC8(Unk300 *o, s32 flags) {
+    Vec3f *target;
+
+    if (flags & 0x40) {
+        target = &D_802902D8.unk34;
+    } else if (flags & 0x80) {
+        target = &D_8029F978.unk34;
+    } else if (flags & 0x100) {
+        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
+            target = &D_802902D8.unk34;
+        } else {
+            target = &D_8029F978.unk34;
+        }
+    } else {
+        func_80139D70(sprintf(D_8025D578, "NME_FACEPLAYER:error no player specified\n"));
+    }
+    return func_80193B14(o, target);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019418C.s")
 
