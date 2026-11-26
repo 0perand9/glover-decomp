@@ -221,4 +221,7 @@ void func_801B3CA8(void);
 /* src/code_801B4010.c */
 void func_801B4010(void);
 
+/* src/code_801B7B40.c */
+void func_801B7B40(void);
+
 #endif /* FUNCTIONS_H */
