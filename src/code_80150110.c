@@ -351,7 +351,6 @@ extern u8 D_801EC879;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 extern Gfx *D_80202240;
-extern u8 D_801EC7EC;
 
 extern u8 D_80106864[];
 
