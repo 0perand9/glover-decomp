@@ -93,7 +93,6 @@ extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
 extern s32 D_8028FB6C;
-extern f32 D_8028F958;
 extern f32 D_8028F95C;
 extern Actor D_8028F8E0;
 extern Vec3f D_8028FA00;
@@ -206,7 +205,7 @@ void func_80180A80(void) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        func_8014915C(&sp10, &sp10, -D_8028F958, 0);
+        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78[0], 0);
         func_801490AC(&sp10, &sp10, D_8028F95C);
         D_8028FA00.x = D_8028F8E0.unk34.x + sp10.x;
         D_8028FA00.y = D_8028F8E0.unk34.y + sp10.y;
