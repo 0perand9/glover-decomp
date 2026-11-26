@@ -739,7 +739,6 @@ void func_80182090(s32 arg0);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
-void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* The parameter is s32 here, and that is forced rather than chosen.
  * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but

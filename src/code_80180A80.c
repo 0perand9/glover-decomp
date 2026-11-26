@@ -212,7 +212,6 @@ extern void func_8015C840(Actor *actor);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_80180B78(void);
-void func_80181A40(u8 *buf, u32 count, u32 stride);
 void func_80181B4C(void);
 void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 void func_80181FC4(PathNode *node);

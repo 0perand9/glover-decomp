@@ -168,7 +168,6 @@ extern void func_80180644(void);
 
 extern void func_801BC240(void);
 extern f32  func_801C4030(f32);
-extern void func_80181A40(void *, u16, u16);
 extern void func_8017E49C(void);
 extern void func_8018C55C(void);
 extern void func_801B4D90(void);
