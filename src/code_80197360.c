@@ -398,7 +398,67 @@ void func_8019993C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A018.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A2C8.s")
+/* Opcode 0x17, a timed hop, driven by the step timer.  Frame 1: velocity cut
+ * to 0.3.  Frame 9: vertical speed from the instruction (unk08).  From frame
+ * 9 on, flag 0x200000 is clear until frame 14 and set after; until frame 18
+ * the enemy is lifted by a third of D_801ED680 a frame and steered
+ * (func_8016049C) by the instruction's unk0C; on frame 35 an animation is
+ * started; before 35 it brakes on the ground plane, from 35 on it sinks by 4
+ * a frame.
+ *
+ * What the ROM decided about the spelling:
+ *  - The parameter is not the variable the body uses.  It stays in $a0, is
+ *    read twice (o + 0xE4 is formed from $a0, ahead of the copy to $s0) and
+ *    is still there, never reloaded, as func_8016049C's first argument, while
+ *    everything else goes through the copy in $s0.  func_8016049C takes an
+ *    Actor *, so the parameter is the Actor and `o` the enemy it opens.
+ *    With one variable the call reloads $a0 from $s0 (104/109 LCS).
+ *  - `c` is assigned before `o` (addiu $s1,$a0,0xE4 precedes addu $s0,$a0).
+ *  - `in` is a variable of its own: a copy of $s1 is made into $a1 at the top
+ *    of the function and the one read through it is 0xC($a1).  Without it the
+ *    read is 0xC($s1) and the copy is gone (105/109 LCS).
+ *  - The timer is read through `o` in the first half (0x25C($s0)) and
+ *    through `c` in the second (0x178($s1)). */
+void func_8019A2C8(Actor *a) {
+    NmeCfg *c = &((Unk300 *)a)->ai;
+    Unk300 *o = (Unk300 *)a;
+    Instr *in = &c->instr;
+
+    if (o->ai.instr.unk00 == 0x17) {
+        if (o->ai.unk178 == 1) {
+            o->actor.unk58.x *= 0.3;
+            o->actor.unk58.y *= 0.3;
+            o->actor.unk58.z *= 0.3;
+        }
+        if (o->ai.unk178 == 9) {
+            o->actor.unk58.y = o->ai.instr.unk08;
+        }
+        if (o->ai.unk178 >= 9) {
+            if (o->ai.unk178 < 0xE) {
+                o->actor.unk28 &= ~0x200000;
+            } else {
+                o->actor.unk28 |= 0x200000;
+            }
+            if (c->unk178 < 0x12) {
+                o->actor.unk58.y += D_801ED680 / 3.0f;
+                func_8016049C(a, in->unk0C, 20.0f);
+            } else {
+                if (c->unk178 == 0x23) {
+                    func_80133998(o, 8, 0, 0, 0.0f);
+                }
+                if (c->unk178 < 0x23) {
+                    o->actor.unk58.x *= 0.2;
+                    o->actor.unk58.z *= 0.2;
+                    o->actor.unk58.y = 0.0f;
+                }
+                if (c->unk178 >= 0x23) {
+                    o->actor.unk58.y -= 4.0f;
+                }
+            }
+        }
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A47C.s")
 
