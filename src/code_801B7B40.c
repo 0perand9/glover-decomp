@@ -61,20 +61,64 @@ typedef struct ListN {
 
 extern ListN D_802AAF60;
 
+typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
+typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
+
+/* src/code_8011C7F0.c's handle/volume record, with the member func_801B889C
+ * writes at +0x10 named. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32 handle;
+    /* 0x04 */ u8 pad04[4];
+    /* 0x08 */ s32 vol;
+    /* 0x0C */ u8 pad0C[4];
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ u8 pad12[0xA];
+} SfxSlot; /* 0x1C */
+
+/* What a NodeO's two ends can be attached to: only the members func_801B889C
+ * reads. */
+typedef struct Anchor {
+    /* 0x000 */ u8 unk000[0xB4];
+    /* 0x0B4 */ Vec3 unk0B4;
+    /* 0x0C0 */ u8 unk0C0[0x5C];
+    /* 0x11C */ Quat unk11C;
+} Anchor;
+
+/* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
+ * between are read off func_801B8824 and func_801B889C. */
 typedef struct NodeO {
     /* 0x00 */ struct NodeO *prev;
     /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ u8 unk08[0x22];
+    /* 0x08 */ Vec3 unk08;
+    /* 0x14 */ Vec3 unk14;
+    /* 0x20 */ Anchor *unk20;
+    /* 0x24 */ Anchor *unk24;
+    /* 0x28 */ u16 unk28;
     /* 0x2A */ s16 id;
-} NodeO;
+    /* 0x2C */ u8 unk2C;
+    /* 0x2D */ u8 unk2D;
+    /* 0x2E */ u8 unk2E;
+    /* 0x2F */ u8 unk2F;
+    /* 0x30 */ u8 unk30;
+    /* 0x31 */ u8 unk31;
+    /* 0x32 */ s16 unk32;
+    /* 0x34 */ u16 unk34[6];
+    /* 0x40 */ u16 unk40[6];
+    /* 0x4C */ s16 unk4C;
+    /* 0x4E */ s16 unk4E;
+    /* 0x50 */ f32 unk50;
+    /* 0x54 */ f32 unk54;
+    /* 0x58 */ SfxSlot sfx;
+    /* 0x74 */ Vec3 unk74;
+} NodeO; /* 0x80 */
 
 typedef struct ListO {
     /* 0x00 */ NodeO sentinel;
-    /* 0x2C */ u8 unk2C[0x54];
     /* 0x80 */ s32 count;
 } ListO;
 
 extern ListO D_802AA7A0;
+extern s32 D_802AA794;
 
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
@@ -95,20 +139,71 @@ extern ListP D_802AA918;
  * that any function here touches. */
 extern NodeP D_802903C0;
 
+typedef struct Gfx {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Gfx;
+
+/* gbi.h's vertex, union and all. The alignment member is not decoration here:
+ * every copy of one in this file is four word moves, which move_by_pieces
+ * only emits for an object aligned to 4 or more -- the members alone are
+ * 2-aligned and would be copied as eight halfwords -- and NodeQ's first vertex
+ * array sits at 0x1B0, four bytes past the end of the fifteen 0x1C-byte
+ * segments ahead of it. */
+typedef struct Vtx_t {
+    /* 0x00 */ s16 ob[3];
+    /* 0x06 */ u16 flag;
+    /* 0x08 */ s16 tc[2];
+    /* 0x0C */ u8 cn[4];
+} Vtx_t;
+
+typedef union Vtx {
+    Vtx_t v;
+    long long int force_structure_alignment;
+} Vtx;
+
+/* One cross-section of a trail: its two ends and their two alphas. */
+typedef struct Seg {
+    /* 0x00 */ Vec3 unk00;
+    /* 0x0C */ Vec3 unk0C;
+    /* 0x18 */ u8 unk18;
+    /* 0x19 */ u8 unk19;
+} Seg; /* 0x1C */
+
+/* The motion-blur trail: src/code_80182090.c allocates one with the tag "Blur"
+ * and calls it that. A ring of fifteen cross-sections and two buffers of the
+ * thirty vertices they are drawn from.
+ *
+ * NOT RECONCILED with that file: its Blur is the 0x580 bytes it allocates, with
+ * an f32 at 0x578, while the list head here is 0x578 bytes of node followed by
+ * an s32 count at that same offset. Nothing in this object reads 0x578 off a
+ * node, so the node type stops where the head's does. */
 typedef struct NodeQ {
-    /* 0x00 */ struct NodeQ *prev;
-    /* 0x04 */ struct NodeQ *next;
-    /* 0x08 */ u8 unk08[0x42];
-    /* 0x4A */ s16 id;
-} NodeQ;
+    /* 0x000 */ struct NodeQ *prev;
+    /* 0x004 */ struct NodeQ *next;
+    /* 0x008 */ Seg unk008[15];
+    /* 0x1B0 */ Vtx unk1B0[30];
+    /* 0x390 */ Vtx unk390[30];
+    /* 0x570 */ u8 unk570;
+    /* 0x571 */ u8 unk571;
+    /* 0x572 */ u8 unk572;
+    /* 0x573 */ u8 unk573;
+    /* 0x574 */ u8 unk574;
+    /* 0x575 */ u8 unk575;
+    /* 0x576 */ u8 unk576;
+    /* 0x577 */ u8 unk577;
+} NodeQ; /* 0x578 */
 
 typedef struct ListQ {
     /* 0x000 */ NodeQ sentinel;
-    /* 0x04C */ u8 unk4C[0x52C];
     /* 0x578 */ s32 count;
 } ListQ;
 
 extern ListQ D_802AA9E0;
+
+extern Gfx *D_80202240;
+extern Vtx D_801F2120;
+extern Gfx D_801F2130[];
 
 /* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
@@ -130,7 +225,10 @@ typedef struct Weather {
 
 extern Weather D_802AAFD8;
 
+void func_801B889C(NodeO *n);
 void func_801B922C(NodeN *n);
+void func_801BA7B8(NodeQ *n);
+void func_801BA84C(NodeQ *n);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B7B40.s")
 
@@ -202,7 +300,19 @@ void func_801B87E8(NodeO *n) {
     D_802AA7A0.count++;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B8824.s")
+/* Runs every enabled node, with D_802AA794 handing each one a phase 60 further
+ * on than the last. */
+void func_801B8824(void) {
+    NodeO *p;
+
+    D_802AA794 = 0;
+    for (p = D_802AA7A0.sentinel.prev; p != &D_802AA7A0.sentinel; p = p->prev) {
+        if (p->unk30 != 0) {
+            func_801B889C(p);
+        }
+        D_802AA794 += 0x3C;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B889C.s")
 
@@ -288,13 +398,72 @@ NodeO *func_801B985C(NodeO *n, s32 id) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA0E0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA5BC.s")
+/* Clears a trail: no segment visible, every vertex the template. __inline
+ * and not static: it exists at its own address and is also open-coded in
+ * func_801BAF8C, where the template is read through four absolute loads
+ * instead of the hoisted register it gets here. */
+__inline void func_801BA5BC(NodeQ *n) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA644.s")
+    for (i = 0; i < 15; i++) {
+        n->unk008[i].unk18 = 0;
+        n->unk008[i].unk19 = 0;
+    }
+    for (i = 0; i < 30; i++) {
+        n->unk1B0[i] = D_801F2120;
+        n->unk390[i] = D_801F2120;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA700.s")
+/* Starts a trail at its first cross-section. */
+void func_801BA644(NodeQ *n, Vec3 *a, Vec3 *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
+    n->unk575 = 0;
+    n->unk576 = 0;
+    n->unk571 = arg3;
+    n->unk572 = arg4;
+    n->unk573 = arg5;
+    n->unk574 = arg6;
+    n->unk008[n->unk575].unk00 = *a;
+    n->unk008[n->unk575].unk0C = *b;
+    n->unk008[n->unk575].unk18 = arg3;
+    n->unk008[n->unk575].unk19 = arg4;
+    n->unk575++;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA7B8.s")
+/* Appends a cross-section at the ring's write index. */
+void func_801BA700(NodeQ *n, Vec3 *a, Vec3 *b) {
+    n->unk008[n->unk575].unk00 = *a;
+    n->unk008[n->unk575].unk0C = *b;
+    n->unk008[n->unk575].unk18 = n->unk571;
+    n->unk008[n->unk575].unk19 = n->unk572;
+    n->unk575++;
+    if (n->unk575 == 15) {
+        n->unk575 = 0;
+    }
+}
+
+/* Fades every cross-section by the trail's two rates. An alpha of 1 is the
+ * floor for a live segment; from there the next step takes it to 0. */
+void func_801BA7B8(NodeQ *n) {
+    s32 i;
+
+    for (i = 0; i < 15; i++) {
+        if (n->unk008[i].unk18 < 2) {
+            n->unk008[i].unk18 = 0;
+        } else if (n->unk573 < n->unk008[i].unk18) {
+            n->unk008[i].unk18 -= n->unk573;
+        } else {
+            n->unk008[i].unk18 = 1;
+        }
+        if (n->unk008[i].unk19 < 2) {
+            n->unk008[i].unk19 = 0;
+        } else if (n->unk574 < n->unk008[i].unk19) {
+            n->unk008[i].unk19 -= n->unk574;
+        } else {
+            n->unk008[i].unk19 = 1;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BA84C.s")
 
@@ -304,9 +473,23 @@ void func_801BAF6C(void) {
     D_802AA9E0.sentinel.prev = &D_802AA9E0.sentinel;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BAF8C.s")
+/* Clears a trail and links it in. The head is read at the declaration: the
+ * ROM loads it ahead of the open-coded func_801BA5BC. */
+void func_801BAF8C(NodeQ *n) {
+    NodeQ *h = D_802AA9E0.sentinel.prev;
 
-void func_801BB064(NodeQ *n) {
+    func_801BA5BC(n);
+    n->unk577 = 0;
+    n->next = h;
+    n->prev = h->prev;
+    h->prev->next = n;
+    h->prev = n;
+    D_802AA9E0.count++;
+}
+
+/* __inline for the same reason as func_801BA5BC: func_801BB128 has it
+ * open-coded. */
+__inline void func_801BB064(NodeQ *n) {
     if (n->prev != NULL) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
@@ -315,9 +498,37 @@ void func_801BB064(NodeQ *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB0A4.s")
+/* Draws every trail, behind one G_DL to the shared render state. */
+void func_801BB0A4(void) {
+    NodeQ *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB128.s")
+    if (D_802AA9E0.count != 0) {
+        Gfx *g = D_80202240++;
+
+        g->w0 = 0x06000000;
+        g->w1 = (u32)D_801F2130;
+        for (p = D_802AA9E0.sentinel.prev; p != &D_802AA9E0.sentinel; p = p->prev) {
+            func_801BA84C(p);
+        }
+    }
+}
+
+/* Fades every trail, and unlinks one whose unk577 has run past 10 (0xFF marks
+ * one that is still being fed). The unlink is func_801BB064 open-coded: written
+ * out here instead, loop.c hoists the count's address into a fourth
+ * callee-saved register and the function comes out a word long. */
+void func_801BB128(void) {
+    NodeQ *p;
+    NodeQ *next;
+
+    for (p = D_802AA9E0.sentinel.prev; p != &D_802AA9E0.sentinel; p = next) {
+        next = p->prev;
+        func_801BA7B8(p);
+        if (p->unk577 != 0xFF && p->unk577 > 10) {
+            func_801BB064(p);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB1DC.s")
 
