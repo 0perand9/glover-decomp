@@ -251,7 +251,6 @@ extern u8 D_801EC7F4;
 extern u8 D_801ED400;
 extern u8 D_801ED401;
 extern u8 D_801ED402;
-extern s16 D_801EC7DC;
 extern s16 D_801EC7DE;
 extern u8 D_801EC7E6;
 extern f32 D_80105BF0;

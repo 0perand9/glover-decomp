@@ -407,7 +407,6 @@ extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_801ED638;
 extern Fog D_801ED400;
-extern s16 D_801EC7DC;
 extern s16 D_801EC7DE;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
 extern s16 D_80202270;
