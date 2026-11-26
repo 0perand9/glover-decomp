@@ -206,5 +206,6 @@ void func_8019764C(void *stream);
 
 /* src/code_801A6820.c */
 void func_801A6820(void);
+void func_801A8794(void);
 
 #endif /* FUNCTIONS_H */
