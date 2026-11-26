@@ -56,7 +56,7 @@ typedef struct Ctx {                       /* Scene.unk0DC */
 
 typedef struct Cam {                       /* Scene.unk0D0 */
     /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8  unk04[4];
+    /* 0x04 */ f32 unk04;
     /* 0x08 */ f32 unk08;
     /* 0x0C */ f32 unk0C;
     /* 0x10 */ u8  unk10[0x18];
@@ -116,26 +116,6 @@ typedef struct Obj {
     /* 0x0B4 */ Vec3 unk0B4;
 } Obj;
 
-/* The 0x300-byte records of the array at 0x802996E8 (the base
- * linker_scripts/hardcoded_syms.txt already names): the ROM forms it as
- * `lui 0x802A / addiu -0x6918` and reaches the Vec3 at +0x34 off it
- * (0x8016F7FC, 0x801700C0).
- * ODDITY: offsets 0x30 / 0x34 are Scene's unk030 / unk034 and case 40 compares
- * a record's address with the Ent pointer, so Rec, Ent and Scene are probably
- * one type; declared separately here. */
-typedef struct Rec {
-    /* 0x000 */ u8   pad000[0x22];
-    /* 0x022 */ s8   unk022;
-    /* 0x023 */ u8   pad023[0x0D];
-    /* 0x030 */ f32  unk030;
-    /* 0x034 */ Vec3 unk034;
-    /* 0x040 */ u8   pad040[0x238];
-    /* 0x278 */ s16  unk278;
-    /* 0x27A */ u8   pad27A[2];
-    /* 0x27C */ u32  unk27C;
-    /* 0x280 */ u8   pad280[0x80];
-} Rec;                                     /* 0x300 */
-
 /* The nested list walked by cases 42 and 44: an outer list at D_802993A0
  * whose nodes each carry an inner list (sentinel at +8, first element at
  * +0xC). */
@@ -189,7 +169,11 @@ typedef struct Ctl {                       /* Scene.unk0D8, and *D_8029FA50 */
     /* 0x063 */ u8   unk063[0xD];
     /* 0x070 */ f32  unk070;
     /* 0x074 */ f32  unk074;
-    /* 0x078 */ u8   unk078[0x100];
+    /* 0x078 */ u8   unk078[4];
+    /* 0x07C */ Vec3 unk07C;
+    /* 0x088 */ u8   unk088[0xC];
+    /* 0x094 */ f32  unk094;
+    /* 0x098 */ u8   unk098[0xE0];
 
     /* 0x178 */ Sub *unk178;
     /* 0x17C */ u32  unk17C;
@@ -223,7 +207,9 @@ typedef struct Actor {                     /* *D_8029020C */
  * Offsets 0x028/0x034/0x09C/0x0D4/0x0D8 agree with the Scene already
  * recovered in src/code_8011AB30.c. */
 typedef struct Scene {
-    /* 0x000 */ u8    unk000[0x24];
+    /* 0x000 */ u8    unk000[0x22];
+    /* 0x022 */ s8    unk022;
+    /* 0x023 */ u8    unk023;
     /* 0x024 */ s16   unk024;
     /* 0x026 */ s16   unk026;
     /* 0x028 */ u32   flags;
@@ -248,13 +234,34 @@ typedef struct Scene {
     /* 0x09C */ Quat  unk09C;
     /* 0x0AC */ u8    unk0AC[0x10];
     /* 0x0BC */ Vec3  unk0BC;
-    /* 0x0C8 */ u8    unk0C8[4];
+    /* 0x0C8 */ void *unk0C8;
     /* 0x0CC */ f32  *unkCC;
     /* 0x0D0 */ Cam  *unk0D0;
     /* 0x0D4 */ Mode *unk0D4;
     /* 0x0D8 */ Ctl  *unk0D8;
     /* 0x0DC */ Ctx  *unk0DC;
-} Scene;
+    /* 0x0E0 */ u8    unk0E0[4];          /* to 0xE4: the stride src/code_801425D0.c
+                                           * measures for arrays of these (its
+                                           * `Actor`, `addiu $s0,$s0,0xE4`) */
+} Scene;                                   /* 0xE4 */
+
+/* The 0x300-byte records of the array at 0x802996E8 (the base
+ * linker_scripts/hardcoded_syms.txt already names): the ROM forms it as
+ * `lui 0x802A / addiu -0x6918` and reaches the Vec3 at +0x34 off it
+ * (0x8016F7FC, 0x801700C0).
+ * A record opens with a Scene.  Case 40 compares a record's address with the
+ * Scene pointer in D_802900C8 (0x801700EC `beql $s2,$v0`), the members read
+ * here at +0x22, +0x30 and +0x34 are Scene's, and case 36 indexes the array
+ * with a Scene's unk0D4->unk02.  It is not the same type: a Scene is 0xE4
+ * bytes and these records are 0x300. */
+typedef struct Rec {
+    /* 0x000 */ Scene unk000;
+    /* 0x0E4 */ u8    unk0E4[0x194];
+    /* 0x278 */ s16   unk278;
+    /* 0x27A */ u8    unk27A[2];
+    /* 0x27C */ u32   unk27C;
+    /* 0x280 */ u8    unk280[0x80];
+} Rec;                                     /* 0x300 */
 
 typedef struct SfxSlot {
     /* 0x00 */ s32 handle;
@@ -313,47 +320,6 @@ typedef struct Mat {
     /* 0x18 */ f32 unk18;
 } Mat;
 
-/* *D_802900C8 (Gbl.unkC8).  Offsets recovered from case 40 only.
- * ODDITY: every offset named in Ent is one Scene has (0x28 flags, 0x34, 0x58,
- * 0x7C, 0x88, 0x9C, 0xD0, 0xD8, 0xDC) and case 40 passes an Ent where a
- * Scene * is expected; Rig likewise repeats Ctl (+0x188..0x18A).  They are
- * probably Scene and Ctl.  Declared separately, unifying them is unmeasured. */
-typedef struct Rig {                       /* Ent.unkD8 -- same record shape
-                                            * as Ctl; case 40 reads +0x188 */
-    /* 0x000 */ u8   unk000[0x7C];
-    /* 0x07C */ Vec3 unk07C;
-    /* 0x088 */ u8   unk088[0xC];
-    /* 0x094 */ f32  unk094;
-    /* 0x098 */ u8   unk098[0xF0];
-    /* 0x188 */ u8   unk188;
-    /* 0x189 */ u8   unk189;
-    /* 0x18A */ u8   unk18A;
-} Rig;
-
-typedef struct Ent {
-    /* 0x00 */ u8    unk00[0x28];
-    /* 0x28 */ u32   unk28;
-    /* 0x2C */ u8    unk2C[8];
-    /* 0x34 */ Vec3  unk34;
-    /* 0x40 */ u8    unk40[0x18];
-    /* 0x58 */ f32   unk58;
-    /* 0x5C */ f32   unk5C;
-    /* 0x60 */ f32   unk60;
-    /* 0x64 */ u8    unk64[0x18];
-    /* 0x7C */ f32   unk7C;
-    /* 0x80 */ u8    unk80[8];
-    /* 0x88 */ f32   unk88;
-    /* 0x8C */ u8    unk8C[0x10];
-    /* 0x9C */ Quat  unk9C;
-    /* 0xAC */ u8    unkAC[0x1C];
-    /* 0xC8 */ struct Ent *unkC8;
-    /* 0xCC */ u8    unkCC[4];
-    /* 0xD0 */ f32  *unkD0;
-    /* 0xD4 */ u8    unkD4[4];
-    /* 0xD8 */ struct Rig *unkD8;
-    /* 0xDC */ Ctx  *unkDC;
-} Ent;
-
 /* ODDITY: PLACEHOLDER AGGREGATE.  What the ROM shows is that the named
  * members are struct members and not scalars: at four call sites it forms the
  * address once (la) and loads it TWICE for args 9/10 of func_8015F910 (e.g.
@@ -373,7 +339,7 @@ typedef struct Gbl {
     /* 0x98 */ u8    unk98[0x10];
     /* 0xA8 */ void *unkA8;
     /* 0xAC */ u8    unkAC[0x1C];
-    /* 0xC8 */ struct Ent *unkC8;  /* D_802900C8 -- case 40 RELOADS it at
+    /* 0xC8 */ Scene *unkC8;       /* D_802900C8 -- case 40 RELOADS it at
                                     * 0x8016FBCC/FD50/FEA0/...; a fixed scalar
                                     * would stay cached across those pointer
                                     * stores, a member cannot. */
@@ -752,16 +718,14 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
  *       pointer was involved; none says what the original wrote to get one.
  *   11. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
- *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain and its
- *       0x24-stride array at Rig+0x58, `*(s32 *)D_801EEBD4`,
- *       `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read as `Plane **`
- *       (cases 1, 34), three Scene floats copied as a Vec3 (case 36).
- *       Resolved by: giving the structs the fields, each measured.
- *   13. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
- *       casts between them.  Resolved by: one type, measured.
- *   14. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain off
+ *       Scene.unk0C8 and its 0x24-stride array at Ctl+0x58,
+ *       `*(s32 *)D_801EEBD4`, `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read
+ *       as `Plane **` (cases 1, 34), three Scene floats copied as a Vec3
+ *       (case 36).  Resolved by: giving the structs the fields, each measured.
+ *   13. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *   15. This file's types agree with the other matched files in offsets but
+ *   14. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -2288,12 +2252,12 @@ void func_8016A058(void) {
              * 0x8016F408 recomputes unk030 + 10.0 AFTER the call, so it is not a
              * named temp. */
             for (i = 0; i < D_801F0198; i++) {
-                if (D_802901FC == 0 && D_802996E8[i].unk022 == 1 &&
-                    D_802996E8[i].unk030 <= D_801EEC14) {
-                    if (func_80148EBC(&D_802996E8[i].unk034, &D_8029020C->unk03C) <
-                        (D_802996E8[i].unk030 + 1.0e1f) *
-                        (D_802996E8[i].unk030 + 1.0e1f)) {
-                        D_802996E8[i].unk022 = 10;
+                if (D_802901FC == 0 && D_802996E8[i].unk000.unk022 == 1 &&
+                    D_802996E8[i].unk000.unk030 <= D_801EEC14) {
+                    if (func_80148EBC(&D_802996E8[i].unk000.unk034, &D_8029020C->unk03C) <
+                        (D_802996E8[i].unk000.unk030 + 1.0e1f) *
+                        (D_802996E8[i].unk000.unk030 + 1.0e1f)) {
+                        D_802996E8[i].unk000.unk022 = 10;
                         D_802996E8[i].unk27C = D_802996E8[i].unk27C | 0x400;
                         D_8029020C->unk164 = 0;
                         if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
@@ -2304,8 +2268,8 @@ void func_8016A058(void) {
                 }
                 if ((D_802996E8[i].unk27C & 0x400) != 0) {
                     ta = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                    func_80149398(&D_802996E8[i].unk034, &D_8029020C->unk03C, ta,
-                                  &D_802996E8[i].unk034, 1.0f - ta);
+                    func_80149398(&D_802996E8[i].unk000.unk034, &D_8029020C->unk03C, ta,
+                                  &D_802996E8[i].unk000.unk034, 1.0f - ta);
                 }
             }
             for (on = D_802993A0.next; on != &D_802993A0; on = on->next) {
@@ -2422,59 +2386,59 @@ void func_8016A058(void) {
          * went to $t0).  Written in place at both, as case 41 writes the same
          * record; a local at either site alone is byte-identical. */
         /* ODDITY: raw-offset casts.  The first argument is
-         * unkC8->unkC8->(+0xC)->(+0x34), two pointer members whose structs are not
+         * unkC8->unk0C8->(+0xC)->(+0x34), two pointer members whose structs are not
          * declared. */
-        func_80145298(*(void **)((u8 *)*(void **)((u8 *)D_80290000.unkC8->unkC8 +
+        func_80145298(*(void **)((u8 *)*(void **)((u8 *)D_80290000.unkC8->unk0C8 +
                                                   0xC) + 0x34),
-                      D_80290000.unkC8->unkDC->unk4C,
-                      D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk00,
-                      D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk02,
-                      D_80290000.unkC8->unkDC->unk0C);
+                      D_80290000.unkC8->unk0DC->unk4C,
+                      D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk00,
+                      D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk02,
+                      D_80290000.unkC8->unk0DC->unk0C);
         sp28.x = 0.0f;
         sp28.y = 9.0f;
-        sp28.z = sqrtf(D_80290000.unkC8->unk58 * D_80290000.unkC8->unk58 +
-                       D_80290000.unkC8->unk60 * D_80290000.unkC8->unk60) - 8.0f;
+        sp28.z = sqrtf(D_80290000.unkC8->unk058.x * D_80290000.unkC8->unk058.x +
+                       D_80290000.unkC8->unk058.z * D_80290000.unkC8->unk058.z) - 8.0f;
         func_801489F0(&q48, &D_802902D8.unk09C);
         func_801499EC(&D_802900CC, &sp28, &q48);
         /* ODDITY: raw-offset cast.  0x8016FCB4..0x8016FCE4: three lw/sw off
-         * (rig + D_802900D8*0x24 + 0x58), i.e. a Vec3 copied out of a 0x24-stride
-         * record array based at rig+0x58 -- not a zero-fill.  Spelled as a cast
-         * because Rig has no such array member yet. */
-        D_802902D8.unk034 = *(Vec3 *)((u8 *)D_80290000.unkC8->unkD8 +
+         * (ctl + D_802900D8*0x24 + 0x58), i.e. a Vec3 copied out of a 0x24-stride
+         * record array based at Ctl+0x58 -- not a zero-fill.  Spelled as a cast
+         * because Ctl has no such array member yet. */
+        D_802902D8.unk034 = *(Vec3 *)((u8 *)D_80290000.unkC8->unk0D8 +
                                       D_802900D8 * 0x24 + 0x58);
-        func_801499A0(&sp28, &D_802900CC, &D_80290000.unkC8->unk9C);
+        func_801499A0(&sp28, &D_802900CC, &D_80290000.unkC8->unk09C);
         D_802902D8.unk034.x = D_802902D8.unk034.x + sp28.x;
         D_802902D8.unk034.y = D_802902D8.unk034.y + sp28.y;
         D_802902D8.unk034.z = D_802902D8.unk034.z + sp28.z;
-        D_80290000.unkC8->unk88 = D_802902D8.unk088;
-        D_802902D8.unk088 = D_802902D8.unk07C = D_80290000.unkC8->unk7C;
+        D_80290000.unkC8->unk088 = D_802902D8.unk088;
+        D_802902D8.unk088 = D_802902D8.unk07C = D_80290000.unkC8->unk07C;
         /* The macro clamp, with the lower bound added on the right: written
          * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
         v_40 = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f),
                    D_801EF44C - D_801EF448) + D_801EF448;
         D_801EF444 = v_40;
-        if (D_80290000.unkC8->unkDC->unk02 == 0xF) {
+        if (D_80290000.unkC8->unk0DC->unk02 == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Scene's,
              * and it is cleared around the call and set again after it. */
-            D_80290000.unkC8->unkDC->unk0C =
-                (f32)(D_80290000.unkC8->unkDC->unk48[0xF].unk04 * v_40);
-            D_80290000.unkC8->unk28 = D_80290000.unkC8->unk28 & ~0x1000000;
-            func_8016049C((Scene *)D_80290000.unkC8, D_80290000.unkC8->unkD0[1],
-                          (f32)(D_80290000.unkC8->unkD0[3] * v_40));
-            D_80290000.unkC8->unk28 = D_80290000.unkC8->unk28 | 0x1000000;
+            D_80290000.unkC8->unk0DC->unk0C =
+                (f32)(D_80290000.unkC8->unk0DC->unk48[0xF].unk04 * v_40);
+            D_80290000.unkC8->flags = D_80290000.unkC8->flags & ~0x1000000;
+            func_8016049C(D_80290000.unkC8, D_80290000.unkC8->unk0D0->unk04,
+                          (f32)(D_80290000.unkC8->unk0D0->unk0C * v_40));
+            D_80290000.unkC8->flags = D_80290000.unkC8->flags | 0x1000000;
         } else {
             D_802902D8.flags &= ~8;
-            if (131.0f <= D_80290000.unkC8->unkDC->unk4C &&
-                D_80290000.unkC8->unkDC->unk4C <= 172.0f) {
-                sp28.x = D_80290000.unkC8->unkD8->unk07C.x - D_80290000.unkC8->unk34.x;
-                sp28.y = D_80290000.unkC8->unkD8->unk07C.y - D_80290000.unkC8->unk34.y;
-                sp28.z = D_80290000.unkC8->unkD8->unk07C.z - D_80290000.unkC8->unk34.z;
+            if (131.0f <= D_80290000.unkC8->unk0DC->unk4C &&
+                D_80290000.unkC8->unk0DC->unk4C <= 172.0f) {
+                sp28.x = D_80290000.unkC8->unk0D8->unk07C.x - D_80290000.unkC8->unk034.x;
+                sp28.y = D_80290000.unkC8->unk0D8->unk07C.y - D_80290000.unkC8->unk034.y;
+                sp28.z = D_80290000.unkC8->unk0D8->unk07C.z - D_80290000.unkC8->unk034.z;
                 func_80149568(&sp28);
-                func_80148CC8(&sp38, &D_80290000.unkC8->unk34, &sp28, 13.0f);
-                func_80148CC8(&sp28, &D_80290000.unkC8->unkD8->unk07C, &sp28, 13.0f);
-                if (D_80290000.unkC8->unkDC->unk4C <
-                    D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk04 + 131.0f) {
+                func_80148CC8(&sp38, &D_80290000.unkC8->unk034, &sp28, 13.0f);
+                func_80148CC8(&sp28, &D_80290000.unkC8->unk0D8->unk07C, &sp28, 13.0f);
+                if (D_80290000.unkC8->unk0DC->unk4C <
+                    D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
                         /* ODDITY: first word of the `void *` object read through a cast */
                         if (*(s32 *)D_801EEBD4 != 0) {
@@ -2489,14 +2453,12 @@ void func_8016A058(void) {
                 func_801BA700(D_801EEBD4, &sp28, &sp38);
             }
             for (i = 0; i < D_801F0198; i++) {
-                /* ODDITY: an Ent pointer compared with a Rec address, and passed as
-                 * a Scene * elsewhere in this case: see the types. */
-                if (D_802996E8[i].unk022 == 1 &&
-                    &D_802996E8[i] != (Rec *)D_80290000.unkC8) {
-                    if (func_80148E48(&D_802996E8[i].unk034,
-                                      &D_80290000.unkC8->unkD8->unk07C) <=
-                        D_802996E8[i].unk030 +
-                            D_80290000.unkC8->unkD8->unk094 + 5.0f) {
+                if (D_802996E8[i].unk000.unk022 == 1 &&
+                    &D_802996E8[i].unk000 != D_80290000.unkC8) {
+                    if (func_80148E48(&D_802996E8[i].unk000.unk034,
+                                      &D_80290000.unkC8->unk0D8->unk07C) <=
+                        D_802996E8[i].unk000.unk030 +
+                            D_80290000.unkC8->unk0D8->unk094 + 5.0f) {
                         func_80195D50(&D_802996E8[i]);
                     }
                 }
@@ -2507,10 +2469,10 @@ void func_8016A058(void) {
         func_801488C0(&D_802902D8.unk09C, &q48, &D_802902D8.unk09C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
         if (D_801FAA90[D_80202218].unk036 != 0 &&
-            D_80290000.unkC8->unkD8->unk188 != 0) {
-            func_80133998((Scene *)D_80290000.unkC8, 0, 0, 0, 0.0f);
-            func_80133998((Scene *)D_80290000.unkC8, 0xF, 1, 1,
-                          D_80290000.unkC8->unkDC->unk48[0xF].unk04 *
+            D_80290000.unkC8->unk0D8->unk188 != 0) {
+            func_80133998(D_80290000.unkC8, 0, 0, 0, 0.0f);
+            func_80133998(D_80290000.unkC8, 0xF, 1, 1,
+                          D_80290000.unkC8->unk0DC->unk48[0xF].unk04 *
                               D_801EF444);
         }
         if (D_801FAA90[D_80202218].unk038 != 0 && D_801EC740 == 1) {
@@ -2627,10 +2589,10 @@ void func_8016A058(void) {
                 for (i = 0; i < D_801F0198; i++) {
                     if ((D_802996E8[i].unk27C & 0x40) != 0 &&
                         (D_802996E8[i].unk27C & 0x80) == 0) {
-                        v = func_80148E48(&D_802996E8[i].unk034,
+                        v = func_80148E48(&D_802996E8[i].unk000.unk034,
                                           &D_802902D8.unk034);
                         if (v < v2) {
-                            sp28 = D_802996E8[i].unk034;
+                            sp28 = D_802996E8[i].unk000.unk034;
                             v2 = v;
                         }
                     }
