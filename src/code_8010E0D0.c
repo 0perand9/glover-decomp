@@ -134,6 +134,27 @@ typedef struct SaveSlot {
     /* 0x1A */ s16 unk1A;
 } SaveSlot; /* 0x1C */
 
+/* One front-end state: up to seven handlers run in turn, and a menu of up to
+ * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
+ * 0x14 stride its (n*5)*4; func_801100B8 reaches cur, count and the items
+ * through the State it is handed. Item unk00 is the kind (1..3 selectable, 3
+ * skipped by up/down, 4 the terminator), unk04/unk08 the cursor position and
+ * unk10 the state to enter. */
+typedef struct MenuItem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+} MenuItem; /* 0x14 */
+
+typedef struct State {
+    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x1C */ s32 cur;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ MenuItem items[10];
+} State; /* 0xEC */
+
 /* The 0x60-byte record src/code_8014A5C0.c and src/code_8011C7F0.c index as
  * `Sub D_801E7530[]`; unk00 is the game mode and unk01 the level. */
 typedef struct Sub {
@@ -200,6 +221,12 @@ extern f32    D_801E64C4;
 extern s32    D_801E64C8;
 extern s32    D_801E64CC;
 extern s32    D_801E589C;
+extern s32    D_801E5894;
+extern f32    D_801E58A0;
+extern State  D_801E58BC[];
+extern s32    D_801F6138;
+extern s32    D_801F613C;
+extern s16    D_801E7658;
 extern u32    D_801E64B8;
 extern u32    D_801E64BC;
 extern s32    D_801EC860;
@@ -256,7 +283,9 @@ void func_8011D88C(s32 arg0);
 void func_8011F9F4(void);
 void func_8013FBC0(void *base, s32 size);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_801C066C(s32 arg0, s32 arg1);
 void func_8010E558(void);
+s32  func_8010FC10(s32 *arg0);
 void func_8010EBE8(void);
 void func_8010FB80(s32 arg0);
 
@@ -381,7 +410,58 @@ void func_8010E560(void) {
     D_801E64C4 = 1.5f;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E6AC.s")
+/* Moves the fade sprites: both at y 520 (120 once D_801E5894 is set), x
+ * stepping apart or together by a speed that grows 16% a tick. D_801E64C8 is
+ * set while the move has finished. Closing in also steps D_801E7658 down by
+ * 1000 a tick into func_801C066C(2, ...) and, until x reaches 160, the alpha
+ * at D_801F6528 down by 10.
+ *
+ * The y stores are written in both arms: cross-jumping merges them below the
+ * join, which is where the ROM has them, and the join is what makes it reload
+ * D_801E5894. One assignment from a selected value becomes a branchless
+ * load-520 / bnez / load-120 and keeps the flag in a register (108 words).
+ * 1.16 is a double. */
+void func_8010E6AC(void) {
+    if (D_801E64CC != 0) {
+        if (D_801E5894 == 0) {
+            D_801F6440[0].unk10 = 520.0f;
+            D_801F6440[1].unk10 = 520.0f;
+        } else {
+            D_801F6440[0].unk10 = 120.0f;
+            D_801F6440[1].unk10 = 120.0f;
+        }
+        D_801E64C8 = 1;
+        if (D_801E64C0 == -1) {
+            if (D_801F6440[0].unk0C > -250.0f) {
+                D_801E64C8 = 0;
+            }
+        } else {
+            if (D_801E5894 != 0) {
+                if (D_801E7658 > 0) {
+                    D_801E7658 -= 1000;
+                }
+                if (D_801E7658 < 0) {
+                    D_801E7658 = 0;
+                }
+                func_801C066C(2, D_801E7658);
+            }
+            if (D_801F6440[0].unk0C < 160.0f) {
+                if (D_801F6528 > 0) {
+                    D_801F6528 -= 10;
+                }
+                if (D_801F6528 < 0) {
+                    D_801F6528 = 0;
+                }
+                D_801E64C8 = 0;
+            }
+        }
+        if (D_801E64C8 == 0) {
+            D_801F6440[0].unk0C += D_801E64C4 * D_801E64C0;
+            D_801F6440[1].unk0C -= D_801E64C4 * D_801E64C0;
+            D_801E64C4 *= 1.16;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E86C.s")
 
@@ -466,7 +546,25 @@ void func_8010F94C(void) {
     D_801EC860 = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F9C0.s")
+/* One tick of the front-end state machine: D_801E58B4 picks the State,
+ * D_801E58A8 the handler within it. Empty handler slots are stepped over, and
+ * a handler returning non-zero advances to the next. The handler is passed
+ * the State as well as the input code -- the ROM builds the State's address
+ * in $a1 and indexes funcs[] off that same register. */
+void func_8010F9C0(s32 *arg0) {
+    D_801F6138 = 0;
+    D_801F613C = D_801E58BC[D_801E58B4].count;
+    if (D_801E58A8 >= 7) {
+        D_801E58A8 = 0;
+    }
+    while (D_801E58BC[D_801E58B4].funcs[D_801E58A8] == NULL) {
+        func_8010FC10(&D_801E58A8);
+    }
+    if (D_801E58BC[D_801E58B4].funcs[D_801E58A8](arg0, &D_801E58BC[D_801E58B4]) != 0) {
+        func_8010FC10(&D_801E58A8);
+    }
+    D_801E58A0 += 1.0f;
+}
 
 /* Continue-game entry: tears the front end down and starts the saved level. */
 void func_8010FB30(void) {
