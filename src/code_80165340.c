@@ -551,10 +551,6 @@ extern Vec3     D_802901F0;
 extern s32      D_802901FC;
 extern Vec3     D_80290200;
 extern Actor    *D_8029020C;
-/* ODDITY: D_802902D8.unk030 and .unk074 declared as their own externs
- * (case 35).  The member spellings are measured byte-identical. */
-extern f32      D_80290308;
-extern f32      D_8029034C;
 extern Obj      D_802904D4;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
@@ -737,57 +733,54 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       a member, and establishing the extent as for 1.
  *    4. `Flg D_8029F5C4`: the second word is shown to be a member; that the
  *       object is exactly these two words is assumed.
- *    5. D_8029034C and D_80290308 (case 35) are D_802902D8.unk074 / .unk030
- *       declared as their own externs.  Resolved by: the member spellings,
- *       already measured byte-identical.
- *    6. `fp = &D_8029F468` in the tail is a lever for a member access, and
+ *    5. `fp = &D_8029F468` in the tail is a lever for a member access, and
  *       the nine names at 0x8029F468..0x8029F487 are separate externs.
  *       Resolved by: identifying that object; plain `.unk00` then matches.
- *    7. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
+ *    6. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
  *       0x120.  Resolved by: deriving what the frame's untouched 0x68..0xCF
  *       are and declaring only that.
- *    8. Case 44 reads `pick` on a path where it was never assigned.  The ROM
+ *    7. Case 44 reads `pick` on a path where it was never assigned.  The ROM
  *       does (0x8016F174 -> 0x8016F228 tests $s6, unwritten on that path).
  *       Accepted for now by the ruling above; nothing else is known to
  *       reproduce it.
- *    9. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
+ *    8. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *   10. gotos: two in case 1 (over the `unk14 = ev` store), one from case 4
+ *    9. gotos: two in case 1 (over the `unk14 = ev` store), one from case 4
  *       into case 30, two in case 40 (into the arms of an if/else).
  *       Resolved by: case 40's is a MIN(MAX()) clamp, measured
  *       byte-identical; the other two need a structured spelling measured.
- *   11. Clamps expanded by hand: the tail's (`tt`, `n`) and case 40's
+ *   10. Clamps expanded by hand: the tail's (`tt`, `n`) and case 40's
  *       (`t_40`, `df`) have macro spellings measured byte-identical; case
  *       42's two (`xp`'s three-way store, `wa`/`sv`) are not measured.
- *   12. Locals that only hold a literal: `lim = 131.0f` and `k = 13.0f`
+ *   11. Locals that only hold a literal: `lim = 131.0f` and `k = 13.0f`
  *       (case 40), `v = 1.0f` (case 42), `t = 10.0f` (tail).  Resolved by:
  *       excluding the plain literal at each site, or using it.
- *   13. Pointer locals: `sfx` (head), `vl` (case 35), `hs`, `xp`, `p0`/`p1`
+ *   12. Pointer locals: `sfx` (head), `vl` (case 35), `hs`, `xp`, `p0`/`p1`
  *       (case 42), `ve` (case 44), the `Vec3 *vp` / `vq` temporaries (cases
  *       34, 44) and the VSUB42 macro wrapping one (case 42).  Each has the
  *       ROM evidence that a pointer was involved; none says what the
  *       original wrote to get one.
- *   14. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
- *   15. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain, its
+ *   13. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
+ *   14. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain, its
  *       0x24-stride array at Rig+0x58, `unk48 + 0xB8` and `unk48 + 0x250`
  *       (Seg[15].unk04, Seg[49].unk04), `*(s32 *)D_801EEBD4`,
  *       `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read as `Plane **`
  *       (cases 1, 34), the Cam read as `f32 *` (case 20), three Scene floats
  *       copied as a Vec3 (case 36).  Resolved by: giving the structs the
  *       fields, each measured.
- *   16. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
+ *   15. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
  *       casts between them.  Resolved by: one type, measured.
- *   17. Leftovers: `sg`, `r`, `rad`, `vy`, `best` are never used; `dd` (case
+ *   16. Leftovers: `sg`, `r`, `rad`, `vy`, `best` are never used; `dd` (case
  *       42) is assigned and never read; `dy` in case 3 is a single-use local
  *       that fixes an evaluation order; `ec` (case 2) is assigned inside a
  *       condition.  Deleting an unused local renumbers the pseudos behind
  *       it, so each removal has to be measured.
- *   18. Range tests written as the unsigned subtraction the ROM has (cases
+ *   17. Range tests written as the unsigned subtraction the ROM has (cases
  *       2, 9, 22, 42) instead of two comparisons.
- *   19. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *   18. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40, t_40 still carry a case number.
- *   20. This file's types agree with the other matched files in offsets but
+ *   19. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -2173,16 +2166,13 @@ void func_8016A058(void) {
                 D_802902D8.unk088 = func_801496C8(
                     func_80147460(D_802902D8.unk0D8->unk000->unk00,
                                   D_802902D8.unk0D8->unk000->unk08));
-                /* ODDITY: D_8029034C is D_802902D8.unk074 and D_80290308 (below)
-                 * is .unk030, declared as their own externs; the member spellings
-                 * are measured byte-identical. */
-                if (D_8029034C != 0.0f && D_8029034C < 5.0f) {
+                if (D_802902D8.unk074 != 0.0f && D_802902D8.unk074 < 5.0f) {
                     /* 2nd arg is unk088 -- the func_801496C8 result just stored to it.  ROM
                      * 0x8016EBF0 `mov.s $f14,$f0` keeps that value in the arg register and
                      * stores it from $f14; the old `0.1` 2nd arg emitted a spurious extra pool
                      * literal (0.1f) and broke the pool order from 0x801080A0 on. */
                     if (func_8014944C(D_802902D8.unk07C, D_802902D8.unk088) < 0.1) {
-                        dk = (D_8029034C + 1.5) / D_8029034C;
+                        dk = (D_802902D8.unk074 + 1.5) / D_802902D8.unk074;
                         /* ODDITY: pointer local.  The scale goes through a pointer;
                          * plain members cannot give the ROM's 0($s0) / absolute /
                          * absolute here.  .z already has an address pseudo from the
@@ -2206,7 +2196,7 @@ void func_8016A058(void) {
              * not to the unk000 test at 0x8016ECDC */
             if (D_802902D8.unk0D8->unk000 != NULL) {
                 func_80148CC8(&sp28, &D_802902D8.unk034, D_802902D8.unk0D8->unk000,
-                              (f32)(-D_80290308 * 0.88));
+                              (f32)(-D_802902D8.unk030 * 0.88));
                 sp28.x = sp28.x + (f32)(func_80147000(7) - 3);
                 sp28.z = sp28.z + (f32)(func_80147000(7) - 3);
                 sp38.x = (f32)(D_802902D8.unk058.x / 1.4);
