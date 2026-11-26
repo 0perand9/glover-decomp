@@ -286,7 +286,6 @@ extern Actor D_8026A148;      /* sentinel of the list of all actors */
 extern Rec120 D_802A2000[120];
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
-extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
@@ -306,6 +305,15 @@ void func_80179F5C(Obj *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80178760(SfxSlot *s);
+
+/* The head of this object's .rodata run (rcsid run 31, ROM 0x9780..0x9960):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits.
+ * Nothing points at it, so splat cannot place it by migration; it has to lead
+ * the file's rodata by hand or every later literal in the run is emitted 0x24
+ * bytes early.  Behind it the run is nothing but floating constants, pooled
+ * by the period assembler per function in first-use order, so the functions
+ * below write theirs as plain literals. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/D_80108780.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179810.s")
 
@@ -475,11 +483,8 @@ void func_80179F5C(Obj *o, s32 arg1) {
  * a corner within 0.0001, snap it there.
  *
  * WHY THIS SPELLING:
- * - D_801087C0 (the 0.0001 double) is this TU's own cc1 rodata-pool constant; it
- *   is referenced as an extern here because run 31's .rodata is not carved as
- *   C-owned, so writing the literal would pool a duplicate and shift the ROM.
- *   It is loop-invariant, so loop.c hoists its one load into $f6/$f7 as the ROM
- *   does.
+ * - The 0.0001 is a double and loop-invariant, so loop.c hoists its one load
+ *   into $f6/$f7 as the ROM does.
  * - The |x| test is the ternary `x > 0.0f ? x : -x` (the project's ABS idiom):
  *   with x a single-assignment local dead after the test, cc1 emits the in-place
  *   branch-likely `c.lt.s $f8,$x ; bc1fl ; neg.s` rather than the copy form.
@@ -516,12 +521,12 @@ void func_8017A38C(Obj *arg) {
                 (&arg->act.unkBC.x)[i] -= ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
             }
             vb = (&arg->act.unkBC.x)[i] - (&arg->drv->b.x)[i];
-            if ((f64)(vb > 0.0f ? vb : -vb) <= D_801087C0) {
+            if ((f64)(vb > 0.0f ? vb : -vb) <= 0.0001) {
                 nsnap++;
                 (&arg->act.unkBC.x)[i] = (&arg->drv->b.x)[i];
             } else {
                 va = (&arg->act.unkBC.x)[i] - (&arg->drv->a.x)[i];
-                if ((f64)(va > 0.0f ? va : -va) <= D_801087C0) {
+                if ((f64)(va > 0.0f ? va : -va) <= 0.0001) {
                     nsnap++;
                     (&arg->act.unkBC.x)[i] = (&arg->drv->a.x)[i];
                 }

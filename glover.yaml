@@ -293,9 +293,25 @@ segments:
       # functions load a pooled constant, name a string or switch, and none
       # of them can be built from C until the object owns the run.
       - [0x9570, .rodata, code_801779C0]
-      # Runs 31..33 (code_80179810, code_8017F25C, code_801802E0), still
-      # verbatim.
-      - [0x9780, rodata, main_rdata2c_r31]
+      # Run 31 -- src/code_80179810.c (ROM 0x9780..0x9960, vram
+      # 0x80108780..0x80108960), cut pair to pair as notes/MAIN1D_CARVE.md
+      # prescribes; both ends are 16-aligned. In order: the "$Revision:" pair,
+      # then each function's li.s/li.d constants in function order, pooled by
+      # the period assembler with no alignment (from func_8017BDD0's 1.5 at
+      # 0x87FC on, most doubles sit at 4 mod 8). No strings and no jump
+      # table. Parsed from the split, every %hi/%lo into [0x801087A4,
+      # 0x80108954) comes from one of ten functions of this object (the
+      # eleventh, func_8017A38C, is C and owns the double at 0x801087C0), each
+      # function's literals are contiguous and the pools ascend in text order.
+      # The last twelve bytes (0x9954) are zero padding up to run 32's pair;
+      # no symbol owns them (symbol_addrs.txt cuts D_80108950 at four bytes)
+      # and the object's trailing .align supplies them (--pad-rodata16 in the
+      # Makefile). Claimed because eleven of this object's functions load a
+      # pooled constant and none of them can be built from C until the object
+      # owns the run.
+      - [0x9780, .rodata, code_80179810]
+      # Runs 32 and 33 (code_8017F25C, code_801802E0), still verbatim.
+      - [0x9960, rodata, main_rdata2c_r32]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):

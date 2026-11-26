@@ -1136,6 +1136,27 @@ D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:func_801793DC
 D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:func_80179480
 D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
 
+// code_80179810 owns rcsid run 31, ROM 0x9780..0x9960 (vram 0x80108780..
+// 0x80108960). The same assembler-built pool as run 30: no alignment, so two
+// function-to-function boundaries fall at 4 mod 8 (0x8010880C, where
+// func_8017C17C's pi follows func_8017BDD0's 0.7, and 0x80108884, where
+// func_8017CF00's 0.25 follows func_8017C17C's 0.018) inside what spimdisasm
+// takes for one 8-byte double. Each half is declared as its own f32, owned
+// by the function it belongs to.
+//
+// D_80108950 is the low word of func_8017E49C's last double (0.6 at
+// 0x8010894C). The twelve bytes behind it are padding up to run 32's pair;
+// cut off here so that they do not ride into func_8017E49C's .s on this
+// symbol and vanish the day that function becomes C. Nothing references
+// D_80108954, so splat emits it nowhere; the object's own trailing .align
+// (--pad-rodata16) writes the bytes.
+D_80108808 = 0x80108808; // type:f32 size:0x4 function_owner:func_8017BDD0
+D_8010880C = 0x8010880C; // type:f32 size:0x4 function_owner:func_8017C17C
+D_80108880 = 0x80108880; // type:f32 size:0x4 function_owner:func_8017C17C
+D_80108884 = 0x80108884; // type:f32 size:0x4 function_owner:func_8017CF00
+D_80108950 = 0x80108950; // type:f32 size:0x4 function_owner:func_8017E49C
+D_80108954 = 0x80108954; // size:0xC
+
 // code_801B7B40 owns rcsid run 49 (ROM 0xCDB0..0xCF40). Its pool was built by
 // the period assembler with no alignment, and three function-to-function
 // boundaries in it fall at 4 mod 8, in the middle of what spimdisasm cuts as
