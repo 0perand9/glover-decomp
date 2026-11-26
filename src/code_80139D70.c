@@ -135,7 +135,6 @@ extern void func_80123514(void);
 extern void func_80125294(void);
 extern void func_80120D18(void);
 extern void func_80121FF4(void);
-extern void func_80122D90(void);
 extern void func_8012860C(void);
 extern s16 D_801EC7F6;
 extern s32 D_80296C30;
