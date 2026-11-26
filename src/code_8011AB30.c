@@ -65,7 +65,7 @@
  *     0x46 block comes out in the wrong order (206/237). As members of one
  *     object they stay put and it is 237/237.
  *
- *   - `Scene` at 0x802902D8. func_8011C36C forms 0x8029030C as
+ *   - `Actor` at 0x802902D8. func_8011C36C forms 0x8029030C as
  *     "addiu $a0,$a2,-0x54" off &D_80290360 and 0x802902D8 as
  *     "addiu $a0,$s0,-0x34" off &D_8029030C; func_8011BD60 forms 0x8029030C
  *     and 0x80290330 as -0x88 and -0x64 off &D_80290394. Same argument: one
@@ -115,7 +115,7 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct Mode { u8 unk00[4]; s16 unk04; u8 unk06[3]; u8 unk09; } Mode;
+typedef struct ActStats { u8 unk00[4]; s16 unk04; u8 unk06[3]; u8 unk09; } Mode;
 
 typedef struct View {
     /* 0x00 */ f32 unk00;
@@ -175,7 +175,7 @@ typedef struct Obj {
     /* 0x11C */ Quat  unk11C;
 } Obj;
 
-typedef struct Ctl {
+typedef struct ActCol {
     /* 0x000 */ s32  unk000;
     /* 0x004 */ u8   unk004[0x174];
     /* 0x178 */ Obj *unk178;
@@ -233,33 +233,6 @@ typedef struct Cut {
     /* 0x08 */ s32 unk08;
 } Cut;
 
-typedef struct World {
-    /* 0x000 */ u8   unk000[0x34];
-    /* 0x034 */ Vec3f unk034;
-    /* 0x040 */ u8   unk040[0x18];
-    /* 0x058 */ Vec3f unk058;
-} World;
-
-typedef struct Scene {
-    /* 0x000 */ u8     unk000[0x26];
-    /* 0x026 */ s16    unk026;
-    /* 0x028 */ u32    flags;
-    /* 0x02C */ World *unk02C;
-    /* 0x030 */ u8     unk030[4];
-    /* 0x034 */ Vec3f   unk034;
-    /* 0x040 */ u8     unk040[0x18];
-    /* 0x058 */ Vec3f   unk058;
-    /* 0x064 */ u8     unk064[0x24];
-    /* 0x088 */ f32    unk088;
-    /* 0x08C */ u8     unk08C[0x10];
-    /* 0x09C */ Quat   unk09C;
-    /* 0x0AC */ u8     unk0AC[0x10];
-    /* 0x0BC */ Vec3f   unk0BC;
-    /* 0x0C8 */ u8     unk0C8[0xC];
-    /* 0x0D4 */ Mode  *unk0D4;
-    /* 0x0D8 */ Ctl   *unk0D8;
-} Scene;
-
 typedef struct Aud {
     /* 0x000 */ Vec3f  pos;
     /* 0x00C */ u8    pad00C[0xBC];
@@ -285,9 +258,9 @@ typedef struct Pad190 {
     /* 0x037 */ u8  pad037[0x159];
 } Pad190; /* 0x190 */
 
-extern Scene  D_802902D8;
+extern Actor  D_802902D8;
 extern Aud    D_8028FA00;
-extern World  D_8029F978;
+extern Actor  D_8029F978;
 extern SfxSlot D_8029014C[2];
 extern Vec3f   D_8028F914;
 extern Vec3f   D_801ED3C4;
@@ -390,14 +363,14 @@ void func_8011AB30(void) {
         D_801F7D84 = 0;
         D_801F7D70 = 0;
         cam->unk02C->unk38 = 5.9f;
-        D_802902D8.unk02C = &D_8029F978;
+        D_802902D8.unk2C = &D_8029F978;
         func_80133998(&D_802902D8, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
         D_801F7D78 = 0.0f;
         D_801F7D4C.y = 40.0f;
         D_801F7D4C.z = -60.0f;
     }
-    D_802902D8.unk058.x = D_802902D8.unk058.y = D_802902D8.unk058.z = 0.0f;
+    D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
         o = func_8017DBA0(i);
         if (o->unk038->unk56 == 1 ||
@@ -438,8 +411,8 @@ void func_8011AB30(void) {
         D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 5;
     }
-    D_802902D8.flags = 0;
-    D_802902D8.unk0D4->unk04 = 0x29;
+    D_802902D8.unk28 = 0;
+    D_802902D8.unkD4->unk04 = 0x29;
     cam->unk0A8 = cam->unk0A8 | 0x4000;
     cam->unk02C->unk48 = cam->unk02C->unk3C;
     cam->unk02C->unk44 = cam->unk02C->unk38;
@@ -467,7 +440,7 @@ void func_8011AB30(void) {
                 : func_8014944C(cam->unk02C->unk44, cam->unk02C->unk38);
     if (speed != 0.0f) {
         if (D_8029014C[0].handle == 0) {
-            func_801785E0(D_8029014C, D_801E6752, 0, &D_802902D8.unk034, 0x80);
+            func_801785E0(D_8029014C, D_801E6752, 0, &D_802902D8.unk34, 0x80);
         }
         D_8029014C[0].unk04 = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
@@ -499,27 +472,27 @@ void func_8011AB30(void) {
     D_801F7D64.z = -2.0f;
     func_801490AC(&o->unk0B4, &D_801F7D64, o->unk02C->unk3C);
     func_8015C350(&cam->unk11C, &cam->unk02C->unk38);
-    D_802902D8.unk09C = cam->unk11C;
+    D_802902D8.unk9C = cam->unk11C;
     D_801F7D64.x = 0.0f;
     D_801F7D64.z = 0.0f;
     D_801F7D64.y = 13.0f;
-    func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk09C);
-    D_802902D8.unk034.x = D_801F7D64.x + cam->unk0B4.x;
-    D_802902D8.unk034.y = D_801F7D64.y + cam->unk0B4.y;
-    D_802902D8.unk034.z = D_801F7D64.z + cam->unk0B4.z;
+    func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
+    D_802902D8.unk34.x = D_801F7D64.x + cam->unk0B4.x;
+    D_802902D8.unk34.y = D_801F7D64.y + cam->unk0B4.y;
+    D_802902D8.unk34.z = D_801F7D64.z + cam->unk0B4.z;
     if (D_801F9628->unk08 != 0) {
         return;
     }
     D_801F7D40.x = D_801F7D40.y = 0.0f;
     D_801F7D40.z = 40.0f;
-    func_801499A0(&D_801F7D40, &D_801F7D40, &D_802902D8.unk09C);
-    func_801499A0(&D_801F7D58, &D_801F7D4C, &D_802902D8.unk09C);
-    D_801F7D40.x = D_801F7D40.x + D_802902D8.unk034.x;
-    D_801F7D40.y = D_801F7D40.y + D_802902D8.unk034.y;
-    D_801F7D40.z = D_801F7D40.z + D_802902D8.unk034.z;
-    D_801F7D58.x = D_801F7D58.x + D_802902D8.unk034.x;
-    D_801F7D58.y = D_801F7D58.y + D_802902D8.unk034.y;
-    D_801F7D58.z = D_801F7D58.z + D_802902D8.unk034.z;
+    func_801499A0(&D_801F7D40, &D_801F7D40, &D_802902D8.unk9C);
+    func_801499A0(&D_801F7D58, &D_801F7D4C, &D_802902D8.unk9C);
+    D_801F7D40.x = D_801F7D40.x + D_802902D8.unk34.x;
+    D_801F7D40.y = D_801F7D40.y + D_802902D8.unk34.y;
+    D_801F7D40.z = D_801F7D40.z + D_802902D8.unk34.z;
+    D_801F7D58.x = D_801F7D58.x + D_802902D8.unk34.x;
+    D_801F7D58.y = D_801F7D58.y + D_802902D8.unk34.y;
+    D_801F7D58.z = D_801F7D58.z + D_802902D8.unk34.z;
     func_80149398(&D_8028F914, &D_8028F914, D_801E6740, &D_801F7D58,
                   1.0f - D_801E6740);
     func_80162EAC(D_8028F914.x, D_8028F914.y, D_8028F914.z, &D_801F7D40,
@@ -540,7 +513,7 @@ void func_8011AB30(void) {
         D_801FAA90[D_80202218].unk036 != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
-        func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk09C);
+        func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
         cam->unk0B4.x = cam->unk0B4.x + D_801F7D64.x;
         cam->unk0B4.y = cam->unk0B4.y + D_801F7D64.y;
         D_801F7D84 = D_801F7D84 + 1;
@@ -587,7 +560,7 @@ void func_8011AB30(void) {
                 D_801F7D64.y = 8.0f;
                 func_8014915C(&D_801F7D64, &D_801F7D64,
                               speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
-                func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk09C);
+                func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
                 D_801F7D58.x = D_801F7D64.x + p->unk03C.x;
                 D_801F7D58.y = D_801F7D64.y + p->unk03C.y;
                 D_801F7D58.z = D_801F7D64.z + p->unk03C.z;
@@ -637,10 +610,10 @@ void func_8011AB30(void) {
     D_801F7D64.x = 0.0f;
     D_801F7D64.y = 13.0f;
     D_801F7D64.z = 0.0f;
-    func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk09C);
-    D_802902D8.unk034.x = D_801F7D64.x + cam->unk0B4.x;
-    D_802902D8.unk034.y = D_801F7D64.y + cam->unk0B4.y;
-    D_802902D8.unk034.z = D_801F7D64.z + cam->unk0B4.z;
+    func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
+    D_802902D8.unk34.x = D_801F7D64.x + cam->unk0B4.x;
+    D_802902D8.unk34.y = D_801F7D64.y + cam->unk0B4.y;
+    D_802902D8.unk34.z = D_801F7D64.z + cam->unk0B4.z;
 }
 
 void func_8011BB3C(void) {
@@ -671,7 +644,7 @@ void func_8011BBD0(void) {
         D_8028F914.z = D_8028F914.z + 5.8;
     }
     func_8011BCB8();
-    if (D_8029F978.unk034.z > 3750.0f) {
+    if (D_8029F978.unk34.z > 3750.0f) {
         func_80128DF8(5, 1, 1);
     }
 }
@@ -681,12 +654,12 @@ void func_8011BBD0(void) {
  * right-to-left order a chained assignment gives, and it hoists the zero
  * into one register. */
 void func_8011BCB8(void) {
-    D_802902D8.unk026 = 0;
-    D_802902D8.unk0BC.x = D_802902D8.unk0BC.y = D_802902D8.unk0BC.z = 0.0f;
+    D_802902D8.unk26 = 0;
+    D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     if (D_801EC740 == 1) {
         if (D_8028FBF4 == 0) {
-            D_8028FA00.unk0C8 = (u8 *)&D_8029F978.unk034;
-            D_8028FA00.unk0D0 = (u8 *)&D_8029F978.unk058;
+            D_8028FA00.unk0C8 = (u8 *)&D_8029F978.unk34;
+            D_8028FA00.unk0D0 = (u8 *)&D_8029F978.unk58;
             D_801EC740 = 2;
         }
     }
@@ -701,10 +674,10 @@ void func_8011BCB8(void) {
  * the two assignments, cse anchors on unk034 instead and the function comes
  * out 1/32. */
 void func_8011BD60(void) {
-    D_802902D8.unk0BC.x = D_802902D8.unk0BC.y = D_802902D8.unk0BC.z = 0.05f;
-    D_802902D8.unk026 = 0xFF;
-    D_8028FA00.unk0C8 = (u8 *)&D_802902D8.unk034;
-    D_8028FA00.unk0D0 = (u8 *)&D_802902D8.unk058;
+    D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
+    D_802902D8.unk26 = 0xFF;
+    D_8028FA00.unk0C8 = (u8 *)&D_802902D8.unk34;
+    D_8028FA00.unk0D0 = (u8 *)&D_802902D8.unk58;
     if (D_801EC740 == 0) {
         func_801364D0();
     }
@@ -741,7 +714,7 @@ void func_8011BDE0(void) {
     s32 kind;
     s32 pushKind;
 
-    if (D_802902D8.unk0D4->unk09 == 3 && (D_801E7584 & 1) == 0) {
+    if (D_802902D8.unkD4->unk09 == 3 && (D_801E7584 & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
             func_80128DF8(5, 0, 0);
@@ -762,17 +735,17 @@ void func_8011BDE0(void) {
         D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 2;
     }
-    if (D_802902D8.unk034.z > (f32)D_801E6768 ||
-        D_802902D8.unk034.z < (f32)D_801E6774) {
+    if (D_802902D8.unk34.z > (f32)D_801E6768 ||
+        D_802902D8.unk34.z < (f32)D_801E6774) {
         func_80128DF8(5, 0, 0);
     }
     if (D_8029011E != 0) {
         D_8029011C = D_8029011C + 1;
     }
     D_8028FA00.unk17C = 0;
-    if (D_802902D8.unk0D8->unk000 != 0 && D_802902D8.unk058.y < 0.0f) {
-        D_802902D8.unk058.x = D_802902D8.unk058.x * 0.6;
-        D_802902D8.unk058.z = D_802902D8.unk058.z * 0.6;
+    if (D_802902D8.unkD8->unk000 != 0 && D_802902D8.unk58.y < 0.0f) {
+        D_802902D8.unk58.x = D_802902D8.unk58.x * 0.6;
+        D_802902D8.unk58.z = D_802902D8.unk58.z * 0.6;
     }
     if (D_802004E0 == 0) {
         D_801F7D7C = 0;
@@ -817,7 +790,7 @@ void func_8011BDE0(void) {
         }
         func_80155AE4("atbonus");
     }
-    q = D_802902D8.unk0D8->unk178;
+    q = D_802902D8.unkD8->unk178;
     if (q != NULL && q->unk020 != NULL && q->unk020->unk06C == 3 &&
         q->unk038->unk50 < -99) {
         q->unk038->unk50 = 0x19;
@@ -868,7 +841,7 @@ void func_8011C36C(void) {
         }
     }
     D_8028F908[0] = D_8028F908[0] & ~0x10;
-    if (D_802902D8.unk0D4->unk04 == 0x29) {
+    if (D_802902D8.unkD4->unk04 == 0x29) {
         D_801F7D80 = D_801F7D80 + 1;
         if (o->unk0B4.z > -100.0f) {
             o->unk0B4.z = o->unk0B4.z - (o->unk0B4.z + 100.0f) / 4.0f;
@@ -895,22 +868,22 @@ void func_8011C36C(void) {
             }
             D_8028FA00.unk0F8 = 1;
         }
-        D_802902D8.unk088 = 3.1415927f;
+        D_802902D8.unk84.y = 3.1415927f;
         sp18 = o->unk0B4;
         sp18.y = sp18.y + 17.0f;
         sp18.z = sp18.z + 4.0f;
         if (D_801F7D80 >= 0x1E) {
-            D_802902D8.unk034.z = o->unk0B4.z + 4.0f;
+            D_802902D8.unk34.z = o->unk0B4.z + 4.0f;
         } else {
-            func_80149398(&D_802902D8.unk034, &D_802902D8.unk034, 0.7f, &sp18,
+            func_80149398(&D_802902D8.unk34, &D_802902D8.unk34, 0.7f, &sp18,
                           0.3f);
         }
-    } else if (func_80148EBC(&D_802902D8.unk034, &o->unk0B4) < D_801E6780) {
+    } else if (func_80148EBC(&D_802902D8.unk34, &o->unk0B4) < D_801E6780) {
         D_801F7D80 = 0;
-        D_802902D8.unk058.x = D_802902D8.unk058.y = D_802902D8.unk058.z = 0.0f;
-        D_802902D8.unk0D4->unk04 = 0x29;
+        D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
+        D_802902D8.unkD4->unk04 = 0x29;
         func_80133998(&D_802902D8, 0x3E, 0, 0, 0.0f);
-        D_802902D8.flags = D_802902D8.flags & ~0x11;
+        D_802902D8.unk28 = D_802902D8.unk28 & ~0x11;
     }
     p->unk0B4.z = o->unk0B4.z;
 }
