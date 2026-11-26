@@ -684,7 +684,6 @@ void func_8018DF4C(void);
 void func_80195D50(Rec *a);
 s32 func_801A2944(f32 a, Scene *b);
 void func_801A9054(Scene *a, s32 b, s32 c);
-f32 func_801B150C(void);
 s32 func_801B1580(void);
 void func_801B1E48(void);
 void func_801B2A1C(void);
