@@ -410,7 +410,7 @@ extern char D_80109040[];
 extern char D_8010904C[];
 extern char D_80109080[];
 extern char D_801090B8[];
-extern Plat *func_8017DBA0(s16 arg0);
+extern Plat *func_8017DBA0(s32 id);
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
 typedef struct Holder148 {
