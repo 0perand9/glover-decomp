@@ -181,7 +181,7 @@ typedef struct NodeO {
     /* 0x14 */ Vec3 unk14;
     /* 0x20 */ Plat *unk20;
     /* 0x24 */ Plat *unk24;
-    /* 0x28 */ u16 unk28;
+    /* 0x28 */ s16 unk28;
     /* 0x2A */ s16 id;
     /* 0x2C */ u8 unk2C;
     /* 0x2D */ u8 unk2D;
@@ -498,8 +498,12 @@ Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) < (b) ? (b) : (a))
+#define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
+void func_8012A738(u8 r, u8 g, u8 b);
+void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
 void func_801785E0(SfxSlot *slot, s32 arg1, s32 arg2, Vec3 *pos, s32 arg4);
 void func_80178704(SfxSlot *slot);
@@ -528,6 +532,7 @@ Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
 void func_80148CC8(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s);
 
 void func_801B889C(NodeO *n);
+s32 func_801B8F84(Actor *a, Vec3 *p0, Vec3 *p1);
 void func_801B922C(NodeN *n);
 void func_801BA7B8(NodeQ *n);
 void func_801BA84C(NodeQ *n);
@@ -710,7 +715,127 @@ void func_801B8824(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B889C.s")
+/* A colour channel held to 0..255. The floor is applied to the s16 and the
+ * ceiling to an int copy of it, and that split is what the ROM shows at each
+ * of func_801B889C's three channels: mask the 16-bit value, sign-extend it
+ * into a fresh register, compare and overwrite THAT. Both tests on the s16
+ * itself give 324/442 there; on s16 temporaries, 435, three words long. An
+ * int local in the caller per channel matches as well as this helper does;
+ * the ROM does not say which it was. */
+static __inline s32 clamp(s16 x) {
+    s32 y;
+
+    if (x < 0) {
+        x = 0;
+    }
+    y = x;
+    if (y > 0xFF) {
+        y = 0xFF;
+    }
+    return y;
+}
+
+/* One beam's frame: run its on/off cycle (starting and stopping its sound),
+ * and while it is on find its two ends -- each either fixed or riding a
+ * platform -- draw it twice in a colour that is the node's own, jittered, or
+ * now and then a white flash, test both actors against the segment, and put
+ * the sound at its midpoint.
+ *
+ * What the ROM decided:
+ *  - the segment count is MIN(MAX(len / 10.0, 5.0), 13.0) with the length
+ *    spelled out in the macro argument: the ROM takes the square root four
+ *    times, once per expansion, and pools 10.0 and 5.0 twice;
+ *  - the flash is one chained assignment, blue innermost;
+ *  - func_80189E78's eighth parameter is signed here. unk28 goes to it through
+ *    an lh; with the u16 of its definition in src/code_80188F90.c that load is
+ *    an lhu. */
+void func_801B889C(NodeO *n) {
+    Vec3 a;
+    Vec3 b;
+    Vec3 d;
+    s32 count;
+    s16 i;
+    s16 red;
+    s16 green;
+    s16 blue;
+
+    if (n->unk4C > 0) {
+        n->unk4C--;
+        if (n->unk4C == 0) {
+            if (n->unk31 != 0) {
+                func_80178704(&n->sfx);
+                n->unk31 = 0;
+                n->unk4C = n->unk34[n->unk4E];
+            } else {
+                func_801785E0(&n->sfx, 0x3C, 0x3C, &n->unk74, 0x80);
+                n->unk31 = 1;
+                n->unk4C = n->unk40[n->unk4E];
+                n->unk4E = (n->unk4E + 1) % n->unk32;
+            }
+        }
+    }
+    if (n->unk31 != 0 && D_802004E0 != 0) {
+        if (n->unk20 != NULL) {
+            func_801499A0(&a, &n->unk08, &n->unk20->unk11C);
+            a.x += n->unk20->unkB4.x;
+            a.y += n->unk20->unkB4.y;
+            a.z += n->unk20->unkB4.z;
+        } else {
+            a = n->unk08;
+        }
+        if (n->unk24 != NULL) {
+            func_801499A0(&b, &n->unk14, &n->unk24->unk11C);
+            b.x += n->unk24->unkB4.x;
+            b.y += n->unk24->unkB4.y;
+            b.z += n->unk24->unkB4.z;
+        } else {
+            b = n->unk14;
+        }
+        d.x = a.x - b.x;
+        d.y = a.y - b.y;
+        d.z = a.z - b.z;
+        count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);
+        for (i = 0; i < 2; i++) {
+            if ((n->unk28 & 0x10) && func_80147000(10) < 3) {
+                red = green = blue = 0xFF;
+            } else if (n->unk2F != 0) {
+                red = n->unk2C + func_80147000(n->unk2F * 2 + 1) - n->unk2F;
+                green = n->unk2D + func_80147000(n->unk2F * 2 + 1) - n->unk2F;
+                blue = n->unk2E + func_80147000(n->unk2F * 2 + 1) - n->unk2F;
+                red = clamp(red);
+                green = clamp(green);
+                blue = clamp(blue);
+            } else {
+                red = n->unk2C;
+                green = n->unk2D;
+                blue = n->unk2E;
+            }
+            func_80189E78(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
+        }
+        if ((D_802004E0 & 1) && (n->unk28 & 0x40)) {
+            D_801E7530[0].unk0C = 0xEB;
+            if (red == 0xFF && green == 0xFF && blue == 0xFF) {
+                func_8012A738(0, 0, 0);
+            } else {
+                func_8012A738(0xD7, 0xD7, 0xFF);
+            }
+        }
+        if (func_801B8F84(&D_802902D8, &a, &b)) {
+            func_801743A8(0, 0);
+        }
+        if (func_801B8F84(&D_8029F978, &a, &b)) {
+            func_801B0DDC();
+        }
+        n->unk74.x = a.x + b.x;
+        n->unk74.y = a.y + b.y;
+        n->unk74.z = a.z + b.z;
+        n->unk74.x *= 0.5;
+        n->unk74.y *= 0.5;
+        n->unk74.z *= 0.5;
+        func_80178760(&n->sfx);
+        n->sfx.unk10 = func_80149724(30.0f, D_802004E0, D_802AA794) * 10.0f + 128.0f;
+    }
+}
 
 /* Whether the actor's sphere touches the segment p0..p1: project its centre
  * onto the segment, reject a foot that falls off either end, and compare the

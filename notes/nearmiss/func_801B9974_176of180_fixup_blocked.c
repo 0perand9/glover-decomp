@@ -41,8 +41,8 @@
  *
  * TO LAND IT once the tool is fixed: the body below goes in place of the
  * pragma as it stands (it is written against src/code_801B7B40.c's own
- * declarations: Sub, Quake, MIN, func_80148E48, the __inline func_801B9894),
- * together with the MAX macro and the D_8028FAC8 extern.  The stand-in
+ * declarations: Sub, Quake, MIN, MAX, func_80148E48, the __inline
+ * func_801B9894), together with the D_8028FAC8 extern.  The stand-in
  * declarations between here and the macro are only what makes this file
  * compile on its own.
  *
