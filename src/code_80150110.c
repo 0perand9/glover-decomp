@@ -355,7 +355,6 @@ extern u8 D_801EC7EC;
 
 extern u8 D_80106864[];
 
-extern u8 D_80106DB8[];
 extern u8 D_80106DDC[];
 
 extern u8 D_B077BBE0[];
