@@ -165,7 +165,6 @@ extern Gfx *D_80202240;
  * last gSPLight. */
 extern Ambient D_802991A0;
 extern Light D_80297C38[100][2];
-extern s32 D_801EFD50;
 extern s32 D_80297C30;
 extern Fog D_801ED400;
 extern Unk80154300 *D_802988BC;
