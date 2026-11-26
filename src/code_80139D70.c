@@ -71,7 +71,6 @@ extern f64  D_80105CFC;
 extern f64  D_80105D04;
 
 extern u8 D_801EC7E7;
-extern u8 D_80202060[];
 extern u8 D_8025CF00[];
 extern u8 D_8025D140[];
 extern u8 D_80202220[];
