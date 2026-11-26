@@ -467,7 +467,56 @@ void func_801990D4(Unk300 *o) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801992E0.s")
+/* A jumping enemy.  Flags above bit 16 are rebuilt every frame: 0x60000 while
+ * it is off the ground and throughout clip 12.  Sounds: the take-off on frame
+ * 2 of clip 6's step, six footfalls of clip 15 (frames 127 to 157, every
+ * six), frame 2 of an opcode-0x17 step, clip 8's landing.  Under opcode 0x17
+ * unk84.x climbs by 0.08 a frame; on the ground it is zero, and on the frame
+ * of landing there is dust and unk78[0] drops by one.
+ *
+ * Two variables hold the object, as in func_8019A2C8: the parameter in $s0
+ * and a copy in $s1.  cse turns every read through the copy inside the first
+ * extended basic block back into the original, so what the ROM shows of the
+ * split is the code behind the first label: the AI members, the sound
+ * positions and func_801A2944's argument go through $s1, the Actor's own
+ * members (unk28, unkD8, unk78, unk84, the dust position, and unkDC in the
+ * clip-15 test at 0x80199370) through $s0. */
+void func_801992E0(Actor *a) {
+    Unk300 *o = (Unk300 *)a;
+
+    a->unk28 &= 0x1FFFF;
+    if (a->unkD8->unk188 == 0) {
+        a->unk28 |= 0x60000;
+    }
+    if (a->unkDC->unk02 == 0xC) {
+        a->unk28 |= 0x60000;
+    } else if (a->unkDC->unk02 == 6 && o->ai.unk178 == 2) {
+        func_80178134(0x4D, &o->actor.unk34, 0x64, 0x3C);
+    } else if (a->unkDC->unk02 == 0xF) {
+        if (func_801A2944(127.0f, &o->actor) || func_801A2944(133.0f, &o->actor) ||
+            func_801A2944(139.0f, &o->actor) || func_801A2944(145.0f, &o->actor) ||
+            func_801A2944(151.0f, &o->actor) || func_801A2944(157.0f, &o->actor)) {
+            func_80178134(0x4C, &o->actor.unk34, 0x32, 0x80);
+        }
+    }
+    if (o->ai.instr.unk00 == 0x17) {
+        if (o->ai.unk178 == 2) {
+            func_80178134(0x76, &o->actor.unk34, 0x32, 0x80);
+        }
+        a->unk84.x += 0.08;
+    }
+    if (a->unkD8->unk188 != 0) {
+        a->unk84.x = 0.0f;
+        if (a->unkD8->unk189 == 0) {
+            if (o->actor.unkDC->unk02 == 8) {
+                func_80178134(0x4B, &o->actor.unk34, 0x64, 0x80);
+            }
+            func_801B70F8(&a->unk34, 3, 0, 2.0f);
+            a->unk78[0] -= 1.0f;
+        }
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199500.s")
 
