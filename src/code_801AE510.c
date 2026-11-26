@@ -324,7 +324,6 @@ extern f64 D_8010BAAC;
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void func_80148C3C(Quat *dst, Vec4 *src);
 void func_8015C840(void *arg0);
 void func_8015CB44(World *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);

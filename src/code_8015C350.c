@@ -257,7 +257,6 @@ extern Ent  D_8026A058;
 extern u8   D_8025D578[];
 extern Quat D_801ED3E0;
 
-extern void  func_80148C3C(Quat *dst, Quat *src);
 extern void func_8014AC1C(Spr *arg0, void *after);
 extern void  func_8014ACB4(Spr *arg0);
 extern f32   sqrtf(f32 arg0);
