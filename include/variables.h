@@ -108,6 +108,10 @@ extern s32 D_801F0198;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
 extern s16 D_801F1A98[];
+
+/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
+extern u64 D_801F43D0;
+
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result

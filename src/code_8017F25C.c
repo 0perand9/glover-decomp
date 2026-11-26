@@ -120,7 +120,6 @@ typedef struct Obj_80180024 {
 extern void *osViGetCurrentFramebuffer(void);
 extern void *osViGetNextFramebuffer(void);
 extern Obj_80180024 D_801FFE60;
-extern u64 D_801F43D0;
 extern s16 D_801EFC9C[];
 extern void osSetTimer(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
 

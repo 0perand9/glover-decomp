@@ -80,9 +80,6 @@ extern s32 D_801FA9D4;
 extern u8 *D_801EAB2C;
 extern u8 D_801FB268[];
 
-/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. */
-extern u64 D_801F43D0;
-
 /* Which slot func_801335A8 writes, and the live values it copies in. The ROM
  * reaches each of these as its own %hi/%lo pair with no index, so separate
  * scalars and members of a struct at the same addresses are indistinguishable
