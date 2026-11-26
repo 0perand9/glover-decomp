@@ -164,7 +164,6 @@ extern void *D_80290424;
 extern void osRecvMesg(void *mq, void *msg, s32 flag);
 extern void osStopThread(void *arg0);
 extern void func_801C0B70(void *arg0, s32 arg1);
-extern void func_8014D4D0(void);
 extern s32 osSetIntMask(s32 arg0);
 extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
 extern void osWritebackDCacheAll(void);
