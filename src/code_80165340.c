@@ -730,13 +730,15 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       taking `Vec3f *` (the same shape recurs), or thirteen written-out
  *       blocks where VSUB42 stands; the ROM cannot say.
  *    6. This file's declarations and the other matched files' disagree in
- *       places.  Names and member types: D_8029F978 is a `World` in
- *       src/code_8011AB30.c and a `Actor` here; D_801E7530 has two layouts.
- *       Bases: that file bases its `Aud` at 0x8028FA00 where the ROM shows
- *       0x8028F9C8 (`Eye` here), and several files declare addresses inside
- *       D_8028FBD8, D_80290188 and D_8029F468 as their own externs.  Each
- *       assembles identically where it is used; they cannot all be what the
- *       original said.  Resolved by: the other files, one at a time.
+ *       places.  PARTLY RESOLVED (notes/reconcile/STATUS.md): the actor
+ *       record and the game-state record at 0x801E7530 are one definition
+ *       each in include/structs.h now, and this file uses them.  STILL OPEN:
+ *       src/code_8011AB30.c bases its `Aud` at 0x8028FA00 where the ROM
+ *       shows 0x8028F9C8 (`Eye` here), and several files declare addresses
+ *       inside D_8028FBD8, D_80290188 and D_8029F468 as their own externs.
+ *       Each assembles identically where it is used; they cannot all be
+ *       what the original said.  Resolved by: those three objects moving to
+ *       the shared headers, and the other files onto them one at a time.
  *
  * History, measurements and the exclusion scripts behind the statements
  * above: notes/func_8016A058/HANDOFF.md, LINKING.md and reports/.  This file

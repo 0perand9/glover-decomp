@@ -37,7 +37,7 @@
  * Makefile pins it.
  *
  * WHAT THE OBJECT IS. Three of its functions are per-scene tick handlers
- * dispatched from func_8012C5E0's `switch (D_801E7531 - 0xD)`:
+ * dispatched from func_8012C5E0's `switch (D_801E7530[0].unk01 - 0xD)`:
  * func_8011BDE0 is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
  * func_8011BB3C case 0x15 (scene 0x22). func_8011BBD0 and func_8011BCB8 are
  * the shared enter/leave pair those handlers call.

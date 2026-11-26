@@ -353,10 +353,15 @@ extern f32  D_8010A9DC, D_8010A9E0, D_8010A9E4, D_8010A9E8;
 s32 func_801A2944(f32 x, Unk300 *o);
 
 /* ---- data and callees recovered by func_8019A990, func_8019C020 and
- * func_801A6170.  The [1]-array spellings below (D_8028FBEE & co) are the
- * same MEM_IN_STRUCT_P pinning convention documented at D_801E7531: each is
- * written in a straight-line store run whose ROM order the scalar form would
- * let the scheduler reflow.  D_802902D8 is the global game-state block
+ * func_801A6170.  The [1]-array spellings below (D_8028FBEE & co) pin a
+ * load or store with MEM_IN_STRUCT_P: each is written in a straight-line
+ * store run whose ROM order the scalar form would let the scheduler reflow.
+ * RECONCILE NOTE: these addresses are inside `Unk5AC D_8028FBD8`
+ * (src/code_80165340.c), so each is that object's member, which carries the
+ * same flag honestly; they are still one-element arrays here because that
+ * object is not in include/structs.h yet (notes/reconcile/STATUS.md).  The
+ * level byte, which used the same spelling as `s8 D_801E7531[]`, is
+ * D_801E7530[0].unk01 now, byte-identical.  D_802902D8 is the global game-state block
  * (the workspace's Gbl); this TU only ever passes its ADDRESS around, so the
  * view does not matter to codegen -- u8[] is kept because func_8019A990 both
  * passes it and offsets it (+0x34).  D_80290300 is the Blk view of the block
@@ -679,7 +684,7 @@ void func_8019C020(Unk300 *o) {
     StateE4 *sb = (StateE4 *)((u8 *)o + 0xE4);
 
     if (o->flags & 0x4000000) {
-        if (D_8029F978.unk2C != (s32 *)&D_802902D8 || D_8028FBFB[0] != 0) {
+        if (D_8029F978.unk2C != &D_802902D8 || D_8028FBFB[0] != 0) {
             func_80133998(o, 4, 0, 0, 0.0f);
             o->unk278 = -1;
         }
@@ -1163,9 +1168,10 @@ void func_801A446C(Unk300 *o) {
  *
  * The matching decisions worth documenting:
  *
- *  - D_801E7531 is read through the ARRAY spelling (see its extern note): the
- *    selector load must stay pinned AFTER the o->unk26C = 1 store, exactly as
- *    the ROM's sw-then-lb.
+ *  - The level is read as the member D_801E7530[0].unk01, not as a scalar
+ *    global: the selector load must stay pinned AFTER the o->unk26C = 1
+ *    store, exactly as the ROM's sw-then-lb, and only a MEM_IN_STRUCT_P load
+ *    is (a bare `s8` floats up into the load-delay slot: lb, sw, sltiu).
  *  - The case-7 do-while re-tests the seven constants in the ROM's order; the
  *    six pooled ones are `const f32` externs so each is one lwc1 of a hoisted
  *    register, not a per-test lui/addiu pair.

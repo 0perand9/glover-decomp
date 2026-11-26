@@ -859,7 +859,7 @@ void func_80178E04(void) {
 
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
- * paused (D_801E7584 bit 0) it only re-applies the master level
+ * paused (D_801E7530[0].unk54 bit 0) it only re-applies the master level
  * D_801E765A.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its

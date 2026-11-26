@@ -1768,12 +1768,11 @@ void func_8012519C(void) {
  * do_jump evaluates both as values, giving bc1t/addiu/addu twice plus an
  * `and` and a `beqz` -- nothing like the ROM's two `bc1f`s.
  *
- * `D_801E7530[0].unk54 |= 1` is the member, not the bare `extern u8
- * D_801E7584` this file also carries: the COMPONENT_REF at a constant address
- * is force_reg'd, giving the ROM's `la $v1` + `lbu 0($v1)` + `ori` +
- * `sb 0($v1)`, where the scalar emits two symbolic macros instead. The
- * other reference to that byte in this file is a plain store, identical
- * either way, so the member spelling reconciles both.
+ * `D_801E7530[0].unk54 |= 1` has to be the member and cannot be a bare
+ * `extern u8 D_801E7584` (which this file once carried beside it): the
+ * COMPONENT_REF at a constant address is force_reg'd, giving the ROM's
+ * `la $v1` + `lbu 0($v1)` + `ori` + `sb 0($v1)`, where a scalar emits two
+ * symbolic macros instead.
  *
  * `1.5` and `0.7` are bare doubles (cvt.d.s / add.d / mul.d / cvt.s.d). Note
  * spimdisasm mis-groups this pool: 0x801015E0 is a .float and the .double 1.5
