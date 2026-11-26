@@ -240,7 +240,6 @@ extern f64 D_801071A8;
 extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
-extern void func_801499A0(Vec3f *dst, Unk58 *src, f32 *mtx);
 extern Quat D_801ED3D0;
 extern s8   D_801EFC80[];
 extern const f32 D_801071E4;

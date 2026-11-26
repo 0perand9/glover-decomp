@@ -874,7 +874,6 @@ extern u8  D_801EC7D2;
 extern u8  D_801E7584;
 extern s16 D_801E765A;
 
-void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
  * paused (D_801E7584 bit 0) it only re-applies the master level

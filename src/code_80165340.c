@@ -638,7 +638,6 @@ void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 func_80147460(f32 a, f32 b);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
-void func_801499A0(Vec3f *a, Vec3f *b, Quat *c);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015C350(Quat *a, f32 *b);
 void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);

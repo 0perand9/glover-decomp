@@ -138,6 +138,7 @@ f32 func_801496C8(f32 a);
 f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_80149750(void);
 void func_801498CC(void);
+void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* src/code_8014A5C0.c */
 void func_8014A9D8(void);
