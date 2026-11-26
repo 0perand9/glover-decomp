@@ -453,7 +453,7 @@ extern void func_80167604(s32 arg0);
 extern s32  func_801A67E4(void);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern s32  func_80139CA0(u8 *name);
-extern SpanList *func_80152220(s32 arg0, s32 arg1);
+extern SpanList *func_80152220(void *arg0, s32 arg1);
 
 /*
  * func_8019A990 - FULL MATCH (423/423 words, modulo relocs), first function
