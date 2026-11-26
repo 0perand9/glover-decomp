@@ -583,7 +583,7 @@ extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
 extern Pad190   D_801FAA90[];
-extern f32      D_8028F95C;
+extern Actor D_8028F8E0;
 extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
@@ -1059,7 +1059,7 @@ void func_8016A058(void) {
                 func_80133998(&D_802902D8, 0x46, 0, 1, 0.0f);
                 func_80133998(&D_802902D8, 0xB, 0, 1, (-0.66f));
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
-                D_802902D8.unk84.y = func_801496C8((f32)(D_8028F95C + 3.141592654));
+                D_802902D8.unk84.y = func_801496C8((f32)(D_8028F8E0.unk78[1] + 3.141592654));
                 D_8028FBD8.unk20 = 0;
             }
         } else {
@@ -2521,7 +2521,7 @@ void func_8016A058(void) {
           sp28.z = (o)->unk0B4.z - vp->z; }
         sp28.x = (-12.0f);
         sp28.z = 0.0f;
-        func_801490AC(&sp28, &sp28, D_8028F95C);
+        func_801490AC(&sp28, &sp28, D_8028F8E0.unk78[1]);
         for (i = 0; i < 2; i++) {
             if (D_8028FBD8.unk568[i] != NULL) {
                 func_80149374(&D_8028FBD8.unk568[i]->unk0C, &D_802902D8.unk34, &sp28);
