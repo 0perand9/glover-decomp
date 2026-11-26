@@ -195,7 +195,6 @@ extern s16 D_8029010A;
 extern Vec3f  D_8029F9DC;
 extern Vec3f  D_8025D678;
 extern s32 D_8029F574;
-extern s32 D_8029F9A0;
 extern Actor D_802902D8;
 extern Actor D_8029F978;
 extern f32 D_8028FB88;
@@ -1547,7 +1546,7 @@ void func_8013F358(void) {
         sp10 = D_8029F978.unk58;
         D_8025D678 = D_802902D8.unk34;
         D_8029F574 &= ~8;
-        D_8029F9A0 &= ~0x40000000;
+        D_8029F978.unk28 &= ~0x40000000;
         func_8015D020(&D_802902D8);
         func_8015D020(&D_8029F978);
         D_8029F9DC = sp10;
