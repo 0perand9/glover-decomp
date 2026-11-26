@@ -21,7 +21,10 @@ typedef struct Sub {
 
 /* ---- func_8016A058: its types, the objects it touches, its prototypes ----
  * Only the members that function reads or writes are named.  Constructs that
- * are not recovered source are tagged ODDITY: and listed in its header. */
+ * are not recovered source are tagged ODDITY: and listed in its header.
+ * ODDITY: several of these declarations disagree with other matched files'
+ * (names, member types, and in three cases an object's base); see the last
+ * entry of that list. */
 typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
 typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
 
@@ -349,8 +352,9 @@ typedef struct Mat {
  *     lower is: 0x8028FBD8 is the address the whole is cleared from.
  *   - The same function forms 0x8028FC08 as "addiu $s1,$s0,-0x538"
  *     (0x80175BD0) and 0x8028FCEC as "addiu $s0,$s0,-0x454" (0x80175BF4),
- *     zeroes 0xE4 bytes at each and hands each to func_80142700, which fits
- *     an actor record out: two embedded Scenes, at +0x30 and +0x114.
+ *     zeroes 0xE4 bytes at each and hands each to func_80142700, which
+ *     allocates an actor record's sub-objects (src/code_801425D0.c): two
+ *     embedded Scenes, at +0x30 and +0x114.
  *     func_80167604 forms 0x8028FCEC as "addiu $a0,$a0,0x114" off
  *     &D_8028FBD8 itself (0x801680B8).
  *   - func_80160EFC forms 0x802900CC as "addiu $a1,$s0,0x4DE" off
@@ -885,14 +889,15 @@ void func_8016A058(void) {
      *   0x28 sp28, 0x38 sp38, 0x48 q48, 0x58 spD8   (every access is here)
      *   0x68..0xCF  never touched: 104 bytes
      *   0xD0..0xF3  $s0-$s7, $ra;   0xF8..0x11F  $f20-$f29
-     * 80 of the 104 are the compiler's.  cc1's own dump for this source
-     * (-da, .greg) shows ten `(use (mem (plus sp N)))` insns, N = 132..204:
-     * reload1.c's eliminate_regs leaves one where a pseudo had a stack slot
-     * when it was looked at, and all ten pseudos end in hard registers, so
-     * ten 8-byte slots at sp+0x80..0xCF are allocated and abandoned.  The
-     * same dump has reload taking $t8, $f28 and $f29 as spill registers,
-     * which is why the ROM saves $f28/$f29 and never uses them.  The other
-     * 24 bytes are not accounted for.  Three more such slots would fill the gap
+     * 80 of the 104 are the compiler's.  Without this array cc1 reports
+     * `vars= 144` for the function: 64 for the four aggregates above and 80
+     * of its own.  Its post-reload dump (-da, .greg) has ten
+     * `(use (mem (plus sp N)))` insns, N = 132, 140, .. 204, and no
+     * instruction that reads or writes those slots: ten 8-byte stack slots
+     * at sp+0x80..0xCF that reload assigned and did not use in the end.
+     * (The same dump has reload spilling $t8, $f28 and $f29; that this is
+     * why the ROM saves $f28/$f29 without using them is a reading of the
+     * dump, not traced.)  The other 24 bytes are not accounted for.  Three more such slots would fill the gap
      * exactly (13 x 8 = 104), and so would an aggregate the original
      * declared and never used; the instructions are the same either way and
      * the ROM cannot say which.  Declared here as bytes, not as variables. */
