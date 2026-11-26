@@ -360,7 +360,7 @@ extern s16    D_8029011E;
 void  func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 s32   func_80139CA0(u8 *arg0);
 void  func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
-void  func_8014915C(Vec3 *dst, Vec3 *src, f32 arg2, s32 arg3);
+void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
 void  func_80149398(Vec3 *arg0, Vec3 *arg1, f32 arg2, Vec3 *arg3, f32 arg4);
 void  func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);

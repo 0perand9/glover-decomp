@@ -648,7 +648,7 @@ f32 func_80148DB0(Vec3 *a, Vec3 *b);
 f32 func_80148E48(Vec3 *a, Vec3 *b);
 f32 func_80148EBC(Vec3 *a, Vec3 *b);
 void func_801490AC(Vec3 *a, Vec3 *b, f32 c);
-void func_8014915C(Vec3 *a, Vec3 *b, f32 c, s32 d);
+void func_8014915C(Vec3 *a, Vec3 *b, f32 angle, s8 axis);
 void func_80149318(Vec3 *a, Vec3 *b);
 void func_80149374(Vec3 *a, Vec3 *b, Vec3 *c);
 void func_80149398(Vec3 *a, Vec3 *b, f32 c, Vec3 *d, f32 e);

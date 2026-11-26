@@ -351,7 +351,7 @@ void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
 void func_80195D50(Stage *arg0);
 void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, s32 arg3, s32 arg4);
-void func_8014915C(Vec3 *dst, Vec3 *src, f32 arg2, s32 arg3);
+void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
 void func_80189E78(Vec3 *arg0, Vec3 *arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6,
                    s32 arg7, f32 arg8, f32 arg9);
 f32 sqrtf(f32 x);
