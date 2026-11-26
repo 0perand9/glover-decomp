@@ -379,7 +379,7 @@ s32 func_801A2944(f32 x, Unk300 *o);
  * passes it and offsets it (+0x34).  D_80290300 is the Blk view of the block
  * at 0x80290300 (see the typedef). */
 extern s8   D_8029F486;
-extern u8   D_802902D8[];
+extern Actor D_802902D8;
 extern Mode *D_802903AC;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
@@ -534,11 +534,11 @@ void func_8019A990(Unk300 *o) {
     }
 
     if (D_8029F486 != 2 && o->unk258 == 0 && func_8015C4C8() == 0 &&
-        func_80160E00(D_802902D8, o, D_8010A898) != 0 &&
-        func_80160E00(o, D_802902D8, D_8010A898) == 0 &&
+        func_80160E00(&D_802902D8, o, D_8010A898) != 0 &&
+        func_80160E00(o, &D_802902D8, D_8010A898) == 0 &&
         D_802903AC->unk04 != 0x1C && D_802903AC->unk04 != 9 &&
         D_802900C8[0] == 0 &&
-        func_80148E48((Vec3f *)(D_802902D8 + 0x34), &o->unk034) <=
+        func_80148E48(&D_802902D8.unk34, &o->unk034) <=
             D_80290300.unk08 + o->unkD8->unk70 + D_8010A89C) {
         D_8028FBEE[0] = 4;
         D_80290300.unk04 = o;
@@ -697,7 +697,7 @@ void func_8019C020(Unk300 *o) {
     StateE4 *sb = (StateE4 *)((u8 *)o + 0xE4);
 
     if (o->flags & 0x4000000) {
-        if (D_8029F9A4 != (s32 *)D_802902D8 || D_8028FBFB[0] != 0) {
+        if (D_8029F9A4 != (s32 *)&D_802902D8 || D_8028FBFB[0] != 0) {
             func_80133998(o, 4, 0, 0, 0.0f);
             o->unk278 = -1;
         }

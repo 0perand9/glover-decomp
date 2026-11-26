@@ -319,7 +319,7 @@ extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
 extern u8 D_801ED3C4[];
-extern u8 D_802902D8[];
+extern Actor D_802902D8;
 
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
@@ -823,7 +823,7 @@ void func_801ADFC8(s16 arg0) {
 
     D_80290118[arg0] = D_80290118[arg0] + D_801F19B4;
     if (arg0 == 2) {
-        if (D_8029F978.unk2C == D_802902D8) {
+        if (D_8029F978.unk2C == &D_802902D8) {
             func_80167604(9);
             D_8028FBFB = 0;
             D_8029F978.unk2C = NULL;
@@ -910,7 +910,7 @@ void func_801AE244(void) {
 
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = next) {
         next = n->prev;
-        if (n->body.unk15C == D_802902D8 || n->body.unk15C == &D_8029F978 ||
+        if (n->body.unk15C == &D_802902D8 || n->body.unk15C == &D_8029F978 ||
             D_801E7531 == 0x1C) {
             func_801A8EF8(n);
         }

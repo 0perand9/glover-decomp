@@ -157,7 +157,7 @@ extern ListB D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern u8 D_8028F8E0[];
+extern Actor D_8028F8E0;
 extern u8 D_8028F9CC[];
 
 void func_80162694(void *arg0);
@@ -660,8 +660,8 @@ void func_80132648(void);
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
-extern u8  D_802902D8[];
-extern u8  D_8029F978[];
+extern Actor D_802902D8;
+extern Actor D_8029F978;
 
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
@@ -896,8 +896,8 @@ void func_8011C8F4(s32 level) {
     func_801AE510();
     func_80162BE0();
     func_80139D70(sprintf(D_8025D578, "IMP:level:%d\n", level));
-    func_8015C924(D_802902D8);
-    func_8015C924(D_8029F978);
+    func_8015C924(&D_802902D8);
+    func_8015C924(&D_8029F978);
     D_801EC7DA = 1000;
     func_80182090(level);
     if (level == 8) {
@@ -909,9 +909,9 @@ void func_8011C8F4(s32 level) {
         }
     }
     if (D_801E7530[0].unk01 != 0x28) {
-        func_80133998(D_802902D8, 0x2A, 1, 0, 0);
+        func_80133998(&D_802902D8, 0x2A, 1, 0, 0);
     }
-    func_80133998(D_8029F978, 0x2A, 1, 0, 0);
+    func_80133998(&D_8029F978, 0x2A, 1, 0, 0);
     func_801A7360();
     func_8014FCF8(&D_80297900, func_80139CA0("restart.bmp"), 0);
     for (i = 0; i < 50; i++) {
@@ -963,7 +963,7 @@ void func_8011CAF8(void) {
     func_8014A9D8();
     drainSceneList();
     func_801456DC();
-    func_801627AC(D_8028F8E0);
+    func_801627AC(&D_8028F8E0);
     func_801627AC(D_8028F9CC);
     func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);

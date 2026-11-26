@@ -203,10 +203,10 @@ extern Vec3f  D_8025D678;
 extern Vec3f  D_8029030C;
 extern s32 D_8029F574;
 extern s32 D_8029F9A0;
-extern u8  D_802902D8[];
-extern u8  D_8029F978[];
+extern Actor D_802902D8;
+extern Actor D_8029F978;
 extern f32 D_8028FB88;
-extern u8  D_8028F8E0[];
+extern Actor D_8028F8E0;
 extern s32 D_80290134;
 extern s32 D_80290300;
 extern Vec3f  D_802900F8;
@@ -1555,15 +1555,15 @@ void func_8013F358(void) {
         D_8025D678 = D_8029030C;
         D_8029F574 &= ~8;
         D_8029F9A0 &= ~0x40000000;
-        func_8015D020(D_802902D8);
-        func_8015D020(D_8029F978);
+        func_8015D020(&D_802902D8);
+        func_8015D020(&D_8029F978);
         D_8029F9DC = sp10;
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {
             D_8028FB88 = D_8028F95C;
         }
-        func_8015D020(D_8028F8E0);
+        func_8015D020(&D_8028F8E0);
         D_80290134 &= ~1;
         if (D_8028FAF4 == 0 || (D_8028FB94 & 2) == 0) {
             func_801ACDFC();
