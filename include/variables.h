@@ -49,6 +49,11 @@ extern s32 D_801E58A8;
 extern u8 D_801E6850[];
 extern s32 D_801E7470;
 extern s32 D_801E747C;
+
+/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
+ * this object passes its address as a message string. (code_8011C7F0.c) */
+extern u8 D_801E7544[];
+
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result

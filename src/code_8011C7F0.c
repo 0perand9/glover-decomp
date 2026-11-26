@@ -484,9 +484,6 @@ extern s32 D_801E7478;
 extern u8  D_801E760E;
 /* u8 in src/code_80139D70.c. */
 extern u8  D_80202218;
-/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
- * this object passes its address as a message string. */
-extern u8  D_801E7544[];
 
 /* Eleven arguments: four in registers and seven on the stack at
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
