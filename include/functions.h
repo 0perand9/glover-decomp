@@ -179,6 +179,7 @@ void func_8015C350(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);
 void func_8015C758(void);
 void func_8015C7C4(Actor *arg0);
+void func_8015C924(Actor *arg0);
 
 /* src/code_801779C0.c */
 void func_801779F0(void);
