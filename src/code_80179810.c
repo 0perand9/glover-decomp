@@ -132,11 +132,30 @@ typedef struct Path {
     /* 0x58 */ f32   unk58;
 } Path; /* 0x5C */
 
-/* What hangs off Obj+0x28; this file only sees the sound slot in it. */
-typedef struct Hum {
-    /* 0x00 */ u8      pad00[0x28];
+/* The circle an object is carried round (Obj+0x28), in the same terms as a
+ * Spin: a speed, per-axis flags marking the axis the circle is about, a
+ * countdown (unk0A, reloaded from unk08), stops round the circle or an arc
+ * (unk10 either side of unk14), the centre, the present angle, and the
+ * sounds. */
+typedef struct Orbit {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ s8    unk04[3];
+    /* 0x07 */ u8    pad07;
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ u8    unk0D;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ Vec3f unk18;
+    /* 0x24 */ f32   unk24;
     /* 0x28 */ SfxSlot slot;
-} Hum; /* 0x44 */
+    /* 0x44 */ u8    pad44[2];
+    /* 0x46 */ s16   unk46;
+    /* 0x48 */ s16   unk48;
+    /* 0x4A */ s16   unk4A;
+} Orbit; /* 0x4C */
 
 /* What hangs off Obj+0x34: this object's movement along an axis, scaled,
  * is written to every object with the id at +0x24. */
@@ -227,7 +246,7 @@ typedef struct Obj {
     /* 0x01C */ f32   unk1C;
     /* 0x020 */ struct Obj *unk20;
     /* 0x024 */ void *unk24;
-    /* 0x028 */ Hum  *unk28;
+    /* 0x028 */ Orbit *unk28;
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ Drv  *drv;
     /* 0x034 */ Gear *unk34;
@@ -246,7 +265,8 @@ typedef struct Obj {
     /* 0x070 */ u8    pad070[8];
     /* 0x078 */ u16   unk78;
     /* 0x07A */ u16   unk7A;
-    /* 0x07C */ u8    pad07C[4];
+    /* 0x07C */ u16   unk7C;
+    /* 0x07E */ u8    pad07E[2];
     /* 0x080 */ Actor act;
     /* 0x164 */ SfxSlot unk164;
 } Obj; /* 0x180 */
@@ -976,7 +996,153 @@ void func_8017B178(Obj *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017B780.s")
+/* Carry the object round its circle (Obj+0x28).  The sound first: the
+ * moving sound while the countdown is zero, fading out and followed by the
+ * stop sound while it is not.  Then the two coordinates that are not the
+ * circle's axis, relative to the centre (and to the parent), give the
+ * radius -- and on the game's first frame the starting angle.  The stop
+ * logic is func_8017B178's, on the angle swept from unk14: equal stops or an
+ * arc, the countdown reloaded and the velocity zeroed at each, flags 2 and
+ * 1 in Obj+0x7C making it final.  Last the angle advances by the speed
+ * (backwards about the y axis) and the velocity is set to what takes the
+ * object to its new place on the circle.
+ *
+ * WHY THIS SPELLING:
+ * - sp18 is two floats, not three: the frame has 0x18 bytes of locals with
+ *   it and 0x20 with a three-float array or a Vec3f.
+ * - The first loop tests `== 0` with the axis in the else arm (the ROM's
+ *   `bnel` takes `axis = i` in its slot); the other way round costs a jump.
+ * - The angle difference is a call in each of the four arms.  The ROM keeps
+ *   two copies of `ang - unk14` and one of `unk14 - ang`, which is what
+ *   cross-jumping leaves of four.
+ * - With no parent the velocity is stored and then added to (two `swc1`
+ *   to the same word in the ROM); with one it is a single expression. */
+void func_8017B780(Obj *o) {
+    f32 sp18[2];
+    Obj *par = o->unk20;
+    s32 i;
+    s32 j;
+    s32 axis;
+    f32 r;
+    f32 ang;
+    f32 a;
+
+    if (o->unk28 == NULL) {
+        return;
+    }
+    if (o->unk28->unk0A != 0) {
+        if (o->unk28->slot.handle != 0) {
+            func_80178760(&o->unk28->slot);
+            o->unk28->slot.unk04 -= 0x3C;
+            if (o->unk28->slot.unk04 <= 0) {
+                func_80178704(&o->unk28->slot);
+                if (o->unk28->unk4A != 0) {
+                    func_80178134(o->unk28->unk4A, &o->act.unk34, o->unk28->unk46, o->unk28->unk48);
+                }
+            }
+        }
+    } else if (o->unk28->slot.unk12 != 0) {
+        if (o->unk28->slot.handle == 0) {
+            func_801785E0(&o->unk28->slot, o->unk28->slot.unk12, o->unk28->slot.unk0C, &o->act.unk34, o->unk28->slot.unk10);
+        } else {
+            func_80178760(&o->unk28->slot);
+        }
+    }
+    axis = 10;
+    if (o->unk28->unk00 == 0.0f) {
+        return;
+    }
+    j = 0;
+    for (i = 0; i < 3; i++) {
+        if (o->unk28->unk04[i] == 0) {
+            sp18[j] = (&o->act.unk34.x)[i] - (&o->unk28->unk18.x)[i];
+            if (par != NULL) {
+                sp18[j] -= (&par->act.unk34.x)[i];
+            }
+            j++;
+        } else {
+            axis = i;
+        }
+    }
+    r = sqrtf(sp18[0] * sp18[0] + sp18[1] * sp18[1]);
+    if (D_802004E0 == 0) {
+        ang = func_80147460(sp18[1], sp18[0]);
+        o->unk28->unk14 = o->unk28->unk24 = ang;
+    } else {
+        ang = o->unk28->unk24;
+    }
+    if (o->unk28->unk0A > 0) {
+        o->unk28->unk0A--;
+        if (o->unk28->unk0C == 1 && o->unk28->unk0A == 0) {
+            o->unk28->unk0A = -2;
+        }
+    } else if (o->unk28->unk0A == 0) {
+        if (o->unk28->unk04[1] != 0) {
+            if (o->unk28->unk00 < 0.0f) {
+                a = func_801496C8(ang - o->unk28->unk14);
+            } else {
+                a = func_801496C8(o->unk28->unk14 - ang);
+            }
+        } else {
+            if (o->unk28->unk00 > 0.0f) {
+                a = func_801496C8(ang - o->unk28->unk14);
+            } else {
+                a = func_801496C8(o->unk28->unk14 - ang);
+            }
+        }
+        if (o->unk28->unk0C != 0) {
+            if (func_8014944C(a, o->unk28->unk0D * 6.283185308 / o->unk28->unk0C) < ABS(o->unk28->unk00)) {
+                o->unk28->unk0A = o->unk28->unk08;
+                o->act.unk58 = D_801ED3C4;
+                o->unk28->unk0D = (o->unk28->unk0D + 1) % o->unk28->unk0C;
+                if ((o->unk7C & 2) || (o->unk28->unk0D == 1 && (o->unk7C & 1))) {
+                    o->unk28->unk00 = 0.0f;
+                }
+            }
+        } else if (o->unk28->unk10 != 0.0f) {
+            if (func_8014944C(a, o->unk28->unk10) < ABS(o->unk28->unk00) || func_8014944C(6.283185308 - o->unk28->unk10, a) < ABS(o->unk28->unk00)) {
+                o->unk28->unk0A = o->unk28->unk08;
+                o->unk28->unk00 = -o->unk28->unk00;
+                o->act.unk58 = D_801ED3C4;
+                if ((o->unk7C & 2) || (o->unk28->unk0D == 1 && (o->unk7C & 1))) {
+                    o->unk28->unk00 = 0.0f;
+                }
+            }
+        }
+    }
+    if (o->unk28->unk0A > 0) {
+        return;
+    }
+    if (o->unk28->unk0A < 0) {
+        o->unk28->unk0A++;
+    }
+    if (axis == 1) {
+        o->unk28->unk24 -= o->unk28->unk00;
+    } else {
+        o->unk28->unk24 += o->unk28->unk00;
+    }
+    o->unk28->unk24 = func_801496C8(o->unk28->unk24);
+    sp18[0] = r * cosf(o->unk28->unk24);
+    sp18[1] = r * sinf(o->unk28->unk24);
+    if (par != NULL) {
+        j = 0;
+        for (i = 0; i < 3; i++) {
+            if (o->unk28->unk04[i] == 0) {
+                (&o->act.unk58.x)[i] = sp18[j] + (&o->unk28->unk18.x)[i] - (&o->act.unk40.x)[i] + (&par->act.unk34.x)[i];
+                j++;
+            }
+        }
+    } else {
+        j = 0;
+        for (i = 0; i < 3; i++) {
+            if (o->unk28->unk04[i] == 0) {
+                (&o->act.unk58.x)[i] = (&o->unk28->unk18.x)[i] - (&o->act.unk40.x)[i];
+                (&o->act.unk58.x)[i] += sp18[j];
+                j++;
+            }
+        }
+    }
+}
 
 /* Move the object by its velocity.  An object with flag 1 in act.unk28
  * first probes the ground (func_8015B524) under the four corners of its
