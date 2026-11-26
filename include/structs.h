@@ -88,6 +88,12 @@ struct ActStats;
 struct ActCol;
 struct ActAnim;
 
+/* +0xE0: the actor's collision planes, an array. The ROM names it too:
+ * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it
+ * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
+ * like the six above, and for the same reason. */
+struct ObjPlane;
+
 /* One actor: the player, the ball, the camera's and the scene's own records,
  * every enemy and prop. 0xE4 bytes: func_80142A10 (code_801425D0.c) steps
  * through D_80297940[] and D_8029F5D8[] with `addiu $s0,$s0,0xE4` at
@@ -117,16 +123,16 @@ struct ActAnim;
  *    the vector functions; the vector is the wider claim and the proven one.
  *  - unk78 is an array because func_8015C350 takes it as `f32 *` and
  *    code_8015C350.c indexes it with a variable. unk84 is a Vec3f because
- *    func_8016A058 copies it as one aggregate (three lw/sw, case 36);
- *    code_8015C350.c indexes unk84 and unk90 as arrays as well, and that
- *    file is not on this definition yet (see below), so unk84's spelling is
- *    a CHOICE until it is.
+ *    func_8016A058 copies it as one aggregate (three lw/sw, case 36).
+ *    CHOICE, and the ROM does not make it: func_80160228 (code_8015C350.c)
+ *    indexes unk84 with a variable too, beside unk78, and is byte-identical
+ *    as `unk84[i]` on an array and as `(&p->unk84.x)[i]` on this Vec3f
+ *    (measured). One of the two files has an awkward line whichever it is.
  *
- * NOT ON THIS DEFINITION YET: code_8015C350.c and code_80155B90.c (`Ent`,
- * 0xE8 bytes: the two list sentinels at 0x8026A058 and 0x8026A148 carry a
- * count at +0xE4 and those files use one type for sentinel and actor), and
- * the 0x300-byte record that opens with an actor (`Unk300`, `Rec`, `Stage`).
- * notes/reconcile/STATUS.md lists every file and where it stands. */
+ * NOT ON THIS DEFINITION YET: the 0x300-byte record that opens with an actor
+ * (`Unk300`, `Rec`, `Stage`), code_801AE510.c's `World` and some per-function
+ * views in code_80182090.c. notes/reconcile/STATUS.md lists every file and
+ * where it stands. */
 typedef struct Actor {
     /* 0x00 */ struct Actor *unk00;      /* 8015C350: two list memberships, */
     /* 0x04 */ struct Actor *unk04;      /* unlinked pairwise by func_8015CB44; */
@@ -165,8 +171,36 @@ typedef struct Actor {
     /* 0xD4 */ struct ActStats *unkD4;
     /* 0xD8 */ struct ActCol   *unkD8;
     /* 0xDC */ struct ActAnim  *unkDC;
-    /* 0xE0 */ void *unkE0;              /* 80155B90, 8015C350, 80182090 */
+    /* 0xE0 */ struct ObjPlane *unkE0;   /* 80155B90, 8015C350, 80182090 */
 } Actor; /* 0xE4 */
+
+/* A list of actors: a sentinel actor and the number of actors linked to it.
+ * There are three, each chained through a different pair of the link members
+ * above: 0x8026A148 through unk00/unk04, 0x8026A058 through unk08/unk0C and
+ * 0x80269F70 through unk10/unk14 (kept sorted by unk18).
+ *
+ * THAT THE COUNT AND THE SENTINEL ARE ONE 0xE8 OBJECT is the ROM's: every
+ * function that touches both forms the sentinel's address by subtracting
+ * 0xE4 from the count's, off one register (cse's use_related_value can only
+ * relate two addresses that share a symbol base):
+ *   func_8015C758  0x8015C760 addiu $v1,$v0,-0xE4   &0x8026A22C -> 0x8026A148
+ *                  0x8015C780 addiu $v0,$v0,-0xE4   &0x8026A13C -> 0x8026A058
+ *                  0x8015C7A0 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
+ *   func_8015C7C4  0x8015C7D4 addiu $a1,$v1,-0xE4   &0x8026A054 -> 0x80269F70
+ *   func_801431AC  0x80143204 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
+ * (notes/func_8016A058/addrscan.py 0x80269F70 0x8026A240 lists them.)
+ *
+ * What the ROM does NOT show is that the first 0xE4 bytes are a whole Actor.
+ * Only the link members and unk18 of a sentinel are ever touched; it is
+ * compared with and assigned to actor pointers, which is why it is one here.
+ * The two files that own these lists used a single 0xE8 type, `Ent`, for
+ * both the actors and the sentinels. An actor is 0xE4 (the array stride in
+ * func_80142A10), so that type was a sentinel's, and Actor is not grown to
+ * hold the count. */
+typedef struct ActorList {
+    /* 0x00 */ Actor head;
+    /* 0xE4 */ s32   count;
+} ActorList; /* 0xE8 */
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 

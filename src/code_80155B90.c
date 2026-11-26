@@ -59,7 +59,7 @@
 
 
 
-typedef struct Poly {
+typedef struct ObjPlane {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ f32 unk04;
     /* 0x08 */ f32 unk08;
@@ -84,7 +84,7 @@ typedef struct MeshB {
     /* 0x14 */ MeshC *unk14;
 } MeshB;
 
-typedef struct MeshA {
+typedef struct ActSkel {
     /* 0x00 */ u8     pad00[0xC];
     /* 0x0C */ MeshB *unk0C;
 } MeshA;
@@ -108,34 +108,6 @@ typedef struct Plat {
     /* 0x14C */ u8     pad14C[0x14];
     /* 0x160 */ Poly  *unk160;
 } Plat;
-
-/* One 0xE8 record. It was decompiled from two directions -- as the element of
- * a collider list (position, radius, mesh, polys) and as the node of three
- * intrusive lists (the link pairs at 0x00/0x08/0x10 and the count at 0xE4) --
- * so both names are kept for readability. The 0xC8 pointer is reached as two
- * different shapes by the two views; it is typed here as the one with the
- * deeper chain and cast at the other site. */
-typedef struct Ent {
-    /* 0x00 */ struct Ent *unk00;
-    /* 0x04 */ struct Ent *unk04;
-    /* 0x08 */ struct Ent *unk08;
-    /* 0x0C */ struct Ent *unk0C;
-    /* 0x10 */ struct Ent *unk10;
-    /* 0x14 */ struct Ent *unk14;
-    /* 0x18 */ f32         unk18;
-    /* 0x1C */ u8          pad1C[0xC];
-    /* 0x28 */ s32         unk28;
-    /* 0x2C */ u8          pad2C[4];
-    /* 0x30 */ f32         unk30;
-    /* 0x34 */ Vec3f       unk34;
-    /* 0x40 */ u8          pad40[0x88];
-    /* 0xC8 */ MeshA      *unkC8;
-    /* 0xCC */ u8          padCC[0x14];
-    /* 0xE0 */ Poly       *unkE0;
-    /* 0xE4 */ s32         unkE4;
-} Ent;
-
-typedef Ent Node;
 
 typedef struct Ctx {
     /* 0x000 */ Poly  *unk000;
@@ -222,11 +194,11 @@ typedef struct Holder {
 extern u8   D_801071E8[];
 extern Vec3 D_801ED3C4;
 extern void func_8014AC1C(Spr *arg0, void *after);
-extern Node D_80269F70;
-extern Node D_8026A148;
+extern ActorList D_80269F70;
+extern ActorList D_8026A148;
 
 extern void func_8017D7B8(Plat *arg0);
-extern Ent   D_8026A058;
+extern ActorList D_8026A058;
 extern Plat D_802904D4;
 extern const f32 D_80107160;
 extern const f64 D_80107164;
@@ -302,7 +274,7 @@ void func_8015C1D4(Obj *obj);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     Vec3f sp10;
     Vec3f sp20;
-    Ent *ent;
+    Actor *ent;
     Plat *actor;
     Poly *poly;
     f32 dist;
@@ -322,7 +294,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (ent = D_8026A058.unk08; ent != &D_8026A058; ent = ent->unk08) {
+    for (ent = D_8026A058.head.unk08; ent != &D_8026A058.head; ent = ent->unk08) {
         func_80149428(&sp10, arg0, &ent->unk34);
         if (sp10.x * sp10.x + sp10.z * sp10.z > ent->unk30 * ent->unk30) {
             continue;
@@ -330,7 +302,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (arg0->y - ent->unk34.y - ent->unk30 > best) {
             continue;
         }
-        for (i = 0; i < ((MeshA *)ent->unkC8)->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < ent->unkC8->unk0C->unk14->unk00; i++) {
             dist = func_8015B878(arg0, &ent->unkE0[i], (f32 *)&sp20, best);
             if (dist != D_8010716C) {
                 best = dist;
