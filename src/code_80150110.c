@@ -400,7 +400,6 @@ extern u8 D_80106D98[];
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(void *dst, void *src, s32 len);
 extern s32 D_801ED670;
-extern u8 D_801068B4[];
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
 extern s32 *D_8028FBB0;
