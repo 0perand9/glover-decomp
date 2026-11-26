@@ -492,7 +492,6 @@ void func_801456DC(void);
 void func_801627AC(void *obj);
 void func_80150EA4(s32 arg0);
 void func_80162BE0(void);
-void func_8010F94C(void);
 void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Node *n);
 void func_801891E4(Ambient *t, u8 r, u8 g, u8 b);

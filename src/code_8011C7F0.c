@@ -682,7 +682,6 @@ extern char  *D_801EAB60[];
 extern char  *D_801EAB78[];
 extern char  *D_801EAB84[];
 
-void   func_8010F94C(void);
 void   func_8012AD30(s32 arg0);
 s32    func_80147000(s16 arg0);        /* as src/code_8014A5C0.c */
 NodeM *func_801AA5BC(s32 arg0);
