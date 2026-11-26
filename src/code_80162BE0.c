@@ -3,11 +3,93 @@
 #include "functions.h"
 #include "variables.h"
 
+/* PROVISIONAL: the evidence for this object's extent goes here once every
+ * function of the file has been read. */
+typedef struct Camera {
+    /* 0x000 */ f32   unk000;
+    /* 0x004 */ Actor unk004;
+    /* 0x0E8 */ f32   unk0E8;
+    /* 0x0EC */ f32   unk0EC;
+    /* 0x0F0 */ f32   unk0F0;
+    /* 0x0F4 */ f32   unk0F4;
+    /* 0x0F8 */ s32   unk0F8;
+    /* 0x0FC */ s32   unk0FC;
+    /* 0x100 */ Vec3f *unk100;
+    /* 0x104 */ Vec3f *unk104;
+    /* 0x108 */ Vec3f *unk108;
+    /* 0x10C */ Vec3f *unk10C;
+    /* 0x110 */ Vec3f unk110;
+    /* 0x11C */ s32   unk11C;
+    /* 0x120 */ Vec3f unk120;
+    /* 0x12C */ s32   unk12C;
+    /* 0x130 */ s32   unk130;
+    /* 0x134 */ Vec3f unk134;
+    /* 0x140 */ Vec3f unk140;
+    /* 0x14C */ f32   unk14C;
+    /* 0x150 */ f32   unk150;
+    /* 0x154 */ f32   unk154;
+    /* 0x158 */ f32   unk158;
+    /* 0x15C */ f32   unk15C;
+    /* 0x160 */ f32   unk160;
+    /* 0x164 */ f32   unk164;
+    /* 0x168 */ f32   unk168;
+    /* 0x16C */ f32   unk16C;
+    /* 0x170 */ f32   unk170;
+    /* 0x174 */ f32   unk174;
+    /* 0x178 */ u8    unk178[0x2C];
+    /* 0x1A4 */ s32   unk1A4;
+    /* 0x1A8 */ s32   unk1A8;
+    /* 0x1AC */ s32   unk1AC;
+    /* 0x1B0 */ s32   unk1B0;
+    /* 0x1B4 */ s32   unk1B4;
+    /* 0x1B8 */ s32   unk1B8;
+    /* 0x1BC */ f32   unk1BC;
+    /* 0x1C0 */ f32   unk1C0;
+    /* 0x1C4 */ f32   unk1C4;
+    /* 0x1C8 */ f32   unk1C8;
+    /* 0x1CC */ s32   unk1CC;
+} Camera;
+
+extern s8     D_801E7531;
+extern s32    D_801EEB70;
+extern Actor  D_8028F8E0;
+extern Camera D_8028F9C8;
+extern Actor  D_802902D8;
+
+void func_80173CE8(s16 arg0);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162BE0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162D18.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162EAC.s")
+/* Sends the camera to a fixed shot: the scene's eye goes to (arg0, arg1,
+ * arg2), stopped, looking at *arg3, with arg4 as the velocity the look-at
+ * point is led by. What it replaces (the two pointers, the mode, the eye and
+ * the look-at point) is saved beside it for func_80162FF8 to put back. arg5
+ * is how long the shot lasts.
+ * The four saves are in the one order of the 24 that gives the ROM's loads
+ * and stores (measured); the velocity is one chained assignment (stores in
+ * z, y, x order). */
+void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6) {
+    D_8028F9C8.unk12C = arg5;
+    D_8028F9C8.unk104 = D_8028F9C8.unk100;
+    D_8028F9C8.unk10C = D_8028F9C8.unk108;
+    D_8028F9C8.unk11C = D_8028F9C8.unk130;
+    D_8028F9C8.unk140 = D_8028F8E0.unk34;
+    D_8028F8E0.unk34.x = arg0;
+    D_8028F8E0.unk34.y = arg1;
+    D_8028F8E0.unk34.z = arg2;
+    D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
+    D_8028F9C8.unk100 = arg3;
+    D_8028F9C8.unk108 = arg4;
+    D_8028F9C8.unk0F0 = D_8028F9C8.unk0EC;
+    D_8028F9C8.unk110 = D_8028F9C8.unk004.unk34;
+    D_8028F9C8.unk004.unk34 = *arg3;
+    if (D_801E7531 != 0x2B) {
+        func_80173CE8(arg5 + 10);
+        D_8028F9C8.unk1CC = arg6;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162FF8.s")
 
@@ -15,6 +97,30 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_801648E0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80165140.s")
+/* Makes the camera follow *arg0 from the player's side: the point at arg0's
+ * x and z and the player's height, pushed unk15C further along the line from
+ * it to the player and raised by D_801EEB70, becomes unk134.
+ * sp10 is filled x, z, y: that order makes the player's y the first of his
+ * three coordinates the block sees, which is why the ROM's base register
+ * holds &D_802902D8.unk34.y and reads x at -4 (the other five orders that
+ * keep each subtraction behind its operand score 49..52 of 60). */
+void func_80165140(Vec3f *arg0) {
+    Vec3f sp10;
+    Vec3f sp20;
+
+    D_8028F9C8.unk130 = 1;
+    sp10.x = arg0->x;
+    sp10.z = arg0->z;
+    sp10.y = D_802902D8.unk34.y;
+    sp20.x = D_802902D8.unk34.x - sp10.x;
+    sp20.y = D_802902D8.unk34.y - sp10.y;
+    sp20.z = D_802902D8.unk34.z - sp10.z;
+    func_80149568(&sp20);
+    sp20.x *= D_8028F9C8.unk15C;
+    sp20.z *= D_8028F9C8.unk15C;
+    func_80149374(&sp10, &D_802902D8.unk34, &sp20);
+    sp10.y += (f32)D_801EEB70;
+    D_8028F9C8.unk134 = sp10;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80165230.s")
