@@ -147,6 +147,11 @@ func_801C5F20 = 0x801C5F20;
 func_801C6000 = 0x801C6000;
 func_801C61A0 = 0x801C61A0;
 func_801C61F4 = 0x801C61F4;
+/* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
+ * caller, func_8014B4A4 in src/code_8014A5C0.c, keeps splat's old spelling and
+ * its own Prim view of the uSprite, for the reason in the block comment
+ * above. */
+func_801C6270 = 0x801C6270;
 
 /* The os/initialize.c globals keep their splat placeholder spellings for the
  * game's own callers, exactly as the func_ aliases below: D_801F43D0 is

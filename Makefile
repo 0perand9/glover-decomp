@@ -683,6 +683,7 @@ SDK_GU_TUS := \
   src/libultra/gu/normalize.c \
   src/libultra/gu/scale.c \
   src/libultra/gu/translate.c \
+  src/libultra/gu/usprite.c \
   src/libultra/gu/rotate.c
 
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet

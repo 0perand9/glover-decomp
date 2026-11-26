@@ -136,6 +136,7 @@ opposite, on three independent signals:
 | 0x801C5F20–0x801C5FFC | `guScaleF`, `guScale` | `gu/scale.c` | **55/55** |
 | 0x801C6000–0x801C61A0 | **`sinf`** | `gu/sinf.c` | **104/104** — owns .rodata 0x8010C310–0x8010C368 |
 | 0x801C61A0–0x801C6270 | `guTranslateF`, `guTranslate` | `gu/translate.c` | not carved (outside the range worked) |
+| 0x801C6270–0x801C62B0 | `guSprite2DInit` | `gu/usprite.c` | **16/16** — a leaf that fills a `uSprite` member by member. Identified by its callers, not its body: both call sites (0x8014B50C, 0x8014B650) follow it with the display-list word 0x09000018, i.e. `gSPSprite2DBase` carrying `sizeof(uSprite)`. 12-byte pad below (proof); flush above against the hand-written `os/getcount.s`. File name is the references', not the ROM's — no rodata |
 
 **A thirteenth object has no `.text` at all.** 0x8010C270 is `__libm_qnan_f`,
 four bytes of quiet NaN (0x7F810000) on their own 16-byte boundary with twelve

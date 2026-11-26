@@ -714,6 +714,7 @@ guScale = 0x801C5F80; // gu/scale.c
 sinf = 0x801C6000; // gu/sinf.c -- has the small-argument exit cos cannot have
 guTranslateF = 0x801C61A0; // gu/translate.c -- __inline, but present out of line
 guTranslate = 0x801C61F4; // gu/translate.c
+guSprite2DInit = 0x801C6270; // gu/usprite.c -- fills a uSprite. The game's two call sites still spell it func_801C6270 (alias in hardcoded_syms.txt)
 // gu/libm_vals.s, a text-less object: four bytes at a 16-byte boundary with
 // twelve of padding after, which is that file's ".align 4". Both cosf and sinf
 // return it for a NaN argument, so it has to carry its real name for the two

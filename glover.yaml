@@ -1462,7 +1462,19 @@ segments:
       # landed as C. The 12-byte pad at 0x801C6264 and func_801C6270 onwards
       # are not part of this carve.
       - [0x0C71A0, c, libultra/gu/translate]
-      - [0x0C7264, asm, main1f0c]
+      - [0x0C7264, asm, pad_801C6264]
+      # gu/usprite.c: guSprite2DInit, vram 0x801C6270-0x801C62B0 (ROM
+      # 0xC7270-0xC72B0), one leaf of 16 instructions and the whole object.
+      # It fills a uSprite member by member; both of its callers follow the
+      # call with the display-list word 0x09000018, which is gSPSprite2DBase
+      # carrying sizeof(uSprite). The file name is the references' -- the
+      # object emits no rodata. Lower seam: the 12-byte pad at 0x801C6264, a
+      # proof, in its own asm subsegment because SUBALIGN(1) emits no padding
+      # of its own. Upper seam: FLUSH against os/getcount.s (the word at
+      # 0x801C62AC is this function's own jr delay slot), and certain anyway,
+      # since that neighbour is hand-written assembly. These two lines replace
+      # the asm subsegment main1f0c, which held exactly pad + function.
+      - [0x0C7270, c, libultra/gu/usprite]
 
       # ---- the SDK's os/ kernel layer, vram 0x801C62B0-0x801C7D8C ----------
       # Every boundary below is pad-proved except the four called out as flush.
