@@ -318,7 +318,6 @@ extern s32    D_801E589C;
 extern s32    D_801E5894;
 extern f32    D_801E58A0;
 extern State  D_801E58BC[];
-extern s32    D_801F6138;
 extern s32    D_801F613C;
 extern s16    D_801E7658;
 extern u32    D_801E64B8;
@@ -341,7 +340,21 @@ extern f32    D_801E654C[];
 extern f32    D_801E656C[];
 extern f32    D_801F60A0[];
 extern f32    D_801F6430[];
+/* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
+ * it has to be reached through this array: func_8010F520 loads it as
+ * 0x10($s2) off the register holding &D_801F6128[0], which only an address
+ * expressed against the same symbol can become -- as a separate
+ * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
+ * original was a longer array or a struct of {s32[4]; s32} the codegen does
+ * not say (both spellings are byte-identical). Nothing shows the word after
+ * it, D_801F613C, to belong to the same object, so that one stays a scalar. */
 extern s32    D_801F6128[];
+/* Per-slot kind, start tick and bounce factor (initialised data), and the
+ * yaw divisor. */
+extern s32    D_801E650C[];
+extern s32    D_801E64FC[];
+extern f32    D_801E64E8[];
+extern f32    D_801E658C;
 extern s32    D_801E64F8;
 /* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
  * src/code_8011C7F0.c added. */
@@ -872,9 +885,125 @@ void func_8010F1AC(s32 n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F23C.s")
+/* The foreground actors swinging in, once a tick: each takes its alpha from
+ * slot 0's amplitude, is displaced from its rest position along the axis and
+ * sign its kind (D_801E650C) names -- 0/1 up/down in y, 2/3 left/right in x at
+ * 1.6 times the amplitude -- with a matching yaw, and has its amplitude grown
+ * by a speed that itself grows 0.8 a tick, up to 500.
+ *
+ * The alpha is one conditional expression assigned to the member: the ROM
+ * loads the actor pointer before the first test and stores in every arm. As
+ * if/else statements it is 190 words. 111.0f in the first test and 110.0f in
+ * the others are the ROM's two literals. D_801F6128[4] is discussed at its
+ * declaration. 1.6 and 0.8 are doubles. */
+void func_8010F23C(s32 n) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F520.s")
+    D_801E5898 = 0;
+    for (i = 0; i < n; i++) {
+        D_80269F40[i]->unk26 = (D_801F6128[4] < 2)
+            ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
+               : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0.0f) ? 0
+                  : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
+            : 0xFF;
+        switch (D_801E650C[i]) {
+        case 0:
+            D_80269F40[i]->unk38 = D_801E654C[i] + D_801F60A0[i];
+            D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            break;
+        case 1:
+            D_80269F40[i]->unk38 = D_801E654C[i] - D_801F60A0[i];
+            D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            break;
+        case 2:
+            D_80269F40[i]->unk34 = D_801E652C[i] - D_801F60A0[i] * 1.6;
+            D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            break;
+        case 3:
+            D_80269F40[i]->unk34 = D_801E652C[i] + D_801F60A0[i] * 1.6;
+            D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            break;
+        }
+        if (D_801F60A0[i] < 500.0f) {
+            D_801F60A0[i] += D_801F6430[i];
+            D_801F6430[i] += 0.8;
+        }
+    }
+    for (i = 0; i < D_801EC860; i++) {
+        func_8015C350(&D_80269F40[i]->unk9C, D_80269F40[i]->unk78);
+    }
+}
+
+/* The same actors swinging back out: as func_8010F23C (at 1.2 times the
+ * amplitude), but each slot waits for its own start tick (D_801E64FC against
+ * the D_801E64F8 counter), shrinks its amplitude, and on reaching 1 reverses
+ * its speed scaled by D_801E64E8 and moves to the next stage -- a bounce. At
+ * stage 3 the actor is put back at rest; the `j` loop that does it indexes
+ * with `i`, as the ROM does (its five pointers are copies of the outer
+ * loop's and none of them advances). D_801E5898 reports the last slot done.
+ *
+ * `D_801E64F8 > D_801E64FC[i]` is spelled in the ROM's load order; the other
+ * way round the two loads swap. */
+void func_8010F520(s32 n) {
+    s32 i;
+    s32 j;
+
+    if (D_801F6128[n - 1] >= 3) {
+        D_801E5898 = 1;
+    } else {
+        D_801E5898 = 0;
+    }
+    for (i = 0; i < n; i++) {
+        if (D_801F6128[i] < 4) {
+            D_80269F40[i]->unk26 = (D_801F6128[4] < 2)
+                ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
+                   : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0.0f) ? 0
+                      : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
+                : 0xFF;
+            switch (D_801E650C[i]) {
+            case 0:
+                D_80269F40[i]->unk38 = D_801E654C[i] + D_801F60A0[i];
+                D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                break;
+            case 1:
+                D_80269F40[i]->unk38 = D_801E654C[i] - D_801F60A0[i];
+                D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                break;
+            case 2:
+                D_80269F40[i]->unk34 = D_801E652C[i] - D_801F60A0[i] * 1.2;
+                D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                break;
+            case 3:
+                D_80269F40[i]->unk34 = D_801E652C[i] + D_801F60A0[i] * 1.2;
+                D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                break;
+            }
+            if (D_801E64F8 > D_801E64FC[i]) {
+                D_801F60A0[i] -= D_801F6430[i];
+                if (D_801F60A0[i] < 0.0f) {
+                    D_801F60A0[i] = 0.0f;
+                }
+                D_801F6430[i] += 0.8;
+                if (D_801F60A0[i] < 1.0f) {
+                    D_801F6430[i] *= -D_801E64E8[i];
+                    D_801F6128[i]++;
+                }
+                if (D_801F6128[i] >= 3) {
+                    for (j = 0; j < n; j++) {
+                        D_80269F40[i]->unk34 = D_801E652C[i];
+                        D_80269F40[i]->unk38 = D_801E654C[i];
+                        D_80269F40[i]->unk78[0] = D_801E656C[i];
+                        D_801F60A0[i] = 0.0f;
+                    }
+                }
+            }
+        }
+    }
+    D_801E64F8++;
+    for (i = 0; i < D_801EC860; i++) {
+        func_8015C350(&D_80269F40[i]->unk9C, D_80269F40[i]->unk78);
+    }
+}
 
 /* Frees every foreground actor func_8010EEF8 created. */
 void func_8010F94C(void) {
@@ -891,10 +1020,16 @@ void func_8010F94C(void) {
  * D_801E58A8 the handler within it. Empty handler slots are stepped over, and
  * a handler returning non-zero advances to the next. The handler is passed
  * the State as well as the input code -- the ROM builds the State's address
- * in $a1 and indexes funcs[] off that same register. */
+ * in $a1 and indexes funcs[] off that same register.
+ *
+ * The count is stored before D_801F6128[4] is cleared. The clear is an array
+ * element, so sched1 will not move it across the varying load of `.count`:
+ * written first it stays first, 81/92. (With D_801F6128[4] declared as a
+ * scalar of its own the opposite order matches instead; func_8010F520 rules
+ * that declaration out.) */
 void func_8010F9C0(s32 *arg0) {
-    D_801F6138 = 0;
     D_801F613C = D_801E58BC[D_801E58B4].count;
+    D_801F6128[4] = 0;
     if (D_801E58A8 >= 7) {
         D_801E58A8 = 0;
     }
@@ -1105,7 +1240,7 @@ s32 func_801100B8(s32 *input, State *state) {
         }
         break;
     case 1:
-        if (state->cur > D_801F6138) {
+        if (state->cur > D_801F6128[4]) {
             func_801793DC(0xD4, 100, 0x80, 0x80);
         }
         if (state->cur == 0) {
