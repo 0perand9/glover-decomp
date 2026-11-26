@@ -385,7 +385,6 @@ extern s32 D_801EFD50;
 extern u8  D_8025D0B0;
 extern void func_801804A0(s32 arg0, s32 *arg1);
 extern void func_80180534(s32 arg0);
-extern void func_801431AC(void);
 
 
 

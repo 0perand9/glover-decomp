@@ -97,4 +97,7 @@ void func_80141874(void);
 s32 func_80141C2C(u8 *start, u8 *end);
 void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 
+/* src/code_801425D0.c */
+void func_801431AC(void);
+
 #endif /* FUNCTIONS_H */
