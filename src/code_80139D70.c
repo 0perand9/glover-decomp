@@ -291,7 +291,6 @@ extern u8 D_8020226C;
 extern void osWritebackDCache(void *arg0, u32 arg1);
 extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
 extern u8    D_801EC7D0;
-extern s32   D_801EC7C8;
 extern u8 *D_8025D0C0;
 extern void *D_80201020;
 extern void func_8017F25C(void *arg0, u8 arg1, u8 arg2);

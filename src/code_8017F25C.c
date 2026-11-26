@@ -151,7 +151,6 @@ extern u8  D_801EFC90;
 extern u8  D_801EFC91;
 extern u8  D_801EFC92;
 extern u8  D_801EFC94[];
-extern s32 D_801EC7C8;
 extern s16 D_8028D80E;
 extern s16 D_801E753C;
 extern u8  D_801FFC98[];
