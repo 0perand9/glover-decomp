@@ -529,7 +529,6 @@ extern s32   D_8029019C[];
 extern s32   D_80299398;
 extern Boss *D_802997BC[];
 extern s8    D_8029F5C8;
-extern void  func_80145680(u8 arg0);
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
