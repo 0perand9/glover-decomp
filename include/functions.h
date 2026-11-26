@@ -192,4 +192,7 @@ void func_8018C55C(void);
 /* src/code_8018E380.c */
 void func_8018E5F0(void);
 
+/* src/code_8018E660.c */
+void func_8018E6F8(void);
+
 #endif /* FUNCTIONS_H */
