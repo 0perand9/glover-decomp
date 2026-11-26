@@ -133,6 +133,11 @@ extern void   func_80197360(void *stream, Instr **dest);
  * while the step is not yet reached; func_80197794 spins over it to skip
  * already-satisfied steps. */
 extern s32    func_80198310(Unk300 *o, Instr *instr);
+void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
+void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+void func_80178704(SfxSlot *s);
+void func_80195D50(Unk300 *o);
+s32 func_801A2944(f32 x, Actor *a);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -270,7 +275,27 @@ void func_801982F0(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198C20.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198F60.s")
+/* Per-frame sound for one enemy kind.  While its instruction is opcode 1 the
+ * positional sound in ai.unk1E4 is started on frame 8 of the step; under any
+ * other opcode it is released; and a one-shot is played as the animation
+ * passes frame 88.
+ *
+ * The second test re-reads the opcode from memory and compares it with the
+ * register the first read left ($s1) instead of the literal: cse knows that
+ * register holds 1 on the path through the call.  An if/else has no second
+ * read at all. */
+void func_80198F60(Unk300 *o) {
+    if (o->ai.instr.unk00 == 1 && o->ai.unk178 == 8) {
+        func_801785E0(&o->ai.unk1E4, 6, 0x3C, &o->actor.unk34, 0x80);
+    }
+    if (o->ai.instr.unk00 != 1 && o->ai.unk1E4.handle != 0) {
+        func_80178704(&o->ai.unk1E4);
+    }
+    if (func_801A2944(88.0f, &o->actor)) {
+        func_80178134(7, &o->actor.unk34, 0x64, 0x64);
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199008.s")
 
