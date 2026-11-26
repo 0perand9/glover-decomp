@@ -577,7 +577,6 @@ void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
-void func_80160228(Actor *a, s32 b);
 void func_8016049C(Actor *a, f32 b, f32 c);
 void func_80160610(Actor *a, f32 b, f32 c);
 s32 func_8016536C(s32 a);
