@@ -138,12 +138,6 @@ typedef struct {
     /* 0xD8 */ UnkD8 *unkD8;
 } Obj;
 
-typedef struct ActStats {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-} Unk802903AC;
-
 
 typedef struct Img {
     /* 0x00 */ u8   pad00[0xC];

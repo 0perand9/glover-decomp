@@ -92,31 +92,12 @@ typedef struct Mdl {
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
 } Mdl;
 
-typedef struct MtxF { f32 m[4][4]; } MtxF;
-
 typedef struct ActSkel {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ Mdl *unk0C;
     /* 0x10 */ u8   pad10[0x8];
     /* 0x18 */ s32  unk18;
 } Skel;
-
-/* The five sub-objects func_80142700 allocates, one per flag bit. The ROM
- * names them itself in the strings it passes to the allocator: "ActBeh%d",
- * "ActCol%d", "Act_Anim", "Act_Shad", "Act_Stats". */
-typedef struct ActBeh {
-    /* 0x00 */ u8  pad00[0x2C];
-    /* 0x2C */ f32 unk2C;
-} Beh;
-
-typedef struct ActShad {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ u8   unk0C;
-    /* 0x0D */ u8   unk0D;
-    /* 0x0E */ u8   unk0E;
-    /* 0x0F */ u8   pad0F[0x1];
-    /* 0x10 */ MtxF unk10;
-} Shad;
 
 typedef struct ActCol {
     /* 0x000 */ s32 unk00[4];
@@ -127,27 +108,6 @@ typedef struct ActCol {
     /* 0x07C */ u8  pad7C[0x10F];
     /* 0x18B */ u8  unk18B;
 } Col;
-
-/* unk18 is written as an integer zero by func_80142700 and read as a float
- * by func_801437E4, so it has to be spelled as both: an f32 field would make
- * the store go through a float register, an s32 field would make the compare
- * an integer one. */
-typedef struct ActStats {
-    /* 0x00 */ u8    pad00[0x2];
-    /* 0x02 */ s8    unk02;
-    /* 0x03 */ u8    pad03[0xD];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ union { s32 i; f32 f; } unk18;
-    /* 0x1C */ u8    pad1C[0x4];
-    /* 0x20 */ Quat unk20;
-} Stats;
-
-typedef struct ActAnim {
-    /* 0x00 */ u8  pad00[0x48];
-    /* 0x48 */ s32 unk48;
-    /* 0x4C */ f32 unk4C;
-} Morph;
 
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
  * passed straight to the loader, the Skel * it loads into, and an s16 that
@@ -879,7 +839,7 @@ void func_801437E4(Actor *a) {
     f32 m2[16];
     Quat q;
     f32 val;
-    Stats *p;
+    ActStats *p;
     s32 t;
 
     val = 0.0f;

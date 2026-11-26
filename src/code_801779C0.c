@@ -481,21 +481,6 @@ void func_80177A14(u8 arg0) {
     }
 }
 
-/* The listener.  0x8028F8E0 is handed to func_8015D020 next to D_802902D8
- * and D_8029F978 (src/code_80139D70.c), so it is the same kind of object as
- * the `Actor` src/code_8011AB30.c recovers at 0x802902D8, and the three
- * addresses this object touches are that layout's members: the position at
- * +0x34, a heading at +0x7C and the mode pointer at +0xD4, whose byte at +9
- * is read here exactly as D_802902D8.unk0D4->unk09 is there.  Other files
- * spell 0x8028F914 and 0x8028F95C as globals of their own (`extern Vec3f
- * D_8028F914;`, `extern f32 D_8028F95C;`); every reference in this object
- * assembles to the same bytes either way (both measured), so nothing here
- * decides between them. */
-typedef struct ActStats {
-    /* 0x00 */ u8 unk00[9];
-    /* 0x09 */ u8 unk09;
-} Mode;
-
 extern s32   D_801EF484;
 
 f32  sqrtf(f32 x);

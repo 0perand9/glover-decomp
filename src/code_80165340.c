@@ -29,56 +29,16 @@ typedef struct Sub {
  * (names, member types, and in three cases an object's base); see the last
  * entry of that list. */
 
-typedef struct ActStats {
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s8  unk02;      /* lb 0x2($v0) at 0x8016EE14 */
-    /* 0x03 */ u8  unk03;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ u8  unk08;
-    /* 0x09 */ u8  unk09;
-} Mode;
-
-typedef struct Seg {
+typedef struct AnimSeg {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ f32 unk04;
     /* 0x08 */ u8  unk08[4];
 } Seg;                                     /* 0x0C */
 
-/* Actor.unkCC ("Act_Shad"). Only its first float is read here (three times,
- * `lwc1 0($v0)`); this file used to declare the member `f32 *`. */
-typedef struct ActShad {
-    /* 0x00 */ f32 unk00;
-} Shad;
-
-typedef struct ActAnim {                       /* Actor.unk0DC */
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8  unk12[0x36];
-    /* 0x48 */ struct Seg *unk48;
-    /* 0x4C */ f32 unk4C;
-} Ctx;
-
-typedef struct ActBeh {                       /* Actor.unk0D0 */
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  unk10[0x18];
-    /* 0x28 */ f32 unk28;
-    /* 0x2C */ u8  unk2C[0x20];
-    /* 0x4C */ f32 unk4C;
-} Cam;
-
-
 typedef struct Ply {                       /* *D_802900E0 */
     /* 0x00 */ u8   unk00[0x54];
-    /* 0x54 */ Ctx *unk54;
+    /* 0x54 */ ActAnim *unk54;
     /* 0x58 */ u8   unk58[0xE4];
     /* 0x13C */ f32 unk13C;                /* case 31: lwc1 0x13C($v0) at 0x8016DC40 */
 } Ply;

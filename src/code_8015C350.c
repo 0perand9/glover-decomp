@@ -152,7 +152,7 @@ typedef struct ActCol {
 
 /* What a collision surface's unk4C points at: the trigger a touching actor
  * may set off.  unk0C says which kinds of actor it applies to. */
-typedef struct Trig {
+typedef struct StatsTrig {
     /* 0x00 */ Vec3f unk00;
     /* 0x0C */ u16   unk0C;
     /* 0x0E */ s16   unk0E;
@@ -166,16 +166,6 @@ typedef struct Surf {
     /* 0x4C */ Trig *unk4C;
 } Surf;
 
-/* An actor's "Act_Stats" block: unk04 is the state every `D_802903AC->unk04`
- * in the tree reads (0x802903AC is D_802902D8.unkD4). */
-typedef struct ActStats {
-    /* 0x00 */ u8    pad00[3];
-    /* 0x03 */ s8    unk03;
-    /* 0x04 */ s16   unk04;
-    /* 0x06 */ u8    pad06[6];
-    /* 0x0C */ Trig *unk0C;
-} Stats;
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
 typedef struct SurfType {
     /* 0x00 */ f32 unk00;
@@ -186,17 +176,6 @@ typedef struct SurfType {
     /* 0x14 */ f32 unk14;
     /* 0x18 */ f32 unk18;
 } SurfType;
-
-/* An actor's "ActBeh" block. */
-typedef struct ActBeh {
-    /* 0x00 */ u8  pad00[0x18];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ u8  pad20[4];
-    /* 0x24 */ s8  unk24[3];
-    /* 0x28 */ f32 unk28;
-} Beh;
-
 
 extern Vec3f D_801ED3C4;
 extern u8   D_8028FBFB;

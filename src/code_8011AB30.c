@@ -115,8 +115,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct ActStats { u8 unk00[4]; s16 unk04; u8 unk06[3]; u8 unk09; } Mode;
-
 typedef struct View {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ u8  pad04[0x34];

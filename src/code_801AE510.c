@@ -121,31 +121,6 @@ typedef struct Party {
     /* 0x1B */ s8 mode;
 } Party;
 
-typedef struct ActBeh {
-    /* 0x00 */ u8 unk00[0x44];
-    /* 0x44 */ u32 unk44;
-} Slot;
-
-/* Same argument, one block further out: 0x8029F9A0, 0x8029F9D0 and 0x8029FA48
- * are one object.  With D_8029FA48 a separate global its load is the first
- * instruction of func_801B1344; as a member of the object the 12-byte copy
- * writes into, it lands where the ROM has it, immediately after that copy, and
- * the whole function falls into place.
- *
- * THE BASE IS 0x8029F978, not 0x8029F9A0.  func_801B3BB8 forms 0x8029F978 as
- * "addiu $s0,$v0,-0xC8" off a register holding 0x8029FA40, and cse's
- * use_related_value can only relate two values that share a symbol base -- it
- * has no way to subtract one global's address from another's.  So the object
- * starts at or below 0x8029F978 and 0x8029FA40 is its member at +0xC8.
- * 0x8029F978 is also what code_801A8E30.c's func_801AE244 compares an
- * Obj.unk164 against and what func_801B3EF4 passes to func_801B362C, so the
- * record at +0 is the part the rest of the game holds a pointer to. */
-typedef struct ActShad {
-    /* 0x00 */ u8 unk00[0xD];
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-} Face;
-
 /* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
  * signs rather than adjacency.  func_801AAC30 in code_801A8E30.c reaches
  * 0x8029030C and 0x80290330 as +0xC and +0x30 off a register holding
@@ -161,7 +136,7 @@ typedef struct Blk {
     /* 0x050 */ f32 unk050;
     /* 0x054 */ f32 unk054;
     /* 0x058 */ u8 unk058[0x4C];
-    /* 0x0A4 */ Face *unk0A4;
+    /* 0x0A4 */ ActShad *unk0A4;
     /* 0x0A8 */ u8 unk0A8[4];
     /* 0x0AC */ struct Mode *unk0AC;
     /* 0x0B0 */ u8 *unk0B0;

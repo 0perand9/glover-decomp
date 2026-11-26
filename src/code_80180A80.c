@@ -53,16 +53,6 @@ typedef struct ActCol {
     /* 0x17C */ Obj *unk17C;
 } CamTarget;
 
-typedef struct ActStats {
-    /* 0x00 */ u8 pad00[0x4];
-    /* 0x04 */ s16 unk04;
-} Mode;
-
-typedef struct ActBeh {
-    /* 0x00 */ u8 pad00[0x4];
-    /* 0x04 */ f32 unk04;
-} Speed;
-
 typedef struct Rec {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s32 unk04;

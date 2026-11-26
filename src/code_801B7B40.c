@@ -108,24 +108,10 @@ typedef struct ListN {
 
 extern ListN D_802AAF60;
 
-/* The two actors at 0x802902D8 and 0x8029F978, which src/code_801425D0.c
- * declares as one type under this name, with Beh and Col (the allocator's own
- * tags, "ActBeh%d" and "ActCol%d") at 0xD0 and 0xD8. Only what this object
- * touches: a radius, a centre, a velocity. src/code_8011AB30.c carries the
- * same two vectors as Scene.unk034/unk058 and World.unk034/unk058. */
-typedef struct ActBeh {
-    /* 0x00 */ f32 unk00;
-} Beh;
-
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x188];
     /* 0x188 */ u8 unk188;
 } Col;
-
-typedef struct ActStats {
-    /* 0x00 */ u8 pad00[4];
-    /* 0x04 */ s16 unk04;
-} Stats;
 
 
 /* An enemy: 0x300 bytes that open with an Actor (src/code_8019A990.c's Unk300

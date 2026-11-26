@@ -153,12 +153,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* Small view of the *D_802903AC mode object: only its s16 at 0x4 is read. */
-typedef struct ActStats {
-    /* 0x00 */ u8  pad00[0x4];
-    /* 0x04 */ s16 unk04;
-} Mode;
-
 /* The object this file is mostly about, 0x300 bytes.  Name and size from
  * src/code_80182090.c, which declares "extern Unk300 D_802996E8[]" and
  * "func_80197794(Unk300 *, s32, s32)".
