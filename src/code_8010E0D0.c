@@ -117,6 +117,23 @@ typedef struct Actor {
     /* 0xCC */ u8    padCC[0x18];
 } Actor; /* 0xE4 */
 
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ u8  pad14[4];
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
 /* The 0x60-byte record src/code_8014A5C0.c and src/code_8011C7F0.c index as
  * `Sub D_801E7530[]`; unk00 is the game mode and unk01 the level. */
 typedef struct Sub {
@@ -175,8 +192,14 @@ typedef struct Fade {
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
 extern ObjB   D_801F6440[];
 extern Fade   D_801E753C;
+extern s32    D_801F6528;
+/* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
+ * the sprites are loaded. */
+extern s32    D_801E64C0;
+extern f32    D_801E64C4;
 extern s32    D_801E64C8;
 extern s32    D_801E64CC;
+extern s32    D_801E589C;
 extern u32    D_801E64B8;
 extern u32    D_801E64BC;
 extern s32    D_801EC860;
@@ -199,6 +222,10 @@ extern f32    D_801F60A0[];
 extern f32    D_801F6430[];
 extern s32    D_801F6128[];
 extern s32    D_801E64F8;
+/* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
+ * src/code_8011C7F0.c added. */
+extern SaveSlot D_801EAA44[];
+extern s16    D_801EAB24;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
@@ -226,6 +253,9 @@ void func_80155A44(char *name);
 void func_8011FB8C(void);
 void func_8011FF40(s32 level);
 void func_8011D88C(s32 arg0);
+void func_8011F9F4(void);
+void func_8013FBC0(void *base, s32 size);
+void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8010E558(void);
 void func_8010EBE8(void);
 void func_8010FB80(s32 arg0);
@@ -241,30 +271,57 @@ void func_8010E0D0(void) {
 }
 
 /* Leaves the fade screen once D_801E64C8 is set: black background, both fades
- * to 300, both framebuffers cleared, then on to state 0xF. The single result
- * variable is the ROM's layout -- with `return 1;` / `return 0;` in the arms
- * cc1 emits the short else arm first. Two statements for the Fade pair, in
- * this order: a chained assignment stores .target first. */
+ * to 300, both framebuffers cleared, then on to game mode 0xF. Written as an
+ * early return: jump.c's "if (foo) bar; else break;" rewrite then swaps the
+ * two ranges, which is the ROM's layout with the short arm last. The opposite
+ * spelling puts the short arm first. func_8010E174 below has the same shape
+ * and cannot be spelled with a result variable instead (its constants would
+ * take $v0); this one could, and follows its sibling. Two statements for the
+ * Fade pair, in this order: a chained assignment stores .target first. */
 s32 func_8010E0D8(void) {
-    s32 ret;
-
-    if (D_801E64C8 != 0) {
-        func_8012A738(0, 0, 0);
-        D_801E753C.cur = 300;
-        D_801E753C.target = 300;
-        func_80122F9C();
-        func_8012C2B0(D_80092030, 0, 0x25800);
-        func_8012C2B0(D_800B7830, 0, 0x25800);
-        func_8010FB80(0xF);
-        ret = 1;
-    } else {
+    if (D_801E64C8 == 0) {
         func_8010E558();
-        ret = 0;
+        return 0;
     }
-    return ret;
+    func_8012A738(0, 0, 0);
+    D_801E753C.cur = 300;
+    D_801E753C.target = 300;
+    func_80122F9C();
+    func_8012C2B0(D_80092030, 0, 0x25800);
+    func_8012C2B0(D_800B7830, 0, 0x25800);
+    func_8010FB80(0xF);
+    return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E174.s")
+/* As func_8010E0D8, into the practice level: slot 6 of the save table is
+ * cleared and made current. cse folds the index of the first D_801EAA44
+ * reference to the 6 just stored; the second, across the call, reloads it. */
+s32 func_8010E174(void) {
+    if (D_801E64C8 == 0) {
+        func_8010E558();
+        return 0;
+    }
+    D_801E589C = 1;
+    func_8012A738(0, 0, 0);
+    D_801E753C.cur = 300;
+    D_801E753C.target = 300;
+    func_80122F9C();
+    func_80155A44("practice");
+    func_8012C2B0(D_80092030, 0, 0x25800);
+    func_8012C2B0(D_800B7830, 0, 0x25800);
+    func_8010EBE8();
+    D_801EAB24 = 6;
+    func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
+    D_801EAA44[D_801EAB24].unk11 = 1;
+    func_8011F9F4();
+    func_8011FF40(9);
+    D_801E58B4 = 1;
+    D_801E58A4 = 0xD;
+    D_801E58A8 = 0;
+    D_801E747C = 0;
+    D_801E6608 = 0x1F;
+    return 1;
+}
 
 /* Drops both fade sprites' tiles. */
 void func_8010E2B4(void) {
@@ -273,14 +330,56 @@ void func_8010E2B4(void) {
     D_801E64CC = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E2F4.s")
+/* Loads the two fade sprites and parks them off screen, left and right.
+ * __inline and not static: the ROM has this body out of line here AND
+ * open-coded in func_8010E400 and func_8010E560, where the two sprite
+ * addresses are separate `la`s instead of $s0 and $s0 + 0x74 -- an inlined
+ * body is replayed from saved RTL and never gets the address pseudo cse
+ * relates the pair through. The colour bytes are one chain, like the two
+ * scale chains: it stores right to left, which is the ROM's [1] b, g, r then
+ * [0] b, g, r (two chains in [0], [1] order store [0] first; the harness
+ * cannot see that, the link can). */
+__inline void func_8010E2F4(void) {
+    func_8014A50C(&D_801F6440[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
+    func_8014A50C(&D_801F6440[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
+    D_801F6440[0].unk0C = -250.0f;
+    D_801F6440[1].unk0C = 550.0f;
+    D_801F6440[0].unk1C = D_801F6440[1].unk1C = 0x2454;
+    D_801F6440[0].unk18 = D_801F6440[1].unk18 = 0x32C8;
+    D_801F6440[0].unk20 = D_801F6440[0].unk21 = D_801F6440[0].unk22 =
+        D_801F6440[1].unk20 = D_801F6440[1].unk21 = D_801F6440[1].unk22 = 0;
+    D_801F6440[0].unk6C = 0;
+    D_801F6440[1].unk6C = 0;
+    D_801E64C0 = 0;
+    D_801E64CC = 1;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E400.s")
+/* Starts the fade sprites closing in: direction +1, speed 1.2, opaque. */
+void func_8010E400(void) {
+    if (D_801E64CC == 0) {
+        func_8010E2F4();
+    }
+    D_801F6440[0].unk0C = -220.0f;
+    D_801F6440[1].unk0C = 520.0f;
+    D_801E64C0 = 1;
+    D_801E64C4 = 1.2f;
+    D_801F6528 = 0xFF;
+}
 
 void func_8010E558(void) {
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E560.s")
+/* Starts the fade sprites opening out from the centre: direction -1, speed
+ * 1.5. */
+void func_8010E560(void) {
+    if (D_801E64CC == 0) {
+        func_8010E2F4();
+    }
+    D_801F6440[0].unk0C = 178.0f;
+    D_801F6440[1].unk0C = 122.0f;
+    D_801E64C0 = -1;
+    D_801E64C4 = 1.5f;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010E6AC.s")
 
