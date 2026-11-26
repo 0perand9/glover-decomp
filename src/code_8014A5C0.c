@@ -405,7 +405,7 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern f32 D_8028F914;
+extern Actor D_8028F8E0;
 extern f32 D_8028F918;
 extern f32 D_8028F91C;
 extern f32 D_8028F958[];
@@ -1192,7 +1192,7 @@ void func_8014C054(ObjA *arg0) {
         return;
     }
 
-    d = func_80148EBC(&D_8028F914, &arg0->unk0C.x);
+    d = func_80148EBC(&D_8028F8E0.unk34.x, &arg0->unk0C.x);
     if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
@@ -1670,7 +1670,7 @@ void func_8014CF98(void) {
 
     for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
         if (n->unk62 != 0) {
-            sp90.x = D_8028FA00 - D_8028F914;
+            sp90.x = D_8028FA00 - D_8028F8E0.unk34.x;
             sp90.y = D_8028FA04 - D_8028F918;
             sp90.z = D_8028FA08 - D_8028F91C;
             func_80149568(&sp90);
