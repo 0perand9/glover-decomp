@@ -54,6 +54,7 @@ s32 func_8012C3BC(u8 *src, u8 *dst);
 
 /* src/code_80132940.c */
 void func_80132990(void);
+void func_80132A30(void);
 
 /* src/code_8013FBC0.c */
 void func_8013FC38(u8 *base, u32 size);
