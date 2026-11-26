@@ -168,7 +168,6 @@ void func_80162694(s32 arg0);
 void func_8014A9D8(void);
 void func_801456DC(void);
 void func_801627AC(void *obj);
-void func_8013FC38(void *base, s32 size);
 extern Fog   D_801ED400;
 /* A current/target halfword pair, not a lone s16. The ROM proves BOTH
  * members: func_80122F9C materialises the address once into a register and

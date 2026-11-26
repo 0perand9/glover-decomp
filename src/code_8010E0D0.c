@@ -490,7 +490,6 @@ void func_80162694(s32 arg0);
 void func_8011FD80(void);
 void func_801456DC(void);
 void func_801627AC(void *obj);
-void func_8013FC38(void *base, s32 size);
 void func_80150EA4(s32 arg0);
 void func_80162BE0(void);
 void func_8010F94C(void);

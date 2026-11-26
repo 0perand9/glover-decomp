@@ -24,6 +24,7 @@
 #include "structs.h"
 
 /* src/code_8013FBC0.c */
+void func_8013FC38(u8 *base, u32 size);
 void *func_8013FCDC(s32 size, s32 clear, char *name);
 void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 
