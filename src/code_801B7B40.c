@@ -190,26 +190,98 @@ typedef struct NodeP {
     /* 0x4A */ s16 id;
 } NodeP;
 
+/* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
+ * the player talks to it. src/code_80182090.c walks the same list as `Decal`
+ * and names 0x08, 0x20 (an f32) and 0x24. It is NOT a NodeP, which the carve
+ * had borrowed for it: 0x4A is not an id here. */
+typedef struct Tip {
+    /* 0x00 */ struct Tip *prev;
+    /* 0x04 */ struct Tip *next;
+    /* 0x08 */ Vec3 unk08;
+    /* 0x14 */ u8 unk14;
+    /* 0x15 */ u8 unk15;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ u8 pad1A[0x12];
+    /* 0x2C */ u8 unk2C;
+    /* 0x2D */ u8 unk2D;
+    /* 0x2E */ u8 pad2E[0x52];
+    /* 0x80 */ void *unk80;
+    /* 0x84 */ Vec3 unk84;
+    /* 0x90 */ s16 unk90;
+    /* 0x92 */ s16 unk92;
+    /* 0x94 */ u8 pad94[4];
+    /* 0x98 */ u8 unk98;
+    /* 0x99 */ u8 pad99[0x17];
+    /* 0xB0 */ s16 unkB0;
+    /* 0xB2 */ u8 padB2[6];
+} Tip; /* 0xB8 */
+
 typedef struct ListP {
-    /* 0x00 */ NodeP sentinel;
-    /* 0x4C */ u8 unk4C[0x6C];
+    /* 0x00 */ Tip sentinel;
     /* 0xB8 */ s32 count;
 } ListP;
 
 extern ListP D_802AA918;
 
+/* src/code_8011C7F0.c's 0x60-byte record at 0x801E7530, at its offsets, with
+ * the two more members this object reads named inside that file's padding:
+ * unk12, and unk56, the language, which that file carries separately as
+ * `extern s16 D_801E7586`. unk01 is the level. */
+typedef struct Sub {
+    /* 0x00 */ s8 unk00;
+    /* 0x01 */ s8 unk01;
+    /* 0x02 */ s8 unk02;
+    /* 0x03 */ s8 unk03;
+    /* 0x04 */ u8 unk04;
+    /* 0x05 */ u8 unk05[7];
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ s16 unk0E;
+    /* 0x10 */ u8 unk10;
+    /* 0x11 */ u8 pad11;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ s32 pad14[0x10];
+    /* 0x54 */ u8 unk54;
+    /* 0x55 */ u8 pad55;
+    /* 0x56 */ s16 unk56;
+    /* 0x58 */ u8 pad58[4];
+    /* 0x5C */ s16 unk5C;
+    /* 0x5E */ s16 unk5E;
+} Sub; /* 0x60 */
+
+extern Sub D_801E7530[];
+
 /* One entry of a cue table; D_802AA9D8 is the table in use, one of three by
- * language (D_801E7586, a real s16 -- src/code_8011C7F0.c). */
+ * language. */
 typedef struct Cue {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s32 unk04;
 } Cue;
 
-extern s16 D_801E7586;
 extern Cue D_801EB538[];
 extern Cue D_801EBB30[];
 extern Cue D_801EC130[];
 extern Cue *D_802AA9D8;
+
+/* src/code_8011AB30.c's per-controller record, with three more of its bytes
+ * named. */
+typedef struct Pad190 {
+    /* 0x000 */ s16 stickX;
+    /* 0x002 */ s16 stickY;
+    /* 0x004 */ u8 pad004[0x32];
+    /* 0x036 */ u8 unk036;
+    /* 0x037 */ u8 unk037;
+    /* 0x038 */ u8 pad038[0x28];
+    /* 0x060 */ u8 unk060;
+    /* 0x061 */ u8 pad061[0x12F];
+} Pad190; /* 0x190 */
+
+extern Pad190 D_801FAA90[];
+extern u8 D_80202218;
+extern u8 D_801EC7D2;
+extern u8 D_801F20F0;
+extern void *D_802AA798[2];
+extern s16 D_802AA700;
 
 /* A fourth sentinel of the same node type, this one not adjacent to a count
  * that any function here touches. */
@@ -339,6 +411,10 @@ Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
 f32 sqrtf(f32);
+f32 func_80148E48(Vec3 *a, Vec3 *b);
+void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
+void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
+void func_801B80A4(Tip *p);
 f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
 s32 func_80147000(s32 n);
@@ -355,7 +431,7 @@ void func_801BA84C(NodeQ *n);
 void func_801B7B40(void) {
     D_802AA918.sentinel.prev = D_802AA918.sentinel.next = &D_802AA918.sentinel;
     D_802AA918.count = 0;
-    switch (D_801E7586) {
+    switch (D_801E7530[0].unk56) {
     case 0:
         D_802AA9D8 = D_801EB538;
         break;
@@ -382,9 +458,9 @@ void func_801B7B40(void) {
  *    14-word schedule, the same shape as func_80142A10's closed case.
  *
  * As a member the count's load carries MEM_IN_STRUCT_P and so conflicts with
- * the stores made through NodeP *, which is what pins it after them. */
-void func_801B7BD0(NodeP *n) {
-    NodeP *h = D_802AA918.sentinel.prev;
+ * the stores made through Tip *, which is what pins it after them. */
+void func_801B7BD0(Tip *n) {
+    Tip *h = D_802AA918.sentinel.prev;
 
     n->next = h;
     n->prev = h->prev;
@@ -412,7 +488,85 @@ void func_801B7BD0(NodeP *n) {
  * is the order of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/D_8010BDB0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B7C0C.s")
+/* The hint-givers' frame. One that is idle bobs (its two sprite sizes breathe
+ * against each other round 48), sheds a spark every other frame and blinks
+ * one frame in twenty; one already heard only pulses. Either opens when the
+ * player is within 20 units with the button down, or on its own at two fixed
+ * moments of two particular levels. An open one is handed to func_801B80A4.
+ *
+ * What the ROM decided:
+ *  - `dir` is declared before `pos`. The first aggregate's address is never a
+ *    pseudo and is formed again at each use (0x18($sp), three times); the
+ *    second's is one, and lives in $s3 for the whole loop;
+ *  - the level and the flag beside it are members of src/code_8011C7F0.c's
+ *    Sub. Both are read off one hoisted register (0($s2), 0x11($s2)); as two
+ *    scalars neither is hoisted and the function is two words short;
+ *  - in the heard arm the image is assigned before the two bytes. The other
+ *    way round the 0x8C is at the head of the block and is what reorg copies
+ *    into the conversion's `j`, where the ROM has the unk98 store. */
+void func_801B7C0C(void) {
+    Tip *p;
+    Vec3 dir;
+    Vec3 pos;
+    f32 bob;
+
+    D_801F20F0 = 0;
+    for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = p->prev) {
+        p->unkB0++;
+        if (D_801EC7D2 == 0 && p->unk14 == 0) {
+            if (p->unk15 == 0) {
+                bob = func_80149724(5.0f, D_802004E0, 0) * 10.0f;
+                p->unk90 = bob + 48.0f;
+                p->unk92 = 48.0f - bob;
+                bob = func_80149724(2.0f, p->unkB0 / 3.0f, 0);
+                dir.x = 1.0f;
+                dir.y = -0.5f;
+                dir.z = 0.0f;
+                func_801490AC(&dir, &dir, D_802004E0);
+                pos = p->unk08;
+                p->unk84.y = p->unk08.y + bob * 4.0f + 10.0f;
+                pos.y += bob;
+                if (D_802004E0 & 1) {
+                    pos = p->unk84;
+                    pos.x += func_80147000(7) - 3;
+                    pos.y -= 5.0f;
+                    pos.z += func_80147000(7) - 3;
+                    func_801B66D4(7, &pos, &dir, 0, 0);
+                }
+                if (func_80147000(0x14) == 1) {
+                    p->unk80 = D_802AA798[1];
+                } else {
+                    p->unk80 = D_802AA798[0];
+                }
+                p->unk98 = 0xF0;
+            } else {
+                bob = func_80149724(10.0f, D_802004E0, 0) * 10.0f;
+                p->unk90 = bob + 48.0f;
+                p->unk92 = 48.0f - bob;
+                p->unk98 = (func_80149724(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->unk80 = D_802AA798[1];
+                p->unk2C = 0x8C;
+                p->unk2D = 0x8C;
+            }
+            if ((func_80148E48(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk037 != 0)
+                || (D_801E7530[0].unk01 == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && D_801E7530[0].unk12 != 0)
+                || (D_801E7530[0].unk01 == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
+                func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
+                p->unk14 = 1;
+                p->unk15 = 1;
+                p->unk16 = 0;
+                D_802AA700 = p->unk18;
+            }
+        }
+        if (p->unk14 == 1) {
+            D_801F20F0 = 1;
+            func_801B80A4(p);
+        }
+        if (p->unk14 == 2) {
+            p->unk14 = 0;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/D_8010BE10.s")
 
