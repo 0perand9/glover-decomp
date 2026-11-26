@@ -44,6 +44,7 @@ extern u8 D_80106E2C[];
 extern u8 D_80106E4C[];
 extern u8 D_80106E54[];
 extern u8 D_80106E78[];
+extern char D_801090D0[];
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result
