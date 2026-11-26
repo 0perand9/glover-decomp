@@ -204,7 +204,7 @@ extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_8015CB44(void);
+extern void func_8015CB44(Actor *arg0);
 extern void func_8015C840(Actor *actor);
 
 /* Forward declarations for functions defined in this file,
@@ -789,7 +789,7 @@ void func_80181FC4(PathNode *node) {
 void func_80182018(Actor *actor) {
     PathNode *node;
 
-    func_8015CB44();
+    func_8015CB44(actor);
     if (actor->unkC8 != NULL) {
         node = actor->unkC8->unk0C;
         node->flags |= 2;
