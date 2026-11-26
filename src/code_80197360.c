@@ -184,14 +184,15 @@ void func_8019764C(void *stream) {
     }
 }
 
-/* NMEADDATTACK -- table at +0xEC, count at +0x16A, capacity 0x1F.  Byte-exact
- * as C (41/41) but held as asm: its pooled string "NMEADDATTACK" abuts the
- * 8-byte-aligned .late_rodata jump table jtbl_8010A540, which belongs to the
- * still-asm func_8019787C.  splat migrated the 4 alignment-pad bytes into this
- * function's .rodata chunk; cc1 cannot reproduce them while func_8019787C is
- * asm (no .align 3 is emitted ahead of the table).  Lands together with
- * func_8019787C. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801976F0.s")
+/* NMEADDATTACK -- table at +0xEC, count at +0x16A, capacity 0x1F. */
+void func_801976F0(void *stream) {
+    NmeCfg *slot = &D_802994CC[D_801F0198];
+    func_80197360(stream, &slot->attack[slot->numAttack]);
+    if (++slot->numAttack >= 0x1F) {
+        func_80139D70(sprintf(D_8025D578, D_8010A4E8));
+        func_80139D94((s32)"NMEADDATTACK");
+    }
+}
 
 /* One zero word at 0x8010A53C: the pad cc1's `.align 3` ahead of
  * func_8019787C's jump table (0x8010A540) produces.  It is nobody's literal,
