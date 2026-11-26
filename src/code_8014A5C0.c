@@ -390,7 +390,6 @@ extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern s16 D_801E758C;
 extern u8 *D_80269F3C;
-extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_801ED638;
 extern Fog D_801ED400;
