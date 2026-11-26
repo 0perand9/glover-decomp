@@ -132,6 +132,32 @@ segments:
       # leading 4 bytes (no doubles, so alignment 4 is fine) to get there.
       - [0x6CCC, rodata, main_rdata2pre]
       - [0x6CD0, rodata, main_rdata2a]
+      # Run 19 -- src/code_8013FBC0.c, the Jalloc heap allocator (ROM
+      # 0x6D84..0x6F44, vram 0x80105D84..0x80105F44). Cut at the first literal,
+      # pair + 0x24, as code_8011AB30's run is: the 12-byte stamp and the
+      # 0x24-byte "$Revision:" pair at 0x6D54 stay at the tail of main_rdata2a,
+      # where spimdisasm already carries them inside D_80105D50. The run is
+      # eighteen strings and NOTHING ELSE -- no float, no double, no jump
+      # table -- so nothing in it needs more than .align 2 and its 4-mod-8
+      # start costs nothing. All eighteen are referenced, only from
+      # [0x8013FBC0, 0x801425C8), and their order is the order of first use
+      # walking that text upwards, which is what cc1 emits for a file whose
+      # functions are in that order.
+      # THE JUMP TABLE THIS FILE'S OLD COMMENTS WARNED ABOUT DOES NOT EXIST.
+      # 0x80141A70 is 0x0805064E, `j 0x80141938` -- func_80141874's first
+      # loop branching back to its own head -- not a `jr $reg`. No function
+      # in the object contains a `jr` other than `jr $ra`, and nothing sits
+      # between code_80139D70's run and this one's stamp but the next
+      # object down's own literals.
+      # Claimed because eight of the thirteen functions pass a string
+      # literal to sprintf, and six of the eighteen strings are shared (by
+      # two functions, or by two call sites in one), which one object can
+      # only do with one copy of the literal: the bytes have to be cc1's.
+      - [0x6D84, .rodata, code_8013FBC0]
+      # 0x6F44 is run 20's unreferenced 12-byte build stamp and its
+      # "$Revision:" pair, 0x30 bytes, all words. It was the tail of
+      # main_rdata2a (inside D_80105F20) until the run above was cut out.
+      - [0x6F44, rodata, main_rdata2a_r20pre]
       # code_801425D0's read-only data (ROM 0x6F74..0x70E4, vram
       # 0x80105F74..0x801060E4). Boundary derived, not guessed: the 12
       # functions of that TU reference the unbroken run of labels
@@ -899,12 +925,10 @@ segments:
       # setup at 0x801420EC. notes/MAIN_CARVE.md warns about exactly this and
       # it fires here.
       #
-      # RODATA: run 19 deliberately NOT claimed. Note for whoever does:
-      # func_80141874 contains a `jr $reg` jump-table dispatch at 0x80141A70,
-      # so this object HAS a switch, and per notes/MAIN_CARVE.md jump tables
-      # are emitted BEFORE the rcsid pair -- the run's real head is further
-      # back than 0x80105D60 by the size of its tables. Do not cut at the pair
-      # here without checking that first.
+      # RODATA: run 19 is claimed, [0x6D84, .rodata, code_8013FBC0] above.
+      # An earlier version of this comment said func_80141874 dispatches a
+      # switch through `jr $reg` at 0x80141A70; that word is `j 0x80141938`
+      # and the object has no jump table.
       - [0x040BC0, c, code_8013FBC0]
       # The 8 bytes at 0x0435C8 (vram 0x801425C8) are this object's trailing
       # .text padding up to the 16-byte boundary at 0x801425D0 -- the same

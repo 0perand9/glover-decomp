@@ -229,7 +229,7 @@ build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # this object's boundaries rest on -- see glover.yaml.
 build/src/code_80139C40.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80139C40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-# Run 19's object, [0x8013FBC0, 0x801425C8) -- the model/actor asset loader.
+# Run 19's object, [0x8013FBC0, 0x801425C8) -- the Jalloc heap allocator.
 # -O0, measured for this object: `addu $fp,$sp,$zero` (0x03A0F021) occurs
 # exactly 13 times in the range, once per function, and not once from
 # 0x801425D0 up (code_801425D0's object is -O2). That contrast is the seam.

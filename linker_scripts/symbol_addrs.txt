@@ -992,3 +992,27 @@ D_80100C30 = 0x80100C30; // force_not_migration:True
 // real double's high word, so neither word gets emitted and the link fails on
 // an undefined D_80100D58. Typing the pair as two words makes it emit them.
 D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
+
+// code_8013FBC0 owns rcsid run 19, ROM 0x6D84..0x6F44 (vram 0x80105D84..
+// 0x80105F44): eighteen strings. With `compiler: IDO` a string is never
+// migrated on a reference alone, so each needs its owner named. Where two
+// functions share a string the owner is the lower one -- cc1 emits a literal
+// once, at its first use.
+D_80105D84 = 0x80105D84; // function_owner:func_8013FC38
+D_80105D98 = 0x80105D98; // function_owner:func_8013FCDC
+D_80105DA8 = 0x80105DA8; // function_owner:func_8013FDF8
+D_80105DC8 = 0x80105DC8; // function_owner:func_8013FDF8
+D_80105DEC = 0x80105DEC; // function_owner:func_8013FDF8
+D_80105E14 = 0x80105E14; // function_owner:func_8013FDF8
+D_80105E1C = 0x80105E1C; // function_owner:func_80141874
+D_80105E34 = 0x80105E34; // function_owner:func_80141874
+D_80105E50 = 0x80105E50; // function_owner:func_80141874
+D_80105E5C = 0x80105E5C; // function_owner:func_80141874
+D_80105E90 = 0x80105E90; // function_owner:func_80141874
+D_80105E94 = 0x80105E94; // function_owner:func_80141874
+D_80105EB8 = 0x80105EB8; // function_owner:func_80141C2C
+D_80105ED0 = 0x80105ED0; // function_owner:func_80141C2C
+D_80105EE0 = 0x80105EE0; // function_owner:func_80141DD8
+D_80105EEC = 0x80105EEC; // function_owner:func_80141DD8
+D_80105EFC = 0x80105EFC; // function_owner:func_801420E0
+D_80105F20 = 0x80105F20; // function_owner:func_801420E0

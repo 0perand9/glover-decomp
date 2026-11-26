@@ -3,13 +3,19 @@
 /* RUN 19'S OBJECT, WHOLE: vram [0x8013FBC0, 0x801425C8), 13 functions, 10760
  * bytes. Previously the whole of asm/main1b, with no translation unit.
  *
- * Shape: the model/actor asset loader that sits below code_801425D0's cluster.
- * func_8013FCDC is already named from two already-matching files --
- * src/code_8014F400.c and src/code_80155B90.c both declare it
- * `func_8013FCDC(s32 size, s32 count, u8 *tag)` returning a pointer, i.e. a
- * tagged allocator -- and src/code_8014F400.c also declares
+ * Shape: NOT a model loader, as this header used to say. It is the game's
+ * heap allocator -- it calls itself "Jalloc" in its own messages -- plus the
+ * two ROM readers that sit on top of it. func_8013FC38 gives it a heap,
+ * func_8013FCDC allocates (static blocks from the top of the heap down via
+ * func_8013FDF8, dynamic blocks from the base up via func_80140528),
+ * func_80141720 frees, func_80141874 prints the block list, and
+ * func_80141C2C / func_80141DD8 size and load a ROM file through the PI,
+ * decompressing it if it carries the "FLA2" magic. Other files had already
+ * named three of these from their call sites: src/code_8014F400.c and
+ * src/code_80155B90.c declare `func_8013FCDC(s32 size, s32 count, u8 *tag)`
+ * returning a pointer, and src/code_8014F400.c declares
  * `func_80141C2C(void *start, void *end)` and
- * `func_80141DD8(s32, void *, void *)`. Three prototypes to start from.
+ * `func_80141DD8(s32, void *, void *)`.
  *
  * THE RCSID PARTITION SAYS "ONE OBJECT" AND LEAVES NOTHING OVER. Every
  * %hi/%lo pair in .text 0x8013FBB8-0x801425D0, parsed from the ROM rather
@@ -49,14 +55,18 @@
  *    -- and it is the standing reminder that "not called" alone never
  *    identifies a fragment.
  *
- *  - func_80141874 dispatches a switch through `jr $reg` at 0x80141A70, so
- *    THIS OBJECT HAS A JUMP TABLE. Per notes/MAIN_CARVE.md jump tables are
- *    emitted BEFORE the rcsid pair, so run 19's real rodata head is further
- *    back than 0x80105D60 by the size of its tables. Anyone claiming the
- *    rodata must establish that first; cutting at the pair would leave the
- *    table in code_80139D70's run.
+ *  - THERE IS NO JUMP TABLE. This header used to say func_80141874
+ *    dispatches a switch through `jr $reg` at 0x80141A70. That word is
+ *    0x0805064E, `j 0x80141938`, the function's first loop branching back to
+ *    its head; no function here contains a `jr` other than `jr $ra`.
  *
- * RODATA: run 19 deliberately NOT claimed -- every constant is an extern.
+ * RODATA: the object owns run 19's literals, ROM 0x6D84..0x6F44 (glover.yaml).
+ * They are eighteen strings and nothing else, in order of first use, so every
+ * message below is written as a literal and the functions must stay in text
+ * order. Six are shared -- by two functions or by two call sites in one --
+ * and cc1 emits a repeated literal once, at its first use: that is what puts
+ * "Compressed file found" ahead of func_80141C2C and nowhere near
+ * func_80141DD8, and why functions that share one have to land together.
  */
 
 
