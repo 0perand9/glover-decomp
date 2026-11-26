@@ -133,5 +133,6 @@ void func_8014D548(void);
 s32 func_8014D5E0(void);
 void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
 void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void func_8014ED2C(void);
 
 #endif /* FUNCTIONS_H */
