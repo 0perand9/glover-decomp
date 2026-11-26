@@ -294,7 +294,6 @@ void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_80149568(Vec3f *v);
 void func_80149604(Vec3f *v);
 void func_80149688(f32 *p);
-f32  func_80149724(f32 period, f32 offset, s32 t);
 void func_80149750(void);
 void func_801497D4(Mtx4 *m);
 void func_80149834(Mtx4 *m);

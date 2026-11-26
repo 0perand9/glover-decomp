@@ -884,7 +884,6 @@ extern u8  D_801EC7D2;
 extern u8  D_801E7584;
 extern s16 D_801E765A;
 
-f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
 void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is

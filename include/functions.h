@@ -115,5 +115,6 @@ void func_801473BC(void);
 f32 func_8014944C(f32 a, f32 b);
 f32 func_801494CC(f32 a, f32 b);
 f32 func_801496C8(f32 a);
+f32 func_80149724(f32 period, f32 offset, s32 t);
 
 #endif /* FUNCTIONS_H */

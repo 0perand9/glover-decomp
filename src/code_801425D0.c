@@ -405,7 +405,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
 extern void func_8015C840(Actor *actor);
 extern void func_80133900(Actor *a);
-extern f32  func_80149724(f32 phase, f32 arg, s32 table);
 extern void func_80147704(Key *a, Key *b, f32 t, Vec4f *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void func_80148654(f32 *m, u8 *name);
