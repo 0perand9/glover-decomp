@@ -179,6 +179,8 @@ f32 func_801496C8(f32 a);
 void func_801B10B8(Unk300 *o, Vec3f *dir, f32 arg2, f32 arg3);
 s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
+void func_80193FC8(Unk300 *o, u32 flags);
+void func_80194CC8(Unk300 *o);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -248,7 +250,7 @@ void func_801976F0(void *stream) {
  * carries no alignment); it goes when func_8019787C becomes C. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A53C.s")
 
-/* Select and load the enemy's current program step.  arg1 is a starting step
+/* Select and load the enemy's current program step.  i is a starting step
  * index, arg2 a "force" flag.  When the mode halfword at +0xE4 is 0xD the
  * per-object counter at +0x84 is reset.  Unless forced (arg2 != 0) the index
  * walks forward over func_80198310 until it reports a step that is now live
@@ -258,21 +260,26 @@ void func_801976F0(void *stream) {
  * (src|dst)&3 runtime check and no lwl/lwr path).  The step timer at +0x178 is
  * zeroed and the just-copied operand (instr.unk02) is mirrored to +0x196.
  *
- * `i` is a true s16: arg1 lands in it via the s16 widening of the parameter,
- * and the loop counter is held as a sign-extended halfword, which is why the
- * index feeding c->unk16C[i] is produced with sll16/sra16 rather than a bare
- * register.  The copy is written as a struct assignment, not memcpy, so the
- * record's alignment is carried from the Instr type and the compiler does not
- * fall back to the byte-wise unaligned helper.
+ * The step index is an s16 PARAMETER, held as a halfword that is extended at
+ * each use (sll16/sra16 ahead of the subscript) and not once on entry.  Out of
+ * line that cannot be told from an s32 parameter copied to an s16 local; the
+ * copy open-coded in func_80198A58 can: it receives the caller's s16 counter
+ * as it stands (addu $a0,$s3,$zero), where an s32 parameter is handed the
+ * counter sign-extended, from a register of its own (109/114 LCS there).
+ * The copy is written as a struct assignment, not memcpy, so the record's
+ * alignment is carried from the Instr type and the compiler does not fall
+ * back to the byte-wise unaligned helper.
+ *
+ * Non-static __inline: the function exists at its own address and open-coded
+ * in func_80198A58.
  *
  * `c` is required: the ROM keeps o + 0xE4 in a register of its own ($s1) and
  * reaches the AI members off it (0x16C, 0x170, ...) while the opcode test and
  * the Actor member go through `o` (0xE4($s2), 0x84($s2)).  Written with
  * o->ai.x throughout there is one base register and the function is three
  * words shorter (40/58 LCS). */
-void func_80197794(Unk300 *o, s32 arg1, s32 arg2) {
+__inline void func_80197794(Unk300 *o, s16 i, s32 arg2) {
     NmeCfg *c = &o->ai;
-    s16 i = arg1;
     if (o->ai.instr.unk00 == 0xD) {
         o->actor.unk84.x = 0.0f;
     }
@@ -304,7 +311,59 @@ void func_801982F0(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198310.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198A58.s")
+/* Run the enemy's "conditional" program: the first entry that is not the
+ * step already running and whose condition (func_80198310) reports 1 either
+ * fires a one-off reaction (flag 0x800: by opcode) or takes over, in which
+ * case the interrupted step is remembered in unk171 unless a conditional was
+ * already running, the conditional table becomes the running program and the
+ * step is loaded.  Returns 1 when a conditional took over.
+ *
+ * What the ROM decided:
+ *  - cases 5 and 6 are two cases with the same body.  The ROM's decision tree
+ *    has 6 at its root with 5 and 8 below it; `case 5: case 6:` is one range
+ *    node (slti 5 / slti 7) and 99/114.
+ *  - func_80193FC8 is passed the instruction's flag word: the word is loaded
+ *    into $a1 ahead of the 0x800 test and is still there at the call, and
+ *    func_80193FC8 (assembly, code_80191120) tests $a1 & 0x40 in its first
+ *    instruction.  func_80194CC8 (C, same file) takes the enemy alone.
+ *  - the tail is func_80197794(o, i, 1), open-coded. */
+s32 func_80198A58(Unk300 *o) {
+    NmeCfg *c = &o->ai;
+    s16 i;
+    s32 r;
+
+    for (i = 0; i < c->numConditional; i++) {
+        if (c->unk16C[c->unk170] != c->conditional[i]) {
+            r = func_80198310(o, c->conditional[i]);
+            if (r == 1) {
+                if (c->conditional[i]->unk28 & 0x800) {
+                    switch (c->conditional[i]->unk00) {
+                    case 5:
+                        func_80194CC8(o);
+                        break;
+                    case 6:
+                        func_80194CC8(o);
+                        break;
+                    case 8:
+                        func_80193FC8(o, c->conditional[i]->unk28);
+                        break;
+                    }
+                } else {
+                    if (c->unk048 == 0) {
+                        c->unk171 = c->unk170;
+                    }
+                    c->unk048 = r;
+                    c->unk16C = c->conditional;
+                    c->unk170 = i;
+                    func_80197794(o, i, 1);
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A620.s")
 
