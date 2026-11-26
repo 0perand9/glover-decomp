@@ -84,7 +84,10 @@ def try_file(f, sym, cont, path, dry):
     """-> (status, detail). status: done / skip / differs"""
     tu = I.load(f)
     d = tu.file_syms.get(sym)
-    c = tu.file_syms.get(cont)
+    base = re.sub(r"\[.*$", "", cont)       # the container may be written D_X[0]
+    c = tu.file_syms.get(base)
+    if base == sym and d is not None and not isinstance(d.t, I.Rec) and not (isinstance(d.t, I.Arr) and isinstance(d.t.of, I.Rec)):
+        c = None                             # the object's own name, used for its first member
     if d is None:
         return "skip", "not declared"
     if c is None or not isinstance(c.t, I.Rec) and not (isinstance(c.t, I.Arr) and isinstance(c.t.of, I.Rec)):
@@ -96,7 +99,9 @@ def try_file(f, sym, cont, path, dry):
         # not declared here: declare it, with the shared type named by --type
         if c is None and CONT_TYPE:
             cont_rec = R.shared_rec(tu, CONT_TYPE)
-            add_decl = "extern %s %s;" % (CONT_TYPE, cont)
+            add_decl = "extern %s %s%s;" % (CONT_TYPE, base, "[]" if base != cont else "")
+            if R.shared_decl_in_scope(tu, base):
+                add_decl = ""                # variables.h already declares it
         if cont_rec is None:
             return "skip", "%s is %s here" % (cont, ("declared `%s`" % I.spell(c.t, cont)) if c else "not declared")
     mt = member_type(cont_rec, path)
@@ -125,7 +130,7 @@ def try_file(f, sym, cont, path, dry):
             P.take_orphan(lines, a)
         if add_decl:
             lines[a:a] = [add_decl]
-            add_decl = None
+        add_decl = None
     new, n, odd = replace_code("\n".join(lines), sym, expr, array0)
     if odd:
         return "skip", "declared as an array and used other than as [0] (%d place(s))" % odd
@@ -221,7 +226,7 @@ def main():
     if rc != 0 or "build matches baserom byte-for-byte" not in log:
         P.sh("git checkout -- src")
         raise SystemExit("make verify failed after the change; undone")
-    msg = ["%s is %s%s" % (sym, expr, (" (%d file%s kept on the free-standing symbol)" % (len(differs), "" if len(differs) == 1 else "s")) if differs else ""), ""]
+    msg = ["%s is %s%s" % (sym if sym != re.sub(r"\[.*$", "", cont) else sym + " as a scalar", expr, (" (%d file%s kept on the free-standing symbol)" % (len(differs), "" if len(differs) == 1 else "s")) if differs else ""), ""]
     msg += ["Member now, object identical:"] + ["  %s: %s" % x for x in done] if done else []
     if differs:
         msg += ["", "%s, marked at the extern:" % MARK] + ["  %s: %s" % x for x in differs]

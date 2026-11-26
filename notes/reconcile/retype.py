@@ -290,6 +290,10 @@ def local_rec(tu, name):
     return None
 
 
+def shared_decl_in_scope(tu, name):
+    return any(d.name == name and d.origin.startswith("include/") for d in tu.decls)
+
+
 INTS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4}
 
 
