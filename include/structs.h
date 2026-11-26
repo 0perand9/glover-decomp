@@ -129,9 +129,23 @@ struct ObjPlane;
  *    as `unk84[i]` on an array and as `(&p->unk84.x)[i]` on this Vec3f
  *    (measured). One of the two files has an awkward line whichever it is.
  *
+ *  - unkAC is a Quat because code_8015C350.c reads .x/.y/.z/.w and hands
+ *    it to func_80148C3C. CHOICE, with a known cost: it is used as an axis
+ *    and an angle, not as a quaternion, and two matched files each need a
+ *    cast to treat its first three floats as a vector (code_8015C350.c
+ *    `(Vec3f *)&arg0->unkAC` to normalise it; code_801AE510.c, where the ROM
+ *    copies those three floats as one aggregate and stores the fourth
+ *    separately). The same is true of the global at 0x801ED3E0 it is copied
+ *    from. A type shaped { Vec3f; f32 } would need neither cast. Against
+ *    making that a second type: func_8016A058 passes a real quaternion
+ *    (the result of one func_80148C3C call) as the axis-angle argument of
+ *    the next, so in at least one place the original used ONE type for
+ *    both, which would make it Quat itself that is { Vec3f; f32 }. That is
+ *    a rename of every Quat member access in the tree and is not done.
+ *
  * NOT ON THIS DEFINITION YET: the 0x300-byte record that opens with an actor
- * (`Unk300`, `Rec`, `Stage`), code_801AE510.c's `World` and some per-function
- * views in code_80182090.c. notes/reconcile/STATUS.md lists every file and
+ * (`Unk300`, `Rec`, `Stage`) and some per-function views in
+ * code_80182090.c. notes/reconcile/STATUS.md lists every file and
  * where it stands. */
 typedef struct Actor {
     /* 0x00 */ struct Actor *unk00;      /* 8015C350: two list memberships, */
