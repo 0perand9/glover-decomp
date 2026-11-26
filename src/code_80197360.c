@@ -124,7 +124,9 @@ struct ActBeh {
     /* 0x04 */ f32 unk04;
     /* 0x08 */ f32 unk08;
     /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  pad10[0x20];
+    /* 0x10 */ u8  pad10[0x8];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ u8  pad1C[0x14];
     /* 0x30 */ f32 unk30;
 };
 
@@ -173,6 +175,18 @@ typedef struct Unk300 {
 extern Unk300 D_802993E8[];
 extern Actor  D_802902D8;
 extern Vec3f  D_802978F4;
+extern Vec3f  D_801ED3C4;
+/* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
+ * countdown, nonzero while one is running. */
+typedef struct Quake {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} Quake;
+extern Quake  D_802AA708;
 extern s32    sprintf(void *buf, void *fmt, ...);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 /* Tests one program step against the enemy's current state and returns zero
@@ -879,7 +893,69 @@ void func_8019A47C(Unk300 *o) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A668.s")
+/* A burrowing enemy.  Footstep and voice one-shots by animation clip and
+ * frame (the case blocks are in the ROM's order: 15, 9, 5, 12); clip 9 gets
+ * its own pair of steering parameters in the behaviour record and every other
+ * clip the defaults; clip 12 throws up a particle at a random spot under the
+ * enemy from frame 48 on and sets unk70 to 0.96, where the other clips take
+ * unk70 from the behaviour record; and clip 5 shakes the screen around the
+ * player between frames 83 and 90 unless a shake is already running.
+ *
+ * The two arms of the steering if/else store the same two members in opposite
+ * orders (0x8 then 0xC, 0xC then 0x8); that is the ROM's order in each. */
+void func_8019A668(Unk300 *o) {
+    Vec3f pos;
+
+    switch (o->actor.unkDC->unk02) {
+    case 15:
+        if (func_801A2944(1.0f, &o->actor)) {
+            func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
+        } else if (func_801A2944(14.0f, &o->actor)) {
+            func_80178134(0x2F, &o->actor.unk34, 0xA, 0x80);
+        }
+        break;
+    case 9:
+        if (func_801A2944(28.0f, &o->actor) || func_801A2944(36.0f, &o->actor)) {
+            func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
+        } else if (func_801A2944(32.0f, &o->actor) || func_801A2944(40.0f, &o->actor)) {
+            func_80178134(0x2F, &o->actor.unk34, 0xA, 0x80);
+        }
+        break;
+    case 5:
+        if (func_801A2944(84.0f, &o->actor)) {
+            func_80178134(0x2C, &o->actor.unk34, 0xFF, 0x80);
+        }
+        break;
+    case 12:
+        if (func_801A2944(56.0f, &o->actor)) {
+            func_80178134(0x2D, &o->actor.unk34, 0x64, 0x80);
+        }
+        break;
+    }
+    if (o->actor.unkDC->unk02 == 9) {
+        o->actor.unkD0->unk08 = 160.0f;
+        o->actor.unkD0->unk0C = 8.0f;
+    } else {
+        o->actor.unkD0->unk0C = 2.0f;
+        o->actor.unkD0->unk08 = 40.0f;
+    }
+    if (o->actor.unkDC->unk02 == 0xC) {
+        if (o->actor.unkDC->unk4C > 48.0f) {
+            pos.x = o->actor.unk34.x + func_80147000(5) - 2.0f;
+            pos.y = o->actor.unk34.y - o->actor.unk30 + 3.0f;
+            pos.z = o->actor.unk34.z + func_80147000(5) - 2.0f;
+            func_801B66D4(0, &pos, &D_801ED3C4, 0, 0);
+        }
+        o->actor.unk70 = 0.96f;
+    } else {
+        o->actor.unk70 = o->actor.unkD0->unk18;
+    }
+    if (o->actor.unkDC->unk02 == 5 && o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f &&
+        D_802AA708.unk00 == 0) {
+        func_801B9974(&D_802902D8.unk34, 0x32, 700.0f, 350.0f, 1, 2);
+    }
+}
+
 
 /* 0x8010A82C, the last word of the run: 00083C44, linker debris between this
  * object's last literal (func_8019A668's 90.0f) and the next object's
