@@ -599,7 +599,6 @@ extern s32   D_80000300;
 extern s32   D_80290198;
 extern u8    D_801EC7D2;
 
-void func_80141874(void);
 
 /* The controller table, 0x190 bytes per port. The stride is the ROM's own
  * index expansion, ((x * 3) << 3 + x) << 4 = 400x. This was briefly carried
