@@ -248,7 +248,6 @@ extern char D_8010618C[];
  * generated from the definitions so they cannot drift. */
 void func_8014707C(void);
 void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
-void func_801470F8(Vec3f *dst, Vec3f *src);
 f32  func_801473F8(f32 x);
 void func_801488C0(Quat *dst, Quat *a, Quat *b);
 void func_80148C3C(Quat *dst, Quat *src);
