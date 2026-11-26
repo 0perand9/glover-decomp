@@ -181,4 +181,7 @@ void func_80188FB4(void);
 void func_8018978C(void);
 void func_80189C9C(void);
 
+/* src/code_8018A9D0.c */
+void func_8018A9D0(void);
+
 #endif /* FUNCTIONS_H */
