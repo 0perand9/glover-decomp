@@ -400,14 +400,12 @@ extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *D_8025D0C0;
 extern s32 D_801EC818;
-extern s16 D_801EC7DE;
 extern s16 D_801E758C;
 extern u8 *D_80269F3C;
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_801ED638;
 extern Fog D_801ED400;
-extern s16 D_801EC7DE;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
 extern s16 D_80202270;
 extern s16 D_80202272;
