@@ -791,10 +791,12 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       the ROM cannot choose.  Accepted for now by the ruling above.
  *    5. gotos: two in case 1, over the `unk14 = ev` store.  Resolved by: a
  *       structured spelling, measured.
- *    6. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
- *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
- *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
- *       pointer was involved; none says what the original wrote to get one.
+ *    6. Pointer temporaries to a Vec3 member: `vl` (case 35), the block-local
+ *       `Vec3 *vp` / `vq` (cases 34, 44) and the VSUB42 macro wrapping one
+ *       (case 42).  Each site has the ROM evidence that the access went
+ *       through a pointer whose value cse knew, and direct members are
+ *       measured not to match; what the original wrote to get a pointer there
+ *       (an inline or a macro taking `Vec3 *`) the ROM does not say.
  *    7. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
  *    8. This file's declarations and the other matched files' disagree in
@@ -818,7 +820,6 @@ void func_8016A058(void) {
      * ODDITY: several names still carry the case they came from (v_02, k_31,
      * v_33, v_40). */
     Scene *sc;
-    SfxSlot *sfx;
     Vec3 sp28;
     Vec3 sp38;
     f32 lim;
@@ -859,7 +860,6 @@ void func_8016A058(void) {
     INode *in;
     Prop *pp;
     Prop *pq;
-    s16 *hs;
     f32 v2;
     f32 v;
     f32 vf;
@@ -869,7 +869,6 @@ void func_8016A058(void) {
     s32 dd;
     INode *q;
     Actor *ac;
-    Vec3 *ve;
     f32 tc;
     f32 tb;
     f32 ta;
@@ -933,16 +932,12 @@ void func_8016A058(void) {
                     MIN(MAX(0xA0, D_8028FBD8.unk574[1].unk10 + func_80147000(0xD) - 6), 0xC8);
             }
         } else {
-            /* ODDITY: pointer local.  0x8016A2F4: the ROM forms &slot into $a0
-             * and reads the handle as 0($a0) -- base +0, i.e. the STRUCT --
-             * while folding the unk04 accesses that follow.  Opposite of the
-             * sibling branch, which wants a pointer to the FIELD.  Plain
-             * members here are not measured. */
-            sfx = &D_8028FBD8.unk574[1];
-            if (sfx->handle != 0) {
+            /* 0x8016A2F4: the ROM forms &slot into $a0, reads the handle as
+             * 0($a0) and folds the unk04 accesses that follow. */
+            if (D_8028FBD8.unk574[1].handle != 0) {
                 D_8028FBD8.unk574[1].unk04 = D_8028FBD8.unk574[1].unk04 - 0xA;
                 if (D_8028FBD8.unk574[1].unk04 <= 0) {
-                    func_80178704(sfx);
+                    func_80178704(&D_8028FBD8.unk574[1]);
                 }
             }
         }
@@ -2318,14 +2313,13 @@ void func_8016A058(void) {
                     func_80177888(&sp28);
                 }
             } else {
-                /* ODDITY: pointer local.  ROM 0x8016F308 walks the element address
-                 * in $s3 (+0xC); indexing in place is not re-measured against the
-                 * current source. */
-                ve = &D_8029F398[i];
+                /* ROM 0x8016F308 walks the element address in $s3 (+0xC).  The
+                 * element through its address, as above; indexed in place the
+                 * function changes length (measured). */
                 { Vec3 *vp = &D_802902D8.unk034;
-                  sp28.x = ve->x + vp->x;
-                  sp28.y = ve->y + vp->y;
-                  sp28.z = ve->z + vp->z; }
+                  sp28.x = (&D_8029F398[i])->x + vp->x;
+                  sp28.y = (&D_8029F398[i])->y + vp->y;
+                  sp28.z = (&D_8029F398[i])->z + vp->z; }
                 func_80177888(&sp28);
             }
         }
@@ -2697,16 +2691,11 @@ void func_8016A058(void) {
                     (D_8029F468.unk04 == NULL ||
                      D_8029F468.unk04->unk000.unk020 == 0x1C ||
                      D_8029F468.unk04->unk000.unk020 == 0x1E)) {
-                    /* ODDITY: pointer local.  0x801709B0..D0: lh / sw E4 / lh again /
-                     * sh 12E / sw E8.  The second read stays below the first store
-                     * only if sched sees a dependence, i.e. the read is a plain
-                     * pointer dereference (an array-element read is moved above a
-                     * scalar store).  The -1 store is last in the source; sched1
-                     * ranks the second sw higher (it waits on its load) and keeps it
-                     * next to the jal. */
-                    hs = &D_801F1A98[D_8029F468.unk1F];
-                    D_80290188[23] = *hs;
-                    D_80290188[24] = *hs;
+                    /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
+                     * sw [24].  The table is read twice; one chained
+                     * assignment reads it once and is shorter (measured). */
+                    D_80290188[23] = D_801F1A98[D_8029F468.unk1F];
+                    D_80290188[24] = D_801F1A98[D_8029F468.unk1F];
                     D_8028FBD8.unk556 = -1;
                     func_80167604(0x20);
                     break;
