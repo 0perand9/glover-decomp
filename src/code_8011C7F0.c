@@ -633,7 +633,6 @@ int  abs(int x);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_8015C350(Vec4f *arg0, f32 *arg1);
 void func_8014F510(s32 arg0);
-void func_8010F9C0(s32 *p);
 
 /* The text-entry record src/code_80145680.c recovered; func_80125294 writes
  * the `y` of two of them. */
