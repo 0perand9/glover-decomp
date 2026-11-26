@@ -88,10 +88,8 @@ s32   func_8015C4C8(void);
 void func_8016A058(void) {
     Scene *sc;
     SfxSlot *sfx;
-    s16 *tp;
     Vec3 sp28;
     Vec3 sp38;
-    s32 ti;
     f32 lim;
 
     if (D_802901B0 >= 0x28) {
@@ -125,19 +123,13 @@ void func_8016A058(void) {
             if (D_8029014C[1].handle == 0) {
                 func_801785E0(&D_8029014C[1], 0x81, 0x64, &D_802902D8.unk034, 0xB4);
             } else if (D_802004E0 % 10 == 0) {
-                /* the ROM reaches unk10 through a live base ($s0) for the
-                 * four reads and derives $s1 = $s0+0xC for the store, rather
-                 * than rematerialising the address each time. */
-                tp = &D_8029014C[1].unk10;
-                ti = *tp + func_80147000(0xD) - 6;
-                if (ti >= 0xA0 && *tp + func_80147000(0xD) - 6 >= 0xC8) {
-                    ti = 0xC8;
-                } else if (*tp + func_80147000(0xD) - 6 < 0xA0) {
-                    ti = 0xA0;
-                } else {
-                    ti = (u16)*tp + func_80147000(0xD) - 6;
-                }
-                *tp = ti;
+                /* Four evaluations of the jittered value, tested <0xA0, <0xC8,
+                 * <0xA0 (0x8016A278..0x8016A2F0): the macro clamp, as in case
+                 * 33's writes to this slot.  All four reads are 0xC($s0) off the
+                 * block's unk04 anchor; $s1 = $s0+0xC is the store address,
+                 * made before the right-hand side is expanded. */
+                D_8029014C[1].unk10 =
+                    MIN(MAX(0xA0, D_8029014C[1].unk10 + func_80147000(0xD) - 6), 0xC8);
             }
         } else {
             /* 0x8016A2F4: the ROM forms &slot into $a0 and reads the handle as

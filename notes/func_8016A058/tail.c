@@ -21,6 +21,7 @@ void tail(void) {
     Vec3 sp28;
     f32 t;
     f32 tt;
+    f32 lim;
     s32 n;
     /* fp stands in for a member access and should go: D_8029F468 is a member
      * of some aggregate (la + lw/sw 0($t0) here; func_80174058 and
@@ -33,9 +34,20 @@ void tail(void) {
     if (D_8028FBD8.unk16 == 2) {
         t = 1.0e1f;
         sp28 = D_802902D8.unk034;
-        sp28.x = sp28.x + (f32)(func_80147000(0x1E) - 0xF) / t;
-        sp28.y = sp28.y + (f32)(func_80147000(0x1E) - 0xF) / t;
-        sp28.z = sp28.z + (f32)(func_80147000(0x1E) - 0xF) / t;
+        /* The jitter goes through the function-wide float: 0x801714CC..D4 is
+         * mtc1/cvt.s.w/div.s all into $f22, a callee-saved register the value
+         * never needs (no call between its set and its use), as the head's
+         * own jitter at 0x8016A14C.  Converted first, divided in place: with
+         * `(f32)(..) / t` in one expression the conversion lands in $f0. */
+        lim = (f32)(func_80147000(0x1E) - 0xF);
+        lim = lim / t;
+        sp28.x = sp28.x + lim;
+        lim = (f32)(func_80147000(0x1E) - 0xF);
+        lim = lim / t;
+        sp28.y = sp28.y + lim;
+        lim = (f32)(func_80147000(0x1E) - 0xF);
+        lim = lim / t;
+        sp28.z = sp28.z + lim;
         func_801B66D4(6, &sp28, &D_801ED3C4, 0, 0);
         D_802902D8.unk024 = D_802902D8.unk024 - 1;
         if (D_802902D8.unk024 == 0) {
