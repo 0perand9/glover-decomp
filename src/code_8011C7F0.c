@@ -753,7 +753,6 @@ extern u8  D_8029F978[];
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
 void func_80162BE0(void);
-void func_80139D70(s32 arg0);
 void func_8015C924(u8 *arg0);
 void func_80182090(s32 arg0);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);

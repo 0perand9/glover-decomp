@@ -186,7 +186,6 @@ extern u8 D_802988BA;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80154300(Unk80154300 *arg0);
 extern void func_8018A050(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
-extern void func_80139D70(s32 arg0);
 
 f32 sqrtf(f32 x);
 

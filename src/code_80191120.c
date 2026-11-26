@@ -250,7 +250,6 @@ extern void  func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 extern f32   func_80148DB0(Vec3 *a, Vec3 *b);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern void func_80139D70(s32 arg0);
 /* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a
  * pooled float constant there.  Every call in this file passes zero, and
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes

@@ -400,7 +400,6 @@ extern void func_801431AC(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80139D70(s32 arg0);
 void func_80139D94(s32 arg0);
 void func_80139DE8(void);
 void func_80139ED4(void *arg0);

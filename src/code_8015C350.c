@@ -286,7 +286,6 @@ extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
 extern void  func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
 extern void  func_80149604(Vec3f *v);
 extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
-extern void  func_80139D70(s32 arg0);
 extern void  func_80167604(s32 arg0);
 extern void  func_8018D39C(s32 arg0);
 extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
