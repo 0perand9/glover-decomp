@@ -198,7 +198,6 @@ extern void func_801B760C(Vec3f *v);
 extern s32 func_8015C4C8(void);
 extern void func_801963AC(void);
 extern void func_80141720(u8 **p);
-extern void func_8011CCF0(void);
 extern void func_801AEC14(void);
 
 extern void func_8012643C(void);
