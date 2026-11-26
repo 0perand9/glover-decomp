@@ -64,7 +64,6 @@ typedef struct Cam {                       /* Scene.unk0D0 */
     /* 0x2C */ u8  unk2C[0x20];
     /* 0x4C */ f32 unk4C;
 } Cam;
-/* Cam is also read as a f32 array: [2]=unk08, [3]=unk0C, [0x13]=unk4C */
 
 typedef struct Path {
     /* 0x00 */ f32 unk00;      /* lwc1 0x0($v1) at 0x8016EBC8 */
@@ -753,13 +752,11 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
  *       pointer was involved; none says what the original wrote to get one.
  *   11. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
- *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain, its
- *       0x24-stride array at Rig+0x58, `unk48 + 0xB8` and `unk48 + 0x250`
- *       (Seg[15].unk04, Seg[49].unk04), `*(s32 *)D_801EEBD4`,
+ *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain and its
+ *       0x24-stride array at Rig+0x58, `*(s32 *)D_801EEBD4`,
  *       `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read as `Plane **`
- *       (cases 1, 34), the Cam read as `f32 *` (case 20), three Scene floats
- *       copied as a Vec3 (case 36).  Resolved by: giving the structs the
- *       fields, each measured.
+ *       (cases 1, 34), three Scene floats copied as a Vec3 (case 36).
+ *       Resolved by: giving the structs the fields, each measured.
  *   13. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
  *       casts between them.  Resolved by: one type, measured.
  *   14. Names: the function-wide float is called `lim`, and v_02, k_31,
@@ -1567,8 +1564,7 @@ void func_8016A058(void) {
                               (s16)(func_80147000(0x28) + 0x6E));
             }
         }
-        /* ODDITY: Cam read as an f32 array; [3] is unk0C.  The member is not measured. */
-        D_8029F978.unk0D0->unk0C = ((f32 *)D_802902D8.unk0D0)[3];
+        D_8029F978.unk0D0->unk0C = D_802902D8.unk0D0->unk0C;
         /* 0x8016CAA4 -- case 7 cross-jumps into this call */
         if (((D_8029F978.flags & 0x200000) == 0 || D_8029F978.unk0D4->unk09 == 0) &&
             D_801FAA90[D_80202218].unk03A != 0 && D_801EC740 == 1) {
@@ -2461,11 +2457,8 @@ void func_8016A058(void) {
         if (D_80290000.unkC8->unkDC->unk02 == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Scene's,
              * and it is cleared around the call and set again after it. */
-            /* ODDITY: raw-offset cast, here and at the last call of the case:
-             * +0xB8 off unk48 is Seg[15].unk04 (15 * 0xC + 4), and this arm is
-             * the `unk02 == 0xF` one. */
             D_80290000.unkC8->unkDC->unk0C =
-                (f32)(*(f32 *)((u8 *)D_80290000.unkC8->unkDC->unk48 + 0xB8) * v_40);
+                (f32)(D_80290000.unkC8->unkDC->unk48[0xF].unk04 * v_40);
             D_80290000.unkC8->unk28 = D_80290000.unkC8->unk28 & ~0x1000000;
             func_8016049C((Scene *)D_80290000.unkC8, D_80290000.unkC8->unkD0[1],
                           (f32)(D_80290000.unkC8->unkD0[3] * v_40));
@@ -2517,7 +2510,7 @@ void func_8016A058(void) {
             D_80290000.unkC8->unkD8->unk188 != 0) {
             func_80133998((Scene *)D_80290000.unkC8, 0, 0, 0, 0.0f);
             func_80133998((Scene *)D_80290000.unkC8, 0xF, 1, 1,
-                          *(f32 *)((u8 *)D_80290000.unkC8->unkDC->unk48 + 0xB8) *
+                          D_80290000.unkC8->unkDC->unk48[0xF].unk04 *
                               D_801EF444);
         }
         if (D_801FAA90[D_80202218].unk038 != 0 && D_801EC740 == 1) {
@@ -2779,9 +2772,7 @@ void func_8016A058(void) {
                      * match (measured). */
                     D_802902D8.unk0DC->unk0C = MIN(MAX(0.2, vq), 3.0);
                 } else {
-                    /* ODDITY: raw-offset cast; +0x250 off unk48 is Seg[49].unk04
-                     * (49 * 0xC + 4), and this arm is the `unk02 == 0x31` one. */
-                    vf = *(f32 *)((u8 *)D_802902D8.unk0DC->unk48 + 0x250);
+                    vf = D_802902D8.unk0DC->unk48[0x31].unk04;
                     if (vf < D_802902D8.unk0DC->unk0C) { vf = D_802902D8.unk0DC->unk0C; }
                     D_802902D8.unk0DC->unk0C = vf;
                 }
