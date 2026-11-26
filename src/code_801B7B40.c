@@ -277,6 +277,27 @@ typedef struct Pcl {
 
 extern u8 D_801F20F4[][3];
 
+/* src/code_8014A5C0.c's Slot, the debris sprite func_8014E9F4 hands out: the
+ * members func_801BB1DC sets, at that file's offsets and types. */
+typedef struct Slot {
+    /* 0x00 */ u8 pad00[0x74];
+    /* 0x74 */ f32 unk74;
+    /* 0x78 */ f32 unk78;
+    /* 0x7C */ u8 pad7C[4];
+    /* 0x80 */ s16 unk80;
+    /* 0x82 */ s16 unk82;
+    /* 0x84 */ s16 unk84;
+    /* 0x86 */ s16 unk86;
+    /* 0x88 */ s16 unk88;
+    /* 0x8A */ s16 unk8A;
+} Slot;
+
+extern u8 D_801F2180;
+
+void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
+Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
+
 f32 sqrtf(f32);
 s32 func_80147000(u32 n);
 Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
@@ -665,7 +686,76 @@ void func_801BB128(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB1DC.s")
+/* The emitter's frame: flash the screen while a lightning strike is still
+ * counting down, then (while the emitter is on) roll for a new strike if it
+ * is the stormy kind, and turn the accumulated rate into drops, unk02 of them
+ * per 0x40 of unk08. Drops cycle through three sizes, D_801F2180 keeping the
+ * place.
+ *
+ * What the ROM decided:
+ *  - each pair of equal s16 stores is one chained assignment, upper member
+ *    inner. Four plain statements reload the colour byte for the second store,
+ *    and it is the chain's extra reference to 0x400 that gets that constant,
+ *    alone of the three sizes, hoisted into $s3;
+ *  - in the two smaller sizes the scale follows the stores. Scale first, and
+ *    sched1 interleaves the second multiply ahead of the first store. */
+void func_801BB1DC(void) {
+    Slot *s;
+    s16 i;
+
+    if ((D_802004E0 & 1) && D_802AAFD8.unk0F != 0) {
+        D_802AAFD8.unk0F--;
+        if (func_80147000(10) & 1) {
+            func_8014D61C(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
+        } else {
+            func_8014D61C(0, 0, 0, 0xE6, -0x1E);
+        }
+    }
+    if (D_802AAFD8.unk04 == 0) {
+        return;
+    }
+    if (D_802AAFD8.unk04 > 0) {
+        D_802AAFD8.unk04--;
+    }
+    if (D_802AAFD8.unk06 == 2 && D_802AAFD8.unk0F == 0) {
+        if (func_80147000(2000) < 5) {
+            D_802AAFD8.unk0F = func_80147000(5) + 5;
+            func_801793DC(0xF8, func_80147000(0x28) + 0x50, 0x80, func_80147000(0x38) + 0x64);
+        }
+    }
+    D_802AAFD8.unk08 += D_802AAFD8.unk00;
+    while (D_802AAFD8.unk08 > 0x40) {
+        for (i = 0; i < D_802AAFD8.unk02; i++) {
+            s = func_8014E9F4(func_80147000(0x15E), 0, D_802AAFD8.unk10, D_802AAFD8.unk11, D_802AAFD8.unk06, 0);
+            if (s == NULL) {
+                D_802AAFD8.unk08 %= 0x40;
+                return;
+            }
+            if (D_801F2180 == 0) {
+                s->unk84 = s->unk86 = 0x400;
+                s->unk80 = s->unk82 = D_802AAFD8.unk0C;
+            }
+            if (D_801F2180 == 1) {
+                s->unk84 = s->unk86 = 0x300;
+                s->unk80 = s->unk82 = D_802AAFD8.unk0D;
+                s->unk74 *= 0.75;
+                s->unk78 *= 0.75;
+            }
+            if (D_801F2180 == 2) {
+                s->unk84 = s->unk86 = 0x200;
+                s->unk80 = s->unk82 = D_802AAFD8.unk0E;
+                s->unk74 *= 0.5;
+                s->unk78 *= 0.5;
+            }
+            s->unk8A = (s8)D_802AAFD8.unk12 + func_80147000(2);
+            D_801F2180++;
+            if (D_801F2180 == 3) {
+                D_801F2180 = 0;
+            }
+        }
+        D_802AAFD8.unk08 -= 0x40;
+    }
+}
 
 /* Configures the emitter. The members are written in parameter order, which is
  * not address order. */
