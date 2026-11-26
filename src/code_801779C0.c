@@ -50,12 +50,36 @@ typedef struct SfxSlot {
     /* 0x18 */ f32   unk18;
 } SfxSlot; /* 0x1C */
 
+typedef struct Quat {
+    f32 unk00, unk04, unk08, unk0C;
+} Quat;
+
+/* The object a sound can be attached to, as far as this file reads it: a
+ * position at +0xB4 and an orientation at +0x11C. */
+typedef struct Obj {
+    /* 0x000 */ u8   unk000[0xB4];
+    /* 0x0B4 */ Vec3 unk0B4;
+    /* 0x0C0 */ u8   unk0C0[0x5C];
+    /* 0x11C */ Quat unk11C;
+} Obj;
+
+/* A registered sound: a slot, the place it plays from (unk30, kept at
+ * offset unk24 from unk3C when it is attached to an object) and its repeat
+ * timing -- unk44 counts down to the next start, reloaded from unk46 or from
+ * unk40 plus a random part of unk42. */
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
     /* 0x04 */ struct NodeP *next;
     /* 0x08 */ SfxSlot slot;
-    /* 0x24 */ u8  unk24[0x26];
-    /* 0x4A */ s16 id;
+    /* 0x24 */ Vec3 unk24;
+    /* 0x30 */ Vec3 unk30;
+    /* 0x3C */ Obj *unk3C;
+    /* 0x40 */ s16  unk40;
+    /* 0x42 */ s16  unk42;
+    /* 0x44 */ s16  unk44;
+    /* 0x46 */ s16  unk46;
+    /* 0x48 */ s16  unk48;
+    /* 0x4A */ s16  unk4A;
 } NodeP; /* 0x4C */
 
 /* The count MUST be a member of the same object as the sentinel, and here the
@@ -103,7 +127,13 @@ void func_801C0B70(s32 arg0, s32 arg1);
 void func_801C0D40(s32 arg0, f32 arg1);
 void func_801C0DAC(s32 arg0, s32 arg1);
 
-void func_801779C0(NodeP *n) {
+/* __inline, and func_80178E98 is what shows it.  That function unlinks a
+ * node with these same three statements, and there the count is decremented
+ * through two symbolic `lui`/`%lo` macros, not through the register this
+ * body uses out of line.  Written out in place the three statements give the
+ * register form in func_80178E98 as well (328/337); a call to this function,
+ * inlined, gives the ROM's (337/337). */
+__inline void func_801779C0(NodeP *n) {
     n->next->prev = n->prev;
     n->prev->next = n->next;
     D_802903C0.count--;
@@ -612,7 +642,46 @@ s32 func_801783A8(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3, f32 arg4) {
     return h;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_801785E0.s")
+void func_80178704(SfxSlot *s);
+
+/* (Re)starts a slot: sound arg1 at volume arg2 from position arg3 with
+ * pitch arg4, replacing whatever the slot was playing.  unk04 is the level
+ * the slot then asks for, 1.8 times arg2 capped at 255.
+ *
+ * Callers elsewhere declare the three numeric arguments s32; the body
+ * sign-extends each from 16 bits.
+ *
+ * __inline: func_80178B6C and func_80178E98 each carry an open-coded copy.
+ * Both copies reach func_80178704 with a jal even though that function is
+ * __inline too, because it is defined below this one -- hence the plain
+ * prototype above.
+ *
+ * The scaled volume is assigned back to arg2 rather than to a local, and it
+ * is the copy in func_80178E98 that says so.  There the argument is loaded
+ * from memory into $s0 and the scaled value comes back in $s0; with a
+ * separate local it lands in $a0 (334/337).  Out of line, and in
+ * func_80178B6C's copy, the parameter's first life is folded into the
+ * register it arrived in, so only the second is left and $a0 is what it
+ * gets -- which is why those two cannot tell the difference. */
+__inline void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3 *arg3, s16 arg4) {
+    if (arg1 != 0) {
+        if (s->handle != 0) {
+            func_80178704(s);
+        }
+        s->handle = func_801783A8(arg1, arg3, arg2, arg4, s->unk18);
+        arg2 = (f32)arg2 * 1.8;
+        if (arg2 > 0xFF) {
+            arg2 = 0xFF;
+        }
+        s->unk04 = arg2;
+        s->unk14 = arg3;
+        s->unk12 = arg1;
+        s->unk10 = arg4;
+        if (s->handle != 0) {
+            D_801EF488++;
+        }
+    }
+}
 
 /* Stops a slot's sound, if it has one, and clears the slot.  D_801EF488 is
  * the count of slots holding a handle, and is a bare scalar: every one of its
@@ -633,16 +702,169 @@ __inline void func_80178704(SfxSlot *s) {
     s->handle = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178760.s")
+void func_801C0CD4(s32 arg0, s32 arg1);
+
+/* Per-frame update of a positional slot: recomputes the fall-off and the
+ * pan from where the listener now is, starts the sound if it has come into
+ * range and stops it when it has gone out.  It is func_80178134 and
+ * func_801783A8 in one body, chosen by whether the slot has a radius.
+ *
+ * One float does every job here ($f20 throughout: distance, fall-off,
+ * bearing, pan).
+ *
+ * The out-of-range block is written in both arms; the ROM keeps the second
+ * copy and jumps to it from the first, which is cross-jumping.  The
+ * `max - f` and the division are written once, after the arms join.  The
+ * ROM's radius arm appears to skip them (bc1fl with the sub.s in its slot,
+ * straight to the div.s) but that is reorg: the conversion of D_801EF480 at
+ * the join is redundant on that path, so the branch is threaded past it.
+ * Written inside each arm the square root is folded into the subtraction
+ * and never reaches $f20 (177/186 LCS). */
+void func_80178760(SfxSlot *s) {
+    Vec3 sp18;
+    f32 f;
+
+    if (s->unk12 == 0) {
+        return;
+    }
+    if (s->handle == 0 && s->unk04 == 0) {
+        return;
+    }
+    if (s->unk18 != 0.0f) {
+        if (func_80148E48(&D_8028F8E0.unk034, s->unk14) - s->unk18 < 0.0f) {
+            f = 0.0f;
+        } else {
+            f = func_80148E48(&D_8028F8E0.unk034, s->unk14) - s->unk18;
+        }
+        if ((f32)D_801EF480 < f) {
+            if (s->handle != 0) {
+                func_801C0B70(s->handle, 0);
+                s->handle = 0;
+                D_801EF488--;
+            }
+            return;
+        }
+    } else {
+        f = func_80148EBC(&D_8028F8E0.unk034, s->unk14);
+        if ((f32)(D_801EF480 * D_801EF480) < f) {
+            if (s->handle != 0) {
+                func_801C0B70(s->handle, 0);
+                s->handle = 0;
+                D_801EF488--;
+            }
+            return;
+        }
+        f = sqrtf(f);
+    }
+    f = (f32)D_801EF480 - f;
+    f = f / (f32)D_801EF480;
+    s->vol = (f32)s->unk04 * f;
+    func_80149428(&sp18, s->unk14, &D_8028F8E0.unk034);
+    f = func_801496C8(func_80147460(sp18.x, sp18.z));
+    f = func_8014944C(func_801496C8(D_8028F8E0.unk07C + 1.570796327), f) * (255.0 / 3.141592654);
+    if (s->handle == 0) {
+        s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
+        if (D_801EF484 != 0 || D_8028F8E0.unk0D4->unk09 != 0) {
+            func_801C0E3C(s->handle, 0x1E);
+        }
+        D_801EF488++;
+    } else {
+        func_801C0C70(s->handle, s->vol);
+    }
+    func_801C0CD4(s->handle, f);
+    func_801C0D40(s->handle, (f32)(s->unk10 - 0x80) / 10.0);
+    func_801C0DAC(s->handle, s->unk10);
+}
 
 /* Sets the distance beyond which a positional sound is not started. */
 void func_80178A48(s32 arg0) {
     D_801EF480 = arg0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178A58.s")
+void *func_8013FCDC(s32 size, s32 arg1, void *name);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178B6C.s")
+/* Registers a sound with no position: starts arg0 at 1.8 times volume arg1
+ * (capped at 255) and pitch arg2 and links a node for it into the registry.
+ *
+ * The new node goes in front of the registry's first node, whose address is
+ * read before the allocation (it sits in $s0 across the call).  The count
+ * here is two symbolic macros, not the `la` of func_801779C0, from the same
+ * member declaration: this function has already formed &D_802903C0 in the
+ * block, cse rewrites the count's address as that register plus 0x4C, and
+ * the sum folds back to a constant address.
+ *
+ * arg0 is an int: the ROM passes it on without the sll/sra pair, and stores
+ * its low half. */
+void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
+    NodeP *p = D_802903C0.sentinel.prev;
+    NodeP *n = func_8013FCDC(sizeof(NodeP), 1, "AmbSnd");
+
+    n->next = p;
+    n->prev = p->prev;
+    p->prev->next = n;
+    p->prev = n;
+    D_802903C0.count++;
+    arg1 = (f32)arg1 * 1.8;
+    if (arg1 > 0xFF) {
+        arg1 = 0xFF;
+    }
+    n->slot.handle = func_801C08E4(arg0, arg1, arg2, 0, -1);
+    n->slot.unk14 = &D_801ED3C4;
+    n->slot.unk0C = arg1;
+    n->slot.vol = arg1;
+    n->slot.unk12 = arg0;
+    D_801EF488++;
+}
+
+s32  func_80147000(s32 arg0);
+Obj *func_8017DBA0(s32 arg0);
+
+/* Registers a positional sound.  arg2 is its position, or its offset from
+ * object arg7 when arg7 is non-zero; arg4/arg5 and arg6 are the repeat
+ * timing (see NodeP) and arg9 the radius.  It starts at once unless it has
+ * a random delay and no fixed period.
+ *
+ * arg0 and arg1 are ints and arg3 is s16, measured over the four
+ * combinations for arg0 and arg3: only this one gives the ROM's $s3/$s4/$s5
+ * for arg0, arg2 and arg3 (166/166; the others 60, 146 and 47).  arg1 is
+ * stored to unk04 as a whole word with no extension. */
+void func_80178B6C(s32 arg0, s32 arg1, Vec3 *arg2, s16 arg3, s16 arg4,
+                   s16 arg5, s16 arg6, s16 arg7, s16 arg8, f32 arg9) {
+    NodeP *p = D_802903C0.sentinel.prev;
+    NodeP *n = func_8013FCDC(sizeof(NodeP), 1, "AmbSnd");
+
+    n->next = p;
+    n->prev = p->prev;
+    p->prev->next = n;
+    p->prev = n;
+    D_802903C0.count++;
+    if (arg7 != 0) {
+        n->unk24 = *arg2;
+        n->unk3C = func_8017DBA0(arg7);
+    } else {
+        n->unk30 = *arg2;
+        n->unk3C = NULL;
+    }
+    n->slot.unk04 = arg1;
+    n->slot.unk12 = arg0;
+    n->slot.unk10 = arg3;
+    if (arg6 != 0 || (arg4 == 0 && arg5 == 0)) {
+        func_801785E0(&n->slot, arg0, arg1, &n->unk30, arg3);
+        if (n->slot.handle != 0 && n->slot.unk12 == 0x1C) {
+            func_801C0E3C(n->slot.handle, 0x28);
+        }
+        n->unk44 = arg6;
+    } else {
+        n->unk44 = arg4 + func_80147000(arg5);
+        n->slot.unk14 = &n->unk30;
+    }
+    n->slot.unk18 = arg9;
+    n->unk48 = arg1;
+    n->unk40 = arg4;
+    n->unk42 = arg5;
+    n->unk46 = arg6;
+    n->unk4A = arg8;
+}
 
 /* Silences every registered sound and detaches it from its position.  The
  * guard is in the source: without it the three clearing stores of
@@ -659,7 +881,110 @@ void func_80178E04(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178E98.s")
+extern u8  D_801EC7D2;
+extern u8  D_801E7584;
+extern s16 D_801E765A;
+
+f32  func_80149724(f32 arg0, f32 arg1, s32 arg2);
+void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
+void func_80141720(void *p);
+
+/* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
+ * paused (D_801E7584 bit 0) it only re-applies the master level
+ * D_801E765A.  Otherwise each node is either a fixed sound (position
+ * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
+ * swept by two slow oscillators -- or a positional one, which follows its
+ * object, is updated by func_80178760 and runs its repeat timer: a periodic
+ * sound (unk46) is faded out and restarted, a one-shot (unk40) is fired and
+ * re-armed, and a faded-out sound with no timing left is unlinked and
+ * freed.
+ *
+ * `n` lives on the stack because the free takes its address; `next` is read
+ * first for the same reason.  The level scale is `/ 0x8000` on the product,
+ * as src/code_8011C7F0.c's RESCALE_SFX has it.  `n->unk40 != 0 ||
+ * n->unk42 != 0` is the ROM's single `lw` of the two adjacent halves. */
+void func_80178E98(void) {
+    NodeP *n;
+    NodeP *next;
+    f32 f;
+    s32 v;
+
+    if (D_801EC7D2 != 0 || (D_801E7584 & 1)) {
+        for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
+            if (n->slot.handle != 0) {
+                func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+            }
+        }
+        return;
+    }
+    for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = next) {
+        next = n->prev;
+        if (n->slot.unk14 == &D_801ED3C4) {
+            if (n->slot.unk12 == 0xDF) {
+                f = func_80149724(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
+                func_801C0D40(n->slot.handle, (f - 128.0f) / 10.0);
+                func_801C0DAC(n->slot.handle, f);
+                f = (func_80149724(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
+                f = f * (f32)n->slot.unk0C;
+                v = f;
+                func_801C0C70(n->slot.handle, v);
+                n->slot.vol = v;
+            } else if (n->slot.handle != 0) {
+                func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+            }
+        } else {
+            if (n->unk3C != NULL) {
+                func_801499A0(&n->unk30, &n->unk24, &n->unk3C->unk11C);
+                n->unk30.x += n->unk3C->unk0B4.x;
+                n->unk30.y += n->unk3C->unk0B4.y;
+                n->unk30.z += n->unk3C->unk0B4.z;
+            }
+            if (n->slot.unk04 != 0) {
+                func_80178760(&n->slot);
+            }
+            if (n->unk46 != 0) {
+                if (n->unk44 != 0) {
+                    n->unk44--;
+                    if (n->unk44 != 0) {
+                        continue;
+                    }
+                }
+                if (n->slot.handle != 0) {
+                    if (n->slot.unk12 == 0x1C) {
+                        n->slot.unk04 -= 2;
+                    } else {
+                        n->slot.unk04 -= 20;
+                    }
+                    if (n->slot.unk04 <= 0) {
+                        func_80178704(&n->slot);
+                        if (n->unk40 != 0 || n->unk42 != 0) {
+                            n->unk44 = n->unk40 + func_80147000(n->unk42);
+                        } else {
+                            func_801779C0(n);
+                            func_80141720(&n);
+                        }
+                    }
+                } else {
+                    func_801785E0(&n->slot, n->slot.unk12, n->unk48, &n->unk30, n->slot.unk10);
+                    n->unk44 = n->unk46;
+                    if (n->slot.handle != 0 && n->slot.unk12 == 0x1C) {
+                        func_801C0E3C(n->slot.handle, 0x28);
+                    }
+                }
+            } else if (n->unk40 != 0) {
+                n->unk44--;
+                if (n->unk44 == 0) {
+                    if (n->slot.unk18 != 0.0f) {
+                        func_801783A8(n->slot.unk12, &n->unk30, n->slot.unk04, n->slot.unk10, n->slot.unk18);
+                    } else {
+                        func_80178134(n->slot.unk12, &n->unk30, n->slot.unk04, n->slot.unk10);
+                    }
+                    n->unk44 = n->unk40 + func_80147000(n->unk42);
+                }
+            }
+        }
+    }
+}
 
 /* Starts sound arg0 at volume arg1 and pitch arg2, panned to arg3 (0x80 is
  * centre), and returns the player's handle.  The u8 parameters are the
