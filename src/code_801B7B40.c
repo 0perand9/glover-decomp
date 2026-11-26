@@ -130,6 +130,19 @@ typedef struct ListO {
 extern ListO D_802AA7A0;
 extern s32 D_802AA794;
 
+/* The timed effect func_801B9894 arms. Bare scalars, as src/code_8019A990.c
+ * has the first of them: every reference in this object is the symbolic
+ * lui/%lo form, including the store-then-reload of D_802AA708. */
+extern s32 D_802AA708;
+extern s16 D_802AA70C;
+extern s16 D_802AA70E;
+extern s32 D_802AA710;
+extern f32 D_802AA714;
+extern s32 D_802AA718;
+
+extern s32 D_801EC7F0;
+extern s32 D_802004E0;
+
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
     /* 0x04 */ struct NodeP *next;
@@ -481,7 +494,29 @@ NodeO *func_801B985C(NodeO *n, s32 id) {
     return NULL;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B9894.s")
+/* Arms the timed effect at 0x802AA708: a duration (halved, plus one, under
+ * flag 4), the rate that carries a phase through arg3 turns in that time, and
+ * a start time back-dated so the phase begins at 3*pi/2. Does nothing while
+ * D_801EC7F0 is set.
+ *
+ * __inline and not static, as func_801BA5BC: it is open-coded at the end of
+ * func_801B9974. The three doubles are its own pool, at 4 mod 8, and are
+ * written as the decimal literals they round from (2*pi and 3*pi to ten
+ * figures); 2.0 really is pooled and divided by. */
+__inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
+    if (D_801EC7F0 == 0) {
+        if (flags & 4) {
+            D_802AA708 = arg0 / 2 + 1;
+        } else {
+            D_802AA708 = arg0;
+        }
+        D_802AA714 = D_802AA708 / (f32)(arg3 * 6.283185308);
+        D_802AA710 = D_802AA714 * 9.424777962 / 2.0 - D_802004E0;
+        D_802AA70E = arg2;
+        D_802AA70C = arg1;
+        D_802AA718 = flags;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B9974.s")
 
