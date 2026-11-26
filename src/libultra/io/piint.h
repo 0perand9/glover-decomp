@@ -141,6 +141,37 @@ extern OSPiHandle *__osPiTable;
 #define LEO_ERROR_4                    4
 #define LEO_ERROR_29                   29
 
+/* The rest of the Leo surface, which io/leointerrupt.c is the only user of.
+ * Again every VALUE is an immediate in this ROM, all of them inside
+ * __osLeoInterrupt: the two buffer addresses are the third argument of its
+ * three __osEPiRawStartDma calls ("lui/ori 0x05000400" at 0x801D0F00 and
+ * 0x801D1150, a bare "lui $a2, 0x500" at 0x801D10A0); LEO_BM_STATUS is the
+ * READ side of the register LEO_BM_CTL names the write side of, loaded at
+ * 0x801D0F70-0x801D0F78; the three LEO_STATUS bits are the "lui" masks at
+ * 0x801D0DC8 (0x08000000), 0x801D0E64 (0x40000000) and 0x801D0FEC
+ * (0x10000000); LEO_CMD_TYPE_2 is the 2 compared at 0x801D0DC4 and stored at
+ * 0x801D106C; and LEO_ERROR_22/23/24 are the 0x16, 0x17 and 0x18 stored into
+ * a block's errStatus.
+ *
+ * The three LEO_BM_STATUS bits arrive fused and the split between the first
+ * two is NOT pinned: the ROM tests "(bm_stat & 0x00600000) == 0x00600000" at
+ * 0x801D0F7C-0x801D0F84, one mask for the pair, so which half is "single" and
+ * which "double" is the reference's naming and nothing here confirms it.
+ * 0x02000000 is tested on its own at 0x801D0F88. */
+#define LEO_C2_BUFF                      0x05000000
+#define LEO_SECTOR_BUFF                  0x05000400
+#define LEO_BM_STATUS                    0x05000510
+#define LEO_BM_STATUS_MICRO              0x02000000
+#define LEO_BM_STATUS_C1DOUBLE           0x00400000
+#define LEO_BM_STATUS_C1SINGLE           0x00200000
+#define LEO_STATUS_DATA_REQUEST          0x40000000
+#define LEO_STATUS_C2_TRANSFER           0x10000000
+#define LEO_STATUS_BUFFER_MANAGER_ERROR  0x08000000
+#define LEO_CMD_TYPE_2                   2
+#define LEO_ERROR_22                     22
+#define LEO_ERROR_23                     23
+#define LEO_ERROR_24                     24
+
 /* The three transfer modes os.h names; only the two above are pinned by this
  * ROM, and LEO_BLOCK_MODE is included only because the range test at
  * 0x801D1440 makes {0,1} the exhaustive cmdType pair the modes sit beside. */
