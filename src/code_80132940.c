@@ -111,7 +111,6 @@ extern s32 func_80139D14(u8 *buf, s32 len);
 
 void func_80132940(s16 arg0);
 void func_80132DFC(s16 arg0);
-void func_80132CAC(void);
 void func_80132DA8(void);
 
 /* Push one command byte onto the queue. */
