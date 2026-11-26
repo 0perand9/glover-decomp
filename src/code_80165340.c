@@ -602,7 +602,6 @@ extern f32      D_801EEC14;
 extern f32      D_801EEC40;
 extern f32      D_801EF43C;
 extern f32      D_801EF440;
-extern f32      D_801EF444;
 extern f32      D_801EF448;
 extern f32      D_801EF44C;
 extern f32      D_801EF450;

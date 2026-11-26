@@ -384,7 +384,6 @@ extern Mode *D_802903AC;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
 extern s32  *D_8029F9A4;
-extern f32   D_801EF444;
 extern s16   D_8028FBEE[1];
 extern s16   D_802900DA[1];
 extern u8    D_8028FBFB[1];   /* u8 NOT s8: the ROM's read in func_8019C020 is lbu */
