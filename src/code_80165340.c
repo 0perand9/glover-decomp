@@ -773,9 +773,14 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       alignment, and its end (+0x164) is the last related address rounded
  *       up.  This function matches either way.  Resolved by: an instruction
  *       relating 0x8029F468 to a neighbour; addrscan.py finds none in .text.
- *    2. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
- *       0x120.  Resolved by: deriving what the frame's untouched 0x68..0xCF
- *       are and declaring only that.
+ *    2. `u8 sp68[0x18]`: 24 bytes of the frame that nothing touches.  The
+ *       ROM's 0x68..0xCF is 104 untouched bytes; 80 are ten stack slots reload
+ *       allocates for this source and abandons (shown in cc1's dump), 24 are
+ *       unexplained: three more such slots, or an unused aggregate in the
+ *       original.  Measured: unused scalars add nothing, `x--` / `x -= 1`
+ *       spellings of the twelve increments change nothing.  Resolved by: a
+ *       spelling, somewhere, that makes reload abandon three more slots
+ *       without changing an instruction -- or never, if it was a declaration.
  *    3. Case 44 reads `pick` on a path where it was never assigned.  The ROM
  *       does (0x8016F174 -> 0x8016F228 tests $s6, unwritten on that path).
  *       Accepted for now by the ruling above; nothing else is known to
@@ -869,10 +874,24 @@ void func_8016A058(void) {
     f32 ta;
     f32 u;
     s32 j;
-    /* ODDITY: frame padding.  The ROM's frame is 0x120 with locals at
-     * 0x28..0xCF and nothing above 0x68 ever touched; these 20 bytes make the
-     * size come out and are not recovered variables. */
-    Vec3 z1; f32 z2[2];
+    /* ODDITY: 24 bytes at sp+0x68 that nothing reads or writes; without them
+     * the frame is 0x108 instead of the ROM's 0x120.  Frame map (ROM):
+     *   0x10..0x27  outgoing arguments 5..10
+     *   0x28 sp28, 0x38 sp38, 0x48 q48, 0x58 spD8   (every access is here)
+     *   0x68..0xCF  never touched: 104 bytes
+     *   0xD0..0xF3  $s0-$s7, $ra;   0xF8..0x11F  $f20-$f29
+     * 80 of the 104 are the compiler's.  cc1's own dump for this source
+     * (-da, .greg) shows ten `(use (mem (plus sp N)))` insns, N = 132..204:
+     * reload1.c's eliminate_regs leaves one where a pseudo had a stack slot
+     * when it was looked at, and all ten pseudos end in hard registers, so
+     * ten 8-byte slots at sp+0x80..0xCF are allocated and abandoned.  The
+     * same dump has reload taking $t8, $f28 and $f29 as spill registers,
+     * which is why the ROM saves $f28/$f29 and never uses them.  The other
+     * 24 bytes are not accounted for.  Three more such slots would fill the gap
+     * exactly (13 x 8 = 104), and so would an aggregate the original
+     * declared and never used; the instructions are the same either way and
+     * the ROM cannot say which.  Declared here as bytes, not as variables. */
+    u8 sp68[0x18];
 
     /* ---- head: 0x8016A058..0x8016A874 ---- */
     if (D_80290188[10] >= 0x28) {
