@@ -72,19 +72,41 @@ typedef struct Fall {
     /* 0x18 */ SfxSlot slot;
 } Fall;
 
-/* The object's own rotation state (Obj+0x2C): the angles this frame and
- * last, per-axis "this axis turns" flags, and the sound it makes. */
+/* The object's own rotation state (Obj+0x2C): a speed, per-axis "this axis
+ * turns" flags, the angles this frame and last and the turn applied to each,
+ * either a number of equal stops round the circle (unk0C of them, unk0D the
+ * next) or an arc to swing through (unk14 either side of unk30), a countdown
+ * that holds it at a stop (unk0E, reloaded from unk0A), and its sounds. */
 typedef struct Spin {
     /* 0x00 */ f32   unk00;
     /* 0x04 */ s8    unk04[3];
-    /* 0x07 */ u8    pad07[0x31];
+    /* 0x07 */ u8    pad07[3];
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ u8    unk0D;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ u8    pad10[4];
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ u8    pad18[4];
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ u8    pad20[8];
+    /* 0x28 */ f32   unk28;
+    /* 0x2C */ u8    pad2C[4];
+    /* 0x30 */ f32   unk30;
+    /* 0x34 */ u8    pad34[4];
     /* 0x38 */ Vec3f unk38;
     /* 0x44 */ Vec3f unk44;
-    /* 0x50 */ u8    pad50[0xC];
+    /* 0x50 */ Vec3f unk50;
     /* 0x5C */ Vec3f unk5C;
-    /* 0x68 */ u8    pad68[0xC];
+    /* 0x68 */ u8    pad68[4];
+    /* 0x6C */ f32   unk6C;
+    /* 0x70 */ u8    pad70[4];
     /* 0x74 */ SfxSlot slot;
-} Spin; /* 0x90 */
+    /* 0x90 */ u8    pad90[2];
+    /* 0x92 */ s16   unk92;
+    /* 0x94 */ s16   unk94;
+    /* 0x96 */ s16   unk96;
+} Spin; /* 0x98 */
 
 /* One stop on an object's path. */
 typedef struct Stop {
@@ -223,7 +245,8 @@ typedef struct Obj {
     /* 0x06E */ u16   unk6E;
     /* 0x070 */ u8    pad070[8];
     /* 0x078 */ u16   unk78;
-    /* 0x07A */ u8    pad07A[6];
+    /* 0x07A */ u16   unk7A;
+    /* 0x07C */ u8    pad07C[4];
     /* 0x080 */ Actor act;
     /* 0x164 */ SfxSlot unk164;
 } Obj; /* 0x180 */
@@ -325,6 +348,7 @@ void func_8017D0FC(Obj *a0);
 void func_8017D7B8(Obj *o);
 void func_8017E324(Obj *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Obj **arg2, void *arg3);
+void func_801489F0(Quat *dst, Quat *src);
 void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_801A6AEC(NodeI *n);
 void func_801627AC(Actor *a);
@@ -332,6 +356,8 @@ void func_80179F5C(Obj *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80178760(SfxSlot *s);
+
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 /* The head of this object's .rodata run (rcsid run 31, ROM 0x9780..0x9960):
  * the unreferenced "$Revision:" pair every source file in this ROM emits.
@@ -829,7 +855,126 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017B178.s")
+/* The object's rotation.  Two housekeeping blocks first: with 0x4000 in
+ * act.unk28 the per-frame turn held as an axis and angle in act.unkAC is
+ * applied to the orientation and its angle decays by the Spin's unk6C; with
+ * flag 0x10000 the orientation is eased back towards the identity (snapped
+ * to D_801ED3D0 once w passes 0.99995).  Then, for each axis the Spin turns
+ * about, the stop logic: with unk0C stops round the circle the object halts
+ * when it comes within one step of the next one (from below or from above,
+ * by the sign of the speed), and with an arc it reverses at either end.  A
+ * halt reloads the countdown, zeroes the turn and plays the stop sound;
+ * flags 2 and 1 in Obj+0x7A make it final.  While the countdown is zero, or
+ * running up from -9, the turn applied is the speed; below -9 it waits for
+ * the object's path to reach stop number -unk0E / 10.
+ *
+ * WHY THIS SPELLING:
+ * - `unk0C == 1 && unk0E == 0` is the ROM's one word load masked with
+ *   0xFF00FFFF: fold merges the tests of the adjacent byte and halfword.
+ * - `x < ABS(speed)` is the distributed form the ROM has (the compare in
+ *   both arms of the sign test), the same macro as func_8017D21C.
+ * - The two stop angles are written out in full in both arms of the sign
+ *   test; the ROM shares only the `+ unk30` tail, which is cross-jumping.
+ * - The turn is stored in two places (after the `++`, and for a zero
+ *   countdown): the zero arm stores through the Spin pointer the test
+ *   loaded, the other reloads it past the `sh`. */
+void func_8017B178(Obj *o) {
+    Quat sp10;
+    Quat sp20;
+    Quat sp30;
+    s32 i;
+    f32 a;
+    f32 b;
+    f32 d;
+
+    if (o->act.unk28 & 0x4000) {
+        func_80148C3C(&sp10, &o->act.unkAC);
+        func_801488C0(&o->act.unk9C, &sp10, &o->act.unk9C);
+        o->act.unkAC.w *= o->unk2C->unk6C;
+    }
+    if (o->unk14 & 0x10000) {
+        func_801489F0(&sp20, &o->act.unk9C);
+        if (o->act.unk9C.w > 0.99995) {
+            o->act.unk9C = D_801ED3D0;
+            o->act.unkAC.w = 0.0f;
+        } else {
+            if (sp20.w > o->unk2C->unk28) {
+                o->act.unkAC.w = 0.0f;
+            }
+            sp20.w = -(o->unk2C->unk1C * sp20.w) / o->unk2C->unk28;
+            func_80148C3C(&sp30, &sp20);
+            func_801488C0(&o->act.unk9C, &sp30, &o->act.unk9C);
+            func_801489F0(&sp20, &o->act.unk9C);
+        }
+    }
+    if (o->unk2C != NULL && o->unk2C->unk00 != 0.0f) {
+        for (i = 0; i < 3; i++) {
+            if (o->unk2C->unk04[i] != 0) {
+                if (o->unk2C->unk0E > 0) {
+                    o->unk2C->unk0E--;
+                    if (o->unk2C->unk0C == 1 && o->unk2C->unk0E == 0) {
+                        o->unk2C->unk0E = -2;
+                    }
+                } else if (o->unk2C->unk0E == 0) {
+                    if (o->unk2C->unk0C != 0) {
+                        a = func_801496C8((&o->unk2C->unk38.x)[i]);
+                        if (o->unk2C->unk00 < 0.0f) {
+                            b = func_801496C8(6.283185308 - o->unk2C->unk0D * 6.283185308 / o->unk2C->unk0C + o->unk2C->unk30);
+                        } else {
+                            b = func_801496C8(o->unk2C->unk0D * 6.283185308 / o->unk2C->unk0C + o->unk2C->unk30);
+                        }
+                        d = func_8014944C(a, b);
+                        if (d < ABS(o->unk2C->unk00)) {
+                            o->unk2C->unk0E = o->unk2C->unk0A;
+                            (&o->unk2C->unk50.x)[i] = 0.0f;
+                            if (d < 0.0001) {
+                                (&o->unk2C->unk38.x)[i] = b;
+                            }
+                            if ((o->unk7A & 2) || (o->unk2C->unk0D == 0 && (o->unk7A & 1))) {
+                                o->unk2C->unk00 = 0.0f;
+                                (&o->unk2C->unk38.x)[i] = b;
+                            }
+                            o->unk2C->unk0D = (o->unk2C->unk0D + 1) % o->unk2C->unk0C;
+                            if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
+                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                            }
+                        }
+                    } else if (o->unk2C->unk14 != 0.0f) {
+                        if (o->unk2C->unk00 < 0.0f) {
+                            a = func_801496C8((&o->unk2C->unk38.x)[i] - o->unk2C->unk30);
+                        } else {
+                            a = func_801496C8(o->unk2C->unk30 - (&o->unk2C->unk38.x)[i]);
+                        }
+                        if (func_8014944C(a, o->unk2C->unk14) < ABS(o->unk2C->unk00) || func_8014944C(6.283185308 - o->unk2C->unk14, a) < ABS(o->unk2C->unk00)) {
+                            o->unk2C->unk0E = o->unk2C->unk0A;
+                            o->unk2C->unk00 = -o->unk2C->unk00;
+                            (&o->unk2C->unk50.x)[i] = 0.0f;
+                            if ((o->unk7A & 2) || (o->unk2C->unk0D == 1 && (o->unk7A & 1))) {
+                                o->unk2C->unk00 = 0.0f;
+                            }
+                            func_80178704(&o->unk2C->slot);
+                            if (o->unk2C->unk96 != 0) {
+                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                            }
+                        }
+                    }
+                }
+                if (o->unk2C->unk0E <= 0) {
+                    if (o->unk2C->unk0E < 0) {
+                        if (o->unk2C->unk0E >= -9) {
+                            o->unk2C->unk0E++;
+                            (&o->unk2C->unk50.x)[i] = o->unk2C->unk00;
+                        } else if (o->unk38 != NULL && o->unk38->unk57 == -o->unk2C->unk0E / 10 && o->unk38->unk56 == o->unk38->unk57) {
+                            o->unk2C->unk0E = 1;
+                        }
+                    } else {
+                        (&o->unk2C->unk50.x)[i] = o->unk2C->unk00;
+                    }
+                }
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017B780.s")
 
@@ -1013,8 +1158,6 @@ void func_8017D0FC(Obj *a0) {
         }
     }
 }
-
-#define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 /* Set the object's triangles up (func_8017D558), record its scale in the
  * driver's first corner, and grow its bounding radius (+0xB0) and half
