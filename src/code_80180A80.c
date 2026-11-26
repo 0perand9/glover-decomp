@@ -129,7 +129,6 @@ extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
 extern Actor D_8029F978;
 extern Actor D_802902D8;
-extern f32 D_80290308;
 extern f32 D_80290310;
 extern Vec3f D_801ED3C4;
 
@@ -302,7 +301,7 @@ void func_80180B78(void) {
             }
             cam->unk34.y += cam->unk30 + D_801EFCB4->unk0C * D_801EFCB4->unk140 / t;
         } else {
-            D_80290310 += D_80290308 + D_801EFCB4->unk0C;
+            D_80290310 += D_802902D8.unk30 + D_801EFCB4->unk0C;
         }
         cam->unk40 = cam->unk34;
         cam->unk58 = D_801ED3C4;
