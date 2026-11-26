@@ -193,6 +193,12 @@ void func_8019764C(void *stream) {
  * func_8019787C. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801976F0.s")
 
+/* One zero word at 0x8010A53C: the pad cc1's `.align 3` ahead of
+ * func_8019787C's jump table (0x8010A540) produces.  It is nobody's literal,
+ * so it is a unit of its own while that function is assembly (a pragma'd .s
+ * carries no alignment); it goes when func_8019787C becomes C. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A53C.s")
+
 /* Select and load the enemy's current program step.  arg1 is a starting step
  * index, arg2 a "force" flag.  When the mode halfword at +0xE4 is 0xD the
  * per-object counter at +0x84 is reset.  Unless forced (arg2 != 0) the index
@@ -249,6 +255,10 @@ void func_801982F0(ObjK *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A628.s")
 
+/* The same for func_80198C20's jump table at 0x8010A630: one zero word at
+ * 0x8010A62C, behind func_80198310's 0.01.  Goes when func_80198C20 is C. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A62C.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198C20.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198F60.s")
@@ -275,4 +285,8 @@ void func_801982F0(ObjK *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A668.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A828.s")
+/* 0x8010A82C, the last word of the run: 00083C44, linker debris between this
+ * object's last literal (func_8019A668's 90.0f) and the next object's
+ * "$Revision:" pair.  Not this object's data; it is carried here because the
+ * object's .rodata subsegment in glover.yaml runs to that pair. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A82C.s")
