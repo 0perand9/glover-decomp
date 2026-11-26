@@ -526,6 +526,11 @@ now that the C is structurally correct.
 
 ## IMPORTANT: the standalone harness == the real build (codegen-wise)
 
+(2026-11-26: now MEASURED by a real link, not argued from the flags --
+`./w rom` links the whole ROM and the linked function is byte-identical to the
+standalone one, 0 of 7730 words, with nothing else in the image disturbed.
+See LINKING.md.  The "blocker" section further down is solved.)
+
 Verified 2026-09-15: the repo compiles src/code_80165340.c with
 `cc1 -O2 -G0 -quiet` + `as -O1` (Makefile:258-259). bytes.sh/build.sh use the
 EXACT same (`cc1 -O2 -G0`, `as -O1`). So the .text bytes `./w diag` measures
@@ -1168,6 +1173,9 @@ TRIED AND REGRESSED on sec31 (do not repeat):
   `-2.35343828187659745e-185`.
 
 ## The blocker for a real ROM build
+
+(SOLVED 2026-11-26 -- code_80165340 owns its rodata run; see LINKING.md.
+What follows is the old state.)
 
 `./w rom` COMPILES CLEAN and fails at link:
 

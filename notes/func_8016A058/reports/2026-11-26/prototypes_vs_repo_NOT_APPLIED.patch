@@ -1,0 +1,76 @@
+--- a/notes/func_8016A058/head_wip.c
++++ b/notes/func_8016A058/head_wip.c
+@@ -81,7 +81,7 @@
+ void  func_801BA700(void *a, Vec3 *b, Vec3 *c);
+ void  func_801785E0(void *arg0, s32 arg1, s32 arg2, Vec3 *arg3, s32 arg4);
+ void  func_80178704(SfxSlot *a);
+-void  func_801BB064(void);
++void  func_801BB064(void *a);
+ void  func_80141720(void *arg0);
+ s32   func_8015C4C8(void);
+ 
+@@ -155,13 +155,13 @@
+     } else if (D_802901B0 == 1 || D_802004E0 == 1 ||
+                (D_80290000.unkE0 != NULL && D_80290000.unkE0->unk54->unk02 != 0)) {
+         if (D_801EEBD0 != NULL) {
+-            func_801BB064();
++            func_801BB064(D_801EEBD0);
+             func_80141720(&D_801EEBD0);
+         }
+     }
+     if (D_802004E0 == 1) {
+         if (D_801EEBD4 != NULL) {
+-            func_801BB064();
++            func_801BB064(D_801EEBD4);
+             func_80141720(&D_801EEBD4);
+         }
+     }
+--- a/notes/func_8016A058/sections.c
++++ b/notes/func_8016A058/sections.c
+@@ -65,7 +65,7 @@
+ extern f32   D_801081D8;
+ 
+ void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
+-void func_801B7344(Vec3 *a, s32 b, s32 c);
++void func_801B7344(Vec3 *a, s32 b, f32 c);
+ void func_80178134(s32 a, Vec3 *b, s32 c, s32 d);
+ extern s32   D_801EEBF4;
+ extern s16   D_801EEBF2;
+@@ -76,7 +76,7 @@
+ void  func_8017753C(void);
+ extern f32 D_801080F4; extern f32 D_80107DAC; extern f32 D_80107DB0;
+ extern s32 D_80290134;
+-void func_801B7344(Vec3 *a, s32 b, s32 c);
++void func_801B7344(Vec3 *a, s32 b, f32 c);
+ s32  func_8016536C(s32 a);
+ extern s32 D_801EC740; extern f32 D_80107D78;
+ extern void *D_802900F0; extern s16 D_802900F4;
+@@ -176,7 +176,7 @@
+ extern f32 D_80108124, D_80108128;
+ void func_80149568(Vec3 *a);
+ void *func_8013FCDC(s32 a, s32 b, char *c);
+-void func_801BB064(void); void func_801BAF8C(void *a);
++void func_801BB064(void *a); void func_801BAF8C(void *a);
+ void func_801BA700(void *a, Vec3 *b, Vec3 *c);
+ void func_80195D50(Rec *a);
+ extern f32 D_801080D4, D_80107F90;
+@@ -1246,7 +1246,7 @@
+             if (cx->unk4C < cx->unk48[cx->unk02].unk04 + lim) {
+                 if (D_801EEBD4 != NULL) {
+                     if (*(s32 *)D_801EEBD4 != 0) {
+-                        func_801BB064();
++                        func_801BB064(D_801EEBD4);
+                     }
+                 } else {
+                     /* "Blur" is a STRING LITERAL, not the D_80107B90 extern: cc1 emits it into
+--- a/notes/func_8016A058/tail.c
++++ b/notes/func_8016A058/tail.c
+@@ -14,7 +14,7 @@
+ extern f32   D_801081D8;
+ 
+ void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
+-void func_801B7344(Vec3 *a, s32 b, s32 c);
++void func_801B7344(Vec3 *a, s32 b, f32 c);
+ void func_80178134(s32 a, Vec3 *b, s32 c, s32 d);
+ 
+ void tail(void) {
