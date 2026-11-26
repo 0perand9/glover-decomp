@@ -2030,7 +2030,12 @@ segments:
       # five instructions. 8-byte pad below, 12-byte pad above.
       - [0xCD030, c, sp/clearattribute]
       - [0xCD044, asm, pad_801CC044]
-      - [0xCD050, asm, main_after0b2]
+      # sp/spscale.c: spScale, vram 0x801CC050-0x801CC0CC, 31 instructions.
+      # 12-byte pad below; above, the single nop at 0x801CC0CC that puts
+      # sprite.c on its boundary (a real pad -- spScale's jr is at 0x801CC0C4
+      # and its delay slot at 0x801CC0C8).
+      - [0xCD050, c, sp/spscale]
+      - [0xCD0CC, asm, pad_801CC0CC]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
