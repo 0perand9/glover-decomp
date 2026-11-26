@@ -534,7 +534,14 @@ extern Scene D_8029F978;
  *     at 0x80162BE8 and again at 0x80162C1C) in one straight-line block.
  *     Had they shared a symbol cse would have derived the second from the
  *     first, as func_801758D0 does for the records inside D_8028FBD8.  So
- *     the base is above 0x8028F9C4 and at or below 0x8028F9C8.
+ *     the lower record is another object and this one starts at or after
+ *     its end, 0x8028F9C4.
+ *
+ * ODDITY: that leaves two candidates, 0x8028F9C4 and 0x8028F9C8.  It is
+ * declared at 0x8028F9C8, the lowest address any instruction references;
+ * nothing in .text touches 0x8028F9C4, so a first word there would be one
+ * the ROM never uses.  The separation argument above is also an inference
+ * from what cse would have done, not a measurement.
  *
  * The upper end is not established; the highest address the ROM relates to
  * the rest is 0x8028FB90 (func_80162FF8's "lwc1 -0x6C($v1)" off it,
@@ -772,12 +779,16 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  * not.  Each is tagged `ODDITY:` at its site; an entry comes off this list
  * when it is resolved.
  *
- *    1. `Unk164 D_8029F468`: from +4 on it is one object by two results (see
- *       its comment).  That the word at +0 is its first member, and not a
- *       one-word aggregate of its own, is inferred from adjacency and
- *       alignment, and its end (+0x164) is the last related address rounded
- *       up.  This function matches either way.  Resolved by: an instruction
- *       relating 0x8029F468 to a neighbour; addrscan.py finds none in .text.
+ *    1. Two object bases are inferred at their low end, not shown.
+ *       `Unk164 D_8029F468`: from +4 on it is one object by two results (see
+ *       its comment); that the word at +0 is its first member, and not a
+ *       one-word aggregate of its own, rests on adjacency and alignment, and
+ *       its end (+0x164) is the last related address rounded up.
+ *       `Eye D_8028F9C8`: 0x8028F9C8 is inside it and the record ending at
+ *       0x8028F9C4 is not, so the base is one of those two; the lower is never
+ *       referenced.  This function matches either way in both cases.  Resolved
+ *       by: an instruction relating the doubtful word to a neighbour;
+ *       addrscan.py finds none in .text.
  *    2. `u8 sp68[0x18]`: 24 bytes of the frame that nothing touches.  The
  *       ROM's 0x68..0xCF is 104 untouched bytes; 80 are ten stack slots reload
  *       allocates for this source and abandons (shown in cc1's dump), 24 are
