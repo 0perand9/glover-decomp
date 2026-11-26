@@ -515,7 +515,6 @@ extern unsigned int strlen(const char *);
 /* func_8014B110's globals. D_801EC7F4 selects which of the two frame buffers'
  * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
  * the D_8028D9C0.unk78 cursor. */
-extern u8 D_801EC7F4;
 extern u8 D_80289218[];
 extern u8 D_8028D718[];
 /* The libultra sprite calls (src/sp/sprite.c; names from symbol_addrs.txt).

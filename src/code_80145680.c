@@ -95,7 +95,6 @@ extern s32 func_80139CA0(s32 *arg0);
 
 extern TextCtx D_801ED34C;
 extern s32 D_801ED3B8;
-extern u8  D_801EC7F4;
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;

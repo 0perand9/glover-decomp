@@ -299,7 +299,6 @@ extern List2   D_8026A148;
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
 extern Obj     D_80269F70;
-extern u8      D_801EC7F4;
 extern s32     D_801EC86C;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
