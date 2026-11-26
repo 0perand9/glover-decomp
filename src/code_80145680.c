@@ -74,7 +74,6 @@ extern u8 *D_80202240;
 
 typedef struct Asset { u8 pad[0x1C]; s32 unk1C; } Asset;
 
-extern s32 D_80201004;
 extern Asset *D_801EC900;
 extern Asset *D_802846F0;
 extern Asset *D_801ED330;
