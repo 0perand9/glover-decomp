@@ -76,11 +76,13 @@ def rename_members(path, name, mapping):
         raise SystemExit("%s: no struct type %s" % (path, name))
     lines = open(os.path.join(ROOT, path)).read().split("\n")
     todo = {}
+    in_macros = set()
     for r, m, f, line, col in tu.refs:
         if r is rec and m in mapping and f == path:
             todo.setdefault(line, []).append((col, m))
     n = 0
     problems = []
+    todo_lines = {l - 1 for l in todo}      # 0-based indices that have accesses of their own
     for line in sorted(todo):
         text = lines[line - 1]
         refs = sorted(set(todo[line]), reverse=True)
@@ -97,14 +99,50 @@ def rename_members(path, name, mapping):
             for m in sorted({m for c, m in refs}):
                 want = sum(1 for c, mm in refs if mm == m)
                 have = len(re.findall(r"(?:\.|->)\s*%s\b" % re.escape(m), P.blank_comments(text)))
-                if want != have:
+                if have == 0:
+                    # the access is written in a macro's body, not on this line
+                    in_macros.add(m)
+                    continue
+                if want < have:
+                    # another struct's member of the same name is on the line too
                     ok = False
                     problems.append("%s:%d: %d access(es) to .%s of %s among %d on the line: %s" % (path, line, want, m, name, have, text.strip()))
+                # want > have: a macro on the line repeats its argument (MAX, MIN),
+                # so every written access is ours
+                if want > have:
+                    # ... and when the macro call runs over several lines, cpp
+                    # reports all of it on the first: follow it to its close
+                    depth = P.blank_comments(text).count("(") - P.blank_comments(text).count(")")
+                    k = line
+                    while depth > 0 and k < len(lines) and k not in todo_lines:
+                        cl = P.blank_comments(lines[k])
+                        lines[k], c = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], lines[k])
+                        n += c
+                        depth += cl.count("(") - cl.count(")")
+                        k += 1
+            refs = [(c, m) for c, m in refs if m not in in_macros]
             if ok:
                 for m in sorted({m for c, m in refs}):
                     text, k = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], text)
                     n += k
         lines[line - 1] = text
+    # accesses written inside #define bodies: rename there, and say so, because
+    # a macro's text is not typed and this is by name only
+    if in_macros:
+        i = 0
+        while i < len(lines):
+            if re.match(r"^\s*#\s*define\b", lines[i]):
+                j = i
+                while lines[j].rstrip().endswith("\\") and j + 1 < len(lines):
+                    j += 1
+                for k in range(i, j + 1):
+                    for m in sorted(in_macros):
+                        lines[k], c = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], lines[k])
+                        if c:
+                            n += c
+                            print("    in a macro body, by name: line %d, .%s -> .%s (%d)" % (k + 1, m, mapping[m], c))
+                i = j
+            i += 1
     open(os.path.join(ROOT, path), "w").write("\n".join(lines))
     return n, problems
 
