@@ -239,7 +239,6 @@ extern f64 D_801071A8;
 extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
-extern s8   D_801EFC80[];
 extern const f32 D_801071E4;
 extern u8            D_8028FBFB;
 extern u8           *D_8029F9A4;

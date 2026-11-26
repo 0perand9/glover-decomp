@@ -244,7 +244,6 @@ extern Ent D_802902D8;
 extern Ent D_8029F978;
 
 extern Vec3f D_801ED3C4;
-extern s8   D_801EFC80[];
 extern u8   D_8028FBFB;
 extern s32  D_802901DC;
 extern SurfType D_801ED74C[];
