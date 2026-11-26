@@ -81,6 +81,8 @@ extern Sub7530 D_801E7530[];
 typedef struct Ply {                       /* *D_802900E0 */
     /* 0x00 */ u8   unk00[0x54];
     /* 0x54 */ Ctx *unk54;
+    /* 0x58 */ u8   unk58[0xE4];
+    /* 0x13C */ f32 unk13C;                /* case 31: lwc1 0x13C($v0) at 0x8016DC40 */
 } Ply;
 
 /* the nested list walked by case 42: an outer list at D_802993A0 whose nodes

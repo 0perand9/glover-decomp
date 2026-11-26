@@ -14,7 +14,7 @@ extern f32   D_801081CC;
 extern f32   D_801081D8;
 
 void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
-void func_801B7344(Vec3 *a, s32 b, s32 c);
+void func_801B7344(Vec3 *a, s32 b, f32 c);
 void func_80178134(s32 a, Vec3 *b, s32 c, s32 d);
 
 void tail(void) {

@@ -18,6 +18,53 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-11-26d: 7342 -> 7640 exact (= effective; the tail is aligned), 91 rows left
+
+    end: 7734 rows, 7640 exact, 82 reg, 3 miss, 3 extra, 6 branch-len, 0 pool, 7640 effective
+
+Three section agents (sec31, sec33, sec44) plus two cross-cutting patches,
+merged and re-scored together.  Reports, probes and exclusion scripts are in
+`reports/2026-11-26b/`.  Every pre-tail section is now the ROM's length, so
+exact and effective coincide.
+
+* sec33: 7 fixable -> 0, REG 11 -> 0.  One statement: each arm assigned
+  `sp38.y` and then added to it; the ROM stores the sum once.  flow.c cannot
+  delete the first store because `sp28.y` is read between them.
+* sec44: 19 fixable -> 0, REG 20 -> 0, all five wrong-target branches gone.
+  No `if (pick >= 0)` guard round the `i` loop (that was the extra word); the
+  `j` loop is a `for` with the quotient computed in the body; `lim`/`limb`
+  were literals; an early `return` and a mis-nested block were behaviour
+  bugs.  ONE OPEN RULING: `pick` is read unassigned on one path.  The ROM at
+  0x8016F174 branches to `bltz $s6` with nothing on that path writing $s6,
+  and either initialisation puts an instruction where the ROM has none.  It
+  is in the file as the ROM has it; whether that meets the contract's bar for
+  an uninitialised read is the owner's call, not settled here.
+* sec31: 11 fixable -> 0, REG 33 -> 0 with the merge below.  Chain order
+  `unk078 = unk084 = f()`; push-apart block in plain x,y,z order (all 1,152
+  statement orders were built: 32 give the ROM, byte-identical to each other).
+  The "unsteerable" FP cluster was one variable.
+* ONE FUNCTION-WIDE FLOAT IN $f22 (`reports/2026-11-26b/sec31_xsec_full_APPLIED.patch`):
+  the head's jitter, case 1's `d`/`ax`, the distances in cases 14 and 20,
+  case 31's difference and sqrt distance, and cases 40/44's value are one
+  variable (called `lim` here).  Worth 42 rows by itself, 36 of them case 1's.
+* Prototypes found by the linked build (below): `func_801BB064` takes a
+  pointer (three call sites were passing nothing; the ROM has it in $a0), and
+  `func_801B7344`'s third parameter is f32.  +11.
+* `D_80290000.unkE0->unk13C` replaces `extern f32 *D_802900E0f`, a member
+  declared as its own extern.
+
+What is left, 91 rows: 82 REG (head 10, sec01, sec40 and the tail hold most),
+6 structural (head 3, sec41 2, sec14 2, sec01 2, sec27 1, sec20 1 counted
+per section), 4 branches into different code (sec07 0x8016BF0C, sec35
+0x8016EBA0, sec36 0x8016EF98 / 0x8016EFB8).  An agent is on the branches and
+the small structural rows as this is written.
+
+LINKED BUILD: branch `feat/mega-link` makes the object own its rodata run and
+adds `linked.sh`, which swaps the C into `src/code_80165340.c`, builds the
+real ROM and compares in three buckets.  Result at 7342: nothing outside the
+function and its pool differs, and the linked function is byte-identical to
+this harness's build.  `LINKING.md` on that branch has the landing recipe.
+
 ## THE NUMBER TO WATCH: "effective", not "exact"  (2026-11-26c)
 
 `./w score` now prints a last line, `N effective = exact + branches reaching
