@@ -307,7 +307,6 @@ typedef struct ActSkel {
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */
 
-extern Actor D_8028D8D8;
 /* 0x80 bytes of 0xFFFFFFFF in main_data -- an 8x8 white RGBA16 tile, which is
  * what the 8/8/3/3 dimensions stored into D_80297918[0] describe. */
 extern u8    D_801E7480[];
