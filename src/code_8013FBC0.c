@@ -15,7 +15,10 @@
  * src/code_80155B90.c declare `func_8013FCDC(s32 size, s32 count, u8 *tag)`
  * returning a pointer, and src/code_8014F400.c declares
  * `func_80141C2C(void *start, void *end)` and
- * `func_80141DD8(s32, void *, void *)`.
+ * `func_80141DD8(s32, void *, void *)`. Two of those guesses do not survive
+ * the bodies: func_8013FCDC's second argument is a clear flag (1 zeroes the
+ * block), not a count, and func_80141DD8's first is the destination pointer.
+ * Neither changes a byte at a call site.
  *
  * THE RCSID PARTITION SAYS "ONE OBJECT" AND LEAVES NOTHING OVER. Every
  * %hi/%lo pair in .text 0x8013FBB8-0x801425D0, parsed from the ROM rather
@@ -75,7 +78,8 @@
  * copy an entry as five words. `used` is loaded with lbu and stored with sb;
  * `size` is compared with slt against the s32 request. `name` is the
  * allocation tag: memcpy'd to +8 and terminated at +8+strlen when shorter
- * than ten characters, so it runs up to the flag byte at 0x13. */
+ * than ten characters. Its length of 11 is the room between +8 and the flag
+ * byte at 0x13, not something an opcode shows -- the copy is not bounded. */
 typedef struct {
     /* 0x00 */ u8 *addr;
     /* 0x04 */ s32 size;
@@ -101,8 +105,8 @@ typedef struct {
 
 extern Jalloc D_8025D690;
 
-/* The shared message buffer every file formats its debug output into, and
- * the two sinks in code_80139D70.c that take it. */
+/* The shared buffer every file formats its debug output into; the result
+ * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
 
 /* func_8013FCDC's switch between the two ends of the table: allocations made
