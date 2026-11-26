@@ -494,7 +494,6 @@ void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
-void func_80160728(Actor *a, f32 arg1);
 void func_80167604(s32 arg0);
 void func_80174058(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);

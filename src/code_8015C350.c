@@ -232,7 +232,6 @@ void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 void func_8015EE6C(Actor *arg0);
 void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
-__inline void func_80160728(Actor *arg0, f32 arg1);
 __inline void func_80160830(Actor *arg0, f32 arg1);
 void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
 void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
