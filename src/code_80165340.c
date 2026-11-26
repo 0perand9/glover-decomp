@@ -685,7 +685,6 @@ void func_80195D50(Rec *a);
 s32 func_801A2944(f32 a, Scene *b);
 void func_801A9054(Scene *a, s32 b, s32 c);
 s32 func_801B1580(void);
-void func_801B2A1C(void);
 void func_801B2B58(Scene *a, f32 b, f32 c);
 void func_801B3CA8(void);
 Pcl *func_801B66D4(s32 a, Vec3 *b, Vec3 *c, s32 d, s32 e);
