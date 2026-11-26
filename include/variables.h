@@ -211,5 +211,6 @@ extern u8 D_B0485880[];
 extern u8 D_B0492500[];
 extern u8 D_B04D5890[];
 extern u8 D_B077BBE0[];
+extern u8 D_B077DE20[];
 
 #endif /* VARIABLES_H */

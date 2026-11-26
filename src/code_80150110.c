@@ -299,7 +299,6 @@ extern Gfx *D_80202240;
 extern u8 D_80106864[];
 
 
-extern u8 D_B077DE20[];
 
 typedef union { u32 v; u64 align; } DmaWord;
 
