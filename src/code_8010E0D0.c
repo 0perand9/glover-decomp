@@ -1072,8 +1072,6 @@ void func_8010FC84(void) {
  * jump table has seven slots, so input 6 has a case of its own. Case 3's
  * wrap stores `count`, not count - 1, as the ROM does. */
 s32 func_801100B8(s32 *input, State *state) {
-    s32 n;
-
     D_801F63FC = (f32)state->items[state->cur].unk04 + D_801E6598;
     D_801F6400 = state->items[state->cur].unk08;
     D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
@@ -1119,11 +1117,10 @@ s32 func_801100B8(s32 *input, State *state) {
         }
         break;
     case 2:
-        n = state->cur + 1;
-        if (state->items[n].unk00 > 0) {
-            if (state->items[n].unk00 < 4) {
-                state->cur = n;
-                if (state->items[n].unk00 == 4) {
+        if (state->items[state->cur + 1].unk00 > 0) {
+            if (state->items[state->cur + 1].unk00 < 4) {
+                state->cur++;
+                if (state->items[state->cur].unk00 == 4) {
                     state->cur = 0;
                 }
             }
@@ -1131,17 +1128,15 @@ s32 func_801100B8(s32 *input, State *state) {
         return 1;
     case 3:
         if (state->cur == 0) {
-            n = state->count - 1;
-            if (state->items[n].unk00 > 0) {
-                if (state->items[n].unk00 < 4) {
+            if (state->items[state->count - 1].unk00 > 0) {
+                if (state->items[state->count - 1].unk00 < 4) {
                     state->cur = state->count;
                 }
             }
         } else {
-            n = state->cur - 1;
-            if (state->items[n].unk00 > 0) {
-                if (state->items[n].unk00 < 4) {
-                    state->cur = n;
+            if (state->items[state->cur - 1].unk00 > 0) {
+                if (state->items[state->cur - 1].unk00 < 4) {
+                    state->cur--;
                 }
             }
         }
