@@ -25,5 +25,6 @@
 
 /* src/code_8013FBC0.c */
 void *func_8013FCDC(s32 size, s32 clear, char *name);
+void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 
 #endif /* FUNCTIONS_H */

@@ -206,7 +206,6 @@ extern u8 D_B0775580[], D_B0777420[], D_B077BBE0[];
 
 s32  sprintf(void *buf, void *fmt, ...);
 void func_80139D70(s32 arg0);
-void func_80141DD8(s32 arg0, void *arg1, void *arg2);
 s32  func_801C0C1C(s32 arg0);
 void func_801C0C70(s32 arg0, s32 arg1);
 void func_801C0E3C(s32 arg0, s32 arg1);
