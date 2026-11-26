@@ -470,6 +470,7 @@ SDK_IO_TUS := \
   src/libultra/io/pigetcmdq.c \
   src/libultra/io/cartrominit.c \
   src/libultra/io/leodiskinit.c \
+  src/libultra/io/leointerrupt.c \
   src/libultra/io/driverominit.c \
   src/libultra/io/siacs.c \
   src/libultra/io/piacs.c \
