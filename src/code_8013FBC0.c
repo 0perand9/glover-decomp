@@ -116,9 +116,121 @@ void func_8013FBC0(u8 *ptr, s32 n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80140528.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80140C1C.s")
+/* Free a static block: find *p in entries 0..lastStatic, clear the caller's
+ * pointer, and release the entry. Returns 0 if the address is not a static
+ * block, so func_80141720 can tell the two ends apart.
+ *
+ * The top entry is simply popped (and the free entry under it with it). Any
+ * other entry is marked free and coalesced with a free neighbour on either
+ * side, each merge closing the gap by shuffling the entries above it down
+ * one. The entry copies are struct assignments -- the ROM moves five words
+ * through $t0-$t3, which is cc1's block move, not member-by-member stores.
+ *
+ * "x = x - y" rather than "x -= y" for the byte counters: the ROM reloads the
+ * pointer for the store and again for the read, and a compound assignment
+ * evaluates the address once. */
+s32 func_80140C1C(void **p) {
+    s32 i;
+    s32 k;
+    Jalloc *j = &D_8025D690;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_801411DC.s")
+    if (j->lastStatic == -1) {
+        return 0;
+    }
+    for (i = 0; i <= j->lastStatic; i++) {
+        if (j->blocks[i].addr == *p) {
+            break;
+        }
+    }
+    if (i > j->lastStatic) {
+        return 0;
+    }
+    *p = NULL;
+    if (j->blocks[i].used == 0) {
+        return 1;
+    }
+    if (i == j->lastStatic) {
+        j->staticBytes = j->staticBytes - j->blocks[j->lastStatic].size;
+        j->lastStatic--;
+        if (j->lastStatic >= 0 && j->blocks[j->lastStatic].used == 0) {
+            j->lastStatic--;
+        }
+        return 1;
+    }
+    j->blocks[i].used = 0;
+    j->staticBytes = j->staticBytes - j->blocks[i].size;
+    if (j->blocks[i + 1].used == 0) {
+        j->blocks[i].size = j->blocks[i].size + j->blocks[i + 1].size;
+        j->blocks[i].addr = j->blocks[i + 1].addr;
+        for (k = i + 1; k < j->lastStatic; k++) {
+            j->blocks[k] = j->blocks[k + 1];
+        }
+        j->blocks[j->lastStatic--].used = 0;
+    }
+    if (i > 0 && j->blocks[i - 1].used == 0) {
+        j->blocks[i - 1].size = j->blocks[i - 1].size + j->blocks[i].size;
+        j->blocks[i - 1].addr = j->blocks[i].addr;
+        for (k = i; k < j->lastStatic; k++) {
+            j->blocks[k] = j->blocks[k + 1];
+        }
+        j->blocks[j->lastStatic--].used = 0;
+    }
+    return 1;
+}
+
+/* The same for the dynamic end, which grows downwards from entry 0x4FF:
+ * every comparison and every shuffle is func_80140C1C's mirrored. Neither
+ * merge here copies `addr` where func_80140C1C copies it in both, and that is
+ * consistent rather than an omission: static blocks are carved from the top
+ * of the heap downwards, so the surviving entry there has to take its
+ * neighbour's lower address, while dynamic blocks are carved from the base
+ * upwards and the surviving entry already holds the lower one. */
+s32 func_801411DC(void **p) {
+    s32 i;
+    s32 k;
+    Jalloc *j = &D_8025D690;
+
+    if (j->firstDynamic == 0x500) {
+        return 0;
+    }
+    for (i = 0x4FF; i >= j->firstDynamic; i--) {
+        if (j->blocks[i].addr == *p) {
+            break;
+        }
+    }
+    if (i < j->firstDynamic) {
+        return 0;
+    }
+    *p = NULL;
+    if (j->blocks[i].used == 0) {
+        return 1;
+    }
+    if (i == j->firstDynamic) {
+        j->dynamicBytes = j->dynamicBytes - j->blocks[j->firstDynamic].size;
+        j->firstDynamic++;
+        if (j->firstDynamic < 0x500 && j->blocks[j->firstDynamic].used == 0) {
+            j->firstDynamic++;
+        }
+        return 1;
+    }
+    j->blocks[i].used = 0;
+    j->dynamicBytes = j->dynamicBytes - j->blocks[i].size;
+    if (j->blocks[i - 1].used == 0) {
+        j->blocks[i].size = j->blocks[i].size + j->blocks[i - 1].size;
+        for (k = i - 1; k > j->firstDynamic; k--) {
+            j->blocks[k] = j->blocks[k - 1];
+        }
+        j->blocks[j->firstDynamic++].used = 0;
+    }
+    if (i < 0x4FF && j->blocks[i + 1].used == 0) {
+        j->blocks[i + 1].size = j->blocks[i + 1].size + j->blocks[i].size;
+        for (k = i; k > j->firstDynamic; k--) {
+            j->blocks[k] = j->blocks[k - 1];
+        }
+        j->blocks[j->firstDynamic++].used = 0;
+    }
+    return 1;
+}
 
 /* Free *p and clear it: try the dynamic end of the table first, then the
  * static end. Does nothing for a null pointer. */
