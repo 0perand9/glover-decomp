@@ -357,7 +357,6 @@ extern int  abs(int x);
 s32  func_801425D0(Node **pp, s16 arg);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_80142A10(void);
-void func_801437E4(Actor *a);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
 void func_80144F0C(Mdl *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
