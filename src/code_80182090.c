@@ -559,7 +559,6 @@ extern char D_80108D8C[];
 extern void func_8017D21C(Actor_8018315C *actor, f32 arg1);
 extern void *memcpy(void *dst, void *src, s32 n);
 extern void func_80151FD0(Model **dst, s32 arg1, u8 *name, s32 arg3);
-extern void func_80142700(Actor_80183240 *actor, s32 arg1);
 extern u8 D_80297C18[];
 extern f32 D_80108DB8;
 extern u8  D_80109100[];
