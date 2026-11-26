@@ -690,7 +690,7 @@ void func_801B7344(Vec3 *a, s32 b, f32 c);
 void func_801BA644(void *a, Vec3 *b, Vec3 *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
 void func_801BA700(void *a, Vec3 *b, Vec3 *c);
 void func_801BAF8C(void *a);
-void func_801BB064(NodeQ *n);
+__inline void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
 
 /* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
