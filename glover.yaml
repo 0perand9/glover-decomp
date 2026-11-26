@@ -192,6 +192,24 @@ segments:
       # corrected to 0x80150110.
       - [0x7908, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
+      # Run 29 -- src/code_80165340.c (ROM 0x8710..0x9570, vram
+      # 0x80107710..0x80108570), cut pair to pair as notes/MAIN1D_CARVE.md
+      # prescribes. Both ends are 16-aligned, so every .align 3 in the block
+      # resolves the same section-relative as absolute. The eight bytes at
+      # 0x8704 that would be this object's "stamp" are func_80165230's last
+      # pooled double (pi/2) and stay in main_rdata2c, as at runs 34 and 35.
+      # Claimed so that func_8016A058 can come out of assembly: its two jump
+      # tables (0x8BA8, 45 words; 0x8F50, 16 words) and the 0x64C-byte pool
+      # they sit in, 0x8B90..0x91DC, have to be emitted by cc1 and can only
+      # land between func_80167604's literals and func_80171924's if the
+      # object owns the run. Every literal in the run migrates into the one
+      # function that references it; the entries that make that true are in
+      # symbol_addrs.txt. The unreferenced pair is the hand-placed D_80107710
+      # pragma at the top of the .c.
+      - [0x8710, .rodata, code_80165340]
+      # Runs 30..33 (code_801779C0, code_80179810, code_8017F25C,
+      # code_801802E0), still verbatim.
+      - [0x9570, rodata, main_rdata2c_r30]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):
