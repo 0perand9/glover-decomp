@@ -133,7 +133,11 @@ struct ActBeh {
  * (lw 0x188 / and 0xFFFF0000 / == 0x01000000), and fold merges two member
  * tests that way only into a mode the struct's alignment allows. */
 struct ActCol {
-    /* 0x000 */ s32 pad000[0x62];
+    /* 0x000 */ s32 pad000[0x1F];
+    /* 0x07C */ Vec3f unk7C;
+    /* 0x088 */ s32 pad088[0x3];
+    /* 0x094 */ f32 unk94;
+    /* 0x098 */ s32 pad098[0x3C];
     /* 0x188 */ u8  unk188;
     /* 0x189 */ u8  unk189;
 };
@@ -176,8 +180,9 @@ void func_80195D50(Unk300 *o);
 s32 func_801A2944(f32 x, Actor *a);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
-void func_801B70F8(Vec3f *arg0, s32 arg1, s32 arg2, f32 arg3);
-f32 func_801496C8(f32 a);
+void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
+void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 void func_801B10B8(Unk300 *o, Vec3f *dir, f32 arg2, f32 arg3);
 s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
@@ -518,7 +523,7 @@ void func_801990D4(Unk300 *o) {
         a->unk84.y = a->unk78[1];
     }
     if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
-        func_801B70F8(&o->actor.unk34, 3, 0, 2.0f);
+        func_801B70F8(&o->actor.unk34, 3, 0.0f, 2.0f);
         func_801B9974(&o->actor.unk34, 6, 2000.0f, 500.0f, 1, 2);
         func_80178134(0x36, &o->actor.unk34, 0x64, 0x80);
     }
@@ -585,14 +590,59 @@ void func_801992E0(Actor *a) {
             if (o->actor.unkDC->unk02 == 8) {
                 func_80178134(0x4B, &o->actor.unk34, 0x64, 0x80);
             }
-            func_801B70F8(&a->unk34, 3, 0, 2.0f);
+            func_801B70F8(&a->unk34, 3, 0.0f, 2.0f);
             a->unk78[0] -= 1.0f;
         }
     }
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199500.s")
+/* A spitting enemy.  A one-shot on frames 18 and 27 of an opcode-4 step.
+ * Under opcode 7 it fires on frame 54 (operand 0) or frame 9 (operand 1): from
+ * a point under its collision record's unk7C, a puff, two particles thrown
+ * at 5 units sideways and 10..14 up and turned to a random heading, a tremor,
+ * a sound and func_801A02A0.
+ *
+ * `c` is a variable (o + 0xE4 in $s0, with the first test still through `o`:
+ * 0xE4($s2), 0x25C($s2)).  The two throws are written out twice; this cc1
+ * does not unroll.  func_801B70F8's third parameter is an f32: the 0.0f that
+ * goes into vel.z and into func_801A02A0 lives in $f20, and the ROM passes
+ * that register (mfc1 $a2,$f20) where an integer 0 would be $zero. */
+void func_80199500(Unk300 *o) {
+    NmeCfg *c = &o->ai;
+    s32 fire = 0;
+    Vec3f pos;
+    Vec3f vel;
+
+    if (o->ai.instr.unk00 == 4 && (o->ai.unk178 == 0x12 || o->ai.unk178 == 0x1B)) {
+        func_80178134(0x33, &o->actor.unk34, 0x64, 0x80);
+    }
+    if (c->instr.unk00 == 7 && c->instr.unk04 == 0 && c->unk178 == 0x36) {
+        fire = 1;
+    }
+    if (c->instr.unk00 == 7 && c->instr.unk04 == 1 && c->unk178 == 9) {
+        fire = 1;
+    }
+    if (fire) {
+        pos = o->actor.unkD8->unk7C;
+        pos.y -= o->actor.unkD8->unk94 - 2.0f;
+        func_801B70F8(&pos, 6, 0.0f, 0.5f);
+        vel.x = 5.0f;
+        vel.y = func_80147000(5) + 10;
+        vel.z = 0.0f;
+        func_801490AC(&vel, &vel, func_80147000(6));
+        func_801B66D4(2, &pos, &vel, 0, 0);
+        vel.x = 5.0f;
+        vel.y = func_80147000(5) + 10;
+        vel.z = 0.0f;
+        func_801490AC(&vel, &vel, func_80147000(6));
+        func_801B66D4(2, &pos, &vel, 0, 0);
+        func_801B9974(&o->actor.unk34, 6, 800.0f, 600.0f, 1, 0xA);
+        func_80178134(0x32, &o->actor.unk34, 0x64, 0x80);
+        func_801A02A0(&pos, 0xA, 0.0f, 0.2f);
+    }
+}
+
 
 /* Per-frame sounds and steering for one enemy kind.  One-shots as animation
  * clips 5 and 10 pass frames 157 and 191; a positional loop in ai.unk1E4
@@ -649,7 +699,7 @@ void func_8019993C(Unk300 *o) {
         }
         func_80133998(o, 5, 1, 0, 0.0f);
         if (o->actor.unk68 < -5.0f) {
-            func_801B70F8(&o->actor.unk34, 4, 0, 2.0f);
+            func_801B70F8(&o->actor.unk34, 4, 0.0f, 2.0f);
         }
         dir = o->actor.unk58;
         func_80149568(&dir);
