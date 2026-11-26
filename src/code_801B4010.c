@@ -199,7 +199,6 @@ extern Actor D_802902D8;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
-extern Actor D_8028F8E0;
 extern f32 D_801EC7A0;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

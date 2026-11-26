@@ -75,31 +75,6 @@ typedef struct ActBeh {                       /* Actor.unk0D0 */
     /* 0x4C */ f32 unk4C;
 } Cam;
 
-/* Verbatim from src/code_8014A5C0.c (matched), except that its pad02[0xA] is
- * split into the named s8 fields this function reads. Size 0x60 and alignment
- * 4 are unchanged -- that file's comment says the alignment is load-bearing.
- * The ROM holds &D_801E7530[0].unk01 in $t1 and reads unk03/unk07/unk08/unk09/
- * unk0A at +2/+6/+7/+8/+9 off it, which is why they cannot be separate globals. */
-typedef struct Sub7530 {
-    /* 0x00 */ s8  unk00;
-    /* 0x01 */ s8  unk01;
-    /* 0x02 */ u8  pad02;
-    /* 0x03 */ s8  unk03;
-    /* 0x04 */ u8  pad04[3];
-    /* 0x07 */ s8  unk07;
-    /* 0x08 */ s8  unk08;
-    /* 0x09 */ s8  unk09;
-    /* 0x0A */ s8  unk0A;
-    /* 0x0B */ u8  pad0B;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[3];
-    /* 0x14 */ s32 pad14[0x12];
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-} Sub7530;                                     /* 0x60 */
-extern Sub7530 D_801E7530[];
 
 typedef struct Ply {                       /* *D_802900E0 */
     /* 0x00 */ u8   unk00[0x54];
@@ -583,7 +558,6 @@ extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
 extern Pad190   D_801FAA90[];
-extern f32      D_8028F95C;
 extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
@@ -756,13 +730,15 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       taking `Vec3f *` (the same shape recurs), or thirteen written-out
  *       blocks where VSUB42 stands; the ROM cannot say.
  *    6. This file's declarations and the other matched files' disagree in
- *       places.  Names and member types: D_8029F978 is a `World` in
- *       src/code_8011AB30.c and a `Actor` here; D_801E7530 has two layouts.
- *       Bases: that file bases its `Aud` at 0x8028FA00 where the ROM shows
- *       0x8028F9C8 (`Eye` here), and several files declare addresses inside
- *       D_8028FBD8, D_80290188 and D_8029F468 as their own externs.  Each
- *       assembles identically where it is used; they cannot all be what the
- *       original said.  Resolved by: the other files, one at a time.
+ *       places.  PARTLY RESOLVED (notes/reconcile/STATUS.md): the actor
+ *       record and the game-state record at 0x801E7530 are one definition
+ *       each in include/structs.h now, and this file uses them.  STILL OPEN:
+ *       src/code_8011AB30.c bases its `Aud` at 0x8028FA00 where the ROM
+ *       shows 0x8028F9C8 (`Eye` here), and several files declare addresses
+ *       inside D_8028FBD8, D_80290188 and D_8029F468 as their own externs.
+ *       Each assembles identically where it is used; they cannot all be
+ *       what the original said.  Resolved by: those three objects moving to
+ *       the shared headers, and the other files onto them one at a time.
  *
  * History, measurements and the exclusion scripts behind the statements
  * above: notes/func_8016A058/HANDOFF.md, LINKING.md and reports/.  This file
@@ -1059,7 +1035,7 @@ void func_8016A058(void) {
                 func_80133998(&D_802902D8, 0x46, 0, 1, 0.0f);
                 func_80133998(&D_802902D8, 0xB, 0, 1, (-0.66f));
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
-                D_802902D8.unk84.y = func_801496C8((f32)(D_8028F95C + 3.141592654));
+                D_802902D8.unk84.y = func_801496C8((f32)(D_8028F8E0.unk78[1] + 3.141592654));
                 D_8028FBD8.unk20 = 0;
             }
         } else {
@@ -2521,7 +2497,7 @@ void func_8016A058(void) {
           sp28.z = (o)->unk0B4.z - vp->z; }
         sp28.x = (-12.0f);
         sp28.z = 0.0f;
-        func_801490AC(&sp28, &sp28, D_8028F95C);
+        func_801490AC(&sp28, &sp28, D_8028F8E0.unk78[1]);
         for (i = 0; i < 2; i++) {
             if (D_8028FBD8.unk568[i] != NULL) {
                 func_80149374(&D_8028FBD8.unk568[i]->unk0C, &D_802902D8.unk34, &sp28);
@@ -2689,30 +2665,30 @@ void func_8016A058(void) {
                         VSUB42(ob);
                     } else if (D_801E7530[0].unk01 >= 2 && D_801E7530[0].unk01 <= 3) {
                         if (ob->unk018 == 8 &&
-                            (D_801E7530[0].unk07 != 0 ||
-                             (D_801E7530[0].unk08 == 0 &&
+                            (D_801E7530[0].unk05[2] != 0 ||
+                             (D_801E7530[0].unk05[3] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
                             VSUB42(ob);
                             break;
                         }
                         if (ob->unk018 == 7 &&
-                            (D_801E7530[0].unk08 != 0 ||
-                             (D_801E7530[0].unk07 == 0 &&
+                            (D_801E7530[0].unk05[3] != 0 ||
+                             (D_801E7530[0].unk05[2] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
                             VSUB42(ob);
                             break;
                         }
                     } else if (D_801E7530[0].unk01 >= 4 && D_801E7530[0].unk01 <= 5) {
                         if (ob->unk018 == 10 &&
-                            (D_801E7530[0].unk09 != 0 ||
-                             (D_801E7530[0].unk0A == 0 &&
+                            (D_801E7530[0].unk05[4] != 0 ||
+                             (D_801E7530[0].unk05[5] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
                             VSUB42(ob);
                             break;
                         }
                         if (ob->unk018 == 9 &&
-                            (D_801E7530[0].unk0A != 0 ||
-                             (D_801E7530[0].unk09 == 0 &&
+                            (D_801E7530[0].unk05[5] != 0 ||
+                             (D_801E7530[0].unk05[4] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
                             VSUB42(ob);
                             break;

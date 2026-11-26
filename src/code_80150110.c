@@ -303,7 +303,6 @@ extern u8 D_80106864[];
 typedef union { u32 v; u64 align; } DmaWord;
 
 extern u8 D_80201008[];
-extern u8 D_801E7530;
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
@@ -911,7 +910,7 @@ void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose) {
     }
     if (verbose != 0) {
         func_80155A44(D_80106DDC);
-        D_801E7530 = 0xD;
+        D_801E7530[0].unk00 = 0xD;
     }
     return;
 }
@@ -979,7 +978,7 @@ s32 func_80152498(s32 count) {
         p = p + size.v;
         if (p >= D_B04D5890) {
             func_80155A44(D_80106DE4);
-            D_801E7530 = 0xD;
+            D_801E7530[0].unk00 = 0xD;
             sprintf(D_801E7544, D_80106DF4);
             return 0;
         }
@@ -1010,7 +1009,7 @@ s32 func_801526C4(s32 count) {
         p = p + size.v;
         if (p >= D_B077DE20) {
             func_80155A44(D_80106E20);
-            D_801E7530 = 0xD;
+            D_801E7530[0].unk00 = 0xD;
             sprintf(D_801E7544, D_80106E2C);
             return 0;
         }

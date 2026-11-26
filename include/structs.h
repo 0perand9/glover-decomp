@@ -100,6 +100,14 @@ struct ActAnim;
  * Bytes no matched function touches are padding.
  *
  * WHERE THE FILES DISAGREED:
+ *  - unk00 and unk28 are full words: func_80142A10 clears one with
+ *    `sw $zero` and ORs 4 into the other with lw/ori/sw.
+ *  - unk18 is an f32 here (the culling test reads a float). func_801431AC
+ *    in code_801425D0.c walks the same records through a second view, its
+ *    local `Obj` (0x120 bytes), in which +0x18 is STORED as an s32 by the
+ *    render pass. Both are matched code. Not reconciled: that view is still
+ *    local to that file, and whether the original had a union there, a cast
+ *    or two structs is open.
  *  - unk22 was u8 in code_801425D0.c and code_80191120.c, which only store
  *    to it; s8 is from `lb 0x22($v0)` in func_8016A058.
  *  - unk28 was s32 in five files and u32 in five. u32: CHOICE, no matched
@@ -159,5 +167,71 @@ typedef struct Actor {
     /* 0xDC */ struct ActAnim  *unkDC;
     /* 0xE0 */ void *unkE0;              /* 80155B90, 8015C350, 80182090 */
 } Actor; /* 0xE4 */
+
+/* ---- the game-state record at 0x801E7530 ------------------------------ */
+
+/* 0x60 bytes of global game state, declared as an array because five files
+ * write it `D_801E7530[0].member`; nothing matched indexes past element 0, so
+ * the element count and whether it was an array at all are NOT established.
+ * The name is the address: nothing in the ROM names it.
+ *
+ * Five files had this struct (as `Sub`, and `Sub7530` in code_80165340.c);
+ * eight more reach its bytes as globals of their own (D_801E7530 as a scalar,
+ * D_801E7531, D_801E753C/3E, D_801E7541/42, D_801E7584/86/8C).
+ *
+ * THAT THESE ARE MEMBERS OF ONE OBJECT is shown three times over:
+ *  - func_8012801C (code_8011C7F0.c) reloads the level byte and redoes the
+ *    index arithmetic after every store into D_801E6790[]; a bare `s8`
+ *    survives those stores and is cse'd (167/168 and the wrong addressing),
+ *    a member is not (sched.c's true_dependence exempts only loads that are
+ *    !MEM_IN_STRUCT_P).
+ *  - func_8016A058 (code_80165340.c): the ROM holds &D_801E7530[0].unk01 in
+ *    $t1 and reads +2, +6, +7, +8 and +9 off it.
+ *  - func_801B7C0C (code_801B7B40.c) reads unk01 and unk56 off one hoisted
+ *    register.
+ *
+ * THE ALIGNMENT IS 4, and that is load-bearing: func_8014AD0C
+ * (code_8014A5C0.c) tests `unk00 == 4 && unk01 == 0x2C`, fold_truthop merges
+ * the two into one adjacent-field compare and get_best_mode widens the access
+ * to the struct's alignment. At alignment 2 that is an `lhu` against 0x42C;
+ * at 4 it is the ROM's `lw` + `and 0xFFFF0000` against 0x042C0000. The s32
+ * padding is what gives it; no member the code reaches is 4 bytes wide.
+ *
+ * unk05 starts at 0x801E7535, not 0x801E7534: func_8011FB8C reduces it to a
+ * giv starting at 0x801E7536 with the counter at 1 and the bound `slti 0x7`.
+ * It is s8 because func_8016A058 reads elements 2..5 with `lb`;
+ * code_8011C7F0.c, which only stores to it, had it u8.
+ * unk0C/unk0E and unk5C/unk5E are two (current, target) pairs that step
+ * toward each other (func_8014D60C tests the first pair for zero by reading
+ * both halfwords as one word, the same alignment-4 widening as above); two
+ * files declared each pair as a struct of its own
+ * (`Fade D_801E753C`, `Fade D_801E758C`). Whether the original had a
+ * two-member type inside this record is not something the ROM shows; they
+ * are plain members here, which is the smaller claim. That each pair is two
+ * members of something, and not a lone s16, IS shown: func_80122F9C
+ * (code_8011C7F0.c) materialises 0x801E753C once and reaches +0 three times
+ * and +2 twice through the register, which a bare scalar cannot produce
+ * (18/67). That function is byte-identical with the pair as unk0C/unk0E of
+ * this record. */
+typedef struct Unk801E7530 {
+    /* 0x00 */ s8  unk00;       /* game mode. 8010E0D0, 8011C7F0, 8014A5C0 */
+    /* 0x01 */ s8  unk01;       /* level. all five */
+    /* 0x02 */ s8  unk02;       /* 8011C7F0 */
+    /* 0x03 */ s8  unk03;       /* 8011C7F0, 80165340 */
+    /* 0x04 */ s8  unk04;       /* 8011C7F0 (stores), 80182090 (reads it with lb) */
+    /* 0x05 */ s8  unk05[7];    /* 8011C7F0, 80165340 */
+    /* 0x0C */ s16 unk0C;       /* 8014A5C0, 801B7B40; `Fade.cur` in 8010E0D0, 8011C7F0 */
+    /* 0x0E */ s16 unk0E;       /* 8014A5C0; `Fade.target` */
+    /* 0x10 */ u8  unk10;       /* 8014A5C0 */
+    /* 0x11 */ u8  unk11;       /* 8011C7F0 */
+    /* 0x12 */ s16 unk12;       /* 801B7B40 */
+    /* 0x14 */ s32 pad14[0x10];
+    /* 0x54 */ u8  unk54;       /* 8011C7F0 */
+    /* 0x55 */ u8  pad55;
+    /* 0x56 */ s16 unk56;       /* language. 801B7B40 */
+    /* 0x58 */ u8  pad58[4];
+    /* 0x5C */ s16 unk5C;       /* 8014A5C0 */
+    /* 0x5E */ s16 unk5E;       /* 8014A5C0 */
+} Unk801E7530; /* 0x60 */
 
 #endif /* STRUCTS_H */
