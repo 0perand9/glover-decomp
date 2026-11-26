@@ -90,6 +90,13 @@ authority. Two rules govern what may land:
      casts). The price was that none of them may pass for recovered source:
      every one is tagged `ODDITY:` at its site and listed under "KNOWN
      ODDITIES" in the function's header comment, with what would resolve it.
+     Follow-up commits the same day resolved fourteen of the twenty
+     entries at no cost in bytes (the placeholder aggregate, the member
+     externs, the lever, every goto and raw-offset cast among them); the six
+     that remain each state in the header what the ROM shows and what it does
+     not. Two of the six are what the ruling was really needed for: the
+     unassigned read of `pick`, which the ROM itself performs, and the
+     single-use flag `chg`.
      **Do not cite this for any other function.** Everywhere else the list
      above stands exactly as written: a byte-exact candidate that needs an
      uninitialised read, a lever or an invented aggregate is still reported
