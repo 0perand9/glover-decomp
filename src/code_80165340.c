@@ -693,8 +693,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *     0x80170238, ...) is what jump2's cross-jumping leaves of statements
  *     written out in each case, not gotos.  The exceptions are listed below.
  *   - One float variable serves the whole function.  The head's jitter, case
- *     1's distance, the distances in cases 14, 20 and 31, case 40's bound and
- *     the tail's jitter are all in $f22, a call-saved register most of them
+ *     1's distance, the distances in cases 14, 20 and 31 and the tail's
+ *     jitter are all in $f22, a call-saved register most of them
  *     never need; private variables give other registers.  It is called
  *     `lim` here.  Likewise case 2's quotient is case 42's `w` ($f14 for the
  *     sqrt temporary comes from w's use as a second argument there), and
@@ -748,33 +748,30 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       the ROM cannot choose.  Accepted for now by the ruling above.
  *    9. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
  *       into case 30.  Resolved by: a structured spelling, measured.
- *   10. Locals that only hold a literal: `lim = 131.0f` and `k = 13.0f`
- *       (case 40), `t = 10.0f` (tail).  Resolved by: excluding the plain
- *       literal at each site, or using it.
- *   11. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
+ *   10. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
  *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
  *       pointer was involved; none says what the original wrote to get one.
- *   12. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
- *   13. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain, its
+ *   11. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
+ *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain, its
  *       0x24-stride array at Rig+0x58, `unk48 + 0xB8` and `unk48 + 0x250`
  *       (Seg[15].unk04, Seg[49].unk04), `*(s32 *)D_801EEBD4`,
  *       `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read as `Plane **`
  *       (cases 1, 34), the Cam read as `f32 *` (case 20), three Scene floats
  *       copied as a Vec3 (case 36).  Resolved by: giving the structs the
  *       fields, each measured.
- *   14. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
+ *   13. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
  *       casts between them.  Resolved by: one type, measured.
- *   15. Leftovers: `sg`, `r`, `rad`, `vy`, `best` are never used; `dd` (case
+ *   14. Leftovers: `sg`, `r`, `rad`, `vy`, `best` are never used; `dd` (case
  *       42) is assigned and never read; `dy` in case 3 is a single-use local
  *       that fixes an evaluation order; `ec` (case 2) is assigned inside a
  *       condition.  Deleting an unused local renumbers the pseudos behind
  *       it, so each removal has to be measured.
- *   16. Range tests written as the unsigned subtraction the ROM has (cases
+ *   15. Range tests written as the unsigned subtraction the ROM has (cases
  *       2, 9, 22, 42) instead of two comparisons.
- *   17. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *   16. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *   18. This file's types agree with the other matched files in offsets but
+ *   17. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -803,7 +800,6 @@ void func_8016A058(void) {
     f32 dy;
     f32 k_31;
     f32 kd_31;
-    f32 k;
     f64 dk;
     Vec3 *vl;
     s32 prev;
@@ -854,7 +850,6 @@ void func_8016A058(void) {
     f32 ta;
     f32 u;
     s32 j;
-    f32 t;
     s32 *fp;
     /* ODDITY: frame padding.  The ROM's frame is 0x120 with locals at
      * 0x28..0xCF and nothing above 0x68 ever touched; these 20 bytes make the
@@ -1857,9 +1852,8 @@ void func_8016A058(void) {
          * than computing it there.  A variable of this case's own that holds only
          * the distance is tied to the sqrt temporary and the copy disappears (the
          * section is then a word short); one that holds both keeps the copy but
-         * is given a call-clobbered register.  It is the function-level float that
-         * cases 40 and 44 call `lim`: what pins it to $f22 is its overlap with a
-         * block-local in $f20 in case 40.  With it in $f22 the coordinate
+         * is given a call-clobbered register.  It is the function-wide float,
+         * which crosses calls in cases 1 and 20.  With it in $f22 the coordinate
          * temporaries fall into the ROM's registers by themselves ($f20 z, $f24 x,
          * $f26 60.0). */
         lim = D_8029F978.unk034.y - D_802902D8.unk034.y;
@@ -2499,22 +2493,16 @@ void func_8016A058(void) {
             D_80290000.unkC8->unk28 = D_80290000.unkC8->unk28 | 0x1000000;
         } else {
             D_802902D8.flags &= ~8;
-            /* ODDITY: locals holding a literal.  `lim` (the function-wide float)
-             * holds 131.0f for two uses and `k` 13.0f for two calls; k is what
-             * gives lim its conflict with $f20.  Neither has been excluded as a
-             * plain literal at each site. */
-            lim = 131.0f;
-            if (lim <= D_80290000.unkC8->unkDC->unk4C &&
+            if (131.0f <= D_80290000.unkC8->unkDC->unk4C &&
                 D_80290000.unkC8->unkDC->unk4C <= 172.0f) {
                 sp28.x = D_80290000.unkC8->unkD8->unk07C.x - D_80290000.unkC8->unk34.x;
                 sp28.y = D_80290000.unkC8->unkD8->unk07C.y - D_80290000.unkC8->unk34.y;
                 sp28.z = D_80290000.unkC8->unkD8->unk07C.z - D_80290000.unkC8->unk34.z;
                 func_80149568(&sp28);
-                k = 13.0f;
-                func_80148CC8(&sp38, &D_80290000.unkC8->unk34, &sp28, k);
-                func_80148CC8(&sp28, &D_80290000.unkC8->unkD8->unk07C, &sp28, k);
+                func_80148CC8(&sp38, &D_80290000.unkC8->unk34, &sp28, 13.0f);
+                func_80148CC8(&sp28, &D_80290000.unkC8->unkD8->unk07C, &sp28, 13.0f);
                 if (D_80290000.unkC8->unkDC->unk4C <
-                    D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk04 + lim) {
+                    D_80290000.unkC8->unkDC->unk48[D_80290000.unkC8->unkDC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
                         /* ODDITY: first word of the `void *` object read through a cast */
                         if (*(s32 *)D_801EEBD4 != 0) {
@@ -2915,10 +2903,6 @@ void func_8016A058(void) {
 
     /* ---- shared tail: 0x80171480..0x80171924 ---- */
     if (D_8028FBD8.unk16 == 2) {
-        /* ODDITY: local holding a literal, read at three sites.  The ROM keeps
-         * 10.0 in $f20 across the three calls; a literal at each site reloads
-         * it (measured in the workspace's history, not re-measured here). */
-        t = 1.0e1f;
         sp28 = D_802902D8.unk034;
         /* The jitter goes through the function-wide float: 0x801714CC..D4 is
          * mtc1/cvt.s.w/div.s all into $f22, a callee-saved register the value
@@ -2926,13 +2910,13 @@ void func_8016A058(void) {
          * own jitter at 0x8016A14C.  Converted first, divided in place: with
          * `(f32)(..) / t` in one expression the conversion lands in $f0. */
         lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / t;
+        lim = lim / 1.0e1f;
         sp28.x = sp28.x + lim;
         lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / t;
+        lim = lim / 1.0e1f;
         sp28.y = sp28.y + lim;
         lim = (f32)(func_80147000(0x1E) - 0xF);
-        lim = lim / t;
+        lim = lim / 1.0e1f;
         sp28.z = sp28.z + lim;
         func_801B66D4(6, &sp28, &D_801ED3C4, 0, 0);
         D_802902D8.unk024 = D_802902D8.unk024 - 1;
