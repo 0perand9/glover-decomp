@@ -24,4 +24,26 @@ the parameter's type open, instead of being listed:
 
 ## Globals: member against free-standing
 
-(filled in by step 5)
+None so far among the three actor records (0x802902D8, 0x8029F978,
+0x8028F8E0): 27 symbols that were globals of their own inside them are
+members now in every file that is free to edit, each file tried on its own
+and accepted only with an identical object.
+
+One site did not match as a direct member and is NOT listed as an exception,
+because the ROM says what it is instead:
+
+| site | free-standing | direct members | resolution |
+|---|---|---|---|
+| `func_8014CF98` (code_8014A5C0.c), the actor position at 0x8028F914/18/1C read in a loop with a call | matches | `.text` one word longer: 0/4/8 off one register, where the ROM has three absolute loads | read through a pointer to the member (`Vec3f *pos = &D_8028F8E0.unk34;`), byte-identical. That an access through a pointer is what the ROM shows follows from the mechanism in `notes/func_8016A058/HANDOFF.md` (a pointer whose value cse knows folds to a constant address; a member address does not). The pointer's SPELLING is ours: a block-local, an inline or a macro taking `Vec3f *` cannot be told apart. Same class as oddity 5 of `func_8016A058`. |
+
+Not yet attempted (the type at the address is not settled, or the file is
+held by another agent); `inventory_globals.md` has the full list:
+
+- inside the actor records: `D_8028F914` and `D_80290374` as `u8 []` in
+  code_801425D0.c, `D_8028F958` as `f32 []` in code_8014A5C0.c (indexed past
+  0), `D_8029F9DC` and `D_80290350` as `Vec3f` in code_80139D70.c (a vector
+  where the shared struct has scalars), `Blk D_80290300` in three files (a
+  second struct laid over the actor from +0x28), `D_8029FA14` in
+  code_801AE510.c, and code_80191120.c's three (held).
+- everything inside `D_8028FBD8`, `D_80290188`, `D_8029F468`, the camera
+  object and `D_801E7530`.
