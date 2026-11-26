@@ -501,7 +501,6 @@ extern u8  D_801E7544[];
 /* u8 parameter: decompiled and byte-exact as such in src/code_80145680.c. */
 /* char * in src/code_80180A80.c, which passes it a string. */
 void func_80155AE4(char *s);
-s32  func_8014D5E0(void);
 /* Eleven arguments: four in registers and seven on the stack at
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
  * is args 2-5, which the two call sites show directly -- one passes

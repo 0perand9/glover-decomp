@@ -467,7 +467,6 @@ void func_8014F510(s32 arg0);
 void func_8014AA20(ObjC *node);
 s32  func_80139CA0(char *name);
 void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
-s32  func_8014D5E0(void);
 void func_8015C758(void);
 void func_80188F90(void);
 void func_801779F0(void);
