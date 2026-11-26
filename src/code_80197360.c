@@ -124,9 +124,14 @@ struct ActBeh {
     /* 0x30 */ f32 unk30;
 };
 
+/* The padding is words because the struct is word-aligned: func_8019993C and
+ * func_801990D4 test unk188 == 1 && unk189 == 0 as one masked word compare
+ * (lw 0x188 / and 0xFFFF0000 / == 0x01000000), and fold merges two member
+ * tests that way only into a mode the struct's alignment allows. */
 struct ActCol {
-    /* 0x000 */ u8  pad000[0x188];
+    /* 0x000 */ s32 pad000[0x62];
     /* 0x188 */ u8  unk188;
+    /* 0x189 */ u8  unk189;
 };
 
 struct ActAnim {
@@ -153,6 +158,7 @@ typedef struct Unk300 {
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802993E8[];
+extern Actor  D_802902D8;
 extern s32    sprintf(void *buf, void *fmt, ...);
 /* Parses one AI instruction out of the level stream into a freshly allocated
  * record and stores its address in *dest. */
@@ -170,6 +176,9 @@ Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 void func_801B70F8(Vec3f *arg0, s32 arg1, s32 arg2, f32 arg3);
 f32 func_801496C8(f32 a);
+void func_801B10B8(Unk300 *o, Vec3f *dir, f32 arg2, f32 arg3);
+s32 func_80133E24(Unk300 *o, f32 arg1);
+f32 sqrtf(f32 x);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -353,7 +362,37 @@ void func_80199008(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199758.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019993C.s")
+/* Landing.  When the enemy's collision record says it touched ground this
+ * frame (unk188 == 1, unk189 == 0): a thud and dust if it was falling faster
+ * than 5 units a frame, then a bounce off the ground along its own normalised
+ * velocity, scaled by a tenth of the vertical speed.  Either way the 0x01000000
+ * flag follows whether the player is standing on it (D_802902D8.unk2C).
+ *
+ * The -5.0f of both tests is one load into $f20, kept across the calls. */
+void func_8019993C(Unk300 *o) {
+    Vec3f dir;
+    f64 d;
+
+    if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
+        if (o->actor.unk68 < -5.0f) {
+            func_80178134(0x14, &o->actor.unk34, 0x64, 0x80);
+        }
+        func_80133998(o, 5, 1, 0, 0.0f);
+        if (o->actor.unk68 < -5.0f) {
+            func_801B70F8(&o->actor.unk34, 4, 0, 2.0f);
+        }
+        dir = o->actor.unk58;
+        func_80149568(&dir);
+        d = o->actor.unk58.y * 0.1;
+        func_801B10B8(o, &dir, (d > 0.0) ? d : -d, o->actor.unkD0->unk30);
+    }
+    if (D_802902D8.unk2C == &o->actor) {
+        o->actor.unk28 |= 0x01000000;
+    } else {
+        o->actor.unk28 &= ~0x01000000;
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199A9C.s")
 
