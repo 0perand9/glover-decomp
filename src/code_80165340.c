@@ -65,14 +65,6 @@ typedef struct Cam {                       /* Scene.unk0D0 */
     /* 0x4C */ f32 unk4C;
 } Cam;
 
-typedef struct Path {
-    /* 0x00 */ f32 unk00;      /* lwc1 0x0($v1) at 0x8016EBC8 */
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ u8  unk0C[0x68];
-    /* 0x74 */ u8  unk74;
-} Path;
-
 /* Verbatim from src/code_8014A5C0.c (matched), except that its pad02[0xA] is
  * split into the named s8 fields this function reads. Size 0x60 and alignment
  * 4 are unchanged -- that file's comment says the alignment is load-bearing.
@@ -153,16 +145,22 @@ typedef struct Prop {                      /* the two D_80290140 entries */
     /* 0x2E */ s16  unk2E;
 } Prop;
 
+/* A surface the object is in contact with: a plane (normal, then the
+ * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
+ * func_80149318 copies its first three floats as a Vec3. */
 typedef struct Plane {
-    /* 0x00 */ f32 a;
-    /* 0x04 */ f32 b;
-    /* 0x08 */ f32 c;
-    /* 0x0C */ f32 d;
+    /* 0x00 */ Vec3 unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
+    /* 0x0C */ f32  unk0C;
+    /* 0x10 */ u8   unk10[0x64];
+    /* 0x74 */ u8   unk74;
 } Plane;
 
 typedef struct Ctl {                       /* Scene.unk0D8, and *D_8029FA50 */
-    /* 0x000 */ Path *unk000;
-    /* 0x004 */ u8   unk004[0x19];
+    /* 0x000 */ Plane *unk000[4];          /* four words: cases 1 and 34 run
+                                            * i = 0..3 over them, and
+                                            * src/code_801425D0.c's view of this
+                                            * struct (`Col`) has s32 unk00[4] */
+    /* 0x010 */ u8   unk010[0xD];
     /* 0x01D */ u8   unk01D;
     /* 0x01E */ u8   unk01E[0x44];
     /* 0x062 */ u8   unk062;
@@ -720,9 +718,9 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *   11. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
  *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain off
  *       Scene.unk0C8 and its 0x24-stride array at Ctl+0x58,
- *       `*(s32 *)D_801EEBD4`, `*(s16 *)((u8 *)D_8029F46C + 0x20)`, the Ctl read
- *       as `Plane **` (cases 1, 34), three Scene floats copied as a Vec3
- *       (case 36).  Resolved by: giving the structs the fields, each measured.
+ *       `*(s32 *)D_801EEBD4`, `*(s16 *)((u8 *)D_8029F46C + 0x20)`, three Scene
+ *       floats copied as a Vec3 (case 36).  Resolved by: giving the structs the
+ *       fields, each measured.
  *   13. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
  *   14. This file's types agree with the other matched files in offsets but
@@ -1148,11 +1146,9 @@ void func_8016A058(void) {
             lim = 2.0f;
             /* 0x8016B390 advances the cursor by 4 in the loop's delay slot and
              * 0x8016B368 loads through it -- a walking pointer, not arr[i]. */
-            /* ODDITY: the Ctl is walked as an array of four Plane pointers (its
-             * first word is declared `Path *unk000`).  Absolute D_802902D8.unk0D8
-             * here (ROM 0x8016B310 lui/lw), not sc->; and the assignment below
-             * re-reads the cursor (ROM 0x8016B368). */
-            ppl = (Plane **)D_802902D8.unk0D8;
+            /* Absolute D_802902D8.unk0D8 here (ROM 0x8016B310 lui/lw), not sc->;
+             * and the assignment below re-reads the cursor (ROM 0x8016B368). */
+            ppl = D_802902D8.unk0D8->unk000;
             for (i = 0; i < 4; i++, ppl++) {
                 pl = *ppl;
                 if (pl != NULL) {
@@ -1160,8 +1156,8 @@ void func_8016A058(void) {
                      * compares (neg.s rides the annulled bc1fl slot at 0x8016B338);
                      * `pick = i` is in the bc1t delay slot at 0x8016B37C, so it
                      * lands BEFORE the negation. */
-                    if ((0.0f < pl->b) ? (pl->b < lim) : (-pl->b < lim)) {
-                        lim = (*ppl)->b;
+                    if ((0.0f < pl->unk00.y) ? (pl->unk00.y < lim) : (-pl->unk00.y < lim)) {
+                        lim = (*ppl)->unk00.y;
                         pick = i;
                         if (!(0.0f < lim)) { lim = -lim; }
                     }
@@ -1169,25 +1165,25 @@ void func_8016A058(void) {
             }
             /* The ROM re-indexes the plane at each use (0x8016B40C via sc->unk0D8,
              * 0x8016B45C and 0x8016B4A0 via D_802902D8.unk0D8) instead of caching
-             * it, and passes the PLANE to func_80149318 -- its a/b/c read as a
-             * Vec3 (matched prototype: func_80149318(Vec3f *dst, Vec3f *src)). */
+             * it, and passes the plane's normal to func_80149318 (matched
+             * prototype: func_80149318(Vec3f *dst, Vec3f *src)). */
             if (pick != -1) {
-                lim = D_80290080 * ((Plane **)D_802902D8.unk0D8)[pick]->a
-                   + D_80290088 * ((Plane **)D_802902D8.unk0D8)[pick]->c;
+                lim = D_80290080 * D_802902D8.unk0D8->unk000[pick]->unk00.x
+                   + D_80290088 * D_802902D8.unk0D8->unk000[pick]->unk00.z;
                 /* The ROM keeps the SIGNED value in $f22 and scales unk058.x/.z
                  * by it (0x8016B42C/B438 `mul.s ..,$f22`); the fabs is only the
                  * test operand (0x8016B3E0 bc1t + mov.s/neg.s into $f0). */
                 if (0.01 < ((0.0f < lim) ? lim : -lim)) {
                     func_80149318(&D_802902D8.unk058,
-                                  (Vec3 *)((Plane **)sc->unk0D8)[pick]);
+                                  &sc->unk0D8->unk000[pick]->unk00);
                     D_802902D8.unk058.x = D_802902D8.unk058.x * lim;
                     D_802902D8.unk058.z = D_802902D8.unk058.z * lim;
                     D_802902D8.unk088 = func_801496C8(func_80147460(
                         D_802902D8.unk058.x, D_802902D8.unk058.z));
-                    axb = ((Plane **)D_802902D8.unk0D8)[pick]->a;
-                    az = ((Plane **)D_802902D8.unk0D8)[pick]->c;
+                    axb = D_802902D8.unk0D8->unk000[pick]->unk00.x;
+                    az = D_802902D8.unk0D8->unk000[pick]->unk00.z;
                     D_802902D8.unk084 = func_80147460(
-                        ((Plane **)D_802902D8.unk0D8)[pick]->b,
+                        D_802902D8.unk0D8->unk000[pick]->unk00.y,
                         sqrtf(axb * axb + az * az));
                 }
             }
@@ -1733,7 +1729,7 @@ void func_8016A058(void) {
                 (5.0f < D_8029F978.unk0D0->unk00
                      ? (f64)D_8029F978.unk0D0->unk00 : 5.0));
             D_8029F978.unk058.x = D_8029F978.unk058.z = 0.0f;
-            D_8029F978.unk0D8->unk000 = NULL;
+            D_8029F978.unk0D8->unk000[0] = NULL;
             func_8016049C(&D_8029F978,
                           (f32)(D_802902D8.unk0D0->unk00 * 3.0 / D_8029F978.unk0D0->unk00),
                           D_8029F978.unk0D0->unk08);
@@ -2021,15 +2017,14 @@ void func_8016A058(void) {
              * set after a conditional jump is not a loop.c movable unless every use
              * is in its own basic block, and these are used again after the call.
              * vq before vp is the ROM's order.  What the original wrote to get a
-             * pointer here (an inline, a macro, a parameter) is not recovered.
-             * The Ctl is again indexed as four Plane pointers, as in case 1. */
+             * pointer here (an inline, a macro, a parameter) is not recovered. */
             Vec3 *vq = &D_8029F978.unk034; Vec3 *vp = &D_802902D8.unk034;
-            pl = ((Plane **)D_802902D8.unk0D8)[i];
+            pl = D_802902D8.unk0D8->unk000[i];
             if (pl != NULL) {
-                if ((vp->x * pl->a + vp->y * pl->b +
-                     vp->z * pl->c + pl->d) *
-                    (vq->x * pl->a + vq->y * pl->b +
-                     vq->z * pl->c + pl->d) < 0.0f) {
+                if ((vp->x * pl->unk00.x + vp->y * pl->unk00.y +
+                     vp->z * pl->unk00.z + pl->unk0C) *
+                    (vq->x * pl->unk00.x + vq->y * pl->unk00.y +
+                     vq->z * pl->unk00.z + pl->unk0C) < 0.0f) {
                     func_8017797C();
                     if (D_8029F978.unk02C == &D_802902D8) { D_8029F978.unk02C = NULL; }
                     break;
@@ -2078,11 +2073,11 @@ void func_8016A058(void) {
          * as jtbl_80107BA8. Spelled as the literal here. */
         if (0.1 < sqrtf(D_802902D8.unk058.x * D_802902D8.unk058.x +
                         D_802902D8.unk058.z * D_802902D8.unk058.z)) {
-            if (D_802902D8.unk0D8->unk000 != NULL &&
+            if (D_802902D8.unk0D8->unk000[0] != NULL &&
                 D_802902D8.unk0D8->unk188 == 0) {
                 D_802902D8.unk088 = func_801496C8(
-                    func_80147460(D_802902D8.unk0D8->unk000->unk00,
-                                  D_802902D8.unk0D8->unk000->unk08));
+                    func_80147460(D_802902D8.unk0D8->unk000[0]->unk00.x,
+                                  D_802902D8.unk0D8->unk000[0]->unk00.z));
                 if (D_802902D8.unk074 != 0.0f && D_802902D8.unk074 < 5.0f) {
                     /* 2nd arg is unk088 -- the func_801496C8 result just stored to it.  ROM
                      * 0x8016EBF0 `mov.s $f14,$f0` keeps that value in the arg register and
@@ -2111,8 +2106,8 @@ void func_8016A058(void) {
             }
             /* inside the speed test: ROM 0x8016EBA0 `bc1f` goes to the tail,
              * not to the unk000 test at 0x8016ECDC */
-            if (D_802902D8.unk0D8->unk000 != NULL) {
-                func_80148CC8(&sp28, &D_802902D8.unk034, D_802902D8.unk0D8->unk000,
+            if (D_802902D8.unk0D8->unk000[0] != NULL) {
+                func_80148CC8(&sp28, &D_802902D8.unk034, D_802902D8.unk0D8->unk000[0],
                               (f32)(-D_802902D8.unk030 * 0.88));
                 sp28.x = sp28.x + (f32)(func_80147000(7) - 3);
                 sp28.z = sp28.z + (f32)(func_80147000(7) - 3);
@@ -2347,8 +2342,8 @@ void func_8016A058(void) {
         D_802902D8.unk070 = 0.9f;
         if (D_802902D8.unk0D8->unk188 == 0) {
             if (D_802902D8.unk0DC->unk04 != 8) { break; }
-            if (D_802902D8.unk0D8->unk000 == NULL) { break; }
-            if (!(0.0f < D_802902D8.unk0D8->unk000->unk04)) { break; }
+            if (D_802902D8.unk0D8->unk000[0] == NULL) { break; }
+            if (!(0.0f < D_802902D8.unk0D8->unk000[0]->unk00.y)) { break; }
         }
         if (D_802902D8.unk0DC->unk10 != -1) { break; }
         if (D_802902D8.unk0DC->unk02 != 7) { break; }
@@ -2910,7 +2905,7 @@ void func_8016A058(void) {
                       (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f), 0x80);
     }
     if (D_8029F978.unk0D8->unk188 == 1 && D_8029F484 == 0 &&
-        D_8029F978.unk0D8->unk000 != NULL && D_8029F978.unk0D8->unk000->unk74 != 5) {
+        D_8029F978.unk0D8->unk000[0] != NULL && D_8029F978.unk0D8->unk000[0]->unk74 != 5) {
         sp28 = D_8029F978.unk034;
         sp28.y = sp28.y - D_8029F978.unk0D8->unk070 * 0.8;
         if (D_8029F978.unk068 < (-1.0e1f)) {
