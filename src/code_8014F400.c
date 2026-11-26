@@ -474,7 +474,6 @@ extern Bank D_8028F828[];
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(void *dst, void *src, s32 len);
-extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;

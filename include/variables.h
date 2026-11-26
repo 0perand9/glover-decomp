@@ -146,5 +146,6 @@ extern s32 D_80290428;
  * contradiction -- the same per-TU divergence the file already records for
  * D_801FA9A8. (code_8011C7F0.c) */
 extern s32 D_80299398;
+extern s32 *D_8029F438;
 
 #endif /* VARIABLES_H */
