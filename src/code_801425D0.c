@@ -385,7 +385,6 @@ extern void func_8015C7C4(Obj2 *);
 extern void func_8013CEEC(void);
 extern void func_8013A874(void);
 extern void func_8013A284(void);
-extern void func_8013A1F4(void);
 extern void func_80189224(Obj *);
 extern void *func_8014BB90(void);
 extern void func_8014BE1C(void *);
