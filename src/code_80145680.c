@@ -105,7 +105,6 @@ extern void spScale(TextCtx *ctx, f32 a, f32 b);
 extern u32 spDraw(TextCtx *ctx);
 extern s16 D_801EC904;
 extern Entry *D_802847F8;
-extern f32 D_801ED3BC;
 extern s32 D_8010614C;
 extern f32 D_80106134;
 extern f32 D_80106138;
