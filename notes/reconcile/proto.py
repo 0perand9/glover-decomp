@@ -7,6 +7,15 @@ declarations of it out of the game files, then prove no object changed.
     proto.py try   func_X [options]       apply, rebuild, report which objects differ, undo
     proto.py land  func_X [options]       apply, objcheck, make verify, commit
     proto.py auto  func_X func_Y ...      land each; one that fails is undone and logged
+    proto.py align func_X                 the prototype cannot move yet (it names a type
+                                          that is not shared): make each local declaration
+                                          agree with the definition in everything a caller's
+                                          code depends on (scalar widths, float against
+                                          integer, the return), keeping its pointer spelling
+
+`land`, `auto` and `align` handle a caller that stops matching by themselves:
+the files whose objects differ get their own declaration back, marked
+PROTOTYPE EXCEPTION with what was measured, and the rest take the shared one.
 
     options:
       --proto 'T f(...)'      use this prototype instead of the definition's
@@ -248,22 +257,26 @@ def apply(name, proto=None, keep=(), why=""):
         lines = open(path).read().split("\n")
         if f in keep:
             first = dd[0][0]
-            note = ["/* PROTOTYPE EXCEPTION (notes/reconcile/EXCEPTIONS.md). %s is defined" % name,
-                    " * `%s` in %s." % (canon.rstrip(";"), section)]
-            for w in wrap(why, 74):
-                note.append(" * " + w)
-            note[-1] += " */"
+            marked = MARK in "\n".join(lines[max(0, first - 12):first])
+            if not marked:
+                lines[first:first] = marker(name, canon, section, why if isinstance(why, str) else why.get(f, ""))
             # the macro has to be seen before functions.h is
             inc = next(i for i, l in enumerate(lines) if l.startswith('#include "functions.h"'))
-            lines[first:first] = note
             lines[inc:inc] = ["#define LOCAL_PROTOTYPE_%s" % name]
             desc.append("  kept   %s: %s" % (f, dd[0][2]))
         else:
             for (a, b, text, trailing) in reversed(dd):
-                if trailing:
+                if trailing and not CROSSREF.search(trailing):
                     lines[a:b + 1] = [trailing]
                 else:
                     del lines[a:b + 1]
+                # an exception marker left by `align` goes with its declaration
+                if a > 0 and MARK in "\n".join(lines[max(0, a - 12):a]):
+                    k = a - 1
+                    while k >= 0 and MARK not in lines[k]:
+                        k -= 1
+                    if "*/" in lines[a - 1]:
+                        del lines[k:a]
                 same = normalise(strip_names(text)) == normalise(strip_names(canon))
                 desc.append("  %s %s: %s" % ("same  " if same else "was   ", f, text))
         open(path, "w").write("\n".join(lines))
@@ -273,6 +286,56 @@ def apply(name, proto=None, keep=(), why=""):
     write_header(secs)
     touched.append(HEADER)
     return canon, section, desc, touched
+
+
+MARK = "PROTOTYPE EXCEPTION"
+CROSSREF = re.compile(r"^/\*[^*]*\b(as|in|per|see|from|matches)\s+(src/)?code_[0-9A-F]{8}\.c[^*]*\*/$")
+
+
+def marker(name, canon, section, why):
+    note = ["/* %s (notes/reconcile/EXCEPTIONS.md). %s is defined" % (MARK, name),
+            " * `%s` in %s." % (canon.rstrip(";"), section)]
+    for w in wrap(why, 74):
+        note.append(" * " + w)
+    note[-1] += " */"
+    return note
+
+
+def marked_files(name):
+    out = []
+    for f in game_files():
+        _, dd = find(f, name)
+        if dd:
+            lines = open(os.path.join(ROOT, f)).read().split("\n")
+            if MARK in "\n".join(lines[max(0, dd[0][0] - 12):dd[0][0]]):
+                out.append(f)
+    return out
+
+
+def measured(log, canon):
+    """{source file: sentence} for every object the log says differs."""
+    out = {}
+    cur = None
+    for l in log.split("\n"):
+        m = re.match(r"^DIFFERS\s+build/(\S+)\.o", l)
+        if m:
+            cur = m.group(1)
+            out[cur] = {"text": "", "funcs": ""}
+            continue
+        if cur:
+            m = re.match(r"^\s+section \.text\s+baseline \[\S+ \S+ (\S+) .*now \[\S+ \S+ (\S+) ", l)
+            if m:
+                a, b = int(m.group(1), 16), int(m.group(2), 16)
+                out[cur]["text"] = ("the object's .text is 0x%X bytes against the ROM's 0x%X" % (b, a)) if a != b else "same length, different words"
+            m = re.match(r"^\s+functions whose bytes or relocations changed: (.*)$", l)
+            if m:
+                out[cur]["funcs"] = m.group(1)
+    res = {}
+    for f, v in out.items():
+        res[f] = "Measured: with that prototype in scope %s no longer match%s (%s)." % (
+            v["funcs"] or "this object's functions", "es" if v["funcs"] and "," not in v["funcs"] else "",
+            v["text"] or "sections differ")
+    return res
 
 
 def wrap(text, width):
@@ -342,15 +405,28 @@ def cmd_show(name):
         print("declared %s:%d  %s%s" % (f, x[0] + 1, x[2], ("   " + x[3]) if x[3] else ""))
 
 
+def compile_errors(log):
+    return [l for l in log.split("\n") if re.search(r"\.[ch]:\d+: (?!warning)", l) and "previous declaration" not in l][:12]
+
+
 def cmd_try(name, proto, keep, why, land):
     dirty = sh("git status --porcelain -- src include").stdout.strip()
     if dirty:
         raise SystemExit("tree has uncommitted changes in src/ or include/:\n" + dirty)
+    keep = tuple(sorted(set(keep) | set(marked_files(name))))
     canon, section, desc, touched = apply(name, proto, keep, why)
     rc, log = make("objcheck")
+    auto_kept = {}
+    if rc != 0 and differing(log) and not compile_errors(log):
+        # some callers are byte-exact only with their own declaration: keep those
+        auto_kept = measured(log, canon)
+        undo(touched)
+        keep = tuple(sorted(set(keep) | set(auto_kept)))
+        canon, section, desc, touched = apply(name, proto, keep, auto_kept)
+        rc, log = make("objcheck")
     if rc != 0:
         bad = differing(log)
-        errs = [l for l in log.split("\n") if re.search(r"(\.c:\d+: (?!warning))|Error \d", l)][:12]
+        errs = compile_errors(log)
         detail = [l for l in log.split("\n") if l.startswith("    ")]
         undo(touched)
         print("FAIL %s  %s" % (name, canon))
@@ -370,24 +446,155 @@ def cmd_try(name, proto, keep, why, land):
         print("OK   %s  %s  (not landed)" % (name, canon))
         for l in desc:
             print(l)
+        for f, w in auto_kept.items():
+            print("  EXCEPTION %s: %s" % (f, w))
         return 0
     rc, log = make("verify")
     if rc != 0 or "build matches baserom byte-for-byte" not in log:
         undo(touched)
         print("FAIL %s: objcheck passed but make verify did not" % name)
         return 1
-    msg = ["functions.h: %s" % name, "", canon, "defined in %s." % section, ""]
+    msg = ["functions.h: %s%s" % (name, (" (%d caller%s kept on a local declaration)" % (len(keep), "" if len(keep) == 1 else "s")) if keep else ""),
+           "", canon, "defined in %s." % section, ""]
     msg += ["Local declarations removed (same = already the definition's, was = differed):"] if desc else []
     msg += desc
-    if keep:
-        msg += ["", "Kept with its own declaration (see notes/reconcile/EXCEPTIONS.md): " + why]
+    for f in keep:
+        w = auto_kept.get(f) or (why if isinstance(why, str) else "")
+        msg += ["", "PROTOTYPE EXCEPTION %s: %s" % (f, w or "marked earlier, see the comment at the declaration.")]
     msg += ["", "make objcheck: every object identical. make verify: byte-for-byte."]
     sh("git add " + " ".join(touched))
     r = subprocess.run(["git", "commit", "-q", "-m", "\n".join(msg)], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         print("commit failed: " + r.stdout + r.stderr)
         return 1
-    print("LANDED %s  %s  (%d files)" % (name, canon, len(touched) - 1))
+    print("LANDED %s  %s  (%d files)%s" % (name, canon, len(touched) - 1, ("  EXCEPTIONS: " + ",".join(keep)) if keep else ""))
+    return 0
+
+
+def params(proto):
+    m = re.match(r"^(.*?)\b(\w+)\s*\((.*)\)\s*;?$", proto.strip())
+    ret, name, args = m.group(1).strip(), m.group(2), m.group(3).strip()
+    ret = re.sub(r"^(extern|static)\s+", "", ret)
+    if args in ("void", ""):
+        return ret, name, []
+    return ret, name, [a.strip() for a in split_args(args)]
+
+
+def is_ptr(t):
+    return "*" in t or "[" in t
+
+
+def ptype(param):
+    """A parameter's type with its name dropped."""
+    if param == "...":
+        return param
+    m = re.match(r"^(.*?[\s\*])(\w+)((?:\[[^\]]*\])*)$", param)
+    if m and re.search(r"\w", m.group(1)):
+        return (m.group(1).strip() + (" *" if m.group(3) else "")).strip()
+    return param
+
+
+def aligned(canon, local):
+    """The local declaration with the definition's scalars. None if the counts differ."""
+    cr, name, cp = params(canon)
+    lr, _, lp = params(local)
+    if len(cp) != len(lp):
+        return None
+    out = []
+    for c, l in zip(cp, lp):
+        if c == "..." or l == "...":
+            out.append(c)
+        elif is_ptr(ptype(c)):
+            out.append(l if is_ptr(ptype(l)) else re.sub(r"^.*?(\w+)$", r"void *\1", c))
+        else:
+            out.append(c)
+    if is_ptr(cr):
+        ret = lr if is_ptr(lr) else "void *"
+    else:
+        ret = cr
+    ret = ret if ret.endswith("*") else ret + " "
+    return "%s%s(%s);" % (ret, name, ", ".join(out) if out else "void")
+
+
+def cmd_align(name):
+    dirty = sh("git status --porcelain -- src include").stdout.strip()
+    if dirty:
+        raise SystemExit("tree has uncommitted changes in src/ or include/:\n" + dirty)
+    defs, _ = survey(name)
+    if len(defs) != 1:
+        raise SystemExit("%s: %d definitions" % (name, len(defs)))
+    src, d = defs[0]
+    canon = normalise(d[2])
+
+    def run(skip):
+        desc, touched, manual = [], [], []
+        for f in game_files():
+            if f == src:
+                continue
+            _, dd = find(f, name)
+            if not dd:
+                continue
+            path = os.path.join(ROOT, f)
+            lines = open(path).read().split("\n")
+            changed = False
+            for (a, b, text, trailing) in reversed(dd):
+                if MARK in "\n".join(lines[max(0, a - 12):a]):
+                    continue
+                new = aligned(canon, text)
+                if new is None:
+                    manual.append("  COUNT  %s: %s" % (f, text))
+                    continue
+                if strip_names(new) == strip_names(text):
+                    continue
+                if f in skip:
+                    lines[a:a] = marker(name, canon, src, skip[f])
+                    desc.append("  kept   %s: %s" % (f, text))
+                else:
+                    ext = "extern " if lines[a].lstrip().startswith("extern") else ""
+                    lines[a:b + 1] = [ext + new + ((" " + trailing) if trailing else "")]
+                    desc.append("  %s: %s  ->  %s" % (f, text, new))
+                changed = True
+            if changed:
+                open(path, "w").write("\n".join(lines))
+                touched.append(f)
+        return desc, touched, manual
+
+    desc, touched, manual = run({})
+    for m in manual:
+        print(m)
+    if not touched:
+        print("NOTHING %s: every local declaration already agrees in what a caller depends on" % name)
+        return 0
+    rc, log = make("objcheck")
+    kept = {}
+    if rc != 0 and differing(log) and not compile_errors(log):
+        kept = measured(log, canon)
+        undo(touched)
+        desc, touched, manual = run(kept)
+        rc, log = make("objcheck")
+    if rc != 0:
+        undo(touched)
+        print("FAIL align %s  %s" % (name, canon))
+        for l in desc + ["  " + e for e in compile_errors(log)] + ["  differs: " + b for b in differing(log)]:
+            print(l)
+        return 1
+    rc, log = make("verify")
+    if rc != 0 or "build matches baserom byte-for-byte" not in log:
+        undo(touched)
+        print("FAIL align %s: objcheck passed but make verify did not" % name)
+        return 1
+    msg = ["%s: callers' declarations agree with the definition%s" % (name, (" (%d kept as exceptions)" % len(kept)) if kept else ""),
+           "", canon, "defined in %s. The prototype names a type that is not shared yet, so" % src,
+           "it stays in the files for now; what a caller's code depends on now agrees.", ""] + desc
+    for f, w in kept.items():
+        msg += ["", "PROTOTYPE EXCEPTION %s: %s" % (f, w)]
+    msg += manual and ([""] + ["Not touched, argument count differs:"] + manual) or []
+    msg += ["", "make objcheck: every object identical. make verify: byte-for-byte."]
+    sh("git add " + " ".join(touched))
+    subprocess.run(["git", "commit", "-q", "-m", "\n".join(msg)], cwd=ROOT, capture_output=True, text=True)
+    print("ALIGNED %s  (%d files)%s" % (name, len(touched), ("  EXCEPTIONS: " + ",".join(kept)) if kept else ""))
+    for l in desc:
+        print(l)
     return 0
 
 
@@ -417,6 +624,15 @@ def main():
             cmd_show(n)
     elif cmd in ("try", "land"):
         sys.exit(cmd_try(names[0], proto, keep, why, cmd == "land"))
+    elif cmd == "align":
+        bad = 0
+        for n in names:
+            try:
+                bad += cmd_align(n)
+            except SystemExit as e:
+                print("SKIP %s: %s" % (n, e))
+            sys.stdout.flush()
+        sys.exit(1 if bad else 0)
     elif cmd == "auto":
         bad = 0
         for n in names:
