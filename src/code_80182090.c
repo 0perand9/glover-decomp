@@ -654,23 +654,7 @@ extern s32    D_801EFCF8;
 extern Actor D_8029F978;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
-/*
- * D_801E7530: the byte block at 0x801E7530..; 0x801E7531 and 0x801E7534 are read as
- * D_801E7530[1] / D_801E7530[4].  WHY: the lb of 0x801E7531 must stay BELOW
- * "sw \,4(\)" (arg2->unk54->unk04.x = 0).  gcc 2.7 sched.c true_dependence
- * exempts (store mem/s, varying addr, non-QI) vs (load plain, fixed addr) -- clause 1.
- * An ARRAY_REF gives the load MEM_IN_STRUCT_P, so the exemption fails and the
- * dependence sw->lb is recorded.  The README already withdrew its objection to this
- * half: the array spelling of D_801E7530 is make-verify-neutral for the existing
- * matched readers, and func_801835F4 needs the same array form independently.
- * Declared s8 to agree with the TU's existing "extern s8 D_801E7530;" (readers at
- * src/code_80182090.c:677/807 compare "== 0xD", which needs lb). Those two readers
- * (func_80182090) now read D_801E7530[0] (README: measured make-verify-
- * neutral, sha1 270be17b...).
- * Here the "< 8" test is an UNSIGNED compare in the ROM (ROM 0x80186F34: lbu + sltiu 8),
- * hence the (u8) cast; the "== 0x29" test needs the sign-extended lb, hence no cast (ROM 0x80187060: lb).
- */
-extern s8     D_801E7530[];
+extern Unk801E7530 D_801E7530[];
 extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
@@ -845,7 +829,7 @@ void func_80182090(s32 arg0) {
     op = *(u16 *)p;
     while (op != 0x7D00) {
         p += 2;
-        if (D_801E7530[0] == 0xD) {
+        if (D_801E7530[0].unk00 == 0xD) {
             break;
         }
         if (!func_801835F4(op, &p) && !func_80183340(op, &p) && !func_80184814(op, &p) &&
@@ -975,7 +959,7 @@ void func_80182090(s32 arg0) {
     }
 
     func_80141720(&sp3C);
-    if (D_801E7530[0] == 0xD) {
+    if (D_801E7530[0].unk00 == 0xD) {
         return;
     }
 
@@ -1805,9 +1789,17 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
  *    is spelled .b[0].
  *  - D_80297C10 is used as the plain s16 scalar it is (see its declaration:
  *    the ROM's ++ needs the variable itself as the lvalue, not a cast deref).
- *  - D_801E7531/D_801E7534 are spelled D_801E7530[1]/[4] (array read gives
- *    the load MEM_IN_STRUCT_P; see the D_801E7530 declaration), and the
- *    D_802900E0 store is "D_802900E0.cur = arg2" (see its declaration).
+ *  - The level and the byte at 0x801E7534 are read as members of the
+ *    game-state record, D_801E7530[0].unk01 / .unk04. The lb of the level
+ *    has to stay BELOW "sw $zero,4($v0)" (arg2->unk54->unk04.x = 0): sched.c's
+ *    true_dependence exempts a plain fixed-address load from a varying
+ *    struct store, so a bare `s8` scalar is hoisted over it; a member is
+ *    MEM_IN_STRUCT_P and is not. This file used to get that from a byte
+ *    array laid over the record (`s8 D_801E7530[]`, [1] and [4]); the real
+ *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
+ *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
+ *    needs the sign-extended lb (0x80187060), hence none.
+ *  - The D_802900E0 store is "D_802900E0.cur = arg2" (see its declaration).
  */
 s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     s16 sp18[8];
@@ -2045,8 +2037,8 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             arg2->unk54->unk18 = 1.0f;
         }
         if (++D_80297C10 == 1) {
-            if ((u8)D_801E7530[1] < 8) {
-                idx = D_801E7530[4] - 1;
+            if ((u8)D_801E7530[0].unk01 < 8) {
+                idx = D_801E7530[0].unk04 - 1;
                 switch (idx) {
                 case 0:
                     arg2->unkB4[0] = 0.0f;
@@ -2093,7 +2085,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * four insns form a dependence chain and sched1 cannot reorder them. */
             D_802900E0.cur = arg2;
             arg2->unk54->unk04.x = 0.0f;
-            if (D_801E7530[1] == 0x29) {
+            if (D_801E7530[0].unk01 == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;
             } else {
                 arg2->unk54->unk04.y = 195.0f;

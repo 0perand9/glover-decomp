@@ -210,7 +210,7 @@ typedef struct Unk801E7530 {
     /* 0x01 */ s8  unk01;       /* level. all five */
     /* 0x02 */ s8  unk02;       /* 8011C7F0 */
     /* 0x03 */ s8  unk03;       /* 8011C7F0, 80165340 */
-    /* 0x04 */ u8  unk04;       /* 8011C7F0 */
+    /* 0x04 */ s8  unk04;       /* 8011C7F0 (stores), 80182090 (reads it with lb) */
     /* 0x05 */ s8  unk05[7];    /* 8011C7F0, 80165340 */
     /* 0x0C */ s16 unk0C;       /* 8014A5C0, 801B7B40; `Fade.cur` in 8010E0D0, 8011C7F0 */
     /* 0x0E */ s16 unk0E;       /* 8014A5C0; `Fade.target` */
