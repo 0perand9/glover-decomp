@@ -58,9 +58,6 @@ typedef struct {
 extern u8 D_801EAB28;
 extern u8 D_801FA9B0[];
 
-/* Set by func_80133264 when the EEPROM's four-byte signature matches. */
-extern u8 D_801EAB29;
-
 /* osEepromProbe's result, kept as a flag: every EEPROM access is guarded by
  * it, and the ROM loads it with lh. */
 extern s16 D_801EA9E0;

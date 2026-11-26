@@ -63,6 +63,9 @@ extern u8 D_801EAA14[];
 /* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
 extern s16 D_801EAB24;
 
+/* Set by func_80133264 when the EEPROM's four-byte signature matches. (code_80132940.c) */
+extern u8 D_801EAB29;
+
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result
