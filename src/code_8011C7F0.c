@@ -163,7 +163,6 @@ void func_80162694(void *arg0);
 extern Fog   D_801ED400;
 extern s32   D_801E7610;
 extern s32   D_801E7614;
-extern s16   D_8028D80E;
 
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
@@ -1561,7 +1560,7 @@ void func_80122F9C(void) {
     if (v > 255) {
         v = 255;
     }
-    D_8028D80E = v;
+    D_8028D7E8.unk26 = v;
 }
 
 /* The end-of-run summary screen. Its tick counter runs to 2 and that is when
