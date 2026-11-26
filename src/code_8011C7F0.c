@@ -159,7 +159,6 @@ extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern u8 D_8028F8E0[];
 extern u8 D_8028F9CC[];
-extern u8 D_802B0D10;
 
 void func_80162694(void *arg0);
 void func_801627AC(void *obj);

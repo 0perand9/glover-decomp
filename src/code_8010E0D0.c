@@ -407,7 +407,6 @@ extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern u8     D_8028F8E0[];
 extern u8     D_8028F9CC[];
-extern u8     D_802B0D10;
 extern Pad190 D_801FAA92[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;

@@ -288,7 +288,6 @@ extern u8    D_80258EE0;
 extern u8    D_80200900;
 extern u8    D_802008F8;
 extern s16   D_802586E0;
-extern u8    D_802B0D10;
 extern Task *D_8025D0F0[10];
 extern Task *D_8025D118[10];
 extern Task  D_80200920[10];

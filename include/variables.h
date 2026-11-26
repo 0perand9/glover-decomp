@@ -151,5 +151,6 @@ extern s32 *D_8029F45C;
 extern s32 *D_8029F5D0;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
+extern u8 D_802B0D10;
 
 #endif /* VARIABLES_H */
