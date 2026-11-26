@@ -654,7 +654,6 @@ typedef struct Unk12 {
 
 extern s16    D_80297C12;
 extern s16    D_80297C22;
-extern s32    D_801EFCFC;
 extern s32    D_801EFDD0;
 extern s32    D_802900F0;
 extern s32    D_801F19BC;

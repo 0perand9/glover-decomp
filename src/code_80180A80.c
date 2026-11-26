@@ -168,7 +168,6 @@ extern u8 D_801FAACA[];
 extern Obj *D_8029F9A4;
 extern s8 D_8029F487;
 extern Slot D_801ED934[];
-extern s32 D_801EFCFC;
 extern s32 D_8029F9A0;
 extern char D_802846F8[];
 extern s8 D_801E7531;

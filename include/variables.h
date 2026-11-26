@@ -101,6 +101,7 @@ extern f32 D_801EF444;
 extern s8 D_801EFC80[];
 extern u8 D_801EFC92;
 extern Vec3f D_801EFCD8;
+extern s32 D_801EFCFC;
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result
