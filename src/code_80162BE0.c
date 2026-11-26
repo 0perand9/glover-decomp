@@ -36,7 +36,11 @@ typedef struct Camera {
     /* 0x16C */ f32   unk16C;
     /* 0x170 */ f32   unk170;
     /* 0x174 */ f32   unk174;
-    /* 0x178 */ u8    unk178[0x2C];
+    /* 0x178 */ u8    unk178[0x10];
+    /* 0x188 */ f32   unk188[4];
+    /* 0x198 */ f32   unk198;
+    /* 0x19C */ f32   unk19C;
+    /* 0x1A0 */ s32   unk1A0;
     /* 0x1A4 */ s32   unk1A4;
     /* 0x1A8 */ s32   unk1A8;
     /* 0x1AC */ s32   unk1AC;
@@ -76,13 +80,27 @@ typedef struct ActBeh {                        /* Actor.unkD0 */
     /* 0x28 */ f32 unk28;
 } Beh;
 
+/* A surface an actor touches; it opens with the plane's normal (src/
+ * code_80165340.c has the rest of it). */
+typedef struct Plane {
+    /* 0x00 */ Vec3f unk00;
+} Plane;
+
 typedef struct ActCol {                        /* Actor.unkD8 */
-    /* 0x000 */ u8  pad000[0x70];
+    /* 0x000 */ Plane *unk000[4];
+    /* 0x010 */ u8  pad010[0x60];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8  pad078[0x113];
     /* 0x18B */ u8  unk18B;
 } Col;
+
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
 
 extern Sub7530 D_801E7530[];
 extern s32    D_801EEB70;
@@ -197,7 +215,95 @@ void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 a
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162FF8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80164428.s")
+/* Pushes the scene's eye off the walls it touches. The up-to-four contact
+ * planes of its collision record are summed, each weighted by how deep the
+ * eye is in it (unk188[i], against half the record's radius); what happens
+ * to the sum depends on how the eye's velocity and the line to the camera's
+ * look-at point lie against it. Head on and close (returns 1): the eye
+ * stops, and unk19C becomes how much nearer than unk000 it has to keep to
+ * the player. Otherwise the sum joins the velocity, six times over unless
+ * the eye is already moving away. unk198 trails unk19C at an eighth a call.
+ * The double at 0x80107680 is 0x4000C1523836D8E0, which is not the nearest
+ * double to any nine-digit decimal; 2.0 * 3.141592654 / 3.0 gives it, and so
+ * do other quotients of the same pi (CHOICE of spelling). The square root is
+ * taken into `d` because the clamp is the MIN macro, which names its argument
+ * twice: written inside it, the root is computed twice (324 words for 302). */
+s32 func_80164428(void) {
+    Vec3f sp10;
+    Vec3f sp20;
+    s32 ret;
+    s32 near;
+    s32 i;
+    Plane *p;
+    f32 r;
+    f32 a;
+    f32 b;
+    f32 c;
+    f32 m;
+    f32 d;
+
+    ret = 0;
+    near = 0;
+    D_8028F9C8.unk198 += (D_8028F9C8.unk19C - D_8028F9C8.unk198) / 8.0f;
+    sp20.x = sp20.y = sp20.z = 0.0f;
+    r = D_8028F8E0.unkD8->unk070 / 2.0f;
+    m = D_8028F8E0.unkD8->unk070 - r;
+    for (i = 0; i < 4; i++) {
+        p = D_8028F8E0.unkD8->unk000[i];
+        if (p == NULL) {
+            break;
+        }
+        sp10 = p->unk00;
+        sp10.x *= 2.0f - D_8028F9C8.unk188[i] / m;
+        sp10.y *= 2.0f - D_8028F9C8.unk188[i] / m;
+        sp10.z *= 2.0f - D_8028F9C8.unk188[i] / m;
+        sp20.x += sp10.x;
+        sp20.y += sp10.y;
+        sp20.z += sp10.z;
+        if (D_8028F9C8.unk188[i] < r / 2.0f) {
+            near = 1;
+        }
+    }
+    D_8028F9C8.unk19C = 0.0f;
+    if (i != 0) {
+        a = func_801496C8(func_80147460(D_8028F8E0.unk58.z, D_8028F8E0.unk58.x));
+        b = func_801496C8(func_80147460(sp20.z, sp20.x));
+        c = func_801496C8(func_80147460(D_8028F8E0.unk34.z - D_8028F9C8.unk004.unk34.z, D_8028F8E0.unk34.x - D_8028F9C8.unk004.unk34.x));
+        if (func_8014944C(a, b) > 2.0 * 3.141592654 / 3.0 && func_8014944C(c, b) > 1.570796327) {
+            if (near) {
+                sp10.x = D_8028F8E0.unk34.x - D_802902D8.unk34.x;
+                sp10.z = D_8028F8E0.unk34.z - D_802902D8.unk34.z;
+                D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
+                d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
+                D_8028F9C8.unk19C = MIN(D_8028F9C8.unk000 - d, 120.0f);
+                if (D_8028F9C8.unk19C < 0.0f) {
+                    D_8028F9C8.unk19C = 0.0f;
+                }
+                ret = 1;
+            }
+        } else if (func_8014944C(a, b) < 1.570796327 && func_8014944C(c, b) > 1.570796327) {
+            sp20.x *= 1.0f / i;
+            sp20.y *= 1.0f / i;
+            sp20.z *= 1.0f / i;
+            D_8028F9C8.unk19C = 0.0f;
+            D_8028F8E0.unk58.x += sp20.x;
+            D_8028F8E0.unk58.y += sp20.y;
+            D_8028F8E0.unk58.z += sp20.z;
+        } else {
+            sp20.x *= 1.0f / i;
+            sp20.y *= 1.0f / i;
+            sp20.z *= 1.0f / i;
+            sp20.x *= 6.0f;
+            sp20.y *= 6.0f;
+            sp20.z *= 6.0f;
+            D_8028F9C8.unk19C = 0.0f;
+            D_8028F8E0.unk58.x += sp20.x;
+            D_8028F8E0.unk58.y += sp20.y;
+            D_8028F8E0.unk58.z += sp20.z;
+        }
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_801648E0.s")
 
