@@ -160,7 +160,6 @@ extern Unk801F1B24 D_801F1B24[];
 extern u8 D_8028F9CC[];
 
 void func_80162694(void *arg0);
-void func_801627AC(void *obj);
 extern Fog   D_801ED400;
 extern s32   D_801E7610;
 extern s32   D_801E7614;
