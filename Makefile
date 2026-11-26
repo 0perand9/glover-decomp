@@ -464,6 +464,8 @@ SDK_IO_TUS := \
   src/libultra/io/viswapcontext.c \
   src/libultra/io/viblack.c \
   src/libultra/io/si.c \
+  src/libultra/io/contreaddata.c \
+  src/libultra/io/controller.c \
   src/libultra/io/pirawdma.c \
   src/libultra/io/pimgr.c \
   src/libultra/io/pidma.c \
