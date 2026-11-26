@@ -198,6 +198,12 @@ extern ListS D_802904D0;
 extern Actor D_802902D8;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;
+extern s32 D_8029790C;
+extern Actor D_8028F8E0;
+extern f32 D_801EC7A0;
+
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 f32 sqrtf(f32 x);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
@@ -406,7 +412,62 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B614C.s")
+/* The ripple an actor leaves while it straddles a surface: every third
+ * frame, and only within twice D_801EC7A0 of the actor at 0x8028F8E0, one
+ * "Footprint" particle at pos + vel, lifted to the surface height y, sized by
+ * the actor's horizontal speed clamped to 1.5..2.0, and fainter (0x32 against
+ * 0x5A) when the actor is nearly still. Called only by func_801B5F74, which
+ * passes D_801ED3E0 for q; arg2 is not used.
+ *
+ * What the ROM decided:
+ *  - the clamp is assigned back to the parameter. A parameter that arrives on
+ *    the stack and is set once carries a REG_EQUIV note, and local-alloc
+ *    doubles the live length of such a register (update_equiv_regs), which
+ *    drops `speed` behind `y` in global-alloc's order: y in $f22, speed in
+ *    $f24, nine words. The ROM has them the other way round, so `speed` is
+ *    set twice. A separate local for the clamped value is 125/134;
+ *  - `slow` is a signed char: the ROM copies it out of $s2 before testing it
+ *    (addu $v0,$s2,$zero at 0x801B62F0). An s32 is tested in place
+ *    (133 words), a u8 or a u16 is masked (andi);
+ *  - MIN(MAX()) and not two `if`s: the ROM evaluates `1.5 < speed` twice
+ *    (0x801B6244, 0x801B6288), once for each expansion of MAX's argument;
+ *  - the two early returns, where one nested `if` gives c.le.s/bc1f for the
+ *    distance test instead of the ROM's c.lt.s/bc1t;
+ *  - `buf` is never used: the same 0x68 untouched bytes of frame as
+ *    func_801B52BC, here behind the two vectors (sp+0x40..0xA8);
+ *  - the 0.6f is the last literal of the object's pool; the word after it is
+ *    fill (see the pragma below). */
+void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q) {
+    Vec3f pt;
+    Vec3f dir;
+    u8 buf[0x68];
+    Ptcl *p;
+    s8 slow = 0;
+
+    if (D_802004E0 % 3 != 0) {
+        return;
+    }
+    if (func_80148EBC(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {
+        return;
+    }
+    if (speed < 0.5) {
+        slow = 1;
+    }
+    p = func_8013FCDC(0x90, 1, "Footprint");
+    p->unk0C = 0;
+    func_80149374(&pt, pos, vel);
+    pt.y = y;
+    dir = *(Vec3f *)q;
+    speed = MIN(MAX(speed, 1.5), 2.0);
+    func_801A6844(p, &pt, &dir, speed, 15.0f, D_8029790C, 6, 0x400);
+    p->unk38 = 0.6f;
+    p->unk2F = slow ? 0x32 : 0x5A;
+    p->unk2C = 0xC8;
+    p->unk30 = 0;
+    p->unk2D = 0xFF;
+    p->unk2E = 0xFF;
+    func_801A69F8(p);
+}
 
 /* Not a literal: the four bytes of linker fill (5A003F3F) between
  * func_801B614C's last pooled float at 0x8010BCB8 and code_801B6370's pair at
