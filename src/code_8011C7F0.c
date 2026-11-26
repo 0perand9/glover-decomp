@@ -655,7 +655,6 @@ void   func_8012AD30(s32 arg0);
 NodeM *func_801AA5BC(s32 arg0);
 void func_801A8E54(NodeM *node);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
-extern s32  D_801E747C;
 extern s32  D_80201004;   /* s32 in src/code_80145680.c */
 extern u8   D_801E7598;
 extern u8   D_801E7599;
