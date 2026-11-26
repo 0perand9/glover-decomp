@@ -493,7 +493,6 @@ extern u8 D_801EC7A5;
 extern u8 D_801EC7A6;
 extern u8 D_801EC7A7;
 extern u8 D_801EC7D8;
-extern u8 D_80106E78[];
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern Unk8028F7D8 D_8028F7D8[5];
 extern s32 D_8028F780[20];
