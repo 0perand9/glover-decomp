@@ -316,7 +316,7 @@ rodata, so the file names are the reference's layout and not the ROM's.
 | vram | object | file | state |
 |---|---|---|---|
 | 0x801CC010–0x801CC028 | `spColor` | `sp/color.c` | **6/6** — 12-byte pad below, 8-byte pad above |
-| 0x801CC030–0x801CC044 | `spClearAttribute` | `sp/clearattribute.c` | not carved — still in `main_after0b2`. 12-byte pad above |
+| 0x801CC030–0x801CC044 | `spClearAttribute` | `sp/clearattribute.c` | **5/5** — 8-byte pad below, 12-byte pad above |
 | 0x801CC050–0x801CC0CC | `spScale` | `sp/spscale.c` | not carved — still in `main_after0b2`. 4-byte pad above |
 
 ### 0x801CE2F0–0x801CF410 — carved this session

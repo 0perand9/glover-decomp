@@ -2026,7 +2026,11 @@ segments:
       # 12-byte pad below (pad_801CC004), 8-byte pad above.
       - [0xCD010, c, sp/color]
       - [0xCD028, asm, pad_801CC028]
-      - [0xCD030, asm, main_after0b2]
+      # sp/clearattribute.c: spClearAttribute, vram 0x801CC030-0x801CC044,
+      # five instructions. 8-byte pad below, 12-byte pad above.
+      - [0xCD030, c, sp/clearattribute]
+      - [0xCD044, asm, pad_801CC044]
+      - [0xCD050, asm, main_after0b2]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at

@@ -414,7 +414,8 @@ build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --hilo-pad
 # --hilo-pad has nothing to act on and is set only to keep the library's
 # objects on one configuration.
 SDK_SP_TUS := \
-  src/sp/color.c
+  src/sp/color.c \
+  src/sp/clearattribute.c
 
 $(foreach f,$(SDK_SP_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_SP_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
