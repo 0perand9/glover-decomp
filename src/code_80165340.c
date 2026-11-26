@@ -515,22 +515,40 @@ extern Unk164 D_8029F468;
 extern Scene D_802902D8;
 extern Scene D_8029F978;
 
-/* The `Aud` object of src/code_8011AB30.c (0x8028FA00; one symbol out to at
- * least +0x17C, shown there by use_related_value address arithmetic).
- * func_80160EFC forms &D_8028FA00 as `addiu $a0,$s0,-0x13C` off a register
- * holding 0x8028FB3C, so +0x13C/+0x140 are members too; +0x13C is an f32 here
- * (swc1 at 0x8016DC70).  Only the members this function touches are named. */
-typedef struct Aud {
-    /* 0x000 */ Vec3  pos;
-    /* 0x00C */ u8    pad00C[0xBC];
-    /* 0x0C8 */ Vec3 *unk0C8;
-    /* 0x0CC */ u8    pad0CC[4];
-    /* 0x0D0 */ Vec3 *unk0D0;
-    /* 0x0D4 */ u8    pad0D4[0x68];
-    /* 0x13C */ f32   unk13C;
-    /* 0x140 */ s16   unk140;
-} Aud;
-extern Aud D_8028FA00;
+/* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
+ * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
+ * symbol; the ROM shows the symbol starts lower, at 0x8028F9C8:
+ *
+ *   - func_80162FF8 holds &D_8028FAC0 in $a0 and reads 0x8028F9C8 as
+ *     "lwc1 -0xF8($a0)" (0x80163588), so 0x8028F9C8 is inside it.
+ *   - func_80162BE0 zeroes 0xE4 bytes at 0x8028F9CC with func_8013FBC0 and
+ *     hands the address to func_80142700 (0x80162C1C..0x80162C34): an
+ *     embedded actor record at +4, whose position (+0x34) is the
+ *     0x8028FA00 the other file took for the start.
+ *   - The same function has just done the same to 0x8028F8E0, a record that
+ *     ends at 0x8028F9C4, and forms the two addresses separately (lui/addiu
+ *     at 0x80162BE8 and again at 0x80162C1C) in one straight-line block.
+ *     Had they shared a symbol cse would have derived the second from the
+ *     first, as func_801758D0 does for the records inside D_8028FBD8.  So
+ *     the base is above 0x8028F9C4 and at or below 0x8028F9C8.
+ *
+ * The upper end is not established; the highest address the ROM relates to
+ * the rest is 0x8028FB90 (func_80162FF8's "lwc1 -0x6C($v1)" off it,
+ * 0x80164228).  Only
+ * the four members this function writes are named; +0x174 is an f32 here
+ * (swc1 at 0x8016DC70). */
+typedef struct Eye {
+    /* 0x000 */ f32   unk000;
+    /* 0x004 */ Scene unk004;
+    /* 0x0E8 */ u8    unk0E8[0x18];
+    /* 0x100 */ Vec3 *unk100;
+    /* 0x104 */ u8    unk104[4];
+    /* 0x108 */ Vec3 *unk108;
+    /* 0x10C */ u8    unk10C[0x68];
+    /* 0x174 */ f32   unk174;
+    /* 0x178 */ s16   unk178;
+} Eye;
+extern Eye D_8028F9C8;
 
 /* The two "Blur" objects (0x578 bytes from func_8013FCDC) open with the list
  * links of src/code_801B7B40.c's NodeQ, whose func_801BB064 unlinks them. */
@@ -773,9 +791,14 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       pointer was involved; none says what the original wrote to get one.
  *    7. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *    8. This file's types agree with the other matched files in offsets but
- *       not always in names or member types (D_8029F978 is a `World` in
- *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
+ *    8. This file's declarations and the other matched files' disagree in
+ *       places.  Names and member types: D_8029F978 is a `World` in
+ *       src/code_8011AB30.c and a `Scene` here; D_801E7530 has two layouts.
+ *       Bases: that file bases its `Aud` at 0x8028FA00 where the ROM shows
+ *       0x8028F9C8 (`Eye` here), and several files declare addresses inside
+ *       D_8028FBD8, D_80290188 and D_8029F468 as their own externs.  Each
+ *       assembles identically where it is used; they cannot all be what the
+ *       original said.  Resolved by: the other files, one at a time.
  *
  * History, measurements and the exclusion scripts behind the statements
  * above: notes/func_8016A058/HANDOFF.md, LINKING.md and reports/.  This file
@@ -1870,8 +1893,8 @@ void func_8016A058(void) {
                      * nonscalar is promoted to all, and every memory value is
                      * dropped.  A scalar global store has a constant address and
                      * leaves them cached. */
-                    D_8028FA00.unk140 = 2;
-                    D_8028FA00.unk13C = 0.0f;
+                    D_8028F9C8.unk178 = 2;
+                    D_8028F9C8.unk174 = 0.0f;
                 }
                 /* y LAST, z before x.  The .y addresses are the cse anchors (first
                  * referenced, in the 60.0 test: $a0/$v1 at 0x8016DB34).  When cse1
@@ -2038,8 +2061,8 @@ void func_8016A058(void) {
             if (D_801FAA90[D_80202218].unk01C != 0 &&
                 D_8029F978.unk0D8->unk18A == 0) {
                 D_8029F468.unk16 = 6;
-                D_8028FA00.unk0C8 = &D_802902D8.unk034;
-                D_8028FA00.unk0D0 = &D_802902D8.unk058;
+                D_8028F9C8.unk100 = &D_802902D8.unk034;
+                D_8028F9C8.unk108 = &D_802902D8.unk058;
                 D_8029F978.flags = D_8029F978.flags | 1;
             }
         } else {
