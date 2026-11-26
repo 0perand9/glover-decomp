@@ -155,6 +155,21 @@ typedef struct Plane {
     /* 0x74 */ u8   unk74;
 } Plane;
 
+/* The 0x24-byte records at Ctl+0x58.  Case 40 indexes them with a variable
+ * (0x8016FCB4: `D_802900D8 * 0x24`, then three words copied from +0x58 off
+ * the sum), which gives the base, the stride and the Vec3 at +0.  The
+ * constant offsets this function uses all land on that grid: +0x70 and +0x74
+ * are [0]+0x18 and +0x1C, +0x7C is [1]+0 (a Vec3) and +0x94 is [1]+0x18.
+ * Eight of them end exactly at the next named member, +0x178; that count is
+ * the fit, not something the ROM states. */
+typedef struct Hit {
+    /* 0x00 */ Vec3 unk00;
+    /* 0x0C */ u8   unk0C[0xC];
+    /* 0x18 */ f32  unk18;
+    /* 0x1C */ f32  unk1C;
+    /* 0x20 */ u8   unk20[4];
+} Hit;                                     /* 0x24 */
+
 typedef struct Ctl {                       /* Scene.unk0D8, and *D_8029FA50 */
     /* 0x000 */ Plane *unk000[4];          /* four words: cases 1 and 34 run
                                             * i = 0..3 over them, and
@@ -162,16 +177,8 @@ typedef struct Ctl {                       /* Scene.unk0D8, and *D_8029FA50 */
                                             * struct (`Col`) has s32 unk00[4] */
     /* 0x010 */ u8   unk010[0xD];
     /* 0x01D */ u8   unk01D;
-    /* 0x01E */ u8   unk01E[0x44];
-    /* 0x062 */ u8   unk062;
-    /* 0x063 */ u8   unk063[0xD];
-    /* 0x070 */ f32  unk070;
-    /* 0x074 */ f32  unk074;
-    /* 0x078 */ u8   unk078[4];
-    /* 0x07C */ Vec3 unk07C;
-    /* 0x088 */ u8   unk088[0xC];
-    /* 0x094 */ f32  unk094;
-    /* 0x098 */ u8   unk098[0xE0];
+    /* 0x01E */ u8   unk01E[0x3A];
+    /* 0x058 */ Hit  unk058[8];
 
     /* 0x178 */ Sub *unk178;
     /* 0x17C */ u32  unk17C;
@@ -204,6 +211,19 @@ typedef struct Actor {                     /* *D_8029020C */
  * at 0x801716F4 it holds &unk068 in $s0 and reaches the base as -0x68.
  * Offsets 0x028/0x034/0x09C/0x0D4/0x0D8 agree with the Scene already
  * recovered in src/code_8011AB30.c. */
+/* Scene.unk0C8 and what hangs off it, as far as case 40 follows it.  The
+ * names are src/code_801425D0.c's, which has the same +0xC step in its own
+ * `Skel`; func_80145298, defined there, takes what +0x34 holds. */
+typedef struct Mdl {
+    /* 0x00 */ u8    unk00[0x34];
+    /* 0x34 */ void *unk34;
+} Mdl;
+
+typedef struct Skel {
+    /* 0x00 */ u8   unk00[0xC];
+    /* 0x0C */ Mdl *unk0C;
+} Skel;
+
 typedef struct Scene {
     /* 0x000 */ u8    unk000[0x22];
     /* 0x022 */ s8    unk022;
@@ -232,7 +252,7 @@ typedef struct Scene {
     /* 0x09C */ Quat  unk09C;
     /* 0x0AC */ u8    unk0AC[0x10];
     /* 0x0BC */ Vec3  unk0BC;
-    /* 0x0C8 */ void *unk0C8;
+    /* 0x0C8 */ Skel *unk0C8;
     /* 0x0CC */ f32  *unkCC;
     /* 0x0D0 */ Cam  *unk0D0;
     /* 0x0D4 */ Mode *unk0D4;
@@ -715,15 +735,13 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
  *       pointer was involved; none says what the original wrote to get one.
- *   11. `(&D_8029F398[n])[1].x` and `(&D_8029F398[pick])->x` (case 44).
- *   12. Raw-offset and view casts: case 40's `+0xC`/`+0x34` chain off
- *       Scene.unk0C8 and its 0x24-stride array at Ctl+0x58,
- *       `*(s32 *)D_801EEBD4`, `*(s16 *)((u8 *)D_8029F46C + 0x20)`, three Scene
- *       floats copied as a Vec3 (case 36).  Resolved by: giving the structs the
- *       fields, each measured.
- *   13. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *   11. Raw-offset and view casts: `*(s32 *)D_801EEBD4`,
+ *       `*(s16 *)((u8 *)D_8029F46C + 0x20)`, three Scene floats copied as a
+ *       Vec3 (case 36).  Resolved by: giving the structs the fields, each
+ *       measured.
+ *   12. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *   14. This file's types agree with the other matched files in offsets but
+ *   13. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -950,7 +968,7 @@ void func_8016A058(void) {
     switch (D_802902D8.unk0D4->unk04) {
     case 3:    /* 0x8016A874 */
         if ((D_8029F978.unk0D4->unk09 != 0 && (D_8029F978.flags & 0x200000) != 0) &&
-            *D_8029F978.unkCC > D_8029F978.unk0D8->unk070 + 11.0) {
+            *D_8029F978.unkCC > D_8029F978.unk0D8->unk058[0].unk18 + 11.0) {
             func_801B13CC();
             func_80167604(0x14);
             break;
@@ -976,10 +994,10 @@ void func_8016A058(void) {
             func_80133998(&D_802902D8, 0x39, 0, 0, 0.0f);
         }
         D_8029F978.unk0D0->unk0C = func_801B150C();
-        D_802902D8.unk0D8->unk074 = D_8029F978.unk0D8->unk074 + 0.05;
+        D_802902D8.unk0D8->unk058[0].unk1C = D_8029F978.unk0D8->unk058[0].unk1C + 0.05;
         if (D_8029F5C4.unk04 != 0 || D_8028FBD8.unk12 < 11 || D_802901D4 != 0) { break; }
         if (D_80290000.unkE0 != NULL && D_80290000.unkE0->unk54->unk02 != 0) { break; }
-        td = D_8029F978.unk0D8->unk070 - 9.0;
+        td = D_8029F978.unk0D8->unk058[0].unk18 - 9.0;
         h = td;
         if (h > 0.0f) {
             /* MIN, not an if/else on a local: 0x8016AB34 divides into $f4 with
@@ -1001,7 +1019,7 @@ void func_8016A058(void) {
          * as here, five instructions differ; with the difference written out
          * and `9.0 - unk030` in a local, twenty-one (both measured). */
         if (D_802902D8.unk034.y - D_8029F978.unk034.y >
-            D_8029F978.unk0D8->unk070 + 5.0 + MAX(0.0, 9.0 - D_8029F978.unk030)) {
+            D_8029F978.unk0D8->unk058[0].unk18 + 5.0 + MAX(0.0, 9.0 - D_8029F978.unk030)) {
             func_80167604(0xE);
             D_802902D8.unk058.y = D_8029F978.unk058.y;
         }
@@ -1363,7 +1381,7 @@ void func_8016A058(void) {
         break;
     case 14:    /* 0x8016BF6C */
         if (D_8029F978.unk0D4->unk09 != 0 && (D_8029F978.flags & 0x200000) != 0) {
-            if (*D_8029F978.unkCC > D_8029F978.unk0D8->unk070 + 11.0) {
+            if (*D_8029F978.unkCC > D_8029F978.unk0D8->unk058[0].unk18 + 11.0) {
                 D_8029F978.unk058.x = D_8029F978.unk058.x * 0.4;
                 D_8029F978.unk058.y = D_8029F978.unk058.y * 0.4;
                 D_8029F978.unk058.z = D_8029F978.unk058.z * 0.4;
@@ -1381,7 +1399,7 @@ void func_8016A058(void) {
              (D_8028FBD8.unk08 != 0 && D_801FAA90[D_80202218].unk01B == 0 &&
               D_801EC740 != 0)) &&
             D_801FAA90[D_80202218].unk01A == 0) {
-            if (lim < D_8029F978.unk0D8->unk070 + D_801EEC40 * 7.0 / 0.05) {
+            if (lim < D_8029F978.unk0D8->unk058[0].unk18 + D_801EEC40 * 7.0 / 0.05) {
                 if (D_8029F978.unk058.y < D_801EEC40 / 0.05) {
                     if (D_801EC740 != 2) {
                         func_80178134(0xAC, &D_802902D8.unk034, 100, 0x80);
@@ -1442,21 +1460,21 @@ void func_8016A058(void) {
             func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
             D_8028FBD8.unk00 = 6;
         }
-        if (func_801B1580() != 0) { func_80175388(&D_802902D8.unk0D8->unk074, 11.0f); }
-        else                      { func_80175388(&D_802902D8.unk0D8->unk074, 13.0f); }
+        if (func_801B1580() != 0) { func_80175388(&D_802902D8.unk0D8->unk058[0].unk1C, 11.0f); }
+        else                      { func_80175388(&D_802902D8.unk0D8->unk058[0].unk1C, 13.0f); }
         break;
     case 2:    /* 0x8016C508 */
         if (D_8029F978.unk02C == NULL && D_802902D8.unk058.y < 0.0f) {
-            v_02 = D_8029F978.unk0D8->unk070;
+            v_02 = D_8029F978.unk0D8->unk058[0].unk18;
             /* `<`, not `>`: 0x8016C578 is `c.lt.s diff,limit; bc1f out`, so the
              * arm runs when the height difference is BELOW r1 + 3 * r2; with the
              * next test it lies between r1 + r2 and r1 + 3 * r2. */
             if (D_802902D8.unk034.y - D_8029F978.unk034.y <
-                    v_02 + D_802902D8.unk0D8->unk070 * 3.0f &&
-                v_02 + D_802902D8.unk0D8->unk070 < D_802902D8.unk034.y - D_8029F978.unk034.y &&
+                    v_02 + D_802902D8.unk0D8->unk058[0].unk18 * 3.0f &&
+                v_02 + D_802902D8.unk0D8->unk058[0].unk18 < D_802902D8.unk034.y - D_8029F978.unk034.y &&
                 D_802902D8.unk0D4->unk06 != 0x14) {
                 if (func_80148DB0(&D_802902D8.unk034, &D_8029F978.unk034) <
-                    D_8029F978.unk0D8->unk070 + 1.0e1f) {
+                    D_8029F978.unk0D8->unk058[0].unk18 + 1.0e1f) {
                     func_80149428(&sp28, &D_802902D8.unk034, &D_8029F978.unk034);
                     /* 0.15: pool double at 0x80107E2C = 0x3FC3333333333333,
                      * loaded at 0x8016C600 */
@@ -1542,7 +1560,7 @@ void func_8016A058(void) {
             ((D_8029F978.flags & 0x200000) == 0 || D_8029F978.unk0D4->unk09 == 0) &&
             D_8028FBD8.unk12 > 1 &&
             (D_802902D8.unk034.y - D_8029F978.unk034.y >
-                 D_8029F978.unk030 + D_802902D8.unk0D8->unk070 + 1.0f ||
+                 D_8029F978.unk030 + D_802902D8.unk0D8->unk058[0].unk18 + 1.0f ||
              D_801ED680 * 3.0f < D_8029F978.unk058.y)) {
             func_80167604(1);
             func_801B13CC();
@@ -1601,7 +1619,7 @@ void func_8016A058(void) {
     case 22:    /* 0x8016CED0 */
         if (D_8028FBD8.unk12 == 3) {
             D_801EF460 = 3.5f;
-            func_80175388(&D_802902D8.unk0D8->unk074, 6.5f);
+            func_80175388(&D_802902D8.unk0D8->unk058[0].unk1C, 6.5f);
         }
         if (D_8028FBD8.unk12 >= 4 && D_8028FBD8.unk12 <= 0x15) {
             D_802902D8.unk0D0->unk08 = 14.0f;
@@ -1610,7 +1628,7 @@ void func_8016A058(void) {
             D_802902D8.unk0D0->unk08 = 35.0f;
         }
         if (D_8028FBD8.unk12 == 0x16) {
-            func_80175388(&D_802902D8.unk0D8->unk074, 13.0f);
+            func_80175388(&D_802902D8.unk0D8->unk058[0].unk1C, 13.0f);
         }
         if (D_8028FBD8.unk12 == 4) {
             D_802902D8.unk058.y = (f32)(D_802902D8.unk058.y + 6.0);
@@ -1684,10 +1702,10 @@ void func_8016A058(void) {
              * add into a fresh $f0 and one store at 0x8016D528 goes through the
              * unk0D8 loaded for the test ($v1), while the clamp's second
              * evaluation reloads everything (0x8016D4D0). */
-            if (D_802902D8.unk0D8->unk074 != D_802902D8.unk0D8->unk070) {
-                D_802902D8.unk0D8->unk070 += MIN(MAX(-D_802902D8.unk0D0->unk4C,
-                    (D_802902D8.unk0D8->unk074 -
-                     D_802902D8.unk0D8->unk070) / 4.0f),
+            if (D_802902D8.unk0D8->unk058[0].unk1C != D_802902D8.unk0D8->unk058[0].unk18) {
+                D_802902D8.unk0D8->unk058[0].unk18 += MIN(MAX(-D_802902D8.unk0D0->unk4C,
+                    (D_802902D8.unk0D8->unk058[0].unk1C -
+                     D_802902D8.unk0D8->unk058[0].unk18) / 4.0f),
                     D_802902D8.unk0D0->unk4C);
             }
             if (D_802902D8.unk0D4->unk06 == 0x18 && D_8028FBD8.unk12 < 6) {
@@ -1695,7 +1713,7 @@ void func_8016A058(void) {
             }
         }
         if (D_8028FBD8.unk12 == 3) {
-            func_80175388(&D_802902D8.unk0D8->unk074, 13.0f);
+            func_80175388(&D_802902D8.unk0D8->unk058[0].unk1C, 13.0f);
             D_802902D8.flags = D_802902D8.flags | 1;
             if (D_802902D8.unk0D4->unk06 == 0x18) {
                 func_8016049C(&D_802902D8, 4.0f, D_802902D8.unk0D0->unk08);
@@ -1764,7 +1782,7 @@ void func_8016A058(void) {
         dy = D_8029F978.unk034.y - D_802902D8.unk034.y;
         if (dy > 0.0f ? dy < 15.0f : -dy < 15.0f) {
             if (func_80148DB0(&D_8029F978.unk034, &D_802902D8.unk034) <
-                (D_8029F978.unk0D8->unk070 + D_802902D8.unk0D8->unk070) - 18.0f) {
+                (D_8029F978.unk0D8->unk058[0].unk18 + D_802902D8.unk0D8->unk058[0].unk18) - 18.0f) {
                 func_80178134(0xAB, &D_802902D8.unk034, 0x46, 0x8A);
                 D_802902D8.unk0D4->unk04 = 0xB;
                 D_802902D8.unk0D4->unk06 = 0x1F;
@@ -1949,7 +1967,7 @@ void func_8016A058(void) {
             if (D_8029F978.unk0D8->unk18A != 0) {
                 D_8029F978.flags = D_8029F978.flags | 1;
                 D_8029F978.unk058 = D_802902D8.unk058;
-                sp28.y = D_8029F978.unk0D8->unk070 + -9.0f;
+                sp28.y = D_8029F978.unk0D8->unk058[0].unk18 + -9.0f;
                 lo = -D_801ED680;
                 func_8014915C(&sp28, &sp28,
                               func_801496C8(D_802902D8.unk078 - 3.141592654), 0);
@@ -1976,7 +1994,7 @@ void func_8016A058(void) {
             } else {
                 D_8029F978.flags = D_8029F978.flags & ~1;
                 D_8029F978.unk058 = D_802902D8.unk058;
-                sp28.y = -(D_8029F978.unk0D8->unk070 + -9.0f);
+                sp28.y = -(D_8029F978.unk0D8->unk058[0].unk18 + -9.0f);
                 func_8014915C(&sp28, &sp28,
                               func_801496C8(D_802902D8.unk078 - 3.141592654), 0);
                 func_801490AC(&sp28, &sp28, D_802902D8.unk07C);
@@ -2033,7 +2051,7 @@ void func_8016A058(void) {
         }
         if (D_802902D8.unk0D4->unk04 != 0x22) { break; }
         func_80160228(&D_802902D8, 1);
-        D_802902D8.unk0D8->unk074 = (f32)(D_8029F978.unk0D8->unk074 + 0.05);
+        D_802902D8.unk0D8->unk058[0].unk1C = (f32)(D_8029F978.unk0D8->unk058[0].unk1C + 0.05);
         func_8015F910(&D_80290200, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       D_80290000.unk94, D_80290000.unk94);
         if (D_802902D8.unk0DC->unk04 != 0) {
@@ -2166,23 +2184,29 @@ void func_8016A058(void) {
             D_8029F398[D_8028FBD8.unk12].x = D_8029020C->unk03C.x - D_802902D8.unk034.x;
             D_8029F398[D_8028FBD8.unk12].y = D_8029020C->unk03C.y - D_802902D8.unk034.y;
             D_8029F398[D_8028FBD8.unk12].z = D_8029020C->unk03C.z - D_802902D8.unk034.z;
-            /* ODDITY: element [unk12 + 1] spelled `(&a[unk12])[1]`; the plain index
-             * is not measured. */
-            (&D_8029F398[D_8028FBD8.unk12])[1].x = D_8029020C->unk03C.x - D_802902D8.unk034.x;
-            (&D_8029F398[D_8028FBD8.unk12])[1].y = D_8029020C->unk03C.y - D_802902D8.unk034.y;
-            (&D_8029F398[D_8028FBD8.unk12])[1].z = D_8029020C->unk03C.z - D_802902D8.unk034.z;
+            /* Element unk12 + 1 through its address: indexed in place,
+             * `D_8029F398[unk12 + 1].x`, this block is three instructions
+             * longer (measured). */
+            (&D_8029F398[D_8028FBD8.unk12 + 1])->x = D_8029020C->unk03C.x - D_802902D8.unk034.x;
+            (&D_8029F398[D_8028FBD8.unk12 + 1])->y = D_8029020C->unk03C.y - D_802902D8.unk034.y;
+            (&D_8029F398[D_8028FBD8.unk12 + 1])->z = D_8029020C->unk03C.z - D_802902D8.unk034.z;
             pick = D_8028FBD8.unk12;
         } else if (D_8029020C != NULL) {
             D_8029020C->unk164 = 0;
             D_8029020C->unk060.x = D_8029020C->unk060.y = D_8029020C->unk060.z = 0.0f;
             pick = (s32)((D_801EEC04 + D_801EEC04) - (f32)D_8028FBD8.unk12 + 1.0f);
             if (pick >= 0) {
-                /* ODDITY: `(&a[pick])->x`.  0x8016F1BC: `la $v1` sits between the
-                 * first shift and the rest of pick*12, and the three members are
-                 * 0/4/8 off the sum.  As an lvalue the base is put in a register
-                 * before the index is scaled; `p = &D_8029F398[pick]` scales first
-                 * and sched1's LUID tie-break then emits the `la` last.  Plain
-                 * `D_8029F398[pick].x` is not measured. */
+                /* The element through its address again.  0x8016F1BC: `la $v1`
+                 * sits between the first shift and the rest of pick*12, and the
+                 * three members are 0/4/8 off the sum.  As an lvalue the base
+                 * is put in a register before the index is scaled;
+                 * `p = &D_8029F398[pick]` scales first and sched1's LUID
+                 * tie-break then emits the `la` last.  Plain
+                 * `D_8029F398[pick].x` is three instructions longer (measured).
+                 * Three sites in this function reach an array element this way
+                 * (two here, one in case 40); a macro or inline taking the
+                 * element's address would explain it, and the ROM cannot say
+                 * which. */
                 D_8029020C->unk03C.x = (&D_8029F398[pick])->x + D_802902D8.unk034.x;
                 D_8029020C->unk03C.y = (&D_8029F398[pick])->y + D_802902D8.unk034.y;
                 D_8029020C->unk03C.z = (&D_8029F398[pick])->z + D_802902D8.unk034.z;
@@ -2380,11 +2404,7 @@ void func_8016A058(void) {
          * register (as one `cx` it conflicted with $v0..$a3 across both uses and
          * went to $t0).  Written in place at both, as case 41 writes the same
          * record; a local at either site alone is byte-identical. */
-        /* ODDITY: raw-offset casts.  The first argument is
-         * unkC8->unk0C8->(+0xC)->(+0x34), two pointer members whose structs are not
-         * declared. */
-        func_80145298(*(void **)((u8 *)*(void **)((u8 *)D_80290000.unkC8->unk0C8 +
-                                                  0xC) + 0x34),
+        func_80145298(D_80290000.unkC8->unk0C8->unk0C->unk34,
                       D_80290000.unkC8->unk0DC->unk4C,
                       D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk00,
                       D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk02,
@@ -2395,12 +2415,12 @@ void func_8016A058(void) {
                        D_80290000.unkC8->unk058.z * D_80290000.unkC8->unk058.z) - 8.0f;
         func_801489F0(&q48, &D_802902D8.unk09C);
         func_801499EC(&D_802900CC, &sp28, &q48);
-        /* ODDITY: raw-offset cast.  0x8016FCB4..0x8016FCE4: three lw/sw off
-         * (ctl + D_802900D8*0x24 + 0x58), i.e. a Vec3 copied out of a 0x24-stride
-         * record array based at Ctl+0x58 -- not a zero-fill.  Spelled as a cast
-         * because Ctl has no such array member yet. */
-        D_802902D8.unk034 = *(Vec3 *)((u8 *)D_80290000.unkC8->unk0D8 +
-                                      D_802900D8 * 0x24 + 0x58);
+        /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the Ctl
+         * pointer added to it, and three words copied from +0x58 off the sum.
+         * That is the element reached through its address, as case 44 reaches
+         * D_8029F398's; `unk058[D_802900D8].unk00` adds the other way round and
+         * ten instructions differ (measured). */
+        D_802902D8.unk034 = (&D_80290000.unkC8->unk0D8->unk058[D_802900D8])->unk00;
         func_801499A0(&sp28, &D_802900CC, &D_80290000.unkC8->unk09C);
         D_802902D8.unk034.x = D_802902D8.unk034.x + sp28.x;
         D_802902D8.unk034.y = D_802902D8.unk034.y + sp28.y;
@@ -2426,12 +2446,12 @@ void func_8016A058(void) {
             D_802902D8.flags &= ~8;
             if (131.0f <= D_80290000.unkC8->unk0DC->unk4C &&
                 D_80290000.unkC8->unk0DC->unk4C <= 172.0f) {
-                sp28.x = D_80290000.unkC8->unk0D8->unk07C.x - D_80290000.unkC8->unk034.x;
-                sp28.y = D_80290000.unkC8->unk0D8->unk07C.y - D_80290000.unkC8->unk034.y;
-                sp28.z = D_80290000.unkC8->unk0D8->unk07C.z - D_80290000.unkC8->unk034.z;
+                sp28.x = D_80290000.unkC8->unk0D8->unk058[1].unk00.x - D_80290000.unkC8->unk034.x;
+                sp28.y = D_80290000.unkC8->unk0D8->unk058[1].unk00.y - D_80290000.unkC8->unk034.y;
+                sp28.z = D_80290000.unkC8->unk0D8->unk058[1].unk00.z - D_80290000.unkC8->unk034.z;
                 func_80149568(&sp28);
                 func_80148CC8(&sp38, &D_80290000.unkC8->unk034, &sp28, 13.0f);
-                func_80148CC8(&sp28, &D_80290000.unkC8->unk0D8->unk07C, &sp28, 13.0f);
+                func_80148CC8(&sp28, &D_80290000.unkC8->unk0D8->unk058[1].unk00, &sp28, 13.0f);
                 if (D_80290000.unkC8->unk0DC->unk4C <
                     D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
@@ -2451,9 +2471,9 @@ void func_8016A058(void) {
                 if (D_802996E8[i].unk000.unk022 == 1 &&
                     &D_802996E8[i].unk000 != D_80290000.unkC8) {
                     if (func_80148E48(&D_802996E8[i].unk000.unk034,
-                                      &D_80290000.unkC8->unk0D8->unk07C) <=
+                                      &D_80290000.unkC8->unk0D8->unk058[1].unk00) <=
                         D_802996E8[i].unk000.unk030 +
-                            D_80290000.unkC8->unk0D8->unk094 + 5.0f) {
+                            D_80290000.unkC8->unk0D8->unk058[1].unk18 + 5.0f) {
                         func_80195D50(&D_802996E8[i]);
                     }
                 }
@@ -2804,8 +2824,8 @@ void func_8016A058(void) {
             }
         }
         if (D_802902D8.unk0DC->unk02 == 0x41 && D_801E7460 == 0) {
-            func_80175388(&D_802902D8.unk0D8->unk074,
-                          (f32)(D_8029F978.unk0D8->unk074 + 0.05));
+            func_80175388(&D_802902D8.unk0D8->unk058[0].unk1C,
+                          (f32)(D_8029F978.unk0D8->unk058[0].unk1C + 0.05));
         }
         if (D_802902D8.unk0DC->unk04 == 0x42 ||
             (D_802902D8.unk0DC->unk04 == 0x11 && D_802902D8.unk0DC->unk02 != 0xE)) {
@@ -2907,7 +2927,7 @@ void func_8016A058(void) {
     if (D_8029F978.unk0D8->unk188 == 1 && D_8029F484 == 0 &&
         D_8029F978.unk0D8->unk000[0] != NULL && D_8029F978.unk0D8->unk000[0]->unk74 != 5) {
         sp28 = D_8029F978.unk034;
-        sp28.y = sp28.y - D_8029F978.unk0D8->unk070 * 0.8;
+        sp28.y = sp28.y - D_8029F978.unk0D8->unk058[0].unk18 * 0.8;
         if (D_8029F978.unk068 < (-1.0e1f)) {
             func_801B66D4(0, &sp28, &D_801ED3C4, 0, 0);
         }
