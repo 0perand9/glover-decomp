@@ -25,7 +25,7 @@ the parameter's type open, instead of being listed:
 ## Globals: member against free-standing
 
 None so far among the three actor records (0x802902D8, 0x8029F978,
-0x8028F8E0): 27 symbols that were globals of their own inside them are
+0x8028F8E0): 23 symbols that were globals of their own inside them are
 members now in every file that is free to edit, each file tried on its own
 and accepted only with an identical object.
 

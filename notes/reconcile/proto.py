@@ -300,9 +300,9 @@ def apply(name, proto=None, keep=(), why=""):
                     if "*/" in lines[a - 1]:
                         del lines[k:a]
                 elif not (trailing and not CROSSREF.search(trailing)):
-                    text = take_orphan(lines, a)
-                    if text:
-                        orphans.append((f, text))
+                    moved = take_orphan(lines, a)
+                    if moved:
+                        orphans.append((f, moved))
                 same = normalise(strip_names(text)) == normalise(strip_names(canon))
                 desc.append("  %s %s: %s" % ("same  " if same else "was   ", f, text))
         open(path, "w").write("\n".join(lines))
