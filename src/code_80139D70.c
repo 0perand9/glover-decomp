@@ -219,7 +219,6 @@ extern s32 D_8029F574;
 extern s32 D_8029F9A0;
 extern u8  D_802902D8[];
 extern u8  D_8029F978[];
-extern s32 D_801EC740;
 extern f32 D_8028FB88;
 extern u8  D_8028F8E0[];
 extern s32 D_80290134;
