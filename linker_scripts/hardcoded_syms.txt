@@ -219,10 +219,3 @@ D_801061A4 = 0x801061A4;
  * as "D_8010BAAC"/"D_8010BAAC + 0x4" (the ROM's "D_8010BAA8 + 0x4"/"D_8010BAB0"
  * -- identical resolved addresses). */
 D_8010BAAC = 0x8010BAAC;
-
-/* "Backdrop" -- pooled by func_8010E86C (now C, so the string is an anonymous
- * literal in its .rdata chunk at the head of that function's strings) but
- * also referenced by the still-asm func_8010FC84 (0x8010FE24). The C emits
- * the bytes at this address; the asm needs the name to resolve to them. Same
- * situation as D_80108CAC above; delete this when func_8010FC84 is C. */
-D_80100130 = 0x80100130;

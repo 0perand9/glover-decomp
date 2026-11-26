@@ -202,6 +202,27 @@ typedef struct Unk801F1B24 {
     /* 0x04 */ u8    pad04[0xC];
 } Unk801F1B24; /* 0x10 */
 
+/* The controller table as src/code_8011C7F0.c declares it. */
+typedef struct Pad190 {
+    /* 0x000 */ s16 stick;
+    /* 0x002 */ u8  pad02[0x32];
+    /* 0x034 */ u8  unk34;
+    /* 0x035 */ u8  unk35;
+    /* 0x036 */ u8  unk36;
+    /* 0x037 */ u8  unk37;
+    /* 0x038 */ u8  pad38[0x158];
+} Pad190; /* 0x190 */
+
+/* src/code_80188F90.c's 0x58-byte light node; only the link is written
+ * here. Its Ambient is passed by address and never looked into. */
+typedef struct Node {
+    /* 0x00 */ struct Node *next;
+    /* 0x04 */ u8 pad04[0x54];
+} Node; /* 0x58 */
+
+typedef struct Ambient Ambient;
+typedef struct Vec3f { f32 x; f32 y; f32 z; } Vec3f;
+
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
  * 0x14 stride its (n*5)*4; func_801100B8 reaches cur, count and the items
@@ -348,6 +369,16 @@ extern Unk801F1B24 D_801F1B24[];
 extern u8     D_8028F8E0[];
 extern u8     D_8028F9CC[];
 extern u8     D_802B0D10;
+extern Pad190 D_801FAA92[];
+extern u8     D_80202218;
+extern Node   D_801F6040;
+extern Ambient D_802991A0;
+extern Vec3f  D_801ED3C4;
+extern void  *D_8028FAC8;
+extern s32    D_801E58B8;
+extern s32    D_801E5898;
+/* The stick's repeat delay. */
+extern s16    D_801E6590;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
@@ -406,6 +437,15 @@ void func_8013FC38(void *base, s32 size);
 void func_80150EA4(s32 arg0);
 void func_80162BE0(void);
 void func_8010F94C(void);
+void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(Node *n);
+void func_801891E4(Ambient *t, u8 r, u8 g, u8 b);
+void func_801B6370(void);
+void func_80177A14(u8 arg0);
+void func_80145680(u8 arg0);
+void func_80155AE4(char *name);
+void func_80125040(void);
+void func_8010F9C0(s32 *arg0);
 void func_8010E558(void);
 s32  func_8010FC10(s32 *arg0);
 void func_8010EBE8(void);
@@ -912,6 +952,105 @@ s32 func_8010FC10(s32 *arg0) {
     return v;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010FC84.s")
+/* The front-end menu, once a tick. Tick 0 sets the scene up -- light, ambient,
+ * fog and, for every state but 0, the "backgr.bmp" backdrop -- and the rest
+ * turns the pad into an input code for the state machine: 0/1 stick down/up
+ * (with a six-tick repeat delay), 4 select, 5 back, 6 nothing.
+ *
+ * Forced by the ROM, each with the alternative measured:
+ *  - `input` is assigned 6 twice, by its initialiser and again after the
+ *    setup block: both `sw` are in the ROM, and dropping the initialiser
+ *    loses the first (267 words).
+ *  - the fog colour is three statements in the backdrop arm (stores r, g, b)
+ *    and one chain in the other (stores b, g, r). Spelled alike the two arms
+ *    cross-jump into one copy (262 words).
+ *  - `enable = 1` is written once, after the join. Written at the end of both
+ *    arms it shares an address register with the `enable = 0` above, which
+ *    costs $s1 and a larger frame. */
+void func_8010FC84(void) {
+    s32 input = 6;
+
+    if (D_801E747C == 0) {
+        func_80155A44("domenu");
+        D_801E58B0 = 0;
+        D_801EFC92 = 2;
+        func_8011FD80();
+        D_8028FAC8 = &D_801ED3C4;
+        D_801ED400.enable = 0;
+        D_801ED400.r = 0;
+        D_801ED400.g = 0;
+        D_801ED400.b = 0;
+        func_8012C2B0(D_80092030, 0, 0x25800);
+        func_8012C2B0(D_800B7830, 0, 0x25800);
+        func_8014D548();
+        func_801890EC(&D_801F6040, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
+        D_801F6040.next = NULL;
+        func_80188FD8(&D_801F6040);
+        func_801891E4(&D_802991A0, 100, 80, 80);
+        func_8012A738(0, 0, 0);
+        D_801E753C.cur = 0xFF;
+        D_801E753C.target = 300;
+        if (D_801E58B4 != 0) {
+            if (D_801E58B8 == 0) {
+                func_8014F510(0);
+                func_80150EA4(70);
+            }
+            D_801E58B8 = 0;
+            func_801B6370();
+            func_80177A14(60);
+            func_8011C810();
+            D_801F6098 = func_8013FCDC(0x70, 1, "Backdrop");
+            D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
+            func_8014AA20(D_801F6098);
+            func_8014FCF8(&D_801F6098->unk48, func_80139CA0("backgr.bmp"), 1);
+            D_801F6098->unk58 = 0x400;
+            D_801F6098->unk5A = 0x400;
+            D_801ED400.r = 0;
+            D_801ED400.g = 0;
+            D_801ED400.b = 0;
+        } else {
+            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        }
+        D_801ED400.enable = 1;
+        D_801ED400.min = 990;
+        D_801ED400.max = 1000;
+        D_801EC7DA = 2500;
+        D_801E753C.cur = 0;
+        D_801E753C.target = 0;
+        func_80145680(1);
+        func_80155AE4("domenu");
+    }
+    input = 6;
+    D_801E747C++;
+    if (D_801E5898 != 0) {
+        if (D_801FAA92[D_80202218].unk34 != 0 || D_801FAA92[D_80202218].unk37 != 0) {
+            input = 4;
+        }
+    }
+    if (D_801E5898 != 0) {
+        if (D_801FAA92[D_80202218].unk35 != 0) {
+            if (D_801E58B4 != 1) {
+                input = 5;
+            }
+        }
+    }
+    if (D_801E6590 == 0) {
+        if (D_801FAA92[D_80202218].stick != 0) {
+            if (abs(D_801FAA92[D_80202218].stick) > 40) {
+                D_801E6590 = 6;
+            }
+            if (D_801FAA92[D_80202218].stick > 40) {
+                input = 1;
+            } else if (D_801FAA92[D_80202218].stick < -40) {
+                input = 0;
+            }
+        }
+    } else {
+        D_801E6590--;
+    }
+    func_80125040();
+    func_8010F9C0(&input);
+    func_8010E6AC();
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_801100B8.s")
