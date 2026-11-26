@@ -354,7 +354,7 @@ extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern f32  D_8010AA30, D_8010AA34, D_8010AA38, D_8010AA3C, D_8010AA40;
 extern f32  D_8010AA44, D_8010AA48, D_8010AA4C, D_8010AA50, D_8010AA54;
 extern void func_801936CC(Unk300 *o, Vec3 *v, s32 arg2, s32 arg3);
-extern void func_80178704(void *arg0);
+extern __inline void func_80178704(void *arg0);
 extern void func_80149318(Vec3 *dst, Vec3 *src);
 extern void func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3 *p, f32 a);

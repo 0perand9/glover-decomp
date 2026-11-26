@@ -742,7 +742,7 @@ extern Buzzer *D_801EFD04;
 extern s16     D_801EAB24;
 extern u8      D_801EAA55[];
 extern Vec3f   D_8028F914;
-extern void    func_80178704(void *arg0);
+extern __inline void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
 extern void    func_801490AC(f32 *arg0, f32 *arg1, f32 arg2);
 /*

@@ -678,7 +678,7 @@ void func_80177910(void);
 void func_8017797C(void);
 s32 func_80178134(s16 arg0, Vec3 *b, s16 arg2, s16 arg3);
 __inline void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3 *d, s16 arg4);
-void func_80178704(SfxSlot *a);
+__inline void func_80178704(SfxSlot *a);
 void func_8018DF4C(void);
 void func_80195D50(Rec *a);
 s32 func_801A2944(f32 a, Scene *b);
