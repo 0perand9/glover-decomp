@@ -2013,7 +2013,20 @@ segments:
       # 0x801CC004, above which the sprite library's small objects begin.
       - [0xCCF70, c, libaudio/synallocfx]
       - [0xCD004, asm, pad_801CC004]
-      - [0xCD010, asm, main_after0b2]
+      # ---- the sprite library's three one-function objects below sprite.c --
+      # spColor, spClearAttribute and spScale, each its own object because a
+      # run of nops pads each one out to the next 16-byte boundary and
+      # functions here are otherwise only 4-aligned. The reference keeps them
+      # as sp/color.c, sp/clearattribute.c and sp/spscale.c; none emits
+      # rodata, so the file names are the reference's and not the ROM's. Each
+      # pad is its own asm subsegment because SUBALIGN(1) emits no padding of
+      # its own. Together these replace the asm subsegment main_after0b2.
+      #
+      # sp/color.c: spColor, vram 0x801CC010-0x801CC028, six instructions.
+      # 12-byte pad below (pad_801CC004), 8-byte pad above.
+      - [0xCD010, c, sp/color]
+      - [0xCD028, asm, pad_801CC028]
+      - [0xCD030, asm, main_after0b2]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at

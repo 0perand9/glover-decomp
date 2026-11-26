@@ -307,8 +307,17 @@ to the voice's channel knob as an `AL_FILTER_ADD_UPDATE`. The shared call is
 
 ### 0x801CC010–0x801CE2E4 — `sp/` (the sprite library)
 
-`spColor` 0x801CC010, `spClearAttribute` 0x801CC030, `spScale` 0x801CC050 (each
-its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
+Three one-function objects, each padded out to its own 16-byte boundary, then
+the carved `sprite.c` at 0x801CC0D0–0x801CE2E4. None of the three emits
+rodata, so the file names are the reference's layout and not the ROM's.
+`spSetAttribute` is NOT a fourth: it is the first function of this ROM's
+`sprite.c` (0x801CC0D0), where the reference gives it a file of its own.
+
+| vram | object | file | state |
+|---|---|---|---|
+| 0x801CC010–0x801CC028 | `spColor` | `sp/color.c` | **6/6** — 12-byte pad below, 8-byte pad above |
+| 0x801CC030–0x801CC044 | `spClearAttribute` | `sp/clearattribute.c` | not carved — still in `main_after0b2`. 12-byte pad above |
+| 0x801CC050–0x801CC0CC | `spScale` | `sp/spscale.c` | not carved — still in `main_after0b2`. 4-byte pad above |
 
 ### 0x801CE2F0–0x801CF410 — carved this session
 
