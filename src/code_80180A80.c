@@ -203,7 +203,6 @@ extern void func_8012643C(void);
 extern void func_801BC43C(void);
 extern void func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
 extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
-extern void func_80155A44(char *s);
 extern void func_80155AE4(char *s);
 extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);

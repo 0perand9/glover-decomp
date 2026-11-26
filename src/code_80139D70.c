@@ -331,7 +331,6 @@ extern void func_80139C40(void);
 extern void func_8011FD80(void);
 extern void func_80162BE0(void);
 extern void func_801326F0(void);
-extern void func_80155A44(void *arg0);
 extern s32   D_80000300;
 extern u8    D_801FFE60[];
 extern u8    D_801ED400;

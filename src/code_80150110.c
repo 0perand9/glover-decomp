@@ -464,7 +464,6 @@ Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
 void func_801528E0(Obj_801528E0 *arg0);
 void func_80153588(Obj_80153588 *arg0);
 void func_80154300(Unk80154300 *arg0);
-void func_80155A44(s32 arg0);
 void func_80155AE4(s32 arg0);
 
 s32 func_80150110(s32 arg0, s32 arg1) {
