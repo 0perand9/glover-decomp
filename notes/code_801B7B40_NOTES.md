@@ -1,29 +1,33 @@
 # code_801B7B40 -- state and findings
 
-33 of 35 functions are C and byte-exact through a linked `make verify`
-(clean split, 26.04% coverage on this branch). Two are held back, each with
-its full body in `notes/nearmiss/`.
+34 of 35 functions are C and byte-exact through a linked `make verify` from a
+clean split. One is held back with its full body in `notes/nearmiss/`.
 
 | function | words | state |
 |---|---|---|
-| func_801B9974 | 180 | 179 built, 176/180 LCS. 180/180 and linked byte-exact with `notes/fixup_asm-fpcmp-hoisted-mul.patch`. Blocked on `tools/fixup_asm.py`. |
-| func_801BA84C | 456 | 456/456 and linked byte-exact only with a dead store to the batch index; 430/456 without. Needs a ruling. |
+| func_801BA84C | 456 | 456/456 and linked byte-exact only with a dead store to the batch index; 430/456 without. With the project owner for a ruling; do not land without one. |
 
-## The fixup_asm gap (affects other objects too)
+func_801B9974 (180/180) landed once `tools/fixup_asm.py` gained pass 0a. Its
+near-miss file and the proposed patch are gone; the rule's evidence now lives
+in the tool's own comment and in `tools/MATCHING_GUIDE.md`, "The hoisted
+multiply".
+
+## The fixup_asm gap -- closed for three sites, open for eleven
 
 When cc1 puts an FP multiply in the delay slot of a `bc1t`/`bc1f` that
 directly follows its compare, the period assembler padded the compare and
-THEN hoisted the multiply: `c.cond / nop / mul / bc1x / nop`. fixup_asm hoists
-first and then finds the multiply in the gap, so it pads nothing and the object
-is one word short. 14 of 14 sites in the game's `.text` have the nop; all 14
-are in functions still in assembly (addresses in the patch header:
-func_80112F80 x4, func_801170DC x4, func_8016536C, func_801A77D8 x2,
-func_801B10B8, func_801B1B4C, func_801B9974). Two of them are LIKELY branches
-with the multiply hoisted out of an annulled slot, which the hoist pass
-currently refuses to do; the patch does not address that.
+THEN hoisted the multiply: `c.cond / nop / mul / bc1x / nop`. 14 of 14 sites
+in the game's `.text` have the nop.
 
-The patch is safe (identical output on all 168 `.raw.s` of the build) and
-correct on the one site it could be tried on.
+**Correction.** The first version of this note, and the patch header, said two
+of the fourteen were likely branches. It is ELEVEN; the figure came from
+reading two dumps instead of classifying all fourteen. Pass 0a therefore
+reaches three sites (func_8016536C, func_801B10B8, func_801B9974) and not
+twelve. The eleven likely sites (func_80112F80 x4, func_801170DC x4,
+func_801A77D8 x2, func_801B1B4C) need the hoist pass to take a multiply out of
+an annulled slot, and nine of them a second, pre-hoist mul->mul pad as well;
+the guide entry has the ROM at those sites and what a rule would need. None of
+that is implemented.
 
 ## Rodata
 

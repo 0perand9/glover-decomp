@@ -127,7 +127,7 @@ types. Always cross-check field offsets and types against the disassembly.
 
 ## Assembler-expansion rules (tools/fixup_asm.py)
 
-Five rewrites bridge GNU as to the period SN assembler. Each was verified by
+The rewrites below bridge GNU as to the period SN assembler. Each was verified by
 counting the pattern across the ROM's .text before being adopted, and the full
 build is re-verified after any change:
 
@@ -139,14 +139,117 @@ build is re-verified after any change:
 | `div`/`divu` -> explicit check expansion | 81 div-then-branch, 0 branch-then-div |
 | bare-symbol load/store -> explicit `lui`+op | 14 mflo->mult pairs, all 2 apart |
 | `li.s`/`li.d` into `$fN` -> pooled in `.rdata` | func_80181DC8's 17-entry pool matches the emitted macros one for one |
+| FP multiply in a delay slot -> hoisted in front of the branch (pass 0) | 0 of 2889 game multiplies sit in a slot |
+| ...and the compare's hazard nop is decided BEFORE that hoist (pass 0a) | 14 with the nop, 0 without; see below |
 
 If a function is stuck and the difference is a *register choice* or an *extra
 nop* rather than different instructions, suspect this layer rather than the C.
 Say so in your report and describe the rule; do not edit tools/ yourself.
 
-Note the last rule has a trap worth remembering: a **load** may use its
+Note the `li.s` rule has a trap worth remembering: a **load** may use its
 destination register as the address scratch, but a **store** may not, because
 that register holds the value being stored. Stores must use `$at`.
+
+### The hoisted multiply: the assembler padded first and hoisted second
+
+The period assembler never left an FP multiply in a delay slot; it moved it in
+front of the branch and left a nop behind. That is pass 0. **Pass 0a** is the
+order it did things in: when the branch is a `bc1t`/`bc1f` sitting directly
+behind its compare, the compare got its hazard nop while the branch was still
+adjacent, and the multiply was moved in afterwards.
+
+    cc1                          ROM (func_801B9974, 0x801B9A7C)
+    c.lt.s  $f4,$f6              c.lt.s  $f4,$f6
+    bc1t    $L102                nop
+     mul.s  $f2,$f2,$f0          mul.s   $f2,$f2,$f0
+                                 bc1t
+                                 nop
+
+Every FP compare in the game's `.text` (0x8010C920..0x801BB6A0) whose next FP
+branch has a multiply immediately in front of it:
+
+| shape | sites |
+|---|---|
+| `c.cond / nop / mul / bc1x / nop` | 14 (13 `mul.s`, 1 `mul.d`) |
+| `c.cond / mul / bc1x / nop` | 0 |
+| `c.cond / mul / bc1x / <filled slot>` | 1, at 0x8015AEDC |
+
+The one site without a nop has a filled slot, so its multiply was never in a
+slot: cc1 scheduled it between the compare and the branch, where it counts
+towards the distance as pass 1 has always assumed. **If you are one word short
+around an FP compare and the missing word is a nop in front of a multiply,
+this is the layer, not the C.**
+
+**The rule as implemented reaches 3 of the 14** -- the non-likely ones, at
+0x80165AE8 (`func_8016536C`), 0x801B10FC (`func_801B10B8`) and 0x801B9A7C
+(`func_801B9974`, landed with it). The other eleven are **likely** branches,
+and pass 0 does not hoist out of a likely branch's slot at all, on the
+reasoning that an annulled slot's instruction must not run on the fall-through
+path. The ROM says the assembler hoisted those too. This is **not
+implemented**, because nothing in the tree could exercise it; whoever reaches
+one of these functions starts here.
+
+*Nine sites* -- `func_80112F80` (0x801137D4, 0x801139B4, 0x80113B98,
+0x80113D7C), `func_801170DC` (0x80117A44, 0x80117C04, 0x80117DC8, 0x801180B8)
+and `func_801B1B4C` (0x801B1C0C) -- have two multiplies sharing one factor
+and one destination, one per arm, the shape of `k * (c ? a : b)`. All nine
+are `bc1fl` and all nine read the same way:
+
+    801B1C0C  c.lt.d  $f4,$f0
+    801B1C10  nop                    the compare's pad (pass 0a)
+    801B1C14  mul.d   $f0,$f2,$f0    arm A, out of the annulled slot
+    801B1C18  bc1fl   0x801B1C28
+    801B1C1C  nop                    the emptied slot
+    801B1C20  nop                    a mul->mul pad
+    801B1C24  mul.d   $f0,$f2,$f4    arm B, the fall-through
+    801B1C28  ...
+
+    801137D4  c.lt.s  $f0,$f14
+    801137D8  nop
+    801137DC  mul.s   $f0,$f0,$f2
+    801137E0  bc1fl   0x801137A4     (backwards; the target is itself a
+    801137E4  nop                     mul->mul pad ahead of a third multiply)
+    801137E8  nop
+    801137EC  mul.s   $f0,$f2,$f14
+    801137F0  j       0x801137A4
+
+What cc1 must have emitted is `c.cond / bc1xl / mul A (annulled slot) / mul B`.
+Read against that, the ROM is three decisions taken on the stream as cc1 wrote
+it, and only then the hoist: the compare was padded because the branch followed
+it; **A and B were padded apart because A, in the slot, was directly followed
+by B** (pass 1b's rule, hence the *second* nop after the branch); then A was
+moved in front of the branch. So a rule for these needs (1) pass 0 to hoist
+out of `bc1tl`/`bc1fl`, (2) pass 0a's nop, and (3) pass 1b's mul->mul pad
+computed on the pre-hoist order and emitted after the emptied slot. In all
+nine, A's destination is rewritten by B without being read, so running A on
+the fall-through path changed nothing; whether the assembler checked that or
+hoisted unconditionally these sites cannot say. (The pass-0 table's 0 of 2889
+says it left no multiply in any slot, likely or not.)
+
+*Two sites*, both in `func_801A77D8` (0x801A7850, 0x801A7884), are `sqrtf()`'s
+NaN check with a multiply as the first instruction after it:
+
+    801A784C  sqrt.s  $f0,$f20
+    801A7850  c.eq.s  $f0,$f0
+    801A7854  nop
+    801A7858  mul.s   $f0,$f22,$f0   copied from the branch target
+    801A785C  bc1tl   0x801A7870
+    801A7860  nop
+    801A7864  jal     sqrtf
+    801A7868  mov.s   $f12,$f20
+    801A786C  mul.s   $f0,$f22,$f0   the original
+    801A7870  ...
+
+One nop after the branch, because the slot multiply was followed by a `jal`
+and not by another multiply. These need (1) and (2) only. Here too the hoisted
+multiply's result is dead on the fall-through path (the call's return value
+replaces it).
+
+One more count, unexamined, that looks like the same pre-hoist mul->mul pad on
+unconditional jumps: `mul / j / nop / nop / mul` occurs 10 times in the game's
+`.text` (`func_80112F80` x4, `func_80157708`, `func_80160EFC` x2,
+`func_801AEE04` x3), all in functions still in assembly. Whether the tool
+already reproduces those has not been tested.
 
 ## The SDK assembler's hazard family (`--sdk`, five rules, one cause)
 
