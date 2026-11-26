@@ -109,7 +109,7 @@ void func_80145E30(void);
 void func_80145EAC(void);
 
 /* src/code_80147000.c */
-s32 func_80147000(u32 n);
+s32 func_80147000(s32 n);
 f32 func_80147114(f32 x);
 void func_801473BC(void);
 f32 func_8014944C(f32 a, f32 b);

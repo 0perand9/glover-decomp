@@ -192,7 +192,7 @@ extern void func_8014AB20(ObjB *node);
  *
  * D_80284DB4 / D_80284DB6 -- two u16 .bss cells written by func_801473BC
  *   (`sh`) and read by func_801473F8 (`lhu`, then cvt.s.w), so u16. */
-extern s32 D_801ED3F0;
+extern u32 D_801ED3F0;
 extern u16 D_801DDE20;
 extern u16 D_801DDE22;
 extern u16 D_80284DB4;
@@ -345,19 +345,23 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *   to force the frame back only reaches 21/31. The mask test is what makes
  *   cc1 produce the ROM's xor-into-$v0, hoist the 0x80000000 constant into
  *   the slot and keep the frame: 31/31 with no padding local at all.
- * - `% n` with u32 n: the ROM divides with divu. The state stays s32 (the
- *   repo's existing extern; func_8014707C stores it with sw either way) --
- *   s32 % u32 promotes to unsigned, and the `== 0x80000000` compare is
- *   against an unsigned constant. Measured: an unsigned extern with the
- *   same mask test also gives 31/31, so the extern's type is not pinned by
- *   this function and the established s32 is kept.
+ * - `% n` IS UNSIGNED BECAUSE THE STATE IS, NOT BECAUSE n IS. The ROM divides
+ *   with divu, which needs one unsigned operand. This function alone cannot
+ *   say which: `s32 state % u32 n` and `u32 state % s32 n` are both 31/31
+ *   (the mask test and the `== 0x80000000` compare are against an unsigned
+ *   constant either way, and func_8014707C stores the state with sw). The
+ *   callers decide it. func_801B9C44 in code_801B7B40.c passes an f32
+ *   through a bare `trunc.w.s`, which is the conversion to a SIGNED int; with
+ *   `u32 n` in scope cc1 emits the unsigned conversion there (compare against
+ *   2147483648.0 and a second trunc) and five of that object's functions stop
+ *   matching, its .text 0x30 bytes long. So n is s32 and the state is u32.
+ *   Every other caller is byte-identical under both (make objcheck); the
+ *   three files that declared the parameter s16 only ever pass it values
+ *   that are 16 bits wide already.
  * - The state is read through the global after the if/else (the reload at
  *   80147054) because each arm stored to it; no local is involved.
- * - Callers declare it `s32 func_80147000(s16)` / `(s32)` -- the argument
- *   is only ever tested and used as a divisor, so u32 here is the type the
- *   divu says.
  * Scored 31/31 FULL MATCH. */
-s32 func_80147000(u32 n) {
+s32 func_80147000(s32 n) {
     if (n == 0) {
         return 0;
     }

@@ -43,7 +43,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HEADER = "include/functions.h"
-FROZEN = {"src/code_801B7B40.c"}
+FROZEN = set()
 PYTHON = os.environ.get("PYTHON", "python3")
 LOG = os.path.join(ROOT, "notes", "reconcile", "proto_failures.log")
 

@@ -41,6 +41,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 
 typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
@@ -529,7 +532,6 @@ typedef struct Slot {
 
 extern u8 D_801F2180;
 
-void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
 Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
@@ -538,11 +540,9 @@ void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void func_80145680(u8 arg0);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
-void func_8012A738(u8 r, u8 g, u8 b);
 void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
 void func_801785E0(SfxSlot *slot, s32 arg1, s32 arg2, Vec3 *pos, s32 arg4);
@@ -553,21 +553,17 @@ void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
 void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
-f32 func_801496C8(f32 a);
 void func_80160728(Actor *a, f32 arg1);
 void func_80167604(s32 arg0);
 void func_80174058(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
 void func_80195D50(Unk300 *o);
 void func_801B0DDC(void);
-void func_801B13CC(void);
 f32 func_80148E48(Vec3 *a, Vec3 *b);
 void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
 void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);
 void func_801B80A4(Tip *p);
-f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_8014915C(Vec3 *dst, Vec3 *src, f32 angle, s8 axis);
-s32 func_80147000(s32 n);
 Pcl *func_801B66D4(s32 arg0, Vec3 *arg1, Vec3 *arg2, s32 arg3, s32 arg4);
 void func_80148CC8(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s);
 
