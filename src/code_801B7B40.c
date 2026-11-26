@@ -364,7 +364,9 @@ typedef struct Seg {
 
 /* The motion-blur trail: src/code_80182090.c allocates one with the tag "Blur"
  * and calls it that. A ring of fifteen cross-sections and two buffers of the
- * thirty vertices they are drawn from.
+ * thirty vertices they are drawn from. The two buffers are one [2][30] array:
+ * func_801BA84C picks one with unk570 * 0x1E0, and func_801BA5BC fills both
+ * the same way spelled either way.
  *
  * NOT RECONCILED with that file: its Blur is the 0x580 bytes it allocates, with
  * an f32 at 0x578, while the list head here is 0x578 bytes of node followed by
@@ -374,8 +376,7 @@ typedef struct NodeQ {
     /* 0x000 */ struct NodeQ *prev;
     /* 0x004 */ struct NodeQ *next;
     /* 0x008 */ Seg unk008[15];
-    /* 0x1B0 */ Vtx unk1B0[30];
-    /* 0x390 */ Vtx unk390[30];
+    /* 0x1B0 */ Vtx unk1B0[2][30];
     /* 0x570 */ u8 unk570;
     /* 0x571 */ u8 unk571;
     /* 0x572 */ u8 unk572;
@@ -1246,8 +1247,8 @@ __inline void func_801BA5BC(NodeQ *n) {
         n->unk008[i].unk19 = 0;
     }
     for (i = 0; i < 30; i++) {
-        n->unk1B0[i] = D_801F2120;
-        n->unk390[i] = D_801F2120;
+        n->unk1B0[0][i] = D_801F2120;
+        n->unk1B0[1][i] = D_801F2120;
     }
 }
 
