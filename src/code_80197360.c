@@ -118,11 +118,6 @@ typedef struct Unk300 {
 } Unk300;
 
 extern NmeCfg D_802994CC[];
-/* "Error: too many instructions\n" -- a literal shared by all three of the
- * NMEADD* wrappers, so it is this object's single standalone D_8010A4E8 pool
- * entry (its own #pragma below) and must be referenced as an extern, never
- * respelled as a C literal (that would pool one private copy per function). */
-extern u8     D_8010A4E8[];
 extern s32    sprintf(void *buf, void *fmt, ...);
 /* Parses one AI instruction out of the byte stream into *dest; the wrappers
  * pass their own stream argument straight through (a0 is never touched in the
@@ -155,20 +150,22 @@ extern s32    func_80198310(Unk300 *o, void *instr);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80197360.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A4E8.s")
-
 /* NMEADDNORMAL -- append one parsed instruction to the slot's "normal" table.
  * &slot->normal[n] is formed as s0 + (n*4 + 0x4C): the ROM scales the s16
  * count by 4 and adds the 0x4C array offset BEFORE adding the base, which is
  * exactly the fold of &base->normal[n] (p + (i*4 + K)).  ++numNormal reads the
  * s16 with lhu (only the low 16 bits reach the sh store), stores it back, then
- * sign-extends the same register (sll16/sra16) for the signed >= test.  The
- * overflow message string is this function's own pooled literal. */
+ * sign-extends the same register (sll16/sra16) for the signed >= test.
+ *
+ * "Error: too many instructions\n" is written out in all three wrappers: cc1
+ * merges identical string constants within a file and emits the one copy with
+ * the first function that uses it, which is where the ROM has it (0x8010A4E8,
+ * ahead of "NMEADDNORMAL"). */
 void func_801975A8(void *stream) {
     NmeCfg *slot = &D_802994CC[D_801F0198];
     func_80197360(stream, &slot->normal[slot->numNormal]);
     if (++slot->numNormal >= 0x1F) {
-        func_80139D70(sprintf(D_8025D578, D_8010A4E8));
+        func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
         func_80139D94((s32)"NMEADDNORMAL");
     }
 }
@@ -179,7 +176,7 @@ void func_8019764C(void *stream) {
     NmeCfg *slot = &D_802994CC[D_801F0198];
     func_80197360(stream, &slot->conditional[slot->numConditional]);
     if (++slot->numConditional >= 0xB) {
-        func_80139D70(sprintf(D_8025D578, D_8010A4E8));
+        func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
         func_80139D94((s32)"NMEADDCONDITIONAL");
     }
 }
@@ -189,7 +186,7 @@ void func_801976F0(void *stream) {
     NmeCfg *slot = &D_802994CC[D_801F0198];
     func_80197360(stream, &slot->attack[slot->numAttack]);
     if (++slot->numAttack >= 0x1F) {
-        func_80139D70(sprintf(D_8025D578, D_8010A4E8));
+        func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
         func_80139D94((s32)"NMEADDATTACK");
     }
 }
