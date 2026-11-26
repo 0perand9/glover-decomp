@@ -324,7 +324,6 @@ extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
 extern Vec3f D_8029F9AC;
-extern Vec3f D_8029F9D0;
 /* Pool literal of this object's own rcsid run 43; interim extern like
  * D_8010A8A0 above -- becomes a plain float literal once run 43 is carved. */
 extern f32  D_8010AA2C;
@@ -948,7 +947,7 @@ void func_8019DCE4(Unk300 *o) {
     if (o->unk26C == 1 && o->unk278 == 0) {
         if (o->flags & 0x4000000) {
             o->unk26C = 0x14;
-            func_80148D0C(&D_8029F9D0, (Vec3f *)&o->unk058, 3.0f);
+            func_80148D0C(&D_8029F978.unk58, (Vec3f *)&o->unk058, 3.0f);
         }
         if (o->unk248 == 0) {
             o->unk248 = 0x64;
