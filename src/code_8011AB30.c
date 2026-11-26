@@ -37,7 +37,7 @@
  * Makefile pins it.
  *
  * WHAT THE OBJECT IS. Three of its functions are per-scene tick handlers
- * dispatched from func_8012C5E0's `switch (D_801E7531 - 0xD)`:
+ * dispatched from func_8012C5E0's `switch (D_801E7530[0].unk01 - 0xD)`:
  * func_8011BDE0 is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
  * func_8011BB3C case 0x15 (scene 0x22). func_8011BBD0 and func_8011BCB8 are
  * the shared enter/leave pair those handlers call.
@@ -262,7 +262,6 @@ extern Actor  D_802902D8;
 extern Aud    D_8028FA00;
 extern Actor  D_8029F978;
 extern SfxSlot D_8029014C[2];
-extern Actor D_8028F8E0;
 extern Vec3f   D_801ED3C4;
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
@@ -289,7 +288,6 @@ extern ListM  D_8029F210;
 extern s32    D_801E6744;
 extern s32    D_801E6748;
 extern s16    D_801E6752;
-extern s16    D_801E7542;
 extern f32    D_801E6730;
 extern f32    D_801E6734;
 extern f32    D_801E6738;
@@ -308,7 +306,6 @@ extern f32    D_801E677C;
 extern f32    D_801E6780;
 extern Obj    D_802904D4;
 extern s32    D_801F7D7C;
-extern u8     D_801E7584;
 extern s32    D_801E6764;
 extern s32    D_801E6768;
 extern s32    D_801E676C;
@@ -335,7 +332,6 @@ void  func_80167604(s32 arg0);
 void  func_80197794(u8 *arg0, s32 arg1, s32 arg2);
 void  func_801364D0(void);
 void  func_8018315C(Obj *arg0, Vec3f *arg1, f32 arg2);
-void  func_80142700(u8 *arg0, s32 arg1);
 void  func_80179ECC(Obj *arg0);
 void  func_80182F64(Obj *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4);
 
@@ -405,7 +401,7 @@ void func_8011AB30(void) {
     } else {
         D_801F7D74 = 0;
     }
-    if (D_801E7542 != 0) {
+    if (D_801E7530[0].unk12 != 0) {
         D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 5;
     }
@@ -712,7 +708,7 @@ void func_8011BDE0(void) {
     s32 kind;
     s32 pushKind;
 
-    if (D_802902D8.unkD4->unk09 == 3 && (D_801E7584 & 1) == 0) {
+    if (D_802902D8.unkD4->unk09 == 3 && (D_801E7530[0].unk54 & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
             func_80128DF8(5, 0, 0);
