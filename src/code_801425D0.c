@@ -397,7 +397,6 @@ extern void func_80149834(f32 *m);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801484F0(Vec4f *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
-extern void func_801498CC(void);
 /* Variadic, as every other TU declares it: func_80142A10 calls it with two
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
  * byte-identical under this prototype, so func_80142700 is unaffected. */

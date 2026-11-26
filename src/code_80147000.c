@@ -296,7 +296,6 @@ void func_80149604(Vec3f *v);
 void func_80149688(f32 *p);
 void func_801497D4(Mtx4 *m);
 void func_80149834(Mtx4 *m);
-void func_801498CC(void);
 void func_80149940(void);
 void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
