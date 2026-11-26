@@ -58,6 +58,13 @@ extern Actor  D_802902D8;
 
 void func_80173CE8(s16 arg0);
 
+/* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits.
+ * Nothing points at it, so splat cannot place it by migration; it has to lead
+ * the file's rodata by hand or every later literal in the run is emitted 0x24
+ * bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/D_801074A0.s")
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162BE0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80162D18.s")

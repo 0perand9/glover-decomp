@@ -264,9 +264,36 @@ segments:
       # into func_80162A38's .s and vanish the day that function becomes C,
       # which is the 4-byte-deficit shift HANDOFF.md warns about, here 8.
       - [0x81C0, .rodata, code_8015C350]
-      # Run 28 (code_80162BE0), still verbatim, led by the eight fill bytes
-      # above; it ends where code_80165340's run 29 begins.
+      # The eight fill bytes described above, by themselves: they belong to
+      # neither object, and as a standalone subsegment they are emitted just
+      # ahead of the next .rodata-owning object's run, which is where they are.
       - [0x8498, rodata, main_rdata2c_r28]
+      # Run 28 -- src/code_80162BE0.c (ROM 0x84A0..0x870C, vram
+      # 0x801074A0..0x8010770C), cut AT the "$Revision:" pair, which is
+      # 16-aligned, so every .align 3 in the block resolves the same
+      # section-relative as absolute.
+      #
+      # The run is closed: every literal in [0x801074C4, 0x8010770C) is
+      # referenced from exactly one function of [0x80162BE0, 0x80165338), and
+      # the functions' pools ascend in text order with no gap --
+      # func_80162BE0 0x801074C4, func_80162D18 0x801074D8, func_80162FF8
+      # 0x801074FC, func_80164428 0x80107678, func_801648E0 0x801076A8,
+      # func_80165230 0x801076FC (func_80162EAC and func_80165140 load no
+      # constant). It is the period assembler's li.s/li.d pool: no string, no
+      # jump table, doubles at 4 mod 8 (0x801074FC, 0x8010752C, 0x8010759C
+      # ...) and equal values repeated rather than shared (1.570796327 is in
+      # it sixteen times).
+      #
+      # The upper cut is 0x870C, not the next pair at 0x8710. The last literal
+      # is func_80165230's second double, 1.570796327 at 0x8704; the four
+      # bytes after it (01007400) are the linker's fill up to run 29's
+      # 16-aligned head and are not zero, so no .align can supply them. Left
+      # inside this subsegment they would ride on D_80107708's symbol into
+      # func_80165230's .s and vanish the day that function becomes C.
+      - [0x84A0, .rodata, code_80162BE0]
+      # The four fill bytes at 0x870C, by themselves, for the same reason as
+      # the eight at 0x8498.
+      - [0x870C, rodata, main_rdata2c_r28z]
       # Run 29 -- src/code_80165340.c (ROM 0x8710..0x9570, vram
       # 0x80107710..0x80108570), cut pair to pair as notes/MAIN1D_CARVE.md
       # prescribes. Both ends are 16-aligned, so every .align 3 in the block

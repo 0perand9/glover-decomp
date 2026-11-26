@@ -1150,3 +1150,23 @@ D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
 D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:func_801B9894
 D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:func_801B9974
 D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
+
+// code_80162BE0 owns rcsid run 28, ROM 0x84A0..0x870C (vram 0x801074A0..
+// 0x8010770C). Three entries, each undoing one thing that stops spimdisasm
+// from migrating a literal into the function that owns it.
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_801074A0 pragma leading the .c.
+//
+// The period assembler pooled this object's li.d constants with no alignment,
+// and two function-to-function boundaries fall at 4 mod 8, in the middle of
+// what spimdisasm cuts as one 8-aligned "double": the low word is the last
+// float of the function below, the high word the first half of the next
+// function's first double.
+//   0x801074F8  func_80162D18's 250.0f | func_80162FF8's 0.05
+//   0x801076F8  func_801648E0's 2.0f   | func_80165230's 3.141592654
+// Declaring the upper word as its own f32 puts the cut on the function
+// boundary.
+D_801074A0 = 0x801074A0; // force_not_migration:True
+D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
+D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
