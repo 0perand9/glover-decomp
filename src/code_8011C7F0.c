@@ -511,7 +511,6 @@ extern Vec3f D_801F83F0;
 extern Vec3f D_801ED3C4;
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
-extern s32   D_801EFD00;   /* s32 in src/code_80182090.c */
 extern f32   D_801E762C;
 extern void *D_8028FAC8;
 extern f32   D_8028FB24;

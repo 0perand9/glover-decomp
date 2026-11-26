@@ -658,7 +658,6 @@ extern s32    D_801EFDD0;
 extern s32    D_802900F0;
 extern s32    D_801F19BC;
 extern s32    D_801F19B8;
-extern s32    D_801EFD00;
 extern s32    D_801EFCF8;
 extern s32    D_8029F9A4;
 extern Vec3f  D_8029F9AC;
