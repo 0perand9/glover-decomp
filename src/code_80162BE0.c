@@ -56,6 +56,8 @@ extern Actor  D_8028F8E0;
 extern Camera D_8028F9C8;
 extern Actor  D_802902D8;
 
+f32  sqrtf(f32);
+f32  func_80147460(f32 y, f32 x);
 void func_80173CE8(s16 arg0);
 
 /* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
@@ -130,4 +132,23 @@ void func_80165140(Vec3f *arg0) {
     D_8028F9C8.unk134 = sp10;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80162BE0/func_80165230.s")
+/* Turns the scene's eye to face the camera's look-at point: yaw from the
+ * horizontal offset, pitch from its length against the height. The angles it
+ * replaces are kept in unk1C0 and unk1BC.
+ * Each bearing is taken into `a` before the old angle is saved: nested in
+ * the call, the save is emitted ahead of func_80147460 (24/66), and the ROM
+ * has it behind (0x801652A4, 0x80165314). */
+void func_80165230(void) {
+    Vec3f d;
+    f32 a;
+
+    d.x = D_8028F8E0.unk34.x - D_8028F9C8.unk004.unk34.x;
+    d.y = D_8028F8E0.unk34.y - D_8028F9C8.unk004.unk34.y;
+    d.z = D_8028F8E0.unk34.z - D_8028F9C8.unk004.unk34.z;
+    a = func_80147460(d.x, d.z);
+    D_8028F9C8.unk1C0 = D_8028F8E0.unk78[1];
+    D_8028F8E0.unk78[1] = func_801496C8(a + 3.141592654);
+    a = func_80147460(sqrtf(d.x * d.x + d.z * d.z), d.y);
+    D_8028F9C8.unk1BC = D_8028F8E0.unk78[0];
+    D_8028F8E0.unk78[0] = func_801496C8(a - 1.570796327);
+}
