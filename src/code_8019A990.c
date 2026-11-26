@@ -322,7 +322,6 @@ extern f32  D_8010A8D8;
 extern f32  D_8010A8DC;
 extern void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
 extern f32  func_80147460(f32 y, f32 x);
-extern f32  func_801496C8(f32 a);
 
 /* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
  * pooled float constant there (lwc1 D_8010A8D0 / swc1 0x10($sp)).  Callers

@@ -192,7 +192,6 @@ f32 sqrtf(f32 x);
 void func_80189908(Node *n);
 void func_80189A58(Node *n);
 void func_80149568(Vec3 *v);
-f32 func_801496C8(f32 v);
 void func_80149398(Vec3 *dst, Vec3 *a, f32 wa, Vec3 *b, f32 wb);
 f32 func_80148EBC(Vec3 *a, Vec3 *b);
 /* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned

@@ -524,7 +524,6 @@ f32  func_80147460(f32 y, f32 x);
 f32  func_80148E48(Vec3 *a, Vec3 *b);
 f32  func_80148EBC(Vec3 *a, Vec3 *b);
 void func_80149428(Vec3 *dst, Vec3 *a, Vec3 *b);
-f32  func_801496C8(f32 a);
 
 /* Starts sound arg0 at position arg1, at a volume that falls off linearly
  * to nothing at D_801EF480 units from the listener and panned by the bearing

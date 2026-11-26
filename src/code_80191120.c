@@ -262,7 +262,6 @@ extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
  * match only because their call sites pass constants. */
 extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
 extern f32  func_80147460(f32 y, f32 x);
-extern f32  func_801496C8(f32 a);
 extern void func_80133900(Unk300 *o);
 extern void func_8015C840(Unk300 *o);
 extern void func_801982F0(Unk300 *o);

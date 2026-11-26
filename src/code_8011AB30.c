@@ -362,7 +362,6 @@ s32   func_80139CA0(u8 *arg0);
 void  func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
 void  func_8014915C(Vec3 *dst, Vec3 *src, f32 arg2, s32 arg3);
 void  func_80149398(Vec3 *arg0, Vec3 *arg1, f32 arg2, Vec3 *arg3, f32 arg4);
-f32   func_801496C8(f32 arg0);
 void  func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 void  func_8015C350(Quat *arg0, f32 *arg1);
