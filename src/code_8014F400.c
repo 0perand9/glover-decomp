@@ -363,7 +363,6 @@ extern u8 D_B0251FC0[];
 extern u8 D_B0253C00[];
 extern u8 D_B0255740[];
 extern u8 D_B025EFC0[];
-extern void func_80139D94(void *arg0);
 
 extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];

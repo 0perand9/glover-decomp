@@ -126,7 +126,6 @@ extern u8     D_8025D578[];
  * respelled as a C literal (that would pool one private copy per function). */
 extern u8     D_8010A4E8[];
 extern s32    sprintf(void *buf, void *fmt, ...);
-extern void   func_80139D94(s32 arg0);
 /* Parses one AI instruction out of the byte stream into *dest; the wrappers
  * pass their own stream argument straight through (a0 is never touched in the
  * ROM between entry and the call). */
