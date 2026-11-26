@@ -157,7 +157,6 @@ extern ListB D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern Actor D_8028F8E0;
 extern u8 D_8028F9CC[];
 
 void func_80162694(void *arg0);

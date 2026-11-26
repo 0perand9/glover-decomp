@@ -133,6 +133,7 @@ extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_8028F780[20];
 extern s32 D_8028F814;
+extern Actor D_8028F8E0;
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
 extern s32 *D_802902D0;

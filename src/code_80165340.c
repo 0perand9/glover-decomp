@@ -583,7 +583,6 @@ extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
 extern Pad190   D_801FAA90[];
-extern Actor D_8028F8E0;
 extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;

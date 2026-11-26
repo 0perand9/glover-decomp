@@ -708,7 +708,6 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 /* Globals and callees only func_80186420 (so far) uses from this file. */
 extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
-extern Actor D_8028F8E0;
 extern void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
 /*

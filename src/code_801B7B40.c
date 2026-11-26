@@ -146,7 +146,6 @@ typedef struct Aud {
 } Aud;
 
 extern Aud D_8028FA00;
-extern Actor D_8028F8E0;
 extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;

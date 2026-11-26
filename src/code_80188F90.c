@@ -150,7 +150,6 @@ extern List D_802988C8;
 extern List D_802991A8;
 
 extern Req D_802989D0[50];
-extern Actor D_8028F8E0;
 
 /* func_8018A050's vertex cursor (advanced by 2n+2 per ribbon), point-chain
  * scratch (n <= 13, 14 slots) and the angle the sideways offset is rotated by. */

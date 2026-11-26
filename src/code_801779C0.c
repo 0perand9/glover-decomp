@@ -496,7 +496,6 @@ typedef struct ActStats {
     /* 0x09 */ u8 unk09;
 } Mode;
 
-extern Actor D_8028F8E0;
 extern s32   D_801EF484;
 
 f32  sqrtf(f32 x);

@@ -93,7 +93,6 @@ extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
 extern s32 D_8028FB6C;
-extern Actor D_8028F8E0;
 extern Vec3f D_8028FA00;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
