@@ -471,7 +471,6 @@ extern ListM   D_8029F210;
 extern Unk300  D_802996E8[];
 extern SfxSlot D_8029014C[2];
 extern SfxSlot D_8029F58C[2];
-extern s32     D_801F0198;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 

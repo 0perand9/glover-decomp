@@ -158,7 +158,6 @@ typedef struct Unk300 {
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802996E8[];
-extern s32 D_801F0198;
 extern s16 D_8028FBF6;
 
 /* The head of src/code_8011AB30.c's Aud. */

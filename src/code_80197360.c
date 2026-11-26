@@ -118,7 +118,6 @@ typedef struct Unk300 {
 } Unk300;
 
 extern NmeCfg D_802994CC[];
-extern s32    D_801F0198;
 /* "Error: too many instructions\n" -- a literal shared by all three of the
  * NMEADD* wrappers, so it is this object's single standalone D_8010A4E8 pool
  * entry (its own #pragma below) and must be referenced as an extern, never

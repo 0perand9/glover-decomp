@@ -210,7 +210,6 @@ extern char D_80109D0C[];
 
 extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
-extern s32   D_801F0198;
 extern u8   *D_801F00A8[];
 extern Vec3f  D_8029030C;
 extern Vec3f  D_8029F9AC;
