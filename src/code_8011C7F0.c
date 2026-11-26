@@ -499,7 +499,7 @@ typedef struct Difficulty {
 } Difficulty; /* 0x04 */
 
 extern Difficulty D_801E7500[];
-extern Vec3f D_801EFCD8;   /* src/code_80182090.c's own spelling */
+/* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
 /* Float members here, where src/code_8015C350.c calls the same symbol a

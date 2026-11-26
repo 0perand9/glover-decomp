@@ -664,7 +664,6 @@ extern s32    D_801EFCF8;
 extern s32    D_8029F9A4;
 extern Vec3f  D_8029F9AC;
 extern Vec3f  D_801EFCCC;
-extern Vec3f  D_801EFCD8;
 extern u8     D_80290430[];
 /*
  * D_801E7530: the byte block at 0x801E7530..; 0x801E7531 and 0x801E7534 are read as
