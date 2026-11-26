@@ -709,7 +709,7 @@ void func_801C066C(s32 arg0, s32 arg1);
 
 void func_8011D88C(s32 arg0);
 void func_8012643C(void);
-void func_80145CEC(s32 arg0);
+void func_80145CEC(void *node);
 s32  func_801399EC(s32 arg0);
 /* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
