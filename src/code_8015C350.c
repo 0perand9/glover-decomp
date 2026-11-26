@@ -104,6 +104,16 @@ typedef struct UnkD8 {
     /* 0x18B */ u8    unk18B;
 } UnkD8;
 
+/* An actor's "ActBeh" block. */
+typedef struct Beh {
+    /* 0x00 */ u8  pad00[0x18];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ u8  pad20[4];
+    /* 0x24 */ s8  unk24[3];
+    /* 0x28 */ f32 unk28;
+} Beh;
+
 /* The actor record, the same 0xE8 node as `Ent` in code_80155B90.c and
  * `Actor` in code_801425D0.c: three intrusive list links, then the motion
  * state, then the five sub-blocks func_80142700 allocates. */
@@ -116,24 +126,27 @@ typedef struct Ent {
     /* 0x14 */ struct Ent *unk14;
     /* 0x18 */ f32         unk18;
     /* 0x1C */ void       *unk1C;
-    /* 0x20 */ u8          pad20[8];
+    /* 0x20 */ s16         unk20;
+    /* 0x22 */ u8          pad22[6];
     /* 0x28 */ s32         unk28;
     /* 0x2C */ u8          pad2C[4];
     /* 0x30 */ f32         unk30;
     /* 0x34 */ Vec3f       unk34;
-    /* 0x40 */ u8          pad40[0x18];
+    /* 0x40 */ Vec3f       unk40;
+    /* 0x4C */ u8          pad4C[0xC];
     /* 0x58 */ Vec3f       unk58;
-    /* 0x64 */ u8          pad64[0x10];
+    /* 0x64 */ u8          pad64[0xC];
+    /* 0x70 */ f32         unk70;
     /* 0x74 */ f32         unk74;
-    /* 0x78 */ f32         unk78;
-    /* 0x7C */ f32         unk7C;
-    /* 0x80 */ u8          pad80[0x1C];
+    /* 0x78 */ f32         unk78[3];
+    /* 0x84 */ f32         unk84[3];
+    /* 0x90 */ f32         unk90[3];
     /* 0x9C */ Quat        unk9C;
-    /* 0xAC */ Vec3f       unkAC;
-    /* 0xB8 */ u8          padB8[0x10];
+    /* 0xAC */ Quat        unkAC;
+    /* 0xBC */ u8          padBC[0xC];
     /* 0xC8 */ Holder     *unkC8;
     /* 0xCC */ void       *unkCC;
-    /* 0xD0 */ void       *unkD0;
+    /* 0xD0 */ Beh        *unkD0;
     /* 0xD4 */ void       *unkD4;
     /* 0xD8 */ UnkD8      *unkD8;
     /* 0xDC */ void       *unkDC;
@@ -159,6 +172,8 @@ extern Unk802903AC *D_802903AC;
 extern Node D_80269F70;
 extern Node D_8026A148;
 extern Ent  D_8026A058;
+extern u8   D_8025D578[];
+extern Quat D_801ED3E0;
 
 extern void  func_80148C3C(Quat *dst, Quat *src);
 extern void  func_801488C0(Quat *dst, Quat *a, Quat *b);
@@ -175,6 +190,15 @@ extern void  func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 extern f32   func_8014944C(f32 a, f32 b);
 extern void  func_80149568(Vec3f *v);
 extern f32   func_801496C8(f32 a);
+extern void  func_801470F8(Vec3f *dst, Vec3f *src);
+extern f32   func_80147114(f32 x);
+extern void  func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
+extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
+extern void  func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
+extern void  func_80149604(Vec3f *v);
+extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
+extern void  func_80139D70(s32 arg0);
+extern s32   sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -190,14 +214,20 @@ void func_8015CB44(Ent *arg0);
 void func_8015CC70(f32 *arg0, f32 *arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
 void func_8016049C(Ent *arg0, f32 arg1, f32 arg2);
+void func_80160610(Ent *arg0, f32 arg1, f32 arg2);
 __inline void func_80160728(Ent *arg0, f32 arg1);
 __inline void func_80160830(Ent *arg0, f32 arg1);
+void func_80160920(Ent *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
 void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
 void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
 s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2);
 s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2);
 __inline void func_801625F0(Ent *arg0, s32 arg1);
 void func_80162694(SceneObj *arg0);
+__inline void func_801626EC(SceneObj *arg0);
+void func_801627AC(Ent *arg0);
+void func_801628F4(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
+void func_80162A38(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
 void func_80162B60(Ent *arg0);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
@@ -512,7 +542,7 @@ void func_8015CD4C(f32 *arg0, f32 *arg1) {
 void func_8016049C(Ent *arg0, f32 arg1, f32 arg2) {
     f32 ang;
 
-    ang = arg0->unk7C;
+    ang = arg0->unk78[1];
     arg0->unk58.x += arg1 * sinf(ang);
     arg0->unk58.z += arg1 * cosf(ang);
     arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
@@ -528,7 +558,36 @@ void func_8016049C(Ent *arg0, f32 arg1, f32 arg2) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160610.s")
+/* Accelerate the actor by arg1 along the way it faces -- its quaternion when
+ * flag 0x4000 says it has one, otherwise pitch then yaw -- and cap the speed
+ * at arg2.  func_80160728 is defined below this, so here it is a real call.
+ *
+ * `v.y = v.x = 0.0f`: the ROM stores the zero from an FP register, x first
+ * (mtc1 $zero,$f0 / swc1 0x10 / swc1 0x14).  Two plain statements store
+ * $zero directly, and the chain the other way round stores y first.  The yaw
+ * is read before the pitch call and held in $f20 across it. */
+void func_80160610(Ent *arg0, f32 arg1, f32 arg2) {
+    Vec3f v;
+    f32 ang;
+
+    v.y = v.x = 0.0f;
+    v.z = 1.0f;
+    if (arg0->unk28 & 0x4000) {
+        func_801499A0(&v, &v, &arg0->unk9C);
+    } else {
+        ang = arg0->unk78[1];
+        func_8014915C(&v, &v, arg0->unk78[0], 0);
+        func_801490AC(&v, &v, ang);
+    }
+    v.x *= arg1;
+    v.y *= arg1;
+    v.z *= arg1;
+    arg0->unk58.x += v.x;
+    arg0->unk58.y += v.y;
+    arg0->unk58.z += v.z;
+    func_80160728(arg0, arg2);
+}
+
 /* Refresh the actor's speed (unk74) from its velocity and, unless flag
  * 0x1000000 exempts it, scale the velocity down to arg1.  The three divides
  * are written out: the ROM re-reads unk74 for the second and third.
@@ -560,18 +619,38 @@ __inline void func_80160830(Ent *arg0, f32 arg1) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160920.s")
+/* The same push along an arbitrary orientation, capped in 3D (arg4) or on
+ * the ground plane; both caps are open-coded here. */
+void func_80160920(Ent *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4) {
+    Vec3f v;
+
+    v.y = v.x = 0.0f;
+    v.z = 1.0f;
+    func_801499A0(&v, &v, arg3);
+    v.x *= arg1;
+    v.y *= arg1;
+    v.z *= arg1;
+    arg0->unk58.x += v.x;
+    arg0->unk58.y += v.y;
+    arg0->unk58.z += v.z;
+    if (arg4 != 0) {
+        func_80160728(arg0, arg2);
+    } else {
+        func_80160830(arg0, arg2);
+    }
+}
+
 /* Push arg1 by arg2 along arg0's heading, capped at arg3 in 3D ... */
 void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
-    arg1->unk58.x += arg2 * sinf(arg0->unk7C);
-    arg1->unk58.z += arg2 * cosf(arg0->unk7C);
+    arg1->unk58.x += arg2 * sinf(arg0->unk78[1]);
+    arg1->unk58.z += arg2 * cosf(arg0->unk78[1]);
     func_80160728(arg1, arg3);
 }
 
 /* ... and capped on the ground plane only. */
 void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
-    arg1->unk58.x += arg2 * sinf(arg0->unk7C);
-    arg1->unk58.z += arg2 * cosf(arg0->unk7C);
+    arg1->unk58.x += arg2 * sinf(arg0->unk78[1]);
+    arg1->unk58.z += arg2 * cosf(arg0->unk78[1]);
     func_80160830(arg1, arg3);
 }
 
@@ -581,7 +660,7 @@ s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2) {
     Vec3f d;
 
     func_80149428(&d, &arg1->unk34, &arg0->unk34);
-    if (func_8014944C(arg0->unk7C, func_801496C8(func_80147460(d.x, d.z))) < arg2) {
+    if (func_8014944C(arg0->unk78[1], func_801496C8(func_80147460(d.x, d.z))) < arg2) {
         return 1;
     }
     return 0;
@@ -592,7 +671,7 @@ s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2) {
     Vec3f d;
 
     func_80149428(&d, arg1, &arg0->unk34);
-    if (func_8014944C(arg0->unk7C, func_801496C8(func_80147460(d.x, d.z))) < arg2) {
+    if (func_8014944C(arg0->unk78[1], func_801496C8(func_80147460(d.x, d.z))) < arg2) {
         return 1;
     }
     return 0;
@@ -635,16 +714,101 @@ void func_80162694(SceneObj *arg0) {
     func_80141720(&arg0->unk14->unk14);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801626EC.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801627AC.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_801628F4.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80162A38.s")
+/* Free every sprite of a model tree, logging each.  `__inline` without
+ * `static`: func_801627AC carries a copy, and the format string is emitted
+ * once, here. */
+__inline void func_801626EC(SceneObj *arg0) {
+    s32 i;
+
+    if (arg0->unk2C != 0) {
+        for (i = 0; i < arg0->unk28; i++) {
+            func_80141720(&arg0->unk2C[i].unk04);
+            func_80139D70(sprintf(D_8025D578, "Freeing sprite %d from %s\n", i, arg0->unk04));
+        }
+    }
+    if (arg0->unk34 != 0) {
+        func_801626EC(arg0->unk34);
+    }
+    if (arg0->unk38 != 0) {
+        func_801626EC(arg0->unk38);
+    }
+}
+
+/* Destroy an actor: unlink it, free all five sub-blocks, its model's sprites
+ * and its unkE0 buffer, then the record itself.  arg0's address is taken for
+ * that last free, so it lives in its home slot and is reloaded after every
+ * call. */
+void func_801627AC(Ent *arg0) {
+    func_8015CB44(arg0);
+    func_801625F0(arg0, 0x1F);
+    if (arg0->unkC8 != 0) {
+        if (arg0->unkC8->unk0C != 0) {
+            func_801626EC(arg0->unkC8->unk0C);
+        }
+        func_80141720(&arg0->unkE0);
+    }
+    func_80141720(&arg0);
+}
+
+/* Push the actor by arg2 along the direction D_801ED3E0 (an axis and an
+ * angle, the angle set here from arg4) tilted so that "up" is the surface
+ * normal arg1.  A normal pointing straight down has no cross product to tilt
+ * about, so it is a half turn about x with the angle mirrored.
+ *
+ * ax.w is assigned before ax.x: the period assembler pooled pi ahead of 1.0
+ * (0x80107484, 0x80107488), and the order of the pool is the order of the
+ * li.s macros in cc1's output. */
+void func_801628F4(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5) {
+    Quat q;
+    Quat r;
+    Quat ax;
+
+    if (arg1->y == -1.0f) {
+        D_801ED3E0.w = func_801496C8(6.283185308 - arg4);
+        ax.w = 3.1415927f;
+        ax.x = 1.0f;
+        ax.y = 0.0f;
+        ax.z = 0.0f;
+    } else {
+        D_801ED3E0.w = arg4;
+        func_801470F8((Vec3f *)&ax, arg1);
+        func_80149604((Vec3f *)&ax);
+        ax.w = func_80147114(arg1->y);
+    }
+    func_80148C3C(&q, &D_801ED3E0);
+    func_80148C3C(&r, &ax);
+    func_801488C0(&q, &r, &q);
+    func_80160920(arg0, arg2, arg3, &q, arg5);
+}
+
+/* The same with the caller's own orientation in place of D_801ED3E0. */
+void func_80162A38(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5) {
+    Quat q;
+    Quat r;
+    Quat ax;
+
+    q = *arg4;
+    if (arg1->y == -1.0f) {
+        ax.w = 3.1415927f;
+        ax.x = 1.0f;
+        ax.y = 0.0f;
+        ax.z = 0.0f;
+    } else {
+        func_801470F8((Vec3f *)&ax, arg1);
+        func_80149604((Vec3f *)&ax);
+        ax.w = func_80147114(arg1->y);
+    }
+    func_80148C3C(&r, &ax);
+    func_801488C0(&q, &r, &q);
+    func_80160920(arg0, arg2, arg3, &q, arg5);
+}
+
 /* Give the actor a random unit spin axis: three components in -10..10,
  * normalised by func_80149568. */
 void func_80162B60(Ent *arg0) {
     arg0->unkAC.x = func_80147000(21) - 10;
     arg0->unkAC.y = func_80147000(21) - 10;
     arg0->unkAC.z = func_80147000(21) - 10;
-    func_80149568(&arg0->unkAC);
+    func_80149568((Vec3f *)&arg0->unkAC);
 }
 
