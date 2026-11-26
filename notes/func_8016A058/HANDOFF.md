@@ -18,6 +18,90 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-11-26: 7262 held, the separate-symbol spelling is GONE (24 refs -> 0)
+
+    end: 7262 exact, 306 reg, 48 miss, 48 extra, 114 branch-len, 1 pool  (row for row as before)
+
+`sections.c` no longer declares `D_8029030C/10/14` or `D_8029F9AC/B0/B4` as
+scalar externs.  That spelling split one struct field off as its own global,
+which the repo contract rejects outright (README rule 2, and AGENT.md's own
+"NEVER declare one as its own extern"), so the function could not have landed
+with it at any score.  All eight sites (sec42 ob-loop x4, sec34 plane loop,
+sec44 x2) now read the coordinates through a POINTER TEMPORARY to the real
+member, `Vec3 *vp = &D_802902D8.unk034; ... vp->x, vp->y, vp->z`, and the
+build is byte-identical to the scalar-extern version.
+
+### The vector-access mechanism (measured; replaces the two "laws")
+
+The POINTER-ANCHOR law and the SEPARATE-SYMBOL law were two views of one
+mechanism.  Pass by pass, with the gcc-2.7.2.3 function that does it (sources
+in ../../../oldgcc/gcc-2.7.2.3):
+
+1. expand.  Every struct-member access goes through `change_address` ->
+   `memory_address` -> `force_reg`: the address is a pseudo with a REG_EQUAL
+   note.  A scalar global read is `(mem (symbol_ref))` straight from DECL_RTL.
+2. cse1 (before loop).  The first address pseudo of a symbol in an extended
+   basic block is the anchor; later member addresses become `(plus anchor k)`
+   (`use_related_value`).  So at loop time a DIRECT member is register-based.
+   But `p->y`, where `p` is any pseudo whose constant value cse knows, enters
+   `find_best_addr` as `(plus (reg p) k)`, and that form is folded
+   unconditionally to `(mem (const sym+off))`.  `p->x` at offset 0 is
+   `(mem (reg p))` and stays.
+3. loop.c.
+   - A load is a movable in conditionally executed code only if
+     `!may_trap_p`: a register-based MEM traps (`rtx_addr_can_trap_p`), a
+     constant-address MEM does not.  So only constant-address loads are
+     hoisted as VALUES out of an arm.
+   - A loop with a call hoists no memory load at all
+     (`unknown_address_altered`), and substitutes a single-use movable into
+     its one use instead of moving it (`reg_single_usage`).
+   - Address loads are movables; identical ones combine across arms only if
+     each register is used exactly once (`combine_movables`).
+   - A USER-VARIABLE destination is movable only when not `maybe_never`, or
+     when every use is in the set's own basic block (`reg_in_basic_block_p`).
+     Compiler temporaries have no such restriction.
+   - `force_movables` doubles the savings of a chain link, and the `.loop`
+     dump prints `(life L) savings S` for every movable: in the 247-insn
+     ob-loop, product 1 is "not desirable", product >= 4 is moved.
+4. cse2 (after loop) refolds `(plus anchor k)` to a constant address when the
+   anchor's constant is known in that block, which it is NOT inside a loop
+   whose anchor was hoisted.
+5. combine folds a single-use address pseudo into its MEM (absolute).
+
+Reading a ROM site with it:
+
+| ROM shows | source |
+|---|---|
+| in a call-free loop: `.x` at `0($reg)`, `.y/.z` hoisted as values, loaded absolutely | pointer temporary (`probe_vec_access.c` fC) |
+| in a loop: `0/4/8($reg)` off one hoisted register | direct members (fA) |
+| all three hoisted as values | inline function, constant substituted (fB) |
+| loop with a call: all three absolute in the loop | pointer temporary, single use |
+| loop with a call: `.x` off a hoisted register that has a second use, `.y/.z` absolute | pointer temporary assigned before the first branch of the body (sec34) |
+| straight line: `.x` through a register used twice, `.y/.z` absolute | either; the anchor is whichever member address is seen first in the block |
+
+`probe_vec_access.c` is the three-way probe; it reproduces the ROM's ob-loop
+pre-header register for register ($a3, $f4, $f6).
+
+### Consequences not yet acted on
+
+* The explicit pointer locals the pointer-anchor law introduced (`pya`, `pyb`,
+  `pfb`, `py30`, `vl`, ...) were found by score.  Some are probably plain
+  member accesses whose anchor is fixed by first reference in the block
+  (sec30's `la $a0, D_8029F9B0` is what `D.unk034.y -= k` gives when `.y` is
+  the first member of that symbol touched).  Re-derive each from the table
+  above before trusting it; a pointer local that is only a lever is the same
+  category of problem the scalar externs were.
+* The pre-header's instruction ORDER is a sched artefact.  loop.c emits moved
+  insns in movable-list order (the `.loop` dump's "moved to N"); sched then
+  reorders the block.  Do not read source order off it.
+* sec42's open hoist, restated: the ROM hoists `lh D_801EAB24` and leaves the
+  `*7`, `*4` and address insns in the loop; ours moves the whole chain
+  (dump: insns 14542..14554, each "savings 2", life 2..5) and also hoists a
+  constant 6 the ROM keeps in the loop (insn 14678, life 162).  Both are
+  lifetime questions: the ROM's links each have product <= 2, so the mask
+  load sits next to its index arithmetic, and the two uses of 6 are not on
+  one cse path.
+
 ## SESSION 2026-10-30e (main session): 7240 -> 7259 (+19), TAIL ACTIONABLE 10 -> 0
 
     end: 7259 exact, 306 reg, 48 miss, 48 extra, 114 branch-len, 4 pool; tail 279/297 exact, 0 actionable
