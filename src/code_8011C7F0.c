@@ -723,7 +723,6 @@ s32  func_801399EC(s32 arg0);
  * this landing; 0x801312D8 in func_801308A4 is the second contradicting
  * call site. func_8012A77C is defined further down this same object. */
 void func_8012A77C(s32 score);
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
 void func_8014ED2C(void);
 void func_80132648(void);
 /* All three are defined further down this same object. */
