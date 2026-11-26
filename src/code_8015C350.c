@@ -274,7 +274,6 @@ extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   func_80147460(f32 y, f32 x);
 extern void  func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
-extern f32   func_8014944C(f32 a, f32 b);
 extern void  func_80149568(Vec3f *v);
 extern f32   func_801496C8(f32 a);
 extern void  func_801470F8(Vec3f *dst, Vec3f *src);

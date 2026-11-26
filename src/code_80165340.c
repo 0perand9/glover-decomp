@@ -654,7 +654,6 @@ void func_80149374(Vec3 *a, Vec3 *b, Vec3 *c);
 void func_80149398(Vec3 *a, Vec3 *b, f32 c, Vec3 *d, f32 e);
 void func_801493EC(Vec3 *a, Vec3 *b, f32 c, Vec3 *d, f32 e);
 void func_80149428(Vec3 *a, Vec3 *b, Vec3 *c);
-f32 func_8014944C(f32 a, f32 b);
 void func_80149568(Vec3 *a);
 f32 func_801496C8(f32 a);
 f32 func_80149724(f32 a, f32 b, s32 c);
