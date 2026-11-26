@@ -133,6 +133,7 @@ s32 func_80140C1C(void **p);
 s32 func_801411DC(void **p);
 void func_80141720(void **p);
 void func_8014178C(void);
+void func_80141874(void);
 
 /* Zero n bytes. The copy of the pointer into a local is the ROM's: the store
  * goes through 0($fp), not through the spilled argument at 0x10($fp). */
@@ -335,7 +336,47 @@ void func_8014178C(void) {
     j->staticBytes = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80141874.s")
+/* Print the block list: the static entries upwards from 0, then the dynamic
+ * entries downwards from 0x4FF, then the totals. Called when an allocation
+ * fails. `i` is unsigned here -- both loop tests are sltu -- where the
+ * allocation and free paths index with a signed int (slt).
+ *
+ * The lone nop ahead of each loop's initialiser is the parser's: gcc 2.7's
+ * `for` rule calls emit_nop(), which at -O0 emits one when the last insn is a
+ * label, and each of these loops directly follows a jump target. */
+void func_80141874(void) {
+    s32 used = 0;
+    s32 empty = 0;
+    u32 i;
+    Jalloc *j = &D_8025D690;
+
+    func_80139D70(sprintf(D_8025D578, "\nJalloc block list...\n"));
+    func_80139D70(sprintf(D_8025D578, "-------------------------\n"));
+    func_80139D70(sprintf(D_8025D578, "%d blocks:\n", j->lastStatic + 1));
+    if (j->lastStatic == -1) {
+        return;
+    }
+    for (i = 0; i <= j->lastStatic; i++) {
+        if (j->blocks[i].used) {
+            used++;
+        } else {
+            empty++;
+        }
+        func_80139D70(sprintf(D_8025D578, "    block #%d (%s): at (&%x), size %d status %d\n", i, j->blocks[i].name,
+                              j->blocks[i].addr, j->blocks[i].size, j->blocks[i].used));
+    }
+    for (i = 0x4FF; i >= j->firstDynamic; i--) {
+        if (j->blocks[i].used) {
+            used++;
+        } else {
+            empty++;
+        }
+        func_80139D70(sprintf(D_8025D578, "    block #%d (%s): at (&%x), size %d status %d\n", i, j->blocks[i].name,
+                              j->blocks[i].addr, j->blocks[i].size, j->blocks[i].used));
+    }
+    func_80139D70(sprintf(D_8025D578, "\n"));
+    func_80139D70(sprintf(D_8025D578, "%d blocks used; %d blocks empty\n", used, empty));
+}
 
 /* The size a ROM file [start, end) will occupy once loaded. Reads the first
  * eight bytes; if they open with "FLA2" the file is compressed and the second
