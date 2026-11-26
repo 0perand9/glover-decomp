@@ -53,7 +53,7 @@ typedef struct ActCol {
     /* 0x17C */ Obj *unk17C;
 } CamTarget;
 
-typedef struct Mode {
+typedef struct ActStats {
     /* 0x00 */ u8 pad00[0x4];
     /* 0x04 */ s16 unk04;
 } Mode;
@@ -127,7 +127,6 @@ extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
-extern Mode *D_802903AC;
 extern Speed *D_802903A8;
 extern Actor D_8029F978;
 extern Actor D_802902D8;
@@ -273,7 +272,7 @@ void func_80180B78(void) {
             }
         }
         D_801EFCB4 = p;
-        mode = D_802903AC->unk04;
+        mode = D_802902D8.unkD4->unk04;
         if (mode == 3 || mode == 14) {
             cam = &D_8029F978;
             D_8029F9AC = D_801EFCB4->unkB4;
@@ -464,7 +463,7 @@ void func_80180B78(void) {
             D_802903A8->unk04 *= 3.0f;
         }
     }
-    cam = (D_802903AC->unk04 == 3) ? &D_8029F978 : &D_802902D8;
+    cam = (D_802902D8.unkD4->unk04 == 3) ? &D_8029F978 : &D_802902D8;
     if (D_801FB0EA) {
         if (D_801FB107) {
             if (D_801EC7F0 == 1) {
@@ -504,7 +503,7 @@ void func_80180B78(void) {
     if (D_801FB0F6) {
         cam->unk58.y += 2.0f;
         if (cam == &D_802902D8) {
-            D_802903AC->unk04 = 1;
+            D_802902D8.unkD4->unk04 = 1;
         }
     }
     if (D_801FB0F7) {

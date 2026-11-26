@@ -187,7 +187,7 @@ typedef struct Unk300 {
 } Unk300;
 
 /* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
-typedef struct Unk802903AC {
+typedef struct ActStats {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ s16 unk04;
@@ -197,7 +197,6 @@ typedef struct Unk802903AC {
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
 extern Unk300 *D_802900C8;
-extern Unk802903AC *D_802903AC;
 extern UnkD0 D_801ED8F0[];
 
 /* The format string lives in this object's own rcsid run 41, which is
@@ -688,7 +687,7 @@ void func_801964B0(void) {
         func_801982F0(o);
         func_80197794(o, o->unk254, 0);
     }
-    if (D_802903AC->unk04 == 0x24 || D_802903AC->unk04 == 0x28) {
+    if (D_802902D8.unkD4->unk04 == 0x24 || D_802902D8.unkD4->unk04 == 0x28) {
         func_801764A8();
     } else {
         func_80173F6C(1);

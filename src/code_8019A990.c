@@ -154,7 +154,7 @@ typedef struct LaunchParams {
 } LaunchParams;
 
 /* Small view of the *D_802903AC mode object: only its s16 at 0x4 is read. */
-typedef struct Mode {
+typedef struct ActStats {
     /* 0x00 */ u8  pad00[0x4];
     /* 0x04 */ s16 unk04;
 } Mode;
@@ -378,7 +378,6 @@ s32 func_801A2944(f32 x, Unk300 *o);
  * at 0x80290300 (see the typedef). */
 extern s8   D_8029F486;
 extern Actor D_802902D8;
-extern Mode *D_802903AC;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
 extern Actor D_8029F978;
@@ -534,7 +533,7 @@ void func_8019A990(Unk300 *o) {
     if (D_8029F486 != 2 && o->unk258 == 0 && func_8015C4C8() == 0 &&
         func_80160E00(&D_802902D8, o, D_8010A898) != 0 &&
         func_80160E00(o, &D_802902D8, D_8010A898) == 0 &&
-        D_802903AC->unk04 != 0x1C && D_802903AC->unk04 != 9 &&
+        D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 9 &&
         D_802900C8[0] == 0 &&
         func_80148E48(&D_802902D8.unk34, &o->unk034) <=
             D_80290300.unk08 + o->unkD8->unk70 + D_8010A89C) {
