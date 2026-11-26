@@ -175,4 +175,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride);
 /* src/code_80182090.c */
 void func_80182090(s32 arg0);
 
+/* src/code_80188F90.c */
+void func_80188F90(void);
+
 #endif /* FUNCTIONS_H */
