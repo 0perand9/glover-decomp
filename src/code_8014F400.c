@@ -356,7 +356,6 @@ extern u8 D_B025EFC0[];
 
 extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];
-extern u8 D_B02CCA00[];
 extern u8 D_B02D6980[];
 extern u8 D_B02E6540[];
 extern u8 D_B02E8BC0[];
