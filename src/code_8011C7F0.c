@@ -196,7 +196,7 @@ extern s16   D_8028D80E;
  * src/code_8014A5C0.c. */
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
-void func_8014AAB8(ObjB *node);
+__inline void func_8014AAB8(ObjB *node);
 void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
