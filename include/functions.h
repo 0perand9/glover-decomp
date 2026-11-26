@@ -214,5 +214,6 @@ void func_801A8E30(void);
 /* src/code_801AE510.c */
 void func_801B13CC(void);
 f32 func_801B150C(void);
+void func_801B1E48(void);
 
 #endif /* FUNCTIONS_H */
