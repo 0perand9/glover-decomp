@@ -370,8 +370,8 @@ typedef struct Mat {
  *
  * Only the members func_8016A058 touches are named.  Between +0x1F8 and
  * +0x4A4 the ROM takes addresses at 0xE4 spacing (0x8028FDD0, 0x8028FEB4,
- * 0x8028FF98, each with its +0xC8 formed off it in func_8018C700), which
- * looks like three more Scenes; nothing here needs them and they are left
+ * 0x8028FF98, each related to its own +0xC8 in func_8018C700 or
+ * func_8018D39C), which looks like three more Scenes; nothing here needs them and they are left
  * as bytes.  Other matched files still declare several of these addresses
  * as their own externs (D_8028FBD8 as an s16 in src/code_801AE510.c,
  * D_8028FBF4 in src/code_8011AB30.c, D_8029014C in two); those files touch
@@ -762,10 +762,11 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  * KNOWN ODDITIES (landed under an owner ruling of 2026-11-26, to be resolved)
  * The ruling, verbatim: "for a function this large, its okay for now to have
  * some oddities in my opinion. i would say start an agent and start including
- * that in the build please".  It covers this function, for now.  Nothing in
- * this list is recovered source in the sense of the project's rule 2, and
- * none of it is a precedent for another function.  Each is tagged `ODDITY:`
- * at its site; an entry comes off this list when it is resolved.
+ * that in the build please".  It covers this function, for now, and is not
+ * a precedent for another function.  Twenty entries landed; these are what
+ * is left after the follow-up, each with what the ROM shows and what it does
+ * not.  Each is tagged `ODDITY:` at its site; an entry comes off this list
+ * when it is resolved.
  *
  *    1. `Unk164 D_8029F468`: from +4 on it is one object by two results (see
  *       its comment).  That the word at +0 is its first member, and not a
@@ -781,13 +782,21 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       spellings of the twelve increments change nothing.  Resolved by: a
  *       spelling, somewhere, that makes reload abandon three more slots
  *       without changing an instruction -- or never, if it was a declaration.
- *    3. Case 44 reads `pick` on a path where it was never assigned.  The ROM
- *       does (0x8016F174 -> 0x8016F228 tests $s6, unwritten on that path).
- *       Accepted for now by the ruling above; nothing else is known to
- *       reproduce it.
- *    4. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
- *       value (0x8016CD74 `xori`); three spellings are byte-identical and
- *       the ROM cannot choose.  Accepted for now by the ruling above.
+ *    3. Case 44 reads `pick` on a path where it was never assigned.  This is
+ *       the ROM's: 0x8016F050 `bc1f 0x8016F16C`, 0x8016F174 `beqz $a2,
+ *       0x8016F228`, and 0x8016F228 is `bltz $s6`, with $s6 written only at
+ *       0x8016F160 and 0x8016F1B4, in the two arms that path skips.  Measured:
+ *       `pick = -1` (or 0) ahead of the tests changes 4,239 words, an else arm
+ *       assigning it changes 21.  The read is what the original source did; it
+ *       is listed because the contract forbids the construct in general and
+ *       the owner's ruling is what admits it here.
+ *    4. Case 20's flag `chg`, assigned and tested once.  The ROM computes the
+ *       comparison as a value (0x8016CD74 `xori $v0,$s0,3; beqz $v0`) where a
+ *       test written in the `if` gives `li; beq` (as at 0x8016CD24).  Thirteen
+ *       direct spellings of the test were measured and every one is the
+ *       `li; beq` form, two words off.  So a value is the ROM's; a variable
+ *       is the plainest thing that makes one.  Three spellings with a value
+ *       are byte-identical and the ROM cannot choose among them.
  *    5. Pointer temporaries to a Vec3 member, four sites: the block-local
  *       `Vec3 *vp` / `vq` in cases 34, 35 and 44, and the VSUB42 macro wrapping
  *       one in case 42.  At each the ROM reads `.x` through a register and
@@ -809,6 +818,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  * History, measurements and the exclusion scripts behind the statements
  * above: notes/func_8016A058/HANDOFF.md, LINKING.md and reports/.  This file
  * is the source of truth; that workspace is no longer in step with it.
+ * notes/func_8016A058/objcheck.sh compares this file's object with the ROM;
+ * addrscan.py and bzscan.py are the searches the object bases rest on.
  */
 void func_8016A058(void) {
     /* One set of locals for the head, all 39 bodies and the tail.  The order
@@ -1628,8 +1639,11 @@ void func_8016A058(void) {
          * 2026-11-26).  0x8016CD74 is `xori $v0,$s0,3; beqz $v0`.  mips.c
          * gen_int_relational emits the XOR only when the comparison's VALUE is
          * wanted; a branch on reg != const is `li; beq`, as at 0x8016CD24 for
-         * -1.  Measured as li/beq: `if (prev != 3)`, `prev ^ 3`,
-         * `prev != D_8028FBD8.unk14`, `(u8)(prev != 3)`.  Byte-identical to
+         * -1.  Measured as li/beq, two words off: `if (prev != 3)`,
+         * `!(prev == 3)`, `3 != prev`, `prev - 3`, `prev ^ 3`,
+         * `(s8)prev != 3`, `(prev != 3) != 0`, `(prev != 3) == 1`,
+         * `(prev == 3) == 0`, `!!(prev != 3)`, `(prev != 3) & 1`,
+         * `prev != 3 ? 1 : 0`, `prev != D_8028FBD8.unk14`.  Byte-identical to
          * this: the flag computed before the store, and
          * `(prev == 3) != (D_8028FBD8.unk14 == 3)`.  The ROM requires a value;
          * which of those three spellings it was is not decided. */
