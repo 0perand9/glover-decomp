@@ -392,7 +392,6 @@ extern s32    D_801E64F8;
 /* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
  * src/code_8011C7F0.c added. */
 extern SaveSlot D_801EAA44[];
-extern s16    D_801EAB24;
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
  * which screen is up, and the backdrop node they draw. */
 extern u32    D_801E64D4;

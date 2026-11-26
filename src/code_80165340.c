@@ -590,7 +590,6 @@ typedef struct SaveSlot {
 extern s16      D_801E7460;
 extern s16      D_801E7462;
 extern SaveSlot D_801EAA44[];
-extern s16      D_801EAB24;
 extern s32      D_801EC740;
 extern Vec3f     D_801ED3C4;
 extern Quat     D_801ED3E0;

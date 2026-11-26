@@ -225,8 +225,6 @@ typedef struct SaveSlot {
 } SaveSlot; /* 0x1C */
 
 extern SaveSlot D_801EAA44[];
-/* s16 in src/code_80132940.c, which indexes the same array with it. */
-extern s16 D_801EAB24;
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 extern s32 D_80297BEC;

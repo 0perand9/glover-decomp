@@ -161,7 +161,6 @@ extern Vec3f D_801ED3C4;
 extern f32 D_801ED680;
 
 extern Rec D_801EAA48[];
-extern s16 D_801EAB24;
 extern u8 D_801EFCA0;
 extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
