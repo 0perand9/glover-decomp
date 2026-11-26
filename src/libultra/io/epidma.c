@@ -37,6 +37,12 @@
  *    identical wrong branch sense, so the polarity of the test is the thing
  *    the ROM is recording. The comparison constant is 1, not 0, so the source
  *    does compare against OS_MESG_PRI_HIGH and not OS_MESG_PRI_NORMAL.
+ *    (Later refinement, measured when io/pidma.c landed: that holds among
+ *    spellings that return each call's result directly. The references' own
+ *    `register s32 ret; if (pri == OS_MESG_PRI_HIGH) ret = jam; else ret =
+ *    send; return ret;` also links byte-identical for this object and for
+ *    pidma.c, so the ROM fixes a (polarity, result-local) pair, not a
+ *    polarity alone. See pidma.c's header; respell both files or neither.)
  *  * Both arms RETURN the send's result. The jam arm ends "j func_801D0934"
  *    with the epilogue reached in $v0's live range, and the send arm falls
  *    into it, so neither discards the value.
