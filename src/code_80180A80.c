@@ -143,7 +143,7 @@ extern s8 D_801E7531;
 extern Ent D_801E6910[];
 extern u8 *D_801EC768;
 extern s32 D_801FAA18;
-extern u8 D_801E7530;
+extern Unk801E7530 D_801E7530[];
 
 extern u32 strlen(const char *s);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
@@ -487,7 +487,7 @@ void func_80180B78(void) {
                 func_80141720(&D_801EC768);
                 D_801EC7F0 = 0;
             }
-            D_801E7530 = 1;
+            D_801E7530[0].unk00 = 1;
             D_8028F814 = 0;
             func_8011CCF0();
             return;

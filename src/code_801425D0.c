@@ -273,7 +273,7 @@ extern s32     D_801EC86C;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
-extern u8      D_801E7530;
+extern Unk801E7530 D_801E7530[];
 extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;
@@ -834,7 +834,7 @@ void func_801431AC(void) {
     if (D_80289310 != 0) {
         func_8014BE1C(sp);
     }
-    if (D_801E7530 >= 4 && D_801E7530 <= 5) {
+    if (D_801E7530[0].unk00 >= 4 && D_801E7530[0].unk00 <= 5) {
         func_801A8794();
         D_801EC7E4 = 1;
         for (q = D_80269F70.unk10; q != &D_80269F70; q = q->unk10) {
