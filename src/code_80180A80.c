@@ -156,7 +156,6 @@ extern f32 D_8029F9B0;
 extern f32 D_80290308;
 extern f32 D_80290310;
 extern Vec3f D_801ED3C4;
-extern f32 D_801ED680;
 
 extern Rec D_801EAA48[];
 extern u8 D_801EFCA0;

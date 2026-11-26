@@ -95,7 +95,7 @@ typedef struct Obj {
 } Obj;
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
-extern f32 D_801ED680;        /* 1.2f, in main .data */
+/* 1.2f, in main .data */
 extern f64 D_801087C0;        /* 0.0001 double, this TU's rodata pool (run 31) */
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);

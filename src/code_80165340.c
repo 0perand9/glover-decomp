@@ -592,7 +592,6 @@ extern s16      D_801E7462;
 extern SaveSlot D_801EAA44[];
 extern Vec3f     D_801ED3C4;
 extern Quat     D_801ED3E0;
-extern f32      D_801ED680;
 extern NodeQ    *D_801EEBD0;
 extern NodeQ    *D_801EEBD4;
 extern s16      D_801EEBF2;
