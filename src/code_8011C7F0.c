@@ -590,7 +590,6 @@ extern s16 D_801E7668;
 extern s16 D_801E766A;
 extern s16 D_801EC7DE;
 extern s16 D_801EC7E0;   /* s16 in src/code_80139D70.c */
-extern u8  D_801EC7D8;   /* u8 in src/code_8014F400.c and its siblings */
 
 int  abs(int x);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
