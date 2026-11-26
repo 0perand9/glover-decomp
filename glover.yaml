@@ -1186,11 +1186,16 @@ segments:
       # segment.
       - [0x05D350, c, code_8015C350]
       # FILL, proof. func_80162B60's jr $ra is at 0x80162BCC and its delay
-      # slot at 0x80162BD0, so the zero word at 0x80162BD4 and these two
-      # non-zero words are padding up to 0x80162BE0 -- not a delay slot, and
-      # not one word, so not a SLOT bet. spimdisasm agrees: it emits them as a
-      # dlabel rather than as code.
-      - [0x063BD8, asm, main1d1]
+      # slot at 0x80162BD0, so the zero word at 0x80162BD4 and the two
+      # non-zero words after it are padding up to 0x80162BE0 -- not a delay
+      # slot, and not one word, so not a SLOT bet.
+      #
+      # The segment starts at the zero word, not at the first non-zero one.
+      # The linker script uses SUBALIGN(1) and adds no padding of its own, so
+      # while func_80162B60 was a GLOBAL_ASM pragma that word rode inside its
+      # .s, and nothing emits it once the function is C: the whole image
+      # above shifts down by 4. Same rule as main1b2 at 0x046674.
+      - [0x063BD4, asm, main1d1]
       - [0x063BE0, c, code_80162BE0]
       # FILL, proof: eight bytes of ASCII "      0 " after func_80165230's
       # jr $ra and its delay slot. splat calls the blob "func_80165338" and
