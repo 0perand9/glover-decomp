@@ -50,6 +50,7 @@ void func_8012A738(u8 r, u8 g, u8 b);
 
 /* src/code_8012C2B0.c */
 void func_8012C2B0(u8 *dst, u8 c, s32 n);
+s32 func_8012C3BC(u8 *src, u8 *dst);
 
 /* src/code_8013FBC0.c */
 void func_8013FC38(u8 *base, u32 size);
