@@ -47,7 +47,6 @@ extern s32 D_801E76C4;
 extern u8 D_801F9690[];
 extern s16 D_801FA690;
 
-void func_8012C2B0(u8 *dst, u8 c, s32 n);
 void func_8012C32C(u8 arg0);
 
 void func_8012C2B0(u8 *dst, u8 c, s32 n) {
