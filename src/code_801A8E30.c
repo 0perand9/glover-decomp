@@ -358,7 +358,6 @@ f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
 void func_80178704(u8 *arg0);
 void func_801490AC(Vec3 *arg0, Vec3 *arg1, f32 arg2);
-void func_8014D61C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801BA0E0(Vec3 *arg0, f32 arg1, f32 arg2, s32 arg3, f32 arg4, f32 arg5);
 void func_801B9974(Vec3 *arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 void func_801625F0(Body *arg0, s32 arg1);
