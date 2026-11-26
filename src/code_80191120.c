@@ -52,6 +52,36 @@ typedef struct Spread {
     /* 0x0C */ Vec3f range;
 } Spread;
 
+/* The instruction an enemy is carrying out: the 0x48-byte record at
+ * Unk300+0xE4 that func_80197794 copies the selected program step into
+ * (src/code_80197360.c, which has the size from that copy and calls it Instr
+ * too).  The base is the ROM's: func_8019418C and its three siblings hold
+ * o+0xE4 in a register (`addiu $s2,$s1,0xE4`) and read +4/+8/+0xC, +0x1C and
+ * +0x28 off it.
+ *
+ * +4..+0x1F are the operands, and each kind of instruction reads them its own
+ * way: func_80193C2C copies +4..+0x1B out as one 24-byte Spread and converts
+ * the word at +0x1C from int to float, func_8019418C adds +4/+8/+0xC to a
+ * position and hands +0x1C on as a float, func_80193988 tests bits of the
+ * word at +4.  The unions say that and no more; the members are named for
+ * the functions that read them, not for instruction kinds. */
+typedef struct Instr {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ union {
+                   Spread area;
+                   Vec3f  ofs;
+                   s32    flags;
+               } unk04;
+    /* 0x1C */ union {
+                   s32 i;
+                   f32 f;
+               } unk1C;
+    /* 0x20 */ u8  pad20[0x8];
+    /* 0x28 */ s32 unk28;
+    /* 0x2C */ u8  pad2C[0x1C];
+} Instr; /* 0x48 */
+
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
  * src/code_8019A990.c's.  They are the actor record's (include/structs.h
  * declares the tags and says which hangs where), so each is defined under
@@ -168,12 +198,8 @@ typedef struct Unk300 {
     /* 0x0DC */ UnkDC *unkDC;   /* typed at func_801963AC's demand: it stores
                                    0 through ->unk08 (sw $zero,0xDC /
                                    sw $v1,0xE0 pair form) */
-    /* 0x0E0 */ u8   pad0E0[8];
-    /* 0x0E8 */ Spread unkE8;
-    /* 0x100 */ s32  unk100;
-    /* 0x104 */ u8   pad104[0x8];
-    /* 0x10C */ s32  unk10C;
-    /* 0x110 */ u8   pad110[0x1C];
+    /* 0x0E0 */ u8   pad0E0[4];
+    /* 0x0E4 */ Instr unkE4;
     /* 0x12C */ s32  unk12C;
     /* 0x130 */ u8   pad130[0xA0];
     /* 0x1D0 */ u8   unk1D0[0x78];
@@ -231,8 +257,12 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 /* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a
  * pooled float constant there.  Every call in this file passes zero, and
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
- * are the same either way here. */
-extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
+ * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
+extern void func_80133998(void *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
+extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+extern f32   D_801F01A0;
+extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80195D50(Unk300 *o);
@@ -447,7 +477,52 @@ void func_8019321C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801936CC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193988.s")
+/* The start of an instruction whose first operand is a flag word: on its
+ * first frame (unk25C == 0) it starts animation 0xE if bit 1 is set and then,
+ * unless the instruction's own flags have 0x4000, animation 5 with the byte
+ * of operand +0x1C; bit 2 clears unkDC->unk08 first and passes 1 instead of
+ * 0.  Bit 0 throws up dust (func_801B70F8) for the first five frames, with a
+ * sound on the third.  Type 0x2B halves its velocity every frame.
+ *
+ * func_80133998's third and fourth parameters are u8: the callee masks both
+ * with `andi 0xFF` (0x801339CC, 0x80133A2C), and it is what turns the s32
+ * operand passed here into the ROM's `lbu 0x103`.  The three identical tails
+ * are cross-jumping again; each call is written where it happens. */
+void func_80193988(Unk300 *o) {
+    if (o->unk020 == 0x2B) {
+        o->unk058 = o->unk058 * 0.5;
+        o->unk05C = o->unk05C * 0.5;
+        o->unk060 = o->unk060 * 0.5;
+    }
+    if (o->unk25C == 0) {
+        if (o->unkE4.unk04.flags & 2) {
+            if (o->unkE4.unk04.flags & 4) {
+                o->unkDC->unk08 = 0;
+                func_80133998(o, 0xE, 0, 1, 0.0f);
+            } else {
+                func_80133998(o, 0xE, 0, 0, 0.0f);
+            }
+            if (!(o->unkE4.unk28 & 0x4000)) {
+                func_80133998(o, 5, o->unkE4.unk1C.i, 1, 0.0f);
+            }
+        } else if (!(o->unkE4.unk28 & 0x4000)) {
+            if (o->unkE4.unk04.flags & 4) {
+                o->unkDC->unk08 = 0;
+                func_80133998(o, 5, o->unkE4.unk1C.i, 1, 0.0f);
+            } else {
+                func_80133998(o, 5, o->unkE4.unk1C.i, 0, 0.0f);
+            }
+        }
+    }
+    if (o->unkE4.unk04.flags & 1) {
+        if (o->unk25C < 5) {
+            if (o->unk25C == 2) {
+                func_80178134(0x96, &o->unk034, 0x64, 0x80);
+            }
+            func_801B70F8(&o->unk034, 2, 0.0f, 0.8f);
+        }
+    }
+}
 
 /* Two pointer variables, and the ROM requires both.  The object arrives in
  * $a0 and is carried in TWO callee-saved registers for the whole function:
@@ -485,12 +560,12 @@ s32 func_80193B14(Unk300 *o, Vec3f *pos) {
     Vec3f d;
     Unk300 *p = o;
 
-    if (!(p->unk10C & 0x4000)) {
+    if (!(p->unkE4.unk28 & 0x4000)) {
         if (p->unk25C == 0) {
             func_80133998(p, 0xF, 1, 0, 0.0f);
         }
     }
-    if (o->unk100 == 0) {
+    if (o->unkE4.unk1C.i == 0) {
         d.x = pos->x - p->unk034.x;
         d.y = pos->y - p->unk034.y;
         d.z = pos->z - p->unk034.z;
@@ -501,7 +576,7 @@ s32 func_80193B14(Unk300 *o, Vec3f *pos) {
     return func_8014944C(p->unk078[4], p->unk078[1]) < 0.1;
 }
 
-/* `r` has to be a named local rather than "(f32)o->unk100" written inside the
+/* `r` has to be a named local rather than "(f32)o->unkE4.unk1C.i" written inside the
  * loop condition: as an expression cc1 keeps the converted value in a
  * caller-saved register and recomputes it, and the function comes out four
  * instructions short -- exactly the $f20/$f21 save/restore pair and the 8
@@ -517,8 +592,8 @@ void func_80193C2C(Unk300 *o) {
     Spread s;
     f32 r;
 
-    s = o->unkE8;
-    r = o->unk100;
+    s = o->unkE4.unk04.area;
+    r = o->unkE4.unk1C.i;
     do {
         p.x = s.base.x + func_80147000((s32)s.range.x);
         if (o->unkD4->unk08 != 0) {
@@ -563,22 +638,22 @@ void func_80194754(Unk300 *o) {
     f32 d;
 
     if (o->unk25C == 0) {
-        if (!(o->unk10C & 0x1)) {
+        if (!(o->unkE4.unk28 & 0x1)) {
             o->unk058 = o->unk05C = o->unk060 = 0.0f;
         }
-        o->unk05C = o->unkE8.base.y;
-        func_8016049C(o, o->unkE8.base.z, 50.0f);
-        if (!(o->unk10C & 0x4000)) {
+        o->unk05C = o->unkE4.unk04.area.base.y;
+        func_8016049C(o, o->unkE4.unk04.area.base.z, 50.0f);
+        if (!(o->unkE4.unk28 & 0x4000)) {
             func_80133998(o, 7, 0, 0, 0.0f);
         }
         if (o->unk020 == 0x1D) {
             func_80178134(0x13, &o->unk034, 0x64, 0x80);
         }
     }
-    if (o->unk10C & 0x800000) {
-        if (o->unk10C & 0x40) {
+    if (o->unkE4.unk28 & 0x800000) {
+        if (o->unkE4.unk28 & 0x40) {
             d = func_80148DB0(&o->unk034, &D_802902D8.unk34);
-        } else if (o->unk10C & 0x80) {
+        } else if (o->unkE4.unk28 & 0x80) {
             d = func_80148DB0(&o->unk034, &D_8029F978.unk34);
         }
         if (d < 15.0f) {
@@ -791,7 +866,30 @@ void func_80196610(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801966D8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801971A8.s")
+/* Two particles of kind 0x13 either side of `pos`, 15 units out, the pair
+ * turning with the frame counter (a third of a radian a frame) and bobbing
+ * in opposite phase.  The angle is float-then-double: the ROM converts the
+ * counter with cvt.s.w and only then widens it for the divide. */
+void func_801971A8(Vec3f *pos) {
+    Vec3f v;
+
+    v.x = 0.0f;
+    v.z = 15.0f;
+    v.y = func_80149724(D_801F01A0, D_802004E0, 0) * 5.0f;
+    func_801490AC(&v, &v, (f32)D_802004E0 / 3.0);
+    v.x += pos->x;
+    v.y += pos->y;
+    v.z += pos->z;
+    func_801B66D4(0x13, &v, &D_801ED3C4, 0, 0);
+    v.x = 0.0f;
+    v.z = -15.0f;
+    v.y = -func_80149724(D_801F01A0, D_802004E0, 0) * 5.0f;
+    func_801490AC(&v, &v, (f32)D_802004E0 / 3.0);
+    v.x += pos->x;
+    v.y += pos->y;
+    v.z += pos->z;
+    func_801B66D4(0x13, &v, &D_801ED3C4, 0, 0);
+}
 
 /* The last word of the run, 0x00078404 at 0x8010A47C: debris between
  * func_801971A8's last literal and the next object's "$Revision:" pair.  No
