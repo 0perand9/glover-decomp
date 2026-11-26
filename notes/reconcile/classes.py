@@ -12,6 +12,8 @@ code uses the types, not from their names:
             them as its return value (the definition counts as one of the files)
   member    they are what the same-offset members of two structs already in
             one group point to, or are
+  tag       they complete a struct tag that include/structs.h declares and
+            leaves incomplete (the actor's sub-objects)
 
 and writes notes/reconcile/inventory_classes.md: one section per group with
 every definition in it, its size, how many of its members the file's code
@@ -92,6 +94,16 @@ def build(tus, syms):
             if r.fields is not None and (r.names or r.tag):
                 recs[key(tu, r)] = r
                 g.find(key(tu, r))
+    # a tag include/structs.h declares and leaves incomplete: every definition
+    # that completes it is that object by construction
+    shared_tags = set(re.findall(r"^struct (\w+);", open(os.path.join(ROOT, "include", "structs.h")).read(), re.M))
+    by_tag = collections.defaultdict(list)
+    for k, r in recs.items():
+        if r.tag in shared_tags:
+            by_tag[r.tag].append(k)
+    for tag, items in by_tag.items():
+        for k in items[1:]:
+            g.union(items[0], k, "struct %s (structs.h)" % tag)
     # address
     by_addr = collections.defaultdict(list)
     for tu in tus:
