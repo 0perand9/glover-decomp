@@ -515,7 +515,6 @@ typedef struct Actor_801884A4 {
     /* 0x13C */ Orbit orbit;
 } Actor_801884A4;
 
-extern void func_8013FBC0(void *ptr, s32 size);
 extern char D_801090D0[];
 extern char D_80109420[];
 extern char D_80109454[];
@@ -592,7 +591,6 @@ extern u8  D_80109278[];
 extern u8  D_801092C0[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
-extern void  func_8013FBC0(void *ptr, s32 size);
 extern f32   func_801494CC(f32 arg0, f32 arg1);
 extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
 extern void  func_801BAF8C(Blur *blur);
