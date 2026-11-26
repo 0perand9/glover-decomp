@@ -29,6 +29,9 @@ void func_8010F94C(void);
 void func_8010F9C0(s32 *arg0);
 void func_8010FC84(void);
 
+/* src/code_8011AB30.c */
+void func_8011BCB8(void);
+
 /* src/code_8013FBC0.c */
 void func_8013FC38(u8 *base, u32 size);
 void *func_8013FCDC(s32 size, s32 clear, char *name);
