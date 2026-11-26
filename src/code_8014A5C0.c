@@ -406,6 +406,12 @@ extern s16 D_8020227C;
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
 extern Actor D_8028F8E0;
+/* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8028F918 is D_8028F8E0.unk34.y
+ * in the files that can say so. Measured: as D_8028F8E0.unk34.y
+ * func_8014AD0C, func_8014CF98, func_8014D3AC, func_8014D4D0, func_8014D548,
+ * func_8014D66C, func_8014E8B4, func_8014E9F4, func_8014ED2C, func_8014ED9C
+ * no longer match (the object's .text is 0x4E3C bytes against the ROM's
+ * 0x4E34). */
 extern f32 D_8028F918;
 extern f32 D_8028F91C;
 extern f32 D_8028F958[];
