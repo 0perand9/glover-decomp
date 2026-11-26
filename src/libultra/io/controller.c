@@ -67,14 +67,38 @@
  * 16 -- the rule io/siacs.c records -- so every gap is accounted for (three
  * bytes ahead of the PIF image, none anywhere else) and the block runs
  * without a hole from the first 16-byte boundary above siacs.c's queue.
- * That order is neither reference's declaration order (both have the PIF
- * image, the last-command byte and the controller count first, then the three
- * timer objects) and it is not sorted by alignment in either direction: 16,
- * 16, 4, 1, 16, 1. This build's link sorts commons ascending by alignment,
- * which io/siacs.c and io/piacs.c need, and under that sort no declaration
- * order of these six lands them here. So they are declared `extern` in
- * controller.h and their bytes stay in the .bss filler -- the same position
- * io/leodiskinit.c is in over __osDiskHandle.
+ * __osEepromTimer is in the block although nothing in this object touches
+ * it: commons follow text order here, siacs.c's block is closed below it and
+ * this is the next object up. That all six are this object's, and not the
+ * top few some later object's, is both references' word plus that position;
+ * the ROM has no way to mark where one object's commons end.
+ *
+ * They are declared `extern` in controller.h and their bytes stay in the
+ * .bss filler, because this build cannot place them. The ROM's order is not
+ * sorted by alignment in either direction -- 16, 16, 4, 1, 16, 1 -- and the
+ * link sorts each object's commons ascending by alignment, which io/siacs.c
+ * and io/piacs.c need. Measured, with all six defined here in the ROM's
+ * order and the filler split at 0x802AE8C0: ld lays them out __osContLastCmd
+ * 0x802AE8C0, __osMaxControllers 0x802AE8C1, __osEepromTimerMsg 0x802AE8C4,
+ * __osContPifRam 0x802AE8D0, __osEepromTimer 0x802AE910, __osEepromTimerQ
+ * 0x802AE930 -- a block of 0x88 where the ROM's is 0x81. The sort is on
+ * alignment, so no declaration order can put the 0x18 queue below its own
+ * 4-byte buffer, which is where the ROM has it (and the reverse of siacs.c's
+ * pair). Same position as io/leodiskinit.c over __osDiskHandle.
+ *
+ * What the order says about the source, as far as it can be taken. It is
+ * neither reference's definition order (both: PIF image, last-command byte,
+ * controller count, then timer, timer queue, timer message). If the original
+ * linker took an object's commons in the order its assembly lists them --
+ * the reading IO_REST_NOTES gives for siacs.c -- then the list is this cc1's
+ * `.comm` order, and that is measured: cc1-sn0001 emits them at the end of
+ * the file in order of each symbol's FIRST declaration, so an `extern` in a
+ * header ahead of the definitions decides it and the definitions' own order
+ * does not. On that reading the ROM's order is the order Glover's SDK first
+ * declared these six, most likely in its controller header (the one
+ * reference that ships such a header has them in a third order again); the
+ * externs in controller.h are written in the ROM's. It is a reading and not
+ * a measurement -- the original linker is not available to test.
  *
  * Boundaries: 8-byte pad below at 0x801CF8B8, 4-byte pad above at 0x801CFBCC.
  */
