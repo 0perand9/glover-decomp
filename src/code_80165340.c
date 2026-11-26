@@ -748,9 +748,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       the ROM cannot choose.  Accepted for now by the ruling above.
  *    9. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
  *       into case 30.  Resolved by: a structured spelling, measured.
- *   10. Clamps expanded by hand: the tail's (`tt`, `n`) has a macro spelling
- *       measured byte-identical; case 42's two (`xp`'s three-way store,
- *       `wa`/`sv`) are not measured.
+ *   10. Clamps expanded by hand in case 42 (`xp`'s three-way store, `wa`/`sv`);
+ *       the macro spellings are not measured.
  *   11. Locals that only hold a literal: `lim = 131.0f` and `k = 13.0f`
  *       (case 40), `v = 1.0f` (case 42), `t = 10.0f` (tail).  Resolved by:
  *       excluding the plain literal at each site, or using it.
@@ -791,9 +790,8 @@ void func_8016A058(void) {
      * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
      * register allocation.
-     * ODDITY: sg, r, rad, vy and best are never used; tt and n exist only
-     * for the tail's hand-expanded clamp; several names still carry the
-     * case they came from (v_02, k_31, v_33, v_40). */
+     * ODDITY: sg, r, rad, vy and best are never used; several names still
+     * carry the case they came from (v_02, k_31, v_33, v_40). */
     Scene *sc;
     SfxSlot *sfx;
     Vec3 sp28;
@@ -865,8 +863,6 @@ void func_8016A058(void) {
     f32 u;
     s32 j;
     f32 t;
-    f32 tt;
-    s32 n;
     s32 *fp;
     /* ODDITY: frame padding.  The ROM's frame is 0x120 with locals at
      * 0x28..0xCF and nothing above 0x68 ever touched; these 20 bytes make the
@@ -3009,29 +3005,11 @@ void func_8016A058(void) {
                 func_801B7344(&sp28, 4, 0);
             }
         }
-        /* ODDITY: a clamp expanded by hand, with a redundant re-test
-         * (0x80171790..0x801717E8).  The ROM has three tests -- t<0 (bc1tl, 0),
-         * t<128 (bc1fl, 0x80), t<0 again (bc1t, 0) -- then the conversion, with
-         * 0.0 materialised once in $f4 at its first use.  That is what
-         *   (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f)
-         * expands to; written as the call's argument it is measured
-         * byte-identical (reports/2026-11-26d) and replaces this block, `tt`
-         * and `n`. */
-        tt = -D_802902D8.unk068 * 15.0f;
-        if (!(tt < 0.0f)) {
-            if (tt < 128.0f) {
-                if (!(tt < 0.0f)) {
-                    n = (s16)tt;
-                } else {
-                    n = 0;
-                }
-            } else {
-                n = 0x80;
-            }
-        } else {
-            n = 0;
-        }
-        func_80178134(0x9A, &D_802902D8.unk034, n, 0x80);
+        /* The macro clamp as the argument (0x80171790..0x801717E8): three
+         * tests -- t<0 (bc1tl, 0), t<128 (bc1fl, 0x80), t<0 again (bc1t, 0) --
+         * then the conversion, with 0.0 materialised once in $f4. */
+        func_80178134(0x9A, &D_802902D8.unk034,
+                      (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f), 0x80);
     }
     if (D_8029F978.unk0D8->unk188 == 1 && D_8029F484 == 0 &&
         D_8029F978.unk0D8->unk000 != NULL && D_8029F978.unk0D8->unk000->unk74 != 5) {
