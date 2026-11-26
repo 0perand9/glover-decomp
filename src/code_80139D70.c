@@ -252,7 +252,6 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 extern Gfx *D_80202240;
 extern s16 D_80202270[8];
 extern u8 D_801EC7F4;
-extern u8 D_801EC7A6;
 extern u8 D_801ED400;
 extern u8 D_801ED401;
 extern u8 D_801ED402;
