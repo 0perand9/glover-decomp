@@ -1012,29 +1012,85 @@ void func_80179468(Cue *arg0) {
  * built-in table D_801EF494 counts in whole units offset by 4; any other
  * table counts 20 to the unit plus 0.8 per sub-unit.
  *
- * Two things the ROM decides.  The result is `return 1` / `return 0`, not
- * the value of the comparison: the ROM branches and loads 0 or 1 where an
- * `==` used as a value would be xor/sltiu, and it loads D_802004E0 once in
- * each arm with the two compares cross-jumped into one tail.  And the
- * product is narrowed to f32 before the add (cvt.s.d, then add.s), with
- * arg1 converted through f32 first (cvt.s.w, cvt.d.s).
- *
- * __inline: func_80179524 carries two open-coded copies. */
+ * __inline: func_80179524 carries two open-coded copies, and they decide
+ * most of the spelling, because out of line several forms give the same 41
+ * words:
+ *   - the result is `return 1` / `return 0`, not the value of the
+ *     comparison: the ROM branches and loads 0 or 1 where an `==` used as a
+ *     value would be xor/sltiu, and it loads D_802004E0 once in each arm
+ *     with the two compares cross-jumped into one tail;
+ *   - the tick count is assigned back to arg0.  A parameter that is never
+ *     assigned is substituted into an inlined body as the caller's own
+ *     expression; one that is assigned gets a register and a copy.  With a
+ *     separate s16 local the first loop of func_80179524 is short enough
+ *     for loop.c to hoist the 0.8 into $f20, which the ROM does not do
+ *     (166/185 LCS, a 0x48 frame);
+ *   - the sub-unit part goes through an f32 local (cvt.s.d before the
+ *     add.s).  Folded into the sum as a cast, the second copy in
+ *     func_80179524 allocates $f0 and $f2 the other way round (173/185).
+ *     Whether `f` is computed before or after `arg0 * 20` the ROM does not
+ *     say: both orders are byte-identical here and in both copies. */
 __inline s32 func_80179480(s16 arg0, s16 arg1) {
-    s16 t;
+    f32 f;
 
     if (D_801EF490 == D_801EF494) {
         if (D_802004E0 == arg0 + 4) {
             return 1;
         }
     } else {
-        t = arg0 * 20;
-        t = t + (f32)((f32)arg1 * 0.8);
-        if (D_802004E0 == t) {
+        arg0 = arg0 * 20;
+        f = (f32)arg1 * 0.8;
+        arg0 = arg0 + f;
+        if (D_802004E0 == arg0) {
             return 1;
         }
     }
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80179524.s")
+/* Runs the installed cue table against the music clock, once a frame:
+ * first stops every cue whose end has come (all of them while the game is
+ * paused; a cue whose end is -1 only then), then, unless paused, starts
+ * every cue whose beginning has come.  D_801EF48C counts the starts.
+ *
+ * The pan default is inside the argument list.  func_801793DC's parameters
+ * are never assigned, so the inlined body takes the caller's expressions as
+ * they stand: the id is loaded where the arguments are evaluated, ahead of
+ * the test on the pan, and the volume only where the body uses it, after
+ * it.  With the default applied in a statement before the call the id load
+ * comes after the test.
+ *
+ * The test against -1 after a start reads the entry that was just started,
+ * before the loop steps on. */
+void func_80179524(void) {
+    Cue *e;
+
+    e = D_801EF490;
+    if (e == NULL) {
+        return;
+    }
+    for (; e->unk00 >= 0; e++) {
+        if (e->unk04 != -1 || (D_801E7584 & 1)) {
+            if ((D_801E7584 & 1) || func_80179480(e->unk04, e->unk06)) {
+                func_801C0B70(e->handle, 0);
+            }
+        }
+    }
+    if (D_801E7584 & 1) {
+        return;
+    }
+    for (e = D_801EF490; e->unk00 >= 0; e++) {
+        if (func_80179480(e->unk00, e->unk02)) {
+            e->handle = func_801793DC(e->unk08, e->unk0A, 0x80,
+                                      e->unk0B ? e->unk0B : 0x80);
+            if (e->unk08 == 0x1C) {
+                func_801C0E3C(e->handle, 0x3C);
+            }
+            D_801EF48C++;
+            if (e->unk00 == -1) {
+                D_801EF490 = NULL;
+                return;
+            }
+        }
+    }
+}
