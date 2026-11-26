@@ -114,7 +114,6 @@ extern f32 D_8028F958;
 extern f32 D_8028F95C;
 extern Vec3f D_8028F914;
 extern Vec3f D_8028FA00;
-extern u8 D_801EC7A8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
 

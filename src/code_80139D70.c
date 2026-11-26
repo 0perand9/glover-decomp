@@ -126,7 +126,6 @@ extern void func_80135568(s32 arg0);
 extern void func_8013407C(s32 arg0);
 
 extern u8    D_801EC7A4;
-extern u8    D_801EC7A8;
 extern Obj  *D_8026A148;
 extern Vec3f D_8028F914;
 extern Vec3f D_8028F920;
