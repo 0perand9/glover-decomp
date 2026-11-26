@@ -255,6 +255,7 @@ void func_801B87C4(void);
 void func_801B8824(void);
 void func_801B9140(void);
 void func_801B91D0(void);
+void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 void func_801B9C44(void);
 void func_801BAF6C(void);
 void func_801BB0A4(void);

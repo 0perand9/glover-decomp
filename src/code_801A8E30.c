@@ -346,7 +346,6 @@ f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
 void func_80178704(u8 *arg0);
 void func_801BA0E0(Vec3f *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg4, f32 force);
-void func_801B9974(Vec3f *arg0, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 void func_801625F0(Body *arg0, s32 arg1);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
