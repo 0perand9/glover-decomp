@@ -186,7 +186,6 @@ extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
-extern s8  D_801E7531;
 extern Unk801E7530 D_801E7530[];
 extern s32 D_8028FB68;
 extern s32 D_8028FAF4;
@@ -1098,7 +1097,7 @@ void func_8013D990(s32 arg0) {
                     D_80201004++;
                     break;
                 case 5:
-                    if (!(D_801E7584 & 1) && D_801E7531 != 0x2F) {
+                    if (!(D_801E7584 & 1) && D_801E7530[0].unk01 != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
                             (D_8026A148->unkDC != NULL && D_8026A148->unkDC->unk4 != 0)) {
                             func_80128DF8(0xE, 1, 1);
@@ -1240,7 +1239,7 @@ void func_8013E1B0(s32 arg0) {
                     D_801EC7A6 = 0;
                 }
             }
-            if (D_801E7531 >= 0x2E) {
+            if (D_801E7530[0].unk01 >= 0x2E) {
                 if (D_8026A148->unkDC == NULL || D_8026A148->unkDC->unk4 == 0) {
                     D_8028F8E0.unk34 = D_801F95C8;
                     D_8028FA00 = D_801F95F0;
@@ -1251,8 +1250,8 @@ void func_8013E1B0(s32 arg0) {
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028FA00;
             func_80165230();
-            if (D_801E7530[0].unk00 != 1 && D_801E7530[0].unk00 != 2 && D_802004E0 >= 0xB && D_801E7531 >= 0x2E) {
-                if (D_801E7531 == 0x28) {
+            if (D_801E7530[0].unk00 != 1 && D_801E7530[0].unk00 != 2 && D_802004E0 >= 0xB && D_801E7530[0].unk01 >= 0x2E) {
+                if (D_801E7530[0].unk01 == 0x28) {
                     sp1C = D_80105CD8;
                 } else {
                     sp1C = D_80105CDC;
@@ -1507,7 +1506,7 @@ void func_8013F358(void) {
         func_8014ED2C();
         func_8014FE88();
         func_80181A40(D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
-        if (D_801E7531 == 13) {
+        if (D_801E7530[0].unk01 == 13) {
             func_80181A40(D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
         }
     }

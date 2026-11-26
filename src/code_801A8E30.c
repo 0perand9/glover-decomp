@@ -311,7 +311,7 @@ extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
 extern s16 D_8029011E;
-extern s8 D_801E7531;
+extern Unk801E7530 D_801E7530[];
 extern f32 D_801F1A78;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
@@ -580,7 +580,7 @@ void func_801AAC30(Body *b) {
 
 void func_801AACD4(Body *b) {
     if (func_80147000(10) < 5) {
-        if (D_801E7531 == 13) {
+        if (D_801E7530[0].unk01 == 13) {
             if (func_80147000(10) < 5) {
                 func_80178134(2, &b->pos, 0x50, 0x96);
             }
@@ -775,7 +775,7 @@ s32 func_801AB2F0(Obj *self) {
 s32 func_801AC2F4(Obj *o) {
     NodeJ *p;
 
-    if (D_801E7531 == 13) {
+    if (D_801E7530[0].unk01 == 13) {
         if (o->body.pos.y < D_801F1A78) {
             o->body.unk024 = 1;
         }
@@ -911,7 +911,7 @@ void func_801AE244(void) {
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = next) {
         next = n->prev;
         if (n->body.unk15C == &D_802902D8 || n->body.unk15C == &D_8029F978 ||
-            D_801E7531 == 0x1C) {
+            D_801E7530[0].unk01 == 0x1C) {
             func_801A8EF8(n);
         }
     }

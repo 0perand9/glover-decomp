@@ -309,7 +309,6 @@ extern s32     D_801EC814;
 extern MtxF    D_801F0238;
 /* func_80142A10's globals. The model handles are Skel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
-extern s8      D_801E7531;
 extern Actor   D_802902D8;
 extern Actor   D_8029F978;
 extern Actor   D_8029F5D8[];
@@ -583,7 +582,7 @@ void func_80142A10(void) {
     p = &D_802902D8;
     p->unk00 = 0;
     p->unk28 |= 4;
-    type = D_801E7531;
+    type = D_801E7530[0].unk01;
     if (type == 0x28) {
         loadModel(p, "robot.ndo");
         if (p->unkC8 != NULL) {

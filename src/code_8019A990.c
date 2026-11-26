@@ -262,20 +262,6 @@ extern Unk300 D_802996E8[];
  * does not change. Same convention as src/code_80139D70.c and five others. */
 extern f32 D_8010A8A0;
 
-/* Declared as an ARRAY (not a plain `s8`) on purpose.  It is the switch
- * selector func_801A6170 loads right AFTER its `o->unk26C = 1;` store.  gcc
- * 2.7's alias analysis EXEMPTS a fixed scalar from conflicting with a varying
- * struct store (fixed_scalar_and_varying_struct_p): as a plain `extern s8`,
- * its `lb` carries MEM_SCALAR_P, does NOT alias the struct store, and the
- * scheduler floats the load up to fill the load-delay slot -> `lb, sw, sltiu`.
- * The ROM emits `sw, lb, sltiu`.  An ARRAY_REF sets MEM_IN_STRUCT_P, the
- * exemption is gone, the load is pinned after the store -> the ROM's order.
- * Same recovered-source convention as matched sibling func_8019B3DC documents
- * for D_801F01B0.  Verified safe TU-wide: the only other reader, the
- * already-landed func_801A67E4 at the bottom of this file, still matches
- * 12/12 reading D_801E7531[0] (its three reads updated in the same commit). */
-extern s8 D_801E7531[];
-
 /* Pool literals of this object's own rcsid run 43 (ROM 0xB830..0xC0E0), which
  * notes/MAIN1F_CARVE.md records but deliberately does not carve as a .rodata
  * subsegment.  Same interim convention as D_8010A8A0 above: extern now, plain
@@ -288,6 +274,7 @@ extern f32 D_8010A920;
  * "D_8010A920 + 0x4".  Declared in linker_scripts/hardcoded_syms.txt. */
 extern f64 D_8010A924;
 extern f32 D_8010A8CC;
+extern Unk801E7530 D_801E7530[];
 extern f32 D_8010A8D0;
 extern f32 D_8010A8D4;
 extern f32 D_8010AA1C;
@@ -1230,7 +1217,7 @@ void func_801A6170(Unk300 *o) {
         if (D_801FAAC7[D_80202218 * 400] != 0) {
             if (func_80148EBC(&D_802902D8.unk34, &o->unkD8->unk58) < D_8010B078) {
                 o->unk26C = 1;
-                switch (D_801E7531[0]) {
+                switch (D_801E7530[0].unk01) {
                 case 0: o->unk270 = D_8010B0A0; break;
                 case 1: o->unk270 = D_8010B0A4; break;
                 case 2: o->unk270 = D_8010B0A8; break;
@@ -1289,11 +1276,11 @@ void func_801A6170(Unk300 *o) {
 }
 
 s32 func_801A67E4(void) {
-    if (D_801E7531[0] >= 0) {
-        if (D_801E7531[0] < 3) {
+    if (D_801E7530[0].unk01 >= 0) {
+        if (D_801E7530[0].unk01 < 3) {
             return 2;
         }
-        if (D_801E7531[0] < 5) {
+        if (D_801E7530[0].unk01 < 5) {
             return 1;
         }
     }

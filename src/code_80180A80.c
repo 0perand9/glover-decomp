@@ -139,7 +139,6 @@ extern u8 D_801FAACA[];
 extern s8 D_8029F487;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
-extern s8 D_801E7531;
 extern Ent D_801E6910[];
 extern u8 *D_801EC768;
 extern s32 D_801FAA18;
@@ -463,7 +462,7 @@ void func_80180B78(void) {
                 *(s16 *)D_801FB260 = -1;
                 D_801FB260 += 2;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &D_801E6910[D_801E7531]);
+                        &D_801E6910[D_801E7530[0].unk01]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
