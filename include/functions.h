@@ -111,5 +111,6 @@ void func_80145EAC(void);
 /* src/code_80147000.c */
 s32 func_80147000(u32 n);
 f32 func_80147114(f32 x);
+void func_801473BC(void);
 
 #endif /* FUNCTIONS_H */
