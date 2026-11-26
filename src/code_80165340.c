@@ -762,11 +762,9 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       fields, each measured.
  *   13. Ent and Rec repeat Scene's layout and Rig repeats Ctl's; case 40
  *       casts between them.  Resolved by: one type, measured.
- *   14. Range tests written as the unsigned subtraction the ROM has (cases
- *       2, 9, 22, 42) instead of two comparisons.
- *   15. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *   14. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *   16. This file's types agree with the other matched files in offsets but
+ *   15. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -1267,10 +1265,7 @@ void func_8016A058(void) {
             D_802902D8.unk058.x = D_802902D8.unk058.x * 1.05;
             D_802902D8.unk058.z = D_802902D8.unk058.z * 1.05;
         }
-        /* ODDITY: range test written as the unsigned subtraction the ROM has
-         * (`addiu -2; sltiu 2`); `unk09 >= 2 && unk09 <= 3` is not measured here
-         * (case 42 has that spelling for an s8 and it matches). */
-        if ((u32)(D_802902D8.unk0D4->unk09 - 2) < 2) {
+        if (D_802902D8.unk0D4->unk09 >= 2 && D_802902D8.unk0D4->unk09 <= 3) {
             D_802902D8.unk058.x = D_802902D8.unk058.x * 1.4;
             D_802902D8.unk058.z = D_802902D8.unk058.z * 1.4;
         }
@@ -1515,10 +1510,7 @@ void func_8016A058(void) {
             }
         }
         if (D_8028FBD8.unk12 > 1 && D_8029F978.unk02C == &D_802902D8) { D_8029F978.unk02C = NULL; }
-        /* ODDITY: range test as an unsigned subtraction with a (u16) cast (ROM
-         * 0x8016C670 `lhu; addiu -1; sltiu 4`: the load itself is unsigned); a
-         * two-sided comparison is not measured. */
-        if ((u32)((u16)D_8028FBD8.unk12 - 1) < 4 && D_802902D8.unk0D4->unk06 != 0x12 &&
+        if (D_8028FBD8.unk12 >= 1 && D_8028FBD8.unk12 <= 4 && D_802902D8.unk0D4->unk06 != 0x12 &&
             /* unk01A: ROM 0x8016C6C0 `lbu $v0,-0x5556($at)` is
              * D_801FAA90 + 0x1A */
             D_801FAA90[D_80202218].unk01A != 0 && D_801EC740 == 1) {
@@ -1655,8 +1647,7 @@ void func_8016A058(void) {
             D_801EF460 = 3.5f;
             func_80175388(&D_802902D8.unk0D8->unk074, 6.5f);
         }
-        /* ODDITY: range test as an unsigned subtraction, as in case 2. */
-        if ((u32)((u16)D_8028FBD8.unk12 - 4) < 0x12) {
+        if (D_8028FBD8.unk12 >= 4 && D_8028FBD8.unk12 <= 0x15) {
             D_802902D8.unk0D0->unk08 = 14.0f;
             func_8016049C(&D_802902D8, D_801EF460, D_802902D8.unk0D0->unk08);
             D_801EF460 = (f32)(D_801EF460 * 0.95);
@@ -2571,8 +2562,7 @@ void func_8016A058(void) {
                 D_80290140[i]->unk0C.y = D_802902D8.unk034.y + 20.0f;
             }
         }
-        /* ODDITY: range test as an unsigned subtraction, as in case 2. */
-        if ((u16)(D_802902D8.unk0DC->unk02 - 0x30) < 2) {
+        if (D_802902D8.unk0DC->unk02 >= 0x30 && D_802902D8.unk0DC->unk02 <= 0x31) {
             for (i = 0; i < 2; i++) {
                 pp = D_80290140[i];
                 if (pp != NULL) {
