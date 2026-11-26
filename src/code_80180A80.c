@@ -95,7 +95,7 @@ extern s32 D_80297BEC;
 extern s32 D_8028FB6C;
 extern f32 D_8028F958;
 extern f32 D_8028F95C;
-extern Vec3f D_8028F914;
+extern Actor D_8028F8E0;
 extern Vec3f D_8028FA00;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
@@ -209,9 +209,9 @@ void func_80180A80(void) {
         sp10.z = 100.0f;
         func_8014915C(&sp10, &sp10, -D_8028F958, 0);
         func_801490AC(&sp10, &sp10, D_8028F95C);
-        D_8028FA00.x = D_8028F914.x + sp10.x;
-        D_8028FA00.y = D_8028F914.y + sp10.y;
-        D_8028FA00.z = D_8028F914.z + sp10.z;
+        D_8028FA00.x = D_8028F8E0.unk34.x + sp10.x;
+        D_8028FA00.y = D_8028F8E0.unk34.y + sp10.y;
+        D_8028FA00.z = D_8028F8E0.unk34.z + sp10.z;
     }
 }
 
@@ -346,17 +346,17 @@ void func_80180B78(void) {
          * first instead -- a separate D_8028F920 destination -- the source's
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
-        (&D_8028F914)[1] = D_8028F914;
+        (&D_8028F8E0.unk34)[1] = D_8028F8E0.unk34;
         (&D_8028FA00)[1] = D_8028FA00;
-        D_8028F914.x -= sp10.x;
-        D_8028F914.y -= sp10.y;
-        D_8028F914.z -= sp10.z;
+        D_8028F8E0.unk34.x -= sp10.x;
+        D_8028F8E0.unk34.y -= sp10.y;
+        D_8028F8E0.unk34.z -= sp10.z;
         D_8028FA00.x -= sp10.x;
         D_8028FA00.y -= sp10.y;
         D_8028FA00.z -= sp10.z;
-        D_8028F914.x += D_802902D8.unk34.x;
-        D_8028F914.y += D_802902D8.unk34.y;
-        D_8028F914.z += D_802902D8.unk34.z;
+        D_8028F8E0.unk34.x += D_802902D8.unk34.x;
+        D_8028F8E0.unk34.y += D_802902D8.unk34.y;
+        D_8028F8E0.unk34.z += D_802902D8.unk34.z;
         D_8028FA00.x += D_802902D8.unk34.x;
         D_8028FA00.y += D_802902D8.unk34.y;
         D_8028FA00.z += D_802902D8.unk34.z;

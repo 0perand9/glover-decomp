@@ -709,7 +709,7 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 /* Globals and callees only func_80186420 (so far) uses from this file. */
 extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
-extern Vec3f   D_8028F914;
+extern Actor D_8028F8E0;
 extern void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
 /*
@@ -2107,7 +2107,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             arg2->unk54->unk04.y += arg2->unkB4[1];
             arg2->unk54->unk04.z += arg2->unkB4[2];
             arg2->unk54->unk02 = 0x41;
-            D_8028F914 = arg2->unk54->unk04;
+            D_8028F8E0.unk34 = arg2->unk54->unk04;
             arg2->unk54->unk14 = 0;
         }
         return 1;

@@ -150,7 +150,7 @@ extern List D_802988C8;
 extern List D_802991A8;
 
 extern Req D_802989D0[50];
-extern Vec3f D_8028F914;
+extern Actor D_8028F8E0;
 
 /* func_8018A050's vertex cursor (advanced by 2n+2 per ribbon), point-chain
  * scratch (n <= 13, 14 slots) and the angle the sideways offset is rotated by. */
@@ -610,7 +610,7 @@ void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u
     s32 i;
 
     func_80149398(&mid, pos, 0.5f, dir, 0.5f);
-    if (func_80148EBC(&mid, &D_8028F914) > (f32)(D_801EC7DA * D_801EC7DA)) {
+    if (func_80148EBC(&mid, &D_8028F8E0.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
     for (i = 0; i < 50; i++) {

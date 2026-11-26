@@ -146,7 +146,7 @@ typedef struct Aud {
 } Aud;
 
 extern Aud D_8028FA00;
-extern Vec3f D_8028F914;
+extern Actor D_8028F8E0;
 extern Vec3f D_8028F938;
 extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
@@ -1277,10 +1277,10 @@ void func_801B9C44(void) {
             func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
-                    D_8028F914.y += amp / (D_801F2110 * 2.0f);
+                    D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
                     D_8028FA00.pos.y += amp / (D_801F2110 * 2.0f);
                 } else {
-                    D_8028F914.y -= amp / (D_801F2110 * 2.0f);
+                    D_8028F8E0.unk34.y -= amp / (D_801F2110 * 2.0f);
                     D_8028FA00.pos.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
