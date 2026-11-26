@@ -154,7 +154,7 @@ typedef struct LaunchParams {
 } LaunchParams;
 
 /* Small view of the *D_802903AC mode object: only its s16 at 0x4 is read. */
-typedef struct Mode {
+typedef struct ActStats {
     /* 0x00 */ u8  pad00[0x4];
     /* 0x04 */ s16 unk04;
 } Mode;
@@ -262,20 +262,6 @@ extern Unk300 D_802996E8[];
  * does not change. Same convention as src/code_80139D70.c and five others. */
 extern f32 D_8010A8A0;
 
-/* Declared as an ARRAY (not a plain `s8`) on purpose.  It is the switch
- * selector func_801A6170 loads right AFTER its `o->unk26C = 1;` store.  gcc
- * 2.7's alias analysis EXEMPTS a fixed scalar from conflicting with a varying
- * struct store (fixed_scalar_and_varying_struct_p): as a plain `extern s8`,
- * its `lb` carries MEM_SCALAR_P, does NOT alias the struct store, and the
- * scheduler floats the load up to fill the load-delay slot -> `lb, sw, sltiu`.
- * The ROM emits `sw, lb, sltiu`.  An ARRAY_REF sets MEM_IN_STRUCT_P, the
- * exemption is gone, the load is pinned after the store -> the ROM's order.
- * Same recovered-source convention as matched sibling func_8019B3DC documents
- * for D_801F01B0.  Verified safe TU-wide: the only other reader, the
- * already-landed func_801A67E4 at the bottom of this file, still matches
- * 12/12 reading D_801E7531[0] (its three reads updated in the same commit). */
-extern s8 D_801E7531[];
-
 /* Pool literals of this object's own rcsid run 43 (ROM 0xB830..0xC0E0), which
  * notes/MAIN1F_CARVE.md records but deliberately does not carve as a .rodata
  * subsegment.  Same interim convention as D_8010A8A0 above: extern now, plain
@@ -323,7 +309,6 @@ extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
-extern Vec3f D_8029F9AC;
 /* Pool literal of this object's own rcsid run 43; interim extern like
  * D_8010A8A0 above -- becomes a plain float literal once run 43 is carved. */
 extern f32  D_8010AA2C;
@@ -368,17 +353,21 @@ extern f32  D_8010A9DC, D_8010A9E0, D_8010A9E4, D_8010A9E8;
 s32 func_801A2944(f32 x, Unk300 *o);
 
 /* ---- data and callees recovered by func_8019A990, func_8019C020 and
- * func_801A6170.  The [1]-array spellings below (D_8028FBEE & co) are the
- * same MEM_IN_STRUCT_P pinning convention documented at D_801E7531: each is
- * written in a straight-line store run whose ROM order the scalar form would
- * let the scheduler reflow.  D_802902D8 is the global game-state block
+ * func_801A6170.  The [1]-array spellings below (D_8028FBEE & co) pin a
+ * load or store with MEM_IN_STRUCT_P: each is written in a straight-line
+ * store run whose ROM order the scalar form would let the scheduler reflow.
+ * RECONCILE NOTE: these addresses are inside `Unk5AC D_8028FBD8`
+ * (src/code_80165340.c), so each is that object's member, which carries the
+ * same flag honestly; they are still one-element arrays here because that
+ * object is not in include/structs.h yet (notes/reconcile/STATUS.md).  The
+ * level byte, which used the same spelling as `s8 D_801E7531[]`, is
+ * D_801E7530[0].unk01 now, byte-identical.  D_802902D8 is the global game-state block
  * (the workspace's Gbl); this TU only ever passes its ADDRESS around, so the
  * view does not matter to codegen -- u8[] is kept because func_8019A990 both
  * passes it and offsets it (+0x34).  D_80290300 is the Blk view of the block
  * at 0x80290300 (see the typedef). */
 extern s8   D_8029F486;
 extern Actor D_802902D8;
-extern Mode *D_802903AC;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
 extern Actor D_8029F978;
@@ -534,7 +523,7 @@ void func_8019A990(Unk300 *o) {
     if (D_8029F486 != 2 && o->unk258 == 0 && func_8015C4C8() == 0 &&
         func_80160E00(&D_802902D8, o, D_8010A898) != 0 &&
         func_80160E00(o, &D_802902D8, D_8010A898) == 0 &&
-        D_802903AC->unk04 != 0x1C && D_802903AC->unk04 != 9 &&
+        D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 9 &&
         D_802900C8[0] == 0 &&
         func_80148E48(&D_802902D8.unk34, &o->unk034) <=
             D_80290300.unk08 + o->unkD8->unk70 + D_8010A89C) {
@@ -695,14 +684,14 @@ void func_8019C020(Unk300 *o) {
     StateE4 *sb = (StateE4 *)((u8 *)o + 0xE4);
 
     if (o->flags & 0x4000000) {
-        if (D_8029F978.unk2C != (s32 *)&D_802902D8 || D_8028FBFB[0] != 0) {
+        if (D_8029F978.unk2C != &D_802902D8 || D_8028FBFB[0] != 0) {
             func_80133998(o, 4, 0, 0, 0.0f);
             o->unk278 = -1;
         }
     }
 
     if (o->unkDC->unk02 == 5) {
-        d1 = func_80148E48(&D_8029F9AC, &o->unk034);
+        d1 = func_80148E48(&D_8029F978.unk34, &o->unk034);
         dist = func_80148E48(&D_802902D8.unk34, &o->unk034);
         m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
         if (m <= D_8010A92C) {
@@ -953,13 +942,13 @@ void func_8019DCE4(Unk300 *o) {
             o->unk248 = 0x64;
             o->unk26C = 0;
         }
-        func_80193298(o, &D_8029F9AC, 0, 0x2001);
+        func_80193298(o, &D_8029F978.unk34, 0, 0x2001);
     } else if (o->unk26C >= 2) {
         o->unk26C = o->unk26C - 1;
     }
 
     if (o->unk258 == 0 && o->unk248 == 0) {
-        if (func_80148E48(&o->unk034, &D_8029F9AC) <= D_8010AA2C) {
+        if (func_80148E48(&o->unk034, &D_8029F978.unk34) <= D_8010AA2C) {
             o->unk248 = 0x96;
             o->unk26C = 1;
         }
@@ -1179,9 +1168,10 @@ void func_801A446C(Unk300 *o) {
  *
  * The matching decisions worth documenting:
  *
- *  - D_801E7531 is read through the ARRAY spelling (see its extern note): the
- *    selector load must stay pinned AFTER the o->unk26C = 1 store, exactly as
- *    the ROM's sw-then-lb.
+ *  - The level is read as the member D_801E7530[0].unk01, not as a scalar
+ *    global: the selector load must stay pinned AFTER the o->unk26C = 1
+ *    store, exactly as the ROM's sw-then-lb, and only a MEM_IN_STRUCT_P load
+ *    is (a bare `s8` floats up into the load-delay slot: lb, sw, sltiu).
  *  - The case-7 do-while re-tests the seven constants in the ROM's order; the
  *    six pooled ones are `const f32` externs so each is one lwc1 of a hoisted
  *    register, not a per-test lui/addiu pair.
@@ -1232,7 +1222,7 @@ void func_801A6170(Unk300 *o) {
         if (D_801FAAC7[D_80202218 * 400] != 0) {
             if (func_80148EBC(&D_802902D8.unk34, &o->unkD8->unk58) < D_8010B078) {
                 o->unk26C = 1;
-                switch (D_801E7531[0]) {
+                switch (D_801E7530[0].unk01) {
                 case 0: o->unk270 = D_8010B0A0; break;
                 case 1: o->unk270 = D_8010B0A4; break;
                 case 2: o->unk270 = D_8010B0A8; break;
@@ -1291,11 +1281,11 @@ void func_801A6170(Unk300 *o) {
 }
 
 s32 func_801A67E4(void) {
-    if (D_801E7531[0] >= 0) {
-        if (D_801E7531[0] < 3) {
+    if (D_801E7530[0].unk01 >= 0) {
+        if (D_801E7530[0].unk01 < 3) {
             return 2;
         }
-        if (D_801E7531[0] < 5) {
+        if (D_801E7530[0].unk01 < 5) {
             return 1;
         }
     }

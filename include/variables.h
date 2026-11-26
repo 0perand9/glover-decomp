@@ -50,6 +50,10 @@ extern u8 D_801E6850[];
 extern s32 D_801E7470;
 extern s32 D_801E747C;
 
+/* The game-state record; see Unk801E7530 in structs.h for what is and is not
+ * established about it. */
+extern Unk801E7530 D_801E7530[];
+
 /* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
  * this object passes its address as a message string. (code_8011C7F0.c) */
 extern u8 D_801E7544[];
@@ -129,14 +133,18 @@ extern u8 D_8025D558[];
 /* The shared buffer every file formats its debug output into; the result
  * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
+extern Actor D_8028D7E8;
+extern Actor D_8028D8D8;
 extern s32 D_8028F780[20];
 extern s32 D_8028F814;
+extern Actor D_8028F8E0;
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
 extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 extern s32 D_80290428;
 
+extern Actor D_80297940[];
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and func_8012801C needs the aggregate for its own neighbour. Spelling
  * this store as an array element costs func_8011FB8C 14 words (104/118):

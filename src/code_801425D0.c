@@ -149,18 +149,6 @@ typedef struct ActAnim {
     /* 0x4C */ f32 unk4C;
 } Morph;
 
-/* The draw/load view of an actor. func_801431AC walks the same objects
- * through the `Obj` view below; the two deliberately disagree at 0x18, which
- * the render pass stores as an s32 and the culling test reads as an f32.
- *
- * unk00 and unk28 are the words func_80142A10 clears and ORs 4 into (sw $zero
- * at +0 and an lw/ori/sw at +0x28, so both are full s32 words). Splitting
- * them out of the old u8 padding moves no offset and leaves the alignment at
- * 4 (the f32 members already force it), so no other function's code changes.
- * padE0 brings sizeof to 0xE4: func_80142A10 indexes D_80297940[] and
- * D_8029F5D8[] with that stride (`addiu $s0,$s0,0xE4` at 0x80142F38), and
- * nothing else in the TU takes sizeof(Actor) or indexes an Actor array. */
-
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
  * passed straight to the loader, the Skel * it loads into, and an s16 that
  * marks the slot as already loaded. Stride 0xC0. */
@@ -273,7 +261,6 @@ extern s32     D_801EC86C;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
-extern u8      D_801E7530;
 extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;
@@ -309,10 +296,8 @@ extern s32     D_801EC814;
 extern MtxF    D_801F0238;
 /* func_80142A10's globals. The model handles are Skel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
-extern s8      D_801E7531;
 extern Actor   D_802902D8;
 extern Actor   D_8029F978;
-extern Actor   D_80297940[];
 extern Actor   D_8029F5D8[];
 extern Slot    D_801F0330[];
 extern Skel   *D_8029F5CC;
@@ -356,10 +341,8 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
-void func_80142700(Actor *actor, s32 arg1);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_80142A10(void);
-void func_801437E4(Actor *a);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
 void func_80144F0C(Mdl *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
@@ -586,7 +569,7 @@ void func_80142A10(void) {
     p = &D_802902D8;
     p->unk00 = 0;
     p->unk28 |= 4;
-    type = D_801E7531;
+    type = D_801E7530[0].unk01;
     if (type == 0x28) {
         loadModel(p, "robot.ndo");
         if (p->unkC8 != NULL) {
@@ -837,7 +820,7 @@ void func_801431AC(void) {
     if (D_80289310 != 0) {
         func_8014BE1C(sp);
     }
-    if (D_801E7530 >= 4 && D_801E7530 <= 5) {
+    if (D_801E7530[0].unk00 >= 4 && D_801E7530[0].unk00 <= 5) {
         func_801A8794();
         D_801EC7E4 = 1;
         for (q = D_80269F70.unk10; q != &D_80269F70; q = q->unk10) {
