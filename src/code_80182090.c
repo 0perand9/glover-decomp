@@ -730,7 +730,6 @@ extern u8      D_801EAA55[];
 extern Vec3f   D_8028F914;
 extern void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
-extern void    func_801490AC(f32 *arg0, f32 *arg1, f32 arg2);
 /*
  * D_802900E0 ("current Plat_Rest platform") MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]

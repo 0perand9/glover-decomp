@@ -474,7 +474,6 @@ extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 /* Rotates src about Y by -angle into dst; the two may be the same vector. The
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
-extern void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 extern void func_801C5398(Mtx4 arg0, f32 *arg1);
 extern void func_80149568(Vec3f *arg0);
 extern f32  sqrtf(f32 arg0);

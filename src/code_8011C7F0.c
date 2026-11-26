@@ -543,7 +543,6 @@ extern Vec3f D_8029030C;   /* three floats, as src/code_80139D70.c has it */
 extern s32 D_80299398;
 
 f32  sinf(f32 x);
-void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). */

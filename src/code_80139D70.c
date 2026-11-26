@@ -253,7 +253,6 @@ extern f32 D_80105BE8;
 extern f32 D_80105BEC;
 extern s32 D_801EC7BC;
 extern f32 D_8028F95C;
-extern void func_801490AC(f32 *a, s32 *b, f32 c);
 extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \

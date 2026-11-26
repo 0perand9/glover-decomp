@@ -189,7 +189,6 @@ void func_80149568(Vec3f *v);
 void func_80149398(Vec3f *dst, Vec3f *a, f32 wa, Vec3f *b, f32 wb);
 /* u32 parameter: func_8018A050 passes (u32)step, whose float->unsigned
  * conversion (the 2147483648.0f fix-up, D_80109550) is part of the ROM. */
-void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 
 /* The head of this object's .rodata run: the unreferenced rcsid pair every
  * source file in this ROM emits. Nothing points at it, so splat cannot place
