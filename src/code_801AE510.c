@@ -339,7 +339,6 @@ void func_801488C0(Quat *dst, Quat *a, Quat *b);
 void func_8015C840(void *arg0);
 void func_8015CB44(World *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);
-s32 func_8015C4C8(void);
 void func_80167604(s32 arg0);
 void func_80175388(u8 *arg0, f32 arg1);
 void func_80178134(s32 arg0, Vec3 *arg1, s32 arg2, s32 arg3);

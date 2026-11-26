@@ -448,7 +448,6 @@ extern f32  D_8010B0D4, D_8010B0D8;
 extern void func_80148D50(Vec3 *a, Vec3 *b, f32 s);
 extern f32  func_80148DB0(Vec3 *a, Vec3 *b);
 extern void func_80149568(Vec3 *v);
-extern s32  func_8015C4C8(void);
 extern s32  func_80160E00(void *a, void *b, f32 c);
 extern void func_80167604(s32 arg0);
 extern s32  func_801A67E4(void);

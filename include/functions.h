@@ -154,6 +154,7 @@ void func_80155A44(s32 arg0);
 void func_80155AE4(s32 arg0);
 
 /* src/code_8015C350.c */
+s32 func_8015C4C8(void);
 void func_8015C758(void);
 
 /* src/code_801779C0.c */

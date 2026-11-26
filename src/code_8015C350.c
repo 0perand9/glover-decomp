@@ -290,7 +290,6 @@ extern s32   sprintf(void *buf, void *fmt, ...);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_8015C350(Quat *arg0, f32 *arg1);
-__inline s32 func_8015C4C8(void);
 void func_8015C580(SceneObj *arg0);
 void func_8015C7C4(Node *arg0);
 void func_8015C840(Node *arg0);
