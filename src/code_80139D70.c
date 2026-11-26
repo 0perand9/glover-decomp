@@ -132,7 +132,6 @@ extern void func_80128DF8(s32 arg0, s32 arg1, s32 arg2);
 extern void func_80155AE4(u8 *name);
 extern void func_80180A80(void);
 extern void func_80123514(void);
-extern void func_80125294(void);
 extern void func_80120D18(void);
 extern void func_80121FF4(void);
 extern void func_8012860C(void);
