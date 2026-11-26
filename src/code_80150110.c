@@ -368,7 +368,6 @@ extern u8 D_B0492500[];
 extern u8 D_B04D5890[];
 extern u8 D_8025D558[];
 extern u8 D_80201008[];
-extern u8 D_80106E14[];
 extern u8 D_801E7544[];
 extern u8 D_801E7530;
 extern void osInvalDCache(void *addr, s32 len);
