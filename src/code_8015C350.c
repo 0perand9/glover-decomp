@@ -28,16 +28,10 @@ typedef struct Img {
     /* 0x0E */ u16  unk0E;
 } Img;
 
-typedef struct Vec3 {
-    /* 0x00 */ s32  unk00;
-    /* 0x04 */ s32  unk04;
-    /* 0x08 */ s32  unk08;
-} Vec3;
-
 typedef struct Spr {
     /* 0x00 */ u8   pad00[8];
     /* 0x08 */ Img *unk08;
-    /* 0x0C */ Vec3 unk0C;
+    /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ u8   pad18[5];
     /* 0x1D */ u8   unk1D;
     /* 0x1E */ u8   unk1E;
@@ -88,12 +82,44 @@ typedef struct Holder {
     /* 0x0C */ SceneObj *unk0C;
 } Holder;
 
+/* A moving platform, the record code_8011AB30.c calls `Obj` (unk02C, unk0B4
+ * and unk11C are the same members there). */
+typedef struct PlatView {
+    /* 0x00 */ u8  pad00[0x38];
+    /* 0x38 */ f32 unk38;
+    /* 0x3C */ f32 unk3C;
+    /* 0x40 */ f32 unk40;
+} PlatView;
+
+typedef struct PlatAnim {
+    /* 0x00 */ u8  pad00[4];
+    /* 0x04 */ f32 unk04;
+} PlatAnim;
+
+typedef struct Plat {
+    /* 0x000 */ u8    pad000[0xC];
+    /* 0x00C */ f32   unk00C;
+    /* 0x010 */ u8    pad010[0x1C];
+    /* 0x02C */ PlatView *unk02C;
+    /* 0x030 */ PlatAnim *unk030;
+    /* 0x034 */ u8    pad034[0x28];
+    /* 0x05C */ Vec3f unk05C;
+    /* 0x068 */ f32   unk068;
+    /* 0x06C */ u8    pad06C[0x48];
+    /* 0x0B4 */ Vec3f unk0B4;
+    /* 0x0C0 */ u8    pad0C0[0x5C];
+    /* 0x11C */ Quat  unk11C;
+    /* 0x12C */ u8    pad12C[0x14];
+    /* 0x140 */ f32   unk140;
+} Plat;
+
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 typedef struct Unk58 {
     /* 0x00 */ Vec3f unk00;
     /* 0x0C */ u8    pad0C[0xC];
     /* 0x18 */ f32   unk18;
-    /* 0x1C */ u8    pad1C[6];
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ u8    pad20[2];
     /* 0x22 */ u16   unk22;
 } Unk58;
 
@@ -106,18 +132,21 @@ typedef struct UnkD8 {
     /* 0x000 */ Floor *unk000;
     /* 0x004 */ u8    pad004[0x54];
     /* 0x058 */ Unk58 unk58[8];
-    /* 0x178 */ u8    pad178[0x13];
+    /* 0x178 */ Plat *unk178;
+    /* 0x17C */ Plat *unk17C;
+    /* 0x180 */ u8    pad180[0xB];
     /* 0x18B */ u8    unk18B;
 } UnkD8;
 
 /* What a collision surface's unk4C points at: the trigger a touching actor
  * may set off.  unk0C says which kinds of actor it applies to. */
 typedef struct Trig {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ u16  unk0C;
-    /* 0x0E */ s16  unk0E;
-    /* 0x10 */ u16  unk10;
-    /* 0x12 */ u16  unk12;
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ Plat *unk14;
 } Trig;
 
 typedef struct Surf {
@@ -129,25 +158,11 @@ typedef struct Surf {
  * in the tree reads (0x802903AC is D_802902D8.unkD4). */
 typedef struct Stats {
     /* 0x00 */ u8    pad00[3];
-    /* 0x03 */ u8    unk03;
+    /* 0x03 */ s8    unk03;
     /* 0x04 */ s16   unk04;
     /* 0x06 */ u8    pad06[6];
     /* 0x0C */ Trig *unk0C;
 } Stats;
-
-/* A moving platform, the record code_8011AB30.c calls `Obj` (unk02C, unk0B4
- * and unk11C are the same members there). */
-typedef struct Plat {
-    /* 0x000 */ u8    pad000[0x2C];
-    /* 0x02C */ void *unk02C;
-    /* 0x030 */ u8    pad030[0x2C];
-    /* 0x05C */ Vec3f unk05C;
-    /* 0x068 */ f32   unk068;
-    /* 0x06C */ u8    pad06C[0x48];
-    /* 0x0B4 */ Vec3f unk0B4;
-    /* 0x0C0 */ u8    pad0C0[0x5C];
-    /* 0x11C */ Quat  unk11C;
-} Plat;
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
 typedef struct SurfType {
@@ -200,7 +215,7 @@ typedef struct Ent {
     /* 0x90 */ f32         unk90[3];
     /* 0x9C */ Quat        unk9C;
     /* 0xAC */ Quat        unkAC;
-    /* 0xBC */ u8          padBC[0xC];
+    /* 0xBC */ Vec3f       unkBC;
     /* 0xC8 */ Holder     *unkC8;
     /* 0xCC */ void       *unkCC;
     /* 0xD0 */ Beh        *unkD0;
@@ -217,7 +232,7 @@ extern Ent D_802902D8;
 extern Ent D_8029F978;
 
 extern Quat D_801ED3D0;
-extern Vec3 D_801ED3C4;
+extern Vec3f D_801ED3C4;
 extern s8   D_801EFC80[];
 extern u8   D_8028FBFB;
 extern s32  D_802901DC;
@@ -254,6 +269,8 @@ extern void  func_80149604(Vec3f *v);
 extern void  func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 extern void  func_80139D70(s32 arg0);
 extern void  func_80167604(s32 arg0);
+extern void  func_8018D39C(s32 arg0);
+extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void  func_80178134(s32 arg0, Vec3f *arg1, s32 arg2, s32 arg3);
 extern s32   sprintf(void *buf, void *fmt, ...);
 
