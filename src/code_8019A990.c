@@ -313,7 +313,7 @@ extern Vec3 D_8029030C;
 extern s32 func_80178134(s16 arg0, Vec3 *arg1, s16 arg2, s16 arg3);
 extern f32  func_80148EBC(Vec3 *a, Vec3 *b);
 extern s32  func_80149044(Vec3 *a, Vec3 *b);
-extern void func_801785E0(void *arg0, s32 arg1, s32 arg2, Vec3 *arg3, s32 arg4);
+extern __inline void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3 *arg3, s16 arg4);
 extern void func_801BA0E0(Vec3 *p, f32 a, f32 b, void *o, f32 c, f32 d);
 extern void func_801B9974(Vec3 *p, s32 a, f32 b, f32 c, s32 d, s32 e);
 extern void func_80195D50(Unk300 *o);

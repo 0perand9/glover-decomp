@@ -719,7 +719,7 @@ extern void  func_801B6370(void);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32   strlen(u8 *s);
-extern void  func_801785E0(void *arg0, s32 arg1, s32 arg2, void *arg3, s32 arg4);
+extern __inline void func_801785E0(void *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
 extern void  func_801B9164(Vent *vent);
 extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
