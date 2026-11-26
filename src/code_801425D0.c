@@ -320,7 +320,6 @@ extern s32     D_801EC8F0;
 extern f32     D_801EC8E8;
 extern f32     D_801EC8EC;
 extern u8      D_80290374[];
-extern u8      D_8025D0B0;
 extern s32     D_801EC870;
 extern Vec3fG  D_80269EC0;
 extern s32     D_801EC868;
