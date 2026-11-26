@@ -31,9 +31,16 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * 33 of the 35 functions are C.  The two that are not are held back, each
+ * with its body and the reason in notes/nearmiss/:
+ *   func_801B9974  one word short until fixup_asm pads an FP compare before
+ *                  it hoists a multiply out of the branch's slot
+ *                  (notes/fixup_asm-fpcmp-hoisted-mul.patch);
+ *   func_801BA84C  byte-exact only with a store nothing reads.
+ *
+ * What lives here: the hint-givers (Tip) and their text panel, the beams
+ * (NodeO), the launchers (NodeN), the screen shake (Quake), the blast, the
+ * motion-blur trails (NodeQ, "Blur" to its allocator) and the weather.
  */
 
 #include "common.h"
@@ -295,10 +302,11 @@ typedef struct Sub {
 
 extern Sub D_801E7530[];
 
-/* One entry of a cue table; D_802AA9D8 is the table in use, one of three by
- * language. */
+/* One entry of a cue table: a line of text and what follows it (0 another
+ * line, 1 a new page, 2 the end). D_802AA9D8 is the table in use, one of
+ * three by language. */
 typedef struct Cue {
-    /* 0x00 */ s32 unk00;
+    /* 0x00 */ u8 *unk00;
     /* 0x04 */ s32 unk04;
 } Cue;
 
@@ -321,6 +329,33 @@ typedef struct Pad190 {
 } Pad190; /* 0x190 */
 
 extern Pad190 D_801FAA90[];
+
+/* The head of src/code_8014A5C0.c's ObjB, the 0x74-byte screen sprite, at its
+ * offsets and with its names. The hint panel is three of them. */
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ struct ObjB *prev;
+    /* 0x08 */ void *unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8 unk20;
+    /* 0x21 */ u8 unk21;
+    /* 0x22 */ u8 unk22;
+    /* 0x23 */ u8 unk23;
+    /* 0x24 */ u8 pad24[0x50];
+} ObjB; /* 0x74 */
+
+extern ObjB D_802AA720;
+extern ObjB D_802AA828;
+extern ObjB D_802AA8A0;
+extern s32 D_801F2104;
+extern f32 D_801F2108;
+extern u8 D_801F210C;
+extern u8 *D_801EAB6C[];
 extern u8 D_80202218;
 extern u8 D_801EC7D2;
 extern u8 D_801F20F0;
@@ -503,6 +538,10 @@ void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
+void func_80145680(u8 arg0);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
+void func_8014AAB8(ObjB *node);
+void func_8014AB20(ObjB *node);
 void func_8012A738(u8 r, u8 g, u8 b);
 void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
@@ -594,10 +633,10 @@ void func_801B7BD0(Tip *n) {
  * head of the run.  Nothing points at it, so rodata migration cannot place it
  * and splat drops it wherever its own ordering falls; it has to lead the
  * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * Every standalone D_* pragma in this file is an unreferenced or shared pool
- * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
- * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
+ * It is the only standalone D_* unit left.  The other, the four bytes at
+ * 0x8010BE10, was func_801B80A4's "\xA3" string and comes out of cc1 with
+ * that function now.  Inside an owned block the order of the units in this .c
+ * is the order of the bytes, so the functions stay in address order. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/D_8010BDB0.s")
 
 /* The hint-givers' frame. One that is idle bobs (its two sprite sizes breathe
@@ -680,9 +719,135 @@ void func_801B7C0C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/D_8010BE10.s")
+/* An open hint: the panel slides in over six frames and fades up over six
+ * more, the text is drawn a page at a time (a cue of type 0 continues the
+ * page, 1 ends it, 2 ends the hint), the button turns the page or, on the
+ * last one, starts the fade and slide back out; at 1012 the hint-giver is
+ * released. The pound sign at the foot blinks while there is more to read.
+ *
+ * What the ROM decided:
+ *  - `i` is zeroed at its declaration. Zeroed in the for's own first clause
+ *    the entry test is folded to `p->unk18 <= 0`; the ROM compares the
+ *    register;
+ *  - in the reset block the first panel's position is set before the second
+ *    panel's is cleared, and the third's after: the ROM loads 80 and 60 into
+ *    $f6/$f8 ahead of 180 and 160 in $f2/$f4, and of the 24 orders of those
+ *    four statements only this one (with the flag anywhere) gives that;
+ *  - the clear is chained, so that one 0.0 in $f0 feeds both stores; written
+ *    twice it is two `sw $zero`;
+ *  - the scale is written 0x40 and then 0x400. Both pairs of stores are in
+ *    the ROM;
+ *  - the page's lines count with `line++` inside the call's argument, which
+ *    is what puts the y step at the top of the loop. */
+void func_801B80A4(Tip *p) {
+    s32 i = 0;
+    s32 line;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B80A4.s")
+    func_80145680(1);
+    if (p->unk16 == 0) {
+        D_801EC7D2 = 1;
+        D_802AA720.unk0C = 80.0f;
+        D_802AA720.unk10 = 60.0f;
+        D_802AA828.unk0C = D_802AA828.unk10 = 0.0f;
+        D_802AA8A0.unk0C = 180.0f;
+        D_802AA8A0.unk10 = 160.0f;
+        func_8014AB20(&D_802AA828);
+        func_8014AB20(&D_802AA720);
+        D_802AA720.unk18 = 0x40;
+        D_802AA720.unk1C = 0x40;
+        D_802AA720.unk18 = 0x400;
+        D_802AA720.unk1C = 0x400;
+        D_802AA720.unk23 = 0;
+        D_802AA828.unk18 = 0;
+        D_802AA828.unk1C = 0;
+        D_802AA8A0.unk1C = 0;
+        D_802AA8A0.unk18 = 0;
+        D_802AA828.unk23 = 0xC8;
+        D_802AA828.unk20 = 0xFF;
+        D_802AA828.unk21 = 0xC8;
+        D_802AA828.unk22 = 0xFF;
+        D_801F210C = 0;
+        D_801F2104 = 0;
+        D_801F2108 = 1.0f;
+        for (; i < p->unk18; i++) {
+            while (D_802AA9D8[D_801F2104].unk04 != 2) {
+                D_801F2104++;
+            }
+            D_801F2104++;
+        }
+    }
+    if (p->unk16 < 6) {
+        D_802AA828.unk0C += 26.0f;
+        D_802AA828.unk10 += 20.0f;
+        D_802AA828.unk18 += 0x42A;
+        D_802AA828.unk1C += 0x341;
+    } else if (p->unk16 < 12) {
+        D_802AA828.unk18 = 0x1900;
+        D_802AA828.unk1C = 0x1388;
+        D_801F210C += 0x2A;
+        D_802AA720.unk23 += 0x2A;
+        D_802AA828.unk0C = 160.0f;
+        D_802AA828.unk10 = 120.0f;
+    }
+    if (D_801FAA90[D_80202218].unk036 != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
+        func_80178134(0xB4, &p->unk08, 0x78, 0x78);
+        i = D_801F2104;
+        while (D_802AA9D8[i++].unk04 == 0) {
+        }
+        i--;
+        if (D_802AA9D8[i].unk04 == 2) {
+            p->unk16 = 1000;
+        } else {
+            while (D_802AA9D8[D_801F2104++].unk04 == 0) {
+            }
+        }
+    }
+    if (p->unk16 == 100) {
+        D_802AA8A0.unk1C = 0x400;
+        D_802AA8A0.unk18 = 0x400;
+        if (D_802004E0 & 4) {
+            D_802AA8A0.unk20 = D_802AA8A0.unk21 = D_802AA8A0.unk22 = 0xFF;
+        } else {
+            D_802AA8A0.unk20 = D_802AA8A0.unk21 = D_802AA8A0.unk22 = 0xC8;
+        }
+    } else {
+        D_802AA8A0.unk1C = 0;
+        D_802AA8A0.unk18 = 0;
+    }
+    if (!(p->unk16 >= 100 && p->unk16 < 1000)) {
+        p->unk16++;
+    }
+    if (p->unk16 >= 1000 && p->unk16 < 1007) {
+        D_801F210C -= 0x2A;
+        D_802AA720.unk23 -= 0x2A;
+    }
+    if (p->unk16 >= 1007) {
+        D_802AA828.unk0C += 26.0f;
+        D_802AA828.unk10 += 20.0f;
+        D_801F210C = 0;
+        D_802AA828.unk18 -= 0x42A;
+        D_802AA828.unk1C -= 0x341;
+    }
+    if (p->unk16 == 1012) {
+        p->unk14 = 2;
+        D_801EC7D2 = 0;
+        D_801FAA90[D_80202218].unk060 = 1;
+        func_8014AAB8(&D_802AA720);
+        func_8014AAB8(&D_802AA828);
+    }
+    i = D_801F2104;
+    line = 1;
+    func_801469E4(0xA0, 0x41, 0xAA, 0xAA, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_801EAB6C[D_801E7530[0].unk56], 1);
+    while (D_802AA9D8[i].unk04 == 0) {
+        func_801469E4(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
+        i++;
+    }
+    func_801469E4(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
+    if (D_802004E0 & 8) {
+        func_801469E4(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, "\xA3", 1);
+    }
+    func_80145680(0);
+}
 
 /* Chained, with `next` inner: see the note on func_801A6820 in
  * src/code_801A6820.c. Two plain statements make cc1 address one member off
