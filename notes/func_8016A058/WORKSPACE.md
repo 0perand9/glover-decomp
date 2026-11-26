@@ -6,7 +6,8 @@ mips binutils on PATH for you (neither is there by default — that is why plain
 
     ./w                 list the commands
     ./w ui              start the live viewer -> http://localhost:8765
-    ./w score           rebuild + score
+    ./w score           rebuild + score ("effective" is the length-independent number; see HANDOFF)
+    ./w brt             branch rows whose TARGET is different code (real control-flow bugs)
     ./w rank            every section ranked by what is actually fixable
     ./w diag sec42 -v   one section, categorised, with the offending rows
     ./w win LO HI       aligned ROM-vs-ours window

@@ -18,6 +18,20 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## THE NUMBER TO WATCH: "effective", not "exact"  (2026-11-26c)
+
+`./w score` now prints a last line, `N effective = exact + branches reaching
+the same code`.  A branch whose opcode and registers match and whose target is
+the same instruction in the alignment is counted as matching: it differs only
+because code ahead of it has a different length and becomes exact by itself
+when the lengths are right.  The raw exact count drops ~120 whenever the code
+ahead of the shared tail is a word off, which made correct length-changing
+fixes look like regressions and got several of them backed out ("needs a
+cancelling pair").  Effective does not move: 7494 with and without a
+throw-away alignment pad.  Reference points: 7334 at the start of 2026-11-26,
+7494 after the merge below.  Judge every change by effective and by
+`./w rank`'s fixable column; quote exact only as the landing criterion.
+
 ## SESSION 2026-11-26b: 7262 -> 7342 exact (7464 with the tail aligned), structural rows 118 -> 49
 
     end: 7750 rows, 7342 exact, 199 reg, 20 miss, 19 extra, 170 branch-len, 0 pool

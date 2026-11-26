@@ -270,6 +270,38 @@ function flt(m,b){
  });}
 </script>""")
 open(os.environ.get('VIEWOUT','/tmp/asmdiff.html'),'w').write('\n'.join(out))
+
+# Length-independent score.  A branch row whose opcode and registers match and
+# whose target is the SAME instruction in the alignment differs only because
+# the code before it has a different length; it becomes exact by itself once
+# every length is right.  Counting those as matching gives a number that a
+# correct, length-changing fix cannot depress (the raw exact count drops by
+# ~120 whenever the code ahead of the shared tail is a word off).  Same target
+# test as brtarget.py; the rows that FAIL it are what ./w brt lists.
+_m2r={}; _prs=[]
+for _tag,_i1,_i2,_j1,_j2 in sm.get_opcodes():
+    for _k in range(_j2-_j1):
+        _acc={_i1+_k} if _i1+_k<_i2 else set()
+        if _tag!='equal': _acc |= set(range(_i1,_i2+1))
+        _m2r[_j1+_k]=_acc
+    if _tag in ('equal','replace'):
+        for _k in range(min(_i2-_i1,_j2-_j1)): _prs.append((_i1+_k,_j1+_k))
+_m2r[len(mine)]={len(rom)}
+_B0=rom[0][0]
+def _tgt(w,addr):
+    if (w>>26) in (2,3): return (addr & 0xF0000000) | ((w & 0x03FFFFFF) << 2)
+    d=w&0xFFFF
+    if d&0x8000: d-=0x10000
+    return addr+4+(d<<2)
+same=0
+for _i,_j in _prs:
+    _ra,_rw=rom[_i]; _mw=mine[_j]
+    if _rw==_mw or klass(_rw,_mw)!='bran': continue
+    if (_rw>>26) not in (2,3) and (_rw>>16)!=(_mw>>16): continue     # registers differ too
+    _ri=(_tgt(_rw,_ra)-_B0)//4; _mj=(_tgt(_mw,_B0+4*_j)-_B0)//4
+    if 0<=_ri<=len(rom) and 0<=_mj<=len(mine) and _ri in _m2r.get(_mj,set()): same+=1
+
 print(f"wrote {os.environ.get('VIEWOUT','/tmp/asmdiff.html')}  ({tot} rows, "
       f"{stat['ok']} exact, {stat['regs']} regs, {stat['miss']} missing, "
-      f"{stat['extra']} extra, {stat['bran']} branch-len, {stat['pool']} pool)")
+      f"{stat['extra']} extra, {stat['bran']} branch-len, {stat['pool']} pool, "
+      f"{stat['ok']+same} effective = exact + branches reaching the same code)")
