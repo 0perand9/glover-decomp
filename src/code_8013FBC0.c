@@ -136,6 +136,9 @@ extern void func_801C066C(s32 arg0, s32 arg1);
 extern void func_801793DC(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void func_80139D70(s32 arg0);
+extern void func_80139D94(s32 arg0);
+extern u32 strlen(const char *s);
+extern void *memcpy(void *dst, const void *src, u32 n);
 extern void osInvalDCache(void *vaddr, s32 nbytes);
 extern void osWritebackDCache(void *vaddr, s32 nbytes);
 extern s32 osPiStartDma(void *mb, s32 pri, s32 dir, u32 devAddr, void *vAddr, u32 nbytes, void *mq);
@@ -204,9 +207,210 @@ void *func_8013FCDC(s32 size, s32 clear, char *name) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_8013FDF8.s")
+/* Allocate a static block. Static blocks are carved from the top of the heap
+ * downwards and take table entries upwards from 0.
+ *
+ *  - empty table: the block is the top `size` bytes of the heap, entry 0;
+ *  - otherwise look for a free entry that is big enough. If there is none
+ *    (the search ran off the end, i == lastStatic + 1) append one below the
+ *    lowest block, provided the heap has that much left;
+ *  - a free entry that is bigger than needed is split when the table has
+ *    room for another entry: the entries above it shuffle up one and the
+ *    remainder becomes a free entry of its own. With no room the entry keeps
+ *    its old size.
+ *
+ * On failure it reports, dumps the block list and hangs.
+ *
+ * THE GOTOS ARE THE ROM'S, shown by excluding the structured spellings. Five
+ * unconditional jumps reach two shared addresses, 0x80140344 (fail, from
+ * 0x8013FF4C and 0x8013FF9C) and 0x80140420 (found, from 0x8013FE88,
+ * 0x80140074 and 0x8014033C), and at -O0 nothing redirects a jump:
+ *   - neither target is a loop exit reached by `break`: a loop's end label
+ *     is preceded by its back edge, and the instructions ahead of the two
+ *     targets jump forwards (to `found`, and to the epilogue);
+ *   - the two tests that lead to `fail` are each "bnez over; j fail", which
+ *     is what "if (c) <jump statement>" compiles to; an if/else whose else
+ *     part was the failure block would branch to it directly;
+ *   - the jump at 0x80140074 is not the join of
+ *     "if (i == lastStatic + 1) {...} else {...}": that join would land on
+ *     the jump at 0x8014033C that ends the else part, not go past it.
+ * Only the first of the five could be spelled otherwise (as the join of an
+ * if/else around the rest of the search), to the same bytes; it is written
+ * like its two siblings.
+ *
+ * The empty "while (1)" is literal: 0x801403FC..0x80140410 are j +0x10 /
+ * j +0x10 / j -0x10, cc1's unconditional entry test, its exit jump and the
+ * back edge, with no body between them. The "return NULL" after it is dead
+ * code and is also there, at 0x80140414.
+ *
+ * `old` and `k` are unsigned (sltu against the s32 size and index), `i` is
+ * signed (slt). The tag is copied without its terminator and terminated
+ * only when it is shorter than ten characters; strlen is called three times
+ * because the source calls it three times. */
+void *func_8013FDF8(s32 size, s32 clear, char *name) {
+    u32 k;
+    u32 old;
+    s32 i;
+    Jalloc *j = &D_8025D690;
+    u8 *ret;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8013FBC0/func_80140528.s")
+    if (j->lastStatic == -1) {
+        ret = j->base + j->size - size;
+        j->blocks[0].used = 1;
+        j->blocks[0].size = size;
+        j->blocks[0].addr = ret;
+        j->lastStatic = 0;
+        i = 0;
+        goto found;
+    }
+    for (i = 0; i < j->lastStatic + 1; i++) {
+        if (j->blocks[i].used == 0 && j->blocks[i].size >= size) {
+            break;
+        }
+    }
+    if (i >= j->firstDynamic) {
+        goto fail;
+    }
+    if (i == j->lastStatic + 1) {
+        if (j->size - j->staticBytes - j->dynamicBytes < size) {
+            goto fail;
+        }
+        ret = j->blocks[j->lastStatic].addr - size;
+        j->lastStatic++;
+        j->blocks[j->lastStatic].used = 1;
+        j->blocks[j->lastStatic].size = size;
+        j->blocks[j->lastStatic].addr = ret;
+        i = j->lastStatic;
+        goto found;
+    }
+    old = j->blocks[i].size;
+    j->blocks[i].size = size;
+    j->blocks[i].used = 1;
+    if (size < old && j->lastStatic < j->firstDynamic - 1) {
+        for (k = j->lastStatic; k > i; k--) {
+            j->blocks[k + 1] = j->blocks[k];
+        }
+        k = i + 1;
+        j->lastStatic++;
+        j->blocks[k].used = 0;
+        j->blocks[k].size = old - size;
+        j->blocks[k].addr = j->blocks[i].addr;
+        j->blocks[i].addr = j->blocks[k].addr + j->blocks[k].size;
+    } else if (size < old) {
+        j->blocks[i].size = old;
+    }
+    ret = j->blocks[i].addr;
+    goto found;
+
+fail:
+    if (size == 0) {
+        func_80139D70(sprintf(D_8025D578, "Oops! trying to malloc 0 bytes\n"));
+    } else {
+        func_80139D70(sprintf(D_8025D578, "Cannot malloc %d - out of memory\n", size));
+    }
+    func_80139D70(sprintf(D_8025D578, "Jalloc size: %d\nStatic: %d\nDynamic: %d\n", j->size, j->staticBytes,
+                          j->dynamicBytes));
+    func_80139D94((s32)"JALLOC");
+    func_80141874();
+    while (1) {
+    }
+    return NULL;
+
+found:
+    j->staticBytes = j->staticBytes + j->blocks[i].size;
+    memcpy(j->blocks[i].name, name, strlen(name));
+    if (strlen(name) < 10) {
+        j->blocks[i].name[strlen(name)] = 0;
+    }
+    if (clear == 1) {
+        func_8013FBC0(ret, size);
+    }
+    return ret;
+}
+
+/* Allocate a dynamic block: func_8013FDF8 mirrored. Dynamic blocks are
+ * carved from the base of the heap upwards and take table entries downwards
+ * from 0x4FF, so the first block is at the base itself, an appended block
+ * starts where the lowest-numbered one ends, and a split leaves the
+ * remainder in the entry below. The failure path prints one line less -- it
+ * does not report the heap totals. Same five jumps, same reasoning. */
+void *func_80140528(s32 size, s32 clear, char *name) {
+    u32 k;
+    u32 old;
+    s32 i;
+    Jalloc *j = &D_8025D690;
+    u8 *ret;
+
+    if (j->firstDynamic == 0x500) {
+        ret = j->base;
+        i = 0x4FF;
+        j->blocks[i].used = 1;
+        j->blocks[i].size = size;
+        j->blocks[i].addr = ret;
+        j->firstDynamic = i;
+        goto found;
+    }
+    for (i = 0x4FF; i > j->firstDynamic - 1; i--) {
+        if (j->blocks[i].used == 0 && j->blocks[i].size >= size) {
+            break;
+        }
+    }
+    if (i <= j->lastStatic) {
+        goto fail;
+    }
+    if (i == j->firstDynamic - 1) {
+        if (j->size - j->staticBytes - j->dynamicBytes < size) {
+            goto fail;
+        }
+        ret = j->blocks[j->firstDynamic].addr + j->blocks[j->firstDynamic].size;
+        j->firstDynamic--;
+        j->blocks[j->firstDynamic].used = 1;
+        j->blocks[j->firstDynamic].size = size;
+        j->blocks[j->firstDynamic].addr = ret;
+        i = j->firstDynamic;
+        goto found;
+    }
+    old = j->blocks[i].size;
+    j->blocks[i].size = size;
+    j->blocks[i].used = 1;
+    if (size < old && j->lastStatic < j->firstDynamic - 1) {
+        for (k = j->firstDynamic; k < i; k++) {
+            j->blocks[k - 1] = j->blocks[k];
+        }
+        k = i - 1;
+        j->firstDynamic--;
+        j->blocks[k].used = 0;
+        j->blocks[k].size = old - size;
+        j->blocks[k].addr = j->blocks[i].addr + size;
+    } else if (size < old) {
+        j->blocks[i].size = old;
+    }
+    ret = j->blocks[i].addr;
+    goto found;
+
+fail:
+    if (size == 0) {
+        func_80139D70(sprintf(D_8025D578, "Oops! trying to malloc 0 bytes\n"));
+    } else {
+        func_80139D70(sprintf(D_8025D578, "Cannot malloc %d - out of memory\n", size));
+    }
+    func_80139D94((s32)"JALLOC");
+    func_80141874();
+    while (1) {
+    }
+    return NULL;
+
+found:
+    j->dynamicBytes = j->dynamicBytes + j->blocks[i].size;
+    memcpy(j->blocks[i].name, name, strlen(name));
+    if (strlen(name) < 10) {
+        j->blocks[i].name[strlen(name)] = 0;
+    }
+    if (clear == 1) {
+        func_8013FBC0(ret, size);
+    }
+    return ret;
+}
 
 /* Free a static block: find *p in entries 0..lastStatic, clear the caller's
  * pointer, and release the entry. Returns 0 if the address is not a static
