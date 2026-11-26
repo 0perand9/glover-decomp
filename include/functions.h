@@ -159,4 +159,7 @@ void func_801779F0(void);
 void func_80177A14(u8 arg0);
 void func_80178E98(void);
 
+/* src/code_80179810.c */
+void func_80179EAC(void);
+
 #endif /* FUNCTIONS_H */
