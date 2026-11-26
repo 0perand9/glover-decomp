@@ -165,4 +165,7 @@ void func_80179EAC(void);
 /* src/code_8017F25C.c */
 void *func_8017F698(void *arg0);
 
+/* src/code_801802E0.c */
+void func_801802E0(void);
+
 #endif /* FUNCTIONS_H */
