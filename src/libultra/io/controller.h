@@ -28,4 +28,117 @@ extern s32 osEepromWrite(OSMesgQueue *mq, u8 address, u8 *buffer);
  * round, which is what fixes which file owns it. */
 extern s32 __osEepStatus(OSMesgQueue *mq, u16 *status);
 
+/* ---------------------------------------------------------------------------
+ * The controller side: io/controller.c (0x801CF8C0) and io/contreaddata.c
+ * (0x801CF530). Every layout below is read off those six functions.
+ */
+
+/* The number of joyports osContInit asks the PIF about, the
+ * "addiu $v0, $zero, 0x4" it stores into __osMaxControllers at 0x801CF9A4. */
+#define MAXCONTROLLERS 4
+
+/* The two caller-facing records. The SDK keeps these in its public header;
+ * this tree has no counterpart for it, so they sit with their only users.
+ *
+ * OSContStatus is four bytes: __osContGetInitData steps `data` by 4
+ * ("addiu $t1, $t1, 0x4" at 0x801CFB00), stores a halfword at +0, a byte at
+ * +2 and the error nibble at +3. OSContPad is six: osContGetReadData steps by
+ * 6, stores a halfword at +0, bytes at +2 and +3 and the error nibble at +4.
+ */
+typedef struct {
+    /* 0x0 */ u16 type;
+    /* 0x2 */ u8  status;
+    /* 0x3 */ u8  errno;
+} OSContStatus;
+
+typedef struct {
+    /* 0x0 */ u16 button;
+    /* 0x2 */ s8  stick_x;
+    /* 0x3 */ s8  stick_y;
+    /* 0x4 */ u8  errno;
+} OSContPad;
+
+/* The image handed to the PIF, 0x40 bytes: __osSiRawStartDma moves exactly
+ * 64. Fifteen words of command stream and a status word -- both pack
+ * functions clear the first fifteen with a word loop counting 14 down to 0
+ * and then store 1 at +0x3C on its own.
+ */
+typedef struct {
+    /* 0x00 */ u32 ramarray[15];
+    /* 0x3C */ u32 pifstatus;
+} OSPifRam;
+
+/* One joyport's slot in the command stream, eight bytes either way (both
+ * loops step by 8 and copy with a lwl/lwr pair, so the record has no
+ * alignment the compiler could rely on at the destination). The first four
+ * bytes are common; the reply half differs by command. __osPackReadData
+ * writes +4 as a halfword and +6/+7 as bytes; __osPackRequestData writes
+ * four separate bytes there, and __osContGetInitData reads +4, +5 and +6 as
+ * bytes, building the type as (+5 << 8) | +4.
+ */
+typedef struct {
+    /* 0x0 */ u8  dummy;
+    /* 0x1 */ u8  txsize;
+    /* 0x2 */ u8  rxsize;
+    /* 0x3 */ u8  cmd;
+    /* 0x4 */ u16 button;
+    /* 0x6 */ s8  stick_x;
+    /* 0x7 */ s8  stick_y;
+} __OSContReadFormat;
+
+typedef struct {
+    /* 0x0 */ u8 dummy;
+    /* 0x1 */ u8 txsize;
+    /* 0x2 */ u8 rxsize;
+    /* 0x3 */ u8 cmd;
+    /* 0x4 */ u8 typeh;
+    /* 0x5 */ u8 typel;
+    /* 0x6 */ u8 status;
+    /* 0x7 */ u8 dummy1;
+} __OSContRequesFormat;
+
+/* The PIF reports a channel error in the top two bits of the rxsize byte it
+ * hands back: "andi $v0, $v0, 0xC0" then "srl $v0, $v0, 4" in both readers. */
+#define CHNL_ERR_MASK 0xC0
+#define CHNL_ERR(format) (((format).rxsize & CHNL_ERR_MASK) >> 4)
+
+#define ARRLEN(x) ((s32)(sizeof(x) / sizeof(x[0])))
+
+/* Command bytes and their transmit/receive lengths, each an immediate in one
+ * of the two pack functions: the status request is cmd 0 with tx 1 / rx 3
+ * (0x801CFB58, 0x801CFB60), the button read is cmd 1 with tx 1 / rx 4
+ * (0x801CF694, 0x801CF69C). 0xFF pads, 0xFE ends the stream, and 1 in the
+ * status word tells the PIF to run it. */
+#define CONT_CMD_REQUEST_STATUS 0
+#define CONT_CMD_READ_BUTTON    1
+
+#define CONT_CMD_REQUEST_STATUS_TX 1
+#define CONT_CMD_READ_BUTTON_TX    1
+
+#define CONT_CMD_REQUEST_STATUS_RX 3
+#define CONT_CMD_READ_BUTTON_RX    4
+
+#define CONT_CMD_NOP 0xFF
+#define CONT_CMD_END 0xFE
+#define CONT_CMD_EXE 1
+
+extern s32 __osSiRawStartDma(s32 direction, void *dramAddr);
+
+extern void __osContGetInitData(u8 *pattern, OSContStatus *data);
+extern void __osPackRequestData(u8 cmd);
+
+/* The controller-side globals, 0x802AE8C0-0x802AE941, in address order. Their
+ * widths are read off the accesses: the two u8s are only ever lbu/sb, the PIF
+ * image is word-stored and handed to a 64-byte DMA, and the timer queue and
+ * its one-slot buffer are the pair osContInit gives osCreateMesgQueue with a
+ * count of 1. __osEepromTimer is not touched by either controller object --
+ * its only users are the EEPROM objects, which hand it to osSetTimer.
+ */
+extern OSTimer     __osEepromTimer;     /* 0x802AE8C0, 0x20 */
+extern OSMesgQueue __osEepromTimerQ;    /* 0x802AE8E0, 0x18 */
+extern OSMesg      __osEepromTimerMsg;  /* 0x802AE8F8 */
+extern u8          __osMaxControllers;  /* 0x802AE8FC */
+extern OSPifRam    __osContPifRam;      /* 0x802AE900, 0x40 */
+extern u8          __osContLastCmd;     /* 0x802AE940 */
+
 #endif

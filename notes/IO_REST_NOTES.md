@@ -528,3 +528,69 @@ Five, each measured. The first two supersede claims above.
    is not; that is a property of GNU ld and no evidence about the source, and
    both reference layouts put the definition in `leodiskinit.c`. It stays
    `extern` in both files and inside the filler.
+
+7. **`io/controller.c` and `io/contreaddata.c` are C, and controller.c's six
+   commons are a second case of correction 5's blocker -- this time one that
+   does not depend on where the object's block ends.** All six functions are
+   byte-exact (34, 39, 46 and
+   103, 45, 47 instructions) and controller.c owns its `.data` flag at
+   0x801F54C0. Its `.bss` stays in `main_bss_hi`:
+
+   | vram | symbol | size | alignment |
+   |---|---|---|---|
+   | 0x802AE8C0 | `__osEepromTimer` | 0x20 | 16 |
+   | 0x802AE8E0 | `__osEepromTimerQ` | 0x18 | 16 |
+   | 0x802AE8F8 | `__osEepromTimerMsg` | 4 | 4 |
+   | 0x802AE8FC | `__osMaxControllers` | 1 | 1 |
+   | 0x802AE900 | `__osContPifRam` | 0x40 | 16 |
+   | 0x802AE940 | `__osContLastCmd` | 1 | 1 |
+
+   Six more cases for correction 2's alignment rule, no exception: every gap
+   in the block is that rule's (three bytes ahead of the PIF image and nothing
+   else), and the block starts on the first 16-byte boundary above siacs.c's
+   queue. But the ORDER is 16, 16, 4, 1, 16, 1, which no sort by alignment
+   produces. Measured: with the six defined in controller.c in the ROM's order
+   and the filler split at 0x802AE8C0, `--sort-common=ascending` gives
+   `__osContLastCmd` 0x802AE8C0, `__osMaxControllers` 0x802AE8C1,
+   `__osEepromTimerMsg` 0x802AE8C4, `__osContPifRam` 0x802AE8D0,
+   `__osEepromTimer` 0x802AE910, `__osEepromTimerQ` 0x802AE930 -- 0x88 bytes
+   against the ROM's 0x81, so everything above slides by 7. The experiment was
+   reverted; the globals are `extern` in `controller.h`.
+
+   Ownership of the block rests on both references defining all six in
+   `controller.c` and on position: commons follow text order here, siacs.c's
+   block closes at 0x802AE8B8 below and `__osEepPifRam` (conteepwrite.c)
+   opens at 0x802AE950 above. The ROM alone cannot prove where one object's
+   commons stop and the next one's start, so the top of the block is the
+   references' word. The blocker does not need it: `__osEepromTimerQ` and its
+   one-slot buffer `__osEepromTimerMsg` are created together by `osContInit`,
+   and the 0x18 queue sits BELOW the 4-byte buffer -- the reverse of siacs.c
+   and piacs.c, where the buffer is below the queue. No sort by alignment
+   gives both. correction 2 said the original linker did not sort; the objects
+   it had (at most two commons each, already ascending) could not show it,
+   and this one does.
+
+   **A cc1 fact that bears on what "order of appearance" means.** cc1-sn0001
+   writes an object's `.comm` lines at the end of the file, in the order of
+   each symbol's FIRST declaration, not of its definition:
+
+       extern T32 T; extern T24 Q; extern void *M;
+       extern u8 mc; extern T64 P; extern u8 lc;
+       T64 P; u8 lc; u8 mc; T32 T; T24 Q; void *M;
+
+   emits `.comm T`, `Q`, `M`, `mc`, `P`, `lc`; drop the externs and it emits
+   `P`, `lc`, `mc`, `T`, `Q`, `M`. So if the original linker allocated in
+   `.comm` order, the ROM's order is the order a header declared these six,
+   and the definitions in the `.c` say nothing. (GNU as's symbol table is in
+   neither order: it records first MENTION in the assembly, so the symbols the
+   code references come ahead of the ones only a `.comm` names.) Neither
+   reference helps: both define them PIF image, last command, controller
+   count, timer, queue, message, and the one that ships a controller header
+   declares them last command, timer, message, queue, PIF image, controller
+   count.
+
+   Where the ROM and the references differ otherwise: nowhere in the six
+   bodies. The two spellings the references disagree with each other on
+   (`&__osContPifRam` against `.ramarray`, `0xFFFF` against `-1` for the
+   button halfword) compile identically here.
+
