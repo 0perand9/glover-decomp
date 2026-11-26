@@ -3,7 +3,9 @@
 Turn a global that is really a member of a larger object into that member, in
 every file that declares it as a symbol of its own, and let the ROM judge.
 
-    member.py SYMBOL CONTAINER PATH [--only FILE,FILE] [--dry]
+    member.py SYMBOL CONTAINER PATH [--type T] [--only FILE,FILE] [--dry]
+
+    --type T   a file that does not declare CONTAINER gets `extern T CONTAINER;`
 
     member.py D_8029030C D_802902D8 unk34
         every `D_8029030C` becomes `D_802902D8.unk34`, the extern goes, and
@@ -37,6 +39,9 @@ import var as V
 
 ROOT = I.ROOT
 MARK = "FREE-STANDING EXCEPTION"
+
+
+CONT_TYPE = None
 
 
 def member_type(rec, path):
@@ -86,12 +91,14 @@ def try_file(f, sym, cont, path, dry):
         cont_rec = None
     else:
         cont_rec = c.t if isinstance(c.t, I.Rec) else c.t.of
-    want_type = None
+    add_decl = None
     if cont_rec is None:
-        # the container is not declared here with a struct type: find the shared one
-        for other in ("include",):
-            pass
-        return "skip", "%s is %s here" % (cont, ("declared `%s`" % I.spell(c.t, cont)) if c else "not declared")
+        # not declared here: declare it, with the shared type named by --type
+        if c is None and CONT_TYPE:
+            cont_rec = R.shared_rec(tu, CONT_TYPE)
+            add_decl = "extern %s %s;" % (CONT_TYPE, cont)
+        if cont_rec is None:
+            return "skip", "%s is %s here" % (cont, ("declared `%s`" % I.spell(c.t, cont)) if c else "not declared")
     mt = member_type(cont_rec, path)
     if mt is None:
         return "skip", "%s has no member %s" % (cont_rec.name, path)
@@ -116,6 +123,9 @@ def try_file(f, sym, cont, path, dry):
         else:
             del lines[a:b + 1]
             P.take_orphan(lines, a)
+        if add_decl:
+            lines[a:a] = [add_decl]
+            add_decl = None
     new, n, odd = replace_code("\n".join(lines), sym, expr, array0)
     if odd:
         return "skip", "declared as an array and used other than as [0] (%d place(s))" % odd
@@ -165,6 +175,7 @@ def mark(f, sym, expr, msg):
 
 
 def main():
+    global CONT_TYPE
     a = sys.argv[1:]
     only, dry = None, False
     pos = []
@@ -172,6 +183,9 @@ def main():
     while i < len(a):
         if a[i] == "--only":
             only = set(a[i + 1].split(","))
+            i += 2
+        elif a[i] == "--type":
+            CONT_TYPE = a[i + 1]
             i += 2
         elif a[i] == "--dry":
             dry = True
