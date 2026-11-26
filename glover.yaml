@@ -2619,7 +2619,22 @@ segments:
       # Ownership is closed by reference: 0x801F54B0 is read or written only
       # by __osSiGetAccess and __osSiCreateAccessQueue.
       - [0xF64B0, .data, libultra/io/siacs]
-      - [0xF64B4, data, main_data_c2]
+      # Twelve zero bytes: siacs.c's flag ends at 0x801F54B4 and the original
+      # linker put the next object's .data on the 16-byte boundary at
+      # 0x801F54C0. Nothing in the ROM references them.
+      - [0xF64B4, data, main_data_c2_pre]
+      # io/controller.c's one initialised global: __osContinitialized, the
+      # ran-once flag osContInit tests and sets, ROM 0xF64C0, vram 0x801F54C0.
+      # .data and not .bss for the same reason as siacs.c's flag sixteen bytes
+      # below. Four bytes exactly; the twelve zero bytes above it stay with
+      # the filler as siacs.c's do, being the alignment of osViModeNtscLan1 at
+      # 0x801F54D0 rather than anything this object emits. Ownership is closed
+      # by reference: 0x801F54C0 is touched only by osContInit, the lui/lw at
+      # 0x801CF8C0 and the lui/sw at 0x801CF908. The chain is expressible
+      # because controller follows siacs in text (0x801CF7D0 < 0x801CF8C0) as
+      # it does in .data.
+      - [0xF64C0, .data, libultra/io/controller]
+      - [0xF64C4, data, main_data_c2]
       # io/pimgr.c's .data, ROM 0xF65C0..0xF65DC, vram 0x801F55C0..0x801F55DC:
       # __osPiDevMgr, the seven-word OSDevMgr record osCreatePiManager fills.
       # .data and not .bss because it is explicitly zero-initialised, the same

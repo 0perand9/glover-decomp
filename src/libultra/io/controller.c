@@ -49,9 +49,12 @@
  * initialised flag is signed. Both references agree on the first, differ on
  * the other two.
  *
- * The object's state. The created-once flag at 0x801F54C0 is .data, not .bss,
- * for the reason io/siacs.c gives for its own: it is explicitly
- * zero-initialised. The six uninitialised globals are commons, laid out
+ * The object's state. The ran-once flag at 0x801F54C0 is .data, not .bss, for
+ * the reason io/siacs.c gives for its own sixteen bytes below: it is
+ * explicitly zero-initialised. Only osContInit touches it, so the ROM cannot
+ * say whether it was `static`; it is left external because both references
+ * have it so and its name carries the library's global prefix. The six
+ * uninitialised globals are commons, laid out
  *
  *   0x802AE8C0  __osEepromTimer      0x20
  *   0x802AE8E0  __osEepromTimerQ     0x18
@@ -92,7 +95,7 @@ extern s32 osSetTimer(OSTimer *t, OSTime countdown, OSTime interval, OSMesgQueue
 
 #define HALF_A_SECOND OS_USEC_TO_CYCLES(500000)
 
-extern u32 __osContinitialized;
+u32 __osContinitialized = 0;
 
 s32 osContInit(OSMesgQueue *mq, u8 *bitpattern, OSContStatus *data) {
     OSMesg dummy;
