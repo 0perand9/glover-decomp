@@ -381,7 +381,6 @@ extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramA
 extern void osRecvMesg(void *mq, void *msg, s32 flag);
 
 extern Bank D_8028F828[];
-extern u8 D_80106D98[];
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
