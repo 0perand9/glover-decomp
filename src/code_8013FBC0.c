@@ -111,7 +111,6 @@ extern Jalloc D_8025D690;
 /* The PI I/O message and the message queue its completion is posted to,
  * shared with every other file that reads the ROM (code_8014F400.c and
  * code_80150110.c declare both the same way). */
-extern u8 D_8025D558[];
 extern u8 D_80201008[];
 
 /* The controller read-back and the active controller's index, for
