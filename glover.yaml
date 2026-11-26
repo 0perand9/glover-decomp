@@ -1462,7 +1462,19 @@ segments:
       # landed as C. The 12-byte pad at 0x801C6264 and func_801C6270 onwards
       # are not part of this carve.
       - [0x0C71A0, c, libultra/gu/translate]
-      - [0x0C7264, asm, main1f0c]
+      - [0x0C7264, asm, pad_801C6264]
+      # gu/usprite.c: guSprite2DInit, vram 0x801C6270-0x801C62B0 (ROM
+      # 0xC7270-0xC72B0), one leaf of 16 instructions and the whole object.
+      # It fills a uSprite member by member; both of its callers follow the
+      # call with the display-list word 0x09000018, which is gSPSprite2DBase
+      # carrying sizeof(uSprite). The file name is the references' -- the
+      # object emits no rodata. Lower seam: the 12-byte pad at 0x801C6264, a
+      # proof, in its own asm subsegment because SUBALIGN(1) emits no padding
+      # of its own. Upper seam: FLUSH against os/getcount.s (the word at
+      # 0x801C62AC is this function's own jr delay slot), and certain anyway,
+      # since that neighbour is hand-written assembly. These two lines replace
+      # the asm subsegment main1f0c, which held exactly pad + function.
+      - [0x0C7270, c, libultra/gu/usprite]
 
       # ---- the SDK's os/ kernel layer, vram 0x801C62B0-0x801C7D8C ----------
       # Every boundary below is pad-proved except the four called out as flush.
@@ -2001,7 +2013,29 @@ segments:
       # 0x801CC004, above which the sprite library's small objects begin.
       - [0xCCF70, c, libaudio/synallocfx]
       - [0xCD004, asm, pad_801CC004]
-      - [0xCD010, asm, main_after0b2]
+      # ---- the sprite library's three one-function objects below sprite.c --
+      # spColor, spClearAttribute and spScale, each its own object because a
+      # run of nops pads each one out to the next 16-byte boundary and
+      # functions here are otherwise only 4-aligned. The reference keeps them
+      # as sp/color.c, sp/clearattribute.c and sp/spscale.c; none emits
+      # rodata, so the file names are the reference's and not the ROM's. Each
+      # pad is its own asm subsegment because SUBALIGN(1) emits no padding of
+      # its own. Together these replace the asm subsegment main_after0b2.
+      #
+      # sp/color.c: spColor, vram 0x801CC010-0x801CC028, six instructions.
+      # 12-byte pad below (pad_801CC004), 8-byte pad above.
+      - [0xCD010, c, sp/color]
+      - [0xCD028, asm, pad_801CC028]
+      # sp/clearattribute.c: spClearAttribute, vram 0x801CC030-0x801CC044,
+      # five instructions. 8-byte pad below, 12-byte pad above.
+      - [0xCD030, c, sp/clearattribute]
+      - [0xCD044, asm, pad_801CC044]
+      # sp/spscale.c: spScale, vram 0x801CC050-0x801CC0CC, 31 instructions.
+      # 12-byte pad below; above, the single nop at 0x801CC0CC that puts
+      # sprite.c on its boundary (a real pad -- spScale's jr is at 0x801CC0C4
+      # and its delay slot at 0x801CC0C8).
+      - [0xCD050, c, sp/spscale]
+      - [0xCD0CC, asm, pad_801CC0CC]
       # The N64 SDK sprite library's sprite.c: eight functions, vram
       # 0x801CC0D0-0x801CE2E4 (ROM 0xCD0D0-0xCF2E4). The object names itself:
       # func_801CD578 passes "EX" and "sprite.c" to the assert handler at
@@ -2383,7 +2417,7 @@ segments:
       - [0xD1610, c, libultra/io/pirawdma]
       - [0xD16E0, c, libultra/io/epirawdma]
       - [0xD18AC, asm, pad_801D08AC]
-      - [0xD18B0, c, libultra/io/pidma]
+      - [0xD18B0, c, libultra/io/epidma]
       - [0xD1944, asm, pad_801D0944]
       - [0xD1950, c, libultra/os/jammesg]
       - [0xD1A84, asm, pad_801D0A84]
@@ -2423,9 +2457,21 @@ segments:
       - [0xD2A10, c, libultra/io/epirawwrite]
       - [0xD2B54, asm, pad_801D1B54]
       - [0xD2B60, c, libultra/io/piacs]
-      # The 8-byte pad above piacs.c runs into io/epidma.c at 0x801D1C50 and
-      # then on into libc/, neither of which is this range.
-      - [0xD2C48, asm, main_after2e]
+      - [0xD2C48, asm, pad_801D1C48]
+      # io/pidma.c: osPiStartDma, vram 0x801D1C50-0x801D1CF8 (ROM
+      # 0xD2C50-0xD2CF8), one function of 42 instructions and the whole
+      # object. The plain seven-argument PI DMA entry point: message types 11
+      # and 12, priority/retQueue/dramAddr/devAddr/size filled from its own
+      # arguments, zero at +0x14. (The three-argument osEPiStartDma, types 15
+      # and 16, is io/epidma.c at 0x801D08B0; the region map had the two the
+      # wrong way round.) Both seams are pad-proofs: the 8-byte pad at
+      # 0x801D1C48 that ends piacs.c below and the 8-byte pad at 0x801D1CF8
+      # above, which runs up to libc/bcopy.s. Each pad is its own asm
+      # subsegment because SUBALIGN(1) emits no padding of its own. These
+      # three lines replace the asm subsegment main_after2e, which held
+      # exactly pad + function + pad. No rodata, data or bss.
+      - [0xD2C50, c, libultra/io/pidma]
+      - [0xD2CF8, asm, pad_801D1CF8]
       # libc/bcopy.s: bcopy, vram 0x801D1D00-0x801D201C (ROM 0xD2D00-0xD301C).
       # Hand-written assembly, not C, and kept as an `asm` subsegment for that
       # reason -- 199 instructions with no stack frame at all, free use of $at,
@@ -2434,7 +2480,7 @@ segments:
       # pointer arithmetic it does. It references no symbol and emits no
       # rodata. Called by osSpTaskLoad.
       # Both seams are pad-proofs: the 8-byte pad at 0x801D1CF8 that ends
-      # osEPiStartDma below, and the 4-byte pad at 0x801D201C above.
+      # osPiStartDma below, and the 4-byte pad at 0x801D201C above.
       - [0xD2D00, asm, libultra/libc/bcopy]
       - [0xD301C, asm, pad_801D201C]
       # libc/bzero.s: bzero, vram 0x801D2020-0x801D20C0 (ROM 0xD3020-0xD30C0).

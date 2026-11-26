@@ -136,6 +136,7 @@ opposite, on three independent signals:
 | 0x801C5F20–0x801C5FFC | `guScaleF`, `guScale` | `gu/scale.c` | **55/55** |
 | 0x801C6000–0x801C61A0 | **`sinf`** | `gu/sinf.c` | **104/104** — owns .rodata 0x8010C310–0x8010C368 |
 | 0x801C61A0–0x801C6270 | `guTranslateF`, `guTranslate` | `gu/translate.c` | not carved (outside the range worked) |
+| 0x801C6270–0x801C62B0 | `guSprite2DInit` | `gu/usprite.c` | **16/16** — a leaf that fills a `uSprite` member by member. Identified by its callers, not its body: both call sites (0x8014B50C, 0x8014B650) follow it with the display-list word 0x09000018, i.e. `gSPSprite2DBase` carrying `sizeof(uSprite)`. 12-byte pad below (proof); flush above against the hand-written `os/getcount.s`. File name is the references', not the ROM's — no rodata |
 
 **A thirteenth object has no `.text` at all.** 0x8010C270 is `__libm_qnan_f`,
 four bytes of quiet NaN (0x7F810000) on their own 16-byte boundary with twelve
@@ -306,8 +307,17 @@ to the voice's channel knob as an `AL_FILTER_ADD_UPDATE`. The shared call is
 
 ### 0x801CC010–0x801CE2E4 — `sp/` (the sprite library)
 
-`spColor` 0x801CC010, `spClearAttribute` 0x801CC030, `spScale` 0x801CC050 (each
-its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
+Three one-function objects, each padded out to its own 16-byte boundary, then
+the carved `sprite.c` at 0x801CC0D0–0x801CE2E4. None of the three emits
+rodata, so the file names are the reference's layout and not the ROM's.
+`spSetAttribute` is NOT a fourth: it is the first function of this ROM's
+`sprite.c` (0x801CC0D0), where the reference gives it a file of its own.
+
+| vram | object | file | state |
+|---|---|---|---|
+| 0x801CC010–0x801CC028 | `spColor` | `sp/color.c` | **6/6** — 12-byte pad below, 8-byte pad above |
+| 0x801CC030–0x801CC044 | `spClearAttribute` | `sp/clearattribute.c` | **5/5** — 8-byte pad below, 12-byte pad above |
+| 0x801CC050–0x801CC0CC | `spScale` | `sp/spscale.c` | **31/31** — 12-byte pad below, 4-byte pad above. The one object of the three that needs the SDK assembler regime: inline `lui`/`mtc1` 1.0f and two FP compare/`bc1t` sites with hazard nops (8/31 without `--sdk`) |
 
 ### 0x801CE2F0–0x801CF410 — carved this session
 
@@ -343,7 +353,7 @@ its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
 | 0x801D0480 | `osCreatePiManager` | `io/pimgr.c` | **high** — same setup sequence as `osCreateViManager`, and it stores 0x801D0610/0x801D06E0/0x801D13E0 into the device-manager record as its dma/edma/thread entries |
 | 0x801D0610 | `__osPiRawStartDma` | `io/pirawdma.c` | **high** — PI_DRAM_ADDR/CART_ADDR/RD_LEN/WR_LEN plus `osRomBase` |
 | 0x801D06E0 | `__osEPiRawStartDma` | `io/epirawdma.c` | **high** — same, plus the four domain registers |
-| 0x801D08B0 | `osPiStartDma` | `io/pidma.c` | high — `osPiGetCmdQueue` then `osJamMesg`/`osSendMesg` |
+| 0x801D08B0 | `osEPiStartDma` | `io/epidma.c` | **matched 37/37** — the EXTENDED entry point: three arguments, message types 15/16, plants the `OSPiHandle` at +0x14, then `osPiGetCmdQueue` and `osJamMesg`/`osSendMesg`. This row used to read `osPiStartDma` / `io/pidma.c`; it and the 0x801D1C50 row were the wrong way round (IO_REST_NOTES correction 3). File name is the references', not the ROM's — the object emits no rodata |
 | 0x801D0950 | `osJamMesg` | `os/jammesg.c` | high — `osSendMesg`'s twin, differing only in which end of the ring it writes |
 | 0x801D0A90 | `osPiGetCmdQueue` | `io/pigetcmdq.c` | **high** — eight instructions returning `&__osPiDevMgr.cmdQueue` if initialised |
 | 0x801D0AB0 | `osCartRomInit` | `io/cartrominit.c` | **high** — reads the cartridge header through `osPiRawReadIo` at 0xB0000000 and fills an `OSPiHandle` |
@@ -357,7 +367,7 @@ its own object), then the carved `sprite.c` at 0x801CC0D0–0x801CE2E4.
 | 0x801D1880 | `osEPiRawReadIo` | `io/epirawread.c` | **proved** — it asserts, and the `__FILE__` string at 0x8010C714 is `epirawread.c` |
 | 0x801D1A10 | `osEPiRawWriteIo` | `io/epirawwrite.c` | high — instruction-for-instruction the read function with the transfer reversed, and it does not assert (consistent with only eleven objects asserting) |
 | 0x801D1B60–0x801D1C48 | `__osPiCreateAccessQueue`, `__osPiGetAccess`, `__osPiRelAccess` | `io/piacs.c` | **high** |
-| 0x801D1C50 | `osEPiStartDma` | `io/epidma.c` | high |
+| 0x801D1C50 | `osPiStartDma` | `io/pidma.c` | **matched 42/42** — the PLAIN entry point: seven arguments, message types 11/12, fills pri/retQueue/dramAddr/devAddr/size and stores zero at +0x14. This row used to read `osEPiStartDma` / `io/epidma.c`, which is the object at 0x801D08B0. 8-byte pads both sides, both proofs. File name is the references', not the ROM's |
 
 **The two global interrupt mask accessors were swapped in this map.** The ROM
 settles it on a constant rather than on shape. 0x801D17A0 builds `~mask | 0x401`

@@ -439,10 +439,26 @@ Five, each measured. The first two supersede claims above.
 3. **0x801D08B0 is `osEPiStartDma`, not `osPiStartDma`.** Three arguments (its
    one caller at 0x801C358C passes three and `$a3` is untouched), it plants an
    `OSPiHandle` into the message at +0x14, and it stamps message type 15 or 16
-   rather than the plain 11 or 12. Renamed in `symbol_addrs.txt`. The FILE name
-   `pidma.c` is left alone and is a guess either way: the object emits no
-   rodata, so nothing in the ROM spells it, and the SDK's own layout would put
-   the extended entry point in `epidma.c`.
+   rather than the plain 11 or 12. Renamed in `symbol_addrs.txt`. The FILE was
+   left as `pidma.c` at the time, as "a guess either way"; **it has since been
+   renamed to `src/libultra/io/epidma.c`**, when the plain seven-argument
+   `osPiStartDma` at 0x801D1C50 (types 11/12, zero at +0x14) was carved and
+   needed the name `pidma.c` for itself. Neither file name is spelled by the
+   ROM -- neither object emits rodata -- so both follow the reference
+   decompilations' layout, which keeps each entry point in the file named
+   after it.
+
+   **One refinement to what `epidma.c`'s header says the ROM decides.** The
+   header records that the priority test must be spelled `!= OS_MESG_PRI_HIGH`
+   and that `==` gives `beq`. That is true of the direct-return forms it
+   tried. The references' own text -- `register s32 ret; if (pri ==
+   OS_MESG_PRI_HIGH) ret = osJamMesg(...); else ret = osSendMesg(...); return
+   ret;` -- was not among them, and it reproduces BOTH objects: a full linked
+   verify with `epidma.c` and `pidma.c` both respelled that way is
+   byte-identical. With a result local it is `!=` that comes out `beq`. So the
+   ROM selects one of two (polarity, result-local) pairs and cannot separate
+   them. Both files are landed in the direct-return spelling so the two agree;
+   respell both or neither.
 
 4. **`fixup_asm`'s SYMBASE rewrite is wrong for GPR loads under `--sdk`.**
    The rewrite forces `$at` where the ROM uses the load's own destination as

@@ -114,6 +114,11 @@ func_801C6470 = 0x801C6470;
 func_801CF530 = 0x801CF530;
 func_801CF5B8 = 0x801CF5B8;
 func_801D0480 = 0x801D0480;
+/* osPiStartDma, now src/libultra/io/pidma.c. Three of the game's own files
+ * (code_801326F0.c, code_8014F400.c, code_80150110.c) call it under its
+ * address-derived name with their own looser prototypes. Same routine, second
+ * name -- not a second definition. */
+func_801D1C50 = 0x801D1C50;
 /* The gu library's objects are now built from C under their real names (see
  * linker_scripts/symbol_addrs.txt), but several of the game's own source files
  * still call them through the address-derived names splat used to emit. Same
@@ -142,6 +147,11 @@ func_801C5F20 = 0x801C5F20;
 func_801C6000 = 0x801C6000;
 func_801C61A0 = 0x801C61A0;
 func_801C61F4 = 0x801C61F4;
+/* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
+ * caller, func_8014B4A4 in src/code_8014A5C0.c, keeps splat's old spelling and
+ * its own Prim view of the uSprite, for the reason in the block comment
+ * above. */
+func_801C6270 = 0x801C6270;
 
 /* The os/initialize.c globals keep their splat placeholder spellings for the
  * game's own callers, exactly as the func_ aliases below: D_801F43D0 is

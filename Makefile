@@ -404,6 +404,23 @@ build/src/sp/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sec
 # --hilo-pad too: the SDK assembler's MIPS-I HI/LO hazard padding (nop at a $L label
 # directly above a mult/div; nop window ahead of a noreorder block after mflo) -- rule 9
 build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --hilo-pad
+# The sprite library's one-function objects below sprite.c, vram
+# 0x801CC010-0x801CC0CC. Same library, so the same compiler level and the same
+# assembler regime as sprite.c above: -O2 -G0, -march=mips2 -G 0 with gas at
+# -O2, and fixup_asm --sdk --hilo-pad. --pad-rodata16 is left off because none
+# of them emits any .rodata. What actually bites is --sdk in spscale.c, whose
+# 1.0f is an inline lui/mtc1 and whose two FP compare/branch sites carry the
+# SDK assembler's hazard nops; none of the three multiplies or divides, so
+# --hilo-pad has nothing to act on and is set only to keep the library's
+# objects on one configuration.
+SDK_SP_TUS := \
+  src/sp/color.c \
+  src/sp/clearattribute.c \
+  src/sp/spscale.c
+
+$(foreach f,$(SDK_SP_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
+$(foreach f,$(SDK_SP_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
+$(foreach f,$(SDK_SP_TUS),build/$(f).o): FIXUPFLAGS := --sdk --hilo-pad
 # The SI/SP/PI raw-access accessors. Each is one function, which is the whole
 # object, and each is the assert() caller that names its own file. -O2 (no $fp
 # frame, arguments held in $s0-$s3 across the calls, delay slots carrying real
@@ -468,7 +485,7 @@ SDK_IO_TUS := \
   src/libultra/io/controller.c \
   src/libultra/io/pirawdma.c \
   src/libultra/io/pimgr.c \
-  src/libultra/io/pidma.c \
+  src/libultra/io/epidma.c src/libultra/io/pidma.c \
   src/libultra/io/pigetcmdq.c \
   src/libultra/io/cartrominit.c \
   src/libultra/io/leodiskinit.c \
@@ -686,6 +703,7 @@ SDK_GU_TUS := \
   src/libultra/gu/normalize.c \
   src/libultra/gu/scale.c \
   src/libultra/gu/translate.c \
+  src/libultra/gu/usprite.c \
   src/libultra/gu/rotate.c
 
 $(foreach f,$(SDK_GU_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
