@@ -78,6 +78,7 @@ extern s32 D_801EC7C8;
  * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
 extern s32 D_801EC7CC;
 
+extern u8 D_801EC7D0;
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result

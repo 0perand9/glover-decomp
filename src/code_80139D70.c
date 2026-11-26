@@ -262,7 +262,6 @@ extern f32 D_80105BF8;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 D_8025D0C8[];
-extern u8 D_801EC7D0;
 
 typedef struct { u8 pad[0x2B230]; } BigThing;
 
@@ -289,7 +288,6 @@ extern u8 D_801FFE48;
 extern u8 D_8020226C;
 extern void osWritebackDCache(void *arg0, u32 arg1);
 extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
-extern u8    D_801EC7D0;
 extern u8 *D_8025D0C0;
 extern void *D_80201020;
 extern void func_8017F25C(void *arg0, u8 arg1, u8 arg2);
