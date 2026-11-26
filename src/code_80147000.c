@@ -162,7 +162,6 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
  * code_8014A5C0.c declares and defines them. */
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern s32 func_80139CA0(char *arg0);
-extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_8014A5C0(ObjB *arg0);
 extern void func_8014AB20(ObjB *node);
 

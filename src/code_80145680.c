@@ -91,7 +91,6 @@ extern GlyphEntry D_801ECE0C[];
 extern s32 D_80106114;
 extern s32 D_80106124;
 extern s32 func_80139CA0(s32 *arg0);
-extern void func_8014FCF8(Asset **arg0, s32 arg1, s32 arg2);
 
 
 
