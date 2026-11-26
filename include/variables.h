@@ -54,6 +54,10 @@ extern s32 D_801E747C;
  * this object passes its address as a message string. (code_8011C7F0.c) */
 extern u8 D_801E7544[];
 
+/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
+ * constant -- it drives a real `mult`. (code_8011C7F0.c) */
+extern s16 D_801E765A;
+
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result
