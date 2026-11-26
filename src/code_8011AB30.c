@@ -357,7 +357,6 @@ extern f32    D_801E675C;
 extern s16    D_8029011C;
 extern s16    D_8029011E;
 
-void  func_80128DF8(s32 arg0, s32 arg1, s32 arg2);
 void  func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 s32   func_80139CA0(u8 *arg0);
 f32   func_8014944C(f32 arg0, f32 arg1);
