@@ -212,7 +212,7 @@ typedef struct Obj {
     /* 0x038 */ Path *unk38;
     /* 0x03C */ Fall *unk3C;
     /* 0x040 */ void *unk40;
-    /* 0x044 */ void *unk44;
+    /* 0x044 */ Box  *unk44;
     /* 0x048 */ void *unk48;
     /* 0x04C */ void *unk4C;
     /* 0x050 */ void *unk50;
@@ -295,6 +295,7 @@ extern Actor D_8028F8E0;
 extern Actor D_802902D8;
 extern Actor D_8029F978;
 extern Vec3f D_801ED3C4;      /* the zero vector */
+extern f32 D_801EFC84;        /* 1.0f, in main .data */
 extern ListI D_8029F170;
 extern Actor D_8026A148;      /* sentinel of the list of all actors */
 extern Rec120 D_802A2000[120];
@@ -323,6 +324,7 @@ void func_8017C17C(Obj *o);
 void func_8017D0FC(Obj *a0);
 void func_8017D7B8(Obj *o);
 void func_8017E324(Obj *o);
+f32 func_8015B524(Vec3f *arg0, Poly **arg1, Obj **arg2, void *arg3);
 void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_801A6AEC(NodeI *n);
 void func_801627AC(Actor *a);
@@ -831,7 +833,92 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017B780.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017BDD0.s")
+/* Move the object by its velocity.  An object with flag 1 in act.unk28
+ * first probes the ground (func_8015B524) under the four corners of its
+ * footprint, each pulled in by 0.1: if every probe is further down than its
+ * half height plus D_801EFC84 (or finds nothing, -1) it is in the air and
+ * falls at 1.5 times gravity; otherwise it bounces, the vertical speed
+ * reversed and scaled by 0.7.  After the move the position, taken relative
+ * to the parent if there is one, is kept inside the box at Obj+0x44 on each
+ * axis whose extent is not negative, and the velocity on a clamped axis is
+ * zeroed.
+ *
+ * WHY THIS SPELLING:
+ * - The corner probes change one coordinate at a time, so sp10 carries the
+ *   other from the previous probe; each test is `a || b` on two float
+ *   compares, which fold turns into the ROM's two flags and an `or`.
+ * - `lim` is computed first and sp10.y is assigned ahead of sp10.x: the ROM
+ *   loads the half height before the first store to sp10, and that load
+ *   cannot move over a store.  Twelve orders of the five opening statements
+ *   were built; this is the only one that is the ROM's (the next best,
+ *   y / lim / x / z, is 225/235), and it is also what puts `par` in $s2 and
+ *   &sp20 in $s3.
+ * - In the clamp loop `-=` and `+=` on the value just stored are what keep
+ *   it in one register across the `par` test.  The second parent access is
+ *   indexed (`addu $v0,$a1,$s2`) where the first walks a pointer; that is
+ *   loop.c's own choice between two givs, with the source the same. */
+void func_8017BDD0(Obj *o) {
+    Vec3f sp10;
+    Poly *sp20;
+    Obj *sp24;
+    Obj *par = o->unk20;
+    s32 i;
+    s32 hit;
+    f32 lim;
+    f32 h;
+
+    if (o->act.unk28 & 1) {
+        lim = o->unk08.y + D_801EFC84;
+        sp10.y = o->act.unk34.y;
+        sp10.x = o->act.unk34.x + o->unk08.x - 0.1;
+        sp10.z = o->act.unk34.z + o->unk08.z - 0.1;
+        hit = 0;
+        h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+        if (h > lim || h == -1.0f) {
+            sp10.x = o->act.unk34.x - o->unk08.x + 0.1;
+            h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+            if (h > lim || h == -1.0f) {
+                sp10.z = o->act.unk34.z - o->unk08.z + 0.1;
+                h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+                if (h > lim || h == -1.0f) {
+                    sp10.x = o->act.unk34.x + o->unk08.x - 0.1;
+                    h = func_8015B524(&sp10, &sp20, &sp24, NULL);
+                    if (h > lim || h == -1.0f) {
+                        o->act.unk58.y -= D_801ED680 * 1.5;
+                        hit = 1;
+                    }
+                }
+            }
+        }
+        if (!hit) {
+            o->act.unk58.y = -o->act.unk58.y * 0.7;
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        (&o->act.unk34.x)[i] += (&o->act.unk58.x)[i];
+    }
+    if (o->unk44 != NULL) {
+        for (i = 0; i < 3; i++) {
+            if ((&o->unk44->size.x)[i] >= 0.0f) {
+                (&sp10.x)[i] = (&o->act.unk34.x)[i];
+                if (par != NULL) {
+                    (&sp10.x)[i] -= (&par->act.unk34.x)[i];
+                }
+                if ((&sp10.x)[i] < (&o->unk44->pos.x)[i]) {
+                    (&sp10.x)[i] = (&o->unk44->pos.x)[i];
+                    (&o->act.unk58.x)[i] = 0.0f;
+                } else if ((&sp10.x)[i] > (&o->unk44->pos.x)[i] + (&o->unk44->size.x)[i]) {
+                    (&sp10.x)[i] = (&o->unk44->pos.x)[i] + (&o->unk44->size.x)[i];
+                    (&o->act.unk58.x)[i] = 0.0f;
+                }
+                (&o->act.unk34.x)[i] = (&sp10.x)[i];
+                if (par != NULL) {
+                    (&o->act.unk34.x)[i] += (&par->act.unk34.x)[i];
+                }
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017C17C.s")
 
