@@ -847,12 +847,11 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
  * - The corner probes change one coordinate at a time, so sp10 carries the
  *   other from the previous probe; each test is `a || b` on two float
  *   compares, which fold turns into the ROM's two flags and an `or`.
- * - `lim` is computed first and sp10.y is assigned ahead of sp10.x: the ROM
- *   loads the half height before the first store to sp10, and that load
- *   cannot move over a store.  Twelve orders of the five opening statements
- *   were built; this is the only one that is the ROM's (the next best,
- *   y / lim / x / z, is 225/235), and it is also what puts `par` in $s2 and
- *   &sp20 in $s3.
+ * - `lim` is computed first and sp10.y is assigned ahead of sp10.x (the ROM
+ *   loads the half height before its first store to sp10).  Twelve orders
+ *   of the five opening statements were built; this is the only one that is
+ *   the ROM's (the next best, y / lim / x / z, is 225/235), and it is also
+ *   what puts `par` in $s2 and &sp20 in $s3.
  * - In the clamp loop `-=` and `+=` on the value just stored are what keep
  *   it in one register across the `par` test.  The second parent access is
  *   indexed (`addu $v0,$a1,$s2`) where the first walks a pointer; that is
@@ -1129,7 +1128,79 @@ void func_8017D558(Obj *o, f32 arg1) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D7B8.s")
+/* Bring the object's collision triangles up to date for this frame
+ * (func_8017CF00 calls it when +0x6E is stale; not for flags 0x20000, 0x80
+ * or 4).  An object that has no Spin and whose orientation is the identity
+ * (w == 1) only needs its vertices scaled and moved and each plane's
+ * distance recomputed from the normal it already has; anything else is
+ * func_8017D558's rebuild through the rotation matrix, without the lift and
+ * with func_8015BE58 finishing the triangle instead of func_8015BA6C.
+ *
+ * The first arm writes each corner three times (copy, scale, move) through
+ * memory, as func_8017D21C does with its scratch triangle; the second
+ * computes in registers.  Both are what the ROM does. */
+void func_8017D7B8(Obj *o) {
+    Vec3f sp10;
+    Vec3f sp20;
+    f32 m[16];
+    MeshC *mesh;
+    Poly *p;
+    s32 i;
+    s32 j;
+    f32 x;
+    f32 y;
+    f32 z;
+
+    mesh = o->act.unkC8->unk0C->unk14;
+    if (o->unk14 & 0x20084) {
+        return;
+    }
+    o->unk6E = D_802004E0;
+    if (o->unk2C == NULL && o->act.unk9C.w == 1.0f) {
+        for (i = 0; i < mesh->count; i++) {
+            p = &((Poly *)o->act.unkE0)[i];
+            for (j = 0; j < 3; j++) {
+                p->v[j].x = mesh->verts[mesh->tris[i].v[j]].x;
+                p->v[j].y = mesh->verts[mesh->tris[i].v[j]].y;
+                p->v[j].z = mesh->verts[mesh->tris[i].v[j]].z;
+                p->v[j].x *= o->act.unkBC.x;
+                p->v[j].y *= o->act.unkBC.y;
+                p->v[j].z *= o->act.unkBC.z;
+                p->v[j].x += o->act.unk34.x;
+                p->v[j].y += o->act.unk34.y;
+                p->v[j].z += o->act.unk34.z;
+            }
+            p->d = -(p->v[0].x * p->n.x + p->v[0].y * p->n.y + p->v[0].z * p->n.z);
+        }
+    } else {
+        func_801484F0(&o->act.unk9C, m);
+        for (i = 0; i < mesh->count; i++) {
+            p = &((Poly *)o->act.unkE0)[i];
+            for (j = 0; j < 3; j++) {
+                x = o->act.unkBC.x * mesh->verts[mesh->tris[i].v[j]].x;
+                y = o->act.unkBC.y * mesh->verts[mesh->tris[i].v[j]].y;
+                z = o->act.unkBC.z * mesh->verts[mesh->tris[i].v[j]].z;
+                p->v[j].x = m[0] * x + m[4] * y + m[8] * z;
+                p->v[j].y = m[1] * x + m[5] * y + m[9] * z;
+                p->v[j].z = m[2] * x + m[6] * y + m[10] * z;
+            }
+            sp10.x = p->v[1].x - p->v[0].x;
+            sp10.y = p->v[1].y - p->v[0].y;
+            sp10.z = p->v[1].z - p->v[0].z;
+            sp20.x = p->v[2].x - p->v[0].x;
+            sp20.y = p->v[2].y - p->v[0].y;
+            sp20.z = p->v[2].z - p->v[0].z;
+            func_80147094(&p->n, &sp10, &sp20);
+            func_80149568(&p->n);
+            for (j = 0; j < 3; j++) {
+                p->v[j].x += o->act.unk34.x;
+                p->v[j].y += o->act.unk34.y;
+                p->v[j].z += o->act.unk34.z;
+            }
+            func_8015BE58(p);
+        }
+    }
+}
 
 /* The key is s32 while the field is s16.  That is required, not cosmetic: an
  * s16 key would need narrowing, and the resulting sll/sra pair lands in the
