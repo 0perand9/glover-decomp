@@ -657,7 +657,6 @@ void func_8017753C(void);
 void func_80177888(Vec3f *a);
 void func_80177910(void);
 void func_8017797C(void);
-s32 func_80178134(s16 arg0, Vec3f *b, s16 arg2, s16 arg3);
 void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3f *d, s16 arg4);
 void func_80178704(SfxSlot *a);
 void func_8018DF4C(void);

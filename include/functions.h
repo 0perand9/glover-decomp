@@ -180,6 +180,7 @@ void func_8015C758(void);
 /* src/code_801779C0.c */
 void func_801779F0(void);
 void func_80177A14(u8 arg0);
+s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 void func_80178E98(void);
 s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 

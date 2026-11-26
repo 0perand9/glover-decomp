@@ -332,7 +332,6 @@ extern u8 D_802902D8[];
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
 void func_80176AFC(void);
-s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);

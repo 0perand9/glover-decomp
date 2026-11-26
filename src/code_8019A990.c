@@ -304,7 +304,6 @@ extern Vec3f D_8029030C;
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
  * &o->unk034, and func_80148EBC -- a Vec3f distance, per src/code_80188F90.c --
  * is called on that same address here. */
-extern s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern s32  func_80149044(Vec3f *a, Vec3f *b);
 extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 extern void func_801BA0E0(Vec3f *p, f32 a, f32 b, void *o, f32 c, f32 d);
