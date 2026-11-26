@@ -653,7 +653,6 @@ extern s32    D_801EFDD0;
 extern s32    D_802900F0;
 extern s32    D_801EFCF8;
 extern Actor D_8029F978;
-extern Vec3f  D_8029F9AC;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
 /*
@@ -805,18 +804,18 @@ void func_80182090(s32 arg0) {
         D_801EFD00 = arg0;
     }
     if (D_801EFD00 == arg0) {
-        D_8029F9AC = D_801EFCD8;
+        D_8029F978.unk34 = D_801EFCD8;
         D_801EFCF8 = 0;
         D_801EFCFC = 0;
     } else if (D_801EFD00 != -1) {
         D_801EFCFC = 2;
-        D_8029F9AC.x = 0.0f;
-        D_8029F9AC.z = 0.0f;
+        D_8029F978.unk34.x = 0.0f;
+        D_8029F978.unk34.z = 0.0f;
         D_801EFCCC.x = 0.0f;
         D_801EFCCC.z = 0.0f;
         D_8029F978.unk2C = 0;
         D_801EFCF8 = 0;
-        D_8029F9AC.y = -5000.0f;
+        D_8029F978.unk34.y = -5000.0f;
         D_801EFCCC.y = -5000.0f;
     } else {
         D_801EFCF8 = 1;

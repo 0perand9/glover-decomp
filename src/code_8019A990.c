@@ -323,7 +323,6 @@ extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
-extern Vec3f D_8029F9AC;
 /* Pool literal of this object's own rcsid run 43; interim extern like
  * D_8010A8A0 above -- becomes a plain float literal once run 43 is carved. */
 extern f32  D_8010AA2C;
@@ -701,7 +700,7 @@ void func_8019C020(Unk300 *o) {
     }
 
     if (o->unkDC->unk02 == 5) {
-        d1 = func_80148E48(&D_8029F9AC, &o->unk034);
+        d1 = func_80148E48(&D_8029F978.unk34, &o->unk034);
         dist = func_80148E48(&D_802902D8.unk34, &o->unk034);
         m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
         if (m <= D_8010A92C) {
@@ -952,13 +951,13 @@ void func_8019DCE4(Unk300 *o) {
             o->unk248 = 0x64;
             o->unk26C = 0;
         }
-        func_80193298(o, &D_8029F9AC, 0, 0x2001);
+        func_80193298(o, &D_8029F978.unk34, 0, 0x2001);
     } else if (o->unk26C >= 2) {
         o->unk26C = o->unk26C - 1;
     }
 
     if (o->unk258 == 0 && o->unk248 == 0) {
-        if (func_80148E48(&o->unk034, &D_8029F9AC) <= D_8010AA2C) {
+        if (func_80148E48(&o->unk034, &D_8029F978.unk34) <= D_8010AA2C) {
             o->unk248 = 0x96;
             o->unk26C = 1;
         }

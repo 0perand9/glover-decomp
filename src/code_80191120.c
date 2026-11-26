@@ -211,7 +211,7 @@ extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
-extern Vec3f  D_8029F9AC;
+extern Actor D_8029F978;
 
 /* Pool literals of this object's own rcsid run 41, spelled as externs because
  * the run is recorded in notes/MAIN1F_CARVE.md but deliberately not carved as
@@ -572,7 +572,7 @@ void func_80194754(Unk300 *o) {
         if (o->unk10C & 0x40) {
             d = func_80148DB0(&o->unk034, &D_802902D8.unk34);
         } else if (o->unk10C & 0x80) {
-            d = func_80148DB0(&o->unk034, &D_8029F9AC);
+            d = func_80148DB0(&o->unk034, &D_8029F978.unk34);
         }
         if (d < D_8010A268) {
             o->unk058 = o->unk058 * D_8010A26C;

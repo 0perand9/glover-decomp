@@ -129,7 +129,6 @@ extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
 extern Actor D_8029F978;
 extern Actor D_802902D8;
-extern Vec3f D_8029F9AC;
 extern f32 D_8029F9A8;
 extern f32 D_8029F9B0;
 extern f32 D_80290308;
@@ -274,7 +273,7 @@ void func_80180B78(void) {
         mode = D_802902D8.unkD4->unk04;
         if (mode == 3 || mode == 14) {
             cam = &D_8029F978;
-            D_8029F9AC = D_801EFCB4->unkB4;
+            D_8029F978.unk34 = D_801EFCB4->unkB4;
             if (D_801EFCB4->unk30 != NULL) {
                 if (1.0f < D_801EFCB4->unk30->unk04) {
                     t = D_801EFCB4->unk30->unk04;
