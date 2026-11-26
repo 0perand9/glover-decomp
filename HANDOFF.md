@@ -70,6 +70,20 @@ authority. Two rules govern what may land:
      the assert down to line 51 is **not** admissible: it manufactures content
      that reads as recovered source, which is the same category error as a
      dead branch. Comment the directive to say what it records.
+   - **A dead store the ROM requires in kind but not in letter:
+     `func_801BA84C` (owner ruling, 2026-11-26).** The function is byte-exact
+     only with `i += nv;` in the last arm of its batch loop, where nothing
+     reads `i` afterwards. What the ROM shows, by exclusion: the index is
+     assigned a second time inside that loop (loop.c leaves an induction
+     variable unreduced in three cases, and the other two were built and do
+     not match). What it cannot show is which statement did it, because flow
+     deletes the store. The owner looked at the code and ruled: "i += nv; does
+     seem like it would be added by a developer" -- it mirrors the `i += 28;`
+     in the sibling arm. So it landed, with the evidence at the site. This is
+     NOT licence for dead statements in general: it took a demonstrated
+     requirement in the ROM, a statement that reads as ordinary bookkeeping,
+     and the owner's eye on the code. A dead statement that is only a lever
+     is still rejected.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct

@@ -1,11 +1,28 @@
 # code_801B7B40 -- state and findings
 
-34 of 35 functions are C and byte-exact through a linked `make verify` from a
-clean split. One is held back with its full body in `notes/nearmiss/`.
+All 35 functions are C and byte-exact through a linked `make verify` from a
+clean split.
 
-| function | words | state |
-|---|---|---|
-| func_801BA84C | 456 | 456/456 and linked byte-exact only with a dead store to the batch index; 430/456 without. With the project owner for a ruling; do not land without one. |
+func_801BA84C (456/456) landed on 2026-11-26 under an owner ruling. It is
+byte-exact only with `i += nv;` in the remainder arm of its batch loop, a
+store nothing reads; without it the function is 430/456. The ROM shows that
+the batch index is assigned a second time inside the loop (loop.c would
+otherwise strength-reduce it, and the ROM keeps it a plain counter); it
+cannot show which statement did so, because flow deletes the dead store
+before code is emitted. The owner's ruling: "i += nv; does seem like it would
+be added by a developer". The evidence is in the comment at the function.
+Spellings ruled out, each scored against the ROM:
+
+| spelling | score |
+|---|---|
+| no second assignment to `i` | 430/456, built 454 words |
+| remainder block moved out behind the loop (while-style) | 441/456; loses the reduced `nv * 16 - 1` and the shared 0xB1000000 |
+| `i += k; nv -= 28;` after the 27-step loop | 455/456; the ROM's 0x1C is an immediate, this adds the register |
+| `nv` reused for the triangle count | 404; `nv` stops being a biv |
+| `i` reused as the remainder's triangle counter | 407; that loop is in `$a3` in the ROM |
+| increments in a for-header or at the loop's foot | 427; the continue block is laid out after the remainder |
+| `while (nv != 0)`, do/while, early `return` for the break, explicit `if (nv == 0) break;` | 402..430 |
+| a separate `base` variable instead of reusing `i` | 430; same reduction |
 
 func_801B9974 (180/180) landed once `tools/fixup_asm.py` gained pass 0a. Its
 near-miss file and the proposed patch are gone; the rule's evidence now lives
