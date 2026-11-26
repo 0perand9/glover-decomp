@@ -122,6 +122,7 @@ extern u8 D_80202060[];
 /* u8 in src/code_80139D70.c. (code_8011C7F0.c) */
 extern u8 D_80202218;
 
+extern u8 D_8025CF00[];
 /* The shared buffer every file formats its debug output into; the result
  * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
