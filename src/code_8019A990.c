@@ -395,7 +395,6 @@ extern s32   D_8029F160;
 extern s32   D_8029F158;
 extern SpanList *D_8029F15C;
 extern s16   D_801F0228[];
-extern u8    D_80202218;
 extern u8    D_801FAAC7[];
 extern u8    D_801FAAAB[];
 extern u8    D_801FAAF1[];

@@ -476,8 +476,6 @@ void func_801C0C70(s32 arg0, s32 arg1);
 
 extern s32 D_801E7478;
 extern u8  D_801E760E;
-/* u8 in src/code_80139D70.c. */
-extern u8  D_80202218;
 
 /* Eleven arguments: four in registers and seven on the stack at
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple

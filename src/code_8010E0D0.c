@@ -409,7 +409,6 @@ extern u8     D_8028F8E0[];
 extern u8     D_8028F9CC[];
 extern u8     D_802B0D10;
 extern Pad190 D_801FAA92[];
-extern u8     D_80202218;
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
 extern Vec3f  D_801ED3C4;

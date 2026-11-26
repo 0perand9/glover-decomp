@@ -163,7 +163,6 @@ extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
 extern s32 D_80290428;
 extern Group D_802991A0;
-extern u8 D_80202218;
 extern u8 D_801FAACA[];
 extern Obj *D_8029F9A4;
 extern s8 D_8029F487;

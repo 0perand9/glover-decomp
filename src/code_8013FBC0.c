@@ -127,7 +127,6 @@ typedef struct {
 } OSContPad; /* 0x6 */
 
 extern OSContPad D_801FB280[];
-extern u8 D_80202218;
 
 extern void func_801C066C(s32 arg0, s32 arg1);
 extern s32 sprintf(char *s, const char *fmt, ...);
