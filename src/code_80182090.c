@@ -590,7 +590,6 @@ extern u8  D_80109278[];
 extern u8  D_801092C0[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
-extern f32   func_801494CC(f32 arg0, f32 arg1);
 extern void  func_8014915C(Vec3f *dst, Vec3f *src, f32 arg2, s32 arg3);
 extern void  func_801BAF8C(Blur *blur);
 extern void  func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6);

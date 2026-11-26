@@ -2453,7 +2453,6 @@ typedef struct Env {
     /* 0x0A */ u8 unk0A;
 } Env;
 extern Env D_802AAFE0;
-extern f32  func_801494CC(f32 a, f32 b);
 extern f32  func_801C6000(f32 a);
 
 void func_8014ED9C(Slot *p) {
