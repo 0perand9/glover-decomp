@@ -19,7 +19,7 @@ were 297 / 181 / 88 for the first three rows).
 | ... that differ only in the names of pointed-to types | 194 | 185 |
 | ... that differ in class, width, count or return | 96 | 21, all of SDK functions |
 | prototypes in `include/functions.h` | 0 | 151 |
-| declarations of C-defined functions still written in a caller's `.c` | 605 | 220 |
+| declarations of C-defined functions still written in a caller's `.c` | not counted then; at most 605, the sum of the three rows above | 220 |
 | callers kept on their own declaration | - | 0 |
 | calls with no declaration in scope | 7 | 3 (`abs` twice, `func_80133B9C`) |
 | global addresses declared from 2+ places | 265 | 265 |
