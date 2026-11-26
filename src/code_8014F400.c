@@ -477,7 +477,6 @@ extern void memcpy(void *dst, void *src, s32 len);
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
 extern s32 *D_8029FA5C;
-extern s32 *D_8029F5D0;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern Unk8028F7D8 D_8028F7D8[5];
