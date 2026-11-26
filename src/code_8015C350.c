@@ -22,68 +22,6 @@ typedef struct {
 
 typedef struct { f32 x, y, z, w; } Quat;
 
-typedef struct Poly {
-    /* 0x00 */ u8 pad00[0x78];
-} Poly;
-
-typedef struct MeshC {
-    /* 0x00 */ s16 unk00;
-} MeshC;
-
-typedef struct MeshB {
-    /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MeshC *unk14;
-} MeshB;
-
-typedef struct MeshA {
-    /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MeshB *unk0C;
-} MeshA;
-
-typedef struct Unk58 {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0x16];
-    /* 0x22 */ u16   unk22;
-} Unk58;
-
-typedef struct UnkD8 {
-    /* 0x000 */ u8    pad000[0x58];
-    /* 0x058 */ Unk58 unk58[8];
-    /* 0x178 */ u8    pad178[0x13];
-    /* 0x18B */ u8    unk18B;
-} UnkD8;
-
-typedef struct Obj {
-    /* 0x00 */ u8     pad00[0x34];
-    /* 0x34 */ Vec3f  unk34;
-    /* 0x40 */ u8     pad40[0x5C];
-    /* 0x9C */ f32    unk9C[15];
-    /* 0xD8 */ UnkD8 *unkD8;
-} Obj;
-
-/* The collider-list node, same 0xE8 record as `Ent` in code_8015B524.c. */
-typedef struct Ent {
-    /* 0x00 */ struct Ent *unk00;
-    /* 0x04 */ struct Ent *unk04;
-    /* 0x08 */ struct Ent *unk08;
-    /* 0x0C */ struct Ent *unk0C;
-    /* 0x10 */ struct Ent *unk10;
-    /* 0x14 */ struct Ent *unk14;
-    /* 0x18 */ f32         unk18;
-    /* 0x1C */ u8          pad1C[0xC];
-    /* 0x28 */ s32         unk28;
-    /* 0x2C */ u8          pad2C[4];
-    /* 0x30 */ f32         unk30;
-    /* 0x34 */ Vec3f       unk34;
-    /* 0x40 */ u8          pad40[0x88];
-    /* 0xC8 */ MeshA      *unkC8;
-    /* 0xCC */ u8          padCC[0x14];
-    /* 0xE0 */ Poly       *unkE0;
-    /* 0xE4 */ s32         unkE4;
-} Ent;
-
-typedef Ent Node;
-
 typedef struct Img {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ u16  unk0C;
@@ -121,15 +59,22 @@ typedef struct Elem {
     /* 0x16 */ u16  unk16;
 } Elem;
 
-typedef struct Holder {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ Obj *unk0C;
-} Holder;
+/* The deform mesh a model node points at; only the buffer at +0x14 is touched
+ * here (code_801425D0.c's `Mesh` has the rest). */
+typedef struct Mesh {
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ void *unk14;
+} Mesh;
 
+/* One node of a model's binary tree: the same record code_801425D0.c walks
+ * as `Node`.  unk04 is the node's name, printed with %s. */
 typedef struct SceneObj {
-    /* 0x00 */ u8   pad00[0xD];
+    /* 0x00 */ u8   pad00[4];
+    /* 0x04 */ char unk04[9];
     /* 0x0D */ u8   unk0D;
-    /* 0x0E */ u8   pad0E[0x1A];
+    /* 0x0E */ u8   pad0E[6];
+    /* 0x14 */ Mesh *unk14;
+    /* 0x18 */ u8   pad18[0x10];
     /* 0x28 */ s32  unk28;
     /* 0x2C */ Elem *unk2C;
     /* 0x30 */ u16  unk30;
@@ -137,6 +82,66 @@ typedef struct SceneObj {
     /* 0x34 */ struct SceneObj *unk34;
     /* 0x38 */ struct SceneObj *unk38;
 } SceneObj;
+
+typedef struct Holder {
+    /* 0x00 */ u8   pad00[0xC];
+    /* 0x0C */ SceneObj *unk0C;
+} Holder;
+
+/* One collision sphere of an actor's "ActCol" block, stride 0x24. */
+typedef struct Unk58 {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ u8    pad1C[6];
+    /* 0x22 */ u16   unk22;
+} Unk58;
+
+typedef struct UnkD8 {
+    /* 0x000 */ u8    pad000[0x58];
+    /* 0x058 */ Unk58 unk58[8];
+    /* 0x178 */ u8    pad178[0x13];
+    /* 0x18B */ u8    unk18B;
+} UnkD8;
+
+/* The actor record, the same 0xE8 node as `Ent` in code_80155B90.c and
+ * `Actor` in code_801425D0.c: three intrusive list links, then the motion
+ * state, then the five sub-blocks func_80142700 allocates. */
+typedef struct Ent {
+    /* 0x00 */ struct Ent *unk00;
+    /* 0x04 */ struct Ent *unk04;
+    /* 0x08 */ struct Ent *unk08;
+    /* 0x0C */ struct Ent *unk0C;
+    /* 0x10 */ struct Ent *unk10;
+    /* 0x14 */ struct Ent *unk14;
+    /* 0x18 */ f32         unk18;
+    /* 0x1C */ void       *unk1C;
+    /* 0x20 */ u8          pad20[8];
+    /* 0x28 */ s32         unk28;
+    /* 0x2C */ u8          pad2C[4];
+    /* 0x30 */ f32         unk30;
+    /* 0x34 */ Vec3f       unk34;
+    /* 0x40 */ u8          pad40[0x18];
+    /* 0x58 */ Vec3f       unk58;
+    /* 0x64 */ u8          pad64[0x10];
+    /* 0x74 */ f32         unk74;
+    /* 0x78 */ f32         unk78;
+    /* 0x7C */ f32         unk7C;
+    /* 0x80 */ u8          pad80[0x1C];
+    /* 0x9C */ Quat        unk9C;
+    /* 0xAC */ Vec3f       unkAC;
+    /* 0xB8 */ u8          padB8[0x10];
+    /* 0xC8 */ Holder     *unkC8;
+    /* 0xCC */ void       *unkCC;
+    /* 0xD0 */ void       *unkD0;
+    /* 0xD4 */ void       *unkD4;
+    /* 0xD8 */ UnkD8      *unkD8;
+    /* 0xDC */ void       *unkDC;
+    /* 0xE0 */ void       *unkE0;
+    /* 0xE4 */ s32         unkE4;
+} Ent;
+
+typedef Ent Node;
 
 typedef struct Unk802903AC {
     /* 0x00 */ s16 unk00;
@@ -161,6 +166,9 @@ extern void  func_80148C3C(Quat *dst, Quat *src);
 extern void  func_801488C0(Quat *dst, Quat *a, Quat *b);
 extern void *func_8013FCDC(s32 size, s32 count, u8 *tag);
 extern void  func_8014AC1C(Spr *arg0, s32 arg1);
+extern void  func_8014ACB4(Spr *arg0);
+extern void  func_80141720(void *arg0);
+extern f32   sqrtf(f32 arg0);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -170,6 +178,11 @@ void func_8015C580(SceneObj *arg0);
 void func_8015C758(void);
 void func_8015C7C4(Node *arg0);
 void func_8015C840(Node *arg0);
+void func_8015C924(Ent *arg0);
+__inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
+void func_8015CB44(Ent *arg0);
+void func_8015CC70(f32 *arg0, f32 *arg1);
+void func_8015CD4C(f32 *arg0, f32 *arg1);
 
 void func_8015C350(Quat *arg0, f32 *arg1) {
     Quat sp10;
@@ -313,7 +326,7 @@ void func_8015C840(Node *arg0) {
             q->unk0C = arg0;
         }
         if (arg0->unkC8 != 0) {
-            o = ((Holder *)arg0->unkC8)->unk0C;
+            o = arg0->unkC8->unk0C;
             if ((o->unk32 & 2) != 0) {
                 p = &D_8026A148;
             }
@@ -336,11 +349,129 @@ void func_8015C840(Node *arg0) {
  * splat, which never rewrites an existing .c -- a missing pragma here is a
  * silently dropped function, not a build error.
  * ------------------------------------------------------------------------ */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015C924.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CA7C.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CB44.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CC70.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CD4C.s")
+/* Recompute the actor's bounding radius from its collision spheres: the
+ * farthest reach of any sphere, measured from the actor for spheres flagged
+ * 0x10 (which are in world space) and from the origin for the rest.
+ *
+ * The subtraction goes through pointers to the two vectors, which is what the
+ * ROM's operand order says: `&spheres[i].pos` is pointer arithmetic, so the
+ * scaled index comes first in the address add (addu $v0,$s1,$v0), where a
+ * plain spheres[i].pos.y puts the base first as the flag test above does. */
+#define VEC3F_SUB(d, a, b) \
+    ((d)->x = (a)->x - (b)->x, (d)->y = (a)->y - (b)->y, (d)->z = (a)->z - (b)->z)
+
+void func_8015C924(Ent *arg0) {
+    Vec3f d;
+    f32 max;
+    f32 r;
+    s32 i;
+
+    max = 0.0f;
+    for (i = 0; i < arg0->unkD8->unk18B; i++) {
+        if (arg0->unkD8->unk58[i].unk22 & 0x10) {
+            VEC3F_SUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
+            r = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+        } else {
+            r = sqrtf(arg0->unkD8->unk58[i].unk00.x * arg0->unkD8->unk58[i].unk00.x +
+                      arg0->unkD8->unk58[i].unk00.y * arg0->unkD8->unk58[i].unk00.y +
+                      arg0->unkD8->unk58[i].unk00.z * arg0->unkD8->unk58[i].unk00.z);
+        }
+        r += arg0->unkD8->unk58[i].unk18;
+        if (max < r) {
+            max = r;
+        }
+    }
+    arg0->unk30 = max;
+}
+
+/* Unlink every sprite of a model tree from the draw list, and with arg1 set
+ * free them too.  `__inline` without `static`: the ROM has this out of line
+ * here and also open-coded once in func_8015CB44, with the arg1 test folded
+ * away and the two recursive calls left as calls. */
+__inline void func_8015CA7C(SceneObj *arg0, s32 arg1) {
+    s32 i;
+
+    if (arg0->unk2C != 0) {
+        for (i = 0; i < arg0->unk28; i++) {
+            if (arg0->unk2C[i].unk04 != 0) {
+                func_8014ACB4(arg0->unk2C[i].unk04);
+            }
+            if (arg1 != 0) {
+                func_80141720(&arg0->unk2C[i].unk04);
+            }
+        }
+    }
+    if (arg0->unk34 != 0) {
+        func_8015CA7C(arg0->unk34, arg1);
+    }
+    if (arg0->unk38 != 0) {
+        func_8015CA7C(arg0->unk38, arg1);
+    }
+}
+
+/* Take an actor off the two lists func_8015C840 put it on and unlink its
+ * model's sprites.  The counts are the sentinels' own unkE4, addressed as
+ * members (one `la` and two uses at 0($v1)). */
+void func_8015CB44(Ent *arg0) {
+    if (arg0->unk00 != 0) {
+        arg0->unk04->unk00 = arg0->unk00;
+        arg0->unk00->unk04 = arg0->unk04;
+        D_8026A148.unkE4 -= 1;
+        arg0->unk00 = 0;
+    }
+    if (arg0->unk08 != 0) {
+        arg0->unk0C->unk08 = arg0->unk08;
+        arg0->unk08->unk0C = arg0->unk0C;
+        D_8026A058.unkE4 -= 1;
+        arg0->unk08 = 0;
+    }
+    if (arg0->unkC8 != 0) {
+        if (arg0->unkC8->unk0C != 0) {
+            func_8015CA7C(arg0->unkC8->unk0C, 0);
+        }
+    }
+}
+
+/* Add arg1 to arg0 where they oppose; otherwise take, per axis, whichever is
+ * larger in arg1's direction.  The vectors are indexed as arrays: the ROM's
+ * loop bound is a signed `slt` on the walking pointer, which is what loop.c
+ * leaves of an `s32 i < 3` once the counter is eliminated. */
+void func_8015CC70(f32 *arg0, f32 *arg1) {
+    s32 i;
+
+    if (arg0[0] * arg1[0] + arg0[1] * arg1[1] + arg0[2] * arg1[2] < 0.0f) {
+        arg0[0] += arg1[0];
+        arg0[1] += arg1[1];
+        arg0[2] += arg1[2];
+    } else {
+        for (i = 0; i < 3; i++) {
+            if ((0.0f < arg1[i] && arg0[i] < arg1[i]) || (arg1[i] < 0.0f && arg1[i] < arg0[i])) {
+                arg0[i] = arg1[i];
+            }
+        }
+    }
+}
+
+/* The counterpart: subtract arg1 from arg0, cancelling any axis on which
+ * arg0 already runs past arg1 in arg1's direction. */
+void func_8015CD4C(f32 *arg0, f32 *arg1) {
+    s32 i;
+
+    if (arg0[0] * arg1[0] + arg0[1] * arg1[1] + arg0[2] * arg1[2] < 0.0f) {
+        arg0[0] -= arg1[0];
+        arg0[1] -= arg1[1];
+        arg0[2] -= arg1[2];
+    } else {
+        for (i = 0; i < 3; i++) {
+            if ((0.0f < arg1[i] && arg0[i] < arg1[i]) || (arg1[i] < 0.0f && arg1[i] < arg0[i])) {
+                arg0[i] = 0.0f;
+            } else {
+                arg0[i] -= arg1[i];
+            }
+        }
+    }
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CE38.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015D020.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015E0A0.s")
