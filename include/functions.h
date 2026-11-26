@@ -119,4 +119,7 @@ f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_80149750(void);
 void func_801498CC(void);
 
+/* src/code_8014A5C0.c */
+void func_8014A9D8(void);
+
 #endif /* FUNCTIONS_H */

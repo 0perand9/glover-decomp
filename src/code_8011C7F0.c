@@ -164,7 +164,6 @@ extern u8 D_802B0D10;
 void func_80155A44(char *name);
 void func_8014F38C(void);
 void func_80162694(s32 arg0);
-void func_8014A9D8(void);
 void func_801627AC(void *obj);
 extern Fog   D_801ED400;
 /* A current/target halfword pair, not a lone s16. The ROM proves BOTH
@@ -793,7 +792,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* The one-time and per-restart subsystem init runs. Every call site passes no
  * argument and ignores the result. */
-void func_8014A9D8(void);
 void func_80188F90(void);
 void func_80188FB4(void);
 void func_801A6820(void);
