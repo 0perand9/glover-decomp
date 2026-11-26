@@ -120,9 +120,11 @@ typedef struct NmeCfg {
 /* The sub-objects of an Actor that this file looks inside (structs.h declares
  * the tags; each file defines the members it needs). */
 struct ActBeh {
-    /* 0x00 */ u8  pad00[0x8];
+    /* 0x00 */ u8  pad00[0x4];
+    /* 0x04 */ f32 unk04;
     /* 0x08 */ f32 unk08;
-    /* 0x0C */ u8  pad0C[0x24];
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ u8  pad10[0x20];
     /* 0x30 */ f32 unk30;
 };
 
@@ -140,7 +142,7 @@ struct ActAnim {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ s32 unk04;
-    /* 0x08 */ u8  pad08[0x4];
+    /* 0x08 */ s32 unk08;
     /* 0x0C */ f32 unk0C;
 };
 
@@ -415,7 +417,55 @@ void func_80199008(Unk300 *o) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801990D4.s")
+/* A walking enemy, driven by its animation.  Clip 15 (once its unk08 is
+ * clear) and clip 6 steer it, the second at twice the turn rate; clip 10
+ * halves the horizontal velocity; clip 5 copies unk78[1] to unk84.y.  Touching
+ * ground raises dust, a tremor (func_801B9974) and a thud.  Footsteps: clip 15
+ * at frames 42 and 60, clip 5 at 25 and 35.
+ *
+ * `a` is a variable of its own: the ROM copies $s1 to $s0 at the top of the
+ * function for the one statement that goes through it (0x7C($s0), 0x88($s0));
+ * through `o` those are 0x7C($s1) and the copy is a nop (128/131).  $s0 is
+ * free again after that statement and cse puts &o->actor.unk34 in it for the
+ * three calls of the landing block. */
+void func_801990D4(Unk300 *o) {
+    Actor *a = &o->actor;
+
+    if (o->actor.unkDC->unk02 == 0xF && o->actor.unkDC->unk08 == 0) {
+        func_8016049C(&o->actor, o->actor.unkD0->unk04, o->actor.unkD0->unk0C);
+    }
+    if (o->actor.unkDC->unk02 == 6) {
+        func_8016049C(&o->actor, o->actor.unkD0->unk04 * 2, o->actor.unkD0->unk0C);
+    }
+    if (o->actor.unkDC->unk02 == 0xA) {
+        o->actor.unk58.x *= 0.5;
+        o->actor.unk58.z *= 0.5;
+    } else if (o->actor.unkDC->unk02 == 5) {
+        a->unk84.y = a->unk78[1];
+    }
+    if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
+        func_801B70F8(&o->actor.unk34, 3, 0, 2.0f);
+        func_801B9974(&o->actor.unk34, 6, 2000.0f, 500.0f, 1, 2);
+        func_80178134(0x36, &o->actor.unk34, 0x64, 0x80);
+    }
+    if (o->actor.unkDC->unk02 == 0xF) {
+        if (func_80133E24(o, 42.0f)) {
+            func_80178134(0x34, &o->actor.unk34, 0x64, 0x80);
+        }
+        if (func_80133E24(o, 60.0f)) {
+            func_80178134(0x35, &o->actor.unk34, 0x64, 0x80);
+        }
+    }
+    if (o->actor.unkDC->unk02 == 5) {
+        if (func_80133E24(o, 25.0f)) {
+            func_80178134(0x34, &o->actor.unk34, 0x32, 0x80);
+        }
+        if (func_80133E24(o, 35.0f)) {
+            func_80178134(0x35, &o->actor.unk34, 0x32, 0x80);
+        }
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_801992E0.s")
 
