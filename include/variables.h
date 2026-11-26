@@ -79,6 +79,7 @@ extern s32 D_801EC7C8;
 extern s32 D_801EC7CC;
 
 extern u8 D_801EC7D0;
+extern u8 D_801EC7D2;
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result

@@ -867,7 +867,6 @@ void func_80178E04(void) {
     }
 }
 
-extern u8  D_801EC7D2;
 extern u8  D_801E7584;
 
 

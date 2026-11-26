@@ -109,7 +109,6 @@ extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
 extern s32 D_8028FB6C;
-extern u8 D_801EC7D2;
 extern f32 D_8028F958;
 extern f32 D_8028F95C;
 extern Vec3f D_8028F914;

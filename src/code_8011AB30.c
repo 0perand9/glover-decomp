@@ -318,7 +318,6 @@ extern s32    D_801E6744;
 extern s32    D_801E6748;
 extern s16    D_801E6752;
 extern s16    D_801E7542;
-extern u8     D_801EC7D2;
 extern u8     D_80202218;
 extern f32    D_801E6730;
 extern f32    D_801E6734;
