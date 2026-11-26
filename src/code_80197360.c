@@ -44,90 +44,95 @@
 #include "functions.h"
 #include "variables.h"
 
-/* Only the seven fields func_801982F0 touches are recovered; everything else
- * is padding. unk250 is set to point at the object's own unk130 block. */
-typedef struct ObjK {
-    /* 0x000 */ u8 unk000[0xE8];
-    /* 0x0E8 */ s32 unkE8;
-    /* 0x0EC */ u8 unkEC[0x44];
-    /* 0x130 */ u8 unk130[0x118];
-    /* 0x248 */ s16 unk248;
-    /* 0x24A */ u8 unk24A[6];
-    /* 0x250 */ void *unk250;
-    /* 0x254 */ u8 unk254;
-    /* 0x255 */ u8 unk255;
-    /* 0x256 */ u8 unk256[2];
-    /* 0x258 */ s32 unk258;
-} ObjK;
+/* A positional sound's handle block, as src/code_801779C0.c has it (that file
+ * defines the functions that fill and release one). */
+typedef struct SfxSlot {
+    /* 0x00 */ s32   handle;
+    /* 0x04 */ s32   unk04;
+    /* 0x08 */ s32   vol;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ Vec3f *unk14;
+    /* 0x18 */ f32   unk18;
+} SfxSlot; /* 0x1C */
 
-/* The enemy-AI configuration slot.  D_802994CC is the game's per-slot config
- * array, addressed as D_802994CC[D_801F0198] where D_801F0198 is the slot
- * currently being configured.  The ROM forms the element address with
- * sll1 / addu / sll8 -- i.e. index * (3 * 256) = index * 0x300 -- so the
- * stride is 0x300 and NmeCfg must be exactly 0x300 bytes.  (It is the same
- * 0x300 object as Unk300 but viewed from its +0xE4 field, which is where the
- * array base D_802994CC points; see notes/MAIN1F_CARVE.md "Objects 5 and 7".)
- *
- * Three parallel instruction tables live at +0x4C / +0xC4 / +0xEC, each an
- * array of pointers to freshly allocated instruction records, and their fill
- * counts are three adjacent s16 at +0x166 / +0x168 / +0x16A.
- *
- * Head of the slot (+0x00..+0x48) is the "current instruction" scratch record
- * that func_80197794 copies the selected program step into; it is a 0x48-byte,
- * 4-aligned blob whose first two halfwords (unk00 = opcode, unk02 = operand)
- * are the only members the code names.  The program-pointer table whose entries
- * are copied in is at +0x16C, the live step index is cached at +0x170, a
- * per-step timer/accumulator is cleared at +0x178, and the operand is mirrored
- * to +0x196.  Everything between is still padding. */
+/* One enemy-AI instruction: 0x48 bytes, allocated under the name "Instruct"
+ * and filled from the level stream by func_80197360, which is what gives the
+ * extents of the members (it reads +0x04 as 4 or 12 bytes by opcode, +0x10 as
+ * 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as 2). */
 typedef struct Instr {
     /* 0x00 */ s16 unk00;  /* opcode              */
     /* 0x02 */ s16 unk02;  /* first operand       */
-    /* 0x04 */ s32 w[0x11];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ Vec3f unk10;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  pad20[0x8];
+    /* 0x28 */ u32 unk28;  /* flags */
+    /* 0x2C */ s16 unk2C;
+    /* 0x2E */ u8  pad2E[0x2];
+    /* 0x30 */ s32 unk30;
+    /* 0x34 */ u8  pad34[0x8];
+    /* 0x3C */ s32 unk3C;
+    /* 0x40 */ u8  pad40[0x8];
 } Instr; /* 0x48, align 4 */
+
+/* The AI half of an enemy: everything behind the Actor that opens the 0x300
+ * record (0xE4 + 0x21C).  It is a struct of its own because the ROM takes its
+ * address: the NMEADD* wrappers base everything on &D_802993E8[slot].ai
+ * (0x802994CC, offsets 0x4C..0x16A), and func_8019A2C8 and func_80198A58 keep
+ * `o + 0xE4` in a register of its own and read the same member both ways
+ * (0x25C($s0) and 0x178($s1)).
+ *
+ * `instr` is the current instruction, copied by value out of the running
+ * program (func_80197794).  Three programs follow as tables of pointers to
+ * freshly allocated instructions, with their fill counts as three adjacent
+ * s16; unk16C points at whichever table is running, unk170 is the live step
+ * in it, unk178 a per-step frame counter and unk196 a mirror of the current
+ * instruction's operand. */
 typedef struct NmeCfg {
-    /* 0x000 */ Instr instr;
-    /* 0x048 */ u8    pad048[0x4C - 0x48];
-    /* 0x04C */ void *normal[0x1E];
-    /* 0x0C4 */ void *conditional[0xA];
-    /* 0x0EC */ void *attack[0x1E];
-    /* 0x164 */ u8    pad164[0x2];
-    /* 0x166 */ s16   numNormal;
-    /* 0x168 */ s16   numConditional;
-    /* 0x16A */ s16   numAttack;
-    /* 0x16C */ void **unk16C;  /* program-step pointer table          */
-    /* 0x170 */ u8    unk170;   /* cached live step index              */
-    /* 0x171 */ u8    unk171;
-    /* 0x172 */ u8    pad172[0x178 - 0x172];
-    /* 0x178 */ s32   unk178;   /* per-step timer, cleared on advance  */
-    /* 0x17C */ u8    pad17C[0x196 - 0x17C];
-    /* 0x196 */ s16   unk196;   /* mirror of current instr operand     */
-    /* 0x198 */ u8    pad198[0x300 - 0x198];
-} NmeCfg;
+    /* 0x000 */ Instr  instr;
+    /* 0x048 */ s32    unk048;
+    /* 0x04C */ Instr *normal[0x1E];
+    /* 0x0C4 */ Instr *conditional[0xA];
+    /* 0x0EC */ Instr *attack[0x1E];
+    /* 0x164 */ s16    unk164;
+    /* 0x166 */ s16    numNormal;
+    /* 0x168 */ s16    numConditional;
+    /* 0x16A */ s16    numAttack;
+    /* 0x16C */ Instr **unk16C; /* the running program                 */
+    /* 0x170 */ u8     unk170;  /* live step index                     */
+    /* 0x171 */ u8     unk171;
+    /* 0x172 */ u8     pad172[0x2];
+    /* 0x174 */ s32    unk174;
+    /* 0x178 */ s32    unk178;  /* per-step timer, cleared on advance  */
+    /* 0x17C */ u8     pad17C[0x196 - 0x17C];
+    /* 0x196 */ s16    unk196;  /* mirror of current instr operand     */
+    /* 0x198 */ u8     pad198[0x1E4 - 0x198];
+    /* 0x1E4 */ SfxSlot unk1E4;
+    /* 0x200 */ u8     pad200[0x21C - 0x200];
+} NmeCfg; /* 0x21C */
 
-/* The whole 0x300 enemy object, addressed from its base (D_802994CC points at
- * the +0xE4 field of this, which is where NmeCfg begins -- see above).  Only
- * the two members func_80197794 reaches below the NmeCfg window are named: a
- * mode/opcode halfword at +0xE4 (the same halfword as the config's
- * instr.unk00) and a counter at +0x84 it clears when that mode is 0xD. */
+/* One enemy: the 0x300-byte records of D_802993E8[].  The other files that
+ * touch them (code_80182090.c, code_80191120.c, code_8019A990.c,
+ * code_801B7B40.c) each carry a partial view under this name; offsets
+ * agree. */
 typedef struct Unk300 {
-    /* 0x000 */ u8  pad000[0x84];
-    /* 0x084 */ s32 unk084;
-    /* 0x088 */ u8  pad088[0xE4 - 0x88];
-    /* 0x0E4 */ s16 unkE4;
-    /* 0x0E6 */ u8  pad0E6[0x300 - 0xE6];
-} Unk300;
+    /* 0x000 */ Actor  actor;
+    /* 0x0E4 */ NmeCfg ai;
+} Unk300; /* 0x300 */
 
-extern NmeCfg D_802994CC[];
+extern Unk300 D_802993E8[];
 extern s32    sprintf(void *buf, void *fmt, ...);
-/* Parses one AI instruction out of the byte stream into *dest; the wrappers
- * pass their own stream argument straight through (a0 is never touched in the
- * ROM between entry and the call). */
-extern void   func_80197360(void *stream, void *dest);
-/* Tests one program-step pointer against the object's current state and
- * returns zero while the step is not yet reached; func_80197794 spins over it
- * to skip already-satisfied steps.  Takes the whole object, not the config
- * window, because it inspects fields below +0xE4. */
-extern s32    func_80198310(Unk300 *o, void *instr);
+/* Parses one AI instruction out of the level stream into a freshly allocated
+ * record and stores its address in *dest. */
+extern void   func_80197360(void *stream, Instr **dest);
+/* Tests one program step against the enemy's current state and returns zero
+ * while the step is not yet reached; func_80197794 spins over it to skip
+ * already-satisfied steps. */
+extern s32    func_80198310(Unk300 *o, Instr *instr);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
@@ -162,7 +167,7 @@ extern s32    func_80198310(Unk300 *o, void *instr);
  * the first function that uses it, which is where the ROM has it (0x8010A4E8,
  * ahead of "NMEADDNORMAL"). */
 void func_801975A8(void *stream) {
-    NmeCfg *slot = &D_802994CC[D_801F0198];
+    NmeCfg *slot = &D_802993E8[D_801F0198].ai;
     func_80197360(stream, &slot->normal[slot->numNormal]);
     if (++slot->numNormal >= 0x1F) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -173,7 +178,7 @@ void func_801975A8(void *stream) {
 /* NMEADDCONDITIONAL -- identical shape, table at +0xC4, count at +0x168,
  * capacity 0xB. */
 void func_8019764C(void *stream) {
-    NmeCfg *slot = &D_802994CC[D_801F0198];
+    NmeCfg *slot = &D_802993E8[D_801F0198].ai;
     func_80197360(stream, &slot->conditional[slot->numConditional]);
     if (++slot->numConditional >= 0xB) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -183,7 +188,7 @@ void func_8019764C(void *stream) {
 
 /* NMEADDATTACK -- table at +0xEC, count at +0x16A, capacity 0x1F. */
 void func_801976F0(void *stream) {
-    NmeCfg *slot = &D_802994CC[D_801F0198];
+    NmeCfg *slot = &D_802993E8[D_801F0198].ai;
     func_80197360(stream, &slot->attack[slot->numAttack]);
     if (++slot->numAttack >= 0x1F) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -202,7 +207,7 @@ void func_801976F0(void *stream) {
  * per-object counter at +0x84 is reset.  Unless forced (arg2 != 0) the index
  * walks forward over func_80198310 until it reports a step that is now live
  * (returns nonzero), then the chosen index is cached at +0x170.  The step's
- * 0x48-byte instruction record is copied into the config head by value: both
+ * 0x48-byte instruction record is copied into ai.instr by value: both
  * sides are 4-aligned Instr, so cc1 emits the aligned lw/sw word-copy loop (no
  * (src|dst)&3 runtime check and no lwl/lwr path).  The step timer at +0x178 is
  * zeroed and the just-copied operand (instr.unk02) is mirrored to +0x196.
@@ -212,12 +217,18 @@ void func_801976F0(void *stream) {
  * index feeding c->unk16C[i] is produced with sll16/sra16 rather than a bare
  * register.  The copy is written as a struct assignment, not memcpy, so the
  * record's alignment is carried from the Instr type and the compiler does not
- * fall back to the byte-wise unaligned helper. */
+ * fall back to the byte-wise unaligned helper.
+ *
+ * `c` is required: the ROM keeps o + 0xE4 in a register of its own ($s1) and
+ * reaches the AI members off it (0x16C, 0x170, ...) while the opcode test and
+ * the Actor member go through `o` (0xE4($s2), 0x84($s2)).  Written with
+ * o->ai.x throughout there is one base register and the function is three
+ * words shorter (40/58 LCS). */
 void func_80197794(Unk300 *o, s32 arg1, s32 arg2) {
-    NmeCfg *c = (NmeCfg *)&o->unkE4;
+    NmeCfg *c = &o->ai;
     s16 i = arg1;
-    if (o->unkE4 == 0xD) {
-        o->unk084 = 0;
+    if (o->ai.instr.unk00 == 0xD) {
+        o->actor.unk84.x = 0.0f;
     }
     if (arg2 == 0) {
         while (func_80198310(o, c->unk16C[i]) == 0) {
@@ -225,18 +236,18 @@ void func_80197794(Unk300 *o, s32 arg1, s32 arg2) {
         }
     }
     c->unk170 = i;
-    c->instr = *(Instr *)c->unk16C[i];
+    c->instr = *c->unk16C[i];
     c->unk178 = 0;
     c->unk196 = c->instr.unk02;
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019787C.s")
 
-void func_801982F0(ObjK *o) {
-    o->unk258 = 0;
-    o->unk250 = o->unk130;
-    o->unk248 = o->unkE8;
-    o->unk254 = o->unk255;
+void func_801982F0(Unk300 *o) {
+    o->ai.unk174 = 0;
+    o->ai.unk16C = o->ai.normal;
+    o->ai.unk164 = o->ai.instr.unk04;
+    o->ai.unk170 = o->ai.unk171;
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A5A0.s")
