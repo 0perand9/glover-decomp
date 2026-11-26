@@ -62,7 +62,14 @@
  * NO SPLAT MIS-SPLIT: all 22 of the remaining labels are preceded by
  * jr $ra + delay slot and each contains a jr $ra of its own.
  *
- * RODATA: run 2, ROM 0x10A0..0x1220, deliberately NOT claimed.
+ * RODATA: run 2, ROM 0x10A0..0x1220 (vram 0x801000A0..0x80100220), CLAIMED in
+ * glover.yaml as a `.rodata` subsegment cut pair to pair. Strings are cc1's
+ * (identical literals merged per file, emitted in the chunk of the first
+ * function that names them); every float and double was pooled by the period
+ * assembler from a `li.s`/`li.d` in first-use order with no merging, which is
+ * why four of the six doubles sit at 4 mod 8 and why 1.0f appears four times.
+ * So the C writes plain literals, and functions that share a string have to
+ * come out of assembly in text order.
  */
 
 typedef struct Tile Tile;
@@ -141,6 +148,13 @@ void func_8012C2B0(u8 *dst, u8 c, s32 n);
 s32  func_80147000(u32 n);
 void func_8010E558(void);
 void func_8010FB80(s32 arg0);
+
+/* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits.
+ * Nothing points at it, so splat cannot place it by migration; it has to lead
+ * the file's rodata by hand or every later literal in the run is emitted 0x24
+ * bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/D_801000A0.s")
 
 void func_8010E0D0(void) {
 }
