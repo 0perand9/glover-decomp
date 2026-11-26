@@ -97,8 +97,14 @@ typedef struct Unk58 {
     /* 0x22 */ u16   unk22;
 } Unk58;
 
+typedef struct Floor {
+    /* 0x00 */ u8 pad00[0x74];
+    /* 0x74 */ u8 unk74;
+} Floor;
+
 typedef struct UnkD8 {
-    /* 0x000 */ u8    pad000[0x58];
+    /* 0x000 */ Floor *unk000;
+    /* 0x004 */ u8    pad004[0x54];
     /* 0x058 */ Unk58 unk58[8];
     /* 0x178 */ u8    pad178[0x13];
     /* 0x18B */ u8    unk18B;
@@ -128,6 +134,31 @@ typedef struct Stats {
     /* 0x06 */ u8    pad06[6];
     /* 0x0C */ Trig *unk0C;
 } Stats;
+
+/* A moving platform, the record code_8011AB30.c calls `Obj` (unk02C, unk0B4
+ * and unk11C are the same members there). */
+typedef struct Plat {
+    /* 0x000 */ u8    pad000[0x2C];
+    /* 0x02C */ void *unk02C;
+    /* 0x030 */ u8    pad030[0x2C];
+    /* 0x05C */ Vec3f unk05C;
+    /* 0x068 */ f32   unk068;
+    /* 0x06C */ u8    pad06C[0x48];
+    /* 0x0B4 */ Vec3f unk0B4;
+    /* 0x0C0 */ u8    pad0C0[0x5C];
+    /* 0x11C */ Quat  unk11C;
+} Plat;
+
+/* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
+typedef struct SurfType {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ f32 unk14;
+    /* 0x18 */ f32 unk18;
+} SurfType;
 
 /* An actor's "ActBeh" block. */
 typedef struct Beh {
@@ -190,6 +221,8 @@ extern Vec3 D_801ED3C4;
 extern s8   D_801EFC80[];
 extern u8   D_8028FBFB;
 extern s32  D_802901DC;
+extern u8   D_801EEB60;
+extern SurfType D_801ED74C[];
 extern s16  D_802900DC;
 extern Node D_80269F70;
 extern Node D_8026A148;
@@ -237,6 +270,9 @@ __inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
 void func_8015CB44(Ent *arg0);
 void func_8015CC70(f32 *arg0, f32 *arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
+void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
+void func_8015EE6C(Ent *arg0);
+void func_80160228(Ent *arg0, s32 arg1);
 void func_8016049C(Ent *arg0, f32 arg1, f32 arg2);
 void func_80160610(Ent *arg0, f32 arg1, f32 arg2);
 __inline void func_80160728(Ent *arg0, f32 arg1);
@@ -553,13 +589,153 @@ void func_8015CD4C(f32 *arg0, f32 *arg1) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015CE38.s")
+/* The velocity a platform imparts to something at arg2, stored into arg0
+ * (arg3) or added to it.  A platform with no pull just hands over its own
+ * motion, turned by its orientation when it has a parent; one with a pull
+ * (unk068) drags toward (positive) or away from its centre on the ground
+ * plane, never faster than the pull and never past the centre. */
+void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
+    Vec3f v;
+    f32 len;
+
+    if (arg1->unk068 == 0.0f) {
+        if (arg1->unk02C != 0) {
+            func_801499A0(&v, &arg1->unk05C, &arg1->unk11C);
+        } else {
+            v = arg1->unk05C;
+        }
+    } else {
+        func_80149374(&v, &arg1->unk0B4, &arg1->unk05C);
+        func_80149428(&v, &v, arg2);
+        len = sqrtf(v.x * v.x + v.z * v.z);
+        if (len == 0.0f) {
+            return;
+        }
+        v.x *= 1.0f / len;
+        v.z *= 1.0f / len;
+        if (0.0f < arg1->unk068) {
+            len = (arg1->unk068 < len) ? arg1->unk068 : len;
+        } else {
+            len = (arg1->unk068 < -len) ? -len : arg1->unk068;
+        }
+        v.x *= len;
+        v.z *= len;
+        v.y = 0.0f;
+    }
+    if (arg3 != 0) {
+        *arg0 = v;
+    } else {
+        arg0->x += v.x;
+        arg0->y += v.y;
+        arg0->z += v.z;
+    }
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015D020.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015E0A0.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015EE6C.s")
+/* One tick of an actor's motion: move by the velocity, damp each axis, then
+ * turn -- by the spin quaternion under flag 0x4000, otherwise each Euler
+ * angle by its own rate, steering toward its target where the behaviour
+ * block asks for it.
+ *
+ * The three position/velocity vectors are walked as arrays (the ROM's loop
+ * is one pointer compared against arg0 + 0xC, and `i == 1` survives as a
+ * compare against arg0 + 4).  The floor-friction term divides by
+ * `(k < 1.0f) ? 1.0f : k`: fold distributes the divide over the ?: and
+ * evaluates the dividend once, which is the ROM's sub.s in the branch's delay
+ * slot with the div.s on one side only. */
+void func_8015EE6C(Ent *arg0) {
+    Quat q;
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        (&arg0->unk40.x)[i] = (&arg0->unk34.x)[i];
+        (&arg0->unk34.x)[i] += (&arg0->unk58.x)[i];
+        if (arg0->unkD8 != 0 && arg0->unkD8->unk000 == 0 &&
+            (arg0->unk20 != 4 || (arg0->unk28 & 0x200000)) && arg0->unk20 != 0) {
+            (&arg0->unk58.x)[i] *= 1.0f - (1.0f - arg0->unkD0->unk18) / 4.0f;
+        } else if (i == 1 && !(arg0->unk28 & 0x8000)) {
+            (&arg0->unk58.x)[i] *= arg0->unkD0->unk18;
+        } else if (arg0->unkD8 != 0 && arg0->unkD8->unk000 != 0) {
+            (&arg0->unk58.x)[i] *=
+                1.0f - (1.0f - arg0->unk70) / ((D_801ED74C[arg0->unkD8->unk000->unk74].unk00 < 1.0f)
+                                                   ? 1.0f
+                                                   : D_801ED74C[arg0->unkD8->unk000->unk74].unk00);
+        } else {
+            (&arg0->unk58.x)[i] *= arg0->unk70;
+        }
+    }
+    if (arg0->unk28 & 0x4000) {
+        func_80148C3C(&q, &arg0->unkAC);
+        func_801488C0(&arg0->unk9C, &q, &arg0->unk9C);
+        arg0->unkAC.w *= arg0->unkD0->unk1C;
+    } else {
+        for (i = 0; i < 3; i++) {
+            arg0->unk78[i] += arg0->unk90[i];
+            arg0->unk78[i] = func_801496C8(arg0->unk78[i]);
+            if (arg0->unkD0->unk24[i] != 0) {
+                func_80160228(arg0, i);
+            }
+            arg0->unk90[i] *= arg0->unkD0->unk1C;
+            if (D_801EEB60 == 0) {
+                arg0->unk90[i] = 0.0f;
+            }
+        }
+    }
+}
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F098.s")
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F910.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_80160228.s")
+/* Steer Euler angle arg1 toward its target the short way round, by at most
+ * the behaviour block's turn rate and by the whole remaining difference
+ * (halved for mode 1's divisor of 2) once that is smaller.
+ *
+ * Each step is one assignment with the choice inside it.  Written as an
+ * if/else over two assignments the store address is not held in its own
+ * register across the second func_8014944C call (the ROM's $s0 = $s3 copy in
+ * the branch's delay slot) and the function comes out 4 words long. */
+void func_80160228(Ent *arg0, s32 arg1) {
+    f32 div;
+    f32 cur;
+
+    div = 1.0f;
+    if (arg0->unkD0->unk24[arg1] == 1) {
+        div = 2.0f;
+    }
+    arg0->unk84[arg1] = func_801496C8(arg0->unk84[arg1]);
+    if (func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) <= 0.01) {
+        arg0->unk78[arg1] = arg0->unk84[arg1];
+    } else {
+        cur = arg0->unk78[arg1];
+        if (cur < arg0->unk84[arg1]) {
+            if (arg0->unk84[arg1] - cur > 3.141592654) {
+                arg0->unk78[arg1] =
+                    cur - ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                               : arg0->unkD0->unk28);
+            } else {
+                arg0->unk78[arg1] =
+                    cur + ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                               : arg0->unkD0->unk28);
+            }
+        } else if (arg0->unk84[arg1] < cur) {
+            if (cur - arg0->unk84[arg1] > 3.141592654) {
+                arg0->unk78[arg1] =
+                    cur + ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                               : arg0->unkD0->unk28);
+            } else {
+                arg0->unk78[arg1] =
+                    cur - ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                               : arg0->unkD0->unk28);
+            }
+        }
+    }
+    arg0->unk78[arg1] = func_801496C8(arg0->unk78[arg1]);
+}
+
 /* Accelerate the actor by arg1 along its own heading and cap the ground
  * (XZ) speed at arg2.
  *
