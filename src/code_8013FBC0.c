@@ -110,7 +110,6 @@ extern Jalloc D_8025D690;
 
 /* The shared buffer every file formats its debug output into; the result
  * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
-extern u8 D_8025D578[];
 
 /* func_8013FCDC's switch between the two ends of the table: allocations made
  * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,

@@ -22,5 +22,6 @@
 #include "structs.h"
 
 extern s32 D_802004E0;
+extern u8 D_8025D578[];
 
 #endif /* VARIABLES_H */

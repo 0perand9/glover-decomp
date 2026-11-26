@@ -254,7 +254,6 @@ extern s16  D_802900DC;
 extern Node D_80269F70;
 extern Node D_8026A148;
 extern Ent  D_8026A058;
-extern u8   D_8025D578[];
 extern Quat D_801ED3E0;
 
 extern void func_8014AC1C(Spr *arg0, void *after);

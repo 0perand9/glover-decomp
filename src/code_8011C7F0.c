@@ -718,7 +718,6 @@ extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
 extern s16 D_801EC7DA;
-extern u8  D_8025D578[];
 extern u8  D_802902D8[];
 extern u8  D_8029F978[];
 

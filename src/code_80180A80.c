@@ -117,7 +117,6 @@ extern Vec3f D_8028FA00;
 extern u8 D_801EC7A8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
-extern u8 D_8025D578[];
 
 /* --- func_80180B78 (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the

@@ -173,7 +173,6 @@ extern u8   *D_80290410;
 extern void *D_80290418;
 extern Song  D_80290420;
 extern s32   D_80290428;
-extern u8    D_8025D578[];
 extern s32   D_80000300;
 
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;

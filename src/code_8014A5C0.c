@@ -441,7 +441,6 @@ extern u8  D_801ED4A8[];
 extern u8  D_801ED4C0[];
 extern u8  D_801ED538[];
 extern Mtx4 D_8028DC88;
-extern u8  D_8025D578[];
 
 extern char D_80106464[];
 extern char D_8010646C[];

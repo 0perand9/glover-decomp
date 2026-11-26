@@ -185,7 +185,6 @@ extern u16 D_80284DB6;
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer
  * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. */
 extern MtxStack D_80284870;
-extern u8 D_8025D578[];
 
 /* RUN 22 .rodata this file reads but does not own (see the RODATA note at
  * the top): every literal the matched functions use is one of these splat

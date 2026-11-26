@@ -3,7 +3,6 @@
 #include "functions.h"
 #include "variables.h"
 
-extern u8  D_8025D578[];
 extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -275,7 +274,6 @@ extern f32 D_80105BF8;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 D_8025D0C8[];
-extern u8 D_8025D578[];
 extern u8 D_801EC7D0;
 
 typedef struct { u8 pad[0x2B230]; } BigThing;

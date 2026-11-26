@@ -159,7 +159,6 @@ extern Vtx *D_80269F3C;
 extern Vec3f D_80298928[14];
 extern f32 D_8028F95C;
 
-extern u8 D_8025D578[];
 
 extern Gfx *D_80202240;
 /* The eight bytes Group reserves ahead of its list are this registry's ambient
