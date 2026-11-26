@@ -69,7 +69,7 @@ s32 osEepromRead(OSMesgQueue *mq, u8 address, u8 *buffer) {
     s32 ret;
     s32 i;
     u16 type;
-    u8 *ptr = (u8 *)&__osEepPifRam.ramarray;
+    u8 *ptr = (u8 *)__osEepPifRam.ramarray;
     OSContStatus sdata;
     __OSContEepromFormat eepromformat;
 
@@ -129,7 +129,7 @@ s32 osEepromRead(OSMesgQueue *mq, u8 address, u8 *buffer) {
 }
 
 static void __osPackEepReadData(u8 address) {
-    u8 *ptr = (u8 *)&__osEepPifRam.ramarray;
+    u8 *ptr = (u8 *)__osEepPifRam.ramarray;
     __OSContEepromFormat eepromformat;
     s32 i;
 
