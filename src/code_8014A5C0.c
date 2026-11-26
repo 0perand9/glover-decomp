@@ -367,7 +367,6 @@ extern u8  D_801ED403;
 extern s16 D_801ED404[];
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
-extern s16 D_801E758C;
 extern u8 *D_80269F3C;
 extern s32 D_801ED638;
 extern Fog D_801ED400;
@@ -1759,12 +1758,12 @@ void func_8014D3AC(void) {
         func_801437E4(&D_8028D7E8);
         if (D_801EC7DE >= 0x47) {
             t = 150.0f;
-            if (D_801E758C < 0x97) {
-                t = D_801E758C;
+            if (D_801E7530[0].unk5C < 0x97) {
+                t = D_801E7530[0].unk5C;
             }
             D_8028D8D8.unk34.z = t;
         } else {
-            D_8028D8D8.unk34.z = D_801E758C;
+            D_8028D8D8.unk34.z = D_801E7530[0].unk5C;
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
