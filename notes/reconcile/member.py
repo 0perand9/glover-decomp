@@ -164,7 +164,7 @@ def mark(f, sym, expr, msg):
     sts = V.statements(f, sym)
     lines = open(full).read().split("\n")
     a = sts[0][0]
-    if MARK in "\n".join(lines[max(0, a - 10):a]):
+    if ("0x%s is" % sym[2:]) in "\n".join(lines[max(0, a - 10):a]):
         return
     note = ["/* %s (notes/reconcile/EXCEPTIONS.md). 0x%s is %s" % (MARK, sym[2:], expr)]
     for w in P.wrap("in the files that can say so. " + msg, 74):
@@ -205,6 +205,10 @@ def main():
             continue
         if not V.statements(f, sym):
             continue
+        if f in P.FROZEN:
+            print("held     %s: another agent is editing it" % f)
+            skipped.append((f, "held by another agent"))
+            continue
         status, detail = try_file(f, sym, cont, path, dry)
         print("%-8s %s: %s" % (status, f, detail))
         sys.stdout.flush()
@@ -225,8 +229,8 @@ def main():
         msg += ["", "Left as it is (not attempted):"] + ["  %s: %s" % x for x in skipped]
     msg += ["", "make objcheck: every object identical. make verify: byte-for-byte."]
     P.sh("git add -u src")
-    subprocess.run(["git", "commit", "-q", "-m", "\n".join(msg)], cwd=ROOT)
-    print("COMMITTED %s" % msg[0])
+    r = subprocess.run(["git", "commit", "-q", "-m", "\n".join(msg)], cwd=ROOT, capture_output=True, text=True)
+    print(("COMMITTED %s" % msg[0]) if r.returncode == 0 else "NOT COMMITTED (nothing changed): %s" % msg[0])
 
 
 if __name__ == "__main__":

@@ -43,7 +43,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HEADER = "include/functions.h"
-FROZEN = set()
+# Files another agent is editing: read for evidence, never written. A held file
+# keeps its own declarations; a shared one it disagrees with fails to compile
+# there, the tool undoes the change, and it waits until the file is free.
+FROZEN = {"src/code_80162BE0.c", "src/code_801B4010.c", "src/code_80179810.c",
+          "src/code_80197360.c", "src/code_80191120.c"}
 PYTHON = os.environ.get("PYTHON", "python3")
 LOG = os.path.join(ROOT, "notes", "reconcile", "proto_failures.log")
 

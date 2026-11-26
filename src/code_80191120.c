@@ -187,7 +187,7 @@ typedef struct Unk300 {
 } Unk300;
 
 /* Same layout as src/code_8015B524.c's and src/code_8015C350.c's. */
-typedef struct ActStats {
+typedef struct Unk802903AC {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ s16 unk04;
@@ -197,6 +197,7 @@ typedef struct ActStats {
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
 extern Unk300 *D_802900C8;
+extern Unk802903AC *D_802903AC;
 extern UnkD0 D_801ED8F0[];
 
 /* The format string lives in this object's own rcsid run 41, which is
@@ -211,7 +212,7 @@ extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
-extern Actor D_8029F978;
+extern Vec3f  D_8029F9AC;
 
 /* Pool literals of this object's own rcsid run 41, spelled as externs because
  * the run is recorded in notes/MAIN1F_CARVE.md but deliberately not carved as
@@ -572,7 +573,7 @@ void func_80194754(Unk300 *o) {
         if (o->unk10C & 0x40) {
             d = func_80148DB0(&o->unk034, &D_802902D8.unk34);
         } else if (o->unk10C & 0x80) {
-            d = func_80148DB0(&o->unk034, &D_8029F978.unk34);
+            d = func_80148DB0(&o->unk034, &D_8029F9AC);
         }
         if (d < D_8010A268) {
             o->unk058 = o->unk058 * D_8010A26C;
@@ -687,7 +688,7 @@ void func_801964B0(void) {
         func_801982F0(o);
         func_80197794(o, o->unk254, 0);
     }
-    if (D_802902D8.unkD4->unk04 == 0x24 || D_802902D8.unkD4->unk04 == 0x28) {
+    if (D_802903AC->unk04 == 0x24 || D_802903AC->unk04 == 0x28) {
         func_801764A8();
     } else {
         func_80173F6C(1);

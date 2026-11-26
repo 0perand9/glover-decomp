@@ -40,6 +40,8 @@ ROOT = I.ROOT
 
 
 def load(path):
+    if path in P.FROZEN:
+        raise SystemExit("%s is held by another agent (proto.FROZEN)" % path)
     return I.load(path)
 
 
