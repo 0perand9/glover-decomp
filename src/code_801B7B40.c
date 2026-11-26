@@ -541,7 +541,7 @@ Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 f32 sqrtf(f32);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 __inline void func_8014AAB8(ObjB *node);
-void func_8014AB20(ObjB *node);
+__inline void func_8014AB20(ObjB *node);
 void func_80189E78(Vec3 *pos, Vec3 *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
 void func_801785E0(SfxSlot *slot, s32 arg1, s32 arg2, Vec3 *pos, s32 arg4);
