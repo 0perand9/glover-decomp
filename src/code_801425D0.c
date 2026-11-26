@@ -391,7 +391,6 @@ extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
 extern void func_80189C9C(void);
 extern void func_801BB0A4(void);
-extern void func_8013D624(s32, s32);
 extern void func_80133BD0(Actor *a);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_80149834(f32 *m);

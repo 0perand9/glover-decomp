@@ -410,7 +410,6 @@ void func_8013CA1C(void);
 void func_8013CBBC(void);
 void func_8013D24C(void);
 void func_8013D4DC(void);
-void func_8013D624(s32 arg0, s32 arg1);
 void func_8013D8AC(void);
 void func_8013D990(s32 arg0);
 void func_8013DF34(s32 arg0);
