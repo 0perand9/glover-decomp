@@ -794,7 +794,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 void func_80188F90(void);
 void func_80188FB4(void);
 void func_801A6820(void);
-void func_8014ABEC(void);
 void func_8015C758(void);
 void func_801A8E30(void);
 void func_801B4010(void);
