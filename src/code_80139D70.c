@@ -200,7 +200,6 @@ extern Actor D_8029F978;
 extern f32 D_8028FB88;
 extern Actor D_8028F8E0;
 extern s32 D_80290134;
-extern s32 D_80290300;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
 extern s32 D_801F9688;
@@ -1570,7 +1569,7 @@ void func_8013F358(void) {
                 func_80160EFC();
                 func_801AEE04();
                 func_80171924();
-                D_80290300 &= ~0x1000;
+                D_802902D8.unk28 &= ~0x1000;
                 D_802900F8 = D_80290350;
             }
         } else {
