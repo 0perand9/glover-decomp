@@ -23,6 +23,9 @@
  * level cannot be the same object.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012ACC0.s")
 

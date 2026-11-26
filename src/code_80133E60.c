@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 17'S OBJECT: vram [0x80133E60, 0x80139C34), 9 functions, 24020 bytes.
  *

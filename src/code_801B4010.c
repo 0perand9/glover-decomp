@@ -76,6 +76,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* This object's registry. Note the layout differs from the one
  * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the

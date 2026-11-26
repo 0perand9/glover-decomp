@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *

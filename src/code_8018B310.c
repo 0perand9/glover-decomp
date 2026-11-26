@@ -44,6 +44,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 void func_8018B650(void);
 void func_8018BFA4(void);

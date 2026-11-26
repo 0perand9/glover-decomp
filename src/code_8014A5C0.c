@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef struct Gfx {
     /* 0x00 */ u32 w0;

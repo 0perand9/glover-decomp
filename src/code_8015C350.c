@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Object 0x8015C350-0x80162BE0, built -O2 -G0 and assembled at -O1: the
  * actor layer -- list membership, motion, platform carrying, triggers and

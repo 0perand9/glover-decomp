@@ -20,6 +20,9 @@
  * small non-instruction words: the tail of an ".idata$5" section name.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118B70.s")
 

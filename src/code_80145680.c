@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef struct GlyphEntry { u32 unk0; u32 unk4; u32 unk8; u32 unkC; } GlyphEntry;
 typedef struct Gfx { u32 w0; u32 w1; } Gfx;

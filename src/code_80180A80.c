@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef struct Vec3f {
     /* 0x00 */ f32 x;

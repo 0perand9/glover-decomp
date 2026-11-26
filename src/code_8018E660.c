@@ -36,6 +36,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Generic list links: these four take the list as a parameter rather than
  * naming a global, so the same pair of link functions serves two different

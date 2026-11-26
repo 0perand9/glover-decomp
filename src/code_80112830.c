@@ -20,6 +20,9 @@
  * __imp_.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_80112830.s")
 

@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 extern u8  D_8025D578[];
 extern s32 D_80105BC4;

@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Object 0x80165340-0x801779BC, rodata run 29 (pair 0x80107710).  The largest
  * of the five objects carved out of the main1d blob -- 35 functions, 0x12680

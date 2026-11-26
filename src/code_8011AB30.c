@@ -111,6 +111,9 @@
  * All seven functions in this translation unit are C.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
 typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;

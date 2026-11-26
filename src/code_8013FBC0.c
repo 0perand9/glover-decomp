@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* RUN 19'S OBJECT, WHOLE: vram [0x8013FBC0, 0x801425C8), 13 functions, 10760
  * bytes. Previously the whole of asm/main1b, with no translation unit.

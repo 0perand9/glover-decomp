@@ -40,6 +40,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* The five sub-objects this file's functions reach through Unk300's pointer
  * block at 0xCC..0xDC.  Only the fields that are touched are recovered, and

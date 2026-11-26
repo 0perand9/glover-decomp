@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.

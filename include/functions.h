@@ -1,0 +1,26 @@
+#ifndef FUNCTIONS_H
+#define FUNCTIONS_H
+
+/* Prototypes of the game's own functions, each written once.
+ *
+ * A function is here when it is defined in C and some other file calls it.
+ * The prototype is the definition's own first line: where a caller used to
+ * declare it differently, the caller was changed, and the change was accepted
+ * only if the caller's object came out byte-identical (make objcheck).
+ *
+ * A prototype wrapped in `#ifndef LOCAL_PROTOTYPE_<name>` has callers that are
+ * byte-exact only with a different declaration. Those files define the macro
+ * and keep their own declaration, marked PROTOTYPE EXCEPTION, with the
+ * measurement; notes/reconcile/EXCEPTIONS.md lists them all. That means the
+ * original caller saw another declaration or none, and it is recorded rather
+ * than forced.
+ *
+ * Kept in address order, one section per defining file. Every prototype is on
+ * ONE line: tools/asm_processor.py takes a wrapped one for a definition.
+ * Maintained with notes/reconcile/proto.py.
+ */
+
+#include "common.h"
+#include "structs.h"
+
+#endif /* FUNCTIONS_H */

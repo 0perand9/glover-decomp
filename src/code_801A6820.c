@@ -38,6 +38,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 void func_8013CEEC(void);
 void func_8013A874(void);

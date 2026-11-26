@@ -1,4 +1,7 @@
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Object 0x801779C0-0x80179810, rodata run 30 (pair 0x80108570), 17
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.

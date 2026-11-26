@@ -31,6 +31,9 @@
  * linker_scripts/symbol_addrs.txt.
  */
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* One save slot, six of them at D_801EAA44. The 0x1C stride is not a guess:
  * every access multiplies the index by 0x1C, spelled ((i << 3) - i) << 2, and

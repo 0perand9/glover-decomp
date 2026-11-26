@@ -40,6 +40,9 @@
  */
 
 #include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
 
 /* Only the seven fields func_801982F0 touches are recovered; everything else
  * is padding. unk250 is set to point at the object's own unk130 block. */
