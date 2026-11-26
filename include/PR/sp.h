@@ -96,8 +96,8 @@ void spInit(Gfx **glistp);
 Gfx *spDraw(Sprite *sp);
 void spFinish(Gfx **glistp);
 
-/* The rest of the library's public interface. No object in this ROM has been
- * identified as defining these yet, so they are declarations only. */
+/* The rest of the library's public interface: sp/clearattribute.c at
+ * 0x801CC030, sp/spscale.c at 0x801CC050 and sp/color.c at 0x801CC010. */
 void spClearAttribute(Sprite *sp, s32 attr);
 void spScale(Sprite *sp, f32 sx, f32 sy);
 void spColor(Sprite *sp, u8 red, u8 green, u8 blue, u8 alpha);

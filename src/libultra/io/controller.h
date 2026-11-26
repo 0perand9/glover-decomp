@@ -23,11 +23,6 @@
 extern s32 osEepromRead(OSMesgQueue *mq, u8 address, u8 *buffer);
 extern s32 osEepromWrite(OSMesgQueue *mq, u8 address, u8 *buffer);
 
-/* The status probe, io/conteepwrite.c at 0x801D0230. conteepread.c and
- * conteepprobe.c both call INTO that object for it, never the other way
- * round, which is what fixes which file owns it. */
-extern s32 __osEepStatus(OSMesgQueue *mq, u16 *status);
-
 /* ---------------------------------------------------------------------------
  * The controller side: io/controller.c (0x801CF8C0) and io/contreaddata.c
  * (0x801CF530). Every layout below is read off those six functions.
@@ -140,5 +135,58 @@ extern OSMesg      __osEepromTimerMsg;  /* 0x802AE8F8 */
 extern u8          __osMaxControllers;  /* 0x802AE8FC */
 extern OSPifRam    __osContPifRam;      /* 0x802AE900, 0x40 */
 extern u8          __osContLastCmd;     /* 0x802AE940 */
+
+/* ---------------------------------------------------------------------------
+ * The EEPROM side: io/conteepprobe.c, conteepwrite.c, conteepread.c and the
+ * two long-transfer objects. Every value below is an immediate in one of
+ * those objects' functions.
+ */
+
+/* Both range checks are "address > blocks", read off the "sltiu $v0, $v0,
+ * 0x41" at 0x801CFCC0 and 0x801D008C. The 16-kbit one compares a u8 against
+ * 256, can never be true, and leaves no instruction at all. */
+#define EEPROM_MAXBLOCKS 64
+#define EEP16K_MAXBLOCKS 256
+
+/* The device-type bits of the status halfword and the busy bit of the status
+ * byte: "andi $v1, $v1, 0xC000" then compares against 0x8000 and 0xC000, and
+ * "andi $v0, $v0, 0x80" in the wait loops at 0x801CFD00 and 0x801D00CC. */
+#define CONT_EEPROM      0x8000
+#define CONT_EEP16K      0x4000
+#define CONT_EEPROM_BUSY 0x80
+
+/* "addiu $v0, $zero, 0x8" at 0x801CFCF0 and 0x801D00BC. */
+#define CONT_NO_RESPONSE_ERROR 0x8
+
+/* The 12-byte EEPROM record: three unaligned words in every copy. */
+typedef struct {
+    /* 0x0 */ u8 txsize;
+    /* 0x1 */ u8 rxsize;
+    /* 0x2 */ u8 cmd;
+    /* 0x3 */ u8 address;
+    /* 0x4 */ u8 data[EEPROM_BLOCK_SIZE];
+} __OSContEepromFormat;
+
+/* The EEPROM command bytes and their transmit/receive lengths, each an
+ * immediate stored into a record by one of the three packers. */
+#define CONT_CMD_READ_EEPROM  4
+#define CONT_CMD_WRITE_EEPROM 5
+
+#define CONT_CMD_READ_EEPROM_TX  2
+#define CONT_CMD_WRITE_EEPROM_TX 10
+
+#define CONT_CMD_READ_EEPROM_RX  8
+#define CONT_CMD_WRITE_EEPROM_RX 1
+
+/* 0x802AE950, 0x40 bytes: the EEPROM objects' own PIF image, whose status
+ * word is the 0x802AE98C the two packers and __osEepStatus store through. */
+extern OSPifRam __osEepPifRam;
+
+/* The status probe, io/conteepwrite.c at 0x801CFE9C. conteepread.c and
+ * conteepprobe.c both call INTO that object for it, never the other way
+ * round, which is what fixes which file owns it. It fills an OSContStatus:
+ * the body stores a halfword at +0 and bytes at +2 and +3 through its second
+ * argument, and both callers read "lhu 0x0" / "lbu 0x2" off the same local. */
+extern s32 __osEepStatus(OSMesgQueue *mq, OSContStatus *data);
 
 #endif

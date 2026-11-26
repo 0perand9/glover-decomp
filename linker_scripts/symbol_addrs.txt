@@ -636,6 +636,10 @@ osEepromProbe = 0x801CFBD0;
 osEepromWrite = 0x801CFC50;
 __osPackEepWriteData = 0x801CFDD8;
 __osEepStatus = 0x801CFE9C;
+// The EEPROM objects' PIF RAM image: fifteen command words and the status
+// word at +0x3C, which is what the two packers and __osEepStatus address as
+// 0x802AE98C. Ownership pending -- its bytes are still in the .bss filler.
+__osEepPifRam = 0x802AE950; // size:0x40
 // io/conteepread.c
 osEepromRead = 0x801D0030;
 __osPackEepReadData = 0x801D01C4;
