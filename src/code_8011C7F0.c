@@ -502,8 +502,7 @@ extern u8  D_801E7544[];
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
  * is args 2-5, which the two call sites show directly -- one passes
  * FF/FF/9B/FF and the other FF/FF/FF/FF. */
-s32  func_801469E4(s32 x, s32 y, s32 r, s32 g, s32 b, s32 a, f32 sx, f32 sy,
-                   s32 arg8, void *text, s32 arg10);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 
 /* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
