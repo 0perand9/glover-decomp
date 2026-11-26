@@ -595,7 +595,6 @@ extern f32    D_801F841C;
 extern f32    D_801F1A6C;
 extern s16    D_801E7468;   /* the summary screen's tick counter */
 extern s16    D_801E7618;
-extern s16    D_802902FE;   /* s16 in src/code_80139D70.c */
 extern s16    D_80299960;
 extern u8     D_801E764C;
 extern f32    D_801F83E0;   /* the summary screen's fade distance */
@@ -1853,7 +1852,7 @@ void func_80125294(void) {
             func_8010F94C();
             D_801EC7D2 = 0;
             func_8012AD30(2);
-            D_802902FE = 100;
+            D_802902D8.unk26 = 100;
             D_80299960 = 200;
         } else if (D_801E7470 < 20) {
             D_802902D8.unk34.x = func_80147000(21) - 10;
@@ -1862,7 +1861,7 @@ void func_80125294(void) {
             D_801E7470++;
             return;
         } else if (D_801E7470 == 20) {
-            D_802902FE = 0;
+            D_802902D8.unk26 = 0;
             node = func_801AA5BC(15);
             node->unk3C = D_802902D8.unk34;
             node->unkA4 = D_801ED3D0;
