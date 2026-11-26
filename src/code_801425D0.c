@@ -301,7 +301,6 @@ extern List2   D_8026A148;
 extern Obj     D_80269F70;
 extern u8      D_801EC7F4;
 extern s32     D_801EC86C;
-extern u8      D_801EC7E6;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
 extern u8      D_801EC7EB;
