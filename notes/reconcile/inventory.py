@@ -1150,7 +1150,16 @@ def report_functions(tus, sdk_tus):
         out.append("- `%s` in `%s` (%d call%s)" % (name, path, c, "" if c == 1 else "s"))
     out.append("")
 
+    in_header = sum(1 for n in by_name for o in by_name[n] if o.origin.startswith("include/functions.h"))
+    local_decls = sum(1 for n in game_defs for o in by_name.get(n, [])
+                      if not o.origin.startswith("include/") and o.tu != game_defs[n].tu)
+    marks = 0
+    for tu in tus:
+        marks += open(os.path.join(ROOT, tu.path)).read().count("PROTOTYPE EXCEPTION (")
     stats = [
+        ("prototypes in include/functions.h", in_header),
+        ("declarations of C-defined functions still written in a caller's .c", local_decls),
+        ("callers kept on their own declaration (PROTOTYPE EXCEPTION)", marks),
         ("functions defined in C (game files)", len(game_defs)),
         ("... of those, declared outside their definition somewhere", sum(1 for n in game_defs if any(o.tu != game_defs[n].tu or o.origin.startswith("include/") for o in by_name.get(n, [])))),
         ("declarations of C-defined functions that agree with the definition (SAME)", n_same),
@@ -1347,7 +1356,9 @@ def report_globals(tus, syms):
     out.append("## Same address, same declaration, repeated\n")
     out += same_blocks
     out.append("")
+    in_header = len({d.name for tu in tus for d in tu.decls if d.kind == "obj" and d.origin.startswith("include/variables.h")})
     stats = [
+        ("globals in include/variables.h", in_header),
         ("global addresses declared from 2+ places", n_multi),
         ("... whose declared types differ in layout (TYPE)", n_type),
         ("... that differ only in an array bound (BOUND)", n_bound),
@@ -1514,6 +1525,7 @@ def report_structs(tus):
     out += same
     out.append("")
     stats = [
+        ("types in include/structs.h", sum(1 for r in allrecs if (r.names or r.tag) and r.origin.startswith("include/structs.h"))),
         ("struct/union definitions (named)", sum(1 for r in allrecs if r.names or r.tag)),
         ("struct names defined 2+ times", n_multi),
         ("... all definitions identical in layout", n_ident),
