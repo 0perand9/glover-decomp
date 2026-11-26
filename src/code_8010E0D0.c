@@ -463,7 +463,7 @@ void func_80142928(Actor *o, char *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_8015C350(Vec4f *arg0, f32 *arg1);
 void func_8014AA20(ObjC *node);
 s32  func_80139CA0(char *name);
-void func_80162694(s32 arg0);
+void func_80162694(void *arg0);
 void func_801627AC(void *obj);
 void func_80162BE0(void);
 void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
