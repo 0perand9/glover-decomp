@@ -78,9 +78,29 @@ extern Vec3  D_801ED3C4;
 extern s32   D_801EF480;
 extern s32   D_801EF488;
 extern u16   D_801EF48C;
-extern void *D_801EF490;
 
+/* One entry of a cue table: a sound to start when the music clock reaches
+ * (unk00, unk02) and to stop when it reaches (unk04, unk06).  A negative
+ * unk00 ends the table. */
+typedef struct Cue {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s16 unk08;
+    /* 0x0A */ u8  unk0A;
+    /* 0x0B */ u8  unk0B;
+    /* 0x0C */ s32 handle;
+} Cue; /* 0x10 */
+
+extern Cue  *D_801EF490;
+extern Cue   D_801EF494[];
+extern s32   D_802004E0;
+
+s32  func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801C0B70(s32 arg0, s32 arg1);
+void func_801C0D40(s32 arg0, f32 arg1);
+void func_801C0DAC(s32 arg0, s32 arg1);
 
 void func_801779C0(NodeP *n) {
     n->next->prev = n->prev;
@@ -157,14 +177,55 @@ void func_80178E04(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80178E98.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_801793DC.s")
+/* Starts sound arg0 at volume arg1 and pitch arg2, panned to arg3 (0x80 is
+ * centre), and returns the player's handle.  The u8 parameters are the
+ * ROM's `andi 0xFF` on each; the pan offset is divided in double, by a bare
+ * 10.0.
+ *
+ * __inline for the same reason as func_80178704: func_80179524 carries an
+ * open-coded copy of this body. */
+__inline s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3) {
+    s32 h;
+
+    h = func_801C08E4(arg0, arg1, arg2, 0, -1);
+    func_801C0D40(h, (f32)(arg3 - 0x80) / 10.0);
+    func_801C0DAC(h, arg3);
+    return h;
+}
 
 /* Installs a cue table (see func_80179524) and rewinds its counter. */
-void func_80179468(void *arg0) {
+void func_80179468(Cue *arg0) {
     D_801EF48C = 0;
     D_801EF490 = arg0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80179480.s")
+/* Whether the music clock D_802004E0 has reached position (arg0, arg1).  The
+ * built-in table D_801EF494 counts in whole units offset by 4; any other
+ * table counts 20 to the unit plus 0.8 per sub-unit.
+ *
+ * Two things the ROM decides.  The result is `return 1` / `return 0`, not
+ * the value of the comparison: the ROM branches and loads 0 or 1 where an
+ * `==` used as a value would be xor/sltiu, and it loads D_802004E0 once in
+ * each arm with the two compares cross-jumped into one tail.  And the
+ * product is narrowed to f32 before the add (cvt.s.d, then add.s), with
+ * arg1 converted through f32 first (cvt.s.w, cvt.d.s).
+ *
+ * __inline: func_80179524 carries two open-coded copies. */
+__inline s32 func_80179480(s16 arg0, s16 arg1) {
+    s16 t;
+
+    if (D_801EF490 == D_801EF494) {
+        if (D_802004E0 == arg0 + 4) {
+            return 1;
+        }
+    } else {
+        t = arg0 * 20;
+        t = t + (f32)((f32)arg1 * 0.8);
+        if (D_802004E0 == t) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801779C0/func_80179524.s")
