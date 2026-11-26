@@ -343,7 +343,6 @@ extern void func_801473BC(void);
 extern void func_80149750(void);
 extern void func_80162BE0(void);
 extern void func_801458E8(void);
-extern void func_801456DC(void);
 extern void func_801326F0(void);
 extern void func_80155A44(void *arg0);
 extern void func_80150EA4(s32 arg0);

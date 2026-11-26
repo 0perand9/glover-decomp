@@ -480,7 +480,6 @@ void func_80188F90(void);
 void func_801779F0(void);
 void func_80162694(s32 arg0);
 void func_8011FD80(void);
-void func_801456DC(void);
 void func_801627AC(void *obj);
 void func_80150EA4(s32 arg0);
 void func_80162BE0(void);

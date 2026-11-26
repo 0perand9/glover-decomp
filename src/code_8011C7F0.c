@@ -166,7 +166,6 @@ void func_80145E30(void);
 void func_8014F38C(void);
 void func_80162694(s32 arg0);
 void func_8014A9D8(void);
-void func_801456DC(void);
 void func_801627AC(void *obj);
 extern Fog   D_801ED400;
 /* A current/target halfword pair, not a lone s16. The ROM proves BOTH
