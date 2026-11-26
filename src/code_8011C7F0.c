@@ -785,7 +785,6 @@ void func_8018E6F8(void);
 void func_8018E5F0(void);
 void func_8018B3D8(void);
 void func_8012ACC0(void);
-void func_8018B3B8(void);
 void func_801BAF6C(void);
 void func_801B87C4(void);
 void func_801B7B40(void);

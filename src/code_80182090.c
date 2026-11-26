@@ -712,7 +712,6 @@ extern Shadow D_80299290;
 extern Group  D_802993A0;
 extern Decal  D_802AA918;
 
-extern void  func_8018B3B8(void);
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
