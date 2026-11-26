@@ -716,7 +716,6 @@ extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *a
 extern void  func_801627AC(Actor_80182F0C *actor);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);
-extern f32   func_80148E48(Vec3f *a, Vec3f *b);
 
 extern s32 func_801835F4(s16 arg0, u8 **pp);
 extern s32 func_80184814(s16 arg0, u8 **pp);

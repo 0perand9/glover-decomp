@@ -554,7 +554,6 @@ void func_80174058(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
 void func_80195D50(Unk300 *o);
 void func_801B0DDC(void);
-f32 func_80148E48(Vec3f *a, Vec3f *b);
 void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 void func_801B80A4(Tip *p);

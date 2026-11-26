@@ -514,7 +514,6 @@ extern s32   D_801EF484;
 
 f32  sqrtf(f32 x);
 f32  func_80147460(f32 y, f32 x);
-f32  func_80148E48(Vec3f *a, Vec3f *b);
 f32  func_80148EBC(Vec3f *a, Vec3f *b);
 void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
 

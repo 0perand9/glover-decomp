@@ -334,7 +334,6 @@ extern Vec3f D_8029F9D0;
 /* Pool literal of this object's own rcsid run 43; interim extern like
  * D_8010A8A0 above -- becomes a plain float literal once run 43 is carved. */
 extern f32  D_8010AA2C;
-extern f32  func_80148E48(Vec3f *a, Vec3f *b);
 /* arg2 is an f32 (func_8019C020 passes 10.0f through it; the ROM's lwc1 +
  * swc1 0x10($sp) proves it, exactly as the func_80133998 note above).  The
  * already-landed caller passing 0 is unaffected: gcc 2.7's movsf stores the
