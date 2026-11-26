@@ -346,7 +346,6 @@ extern f32  D_8010AA30, D_8010AA34, D_8010AA38, D_8010AA3C, D_8010AA40;
 extern f32  D_8010AA44, D_8010AA48, D_8010AA4C, D_8010AA50, D_8010AA54;
 extern void func_801936CC(Unk300 *o, Vec3f *v, s32 arg2, s32 arg3);
 extern void func_80178704(void *arg0);
-extern void func_80149318(Vec3f *dst, Vec3f *src);
 extern void func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
 /* Defined lower in this file (still a GLOBAL_ASM pragma).  A prototype in scope
