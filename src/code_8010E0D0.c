@@ -405,7 +405,6 @@ extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 extern s16    D_801EC7DA;
 /* osTvType. */
-extern s32    D_80000300;
 extern u8     D_801EFC92;
 extern f32    D_801ED3BC;
 extern s32    D_8028FAF4;

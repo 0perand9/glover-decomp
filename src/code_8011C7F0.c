@@ -572,7 +572,6 @@ extern u8    D_801E7541;
 extern s16   D_801E753E;
 extern s32   D_801E746C;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
-extern s32   D_80000300;
 extern s32   D_80290198;
 extern u8    D_801EC7D2;
 

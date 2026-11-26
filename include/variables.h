@@ -21,6 +21,7 @@
 #include "common.h"
 #include "structs.h"
 
+extern s32 D_80000300;
 extern s32 D_802004E0;
 
 /* The shared buffer every file formats its debug output into; the result

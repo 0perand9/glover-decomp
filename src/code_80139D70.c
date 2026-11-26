@@ -311,7 +311,6 @@ extern void osViSetSpecialFeatures(s32 arg0);
 extern void func_80139C40(void);
 extern void func_80162BE0(void);
 extern void func_801326F0(void);
-extern s32   D_80000300;
 extern u8    D_801FFE60[];
 extern u8    D_801ED400;
 extern u8    D_801ED401;

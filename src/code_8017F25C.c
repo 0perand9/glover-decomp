@@ -125,7 +125,6 @@ extern s16 D_801EFC9C[];
 extern void osSetTimer(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
 
 extern f32 D_80108984;
-extern s32 D_80000300;
 extern u8  D_80292C10;
 extern u8  D_80292C18[];
 extern u8  D_80294C30[];
