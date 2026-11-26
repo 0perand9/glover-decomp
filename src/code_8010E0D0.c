@@ -73,7 +73,69 @@
  */
 
 typedef struct Tile Tile;
-typedef struct Actor Actor;
+typedef struct Src Src;
+
+/* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
+ * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
+ * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
+typedef struct GfxC {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ u8    pad02[0x1E];
+    /* 0x20 */ Src **unk20;
+} GfxC;
+
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ GfxC *unk14;
+    /* 0x18 */ u8    pad18[0x1A];
+    /* 0x32 */ u16   unk32;
+} GfxB;
+
+typedef struct GfxA {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ GfxB *unk0C;
+} GfxA;
+
+typedef struct Vec4f { f32 x; f32 y; f32 z; f32 w; } Vec4f;
+
+typedef struct Actor {
+    /* 0x00 */ u8    pad00[0x26];
+    /* 0x26 */ s16   unk26;
+    /* 0x28 */ u8    pad28[0xC];
+    /* 0x34 */ f32   unk34;
+    /* 0x38 */ f32   unk38;
+    /* 0x3C */ f32   unk3C;
+    /* 0x40 */ u8    pad40[0x38];
+    /* 0x78 */ f32   unk78[3];
+    /* 0x84 */ u8    pad84[0x18];
+    /* 0x9C */ Vec4f unk9C;
+    /* 0xAC */ u8    padAC[0x10];
+    /* 0xBC */ f32   unkBC;
+    /* 0xC0 */ f32   unkC0;
+    /* 0xC4 */ f32   unkC4;
+    /* 0xC8 */ GfxA *unkC8;
+    /* 0xCC */ u8    padCC[0x18];
+} Actor; /* 0xE4 */
+
+/* The 0x60-byte record src/code_8014A5C0.c and src/code_8011C7F0.c index as
+ * `Sub D_801E7530[]`; unk00 is the game mode and unk01 the level. */
+typedef struct Sub {
+    /* 0x00 */ s8  unk00;
+    /* 0x01 */ s8  unk01;
+    /* 0x02 */ s8  unk02;
+    /* 0x03 */ s8  unk03;
+    /* 0x04 */ u8  unk04;
+    /* 0x05 */ u8  unk05[7];
+    /* 0x0C */ s16 unk0C;
+    /* 0x0E */ s16 unk0E;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  pad11[3];
+    /* 0x14 */ s32 pad14[0x10];
+    /* 0x54 */ u8  unk54;
+    /* 0x55 */ u8  pad55[7];
+    /* 0x5C */ s16 unk5C;
+    /* 0x5E */ s16 unk5E;
+} Sub; /* 0x60 */
 
 /* Sprite and ObjB are the layouts src/code_8014A5C0.c recovered and
  * src/code_80147000.c and src/code_8011C7F0.c copy; only the members this
@@ -123,6 +185,20 @@ extern s32    D_801E58A4;
 extern s32    D_801E58B0;
 extern s32    D_801E58B4;
 extern s32    D_802004E0;
+extern Sub    D_801E7530[];
+extern u8     D_801EC7A7;
+extern s32    D_801E58A8;
+extern s32    D_801E747C;
+extern s32    D_801E6608;
+/* Per-actor rest x, rest y and rest yaw, eight slots each (the three arrays
+ * are 0x20 apart), and the four swing amplitudes, speeds and active flags. */
+extern f32    D_801E652C[];
+extern f32    D_801E654C[];
+extern f32    D_801E656C[];
+extern f32    D_801F60A0[];
+extern f32    D_801F6430[];
+extern s32    D_801F6128[];
+extern s32    D_801E64F8;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
@@ -146,7 +222,12 @@ void func_8012A738(u8 r, u8 g, u8 b);
 void func_80122F9C(void);
 void func_8012C2B0(u8 *dst, u8 c, s32 n);
 s32  func_80147000(u32 n);
+void func_80155A44(char *name);
+void func_8011FB8C(void);
+void func_8011FF40(s32 level);
+void func_8011D88C(s32 arg0);
 void func_8010E558(void);
+void func_8010EBE8(void);
 void func_8010FB80(s32 arg0);
 
 /* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220):
@@ -234,9 +315,42 @@ s32 func_8010EB14(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010EEF8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F0B8.s")
+/* Records the first n foreground actors' rest position (x, y) and yaw, then
+ * resets the four swing slots: amplitude 300, speed 4, active. */
+void func_8010F0B8(s32 n) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F1AC.s")
+    for (i = 0; i < n; i++) {
+        D_801E652C[i] = D_80269F40[i]->unk34;
+        D_801E654C[i] = D_80269F40[i]->unk38;
+        D_801E656C[i] = D_80269F40[i]->unk78[1];
+    }
+    D_801F60A0[0] = 300.0f;
+    D_801F60A0[1] = 300.0f;
+    D_801F60A0[2] = 300.0f;
+    D_801F60A0[3] = 300.0f;
+    D_801F6430[0] = 4.0f;
+    D_801F6430[1] = 4.0f;
+    D_801F6430[2] = 4.0f;
+    D_801F6430[3] = 4.0f;
+    D_801F6128[0] = 1;
+    D_801F6128[1] = 1;
+    D_801F6128[2] = 1;
+    D_801F6128[3] = 1;
+    D_801E64F8 = 0;
+}
+
+/* As func_8010F0B8's loop, with every actor's swing speed reset to 3. */
+void func_8010F1AC(s32 n) {
+    s32 i;
+
+    for (i = 0; i < n; i++) {
+        D_801E652C[i] = D_80269F40[i]->unk34;
+        D_801E654C[i] = D_80269F40[i]->unk38;
+        D_801E656C[i] = D_80269F40[i]->unk78[1];
+        D_801F6430[i] = 3.0f;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F23C.s")
 
@@ -255,9 +369,29 @@ void func_8010F94C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010F9C0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010FB30.s")
+/* Continue-game entry: tears the front end down and starts the saved level. */
+void func_8010FB30(void) {
+    D_801EC7A7 = 0;
+    func_8010EBE8();
+    func_80155A44("actcontgame");
+    func_8011FB8C();
+    func_8011FF40(D_801E7530[0].unk01);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010E0D0/func_8010FB80.s")
+/* Leaves the front end for game mode arg0. The profiling tag is named twice,
+ * around the teardown; one literal, so cse keeps its address in $s0. */
+void func_8010FB80(s32 arg0) {
+    func_80155A44("cheatstart");
+    func_8010EBE8();
+    func_80155A44("cheatstart");
+    D_801E7530[0].unk00 = arg0;
+    func_8011D88C(1);
+    D_801E58B4 = 1;
+    D_801E58A4 = 0xD;
+    D_801E58A8 = 0;
+    D_801E747C = 0;
+    D_801E6608 = 0x1F;
+}
 
 /* Advances a sub-state counter; running off the end of the seven-entry
  * handler table queues state 0xD and remembers the state being left. The load
