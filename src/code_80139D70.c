@@ -408,7 +408,6 @@ void func_8013C458(void);
 void func_8013C9BC(void);
 void func_8013CA1C(void);
 void func_8013CBBC(void);
-void func_8013CEEC(void);
 void func_8013D24C(void);
 void func_8013D4DC(void);
 void func_8013D624(s32 arg0, s32 arg1);

@@ -497,7 +497,6 @@ extern f32  sqrtf(f32 arg0);
 /* Returns the squared distance between the two points. */
 extern f32  func_80148EBC(f32 *arg0, f32 *arg1);
 extern f32  func_80147460(f32 y, f32 x);
-extern void func_8013CEEC(void);
 extern void func_801437E4(Actor *a);
 extern void func_8015C350(Vec4f *arg0, f32 *arg1);
 
