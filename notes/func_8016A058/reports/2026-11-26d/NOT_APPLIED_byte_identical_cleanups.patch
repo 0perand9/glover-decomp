@@ -1,0 +1,97 @@
+--- ws/sections.c	2026-11-26 12:17:22.409536600 -0600
++++ .keep.sections.c	2026-11-26 12:17:22.409088060 -0600
+@@ -1058,13 +1058,13 @@
+             D_802902D8.unk088 = func_801496C8(
+                 func_80147460(D_802902D8.unk0D8->unk000->unk00,
+                               D_802902D8.unk0D8->unk000->unk08));
+-            if (D_8029034C != 0.0f && D_8029034C < 5.0f) {
++            if (D_802902D8.unk074 != 0.0f && D_802902D8.unk074 < 5.0f) {
+                 /* 2nd arg is unk088 -- the func_801496C8 result just stored to it.  ROM
+                  * 0x8016EBF0 `mov.s $f14,$f0` keeps that value in the arg register and
+                  * stores it from $f14; the old `0.1` 2nd arg emitted a spurious extra pool
+                  * literal (0.1f) and broke the pool order from 0x801080A0 on. */
+                 if (func_8014944C(D_802902D8.unk07C, D_802902D8.unk088) < 0.1) {
+-                    dk = (D_8029034C + 1.5) / D_8029034C;
++                    dk = (D_802902D8.unk074 + 1.5) / D_802902D8.unk074;
+                     /* The scale goes through a pointer; plain members cannot
+                      * give the ROM's 0($s0) / absolute / absolute here.  .z
+                      * already has an address pseudo from the sqrtf test, and
+@@ -1088,7 +1088,7 @@
+          * not to the unk000 test at 0x8016ECDC */
+         if (D_802902D8.unk0D8->unk000 != NULL) {
+             func_80148CC8(&sp28, &D_802902D8.unk034, D_802902D8.unk0D8->unk000,
+-                          (f32)(-D_80290308 * 0.88));
++                          (f32)(-D_802902D8.unk030 * 0.88));
+             sp28.x = sp28.x + (f32)(func_80147000(7) - 3);
+             sp28.z = sp28.z + (f32)(func_80147000(7) - 3);
+             sp38.x = (f32)(D_802902D8.unk058.x / 1.4);
+@@ -1216,9 +1216,7 @@
+     Rec  *r;
+     f32   v_40;
+     f32   lim;
+-    f32   t_40;
+     f32   k;
+-    f32   df;
+     s32   i;
+ 
+     /* No pointer local shared by this call and the test at 0x8016FFD8: the
+@@ -1250,20 +1248,9 @@
+     D_802902D8.unk034.z = D_802902D8.unk034.z + sp28.z;
+     D_80290000.unkC8->unk88 = D_802902D8.unk088;
+     D_802902D8.unk088 = D_802902D8.unk07C = D_80290000.unkC8->unk7C;
+-    t_40 = D_801FAA90[D_80202218].unk004 / 24.0f;
+-    df = D_801EF44C - D_801EF448;
+-    if (t_40 > 0.0f) {
+-        if (t_40 < df) { goto L40_ramp; }
+-        goto L40_full;
+-    }
+-    if (df > 0.0f) {
+-    L40_ramp:
+-        v_40 = D_801FAA90[D_80202218].unk004 / 24.0f;
+-        if (v_40 > 0.0f) { v_40 = D_801EF448 + v_40; } else { v_40 = D_801EF448 + 0.0f; }
+-    } else {
+-    L40_full:
+-        v_40 = (D_801EF44C - D_801EF448) + D_801EF448;
+-    }
++    /* the clamp is the macro clamp; byte-identical to two gotos into the
++     * arms of an if/else with locals for the ratio and the range */
++    v_40 = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f), D_801EF44C - D_801EF448) + D_801EF448;
+     D_801EF444 = v_40;
+     if (D_80290000.unkC8->unkDC->unk02 == 0xF) {
+         /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Scene's,
+--- ws/tail.c	2026-11-26 12:17:22.409660543 -0600
++++ .keep.tail.c	2026-11-26 12:17:22.409250744 -0600
+@@ -20,9 +20,7 @@
+ void tail(void) {
+     Vec3 sp28;
+     f32 t;
+-    f32 tt;
+     f32 lim;
+-    s32 n;
+     /* fp stands in for a member access and should go: D_8029F468 is a member
+      * of some aggregate (la + lw/sw 0($t0) here; func_80174058 and
+      * func_801AEE04 reach it the same way), and with it declared as one,
+@@ -137,21 +135,8 @@
+          * by the 128 test between the two t<0 sites (why it survives).  v1 (plain
+          * nesting, outer 128) emitted only 2 tests; v2 (|| outer) compiled as a
+          * BITWISE or-fold (5 rows); v3 (4-statement chain) skewed the tail +3. */
+-        tt = -D_802902D8.unk068 * 15.0f;
+-        if (!(tt < 0.0f)) {
+-            if (tt < 128.0f) {
+-                if (!(tt < 0.0f)) {
+-                    n = (s16)tt;
+-                } else {
+-                    n = 0;
+-                }
+-            } else {
+-                n = 0x80;
+-            }
+-        } else {
+-            n = 0;
+-        }
+-        func_80178134(0x9A, &D_802902D8.unk034, n, 0x80);
++        func_80178134(0x9A, &D_802902D8.unk034,
++                      (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f), 0x80);
+     }
+     if (D_8029F978.unk0D8->unk188 == 1 && D_8029F484 == 0 &&
+         D_8029F978.unk0D8->unk000 != NULL && D_8029F978.unk0D8->unk000->unk74 != 5) {

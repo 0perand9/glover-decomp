@@ -18,6 +18,57 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-11-26e: 7731 of 7731.  BYTE-EXACT IN THE HARNESS -- NOT YET LANDABLE
+
+    7731 rows, 7731 exact, 0 regs, 0 missing, 0 extra, 0 branch-len, 0 pool
+
+Every instruction matches.  The function is still a pragma, and it stays one
+until the source also passes the contract's second rule; byte-exactness is
+necessary, not sufficient.  Reports for the last two rounds are in
+`reports/2026-11-26c/` (branches and small sections, 7640 -> 7709) and
+`reports/2026-11-26d/` (register rows, 7709 -> 7731).
+
+How the last 91 rows fell:
+
+* Two more missing-code bugs found as branches into different code: sec07
+  lacked `func_80167604(3); return;`, sec35 had a block outside its test;
+  sec36's countdown was mis-nested.
+* sec02 had a REVERSED COMPARISON (`>` for `<` at 0x8016C578).  Same opcode,
+  operands swapped, so it had been counted as a register row for months.
+* The head, sec27 and sec03 were clamps written out by hand:
+  `MIN(MAX(...))`, and in sec03 `h = h + MIN(td / 2.0, 0.5)`.
+* The tail's jitter is the function-wide float `lim` (18 rows; a private
+  variable leaves 12).  sec02's quotient is case 42's `w`, not `lim`: the
+  sqrt temporary inherits its register preference from the variable it is
+  divided into, and only `w` prefers $f14.
+* sec40's two `unkDC` sites are not one variable ($a1 at one, $a0 at the
+  other); written in place.
+
+`./w varreg` is the tool for the last class: it maps our named locals to
+their hard registers, pairs them with the ROM's through the aligned diff, and
+lists required splits, call-saved values with no local reason, and
+temporaries with the copies their preferences come from.  It found sec40's
+split and sec02's owner; it could not see sec03.
+
+BEFORE THIS CAN LAND -- constructs in the file that are not obviously
+original source, listed with section and line in
+`reports/2026-11-26d/REPORT_register_rows.md`:
+
+* struct members declared as their own externs: sec35's `D_8029034C` /
+  `D_80290308` (a byte-identical plain spelling is in
+  `NOT_APPLIED_byte_identical_cleanups.patch` beside the report), six
+  addresses inside `Tmr`, seventeen inside `Gbl`'s declared extent;
+* `Gbl D_80290000` itself, which `types.h` calls a placeholder: an aggregate
+  whose base the ROM has not been shown to give;
+* `fp = &D_8029F468` in the tail (a lever; its object is unidentified);
+* `wire.py`'s provisional padding that sizes the stack frame;
+* the unassigned read of `pick` in sec44 (the ROM does it; owner's ruling
+  pending), `chg` in sec20 (a single-use flag; three spellings are
+  byte-identical), the gotos in sec01 and sec04, literal-holding locals,
+  raw-offset casts, unused locals;
+* sec40's two gotos and the tail's nested clamp, both of which have a
+  byte-identical `MIN(MAX())` spelling in the same patch.
+
 ## SESSION 2026-11-26d: 7342 -> 7640 exact (= effective; the tail is aligned), 91 rows left
 
     end: 7734 rows, 7640 exact, 82 reg, 3 miss, 3 extra, 6 branch-len, 0 pool, 7640 effective
