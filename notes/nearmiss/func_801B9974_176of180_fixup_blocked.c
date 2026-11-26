@@ -39,6 +39,13 @@
  *    0x801B9AEC), which an if/else chain or a `>` spelling does not produce.
  *  - The tail is func_801B9894 open-coded, hence that function's __inline.
  *
+ * TO LAND IT once the tool is fixed: the body below goes in place of the
+ * pragma as it stands (it is written against src/code_801B7B40.c's own
+ * declarations: Sub, Quake, MIN, func_80148E48, the __inline func_801B9894),
+ * together with the MAX macro and the D_8028FAC8 extern.  The stand-in
+ * declarations between here and the macro are only what makes this file
+ * compile on its own.
+ *
  * D_8028FAC8 is declared `Vec3 *` here because it is handed straight to
  * func_80148E48 (a Vec3 distance).  src/code_8011C7F0.c has it as `void *`
  * and src/code_8019A990.c as `u8 *`; none of the three is contradicted by
@@ -47,17 +54,18 @@
 #include "common.h"
 
 typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
-
+typedef struct Sub { s8 unk00; s8 unk01; } Sub;
+typedef struct Quake { s32 unk00; s16 unk04; s16 unk06; s32 unk08; f32 unk0C; s32 unk10; } Quake;
+extern Sub D_801E7530[];
+extern Quake D_802AA708;
 extern s32 D_801EC7F0;
-extern s32 D_802AA708;
-extern s16 D_802AA70C;
-extern s8 D_801E7531;
-extern Vec3 *D_8028FAC8;
 f32 func_80148E48(Vec3 *a, Vec3 *b);
 /* __inline in src/code_801B7B40.c, where this function follows it. */
 void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+
+extern Vec3 *D_8028FAC8;
+
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
 
 void func_801B9974(Vec3 *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
@@ -69,7 +77,7 @@ void func_801B9974(Vec3 *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
         return;
     }
     d = func_80148E48(D_8028FAC8, pos);
-    if (!(d < near) && D_801E7531 != 0x26) {
+    if (!(d < near) && D_801E7530[0].unk01 != 0x26) {
         return;
     }
     lo = near - d;
@@ -78,13 +86,13 @@ void func_801B9974(Vec3 *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
     hi = far - d;
     hi *= 0.2;
     hi = MIN(hi, 1000.0f);
-    if (D_801E7531 == 0x26) {
+    if (D_801E7530[0].unk01 == 0x26) {
         lo *= 5.0f;
         hi *= 5.0f;
         lo = MIN(MAX(lo, 50.0f), 800.0f);
         hi = MIN(MAX(hi, 25.0f), 400.0f);
     }
-    if (D_802AA708 != 0 && !(D_802AA70C < d)) {
+    if (D_802AA708.unk00 != 0 && !(D_802AA708.unk04 < d)) {
         return;
     }
     func_801B9894(arg1, lo, hi, arg4, flags);

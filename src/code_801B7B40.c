@@ -410,6 +410,8 @@ void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4);
 Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+
 f32 sqrtf(f32);
 f32 func_80148E48(Vec3 *a, Vec3 *b);
 void func_801490AC(Vec3 *dst, Vec3 *src, f32 angle);
@@ -752,8 +754,6 @@ __inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
  *  - a vector is indexed by a random axis through the address of its first
  *    member, the struct form being what every other file matches these same
  *    objects with. */
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-
 void func_801B9C44(void) {
     Vec3 v;
     f32 amp;
