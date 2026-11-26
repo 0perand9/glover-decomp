@@ -149,8 +149,6 @@ typedef struct Unk802903AC {
     /* 0x04 */ s16 unk04;
 } Unk802903AC;
 
-extern const f32 D_801071E4;
-extern u8   D_801071E8[];
 extern Quat D_801ED3D0;
 extern Vec3 D_801ED3C4;
 extern s8   D_801EFC80[];
@@ -164,7 +162,7 @@ extern Ent  D_8026A058;
 
 extern void  func_80148C3C(Quat *dst, Quat *src);
 extern void  func_801488C0(Quat *dst, Quat *a, Quat *b);
-extern void *func_8013FCDC(s32 size, s32 count, u8 *tag);
+extern void *func_8013FCDC(s32 size, s32 count, char *tag);
 extern void  func_8014AC1C(Spr *arg0, s32 arg1);
 extern void  func_8014ACB4(Spr *arg0);
 extern void  func_80141720(void *arg0);
@@ -202,6 +200,13 @@ __inline void func_801625F0(Ent *arg0, s32 arg1);
 void func_80162694(SceneObj *arg0);
 void func_80162B60(Ent *arg0);
 
+/* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits.
+ * Nothing points at it, so splat cannot place it by migration; it has to lead
+ * the file's rodata by hand or every later literal in the run is emitted 0x24
+ * bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/D_801071C0.s")
+
 void func_8015C350(Quat *arg0, f32 *arg1) {
     Quat sp10;
     Quat sp20;
@@ -212,19 +217,19 @@ void func_8015C350(Quat *arg0, f32 *arg1) {
         if (arg1[D_801EFC80[i]] != 0.0f) {
             switch (D_801EFC80[i]) {
             case 0:
-                sp10.x = D_801071E4;
+                sp10.x = 1.0f;
                 sp10.y = 0.0f;
                 sp10.z = 0.0f;
                 break;
             case 1:
                 sp10.x = 0.0f;
-                sp10.y = D_801071E4;
+                sp10.y = 1.0f;
                 sp10.z = 0.0f;
                 break;
             case 2:
                 sp10.x = 0.0f;
                 sp10.y = 0.0f;
-                sp10.z = D_801071E4;
+                sp10.z = 1.0f;
                 break;
             }
             sp10.w = arg1[D_801EFC80[i]];
@@ -264,7 +269,7 @@ void func_8015C580(SceneObj *arg0) {
 
     if (arg0->unk28 > 0) {
         for (i = 0; i < arg0->unk28; i++) {
-            sp = (Spr *)func_8013FCDC(0x38, 1, D_801071E8);
+            sp = (Spr *)func_8013FCDC(0x38, 1, "Obj_Sprite");
             sp->unk08 = arg0->unk2C[i].unk00;
             sp->unk0C = D_801ED3C4;
             if ((arg0->unk2C[i].unk16 & 8) == 0) {

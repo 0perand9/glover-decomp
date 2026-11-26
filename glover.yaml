@@ -192,6 +192,33 @@ segments:
       # corrected to 0x80150110.
       - [0x7908, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
+      # Run 27 -- src/code_8015C350.c (ROM 0x81C0..0x8498, vram
+      # 0x801071C0..0x80107498), cut AT the "$Revision:" pair as
+      # notes/MAIN1D_CARVE.md prescribes: the pair is 16-aligned, so every
+      # .align 3 in the block resolves the same section-relative as absolute,
+      # and the twelve bytes below it (0x81B4) are linker fill after run 26's
+      # last literal, not this object's.
+      #
+      # The run is closed: parsed from the ROM, every %hi/%lo into
+      # [0x801071E4, 0x80107498) comes from a function in
+      # [0x8015C350, 0x80162BD4), each literal from exactly one function (the
+      # one string at 0x8010745C from func_801626EC and from its inlined copy
+      # in func_801627AC), and the functions' pools ascend in text order with
+      # no gap. That is the period assembler's li.s/li.d pool: doubles sit at
+      # 4 mod 8 (0x80107204, 0x8010721C, 0x801072D4 ...) and equal values are
+      # repeated rather than shared.
+      #
+      # The upper cut is 0x8498, not the next pair at 0x84A0. The last
+      # literal is func_80162A38's 1.0f at 0x8494; the eight bytes after it
+      # ("tor+" 3DF3F2F1) are the linker's fill up to run 28's 16-aligned
+      # head. Left inside this subsegment they ride on D_80107494's symbol
+      # into func_80162A38's .s and vanish the day that function becomes C,
+      # which is the 4-byte-deficit shift HANDOFF.md warns about, here 8.
+      - [0x81C0, .rodata, code_8015C350]
+      # Runs 28..33 (code_80162BE0, code_80165340, code_801779C0,
+      # code_80179810, code_8017F25C, code_801802E0), still verbatim, led by
+      # the eight fill bytes above.
+      - [0x8498, rodata, main_rdata2c_r28]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):
