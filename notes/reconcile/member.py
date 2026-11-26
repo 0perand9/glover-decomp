@@ -121,6 +121,7 @@ def try_file(f, sym, cont, path, dry):
     if not sts:
         return "skip", "declared in a header"
     lines = text.split("\n")
+    insert_at = None
     for (a, b, base, decls, k, trailing) in reversed(sts):
         rest = decls[:k] + decls[k + 1:]
         if rest:
@@ -129,9 +130,12 @@ def try_file(f, sym, cont, path, dry):
             del lines[a:b + 1]
             P.take_orphan(lines, a)
         if add_decl:
-            lines[a:a] = [add_decl]
-        add_decl = None
+            insert_at = a
     new, n, odd = replace_code("\n".join(lines), sym, expr, array0)
+    if add_decl and insert_at is not None:
+        nl = new.split("\n")
+        nl[insert_at:insert_at] = [add_decl]
+        new = "\n".join(nl)
     if odd:
         return "skip", "declared as an array and used other than as [0] (%d place(s))" % odd
     # a pointer member whose pointee the header leaves incomplete: this file's
