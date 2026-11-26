@@ -44,6 +44,8 @@
 #include "functions.h"
 #include "variables.h"
 
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+
 /* A positional sound's handle block, as src/code_801779C0.c has it (that file
  * defines the functions that fill and release one). */
 typedef struct SfxSlot {
@@ -175,6 +177,15 @@ typedef struct Unk300 {
 
 extern Unk300 D_802993E8[];
 extern Actor  D_802902D8;
+extern Actor  D_8029F978;
+/* The object at 0x8029F468, as far as this file reads it; the layout and the
+ * evidence for its extent are at src/code_80165340.c's Unk164. */
+typedef struct Unk164 {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u8  pad04[0x1B];
+    /* 0x1F */ s8  unk1F;
+} Unk164;
+extern Unk164 D_8029F468;
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
@@ -207,7 +218,11 @@ void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
-void func_801B10B8(Unk300 *o, Vec3f *dir, f32 arg2, f32 arg3);
+void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+f32 func_80147460(f32 y, f32 x);
+void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
+void func_801B2B58(Actor *a, f32 b, f32 c);
 s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
 void func_80193FC8(Unk300 *o, u32 flags);
@@ -916,7 +931,7 @@ void func_8019993C(Unk300 *o) {
         dir = o->actor.unk58;
         func_80149568(&dir);
         d = o->actor.unk58.y * 0.1;
-        func_801B10B8(o, &dir, (d > 0.0) ? d : -d, o->actor.unkD0->unk30);
+        func_801B10B8(&o->actor, &dir, (d > 0.0) ? d : -d, o->actor.unkD0->unk30);
     }
     if (D_802902D8.unk2C == &o->actor) {
         o->actor.unk28 |= 0x01000000;
@@ -926,7 +941,118 @@ void func_8019993C(Unk300 *o) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199A9C.s")
+/* A hovering enemy that the ball (D_8029F978) can ride.  A voice at random
+ * about once in four of every 64th frame; while the ball sits on it and
+ * D_8029F468.unk1F is 1, it sinks by a third of D_801ED680 a frame.
+ *
+ * With a reaction latched (ai.unk174): steps 2 and 3 run a positional loop and
+ * halve the ball's horizontal speed, the other steps fade the loop out; steps
+ * 1 to 3 aim it at the ball (yaw, and pitch less 0.3) and turn it there, and
+ * under opcode 7 also brake it to 0.6 and push the ball along the line between
+ * them, harder as the step goes on (up to 3); step 4 levels it out again,
+ * from frame 5, by turning towards its own heading about the vertical.
+ * Otherwise the loop fades out, the spin axis (unkAC) wanders by a random
+ * twentieth and is renormalised, and a ball resting on it slower than 0.3 is
+ * carried round (func_801B2B58).
+ *
+ * The ball's members are spelled off D_8029F978, the Actor other files
+ * declare: the ROM forms &D_8029F978 itself from them (addiu $a0,$s2,-0x34
+ * off &unk34 at 0x80199D94, addiu $a0,$s2,-0x2C off &unk2C at 0x80199FF0).
+ * The clamp is MIN(3.0f, t), in that operand order (c.lt.s $f6,$f4). */
+void func_80199A9C(Unk300 *o) {
+    Vec3f d;
+    Quat q;
+    Quat axis;
+    f32 t;
+
+    if ((D_802004E0 & 0x3F) == 0x3F && func_80147000(0x14) < 5) {
+        func_80178134(0x19, &o->actor.unk34, 0x64, 0x80);
+    }
+    if (D_8029F978.unk2C == &o->actor && D_8029F468.unk1F == 1) {
+        o->actor.unk58.y -= D_801ED680 / 3.0f;
+    }
+    if (o->ai.unk174 != 0) {
+        if (o->ai.unk170 >= 2 && o->ai.unk170 <= 3) {
+            if (o->ai.unk1E4.handle == 0) {
+                func_801785E0(&o->ai.unk1E4, 0x1A, 0x64, &o->actor.unk34, 0x80);
+            }
+            D_8029F978.unk58.x *= 0.5;
+            D_8029F978.unk58.z *= 0.5;
+        } else if (o->ai.unk1E4.handle != 0) {
+            o->ai.unk1E4.unk04 -= 5;
+            if (o->ai.unk1E4.unk04 <= 0) {
+                func_80178704(&o->ai.unk1E4);
+            }
+        }
+        if (o->ai.unk170 >= 1 && o->ai.unk170 <= 3) {
+            d.x = D_8029F978.unk34.x - o->actor.unk34.x;
+            d.y = D_8029F978.unk34.y - o->actor.unk34.y;
+            d.z = D_8029F978.unk34.z - o->actor.unk34.z;
+            o->actor.unk78[1] = func_801496C8(func_80147460(d.x, d.z));
+            o->actor.unk78[0] =
+                func_801496C8(-func_80147460(d.y, sqrtf(d.x * d.x + d.z * d.z)) - 0.3);
+            o->actor.unk78[2] = 0.0f;
+            func_8015C350(&q, o->actor.unk78);
+            if (o->ai.instr.unk00 == 7) {
+                o->actor.unk58.x *= 0.6;
+                o->actor.unk58.y *= 0.6;
+                o->actor.unk58.z *= 0.6;
+                func_80149568(&d);
+                t = (f32)o->ai.unk178 * 2.0 / 19.0 + 1.0;
+                t = MIN(3.0f, t);
+                func_801B10B8(&D_8029F978, &d, -t, 1.0f - t / 6.0f);
+                func_80147B10(&o->actor.unk9C, &q, 0.3f, &o->actor.unk9C);
+            } else {
+                func_80147B10(&o->actor.unk9C, &q, 0.1f, &o->actor.unk9C);
+            }
+            o->actor.unkAC.w = 0.0f;
+        } else if (o->ai.unk170 == 4) {
+            o->actor.unkAC.w = 0.0f;
+            if (o->ai.unk178 >= 5) {
+                d.x = 0.0f;
+                d.y = 0.0f;
+                d.z = 1.0f;
+                func_801499A0(&d, &d, &o->actor.unk9C);
+                axis.x = 0.0f;
+                axis.y = 1.0f;
+                axis.z = 0.0f;
+                axis.w = func_80147460(d.x, d.z);
+                func_80148C3C(&q, &axis);
+                func_80147B10(&o->actor.unk9C, &q, 0.5f, &o->actor.unk9C);
+            }
+        }
+    } else {
+        if (o->ai.unk1E4.handle != 0) {
+            o->ai.unk1E4.unk04 -= 5;
+            if (o->ai.unk1E4.unk04 <= 0) {
+                func_80178704(&o->ai.unk1E4);
+            }
+        }
+        d.x = func_80147000(0x15) - 10;
+        d.y = func_80147000(0x15) - 10;
+        d.z = func_80147000(0x15) - 10;
+        func_80149568(&d);
+        d.x *= 0.05;
+        d.y *= 0.05;
+        d.z *= 0.05;
+        o->actor.unkAC.x += d.x;
+        o->actor.unkAC.y += d.y;
+        o->actor.unkAC.z += d.z;
+        func_80149568((Vec3f *)&o->actor.unkAC);
+        o->actor.unkAC.w = 0.035f;
+        if (D_8029F978.unk2C == &o->actor) {
+            if (sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x +
+                      D_8029F978.unk58.z * D_8029F978.unk58.z) < 0.3) {
+                d.x = 0.0f;
+                d.y = o->actor.unk30;
+                d.z = 0.0f;
+                func_801499EC(&d, &d, &o->actor.unkAC);
+                func_801B2B58(&D_8029F978, d.x, d.z);
+            }
+        }
+    }
+}
+
 
 /* A stomping enemy.  Bit 8 of its collision record's unk9E is set every frame
  * and cleared again while an opcode-7 (operand 0) step has its animation
