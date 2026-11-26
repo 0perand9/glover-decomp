@@ -168,7 +168,6 @@ extern void func_8014308C(void);
 extern void func_8014CF98(void);
 extern void func_8014B360(void);
 extern void func_801B4BBC(void);
-extern void func_8014AD0C(void);
 extern void func_8014B03C(void);
 extern void func_8014D3AC(void);
 extern void func_80180644(void);
