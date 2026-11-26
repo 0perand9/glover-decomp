@@ -184,6 +184,7 @@ void func_8015CB44(Actor *arg0);
 void func_80160228(Actor *arg0, s32 arg1);
 void func_80160610(Actor *arg0, f32 arg1, f32 arg2);
 void func_80160728(Actor *arg0, f32 arg1);
+s32 func_80160E00(Actor *arg0, Actor *arg1, f32 arg2);
 
 /* src/code_801779C0.c */
 void func_801779F0(void);
