@@ -625,7 +625,7 @@ extern Entry *D_801F8414[2];
 extern f32    D_801F8420[2];
 extern f32    D_801F841C;
 
-extern Quat  D_801ED3D0;   /* the 16-byte quaternion code_801425D0.c recovered */
+/* the 16-byte quaternion code_801425D0.c recovered */
 extern f32    D_801F1A6C;
 extern s16    D_801E7468;   /* the summary screen's tick counter */
 extern s16    D_801E7618;

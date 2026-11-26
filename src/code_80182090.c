@@ -567,7 +567,6 @@ extern void func_80151FD0(Model **dst, s32 arg1, u8 *name, s32 arg3);
 extern void func_80142700(Actor_80183240 *actor, s32 arg1);
 extern u8 D_80297C18[];
 extern f32 D_80108DB8;
-extern Quat D_801ED3D0;
 extern u8  D_80109100[];
 extern u8  D_80109234[];
 extern u8  D_80109278[];
