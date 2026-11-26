@@ -456,7 +456,6 @@ int  abs(int x);
 void func_8011FF08(ObjB *node);
 void func_801625F0(Actor *arg0, s32 arg1);
 void func_80141720(void *p);
-void func_8012A738(u8 r, u8 g, u8 b);
 void func_8012C2B0(u8 *dst, u8 c, s32 n);
 s32  func_80147000(u32 n);
 void func_80155A44(char *name);
