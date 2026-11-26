@@ -122,7 +122,7 @@ typedef struct MeshA {
 typedef struct Obj {
     /* 0x000 */ struct Obj *prev;
     /* 0x004 */ struct Obj *next;
-    /* 0x008 */ u8    pad008[0xC];
+    /* 0x008 */ Vec3f unk08;
     /* 0x014 */ u32   unk14;
     /* 0x018 */ u8    pad018[4];
     /* 0x01C */ f32   unk1C;
@@ -139,7 +139,8 @@ typedef struct Obj {
     /* 0x080 */ Vec3f unk80;
     /* 0x08C */ u8    pad08C[0x1A];
     /* 0x0A6 */ s16   unkA6;
-    /* 0x0A8 */ u8    pad0A8[0xC];
+    /* 0x0A8 */ u8    pad0A8[8];
+    /* 0x0B0 */ f32   unkB0;
     /* 0x0B4 */ Vec3f unkB4;
     /* 0x0C0 */ u8    pad0C0[0x18];
     /* 0x0D8 */ Vec3f unkD8;
@@ -186,8 +187,10 @@ s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Vec3f *v, s32 c);
 void func_801484F0(Quat *q, f32 *m);
 void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
+void func_8015739C(s16 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
+void func_8017D558(Obj *o, f32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80178760(SfxSlot *s);
@@ -389,7 +392,64 @@ void func_8017D0FC(Obj *a0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017D21C.s")
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+
+/* Set the object's triangles up (func_8017D558), record its scale in the
+ * driver's first corner, and grow its bounding radius (+0xB0) and half
+ * extents (+0x08) to cover every scaled mesh vertex; then func_8015739C once
+ * per triangle.
+ *
+ * - The scratch triangle is a whole Poly of which only the corners are
+ *   written: the ROM walks it from `$sp+0x10` with the corners at 0x10 off
+ *   that, and the 0x78 bytes are what the frame has room for.
+ * - Each ABS is evaluated twice, once for the test and once for the store
+ *   (the ROM reloads the component and repeats the compare in between).
+ * - arg1 is only handed on.  The call needs func_8017D558's prototype in
+ *   scope for more than the argument's width: with the float in $a1 that
+ *   register is set twice in the function, which is what stops sched1
+ *   promoting the last loop's `lw $a1` over the `sll` beside it. */
+void func_8017D21C(Obj *o, f32 arg1) {
+    Poly tri;
+    MeshC *mesh;
+    s32 i;
+    s32 j;
+    f32 len;
+
+    if (o->unk14 & 0x84) {
+        return;
+    }
+    func_8017D558(o, arg1);
+    mesh = o->unk148->unk0C->unk14;
+    if (o->drv != NULL) {
+        o->drv->a = o->unk13C;
+    }
+    for (i = 0; i < mesh->count; i++) {
+        for (j = 0; j < 3; j++) {
+            tri.v[j].x = mesh->verts[mesh->tris[i].v[j]].x;
+            tri.v[j].y = mesh->verts[mesh->tris[i].v[j]].y;
+            tri.v[j].z = mesh->verts[mesh->tris[i].v[j]].z;
+            tri.v[j].x *= o->unk13C.x;
+            tri.v[j].y *= o->unk13C.y;
+            tri.v[j].z *= o->unk13C.z;
+            len = sqrtf(tri.v[j].x * tri.v[j].x + tri.v[j].y * tri.v[j].y + tri.v[j].z * tri.v[j].z);
+            if (o->unkB0 < len) {
+                o->unkB0 = len;
+            }
+            if (o->unk08.x < ABS(tri.v[j].x)) {
+                o->unk08.x = ABS(tri.v[j].x);
+            }
+            if (o->unk08.y < ABS(tri.v[j].y)) {
+                o->unk08.y = ABS(tri.v[j].y);
+            }
+            if (o->unk08.z < ABS(tri.v[j].z)) {
+                o->unk08.z = ABS(tri.v[j].z);
+            }
+        }
+    }
+    for (i = 0; i < mesh->count; i++) {
+        func_8015739C(mesh->count, o->unk160, i);
+    }
+}
 
 /* Rebuild the object's collision triangles (Obj+0x160) in world space:
  * each mesh vertex is scaled by Obj+0x13C, lifted by arg1, turned by the
@@ -400,7 +460,7 @@ void func_8017D0FC(Obj *a0) {
  *
  * The vertex is indexed afresh for each component -- cse merges the three --
  * rather than through a pointer: `verts[k].x` adds base to the scaled index
- * (`addu $v0,$v0,$a0`), a pointer temp the other way round (143/152). */
+ * (`addu $v0,$v0,$a0`), a pointer temp the other way round. */
 void func_8017D558(Obj *o, f32 arg1) {
     Vec3f sp10;
     Vec3f sp20;
