@@ -588,7 +588,6 @@ typedef struct Pad190 {
 extern Pad190 D_801FAA92[];
 extern s16 D_801E7668;
 extern s16 D_801E766A;
-extern s16 D_801EC7E0;   /* s16 in src/code_80139D70.c */
 
 int  abs(int x);
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);

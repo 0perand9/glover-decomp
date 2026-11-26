@@ -176,7 +176,6 @@ extern void func_8012C5E0(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
 extern s32 D_80105D14;
-extern s16 D_801EC7E0;
 extern float D_801EC7F8;
 extern f32 D_80105D1C;
 extern f32 D_80105D20;
