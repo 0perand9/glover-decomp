@@ -52,6 +52,9 @@ void func_8012A738(u8 r, u8 g, u8 b);
 void func_8012C2B0(u8 *dst, u8 c, s32 n);
 s32 func_8012C3BC(u8 *src, u8 *dst);
 
+/* src/code_80132940.c */
+void func_80132990(void);
+
 /* src/code_8013FBC0.c */
 void func_8013FC38(u8 *base, u32 size);
 void *func_8013FCDC(s32 size, s32 clear, char *name);

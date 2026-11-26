@@ -156,7 +156,6 @@ extern void func_80133264(void);
 extern void func_80133350(void);
 extern void func_801333D0(void);
 extern void func_801334F0(void);
-extern void func_80132990(void);
 
 extern u8    D_801EC7A4;
 extern u8    D_801EC7A5;
