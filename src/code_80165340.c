@@ -687,7 +687,7 @@ s32 func_801B1580(void);
 void func_801B2B58(Scene *a, f32 b, f32 c);
 Pcl *func_801B66D4(s32 a, Vec3 *b, Vec3 *c, s32 d, s32 e);
 void func_801B7344(Vec3 *a, s32 b, f32 c);
-void func_801BA644(void *a, Vec3 *b, Vec3 *c, s32 d, s32 e, s32 f, s32 g);
+void func_801BA644(void *a, Vec3 *b, Vec3 *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
 void func_801BA700(void *a, Vec3 *b, Vec3 *c);
 void func_801BAF8C(void *a);
 void func_801BB064(NodeQ *n);
