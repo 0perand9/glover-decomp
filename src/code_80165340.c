@@ -746,13 +746,11 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *    8. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *    9. gotos: two in case 1 (over the `unk14 = ev` store), one from case 4
- *       into case 30, two in case 40 (into the arms of an if/else).
- *       Resolved by: case 40's is a MIN(MAX()) clamp, measured
- *       byte-identical; the other two need a structured spelling measured.
- *   10. Clamps expanded by hand: the tail's (`tt`, `n`) and case 40's
- *       (`t_40`, `df`) have macro spellings measured byte-identical; case
- *       42's two (`xp`'s three-way store, `wa`/`sv`) are not measured.
+ *    9. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
+ *       into case 30.  Resolved by: a structured spelling, measured.
+ *   10. Clamps expanded by hand: the tail's (`tt`, `n`) has a macro spelling
+ *       measured byte-identical; case 42's two (`xp`'s three-way store,
+ *       `wa`/`sv`) are not measured.
  *   11. Locals that only hold a literal: `lim = 131.0f` and `k = 13.0f`
  *       (case 40), `v = 1.0f` (case 42), `t = 10.0f` (tail).  Resolved by:
  *       excluding the plain literal at each site, or using it.
@@ -779,7 +777,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *   17. Range tests written as the unsigned subtraction the ROM has (cases
  *       2, 9, 22, 42) instead of two comparisons.
  *   18. Names: the function-wide float is called `lim`, and v_02, k_31,
- *       kd_31, v_33, vb_33, vc_33, v_40, t_40 still carry a case number.
+ *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
  *   19. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
@@ -793,9 +791,9 @@ void func_8016A058(void) {
      * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
      * register allocation.
-     * ODDITY: sg, r, rad, vy and best are never used; t_40, df, tt and n
-     * exist only for the two hand-expanded clamps; several names still carry
-     * the case they came from (v_02, k_31, v_33, v_40). */
+     * ODDITY: sg, r, rad, vy and best are never used; tt and n exist only
+     * for the tail's hand-expanded clamp; several names still carry the
+     * case they came from (v_02, k_31, v_33, v_40). */
     Scene *sc;
     SfxSlot *sfx;
     Vec3 sp28;
@@ -819,8 +817,6 @@ void func_8016A058(void) {
     Seg *sg;
     Rec *r;
     f32 v_40;
-    f32 t_40;
-    f32 df;
     f32 rad;
     f32 vy;
     f32 h;
@@ -2495,25 +2491,11 @@ void func_8016A058(void) {
         D_802902D8.unk034.z = D_802902D8.unk034.z + sp28.z;
         D_80290000.unkC8->unk88 = D_802902D8.unk088;
         D_802902D8.unk088 = D_802902D8.unk07C = D_80290000.unkC8->unk7C;
-        /* ODDITY: two gotos into the arms of an if/else, with `+ 0.0f`.  This is
-         * a clamp expanded by hand:
-         *   v_40 = MIN(MAX(unk004 / 24.0f, 0.0f), D_801EF44C - D_801EF448) + D_801EF448;
-         * is measured byte-identical (reports/2026-11-26d) and replaces the
-         * block, t_40 and df. */
-        t_40 = D_801FAA90[D_80202218].unk004 / 24.0f;
-        df = D_801EF44C - D_801EF448;
-        if (t_40 > 0.0f) {
-            if (t_40 < df) { goto L40_ramp; }
-            goto L40_full;
-        }
-        if (df > 0.0f) {
-        L40_ramp:
-            v_40 = D_801FAA90[D_80202218].unk004 / 24.0f;
-            if (v_40 > 0.0f) { v_40 = D_801EF448 + v_40; } else { v_40 = D_801EF448 + 0.0f; }
-        } else {
-        L40_full:
-            v_40 = (D_801EF44C - D_801EF448) + D_801EF448;
-        }
+        /* The macro clamp, with the lower bound added on the right: written
+         * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
+         * out with their operands exchanged (measured). */
+        v_40 = MIN(MAX(D_801FAA90[D_80202218].unk004 / 24.0f, 0.0f),
+                   D_801EF44C - D_801EF448) + D_801EF448;
         D_801EF444 = v_40;
         if (D_80290000.unkC8->unkDC->unk02 == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Scene's,
