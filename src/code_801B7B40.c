@@ -561,7 +561,6 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 void func_801B80A4(Tip *p);
 void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
-void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 
 void func_801B889C(NodeO *n);
 s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1);
