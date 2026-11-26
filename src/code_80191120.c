@@ -211,7 +211,7 @@ extern char D_80109D0C[];
 extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 extern u8   *D_801F00A8[];
-extern Vec3f  D_8029030C;
+extern Actor D_802902D8;
 extern Vec3f  D_8029F9AC;
 
 /* Pool literals of this object's own rcsid run 41, spelled as externs because
@@ -571,7 +571,7 @@ void func_80194754(Unk300 *o) {
     }
     if (o->unk10C & 0x800000) {
         if (o->unk10C & 0x40) {
-            d = func_80148DB0(&o->unk034, &D_8029030C);
+            d = func_80148DB0(&o->unk034, &D_802902D8.unk34);
         } else if (o->unk10C & 0x80) {
             d = func_80148DB0(&o->unk034, &D_8029F9AC);
         }

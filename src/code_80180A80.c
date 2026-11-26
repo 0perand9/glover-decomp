@@ -129,7 +129,6 @@ extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
-extern Vec3f D_8029030C;
 extern Mode *D_802903AC;
 extern Speed *D_802903A8;
 extern Actor D_8029F978;
@@ -255,7 +254,7 @@ void func_80180B78(void) {
         }
         /* The loop above leaves p at the list head, which is where the walks
          * below start when the current selection is not in the list. */
-        sp10 = D_8029030C;
+        sp10 = D_802902D8.unk34;
         if (D_801FB111) {
             if (found) {
                 for (p = D_802904D4.next; p != D_801EFCB4; p = p->next) {
@@ -303,7 +302,7 @@ void func_80180B78(void) {
             }
         }
         cam = &D_802902D8;
-        D_8029030C = D_801EFCB4->unkB4;
+        D_802902D8.unk34 = D_801EFCB4->unkB4;
         if (D_801EFCB4->unk30 != NULL) {
             if (1.0f < D_801EFCB4->unk30->unk04) {
                 t = D_801EFCB4->unk30->unk04;
@@ -355,12 +354,12 @@ void func_80180B78(void) {
         D_8028FA00.x -= sp10.x;
         D_8028FA00.y -= sp10.y;
         D_8028FA00.z -= sp10.z;
-        D_8028F914.x += D_8029030C.x;
-        D_8028F914.y += D_8029030C.y;
-        D_8028F914.z += D_8029030C.z;
-        D_8028FA00.x += D_8029030C.x;
-        D_8028FA00.y += D_8029030C.y;
-        D_8028FA00.z += D_8029030C.z;
+        D_8028F914.x += D_802902D8.unk34.x;
+        D_8028F914.y += D_802902D8.unk34.y;
+        D_8028F914.z += D_802902D8.unk34.z;
+        D_8028FA00.x += D_802902D8.unk34.x;
+        D_8028FA00.y += D_802902D8.unk34.y;
+        D_8028FA00.z += D_802902D8.unk34.z;
     }
     if (D_801FB10A) {
         D_801EAA48[D_801EAB24].unk00 = D_801EAA48[D_801EAB24].unk04 = -1;
@@ -421,7 +420,7 @@ void func_80180B78(void) {
         func_80177A14((D_80290428 + 1) % 61);
     }
     if (D_801FB0F2) {
-        func_801B760C(&D_8029030C);
+        func_801B760C(&D_802902D8.unk34);
     }
     if (D_801FB0F3) {
         func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
@@ -450,7 +449,7 @@ void func_80180B78(void) {
                      * struct makes cse share one address register between
                      * the two copies. */
                     cam = &D_8029F978;
-                    cam->unk34 = D_8029030C;
+                    cam->unk34 = D_802902D8.unk34;
                     cam->unk34.y += cam->unk30 + 20.0f;
                     cam->unk58.x = cam->unk58.y = cam->unk58.z = 0.0f;
                     cam->unk40 = cam->unk34;

@@ -492,7 +492,6 @@ extern s32   D_801E65C4;
 extern f32   D_801E762C;
 extern void *D_8028FAC8;
 extern f32   D_8028FB24;
-extern Vec3f D_8029030C;   /* three floats, as src/code_80139D70.c has it */
 
 f32  sinf(f32 x);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
@@ -1353,7 +1352,7 @@ void func_8011F9F4(void) {
         D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = &D_8029030C;
+    D_8028FAC8 = &D_802902D8.unk34;
     D_8028FB24 = 180.0f;
 }
 
@@ -1401,7 +1400,7 @@ void func_8011FB8C(void) {
                         : D_801EAA44[D_801EAB24].unk10;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = &D_8029030C;
+    D_8028FAC8 = &D_802902D8.unk34;
     D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
     D_8028FB24 = 180.0f;
     D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
@@ -1857,15 +1856,15 @@ void func_80125294(void) {
             D_802902FE = 100;
             D_80299960 = 200;
         } else if (D_801E7470 < 20) {
-            D_8029030C.x = func_80147000(21) - 10;
-            D_8029030C.y = func_80147000(21) + 240;
-            D_8029030C.z = func_80147000(21) - 10;
+            D_802902D8.unk34.x = func_80147000(21) - 10;
+            D_802902D8.unk34.y = func_80147000(21) + 240;
+            D_802902D8.unk34.z = func_80147000(21) - 10;
             D_801E7470++;
             return;
         } else if (D_801E7470 == 20) {
             D_802902FE = 0;
             node = func_801AA5BC(15);
-            node->unk3C = D_8029030C;
+            node->unk3C = D_802902D8.unk34;
             node->unkA4 = D_801ED3D0;
             node->unk2C = D_801F1A6C;
             func_801A8E54(node);

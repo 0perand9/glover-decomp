@@ -298,7 +298,6 @@ extern f32 D_8010AEF4;
 extern f64 D_8010AEF8;
 extern f32 D_801EFFC8;
 
-extern Vec3f D_8029030C;
 
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
  * &o->unk034, and func_80148EBC -- a Vec3f distance, per src/code_80188F90.c --
@@ -586,7 +585,7 @@ void func_8019B658(Unk300 *o) {
     switch (o->unkDC->unk02) {
     case 9:
     case 15:
-        if (func_80148EBC(&o->unk034, &D_8029030C) <= D_8010A8CC) {
+        if (func_80148EBC(&o->unk034, &D_802902D8.unk34) <= D_8010A8CC) {
             func_80133998(o, 5, 0, 0, D_8010A8D0);
         }
         break;
@@ -594,7 +593,7 @@ void func_8019B658(Unk300 *o) {
         o->unk058 = o->unk060 = 0.0f;
         o->unk088 = o->unk07C;
         if (o->unkDC->unk04 != 0) {
-            if (D_8010A8D4 < func_80148EBC(&o->unk034, &D_8029030C)) {
+            if (D_8010A8D4 < func_80148EBC(&o->unk034, &D_802902D8.unk34)) {
                 func_80133998(o, 6, 0, 0, 0.0f);
                 func_80133998(o, 15, 1, 1, 0.0f);
             }
@@ -705,7 +704,7 @@ void func_8019C020(Unk300 *o) {
 
     if (o->unkDC->unk02 == 5) {
         d1 = func_80148E48(&D_8029F9AC, &o->unk034);
-        dist = func_80148E48(&D_8029030C, &o->unk034);
+        dist = func_80148E48(&D_802902D8.unk34, &o->unk034);
         m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
         if (m <= D_8010A92C) {
             func_80133998(o, 0xA, 0, 0, 0.0f);
@@ -761,7 +760,7 @@ void func_8019C020(Unk300 *o) {
             func_80133998(o, 6, 1, 0, 0.0f);
         }
     } else {
-        dist = func_80148DB0(&D_8029030C, &o->unk034);
+        dist = func_80148DB0(&D_802902D8.unk34, &o->unk034);
         /* Bitwise & => branchless AND, single branch (see header note). */
         if ((D_8028FBF6 == 0) & (dist < D_8010A938)) {
             if (o->unk282 != 0) {
@@ -769,19 +768,19 @@ void func_8019C020(Unk300 *o) {
                  * one li.d-style load, not a compiler-pooled literal. */
                 o->unk05C = o->unk05C - (func_80149724((f32)o->unk282, 0.0f, D_802004E0) * o->unk284) * D_8010A93C;
             }
-            sp18.y = D_8029030C.y + D_8010A944;
+            sp18.y = D_802902D8.unk34.y + D_8010A944;
             if (o->unk130->unk28 & 8) {
-                sp18.x = D_8029030C.x;
+                sp18.x = D_802902D8.unk34.x;
                 sp18.z = o->unk268;
             } else {
                 /* .z before .x: matches the ROM store order in this arm. */
-                sp18.z = D_8029030C.z;
+                sp18.z = D_802902D8.unk34.z;
                 sp18.x = o->unk260;
             }
             func_80193298(o, &sp18, 10.0f, 0x1006);
-            sp18.x = D_8029030C.x - o->unk034.x;
-            sp18.y = D_8029030C.y - o->unk034.y;
-            sp18.z = D_8029030C.z - o->unk034.z;
+            sp18.x = D_802902D8.unk34.x - o->unk034.x;
+            sp18.y = D_802902D8.unk34.y - o->unk034.y;
+            sp18.z = D_802902D8.unk34.z - o->unk034.z;
             o->unk088 = func_801496C8(func_80147460(sp18.x, sp18.z));
             if (dist < D_8010A948) {
                 if (o->unkDC->unk02 != 11 && o->unkDC->unk02 != 12) {
@@ -968,9 +967,9 @@ void func_8019DCE4(Unk300 *o) {
     }
 
     if (o->unkDC->unk02 == 0xC) {
-        sp10.x = o->unk034.x - D_8029030C.x;
-        sp10.y = o->unk034.y - D_8029030C.y;
-        sp10.z = o->unk034.z - D_8029030C.z;
+        sp10.x = o->unk034.x - D_802902D8.unk34.x;
+        sp10.y = o->unk034.y - D_802902D8.unk34.y;
+        sp10.z = o->unk034.z - D_802902D8.unk34.z;
         o->unk088 = func_801496C8(func_80147460(sp10.x, sp10.z));
         o->unk084 = func_801496C8(func_80147460(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
         o->unk08C = 0.0f;
@@ -1005,7 +1004,7 @@ void func_8019DEE8(Unk300 *o) {
     Vec3f sp28;
 
     if (o->unkDC->unk02 == 11) {
-        func_801936CC(o, &D_8029030C, 0, 1);
+        func_801936CC(o, &D_802902D8.unk34, 0, 1);
     }
     if (o->unkDC->unk02 == 5) {
         if (*(s32 *)o->unk2C8 == 0) {
@@ -1232,7 +1231,7 @@ void func_801A6170(Unk300 *o) {
 
     if (o->unk26C == 0) {
         if (D_801FAAC7[D_80202218 * 400] != 0) {
-            if (func_80148EBC(&D_8029030C, &o->unkD8->unk58) < D_8010B078) {
+            if (func_80148EBC(&D_802902D8.unk34, &o->unkD8->unk58) < D_8010B078) {
                 o->unk26C = 1;
                 switch (D_801E7531[0]) {
                 case 0: o->unk270 = D_8010B0A0; break;
