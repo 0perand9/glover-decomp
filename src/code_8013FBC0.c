@@ -140,7 +140,6 @@ extern OSContPad D_801FB280[];
 extern u8 D_80202218;
 
 extern void func_801C066C(s32 arg0, s32 arg1);
-extern void func_801793DC(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern u32 strlen(const char *s);
 extern void *memcpy(void *dst, const void *src, u32 n);

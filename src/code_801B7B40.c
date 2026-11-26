@@ -533,7 +533,6 @@ typedef struct Slot {
 extern u8 D_801F2180;
 
 Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
-void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
