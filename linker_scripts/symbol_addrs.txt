@@ -1150,3 +1150,25 @@ D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
 D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:func_801B9894
 D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:func_801B9974
 D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
+
+// code_801B4010 owns rcsid run 47 (ROM 0xCAC0..0xCCC0). Like run 49 above it,
+// its pool was built by the period assembler with no alignment, and two
+// function-to-function boundaries fall at 4 mod 8, inside what spimdisasm cuts
+// as one 8-aligned "double":
+//   0x8010BBA8  func_801B48DC's 5.0f | func_801B4BBC's 2.5 (high word; its low
+//               word is the "float 0" spimdisasm already gives func_801B4BBC)
+//   0x8010BC90  func_801B5490's 2147483648.0f | func_801B614C's 0.5
+// Declaring the upper word as its own f32, owned by the function it belongs
+// to, puts each cut on the function boundary.
+//
+// The run's tail is the same problem with nothing above it: func_801B614C's
+// last literal is the 0.6f at 0x8010BCB8, and the word behind it, 5A003F3F
+// ("Z\0??"), is linker fill up to code_801B6370's pair at 0x8010BCC0, not a
+// literal. spimdisasm made one "double" of the two and left it standalone;
+// cut apart, the float migrates into its function and the fill stays a unit
+// of its own (the last pragma of src/code_801B4010.c), so it does not vanish
+// on the day func_801B614C becomes C.
+D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:func_801B4BBC
+D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:func_801B614C
+D_8010BCB8 = 0x8010BCB8; // type:f32 size:0x4 function_owner:func_801B614C
+D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True

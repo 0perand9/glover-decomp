@@ -174,4 +174,8 @@ NodeJ *func_801B5458(s32 id) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B614C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BCB8.s")
+/* Not a literal: the four bytes of linker fill (5A003F3F) between
+ * func_801B614C's last pooled float at 0x8010BCB8 and code_801B6370's pair at
+ * 0x8010BCC0. A unit of its own so that it outlives the function above it
+ * (linker_scripts/symbol_addrs.txt has the cut). */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BCBC.s")
