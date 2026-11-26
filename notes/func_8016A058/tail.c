@@ -22,11 +22,12 @@ void tail(void) {
     f32 t;
     f32 tt;
     s32 n;
-    /* POINTER-ANCHOR experiment (tail actionable 80171568..715F4): the ROM
-     * materializes the EXACT base once (lui $t0,0x802A / addiu $t0,-0xB98) and
-     * then derefs with displacement 0 (`lw $v0,0($t0)`, later `sw $v0,0($t0)`) —
-     * the scalar-pointer-holding-address shape.  Ours per-reference-folds
-     * lui+lw(-0xB98).  Spell D_8029F468 as a deref of a pointer local. */
+    /* fp stands in for a member access and should go: D_8029F468 is a member
+     * of some aggregate (la + lw/sw 0($t0) here; func_80174058 and
+     * func_801AEE04 reach it the same way), and with it declared as one,
+     * plain `D_8029F468.unk00` at all three sites is byte-identical to this
+     * (fp_member.patch).  Not applied only because case 42 also reads the
+     * symbol and its declaration has to change with it. */
     s32 *fp;
 
     if (D_8028FBD8.unk16 == 2) {
@@ -57,10 +58,9 @@ void tail(void) {
             func_801785E0(D_8029014C, 0x114, 0x64, &D_802902D8.unk034, 0x8C);
         }
         if (D_8029F480 >= 0x29) {
-            /* ROM writes THIS one via a freshly-materialized folded pair
-             * (`lui $at,0x802A` + `sw $v0,-0xB98($at)` at 0x8017163C/40), not
-             * through the anchor — consistent with the anchor living only in a
-             * caller-saved $t0 that the intervening call kills.  Spell it plain. */
+            /* After a label: a member address here is a single-use pseudo and
+             * folds (0x8017163C `lui $at` / `sw -0xB98($at)`), so this one is
+             * spelled without fp. */
             D_8029F468 = 0x1E;
             D_8029F486 = 2;
             func_801785E0(D_8029014C, 0x114, 0x64, &D_802902D8.unk034, 0x8C);

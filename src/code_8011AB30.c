@@ -271,7 +271,7 @@ typedef struct Aud {
     /* 0x0F8 */ s32   unk0F8;
     /* 0x0FC */ Vec3  unk0FC;
     /* 0x108 */ u8    pad108[0x34];
-    /* 0x13C */ s32   unk13C;
+    /* 0x13C */ f32   unk13C;       /* f32: func_8016A058 stores it with swc1 at 0x8016DC70 */
     /* 0x140 */ s16   unk140;
     /* 0x142 */ u8    pad142[0x3A];
     /* 0x17C */ s32   unk17C;
@@ -454,7 +454,7 @@ void func_8011AB30(void) {
         D_801F7D74 = 0;
     }
     if (D_801E7542 != 0) {
-        D_8028FA00.unk13C = 0;
+        D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 5;
     }
     D_802902D8.flags = 0;
@@ -773,12 +773,12 @@ void func_8011BDE0(void) {
     }
     if (D_8028FA00.pos.z >= (f32)D_801E676C) {
         D_8028FA00.pos.z = (f32)D_801E676C;
-        D_8028FA00.unk13C = 0;
+        D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 2;
     }
     if (D_8028FA00.pos.z <= (f32)D_801E6778) {
         D_8028FA00.pos.z = (f32)D_801E6778;
-        D_8028FA00.unk13C = 0;
+        D_8028FA00.unk13C = 0.0f;
         D_8028FA00.unk140 = 2;
     }
     if (D_802902D8.unk034.z > (f32)D_801E6768 ||

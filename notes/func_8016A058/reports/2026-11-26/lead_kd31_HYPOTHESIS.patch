@@ -1,0 +1,18 @@
+--- sections.final.c	2026-11-26 02:50:48.608863541 -0600
++++ ws/sections.c	2026-11-26 02:50:50.625792592 -0600
+@@ -902,12 +902,13 @@
+         func_8017797C();
+         return;
+     }
+-    if (D_8029F978.unk034.y - D_802902D8.unk034.y < 6.0e1f) {
++    kd_31 = D_8029F978.unk034.y - D_802902D8.unk034.y;
++    if (kd_31 < 6.0e1f) {
+         sp28.x = D_802902D8.unk034.x - D_8029F978.unk034.x;
+         sp28.z = D_802902D8.unk034.z - D_8029F978.unk034.z;
+         sp28.y = D_802902D8.unk034.y - D_8029F978.unk034.y;
+         if (sp28.x * sp28.x + sp28.z * sp28.z < 2.5e2f) {
+-            k_31 = (6.0e1f - (D_8029F978.unk034.y - D_802902D8.unk034.y)) / 1.2e2f;
++            k_31 = (6.0e1f - kd_31) / 1.2e2f;
+             /* ROM 0x8016DBCC..DC3C shape: sp28 is scaled IN PLACE (three stores to
+              * 0x28/0x2C/0x30, sp28.y stored three times: y*k, then y+y, then 0), the
+              * F978 coords are bumped by the scaled components, sp28.y is doubled

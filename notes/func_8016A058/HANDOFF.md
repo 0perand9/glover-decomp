@@ -18,6 +18,77 @@ Source lives in `notes/func_8016A058/` as `head_wip.c` + `sections.c` (39
 `void secNN(void)` bodies) + `tail.c` + `types.h`; `wire.py` assembles them into
 `func_8016A058.c`.
 
+## SESSION 2026-11-26b: 7262 -> 7342 exact (7464 with the tail aligned), structural rows 118 -> 49
+
+    end: 7750 rows, 7342 exact, 199 reg, 20 miss, 19 extra, 170 branch-len, 0 pool
+    aligned (throw-away one-word pad in sec37, NOT in the file): 7464 exact, 48 branch-len
+
+Two agents worked from the mechanism in the section below, each in a scratch
+copy; their patches are merged here and re-scored together.  Their full
+reports, probes and exclusion scripts are in `reports/2026-11-26/`; read those
+before touching sec42 or any pointer local.
+
+The 122 rows between 7342 and 7464 are one fact: the code ahead of the shared
+tail is ONE WORD SHORT (sec31 -1, sec33 -1, sec44 +1), so every absolute `j`
+and the tail's own addresses are 4 bytes low.  They come back when those three
+lengths are right.  Compare against 7464, not 7342, when judging a change that
+alters length.
+
+What landed:
+
+* sec42: 47 fixable -> 0, REG 68 -> 0, 842/862 exact and 862/862 once aligned.
+  The object loop is an if / else-if chain with the subtraction written out in
+  every arm (13 sites through `VSUB42`), no gotos; range tests are
+  `unk01 >= 2 && unk01 <= 3`; the slot word is `D_801EAA44[D_801EAB24].unk04`
+  on the `SaveSlot` struct `src/code_8011C7F0.c` already declares; no `mask` /
+  `sh` locals; two leading `if`s rather than one `(A && B) || C`.  The earlier
+  claim that the four subtraction arms were "already right" was wrong: the
+  goto structure caused the whole cluster.
+* sec07: `if (unk0DC->unk04 == 0x3E) { func_8017797C(); return; }`.  ROM
+  0x8016BF44 branches to case 17's `jal`, so the call was MISSING from our
+  sec07.  This also makes sec31's `j 0x8016D434` and sec42's `beq` exact.
+* Pointer locals audited (10): eight were levers and are plain code now
+  (`py30`, `pya`, `pyb`, `pfb`, `yp`, `bp`, `hp`, `ip`), one is required
+  (`vl`, sec35, reason in place), one is a known lever still in the file
+  (`fp`, tail.c -- see below).  `pfb` was two member stores into the `Aud`
+  object at 0x8028FA00; `yp`/`pyb` in sec14 was one assignment divided by
+  `MIN(MAX(x, 10.0f), 15.0)`; `hp`/`ip` were two member stores with clamped
+  right-hand sides.  Five more separate-symbol externs went with them.
+* `src/code_8011AB30.c`: `Aud.unk13C` is `f32`, not `s32` (this function
+  stores it with `swc1`).  Changed there too; `make verify` still byte-exact.
+
+New tool: `./w brt` lists branch rows whose TARGET is different code.  The
+BRANCH class is NOT always self-fixing: 19 such rows at the start of the
+session, 11 now (sec07 0x8016BF0C, sec33, sec35, sec36, sec40, sec44).  Each
+is a control-flow difference hiding in the "harmless" class.
+
+Corrections to earlier notes:
+
+* loop.c's threshold is not a constant.  It starts at
+  `2 * (1 + n_non_fixed_regs)` and falls as registers are moved, so the same
+  savings x lifetime product is moved early in the movable list and refused
+  later.
+* "Remaining rows are allocation, not source-steerable" is not established:
+  REG rows fell 306 -> 199 from source changes alone this session.
+
+Open, in the order I would take them:
+
+1. The one-word tail deficit: sec31 (one `mov.s` still missing, one `jal`
+   unmerged), sec33 -1, sec44 +1.  Worth 122 rows by itself.
+2. sec44, 19 fixable: untouched this session.
+3. `./w brt`'s 11 rows.
+4. `fp = &D_8029F468` in tail.c is a lever.  Plain `.unk00` on a struct is
+   byte-identical (`reports/2026-11-26/fp_member_NOT_APPLIED.patch`), but that
+   patch invents a one-member struct at an address whose base the ROM has not
+   shown, which the contract also rejects.  Find the real object first
+   (0x8029F46C..0x8029F487 are its neighbours and this function uses several).
+5. Fourteen `Tmr`-range and `Party`-range members are still scalar externs in
+   `sections.c`.  Same problem the coordinates had; needs `types.h`.
+6. Undecided by the ROM, recorded so nobody re-litigates by score: sec31's
+   plain z,x,y against pointers x,y,z (byte-identical); sec35's `vl` assigned
+   before or after the test; sec42's subtraction as a macro or 13 written-out
+   blocks; sec20's `prev` being case 1's variable (the ROM has both in $s0).
+
 ## SESSION 2026-11-26: 7262 held, the separate-symbol spelling is GONE (24 refs -> 0)
 
     end: 7262 exact, 306 reg, 48 miss, 48 extra, 114 branch-len, 1 pool  (row for row as before)
