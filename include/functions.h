@@ -60,6 +60,7 @@ void func_80132B08(void);
 void func_80132B5C(void);
 void func_80132BB0(void);
 void func_80132C04(void);
+void func_80132C58(void);
 
 /* src/code_8013FBC0.c */
 void func_8013FC38(u8 *base, u32 size);

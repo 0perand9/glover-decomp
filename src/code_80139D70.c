@@ -107,7 +107,6 @@ extern s32 D_80201004;
 extern s32 D_801E7470;
 extern s32 D_801E58A8;
 extern s32  func_80133E60(void);
-extern void func_80132C58(void);
 extern void func_80132D54(void);
 extern void func_801336E8(void);
 extern void func_80132CAC(void);
