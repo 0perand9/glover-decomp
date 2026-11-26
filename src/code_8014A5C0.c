@@ -332,12 +332,6 @@ typedef struct Rgb {
     /* 0x03 */ u8 pad03[5];
 } Rgb; /* 0x08 */
 
-/* Shared with src/code_801425D0.c, which owns the fuller view of this object
- * (func_801437E4 takes it). Only the fields func_8014D3AC touches are named
- * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
- * the quaternion at unk9C it writes. */
-
-
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
     /* 0x08 */ Src *unk08;     /* current frame; was s32 -- see WidgetSub */

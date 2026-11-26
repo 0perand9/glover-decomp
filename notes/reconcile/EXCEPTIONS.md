@@ -24,10 +24,21 @@ the parameter's type open, instead of being listed:
 
 ## Globals: member against free-standing
 
-None so far among the three actor records (0x802902D8, 0x8029F978,
-0x8028F8E0): 23 symbols that were globals of their own inside them are
-members now in every file that is free to edit, each file tried on its own
-and accepted only with an identical object.
+None. Nothing in `src/` carries a FREE-STANDING EXCEPTION marker.
+
+What was converted, each file tried on its own and accepted only if its
+object links to the same bytes (`notes/reconcile/member.py`):
+
+- **The three actor records** (0x802902D8, 0x8029F978, 0x8028F8E0): 23
+  symbols that were globals of their own inside them are members now.
+- **The game-state record** (0x801E7530): `D_801E7530` as a scalar,
+  `D_801E7531`, `D_801E753C`, `D_801E753E`, `D_801E7541`, `D_801E7542`,
+  `D_801E7584`, `D_801E7586`, `D_801E758C` in twelve files are members of
+  `D_801E7530[0]`. That includes the two-member struct `Fade` two files laid
+  over 0x801E753C and 0x801E758C, and three "array spellings" that existed
+  only to give a load MEM_IN_STRUCT_P (`s8 D_801E7531[]`, `u8 D_801E7584[]`,
+  `s8 D_801E7530[]` indexed [1] and [4]): the real member carries the same
+  flag and every one of those files is byte-identical with it.
 
 One site did not match as a direct member and is NOT listed as an exception,
 because the ROM says what it is instead:
@@ -36,14 +47,24 @@ because the ROM says what it is instead:
 |---|---|---|---|
 | `func_8014CF98` (code_8014A5C0.c), the actor position at 0x8028F914/18/1C read in a loop with a call | matches | `.text` one word longer: 0/4/8 off one register, where the ROM has three absolute loads | read through a pointer to the member (`Vec3f *pos = &D_8028F8E0.unk34;`), byte-identical. That an access through a pointer is what the ROM shows follows from the mechanism in `notes/func_8016A058/HANDOFF.md` (a pointer whose value cse knows folds to a constant address; a member address does not). The pointer's SPELLING is ours: a block-local, an inline or a macro taking `Vec3f *` cannot be told apart. Same class as oddity 5 of `func_8016A058`. |
 
-Not yet attempted (the type at the address is not settled, or the file is
-held by another agent); `inventory_globals.md` has the full list:
+**A caution about the absence of exceptions.** It is a result about the
+objects tried, which are the two whose layout was already agreed. A
+conversion is only attempted where the symbol's declared type is the member's
+type; the ones below were NOT attempted, and some of them may well turn out
+to be exceptions.
 
-- inside the actor records: `D_8028F914` and `D_80290374` as `u8 []` in
-  code_801425D0.c, `D_8028F958` as `f32 []` in code_8014A5C0.c (indexed past
-  0), `D_8029F9DC` and `D_80290350` as `Vec3f` in code_80139D70.c (a vector
-  where the shared struct has scalars), `Blk D_80290300` in three files (a
-  second struct laid over the actor from +0x28), `D_8029FA14` in
-  code_801AE510.c, and code_80191120.c's three (held).
-- everything inside `D_8028FBD8`, `D_80290188`, `D_8029F468`, the camera
-  object and `D_801E7530`.
+Not attempted, inside the actor records:
+
+| symbol | file | why not |
+|---|---|---|
+| `u8 D_8028F914[]`, `u8 D_80290374[]` | code_801425D0.c | opaque byte arrays where the record has a Vec3f and a Quat; needs the call sites read |
+| `f32 D_8028F958[]` | code_8014A5C0.c | indexed [0] and [1]: it is `unk78[]` of the record, the tool does not map an array onto an array |
+| `Vec3f D_8029F9DC`, `Vec3f D_80290350` | code_80139D70.c | a vector where the shared struct has `unk64/68/6C` and `unk78[3]`; one of the two spellings is wrong and that file's use has to say which |
+| `Blk D_80290300` | code_8019A990.c, code_801A8E30.c, code_801AE510.c | a second struct laid over the player's record from +0x28; `Blk`'s members have to be mapped onto `Actor`'s |
+| `Quat D_8029FA14`, `World D_8029F978` | code_801AE510.c | its `World` has a Vec3f + f32 at +0xAC where the shared struct has a Quat (an axis and an angle: both readings are of the same four floats) |
+| `D_802903AC`, `D_8029F9AC` and the file's `Unk300` | code_80191120.c | held by another agent |
+
+Not attempted, other objects (`inventory_globals.md` lists every address):
+everything inside `D_8028FBD8` (0x5AC), `D_80290188`, `D_8029F468`, the
+camera object, and the three actor-list sentinels at 0x80269F70, 0x8026A058
+and 0x8026A148.

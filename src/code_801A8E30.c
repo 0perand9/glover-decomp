@@ -277,9 +277,6 @@ typedef struct Stage {
     /* 0x2C8 */ Sub subs[2];
 } Stage;
 
-/* Only unk02C is reached from this object; the full record, its base at
- * 0x8029F978 and why it is not 0x8029F9A0 are in src/code_801AE510.c. */
-
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;

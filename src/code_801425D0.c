@@ -149,18 +149,6 @@ typedef struct ActAnim {
     /* 0x4C */ f32 unk4C;
 } Morph;
 
-/* The draw/load view of an actor. func_801431AC walks the same objects
- * through the `Obj` view below; the two deliberately disagree at 0x18, which
- * the render pass stores as an s32 and the culling test reads as an f32.
- *
- * unk00 and unk28 are the words func_80142A10 clears and ORs 4 into (sw $zero
- * at +0 and an lw/ori/sw at +0x28, so both are full s32 words). Splitting
- * them out of the old u8 padding moves no offset and leaves the alignment at
- * 4 (the f32 members already force it), so no other function's code changes.
- * padE0 brings sizeof to 0xE4: func_80142A10 indexes D_80297940[] and
- * D_8029F5D8[] with that stride (`addiu $s0,$s0,0xE4` at 0x80142F38), and
- * nothing else in the TU takes sizeof(Actor) or indexes an Actor array. */
-
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
  * passed straight to the loader, the Skel * it loads into, and an s16 that
  * marks the slot as already loaded. Stride 0xC0. */

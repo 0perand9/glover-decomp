@@ -100,6 +100,14 @@ struct ActAnim;
  * Bytes no matched function touches are padding.
  *
  * WHERE THE FILES DISAGREED:
+ *  - unk00 and unk28 are full words: func_80142A10 clears one with
+ *    `sw $zero` and ORs 4 into the other with lw/ori/sw.
+ *  - unk18 is an f32 here (the culling test reads a float). func_801431AC
+ *    in code_801425D0.c walks the same records through a second view, its
+ *    local `Obj` (0x120 bytes), in which +0x18 is STORED as an s32 by the
+ *    render pass. Both are matched code. Not reconciled: that view is still
+ *    local to that file, and whether the original had a union there, a cast
+ *    or two structs is open.
  *  - unk22 was u8 in code_801425D0.c and code_80191120.c, which only store
  *    to it; s8 is from `lb 0x22($v0)` in func_8016A058.
  *  - unk28 was s32 in five files and u32 in five. u32: CHOICE, no matched
