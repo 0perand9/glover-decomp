@@ -485,7 +485,6 @@ extern void func_8012A738(s32 arg0, s32 arg1, s32 arg2);
 extern void func_80139D70(s32 arg0);
 extern s32  func_80139CA0(char *arg0);
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern Tile *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 extern s32  func_80147000(s16 arg0);
 extern void func_8014FCF8(void *arg0, s32 arg1, s32 arg2);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);

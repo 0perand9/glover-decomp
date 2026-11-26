@@ -153,7 +153,6 @@ extern s32 osRecvMesg(void *mq, void *msg, s32 flag);
 extern s32 func_8012C3BC(u8 *src, u8 *dst);
 
 void func_8013FBC0(u8 *ptr, s32 n);
-void *func_8013FCDC(s32 size, s32 clear, char *name);
 void *func_8013FDF8(s32 size, s32 clear, char *name);
 void *func_80140528(s32 size, s32 clear, char *name);
 s32 func_80140C1C(void **p);

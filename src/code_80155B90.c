@@ -224,7 +224,6 @@ typedef struct Holder {
 
 extern u8   D_801071E8[];
 extern Vec3 D_801ED3C4;
-extern void *func_8013FCDC(s32 size, s32 count, u8 *tag);
 extern void func_8014AC1C(Spr *arg0, s32 arg1);
 extern Node D_80269F70;
 extern Node D_8026A148;

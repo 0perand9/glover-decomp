@@ -111,7 +111,6 @@ extern s16 D_801EC904;
 extern Entry *D_802847F8;
 extern f32 D_801ED3BC;
 extern s32 D_8010614C;
-extern Entry *func_8013FCDC(s32 arg0, s32 arg1, s32 *arg2);
 extern f32 D_80106134;
 extern f32 D_80106138;
 extern s16 func_80145928(u8 *str, f32 sx, f32 sy);   /* func_80146468 takes &D_80202240 as u8 ** */

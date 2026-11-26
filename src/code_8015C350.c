@@ -267,7 +267,6 @@ extern Quat D_801ED3E0;
 
 extern void  func_80148C3C(Quat *dst, Quat *src);
 extern void  func_801488C0(Quat *dst, Quat *a, Quat *b);
-extern void *func_8013FCDC(s32 size, s32 count, char *tag);
 extern void  func_8014AC1C(Spr *arg0, s32 arg1);
 extern void  func_8014ACB4(Spr *arg0);
 extern void  func_80141720(void *arg0);

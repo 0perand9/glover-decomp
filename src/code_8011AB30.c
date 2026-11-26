@@ -384,7 +384,6 @@ void  func_801364D0(void);
 void  func_8011BCB8(void);
 void  func_80155A44(char *arg0);
 void  func_80155AE4(char *arg0);
-void *func_8013FCDC(s32 arg0, s32 arg1, char *arg2);
 void  func_8018315C(Obj *arg0, Vec3 *arg1, f32 arg2);
 void  func_80142700(u8 *arg0, s32 arg1);
 void  func_80179ECC(Obj *arg0);

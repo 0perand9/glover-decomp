@@ -406,7 +406,6 @@ extern void func_80141DD8(s32 arg0, void *arg1, void *arg2);
 extern Bank D_8028F828[];
 extern u8 D_80106D98[];
 
-extern s32 func_8013FCDC(s32 size, s32 arg1, void *name);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM

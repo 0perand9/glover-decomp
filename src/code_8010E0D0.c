@@ -468,7 +468,6 @@ void func_8011F9F4(void);
 void func_8013FBC0(void *base, s32 size);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
-void *func_8013FCDC(s32 size, s32 arg1, char *name);
 void func_80142928(Actor *o, char *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_8015C350(Vec4f *arg0, f32 *arg1);
 void func_8014F510(s32 arg0);

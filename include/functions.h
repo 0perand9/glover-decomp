@@ -23,4 +23,7 @@
 #include "common.h"
 #include "structs.h"
 
+/* src/code_8013FBC0.c */
+void *func_8013FCDC(s32 size, s32 clear, char *name);
+
 #endif /* FUNCTIONS_H */

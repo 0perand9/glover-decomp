@@ -786,7 +786,6 @@ void func_80178A48(s32 arg0) {
     D_801EF480 = arg0;
 }
 
-void *func_8013FCDC(s32 size, s32 arg1, void *name);
 
 /* Registers a sound with no position: starts arg0 at 1.8 times volume arg1
  * (capped at 255) and pitch arg2 and links a node for it into the registry.
