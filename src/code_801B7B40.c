@@ -110,6 +110,26 @@ typedef struct ListQ {
 
 extern ListQ D_802AA9E0;
 
+/* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
+ * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
+ * these members off a single hoisted register (0x802AAFE8, offsets -0xE..+2). */
+typedef struct Weather {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ u8 unk0C;
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ u8 unk0E;
+    /* 0x0F */ u8 unk0F;
+    /* 0x10 */ s8 unk10;
+    /* 0x11 */ s8 unk11;
+    /* 0x12 */ u8 unk12;
+} Weather;
+
+extern Weather D_802AAFD8;
+
 void func_801B922C(NodeN *n);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B7B40.s")
@@ -301,6 +321,19 @@ void func_801BB064(NodeQ *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB1DC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB554.s")
+/* Configures the emitter. The members are written in parameter order, which is
+ * not address order. */
+void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9) {
+    D_802AAFD8.unk06 = arg0;
+    D_802AAFD8.unk00 = arg1;
+    D_802AAFD8.unk02 = arg2;
+    D_802AAFD8.unk0C = arg3;
+    D_802AAFD8.unk0D = arg4;
+    D_802AAFD8.unk0E = arg5;
+    D_802AAFD8.unk10 = arg6;
+    D_802AAFD8.unk11 = arg7;
+    D_802AAFD8.unk12 = arg8;
+    D_802AAFD8.unk04 = arg9;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801BB5C4.s")
