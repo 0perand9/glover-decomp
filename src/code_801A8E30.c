@@ -279,12 +279,6 @@ typedef struct Stage {
 
 /* Only unk02C is reached from this object; the full record, its base at
  * 0x8029F978 and why it is not 0x8029F9A0 are in src/code_801AE510.c. */
-typedef struct World {
-    /* 0x000 */ u8 unk000[0x28];
-    /* 0x028 */ u32 flags;
-    /* 0x02C */ void *unk02C;
-    /* 0x030 */ u8 unk030[0xA4];
-} World;
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 typedef struct NodeJ {
@@ -304,7 +298,7 @@ extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
 extern KindCount D_801F0344[];
-extern World D_8029F978;
+extern Actor D_8029F978;
 extern Stage D_802996E8[];
 extern Body *D_802900C8;
 extern u16 D_80290118[];
@@ -829,10 +823,10 @@ void func_801ADFC8(s16 arg0) {
 
     D_80290118[arg0] = D_80290118[arg0] + D_801F19B4;
     if (arg0 == 2) {
-        if (D_8029F978.unk02C == D_802902D8) {
+        if (D_8029F978.unk2C == D_802902D8) {
             func_80167604(9);
             D_8028FBFB = 0;
-            D_8029F978.unk02C = NULL;
+            D_8029F978.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {
             if (D_8029019C[i] >= 41) {
