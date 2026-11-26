@@ -290,19 +290,8 @@ typedef struct ListB {
     /* 0x74 */ s32  count;
 } ListB;
 
-/* The current/target halfword pair src/code_8011C7F0.c recovered. Its address
- * is also D_801E7530[0].unk0C/unk0E of the Unk801E7530 above, which is how
- * src/code_8014A5C0.c reaches it; this object matches with either spelling
- * (measured on func_8010E174, func_8010EBE8 and func_8010FC84), so it follows
- * the file it shares the fade code with and settles nothing. */
-typedef struct Fade {
-    /* 0x00 */ s16 cur;
-    /* 0x02 */ s16 target;
-} Fade;
-
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
 extern ObjB   D_801F6440[];
-extern Fade   D_801E753C;
 extern s32    D_801F6528;
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
@@ -437,15 +426,16 @@ void func_8010E0D0(void) {
  * spelling puts the short arm first. func_8010E174 below has the same shape
  * and cannot be spelled with a result variable instead (its constants would
  * take $v0); this one could, and follows its sibling. Two statements for the
- * Fade pair, in this order: a chained assignment stores .target first. */
+ * fade pair (unk0C, unk0E), in this order: a chained assignment stores the
+ * target first. */
 s32 func_8010E0D8(void) {
     if (D_801E64C8 == 0) {
         func_8010E558();
         return 0;
     }
     func_8012A738(0, 0, 0);
-    D_801E753C.cur = 300;
-    D_801E753C.target = 300;
+    D_801E7530[0].unk0C = 300;
+    D_801E7530[0].unk0E = 300;
     func_80122F9C();
     func_8012C2B0(D_80092030, 0, 0x25800);
     func_8012C2B0(D_800B7830, 0, 0x25800);
@@ -463,8 +453,8 @@ s32 func_8010E174(void) {
     }
     D_801E589C = 1;
     func_8012A738(0, 0, 0);
-    D_801E753C.cur = 300;
-    D_801E753C.target = 300;
+    D_801E7530[0].unk0C = 300;
+    D_801E7530[0].unk0E = 300;
     func_80122F9C();
     func_80155A44("practice");
     func_8012C2B0(D_80092030, 0, 0x25800);
@@ -718,8 +708,8 @@ void func_8010EBE8(void) {
     func_8011FF08(&D_801F9208);
     func_80141720(&D_801F6098);
     func_8012A738(0, 0, 0);
-    D_801E753C.cur = 300;
-    D_801E753C.target = 300;
+    D_801E7530[0].unk0C = 300;
+    D_801E7530[0].unk0E = 300;
     func_80122F9C();
     func_8010F94C();
     D_801E7530[0].unk00 = 4;
@@ -1082,8 +1072,8 @@ void func_8010FC84(void) {
         func_80188FD8(&D_801F6040);
         func_801891E4(&D_802991A0, 100, 80, 80);
         func_8012A738(0, 0, 0);
-        D_801E753C.cur = 0xFF;
-        D_801E753C.target = 300;
+        D_801E7530[0].unk0C = 0xFF;
+        D_801E7530[0].unk0E = 300;
         if (D_801E58B4 != 0) {
             if (D_801E58B8 == 0) {
                 func_8014F510(0);
@@ -1109,8 +1099,8 @@ void func_8010FC84(void) {
         D_801ED400.min = 990;
         D_801ED400.max = 1000;
         D_801EC7DA = 2500;
-        D_801E753C.cur = 0;
-        D_801E753C.target = 0;
+        D_801E7530[0].unk0C = 0;
+        D_801E7530[0].unk0E = 0;
         func_80145680(1);
         func_80155AE4("domenu");
     }

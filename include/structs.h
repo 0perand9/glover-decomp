@@ -199,7 +199,12 @@ typedef struct Actor {
  * files declared each pair as a struct of its own
  * (`Fade D_801E753C`, `Fade D_801E758C`). Whether the original had a
  * two-member type inside this record is not something the ROM shows; they
- * are plain members here, which is the smaller claim. */
+ * are plain members here, which is the smaller claim. That each pair is two
+ * members of something, and not a lone s16, IS shown: func_80122F9C
+ * (code_8011C7F0.c) materialises 0x801E753C once and reaches +0 three times
+ * and +2 twice through the register, which a bare scalar cannot produce
+ * (18/67). That function is byte-identical with the pair as unk0C/unk0E of
+ * this record. */
 typedef struct Unk801E7530 {
     /* 0x00 */ s8  unk00;       /* game mode. 8010E0D0, 8011C7F0, 8014A5C0 */
     /* 0x01 */ s8  unk01;       /* level. all five */

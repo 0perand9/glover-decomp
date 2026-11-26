@@ -162,27 +162,6 @@ extern u8 D_8028F9CC[];
 void func_80162694(void *arg0);
 void func_801627AC(void *obj);
 extern Fog   D_801ED400;
-/* A current/target halfword pair, not a lone s16. The ROM proves BOTH
- * members: func_80122F9C materialises the address once into a register and
- * then reaches +0 three times and +2 twice through it, which a bare scalar
- * cannot produce -- DECL_RTL is already (mem (symbol_ref)) so no pseudo ever
- * exists and every reference costs its own lui, 18/67. This is a genuine
- * two-field aggregate the codegen forces, not a one-field wrapper: the
- * forbidden move is inventing a wrapper around a single scalar, and here the
- * second member is referenced in the ROM. The other uses in this file, and
- * func_8014D3AC's two D_801E758C reads in src/code_8014A5C0.c, are one
- * reference per extended basic block, where member and scalar are
- * byte-identical -- so nothing already matching is contradicted. A
- * two-element s16 array scores the same 67/67; the codegen does not
- * discriminate array-element from struct-member here, and cur/target is the
- * reading the arithmetic supports. */
-typedef struct Fade {
-    /* 0x00 */ s16 cur;
-    /* 0x02 */ s16 target;
-} Fade;
-
-extern Fade  D_801E753C;
-extern Fade  D_801E758C;
 extern s32   D_801E7610;
 extern s32   D_801E7614;
 extern s16   D_8028D80E;
@@ -932,7 +911,7 @@ void func_8011CAF8(void) {
  * order would emit r, g, b. */
 void func_8011CCF0(void) {
     D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-    D_801E753C.cur = 300;
+    D_801E7530[0].unk0C = 300;
     func_801C0A2C(1, 1);
     while (func_801C0B00(1) != 0) {
     }
@@ -1038,7 +1017,7 @@ void func_8011DF60(void) {
             D_80201004 = 0;
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-            D_801E753C.cur = 300;
+            D_801E7530[0].unk0C = 300;
             func_801C0A2C(1, 1);
             while (func_801C0B00(1) != 0) {
             }
@@ -1052,7 +1031,7 @@ void func_8011DF60(void) {
             D_80201004 = 0;
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-            D_801E753C.cur = 300;
+            D_801E7530[0].unk0C = 300;
             func_801C0A2C(1, 1);
             while (func_801C0B00(1) != 0) {
             }
@@ -1248,7 +1227,7 @@ void func_8011E51C(void) {
         D_80201004 = 0;
         D_802004E0 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C.cur = 300;
+        D_801E7530[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
         }
@@ -1510,7 +1489,7 @@ void func_80122D90(void) {
     if (D_801E7478 == 1) {
         func_80145E30();
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C.cur = 300;
+        D_801E7530[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
@@ -1532,7 +1511,7 @@ void func_80122D90(void) {
         D_801E7530[0].unk00 = 1;
         D_801E7478 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C.cur = 300;
+        D_801E7530[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
@@ -1566,24 +1545,24 @@ void func_80122D90(void) {
 void func_80122F9C(void) {
     s32 v;
 
-    if (D_801E753C.cur != D_801E753C.target) {
-        D_801E753C.cur = D_801E753C.cur + (f32)(D_801E753C.target - D_801E753C.cur) / 6.0f;
-        if (D_801E753C.target == 0) {
-            if (D_801E753C.cur < 10) {
-                D_801E753C.cur = 0;
+    if (D_801E7530[0].unk0C != D_801E7530[0].unk0E) {
+        D_801E7530[0].unk0C = D_801E7530[0].unk0C + (f32)(D_801E7530[0].unk0E - D_801E7530[0].unk0C) / 6.0f;
+        if (D_801E7530[0].unk0E == 0) {
+            if (D_801E7530[0].unk0C < 10) {
+                D_801E7530[0].unk0C = 0;
             }
         }
     }
 
-    if (D_801E758C.cur != D_801E758C.target) {
-        if (D_801E758C.cur > D_801E758C.target) {
-            D_801E758C.cur = (D_801E758C.cur - D_801E7614 < 0) ? 0 : (D_801E758C.cur - D_801E7614);
+    if (D_801E7530[0].unk5C != D_801E7530[0].unk5E) {
+        if (D_801E7530[0].unk5C > D_801E7530[0].unk5E) {
+            D_801E7530[0].unk5C = (D_801E7530[0].unk5C - D_801E7614 < 0) ? 0 : (D_801E7530[0].unk5C - D_801E7614);
         } else {
-            D_801E758C.cur = (D_801E758C.cur + D_801E7610 >= D_801E758C.target) ? D_801E758C.target : (D_801E758C.cur + D_801E7610);
+            D_801E7530[0].unk5C = (D_801E7530[0].unk5C + D_801E7610 >= D_801E7530[0].unk5E) ? D_801E7530[0].unk5E : (D_801E7530[0].unk5C + D_801E7610);
         }
     }
 
-    v = (D_801E753C.cur >= 0) ? D_801E753C.cur : 0;
+    v = (D_801E7530[0].unk0C >= 0) ? D_801E7530[0].unk0C : 0;
     if (v > 255) {
         v = 255;
     }
@@ -1657,7 +1636,7 @@ void func_801230A8(void) {
     if (func_8014D5E0() != 0) {
         D_801E7618 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C.cur = 300;
+        D_801E7530[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
@@ -1873,7 +1852,7 @@ void func_80125294(void) {
         D_801E764C = 0;
         D_801EC7D2 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E753C.cur = 300;
+        D_801E7530[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
