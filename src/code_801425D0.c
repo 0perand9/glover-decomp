@@ -94,7 +94,7 @@ typedef struct Mdl {
 
 typedef struct MtxF { f32 m[4][4]; } MtxF;
 
-typedef struct Skel {
+typedef struct ActSkel {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ Mdl *unk0C;
     /* 0x10 */ u8   pad10[0x8];
@@ -104,12 +104,12 @@ typedef struct Skel {
 /* The five sub-objects func_80142700 allocates, one per flag bit. The ROM
  * names them itself in the strings it passes to the allocator: "ActBeh%d",
  * "ActCol%d", "Act_Anim", "Act_Shad", "Act_Stats". */
-typedef struct Beh {
+typedef struct ActBeh {
     /* 0x00 */ u8  pad00[0x2C];
     /* 0x2C */ f32 unk2C;
 } Beh;
 
-typedef struct Shad {
+typedef struct ActShad {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ u8   unk0C;
     /* 0x0D */ u8   unk0D;
@@ -118,7 +118,7 @@ typedef struct Shad {
     /* 0x10 */ MtxF unk10;
 } Shad;
 
-typedef struct Col {
+typedef struct ActCol {
     /* 0x000 */ s32 unk00[4];
     /* 0x010 */ u8  pad10[0x34];
     /* 0x044 */ s32 unk44[4];
@@ -132,7 +132,7 @@ typedef struct Col {
  * by func_801437E4, so it has to be spelled as both: an f32 field would make
  * the store go through a float register, an s32 field would make the compare
  * an integer one. */
-typedef struct Stats {
+typedef struct ActStats {
     /* 0x00 */ u8    pad00[0x2];
     /* 0x02 */ s8    unk02;
     /* 0x03 */ u8    pad03[0xD];
@@ -143,7 +143,7 @@ typedef struct Stats {
     /* 0x20 */ Quat unk20;
 } Stats;
 
-typedef struct Morph {
+typedef struct ActAnim {
     /* 0x00 */ u8  pad00[0x48];
     /* 0x48 */ s32 unk48;
     /* 0x4C */ f32 unk4C;
@@ -160,35 +160,6 @@ typedef struct Morph {
  * padE0 brings sizeof to 0xE4: func_80142A10 indexes D_80297940[] and
  * D_8029F5D8[] with that stride (`addiu $s0,$s0,0xE4` at 0x80142F38), and
  * nothing else in the TU takes sizeof(Actor) or indexes an Actor array. */
-typedef struct Actor {
-    /* 0x00 */ s32   unk00;
-    /* 0x04 */ u8    pad04[0x14];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ s32   unk1C;
-    /* 0x20 */ u8    pad20[0x2];
-    /* 0x22 */ u8    unk22;
-    /* 0x23 */ u8    pad23[0x3];
-    /* 0x26 */ s16   unk26;
-    /* 0x28 */ s32   unk28;
-    /* 0x2C */ u8    pad2C[0x4];
-    /* 0x30 */ f32   unk30;
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x5C];
-    /* 0x9C */ Quat unk9C;
-    /* 0xAC */ u8    padAC[0x10];
-    /* 0xBC */ f32   unkBC;
-    /* 0xC0 */ f32   unkC0;
-    /* 0xC4 */ f32   unkC4;
-    /* 0xC8 */ Skel *unkC8;
-    /* 0xCC */ Shad *unkCC;
-    /* 0xD0 */ Beh  *unkD0;
-    /* 0xD4 */ Stats *unkD4;
-    /* 0xD8 */ Col  *unkD8;
-    /* 0xDC */ Morph *unkDC;
-    /* 0xE0 */ u8    padE0[0x4];
-} Actor;
 
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
  * passed straight to the loader, the Skel * it loads into, and an s16 that
@@ -472,7 +443,7 @@ void func_80142700(Actor *actor, s32 flags) {
     char buf[0x18];
     s32 i;
 
-    actor->unkBC = actor->unkC0 = actor->unkC4 = D_80105FB0;
+    actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80105FB0;
     if (flags & 1) {
         sprintf(buf, D_80105F74, D_801EC814++);
         actor->unkD0 = func_8013FCDC(0x50, 1, buf);
@@ -518,10 +489,10 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
     func_80151FD0(&actor->unkC8, func_80139CA0(name), name, 1);
     if (actor->unkC8 != NULL) {
         func_80142700(actor, arg5);
-        actor->unk34 = x;
-        actor->unk38 = y;
-        actor->unk3C = z;
-        actor->unkBC = actor->unkC0 = actor->unkC4 = D_80105FBC;
+        actor->unk34.x = x;
+        actor->unk34.y = y;
+        actor->unk34.z = z;
+        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80105FBC;
         actor->unk9C = D_801ED3D0;
     }
 }
@@ -620,37 +591,37 @@ void func_80142A10(void) {
         loadModel(p, "robot.ndo");
         if (p->unkC8 != NULL) {
             func_80142700(p, -1);
-            p->unk34 = 0.0f;
-            p->unk38 = 0.0f;
-            p->unk3C = 0.0f;
-            p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+            p->unk34.x = 0.0f;
+            p->unk34.y = 0.0f;
+            p->unk34.z = 0.0f;
+            p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
             p->unk9C = D_801ED3D0;
         }
-        p->unkBC = p->unkC0 = p->unkC4 = 0.5f;
+        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.5f;
         func_80191284(p, 0x26);
     } else {
         if (type >= 0x2C && type <= 0x2D) {
             loadModel(p, "hoop.ndo");
             if (p->unkC8 != NULL) {
                 func_80142700(p, -1);
-                p->unk34 = 0.0f;
-                p->unk38 = 0.0f;
-                p->unk3C = 0.0f;
-                p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+                p->unk34.x = 0.0f;
+                p->unk34.y = 0.0f;
+                p->unk34.z = 0.0f;
+                p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
                 p->unk9C = D_801ED3D0;
             }
         } else {
             loadModel(p, "goodglov.ndo");
             if (p->unkC8 != NULL) {
                 func_80142700(p, -1);
-                p->unk34 = 0.0f;
-                p->unk38 = 0.0f;
-                p->unk3C = 0.0f;
-                p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+                p->unk34.x = 0.0f;
+                p->unk34.y = 0.0f;
+                p->unk34.z = 0.0f;
+                p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
                 p->unk9C = D_801ED3D0;
             }
         }
-        p->unkBC = p->unkC0 = p->unkC4 = 0.05f;
+        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
     }
     func_8015C840(p);
 
@@ -660,10 +631,10 @@ void func_80142A10(void) {
     loadModel(p, "gball.ndo");
     if (p->unkC8 != NULL) {
         func_80142700(p, 0x1A);
-        p->unk34 = 0.0f;
-        p->unk38 = 0.0f;
-        p->unk3C = 0.0f;
-        p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+        p->unk34.x = 0.0f;
+        p->unk34.y = 0.0f;
+        p->unk34.z = 0.0f;
+        p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
         p->unk9C = D_801ED3D0;
     }
     func_8015C840(p);                              /* 0x80142D04 jal, a0=s0 in slot */
@@ -672,7 +643,7 @@ void func_80142A10(void) {
      * this TU.  This literal is NOT loop-invariant code: it is generated here,
      * below the a0/a1 setup sched1 hoists over it only because 988/990 (the
      * loop-1 invariants) carry higher LUIDs -- see header. */
-    p->unkBC = p->unkC0 = p->unkC4 = 0.05f;
+    p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
 
     sprintf(buf, "crystalball.ndo");
     handle = func_80139CA0(buf);
@@ -703,21 +674,21 @@ void func_80142A10(void) {
         loadModel(p, "gball.ndo");
         if (p->unkC8 != NULL) {
             func_80142700(p, 0);
-            p->unk34 = 0.0f;
-            p->unk38 = 0.0f;
-            p->unk3C = 0.0f;
+            p->unk34.x = 0.0f;
+            p->unk34.y = 0.0f;
+            p->unk34.z = 0.0f;
             /* 0x80142EEC-F4 swc1 $f22 (1.0, pool 6074).  Written as a literal
              * INSIDE the loop on purpose: loop.c hoists it to the pre-header
              * as a dependency-free const_double set, which is what lets sched1
              * lift it above the eight calls to 0x80142D1C.  An
              * `extern const f32` (MEM) or a local assigned before the calls
              * cannot reproduce that position+order (old 412/403 candidates). */
-            p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+            p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
             p->unk9C = D_801ED3D0;
         }
         /* 0x80142F20-28 swc1 $f20 (1/45 = 0x3CB60B61, pool 6078); hoisted the
          * same way, lands at 0x80142D24 right after the 1.0. */
-        p->unkBC = p->unkC0 = p->unkC4 = 0.022222222f;
+        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.022222222f;
     }
 
     for (i = 0; i < 4; i++) {
@@ -727,13 +698,13 @@ void func_80142A10(void) {
         loadModel(p, "plaster.ndo");
         if (p->unkC8 != NULL) {
             func_80142700(p, 0x10);
-            p->unk34 = 0.0f;
-            p->unk38 = 0.0f;
-            p->unk3C = 0.0f;
-            p->unkBC = p->unkC0 = p->unkC4 = 1.0f;
+            p->unk34.x = 0.0f;
+            p->unk34.y = 0.0f;
+            p->unk34.z = 0.0f;
+            p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
             p->unk9C = D_801ED3D0;
         }
-        p->unkBC = p->unkC0 = p->unkC4 = 0.05f;
+        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
     }
 
     for (i = 0; i < 30; i++) {
@@ -957,7 +928,7 @@ void func_801437E4(Actor *a) {
     }
     D_801EC870 = 0;
     if (D_801EC87C == 1 || D_8026A144 == 0) {
-        func_801C61A0(m2, a->unk34, a->unk38, a->unk3C);
+        func_801C61A0(m2, a->unk34.x, a->unk34.y, a->unk34.z);
         func_80149834(m2);
         p = a->unkD4;
         if (p != NULL && p->unk18.f != 0.0f) {
@@ -972,9 +943,9 @@ void func_801437E4(Actor *a) {
         }
         func_801484F0(&a->unk9C, m0);
         func_80149834(m0);
-        D_80263AB0.unk00 = a->unkBC;
-        D_80263AB0.unk04 = a->unkC0;
-        D_80263AB0.unk08 = a->unkC4;
+        D_80263AB0.unk00 = a->unkBC.x;
+        D_80263AB0.unk04 = a->unkBC.y;
+        D_80263AB0.unk08 = a->unkBC.z;
         D_80269EC0.unk00 = D_80269EC0.unk04 = D_80269EC0.unk08 = D_80106098;
         D_801EC868 = 0;
         val = 0.0f;
@@ -1064,11 +1035,11 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         if (dz < az) {
             dz = az;
         }
-        if (a->unkBC != 0.0f) {
-            dx = (s32)((f32)dx * a->unkBC);
+        if (a->unkBC.x != 0.0f) {
+            dx = (s32)((f32)dx * a->unkBC.x);
         }
-        if (a->unkC4 != 0.0f) {
-            dz = (s32)((f32)dz * a->unkC4);
+        if (a->unkBC.z != 0.0f) {
+            dz = (s32)((f32)dz * a->unkBC.z);
         }
         if (dz != 0) {
             ax = (s32)(sx * (f32)e0 / (f32)dz);

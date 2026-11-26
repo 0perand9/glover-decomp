@@ -11,15 +11,10 @@ typedef struct PathNode {
     /* 0x38 */ struct PathNode *unk38;
 } PathNode;
 
-typedef struct Holder {
+typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ PathNode *unk0C;
 } Holder;
-
-typedef struct Actor {
-    /* 0x00 */ u8 pad00[0xC8];
-    /* 0xC8 */ Holder *unkC8;
-} Actor;
 
 /* A 0x36-byte BMP file header, written out verbatim; func_80181B4C only ever
  * copies the template at D_80108AA0 into a local and writes it to the file. */

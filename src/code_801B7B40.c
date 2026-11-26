@@ -113,38 +113,19 @@ extern ListN D_802AAF60;
  * tags, "ActBeh%d" and "ActCol%d") at 0xD0 and 0xD8. Only what this object
  * touches: a radius, a centre, a velocity. src/code_8011AB30.c carries the
  * same two vectors as Scene.unk034/unk058 and World.unk034/unk058. */
-typedef struct Beh {
+typedef struct ActBeh {
     /* 0x00 */ f32 unk00;
 } Beh;
 
-typedef struct Col {
+typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x188];
     /* 0x188 */ u8 unk188;
 } Col;
 
-typedef struct Stats {
+typedef struct ActStats {
     /* 0x00 */ u8 pad00[4];
     /* 0x04 */ s16 unk04;
 } Stats;
-
-typedef struct Actor {
-    /* 0x00 */ u8 pad00[0x22];
-    /* 0x22 */ s8 unk22;
-    /* 0x23 */ u8 pad23[5];
-    /* 0x28 */ u32 unk28;
-    /* 0x2C */ struct Actor *unk2C;
-    /* 0x30 */ f32 unk30;
-    /* 0x34 */ Vec3f unk34;
-    /* 0x40 */ u8 pad40[0x18];
-    /* 0x58 */ Vec3f unk58;
-    /* 0x64 */ u8 pad64[0x20];
-    /* 0x84 */ f32 unk84;
-    /* 0x88 */ f32 unk88;
-    /* 0x8C */ u8 pad8C[0x44];
-    /* 0xD0 */ Beh *unkD0;
-    /* 0xD4 */ Stats *unkD4;
-    /* 0xD8 */ Col *unkD8;
-} Actor;
 
 extern Actor D_802902D8;
 extern Actor D_8029F978;
@@ -153,7 +134,7 @@ extern Actor D_8029F978;
  * has the same unk022, flags, unk030 and unk034 at the same offsets). */
 typedef struct Unk300 {
     /* 0x000 */ Actor actor;
-    /* 0x0DC */ u8 pad0DC[0x224];
+    /* 0x0E4 */ u8 pad0E4[0x21C];
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802996E8[];
@@ -1399,8 +1380,8 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
         }
         if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0) {
             D_802902D8.unk28 |= 0x1002000;
-            D_802902D8.unk84 = 1.5707964f;
-            D_802902D8.unk88 = func_801496C8(func_80147460(D_802902D8.unk58.x, D_802902D8.unk58.z));
+            D_802902D8.unk84.x = 1.5707964f;
+            D_802902D8.unk84.y = func_801496C8(func_80147460(D_802902D8.unk58.x, D_802902D8.unk58.z));
             D_802902D8.unkD8->unk188 = 0;
         }
     }

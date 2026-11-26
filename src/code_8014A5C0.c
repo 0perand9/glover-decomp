@@ -358,16 +358,6 @@ typedef struct Rgb {
  * here: unk3C, the three-float rotation at unk78 that func_8015C350 reads, and
  * the quaternion at unk9C it writes. */
 
-typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x3C];
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x38];
-    /* 0x78 */ f32   unk78[3];
-    /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Quat unk9C;
-    /* 0xAC */ u8    padAC[0x34];
-} Actor; /* 0xE0 */
-
 
 typedef struct Widget {
     /* 0x00 */ u8  pad00[8];
@@ -1782,9 +1772,9 @@ void func_8014D3AC(void) {
             if (D_801E758C < 0x97) {
                 t = D_801E758C;
             }
-            D_8028D8D8.unk3C = t;
+            D_8028D8D8.unk34.z = t;
         } else {
-            D_8028D8D8.unk3C = D_801E758C;
+            D_8028D8D8.unk34.z = D_801E758C;
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;

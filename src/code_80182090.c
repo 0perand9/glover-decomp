@@ -11,15 +11,10 @@ typedef struct PathNode {
     /* 0x38 */ struct PathNode *unk38;
 } PathNode;
 
-typedef struct Holder {
+typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ PathNode *unk0C;
 } Holder;
-
-typedef struct Actor {
-    /* 0x00 */ u8 pad00[0xC8];
-    /* 0xC8 */ Holder *unkC8;
-} Actor;
 
 typedef struct MeshInfo { s16 numPolys; } MeshInfo;
 

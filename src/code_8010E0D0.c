@@ -124,29 +124,10 @@ typedef struct GfxB {
     /* 0x32 */ u16   unk32;
 } GfxB;
 
-typedef struct GfxA {
+typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
-
-typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x26];
-    /* 0x26 */ s16   unk26;
-    /* 0x28 */ u8    pad28[0xC];
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x38];
-    /* 0x78 */ f32   unk78[3];
-    /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Quat unk9C;
-    /* 0xAC */ u8    padAC[0x10];
-    /* 0xBC */ f32   unkBC;
-    /* 0xC0 */ f32   unkC0;
-    /* 0xC4 */ f32   unkC4;
-    /* 0xC8 */ GfxA *unkC8;
-    /* 0xCC */ u8    padCC[0x18];
-} Actor; /* 0xE4 */
 
 typedef struct SaveSlot {
     /* 0x00 */ u8  unk00;
@@ -821,9 +802,9 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
 
     D_80269F40[D_801EC860] = func_8013FCDC(0xE4, 1, "FGObj");
     func_80142928(D_80269F40[D_801EC860], name, x, y, z, 0);
-    D_80269F40[D_801EC860]->unkBC = sx;
-    D_80269F40[D_801EC860]->unkC0 = sy;
-    D_80269F40[D_801EC860]->unkC4 = sz;
+    D_80269F40[D_801EC860]->unkBC.x = sx;
+    D_80269F40[D_801EC860]->unkBC.y = sy;
+    D_80269F40[D_801EC860]->unkBC.z = sz;
     D_80269F40[D_801EC860]->unk78[0] = rx;
     D_80269F40[D_801EC860]->unk78[1] = ry;
     D_80269F40[D_801EC860]->unk78[2] = rz;
@@ -843,8 +824,8 @@ void func_8010F0B8(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34;
-        D_801E654C[i] = D_80269F40[i]->unk38;
+        D_801E652C[i] = D_80269F40[i]->unk34.x;
+        D_801E654C[i] = D_80269F40[i]->unk34.y;
         D_801E656C[i] = D_80269F40[i]->unk78[1];
     }
     D_801F60A0[0] = 300.0f;
@@ -867,8 +848,8 @@ void func_8010F1AC(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34;
-        D_801E654C[i] = D_80269F40[i]->unk38;
+        D_801E652C[i] = D_80269F40[i]->unk34.x;
+        D_801E654C[i] = D_80269F40[i]->unk34.y;
         D_801E656C[i] = D_80269F40[i]->unk78[1];
         D_801F6430[i] = 3.0f;
     }
@@ -897,19 +878,19 @@ void func_8010F23C(s32 n) {
             : 0xFF;
         switch (D_801E650C[i]) {
         case 0:
-            D_80269F40[i]->unk38 = D_801E654C[i] + D_801F60A0[i];
+            D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 1:
-            D_80269F40[i]->unk38 = D_801E654C[i] - D_801F60A0[i];
+            D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 2:
-            D_80269F40[i]->unk34 = D_801E652C[i] - D_801F60A0[i] * 1.6;
+            D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.6;
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 3:
-            D_80269F40[i]->unk34 = D_801E652C[i] + D_801F60A0[i] * 1.6;
+            D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.6;
             D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         }
@@ -951,19 +932,19 @@ void func_8010F520(s32 n) {
                 : 0xFF;
             switch (D_801E650C[i]) {
             case 0:
-                D_80269F40[i]->unk38 = D_801E654C[i] + D_801F60A0[i];
+                D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 1:
-                D_80269F40[i]->unk38 = D_801E654C[i] - D_801F60A0[i];
+                D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 2:
-                D_80269F40[i]->unk34 = D_801E652C[i] - D_801F60A0[i] * 1.2;
+                D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.2;
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 3:
-                D_80269F40[i]->unk34 = D_801E652C[i] + D_801F60A0[i] * 1.2;
+                D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.2;
                 D_80269F40[i]->unk78[0] = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             }
@@ -979,8 +960,8 @@ void func_8010F520(s32 n) {
                 }
                 if (D_801F6128[i] >= 3) {
                     for (j = 0; j < n; j++) {
-                        D_80269F40[i]->unk34 = D_801E652C[i];
-                        D_80269F40[i]->unk38 = D_801E654C[i];
+                        D_80269F40[i]->unk34.x = D_801E652C[i];
+                        D_80269F40[i]->unk34.y = D_801E654C[i];
                         D_80269F40[i]->unk78[0] = D_801E656C[i];
                         D_801F60A0[i] = 0.0f;
                     }

@@ -299,31 +299,13 @@ typedef struct GfxB {
     /* 0x32 */ u16   unk32;
 } GfxB;
 
-typedef struct GfxA {
+typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */
-typedef struct Actor {
-    /* 0x00 */ u8    pad00[0x26];
-    /* 0x26 */ s16   unk26;
-    /* 0x28 */ u8    pad28[0xC];
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x38];
-    /* 0x78 */ f32   unk78[3];
-    /* 0x84 */ u8    pad84[0x18];
-    /* 0x9C */ Quat unk9C;
-    /* 0xAC */ u8    padAC[0x10];
-    /* 0xBC */ f32   unkBC;
-    /* 0xC0 */ f32   unkC0;
-    /* 0xC4 */ f32   unkC4;
-    /* 0xC8 */ GfxA *unkC8;
-    /* 0xCC */ u8    padCC[0x14];
-} Actor; /* 0xE0 */
 
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
@@ -1521,9 +1503,9 @@ void func_80120A90(void) {
     D_80297918[0].unk18 = 0;
 
     func_80142928(&D_8028D7E8, "fadeplane.ndo", 0.0f, 0.0f, 400.0f, 0);
-    D_8028D7E8.unkBC = 1.0f;
-    D_8028D7E8.unkC0 = 1.0f;
-    D_8028D7E8.unkC4 = 1.0f;
+    D_8028D7E8.unkBC.x = 1.0f;
+    D_8028D7E8.unkBC.y = 1.0f;
+    D_8028D7E8.unkBC.z = 1.0f;
     D_8028D7E8.unk78[0] = -1.57f;
     D_8028D7E8.unk78[1] = 0.0f;
     D_8028D7E8.unk78[2] = 1.57f;
@@ -1536,12 +1518,12 @@ void func_80120A90(void) {
     D_8028D8D8.unk78[0] = 1.57f;
     D_8028D8D8.unk78[1] = 0.0f;
     D_8028D8D8.unk78[2] = 0.0f;
-    D_8028D8D8.unkBC = 0.2f;
-    D_8028D8D8.unkC0 = 0.2f;
-    D_8028D8D8.unkC4 = 0.2f;
-    D_8028D8D8.unk34 = 0.0f;
-    D_8028D8D8.unk38 = 0.0f;
-    D_8028D8D8.unk3C = 13.0f;
+    D_8028D8D8.unkBC.x = 0.2f;
+    D_8028D8D8.unkBC.y = 0.2f;
+    D_8028D8D8.unkBC.z = 0.2f;
+    D_8028D8D8.unk34.x = 0.0f;
+    D_8028D8D8.unk34.y = 0.0f;
+    D_8028D8D8.unk34.z = 13.0f;
     D_8028D8D8.unkC8->unk0C->unk32 |= 2;
     D_8028D8D8.unk26 = 0x80;
     for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {

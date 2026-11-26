@@ -193,7 +193,13 @@ typedef struct Ctl {                       /* Scene.unk0D8, and *D_8029FA50 */
     /* 0x18A */ u8   unk18A;
 } Ctl;
 
-typedef struct Actor {                     /* *D_8029020C */
+/* What D_8029020C points to. It was called `Actor` here; that name now belongs
+ * to the 0xE4-byte record in include/structs.h, which this is not. The
+ * members this file reaches sit 8 bytes above an actor record's (Vec3f at
+ * 0x3C and 0x60 against 0x34 and 0x58, the Ctl pointer at 0xE0 against
+ * 0xD8), which suggests an 8-byte header followed by one; nothing here
+ * establishes that, so it stays a layout of its own. */
+typedef struct Unk8029020C {
     /* 0x000 */ s32  unk000;
     /* 0x004 */ u8   pad004[0x28];
     /* 0x02C */ s16  unk02C;
@@ -207,7 +213,7 @@ typedef struct Actor {                     /* *D_8029020C */
     /* 0x0F8 */ Vec3f unk0F8;
     /* 0x104 */ u8   pad104[0x60];
     /* 0x164 */ s32  unk164;
-} Actor;
+} Unk8029020C;
 
 /* Every D_8029 03xx symbol this function touches is a member of this one
  * object, not a free-standing global -- 0x80290300 is flags, 0x8029030C is
@@ -615,7 +621,7 @@ extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
 extern Vec3f     D_80290200;
-extern Actor    *D_8029020C;
+extern Unk8029020C *D_8029020C;
 extern Obj      D_802904D4;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
@@ -849,7 +855,7 @@ void func_8016A058(void) {
     s16 svb;
     s32 dd;
     INode *q;
-    Actor *ac;
+    Unk8029020C *ac;
     f32 tc;
     f32 tb;
     f32 ta;
