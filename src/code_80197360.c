@@ -137,7 +137,10 @@ struct ActCol {
     /* 0x07C */ Vec3f unk7C;
     /* 0x088 */ s32 pad088[0x3];
     /* 0x094 */ f32 unk94;
-    /* 0x098 */ s32 pad098[0x3C];
+    /* 0x098 */ s32 pad098;
+    /* 0x09C */ u16 unk9C;
+    /* 0x09E */ u16 unk9E;
+    /* 0x0A0 */ s32 pad0A0[0x3A];
     /* 0x188 */ u8  unk188;
     /* 0x189 */ u8  unk189;
 };
@@ -148,6 +151,8 @@ struct ActAnim {
     /* 0x04 */ s32 unk04;
     /* 0x08 */ s32 unk08;
     /* 0x0C */ f32 unk0C;
+    /* 0x10 */ u8  pad10[0x3C];
+    /* 0x4C */ f32 unk4C;
 };
 
 /* What func_801A9054 hands back (src/code_8011AB30.c's Part). */
@@ -167,6 +172,7 @@ typedef struct Unk300 {
 
 extern Unk300 D_802993E8[];
 extern Actor  D_802902D8;
+extern Vec3f  D_802978F4;
 extern s32    sprintf(void *buf, void *fmt, ...);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 /* Tests one program step against the enemy's current state and returns zero
@@ -716,7 +722,55 @@ void func_8019993C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80199A9C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019A018.s")
+/* A stomping enemy.  Bit 8 of its collision record's unk9E is set every frame
+ * and cleared again while an opcode-7 (operand 0) step has its animation
+ * between frames 10 and 30, when D_802978F4 is also forced to (30, 30, 30).
+ * Sounds: one of two at random every third frame of clip 15, one as the
+ * animation passes frame 46.  For one animation step starting at frame 24:
+ * a sound, a puff under the collision point and two thrown particles, as in
+ * func_80199500.
+ *
+ * The three stores are one chained assignment: they come out z, y, x from the
+ * register the 30.0f of the compare is already in.  D_802978F4 is declared as
+ * src/code_80180A80.c declares it; src/code_8011C7F0.c reaches the same three
+ * words as members 0xC..0x14 of the object at 0x802978E8, and nothing here
+ * tells the two apart (three symbolic stores either way). */
+void func_8019A018(Unk300 *o) {
+    NmeCfg *c = &o->ai;
+    Vec3f pos;
+    Vec3f vel;
+
+    o->actor.unkD8->unk9E |= 8;
+    if (o->actor.unkDC->unk02 == 0xF && D_802004E0 % 3 == 0) {
+        func_80178134(func_80147000(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
+    }
+    if (c->instr.unk00 == 7 && c->instr.unk04 == 0) {
+        if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
+            D_802978F4.x = D_802978F4.y = D_802978F4.z = 30.0f;
+            o->actor.unkD8->unk9E &= ~8;
+        }
+        if (func_801A2944(46.0f, &o->actor)) {
+            func_80178134(0x7B, &o->actor.unk34, 0x64, 0x80);
+        }
+        if (o->actor.unkDC->unk4C >= 24.0f && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 24.0f) {
+            func_80178134(0xB, &o->actor.unk34, 0x64, 0x80);
+            pos = o->actor.unkD8->unk7C;
+            pos.y -= o->actor.unkD8->unk94;
+            func_801B70F8(&pos, 4, 2.0f, 2.0f);
+            vel.x = 5.0f;
+            vel.y = func_80147000(5) + 10;
+            vel.z = 0.0f;
+            func_801490AC(&vel, &vel, func_80147000(6));
+            func_801B66D4(2, &pos, &vel, 0, 0);
+            vel.x = 5.0f;
+            vel.y = func_80147000(5) + 10;
+            vel.z = 0.0f;
+            func_801490AC(&vel, &vel, func_80147000(6));
+            func_801B66D4(2, &pos, &vel, 0, 0);
+        }
+    }
+}
+
 
 /* Opcode 0x17, a timed hop, driven by the step timer.  Frame 1: velocity cut
  * to 0.3.  Frame 9: vertical speed from the instruction (unk08).  From frame
