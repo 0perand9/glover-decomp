@@ -101,9 +101,9 @@ authority. Two rules govern what may land:
      above stands exactly as written: a byte-exact candidate that needs an
      uninitialised read, a lever or an invented aggregate is still reported
      as a near-miss and keeps its pragma. And do not copy a declaration out
-     of that function's block into another file without checking whether it
-     is on the oddity list -- `Gbl`, `Tmr`, `Flg` and the scalar externs
-     around them are not established objects.
+     of that function's block into another file without reading the comment
+     above it: each says what the ROM shows about the object and, where
+     something is inferred (the first word of `Unk164`), says that too.
 
 ## Where it stands
 
