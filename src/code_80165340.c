@@ -740,8 +740,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *     first-use order with no merging, "Blur" first; the C emits all of it.
  *   - Code shared between cases (0x8016CAA4, 0x8016D434, 0x801710C4,
  *     0x80170238, ...) is what jump2's cross-jumping leaves of statements
- *     written out in each case, not gotos (case 4's jump into case 30 is one
- *     of them).  The exception is listed below.
+ *     written out in each case, not gotos; there is no goto in the function.
  *   - One float variable serves the whole function.  The head's jitter, case
  *     1's distance, the distances in cases 14, 20 and 31 and the tail's
  *     jitter are all in $f22, a call-saved register most of them
@@ -789,17 +788,15 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *    4. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *    5. gotos: two in case 1, over the `unk14 = ev` store.  Resolved by: a
- *       structured spelling, measured.
- *    6. Pointer temporaries to a Vec3 member: `vl` (case 35), the block-local
+ *    5. Pointer temporaries to a Vec3 member: `vl` (case 35), the block-local
  *       `Vec3 *vp` / `vq` (cases 34, 44) and the VSUB42 macro wrapping one
  *       (case 42).  Each site has the ROM evidence that the access went
  *       through a pointer whose value cse knew, and direct members are
  *       measured not to match; what the original wrote to get a pointer there
  *       (an inline or a macro taking `Vec3 *`) the ROM does not say.
- *    7. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *    6. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *    8. This file's declarations and the other matched files' disagree in
+ *    7. This file's declarations and the other matched files' disagree in
  *       places.  Names and member types: D_8029F978 is a `World` in
  *       src/code_8011AB30.c and a `Scene` here; D_801E7530 has two layouts.
  *       Bases: that file bases its `Aud` at 0x8028FA00 where the ROM shows
@@ -845,7 +842,6 @@ void func_8016A058(void) {
     f32 axb;
     f32 az;
     s32 pick;
-    s32 ev;
     f32 v_33;
     f32 vc_33;
     f32 vb_33;
@@ -1167,66 +1163,44 @@ void func_8016A058(void) {
         }
         lim = sqrtf(sq);
         if (D_80290188[10] != 0) { lim = (f32)(lim * 1.5); }
-        /* 0x8016B184: the ROM tests (D_8028FBD8.unk55C & 1) FIRST and puts `D_8028FBEC = 2`
-         * in the beqz delay slot -- a real if/else, not defaults-then-override. */
+        /* One if / else-if chain, every arm storing D_8028FBD8.unk14 itself.
+         * The three arms that end with the store share one `sb $v0` at
+         * 0x8016B2EC (cross-jumping), each with its `li $v0` in a delay slot
+         * (0x8016B18C, 0x8016B2DC); the other two store first and jump past
+         * it (0x8016B234, 0x8016B2CC `j 0x8016B2F0`).  With the store first in
+         * the three as well the function changes length (measured).
+         * The `lim == 0.0f` arm comes ahead of the range tests: 0x8016B2DC is
+         * `li $v0,2` AHEAD of `sh $zero`, i.e. the last arm falls into the
+         * shared store with no jump. */
         if ((D_8028FBD8.unk55C & 1) != 0) {
-            ev = 2;
             lim = 1.0f;
+            D_8028FBD8.unk14 = 2;
+        } else if (lim == 0.0f) {
+            D_8028FBD8.unk14 = -1;
+        } else if (lim < 1.6 || (D_802902D8.flags & 0x8000) != 0) {
+            D_8028FBD8.unk14 = 0;
+            D_8028FBD8.unk26 = D_8028FBD8.unk26 + 1;
+            /* 0x8016B1F0..0x8016B230: the product is formed into $f6 and
+             * 0x8016B218 does cvt.d.s on THAT before comparing; bc1tl with
+             * mov.s in the annulled slot is a conditional expression. */
+            lim = ((f32)(lim * 4.0f) < 2.8)
+                    ? (f32)(lim * 4.0f) : 2.8f;
+        /* 0x8016B248: `c.lt.d; bc1f skip` then `lbu unk09; beq 3, skip`: the
+         * positive form, falling into this arm. */
+        } else if (lim < 3.5 && D_802902D8.unk0D4->unk09 != 3) {
+            D_8028FBD8.unk14 = 1;
+            /* 0x8016B2B8 increments the counter BEFORE the c.lt.d, so the
+             * increment precedes the test. */
+            D_8028FBD8.unk26 = D_8028FBD8.unk26 + 1;
+            /* The arms compute into a temporary and `mov.s $f22,$f4` rides the
+             * j's delay slot (0x8016B238/B2D0): the value tested and the value
+             * assigned are one variable, the function-wide float. */
+            lim = ((lim - 0.7) * 0.8 < 1.4) ? (f32)((lim - 0.7) * 0.8) : 1.4f;
         } else {
-            /* The -1 arm comes FIRST (`lim == 0.0f`), not as the trailing else of
-             * `lim != 0.0f`.  0x8016B2DC is `li $v0,2` AHEAD of `sh $zero`: the
-             * last arm falls into the store with no jump.  With the -1 arm laid
-             * out after it there is a `j store` whose delay slot takes the li
-             * (reorg.c fill_simple_delay_slots skips the two-word sh), and when
-             * that jump is deleted the li lands after the sh.  A default
-             * `ev = -1` ahead of the test is excluded too (measured): moved into
-             * the bc1t slot it leaves a USE at the block head, $v0 counts as
-             * live there, and 0x8016B18C's `li $v0,2` stays in the `j` slot
-             * instead of being stolen into the beqz slot. */
-            if (lim == 0.0f) {
-                ev = -1;
-            } else {
-                if (lim < 1.6 || (D_802902D8.flags & 0x8000) != 0) {
-                    D_8028FBD8.unk14 = 0;
-                    D_8028FBD8.unk26 = D_8028FBD8.unk26 + 1;
-                    /* 0x8016B1F0..0x8016B230: bc1tl with mov.s in the annulled
-                     * slot is the target thread, i.e. a conditional expression. */
-                    /* 0x8016B1F0 forms the product into $f6, then 0x8016B218
-                     * does cvt.d.s on THAT before comparing -- the test is on the
-                     * product, not on d. */
-                    lim = ((f32)(lim * 4.0f) < 2.8)
-                            ? (f32)(lim * 4.0f) : 2.8f;
-                    goto L8016B2F0;     /* ODDITY: goto, see the label */
-                /* 0x8016B248: `c.lt.d; bc1f skip` then `lbu unk09; beq 3, skip`
-                 * -- the ROM tests the POSITIVE form and falls into the "1" arm,
-                 * so the arms are this way round, not negated. */
-                } else if (lim < 3.5 && D_802902D8.unk0D4->unk09 != 3) {
-                    D_8028FBD8.unk14 = 1;
-                    /* 0x8016B294 loads the default BEFORE the counter load and
-                     * the 1.4 constants; 0x8016B2B8 increments the counter BEFORE
-                     * the c.lt.d. So the increment precedes the test in the C.
-                     * 0x8016B2C4 bc1tl+annulled cvt.s.d is the if-form, not a
-                     * ternary (tried; gcc emits an extra j). */
-                    D_8028FBD8.unk26 = D_8028FBD8.unk26 + 1;
-                    /* The arms compute into a temporary and `mov.s $f22,$f4` rides the
-                     * j's delay slot (0x8016B238/B2D0): the value tested and the value
-                     * assigned are one variable, the function-wide float. */
-                    lim = ((lim - 0.7) * 0.8 < 1.4) ? (f32)((lim - 0.7) * 0.8) : 1.4f;
-                    goto L8016B2F0;     /* ODDITY: goto, see the label */
-                } else {
-                    ev = 2;
-                    D_8028FBD8.unk26 = 0;
-                    lim = 1.0f;
-                }
-            }
+            D_8028FBD8.unk26 = 0;
+            lim = 1.0f;
+            D_8028FBD8.unk14 = 2;
         }
-        D_8028FBD8.unk14 = ev;
-      /* ODDITY: two gotos over the store.  The two arms above that write
-       * D_8028FBD8.unk14 themselves jump past `unk14 = ev` (0x8016B234 and
-       * 0x8016B2CC are `j 0x8016B2F0`); the other three fall into it.  A
-       * structured spelling (each arm storing, or ev set in every arm) has not
-       * been measured against this one. */
-      L8016B2F0: ;
         if (D_802902D8.unk0D4->unk04 == 0x1D) {
             pick = -1;
             /* the running minimum is the function-wide float too (ROM $f22) */
