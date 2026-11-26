@@ -39,28 +39,6 @@
 #include "common.h"
 
 
-/* Four registries, all the circular-doubly-linked-with-embedded-sentinel shape
- * this whole region is built out of. They differ in the node's size and in
- * where the count sits past the sentinel, and each difference is visible in the
- * codegen, so they cannot share a type. */
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 id;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ s16 unk0E;
-} NodeN;
-
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x10 */ u8 unk10[0x60];
-    /* 0x70 */ s32 count;
-} ListN;
-
-extern ListN D_802AAF60;
-
 typedef struct Vec3 { f32 x; f32 y; f32 z; } Vec3;
 typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
 
@@ -68,21 +46,64 @@ typedef struct Quat { f32 unk00; f32 unk04; f32 unk08; f32 unk0C; } Quat;
  * writes at +0x10 named. */
 typedef struct SfxSlot {
     /* 0x00 */ s32 handle;
-    /* 0x04 */ u8 pad04[4];
+    /* 0x04 */ s32 unk04;
     /* 0x08 */ s32 vol;
     /* 0x0C */ u8 pad0C[4];
     /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8 pad12[0xA];
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ u8 pad14[8];
 } SfxSlot; /* 0x1C */
 
-/* The platform a NodeO's two ends can ride on: the two members of
- * src/code_80182090.c's Plat that func_801B889C reads, at its offsets. */
+/* The platform a NodeN or a NodeO can ride on: the members of
+ * src/code_80182090.c's Plat that func_801B889C and func_801B922C read, at
+ * its offsets. unkD8 is inside that file's padC0. */
 typedef struct Plat {
     /* 0x000 */ u8 pad000[0xB4];
     /* 0x0B4 */ Vec3 unkB4;
-    /* 0x0C0 */ u8 padC0[0x5C];
+    /* 0x0C0 */ u8 padC0[0x18];
+    /* 0x0D8 */ Vec3 unkD8;
+    /* 0x0E4 */ u8 padE4[0x38];
     /* 0x11C */ Quat unk11C;
 } Plat;
+
+/* Four registries, all the circular-doubly-linked-with-embedded-sentinel shape
+ * this whole region is built out of. They differ in the node's size and in
+ * where the count sits past the sentinel, and each difference is visible in the
+ * codegen, so they cannot share a type. */
+
+/* A launcher: fires something of kind unk0C from unk38 along unk2C, on a
+ * duty cycle of up to six on/off spans. The 0x70-byte layout is
+ * src/code_8011C7F0.c's; the members are read off func_801B922C.
+ *
+ * unk0E and unk0F are two bytes -- func_801B922C tests and clears the first
+ * with lbu/sb and divides by the second -- where both this file and that one
+ * had carried a single unverified s16. */
+typedef struct NodeN {
+    /* 0x00 */ struct NodeN *prev;
+    /* 0x04 */ struct NodeN *next;
+    /* 0x08 */ s16 unk08;
+    /* 0x0A */ s16 id;
+    /* 0x0C */ u8 unk0C;
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ u8 unk0E;
+    /* 0x0F */ u8 unk0F;
+    /* 0x10 */ u16 unk10[6];
+    /* 0x1C */ u16 unk1C[6];
+    /* 0x28 */ s16 unk28;
+    /* 0x2A */ s16 unk2A;
+    /* 0x2C */ Vec3 unk2C;
+    /* 0x38 */ Vec3 unk38;
+    /* 0x44 */ Plat *unk44;
+    /* 0x48 */ SfxSlot sfx;
+    /* 0x64 */ Vec3 unk64;
+} NodeN; /* 0x70 */
+
+typedef struct ListN {
+    /* 0x00 */ NodeN sentinel;
+    /* 0x70 */ s32 count;
+} ListN;
+
+extern ListN D_802AAF60;
 
 /* The two actors at 0x802902D8 and 0x8029F978, which src/code_801425D0.c
  * declares as one type under this name, with Beh and Col (the allocator's own
@@ -396,9 +417,22 @@ typedef struct Weather {
 
 extern Weather D_802AAFD8;
 
-/* What func_801B66D4 hands back, as far as func_801BB5C4 writes it. */
+/* What func_801B66D4 hands back, as far as this object writes it. unk24,
+ * unk70 and the Mat at unkD0 are src/code_8011AB30.c's names for the same
+ * three. */
+typedef struct Mat {
+    /* 0x00 */ u8 unk00[0x18];
+    /* 0x18 */ f32 unk18;
+} Mat;
+
 typedef struct Pcl {
-    /* 0x000 */ u8 pad000[0x100];
+    /* 0x000 */ u8 pad000[0x24];
+    /* 0x024 */ s16 unk24;
+    /* 0x026 */ u8 pad026[0x4A];
+    /* 0x070 */ f32 unk70;
+    /* 0x074 */ u8 pad074[0x5C];
+    /* 0x0D0 */ Mat *unkD0;
+    /* 0x0D4 */ u8 pad0D4[0x2C];
     /* 0x100 */ s16 unk100;
     /* 0x102 */ s16 unk102;
     /* 0x104 */ u8 unk104;
@@ -409,6 +443,36 @@ typedef struct Pcl {
     /* 0x114 */ u16 unk114;
     /* 0x116 */ u16 unk116;
 } Pcl;
+
+/* A projectile, src/code_801A8E30.c's Obj (0x184 bytes; src/code_8011C7F0.c
+ * calls it NodeM): position, velocity, the two 0x38-byte sub-records at 0xEC
+ * and two bytes. Of the four sub-record members func_801B922C doubles, the
+ * first pair is read with lh and the second with lhu. */
+typedef struct Sub2 {
+    /* 0x00 */ u8 unk00[0x18];
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+    /* 0x1C */ u8 unk1C[0x10];
+    /* 0x2C */ u16 unk2C;
+    /* 0x2E */ u16 unk2E;
+    /* 0x30 */ u8 unk30[8];
+} Sub2; /* 0x38 */
+
+typedef struct NodeM {
+    /* 0x000 */ struct NodeM *prev;
+    /* 0x004 */ struct NodeM *next;
+    /* 0x008 */ u8 pad008[0x34];
+    /* 0x03C */ Vec3 unk3C;
+    /* 0x048 */ u8 pad048[0x18];
+    /* 0x060 */ Vec3 unk60;
+    /* 0x06C */ u8 pad06C[0x80];
+    /* 0x0EC */ Sub2 sub[2];
+    /* 0x15C */ u8 pad15C[6];
+    /* 0x162 */ u8 unk162;
+    /* 0x163 */ u8 unk163;
+} NodeM;
+
+extern Vec3 D_801ED3C4;
 
 extern u8 D_801F20F4[][3];
 
@@ -436,6 +500,13 @@ void func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 f32 sqrtf(f32);
+void func_801499A0(Vec3 *dst, Vec3 *src, Quat *q);
+void func_801785E0(SfxSlot *slot, s32 arg1, s32 arg2, Vec3 *pos, s32 arg4);
+void func_80178704(SfxSlot *slot);
+void func_80178760(SfxSlot *slot);
+void func_801A8E54(NodeM *b);
+void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
+NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
 void func_80148D0C(Vec3 *a, Vec3 *b, f32 s);
 f32 func_801496C8(f32 a);
@@ -707,7 +778,114 @@ void func_801B91D0(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/func_801B922C.s")
+/* One launcher's frame: run the duty cycle, and while it is on (and the game
+ * clock is running) fire. Kind 8 only sheds particles; the rest take a
+ * projectile from func_801AA5BC, aim it -- through the platform's rotation if
+ * the launcher rides one -- jitter it, and finish it by type. A launcher that
+ * is off lets its sound decay.
+ *
+ * The ROM divides for the next span's index before it reads the current
+ * span's length, which looks like a temporary and is not one: the three
+ * statements in the obvious order, index advanced last, are what sched1 turns
+ * into that (the same 368 words with or without a temporary, so there is
+ * none). A zero-length "on" span restarts the cycle by calling this function
+ * again, and returns without the tail call the other paths share. */
+void func_801B922C(NodeN *n) {
+    Vec3 dir;
+    Vec3 pos;
+    NodeM *b;
+    Pcl *p;
+    s32 i;
+
+    if (n->unk28 > 0) {
+        n->unk28--;
+        if (n->unk28 == 0) {
+            if (n->unk0E != 0) {
+                n->unk0E = 0;
+                n->unk28 = n->unk10[n->unk2A];
+            } else {
+                if (n->sfx.handle == 0 && n->sfx.unk12 != 0) {
+                    func_801785E0(&n->sfx, n->sfx.unk12, 0x46, &n->unk64, n->sfx.unk10);
+                }
+                n->unk0E = 1;
+                n->unk28 = n->unk1C[n->unk2A];
+                n->unk2A = (n->unk2A + 1) % n->unk0F;
+                if (n->unk28 == 0) {
+                    n->unk0E = 0;
+                    n->unk28 = 1;
+                    func_801B922C(n);
+                    return;
+                }
+            }
+        }
+    }
+    if (n->unk0E != 0 && D_802004E0 != 0) {
+        if (n->unk08 == 8) {
+            if (func_80147000(10) < 5) {
+                dir = n->unk2C;
+                dir.y += 1.0f;
+                pos = n->unk38;
+                pos.x += func_80147000(10) - 5;
+                pos.y += func_80147000(10) - 5;
+                pos.z += func_80147000(10) - 5;
+                func_801B66D4(0x14, &pos, &dir, 0, 0);
+            }
+        } else {
+            b = func_801AA5BC(n->unk0C);
+            if (n->unk44 != NULL) {
+                func_801499A0(&b->unk60, &n->unk2C, &n->unk44->unk11C);
+                func_801499A0(&b->unk3C, &n->unk38, &n->unk44->unk11C);
+                b->unk60.x += n->unk44->unkD8.x;
+                b->unk60.y += n->unk44->unkD8.y;
+                b->unk60.z += n->unk44->unkD8.z;
+                b->unk3C.x += n->unk44->unkB4.x;
+                b->unk3C.y += n->unk44->unkB4.y;
+                b->unk3C.z += n->unk44->unkB4.z;
+            } else {
+                b->unk3C = n->unk38;
+                b->unk60 = n->unk2C;
+            }
+            if (n->unk0C != 0x12) {
+                b->unk60.x += (func_80147000(11) - 5) / 20.0f;
+                b->unk60.y += (func_80147000(11) - 5) / 20.0f;
+                b->unk60.z += (func_80147000(11) - 5) / 20.0f;
+            }
+            func_801A96A8(b, 0, 0);
+            if (n->unk0C == 4 && D_801E7530[0].unk01 == 0xF) {
+                for (i = 0; i < 2; i++) {
+                    b->sub[i].unk18 *= 2;
+                    b->sub[i].unk1A *= 2;
+                    b->sub[i].unk2C *= 2;
+                    b->sub[i].unk2E *= 2;
+                }
+            } else if (n->unk0C == 0x18) {
+                func_80178134(0x1B, &b->unk3C, 0x64, 0x64);
+                func_801B66D4(0xF, &b->unk3C, &D_801ED3C4, 0, 0);
+                for (i = 0; i < 5; i++) {
+                    dir.x = b->unk60.x / 2.0f + func_80147000(7) - 3.0f;
+                    dir.y = b->unk60.y / 2.0f + func_80147000(7) - 3.0f;
+                    dir.z = b->unk60.z / 2.0f + func_80147000(7) - 3.0f;
+                    p = func_801B66D4(0x10, &b->unk3C, &dir, 0, 0);
+                    if (p != NULL) {
+                        p->unk24 = 5;
+                        p->unkD0->unk18 = 0.6f;
+                        p->unk70 = 0.6f;
+                    }
+                }
+            }
+            func_801A8E54(b);
+            n->unk64 = b->unk3C;
+            b->unk163 = 0xF;
+            b->unk162 = 0xF;
+        }
+    } else if (n->sfx.handle != 0 && D_801E7530[0].unk01 != 0xF) {
+        n->sfx.unk04 -= 5;
+        if (n->sfx.unk04 <= 0) {
+            func_80178704(&n->sfx);
+        }
+    }
+    func_80178760(&n->sfx);
+}
 
 /* The three searches below all take an s32 key even though the field is s16,
  * for the reason given on func_801B5458 in src/code_801B4010.c: an s16
