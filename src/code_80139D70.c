@@ -104,7 +104,6 @@ extern u8  D_801EC7D3;
 extern s32 D_801EC818;
 extern s32 D_80201004;
 extern s32 D_801E7470;
-extern s32 D_801E58A8;
 extern s32  func_80133E60(void);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/

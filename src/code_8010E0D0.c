@@ -363,7 +363,6 @@ extern s32    D_801E58B0;
 extern s32    D_801E58B4;
 extern Sub    D_801E7530[];
 extern u8     D_801EC7A7;
-extern s32    D_801E58A8;
 extern s32    D_801E747C;
 extern s32    D_801E6608;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
