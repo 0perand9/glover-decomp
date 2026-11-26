@@ -441,6 +441,13 @@ typedef struct Aud {
 } Aud;
 extern Aud D_8028FA00;
 
+/* The two "Blur" objects (0x578 bytes from func_8013FCDC) open with the list
+ * links of src/code_801B7B40.c's NodeQ, whose func_801BB064 unlinks them. */
+typedef struct NodeQ {
+    /* 0x00 */ struct NodeQ *prev;
+    /* 0x04 */ struct NodeQ *next;
+} NodeQ;
+
 /* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
 typedef struct SaveSlot {
     /* 0x00 */ u8  unk00;
@@ -467,8 +474,8 @@ extern s32      D_801EC740;
 extern Vec3     D_801ED3C4;
 extern Quat     D_801ED3E0;
 extern f32      D_801ED680;
-extern void     *D_801EEBD0;
-extern void     *D_801EEBD4;
+extern NodeQ    *D_801EEBD0;
+extern NodeQ    *D_801EEBD4;
 extern s16      D_801EEBF2;
 extern s32      D_801EEBF4;
 extern f32      D_801EEC00;
@@ -621,7 +628,7 @@ void func_801B7344(Vec3 *a, s32 b, f32 c);
 void func_801BA644(void *a, Vec3 *b, Vec3 *c, s32 d, s32 e, s32 f, s32 g);
 void func_801BA700(void *a, Vec3 *b, Vec3 *c);
 void func_801BAF8C(void *a);
-void func_801BB064(void *a);
+void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
 
 /* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
@@ -707,12 +714,12 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       Resolved by: finding, from address arithmetic elsewhere in the ROM,
  *       what object or objects hold 0x80290094..0x802901D0.
  *    2. Nineteen externs (D_8029007C .. D_802901C4) at addresses inside the
- *       extent Gbl declares.  Resolved with 1: each is a member of whatever
+ *       extent Gbl declares.  Resolved with `Gbl`: each is a member of whatever
  *       is really there, or a scalar, by the ROM's codegen at its sites.
  *    3. `Tmr D_8028FBD8`: members shown, base and extent provisional; and
  *       D_8028FBE4, D_8028FBE8, D_8028FBF0, D_8028FBF6 inside it (D_8028FBFE
  *       just past it) are their own externs.  Resolved by: measuring each as
- *       a member, and establishing the extent as for 1.
+ *       a member, and establishing the extent as for `Gbl`.
  *    4. `Flg D_8029F5C4`: the second word is shown to be a member; that the
  *       object is exactly these two words is assumed.
  *    5. `fp = &D_8029F468` in the tail is a lever for a member access, and
@@ -734,9 +741,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
  *       pointer was involved; none says what the original wrote to get one.
- *   11. Raw-offset casts: `*(s32 *)D_801EEBD4` (case 40) and
- *       `*(s16 *)((u8 *)D_8029F46C + 0x20)` (case 42).  Resolved by: types for
- *       what the two `void *` point at, measured.
+ *   11. Raw-offset cast: `*(s16 *)((u8 *)D_8029F46C + 0x20)` (case 42).
+ *       Resolved with the `fp` entry: a type for what that pointer points at.
  *   12. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
  *   13. This file's types agree with the other matched files in offsets but
@@ -2450,8 +2456,7 @@ void func_8016A058(void) {
                 if (D_80290000.unkC8->unk0DC->unk4C <
                     D_80290000.unkC8->unk0DC->unk48[D_80290000.unkC8->unk0DC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
-                        /* ODDITY: first word of the `void *` object read through a cast */
-                        if (*(s32 *)D_801EEBD4 != 0) {
+                        if (D_801EEBD4->prev != NULL) {
                             func_801BB064(D_801EEBD4);
                         }
                     } else {
