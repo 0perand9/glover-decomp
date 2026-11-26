@@ -723,7 +723,6 @@ extern void  func_801785E0(void *arg0, s32 arg1, s32 arg2, void *arg3, s32 arg4)
 extern void  func_801B9164(Vent *vent);
 extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
-extern void  func_80191640(s16 arg0, f32 x, f32 y, f32 z, s16 arg4, f32 arg5);
 extern void  func_80197794(Unk300 *arg0, s32 arg1, s32 arg2);
 extern void  func_801975A8(u8 **pp);
 extern void  func_8019764C(u8 **pp);
