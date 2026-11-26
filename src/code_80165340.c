@@ -740,7 +740,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *     first-use order with no merging, "Blur" first; the C emits all of it.
  *   - Code shared between cases (0x8016CAA4, 0x8016D434, 0x801710C4,
  *     0x80170238, ...) is what jump2's cross-jumping leaves of statements
- *     written out in each case, not gotos.  The exceptions are listed below.
+ *     written out in each case, not gotos (case 4's jump into case 30 is one
+ *     of them).  The exception is listed below.
  *   - One float variable serves the whole function.  The head's jitter, case
  *     1's distance, the distances in cases 14, 20 and 31 and the tail's
  *     jitter are all in $f22, a call-saved register most of them
@@ -788,8 +789,8 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *    4. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *    5. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
- *       into case 30.  Resolved by: a structured spelling, measured.
+ *    5. gotos: two in case 1, over the `unk14 = ev` store.  Resolved by: a
+ *       structured spelling, measured.
  *    6. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
  *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
@@ -1430,11 +1431,10 @@ void func_8016A058(void) {
         if (D_8029F468.unk1F == 1) {
             func_80178134(0x104, &D_802902D8.unk034, 100, 0x80);
         }
-        if (D_80290188[18] == 0) { break; }
-        /* ODDITY: goto into case 30's body.  0x8016BE88 is `j 0x8016D894`, the
-         * `D_8029F468.unk1A = 1` store case 30 makes under the same test.  Writing the
-         * store here and leaving the merge to cross-jumping is not measured. */
-        goto L8016D894;
+        /* 0x8016BE80..88: `beqz -> tail; li $v0,1; j 0x8016D894`, the store
+         * case 30 makes under the same test: cross-jumping merges the two. */
+        if (D_80290188[18] != 0) { D_8029F468.unk1A = 1; }
+        break;
     case 7:    /* 0x8016BE90 */
         D_802902D8.unk070 = 0.85f;
         sp28 = D_802902D8.unk034;
@@ -1829,8 +1829,6 @@ void func_8016A058(void) {
             D_801FAA90[D_80202218].unk0E8 = 1000;
             D_8028FBD8.unk504 = 10;
             if (D_80290188[18] != 0) {
-          /* ODDITY: target of the goto in case 4 */
-          L8016D894: ;
                 D_8029F468.unk1A = 1;
             }
             break;
