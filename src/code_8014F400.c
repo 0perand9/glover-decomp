@@ -367,7 +367,6 @@ extern void func_80139D94(void *arg0);
 
 extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];
-extern void func_80120A90(void);
 extern u8 D_801068BC[];
 extern u8 D_801068C4[];
 extern u8 D_801068CC[];
