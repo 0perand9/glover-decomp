@@ -225,7 +225,8 @@ typedef struct Skel {
 } Skel;
 
 typedef struct Scene {
-    /* 0x000 */ u8    unk000[0x22];
+    /* 0x000 */ u8    unk000[0x20];
+    /* 0x020 */ s16   unk020;
     /* 0x022 */ s8    unk022;
     /* 0x023 */ u8    unk023;
     /* 0x024 */ s16   unk024;
@@ -453,16 +454,63 @@ extern Unk5AC D_8028FBD8;
  * 0x8016D88C. */
 extern s32 D_80290188[25];
 
-/* D_8029F5C4/C8 are adjacent, and the ROM's load of C8 at 0x8016AAA0 does NOT
- * hoist above the `unk0D8->unk074 = ...` store at 0x8016AA98 -- which a fixed
- * scalar at a SYMBOL_REF is free to do, being exempt from a varying struct
- * store.  A MEM_IN_STRUCT_P load loses that exemption.
- * ODDITY: that shows C8 is a member; the two-member extent is an assumption. */
-typedef struct Flg {
-    /* 0x00 */ f32 unk00;      /* D_8029F5C4 */
-    /* 0x04 */ s8  unk04;      /* D_8029F5C8 */
-} Flg;
-extern Flg D_8029F5C4;
+/* The object at 0x8029F468.  Three results put it together:
+ *
+ *   - 0x8029F46C..0x8029F487 is one object by src/code_801AE510.c's result
+ *     (its `Party`): func_801B1344's stores to +0x1A, +0x00, a 12-byte copy
+ *     at +0x04 and +0x12 keep their order only as members of one object.
+ *   - 0x8029F487 on is the same symbol by address arithmetic.  func_8018C700
+ *     forms 0x8029F488 as "addiu $s3,$s2,0x1" and 0x8029F550 as
+ *     "addiu $a0,$s2,0xC9" off &D_8029F487 (0x8018CF70, 0x8018CF90);
+ *     func_801AEC14 forms 0x8029F5A8 as "addiu $a0,$s1,0x121" off
+ *     &D_8029F487 (0x801AEDD8); func_801AEE04 reads 0x8029F5A8 as
+ *     "lw -0x22($s2)" off &D_8029F5CA (0x801AF1D4) and 0x8029F487 as
+ *     "lb -0x13D($a3)" off &D_8029F5C4 (0x801AF9AC).  So the two words at
+ *     0x8029F5C4 / 0x8029F5C8 are in it too, and the last address the ROM
+ *     relates is 0x8029F5CA.
+ *   - 0x8029F468 is a member of an aggregate: this function's tail has
+ *     `la $t0` + lw/sw 0($t0) for it (0x80171568, 0x801715F4), func_80174058
+ *     and func_801AEE04 read and write it through a register the same way
+ *     (0x80174368, 0x801B0AC8, 0x801B0D7C), and spelled as a scalar here 36
+ *     instructions differ (measured).
+ *
+ * ODDITY: what is NOT shown is that 0x8029F468 is this object's first member
+ * rather than a one-word aggregate of its own.  No instruction relates it to
+ * 0x8029F46C; the function matches with it at offset 0, at a non-zero offset
+ * of a lower symbol, and in a struct by itself (all measured).  It is placed
+ * here because it is a member of something, it is the word directly below an
+ * object that must start on a 4-byte boundary at or below 0x8029F484, and
+ * the alternative is an aggregate of one s32.  The end is likewise the last
+ * related address rounded up, 0x8029F5CC, not a size the ROM states.
+ *
+ * +0x20..+0x103 has an actor record's member offsets taken off it in
+ * func_801AEE04 (+0x34, +0x78, +0x7C, +0x9C from 0x8029F504) and its +0xC8
+ * from 0x8029F487; nothing here touches it and it is left as bytes.
+ * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
+ * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
+typedef struct Unk164 {
+    /* 0x000 */ s32   unk00;
+    /* 0x004 */ Rec  *unk04;      /* `Unk300 *` in src/code_80191120.c; case 42
+                                   * reads the s16 at +0x20 of what it points at */
+    /* 0x008 */ Vec3  unk08;
+    /* 0x014 */ u8    unk14[2];
+    /* 0x016 */ s16   unk16;
+    /* 0x018 */ s16   unk18;
+    /* 0x01A */ s16   unk1A;
+    /* 0x01C */ s8    unk1C;
+    /* 0x01D */ u8    unk1D;
+    /* 0x01E */ s8    unk1E;
+    /* 0x01F */ s8    unk1F;
+    /* 0x020 */ u8    unk020[0xE4];
+    /* 0x104 */ s32   unk104;
+    /* 0x108 */ u8    unk108[0x54];
+    /* 0x15C */ f32   unk15C;
+    /* 0x160 */ s8    unk160;     /* its load at 0x8016AAA0 does not move above the
+                                   * `unk0D8->... = ` store at 0x8016AA98, as a
+                                   * scalar global's would */
+    /* 0x161 */ u8    unk161[3];
+} Unk164;
+extern Unk164 D_8029F468;
 
 extern Scene D_802902D8;
 extern Scene D_8029F978;
@@ -553,20 +601,6 @@ extern u32      D_80297BEC;
 extern ONode    D_802993A0;
 extern Rec      D_802996E8[];
 extern Vec3     D_8029F398[];
-/* ODDITY: 0x8029F468..0x8029F487 is probably one object (the tail reaches
- * D_8029F468 as a member, through `fp`); its nine names are separate externs
- * here.  linker_scripts/hardcoded_syms.txt already carries a second name for
- * 0x8029F46C on behalf of src/code_80191120.c. */
-extern s32      D_8029F468;
-extern void     *D_8029F46C;
-extern s16      D_8029F47E;
-extern s16      D_8029F480;
-extern s16      D_8029F482;
-extern s8       D_8029F484;
-extern u8       D_8029F485;
-extern s8       D_8029F486;
-extern s8       D_8029F487;
-extern s32      D_8029F56C;
 
 void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
 void func_80133B90(Scene *a, f32 b);
@@ -715,32 +749,31 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  * none of it is a precedent for another function.  Each is tagged `ODDITY:`
  * at its site; an entry comes off this list when it is resolved.
  *
- *    1. `Flg D_8029F5C4`: the second word is shown to be a member; that the
- *       object is exactly these two words is assumed.
- *    2. `fp = &D_8029F468` in the tail is a lever for a member access, and
- *       the nine names at 0x8029F468..0x8029F487 are separate externs.
- *       Resolved by: identifying that object; plain `.unk00` then matches.
- *    3. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
+ *    1. `Unk164 D_8029F468`: from +4 on it is one object by two results (see
+ *       its comment).  That the word at +0 is its first member, and not a
+ *       one-word aggregate of its own, is inferred from adjacency and
+ *       alignment, and its end (+0x164) is the last related address rounded
+ *       up.  This function matches either way.  Resolved by: an instruction
+ *       relating 0x8029F468 to a neighbour; addrscan.py finds none in .text.
+ *    2. `Vec3 z1; f32 z2[2];`: 20 bytes of padding that make the frame
  *       0x120.  Resolved by: deriving what the frame's untouched 0x68..0xCF
  *       are and declaring only that.
- *    4. Case 44 reads `pick` on a path where it was never assigned.  The ROM
+ *    3. Case 44 reads `pick` on a path where it was never assigned.  The ROM
  *       does (0x8016F174 -> 0x8016F228 tests $s6, unwritten on that path).
  *       Accepted for now by the ruling above; nothing else is known to
  *       reproduce it.
- *    5. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
+ *    4. Case 20's single-use flag `chg`.  The ROM needs the comparison as a
  *       value (0x8016CD74 `xori`); three spellings are byte-identical and
  *       the ROM cannot choose.  Accepted for now by the ruling above.
- *    6. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
+ *    5. gotos: two in case 1 (over the `unk14 = ev` store) and one from case 4
  *       into case 30.  Resolved by: a structured spelling, measured.
- *    7. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
+ *    6. Pointer locals: `sfx` (head), `vl` (case 35), `hs` (case 42), `ve`
  *       (case 44), the `Vec3 *vp` / `vq` temporaries (cases 34, 44) and the
  *       VSUB42 macro wrapping one (case 42).  Each has the ROM evidence that a
  *       pointer was involved; none says what the original wrote to get one.
- *    8. Raw-offset cast: `*(s16 *)((u8 *)D_8029F46C + 0x20)` (case 42).
- *       Resolved with the `fp` entry: a type for what that pointer points at.
- *    9. Names: the function-wide float is called `lim`, and v_02, k_31,
+ *    7. Names: the function-wide float is called `lim`, and v_02, k_31,
  *       kd_31, v_33, vb_33, vc_33, v_40 still carry a case number.
- *   10. This file's types agree with the other matched files in offsets but
+ *    8. This file's types agree with the other matched files in offsets but
  *       not always in names or member types (D_8029F978 is a `World` in
  *       src/code_8011AB30.c, a `Scene` here; D_801E7530 has two layouts).
  *
@@ -813,7 +846,6 @@ void func_8016A058(void) {
     f32 ta;
     f32 u;
     s32 j;
-    s32 *fp;
     /* ODDITY: frame padding.  The ROM's frame is 0x120 with locals at
      * 0x28..0xCF and nothing above 0x68 ever touched; these 20 bytes make the
      * size come out and are not recovered variables. */
@@ -981,10 +1013,10 @@ void func_8016A058(void) {
             func_80167604(0x2B);
             break;
         }
-        if ((D_80297BEC & 0x80) == 0 && D_801EC740 == 1 && D_8029F56C == 0 &&
-            D_8029F5C4.unk00 <= 0.9 &&
-            D_801FAA90[D_80202218].unk01F != 0 && D_8029F5C4.unk04 == 0) {
-            D_8029F5C4.unk04 = 0x1E;
+        if ((D_80297BEC & 0x80) == 0 && D_801EC740 == 1 && D_8029F468.unk104 == 0 &&
+            D_8029F468.unk15C <= 0.9 &&
+            D_801FAA90[D_80202218].unk01F != 0 && D_8029F468.unk160 == 0) {
+            D_8029F468.unk160 = 0x1E;
             func_80177910();
             func_80167604(0x2B);
             break;
@@ -994,7 +1026,7 @@ void func_8016A058(void) {
         }
         D_8029F978.unk0D0->unk0C = func_801B150C();
         D_802902D8.unk0D8->unk058[0].unk1C = D_8029F978.unk0D8->unk058[0].unk1C + 0.05;
-        if (D_8029F5C4.unk04 != 0 || D_8028FBD8.unk12 < 11 || D_80290188[19] != 0) { break; }
+        if (D_8029F468.unk160 != 0 || D_8028FBD8.unk12 < 11 || D_80290188[19] != 0) { break; }
         if (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 != 0) { break; }
         td = D_8029F978.unk0D8->unk058[0].unk18 - 9.0;
         h = td;
@@ -1282,8 +1314,8 @@ void func_8016A058(void) {
             func_801B13CC();
             D_8028FBD8.unk00 = 7;
             func_801B2B58(&D_8029F978, D_8029F978.unk058.x, D_8029F978.unk058.z);
-            D_8029F485 = 1;
-            if (D_80290188[18] != 0) { D_8029F482 = 1; }
+            D_8029F468.unk1D = 1;
+            if (D_80290188[18] != 0) { D_8029F468.unk1A = 1; }
         } else {
             if (D_802902D8.unk0DC->unk04 == 0x48) { func_8017797C(); }
         }
@@ -1353,12 +1385,12 @@ void func_8016A058(void) {
             D_802902D8.unk058.y * (D_802902D8.unk0D0->unk00 / 1.0e1f);
         func_801B13CC();
         func_80178134(0xA7, &D_802902D8.unk034, 100, 0x80);
-        if (D_8029F487 == 1) {
+        if (D_8029F468.unk1F == 1) {
             func_80178134(0x104, &D_802902D8.unk034, 100, 0x80);
         }
         if (D_80290188[18] == 0) { break; }
         /* ODDITY: goto into case 30's body.  0x8016BE88 is `j 0x8016D894`, the
-         * `D_8029F482 = 1` store case 30 makes under the same test.  Writing the
+         * `D_8029F468.unk1A = 1` store case 30 makes under the same test.  Writing the
          * store here and leaving the merge to cross-jumping is not measured. */
         goto L8016D894;
     case 7:    /* 0x8016BE90 */
@@ -1757,7 +1789,7 @@ void func_8016A058(void) {
             if (D_80290188[18] != 0) {
           /* ODDITY: target of the goto in case 4 */
           L8016D894: ;
-                D_8029F482 = 1;
+                D_8029F468.unk1A = 1;
             }
             break;
         }
@@ -1765,7 +1797,7 @@ void func_8016A058(void) {
         if (func_8016536C(1) != 0) { func_80167604(1); }
         break;
     case 31:    /* 0x8016D8C4 */
-        if (D_80290188[19] != 0 || (D_80290188[18] != 0 && D_8029F482 > 0x31)) {
+        if (D_80290188[19] != 0 || (D_80290188[18] != 0 && D_8029F468.unk1A > 0x31)) {
             func_80149428(&sp28, &D_8029F978.unk034, &D_802902D8.unk034);
             if (1.0e1f < sqrtf(sp28.x * sp28.x + sp28.z * sp28.z)) {
                 D_802902D8.unk084.y = func_801496C8(func_80147460(sp28.x, sp28.z));
@@ -1945,13 +1977,13 @@ void func_8016A058(void) {
         } else {
             D_802902D8.unk084.x = 3.1415927f;
         }
-        if (D_8029F47E == 0 && D_8029F978.unk02C == NULL &&
+        if (D_8029F468.unk16 == 0 && D_8029F978.unk02C == NULL &&
             (D_8029F978.flags & 0x40000000) != 0) {
             D_8029F978.unk02C = &D_802902D8;
             D_8028FBD8.unk23 = 0;
             D_8028FBD8.unk504 = D_801EF45C - 1;
         }
-        if (D_8029F978.unk02C == &D_802902D8 && D_8029F47E == 0) {
+        if (D_8029F978.unk02C == &D_802902D8 && D_8029F468.unk16 == 0) {
             func_801B2A1C();
             hi = D_801ED680 * 5.0f *
                  (D_802902D8.unk0D0->unk00 /
@@ -2005,7 +2037,7 @@ void func_8016A058(void) {
             }
             if (D_801FAA90[D_80202218].unk01C != 0 &&
                 D_8029F978.unk0D8->unk18A == 0) {
-                D_8029F47E = 6;
+                D_8029F468.unk16 = 6;
                 D_8028FA00.unk0C8 = &D_802902D8.unk034;
                 D_8028FA00.unk0D0 = &D_802902D8.unk058;
                 D_8029F978.flags = D_8029F978.flags | 1;
@@ -2547,7 +2579,7 @@ void func_8016A058(void) {
                     pp->unk18 = sva;
                 }
             }
-            if (D_8028FBD8.unk564 == 0 && D_8029F468 != 0) {
+            if (D_8028FBD8.unk564 == 0 && D_8029F468.unk00 != 0) {
                 /* One chained assignment of the macro MAX: the ROM makes the call
                  * twice (0x801704A4, 0x801704F4), once for the test and once
                  * for the value, and stores unk18 through one register and
@@ -2574,7 +2606,7 @@ void func_8016A058(void) {
              * first conjunction holds, or (at .L8017060C) D_8028FBD8.unk564 == 1 with
              * Pad190.unk01F == 0. The second arm was missing entirely. */
             if ((D_8028FBD8.unk564 == 0 && D_801FAA90[D_80202218].unk01B == 0 &&
-                 D_8029F486 != 2) ||
+                 D_8029F468.unk1E != 2) ||
                 (D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01F == 0)) {
                 if (D_802902D8.unk0DC->unk02 == 0x31) {
                     D_802902D8.unk0DC->unk08 = 0;
@@ -2619,14 +2651,12 @@ void func_8016A058(void) {
                 sp28.x = D_8029F978.unk034.x - D_802902D8.unk034.x;
                 sp28.y = D_8029F978.unk034.y - D_802902D8.unk034.y;
                 sp28.z = D_8029F978.unk034.z - D_802902D8.unk034.z;
-                /* ODDITY: D_8029F46C is a `void *` read at +0x20 through a cast, and
-                 * one of the nine separately declared names at 0x8029F468.. */
                 if ((D_80297BEC & 0x80) == 0 &&
                     D_801FAA90[D_80202218].unk03B != 0 &&
-                    D_8029F5C4.unk00 <= 0.9 &&
-                    (D_8029F46C == NULL ||
-                     *(s16 *)((u8 *)D_8029F46C + 0x20) == 0x1C ||
-                     *(s16 *)((u8 *)D_8029F46C + 0x20) == 0x1E)) {
+                    D_8029F468.unk15C <= 0.9 &&
+                    (D_8029F468.unk04 == NULL ||
+                     D_8029F468.unk04->unk000.unk020 == 0x1C ||
+                     D_8029F468.unk04->unk000.unk020 == 0x1E)) {
                     /* ODDITY: pointer local.  0x801709B0..D0: lh / sw E4 / lh again /
                      * sh 12E / sw E8.  The second read stays below the first store
                      * only if sched sees a dependence, i.e. the read is a plain
@@ -2634,7 +2664,7 @@ void func_8016A058(void) {
                      * scalar store).  The -1 store is last in the source; sched1
                      * ranks the second sw higher (it waits on its load) and keeps it
                      * next to the jal. */
-                    hs = &D_801F1A98[D_8029F487];
+                    hs = &D_801F1A98[D_8029F468.unk1F];
                     D_80290188[23] = *hs;
                     D_80290188[24] = *hs;
                     D_8028FBD8.unk556 = -1;
@@ -2730,7 +2760,7 @@ void func_8016A058(void) {
             w = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
             if (D_802902D8.unk0DC->unk02 == 0x31) {
                 if ((D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01F != 0) ||
-                    ((D_801FAA90[D_80202218].unk01B != 0 || D_8029F486 == 2) &&
+                    ((D_801FAA90[D_80202218].unk01B != 0 || D_8029F468.unk1E == 2) &&
                      D_8028FBD8.unk564 == 0)) {
                     vq = 3.0e2f / sqrtf(sp28.x * sp28.x + sp28.y * sp28.y +
                                            sp28.z * sp28.z);
@@ -2794,8 +2824,8 @@ void func_8016A058(void) {
         break;
     case 43:    /* 0x801710D4 */
         if ((D_801E7460 == 0 && D_802902D8.unk0DC->unk02 == 0x40 &&
-             D_8029F5C4.unk04 > -0x10 && D_801FAA90[D_80202218].unk03B != 0) ||
-            (D_8029F5C4.unk04 == 0 && D_801FAA90[D_80202218].unk01F != 0)) {
+             D_8029F468.unk160 > -0x10 && D_801FAA90[D_80202218].unk03B != 0) ||
+            (D_8029F468.unk160 == 0 && D_801FAA90[D_80202218].unk01F != 0)) {
             func_801B3CA8();
             D_8028FBD8.unk12 = 0;
         }
@@ -2803,7 +2833,7 @@ void func_8016A058(void) {
             (D_802902D8.unk0DC->unk02 == 0x40 || D_802902D8.unk0DC->unk02 == 0xE)) {
             if (D_8028FBD8.unk12 >= 0x3F ||
                 !((D_801FAA90[D_80202218].unk004 == 0.0f ||
-                   D_801FAA90[D_80202218].unk01F != 0 || D_8029F5C4.unk04 < -0x11) &&
+                   D_801FAA90[D_80202218].unk01F != 0 || D_8029F468.unk160 < -0x11) &&
                   (D_801E7460 == 0 || D_8028FBD8.unk12 < 0x1A))) {
                 D_802902D8.unk0DC->unk08 = 0;
                 if (D_801E7460 != 0) {
@@ -2871,30 +2901,22 @@ void func_8016A058(void) {
             D_8028FBD8.unk16 = 0;
         }
     }
-    /* ODDITY: `fp` is a lever standing in for a member access.  The ROM has
-     * `la $t0,D_8029F468` + lw / sw 0($t0) for the read and the first write
-     * and a folded `lui $at / sw -0xB98($at)` for the second (0x8017163C).
-     * With D_8029F468 declared as the first member of a struct, plain
-     * `.unk00` at all three sites is byte-identical
-     * (reports/2026-11-26/fp_member_NOT_APPLIED.patch); that struct has to be
-     * the real object at 0x8029F468.., which is not yet identified. */
-    fp = &D_8029F468;
-    if (*fp == 0) {
-        if (D_8029F480 >= 0x13 && D_8029F978.unk0D8->unk18A != 0 &&
+    /* `la $t0,D_8029F468.unk00` + lw / sw 0($t0) for the read and the first write
+     * (0x80171568, 0x801715F4), a folded `lui $at / sw -0xB98($at)` for the
+     * second (0x8017163C): three plain member accesses. */
+    if (D_8029F468.unk00 == 0) {
+        if (D_8029F468.unk18 >= 0x13 && D_8029F978.unk0D8->unk18A != 0 &&
             /* pool doubles: -14.25 here (0x801081AC); -7.0 (0x801081B4) and
              * -15.0 (0x801081BC) below are two distinct doubles, so the ==
              * test reloads; 0.8 (0x801081D0) at the end */
             D_8029F978.unk0D8->unk18A != 8 && D_8029F978.unk068 < -14.25) {
-            *fp = 0x1E;
-            D_8029F486 = 2;
+            D_8029F468.unk00 = 0x1E;
+            D_8029F468.unk1E = 2;
             func_801785E0(D_8028FBD8.unk574, 0x114, 0x64, &D_802902D8.unk034, 0x8C);
         }
-        if (D_8029F480 >= 0x29) {
-            /* After a label a member address is a single-use pseudo and
-             * folds (0x8017163C `lui $at` / `sw -0xB98($at)`), so this
-             * store is spelled without fp. */
-            D_8029F468 = 0x1E;
-            D_8029F486 = 2;
+        if (D_8029F468.unk18 >= 0x29) {
+            D_8029F468.unk00 = 0x1E;
+            D_8029F468.unk1E = 2;
             func_801785E0(D_8028FBD8.unk574, 0x114, 0x64, &D_802902D8.unk034, 0x8C);
         }
     }
@@ -2918,7 +2940,7 @@ void func_8016A058(void) {
         func_80178134(0x9A, &D_802902D8.unk034,
                       (s16)MIN(MAX(0.0f, -D_802902D8.unk068 * 15.0f), 128.0f), 0x80);
     }
-    if (D_8029F978.unk0D8->unk188 == 1 && D_8029F484 == 0 &&
+    if (D_8029F978.unk0D8->unk188 == 1 && D_8029F468.unk1C == 0 &&
         D_8029F978.unk0D8->unk000[0] != NULL && D_8029F978.unk0D8->unk000[0]->unk74 != 5) {
         sp28 = D_8029F978.unk034;
         sp28.y = sp28.y - D_8029F978.unk0D8->unk058[0].unk18 * 0.8;
