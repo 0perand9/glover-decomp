@@ -82,8 +82,7 @@ extern char D_80108B18[];
 extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
-extern s32 D_8028FB6C;
-extern Vec3f D_8028FA00;
+extern Camera D_8028F9C8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
 
@@ -142,7 +141,6 @@ extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_8015C840(Actor *actor);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -176,15 +174,15 @@ void func_80180A80(void) {
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
-    if (D_8028FB6C == 0 && D_801EC7D2 == 0) {
+    if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78[0], 0);
-        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78[1]);
-        D_8028FA00.x = D_8028F8E0.unk34.x + sp10.x;
-        D_8028FA00.y = D_8028F8E0.unk34.y + sp10.y;
-        D_8028FA00.z = D_8028F8E0.unk34.z + sp10.z;
+        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
+        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78.y);
+        D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
+        D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
+        D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
     }
 }
 
@@ -320,19 +318,19 @@ void func_80180B78(void) {
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
         (&D_8028F8E0.unk34)[1] = D_8028F8E0.unk34;
-        (&D_8028FA00)[1] = D_8028FA00;
+        (&D_8028F9C8.unk004.unk34)[1] = D_8028F9C8.unk004.unk34;
         D_8028F8E0.unk34.x -= sp10.x;
         D_8028F8E0.unk34.y -= sp10.y;
         D_8028F8E0.unk34.z -= sp10.z;
-        D_8028FA00.x -= sp10.x;
-        D_8028FA00.y -= sp10.y;
-        D_8028FA00.z -= sp10.z;
+        D_8028F9C8.unk004.unk34.x -= sp10.x;
+        D_8028F9C8.unk004.unk34.y -= sp10.y;
+        D_8028F9C8.unk004.unk34.z -= sp10.z;
         D_8028F8E0.unk34.x += D_802902D8.unk34.x;
         D_8028F8E0.unk34.y += D_802902D8.unk34.y;
         D_8028F8E0.unk34.z += D_802902D8.unk34.z;
-        D_8028FA00.x += D_802902D8.unk34.x;
-        D_8028FA00.y += D_802902D8.unk34.y;
-        D_8028FA00.z += D_802902D8.unk34.z;
+        D_8028F9C8.unk004.unk34.x += D_802902D8.unk34.x;
+        D_8028F9C8.unk004.unk34.y += D_802902D8.unk34.y;
+        D_8028F9C8.unk004.unk34.z += D_802902D8.unk34.z;
     }
     if (D_801FB10A) {
         D_801EAA48[D_801EAB24].unk00 = D_801EAA48[D_801EAB24].unk04 = -1;

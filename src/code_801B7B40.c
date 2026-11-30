@@ -111,12 +111,8 @@ typedef struct Unk300 {
 extern Unk300 D_802996E8[];
 extern s16 D_8028FBF6;
 
-/* The head of src/code_8011AB30.c's Aud. */
-typedef struct Aud {
-    /* 0x00 */ Vec3f pos;
-} Aud;
 
-extern Aud D_8028FA00;
+extern Camera D_8028F9C8;
 extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;
@@ -176,10 +172,6 @@ typedef struct Quake {
 
 extern Quake D_802AA708;
 
-/* The point func_801B9974 measures from. `void *` in src/code_8011C7F0.c and
- * `u8 *` in src/code_8019A990.c; here it goes straight to a Vec3f distance. */
-extern Vec3f *D_8028FAC8;
-
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
     /* 0x04 */ struct NodeP *next;
@@ -235,19 +227,6 @@ extern Cue D_801EB538[];
 extern Cue D_801EBB30[];
 extern Cue D_801EC130[];
 extern Cue *D_802AA9D8;
-
-/* src/code_8011AB30.c's per-controller record, with three more of its bytes
- * named. */
-typedef struct Pad190 {
-    /* 0x000 */ s16 stickX;
-    /* 0x002 */ s16 stickY;
-    /* 0x004 */ u8 pad004[0x32];
-    /* 0x036 */ u8 unk036;
-    /* 0x037 */ u8 unk037;
-    /* 0x038 */ u8 pad038[0x28];
-    /* 0x060 */ u8 unk060;
-    /* 0x061 */ u8 pad061[0x12F];
-} Pad190; /* 0x190 */
 
 extern Pad190 D_801FAA90[];
 
@@ -460,7 +439,6 @@ void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
 void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
 void func_80178704(SfxSlot *slot);
-void func_80178760(SfxSlot *slot);
 void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
@@ -601,7 +579,7 @@ void func_801B7C0C(void) {
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((func_80148E48(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk037 != 0)
+            if ((func_80148E48(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
                 || (D_801E7530[0].unk01 == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && D_801E7530[0].unk12 != 0)
                 || (D_801E7530[0].unk01 == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
                 func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
@@ -691,7 +669,7 @@ void func_801B80A4(Tip *p) {
         D_802AA828.unk0C = 160.0f;
         D_802AA828.unk10 = 120.0f;
     }
-    if (D_801FAA90[D_80202218].unk036 != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
+    if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
         func_80178134(0xB4, &p->unk08, 0x78, 0x78);
         i = D_801F2104;
         while (D_802AA9D8[i++].unk04 == 0) {
@@ -733,7 +711,7 @@ void func_801B80A4(Tip *p) {
     if (p->unk16 == 1012) {
         p->unk14 = 2;
         D_801EC7D2 = 0;
-        D_801FAA90[D_80202218].unk060 = 1;
+        D_801FAA90[D_80202218].unk060[0] = 1;
         func_8014AAB8(&D_802AA720);
         func_8014AAB8(&D_802AA828);
     }
@@ -1169,7 +1147,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     if (D_801EC7F0 == 2) {
         return;
     }
-    d = func_80148E48(D_8028FAC8, pos);
+    d = func_80148E48(D_8028F9C8.unk100, pos);
     if (!(d < near) && D_801E7530[0].unk01 != 0x26) {
         return;
     }
@@ -1221,10 +1199,10 @@ void func_801B9C44(void) {
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
                     D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
-                    D_8028FA00.pos.y += amp / (D_801F2110 * 2.0f);
+                    D_8028F9C8.unk004.unk34.y += amp / (D_801F2110 * 2.0f);
                 } else {
                     D_8028F8E0.unk34.y -= amp / (D_801F2110 * 2.0f);
-                    D_8028FA00.pos.y -= amp / (D_801F2110 * 2.0f);
+                    D_8028F9C8.unk004.unk34.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
                 if (func_80147000(10) < 5) {
@@ -1233,9 +1211,9 @@ void func_801B9C44(void) {
                     (&D_8028F8E0.unk58.x)[func_80147000(3)] -= amp / (D_801F2110 * 2.0f);
                 }
                 if (func_80147000(10) < 5) {
-                    (&D_8028FA00.pos.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
+                    (&D_8028F9C8.unk004.unk34.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
                 } else {
-                    (&D_8028FA00.pos.x)[func_80147000(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&D_8028F9C8.unk004.unk34.x)[func_80147000(3)] -= amp / (D_801F2110 * 4.0f);
                 }
             }
         }

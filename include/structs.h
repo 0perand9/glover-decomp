@@ -48,6 +48,72 @@ typedef struct Vec3f {
     /* 0x8 */ f32 z;
 } Vec3f; /* 0xC */
 
+/* Vector arithmetic written out per component, with EVERY OPERAND AN
+ * ADDRESS. These are macros because the ROM says so: `(&obj.member)->x` and
+ * `obj.member.x` are the same C and different code under this cc1. A member
+ * address that reaches expand through a pointer dereference is a value cse
+ * knows, and is folded to a constant address; a direct member access is a
+ * register plus an offset and is not (notes/func_8016A058/HANDOFF.md, "The
+ * vector-access mechanism"; notes/code_80162BE0/README.md, section 1). At
+ * the sites below the ROM has the folded form, which direct members do not
+ * give, and which a function taking pointers could not give either (no call).
+ *
+ * VSUB: func_80162FF8 (code_80162BE0.c), func_8014CF98 (code_8014A5C0.c: the
+ * ROM's three absolute loads in a loop with a call; direct members are a
+ * word longer), func_8015C924 (code_8015C350.c: `&spheres[i].pos` puts the
+ * scaled index first in the address add, addu $v0,$s1,$v0, where a direct
+ * member puts the base first).
+ * What is ours: the name, and whether the original had one macro or several
+ * with this body. */
+#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
+
+/* Three more of the same kind. No file in the tree uses them yet: they are
+ * what func_8016A058's four pointer temporaries (its oddity 5: cases 34, 35,
+ * 44 and the VSUB42 macro of case 42) become, measured byte-identical in a
+ * scratch copy of code_80165340.c, which another agent holds. The patch is
+ * notes/reconcile/func_8016A058_vector_macros.patch. VSCALE is written as
+ * measured; `(v)->x *= (s)` should be the same and was not tried. */
+#define VADD(d, a, b) { (d)->x = (a)->x + (b)->x; (d)->y = (a)->y + (b)->y; (d)->z = (a)->z + (b)->z; }
+#define VDOT(a, b) ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
+#define VSCALE(v, s) { (v)->x = (f32)((v)->x * (s)); (v)->y = (f32)((v)->y * (s)); (v)->z = (f32)((v)->z * (s)); }
+
+/* The same idea for a length and a scale. From code_80133E60.c, whose
+ * comment this is ("this file" is that file): */
+/* Vector operations over a `Vec3f *`.
+ *
+ * WHERE THE ROM REQUIRES THEM: func_80139ACC, three uses. At each of the
+ * twelve component accesses they make to the velocity of the actor it is
+ * handed, the ROM reloads the pointer and forms a + 0x58 in a register
+ * (`lw` / `addiu 0x58`, at the addresses below), then loads or stores
+ * 0x0 / 0x8 off it:
+ *   VEC_LEN_XZ    0x80139AE8, 0x80139AF0 (x * x), 0x80139B04, 0x80139B0C
+ *                 (z * z)
+ *   VEC_SCALE_XZ  0x80139B64, 0x80139B6C (x: for the store, for the load)
+ *                 and 0x80139B8C, 0x80139B94 (z) in one arm; 0x80139BBC,
+ *                 0x80139BC4 and 0x80139BEC, 0x80139BF4 in the other
+ * `a->unk58.x` does not do that (the offset folds into the load: 78
+ * instructions for the ROM's 90, measured); a pointer expression does, and
+ * at -O0 an inline function would be a call, so the pointer came from a
+ * macro. What the ROM fixes is the order inside each: x * x before z * z,
+ * each factor loaded through an address of its own; x scaled before z, the
+ * factor evaluated again for z, the product taken vector first.
+ * What it does not fix: whether the scale was `*=` or written out (both
+ * re-form the address at -O0 and are byte-identical, measured), and whether
+ * the macro was the operation or only the `&a->unk58` inside it.
+ *
+ * WHERE THEY ARE A CHOICE: func_801366E8, thirteen sites (nine VEC_LEN_XZ,
+ * three VEC_LEN, one VEC_SCALE_XZ). Every vector there is a global's member
+ * or a local, whose address is a constant or folds away, so the macro and
+ * the plain members `v.x * v.x + v.z * v.z` are byte-identical (measured
+ * both ways, 3209/3209). They use the macro so the file has one spelling:
+ * func_80139ACC shows it existed in this source file. VEC_LEN is the same
+ * expression with the y term between; no site in the ROM requires it.
+ * notes/code_80133E60_NOTES.md has the table of every vector operation in
+ * the object. */
+#define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
+#define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
+#define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
+
 /* A quaternion, (x, y, z) the vector part and w the scalar part: what
  * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
  * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
@@ -108,14 +174,19 @@ struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_8016
 typedef struct ActShad {
     /* 0x00 */ f32  unk00;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
                                      * a height, func_8015B524's result */
-    /* 0x04 */ void *unk04;         /* 80191120: the surface that function found */
-    /* 0x08 */ f32  unk08;          /* 80179810 (func_8017E49C writes it), 80191120 */
+    /* 0x04 */ struct ObjPlane *unk04; /* 80191120: func_80191794 passes its ADDRESS as func_8015B524's
+                                     * second argument, the `plane **` that function returns the
+                                     * surface it found through (so no load or store of it here) */
+    /* 0x08 */ f32  unk08;          /* 80179810 (swc1 $f0,0x8($v0) at 0x8017F1C4, func_8017E49C),
+                                     * 80191120 (lwc1/swc1 0x8($v0) at 0x8019675C/6C, func_801966D8) */
     /* 0x0C */ u8   unk0C;          /* 801425D0 */
     /* 0x0D */ u8   unk0D;          /* 801425D0, 801AE510 */
     /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
     /* 0x0F */ u8   pad0F;
     /* 0x10 */ MtxF unk10;          /* 801425D0 */
-    /* 0x50 */ u8   pad50[0x8];
+    /* 0x50 */ u8   unk50;          /* 80191120 (func_801919F4: sb $zero,0x50($v0) at 0x80191BA0,
+                                     * and 1 or 2 by type at 0x801926FC, 0x80192AB0, 0x80192B1C) */
+    /* 0x51 */ u8   pad51[0x7];
 } ActShad; /* 0x58 */
 
 /* Actor.unkD0, "ActBeh%d". 0x50 bytes by the allocator call, and again by
@@ -130,17 +201,20 @@ typedef struct ActBeh {
     /* 0x10 */ u8  pad10[0x8];
     /* 0x18 */ f32 unk18;           /* 8015C350, 80133E60, 80162BE0, 80197360 */
     /* 0x1C */ f32 unk1C;           /* 8015C350, 80133E60, 80162BE0 */
-    /* 0x20 */ f32 unk20;           /* 80133E60, 80162BE0 */
+    /* 0x20 */ f32 unk20;           /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, func_80162D18).
+                                     * 80133E60 names it too; no instruction of its own */
     /* 0x24 */ s8  unk24[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
                                      * [0] and [1] as members of their own (unk24, unk25): [1] is read
                                      * with `lb 0x25($v0)` at 0x80136950 and stored at 0x80136474 */
     /* 0x27 */ u8  pad27;
     /* 0x28 */ f32 unk28;           /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
     /* 0x2C */ f32 unk2C;           /* 801425D0, 801B4010 */
-    /* 0x30 */ f32 unk30;           /* 80197360 */
+    /* 0x30 */ f32 unk30;           /* 80197360: passed on as a float argument,
+                                     * lw $a3,0x30($v0) at 0x80199A38 (func_8019993C) */
     /* 0x34 */ u8  pad34[0x10];
     /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
-    /* 0x48 */ f32 unk48;           /* 80191120 */
+    /* 0x48 */ f32 unk48;           /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
+                                     * func_801A40F4). 80191120 names it too; no instruction of its own */
     /* 0x4C */ f32 unk4C;           /* 80165340, 80133E60 */
 } ActBeh; /* 0x50 */
 
@@ -150,17 +224,19 @@ typedef struct ActBeh {
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
-    /* 0x00 */ u8  unk00;           /* 80191120 */
+    /* 0x00 */ u8  unk00;           /* 80191120 (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50) */
     /* 0x01 */ u8  pad01;
     /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
     /* 0x03 */ s8  unk03;           /* 8015C350 */
     /* 0x04 */ s16 unk04;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
                                      * 801B7B40, 80191120, 801B4010, 80133E60 (lh 0x4($v0) at 0x80136424) */
     /* 0x06 */ s16 unk06;           /* 80165340 */
-    /* 0x08 */ u8  unk08;           /* 80191120, 80133E60 */
+    /* 0x08 */ u8  unk08;           /* 80191120 (lbu $v0,0x8($v0) at 0x80193CA8, func_80193C2C; again at
+                                     * 0x80194C60). 80133E60 names it too; no instruction of its own */
     /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
                                      * 0x801368C0), 801B4010: where the actor is against the surface, 1..4 */
-    /* 0x0A */ u8  unk0A;           /* 801B4010 */
+    /* 0x0A */ u8  unk0A;           /* named by 801B4010 ("it has been under one"), NO INSTRUCTION FOUND:
+                                     * nothing matched in that file or any other reaches it */
     /* 0x0B */ u8  pad0B;
     /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
     /* 0x10 */ f32 unk10;           /* 801425D0 */
@@ -168,7 +244,8 @@ typedef struct ActStats {
     /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0; 80191120 reads the float */
     /* 0x1C */ u8  pad1C[0x4];
     /* 0x20 */ Quat unk20;          /* 801425D0 */
-    /* 0x30 */ s16 unk30;           /* 80191120 */
+    /* 0x30 */ s16 unk30;           /* 80191120 (lh/sh 0x30($a0) at 0x80195754/64, func_80195224;
+                                     * sh at 0x801961FC, func_80195D50) */
     /* 0x32 */ u8  pad32[0x2];
 } ActStats; /* 0x34 */
 
@@ -176,7 +253,8 @@ typedef struct ActStats {
  * unk48 was an s32 in code_801425D0.c, which only tests it against zero, and
  * is a pointer because func_8016A058 indexes it (`unk48[8].unk00`). */
 typedef struct ActAnim {
-    /* 0x00 */ s16 unk00;           /* 80197360 */
+    /* 0x00 */ s16 unk00;           /* named by 80197360, NO INSTRUCTION FOUND: its matched code reaches
+                                     * unk02, unk04 and unk08, not this */
     /* 0x02 */ s16 unk02;           /* 80165340, 80191120, 80197360 */
     /* 0x04 */ s32 unk04;           /* 80165340, 80197360 */
     /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
@@ -222,13 +300,26 @@ struct ObjPlane;
  *  - unk34, unk58 and unkBC were three separate f32 in the files that only
  *    touch one axis at a time and a vector in the files that pass them to
  *    the vector functions; the vector is the wider claim and the proven one.
- *  - unk78 is an array because func_8015C350 takes it as `f32 *` and
- *    code_8015C350.c indexes it with a variable. unk84 is a Vec3f because
- *    func_8016A058 copies it as one aggregate (three lw/sw, case 36).
- *    CHOICE, and the ROM does not make it: func_80160228 (code_8015C350.c)
- *    indexes unk84 with a variable too, beside unk78, and is byte-identical
- *    as `unk84[i]` on an array and as `(&p->unk84.x)[i]` on this Vec3f
- *    (measured). One of the two files has an awkward line whichever it is.
+ *  - unk78 and unk84 (the three angles, current and target) are Vec3f
+ *    structs THAT SOME CODE INDEXES. Each is copied whole somewhere, which
+ *    only a struct can do: unk78 by func_80194D30 (three words at
+ *    0x80194EF8) and func_80195224 in code_80191120.c, unk84 by
+ *    func_8016A058 (three lw/sw, case 36). Each is also indexed with a
+ *    variable in code_8015C350.c (func_80160228; func_8015EE6C's loop over
+ *    the three axes), and that code is byte-identical written
+ *    `(&p->unk78.x)[i]` on the struct. So the struct spelling serves every
+ *    file and the array spelling cannot serve two of them. unk78 was
+ *    `f32 unk78[3]` here until that was measured (notes/reconcile/
+ *    RENAMES.md): with it a Vec3f and all fifteen files respelled, every
+ *    object links to the same bytes, including func_80120A90
+ *    (code_8011C7F0.c), whose comment had the array as required against
+ *    three SEPARATE scalars; a member of a nested struct does what the
+ *    array element did there. func_8015C350 takes the angles as `f32 *`
+ *    and indexes them through a table; its callers pass `&v.x`.
+ *  - unk90 (what func_8015EE6C adds to unk78 each frame, per axis) is an
+ *    array because the one file that reaches it indexes it and nothing
+ *    copies it whole. By analogy with its neighbours it may be a Vec3f too;
+ *    the ROM does not show it.
  *
  *  - unkAC is a Quat because code_8015C350.c reads .x/.y/.z/.w and hands
  *    it to func_80148C3C. CHOICE, with a known cost: it is used as an axis
@@ -277,8 +368,8 @@ typedef struct Actor {
     /* 0x6C */ f32   unk6C;              /* 8019A990 */
     /* 0x70 */ f32   unk70;              /* 8015C350, 80165340, 8019A990 */
     /* 0x74 */ f32   unk74;              /* 8015C350, 80165340 */
-    /* 0x78 */ f32   unk78[3];           /* 8010E0D0, 8011C7F0, 8014A5C0, 8015C350, 80165340, 80191120 */
-    /* 0x84 */ Vec3f unk84;              /* 80165340, 8019A990, 801B7B40; 8015C350 as f32[3] */
+    /* 0x78 */ Vec3f unk78;              /* angles. fifteen files; copied whole at 0x80194EF8 */
+    /* 0x84 */ Vec3f unk84;              /* target angles. 8015C350, 80165340, 8019A990, 801B7B40 */
     /* 0x90 */ f32   unk90[3];           /* 8015C350 */
     /* 0x9C */ Quat  unk9C;              /* nine files */
     /* 0xAC */ Quat  unkAC;              /* 8015C350, 8019A990, 801AE510 */
@@ -319,6 +410,197 @@ typedef struct ActorList {
     /* 0x00 */ Actor head;
     /* 0xE4 */ s32   count;
 } ActorList; /* 0xE8 */
+
+/* ---- the camera object --------------------------------------------------- */
+
+/* THE CAMERA OBJECT, 0x8028F9C8..0x8028FB98 at least. Established by
+ * code_80162BE0.c, whose functions own it; "this file" below is that file.
+ *
+ * Two objects lie in 0x8028F8E0..0x8028FB98, and this file's code separates
+ * them:
+ *
+ *   - `Actor D_8028F8E0` (include/variables.h), the scene's eye: 0xE4 bytes,
+ *     0x8028F8E0..0x8028F9C4. func_80162BE0 zeroes exactly that with
+ *     func_8013FBC0 (0x80162BE8..0x80162BF8) and hands it to func_80142700;
+ *     func_801648E0 forms &D_8028F8E0.unk34 as "addiu $a0,$a0,-0x24" off a
+ *     register holding &D_8028F8E0.unk58 (0x80165088).
+ *   - the object below, which func_80162BE0 reaches by a second lui/addiu
+ *     (0x80162C1C) in the same straight-line block. That the two are not
+ *     one symbol is MEASURED, not inferred: declared as members of one
+ *     aggregate based at 0x8028F8E0, func_80162BE0 is 21/78 (cse derives the
+ *     second address from the first), func_80162EAC 10/83, func_80164428
+ *     86/302 and func_801648E0 504/536.
+ *
+ * What ties the camera object together (cse's use_related_value only
+ * relates addresses that share a symbol):
+ *   - func_80162FF8 holds &D_8028FAC0 in $a0 (la at 0x80163558) and reads
+ *     0x8028F9C8 as "lwc1 -0xF8($a0)" (0x80163588), then forms its address
+ *     as "addiu $v0,$a0,-0xF8" (0x80163598).
+ *   - func_80162FF8 holds &D_8028FB90 in $v1 (la at 0x801641F4) and reads
+ *     0x8028FB24 as "lwc1 -0x6C($v1)" (0x80164228) and 0x8028FB28 as
+ *     "lwc1 -0x68($v1)" (0x801642FC; $v1 is still &D_8028FB90 there, the
+ *     addiu at 0x80164258 being on the other arm).
+ *   - func_80164428 forms 0x8028FB50 as "addiu $a3,$v0,-0x10" off
+ *     &D_8028FB60 (0x801644BC) and walks four floats from it.
+ *   - func_80162BE0 zeroes 0xE4 bytes at 0x8028F9CC (0x80162C1C..0x80162C28)
+ *     and hands them to func_80142700: an actor record at +4. Its position
+ *     is 0x8028FA00, which src/code_8011AB30.c took for the object's start;
+ *     that file and src/code_8015C350.c relate 0x8028FA00 to 0x8028FAB0,
+ *     0x8028FAF8, 0x8028FB3C, 0x8028FB6C, 0x8028FB7C and 0x8028FB80
+ *     (0x8011BB84, 0x8011BC04, 0x80161A00, 0x80161D00, 0x80162148,
+ *     0x8016220C), so the actor and everything up to +0x1B8 are one symbol.
+ *   - 0x8028FB94 (+0x1CC) is related by no instruction. It is a member
+ *     because func_80162FF8's store to it at 0x80163088 stays between the
+ *     three loads and the three member stores around it; declared as a
+ *     global of its own the store leaves that place (measured on the
+ *     near-miss, where those rows match). The six functions landed here are
+ *     byte-identical with it either way.
+ *
+ * THE BASE: 0x8028F9C8 OR 0x8028F9C4, AND THE ROM DOES NOT DECIDE. 0x8028F9C8
+ * is the lowest address any instruction relates to the rest. The four bytes
+ * at 0x8028F9C4, between the eye's record and this, are touched by nothing
+ * in .text; an object starting there with an unused first word compiles to
+ * the same code. It is declared at 0x8028F9C8 because that is the smaller
+ * claim. THE END is likewise the last member shown, +0x1CC; 0x8028FB98 on is
+ * not related to it by anything found.
+ *
+ * A member is named when a function of this file reads or writes it; the
+ * instruction is given where the function is func_80162FF8, which is not
+ * landed (notes/nearmiss/). Members other files reach are named with the
+ * file. The rest is padding.
+ *
+ * HOW THE FILES SAW IT before this was shared (code_80162BE0.c's notes):
+ *   `Aud D_8028FA00` in src/code_8011AB30.c and src/code_801B7B40.c is this
+ *   object from +0x38: its pos is unk004.unk34 and every other member is
+ *   0x38 higher here. `Eye D_8028F9C8` in src/code_80165340.c is this
+ *   object and agrees member for member. D_8028F9CC (two files) is
+ *   &unk004; D_8028FA00/04/08, D_8028FA0C, D_8028FAC8, D_8028FAD0,
+ *   D_8028FAF4, D_8028FB24, D_8028FB68, D_8028FB6C, D_8028FB84, D_8028FB88
+ *   and D_8028FB94, each a global of its own in one file or another, are
+ *   members; `Hud D_8028FAC8` (two files) is an aggregate declared inside
+ *   it, from +0x100. */
+typedef struct Camera {
+    /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
+    /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
+    /* 0x0E8 */ u8    pad0E8[4];
+    /* 0x0EC */ f32   unk0EC;
+    /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
+    /* 0x0F4 */ u8    pad0F4[4];
+    /* 0x0F8 */ f32   unk0F8;       /* swc1 0x0($a0) at 0x80163560 */
+    /* 0x0FC */ u8    pad0FC[4];
+    /* 0x100 */ Vec3f *unk100;      /* the position followed */
+    /* 0x104 */ Vec3f *unk104;      /* ... saved by func_80162EAC */
+    /* 0x108 */ Vec3f *unk108;      /* the velocity it is led by */
+    /* 0x10C */ Vec3f *unk10C;      /* ... saved */
+    /* 0x110 */ Vec3f unk110;       /* unk004.unk34, saved */
+    /* 0x11C */ s32   unk11C;       /* unk130, saved */
+    /* 0x120 */ Vec3f unk120;       /* copied to unk134 at 0x80163114..0x80163138 */
+    /* 0x12C */ s32   unk12C;       /* frames left of a fixed shot */
+    /* 0x130 */ s32   unk130;
+    /* 0x134 */ Vec3f unk134;
+    /* 0x140 */ Vec3f unk140;       /* the eye's position, saved */
+    /* 0x14C */ s32   unk14C;
+    /* 0x150 */ f32   unk150;       /* lwc1 at 0x80163808 */
+    /* 0x154 */ f32   unk154;       /* lwc1 at 0x80163874 */
+    /* 0x158 */ f32   unk158;
+    /* 0x15C */ f32   unk15C;
+    /* 0x160 */ f32   unk160;
+    /* 0x164 */ s32   unk164;       /* lw at 0x80163FB4 */
+    /* 0x168 */ s32   unk168;       /* lw at 0x80163390, sw at 0x801643F4 */
+    /* 0x16C */ s16   unk16C;       /* lh at 0x8016321C */
+    /* 0x170 */ f32   unk170;       /* lwc1 at 0x8016322C */
+    /* 0x174 */ f32   unk174;
+    /* 0x178 */ s16   unk178;       /* 80165340, 8011AB30: sh at 0x8011AE0C, 0x8011BEDC, 0x80167E9C,
+                                     * 0x8016DC68; lh/sh at 0x8016215C/70 */
+    /* 0x17A */ u8    pad17A[2];
+    /* 0x17C */ f32   unk17C;       /* 80179810 (swc1 at 0x8017EA94); lwc1 at 0x80162030 and 0x801620D8,
+                                     * swc1 at 0x801620FC. 80133E60 had it s32 from `sw $zero` at
+                                     * 0x80136684, which is how this cc1 stores a float zero */
+    /* 0x180 */ u8    pad180[4];
+    /* 0x184 */ f32   unk184;       /* 80179810 (swc1 at 0x8017EA8C); swc1 at 0x80159760 */
+    /* 0x188 */ f32   unk188[4];    /* depth in each of the eye's four contact planes */
+    /* 0x198 */ f32   unk198;
+    /* 0x19C */ f32   unk19C;
+    /* 0x1A0 */ s32   unk1A0;       /* 80139D70 (it was `s32 D_8028FB68` there) */
+    /* 0x1A4 */ s32   unk1A4;
+    /* 0x1A8 */ s32   unk1A8;       /* func_80164428's result, sw 0x0($s0) at 0x80163B80 */
+    /* 0x1AC */ s32   unk1AC;
+    /* 0x1B0 */ s32   unk1B0;       /* sw at 0x801643E8 */
+    /* 0x1B4 */ s32   unk1B4;
+    /* 0x1B8 */ s32   unk1B8;
+    /* 0x1BC */ f32   unk1BC;       /* the eye's pitch and yaw before func_80165230 */
+    /* 0x1C0 */ f32   unk1C0;
+    /* 0x1C4 */ u8    pad1C4[4];
+    /* 0x1C8 */ s16   unk1C8;
+    /* 0x1CC */ s32   unk1CC;
+} Camera;                                      /* 0x1D0 shown */
+
+/* ---- controller state ---------------------------------------------------- */
+
+/* From code_80133E60.c, the file that fills the record in every frame;
+ * "this object" below is that file. notes/code_80133E60_NOTES.md, "Pad190:
+ * the evidence table", has every member with offset, width and instruction
+ * address, and which other files' scalars are elements of these arrays. */
+/* One controller's state, 0x190 bytes: the stride is the ROM's own index
+ * expansion, ((i * 3) << 3 + i) << 4. Four other files have a private view of
+ * this record (src/code_80165340.c the fullest). The offsets agree with
+ * theirs; the SPELLING does not, because this object, which fills the record
+ * in, shows what they could not: the per-button members are arrays of
+ * fourteen, one element per entry of the mask table D_801EC74C.
+ *
+ * Each array is shown by a site that forms its base in a register and adds a
+ * variable index (func_8013407C; func_80135568 has the same loop):
+ *   unk01A  u8   la D_801FAAAA at 0x801342E4, + i at 0x801342F4
+ *   unk028  u8   la D_801FAAB8 at 0x801342B4, + i at 0x801342C4
+ *   unk036  u8   la D_801FAAC6 at 0x8013434C, + i at 0x8013435C
+ *   unk060  u8   la D_801FAAF0 at 0x801344A8, + i at 0x801344B8
+ *   unk070  s32  la D_801FAB00 at 0x80134C64, + (i << 2) at 0x80134C70
+ *   unk0A8  s32  la D_801FAB38 at 0x80134D24, + (i << 2) at 0x80134D30
+ *   unk0E0  s32  la D_801FAB70 at 0x80134E14, + (i << 2) at 0x80134E20; also
+ *                func_80133E60, 0x80133F6C
+ * The loop bound is 14 everywhere (slti 0xE), and fourteen elements is the
+ * distance from each array to the next: 0x1A, 0x28, 0x36; 0x60 to 0x6E; 0x70,
+ * 0xA8, 0xE0, 0x118. Nothing in this object touches 0x44..0x5F.
+ *
+ * So src/code_80165340.c's unk036/unk037/unk038/unk039/unk03A/unk03B are
+ * unk036[0..5], its unk01A/unk01B/unk01C are unk01A[0..2], unk01F is
+ * unk01A[5], unk029 is unk028[1], unk060/unk061 are unk060[0..1], unk069 is
+ * unk060[9] and its `s32 unk0E8` is unk0E0[2]; src/code_8011C7F0.c's
+ * unk34..unk37 off D_801FAA92 are unk036[0..3]. A constant index assembles
+ * to the same symbol+offset as a member of its own, so no other file's code
+ * can tell. Its `f32 unk004` is the same member here. stickX/stickY are
+ * src/code_8011AB30.c's names. *
+ * Readers elsewhere: func_801648E0 (code_80162BE0.c) swings the eye with
+ * unk01A[10] and unk01A[11] and sets unk060[10]/[11] to hold them off, and
+ * scales the port index by 400 at 0x801649D8; func_80162FF8 reads unk004
+ * (lwc1 at 0x80163FF4). code_8014A5C0.c indexes unk01A[] and unk0E0[]
+ * together and its comment took them for a per-player progress record (a
+ * "found" flag per pickup type and the level it first appears on). That
+ * reading and this one cannot both be right; the layout is the same and the
+ * file that fills the record in says buttons. */
+typedef struct Pad190 {
+    /* 0x000 */ s16 stickX;       /* sh 0x80134218; lh 0x801370F8; lhu, negu, sh 0x801377C4 */
+    /* 0x002 */ s16 stickY;       /* sh 0x80134240; lh 0x80137158 */
+    /* 0x004 */ f32 unk004;       /* the stick's length. swc1 0x801351E0; lwc1 0x8013772C */
+    /* 0x008 */ f32 unk008;       /* its angle. swc1 0x801352B4, 0x80137878 */
+    /* 0x00C */ f32 unk00C;       /* the three angles before it, newest first: */
+    /* 0x010 */ f32 unk010;       /* lwc1/swc1 0x80134884..0x80134930 */
+    /* 0x014 */ f32 unk014;
+    /* 0x018 */ u8  pad018[2];
+    /* 0x01A */ u8  unk01A[14];   /* button is down */
+    /* 0x028 */ u8  unk028[14];   /* was down the frame before */
+    /* 0x036 */ u8  unk036[14];   /* went down this frame */
+    /* 0x044 */ u8  pad044[0x1C];
+    /* 0x060 */ u8  unk060[14];   /* ignore it until it is let go */
+    /* 0x06E */ u8  pad06E[2];
+    /* 0x070 */ s32 unk070[14];   /* frames in its present state */
+    /* 0x0A8 */ s32 unk0A8[14];   /* how long the state before lasted */
+    /* 0x0E0 */ s32 unk0E0[14];   /* frames since it last went down */
+    /* 0x118 */ s32 unk118;       /* a controller is plugged in. sw 0x80134008 */
+    /* 0x11C */ u8  pad11C[0x6C];
+    /* 0x188 */ f32 unk188;       /* unk004 a frame ago. lwc1 0x801340D4; swc1 0x80134130 */
+    /* 0x18C */ f32 unk18C;       /* and two frames ago. swc1 0x801340E0; lwc1 0x801379F0 */
+} Pad190; /* 0x190 */
 
 /* ---- sound -------------------------------------------------------------- */
 

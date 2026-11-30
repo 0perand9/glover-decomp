@@ -300,7 +300,6 @@ extern f32 D_801EC7A0;
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
-void func_80144AF8(Actor *a, f32 sx, f32 sz);
 void func_80144F0C(Mdl *m);
 void func_80167604(s32 arg0);
 void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
@@ -313,7 +312,6 @@ void func_801B5490(void);
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B6A78(Obj120 *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
-void func_801BB1DC(void);
 void func_801C0C70(s32 arg0, s32 arg1);
 void func_801C0E3C(s32 arg0, s32 arg1);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
@@ -522,19 +520,13 @@ void func_801B4D90(void) {
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
         if (a->unkE0 != NULL && a->unk23 != 0 && D_802004E0 % a->unk23 == 0) {
-            /* Through a pointer, and that is the ROM's: the three loads are
-             * absolute (lui/lwc1 at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4)
-             * inside a loop that has calls in it. The direct members give
-             * 0/4/8 off one register hoisted out of the loop (330 words).
-             * Same reading, and the same spelling, as func_8014CF98's site
-             * in src/code_8014A5C0.c; a block-local pointer cannot be told
-             * from a macro or an inline taking `Vec3f *`. */
-            Vec3f *eye = &D_8028F8E0.unk34;
-
+            /* VSUB (include/structs.h): every operand an address. The three
+             * loads of the eye's position are absolute in the ROM (lui/lwc1
+             * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
+             * calls in it; direct members give 0/4/8 off one register
+             * hoisted out of the loop (330 words). */
             pos = *(Vec3f *)&((Poly *)a->unkE0)[func_80147000(a->unkC8->unk0C->unk14->count)].unk10[func_80147000(3) * 3];
-            dir.x = pos.x - eye->x;
-            dir.y = pos.y - eye->y;
-            dir.z = pos.z - eye->z;
+            VSUB(&dir, &pos, &D_8028F8E0.unk34);
             func_80149568(&dir);
             func_80148D0C(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);

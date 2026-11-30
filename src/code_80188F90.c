@@ -781,7 +781,7 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
         sp10.x = sp10.x * width;
         sp10.y = 0.0f;
         sp10.z = 0.0f;
-        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78[1]);
+        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78.y);
         p = &D_80298928[i];
         sp10.x = sp10.x + p->x;
         sp10.y = sp10.y + p->y;

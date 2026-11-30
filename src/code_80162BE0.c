@@ -3,120 +3,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* THE CAMERA OBJECT, 0x8028F9C8..0x8028FB98 at least.
- *
- * Two objects lie in 0x8028F8E0..0x8028FB98, and this file's code separates
- * them:
- *
- *   - `Actor D_8028F8E0` (include/variables.h), the scene's eye: 0xE4 bytes,
- *     0x8028F8E0..0x8028F9C4. func_80162BE0 zeroes exactly that with
- *     func_8013FBC0 (0x80162BE8..0x80162BF8) and hands it to func_80142700;
- *     func_801648E0 forms &D_8028F8E0.unk34 as "addiu $a0,$a0,-0x24" off a
- *     register holding &D_8028F8E0.unk58 (0x80165088).
- *   - the object below, which func_80162BE0 reaches by a second lui/addiu
- *     (0x80162C1C) in the same straight-line block. That the two are not
- *     one symbol is MEASURED, not inferred: declared as members of one
- *     aggregate based at 0x8028F8E0, func_80162BE0 is 21/78 (cse derives the
- *     second address from the first), func_80162EAC 10/83, func_80164428
- *     86/302 and func_801648E0 504/536.
- *
- * What ties the camera object together (cse's use_related_value only
- * relates addresses that share a symbol):
- *   - func_80162FF8 holds &D_8028FAC0 in $a0 (la at 0x80163558) and reads
- *     0x8028F9C8 as "lwc1 -0xF8($a0)" (0x80163588), then forms its address
- *     as "addiu $v0,$a0,-0xF8" (0x80163598).
- *   - func_80162FF8 holds &D_8028FB90 in $v1 (la at 0x801641F4) and reads
- *     0x8028FB24 as "lwc1 -0x6C($v1)" (0x80164228) and 0x8028FB28 as
- *     "lwc1 -0x68($v1)" (0x801642FC; $v1 is still &D_8028FB90 there, the
- *     addiu at 0x80164258 being on the other arm).
- *   - func_80164428 forms 0x8028FB50 as "addiu $a3,$v0,-0x10" off
- *     &D_8028FB60 (0x801644BC) and walks four floats from it.
- *   - func_80162BE0 zeroes 0xE4 bytes at 0x8028F9CC (0x80162C1C..0x80162C28)
- *     and hands them to func_80142700: an actor record at +4. Its position
- *     is 0x8028FA00, which src/code_8011AB30.c took for the object's start;
- *     that file and src/code_8015C350.c relate 0x8028FA00 to 0x8028FAB0,
- *     0x8028FAF8, 0x8028FB3C, 0x8028FB6C, 0x8028FB7C and 0x8028FB80
- *     (0x8011BB84, 0x8011BC04, 0x80161A00, 0x80161D00, 0x80162148,
- *     0x8016220C), so the actor and everything up to +0x1B8 are one symbol.
- *   - 0x8028FB94 (+0x1CC) is related by no instruction. It is a member
- *     because func_80162FF8's store to it at 0x80163088 stays between the
- *     three loads and the three member stores around it; declared as a
- *     global of its own the store leaves that place (measured on the
- *     near-miss, where those rows match). The six functions landed here are
- *     byte-identical with it either way.
- *
- * THE BASE: 0x8028F9C8 OR 0x8028F9C4, AND THE ROM DOES NOT DECIDE. 0x8028F9C8
- * is the lowest address any instruction relates to the rest. The four bytes
- * at 0x8028F9C4, between the eye's record and this, are touched by nothing
- * in .text; an object starting there with an unused first word compiles to
- * the same code. It is declared at 0x8028F9C8 because that is the smaller
- * claim. THE END is likewise the last member shown, +0x1CC; 0x8028FB98 on is
- * not related to it by anything found.
- *
- * A member is named when a function of this file reads or writes it; the
- * instruction is given where the function is func_80162FF8, which is not
- * landed (notes/nearmiss/). The rest is padding. src/code_80165340.c reads
- * an s16 at +0x178, inside pad178.
- *
- * HOW THE OTHER FILES SEE IT (none edited from here):
- *   `Aud D_8028FA00` in src/code_8011AB30.c and src/code_801B7B40.c is this
- *   object from +0x38: its pos is unk004.unk34 and every other member is
- *   0x38 higher here. `Eye D_8028F9C8` in src/code_80165340.c is this
- *   object and agrees member for member. D_8028F9CC (two files) is
- *   &unk004; D_8028FA00/04/08, D_8028FA0C, D_8028FAC8, D_8028FAD0,
- *   D_8028FAF4, D_8028FB24, D_8028FB68, D_8028FB6C, D_8028FB84, D_8028FB88
- *   and D_8028FB94, each a global of its own in one file or another, are
- *   members; `Hud D_8028FAC8` (two files) is an aggregate declared inside
- *   it, from +0x100. */
-typedef struct Camera {
-    /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
-    /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
-    /* 0x0E8 */ u8    pad0E8[4];
-    /* 0x0EC */ f32   unk0EC;
-    /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
-    /* 0x0F4 */ u8    pad0F4[4];
-    /* 0x0F8 */ f32   unk0F8;       /* swc1 0x0($a0) at 0x80163560 */
-    /* 0x0FC */ u8    pad0FC[4];
-    /* 0x100 */ Vec3f *unk100;      /* the position followed */
-    /* 0x104 */ Vec3f *unk104;      /* ... saved by func_80162EAC */
-    /* 0x108 */ Vec3f *unk108;      /* the velocity it is led by */
-    /* 0x10C */ Vec3f *unk10C;      /* ... saved */
-    /* 0x110 */ Vec3f unk110;       /* unk004.unk34, saved */
-    /* 0x11C */ s32   unk11C;       /* unk130, saved */
-    /* 0x120 */ Vec3f unk120;       /* copied to unk134 at 0x80163114..0x80163138 */
-    /* 0x12C */ s32   unk12C;       /* frames left of a fixed shot */
-    /* 0x130 */ s32   unk130;
-    /* 0x134 */ Vec3f unk134;
-    /* 0x140 */ Vec3f unk140;       /* the eye's position, saved */
-    /* 0x14C */ s32   unk14C;
-    /* 0x150 */ f32   unk150;       /* lwc1 at 0x80163808 */
-    /* 0x154 */ f32   unk154;       /* lwc1 at 0x80163874 */
-    /* 0x158 */ f32   unk158;
-    /* 0x15C */ f32   unk15C;
-    /* 0x160 */ f32   unk160;
-    /* 0x164 */ s32   unk164;       /* lw at 0x80163FB4 */
-    /* 0x168 */ s32   unk168;       /* lw at 0x80163390, sw at 0x801643F4 */
-    /* 0x16C */ s16   unk16C;       /* lh at 0x8016321C */
-    /* 0x170 */ f32   unk170;       /* lwc1 at 0x8016322C */
-    /* 0x174 */ f32   unk174;
-    /* 0x178 */ u8    pad178[0x10];
-    /* 0x188 */ f32   unk188[4];    /* depth in each of the eye's four contact planes */
-    /* 0x198 */ f32   unk198;
-    /* 0x19C */ f32   unk19C;
-    /* 0x1A0 */ u8    pad1A0[4];
-    /* 0x1A4 */ s32   unk1A4;
-    /* 0x1A8 */ s32   unk1A8;       /* func_80164428's result, sw 0x0($s0) at 0x80163B80 */
-    /* 0x1AC */ s32   unk1AC;
-    /* 0x1B0 */ s32   unk1B0;       /* sw at 0x801643E8 */
-    /* 0x1B4 */ s32   unk1B4;
-    /* 0x1B8 */ s32   unk1B8;
-    /* 0x1BC */ f32   unk1BC;       /* the eye's pitch and yaw before func_80165230 */
-    /* 0x1C0 */ f32   unk1C0;
-    /* 0x1C4 */ u8    pad1C4[4];
-    /* 0x1C8 */ s16   unk1C8;
-    /* 0x1CC */ s32   unk1CC;
-} Camera;                                      /* 0x1D0 shown */
-
 /* The two actor sub-objects this file writes to (tags from include/structs.h;
  * only the members this file touches are named). */
 
@@ -144,29 +30,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-/* One controller's state: D_801FAA90[D_80202218], 0x190 bytes (func_801648E0
- * scales the index by 400 at 0x801649D8). Five other files have a type of
- * this name. Where they overlap this one they agree: unk004 is the f32 of
- * src/code_80165340.c's (it is what gives both the alignment of 4;
- * func_80162FF8 reads it, lwc1 at 0x80163FF4), and every other member named
- * here lies in that file's padding, as its named bytes lie in this one's.
- * src/code_8011AB30.c and src/code_801B7B40.c name two s16 at +0 and +2
- * (inside pad000 here); src/code_8010E0D0.c and src/code_8011C7F0.c declare
- * the same array from 0x801FAA92, two bytes up, with their members shifted
- * to match. unk024/unk025 are the two buttons func_801648E0 swings the eye
- * with; unk06A/unk06B are set to hold them off. */
-typedef struct Pad190 {
-    /* 0x000 */ u8  pad000[4];
-    /* 0x004 */ f32 unk004;
-    /* 0x008 */ u8  pad008[0x1C];
-    /* 0x024 */ u8  unk024;     /* lbu D_801FAAB4 at 0x80164A88 */
-    /* 0x025 */ u8  unk025;     /* lbu D_801FAAB5 at 0x80164A74 */
-    /* 0x026 */ u8  pad026[0x44];
-    /* 0x06A */ u8  unk06A;     /* sb D_801FAAFA at 0x801649F8 */
-    /* 0x06B */ u8  unk06B;     /* sb D_801FAAFB at 0x80164A3C */
-    /* 0x06C */ u8  pad06C[0x124];
-} Pad190;                                      /* 0x190 */
-
 extern s32    D_801EEB70;
 extern s32    D_801EEB74;
 extern s16    D_801EEB78;
@@ -185,8 +48,6 @@ f32  sqrtf(f32);
 f32  sinf(f32);
 f32  cosf(f32);
 f32  func_80147460(f32 y, f32 x);
-void func_801364D0(void);
-void func_801492D4(Vec3f *v);
 /* Defined in src/code_80155B90.c as (Vec3f *, Poly **, Plat **, Ctx *). The
  * fourth argument here is the eye's Actor.unkD8, so that file's `Ctx` is the
  * collision record under another tag; the two out-parameters are not read. */
@@ -469,14 +330,14 @@ void func_801648E0(void) {
     sp60.x = sp60.y = sp60.z = 0.0f;
     if (D_801EEBC8 != 0) {
         D_801EEBC8--;
-        D_801FAA90[D_80202218].unk06A = 1;
+        D_801FAA90[D_80202218].unk060[10] = 1;
     }
     if (D_801EEBC9 != 0) {
         D_801EEBC9--;
-        D_801FAA90[D_80202218].unk06B = 1;
+        D_801FAA90[D_80202218].unk060[11] = 1;
     }
     if (D_8028F9C8.unk1AC == 1) {
-        if (D_801FAA90[D_80202218].unk025 != 0 || D_801FAA90[D_80202218].unk024 != 0) {
+        if (D_801FAA90[D_80202218].unk01A[11] != 0 || D_801FAA90[D_80202218].unk01A[10] != 0) {
             sp60.x = D_8028F9C8.unk100->x - D_8028F8E0.unk34.x;
             sp60.y = D_8028F9C8.unk100->y - D_8028F8E0.unk34.y;
             sp60.z = D_8028F9C8.unk100->z - D_8028F8E0.unk34.z;
@@ -490,24 +351,24 @@ void func_801648E0(void) {
             sp60.x = sp60.y = sp60.z = 0.0f;
             if (d > 0.0f) {
                 sp60.z = d * 10.0f * 4.0f;
-                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78[1] + 1.570796327));
+                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78.y + 1.570796327));
             } else {
                 sp60.z = -d * 10.0f * 4.0f;
-                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78[1] - 1.570796327));
+                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78.y - 1.570796327));
             }
             sp50 = sp60;        /* 0x80164C04..18, the only stores to sp50 */
         }
     }
     if (D_8028F9C8.unk1C8 == 0) {
-        if (D_801FAA90[D_80202218].unk025 != 0) {
-            sp10.x = sinf(D_8028F8E0.unk78[1] - 1.570796327) * 4.0 * 4.0;
+        if (D_801FAA90[D_80202218].unk01A[11] != 0) {
+            sp10.x = sinf(D_8028F8E0.unk78.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(D_8028F8E0.unk78[1] - 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(D_8028F8E0.unk78.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
-        } else if (D_801FAA90[D_80202218].unk024 != 0) {
-            sp10.x = sinf(D_8028F8E0.unk78[1] + 1.570796327) * 4.0 * 4.0;
+        } else if (D_801FAA90[D_80202218].unk01A[10] != 0) {
+            sp10.x = sinf(D_8028F8E0.unk78.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(D_8028F8E0.unk78[1] + 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(D_8028F8E0.unk78.y + 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
         }
     }
@@ -548,13 +409,13 @@ void func_801648E0(void) {
         } else {
             D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
             if (a > 0.0f) {
-                if (D_801FAA90[D_80202218].unk024 != 0) {
+                if (D_801FAA90[D_80202218].unk01A[10] != 0) {
                     D_801EEBC8 = 20;
-                    D_801FAA90[D_80202218].unk06A = 1;
+                    D_801FAA90[D_80202218].unk060[10] = 1;
                 }
-                if (D_801FAA90[D_80202218].unk025 != 0) {
+                if (D_801FAA90[D_80202218].unk01A[11] != 0) {
                     D_801EEBC9 = 20;
-                    D_801FAA90[D_80202218].unk06B = 1;
+                    D_801FAA90[D_80202218].unk060[11] = 1;
                 }
                 return;
             }
@@ -612,9 +473,9 @@ void func_80165230(void) {
     d.y = D_8028F8E0.unk34.y - D_8028F9C8.unk004.unk34.y;
     d.z = D_8028F8E0.unk34.z - D_8028F9C8.unk004.unk34.z;
     a = func_80147460(d.x, d.z);
-    D_8028F9C8.unk1C0 = D_8028F8E0.unk78[1];
-    D_8028F8E0.unk78[1] = func_801496C8(a + 3.141592654);
+    D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
+    D_8028F8E0.unk78.y = func_801496C8(a + 3.141592654);
     a = func_80147460(sqrtf(d.x * d.x + d.z * d.z), d.y);
-    D_8028F9C8.unk1BC = D_8028F8E0.unk78[0];
-    D_8028F8E0.unk78[0] = func_801496C8(a - 1.570796327);
+    D_8028F9C8.unk1BC = D_8028F8E0.unk78.x;
+    D_8028F8E0.unk78.x = func_801496C8(a - 1.570796327);
 }

@@ -1371,16 +1371,15 @@ D_80105940 = 0x80105940; // force_not_migration:True
 // hand-placed D_8010A830 pragma leading the .c.
 //
 // The period assembler pooled this object's li.d constants with no alignment,
-// and two function-to-function boundaries fall at 4 mod 8, in the middle of
-// what spimdisasm cuts as one 8-aligned "double":
+// and one boundary between a C function and one still in assembly falls at
+// 4 mod 8, in the middle of what spimdisasm cuts as one 8-aligned "double":
 //   0x8010A8A0  func_8019B02C's 1.0f  | func_8019B078's 3.141592654 (high)
-//   0x8010A9E8  func_8019D294's 90.0f | func_8019D58C's 0.8 (high)
 // Declaring the upper word as its own f32, owned by the function it belongs
-// to, puts each cut on the function boundary.
-//
-// func_801A02A0's "Footprnt" (0x8010AC20, padded to 12 bytes) and the 0.5
-// behind it at 4 mod 8 (0x8010AC2C) came out as two standalone units,
-// D_8010AC20 and D_8010AC28; typed and owned they migrate into the function.
+// to, puts the cut on the function boundary. (Three more entries of the kind
+// stood here while their functions were assembly: 0x8010A9EC for
+// func_8019D58C, and 0x8010AC20 / 0x8010AC2C, func_801A02A0's "Footprnt" and
+// the 0.5 behind it. Both functions are C now and write their literals; the
+// entries have to come back if either is returned to a pragma.)
 //
 // The run's last word, 0x0002178A at 0x8010B0DC, is not a literal: it sits
 // between func_801A6170's last 20.0f and the next object's pair and nothing
@@ -1388,7 +1387,34 @@ D_80105940 = 0x80105940; // force_not_migration:True
 // D_8010B0D8; the .c places it with a pragma at its end.
 D_8010A830 = 0x8010A830; // force_not_migration:True
 D_8010A8A4 = 0x8010A8A4; // type:f32 size:0x4 function_owner:func_8019B078
-D_8010A9EC = 0x8010A9EC; // type:f32 size:0x4 function_owner:func_8019D58C
-D_8010AC20 = 0x8010AC20; // type:asciz size:0xC function_owner:func_801A02A0
-D_8010AC2C = 0x8010AC2C; // type:f32 size:0x4 function_owner:func_801A02A0
 D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
+
+// code_8012C5E0 owns rcsid run 12, ROM 0x29D0..0x2F70 (vram 0x801019D0..
+// 0x80101F70).
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_801019D0 pragma leading the .c.
+//
+// The strings: splat does not migrate a string into a function without a
+// function_owner. Each size runs to the next literal, so the alignment bytes
+// behind a string ride with it while its function is assembly (cc1's own
+// .align supplies them once it is C). D_80101A10 ("%d") also carries the
+// zero word at 0x80101A14, the pad of the .align 3 in front of
+// func_8012C5E0's jump table.
+//
+// The run's last literal, "setflythr2" at 0x80101F58, has no entry: its
+// function (func_80132648) is C. If that function is ever returned to a
+// pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
+// the comment there.
+D_801019D0 = 0x801019D0; // force_not_migration:True
+D_801019F4 = 0x801019F4; // type:asciz size:0x8 function_owner:func_8012C5E0
+D_801019FC = 0x801019FC; // type:asciz size:0xC function_owner:func_8012C5E0
+D_80101A08 = 0x80101A08; // type:asciz size:0x8 function_owner:func_8012C5E0
+D_80101A10 = 0x80101A10; // type:asciz size:0x8 function_owner:func_8012C5E0
+D_80101B54 = 0x80101B54; // type:asciz size:0xC function_owner:func_8012D478
+D_80101B60 = 0x80101B60; // type:asciz size:0xC function_owner:func_8012D478
+D_80101B6C = 0x80101B6C; // type:asciz size:0xC function_owner:func_8012D478
+D_80101B78 = 0x80101B78; // type:asciz size:0x8 function_owner:func_8012D478
+D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
+D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
+D_80101E78 = 0x80101E78; // type:asciz size:0x10 function_owner:func_80131424

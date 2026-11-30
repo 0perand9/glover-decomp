@@ -99,7 +99,6 @@ extern void *memcpy(void *dst, const void *src, u32 n);
 extern s32 func_80139D14(u8 *buf, s32 len);
 
 void func_80132940(s16 arg0);
-void func_80132DFC(s16 arg0);
 
 /* Push one command byte onto the queue. */
 void func_80132940(s16 arg0) {

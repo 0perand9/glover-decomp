@@ -93,7 +93,7 @@ void func_8019E7E8(Unk300 *o) {
     if (o->actor.unkD4->unk09 != 0) {
         sp18.x = 0.0f;
         sp18.z = -55.0f;
-        func_801490AC(&sp18, &sp18, o->actor.unk78[1]);
+        func_801490AC(&sp18, &sp18, o->actor.unk78.y);
         func_8014932C(&sp18, &o->actor.unk34);
         sp18.y = o->actor.unk34.y;
         func_801B614C(&sp18, &o->actor.unk58, 0, -7.5f, 5.0f, &D_801ED3E0);
@@ -214,7 +214,7 @@ void func_8019E7E8(Unk300 *o) {
     n = o->ai.unk188;
     if (n == 2) {
         f32 len;
-        o->actor.unk84.y = o->actor.unk78[1] = func_801496C8(o->actor.unk78[1] + 0.45);
+        o->actor.unk84.y = o->actor.unk78.y = func_801496C8(o->actor.unk78.y + 0.45);
         o->actor.unk58.y = 0.0f;
         len = sqrtf(o->actor.unk34.x * o->actor.unk34.x + o->actor.unk34.z * o->actor.unk34.z);
         if (470.0f < len) {

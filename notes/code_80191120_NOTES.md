@@ -7,29 +7,24 @@ instructions of their programs, their frame, their death). It owns its
 
 | | functions |
 |---|---|
-| C, byte-exact through a linked `make verify` | 27 |
-| byte-exact in C, held back for a ruling (`notes/nearmiss/*_NEEDS_RULING.c`) | 5: `func_80193D60`, `func_80193FC8`, `func_8019418C`, `func_80194354`, `func_80194548` |
-| near-miss with a body | 2: `func_80191284` (124/134 LCS), `func_80192F84` (156/166 LCS) |
-| not attempted | 1: `func_801919F4` (1380 instructions; decoded head below) |
+| C, byte-exact through a linked `make verify` from a clean split | 34 |
+| near-miss with a body | 1: `func_80191284` (124/134 LCS; 130 with a `do { } while (0)` macro, which is not byte-exact either) |
 
-With the five held-back bodies in place of their pragmas the ROM still
-verifies byte-for-byte (measured, not committed).
+## Six reads of a local nothing assigned
 
-## The five held back, and one that is already in
-
-Each of the five reads a local on a path where the ROM reads a register
-nothing wrote; the contract says such a body keeps its pragma until someone
-rules. In four of them it is the same source line: an instruction that names
-neither the player, the ball nor "the nearer" prints
-`NME_xxx:error no player specified` and carries on with `target` never
-assigned. In `func_80193D60` it is `r`, read when the instruction's timer is
-not positive and flag 0x4000 is set. For each, an assignment was built in
-every place one could go and costs or moves an instruction; the files have
-the ROM path and the scores.
-
-`func_80194754`, which was C before this round, does the same with `d` (its
-comment says so). It was not touched; it belongs with the five when they are
-ruled on.
+`func_80193FC8`, `func_8019418C`, `func_80194354`, `func_80194548`,
+`func_80193D60` and `func_80194754` each read a local on a path where the
+ROM reads a register nothing wrote. They are in the build on the owner's
+standing decision that such a read, when the ROM itself performs it, is
+recovered source (as `pick` in `func_8016A058` and `sp50` in
+`func_801648E0`). In the first four it is one bug written four times: an
+instruction that names neither the player, the ball nor "the nearer" prints
+`NME_xxx:error no player specified` and carries on to use `target`. In
+`func_80193D60` it is `r`, read when the instruction's timer is not positive
+and flag 0x4000 is set; in `func_80194754` it is `d`, with flag 0x800000 and
+neither 0x40 nor 0x80. Each function's comment has the path, the address of
+the read, the stores the path skips, and what an assignment cost at each
+place one was built.
 
 ## Rodata
 
@@ -52,6 +47,8 @@ table (`func_80196610`, while it was assembly), and a string two functions
 name (`"UniqAct"` / `"UniqSpr"`: `func_80191120`'s, but `func_80191284`
 open-codes it and is still assembly, so the two stay externs in the C and
 ride in `func_80191284`'s migrated `.s` until that function lands).
+`func_801919F4`'s jump table, its 43 strings and its 61 pooled constants
+come from cc1 and the assembler now.
 
 ## What is `__inline` here, and how each was established
 
@@ -67,8 +64,9 @@ Non-static, so both copies exist:
 * `releaseMeshNode` (`static __inline`, the body `func_8019149C` wraps) was
   there before; `func_80195794`'s two copies of `func_80191548` carry it
   along, each with its address-taken pointer at `0x18($sp)`.
-* `func_80191120` is open-coded in `func_80191284`, which is why that
-  function is hard: see its near-miss file.
+* `func_80191120` is open-coded in `func_80191284` and is NOT `__inline` in
+  the file yet: it gets the keyword, and its two tags become literals, in
+  the commit that lands `func_80191284`. See that function's near-miss file.
 
 ## Objects, and where they disagree with other files
 
@@ -96,10 +94,35 @@ Non-static, so both copies exist:
 * **`MeshNode.unk2C`** is read two ways by the ROM itself: `func_80191120`
   and `func_8019149C` treat `unk2C[i]` as `count` pointers, `func_80194FE8`
   treats `unk2C[0]` as an array of `count` 0x18-byte sprites. They agree for
-  a count of 1.
+  a count of 1, and one pointer is all there is room for: `func_801919F4`
+  ORs 0x40 into a halfword at `+0x32` (`0x80192EA4`) and stores a collision
+  record's address at `+0x3C` (`sw $v1,0x3C($v0)`, 37 times). The node is
+  what `func_80152220` returns; `src/code_80150110.c` and
+  `src/code_8014F400.c` have `+0x3C` as an `s32`, and
+  `src/code_8019A990.c` declares the function as returning its own
+  `SpanList *`.
+* **`Hit.flags` (`+0x22` of a collision record) is a signed short**:
+  `func_801919F4` shares the mask -33 between two `&= ~0x20` in one case
+  (`addiu $a0,$zero,-0x21` at `0x80191C10`), which an unsigned short cannot
+  produce. `+0x20` and `+0x21` are bytes of their own (`sb` at
+  `0x80192C28`/`0x80192C30`). `src/code_80165340.c`'s `Hit` has the four
+  bytes as `u8 unk20[4]`.
+* **The shared actor sub-structs** (`ActShad`, `ActBeh`, `ActStats`,
+  `ActAnim`, `SfxSlot`) are `include/structs.h`'s since the merge of main @
+  f63dc15. One member was added there: `ActShad.unk50`, a byte
+  `func_801919F4` writes (`0x80191BA0`). `ActBeh.unk44` is `u32` there; this
+  file only masks and tests bits of it, so nothing here decides its sign.
+* **`+0x2C` of an enemy** is a pointer to another enemy: types 36 and 37 set
+  it to `&D_802996E8[0]` and `&D_802996E8[1]` (`0x80192934`, `0x801928E4`).
+  The shared `Actor.unk2C` is an `Actor *`.
 * **`0x801EFDE4`** is a table of 12-byte records per enemy type (flags,
-  scale, a word). The scale alone is at `0x801EFDE8`, which is where a first
-  reading put the table.
+  scale, a word). `func_801919F4` reads the first word off `type * 12` with
+  `lui $at,%hi(D_801EFDE4)` / `lw $v0,%lo(D_801EFDE4)($at)` at `0x80191B3C`
+  / `0x80191B44` (and again at `0x80191B5C` / `0x80191B64`). The scale alone
+  is at `0x801EFDE8`, which is where a first reading put the table.
+  `src/code_80182090.c` declares the same array from `0x801EFDE4` with
+  12-byte elements of its own type (`Unk12`) and reads the same first word,
+  so the two files agree on base and stride.
 * **`0x8029F46C`** (the enemy the player holds) is `D_8029F468.unk04`.
   `func_801963AC` used to need a second, aliased declaration of the word to
   get the ROM's two loads; as the member it has them without (65/65), and
@@ -116,9 +139,14 @@ Non-static, so both copies exist:
     return whether the enemy has arrived.
   * `func_801B66D4` returns the particle it made (`func_80195D50` writes a
     dozen of its members).
-* **`func_80147000`**: every call here that passes a float is the bare
-  `trunc.w.s` kind (`func_80193C2C`'s three, and their copies in
+* **`func_80147000`**: every call here that passes a float is the SIGNED
+  kind, a bare `trunc.w.s` (`func_80193C2C`'s three, and their copies in
   `func_80193D60`); the source casts with `(s32)`. The rest pass integers.
+  That makes two files signed and two unsigned for that prototype.
+* `func_8015C924`, `func_80160728` and `func_8015CB44` are `functions.h`'s
+  now, with `Actor *`; this file hands them its `Unk300 *` (a warning, the
+  same bytes). `func_80162B60` is `(Ent *)` in `src/code_8015C350.c` and
+  `(Unk300 *)` here.
 
 ## Codegen facts measured here
 
@@ -138,6 +166,46 @@ Non-static, so both copies exist:
   the pseudo has two uses or a label lies between set and use, and a user
   variable set behind the loop's first conditional jump is not hoisted at
   all unless every use is in the set's own block. (`func_80192F84`.)
+* **A member reached through an explicit address is a pseudo, and that is
+  how a vector macro shows.** `(&o->unk058)->y = 0.0f` expands to
+  `P = o + 0x58; mem[P + 4] = ...` where `o->unk058.y = 0.0f` is
+  `mem[o + 0x5C]` at once (the member at offset 0 gets no pseudo either
+  way). cse then folds the stores back to `o + 0x5C`, because on this
+  target a register plus a small constant is a cheaper address (1) than a
+  bare register (4, `mips_address_cost`), so the stores look the same in
+  the ROM; but P is still there, and the next `&o->unk058` in the cse path
+  becomes P. In `func_80192F84` that next one is a call argument in the
+  other arm of an `if`: a label between set and use, so loop.c hoists P.
+  The one instruction out of place there (`addiu $a0,$s1,0x58` in the
+  pre-header) was the only trace of the macro; 156/166 on plain members,
+  166/166 with `VEC_ZERO(&o->unk058)`. The file's four other chained
+  zeroings are byte-identical either way.
+* **`x &= ~0x20` on a signed short keeps -33 in a register when a block does
+  it twice**; on an unsigned short the tree is `& 0xFFDF` from the start and
+  every site is an `andi`. With one use combine narrows the signed form to
+  the same `andi`, and both load with `lhu`, so only a block with two uses
+  tells the sign. (`func_801919F4`: 1380 words signed, 1376 unsigned.)
+* **A variable that more than one block mentions is allocated by global, not
+  local-alloc, and then a call's result is copied out of `$v0`.** local-alloc
+  gives a block-local pseudo set from `$v0` that register (a copy
+  suggestion, taken before anything else); a pseudo it does not handle
+  (`reg_basic_block` global, or more than one death) is left to global,
+  which finds `$v0` taken by the temporary local-alloc put there. So
+  `n = f(); n->flags |= 0x40;` is `addu $v1,$v0,$zero; lhu $v0,..($v1)` when
+  `n` is used in other cases of the switch and `lhu $v1,..($v0)` when it is
+  not. Where the next use of `n` is a store THROUGH it of a value computed
+  later (`n->unk3C = &...`) both allocations give the same code, which is
+  why only one of `func_801919F4`'s 42 sites shows it.
+* **Cross-jumping runs once, after reload** (`toplev.c`: only the last
+  `jump_optimize` call has `cross_jump` set). Tails that merged were whole
+  separate blocks through register allocation, so their registers were
+  chosen independently and merely came out equal; a shared tail says
+  nothing about blocks at flow time.
+* **`a.x = a.y = v;` and `a.y = v; a.x = v;` differ through a pointer**: the
+  chain loads the pointer once and stores twice (inner member first), the
+  two statements load it again between the stores (the cse rule in the
+  first bullet). `func_801919F4` has 29 of the first and one of the
+  second.
 * **A nested member of an array element anchors on the nested struct**:
   `&D[i].inner.m` is formed as `(&D[0].inner + i*size) + off`, so which
   address the ROM materialises for a strength-reduced loop tells whether a
@@ -160,37 +228,19 @@ Non-static, so both copies exist:
   of one lucky spelling. `/tmp`-style scripts for this are four lines; the
   ones used are described in the function's comment.
 
-## func_801919F4, for whoever takes it
+## func_801919F4
 
-`func_801919F4(Unk300 *o, s32 type)` sets an enemy up as a type. It is
-straight-line, then a 54-way switch (types 5..58, table at `0x80109F38`),
-each arm a run of stores into the collision records and calls of the form
+1380 instructions, first build 1357 on the LCS, landed 1380/1380. It is
+straight-line, then a 54-way switch (types 5..58, table at `0x80109F38`)
+whose cases are in the ROM's order of address. What took it from 1357 to
+1380, in the order found: the clamp of `unk070` as a conditional expression
+(there is no `MAX` in the headers; the undeclared name compiled as a call),
+`Hit.flags` signed, the name buffer's size (9..16 bytes), and the node
+variable `n` shared between cases. Its comment has the measured
+alternatives. An aligned diff (difflib over opcode+register keys, hunks
+only) was the tool that made a function this long workable: with one
+instruction missing the positional score was 190/1380.
 
-    func_80152220(o->unkC8->unk0C, func_80139CA0("bone name"))->unk3C = &o->unkD8->unk058[k].unk00;
-
-with tails shared by cross-jumping (`0x80192358`, `0x80192514`, `0x801925D4`,
-`0x80192A04`, `0x80192ED4`, ...). Its head, read off the ROM and not
-compiled:
-
-    Unk300 *p = o;                       /* $s2 = copy of $s1, as elsewhere */
-    p->unkE4.<+0x1A4> = 1;               /* sb, 0x288 */
-    p->unkE4.<+0x1A5> = 0;               /* sb, 0x289 */
-    p->unkE4.unk1A8 = -0.8f;
-    p->unk070 = MAX(0.0f, p->unkD0->unk18);
-    p->unk028 = p->unkD0->unk44 & ~0x100;
-    p->unkD8->unk058[0].unk18 = p->unkD8->unk058[0].unk1C = p->unkD0->unk48;
-    p->unkCC->unk08 = p->unkD8->unk058[0].unk18 * 0.8;
-    p->unkCC->unk00 = -1.0f;
-    if (p->unkE4.unk1CC != -1.0f) func_8015C840(p);
-    p->unkD4->unk08 = (p->unk028 & 1) ? 0 : 1;
-    o->unkE4.unk1C8 = 1.0f;
-    o->unkE4.unk1C4 = p->unkD8->unk058[0].unk1C + 5.0f;
-    o->unkE4.unk18C = 0.0f;  o->unkE4.unk188 = 0;
-    o->unkE4.unk198 = (o->unkE4.unk198 & 0x80) ? D_801EFDE4[type].unk00 | 0x80
-                                               : D_801EFDE4[type].unk00;
-    /* both sounds stopped if playing, o->unkCC-><+0x50> = 0, velocity zeroed */
-    switch (type) { ... }
-
-`tools`-free helpers that made it readable are in the scratch directory of
-the run and are trivial to rewrite: one that joins each `lui`/`%lo` pair and
-prints pool floats and strings by value.
+The helpers that made it readable were scratch and are trivial to rewrite:
+one that joins each `lui`/`%lo` pair and prints pool floats and strings by
+value, and the aligned diff.

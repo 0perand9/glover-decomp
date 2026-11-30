@@ -293,13 +293,11 @@ extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
 extern f32 D_801F01EC;
-void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
 void func_80133B9C(Unk300 *o);
 void func_80133BD0(Unk300 *o);
 void func_80160B6C(Actor *o, Actor *arg1, f32 arg2, f32 arg3);
 void func_801982F0(Unk300 *o);
-void func_8014932C(Vec3f *a, Vec3f *b);
 void func_801971A8(Vec3f *a);
 void func_801B0DDC(void);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
@@ -353,21 +351,9 @@ typedef struct Unk5AC {
 extern Unk5AC D_8028FBD8;
 extern s32 D_80290188[25];
 
-/* The camera object at 0x8028F9C8 (src/code_80162BE0.c).  The two pointers
- * are what it follows: a position and a velocity. */
-typedef struct Eye {
-    /* 0x000 */ u8     pad000[0x100];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8     pad104[0x4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8     pad10C[0x24];
-    /* 0x130 */ s32    unk130;     /* set when unk134 holds a point to look at */
-    /* 0x134 */ Vec3f  unk134;
-    /* 0x140 */ u8     pad140[0x1C];
-    /* 0x15C */ f32    unk15C;
-    /* 0x160 */ u8     pad160[0x70];
-} Eye;
-extern Eye D_8028F9C8;
+/* The camera object (include/structs.h); unk100 and unk108 are the position
+ * and the velocity it follows. */
+extern Camera D_8028F9C8;
 
 /* The object at 0x8029F468.  unk04 is the enemy the player is holding on to,
  * if any. */
@@ -553,7 +539,6 @@ __inline void func_8019B02C(Unk300 *o, f32 v) {
 
 extern f32 D_801F01B0;
 extern f32 D_801F01B4;
-void func_80162B60(Actor *arg0);
 /* Still assembly in src/code_80147000.c.  From this call: two quaternions, a
  * weight passed in $a2 (0.8f as lui/ori) and a destination. */
 void func_80148000(Quat *a, Quat *b, f32 t, Quat *dst);
@@ -629,7 +614,7 @@ void func_8019B658(Unk300 *o) {
         break;
     case 5:
         o->actor.unk58.x = o->actor.unk58.z = 0.0f;
-        o->actor.unk84.y = o->actor.unk78[1];
+        o->actor.unk84.y = o->actor.unk78.y;
         if (o->actor.unkDC->unk04 != 0) {
             if (3700.0f < func_80148EBC(&o->actor.unk34, &D_802902D8.unk34)) {
                 func_80133998(o, 6, 0, 0, 0.0f);
@@ -639,7 +624,7 @@ void func_8019B658(Unk300 *o) {
         break;
     case 6:
         o->actor.unk58.x = o->actor.unk58.z = 0.0f;
-        o->actor.unk84.y = o->actor.unk78[1];
+        o->actor.unk84.y = o->actor.unk78.y;
         break;
     }
 }
@@ -1268,17 +1253,17 @@ void func_8019E248(Unk300 *o) {
     }
     if (in->unk00 == 2) {
         if (c->unk178 == 1) {
-            d = func_801494CC(p->actor.unk84.y, p->actor.unk78[1]) - 1.570796327;
+            d = func_801494CC(p->actor.unk84.y, p->actor.unk78.y) - 1.570796327;
             if (ABS(d) < 0.4) {
                 func_80133998(p, 0xA, 0, 0, 0.0f);
             }
         }
         if (p->actor.unkDC->unk02 == 0xA) {
             if (p->actor.unkDC->unk04 == 0) {
-                p->actor.unk84.y = p->actor.unk78[1];
+                p->actor.unk84.y = p->actor.unk78.y;
             } else {
-                p->actor.unk78[1] = p->actor.unk84.y;
-                func_8015C350(&p->actor.unk9C, p->actor.unk78);
+                p->actor.unk78.y = p->actor.unk84.y;
+                func_8015C350(&p->actor.unk9C, &p->actor.unk78.x);
                 func_80133998(p, 5, 1, 0, 0.0f);
                 func_80133BD0(p);
             }
@@ -1373,7 +1358,7 @@ void func_8019F0B8(Unk300 *o) {
             func_80178134(0x10, &o->actor.unk34, 0x64, 0x80);
         }
         o->actor.unk34 = D_802996E8[0].actor.unkD8->unk58[1].unk00;
-        o->actor.unk84.y = o->actor.unk78[1] = D_802996E8[0].actor.unk78[1];
+        o->actor.unk84.y = o->actor.unk78.y = D_802996E8[0].actor.unk78.y;
         o->actor.unkDC->unk0C = 0.0f;
         o->actor.unkDC->unk4C = D_802996E8[0].actor.unkDC->unk4C;
         return;
@@ -1416,7 +1401,7 @@ void func_8019F0B8(Unk300 *o) {
         return;
     }
 
-    o->actor.unk78[0] = 0.0f;
+    o->actor.unk78.x = 0.0f;
     if ((o->ai.unk198 & 8) ||
         ((o->actor.unk28 & 0x04000000) && D_8029F468.unk1F == 1 && D_8029F978.unk74 > 7.0f)) {
         if ((D_8028FBD8.unk55C & 1) || o->actor.unkDC->unk02 != 15) {
@@ -1457,7 +1442,7 @@ void func_8019F0B8(Unk300 *o) {
                 }
                 sp10.z = o->actor.unkD0->unk04;
                 sp10.x = 0.0f;
-                func_801490AC(&sp10, &sp10, o->actor.unk78[1] + 1.570796327);
+                func_801490AC(&sp10, &sp10, o->actor.unk78.y + 1.570796327);
                 func_8014932C(&o->actor.unk58, &sp10);
             }
         } else {
@@ -1470,8 +1455,8 @@ void func_8019F0B8(Unk300 *o) {
                 sp10.x = o->actor.unk34.x - D_8029F978.unk34.x;
                 sp10.y = o->actor.unk34.y - D_8029F978.unk34.y;
                 sp10.z = o->actor.unk34.z - D_8029F978.unk34.z;
-                o->actor.unk78[0] = func_801496C8(func_80147460(sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)) - 0.12);
-                func_8015C350(&o->actor.unk9C, o->actor.unk78);
+                o->actor.unk78.x = func_801496C8(func_80147460(sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)) - 0.12);
+                func_8015C350(&o->actor.unk9C, &o->actor.unk78.x);
             }
             if (358.0f <= o->actor.unkDC->unk4C) {
                 if (o->actor.unkDC->unk4C <= 361.0f) {
@@ -1513,7 +1498,7 @@ void func_8019F9F4(Unk300 *o) {
     if (o->ai.unk188 == 0) {
         o->actor.unk34 = D_802996E8[0].actor.unkD8->unk58[2].unk00;
         o->actor.unk34.y -= 8.0f;
-        o->actor.unk84.y = o->actor.unk78[1] = D_802996E8[0].actor.unk78[1];
+        o->actor.unk84.y = o->actor.unk78.y = D_802996E8[0].actor.unk78.y;
         o->actor.unkDC->unk0C = D_802996E8[0].actor.unkDC->unk0C;
         o->actor.unkDC->unk4C = D_802996E8[0].actor.unkDC->unk4C;
         if (137.0f <= o->actor.unkDC->unk4C) {
@@ -1881,7 +1866,7 @@ void func_801A21B8(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 6) {
         sp18.x = 0.0f;
         sp18.z = -12.0f;
-        func_801490AC(&sp18, &sp18, o->actor.unk78[1]);
+        func_801490AC(&sp18, &sp18, o->actor.unk78.y);
         func_8014932C(&sp18, &o->actor.unk34);
         sp18.y = o->actor.unk34.y + 5.0f;
         func_801971A8(&sp18);

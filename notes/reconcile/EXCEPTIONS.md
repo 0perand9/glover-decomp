@@ -40,13 +40,6 @@ object links to the same bytes (`notes/reconcile/member.py`):
   `s8 D_801E7530[]` indexed [1] and [4]): the real member carries the same
   flag and every one of those files is byte-identical with it.
 
-One site did not match as a direct member and is NOT listed as an exception,
-because the ROM says what it is instead:
-
-| site | free-standing | direct members | resolution |
-|---|---|---|---|
-| `func_8014CF98` (code_8014A5C0.c), the actor position at 0x8028F914/18/1C read in a loop with a call | matches | `.text` one word longer: 0/4/8 off one register, where the ROM has three absolute loads | read through a pointer to the member (`Vec3f *pos = &D_8028F8E0.unk34;`), byte-identical. That an access through a pointer is what the ROM shows follows from the mechanism in `notes/func_8016A058/HANDOFF.md` (a pointer whose value cse knows folds to a constant address; a member address does not). The pointer's SPELLING is ours: a block-local, an inline or a macro taking `Vec3f *` cannot be told apart. Same class as oddity 5 of `func_8016A058`. |
-
 **A caution about the absence of exceptions.** It is a result about the
 objects tried, which are the two whose layout was already agreed. A
 conversion is only attempted where the symbol's declared type is the member's
@@ -68,3 +61,66 @@ Not attempted, other objects (`inventory_globals.md` lists every address):
 everything inside `D_8028FBD8` (0x5AC), `D_80290188`, `D_8029F468`, the
 camera object, and the three actor-list sentinels at 0x80269F70, 0x8026A058
 and 0x8026A148.
+
+## Read through a pointer because direct members do not match
+
+Sites where a vector member is read through a pointer to it, because the
+ROM's addressing is what an access through a pointer gives and not what
+direct members give (`notes/func_8016A058/HANDOFF.md`, "The vector-access
+mechanism"). That a pointer is involved is the ROM's; its spelling is ours.
+
+**The shared macro `VSUB(d, a, b)`** (`include/structs.h`, every operand an
+address) is now the spelling at three sites, each byte-identical through
+`make objcheck` and a linked `make verify`:
+
+| site | file | was | with `VSUB` |
+|---|---|---|---|
+| `func_8014CF98`, camera position minus the actor's, in a loop with a call | code_8014A5C0.c | a block-local `Vec3f *pos` for the actor's position and three free-standing floats for the camera's | `VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);` identical. No pointer variable left |
+| `func_8015C924` | code_8015C350.c | its own `VEC3F_SUB`, the same body as a comma expression | identical with the brace form |
+| `func_80162FF8` (near-miss, not landed) | code_80162BE0.c | - | measured by that file's agent, 1280-row neutral |
+| `func_801B4D90` | code_801B4010.c | a block-local `Vec3f *eye` | `VSUB(&dir, &pos, &D_8028F8E0.unk34);` identical |
+
+**Measured, not applied (the file is held):** all four pointer sites of
+`func_8016A058` in code_80165340.c, its oddity 5, are byte-identical with
+macros that take addresses and no pointer variable, one at a time and all
+together (`make objcheck` on a scratch edit, then restored):
+
+| site | in the tree | with the macro |
+|---|---|---|
+| case 34, the plane-side test | `Vec3f *vq`, `*vp`, two dot products written out | `(VDOT(&D_802902D8.unk34, &pl->unk00) + pl->unk0C) * (VDOT(&D_8029F978.unk34, &pl->unk00) + pl->unk0C) < 0.0f` |
+| case 35 | `Vec3f *vp = &D_802902D8.unk58;` and three scalings | `VSCALE(&D_802902D8.unk58, dk);` |
+| case 44 | `Vec3f *vp = &D_802902D8.unk34;` and three additions | `VADD(&sp28, &sp28, &D_802902D8.unk34);` |
+| case 42, `VSUB42(o)` at 15 places | a macro declaring `Vec3f *vp` | `VSUB(&sp28, &(o)->unk0B4, &D_802902D8.unk34)` |
+
+The patch is `notes/reconcile/func_8016A058_vector_macros.patch`; the macros
+are in `include/structs.h`. With it applied no site of this class is left
+in the tree: **one family of address-taking macros serves all seven**
+(`func_8014CF98`, `func_8015C924`, `func_801B4D90`, the four here). What
+that does not show is that the original had exactly these four macros;
+`VSUB42`'s fifteen uses with the same second operand may have been a macro
+of their own on top.
+
+## Types the ROM has not decided
+
+Members of shared structs whose type two files disagreed about, where every
+object is byte-identical with the shared spelling and no matched code tells
+the two apart. "Would decide it" is the kind of instruction to look for when
+new code lands in these structs.
+
+| member | shared | the other spelling | why undecided | would decide it |
+|---|---|---|---|---|
+| `ActBeh` +0x24, +0x25 | `s8 unk24[3]` (code_8015C350.c indexes it with a variable) | `u8 unk24; s8 unk25;` (code_80133E60.c, code_80162BE0.c) | +0x25 is read with `lb` (0x80136950), which agrees with s8. +0x24 is only ever stored | a LOAD of +0x24: `lbu` would make element 0 unsigned and the member not one `s8[3]` |
+| `ActStats.unk18` | `union { s32 i; f32 f; }` | `f32` (code_80191120.c) | code_801425D0.c stores an integer zero (`sw $zero`) and reads a float; code_80191120.c stores a float zero | nothing contradicts the union; a third file reading it as an integer would confirm it is not simply an f32 with one odd store |
+| `ActBeh.unk44` | `u32` (code_801AE510.c) | `s32` (code_80191120.c) | no signed or unsigned compare, shift or conversion of it in matched code | `slt` against `sltu`, `sra` against `srl`, or a conversion to float |
+| `ActStats.unk03` | `s8` (code_8015C350.c) | `u8` (code_80133E60.c, which never reaches it) | one file reads it | a second file loading it: `lb` or `lbu` |
+| `Actor.unk28` | `u32` | `s32` in five files | only masked and tested for zero | as `ActBeh.unk44` |
+| `Actor.unk22` | `s8` (`lb 0x22($v0)` in func_8016A058) | `u8` in code_801425D0.c and code_80191120.c, which only store | decided for now by the one load | an `lbu` of it elsewhere would be a contradiction, not a choice |
+| `Unk801E7530.unk04`, `.unk05[]` | `s8` (code_80182090.c and func_8016A058 read with `lb`) | `u8` in code_8011C7F0.c, which only stores | as `Actor.unk22` | an `lbu` |
+| `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
+| `Actor.unk90` | `f32[3]` (code_8015C350.c indexes it with a variable) | `Vec3f`, like `unk78` and `unk84` beside it | nothing copies it whole | an aggregate copy (three consecutive lw/sw or lwc1/swc1 of +0x90/94/98) |
+
+`Actor.unk78` and `Actor.unk84` were on this list and are decided: both are
+`Vec3f` (each is copied whole by matched code, and the code that indexes
+them is byte-identical on the struct). The comment at `Actor` has the
+instructions.
+
