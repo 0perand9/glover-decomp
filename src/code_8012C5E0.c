@@ -67,11 +67,15 @@ typedef struct Path {
 typedef struct Obj {
     /* 0x000 */ struct Obj *prev;
     /* 0x004 */ struct Obj *next;
-    /* 0x008 */ u8    pad008[0x24];
+    /* 0x008 */ Vec3f unk08;
+    /* 0x014 */ u32   unk14;
+    /* 0x018 */ u8    pad018[0x14];
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ u8    pad030[8];
     /* 0x038 */ Path *unk38;
-    /* 0x03C */ u8    pad03C[0x44];
+    /* 0x03C */ u8    pad03C[0x30];
+    /* 0x06C */ s16   id;
+    /* 0x06E */ u8    pad06E[0x12];
     /* 0x080 */ Actor act;
 } Obj;
 
@@ -115,7 +119,9 @@ extern SaveSlot D_801EAA44[];
  * (src/code_80191120.c's NmeAi, src/code_80197360.c's NmeCfg). */
 typedef struct Instr {
     /* 0x00 */ s16 unk00;
-    /* 0x02 */ u8  pad02[0x46];
+    /* 0x02 */ u8  pad02[2];
+    /* 0x04 */ Vec3f unk04;
+    /* 0x10 */ u8  pad10[0x38];
 } Instr; /* 0x48 */
 
 typedef struct NmeAi {
@@ -124,14 +130,18 @@ typedef struct NmeAi {
     /* 0x164 [0x248] */ s16   unk164;
     /* 0x166 [0x24A] */ u8    pad166[0xA];
     /* 0x170 [0x254] */ u8    unk170;
-    /* 0x171 [0x255] */ u8    pad171[3];
+    /* 0x171 [0x255] */ u8    unk171;
+    /* 0x172 [0x256] */ u8    pad172[2];
     /* 0x174 [0x258] */ s32   unk174;
-    /* 0x178 [0x25C] */ u8    pad178[0x10];
+    /* 0x178 [0x25C] */ s32   unk178;
+    /* 0x17C [0x260] */ u8    pad17C[0xC];
     /* 0x188 [0x26C] */ s32   unk188;
     /* 0x18C [0x270] */ u8    pad18C[8];
     /* 0x194 [0x278] */ s16   unk194;
     /* 0x196 [0x27A] */ s16   unk196;
-    /* 0x198 [0x27C] */ u8    pad198[0x4C];
+    /* 0x198 [0x27C] */ u8    pad198[0x38];
+    /* 0x1D0 [0x2B4] */ s16   unk1D0[3];
+    /* 0x1D6 [0x2BA] */ u8    pad1D6[0xE];
 } NmeAi; /* 0x1E4 */
 
 /* One enemy: the 0x300-byte records at 0x802996E8. */
@@ -170,8 +180,8 @@ typedef struct Src {
 } Src;
 
 typedef struct Widget {
-    /* 0x00 */ s32   unk00;
-    /* 0x04 */ u8    pad04[4];
+    /* 0x00 */ struct Widget *prev;
+    /* 0x04 */ struct Widget *next;
     /* 0x08 */ Src  *unk08;
     /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ u8    pad18[5];
@@ -207,6 +217,21 @@ extern Vec3f D_801FA6CC;
 extern Vec3f D_801FA6D8;
 extern Vec3f D_801FA6E4;
 extern f32 D_801FA6F0[3];
+extern s16 D_801E76F8;
+extern u8 D_801E76FA;
+extern u8 D_801E76FB;
+extern u8 D_801E76FC;
+extern u8 D_801E76FD;
+extern s32 D_801E7700;
+extern s32 D_801E7704;
+extern u8 D_801E7708;
+extern Obj *D_801FA6A4;
+extern Vec3f D_801FA6A8;
+extern Vec3f D_801FA6B4;
+extern Actor D_801FA758;
+extern Widget *D_801FA928[2];
+extern Vec3f D_801FA930;
+extern Widget D_802892D8;
 extern s32 D_801FA6FC;
 extern Widget D_801FA700;
 extern u8 D_801FA738;
@@ -260,7 +285,10 @@ typedef struct Hit {
 typedef struct ActCol {
     /* 0x000 */ u8  pad000[0x58];
     /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ u8  pad178[0x14];
+    /* 0x178 */ Obj *unk178[4];
+    /* 0x188 */ u8  unk188;
+    /* 0x189 */ u8  unk189;
+    /* 0x18A */ u8  pad18A[2];
 } ActCol; /* 0x18C */
 
 /* What func_801AA5BC and func_801A9054 hand out (src/code_801A8E30.c's Obj):
@@ -296,9 +324,13 @@ extern Cut *D_801F9628;
 /* The 0x5AC-byte object at 0x8028FBD8 (src/code_80165340.c's Unk5AC) and the
  * 25 words behind it. */
 typedef struct Unk5AC {
-    /* 0x000 */ u8  pad000[0x1E];
+    /* 0x000 */ u8  pad000[0x12];
+    /* 0x012 */ s16 unk12;
+    /* 0x014 */ u8  pad014[0xA];
     /* 0x01E */ s16 unk1E;
-    /* 0x020 */ u8  pad020[0x4E8];
+    /* 0x020 */ u8  pad020[0x4B0];
+    /* 0x4D0 */ Obj *unk4D0;
+    /* 0x4D4 */ u8  pad4D4[0x34];
     /* 0x508 */ Obj *unk508;
     /* 0x50C */ u8  pad50C[0xA0];
 } Unk5AC;
@@ -358,6 +390,14 @@ extern Vec3f D_801EE8E4;
 extern u8 D_801EC748;
 
 f32 sqrtf(f32 x);
+s32 func_80139CA0(char *name);
+void func_80178A58(s32 arg0, s32 arg1, s32 arg2);
+void func_80196610(Unk300 *o);
+void func_801743A8(s32 arg0, s32 arg1);
+void func_801B0DDC(void);
+s32 func_801A2944(f32 a, Actor *b);
+void func_8019787C(Unk300 *o);
+void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void func_8014B7F0(Widget *self, void *desc, s16 arg2);
 void func_8014AC1C(void *node, void *after);
@@ -394,7 +434,7 @@ Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
 void func_801A8E54(Chunk *c);
 void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
-s32 func_80133E24(Unk300 *o, f32 arg1);
+s32 func_80133E24(Actor *a, f32 arg1);
 void func_80178704(SfxSlot *s);
 void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -407,6 +447,7 @@ void func_80114740(void);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 NodeJ *func_801B5458(s32 id);
 void func_80130620(Obj *o, s32 stop);
+void func_801305D8(s16 id, s16 stop);
 
 /* The unreferenced "$Revision: 1.17 $" / "$Revision: 1.49 $" pair that opens
  * the object's .rodata. Nothing points at it, so splat cannot migrate it
@@ -923,7 +964,7 @@ void func_801308A4(void) {
         c->sub[0].unk18 = c->sub[0].unk1A = func_80147000(0x38) + 0x100;
         c->sub[0].unk2C = func_80147000(0x38) + 0x100;
         c->sub[0].unk2E = func_80147000(0x38) + 0x100;
-        if (func_80133E24(o, 207.0f) != 0) {
+        if (func_80133E24(&o->actor, 207.0f) != 0) {
             func_80178704(&o->sfx[0]);
             func_80178134(0x6A, &o->actor.unk34, 0x82, 0x80);
             func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
@@ -1023,7 +1064,7 @@ void func_80131424(void) {
     func_8017DBA0(4)->act.unk9C = func_8017DBA0(1)->act.unk9C;
     func_8017DBA0(5)->act.unk9C = func_8017DBA0(2)->act.unk9C;
     if (D_801E7530[0].unk12 == 0 && D_802004E0 > 10) {
-        if (D_801FA700.unk00 == 0) {
+        if (D_801FA700.prev == NULL) {
             func_8014B7F0(&D_801FA700, &D_801F0320, 0);
             D_801FA700.unk1D = 0xFF;
             D_801FA700.unk1E = 0xFF;
