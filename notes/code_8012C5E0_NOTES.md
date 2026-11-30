@@ -69,6 +69,19 @@ back to a pragma the bin subsegment has to go with it.
   0x80101C4C and 0x80101CE8). The copies are still assembly; the out-of-line
   body is all that is verified so far.
 
+## Vector macros needed so far (for the shared headers)
+
+Each takes addresses; the site is where direct members do not match.
+
+| macro | shape | site |
+|---|---|---|
+| `VEC_LEN_XZ(v)` | `sqrtf((v)->x * (v)->x + (v)->z * (v)->z)` | func_8012D22C 0x8012D24C (`&D_802902D8.unk34`), 0x8012D2C8 (`&D_8029F978.unk34`) |
+| `VEC_SCALE_XZ(v, s)` | `{ (v)->x *= (s); (v)->z *= (s); }` | func_8012D22C 0x8012D2A0, 0x8012D314 |
+
+Both are `src/code_80133E60.c`'s, letter for letter. With direct members
+func_8012D22C is 104 instructions for 106 (z comes out as `8($s0)`).
+No subtract, add or copy site has been needed yet.
+
 ## Rulings used
 
 * **An uninitialised read the ROM performs**: func_8012D3D4's `speed` and
@@ -88,9 +101,13 @@ back to a pragma the bin subsegment has to go with it.
 * **0x801FA740, 44, 48, 4C** are four scalars (s32, s32, f32, s32):
   absolute at every reference in func_801320E8, several to a block. The
   block 0x801FA6A0..0x801FA938 is referenced by this object only.
-* `SaveSlot.unk04`/`unk08` are `s32` as in `src/code_8011C7F0.c` (`srav` in
-  func_8013072C); func_801320E8's bit test has one unsigned operand (CHOICE of
-  which, see the function).
+* `SaveSlot.unk04`/`unk08` are `s32` as in every file that has the type
+  (`srav` in func_8013072C). func_801320E8's bit test needs its mask in a
+  variable, as func_801230A8's copy of the same loop in
+  `src/code_8011C7F0.c` has it: written into the test, fold turns
+  `x & (1 << n)` into `(x >> n) & 1`. (Check-in 1 said one operand had to be
+  unsigned; a cast does stop fold, but the variable is the sibling's spelling
+  and claims nothing about signedness.)
 * `D_802996E8[0]` (enemy 0): `actor.unk22`, `actor.unkCC->unk00`,
   `actor.unk58.y`, `ai.unk188`, as `src/code_80191120.c` has them.
 * `D_80299244` points to something with floats at +4 and +0x10; nothing in C

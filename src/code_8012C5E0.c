@@ -377,12 +377,13 @@ void func_8013072C(void) {
  *  - `t` is a variable: the remainder is computed once (0x80132198) and its
  *    register read again behind the join at 0x80132240. Written out twice it
  *    is computed twice (358 instructions for 344).
- *  - One operand of the bit test is unsigned. With both sides int, fold makes
- *    `(x >> n) & 1` of `x & (1 << n)` (the srav/andi func_8013072C has); the
- *    ROM has `sllv` / `and`. CHOICE of where the conversion is: the cast as
- *    written, the cast on the shift, a `u32` local for the mask and a `u32`
- *    local for the word are byte-identical, and so would be a `u32 unk08`
- *    with func_8013072C's shift written on an `(s32)`.
+ *  - `mask` is a variable, as in func_801230A8's copy of this loop in
+ *    src/code_8011C7F0.c. Written into the test, `x & (1 << n)` is turned by
+ *    fold into `(x >> n) & 1` (the srav/andi func_8013072C has, 342/344);
+ *    the ROM has `sllv` / `and`. The member stays s32 as every file has it:
+ *    no reference in the ROM shifts it unsigned. (A (u32) cast on either
+ *    operand also stops fold and is byte-identical; the variable is the
+ *    sibling's spelling and needs no claim about signedness.)
  *  - the slide is `x + MIN(MAX(-50.0f, -x / 4.0f), 50.0f)`: the tests come
  *    out in the ROM's order (below -50, below 50, below -50 again) only with
  *    the constant first in the MAX.
@@ -392,12 +393,14 @@ void func_8013072C(void) {
 void func_801320E8(void) {
     s32 i;
     s32 t;
+    s32 mask;
 
     if (D_802004E0 < 10) {
         D_801FA740 = 0;
         for (i = 0; i < 6; i++) {
             D_801FA74C = 0;
-            if (!((u32)D_801EAA44[D_801EAB24].unk08 & (1 << (i * 5 + 4)))) {
+            mask = 1 << (i * 5 + 4);
+            if ((D_801EAA44[D_801EAB24].unk08 & mask) == 0) {
                 D_801FA74C = 1;
             }
         }
@@ -454,7 +457,11 @@ void func_801320E8(void) {
  * D_801EE8E4 is a Vec3f (or any struct with floats at +0 and +8): the ROM
  * forms its address once and reads and writes x through the register, while
  * z is two absolute accesses -- the anchor-and-refold shape of two members of
- * one object in a block. As two scalars both are absolute. */
+ * one object in a block. As two scalars both are absolute.
+ *
+ * IF THIS FUNCTION IS EVER RETURNED TO A PRAGMA, the bin subsegment at 0x2F63
+ * in glover.yaml must go: its string is the last literal of the object's
+ * .rodata and the bin carries the debris behind it; see the comment there. */
 void func_80132648(void) {
     func_80155A44("setflythr2");
     func_80145680(0);
