@@ -376,7 +376,9 @@ typedef struct Unk5AC {
     /* 0x02C */ s32    unk2C;
     /* 0x030 */ Actor  unk030;
     /* 0x114 */ Actor  unk114;
-    /* 0x1F8 */ u8     unk1F8[0x2AC];
+    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: func_80174D4C works */
+    /* 0x2DC */ Actor  unk2DC;     /* on each by its members (their unkC8, unk78, */
+    /* 0x3C0 */ Actor  unk3C0;     /* unk9C, unkBC ... off one base register each) */
     /* 0x4A4 */ f32    unk4A4;
     /* 0x4A8 */ Vec3f   unk4A8;
     /* 0x4B4 */ u8     unk4B4[8];
@@ -576,6 +578,7 @@ extern f32      D_801EF454;
 extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
+extern s32      D_801EF464;
 extern s32      D_801EF468;
 extern u8       D_801EF46C;
 extern u8       D_801EF46D;
@@ -588,6 +591,7 @@ extern f32      D_801EF478;
 extern f32      D_801F00A0;
 extern Pad190   D_801FAA90[];
 extern s32      D_80284DF0;
+extern s32      D_8028F1FC[];
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern void    *D_8028FBB8[2];
@@ -661,6 +665,7 @@ void func_801A87CC(s32 a);
 void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
+void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
@@ -3347,7 +3352,113 @@ s32 func_80174B58(void) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80174D4C.s")
+/* The three helpers that fly with the player, each an actor record inside
+ * D_8028FBD8 and live while its model (unkC8) is set.
+ * unk1F8 and unk2DC circle the player, 20 out, bobbing 3..8 above it on
+ * func_80149724, turning 0.3 a frame in opposite senses; while their timer
+ * D_8028F1FC[unk20] runs they shrink (the first clamped at zero, the second
+ * not) and every other frame from 0x10 on they leave a particle of kind 6.
+ * unk3C0 hangs 22 off whatever it is tied to (unk2C: the player, or
+ * something carried differently), spinning by D_8028FBD8.unk50C, its
+ * orientation composed from that actor's turn and tilt.
+ * What the ROM decided:
+ *  - sp40 is set x, y, z with the call in y's right-hand side: x is stored
+ *    in the call's slot, and the 0.0f passed as the phase and the z stored
+ *    behind the call are one register ($f20).  With z ahead of the call cc1
+ *    stores it and passes the slot's value back (391/399 LCS);
+ *  - the first helper's shrink is MAX(0.0, x - 0.008) per axis, a double
+ *    compare with each arm narrowed by itself (c.lt.d against two mtc1
+ *    zeroes, 0x80174EAC); the second's is the plain difference;
+ *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
+ *    (unk20 - 1000) at 0x80174FB4 and 0x80175178.  Its definition in
+ *    src/code_801A8E30.c takes three and is matched; the fourth is this
+ *    file's prototype only, which is how the call was compiled;
+ *  - sp10's vector part is copied from sp40 a float at a time
+ *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
+void func_80174D4C(void) {
+    Quat sp10;
+    Quat sp20;
+    Quat sp30;
+    Vec3f sp40;
+    Actor *t;
+
+    if (D_8028FBD8.unk1F8.unkC8 != NULL) {
+        sp40.x = 20.0f;
+        sp40.y = func_80149724(D_801EF464, 0.0f, D_802004E0) * 5.0f + 3.0f;
+        sp40.z = 0.0f;
+        func_801490AC(&sp40, &sp40, -D_8028FBD8.unk1F8.unk78.y);
+        VADD(&D_8028FBD8.unk1F8.unk34, &D_802902D8.unk34, &sp40);
+        D_8028FBD8.unk1F8.unk78.y = func_801496C8(D_8028FBD8.unk1F8.unk78.y + 0.3);
+        func_8015C350(&D_8028FBD8.unk1F8.unk9C, &D_8028FBD8.unk1F8.unk78.x);
+        if (D_8028F1FC[D_8028FBD8.unk1F8.unk20] < 0x19) {
+            D_8028FBD8.unk1F8.unkBC.x = MAX(0.0, D_8028FBD8.unk1F8.unkBC.x - 0.008);
+            D_8028FBD8.unk1F8.unkBC.y = MAX(0.0, D_8028FBD8.unk1F8.unkBC.y - 0.008);
+            D_8028FBD8.unk1F8.unkBC.z = MAX(0.0, D_8028FBD8.unk1F8.unkBC.z - 0.008);
+        }
+        if (D_8028F1FC[D_8028FBD8.unk1F8.unk20] >= 0x10 && !(D_802004E0 & 1)) {
+            sp40.x = sp40.z = 0.0f;
+            sp40.y = 5.0f;
+            func_801AE2E8(6, &D_8028FBD8.unk1F8.unk34, &sp40, D_8028FBD8.unk1F8.unk20 - 0x3E8);
+        }
+    }
+    if (D_8028FBD8.unk2DC.unkC8 != NULL) {
+        sp40.x = 20.0f;
+        sp40.y = func_80149724(D_801EF464, 0.0f, D_802004E0) * 5.0f + 3.0f;
+        sp40.z = 0.0f;
+        func_801490AC(&sp40, &sp40, -D_8028FBD8.unk2DC.unk78.y);
+        VADD(&D_8028FBD8.unk2DC.unk34, &D_802902D8.unk34, &sp40);
+        D_8028FBD8.unk2DC.unk78.y = func_801496C8(D_8028FBD8.unk2DC.unk78.y - 0.3);
+        func_8015C350(&D_8028FBD8.unk2DC.unk9C, &D_8028FBD8.unk2DC.unk78.x);
+        if (D_8028F1FC[D_8028FBD8.unk2DC.unk20] < 0x1E) {
+            D_8028FBD8.unk2DC.unkBC.x = D_8028FBD8.unk2DC.unkBC.x - 0.01;
+            D_8028FBD8.unk2DC.unkBC.y = D_8028FBD8.unk2DC.unkBC.y - 0.01;
+            D_8028FBD8.unk2DC.unkBC.z = D_8028FBD8.unk2DC.unkBC.z - 0.01;
+        }
+        if (D_8028F1FC[D_8028FBD8.unk2DC.unk20] >= 0x10 && !(D_802004E0 & 1)) {
+            sp40.x = sp40.z = 0.0f;
+            sp40.y = 5.0f;
+            func_801AE2E8(6, &D_8028FBD8.unk2DC.unk34, &sp40, D_8028FBD8.unk2DC.unk20 - 0x3E8);
+        }
+    }
+    if (D_8028FBD8.unk3C0.unkC8 != NULL) {
+        t = D_8028FBD8.unk3C0.unk2C;
+        sp40.x = 0.0f;
+        if (t == &D_802902D8) {
+            sp40.y = 1.0f;
+            sp40.z = -0.13636364f;
+        } else {
+            sp40.y = -0.9f;
+            sp40.z = -0.45f;
+        }
+        func_8014915C(&sp40, &sp40, t->unk78.x, 0);
+        func_801490AC(&sp40, &sp40, t->unk78.y);
+        func_80148CC8(&D_8028FBD8.unk3C0.unk34, &t->unk34, &sp40, -22.0f);
+        D_8028FBD8.unk3C0.unk78.y = func_801496C8(D_8028FBD8.unk3C0.unk78.y - D_8028FBD8.unk50C);
+        sp10.x = 1.0f;
+        sp10.y = 0.0f;
+        sp10.z = 0.0f;
+        if (t == &D_802902D8) {
+            sp10.w = D_802902D8.unk78.x + 3.141592654;
+        } else {
+            sp10.w = t->unk78.x;
+        }
+        func_80148C3C(&sp20, &sp10);
+        D_801ED3E0.w = t->unk78.y;
+        func_80148C3C(&sp10, &D_801ED3E0);
+        func_801488C0(&sp30, &sp10, &sp20);
+        sp40.x = 0.0f;
+        sp40.z = 0.0f;
+        sp40.y = 1.0f;
+        func_8014915C(&sp40, &sp40, t->unk78.x, 0);
+        func_801490AC(&sp40, &sp40, t->unk78.y);
+        sp10.x = sp40.x;
+        sp10.y = sp40.y;
+        sp10.z = sp40.z;
+        sp10.w = D_8028FBD8.unk3C0.unk78.y - t->unk78.y;
+        func_80148C3C(&sp20, &sp10);
+        func_801488C0(&D_8028FBD8.unk3C0.unk9C, &sp20, &sp30);
+    }
+}
 
 /* *a = b scaled by D_801EEC40, per frame (the 0.05); with D_80290188[9] set
  * it is scaled again by the player's x scale, or by D_801EEC3C when that is

@@ -35,6 +35,7 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_80176758 | 233 | C, 233/233 |
 | func_801743A8 | 253 | C, 253/253 |
 | func_801758D0 | 380 | C, 380/380 |
+| func_80174D4C | 399 | C, 399/399 |
 | func_80175EC0 | 378 | **assembly**: the C is the ROM's through cc1; blocked on `tools/fixup_asm.py` (below) |
 
 ## func_80175EC0: blocked on the tool, not on the C
