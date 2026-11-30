@@ -121,7 +121,6 @@ extern Obj  *D_8026A148;
 extern Camera D_8028F9C8;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
-extern f32   D_8028FB84;
 extern s32   D_80284E98;
 extern s32   D_80289398;
 extern s32  *D_8028DA38;
@@ -1249,7 +1248,7 @@ void func_8013E1B0(s32 arg0) {
                 } else {
                     sp1C = D_80105CDC;
                 }
-                if (func_8014944C(D_8028F8E0.unk78.x, D_8028FB84) > D_80105CE0 ||
+                if (func_8014944C(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
                     func_8014944C(D_8028F8E0.unk78.y, D_8028FB88) > D_80105CE8 ||
                     (func_80148EBC(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
                      (sp18 = (func_80148EBC(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
