@@ -275,10 +275,14 @@ with `extern Pad190 D_801FAA90[]; extern u8 D_801FB268[];` placed where
 `variables.h` is included, the list becomes `D_801FAA90`, `D_801FB268`,
 `D_801FA9E0`, ... and nothing matches.
 
-`include/variables.h` declares none of this object's fourteen today, so it
-verifies. It will not if `D_801FAA90`, `D_801FAA18`, `D_801FB260`,
-`D_801FB268` or `D_801FB280` is added there on its own. Three ways out, for
-the header's owner to choose:
+When this was measured `include/variables.h` declared none of this object's
+fourteen, so it verified; it would not have if `D_801FAA90`, `D_801FAA18`,
+`D_801FB260`, `D_801FB268` or `D_801FB280` had been added there on its own.
+The header's owner has since chosen the first of the three ways out below
+("all of a defining file's uninitialised globals, or none"; the rule is at
+the top of `variables.h`, and `notes/reconcile/var.py check` and
+`make objcheck` enforce it), and the header now declares all fourteen as one
+run in address order. The three ways out were:
 - the header declares ALL of a defining file's uninitialised globals, in
   address order (it is kept in address order already), private ones too;
 - or the defining file puts its definitions above `#include "variables.h"`;

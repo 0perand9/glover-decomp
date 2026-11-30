@@ -363,12 +363,6 @@ typedef struct Unk801EAF00 {
 extern Unk801EAF00 D_801EAF00[];
 extern s32 D_801F6CB0;
 
-typedef struct OSContPad {
-    /* 0x0 */ u16 button;
-    /* 0x2 */ s8  stick_x;
-    /* 0x3 */ s8  stick_y;
-    /* 0x4 */ u8  errno;
-} OSContPad; /* 0x6 */
 extern OSContPad D_801FB280[];
 
 extern s32 D_801FA740;

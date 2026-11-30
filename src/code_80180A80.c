@@ -91,26 +91,6 @@ extern s32 D_801EFCBC;
  * the arms: cc1 emits lui 0xFF / and / beql for (x & 0x00FF0000), never the
  * ROM's lbu at +1. So these are two u8 objects and the guard is a deliberate
  * word read of the pair. */
-extern u8 D_801FB110;
-extern u8 D_801FB111;
-extern s16 D_801FB0D0;
-extern s16 D_801FB0D2;
-extern u8 D_801FB0EA;
-extern u8 D_801FB0EB;
-extern u8 D_801FB0EC;
-extern u8 D_801FB0F1;
-extern u8 D_801FB0F2;
-extern u8 D_801FB0F3;
-extern u8 D_801FB0F6;
-extern u8 D_801FB0F7;
-extern u8 D_801FB107;
-extern u8 D_801FB108;
-extern u8 D_801FB109;
-extern u8 D_801FB10A;
-extern u8 D_801FB10B;
-extern u8 D_801FB10C;
-extern u8 D_801FB10D;
-extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
@@ -121,12 +101,9 @@ extern u8 D_801EFCA0;
 extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
 extern Group D_802991A0;
-extern u8 D_801FAACA[];
 extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
-extern u8 *D_801EC768;
-extern s32 D_801FAA18;
 
 extern u32 strlen(const char *s);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
@@ -203,7 +180,7 @@ void func_80180B78(void) {
     s32 i;
     f32 t;
 
-    if (*(u32 *)&D_801FB110 & 0xFFFF0000) {
+    if (*(u32 *)&D_801FAA90[4].unk036[10] & 0xFFFF0000) {
         count = 0;
         found = 0;
         for (p = D_802904D4.next; p != (Obj *)&D_802904D4; p = p->next) {
@@ -224,7 +201,7 @@ void func_80180B78(void) {
         /* The loop above leaves p at the list head, which is where the walks
          * below start when the current selection is not in the list. */
         sp10 = D_802902D8.unk34;
-        if (D_801FB111) {
+        if (D_801FAA90[4].unk036[11]) {
             if (found) {
                 for (p = D_802904D4.next; p != D_801EFCB4; p = p->next) {
                     ;
@@ -234,7 +211,7 @@ void func_80180B78(void) {
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->next;
             }
-        } else if (D_801FB110) {
+        } else if (D_801FAA90[4].unk036[10]) {
             if (found) {
                 for (p = D_802904D4.next; p != D_801EFCB4; p = p->prev) {
                     ;
@@ -330,73 +307,73 @@ void func_80180B78(void) {
         D_8028F9C8.unk004.unk34.y += D_802902D8.unk34.y;
         D_8028F9C8.unk004.unk34.z += D_802902D8.unk34.z;
     }
-    if (D_801FB10A) {
+    if (D_801FAA90[4].unk036[4]) {
         D_801EAA48[D_801EAB24].unk00 = D_801EAA48[D_801EAB24].unk04 = -1;
     }
-    if (D_801FB108) {
+    if (D_801FAA90[4].unk036[2]) {
         D_801EFCA0 = (D_801EFCA0 + 1) % 3;
     }
-    if (D_801FB0EC) {
-        if (D_801FB0D0 >= 0x10) {
+    if (D_801FAA90[4].unk01A[2]) {
+        if (D_801FAA90[4].stickX >= 0x10) {
             D_802978F4.x += 10.0;
         }
-        if (D_801FB0D0 < -0xF) {
+        if (D_801FAA90[4].stickX < -0xF) {
             D_802978F4.x -= 10.0;
         }
-        if (D_801FB0D2 >= 0x10) {
+        if (D_801FAA90[4].stickY >= 0x10) {
             D_802978F4.z += 10.0;
         }
-        if (D_801FB0D2 < -0xF) {
+        if (D_801FAA90[4].stickY < -0xF) {
             D_802978F4.z -= 10.0;
         }
-        if (D_801FB0EB) {
+        if (D_801FAA90[4].unk01A[1]) {
             D_802978F4.y += 10.0;
         }
-        if (D_801FB0EA) {
+        if (D_801FAA90[4].unk01A[0]) {
             D_802978F4.y -= 10.0;
         }
     } else {
-        if (D_801FB0D0 > 0) {
+        if (D_801FAA90[4].stickX > 0) {
             D_802978E8.x += 10.0;
         }
-        if (D_801FB0D0 < 0) {
+        if (D_801FAA90[4].stickX < 0) {
             D_802978E8.x -= 10.0;
         }
-        if (D_801FB0D2 > 0) {
+        if (D_801FAA90[4].stickY > 0) {
             D_802978E8.z -= 10.0;
         }
-        if (D_801FB0D2 < 0) {
+        if (D_801FAA90[4].stickY < 0) {
             D_802978E8.z += 10.0;
         }
-        if (D_801FB0EB) {
+        if (D_801FAA90[4].unk01A[1]) {
             D_802978E8.y += 10.0;
         }
-        if (D_801FB0EA) {
+        if (D_801FAA90[4].unk01A[0]) {
             D_802978E8.y -= 10.0;
         }
     }
     D_802978F4.x = (D_802978F4.x < 10.0f) ? 10.0f : D_802978F4.x;
     D_802978F4.y = (D_802978F4.y < 10.0f) ? 10.0f : D_802978F4.y;
     D_802978F4.z = (D_802978F4.z < 10.0f) ? 10.0f : D_802978F4.z;
-    if (D_801FB10C) {
+    if (D_801FAA90[4].unk036[6]) {
         func_80177A14((D_80290428 - 1) % 61);
     }
-    if (D_801FB0F1) {
+    if (D_801FAA90[4].unk01A[7]) {
         func_80189BE8(&D_802991A0, 0, 0.0f, 0.2f);
         func_80189BE8(&D_802991A0, 1, 0.0f, 0.2f);
     }
-    if (D_801FB10D) {
+    if (D_801FAA90[4].unk036[7]) {
         func_80177A14((D_80290428 + 1) % 61);
     }
-    if (D_801FB0F2) {
+    if (D_801FAA90[4].unk01A[8]) {
         func_801B760C(&D_802902D8.unk34);
     }
-    if (D_801FB0F3) {
+    if (D_801FAA90[4].unk01A[9]) {
         func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
         func_80189BE8(&D_802991A0, 1, -0.2f, 0.0f);
     }
     if (D_80297BEC & 2) {
-        if (D_801FAACA[D_80202218 * 400] != 0) {
+        if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
                 if (D_8029F978.unk2C != (Obj *)&D_802902D8) {
                     func_801963AC();
@@ -428,7 +405,7 @@ void func_80180B78(void) {
             }
         }
     }
-    if (D_801FB10B) {
+    if (D_801FAA90[4].unk036[5]) {
         if (D_801EEB60 == 0) {
             D_801EEB60 = 1;
             D_802902D8.unkD0->unk04 /= 3.0f;
@@ -438,11 +415,17 @@ void func_80180B78(void) {
         }
     }
     cam = (D_802902D8.unkD4->unk04 == 3) ? &D_8029F978 : &D_802902D8;
-    if (D_801FB0EA) {
-        if (D_801FB107) {
+    if (D_801FAA90[4].unk01A[0]) {
+        if (D_801FAA90[4].unk036[1]) {
             if (D_801EC7F0 == 1) {
+                /* The cursor is `u16 *` (src/code_80133E60.c defines it; its
+                 * reads are lhu). This end marker is stored through a SIGNED
+                 * view: the ROM loads the constant with `li $v0,-1`, and
+                 * through the u16 pointer cc1 gives `li $v0,0xFFFF`
+                 * (measured, one word). So one of the two files needs a
+                 * cast whichever sign the pointee has. */
                 *(s16 *)D_801FB260 = -1;
-                D_801FB260 += 2;
+                D_801FB260++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
                         &D_801E6910[D_801E7530[0].unk01]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
@@ -455,7 +438,7 @@ void func_80180B78(void) {
                  * the ROM's registers are unreachable: the counter and
                  * loop.c's giv swap $s0/$s1 and the count lands in $a2.
                  * Measured -- see probe_func80180B78_loop.py. */
-                i = D_801FB260 - D_801EC768;
+                i = (u8 *)D_801FB260 - (u8 *)D_801EC768;
                 if (i & 0xF) {
                     /* Must be "+=". Written "i = i + 0x10 - i % 0x10" fold
                      * cancels the i against the one inside the expansion of
@@ -474,16 +457,16 @@ void func_80180B78(void) {
             return;
         }
     }
-    if (D_801FB0F6) {
+    if (D_801FAA90[4].unk01A[12]) {
         cam->unk58.y += 2.0f;
         if (cam == &D_802902D8) {
             D_802902D8.unkD4->unk04 = 1;
         }
     }
-    if (D_801FB0F7) {
+    if (D_801FAA90[4].unk01A[13]) {
         cam->unk58.y -= 2.0f;
     }
-    if (D_801FB109) {
+    if (D_801FAA90[4].unk036[3]) {
         func_801AEC14();
     }
 }

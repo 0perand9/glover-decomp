@@ -112,3 +112,17 @@ code_8011C7F0.c (its reduced `Unk5AC` and `Unk164` deleted).
 From main @ fe8c86d on, a new member of `Unk5AC`, `Unk164`, `Camera`,
 `Pad190` or an `Act*` struct is named in `structs.h` (own commit, the
 instruction cited), not in a private copy.
+
+## SDK types the game uses: `PR/os_cont.h`
+
+`OSContStatus` and `OSContPad` are defined once, in `include/PR/os_cont.h`,
+which `structs.h` includes (and `src/libultra/io/controller.h`, where they
+were). A game file must not define them: this cc1 rejects a second typedef.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `typedef struct { u16 button; s8 stick_x; s8 stick_y; u8 errno; } OSContPad;` (code_80133E60.c, code_8013FBC0.c, code_8012C5E0.c) | delete it; same member names |
+| a local `OSContStatus` (code_80133E60.c) | delete it; same member names |
+
+Edit in a HELD file, forced: code_8012C5E0.c (its `OSContPad`, six lines,
+deleted).

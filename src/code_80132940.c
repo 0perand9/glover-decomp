@@ -78,7 +78,6 @@ extern s32 D_801FA9D4;
 /* The format string the signature is compared against, and the message queue
  * the EEPROM calls are issued on. */
 extern u8 *D_801EAB2C;
-extern u8 D_801FB268[];
 
 /* Which slot func_801335A8 writes, and the live values it copies in. The ROM
  * reaches each of these as its own %hi/%lo pair with no index, so separate
