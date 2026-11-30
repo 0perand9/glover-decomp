@@ -462,12 +462,10 @@ segments:
       # notes/MAIN1F_CARVE.md assigns rcsid runs 37..50 to the fourteen objects
       # carved out of main1f, one run each, by reference closure in both
       # directions. Thirteen of the fourteen are declared below as .rodata
-      # subsegments so their objects own them; run 43 is left as a plain
-      # "rodata" subsegment only because src/code_8019A990.c was being worked
-      # by another agent when this landed (carving a run means editing its .c
-      # to place the head pragma; run 41 was carved later, by the agent that
-      # owned src/code_80191120.c). Run 50
-      # is likewise left alone because its UPPER end is not a pair: it runs
+      # subsegments so their objects own them (runs 41 and 43 were carved
+      # later than the rest, each by the agent that owned its .c, because
+      # carving a run means editing its .c to place the head pragma). Run 50
+      # is left alone because its UPPER end is not a pair: it runs
       # into the library rodata and the seam has not been established.
       #
       # Every run is cut AT ITS PAIR, which is 16-aligned. The twelve bytes
@@ -511,15 +509,15 @@ segments:
       # name the string owners and cut the 4-mod-8 doubles.
       - [0xAA50, .rodata, code_80191120]
       - [0xB480, .rodata, code_80197360]
-      # Run 43, code_8019A990's. Mostly verbatim (the interim-extern
-      # convention, see the .c's extern blocks) -- EXCEPT the 32-byte jump
-      # table at 0x8010B080: func_801A6170 is C now, its cc1-emitted jump
-      # table IS the C object's entire .rodata (verified: .align 3 + 8 words,
-      # nothing else), and it owns that span.  The verbatim blob is split
-      # around it: r43 = 0xB830..0xC080, r43b = 0xC0A0..0xC0E0.
-      - [0xB830, rodata, main_rdata2c2r43]
-      - [0xC080, .rodata, code_8019A990]
-      - [0xC0A0, rodata, main_rdata2c2r43b]
+      # Run 43, code_8019A990's (ROM 0xB830..0xC0E0, vram 0x8010A830..
+      # 0x8010B0E0), cut pair to pair; both ends 16-aligned. In order: the
+      # "$Revision:" pair (unreferenced, hand-placed), then each function's
+      # literals in function order: strings and jump tables from cc1, floats
+      # and doubles pooled by the assembler in first-use order. The last word
+      # (0x8010B0DC, 0x0002178A) is debris below the next pair and is carried
+      # as a symbol of its own. Entries in symbol_addrs.txt cut the 4-mod-8
+      # doubles on function boundaries.
+      - [0xB830, .rodata, code_8019A990]
       - [0xC0E0, .rodata, code_801A6820]
       - [0xC200, .rodata, code_801A8E30]
       - [0xC570, .rodata, code_801AE510]
