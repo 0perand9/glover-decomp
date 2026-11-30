@@ -110,25 +110,6 @@ typedef struct ListJ {
 
 extern ListJ D_80299250;
 
-/* The 0x90-byte particle func_8013FCDC hands out under the name "Footprint",
- * which func_801A6844 fills in and func_801A69F8 links into the list at
- * D_8029F170 (src/code_801A6820.c walks the same records as NodeI/ObjL). */
-typedef struct Ptcl {
-    /* 0x00 */ u8 unk00[0xC];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8 unk10[0x1C];
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 unk2E;
-    /* 0x2F */ u8 unk2F;
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31[0x7];
-    /* 0x38 */ f32 unk38;
-    /* 0x3C */ u8 unk3C[0x4E];
-    /* 0x8A */ u8 unk8A;
-    /* 0x8B */ u8 unk8B[0x5];
-} Ptcl; /* 0x90 */
-
 typedef struct ActCol {
     /* 0x000 */ Vec3f *unk000[4];   /* the planes it rests on (func_801B33A0, src/code_801AE510.c) */
     /* 0x010 */ u8 unk010[0x168];
@@ -166,27 +147,6 @@ typedef struct Poly {
     /* 0x75 */ u8 unk75[0x3];
 } Poly;
 
-/* A node of the registry at 0x802904D0 (src/code_80179810.c's NodeS and Obj:
- * the count comes first there, the sentinel at +4), which carries an actor at
- * +0x80. */
-typedef struct NodeS {
-    /* 0x00 */ struct NodeS *prev;
-    /* 0x04 */ struct NodeS *next;
-    /* 0x08 */ u8 unk08[0xC];
-    /* 0x14 */ u32 unk14;
-    /* 0x18 */ u8 unk18[0x44];
-    /* 0x5C */ f32 unk5C;
-    /* 0x60 */ u8 unk60[0x4];
-    /* 0x64 */ f32 unk64;
-    /* 0x68 */ f32 unk68;
-    /* 0x6C */ u8 unk6C[0x14];
-    /* 0x80 */ Actor actor;
-} NodeS;
-
-typedef struct ListS {
-    /* 0x00 */ s32 count;
-    /* 0x04 */ NodeS sentinel;
-} ListS;
 
 /* One of the 120 records at 0x802A2000, 0x120 bytes each, which open with an
  * actor (src/code_801425D0.c walks the same table as `Obj`, live flag at
@@ -272,7 +232,6 @@ extern s32 D_801F1B04;
 extern f32 D_801F1B08;
 extern Vec3f D_801ED3C4;
 extern Actor *D_80269F40[];
-extern ListS D_802904D0;
 extern f32 D_801F1B00;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;
@@ -424,7 +383,7 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
  * reads as func_801B48DC's last "double" (see symbol_addrs.txt). */
 void func_801B4BBC(void) {
     Actor *a;
-    NodeS *o;
+    Plat *o;
     s32 i;
 
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
@@ -441,11 +400,11 @@ void func_801B4BBC(void) {
             func_80144F0C(a->unkC8->unk0C);
         }
     }
-    for (o = D_802904D0.sentinel.prev; o != &D_802904D0.sentinel; o = o->prev) {
+    for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
         if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
-            if (D_802004E0 < 12 || o->actor.unkC8->unk0C->unk00 < D_802004E0) {
-                func_80144AF8(&o->actor, -o->unk64, -o->unk5C);
-                o->actor.unkC8->unk0C->unk00 = D_802004E0;
+            if (D_802004E0 < 12 || o->act.unkC8->unk0C->unk00 < D_802004E0) {
+                func_80144AF8(&o->act, -o->unk5C.z, -o->unk5C.x);
+                o->act.unkC8->unk0C->unk00 = D_802004E0;
             }
         }
     }
