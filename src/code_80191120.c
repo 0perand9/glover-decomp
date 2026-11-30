@@ -520,6 +520,7 @@ extern void func_80167604(s32 arg0);
 
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
+
 void func_801919F4(Unk300 *o, s32 type);
 extern MeshNode *func_80152220(MeshNode *arg0, s32 arg1);
 extern void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
@@ -765,6 +766,21 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
     }
 }
 
+/* Zeroing a vector through its address.  The game's vector operations are
+ * macros that take addresses (src/code_80133E60.c and src/code_8015C350.c
+ * have others), and func_80192F84 shows this one: written on the address,
+ * `&o->unk058` is a pseudo of its own ahead of the three stores.  cse folds
+ * the stores back to 0x58/0x5C/0x60 off `o` and hands the pseudo to the next
+ * `&o->unk058` it meets, func_8014932C's argument in the other arm of an
+ * `if`; with a label between its set and that use loop.c hoists it instead
+ * of substituting it, which is the `addiu $a0,$s1,0x58` in that function's
+ * loop pre-header.  On plain members there is no such pseudo and the address
+ * is formed at the call (156 of 166 on an LCS).
+ * The other four zeroings in this file are byte-identical either way
+ * (measured one at a time and together) and use it so the file has one
+ * spelling. */
+#define VEC_ZERO(v) ((v)->x = (v)->y = (v)->z = 0.0f)
+
 /* Sets an enemy up as a type: the defaults every type gets, then the type's
  * own collision records, the model nodes those records follow, its sounds
  * and its turning and hovering numbers, and last the records flagged 0x10
@@ -842,7 +858,7 @@ void func_801919F4(Unk300 *o, s32 type) {
         func_80178704(&o->unk2C8[1]);
     }
     o->unkCC->unk50 = 0;
-    o->unk058.x = o->unk058.y = o->unk058.z = 0.0f;
+    VEC_ZERO(&o->unk058);
 
     switch (type) {
         case 19:
@@ -1050,7 +1066,7 @@ void func_801919F4(Unk300 *o, s32 type) {
         case 58:
             p->unkCC->unk08 = 8.0f;
             p->unkD8->count = 1;
-            p->unkD8->unk058[0].unk00.x = p->unkD8->unk058[0].unk00.y = p->unkD8->unk058[0].unk00.z = 0.0f;
+            VEC_ZERO(&p->unkD8->unk058[0].unk00);
             p->unkD8->unk058[0].flags = 0x20;
             break;
         case 18:
@@ -1259,7 +1275,93 @@ void func_801919F4(Unk300 *o, s32 type) {
     p->unk022 = 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80192F84.s")
+/* An enemy on the move looks 20 units ahead along its horizontal velocity.
+ * If the ground there (func_8015B524) is outside the band unk1C4..unk1C8 it
+ * stops; if one of the four surfaces it is touching is steeper than 0.8 it
+ * stops and is pushed off along that surface's normal (type 0x1C: twice the
+ * normal; the others: the normal added to the velocity by func_8014932C).
+ * When either happened it turns round (its heading + pi when it was heading
+ * within pi/2 of where it faces) and arms a 0x1E-frame hold-off in unk194.
+ * Returns whether it did.
+ *
+ * The loop's VEC_ZERO is what the ROM decides here (see the macro): it has
+ * func_8014932C's first argument formed once ahead of the loop
+ * (`addiu $a0,$s1,0x58` at 0x801930AC) and none at the call (0x80193158).
+ * What was built for that argument, LCS / in place of 166 unless a length
+ * is given:
+ *   the zeroing in the loop on plain members                156 / 118
+ *   VEC_ZERO in the loop                                    166 / 166
+ *   VEC_ZERO at the first zeroing only                      156 / 118
+ *   `*(&o->unk058) = v;` or `v = *(&o->unk058);`            156 / 118
+ *   `Vec3f *vel = &o->unk058;` for the call, set
+ *     ahead of the `for`                                    163 / 159
+ *     in its declaration (and used for everything)    155 (145), 169 words
+ *     ahead of the unk188 test, or of the first copy  153, 168; 156, 167
+ *   `for (i = 0, vel = &o->unk058; i < 4; i++)`             165 / 162
+ * The unk194 test is the enclosing `if` (an early return is 153), and
+ * `hit = 1; break;` is written once behind both arms (131..150 otherwise).
+ * The pooled doubles are pi/2 and pi to ten figures. */
+s32 func_80192F84(Unk300 *o) {
+    Vec3f v;
+    void *sp20;
+    void *sp24;
+    s32 hit = 0;
+    s32 i;
+    f32 h;
+    Plane *pl;
+
+    if (o->unkE4.unk194 == 0) {
+    if (o->unkE4.unk198 & 4) {
+        return 0;
+    }
+    v = o->unk058;
+    v.y = 0.0f;
+    func_80149568(&v);
+    v.x *= 20.0f;
+    v.z *= 20.0f;
+    v.x = o->unk034.x + v.x;
+    v.y = o->unk034.y + v.y;
+    v.z = o->unk034.z + v.z;
+    h = func_8015B524(&v, &sp20, &sp24, NULL);
+    if (o->unkD8->unk188 == 1) {
+        if (o->unkE4.unk1C4 < h || h < o->unkE4.unk1C8) {
+            if (o->unkD4->unk08 == 0) {
+                hit = 1;
+                VEC_ZERO(&o->unk058);
+            }
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        pl = o->unkD8->unk000[i];
+        if (pl != NULL && pl->unk00.y < 0.8) {
+            VEC_ZERO(&o->unk058);
+            if (o->unk020 == 0x1C) {
+                v = pl->unk00;
+                v.x *= 2.0f;
+                v.y *= 2.0f;
+                v.z *= 2.0f;
+                o->unk058 = v;
+            } else {
+                func_8014932C(&o->unk058, &pl->unk00);
+            }
+            hit = 1;
+            break;
+        }
+    }
+    if (!hit) {
+        return 0;
+    }
+    if (!(o->unkE4.instr.unk28 & 0x1000)) {
+        if (func_8014944C(o->unk084.y, o->unk078.y) < 1.570796327) {
+            o->unk084.y = o->unk084.y + 3.141592654;
+        }
+        o->unk084.y = func_801496C8(o->unk084.y);
+    }
+    o->unkE4.unk194 = 0x1E;
+    return 1;
+    }
+    return 0;
+}
 
 void func_8019321C(Unk300 *o) {
     if (o->unkE4.unk16A <= 0) {
@@ -1912,7 +2014,7 @@ void func_80194754(Unk300 *o) {
 
     if (o->unkE4.unk178 == 0) {
         if (!(o->unkE4.instr.unk28 & 0x1)) {
-            o->unk058.x = o->unk058.y = o->unk058.z = 0.0f;
+            VEC_ZERO(&o->unk058);
         }
         o->unk058.y = o->unkE4.instr.unk04.area.base.y;
         func_8016049C(o, o->unkE4.instr.unk04.area.base.z, 50.0f);
@@ -2019,7 +2121,7 @@ s32 func_801948C8(Unk300 *o) {
             o->unk084.y = func_801496C8(func_80147460(v.x, v.z));
         }
     }
-    v.x = v.y = v.z = 0.0f;
+    VEC_ZERO(&v);
     if (in->unk28 & 8) {
         v.y = 1.0f;
         axis = 0;
