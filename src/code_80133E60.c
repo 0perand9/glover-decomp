@@ -65,6 +65,12 @@
  * the period assembler's li.s/li.d pool and nothing else, per function in
  * first-use order, so the functions below write their constants as plain
  * literals and must stay in text order.
+ *
+ * DATA AND BSS: the object owns and DEFINES its globals, .data
+ * [0x801EC740, 0x801EC7A0) and .bss [0x801FA9E0, 0x801FB298); it is the
+ * first game file that does. Their addresses come from the order of the
+ * definitions below and from nothing else (notes/STITCH_FREE.md, the shift
+ * test), so that order is part of the match.
  */
 
 /* The head of the run: the "$Revision:" pair every source file in this ROM
@@ -75,9 +81,8 @@
  * this cc1 writes `.rdata` and two `.ascii` lines at the head of its output,
  * with no label and no alignment between them or behind them: two 18-byte
  * strings 0x12 apart, which no pair of char arrays gives (cc1 word-aligns an
- * array, so a second one would sit at +0x14). The next thing in .rdata is the
- * first function's pool behind its own `.align 2`, at pair + 0x24, where the
- * ROM has it.
+ * array, so a second one would sit at +0x14). The first pooled constant
+ * follows directly, at pair + 0x24, where the ROM has it.
  * In the original they came from two headers every file includes (the same
  * two revisions appear in libultra's own objects: notes/SDK_REFERENCES.md);
  * which headers is not known, and include/ is not this file's to edit, so
@@ -369,7 +374,9 @@ u8 D_801FAA40[0x50];
  * are the loop's in func_80133E60; src/code_80180A80.c uses the fifth. */
 Pad190 D_801FAA90[5];
 u16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
-void *D_801FB264[1];          /* the first queue's one message */
+/* The first queue's one message. CHOICE: an array of one; a scalar passed by
+ * address assembles the same. */
+void *D_801FB264[1];
 /* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
  * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
 u8 D_801FB268[0x18];

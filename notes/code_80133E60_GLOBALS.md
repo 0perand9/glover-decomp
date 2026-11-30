@@ -19,7 +19,7 @@ the order and the alignment of the addresses, and the bytes.
 
 ## How the references were collected
 
-`notes/stitchfree/xref.py` (added with the write-up) reads every relocation
+`notes/stitchfree/xref.py` reads every relocation
 of every object of a verified build (`build/src/**/*.c.o`, which include the
 functions still in assembly, and `build/asm/**/*.s.o`, which are the blobs),
 resolves each to its final address with the map and the ELF, and names the
