@@ -21,7 +21,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_8011EAB8 | 975 | C, 975/975 (the time-trial screen) |
 | func_80123514 | 1126 | assembly; **byte-exact body held back**, `notes/nearmiss/func_80123514_1126of1126_NEEDS_HEADER_AND_TOOL.c`: needs `Unk801E7530.unk11` as `s8` (four `lb`) and `fixup_asm.py`'s SYMBASE to accept a negative offset (three words at 0x80123B68) |
 | func_80120D18 | 1197 | C, 1197/1197 (the end-of-level screen) |
-| func_8012643C | 1828 | assembly |
+| func_8012643C | 1784 | C, 1784/1784 (the two volumes and the pause menu) |
 
 (The driver's counts include each function's rodata words; the counts here
 are instructions to the function's `jr $ra` slot.)
@@ -54,7 +54,8 @@ A string two functions name, when the FIRST becomes C before the second:
 with func_8011EAB8; func_80120D18's `.s` then names a symbol nothing defines
 (the link fails with `undefined reference to D_801010F0`), so
 `linker_scripts/hardcoded_syms.txt` gave the name its address, as it
-already did for `D_801010C0`. func_80120D18 is C now and the line is gone;
+already did for `D_801010C0`. func_80120D18 is C now and the line is gone (and with func_8012643C C the
+`D_801010C0` line is gone too);
 "Backdrop", "titleboxb.ndo" and "titleboxbf.ndo" (func_80120D18's, named as
 externs by the three later functions that landed first) are literals
 everywhere. The
@@ -317,3 +318,28 @@ not, in any of the three):
   first, then the conditional into the variable, then stores once each.
   Without the variable in the chain the conditional is stored into B in
   every arm and read back for A.
+* **Four u8 that are not a struct** (func_8012643C): D_801E7664..7 are read
+  and written in the same block several times (`x -= 0x2A`, `if (x == 1) x
+  = 2`) and every access has its own `%hi/%lo`. A member of a struct or an
+  element of an array read and written in one block is reached through a
+  register holding its address. splat names only the first, so the other
+  three are in `linker_scripts/hardcoded_syms.txt`. Same for D_801F21A1
+  against `D_801F2198[9]`.
+* **Which member's address is the register tells the statement order**
+  (func_8012643C's panels): of the members of one object touched in a block,
+  the one whose address stays in a register is the first the source touches
+  with `+=`. Moving `unk18 += ..` ahead of `unk0C += ..` moved the register.
+* **`a = b = c = d = 0.0f` forms a's address first and stores d first**: the
+  chain's outermost address is the first one expanded, so it is the one a
+  following `&object` is expressed off (`addiu $a0,$v1,-0xC`), while the
+  stores run innermost first with the zero in an FP register. Four
+  statements store `$zero` four times.
+* **Frame bytes nothing touches** (func_8012643C): cc1 kept 16 bytes of
+  locals that no instruction of the function references; they disappear
+  when either of two unrelated blocks is removed, so they are allocation
+  left over from pseudos that ended up without a slot use. The text buffer
+  is therefore 24 bytes or fewer, not the 40 the frame suggests.
+* **A named temporary moves a read**: `t = a * K / 160; x += (t - x) * 0.1;`
+  reads x behind the multiply; `x += (a * K / 160 - x) * 0.1` reads it
+  first. Two such statements with their two temporaries ahead of both gave
+  the ROM's interleaving.

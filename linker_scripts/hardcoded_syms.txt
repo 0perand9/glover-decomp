@@ -61,13 +61,6 @@ D_801060DC = 0x801060DC;
  * name to resolve to them. */
 D_80108CAC = 0x80108CAC;
 
-/* "%s" -- pooled by func_8011E51C (now C, so the string is an anonymous
- * literal in its .rdata chunk, between "levelseect" and "levelselec") but
- * also referenced by the still-asm func_8012643C (0x801271DC). The C emits
- * the bytes at this address; the asm needs the name to resolve to them.
- * Same situation as D_80108CAC above. */
-D_801010C0 = 0x801010C0;
-
 /* func_80182090 addresses the level-object array through two bases: the
  * array head D_802993E8 (indexed [D_801F0198], the slot being configured)
  * and this alias one element in, indexed [D_801F0198 - 1] after
@@ -208,3 +201,12 @@ D_801EEBC9 = 0x801EEBC9;
  * object ever has to be kept for a while again, that form is the one to use:
  * an offset from the object, not a number, so it moves with the definition
  * (measured: notes/STITCH_FREE.md, the shift test). */
+
+/* Three of the pause menu's four u8 (func_8012643C): the cursor's line, the
+ * stick's held flag and the yes/no prompt. The ROM reaches them only as
+ * "D_801E7664 + 1..3", each with its own %hi/%lo and never through a shared
+ * base register, which is what four scalars give and a struct or an array
+ * does not; splat named the first. */
+D_801E7665 = 0x801E7665;
+D_801E7666 = 0x801E7666;
+D_801E7667 = 0x801E7667;
