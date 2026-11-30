@@ -29,7 +29,7 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
 | `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
-| `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | PAD |
+| `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | ce26958 |
 | `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
@@ -62,7 +62,7 @@ carry, and what each becomes:
 | `Aud D_8028FA00` (code_8011AB30.c, code_801B7B40.c) | `Camera D_8028F9C8`; `.pos` -> `.unk004.unk34`, every other member 0x38 higher (`unk0C8` -> `unk100`, `unk0D0` -> `unk108`, `unk0F4` -> `unk12C`, `unk0F8` -> `unk130`, `unk0FC` -> `unk134`, `unk13C` -> `unk174`, `unk140` -> `unk178`, `unk17C` -> `unk1B4`). `FIT_BIAS=0x38 retype.py fit FILE Aud Camera` does it |
 | `Camera.unk17C` as `s32` (code_80133E60.c's copy) | `f32` (lwc1/swc1 at four sites; a `= 0` store there is now `= 0.0f`, same `sw $zero`) |
 
-## Pad190 (PAD)
+## Pad190 (ce26958)
 
 Shared as code_80133E60.c had it: the per-button members are arrays of
 fourteen. Private views a branch may still carry, and what each becomes
