@@ -240,7 +240,7 @@ f32 sqrtf(f32 x);
 s32 func_80193FC8(Unk300 *o, u32 flags);
 s32 func_80193298(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
 s32 func_80193B14(Unk300 *o, Vec3f *pos);
-s32 func_801936CC(Unk300 *o, Vec3f *v, f32 f, u32 flags);
+s32 func_801936CC(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
 void func_80193D60(Unk300 *o);
 void func_80193988(Unk300 *o);
 s32 func_8019418C(Unk300 *o);
