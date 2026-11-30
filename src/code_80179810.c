@@ -507,7 +507,6 @@ void func_801A6AEC(NodeI *n);
 void func_80179F5C(Obj *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
-void func_80178760(SfxSlot *s);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

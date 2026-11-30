@@ -439,7 +439,6 @@ void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
 void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
 void func_80178704(SfxSlot *slot);
-void func_80178760(SfxSlot *slot);
 void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
