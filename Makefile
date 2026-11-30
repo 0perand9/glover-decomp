@@ -390,6 +390,12 @@ build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # gas -O1, 6 words and a length mismatch at gas -O2).
 build/src/code_8011C7F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 9 is ROM 0x1DC0..0x2890 and its last literal, func_80129AFC's 8.0f, ends
+# at 0x288C; the four zero bytes up to the next object's pool belong to no
+# symbol. They rode in func_80129AFC's migrated .s (behind D_80101888) while
+# that function was assembly; now that it is C the section's own trailing
+# .align emits them (as for code_801779C0 below).
+build/src/code_8011C7F0.c.o: FIXUPFLAGS := --pad-rodata16
 # -O2, verified rather than inferred from the neighbours: the 33 functions
 # below 0x801425D0 all build an $fp frame and spill their arguments, and not
 # one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They

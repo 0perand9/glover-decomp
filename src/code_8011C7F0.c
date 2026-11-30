@@ -111,7 +111,7 @@ typedef struct ObjB {
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
     /* 0x04 */ u8   pad04[0x44];
-    /* 0x48 */ void *unk48;
+    /* 0x48 */ struct Asset *unk48;
     /* 0x4C */ u8   pad4C[0xC];
     /* 0x58 */ s16  unk58;
     /* 0x5A */ s16  unk5A;
@@ -478,7 +478,16 @@ typedef struct NodeM {
     /* 0x109 */ u8      unk109;
     /* 0x10A */ u8      unk10A;
     /* 0x10B */ u8      unk10B;
-    /* 0x10C */ u8      pad10C[0x5C];
+    /* 0x10C */ u8      pad10C[0xC];
+    /* 0x118 */ s16     unk118;
+    /* 0x11A */ s16     unk11A;
+    /* 0x11C */ u8      pad11C[0x34];
+    /* 0x150 */ s16     unk150;
+    /* 0x152 */ s16     unk152;
+    /* 0x154 */ u8      pad154[0xE];
+    /* 0x162 */ s8      unk162;
+    /* 0x163 */ s8      unk163;
+    /* 0x164 */ u8      pad164[4];
     /* 0x168 */ SfxSlot sfx;
 } NodeM; /* 0x184 */
 
@@ -1063,6 +1072,30 @@ typedef struct LinkJ {
     /* 0x3C */ s32  count;
 } LinkJ;
 
+/* 0x802991A0: the two ambient colours (src/code_80188F90.c's Ambient) and,
+ * at +8, the head of the list of scrolling-texture nodes. One object:
+ * func_80129AFC loads the list's first node as `lw 0x8($v1)` off the
+ * register holding &D_802991A0 (0x8012A1A0) and forms the sentinel's address
+ * as that register + 8. Other files declare 0x802991A8 by itself. */
+typedef struct NodeU {
+    /* 0x00 */ struct NodeU *next;
+    /* 0x04 */ u8  pad04[0x1C];
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ f32 unk24;
+    /* 0x28 */ f32 unk28;
+    /* 0x2C */ f32 unk2C;
+    /* 0x30 */ f32 unk30;
+    /* 0x34 */ f32 unk34;
+} NodeU;
+
+typedef struct Lights {
+    /* 0x00 */ u8   col[3];
+    /* 0x03 */ u8   pad03;
+    /* 0x04 */ u8   colc[3];
+    /* 0x07 */ u8   pad07;
+    /* 0x08 */ Link list;
+} Lights;
+
 /* 0x802903C0: a sound slot behind the link. */
 typedef struct NodeR {
     /* 0x00 */ struct NodeR *next;
@@ -1176,7 +1209,7 @@ extern Link    D_80299290;
 extern LinkJ   D_80299250;
 extern NodeG   D_802993A0;
 extern NodeF   D_80299210;
-extern Link    D_802991A8;
+extern Lights  D_802991A0;
 extern ListA   D_802892D8;
 extern ActorList D_8026A148;
 extern Rec120  D_802A2000[];
@@ -1456,7 +1489,7 @@ void func_8011CD50(s32 arg0) {
         fnext = f->next;
         func_80141720(&f);
     }
-    for (l5 = D_802991A8.next; l5 != &D_802991A8; l5 = lnext) {
+    for (l5 = D_802991A0.list.next; l5 != &D_802991A0.list; l5 = lnext) {
         lnext = l5->next;
         func_80141720(&l5);
     }
@@ -3544,7 +3577,225 @@ void func_80128F74(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80129AFC.s")
+
+/* The hub cutscene's captions: the animation frame each goes up on and how
+ * long it stays, ended by a zero frame; D_801EAC68 has the three languages'
+ * text for each. Rgb is src/code_8014A5C0.c's 8-byte palette entry
+ * (D_801F19C0); the three bytes at 0x801E76A0 are read the same way. */
+typedef struct Caption {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+} Caption;
+
+typedef struct Rgb {
+    /* 0x00 */ u8 r;
+    /* 0x01 */ u8 g;
+    /* 0x02 */ u8 b;
+    /* 0x03 */ u8 pad03[5];
+} Rgb; /* 0x08 */
+
+extern Caption D_801E743C[];
+extern char   *D_801EAC68[][3];
+extern Entry  *D_801F847C;
+extern NodeM  *D_801F8480[3];
+extern s32     D_801F848C;
+extern s16     D_801E76A4;
+extern Rgb     D_801E76A0;
+extern s32     D_801E7690;
+extern s32     D_801E7694;
+extern f32     D_801E7698;
+extern u8      D_802988B8;
+extern u8      D_802988B9;
+extern u8      D_802988BA;
+extern Rgb     D_801F19C0[];
+s32  func_801A2944(f32 x, Actor *a);
+void func_801B7344(Vec3f *a, s32 b, f32 c);
+
+/* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a
+ * frame, keyed on the frame counter D_802004E0 and on the animation of the
+ * first actor in the list (func_801A2944 answers "did it reach frame x this
+ * tick"): captions from D_801E743C, flashes at 777..779, the fog and the
+ * backdrop changed at 779, smoke between 0x152 and 0x1A4, a burst of twelve
+ * at 0x1BD, the lights dimmed by D_801E7698 a frame between D_801E7690 and
+ * D_801E7694, three fireballs at 831, 841 and 851 (released at 0x36C), and
+ * sparks along joints 3..9.
+ *
+ * What the ROM decided:
+ *  - the two smoke sizes are `(D_802004E0 * 3 - K + func_80147000(0x38)) / 2`
+ *    in that order of terms. Five orders were built: with the call first, or
+ *    the constant last, fold moves the constant onto the other operand
+ *    (767..777/783).
+ *  - 0x802991A8, the list of scrolling textures, is a member of the object
+ *    at 0x802991A0: `lw $a0,0x8($v1)` at 0x8012A1A0 with $v1 = &D_802991A0.
+ *    As a symbol of its own it is 745/783.
+ *  - the colour statements are chains ending in the D_802988B8.. scalar
+ *    (stored first), and the list's are `unk20 = unk2C = v` (0x2C stored
+ *    first).
+ *  - `if (--D_801E76A4 == 0)`: the decremented value is tested in the
+ *    register it was stored from (0x80129BA0..0x80129BAC).
+ *  - the three-fireball block re-reads D_801F8480[D_801F848C] at every use;
+ *    the ROM reloads the pointer behind each float store (0x8012A4C4,
+ *    0x8012A4D8, 0x8012A4EC, ...).
+ *  - `a` is read once, at the top, and kept ($s5 from 0x80129B0C).
+ * Byte-identical either way: the last test as two nested `if`s; the vector
+ * macros against direct members.
+ *
+ * The frame has 0x18 untouched bytes at 0x40($sp); they are there without any
+ * declaration (slots cc1 allocates itself).
+ *
+ * func_80147000: twenty calls, all with integer constants. */
+void func_80129AFC(void) {
+    Vec3f sp30;
+    Actor *a = D_8026A148.head.unk00;
+    NodeM *m;
+    NodeU *n;
+    Rec120 *pcl;
+    s32 i;
+
+    if (D_802004E0 < 2) {
+        D_801E76A4 = 0;
+        D_801F8480[0] = D_801F8480[1] = D_801F8480[2] = NULL;
+        D_801F848C = 0;
+    }
+    if (D_801E76A4 != 0) {
+        if (D_801E76A4 < 10) {
+            D_801F847C->a -= 25;
+        }
+        if (--D_801E76A4 == 0) {
+            func_80145CEC(D_801F847C);
+            return;
+        }
+    } else {
+        for (i = 0; D_801E743C[i].unk00 != 0; i++) {
+            if (func_801A2944(D_801E743C[i].unk00, a) != 0) {
+                func_8014D61C(0xFF, 0xFF, 0xFF, 0x118, 1);
+                D_801F847C = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
+                                           D_801EAC68[i][D_801E7530[0].unk56], 1);
+                D_801E76A4 = D_801E743C[i].unk02 + 10;
+            }
+        }
+    }
+    if (func_801A2944(777.0f, a) != 0 || func_801A2944(778.0f, a) != 0 || func_801A2944(779.0f, a) != 0) {
+        func_8014D61C(0xFF, 0, 0, 0xFF, 0);
+    }
+    if (func_801A2944(779.0f, a) != 0) {
+        D_801ED400.r = 0xA4;
+        D_801ED400.g = 0x10;
+        D_801ED400.b = 2;
+        D_801ED400.min = 0x3D4;
+        D_8028D7E0 = D_801ED400;
+        D_801EC7DA = 3000;
+        func_8014FCF8(&D_8028F350.head.next->unk48, func_80139CA0("hubevil.bmp"), 1);
+        D_8028F350.head.next->unk48->unk0E--;
+    }
+    if (D_802004E0 >= 0x35C && D_802004E0 <= 0x36C) {
+        if (D_802004E0 == 0x36C) {
+            for (i = 0; i < 3; i++) {
+                func_801A8EF8(D_801F8480[i]);
+            }
+        } else {
+            sp30.x = 0.707f;
+            sp30.y = -0.707f;
+            sp30.z = 0.0f;
+            func_80148CC8(&D_801F8480[0]->unk3C, &D_801E76B0[2].unk00, &sp30, (0x36B - D_802004E0) * 4);
+        }
+    }
+    if (D_802004E0 >= 0x152 && D_802004E0 <= 0x1A4) {
+        if ((D_802004E0 & 1) == 0) {
+            m = func_801AA5BC(0x11);
+            m->unk3C.x = -25.0f;
+            m->unk3C.y = -40.0f;
+            m->unk3C.z = 0.0f;
+            m->unk3C.x += func_80147000(0x19) - 12;
+            m->unk3C.z += func_80147000(0x19) - 12;
+            m->unk60.x = 0.0f;
+            m->unk60.y = func_80147000(4) + 4;
+            m->unk60.z = 0.0f;
+            func_801A96A8(m, 0, 0);
+            m->unk118 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
+            m->unk11A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
+            m->unk109 = D_801E76A0.r + func_80147000(0x28);
+            m->unk10A = D_801E76A0.g;
+            m->unk10B = D_801E76A0.b + func_80147000(0x28);
+            func_801A8E54(m);
+        }
+    }
+    if (D_802004E0 == 0x280) {
+        func_801B7344(&D_801E76B0[1].unk00, 5, 1.0f);
+    }
+    if (D_802004E0 == 0x284) {
+        func_801B7344(&D_801E76B0[1].unk00, 3, 1.0f);
+    }
+    if (D_802004E0 == 0x1BD) {
+        func_8014D61C(0xFF, 0x80, 0, 0xC8, 0);
+        for (i = 0; i < 12; i++) {
+            m = func_801AA5BC(4);
+            m->unk3C.x = -25.0f;
+            m->unk3C.y = -40.0f;
+            m->unk3C.z = 0.0f;
+            m->unk60.x = func_80147000(10) - 5;
+            m->unk60.y = func_80147000(4) + 7;
+            m->unk60.z = func_80147000(10) - 5;
+            func_801A96A8(m, 0, 0);
+            m->unk118 = (func_80147000(0x100) + 0xD4) / 3;
+            m->unk11A = (func_80147000(0x38) + 0x100) / 3;
+            m->unk150 = (func_80147000(0x100) + 0xD4) / 3;
+            m->unk152 = (func_80147000(0x38) + 0x100) / 3;
+            func_801A8E54(m);
+        }
+    }
+    if (D_802004E0 > D_801E7690 && D_802004E0 <= D_801E7694) {
+        if (D_802004E0 == D_801E7694) {
+            D_802991A0.col[0] = D_802991A0.colc[0] = D_802988B8 = 0x6E;
+            D_802991A0.col[1] = D_802991A0.colc[1] = D_802988B9 = 0x6E;
+            D_802991A0.col[2] = D_802991A0.colc[2] = D_802988BA = 0x96;
+            i = 0;
+            for (n = (NodeU *)D_802991A0.list.next; n != (NodeU *)&D_802991A0.list; n = n->next) {
+                n->unk20 = n->unk2C = 160.0f;
+                n->unk24 = n->unk30 = 160.0f;
+                n->unk28 = n->unk34 = i * 60 + 160;
+                i++;
+            }
+        } else {
+            D_802991A0.col[0] = D_802991A0.colc[0] = D_802988B8 = D_802991A0.col[0] * D_801E7698;
+            D_802991A0.col[1] = D_802991A0.colc[1] = D_802988B9 = D_802991A0.col[1] * D_801E7698;
+            D_802991A0.col[2] = D_802991A0.colc[2] = D_802988BA = D_802991A0.col[2] * D_801E7698;
+            for (n = (NodeU *)D_802991A0.list.next; n != (NodeU *)&D_802991A0.list; n = n->next) {
+                n->unk20 = n->unk2C = n->unk20 * D_801E7698;
+                n->unk24 = n->unk30 = n->unk24 * D_801E7698;
+                n->unk28 = n->unk34 = n->unk28 * D_801E7698;
+            }
+        }
+    }
+    if (func_801A2944(831.0f, a) != 0 || func_801A2944(841.0f, a) != 0 || func_801A2944(851.0f, a) != 0) {
+        D_801F8480[D_801F848C] = func_801AA5BC(0);
+        D_801F8480[D_801F848C]->unk162 = -1;
+        D_801F8480[D_801F848C]->unk163 = -1;
+        D_801F8480[D_801F848C]->unk3C = D_801E76B0[0].unk00;
+        VSUB(&D_801F8480[D_801F848C]->unk60, &D_801E76B0[0].unk00, &D_801E76B0[1].unk00);
+        VADD(&D_801F8480[D_801F848C]->unk3C, &D_801F8480[D_801F848C]->unk3C, &D_801F8480[D_801F848C]->unk60);
+        func_801AE348(&D_801F8480[D_801F848C]->unk3C);
+        func_801A96A8(D_801F8480[D_801F848C], 0, 0);
+        D_801F8480[D_801F848C]->unk109 = D_801F19C0[0].r;
+        D_801F8480[D_801F848C]->unk10A = D_801F19C0[0].g;
+        D_801F8480[D_801F848C]->unk10B = D_801F19C0[0].b;
+        func_801A8E54(D_801F8480[D_801F848C]);
+        D_801F848C++;
+    }
+    for (i = 3; i < 10; i++) {
+        if (D_802004E0 & 1) {
+            sp30.x = D_801E76B0[i].unk00.x + func_80147000(19) - 9.0f;
+            sp30.y = D_801E76B0[i].unk00.y + func_80147000(19) - 9.0f;
+            sp30.z = D_801E76B0[i].unk00.z + func_80147000(19) - 9.0f;
+            pcl = func_801B66D4(10, &sp30, &D_801ED3C4, 0, 0);
+            if (pcl != NULL) {
+                if (a->unkDC->unk4C > 373.0f && a->unkDC->unk4C < 424.0f) {
+                    pcl->act.unk58.y = 8.0f;
+                }
+            }
+        }
+    }
+}
 
 /* Paints one RGB triple into all four bytes-of-4 slots of a quad. The two
  * induction variables in the ROM -- one at the base and one at base+2, which

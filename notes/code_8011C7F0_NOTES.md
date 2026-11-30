@@ -15,7 +15,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_8011CD50 | 719 | C, 719/719 (frees a level) |
 | func_8011FF40 | 724 | C, 724/724 (starts a level) |
 | func_80128F74 | 738 | C, 738/738 (the ending) |
-| func_80129AFC | 806 | assembly |
+| func_80129AFC | 783 | C, 783/783 (the hub's cutscene) |
 | func_80125794 | 830 | assembly |
 | func_80121FF4 | 889 | assembly |
 | func_8011EAB8 | 1000 | assembly |
@@ -41,6 +41,13 @@ two functions name are pinned to the first by `function_owner:` in
 `symbol_addrs.txt`. A function that becomes C while the owner of a string it
 shares is still assembly names that string as an extern (`D_8010127C`,
 "Backdrop", owned by func_80120D18).
+
+The run's last literal is func_80129AFC's 8.0f at 0x80101888; the word behind
+it (0x8010188C, zero) is padding up to the next object's pool. It rode in
+that function's `.s` under `D_80101888`; with the function in C,
+`FIXUPFLAGS := --pad-rodata16` in the `Makefile` makes the section's own
+trailing `.align` emit it (the first verify without it moved the image by
+four bytes, 689 differing ranges). Verified from a clean split.
 
 ## Objects, and where this file changed its view
 
@@ -103,6 +110,17 @@ shares is still assembly names that string as an extern (`D_8010127C`,
 * **`NodeM`** gains `Vec3f unk60` and the bytes at +0x109..+0x10B;
   **`ObjA.unk10`** is an `f32`.
 
+* **0x802991A0 and 0x802991A8 are one object** (`Lights` here: the two
+  ambient colours, then the head of the list of scrolling textures at +8).
+  func_80129AFC loads the list's first node as `lw $a0,0x8($v1)` with
+  `$v1 = &D_802991A0` (0x8012A1A0); with 0x802991A8 as a symbol of its own
+  the function is 745/783. func_8011CD50 is byte-identical either way.
+  `src/code_80188F90.c`, `src/code_8010E0D0.c`, `src/code_80180A80.c` and
+  `src/code_801B4010.c` declare the two separately.
+* **`NodeM`** also has `s16` at +0x118, +0x11A, +0x150, +0x152 and bytes at
+  +0x162, +0x163 (func_80129AFC). **`ObjC.unk48`** is an `Asset *` (its
+  `unk0E` is decremented at 0x80129DB8).
+
 ## What is `__inline` here
 
 Non-static, so both copies exist. In all three the open-coded copy is
@@ -140,3 +158,7 @@ are what the source has now.
 * **The vector macros are neutral in func_80128F74**: seven sites
   (VSUB x3, VADD x3, VSCALE x2, VEC_LEN) are byte-identical written on the
   members directly.
+* **Where fold puts a constant in a three-term sum** (func_80129AFC):
+  `(A * 3 - K + f()) / 2` keeps `f() - K` and `A * 3` apart as the ROM has
+  them; with the call first or the constant last the constant moves onto
+  `A * 3`.
