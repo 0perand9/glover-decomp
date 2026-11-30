@@ -83,8 +83,6 @@ typedef struct Plat {
     /* 0x080 */ Actor act;
 } Obj;
 
-/* The camera object at 0x8028F9C8 (Camera, include/structs.h). */
-extern Camera D_8028F9C8;
 
 /* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
  * is at +0x30. */
@@ -336,10 +334,6 @@ typedef struct Cut {
 } Cut;
 extern Cut *D_801F9628;
 
-/* The 0x5AC-byte object at 0x8028FBD8 (src/code_80165340.c's Unk5AC) and the
- * 25 words behind it. */
-extern Unk5AC D_8028FBD8;
-extern s32 D_80290188[25];
 extern s32 D_8029F460;
 extern Vec3f D_801ED3C4;
 
@@ -361,7 +355,6 @@ typedef struct Unk801EAF00 {
 } Unk801EAF00;
 extern Unk801EAF00 D_801EAF00[];
 extern s32 D_801F6CB0;
-extern u8 D_801EC749;
 
 typedef struct OSContPad {
     /* 0x0 */ u16 button;
@@ -391,7 +384,6 @@ typedef struct ObjList {
 extern ObjList D_802904D0;
 
 extern Vec3f D_801EE8E4;
-extern u8 D_801EC748;
 
 f32 sqrtf(f32 x);
 s32 func_80139CA0(char *name);
