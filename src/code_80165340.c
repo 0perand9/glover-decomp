@@ -169,7 +169,9 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
                                             * struct (`Col`) has s32 unk00[4] */
     /* 0x010 */ u8   unk010[0xD];
     /* 0x01D */ u8   unk01D;
-    /* 0x01E */ u8   unk01E[0x3A];
+    /* 0x01E */ u8   unk01E[0x36];
+    /* 0x054 */ u8   unk054;                /* func_80176E9C: lbu at 0x80176FBC */
+    /* 0x055 */ u8   unk055[3];
     /* 0x058 */ Hit  unk058[8];
 
     /* 0x178 */ Obj *unk178[4];            /* what it stands on; four, as
@@ -303,7 +305,8 @@ typedef struct Ptcl {
     /* 0x30 */ u8    unk30;
     /* 0x31 */ u8    unk31[7];
     /* 0x38 */ f32   unk38;
-    /* 0x3C */ u8    unk3C[0x4E];
+    /* 0x3C */ f32   unk3C;      /* func_80176E9C: lwc1 at 0x80176F80 */
+    /* 0x40 */ u8    unk40[0x4A];
     /* 0x8A */ u8    unk8A;
     /* 0x8B */ u8    unk8B[5];
 } Ptcl;                                    /* 0x90 */
@@ -412,7 +415,8 @@ typedef struct Unk5AC {
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[0x12];
     /* 0x530 */ s16    unk530;
-    /* 0x532 */ u8     unk532[0x14];
+    /* 0x532 */ u8     unk532[0x12];
+    /* 0x544 */ s16    unk544;     /* func_80176758: lh at 0x80176780, sh at 0x8017691C */
     /* 0x546 */ s16    unk546;
     /* 0x548 */ Vec3f   unk548;     /* func_80176C70 copies the particle's position here,
                                      * three words off &unk548 (0x80176E04..20) */
@@ -588,6 +592,7 @@ extern u16      D_801EEC10;
 extern f32      D_801EEC14;
 extern f32      D_801EEC3C;
 extern f32      D_801EEC40;
+extern ActBeh   D_801EEB10;
 extern f32      D_801EF43C;
 extern f32      D_801EF440;
 extern f32      D_801EF448;
@@ -605,10 +610,13 @@ extern u8       D_801EF46F;
 extern u8       D_801EF470;
 extern u8       D_801EF471;
 extern f32      D_801EF474;
+extern f32      D_801EF478;
+extern f32      D_801F00A0;
 extern Pad190   D_801FAA90[];
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern f32      D_8028FBC4;
+extern f32      D_8028FBCC;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
 extern Vec3f     D_80290200;
@@ -617,6 +625,7 @@ extern Obj      D_802904D4;
 extern s32      D_80297910;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
+extern struct ActSkel *D_802996E4;
 extern Rec      D_802996E8[];
 extern Vec3f     D_8029F398[];
 
@@ -645,6 +654,7 @@ s32 func_8016536C(s32 a);
 void func_80167604(s32 a);
 void func_8017479C(void);
 s32 func_80174B58(void);
+void func_80176AFC(void);
 void func_80175388(f32 *a, f32 b);
 void func_8017541C(Actor *a);
 void func_801754C0(Actor *a);
@@ -662,8 +672,10 @@ void func_80178704(SfxSlot *a);
 Obj *func_8017DBD8(Obj *n, s32 id);
 void func_8018D39C(s32 arg0);
 void func_8018DF4C(void);
+void func_80191284(Actor *o, s32 idx);
 void func_80191548(Actor *o, s32 idx);
 void func_80195D50(Rec *a);
+void func_80196610(Rec *o);
 void func_80197794(Rec *o, s16 arg1, s32 arg2);
 s32 func_801A2944(f32 a, Actor *b);
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
@@ -685,6 +697,9 @@ f32 sqrtf(f32);
  * MIN(MAX(lo, x), hi) is the ROM's clamp shape (test x<lo, test x<hi, RE-test
  * x<lo): the outer condition is `(x<lo ? lo : x) < hi`, and the inner
  * conditional is expanded twice. */
+#ifndef ABS
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+#endif
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
@@ -699,6 +714,7 @@ f32 sqrtf(f32);
  * the form, its comment says so; elsewhere it is a CHOICE of one spelling per
  * file.  func_8016A058 above predates them and is not respelled. */
 #define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
+#define VSCALE(v, s) { (v)->x = (v)->x * (s); (v)->y = (v)->y * (s); (v)->z = (v)->z * (s); }
 #define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
 
 /* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570):
@@ -3456,7 +3472,70 @@ void func_801766C0(void) {
     D_801FAA90[D_80202218].unk038 = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176758.s")
+/* The player's size, once a frame while it changes shape (D_8028FBD8.unk546
+ * says which glove it is, unk544 counts the frames).  Out of the other glove:
+ * the scale is halved until it is under 0.001 and func_80176AFC puts the
+ * plain glove back, or eased up to D_801F00A0.  Into it: eased up to 0.05
+ * for the first 0x32 frames, then halved, and under 0.001 the actor is
+ * rebuilt as the other glove (model D_802996E4, behaviour D_801EEB10, model
+ * slot 0x3A, state 0x25).
+ * CHOICE, each measured byte-identical: the two halvings as VSCALE or as
+ * three member statements; the eight zeroes behind func_8015C840 as these
+ * four statements, as one chain, or with unk84 and unk78 apart (one zero
+ * register serves them all either way).  Decided by the ROM: the eased value
+ * is one chain x, y, z from the left (x is stored in each arm and the y and
+ * z stores are shared, 0x801768F8), and unk058[0].unk1C is stored ahead of
+ * unk18. */
+void func_80176758(void) {
+    if (D_8028FBD8.unk546 != 0) {
+        if (D_8028FBD8.unk544 < 0x32) {
+            VSCALE(&D_802902D8.unkBC, 0.5);
+            if (D_802902D8.unkBC.x <= 0.001) {
+                func_80176AFC();
+            }
+        } else {
+            if (D_802902D8.unkBC.x < D_801F00A0 - 0.001) {
+                D_802902D8.unkBC.z = D_802902D8.unkBC.y = D_802902D8.unkBC.x =
+                    D_802902D8.unkBC.x + (D_801F00A0 - D_802902D8.unkBC.x) / 2.0f;
+            } else {
+                D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = D_801F00A0;
+            }
+        }
+    } else {
+        if (D_8028FBD8.unk544 < 0x32) {
+            if (D_802902D8.unkBC.x < 0.049) {
+                D_802902D8.unkBC.z = D_802902D8.unkBC.y = D_802902D8.unkBC.x =
+                    D_802902D8.unkBC.x + (0.05 - D_802902D8.unkBC.x) / 2.0;
+            } else {
+                D_8028FBD8.unk544 = 1;
+                D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
+            }
+        } else {
+            VSCALE(&D_802902D8.unkBC, 0.5);
+            if (D_802902D8.unkBC.x <= 0.001) {
+                func_8015CB44(&D_802902D8);
+                D_8028FBD8.unk546 = 1;
+                D_802902D8.unkC8 = D_802996E4;
+                func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
+                *D_802902D8.unkD0 = D_801EEB10;
+                D_802902D8.unk70 = D_8028FBCC;
+                D_802902D8.unk28 = D_802902D8.unkD0->unk44;
+                D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = D_802902D8.unkD0->unk48;
+                func_80191284(&D_802902D8, 0x3A);
+                func_80133900(&D_802902D8);
+                func_8015C840(&D_802902D8);
+                D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
+                D_802902D8.unk78[2] = D_802902D8.unk84.z = 0.0f;
+                D_802902D8.unk78[0] = D_802902D8.unk84.x = 0.0f;
+                D_802902D8.unkD4->unk18.f = 0.0f;
+                D_8028FBD8.unk00 = 0;
+                func_80167604(0x25);
+                D_802902D8.unkCC->unk08 = 8.0f;
+                D_8028FBD8.unk00 = 0;
+            }
+        }
+    }
+}
 
 /* Puts the player back into the plain glove: flag 0x100000 off, the actor
  * unlinked and its model slot 0x3A released, "goodglov.ndo" loaded in its
@@ -3541,7 +3620,65 @@ void func_80176C70(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176E9C.s")
+/* The ground marker's blast, each frame while D_8028FBD8.unk554 counts down:
+ * centred on the marker's kept position (carried along with the platform it
+ * was made on, unk558->unk0C), with radii unk38 and unk3C times D_801EF478.
+ * A ball lying within 10 of the centre's height and inside the inner radius
+ * is thrown up, and every live enemy of kind 1 in the same slab (or, if it
+ * is above the centre and not flagged 0x100, within 25 by its own unk30) and
+ * inside the radius is handed to func_80196610.
+ * What the ROM decided:
+ *  - the enemy test is one condition, (A && B && C) || D, with one call
+ *    behind it: three branches reach the `jal func_80148DB0` at 0x801771C0,
+ *    each with its own `addu $a0,$s2`.  Written as two ifs with the call in
+ *    each it is not merged (239 words);
+ *  - `y > sp10.y`, not `sp10.y < y`: the enemy's y is loaded first
+ *    (0x80177110); the other way round the two loads swap (228/232);
+ *  - both ABS are the macro on the whole expression.  fold distributes the
+ *    comparison over it, which is the two `c.le.s` of D and of the ball's
+ *    test; C's two arms end the same way and cross-jumping makes one of
+ *    them again (`bc1fl` to the next instruction with the `neg.s` in its
+ *    slot, 0x80177144).  A local for the ball's difference is the same
+ *    bytes.
+ *  - `* 10.0f / 10.0f`: the ROM multiplies and divides by one loaded 10.0
+ *    (0x80177074..0x8017707C). */
+void func_80176E9C(void) {
+    Vec3f sp10;
+    f32 r2;
+    f32 r1;
+    s32 i;
+
+    if (D_8028FBD8.unk554 > 0 && D_8028FBD8.unk558 != NULL) {
+        if (D_8028FBD8.unk558->unk0C != NULL) {
+            sp10.x = D_8028FBD8.unk548.x + D_8028FBD8.unk558->unk0C->unk080.unk34.x;
+            sp10.y = D_8028FBD8.unk548.y + D_8028FBD8.unk558->unk0C->unk080.unk34.y;
+            sp10.z = D_8028FBD8.unk548.z + D_8028FBD8.unk558->unk0C->unk080.unk34.z;
+        } else {
+            sp10 = D_8028FBD8.unk548;
+        }
+        r2 = D_8028FBD8.unk558->unk3C * D_801EF478;
+        r1 = D_8028FBD8.unk558->unk38 * D_801EF478;
+        D_8028FBD8.unk554--;
+        if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk054 != 0) {
+            if (ABS(D_8029F978.unk34.y - sp10.y - D_8029F978.unkCC->unk00) <= 10.0f) {
+                if (func_80148DB0(&D_8029F978.unk34, &sp10) <= r1) {
+                    D_8029F978.unk58.y = ((r2 - r1) / 8.0f + 1.0f) * 10.0f / 10.0f;
+                }
+            }
+        }
+        for (i = 0; i < D_801F0198; i++) {
+            if (!(D_802996E8[i].unk27C & 0x20) && D_802996E8[i].unk000.unk22 == 1) {
+                if ((!(D_802996E8[i].unk000.unk28 & 0x100) && D_802996E8[i].unk000.unk34.y > sp10.y &&
+                     ABS(D_802996E8[i].unk000.unk34.y - sp10.y - D_802996E8[i].unk000.unk30) <= 25.0f) ||
+                    ABS(D_802996E8[i].unk000.unk34.y - sp10.y - D_802996E8[i].unk000.unkCC->unk00) <= 10.0f) {
+                    if (func_80148DB0(&D_802996E8[i].unk000.unk34, &sp10) <= r1) {
+                        func_80196610(&D_802996E8[i]);
+                    }
+                }
+            }
+        }
+    }
+}
 
 /* Whether the player may take the ball: nobody holds it, it is in contact
  * with something and so is the player, none of the player's (up to four)
