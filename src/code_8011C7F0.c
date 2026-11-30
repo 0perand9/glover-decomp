@@ -461,30 +461,9 @@ typedef struct ListM {
     /* 0x184 */ s32   count;
 } ListM;
 
-/* The 0x300-byte enemy record: an actor, the 0x1E4-byte block
- * src/code_80191120.c calls NmeAi (three arrays of instruction pointers at
- * +0x4C, +0xC4 and +0xEC of it, as src/code_80197360.c's NmeCfg has them:
- * 30, 10 and 30 entries), then two sound slots. 0x2C8 + 2 * 0x1C is exactly
- * 0x300. func_8011CD50 forms &D_802996E8[0].ai and reaches the slots off it
- * (0x8011D148..0x8011D150), which is what makes `ai` a struct of its own. */
-typedef struct NmeAi {
-    /* 0x000 */ u8    pad000[0x4C];
-    /* 0x04C */ void *unk4C[30];
-    /* 0x0C4 */ void *unkC4[10];
-    /* 0x0EC */ void *unkEC[30];
-    /* 0x164 */ u8    pad164[0x80];
-} NmeAi; /* 0x1E4 */
-
-typedef struct Unk300 {
-    /* 0x000 */ Actor   actor;
-    /* 0x0E4 */ NmeAi   ai;
-    /* 0x2C8 */ SfxSlot sfx[2];
-} Unk300; /* 0x300 */
-
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
 extern ListM   D_8029F210;
-extern Unk300  D_802996E8[];
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
@@ -525,11 +504,6 @@ extern s32   D_801E65C4;
 extern f32   D_801E762C;
 
 f32  sinf(f32 x);
-/* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
- * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
- * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). */
-void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4,
-                   s32 arg5, s32 arg6);
 
 /* The title-screen camera: a leading position vector, then three floats
  * func_80180B78 also reaches with lwc1/swc1. Whether 0xC/0x10/0x14 are
@@ -649,10 +623,7 @@ extern char D_802846F8[];
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
 void func_801C066C(s32 arg0, s32 arg1);
 
-void func_8011D88C(s32 arg0);
-void func_8012643C(void);
 void func_80145CEC(void *node);
-s32  func_801399EC(s32 arg0);
 /* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
  * emit. src/code_8014A5C0.c carried it as u16 -- the callee's own bytes do
@@ -660,27 +631,14 @@ s32  func_801399EC(s32 arg0);
  * this landing; 0x801312D8 in func_801308A4 is the second contradicting
  * call site. func_8012A77C is defined further down this same object. */
 void func_8012A77C(s32 score);
-void func_80132648(void);
 
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
 
-void func_801758D0(s32 arg0);
 void func_801AE510(void);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
-
-/* The parameter is s32 here, and that is forced rather than chosen.
- * src/code_80182090.c declares this callee `func_8017DBA0(s16)`, but
- * func_8011C8F4 passes an ordinary int loop counter with a bare
- * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
- * `sll 16 / sra 16` and the function comes out one instruction long (129/129
- * with s32, 51/129 with s16). The sibling is not contradicted: both of its
- * call sites pass a value loaded out of s16 storage, which emits the same
- * `lh` into $a0 whichever width the prototype has, so its own bytes do not
- * prove s16. */
-Plat *func_8017DBA0(s32 arg0);
 
 /* The six-entry high-score table. The layout comes from the DATA, not from
  * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
@@ -750,11 +708,6 @@ extern f32 D_801F94CC;
 extern s32 D_80290188[];
 extern s32 D_80299394[];
 
-
-/* Takes the level index as an ordinary int: the two callers below both load
- * the byte with a sign-extending `lb` and pass it with no mask, so the
- * parameter cannot be narrower than the sign-extended value. */
-void func_8011FF40(s32 level);
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair every source file in this ROM emits, written as the two
@@ -975,12 +928,9 @@ extern Asset *D_8029793C;
 extern Asset *D_80297BF0;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
-s32  func_801A67E4(void);
-void func_80191260(void);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  func_80124F2C(s8 level);
 void func_80179468(void *table);
-void func_80142A10(void);
 void func_8011C8F4(s32 level);
 
 /* The lists func_8011CD50 empties. Each is declared with the node type of
@@ -1157,13 +1107,7 @@ extern ObjB    D_8028DA40[];
 extern ObjB    D_8028F3D0[];
 extern ObjB    D_802AA8A0;
 extern ObjB    D_801F92F8;
-void func_80178704(SfxSlot *s);
-void func_80176AFC(void);
-void func_8018DD18(void);
-void func_80178E04(void);
-void func_80191548(Actor *o, s32 idx);
 void func_801A8EF8(NodeM *n);
-void func_80179F5C(Plat *o, s32 arg1);
 void func_8011FF08(ObjB *node);
 void func_8011FE48(void);
 
@@ -1320,15 +1264,15 @@ void func_8011CD50(s32 arg0) {
     }
     for (i = 0; i < D_801F0198; i++) {
         for (j = 0; j < 30; j++) {
-            func_80141720(&D_802996E8[i].ai.unk4C[j]);
-            func_80141720(&D_802996E8[i].ai.unkC4[j]);
-            func_80141720(&D_802996E8[i].ai.unkEC[j]);
+            func_80141720(&D_802996E8[i].ai.normal[j]);
+            func_80141720(&D_802996E8[i].ai.conditional[j]);
+            func_80141720(&D_802996E8[i].ai.attack[j]);
         }
-        if (D_802996E8[i].sfx[0].handle != 0) {
-            func_80178704(&D_802996E8[i].sfx[0]);
+        if (D_802996E8[i].unk2C8[0].handle != 0) {
+            func_80178704(&D_802996E8[i].unk2C8[0]);
         }
-        if (D_802996E8[i].sfx[1].handle != 0) {
-            func_80178704(&D_802996E8[i].sfx[1]);
+        if (D_802996E8[i].unk2C8[1].handle != 0) {
+            func_80178704(&D_802996E8[i].unk2C8[1]);
         }
         func_80191548(&D_802996E8[i].actor, D_802996E8[i].actor.unk20);
         func_801627AC(&D_802996E8[i].actor);
@@ -1946,7 +1890,6 @@ extern char *D_801EADC8[];
 extern char *D_801EAE70[];
 extern char *D_801EAEAC[][3];
 void func_8011CD50(s32 arg0);
-s16  func_80145928(u8 *str, f32 sx, f32 sy);
 
 /* The time-trial screen: the levels with a best time, seven lines at a time
  * around the cursor ("world n", the time as m:ss, the initials), the
@@ -2400,10 +2343,6 @@ extern s32    D_801EFDC0;
 extern s16    D_801E7464;
 extern s16    D_802AAFDC;
 extern u8     D_801F1BE4[];
-void func_8014707C(void);
-void func_8014E760(void);
-void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9);
-void func_80178A58(s32 arg0, s32 arg1, s32 arg2);
 s32  func_80128D34(void);
 
 /* Starts a level: the per-run flags, the subsystem init run, the level's
@@ -2671,7 +2610,6 @@ extern s32    D_801F7F80;
 extern s32    D_801F7F84;
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018E260(s32 arg0);
-void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void func_8014AA20(ObjC *node);
 s32  func_8012801C(void);
 
@@ -3403,8 +3341,6 @@ extern s32 D_801E589C;
 extern s32 D_801E58B8;
 extern s16 D_801E76D4;
 void func_8010D5FC(s32 fd);
-s32  func_801A2944(f32 x, Actor *a);
-void func_80179524(void);
 void func_80125794(void);
 void func_80128F74(void);
 void func_80129AFC(void);
@@ -3781,10 +3717,6 @@ typedef struct ActCol {
     /* 0x188 */ u8    unk188;
 } ActCol;
 
-void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
-void func_801492FC(Vec3f *v);
-void func_80173CE8(s32 arg0);
-void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
 Rec120 *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
@@ -4162,9 +4094,7 @@ extern SfxSlot D_801F842C;
 extern Vec3f   D_801EFCCC;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
-void func_801B392C(s32 arg0);
 f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
-void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_8018C700(s16 arg0, s32 arg1);
 
 /* The hub, one call a frame. With all seven crystals in (slot unk13 == 7)
@@ -5266,7 +5196,6 @@ extern f32    D_801E7680;
 extern f32    D_801E7684;
 extern f32    D_801E7688;
 extern s32    D_801E768C;
-void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 void func_801AE348(Vec3f *pos);
@@ -5476,7 +5405,6 @@ extern u8      D_802988B8;
 extern u8      D_802988B9;
 extern u8      D_802988BA;
 extern Rgb     D_801F19C0[];
-s32  func_801A2944(f32 x, Actor *a);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
 
 /* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a
@@ -5769,7 +5697,7 @@ void func_8012A850(void) {
     }
     for (i = 0; i < D_801F0198; i++) {
         for (j = 0; j < 2; j++) {
-            RESCALE_SFX(D_802996E8[i].sfx[j]);
+            RESCALE_SFX(D_802996E8[i].unk2C8[j]);
         }
     }
     for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {

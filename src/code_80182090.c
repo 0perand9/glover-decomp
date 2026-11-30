@@ -274,7 +274,6 @@ extern char D_80109040[];
 extern char D_8010904C[];
 extern char D_80109080[];
 extern char D_801090B8[];
-extern Plat *func_8017DBA0(s32 id);
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
 typedef struct PlatDest {
@@ -437,14 +436,6 @@ typedef struct Decal {
     /* 0x24 */ Vec3f unk24;
 } Decal;
 
-typedef struct Unk300 {
-    /* 0x000 */ u8  pad000[0x27C];
-    /* 0x27C */ s32 unk27C;
-    /* 0x280 */ u8  pad280[0x10];
-    /* 0x290 */ f32 unk290[6];
-    /* 0x2A8 */ u8  pad2A8[0x58];
-} Unk300;
-
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8  pad04[0x8];
@@ -455,8 +446,6 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
-extern Unk300 D_802993E8[];
-extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
 extern Group  D_802993A0;
@@ -469,11 +458,8 @@ extern void  func_801B6370(void);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32   strlen(u8 *s);
-extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
 extern void  func_801B9164(Vent *vent);
-extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
-extern void func_80197794(Unk300 *arg0, s16 i, s32 arg2);
 extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);
@@ -487,7 +473,6 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 /* Globals and callees only func_80186420 (so far) uses from this file. */
 extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
-extern void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
 /*
  * D_802900E0 ("current Plat_Rest platform") MUST be MEM_IN_STRUCT_P: a member of an
@@ -733,16 +718,16 @@ void func_80182090(s32 arg0) {
             func_801831FC(&sp34, &p, 4);
             func_801831FC(&sp38, &p, 4);
             func_80191640(sp28, sp2C, sp30, sp34, sp18[0], sp38);
-            D_802996E8[D_801F0198 - 1].unk290[3] = -1.0f;
+            D_802996E8[D_801F0198 - 1].ai.unk1AC.size.x = -1.0f;
             if (D_801EFDE4[sp28].unk00 & 0x40) {
                 D_80299398 = D_80299398 + 1;
             }
         } else if (op == 0xA1) {
-            func_801831FC(D_802993E8[D_801F0198].unk290, &p, 0x18);
+            func_801831FC(&D_802996E8[D_801F0198 - 1].ai.unk1AC, &p, 0x18);
         } else if (op == 0xBA) {
-            D_802996E8[D_801F0198 - 1].unk27C |= 4;
+            D_802996E8[D_801F0198 - 1].ai.unk198 |= 4;
         } else if (op == 0x84) {
-            func_80197794(&D_802993E8[D_801F0198], 0, 0);
+            func_80197794(&D_802996E8[D_801F0198 - 1], 0, 0);
         } else if (op == 0x9A) {
             func_801975A8(&p);
         } else if (op == 0x9B) {

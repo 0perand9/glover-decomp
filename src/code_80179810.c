@@ -21,8 +21,11 @@
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
 
-/* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
-typedef struct PlatConf { Vec3f pos; Vec3f size; } Box;
+/* The "Plat_Conf" block (Plat.unk44, 0x18 bytes): two triples of floats that
+ * func_8017BDD0 walks an axis at a time with a variable index, which is why
+ * they are arrays (src/code_80182090.c fills them the same way). This file
+ * had used Box for it, indexing through `(&c->pos.x)[i]`. */
+typedef struct PlatConf { f32 unk00[3]; f32 unk0C[3]; } Conf;
 
 /* A node of the collision registry rooted at the sentinel D_80299250: a
  * circular doubly-linked list (prev at +0x00, next at +0x04, same layout as the
@@ -302,27 +305,12 @@ typedef struct Chain {
 } Chain; /* 0x10 */
 extern Chain D_80290430[10];
 
-/* The 0x300-byte records at 0x802996E8, each opening with an actor
- * (`Rec` in src/code_80165340.c, `Unk300` in three other files). */
-typedef struct Rec {
-    /* 0x000 */ Actor act;
-    /* 0x0E4 */ u8    unk0E4[0x19C];
-    /* 0x280 */ s16   unk280;
-    /* 0x282 */ u8    unk282[0x2E];
-    /* 0x2B0 */ f32   unk2B0;
-    /* 0x2B4 */ u8    unk2B4[8];
-    /* 0x2BC */ Vec3f unk2BC;
-    /* 0x2C8 */ SfxSlot sfx[2];
-} Rec; /* 0x300 */
-extern Rec D_802996E8[];
-
 extern u32 D_80297BEC;
 
 extern Rec120 D_802A2000[120];
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
 f32 sqrtf(f32 x);
-s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
 void func_8015739C(s16 n, Poly *polys, s32 i);
@@ -332,8 +320,6 @@ void func_8017D558(Plat *o, f32 arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 func_80147460(f32 y, f32 x);
-Plat *func_8017DBD8(Plat *n, s32 id);
-void func_801246AC(Plat *o);
 void func_8018AA60(Plat *o);
 void func_8017A6B8(Plat *o, Vec3f *arg1);
 void func_8017B178(Plat *o);
@@ -341,7 +327,6 @@ void func_8017B780(Plat *o);
 void func_8017BDD0(Plat *o);
 void func_8017C17C(Plat *o);
 void func_8017D0FC(Plat *a0);
-void func_8017D7B8(Plat *o);
 void func_8017E324(Plat *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
@@ -349,11 +334,7 @@ void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
 void func_80162FF8(void);
-void func_80167604(s32 arg0);
-void func_80173CE8(s32 arg0);
-void func_801758D0(s32 arg0);
 void func_8018D39C(s32 arg0);
-void func_80191794(Rec *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 void func_801AE510(void);
 Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
@@ -362,9 +343,6 @@ Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);
-void func_80179F5C(Plat *o, s32 arg1);
-void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-void func_80178704(SfxSlot *s);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -1321,16 +1299,16 @@ void func_8017BDD0(Plat *o) {
     }
     if (o->unk44 != NULL) {
         for (i = 0; i < 3; i++) {
-            if ((&o->unk44->size.x)[i] >= 0.0f) {
+            if (o->unk44->unk0C[i] >= 0.0f) {
                 (&sp10.x)[i] = (&o->act.unk34.x)[i];
                 if (par != NULL) {
                     (&sp10.x)[i] -= (&par->act.unk34.x)[i];
                 }
-                if ((&sp10.x)[i] < (&o->unk44->pos.x)[i]) {
-                    (&sp10.x)[i] = (&o->unk44->pos.x)[i];
+                if ((&sp10.x)[i] < o->unk44->unk00[i]) {
+                    (&sp10.x)[i] = o->unk44->unk00[i];
                     (&o->act.unk58.x)[i] = 0.0f;
-                } else if ((&sp10.x)[i] > (&o->unk44->pos.x)[i] + (&o->unk44->size.x)[i]) {
-                    (&sp10.x)[i] = (&o->unk44->pos.x)[i] + (&o->unk44->size.x)[i];
+                } else if ((&sp10.x)[i] > o->unk44->unk00[i] + o->unk44->unk0C[i]) {
+                    (&sp10.x)[i] = o->unk44->unk00[i] + o->unk44->unk0C[i];
                     (&o->act.unk58.x)[i] = 0.0f;
                 }
                 (&o->act.unk34.x)[i] = (&sp10.x)[i];
@@ -2106,7 +2084,7 @@ void func_8017E49C(void) {
         D_802902D8.unk2C = NULL;
         if (D_801E7530[0].unk01 != 0x1C && D_801E7530[0].unk01 != 0x21 && D_801E7530[0].unk01 != 0x26 && D_801E7530[0].unk01 != 0x28 && D_801E7530[0].unk01 != 0xD && D_801E7530[0].unk01 != 0x17 && D_801E7530[0].unk01 != 0x12) {
             for (i = 0; i < D_801F0198; i++) {
-                func_80191794(&D_802996E8[i], D_802996E8[i].unk2BC.x, D_802996E8[i].unk2BC.y, D_802996E8[i].unk2BC.z, D_802996E8[i].unk280, D_802996E8[i].unk2B0, D_802996E8[i].act.unk20);
+                func_80191794(&D_802996E8[i], D_802996E8[i].ai.unk1D8.x, D_802996E8[i].ai.unk1D8.y, D_802996E8[i].ai.unk1D8.z, D_802996E8[i].ai.unk19C, D_802996E8[i].ai.unk1CC, D_802996E8[i].actor.unk20);
             }
         }
         D_80290188[23] = D_80290188[24] = 0xF;

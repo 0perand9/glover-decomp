@@ -580,7 +580,6 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     return h;
 }
 
-void func_80178704(SfxSlot *s);
 
 /* (Re)starts a slot: sound arg1 at volume arg2 from position arg3 with
  * pitch arg4, replacing whatever the slot was playing.  unk04 is the level
@@ -754,7 +753,6 @@ void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
     D_801EF488++;
 }
 
-Plat *func_8017DBA0(s32 arg0);
 
 /* Registers a positional sound.  arg2 is its position, or its offset from
  * object arg7 when arg7 is non-zero; arg4/arg5 and arg6 are the repeat

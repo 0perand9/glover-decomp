@@ -255,8 +255,6 @@ extern f64 D_8010BAAC;
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void func_80167604(s32 arg0);
-void func_80175388(u8 *arg0, f32 arg1);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);

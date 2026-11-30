@@ -62,13 +62,6 @@
 
 
 
-/* An axis-aligned box: min corner plus extents. func_80148F10 / FA8 / 9044
- * read pos at 0x0..0x8 and size at 0xC..0x14. */
-typedef struct {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f size;
-} Box;
-
 /* THE MATRIX STACK, D_80284870 in .bss (splat's main_bss blob), one object:
  *   0x000 stack[20]  20 x 0x40      (splat: D_80284870 .. D_802848AC+0x4C4)
  *   0x500 top        s16 index      (splat: D_80284D70)
@@ -238,14 +231,8 @@ extern char D_8010618C[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8014707C(void);
 f32  func_801473F8(f32 x);
-void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 f32  func_80148E0C(Vec3f *a, Vec3f *b);
-s32  func_80148F10(Box *b, Vec3f *p);
-s32  func_80148FA8(Box *b, Vec3f *p, f32 extra);
-s32  func_80149044(Box *b, Vec3f *p);
-void func_801492FC(Vec3f *v);
 void func_80149688(f32 *p);
 void func_801497D4(MtxF *m);
 void func_80149940(void);

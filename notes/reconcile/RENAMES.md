@@ -265,3 +265,34 @@ its own in six files; see the comment at `Quat` in `structs.h`.
 | private spelling | shared spelling |
 |---|---|
 | `u16 *D_801EC768`, `u16 *D_801FB260` (`variables.h` since 9f37346 / 2db5178; code_80133E60.c defines them) | `s16 *`; `*(s16 *)D_801FB260 = -1;` in code_80180A80.c loses its cast |
+
+## Box
+
+`Box { Vec3f pos; Vec3f size; }` is in `structs.h`.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Box` with `pos`, `size` (code_80147000.c, code_80197360.c, code_8019A990.c, code_801B4010.c) | delete it |
+| `Box` with `min`, `max` (code_8012C5E0.c) | `pos`, `size`: the second vector is an extent (`func_80148F10` adds it to the first) |
+| `Spread` with `base`, `range` (code_80191120.c) | `Box`, `pos`, `size` |
+| code_80179810.c's `Box` for the "Plat_Conf" block (`struct PlatConf`), indexed `(&c->pos.x)[i]` | a local `Conf { f32 unk00[3]; f32 unk0C[3]; }`, as code_80182090.c has it; nothing shows that block to be a `Box` |
+
+## Unk300, NmeAi, Instr: the enemy record
+
+`Instr` (0x48), `NmeAi` (0x1E4) and `Unk300` (0x300) are defined in
+`structs.h`; `struct Unk300` was a tag only since 81f8e78. Eight files had
+views; all are deleted and every object is byte-identical.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Unk300` (seven files) or `Rec` (code_80165340.c) | `Unk300 { Actor actor; NmeAi ai; SfxSlot unk2C8[2]; }` |
+| code_80191120.c's flattened record: `o->unk034`, `o->unk0D8`, `o->unkBC` ... (857 accesses) | `o->actor.unk34`, `o->actor.unkD8`, `o->actor.unkBC.x` ...: the same offset in `Actor` |
+| `.unkE4` for the AI block (code_80191120.c) | `.ai` |
+| `.sfx` (code_8011C7F0.c, code_8012C5E0.c); `.ai.unk1E4` (code_80197360.c, whose `NmeCfg` reached to the end of the record) | `.unk2C8[n]`; the slots are not inside `ai` (see `Unk300`) |
+| `Rec.unk000`, `.unk248`, `.unk278`, `.unk27C` (code_80165340.c); `.unk27C`, `.unk290[6]` (code_80182090.c) | `.actor`, `.ai.unk164`, `.ai.unk194`, `.ai.unk198`, `.ai.unk1AC` (a `Box`) |
+| `NmeCfg` (code_80197360.c) | `NmeAi` |
+| `NmeAi.unk4C`, `.unkC4`, `.unkEC`, `.unk166`, `.unk168`, `.unk16A`, `.unk048` | `.normal`, `.conditional`, `.attack`, `.numNormal`, `.numConditional`, `.numAttack`, `.unk48` |
+| `Instr.unk04.area` / `.ofs` / `.flags` (code_80191120.c); `Vec3f unk04` (code_8012C5E0.c) | `.unk04.box` / `.unk04.v` / `.unk04.i` |
+| `Instr.unk10` (code_80197360.c, code_8019A990.c) | `.unk04.box.size` |
+| `Instr.unk1C` as a plain `s32` (code_8012C5E0.c) | `.unk1C.i` |
+| a `Unk300 *` passed where the prototype says `Actor *` (`func_80133998(o, ...)` and nine more functions, 133 calls in four files) | `&o->actor` |

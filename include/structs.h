@@ -127,6 +127,20 @@ typedef struct Vec3f {
 #define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
 #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
+/* An axis-aligned box: a corner and the extent from it. func_80148F10
+ * (code_80147000.c) tests a point against one, per axis `p >= pos &&
+ * p <= pos + size` (lwc1 0x0/0xC, 0x4/0x10, 0x8/0x14 off it from 0x80148F10);
+ * func_80193C2C (code_80191120.c) copies one whole, 24 bytes, out of an
+ * enemy's instruction, and uses it as a base point and a per-axis random
+ * range. Five files had it under this name with these members;
+ * code_8012C5E0.c called the members min and max (it hands the box to
+ * func_80148F10, which adds the second to the first, so it is an extent),
+ * and code_80191120.c called the type Spread (base, range). */
+typedef struct Box {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box; /* 0x18 */
+
 /* A quaternion, xyz the vector part and w the scalar part: what
  * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
  * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
@@ -876,6 +890,150 @@ typedef struct PtclList {
     /* 0x90 */ s32  count;
 } PtclList; /* 0x94 */
 
+/* ---- the enemy record ------------------------------------------------------ */
+
+/* One instruction of an enemy's program, 0x48 bytes, allocated under the
+ * name "Instruct" and filled from the level stream by func_80197360, which
+ * is what gives the extents of the members (it reads +0x04 as 4 or 12 bytes
+ * by opcode, +0x10 as 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as
+ * 2). An enemy's current one sits at +0xE4 of its record: func_8019418C and
+ * its three siblings hold o + 0xE4 in a register (`addiu $s2,$s1,0xE4`) and
+ * read +4/+8/+0xC, +0x1C and +0x28 off it.
+ * code_80197360.c interprets them and has the evidence for the two unions:
+ *  - +0x04 is a vector for the opcodes that move (func_8019787C hands its
+ *    address to the Vec3f functions, e.g. func_80148CC8 at 0x80197AE0, and
+ *    func_8019A2C8 reads +0x08 and +0x0C as floats), one integer for others
+ *    (lw 0x4, tested, added to, taken modulo; lbu 0x7 for its low byte), and
+ *    for one kind a whole Box, +0x04..+0x1B: func_80193C2C (code_80191120.c)
+ *    copies those 24 bytes out as one aggregate and uses them as a base
+ *    point and a per-axis random range;
+ *  - +0x1C goes to func_80193298 and func_801936CC as their float argument
+ *    (lw into $a2, and both callees open with mtc1 $a2) and is an integer in
+ *    opcodes 7, 10, 16 and 23 (compared with an s16, andi 0x4000, lbu 0x1F).
+ * Four files had it. Two of them had a `Vec3f unk10` behind a 12-byte union
+ * at +4; it is unk04.box.size here (one use, func_80197360 reading twelve
+ * bytes of the stream into it: addiu 0x10 at 0x80197434). */
+typedef struct Instr {
+    /* 0x00 */ s16 unk00;            /* the opcode. lh at 0x801977B0, 0x8019B0AC */
+    /* 0x02 */ s16 unk02;            /* its first operand. sh at 0x801973B4, lh at 0x80197BF4 */
+    /* 0x04 */ union {
+                   s32   i;          /* lw at 0x801982F0, 0x801939FC */
+                   Vec3f v;
+                   Box   box;
+               } unk04;
+    /* 0x1C */ union {
+                   s32 i;            /* lw at 0x80193B60 */
+                   f32 f;            /* lwc1 at 0x80193C74; lw into $a2 at 0x80197B24 */
+               } unk1C;
+    /* 0x20 */ u8  pad20[0x8];
+    /* 0x28 */ u32 unk28;            /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in 80197360
+                                      * and 8019A990, s32 in 80191120; only masked. lw at
+                                      * 0x80197910, 0x8019317C */
+    /* 0x2C */ s16 unk2C;            /* a condition (func_80198310's switch: lh at 0x801985A8) */
+    /* 0x2E */ u8  pad2E[0x2];
+    /* 0x30 */ f32 unk30;            /* 80197360: lwc1 at 0x801985EC */
+    /* 0x34 */ u8  pad34[0x8];
+    /* 0x3C */ f32 unk3C;            /* 80197360: lwc1 at 0x80198600 */
+    /* 0x40 */ u8  pad40[0x8];
+} Instr; /* 0x48 */
+
+/* An enemy's own state: the 0x1E4 bytes behind the actor in each 0x300-byte
+ * enemy record. That it is a struct of its own at +0xE4 is the ROM's, three
+ * ways:
+ *  - func_8019C020 keeps o + 0xE4 in a register ($s2) and stores unk194
+ *    through it (sh 0x194($s2)); func_8019A2C8 and func_80198A58 read one
+ *    member both ways (0x25C($s0) and 0x178($s1)); func_80194548 holds
+ *    o + 0xE4 in $s3 and reads +0x178, +0x17C and +0x188 off it;
+ *  - func_801A21B8 forms &D_802996E8[i].ai.normal as (D_802996E8 + i*0x300)
+ *    + 0x130 (addu / addiu at 0x801A23BC): fold leaves the two constants of
+ *    a doubly nested member apart, where a direct member of the record
+ *    gives (sym + 0x130) + i*0x300 (443/445);
+ *  - the stream's NMEADDNORMAL / NMEADDCONDITIONAL / NMEADDATTACK handlers
+ *    base everything on &record.ai (offsets 0x4C..0x16A off 0x802994CC), and
+ *    func_8011CD50 forms &D_802996E8[0].ai and reaches the three tables off
+ *    it (0x8011D148..0x8011D150).
+ * Those three words are in the ROM, and are where the three tables' names
+ * come from. Each member's offset in the whole record is in brackets, since
+ * that is what a `0x25C($s0)` in the ROM shows.
+ *
+ * `instr` is the current instruction, copied by value out of the running
+ * program (func_80197794). Three programs follow as tables of pointers to
+ * allocated instructions, with their fill counts as three adjacent s16;
+ * unk16C points at whichever table is running, unk170 is the live step in
+ * it, unk178 a per-step frame counter. Five files had a view (NmeAi in four,
+ * NmeCfg in code_80197360.c). */
+typedef struct NmeAi {
+    /* 0x000 [0x0E4] */ Instr  instr;        /* addiu 0xE4 at 0x8019E258, 0x801941C0 */
+    /* 0x048 [0x12C] */ s32    unk48;        /* sw at 0x8019194C; lw at 0x801981B4 */
+    /* 0x04C [0x130] */ Instr *normal[0x1E]; /* lw at 0x8019C300; addiu 0x130 at 0x8019193C */
+    /* 0x0C4 [0x1A8] */ Instr *conditional[0xA]; /* addiu 0xC4 at 0x80197680; lw at 0x80198AA4 */
+    /* 0x0EC [0x1D0] */ Instr *attack[0x1E]; /* addiu 0xEC at 0x80197724; addiu 0x1D0 at 0x80193278 */
+    /* 0x164 [0x248] */ s16    unk164;       /* sh at 0x8019AFD0, 0x80176564; lh at 0x8019647C */
+    /* 0x166 [0x24A] */ s16    numNormal;    /* lh at 0x80198C30; sh at 0x8019173C */
+    /* 0x168 [0x24C] */ s16    numConditional; /* lh at 0x80198A74; sh at 0x80191740 */
+    /* 0x16A [0x24E] */ s16    numAttack;    /* lh at 0x8019771C, 0x80193224 */
+    /* 0x16C [0x250] */ Instr **unk16C;      /* the running program. sw at 0x8019E7B4, 0x80191944 */
+    /* 0x170 [0x254] */ u8     unk170;       /* its live step. lbu at 0x8019BEE8, 0x8019326C */
+    /* 0x171 [0x255] */ u8     unk171;       /* lbu at 0x801982F4; sb at 0x80193274 */
+    /* 0x172 [0x256] */ u8     pad172;
+    /* 0x173 [0x257] */ u8     unk173;       /* a loop count: opcode 21 sets it, opcode 20 counts it
+                                              * down. lbu at 0x801980C8 */
+    /* 0x174 [0x258] */ s32    unk174;       /* lw at 0x8019AE98, 0x80193258 */
+    /* 0x178 [0x25C] */ s32    unk178;       /* per-step timer, cleared on advance. lw at 0x8019B09C */
+    /* 0x17C [0x260] */ Vec3f  unk17C;       /* assigned whole (sw x3 from 0x801918DC); lwc1 at
+                                              * 0x8019C334 */
+    /* 0x188 [0x26C] */ s32    unk188;       /* a countdown. sw at 0x8019B20C; lw at 0x8019B214 */
+    /* 0x18C [0x270] */ f32    unk18C;       /* swc1 at 0x801A0D4C, 0x8019494C */
+    /* 0x190 [0x274] */ f32    unk190;       /* 80191120: swc1 at 0x80194940 */
+    /* 0x194 [0x278] */ s16    unk194;       /* a pause: counts down; negative waits for the
+                                              * animation. sh at 0x8019AFCC; lh at 0x80192F9C */
+    /* 0x196 [0x27A] */ s16    unk196;       /* a mirror of the current instruction's operand.
+                                              * sh at 0x8019785C, 0x8019E6DC */
+    /* 0x198 [0x27C] */ s32    unk198;       /* flag bits. CHOICE of sign: s32 in 80191120, 8019A990
+                                              * and 80182090, u32 in 80165340; only masked.
+                                              * lw at 0x8019B428, 0x80191820 */
+    /* 0x19C [0x280] */ s16    unk19C;       /* 80191120: sh at 0x801918EC */
+    /* 0x19E [0x282] */ s16    unk19E;       /* bobbing: the period (lh, then to float, into
+                                              * func_80149724: 0x8019C290), and */
+    /* 0x1A0 [0x284] */ f32    unk1A0;       /* the amplitude. lwc1 at 0x8019C2B8 */
+    /* 0x1A4 [0x288] */ u8     unk1A4;       /* sb at 0x801A5B80, 0x80191A2C. Stored only, as is */
+    /* 0x1A5 [0x289] */ u8     unk1A5;       /* this one (sb at 0x801A5828): the sign is the files' */
+    /* 0x1A6 [0x28A] */ u8     pad1A6[0x2];
+    /* 0x1A8 [0x28C] */ f32    unk1A8;       /* 80191120: swc1 at 0x80191A34 */
+    /* 0x1AC [0x290] */ Box    unk1AC;       /* handed to the box tests (addiu 0x290 at 0x8019DC44,
+                                              * 0x801942A8); 80182090 fills it from the stream as
+                                              * six floats */
+    /* 0x1C4 [0x2A8] */ f32    unk1C4;       /* 80191120: swc1 at 0x80191B2C */
+    /* 0x1C8 [0x2AC] */ f32    unk1C8;       /* 80191120: swc1 at 0x80191B00 */
+    /* 0x1CC [0x2B0] */ f32    unk1CC;       /* lwc1 at 0x8019C4A8; swc1 at 0x801918F4 */
+    /* 0x1D0 [0x2B4] */ s16    unk1D0[3];    /* indexed with a variable in three files (80191120,
+                                              * 8019A990, 8012C5E0), so no fixed displacement to cite */
+    /* 0x1D6 [0x2BA] */ u8     pad1D6[0x2];
+    /* 0x1D8 [0x2BC] */ Vec3f  unk1D8;       /* 80191120: swc1 at 0x801918B8 */
+} NmeAi; /* 0x1E4 */
+
+/* One enemy: an actor, the enemy's own state and two sound slots, 0x300
+ * bytes (0x2C8 + 2 * 0x1C exactly); the records of the array at 0x802996E8,
+ * which the ROM forms as `lui 0x802A / addiu -0x6918` and reaches the Vec3f
+ * at +0x34 off (0x8016F7FC, 0x801700C0). A record's address is compared with
+ * an actor pointer (0x801700EC), and the array is indexed with an actor's
+ * unkD4->unk02. Eight files had a view.
+ *
+ * THE SOUND SLOTS ARE NOT INSIDE `ai`: func_80194FE8 (code_80191120.c)
+ * anchors its addresses on &D_802996E8[0].unk2C8 itself (lui/addiu
+ * 0x802999B0); as members of the struct at +0xE4 the anchor is +0xE4 and
+ * seven words differ. code_80197360.c had them inside its NmeCfg.
+ *
+ * CHOICE of name: Unk300 in seven of the eight files (Rec in the other);
+ * the ROM's word for the thing is "enemy" ("Found duplicate enemy %s", and
+ * the NME of its stream keywords). The members' names are the ones most
+ * files used. */
+typedef struct Unk300 {
+    /* 0x000 */ Actor   actor;
+    /* 0x0E4 */ NmeAi   ai;
+    /* 0x2C8 */ SfxSlot unk2C8[2];   /* `sfx` in two files */
+} Unk300; /* 0x300 */
+
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
 
 /* Both were established by code_80165340.c from func_8016A058 ("this
@@ -886,7 +1044,6 @@ typedef struct PtclList {
 struct Pcl;             /* Unk5AC.unk518: what func_801B66D4 returns; opens with an Actor
                          * (code_80165340.c: { Actor; u8[4]; sprite }, 0x120 bytes) */
 struct Prop;            /* Unk5AC.unk568[], code_80165340.c */
-struct Unk300;          /* Unk164.unk04: the 0x300-byte record that opens with an Actor; six files */
 
 /* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
  *
@@ -1081,7 +1238,7 @@ typedef struct Unk5AC {
  * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
 typedef struct Unk164 {
     /* 0x000 */ s32   unk00;
-    /* 0x004 */ struct Unk300 *unk04;     /* `Unk300 *` in src/code_80191120.c; case 42
+    /* 0x004 */ Unk300 *unk04;            /* `Unk300 *` in src/code_80191120.c; case 42
                                    * reads the s16 at +0x20 of what it points at */
     /* 0x008 */ Vec3f  unk08;
     /* 0x014 */ s16   unk14;      /* 80191120; lh at 0x8016120C, sh at 0x80194EB4 */

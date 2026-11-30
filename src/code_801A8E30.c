@@ -261,13 +261,6 @@ typedef struct Sub {
     /* 0x18 */ u8 unk18[4];
 } Sub;
 
-typedef struct Stage {
-    /* 0x000 */ u8 unk000[0x20];
-    /* 0x020 */ s16 unk020;
-    /* 0x022 */ u8 unk022[0x2A6];
-    /* 0x2C8 */ Sub subs[2];
-} Stage;
-
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
@@ -286,7 +279,6 @@ extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
 extern KindCount D_801F0344[];
-extern Stage D_802996E8[];
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
@@ -301,23 +293,15 @@ extern f32 D_8010B3A8;
 extern f32 D_8010B544;
 extern u8 D_801ED3C4[];
 
-void func_80173F6C(s32 arg0);
-void func_801743A8(s32 arg0, s32 arg1);
-void func_80176AFC(void);
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 Obj *func_801B66D4(s32 arg0, Vec3f *arg1, u8 *arg2, s32 arg3, s32 arg4);
 s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
-void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
-void func_80195D50(Stage *arg0);
-void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
 f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
-void func_80178704(u8 *arg0);
-void func_801BA0E0(Vec3f *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg4, f32 force);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half
@@ -850,14 +834,14 @@ void func_801AE0CC(Obj *o, s16 arg1) {
 
     switch (arg1) {
     case 0:
-        if (D_802996E8[o->body.ctl->unk02].unk020 != 0x20) {
+        if (D_802996E8[o->body.ctl->unk02].actor.unk20 != 0x20) {
             for (i = 0; i < 2; i++) {
-                if (D_802996E8[o->body.ctl->unk02].subs[i].unk08 != 0) {
-                    func_801785E0(&D_802996E8[o->body.ctl->unk02].subs[i],
-                                  D_802996E8[o->body.ctl->unk02].subs[i].unk12,
-                                  D_802996E8[o->body.ctl->unk02].subs[i].unk08,
-                                  D_802996E8[o->body.ctl->unk02].subs[i].unk14,
-                                  D_802996E8[o->body.ctl->unk02].subs[i].unk10);
+                if (D_802996E8[o->body.ctl->unk02].unk2C8[i].vol != 0) {
+                    func_801785E0(&D_802996E8[o->body.ctl->unk02].unk2C8[i],
+                                  D_802996E8[o->body.ctl->unk02].unk2C8[i].unk12,
+                                  D_802996E8[o->body.ctl->unk02].unk2C8[i].vol,
+                                  D_802996E8[o->body.ctl->unk02].unk2C8[i].unk14,
+                                  D_802996E8[o->body.ctl->unk02].unk2C8[i].unk10);
                 }
             }
         }

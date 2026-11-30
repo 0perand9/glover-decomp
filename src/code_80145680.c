@@ -107,7 +107,7 @@ extern Entry *D_802847F8;
 extern s32 D_8010614C;
 extern f32 D_80106134;
 extern f32 D_80106138;
-extern s16 func_80145928(u8 *str, f32 sx, f32 sy);   /* func_80146468 takes &D_80202240 as u8 ** */
+/* func_80146468 takes &D_80202240 as u8 ** */
 void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info);
 
 typedef struct Node {

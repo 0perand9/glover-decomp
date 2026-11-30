@@ -89,14 +89,6 @@ typedef struct ActCol {
 } Col;
 
 
-/* An enemy: 0x300 bytes that open with an Actor (src/code_8019A990.c's Unk300
- * has the same unk022, flags, unk030 and unk034 at the same offsets). */
-typedef struct Unk300 {
-    /* 0x000 */ Actor actor;
-    /* 0x0E4 */ u8 pad0E4[0x21C];
-} Unk300; /* 0x300 */
-
-extern Unk300 D_802996E8[];
 
 
 extern Vec3f D_801EC7BC;
@@ -420,16 +412,10 @@ f32 sqrtf(f32);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
-void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
-void func_80178704(SfxSlot *slot);
 void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
-void func_80167604(s32 arg0);
-void func_80174058(s32 arg0);
-void func_801743A8(s32 arg0, s32 arg1);
-void func_80195D50(Unk300 *o);
 void func_801B0DDC(void);
 void func_801B80A4(Tip *p);
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);

@@ -80,13 +80,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* An axis-aligned box, min corner plus extents: src/code_80147000.c's type
- * (private there), the one func_80148FA8 tests a point against. */
-typedef struct Box {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f size;
-} Box;
-
 /* This object's registry. Note the layout differs from the one
  * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
@@ -240,10 +233,7 @@ extern f32 D_801EC7A0;
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 f32 sqrtf(f32 x);
-s32 func_80148F10(Box *b, Vec3f *p);
-s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
 void func_80144F0C(Mdl *m);
-void func_80167604(s32 arg0);
 void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
@@ -256,7 +246,6 @@ void func_801B6A78(Obj120 *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
 void func_801C0C70(s32 arg0, s32 arg1);
 void func_801C0E3C(s32 arg0, s32 arg1);
-void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 void func_801B4010(void) {
     D_80299250.count = 0;

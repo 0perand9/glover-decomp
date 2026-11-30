@@ -49,7 +49,6 @@ f32  func_80147460(f32 y, f32 x);
  * collision record under another tag; the two out-parameters are not read. */
 f32  func_8015B524(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
 void func_80162D18(void);
-void func_80173CE8(s16 arg0);
 
 /* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
  * the unreferenced "$Revision:" pair every source file in this ROM emits.
