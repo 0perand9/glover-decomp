@@ -2,7 +2,8 @@
 
 `src/code_8012C5E0.c`, vram `[0x8012C5E0, 0x801326E4)`, 13 functions,
 `-O2 -G0`, assembled at `-O1`. It owns its `.rodata` run (ROM
-`0x29D0..0x2F63`).
+`0x29D0..0x2F63`). **All thirteen functions are C; the only pragma left is
+the `$Revision:` pair.**
 
 | function | insns | state |
 |---|---|---|
@@ -10,7 +11,7 @@
 | func_8012D22C | 106 | C |
 | func_8012D3D4 | 41 | C, `__inline`; reads two locals unassigned as the ROM does |
 | func_8012D478 | 1750 | C (1750/1750 at the fifth build) |
-| func_8012EFD0 | 1410 | pragma; every instruction right, one assembler nop short: `notes/nearmiss/func_8012EFD0_1410of1410_NEEDS_TOOL.c` |
+| func_8012EFD0 | 1410 | C (with `tools/fixup_asm.py` rule 7a) |
 | func_801305D8 | 18 | C |
 | func_80130620 | 23 | C |
 | func_8013067C | 44 | C |
@@ -80,18 +81,30 @@ back to a pragma the bin subsegment has to go with it.
   $f26/$f24, $f30/$f28), read unassigned on the default path as in the
   out-of-line body.
 
-## The tool gap: an FP multiply directly followed by an integer multiply
+## The tool rule this object needed: `fixup_asm.py` rule 7a
 
 func_8012EFD0 computes `D_801E7530[0].unk0C * 0.5` and `D_802004E0 % 5` side
-by side; cc1 emits `mul.d` and `mult` adjacent and the ROM has a nop between
-them (0x8012F6BC). It is the only such pair in the game's `.text`
-(0 adjacent, 1 padded; the reverse order, `mult` then `mul.s`, is adjacent
-at all four of its sites). `tools/fixup_asm.py` pads `mul` -> `mul` only.
-`notes/fixup_asm-fmul-imult-hazard.patch` extends that rule by three lines;
-with it the function is 1410/1410, `make objcheck` shows no other object of
-168 differing, and a clean-split `make verify` is byte-for-byte (44.87% at
-the time). Not applied: `tools/` is not this branch's to edit. The body and
-everything the ROM decided in it are in the near-miss file.
+by side; cc1 emits `mul.d` and `mult` adjacent (no label, no directive
+between) and the ROM has a nop between them (0x8012F6BC). Rule 7a pads an FP
+multiply directly followed by `mult`, and nothing else.
+`notes/code_8012C5E0/scan_fmul_imul.py` over the game's `.text`:
+
+| 2550 FP multiplies, followed by | back-to-back | with a nop |
+|---|---|---|
+| `mul.s` / `mul.d` | 0 | 67 |
+| `mult` | 0 | 1 (0x8012F6B8, func_8012EFD0) |
+| `multu`, `div`/`divu`, 64-bit forms | 0 | 0 |
+| anything else | 2482 | |
+
+| 182 integer multiplies, followed by | back-to-back | with a nop |
+|---|---|---|
+| `mult` -> `mul.s`/`mul.d` | 4 (0x80113728, 0x80113908, 0x80113AEC, 0x80113CD0; func_80112F80) | 0 |
+| `multu` -> `mul.s`/`mul.d` | 0 | 0 |
+| neither | 178 | |
+
+Measured with the rule alone (func_8012EFD0 still assembly), from an empty
+`build/`: 0 of 168 `.raw.s`, 0 of 168 `.fixed.s`, 0 of 168 C objects differ
+from the saved verified build.
 
 ## Symbols no assembly names
 
@@ -100,6 +113,14 @@ splat has no symbol for them once their functions are C:
 `D_801FA758` (an actor, always reached as `0x801FA780 - 0x28`, its flags
 word being the first member touched) and `D_801E76FB` (splat calls it
 `D_801E76FA + 0x1`). Both are in `linker_scripts/symbol_addrs.txt`.
+
+For the header agent and the stitch-free work (`notes/STITCH_FREE.md`):
+these are two more cases of "an address the ROM never forms directly",
+which is what the shift test looks for. A third of the same kind in this
+object is the platform list: every function here reaches `0x802904D4` as
+`&D_802904D0.sentinel` (`src/code_80179810.c`'s `ObjList`, the count at
++0), which is `notes/reconcile/BLOCKERS.md`'s `D_802904D0 + 4`; all the
+functions match with it.
 
 ## Fold facts met here (not in the guide)
 
@@ -177,6 +198,8 @@ lacks.
 * **0x801FA740, 44, 48, 4C** are four scalars (s32, s32, f32, s32):
   absolute at every reference in func_801320E8, several to a block. The
   block 0x801FA6A0..0x801FA938 is referenced by this object only.
+* **`Unk5AC.unk4D0` is a `struct Plat *`** (retyped in `include/structs.h`,
+  88ba6fa): func_8012EFD0 tests the platform's flags word through it.
 * `SaveSlot.unk04`/`unk08` are `s32` as in every file that has the type
   (`srav` in func_8013072C). func_801320E8's bit test needs its mask in a
   variable, as func_801230A8's copy of the same loop in
@@ -240,12 +263,11 @@ lacks.
   unsigned conversion: 984 instructions for 817. For the header agent: the
   member is `s8 *`, or the stores were cast.
 
-## Labels inside the object named from outside (checked at 2a92238)
+## Labels inside the object named from outside (checked at 2a92238, and again with all thirteen functions in C)
 
 Scanning every `.s` of a clean split outside
 `asm/nonmatchings/code_8012C5E0/` for any `.L`, `func_`, `D_` or `jtbl_`
 name with an address in [0x8012C5E0, 0x801326E4): none. The two seams beside
 the object (`main_seam_8012C5D8`, `main_seam_801326E4`) decode to nops and
 data words, not to branches, and every caller of this object's functions is
-C. So nothing like `code_80133E60`'s `.L80133F14` is needed here, also once
-func_8012EFD0 becomes C.
+C. So nothing like `code_80133E60`'s `.L80133F14` is needed here.
