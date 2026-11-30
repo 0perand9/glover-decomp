@@ -3,56 +3,119 @@
 #include "functions.h"
 #include "variables.h"
 
-/* PROVISIONAL: the evidence for this object's extent goes here once every
- * function of the file has been read. */
+/* THE CAMERA OBJECT, 0x8028F9C8..0x8028FB98 at least.
+ *
+ * Two objects lie in 0x8028F8E0..0x8028FB98, and this file's code separates
+ * them:
+ *
+ *   - `Actor D_8028F8E0` (include/variables.h), the scene's eye: 0xE4 bytes,
+ *     0x8028F8E0..0x8028F9C4. func_80162BE0 zeroes exactly that with
+ *     func_8013FBC0 (0x80162BE8..0x80162BF8) and hands it to func_80142700;
+ *     func_801648E0 forms &D_8028F8E0.unk34 as "addiu $a0,$a0,-0x24" off a
+ *     register holding &D_8028F8E0.unk58 (0x80165088).
+ *   - the object below, which func_80162BE0 reaches by a second lui/addiu
+ *     (0x80162C1C) in the same straight-line block. That the two are not
+ *     one symbol is MEASURED, not inferred: declared as members of one
+ *     aggregate based at 0x8028F8E0, func_80162BE0 is 21/78 (cse derives the
+ *     second address from the first), func_80162EAC 10/83, func_80164428
+ *     86/302 and func_801648E0 504/536.
+ *
+ * What ties the camera object together (cse's use_related_value only
+ * relates addresses that share a symbol):
+ *   - func_80162FF8 holds &D_8028FAC0 in $a0 (la at 0x80163558) and reads
+ *     0x8028F9C8 as "lwc1 -0xF8($a0)" (0x80163588), then forms its address
+ *     as "addiu $v0,$a0,-0xF8" (0x80163598).
+ *   - func_80162FF8 holds &D_8028FB90 in $v1 (la at 0x801641F4) and reads
+ *     0x8028FB24 as "lwc1 -0x6C($v1)" (0x80164228) and 0x8028FB28 as
+ *     "lwc1 -0x68($v1)" (0x801642FC; $v1 is still &D_8028FB90 there, the
+ *     addiu at 0x80164258 being on the other arm).
+ *   - func_80164428 forms 0x8028FB50 as "addiu $a3,$v0,-0x10" off
+ *     &D_8028FB60 (0x801644BC) and walks four floats from it.
+ *   - func_80162BE0 zeroes 0xE4 bytes at 0x8028F9CC (0x80162C1C..0x80162C28)
+ *     and hands them to func_80142700: an actor record at +4. Its position
+ *     is 0x8028FA00, which src/code_8011AB30.c took for the object's start;
+ *     that file and src/code_8015C350.c relate 0x8028FA00 to 0x8028FAB0,
+ *     0x8028FAF8, 0x8028FB3C, 0x8028FB6C, 0x8028FB7C and 0x8028FB80
+ *     (0x8011BB84, 0x8011BC04, 0x80161A00, 0x80161D00, 0x80162148,
+ *     0x8016220C), so the actor and everything up to +0x1B8 are one symbol.
+ *   - 0x8028FB94 (+0x1CC) is related by no instruction. It is a member
+ *     because func_80162FF8's store to it at 0x80163088 stays between the
+ *     three loads and the three member stores around it; declared as a
+ *     global of its own the store leaves that place (measured on the
+ *     near-miss, where those rows match). The six functions landed here are
+ *     byte-identical with it either way.
+ *
+ * THE BASE: 0x8028F9C8 OR 0x8028F9C4, AND THE ROM DOES NOT DECIDE. 0x8028F9C8
+ * is the lowest address any instruction relates to the rest. The four bytes
+ * at 0x8028F9C4, between the eye's record and this, are touched by nothing
+ * in .text; an object starting there with an unused first word compiles to
+ * the same code. It is declared at 0x8028F9C8 because that is the smaller
+ * claim. THE END is likewise the last member shown, +0x1CC; 0x8028FB98 on is
+ * not related to it by anything found.
+ *
+ * A member is named when a function of this file reads or writes it; the
+ * instruction is given where the function is func_80162FF8, which is not
+ * landed (notes/nearmiss/). The rest is padding. src/code_80165340.c reads
+ * an s16 at +0x178, inside pad178.
+ *
+ * HOW THE OTHER FILES SEE IT (none edited from here):
+ *   `Aud D_8028FA00` in src/code_8011AB30.c and src/code_801B7B40.c is this
+ *   object from +0x38: its pos is unk004.unk34 and every other member is
+ *   0x38 higher here. `Eye D_8028F9C8` in src/code_80165340.c is this
+ *   object and agrees member for member. D_8028F9CC (two files) is
+ *   &unk004; D_8028FA00/04/08, D_8028FA0C, D_8028FAC8, D_8028FAD0,
+ *   D_8028FAF4, D_8028FB24, D_8028FB68, D_8028FB6C, D_8028FB84, D_8028FB88
+ *   and D_8028FB94, each a global of its own in one file or another, are
+ *   members; `Hud D_8028FAC8` (two files) is an aggregate declared inside
+ *   it, from +0x100. */
 typedef struct Camera {
-    /* 0x000 */ f32   unk000;
-    /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ f32   unk0E8;
+    /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
+    /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
+    /* 0x0E8 */ u8    pad0E8[4];
     /* 0x0EC */ f32   unk0EC;
-    /* 0x0F0 */ f32   unk0F0;
-    /* 0x0F4 */ f32   unk0F4;
-    /* 0x0F8 */ f32   unk0F8;
-    /* 0x0FC */ s32   unk0FC;
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ Vec3f *unk104;
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ Vec3f *unk10C;
-    /* 0x110 */ Vec3f unk110;
-    /* 0x11C */ s32   unk11C;
-    /* 0x120 */ Vec3f unk120;
-    /* 0x12C */ s32   unk12C;
+    /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
+    /* 0x0F4 */ u8    pad0F4[4];
+    /* 0x0F8 */ f32   unk0F8;       /* swc1 0x0($a0) at 0x80163560 */
+    /* 0x0FC */ u8    pad0FC[4];
+    /* 0x100 */ Vec3f *unk100;      /* the position followed */
+    /* 0x104 */ Vec3f *unk104;      /* ... saved by func_80162EAC */
+    /* 0x108 */ Vec3f *unk108;      /* the velocity it is led by */
+    /* 0x10C */ Vec3f *unk10C;      /* ... saved */
+    /* 0x110 */ Vec3f unk110;       /* unk004.unk34, saved */
+    /* 0x11C */ s32   unk11C;       /* unk130, saved */
+    /* 0x120 */ Vec3f unk120;       /* copied to unk134 at 0x80163114..0x80163138 */
+    /* 0x12C */ s32   unk12C;       /* frames left of a fixed shot */
     /* 0x130 */ s32   unk130;
     /* 0x134 */ Vec3f unk134;
-    /* 0x140 */ Vec3f unk140;
+    /* 0x140 */ Vec3f unk140;       /* the eye's position, saved */
     /* 0x14C */ s32   unk14C;
-    /* 0x150 */ f32   unk150;
-    /* 0x154 */ f32   unk154;
+    /* 0x150 */ f32   unk150;       /* lwc1 at 0x80163808 */
+    /* 0x154 */ f32   unk154;       /* lwc1 at 0x80163874 */
     /* 0x158 */ f32   unk158;
     /* 0x15C */ f32   unk15C;
     /* 0x160 */ f32   unk160;
-    /* 0x164 */ s32   unk164;
-    /* 0x168 */ s32   unk168;
-    /* 0x16C */ s16   unk16C;
-    /* 0x170 */ f32   unk170;
+    /* 0x164 */ s32   unk164;       /* lw at 0x80163FB4 */
+    /* 0x168 */ s32   unk168;       /* lw at 0x80163390, sw at 0x801643F4 */
+    /* 0x16C */ s16   unk16C;       /* lh at 0x8016321C */
+    /* 0x170 */ f32   unk170;       /* lwc1 at 0x8016322C */
     /* 0x174 */ f32   unk174;
-    /* 0x178 */ u8    unk178[0x10];
-    /* 0x188 */ f32   unk188[4];
+    /* 0x178 */ u8    pad178[0x10];
+    /* 0x188 */ f32   unk188[4];    /* depth in each of the eye's four contact planes */
     /* 0x198 */ f32   unk198;
     /* 0x19C */ f32   unk19C;
-    /* 0x1A0 */ s32   unk1A0;
+    /* 0x1A0 */ u8    pad1A0[4];
     /* 0x1A4 */ s32   unk1A4;
-    /* 0x1A8 */ s32   unk1A8;
+    /* 0x1A8 */ s32   unk1A8;       /* func_80164428's result, sw 0x0($s0) at 0x80163B80 */
     /* 0x1AC */ s32   unk1AC;
-    /* 0x1B0 */ s32   unk1B0;
+    /* 0x1B0 */ s32   unk1B0;       /* sw at 0x801643E8 */
     /* 0x1B4 */ s32   unk1B4;
     /* 0x1B8 */ s32   unk1B8;
-    /* 0x1BC */ f32   unk1BC;
+    /* 0x1BC */ f32   unk1BC;       /* the eye's pitch and yaw before func_80165230 */
     /* 0x1C0 */ f32   unk1C0;
-    /* 0x1C4 */ f32   unk1C4;
+    /* 0x1C4 */ u8    pad1C4[4];
     /* 0x1C8 */ s16   unk1C8;
     /* 0x1CC */ s32   unk1CC;
-} Camera;
+} Camera;                                      /* 0x1D0 shown */
 
 /* The two actor sub-objects this file writes to (tags from include/structs.h;
  * only the members this file touches are named). */
@@ -77,7 +140,7 @@ typedef struct Plane {
 typedef struct ActCol {                        /* Actor.unkD8 */
     /* 0x000 */ Plane *unk000[4];
     /* 0x010 */ u8  pad010[0x34];
-    /* 0x044 */ s32 unk044;
+    /* 0x044 */ s32 unk044;         /* lw 0x44($v1) at 0x801633CC (func_80162FF8) */
     /* 0x048 */ u8  pad048[0x28];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
