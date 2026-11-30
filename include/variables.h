@@ -311,8 +311,12 @@ extern s32 D_80299398;
  * 0x802993A0. */
 extern Unk300 D_802996E8[];
 
-/* The list of bullets (BulletList, include/structs.h); 0x8029F394 is its
- * count. Five files. */
+/* The list of bullets (BulletList, include/structs.h). 0x8029F394 is its
+ * count, a member and not a scalar of its own, in two files' code: in
+ * code_801A8E30.c (see the type), and in code_8011AB30.c's func_8011AB30,
+ * where as a non-struct scalar its load floats above the three stores into
+ * cam->unk0B4 and reorg then takes the third into the `beqz` delay slot,
+ * where the ROM has a nop. Five files. */
 extern BulletList D_8029F210;
 
 extern s32 *D_8029F438;
