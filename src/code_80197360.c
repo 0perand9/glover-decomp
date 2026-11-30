@@ -83,7 +83,7 @@ typedef struct Part {
     /* 0x60 */ Vec3f unk60;
 } Part;
 
-extern Unk300 D_802993E8[];
+extern Unk300 D_802996E8[];
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
@@ -290,7 +290,7 @@ void func_80197360(void *stream, Instr **dest) {
  * the first function that uses it, which is where the ROM has it (0x8010A4E8,
  * ahead of "NMEADDNORMAL"). */
 void func_801975A8(void *stream) {
-    NmeAi *slot = &D_802993E8[D_801F0198].ai;
+    NmeAi *slot = &D_802996E8[D_801F0198 - 1].ai;
     func_80197360(stream, &slot->normal[slot->numNormal]);
     if (++slot->numNormal >= 0x1F) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -301,7 +301,7 @@ void func_801975A8(void *stream) {
 /* NMEADDCONDITIONAL -- identical shape, table at +0xC4, count at +0x168,
  * capacity 0xB. */
 void func_8019764C(void *stream) {
-    NmeAi *slot = &D_802993E8[D_801F0198].ai;
+    NmeAi *slot = &D_802996E8[D_801F0198 - 1].ai;
     func_80197360(stream, &slot->conditional[slot->numConditional]);
     if (++slot->numConditional >= 0xB) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -311,7 +311,7 @@ void func_8019764C(void *stream) {
 
 /* NMEADDATTACK -- table at +0xEC, count at +0x16A, capacity 0x1F. */
 void func_801976F0(void *stream) {
-    NmeAi *slot = &D_802993E8[D_801F0198].ai;
+    NmeAi *slot = &D_802996E8[D_801F0198 - 1].ai;
     func_80197360(stream, &slot->attack[slot->numAttack]);
     if (++slot->numAttack >= 0x1F) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));

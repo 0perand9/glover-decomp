@@ -447,7 +447,6 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
-extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
@@ -730,11 +729,11 @@ void func_80182090(s32 arg0) {
                 D_80299398 = D_80299398 + 1;
             }
         } else if (op == 0xA1) {
-            func_801831FC(&D_802993E8[D_801F0198].ai.unk1AC, &p, 0x18);
+            func_801831FC(&D_802996E8[D_801F0198 - 1].ai.unk1AC, &p, 0x18);
         } else if (op == 0xBA) {
             D_802996E8[D_801F0198 - 1].ai.unk198 |= 4;
         } else if (op == 0x84) {
-            func_80197794(&D_802993E8[D_801F0198], 0, 0);
+            func_80197794(&D_802996E8[D_801F0198 - 1], 0, 0);
         } else if (op == 0x9A) {
             func_801975A8(&p);
         } else if (op == 0x9B) {

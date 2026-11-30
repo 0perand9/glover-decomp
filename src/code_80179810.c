@@ -306,18 +306,8 @@ typedef struct Chain {
 extern Chain D_80290430[10];
 
 /* The 0x300-byte records at 0x802996E8, each opening with an actor
- * (`Rec` in src/code_80165340.c, `Unk300` in three other files). */
-typedef struct Rec {
-    /* 0x000 */ Actor act;
-    /* 0x0E4 */ u8    unk0E4[0x19C];
-    /* 0x280 */ s16   unk280;
-    /* 0x282 */ u8    unk282[0x2E];
-    /* 0x2B0 */ f32   unk2B0;
-    /* 0x2B4 */ u8    unk2B4[8];
-    /* 0x2BC */ Vec3f unk2BC;
-    /* 0x2C8 */ SfxSlot sfx[2];
-} Rec; /* 0x300 */
-extern Rec D_802996E8[];
+ * (`Unk300` in src/code_80165340.c, `Unk300` in three other files). */
+extern Unk300 D_802996E8[];
 
 extern u32 D_80297BEC;
 
@@ -356,7 +346,7 @@ void func_80167604(s32 arg0);
 void func_80173CE8(s32 arg0);
 void func_801758D0(s32 arg0);
 void func_8018D39C(s32 arg0);
-void func_80191794(Rec *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
+void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 void func_801AE510(void);
 Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
@@ -2109,7 +2099,7 @@ void func_8017E49C(void) {
         D_802902D8.unk2C = NULL;
         if (D_801E7530[0].unk01 != 0x1C && D_801E7530[0].unk01 != 0x21 && D_801E7530[0].unk01 != 0x26 && D_801E7530[0].unk01 != 0x28 && D_801E7530[0].unk01 != 0xD && D_801E7530[0].unk01 != 0x17 && D_801E7530[0].unk01 != 0x12) {
             for (i = 0; i < D_801F0198; i++) {
-                func_80191794(&D_802996E8[i], D_802996E8[i].unk2BC.x, D_802996E8[i].unk2BC.y, D_802996E8[i].unk2BC.z, D_802996E8[i].unk280, D_802996E8[i].unk2B0, D_802996E8[i].act.unk20);
+                func_80191794(&D_802996E8[i], D_802996E8[i].ai.unk1D8.x, D_802996E8[i].ai.unk1D8.y, D_802996E8[i].ai.unk1D8.z, D_802996E8[i].ai.unk19C, D_802996E8[i].ai.unk1CC, D_802996E8[i].actor.unk20);
             }
         }
         D_80290188[23] = D_80290188[24] = 0xF;
