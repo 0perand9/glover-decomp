@@ -261,7 +261,10 @@ typedef struct Unk300 {
     /* 0x058 */ Vec3f unk058;   /* velocity; func_80192F84 copies it whole */
     /* 0x064 */ u8   pad064[0x10];
     /* 0x074 */ f32  unk074;
-    /* 0x078 */ f32  unk078[0x9];
+    /* 0x078 */ Vec3f unk078;   /* an aggregate: func_80194D30 copies it out
+                                   as three words (0x80194EF8) */
+    /* 0x084 */ Vec3f unk084;
+    /* 0x090 */ f32  unk090[0x3];
     /* 0x09C */ Quat unk09C;
     /* 0x0AC */ u8   pad0AC[0x10];
     /* 0x0BC */ f32  unkBC;
@@ -289,12 +292,33 @@ typedef struct Unk300 {
  * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
  * members this file reads are named; 0x802900C8 is +0x4F0. */
 typedef struct Unk5AC {
-    /* 0x000 */ u8     pad000[0x1E];
+    /* 0x000 */ s16    unk00;
+    /* 0x002 */ u8     pad002[0x14];
+    /* 0x016 */ s16    unk16;
+    /* 0x018 */ u8     pad018[0x6];
     /* 0x01E */ s16    unk1E;
-    /* 0x020 */ u8     pad020[0x4D0];
+    /* 0x020 */ u8     pad020[0x3];
+    /* 0x023 */ u8     unk23;
+    /* 0x024 */ u8     pad024[0x4CC];
     /* 0x4F0 */ Actor *unk4F0;
-    /* 0x4F4 */ u8     pad4F4[0xB8];
+    /* 0x4F4 */ Vec3f  unk4F4;
+    /* 0x500 */ s16    unk500;
+    /* 0x502 */ s16    unk502;
+    /* 0x504 */ u8     pad504[0xA8];
 } Unk5AC;
+
+/* The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
+ * it Eye; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
+ * two pointers func_80194D30 retargets are what it follows: a position and a
+ * velocity. */
+typedef struct Eye {
+    /* 0x000 */ u8     pad000[0x100];
+    /* 0x100 */ Vec3f *unk100;
+    /* 0x104 */ u8     pad104[0x4];
+    /* 0x108 */ Vec3f *unk108;
+    /* 0x10C */ u8     pad10C[0x70];
+} Eye;
+extern Eye D_8028F9C8;
 
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
@@ -307,9 +331,14 @@ extern Unk300 D_802996E8[];
 typedef struct Unk164 {
     /* 0x000 */ s32   unk00;
     /* 0x004 */ Unk300 *unk04;
-    /* 0x008 */ u8    pad008[0x16];
+    /* 0x008 */ Vec3f unk08;
+    /* 0x014 */ s16   unk14;
+    /* 0x016 */ s16   unk16;
+    /* 0x018 */ u8    pad018[0x6];
     /* 0x01E */ s8    unk1E;
-    /* 0x01F */ u8    pad01F[0x145];
+    /* 0x01F */ u8    pad01F[0xF1];
+    /* 0x110 */ Vec3f unk110;
+    /* 0x11C */ u8    pad11C[0x48];
 } Unk164;
 
 extern Unk5AC D_8028FBD8;
@@ -371,6 +400,7 @@ extern void func_801982F0(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_801764A8(void);
 extern void func_80173F6C(s32 arg0);
+extern void func_80167604(s32 arg0);
 
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
@@ -535,7 +565,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
     func_8013FBC0(o, 0x300);
     func_80142928(o, D_801F00A8[arg0], x, y, z, 0x1E);
     o->unk022 = 0;
-    func_8015C350(&o->unk09C, o->unk078);
+    func_8015C350(&o->unk09C, &o->unk078.x);
     o->unk020 = arg0;
     o->unkD4->unk02 = D_801F0198++;
     func_80191284(o, arg0);
@@ -554,7 +584,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
  *
  * Two pointers again, as in func_80193B14, and for the same measured reason:
  * the ROM has `addu $s1,$s0,$zero` and reaches unkD0, the scale, the
- * position, unk078[1]/[4] and the unk022 store through $s1, everything else
+ * position, unk078.y / unk084.y and the unk022 store through $s1, everything else
  * through $s0.  With one pointer the function is 150 words for 152.
  *
  * Statement order the ROM decided: the scale chain is written AHEAD of the
@@ -593,11 +623,11 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
     o->unkE4.unk19C = arg4;
     o->unkE4.unk1CC = arg5;
     if (arg5 == -1.0f && o->unk022 == 0) {
-        p->unk078[1] = p->unk078[4] = 0.0f;
+        p->unk078.y = p->unk084.y = 0.0f;
     } else {
         p->unk022 = 1;
         func_801919F4(o, arg6);
-        p->unk078[1] = p->unk078[4] = arg5;
+        p->unk078.y = p->unk084.y = arg5;
     }
     o->unkE4.unk170 = 0;
     o->unkE4.unk174 = 0;
@@ -710,8 +740,7 @@ void func_80193988(Unk300 *o) {
  *
  * `d` is written and never read: gcc 2.7 keeps stack-MEM stores to a local
  * aggregate, which is why the three swc1 survive while the same values stay
- * in $f12/$f14 for func_80147460.  0x7C and 0x88 are elements 1 and 4 of the
- * f32 unk078[9] block (same RTL as named scalar fields at those offsets).
+ * in $f12/$f14 for func_80147460.  0x7C and 0x88 are unk078.y and unk084.y.
  * The compare is in double against 0.1, hence cvt.d.s + c.lt.d.
  *
  * `__inline` without `static`, because the ROM has this function twice: here
@@ -732,11 +761,11 @@ __inline s32 func_80193B14(Unk300 *o, Vec3f *pos) {
         d.x = pos->x - p->unk034.x;
         d.y = pos->y - p->unk034.y;
         d.z = pos->z - p->unk034.z;
-        p->unk078[4] = func_801496C8(func_80147460(d.x, d.z));
+        p->unk084.y = func_801496C8(func_80147460(d.x, d.z));
     } else if (o->unkE4.unk178 == 0) {
-        p->unk078[4] = func_80147000(0x274) / 100.0f;
+        p->unk084.y = func_80147000(0x274) / 100.0f;
     }
-    if (func_8014944C(p->unk078[4], p->unk078[1]) < 0.1) {
+    if (func_8014944C(p->unk084.y, p->unk078.y) < 0.1) {
         return 1;
     }
     return 0;
@@ -888,7 +917,81 @@ void func_80194CC8(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194D30.s")
+/* An enemy takes hold of the ball (flag 0x80) or of the player (0x40) at
+ * `pos`; arg2 is recorded with it when flag 0x20000 is set, -1 otherwise.
+ * First whatever is held already is let go: the player drops the ball if he
+ * has it (with a 0.1 nudge along x, and out of state 0x21 through
+ * func_80167604(9)), and an enemy holding either drops it (func_801963AC /
+ * func_801964B0).  Nothing happens while D_801EC740 is 2.
+ *
+ * Every global here is a member of the object that owns it (the two actor
+ * records, the 0x5AC-byte object at 0x8028FBD8, the one at 0x8029F468, the
+ * one at 0x8028F9C8); the ROM's `la` + `0(reg)` pairs are the members
+ * touched twice in a block, and `&D_802902D8.unk58` comes off
+ * `&D_802902D8.unk34` as +0x24.
+ *
+ * In the drop, the flag clear is written ahead of the nudge: the ROM emits
+ * the nudge's loads and the flag's in one run either way, but with the
+ * nudge first the `unk2C = NULL` store sinks below them (162/174).
+ * D_8028FBD8.unk23 is cleared twice on the ball path; that is the ROM's
+ * (0x80194E64 and 0x80194EE0). */
+void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
+    if (D_801EC740 == 2) {
+        return;
+    }
+    if (D_8028F9C8.unk100 == &D_8029F978.unk34) {
+        D_8028F9C8.unk100 = &D_802902D8.unk34;
+        D_8028F9C8.unk108 = &D_802902D8.unk58;
+    }
+    if (D_8029F978.unk2C != NULL) {
+        if (D_8029F978.unk2C == &D_802902D8) {
+            D_8029F978.unk2C = NULL;
+            D_802902D8.unk28 &= ~0x40;
+            D_8029F978.unk34.x = D_8029F978.unk34.x + 0.1;
+            if (D_802902D8.unkD4->unk04 != 0x21) {
+                func_80167604(9);
+                D_8028FBD8.unk00 = 10;
+            }
+        } else {
+            func_801963AC();
+        }
+    }
+    if (flags & 0x80) {
+        if (D_8029F468.unk04 != NULL) {
+            func_801963AC();
+        }
+        D_8028FBD8.unk23 = 0;
+        D_8029F978.unk2C = (Actor *)o;
+        D_8029F468.unk1E = 1;
+        D_8029F468.unk04 = o;
+        D_8029F468.unk08 = *pos;
+        if (flags & 0x20000) {
+            D_8029F468.unk14 = arg2;
+        } else {
+            D_8029F468.unk14 = -1;
+        }
+        D_8029F468.unk16 = 0;
+        D_8028FBD8.unk23 = 0;
+        D_8029F978.unk28 &= ~1;
+        D_8029F468.unk110 = o->unk078;
+    } else if (flags & 0x40) {
+        if (D_8028FBD8.unk4F0 != NULL) {
+            func_801964B0();
+        }
+        D_8028FBD8.unk16 = 3;
+        D_802902D8.unk2C = (Actor *)o;
+        D_8028FBD8.unk502 = 0;
+        D_8028FBD8.unk23 = 0;
+        D_8028FBD8.unk4F0 = (Actor *)o;
+        if (flags & 0x20000) {
+            D_8028FBD8.unk500 = arg2;
+        } else {
+            D_8028FBD8.unk500 = -1;
+        }
+        D_8028FBD8.unk4F4 = *pos;
+        D_802902D8.unk28 &= ~1;
+    }
+}
 
 /* Once a frame, over every enemy: keeps its two sounds going, then either
  * runs it (func_80195224) or, when it is asleep, only carries its position
