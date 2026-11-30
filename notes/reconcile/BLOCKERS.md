@@ -2,20 +2,22 @@
 # Blockers: members still declared as globals of their own
 
 What this is and how to read it: the docstring of `blockers.py`. 68 symbols in 20 files.
-76 unmatched functions reference a member of a shared object (second table).
+75 unmatched functions reference a member of a shared object (second table).
 
 | used by | symbols |
 |---|---|
 | a function that is not matched yet references the address | 33 |
 | matched C only | 35 |
 
+**10 of the 68 wait on a held file** (`proto.FROZEN`: code_8011C7F0.c, code_80165340.c). Their rows say WAITS in the first column; nobody but that file's agent may respell them until the owner declares the file free. The other 58 can be converted now with `member.py`.
+
 ## An unmatched function references the address: the member spelling may be what it needs
 
 | file | declared | is | object declared in | functions that use it |
 |---|---|---|---|---|
-| code_8011C7F0.c (held) | `s32 D_80290198` | `D_80290188[4]` | structs.h / variables.h | UNMATCHED: func_80123514; matched: func_8011FF40, func_80128DF8 x2 |
-| code_8011C7F0.c (held) | `Plat D_802904D4` | `D_802904D0.sentinel` | structs.h / variables.h | UNMATCHED: func_8012643C, func_80157708, func_8018E9AC, func_8018FF50, func_801A7360, func_801A7B8C; matched: func_8011CD50, func_8012A850 |
-| code_8011C7F0.c (held) | `Link D_8029948C` | `D_80299488 +0x4 (no member of that type there)` | code_8018E380.c | UNMATCHED: func_8018E380; matched: func_8011CD50 |
+| code_8011C7F0.c (held: WAITS) | `s32 D_80290198` | `D_80290188[4]` | structs.h / variables.h | UNMATCHED: func_80123514; matched: func_8011FF40, func_80128DF8 x2 |
+| code_8011C7F0.c (held: WAITS) | `Plat D_802904D4` | `D_802904D0.sentinel` | structs.h / variables.h | UNMATCHED: func_8012643C, func_80157708, func_8018E9AC, func_8018FF50, func_801A7360, func_801A7B8C; matched: func_8011CD50, func_8012A850 |
+| code_8011C7F0.c (held: WAITS) | `Link D_8029948C` | `D_80299488 +0x4 (no member of that type there)` | code_8018E380.c | UNMATCHED: func_8018E380; matched: func_8011CD50 |
 | code_8012C5E0.c | `Unk80299244 *D_80299244` | `D_80299210.sentinel.prev` | code_8018A9D0.c | UNMATCHED: func_8018AE5C; matched: func_8013067C |
 | code_80139D70.c | `u8 D_801ED401` | `D_801ED400.g` | code_8010E0D0.c | UNMATCHED: func_8011EAB8, func_80120D18, func_80123514, func_801835F4 (near-miss), func_8018E9AC; matched: func_8013D24C x2, func_8013EB18 |
 | code_80139D70.c | `u8 D_801ED402` | `D_801ED400.b` | code_8010E0D0.c | UNMATCHED: func_8011EAB8, func_80120D18, func_80123514, func_801835F4 (near-miss), func_8018E9AC; matched: func_8013D24C x2, func_8013EB18 |
@@ -31,7 +33,7 @@ What this is and how to read it: the docstring of `blockers.py`. 68 symbols in 2
 | code_8014A5C0.c | `s32 D_8029019C[]` | `D_80290188[5]` | structs.h / variables.h | UNMATCHED: func_8018BFA4, func_8018C700, func_8018D39C, func_8018FF50; matched: func_8014D66C x9 |
 | code_80155B90.c | `ActorList D_8026A058` | `D_80269F70 +0xE8 (no member of that type there)` | code_801425D0.c | UNMATCHED: func_80157708; matched: func_8015B524 |
 | code_8015C350.c | `ActorList D_8026A058` | `D_80269F70 +0xE8 (no member of that type there)` | code_801425D0.c | UNMATCHED: func_80157708; matched: func_8015C758 x2, func_8015C840 x2, func_8015CB44 |
-| code_80165340.c (held) | `Plat D_802904D4` | `D_802904D0.sentinel` | structs.h / variables.h | UNMATCHED: func_8012643C, func_80157708, func_8018E9AC, func_8018FF50, func_801A7360, func_801A7B8C; matched: func_8016A058, func_801748D0 x2 |
+| code_80165340.c (held: WAITS) | `Plat D_802904D4` | `D_802904D0.sentinel` | structs.h / variables.h | UNMATCHED: func_8012643C, func_80157708, func_8018E9AC, func_8018FF50, func_801A7360, func_801A7B8C; matched: func_8016A058, func_801748D0 x2 |
 | code_80182090.c | `CurPlat D_802900E0` | `D_8028FBD8 +0x508 (no member of that type there)` | structs.h / variables.h | UNMATCHED: func_8012643C, func_8018E9AC, func_801AEE04; matched: func_80186420 |
 | code_80182090.c | `Unk300 D_802993E8[]` | `D_802993A0 +0x48 (no member of that type there)` | code_8018B310.c | UNMATCHED: func_8012B048; matched: func_80182090 x2 |
 | code_80197360.c | `Unk300 D_802993E8[]` | `D_802993A0 +0x48 (no member of that type there)` | code_8018B310.c | UNMATCHED: func_8012B048; matched: func_801975A8, func_8019764C, func_801976F0 |
@@ -52,10 +54,10 @@ What this is and how to read it: the docstring of `blockers.py`. 68 symbols in 2
 | file | declared | is | object declared in | functions that use it |
 |---|---|---|---|---|
 | code_8010E0D0.c | `Unk8028F7DC D_8028F7DC[]` | `D_8028F7D8[0] +0x4 (no member of that type there)` | code_8014F400.c | func_8010E86C, func_8010EBE8 |
-| code_8011C7F0.c (held) | `s16 D_801E76A4` | `D_801E76A0 +0x4 (no member of that type there)` | code_8011C7F0.c | func_80129AFC x5 |
-| code_8011C7F0.c (held) | `s32 *D_8028DA38` | `D_8028D9C0.unk78` | code_8014A5C0.c | func_8011CD50 x2 |
-| code_8011C7F0.c (held) | `Unk8028F7DC D_8028F7DC[]` | `D_8028F7D8[0] +0x4 (no member of that type there)` | code_8014F400.c | func_8011CAF8, func_8011CD50 |
-| code_8011C7F0.c (held) | `s16 D_802AAFDC` | `D_802AAFD8.unk04` | code_801B7B40.c | func_8011FF40 |
+| code_8011C7F0.c (held: WAITS) | `s16 D_801E76A4` | `D_801E76A0 +0x4 (no member of that type there)` | code_8011C7F0.c | func_80129AFC x5 |
+| code_8011C7F0.c (held: WAITS) | `s32 *D_8028DA38` | `D_8028D9C0.unk78` | code_8014A5C0.c | func_8011CD50 x2 |
+| code_8011C7F0.c (held: WAITS) | `Unk8028F7DC D_8028F7DC[]` | `D_8028F7D8[0] +0x4 (no member of that type there)` | code_8014F400.c | func_8011CAF8, func_8011CD50 |
+| code_8011C7F0.c (held: WAITS) | `s16 D_802AAFDC` | `D_802AAFD8.unk04` | code_801B7B40.c | func_8011FF40 |
 | code_80132940.c | `u8 D_80290193` | `D_80290188[2] +3` | structs.h / variables.h | func_801335A8 |
 | code_80139D70.c | `f32 D_8028D8A4` | `D_8028D7E8.unkBC.x` | structs.h / variables.h | func_8013F358 x2 |
 | code_80139D70.c | `f32 D_8028D8A8` | `D_8028D7E8.unkBC.y` | structs.h / variables.h | func_8013F358 x2 |
@@ -72,8 +74,8 @@ What this is and how to read it: the docstring of `blockers.py`. 68 symbols in 2
 | code_8014A5C0.c | `s16 D_8020227A` | `D_80202270[5]` | code_80139D70.c | func_8014C054 |
 | code_8014A5C0.c | `s16 D_8020227C` | `D_80202270[6]` | code_80139D70.c | func_8014C054 |
 | code_8014A5C0.c | `Env D_802AAFE0` | `D_802AAFD8 +0x8 (no member of that type there)` | code_801B7B40.c | func_8014ED9C x2 |
-| code_80165340.c (held) | `f32 D_8028F714` | `D_8028F708 +0xC (no member of that type there)` | code_8011C7F0.c | func_8017479C |
-| code_80165340.c (held) | `f32 D_8028F718` | `D_8028F708 +0x10 (no member of that type there)` | code_8011C7F0.c | func_8017479C |
+| code_80165340.c (held: WAITS) | `f32 D_8028F714` | `D_8028F708 +0xC (no member of that type there)` | code_8011C7F0.c | func_8017479C |
+| code_80165340.c (held: WAITS) | `f32 D_8028F718` | `D_8028F708 +0x10 (no member of that type there)` | code_8011C7F0.c | func_8017479C |
 | code_8017F25C.c | `u8 D_80200168[]` | `D_801FFE60.pad00[776]` | code_8017F25C.c | func_8017F6D0 |
 | code_8017F25C.c | `void *D_80290424` | `D_80290420.handle` | code_801779C0.c | func_8017F6D0 |
 | code_80180A80.c | `Vec3f D_802978F4` | `D_802978E8 +0xC (no member of that type there)` | code_8011C7F0.c | func_80180B78 x9 |
@@ -130,7 +132,6 @@ are the spellings to use; a global of its own at one of these addresses is the t
 | func_8018E380 | code_8018E380.c |  | `D_802902D8`, `D_80290330` = `D_802902D8.unk58`, `D_80290338` = `D_802902D8.unk58.z`, `D_802903B0` = `D_802902D8.unkD8`, `D_8029F486` = `D_8029F468.unk1E`, `D_8029F978`, `D_8029F9A8` = `D_8029F978.unk30` |
 | func_8018E9AC | code_8018E660.c |  | `D_8028F914` = `D_8028F8E0.unk34`, `D_8028F918` = `D_8028F8E0.unk34.y`, `D_8028F91C` = `D_8028F8E0.unk34.z`, `D_8028F9C8`, `D_8028FAC8` = `D_8028F9C8.unk100`, `D_8028FAF4` = `D_8028F9C8.unk12C`, `D_8028FAF8` = `D_8028F9C8.unk130`, `D_8028FAFC` = `D_8028F9C8.unk134`, `D_8028FB14` = `D_8028F9C8.unk14C`, `D_8028FB18` = `D_8028F9C8.unk150`, `D_8028FB1C` = `D_8028F9C8.unk154`, `D_8028FB20` = `D_8028F9C8.unk158`, `D_8028FB24` = `D_8028F9C8.unk15C`, `D_8028FB28` = `D_8028F9C8.unk160` ... (27) |
 | func_8018FF50 | code_8018E660.c |  | `D_8028F914` = `D_8028F8E0.unk34`, `D_8028FBEA` = `D_8028FBD8.unk12`, `D_8029019C` = `D_80290188[5]`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_802903AC` = `D_802902D8.unkD4`, `D_802903B0` = `D_802902D8.unkD8`, `D_802904D4` = `D_802904D0.sentinel`, `D_8029F9AC` = `D_8029F978.unk34`, `D_8029FA50` = `D_8029F978.unkD8` |
-| func_801A44F8 | code_8019A990.c |  | `D_8028F780` = `D_8028F780[0]`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_80290314` = `D_802902D8.unk34.z`, `D_802903A8` = `D_802902D8.unkD0`, `D_802903B0` = `D_802902D8.unkD8` |
 | func_801A6AEC | code_801A6820.c |  | `D_80290130` = `D_8028FBD8.unk558` |
 | func_801A6B5C | code_801A6820.c |  | `D_80290130` = `D_8028FBD8.unk558` |
 | func_801A6C24 | code_801A6820.c |  | `D_80290130` = `D_8028FBD8.unk558` |
