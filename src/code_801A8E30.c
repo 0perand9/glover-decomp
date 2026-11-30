@@ -169,19 +169,6 @@ typedef struct Blk {
     /* 0x0B0 */ u8 *unk0B0;
 } Blk;
 
-/* The 0x300-stride table func_801AE0CC indexes by its actor's unkD4->unk02.  The
- * subs[] array is at +0x2C8 and its element size 0x1C comes from the loop's
- * own "addiu $s0,$s0,0x1C". */
-typedef struct Sub {
-    /* 0x00 */ u8 unk00[8];
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u8 unk0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ u8 unk18[4];
-} Sub;
-
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
@@ -737,11 +724,11 @@ void func_801ADFC8(s16 arg0) {
  * consistent choice, not a recovered constant.
  *
  * The five field references are written out rather than going through a
- * `Sub *` local, and that is an instruction-count argument: the ROM gives each
+ * `SfxSlot *` local, and that is an instruction-count argument: the ROM gives each
  * field its own lui/addu/load off a shared index register, which is what five
  * references to five DIFFERENT members produce (five pseudos with one use
  * each, so combine folds every %lo back into its own instruction).  A single
- * `Sub *s = &...subs[i]` is one pseudo with five uses, no fold, one base
+ * `SfxSlot *s = &...unk2C8[i]` is one pseudo with five uses, no fold, one base
  * register -- nine words shorter than the ROM. */
 void func_801AE0CC(Unk300 *o, s16 arg1) {
     s32 i;
