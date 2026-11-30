@@ -30,9 +30,9 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * STATE: notes/code_801B4010_NOTES.md.  Ten of the twelve functions are C;
- * func_801B4078 and func_801B5490 are still assembly, each with a file under
- * notes/nearmiss/.
+ * STATE: notes/code_801B4010_NOTES.md.  Eleven of the twelve functions are
+ * C; func_801B4078 is still assembly, with its byte-exact body waiting for a
+ * ruling in notes/nearmiss/.
  */
 /*
  * THE ONE BET IN THIS CARVE -- 0x801B4010 vs 0x801B4030.
@@ -230,6 +230,71 @@ typedef struct Pcl {
     /* 0x110 */ u8 unk110;
 } Pcl;
 
+/* The fog the display lists are built with (src/code_80188F90.c and four
+ * other files have the same record under the same name), and the level's own
+ * at 0x8028D7E0 in the same layout. */
+typedef struct Fog {
+    /* 0x00 */ u8 r;
+    /* 0x01 */ u8 g;
+    /* 0x02 */ u8 b;
+    /* 0x03 */ u8 enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+/* The two ambient colours at 0x802991A0 (src/code_80188F90.c's Ambient). */
+typedef struct Ambient {
+    /* 0x00 */ u8 col[3];
+    /* 0x03 */ s8 pad1;
+    /* 0x04 */ u8 colc[3];
+    /* 0x07 */ s8 pad2;
+} Ambient;
+
+/* A node of the list at 0x802991A8 (src/code_80188F90.c's Node: a scrolling
+ * texture, uv step at +0x44 and its resting value at +0x4C). */
+typedef struct NodeU {
+    /* 0x00 */ struct NodeU *next;
+    /* 0x04 */ struct NodeU *prev;
+    /* 0x08 */ u8 unk08[0x3C];
+    /* 0x44 */ f32 duv[2];
+    /* 0x4C */ f32 unk4C[2];
+} NodeU;
+
+/* The HUD list at 0x8028F350 (src/code_8014A5C0.c's ListC: a 0x70-byte
+ * sentinel and the count behind it). */
+typedef struct ObjC {
+    /* 0x00 */ struct ObjC *next;
+    /* 0x04 */ u8 unk04[0x6B];
+    /* 0x6F */ u8 unk6F;
+} ObjC;
+
+typedef struct ListC {
+    /* 0x00 */ ObjC head;
+    /* 0x70 */ s32 count;
+} ListC;
+
+/* The music player's song (src/code_801779C0.c's Song). */
+typedef struct Song {
+    /* 0x00 */ u8 *data;
+    /* 0x04 */ s32 handle;
+} Song;
+
+extern Fog D_801ED400;
+extern Fog D_8028D7E0;
+extern u8 D_801ED427;
+extern u16 D_801F1B10;
+extern s32 D_801F1B14;
+extern ListC D_8028F350;
+extern Song D_80290420;
+extern s32 D_80297BEC;
+extern Vec3f D_801EC7B0;
+extern Vec3f D_801EC7BC;
+extern Ambient D_802991A0;
+extern NodeU D_802991A8;
+extern u8 D_802988B8;
+extern u8 D_802988B9;
+extern u8 D_802988BA;
+extern s32 D_8029FA70;
 extern ActList D_8026A148;
 extern Obj120 D_802A2000[120];
 extern Actor *D_802900F0;
@@ -267,6 +332,8 @@ Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B6A78(Obj120 *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
 void func_801BB1DC(void);
+void func_801C0C70(s32 arg0, s32 arg1);
+void func_801C0E3C(s32 arg0, s32 arg1);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 void func_801B4010(void) {
@@ -624,7 +691,181 @@ NodeJ *func_801B5458(s32 id) {
     return NULL;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5490.s")
+/* The underwater look, once a frame (func_801B4D90 calls it). The eye at
+ * 0x8028F8E0 is under water when it is inside a surface's box and below its
+ * level; that is D_801F1B14, and the eye's own stats unk09 at the end. From
+ * it: the fog colour, its near distance and the HUD's alpha are eased a
+ * quarter of the way to the underwater values or back to the level's own
+ * (D_8028D7E0); the music is ducked and filtered (func_801C0E3C,
+ * func_801C0C70), the player now and then makes one of five bubble sounds
+ * while under, the vector D_801EC7BC sways about D_801EC7B0 on a 20-frame
+ * wave started when the eye went under, the scrolling textures of the list
+ * at 0x802991A8 are driven or put back to rest, and the two ambient colours
+ * at 0x802991A0 are eased like the fog.
+ *
+ * What the ROM decided:
+ *  - every easing step is `d = cur - target; if (ABS(d) > 1.0f) { d = d /
+ *    4.0f; cur = cur - d; }` with the ABS of func_801B48DC: the ROM tests
+ *    `0 < d` and compares d or -d with its own 1.0f in each arm (two 1.0f in
+ *    the pool per step). `d > 1.0f || d < -1.0f` is 666/697. `d / 4.0f` is
+ *    assigned back first: divided in the subtraction the quotient is in
+ *    another register (693/697), and the ambient steps use it twice;
+ *  - the u8 members are converted from float as unsigned (the compare with
+ *    2147483648.0f around trunc.w.s), the s16 fog distance as signed;
+ *  - `dist` is an s16 local: loaded lhu and sign-extended where it is used
+ *    (sll/sra at 0x801B580C). As an s32 the load is the extending one and
+ *    the function is two words short. r, g and b are the same bytes as s32
+ *    and as u8;
+ *  - `D_8028F8E0.unk34.y - 0.0f`: a zero the ROM subtracts (sub.s $f0,$f0,
+ *    $f20 at 0x801B5510, the zero hoisted out of the loop), as func_801B48DC
+ *    adds one. Without it the function is two words short;
+ *  - the bubble sound is a switch with the call written in every case: one
+ *    `jal` behind five `addiu $a0` (0x801B5A00..0x801B5A24). An id set in
+ *    the switch and one call after it is three words longer;
+ *  - the music level for the dry case is an if/else with a store in each
+ *    arm; as a conditional expression the value is in $v1 and the test is
+ *    the other way round (693/697);
+ *  - `v` is never used: the frame is 0x58 and the code accounts for 0x48.
+ *    An aggregate local of 9 to 16 bytes, as in func_801B9C44
+ *    (src/code_801B7B40.c); what it was is not recoverable;
+ *  - the jump table sits in the middle of this function's pool, at
+ *    0x8010BC28, behind the literals used ahead of the switch: the order of
+ *    use, as the guide says for cc1's `.rdata`. */
+void func_801B5490(void) {
+    Vec3f v;
+    NodeJ *n;
+    NodeU *p;
+    s32 was;
+    s32 r;
+    s32 g;
+    s32 b;
+    s32 alpha;
+    s16 dist;
+    f32 d;
+
+    was = D_801F1B14;
+    D_801F1B14 = 0;
+    for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
+        if (func_80148F10(&n->box, &D_8028F8E0.unk34) && D_8028F8E0.unk34.y - 0.0f < n->unk30) {
+            D_801F1B14 = 1;
+        }
+    }
+    if (D_801F1B14) {
+        r = (D_801E7530[0].unk01 == 0x18) ? 0x15 : 0x2B;
+        g = (D_801E7530[0].unk01 == 0x18) ? 0x68 : 0xD0;
+        b = (D_801E7530[0].unk01 == 0x18) ? 0x4C : 0x99;
+        dist = D_801F1B10;
+        alpha = 0;
+    } else {
+        r = D_8028D7E0.r;
+        g = D_8028D7E0.g;
+        b = D_8028D7E0.b;
+        dist = D_8028D7E0.min;
+        alpha = (D_801E7530[0].unk01 == 6) ? D_801ED427 : 0xFF;
+    }
+    d = D_801ED400.r - r;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_801ED400.r = D_801ED400.r - d;
+    }
+    d = D_801ED400.g - g;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_801ED400.g = D_801ED400.g - d;
+    }
+    d = D_801ED400.b - b;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_801ED400.b = D_801ED400.b - d;
+    }
+    d = D_801ED400.min - dist;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_801ED400.min = D_801ED400.min - d;
+    }
+    if (D_8028F350.count != 0) {
+        d = D_8028F350.head.next->unk6F - alpha;
+        if (ABS(d) > 1.0f) {
+            d = d / 4.0f;
+            D_8028F350.head.next->unk6F = D_8028F350.head.next->unk6F - d;
+        }
+    }
+    if (D_801F1B14) {
+        func_801C0E3C(D_80290420.handle, 0x3C);
+        func_801C0C70(D_80290420.handle, 0x37);
+        if (!(D_80297BEC & 0x400)) {
+            D_801EC7E0 = 0x46;
+        }
+        if (D_802902D8.unkD4->unk09 == 3) {
+            switch (func_80147000(100)) {
+            case 1:
+                func_80178134(0x115, &D_8028F8E0.unk34, 0x3C, 0x80);
+                break;
+            case 2:
+                func_80178134(0x116, &D_8028F8E0.unk34, 0x3C, 0x80);
+                break;
+            case 3:
+                func_80178134(0x117, &D_8028F8E0.unk34, 0x3C, 0x80);
+                break;
+            case 4:
+                func_80178134(0xE8, &D_8028F8E0.unk34, 0x3C, 0x80);
+                break;
+            case 5:
+                func_80178134(0xE9, &D_8028F8E0.unk34, 0x3C, 0x80);
+                break;
+            }
+        }
+        r = 0x21;
+        g = 0xB2;
+        b = 0x7B;
+        if (!was) {
+            D_8029FA70 = -D_802004E0;
+        }
+        func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
+        for (p = D_802991A8.next; p != &D_802991A8; p = p->next) {
+            p->duv[0] = func_801496C8(p->duv[1] + 0.05);
+            p->duv[1] = func_801496C8(p->duv[1] + 0.1);
+        }
+    } else {
+        func_801C0E3C(D_80290420.handle, 0);
+        func_801C0C70(D_80290420.handle, 0x50);
+        if (!(D_80297BEC & 0x400)) {
+            if (D_801E7530[0].unk01 < 0x2E) {
+                D_801EC7E0 = 0x2D;
+            } else {
+                D_801EC7E0 = 0x23;
+            }
+        }
+        r = D_802988B8;
+        g = D_802988B9;
+        b = D_802988BA;
+        func_80149398(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
+        func_80149568(&D_801EC7BC);
+        for (p = D_802991A8.next; p != &D_802991A8; p = p->next) {
+            p->duv[0] = p->unk4C[0];
+            p->duv[1] = p->unk4C[1];
+        }
+    }
+    d = D_802991A0.col[0] - r;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_802991A0.col[0] = D_802991A0.col[0] - d;
+        D_802991A0.colc[0] = D_802991A0.colc[0] - d;
+    }
+    d = D_802991A0.col[1] - g;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_802991A0.col[1] = D_802991A0.col[1] - d;
+        D_802991A0.colc[1] = D_802991A0.colc[1] - d;
+    }
+    d = D_802991A0.col[2] - b;
+    if (ABS(d) > 1.0f) {
+        d = d / 4.0f;
+        D_802991A0.col[2] = D_802991A0.col[2] - d;
+        D_802991A0.colc[2] = D_802991A0.colc[2] - d;
+    }
+    D_8028F8E0.unkD4->unk09 = D_801F1B14;
+}
 
 /* One actor against one node of the registry: a box with a level surface at
  * height unk30 inside it (the callers walk D_80299250 with every actor that
