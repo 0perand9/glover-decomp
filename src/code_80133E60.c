@@ -239,14 +239,37 @@ typedef struct {
 } OSContPad; /* 0x6 */
 
 extern SaveSlot D_801EAA44[];
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EC740, 0x801EC7A0),
+ * 0x60 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of main_data; notes/code_80133E60_GLOBALS.md has the extent's evidence,
+ * notes/STITCH_FREE.md the rules). cc1 writes an initialised global into .data where its definition
+ * stands, in definition order, static or not, so the order of these lines IS
+ * the layout: do not sort or regroup them. The two zero bytes at 0x801EC74A
+ * and the two at 0x801EC776 are cc1's own `.align 2` ahead of an array and
+ * of a float; nothing here writes them.
+ * That the ones holding zero are in .data at all says the source gave each
+ * an explicit `= 0`: without an initialiser this cc1 emits `.comm` and the
+ * variable goes to .bss (as the ones further down do).
+ *
+ * The view mode (0 is the look-around view: func_8013640C stores 0 and
+ * func_801364D0 puts 1 back; func_801366E8 tests for 1 or 2). Stored here
+ * and by src/code_8011AB30.c, read by ten more objects;
+ * include/variables.h declares it. First word of the run. */
+s32 D_801EC740 = 1;
 /* The port whose buttons are being recorded (compared with D_80202218 at
- * 0x8013534C and used as the index at 0x801353D4). */
-extern s32 D_801EC744;
-extern u8 D_801EC748;
-extern u8 D_801EC749;
+ * 0x8013534C and used as the index at 0x801353D4). Nothing in the ROM writes
+ * it. */
+s32 D_801EC744 = 0;
+u8 D_801EC748 = 0;
+u8 D_801EC749 = 0;
 /* One mask per button, in the order of Pad190's arrays: la at 0x80134460,
- * + (i << 1) at 0x80134468. */
-extern u16 D_801EC74C[14];
+ * + (i << 1) at 0x80134468. The values are libultra's CONT_A, CONT_B, CONT_G
+ * (Z), CONT_START, CONT_L, CONT_R, the d-pad left, right, up, down and the C
+ * buttons left, right, up, down. Fourteen: the next symbol is 28 bytes on. */
+u16 D_801EC74C[14] = {
+    0x8000, 0x4000, 0x2000, 0x1000, 0x0020, 0x0010, 0x0200,
+    0x0100, 0x0800, 0x0400, 0x0002, 0x0001, 0x0008, 0x0004,
+};
 /* The demo's input record and the cursor into it: a run of (frame, buttons)
  * pairs of 16-bit words, closed by a frame of -1.
  * THE CURSOR IS A POINTER TO A 16-BIT TYPE: it is stepped by `lw / addiu 2 /
@@ -257,25 +280,33 @@ extern u16 D_801EC74C[14];
  * and casts; that object is -O2, where the two cannot be told apart. u16
  * against s16 is a CHOICE: every load through it is narrowed again by the
  * store that follows. The start pointer is declared the same type because
- * it is assigned to the cursor (0x801355D4); nothing here reads through it. */
-extern u16 *D_801EC768;
+ * it is assigned to the cursor (0x801355D4); nothing here reads through it.
+ * The start pointer is initialised (.data); the cursor, D_801FB260, is not
+ * (.bss, below). */
+u16 *D_801EC768 = NULL;
 /* The recorded port's buttons as a bit mask, this frame's and the frame
  * before's. CHOICE: one array of two. The ROM reads and writes 0x801EC76C and
  * 0x801EC76E as separate halfwords (0x801353A0, 0x801353A8) and nothing
- * relates them; two adjacent variables assemble identically. */
-extern u16 D_801EC76C[2];
-extern u16 D_801EC770;        /* lhu, addiu 1, sh at 0x80135538..0x80135548 */
-extern s16 D_801EC772;        /* lh at 0x80135788; compared with -1 at 0x80135800 */
-extern s16 D_801EC774;        /* lh at 0x80135818 */
-extern f32 D_801EC778;
-extern f32 D_801EC77C;
-extern f32 D_801EC780;
-extern f32 D_801EC784;
-extern f32 D_801EC788;
-extern s32 D_801EC78C;
-extern f32 D_801EC794;
-extern f32 D_801EC798;
-extern f32 D_801EC79C;
+ * relates them; two adjacent variables assemble identically, in the code and
+ * (a u16 scalar is `.align 1`) in .data. */
+u16 D_801EC76C[2] = { 0xFFFF, 0xFFFF };
+u16 D_801EC770 = 0;           /* lhu, addiu 1, sh at 0x80135538..0x80135548 */
+s16 D_801EC772 = 0;           /* lh at 0x80135788; compared with -1 at 0x80135800 */
+s16 D_801EC774 = 0;           /* lh at 0x80135818 */
+f32 D_801EC778 = 0.4f;
+f32 D_801EC77C = 0.3f;
+f32 D_801EC780 = 200.0f;
+f32 D_801EC784 = 16.0f;
+f32 D_801EC788 = 100.0f;
+s32 D_801EC78C = 0;
+/* UNKNOWN: no instruction in the ROM references 0x801EC790, and no data word
+ * holds its address. The word is 0x3BE56042, which is 0.007f, and it sits
+ * between two of this object's own variables, so it is defined as what its
+ * bytes and its neighbours say: one more f32 of this run that nothing uses. */
+f32 D_801EC790 = 0.007f;
+f32 D_801EC794 = 6.0f;
+f32 D_801EC798 = 1.0f;
+f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
 extern SurfType D_801ED74C[];
 extern f32 D_801EEB84;
