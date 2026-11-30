@@ -321,7 +321,6 @@ s32 osContInit(void *mq, u8 *bitpattern, OSContStatus *status);
  * func_801B33A0 are declared there over private views of the actor record
  * (`Ent`, `ObjB`) and of the plane (`Vec3f`, `Cand`); the calls here pass
  * &D_802902D8 / &D_8029F978 and a contact plane. */
-void func_80132DFC(s16 arg0);
 void func_801492D4(Vec3f *v);
 void func_80149350(Vec3f *a, Vec3f *b);
 void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);

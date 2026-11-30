@@ -68,6 +68,7 @@ void func_80132CAC(void);
 void func_80132D00(void);
 void func_80132D54(void);
 void func_80132DA8(void);
+void func_80132DFC(s16 arg0);
 void func_80132FF4(void);
 void func_8013305C(void);
 void func_801330C4(void);
