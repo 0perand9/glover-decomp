@@ -185,7 +185,6 @@ extern Unk300 D_802993E8[];
  * evidence for its extent are at src/code_80165340.c's Unk164. */
 extern Unk164 D_8029F468;
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
-extern Unk5AC D_8028FBD8;
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the

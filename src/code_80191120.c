@@ -278,7 +278,6 @@ typedef struct Unk300 {
 
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
-extern Unk5AC D_8028FBD8;
 extern Unk164 D_8029F468;
 extern ActBeh D_801ED8F0[];
 

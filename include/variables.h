@@ -172,6 +172,12 @@ extern Camera D_8028F9C8;
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
 extern f32 D_8028FBCC;
+
+/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
+ * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
+ * member this file touches is named: the object the player is riding. (code_80179810.c) */
+extern Unk5AC D_8028FBD8;
+
 extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 

@@ -367,11 +367,6 @@ typedef struct ObjList {
 
 extern ObjList D_802904D0;
 
-/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
- * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
- * member this file touches is named: the object the player is riding. */
-extern Unk5AC D_8028FBD8;
-
 extern Vec3f D_801ED3C4;      /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
 /* Ten runs of objects with consecutive ids whose rotations are coupled
