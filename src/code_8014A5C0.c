@@ -374,7 +374,6 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern f32 D_8028F958[];
 extern Camera D_8028F9C8;
 extern Entry *D_801ED62C;
 extern Entry *D_801ED630;
@@ -1606,7 +1605,7 @@ void func_8014C6B0(Gfx **dlp, ObjA *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg
 /* Per-frame placement pass over the ListC chain. A node with unk62 set is a
  * cylindrical scroller: its horizontal position comes from the bearing of the
  * camera-to-target vector, wrapped into +-one strip width, and its vertical
- * position from the camera pitch vector rotated by D_8028F958, clamped so it
+ * position from the camera pitch vector rotated by D_8028F8E0.unk78.x, clamped so it
  * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
  * relative to the parent's already-computed unk68/unk50 and culled against the
  * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
@@ -1652,7 +1651,7 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            func_801490AC(&spA0, &spA0, D_8028F958[0]);
+            func_801490AC(&spA0, &spA0, D_8028F8E0.unk78.x);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -2364,7 +2363,6 @@ void func_8014ED2C(void) {
     }
 }
 
-extern f32 D_8028FB84[];
 extern f32 D_801ED65C;
 extern f32 D_801ED660;
 extern f32 D_801ED664;
@@ -2390,9 +2388,9 @@ void func_8014ED9C(Slot *p) {
     if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
         v.x = 1.0f;
         v.z = 0.0f;
-        func_801490AC(&v, &v, D_8028F958[1]);
+        func_801490AC(&v, &v, D_8028F8E0.unk78.y);
         p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
-        p->unk0C = p->unk0C + func_801494CC(D_8028FB84[1], D_8028F958[1]) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
+        p->unk0C = p->unk0C + func_801494CC(D_8028F9C8.unk1C0, D_8028F8E0.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
         } else if (p->unk0C < -40.0f) {
