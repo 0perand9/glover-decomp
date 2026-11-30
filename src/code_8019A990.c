@@ -723,7 +723,128 @@ void func_8019B7AC(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B968.s")
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+void func_801B10B8(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3);
+void func_8018C700(s32 arg0, s32 arg1);
+
+/* The frame of an enemy that sucks the ball in and spits it out.  It puffs
+ * smoke from its third sphere every third frame.  Holding the ball
+ * (D_8029F468.unk04) it plays animation 9; at the end of animation 10 it
+ * fires the ball off (28 up, 2 back, turned to its heading).  In animation
+ * 12 it faces the ball, drags it towards its second sphere harder the longer
+ * the step has run (func_801B10B8), and from frame 10 of the clip pulls it
+ * in 12 units a frame until it has it, then moves to its next step.
+ *
+ * What the ROM decided:
+ *  - The ball's velocity is halved through $s0 (.x off the register, .z
+ *    absolutely) and 150 instructions on the same register gives
+ *    func_801B10B8 its actor (addiu $a0,$s0,-0x58): cse's, carried over the
+ *    three skipped blocks in between.  VEC_SCALE_XZ and the two members
+ *    written out are byte-identical here; the macro is a CHOICE.
+ *  - The direction is normalised with the reciprocal written into the
+ *    scaling (VSCALE(&sp18, 1.0f / d), one div.s into $f2); held in the
+ *    local that then takes the pull it is in $f6 and the three products
+ *    move down a register each (366/383).
+ *  - The pull is assigned and then clamped in a second statement: the sum is
+ *    narrowed to float before the comparison (cvt.s.d / c.lt.s).  Clamped in
+ *    the one expression the comparison is done in double (363).
+ *  - The two tests on the animation are one flag computation behind the
+ *    first branch (xori / sltu / and at 0x8019BA78).
+ *  - unk164 is written ahead of the last func_80178134, in its delay slot. */
+void func_8019B968(Unk300 *o) {
+    Vec3f sp18;
+    Vec3f sp28;
+    f32 d;
+    f32 t;
+
+    if (func_80147000(500) < 5) {
+        func_80178134((s16)(func_80147000(3) + 0x5E), &o->actor.unk34, 0x64, 0x80);
+    }
+    if (D_802004E0 % 3 == 0) {
+        sp18.x = o->actor.unkD8->unk58[2].unk00.x;
+        sp18.y = o->actor.unkD8->unk58[2].unk00.y + 8.0f;
+        sp18.z = o->actor.unkD8->unk58[2].unk00.z;
+        sp28.x = sp28.z = 0.0f;
+        sp28.y = 3.0f;
+        func_80148D0C(&sp28, &o->actor.unk58, 0.8f);
+        func_801B66D4(1, &sp18, &sp28, 0, 0);
+    }
+
+    if (D_8029F468.unk04 == o && o->actor.unkDC->unk02 != 10 && o->actor.unkDC->unk02 != 3) {
+        func_80133998(o, 9, 1, 0, 0.0f);
+        o->actor.unk28 |= 0x1000000;
+        if (o->ai.unk198 & 8) {
+            o->actor.unk84.y = o->actor.unk78.y;
+            func_80133998(o, 10, 0, 0, 0.0f);
+            o->ai.unk194 = 0x1E;
+        }
+    } else {
+        o->actor.unk28 &= ~0x1000000;
+        if (o->actor.unkDC->unk02 == 10 && o->actor.unkDC->unk04 != 0) {
+            func_801B1344(5);
+            sp18.x = 0.0f;
+            sp18.y = 28.0f;
+            sp18.z = -2.0f;
+            func_801490AC(&D_8029F978.unk58, &sp18, o->actor.unk78.y);
+            D_8029F978.unk28 |= 0x1000018;
+            func_80133998(o, 0xB, 0, 0, 0.0f);
+            func_80133998(o, 0xF, 1, 1, 0.0f);
+            o->ai.unk164 = 0x96;
+            func_80178134(0x5D, &o->actor.unk34, 0xC8, 0x80);
+        }
+    }
+
+    if (D_8029F468.unk04 == o) {
+        if (D_8029F468.unk1F != 6) {
+            func_80178134(0x61, &o->actor.unk34, 0x64, 0x80);
+            func_8018C700(0xC, -1);
+            D_8029F978.unk28 &= ~0x18;
+        }
+        D_80290188[17] = -1;
+    }
+
+    if (o->actor.unkDC->unk02 == 0xC) {
+        if (o->unk2C8[0].handle == 0) {
+            func_801785E0(&o->unk2C8[0], 0x5B, 0x64, &o->actor.unk34, 0x80);
+        }
+        VEC_SCALE_XZ(&D_8029F978.unk58, 0.5);
+        sp18.x = D_8029F978.unk34.x - o->actor.unk34.x;
+        sp18.y = D_8029F978.unk34.y - o->actor.unk34.y;
+        sp18.z = D_8029F978.unk34.z - o->actor.unk34.z;
+        o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+        func_80160228(&o->actor, 1);
+        func_80160228(&o->actor, 1);
+        sp18.x = D_8029F978.unk34.x - o->actor.unkD8->unk58[1].unk00.x;
+        sp18.y = D_8029F978.unk34.y - o->actor.unkD8->unk58[1].unk00.y;
+        sp18.z = D_8029F978.unk34.z - o->actor.unkD8->unk58[1].unk00.z;
+        d = sqrtf(sp18.x * sp18.x + sp18.y * sp18.y + sp18.z * sp18.z);
+        if (d != 0.0f) {
+            VSCALE(&sp18, 1.0f / d);
+        }
+        t = (f32)o->ai.unk178 * 2.0 / 10.0 + 1.0;
+        t = MIN(3.0f, t);
+        func_801B10B8(&D_8029F978, &sp18, -t, 1.0f - t / 6.0f);
+        if (o->actor.unkDC->unk48[12].unk00 + 10 <= o->actor.unkDC->unk4C) {
+            D_8029F978.unk28 &= ~0x18;
+            if (D_8029F978.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0) {
+                func_80167604(9);
+            }
+            if (d <= 12.0f) {
+                func_80148D0C(&D_8029F978.unk34, &sp18, -d);
+                func_80197794(o, o->ai.unk170 + 1, 1);
+            } else {
+                func_80148D0C(&D_8029F978.unk34, &sp18, -12.0f);
+            }
+        }
+    } else {
+        if (o->unk2C8[0].handle != 0) {
+            o->unk2C8[0].unk04 -= 10;
+            if (o->unk2C8[0].unk04 <= 0) {
+                func_80178704(&o->unk2C8[0]);
+            }
+        }
+    }
+}
 
 /* The second comparison is spelled field-first ("start > K") and not
  * constant-first ("K < start"), and the ROM discriminates: cc1 generates the
