@@ -40,6 +40,7 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_80175EC0 | 378 | C, 378/378 (with `fixup_asm` pass 0b; reads `sp30` unassigned on one path, as the ROM does) |
 | func_80171924 | 1841 | C, 1841/1841 (the player's frame; 1840 words at the first build, three sites to fix) |
 | func_8016536C | 2214 (+ 45-entry jump table, pool) | C, 2214/2214 ("may the player go to state N"; 2216 words at the first build; a failed condition is `break`, not `return 0`) |
+| func_80167604 | 2709 (+ two jump tables, "Light", pool) | C, 2709/2709 (enters the state func_8016536C approved; 2709 words at the first build, 2680 aligned) |
 
 ## func_80175EC0 and `fixup_asm` pass 0b
 
@@ -241,3 +242,33 @@ the padding rule.
 * It reads `dir` unassigned on one path of case 25, as the ROM does
   (comment at the site).
 * `func_80147000` is not called; the platform's +0x54 pointee is not read.
+
+## func_80167604
+
+* The scheduler moves an assignment of a constant to a callee-saved register
+  freely within its block, ACROSS CALLS: it has no dependence on a call (the
+  register survives it, the pool is not written).  In case 32 the count
+  (`li $s5`) and the rate (`lwc1 $f20`) are assigned after the arm's two
+  calls in the source and stand, in the ROM, in the first call's delay slot
+  and between the argument moves of the second.  Where the statement stands
+  in the source decides only the tie-break (original insn order), so a load
+  of a constant that sits oddly among argument moves is a statement written
+  later in the block than it looks.
+* Case 30 is the other scheduler site: 120 orders of five statements, two of
+  them byte-exact.  Trying the orders was quicker than reasoning about them.
+* `Unk5AC.unk24` is an `s16` (0x80167CD0..0x80167D18), named out of padding.
+  `ActStats.unk0A` has its instruction now (0x80168950).
+* `Actor` +0x64 is a `Vec3f`: copied whole to unk58 at
+  0x80167D5C..0x80167D74.  structs.h has `f32 unk64, unk68, unk6C`
+  (src/code_8019A990.c uses them); this file casts at the one site until the
+  header is retyped.
+* `Unk8029020C` (private) has a `Prop` at +0xEC; func_8016A058's `unk0F8`
+  was its position.
+* `func_80133B9C` is called with the player actor (0x80167A64, 0x80167824);
+  src/code_80197360.c declares its parameter `Unk300 *`.  Declared
+  `void *` here.
+* `func_80147000`: five calls, all with an integer argument.
+* Things a reader may take for mistakes, all the ROM's: `unk23 = 0` stored
+  twice in case 3; func_80176C3C called twice in one condition in case 17;
+  D_8029020C read through before its NULL test in case 44; case 10's
+  if / else with nothing in the if.
