@@ -280,19 +280,6 @@ extern Level D_801E6910[];
  * (76/162). As a struct member the two loads per block come back and it is
  * 162/162. func_8012A738, the only other user, is byte-neutral under the
  * rewrite. */
-typedef struct Src {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ u16   unk0C;
-    /* 0x0E */ u16   unk0E;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ u8    pad14[4];
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ void *unk1C;
-    /* 0x20 */ s32   unk20;
-} Src; /* 0x24 */
-
 typedef struct GfxC {
     /* 0x00 */ s16   unk00;
     /* 0x02 */ u8    pad02[0x16];
@@ -492,13 +479,6 @@ extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
-/* Float members here, where src/code_8015C350.c calls the same symbol a
- * three-word `Vec3` and copies it into a field of that type. The bytes cannot
- * discriminate: the object is all zeros and a 12-byte struct copy is the same
- * integer lw/sw pair either way. func_8011C870 below copies it into
- * D_802978E8's leading vector and then writes that vector's .y with `swc1`,
- * so within this object the members are floats. */
-extern Vec3f D_801ED3C4;
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
 extern f32   D_801E762C;
@@ -941,7 +921,7 @@ void func_8011C8F4(s32 level);
  * Link: a node of which only the link at +0 is reached. The sentinels at
  * 0x8029F170 (src/code_801A6820.c's ListI), 0x802AA9E0 (ListQ), 0x802AA918
  * (ListP), 0x8029948C, 0x80299290, 0x80299250 (ListJ, with its count at
- * +0x3C), 0x802991A8 and 0x802892D8 (ListA) are walked that way. */
+ * +0x3C), 0x802991A8 and 0x802892D8 (SprList) are walked that way. */
 typedef struct Link {
     /* 0x00 */ struct Link *next;
 } Link;
@@ -1037,27 +1017,6 @@ typedef struct NodeF {
     /* 0x34 */ struct NodeF *next;
 } NodeF;
 
-/* The 0x120-byte records at 0x802A2000, each opening with an actor. */
-typedef struct Rec120 {
-    /* 0x000 */ Actor act;
-    /* 0x0E4 */ u8    padE4[0x14];
-    /* 0x0F8 */ f32   unkF8;
-    /* 0x0FC */ u8    padFC[4];
-    /* 0x100 */ s16   unk100;
-    /* 0x102 */ s16   unk102;
-    /* 0x104 */ u8    pad104;
-    /* 0x105 */ u8    unk105;
-    /* 0x106 */ u8    unk106;
-    /* 0x107 */ u8    unk107;
-    /* 0x108 */ u8    unk108;
-    /* 0x109 */ u8    pad109[9];
-    /* 0x112 */ u8    unk112;
-    /* 0x113 */ u8    unk113;
-    /* 0x114 */ u16   unk114;
-    /* 0x116 */ u16   unk116;
-    /* 0x118 */ u8    pad118[8];
-} Rec120; /* 0x120 */
-
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 typedef struct Joint {
@@ -1065,18 +1024,6 @@ typedef struct Joint {
     /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ u8    pad18[0xC];
 } Joint; /* 0x24 */
-
-typedef struct ObjA {
-    /* 0x00 */ struct ObjA *next;
-    /* 0x04 */ u8  pad04[0xC];
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[0x24];
-} ObjA; /* 0x38 */
-
-typedef struct ListA {
-    /* 0x00 */ ObjA head;
-    /* 0x38 */ s32  count;
-} ListA;
 
 extern NodeH   D_802994B0;
 extern Link    D_8029F170;
@@ -1090,8 +1037,6 @@ extern LinkJ   D_80299250;
 extern NodeG   D_802993A0;
 extern NodeF   D_80299210;
 extern Lights  D_802991A0;
-extern ListA   D_802892D8;
-extern Rec120  D_802A2000[];
 extern Actor   D_8029F5D8[];
 extern Joint  *D_801E76B0;
 extern s32    *D_8028DA38;
@@ -1177,8 +1122,8 @@ void func_8011CD50(s32 arg0) {
     NodeM *mnext;
     Plat *plat;
     Plat *platnext;
-    ObjA *oa;
-    ObjA *oanext;
+    Spr *oa;
+    Spr *oanext;
 
     D_8028FBD8.unk1C = 0;
     D_801ED408 = 0;
@@ -1394,7 +1339,7 @@ void func_8011CD50(s32 arg0) {
         platnext = plat->unk00;
         func_80179F5C(plat, 0);
     }
-    for (oa = D_802892D8.head.next; oa != &D_802892D8.head; oa = oanext) {
+    for (oa = D_802892D8.sentinel.next; oa != &D_802892D8.sentinel; oa = oanext) {
         oanext = oa->next;
         func_80141720(&oa);
     }
@@ -3718,7 +3663,6 @@ typedef struct ActCol {
 } ActCol;
 
 void func_8018D39C(s32 arg0);
-Rec120 *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A level exit, called every frame for a moving object whose unk18 (its
@@ -5233,7 +5177,7 @@ void func_80128F74(void) {
     Vec3f sp18;
     Quat sp28;
     Actor *a;
-    Rec120 *pcl;
+    Pcl *pcl;
     f32 t;
     s32 i;
 
@@ -5255,7 +5199,7 @@ void func_80128F74(void) {
                     a->unk34.y = -8000.0f;
                 }
             }
-            D_802892D8.head.next->unk10 = -8000.0f;
+            D_802892D8.sentinel.next->unk0C.y = -8000.0f;
             D_801F8478 = func_8013FCDC(0x70, 1, "Backdrop");
             func_8014FCF8(&D_801F8478->unk48, func_80139CA0("wizend2.bmp"), 1);
             D_801F8478->unk6C = D_801F8478->unk6D = D_801F8478->unk6E = 0xFF;
@@ -5348,17 +5292,17 @@ void func_80128F74(void) {
             pcl = func_801B66D4(1, &D_801E76B0[1].unk00, &sp18, 0, 0);
             if (pcl != NULL) {
                 pcl->act.unk34.y += D_801E7688;
-                pcl->unkF8 += D_801E7688;
-                pcl->unk114 = (f32)pcl->unk114 * 0.6;
-                pcl->unk116 = (f32)pcl->unk116 * 0.6;
-                pcl->unk100 = (f32)pcl->unk100 * 0.6;
-                pcl->unk102 = (f32)pcl->unk102 * 0.6;
-                pcl->unk105 = 0xFF;
-                pcl->unk106 = 0xFF;
-                pcl->unk107 = 0xFF;
-                pcl->unk108 = 0xFF;
-                pcl->unk112 = 0xFF;
-                pcl->unk113 = 0x40;
+                pcl->unkE8.unk0C.y += D_801E7688;
+                pcl->unkE8.unk24.unk08 = (f32)pcl->unkE8.unk24.unk08 * 0.6;
+                pcl->unkE8.unk24.unk0A = (f32)pcl->unkE8.unk24.unk0A * 0.6;
+                pcl->unkE8.unk18 = (f32)pcl->unkE8.unk18 * 0.6;
+                pcl->unkE8.unk1A = (f32)pcl->unkE8.unk1A * 0.6;
+                pcl->unkE8.unk1D = 0xFF;
+                pcl->unkE8.unk1E = 0xFF;
+                pcl->unkE8.unk1F = 0xFF;
+                pcl->unkE8.unk20 = 0xFF;
+                pcl->unkE8.unk24.unk06 = 0xFF;
+                pcl->unkE8.unk24.unk07 = 0x40;
             }
         }
     }
@@ -5445,7 +5389,7 @@ void func_80129AFC(void) {
     Actor *a = D_8026A148.sentinel.unk00;
     NodeM *m;
     NodeU *n;
-    Rec120 *pcl;
+    Pcl *pcl;
     s32 i;
 
     if (D_802004E0 < 2) {

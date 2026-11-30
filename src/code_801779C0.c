@@ -71,7 +71,6 @@ typedef struct ListR {
 } ListR;
 
 extern ListR D_802903C0;
-extern Vec3f  D_801ED3C4;
 extern s32   D_801EF480;
 extern s32   D_801EF488;
 extern u16   D_801EF48C;

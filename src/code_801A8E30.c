@@ -123,26 +123,11 @@ typedef struct Ctl {
     /* 0x02 */ s8 unk02;
 } Ctl;
 
-/* The 0x38-byte sub-record, two per Body.  func_801A8EF8 walks them as an
- * array -- "addiu $s1,$s1,0x38" off Obj+0xEC with a per-kind count -- and
- * func_801AA8D4 initialises sub[0].unk2C/unk2E and sub[1].unk2C/unk2E with
- * the same two expressions, which is what fixes the element size and the
- * field offsets inside it. */
-typedef struct Sub2 {
-    /* 0x00 */ u8 unk00[0x14];
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ u8 unk18[0xD];
-    /* 0x25 */ u8 unk25;
-    /* 0x26 */ u8 unk26[2];
-    /* 0x28 */ u16 unk28;
-    /* 0x2A */ u16 unk2A;
-    /* 0x2C */ s16 unk2C;
-    /* 0x2E */ s16 unk2E;
-    /* 0x30 */ s16 unk30;
-    /* 0x32 */ u8 unk32[6];
-} Sub2;
-
+/* Body.sub[] are sprites (Spr, include/structs.h), two per Body.
+ * func_801A8EF8 walks them as an array -- "addiu $s1,$s1,0x38" off Obj+0xEC
+ * with a per-kind count -- and hands each to func_8014ACB4, which takes a
+ * sprite out of the sprite list; func_801AA8D4 initialises
+ * sub[0].unk24.unk08/unk0A and sub[1]'s with the same two expressions. */
 typedef struct Body {
     /* 0x000 */ u8 unk000[0x18];
     /* 0x018 */ s16 unk018;
@@ -169,7 +154,7 @@ typedef struct Body {
     /* 0x0DC */ u8 unk0DC[2];
     /* 0x0DE */ s16 unk0DE;
     /* 0x0E0 */ u8 unk0E0[4];
-    /* 0x0E4 */ Sub2 sub[2];
+    /* 0x0E4 */ Spr sub[2];
     /* 0x154 */ s16 unk154;
     /* 0x156 */ u8 unk156[3];
     /* 0x159 */ u8 kind;
@@ -291,17 +276,14 @@ extern f32 D_801F1A54;
 extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
-extern u8 D_801ED3C4[];
 
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
-Obj *func_801B66D4(s32 arg0, Vec3f *arg1, u8 *arg2, s32 arg3, s32 arg4);
 s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
 f32 sqrtf(f32 x);
-void func_8014ACB4(Sub2 *arg0);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half
@@ -475,10 +457,10 @@ void func_801AA8D4(Body *b) {
         o->body.vel.z = func_80147000(7) - 3;
         func_801A96A8(o, 0, 0);
         func_801A8E54(o);
-        o->body.sub[0].unk2C = func_80147000(0x100) + 0xC4;
-        o->body.sub[0].unk2E = func_80147000(0x38) + 0xDC;
-        o->body.sub[1].unk2C = func_80147000(0x100) + 0xC4;
-        o->body.sub[1].unk2E = func_80147000(0x38) + 0xDC;
+        o->body.sub[0].unk24.unk08 = func_80147000(0x100) + 0xC4;
+        o->body.sub[0].unk24.unk0A = func_80147000(0x38) + 0xDC;
+        o->body.sub[1].unk24.unk08 = func_80147000(0x100) + 0xC4;
+        o->body.sub[1].unk24.unk0A = func_80147000(0x38) + 0xDC;
         o->body.flags = o->body.flags & ~0x20000;
     }
 }
@@ -553,16 +535,16 @@ void func_801AACD4(Body *b) {
 }
 
 void func_801AAD50(Body *b) {
-    Obj *p = func_801B66D4(0xB, &b->unk040, D_801ED3C4, 0, 0);
+    Pcl *p = func_801B66D4(0xB, &b->unk040, &D_801ED3C4, 0, 0);
 
     if (p != NULL) {
-        p->body.sub[0].unk25 = 2;
-        p->body.sub[0].unk14 = p->body.sub[0].unk14 * 3;
-        p->body.sub[0].unk16 = p->body.sub[0].unk16 * 3;
-        p->body.unk01C = 0;
-        p->body.unk0DE = 0;
-        p->body.sub[0].unk2A = p->body.sub[0].unk2A * 3;
-        p->body.sub[0].unk28 = p->body.sub[0].unk28 * 3;
+        p->unkE8.unk24.unk05 = 2;
+        p->unkE8.unk18 = p->unkE8.unk18 * 3;
+        p->unkE8.unk1A = p->unkE8.unk1A * 3;
+        p->act.unk24 = 0;
+        p->unkE6 = 0;
+        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 3;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 3;
     }
 }
 
@@ -594,7 +576,7 @@ void func_801AADDC(Body *b) {
 void func_801AADFC(Body *b) {
     Vec3f sp18;
     s32 i;
-    u8 *o;
+    Pcl *o;
 
     for (i = 0; i < 6; i++) {
         /* (f32) cast forces int->single (cvt.s.w); dividing by the *double*
@@ -606,13 +588,13 @@ void func_801AADFC(Body *b) {
         sp18.y = 10.0f;
         sp18.z = 0.0f;
         func_801490AC(&sp18, &sp18, t);
-        o = (u8 *) func_801B66D4(2, &b->pos, (u8 *) &sp18, 0, 0);
+        o = func_801B66D4(2, &b->pos, &sp18, 0, 0);
         if (o != NULL) {
             /* 0xFF and 0x64 recur every iteration past a call, so the compiler
              * hoists them into callee-saved $s3/$s1 as loop invariants. */
-            o[0x105] = 0xFF;
-            o[0x106] = 0x64;
-            o[0x107] = 0;
+            o->unkE8.unk1D = 0xFF;
+            o->unkE8.unk1E = 0x64;
+            o->unkE8.unk1F = 0;
         }
     }
     func_8014D61C(0xFF, 0xC8, 0x32, 0xC8, -0x14);
@@ -623,8 +605,8 @@ void func_801AADFC(Body *b) {
      * their low 16 bits are zero. */
     func_801BA0E0(&b->pos, D_801F1A50, D_801F1A54, *(s32 *) b->unk02C, 25.0f, 0.2f);
     func_801B9974(&b->pos, 0xE, 500.0f, 250.0f, 1, 3);
-    func_801B66D4(0xE, &b->pos, D_801ED3C4, 0, 0);
-    func_801B66D4(0xF, &b->pos, D_801ED3C4, 0, 0);
+    func_801B66D4(0xE, &b->pos, &D_801ED3C4, 0, 0);
+    func_801B66D4(0xF, &b->pos, &D_801ED3C4, 0, 0);
 }
 
 s32 func_801AAFC8(Obj *o) {
@@ -880,14 +862,14 @@ void func_801AE244(void) {
     }
 }
 
-void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2) {
-    Obj *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
+void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2) {
+    Pcl *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {
-        p->body.sub[0].unk30 = 0xF;
-        p->body.sub[0].unk2E = 0xF;
-        p->body.unk020 = p->body.unk020 | 1;
-        p->body.radius = p->body.radius - D_8010B544;
+        p->unkE8.unk34 = 0xF;
+        p->unkE8.unk24.unk0E = 0xF;
+        p->act.unk28 = p->act.unk28 | 1;
+        p->act.unk34.y = p->act.unk34.y - D_8010B544;
     }
 }
 

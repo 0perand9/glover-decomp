@@ -30,6 +30,8 @@ void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 void func_80133B9C(Actor *o);
 /* Still assembly (code_801AE510.c). f32: the body moves $a2 to $f14 (0x801B3A28). s8, s8: func_801B3BB8, in the same file, narrows its first argument at the call (sll/sra 24 at 0x801B3C68); with s32 there that caller's object is four bytes short. One file had (s8, s8, s32), the other (s32, s32, f32). */
 void func_801B39DC(s8 arg0, s8 arg1, f32 arg2);
+/* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
+Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 /* src/code_8010E0D0.c */
 void func_8010E6AC(void);
@@ -204,9 +206,14 @@ void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 void func_8014A9D8(void);
 void func_8014A9FC(void);
 void func_8014ABEC(void);
+void func_8014AC1C(Spr *node, Spr *after);
+void func_8014ACB4(Spr *node);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);
+void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2);
+Spr *func_8014BB90(void);
+void func_8014BE1C(Spr *arg0);
 void func_8014CF98(void);
 void func_8014D3AC(void);
 void func_8014D4D0(void);
@@ -451,7 +458,7 @@ void func_801A8E30(void);
 void func_801AE204(s16 arg0);
 void func_801AE244(void);
 #ifndef LOCAL_PROTOTYPE_func_801AE2E8
-void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2);
+void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2);
 #endif
 
 /* src/code_801AE510.c */

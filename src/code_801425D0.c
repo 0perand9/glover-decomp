@@ -119,22 +119,11 @@ typedef struct Slot {
     /* 0x16 */ u8    pad16[0xAA];
 } Slot;
 
-/* The render-list view of the same objects: intrusive prev/next links and
- * the 120-slot array's live flag. */
-/* One of the 0x120-byte records at D_802A2000: it opens with an actor and has
- * a byte at +0xE4 that says the record is in use. (The same type had stood
- * for the actors of the list at 0x80269F70 and for that list's head; those
- * are Actor and ActorList now.) */
-typedef struct Obj {
-    /* 0x00 */ Actor act;
-    /* 0xE4 */ union { u32 w; u8 b; } unkE4;
-    /* 0xE8 */ u8 padE8[0x38];
-} Obj;
-
+/* A node of the render list at 0x8029F210: a link, a word and an actor. */
 typedef struct Wrap {
     /* 0x00 */ struct Wrap *unk00;
     /* 0x04 */ s32 unk04;
-    /* 0x08 */ Obj unk08;
+    /* 0x08 */ Actor unk08;
 } Wrap;
 
 typedef struct ListW { struct Wrap *next; } ListW;
@@ -210,7 +199,6 @@ extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;
 extern Gfx    *D_80202240;
-extern Obj     D_802A2000[];
 extern ListW   D_8029F210;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
@@ -255,8 +243,6 @@ extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801804A0(s32, u8 *);
 extern void func_80180534(s32);
 extern void func_801B3D60(void);
-extern void *func_8014BB90(void);
-extern void func_8014BE1C(void *);
 extern void func_801A7AC4(u8);
 extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
@@ -714,16 +700,16 @@ void func_801431AC(void) {
         }
     }
     for (i = 0; i < 120; i++) {
-        if (D_802A2000[i].unkE4.b != 0 && D_802A2000[i].act.unkC8 != 0) {
+        if (D_802A2000[i].unkE4 != 0 && D_802A2000[i].act.unkC8 != 0) {
             func_80189224(&D_802A2000[i].act);
             func_801437E4(&D_802A2000[i].act);
         }
     }
     lw = &D_8029F210;
     for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
-        if (w->unk08.act.unkC8 != 0 && (w->unk08.act.unkC8->unk0C->flags.h.h32 & 2) == 0) {
-            func_80189224(&w->unk08.act);
-            func_801437E4(&w->unk08.act);
+        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) == 0) {
+            func_80189224(&w->unk08);
+            func_801437E4(&w->unk08);
         }
     }
     if (D_80289310 != 0) {
@@ -748,9 +734,9 @@ void func_801431AC(void) {
     }
     lw = &D_8029F210;
     for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
-        if (w->unk08.act.unkC8 != 0 && (w->unk08.act.unkC8->unk0C->flags.h.h32 & 2) != 0) {
-            func_80189224(&w->unk08.act);
-            func_801437E4(&w->unk08.act);
+        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) != 0) {
+            func_80189224(&w->unk08);
+            func_801437E4(&w->unk08);
         }
     }
     if (D_80289310 != 0) {

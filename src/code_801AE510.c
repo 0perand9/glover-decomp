@@ -174,12 +174,6 @@ typedef struct Rank {
     /* 0x04 */ u8 unk04[0x4C];
 } Rank;
 
-typedef struct Src {
-    /* 0x00 */ u8 unk00[0x1C];
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
-} Src;
-
 typedef struct Mode {
     /* 0x00 */ u8 unk00[4];
     /* 0x04 */ s16 unk04;
@@ -204,7 +198,6 @@ typedef struct OutQ {
 } OutQ;
 
 extern u8 D_8029030C[];
-extern Vec3f D_801ED3C4;
 extern Blk D_80290300;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];

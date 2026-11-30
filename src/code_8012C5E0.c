@@ -131,30 +131,6 @@ typedef struct ActSkel {
     /* 0x0C */ MeshB *unk0C;
 } ActSkel;
 
-/* A HUD widget (src/code_8014A5C0.c's Widget, 0x38 bytes) and the frame it
- * shows. */
-typedef struct Src {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-} Src;
-
-typedef struct Widget {
-    /* 0x00 */ struct Widget *prev;
-    /* 0x04 */ struct Widget *next;
-    /* 0x08 */ Src  *unk08;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8    pad18[5];
-    /* 0x1D */ u8    unk1D;
-    /* 0x1E */ u8    unk1E;
-    /* 0x1F */ u8    unk1F;
-    /* 0x20 */ u8    unk20;
-    /* 0x21 */ u8    unk21;
-    /* 0x22 */ s8    unk22;
-    /* 0x23 */ s8    unk23;
-    /* 0x24 */ u8    pad24[0x14];
-} Widget; /* 0x38 */
-
 extern Pad190 D_801FAA90[];
 
 typedef struct Quake {
@@ -162,7 +138,7 @@ typedef struct Quake {
 } Quake;
 extern Quake D_802AA708;
 
-extern u8 D_801F0320[];
+extern WidgetDesc D_801F0320;
 extern f32 D_801E772C;
 extern f32 D_801E7730;
 extern f32 D_801E7734;
@@ -194,11 +170,10 @@ extern u8 D_801E76F3;
 extern Vec3f D_8025D678;
 extern Actor D_801FA758;
 extern Actor D_801FA840;
-extern Widget *D_801FA928[2];
+extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;
-extern Widget D_802892D8;
 extern s32 D_801FA6FC;
-extern Widget D_801FA700;
+extern Spr D_801FA700;
 extern u8 D_801FA738;
 extern s32 D_801FA73C;
 extern s32 D_801FA750;
@@ -272,7 +247,6 @@ typedef struct Cut {
 extern Cut *D_801F9628;
 
 extern s32 D_8029F460;
-extern Vec3f D_801ED3C4;
 
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
@@ -320,9 +294,6 @@ void func_80133900(Actor *a);
 MeshB *func_80152220(MeshB *arg0, s32 arg1);
 void func_8015D020(Actor *a);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
-void *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
-void func_8014B7F0(Widget *self, void *desc, s16 arg2);
-void func_8014AC1C(void *node, void *after);
 s32 sprintf(char *s, const char *fmt, ...);
 void func_8012BD44(void);
 void func_8012C124(void);
@@ -1053,7 +1024,7 @@ void func_8012EFD0(void) {
     Plat *p = D_802902D8.unkD8->unk178[0];
     Actor *a = &D_802996E8[0].actor;
     Unk300 *o = D_802996E8;
-    Widget *w;
+    Spr *w;
     s32 i;
     s32 n;
     s32 r;
@@ -1068,7 +1039,7 @@ void func_8012EFD0(void) {
         D_801E76FD = 0;
         n = 0;
         func_8014FCF8(&sp48, func_80139CA0("frankhands.bmp"), 1);
-        for (w = D_802892D8.prev; w != &D_802892D8; w = w->prev) {
+        for (w = D_802892D8.sentinel.next; w != &D_802892D8.sentinel; w = w->next) {
             if (w->unk08 == sp48) {
                 D_801FA928[n] = w;
                 n++;
@@ -1764,7 +1735,7 @@ void func_80131424(void) {
     func_8017DBA0(4)->act.unk9C = func_8017DBA0(1)->act.unk9C;
     func_8017DBA0(5)->act.unk9C = func_8017DBA0(2)->act.unk9C;
     if (D_801E7530[0].unk12 == 0 && D_802004E0 > 10) {
-        if (D_801FA700.prev == NULL) {
+        if (D_801FA700.next == NULL) {
             func_8014B7F0(&D_801FA700, &D_801F0320, 0);
             D_801FA700.unk1D = 0xFF;
             D_801FA700.unk1E = 0xFF;

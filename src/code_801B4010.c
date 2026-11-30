@@ -141,22 +141,6 @@ typedef struct ObjPlane {
 } Poly;
 
 
-/* One of the 120 records at 0x802A2000, 0x120 bytes each, which open with an
- * actor (src/code_801425D0.c walks the same table as `Obj`, live flag at
- * +0xE4). */
-typedef struct Obj120 {
-    /* 0x000 */ Actor actor;
-    /* 0x0E4 */ u8 unkE4;       /* in use */
-    /* 0x0E5 */ u8 unkE5;       /* kind */
-    /* 0x0E6 */ u8 unkE6[0x3A];
-} Obj120;
-
-/* What func_801B66D4 returns. */
-typedef struct Pcl {
-    /* 0x000 */ u8 unk000[0x110];
-    /* 0x110 */ u8 unk110;
-} Pcl;
-
 /* The fog the display lists are built with (src/code_80188F90.c and four
  * other files have the same record under the same name), and the level's own
  * at 0x8028D7E0 in the same layout. */
@@ -218,11 +202,9 @@ extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
 extern NodeU D_802991A8;
 extern s32 D_8029FA70;
-extern Obj120 D_802A2000[120];
 extern Actor *D_802900F0;
 extern s32 D_801F1B04;
 extern f32 D_801F1B08;
-extern Vec3f D_801ED3C4;
 extern f32 D_801F1B00;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
@@ -241,8 +223,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
 void func_801B5490(void);
-Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
-void func_801B6A78(Obj120 *e);
+void func_801B6A78(Pcl *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
 void func_801C0C70(s32 arg0, s32 arg1);
 void func_801C0E3C(s32 arg0, s32 arg1);
@@ -439,7 +420,7 @@ void func_801B4D90(void) {
     Vec3f dir;
     Actor *a;
     NodeJ *n;
-    Obj120 *e;
+    Pcl *e;
     Pcl *p;
     f32 d;
     s32 i;
@@ -462,7 +443,7 @@ void func_801B4D90(void) {
             func_80148D0C(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
             if (p != NULL) {
-                p->unk110 = 0;
+                p->unkE8.unk24.unk04 = 0;
             }
         }
         if (a->unkD4 != NULL) {
@@ -498,28 +479,28 @@ void func_801B4D90(void) {
             if (e->unkE5 == 0 || e->unkE5 == 0x15) {
                 continue;
             }
-            if (func_80148F10(&n->box, &e->actor.unk34)) {
+            if (func_80148F10(&n->box, &e->act.unk34)) {
                 if (e->unkE5 == 0xD) {
-                    if ((e->actor.unk28 & 0x200080) == 0x200080 && n->unk30 <= e->actor.unk34.y + e->actor.unk30 && e->actor.unk40.y + e->actor.unk30 < n->unk30) {
-                        e->actor.unk24 = 1;
+                    if ((e->act.unk28 & 0x200080) == 0x200080 && n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
+                        e->act.unk24 = 1;
                     }
-                    func_801B4078(n, &e->actor, 0);
+                    func_801B4078(n, &e->act, 0);
                 } else {
-                    if (e->unkE5 == 0x14 && e->actor.unk34.y > n->unk30) {
+                    if (e->unkE5 == 0x14 && e->act.unk34.y > n->unk30) {
                         func_801B6A78(e);
                     }
-                    if (n->unk30 <= e->actor.unk34.y + e->actor.unk30 && e->actor.unk40.y + e->actor.unk30 < n->unk30) {
+                    if (n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
                         if (e->unkE5 == 0x10) {
-                            func_801B48DC(n->unk30, &e->actor, NULL, 0);
+                            func_801B48DC(n->unk30, &e->act, NULL, 0);
                         } else {
-                            func_801B48DC(n->unk30, &e->actor, NULL, 1);
+                            func_801B48DC(n->unk30, &e->act, NULL, 1);
                         }
                         func_801B6A78(e);
-                    } else if (e->actor.unk34.y - e->actor.unk30 < n->unk30 && n->unk30 <= e->actor.unk40.y - e->actor.unk30) {
+                    } else if (e->act.unk34.y - e->act.unk30 < n->unk30 && n->unk30 <= e->act.unk40.y - e->act.unk30) {
                         if (e->unkE5 == 0x10) {
-                            func_801B48DC(n->unk30, &e->actor, NULL, 0);
+                            func_801B48DC(n->unk30, &e->act, NULL, 0);
                         } else {
-                            func_801B48DC(n->unk30, &e->actor, NULL, 1);
+                            func_801B48DC(n->unk30, &e->act, NULL, 1);
                         }
                         func_801B6A78(e);
                     }

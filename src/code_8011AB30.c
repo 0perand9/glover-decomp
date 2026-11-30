@@ -178,23 +178,11 @@ typedef struct Part {
     /* 0x0E0 */ Mat  *unk0E0;
 } Part;
 
-typedef struct Pcl {
-    /* 0x000 */ u8   unk000[0x24];
-    /* 0x024 */ s16  unk024;
-    /* 0x026 */ u8   unk026[2];
-    /* 0x028 */ u32  unk028;
-    /* 0x02C */ u8   unk02C[0x44];
-    /* 0x070 */ f32  unk070;
-    /* 0x074 */ u8   unk074[0x5C];
-    /* 0x0D0 */ Mat *unk0D0;
-} Pcl;
-
 typedef struct Cut {
     /* 0x00 */ u8  unk00[8];
     /* 0x08 */ s32 unk08;
 } Cut;
 
-extern Vec3f   D_801ED3C4;
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
 extern Vec3f   D_801F7D58;
@@ -247,7 +235,6 @@ extern f32    D_801E675C;
 s32   func_80139CA0(u8 *arg0);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-Pcl  *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 void func_8011AB30(void) {
     Plat *cam;
@@ -474,9 +461,9 @@ void func_8011AB30(void) {
                 D_801F7D58.z = D_801F7D64.z + p->unk03C.z;
                 q = func_801B66D4(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
                 if (q != NULL) {
-                    q->unk024 = 5;
-                    q->unk0D0->unk18 = 0.6f;
-                    q->unk070 = 0.6f;
+                    q->act.unk24 = 5;
+                    q->act.unkD0->unk18 = 0.6f;
+                    q->act.unk70 = 0.6f;
                 }
             }
             for (i = 0; i < 0xA; i++) {
@@ -487,16 +474,16 @@ void func_8011AB30(void) {
                 if (i < 5) {
                     q = func_801B66D4(0x10, &p->unk03C, &D_801F7D64, 0, 0);
                     if (q != NULL) {
-                        q->unk024 = 8;
-                        q->unk0D0->unk18 = 0.6f;
-                        q->unk070 = 0.6f;
+                        q->act.unk24 = 8;
+                        q->act.unkD0->unk18 = 0.6f;
+                        q->act.unk70 = 0.6f;
                     }
                 } else {
                     q = func_801B66D4(0x13, &p->unk03C, &D_801F7D64, 0, 0);
                     if (q != NULL) {
-                        q->unk028 = q->unk028 & ~0x800000;
-                        q->unk0D0->unk18 = 0.6f;
-                        q->unk070 = 0.6f;
+                        q->act.unk28 = q->act.unk28 & ~0x800000;
+                        q->act.unkD0->unk18 = 0.6f;
+                        q->act.unk70 = 0.6f;
                     }
                 }
             }

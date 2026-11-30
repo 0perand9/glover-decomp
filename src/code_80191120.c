@@ -81,14 +81,9 @@ typedef struct ActCol {
  * The 4-byte padding member is what keeps Prim word-ALIGNED -- declared as a
  * bare u8[0x18] the struct's alignment is 1 and cc1 copies it with
  * lwl/lwr/swl/swr pairs, twelve instructions too many. */
-typedef struct PrimObj {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ Vec3f unk0C;
-} PrimObj;
-
 typedef struct Prim {
     /* 0x00 */ u8   pad00[0x4];
-    /* 0x04 */ PrimObj *unk04;
+    /* 0x04 */ Spr  *unk04;      /* its sprite: func_8014B7F0 is given it */
     /* 0x08 */ u8   pad08[0x10];
 } Prim;
 
@@ -132,9 +127,7 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern f32   D_801F01A0;
-extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
@@ -165,12 +158,6 @@ extern NmeType D_801EFDE4[];
  * two allocation sizes, 0xB0 "Garib" and 0xD8 "GaribGp%d"; same members).
  * The group opens with the list func_8018B3FC / func_8018B48C work on
  * (src/code_8018B310.c). */
-typedef struct WidgetDesc {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-} WidgetDesc; /* 0x10 */
-
 typedef struct Garib {
     /* 0x00 */ u8    pad00[0x8];
     /* 0x08 */ f32   unk08;
@@ -180,18 +167,7 @@ typedef struct Garib {
     /* 0x0F */ u8    unk0F;
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
-    /* 0x18 */ u8    unk18[8];
-    /* 0x20 */ WidgetDesc *unk20;
-    /* 0x24 */ Vec3f unk24;
-    /* 0x30 */ u8    pad30[0x5];
-    /* 0x35 */ u8    unk35;
-    /* 0x36 */ u8    unk36;
-    /* 0x37 */ u8    unk37;
-    /* 0x38 */ u8    pad38;
-    /* 0x39 */ u8    unk39;
-    /* 0x3A */ s8    unk3A;
-    /* 0x3B */ s8    unk3B;
-    /* 0x3C */ u8    pad3C[0x14];
+    /* 0x18 */ Spr   unk18;
     /* 0x50 */ f32   unk50;
     /* 0x54 */ void *unk54;
     /* 0x58 */ u8    pad58[0x58];
@@ -207,34 +183,6 @@ typedef struct GaribGp {
     /* 0xD2 */ u8    padD2[0x6];
 } GaribGp; /* 0xD8 */
 
-/* What func_801B66D4 returns: a particle.  Members as func_80195D50 touches
- * them. */
-typedef struct Pcl {
-    /* 0x000 */ u8    pad000[0x24];
-    /* 0x024 */ s16   unk24;
-    /* 0x026 */ u8    pad026[0x2];
-    /* 0x028 */ s32   unk28;
-    /* 0x02C */ u8    pad02C[0x2C];
-    /* 0x058 */ Vec3f unk58;
-    /* 0x064 */ u8    pad064[0xC];
-    /* 0x070 */ f32   unk70;
-    /* 0x074 */ u8    pad074[0x72];
-    /* 0x0E6 */ s16   unkE6;
-    /* 0x0E8 */ u8    pad0E8[0x18];
-    /* 0x100 */ s16   unk100;
-    /* 0x102 */ s16   unk102;
-    /* 0x104 */ u8    pad104;
-    /* 0x105 */ u8    unk105;
-    /* 0x106 */ u8    unk106;
-    /* 0x107 */ u8    unk107;
-    /* 0x108 */ u8    pad108[0xC];
-    /* 0x114 */ u16   unk114;
-    /* 0x116 */ u16   unk116;
-    /* 0x118 */ u8    pad118[0x2];
-    /* 0x11A */ s16   unk11A;
-    /* 0x11C */ s16   unk11C;
-} Pcl;
-
 /* What func_801AA5BC returns (src/code_8011C7F0.c's NodeM). */
 typedef struct NodeM {
     /* 0x00 */ u8    pad00[0x2C];
@@ -246,14 +194,11 @@ typedef struct NodeM {
 } NodeM;
 
 extern GaribGp *D_801EFDD0;
-extern WidgetDesc D_801EFD64[];
 extern s32 D_80297BEC;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
-extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
-extern void func_8014AC1C(void *self, void *after);
 extern NodeM *func_801AA5BC(s32 arg0);
 extern void func_801A8E54(NodeM *n);
 void func_80195224(s32 idx);
@@ -2319,24 +2264,24 @@ void func_80195D50(Unk300 *o) {
         D_801EFDD0->unkD0 = 0;
         g = func_8013FCDC(sizeof(Garib), 1, "Garib");
         func_8018B48C(D_801EFDD0, g);
-        func_80149318(&g->unk24, &o->actor.unk34);
-        g->unk24.y = o->actor.unk34.y + 3.0f;
+        func_80149318(&g->unk18.unk0C, &o->actor.unk34);
+        g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = func_8015B524(&g->unk24, &g->unk54, &sp28, NULL);
+        g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
-            func_8014B7F0(g->unk18, &D_801EFD64[3], 0);
+            func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
         } else {
-            func_8014B7F0(g->unk18, &D_801EFD64[g->unk0E], 0);
+            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk39 = 0x20;
-        g->unk35 = 0xFF;
-        g->unk36 = 0xFF;
-        g->unk37 = 0xFF;
-        g->unk3A = -g->unk20->unk0C / 2;
-        g->unk3B = -g->unk20->unk0E / 2;
-        func_8014AC1C(g->unk18, NULL);
+        g->unk18.unk21 = 0x20;
+        g->unk18.unk1D = 0xFF;
+        g->unk18.unk1E = 0xFF;
+        g->unk18.unk1F = 0xFF;
+        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
+        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        func_8014AC1C(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
     if (D_8029F978.unk2C == (Actor *)o) {
@@ -2390,21 +2335,21 @@ void func_80195D50(Unk300 *o) {
             v.y = func_80147000(10) + 5;
             pc = func_801B66D4(2, &o->actor.unk34, &v, 0, 0);
             if (o->actor.unk20 == 9 && pc != NULL) {
-                pc->unk100 *= 2;
-                pc->unk102 *= 2;
-                pc->unk114 *= 2;
-                pc->unk116 *= 2;
-                pc->unk58.x = pc->unk58.x * 1.6;
-                pc->unk58.z = pc->unk58.z * 1.6;
-                pc->unk105 = 0xFF;
-                pc->unk106 = 0;
-                pc->unk107 = 0;
-                pc->unk24 = 9;
+                pc->unkE8.unk18 *= 2;
+                pc->unkE8.unk1A *= 2;
+                pc->unkE8.unk24.unk08 *= 2;
+                pc->unkE8.unk24.unk0A *= 2;
+                pc->act.unk58.x = pc->act.unk58.x * 1.6;
+                pc->act.unk58.z = pc->act.unk58.z * 1.6;
+                pc->unkE8.unk1D = 0xFF;
+                pc->unkE8.unk1E = 0;
+                pc->unkE8.unk1F = 0;
+                pc->act.unk24 = 9;
                 pc->unkE6 = 9;
-                pc->unk11C = 9;
-                pc->unk11A = 9;
-                pc->unk28 &= ~1;
-                pc->unk70 = 1.0f;
+                pc->unkE8.unk34 = 9;
+                pc->unkE8.unk24.unk0E = 9;
+                pc->act.unk28 &= ~1;
+                pc->act.unk70 = 1.0f;
             }
         }
         func_801B66D4(0xE, &o->actor.unk34, &D_801ED3C4, 0, 0);

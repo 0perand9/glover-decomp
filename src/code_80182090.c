@@ -1273,7 +1273,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
  *    holds -- the inline route sidesteps it rather than contradicting it.
  *
  * Other recovered facts (all ROM-pinned, see the nearmiss note):
- *  - g->unk20->unk0E is read with lhu => u16; g->unk0D is stored from a u8
+ *  - g->unk18.unk08->unk0E (the picture's height) is read with lhu => u16; g->unk0D is stored from a u8
  *    (lbu GaribGp+0xD1) and re-read with lb for `!= 0` => s8.
  *  - D_801EFD64[3] is the 0x2000-flag sprite (stride 0x10 = WidgetDesc).
  *  - The guard `sp38[0] != 7 && sp38[0] != 9` is ONE if: fold turns the
@@ -1284,24 +1284,6 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
  *    by the retired func_80184FC0.s), emitted here by the C in that order.
  * ------------------------------------------------------------------------- */
 
-typedef struct WidgetSub {
-    /* 0x00 */ s32 *unk00;
-    /* 0x04 */ s16  unk04;
-    /* 0x06 */ u8   pad06[2];
-} WidgetSub;
-
-typedef struct WidgetDesc {
-    /* 0x00 */ WidgetSub *unk00;
-    /* 0x04 */ u8  pad04[1];
-    /* 0x05 */ u8  unk05;
-    /* 0x06 */ u8  unk06;
-    /* 0x07 */ u8  pad07[1];
-    /* 0x08 */ u16 unk08;
-    /* 0x0A */ u16 unk0A;
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E; /* lhu at the unk3B store => unsigned */
-} WidgetDesc; /* 0x10: stride pinned by `sll $v0,$v1,4` in the indexed arm */
-
 typedef struct Garib {
     /* 0x00 */ u8    pad00[0xD];
     /* 0x0D */ s8    unk0D; /* stored from u8, re-read with lb => s8 */
@@ -1309,17 +1291,8 @@ typedef struct Garib {
     /* 0x0F */ u8    unk0F;
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
-    /* 0x18 */ u8    unk18[8]; /* widget handle passed to func_8014B7F0/AC1C */
-    /* 0x20 */ WidgetDesc *unk20; /* stored there by func_8014B7F0 */
-    /* 0x24 */ Vec3f unk24; /* BLKmode copy: lw/lw/lw/sw/sw/sw (movstrsi) */
-    /* 0x30 */ u8    pad30[5];
-    /* 0x35 */ u8    unk35;
-    /* 0x36 */ u8    unk36;
-    /* 0x37 */ u8    unk37;
-    /* 0x38 */ u8    pad38[2];
-    /* 0x3A */ s8    unk3A;
-    /* 0x3B */ s8    unk3B;
-    /* 0x3C */ u8    pad3C[0x14];
+    /* 0x18 */ Spr   unk18; /* its sprite: passed to func_8014B7F0/AC1C; unk0C is a BLKmode
+                            * copy, lw/lw/lw/sw/sw/sw (movstrsi) */
     /* 0x50 */ f32   unk50;
     /* 0x54 */ u8    pad54[0x5C];
 } Garib; /* 0xB0: the func_8013FCDC size */
@@ -1337,13 +1310,10 @@ typedef struct GaribGp {
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
-extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
-extern void func_8014AC1C(void *self, void *after);
 extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern GaribGp *D_80297C0C;
 extern s32 D_80299478;
 extern s32 D_80297BEC;
-extern WidgetDesc D_801EFD64[];
 
 s32 func_80184FC0(s16 arg0, u8 **arg1) {
     /* Declaration order IS the frame: BLK slots are assigned in declaration
@@ -1371,7 +1341,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         func_801831FC(&sp10[0], arg1, 4);
         g = func_8013FCDC(0xB0, 1, "Garib");
         func_8018B48C(D_80297C0C, g);
-        g->unk24 = sp18;
+        g->unk18.unk0C = sp18;
         g->unk0E = sp10[0];
         g->unk0F = sp10[1];
         g->unk50 = -1.0f;
@@ -1379,20 +1349,20 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk14 = g->unk10 = 1.0f;
         if (g->unk0E == 0) {
             if (D_80297BEC & 0x2000) {
-                func_8014B7F0(&g->unk18[0], &D_801EFD64[3], 0);
+                func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
             } else {
-                func_8014B7F0(&g->unk18[0], &D_801EFD64[0], 0);
+                func_8014B7F0(&g->unk18, &D_801EFD64[0], 0);
             }
         } else {
-            func_8014B7F0(&g->unk18[0], &D_801EFD64[g->unk0E], 0);
+            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk35 = 0xFF;
-        g->unk36 = 0xFF;
-        g->unk37 = 0xFF;
-        g->unk3A = -g->unk20->unk0C / 2;
-        g->unk3B = -g->unk20->unk0E / 2;
+        g->unk18.unk1D = 0xFF;
+        g->unk18.unk1E = 0xFF;
+        g->unk18.unk1F = 0xFF;
+        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
+        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
         if (g->unk0D != 0) {
-            func_8014AC1C(&g->unk18[0], 0);
+            func_8014AC1C(&g->unk18, 0);
         }
         if (g->unk0E != 2) {
             D_80299398 += 1;

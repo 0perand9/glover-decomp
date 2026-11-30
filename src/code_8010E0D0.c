@@ -106,7 +106,6 @@
  */
 
 typedef struct Tile Tile;
-typedef struct Src Src;
 
 /* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
@@ -164,16 +163,7 @@ typedef struct ObjC {
     /* 0x6F */ u8   unk6F;
 } ObjC; /* 0x70 */
 
-/* Only the link of src/code_8014A5C0.c's 0x38-byte ObjA is reached here. */
-typedef struct ObjA {
-    /* 0x00 */ struct ObjA *next;
-    /* 0x04 */ u8 pad04[0x34];
-} ObjA; /* 0x38 */
-
-typedef struct ListA {
-    /* 0x00 */ ObjA head;
-    /* 0x38 */ s32  count;
-} ListA;
+/* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
 typedef struct Fog {
     /* 0x00 */ u8  r;
@@ -337,14 +327,12 @@ extern ObjC  *D_801F6098;
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
-extern ListA  D_802892D8;
 extern ListB  D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
-extern Vec3f  D_801ED3C4;
 extern s32    D_801E58B8;
 extern s32    D_801E5898;
 /* The stick's repeat delay. */
@@ -677,8 +665,8 @@ void func_8010EBE8(void) {
     s32 j;
     ObjB *b;
     ObjB *bnext;
-    ObjA *a;
-    ObjA *anext;
+    Spr *a;
+    Spr *anext;
 
     D_801EFC92 = 3;
     D_801ED3BC = 1.0f;
@@ -727,7 +715,7 @@ void func_8010EBE8(void) {
         func_80141720(&b);
     }
     func_8014A9D8();
-    for (a = D_802892D8.head.next; a != &D_802892D8.head; a = anext) {
+    for (a = D_802892D8.sentinel.next; a != &D_802892D8.sentinel; a = anext) {
         anext = a->next;
         func_80141720(&a);
     }

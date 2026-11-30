@@ -199,38 +199,6 @@ typedef struct ListM {
 } ListM;
 extern ListM D_8029F210;
 
-/* What func_801B66D4 returns: a particle (src/code_80191120.c's Pcl, the
- * members this file touches). */
-typedef struct Pcl {
-    /* 0x000 */ u8    pad000[0x24];
-    /* 0x024 */ s16   unk24;
-    /* 0x026 */ u8    pad026[0x2];
-    /* 0x028 */ s32   unk28;
-    /* 0x02C */ u8    pad02C[0x44];
-    /* 0x070 */ f32   unk70;   /* func_801A29F0: swc1 0x70($v1) at 0x801A36A8 */
-    /* 0x074 */ u8    pad074[0x5C];
-    /* 0x0D0 */ ActBeh *unkD0; /* ... lw 0xD0($v1) at 0x801A369C; the record opens with an actor */
-    /* 0x0D4 */ u8    pad0D4[0x2C];
-    /* 0x100 */ s16   unk100;
-    /* 0x102 */ s16   unk102;
-    /* 0x104 */ u8    pad104;
-    /* 0x105 */ u8    unk105;
-    /* 0x106 */ u8    unk106;
-    /* 0x107 */ u8    unk107;
-    /* 0x108 */ u8    unk108;
-    /* 0x109 */ u8    unk109;
-    /* 0x10A */ u8    pad10A[0x6];
-    /* 0x110 */ u8    unk110;
-    /* 0x111 */ u8    pad111;
-    /* 0x112 */ u8    unk112;
-    /* 0x113 */ u8    unk113;
-    /* 0x114 */ u16   unk114;
-    /* 0x116 */ u16   unk116;
-    /* 0x118 */ u8    pad118[0x2];
-    /* 0x11A */ s16   unk11A;
-    /* 0x11C */ s16   unk11C;
-} Pcl;
-
 extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -245,11 +213,7 @@ void func_801B0DDC(void);
 extern f32 D_801F0DA0;
 
 /* func_8019DEE8's callees. */
-extern Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
-
-/* func_8019D294's data. */
-extern Vec3f D_801ED3C4;
 
 /* ---- the objects these functions reach.  Each is declared whole, with the
  * members this file reads (reduced copies of src/code_80191120.c's
@@ -1000,18 +964,18 @@ void func_8019C52C(Unk300 *o) {
     if (D_802004E0 % D_801F01BA == 0) {
         p = func_801B66D4(0xC, &o->actor.unk34, &D_801ED3C4, 0, 0);
         if (p != NULL) {
-            p->unk105 = 0xB4;
-            p->unk106 = 0xFF;
-            p->unk107 = 0x14;
-            p->unk112 = D_801F01BC + func_80149724(10.0f, 0.0f, D_802004E0) * D_801F01BE;
-            p->unk114 *= 3;
-            p->unk116 *= 3;
-            p->unk100 *= 3;
-            p->unk102 *= 3;
-            p->unk113 = 0;
-            p->unk110 = 0;
-            p->unk11A = p->unk11C = p->unk24 = D_801F01B8;
-            p->unk108 = p->unk112;
+            p->unkE8.unk1D = 0xB4;
+            p->unkE8.unk1E = 0xFF;
+            p->unkE8.unk1F = 0x14;
+            p->unkE8.unk24.unk06 = D_801F01BC + func_80149724(10.0f, 0.0f, D_802004E0) * D_801F01BE;
+            p->unkE8.unk24.unk08 *= 3;
+            p->unkE8.unk24.unk0A *= 3;
+            p->unkE8.unk18 *= 3;
+            p->unkE8.unk1A *= 3;
+            p->unkE8.unk24.unk07 = 0;
+            p->unkE8.unk24.unk04 = 0;
+            p->unkE8.unk24.unk0E = p->unkE8.unk34 = p->act.unk24 = D_801F01B8;
+            p->unkE8.unk20 = p->unkE8.unk24.unk06;
         }
     }
 
@@ -1127,10 +1091,10 @@ void func_8019C52C(Unk300 *o) {
                         p = func_801B66D4(0xB, &sp18, &D_801ED3C4, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
-                            p->unk100 *= k;
-                            p->unk102 *= k;
-                            p->unk116 *= k;
-                            p->unk114 *= k;
+                            p->unkE8.unk18 *= k;
+                            p->unkE8.unk1A *= k;
+                            p->unkE8.unk24.unk0A *= k;
+                            p->unkE8.unk24.unk08 *= k;
                         }
                     }
                     func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
@@ -1790,7 +1754,7 @@ void func_8019E7E8(Unk300 *o) {
             pcl = func_801B66D4(3, &sp18, &sp28, 0, 0);
             if (pcl != 0) {
                 if (func_80147000(0xA) < 5) {
-                    pcl->unk109 |= 2;
+                    pcl->unkE8.unk21 |= 2;
                 }
             }
         }
@@ -1848,12 +1812,12 @@ void func_8019E7E8(Unk300 *o) {
             pcl = func_801B66D4(0, &sp18, &sp28, 0, 0);
             if (pcl != 0) {
                 if (i & 1) {
-                    pcl->unk109 |= 2;
+                    pcl->unkE8.unk21 |= 2;
                 }
-                pcl->unk100 *= 2;
-                pcl->unk102 *= 2;
-                pcl->unk116 = pcl->unk116 << 1;
-                pcl->unk114 = pcl->unk114 << 1;
+                pcl->unkE8.unk18 *= 2;
+                pcl->unkE8.unk1A *= 2;
+                pcl->unkE8.unk24.unk0A = pcl->unkE8.unk24.unk0A << 1;
+                pcl->unkE8.unk24.unk08 = pcl->unkE8.unk24.unk08 << 1;
             }
         }
     }
@@ -3365,9 +3329,9 @@ void func_801A29F0(Unk300 *o) {
                     sp28.y = func_80147000(6) + 3;
                     p = func_801B66D4(0x10, &o->actor.unk34, &sp28, 0, 0);
                     if (p != NULL) {
-                        p->unk24 = 5;
-                        p->unkD0->unk18 = 0.6f;
-                        p->unk70 = 0.6f;
+                        p->act.unk24 = 5;
+                        p->act.unkD0->unk18 = 0.6f;
+                        p->act.unk70 = 0.6f;
                     }
                 }
             }
@@ -3866,13 +3830,13 @@ void func_801A44F8(Unk300 *o) {
         p = func_801B66D4(0x15, &sp30, &sp40, 0, 0);
         if (p != NULL) {
             c = func_80147000(5);
-            p->unk105 = D_801F020C[c][0];
-            p->unk106 = D_801F020C[c][1];
-            p->unk107 = D_801F020C[c][2];
-            p->unk114 *= 5;
-            p->unk116 *= 5;
-            p->unk100 *= 5;
-            p->unk102 *= 5;
+            p->unkE8.unk1D = D_801F020C[c][0];
+            p->unkE8.unk1E = D_801F020C[c][1];
+            p->unkE8.unk1F = D_801F020C[c][2];
+            p->unkE8.unk24.unk08 *= 5;
+            p->unkE8.unk24.unk0A *= 5;
+            p->unkE8.unk18 *= 5;
+            p->unkE8.unk1A *= 5;
         }
         sp30.x = -80.0f;
         sp30.y = -100.0f;
@@ -3882,13 +3846,13 @@ void func_801A44F8(Unk300 *o) {
         p = func_801B66D4(0x15, &sp30, &sp40, 0, 0);
         if (p != NULL) {
             c = func_80147000(5);
-            p->unk105 = D_801F020C[c][0];
-            p->unk106 = D_801F020C[c][1];
-            p->unk107 = D_801F020C[c][2];
-            p->unk114 *= 5;
-            p->unk116 *= 5;
-            p->unk100 *= 5;
-            p->unk102 *= 5;
+            p->unkE8.unk1D = D_801F020C[c][0];
+            p->unkE8.unk1E = D_801F020C[c][1];
+            p->unkE8.unk1F = D_801F020C[c][2];
+            p->unkE8.unk24.unk08 *= 5;
+            p->unkE8.unk24.unk0A *= 5;
+            p->unkE8.unk18 *= 5;
+            p->unkE8.unk1A *= 5;
         }
     }
     if (o->ai.unk188 != 0) {
@@ -4063,11 +4027,11 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
     sp18.z += o->actor.unk34.z;
     p = func_801B66D4(0xC, &sp18, vel, 0, 0);
     if (p != NULL) {
-        p->unk28 &= ~0x800000;
+        p->act.unk28 &= ~0x800000;
         r = func_80147000(0x6E) - 0x37;
-        p->unk100 = p->unk100 + r;
-        p->unk102 = p->unk102 + r;
-        p->unk114 = p->unk114 + r;
+        p->unkE8.unk18 = p->unkE8.unk18 + r;
+        p->unkE8.unk1A = p->unkE8.unk1A + r;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 + r;
     }
     sp18.x = -D_801F01FC;
     sp18.y = D_801F0200;
@@ -4078,11 +4042,11 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
     sp18.z += o->actor.unk34.z;
     p = func_801B66D4(0xC, &sp18, vel, 0, 0);
     if (p != NULL) {
-        p->unk28 &= ~0x800000;
+        p->act.unk28 &= ~0x800000;
         r = func_80147000(0x6E) - 0x37;
-        p->unk100 = p->unk100 + r;
-        p->unk102 = p->unk102 + r;
-        p->unk114 = p->unk114 + r;
+        p->unkE8.unk18 = p->unkE8.unk18 + r;
+        p->unkE8.unk1A = p->unkE8.unk1A + r;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 + r;
     }
 }
 

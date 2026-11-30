@@ -1063,6 +1063,132 @@ typedef struct Unk300 {
     /* 0x2C8 */ SfxSlot unk2C8[2];   /* `sfx` in two files */
 } Unk300; /* 0x300 */
 
+/* ---- sprites ---------------------------------------------------------------- */
+
+/* The picture a sprite draws: what func_80139CA0(name) finds and
+ * func_8014FCF8 binds. Width and height at +0xC and +0xE (func_8014A5C0:
+ * lhu at 0x8014A5DC, 0x8014A630; func_80177390 halves them to centre a
+ * sprite). The extent is the last member shown.
+ * CHOICE of name: Src in four of the seven files that had a view (Img in two,
+ * PropSrc in one). */
+typedef struct Src {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ u16 unk0C;            /* lhu at 0x8014A5DC, 0x8011CA74 */
+    /* 0x0E */ u16 unk0E;            /* lhu at 0x8014A630, 0x8011CA78 */
+    /* 0x10 */ s16 unk10;            /* named by 8011C7F0, NO INSTRUCTION FOUND by the search */
+    /* 0x12 */ s16 unk12;            /* the same */
+    /* 0x14 */ u8  pad14[4];
+    /* 0x18 */ s16 unk18;            /* signed: func_8014B4A4 passes it to a callee with no
+                                      * prototype, so the member's own sign picks `lh`
+                                      * (0x8014B4E0); lh at 0x801214D4 */
+    /* 0x1A */ s16 unk1A;            /* lh at 0x8014B4EC, 0x801214C8 */
+    /* 0x1C */ s32 unk1C;            /* lw at 0x8014A8E4. `void *` in 8011C7F0, which hands it on */
+    /* 0x20 */ s32 unk20;            /* lw at 0x8014B504, 0x801AEB90 */
+} Src; /* 0x24 shown */
+
+/* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Src because
+ * func_8014B110 stores a frame straight into a sprite's unk08 and reads
+ * ->unk1C through it. */
+typedef struct WidgetSub {
+    /* 0x00 */ Src **unk00;          /* lw at 0x8014AD5C */
+    /* 0x04 */ s16   unk04;          /* lh at 0x8014B1FC, 0x8014B8AC */
+    /* 0x06 */ u8    pad06[2];
+} WidgetSub; /* 0x08 */
+
+/* What a sprite animates from, 0x10 bytes: the elements of D_801EFD64[] (the
+ * stride is `sll 4` in code_80182090.c's indexed arm), and what
+ * func_8014B7F0 copies WHOLE into a sprite at +0x24 (`self->unk24 = *desc`).
+ * unk08 and unk0A are unsigned: code_801B7B40.c and code_8011C7F0.c convert
+ * them to float (`lhu`, then cvt.s.w). code_80165340.c had them s16; its
+ * one read of them is a 16-bit sum stored back, `lhu` either way
+ * (0x80170430). */
+typedef struct WidgetDesc {
+    /* 0x00 */ WidgetSub *unk00;     /* lw at 0x8014ADC4 */
+    /* 0x04 */ u8  unk04;            /* sb at 0x8019C7D4, 0x801B4F3C (a Pcl's sprite) */
+    /* 0x05 */ u8  unk05;            /* lbu at 0x8014B854; sb at 0x8014ACC4 */
+    /* 0x06 */ u8  unk06;            /* lbu at 0x8019C7B0 */
+    /* 0x07 */ u8  unk07;            /* sb at 0x8019C7D0, 0x801299D0 */
+    /* 0x08 */ u16 unk08;            /* lhu at 0x8019C7A4, 0x801962A4 */
+    /* 0x0A */ u16 unk0A;            /* lhu at 0x8019C7AC, 0x801962E0 */
+    /* 0x0C */ u16 unk0C;            /* 8014A5C0 (func_8014B7F0); named by it, the search found
+                                      * no instruction of its own */
+    /* 0x0E */ s16 unk0E;            /* sh at 0x8019C808, 0x801962CC */
+} WidgetDesc; /* 0x10 */
+
+/* A sprite: 0x38 bytes, and the size is the ROM's. It is allocated as
+ * func_8013FCDC(0x38, 1, "Spr") (func_80177390) and (0x38, 1, "Obj_Sprite")
+ * (code_8015C350.c), and the name here is the first of those. A node of the
+ * list at 0x802892D8 (SprList below; func_8014AC1C links one in,
+ * func_8014ACB4 takes it out), a picture, a world position, on-screen
+ * half-extents, four colour bytes, a signed pixel offset, and a copy of the
+ * WidgetDesc it animates from.
+ * Eight definitions in six files under four names (ObjA, Widget, Spr, Prop);
+ * code_8014A5C0.c, which owns the list, had two, one for each half. It is
+ * also the last 0x38 bytes of a Pcl, and four more files reached into it
+ * there by flattened offsets. */
+typedef struct Spr {
+    /* 0x00 */ struct Spr *next;     /* three files; `prev` in 8012C5E0. sw at 0x8014A9E8, lw at
+                                      * 0x8014AA20, 0x8011C828 */
+    /* 0x04 */ struct Spr *prev;     /* lw at 0x8014AA80 */
+    /* 0x08 */ Src  *unk08;          /* the current frame. lw at 0x8014A5D8; func_8014B7F0 sets it */
+    /* 0x0C */ Vec3f unk0C;          /* world position: copied whole (lw/sw from 0x8014A6EC;
+                                      * 0x80131BF4; sw at 0x8015C600) */
+    /* 0x18 */ s16   unk18;          /* on-screen half-extents. lh at 0x80170418; sh at 0x8014B860 */
+    /* 0x1A */ s16   unk1A;          /* sh at 0x8014B85C, 0x80170448 */
+    /* 0x1C */ u8    unk1C;          /* lbu at 0x8014ACD8; sb at 0x8014ACA8 */
+    /* 0x1D */ u8    unk1D;          /* this and the next three are the prim colour. lbu at
+                                      * 0x8014C560; sb at 0x801774A8, 0x8015C680 */
+    /* 0x1E */ u8    unk1E;          /* lbu at 0x8014C564 */
+    /* 0x1F */ u8    unk1F;          /* lbu at 0x8014C57C */
+    /* 0x20 */ u8    unk20;          /* lbu at 0x8014B2B8; sb at 0x8014A6D4 */
+    /* 0x21 */ u8    unk21;          /* lbu at 0x8014AC48 */
+    /* 0x22 */ s8    unk22;          /* signed: lb at 0x8014C330. func_80177390 stores -width/2 */
+    /* 0x23 */ s8    unk23;          /* lb at 0x8014C3C0 */
+    /* 0x24 */ WidgetDesc unk24;     /* a whole struct: func_8014B7F0 assigns it from *desc */
+    /* 0x34 */ s16   unk34;          /* sh at 0x8014B8A4, 0x8019C804 */
+    /* 0x36 */ u8    unk36;          /* the frame index. sb at 0x8014B874 */
+    /* 0x37 */ u8    unk37;          /* sb at 0x8014B838 */
+} Spr; /* 0x38 */
+
+/* The list of sprites at 0x802892D8. That the count sits in the same object
+ * as the head is the ROM's (code_8014A5C0.c: its three lists each have their
+ * counter at head + sizeof(element), and func_8014B03C computes
+ * `addiu $a0,$a1,-0x74` back from one of them; as a plain scalar the counter
+ * is a non-struct reference, which lets it float above the neighbouring link
+ * stores, and the ROM does not have that). As with the other lists, only the
+ * sentinel's links are touched.
+ * Three files had it as ListA with the member `head`; a fourth declared the
+ * sentinel alone. */
+typedef struct SprList {
+    /* 0x00 */ Spr  sentinel;
+    /* 0x38 */ s32  count;
+    /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
+    /* 0x40 */ Src *unk40;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
+} SprList; /* 0x44 */
+
+/* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
+ * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
+ * count). code_801425D0.c's func_801431AC walks the pool by that stride and
+ * draws each record whose byte at +0xE4 is set; code_801B4010.c reads +0xE5.
+ * The actor is shown by func_80175560, which copies the ball's 0x50-byte
+ * ActBeh into the one at +0xD0, sets flags at +0x28 and an owner at +0x2C and
+ * writes ActCol members through +0xD8; the sprite by func_80177888, which
+ * passes +0xE8 to the sprite list's functions.
+ * Ten views in nine files: Pcl in six, Rec120 in two, Obj120 and Obj. Five of
+ * them had the actor's or the sprite's members flattened to their offsets in
+ * the record.
+ * CHOICE of name: Pcl, six files; `act` is what three of the five files that
+ * had the actor as an Actor called it. */
+typedef struct Pcl {
+    /* 0x000 */ Actor act;
+    /* 0x0E4 */ u8    unkE4;         /* in use. 801425D0 (the pool walk), 80179810, 801B4010 */
+    /* 0x0E5 */ u8    unkE5;         /* lbu at 0x801B50D0 */
+    /* 0x0E6 */ s16   unkE6;         /* 80191120: sh at 0x801962C4 */
+    /* 0x0E8 */ Spr   unkE8;         /* 80165340 had it whole; the others by offset: +0xF8 is
+                                      * its unk0C.y (lwc1 at 0x801298D4), +0x100 its unk18 (lh
+                                      * at 0x8019C7BC), +0x114 its unk24.unk08, and so on */
+} Pcl; /* 0x120 */
+
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
 
 /* Both were established by code_80165340.c from func_8016A058 ("this
@@ -1070,9 +1196,6 @@ typedef struct Unk300 {
  * function and that file) and moved here with its evidence. Members other
  * files reach are added with the file and the instruction. Pointees only one
  * file describes are tags that file completes. */
-struct Pcl;             /* Unk5AC.unk518: what func_801B66D4 returns; opens with an Actor
-                         * (code_80165340.c: { Actor; u8[4]; sprite }, 0x120 bytes) */
-struct Prop;            /* Unk5AC.unk568[], code_80165340.c */
 
 /* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
  *
@@ -1191,7 +1314,7 @@ typedef struct Unk5AC {
     /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
     /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
     /* 0x514 */ s32    unk514;     /* 80165340 (func_80171924): lw at 0x80172034, tested for zero */
-    /* 0x518 */ struct Pcl *unk518; /* func_80175560 stores func_801B66D4's result here; 801B4010
+    /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores func_801B66D4's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[0xE];
@@ -1224,7 +1347,7 @@ typedef struct Unk5AC {
     /* 0x560 */ s32    unk560;     /* 80165340 (func_80171924): lw / addiu -1 / sw 0($v1) at
                                     * 0x80171E54..0x80171E60 */
     /* 0x564 */ s32    unk564;
-    /* 0x568 */ struct Prop *unk568[2];
+    /* 0x568 */ Spr   *unk568[2]; /* the two sprites of the thought bubble (func_80177390) */
     /* 0x570 */ s16    unk570;     /* 80133E60 (lh at 0x80137F4C); func_8017574C: sh at 0x80175870 */
     /* 0x572 */ s16    unk572;     /* 80165340 (func_80171924): sh at 0x80171DA8; lh / sh 0($a0) at
                                     * 0x80171DBC..0x80171DCC */

@@ -119,35 +119,8 @@ typedef struct {
 } Obj;
 
 
-typedef struct Img {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ u16  unk0C;
-    /* 0x0E */ u16  unk0E;
-} Img;
-
-typedef struct Vec3 {
-    /* 0x00 */ s32  unk00;
-    /* 0x04 */ s32  unk04;
-    /* 0x08 */ s32  unk08;
-} Vec3;
-
-typedef struct Spr {
-    /* 0x00 */ u8   pad00[8];
-    /* 0x08 */ Img *unk08;
-    /* 0x0C */ Vec3 unk0C;
-    /* 0x18 */ u8   pad18[5];
-    /* 0x1D */ u8   unk1D;
-    /* 0x1E */ u8   unk1E;
-    /* 0x1F */ u8   unk1F;
-    /* 0x20 */ u8   unk20;
-    /* 0x21 */ u8   unk21;
-    /* 0x22 */ s8   unk22;
-    /* 0x23 */ s8   unk23;
-    /* 0x24 */ u8   pad24[0x14];
-} Spr;
-
 typedef struct Elem {
-    /* 0x00 */ Img *unk00;
+    /* 0x00 */ Src *unk00;
     /* 0x04 */ Spr *unk04;
     /* 0x08 */ u8   pad08[6];
     /* 0x0E */ s16  unk0E;
@@ -166,8 +139,6 @@ typedef struct Holder {
 
 
 extern u8   D_801071E8[];
-extern Vec3 D_801ED3C4;
-extern void func_8014AC1C(Spr *arg0, void *after);
 
 extern const f32 D_80107160;
 extern const f64 D_80107164;

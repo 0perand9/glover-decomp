@@ -20,20 +20,6 @@ typedef struct Tile {
     /* 0x0E */ s16 unk0E;
 } Tile; /* 0x10 */
 
-/* Texture/bitmap source descriptor handed to func_8014A5C0. unk18/unk1A are
- * signed: func_8014B4A4 passes them to a prototype-less callee, so the field's
- * own signedness picks lh over lhu. */
-typedef struct Src {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-    /* 0x10 */ u8  pad10[8];
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
-} Src;
-
 /* The 0x18-byte primitive record func_801C6270 fills in. Its 0x14-byte payload
  * is written by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF,
  * sh 0x10/0x12); the 0x18 stride comes from ObjC holding two of them, at
@@ -105,33 +91,6 @@ typedef struct Fog {
  * so an inlined member reference keeps the constant address AND
  * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
-typedef struct ObjA {
-    /* 0x00 */ struct ObjA *next;
-    /* 0x04 */ struct ObjA *prev;
-    /* 0x08 */ Src *unk08;
-    /* 0x0C */ Vec3f unk0C;      /* world position */
-    /* 0x18 */ s16 unk18;        /* on-screen half-extents */
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u8 unk1C;
-    /* 0x1D */ u8 unk1D;         /* the four prim-colour bytes */
-    /* 0x1E */ u8 unk1E;
-    /* 0x1F */ u8 unk1F;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 unk21;
-    /* 0x22 */ s8 unk22;         /* lb, so signed */
-    /* 0x23 */ s8 unk23;
-    /* 0x24 */ u8 pad24[5];
-    /* 0x29 */ u8 unk29;
-    /* 0x2A */ u8 pad2A[0xE];
-} ObjA; /* 0x38 */
-
-typedef struct ListA {
-    /* 0x00 */ ObjA head;
-    /* 0x38 */ s32 count;
-    /* 0x3C */ s32 unk3C;
-    /* 0x40 */ Src *unk40;
-} ListA;
-
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
@@ -152,7 +111,7 @@ typedef struct ObjB {
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ struct WidgetSub *unk70; /* frame list, or NULL for a still
                                          * sprite: the same {Src **, s16 count}
-                                         * record a Widget animates from */
+                                         * record a Spr animates from */
 } ObjB; /* 0x74 */
 
 /* unk78 is the display-list cursor the sprite draws advance (splat's
@@ -246,28 +205,6 @@ typedef struct Slot {
     /* 0x8F */ u8  unk8F;
 } Slot; /* 0x90 */
 
-/* A frame list: unk00[0..unk04-1] are the frames. Src ** rather than s32 *
- * because ObjB.unk70 points at the same record and func_8014B110 stores a
- * frame straight into ObjB.unk08 (Src *) and reads ->unk1C through it; for
- * func_8014B7F0 the change is type-only (the same lw/sw either way). */
-typedef struct WidgetSub {
-    /* 0x00 */ Src **unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ u8  pad06[2];
-} WidgetSub;
-
-typedef struct WidgetDesc {
-    /* 0x00 */ WidgetSub *unk00;
-    /* 0x04 */ u8  pad04[1];
-    /* 0x05 */ u8  unk05;
-    /* 0x06 */ u8  unk06;
-    /* 0x07 */ u8  pad07[1];
-    /* 0x08 */ u16 unk08;
-    /* 0x0A */ u16 unk0A;
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ s16 unk0E;
-} WidgetDesc; /* 0x10 */
-
 /* The queued-text record owned by code_80145680.c. func_8014AD0C touches only
  * its alpha byte; the three globals below are assigned from func_801469E4. */
 typedef struct Entry {
@@ -319,23 +256,6 @@ typedef struct Rgb {
     /* 0x03 */ u8 pad03[5];
 } Rgb; /* 0x08 */
 
-typedef struct Widget {
-    /* 0x00 */ u8  pad00[8];
-    /* 0x08 */ Src *unk08;     /* current frame; was s32 -- see WidgetSub */
-    /* 0x0C */ u8  pad0C[0xC];
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u8  pad1C[4];
-    /* 0x20 */ u8  unk20;
-    /* 0x21 */ u8  unk21;
-    /* 0x22 */ u8  pad22[2];
-    /* 0x24 */ WidgetDesc unk24;
-    /* 0x34 */ s16 unk34;
-    /* 0x36 */ u8  unk36;
-    /* 0x37 */ u8  unk37;
-} Widget;
-
-extern ListA D_802892D8;
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 extern Slot  D_8028DCD0[];
@@ -465,11 +385,11 @@ extern void spFinish(Gfx **glistp);
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
 void func_8014B4A4(ObjC *arg0);
-void func_8014B8F8(ObjA *arg0);
-void func_8014C054(ObjA *arg0);
+void func_8014B8F8(Spr *arg0);
+void func_8014C054(Spr *arg0);
 void func_8014ED9C(Slot *arg0);
 void func_8014D66C(void);
-void func_8014C6B0(Gfx **arg0, ObjA *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
+void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 /* Returns the slot it claimed, or NULL when all 40 are busy. */
 Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
@@ -680,18 +600,18 @@ __inline void func_8014AB20(ObjB *node) {
 }
 
 void func_8014ABEC(void) {
-    D_802892D8.head.next = D_802892D8.head.prev = &D_802892D8.head;
+    D_802892D8.sentinel.next = D_802892D8.sentinel.prev = &D_802892D8.sentinel;
     D_802892D8.count = 0;
-    D_802892D8.head.unk21 = 1;
+    D_802892D8.sentinel.unk21 = 1;
 }
 
-void func_8014AC1C(ObjA *node, ObjA *after) {
+void func_8014AC1C(Spr *node, Spr *after) {
     if (node->next != NULL) {
         return;
     }
     if (after == NULL) {
-        after = &D_802892D8.head;
-        while (after != D_802892D8.head.prev) {
+        after = &D_802892D8.sentinel;
+        while (after != D_802892D8.sentinel.prev) {
             if (!(node->unk21 & 1) && (after->next->unk21 & 1)) {
                 break;
             }
@@ -706,9 +626,9 @@ void func_8014AC1C(ObjA *node, ObjA *after) {
     node->unk1C = 0;
 }
 
-void func_8014ACB4(ObjA *node) {
+void func_8014ACB4(Spr *node) {
     if (node->next != NULL) {
-        node->unk29 = 0;
+        node->unk24.unk05 = 0;
         node->prev->next = node->next;
         node->next->prev = node->prev;
         if (node->unk1C == 0) {
@@ -994,7 +914,7 @@ void func_8014B4A4(ObjC *n) {
     }
 }
 
-void func_8014B7F0(Widget *self, WidgetDesc *desc, s16 arg2) {
+void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2) {
     self->unk24 = *desc;
     self->unk21 = self->unk24.unk0C;
     self->unk37 = 0;
@@ -1018,14 +938,14 @@ void func_8014B7F0(Widget *self, WidgetDesc *desc, s16 arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B8F8.s")
 
-/* Draws the ListA chain from the head until it reaches a node flagged
+/* Draws the SprList chain from the head until it reaches a node flagged
  * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
  * from a given node. The `addu $v0,$s0,$zero` in every branch delay slot is
  * that live return value -- src/code_801425D0.c stores the result and passes
  * it on. */
-ObjA *func_8014BB90(void) {
+Spr *func_8014BB90(void) {
     f32 sp10[16];
-    ObjA *p;
+    Spr *p;
 
     D_802892D8.unk40 = 0;
     { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
@@ -1045,16 +965,16 @@ ObjA *func_8014BB90(void) {
         { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
     if (D_801EC7D2 != 0) {
-        p = D_802892D8.head.next;
-        while (p != &D_802892D8.head && (p->unk21 & 1) == 0) {
+        p = D_802892D8.sentinel.next;
+        while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
             func_8014C054(p);
             p = p->next;
         }
     } else {
-        p = D_802892D8.head.next;
-        while (p != &D_802892D8.head && (p->unk21 & 1) == 0) {
+        p = D_802892D8.sentinel.next;
+        while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
             func_8014C054(p);
-            if (p->unk29 != 0) {
+            if (p->unk24.unk05 != 0) {
                 func_8014B8F8(p);
             }
             p = p->next;
@@ -1063,9 +983,9 @@ ObjA *func_8014BB90(void) {
     return p;
 }
 
-void func_8014BE1C(ObjA *arg0) {
+void func_8014BE1C(Spr *arg0) {
     f32 sp10[16];
-    ObjA *p;
+    Spr *p;
 
     D_802892D8.unk40 = 0;
     { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
@@ -1085,14 +1005,14 @@ void func_8014BE1C(ObjA *arg0) {
     }
     p = arg0;
     if (D_801EC7D2 != 0) {
-        while (p != &D_802892D8.head) {
+        while (p != &D_802892D8.sentinel) {
             func_8014C054(p);
             p = p->next;
         }
     } else {
-        while (p != &D_802892D8.head) {
+        while (p != &D_802892D8.sentinel) {
             func_8014C054(p);
-            if (p->unk29 != 0) {
+            if (p->unk24.unk05 != 0) {
                 func_8014B8F8(p);
             }
             p = p->next;
@@ -1111,7 +1031,7 @@ void func_8014BE1C(ObjA *arg0) {
  * the two texture scales start from a copy of one another: spelled as two
  * independent `((s32)(d * D_801EC7DE) << 8) / ...` expressions cse folds the
  * two shifts into one and the function comes out a word short. */
-void func_8014C054(ObjA *arg0) {
+void func_8014C054(Spr *arg0) {
     f32 d;
     f32 pw;
     f32 sx;
@@ -1214,7 +1134,7 @@ void func_8014C054(ObjA *arg0) {
 }
 
 
-/* Emits one ListA node's textured rectangle (func_8014C054 is the only
+/* Emits one SprList node's textured rectangle (func_8014C054 is the only
  * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Src differs
  * from the one last loaded, D_802892D8.unk40, which the caller updates right
  * after this returns -- the TLUT/tile load chosen by Src.unk1A (0 = CI4,
@@ -1246,7 +1166,7 @@ void func_8014C054(ObjA *arg0) {
  *   narrowed with (u16) at its one use; the ROM reads only the low half of
  *   the stack slot (`lhu 0x1A($sp)`), and the cast gives exactly that.
  *
- * - D_802892D8.unk40, not a scalar D_80289318: same address (ListA head +
+ * - D_802892D8.unk40, not a scalar D_80289318: same address (SprList head +
  *   0x40), and func_8014C054 already stores the node's Src there under this
  *   name; a single use per block compiles to the same bare %hi/%lo load
  *   either way.
@@ -1275,7 +1195,7 @@ void func_8014C054(ObjA *arg0) {
  *   merges them (-3 words; the ROM keeps both copies), and sched1 also hoists
  *   the next `dl++` above the w1 store. As one expression the arms' RTL is
  *   not identical at jump2 time and the store order stays as in the ROM. */
-void func_8014C6B0(Gfx **dlp, ObjA *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
+void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
     Gfx *dl = *dlp;
     s32 dtdy;
     s32 dsdx;

@@ -278,7 +278,7 @@ def apply(name, proto=None, keep=(), why=""):
         lines = open(path).read().split("\n")
         if f in keep:
             first = dd[0][0]
-            marked = MARK in "\n".join(lines[max(0, first - 12):first])
+            marked = marked_at(lines, first, name)
             if not marked:
                 lines[first:first] = marker(name, canon, section, why if isinstance(why, str) else why.get(f, ""))
             # the macro has to be seen before functions.h is
@@ -293,7 +293,7 @@ def apply(name, proto=None, keep=(), why=""):
                 else:
                     del lines[a:b + 1]
                 # an exception marker left by `align` goes with its declaration
-                if a > 0 and MARK in "\n".join(lines[max(0, a - 12):a]):
+                if a > 0 and marked_at(lines, a, name):
                     k = a - 1
                     while k >= 0 and MARK not in lines[k]:
                         k -= 1
@@ -328,6 +328,14 @@ MARK = "PROTOTYPE EXCEPTION"
 CROSSREF = re.compile(r"^/\*[^*]*\b(as|in|per|see|from|matches)\s+(src/)?code_[0-9A-F]{8}\.c[^*]*\*/$")
 
 
+def marked_at(lines, a, name):
+    """Is the declaration at line index `a` under an exception marker of its
+    own? The marker has to name the function: a neighbour's marker within the
+    same dozen lines once made a declaration look like an exception."""
+    above = "\n".join(lines[max(0, a - 12):a])
+    return MARK in above and re.search(r"\b%s\b" % re.escape(name), above) is not None
+
+
 def marker(name, canon, section, why):
     note = ["/* %s (notes/reconcile/EXCEPTIONS.md). %s is defined" % (MARK, name),
             " * `%s` in %s." % (canon.rstrip(";"), section)]
@@ -343,7 +351,7 @@ def marked_files(name):
         _, dd = find(f, name)
         if dd:
             lines = open(os.path.join(ROOT, f)).read().split("\n")
-            if MARK in "\n".join(lines[max(0, dd[0][0] - 12):dd[0][0]]):
+            if marked_at(lines, dd[0][0], name):
                 out.append(f)
     return out
 
@@ -649,7 +657,7 @@ def cmd_align(name):
             lines = open(path).read().split("\n")
             changed = False
             for (a, b, text, trailing) in reversed(dd):
-                if MARK in "\n".join(lines[max(0, a - 12):a]):
+                if marked_at(lines, a, name):
                     continue
                 new = aligned(canon, text)
                 if new is None:
