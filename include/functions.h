@@ -211,6 +211,7 @@ void func_8014ACB4(Spr *node);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);
+void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2);
 void func_8014CF98(void);
 void func_8014D3AC(void);
 void func_8014D4D0(void);
