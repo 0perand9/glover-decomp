@@ -46,9 +46,15 @@
 #include "functions.h"
 #include "variables.h"
 
-/* The "$Revision:" pair at the head of rcsid run 43.  Nothing references it,
- * so it has to be placed by hand, ahead of every unit that carries rodata. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/D_8010A830.s")
+/* The head of this object's .rodata run (rcsid run 43): the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, written as the two `#ident`
+ * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
+ * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
+ * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
+ * pragma for D_8010A830. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The sub-objects an enemy's actor record points to are the shared ActShad
  * (0xCC), ActBeh (0xD0), ActStats (0xD4) and ActAnim (0xDC) of

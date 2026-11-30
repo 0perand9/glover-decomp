@@ -1339,8 +1339,9 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // code_8019A990 owns rcsid run 43, ROM 0xB830..0xC0E0 (vram 0x8010A830..
 // 0x8010B0E0).
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_8010A830 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma: the .c
+// emits it from two `#ident` lines (as src/code_80133E60.c does). The
+// force_not_migration entry for D_8010A830 is gone with the pragma.
 //
 // The period assembler pooled this object's li.d constants with no alignment.
 // While their functions were assembly four words needed entries of their own
@@ -1355,14 +1356,14 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // between func_801A6170's last 20.0f and the next object's pair and nothing
 // reads it. It has a symbol of its own so that it does not ride on
 // D_8010B0D8; the .c places it with a pragma at its end.
-D_8010A830 = 0x8010A830; // force_not_migration:True
 D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 
 // code_8012C5E0 owns rcsid run 12, ROM 0x29D0..0x2F70 (vram 0x801019D0..
 // 0x80101F70).
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_801019D0 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma: the .c
+// emits it from two `#ident` lines (as src/code_80133E60.c does). The
+// force_not_migration entry for D_801019D0 is gone with the pragma.
 //
 // The strings had function_owner entries while their functions were assembly
 // (splat does not migrate a string into a function without one). All thirteen
@@ -1374,7 +1375,6 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 // function (func_80132648) is C. If that function is ever returned to a
 // pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
 // the comment there.
-D_801019D0 = 0x801019D0; // force_not_migration:True
 
 // src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
 // four entries pin nothing: splat does not write a symbol_addrs line into the

@@ -582,13 +582,17 @@ s32 sprintf(void *buf, void *fmt, ...);
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-/* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570):
- * the unreferenced "$Revision:" pair every source file in this ROM emits, and
- * the zero word that 8-aligns func_8016536C's jump table behind it.  Nothing
- * points at it, so splat cannot place it by migration; it has to lead the
- * file's rodata by hand or every later literal in the run is emitted 0x28
- * bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/D_80107710.s")
+/* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570): the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, written as the two `#ident`
+ * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
+ * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
+ * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
+ * pragma for D_80107710. That pragma
+ * also carried the zero word behind the pair, which 8-aligns func_8016536C's
+ * jump table; the table's own `.align 3` gives it now. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 u8 func_80165340(s32 arg0, s32 arg1) {
     return D_801EEC44[arg0][arg1];

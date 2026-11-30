@@ -370,14 +370,18 @@ void func_80178704(SfxSlot *s);
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* The head of this object's .rodata run (rcsid run 31, ROM 0x9780..0x9960):
- * the unreferenced "$Revision:" pair every source file in this ROM emits.
- * Nothing points at it, so splat cannot place it by migration; it has to lead
- * the file's rodata by hand or every later literal in the run is emitted 0x24
- * bytes early.  Behind it the run is nothing but floating constants, pooled
- * by the period assembler per function in first-use order, so the functions
- * below write theirs as plain literals. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/D_80108780.s")
+/* The head of this object's .rodata run (rcsid run 31, ROM 0x9780..0x9960): the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, written as the two `#ident`
+ * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
+ * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
+ * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
+ * pragma for D_80108780. Behind the pair the
+ * run is nothing but floating constants, pooled by the period assembler per
+ * function in first-use order, so the functions below write theirs as plain
+ * literals. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The objects' frame.  First every object marked dead (flag 2) is destroyed:
  * if it has a Burst it plays the burst's sound and throws that many pieces
