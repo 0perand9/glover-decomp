@@ -1193,8 +1193,11 @@ D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
 //   0x8010A82C  00083C44. Linker debris between the end of this object's pool
 //               (func_8019A668's 90.0f at 0x8010A828) and the next object's
 //               "$Revision:" pair at 0x8010A830.
-// Each is a standalone pragma in the .c while the function that would emit it
-// (or, for the debris, nothing) is still assembly.
+// Each was a standalone pragma in the .c while the function that emits it was
+// still assembly. All 22 functions are C now: the two pads come from cc1's
+// `.align 3`, the pools from the functions themselves, and every entry here
+// but the debris word's is inert; they are what makes the run split correctly
+// again if one of the functions ever goes back to a GLOBAL_ASM pragma.
 D_8010A53C = 0x8010A53C; // type:u32 size:0x4 force_not_migration:True
 D_8010A62C = 0x8010A62C; // type:u32 size:0x4 force_not_migration:True
 D_8010A6F4 = 0x8010A6F4; // type:f32 size:0x4 function_owner:func_80199008
