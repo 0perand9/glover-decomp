@@ -48,7 +48,6 @@ f32  sqrtf(f32);
 f32  sinf(f32);
 f32  cosf(f32);
 f32  func_80147460(f32 y, f32 x);
-void func_801492D4(Vec3f *v);
 /* Defined in src/code_80155B90.c as (Vec3f *, Poly **, Plat **, Ctx *). The
  * fourth argument here is the eye's Actor.unkD8, so that file's `Ctx` is the
  * collision record under another tag; the two out-parameters are not read. */
