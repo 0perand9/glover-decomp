@@ -77,36 +77,6 @@
  * is the union of what src/code_80165340.c and src/code_80162BE0.c name in
  * theirs, plus what this object shows; a member cites the instruction here
  * that reads or writes it at that width. */
-typedef struct ActStats {                      /* Actor.unkD4 */
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s8  unk02;
-    /* 0x03 */ u8  unk03;
-    /* 0x04 */ s16 unk04;      /* the actor's state. lh 0x4($v0) at 0x80136424 */
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ u8  unk08;
-    /* 0x09 */ u8  unk09;      /* lbu 0x9($v0) at 0x801368C0 */
-} Stats;
-
-typedef struct ActShad {                       /* Actor.unkCC */
-    /* 0x00 */ f32 unk00;      /* lwc1 0x0($v1) at 0x80138418 */
-} Shad;
-
-typedef struct ActBeh {                        /* Actor.unkD0 */
-    /* 0x00 */ f32 unk00;      /* lwc1 at 0x80137DCC */
-    /* 0x04 */ f32 unk04;      /* lwc1 at 0x80137DB4 */
-    /* 0x08 */ f32 unk08;      /* passed as a float argument, lw $a1,0x8($v0) at 0x80139798 */
-    /* 0x0C */ f32 unk0C;      /* lwc1 at 0x80138368 */
-    /* 0x10 */ u8  pad10[8];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ u8  unk24;
-    /* 0x25 */ s8  unk25;      /* lb 0x25($v0) at 0x80136950; sb at 0x80136474 */
-    /* 0x26 */ u8  pad26[2];
-    /* 0x28 */ f32 unk28;      /* swc1 at 0x80136A88 */
-    /* 0x2C */ u8  pad2C[0x20];
-    /* 0x4C */ f32 unk4C;
-} Beh;
 
 /* A surface an actor touches: the plane's normal, then (as
  * src/code_80165340.c has it) its constant and a material byte that indexes
@@ -251,14 +221,6 @@ typedef struct Pad190 {
  *                   passed on as a plane at 0x80138698 (there: inside
  *                   u8 unk4D8[0x18])
  *   +0x570  s16     lh at 0x80137F4C      (there: u8 unk570[4]) */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8  pad0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8  pad12[0xA];
-} SfxSlot; /* 0x1C */
 
 typedef struct Unk5AC {
     /* 0x000 */ s16    unk00;
@@ -881,7 +843,7 @@ void func_80135568(s32 pad) {
 /* Enters the look-around view: the player's state goes back to 0 if it was
  * 1, the mode D_801EC740 becomes 0 and the scene's eye shrinks to a radius of
  * 5 so that it can be flown to the player's head (func_801366E8 does the
- * flying; unkD0->unk25 is 1 while it is on its way and 2 once it is there).
+ * flying; unkD0->unk24[1] is 1 while it is on its way and 2 once it is there).
  * The eye's yaw is remembered in D_801FAA1C for the way back.
  * The two radius members are one chained assignment: 0x74 is stored first,
  * 0x70 second, from one load of the constant. */
@@ -893,7 +855,7 @@ void func_8013640C(void) {
     D_8028FB98 = 0;
     D_8028F9C8.unk1A4 = 0;
     D_8028F8E0.unk84.y = D_8028F8E0.unk78[1];
-    D_8028F8E0.unkD0->unk25 = 1;
+    D_8028F8E0.unkD0->unk24[1] = 1;
     D_801F1A94 = 0.002f;
     D_8028F8E0.unkD8->unk070 = D_8028F8E0.unkD8->unk074 = 5.0f;
     D_801FAA1C = D_8028F8E0.unk78[1];
@@ -921,7 +883,7 @@ void func_801364D0(void) {
     D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
     D_801EC740 = 1;
     D_8028F9C8.unk1A4 = 1;
-    D_8028F8E0.unkD0->unk25 = 0;
+    D_8028F8E0.unkD0->unk24[1] = 0;
     D_8028F8E0.unkD0->unk28 = 0.05f;
     D_8028F9C8.unk17C = 0;
     D_8028F9C8.unk174 = 1.0f;
@@ -940,7 +902,7 @@ void func_801364D0(void) {
  *  2. Nothing more while D_8028FBD8.unk1C is set.
  *  3. In the ordinary view (D_801EC740 1 or 2), standing on something that
  *     allows it, button 12 enters the look-around view (func_8013640C).
- *     Once the eye has arrived there (its unkD0->unk25 is 2), buttons 13,
+ *     Once the eye has arrived there (its unkD0->unk24[1] is 2), buttons 13,
  *     12, 0, 1 and 2 ask to leave: D_8028FB98 is set and the presses are
  *     swallowed.
  *  4. The look-around view (D_801EC740 == 0): the eye's place is the point
@@ -1055,7 +1017,7 @@ void func_801366E8(void) {
         if (D_801FAA90[D_80202218].unk036[12]) {
             func_8013640C();
         }
-    } else if (D_8028F8E0.unkD0->unk25 == 2) {
+    } else if (D_8028F8E0.unkD0->unk24[1] == 2) {
         if (D_801FAA90[D_80202218].unk036[13] || D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[0] ||
             D_801FAA90[D_80202218].unk036[1] || D_801FAA90[D_80202218].unk036[2]) {
             D_8028FB98 = 1;
@@ -1100,7 +1062,7 @@ void func_801366E8(void) {
         sp28.y = sp38.y - D_8028F8E0.unk34.y;
         sp28.z = sp38.z - D_8028F8E0.unk34.z;
         sp24 = VEC_LEN(&sp28);
-        if (D_8028F8E0.unkD0->unk25 == 2) {
+        if (D_8028F8E0.unkD0->unk24[1] == 2) {
             if (D_8028FB98 != 0) {
                 D_8028F8E0.unk84.x = D_801EC794;
                 D_8028F8E0.unk84.y = D_801FAA1C;
@@ -1152,7 +1114,7 @@ void func_801366E8(void) {
                 D_8028F8E0.unkD0->unk28 = MIN(20.0f / sp24, 0.2);
             } else {
                 D_8028F8E0.unkD0->unk28 = 0.1f;
-                D_8028F8E0.unkD0->unk25 = 2;
+                D_8028F8E0.unkD0->unk24[1] = 2;
             }
         }
         sp38.z = -20.0f;

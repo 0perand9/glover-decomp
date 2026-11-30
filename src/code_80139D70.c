@@ -192,8 +192,6 @@ extern s16 D_8029010A;
 extern Vec3f  D_8029F9DC;
 extern Vec3f  D_8025D678;
 extern s32 D_8029F574;
-extern Actor D_802902D8;
-extern Actor D_8029F978;
 extern f32 D_8028FB88;
 extern s32 D_80290134;
 extern Vec3f  D_802900F8;
