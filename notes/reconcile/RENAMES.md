@@ -31,8 +31,8 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
 | `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
-| `Unk5AC`, `Unk164` | structs (code_80165340.c's, moved) | U5AC |
-| `struct Ply`, `struct Prop`, `struct Plane`, `struct Unk300` | tags | U5AC |
+| `Unk5AC`, `Unk164` | structs (code_80165340.c's, moved) | 81f8e78 |
+| `struct Ply`, `struct Prop`, `struct Plane`, `struct Unk300` | tags | 81f8e78 |
 | `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | ce26958 |
 | `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
@@ -79,7 +79,7 @@ fourteen. Private views a branch may still carry, and what each becomes
 | `Pad190 D_801FAA92[]`, the array based two bytes in (code_8010E0D0.c; still in the held code_8011C7F0.c): `stick`, `unk34`..`unk37` | `Pad190 D_801FAA90[]`: `stickY`, `unk036[0]`..`[3]` (`FIT_BIAS=2`) |
 | `Pad190` defined in the held code_80165340.c and code_8011C7F0.c | renamed `Pad190Priv` there, same layout as before, so that the files compile next to the shared type. That rename is the only edit made to those two files for this |
 
-## Unk5AC, Unk164, D_80290188 (U5AC)
+## Unk5AC, Unk164, D_80290188 (81f8e78)
 
 The two state objects moved from code_80165340.c to structs.h with their
 evidence; `D_8028FBD8`, `D_80290188[25]` and `D_8029F468` are in
