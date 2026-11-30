@@ -9,26 +9,25 @@
 | func_8012C5E0 | 787 | C |
 | func_8012D22C | 106 | C |
 | func_8012D3D4 | 41 | C, `__inline`; reads two locals unassigned as the ROM does |
-| func_8012D478 | 1750 | pragma, not attempted (reads ActStats.unk00 with `lb` at eleven sites: see below) |
+| func_8012D478 | 1750 | pragma, not attempted |
 | func_8012EFD0 | 1410 | pragma, not attempted |
 | func_801305D8 | 18 | C |
 | func_80130620 | 23 | C |
 | func_8013067C | 44 | C |
 | func_8013072C | 94 | C |
-| func_801308A4 | 736 | pragma; 736/736 in `notes/nearmiss/func_801308A4_736of736_NEEDS_HEADER.c`, blocked on `ActStats.unk00` |
+| func_801308A4 | 736 | C; reads `i` unassigned as the ROM does |
 | func_80131424 | 817 | C |
 | func_801320E8 | 344 | C |
 | func_80132648 | 39 | C |
 
-## Blocked on a shared type: `ActStats.unk00` is s8
+## `ActStats.unk00` is s8 (decided; in `include/structs.h` since 92e3c86)
 
-`include/structs.h` has `u8 unk00` (from `src/code_80191120.c`, whose one use
-is a decrement). func_801308A4 reads it with `lb` six times (0x80130A74,
+The header had `u8 unk00` from `src/code_80191120.c`, whose one use is a
+decrement. func_801308A4 reads it with `lb` six times (0x80130A74,
 0x80130C70, 0x80130EFC, 0x80131000, 0x80131054, 0x80131124) and func_8012D478
-eleven more. Measured with `s8 unk00` (not committed): func_801308A4 736/736,
-a full `make verify` byte-for-byte, `make objcheck` shows no other object
-differing. The decrement (`lbu` / `addiu -1` / `sb`, 0x80130C54 here and in
-`src/code_80191120.c`) comes out the same either way.
+eleven more (0x8012D4F4 the first). The owner decided `s8`; with it
+func_801308A4 is 736/736, `make objcheck` shows no other object differing and
+the decrement (`lbu` / `addiu -1` / `sb`) comes out the same.
 
 ## Flags
 
@@ -117,17 +116,24 @@ Each takes addresses; the site is where direct members do not match.
 Both are `src/code_80133E60.c`'s, letter for letter. With direct members
 func_8012D22C is 104 instructions for 106 (z comes out as `8($s0)`).
 
-Used but NOT required (byte-identical with direct members; marked CHOICE):
-`VADD(d, a, b)` at func_80131424 0x80131B20 and 0x80131BA0, `VSUB(d, a, b)`
-at func_801308A4 0x80130D98 (not measured both ways there), `VEC_LEN_XZ` at
-func_801308A4 0x80130B64. Copies are plain aggregate assignments
-everywhere.
+Used but NOT required (byte-identical with direct members, measured; marked
+CHOICE): `VADD` at func_80131424 0x80131B20 and 0x80131BA0, `VSUB` at
+func_801308A4 0x80130D98, `VEC_LEN_XZ` at func_801308A4 0x80130B64. Copies
+are plain aggregate assignments everywhere.
+
+Since the merge of main @ f976670 all four come from `include/structs.h`;
+this file defines no vector macro of its own and needed none the header
+lacks.
 
 ## Rulings used
 
 * **An uninitialised read the ROM performs**: func_8012D3D4's `speed` and
   `rate` when `kind` is not 1..3 (paths 0x8012D3F0 and 0x8012D3FC to the
   stores at 0x8012D43C). Initialisers cost 2 instructions, a `default:` arm 4.
+* **The same**: func_801308A4's `i` at 0x801311B8 when enemy 0 has no hits
+  left and its animation counter is zero (none of the three loops that set
+  $s3 has run). Five placements of an assignment were built; the table is at
+  the function.
 
 ## Objects, and where they meet other files
 
@@ -178,5 +184,10 @@ everywhere.
 * **`Pad190`**: `stickX`, `stickY`, `unk01A[2]`, `unk036[0]` as in
   `src/code_80133E60.c`.
 * **The vertex colours** behind `ActSkel->unk0C->unk14->unk18` are `u8 *` in
-  `src/code_8011C7F0.c` (which only stores bytes) and have to be signed
-  here.
+  `src/code_8011C7F0.c` (GfxC.unk18; that file only stores bytes through it)
+  and have to be SIGNED here: func_80131424 stores eleven floats through a
+  bare `trunc.w.s` / `mfc1` / `sb` (0x80131DE4 the first, then 0x80131E20,
+  0x80131E4C, 0x80131E7C, 0x80131EAC, 0x80131EE4, 0x80131F1C, 0x80131F4C,
+  0x80131F7C, 0x80131FB0, 0x80131FD8). Through a `u8 *` each takes the
+  unsigned conversion: 984 instructions for 817. For the header agent: the
+  member is `s8 *`, or the stores were cast.
