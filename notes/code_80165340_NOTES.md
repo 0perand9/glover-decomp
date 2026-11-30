@@ -272,3 +272,16 @@ the padding rule.
   twice in case 3; func_80176C3C called twice in one condition in case 17;
   D_8029020C read through before its NULL test in case 44; case 10's
   if / else with nothing in the if.
+
+## The object is complete
+
+All 35 functions are C; the one pragma left is `D_80107710.s`, the
+`$Revision` pair and the pad word at the head of the run.  No `.s` outside
+`asm/nonmatchings/code_80165340/` names a label inside the object's text
+(checked over every file of a clean split, `.L`, `L` and `func_` spellings
+against the 35 entry points).  Run 29's nineteen entries in
+`linker_scripts/symbol_addrs.txt` were all dead once func_80167604 was C
+(each named an assembly owner for a string, or cut a pooled double between
+two assembly functions) and are removed; the build is byte-exact from a
+clean split without them.
+
