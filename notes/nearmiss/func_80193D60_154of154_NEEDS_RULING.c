@@ -27,13 +27,14 @@
  *       151 built, 150/154 LCS
  * Any assignment costs an instruction or moves one; the ROM has none.
  *
- * MEASURED.  The body was verified in place: with it in src/code_80191120.c
- * instead of the pragma, `make verify` was byte-for-byte (measured in the
- * working tree together
- * with the four NME_* functions held back for the same reason; not committed).
+ * MEASURED.  Linked, not only scored: with this body and the other four
+ * held back for the same reason put in place of their pragmas (on top of
+ * 490f9d1), `make verify` is byte-for-byte and coverage reads 35.34%.
+ * Nothing but the five bodies differs from the committed tree in that
+ * build; it is not committed.
  * To land it: replace the pragma with the function below (and its comment);
  * the types, prototypes and globals it uses are all in the file already.
- * The preamble here is src/code_80191120.c's as of 4828731, comments
+ * The preamble here is src/code_80191120.c's as of 490f9d1, comments
  * stripped, so that this file scores on its own:
  *
  *   bash notes/code_8010E0D0/cc.sh notes/nearmiss/func_80193D60_154of154_NEEDS_RULING.c o.o
@@ -84,54 +85,71 @@ typedef struct NmeAi {
      s32   unk178;
      Vec3f unk17C;
      s32   unk188;
-     u8    pad18C[0x8];
+     f32   unk18C;
+     f32   unk190;
      s16   unk194;
-     u8    pad196[0x2];
+     s16   unk196;
      s32   unk198;
      s16   unk19C;
-     u8    pad19E[0xE];
+     u8    pad19E[0xA];
+     f32   unk1A8;
      Spread unk1AC;
-     u8    pad1C4[0x8];
+     f32   unk1C4;
+     f32   unk1C8;
      f32   unk1CC;
      s16   unk1D0[3];
      u8    pad1D6[0x2];
      Vec3f unk1D8;
 } NmeAi;
 typedef struct ActBeh {
-     u8  pad00[0x44];
+     u8  pad00[0x4];
+     f32 unk04;
+     u8  pad08[0x4];
+     f32 unk0C;
+     u8  pad10[0x34];
      s32 unk44;
      f32 unk48;
      u8  pad4C[0x4];
 } UnkD0;
 typedef struct ActStats {
-     u8  pad00[0x2];
+     u8  unk00;
+     u8  pad01;
      s8  unk02;
      u8  pad03;
      s16 unk04;
      u8  pad06[0x2];
      u8  unk08;
-     u8  pad09[0x27];
+     u8  pad09[0xF];
+     f32 unk18;
+     u8  pad1C[0x14];
      s16 unk30;
 } UnkD4;
-typedef struct UnkD8Elem {
-     f32 unk00;
-     u8  pad04[0x14];
-     f32 unk18;
-     u8  pad1C[0x2];
-     u16 flags;
-     u8  pad20[0x4];
-} UnkD8Elem;
+typedef struct Plane {
+     Vec3f unk00;
+} Plane;
+typedef struct Hit {
+     Vec3f unk00;
+     u8    pad0C[0x10];
+     f32   unk1C;
+     u8    pad20[0x2];
+     u16   flags;
+} Hit;
 typedef struct ActCol {
-     u8 pad000[0x5C];
-     UnkD8Elem arr[8];
-     u8 pad17C[0xC];
-     u8 unk188;
-     u8 pad189[0x2];
-     u8 count;
+     struct Plane *unk000[4];
+     u8  pad010[0x48];
+     Hit unk058[8];
+     u8  pad178[0x10];
+     u8  unk188;
+     u8  pad189[0x2];
+     u8  count;
 } UnkD8;
 typedef struct ActAnim {
-     u8  pad00[0x8];
+     u8  pad00[0x2];
+     s16 unk02;
+     u8  pad04[0x4];
      s32 unk08;
+     u8  pad0C[0x40];
+     f32 unk4C;
 } UnkDC;
 typedef struct PrimObj {
      u8    pad00[0xC];
@@ -153,6 +171,7 @@ typedef struct MeshNode {
 typedef struct ActShad {
      f32   unk00;
      void *unk04;
+     f32   unk08;
 } UnkCC;
 typedef struct ActSkel {
      u8 pad00[0xC];
@@ -164,17 +183,18 @@ typedef struct Unk300 {
      s8   unk022;
      u8   pad023[0x5];
      u32  unk028;
-     u8   pad02C[0x8];
+     u8   pad02C[0x4];
+     f32  unk030;
      Vec3f unk034;
      u8   pad040[0x18];
-     f32  unk058;
-     f32  unk05C;
-     f32  unk060;
+     Vec3f unk058;
      u8   pad064[0x10];
      f32  unk074;
-     f32  unk078[0x9];
+     Vec3f unk078;
+     Vec3f unk084;
+     f32  unk090[0x3];
      Quat unk09C;
-     u8   pad0AC[0x10];
+     Quat unk0AC;
      f32  unkBC;
      f32  unkC0;
      f32  unkC4;
@@ -189,20 +209,44 @@ typedef struct Unk300 {
      SfxSlot unk2C8[2];
 } Unk300;
 typedef struct Unk5AC {
-     u8     pad000[0x1E];
+     s16    unk00;
+     u8     pad002[0x14];
+     s16    unk16;
+     u8     pad018[0x6];
      s16    unk1E;
-     u8     pad020[0x4D0];
+     u8     pad020[0x3];
+     u8     unk23;
+     u8     pad024[0x4CC];
      Actor *unk4F0;
-     u8     pad4F4[0xB8];
+     Vec3f  unk4F4;
+     s16    unk500;
+     s16    unk502;
+     u8     pad504[0x42];
+     s16    unk546;
+     u8     pad548[0x64];
 } Unk5AC;
+typedef struct Eye {
+     u8     pad000[0x100];
+     Vec3f *unk100;
+     u8     pad104[0x4];
+     Vec3f *unk108;
+     u8     pad10C[0x70];
+} Eye;
+extern Eye D_8028F9C8;
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
 typedef struct Unk164 {
      s32   unk00;
      Unk300 *unk04;
-     u8    pad008[0x16];
+     Vec3f unk08;
+     s16   unk14;
+     s16   unk16;
+     u8    pad018[0x6];
      s8    unk1E;
-     u8    pad01F[0x145];
+     s8    unk1F;
+     u8    pad020[0xF0];
+     Vec3f unk110;
+     u8    pad11C[0x48];
 } Unk164;
 extern Unk5AC D_8028FBD8;
 extern Unk164 D_8029F468;
@@ -222,18 +266,126 @@ extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80133998(void *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80178760(SfxSlot *s);
+extern void func_80160728(Unk300 *o, f32 arg1);
+extern void func_8014932C(Vec3f *a, Vec3f *b);
 extern void func_80178704(SfxSlot *s);
-extern void func_80195794(Unk300 *o);
+void func_80195794(Unk300 *o);
+extern void func_8019A47C(Unk300 *o);
+extern void func_8015CB44(Unk300 *o);
+extern s32  func_80139CA0(u8 *name);
+extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
+extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+extern f32  D_801EEB58;
+extern f32  D_801F00A0;
+extern UnkC8 *D_802996E4;
+void func_80195CD4(Unk300 *o, s32 idx);
+f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
-extern Vec3f D_801EFDE8[];
-extern void func_80195224(s32 idx);
+typedef struct NmeType {
+     s32 unk00;
+     f32 scale;
+     s32 unk08;
+} NmeType;
+extern NmeType D_801EFDE4[];
+typedef struct WidgetDesc {
+     u8  pad00[0xC];
+     u16 unk0C;
+     u16 unk0E;
+} WidgetDesc;
+typedef struct Garib {
+     u8    pad00[0x8];
+     f32   unk08;
+     u8    pad0C;
+     s8    unk0D;
+     u8    unk0E;
+     u8    unk0F;
+     f32   unk10;
+     f32   unk14;
+     u8    unk18[8];
+     WidgetDesc *unk20;
+     Vec3f unk24;
+     u8    pad30[0x5];
+     u8    unk35;
+     u8    unk36;
+     u8    unk37;
+     u8    pad38;
+     u8    unk39;
+     s8    unk3A;
+     s8    unk3B;
+     u8    pad3C[0x14];
+     f32   unk50;
+     void *unk54;
+     u8    pad58[0x58];
+} Garib;
+typedef struct GaribGp {
+     u8    pad00[0x8];
+     u8    unk08[0xB8];
+     Vec3f unkC0;
+     f32   unkCC;
+     u8    unkD0;
+     u8    unkD1;
+     u8    padD2[0x6];
+} GaribGp;
+typedef struct Pcl {
+     u8    pad000[0x24];
+     s16   unk24;
+     u8    pad026[0x2];
+     s32   unk28;
+     u8    pad02C[0x2C];
+     Vec3f unk58;
+     u8    pad064[0xC];
+     f32   unk70;
+     u8    pad074[0x72];
+     s16   unkE6;
+     u8    pad0E8[0x18];
+     s16   unk100;
+     s16   unk102;
+     u8    pad104;
+     u8    unk105;
+     u8    unk106;
+     u8    unk107;
+     u8    pad108[0xC];
+     u16   unk114;
+     u16   unk116;
+     u8    pad118[0x2];
+     s16   unk11A;
+     s16   unk11C;
+} Pcl;
+typedef struct NodeM {
+     u8    pad00[0x2C];
+     s16   unk2C;
+     u8    pad2E[0xE];
+     Vec3f unk3C;
+     u8    pad48[0x5C];
+     Quat  unkA4;
+} NodeM;
+extern GaribGp *D_801EFDD0;
+extern WidgetDesc D_801EFD64[];
+extern s32 D_80297BEC;
+extern f32 D_801F1A6C;
+extern void func_8018E260(s32 arg0);
+extern void func_8018B3FC(GaribGp *g);
+extern void func_8018B47C(void *arg0);
+extern void func_8018B48C(GaribGp *gp, Garib *g);
+extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
+extern void func_8014AC1C(void *self, void *after);
+extern NodeM *func_801AA5BC(s32 arg0);
+extern void func_801A8E54(NodeM *n);
+void func_80195224(s32 idx);
+extern void func_8015D020(Unk300 *o);
+extern void func_801AE0CC(Unk300 *o, s16 arg1);
+extern void func_80198C20(Unk300 *o);
+void func_801966D8(Unk300 *o);
+void func_801971A8(Vec3f *pos);
+void func_80196610(Unk300 *o);
+extern s32 D_80290188[25];
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
-extern void func_80195D50(Unk300 *o);
+void func_80195D50(Unk300 *o);
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_80133900(Unk300 *o);
 extern void func_8015C840(Unk300 *o);
@@ -241,6 +393,7 @@ extern void func_801982F0(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_801764A8(void);
 extern void func_80173F6C(s32 arg0);
+extern void func_80167604(s32 arg0);
 extern void func_80191284(Unk300 *o, s32 idx);
 extern void func_801919F4(Unk300 *o, s32 idx);
 void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
