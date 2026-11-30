@@ -218,7 +218,6 @@ typedef struct Cut {
 } Cut;
 
 extern Camera    D_8028F9C8;
-extern SfxSlot D_8029014C[2];
 extern Vec3f   D_801ED3C4;
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
@@ -386,17 +385,17 @@ void func_8011AB30(void) {
                 ? speed
                 : func_8014944C(cam->unk02C->unk44, cam->unk02C->unk38);
     if (speed != 0.0f) {
-        if (D_8029014C[0].handle == 0) {
-            func_801785E0(D_8029014C, D_801E6752, 0, &D_802902D8.unk34, 0x80);
+        if (D_8028FBD8.unk574[0].handle == 0) {
+            func_801785E0(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
         }
-        D_8029014C[0].unk04 = (speed * D_801E674C < 100.0f)
+        D_8028FBD8.unk574[0].unk04 = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
                                   : 100;
-        D_8029014C[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
-    } else if (D_8029014C[0].handle != 0) {
-        D_8029014C[0].unk04 = D_8029014C[0].unk04 - 5;
-        if (D_8029014C[0].unk04 <= 0) {
-            func_80178704(D_8029014C);
+        D_8028FBD8.unk574[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
+    } else if (D_8028FBD8.unk574[0].handle != 0) {
+        D_8028FBD8.unk574[0].unk04 = D_8028FBD8.unk574[0].unk04 - 5;
+        if (D_8028FBD8.unk574[0].unk04 <= 0) {
+            func_80178704(D_8028FBD8.unk574);
         }
     }
     if (cam->unk02C->unk38 != cam->unk02C->unk44 ||
