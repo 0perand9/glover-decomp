@@ -1982,9 +1982,11 @@ s16  func_80145928(u8 *str, f32 sx, f32 sy);
  *    variables.h and is cast.
  *  - unlike func_8011E51C, a literal 0xFF for the unselected lines' alpha is
  *    byte-identical to a local here (there is no register left to hoist it
- *    into), so there is none.
- * "%d:%02d" is also func_80120D18's, still assembly: the alias in
- * hardcoded_syms.txt goes when that function is C. */
+ *    into), so there is none. `spacing` is a local all the same: with a
+ *    literal 18 the products are shifts and adds (934/975 LCS), where the
+ *    ROM multiplies by a register.
+ * "%d:%02d" is also func_80120D18's; cc1 pools it here, with the first
+ * function that uses it. */
 void func_8011EAB8(void) {
     char buf[32];
     s32 i;

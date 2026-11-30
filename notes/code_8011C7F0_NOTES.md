@@ -343,3 +343,39 @@ not, in any of the three):
   reads x behind the multiply; `x += (a * K / 160 - x) * 0.1` reads it
   first. Two such statements with their two temporaries ahead of both gave
   the ROM's interleaving.
+
+## Finished: the object is C (48 functions, all thirteen targets)
+
+* Pragmas left in `src/code_8011C7F0.c`: one, `D_80100DC0.s`, the 0x24-byte
+  `$Revision:` pair at the head of rodata run 9, which nothing references.
+* Entries that died with the last functions and were removed: the
+  `D_801010C0` and `D_801010F0` aliases in `hardcoded_syms.txt` (strings
+  shared between a C function and a still-assembly one), and the thirteen
+  `function_owner` lines of run 9 in `symbol_addrs.txt` (`D_801010C0`,
+  `D_801010E8`, `D_801010F0`, `D_8010127C`, `D_801012B0`, `D_801012C0`,
+  `D_8010107C`, `D_801010DC`, `D_801011B4`, `D_801013BC`, `D_80101658`,
+  `D_80101660`, `D_80101728`): clean split and verify without them.
+* Label check: no `.s` outside `asm/nonmatchings/code_8011C7F0/` names a
+  label inside 0x8011C7F0..0x8012ACB8 other than the object's 48 functions
+  (475 files scanned).
+
+### For the header agent: names for addresses splat did not label
+
+`D_801E7665`, `D_801E7666`, `D_801E7667` (`linker_scripts/hardcoded_syms.txt`)
+are three `u8` of their own behind `D_801E7664`: the pause menu's cursor
+line, its stick-held flag and its yes/no prompt. The ROM's relocations
+spell them `D_801E7664 + 1..3`, which is why the split has no label, but it
+never reaches two of the four through one base register, so they are not a
+struct or an array (1744/1784 LCS as a struct). Only func_8012643C uses
+them. `D_801F21A1` is likewise its own `u8`, not `D_801F2198[9]`
+(func_8012643C 1737/1784 as the element; func_801BB710, still assembly,
+writes it the same way).
+
+Declared privately in the `.c` by the last three functions and belonging in
+the shared headers when someone else needs them: `Slot` (what func_8014E9F4
+returns; unk0C, unk10, unk8D here, the whole record in code_8014A5C0.c),
+`struct PlatRest` (unk02, unk04, unk14 here; code_80179810.c has it whole),
+`Slide`, `char *D_801EACE4[5][3]`, `char *D_801EAB48[]`,
+`u8 func_801BB710(void)` (the caller masks its result, 0x80126AEC),
+`void func_8014ED9C(Slot *)`, `s32 func_801A2944(f32, Actor *)`,
+`void func_8010D5FC(s32)`, `void func_80179524(void)`.
