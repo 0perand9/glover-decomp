@@ -277,13 +277,31 @@ typedef struct Pad190 {
 } Pad190;                                  /* 0x190 */
 
 typedef struct Pcl {
-    /* 0x00 */ u8   unk00[0x28];
+    /* 0x00 */ u8   unk00[0x24];
+    /* 0x24 */ s16  unk24;
+    /* 0x26 */ u8   unk26[2];
     /* 0x28 */ u32  unk28;
     /* 0x2C */ u8   unk2C[0x44];
     /* 0x70 */ f32  unk70;
     /* 0x74 */ u8   unk74[0x5C];
     /* 0xD0 */ struct Mat *unk0D0;
-} Pcl;
+    /* 0xD4 */ u8   unkD4[0x14];
+    /* 0xE8 */ u8   unkE8[0x18];   /* a sprite (src/code_8014A5C0.c's ObjA, 0x38
+                                    * bytes): func_80177888 hands this address
+                                    * to func_8014ACB4 and func_8014AC1C; the
+                                    * members below are that sprite's */
+    /* 0x100 */ s16 unk100;
+    /* 0x102 */ s16 unk102;
+    /* 0x104 */ u8  unk104[2];
+    /* 0x106 */ u8  unk106;
+    /* 0x107 */ u8  unk107;
+    /* 0x108 */ u8  unk108;
+    /* 0x109 */ u8  unk109;
+    /* 0x10A */ u8  unk10A[0xA];
+    /* 0x114 */ s16 unk114;
+    /* 0x116 */ s16 unk116;
+    /* 0x118 */ u8  unk118[8];
+} Pcl;                                     /* 0x120 */
 
 typedef struct Mat {
     /* 0x00 */ u8  unk00[0x18];
@@ -343,7 +361,7 @@ typedef struct Unk5AC {
     /* 0x015 */ u8     unk15;
     /* 0x016 */ s16    unk16;
     /* 0x018 */ s32    unk18;
-    /* 0x01C */ u8     unk1C[2];
+    /* 0x01C */ s16    unk1C;      /* func_80173CE8: la + lh/sh 0($a1), 0x80173D00 */
     /* 0x01E */ s16    unk1E;
     /* 0x020 */ s16    unk20;      /* case 0 opens by putting &it in $s1
                                     * (0x8016ACBC) and works off that base */
@@ -371,7 +389,7 @@ typedef struct Unk5AC {
                                     * 0x8016FEA0, ... after each pointer store */
     /* 0x4F4 */ Vec3f   unk4F4;
     /* 0x500 */ s16    unk500;
-    /* 0x502 */ u8     unk502[2];
+    /* 0x502 */ s16    unk502;     /* func_80173F6C: sh at 0x8017401C */
     /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
     /* 0x506 */ u8     unk506[2];
     /* 0x508 */ struct Ply *unk508;
@@ -504,7 +522,9 @@ typedef struct Eye {
     /* 0x100 */ Vec3f *unk100;
     /* 0x104 */ u8    unk104[4];
     /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8    unk10C[0x68];
+    /* 0x10C */ u8    unk10C[0x20];
+    /* 0x12C */ s32   unk12C;     /* func_80173F6C: lw at 0x80174014 */
+    /* 0x130 */ u8    unk130[0x44];
     /* 0x174 */ f32   unk174;
     /* 0x178 */ s16   unk178;
 } Eye;
@@ -542,11 +562,14 @@ extern Vec3f     D_801ED3C4;
 extern Quat     D_801ED3E0;
 extern NodeQ    *D_801EEBD0;
 extern NodeQ    *D_801EEBD4;
+extern s32      D_801EEBEC;
 extern s16      D_801EEBF2;
 extern s32      D_801EEBF4;
 extern f32      D_801EEC00;
 extern f32      D_801EEC04;
+extern u16      D_801EEC10;
 extern f32      D_801EEC14;
+extern f32      D_801EEC3C;
 extern f32      D_801EEC40;
 extern f32      D_801EF43C;
 extern f32      D_801EF440;
@@ -577,15 +600,19 @@ void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
+void func_8014AC1C(void *node, void *after);
+void func_8014ACB4(void *node);
 void func_80160228(Actor *a, s32 b);
 void func_8016049C(Actor *a, f32 b, f32 c);
 void func_80160610(Actor *a, f32 b, f32 c);
+void func_80160728(Actor *a, f32 b);
+void func_80160B6C(Actor *a, Actor *b, f32 c, f32 d);
 s32 func_8016536C(s32 a);
 void func_80167604(s32 a);
 s32 func_80174B58(void);
-void func_80175388(void *a, f32 b);
+void func_80175388(f32 *a, f32 b);
 void func_8017541C(Actor *a);
-void func_801754C0(void *a);
+void func_801754C0(Actor *a);
 void func_80175560(void);
 void func_80175EC0(void);
 void func_801764A8(void);
@@ -2895,11 +2922,44 @@ void func_8016A058(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801735E8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80173CE8.s")
+/* Raises D_8028FBD8.unk1C to at least arg0, in game modes 4 and 5 only.
+ * The parameter is s16: the compare narrows it (sll/sra 16) and the store
+ * writes the register as it came.  unk1C is a member: the ROM forms its
+ * address once and reads and writes 0($a1); as a global of its own both
+ * references are absolute (notes/nearmiss had this at 4/16 for want of the
+ * object, which func_801758D0 gives).
+ * Non-static __inline: func_80173F6C has a copy with 0x14 substituted. */
+__inline void func_80173CE8(s16 arg0) {
+    if (D_801E7530[0].unk00 == 4 || D_801E7530[0].unk00 == 5) {
+        if (D_8028FBD8.unk1C < arg0) {
+            D_8028FBD8.unk1C = arg0;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80173D28.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80173F6C.s")
+/* Starts the countdown in D_8028FBD8.unk502: the player's velocity and the
+ * held-actor fields are cleared, the hands go to state 2 and, unless a fixed
+ * shot is running, the camera is pointed back at the player.
+ * The range test on the game mode and the max-update of unk1C are
+ * func_80173CE8(0x14), open-coded: the 0x14 is in a register of its own ahead
+ * of the test (0x80173FF0) and unk1C is addressed absolutely at both
+ * references, where the same two statements written out here give
+ * `slti`/`li` in place and are 56/59. */
+void func_80173F6C(s16 arg0) {
+    D_802902D8.unk58 = D_801ED3C4;
+    D_8028FBD8.unk16 = 0;
+    D_8028FBD8.unk4F0 = NULL;
+    D_8028FBD8.unk4F4 = D_801ED3C4;
+    func_80167604(2);
+    func_80173CE8(0x14);
+    D_8028FBD8.unk502 = arg0;
+    if (D_8028F9C8.unk12C == 0) {
+        D_8028F9C8.unk100 = &D_802902D8.unk34;
+        D_8028F9C8.unk108 = &D_802902D8.unk58;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80174058.s")
 
@@ -2913,11 +2973,59 @@ void func_8016A058(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80174D4C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175388.s")
+/* *a = b scaled by D_801EEC40, per frame (the 0.05); with D_80290188[9] set
+ * it is scaled again by the player's x scale, or by D_801EEC3C when that is
+ * zero.  Not on level 0x28.
+ * The ROM keeps the 0.05 in $f6 from the first division to the second, across
+ * the join behind the zero test.  cse carries a register over a block the
+ * branch skips only when that block is an `if` with no else, so the default
+ * is an `if` on a local; as a conditional expression the constant is loaded
+ * a second time (41 words for 37). */
+void func_80175388(f32 *a, f32 b) {
+    f32 s;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017541C.s")
+    if (D_801E7530[0].unk01 != 0x28) {
+        *a = b * D_801EEC40 / 0.05;
+        if (D_80290188[9] != 0) {
+            s = D_802902D8.unkBC.x;
+            if (s == 0.0f) {
+                s = D_801EEC3C;
+            }
+            *a = *a * (s / 0.05);
+        }
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801754C0.s")
+/* Throws `a` with the player's velocity: a push of 5.25 scaled by the ratio
+ * of the two masses (unkD0->unk00), and twice that as upward speed.
+ * The constant is in the variable before the ratio is multiplied into it
+ * (`lwc1 $f20` then `mul.s $f20,$f0,$f20`, 0x80175470): written as one
+ * expression, in either operand order, or with the ratio assigned first, the
+ * quotient takes $f20 and the constant $f0 (36/41, five spellings). */
+void func_8017541C(Actor *a) {
+    f32 f = 5.25f;
+
+    a->unk58 = D_802902D8.unk58;
+    f *= D_802902D8.unkD0->unk00 / a->unkD0->unk00;
+    func_80160B6C(&D_802902D8, a, f, a->unkD0->unk08);
+    a->unk58.y = f * 2.0f;
+    func_80160728(a, a->unkD0->unk08);
+}
+
+/* Drops `a` with the player's velocity: the same mass ratio as
+ * func_8017541C, here in double, 5.25 of it upward and 14 as the push.
+ * Both products are computed before the store to unk58.y (one load of each
+ * mass serves both), so they are two locals. */
+void func_801754C0(Actor *a) {
+    f32 y;
+    f32 s;
+
+    a->unk58 = D_802902D8.unk58;
+    y = D_802902D8.unkD0->unk00 * 5.25 / a->unkD0->unk00;
+    s = D_802902D8.unkD0->unk00 * 14.0 / a->unkD0->unk00;
+    a->unk58.y = y;
+    func_80160B6C(&D_802902D8, a, s, a->unkD0->unk08);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175560.s")
 
@@ -2929,7 +3037,15 @@ void func_8016A058(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801764A8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801766C0.s")
+/* The player lets go: hands to state 2, state 9, half the vertical speed and
+ * a push of -10, and the pad's third "pressed" flag cleared. */
+void func_801766C0(void) {
+    func_80167604(2);
+    D_802902D8.unkD4->unk04 = 9;
+    D_802902D8.unk58.y = D_802902D8.unk58.y * 0.5;
+    func_8016049C(&D_802902D8, -10.0f, D_802902D8.unkD0->unk08);
+    D_801FAA90[D_80202218].unk038 = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176758.s")
 
@@ -2956,8 +3072,40 @@ s32 func_80176C3C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017753C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80177888.s")
+/* A particle of kind 0x16 at `a`, with its sprite sized from D_801EEC10 and
+ * moved to the head of the sprite list (unlinked, then inserted with no
+ * predecessor named).  The sprite's address is written at both calls: cse
+ * shares it and it is formed in the `beqz`'s slot.  A pointer local assigned
+ * ahead of the stores is 26/34 (the constant 1 and the size swap $v0/$v1). */
+void func_80177888(Vec3f *a) {
+    Pcl *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80177910.s")
+    p = func_801B66D4(0x16, a, &D_801ED3C4, 0, 0);
+    if (p != NULL) {
+        p->unk106 = 0;
+        p->unk107 = 0;
+        p->unk109 = 0;
+        p->unk24 = 1;
+        p->unk100 = D_801EEC10;
+        p->unk102 = D_801EEC10;
+        p->unk114 = D_801EEC10;
+        p->unk116 = D_801EEC10;
+        func_8014ACB4(p->unkE8);
+        func_8014AC1C(p->unkE8, NULL);
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017797C.s")
+/* Plays the next of four step sounds (0x109..0x10C) at the player. */
+void func_80177910(void) {
+    func_80178134(D_801EEBEC + 0x109, &D_802902D8.unk34, 0x64, 0x8A);
+    D_801EEBEC = (D_801EEBEC + 1) % 4;
+}
+
+/* Hands to state 0 and, unless the player is in contact with something
+ * (unkD8->unk188), state 2. */
+void func_8017797C(void) {
+    func_80167604(0);
+    if (D_802902D8.unkD8->unk188 == 0) {
+        D_802902D8.unkD4->unk04 = 2;
+    }
+}

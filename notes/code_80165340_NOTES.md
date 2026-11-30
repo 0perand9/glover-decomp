@@ -1,0 +1,47 @@
+# code_80165340 -- state and findings
+
+Run 29's object, vram `[0x80165340, 0x801779BC)`, 35 functions: the player's
+per-frame state machine (`func_8016A058`, landed earlier; its history is in
+`notes/func_8016A058/`) and everything it calls on. The object owns its
+`.rodata` run (ROM `0x8710..0x9570`).
+
+## State
+
+| function | insns | state |
+|---|---|---|
+| func_80173CE8 | 16 | C, 16/16 |
+| func_8017797C | 16 | C, 16/16 |
+| func_80177910 | 27 | C, 27/27 |
+| func_80177888 | 34 | C, 34/34 |
+| func_80175388 | 37 | C, 37/37 |
+| func_801766C0 | 38 | C, 38/38 |
+| func_8017541C | 41 | C, 41/41 |
+| func_801754C0 | 40 | C, 40/40 |
+| func_80173F6C | 59 | C, 59/59 |
+
+## Tools
+
+`sh notes/func_8016A058/objcheck.sh` builds this file's object through the
+Makefile's rule and compares its text and rodata with the ROM; it is the
+quickest whole-object check and it does see pool constants and jump tables.
+For one function at a time, `notes/code_8010E0D0/cc.sh` on the source with
+its pragma lines removed and `rcmp.py` on the result.
+
+## What is `__inline` here
+
+* `func_80173CE8`, non-static: at its own address and open-coded in
+  `func_80173F6C` with 0x14 substituted. Out of line the member is `la` +
+  `0($a1)` twice; in the copy both references are absolute, which is what an
+  inlined member reference looks like (the same thing `code_801779C0`'s notes
+  record for `func_801779C0`).
+
+## What the functions decided
+
+* `func_80175388`: a constant the ROM keeps in one register across a join is
+  an `if` with no else (cse skips the block), not a conditional expression.
+* `func_8017541C`: `f32 f = 5.25f; f *= ratio;` and `f = ratio * 5.25f` are
+  the same instructions with the two FP registers exchanged; local-alloc ties
+  the variable to whichever operand is the variable itself.
+* `func_80177888`: an address used at two calls needs no local; cse shares
+  it. A local assigned ahead of the block's stores changes which scratch
+  register the block's constants get.
