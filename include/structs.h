@@ -294,7 +294,15 @@ typedef struct ActAnim {
 /* +0xE0: the actor's collision planes, an array. The ROM names it too:
  * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it
  * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
- * like the six above, and for the same reason. */
+ * like the six above, and for the same reason.
+ *
+ * ONE RECORD, ONE TAG: it is also what ActShad.unk04 and Unk5AC.unk4E4 point
+ * at and what ActCol names in its first four words (the planes an actor
+ * touches). Until notes/reconcile/RENAMES.md four files completed a second
+ * tag, `struct Plane`, for those uses; func_80171924 (code_80165340.c)
+ * assigns ActShad.unk04 to one, compares it with the ActCol pointers
+ * (0x80172EB0) and passes it to func_8017574C, and code_8019A990.c and
+ * code_80191120.c had the same ActCol member under the two tags. */
 struct ObjPlane;
 
 /* One actor: the player, the ball, the camera's and the scene's own records,
@@ -864,7 +872,6 @@ typedef struct PtclList {
 struct Pcl;             /* Unk5AC.unk518: what func_801B66D4 returns; opens with an Actor
                          * (code_80165340.c: { Actor; u8[4]; sprite }, 0x120 bytes) */
 struct Prop;            /* Unk5AC.unk568[], code_80165340.c */
-struct Plane;            /* Unk5AC.unk4E4: a surface an actor touches; several files */
 struct Unk300;          /* Unk164.unk04: the 0x300-byte record that opens with an Actor; six files */
 
 /* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
@@ -965,7 +972,7 @@ typedef struct Unk5AC {
                                     * definition) */
     /* 0x4D4 */ f32   *unk4D4;
     /* 0x4D8 */ u8     unk4D8[0xC];
-    /* 0x4E4 */ struct Plane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
+    /* 0x4E4 */ struct ObjPlane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
                                     * passed on as a plane at 0x80138698 */
     /* 0x4E8 */ s32    unk4E8;     /* 80165340 (func_80171924): lw / addiu 1 / sw at 0x80172C60,
                                     * `sw $zero` at 0x80172C7C; frames the plane in unk4E4 has

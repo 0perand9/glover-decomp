@@ -235,3 +235,15 @@ a 0x120-byte type of its own.
 |---|---|
 | `Actor.unk64`, `.unk68`, `.unk6C` as three `f32` (code_80165340.c, code_8019A990.c, code_80197360.c, code_801B4010.c) | `.unk64.x`, `.unk64.y`, `.unk64.z`; a whole copy is `a.unk58 = a.unk64;` with no cast |
 | `extern Vec3f D_8029F9DC;` (code_80139D70.c) | `D_8029F978.unk64` |
+
+## One tag for the collision plane: struct ObjPlane
+
+`struct Plane` (a tag in `structs.h` since 81f8e78, for `Unk5AC.unk4E4`) is
+gone: the record is the 0x78-byte triangle `struct ObjPlane` already named
+(`Actor.unkE0`, `ActShad.unk04`).
+
+| private spelling | shared spelling |
+|---|---|
+| `typedef struct Plane { ... } Plane;` (code_80133E60.c, code_80162BE0.c, code_80165340.c, code_80191120.c) | `typedef struct ObjPlane { ... } Plane;` (the typedef name is the file's) |
+| `Unk5AC.unk4E4` as `struct Plane *` | `struct ObjPlane *` |
+| `(Plane *)a.unkCC->unk04`, `((Poly *)a->unkE0)` | no cast: the file's type completes the tag (code_80179810.c and code_801B4010.c tagged their `Poly`) |

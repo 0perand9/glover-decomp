@@ -8,7 +8,7 @@
 
 /* A surface an actor touches; it opens with the plane's normal (src/
  * code_80165340.c has the rest of it). */
-typedef struct Plane {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 } Plane;
 

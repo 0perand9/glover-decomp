@@ -98,7 +98,7 @@
 /* A surface an actor touches: the plane's normal, then (as
  * src/code_80165340.c has it) its constant and a material byte that indexes
  * D_801ED74C. */
-typedef struct Plane {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;    /* lwc1 0x0 / 0x4 / 0x8 at 0x801373B8.. */
     /* 0x0C */ f32   unk0C;
     /* 0x10 */ u8    pad10[0x64];

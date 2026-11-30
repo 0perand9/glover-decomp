@@ -145,7 +145,7 @@ typedef struct NmeAi {
 
 /* A surface an actor is touching: its normal first (src/code_80165340.c
  * has more of it). */
-typedef struct Plane {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 } Plane;
 
@@ -175,7 +175,7 @@ typedef struct Hit {
 } Hit; /* 0x24 */
 
 typedef struct ActCol {
-    /* 0x000 */ struct Plane *unk000[4];   /* as in src/code_80165340.c's view */
+    /* 0x000 */ struct ObjPlane *unk000[4];   /* as in src/code_80165340.c's view */
     /* 0x010 */ u8  pad010[0x48];
     /* 0x058 */ Hit unk058[8];
     /* 0x178 */ u8  pad178[0x10];

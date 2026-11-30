@@ -139,7 +139,7 @@ typedef struct ActSkel {
 
 /* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
  * src/code_80182090.c's PolyInfo). */
-typedef struct Poly {
+typedef struct ObjPlane {
     /* 0x00 */ u8 unk00[0x10];
     /* 0x10 */ f32 unk10[21];   /* opens with its three corners, x y z each */
     /* 0x64 */ u8 unk64[0x10];
@@ -385,7 +385,7 @@ void func_801B4BBC(void) {
     s32 i;
 
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        if (a->unkE0 != NULL && ((Poly *)a->unkE0)->unk74 == 12) {
+        if (a->unkE0 != NULL && a->unkE0->unk74 == 12) {
             a->unk26 = a->unk26 - (a->unk26 - 0x50) / 2.5;
         }
         if (a->unkC8->unk0C->unk32 & 0x20) {
@@ -468,7 +468,7 @@ void func_801B4D90(void) {
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register
              * hoisted out of the loop (330 words). */
-            pos = *(Vec3f *)&((Poly *)a->unkE0)[func_80147000(a->unkC8->unk0C->unk14->count)].unk10[func_80147000(3) * 3];
+            pos = *(Vec3f *)&a->unkE0[func_80147000(a->unkC8->unk0C->unk14->count)].unk10[func_80147000(3) * 3];
             VSUB(&dir, &pos, &D_8028F8E0.unk34);
             func_80149568(&dir);
             func_80148D0C(&pos, &dir, D_801F1B08);

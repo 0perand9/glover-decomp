@@ -145,7 +145,7 @@ typedef struct Prop {                      /* the two D_80290140 entries */
 /* A surface the object is in contact with: a plane (normal, then the
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
  * func_80149318 copies its first three floats as a Vec3f. */
-typedef struct Plane {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
     /* 0x0C */ f32  unk0C;
     /* 0x10 */ Vec3f unk10[3];  /* its corners: func_80173D28 walks them with a
@@ -1029,9 +1029,9 @@ s32 func_8016536C(s32 state) {
                 if (D_802902D8.unkCC->unk04 == NULL) {
                     break;
                 }
-                if (((Plane *)D_802902D8.unkCC->unk04)->unk00.y > 0.92) {
+                if (D_802902D8.unkCC->unk04->unk00.y > 0.92) {
                     if (d - D_802902D8.unkCC->unk00 > 30.0f || d < 0.0f) {
-                        if (func_80173D28(&D_8028FBD8.unk030, (Plane *)D_802902D8.unkCC->unk04) != 0) {
+                        if (func_80173D28(&D_8028FBD8.unk030, D_802902D8.unkCC->unk04) != 0) {
                             D_802902D8.unk84.y = D_802902D8.unk78.y = func_801496C8(D_802902D8.unk78.y + 3.141592654);
                             D_8028FBD8.unk4BC = D_802902D8.unkD8->unk178[0];
                             D_8028FBD8.unk4D4 = (f32 *)D_802902D8.unkCC->unk04;
@@ -4340,9 +4340,9 @@ void func_8016A058(void) {
  *    which is jump threading through the second.
  *  - D_801EEC14 is an array (indexed by unk510 at 0x8017204C); func_8016A058
  *    reads its [0].
- *  - ActShad.unk04 (`struct ObjPlane *` in structs.h) is assigned to sp48,
- *    compared with the ActCol plane pointers and passed to func_8017574C:
- *    the same record as this file's `Plane`, hence the casts.
+ *  - ActShad.unk04 is assigned to sp48, compared with the ActCol plane
+ *    pointers and passed to func_8017574C: the same record as this file's
+ *    `Plane`, which completes `struct ObjPlane` since that was seen.
  *  - func_801A9054 returns what it makes (0x80171E8C), the 8-byte-header
  *    record of D_8029020C.
  *  - func_80147000 is called once, with an integer (0x23).
@@ -4702,13 +4702,13 @@ void func_80171924(void) {
     } else if (D_802902D8.unkD4->unk04 != 0x21 && D_8028FBD8.unk546 == 0 && D_802902D8.unkD4->unk09 == 0 &&
                func_8015C4C8() == 0 && func_8016536C(3) == 0 &&
                (D_8029F978.unk2C != &D_802902D8 || D_8028FBD8.unk23 != 0) && D_802902D8.unkD8->unk000[0] != NULL) {
-        if (D_802902D8.unkCC->unk04 != NULL && ((Plane *)D_802902D8.unkCC->unk04)->unk00.y > 0.0f) {
+        if (D_802902D8.unkCC->unk04 != NULL && D_802902D8.unkCC->unk04->unk00.y > 0.0f) {
             found = 0;
-            sp48 = (Plane *)D_802902D8.unkCC->unk04;
+            sp48 = D_802902D8.unkCC->unk04;
             for (i = 0; i < 4; i++) {
                 if (D_802902D8.unkD8->unk000[i] == sp48 ||
                     (D_802902D8.unkD8->unk000[i] != NULL &&
-                     VDOT(&((Plane *)D_802902D8.unkCC->unk04)->unk00, &D_802902D8.unkD8->unk000[i]->unk00) > 0.95)) {
+                     VDOT(&D_802902D8.unkCC->unk04->unk00, &D_802902D8.unkD8->unk000[i]->unk00) > 0.95)) {
                     found = 1;
                     break;
                 }
