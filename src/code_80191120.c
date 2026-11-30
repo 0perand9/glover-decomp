@@ -82,8 +82,16 @@ typedef struct Instr {
     /* 0x2C */ u8  pad2C[0x1C];
 } Instr; /* 0x48 */
 
-/* An enemy's own state: the 0x21C bytes behind the actor record in each
- * 0x300-byte element of D_802996E8.  That it is an object of its own, and
+/* A positional sound's slot, src/code_801779C0.c's (func_80178760 there
+ * updates one).  Only the handle is read here. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32 handle;
+    /* 0x04 */ u8  pad04[0x18];
+} SfxSlot; /* 0x1C */
+
+/* An enemy's own state: the 0x1E4 bytes behind the actor record in each
+ * 0x300-byte element of D_802996E8 (two sound slots follow it and close the
+ * record; see Unk300).  That it is an object of its own, and
  * where it starts, is the ROM's: func_80194548 holds o+0xE4 in $s3 and
  * reads +0x178, +0x17C and +0x188 off it, beside a second register with the
  * same address for the instruction at its head.  src/code_80197360.c reaches
@@ -122,8 +130,8 @@ typedef struct NmeAi {
     /* 0x1AC [0x290] */ Spread unk1AC;
     /* 0x1C4 [0x2A8] */ u8    pad1C4[0xC];
     /* 0x1D0 [0x2B4] */ s16   unk1D0;
-    /* 0x1D2 [0x2B6] */ u8    pad1D2[0x4A];
-} NmeAi; /* 0x21C */
+    /* 0x1D2 [0x2B6] */ u8    pad1D2[0x12];
+} NmeAi; /* 0x1E4 */
 
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
  * src/code_8019A990.c's.  They are the actor record's (include/structs.h
@@ -132,7 +140,8 @@ typedef struct NmeAi {
  * UnkD0 is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
 typedef struct ActBeh {
-    /* 0x00 */ u8  pad00[0x48];
+    /* 0x00 */ u8  pad00[0x44];
+    /* 0x44 */ s32 unk44;
     /* 0x48 */ f32 unk48;
     /* 0x4C */ u8  pad4C[0x4];
 } UnkD0;
@@ -189,9 +198,14 @@ typedef struct ActAnim {
  * The 4-byte padding member is what keeps Prim word-ALIGNED -- declared as a
  * bare u8[0x18] the struct's alignment is 1 and cc1 copies it with
  * lwl/lwr/swl/swr pairs, twelve instructions too many. */
+typedef struct PrimObj {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ Vec3f unk0C;
+} PrimObj;
+
 typedef struct Prim {
     /* 0x00 */ u8   pad00[0x4];
-    /* 0x04 */ void *unk04;
+    /* 0x04 */ PrimObj *unk04;
     /* 0x08 */ u8   pad08[0x10];
 } Prim;
 
@@ -220,7 +234,9 @@ typedef struct Unk300 {
     /* 0x000 */ u8   pad000[0x20];
     /* 0x020 */ s16  unk020;
     /* 0x022 */ u8   unk022;
-    /* 0x023 */ u8   pad023[0x11];
+    /* 0x023 */ u8   pad023[0x5];
+    /* 0x028 */ u32  unk028;
+    /* 0x02C */ u8   pad02C[0x8];
     /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8   pad040[0x18];
     /* 0x058 */ f32  unk058;
@@ -243,6 +259,12 @@ typedef struct Unk300 {
                                    sw $v1,0xE0 pair form) */
     /* 0x0E0 */ u8   pad0E0[4];
     /* 0x0E4 */ NmeAi unkE4;
+    /* 0x2C8 */ SfxSlot unk2C8[2];  /* NOT inside unkE4: func_80194FE8
+                                       anchors its addresses on
+                                       &D_802996E8[0].unk2C8 itself (lui/addiu
+                                       0x802999B0); as a member of the struct
+                                       at +0xE4 the anchor is +0xE4 and seven
+                                       words differ */
 } Unk300;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
@@ -307,6 +329,8 @@ extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_80178760(SfxSlot *s);
+extern void func_80195224(s32 idx);
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80195D50(Unk300 *o);
 
@@ -937,7 +961,48 @@ void func_80194CC8(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194D30.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194FE8.s")
+/* Once a frame, over every enemy: keeps its two sounds going, then either
+ * runs it (func_80195224) or, when it is asleep, only carries its position
+ * to the sprites of its model's root node.  An enemy runs when its type has
+ * flag 0x200000, when the frame counter is at zero, when it is the one the
+ * player is holding, when it is within sqrt(D_801EC7DA^2 + 40000) of the
+ * camera's actor D_8028F8E0, or when it is a type 9 with its first sound
+ * playing.  Two flags are cleared for the next frame either way.
+ *
+ * Everything is written off D_802996E8[i]; there is no pointer to the
+ * record.  The ROM keeps i*0x300 in $s0 and adds it to the symbol at each
+ * read (`lui $at / addu $at,$at,$s0 / lh %lo(D_80299708)($at)`), which is
+ * the array reference; the four walking pointers are loop.c's.  The
+ * `count > 0` ahead of the inner loop is the ROM's second `blez`.
+ *
+ * The inner loop reads the node's first sprite pointer as an ARRAY of
+ * 0x18-byte sprites (`unk2C[0][j]`, the giv steps 0x18), where
+ * func_80191120 and func_8019149C treat unk2C[i] as `count` separate
+ * pointers.  The two agree only for a count of 1; that is the ROM's, at
+ * 0x80195148..0x801951A4. */
+void func_80194FE8(void) {
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < D_801F0198; i++) {
+        func_80178760(&D_802996E8[i].unk2C8[0]);
+        func_80178760(&D_802996E8[i].unk2C8[1]);
+        if ((D_801ED8F0[D_802996E8[i].unk020].unk44 & 0x200000) || D_802004E0 == 0 ||
+            D_8029F468.unk04 == &D_802996E8[i] ||
+            func_80148EBC(&D_802996E8[i].unk034, &D_8028F8E0.unk34) <= D_801EC7DA * D_801EC7DA + 40000 ||
+            (D_802996E8[i].unk020 == 9 && D_802996E8[i].unk2C8[0].handle != 0)) {
+            func_80195224(i);
+        } else if (D_802996E8[i].unkC8->unk0C->count > 0) {
+            for (j = 0; j < D_802996E8[i].unkC8->unk0C->count; j++) {
+                if (D_802996E8[i].unkC8->unk0C->unk2C[0][j].unk04 != NULL) {
+                    D_802996E8[i].unkC8->unk0C->unk2C[0][j].unk04->unk0C = D_802996E8[i].unk034;
+                }
+            }
+        }
+        D_802996E8[i].unkE4.unk198 &= ~8;
+        D_802996E8[i].unk028 &= ~0x04000000;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195224.s")
 
