@@ -193,7 +193,9 @@ typedef struct Rec {
     /* 0x280 */ u8    unk280[0x80];
 } Rec;                                     /* 0x300 */
 
-typedef struct Pad190 {
+/* This file's private view of Pad190 (include/structs.h), kept under another
+ * name until the file is free to be moved onto the shared one. */
+typedef struct Pad190Priv {
     /* 0x000 */ u8  pad000[4];
     /* 0x004 */ f32 unk004;
     /* 0x008 */ u8  pad008[0x12];
@@ -222,10 +224,10 @@ typedef struct Pad190 {
     /* 0x069 */ u8  unk069;
     /* 0x06A */ u8  pad06A[0x7E];
     /* 0x0E8 */ s32 unk0E8;    /* sw D_801FAB78 at 0x8016D874 -- a word store,
-                                * so Pad190's alignment becomes 4; sizeof is
+                                * so Pad190Priv's alignment becomes 4; sizeof is
                                 * still 0x190 and the guard below checks it. */
     /* 0x0EC */ u8  pad0EC[0xA4];
-} Pad190;                                  /* 0x190 */
+} Pad190Priv;                                  /* 0x190 */
 
 typedef struct Pcl {
     /* 0x00 */ u8   unk00[0x28];
@@ -506,7 +508,7 @@ extern f32      D_801EF454;
 extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
-extern Pad190   D_801FAA90[];
+extern Pad190Priv   D_801FAA90[];
 extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
@@ -982,7 +984,7 @@ void func_8016A058(void) {
                 func_80133998(&D_802902D8, 0x46, 0, 1, 0.0f);
                 func_80133998(&D_802902D8, 0xB, 0, 1, (-0.66f));
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
-                D_802902D8.unk84.y = func_801496C8((f32)(D_8028F8E0.unk78[1] + 3.141592654));
+                D_802902D8.unk84.y = func_801496C8((f32)(D_8028F8E0.unk78.y + 3.141592654));
                 D_8028FBD8.unk20 = 0;
             }
         } else {
@@ -1012,7 +1014,7 @@ void func_8016A058(void) {
     case 1:
     case 29:    /* 0x8016AFB8 */
         if (D_802902D8.unkD4->unk06 == 7 && D_8028FBD8.unk12 < 3) {
-            D_802902D8.unk78[1] = D_802902D8.unk84.y;
+            D_802902D8.unk78.y = D_802902D8.unk84.y;
         }
         /* Two separate tests, not one || chain: 0x8016B008 branches to .L8016B024
          * (skipping the unk04 check) while 0x8016B01C returns, and the
@@ -1562,12 +1564,12 @@ void func_8016A058(void) {
                           100, 0x8A);
         }
         if (D_802902D8.unkDC->unk04 != 0 && D_802902D8.unkD8->unk188 != 0) {
-            D_802902D8.unk78[1] = D_802902D8.unk84.y = D_802902D8.unk78[1];
+            D_802902D8.unk78.y = D_802902D8.unk84.y = D_802902D8.unk78.y;
         }
         break;
     case 23:    /* 0x8016D054 */
         if (D_8028FBD8.unk12 == 0xA) {
-            D_802902D8.unk84.y = func_801496C8(D_802902D8.unk78[1] + 3.141592654);
+            D_802902D8.unk84.y = func_801496C8(D_802902D8.unk78.y + 3.141592654);
         }
         /* -0.2f on the fall-through arm (0x8016D0B0 `lui $a1,0xBE4C`), +0.2f on
          * the else (0x8016D0C8, 0x3E4C) */
@@ -1666,8 +1668,8 @@ void func_8016A058(void) {
         if (D_8028FBD8.unk12 == 5) {
             D_8029F978.unk28 = D_8029F978.unk28 | 1;
             func_80178134(0xA8, &D_802902D8.unk34, 100, 0x80);
-            D_8029F978.unk84.y = D_802902D8.unk78[1];
-            D_8029F978.unk78[1] = D_802902D8.unk78[1];
+            D_8029F978.unk84.y = D_802902D8.unk78.y;
+            D_8029F978.unk78.y = D_802902D8.unk78.y;
             func_801B13CC();
             D_8029F978.unk58.y = (f32)(D_802902D8.unkD0->unk00 * 13.5 /
                 (5.0f < D_8029F978.unkD0->unk00
@@ -1697,11 +1699,11 @@ void func_8016A058(void) {
                 D_802902D8.unk84.y = func_801496C8(func_80147460(sp28.x, sp28.z));
             }
         }
-        if (5.9 < D_802902D8.unk78[0] || D_802902D8.unk78[0] < 4.0f) {
+        if (5.9 < D_802902D8.unk78.x || D_802902D8.unk78.x < 4.0f) {
             /* unk084.x is stored first (0x8016D9DC, absolute), unk078 second
              * (0x8016D9E0, through the $s0 the test loaded it with). */
-            D_802902D8.unk78[0] = D_802902D8.unk84.x =
-                func_801496C8((f32)(D_802902D8.unk78[0] - 0.24));
+            D_802902D8.unk78.x = D_802902D8.unk84.x =
+                func_801496C8((f32)(D_802902D8.unk78.x - 0.24));
         }
         dy = D_8029F978.unk34.y - D_802902D8.unk34.y;
         if (dy > 0.0f ? dy < 15.0f : -dy < 15.0f) {
@@ -1807,19 +1809,19 @@ void func_8016A058(void) {
             if (D_8028FBD8.unk12 != 8) { break; }
             func_80178134(0xB0, &D_802902D8.unk34, 0x64, 0x80);
             func_801A9054(&D_802902D8, 0, 1);
-            D_802902D8.unk84.y = D_802902D8.unk78[1];
+            D_802902D8.unk84.y = D_802902D8.unk78.y;
             break;
         case 0: case 1: case 2:
             if (D_8028FBD8.unk12 != 0xA) { break; }
             func_80178134(0xB0, &D_802902D8.unk34, 0x64, 0x80);
             func_801A9054(&D_802902D8, 2, 1);
-            D_802902D8.unk84.y = D_802902D8.unk78[1];
+            D_802902D8.unk84.y = D_802902D8.unk78.y;
             break;
         case 3: case 4: case 5: case 6:
             if (func_801A2944(561.0f, &D_802902D8) == 0) { break; }
             func_80178134(0xB0, &D_802902D8.unk34, 0x64, 0x80);
             func_801A9054(&D_802902D8, 1, 1);
-            D_802902D8.unk84.y = D_802902D8.unk78[1];
+            D_802902D8.unk84.y = D_802902D8.unk78.y;
             break;
         default:
             break;
@@ -1863,7 +1865,7 @@ void func_8016A058(void) {
                     func_801496C8(gc < 0.7 ? gc + 3.141592654 : 3.84159255f);
                 D_802902D8.unk28 = D_802902D8.unk28 | 1;
                 if (D_801FAA90[D_80202218].unk029 == 0) {
-                    g = func_801496C8(D_802902D8.unk78[0] - 3.141592654);
+                    g = func_801496C8(D_802902D8.unk78.x - 3.141592654);
                     D_802902D8.unk58.y = D_802902D8.unk58.y +
                         D_8028FBD8.unk50C * (1.0 - g / 1.8);
                 }
@@ -1894,8 +1896,8 @@ void func_8016A058(void) {
                 sp28.y = D_8029F978.unkD8->unk058[0].unk18 + -9.0f;
                 lo = -D_801ED680;
                 func_8014915C(&sp28, &sp28,
-                              func_801496C8(D_802902D8.unk78[0] - 3.141592654), 0);
-                func_801490AC(&sp28, &sp28, D_802902D8.unk78[1]);
+                              func_801496C8(D_802902D8.unk78.x - 3.141592654), 0);
+                func_801490AC(&sp28, &sp28, D_802902D8.unk78.y);
                 /* The two arms are separate copies down to the call; jump2 merges
                  * only the tail from `addu $a1,$a0` (0x8016E680), which is where
                  * arm 1's `j` lands.  One assignment per member, in x, y, z order:
@@ -1920,8 +1922,8 @@ void func_8016A058(void) {
                 D_8029F978.unk58 = D_802902D8.unk58;
                 sp28.y = -(D_8029F978.unkD8->unk058[0].unk18 + -9.0f);
                 func_8014915C(&sp28, &sp28,
-                              func_801496C8(D_802902D8.unk78[0] - 3.141592654), 0);
-                func_801490AC(&sp28, &sp28, D_802902D8.unk78[1]);
+                              func_801496C8(D_802902D8.unk78.x - 3.141592654), 0);
+                func_801490AC(&sp28, &sp28, D_802902D8.unk78.y);
                 blendb = (f32)D_8028FBD8.unk504 / (f32)D_801EF45C;
                 sp38.x = D_802902D8.unk34.x + sp28.x;
                 sp38.y = D_802902D8.unk34.y + sp28.y;
@@ -2025,7 +2027,7 @@ void func_8016A058(void) {
                      * 0x8016EBF0 `mov.s $f14,$f0` keeps that value in the arg register and
                      * stores it from $f14; the old `0.1` 2nd arg emitted a spurious extra pool
                      * literal (0.1f) and broke the pool order from 0x801080A0 on. */
-                    if (func_8014944C(D_802902D8.unk78[1], D_802902D8.unk84.y) < 0.1) {
+                    if (func_8014944C(D_802902D8.unk78.y, D_802902D8.unk84.y) < 0.1) {
                         dk = (D_802902D8.unk74 + 1.5) / D_802902D8.unk74;
                         /* ODDITY: pointer temporary.  The scale goes through a
                          * pointer; plain members cannot give the ROM's 0($s0) /
@@ -2346,7 +2348,7 @@ void func_8016A058(void) {
         D_802902D8.unk34.y = D_802902D8.unk34.y + sp28.y;
         D_802902D8.unk34.z = D_802902D8.unk34.z + sp28.z;
         D_8028FBD8.unk4F0->unk84.y = D_802902D8.unk84.y;
-        D_802902D8.unk84.y = D_802902D8.unk78[1] = D_8028FBD8.unk4F0->unk78[1];
+        D_802902D8.unk84.y = D_802902D8.unk78.y = D_8028FBD8.unk4F0->unk78.y;
         /* The macro clamp, with the lower bound added on the right: written
          * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
@@ -2398,7 +2400,7 @@ void func_8016A058(void) {
                 }
             }
         }
-        D_801ED3E0.w = D_802902D8.unk78[1];
+        D_801ED3E0.w = D_802902D8.unk78.y;
         func_80148C3C(&q48, &D_801ED3E0);
         func_801488C0(&D_802902D8.unk9C, &q48, &D_802902D8.unk9C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
@@ -2444,7 +2446,7 @@ void func_8016A058(void) {
           sp28.z = (o)->unk0B4.z - vp->z; }
         sp28.x = (-12.0f);
         sp28.z = 0.0f;
-        func_801490AC(&sp28, &sp28, D_8028F8E0.unk78[1]);
+        func_801490AC(&sp28, &sp28, D_8028F8E0.unk78.y);
         for (i = 0; i < 2; i++) {
             if (D_8028FBD8.unk568[i] != NULL) {
                 func_80149374(&D_8028FBD8.unk568[i]->unk0C, &D_802902D8.unk34, &sp28);
@@ -2497,7 +2499,7 @@ void func_8016A058(void) {
             }
             /* 0x801705BC..0x8017064C: .L80170650 is reached two ways -- either the
              * first conjunction holds, or (at .L8017060C) D_8028FBD8.unk564 == 1 with
-             * Pad190.unk01F == 0. The second arm was missing entirely. */
+             * Pad190Priv.unk01F == 0. The second arm was missing entirely. */
             if ((D_8028FBD8.unk564 == 0 && D_801FAA90[D_80202218].unk01B == 0 &&
                  D_8029F468.unk1E != 2) ||
                 (D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01F == 0)) {
@@ -2672,7 +2674,7 @@ void func_8016A058(void) {
                 /* chained assignment: ROM stores unk084.y (0x80170FC0) BEFORE unk07C
                  * (0x80170FC8) and then sp38.y -- right-to-left evaluation of one chain,
                  * not `unk07C = f(); unk084.y = unk07C; sp38.y = unk07C;`. */
-                sp38.y = D_802902D8.unk78[1] = D_802902D8.unk84.y =
+                sp38.y = D_802902D8.unk78.y = D_802902D8.unk84.y =
                     func_80147460(sp28.x / w, sp28.z / w);
                 sp38.x = -func_80147460(sp28.y, w);
                 sp38.z = 0.0f;
@@ -2701,7 +2703,7 @@ void func_8016A058(void) {
                     pq->unk18 = svb;
                 }
             }
-            D_801ED3E0.w = D_802902D8.unk78[1];
+            D_801ED3E0.w = D_802902D8.unk78.y;
             func_80148C3C(&spD8, &D_801ED3E0);
         }
         func_80147B10(&D_802902D8.unk9C, &spD8, 0.15f, &D_802902D8.unk9C);

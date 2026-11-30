@@ -31,6 +31,7 @@ void func_8010FC84(void);
 
 /* src/code_8011AB30.c */
 void func_8011BCB8(void);
+void func_8011BD60(void);
 
 /* src/code_8011C7F0.c */
 void func_8011C810(void);
@@ -67,6 +68,7 @@ void func_80132CAC(void);
 void func_80132D00(void);
 void func_80132D54(void);
 void func_80132DA8(void);
+void func_80132DFC(s16 arg0);
 void func_80132FF4(void);
 void func_8013305C(void);
 void func_801330C4(void);
@@ -79,6 +81,14 @@ void func_801333D0(void);
 void func_801334F0(void);
 void func_801335A8(u8 arg0);
 void func_801336E8(void);
+
+/* src/code_80133E60.c */
+s32 func_80133E60(void);
+void func_8013407C(s32 pad);
+void func_80135568(s32 pad);
+void func_801364D0(void);
+void func_801366E8(void);
+s32 func_8013990C(u8 pad);
 
 /* src/code_80139D70.c */
 void func_80139D70(s32 arg0);
@@ -101,8 +111,10 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 
 /* src/code_801425D0.c */
 void func_80142700(Actor *actor, s32 flags);
+void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_801431AC(void);
 void func_801437E4(Actor *a);
+void func_80144AF8(Actor *a, f32 sx, f32 sz);
 
 /* src/code_80145680.c */
 void func_80145680(u8 arg0);
@@ -114,6 +126,7 @@ void func_80145EAC(void);
 
 /* src/code_80147000.c */
 s32 func_80147000(s32 n);
+void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_801470F8(Vec3f *dst, Vec3f *src);
 f32 func_80147114(f32 x);
 void func_801473BC(void);
@@ -127,7 +140,10 @@ f32 func_80148E48(Vec3f *a, Vec3f *b);
 f32 func_80148EBC(Vec3f *a, Vec3f *b);
 void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
 void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
+void func_801492D4(Vec3f *v);
 void func_80149318(Vec3f *dst, Vec3f *src);
+void func_8014932C(Vec3f *a, Vec3f *b);
+void func_80149350(Vec3f *a, Vec3f *b);
 void func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_80149398(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
 void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
@@ -139,6 +155,7 @@ void func_80149604(Vec3f *v);
 f32 func_801496C8(f32 a);
 f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_80149750(void);
+void func_80149834(MtxF *m);
 void func_801498CC(void);
 void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 
@@ -179,24 +196,38 @@ void func_8015C350(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);
 void func_8015C758(void);
 void func_8015C7C4(Actor *arg0);
+void func_8015C840(Actor *arg0);
 void func_8015C924(Actor *arg0);
 void func_8015CB44(Actor *arg0);
 void func_80160228(Actor *arg0, s32 arg1);
+void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 void func_80160610(Actor *arg0, f32 arg1, f32 arg2);
 void func_80160728(Actor *arg0, f32 arg1);
 s32 func_80160E00(Actor *arg0, Actor *arg1, f32 arg2);
+s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2);
 void func_801625F0(Actor *arg0, s32 arg1);
 void func_801627AC(Actor *arg0);
+void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
+void func_80162B60(Actor *arg0);
+
+/* src/code_80162BE0.c */
+void func_80162BE0(void);
+void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
+void func_801648E0(void);
+void func_80165230(void);
 
 /* src/code_801779C0.c */
 void func_801779F0(void);
 void func_80177A14(u8 arg0);
 s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+void func_80178760(SfxSlot *s);
 void func_80178E98(void);
 s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 
 /* src/code_80179810.c */
+void func_80179810(void);
 void func_80179EAC(void);
+void func_8017E49C(void);
 
 /* src/code_8017F25C.c */
 void *func_8017F698(void *arg0);
@@ -210,6 +241,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
 void func_80182090(s32 arg0);
+void func_801831FC(void *dst, u8 **pp, s32 n);
 
 /* src/code_80188F90.c */
 void func_80188F90(void);
@@ -234,12 +266,14 @@ void func_8018E6F8(void);
 
 /* src/code_80191120.c */
 void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
+void func_80194FE8(void);
 void func_801963AC(void);
 void func_801964B0(void);
 
 /* src/code_80197360.c */
 void func_801975A8(void *stream);
 void func_8019764C(void *stream);
+void func_801976F0(void *stream);
 
 /* src/code_801A6820.c */
 void func_801A6820(void);
@@ -247,8 +281,11 @@ void func_801A8794(void);
 
 /* src/code_801A8E30.c */
 void func_801A8E30(void);
+void func_801AE204(s16 arg0);
+void func_801AE244(void);
 
 /* src/code_801AE510.c */
+void func_801B101C(s32 arg0);
 void func_801B1344(s16 arg0);
 void func_801B13CC(void);
 f32 func_801B150C(void);
@@ -258,6 +295,8 @@ void func_801B3CA8(void);
 
 /* src/code_801B4010.c */
 void func_801B4010(void);
+void func_801B4BBC(void);
+void func_801B4D90(void);
 
 /* src/code_801B7B40.c */
 void func_801B7B40(void);
@@ -271,5 +310,7 @@ void func_801B9C44(void);
 void func_801BAF6C(void);
 void func_801BB0A4(void);
 void func_801BB128(void);
+void func_801BB1DC(void);
+void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 
 #endif /* FUNCTIONS_H */

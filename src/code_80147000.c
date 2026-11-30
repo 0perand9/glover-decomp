@@ -239,20 +239,15 @@ extern char D_8010618C[];
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_8014707C(void);
-void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 f32  func_801473F8(f32 x);
 void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 f32  func_80148E0C(Vec3f *a, Vec3f *b);
 s32  func_80148F10(Box *b, Vec3f *p);
 s32  func_80148FA8(Box *b, Vec3f *p, f32 extra);
 s32  func_80149044(Box *b, Vec3f *p);
-void func_801492D4(Vec3f *v);
 void func_801492FC(Vec3f *v);
-void func_8014932C(Vec3f *a, Vec3f *b);
-void func_80149350(Vec3f *a, Vec3f *b);
 void func_80149688(f32 *p);
 void func_801497D4(MtxF *m);
-void func_80149834(MtxF *m);
 void func_80149940(void);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -307,22 +302,25 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *   `u32 state % s32 n` are both 31/31 (the mask test and the `== 0x80000000`
  *   compare are against an unsigned constant either way, and func_8014707C
  *   stores the state with sw).
- *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either,
- *   but only this pairing fits all of them AS THEY ARE WRITTEN:
- *     - func_801B9C44 (code_801B7B40.c) passes an f32, and the ROM converts
- *       it with a bare `trunc.w.s`, the signed conversion. With `u32 n` in
- *       scope cc1 emits the unsigned one there (a compare against
- *       2147483648.0 and a second trunc), five of that object's functions
- *       move and its .text is 0x30 bytes longer; the call would have to
- *       read `func_80147000((s32)amp)`.
- *     - func_8018A050 (code_80188F90.c) passes an f32 nine times and the ROM
- *       has the UNSIGNED conversion at each; its source writes
- *       `func_80147000((u32)step)`, which gives that under either prototype.
- *   So one of the two files carries an explicit cast whichever is right,
- *   and the ROM cannot tell `u32 n` + `(s32)amp` from `s32 n` + `(u32)step`.
- *   The second is what the matched sources already say. Every other caller
- *   is byte-identical under both; the three files that used to declare the
- *   parameter s16 only pass it values that are 16 bits wide already.
+ *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either.
+ *   Four files pass it a float, and the ROM converts that float two ways:
+ *     unsigned (compare against 2147483648.0 and a second trunc):
+ *       code_80188F90.c  func_8018A050, nine calls
+ *       code_80179810.c  three calls
+ *     signed (a bare `trunc.w.s`):
+ *       code_801B7B40.c  func_801B9C44, one call
+ *       code_80191120.c  three calls and their inlined copies
+ *   Two files each way. Whichever type the parameter has, the files on the
+ *   other side carry an explicit cast: with `s32 n` the first two write
+ *   `func_80147000((u32)x)`, with `u32 n` the last two would write
+ *   `func_80147000((s32)x)` (code_80191120.c already does). The ROM cannot tell
+ *   those apart, and by count
+ *   of sites (twelve unsigned, four signed plus copies) it does not lean
+ *   toward this choice. `s32` was taken when only one file was known on
+ *   each side, because it was what the sources then matched fitted as
+ *   written; it is kept because changing it moves a cast from two files to
+ *   two others and proves nothing. Every caller that passes an integer is
+ *   byte-identical under both.
  * - The state is read through the global after the if/else (the reload at
  *   80147054) because each arm stored to it; no local is involved.
  * Scored 31/31 FULL MATCH. */

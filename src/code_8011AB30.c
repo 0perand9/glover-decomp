@@ -45,25 +45,24 @@
  * TWO AGGREGATES ARE RECOVERED HERE, and both are codegen results rather
  * than inferences from adjacency:
  *
- *   - `Aud` at 0x8028FA00. func_8011BB3C forms &D_8028FA00 as
- *     "addiu $a3,$s0,-0x17C" off a register holding &D_8028FB7C, and
+ *   - The camera object, `Camera D_8028F9C8` (include/structs.h, where
+ *     src/code_80162BE0.c's evidence for its base is). What THIS object
+ *     contributes: func_8011BB3C forms 0x8028FA00 as
+ *     "addiu $a3,$s0,-0x17C" off a register holding 0x8028FB7C, and
  *     func_8011BBD0 forms the same address as "addiu $a3,$a3,-0xF8" off a
- *     register holding &D_8028FAF8. cse's use_related_value can only relate
+ *     register holding 0x8028FAF8. cse's use_related_value can only relate
  *     two values that share a symbol base -- it has no way to subtract one
  *     global's address from another's -- so 0x8028FA00, 0x8028FAF4,
- *     0x8028FAF8 and 0x8028FB7C are one object. CONSEQUENCE, and it is a
- *     divergence worth flagging: 0x8028FAC8 and 0x8028FAD0 fall INSIDE that
- *     span, so the `Hud` that src/code_801AE510.c declares as its own object
- *     at 0x8028FAC8 has to be this object's members at +0xC8 and +0xD0.
- *     They are named unk0C8/unk0D0 below. The two spellings assemble
- *     identically wherever a member is referenced once per block, which is
- *     why code_801AE510.c still matches -- but they cannot both be what the
- *     original source said, and the next function to reach 0x8028FAC8 twice
- *     in one block will decide it. func_8011C36C forces the same merge from
- *     the other side: with the pair declared separately, sched1 pulls both
- *     Hud stores past the 12-byte copy into D_8028FA00.unk0FC, and the
- *     0x46 block comes out in the wrong order (206/237). As members of one
- *     object they stay put and it is 237/237.
+ *     0x8028FAF8 and 0x8028FB7C are one object. This file took 0x8028FA00
+ *     for that object's start and called it `Aud`; it is +0x38 of the
+ *     camera object, the position of the actor record at its +4.
+ *     0x8028FAC8 and 0x8028FAD0 fall inside the span, so the `Hud` that two
+ *     files declared as an object of its own at 0x8028FAC8 is this object's
+ *     members unk100 and unk108. func_8011C36C forces that from this side:
+ *     with the pair declared separately, sched1 pulls both stores past the
+ *     12-byte copy into unk134, and the 0x46 block comes out in the wrong
+ *     order (206/237). As members of one object they stay put and it is
+ *     237/237.
  *
  *   - `Actor` at 0x802902D8. func_8011C36C forms 0x8029030C as
  *     "addiu $a0,$a2,-0x54" off &D_80290360 and 0x802902D8 as
@@ -218,32 +217,7 @@ typedef struct Cut {
     /* 0x08 */ s32 unk08;
 } Cut;
 
-typedef struct Aud {
-    /* 0x000 */ Vec3f  pos;
-    /* 0x00C */ u8    pad00C[0xBC];
-    /* 0x0C8 */ u8   *unk0C8;
-    /* 0x0CC */ u8    pad0CC[4];
-    /* 0x0D0 */ u8   *unk0D0;
-    /* 0x0D4 */ u8    pad0D4[0x20];
-    /* 0x0F4 */ s32   unk0F4;
-    /* 0x0F8 */ s32   unk0F8;
-    /* 0x0FC */ Vec3f  unk0FC;
-    /* 0x108 */ u8    pad108[0x34];
-    /* 0x13C */ f32   unk13C;       /* f32: func_8016A058 stores it with swc1 at 0x8016DC70 */
-    /* 0x140 */ s16   unk140;
-    /* 0x142 */ u8    pad142[0x3A];
-    /* 0x17C */ s32   unk17C;
-} Aud;
-
-typedef struct Pad190 {
-    /* 0x000 */ s16 stickX;
-    /* 0x002 */ s16 stickY;
-    /* 0x004 */ u8  pad004[0x32];
-    /* 0x036 */ u8  unk036;
-    /* 0x037 */ u8  pad037[0x159];
-} Pad190; /* 0x190 */
-
-extern Aud    D_8028FA00;
+extern Camera    D_8028F9C8;
 extern SfxSlot D_8029014C[2];
 extern Vec3f   D_801ED3C4;
 extern Vec3f   D_801F7D40;
@@ -304,16 +278,13 @@ extern s16    D_8029011E;
 void  func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 s32   func_80139CA0(u8 *arg0);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
-void  func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4,
-                    s32 arg5, s32 arg6);
 void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *arg0);
 Obj  *func_8017DBA0(s32 arg0);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 Pcl  *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void  func_80167604(s32 arg0);
-void  func_80197794(u8 *arg0, s32 arg1, s32 arg2);
-void  func_801364D0(void);
+void func_80197794(u8 *arg0, s16 i, s32 arg2);
 void  func_8018315C(Obj *arg0, Vec3f *arg1, f32 arg2);
 void  func_80179ECC(Obj *arg0);
 void  func_80182F64(Obj *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4);
@@ -385,8 +356,8 @@ void func_8011AB30(void) {
         D_801F7D74 = 0;
     }
     if (D_801E7530[0].unk12 != 0) {
-        D_8028FA00.unk13C = 0.0f;
-        D_8028FA00.unk140 = 5;
+        D_8028F9C8.unk174 = 0.0f;
+        D_8028F9C8.unk178 = 5;
     }
     D_802902D8.unk28 = 0;
     D_802902D8.unkD4->unk04 = 0x29;
@@ -487,7 +458,7 @@ void func_8011AB30(void) {
     cam->unk0B4.y = cam->unk0B4.y * D_801E673C;
     cam->unk0B4.z = cam->unk0B4.z * D_801E673C;
     if (D_8029F210.count < 8 && D_801F7D70 == 0 &&
-        D_801FAA90[D_80202218].unk036 != 0) {
+        D_801FAA90[D_80202218].unk036[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
         func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
@@ -594,13 +565,13 @@ void func_8011AB30(void) {
 }
 
 void func_8011BB3C(void) {
-    D_8028FA00.unk17C = 0;
+    D_8028F9C8.unk1B4 = 0;
     func_8011BCB8();
     if (D_8029F468 != 0) {
-        if (D_8028FA00.unk0F8 == 0) {
-            if (D_8028FA00.unk0F4 == 0) {
+        if (D_8028F9C8.unk130 == 0) {
+            if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
-                              &D_8028FA00.pos, &D_801ED3C4, 0x3C, 0);
+                              &D_8028F9C8.unk004.unk34, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
@@ -610,10 +581,10 @@ void func_8011BB3C(void) {
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
     if (D_8029F468 != 0) {
-        if (D_8028FA00.unk0F8 == 0) {
-            if (D_8028FA00.unk0F4 == 0) {
+        if (D_8028F9C8.unk130 == 0) {
+            if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
-                              &D_8028FA00.pos, &D_801ED3C4, 0x3C, 0);
+                              &D_8028F9C8.unk004.unk34, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
@@ -635,12 +606,12 @@ void func_8011BCB8(void) {
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     if (D_801EC740 == 1) {
         if (D_8028FBF4 == 0) {
-            D_8028FA00.unk0C8 = (u8 *)&D_8029F978.unk34;
-            D_8028FA00.unk0D0 = (u8 *)&D_8029F978.unk58;
+            D_8028F9C8.unk100 = &D_8029F978.unk34;
+            D_8028F9C8.unk108 = &D_8029F978.unk58;
             D_801EC740 = 2;
         }
     }
-    if (D_8029F978.unk2C != (u8 *)&D_802902D8) {
+    if (D_8029F978.unk2C != &D_802902D8) {
         func_80167604(3);
     }
 }
@@ -653,8 +624,8 @@ void func_8011BCB8(void) {
 void func_8011BD60(void) {
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
     D_802902D8.unk26 = 0xFF;
-    D_8028FA00.unk0C8 = (u8 *)&D_802902D8.unk34;
-    D_8028FA00.unk0D0 = (u8 *)&D_802902D8.unk58;
+    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    D_8028F9C8.unk108 = &D_802902D8.unk58;
     if (D_801EC740 == 0) {
         func_801364D0();
     }
@@ -702,15 +673,15 @@ void func_8011BDE0(void) {
     } else if (D_8028F8E0.unk34.z <= (f32)D_801E6770) {
         D_8028F8E0.unk34.z = (f32)D_801E6770;
     }
-    if (D_8028FA00.pos.z >= (f32)D_801E676C) {
-        D_8028FA00.pos.z = (f32)D_801E676C;
-        D_8028FA00.unk13C = 0.0f;
-        D_8028FA00.unk140 = 2;
+    if (D_8028F9C8.unk004.unk34.z >= (f32)D_801E676C) {
+        D_8028F9C8.unk004.unk34.z = (f32)D_801E676C;
+        D_8028F9C8.unk174 = 0.0f;
+        D_8028F9C8.unk178 = 2;
     }
-    if (D_8028FA00.pos.z <= (f32)D_801E6778) {
-        D_8028FA00.pos.z = (f32)D_801E6778;
-        D_8028FA00.unk13C = 0.0f;
-        D_8028FA00.unk140 = 2;
+    if (D_8028F9C8.unk004.unk34.z <= (f32)D_801E6778) {
+        D_8028F9C8.unk004.unk34.z = (f32)D_801E6778;
+        D_8028F9C8.unk174 = 0.0f;
+        D_8028F9C8.unk178 = 2;
     }
     if (D_802902D8.unk34.z > (f32)D_801E6768 ||
         D_802902D8.unk34.z < (f32)D_801E6774) {
@@ -719,7 +690,7 @@ void func_8011BDE0(void) {
     if (D_8029011E != 0) {
         D_8029011C = D_8029011C + 1;
     }
-    D_8028FA00.unk17C = 0;
+    D_8028F9C8.unk1B4 = 0;
     if (D_802902D8.unkD8->unk000 != 0 && D_802902D8.unk58.y < 0.0f) {
         D_802902D8.unk58.x = D_802902D8.unk58.x * 0.6;
         D_802902D8.unk58.z = D_802902D8.unk58.z * 0.6;
@@ -810,11 +781,11 @@ void func_8011C36C(void) {
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);
     if (D_802004E0 < 0x82) {
-        D_8028FA00.pos.x = -8.1f;
-        D_8028FA00.pos.y = 22.7f;
-        D_8028FA00.pos.z = 268.0f;
+        D_8028F9C8.unk004.unk34.x = -8.1f;
+        D_8028F9C8.unk004.unk34.y = 22.7f;
+        D_8028F9C8.unk004.unk34.z = 268.0f;
         if (D_802004E0 == 1) {
-            D_8028F8E0.unk34 = D_8028FA00.unk0FC;
+            D_8028F8E0.unk34 = D_8028F9C8.unk134;
         }
     }
     D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
@@ -839,11 +810,11 @@ void func_8011C36C(void) {
         if (D_801F7D80 >= 0x46) {
             if (D_801F7D80 == 0x46) {
                 func_80197794(D_802999E8, 4, 1);
-                D_8028FA00.unk0C8 = D_802999E8 + 0x34;
-                D_8028FA00.unk0D0 = D_802999E8 + 0x58;
-                D_8028FA00.unk0FC = D_8028F8E0.unk34;
+                D_8028F9C8.unk100 = D_802999E8 + 0x34;
+                D_8028F9C8.unk108 = D_802999E8 + 0x58;
+                D_8028F9C8.unk134 = D_8028F8E0.unk34;
             }
-            D_8028FA00.unk0F8 = 1;
+            D_8028F9C8.unk130 = 1;
         }
         D_802902D8.unk84.y = 3.1415927f;
         sp18 = o->unk0B4;

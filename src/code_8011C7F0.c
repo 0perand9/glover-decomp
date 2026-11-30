@@ -73,17 +73,12 @@
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-/* The vector macros, every operand a pointer, as src/code_80162BE0.c and
- * src/code_80133E60.c have them. Required in func_80125794: the ball's
+/* The vector macros (structs.h) are required in func_80125794: the ball's
  * velocity (&D_8029F978.unk58) is set, measured and scaled through one
  * address, x at 0($s2) with y and z absolute and the position's x at
  * -0x24($s2) (0x80126064..0x80126124); with the same statements on the
  * members directly that function is 797 words for 810 (784/810 LCS).
  * Neutral in func_80128F74 and func_80129AFC. */
-#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
-#define VADD(d, a, b) { (d)->x = (a)->x + (b)->x; (d)->y = (a)->y + (b)->y; (d)->z = (a)->z + (b)->z; }
-#define VSCALE(v, s) { (v)->x *= (s); (v)->y *= (s); (v)->z *= (s); }
-#define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
 
 f32  sqrtf(f32 x);
 
@@ -401,18 +396,6 @@ typedef struct Plat {
  * The 0x5AC-byte object at 0x8028FBD8 and the 0x164-byte one at 0x8029F468
  * (src/code_80165340.c's `Unk5AC` and `Unk164`): unk20 was this file's
  * D_8028FBF8, unk574 its D_8029014C, unk124 its D_8029F58C. */
-typedef struct Camera {
-    /* 0x000 */ f32    unk000;
-    /* 0x004 */ Actor  unk004;
-    /* 0x0E8 */ u8     pad0E8[0x18];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8     pad104[0x28];
-    /* 0x12C */ s32    unk12C;
-    /* 0x130 */ s32    unk130;
-    /* 0x134 */ Vec3f  unk134;
-    /* 0x140 */ u8     pad140[0x1C];
-    /* 0x15C */ f32    unk15C;
-} Camera;
 
 typedef struct Unk5AC {
     /* 0x000 */ s16     unk00;
@@ -619,44 +602,17 @@ extern s32   D_801E746C;
 extern s32   D_80290198;
 
 
-/* The controller table, 0x190 bytes per port, as src/code_80133E60.c fills
- * it in (the evidence for every member is the table in
- * notes/code_80133E60_NOTES.md). The stride is the ROM's own index expansion,
- * ((x * 3) << 3 + x) << 4 = 400x. This file used to base the array two bytes
+/* The controller table, 0x190 bytes per port: Pad190 (structs.h), as
+ * src/code_80133E60.c fills it in. This file used to base the array two bytes
  * in, at 0x801FAA92, with the stick's y as its first member; func_8012860C
  * reads the stick's x (lh of D_801FAA90 + 400x at 0x8012892C), so the record
  * starts where that file says it does. Byte-identical for every function
  * that was matched under the old spelling. */
-typedef struct Pad190 {
-    /* 0x000 */ s16 stickX;
-    /* 0x002 */ s16 stickY;
-    /* 0x004 */ f32 unk004;
-    /* 0x008 */ f32 unk008;
-    /* 0x00C */ f32 unk00C;
-    /* 0x010 */ f32 unk010;
-    /* 0x014 */ f32 unk014;
-    /* 0x018 */ u8  pad018[2];
-    /* 0x01A */ u8  unk01A[14];   /* button is down */
-    /* 0x028 */ u8  unk028[14];   /* was down the frame before */
-    /* 0x036 */ u8  unk036[14];   /* went down this frame */
-    /* 0x044 */ u8  pad044[0x1C];
-    /* 0x060 */ u8  unk060[14];
-    /* 0x06E */ u8  pad06E[2];
-    /* 0x070 */ s32 unk070[14];
-    /* 0x0A8 */ s32 unk0A8[14];
-    /* 0x0E0 */ s32 unk0E0[14];
-    /* 0x118 */ s32 unk118;
-    /* 0x11C */ u8  pad11C[0x6C];
-    /* 0x188 */ f32 unk188;
-    /* 0x18C */ f32 unk18C;
-} Pad190; /* 0x190 */
-
 extern Pad190 D_801FAA90[];
 extern s16 D_801E7668;
 extern s16 D_801E766A;
 
 int  abs(int x);
-void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 /* The text-entry record src/code_80145680.c recovered; func_80125294 writes
  * the `y` of two of them. */
@@ -759,7 +715,6 @@ extern Asset *D_802988BC;
 
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
-void func_80162BE0(void);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
@@ -1254,7 +1209,6 @@ void func_80176AFC(void);
 void func_8018DD18(void);
 void func_80178E04(void);
 void func_80191548(Actor *o, s32 idx);
-void func_801625F0(Actor *arg0, s32 arg1);
 void func_801A8EF8(NodeM *n);
 void func_80179F5C(Plat *o, s32 arg1);
 void func_8011FF08(ObjB *node);
@@ -2427,10 +2381,11 @@ void func_8011FF40(s32 level) {
  * literal pool order at once; assuming the oracle and reordering to match the
  * stores got the stores right and the pool wrong, 159/162.
  *
- * `f32 unk78[3]` is required rather than three scalars: the same ARRAY_REF
- * force_reg that the D_80297918 note above describes is what makes unk78[0]
- * come out as `swc1 $f2,0x78($s0)` while the members around it stay
- * symbolic. */
+ * unk78 has to be an aggregate member rather than three separate scalars:
+ * the force_reg that the D_80297918 note above describes is what makes
+ * unk78.x come out as `swc1 $f2,0x78($s0)` while the members around it stay
+ * symbolic. (It was `f32 unk78[3]` when this was written; as the Vec3f the
+ * shared Actor has now, the function is byte-identical.) */
 void func_80120A90(void) {
     s16 i;
 
@@ -2445,18 +2400,18 @@ void func_80120A90(void) {
     D_8028D7E8.unkBC.x = 1.0f;
     D_8028D7E8.unkBC.y = 1.0f;
     D_8028D7E8.unkBC.z = 1.0f;
-    D_8028D7E8.unk78[0] = -1.57f;
-    D_8028D7E8.unk78[1] = 0.0f;
-    D_8028D7E8.unk78[2] = 1.57f;
+    D_8028D7E8.unk78.x = -1.57f;
+    D_8028D7E8.unk78.y = 0.0f;
+    D_8028D7E8.unk78.z = 1.57f;
     D_8028D7E8.unkC8->unk0C->unk32 |= 2;
     D_8028D7E8.unk26 = 0x80;
     D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
-    func_8015C350(&D_8028D7E8.unk9C, D_8028D7E8.unk78);
+    func_8015C350(&D_8028D7E8.unk9C, &D_8028D7E8.unk78.x);
 
     func_80142928(&D_8028D8D8, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
-    D_8028D8D8.unk78[0] = 1.57f;
-    D_8028D8D8.unk78[1] = 0.0f;
-    D_8028D8D8.unk78[2] = 0.0f;
+    D_8028D8D8.unk78.x = 1.57f;
+    D_8028D8D8.unk78.y = 0.0f;
+    D_8028D8D8.unk78.z = 0.0f;
     D_8028D8D8.unkBC.x = 0.2f;
     D_8028D8D8.unkBC.y = 0.2f;
     D_8028D8D8.unkBC.z = 0.2f;
@@ -2468,7 +2423,7 @@ void func_80120A90(void) {
     for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
         D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
     }
-    func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+    func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
@@ -2669,7 +2624,6 @@ typedef struct ActCol {
 
 void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
 void func_801492FC(Vec3f *v);
-void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_80173CE8(s32 arg0);
 void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
@@ -2788,7 +2742,7 @@ void func_801246AC(Plat *o) {
                     func_80173CE8(10000);
                     D_8028FBD8.unk00 = 10000;
                     func_80167604(0x2B);
-                    D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78[1] + 3.141592654);
+                    D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78.y + 3.141592654);
                     D_8029F978.unk28 &= ~0x18;
                     D_801E7530[0].unk11 = o->unk18;
                 }
@@ -3051,9 +3005,7 @@ extern s32     D_801EFCF8;
 extern f32     D_801E761C;
 void func_801B392C(s32 arg0);
 void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
-void func_80160228(Actor *arg0, s32 arg1);
 f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
-void func_80178760(SfxSlot *s);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_8018C700(s16 arg0, s32 arg1);
 
@@ -3080,7 +3032,7 @@ void func_8018C700(s16 arg0, s32 arg1);
  *    local for func_8017DBA0's result (its copy to $s1 at 0x80125B54 follows
  *    the next call's argument loads); with the other order and a local, 4
  *    words differ.
- *  - `unk78[1] = unk84.y = pi` is a chain (0x80290360 stored first).
+ *  - `unk78.y = unk84.y = pi` is a chain (0x80290360 stored first).
  * The frame's 0x14 untouched bytes at 0x44($sp) are there without any
  * declaration.
  *
@@ -3098,7 +3050,7 @@ void func_80125794(void) {
 
     if (D_802004E0 == 1) {
         D_801E7468 = 0;
-        D_802902D8.unk78[1] = D_802902D8.unk84.y = 3.141592654f;
+        D_802902D8.unk78.y = D_802902D8.unk84.y = 3.141592654f;
     }
     func_801B392C(6);
     func_801B39DC(6, 0, 1.0f);
@@ -3106,7 +3058,7 @@ void func_80125794(void) {
     *D_8029FA5C = D_8029F458->unk20;
     if (D_802902D8.unkDC->unk02 == 0x17) {
         func_80160228(&D_802902D8, 1);
-        func_8015C350(&D_802902D8.unk9C, D_802902D8.unk78);
+        func_8015C350(&D_802902D8.unk9C, &D_802902D8.unk78.x);
     }
     if (D_801EAA44[D_801EAB24].unk13 == 7) {
         if (D_801E7468 == 0) {
@@ -3137,8 +3089,8 @@ void func_80125794(void) {
                     func_80149568(&sp28);
                     func_80148D0C(&p->act.unk58, &sp28, 0.5f);
                 }
-                p->act.unk78[1] += n / 200.0f;
-                func_8015C350(&p->act.unk9C, p->act.unk78);
+                p->act.unk78.y += n / 200.0f;
+                func_8015C350(&p->act.unk9C, &p->act.unk78.x);
                 func_801570AC(p->act.unkC8->unk0C->unk14, &p->act.unk34, p->act.unkE0, &p->act.unkBC, &p->act.unk9C, 1);
             }
         }
@@ -3226,7 +3178,7 @@ void func_80125794(void) {
                         if (D_801E7530[0].unk55 == 2) {
                             func_80178134(func_80147000(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                             func_80133998(&D_802902D8, 0x17, 0, 0, 0);
-                            D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78[1] - 1.570796327);
+                            D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78.y - 1.570796327);
                             D_802902D8.unkD4->unk04 = 0x29;
                             D_8028FBD8.unk00 = 0x3FF;
                             func_80173CE8(20);
@@ -3430,7 +3382,7 @@ void func_8012BEE0(void);
  *    taken arm (0x80128B38, 0x80128B98), loads x once ahead of the compare
  *    and has the add/sub in both arms. Cross-jumping merges the four
  *    statements into the two tails at 0x80128B14 and 0x80128B94.
- *  - `a` is a local: with D_80269F40[i]->unk78[2] written out at each use the
+ *  - `a` is a local: with D_80269F40[i]->unk78.z written out at each use the
  *    function is 466 words for 458 (the pointer is reloaded behind each call).
  *  - the quaternion loop has a counter of its own (`j`, $s0 at 0x80128BD0);
  *    reusing `i` puts it in $s2 (451/458).
@@ -3514,29 +3466,29 @@ void func_8012860C(void) {
     for (i = 0; i < 3; i++) {
         if (i == D_801E7530[0].unk56) {
             D_80269F40[i]->unk26 = 100;
-            D_80269F40[i]->unk78[2] = func_80149724(D_801E766C, D_802004E0, 0) / D_801E7670;
+            D_80269F40[i]->unk78.z = func_80149724(D_801E766C, D_802004E0, 0) / D_801E7670;
         } else {
             D_80269F40[i]->unk26 = 50;
             a = D_80269F40[i];
-            if (func_8014944C(a->unk78[2], 0.0f) <= 0.01) {
-                a->unk78[2] = 0.0f;
-            } else if (a->unk78[2] < 0.0f) {
-                if (-a->unk78[2] > 3.141592654) {
-                    a->unk78[2] = a->unk78[2] - MIN(func_8014944C(a->unk78[2], 0.0f) / 2.0f, 0.1);
+            if (func_8014944C(a->unk78.z, 0.0f) <= 0.01) {
+                a->unk78.z = 0.0f;
+            } else if (a->unk78.z < 0.0f) {
+                if (-a->unk78.z > 3.141592654) {
+                    a->unk78.z = a->unk78.z - MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 } else {
-                    a->unk78[2] = a->unk78[2] + MIN(func_8014944C(a->unk78[2], 0.0f) / 2.0f, 0.1);
+                    a->unk78.z = a->unk78.z + MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 }
-            } else if (a->unk78[2] > 0.0f) {
-                if (a->unk78[2] > 3.141592654) {
-                    a->unk78[2] = a->unk78[2] + MIN(func_8014944C(a->unk78[2], 0.0f) / 2.0f, 0.1);
+            } else if (a->unk78.z > 0.0f) {
+                if (a->unk78.z > 3.141592654) {
+                    a->unk78.z = a->unk78.z + MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 } else {
-                    a->unk78[2] = a->unk78[2] - MIN(func_8014944C(a->unk78[2], 0.0f) / 2.0f, 0.1);
+                    a->unk78.z = a->unk78.z - MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 }
             }
         }
     }
     for (j = 0; j < D_801EC860; j++) {
-        func_8015C350(&D_80269F40[j]->unk9C, D_80269F40[j]->unk78);
+        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
     }
     D_802004E0++;
     D_80201004++;
@@ -4200,3 +4152,4 @@ s32 func_8012AC54(s32 level) {
     }
     return 0;
 }
+
