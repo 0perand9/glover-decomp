@@ -58,6 +58,9 @@
  *     -- hoisted, but emitted ahead of `i = 0` and the 0.8
  *        load (it fills the three branch delay slots the ROM
  *        gives to `i = 0`)
+ *   the type test inverted (`!= 0x1C`, call arm first)     152 / 116
+ *   `hit = 1; break;` written in both arms, either arm
+ *     first, with or without the `else`          131..150, 167 words
  *   `for (i = 0, vel = &o->unk058; i < 4; i++)`            165 / 162
  *     -- right registers everywhere; the address is one
  *        place early, ahead of the 0.8 load.  Contrived, and
