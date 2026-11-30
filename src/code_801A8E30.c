@@ -290,7 +290,6 @@ extern Stage D_802996E8[];
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
-extern s32 D_802900E8;
 extern Camera D_8028F9C8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -816,7 +815,7 @@ void func_801ADFC8(s16 arg0) {
                         D_8029019C[i] = 40;
                     } else {
                         func_8018D39C(4);
-                        D_802900E8 = 0;
+                        D_8028FBD8.unk510 = 0;
                     }
                 }
             }
