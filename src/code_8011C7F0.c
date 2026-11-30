@@ -214,18 +214,22 @@ extern SaveSlot D_801EAA44[];
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 extern s32 D_80297BEC;
-/* 0x18-byte records with a signed low/high pair at +0 and +2. Only the two
- * bounds are reached from this object; the base address is spelled at the
- * first member because %lo(sym) and %lo(base + k) assemble identically, so
- * the bytes cannot say where the record really starts. */
-typedef struct Band {
-    /* 0x00 */ s8 lo;
-    /* 0x01 */ u8 pad01;
-    /* 0x02 */ s8 hi;
-    /* 0x03 */ u8 pad03[0x15];
-} Band; /* 0x18 */
+/* 0x18-byte per-world records: the object bank and the texture bank the
+ * world's levels load (func_8011D88C hands unk00 to func_80150EA4 and unk01
+ * to func_8014F510), then the first and last level index. The base is
+ * 0x801E7390: func_8011D88C reads `lb` at 0x801E7390 + w * 0x18 (0x8011DD1C)
+ * and at 0x801E7391 + w * 0x18 (0x8011DCF4). This file used to base a `Band`
+ * at the low bound, 0x801E7392. */
+typedef struct World {
+    /* 0x00 */ s8 unk00;
+    /* 0x01 */ s8 unk01;
+    /* 0x02 */ s8 lo;
+    /* 0x03 */ u8 pad03;
+    /* 0x04 */ s8 hi;
+    /* 0x05 */ u8 pad05[0x13];
+} World; /* 0x18 */
 
-extern Band D_801E7392[];
+extern World D_801E7390[];
 
 /* 0x38-byte per-level records. The base is now PROVED at 0x801E6910, not at
  * the word this object first reached: func_8011E51C passes
@@ -240,7 +244,8 @@ extern Band D_801E7392[];
  * re-verifies with the rename. The name's length is a ceiling (the next
  * thing proved is the word at +0x2C), not a measured string length. */
 typedef struct Level {
-    /* 0x00 */ char name[0x2C];
+    /* 0x00 */ char name[0x28];
+    /* 0x28 */ s32  unk28;      /* an object bank: func_8011D88C, lw at 0x8011DE10 */
     /* 0x2C */ s32  unk2C;
     /* 0x30 */ u8   pad30[5];
     /* 0x35 */ u8   unk35;
@@ -942,7 +947,172 @@ void func_8011CCF0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CD50.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011D88C.s")
+
+/* What func_8011D88C resets and loads. D_801EC7A4, D_801E7658, D_801EEB78,
+ * D_801ED408, D_801F8BD0, D_802AA720/798/828 and D_801EC7A0 are declared as
+ * the files that own or share them do (code_80139D70.c, code_8010E0D0.c,
+ * code_80162BE0.c, code_8014A5C0.c, code_801B7B40.c, code_801B4010.c). The
+ * five bitmap handles are handed to func_8014FCF8 by address and typed like
+ * this file's D_80297900; code_801B4010.c has D_80297BF0 and D_8029790C as
+ * s32. D_801EF494 and D_801EF894 are two of code_801779C0.c's cue tables,
+ * passed by address only. */
+extern u8     D_801EC7A4;
+extern s16    D_801E7658;
+extern s16    D_801EEB78;
+extern u8     D_801ED408;
+extern char  *D_801F0124;
+extern s32    D_801E7590;
+extern f32    D_801EC7A0;
+extern ObjB   D_801F8BD0[];
+extern ObjB   D_802AA720;
+extern ObjB   D_802AA828;
+extern void  *D_802AA798[2];
+extern Asset *D_80297908;
+extern Asset *D_8029790C;
+extern Asset *D_80297910;
+extern Asset *D_8029793C;
+extern Asset *D_80297BF0;
+extern u8     D_801EF494[];
+extern u8     D_801EF894[];
+s32  func_801A67E4(void);
+void func_80191260(void);
+void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+s32  func_80124F2C(s8 level);
+void func_80179468(void *table);
+void func_80142A10(void);
+void func_8011C8F4(s32 level);
+
+/* Loads a level: resets the per-level state, picks the texture and object
+ * banks (the world's, from D_801E7390, and the level's own, Level.unk28),
+ * loads the HUD and effect bitmaps -- with the eleven controller-diagram
+ * sprites when D_801EC7F0 is 2 -- builds the scene (func_80142A10,
+ * func_8011C8F4), starts the level's music and sets the squared draw
+ * distance.
+ *
+ * What the ROM decided:
+ *  - `if (level != 0x2C) ... else ...` that way round: the ROM lays the
+ *    one-call arm first (beq / nop / j with `li $a0,1` in the slot at
+ *    0x8011DDCC). With the test as `== 0x2C` it is a `bnel` and three words
+ *    short (434/437 LCS).
+ *  - the draw distance is a 46-way `switch (level)`, jtbl_80100FC0, with the
+ *    squared D_801EC7DA under the case labels and 40000.0f as the default
+ *    (anything from 46 up takes the 40000.0f arm).
+ *  - D_801F0124 is a `char *`: the byte at [10] is set to '1' plus
+ *    func_801A67E4()'s result, a digit in a file name.
+ *  - 0x801FAB78 is D_801FAA90[port].unk0E0[2], "frames since the button last
+ *    went down", set to 99999.
+ * &D_801E7530[0].unk01 in $s3 from 0x8011D8D0 to 0x8011DD4C and again in $s0
+ * from 0x8011DDF0 is cse sharing the member's address along each path; every
+ * access is written D_801E7530[0].unk01. */
+void func_8011D88C(s32 level) {
+    D_801EC7D2 = 0;
+    func_80155A44("loadlevel");
+    D_801EC7A4 = 0;
+    D_801E7468 = 0;
+    D_80290188[1] = 0;
+    D_8029F5D0 = 0;
+    D_8029F968 = 0;
+    D_801E7530[0].unk01 = level;
+    D_80297BEC &= 0xFFEFF87F;
+    D_801F0124[10] = func_801A67E4() + '1';
+    D_801EFC92 = 3;
+    D_801E765A = 0;
+    D_801E7658 = 0;
+    D_801EEB78 = 1;
+    func_801C066C(2, 0);
+    func_801C066C(1, 0);
+    func_80139D70(sprintf(D_8025D578, "Loading Level: %s\n-----------------------------------------------\n", D_801E6910[level].name));
+    D_801F0198 = 0;
+    func_80191260();
+    func_8014F510(2);
+    D_801ED408 = 0;
+    if (D_801EC7F0 == 2) {
+        D_801ED408 = 1;
+        func_8014F510(0x12);
+        func_8014A460(&D_801F8BD0[0], "padnobut1.bmp", 0x2E, 0xB6, 0, 1);
+        func_8014A460(&D_801F8BD0[1], "padnobut2.bmp", 0x5E, 0xB6, 0, 1);
+        func_8014A460(&D_801F8BD0[2], "a_button.bmp", 0x5C, 0xAB, 0, 1);
+        func_8014A460(&D_801F8BD0[3], "b_button.bmp", 0x55, 0xA4, 0, 1);
+        func_8014A460(&D_801F8BD0[4], "z_button.bmp", 0x46, 0xC8, 0, 1);
+        func_8014A460(&D_801F8BD0[5], "cu_button.bmp", 0x63, 0x98, 0, 1);
+        func_8014A460(&D_801F8BD0[6], "cd_button.bmp", 0x63, 0xA4, 0, 1);
+        func_8014A460(&D_801F8BD0[7], "cl_button.bmp", 0x5D, 0x9E, 0, 1);
+        func_8014A460(&D_801F8BD0[8], "cr_button.bmp", 0x69, 0x9E, 0, 1);
+        func_8014A460(&D_801F8BD0[9], "stick.bmp", 0xA0, 0x96, 0, 1);
+        func_8014A460(&D_801F8BD0[10], "r_button.bmp", 0x67, 0x8E, 0, 1);
+    }
+    func_8014FCF8(&D_80297908, func_80139CA0("newshadow.bmp"), 1);
+    func_8014FCF8(&D_80297BF0, func_80139CA0("ai_ripple.bmp"), 1);
+    func_8014FCF8(&D_80297910, func_80139CA0("blastring.bmp"), 1);
+    func_8014FCF8(&D_8029790C, func_80139CA0("ai_wake.bmp"), 1);
+    func_8014FCF8(&D_802AA798[0], func_80139CA0("mrtip.bmp"), 1);
+    func_8014FCF8(&D_802AA798[1], func_80139CA0("mrtip2.bmp"), 1);
+    func_8014FCF8(&D_8029793C, func_80139CA0("gloveprnt.bmp"), 1);
+    func_8014A460(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
+    func_8014A460(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
+    D_801E7530[0].unk03 = func_80124F2C(D_801E7530[0].unk01);
+    if (D_801E7530[0].unk01 < 0x2E) {
+        if (D_801E7530[0].unk01 == 0x2A) {
+            func_8014F510(D_801E7390[0].unk01);
+        } else if (D_801E7530[0].unk01 == 0x2B) {
+            func_8014F510(0xC);
+        } else {
+            func_8014F510(D_801E7390[D_801E7530[0].unk03].unk01);
+        }
+        func_80150EA4(D_801E7390[D_801E7530[0].unk03].unk00);
+    } else {
+        if (D_801E7530[0].unk01 == 0x2E) {
+            func_80179468(D_801EF494);
+        }
+        if (D_801E7530[0].unk01 == 0x2F) {
+            func_80179468(D_801EF894);
+        }
+        func_8014F510(0xB);
+    }
+    if (D_801E7530[0].unk01 == 0x13) {
+        if (D_80297BEC & 0x200000) {
+            D_801E7590 = 1 - D_801E7590;
+            func_8014F510(D_801E7590 + 0x10);
+        } else {
+            func_8014F510(0xF);
+        }
+    }
+    if (level != 0x2C) {
+        func_80150EA4(1);
+    } else {
+        func_8014F510(0xD);
+        func_80150EA4(0x45);
+    }
+    func_80150EA4(D_801E6910[D_801E7530[0].unk01].unk28);
+    func_80142A10();
+    func_8011C8F4(level);
+    D_801EC7CC = 0;
+    if (D_801E7530[0].unk01 == 0x2A) {
+        func_80177A14(D_801E6910[D_801E7390[D_801E7530[0].unk03].lo].unk35);
+    } else if (D_801EC7F0 != 2 || D_801E7530[0].unk01 == 0x27) {
+        if (D_801E7530[0].unk00 == 0xF) {
+            func_80177A14(0x19);
+        } else {
+            func_80177A14(D_801E6910[level].unk35);
+        }
+    }
+    switch (level) {
+    case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
+    case 13: case 14:
+    case 18: case 19:
+    case 23: case 24:
+    case 28: case 29:
+    case 33: case 34:
+    case 38:
+    case 40: case 41: case 42: case 43: case 44: case 45:
+        D_801EC7A0 = D_801EC7DA * D_801EC7DA;
+        break;
+    default:
+        D_801EC7A0 = 40000.0f;
+        break;
+    }
+    D_801FAA90[D_80202218].unk0E0[2] = 99999;
+}
 
 /* The title screen's menu. The three-way `switch` is the reason this object
  * needed its .rodata run: its jump table lives there. Each arm writes out the
@@ -2409,7 +2579,7 @@ s32 func_8012ABFC(s32 v) {
     s32 i;
 
     for (i = 1; i < 7; i++) {
-        if (v >= D_801E7392[i].lo && v <= D_801E7392[i].hi) {
+        if (v >= D_801E7390[i].lo && v <= D_801E7390[i].hi) {
             return 1;
         }
     }

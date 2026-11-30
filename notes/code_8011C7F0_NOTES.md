@@ -10,7 +10,7 @@ level start and teardown, the per-frame game-state handlers).
 | function | insns | state |
 |---|---|---|
 | func_8012860C | 458 | C, 458/458 (the language select screen) |
-| func_8011D88C | 484 | assembly |
+| func_8011D88C | 437 | C, 437/437 (loads a level) |
 | func_801246AC | 550 | assembly |
 | func_8011CD50 | 720 | assembly |
 | func_8011FF40 | 760 | assembly |
@@ -50,3 +50,10 @@ shares is still assembly names that string as an extern (`D_8010127C`,
   0x8012892C). `stick` is `stickY`, `unk34..unk37` are `unk036[0..3]`. Every
   function matched under the old spelling is byte-identical.
   `src/code_8010E0D0.c` still has the old one.
+* **The per-world records start at 0x801E7390** (`World`, 0x18 bytes: object
+  bank, texture bank, first and last level). func_8011D88C reads `lb` at
+  `0x801E7390 + w * 0x18` and `0x801E7391 + w * 0x18`. The old `Band
+  D_801E7392[]` was the same records based at the low bound; func_8012ABFC is
+  byte-identical respelled.
+* **`Level.unk28`** (s32, an object bank id) is named out of the name's
+  ceiling: `lw` of `D_801E6910 + i * 0x38 + 0x28` at 0x8011DE10.
