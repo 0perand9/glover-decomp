@@ -108,8 +108,11 @@ struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_8016
 typedef struct ActShad {
     /* 0x00 */ f32  unk00;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
                                      * a height, func_8015B524's result */
-    /* 0x04 */ void *unk04;         /* 80191120: the surface that function found */
-    /* 0x08 */ f32  unk08;          /* 80179810 (func_8017E49C writes it), 80191120 */
+    /* 0x04 */ struct ObjPlane *unk04; /* 80191120: func_80191794 passes its ADDRESS as func_8015B524's
+                                     * second argument, the `plane **` that function returns the
+                                     * surface it found through (so no load or store of it here) */
+    /* 0x08 */ f32  unk08;          /* 80179810 (swc1 $f0,0x8($v0) at 0x8017F1C4, func_8017E49C),
+                                     * 80191120 (lwc1/swc1 0x8($v0) at 0x8019675C/6C, func_801966D8) */
     /* 0x0C */ u8   unk0C;          /* 801425D0 */
     /* 0x0D */ u8   unk0D;          /* 801425D0, 801AE510 */
     /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
@@ -130,17 +133,20 @@ typedef struct ActBeh {
     /* 0x10 */ u8  pad10[0x8];
     /* 0x18 */ f32 unk18;           /* 8015C350, 80133E60, 80162BE0, 80197360 */
     /* 0x1C */ f32 unk1C;           /* 8015C350, 80133E60, 80162BE0 */
-    /* 0x20 */ f32 unk20;           /* 80133E60, 80162BE0 */
+    /* 0x20 */ f32 unk20;           /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, func_80162D18).
+                                     * 80133E60 names it too; no instruction of its own */
     /* 0x24 */ s8  unk24[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
                                      * [0] and [1] as members of their own (unk24, unk25): [1] is read
                                      * with `lb 0x25($v0)` at 0x80136950 and stored at 0x80136474 */
     /* 0x27 */ u8  pad27;
     /* 0x28 */ f32 unk28;           /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
     /* 0x2C */ f32 unk2C;           /* 801425D0, 801B4010 */
-    /* 0x30 */ f32 unk30;           /* 80197360 */
+    /* 0x30 */ f32 unk30;           /* 80197360: passed on as a float argument,
+                                     * lw $a3,0x30($v0) at 0x80199A38 (func_8019993C) */
     /* 0x34 */ u8  pad34[0x10];
     /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
-    /* 0x48 */ f32 unk48;           /* 80191120 */
+    /* 0x48 */ f32 unk48;           /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
+                                     * func_801A40F4). 80191120 names it too; no instruction of its own */
     /* 0x4C */ f32 unk4C;           /* 80165340, 80133E60 */
 } ActBeh; /* 0x50 */
 
@@ -150,17 +156,19 @@ typedef struct ActBeh {
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
-    /* 0x00 */ u8  unk00;           /* 80191120 */
+    /* 0x00 */ u8  unk00;           /* 80191120 (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50) */
     /* 0x01 */ u8  pad01;
     /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
     /* 0x03 */ s8  unk03;           /* 8015C350 */
     /* 0x04 */ s16 unk04;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
                                      * 801B7B40, 80191120, 801B4010, 80133E60 (lh 0x4($v0) at 0x80136424) */
     /* 0x06 */ s16 unk06;           /* 80165340 */
-    /* 0x08 */ u8  unk08;           /* 80191120, 80133E60 */
+    /* 0x08 */ u8  unk08;           /* 80191120 (lbu $v0,0x8($v0) at 0x80193CA8, func_80193C2C; again at
+                                     * 0x80194C60). 80133E60 names it too; no instruction of its own */
     /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
                                      * 0x801368C0), 801B4010: where the actor is against the surface, 1..4 */
-    /* 0x0A */ u8  unk0A;           /* 801B4010 */
+    /* 0x0A */ u8  unk0A;           /* named by 801B4010 ("it has been under one"), NO INSTRUCTION FOUND:
+                                     * nothing matched in that file or any other reaches it */
     /* 0x0B */ u8  pad0B;
     /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
     /* 0x10 */ f32 unk10;           /* 801425D0 */
@@ -168,7 +176,8 @@ typedef struct ActStats {
     /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0; 80191120 reads the float */
     /* 0x1C */ u8  pad1C[0x4];
     /* 0x20 */ Quat unk20;          /* 801425D0 */
-    /* 0x30 */ s16 unk30;           /* 80191120 */
+    /* 0x30 */ s16 unk30;           /* 80191120 (lh/sh 0x30($a0) at 0x80195754/64, func_80195224;
+                                     * sh at 0x801961FC, func_80195D50) */
     /* 0x32 */ u8  pad32[0x2];
 } ActStats; /* 0x34 */
 
@@ -176,7 +185,8 @@ typedef struct ActStats {
  * unk48 was an s32 in code_801425D0.c, which only tests it against zero, and
  * is a pointer because func_8016A058 indexes it (`unk48[8].unk00`). */
 typedef struct ActAnim {
-    /* 0x00 */ s16 unk00;           /* 80197360 */
+    /* 0x00 */ s16 unk00;           /* named by 80197360, NO INSTRUCTION FOUND: its matched code reaches
+                                     * unk02, unk04 and unk08, not this */
     /* 0x02 */ s16 unk02;           /* 80165340, 80191120, 80197360 */
     /* 0x04 */ s32 unk04;           /* 80165340, 80197360 */
     /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
