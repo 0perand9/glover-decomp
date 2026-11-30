@@ -390,7 +390,6 @@ extern void func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80182EB4(Plat *actor, u8 arg1);
 void func_80182F0C(Actor *actor, u8 arg1);
 void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80183340(s16 arg0, u8 **pp);
