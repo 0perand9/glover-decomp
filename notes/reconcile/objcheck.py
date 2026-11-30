@@ -91,19 +91,23 @@ def apply_relocs(data, relocs, syms, unknown):
             return a
         return y["value"]            # defined here: section-relative
 
-    pending = []                     # HI16s waiting for their LO16
-    for off, typ, idx in relocs:
+    # A REL HI16's addend is completed by the low half of the next LO16
+    # AGAINST THE SAME SYMBOL (ld's mips_elf_next_relocation), not by whatever
+    # LO16 comes next: two pairs can be interleaved by a filled delay slot.
+    los = [(i, off, idx) for i, (off, typ, idx) in enumerate(relocs) if typ == 6]
+    lo_addend = {i: s16(word(off) & 0xFFFF) for i, off, idx in los}
+    for i, (off, typ, idx) in enumerate(relocs):
         S = value(idx)
         w = word(off)
         if typ == 5:                 # R_MIPS_HI16
-            pending.append((off, idx))
+            lo = next((lo_addend[j] for j, loff, lidx in los if j > i and lidx == idx), None)
+            if lo is None:
+                unknown.add("HI16 with no LO16 against the same symbol")
+                lo = 0
+            ahl = ((w & 0xFFFF) << 16) + lo
+            put(off, (w & 0xFFFF0000) | (((S + ahl + 0x8000) >> 16) & 0xFFFF))
         elif typ == 6:               # R_MIPS_LO16
-            lo = s16(w & 0xFFFF)
-            for hoff, hidx in pending:
-                hw = word(hoff)
-                ahl = ((hw & 0xFFFF) << 16) + lo
-                put(hoff, (hw & 0xFFFF0000) | (((value(hidx) + ahl + 0x8000) >> 16) & 0xFFFF))
-            pending = []
+            lo = lo_addend[i]
             put(off, (w & 0xFFFF0000) | ((S + lo) & 0xFFFF))
         elif typ == 4:               # R_MIPS_26
             put(off, (w & 0xFC000000) | (((S + ((w & 0x03FFFFFF) << 2)) >> 2) & 0x03FFFFFF))
@@ -174,6 +178,16 @@ def digest(path):
     return out
 
 
+def defines_bss(obj):
+    try:
+        for ln in open(os.path.join(ROOT, "Makefile")):
+            if ln.startswith(obj + ":") and "COMM_IN_ORDER" in ln and ":= 1" in ln.replace(" ", " "):
+                return True
+    except OSError:
+        pass
+    return False
+
+
 def objects():
     return sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "build", "src", "**", "*.c.o"), recursive=True))
 
@@ -221,6 +235,11 @@ def check(which):
         fd = sorted(k for k in set(got["functions"]) | set(want["functions"]) if got["functions"].get(k) != want["functions"].get(k))
         if fd:
             print("    functions whose bytes or relocations changed: %s" % ", ".join(fd))
+        if got["symbols"] != want["symbols"] and got["sections"].get(".text", "").split()[2:3] == want["sections"].get(".text", "").split()[2:3] and defines_bss(o):
+            print("    LIKELY CAUSE, if this file's code was not edited: the object defines its own .bss, its symbols"
+                  " moved and .text kept its size. cc1 places a file's .bss in FIRST-DECLARATION order, so an"
+                  " `extern` for one of its uninitialised globals in a header (include/variables.h) reorders the"
+                  " block. The rule is all of them or none: `python notes/reconcile/var.py check`.")
     gone = [o for o in base if not which and not os.path.exists(os.path.join(ROOT, o))]
     for o in gone:
         if o not in objs:

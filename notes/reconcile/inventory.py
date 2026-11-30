@@ -772,7 +772,7 @@ class TU:
 
 
 def fix_text(txt):
-    """Three things cc1 accepts and pycparser does not."""
+    """Things cc1 accepts and pycparser does not."""
     out = []
     i, n = 0, len(txt)
     instr = False
@@ -797,6 +797,7 @@ def fix_text(txt):
         i += 1
     txt = "".join(out)
     txt = re.sub(r'^asm\s*\(.*?\)\s*;', ";", txt, flags=re.M)      # file-scope asm("...")
+    txt = re.sub(r'^[ \t]*#[ \t]*ident\b[^\n]*$', "", txt, flags=re.M)  # #ident "..." (the rcsid pair)
     txt = re.sub(r'\b__inline__\b|\b__inline\b', "inline", txt)
     txt = re.sub(r'\b__extension__\b', "", txt)
     return txt
@@ -1155,7 +1156,7 @@ def report_functions(tus, sdk_tus):
                       if not o.origin.startswith("include/") and o.tu != game_defs[n].tu)
     marks = 0
     for tu in tus:
-        marks += open(os.path.join(ROOT, tu.path)).read().count("PROTOTYPE EXCEPTION (")
+        marks += open(os.path.join(ROOT, tu.path)).read().count("/* PROTOTYPE EXCEPTION")
     stats = [
         ("prototypes in include/functions.h", in_header),
         ("declarations of C-defined functions still written in a caller's .c", local_decls),

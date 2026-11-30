@@ -1357,8 +1357,10 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // code_80133E60 owns rcsid run 17, ROM 0x6940..0x6B9C (vram 0x80105940..
 // 0x80105B9C).
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_80105940 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma any more:
+// src/code_80133E60.c emits it from two `#ident` lines (see the comment
+// there). The force_not_migration entry that kept it a .s of its own is gone
+// with the pragma that included it.
 //
 // The period assembler pooled this object's li.d constants with no alignment,
 // and two function-to-function boundaries fall at 4 mod 8, in the middle of
@@ -1370,7 +1372,6 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // carve, 9727f65). All four are C now and write their constants as literals,
 // so the entries were dead and are gone; they have to come back if any of the
 // four is ever returned to a pragma.
-D_80105940 = 0x80105940; // force_not_migration:True
 
 // code_8019A990 owns rcsid run 43, ROM 0xB830..0xC0E0 (vram 0x8010A830..
 // 0x8010B0E0).
@@ -1404,7 +1405,8 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 // function_owner. Each size runs to the next literal, so the alignment bytes
 // behind a string ride with it while its function is assembly (cc1's own
 // .align supplies them once it is C). An entry goes when its function
-// becomes C (func_8012C5E0's four and func_80131424's one are gone) and has to come back if the
+// becomes C (func_8012C5E0's four, func_80131424's one and func_8012D478's four are gone;
+// func_8012EFD0's two are all that is left) and has to come back if the
 // function is ever returned to a pragma.
 //
 // The run's last literal, "setflythr2" at 0x80101F58, has no entry: its
@@ -1412,9 +1414,47 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 // pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
 // the comment there.
 D_801019D0 = 0x801019D0; // force_not_migration:True
-D_80101B54 = 0x80101B54; // type:asciz size:0xC function_owner:func_8012D478
-D_80101B60 = 0x80101B60; // type:asciz size:0xC function_owner:func_8012D478
-D_80101B6C = 0x80101B6C; // type:asciz size:0xC function_owner:func_8012D478
-D_80101B78 = 0x80101B78; // type:asciz size:0x8 function_owner:func_8012D478
 D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
 D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
+
+// src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
+// four entries pin nothing: splat does not write a symbol_addrs line into the
+// link. They are here to shape what splat's DISASSEMBLY writes, and the shift
+// test in that note is what shows none of these names is tied to a number.
+//
+// D_801FAA90's size makes a function still in assembly refer to a member of
+// the pad array as `D_801FAA90 + 0x36` and not as a symbol of its own
+// (D_801FAAC6), which nothing would define now that the array is one C
+// object: 122 references from functions in twelve objects, 21 names. Without
+// it the link stops on those names. It can go when those functions are C.
+D_801FAA90 = 0x801FAA90; // size:0x7D0
+// The other three keep four PINS out of undefined_syms_auto.txt. splat
+// disassembles every function from the ROM whether or not it is C, and a
+// reference to an address inside .data that is not a multiple of four is to
+// it a symbol nobody defines (its scan of a `.data` range only makes symbols
+// on word boundaries), so it writes `D_801EC749 = 0x801EC749;` into the file
+// the link reads -- which silently overrides the C definition with the
+// number. That is how two of this object's variables stayed pinned after
+// they were defined (twelve references that did not move in the shift test).
+// `defined:True` says the name has a definition; the size on the mask array
+// turns D_801EC74E and D_801EC752 (elements 1 and 3, pinned although no
+// object names them) into offsets. These do NOT go away when other files
+// become C: they are needed for as long as undefined_syms_auto.txt is
+// generated and linked.
+D_801EC749 = 0x801EC749; // defined:True
+D_801EC74C = 0x801EC74C; // size:0x1C
+D_801EC772 = 0x801EC772; // defined:True
+
+// code_8012C5E0's own objects that no assembly names, so splat has no symbol
+// for them once the functions that reach them are C.
+//
+// 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
+// the ROM forms it as 0x801FA780 - 0x28 (func_8012EFD0 0x8012F0BC..C8,
+// func_8012D478 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
+// it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
+// the next actor is at 0x801FA840.
+// 0x801E76FB is a u8 beside the u8 at 0x801E76FA: each is read, incremented
+// and written back by absolute address (0x8012FCE0.., 0x8012FDC4..), which
+// two elements of one array would not be.
+D_801FA758 = 0x801FA758; // size:0xE4
+D_801E76FB = 0x801E76FB; // type:u8 size:0x1

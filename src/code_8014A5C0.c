@@ -361,7 +361,6 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern Camera D_8028F9C8;
 extern Entry *D_801ED62C;
 extern Entry *D_801ED630;
 extern Entry *D_801ED634;
@@ -431,13 +430,8 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_80290188;
-extern s32   D_8029018C;
-extern s32   D_80290190;
-extern s32   D_80290194;
 extern s32   D_8029019C[];
 extern Boss *D_802997BC[];
-extern s8    D_8029F5C8;
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
@@ -1960,11 +1954,11 @@ void func_8014D66C(void) {
         }
     }
 
-    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188);
+    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < D_80290194) ? &D_8028F5A0 : &D_8028F618;
+        o = (i < D_80290188[3]) ? &D_8028F5A0 : &D_8028F618;
         o->unk18 = o->unk1C = D_80284DC0[2].unk00;
         o->unk23 = D_80284DC0[2].unk08;
         o->unk0C = (f32)(i * 0x10 + 0x20);
@@ -2004,7 +1998,7 @@ void func_8014D66C(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290190 < 0 ? 0 : D_80290190);
+    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
 
@@ -2050,7 +2044,7 @@ void func_8014D66C(void) {
         D_80289320.unk23 = D_80284DC0[0].unk08;
         D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
         func_8014B110(&D_80289320);
-        if (D_8029018C >= D_80299398 && D_80299398 > 0) {
+        if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
@@ -2064,7 +2058,7 @@ void func_8014D66C(void) {
             D_80284DC0[0].unk14->b = 0;
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_8029018C, D_80299398);
+        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], D_80299398);
     }
 
     gDPPipeSync(D_80202240++);
@@ -2080,7 +2074,7 @@ void func_8014D66C(void) {
         if (D_8029019C[i] < 3) {
             continue;
         }
-        if (D_8029F5C8 == 0 || i < 7 || i >= 13) {
+        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
             gDPSetFillColor(D_80202240++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
@@ -2160,7 +2154,7 @@ void func_8014D66C(void) {
         if (D_8029019C[i] < 3) {
             continue;
         }
-        if (D_8029F5C8 == 0 || i < 7 || i >= 13) {
+        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then

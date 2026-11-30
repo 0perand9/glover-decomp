@@ -165,8 +165,11 @@ the padding rule.
   `sh 0($a1)`, 0x80172480..0x80172498, bound `slti 3` at 0x801724C0), then
   reads +0x544 absolutely (0x801724CC). func_80176758 is byte-identical with
   `unk540[2]` (measured).
-* From func_80171924 (named in the LOCAL `Unk5AC` so that the function
-  could be written; they have to be carried into the shared struct):
+* DONE at the merge of main @ b207e9f (the shared `Unk5AC` had `unk28`,
+  `unk4E4`, `unk510` and `unk540[3]` already; `unk4E8`, `unk4EC`, `unk514`,
+  `unk52C`, `unk560` and `unk572` were named out of its padding in the merge
+  commit itself, because func_80171924 does not compile without them).
+  From func_80171924:
   `s16 unk28` (lh 0x80171B18, sh 0x8017218C; the count of frames falling),
   `Plane *unk4E4` (sw 0x3C off &unk4A8 at 0x80172C2C; lw 0x80172C50),
   `s32 unk4E8` (lw/addiu 1/sw 0x80172C60), `s32 unk4EC` (lw 0x80172C84),
