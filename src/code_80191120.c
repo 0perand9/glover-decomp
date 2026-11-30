@@ -107,7 +107,7 @@ typedef struct SfxSlot {
 typedef struct NmeAi {
     /* 0x000 [0x0E4] */ Instr instr;
     /* 0x048 [0x12C] */ s32   unk48;
-    /* 0x04C [0x130] */ u8    pad04C[0xA0];
+    /* 0x04C [0x130] */ u8    unk4C[0xA0];
     /* 0x0EC [0x1D0] */ u8    unkEC[0x78];
     /* 0x164 [0x248] */ s16   unk164;
     /* 0x166 [0x24A] */ s16   unk166;
@@ -126,11 +126,14 @@ typedef struct NmeAi {
                                            (sh $v0,0x278) */
     /* 0x196 [0x27A] */ u8    pad196[0x2];
     /* 0x198 [0x27C] */ s32   unk198;
-    /* 0x19C [0x280] */ u8    pad19C[0x10];
+    /* 0x19C [0x280] */ s16   unk19C;
+    /* 0x19E [0x282] */ u8    pad19E[0xE];
     /* 0x1AC [0x290] */ Spread unk1AC;
-    /* 0x1C4 [0x2A8] */ u8    pad1C4[0xC];
-    /* 0x1D0 [0x2B4] */ s16   unk1D0;
-    /* 0x1D2 [0x2B6] */ u8    pad1D2[0x12];
+    /* 0x1C4 [0x2A8] */ u8    pad1C4[0x8];
+    /* 0x1CC [0x2B0] */ f32   unk1CC;
+    /* 0x1D0 [0x2B4] */ s16   unk1D0[3];
+    /* 0x1D6 [0x2BA] */ u8    pad1D6[0x2];
+    /* 0x1D8 [0x2BC] */ Vec3f unk1D8;
 } NmeAi; /* 0x1E4 */
 
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
@@ -218,6 +221,13 @@ typedef struct MeshNode {
     /* 0x3C */ u8   pad3C[0x4];
 } MeshNode;
 
+/* "Act_Shad": a height (func_8015B524's result) and, behind it, the
+ * surface that function found. */
+typedef struct ActShad {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ void *unk04;
+} UnkCC;
+
 typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ MeshNode *unk0C;
@@ -233,7 +243,7 @@ typedef struct ActSkel {
 typedef struct Unk300 {
     /* 0x000 */ u8   pad000[0x20];
     /* 0x020 */ s16  unk020;
-    /* 0x022 */ u8   unk022;
+    /* 0x022 */ s8   unk022;
     /* 0x023 */ u8   pad023[0x5];
     /* 0x028 */ u32  unk028;
     /* 0x02C */ u8   pad02C[0x8];
@@ -250,7 +260,7 @@ typedef struct Unk300 {
     /* 0x0C0 */ f32  unkC0;
     /* 0x0C4 */ f32  unkC4;
     /* 0x0C8 */ UnkC8 *unkC8;
-    /* 0x0CC */ u8   pad0CC[0x4];
+    /* 0x0CC */ UnkCC *unkCC;
     /* 0x0D0 */ UnkD0 *unkD0;
     /* 0x0D4 */ UnkD4 *unkD4;
     /* 0x0D8 */ UnkD8 *unkD8;
@@ -330,6 +340,13 @@ extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80178760(SfxSlot *s);
+extern void func_80178704(SfxSlot *s);
+extern void func_80195794(Unk300 *o);
+extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
+/* A scale per enemy type, read as one float 12 bytes apart
+ * (func_80191794: `lwc1 %lo(D_801EFDE8)` off type*12).  Vec3f is the
+ * stride's natural reading and nothing reads the other two words here. */
+extern Vec3f D_801EFDE8[];
 extern void func_80195224(s32 idx);
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80195D50(Unk300 *o);
@@ -349,8 +366,7 @@ extern void func_80173F6C(s32 arg0);
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
 extern void func_801919F4(Unk300 *o, s32 idx);
-extern void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5,
-                          s32 arg6);
+void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */
@@ -520,7 +536,72 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
     func_80191794(o, x, y, z, arg4, arg5, arg0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191794.s")
+/* Puts an enemy (back) at a position as type arg6: stops a type 9's two
+ * sounds, resets what func_80195794 undoes if flag 0x10 was up, takes the
+ * type's behaviour record and scale, records the position as its home
+ * (unk1D8) and its first target (unk17C), and starts its program.  arg5 is a
+ * heading, or -1.0f for "none": with a heading, or for an enemy that has
+ * been set up before (unk022), func_801919F4 loads the type.
+ *
+ * Two pointers again, as in func_80193B14, and for the same measured reason:
+ * the ROM has `addu $s1,$s0,$zero` and reaches unkD0, the scale, the
+ * position, unk078[1]/[4] and the unk022 store through $s1, everything else
+ * through $s0.  With one pointer the function is 150 words for 152.
+ *
+ * Statement order the ROM decided: the scale chain is written AHEAD of the
+ * unkD0 store although the ROM stores unkD0 first (the other order pins the
+ * D_801EFDE8 load behind the store, 145/152 LCS), and each position store is
+ * a chain with the home copy innermost.  The countdown loop is byte-identical
+ * as `do { ...[i--] = 0; } while (i >= 0)`. */
+void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
+    Unk300 *p = o;
+    void *sp10;
+    s32 i;
+
+    if (o->unk020 == 9) {
+        if (o->unk2C8[0].handle != 0) {
+            func_80178704(&o->unk2C8[0]);
+        }
+        if (o->unk2C8[1].handle != 0) {
+            func_80178704(&o->unk2C8[1]);
+        }
+    }
+    o->unkE4.unk198 &= ~0x400;
+    if (o->unkE4.unk198 & 0x10) {
+        o->unkE4.unk1D0[2] = 1;
+        o->unkBC = o->unkC0 = o->unkC4 = 0.0f;
+        func_80195794(o);
+    }
+    for (i = 2; i >= 0; i--) {
+        o->unkE4.unk1D0[i] = 0;
+    }
+    p->unkBC = p->unkC0 = p->unkC4 = D_801EFDE8[arg6].x;
+    p->unkD0 = &D_801ED8F0[arg6];
+    p->unk034.x = o->unkE4.unk1D8.x = x;
+    p->unk034.y = o->unkE4.unk1D8.y = y;
+    p->unk034.z = o->unkE4.unk1D8.z = z;
+    o->unkE4.unk17C = p->unk034;
+    o->unkE4.unk19C = arg4;
+    o->unkE4.unk1CC = arg5;
+    if (arg5 == -1.0f && o->unk022 == 0) {
+        p->unk078[1] = p->unk078[4] = 0.0f;
+    } else {
+        p->unk022 = 1;
+        func_801919F4(o, arg6);
+        p->unk078[1] = p->unk078[4] = arg5;
+    }
+    o->unkE4.unk170 = 0;
+    o->unkE4.unk174 = 0;
+    o->unkE4.unk16C = o->unkE4.unk4C;
+    o->unkE4.unk48 = 0;
+    if (D_802004E0 != 0) {
+        func_80197794(o, 0, 1);
+    }
+    if (D_801ED8F0[o->unk020].unk44 & 0x200000) {
+        o->unk028 |= 0x200000;
+        o->unkCC->unk00 = func_8015B524(&o->unk034, &o->unkCC->unk04, &sp10, o->unkD8);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801919F4.s")
 
@@ -1131,7 +1212,7 @@ void func_80196610(Unk300 *o) {
         if (D_8029F978.unk2C == (Actor *)o) {
             o->unkE4.unk198 |= 8;
         } else {
-            o->unkE4.unk1D0 = 0;
+            o->unkE4.unk1D0[0] = 0;
             func_801ADDC4(o, 0, 100);
         }
         break;
@@ -1152,7 +1233,7 @@ void func_80196610(Unk300 *o) {
             if (o->unk020 >= 0x2C) {
                 func_80195D50(o);
             } else {
-                o->unkE4.unk1D0 = 0;
+                o->unkE4.unk1D0[0] = 0;
                 func_801ADDC4(o, 0, 100);
             }
         }
