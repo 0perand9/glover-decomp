@@ -183,15 +183,6 @@ typedef struct GaribGp {
     /* 0xD2 */ u8    padD2[0x6];
 } GaribGp; /* 0xD8 */
 
-/* What func_801AA5BC returns (src/code_8011C7F0.c's NodeM). */
-typedef struct NodeM {
-    /* 0x00 */ u8    pad00[0x2C];
-    /* 0x2C */ s16   unk2C;
-    /* 0x2E */ u8    pad2E[0xE];
-    /* 0x3C */ Vec3f unk3C;
-    /* 0x48 */ u8    pad48[0x5C];
-    /* 0xA4 */ Quat  unkA4;
-} NodeM;
 
 extern GaribGp *D_801EFDD0;
 extern s32 D_80297BEC;
@@ -199,8 +190,8 @@ extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
-extern NodeM *func_801AA5BC(s32 arg0);
-extern void func_801A8E54(NodeM *n);
+extern Bullet *func_801AA5BC(s32 arg0);
+extern void func_801A8E54(Bullet *n);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 extern void func_801AE0CC(Unk300 *o, s16 arg1);
@@ -2241,7 +2232,7 @@ void func_80195D50(Unk300 *o) {
     s32 i;
     Garib *g;
     Pcl *pc;
-    NodeM *n;
+    Bullet *n;
 
     func_8018E260(D_801EFDE4[o->actor.unk20].unk08);
     o->ai.unk198 &= ~0x400;
@@ -2303,9 +2294,9 @@ void func_80195D50(Unk300 *o) {
         func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
         func_8010F94C();
         n = func_801AA5BC(0xF);
-        n->unk3C = o->actor.unk34;
-        n->unkA4 = D_801ED3D0;
-        n->unk2C = D_801F1A6C;
+        n->act.unk34 = o->actor.unk34;
+        n->act.unk9C = D_801ED3D0;
+        n->act.unk24 = D_801F1A6C;
         func_801A8E54(n);
         break;
     case 0x28:
