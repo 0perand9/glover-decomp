@@ -361,7 +361,6 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern Camera D_8028F9C8;
 extern Entry *D_801ED62C;
 extern Entry *D_801ED630;
 extern Entry *D_801ED634;

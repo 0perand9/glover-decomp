@@ -276,12 +276,6 @@ typedef struct Unk300 {
                                        words differ */
 } Unk300;
 
-/* The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
- * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
- * two pointers func_80194D30 retargets are what it follows: a position and a
- * velocity. */
-extern Camera D_8028F9C8;
-
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
 extern Unk5AC D_8028FBD8;

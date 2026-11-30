@@ -211,7 +211,6 @@ typedef struct OutQ {
 extern u8 D_8029030C[];
 extern Vec3f D_801ED3C4;
 extern Blk D_80290300;
-extern Camera D_8028F9C8;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
 extern Vec4 D_801ED3E0;

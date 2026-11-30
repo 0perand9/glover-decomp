@@ -156,6 +156,19 @@ extern s32 D_8028F814;
  * (the camera object) is not declared here yet. */
 extern Actor D_8028F8E0;
 
+/* The camera object; see Camera in include/structs.h for its extent and for
+ * the open question of its base (0x8028F9C8 or 0x8028F9C4). */
+/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
+ * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
+ * two pointers to the position and velocity it follows, and the members
+ * func_8017E49C sets besides. (code_80179810.c)
+ *
+ * The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
+ * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
+ * two pointers func_80194D30 retargets are what it follows: a position and a
+ * velocity. (code_80191120.c) */
+extern Camera D_8028F9C8;
+
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
 extern f32 D_8028FBCC;

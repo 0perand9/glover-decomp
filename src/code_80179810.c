@@ -390,12 +390,6 @@ extern Chain D_80290430[10];
  * (src/code_8011C7F0.c) zeroes exactly that. */
 extern s32 D_80290188[25];
 
-/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
- * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
- * two pointers to the position and velocity it follows, and the members
- * func_8017E49C sets besides. */
-extern Camera D_8028F9C8;
-
 /* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
  * and what is and is not shown about it are written up). */
 extern Unk164 D_8029F468;

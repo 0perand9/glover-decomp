@@ -82,7 +82,6 @@ extern char D_80108B18[];
 extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
-extern Camera D_8028F9C8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
 

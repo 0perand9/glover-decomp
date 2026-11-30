@@ -111,7 +111,6 @@ typedef struct Unk300 {
 extern Unk300 D_802996E8[];
 
 
-extern Camera D_8028F9C8;
 extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;
 extern f32 D_801F2114;

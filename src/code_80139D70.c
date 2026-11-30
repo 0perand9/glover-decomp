@@ -113,7 +113,6 @@ extern void func_801CF5B8(s32 *arg0);
 
 extern u8    D_801EC7A4;
 extern Obj  *D_8026A148;
-extern Camera D_8028F9C8;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
 extern s32   D_80284E98;
