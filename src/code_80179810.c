@@ -484,7 +484,6 @@ void func_8017E324(Obj *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Obj **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
 void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
-void func_801364D0(void);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
 void func_80162B60(Actor *a);
