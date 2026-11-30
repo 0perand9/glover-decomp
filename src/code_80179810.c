@@ -1525,6 +1525,43 @@ void func_8017BDD0(Obj *o) {
     }
 }
 
+/* An object's rotation, axis by axis: everything that changes the turn a
+ * Spin applies (unk50) and then applies it to the angles (unk38).
+ *
+ * Flags 0x800 / 0x400 make the object face the second actor / the player
+ * (the y angle sought).  Then for each axis: the turn is limited to
+ * +-unk2C under flag 0x10; an axis that seeks (unk68 == 1) first snaps its
+ * goal to the nearest of unk08 equal positions, then accelerates towards it
+ * the short way round by at most `acc` a frame, and stops on it when it is
+ * within 0.01 or slower than `acc`; past unk24 from the goal the turn grows
+ * by 1.3 and the acceleration is switched off.  A spring (unk18) pulls the
+ * angle back to zero, drawing a Trail segment if the object has one.  The
+ * angle is advanced and wrapped, and held within the limits either side of
+ * unk30 -- reaching a limit that is the full unk28 ends the seeking and
+ * plays the stop sound.  The turn is damped by unk6C and zeroed below
+ * 0.0005.  Last, the Gear couplings pass the turn on to other objects.
+ * After the three axes an object flying along its path (flag 0x2000) sets
+ * its goals to head for the next stop and bank into the turn, and the
+ * moving sound runs while any axis turned.
+ *
+ * WHY THIS SPELLING:
+ * - `tgt` is cleared where it is declared, ahead of the guard: the ROM has
+ *   the zero in the guard branch's delay slot (863 LCS and a word long with
+ *   it after the guard).
+ * - The acceleration is `+= MIN(d, acc)` / `-= MIN(d, acc)`: one load of
+ *   the turn ahead of the compare and the add or subtract in each arm,
+ *   which is fold distributing the operator over the conditional.
+ * - The wrap is two conditional expressions, not two `if`s: the second
+ *   builds its result in $f0 and copies it to d ($f20) at the join, which
+ *   is what a conditional whose target appears in its own arms expands to
+ *   (848/865 with both as `if`, 854 with only the first).
+ * - `a`, the snap's intermediate angle, is not `d`: it never leaves $f0.
+ * - `n`: the path's stop index is read once and kept ($v1) across the three
+ *   stores to sp18, which a byte member re-read through the pointer is not
+ *   (852/865).  s32 and u8 are byte-identical.
+ * - The two limit blocks are written out twice; the ROM has both copies.
+ * - The 2.0f handed to func_80148D0C twice sits in $f20 across the first
+ *   call; that is cse keeping one constant, d being dead there. */
 void func_8017C17C(Obj *o) {
     Vec3f sp18;
     Vec3f sp28;
@@ -1534,6 +1571,7 @@ void func_8017C17C(Obj *o) {
     s32 i;
     s32 n;
     f32 moving;
+    f32 a;
     f32 d;
     f32 acc;
     f32 lim;
@@ -1564,8 +1602,8 @@ void func_8017C17C(Obj *o) {
         }
         if (o->unk2C->unk68[i] == 1) {
             if (o->unk2C->unk08 >= 2) {
-                d = func_801496C8((&o->unk2C->unk38.x)[i] - o->unk2C->unk30 + 3.141592654 / o->unk2C->unk08);
-                (&o->unk2C->unk5C.x)[i] = func_801496C8((s32)(o->unk2C->unk08 * d / 6.283185308) * 3.141592654 * 2.0 / o->unk2C->unk08 + o->unk2C->unk30);
+                a = func_801496C8((&o->unk2C->unk38.x)[i] - o->unk2C->unk30 + 3.141592654 / o->unk2C->unk08);
+                (&o->unk2C->unk5C.x)[i] = func_801496C8((s32)(o->unk2C->unk08 * a / 6.283185308) * 3.141592654 * 2.0 / o->unk2C->unk08 + o->unk2C->unk30);
             }
             d = func_8014944C((&o->unk2C->unk38.x)[i], (&o->unk2C->unk5C.x)[i]);
             if (i == 2 && (o->unk14 & 0x2000)) {
@@ -1667,7 +1705,7 @@ void func_8017C17C(Obj *o) {
             }
         }
         if (i == 2 && (o->unk14 & 0x2000)) {
-            o->unk2C->unk50.z = 0.0f;
+            (&o->unk2C->unk50.x)[i] = 0.0f;
         } else {
             (&o->unk2C->unk50.x)[i] *= o->unk2C->unk6C;
         }
