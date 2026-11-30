@@ -300,7 +300,6 @@ extern f32 D_801EC7A0;
 f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
-void func_80144AF8(Actor *a, f32 sx, f32 sz);
 void func_80144F0C(Mdl *m);
 void func_80167604(s32 arg0);
 void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);

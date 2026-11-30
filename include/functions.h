@@ -113,6 +113,7 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end);
 void func_80142700(Actor *actor, s32 flags);
 void func_801431AC(void);
 void func_801437E4(Actor *a);
+void func_80144AF8(Actor *a, f32 sx, f32 sz);
 
 /* src/code_80145680.c */
 void func_80145680(u8 arg0);
