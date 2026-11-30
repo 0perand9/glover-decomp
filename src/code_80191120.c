@@ -355,7 +355,6 @@ extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
-extern void func_80178760(SfxSlot *s);
 extern void func_80178704(SfxSlot *s);
 void func_80195794(Unk300 *o);
 extern void func_8019A47C(Unk300 *o);
