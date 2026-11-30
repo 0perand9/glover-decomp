@@ -194,16 +194,12 @@ extern s32    D_801F7D74;
 extern s32    D_801F7D84;
 extern s32    D_801F7D88;
 extern f32    D_801F7D78;
-/* 0x8029F394 is ListM.count, not a free-standing scalar: src/code_801A8E30.c
+/* 0x8029F394 is BulletList.count, not a free-standing scalar: src/code_801A8E30.c
  * settled that by codegen (41/41 as a member, 33/41 as a bare extern). It
  * matters here too -- as a non-struct scalar the load floats above the three
  * varying struct stores into cam->unk0B4 and reorg then steals the third one
  * into the `beqz` delay slot, where the ROM has a nop. MEM_IN_STRUCT_P. */
-typedef struct ListM {
-    /* 0x000 */ u8  sentinel[0x184];
-    /* 0x184 */ s32 count;
-} ListM;
-extern ListM  D_8029F210;
+extern BulletList D_8029F210;
 extern s32    D_801E6744;
 extern s32    D_801E6748;
 extern s16    D_801E6752;
