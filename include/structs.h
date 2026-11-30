@@ -387,9 +387,11 @@ typedef struct Actor {
     /* 0x40 */ Vec3f unk40;              /* 8015C350, 80165340, 80180A80, 8019A990 */
     /* 0x4C */ Vec3f unk4C;              /* 80179810: func_8017AE0C copies unk34 here whole (lw/sw x3, 0x8017AE34) */
     /* 0x58 */ Vec3f unk58;              /* velocity. nine files */
-    /* 0x64 */ f32   unk64;              /* 8019A990 */
-    /* 0x68 */ f32   unk68;              /* 80165340, 8019A990 */
-    /* 0x6C */ f32   unk6C;              /* 8019A990 */
+    /* 0x64 */ Vec3f unk64;              /* A Vec3f: func_80167604 copies it whole into unk58 (lw/sw x3,
+                                          * 0x80167D5C..0x80167D74), and code_80139D70.c assigns the
+                                          * player's whole (it had it as a Vec3f global of its own,
+                                          * D_8029F9DC). It was three floats, unk64/unk68/unk6C, from
+                                          * 8019A990 and 80165340, which read them one at a time */
     /* 0x70 */ f32   unk70;              /* 8015C350, 80165340, 8019A990 */
     /* 0x74 */ f32   unk74;              /* 8015C350, 80165340 */
     /* 0x78 */ Vec3f unk78;              /* angles. fifteen files; copied whole at 0x80194EF8 */

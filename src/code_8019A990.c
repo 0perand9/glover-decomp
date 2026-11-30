@@ -526,9 +526,9 @@ void func_8019A990(Unk300 *o) {
         }
 
         func_80149568(&o->actor.unk58);
-        o->actor.unk58.x = o->actor.unk58.x * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
-        o->actor.unk58.y = o->actor.unk58.y * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
-        o->actor.unk58.z = o->actor.unk58.z * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
+        o->actor.unk58.x = o->actor.unk58.x * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
+        o->actor.unk58.y = o->actor.unk58.y * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
+        o->actor.unk58.z = o->actor.unk58.z * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
     }
 
     if (o->actor.unkDC->unk02 == 14) {

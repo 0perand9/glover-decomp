@@ -350,12 +350,12 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
     pos.y = y;
     if (a->unk20 == 3) {
         if (flag) {
-            v = ABS(a->unk68 / 2.0f);
+            v = ABS(a->unk64.y / 2.0f);
             func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
         }
     } else if (flag) {
         t = MIN(10.0f, a->unkD0->unk00);
-        v = ABS(a->unk68 * t / 15.0f);
+        v = ABS(a->unk64.y * t / 15.0f);
         v = MIN(MAX(v, 1.0f), 5.0f);
         w = v * 20.0f;
         func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);

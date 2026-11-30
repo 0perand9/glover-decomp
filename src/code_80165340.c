@@ -1493,9 +1493,8 @@ void func_80167604(s32 state) {
         D_801EFCF8 = 1;
         if (D_802902D8.unkD4->unk06 != 0xC && D_802902D8.unkD4->unk06 != 0xF) {
             /* Actor +0x64 is copied whole (three lw/sw, 0x80167D5C..0x80167D74):
-             * a Vec3f.  structs.h has three floats there (unk64, unk68, unk6C),
-             * hence the cast. */
-            D_8029F978.unk58 = *(Vec3f *)&D_8029F978.unk64;
+             * it is a Vec3f, and structs.h has it as one since this copy. */
+            D_8029F978.unk58 = D_8029F978.unk64;
             func_801B182C();
             if (D_80290188[18] != 0 && D_8029F468.unk1A >= 0x32) {
                 VSCALE(&D_8029F978.unk58, 0.35);
@@ -1691,7 +1690,7 @@ void func_80167604(s32 state) {
         break;
     case 17:
         /* Two calls, as the ROM has them (0x80168A10, 0x80168A20). */
-        if (func_80176C3C() != 0 || (func_80176C3C() != 0 && D_802902D8.unk68 < -12.0)) {
+        if (func_80176C3C() != 0 || (func_80176C3C() != 0 && D_802902D8.unk64.y < -12.0)) {
             func_80167604(2);
             break;
         }
@@ -1744,7 +1743,7 @@ void func_80167604(s32 state) {
         kick = ABS(D_802902D8.unk58.y / 25.0f);
         if (D_8029F978.unkD0->unk30 != 0.0f) {
             func_80178134(0x13, &D_8029F978.unk34,
-                          (-D_802902D8.unk68 * 2.0f < 50.0f) ? 100 : -D_802902D8.unk68 * 2.0f + 50.0f, 0x80);
+                          (-D_802902D8.unk64.y * 2.0f < 50.0f) ? 100 : -D_802902D8.unk64.y * 2.0f + 50.0f, 0x80);
             func_801B10B8(&D_8029F978, (Vec3f *)&D_801ED3E0, kick, D_8029F978.unkD0->unk30);
         }
         if (D_802902D8.unkD4->unk06 != 0x13) {
@@ -2808,7 +2807,7 @@ void func_8016A058(void) {
                         D_8029F978.unk58.y = (f32)(D_801EEC40 * (-15.0f) / 0.05);
                     }
                     D_8028FBD8.unk08 = 0;
-                    D_8029F978.unk68 = D_8029F978.unk58.y;
+                    D_8029F978.unk64.y = D_8029F978.unk58.y;
                     if (D_8028FBD8.unk10 == 0xE) {
                         if (3.0e1f < D_8029F978.unkCC->unk00) {
                             func_80133998(&D_802902D8, 0x1B, 0, 0, 1.2f);
@@ -4244,7 +4243,7 @@ void func_8016A058(void) {
             /* pool doubles: -14.25 here (0x801081AC); -7.0 (0x801081B4) and
              * -15.0 (0x801081BC) below are two distinct doubles, so the ==
              * test reloads; 0.8 (0x801081D0) at the end */
-            D_8029F978.unkD8->unk18A != 8 && D_8029F978.unk68 < -14.25) {
+            D_8029F978.unkD8->unk18A != 8 && D_8029F978.unk64.y < -14.25) {
             D_8029F468.unk00 = 0x1E;
             D_8029F468.unk1E = 2;
             func_801785E0(D_8028FBD8.unk574, 0x114, 0x64, &D_802902D8.unk34, 0x8C);
@@ -4257,7 +4256,7 @@ void func_8016A058(void) {
     }
     if (D_802902D8.unkD8->unk188 == 1 && D_8028FBD8.unk18 == 0 &&
         func_8015C4C8() == 0 && D_8028FBD8.unk546 == 0) {
-        if (D_802902D8.unk68 < -7.0) {
+        if (D_802902D8.unk64.y < -7.0) {
             if (D_802902D8.unk58.y == -15.0) {
                 func_80133998(&D_802902D8, 0x50, 0, 0, 0.0f);
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
@@ -4273,13 +4272,13 @@ void func_8016A058(void) {
          * tests -- t<0 (bc1tl, 0), t<128 (bc1fl, 0x80), t<0 again (bc1t, 0) --
          * then the conversion, with 0.0 materialised once in $f4. */
         func_80178134(0x9A, &D_802902D8.unk34,
-                      (s16)MIN(MAX(0.0f, -D_802902D8.unk68 * 15.0f), 128.0f), 0x80);
+                      (s16)MIN(MAX(0.0f, -D_802902D8.unk64.y * 15.0f), 128.0f), 0x80);
     }
     if (D_8029F978.unkD8->unk188 == 1 && D_8029F468.unk1C == 0 &&
         D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk000[0]->unk74 != 5) {
         sp28 = D_8029F978.unk34;
         sp28.y = sp28.y - D_8029F978.unkD8->unk058[0].unk18 * 0.8;
-        if (D_8029F978.unk68 < (-1.0e1f)) {
+        if (D_8029F978.unk64.y < (-1.0e1f)) {
             func_801B66D4(0, &sp28, &D_801ED3C4, 0, 0);
         }
     }
@@ -4390,7 +4389,7 @@ void func_80171924(void) {
         func_80160228(&D_802902D8, 2);
         D_802902D8.unkD0->unk24[2] = 0;
     }
-    if (((D_802902D8.unk28 & 0x8000) && D_802902D8.unk68 < -10.5) || D_802902D8.unk68 < -14.25) {
+    if (((D_802902D8.unk28 & 0x8000) && D_802902D8.unk64.y < -10.5) || D_802902D8.unk64.y < -14.25) {
         if (D_802902D8.unkD8->unk18A != 0 && D_802902D8.unkD8->unk18A != 8) {
             if (D_8028FBD8.unk28 > 0x10) {
                 if (func_80176C3C() == 0) {

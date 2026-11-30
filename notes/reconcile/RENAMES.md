@@ -228,3 +228,10 @@ a 0x120-byte type of its own.
 | `Obj *D_80269F40[]` (code_801425D0.c) | `Actor *D_80269F40[]` |
 | code_801425D0.c's `Obj` and `Obj2` for an actor; `q->unk27` | `Actor`; `q->unk26` (an s16 narrowed to `func_801A7AC4`'s `u8` parameter: the same load) |
 | `Obj_80189224` (code_80188F90.c, `func_80189224`'s parameter) | `Actor` |
+
+## Actor.unk64 is a Vec3f
+
+| private spelling | shared spelling |
+|---|---|
+| `Actor.unk64`, `.unk68`, `.unk6C` as three `f32` (code_80165340.c, code_8019A990.c, code_80197360.c, code_801B4010.c) | `.unk64.x`, `.unk64.y`, `.unk64.z`; a whole copy is `a.unk58 = a.unk64;` with no cast |
+| `extern Vec3f D_8029F9DC;` (code_80139D70.c) | `D_8029F978.unk64` |

@@ -1445,11 +1445,11 @@ void func_8019993C(Unk300 *o) {
     f64 d;
 
     if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
-        if (o->actor.unk68 < -5.0f) {
+        if (o->actor.unk64.y < -5.0f) {
             func_80178134(0x14, &o->actor.unk34, 0x64, 0x80);
         }
         func_80133998(o, 5, 1, 0, 0.0f);
-        if (o->actor.unk68 < -5.0f) {
+        if (o->actor.unk64.y < -5.0f) {
             func_801B70F8(&o->actor.unk34, 4, 0.0f, 2.0f);
         }
         dir = o->actor.unk58;
