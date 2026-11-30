@@ -276,7 +276,6 @@ extern f32 D_801F1B08;
 extern Vec3f D_801ED3C4;
 extern Actor *D_80269F40[];
 extern ListS D_802904D0;
-extern Actor D_802902D8;
 extern Actor D_8029F978;
 extern f32 D_801F1B00;
 extern Quat D_801ED3E0;

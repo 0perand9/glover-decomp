@@ -181,7 +181,6 @@ typedef struct Unk300 {
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802993E8[];
-extern Actor  D_802902D8;
 extern Actor  D_8029F978;
 /* The object at 0x8029F468, as far as this file reads it; the layout and the
  * evidence for its extent are at src/code_80165340.c's Unk164. */
