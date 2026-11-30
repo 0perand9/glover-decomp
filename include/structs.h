@@ -719,8 +719,9 @@ typedef struct Plat {
     /* 0x008 */ Vec3f unk08;         /* 80179810, 8012C5E0, 8019A990; read a float at a time (lwc1
                                       * at 0x80179A14); no whole copy found. 80182090 and
                                       * 80180A80 had an f32 at +0xC, its y */
-    /* 0x014 */ u32   unk14;         /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in five
-                                      * files, s32 in four; only masked. lw at 0x80179888 */
+    /* 0x014 */ u32   unk14;         /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in six
+                                      * files, s32 in four; only masked. lw at 0x80179888;
+                                      * func_8016536C tests 0x200 at 0x801666B8 */
     /* 0x018 */ s32   unk18;         /* 80179810 (lw at 0x8017D060), 80182090, 80165340, 8011C7F0 */
     /* 0x01C */ f32   unk1C;         /* lwc1 at 0x8017AC90; swc1 at 0x8011C0C8 */
     /* 0x020 */ struct Plat *unk20;  /* another platform (four files). sw at 0x8017A094, lw at
