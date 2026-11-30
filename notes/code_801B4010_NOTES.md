@@ -117,12 +117,14 @@ Nothing found for or against it. What was looked for:
   (func_8017D0FC) walk the same sentinel from other objects, so a `.bss`
   object crossing the seam still proves nothing.
 
-* what the object is about, now that it can be read: eight of the ten
-  functions above 0x801B4078 walk or are handed a node of the registry at
-  `D_80299250` (the other two make its particles and the empty one does
-  nothing), and func_801B4010 / func_801B4030 are that registry's init and
-  insert. That agrees with the header's argument from structure and adds no
-  new kind of evidence.
+* what the object is about, now that it can be read: five of the ten
+  functions above func_801B4030 walk the registry at `D_80299250` or are
+  handed one of its nodes (func_801B4078, func_801B4D90, func_801B5458,
+  func_801B5490, func_801B5F74), three make the splashes and particles those
+  call for (func_801B48DC, func_801B52BC, func_801B614C), func_801B4BBC is a
+  per-frame mesh pass and func_801B48D4 is empty; func_801B4010 and
+  func_801B4030 are that registry's init and insert. That agrees with the
+  header's argument from structure and adds no new kind of evidence.
 
 ## What the functions decided (reusable)
 
