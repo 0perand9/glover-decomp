@@ -38,6 +38,7 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_80174D4C | 399 | C, 399/399 |
 | func_801735E8 | 448 | C, 448/448 |
 | func_80175EC0 | 378 | C, 378/378 (with `fixup_asm` pass 0b; reads `sp30` unassigned on one path, as the ROM does) |
+| func_80171924 | 1841 | C, 1841/1841 (the player's frame; 1840 words at the first build, three sites to fix) |
 
 ## func_80175EC0 and `fixup_asm` pass 0b
 
@@ -164,6 +165,26 @@ the padding rule.
   `sh 0($a1)`, 0x80172480..0x80172498, bound `slti 3` at 0x801724C0), then
   reads +0x544 absolutely (0x801724CC). func_80176758 is byte-identical with
   `unk540[2]` (measured).
+* From func_80171924 (named in the LOCAL `Unk5AC` so that the function
+  could be written; they have to be carried into the shared struct):
+  `s16 unk28` (lh 0x80171B18, sh 0x8017218C; the count of frames falling),
+  `Plane *unk4E4` (sw 0x3C off &unk4A8 at 0x80172C2C; lw 0x80172C50),
+  `s32 unk4E8` (lw/addiu 1/sw 0x80172C60), `s32 unk4EC` (lw 0x80172C84),
+  `s32 unk510` (lw 0x80172024) and `s32 unk514` (lw 0x80172034),
+  `s32 unk52C` (lw 0x80172F68), `s32 unk560` (lw/sw 0($v1) 0x80171E54),
+  `s16 unk572` (sh 0x80171DA8).  `unk540[3]` is in the local copy now too.
+* From the same function, in private types: `ActCol.unk044` is `s32[4]`
+  (`lw 0x44` off unkD8 + i*4, 0x801728C0); the platform's `ObjSpin.unk44` is a
+  `Vec3f` (lwc1 0x48 at 0x8017280C: last frame's angles); `SfxSlot.unk12` is
+  compared with 0xA0 (lh 0x12($s0), 0x80171C14).
+* `ActShad.unk04` and this file's `Plane`: func_80171924 loads
+  `PL.unkCC->unk04` (0x80172E60), stores it to the same local that
+  func_801B33A0 fills with an ActCol plane pointer (sw 0x48($sp),
+  0x80172E98), compares it with `PL.unkD8->unk000[i]` (0x80172EB0) and
+  passes it to func_8017574C (0x80172F30).  So `struct ObjPlane` and `Plane`
+  are one record; the file casts until the header ties them.
+* `D_801EEC14` is `f32[]`: indexed by `Unk5AC.unk510` at 0x8017204C and
+  0x8017206C.  `D_801EEBE8` (f32) is read at 0x801719A4.
 * `Unk5AC` +0x558 points at a "Footprnt" record (this file's `Ptcl`, 0x90
   bytes: func_80176C70 allocates it by that name and size, 0x80176CA4, and
   stores it at 0x80176E00). func_80176E9C reads through it: `+0xC` as a
@@ -175,6 +196,11 @@ the padding rule.
 * `func_80173D28(Actor *, Plane *)`, `func_80177390(void *desc)`,
   `func_80175388(f32 *, f32)`, `func_801754C0(Actor *)`,
   `func_80173CE8(s16)`, `func_80173F6C(s16)`.
+* `func_801A9054` returns the record it makes (`addu $s1,$v0` at
+  0x80171E8C, then `+0x64` and `+0x3C` of it): `Unk8029020C *` here.
+* `func_80147704` and `func_80148000` take four pointers to quaternions and
+  a float third (`Quat *, Quat *, f32, Quat *`); `func_8014A040(Actor *,
+  Quat *out, Plane *)`.
 * `func_80147000`: every call in the landed functions passes an integer
   (`func_80147000(0x14)`, `(0x24)`, `(0x38)`, `(3)`, `(4)`); no float is
   converted, so they say nothing about signed against unsigned.
