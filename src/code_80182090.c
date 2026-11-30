@@ -3,28 +3,32 @@
 #include "functions.h"
 #include "variables.h"
 
+/* The model an actor draws (Actor.unkC8, `struct ActSkel` in
+ * include/structs.h) and the mesh node at +0xC of it, as far as this file
+ * reads them. They were here under seven names, one or two per function
+ * (PathNode, Geom, Mesh for the node; Holder, Holder, Holder,
+ * Holder for the model); the members are the union, at the offsets those
+ * had. */
+typedef struct MeshInfo { s16 numPolys; } MeshInfo;
 
-typedef struct PathNode {
-    /* 0x00 */ u8 pad00[0x32];
-    /* 0x32 */ u16 flags;
-    /* 0x34 */ struct PathNode *unk34;
-    /* 0x38 */ struct PathNode *unk38;
-} PathNode;
+typedef struct Mesh {
+    /* 0x00 */ u8 pad00[0x4];
+    /* 0x04 */ char name[0x10];
+    /* 0x14 */ MeshInfo *unk14;
+    /* 0x18 */ u8 pad18[0x1A];
+    /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
+    /* 0x34 */ struct Mesh *unk34;
+    /* 0x38 */ struct Mesh *unk38;
+} Mesh;
 
 typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ PathNode *unk0C;
+    /* 0x0C */ Mesh *unk0C;
+    /* 0x10 */ u8 pad10[0x8];
+    /* 0x18 */ void *unk18;
 } Holder;
 
-typedef struct MeshInfo { s16 numPolys; } MeshInfo;
-
-typedef struct Geom { u8 pad00[0x4]; char name[0x10]; MeshInfo *unk14; } Geom;
-
-typedef struct Holder_80182EB4 { u8 pad00[0xC]; Geom *unk0C; } Holder_80182EB4;
-
-typedef struct PolyInfo { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
-
-typedef struct Actor_80182EB4 { u8 pad000[0x148]; Holder_80182EB4 *unk148; u8 pad14C[0x14]; PolyInfo *unk160; } Actor_80182EB4;
+typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 
 typedef struct PathPoint {
@@ -38,7 +42,7 @@ typedef struct PathPoint {
     /* 0x16 */ u16 unk16;
 } PathPoint;
 
-typedef struct Path {
+typedef struct PlatPath {
     /* 0x00 */ PathPoint *points[20];
     /* 0x50 */ s16 unk50;
     /* 0x52 */ u8 pad52[2];
@@ -48,69 +52,6 @@ typedef struct Path {
     /* 0x57 */ u8 unk57;
     /* 0x58 */ s32 unk58;
 } Path;
-
-typedef struct Platform {
-    /* 0x00 */ u8 pad00[0x28];
-    /* 0x28 */ s32 unk28;
-    /* 0x2C */ u8 pad2C[0xC];
-    /* 0x38 */ Path *path;
-} Platform;
-
-typedef struct Actor_8018315C {
-    /* 0x00 */ u8 pad00[0x20];
-    /* 0x20 */ struct Actor_8018315C *parent;
-    /* 0x24 */ u8 pad24[0x90];
-    /* 0xB4 */ Vec3f pos;
-    /* 0xC0 */ Vec3f prevPos;
-} Actor_8018315C;
-
-typedef struct Actor_80182F0C {
-    /* 0x000 */ struct Actor_80182F0C *next;
-    /* 0x004 */ u8 pad004[0x1C];
-    /* 0x020 */ s16 unk20;
-    /* 0x022 */ u8 pad022[0x3];
-    /* 0x025 */ u8 unk25;
-    /* 0x026 */ u8 pad026[0x2];
-    /* 0x028 */ s32 unk28;
-    /* 0x02C */ u8 pad02C[0x4];
-    /* 0x030 */ f32 unk30;
-    /* 0x034 */ Vec3f unk34;
-    /* 0x040 */ u8 pad040[0x5C];
-    /* 0x09C */ Quat unk9C;
-    /* 0x0AC */ u8 pad0AC[0x10];
-    /* 0x0BC */ Vec3f unkBC;
-    /* 0x0C8 */ Holder_80182EB4 *unkC8;
-    /* 0x0CC */ u8 pad0CC[0x14];
-    /* 0x0E0 */ PolyInfo *unkE0;
-} Actor_80182F0C;
-
-typedef struct Mesh {
-    /* 0x00 */ u8 pad00[0x14];
-    /* 0x14 */ s16 *unk14;
-    /* 0x18 */ u8 pad18[0x1A];
-    /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
-} Mesh;
-
-typedef struct Model {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ Mesh *unk0C;
-} Model;
-
-typedef struct Actor_80183240 {
-    /* 0x00 */ u8 pad00[0x28];
-    /* 0x28 */ s32 flags;
-    /* 0x2C */ u8 pad2C[0x8];
-    /* 0x34 */ f32 unk34;
-    /* 0x38 */ f32 unk38;
-    /* 0x3C */ f32 unk3C;
-    /* 0x40 */ u8 pad40[0x5C];
-    /* 0x9C */ Quat unk9C;
-    /* 0xAC */ u8 padAC[0x10];
-    /* 0xBC */ f32 unkBC;
-    /* 0xC0 */ f32 unkC0;
-    /* 0xC4 */ f32 unkC4;
-    /* 0xC8 */ Model *unkC8;
-} Actor_80183240;
 
 typedef struct PlatOrbit {
     /* 0x00 */ f32 unk00;
@@ -135,11 +76,6 @@ typedef struct PlatOrbit {
     /* 0x48 */ u16 unk48;
     /* 0x4A */ u16 unk4A;
 } Orbit;
-
-typedef struct PlatPath {
-    /* 0x00 */ u8 unk00[0x55];
-    /* 0x55 */ u8 unk55;
-} Owner;
 
 typedef union Axes4 {
     s8  b[4];
@@ -341,22 +277,15 @@ extern char D_801090B8[];
 extern Plat *func_8017DBA0(s32 id);
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
-typedef struct Holder148 {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ Geom *unk0C;
-    /* 0x10 */ u8 pad10[0x8];
-    /* 0x18 */ void *unk18;
-} Holder148;
-
-typedef struct Unk24 {
+typedef struct PlatDest {
     /* 0x00 */ void *unk00;
-    /* 0x04 */ Model *unk04;
+    /* 0x04 */ Holder *unk04;
     /* 0x08 */ s32 unk08;
     /* 0x0C */ u16 unk0C;
     /* 0x0E */ u16 unk0E;
 } Unk24;
 
-typedef struct Unk30 {
+typedef struct PlatStr {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ u8 unk0C[0xC];
     /* 0x18 */ u16 unk18;
@@ -372,75 +301,15 @@ typedef struct UnkFCF0 {
     /* 0x26 */ u8     pad26[2];
     /* 0x28 */ s32    unk28;      /* func_80186420 op 0xB9 */
     /* 0x2C */ u8     pad2C[0x9C];
-    /* 0xC8 */ Model *unkC8;      /* func_80186420 op 0xB3 */
+    /* 0xC8 */ Holder *unkC8;      /* func_80186420 op 0xB3 */
 } UnkFCF0;
-
-typedef struct Actor_80188A5C {
-    /* 0x000 */ u8 pad000[0x14];
-    /* 0x014 */ s32 unk14;
-    /* 0x018 */ u8 pad018[0xC];
-    /* 0x024 */ Unk24 *unk24;
-    /* 0x028 */ u8 pad028[0x8];
-    /* 0x030 */ Unk30 *unk30;
-    /* 0x034 */ u8 pad034[0x4];
-    /* 0x038 */ Path *unk38;
-    /* 0x03C */ u8 pad03C[0x30];
-    /* 0x06C */ u8 unk6C[0x14];
-    /* 0x080 */ u8 unk80[0x28];
-    /* 0x0A8 */ s32 unkA8;
-    /* 0x0AC */ u8 pad0AC[0x90];
-    /* 0x13C */ u8 unk13C[0xC];
-    /* 0x148 */ Holder148 *unk148;
-    /* 0x14C */ u8 pad14C[0x10];
-    /* 0x15C */ void *unk15C;
-    /* 0x160 */ PolyInfo *unk160;
-} Actor_80188A5C;
 
 typedef struct Unk82 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8 pad04[0x4];
-    /* 0x08 */ Actor_80188A5C *unk08;
+    /* 0x08 */ Plat *unk08;
 } Unk82;
 
-
-typedef struct Spin {
-    /* 0x00 */ u8  pad00[0x5];
-    /* 0x05 */ u8  unk05;
-    /* 0x06 */ u8  pad06[0x16];
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  pad20[0x14];
-    /* 0x34 */ f32 unk34;
-    /* 0x38 */ u8  pad38[0x4];
-    /* 0x3C */ f32 unk3C;
-    /* 0x40 */ u8  pad40[0x20];
-    /* 0x60 */ f32 unk60;
-    /* 0x64 */ u8  pad64[0x4];
-    /* 0x68 */ u8  unk68;
-    /* 0x69 */ u8  unk69;
-    /* 0x6A */ u8  unk6A;
-    /* 0x6B */ u8  pad6B[0x1];
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ u8  pad70[0x28];
-} Spin;
-
-typedef struct Actor_801884A4 {
-    /* 0x000 */ u8 pad000[0x14];
-    /* 0x014 */ s32 unk14;
-    /* 0x018 */ u8 pad018[0x4];
-    /* 0x01C */ s32 unk1C;
-    /* 0x020 */ struct Actor_801884A4 *parent;
-    /* 0x024 */ u8 pad024[0x8];
-    /* 0x02C */ Spin *unk2C;
-    /* 0x030 */ u8 pad030[0x8];
-    /* 0x038 */ Path *unk38;
-    /* 0x03C */ u8 pad03C[0x78];
-    /* 0x0B4 */ Vec3f pos;
-    /* 0x0C0 */ Vec3f prevPos;
-    /* 0x0CC */ u8 pad0CC[0x24];
-    /* 0x0F0 */ s32 unkF0;
-    /* 0x0F4 */ u8 pad0F4[0x48];
-    /* 0x13C */ Orbit orbit;
-} Actor_801884A4;
 
 extern char D_80109420[];
 extern char D_80109454[];
@@ -448,7 +317,7 @@ extern f32 D_801EFCF4;
 
 extern void func_80133900(void *arg0);
 extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-extern void func_8017CF00(Actor_80188A5C *arg0);
+extern void func_8017CF00(Plat *arg0);
 extern void func_801B922C(void *arg0);
 extern void func_8018E610(Unk82 *arg0);
 typedef struct Vent {
@@ -500,9 +369,9 @@ extern char D_80108D34[];
 extern char D_80108D40[];
 extern char D_80108D4C[];
 extern char D_80108D8C[];
-extern void func_8017D21C(Actor_8018315C *actor, f32 arg1);
+extern void func_8017D21C(Plat *actor, f32 arg1);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern void func_80151FD0(Model **dst, s32 arg1, u8 *name, s32 arg3);
+extern void func_80151FD0(Holder **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];
 extern f32 D_80108DB8;
 extern u8  D_80109100[];
@@ -523,17 +392,17 @@ extern void func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80182EB4(Actor_80182EB4 *actor, u8 arg1);
-void func_80182F0C(Actor_80182F0C *actor, u8 arg1);
-void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4);
-void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
-void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
+void func_80182EB4(Plat *actor, u8 arg1);
+void func_80182F0C(Actor *actor, u8 arg1);
+void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4);
+void func_8018315C(Plat *actor, Vec3f *pos, f32 arg2);
+void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80183340(s16 arg0, u8 **pp);
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
-s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor);
-s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2);
+s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor);
+s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2);
 
 typedef struct Node2 {
     /* 0x00 */ struct Node2 *prev;
@@ -597,7 +466,7 @@ extern u8     D_80290430[];
 extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
-extern Actor_80182F0C D_8026A148;
+extern Actor D_8026A148;
 extern Shadow D_80299290;
 extern Group  D_802993A0;
 extern Decal  D_802AA918;
@@ -698,8 +567,8 @@ void func_80182090(s32 arg0) {
     Plat *plat;
     Group *g;
     Group *nextG;
-    Actor_80182F0C *actor;
-    Actor_80182F0C *nextActor;
+    Actor *actor;
+    Actor *nextActor;
     Shadow *sh;
     Decal *dc;
     Node2 *n;
@@ -771,8 +640,8 @@ void func_80182090(s32 arg0) {
         if (!func_801835F4(op, &p) && !func_80183340(op, &p) && !func_80184814(op, &p) &&
             !func_80184FC0(op, &p) && !func_801852EC(op, &p, plat) &&
             !func_80186420(op, &p, plat) && !func_80187444(op, &p, plat) &&
-            !func_801877C0(op, &p, plat) && !func_801884A4(op, &p, (Actor_801884A4 *)plat) &&
-            !func_80188A5C(op, &p, (Actor_80188A5C *)plat) && !func_801857D4(op, &p)) {
+            !func_801877C0(op, &p, plat) && !func_801884A4(op, &p, plat) &&
+            !func_80188A5C(op, &p, plat) && !func_801857D4(op, &p)) {
         if (op == 0xA2) {
             D_801EFD44 = 0xA2;
             D_801EFCE8 = func_8013FCDC(0x70, 1, "Vent");
@@ -839,18 +708,18 @@ void func_80182090(s32 arg0) {
             D_801EFD44 = 0x62;
             plat = func_8013FCDC(0x180, 1, "Platform");
             func_80179ECC(plat);
-            func_80142700((Actor_80183240 *)&plat->act, 0);
+            func_80142700(&plat->act, 0);
             func_801831FC(&sp24, &p, 4);
             func_801831FC(D_80297C18, &p, 8);
             func_80151FD0(&plat->act.unkC8, sp24, D_80297C18, 1);
             if (sp24 == func_80139CA0("exitpost.ndo")) {
                 plat->act.unk30 = 20.0f;
-                func_80142700((Actor_80183240 *)&plat->act, 4);
+                func_80142700(&plat->act, 4);
                 func_80133998(&plat->act, 0, 1, 0, 0);
                 plat->act.unkBC.x = plat->act.unkBC.z = 1.5f;
                 plat->act.unkBC.y = 2.0f;
             }
-            numPolys = ((Model *)plat->act.unkC8)->unk0C->unk14[0];
+            numPolys = plat->act.unkC8->unk0C->unk14->numPolys;
             plat->act.unkE0 = func_8013FCDC(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 0x10004;
             plat->act.unk20 = 0x3B;
@@ -863,7 +732,7 @@ void func_80182090(s32 arg0) {
             func_80179ECC(plat);
             plat->act.unk20 = 0x3B;
             plat->unk14 |= 0x80;
-            func_80142700((Actor_80183240 *)&plat->act, 0);
+            func_80142700(&plat->act, 0);
             plat->act.unk70 = 1.0f;
         } else if (op == 0x83) {
             func_801831FC(&sp28, &p, 2);
@@ -899,8 +768,8 @@ void func_80182090(s32 arg0) {
         return;
     }
 
-    for (actor = D_8026A148.next; actor != &D_8026A148; actor = nextActor) {
-        nextActor = actor->next;
+    for (actor = D_8026A148.unk00; actor != &D_8026A148; actor = nextActor) {
+        nextActor = actor->unk00;
         if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
             numPolys = actor->unkC8->unk0C->unk14->numPolys;
             if (numPolys > 0) {
@@ -909,7 +778,13 @@ void func_80182090(s32 arg0) {
                                              actor->unkE0, &actor->unkBC, &actor->unk9C,
                                              actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
                 if (actor->unk20 == 0x3C) {
-                    func_80182F0C(actor, actor->unk25);
+                    /* The BYTE at +0x25 of the actor (lbu at 0x80182B7C, the only
+                     * byte access to it in the ROM), which is the low half of
+                     * Actor.unk24, an s16 to the code that counts it down
+                     * (src/code_80165340.c). Which of the two the member is,
+                     * the ROM has not decided (notes/reconcile/EXCEPTIONS.md);
+                     * this file had a view of the actor with a u8 there. */
+                    func_80182F0C(actor, ((u8 *)&actor->unk24)[1]);
                 } else {
                     func_80141720(&actor->unkE0);
                 }
@@ -969,17 +844,17 @@ void func_80182090(s32 arg0) {
     }
 }
 
-void func_80182EB4(Actor_80182EB4 *actor, u8 arg1) {
+void func_80182EB4(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->unk148->unk0C->unk14->numPolys; i++) {
-        p = &actor->unk160[i];
+    for (i = 0; i < actor->act.unkC8->unk0C->unk14->numPolys; i++) {
+        p = &actor->act.unkE0[i];
         p->unk74 = arg1;
     }
 }
 
-void func_80182F0C(Actor_80182F0C *actor, u8 arg1) {
+void func_80182F0C(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
@@ -989,28 +864,28 @@ void func_80182F0C(Actor_80182F0C *actor, u8 arg1) {
     }
 }
 
-void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4) {
-    if (plat->path == NULL) {
-        plat->path = func_8013FCDC(0x5C, 1, D_80108D34);
+void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
+    if (plat->unk38 == NULL) {
+        plat->unk38 = func_8013FCDC(0x5C, 1, D_80108D34);
     }
-    if (plat->path->numPoints < 20) {
-        plat->path->unk54 = 1;
+    if (plat->unk38->numPoints < 20) {
+        plat->unk38->unk54 = 1;
         if (plat->unk28 == 0) {
-            plat->path->points[plat->path->numPoints] = func_8013FCDC(0x18, 1, D_80108D40);
+            plat->unk38->points[plat->unk38->numPoints] = func_8013FCDC(0x18, 1, D_80108D40);
             if (arg4 == 0) {
-                plat->path->points[plat->path->numPoints]->unk0C = 1;
+                plat->unk38->points[plat->unk38->numPoints]->unk0C = 1;
             } else {
-                plat->path->points[plat->path->numPoints]->unk0C = arg4;
+                plat->unk38->points[plat->unk38->numPoints]->unk0C = arg4;
             }
-            plat->path->points[plat->path->numPoints]->x = x;
-            plat->path->points[plat->path->numPoints]->y = y;
-            plat->path->points[plat->path->numPoints]->z = z;
-            plat->path->numPoints = plat->path->numPoints + 1;
-            if (plat->path->numPoints == 1) {
-                func_8018315C(plat, plat->path->points[0], 0);
-                plat->path->unk50 = arg4;
-                if (plat->path->unk50 == 0) {
-                    plat->path->unk50 = plat->path->unk50 + 1;
+            plat->unk38->points[plat->unk38->numPoints]->x = x;
+            plat->unk38->points[plat->unk38->numPoints]->y = y;
+            plat->unk38->points[plat->unk38->numPoints]->z = z;
+            plat->unk38->numPoints = plat->unk38->numPoints + 1;
+            if (plat->unk38->numPoints == 1) {
+                func_8018315C(plat, plat->unk38->points[0], 0);
+                plat->unk38->unk50 = arg4;
+                if (plat->unk38->unk50 == 0) {
+                    plat->unk38->unk50 = plat->unk38->unk50 + 1;
                 }
             }
         } else {
@@ -1021,14 +896,14 @@ void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4) {
     }
 }
 
-void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2) {
-    actor->pos = *pos;
-    if (actor->parent != NULL) {
-        actor->pos.x += actor->parent->pos.x;
-        actor->pos.y += actor->parent->pos.y;
-        actor->pos.z += actor->parent->pos.z;
+void func_8018315C(Plat *actor, Vec3f *pos, f32 arg2) {
+    actor->act.unk34 = *pos;
+    if (actor->unk20 != NULL) {
+        actor->act.unk34.x += actor->unk20->act.unk34.x;
+        actor->act.unk34.y += actor->unk20->act.unk34.y;
+        actor->act.unk34.z += actor->unk20->act.unk34.z;
     }
-    actor->prevPos = actor->pos;
+    actor->act.unk40 = actor->act.unk34;
     func_8017D21C(actor, arg2);
 }
 
@@ -1043,18 +918,18 @@ inline void func_801831FC(void *dst, u8 **pp, s32 n) {
     *pp = *pp + n;
 }
 
-void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
+void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
     func_80151FD0(&actor->unkC8, arg1, D_80297C18, 1);
     if (actor->unkC8 != NULL) {
         func_80142700(actor, arg5);
-        actor->unk34 = x;
-        actor->unk38 = y;
-        actor->unk3C = z;
-        actor->unkBC = actor->unkC0 = actor->unkC4 = D_80108DB8;
+        actor->unk34.x = x;
+        actor->unk34.y = y;
+        actor->unk34.z = z;
+        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80108DB8;
         actor->unk9C = D_801ED3D0;
-        if (!(actor->flags & 4)) {
-            if (actor->unkC8->unk0C->unk14[0] == 0) {
-                actor->flags |= 4;
+        if (!(actor->unk28 & 4)) {
+            if (actor->unkC8->unk0C->unk14->numPolys == 0) {
+                actor->unk28 |= 4;
             }
         }
     }
@@ -1611,7 +1486,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] != 0) {
-            if (arg2->unk38 == NULL || arg2->unk38->unk55 == 0) {
+            if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
                 arg2->unk20 = func_8017DBA0(sp18[0]);
                 if (arg2->unk20 == NULL) {
                     func_80139D70(sprintf(D_8025D578, D_8010904C, sp18[0], D_802904D0.count));
@@ -1750,7 +1625,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0xB3) {
         if (D_801EFD44 == 0x62) {
-            ((Model *)arg2->act.unkC8)->unk0C->unk32 |= 0x20;
+            arg2->act.unkC8->unk0C->unk32 |= 0x20;
         } else {
             D_801EFCF0->unkC8->unk0C->unk32 |= 0x20;
         }
@@ -2144,7 +2019,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp10, *arg1, 2);
         *arg1 += 2;
         arg2->unk28->unk04[(s16)sp10[0]] = 1;
-        if (arg2->unk38 == 0 || arg2->unk38->unk55 < 2) {
+        if (arg2->unk38 == 0 || arg2->unk38->numPoints < 2) {
             memcpy(&arg2->unk28->unk18[0], *arg1, 0xC);
             *arg1 += 0xC;
             memcpy(arg2->unk28, *arg1, 4);
@@ -2472,19 +2347,19 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109454.s")
 
-s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
+s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     u16 sp18[8];
     f32 sp28[6];
     u8 **arg1 = argPtr;
-    Actor_801884A4 *arg2 = actor;
+    Plat *arg2 = actor;
 
     if (arg0 == 0xC1) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->orbit.unk3A = sp18[0];
-        arg2->orbit.unk2C = (s16)sp18[1];
-        arg2->orbit.unk34 = (s16)sp18[1];
-        arg2->orbit.unk38 = sp18[2];
+        arg2->unk164.unk12 = sp18[0];
+        arg2->unk164.unk04 = (s16)sp18[1];
+        arg2->unk164.unk0C = (s16)sp18[1];
+        arg2->unk164.unk10 = sp18[2];
         return 1;
     }
     if (arg0 == 0xC2) {
@@ -2508,9 +2383,9 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
             memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
             arg2->unk14 |= 0x1000;
-            arg2->unk2C->unk69 = 1;
-            arg2->unk2C->unk05 = 1;
-            arg2->unk2C->unk60 = arg2->unk2C->unk3C =
+            arg2->unk2C->unk68[1] = 1;
+            arg2->unk2C->unk04.b[1] = 1;
+            arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
@@ -2530,18 +2405,18 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
             *arg1 += 4;
             memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
-            memcpy(&arg2->unkF0, *arg1, 4);
+            memcpy(&arg2->act.unk70, *arg1, 4);
             *arg1 += 4;
             memcpy(&arg2->unk2C->unk34, *arg1, 4);
             *arg1 += 4;
             if (arg2->unk2C->unk34 != 0.0f) {
-                arg2->unk2C->unk6A = 1;
+                arg2->unk2C->unk68[2] = 1;
             }
             arg2->unk14 |= 0x3000;
-            arg2->unk2C->unk69 = 1;
-            arg2->unk2C->unk68 = 1;
-            arg2->unk2C->unk05 = 1;
-            arg2->unk2C->unk60 = arg2->unk2C->unk3C =
+            arg2->unk2C->unk68[1] = 1;
+            arg2->unk2C->unk68[0] = 1;
+            arg2->unk2C->unk04.b[1] = 1;
+            arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
@@ -2552,16 +2427,16 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
     if (arg0 == 0xA6) {
         f32 temp;
 
-        memcpy(&arg2->pos, *arg1, 0xC);
+        memcpy(&arg2->act.unk34, *arg1, 0xC);
         *arg1 += 0xC;
         temp = D_801EFCF4;
-        if (arg2->parent != NULL) {
-            arg2->pos.x += arg2->parent->pos.x;
-            arg2->pos.y += arg2->parent->pos.y;
-            arg2->pos.z += arg2->parent->pos.z;
+        if (arg2->unk20 != NULL) {
+            arg2->act.unk34.x += arg2->unk20->act.unk34.x;
+            arg2->act.unk34.y += arg2->unk20->act.unk34.y;
+            arg2->act.unk34.z += arg2->unk20->act.unk34.z;
         }
-        arg2->prevPos = arg2->pos;
-        func_8017D21C((Actor_8018315C *)arg2, temp);
+        arg2->act.unk40 = arg2->act.unk34;
+        func_8017D21C(arg2, temp);
         return 1;
     }
     if (arg0 == 0x6B) {
@@ -2569,7 +2444,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
         *arg1 += 2;
         memcpy(sp28, *arg1, 0xC);
         *arg1 += 0xC;
-        func_80182F64((Platform *)arg2, sp28[0], sp28[1], sp28[2], (s16)sp18[0]);
+        func_80182F64(arg2, sp28[0], sp28[1], sp28[2], (s16)sp18[0]);
         return 1;
     }
     if (arg0 == 0xA7) {
@@ -2577,8 +2452,8 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
         *arg1 += 2;
         arg2->unk38->unk57 = sp18[0];
         arg2->unk38->unk56 = sp18[0];
-        arg2->pos = *(Vec3f *)arg2->unk38->points[(s16)sp18[0]];
-        arg2->prevPos = arg2->pos;
+        arg2->act.unk34 = *(Vec3f *)arg2->unk38->points[(s16)sp18[0]];
+        arg2->act.unk40 = arg2->act.unk34;
         arg2->unk38->unk50 = arg2->unk38->points[(s16)sp18[0]]->unk0C;
         return 1;
     }
@@ -2608,7 +2483,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Actor_801884A4 *actor) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801094DC.s")
 
-s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
+s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp18[8];
     Unk82 *p;
     s32 i;
@@ -2616,16 +2491,16 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     u8 v;
 
     if (arg0 == 0xC0) {
-        if (arg2->unk148 != NULL) {
-            if (arg2->unk148->unk18 != NULL) {
-                arg2->unk15C = func_8013FCDC(0x50, 1, D_80109488);
-                func_80133900(arg2->unk80);
+        if (arg2->act.unkC8 != NULL) {
+            if (arg2->act.unkC8->unk18 != NULL) {
+                arg2->act.unkDC = func_8013FCDC(0x50, 1, D_80109488);
+                func_80133900(&arg2->act);
             }
         }
-        func_80133998(arg2->unk80, 0, 1, 0, 0);
+        func_80133998(&arg2->act, 0, 1, 0, 0);
     }
     if (arg0 == 0xA4) {
-        arg2->unkA8 |= 0x200000;
+        arg2->act.unk28 |= 0x200000;
         return 1;
     }
     if (arg0 == 0x5C) {
@@ -2644,7 +2519,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
     }
     if (arg0 == 0x64) {
         arg2->unk14 |= 4;
-        func_80141720(&arg2->unk160);
+        func_80141720(&arg2->act.unkE0);
         return 1;
     }
     if (arg0 == 0x65) {
@@ -2678,7 +2553,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         return 1;
     }
     if (arg0 == 0x9D) {
-        arg2->unkA8 |= 1;
+        arg2->act.unk28 |= 1;
         return 1;
     }
     if (arg0 == 0x66) {
@@ -2690,12 +2565,12 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             v = sp18[0];
-            for (j = 0; j < arg2->unk148->unk0C->unk14->numPolys; j++) {
+            for (j = 0; j < arg2->act.unkC8->unk0C->unk14->numPolys; j++) {
                 /* (j << 7) - (j << 3) == j * 0x78.  Written with shifts because
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM
                  * has "addu $v0,$v0,$a0". */
-                ((PolyInfo *)((u8 *)arg2->unk160 + ((j << 7) - (j << 3))))->unk74 = v;
+                ((PolyInfo *)((u8 *)arg2->act.unkE0 + ((j << 7) - (j << 3))))->unk74 = v;
             }
         } else {
             D_801EFCF0->unk24 = sp18[0];
@@ -2703,7 +2578,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         return 1;
     }
     if (arg0 == 0x6F) {
-        memcpy(arg2->unk6C, *arg1, 2);
+        memcpy(&arg2->id, *arg1, 2);
         *arg1 += 2;
         return 1;
     }
@@ -2712,12 +2587,12 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
         p->unk08 = arg2;
         arg2->unk14 |= 4;
         p->unk00 = 0;
-        func_80141720(&arg2->unk160);
+        func_80141720(&arg2->act.unkE0);
         func_8018E610(p);
     }
     if (arg0 == 0x79) {
         if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
-            memcpy(arg2->unk13C, *arg1, 0xC);
+            memcpy(&arg2->act.unkBC, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
             func_80139D70(sprintf(D_8025D578, D_801094A8, D_802904D0.count));
