@@ -19,11 +19,11 @@
  *
  * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
  * PUBLIC header that defines them, one small header per need, and no game
- * file keeps a copy. Today that is PR/os_cont.h (OSContStatus, OSContPad).
- * The SDK's private headers (src/libultra/os/osint.h and the ones beside the
- * sources) are not included from here: they carry the library's internals,
- * and names the game files still define for themselves (OSMesg, OSMesgQueue,
- * OSTimer in src/code_8017F25C.c and src/code_801326F0.c).
+ * file keeps a copy. Today: PR/os_cont.h (OSContStatus, OSContPad),
+ * PR/os_thread.h (OSPri, OSId), PR/os_message.h (OSMesg, OSMesgQueue,
+ * OSEvent) and PR/os_time.h (OSTime, OSTimer). The SDK's private headers
+ * (src/libultra/os/osint.h and the ones beside the sources) are not included
+ * from here: they carry the library's internals.
  *
  * WHAT MAY BE HERE. A type is here only when every file that used to define
  * it has been compared field by field (notes/reconcile/inventory_structs.md)
@@ -43,6 +43,10 @@
 
 #include "common.h"
 #include "PR/os_cont.h"
+#include "PR/os_thread.h"
+#include "PR/os_message.h"
+#include "PR/os_time.h"
+#include "PR/os_vi.h"
 
 /* ---- basic value types -------------------------------------------------- */
 
@@ -804,9 +808,10 @@ typedef struct PlatList {
  * copies it out as one aggregate and adjusts its y.
  * Unmatched func_801A69F8 also compares the word at +8 and reads +0x31 and
  * +0x42; they are not named until matched code reaches them.
- * code_801A6820.c's `ObjL` (func_801A6FC0 stores bytes at +0x2F and +0x8B)
- * is probably this record too; nothing in C calls that function, so it is
- * left as that file has it. */
+ * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8, still assembly,
+ * walks this list and calls it with the node it picked (the node goes to $a0
+ * at 0x801A6AC4, the call is at 0x801A6AD4). That file had the argument as a
+ * type of its own, `ObjL`. */
 typedef struct Ptcl {
     /* 0x00 */ struct Ptcl *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
@@ -831,7 +836,8 @@ typedef struct Ptcl {
     /* 0x3C */ f32    unk3C;         /* 80165340: lwc1 at 0x80176F80 (func_80176E9C) */
     /* 0x40 */ u8     pad40[0x4A];
     /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
-    /* 0x8B */ u8     pad8B[5];
+    /* 0x8B */ u8     unk8B;         /* 801A6820: sb at 0x801A6FCC (func_801A6FC0). Stored only */
+    /* 0x8C */ u8     pad8C[4];
 } Ptcl; /* 0x90 */
 
 /* The list of them at 0x8029F170: a sentinel, then the number linked.

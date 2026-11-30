@@ -7,15 +7,15 @@ headers.
 
 The numbers below are from `INVENTORY.md`, which `inventory.py` regenerates.
 
-| | start (main @ 6072f77, 33%) | now (main @ eed5a02, 55%) |
+| | start (main @ 6072f77, 33%) | now (main @ 1615a0e, 55%) |
 |---|---|---|
 | prototypes in `include/functions.h` | 0 | 225 |
-| globals in `include/variables.h` | 0 | 197 |
+| globals in `include/variables.h` | 0 | 198 |
 | types in `include/structs.h` | 0 | 19, and seven macros |
-| declarations of C-defined functions that differ from the definition in class, width, count or return | 96 | 40: 21 of SDK functions, the rest in files that landed since the last pass |
+| declarations of C-defined functions that differ from the definition in class, width, count or return | 96 | 28: 9 of SDK functions (`memcpy`, `strlen`, two sprite calls), the rest in files that landed since the last pass |
 | callers kept on their own declaration (`PROTOTYPE EXCEPTION`) | - | 1 (`func_801AE2E8` in code_80165340.c) |
 | globals kept free-standing (`FREE-STANDING EXCEPTION`) | - | 1 (`D_8029F487` in code_801AE510.c) |
-| global addresses declared from 2+ places | 265 | 161 |
+| global addresses declared from 2+ places | 265 | 160 |
 | addresses declared free-standing inside an object another declaration makes whole | 108 | 56 (`BLOCKERS.md`: 68 counting each file's) |
 | named struct definitions in the game files | 545 | 557 |
 | struct names defined 2+ times | 111 | 120 |
@@ -87,20 +87,26 @@ function references; and per unmatched function the members it will need.
    ...), each completed per file under that file's own typedef name. Each is
    a small merge: `PlatSpin` (seven files), `PlatPath` (six), `PlatMvSpn`,
    `PlatCrumb`, `PlatStr`, `PlatOrbit`, `PlatRest`, `PlatCat`, `PlatConf`,
-   `PlatPush`, `Blur`. code_8011AB30.c uses ONE 8-byte type (`Node`) for
-   both "Plat_Push" and the stops of a path; it carries the `PlatPush` tag
-   and its second use needs a type of its own. code_80182090.c still has
-   three per-function views of the platform (`Actor_8018315C`,
-   `Actor_80188A5C`, `Platform`) and two views of the mesh (`Model` beside
-   its `ActSkel`); two casts mark the latter.
+   `PlatPush`, `Blur`. These wait on the two held files. code_80182090.c
+   is down to one view of each thing (its per-function views of the
+   platform, the actor, the mesh and the path are folded); what
+   `D_801EFCF0` points at (`UnkFCF0`, an actor by its members) is left.
 2. **The types from the notes' input queue**, in the owner's order:
    `Unk300`/`NmeAi`/`Instr`, `Hit`, `Pcl`, the mesh node, `Quake`, `Box`,
    `Widget`, `Level`, `Meter` (0x80284DF0 is `D_80284DC0[2].unk00`).
 3. **`ActSkel` and `ActCol`.**
-4. **SDK functions and types the game declares for itself.** The pattern is
-   set by `PR/os_cont.h`. Next: `OSMesg`, `OSMesgQueue`, `OSTimer`; then
-   code_80133E60.c's two queues stop being `u8[0x18]`. `memcpy` and `strlen`
-   must NOT take the libc prototype.
+4. **SDK functions and types, what is left.** Done: the thread, message,
+   timer, controller and video groups (23 prototypes and seven types in
+   `include/PR/`, `sdkproto.py`); the game's queues are `OSMesgQueue`.
+   Left, each with what stands in the way: `osViSetMode` (`OSViMode` is in
+   the private `viint.h`), `osPiStartDma` (`OSIoMesg` is in `piint.h` and
+   again in `vimgr.c`), the `osSpTask` functions (`OSTask` is defined in two
+   SDK sources and opaquely in code_8017F25C.c), `sprintf` (three held
+   files declare it with `void *`), `sinf`/`cosf` and the `sp` functions
+   (`PR/gu.h` and `PR/sp.h` need `Mtx`, `Gfx` and `Sprite`, which collide
+   with game types), the thread objects (`OSThread` is known only by its
+   head). `memcpy` and `strlen` must NOT take the libc prototype.
+   code_8017F25C.c has the scheduler at 0x801FFE60 under five views.
 5. **Functions still in assembly, declared differently by their callers.**
 6. **The other struct names defined more than once**; `inventory_classes.md`
    groups them (84 groups).
@@ -112,12 +118,20 @@ code_801A6820.c's `ObjL` is probably `Ptcl` and nothing in C shows it.
 
 Open questions about what is already shared are in `EXCEPTIONS.md`.
 
-## Held files
+## Held files: frozen
 
-code_80165340.c, code_8011C7F0.c, code_8019A990.c and code_8012C5E0.c
-(`proto.FROZEN`). They get only edits a header change forces, each listed
-in `RENAMES.md`. From main @ 328f6de on their agents name new members of the
-shared structs in `structs.h` directly.
+code_80165340.c and code_8011C7F0.c (`proto.FROZEN`). By the owner's ruling
+at main @ 1615a0e, until each is declared free: no round deletes, renames
+or retags a type, a member or a global in a held file, and no round adds a
+shared definition whose NAME a held file defines locally (which would force
+such an edit). The tools refuse a held file; do not empty `FROZEN` to get
+round it. code_8019A990.c was freed at main @ f608692.
+
+Waiting on them: `Hit`, `Pcl`, `Meter`, `NodeK`, `Level`, the platform block
+definitions (`PlatSpin` and the rest; their tags stay), `ActCol`, `ActSkel`,
+the mesh node, `D_8029F170` in `variables.h`, `sprintf`, `Actor.unk24`
+against the byte at +0x25. `Unk300`/`NmeAi`/`Instr`: to be checked
+(code_80165340.c reads members through its `Rec`, tagged `struct Unk300`).
 
 ## Things found on the way that are not reconciliation
 

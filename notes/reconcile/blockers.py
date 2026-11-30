@@ -162,6 +162,12 @@ def main():
     out.append("| a function that is not matched yet references the address | %d |" % counts["near-miss"])
     out.append("| matched C only | %d |" % counts["C"])
     out.append("")
+    n_held = len([r for r in rows if r["held"]])
+    out.append("**%d of the %d wait on a held file** (`proto.FROZEN`: %s). Their rows say WAITS in the first"
+               " column; nobody but that file's agent may respell them until the owner declares the file free."
+               " The other %d can be converted now with `member.py`." % (
+                   n_held, len(rows), ", ".join(sorted(f.replace("src/", "") for f in P.FROZEN)), len(rows) - n_held))
+    out.append("")
     titles = {"near-miss": "An unmatched function references the address: the member spelling may be what it needs",
               "asm": "",
               "C": "Used by matched C only (byte-identical today; convert with member.py)"}
@@ -177,7 +183,7 @@ def main():
             if r["nm"]:
                 fns = "UNMATCHED: " + ", ".join(r["nm"][:8]) + (" ..." if len(r["nm"]) > 8 else "") + ("; matched: " + fns if fns else "")
             out.append("| %s%s | `%s` | `%s` | %s | %s |" % (
-                r["file"].replace("src/", ""), " (held)" if r["held"] else "", r["decl"], r["where"],
+                r["file"].replace("src/", ""), " (held: WAITS)" if r["held"] else "", r["decl"], r["where"],
                 "structs.h / variables.h" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))
         out.append("")
     # names kept linkable only by a line in hardcoded_syms.txt that derives them

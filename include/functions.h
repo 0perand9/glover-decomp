@@ -230,6 +230,8 @@ s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 /* src/code_80179810.c */
 void func_80179810(void);
 void func_80179EAC(void);
+void func_8017CF00(Plat *o);
+void func_8017D21C(Plat *o, f32 arg1);
 void func_8017E49C(void);
 
 /* src/code_8017F25C.c */
@@ -244,7 +246,12 @@ void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
 void func_80182090(s32 arg0);
+void func_80182EB4(Plat *actor, u8 arg1);
+void func_80182F0C(Actor *actor, u8 arg1);
+void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4);
+void func_8018315C(Plat *actor, Vec3f *pos, f32 arg2);
 void func_801831FC(void *dst, u8 **pp, s32 n);
+void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 
 /* src/code_80188F90.c */
 void func_80188F90(void);

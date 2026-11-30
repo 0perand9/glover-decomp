@@ -167,21 +167,25 @@ extern u8 D_801FA9AA;
 extern s32 D_801FA9E0;
 extern u16 D_801FA9E4;
 extern s32 D_801FA9E8;
-extern u8 D_801FA9F0[0x18];
+extern OSMesgQueue D_801FA9F0;
 extern OSContStatus D_801FAA08[4];
 extern s32 D_801FAA18;
 extern f32 D_801FAA1C;
-extern void *D_801FAA20[8];
+extern OSMesg D_801FAA20[8];
 extern u8 D_801FAA40[0x50];
 extern Pad190 D_801FAA90[5];
 extern u16 *D_801FB260;
-extern void *D_801FB264[1];
-extern u8 D_801FB268[0x18];
+extern OSMesg D_801FB264[1];
+extern OSMesgQueue D_801FB268;
 extern OSContPad D_801FB280[4];
 /* end of the .bss of src/code_80133E60.c */
 extern s32 D_802004E0;
 
 extern s32 D_80201004;
+/* The queue the game's PI reads wait on: osCreateMesgQueue(&D_80201008,
+ * &D_802586EC, 1) in src/code_80139D70.c. Five files; four had it as bytes. */
+extern OSMesgQueue D_80201008;
+
 extern u8 D_80202060[];
 
 /* u8 in src/code_80139D70.c. (code_8011C7F0.c) */

@@ -399,11 +399,9 @@ extern Gfx *D_80202240;
 
 typedef union { u32 v; u64 align; } DmaWord;
 
-extern u8 D_80201008[];
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
-extern void osRecvMesg(void *mq, void *msg, s32 flag);
 
 extern Bank D_8028F828[];
 

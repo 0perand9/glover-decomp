@@ -269,10 +269,10 @@ extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
 s32 D_801FA9E0;
 u16 D_801FA9E4;               /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
 s32 D_801FA9E8;               /* the frame func_80135568 last ran in */
-/* The controllers' message queue: an OSMesgQueue, 0x18 bytes (the next
- * symbol is 0x18 on). No header the game's files include has the type, so it
- * is the bytes; src/libultra/os/osint.h has the layout. */
-u8 D_801FA9F0[0x18];
+/* The controllers' message queue: 0x18 bytes (the next symbol is 0x18 on),
+ * handed to osCreateMesgQueue, osSetEventMesg and osContInit. It was defined
+ * as bytes until the game's files could name the type (PR/os_message.h). */
+OSMesgQueue D_801FA9F0;
 OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
 /* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
  * what func_8010D4DC returns here when it writes the demo record out, and
@@ -281,7 +281,7 @@ OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
 s32 D_801FAA18;
 f32 D_801FAA1C;
 /* The second queue's messages: osCreateMesgQueue(D_801FB268, D_801FAA20, 8). */
-void *D_801FAA20[8];
+OSMesg D_801FAA20[8];
 /* UNKNOWN: 0x50 bytes that no instruction in the ROM references and no data
  * word points at, between the eight messages above and the pads below.
  * Whether the buffer was declared longer than the count it was created with
@@ -294,10 +294,10 @@ Pad190 D_801FAA90[5];
 u16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
 /* The first queue's one message. CHOICE: an array of one; a scalar passed by
  * address assembles the same. */
-void *D_801FB264[1];
+OSMesg D_801FB264[1];
 /* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
  * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
-u8 D_801FB268[0x18];
+OSMesgQueue D_801FB268;
 OSContPad D_801FB280[4];      /* what osContGetReadData fills */
 extern Camera D_8028F9C8;
 /* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
@@ -318,9 +318,6 @@ int abs(int x);
 f32 sqrtf(f32);
 f32 sinf(f32);
 f32 cosf(f32);
-void osCreateMesgQueue(void *mq, void *msg, s32 count);
-void osSetEventMesg(s32 e, void *mq, void *msg);
-s32 osContInit(void *mq, u8 *bitpattern, OSContStatus *status);
 /* Defined in C in other files, which have no caller outside themselves until
  * now and so are not in include/functions.h yet. func_801628F4 and
  * func_801B33A0 are declared there over private views of the actor record
@@ -357,11 +354,11 @@ s32 func_80133E60(void) {
     s32 ret = -1;
     s32 unused;
 
-    osCreateMesgQueue(D_801FA9F0, D_801FB264, 1);
-    osSetEventMesg(5, D_801FA9F0, (void *)1);
-    osContInit(D_801FA9F0, &pattern, D_801FAA08);
-    osCreateMesgQueue(D_801FB268, D_801FAA20, 8);
-    osSetEventMesg(5, D_801FB268, NULL);
+    osCreateMesgQueue(&D_801FA9F0, D_801FB264, 1);
+    osSetEventMesg(5, &D_801FA9F0, (void *)1);
+    osContInit(&D_801FA9F0, &pattern, D_801FAA08);
+    osCreateMesgQueue(&D_801FB268, D_801FAA20, 8);
+    osSetEventMesg(5, &D_801FB268, NULL);
     func_80132DFC(10000);
     for (i = 3; i >= 0; i--) {
         for (j = 0; j < 14; j++) {

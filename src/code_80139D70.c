@@ -9,7 +9,6 @@ extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
 extern s32 D_801FB6A0;
 extern u8  D_801EC7AA;
-extern void osInitialize(void);
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 D_80000430[];
 extern u8 D_801EC7E8;
@@ -71,8 +70,8 @@ extern f64  D_80105CFC;
 extern f64  D_80105D04;
 
 extern u8 D_801EC7E7;
-extern u8 D_8025D140[];
-extern u8 D_80202220[];
+extern OSMesgQueue D_8025D140;
+extern OSMesg D_80202220[8];
 extern u8 D_80202210[];
 extern u8 D_801EA9E4[];
 extern u8 D_801E6790[];
@@ -122,7 +121,6 @@ extern f32   D_80105CDC;
 extern f64   D_80105CE0;
 extern f64   D_80105CE8;
 extern f32   D_80105CF0;
-extern void osRecvMesg(void *arg0, void *arg1, s32 arg2);
 extern void func_8014308C(void);
 extern void func_80180644(void);
 
@@ -214,36 +212,29 @@ extern Gfx  *D_80202240;
 extern Gfx   D_80025C60[];
 
 extern void func_801D0480(s32 arg0, void *arg1, void *arg2, s32 arg3);
-extern void osCreateThread(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
-extern void osStartThread(void *arg0);
-extern void osSetThreadPri(s32 arg0, s32 arg1);
 extern u8 D_801FBC80;
 extern u8 D_801FBC50;
 extern u8 D_801FFC98;
 extern u8 D_801EC7AC;
-extern void osCreateMesgQueue(void *arg0, void *arg1, s32 arg2);
-extern u8 D_80201008;
-extern u8 D_802586EC;
-extern u8 D_80201C40;
-extern u8 D_80258EF8;
-extern u8 D_80201C28;
-extern u8 D_802586F0;
-extern u8 D_801FFE48;
-extern u8 D_8020226C;
+extern OSMesg D_802586EC;
+extern OSMesgQueue D_80201C40;
+extern OSMesg D_80258EF8;
+extern OSMesgQueue D_80201C28;
+extern OSMesg D_802586F0;
+extern OSMesgQueue D_801FFE48;
+extern OSMesg D_8020226C;
 extern void osWritebackDCache(void *arg0, u32 arg1);
-extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
 extern void *D_80201020;
 extern void func_8017F25C(void *arg0, u8 arg1, u8 arg2);
 extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
-extern void osViSetSpecialFeatures(s32 arg0);
 extern void func_80139C40(void);
 extern void func_801326F0(void);
 extern u8    D_801FFE60[];
 extern u8    D_801ED400;
 extern u8    D_801ED401;
 extern u8    D_801ED402;
-extern u8    D_80258EE0;
-extern u8    D_80200900;
+extern OSMesgQueue D_80258EE0;
+extern OSMesg D_80200900[8];
 extern u8    D_802008F8;
 extern s16   D_802586E0;
 extern Task *D_8025D0F0[10];
@@ -1008,8 +999,8 @@ void func_8013D990(s32 arg0) {
     osCreateThread(D_80202060, 6, func_8013DF34, (void *)arg0, D_80202060, D_801EC7AE);
     osStartThread(D_80202060);
     func_80132A30();
-    osCreateMesgQueue(D_8025D140, D_80202220, 8);
-    func_8017F9A4(D_801FFE60, D_80202210, D_8025D140);
+    osCreateMesgQueue(&D_8025D140, D_80202220, 8);
+    func_8017F9A4(D_801FFE60, D_80202210, &D_8025D140);
     osCreateThread(D_8025CF00, 4, func_8013E1B0, (void *)arg0, D_8025CF00, D_801EC7AD);
     osStartThread(D_8025CF00);
     D_801E747C = 0;
@@ -1042,7 +1033,7 @@ void func_8013D990(s32 arg0) {
     D_801E7530[0].unk00 = 1;
 
     while (1) {
-        osRecvMesg(D_8025D140, &msg, 1);
+        osRecvMesg(&D_8025D140, &msg, 1);
         func_80145D88();
 
         if (msg->unk00 == 9) {
@@ -1120,18 +1111,18 @@ void func_8013D990(s32 arg0) {
 
 
 void func_8013DF34(s32 arg0) {
-    u8 sp10[24];
-    u8 sp28[32];
+    OSMesgQueue sp10;
+    OSMesg sp28[8];
     u8 sp48[8];
     s16 *sp50 = NULL;
     s32 sp54;
 
-    osCreateMesgQueue(sp10, sp28, 8);
-    func_8017F9A4(&D_801FFE60, sp48, sp10);
+    osCreateMesgQueue(&sp10, sp28, 8);
+    func_8017F9A4(&D_801FFE60, sp48, &sp10);
 
     while (1) {
         if (D_801EC7F6 == 0) {
-            osRecvMesg(sp10, &sp50, 1);
+            osRecvMesg(&sp10, &sp50, 1);
             if (*sp50 == 9) {
                 D_80296C30 = osGetCount();
                 func_80180370();
@@ -1366,7 +1357,7 @@ void func_8013EB18(void *arg0) {
     D_801ED402 = 0;
     D_801ED401 = 0;
     D_801ED400 = 0;
-    osCreateMesgQueue(&D_80258EE0, &D_80200900, 8);
+    osCreateMesgQueue(&D_80258EE0, D_80200900, 8);
     func_8017F9A4(&D_801FFE60, &D_802008F8, &D_80258EE0);
     D_80201020 = func_8017F698(&D_801FFE60);
     D_802586E0 = 2;

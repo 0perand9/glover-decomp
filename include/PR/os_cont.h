@@ -2,6 +2,7 @@
 #define _OS_CONT_H_
 
 #include "common.h"
+#include "PR/os_message.h"
 
 /* The two caller-facing controller records: the SDK's PUBLIC ones, which the
  * game's own files use too (src/code_80133E60.c defines an array of each,
@@ -30,5 +31,17 @@ typedef struct {
     /* 0x3 */ s8  stick_y;
     /* 0x4 */ u8  errno;
 } OSContPad;
+
+
+/* The functions. Each prototype is its definition's own first line (the file
+ * is named), on one line; the game's files and the library both see it. A
+ * game file that is byte-exact only with another declaration keeps its own,
+ * marked PROTOTYPE EXCEPTION, and defines LOCAL_PROTOTYPE_<name> ahead of its
+ * includes (notes/reconcile/EXCEPTIONS.md). Maintained with
+ * notes/reconcile/sdkproto.py. */
+s32 osContInit(OSMesgQueue *mq, u8 *bitpattern, OSContStatus *data); /* io/controller.c */
+s32 osEepromProbe(OSMesgQueue *mq); /* io/conteepprobe.c */
+s32 osEepromLongRead(OSMesgQueue *mq, u8 address, u8 *buffer, s32 length); /* io/conteeplongread.c */
+s32 osEepromLongWrite(OSMesgQueue *mq, u8 address, u8 *buffer, s32 length); /* io/conteeplongwrite.c */
 
 #endif /* _OS_CONT_H_ */

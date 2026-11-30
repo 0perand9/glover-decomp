@@ -211,8 +211,20 @@ def rename_type(path, old, new):
     if old == new:
         return 0
     raw = open(os.path.join(ROOT, path)).read()
-    out, n = re.subn(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(old), new, raw)
-    open(os.path.join(ROOT, path), "w").write(out)
+    # not inside a string literal: `Platform` -> `Plat` once turned the
+    # allocation name "Platform" and three warnings into other strings
+    # (objcheck caught it by the .rodata size)
+    pat = re.compile(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(old))
+    out, n, last = [], 0, 0
+    for m in re.finditer(r'"(?:[^"\\\n]|\\.)*"', raw):
+        seg, k = pat.subn(new, raw[last:m.start()])
+        out += [seg, m.group(0)]
+        n += k
+        last = m.end()
+    seg, k = pat.subn(new, raw[last:])
+    out.append(seg)
+    n += k
+    open(os.path.join(ROOT, path), "w").write("".join(out))
     return n
 
 
