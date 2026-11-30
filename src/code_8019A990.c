@@ -70,12 +70,22 @@ typedef struct Hit {
  * touching, then its spheres from +0x58 (func_801A6170 reads record 0's
  * position as a whole Vec3f, func_8019F9F4 copies record 2's). */
 struct ActCol {
-    /* 0x000 */ void *unk00[4];
+    /* 0x000 */ struct ObjPlane *unk00[4];
     /* 0x010 */ u8   pad010[0x48];
     /* 0x058 */ Hit  unk58[8];
-    /* 0x178 */ u8   pad178[0x10];
+    /* 0x178 */ u8   pad178[0x8];
+    /* 0x180 */ struct Plat *unk180;  /* the moving object stood on; func_801A0444 reads
+                                       * its velocity (lwc1 0xDC at 0x801A0E48).  A u32
+                                       * in src/code_80165340.c */
+    /* 0x184 */ u8   pad184[0x4];
     /* 0x188 */ u8   unk188;
     /* 0x189 */ u8   unk189;
+};
+
+/* A surface an actor touches; its normal comes first (src/code_80155B90.c
+ * has the rest). */
+struct ObjPlane {
+    /* 0x00 */ Vec3f unk00;
 };
 
 /* One entry of an animation's clip table, ActAnim.unk48[] (12 bytes).  unk04
@@ -1097,8 +1107,9 @@ void func_801AEB0C(s32 arg0);
  *    end (lbu at 0x8019C7B0, sb 0x108 at 0x8019C7FC), and the load of
  *    D_801F01B8 stands in front of that last byte store (a byte store may
  *    alias anything, so sched cannot move a later load of a global above
- *    it).  560 orders of the nine statements were built; with the last two
- *    the other way round the best is 850/858.
+ *    it).  About 200 orders with the copy ahead of the three were built
+ *    (every place for it, for the byte clears and for the lifetime's store
+ *    among the four sizes); the best of them is 850/858.
  *  - `k`, the size factor of a burst particle, is a local (read four times):
  *    written out at each use the first size is loaded ahead of the divide
  *    (857/858).
@@ -2468,7 +2479,317 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A0444.s")
+/* A moving object of the level (0x180 bytes; src/code_80179810.c's Obj, which
+ * func_8017DBA0 finds by id), as far as func_801A0444 touches it. */
+typedef struct PlatSpin {
+    /* 0x00 */ u8    pad00[0x38];
+    /* 0x38 */ Vec3f unk38;
+} PlatSpin;
+
+typedef struct Plat {
+    /* 0x000 */ struct Plat *prev;
+    /* 0x004 */ struct Plat *next;
+    /* 0x008 */ Vec3f unk08;
+    /* 0x014 */ u8    pad014[0x18];
+    /* 0x02C */ PlatSpin *unk2C;
+    /* 0x030 */ u8    pad030[0x50];
+    /* 0x080 */ Actor act;
+    /* 0x164 */ SfxSlot unk164;
+} Plat; /* 0x180 */
+
+Plat *func_8017DBA0(s32 id);
+/* Assembly in src/code_80165340.c; guesses from the calls here. */
+void func_80173CE8(s32 arg0);
+void func_80174058(s32 arg0);
+void func_80165140(Vec3f *arg0);
+extern s16 D_801E7460;
+extern f32 D_801F01C4;
+extern s32 D_801F01C8;
+extern s32 D_801F01CC;
+
+/* Zeroes a vector through its address, as the header's vector macros do
+ * theirs; this one is this file's.  Required at 0x801A0EDC: see
+ * func_801A0444. */
+#define VZERO(v) { (v)->x = (v)->y = (v)->z = 0.0f; }
+
+/* The frame of the boss that carries three moving objects of the level: its
+ * hands (objects 1 and 2, kept at its second and third spheres, offset
+ * sideways by its scale) and a third (object 3).  It scales with its size as
+ * func_801A1558's does (type 38's scale).  When the player has carried the
+ * ball onto object 2 the fight ends: everything is stopped and the ball is
+ * drawn to object 3, then the level's ending starts.  Otherwise it circles,
+ * slams its hands (animations 11/12, `landed` when a hand meets its rest
+ * height) and chases.  Anyone standing under a descending hand is squashed
+ * (func_80174058, func_801B0DDC).
+ *
+ * What the ROM decided:
+ *  - func_8017DBA0 is called again for every member it is asked for: three
+ *    calls for one chained zeroing of a velocity (0x801A057C..0x801A05B0),
+ *    two for one comparison.  Only the three long blocks keep the result
+ *    (`pl`, $s3).
+ *  - VZERO(&D_802902D8.unk58) in the squash loop: the three stores are
+ *    absolute (0x801A0EDC) while the flags beside them go through a hoisted
+ *    register.  Written as members (x = y = z = 0.0f on the object) the
+ *    velocity's address is formed off the flags' register and the stores go
+ *    through it: 1091 words, 1074/1093 aligned.  This is the one site in the
+ *    object where an address-taking macro is required.
+ *  - VSUB / VADD / VEC_LEN, the header's, at the other eleven vector sites:
+ *    written out as members all of them are byte-identical (CHOICE).
+ *  - `landed = 1` is written behind func_801B9974: the call's fifth argument
+ *    is its own `li $v0,1` (0x801A0A3C).  Ahead of the call the argument is
+ *    the variable's register.
+ *  - The player's height is MAX(5.0f, y) and the hand's blend
+ *    MAX(sp18.y, clip * t): sp18.y, just set to 0.0f, is what the ROM loads
+ *    for the bound (lwc1 $f6,0x1C($sp) at 0x801A118C) and $f6 then serves
+ *    the 0.0f of the next test and of func_801936CC's argument.
+ *  - The camera's target is chosen by an if / else with a call in each arm,
+ *    `count == 0` first: beqz with `addu $a0,$s0` in a plain slot
+ *    (0x801A1014).  With the arms the other way round the slot is annulled
+ *    (1092/1093); as a conditional expression the node pointer is loaded
+ *    into $v0 (1090).
+ *  - sp18's three stores at 0x801A116C are x, y, z in the source, then `t`.
+ *  - D_801E7530[0].unk58 takes object 3 (see the member in structs.h). */
+void func_801A0444(Unk300 *o) {
+    Vec3f sp18;
+    Plat *pl;
+    s32 i;
+    s32 j;
+    s32 landed;
+    f32 d;
+    f32 t;
+
+    landed = 0;
+    if (D_802004E0 == 0) {
+        D_801F01CC = 0;
+    }
+    if (D_801F01CC != 0 || (D_8029F978.unk2C == &D_802902D8 && func_8017DBA0(2)->act.unk34.y < func_8017DBA0(2)->unk08.y + 10.0f)) {
+        pl = func_8017DBA0(3);
+        VSUB(&sp18, &pl->act.unk34, &D_8029F978.unk34);
+        d = VEC_LEN(&sp18);
+        if (D_801F01CC != 0) {
+            func_8017DBA0(1)->act.unk58.x = func_8017DBA0(1)->act.unk58.y = func_8017DBA0(1)->act.unk58.z = 0.0f;
+            func_8017DBA0(2)->act.unk58.x = func_8017DBA0(2)->act.unk58.y = func_8017DBA0(2)->act.unk58.z = 0.0f;
+            func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
+            o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
+            func_80149568(&sp18);
+            if (d < 5.0f || D_801E7460 != 0) {
+                if (D_801E7460 == 0) {
+                    D_801E7460 = 10000;
+                    func_80178134((s16)(func_80147000(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
+                    D_801E7530[0].unk58 = pl;
+                    func_80173CE8(10000);
+                    D_8028FBD8.unk00 = 10000;
+                    func_80167604(0x2B);
+                    D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78.y + 3.141592654);
+                    D_801E7530[0].unk11 = 2;
+                    D_8029F978.unk28 &= ~0x18;
+                }
+            } else {
+                func_80148D0C(&D_8029F978.unk34, &sp18, 5.0f);
+            }
+            return;
+        }
+        if (d < 50.0f) {
+            D_801F01CC = 1;
+            o->ai.unk164 = o->ai.unk194 = 0x7530;
+            o->ai.unk188 = 1000;
+            o->actor.unkDC->unk0C = 0.0f;
+            func_8017DBA0(1)->act.unk58.x = func_8017DBA0(1)->act.unk58.y = func_8017DBA0(1)->act.unk58.z = 0.0f;
+            func_8017DBA0(2)->act.unk58.x = func_8017DBA0(2)->act.unk58.y = func_8017DBA0(2)->act.unk58.z = 0.0f;
+            func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
+            o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
+            func_80173CE8(900);
+            D_8028FBD8.unk00 = 900;
+        }
+    }
+
+    o->unk2C8[0].unk04 = MAX(70.0, o->actor.unkBC.x * 100.0 / D_801EFDE4[38].scale);
+    o->unk2C8[0].unk10 = (D_801EFDE4[38].scale - o->actor.unkBC.x) * 200.0 + 128.0;
+
+    pl = func_8017DBA0(1);
+    VSUB(&sp18, &o->actor.unkD8->unk58[1].unk00, &o->actor.unk34);
+    func_801490AC(&sp18, &sp18, -o->actor.unk78.y);
+    sp18.x += o->actor.unkBC.x * 170.0f / D_801EFDE4[38].scale;
+    sp18.z += o->actor.unkBC.x * -50.0f / D_801EFDE4[38].scale;
+    func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+    VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
+    pl->unk2C->unk38 = o->actor.unk78;
+    VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
+    if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
+        if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
+            func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
+            func_801B9974(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
+            landed = 1;
+        } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
+            func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
+        }
+    }
+    pl->act.unkBC = o->actor.unkBC;
+
+    pl = func_8017DBA0(2);
+    VSUB(&sp18, &o->actor.unkD8->unk58[2].unk00, &o->actor.unk34);
+    func_801490AC(&sp18, &sp18, -o->actor.unk78.y);
+    sp18.x -= o->actor.unkBC.x * 170.0f / D_801EFDE4[38].scale;
+    sp18.z -= o->actor.unkBC.x * -50.0f / D_801EFDE4[38].scale;
+    func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+    VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
+    pl->unk2C->unk38 = o->actor.unk78;
+    VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
+    if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
+        if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
+            func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
+            func_801B9974(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
+            landed = 1;
+        } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
+            func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
+        }
+    }
+    pl->act.unkBC = o->actor.unkBC;
+
+    if (D_802004E0 == 0) {
+        o->actor.unkD8->unk58[0].unk18 = o->actor.unkD8->unk58[0].unk1C = o->actor.unkD0->unk48 / 20.0f;
+        D_801F01CC = 0;
+        D_801F01C8 = 0;
+        D_8028F8E0.unk28 = 0;
+        D_8028F8E0.unkD8->unk00[0] = NULL;
+        o->ai.unk18C = 3.0f;
+        o->ai.unk188 = 0;
+    }
+    o->actor.unkBC.y = o->actor.unkBC.z = o->actor.unkBC.x = o->actor.unkD8->unk58[0].unk18 / o->actor.unkD0->unk48 * D_801EFDE4[38].scale;
+    o->actor.unkCC->unk08 = o->actor.unkD8->unk58[0].unk18 * 0.8;
+    o->actor.unkD0->unk04 = o->actor.unkBC.x * 3.4 / D_801EFDE4[38].scale;
+    o->actor.unkD0->unk0C = o->actor.unkBC.x * 3.4 / D_801EFDE4[38].scale;
+    o->actor.unk34.y = o->actor.unkBC.x * 250.0f / D_801EFDE4[38].scale;
+    o->actor.unk58.y = 0.0f;
+    o->actor.unkD4->unk08 = 0;
+
+    if (D_802902D8.unkD8->unk188 != 0 && D_802902D8.unkD8->unk180 != NULL && D_802902D8.unkD8->unk180->act.unk58.y < 0.0f) {
+        for (i = 0; i < 4; i++) {
+            if (D_802902D8.unkD8->unk00[i] != NULL && D_802902D8.unkD8->unk00[i]->unk00.y < 0.0f) {
+                func_80174058(3);
+                D_802902D8.unk28 &= ~0x11;
+                for (j = 0; j < 4; j++) {
+                    D_802902D8.unkD8->unk00[j] = NULL;
+                }
+                VZERO(&D_802902D8.unk58);
+            }
+        }
+    }
+    if (D_8028FBD8.unk1E != 0) {
+        D_802902D8.unk34.y = MAX(5.0f, D_802902D8.unk34.y);
+        D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
+        D_802902D8.unk28 &= ~0x11;
+    }
+    if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk180 != NULL && D_8029F978.unkD8->unk180->act.unk58.y < 0.0f) {
+        for (i = 0; i < 4; i++) {
+            if (D_8029F978.unkD8->unk00[i] != NULL && D_8029F978.unkD8->unk00[i]->unk00.y < 0.0f) {
+                func_801B0DDC();
+            }
+        }
+    }
+
+    if (200.0f < func_80148DB0(&o->actor.unk34, &D_802902D8.unk34)) {
+        if (D_8029F210.count == 0) {
+            func_80165140(&o->actor.unk34);
+        } else {
+            func_80165140(&D_8029F210.sentinel.unk00->actor.unk34);
+        }
+        D_801EEB70 = 20;
+    } else {
+        D_801EEB70 = 0;
+    }
+
+    pl = func_8017DBA0(3);
+    VSUB(&sp18, &o->actor.unkD8->unk58[2].unk00, &o->actor.unk34);
+    func_801490AC(&sp18, &sp18, -o->actor.unk78.y);
+    pl->act.unk26 = 0;
+    sp18.x -= 310.0f;
+    sp18.y -= 180.0f;
+    func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+    VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
+
+    if (o->ai.unk170 == 0) {
+        if (o->actor.unkDC->unk04 == 0) {
+            sp18.x = 2000.0f;
+            sp18.y = 0.0f;
+            sp18.z = 2600.0f;
+            t = (f32)(100 - D_802004E0) / 25.0;
+            o->actor.unkDC->unk0C = MAX(sp18.y, o->actor.unkDC->unk48[15].unk04 * t);
+            o->actor.unkD0->unk04 *= t;
+            o->actor.unkD0->unk0C *= t;
+            if (0.0f < o->actor.unkD0->unk04) {
+                func_801936CC(o, &sp18, 0.0f, 2);
+            }
+        }
+        if (o->ai.unk170 == 0) {
+            return;
+        }
+    }
+
+    if (o->ai.unk188 == 0) {
+        o->actor.unkDC->unk0C = o->actor.unkDC->unk48[15].unk04;
+        o->actor.unk28 &= ~8;
+        if (D_802004E0 % 800 == 550) {
+            o->actor.unkDC->unk08 = 0;
+            func_80133998(o, 10, 0, 1, 0.0f);
+        }
+        sp18.x = 0.0f;
+        sp18.y = 0.0f;
+        sp18.z = D_801F01C4;
+        func_801490AC(&sp18, &sp18, o->ai.unk18C * o->actor.unkD0->unk0C / D_801F01C4);
+        sp18.z += 1600.0f;
+        o->ai.unk18C += 1.0f;
+        if (o->actor.unkDC->unk02 == 15) {
+            func_801936CC(o, &sp18, 0.0f, 1);
+        }
+        if (func_801A2944(43.0f, o)) {
+            func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
+        }
+        if (o->actor.unkDC->unk04 == 0xB) {
+            func_80133998(o, 0xB, 0, 0, 0.0f);
+            func_801A9054(o, 0xF, 0);
+            o->ai.unk17C = o->actor.unk34;
+            func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
+        } else if (o->actor.unkDC->unk04 == 0xC) {
+            o->ai.unk188 = 0x4B;
+            func_80133998(o, 0xF, 1, 0, 0.0f);
+            o->actor.unkDC->unk0C = -o->actor.unkDC->unk0C * 2.0f;
+        }
+    } else if (o->ai.unk188 > 0) {
+        if (D_801F01C8 != 0) {
+            if (landed) {
+                o->actor.unkDC->unk0C = 0.0f;
+            }
+            if (o->actor.unkDC->unk0C == 0.0f) {
+                o->ai.unk188--;
+                if (o->ai.unk188 == 0) {
+                    D_801F01C8 = 0;
+                    o->actor.unkDC->unk0C = o->actor.unkDC->unk48[15].unk04;
+                    o->ai.unk188 = -1;
+                }
+                return;
+            }
+        }
+        sp18.x = 0.0f;
+        sp18.y = 0.0f;
+        sp18.z = -D_801F01C4;
+        func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+        VADD(&sp18, &sp18, &o->actor.unk34);
+        func_801936CC(o, &sp18, 0.0f, 0x1002);
+        o->actor.unk58.x += o->actor.unk58.x;
+        o->actor.unk58.y += o->actor.unk58.y;
+        o->actor.unk58.z += o->actor.unk58.z;
+        o->ai.unk188--;
+        if (o->ai.unk188 == 0) {
+            D_801F01C8 = 1;
+            o->ai.unk188 = 180;
+        }
+    } else {
+        if (func_801936CC(o, &o->ai.unk17C, 10.0f, 1)) {
+            o->ai.unk188 = 0;
+        }
+    }
+}
 
 extern f32 D_801F01D0;
 extern f32 D_801F01D4;
