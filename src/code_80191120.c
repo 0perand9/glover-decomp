@@ -341,7 +341,6 @@ extern s32   func_80160E80(Unk300 *o, Vec3f *pos, f32 arg2);
 extern s32   func_80193298(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern s32   func_801936CC(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern f32   sqrtf(f32 x);
-extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;

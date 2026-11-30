@@ -297,7 +297,6 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
-void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_80142A10(void);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
 void func_80144F0C(Mdl *m);
