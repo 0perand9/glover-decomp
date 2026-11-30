@@ -142,6 +142,45 @@ segments:
       - [0x1C54, .rodata, code_8011AB30]
       - [0x1DC0, .rodata, code_8011C7F0]
       - [0x2890, rodata, main_rdata1b]
+      # Run 12 -- src/code_8012C5E0.c (ROM 0x29D0..0x2F70, vram
+      # 0x801019D0..0x80101F70), cut AT the "$Revision:" pair, which is
+      # 16-aligned. The twelve bytes in front of it stay at the tail of
+      # main_rdata1b.
+      #
+      # The run is closed: every literal in [0x801019F4, 0x80101F63) is
+      # referenced from exactly one function of [0x8012C5E0, 0x801326F0), no
+      # function there references rodata outside it, and the pools ascend in
+      # text order with no gap -- func_8012C5E0 0x801019F4 (four strings, a
+      # 33-entry jump table at 0x80101A18, floats to 0x80101B2C),
+      # func_8012D22C 0x80101B30, func_8012D3D4 0x80101B38, func_8012D478
+      # 0x80101B54, func_8012EFD0 0x80101D2C, func_8013067C 0x80101DDC,
+      # func_801308A4 0x80101DE0, func_80131424 0x80101E78, func_801320E8
+      # 0x80101F1C, func_80132648 0x80101F58 ("setflythr2"). The floats and
+      # doubles are the period assembler's li.s/li.d pool: no alignment (the
+      # first double, a 0.8 at 0x80101ADC, is 4 mod 8) and equal values
+      # repeated. No double straddles two functions, so no cut is needed.
+      #
+      # The run's last literal, "setflythr2", ends at 0x80101F63, and the
+      # thirteen bytes from there to run 13's pair (10 60100B00 00000E10
+      # 00000000) are debris that starts on an odd byte and is not zero. No
+      # .align can supply them and spimdisasm cannot start a symbol or a
+      # rodata section there (it works in whole words: while func_80132648
+      # was assembly they rode on the string's symbol into its .s, and a
+      # rodata subsegment at 0x2F63 comes out three bytes short). So the
+      # object's subsegment ends at 0x2F63, where cc1's last string ends,
+      # and the debris is a `bin` subsegment placed in .rodata order; the
+      # object is assembled with -no-pad-sections and the segment is
+      # SUBALIGN(1), so the bin's .data follows the string's NUL directly.
+      # This holds only while func_80132648 is C: spimdisasm rounds this
+      # subsegment down to 0x2F60, so a migrated string would lose "r2\0".
+      #
+      # Claimed because eleven of the object's thirteen functions load a
+      # pooled constant, name a string or go through the jump table.
+      - [0x29D0, .rodata, code_8012C5E0]
+      - {start: 0x2F63, type: bin, name: main_rdata1b_r12z, linker_section_order: .rodata}
+      # Run 13's "$Revision:" pair (code_801326F0, which references nothing
+      # else) and everything up to run 17.
+      - [0x2F70, rodata, main_rdata1b_r13]
       # Run 17 -- src/code_80133E60.c (ROM 0x6940..0x6B9C, vram
       # 0x80105940..0x80105B9C), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it (ROM 0x6934) are not a

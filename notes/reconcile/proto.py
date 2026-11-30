@@ -46,7 +46,7 @@ HEADER = "include/functions.h"
 # Files another agent is editing: read for evidence, never written. A held file
 # keeps its own declarations; a shared one it disagrees with fails to compile
 # there, the tool undoes the change, and it waits until the file is free.
-FROZEN = {"src/code_80191120.c", "src/code_80165340.c", "src/code_8011C7F0.c",
+FROZEN = {"src/code_80133E60.c", "src/code_80165340.c", "src/code_8011C7F0.c",
           "src/code_8019A990.c", "src/code_8012C5E0.c"}
 PYTHON = os.environ.get("PYTHON", "python3")
 LOG = os.path.join(ROOT, "notes", "reconcile", "proto_failures.log")
@@ -264,7 +264,7 @@ def apply(name, proto=None, keep=(), why=""):
     if d and re.search(r"\bstatic\b", d[2]):
         raise SystemExit("%s: static definition, not a shared prototype" % name)
     # a non-static __inline function has an out-of-line copy other files call
-    canon = normalise(proto if proto else re.sub(r"\b__inline\s+", "", d[2]))
+    canon = normalise(proto if proto else re.sub(r"\b(__inline__|__inline|inline)\s+", "", d[2]))
     section = src or "not defined in C"
     touched = []
     desc = []

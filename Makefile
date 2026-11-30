@@ -390,6 +390,12 @@ build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # gas -O1, 6 words and a length mismatch at gas -O2).
 build/src/code_8011C7F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
+# "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
+# part of what proves that boundary), values live in $s0-$s7 across calls and
+# delay slots are filled. Assembler at -O1 like the rest of the blob.
+build/src/code_8012C5E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8012C5E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # -O2, verified rather than inferred from the neighbours: the 33 functions
 # below 0x801425D0 all build an $fp frame and spill their arguments, and not
 # one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They
