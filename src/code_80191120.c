@@ -173,18 +173,7 @@ typedef struct Garib {
     /* 0x0F */ u8    unk0F;
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
-    /* 0x18 */ u8    unk18[8];
-    /* 0x20 */ Src *unk20;
-    /* 0x24 */ Vec3f unk24;
-    /* 0x30 */ u8    pad30[0x5];
-    /* 0x35 */ u8    unk35;
-    /* 0x36 */ u8    unk36;
-    /* 0x37 */ u8    unk37;
-    /* 0x38 */ u8    pad38;
-    /* 0x39 */ u8    unk39;
-    /* 0x3A */ s8    unk3A;
-    /* 0x3B */ s8    unk3B;
-    /* 0x3C */ u8    pad3C[0x14];
+    /* 0x18 */ Spr   unk18;
     /* 0x50 */ f32   unk50;
     /* 0x54 */ void *unk54;
     /* 0x58 */ u8    pad58[0x58];
@@ -2283,24 +2272,24 @@ void func_80195D50(Unk300 *o) {
         D_801EFDD0->unkD0 = 0;
         g = func_8013FCDC(sizeof(Garib), 1, "Garib");
         func_8018B48C(D_801EFDD0, g);
-        func_80149318(&g->unk24, &o->actor.unk34);
-        g->unk24.y = o->actor.unk34.y + 3.0f;
+        func_80149318(&g->unk18.unk0C, &o->actor.unk34);
+        g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = func_8015B524(&g->unk24, &g->unk54, &sp28, NULL);
+        g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
-            func_8014B7F0(g->unk18, &D_801EFD64[3], 0);
+            func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
         } else {
-            func_8014B7F0(g->unk18, &D_801EFD64[g->unk0E], 0);
+            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk39 = 0x20;
-        g->unk35 = 0xFF;
-        g->unk36 = 0xFF;
-        g->unk37 = 0xFF;
-        g->unk3A = -g->unk20->unk0C / 2;
-        g->unk3B = -g->unk20->unk0E / 2;
-        func_8014AC1C(g->unk18, NULL);
+        g->unk18.unk21 = 0x20;
+        g->unk18.unk1D = 0xFF;
+        g->unk18.unk1E = 0xFF;
+        g->unk18.unk1F = 0xFF;
+        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
+        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        func_8014AC1C(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
     if (D_8029F978.unk2C == (Actor *)o) {

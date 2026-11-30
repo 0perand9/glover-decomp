@@ -1273,7 +1273,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
  *    holds -- the inline route sidesteps it rather than contradicting it.
  *
  * Other recovered facts (all ROM-pinned, see the nearmiss note):
- *  - g->unk20->unk0E is read with lhu => u16; g->unk0D is stored from a u8
+ *  - g->unk18.unk08->unk0E (the picture's height) is read with lhu => u16; g->unk0D is stored from a u8
  *    (lbu GaribGp+0xD1) and re-read with lb for `!= 0` => s8.
  *  - D_801EFD64[3] is the 0x2000-flag sprite (stride 0x10 = WidgetDesc).
  *  - The guard `sp38[0] != 7 && sp38[0] != 9` is ONE if: fold turns the
@@ -1291,17 +1291,8 @@ typedef struct Garib {
     /* 0x0F */ u8    unk0F;
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
-    /* 0x18 */ u8    unk18[8]; /* widget handle passed to func_8014B7F0/AC1C */
-    /* 0x20 */ Src *unk20; /* the sprite's picture: stored there by func_8014B7F0 */
-    /* 0x24 */ Vec3f unk24; /* BLKmode copy: lw/lw/lw/sw/sw/sw (movstrsi) */
-    /* 0x30 */ u8    pad30[5];
-    /* 0x35 */ u8    unk35;
-    /* 0x36 */ u8    unk36;
-    /* 0x37 */ u8    unk37;
-    /* 0x38 */ u8    pad38[2];
-    /* 0x3A */ s8    unk3A;
-    /* 0x3B */ s8    unk3B;
-    /* 0x3C */ u8    pad3C[0x14];
+    /* 0x18 */ Spr   unk18; /* its sprite: passed to func_8014B7F0/AC1C; unk0C is a BLKmode
+                            * copy, lw/lw/lw/sw/sw/sw (movstrsi) */
     /* 0x50 */ f32   unk50;
     /* 0x54 */ u8    pad54[0x5C];
 } Garib; /* 0xB0: the func_8013FCDC size */
@@ -1352,7 +1343,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         func_801831FC(&sp10[0], arg1, 4);
         g = func_8013FCDC(0xB0, 1, "Garib");
         func_8018B48C(D_80297C0C, g);
-        g->unk24 = sp18;
+        g->unk18.unk0C = sp18;
         g->unk0E = sp10[0];
         g->unk0F = sp10[1];
         g->unk50 = -1.0f;
@@ -1360,20 +1351,20 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk14 = g->unk10 = 1.0f;
         if (g->unk0E == 0) {
             if (D_80297BEC & 0x2000) {
-                func_8014B7F0(&g->unk18[0], &D_801EFD64[3], 0);
+                func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
             } else {
-                func_8014B7F0(&g->unk18[0], &D_801EFD64[0], 0);
+                func_8014B7F0(&g->unk18, &D_801EFD64[0], 0);
             }
         } else {
-            func_8014B7F0(&g->unk18[0], &D_801EFD64[g->unk0E], 0);
+            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk35 = 0xFF;
-        g->unk36 = 0xFF;
-        g->unk37 = 0xFF;
-        g->unk3A = -g->unk20->unk0C / 2;
-        g->unk3B = -g->unk20->unk0E / 2;
+        g->unk18.unk1D = 0xFF;
+        g->unk18.unk1E = 0xFF;
+        g->unk18.unk1F = 0xFF;
+        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
+        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
         if (g->unk0D != 0) {
-            func_8014AC1C(&g->unk18[0], 0);
+            func_8014AC1C(&g->unk18, 0);
         }
         if (g->unk0E != 2) {
             D_80299398 += 1;
