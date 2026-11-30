@@ -80,7 +80,9 @@ typedef struct Obj {
 typedef struct Camera {
     /* 0x000 */ f32   unk000;
     /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ u8    pad0E8[0x48];
+    /* 0x0E8 */ u8    pad0E8[0x18];
+    /* 0x100 */ Vec3f *unk100;
+    /* 0x104 */ u8    pad104[0x2C];
     /* 0x130 */ s32   unk130;
     /* 0x134 */ Vec3f unk134;
     /* 0x140 */ u8    pad140[0x20];
@@ -153,6 +155,87 @@ typedef struct Unk300 {
 extern Unk300 D_802996E8[];
 
 extern Quat D_801E76E0;
+
+/* An actor's model: the chain to the vertex colours of its first mesh
+ * (src/code_8011C7F0.c's GfxA/GfxB/GfxC). */
+typedef struct MeshC {
+    /* 0x00 */ u8  pad00[0x18];
+    /* 0x18 */ s8 *unk18;
+} MeshC;
+
+typedef struct MeshB {
+    /* 0x00 */ u8     pad00[0x14];
+    /* 0x14 */ MeshC *unk14;
+} MeshB;
+
+typedef struct ActSkel {
+    /* 0x00 */ u8     pad00[0xC];
+    /* 0x0C */ MeshB *unk0C;
+} ActSkel;
+
+/* A HUD widget (src/code_8014A5C0.c's Widget, 0x38 bytes) and the frame it
+ * shows. */
+typedef struct Src {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E;
+} Src;
+
+typedef struct Widget {
+    /* 0x00 */ s32   unk00;
+    /* 0x04 */ u8    pad04[4];
+    /* 0x08 */ Src  *unk08;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ u8    pad18[5];
+    /* 0x1D */ u8    unk1D;
+    /* 0x1E */ u8    unk1E;
+    /* 0x1F */ u8    unk1F;
+    /* 0x20 */ u8    unk20;
+    /* 0x21 */ u8    unk21;
+    /* 0x22 */ s8    unk22;
+    /* 0x23 */ s8    unk23;
+    /* 0x24 */ u8    pad24[0x14];
+} Widget; /* 0x38 */
+
+/* One controller's state (src/code_80133E60.c has the evidence table). */
+typedef struct Pad190 {
+    /* 0x000 */ s16 stickX;
+    /* 0x002 */ s16 stickY;
+    /* 0x004 */ u8  pad004[0x16];
+    /* 0x01A */ u8  unk01A[14];
+    /* 0x028 */ u8  pad028[0xE];
+    /* 0x036 */ u8  unk036[14];
+    /* 0x044 */ u8  pad044[0x14C];
+} Pad190; /* 0x190 */
+extern Pad190 D_801FAA90[];
+
+typedef struct Quake {
+    /* 0x00 */ s32 unk00;
+} Quake;
+extern Quake D_802AA708;
+
+extern Actor *D_80269F40[];
+extern u8 D_801F0320[];
+extern f32 D_801E772C;
+extern f32 D_801E7730;
+extern f32 D_801E7734;
+extern f32 D_801E7738;
+extern s32 D_801E773C;
+extern f32 D_801E7740;
+extern u8 D_801E7744;
+extern f32 D_801E7748;
+extern Vec3f D_801FA6C0;
+extern Vec3f D_801FA6CC;
+extern Vec3f D_801FA6D8;
+extern Vec3f D_801FA6E4;
+extern f32 D_801FA6F0[3];
+extern s32 D_801FA6FC;
+extern Widget D_801FA700;
+extern u8 D_801FA738;
+extern s32 D_801FA73C;
+extern s32 D_801FA750;
+
+#define VADD(d, a, b) { (d)->x = (a)->x + (b)->x; (d)->y = (a)->y + (b)->y; (d)->z = (a)->z + (b)->z; }
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
  * Level): its name, an index into D_801E6790 and its time limit. */
@@ -238,7 +321,9 @@ extern Cut *D_801F9628;
 typedef struct Unk5AC {
     /* 0x000 */ u8  pad000[0x1E];
     /* 0x01E */ s16 unk1E;
-    /* 0x020 */ u8  pad020[0x58C];
+    /* 0x020 */ u8  pad020[0x4E8];
+    /* 0x508 */ Obj *unk508;
+    /* 0x50C */ u8  pad50C[0xA0];
 } Unk5AC;
 extern Unk5AC D_8028FBD8;
 extern s32 D_80290188[25];
@@ -299,6 +384,11 @@ extern Vec3f D_801EE8E4;
 extern u8 D_801EC748;
 
 f32 sqrtf(f32 x);
+void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
+void func_8014B7F0(Widget *self, void *desc, s16 arg2);
+void func_8014AC1C(void *node, void *after);
+void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
+void func_80165230(void);
 s32 sprintf(char *s, const char *fmt, ...);
 void func_8011C36C(void);
 void func_8011BDE0(void);
@@ -690,7 +780,167 @@ void func_8013072C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_801308A4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_80131424.s")
+/* The frame of level 0x28, where the player flies. Frame 0 sets up the eye's
+ * offset, the three angles and the panel behind the craft (foreground actor
+ * 1, "panelback.ndo", which then slides in to z = 300). Every frame the
+ * player is put where object *D_8028FBD8.unk508 is and objects 4 and 5 take
+ * the rotation of objects 1 and 2. From frame 11 on (and while the game
+ * state's unk12 is clear): a HUD widget fades towards D_801FA738, the stick
+ * turns the craft within limits, the eye follows 40 ahead and D_801FA6CC
+ * behind, button 2 opens the throttle (foreground actor 0's unk26 eases
+ * towards 100 and its seven vertex colours pulse) and button 0 fires
+ * (func_801A9054 with 0x19, at most every D_801E773C frames).
+ *
+ * What the ROM decided:
+ *  - the body is the THEN arm: `if (unk12 == 0 && D_802004E0 > 10) { ... }
+ *    else { D_80290188[21] = 3; }` puts the store last, at 0x801320A4.
+ *  - frame 0: D_801FA6CC.y and .z are stored directly ahead of the three
+ *    angles and behind the two counters and the flag (four orders of the
+ *    six statements with that property are byte-identical; with the vector
+ *    first, 787/817). The angles' 0.0f is read back from D_801FA6CC.x
+ *    (lwc1 at 0x8013149C): cse's doing, the source has the literal.
+ *  - the angles are an f32[3] (func_8015C350's second parameter): [0]
+ *    through a register, [1] through one where it is read and written in a
+ *    block (0x80131984).
+ *  - the two angle clamps and the fade are MIN(MAX(lo, x), hi) in double
+ *    with the result narrowed in each arm; the fade's operands are
+ *    converted to float one by one ((f32)a - (f32)b: two cvt.s.w and a
+ *    sub.s) and its sum goes to the u8 through the unsigned conversion,
+ *    once per arm (three copies of 2^31 in the pool).
+ *  - the vertex colours are signed bytes: each float is stored through a
+ *    bare trunc.w.s. Through a `u8 *` every one of the eleven takes the
+ *    unsigned conversion (984 instructions for 817).
+ *  - VADD is a CHOICE here: both sites are byte-identical with direct
+ *    members. */
+void func_80131424(void) {
+    s32 i;
+    s8 *col;
+
+    if (D_802004E0 == 0) {
+        D_801FA73C = 0;
+        D_801FA6FC = 0;
+        D_8028F8E0.unk28 &= ~0x10;
+        D_801FA6CC.x = 0.0f;
+        D_801FA6CC.y = 150.0f;
+        D_801FA6CC.z = -50.0f;
+        D_801FA6F0[0] = D_801FA6F0[1] = D_801FA6F0[2] = 0.0f;
+        D_801FA6F0[0] = D_801E7740;
+        D_801FA6F0[1] = 6.2831855f;
+        func_8013FBC0((u8 *)&D_801FA700, 0x38);
+        D_801FA738 = 0;
+        for (i = 1; i < 6; i++) {
+            if (i != 3) {
+                func_8017DBA0(i)->act.unk28 |= 0x4000;
+            }
+        }
+        func_8010EEF8("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
+    }
+    if (D_802004E0 == 300) {
+        D_802902D8.unk26 = 0;
+    }
+    if (D_80269F40[1] != NULL && D_801FA73C == 0) {
+        D_80269F40[1]->unk34.z = MIN((D_802902D8.unk34.z - D_8028F8E0.unk34.z) * D_801E7748, 300.0f);
+        if (D_80269F40[1]->unk34.z >= 299.0f) {
+            D_801FA73C = 1;
+        }
+    }
+    D_802902D8.unkDC->unk0C = 0.0f;
+    D_802902D8.unkDC->unk4C = 0.0f;
+    for (i = 0; i < D_801EC860; i++) {
+        func_8015C350(&D_80269F40[i]->unk9C, D_80269F40[i]->unk78);
+    }
+    D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
+    D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
+    func_8017DBA0(4)->act.unk9C = func_8017DBA0(1)->act.unk9C;
+    func_8017DBA0(5)->act.unk9C = func_8017DBA0(2)->act.unk9C;
+    if (D_801E7530[0].unk12 == 0 && D_802004E0 > 10) {
+        if (D_801FA700.unk00 == 0) {
+            func_8014B7F0(&D_801FA700, &D_801F0320, 0);
+            D_801FA700.unk1D = 0xFF;
+            D_801FA700.unk1E = 0xFF;
+            D_801FA700.unk1F = 0xFF;
+            D_801FA700.unk20 = 0;
+            D_801FA700.unk22 = -D_801FA700.unk08->unk0C / 2;
+            D_801FA738 = D_801E7744;
+            D_801FA700.unk23 = -D_801FA700.unk08->unk0E / 2;
+            func_8014AC1C(&D_801FA700, NULL);
+        }
+        D_801FA700.unk20 = D_801FA700.unk20 + MIN(MAX(-20.0, ((f32)D_801FA738 - (f32)D_801FA700.unk20) / 4.0), 20.0);
+        if (D_801FA6FC != 0) {
+            D_801FA6FC--;
+        }
+        D_802902D8.unkD4->unk04 = 0x29;
+        if (D_801EC7D2 == 0) {
+            D_801FA6F0[1] -= D_801FAA90[D_80202218].stickX / D_801E7738;
+            D_801FA6F0[1] = MIN(MAX(4.712388981, D_801FA6F0[1]), 7.853981635);
+            D_801FA6F0[0] += D_801FAA90[D_80202218].stickY / D_801E7734;
+            D_801FA6F0[0] = MIN(MAX(5.89048622625, D_801FA6F0[0]), 7.0685834715);
+            func_8015C350(&D_802902D8.unk9C, D_801FA6F0);
+        }
+        D_801FA6C0.x = D_801FA6C0.y = 0.0f;
+        D_801FA6C0.z = 40.0f;
+        func_801499A0(&D_801FA6C0, &D_801FA6C0, &D_802902D8.unk9C);
+        func_801499A0(&D_801FA6D8, &D_801FA6CC, &D_802902D8.unk9C);
+        VADD(&D_801FA6D8, &D_801FA6D8, &D_802902D8.unk34);
+        func_80149398(&D_8028F8E0.unk34, &D_8028F8E0.unk34, D_801E772C, &D_801FA6D8, 1.0f - D_801E772C);
+        VADD(&D_801FA6C0, &D_801FA6C0, &D_8028F8E0.unk34);
+        D_801FA700.unk0C = D_801FA6C0;
+        if (D_802AA708.unk00 < 3) {
+            func_80149398(&D_801FA6C0, D_8028F9C8.unk100, D_801E7730, &D_801FA6C0, 1.0f - D_801E7730);
+            D_801FA6E4 = D_801FA6C0;
+            func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &D_801FA6E4, &D_801ED3C4, 10, 0);
+            func_80165230();
+        }
+        if (D_801FAA90[D_80202218].unk01A[2] != 0) {
+            D_801FA750 = 1;
+            D_801FA738 = 0;
+        } else {
+            D_801FA750 = 0;
+            D_801FA738 = D_801E7744;
+        }
+        if (D_80269F40[0] != NULL) {
+            if (D_801FA750 != 0) {
+                D_80269F40[0]->unk26 = D_80269F40[0]->unk26 + MIN(MAX(-20, (100 - D_80269F40[0]->unk26) / 4), 20);
+                col = D_80269F40[0]->unkC8->unk0C->unk14->unk18;
+                col[0] = func_80149724(5.0f, D_802004E0, 0) * 63.0f + 192.0f;
+                col[1] = 0;
+                col[2] = 0;
+                col += 4;
+                col[0] = func_80149724(5.0f, D_802004E0, 0) * 63.0f + 192.0f;
+                col[1] = 0;
+                col[2] = 192.0f - func_80149724(6.0f, D_802004E0, 0) * 63.0f;
+                col += 4;
+                col[0] = func_80149724(5.0f, D_802004E0, 60) * 63.0f + 192.0f;
+                col[1] = 192.0f - func_80149724(6.0f, D_802004E0, 80) * 63.0f;
+                col[2] = 0;
+                col += 4;
+                col[0] = 0;
+                col[1] = func_80149724(5.0f, D_802004E0, 20) * 63.0f + 192.0f;
+                col[2] = 0;
+                col += 4;
+                col[0] = 0;
+                col[1] = 0;
+                col[2] = func_80149724(5.0f, D_802004E0, 40) * 63.0f + 192.0f;
+                col += 4;
+                col[0] = func_80149724(5.0f, D_802004E0, 60) * 63.0f + 192.0f;
+                col[1] = func_80149724(5.0f, D_802004E0, 80) * 63.0f + 192.0f;
+                col[2] = 0;
+                col += 4;
+                col[0] = 0;
+                col[1] = func_80149724(5.0f, D_802004E0, 80) * 63.0f + 192.0f;
+                col[2] = 192.0f - func_80149724(6.0f, D_802004E0, 60) * 63.0f;
+            } else {
+                D_80269F40[0]->unk26 = D_80269F40[0]->unk26 * 5 / 6;
+            }
+        }
+        if (D_801FA750 == 0 && D_801F19B8 < 8 && D_801FA6FC == 0 && D_801FAA90[D_80202218].unk036[0] != 0) {
+            D_801FA6FC = D_801E773C;
+            func_801A9054(&D_802902D8, 0x19, 0);
+        }
+    } else {
+        D_80290188[21] = 3;
+    }
+}
 
 /* The frame of the fly-through func_80132648 starts. In its first ten frames
  * it looks at bit 4 + 5 * i of the save slot's unk08 for six worlds

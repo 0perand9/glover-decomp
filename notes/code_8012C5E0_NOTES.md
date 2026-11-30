@@ -6,19 +6,29 @@
 
 | function | insns | state |
 |---|---|---|
-| func_8012C5E0 | 787 | pragma |
+| func_8012C5E0 | 787 | C |
 | func_8012D22C | 106 | C |
 | func_8012D3D4 | 41 | C, `__inline`; reads two locals unassigned as the ROM does |
-| func_8012D478 | 1750 | pragma |
-| func_8012EFD0 | 1410 | pragma |
+| func_8012D478 | 1750 | pragma, not attempted (reads ActStats.unk00 with `lb` at eleven sites: see below) |
+| func_8012EFD0 | 1410 | pragma, not attempted |
 | func_801305D8 | 18 | C |
 | func_80130620 | 23 | C |
 | func_8013067C | 44 | C |
 | func_8013072C | 94 | C |
-| func_801308A4 | 736 | pragma |
-| func_80131424 | 817 | pragma |
+| func_801308A4 | 736 | pragma; 736/736 in `notes/nearmiss/func_801308A4_736of736_NEEDS_HEADER.c`, blocked on `ActStats.unk00` |
+| func_80131424 | 817 | C |
 | func_801320E8 | 344 | C |
 | func_80132648 | 39 | C |
+
+## Blocked on a shared type: `ActStats.unk00` is s8
+
+`include/structs.h` has `u8 unk00` (from `src/code_80191120.c`, whose one use
+is a decrement). func_801308A4 reads it with `lb` six times (0x80130A74,
+0x80130C70, 0x80130EFC, 0x80131000, 0x80131054, 0x80131124) and func_8012D478
+eleven more. Measured with `s8 unk00` (not committed): func_801308A4 736/736,
+a full `make verify` byte-for-byte, `make objcheck` shows no other object
+differing. The decrement (`lbu` / `addiu -1` / `sb`, 0x80130C54 here and in
+`src/code_80191120.c`) comes out the same either way.
 
 ## Flags
 
@@ -69,6 +79,32 @@ back to a pragma the bin subsegment has to go with it.
   0x80101C4C and 0x80101CE8). The copies are still assembly; the out-of-line
   body is all that is verified so far.
 
+## Fold facts met here (not in the guide)
+
+* **`x & (1 << n)` in a truth test becomes `(x >> n) & 1`** (fold-const.c,
+  "If this is an EQ or NE comparison with zero and ARG0 is (1 << foo) & bar").
+  The ROM's `sllv` / `and` needs the mask in a variable (func_801320E8, as
+  func_801230A8 in `src/code_8011C7F0.c`), or a conversion on either
+  operand.
+* **`a - (b - 1)` and `(a + 1) - b` are swapped by fold's `associate`**: the
+  first comes out as `addiu a,1` / `subu`, the second as `addiu b,-1` /
+  `subu a,b`. Read the ROM's shape and write the OTHER one
+  (func_8012C5E0, 0x8012D0C8). `a - b + 1` stays `subu` / `addiu 1`.
+* **A chained `= 0.0f` behind a store of 0.0f to a member reads the zero back
+  from that member** (cse prefers the MEM it already has): func_80131424's
+  `lwc1 $f0,0x0($v0)` at 0x8013149C is `a[0] = a[1] = a[2] = 0.0f`.
+* **An if/else with a store in each arm ends cse's block; `?:` assigned once
+  does not.** func_8012C5E0 reloads two values behind
+  `if (c) D = 17; else D = 20;` that it would have kept across
+  `D = c ? 17 : 20`.
+* **A `char[8]` (or smaller) buffer and an 8-byte slot the compiler makes for
+  itself look like a `char[16]`**: func_8012C5E0's frame has 16 bytes of
+  locals and only [1..8] gives it.
+* **A switch whose lowest case has no code still sizes the table**:
+  func_8012C5E0's `case 0xD: break;`.
+* **Float to `s8` is the plain `trunc.w.s`; to `u8` the unsigned conversion**:
+  func_80131424's vertex colours are signed bytes.
+
 ## Vector macros needed so far (for the shared headers)
 
 Each takes addresses; the site is where direct members do not match.
@@ -80,7 +116,12 @@ Each takes addresses; the site is where direct members do not match.
 
 Both are `src/code_80133E60.c`'s, letter for letter. With direct members
 func_8012D22C is 104 instructions for 106 (z comes out as `8($s0)`).
-No subtract, add or copy site has been needed yet.
+
+Used but NOT required (byte-identical with direct members; marked CHOICE):
+`VADD(d, a, b)` at func_80131424 0x80131B20 and 0x80131BA0, `VSUB(d, a, b)`
+at func_801308A4 0x80130D98 (not measured both ways there), `VEC_LEN_XZ` at
+func_801308A4 0x80130B64. Copies are plain aggregate assignments
+everywhere.
 
 ## Rulings used
 
@@ -117,4 +158,25 @@ No subtract, add or copy site has been needed yet.
 * **Prototypes**: func_80130620 takes `(Obj *, s32)` and compares `(s16)stop`
   (declared s16 the parameter is extended in place, 24 instructions for 23);
   func_8015B524's second argument here is `&act.unkCC->unk04`.
-* **func_80147000**: not called by any function landed so far.
+* **func_80147000**: func_801308A4 calls it 24 times, always with an integer
+  constant; no float is passed. The landed functions do not call it.
+* **This object's own state** (referenced by no other object; all bare
+  scalars or whole aggregates by the addressing in the landed functions):
+  `s16 D_801FA6A0` (frames to a second), `Vec3f D_801FA6C0`, `D_801FA6CC`,
+  `D_801FA6D8`, `D_801FA6E4`, `f32 D_801FA6F0[3]`, `s32 D_801FA6FC`,
+  `Widget D_801FA700` (0x38 bytes, zeroed in one func_8013FBC0 call),
+  `u8 D_801FA738`, `s32 D_801FA73C`, `D_801FA740`, `D_801FA744`,
+  `f32 D_801FA748`, `s32 D_801FA74C`, `D_801FA750`, `s16 D_801FA754`; and in
+  `.data` `f32 D_801E76D0`, `s16 D_801E76D4`, `D6`, `D8`, `DA`, `DC`,
+  `Quat D_801E76E0`, `f32 D_801E772C`, `30`, `34`, `38`, `s32 D_801E773C`,
+  `f32 D_801E7740`, `u8 D_801E7744`, `f32 D_801E7748`.
+* **`Widget`** (`src/code_8014A5C0.c`): func_80131424 names `s32` at +0, a
+  `Vec3f` at +0xC (copied whole, 0x80131BF4), bytes at +0x1D, +0x1E, +0x1F,
+  and signed bytes at +0x22, +0x23, all inside that file's padding.
+* **`Level`** (`src/code_8011C7F0.c`): `u16` at +0x36 (lhu then sll/sra to
+  compare with -1, 0x8012C8E8), in that file's `pad36`.
+* **`Pad190`**: `stickX`, `stickY`, `unk01A[2]`, `unk036[0]` as in
+  `src/code_80133E60.c`.
+* **The vertex colours** behind `ActSkel->unk0C->unk14->unk18` are `u8 *` in
+  `src/code_8011C7F0.c` (which only stores bytes) and have to be signed
+  here.
