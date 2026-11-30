@@ -3012,6 +3012,25 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # src/code_80133E60.c's .bss, vram 0x801FA9E0..0x801FB298 (0x8B8): the
+      # first GAME object to define its own uninitialised globals, fourteen of
+      # them, among them the controller state Pad190 D_801FAA90[5] that
+      # twenty objects use. Extent and evidence:
+      # notes/code_80133E60_GLOBALS.md. The eight unreferenced bytes on each
+      # side (0x801FA9D8 and 0x801FB298) are NOT claimed; they stay in the
+      # fillers, at the tail of main_bss and the head of main_bss_r18.
+      # The object's block is one list in declaration order on the 2/4/8
+      # alignment ladder, which GNU ld cannot make out of `.comm` symbols;
+      # the Makefile's COMM_IN_ORDER has the assembler allocate them instead
+      # (see the comment there). So this object contributes .bss and no
+      # COMMON, and its slot in the chain is filler -> object -> filler as
+      # for the SDK objects below: main_bss is hoisted in front of this
+      # object's sibling and main_bss_r18 in front of io/sptask's, which is
+      # expressible because no object with text between them has any .bss.
+      # The filler's vram must be the address the link really gives it
+      # (splat writes its labels at absolute addresses inside a .space run).
+      - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: code_80133E60 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
       #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
       #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.

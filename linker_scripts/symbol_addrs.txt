@@ -1393,3 +1393,16 @@ D_80101B78 = 0x80101B78; // type:asciz size:0x8 function_owner:func_8012D478
 D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
 D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
 D_80101E78 = 0x80101E78; // type:asciz size:0x10 function_owner:func_80131424
+
+// src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
+// entries pin nothing: splat does not write a symbol_addrs line into the link,
+// and none of these names is in undefined_syms_auto.txt. They are here for
+// splat's DISASSEMBLY of the other files, and each can go when the assembly
+// that needs it is C.
+//
+// The size on the pad array is what makes a function still in assembly refer
+// to a member as `D_801FAA90 + 0x36` and not as a symbol of its own
+// (D_801FAAC6), which nothing would define now that the array is one C
+// object: 122 references from 46 functions in twelve objects. Without it the
+// link stops on 21 undefined names.
+D_801FAA90 = 0x801FAA90; // size:0x7D0

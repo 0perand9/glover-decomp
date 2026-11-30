@@ -313,18 +313,55 @@ extern f32 D_801EEB84;
 extern f32 D_801EF474;
 extern f32 D_801F1A94;
 extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
-extern s32 D_801FA9E0;
-extern u16 D_801FA9E4;        /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
-extern s32 D_801FA9E8;
-extern u8 D_801FA9F0[];
-extern OSContStatus D_801FAA08[];
-extern f32 D_801FAA1C;
-extern u8 D_801FAA20[];
-extern Pad190 D_801FAA90[];
-extern u16 *D_801FB260;
-extern u8 D_801FB264[];
-extern u8 D_801FB268[];
-extern OSContPad D_801FB280[];
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
+ * 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of main_bss; notes/code_80133E60_GLOBALS.md has the extent's evidence,
+ * notes/STITCH_FREE.md the rules). The ROM lays the block out as ONE list,
+ * each variable after the one before, aligned to 8 if it is 8 bytes or more,
+ * to 4 if 4 or more, to 2 if 2 or more; and cc1 writes a file's `.comm` /
+ * `.lcomm` lines at the end of its output in the order each variable was
+ * FIRST DECLARED. So the order of these lines is the layout, an `extern` of
+ * one of them placed above this block (here or in a header) would move it,
+ * and none of them may gain an initialiser (that would move it to .data).
+ * The gaps at 0x801FA9E6 (2) and 0x801FA9EC (4) are that alignment.
+ *
+ * None is `static`. Five cannot be (other files use them); for the rest the
+ * ROM does not say, and the layout is the same either way. The first three
+ * are each used by one function only, in function order, which is also where
+ * `static` locals of func_8013407C and func_80135568 would land: a CHOICE.
+ *
+ * The frame func_8013407C last ran in (compared with D_802004E0). */
+s32 D_801FA9E0;
+u16 D_801FA9E4;               /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
+s32 D_801FA9E8;               /* the frame func_80135568 last ran in */
+/* The controllers' message queue: an OSMesgQueue, 0x18 bytes (the next
+ * symbol is 0x18 on). No header the game's files include has the type, so it
+ * is the bytes; src/libultra/os/osint.h has the layout. */
+u8 D_801FA9F0[0x18];
+OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
+/* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
+ * what func_8010D4DC returns here when it writes the demo record out, and
+ * func_8012399C in src/code_8011C7F0.c reads it. It is defined here because
+ * it lies between two of this object's variables. */
+s32 D_801FAA18;
+f32 D_801FAA1C;
+/* The second queue's messages: osCreateMesgQueue(D_801FB268, D_801FAA20, 8). */
+void *D_801FAA20[8];
+/* UNKNOWN: 0x50 bytes that no instruction in the ROM references and no data
+ * word points at, between the eight messages above and the pads below.
+ * Whether the buffer was declared longer than the count it was created with
+ * or other variables nobody uses follow it, the ROM does not say; they are
+ * defined as bytes so that the block's layout is the ROM's. */
+u8 D_801FAA40[0x50];
+/* Five records: the room to the next symbol is 5 * 0x190 exactly. Ports 0..3
+ * are the loop's in func_80133E60; src/code_80180A80.c uses the fifth. */
+Pad190 D_801FAA90[5];
+u16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
+void *D_801FB264[1];          /* the first queue's one message */
+/* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
+ * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
+u8 D_801FB268[0x18];
+OSContPad D_801FB280[4];      /* what osContGetReadData fills */
 extern Camera D_8028F9C8;
 /* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
  * (unk1CC at 0x8028FB94). No instruction this object has relates it to the
