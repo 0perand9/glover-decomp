@@ -127,7 +127,8 @@ typedef struct NmeAi {
     /* 0x196 [0x27A] */ u8    pad196[0x2];
     /* 0x198 [0x27C] */ s32   unk198;
     /* 0x19C [0x280] */ s16   unk19C;
-    /* 0x19E [0x282] */ u8    pad19E[0xE];
+    /* 0x19E [0x282] */ u8    pad19E[0xA];
+    /* 0x1A8 [0x28C] */ f32   unk1A8;
     /* 0x1AC [0x290] */ Spread unk1AC;
     /* 0x1C4 [0x2A8] */ f32   unk1C4;
     /* 0x1C8 [0x2AC] */ f32   unk1C8;
@@ -144,7 +145,11 @@ typedef struct NmeAi {
  * UnkD0 is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
 typedef struct ActBeh {
-    /* 0x00 */ u8  pad00[0x44];
+    /* 0x00 */ u8  pad00[0x4];
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ u8  pad08[0x4];
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ u8  pad10[0x34];
     /* 0x44 */ s32 unk44;
     /* 0x48 */ f32 unk48;
     /* 0x4C */ u8  pad4C[0x4];
@@ -662,7 +667,64 @@ void func_8019321C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193298.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801936CC.s")
+/* One frame of walking towards `pos`; returns 1 when the enemy is within
+ * `dist` of it (and halves its speed) or when func_80192F84 has turned it
+ * back, 0 while it is still on its way.  Flag 1 heads it at the target at
+ * its type's speed (unkD0->unk04; flag 0x1000 keeps its facing), flag 2
+ * adds the pull as an acceleration instead, until the speed reaches
+ * unkD0->unk0C, and flag 0x2000 banks it into the turn (unk084.z) by the
+ * difference between where it faces and where it is heading.
+ *
+ * `p` again (see func_80193B14): the ROM copies the argument to $s0 and uses
+ * that for everything but the one read of unk1A8, which goes through $s4.
+ * Written through one pointer, either one, it is 171 words for 175. */
+s32 func_801936CC(Unk300 *o, Vec3f *pos, f32 dist, s32 flags) {
+    Unk300 *p = o;
+    Vec3f v;
+    f32 t;
+
+    p->unk084.z = 0.0f;
+    if (func_80192F84(p)) {
+        return 1;
+    }
+    if (func_80148DB0(&p->unk034, pos) < dist) {
+        p->unk058.x = p->unk058.x * 0.5;
+        p->unk058.z = p->unk058.z * 0.5;
+        return 1;
+    }
+    if (flags & 1) {
+        func_80149428(&v, &p->unk034, pos);
+        func_80149604(&v);
+        v.x *= p->unkD0->unk04;
+        v.z *= p->unkD0->unk04;
+        if (!(flags & 0x1000)) {
+            p->unk084.y = func_801496C8(func_80147460(v.x, v.z) + 3.141592654);
+        }
+        func_8016049C(p, p->unkD0->unk04, p->unkD0->unk0C);
+    }
+    if (flags & 2) {
+        if (!(p->unk028 & 0x1000000)) {
+            if (sqrtf(p->unk058.x * p->unk058.x + p->unk058.z * p->unk058.z) >= p->unkD0->unk0C) {
+                return 0;
+            }
+        }
+        v.x = p->unk034.x - pos->x;
+        v.y = p->unk034.y - pos->y;
+        v.z = p->unk034.z - pos->z;
+        v.y = 0.0f;
+        func_80149568(&v);
+        v.x *= p->unkD0->unk04;
+        v.y *= p->unkD0->unk04;
+        v.z *= p->unkD0->unk04;
+        p->unk058.x -= v.x;
+        p->unk058.z -= v.z;
+    }
+    if (flags & 0x2000) {
+        t = func_801494CC(p->unk084.y, p->unk078.y) * o->unkE4.unk1A8;
+        p->unk084.z = (((t > 0.0f) ? t : -t) > 0.08) ? t : 0.0f;
+    }
+    return 0;
+}
 
 /* The start of an instruction whose first operand is a flag word: on its
  * first frame (unk178 == 0) it starts animation 0xE if bit 1 is set and then,
