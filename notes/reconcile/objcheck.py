@@ -178,6 +178,16 @@ def digest(path):
     return out
 
 
+def defines_bss(obj):
+    try:
+        for ln in open(os.path.join(ROOT, "Makefile")):
+            if ln.startswith(obj + ":") and "COMM_IN_ORDER" in ln and ":= 1" in ln.replace(" ", " "):
+                return True
+    except OSError:
+        pass
+    return False
+
+
 def objects():
     return sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "build", "src", "**", "*.c.o"), recursive=True))
 
@@ -225,6 +235,11 @@ def check(which):
         fd = sorted(k for k in set(got["functions"]) | set(want["functions"]) if got["functions"].get(k) != want["functions"].get(k))
         if fd:
             print("    functions whose bytes or relocations changed: %s" % ", ".join(fd))
+        if got["symbols"] != want["symbols"] and got["sections"].get(".text", "").split()[2:3] == want["sections"].get(".text", "").split()[2:3] and defines_bss(o):
+            print("    LIKELY CAUSE, if this file's code was not edited: the object defines its own .bss, its symbols"
+                  " moved and .text kept its size. cc1 places a file's .bss in FIRST-DECLARATION order, so an"
+                  " `extern` for one of its uninitialised globals in a header (include/variables.h) reorders the"
+                  " block. The rule is all of them or none: `python notes/reconcile/var.py check`.")
     gone = [o for o in base if not which and not os.path.exists(os.path.join(ROOT, o))]
     for o in gone:
         if o not in objs:

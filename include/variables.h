@@ -15,7 +15,43 @@
  * FREE-STANDING EXCEPTION with the measurement, and
  * notes/reconcile/EXCEPTIONS.md lists it.
  *
- * Kept in address order.
+ * Kept in address order, and for the .bss that order is load-bearing:
+ *
+ * THE .bss RULE: ALL OF A DEFINING FILE'S UNINITIALISED GLOBALS, OR NONE.
+ * A file that DEFINES its uninitialised globals (today src/code_80133E60.c;
+ * the Makefile's `COMM_IN_ORDER := 1` lines mark them) gets them placed in
+ * .bss in the order it FIRST DECLARES them, headers included: cc1 writes the
+ * .comm lines at the end of the file in first-declaration order and the link
+ * keeps it (notes/STITCH_FREE.md, "What a header may and may not do";
+ * measured there with D_801FAA90 and D_801FB268). So an `extern` here for one
+ * such global, seen before the file's own definitions, moves that variable
+ * to the front of the file's block and the ROM no longer matches. Therefore:
+ *
+ *   - Either this header declares EVERY uninitialised global the file
+ *     defines, private ones too, as one run in address order (which is the
+ *     order this header is kept in anyway, and is then information the ROM
+ *     gives: the order the original declared them in), or it declares NONE
+ *     of them and the files that use one keep a local `extern`.
+ *   - "All" is the end state. A file is at "none" only while something
+ *     stands in the way, and the reason is written at the table below.
+ *   - Initialised globals are not affected: .data follows the definition.
+ *
+ * notes/reconcile/var.py enforces it (it refuses to add one such global by
+ * itself; `var.py bss FILE` adds a file's whole set in one step and
+ * `var.py check` verifies the header), and `make objcheck` fails on a
+ * violation, since the defining object's .bss symbols move; its message says
+ * so.
+ *
+ *   defining file         state  why
+ *   src/code_80133E60.c   none   two of its fourteen are SDK types
+ *                                (OSContStatus D_801FAA08[4], OSContPad
+ *                                D_801FB280[4]) and the game files do not
+ *                                include an SDK header that has them yet.
+ *                                Its fourteen: D_801FA9E0, D_801FA9E4,
+ *                                D_801FA9E8, D_801FA9F0, D_801FAA08,
+ *                                D_801FAA18, D_801FAA1C, D_801FAA20,
+ *                                D_801FAA40, D_801FAA90, D_801FB260,
+ *                                D_801FB264, D_801FB268, D_801FB280.
  */
 
 #include "common.h"
