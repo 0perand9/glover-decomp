@@ -276,6 +276,14 @@ build/src/code_80162BE0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80162BE0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80165340.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x8710..0x9570 and its last literal,
+# func_80177390's "thought.bmp", ends at 0x9568; the eight zero bytes up to
+# code_801779C0's pair belong to no symbol. spimdisasm hangs them on that
+# string, so they rode in func_80177390's migrated .s while it was assembly;
+# the section's own trailing .align emits them now (as for code_801779C0
+# below). With the function still a pragma the flag adds nothing: the run is
+# already a multiple of sixteen.
+build/src/code_80165340.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_801779C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801779C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # This object's .rodata run is ROM 0x9570..0x9780 and cc1's part of it ends at
