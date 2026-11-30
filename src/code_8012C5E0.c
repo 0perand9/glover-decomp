@@ -132,6 +132,45 @@ extern Unk300 D_802996E8[];
 
 extern Quat D_801E76E0;
 
+/* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
+ * eight bytes func_801320E8 copies to D_801F2198 beside it. */
+typedef struct Unk801F21BC {
+    /* 0x00 */ u8 unk00[0x20];
+    /* 0x20 */ u8 unk20[0xC];
+} Unk801F21BC; /* 0x2C */
+extern Unk801F21BC D_801F21BC[];
+extern u8 D_801F2198[];
+extern u8 D_802AAFF0;
+
+/* 8-byte records whose first word points to text. */
+typedef struct Unk801EAF00 {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ u8  pad04[4];
+} Unk801EAF00;
+extern Unk801EAF00 D_801EAF00[];
+extern s32 D_801F6CB0;
+extern u8 D_801EC749;
+
+typedef struct OSContPad {
+    /* 0x0 */ u16 button;
+    /* 0x2 */ s8  stick_x;
+    /* 0x3 */ s8  stick_y;
+    /* 0x4 */ u8  errno;
+} OSContPad; /* 0x6 */
+extern OSContPad D_801FB280[];
+
+extern s32 D_801FA740;
+extern s32 D_801FA744;
+extern f32 D_801FA748;
+extern s32 D_801FA74C;
+
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
+
 #define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
 #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
@@ -145,6 +184,10 @@ extern Vec3f D_801EE8E4;
 extern u8 D_801EC748;
 
 f32 sqrtf(f32 x);
+void func_801BC43C(void);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+s32 func_801399EC(u8 pad);
+void func_80114784(void);
 Obj *func_8017DBA0(s32 id);
 Obj *func_8017DBD8(Obj *n, s32 id);
 void func_8011FF40(s32 level);
@@ -319,7 +362,90 @@ void func_8013072C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_80131424.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_801320E8.s")
+/* The frame of the fly-through func_80132648 starts. In its first ten frames
+ * it looks at bit 4 + 5 * i of the save slot's unk08 for six worlds
+ * (D_801FA74C is left saying whether the LAST of them is clear: it is zeroed
+ * on every pass of the loop). If that leaves D_801FA74C zero, from frame 1300
+ * on it shows the 26 records at 0x801F21BC one after another, a new one every
+ * 100 frames: the record's eight bytes copied to D_801F2198 and drawn as a
+ * line sliding in from the right, its text sliding in from the left, both
+ * fading over the last 20 frames. Then enemy 0 is held between 20 and 40
+ * above its floor, and a button (or a text record that opens with a space)
+ * ends the fly-through.
+ *
+ * What the ROM decided:
+ *  - `t` is a variable: the remainder is computed once (0x80132198) and its
+ *    register read again behind the join at 0x80132240. Written out twice it
+ *    is computed twice (358 instructions for 344).
+ *  - One operand of the bit test is unsigned. With both sides int, fold makes
+ *    `(x >> n) & 1` of `x & (1 << n)` (the srav/andi func_8013072C has); the
+ *    ROM has `sllv` / `and`. CHOICE of where the conversion is: the cast as
+ *    written, the cast on the shift, a `u32` local for the mask and a `u32`
+ *    local for the word are byte-identical, and so would be a `u32 unk08`
+ *    with func_8013072C's shift written on an `(s32)`.
+ *  - the slide is `x + MIN(MAX(-50.0f, -x / 4.0f), 50.0f)`: the tests come
+ *    out in the ROM's order (below -50, below 50, below -50 again) only with
+ *    the constant first in the MAX.
+ *  - D_801FA740/44/48/4C are scalars: each is reached by absolute address
+ *    at every reference, with two or more in a block. The alpha is the low
+ *    byte of the s32 D_801FA744 (lbu D_801FA747). */
+void func_801320E8(void) {
+    s32 i;
+    s32 t;
+
+    if (D_802004E0 < 10) {
+        D_801FA740 = 0;
+        for (i = 0; i < 6; i++) {
+            D_801FA74C = 0;
+            if (!((u32)D_801EAA44[D_801EAB24].unk08 & (1 << (i * 5 + 4)))) {
+                D_801FA74C = 1;
+            }
+        }
+    }
+    if (D_801FA74C == 0) {
+        t = D_802004E0 % 100;
+        if (t == 0 && D_802004E0 > 1300) {
+            D_801FA744 = 0xFF;
+            D_801FA748 = 320.0f;
+            D_801FA740 = (D_801FA740 + 1) % 26;
+        }
+        if (t > 80) {
+            D_801FA744 -= 15;
+            if (D_801FA744 < 0) {
+                D_801FA744 = 0;
+            }
+        }
+        if (D_802004E0 >= 1300) {
+            D_801FA748 = D_801FA748 + MIN(MAX(-50.0f, -D_801FA748 / 4.0f), 50.0f);
+            if (D_801FA748 < 1.0f) {
+                D_801FA748 = 1.0f;
+            }
+            for (i = 0; i < 8; i++) {
+                D_801F2198[i] = D_801F21BC[D_801FA740].unk20[i];
+            }
+            func_801BC43C();
+            func_8012C2B0(D_801F2198, 0xFF, 8);
+            func_80145680(1);
+            func_801469E4(D_801FA748 + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, &D_802AAFF0, 1);
+            func_80145680(0);
+            func_801469E4(160.0f - D_801FA748, 0x87, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, D_801F21BC[D_801FA740].unk00, 1);
+        }
+    }
+    if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
+        D_802996E8[0].actor.unk58.y += 0.75;
+    }
+    if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
+        D_802996E8[0].actor.unk58.y -= 0.2;
+    }
+    if (*D_801EAF00[D_801F6CB0].unk00 == ' ' || (D_801EC749 != 0 && !(D_801E7530[0].unk54 & 1) && D_801E7530[0].unk5C == 0 && D_801E7530[0].unk0C == 0 && (func_801399EC(D_80202218) != 0 || (D_801FB280[D_80202218].button & 0x8000) || (D_801FB280[D_80202218].button & 0x4000)))) {
+        D_801EE8E4.x /= 2.0f;
+        D_801EE8E4.z /= 2.0f;
+        func_80128DF8(0xF, 1, 1);
+    }
+    if (D_802004E0 > 20) {
+        func_80114784();
+    }
+}
 
 /* Start the fly-through of level 0x2D: tell the loader thread, reset the game
  * state's unk54, the two frame counters and the level, and double the x and
