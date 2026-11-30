@@ -46,9 +46,17 @@
  * linker_scripts/symbol_addrs.txt; every merged address was checked three
  * ways and the function count is confirmed by the nine frame setups.
  *
- * RODATA: run 17, ROM 0x6940..0x6BA0, deliberately NOT claimed.
+ * RODATA: the object owns run 17, ROM 0x6940..0x6B9C (glover.yaml). It is
+ * the period assembler's li.s/li.d pool and nothing else, per function in
+ * first-use order, so the functions below write their constants as plain
+ * literals and must stay in text order.
  */
 
+/* The head of the run: the unreferenced "$Revision:" pair every source file
+ * in this ROM emits. Nothing points at it, so splat cannot place it by
+ * migration; it has to lead the file's rodata by hand or every later literal
+ * in the run is emitted 0x24 bytes early. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80133E60/D_80105940.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80133E60/func_80133E60.s")
 

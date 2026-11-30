@@ -142,6 +142,40 @@ segments:
       - [0x1C54, .rodata, code_8011AB30]
       - [0x1DC0, .rodata, code_8011C7F0]
       - [0x2890, rodata, main_rdata1b]
+      # Run 17 -- src/code_80133E60.c (ROM 0x6940..0x6B9C, vram
+      # 0x80105940..0x80105B9C), cut AT the "$Revision:" pair, which is
+      # 16-aligned. The twelve bytes in front of it (ROM 0x6934) are not a
+      # stamp this object can own: the first word is run 16's -1.0f, loaded at
+      # 0x80133D9C below the seam, so they stay at the tail of main_rdata1b
+      # inside D_80105934.
+      #
+      # The run is closed and it is the period assembler's li.s/li.d pool and
+      # nothing else: no string, no jump table, no alignment (the first
+      # double, func_801364D0's 0.5, is at 0x8010596C, 4 mod 8) and equal
+      # values repeated rather than shared. Every literal in [0x80105964,
+      # 0x80105B9C) is referenced from exactly one of four functions of
+      # [0x80133E60, 0x80139C34) and the pools ascend in text order with no
+      # gap -- func_8013640C 0x80105964, func_801364D0 0x8010596C,
+      # func_801366E8 0x8010599C, func_80139ACC 0x80105B8C. The other five
+      # functions of the object load no constant.
+      #
+      # The upper cut is 0x6B9C, not the next pair at 0x6BA0. The last literal
+      # is func_80139ACC's second 0.9 at 0x6B94; the four bytes after it
+      # (04007004) are fill up to run 18's 16-aligned head and are not zero,
+      # so no .align can supply them. Left inside this subsegment they would
+      # ride on D_80105B98's symbol into func_80139ACC's .s and vanish the day
+      # that function becomes C.
+      #
+      # Claimed because four of the object's nine functions load a pooled
+      # constant (func_801366E8 alone loads 124 of them) and none of the four
+      # can be built from C until the object owns the run.
+      - [0x6940, .rodata, code_80133E60]
+      # The four fill bytes at 0x6B9C, by themselves: they belong to neither
+      # object.
+      - [0x6B9C, rodata, main_rdata1b_r17z]
+      # Run 18's "$Revision:" pair and code_80139D70's leading literals up to
+      # the run that object already owns from 0x6C00.
+      - [0x6BA0, rodata, main_rdata1b_r18]
       # This file's read-only data: three switch jump tables interleaved with the
       # string literals its functions use, in original source order.
       - [0x6C00, .rodata, code_80139D70]

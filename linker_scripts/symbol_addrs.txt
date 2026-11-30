@@ -1333,3 +1333,23 @@ D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:func_801B4BBC
 D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:func_801B614C
 D_8010BCB8 = 0x8010BCB8; // type:f32 size:0x4 function_owner:func_801B614C
 D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
+
+// code_80133E60 owns rcsid run 17, ROM 0x6940..0x6B9C (vram 0x80105940..
+// 0x80105B9C).
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_80105940 pragma leading the .c.
+//
+// The period assembler pooled this object's li.d constants with no alignment,
+// and two function-to-function boundaries fall at 4 mod 8, in the middle of
+// what spimdisasm cuts as one 8-aligned "double": the low word belongs to the
+// function below, the high word is the first half of the next function's
+// first double.
+//   0x80105968  func_8013640C's 5.0f            | func_801364D0's 0.5
+//   0x80105B88  func_801366E8's last 0.32 (low) | func_80139ACC's 0.9
+// Declaring each word as its own f32 puts the cut on the function boundary.
+D_80105940 = 0x80105940; // force_not_migration:True
+D_80105968 = 0x80105968; // type:f32 size:0x4 function_owner:func_8013640C
+D_8010596C = 0x8010596C; // type:f32 size:0x4 function_owner:func_801364D0
+D_80105B88 = 0x80105B88; // type:f32 size:0x4 function_owner:func_801366E8
+D_80105B8C = 0x80105B8C; // type:f32 size:0x4 function_owner:func_80139ACC
