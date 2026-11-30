@@ -293,7 +293,9 @@ typedef struct Effect {
     /* 0x152 */ u16 unk152;
     /* 0x154 */ u8  pad154[0x8];
     /* 0x15C */ s16 unk15C;    /* sh at 0x8019CA04; src/code_801A8E30.c has a pointer here */
-    /* 0x15E */ u8  pad15E[0x6];
+    /* 0x15E */ u8  pad15E[0x4];
+    /* 0x162 */ u8  unk162;    /* func_801A29F0: sb at 0x801A3CA8 */
+    /* 0x163 */ u8  unk163;    /* ... and 0x801A3CA4 */
     /* 0x164 */ Actor *unk164; /* whose it is: compared with the enemy and set to the player */
     /* 0x168 */ u8  pad168[0x1C];
 } Effect; /* 0x184 */
@@ -313,7 +315,11 @@ typedef struct Pcl {
     /* 0x024 */ s16   unk24;
     /* 0x026 */ u8    pad026[0x2];
     /* 0x028 */ s32   unk28;
-    /* 0x02C */ u8    pad02C[0xD4];
+    /* 0x02C */ u8    pad02C[0x44];
+    /* 0x070 */ f32   unk70;   /* func_801A29F0: swc1 0x70($v1) at 0x801A36A8 */
+    /* 0x074 */ u8    pad074[0x5C];
+    /* 0x0D0 */ ActBeh *unkD0; /* ... lw 0xD0($v1) at 0x801A369C; the record opens with an actor */
+    /* 0x0D4 */ u8    pad0D4[0x2C];
     /* 0x100 */ s16   unk100;
     /* 0x102 */ s16   unk102;
     /* 0x104 */ u8    pad104;
@@ -3178,8 +3184,13 @@ void func_801A28AC(void) {
 }
 
 /* "does [x, x + len) contain start". The ROM's single nop after each FP
- * compare is the game assembler's hazard rule, not something the C controls. */
-s32 func_801A2944(f32 x, Unk300 *o) {
+ * compare is the game assembler's hazard rule, not something the C controls.
+ *
+ * Non-static __inline: the function is at its own address (src/code_8011C7F0.c
+ * and src/code_8012C5E0.c call it, and func_801A0444 above its definition)
+ * and open-coded three times in func_801A29F0, at 0x801A32AC, 0x801A3BFC and
+ * 0x801A3C4C (c.le.s / add.s / c.lt.s into a 0/1 in $v1). */
+__inline s32 func_801A2944(f32 x, Unk300 *o) {
     ActAnim *s = o->actor.unkDC;
 
     if ((x <= s->unk4C) && (s->unk4C < (x + s->unk0C))) {
