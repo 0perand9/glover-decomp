@@ -214,8 +214,23 @@ typedef struct Unk8029020C {
 /* Actor.unk0C8 and what hangs off it, as far as case 40 follows it.  The
  * names are src/code_801425D0.c's, which has the same +0xC step in its own
  * `Skel`; func_80145298, defined there, takes what +0x34 holds. */
+/* One key of a model's animation track (src/code_801425D0.c's `Key`): a
+ * position, a scale or a quaternion and the tick it lands on. */
+typedef struct MdlKey {
+    /* 0x00 */ f32 v[4];
+    /* 0x10 */ s32 t;
+} MdlKey;                                  /* 0x14 */
+
 typedef struct Mdl {
-    /* 0x00 */ u8    unk00[0x32];
+    /* 0x00 */ u8    unk00[0xE];
+    /* 0x0E */ s16   unk0E;    /* the three tracks' key counts and, below, the */
+    /* 0x10 */ s16   unk10;    /* tracks: func_80175EC0 samples [1] of 0x1C and */
+    /* 0x12 */ s16   unk12;    /* 0x20 and the quaternion at 0x24 */
+    /* 0x14 */ u8    unk14[8];
+    /* 0x1C */ MdlKey *unk1C;
+    /* 0x20 */ MdlKey *unk20;
+    /* 0x24 */ MdlKey *unk24;
+    /* 0x28 */ u8    unk28[0xA];
     /* 0x32 */ u16   unk32;    /* func_801758D0: lhu/ori/sh at 0x80175E00 */
     /* 0x34 */ void *unk34;
     /* 0x38 */ void *unk38;

@@ -35,6 +35,20 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_80176758 | 233 | C, 233/233 |
 | func_801743A8 | 253 | C, 253/253 |
 | func_801758D0 | 380 | C, 380/380 |
+| func_80175EC0 | 378 | **assembly**: the C is the ROM's through cc1; blocked on `tools/fixup_asm.py` (below) |
+
+## func_80175EC0: blocked on the tool, not on the C
+
+`notes/nearmiss/func_80175EC0_376of378_TOOL.c` has the body.  cc1 puts an FP
+multiply in the annulled slot of a `beql` (0x801762E4); the ROM has it in
+front of the branch with a nop in the slot.  The period assembler emptied
+likely slots too -- the guide already lists eleven bc1tl/bc1fl sites in
+functions still in assembly -- and pass 0 of `fixup_asm.py` skips likely
+branches.  `notes/fixup_asm-likely-hoist.patch` is the proposed change (not
+applied; measured in a scratch copy: the function is 378/378 with it, and no
+`.raw.s` of the verified build comes out different under the flags it is
+built with).  The same body also reads `sp30` unassigned on one path, as the
+ROM does; that is for the owner's ruling when the tool lets it land.
 
 ## Tools
 
