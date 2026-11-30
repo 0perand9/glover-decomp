@@ -162,13 +162,22 @@ segments:
       #
       # The run's last literal, "setflythr2", ends at 0x80101F63, and the
       # thirteen bytes from there to run 13's pair (10 60100B00 00000E10
-      # 00000000) are debris that starts on an odd byte. spimdisasm cannot
-      # start a symbol there, so for now they ride on the string's symbol
-      # into func_80132648's .s.
+      # 00000000) are debris that starts on an odd byte and is not zero. No
+      # .align can supply them and spimdisasm cannot start a symbol or a
+      # rodata section there (it works in whole words: while func_80132648
+      # was assembly they rode on the string's symbol into its .s, and a
+      # rodata subsegment at 0x2F63 comes out three bytes short). So the
+      # object's subsegment ends at 0x2F63, where cc1's last string ends,
+      # and the debris is a `bin` subsegment placed in .rodata order; the
+      # object is assembled with -no-pad-sections and the segment is
+      # SUBALIGN(1), so the bin's .data follows the string's NUL directly.
+      # This holds only while func_80132648 is C: spimdisasm rounds this
+      # subsegment down to 0x2F60, so a migrated string would lose "r2\0".
       #
       # Claimed because eleven of the object's thirteen functions load a
       # pooled constant, name a string or go through the jump table.
       - [0x29D0, .rodata, code_8012C5E0]
+      - {start: 0x2F63, type: bin, name: main_rdata1b_r12z, linker_section_order: .rodata}
       # Run 13's "$Revision:" pair (code_801326F0, which references nothing
       # else) and everything up to run 17.
       - [0x2F70, rodata, main_rdata1b_r13]

@@ -13,8 +13,8 @@
  * floats and doubles the period assembler pooled, first use first, with no
  * alignment. Nothing outside 0x8012C5E0-0x801326F0 references into the run,
  * and no function in this object references outside it. The thirteen bytes
- * from 0x80101F63 to the next object's pair are debris, not this object's;
- * see the comment in glover.yaml.
+ * from 0x80101F63 to the next object's pair are debris, not this object's:
+ * a bin subsegment of their own in glover.yaml.
  *
  * LOWER boundary 0x8012C5E0 -- FILL, the 0x00000177 word described as code_8012C2B0.c's upper seam.
  * Corroborated by optimisation level: -O0 below, -O2 here.
@@ -62,7 +62,12 @@ typedef struct ObjList {
 } ObjList;
 extern ObjList D_802904D0;
 
+extern Vec3f D_801EE8E4;
+extern u8 D_801EC748;
+
 Obj *func_8017DBD8(Obj *n, s32 id);
+void func_8011FF40(s32 level);
+void func_80114740(void);
 void func_80130620(Obj *o, s32 stop);
 
 /* The unreferenced "$Revision: 1.17 $" / "$Revision: 1.49 $" pair that opens
@@ -119,5 +124,26 @@ void func_80130620(Obj *o, s32 stop) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_801320E8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_80132648.s")
+/* Start the fly-through of level 0x2D: tell the loader thread, reset the game
+ * state's unk54, the two frame counters and the level, and double the x and
+ * z of the vector at 0x801EE8E4.
+ *
+ * D_801EE8E4 is a Vec3f (or any struct with floats at +0 and +8): the ROM
+ * forms its address once and reads and writes x through the register, while
+ * z is two absolute accesses -- the anchor-and-refold shape of two members of
+ * one object in a block. As two scalars both are absolute. */
+void func_80132648(void) {
+    func_80155A44("setflythr2");
+    func_80145680(0);
+    D_801E7530[0].unk54 = 0;
+    D_80201004 = 0;
+    D_802004E0 = 0;
+    func_8011FD80();
+    D_801EE8E4.x *= 2.0f;
+    D_801EE8E4.z *= 2.0f;
+    func_8011FF40(0x2D);
+    func_80114740();
+    func_8014D548();
+    D_801EC748 = 1;
+}
 
