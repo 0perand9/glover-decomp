@@ -264,7 +264,6 @@ extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
 extern NodeU D_802991A8;
-extern u8 D_802988B9;
 extern u8 D_802988BA;
 extern s32 D_8029FA70;
 extern ActorList D_8026A148;

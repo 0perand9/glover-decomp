@@ -176,6 +176,7 @@ extern s32 D_80290428;
 
 extern Actor D_80297940[];
 extern u8 D_802988B8;
+extern u8 D_802988B9;
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and func_8012801C needs the aggregate for its own neighbour. Spelling
  * this store as an array element costs func_8011FB8C 14 words (104/118):
