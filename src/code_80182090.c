@@ -317,7 +317,6 @@ extern f32 D_801EFCF4;
 
 extern void func_80133900(void *arg0);
 extern void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-extern void func_8017CF00(Plat *arg0);
 extern void func_801B922C(void *arg0);
 extern void func_8018E610(Unk82 *arg0);
 typedef struct Vent {
