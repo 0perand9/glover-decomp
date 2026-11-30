@@ -246,7 +246,6 @@ extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
 extern s32 D_802901B0;
-extern s16 D_802900DC;
 extern void *D_802900C8;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
@@ -305,7 +304,7 @@ void func_801AEB0C(void *arg0) {
  * D_802900DC and into the s32 at D_8029F468 with no sign extension between
  * them, and an s16 parameter assigned to an s32 costs the sll/sra pair. */
 void func_801B101C(s32 arg0) {
-    D_802900DC = arg0;
+    D_8028FBD8.unk504 = arg0;
     D_8029F468.unk00 = arg0;
     if (func_8015C4C8() == 1) {
         D_8028FBD8.unk00 = 10;

@@ -180,7 +180,6 @@ typedef struct SurfType {
 extern Vec3f D_801ED3C4;
 extern s32  D_802901DC;
 extern SurfType D_801ED74C[];
-extern s16  D_802900DC;
 extern ActorList D_80269F70;
 extern ActorList D_8026A148;
 extern ActorList D_8026A058;
@@ -1021,7 +1020,7 @@ s32 func_8016225C(Actor *arg0, Surf *arg1) {
                 D_8029F978.unkD4->unk03 = t->unk10;
             } else {
                 if (t->unk0C & 0x40) {
-                    D_802900DC = t->unk10 + t->unk12;
+                    D_8028FBD8.unk504 = t->unk10 + t->unk12;
                     if (arg0 == &D_802902D8) {
                         D_8029F978.unkD4->unk0C = t;
                         D_8029F978.unkD4->unk03 = t->unk10 + 1;
