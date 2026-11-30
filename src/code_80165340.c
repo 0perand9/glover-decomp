@@ -206,7 +206,9 @@ typedef struct ActSkel {
  * bytes and these records are 0x300. */
 typedef struct Rec {
     /* 0x000 */ Actor unk000;
-    /* 0x0E4 */ u8    unk0E4[0x194];
+    /* 0x0E4 */ u8    unk0E4[0x164];
+    /* 0x248 */ s16   unk248;     /* func_801764A8: sh at 0x80176564 */
+    /* 0x24A */ u8    unk24A[0x2E];
     /* 0x278 */ s16   unk278;
     /* 0x27A */ u8    unk27A[2];
     /* 0x27C */ u32   unk27C;
@@ -258,6 +260,28 @@ typedef struct Pad190 {
                                 * still 0x190 and the guard below checks it. */
     /* 0x0EC */ u8  pad0EC[0xA4];
 } Pad190;                                  /* 0x190 */
+
+/* The 0x90-byte "Footprnt" record (src/code_801B4010.c's `Ptcl`, which
+ * names the same members): func_801A6844 fills it in and func_801A69F8 links
+ * it.  The position at +0x14 is from func_80176C70, which copies it out as
+ * one aggregate and adjusts its y. */
+typedef struct Ptcl {
+    /* 0x00 */ u8    unk00[0xC];
+    /* 0x0C */ Sub  *unk0C;
+    /* 0x10 */ u8    unk10[4];
+    /* 0x14 */ Vec3f unk14;
+    /* 0x20 */ u8    unk20[0xC];
+    /* 0x2C */ u8    unk2C;
+    /* 0x2D */ u8    unk2D;
+    /* 0x2E */ u8    unk2E;
+    /* 0x2F */ u8    unk2F;
+    /* 0x30 */ u8    unk30;
+    /* 0x31 */ u8    unk31[7];
+    /* 0x38 */ f32   unk38;
+    /* 0x3C */ u8    unk3C[0x4E];
+    /* 0x8A */ u8    unk8A;
+    /* 0x8B */ u8    unk8B[5];
+} Ptcl;                                    /* 0x90 */
 
 /* A particle, what func_801B66D4 returns: 0x120 bytes, an actor record and
  * the sprite it is drawn with.  The actor is shown by func_80175560, which
@@ -365,9 +389,11 @@ typedef struct Unk5AC {
     /* 0x530 */ s16    unk530;
     /* 0x532 */ u8     unk532[0x14];
     /* 0x546 */ s16    unk546;
-    /* 0x548 */ u8     unk548[0xE];
+    /* 0x548 */ Vec3f   unk548;     /* func_80176C70 copies the particle's position here,
+                                     * three words off &unk548 (0x80176E04..20) */
+    /* 0x554 */ s16    unk554;     /* func_80176C70: sh at 0x80176E6C */
     /* 0x556 */ s16    unk556;
-    /* 0x558 */ u8     unk558[4];
+    /* 0x558 */ struct Ptcl *unk558; /* func_80176C70: sw at 0x80176E00 */
     /* 0x55C */ s32    unk55C;
     /* 0x560 */ u8     unk560[4];
     /* 0x564 */ s32    unk564;
@@ -561,6 +587,7 @@ extern s32      D_802901FC;
 extern Vec3f     D_80290200;
 extern Unk8029020C *D_8029020C;
 extern Obj      D_802904D4;
+extern s32      D_80297910;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
 extern Rec      D_802996E8[];
@@ -606,10 +633,14 @@ void func_80178704(SfxSlot *a);
 void func_8018DF4C(void);
 void func_80191548(Actor *o, s32 idx);
 void func_80195D50(Rec *a);
+void func_80197794(Rec *o, s16 arg1, s32 arg2);
 s32 func_801A2944(f32 a, Actor *b);
+s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
+void func_801A69F8(Ptcl *p);
 void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
+void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
 void func_801BA644(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
@@ -3121,7 +3152,45 @@ void func_8017574C(Plane *pl) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175EC0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801764A8.s")
+/* The player lets go of the enemy it holds (D_8028FBD8.unk4F0, a record of
+ * D_802996E8[] found by its unkD4->unk02): the enemy's program is restarted
+ * at instruction 7 (kind 0x1D) or 1, its two counters set, its animation
+ * rewound for kinds 0x10 and 0x1D; then the same release as func_801766C0,
+ * the camera back on the player, an upward speed of 5 and flag 0x100.
+ * unk4F0 is a member and so is everything read through it: the index is
+ * recomputed from memory at each of the five uses.  The release is written
+ * out, not a call of func_801766C0: that function lies above this one, and
+ * here &unk58.y stays in $s0 for the store behind the call. */
+void func_801764A8(void) {
+    if (D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].unk000.unk20 == 0x1D) {
+        func_80197794(&D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02], 7, 0);
+    } else {
+        func_80197794(&D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02], 1, 0);
+    }
+    D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].unk278 = 0;
+    D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].unk248 = 0x32;
+    if (D_8028FBD8.unk4F0->unk20 == 0x10) {
+        if (D_8028FBD8.unk4F0->unkDC->unk02 == 0xF) {
+            D_8028FBD8.unk4F0->unkDC->unk0C = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
+        } else {
+            D_8028FBD8.unk4F0->unkDC->unk30 = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
+        }
+    } else if (D_8028FBD8.unk4F0->unk20 == 0x1D) {
+        func_80133998(D_8028FBD8.unk4F0, 5, 1, 0, 0.0f);
+    }
+    D_8028FBD8.unk23 = 5;
+    D_8028FBD8.unk4F0 = NULL;
+    D_8028FBD8.unk16 = 0;
+    func_80167604(2);
+    D_802902D8.unkD4->unk04 = 9;
+    D_802902D8.unk58.y = D_802902D8.unk58.y * 0.5;
+    func_8016049C(&D_802902D8, -10.0f, D_802902D8.unkD0->unk08);
+    D_801FAA90[D_80202218].unk038 = 0;
+    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    D_8028F9C8.unk108 = &D_802902D8.unk58;
+    D_802902D8.unk58.y = 5.0f;
+    D_802902D8.unk28 |= 0x100;
+}
 
 /* The player lets go: hands to state 2, state 9, half the vertical speed and
  * a push of -10, and the pad's third "pressed" flag cleared. */
@@ -3178,7 +3247,45 @@ s32 func_80176C3C(void) {
     return (s != NULL) && (s->unk70 != 0.0f);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176C70.s")
+/* The player's ground marker: a "Footprnt" particle on the plane the player
+ * stands on most squarely (func_801B33A0), lowered by the player's unk30
+ * over 1.1, with the player's contact object as its unk0C.  Its size n is 15
+ * with D_80290188[9] set and 10 without.  The particle, its position and n
+ * are kept in D_8028FBD8 (unk558, unk548, unk554), and a sound is played
+ * with n * 100 and n * 25 as its distances.
+ * func_801A6844 returns a value here (`beqz $v0` at 0x80176D38);
+ * src/code_801B4010.c declares it void.
+ * The five stores behind the call: all 120 orders were built and four are
+ * byte-identical (the y first, unk8A last, unk2F not the last of the other
+ * three); this is the first of them.  unk2F is read back from memory for the quotient
+ * (`sb` then `lbu`, 0x80176D5C), and the quotient goes to a u8 through the
+ * unsigned conversion. */
+void func_80176C70(void) {
+    Plane *sp20;
+    s32 sp24;
+    Ptcl *p;
+    s32 n;
+
+    func_801B33A0(&D_802902D8, &sp20, &sp24);
+    p = func_8013FCDC(0x90, 1, "Footprnt");
+    p->unk0C = D_802902D8.unkD8->unk178;
+    n = D_80290188[9] != 0 ? 15 : 10;
+    if (func_801A6844(p, &D_802902D8.unk34, &sp20->unk00, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
+        p->unk14.y = p->unk14.y - D_802902D8.unk30 / 1.1;
+        p->unk2F = 0x96;
+        p->unk30 = 0;
+        p->unk38 = n / 10;
+        p->unk8A = (f32)p->unk2F / n;
+        p->unk2C = 0xFF;
+        p->unk2D = 0xFF;
+        p->unk2E = 0xFF;
+        func_801A69F8(p);
+        D_8028FBD8.unk558 = p;
+        D_8028FBD8.unk548 = p->unk14;
+        D_8028FBD8.unk554 = n;
+        func_801B9974(&D_802902D8.unk34, 0xA, n * 100, n * 25, 1, 0xE);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176E9C.s")
 
