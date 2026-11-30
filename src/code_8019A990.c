@@ -246,7 +246,45 @@ extern f32  sqrtf(f32 x);
  * `v`, returning whether the enemy has arrived inside `f`. */
 extern s32  func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
 extern s32  func_801936CC(Unk300 *o, Vec3f *v, f32 f, s32 flags);
-extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
+
+/* The node func_801AA5BC hands out and func_801A9054 returns
+ * (src/code_801A8E30.c's Obj): two list links, then an actor record, then
+ * the effect's own state. */
+typedef struct Effect {
+    /* 0x000 */ struct Effect *unk00;
+    /* 0x004 */ struct Effect *unk04;
+    /* 0x008 */ Actor actor;
+    /* 0x0EC */ u8  pad0EC[0x18];
+    /* 0x104 */ s16 unk104;
+    /* 0x106 */ s16 unk106;
+    /* 0x108 */ u8  pad108[0x10];
+    /* 0x118 */ u16 unk118;
+    /* 0x11A */ u16 unk11A;
+    /* 0x11C */ u8  pad11C[0x2];
+    /* 0x11E */ s16 unk11E;
+    /* 0x120 */ s16 unk120;
+    /* 0x122 */ u8  pad122[0x1A];
+    /* 0x13C */ s16 unk13C;
+    /* 0x13E */ s16 unk13E;
+    /* 0x140 */ u8  pad140[0x10];
+    /* 0x150 */ u16 unk150;
+    /* 0x152 */ u16 unk152;
+} Effect;
+
+/* What func_801B66D4 returns: a particle (src/code_80191120.c's Pcl, the
+ * members this file touches). */
+typedef struct Pcl {
+    /* 0x000 */ u8    pad000[0x100];
+    /* 0x100 */ s16   unk100;
+    /* 0x102 */ s16   unk102;
+    /* 0x104 */ u8    pad104[0x5];
+    /* 0x109 */ u8    unk109;
+    /* 0x10A */ u8    pad10A[0xA];
+    /* 0x114 */ u16   unk114;
+    /* 0x116 */ u16   unk116;
+} Pcl;
+
+extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
@@ -263,7 +301,7 @@ void func_801B0DDC(void);
 
 /* func_8019DEE8's callees. */
 extern void func_80178704(SfxSlot *arg0);
-extern void func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+extern Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
 /* Defined lower in this file.  A prototype in scope is load-bearing: it takes
  * two trailing f32s, so default promotions would change the call. */
@@ -271,6 +309,7 @@ void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data. */
 extern Vec3f D_801ED3C4;
+extern Quat  D_801ED3E0;
 
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
@@ -811,7 +850,7 @@ void func_8019D294(Unk300 *o) {
  *
  * What the ROM decided:
  *  - `there` is a variable: $s1 is cleared before the first distance, set
- *    in both arms and tested after the join (beqz $s1 at 0x8019D810).
+ *    in both arms and tested after the join (beqz $s1 at 0x8019D81C).
  *  - The ball's velocity, position, flags and collision record are members
  *    of D_8029F978, the held enemy and the offset vector members of
  *    D_8029F468.
@@ -1359,10 +1398,26 @@ typedef struct Ptcl {
 } Ptcl; /* 0x90 */
 
 extern s32 D_80297910;
-extern Vec3f D_801ED3E0;
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 
+/* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
+ * `b`.  On level 13 it is kept at least 0.5 up.
+ *
+ * What the ROM decided:
+ *  - The level is the member D_801E7530[0].unk01: its load stays behind the
+ *    store of unk18 (swc1 0x18 / lui / lb at 0x801A0350), which leaves the
+ *    `li 0x96` for the branch's slot and the unk2F store to be annulled into
+ *    the bc1fl.  A bare `s8` global floats above the store (99/105 aligned).
+ *  - unk8A is a u8 and the quotient a float: the compare against
+ *    2147483648.0f and the `or 0x80000000` are cc1's float -> unsigned
+ *    conversion, not source.
+ *  - n / 2 is a signed divide (srl 31 / addu / sra 1).
+ *  - func_801A6844 returns a value (beqz $v0 at 0x801A0340);
+ *    src/code_801B4010.c declares it void and ignores it.
+ *  - D_801ED3E0 is a Quat (an axis and an angle) of which the axis is copied
+ *    as an aggregate, three words (0x801A03F4); src/code_801B4010.c's
+ *    func_801B614C takes the same three through its `Quat *` the same way. */
 void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
     Ptcl *p;
 
@@ -1378,7 +1433,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
         p->unk38 = 0;
         p->unk30 = 0;
         p->unk8A = p->unk2F / (f32)n;
-        p->unk20 = D_801ED3E0;
+        p->unk20 = *(Vec3f *)&D_801ED3E0;
         p->unk34 = b;
         func_801A69F8(p);
     }
@@ -1621,27 +1676,6 @@ void func_801A40F4(Unk300 *o) {
     o->actor.unkCC->unk08 = o->actor.unkD8->unk58[0].unk18 * 0.8;
 }
 
-/* The node func_801AA5BC hands out (src/code_801A8E30.c's Obj: list links at
- * 0x0/0x4, the body behind them), as far as func_801A41B4 touches it. */
-typedef struct Effect {
-    /* 0x000 */ u8  pad000[0x3C];
-    /* 0x03C */ Vec3f pos;
-    /* 0x048 */ u8  pad048[0x18];
-    /* 0x060 */ Vec3f vel;
-    /* 0x06C */ u8  pad06C[0x98];
-    /* 0x104 */ s16 unk104;
-    /* 0x106 */ s16 unk106;
-    /* 0x108 */ u8  pad108[0x10];
-    /* 0x118 */ u16 unk118;
-    /* 0x11A */ u16 unk11A;
-    /* 0x11C */ u8  pad11C[0x20];
-    /* 0x13C */ s16 unk13C;
-    /* 0x13E */ s16 unk13E;
-    /* 0x140 */ u8  pad140[0x10];
-    /* 0x150 */ u16 unk150;
-    /* 0x152 */ u16 unk152;
-} Effect;
-
 extern Effect *func_801AA5BC(s32 arg0);
 extern void func_801A96A8(Effect *o, s32 arg1, s32 arg2);
 extern void func_801A8E54(Effect *o);
@@ -1657,11 +1691,11 @@ extern void func_801A8E54(Effect *o);
 void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
     Effect *e = func_801AA5BC(arg2);
 
-    e->pos = *arg0;
-    e->pos.x = e->pos.x + (f32)(func_80147000(0x15) - 0xA);
-    e->pos.z = e->pos.z + (f32)(func_80147000(0x15) - 0xA);
-    e->pos.y = e->pos.y + (f32)(func_80147000(0x15) - 0xA);
-    e->vel = *arg1;
+    e->actor.unk34 = *arg0;
+    e->actor.unk34.x = e->actor.unk34.x + (f32)(func_80147000(0x15) - 0xA);
+    e->actor.unk34.z = e->actor.unk34.z + (f32)(func_80147000(0x15) - 0xA);
+    e->actor.unk34.y = e->actor.unk34.y + (f32)(func_80147000(0x15) - 0xA);
+    e->actor.unk58 = *arg1;
     func_801A96A8(e, 0, 0);
     e->unk118 = e->unk118 * arg3;
     e->unk150 = e->unk150 * arg3;
