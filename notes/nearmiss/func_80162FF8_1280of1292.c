@@ -64,6 +64,70 @@
  *  a conditional invented to stand there would be a dead branch.  This is
  *  where to start: something that compiles to nothing at that spot.
  *
+ * SIX FAMILIES OF ORDINARY SOURCE TRIED AT THAT SPOT (2026-11-29, a bounded
+ * round; none closes it and there is no needs-ruling candidate).  X is
+ * `who->unkCC->unk04`, C is `who->unkD8->unk044 >= 2`, "body" is everything
+ * from the sp40 stores to the clamp.  "local" = .lreg makes the normal a
+ * quantity of the block and gives it $s0, which is the signal.  Where the
+ * build is 1280 it is byte-identical to this file: the shared 0.0f survives
+ * and nothing is left over, but nothing changed either.
+ *
+ *   form                                             built  in place  local
+ *   1 a loop that runs once
+ *     for (i = 0; i < 1; i++) { n = X; body }         1315     --      YES
+ *     #define NPLANE 1 / for (i = 0; i < NPLANE; ...)  1315     --      YES
+ *     for (i = 1; i < 2; i++) { n = ((Vec3f **)..)[i]  1318     --      YES
+ *         all three: the loop STAYS -- counter, slti and back edge, and
+ *         loop.c hoists the two addresses and the constants out of it into
+ *         $s3/$s4/$f28.  An index register the ROM does not have: ruled out.
+ *     n = X; for (i = 0; i < 1; i++) { body }         1314     --      no
+ *     do { n = X; body } while (0)                    1292    1280     no
+ *     n = X; do { body } while (0)                    1292    1280     no
+ *     while (1) { n = X; body; break; }  (and n first) 1292    1280     no
+ *     do { } while (0) round the whole guarded if/else 1292    1280     no
+ *         the last four: jump1 deletes the label before cse1 sees it
+ *   2 the assignment in both arms
+ *     if (who == &D_802902D8) n = X; else n = X;      1300     --      no
+ *         8 words left: the address compare and a second load
+ *     if (who == &D_802902D8) n = D_802902D8.X; else n = D_8029F978.X;
+ *                                                     1304     --      no
+ *     n = (who == &D_802902D8) ? X : X                1292    1280     no
+ *     if (X != NULL) n = X; else n = X;               1292    1280     no
+ *   3 a redundant re-test
+ *     n = X; if (n != NULL) { body }                  1292    1280     no
+ *     n = X; if (C) { body }                          1292    1280     no
+ *     n = X; if (n == NULL) return; body              1292    1280     no
+ *     NRM(s) ((s) != NULL ? (s)->unk04 : NULL), in the test and the body
+ *                                                     1294     --      no
+ *     PLANE(c, i) ((c) != NULL ? (c)->unk000[i] : NULL) in the test
+ *                                                     1294     --      no
+ *         both: the macro's own beqz on the record pointer is left
+ *     n = X; if (n != NULL && who != NULL) { body }   1296     --      no
+ *   4 a switch
+ *     switch (unk044) { case 0: case 1: break; default: n = X; body }
+ *                                                     1295     --      no
+ *     n = X; switch (1) { case 1: body }              1292    1280     no
+ *     n = X; switch (who == &D_802902D8) { case 0: case 1: body }
+ *                                                     1301     --      no
+ *   5 an || in the guard
+ *     if (C || C) { n = X; body }                     1293     --      no
+ *     if (C) { n = X; if (C || n != NULL) { body } }  1292    1280     no
+ *     if (C || unk044 > 2) { n = X; body }            1296     --      no
+ *     A && (X != NULL || X != NULL)                   1292    1280     no
+ *   6 a compiled-out statement with control flow
+ *     n = X; if (n == NULL) { PRINT(); }              1292    1280     no
+ *     n = X; if (n == NULL || who == NULL) { PRINT(); } 1292  1280     no
+ *     n = X; if (unk044 < 2 && n == NULL) { PRINT(); } 1292   1280     no
+ *
+ * What the round shows: a re-test or an empty conditional is folded or
+ * deleted before cse1 ever scans the block, so its label never does the
+ * work; a conditional that is not folded leaves its compare in the ROM; and
+ * a real loop does make the normal block-local, exactly as predicted, but
+ * stays a loop.  The construct wanted is one whose jumps survive cse1 and
+ * are folded by cse2, which none of these is.  (unk04 is the second word of
+ * Actor.unkCC and its first is a float, compared with -1.0f at 0x80164218,
+ * so the normal is not an element of a pointer array to be looped over.)
+ *
  * WHAT THE ROM DECIDED, measured on the way here:
  *  - THE VECTOR MACRO.  The eye's position is read `0($s0)` for x and
  *    absolutely for y and z at 0x801635F0, 0x80163680, 0x80163768/94 and
