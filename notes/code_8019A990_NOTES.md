@@ -6,8 +6,20 @@ and the effects they spawn. It owns its `.rodata` run (ROM `0xB830..0xC0E0`).
 
 | | functions |
 |---|---|
-| C, byte-exact through a linked `make verify` | 35 |
-| not landed | 1: `func_801A44F8` (1657) |
+| C, byte-exact through a linked `make verify` | 36 |
+| not landed | none |
+
+The file is complete.  Its only pragmas are the `$Revision:` pair
+(`D_8010A830`) and the debris word (`D_8010B0DC`).  No `.s` outside
+`asm/nonmatchings/code_8019A990/` names a label inside the object's text
+(`D_801A6814` is the fill behind it, defined by its own `pad` segment).
+
+`func_801A44F8` (1657/1657) was read off the ROM and compiled 1606/1657
+the first time; five spellings closed it (its header has each with the
+alternative's score).  No local holds a literal or an address read at one
+site, no store goes unread and no test is one the compiler should have
+removed; the frame's 8 untouched bytes at 0x50 are cc1's own (`vars= 40`
+with the two vectors declared).
 
 `func_801A29F0` (1473/1473) landed from the previous agent's decode of its
 first 700 instructions (which compiled correct as read) and a reading of the
@@ -141,6 +153,22 @@ byte-identical under the nested type. Two functions need the first seam:
   carries the flags into the case; with the flag statement first the byte
   stores empty its table, and sched moves them above the flag's store, so the
   ROM's order of stores is the reverse of the source's.
+* **`&a[i + K]` and `a[i + K]` differ in where K goes.**  The front end
+  turns `&a[i + K]` into `a + (i + K)` and pointer arithmetic adds the
+  constant apart, so the access is `i * size` off the pointer at
+  `offset + K * size`, the index first in the `addu`.  A member assigned
+  through the plain index keeps `(i + K) * size`, and in a loop `i + K`
+  then replaces `i` as the counter.  `func_801A44F8`'s smoke loop copies
+  `unk58[i + 1].unk00` with the first shape (0x801A4C7C) and stores
+  `unk58[n + 1].unk20` with the second (0x801A5120): a vector copied
+  through its address, `VCOPY`, this file's, beside `VZERO`.  The header's
+  note on `func_8015C924` is the same thing seen from `&spheres[i].pos`.
+* **`--x == 0` in a test uses the value stored; `x--; if (x == 0)` reads a
+  byte array element again** when its index is itself a byte in memory
+  (`func_801A44F8`, 0x801A4FBC): the byte store empties cse's table.
+* **`MIN(expr, K)` / `MAX(K, expr)` can stand side by side** in one
+  function (`func_801A44F8`, 0x801A5624 and 0x801A55AC): the first is a
+  MIN_EXPR, the second stays a conditional (see the entry above).
 * **A chained `= 0.0f` puts the zero in a register, and cse then uses that
   register for a later 0.0f in the block, across a call** (`$f20`,
   `func_801A29F0` at 0x801A38D0/0x801A3910); two plain statements are two
@@ -185,9 +213,21 @@ byte-identical under the nested type. Two functions need the first seam:
 * `Unk5AC`, `Unk164`, `Quake`, `Instr`, `Hit`, `Pcl` are reduced copies of
   other files' declarations under the same names; `ActAnim.unk44` (s16) was
   named in `include/structs.h`.
-* `func_80147000` is passed integers at every call in the functions landed;
-  no float argument anywhere in them (`func_801A29F0`'s fourteen calls
-  included).
+* `func_80147000` is passed integers at every call but three:
+  `func_801A44F8` passes `o->actor.unk30 / 2.0f` at 0x801A486C, 0x801A48F8
+  and 0x801A4984, each converted UNSIGNED (`c.le.s` against 2147483648.0f
+  round the `trunc.w.s`), written `(u32)(...)`.
+* **0x8029F140..0x8029F157** is `func_801A44F8`'s own state: `u8[3]` at
+  0x140 and 0x144 (indexed off their own symbols, bound 3), a `u8` loop
+  counter at 0x148, three `s32` at 0x14C/150/154; 0x801F020C is a `u8[5][3]`
+  colour table, 0x801F021C/220 `s32`, 0x801F0224 `f32`.
+* **`D_8028F780`** (`s32[20]` in `variables.h`) holds pointers:
+  `func_801A44F8` stores a halfword at +8 of element `D_801F0220`
+  (0x801A45D8), through a cast to this file's `CycleNode`
+  (`src/code_8014F400.c`'s `Obj_8014FE88`).
+* `Hit` has two bytes at 0x20/0x21 and `NmeAi` two at 0x1A4/0x1A5
+  (0x801A5134, 0x801A5B80); `PlatSpin.unk6C` and `PlatPath.unk50` are named
+  in this file's completions of the shared tags.
 * **`D_801F9628`** is a list sentinel in `src/code_8011C7F0.c` (`NodeK`) and
   a `Cut *` in `src/code_8011AB30.c` and `src/code_8012C5E0.c`.
   `func_801A29F0` reads `D_801F9628.next->unk10[0]`, `[4]` and `[9]`
