@@ -592,8 +592,8 @@ void func_801B3CA8(void) {
  *  - the cursor is Actor.unk0D8, not a bare `Spawn *` -- see the note at its
  *    declaration; the member form reloads the pointer per statement (71/71), the
  *    scalar form hoists one load (35/71).
- *  - the mode is D_8029F468.mode, not the bare s8 D_8029F487: the member access
- *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F468+0x1B)
+ *  - the mode is D_8029F468.unk1F, not the bare s8 D_8029F487: the member access
+ *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F468+0x1F)
  *    because the two reads straddle the call, which the bare scalar does not do.
  *  - the compare is written cursor-first (unk070 > rank+0.7); the other order
  *    swaps the two cvt.d.s operands and the c.lt.d register pair.

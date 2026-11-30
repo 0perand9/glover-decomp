@@ -24,7 +24,18 @@ the parameter's type open, instead of being listed:
 
 ## Globals: member against free-standing
 
-None. Nothing in `src/` carries a FREE-STANDING EXCEPTION marker.
+One, found when the object at 0x8029F468 was shared:
+
+| symbol | file | is | measured |
+|---|---|---|---|
+| `s8 D_8029F487` | code_801AE510.c | `D_8029F468.unk1F` (it was also `Party.mode` in that file, and every other function there reads it as the member) | `func_801B3BB8` does not match with the member, measured twice, the second time with every access in the file going through `D_8029F468`. The ROM reads and writes the byte there with four separate absolute accesses (`lui`/`lb %lo` three times, `lui $at`/`sb` once): a scalar global. As a member, cc1 forms the address once (`la $v0,D_8029F468+31`) and uses `0($v0)` for the last load and the store. Same length, four words differ. `func_801B3EF4`, in the same file, needs the MEMBER form for the same byte (its comment: the address goes into `$s0` because two reads straddle a call, which a bare scalar does not do), so the ROM shows both behaviours for one address. What the original did in `func_801B3BB8` (a second symbol, an accessor, a copy) is not recovered |
+
+A warning about how these are measured: `member.py`'s batch reported a second
+exception, `D_8029011C` in code_8011AB30.c, that was false. Re-run, that
+file is byte-identical with the member (`D_8028FBD8.unk540[2]`) and has it.
+The cause was not found (nothing else was building at the time). Every
+"differs" from the tool should be measured a second time, by hand, before
+its marker is believed; the one above was.
 
 What was converted, each file tried on its own and accepted only if its
 object links to the same bytes (`notes/reconcile/member.py`):
