@@ -105,6 +105,7 @@ extern Quat D_801ED3D0;
 extern s32 D_801ED670;
 extern f32 D_801ED680;
 extern u8 D_801EEB60;
+extern f32 D_801EEB84;
 extern f32 D_801EF444;
 extern s8 D_801EFC80[];
 extern u8 D_801EFC92;
