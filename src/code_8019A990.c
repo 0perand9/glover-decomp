@@ -299,7 +299,7 @@ extern f32  func_80147460(f32 y, f32 x);
  * call sites pass 0; they should adopt f32. */
 extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern void func_8019321C(Unk300 *o);
-extern void func_80197794(Unk300 *o, s16 i, s32 arg2);
+extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
@@ -310,13 +310,13 @@ extern f32  D_8010AA2C;
  * swc1 0x10($sp) proves it, exactly as the func_80133998 note above).  The
  * already-landed caller passing 0 is unaffected: gcc 2.7's movsf stores the
  * CONST_DOUBLE 0.0 with `sw $zero` like an integer 0. */
-extern s32 func_80193298(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
+extern void func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DEE8's callees and run-43 pool literals (all single-lwc1 -> f32). */
 extern f32  D_8010AA30, D_8010AA34, D_8010AA38, D_8010AA3C, D_8010AA40;
 extern f32  D_8010AA44, D_8010AA48, D_8010AA4C, D_8010AA50, D_8010AA54;
-extern s32 func_801936CC(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
+extern void func_801936CC(Unk300 *o, Vec3f *v, s32 arg2, s32 arg3);
 extern void func_80178704(void *arg0);
 extern void func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);

@@ -608,7 +608,7 @@ def cmd_align(name):
     def run(skip):
         desc, touched, manual = [], [], []
         for f in game_files():
-            if f == src:
+            if f == src or f in FROZEN:
                 continue
             _, dd = find(f, name)
             if not dd:

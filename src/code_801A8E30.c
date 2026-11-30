@@ -329,7 +329,7 @@ void func_801BA0E0(Vec3f *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg
  * is non-zero) instead of loading it from a pool. Getting the prototype lost
  * makes cc1 pass a double instead: two swc1 to the stack and a pooled
  * constant, 0/11. */
-void func_801B70F8(Vec3f *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B362C(Body *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 Obj *func_801AA5BC(s32 arg0);
