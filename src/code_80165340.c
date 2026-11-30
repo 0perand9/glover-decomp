@@ -80,15 +80,35 @@ typedef struct ONode {
     /* 0xCC */ f32           radius;
 } ONode;
 
+/* The picture a sprite draws (src/code_8014A5C0.c's `Src`); func_80177390
+ * reads its width and height, `lhu 0xC` / `lhu 0xE` at 0x8017745C, 0x8017747C. */
+typedef struct PropSrc {
+    /* 0x00 */ u8  unk00[0xC];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E;
+} PropSrc;
+
+/* A sprite: the 0x38-byte record of src/code_8014A5C0.c (`ObjA` there), which
+ * func_80177390 allocates ("Spr", 0x38) and links with func_8014AC1C. */
 typedef struct Prop {                      /* the two D_80290140 entries */
-    /* 0x00 */ u8   unk00[0x0C];
+    /* 0x00 */ u8   unk00[8];
+    /* 0x08 */ PropSrc *unk08;
     /* 0x0C */ Vec3f unk0C;
     /* 0x18 */ s16  unk18;
     /* 0x1A */ s16  unk1A;
-    /* 0x1C */ u8   unk1C[0x10];
+    /* 0x1C */ u8   unk1C;
+    /* 0x1D */ u8   unk1D;
+    /* 0x1E */ u8   unk1E;
+    /* 0x1F */ u8   unk1F;
+    /* 0x20 */ u8   unk20;
+    /* 0x21 */ u8   unk21;
+    /* 0x22 */ s8   unk22;
+    /* 0x23 */ s8   unk23;
+    /* 0x24 */ u8   unk24[8];
     /* 0x2C */ s16  unk2C;
     /* 0x2E */ s16  unk2E;
-} Prop;
+    /* 0x30 */ u8   unk30[8];
+} Prop;                                    /* 0x38 */
 
 /* A surface the object is in contact with: a plane (normal, then the
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
@@ -193,6 +213,18 @@ typedef struct Rec {
     /* 0x280 */ u8    unk280[0x80];
 } Rec;                                     /* 0x300 */
 
+/* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
+ * src/code_8015C350.c and src/code_80133E60.c declare them. */
+typedef struct SurfType {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;      /* func_8017574C: lwc1 of D_801ED75C + index, 0x80175774 */
+    /* 0x14 */ f32 unk14;
+    /* 0x18 */ f32 unk18;      /* func_8017574C: lwc1 of D_801ED764 + index, 0x801757E8 */
+} SurfType;                                /* 0x1C */
+
 typedef struct Pad190 {
     /* 0x000 */ u8  pad000[4];
     /* 0x004 */ f32 unk004;
@@ -227,37 +259,18 @@ typedef struct Pad190 {
     /* 0x0EC */ u8  pad0EC[0xA4];
 } Pad190;                                  /* 0x190 */
 
+/* A particle, what func_801B66D4 returns: 0x120 bytes, an actor record and
+ * the sprite it is drawn with.  The actor is shown by func_80175560, which
+ * copies the ball's 0x50-byte ActBeh into the one at +0xD0, sets flags at
+ * +0x28 and an owner at +0x2C and writes ActCol members through +0xD8, and
+ * by func_8016A058 handing the same pointer to func_8017541C; the sprite by
+ * func_80177888, which passes +0xE8 to the sprite list's functions.
+ * (src/code_80179810.c declares the function as returning `Actor *`.) */
 typedef struct Pcl {
-    /* 0x00 */ u8   unk00[0x24];
-    /* 0x24 */ s16  unk24;
-    /* 0x26 */ u8   unk26[2];
-    /* 0x28 */ u32  unk28;
-    /* 0x2C */ u8   unk2C[0x44];
-    /* 0x70 */ f32  unk70;
-    /* 0x74 */ u8   unk74[0x5C];
-    /* 0xD0 */ struct Mat *unk0D0;
-    /* 0xD4 */ u8   unkD4[0x14];
-    /* 0xE8 */ u8   unkE8[0x18];   /* a sprite (src/code_8014A5C0.c's ObjA, 0x38
-                                    * bytes): func_80177888 hands this address
-                                    * to func_8014ACB4 and func_8014AC1C; the
-                                    * members below are that sprite's */
-    /* 0x100 */ s16 unk100;
-    /* 0x102 */ s16 unk102;
-    /* 0x104 */ u8  unk104[2];
-    /* 0x106 */ u8  unk106;
-    /* 0x107 */ u8  unk107;
-    /* 0x108 */ u8  unk108;
-    /* 0x109 */ u8  unk109;
-    /* 0x10A */ u8  unk10A[0xA];
-    /* 0x114 */ s16 unk114;
-    /* 0x116 */ s16 unk116;
-    /* 0x118 */ u8  unk118[8];
+    /* 0x000 */ Actor unk000;
+    /* 0x0E4 */ u8    unkE4[4];
+    /* 0x0E8 */ Prop  unkE8;
 } Pcl;                                     /* 0x120 */
-
-typedef struct Mat {
-    /* 0x00 */ u8  unk00[0x18];
-    /* 0x18 */ f32 unk18;
-} Mat;
 
 /* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
  *
@@ -346,7 +359,7 @@ typedef struct Unk5AC {
     /* 0x508 */ struct Ply *unk508;
     /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
     /* 0x510 */ u8     unk510[8];
-    /* 0x518 */ void  *unk518;
+    /* 0x518 */ struct Pcl *unk518;  /* func_80175560 stores func_801B66D4's result here */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[0x12];
     /* 0x530 */ s16    unk530;
@@ -359,7 +372,8 @@ typedef struct Unk5AC {
     /* 0x560 */ u8     unk560[4];
     /* 0x564 */ s32    unk564;
     /* 0x568 */ Prop  *unk568[2];
-    /* 0x570 */ u8     unk570[4];
+    /* 0x570 */ s16    unk570;     /* func_8017574C: sh at 0x80175870; lh at 0x80137F4C */
+    /* 0x572 */ u8     unk572[2];
     /* 0x574 */ SfxSlot unk574[2];
 } Unk5AC;                                  /* 0x5AC */
 extern Unk5AC D_8028FBD8;
@@ -509,6 +523,7 @@ extern s16      D_801E7462;
 extern SaveSlot D_801EAA44[];
 extern Vec3f     D_801ED3C4;
 extern Quat     D_801ED3E0;
+extern SurfType D_801ED74C[];
 extern NodeQ    *D_801EEBD0;
 extern NodeQ    *D_801EEBD4;
 extern s32      D_801EEBEC;
@@ -529,6 +544,14 @@ extern f32      D_801EF454;
 extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
+extern s32      D_801EF468;
+extern u8       D_801EF46C;
+extern u8       D_801EF46D;
+extern u8       D_801EF46E;
+extern u8       D_801EF46F;
+extern u8       D_801EF470;
+extern u8       D_801EF471;
+extern f32      D_801EF474;
 extern Pad190   D_801FAA90[];
 extern f32      D_8028F714;
 extern f32      D_8028F718;
@@ -556,6 +579,7 @@ void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
 void func_8014AC1C(void *node, void *after);
+void func_8014B7F0(void *self, void *desc, s16 arg2);
 void *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
 void func_8015C840(Actor *a);
@@ -604,6 +628,14 @@ f32 sqrtf(f32);
 #ifndef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
+
+/* The vector operations, every operand an address (the brief's rule and
+ * notes/code_80162BE0/README.md section 1: an address taken explicitly is a
+ * pseudo of its own, so a vector read at one site is three absolute loads and
+ * one read at several keeps 0($reg) for x).  Where a function's ROM requires
+ * the form, its comment says so; elsewhere it is a CHOICE of one spelling per
+ * file.  func_8016A058 above predates them and is not respelled. */
+#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
 
 /* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570):
  * the unreferenced "$Revision:" pair every source file in this ROM emits, and
@@ -1265,7 +1297,7 @@ void func_8016A058(void) {
         if (D_8028FBD8.unk51C != 0) { break; }
         func_80175560();
         if (D_8028FBD8.unk518 == NULL) { break; }
-        func_801754C0(D_8028FBD8.unk518);
+        func_801754C0(&D_8028FBD8.unk518->unk000);
         break;
     case 11:    /* 0x8016BAD0 */
         D_802902D8.unk58.x = D_802902D8.unk58.x * 0.5;
@@ -1285,9 +1317,9 @@ void func_8016A058(void) {
             sp28.z = sp28.z + D_802902D8.unk34.z;
             pc = func_801B66D4(7, &sp28, &D_802902D8.unk58, 0, 0);
             if (pc != NULL) {
-                pc->unk28 = pc->unk28 | 0x41;
-                pc->unk0D0->unk18 = 0.6f;
-                pc->unk70 = 0.6f;
+                pc->unk000.unk28 = pc->unk000.unk28 | 0x41;
+                pc->unk000.unkD0->unk18 = 0.6f;
+                pc->unk000.unk70 = 0.6f;
             }
         }
         D_802902D8.unk58.y = 0.0f;
@@ -1299,7 +1331,7 @@ void func_8016A058(void) {
         }
         if (D_8028FBD8.unk12 > 0x14 && D_8028FBD8.unk518 == NULL && D_8028FBD8.unk51C == 0) {
             func_80175560();
-            if (D_8028FBD8.unk518 != NULL) { func_8017541C(D_8028FBD8.unk518); }
+            if (D_8028FBD8.unk518 != NULL) { func_8017541C(&D_8028FBD8.unk518->unk000); }
         }
         break;
     case 4:    /* 0x8016BD34 */
@@ -3015,9 +3047,75 @@ void func_801754C0(Actor *a) {
     func_80160B6C(&D_802902D8, a, s, a->unkD0->unk08);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175560.s")
+/* Makes the ball's stand-in (particle kind 0xD at the ball) and keeps it in
+ * D_8028FBD8.unk518: the ball's ActBeh copied whole, its flags (plus 0x80
+ * when D_801EF468 is set, minus 8, plus 0x40000000), the player as owner,
+ * the ball's radius pair and unk70, and one of two colours by the player's
+ * state.
+ * The pointer is a member and is read again from memory after every store
+ * made through it.  The flags are an if/else: as a conditional expression
+ * the two arms share one store and the function is six words short. */
+void func_80175560(void) {
+    D_8028FBD8.unk518 = func_801B66D4(0xD, &D_8029F978.unk34, &D_801ED3C4, 0, 0);
+    if (D_8028FBD8.unk518 != NULL) {
+        *D_8028FBD8.unk518->unk000.unkD0 = *D_8029F978.unkD0;
+        if (D_801EF468 != 0) {
+            D_8028FBD8.unk518->unk000.unk28 = D_8029F978.unk28 | 0x80;
+        } else {
+            D_8028FBD8.unk518->unk000.unk28 = D_8029F978.unk28;
+        }
+        D_8028FBD8.unk518->unk000.unk28 &= ~8;
+        D_8028FBD8.unk518->unk000.unk28 |= 0x40000000;
+        D_8028FBD8.unk518->unk000.unk2C = &D_802902D8;
+        D_8028FBD8.unk518->unk000.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk18;
+        D_8028FBD8.unk518->unk000.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C;
+        D_8028FBD8.unk518->unk000.unk70 = D_8029F978.unk70;
+        if (D_802902D8.unkD4->unk04 == 0xB) {
+            D_8028FBD8.unk518->unkE8.unk1D = D_801EF46C;
+            D_8028FBD8.unk518->unkE8.unk1E = D_801EF46D;
+            D_8028FBD8.unk518->unkE8.unk1F = D_801EF46E;
+        } else {
+            D_8028FBD8.unk518->unkE8.unk1D = D_801EF46F;
+            D_8028FBD8.unk518->unkE8.unk1E = D_801EF470;
+            D_8028FBD8.unk518->unkE8.unk1F = D_801EF471;
+        }
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017574C.s")
+/* The player has come down on plane `pl`: on a surface kind that allows it
+ * (unk10 >= 1) and a slope flatter than 1 - 0.25 / unk18, either state 0x23
+ * is confirmed (D_8028FBD8.unk00 = 1) or it is entered, with unk570 and
+ * unk530 recording how steep the plane is.
+ * sp10 (position minus the position before, 0x801757A0..0x801757CC) is
+ * computed and stored and nothing reads it; the three stores are the ROM's.
+ * The last test is written `y > D_801EF474`: the plane's y is loaded first
+ * (0x80175884); with the operands the other way round the two loads swap
+ * (93/97). */
+void func_8017574C(Plane *pl) {
+    Vec3f sp10;
+
+    if (D_801ED74C[pl->unk74].unk10 < 1.0f) {
+        return;
+    }
+    VSUB(&sp10, &D_802902D8.unk34, &D_802902D8.unk40);
+    if (pl->unk00.y <= (f32)(1.0 - 0.25 / D_801ED74C[pl->unk74].unk18)) {
+        if (D_802902D8.unkD4->unk04 == 0x23) {
+            D_8028FBD8.unk00 = 1;
+        } else {
+            if (pl->unk00.y <= D_801EF474 / D_801ED74C[pl->unk74].unk18) {
+                D_8028FBD8.unk570 = 0;
+            } else {
+                D_8028FBD8.unk570 = 1;
+            }
+            if (pl->unk00.y > D_801EF474) {
+                D_8028FBD8.unk530 = 0;
+            } else {
+                D_8028FBD8.unk530 = 1;
+            }
+            func_80167604(0x23);
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801758D0.s")
 
@@ -3084,7 +3182,45 @@ s32 func_80176C3C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176E9C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017723C.s")
+/* Whether the player may take the ball: nobody holds it, it is in contact
+ * with something and so is the player, none of the player's (up to four)
+ * contact planes lies between the two, and they are within 40 units
+ * (func_80148EBC is the squared distance). */
+#define PLANE_SIDE(pl, v) ((v)->x * (pl)->unk00.x + (v)->y * (pl)->unk00.y + (v)->z * (pl)->unk00.z + (pl)->unk0C)
+
+/* The positions go to PLANE_SIDE as addresses: the ROM hoists &unk34 of each
+ * actor out of the loop, reads x through it and y and z as values loaded
+ * ahead of the loop from their absolute addresses (0x8017729C..0x801772C4),
+ * the pointer-operand row of the table in notes/func_8016A058/HANDOFF.md.
+ * func_8016A058's case 34 is the same test with two pointer locals. */
+s32 func_8017723C(void) {
+    s32 i;
+    Plane *pl;
+
+    if (D_8029F978.unk2C != NULL) {
+        return 0;
+    }
+    if (D_8029F468.unk1E == 2) {
+        return 0;
+    }
+    if (D_8029F978.unkD8->unk188 == 0) {
+        return 0;
+    }
+    if (D_802902D8.unkD8->unk188 != 0) {
+        for (i = 0; i < 4; i++) {
+            pl = D_802902D8.unkD8->unk000[i];
+            if (pl != NULL) {
+                if (PLANE_SIDE(pl, &D_802902D8.unk34) * PLANE_SIDE(pl, &D_8029F978.unk34) < 0.0f) {
+                    return 0;
+                }
+            }
+        }
+        if (func_80148EBC(&D_802902D8.unk34, &D_8029F978.unk34) < 1600.0f) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80177390.s")
 
@@ -3100,16 +3236,16 @@ void func_80177888(Vec3f *a) {
 
     p = func_801B66D4(0x16, a, &D_801ED3C4, 0, 0);
     if (p != NULL) {
-        p->unk106 = 0;
-        p->unk107 = 0;
-        p->unk109 = 0;
-        p->unk24 = 1;
-        p->unk100 = D_801EEC10;
-        p->unk102 = D_801EEC10;
-        p->unk114 = D_801EEC10;
-        p->unk116 = D_801EEC10;
-        func_8014ACB4(p->unkE8);
-        func_8014AC1C(p->unkE8, NULL);
+        p->unkE8.unk1E = 0;
+        p->unkE8.unk1F = 0;
+        p->unkE8.unk21 = 0;
+        p->unk000.unk24 = 1;
+        p->unkE8.unk18 = D_801EEC10;
+        p->unkE8.unk1A = D_801EEC10;
+        p->unkE8.unk2C = D_801EEC10;
+        p->unkE8.unk2E = D_801EEC10;
+        func_8014ACB4(&p->unkE8);
+        func_8014AC1C(&p->unkE8, NULL);
     }
 }
 
