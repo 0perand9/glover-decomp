@@ -747,7 +747,9 @@ typedef struct Unk5AC {
                                     * (0x8016ACBC) and works off that base */
     /* 0x022 */ u8     unk22;      /* case 39: la + lbu/sb 0($s2) */
     /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
-    /* 0x024 */ u8     unk24[2];
+    /* 0x024 */ s16    unk24;      /* 80165340 (func_80167604): la + lh / sh 0($a0) at
+                                    * 0x80167CD0..0x80167D18 (`slti 4`, then `addiu 1`),
+                                    * `sh $zero` at 0x80168A64 */
     /* 0x026 */ s16    unk26;
     /* 0x028 */ s16    unk28;      /* 80179810; lh at 0x80166210, 0x80171B18, sh at 0x8017218C */
     /* 0x02A */ u8     pad02A[2];
