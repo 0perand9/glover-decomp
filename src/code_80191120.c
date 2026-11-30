@@ -473,7 +473,6 @@ typedef struct NodeM {
 extern GaribGp *D_801EFDD0;
 extern WidgetDesc D_801EFD64[];
 extern s32 D_80297BEC;
-extern f32 D_801F1A6C;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);

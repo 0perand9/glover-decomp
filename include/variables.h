@@ -118,6 +118,7 @@ extern s32 D_801EFD50;
 extern s32 D_801F0198;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
+extern f32 D_801F1A6C;
 extern s16 D_801F1A98[];
 
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
