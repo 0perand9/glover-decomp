@@ -115,16 +115,9 @@ extern u8 D_80201008[];
 
 /* The controller read-back and the active controller's index, for
  * func_801420E0's wait-for-A. D_801FB280 is the array code_80139D70.c hands
- * to osContGetReadData, so this is src/libultra/io/controller.h's OSContPad;
+ * to osContGetReadData, so this is the SDK's OSContPad (include/PR/os_cont.h);
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */
-typedef struct {
-    /* 0x0 */ u16 button;
-    /* 0x2 */ s8  stick_x;
-    /* 0x3 */ s8  stick_y;
-    /* 0x4 */ u8  errno;
-} OSContPad; /* 0x6 */
-
 extern OSContPad D_801FB280[];
 
 extern void func_801C066C(s32 arg0, s32 arg1);
