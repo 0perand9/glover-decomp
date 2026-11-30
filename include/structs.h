@@ -182,7 +182,10 @@ typedef struct ActAnim {
     /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
     /* 0x0C */ f32 unk0C;           /* 80165340, 80197360 */
     /* 0x10 */ s16 unk10;           /* 80165340 */
-    /* 0x12 */ u8  pad12[0x36];
+    /* 0x12 */ u8  pad12[0x1E];
+    /* 0x30 */ f32 unk30;           /* 80165340: func_801764A8 stores a segment's unk04 here,
+                                     * `swc1 $f0,0x30($a0)` at 0x801765B0 */
+    /* 0x34 */ u8  pad34[0x14];
     /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
     /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
 } ActAnim; /* 0x50 */
