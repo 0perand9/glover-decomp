@@ -53,6 +53,32 @@ byte-identical to the members written out at all but one: the squash loop of
 stores beside a hoisted register for the flags, and only a macro taking the
 vector's address gives that (`VZERO`, this file's; 1074/1093 without).
 
+## A byte-exact construct that was NOT landed (func_801A29F0, 0x801A3794)
+
+The bob's amplitude at 0x801A3794 / 0x801A37F8 / 0x801A3850 is
+`addiu $v0,<frame>,-0x82` / `subu $v1,<D_801F01F8>,$v0` / `slti $v0,$v1,0xF`.
+Written `MAX(D_801F01F8 - (D_802004E0 - 0x82), 15)` fold moves the constant
+to the other operand (`addiu <F8>,0x82` / `subu`, 16 instructions off), and
+so do `-(frame - 0x82) + F8`, `F8 + (0x82 - frame)`, `F8 - (frame + -0x82)`,
+`-((frame - 0x82) - F8)`, a cast on either operand and a comma expression
+(all built).  What did reproduce the ROM from that side was a BOUND value:
+
+    static __inline s32 amp(s32 t) { return MAX(D_801F01F8 - t, 15); }
+    ... * amp(D_802004E0 - 0x82) * ...
+
+byte-exact through a linked verify, as were a two-parameter
+`MAX(a - b, 15)` helper and a GNU statement expression holding
+`t = D_802004E0 - 0x82`.  None of them is in the tree: no out-of-line copy
+of such a helper exists anywhere in the ROM (0x801F01F8 is referenced by
+this function alone, and -0x82 is an immediate at these three sites only).
+
+The spelling that needs none of it is `MAX(D_801F01F8 + 0x82 - D_802004E0,
+15)`: fold's `associate` rewrites `(a + c) - b` as `a - (b - c)`, which is
+the ROM's shape.  **If an expression seems to need an inline, a statement
+expression or an assignment inside it to keep a constant beside one operand,
+the constant was written beside the OTHER operand.**  Do not re-invent the
+helper.
+
 ## One enemy record, and what its nesting does to an address
 
 `Unk300` is `{ Actor actor; NmeAi ai; SfxSlot unk2C8[2]; }`. The file had 90
