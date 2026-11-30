@@ -67,7 +67,7 @@ typedef struct Mesh {
 } Mesh;
 
 /* One node of a model's binary tree: the same record code_801425D0.c walks
- * as `Node`.  unk04 is the node's name, printed with %s. */
+ * as `Actor`.  unk04 is the node's name, printed with %s. */
 typedef struct SceneObj {
     /* 0x00 */ u8   pad00[4];
     /* 0x04 */ char unk04[9];
@@ -83,7 +83,7 @@ typedef struct SceneObj {
     /* 0x38 */ struct SceneObj *unk38;
 } SceneObj;
 
-typedef struct Holder {
+typedef struct ActSkel {
     /* 0x00 */ u8   pad00[0xC];
     /* 0x0C */ SceneObj *unk0C;
 } Holder;
@@ -140,7 +140,7 @@ typedef struct Floor {
     /* 0x74 */ u8 unk74;
 } Floor;
 
-typedef struct UnkD8 {
+typedef struct ActCol {
     /* 0x000 */ Floor *unk000;
     /* 0x004 */ u8    pad004[0x54];
     /* 0x058 */ Unk58 unk58[8];
@@ -152,7 +152,7 @@ typedef struct UnkD8 {
 
 /* What a collision surface's unk4C points at: the trigger a touching actor
  * may set off.  unk0C says which kinds of actor it applies to. */
-typedef struct Trig {
+typedef struct StatsTrig {
     /* 0x00 */ Vec3f unk00;
     /* 0x0C */ u16   unk0C;
     /* 0x0E */ s16   unk0E;
@@ -166,16 +166,6 @@ typedef struct Surf {
     /* 0x4C */ Trig *unk4C;
 } Surf;
 
-/* An actor's "Act_Stats" block: unk04 is the state every `D_802903AC->unk04`
- * in the tree reads (0x802903AC is D_802902D8.unkD4). */
-typedef struct Stats {
-    /* 0x00 */ u8    pad00[3];
-    /* 0x03 */ s8    unk03;
-    /* 0x04 */ s16   unk04;
-    /* 0x06 */ u8    pad06[6];
-    /* 0x0C */ Trig *unk0C;
-} Stats;
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
 typedef struct SurfType {
     /* 0x00 */ f32 unk00;
@@ -187,70 +177,14 @@ typedef struct SurfType {
     /* 0x18 */ f32 unk18;
 } SurfType;
 
-/* An actor's "ActBeh" block. */
-typedef struct Beh {
-    /* 0x00 */ u8  pad00[0x18];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ u8  pad20[4];
-    /* 0x24 */ s8  unk24[3];
-    /* 0x28 */ f32 unk28;
-} Beh;
-
-/* The actor record, the same 0xE8 node as `Ent` in code_80155B90.c and
- * `Actor` in code_801425D0.c: three intrusive list links, then the motion
- * state, then the five sub-blocks func_80142700 allocates. */
-typedef struct Ent {
-    /* 0x00 */ struct Ent *unk00;
-    /* 0x04 */ struct Ent *unk04;
-    /* 0x08 */ struct Ent *unk08;
-    /* 0x0C */ struct Ent *unk0C;
-    /* 0x10 */ struct Ent *unk10;
-    /* 0x14 */ struct Ent *unk14;
-    /* 0x18 */ f32         unk18;
-    /* 0x1C */ void       *unk1C;
-    /* 0x20 */ s16         unk20;
-    /* 0x22 */ u8          pad22[4];
-    /* 0x26 */ s16         unk26;
-    /* 0x28 */ s32         unk28;
-    /* 0x2C */ struct Ent *unk2C;
-    /* 0x30 */ f32         unk30;
-    /* 0x34 */ Vec3f       unk34;
-    /* 0x40 */ Vec3f       unk40;
-    /* 0x4C */ u8          pad4C[0xC];
-    /* 0x58 */ Vec3f       unk58;
-    /* 0x64 */ u8          pad64[0xC];
-    /* 0x70 */ f32         unk70;
-    /* 0x74 */ f32         unk74;
-    /* 0x78 */ f32         unk78[3];
-    /* 0x84 */ f32         unk84[3];
-    /* 0x90 */ f32         unk90[3];
-    /* 0x9C */ Quat        unk9C;
-    /* 0xAC */ Quat        unkAC;
-    /* 0xBC */ Vec3f       unkBC;
-    /* 0xC8 */ Holder     *unkC8;
-    /* 0xCC */ void       *unkCC;
-    /* 0xD0 */ Beh        *unkD0;
-    /* 0xD4 */ Stats      *unkD4;
-    /* 0xD8 */ UnkD8      *unkD8;
-    /* 0xDC */ void       *unkDC;
-    /* 0xE0 */ void       *unkE0;
-    /* 0xE4 */ s32         unkE4;
-} Ent;
-
-typedef Ent Node;
-
-extern Ent D_802902D8;
-extern Ent D_8029F978;
-
 extern Vec3f D_801ED3C4;
 extern u8   D_8028FBFB;
 extern s32  D_802901DC;
 extern SurfType D_801ED74C[];
 extern s16  D_802900DC;
-extern Node D_80269F70;
-extern Node D_8026A148;
-extern Ent  D_8026A058;
+extern ActorList D_80269F70;
+extern ActorList D_8026A148;
+extern ActorList D_8026A058;
 extern Quat D_801ED3E0;
 
 extern void func_8014AC1C(Spr *arg0, void *after);
@@ -267,34 +201,25 @@ extern s32   sprintf(void *buf, void *fmt, ...);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_8015C580(SceneObj *arg0);
-void func_8015C7C4(Node *arg0);
-void func_8015C840(Node *arg0);
-void func_8015C924(Ent *arg0);
+void func_8015C840(Actor *arg0);
 __inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
-void func_8015CB44(Ent *arg0);
 __inline void func_8015CC70(f32 *arg0, f32 *arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
-void func_8015EE6C(Ent *arg0);
+void func_8015EE6C(Actor *arg0);
 void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
-void func_80160228(Ent *arg0, s32 arg1);
-void func_8016049C(Ent *arg0, f32 arg1, f32 arg2);
-void func_80160610(Ent *arg0, f32 arg1, f32 arg2);
-__inline void func_80160728(Ent *arg0, f32 arg1);
-__inline void func_80160830(Ent *arg0, f32 arg1);
-void func_80160920(Ent *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
-void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
-void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3);
-s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2);
-s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2);
-s32 func_8016225C(Ent *arg0, Surf *arg1);
-__inline void func_801625F0(Ent *arg0, s32 arg1);
+void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
+__inline void func_80160830(Actor *arg0, f32 arg1);
+void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
+void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
+void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
+s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2);
+s32 func_8016225C(Actor *arg0, Surf *arg1);
 void func_80162694(SceneObj *arg0);
 __inline void func_801626EC(SceneObj *arg0);
-void func_801627AC(Ent *arg0);
-void func_801628F4(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
-void func_80162A38(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
-void func_80162B60(Ent *arg0);
+void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
+void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
+void func_80162B60(Actor *arg0);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
  * the unreferenced "$Revision:" pair every source file in this ROM emits.
@@ -404,44 +329,44 @@ void func_8015C580(SceneObj *arg0) {
 }
 
 void func_8015C758(void) {
-    D_8026A148.unkE4 = 0;
-    D_8026A148.unk00 = D_8026A148.unk04 = &D_8026A148;
-    D_8026A058.unkE4 = 0;
-    D_8026A058.unk08 = D_8026A058.unk0C = &D_8026A058;
-    D_80269F70.unkE4 = 0;
-    D_80269F70.unk10 = D_80269F70.unk14 = &D_80269F70;
-    D_80269F70.unk18 = 0.0f;
+    D_8026A148.count = 0;
+    D_8026A148.head.unk00 = D_8026A148.head.unk04 = &D_8026A148.head;
+    D_8026A058.count = 0;
+    D_8026A058.head.unk08 = D_8026A058.head.unk0C = &D_8026A058.head;
+    D_80269F70.count = 0;
+    D_80269F70.head.unk10 = D_80269F70.head.unk14 = &D_80269F70.head;
+    D_80269F70.head.unk18 = 0.0f;
 }
 
-void func_8015C7C4(Node *arg0) {
-    Node *p;
+void func_8015C7C4(Actor *arg0) {
+    Actor *p;
 
-    if (D_80269F70.unkE4 != 0) {
-        for (p = &D_80269F70; p != D_80269F70.unk14; p = p->unk10) {
+    if (D_80269F70.count != 0) {
+        for (p = &D_80269F70.head; p != D_80269F70.head.unk14; p = p->unk10) {
             if (arg0->unk18 < p->unk18) {
                 break;
             }
         }
     } else {
-        p = &D_80269F70;
+        p = &D_80269F70.head;
     }
-    D_80269F70.unkE4 += 1;
+    D_80269F70.count += 1;
     arg0->unk10 = p;
     arg0->unk14 = p->unk14;
     p->unk14->unk10 = arg0;
     p->unk14 = arg0;
 }
 
-void func_8015C840(Node *arg0) {
-    Node *p;
-    Node *q;
+void func_8015C840(Actor *arg0) {
+    Actor *p;
+    Actor *q;
     SceneObj *o;
 
-    p = D_8026A148.unk00;
+    p = D_8026A148.head.unk00;
     if (arg0->unk00 == 0) {
         if ((arg0->unk28 & 4) == 0) {
-            q = D_8026A058.unk08;
-            D_8026A058.unkE4 += 1;
+            q = D_8026A058.head.unk08;
+            D_8026A058.count += 1;
             arg0->unk08 = q;
             arg0->unk0C = q->unk0C;
             q->unk0C->unk08 = arg0;
@@ -450,13 +375,13 @@ void func_8015C840(Node *arg0) {
         if (arg0->unkC8 != 0) {
             o = arg0->unkC8->unk0C;
             if ((o->unk32 & 2) != 0) {
-                p = &D_8026A148;
+                p = &D_8026A148.head;
             }
             if (o != 0) {
                 func_8015C580(o);
             }
         }
-        D_8026A148.unkE4 += 1;
+        D_8026A148.count += 1;
         arg0->unk00 = p;
         arg0->unk04 = p->unk04;
         p->unk04->unk00 = arg0;
@@ -475,7 +400,7 @@ void func_8015C840(Node *arg0) {
 #define VEC3F_SUB(d, a, b) \
     ((d)->x = (a)->x - (b)->x, (d)->y = (a)->y - (b)->y, (d)->z = (a)->z - (b)->z)
 
-void func_8015C924(Ent *arg0) {
+void func_8015C924(Actor *arg0) {
     Vec3f d;
     f32 max;
     f32 r;
@@ -527,17 +452,17 @@ __inline void func_8015CA7C(SceneObj *arg0, s32 arg1) {
 /* Take an actor off the two lists func_8015C840 put it on and unlink its
  * model's sprites.  The counts are the sentinels' own unkE4, addressed as
  * members (one `la` and two uses at 0($v1)). */
-void func_8015CB44(Ent *arg0) {
+void func_8015CB44(Actor *arg0) {
     if (arg0->unk00 != 0) {
         arg0->unk04->unk00 = arg0->unk00;
         arg0->unk00->unk04 = arg0->unk04;
-        D_8026A148.unkE4 -= 1;
+        D_8026A148.count -= 1;
         arg0->unk00 = 0;
     }
     if (arg0->unk08 != 0) {
         arg0->unk0C->unk08 = arg0->unk08;
         arg0->unk08->unk0C = arg0->unk0C;
-        D_8026A058.unkE4 -= 1;
+        D_8026A058.count -= 1;
         arg0->unk08 = 0;
     }
     if (arg0->unkC8 != 0) {
@@ -643,7 +568,7 @@ void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
  * `(k < 1.0f) ? 1.0f : k`: fold distributes the divide over the ?: and
  * evaluates the dividend once, which is the ROM's sub.s in the branch's delay
  * slot with the div.s on one side only. */
-void func_8015EE6C(Ent *arg0) {
+void func_8015EE6C(Actor *arg0) {
     Quat q;
     s32 i;
 
@@ -863,7 +788,7 @@ void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *ar
  * if/else over two assignments the store address is not held in its own
  * register across the second func_8014944C call (the ROM's $s0 = $s3 copy in
  * the branch's delay slot) and the function comes out 4 words long. */
-void func_80160228(Ent *arg0, s32 arg1) {
+void func_80160228(Actor *arg0, s32 arg1) {
     f32 div;
     f32 cur;
 
@@ -871,33 +796,33 @@ void func_80160228(Ent *arg0, s32 arg1) {
     if (arg0->unkD0->unk24[arg1] == 1) {
         div = 2.0f;
     }
-    arg0->unk84[arg1] = func_801496C8(arg0->unk84[arg1]);
-    if (func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) <= 0.01) {
-        arg0->unk78[arg1] = arg0->unk84[arg1];
+    (&arg0->unk84.x)[arg1] = func_801496C8((&arg0->unk84.x)[arg1]);
+    if (func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) <= 0.01) {
+        arg0->unk78[arg1] = (&arg0->unk84.x)[arg1];
     } else {
         cur = arg0->unk78[arg1];
-        if (cur < arg0->unk84[arg1]) {
-            if (arg0->unk84[arg1] - cur > 3.141592654) {
+        if (cur < (&arg0->unk84.x)[arg1]) {
+            if ((&arg0->unk84.x)[arg1] - cur > 3.141592654) {
                 arg0->unk78[arg1] =
-                    cur - ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                    cur - ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             } else {
                 arg0->unk78[arg1] =
-                    cur + ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                    cur + ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             }
-        } else if (arg0->unk84[arg1] < cur) {
-            if (cur - arg0->unk84[arg1] > 3.141592654) {
+        } else if ((&arg0->unk84.x)[arg1] < cur) {
+            if (cur - (&arg0->unk84.x)[arg1] > 3.141592654) {
                 arg0->unk78[arg1] =
-                    cur + ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                    cur + ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             } else {
                 arg0->unk78[arg1] =
-                    cur - ((arg0->unkD0->unk28 > func_8014944C(cur, arg0->unk84[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], arg0->unk84[arg1]) / div
+                    cur - ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
+                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             }
         }
@@ -912,7 +837,7 @@ void func_80160228(Ent *arg0, s32 arg1) {
  * callee-saved register although no call follows, and the one arg1 lived in
  * -- and a separate local lands in $f0 with the two parameters swapped
  * between $f20 and $f22 (36/93). */
-void func_8016049C(Ent *arg0, f32 arg1, f32 arg2) {
+void func_8016049C(Actor *arg0, f32 arg1, f32 arg2) {
     f32 ang;
 
     ang = arg0->unk78[1];
@@ -939,7 +864,7 @@ void func_8016049C(Ent *arg0, f32 arg1, f32 arg2) {
  * (mtc1 $zero,$f0 / swc1 0x10 / swc1 0x14).  Two plain statements store
  * $zero directly, and the chain the other way round stores y first.  The yaw
  * is read before the pitch call and held in $f20 across it. */
-void func_80160610(Ent *arg0, f32 arg1, f32 arg2) {
+void func_80160610(Actor *arg0, f32 arg1, f32 arg2) {
     Vec3f v;
     f32 ang;
 
@@ -968,7 +893,7 @@ void func_80160610(Ent *arg0, f32 arg1, f32 arg2) {
  * This and func_80160830 are `__inline` without `static`: both exist here out
  * of line and are open-coded in func_80160920, func_80160B6C and
  * func_80160CC4 below, while func_80160610 above them makes a real call. */
-__inline void func_80160728(Ent *arg0, f32 arg1) {
+__inline void func_80160728(Actor *arg0, f32 arg1) {
     arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
                         arg0->unk58.z * arg0->unk58.z);
     if (!(arg0->unk28 & 0x1000000) && arg1 < arg0->unk74) {
@@ -982,7 +907,7 @@ __inline void func_80160728(Ent *arg0, f32 arg1) {
 
 /* The ground-plane form: only the XZ speed is tested and only x and z are
  * scaled, by arg1 over the 3D speed already in unk74. */
-__inline void func_80160830(Ent *arg0, f32 arg1) {
+__inline void func_80160830(Actor *arg0, f32 arg1) {
     if (!(arg0->unk28 & 0x1000000) &&
         arg1 < sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.z * arg0->unk58.z)) {
         arg0->unk58.x *= arg1 / arg0->unk74;
@@ -994,7 +919,7 @@ __inline void func_80160830(Ent *arg0, f32 arg1) {
 
 /* The same push along an arbitrary orientation, capped in 3D (arg4) or on
  * the ground plane; both caps are open-coded here. */
-void func_80160920(Ent *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4) {
+void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4) {
     Vec3f v;
 
     v.y = v.x = 0.0f;
@@ -1014,14 +939,14 @@ void func_80160920(Ent *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4) {
 }
 
 /* Push arg1 by arg2 along arg0's heading, capped at arg3 in 3D ... */
-void func_80160B6C(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
+void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
     arg1->unk58.x += arg2 * sinf(arg0->unk78[1]);
     arg1->unk58.z += arg2 * cosf(arg0->unk78[1]);
     func_80160728(arg1, arg3);
 }
 
 /* ... and capped on the ground plane only. */
-void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
+void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
     arg1->unk58.x += arg2 * sinf(arg0->unk78[1]);
     arg1->unk58.z += arg2 * cosf(arg0->unk78[1]);
     func_80160830(arg1, arg3);
@@ -1029,7 +954,7 @@ void func_80160CC4(Ent *arg0, Ent *arg1, f32 arg2, f32 arg3) {
 
 /* Is arg1 within arg2 radians of straight ahead of arg0?  func_80149428
  * leaves the XZ offset in d, func_80147460 turns it into a bearing. */
-s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2) {
+s32 func_80160E00(Actor *arg0, Actor *arg1, f32 arg2) {
     Vec3f d;
 
     func_80149428(&d, &arg1->unk34, &arg0->unk34);
@@ -1040,7 +965,7 @@ s32 func_80160E00(Ent *arg0, Ent *arg1, f32 arg2) {
 }
 
 /* The same test against a bare position. */
-s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2) {
+s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2) {
     Vec3f d;
 
     func_80149428(&d, arg1, &arg0->unk34);
@@ -1062,7 +987,7 @@ s32 func_80160E80(Ent *arg0, Vec3f *arg1, f32 arg2) {
  * and uses 0($v0) twice, and D_802902D8.unkD4 is re-read after the word
  * store through it at 0x801624F0, which a bare scalar pointer would survive.
  * func_8015C4C8 is open-coded at 0x801622A4. */
-s32 func_8016225C(Ent *arg0, Surf *arg1) {
+s32 func_8016225C(Actor *arg0, Surf *arg1) {
     Trig *t;
 
     if (arg1->unk4C != 0) {
@@ -1126,7 +1051,7 @@ s32 func_8016225C(Ent *arg0, Surf *arg1) {
 /* Free the actor's sub-blocks selected by arg1, one bit each.  `__inline`
  * without `static`: func_801627AC carries a copy with arg1 = 0x1F folded
  * through, so all five frees there are unconditional. */
-__inline void func_801625F0(Ent *arg0, s32 arg1) {
+__inline void func_801625F0(Actor *arg0, s32 arg1) {
     if (arg0->unkC8 != 0) {
         func_80141720(&arg0->unk1C);
     }
@@ -1182,7 +1107,7 @@ __inline void func_801626EC(SceneObj *arg0) {
  * and its unkE0 buffer, then the record itself.  arg0's address is taken for
  * that last free, so it lives in its home slot and is reloaded after every
  * call. */
-void func_801627AC(Ent *arg0) {
+void func_801627AC(Actor *arg0) {
     func_8015CB44(arg0);
     func_801625F0(arg0, 0x1F);
     if (arg0->unkC8 != 0) {
@@ -1202,7 +1127,7 @@ void func_801627AC(Ent *arg0) {
  * ax.w is assigned before ax.x: the period assembler pooled pi ahead of 1.0
  * (0x80107484, 0x80107488), and the order of the pool is the order of the
  * li.s macros in cc1's output. */
-void func_801628F4(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5) {
+void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5) {
     Quat q;
     Quat r;
     Quat ax;
@@ -1226,7 +1151,7 @@ void func_801628F4(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg
 }
 
 /* The same with the caller's own orientation in place of D_801ED3E0. */
-void func_80162A38(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5) {
+void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5) {
     Quat q;
     Quat r;
     Quat ax;
@@ -1249,7 +1174,7 @@ void func_80162A38(Ent *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 a
 
 /* Give the actor a random unit spin axis: three components in -10..10,
  * normalised by func_80149568. */
-void func_80162B60(Ent *arg0) {
+void func_80162B60(Actor *arg0) {
     arg0->unkAC.x = func_80147000(21) - 10;
     arg0->unkAC.y = func_80147000(21) - 10;
     arg0->unkAC.z = func_80147000(21) - 10;

@@ -370,6 +370,29 @@ HILO_READ = re.compile(r'^\s*(mflo|mfhi)\s')
 HILO_NOREORDER = re.compile(r'^\s*\.set\s+noreorder\b')
 
 
+# Pass 2a's look-back (see the comment at the rule): is one of the last two
+# instruction lines written so far an mfhi/mflo, or a div macro that will end
+# in one?  Blank lines, comments ("#nop"), directives and labels are not
+# instructions.
+POOL_HILO_PENDING = re.compile(
+    r'^\s*(mfhi|mflo)\s'
+    r'|^\s*(div|divu|rem|remu)\s+\$[a-z0-9]+,\s*\$[a-z0-9]+,\s*\$[a-z0-9]+\s*$')
+
+
+def _hilo_read_within_two(emitted):
+    seen = 0
+    for prev in reversed(emitted):
+        t = prev.strip()
+        if not t or t[0] in '#.' or t.endswith(':'):
+            continue
+        if POOL_HILO_PENDING.match(prev):
+            return True
+        seen += 1
+        if seen == 2:
+            break
+    return False
+
+
 def hilo_pass(lines):
     # ---- (A) one nop between a $Lnn label and a mult/div directly at it ----
     # Walk back over directives/blank lines (but not past any label) from each
@@ -915,23 +938,114 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             reg = int(reg)
             label = "$FP%d" % counter
             counter += 1
-            out2.append("\t.rdata\n")
-            out2.append("\t.align\t2\n")
-            out2.append("%s:\n" % label)
+            entry = []
+            entry.append("\t.rdata\n")
+            entry.append("\t.align\t2\n")
+            entry.append("%s:\n" % label)
             packed = struct.pack(">f" if op == "li.s" else ">d",
                                  float(mm.group(4)))
             for k in range(0, len(packed), 4):
-                out2.append("\t.word\t0x%08X\n" %
-                            struct.unpack(">I", packed[k:k + 4])[0])
-            out2.append("\t.text\n")
-            out2.append("%slui\t$at,%%hi(%s)\n" % (indent, label))
+                entry.append("\t.word\t0x%08X\n" %
+                             struct.unpack(">I", packed[k:k + 4])[0])
+            entry.append("\t.text\n")
+            load = []
+            load.append("%slui\t$at,%%hi(%s)\n" % (indent, label))
             if op == "li.s":
-                out2.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg, label))
+                load.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg, label))
             else:
                 # Big-endian: the word at the lower address goes to the odd
                 # register, the same order l.d expands to just above.
-                out2.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg + 1, label))
-                out2.append("%slwc1\t$f%d,%%lo(%s + 0x4)($at)\n" % (indent, reg, label))
+                load.append("%slwc1\t$f%d,%%lo(%s)($at)\n" % (indent, reg + 1, label))
+                load.append("%slwc1\t$f%d,%%lo(%s + 0x4)($at)\n" % (indent, reg, label))
+            # Pass 2a: a pool entry directly behind an mfhi/mflo is written
+            # BEHIND its own load instead of in front of it.
+            #
+            # The entry is a section switch, and GNU as cannot see past one:
+            # s_change_sec() calls mips_emit_delays(), which in reorder mode
+            # pads for the worst instruction that could follow and then
+            # forgets its history.  The only worst case this assembler
+            # invocation has is a HI/LO write within two instructions of a
+            # HI/LO read, so behind an mfhi or mflo the switch costs two nops
+            # (one, with a single instruction between).  What does follow is
+            # the lui/lwc1 of the load, which needs none.  A period assembler
+            # expanding li.s/li.d itself never came to that: gas's own macro
+            # (match_float_constant) changes subsegment, writes the bytes and
+            # changes back without calling mips_emit_delays, and measured in
+            # that position it adds nothing.  The two nops are made by this
+            # pass's way of spelling a pool entry and by nothing else.
+            #
+            # (gas/config/tc-mips.c as read: binutils 2.46, the version the
+            # project's shell provides.)
+            #
+            # THE MEASUREMENT (notes/code_80197360/probe_pool_switch.py), words
+            # added by the switch, under this object's assembler invocation
+            # (as -march=vr4300 -mabi=32 -no-pad-sections -O1), with 0, 1 and
+            # 2 plain instructions between the instruction named and the
+            # switch:
+            #
+            #     behind              entry in front    in .set      entry behind
+            #                         of its load       noreorder    its load
+            #     mfhi, mflo             2  1  0         0  0  0       0  0  0
+            #     mult, div              0  0  0         0  0  0       0  0  0
+            #     c.cond, mtc1, mfc1,
+            #       cfc1, ctc1           0  0  0         0  0  0       0  0  0
+            #     lwc1, swc1, lw         0  0  0         0  0  0       0  0  0
+            #     mul.s, cvt.s.w, addu   0  0  0         0  0  0       0  0  0
+            #
+            # and gas's own li.d (as -G0) behind each of them: 0.  So the scope
+            # is mfhi and mflo and nothing else.  (Measured by .text size:
+            # objdump -d hides a run of zero words unless given -z.)
+            #
+            # THE ROM (notes/code_80197360/scan_pool_after_hilo.py).  Of the
+            # 3760 pooled FP-literal loads in the game's .text
+            # (0x8010C920..0x801BB6A0), those within two instructions of an
+            # mfhi/mflo:
+            #
+            #     mfhi/mflo, load                  4    no padding at any
+            #     mfhi/mflo, nop, nop, load        0
+            #     mfhi/mflo, insn, load            0
+            #     mfhi/mflo, insn, nop, load       0
+            #
+            #     0x80115F30  mfhi, li.s   func_80115CE4   assembly
+            #     0x80118C04  mflo, li.s   func_80118B70   assembly
+            #     0x801730B8  mflo, li.d   func_80171924   assembly
+            #     0x80198880  mfhi, li.d   func_80198310   landed with this
+            #
+            # None of the four was in a function built from C when the rule
+            # went in, so no object changed (168 of 168 identical, and no
+            # .fixed.s differed).  The one-instruction-between case does not
+            # occur in the ROM; the rule covers it because the assembler pads
+            # there too (the "1" in the table), on the mechanism alone.
+            #
+            # WHY BEHIND THE LOAD.  The entry moves across the two or three
+            # lines of its own load and across nothing else, so no other pool
+            # entry, string or jump table can come between: order, contents
+            # and alignment of .rdata are what they were.  The load refers to
+            # $FPn before the label is defined, which gas resolves like any
+            # forward reference.  At its new place the switch has the
+            # lui/lwc1 behind it and the mfhi/mflo at least two back, and pads
+            # nothing.  Writing EVERY entry of an object behind its load gives
+            # the same object as doing it only here (measured on
+            # code_80197360: 64 entries, objects identical); it is done only
+            # where needed so that no other .fixed.s changes.
+            #
+            # The look-back is over cc1's lines, before the div macros are
+            # expanded further down, so a three-operand div/divu/rem/remu
+            # counts as the mflo/mfhi it will end in.  Each line is at least
+            # one instruction, so two lines back covers the assembler's
+            # two-instruction window; a line that turns out to be two
+            # instructions only makes the rule fire where it changes nothing.
+            #
+            # The --sdk branches above are a different assembler invocation
+            # with a longer list (FP compares and coprocessor moves pad there
+            # too, which is what xldtob.c's --no-pool-doubles is about) and
+            # are not touched.
+            if _hilo_read_within_two(out2):
+                out2.extend(load)
+                out2.extend(entry)
+            else:
+                out2.extend(entry)
+                out2.extend(load)
             n_lit += 1
             continue
         out2.append(line)

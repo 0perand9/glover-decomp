@@ -27,6 +27,9 @@ style comparison inside the group says which.
     classes.py --group NAME    print the group containing a type of that name,
                                with a merged layout drafted from the members
                                each file's code reaches
+    classes.py --emit TAG SIZE the C text of one struct merged from every
+                               definition that completes `struct TAG`, padded
+                               to SIZE, with the files that reach each member
 
 Same shell as inventory.py.
 """
@@ -220,6 +223,51 @@ def draft(members, recs):
     return out, conflicts, sized, cur
 
 
+def emit(members, recs, tag, size):
+    """C text of a merged struct for include/structs.h, from the members reached."""
+    at = collections.defaultdict(list)
+    for k in members:
+        r = recs[k]
+        for o, s, n, t in used_fields(r):
+            at[o].append((t, s, k[0], n))
+    width = 3 if size > 0xFF else 2
+    fmt = "    /* 0x%%0%dX */ " % width
+    out, cur, notes = [], 0, []
+    for off in sorted(at):
+        items = at[off]
+        shapes = collections.defaultdict(list)
+        for it in items:
+            shapes[repr(I.shape(it[0]))].append(it)
+        best = max(shapes.values(), key=lambda v: (len(v), v[0][1]))
+        t, s = best[0][0], best[0][1]
+        if off < cur:
+            notes.append("+0x%X: %s overlaps the member before it (%s)" % (off, I.spell(t), ", ".join(sorted({short(i[2]) for i in items}))))
+            continue
+        if len(shapes) > 1:
+            notes.append("+0x%X: %s" % (off, "; ".join("%s (%s)" % (I.spell(v[0][0]), ", ".join(sorted({short(i[2]) for i in v}))) for v in shapes.values())))
+        if off > cur:
+            out.append(fmt % cur + "u8 pad%0*X[0x%X];" % (width, cur, off - cur))
+        name = "unk%0*X" % (width, off)
+        base, depth = base_rec(t)
+        if base is not None and not base.origin.startswith("include/"):
+            # a type only that file has: the header cannot name it
+            spelled = ("void *%s" % name) if isinstance(t, I.Ptr) else ("u8 %s[0x%X]" % (name, s))
+            notes.append("+0x%X: %s is local to %s; written %s" % (off, I.spell(t), ", ".join(sorted({short(i[2]) for i in items})), spelled.split(name)[0].strip()))
+        else:
+            spelled = I.spell(t, name)
+        files = ", ".join(sorted({short(i[2]) for i in items}))
+        out.append((fmt % off + "%-22s" % (spelled + ";") + " /* %s */" % files))
+        cur = off + s
+    if size and cur < size:
+        out.append(fmt % cur + "u8 pad%0*X[0x%X];" % (width, cur, size - cur))
+    end = max(size, cur)
+    print("typedef struct %s {" % tag)
+    print("\n".join(out))
+    print("} %s; /* 0x%X */" % (tag, end))
+    for n in notes:
+        print("// " + n)
+
+
 def short(path):
     return path.replace("src/code_", "").replace(".c", "")
 
@@ -233,6 +281,14 @@ def main():
     for k in recs:
         classes[g.find(k)].append(k)
     multi = sorted((ks for ks in classes.values() if len(ks) > 1), key=lambda ks: (-len(ks), sorted(ks)[0]))
+    if len(sys.argv) > 3 and sys.argv[1] == "--emit":
+        # classes.py --emit TAG SIZE : the definitions that complete `struct TAG`
+        tag, size = sys.argv[2], int(sys.argv[3], 0)
+        ks = sorted(k for k, r in recs.items() if r.tag == tag and k[0] != "include")
+        for k in ks:
+            print("// %s %s" % (k[0], k[1]))
+        emit(ks, recs, tag, size)
+        return
     if len(sys.argv) > 2 and sys.argv[1] == "--group":
         want = sys.argv[2]
         for ks in multi + [ks for ks in classes.values() if len(ks) == 1]:

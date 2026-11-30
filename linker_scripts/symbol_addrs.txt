@@ -1136,6 +1136,27 @@ D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:func_801793DC
 D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:func_80179480
 D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
 
+// code_80179810 owns rcsid run 31, ROM 0x9780..0x9960 (vram 0x80108780..
+// 0x80108960). The same assembler-built pool as run 30: no alignment, so two
+// function-to-function boundaries fall at 4 mod 8 (0x8010880C, where
+// func_8017C17C's pi follows func_8017BDD0's 0.7, and 0x80108884, where
+// func_8017CF00's 0.25 follows func_8017C17C's 0.018) inside what spimdisasm
+// takes for one 8-byte double. Each half is declared as its own f32, owned
+// by the function it belongs to.
+//
+// D_80108950 is the low word of func_8017E49C's last double (0.6 at
+// 0x8010894C). The twelve bytes behind it are padding up to run 32's pair;
+// cut off here so that they do not ride into func_8017E49C's .s on this
+// symbol and vanish the day that function becomes C. Nothing references
+// D_80108954, so splat emits it nowhere; the object's own trailing .align
+// (--pad-rodata16) writes the bytes.
+D_80108808 = 0x80108808; // type:f32 size:0x4 function_owner:func_8017BDD0
+D_8010880C = 0x8010880C; // type:f32 size:0x4 function_owner:func_8017C17C
+D_80108880 = 0x80108880; // type:f32 size:0x4 function_owner:func_8017C17C
+D_80108884 = 0x80108884; // type:f32 size:0x4 function_owner:func_8017CF00
+D_80108950 = 0x80108950; // type:f32 size:0x4 function_owner:func_8017E49C
+D_80108954 = 0x80108954; // size:0xC
+
 // code_801B7B40 owns rcsid run 49 (ROM 0xCDB0..0xCF40). Its pool was built by
 // the period assembler with no alignment, and three function-to-function
 // boundaries in it fall at 4 mod 8, in the middle of what spimdisasm cuts as
@@ -1150,6 +1171,39 @@ D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
 D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:func_801B9894
 D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:func_801B9974
 D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
+
+// code_80197360 owns rcsid run 42, ROM 0xB480..0xB830 (vram 0x8010A480..
+// 0x8010A830). Its pool was built by the period assembler with no alignment,
+// so three function-to-function boundaries fall at 4 mod 8, inside what
+// spimdisasm cuts as one 8-aligned "double":
+//   0x8010A6F0  func_80198F60's 88.0f | func_80199008's 2.5 (high word)
+//   0x8010A6F8  func_80199008's 2.5 (low word) | func_801990D4's 0.5
+//   0x8010A7B0  func_8019A018's 5.0f | func_8019A2C8's 0.3 (high word)
+// Declaring the upper word as its own f32, owned by the function it belongs
+// to, puts each cut on the function boundary, so that any one of the five can
+// come out of assembly without its neighbour.
+//
+// Three words in the run are not literals at all, and each used to ride on the
+// symbol in front of it (a migrated string, a float), which leaves with that
+// function's pragma:
+//   0x8010A53C  zero. The pad the `.align 3` ahead of func_8019787C's jump
+//               table (0x8010A540) produces; behind func_801976F0's string.
+//   0x8010A62C  zero. The same for func_80198C20's table (0x8010A630); behind
+//               func_80198310's 0.01.
+//   0x8010A82C  00083C44. Linker debris between the end of this object's pool
+//               (func_8019A668's 90.0f at 0x8010A828) and the next object's
+//               "$Revision:" pair at 0x8010A830.
+// Each was a standalone pragma in the .c while the function that emits it was
+// still assembly. All 22 functions are C now: the two pads come from cc1's
+// `.align 3`, the pools from the functions themselves, and every entry here
+// but the debris word's is inert; they are what makes the run split correctly
+// again if one of the functions ever goes back to a GLOBAL_ASM pragma.
+D_8010A53C = 0x8010A53C; // type:u32 size:0x4 force_not_migration:True
+D_8010A62C = 0x8010A62C; // type:u32 size:0x4 force_not_migration:True
+D_8010A6F4 = 0x8010A6F4; // type:f32 size:0x4 function_owner:func_80199008
+D_8010A6FC = 0x8010A6FC; // type:f32 size:0x4 function_owner:func_801990D4
+D_8010A7B4 = 0x8010A7B4; // type:f32 size:0x4 function_owner:func_8019A2C8
+D_8010A82C = 0x8010A82C; // type:u32 size:0x4 force_not_migration:True
 
 // code_80191120 owns rcsid run 41, ROM 0xAA50..0xB480 (vram 0x80109A50..
 // 0x8010A480). The head symbol D_80109A50 is the "$Revision:" pair followed
@@ -1240,3 +1294,72 @@ D_8010A434 = 0x8010A434; // type:f32 size:0x4 function_owner:func_801966D8
 // has a symbol of its own so that it does not ride on D_8010A478 and vanish
 // when func_801971A8 becomes C; the .c places it with a pragma at its end.
 D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
+
+// code_80162BE0 owns rcsid run 28, ROM 0x84A0..0x870C (vram 0x801074A0..
+// 0x8010770C). Three entries, each undoing one thing that stops spimdisasm
+// from migrating a literal into the function that owns it.
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_801074A0 pragma leading the .c.
+//
+// The period assembler pooled this object's li.d constants with no alignment,
+// and two function-to-function boundaries fall at 4 mod 8, in the middle of
+// what spimdisasm cuts as one 8-aligned "double": the low word is the last
+// float of the function below, the high word the first half of the next
+// function's first double.
+//   0x801074F8  func_80162D18's 250.0f | func_80162FF8's 0.05
+//   0x801076F8  func_801648E0's 2.0f   | func_80165230's 3.141592654
+// Declaring the upper word as its own f32 puts the cut on the function
+// boundary.
+D_801074A0 = 0x801074A0; // force_not_migration:True
+D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
+D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
+
+// code_801B4010 owns rcsid run 47 (ROM 0xCAC0..0xCCC0). Like run 49 above it,
+// its pool was built by the period assembler with no alignment, and two
+// function-to-function boundaries fall at 4 mod 8, inside what spimdisasm cuts
+// as one 8-aligned "double":
+//   0x8010BBA8  func_801B48DC's 5.0f | func_801B4BBC's 2.5 (high word; its low
+//               word is the "float 0" spimdisasm already gives func_801B4BBC)
+//   0x8010BC90  func_801B5490's 2147483648.0f | func_801B614C's 0.5
+// Declaring the upper word as its own f32, owned by the function it belongs
+// to, puts each cut on the function boundary.
+//
+// The run's tail is the same problem with nothing above it: func_801B614C's
+// last literal is the 0.6f at 0x8010BCB8, and the word behind it, 5A003F3F
+// ("Z\0??"), is linker fill up to code_801B6370's pair at 0x8010BCC0, not a
+// literal. spimdisasm made one "double" of the two and left it standalone;
+// cut apart, the float migrates into its function and the fill stays a unit
+// of its own (the last pragma of src/code_801B4010.c), so it does not vanish
+// on the day func_801B614C becomes C.
+D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:func_801B4BBC
+D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:func_801B614C
+D_8010BCB8 = 0x8010BCB8; // type:f32 size:0x4 function_owner:func_801B614C
+D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
+
+// src/code_801B4010.c -- an empty function directly behind func_801B4078:
+// 0x801B48D4 is a second `jr $ra` / nop pair, 8 bytes, that nothing in the ROM
+// calls. spimdisasm has no reference to cut on, so it left the pair inside
+// func_801B4078's .s (537 words where the function is 535). Declared here so
+// that it is a function of its own, in C, and func_801B4078 can come out of
+// assembly without it.
+func_801B4078 = 0x801B4078; // type:func size:0x85C
+func_801B48D4 = 0x801B48D4; // type:func size:0x8
+
+// code_80133E60 owns rcsid run 17, ROM 0x6940..0x6B9C (vram 0x80105940..
+// 0x80105B9C).
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_80105940 pragma leading the .c.
+//
+// The period assembler pooled this object's li.d constants with no alignment,
+// and two function-to-function boundaries fall at 4 mod 8, in the middle of
+// what spimdisasm cuts as one 8-aligned "double":
+//   0x80105968  func_8013640C's 5.0f            | func_801364D0's 0.5
+//   0x80105B88  func_801366E8's last 0.32 (low) | func_80139ACC's 0.9
+// While those four functions were assembly each word was declared as its own
+// f32 with a function_owner, which put the cut on the function boundary (the
+// carve, 9727f65). All four are C now and write their constants as literals,
+// so the entries were dead and are gone; they have to come back if any of the
+// four is ever returned to a pragma.
+D_80105940 = 0x80105940; // force_not_migration:True

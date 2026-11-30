@@ -141,6 +141,7 @@ build is re-verified after any change:
 | `li.s`/`li.d` into `$fN` -> pooled in `.rdata` | func_80181DC8's 17-entry pool matches the emitted macros one for one |
 | FP multiply in a delay slot -> hoisted in front of the branch (pass 0) | 0 of 2889 game multiplies sit in a slot |
 | ...and the compare's hazard nop is decided BEFORE that hoist (pass 0a) | 14 with the nop, 0 without; see below |
+| pool entry directly behind `mfhi`/`mflo` -> written behind its own load (pass 2a) | 4 such loads in the game's `.text`, 0 padded; see below |
 
 If a function is stuck and the difference is a *register choice* or an *extra
 nop* rather than different instructions, suspect this layer rather than the C.
@@ -250,6 +251,77 @@ unconditional jumps: `mul / j / nop / nop / mul` occurs 10 times in the game's
 `.text` (`func_80112F80` x4, `func_80157708`, `func_80160EFC` x2,
 `func_801AEE04` x3), all in functions still in assembly. Whether the tool
 already reproduces those has not been tested.
+
+### The pool entry behind an `mfhi`: our own section switch made the assembler pad
+
+Pass 2 gives every `li.s`/`li.d` a pool entry, written where the macro stood:
+`.rdata` / `.align 2` / label / `.word`s / `.text`, then the `lui`/`lwc1` load.
+That is a section switch in the middle of the instruction stream, and GNU as
+cannot see past one. `s_change_sec` calls `mips_emit_delays`, which in reorder
+mode pads for the worst instruction that could come next and then forgets its
+history (`gas/config/tc-mips.c`, read in binutils 2.46, the version the
+project's shell provides). Under the game objects' invocation
+(`-march=vr4300`) the only worst case is a HI/LO write within two instructions
+of a HI/LO read, so the switch costs two nops directly behind an `mfhi` or
+`mflo`, and one with a single instruction between:
+
+    cc1                        ROM (func_80198310, 0x8019887C)     pass 2 before 2a
+    rem   $3,$2,$3             ... mfhi $v1                        ... mfhi $v1
+    li.d  $f2,0.01             lui  $at,%hi(0.01)                  nop
+    mtc1  $3,$f4               lwc1 $f3,...                        nop
+                               lwc1 $f2,...                        lui  $at,...
+                               mtc1 $v1,$f4
+
+An assembler expanding the macro itself has no such switch to make. gas's own
+`li.d` (`match_float_constant`: `subseg_new`, `frag_align`, `frag_more`,
+`subseg_set`) never calls `mips_emit_delays`, and measured in that position it
+adds nothing. So the two nops were an artifact of how this tool spells a pool
+entry, not something either period tool did.
+
+**The scope, measured** (`notes/code_80197360/probe_pool_switch.py`; words
+added by the switch with 0, 1 and 2 plain instructions between the named
+instruction and the switch):
+
+| behind | entry in front of its load | inside `.set noreorder` | entry behind its load | gas's own `li.d` |
+|---|---|---|---|---|
+| `mfhi`, `mflo` | 2 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 |
+| `mult`, `div` | 0 | 0 | 0 | 0 |
+| `c.cond`, `mtc1`, `mfc1`, `cfc1`, `ctc1` | 0 | 0 | 0 | 0 |
+| `lwc1`, `swc1`, `lw` | 0 | 0 | 0 | 0 |
+| `mul.s`, `cvt.s.w`, `addu` | 0 | 0 | 0 | 0 |
+
+Measure this kind of thing by `.text` size or with `objdump -d -z`: plain
+`objdump -d` hides a run of two or more zero words, and the first version of
+the table read "0 nops behind `mfhi`" because of it.
+
+**The ROM** (`notes/code_80197360/scan_pool_after_hilo.py`): of the 3760 pooled
+FP-literal loads in the game's `.text`, four stand directly behind an
+`mfhi`/`mflo` and none of the four is padded; no load has one with a single
+instruction between.
+
+| address of the load | | function |
+|---|---|---|
+| 0x80115F30 | `mfhi`, `li.s` | `func_80115CE4` (assembly) |
+| 0x80118C04 | `mflo`, `li.s` | `func_80118B70` (assembly) |
+| 0x801730B8 | `mflo`, `li.d` | `func_80171924` (assembly) |
+| 0x80198880 | `mfhi`, `li.d` | `func_80198310` (landed with the rule) |
+
+**Pass 2a** writes such an entry BEHIND its own load instead of in front. It
+moves across the two or three lines of its own load and nothing else, so the
+order, contents and alignment of the pool cannot change; at its new place the
+switch has the load behind it and pads nothing. It fires only where an
+`mfhi`/`mflo` (or a `div`/`rem` macro, which ends in one) is one of the two
+instruction lines in front of the `li`; when it went in, no `.fixed.s` and no
+object in the tree changed (168 of 168). The one-instruction-between case is
+covered on the mechanism alone: the ROM has no instance.
+
+**If you are two words long behind an `mfhi`/`mflo` and the extra words are
+nops in front of a `lui $at`, look for a section switch there** -- this rule
+covers pass 2's pool entries under the game invocation only. The `--sdk`
+invocation (`-march=mips2`) has a longer list (an FP compare, `mtc1`, `mfc1`
+and `cfc1` cost one nop there, `ctc1` two; run the probe with `--sdk`), which
+is the `_Ldtob` case below and is handled per TU with `--no-pool-doubles`,
+not by this pass.
 
 ## The SDK assembler's hazard family (`--sdk`, five rules, one cause)
 
