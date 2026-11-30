@@ -219,3 +219,8 @@ D_801061A4 = 0x801061A4;
  * as "D_8010BAAC"/"D_8010BAAC + 0x4" (the ROM's "D_8010BAA8 + 0x4"/"D_8010BAB0"
  * -- identical resolved addresses). */
 D_8010BAAC = 0x8010BAAC;
+
+/* The u8 behind D_801EEBC8, a global of its own (func_801648E0 in
+ * src/code_80162BE0.c writes it by absolute address); the ROM only ever
+ * reaches it as "D_801EEBC8 + 0x1", so splat gave it no name. */
+D_801EEBC9 = 0x801EEBC9;
