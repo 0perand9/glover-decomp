@@ -431,7 +431,6 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_80290194;
 extern s32   D_8029019C[];
 extern Boss *D_802997BC[];
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
@@ -1960,7 +1959,7 @@ void func_8014D66C(void) {
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < D_80290194) ? &D_8028F5A0 : &D_8028F618;
+        o = (i < D_80290188[3]) ? &D_8028F5A0 : &D_8028F618;
         o->unk18 = o->unk1C = D_80284DC0[2].unk00;
         o->unk23 = D_80284DC0[2].unk08;
         o->unk0C = (f32)(i * 0x10 + 0x20);
