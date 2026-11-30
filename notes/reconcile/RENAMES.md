@@ -369,3 +369,4 @@ sprites at +0xEC) and the list of them at 0x8029F210 are in `structs.h`.
 | private spelling | shared spelling |
 |---|---|
 | a local `Chunk` and `ChunkSub` (code_8012C5E0.c); `.sub[n].unk2C`, `.unk2E`, `s16` | `Bullet`, `Spr`; `.sub[n].unk24.unk08`, `.unk24.unk0A`, `u16` (stores only, same code) |
+| a local `Chunk` (code_80179810.c); `.unk3C`, `.unk60`, `.unk118`, `.unk11A`, `.unk150`, `.unk152` (the last four `s16`) | `Bullet`; `.act.unk34`, `.act.unk58`, `.sub[0].unk24.unk08`, `.sub[0].unk24.unk0A`, `.sub[1].unk24.unk08`, `.sub[1].unk24.unk0A` (`u16`; stores only) |

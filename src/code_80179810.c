@@ -210,21 +210,6 @@ typedef struct PlatDest {
     /* 0x0E */ s16   unk0E;
 } Burst;
 
-/* What func_801AA5BC hands out, as far as func_80179810 fills it in
- * (src/code_8011C7F0.c's NodeM, 0x184 bytes, has the position too). */
-typedef struct Chunk {
-    /* 0x000 */ u8    pad000[0x3C];
-    /* 0x03C */ Vec3f unk3C;
-    /* 0x048 */ u8    pad048[0x18];
-    /* 0x060 */ Vec3f unk60;
-    /* 0x06C */ u8    pad06C[0xAC];
-    /* 0x118 */ s16   unk118;
-    /* 0x11A */ s16   unk11A;
-    /* 0x11C */ u8    pad11C[0x34];
-    /* 0x150 */ s16   unk150;
-    /* 0x152 */ s16   unk152;
-} Chunk;
-
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
@@ -326,9 +311,9 @@ void func_80160EFC(void);
 void func_80162FF8(void);
 void func_8018D39C(s32 arg0);
 void func_801AE510(void);
-Chunk *func_801AA5BC(s32 arg0);
-void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
-void func_801A8E54(Chunk *c);
+Bullet *func_801AA5BC(s32 arg0);
+void func_801A96A8(Bullet *c, s32 arg1, s32 arg2);
+void func_801A8E54(Bullet *c);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);
@@ -386,7 +371,7 @@ void func_80179810(void) {
     Plat *o;
     Plat *next;
     Plat *p;
-    Chunk *c;
+    Bullet *c;
     Pcl *a;
     s32 i;
     s32 n;
@@ -400,16 +385,16 @@ void func_80179810(void) {
                     func_8014D61C(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
                         c = func_801AA5BC(4);
-                        c->unk3C = o->act.unk34;
-                        c->unk60.x = func_80147000(0x28) - 0x14;
-                        c->unk60.y = func_80147000(0x28) - 0x14;
-                        c->unk60.z = func_80147000(0x28) - 0x14;
+                        c->act.unk34 = o->act.unk34;
+                        c->act.unk58.x = func_80147000(0x28) - 0x14;
+                        c->act.unk58.y = func_80147000(0x28) - 0x14;
+                        c->act.unk58.z = func_80147000(0x28) - 0x14;
                         func_801A96A8(c, 0, 0);
                         func_801A8E54(c);
-                        c->unk118 = func_80147000(0x100) + 0xD4;
-                        c->unk11A = func_80147000(0x38) + 0x100;
-                        c->unk150 = func_80147000(0x100) + 0xD4;
-                        c->unk152 = func_80147000(0x38) + 0x100;
+                        c->sub[0].unk24.unk08 = func_80147000(0x100) + 0xD4;
+                        c->sub[0].unk24.unk0A = func_80147000(0x38) + 0x100;
+                        c->sub[1].unk24.unk08 = func_80147000(0x100) + 0xD4;
+                        c->sub[1].unk24.unk0A = func_80147000(0x38) + 0x100;
                         func_801793DC(0x63, 0x64, 0x80, 0x80);
                     }
                 }
