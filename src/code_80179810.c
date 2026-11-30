@@ -1676,7 +1676,7 @@ void func_8017D7B8(Obj *o) {
 }
 
 /* Find the object with this id.  __inline, not static: func_8017DC10 below
- * carries five open-coded copies, and four other files call it.
+ * carries five open-coded copies, and other files call it.
  *
  * The key is s32 while the field is s16.  That is required, not cosmetic: an
  * s16 key would need narrowing, and the resulting sll/sra pair lands in the
@@ -1720,7 +1720,7 @@ Obj *func_8017DBD8(Obj *n, s32 id) {
  *   __inline (it also exists out of line, for other files).
  * - A pull's component is `(&sp10[n])->x`, not `sp10[n].x`.  The ROM adds
  *   the scaled index and the array's address as index-then-base
- *   (`addu $v0,$v0,$s7`, twelve sites); a member of an indexed element
+ *   (`addu $v0,$v0,$s7`, nine such sites); a member of an indexed element
  *   expands base-then-index (444/453) and a pointer variable holding the
  *   array is worse (406 LCS).  Pointer arithmetic on the array is what gives
  *   it, and `(sp10 + n)->x` is the same tree.  The repeated index, reloaded
