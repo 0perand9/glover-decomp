@@ -303,19 +303,6 @@ typedef struct ListI {
     /* 0x90 */ s32   count;
 } ListI;
 
-/* The registry's count sits BEFORE its sentinel, which is one of the
- * placements notes/MAIN1F_CARVE.md lists for this idiom.  It has to be a
- * member of the same object as the sentinel: that is what makes the
- * sentinel's address a related value of the count's, and so what produces
- * the ROM's single `addiu $v1,$v0,4` in func_80179EAC rather than a second
- * lui/addiu pair.  Nothing in the ROM references 0x802904DC..0x80290544, so
- * no other declaration competes for the sentinel's body. */
-typedef struct ObjList {
-    /* 0x00 */ s32 count;
-    /* 0x04 */ Plat sentinel;
-} ObjList;
-
-extern ObjList D_802904D0;
 
 extern Vec3f D_801ED3C4;      /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */

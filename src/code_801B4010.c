@@ -166,10 +166,6 @@ typedef struct Poly {
     /* 0x75 */ u8 unk75[0x3];
 } Poly;
 
-typedef struct ListS {
-    /* 0x00 */ s32 count;
-    /* 0x04 */ Plat sentinel;
-} ListS;
 
 /* One of the 120 records at 0x802A2000, 0x120 bytes each, which open with an
  * actor (src/code_801425D0.c walks the same table as `Obj`, live flag at
@@ -255,7 +251,6 @@ extern s32 D_801F1B04;
 extern f32 D_801F1B08;
 extern Vec3f D_801ED3C4;
 extern Actor *D_80269F40[];
-extern ListS D_802904D0;
 extern f32 D_801F1B00;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;

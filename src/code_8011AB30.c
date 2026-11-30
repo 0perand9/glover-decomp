@@ -224,7 +224,6 @@ extern f32    D_80299A40[];
 extern s32    D_801F7D80;
 extern f32    D_801E677C;
 extern f32    D_801E6780;
-extern Plat    D_802904D4;
 extern s32    D_801F7D7C;
 extern s32    D_801E6764;
 extern s32    D_801E6768;
@@ -659,8 +658,8 @@ void func_8011BDE0(void) {
     if (D_802004E0 == 0) {
         D_801F7D7C = 0;
         func_80155A44("atbonus");
-        n = D_802904D4.unk00;
-        if (n != &D_802904D4) {
+        n = D_802904D0.sentinel.unk00;
+        if (n != &D_802904D0.sentinel) {
             do {
                 if (n->id == 1 || n->id == 2) {
                     n->unk14 = n->unk14 & ~0x20000;
@@ -695,7 +694,7 @@ void func_8011BDE0(void) {
                     }
                 }
                 n = n->unk00;
-            } while (n != &D_802904D4);
+            } while (n != &D_802904D0.sentinel);
         }
         func_80155AE4("atbonus");
     }
@@ -704,8 +703,8 @@ void func_8011BDE0(void) {
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;
     }
-    n = D_802904D4.unk00;
-    if (n != &D_802904D4) {
+    n = D_802904D0.sentinel.unk00;
+    if (n != &D_802904D0.sentinel) {
         do {
             if (n->id == 1) {
                 n->act.unk58.z = 1.0f / D_801E6754;
@@ -725,7 +724,7 @@ void func_8011BDE0(void) {
                 n->act.unk70 = D_801E6758;
             }
             n = n->unk00;
-        } while (n != &D_802904D4);
+        } while (n != &D_802904D0.sentinel);
     }
 }
 

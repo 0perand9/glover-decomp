@@ -27,10 +27,6 @@ typedef struct PlatStr {
     /* 0x04 */ f32 unk04;
 } ObjDef;
 
-typedef struct ObjList {
-    /* 0x00 */ Plat *next;
-    /* 0x04 */ Plat *prev;
-} ObjList;
 
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x178];
@@ -77,7 +73,6 @@ extern s32 D_801EFCBC;
  * ROM's lbu at +1. So these are two u8 objects and the guard is a deliberate
  * word read of the pair. */
 
-extern ObjList D_802904D4;
 extern Plat *D_801EFCB4;
 extern Vec3f D_801ED3C4;
 
@@ -168,7 +163,7 @@ void func_80180B78(void) {
     if (*(u32 *)&D_801FAA90[4].unk036[10] & 0xFFFF0000) {
         count = 0;
         found = 0;
-        for (p = D_802904D4.next; p != (Plat *)&D_802904D4; p = p->unk00) {
+        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
             /* Written as a branch; cc1 if-converts it to andi/sltu/addu.
              * "count += (p->unk14 & 0x80) == 0" cannot reach that: see
              * do_store_flag in gcc-2.7.2.3 expr.c, which rewrites any
@@ -188,21 +183,21 @@ void func_80180B78(void) {
         sp10 = D_802902D8.unk34;
         if (D_801FAA90[4].unk036[11]) {
             if (found) {
-                for (p = D_802904D4.next; p != D_801EFCB4; p = p->unk00) {
+                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
                     ;
                 }
             }
-            while (p == (Plat *)&D_802904D4 || (p->unk14 & 0x80) ||
+            while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk00;
             }
         } else if (D_801FAA90[4].unk036[10]) {
             if (found) {
-                for (p = D_802904D4.next; p != D_801EFCB4; p = p->unk04) {
+                for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk04) {
                     ;
                 }
             }
-            while (p == (Plat *)&D_802904D4 || (p->unk14 & 0x80) ||
+            while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk04;
             }

@@ -160,3 +160,16 @@ member names respelled as in the table, 106 accesses; a two-member
 types tagged; three comments), code_8011C7F0.c (its `Plat` deleted; `.sfx`
 -> `.unk164`, one access; four block types tagged), code_8019A990.c (its
 `Plat` deleted, nothing else).
+
+`PlatList D_802904D0` (`{ s32 count; Plat sentinel; }`) is in `structs.h` /
+`variables.h`:
+
+| private spelling | shared spelling |
+|---|---|
+| a local `ObjList` / `ListS` `{ count; sentinel; }` and its `extern ... D_802904D0;` (code_80179810.c, code_8012C5E0.c, code_801B4010.c) | delete both |
+| `extern Plat D_802904D4;` (code_8011AB30.c, code_80155B90.c, code_80182090.c) | `D_802904D0.sentinel` |
+| `extern ObjList D_802904D4;` with `{ next; prev; }` (code_80180A80.c) | `D_802904D0.sentinel.unk00`, `.unk04` |
+| `extern s32 D_802904D0;` (code_80182090.c) | `D_802904D0.count` |
+
+Still on `extern Plat D_802904D4;`: code_8011C7F0.c and code_80165340.c
+(held).

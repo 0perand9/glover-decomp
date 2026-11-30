@@ -364,11 +364,6 @@ extern s32 D_801FA74C;
 #endif
 
 
-typedef struct ObjList {
-    /* 0x00 */ s32 count;
-    /* 0x04 */ Plat sentinel;
-} ObjList;
-extern ObjList D_802904D0;
 
 extern Vec3f D_801EE8E4;
 

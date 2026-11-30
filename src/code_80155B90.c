@@ -173,7 +173,6 @@ extern ActorList D_8026A148;
 
 extern void func_8017D7B8(Plat *arg0);
 extern ActorList D_8026A058;
-extern Plat D_802904D4;
 extern const f32 D_80107160;
 extern const f64 D_80107164;
 extern const f32 D_8010716C;
@@ -282,7 +281,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (actor = D_802904D4.unk00; actor != &D_802904D4; actor = actor->unk00) {
+    for (actor = D_802904D0.sentinel.unk00; actor != &D_802904D0.sentinel; actor = actor->unk00) {
         if (actor->unk14 & 0x84) {
             continue;
         }

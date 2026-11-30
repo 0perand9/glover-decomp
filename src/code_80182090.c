@@ -496,7 +496,6 @@ extern u8 D_801094A8[];
 extern u8 D_801094DC[];
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern s32 D_802904D0;
 extern char D_80108D34[];
 extern char D_80108D40[];
 extern char D_80108D4C[];
@@ -599,7 +598,6 @@ extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
 extern Actor_80182F0C D_8026A148;
-extern Plat   D_802904D4;
 extern Shadow D_80299290;
 extern Group  D_802993A0;
 extern Decal  D_802AA918;
@@ -923,7 +921,7 @@ void func_80182090(s32 arg0) {
         }
     }
 
-    for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
+    for (plat = D_802904D0.sentinel.unk00; plat != &D_802904D0.sentinel; plat = plat->unk00) {
         if (plat->unk14 & 0x20000) {
             plat->unk14 &= ~0x20000;
         } else if (plat->unk38 == 0 && plat->unk2C == 0 && plat->unk28 == 0 &&
@@ -1016,10 +1014,10 @@ void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4) {
                 }
             }
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80108D4C, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80108D4C, D_802904D0.count));
         }
     } else {
-        func_80139D70(sprintf(D_8025D578, D_80108D8C, D_802904D0));
+        func_80139D70(sprintf(D_8025D578, D_80108D8C, D_802904D0.count));
     }
 }
 
@@ -1616,10 +1614,10 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk38 == NULL || arg2->unk38->unk55 == 0) {
                 arg2->unk20 = func_8017DBA0(sp18[0]);
                 if (arg2->unk20 == NULL) {
-                    func_80139D70(sprintf(D_8025D578, D_8010904C, sp18[0], D_802904D0));
+                    func_80139D70(sprintf(D_8025D578, D_8010904C, sp18[0], D_802904D0.count));
                 }
             } else {
-                func_80139D70(sprintf(D_8025D578, D_80109080, D_802904D0));
+                func_80139D70(sprintf(D_8025D578, D_80109080, D_802904D0.count));
             }
         }
         return 1;
@@ -1924,7 +1922,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         } else {
             func_80139D70(sprintf(D_8025D578,
                 "WARNING!! Platform %d cannot TELEPORT - no such target tag %d\n",
-                D_802904D0, sp18[1]));
+                D_802904D0.count, sp18[1]));
         }
         return 1;
     }
@@ -2152,7 +2150,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80109234, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80109234, D_802904D0.count));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
@@ -2176,7 +2174,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
 
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80109278, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_80109278, D_802904D0.count));
         }
         return 1;
     }
@@ -2187,7 +2185,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk28->unk10, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801092C0, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_801092C0, D_802904D0.count));
         }
         return 1;
     }
@@ -2259,7 +2257,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             p = arg2->unk2C;
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2270,7 +2268,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk2C->unk14, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2722,7 +2720,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Actor_80188A5C *arg2) {
             memcpy(arg2->unk13C, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801094A8, D_802904D0));
+            func_80139D70(sprintf(D_8025D578, D_801094A8, D_802904D0.count));
         }
         return 1;
     }
