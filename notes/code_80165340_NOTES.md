@@ -146,8 +146,32 @@ its pragma lines removed and `rcmp.py` on the result.
 * `func_801743A8(s32, s16)` (`s32, s32` in code_801A8E30.c, code_801B7B40.c).
 * `func_801A6844` returns a value (`beqz $v0` at 0x80176D38; `void` in
   code_801B4010.c).
-* `func_801AE2E8` is called with four arguments at 0x80174FC0 and 0x80175184;
-  its matched definition in code_801A8E30.c takes three.
+* `func_801AE2E8` is called with four arguments at 0x80174FC0 and 0x80175184
+  (`addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178); its matched
+  definition in code_801A8E30.c takes three. PROTOTYPE EXCEPTION in this
+  file: declared `void func_801AE2E8();`. Measured byte-identical with that
+  and with a four-parameter prototype; the unprototyped form is kept. Not yet
+  entered in `notes/reconcile/EXCEPTIONS.md` (the header agent's file).
+
+## Members the large functions prove (for `include/structs.h`, not added locally)
+
+Kept here until the shared `Unk5AC` / `Unk164` land and can be edited under
+the padding rule.
+
+* `Unk5AC` +0x540 is `s16 unk540[3]`, and this file's `unk544` is its `[2]`:
+  func_80171924 forms &+0x540 (`addiu $s0,$v1,0x522` off &+0x1E, 0x80172474)
+  and walks three halfwords with a variable index (`sll 1` / `addu` / `lh` /
+  `sh 0($a1)`, 0x80172480..0x80172498, bound `slti 3` at 0x801724C0), then
+  reads +0x544 absolutely (0x801724CC). func_80176758 is byte-identical with
+  `unk540[2]` (measured).
+* `Unk5AC` +0x558 points at a "Footprnt" record (this file's `Ptcl`, 0x90
+  bytes: func_80176C70 allocates it by that name and size, 0x80176CA4, and
+  stores it at 0x80176E00). func_80176E9C reads through it: `+0xC` as a
+  platform (`lw 0xC($v1)` at 0x80176EF4, then that platform's actor position
+  at +0xB4), and the floats at `+0x38` and `+0x3C` (0x80176F80/84). It is the
+  record `src/code_801B4010.c` calls `Ptcl` and `src/code_80179810.c` /
+  `src/code_801A6820.c` call `NodeI` (0x90 bytes, an object at +0xC, linked
+  by func_801A69F8 into the registry at 0x8029F170): one type.
 * `func_80173D28(Actor *, Plane *)`, `func_80177390(void *desc)`,
   `func_80175388(f32 *, f32)`, `func_801754C0(Actor *)`,
   `func_80173CE8(s16)`, `func_80173F6C(s16)`.

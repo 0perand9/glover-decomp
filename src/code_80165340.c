@@ -1,5 +1,6 @@
 #include "common.h"
 #include "structs.h"
+#define LOCAL_PROTOTYPE_func_801AE2E8
 #include "functions.h"
 #include "variables.h"
 
@@ -697,7 +698,16 @@ void func_801A87CC(s32 a);
 void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
+/* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
+ * `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)`, three parameters,
+ * and that definition is matched.  func_80174D4C calls it with FOUR
+ * arguments: `addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of
+ * the `jal`s at 0x80174FC0 and 0x80175184.  With the definition's prototype
+ * in scope the calls do not compile.  Measured: this unprototyped declaration
+ * and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same
+ * bytes; the unprototyped one is kept, being the smaller claim (no prototype
+ * was in scope here; not that a wrong one was). */
+void func_801AE2E8();
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
@@ -3541,8 +3551,8 @@ s32 func_80174B58(void) {
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
  *    (unk20 - 1000) at 0x80174FB4 and 0x80175178.  Its definition in
- *    src/code_801A8E30.c takes three and is matched; the fourth is this
- *    file's prototype only, which is how the call was compiled;
+ *    src/code_801A8E30.c takes three and is matched, so no prototype of it
+ *    was in scope here (the PROTOTYPE EXCEPTION at this file's declaration);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void func_80174D4C(void) {
