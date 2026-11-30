@@ -7,7 +7,7 @@
 
 ### `Asset`  -- 2 definitions, 2 layouts -- **HARD**
 
-- variant 1 (0x20 bytes): `src/code_8011C7F0.c:330`
+- variant 1 (0x20 bytes): `src/code_8011C7F0.c:334`
 - variant 2 (0x20 bytes): `src/code_80145680.c:75`
 
 - variant 1 vs 2: **HARD**; +0x1C: ptr@0x1C vs s32@0x1C; +0xC: u16@0xC vs u8@0xC (only first used); +0xD: u16@0xC vs u8@0xD (only first used); +0xE: u16@0xE vs u8@0xE (only first used); +0xF: u16@0xE vs u8@0xF (only first used)
@@ -48,8 +48,8 @@
 
 ### `Chunk`  -- 3 definitions, 3 layouts -- **HARD**
 
-- variant 1 (0x15C bytes): `src/code_8012C5E0.c:312`
-- variant 2 (0x40 bytes): `src/code_801425D0.c:183`
+- variant 1 (0x15C bytes): `src/code_8012C5E0.c:311`
+- variant 2 (0x40 bytes): `src/code_801425D0.c:170`
 - variant 3 (0x154 bytes): `src/code_80179810.c:212`
 
 - variant 1 vs 2: **HARD**; +0x2A: s8@0x2A vs u32@0x28; +0x3C: f32@0x3C vs ptr@0x3C; +0x0: ptr@0x0 vs s32@0x0 (only second used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used); +0xC: ptr@0xC vs u8@0xC (neither used) ...
@@ -149,7 +149,7 @@
 
 ### `Cue`  -- 2 definitions, 2 layouts -- **HARD**
 
-- variant 1 (0x10 bytes): `src/code_801779C0.c:79`
+- variant 1 (0x10 bytes): `src/code_801779C0.c:82`
 - variant 2 (0x8 bytes): `src/code_801B7B40.c:206`
 
 - variant 1 vs 2: **HARD**; +0x0: s16@0x0 vs ptr@0x0; +0x2: s16@0x2 vs ptr@0x0; +0x4: s16@0x4 vs s32@0x4; +0x6: s16@0x6 vs s32@0x4; size 0x10 vs 0x8 (both files use the size)
@@ -169,7 +169,7 @@
 ### `Elem`  -- 3 definitions, 2 layouts -- **HARD**
 
 - variant 1 (0x18 bytes): `src/code_80155B90.c:149`, `src/code_8015C350.c:52`
-- variant 2 (0x300 bytes): `src/code_801425D0.c:155`
+- variant 2 (0x300 bytes): `src/code_801425D0.c:142`
 
 - variant 1 vs 2: **HARD**; +0x0: ptr@0x0 vs s16@0x0; +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (only first used); +0x5: ptr@0x4 vs u8@0x5 (only first used); +0x6: ptr@0x4 vs u8@0x6 (only first used); +0x7: ptr@0x4 vs u8@0x7 (only first used); +0xE: s16@0xE vs u8@0xE (only first used); +0xF: s16@0xE vs u8@0xF (only first used); +0x10: s16@0x10 vs u8@0x10 (only first used); +0x11: s16@0x10 vs u8@0x11 (only first used); +0x16: u16@0x16 vs u8@0x16 (only first used) ...
 
@@ -187,7 +187,7 @@
 
 ### `Entry`  -- 5 definitions, 2 layouts -- **HARD**
 
-- variant 1 (0x64 bytes): `src/code_8011C7F0.c:576`, `src/code_80145680.c:57`, `src/code_8014A5C0.c:273`
+- variant 1 (0x64 bytes): `src/code_8011C7F0.c:578`, `src/code_80145680.c:57`, `src/code_8014A5C0.c:273`
 - variant 2 (0x8 bytes): `src/code_8014F400.c:143`, `src/code_80150110.c:112`
 
 - variant 1 vs 2: **HARD**; +0x0: ptr@0x0 vs s32@0x0; size 0x64 vs 0x8
@@ -211,7 +211,7 @@
 
 ### `GaribGp`  -- 2 definitions, 2 layouts -- **HARD**
 
-- variant 1 (0xD8 bytes): `src/code_80182090.c:1346`
+- variant 1 (0xD8 bytes): `src/code_80182090.c:1343`
 - variant 2 (0xD8 bytes): `src/code_80191120.c:372`
 
 - variant 1 vs 2: **HARD**; +0xC0: u8@0xC0 vs f32@0xC0; +0xC1: u8@0xC1 vs f32@0xC0; +0xC2: u8@0xC2 vs f32@0xC0; +0xC3: u8@0xC3 vs f32@0xC0; +0xC4: u8@0xC4 vs f32@0xC4; +0xC5: u8@0xC5 vs f32@0xC4; +0xC6: u8@0xC6 vs f32@0xC4; +0xC7: u8@0xC7 vs f32@0xC4; +0xC8: u8@0xC8 vs f32@0xC8; +0xC9: u8@0xC9 vs f32@0xC8; +0xCA: u8@0xCA vs f32@0xC8; +0xCB: u8@0xCB vs f32@0xC8 ...
@@ -230,9 +230,9 @@
 
 ### `Hit`  -- 4 definitions, 3 layouts -- **HARD**
 
-- variant 1 (0x24 bytes): `src/code_8012C5E0.c:281`, `src/code_80165340.c:167`
+- variant 1 (0x24 bytes): `src/code_8012C5E0.c:280`, `src/code_80165340.c:167`
 - variant 2 (0x24 bytes): `src/code_80191120.c:167`
-- variant 3 (0x24 bytes): `src/code_8019A990.c:60`
+- variant 3 (0x24 bytes): `src/code_8019A990.c:66`
 
 - variant 1 vs 2: **HARD**; +0x22: u16@0x22 vs s16@0x22
 - variant 1 vs 3: **COMPATIBLE**
@@ -254,7 +254,7 @@
 - variant 1 (0x48 bytes): `src/code_8012C5E0.c:115`
 - variant 2 (0x48 bytes): `src/code_80191120.c:68`
 - variant 3 (0x48 bytes): `src/code_80197360.c:75`
-- variant 4 (0x48 bytes): `src/code_8019A990.c:148`
+- variant 4 (0x48 bytes): `src/code_8019A990.c:154`
 
 - variant 1 vs 2: **HARD**; +0x4: f32@0x4 vs s32@0x4; +0x1C: s32@0x1C vs f32@0x1C; +0x2: u8@0x2 vs s16@0x2 (neither used); +0x3: u8@0x3 vs s16@0x2 (neither used); +0x10: u8@0x10 vs f32@0x10 (only second used); +0x11: u8@0x11 vs f32@0x10 (only second used); +0x12: u8@0x12 vs f32@0x10 (only second used); +0x13: u8@0x13 vs f32@0x10 (only second used); +0x14: u8@0x14 vs f32@0x14 (only second used); +0x15: u8@0x15 vs f32@0x14 (only second used); +0x16: u8@0x16 vs f32@0x14 (only second used); +0x17: u8@0x17 vs f32@0x14 (only second used) ...
 - variant 1 vs 3: **HARD**; +0x1C: s32@0x1C vs f32@0x1C; +0x2: u8@0x2 vs s16@0x2 (only second used); +0x3: u8@0x3 vs s16@0x2 (only second used); +0x10: u8@0x10 vs f32@0x10 (only second used); +0x11: u8@0x11 vs f32@0x10 (only second used); +0x12: u8@0x12 vs f32@0x10 (only second used); +0x13: u8@0x13 vs f32@0x10 (only second used); +0x14: u8@0x14 vs f32@0x14 (only second used); +0x15: u8@0x15 vs f32@0x14 (only second used); +0x16: u8@0x16 vs f32@0x14 (only second used); +0x17: u8@0x17 vs f32@0x14 (only second used); +0x18: u8@0x18 vs f32@0x18 (only second used) ...
@@ -267,9 +267,9 @@
 |---|---|---|---|---|
 | 0x0 | `s16 unk00` | `s16 unk00` (unused) | `s16 unk00` | `s16 unk00` |
 | 0x2 | `u8 pad02[2]` (unused) | `s16 unk02` (unused) | `s16 unk02` | `s16 unk02` (unused) |
-| 0x4 | `Vec3f unk04` | `<anon union src/code_80191120.c:71> unk04` | `<anon union src/code_80197360.c:78> unk04` | `<anon union src/code_8019A990.c:151> unk04` |
+| 0x4 | `Vec3f unk04` | `<anon union src/code_80191120.c:71> unk04` | `<anon union src/code_80197360.c:78> unk04` | `<anon union src/code_8019A990.c:157> unk04` |
 | 0x10 | `u8 pad10[0xC]` (unused) |  | `Vec3f unk10` | `Vec3f unk10` (unused) |
-| 0x1C | `s32 unk1C` | `<anon union src/code_80191120.c:76> unk1C` | `<anon union src/code_80197360.c:83> unk1C` | `<anon union src/code_8019A990.c:156> unk1C` |
+| 0x1C | `s32 unk1C` | `<anon union src/code_80191120.c:76> unk1C` | `<anon union src/code_80197360.c:83> unk1C` | `<anon union src/code_8019A990.c:162> unk1C` |
 | 0x20 | `u8 pad20[0x28]` (unused) | `u8 pad20[8]` (unused) | `u8 pad20[8]` (unused) | `u8 pad20[8]` (unused) |
 | 0x28 |  | `s32 unk28` | `u32 unk28` | `u32 unk28` |
 | 0x2C |  | `u8 pad2C[0x1C]` (unused) | `s16 unk2C` | `s16 unk2C` (unused) |
@@ -280,18 +280,36 @@
 | 0x40 |  |  | `u8 pad40[8]` (unused) |  |
 | size | 0x48 (size unused) | 0x48 (size unused) | 0x48 | 0x48 (size unused) |
 
+### `Light`  -- 2 definitions, 2 layouts -- **HARD**
+
+- variant 1 (0x58 bytes): `src/code_80165340.c:532`
+- variant 2 (0x10 bytes): `src/code_80188F90.c:89`
+
+- variant 1 vs 2: **HARD**; +0x9: u8@0x9 vs s32@0x8; +0xA: s16@0xA vs s32@0x8; +0x0: u8@0x0 vs s32@0x0 (only second used); +0x1: u8@0x1 vs s32@0x0 (only second used); +0x2: u8@0x2 vs s32@0x0 (only second used); +0x3: u8@0x3 vs s32@0x0 (only second used); +0x4: u8@0x4 vs s32@0x4 (only second used); +0x5: u8@0x5 vs s32@0x4 (only second used); +0x6: u8@0x6 vs s32@0x4 (only second used); +0x7: u8@0x7 vs s32@0x4 (only second used); +0x8: u8@0x8 vs s32@0x8 (only second used); +0xC: u8@0xC vs s32@0xC (neither used) ...
+
+| offset | variant 1 | variant 2 |
+|---|---|---|
+| 0x0 | `u8 unk00[9]` (unused) | `Light_t l`<br>`s32 force_structure_alignment[4]` (unused) |
+| 0x9 | `u8 unk09` |  |
+| 0xA | `s16 unk0A` |  |
+| 0xC | `u8 unk0C[0xC]` (unused) |  |
+| 0x18 | `f32 unk18` |  |
+| 0x1C | `f32 unk1C` |  |
+| 0x20 | `u8 unk20[0x38]` (unused) |  |
+| size | 0x58 (size unused) | 0x10 |
+
 ### `ListB`  -- 4 definitions, 4 layouts -- **HARD**
 
 - variant 1 (0x78 bytes): `src/code_8010E0D0.c:277`
-- variant 2 (0x78 bytes): `src/code_8011C7F0.c:134`
+- variant 2 (0x78 bytes): `src/code_8011C7F0.c:139`
 - variant 3 (0x7C bytes): `src/code_8014A5C0.c:164`
 - variant 4 (0x104 bytes): `src/code_8018B310.c:76`
 
-- variant 1 vs 2: **SOFT**; +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used); +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used); +0xF: f32@0xC vs u8@0xF (only first used) ...
+- variant 1 vs 2: **SOFT**; +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used); +0x14: s16@0x14 vs u8@0x14 (neither used); +0x15: s16@0x14 vs u8@0x15 (neither used); +0x16: s16@0x16 vs u8@0x16 (neither used); +0x17: s16@0x16 vs u8@0x17 (neither used)
 - variant 1 vs 3: **SOFT**; +0x28: u8@0x28 vs s32@0x28 (neither used); +0x29: u8@0x29 vs s32@0x28 (neither used); +0x2A: u8@0x2A vs s32@0x28 (neither used); +0x2B: u8@0x2B vs s32@0x28 (neither used); +0x2C: u8@0x2C vs s16@0x2C (only second used); +0x2D: u8@0x2D vs s16@0x2C (only second used); +0x2E: u8@0x2E vs s16@0x2E (only second used); +0x2F: u8@0x2F vs s16@0x2E (only second used); +0x50: u8@0x50 vs s16@0x50 (only second used); +0x51: u8@0x51 vs s16@0x50 (only second used); +0x52: u8@0x52 vs s16@0x52 (only second used); +0x53: u8@0x53 vs s16@0x52 (only second used) ...
 - variant 1 vs 4: **HARD**; +0x18: s32@0x18 vs u8@0x18; +0x19: s32@0x18 vs u8@0x19; +0x1A: s32@0x18 vs u8@0x1A; +0x1B: s32@0x18 vs u8@0x1B; +0x1C: s32@0x1C vs u8@0x1C; +0x1D: s32@0x1C vs u8@0x1D; +0x1E: s32@0x1C vs u8@0x1E; +0x1F: s32@0x1C vs u8@0x1F; +0x6C: s32@0x6C vs u8@0x6C; +0x6D: s32@0x6C vs u8@0x6D; +0x6E: s32@0x6C vs u8@0x6E; +0x6F: s32@0x6C vs u8@0x6F ...
-- variant 2 vs 3: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used); +0xE: u8@0xE vs f32@0xC (only second used); +0xF: u8@0xF vs f32@0xC (only second used) ...
-- variant 2 vs 4: **HARD**; +0x24: ptr@0x24 vs u8@0x24; +0x25: ptr@0x24 vs u8@0x25; +0x26: ptr@0x24 vs u8@0x26; +0x27: ptr@0x24 vs u8@0x27; +0x5C: ptr@0x5C vs u8@0x5C; +0x5D: ptr@0x5C vs u8@0x5D; +0x5E: ptr@0x5C vs u8@0x5E; +0x5F: ptr@0x5C vs u8@0x5F; +0x70: ptr@0x70 vs u8@0x70; +0x71: ptr@0x70 vs u8@0x71; +0x72: ptr@0x70 vs u8@0x72; +0x73: ptr@0x70 vs u8@0x73 ...
+- variant 2 vs 3: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used); +0x14: u8@0x14 vs s16@0x14 (only second used); +0x15: u8@0x15 vs s16@0x14 (only second used); +0x16: u8@0x16 vs s16@0x16 (only second used); +0x17: u8@0x17 vs s16@0x16 (only second used) ...
+- variant 2 vs 4: **HARD**; +0x18: s32@0x18 vs u8@0x18; +0x19: s32@0x18 vs u8@0x19; +0x1A: s32@0x18 vs u8@0x1A; +0x1B: s32@0x18 vs u8@0x1B; +0x1C: s32@0x1C vs u8@0x1C; +0x1D: s32@0x1C vs u8@0x1D; +0x1E: s32@0x1C vs u8@0x1E; +0x1F: s32@0x1C vs u8@0x1F; +0x24: ptr@0x24 vs u8@0x24; +0x25: ptr@0x24 vs u8@0x25; +0x26: ptr@0x24 vs u8@0x26; +0x27: ptr@0x24 vs u8@0x27 ...
 - variant 3 vs 4: **HARD**; +0x14: s16@0x14 vs u8@0x14; +0x15: s16@0x14 vs u8@0x15; +0x16: s16@0x16 vs u8@0x16; +0x17: s16@0x16 vs u8@0x17; +0x18: s32@0x18 vs u8@0x18; +0x19: s32@0x18 vs u8@0x19; +0x1A: s32@0x18 vs u8@0x1A; +0x1B: s32@0x18 vs u8@0x1B; +0x1C: s32@0x1C vs u8@0x1C; +0x1D: s32@0x1C vs u8@0x1D; +0x1E: s32@0x1C vs u8@0x1E; +0x1F: s32@0x1C vs u8@0x1F ...
 
 | offset | variant 1 | variant 2 | variant 3 | variant 4 |
@@ -305,8 +323,8 @@
 ### `ListM`  -- 4 definitions, 4 layouts -- **HARD**
 
 - variant 1 (0x188 bytes): `src/code_8011AB30.c:214`
-- variant 2 (0x188 bytes): `src/code_8011C7F0.c:455`
-- variant 3 (0x188 bytes): `src/code_8019A990.c:308`
+- variant 2 (0x188 bytes): `src/code_8011C7F0.c:459`
+- variant 3 (0x188 bytes): `src/code_8019A990.c:314`
 - variant 4 (0x188 bytes): `src/code_801A8E30.c:204`
 
 - variant 1 vs 2: **SOFT**; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x2C: u8@0x2C vs s16@0x2C (only second used); +0x2D: u8@0x2D vs s16@0x2C (only second used); +0x3C: u8@0x3C vs f32@0x3C (only second used); +0x3D: u8@0x3D vs f32@0x3C (only second used) ...
@@ -353,10 +371,10 @@
 
 ### `NmeAi`  -- 4 definitions, 4 layouts -- **HARD**
 
-- variant 1 (0x1E4 bytes): `src/code_8011C7F0.c:466`
+- variant 1 (0x1E4 bytes): `src/code_8011C7F0.c:470`
 - variant 2 (0x1E4 bytes): `src/code_8012C5E0.c:124`
 - variant 3 (0x1E4 bytes): `src/code_80191120.c:100`
-- variant 4 (0x1E4 bytes): `src/code_8019A990.c:188`
+- variant 4 (0x1E4 bytes): `src/code_8019A990.c:194`
 
 - variant 1 vs 2: **SOFT**; +0x0: u8@0x0 vs s16@0x0 (only second used); +0x1: u8@0x1 vs s16@0x0 (only second used); +0x4: u8@0x4 vs f32@0x4 (only second used); +0x5: u8@0x5 vs f32@0x4 (only second used); +0x6: u8@0x6 vs f32@0x4 (only second used); +0x7: u8@0x7 vs f32@0x4 (only second used); +0x8: u8@0x8 vs f32@0x8 (only second used); +0x9: u8@0x9 vs f32@0x8 (only second used); +0xA: u8@0xA vs f32@0x8 (only second used); +0xB: u8@0xB vs f32@0x8 (only second used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used) ...
 - variant 1 vs 3: **HARD**; +0x4C: ptr@0x4C vs u8@0x4C; +0x4D: ptr@0x4C vs u8@0x4D; +0x4E: ptr@0x4C vs u8@0x4E; +0x4F: ptr@0x4C vs u8@0x4F; +0x50: ptr@0x50 vs u8@0x50; +0x51: ptr@0x50 vs u8@0x51; +0x52: ptr@0x50 vs u8@0x52; +0x53: ptr@0x50 vs u8@0x53; +0x54: ptr@0x54 vs u8@0x54; +0x55: ptr@0x54 vs u8@0x55; +0x56: ptr@0x54 vs u8@0x56; +0x57: ptr@0x54 vs u8@0x57 ...
@@ -407,11 +425,11 @@
 
 ### `Node`  -- 10 definitions, 7 layouts -- **HARD**
 
-- variant 1 (0x58 bytes): `src/code_8010E0D0.c:219`, `src/code_8011C7F0.c:2426`
+- variant 1 (0x58 bytes): `src/code_8010E0D0.c:219`, `src/code_8011C7F0.c:2999`
 - variant 2 (0x8 bytes): `src/code_80145680.c:113`, `src/code_8017F25C.c:42`
 - variant 3 (0x18 bytes): `src/code_8014F400.c:159`, `src/code_80150110.c:128`
 - variant 4 (0x8 bytes): `src/code_8011AB30.c:127`
-- variant 5 (0x3C bytes): `src/code_801425D0.c:162`
+- variant 5 (0x3C bytes): `src/code_801425D0.c:149`
 - variant 6 (0x58 bytes): `src/code_80188F90.c:8`
 - variant 7 (0x3C bytes): `src/code_8018A9D0.c:53`
 
@@ -466,7 +484,7 @@
 
 ### `NodeM`  -- 3 definitions, 3 layouts -- **HARD**
 
-- variant 1 (0x184 bytes): `src/code_8011C7F0.c:427`
+- variant 1 (0x184 bytes): `src/code_8011C7F0.c:431`
 - variant 2 (0xB4 bytes): `src/code_80191120.c:411`
 - variant 3 (0x164 bytes): `src/code_801B7B40.c:378`
 
@@ -505,58 +523,47 @@
 | 0x168 | `SfxSlot sfx` |  |  |
 | size | 0x184 (size unused) | 0xB4 (size unused) | 0x164 (size unused) |
 
-### `Obj`  -- 7 definitions, 6 layouts -- **HARD**
+### `Obj`  -- 6 definitions, 5 layouts -- **HARD**
 
 - variant 1 (0x3C bytes): `src/code_8014F400.c:114`, `src/code_80150110.c:83`
-- variant 2 (0xE0 bytes): `src/code_80139D70.c:53`
-- variant 3 (0x120 bytes): `src/code_801425D0.c:124`
-- variant 4 (0xDC bytes): `src/code_80155B90.c:113`
-- variant 5 (0x134 bytes): `src/code_8017F25C.c:95`
-- variant 6 (0x184 bytes): `src/code_801A8E30.c:183`
+- variant 2 (0x120 bytes): `src/code_801425D0.c:128`
+- variant 3 (0xDC bytes): `src/code_80155B90.c:113`
+- variant 4 (0x134 bytes): `src/code_8017F25C.c:95`
+- variant 5 (0x184 bytes): `src/code_801A8E30.c:183`
 
-- variant 1 vs 2: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used); +0x1A: s32@0x18 vs u8@0x1A (only first used); +0x1B: s32@0x18 vs u8@0x1B (only first used) ...
-- variant 1 vs 3: **HARD**; +0x10: u8@0x10 vs ptr@0x10; +0x11: u8@0x11 vs ptr@0x10; +0x12: u8@0x12 vs ptr@0x10; +0x13: u8@0x13 vs ptr@0x10; +0x27: s32@0x24 vs u8@0x27; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x1C: s32@0x1C vs u8@0x1C (only first used); +0x1D: s32@0x1C vs u8@0x1D (only first used); +0x1E: s32@0x1C vs u8@0x1E (only first used) ...
-- variant 1 vs 4: **HARD**; +0x34: ptr@0x34 vs f32@0x34; +0x38: ptr@0x38 vs f32@0x38; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used) ...
-- variant 1 vs 5: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used); +0x1A: s32@0x18 vs u8@0x1A (only first used); +0x1B: s32@0x18 vs u8@0x1B (only first used) ...
-- variant 1 vs 6: **HARD**; +0x4: u8@0x4 vs ptr@0x4; +0x5: u8@0x5 vs ptr@0x4; +0x6: u8@0x6 vs ptr@0x4; +0x7: u8@0x7 vs ptr@0x4; +0x24: s32@0x24 vs s16@0x24; +0x28: s32@0x28 vs u32@0x28; +0x2C: ptr@0x2C vs s16@0x2C; +0x34: ptr@0x34 vs u8@0x34; +0x35: ptr@0x34 vs u8@0x35; +0x36: ptr@0x34 vs u8@0x36; +0x37: ptr@0x34 vs u8@0x37; +0x38: ptr@0x38 vs f32@0x38 ...
-- variant 2 vs 3: **SOFT**; +0x10: u8@0x10 vs ptr@0x10 (only second used); +0x11: u8@0x11 vs ptr@0x10 (only second used); +0x12: u8@0x12 vs ptr@0x10 (only second used); +0x13: u8@0x13 vs ptr@0x10 (only second used); +0x14: u8@0x14 vs ptr@0x14 (only second used); +0x15: u8@0x15 vs ptr@0x14 (only second used); +0x16: u8@0x16 vs ptr@0x14 (only second used); +0x17: u8@0x17 vs ptr@0x14 (only second used); +0x18: u8@0x18 vs s32@0x18 (only second used); +0x19: u8@0x19 vs s32@0x18 (only second used); +0x1A: u8@0x1A vs s32@0x18 (only second used); +0x1B: u8@0x1B vs s32@0x18 (only second used) ...
-- variant 2 vs 4: **SOFT**; +0x34: u8@0x34 vs f32@0x34 (only second used); +0x35: u8@0x35 vs f32@0x34 (only second used); +0x36: u8@0x36 vs f32@0x34 (only second used); +0x37: u8@0x37 vs f32@0x34 (only second used); +0x38: u8@0x38 vs f32@0x38 (only second used); +0x39: u8@0x39 vs f32@0x38 (only second used); +0x3A: u8@0x3A vs f32@0x38 (only second used); +0x3B: u8@0x3B vs f32@0x38 (only second used); +0x3C: u8@0x3C vs f32@0x3C (only second used); +0x3D: u8@0x3D vs f32@0x3C (only second used); +0x3E: u8@0x3E vs f32@0x3C (only second used); +0x3F: u8@0x3F vs f32@0x3C (only second used) ...
-- variant 2 vs 5: **SOFT**; +0xDC: ptr@0xDC vs u8@0xDC (only first used); +0xDD: ptr@0xDC vs u8@0xDD (only first used); +0xDE: ptr@0xDC vs u8@0xDE (only first used); +0xDF: ptr@0xDC vs u8@0xDF (only first used); size 0xE0 vs 0x134
-- variant 2 vs 6: **SOFT**; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x20: u8@0x20 vs s16@0x20 (neither used); +0x21: u8@0x21 vs s16@0x20 (neither used); +0x24: u8@0x24 vs s16@0x24 (only second used); +0x25: u8@0x25 vs s16@0x24 (only second used) ...
-- variant 3 vs 4: **HARD**; +0xC8: ptr@0xC8 vs f32@0xC8; +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used); +0x13: ptr@0x10 vs u8@0x13 (only first used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used); +0x1A: s32@0x18 vs u8@0x1A (only first used) ...
-- variant 3 vs 5: **SOFT**; +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used); +0x13: ptr@0x10 vs u8@0x13 (only first used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used); +0x1A: s32@0x18 vs u8@0x1A (only first used); +0x1B: s32@0x18 vs u8@0x1B (only first used) ...
-- variant 3 vs 6: **HARD**; +0xE6: u32@0xE4 vs s16@0xE6; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used) ...
-- variant 4 vs 5: **SOFT**; +0x34: f32@0x34 vs u8@0x34 (only first used); +0x35: f32@0x34 vs u8@0x35 (only first used); +0x36: f32@0x34 vs u8@0x36 (only first used); +0x37: f32@0x34 vs u8@0x37 (only first used); +0x38: f32@0x38 vs u8@0x38 (only first used); +0x39: f32@0x38 vs u8@0x39 (only first used); +0x3A: f32@0x38 vs u8@0x3A (only first used); +0x3B: f32@0x38 vs u8@0x3B (only first used); +0x3C: f32@0x3C vs u8@0x3C (only first used); +0x3D: f32@0x3C vs u8@0x3D (only first used); +0x3E: f32@0x3C vs u8@0x3E (only first used); +0x3F: f32@0x3C vs u8@0x3F (only first used) ...
-- variant 4 vs 6: **HARD**; +0x34: f32@0x34 vs u8@0x34; +0x35: f32@0x34 vs u8@0x35; +0x36: f32@0x34 vs u8@0x36; +0x37: f32@0x34 vs u8@0x37; +0xD4: f32@0xD4 vs ptr@0xD4; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used) ...
-- variant 5 vs 6: **SOFT**; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x20: u8@0x20 vs s16@0x20 (neither used); +0x21: u8@0x21 vs s16@0x20 (neither used); +0x24: u8@0x24 vs s16@0x24 (only second used); +0x25: u8@0x25 vs s16@0x24 (only second used) ...
+- variant 1 vs 2: **HARD**; +0x10: u8@0x10 vs ptr@0x10; +0x11: u8@0x11 vs ptr@0x10; +0x12: u8@0x12 vs ptr@0x10; +0x13: u8@0x13 vs ptr@0x10; +0x18: s32@0x18 vs f32@0x18; +0x22: s32@0x20 vs s8@0x22; +0x26: s32@0x24 vs s16@0x26; +0x28: s32@0x28 vs u32@0x28; +0x34: ptr@0x34 vs f32@0x34; +0x38: ptr@0x38 vs f32@0x38; +0x0: s32@0x0 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only first used) ...
+- variant 1 vs 3: **HARD**; +0x34: ptr@0x34 vs f32@0x34; +0x38: ptr@0x38 vs f32@0x38; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used) ...
+- variant 1 vs 4: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used); +0x1A: s32@0x18 vs u8@0x1A (only first used); +0x1B: s32@0x18 vs u8@0x1B (only first used) ...
+- variant 1 vs 5: **HARD**; +0x4: u8@0x4 vs ptr@0x4; +0x5: u8@0x5 vs ptr@0x4; +0x6: u8@0x6 vs ptr@0x4; +0x7: u8@0x7 vs ptr@0x4; +0x24: s32@0x24 vs s16@0x24; +0x28: s32@0x28 vs u32@0x28; +0x2C: ptr@0x2C vs s16@0x2C; +0x34: ptr@0x34 vs u8@0x34; +0x35: ptr@0x34 vs u8@0x35; +0x36: ptr@0x34 vs u8@0x36; +0x37: ptr@0x34 vs u8@0x37; +0x38: ptr@0x38 vs f32@0x38 ...
+- variant 2 vs 3: **HARD**; +0xC8: ptr@0xC8 vs f32@0xC8; +0xCC: ptr@0xCC vs f32@0xCC; +0xD0: ptr@0xD0 vs f32@0xD0; +0xD4: ptr@0xD4 vs f32@0xD4; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used) ...
+- variant 2 vs 4: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used) ...
+- variant 2 vs 5: **HARD**; +0x30: f32@0x30 vs u32@0x30; +0x34: f32@0x34 vs u8@0x34; +0x35: f32@0x34 vs u8@0x35; +0x36: f32@0x34 vs u8@0x36; +0x37: f32@0x34 vs u8@0x37; +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used); +0xC: ptr@0xC vs u8@0xC (neither used); +0xD: ptr@0xC vs u8@0xD (neither used); +0xE: ptr@0xC vs u8@0xE (neither used) ...
+- variant 3 vs 4: **SOFT**; +0x34: f32@0x34 vs u8@0x34 (only first used); +0x35: f32@0x34 vs u8@0x35 (only first used); +0x36: f32@0x34 vs u8@0x36 (only first used); +0x37: f32@0x34 vs u8@0x37 (only first used); +0x38: f32@0x38 vs u8@0x38 (only first used); +0x39: f32@0x38 vs u8@0x39 (only first used); +0x3A: f32@0x38 vs u8@0x3A (only first used); +0x3B: f32@0x38 vs u8@0x3B (only first used); +0x3C: f32@0x3C vs u8@0x3C (only first used); +0x3D: f32@0x3C vs u8@0x3D (only first used); +0x3E: f32@0x3C vs u8@0x3E (only first used); +0x3F: f32@0x3C vs u8@0x3F (only first used) ...
+- variant 3 vs 5: **HARD**; +0x34: f32@0x34 vs u8@0x34; +0x35: f32@0x34 vs u8@0x35; +0x36: f32@0x34 vs u8@0x36; +0x37: f32@0x34 vs u8@0x37; +0xD4: f32@0xD4 vs ptr@0xD4; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used) ...
+- variant 4 vs 5: **SOFT**; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x20: u8@0x20 vs s16@0x20 (neither used); +0x21: u8@0x21 vs s16@0x20 (neither used); +0x24: u8@0x24 vs s16@0x24 (only second used); +0x25: u8@0x25 vs s16@0x24 (only second used) ...
 
-| offset | variant 1 | variant 2 | variant 3 | variant 4 | variant 5 | variant 6 |
-|---|---|---|---|---|---|---|
-| 0x0 | `s32 unk00` (unused) | `u8 pad0[0xDC]` (unused) | `u8 pad00[0x10]` (unused) | `u8 pad00[0x34]` (unused) | `u8 pad00[0x11C]` (unused) | `Obj *prev` |
-| 0x4 | `u8 name[0x10]` |  |  |  |  | `Obj *next` |
-| 0x8 |  |  |  |  |  | `Body body` |
-| 0x10 |  |  | `Obj *unk10` |  |  |  |
-| 0x14 | `S1 *unk14` |  | `Obj *unk14` |  |  |  |
-| 0x18 | `s32 unk18` |  | `s32 unk18` |  |  |  |
-| 0x1C | `s32 unk1C` |  | `u8 pad1C[0xB]` (unused) |  |  |  |
-| 0x20 | `s32 unk20` |  |  |  |  |  |
-| 0x24 | `s32 unk24` |  |  |  |  |  |
-| 0x27 |  |  | `u8 unk27` |  |  |  |
-| 0x28 | `s32 unk28` |  | `u8 pad28[0xA0]` (unused) |  |  |  |
-| 0x2C | `S2 *unk2C` |  |  |  |  |  |
-| 0x30 | `s32 unk30` (unused) |  |  |  |  |  |
-| 0x34 | `Obj *unk34` |  |  | `Vec3f unk34` |  |  |
-| 0x38 | `Obj *unk38` |  |  |  |  |  |
-| 0x40 |  |  |  | `u8 pad40[0x5C]` (unused) |  |  |
-| 0x9C |  |  |  | `f32 unk9C[0xF]` |  |  |
-| 0xC8 |  |  | `Skel *unkC8` |  |  |  |
-| 0xCC |  |  | `u8 padCC[0x18]` (unused) |  |  |  |
-| 0xD8 |  |  |  | `UnkD8 *unkD8` |  |  |
-| 0xDC |  | `Sub *unkDC` |  |  |  |  |
-| 0xE4 |  |  | `<anon union src/code_801425D0.c:134> unkE4` |  |  |  |
-| 0xE8 |  |  | `u8 padE8[0x38]` (unused) |  |  |  |
-| 0x11C |  |  |  |  | `OSMesgQueue unk11C` |  |
-| size | 0x3C (size unused) | 0xE0 (size unused) | 0x120 | 0xDC (size unused) | 0x134 (size unused) | 0x184 (size unused) |
+| offset | variant 1 | variant 2 | variant 3 | variant 4 | variant 5 |
+|---|---|---|---|---|---|
+| 0x0 | `s32 unk00` (unused) | `Actor act` | `u8 pad00[0x34]` (unused) | `u8 pad00[0x11C]` (unused) | `Obj *prev` |
+| 0x4 | `u8 name[0x10]` |  |  |  | `Obj *next` |
+| 0x8 |  |  |  |  | `Body body` |
+| 0x14 | `S1 *unk14` |  |  |  |  |
+| 0x18 | `s32 unk18` |  |  |  |  |
+| 0x1C | `s32 unk1C` |  |  |  |  |
+| 0x20 | `s32 unk20` |  |  |  |  |
+| 0x24 | `s32 unk24` |  |  |  |  |
+| 0x28 | `s32 unk28` |  |  |  |  |
+| 0x2C | `S2 *unk2C` |  |  |  |  |
+| 0x30 | `s32 unk30` (unused) |  |  |  |  |
+| 0x34 | `Obj *unk34` |  | `Vec3f unk34` |  |  |
+| 0x38 | `Obj *unk38` |  |  |  |  |
+| 0x40 |  |  | `u8 pad40[0x5C]` (unused) |  |  |
+| 0x9C |  |  | `f32 unk9C[0xF]` |  |  |
+| 0xD8 |  |  | `UnkD8 *unkD8` |  |  |
+| 0xE4 |  | `<anon union src/code_801425D0.c:130> unkE4` |  |  |  |
+| 0xE8 |  | `u8 padE8[0x38]` (unused) |  |  |  |
+| 0x11C |  |  |  | `OSMesgQueue unk11C` |  |
+| size | 0x3C (size unused) | 0x120 | 0xDC (size unused) | 0x134 (size unused) | 0x184 (size unused) |
 
 ### `ObjB`  -- 6 definitions, 6 layouts -- **HARD**
 
@@ -567,15 +574,15 @@
 - variant 5 (0xDC bytes): `src/code_801AE510.c:199`
 - variant 6 (0x74 bytes): `src/code_801B7B40.c:219`
 
-- variant 1 vs 2: **SOFT**; +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used); +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used); +0xF: f32@0xC vs u8@0xF (only first used) ...
+- variant 1 vs 2: **SOFT**; +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used); +0x14: s16@0x14 vs u8@0x14 (neither used); +0x15: s16@0x14 vs u8@0x15 (neither used); +0x16: s16@0x16 vs u8@0x16 (neither used); +0x17: s16@0x16 vs u8@0x17 (neither used)
 - variant 1 vs 3: **SOFT**; +0x16: s16@0x16 vs u8@0x16 (neither used); +0x17: s16@0x16 vs u8@0x17 (neither used); +0x3C: u8@0x3C vs s16@0x3C (only second used); +0x3D: u8@0x3D vs s16@0x3C (only second used); +0x5C: ptr@0x5C vs u8@0x5C (neither used); +0x5D: ptr@0x5C vs u8@0x5D (neither used); +0x5E: ptr@0x5C vs u8@0x5E (neither used); +0x5F: ptr@0x5C vs u8@0x5F (neither used); +0x70: ptr@0x70 vs s32@0x70 (only second used)
 - variant 1 vs 4: **SOFT**; +0x28: u8@0x28 vs s32@0x28 (neither used); +0x29: u8@0x29 vs s32@0x28 (neither used); +0x2A: u8@0x2A vs s32@0x28 (neither used); +0x2B: u8@0x2B vs s32@0x28 (neither used); +0x2C: u8@0x2C vs s16@0x2C (only second used); +0x2D: u8@0x2D vs s16@0x2C (only second used); +0x2E: u8@0x2E vs s16@0x2E (only second used); +0x2F: u8@0x2F vs s16@0x2E (only second used); +0x50: u8@0x50 vs s16@0x50 (only second used); +0x51: u8@0x51 vs s16@0x50 (only second used); +0x52: u8@0x52 vs s16@0x52 (only second used); +0x53: u8@0x53 vs s16@0x52 (only second used) ...
 - variant 1 vs 5: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (neither used); +0x9: ptr@0x8 vs u8@0x9 (neither used); +0xA: ptr@0x8 vs u8@0xA (neither used); +0xB: ptr@0x8 vs u8@0xB (neither used) ...
 - variant 1 vs 6: **SOFT**; +0x24: ptr@0x24 vs u8@0x24 (neither used); +0x25: ptr@0x24 vs u8@0x25 (neither used); +0x26: ptr@0x24 vs u8@0x26 (neither used); +0x27: ptr@0x24 vs u8@0x27 (neither used); +0x5C: ptr@0x5C vs u8@0x5C (neither used); +0x5D: ptr@0x5C vs u8@0x5D (neither used); +0x5E: ptr@0x5C vs u8@0x5E (neither used); +0x5F: ptr@0x5C vs u8@0x5F (neither used); +0x6C: s32@0x6C vs u8@0x6C (only first used); +0x6D: s32@0x6C vs u8@0x6D (only first used); +0x6E: s32@0x6C vs u8@0x6E (only first used); +0x6F: s32@0x6C vs u8@0x6F (only first used) ...
-- variant 2 vs 3: **HARD**; +0x70: ptr@0x70 vs s32@0x70; +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used); +0xE: u8@0xE vs f32@0xC (only second used) ...
-- variant 2 vs 4: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used); +0xE: u8@0xE vs f32@0xC (only second used); +0xF: u8@0xF vs f32@0xC (only second used) ...
-- variant 2 vs 5: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x24: ptr@0x24 vs u8@0x24 (only first used); +0x25: ptr@0x24 vs u8@0x25 (only first used); +0x26: ptr@0x24 vs u8@0x26 (only first used); +0x27: ptr@0x24 vs u8@0x27 (only first used); +0x5C: ptr@0x5C vs u8@0x5C (only first used); +0x5D: ptr@0x5C vs u8@0x5D (only first used); +0x5E: ptr@0x5C vs u8@0x5E (only first used); +0x5F: ptr@0x5C vs u8@0x5F (only first used) ...
-- variant 2 vs 6: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x8: u8@0x8 vs ptr@0x8 (neither used); +0x9: u8@0x9 vs ptr@0x8 (neither used); +0xA: u8@0xA vs ptr@0x8 (neither used); +0xB: u8@0xB vs ptr@0x8 (neither used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used); +0xE: u8@0xE vs f32@0xC (only second used); +0xF: u8@0xF vs f32@0xC (only second used) ...
+- variant 2 vs 3: **HARD**; +0x70: ptr@0x70 vs s32@0x70; +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used); +0x14: u8@0x14 vs s16@0x14 (only second used); +0x15: u8@0x15 vs s16@0x14 (only second used); +0x3C: u8@0x3C vs s16@0x3C (only second used) ...
+- variant 2 vs 4: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used); +0x14: u8@0x14 vs s16@0x14 (only second used); +0x15: u8@0x15 vs s16@0x14 (only second used); +0x16: u8@0x16 vs s16@0x16 (only second used); +0x17: u8@0x17 vs s16@0x16 (only second used) ...
+- variant 2 vs 5: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used); +0xF: f32@0xC vs u8@0xF (only first used); +0x10: f32@0x10 vs u8@0x10 (only first used); +0x11: f32@0x10 vs u8@0x11 (only first used); +0x12: f32@0x10 vs u8@0x12 (only first used); +0x13: f32@0x10 vs u8@0x13 (only first used) ...
+- variant 2 vs 6: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x8: u8@0x8 vs ptr@0x8 (neither used); +0x9: u8@0x9 vs ptr@0x8 (neither used); +0xA: u8@0xA vs ptr@0x8 (neither used); +0xB: u8@0xB vs ptr@0x8 (neither used); +0x14: u8@0x14 vs s16@0x14 (neither used); +0x15: u8@0x15 vs s16@0x14 (neither used); +0x16: u8@0x16 vs s16@0x16 (neither used); +0x17: u8@0x17 vs s16@0x16 (neither used) ...
 - variant 3 vs 4: **HARD**; +0x70: s32@0x70 vs ptr@0x70; +0x16: u8@0x16 vs s16@0x16 (only second used); +0x17: u8@0x17 vs s16@0x16 (only second used); +0x28: u8@0x28 vs s32@0x28 (neither used); +0x29: u8@0x29 vs s32@0x28 (neither used); +0x2A: u8@0x2A vs s32@0x28 (neither used); +0x2B: u8@0x2B vs s32@0x28 (neither used); +0x2C: u8@0x2C vs s16@0x2C (only second used); +0x2D: u8@0x2D vs s16@0x2C (only second used); +0x2E: u8@0x2E vs s16@0x2E (only second used); +0x2F: u8@0x2F vs s16@0x2E (only second used); +0x3C: s16@0x3C vs u8@0x3C (only first used) ...
 - variant 3 vs 5: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (neither used); +0x1: ptr@0x0 vs u8@0x1 (neither used); +0x2: ptr@0x0 vs u8@0x2 (neither used); +0x3: ptr@0x0 vs u8@0x3 (neither used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used) ...
 - variant 3 vs 6: **SOFT**; +0x16: u8@0x16 vs s16@0x16 (neither used); +0x17: u8@0x17 vs s16@0x16 (neither used); +0x24: ptr@0x24 vs u8@0x24 (neither used); +0x25: ptr@0x24 vs u8@0x25 (neither used); +0x26: ptr@0x24 vs u8@0x26 (neither used); +0x27: ptr@0x24 vs u8@0x27 (neither used); +0x3C: s16@0x3C vs u8@0x3C (only first used); +0x3D: s16@0x3C vs u8@0x3D (only first used); +0x6C: s32@0x6C vs u8@0x6C (neither used); +0x6D: s32@0x6C vs u8@0x6D (neither used); +0x6E: s32@0x6C vs u8@0x6E (neither used); +0x6F: s32@0x6C vs u8@0x6F (neither used) ...
@@ -586,14 +593,14 @@
 | offset | variant 1 | variant 2 | variant 3 | variant 4 | variant 5 | variant 6 |
 |---|---|---|---|---|---|---|
 | 0x0 | `ObjB *next` | `ObjB *next` | `ObjB *next` (unused) | `ObjB *next` | `u8 unk000[0xD8]` (unused) | `ObjB *next` (unused) |
-| 0x4 | `ObjB *prev` (unused) | `u8 pad04[0x1C]` (unused) | `ObjB *prev` (unused) | `ObjB *prev` |  | `ObjB *prev` (unused) |
+| 0x4 | `ObjB *prev` (unused) | `u8 pad04[8]` (unused) | `ObjB *prev` (unused) | `ObjB *prev` |  | `ObjB *prev` (unused) |
 | 0x8 | `void *unk08` (unused) |  | `void *unk08` | `Src *unk08` |  | `void *unk08` (unused) |
-| 0xC | `f32 unk0C` |  | `f32 unk0C` | `f32 unk0C` |  | `f32 unk0C` |
-| 0x10 | `f32 unk10` |  | `f32 unk10` | `f32 unk10` |  | `f32 unk10` |
-| 0x14 | `s16 unk14` (unused) |  | `s16 unk14` | `s16 unk14` |  | `s16 unk14` (unused) |
+| 0xC | `f32 unk0C` | `f32 unk0C` | `f32 unk0C` | `f32 unk0C` |  | `f32 unk0C` |
+| 0x10 | `f32 unk10` | `f32 unk10` | `f32 unk10` | `f32 unk10` |  | `f32 unk10` |
+| 0x14 | `s16 unk14` (unused) | `u8 pad14[4]` (unused) | `s16 unk14` | `s16 unk14` |  | `s16 unk14` (unused) |
 | 0x16 | `s16 unk16` (unused) |  | `u8 pad16[2]` (unused) | `s16 unk16` |  | `s16 unk16` (unused) |
-| 0x18 | `s32 unk18` |  | `s32 unk18` | `s32 unk18` |  | `s32 unk18` |
-| 0x1C | `s32 unk1C` |  | `s32 unk1C` | `s32 unk1C` |  | `s32 unk1C` |
+| 0x18 | `s32 unk18` | `s32 unk18` | `s32 unk18` | `s32 unk18` |  | `s32 unk18` |
+| 0x1C | `s32 unk1C` | `s32 unk1C` | `s32 unk1C` | `s32 unk1C` |  | `s32 unk1C` |
 | 0x20 | `u8 unk20` | `u8 unk20` | `u8 unk20` (unused) | `u8 unk20` |  | `u8 unk20` |
 | 0x21 | `u8 unk21` | `u8 unk21` | `u8 unk21` (unused) | `u8 unk21` |  | `u8 unk21` |
 | 0x22 | `u8 unk22` | `u8 unk22` | `u8 unk22` (unused) | `u8 unk22` |  | `u8 unk22` |
@@ -609,7 +616,7 @@
 
 ### `Orbit`  -- 3 definitions, 3 layouts -- **HARD**
 
-- variant 1 (0x44 bytes): `src/code_8011C7F0.c:340`
+- variant 1 (0x44 bytes): `src/code_8011C7F0.c:344`
 - variant 2 (0x4C bytes): `src/code_80179810.c:135`
 - variant 3 (0x4C bytes): `src/code_80182090.c:56`
 
@@ -647,7 +654,7 @@
 ### `Path`  -- 4 definitions, 3 layouts -- **HARD**
 
 - variant 1 (0x5C bytes): `src/code_8012C5E0.c:65`, `src/code_80179810.c:119`
-- variant 2 (0x52 bytes): `src/code_8011C7F0.c:365`
+- variant 2 (0x52 bytes): `src/code_8011C7F0.c:369`
 - variant 3 (0x5C bytes): `src/code_80182090.c:45`
 
 - variant 1 vs 2: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (only first used); +0x5: ptr@0x4 vs u8@0x5 (only first used); +0x6: ptr@0x4 vs u8@0x6 (only first used); +0x7: ptr@0x4 vs u8@0x7 (only first used); +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used) ...
@@ -669,9 +676,9 @@
 ### `Pcl`  -- 6 definitions, 6 layouts -- **HARD**
 
 - variant 1 (0xD4 bytes): `src/code_8011AB30.c:181`
-- variant 2 (0x120 bytes): `src/code_80165340.c:300`
+- variant 2 (0x120 bytes): `src/code_80165340.c:301`
 - variant 3 (0x120 bytes): `src/code_80191120.c:384`
-- variant 4 (0x120 bytes): `src/code_8019A990.c:316`
+- variant 4 (0x120 bytes): `src/code_8019A990.c:322`
 - variant 5 (0x111 bytes): `src/code_801B4010.c:162`
 - variant 6 (0x118 bytes): `src/code_801B7B40.c:345`
 
@@ -729,7 +736,7 @@
 
 ### `Rec`  -- 3 definitions, 3 layouts -- **HARD**
 
-- variant 1 (0x300 bytes): `src/code_80165340.c:270`
+- variant 1 (0x300 bytes): `src/code_80165340.c:271`
 - variant 2 (0x300 bytes): `src/code_80179810.c:307`
 - variant 3 (0x1C bytes): `src/code_80180A80.c:37`
 
@@ -774,54 +781,59 @@
 | 0x19 |  | `u8 unk19` |
 | size | 0xC | 0x1C |
 
-### `Slot`  -- 4 definitions, 4 layouts -- **HARD**
+### `Slot`  -- 5 definitions, 5 layouts -- **HARD**
 
-- variant 1 (0xC0 bytes): `src/code_801425D0.c:115`
-- variant 2 (0x90 bytes): `src/code_8014A5C0.c:219`
-- variant 3 (0x50 bytes): `src/code_80180A80.c:47`
-- variant 4 (0x8C bytes): `src/code_801B7B40.c:398`
+- variant 1 (0x90 bytes): `src/code_8011C7F0.c:4415`
+- variant 2 (0xC0 bytes): `src/code_801425D0.c:115`
+- variant 3 (0x90 bytes): `src/code_8014A5C0.c:219`
+- variant 4 (0x50 bytes): `src/code_80180A80.c:47`
+- variant 5 (0x8C bytes): `src/code_801B7B40.c:398`
 
-- variant 1 vs 2: **HARD**; +0x0: u8@0x0 vs ptr@0x0; +0x1: u8@0x1 vs ptr@0x0; +0x2: u8@0x2 vs ptr@0x0; +0x3: u8@0x3 vs ptr@0x0; +0x8: u8@0x8 vs ptr@0x8; +0x9: u8@0x9 vs ptr@0x8; +0xA: u8@0xA vs ptr@0x8; +0xB: u8@0xB vs ptr@0x8; +0xC: u8@0xC vs f32@0xC; +0xD: u8@0xD vs f32@0xC; +0xE: u8@0xE vs f32@0xC; +0xF: u8@0xF vs f32@0xC ...
-- variant 1 vs 3: **HARD**; +0x0: u8@0x0 vs s32@0x0; +0x1: u8@0x1 vs s32@0x0; +0x2: u8@0x2 vs s32@0x0; +0x3: u8@0x3 vs s32@0x0; +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used); +0x13: ptr@0x10 vs u8@0x13 (only first used); +0x14: s16@0x14 vs u8@0x14 (only first used); +0x15: s16@0x14 vs u8@0x15 (only first used); size 0xC0 vs 0x50 (both files use the size)
-- variant 1 vs 4: **SOFT**; +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used); +0x13: ptr@0x10 vs u8@0x13 (only first used); +0x14: s16@0x14 vs u8@0x14 (only first used); +0x15: s16@0x14 vs u8@0x15 (only first used); +0x74: u8@0x74 vs f32@0x74 (only second used); +0x75: u8@0x75 vs f32@0x74 (only second used); +0x76: u8@0x76 vs f32@0x74 (only second used); +0x77: u8@0x77 vs f32@0x74 (only second used); +0x78: u8@0x78 vs f32@0x78 (only second used); +0x79: u8@0x79 vs f32@0x78 (only second used) ...
-- variant 2 vs 3: **HARD**; +0x0: ptr@0x0 vs s32@0x0; +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used); +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used) ...
-- variant 2 vs 4: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used) ...
-- variant 3 vs 4: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (only first used); +0x1: s32@0x0 vs u8@0x1 (only first used); +0x2: s32@0x0 vs u8@0x2 (only first used); +0x3: s32@0x0 vs u8@0x3 (only first used); size 0x50 vs 0x8C
+- variant 1 vs 2: **HARD**; +0xC: f32@0xC vs u8@0xC; +0xD: f32@0xC vs u8@0xD; +0xE: f32@0xC vs u8@0xE; +0xF: f32@0xC vs u8@0xF; +0x10: f32@0x10 vs ptr@0x10; +0x14: u8@0x14 vs s16@0x14 (only second used); +0x15: u8@0x15 vs s16@0x14 (only second used); size 0x90 vs 0xC0
+- variant 1 vs 3: **SOFT**; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x8: u8@0x8 vs ptr@0x8 (only second used); +0x9: u8@0x9 vs ptr@0x8 (only second used); +0xA: u8@0xA vs ptr@0x8 (only second used); +0xB: u8@0xB vs ptr@0x8 (only second used) ...
+- variant 1 vs 4: **SOFT**; +0x0: u8@0x0 vs s32@0x0 (only second used); +0x1: u8@0x1 vs s32@0x0 (only second used); +0x2: u8@0x2 vs s32@0x0 (only second used); +0x3: u8@0x3 vs s32@0x0 (only second used); +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used); +0xF: f32@0xC vs u8@0xF (only first used); +0x10: f32@0x10 vs u8@0x10 (only first used); +0x11: f32@0x10 vs u8@0x11 (only first used); +0x12: f32@0x10 vs u8@0x12 (only first used); +0x13: f32@0x10 vs u8@0x13 (only first used) ...
+- variant 1 vs 5: **SOFT**; +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used); +0xF: f32@0xC vs u8@0xF (only first used); +0x10: f32@0x10 vs u8@0x10 (only first used); +0x11: f32@0x10 vs u8@0x11 (only first used); +0x12: f32@0x10 vs u8@0x12 (only first used); +0x13: f32@0x10 vs u8@0x13 (only first used); +0x74: u8@0x74 vs f32@0x74 (only second used); +0x75: u8@0x75 vs f32@0x74 (only second used); +0x76: u8@0x76 vs f32@0x74 (only second used); +0x77: u8@0x77 vs f32@0x74 (only second used) ...
+- variant 2 vs 3: **HARD**; +0x0: u8@0x0 vs ptr@0x0; +0x1: u8@0x1 vs ptr@0x0; +0x2: u8@0x2 vs ptr@0x0; +0x3: u8@0x3 vs ptr@0x0; +0x8: u8@0x8 vs ptr@0x8; +0x9: u8@0x9 vs ptr@0x8; +0xA: u8@0xA vs ptr@0x8; +0xB: u8@0xB vs ptr@0x8; +0xC: u8@0xC vs f32@0xC; +0xD: u8@0xD vs f32@0xC; +0xE: u8@0xE vs f32@0xC; +0xF: u8@0xF vs f32@0xC ...
+- variant 2 vs 4: **HARD**; +0x0: u8@0x0 vs s32@0x0; +0x1: u8@0x1 vs s32@0x0; +0x2: u8@0x2 vs s32@0x0; +0x3: u8@0x3 vs s32@0x0; +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used); +0x13: ptr@0x10 vs u8@0x13 (only first used); +0x14: s16@0x14 vs u8@0x14 (only first used); +0x15: s16@0x14 vs u8@0x15 (only first used); size 0xC0 vs 0x50 (both files use the size)
+- variant 2 vs 5: **SOFT**; +0x10: ptr@0x10 vs u8@0x10 (only first used); +0x11: ptr@0x10 vs u8@0x11 (only first used); +0x12: ptr@0x10 vs u8@0x12 (only first used); +0x13: ptr@0x10 vs u8@0x13 (only first used); +0x14: s16@0x14 vs u8@0x14 (only first used); +0x15: s16@0x14 vs u8@0x15 (only first used); +0x74: u8@0x74 vs f32@0x74 (only second used); +0x75: u8@0x75 vs f32@0x74 (only second used); +0x76: u8@0x76 vs f32@0x74 (only second used); +0x77: u8@0x77 vs f32@0x74 (only second used); +0x78: u8@0x78 vs f32@0x78 (only second used); +0x79: u8@0x79 vs f32@0x78 (only second used) ...
+- variant 3 vs 4: **HARD**; +0x0: ptr@0x0 vs s32@0x0; +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used); +0xC: f32@0xC vs u8@0xC (only first used); +0xD: f32@0xC vs u8@0xD (only first used); +0xE: f32@0xC vs u8@0xE (only first used) ...
+- variant 3 vs 5: **SOFT**; +0x0: ptr@0x0 vs u8@0x0 (only first used); +0x1: ptr@0x0 vs u8@0x1 (only first used); +0x2: ptr@0x0 vs u8@0x2 (only first used); +0x3: ptr@0x0 vs u8@0x3 (only first used); +0x4: ptr@0x4 vs u8@0x4 (neither used); +0x5: ptr@0x4 vs u8@0x5 (neither used); +0x6: ptr@0x4 vs u8@0x6 (neither used); +0x7: ptr@0x4 vs u8@0x7 (neither used); +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used) ...
+- variant 4 vs 5: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (only first used); +0x1: s32@0x0 vs u8@0x1 (only first used); +0x2: s32@0x0 vs u8@0x2 (only first used); +0x3: s32@0x0 vs u8@0x3 (only first used); size 0x50 vs 0x8C
 
-| offset | variant 1 | variant 2 | variant 3 | variant 4 |
-|---|---|---|---|---|
-| 0x0 | `u8 unk00[0x10]` | `Slot *unk00` | `s32 unk00` | `u8 pad00[0x74]` (unused) |
-| 0x4 |  | `Slot *unk04` (unused) | `u8 pad04[0x4C]` (unused) |  |
-| 0x8 |  | `Src *unk08` |  |  |
-| 0xC |  | `f32 unk0C` |  |  |
-| 0x10 | `Skel *unk10` | `f32 unk10` |  |  |
-| 0x14 | `s16 unk14` | `s16 unk14` |  |  |
-| 0x16 | `u8 pad16[0xAA]` (unused) | `s16 unk16` (unused) |  |  |
-| 0x18 |  | `s32 unk18` |  |  |
-| 0x1C |  | `s32 unk1C` |  |  |
-| 0x20 |  | `u8 unk20[3]` (unused) |  |  |
-| 0x23 |  | `u8 unk23` |  |  |
-| 0x24 |  | `u8 unk24[0x48]` (unused) |  |  |
-| 0x6C |  | `s32 unk6C` |  |  |
-| 0x70 |  | `u8 pad70[4]` (unused) |  |  |
-| 0x74 |  | `f32 unk74` |  | `f32 unk74` |
-| 0x78 |  | `f32 unk78` |  | `f32 unk78` |
-| 0x7C |  | `u8 pad7C[4]` (unused) |  | `u8 pad7C[4]` (unused) |
-| 0x80 |  | `s16 unk80` |  | `s16 unk80` |
-| 0x82 |  | `s16 unk82` |  | `s16 unk82` |
-| 0x84 |  | `s16 unk84` |  | `s16 unk84` |
-| 0x86 |  | `s16 unk86` |  | `s16 unk86` |
-| 0x88 |  | `s16 unk88` |  | `s16 unk88` (unused) |
-| 0x8A |  | `s16 unk8A` |  | `s16 unk8A` |
-| 0x8C |  | `u8 unk8C` |  |  |
-| 0x8D |  | `u8 unk8D` |  |  |
-| 0x8E |  | `u8 unk8E` |  |  |
-| 0x8F |  | `u8 unk8F` |  |  |
-| size | 0xC0 | 0x90 | 0x50 | 0x8C (size unused) |
+| offset | variant 1 | variant 2 | variant 3 | variant 4 | variant 5 |
+|---|---|---|---|---|---|
+| 0x0 | `u8 pad00[0xC]` (unused) | `u8 unk00[0x10]` | `Slot *unk00` | `s32 unk00` | `u8 pad00[0x74]` (unused) |
+| 0x4 |  |  | `Slot *unk04` (unused) | `u8 pad04[0x4C]` (unused) |  |
+| 0x8 |  |  | `Src *unk08` |  |  |
+| 0xC | `f32 unk0C` |  | `f32 unk0C` |  |  |
+| 0x10 | `f32 unk10` | `Skel *unk10` | `f32 unk10` |  |  |
+| 0x14 | `u8 pad14[0x79]` (unused) | `s16 unk14` | `s16 unk14` |  |  |
+| 0x16 |  | `u8 pad16[0xAA]` (unused) | `s16 unk16` (unused) |  |  |
+| 0x18 |  |  | `s32 unk18` |  |  |
+| 0x1C |  |  | `s32 unk1C` |  |  |
+| 0x20 |  |  | `u8 unk20[3]` (unused) |  |  |
+| 0x23 |  |  | `u8 unk23` |  |  |
+| 0x24 |  |  | `u8 unk24[0x48]` (unused) |  |  |
+| 0x6C |  |  | `s32 unk6C` |  |  |
+| 0x70 |  |  | `u8 pad70[4]` (unused) |  |  |
+| 0x74 |  |  | `f32 unk74` |  | `f32 unk74` |
+| 0x78 |  |  | `f32 unk78` |  | `f32 unk78` |
+| 0x7C |  |  | `u8 pad7C[4]` (unused) |  | `u8 pad7C[4]` (unused) |
+| 0x80 |  |  | `s16 unk80` |  | `s16 unk80` |
+| 0x82 |  |  | `s16 unk82` |  | `s16 unk82` |
+| 0x84 |  |  | `s16 unk84` |  | `s16 unk84` |
+| 0x86 |  |  | `s16 unk86` |  | `s16 unk86` |
+| 0x88 |  |  | `s16 unk88` |  | `s16 unk88` (unused) |
+| 0x8A |  |  | `s16 unk8A` |  | `s16 unk8A` |
+| 0x8C |  |  | `u8 unk8C` |  |  |
+| 0x8D | `u8 unk8D` |  | `u8 unk8D` |  |  |
+| 0x8E |  |  | `u8 unk8E` |  |  |
+| 0x8F |  |  | `u8 unk8F` |  |  |
+| size | 0x90 (size unused) | 0xC0 | 0x90 | 0x50 | 0x8C (size unused) |
 
 ### `Src`  -- 4 definitions, 4 layouts -- **HARD**
 
-- variant 1 (0x24 bytes): `src/code_8011C7F0.c:279`
+- variant 1 (0x24 bytes): `src/code_8011C7F0.c:283`
 - variant 2 (0x10 bytes): `src/code_8012C5E0.c:175`
 - variant 3 (0x24 bytes): `src/code_8014A5C0.c:26`
 - variant 4 (0x24 bytes): `src/code_801AE510.c:182`
@@ -892,12 +904,12 @@
 
 ### `Unk300`  -- 7 definitions, 7 layouts -- **HARD**
 
-- variant 1 (0x300 bytes): `src/code_8011C7F0.c:474`
+- variant 1 (0x300 bytes): `src/code_8011C7F0.c:478`
 - variant 2 (0x300 bytes): `src/code_8012C5E0.c:145`
 - variant 3 (0x300 bytes): `src/code_80182090.c:441`
 - variant 4 (0x300 bytes): `src/code_80191120.c:237`
 - variant 5 (0x300 bytes): `src/code_80197360.c:178`
-- variant 6 (0x300 bytes): `src/code_8019A990.c:225`
+- variant 6 (0x300 bytes): `src/code_8019A990.c:231`
 - variant 7 (0x300 bytes): `src/code_801B7B40.c:94`
 
 - variant 1 vs 2: **SOFT**; +0xE4: u8@0xE4 vs s16@0xE4 (only second used); +0xE5: u8@0xE5 vs s16@0xE4 (only second used); +0xE8: u8@0xE8 vs f32@0xE8 (only second used); +0xE9: u8@0xE9 vs f32@0xE8 (only second used); +0xEA: u8@0xEA vs f32@0xE8 (only second used); +0xEB: u8@0xEB vs f32@0xE8 (only second used); +0xEC: u8@0xEC vs f32@0xEC (only second used); +0xED: u8@0xED vs f32@0xEC (only second used); +0xEE: u8@0xEE vs f32@0xEC (only second used); +0xEF: u8@0xEF vs f32@0xEC (only second used); +0xF0: u8@0xF0 vs f32@0xF0 (only second used); +0xF1: u8@0xF1 vs f32@0xF0 (only second used) ...
@@ -986,7 +998,7 @@
 
 ### `Vtx`  -- 4 definitions, 2 layouts -- **HARD**
 
-- variant 1 (0x10 bytes): `src/code_8014F400.c:195`, `src/code_80150110.c:164`, `src/code_80188F90.c:120`
+- variant 1 (0x10 bytes): `src/code_8014F400.c:195`, `src/code_80150110.c:164`, `src/code_80188F90.c:113`
 - variant 2 (0x10 bytes): `src/code_801B7B40.c:268`
 
 - variant 1 vs 2: **HARD**; +0x0: s16@0x0 vs s64@0x0; +0x2: s16@0x2 vs s64@0x0; +0x4: s16@0x4 vs s64@0x0; +0x6: s16@0x6 vs s64@0x0 (only first used)
@@ -1008,7 +1020,7 @@
 ### `WidgetDesc`  -- 3 definitions, 3 layouts -- **HARD**
 
 - variant 1 (0x10 bytes): `src/code_8014A5C0.c:259`
-- variant 2 (0x10 bytes): `src/code_80182090.c:1312`
+- variant 2 (0x10 bytes): `src/code_80182090.c:1309`
 - variant 3 (0x10 bytes): `src/code_80191120.c:340`
 
 - variant 1 vs 2: **HARD**; +0xE: s16@0xE vs u16@0xE
@@ -1032,8 +1044,8 @@
 
 ### `ActCol`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x18C bytes): `src/code_8011C7F0.c:2841`
-- variant 2 (0x18C bytes): `src/code_8012C5E0.c:290`
+- variant 1 (0x18C bytes): `src/code_8011C7F0.c:3777`
+- variant 2 (0x18C bytes): `src/code_8012C5E0.c:289`
 
 - variant 1 vs 2: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (only first used); +0x1: s32@0x0 vs u8@0x1 (only first used); +0x2: s32@0x0 vs u8@0x2 (only first used); +0x3: s32@0x0 vs u8@0x3 (only first used); +0x58: u8@0x58 vs f32@0x58 (only second used); +0x59: u8@0x59 vs f32@0x58 (only second used); +0x5A: u8@0x5A vs f32@0x58 (only second used); +0x5B: u8@0x5B vs f32@0x58 (only second used); +0x5C: u8@0x5C vs f32@0x5C (only second used); +0x5D: u8@0x5D vs f32@0x5C (only second used); +0x5E: u8@0x5E vs f32@0x5C (only second used); +0x5F: u8@0x5F vs f32@0x5C (only second used) ...
 
@@ -1093,7 +1105,7 @@
 
 ### `Garib`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0xB0 bytes): `src/code_80182090.c:1324`
+- variant 1 (0xB0 bytes): `src/code_80182090.c:1321`
 - variant 2 (0xB0 bytes): `src/code_80191120.c:346`
 
 - variant 1 vs 2: **SOFT**; +0x8: u8@0x8 vs f32@0x8 (only second used); +0x9: u8@0x9 vs f32@0x8 (only second used); +0xA: u8@0xA vs f32@0x8 (only second used); +0xB: u8@0xB vs f32@0x8 (only second used); +0x54: u8@0x54 vs ptr@0x54 (only second used); +0x55: u8@0x55 vs ptr@0x54 (only second used); +0x56: u8@0x56 vs ptr@0x54 (only second used); +0x57: u8@0x57 vs ptr@0x54 (only second used)
@@ -1128,7 +1140,7 @@
 ### `GfxC`  -- 2 definitions, 2 layouts -- **SOFT**
 
 - variant 1 (0x24 bytes): `src/code_8010E0D0.c:114`
-- variant 2 (0x24 bytes): `src/code_8011C7F0.c:292`
+- variant 2 (0x24 bytes): `src/code_8011C7F0.c:296`
 
 - variant 1 vs 2: **SOFT**; +0x18: u8@0x18 vs ptr@0x18 (only second used); +0x19: u8@0x19 vs ptr@0x18 (only second used); +0x1A: u8@0x1A vs ptr@0x18 (only second used); +0x1B: u8@0x1B vs ptr@0x18 (only second used)
 
@@ -1166,8 +1178,8 @@
 
 ### `Level`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x38 bytes): `src/code_8011C7F0.c:258`
-- variant 2 (0x38 bytes): `src/code_8012C5E0.c:249`
+- variant 1 (0x38 bytes): `src/code_8011C7F0.c:262`
+- variant 2 (0x38 bytes): `src/code_8012C5E0.c:248`
 
 - variant 1 vs 2: **SOFT**; +0x28: s32@0x28 vs char@0x28 (only first used); +0x29: s32@0x28 vs char@0x29 (only first used); +0x2A: s32@0x28 vs char@0x2A (only first used); +0x2B: s32@0x28 vs char@0x2B (only first used); +0x30: s32@0x30 vs u8@0x30 (only first used); +0x31: s32@0x30 vs u8@0x31 (only first used); +0x32: s32@0x30 vs u8@0x32 (only first used); +0x33: s32@0x30 vs u8@0x33 (only first used); +0x36: u8@0x36 vs u16@0x36 (only second used); +0x37: u8@0x37 vs u16@0x36 (only second used)
 
@@ -1202,7 +1214,7 @@
 ### `ListA`  -- 3 definitions, 3 layouts -- **SOFT**
 
 - variant 1 (0x3C bytes): `src/code_8010E0D0.c:173`
-- variant 2 (0x3C bytes): `src/code_8011C7F0.c:1129`
+- variant 2 (0x3C bytes): `src/code_8011C7F0.c:1127`
 - variant 3 (0x44 bytes): `src/code_8014A5C0.c:128`
 
 - variant 1 vs 2: **SOFT**; +0x10: u8@0x10 vs f32@0x10 (only second used); +0x11: u8@0x11 vs f32@0x10 (only second used); +0x12: u8@0x12 vs f32@0x10 (only second used); +0x13: u8@0x13 vs f32@0x10 (only second used)
@@ -1219,7 +1231,7 @@
 
 ### `ListC`  -- 4 definitions, 4 layouts -- **SOFT**
 
-- variant 1 (0x74 bytes): `src/code_8011C7F0.c:139`
+- variant 1 (0x74 bytes): `src/code_8011C7F0.c:144`
 - variant 2 (0x74 bytes): `src/code_8014A5C0.c:205`
 - variant 3 (0xDC bytes): `src/code_8018B310.c:90`
 - variant 4 (0x74 bytes): `src/code_801B4010.c:205`
@@ -1253,7 +1265,7 @@
 
 ### `ListN`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x74 bytes): `src/code_8011C7F0.c:422`
+- variant 1 (0x74 bytes): `src/code_8011C7F0.c:426`
 - variant 2 (0x74 bytes): `src/code_801B7B40.c:79`
 
 - variant 1 vs 2: **SOFT**; +0xE: s16@0xE vs u8@0xE (only second used); +0xF: s16@0xE vs u8@0xF (only second used); +0x10: u8@0x10 vs u16@0x10 (only second used); +0x11: u8@0x11 vs u16@0x10 (only second used); +0x12: u8@0x12 vs u16@0x12 (only second used); +0x13: u8@0x13 vs u16@0x12 (only second used); +0x14: u8@0x14 vs u16@0x14 (only second used); +0x15: u8@0x15 vs u16@0x14 (only second used); +0x16: u8@0x16 vs u16@0x16 (only second used); +0x17: u8@0x17 vs u16@0x16 (only second used); +0x18: u8@0x18 vs u16@0x18 (only second used); +0x19: u8@0x19 vs u16@0x18 (only second used) ...
@@ -1266,7 +1278,7 @@
 
 ### `ListO`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x84 bytes): `src/code_8011C7F0.c:404`
+- variant 1 (0x84 bytes): `src/code_8011C7F0.c:408`
 - variant 2 (0x84 bytes): `src/code_801B7B40.c:136`
 
 - variant 1 vs 2: **SOFT**; +0x8: u8@0x8 vs f32@0x8 (only second used); +0x9: u8@0x9 vs f32@0x8 (only second used); +0xA: u8@0xA vs f32@0x8 (only second used); +0xB: u8@0xB vs f32@0x8 (only second used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used); +0xE: u8@0xE vs f32@0xC (only second used); +0xF: u8@0xF vs f32@0xC (only second used); +0x10: u8@0x10 vs f32@0x10 (only second used); +0x11: u8@0x11 vs f32@0x10 (only second used); +0x12: u8@0x12 vs f32@0x10 (only second used); +0x13: u8@0x13 vs f32@0x10 (only second used) ...
@@ -1280,7 +1292,7 @@
 ### `Mdl`  -- 3 definitions, 3 layouts -- **SOFT**
 
 - variant 1 (0x34 bytes): `src/code_801425D0.c:88`
-- variant 2 (0x40 bytes): `src/code_80165340.c:239`
+- variant 2 (0x40 bytes): `src/code_80165340.c:240`
 - variant 3 (0x34 bytes): `src/code_801B4010.c:127`
 
 - variant 1 vs 2: **SOFT**; +0xE: u8@0xE vs s16@0xE (only second used); +0xF: u8@0xF vs s16@0xE (only second used); +0x10: u8@0x10 vs s16@0x10 (only second used); +0x11: u8@0x11 vs s16@0x10 (only second used); +0x12: u8@0x12 vs s16@0x12 (only second used); +0x13: u8@0x13 vs s16@0x12 (only second used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x1C: u8@0x1C vs ptr@0x1C (only second used); +0x1D: u8@0x1D vs ptr@0x1C (only second used) ...
@@ -1328,7 +1340,7 @@
 
 ### `NodeF`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x38 bytes): `src/code_8011C7F0.c:1088`
+- variant 1 (0x38 bytes): `src/code_8011C7F0.c:1086`
 - variant 2 (0x8 bytes): `src/code_8018E660.c:47`
 
 - variant 1 vs 2: **SOFT**; +0x0: u8@0x0 vs ptr@0x0 (only second used); +0x1: u8@0x1 vs ptr@0x0 (only second used); +0x2: u8@0x2 vs ptr@0x0 (only second used); +0x3: u8@0x3 vs ptr@0x0 (only second used); +0x4: u8@0x4 vs ptr@0x4 (only second used); +0x5: u8@0x5 vs ptr@0x4 (only second used); +0x6: u8@0x6 vs ptr@0x4 (only second used); +0x7: u8@0x7 vs ptr@0x4 (only second used); size 0x38 vs 0x8
@@ -1342,7 +1354,7 @@
 
 ### `NodeH`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x28 bytes): `src/code_8011C7F0.c:1064`
+- variant 1 (0x28 bytes): `src/code_8011C7F0.c:1062`
 - variant 2 (0x50 bytes): `src/code_8018E660.c:68`
 
 - variant 1 vs 2: **SOFT**; +0x8: ptr@0x8 vs u8@0x8 (only first used); +0x9: ptr@0x8 vs u8@0x9 (only first used); +0xA: ptr@0x8 vs u8@0xA (only first used); +0xB: ptr@0x8 vs u8@0xB (only first used); +0xC: ptr@0xC vs u8@0xC (only first used); +0xD: ptr@0xC vs u8@0xD (only first used); +0xE: ptr@0xC vs u8@0xE (only first used); +0xF: ptr@0xC vs u8@0xF (only first used); +0x20: ptr@0x20 vs u8@0x20 (only first used); +0x21: ptr@0x20 vs u8@0x21 (only first used); +0x22: ptr@0x20 vs u8@0x22 (only first used); +0x23: ptr@0x20 vs u8@0x23 (only first used) ...
@@ -1383,8 +1395,8 @@
 
 ### `NodeK`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x14 bytes): `src/code_8011C7F0.c:1040`
-- variant 2 (0x38 bytes): `src/code_8019A990.c:3212`
+- variant 1 (0x14 bytes): `src/code_8011C7F0.c:1038`
+- variant 2 (0x38 bytes): `src/code_8019A990.c:3218`
 
 - variant 1 vs 2: **SOFT**; size 0x14 vs 0x38 (both files use the size)
 
@@ -1398,7 +1410,7 @@
 
 ### `NodeN`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x70 bytes): `src/code_8011C7F0.c:409`
+- variant 1 (0x70 bytes): `src/code_8011C7F0.c:413`
 - variant 2 (0x70 bytes): `src/code_801B7B40.c:59`
 
 - variant 1 vs 2: **SOFT**; +0xE: s16@0xE vs u8@0xE (only second used); +0xF: s16@0xE vs u8@0xF (only second used); +0x10: u8@0x10 vs u16@0x10 (only second used); +0x11: u8@0x11 vs u16@0x10 (only second used); +0x12: u8@0x12 vs u16@0x12 (only second used); +0x13: u8@0x13 vs u16@0x12 (only second used); +0x14: u8@0x14 vs u16@0x14 (only second used); +0x15: u8@0x15 vs u16@0x14 (only second used); +0x16: u8@0x16 vs u16@0x16 (only second used); +0x17: u8@0x17 vs u16@0x16 (only second used); +0x18: u8@0x18 vs u16@0x18 (only second used); +0x19: u8@0x19 vs u16@0x18 (only second used) ...
@@ -1426,7 +1438,7 @@
 
 ### `NodeO`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x80 bytes): `src/code_8011C7F0.c:394`
+- variant 1 (0x80 bytes): `src/code_8011C7F0.c:398`
 - variant 2 (0x80 bytes): `src/code_801B7B40.c:110`
 
 - variant 1 vs 2: **SOFT**; +0x8: u8@0x8 vs f32@0x8 (only second used); +0x9: u8@0x9 vs f32@0x8 (only second used); +0xA: u8@0xA vs f32@0x8 (only second used); +0xB: u8@0xB vs f32@0x8 (only second used); +0xC: u8@0xC vs f32@0xC (only second used); +0xD: u8@0xD vs f32@0xC (only second used); +0xE: u8@0xE vs f32@0xC (only second used); +0xF: u8@0xF vs f32@0xC (only second used); +0x10: u8@0x10 vs f32@0x10 (only second used); +0x11: u8@0x11 vs f32@0x10 (only second used); +0x12: u8@0x12 vs f32@0x10 (only second used); +0x13: u8@0x13 vs f32@0x10 (only second used) ...
@@ -1460,7 +1472,7 @@
 
 ### `NodeP`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x4C bytes): `src/code_801779C0.c:40`
+- variant 1 (0x4C bytes): `src/code_801779C0.c:43`
 - variant 2 (0x4C bytes): `src/code_801B7B40.c:160`
 
 - variant 1 vs 2: **SOFT**; +0x8: s32@0x8 vs u8@0x8 (only first used); +0x9: s32@0x8 vs u8@0x9 (only first used); +0xA: s32@0x8 vs u8@0xA (only first used); +0xB: s32@0x8 vs u8@0xB (only first used); +0xC: s32@0xC vs u8@0xC (only first used); +0xD: s32@0xC vs u8@0xD (only first used); +0xE: s32@0xC vs u8@0xE (only first used); +0xF: s32@0xC vs u8@0xF (only first used); +0x10: s32@0x10 vs u8@0x10 (only first used); +0x11: s32@0x10 vs u8@0x11 (only first used); +0x12: s32@0x10 vs u8@0x12 (only first used); +0x13: s32@0x10 vs u8@0x13 (only first used) ...
@@ -1483,7 +1495,7 @@
 
 ### `NodeU`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x38 bytes): `src/code_8011C7F0.c:1013`
+- variant 1 (0x38 bytes): `src/code_8011C7F0.c:1011`
 - variant 2 (0x54 bytes): `src/code_801B4010.c:189`
 
 - variant 1 vs 2: **SOFT**; +0x4: u8@0x4 vs ptr@0x4 (neither used); +0x5: u8@0x5 vs ptr@0x4 (neither used); +0x6: u8@0x6 vs ptr@0x4 (neither used); +0x7: u8@0x7 vs ptr@0x4 (neither used); +0x20: f32@0x20 vs u8@0x20 (only first used); +0x21: f32@0x20 vs u8@0x21 (only first used); +0x22: f32@0x20 vs u8@0x22 (only first used); +0x23: f32@0x20 vs u8@0x23 (only first used); +0x24: f32@0x24 vs u8@0x24 (only first used); +0x25: f32@0x24 vs u8@0x25 (only first used); +0x26: f32@0x24 vs u8@0x26 (only first used); +0x27: f32@0x24 vs u8@0x27 (only first used) ...
@@ -1506,7 +1518,7 @@
 ### `ObjA`  -- 3 definitions, 3 layouts -- **SOFT**
 
 - variant 1 (0x38 bytes): `src/code_8010E0D0.c:168`
-- variant 2 (0x38 bytes): `src/code_8011C7F0.c:1122`
+- variant 2 (0x38 bytes): `src/code_8011C7F0.c:1120`
 - variant 3 (0x38 bytes): `src/code_8014A5C0.c:108`
 
 - variant 1 vs 2: **SOFT**; +0x10: u8@0x10 vs f32@0x10 (only second used); +0x11: u8@0x11 vs f32@0x10 (only second used); +0x12: u8@0x12 vs f32@0x10 (only second used); +0x13: u8@0x13 vs f32@0x10 (only second used)
@@ -1539,7 +1551,7 @@
 ### `ObjC`  -- 4 definitions, 4 layouts -- **SOFT**
 
 - variant 1 (0x70 bytes): `src/code_8010E0D0.c:151`
-- variant 2 (0x70 bytes): `src/code_8011C7F0.c:120`
+- variant 2 (0x70 bytes): `src/code_8011C7F0.c:125`
 - variant 3 (0x70 bytes): `src/code_8014A5C0.c:170`
 - variant 4 (0x70 bytes): `src/code_801B4010.c:199`
 
@@ -1583,7 +1595,7 @@
 
 ### `Orbit98`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x98 bytes): `src/code_8011C7F0.c:345`
+- variant 1 (0x98 bytes): `src/code_8011C7F0.c:349`
 - variant 2 (0x98 bytes): `src/code_80182090.c:85`
 
 - variant 1 vs 2: **SOFT**; +0x0: u8@0x0 vs f32@0x0 (neither used); +0x1: u8@0x1 vs f32@0x0 (neither used); +0x2: u8@0x2 vs f32@0x0 (neither used); +0x3: u8@0x3 vs f32@0x0 (neither used); +0x4: u8@0x4 vs s32@0x4 (only second used); +0x5: u8@0x5 vs s32@0x4 (only second used); +0x6: u8@0x6 vs s32@0x4 (only second used); +0x7: u8@0x7 vs s32@0x4 (only second used); +0x8: u8@0x8 vs s16@0x8 (only second used); +0x9: u8@0x9 vs s16@0x8 (only second used); +0xA: u8@0xA vs u16@0xA (only second used); +0xB: u8@0xB vs u16@0xA (only second used) ...
@@ -1742,7 +1754,7 @@
 
 ### `Quake`  -- 5 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x14 bytes): `src/code_80165340.c:377`, `src/code_80197360.c:189`, `src/code_8019A990.c:406`, `src/code_801B7B40.c:149`
+- variant 1 (0x14 bytes): `src/code_80165340.c:387`, `src/code_80197360.c:189`, `src/code_8019A990.c:412`, `src/code_801B7B40.c:149`
 - variant 2 (0x4 bytes): `src/code_8012C5E0.c:199`
 
 - variant 1 vs 2: **SOFT**; size 0x14 vs 0x4 (both files use the size)
@@ -1759,7 +1771,7 @@
 
 ### `Rec120`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x120 bytes): `src/code_8011C7F0.c:1094`
+- variant 1 (0x120 bytes): `src/code_8011C7F0.c:1092`
 - variant 2 (0x120 bytes): `src/code_80179810.c:281`
 
 - variant 1 vs 2: **SOFT**; +0xF8: f32@0xF8 vs u8@0xF8 (only first used); +0xF9: f32@0xF8 vs u8@0xF9 (only first used); +0xFA: f32@0xF8 vs u8@0xFA (only first used); +0xFB: f32@0xF8 vs u8@0xFB (only first used); +0x100: s16@0x100 vs u8@0x100 (only first used); +0x101: s16@0x100 vs u8@0x101 (only first used); +0x102: s16@0x102 vs u8@0x102 (only first used); +0x103: s16@0x102 vs u8@0x103 (only first used); +0x114: u16@0x114 vs u8@0x114 (only first used); +0x115: u16@0x114 vs u8@0x115 (only first used); +0x116: u16@0x116 vs u8@0x116 (only first used); +0x117: u16@0x116 vs u8@0x117 (only first used)
@@ -1788,8 +1800,8 @@
 
 ### `SaveSlot`  -- 6 definitions, 4 layouts -- **SOFT**
 
-- variant 1 (0x1C bytes): `src/code_8010E0D0.c:132`, `src/code_80133E60.c:147`, `src/code_80165340.c:343`
-- variant 2 (0x1C bytes): `src/code_8011C7F0.c:207`
+- variant 1 (0x1C bytes): `src/code_8010E0D0.c:132`, `src/code_80133E60.c:147`, `src/code_80165340.c:344`
+- variant 2 (0x1C bytes): `src/code_8011C7F0.c:212`
 - variant 3 (0x1C bytes): `src/code_8012C5E0.c:99`
 - variant 4 (0x1C bytes): `src/code_80132940.c:45`
 
@@ -1820,7 +1832,7 @@
 
 ### `SceneObj`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x3C bytes): `src/code_80155B90.c:197`
+- variant 1 (0x3C bytes): `src/code_80155B90.c:194`
 - variant 2 (0x3C bytes): `src/code_8015C350.c:71`
 
 - variant 1 vs 2: **SOFT**; +0x4: u8@0x4 vs char@0x4 (only second used); +0x5: u8@0x5 vs char@0x5 (only second used); +0x6: u8@0x6 vs char@0x6 (only second used); +0x7: u8@0x7 vs char@0x7 (only second used); +0x8: u8@0x8 vs char@0x8 (only second used); +0x9: u8@0x9 vs char@0x9 (only second used); +0xA: u8@0xA vs char@0xA (only second used); +0xB: u8@0xB vs char@0xB (only second used); +0xC: u8@0xC vs char@0xC (only second used); +0x14: u8@0x14 vs ptr@0x14 (only second used); +0x15: u8@0x15 vs ptr@0x14 (only second used); +0x16: u8@0x16 vs ptr@0x14 (only second used) ...
@@ -1957,25 +1969,6 @@
 | 0x16 |  |  | `s16 unk16` |
 | size | 0x8 (size unused) | 0xC (size unused) | 0x18 (size unused) |
 
-### `Sub`  -- 2 definitions, 2 layouts -- **SOFT**
-
-- variant 1 (0x8 bytes): `src/code_80139D70.c:48`
-- variant 2 (0x1C bytes): `src/code_801A8E30.c:254`
-
-- variant 1 vs 2: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x4: s32@0x4 vs u8@0x4 (only first used); +0x5: s32@0x4 vs u8@0x5 (only first used); +0x6: s32@0x4 vs u8@0x6 (only first used); +0x7: s32@0x4 vs u8@0x7 (only first used); size 0x8 vs 0x1C
-
-| offset | variant 1 | variant 2 |
-|---|---|---|
-| 0x0 | `s32 unk0` (unused) | `u8 unk00[8]` (unused) |
-| 0x4 | `s32 unk4` |  |
-| 0x8 |  | `s32 unk08` |
-| 0xC |  | `u8 unk0C[4]` (unused) |
-| 0x10 |  | `s16 unk10` |
-| 0x12 |  | `s16 unk12` |
-| 0x14 |  | `s32 unk14` |
-| 0x18 |  | `u8 unk18[4]` (unused) |
-| size | 0x8 (size unused) | 0x1C |
-
 ### `Unk58`  -- 2 definitions, 2 layouts -- **SOFT**
 
 - variant 1 (0x24 bytes): `src/code_80155B90.c:100`
@@ -1995,7 +1988,7 @@
 
 ### `Wave`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x34 bytes): `src/code_8011C7F0.c:353`
+- variant 1 (0x34 bytes): `src/code_8011C7F0.c:357`
 - variant 2 (0x4 bytes): `src/code_801425D0.c:54`
 
 - variant 1 vs 2: **SOFT**; +0x0: u8@0x0 vs u16@0x0 (only second used); +0x1: u8@0x1 vs u16@0x0 (only second used); +0x2: u8@0x2 vs u16@0x2 (only second used); +0x3: u8@0x3 vs u16@0x2 (only second used); size 0x34 vs 0x4
@@ -2039,7 +2032,7 @@
 ### `struct ActCol`  -- 2 definitions, 2 layouts -- **SOFT**
 
 - variant 1 (0x18C bytes): `src/code_80197360.c:148`
-- variant 2 (0x18C bytes): `src/code_8019A990.c:73`
+- variant 2 (0x18C bytes): `src/code_8019A990.c:79`
 
 - variant 1 vs 2: **SOFT**; +0x0: s32@0x0 vs ptr@0x0 (only second used); +0x4: s32@0x4 vs ptr@0x4 (only second used); +0x8: s32@0x8 vs ptr@0x8 (only second used); +0xC: s32@0xC vs ptr@0xC (only second used); +0x10: s32@0x10 vs u8@0x10 (neither used); +0x11: s32@0x10 vs u8@0x11 (neither used); +0x12: s32@0x10 vs u8@0x12 (neither used); +0x13: s32@0x10 vs u8@0x13 (neither used); +0x14: s32@0x14 vs u8@0x14 (neither used); +0x15: s32@0x14 vs u8@0x15 (neither used); +0x16: s32@0x14 vs u8@0x16 (neither used); +0x17: s32@0x14 vs u8@0x17 (neither used) ...
 
@@ -2065,7 +2058,7 @@
 ### `struct AnimSeg`  -- 2 definitions, 2 layouts -- **SOFT**
 
 - variant 1 (0xC bytes): `src/code_80197360.c:163`
-- variant 2 (0xC bytes): `src/code_8019A990.c:96`
+- variant 2 (0xC bytes): `src/code_8019A990.c:102`
 
 - variant 1 vs 2: **SOFT**; +0x2: u8@0x2 vs s16@0x2 (only second used); +0x3: u8@0x3 vs s16@0x2 (only second used); +0x4: u8@0x4 vs f32@0x4 (only second used); +0x5: u8@0x5 vs f32@0x4 (only second used); +0x6: u8@0x6 vs f32@0x4 (only second used); +0x7: u8@0x7 vs f32@0x4 (only second used)
 
@@ -2126,7 +2119,7 @@
 
 ### `NodeQ`  -- 2 definitions, 2 layouts -- **COMPATIBLE**
 
-- variant 1 (0x8 bytes): `src/code_80165340.c:337`
+- variant 1 (0x8 bytes): `src/code_80165340.c:338`
 - variant 2 (0x578 bytes): `src/code_801B7B40.c:291`
 
 - variant 1 vs 2: **COMPATIBLE**; size 0x8 vs 0x578
@@ -2149,7 +2142,7 @@
 
 ### `Skel`  -- 4 definitions, 3 layouts -- **COMPATIBLE**
 
-- variant 1 (0x10 bytes): `src/code_80165340.c:256`, `src/code_801B4010.c:135`
+- variant 1 (0x10 bytes): `src/code_80165340.c:257`, `src/code_801B4010.c:135`
 - variant 2 (0x4 bytes): `src/code_8011AB30.c:165`
 - variant 3 (0x1C bytes): `src/code_801425D0.c:95`
 
@@ -2181,7 +2174,7 @@
 
 ### `Unk80150EA4Obj`  -- 4 definitions, 2 layouts -- **COMPATIBLE**
 
-- variant 1 (0x48 bytes): `src/code_8010E0D0.c:189`, `src/code_8011C7F0.c:147`
+- variant 1 (0x48 bytes): `src/code_8010E0D0.c:189`, `src/code_8011C7F0.c:152`
 - variant 2 (0x4C bytes): `src/code_8014F400.c:256`, `src/code_80150110.c:225`
 
 - variant 1 vs 2: **COMPATIBLE**; size 0x48 vs 0x4C
@@ -2217,11 +2210,11 @@
 
 ### `Box`  -- 6 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x18 bytes): `src/code_8012C5E0.c:319`, `src/code_80147000.c:67`, `src/code_80179810.c:25`, `src/code_80197360.c:56`, `src/code_8019A990.c:167`, `src/code_801B4010.c:85`
+- variant 1 (0x18 bytes): `src/code_8012C5E0.c:318`, `src/code_80147000.c:67`, `src/code_80179810.c:25`, `src/code_80197360.c:56`, `src/code_8019A990.c:173`, `src/code_801B4010.c:85`
 
 ### `Cut`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0xC bytes): `src/code_8011AB30.c:192`, `src/code_8012C5E0.c:324`
+- variant 1 (0xC bytes): `src/code_8011AB30.c:192`, `src/code_8012C5E0.c:323`
 
 ### `DmaWord`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2229,19 +2222,19 @@
 
 ### `Fog`  -- 6 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_8010E0D0.c:178`, `src/code_8011C7F0.c:92`, `src/code_801425D0.c:198`, `src/code_8014A5C0.c:80`, `src/code_80188F90.c:138`, `src/code_801B4010.c:170`
+- variant 1 (0x8 bytes): `src/code_8010E0D0.c:178`, `src/code_8011C7F0.c:92`, `src/code_801425D0.c:185`, `src/code_8014A5C0.c:80`, `src/code_80188F90.c:131`, `src/code_801B4010.c:170`
 
 ### `Gfx`  -- 8 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_80139D70.c:17`, `src/code_801425D0.c:37`, `src/code_80145680.c:7`, `src/code_8014A5C0.c:6`, `src/code_8014F400.c:170`, `src/code_80150110.c:139`, `src/code_80188F90.c:113`, `src/code_801B7B40.c:250`
+- variant 1 (0x8 bytes): `src/code_80139D70.c:17`, `src/code_801425D0.c:37`, `src/code_80145680.c:7`, `src/code_8014A5C0.c:6`, `src/code_8014F400.c:170`, `src/code_80150110.c:139`, `src/code_80188F90.c:106`, `src/code_801B7B40.c:250`
 
 ### `GfxA`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x10 bytes): `src/code_8010E0D0.c:127`, `src/code_8011C7F0.c:307`
+- variant 1 (0x10 bytes): `src/code_8010E0D0.c:127`, `src/code_8011C7F0.c:311`
 
 ### `GfxB`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x34 bytes): `src/code_8010E0D0.c:120`, `src/code_8011C7F0.c:300`
+- variant 1 (0x34 bytes): `src/code_8010E0D0.c:120`, `src/code_8011C7F0.c:304`
 
 ### `Img`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2249,7 +2242,7 @@
 
 ### `LevelBest`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x6 bytes): `src/code_8011C7F0.c:728`, `src/code_8012C5E0.c:257`
+- variant 1 (0x6 bytes): `src/code_8011C7F0.c:724`, `src/code_8012C5E0.c:256`
 
 ### `MeshA`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2257,7 +2250,7 @@
 
 ### `Meter`  -- 3 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x18 bytes): `src/code_8011C7F0.c:2132`, `src/code_8014A5C0.c:297`, `src/code_8019A990.c:428`
+- variant 1 (0x18 bytes): `src/code_8011C7F0.c:2388`, `src/code_8014A5C0.c:297`, `src/code_8019A990.c:434`
 
 ### `Model`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2269,7 +2262,7 @@
 
 ### `NmeType`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0xC bytes): `src/code_80191120.c:328`, `src/code_8019A990.c:240`
+- variant 1 (0xC bytes): `src/code_80191120.c:328`, `src/code_8019A990.c:246`
 
 ### `Obj_8014FE88`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2289,7 +2282,7 @@
 
 ### `Rgb`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_8011C7F0.c:3999`, `src/code_8014A5C0.c:315`
+- variant 1 (0x8 bytes): `src/code_8011C7F0.c:5462`, `src/code_8014A5C0.c:315`
 
 ### `S1`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2305,15 +2298,15 @@
 
 ### `Song`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_801779C0.c:141`, `src/code_801B4010.c:211`
+- variant 1 (0x8 bytes): `src/code_801779C0.c:144`, `src/code_801B4010.c:211`
 
 ### `SurfType`  -- 3 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x1C bytes): `src/code_80133E60.c:135`, `src/code_8015C350.c:146`, `src/code_80165340.c:283`
+- variant 1 (0x1C bytes): `src/code_80133E60.c:135`, `src/code_8015C350.c:146`, `src/code_80165340.c:284`
 
 ### `Unk80150EA4Elem`  -- 4 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_8010E0D0.c:195`, `src/code_8011C7F0.c:153`, `src/code_8014F400.c:278`, `src/code_80150110.c:247`
+- variant 1 (0x8 bytes): `src/code_8010E0D0.c:195`, `src/code_8011C7F0.c:158`, `src/code_8014F400.c:278`, `src/code_80150110.c:247`
 
 ### `Unk80151EC0`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2329,7 +2322,7 @@
 
 ### `Unk801F1B24`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x10 bytes): `src/code_8010E0D0.c:212`, `src/code_8011C7F0.c:173`
+- variant 1 (0x10 bytes): `src/code_8010E0D0.c:212`, `src/code_8011C7F0.c:178`
 
 ### `Unk8028F7D8`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2337,11 +2330,11 @@
 
 ### `Unk8028F7DC`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0xC bytes): `src/code_8010E0D0.c:207`, `src/code_8011C7F0.c:168`
+- variant 1 (0xC bytes): `src/code_8010E0D0.c:207`, `src/code_8011C7F0.c:173`
 
 ### `Unk8028F82C`  -- 4 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x10 bytes): `src/code_8010E0D0.c:200`, `src/code_8011C7F0.c:158`, `src/code_8014F400.c:283`, `src/code_80150110.c:252`
+- variant 1 (0x10 bytes): `src/code_8010E0D0.c:200`, `src/code_8011C7F0.c:163`, `src/code_8014F400.c:283`, `src/code_80150110.c:252`
 
 ### `Uv`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2349,7 +2342,7 @@
 
 ### `WidgetSub`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_8014A5C0.c:253`, `src/code_80182090.c:1306`
+- variant 1 (0x8 bytes): `src/code_8014A5C0.c:253`, `src/code_80182090.c:1303`
 
 ## Differently named structs with the same layout
 
@@ -2363,16 +2356,16 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `ONode`: `src/code_80165340.c:103`
 - **0x52 bytes** { 0x0 u8 [0x50], 0x50 s16 }
   - `ObjPath`: `src/code_80165340.c:52`
-  - `Path`: `src/code_8011C7F0.c:365`
-  - `PlatPath`: `src/code_8019A990.c:2463`
+  - `Path`: `src/code_8011C7F0.c:369`
+  - `PlatPath`: `src/code_8019A990.c:2469`
 - **0x24 bytes** { 0x0 u8 [0x1C], 0x1C s32, 0x20 s32 }
   - `Src`: `src/code_801AE510.c:182`
-  - `Unk8029F458`: `src/code_8011C7F0.c:3218`
+  - `Unk8029F458`: `src/code_8011C7F0.c:4154`
 - **0x24 bytes** { 0x0 Vec3f, 0xC u8 [0xC], 0x18 f32, 0x1C f32, 0x20 u8 [2], 0x22 u16 }
-  - `Hit`: `src/code_8012C5E0.c:281`, `src/code_80165340.c:167`
+  - `Hit`: `src/code_8012C5E0.c:280`, `src/code_80165340.c:167`
   - `Unk58`: `src/code_8015C350.c:105`
 - **0x20 bytes** { 0x0 u8 [0xC], 0xC u16, 0xE u16, 0x10 u8 [0xC], 0x1C u8 * }
-  - `Asset`: `src/code_8011C7F0.c:330`
+  - `Asset`: `src/code_8011C7F0.c:334`
   - `Thing`: `src/code_80139D70.c:39`
 - **0x18 bytes** { 0x0 u8 [0x14], 0x14 Model * }
   - `Mesh`: `src/code_8015C350.c:64`
@@ -2380,21 +2373,21 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Obj_801528E0`: `src/code_8014F400.c:219`, `src/code_80150110.c:188`
   - `Obj_80153588`: `src/code_8014F400.c:238`, `src/code_80150110.c:207`
 - **0x18 bytes** { 0x0 Vec3f, 0xC Vec3f }
-  - `Box`: `src/code_8012C5E0.c:319`, `src/code_80147000.c:67`, `src/code_80179810.c:25`, `src/code_80197360.c:56`, `src/code_8019A990.c:167`, `src/code_801B4010.c:85`
+  - `Box`: `src/code_8012C5E0.c:318`, `src/code_80147000.c:67`, `src/code_80179810.c:25`, `src/code_80197360.c:56`, `src/code_8019A990.c:173`, `src/code_801B4010.c:85`
   - `Spread`: `src/code_80191120.c:50`
 - **0x14 bytes** { 0x0 f32 [4], 0x10 s32 }
   - `Key`: `src/code_801425D0.c:74`
-  - `MdlKey`: `src/code_80165340.c:234`
+  - `MdlKey`: `src/code_80165340.c:235`
 - **0x10 bytes** { 0x0 s32, 0x4 s32, 0x8 s32, 0xC void * }
   - `Bank`: `src/code_8014F400.c:148`, `src/code_80150110.c:117`
   - `Thing`: `src/code_8014F400.c:136`, `src/code_80150110.c:105`
 - **0x10 bytes** { 0x0 u8 [0xC], 0xC GfxB * }
   - `ActSkel`: `src/code_8012C5E0.c:168`
   - `Fb`: `src/code_8017F25C.c:100`
-  - `GfxA`: `src/code_8010E0D0.c:127`, `src/code_8011C7F0.c:307`
+  - `GfxA`: `src/code_8010E0D0.c:127`, `src/code_8011C7F0.c:311`
   - `Holder`: `src/code_80155B90.c:160`, `src/code_8015C350.c:86`, `src/code_80180A80.c:14`
   - `MeshA`: `src/code_80155B90.c:87`, `src/code_80179810.c:261`
-  - `Skel`: `src/code_80165340.c:256`, `src/code_801B4010.c:135`
+  - `Skel`: `src/code_80165340.c:257`, `src/code_801B4010.c:135`
   - `UnkC8`: `src/code_80191120.c:225`
 - **0x10 bytes** { 0x0 u8 [0xC], 0xC u16, 0xE u16 }
   - `Img`: `src/code_80155B90.c:122`, `src/code_8015C350.c:31`
@@ -2403,31 +2396,28 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `WidgetDesc`: `src/code_80191120.c:340`
 - **0xC bytes** { 0x0 f32, 0x4 f32, 0x8 f32 }
   - `Vec3f`: `include/structs.h:58`
-  - `Vec3fG`: `src/code_801425D0.c:192`
+  - `Vec3fG`: `src/code_801425D0.c:179`
 - **0xC bytes** { 0x0 u8 *, 0x4 s32, 0x8 s32 }
   - `Unk8028F7D8`: `src/code_8014F400.c:76`, `src/code_80150110.c:45`
   - `Unk8028F7D8_8014F510`: `src/code_8014F400.c:291`
 - **0xC bytes** { 0x0 s16, 0x2 s16, 0x4 f32, 0x8 u8 [4] }
   - `AnimSeg`: `src/code_8012C5E0.c:44`
   - `Seg`: `src/code_80165340.c:28`
-  - `struct AnimSeg`: `src/code_8019A990.c:96`
+  - `struct AnimSeg`: `src/code_8019A990.c:102`
 - **0xC bytes** { 0x0 Vec3f }
   - `Plane`: `src/code_80162BE0.c:11`, `src/code_80191120.c:148`
   - `Stop`: `src/code_8012C5E0.c:61`
-  - `struct ObjPlane`: `src/code_8019A990.c:88`
+  - `struct ObjPlane`: `src/code_8019A990.c:94`
 - **0x8 bytes** { 0x0 SubG *, 0x4 SubG * }
   - `Node`: `src/code_80145680.c:113`, `src/code_8017F25C.c:42`
   - `NodeE`: `src/code_8018E380.c:47`
   - `NodeF`: `src/code_8018E660.c:47`
-  - `NodeQ`: `src/code_80165340.c:337`
+  - `NodeQ`: `src/code_80165340.c:338`
   - `QueueNode`: `src/code_8017F25C.c:90`
-  - `SubG`: `src/code_8011C7F0.c:1075`
+  - `SubG`: `src/code_8011C7F0.c:1073`
 - **0x8 bytes** { 0x0 u8 *, 0x4 s32 }
   - `Cue`: `src/code_801B7B40.c:206`
-  - `Song`: `src/code_801779C0.c:141`, `src/code_801B4010.c:211`
-- **0x8 bytes** { 0x0 s32, 0x4 s32 }
-  - `Sub`: `src/code_80139D70.c:48`
-  - `Unk80150EA4Elem`: `src/code_8010E0D0.c:195`, `src/code_8011C7F0.c:153`, `src/code_8014F400.c:278`, `src/code_80150110.c:247`
+  - `Song`: `src/code_801779C0.c:144`, `src/code_801B4010.c:211`
 - **0x8 bytes** { 0x0 u8 [3], 0x3 s8, 0x4 u8 [3], 0x7 s8 }
   - `Ambient`: `src/code_801B4010.c:180`
   - `Ambient_t`: `src/code_80188F90.c:94`
@@ -2438,13 +2428,12 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `PlatAnim`: `src/code_8015C350.c:99`
   - `Stop`: `src/code_8011AB30.c:136`
 - **0x4 bytes** { 0x0 Link * }
-  - `CurPlat`: `src/code_80182090.c:536`
-  - `Link`: `src/code_8011C7F0.c:998`
-  - `List2`: `src/code_801425D0.c:152`
-  - `ListW`: `src/code_801425D0.c:153`
+  - `CurPlat`: `src/code_80182090.c:535`
+  - `Link`: `src/code_8011C7F0.c:996`
+  - `ListW`: `src/code_801425D0.c:140`
 - **0x4 bytes** { 0x0 s16, 0x2 s16 }
-  - `Caption`: `src/code_8011C7F0.c:3994`
-  - `PairAC`: `src/code_8019A990.c:129`
+  - `Caption`: `src/code_8011C7F0.c:5457`
+  - `PairAC`: `src/code_8019A990.c:135`
 - **0x4 bytes** { 0x0 u16, 0x2 u16 }
   - `Uv`: `src/code_8014F400.c:193`, `src/code_80150110.c:162`
   - `Wave`: `src/code_801425D0.c:54`
@@ -2458,5 +2447,5 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Mesh`: `src/code_801B4010.c:123`
   - `MeshC`: `src/code_80155B90.c:78`
   - `MeshInfo`: `src/code_80182090.c:12`
-  - `Msg`: `src/code_80139D70.c:59`
+  - `Msg`: `src/code_80139D70.c:49`
 

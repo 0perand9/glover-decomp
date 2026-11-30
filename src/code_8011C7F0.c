@@ -758,17 +758,19 @@ extern s32 D_80299394[];
 void func_8011FF40(s32 level);
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
- * $Revision: pair every source file in this ROM emits. Nothing points at it,
- * so splat cannot place it by migration and drops it wherever its own
- * ordering falls; it has to lead the file by hand or every later literal in
- * the run is emitted 0x24 bytes early. It is also the lowest rodata address
- * this object owns, so it must precede every function unit.
+ * "$Revision:" pair every source file in this ROM emits, written as the two
+ * `#ident` lines it came from. cc1 puts them at the head of .rdata,
+ * unlabelled and unaligned (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). It is the lowest rodata address this
+ * object owns, so the lines stay ahead of every function. Until this was done
+ * the pair was a GLOBAL_ASM pragma for D_80100DC0.
  *
  * Unlike most runs, there is no 12-byte build stamp in front of this pair:
  * ROM 0x1DB0-0x1DBF is the previous object's own float pool (pi, 17.0, 4.0,
  * 0.3), so the cut is at the pair itself, which is 16-aligned at both ends of
  * the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/D_80100DC0.s")
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_8011C7F0(void) {
     func_8011C810();
@@ -1140,7 +1142,6 @@ extern NodeG   D_802993A0;
 extern NodeF   D_80299210;
 extern Lights  D_802991A0;
 extern ListA   D_802892D8;
-extern ActorList D_8026A148;
 extern Rec120  D_802A2000[];
 extern Actor   D_8029F5D8[];
 extern Joint  *D_801E76B0;
@@ -2671,7 +2672,6 @@ extern u8     D_801E75C4;
 extern s16    D_801F7F7C;
 extern s32    D_801F7F80;
 extern s32    D_801F7F84;
-extern Actor *D_80269F40[];
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018E260(s32 arg0);
 void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);

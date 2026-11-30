@@ -147,7 +147,7 @@ def main():
                 where = "%s%s%s" % (cname, idx, "" if rel == 0 else " +%d" % rel)
             uses = functions_using(f, d.name)
             un = sorted(asm_refs.get("D_%08X" % a, ()))
-            nm = [fn + (" (near-miss)" if fn in nearmiss else "") for fn in un]
+            nm = ["%s (%s%s)" % (fn, fn_file[fn].replace("src/code_", "").replace(".c", ""), ", near-miss" if fn in nearmiss else "") for fn in un]
             state = "near-miss" if un else "C"
             rows.append(dict(file=f, sym=d.name, decl=I.spell(d.t, d.name), where=where, shared=shared, cfile=cfile,
                              uses=uses, nm=nm, pragmas=len(pragmas), state=state, held=f in P.FROZEN))
@@ -163,10 +163,16 @@ def main():
     out.append("| matched C only | %d |" % counts["C"])
     out.append("")
     n_held = len([r for r in rows if r["held"]])
-    out.append("**%d of the %d wait on a held file** (`proto.FROZEN`: %s). Their rows say WAITS in the first"
-               " column; nobody but that file's agent may respell them until the owner declares the file free."
-               " The other %d can be converted now with `member.py`." % (
-                   n_held, len(rows), ", ".join(sorted(f.replace("src/", "") for f in P.FROZEN)), len(rows) - n_held))
+    if P.FROZEN:
+        out.append("**%d of the %d wait on a held file** (`proto.FROZEN`: %s). Their rows say WAITS in the first"
+                   " column; nobody but that file's agent may respell them until the owner declares the file free."
+                   " The other %d can be converted now with `member.py`." % (
+                       n_held, len(rows), ", ".join(sorted(f.replace("src/", "") for f in P.FROZEN)), len(rows) - n_held))
+    else:
+        out.append("No file is held: every row can be converted now (`member.py SYMBOL OBJECT member`, one file at a"
+                   " time, `make objcheck` the judge). In the first table the last column names every function still"
+                   " in assembly whose code references the address, with the file it is in: whoever writes that"
+                   " function needs the member spelling.")
     out.append("")
     titles = {"near-miss": "An unmatched function references the address: the member spelling may be what it needs",
               "asm": "",
@@ -181,7 +187,7 @@ def main():
             if len(r["uses"]) > 6:
                 fns += ", ... (%d functions)" % len(r["uses"])
             if r["nm"]:
-                fns = "UNMATCHED: " + ", ".join(r["nm"][:8]) + (" ..." if len(r["nm"]) > 8 else "") + ("; matched: " + fns if fns else "")
+                fns = "UNMATCHED: " + ", ".join(r["nm"]) + ("; matched: " + fns if fns else "")
             out.append("| %s%s | `%s` | `%s` | %s | %s |" % (
                 r["file"].replace("src/", ""), " (held: WAITS)" if r["held"] else "", r["decl"], r["where"],
                 "structs.h / variables.h" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))

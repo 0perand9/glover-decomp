@@ -45,16 +45,6 @@ typedef struct Thing {
 } Thing;
 
 
-typedef struct {
-    s32 unk0;
-    s32 unk4;
-} Sub;
-
-typedef struct {
-    u8   pad0[0xDC];
-    Sub *unkDC;
-} Obj;
-
 
 typedef struct {
     s16 unk00;
@@ -109,7 +99,6 @@ extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
 extern u8    D_801EC7A4;
-extern Obj  *D_8026A148;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
 extern s32   D_80284E98;
@@ -1060,7 +1049,7 @@ void func_8013D990(s32 arg0) {
                 case 5:
                     if (!(D_801E7530[0].unk54 & 1) && D_801E7530[0].unk01 != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
-                            (D_8026A148->unkDC != NULL && D_8026A148->unkDC->unk4 != 0)) {
+                            (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
                             func_80128DF8(0xE, 1, 1);
                         }
                     }
@@ -1201,7 +1190,7 @@ void func_8013E1B0(s32 arg0) {
                 }
             }
             if (D_801E7530[0].unk01 >= 0x2E) {
-                if (D_8026A148->unkDC == NULL || D_8026A148->unkDC->unk4 == 0) {
+                if (D_8026A148.sentinel.unk00->unkDC == NULL || D_8026A148.sentinel.unk00->unkDC->unk04 == 0) {
                     D_8028F8E0.unk34 = D_801F95C8;
                     D_8028F9C8.unk004.unk34 = D_801F95F0;
                 }

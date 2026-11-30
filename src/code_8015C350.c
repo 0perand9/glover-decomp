@@ -155,9 +155,6 @@ typedef struct SurfType {
 
 extern Vec3f D_801ED3C4;
 extern SurfType D_801ED74C[];
-extern ActorList D_80269F70;
-extern ActorList D_8026A148;
-extern ActorList D_8026A058;
 extern Quat D_801ED3E0;
 
 extern void func_8014AC1C(Spr *arg0, void *after);

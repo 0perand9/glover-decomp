@@ -102,8 +102,9 @@ segments:
       # Claimed so the seventeen functions here that pool a float, name a
       # string or switch could come out of assembly (all have); the entries
       # that put each literal in its owner's chunk are in symbol_addrs.txt,
-      # and the unreferenced pair is the hand-placed D_801000A0 pragma at the
-      # top of the .c -- the only bytes of the run that still come from asm.
+      # and the unreferenced pair is two `#ident` lines at the top of the .c
+      # (it was a hand-placed D_801000A0 pragma): no byte of the run comes
+      # from asm.
       - [0x10A0, .rodata, code_8010E0D0]
       # Runs 3..7 (code_80110520 .. code_80118B70), still verbatim.
       - [0x1220, rodata, main_rdata_r3]
@@ -379,8 +380,8 @@ segments:
       # land between func_80167604's literals and func_80171924's if the
       # object owns the run. Every literal in the run migrates into the one
       # function that references it; the entries that make that true are in
-      # symbol_addrs.txt. The unreferenced pair is the hand-placed D_80107710
-      # pragma at the top of the .c.
+      # symbol_addrs.txt. The unreferenced pair is two `#ident` lines at the
+      # top of the .c (it was a hand-placed D_80107710 pragma).
       - [0x8710, .rodata, code_80165340]
       # Run 30 -- src/code_801779C0.c (ROM 0x9570..0x9780, vram
       # 0x80108570..0x80108780), cut pair to pair as notes/MAIN1D_CARVE.md
@@ -427,8 +428,9 @@ segments:
       # the block resolve 4 bytes off. The 12 bytes at 0x99C4 stay in
       # main_rdata2c. Same choice code_80188F90 already makes at 0xA4F0.
       # The pair itself is referenced by nothing, so rodata migration can
-      # never place it: it is emitted by the hand-placed D_801089D0 pragma at
-      # the top of src/code_80180A80.c and that pragma must stay first.
+      # never place it: it is emitted by two `#ident` lines at the top of
+      # src/code_80180A80.c (it was a hand-placed D_801089D0 pragma), which
+      # must stay ahead of everything there that emits rodata.
       - [0x99D0, .rodata, code_80180A80]
       # Run 35 -- the UPPER parser object, src/code_80182090.c (ROM
       # 0x9BA0..0xA4F0, vram 0x80108BA0..0x801094F0). Referenced only by
@@ -511,8 +513,8 @@ segments:
       - [0xB480, .rodata, code_80197360]
       # Run 43, code_8019A990's (ROM 0xB830..0xC0E0, vram 0x8010A830..
       # 0x8010B0E0), cut pair to pair; both ends 16-aligned. In order: the
-      # "$Revision:" pair (unreferenced, hand-placed), then each function's
-      # literals in function order: strings and jump tables from cc1, floats
+      # "$Revision:" pair (unreferenced; two `#ident` lines in the .c), then each
+      # function's literals in function order: strings and jump tables from cc1, floats
       # and doubles pooled by the assembler in first-use order. The last word
       # (0x8010B0DC, 0x0002178A) is debris below the next pair and is carried
       # as a symbol of its own. Entries in symbol_addrs.txt cut the 4-mod-8

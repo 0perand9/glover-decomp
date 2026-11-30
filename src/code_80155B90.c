@@ -168,11 +168,8 @@ typedef struct Holder {
 extern u8   D_801071E8[];
 extern Vec3 D_801ED3C4;
 extern void func_8014AC1C(Spr *arg0, void *after);
-extern ActorList D_80269F70;
-extern ActorList D_8026A148;
 
 extern void func_8017D7B8(Plat *arg0);
-extern ActorList D_8026A058;
 extern const f32 D_80107160;
 extern const f64 D_80107164;
 extern const f32 D_8010716C;

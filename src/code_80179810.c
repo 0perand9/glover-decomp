@@ -318,7 +318,6 @@ extern Rec D_802996E8[];
 
 extern u32 D_80297BEC;
 
-extern Actor D_8026A148;      /* sentinel of the list of all actors */
 extern Rec120 D_802A2000[120];
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
@@ -592,7 +591,7 @@ void func_80179F5C(Plat *o, s32 arg1) {
             }
         }
     }
-    for (a = D_8026A148.unk00; a != &D_8026A148; a = a->unk00) {
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
         if (a->unkD8 != NULL) {
             if (a->unkD8->unk178[0] == o) {
                 a->unkD8->unk178[0] = NULL;

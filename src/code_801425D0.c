@@ -121,27 +121,15 @@ typedef struct Slot {
 
 /* The render-list view of the same objects: intrusive prev/next links and
  * the 120-slot array's live flag. */
+/* One of the 0x120-byte records at D_802A2000: it opens with an actor and has
+ * a byte at +0xE4 that says the record is in use. (The same type had stood
+ * for the actors of the list at 0x80269F70 and for that list's head; those
+ * are Actor and ActorList now.) */
 typedef struct Obj {
-    /* 0x00 */ u8 pad00[0x10];
-    /* 0x10 */ struct Obj *unk10;
-    /* 0x14 */ struct Obj *unk14;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ u8 pad1C[0xB];
-    /* 0x27 */ u8 unk27;
-    /* 0x28 */ u8 pad28[0xA0];
-    /* 0xC8 */ Skel *unkC8;
-    /* 0xCC */ u8 padCC[0x18];
+    /* 0x00 */ Actor act;
     /* 0xE4 */ union { u32 w; u8 b; } unkE4;
     /* 0xE8 */ u8 padE8[0x38];
 } Obj;
-
-typedef struct Obj2 {
-    /* 0x00 */ struct Obj2 *unk00;
-    /* 0x04 */ u8  pad04[0x14];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ u8  pad1C[0x18];
-    /* 0x34 */ u8  unk34[4];
-} Obj2;
 
 typedef struct Wrap {
     /* 0x00 */ struct Wrap *unk00;
@@ -149,7 +137,6 @@ typedef struct Wrap {
     /* 0x08 */ Obj unk08;
 } Wrap;
 
-typedef struct List2 { Obj2 *next; } List2;
 typedef struct ListW { struct Wrap *next; } ListW;
 
 typedef struct Elem {
@@ -212,11 +199,9 @@ extern f32     D_80106098;
 extern u8      D_80106090[];
 extern u8      D_8028F914[];
 extern u8      D_8029F5C9;
-extern List2   D_8026A148;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
-extern Obj     D_80269F70;
 extern s32     D_801EC86C;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
@@ -228,7 +213,6 @@ extern Gfx    *D_80202240;
 extern Obj     D_802A2000[];
 extern ListW   D_8029F210;
 extern s32     D_80289310;
-extern Obj    *D_80269F40[];
 extern Elem    D_8029999C[];
 extern Vec3fG  D_80263AB0;
 extern s32     D_80263ABC;
@@ -271,7 +255,6 @@ extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801804A0(s32, u8 *);
 extern void func_80180534(s32);
 extern void func_801B3D60(void);
-extern void func_80189224(Obj *);
 extern void *func_8014BB90(void);
 extern void func_8014BE1C(void *);
 extern void func_801A7AC4(u8);
@@ -676,13 +659,13 @@ void func_80142A10(void) {
  * (one word too many); routing the comparison through the pointer too
  * coalesces them (one word too few). The ROM has the mix. */
 void func_801431AC(void) {
-    Obj *q;
-    Obj2 *p;
+    Actor *q;
+    Actor *p;
     Wrap *w;
     Gfx *g;
     Gfx *g2;
     Gfx *g3;
-    List2 *l2;
+    ActorList *l2;
     ListW *lw;
     Mdl *m;
     u16 fl;
@@ -694,12 +677,12 @@ void func_801431AC(void) {
     if (D_8029F5C9 != 0) {
         func_801B3D60();
     }
-    D_80269F70.unkE4.w = 0;
-    D_80269F70.unk14 = &D_80269F70;
-    D_80269F70.unk10 = &D_80269F70;
+    D_80269F70.count = 0;
+    D_80269F70.sentinel.unk14 = &D_80269F70.sentinel;
+    D_80269F70.sentinel.unk10 = &D_80269F70.sentinel;
     l2 = &D_8026A148;
-    for (p = l2->next; p != (Obj2 *)&D_8026A148; p = p->unk00) {
-        p->unk18 = func_80148EBC(p->unk34, D_8028F914);
+    for (p = l2->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
+        p->unk18 = func_80148EBC(&p->unk34, D_8028F914);
         func_8015C7C4(p);
     }
     func_80180534(3);
@@ -722,7 +705,7 @@ void func_801431AC(void) {
         d = D_801ED400.max - D_801ED400.min;
         g2->w1 = ((128000 / d) << 16) | (((500 - D_801ED400.min) * 256 / d) & 0xFFFF);
     }
-    for (q = D_80269F70.unk10; q != &D_80269F70; q = q->unk10) {
+    for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {
         m = q->unkC8->unk0C;
         if ((m->flags.w & 0x82) == 0) {
             if ((m->flags.h.h32 & 8) == 0) {
@@ -732,16 +715,16 @@ void func_801431AC(void) {
         }
     }
     for (i = 0; i < 120; i++) {
-        if (D_802A2000[i].unkE4.b != 0 && D_802A2000[i].unkC8 != 0) {
-            func_80189224(&D_802A2000[i]);
-            func_801437E4(&D_802A2000[i]);
+        if (D_802A2000[i].unkE4.b != 0 && D_802A2000[i].act.unkC8 != 0) {
+            func_80189224(&D_802A2000[i].act);
+            func_801437E4(&D_802A2000[i].act);
         }
     }
     lw = &D_8029F210;
     for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
-        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) == 0) {
-            func_80189224(&w->unk08);
-            func_801437E4(&w->unk08);
+        if (w->unk08.act.unkC8 != 0 && (w->unk08.act.unkC8->unk0C->flags.h.h32 & 2) == 0) {
+            func_80189224(&w->unk08.act);
+            func_801437E4(&w->unk08.act);
         }
     }
     if (D_80289310 != 0) {
@@ -755,7 +738,7 @@ void func_801431AC(void) {
         func_8013A284();
         func_8013A1F4();
     }
-    for (q = D_80269F70.unk14; q != &D_80269F70; q = q->unk14) {
+    for (q = D_80269F70.sentinel.unk14; q != &D_80269F70.sentinel; q = q->unk14) {
         m = q->unkC8->unk0C;
         if ((m->flags.w & 0x82) == 2) {
             if ((m->flags.h.h32 & 8) == 0) {
@@ -766,9 +749,9 @@ void func_801431AC(void) {
     }
     lw = &D_8029F210;
     for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
-        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) != 0) {
-            func_80189224(&w->unk08);
-            func_801437E4(&w->unk08);
+        if (w->unk08.act.unkC8 != 0 && (w->unk08.act.unkC8->unk0C->flags.h.h32 & 2) != 0) {
+            func_80189224(&w->unk08.act);
+            func_801437E4(&w->unk08.act);
         }
     }
     if (D_80289310 != 0) {
@@ -777,13 +760,13 @@ void func_801431AC(void) {
     if (D_801E7530[0].unk00 >= 4 && D_801E7530[0].unk00 <= 5) {
         func_801A8794();
         D_801EC7E4 = 1;
-        for (q = D_80269F70.unk10; q != &D_80269F70; q = q->unk10) {
+        for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {
             fl = q->unkC8->unk0C->flags.h.h32;
             if ((fl & 0x80) != 0) {
                 if ((fl & 8) == 0) {
                     func_80189224(q);
                 }
-                func_801A7AC4(q->unk27);
+                func_801A7AC4(q->unk26);
                 func_801437E4(q);
             }
         }
