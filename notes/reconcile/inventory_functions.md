@@ -7,29 +7,29 @@
 
 ### `func_8012A850`  -- **CALLS**
 
-defined `src/code_8011C7F0.c:5675`: `void func_8012A850(void)`
+defined `src/code_8011C7F0.c:5619`: `void func_8012A850(void)`
 
 - called with no declaration in scope (implicit `int func_8012A850()`) in `src/code_8011C7F0.c`
 
 ### `func_8012ABFC`  -- **CALLS**
 
-defined `src/code_8011C7F0.c:5716`: `s32 func_8012ABFC(s32)`
+defined `src/code_8011C7F0.c:5660`: `s32 func_8012ABFC(s32)`
 
 - called with no declaration in scope (implicit `int func_8012ABFC()`) in `src/code_8011C7F0.c`
 
 ### `func_8012AC54`  -- **CALLS**
 
-defined `src/code_8011C7F0.c:5732`: `s32 func_8012AC54(s32)`
+defined `src/code_8011C7F0.c:5676`: `s32 func_8012AC54(s32)`
 
 - called with no declaration in scope (implicit `int func_8012AC54()`) in `src/code_8011C7F0.c`
 
 ### `func_80145298`  -- **NAMES**
 
-defined `src/code_801425D0.c:1067`: `void func_80145298(Anim *, f32, s16, s16, f32)`
+defined `src/code_801425D0.c:1053`: `void func_80145298(Anim *, f32, s16, s16, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80165340.c:418` | file | `void func_80145298(void *, f32, s16, s16, f32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:373` | file | `void func_80145298(void *, f32, s16, s16, f32)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_80145CEC`  -- **NAMES**
@@ -38,7 +38,7 @@ defined `src/code_80145680.c:292`: `void func_80145CEC(Node *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:626` | file | `void func_80145CEC(void *)` | 5 | NAMES: pointee or struct names only |
+| `src/code_8011C7F0.c:606` | file | `void func_80145CEC(void *)` | 5 | NAMES: pointee or struct names only |
 
 
 ### `func_801469E4`  -- **NAMES**
@@ -47,9 +47,9 @@ defined `src/code_80145680.c:563`: `Entry *func_801469E4(s16, s16, u8, u8, u8, u
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:477` | file | `void *func_801469E4(s16, s16, u8, u8, u8, u8, f32, f32, u8, void *, u8)` | 48 | NAMES: pointee or struct names only |
-| `src/code_8012C5E0.c:348` | file | `void *func_801469E4(s16, s16, u8, u8, u8, u8, f32, f32, u8, void *, u8)` | 9 | NAMES: pointee or struct names only |
-| `src/code_801B7B40.c:412` | file | `void *func_801469E4(s16, s16, u8, u8, u8, u8, f32, f32, u8, u8 *, u8)` | 4 | NAMES: pointee or struct names only |
+| `src/code_8011C7F0.c:464` | file | `void *func_801469E4(s16, s16, u8, u8, u8, u8, f32, f32, u8, void *, u8)` | 48 | NAMES: pointee or struct names only |
+| `src/code_8012C5E0.c:319` | file | `void *func_801469E4(s16, s16, u8, u8, u8, u8, f32, f32, u8, void *, u8)` | 9 | NAMES: pointee or struct names only |
+| `src/code_801B7B40.c:384` | file | `void *func_801469E4(s16, s16, u8, u8, u8, u8, f32, f32, u8, u8 *, u8)` | 4 | NAMES: pointee or struct names only |
 
 
 ### `func_8014A50C`  -- **NAMES**
@@ -58,75 +58,20 @@ defined `src/code_80147000.c:1443`: `void func_8014A50C(ObjB *, char *, s32, s32
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:375` | file | `void func_8014A50C(ObjB *, char *, s32, s32, s32, s32)` | 2 | SAME |
-| `src/code_8011C7F0.c:2611` | file | `void func_8014A50C(ObjB *, char *, s32, s32, s32, s32)` | 3 | SAME |
-| `src/code_8012C5E0.c:337` | file | `void func_8014A50C(void *, char *, s32, s32, s32, s32)` | 1 | NAMES: pointee or struct names only |
-
-
-### `func_8014AC1C`  -- **NAMES**
-
-defined `src/code_8014A5C0.c:688`: `void func_8014AC1C(ObjA *, ObjA *)`
-
-| declared at | scope | prototype | calls in that file | |
-|---|---|---|---|---|
-| `src/code_8012C5E0.c:325` | file | `void func_8014AC1C(void *, void *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80155B90.c:170` | file | `void func_8014AC1C(Spr *, void *)` | 0 | NAMES: pointee or struct names only |
-| `src/code_8015C350.c:159` | file | `void func_8014AC1C(Spr *, void *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80165340.c:426` | file | `void func_8014AC1C(void *, void *)` | 4 | NAMES: pointee or struct names only |
-| `src/code_80182090.c:1341` | file | `void func_8014AC1C(void *, void *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:256` | file | `void func_8014AC1C(void *, void *)` | 1 | NAMES: pointee or struct names only |
-
-
-### `func_8014ACB4`  -- **NAMES**
-
-defined `src/code_8014A5C0.c:709`: `void func_8014ACB4(ObjA *)`
-
-| declared at | scope | prototype | calls in that file | |
-|---|---|---|---|---|
-| `src/code_8015C350.c:160` | file | `void func_8014ACB4(Spr *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80165340.c:431` | file | `void func_8014ACB4(void *)` | 4 | NAMES: pointee or struct names only |
-| `src/code_801A8E30.c:304` | file | `void func_8014ACB4(Sub2 *)` | 1 | NAMES: pointee or struct names only |
-
-
-### `func_8014B7F0`  -- **NAMES**
-
-defined `src/code_8014A5C0.c:997`: `void func_8014B7F0(Widget *, WidgetDesc *, s16)`
-
-| declared at | scope | prototype | calls in that file | |
-|---|---|---|---|---|
-| `src/code_8012C5E0.c:324` | file | `void func_8014B7F0(Widget *, void *, s16)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80165340.c:427` | file | `void func_8014B7F0(void *, void *, s16)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80182090.c:1340` | file | `void func_8014B7F0(void *, WidgetDesc *, s16)` | 3 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:255` | file | `void func_8014B7F0(void *, WidgetDesc *, s16)` | 6 | NAMES: pointee or struct names only |
-
-
-### `func_8014BB90`  -- **NAMES**
-
-defined `src/code_8014A5C0.c:1026`: `ObjA *func_8014BB90(void)`
-
-| declared at | scope | prototype | calls in that file | |
-|---|---|---|---|---|
-| `src/code_801425D0.c:258` | file | `void *func_8014BB90(void)` | 1 | NAMES: pointee or struct names only |
-
-
-### `func_8014BE1C`  -- **NAMES**
-
-defined `src/code_8014A5C0.c:1066`: `void func_8014BE1C(ObjA *)`
-
-| declared at | scope | prototype | calls in that file | |
-|---|---|---|---|---|
-| `src/code_801425D0.c:259` | file | `void func_8014BE1C(void *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8010E0D0.c:363` | file | `void func_8014A50C(ObjB *, char *, s32, s32, s32, s32)` | 2 | SAME |
+| `src/code_8011C7F0.c:2556` | file | `void func_8014A50C(ObjB *, char *, s32, s32, s32, s32)` | 3 | SAME |
+| `src/code_8012C5E0.c:308` | file | `void func_8014A50C(void *, char *, s32, s32, s32, s32)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_8014E9F4`  -- **NAMES**
 
-defined `src/code_8014A5C0.c:2252`: `Slot *func_8014E9F4(s32, s32, f32, f32, s32, s32)`
+defined `src/code_8014A5C0.c:2172`: `Slot *func_8014E9F4(s32, s32, f32, f32, s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:4374` | file | `Slot *func_8014E9F4(s32, s32, f32, f32, s32, s32)` | 6 | SAME |
-| `src/code_80165340.c:428` | file | `void *func_8014E9F4(s32, s32, f32, f32, s32, s32)` | 1 | NAMES: pointee or struct names only |
-| `src/code_801B7B40.c:405` | file | `Slot *func_8014E9F4(s32, s32, f32, f32, s32, s32)` | 1 | SAME |
+| `src/code_8011C7F0.c:4318` | file | `Slot *func_8014E9F4(s32, s32, f32, f32, s32, s32)` | 6 | SAME |
+| `src/code_80165340.c:381` | file | `void *func_8014E9F4(s32, s32, f32, f32, s32, s32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_801B7B40.c:377` | file | `Slot *func_8014E9F4(s32, s32, f32, f32, s32, s32)` | 1 | SAME |
 
 
 ### `func_80151FD0`  -- **ABI**
@@ -135,13 +80,13 @@ defined `src/code_80150110.c:876`: `void func_80151FD0(Thing **, s32, u8 *, s32)
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011AB30.c:248` | file | `void func_80151FD0(Skel **, s32, u8 *, s32)` | 3 | NAMES: pointee or struct names only |
-| `src/code_8012C5E0.c:318` | file | `void func_80151FD0(ActSkel **, s32, s32, s32)` | 1 | ABI: arg2 s32, definition u8 * |
-| `src/code_801425D0.c:254` | file | `void func_80151FD0(Skel **, s32, u8 *, s32)` | 10 | NAMES: pointee or struct names only |
+| `src/code_8011AB30.c:236` | file | `void func_80151FD0(Skel **, s32, u8 *, s32)` | 3 | NAMES: pointee or struct names only |
+| `src/code_8012C5E0.c:292` | file | `void func_80151FD0(ActSkel **, s32, s32, s32)` | 1 | ABI: arg2 s32, definition u8 * |
+| `src/code_801425D0.c:242` | file | `void func_80151FD0(Skel **, s32, u8 *, s32)` | 10 | NAMES: pointee or struct names only |
 | `src/code_8014F400.c:441` | file | `void func_80151FD0(Thing **, s32, u8 *, s32)` | 0 | SAME |
-| `src/code_80165340.c:430` | file | `void func_80151FD0(Skel **, s32, char *, s32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:383` | file | `void func_80151FD0(Skel **, s32, char *, s32)` | 1 | NAMES: pointee or struct names only |
 | `src/code_80182090.c:370` | file | `void func_80151FD0(Holder **, s32, u8 *, s32)` | 3 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:141` | file | `void func_80151FD0(UnkC8 **, s32, u8 *, s32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:134` | file | `void func_80151FD0(UnkC8 **, s32, u8 *, s32)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_80152220`  -- **NAMES**
@@ -150,53 +95,53 @@ defined `src/code_80150110.c:913`: `Unk80152220 *func_80152220(Unk80152220 *, s3
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8012C5E0.c:320` | file | `MeshB *func_80152220(MeshB *, s32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8012C5E0.c:294` | file | `MeshB *func_80152220(MeshB *, s32)` | 1 | NAMES: pointee or struct names only |
 | `src/code_8014F400.c:442` | file | `Unk80152220 *func_80152220(Unk80152220 *, s32)` | 0 | SAME |
-| `src/code_80165340.c:429` | file | `Mdl *func_80152220(Mdl *, s32)` | 5 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:278` | file | `MeshNode *func_80152220(MeshNode *, s32)` | 42 | NAMES: pointee or struct names only |
-| `src/code_8019A990.c:311` | file | `SpanList *func_80152220(void *, s32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:382` | file | `Mdl *func_80152220(Mdl *, s32)` | 5 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:223` | file | `MeshNode *func_80152220(MeshNode *, s32)` | 42 | NAMES: pointee or struct names only |
+| `src/code_8019A990.c:275` | file | `SpanList *func_80152220(void *, s32)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_8015B524`  -- **NAMES**
 
-defined `src/code_80155B90.c:240`: `f32 func_8015B524(Vec3f *, Poly **, Plat **, Ctx *)`
+defined `src/code_80155B90.c:211`: `f32 func_8015B524(Vec3f *, Poly **, Plat **, Ctx *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8012C5E0.c:351` | file | `f32 func_8015B524(Vec3f *, struct ObjPlane **, void **, ActCol *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8012C5E0.c:322` | file | `f32 func_8015B524(Vec3f *, struct ObjPlane **, void **, ActCol *)` | 1 | NAMES: pointee or struct names only |
 | `src/code_80162BE0.c:50` | file | `f32 func_8015B524(Vec3f *, void **, void **, Col *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80165340.c:461` | file | `f32 func_8015B524(Vec3f *, Plane **, Plat **, Ctl *)` | 2 | NAMES: pointee or struct names only |
-| `src/code_80179810.c:331` | file | `f32 func_8015B524(Vec3f *, Poly **, Plat **, void *)` | 4 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:413` | file | `f32 func_8015B524(Vec3f *, Plane **, Plat **, Ctl *)` | 2 | NAMES: pointee or struct names only |
+| `src/code_80179810.c:321` | file | `f32 func_8015B524(Vec3f *, Poly **, Plat **, void *)` | 4 | NAMES: pointee or struct names only |
 | `src/code_80182090.c:464` | file | `f32 func_8015B524(void *, void *, void *, void *)` | 3 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:148` | file | `f32 func_8015B524(Vec3f *, void **, void **, UnkD8 *)` | 3 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:141` | file | `f32 func_8015B524(Vec3f *, void **, void **, UnkD8 *)` | 3 | NAMES: pointee or struct names only |
 
 
 ### `func_8015C1D4`  -- **NAMES**
 
-defined `src/code_80155B90.c:426`: `void func_8015C1D4(Obj *)`
+defined `src/code_80155B90.c:397`: `void func_8015C1D4(Obj *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80165340.c:462` | file | `void func_8015C1D4(Actor *)` | 2 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:414` | file | `void func_8015C1D4(Actor *)` | 2 | NAMES: pointee or struct names only |
 
 
 ### `func_80162694`  -- **NAMES**
 
-defined `src/code_8015C350.c:1032`: `void func_80162694(SceneObj *)`
+defined `src/code_8015C350.c:1007`: `void func_80162694(SceneObj *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:379` | file | `void func_80162694(void *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8010E0D0.c:367` | file | `void func_80162694(void *)` | 1 | NAMES: pointee or struct names only |
 | `src/code_8011C7F0.c:189` | file | `void func_80162694(void *)` | 2 | NAMES: pointee or struct names only |
 
 
 ### `func_80179468`  -- **NAMES**
 
-defined `src/code_801779C0.c:935`: `void func_80179468(Cue *)`
+defined `src/code_801779C0.c:934`: `void func_80179468(Cue *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:933` | file | `void func_80179468(void *)` | 2 | NAMES: pointee or struct names only |
+| `src/code_8011C7F0.c:913` | file | `void func_80179468(void *)` | 2 | NAMES: pointee or struct names only |
 
 
 ### `func_8017F25C`  -- **NAMES**
@@ -223,9 +168,9 @@ defined `src/code_80188F90.c:196`: `void func_80188FD8(Node *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:381` | file | `void func_80188FD8(Node *)` | 1 | SAME |
-| `src/code_8011C7F0.c:2965` | file | `void func_80188FD8(Node *)` | 1 | SAME |
-| `src/code_80165340.c:479` | file | `void func_80188FD8(Light *)` | 2 | NAMES: pointee or struct names only |
+| `src/code_8010E0D0.c:369` | file | `void func_80188FD8(Node *)` | 1 | SAME |
+| `src/code_8011C7F0.c:2910` | file | `void func_80188FD8(Node *)` | 1 | SAME |
+| `src/code_80165340.c:431` | file | `void func_80188FD8(Light *)` | 2 | NAMES: pointee or struct names only |
 
 
 ### `func_801890EC`  -- **NAMES**
@@ -234,9 +179,9 @@ defined `src/code_80188F90.c:238`: `void func_801890EC(Node *, u8, u8, u8, u8, u
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:380` | file | `void func_801890EC(Node *, u8, u8, u8, u8, u8, u8, f32, f32, f32)` | 1 | SAME |
-| `src/code_8011C7F0.c:2964` | file | `void func_801890EC(Node *, u8, u8, u8, u8, u8, u8, f32, f32, f32)` | 1 | SAME |
-| `src/code_80165340.c:478` | file | `void func_801890EC(Light *, u8, u8, u8, u8, u8, u8, f32, f32, f32)` | 2 | NAMES: pointee or struct names only |
+| `src/code_8010E0D0.c:368` | file | `void func_801890EC(Node *, u8, u8, u8, u8, u8, u8, f32, f32, f32)` | 1 | SAME |
+| `src/code_8011C7F0.c:2909` | file | `void func_801890EC(Node *, u8, u8, u8, u8, u8, u8, f32, f32, f32)` | 1 | SAME |
+| `src/code_80165340.c:430` | file | `void func_801890EC(Light *, u8, u8, u8, u8, u8, u8, f32, f32, f32)` | 2 | NAMES: pointee or struct names only |
 
 
 ### `func_801891E4`  -- **NAMES**
@@ -245,8 +190,8 @@ defined `src/code_80188F90.c:271`: `void func_801891E4(Tint *, u8, u8, u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:382` | file | `void func_801891E4(Ambient *, u8, u8, u8)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8011C7F0.c:2966` | file | `void func_801891E4(Lights *, u8, u8, u8)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8010E0D0.c:370` | file | `void func_801891E4(Ambient *, u8, u8, u8)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8011C7F0.c:2911` | file | `void func_801891E4(Lights *, u8, u8, u8)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_8018B3FC`  -- **NAMES**
@@ -255,8 +200,8 @@ defined `src/code_8018B310.c:171`: `void func_8018B3FC(NodeC *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80182090.c:1337` | file | `void func_8018B3FC(GaribGp *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:252` | file | `void func_8018B3FC(GaribGp *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80182090.c:1310` | file | `void func_8018B3FC(GaribGp *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:199` | file | `void func_8018B3FC(GaribGp *)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_8018B44C`  -- **NAMES**
@@ -274,8 +219,8 @@ defined `src/code_8018B310.c:187`: `void func_8018B47C(ListD *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80182090.c:1338` | file | `void func_8018B47C(void *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:253` | file | `void func_8018B47C(void *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80182090.c:1311` | file | `void func_8018B47C(void *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:200` | file | `void func_8018B47C(void *)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_8018B48C`  -- **NAMES**
@@ -284,8 +229,8 @@ defined `src/code_8018B310.c:198`: `void func_8018B48C(Owner *, NodeD *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80182090.c:1339` | file | `void func_8018B48C(GaribGp *, Garib *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:254` | file | `void func_8018B48C(GaribGp *, Garib *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80182090.c:1312` | file | `void func_8018B48C(GaribGp *, Garib *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:201` | file | `void func_8018B48C(GaribGp *, Garib *)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_8018E610`  -- **NAMES**
@@ -317,78 +262,78 @@ defined `src/code_8018E660.c:95`: `void func_8018E698(NodeF *, ListG *)`
 
 ### `func_801A28AC`  -- **CALLS**
 
-defined `src/code_8019A990.c:3014`: `void func_801A28AC(void)`
+defined `src/code_8019A990.c:2978`: `void func_801A28AC(void)`
 
 - called with no declaration in scope (implicit `int func_801A28AC()`) in `src/code_8019A990.c`
 
 ### `func_801A8E54`  -- **NAMES**
 
-defined `src/code_801A8E30.c:334`: `void func_801A8E54(Obj *)`
+defined `src/code_801A8E30.c:316`: `void func_801A8E54(Obj *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:598` | file | `void func_801A8E54(NodeM *)` | 5 | NAMES: pointee or struct names only |
-| `src/code_8012C5E0.c:345` | file | `void func_801A8E54(Chunk *)` | 4 | NAMES: pointee or struct names only |
-| `src/code_80179810.c:341` | file | `void func_801A8E54(Chunk *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:258` | file | `void func_801A8E54(NodeM *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8019A990.c:3106` | file | `void func_801A8E54(Effect *)` | 6 | NAMES: pointee or struct names only |
-| `src/code_801B7B40.c:415` | file | `void func_801A8E54(NodeM *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8011C7F0.c:578` | file | `void func_801A8E54(NodeM *)` | 5 | NAMES: pointee or struct names only |
+| `src/code_8012C5E0.c:316` | file | `void func_801A8E54(Chunk *)` | 4 | NAMES: pointee or struct names only |
+| `src/code_80179810.c:331` | file | `void func_801A8E54(Chunk *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:203` | file | `void func_801A8E54(NodeM *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_8019A990.c:3070` | file | `void func_801A8E54(Effect *)` | 6 | NAMES: pointee or struct names only |
+| `src/code_801B7B40.c:387` | file | `void func_801A8E54(NodeM *)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_801A8EF8`  -- **NAMES**
 
-defined `src/code_801A8E30.c:383`: `void func_801A8EF8(Obj *)`
+defined `src/code_801A8E30.c:365`: `void func_801A8EF8(Obj *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:1110` | file | `void func_801A8EF8(NodeM *)` | 3 | NAMES: pointee or struct names only |
+| `src/code_8011C7F0.c:1055` | file | `void func_801A8EF8(NodeM *)` | 3 | NAMES: pointee or struct names only |
 
 
 ### `func_801AE0CC`  -- **NAMES**
 
-defined `src/code_801A8E30.c:832`: `void func_801AE0CC(Obj *, s16)`
+defined `src/code_801A8E30.c:814`: `void func_801AE0CC(Obj *, s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80191120.c:261` | file | `void func_801AE0CC(Unk300 *, s16)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:206` | file | `void func_801AE0CC(Unk300 *, s16)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_801AE2E8`  -- **ABI**
 
-defined `src/code_801A8E30.c:883`: `void func_801AE2E8(s16, Vec3f *, u8 *)`
+defined `src/code_801A8E30.c:865`: `void func_801AE2E8(s16, Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:454` | file | `void func_801AE2E8(s16, Vec3f *, u8 *)` | 0 | SAME |
-| `src/code_80165340.c:490` | file | `void func_801AE2E8()` | 2 | ABI: unprototyped () |
+| `include/functions.h:461` | file | `void func_801AE2E8(s16, Vec3f *, Vec3f *)` | 0 | SAME |
+| `src/code_80165340.c:442` | file | `void func_801AE2E8()` | 2 | ABI: unprototyped () |
 
-- argument count: src/code_80165340.c:5342 in func_80174D4C passes 4 arguments
-- argument count: src/code_80165340.c:5361 in func_80174D4C passes 4 arguments
+- argument count: src/code_80165340.c:5293 in func_80174D4C passes 4 arguments
+- argument count: src/code_80165340.c:5312 in func_80174D4C passes 4 arguments
 
 ### `func_801B33A0`  -- **NAMES**
 
-defined `src/code_801AE510.c:466`: `void func_801B33A0(ObjB *, Cand **, s32 *)`
+defined `src/code_801AE510.c:459`: `void func_801B33A0(ObjB *, Cand **, s32 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80133E60.c:329` | file | `void func_801B33A0(Actor *, Plane **, s32 *)` | 2 | NAMES: pointee or struct names only |
-| `src/code_80165340.c:492` | file | `void func_801B33A0(Actor *, Plane **, s32 *)` | 5 | NAMES: pointee or struct names only |
-| `src/code_801B4010.c:239` | file | `void func_801B33A0(Actor *, Vec3f **, s32 *)` | 0 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:444` | file | `void func_801B33A0(Actor *, Plane **, s32 *)` | 5 | NAMES: pointee or struct names only |
+| `src/code_801B4010.c:221` | file | `void func_801B33A0(Actor *, Vec3f **, s32 *)` | 0 | NAMES: pointee or struct names only |
 
 
 ### `func_801B5F74`  -- **NAMES**
 
-defined `src/code_801B4010.c:794`: `s32 func_801B5F74(Actor *, NodeJ *, s32)`
+defined `src/code_801B4010.c:775`: `s32 func_801B5F74(Actor *, NodeJ *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_801A8E30.c:300` | file | `s32 func_801B5F74(Body *, NodeJ *, s32)` | 1 | NAMES: pointee or struct names only |
+| `src/code_801A8E30.c:283` | file | `s32 func_801B5F74(Body *, NodeJ *, s32)` | 1 | NAMES: pointee or struct names only |
 
 - called with no declaration in scope (implicit `int func_801B5F74()`) in `src/code_801B4010.c`
 
 ### `func_801B87E8`  -- **NAMES**
 
-defined `src/code_801B7B40.c:710`: `void func_801B87E8(NodeO *)`
+defined `src/code_801B7B40.c:681`: `void func_801B87E8(NodeO *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
@@ -397,7 +342,7 @@ defined `src/code_801B7B40.c:710`: `void func_801B87E8(NodeO *)`
 
 ### `func_801B9164`  -- **NAMES**
 
-defined `src/code_801B7B40.c:897`: `void func_801B9164(NodeN *)`
+defined `src/code_801B7B40.c:868`: `void func_801B9164(NodeN *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
@@ -406,7 +351,7 @@ defined `src/code_801B7B40.c:897`: `void func_801B9164(NodeN *)`
 
 ### `func_801B922C`  -- **NAMES**
 
-defined `src/code_801B7B40.c:935`: `void func_801B922C(NodeN *)`
+defined `src/code_801B7B40.c:906`: `void func_801B922C(NodeN *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
@@ -415,31 +360,31 @@ defined `src/code_801B7B40.c:935`: `void func_801B922C(NodeN *)`
 
 ### `func_801BA644`  -- **NAMES**
 
-defined `src/code_801B7B40.c:1319`: `void func_801BA644(NodeQ *, Vec3f *, Vec3f *, u8, u8, u8, u8)`
+defined `src/code_801B7B40.c:1290`: `void func_801BA644(NodeQ *, Vec3f *, Vec3f *, u8, u8, u8, u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80165340.c:495` | file | `void func_801BA644(void *, Vec3f *, Vec3f *, u8, u8, u8, u8)` | 2 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:446` | file | `void func_801BA644(void *, Vec3f *, Vec3f *, u8, u8, u8, u8)` | 2 | NAMES: pointee or struct names only |
 | `src/code_80182090.c:380` | file | `void func_801BA644(Blur *, Vec3f *, Vec3f *, u8, u8, u8, u8)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_801BA700`  -- **NAMES**
 
-defined `src/code_801B7B40.c:1334`: `void func_801BA700(NodeQ *, Vec3f *, Vec3f *)`
+defined `src/code_801B7B40.c:1305`: `void func_801BA700(NodeQ *, Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80165340.c:496` | file | `void func_801BA700(void *, Vec3f *, Vec3f *)` | 2 | NAMES: pointee or struct names only |
-| `src/code_80179810.c:333` | file | `void func_801BA700(Trail *, Vec3f *, Vec3f *)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:447` | file | `void func_801BA700(void *, Vec3f *, Vec3f *)` | 2 | NAMES: pointee or struct names only |
+| `src/code_80179810.c:323` | file | `void func_801BA700(Trail *, Vec3f *, Vec3f *)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `func_801BAF8C`  -- **NAMES**
 
-defined `src/code_801B7B40.c:1504`: `void func_801BAF8C(NodeQ *)`
+defined `src/code_801B7B40.c:1475`: `void func_801BAF8C(NodeQ *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80165340.c:497` | file | `void func_801BAF8C(void *)` | 2 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:448` | file | `void func_801BAF8C(void *)` | 2 | NAMES: pointee or struct names only |
 | `src/code_80182090.c:379` | file | `void func_801BAF8C(Blur *)` | 1 | NAMES: pointee or struct names only |
 
 
@@ -528,7 +473,7 @@ defined `src/sp/color.c:29`: `void spColor(Sprite *, u8, u8, u8, u8)`
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80145680.c:102` | file | `void spColor(TextCtx *, u8, u8, u8, u8)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8014A5C0.c:454` | file | `void spColor(Sprite *, s32, s32, s32, s32)` | 1 | ABI: arg1 s32, definition u8; arg2 s32, definition u8; arg3 s32, definition u8; arg4 s32, definition u8 |
+| `src/code_8014A5C0.c:374` | file | `void spColor(Sprite *, s32, s32, s32, s32)` | 1 | ABI: arg1 s32, definition u8; arg2 s32, definition u8; arg3 s32, definition u8; arg4 s32, definition u8 |
 
 
 ### `spDraw` (SDK)  -- **ABI**
@@ -538,7 +483,7 @@ defined `src/sp/sprite.c:862`: `Gfx *spDraw(Sprite *)`
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80145680.c:104` | file | `u32 spDraw(TextCtx *)` | 1 | ABI: returns u32, definition Gfx * |
-| `src/code_8014A5C0.c:456` | file | `Gfx *spDraw(Sprite *)` | 1 | SAME |
+| `src/code_8014A5C0.c:376` | file | `Gfx *spDraw(Sprite *)` | 1 | SAME |
 
 
 ### `spFinish` (SDK)  -- **NAMES**
@@ -548,7 +493,7 @@ defined `build/src/sp/sprite.stripped.c:727`: `void spFinish(Gfx **)`
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80145680.c:45` | file | `void spFinish(u8 **)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8014A5C0.c:457` | file | `void spFinish(Gfx **)` | 1 | SAME |
+| `src/code_8014A5C0.c:377` | file | `void spFinish(Gfx **)` | 1 | SAME |
 
 
 ### `spInit` (SDK)  -- **NAMES**
@@ -558,7 +503,7 @@ defined `src/sp/sprite.c:755`: `void spInit(Gfx **)`
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80145680.c:140` | file | `void spInit(s32 *)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8014A5C0.c:452` | file | `void spInit(Gfx **)` | 1 | SAME |
+| `src/code_8014A5C0.c:372` | file | `void spInit(Gfx **)` | 1 | SAME |
 
 
 ### `spMove` (SDK)  -- **NAMES**
@@ -568,7 +513,7 @@ defined `src/sp/sprite.c:110`: `void spMove(Sprite *, s32, s32)`
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80145680.c:101` | file | `void spMove(TextCtx *, s32, s32)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8014A5C0.c:453` | file | `void spMove(Sprite *, s32, s32)` | 1 | SAME |
+| `src/code_8014A5C0.c:373` | file | `void spMove(Sprite *, s32, s32)` | 1 | SAME |
 
 
 ### `spScale` (SDK)  -- **NAMES**
@@ -578,7 +523,7 @@ defined `src/sp/spscale.c:49`: `void spScale(Sprite *, f32, f32)`
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_80145680.c:103` | file | `void spScale(TextCtx *, f32, f32)` | 1 | NAMES: pointee or struct names only |
-| `src/code_8014A5C0.c:455` | file | `void spScale(Sprite *, f32, f32)` | 1 | SAME |
+| `src/code_8014A5C0.c:375` | file | `void spScale(Sprite *, f32, f32)` | 1 | SAME |
 
 
 ### `spSetAttribute` (SDK)  -- **NAMES**
@@ -596,25 +541,25 @@ defined `src/libultra/libc/sprintf.c:27`: `s32 sprintf(char *, char *, ...)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:665` | file | `s32 sprintf(void *, void *, ...)` | 15 | NAMES: pointee or struct names only |
-| `src/code_8012C5E0.c:326` | file | `s32 sprintf(char *, char *, ...)` | 6 | SAME |
+| `src/code_8011C7F0.c:645` | file | `s32 sprintf(void *, void *, ...)` | 15 | NAMES: pointee or struct names only |
+| `src/code_8012C5E0.c:297` | file | `s32 sprintf(char *, char *, ...)` | 6 | SAME |
 | `src/code_80132940.c:90` | file | `s32 sprintf(char *, char *, ...)` | 1 | SAME |
 | `src/code_80139D70.c:7` | file | `s32 sprintf(void *, void *, ...)` | 2 | NAMES: pointee or struct names only |
 | `src/code_8013FBC0.c:122` | file | `s32 sprintf(char *, char *, ...)` | 23 | SAME |
-| `src/code_801425D0.c:271` | file | `s32 sprintf(void *, void *, ...)` | 9 | NAMES: pointee or struct names only |
+| `src/code_801425D0.c:257` | file | `s32 sprintf(void *, void *, ...)` | 9 | NAMES: pointee or struct names only |
 | `src/code_80147000.c:133` | file | `s32 sprintf(void *, void *, ...)` | 3 | NAMES: pointee or struct names only |
-| `src/code_8014A5C0.c:402` | file | `s32 sprintf(void *, void *, ...)` | 5 | NAMES: pointee or struct names only |
+| `src/code_8014A5C0.c:322` | file | `s32 sprintf(void *, void *, ...)` | 5 | NAMES: pointee or struct names only |
 | `src/code_8014F400.c:415` | file | `s32 sprintf(void *, void *, ...)` | 24 | NAMES: pointee or struct names only |
 | `src/code_80150110.c:318` | file | `s32 sprintf(void *, void *, ...)` | 70 | NAMES: pointee or struct names only |
-| `src/code_8015C350.c:167` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80165340.c:501` | file | `s32 sprintf(void *, void *, ...)` | 3 | NAMES: pointee or struct names only |
-| `src/code_801779C0.c:173` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80180A80.c:97` | file | `s32 sprintf(void *, void *, ...)` | 5 | NAMES: pointee or struct names only |
+| `src/code_8015C350.c:142` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80165340.c:452` | file | `s32 sprintf(void *, void *, ...)` | 3 | NAMES: pointee or struct names only |
+| `src/code_801779C0.c:172` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80180A80.c:96` | file | `s32 sprintf(void *, void *, ...)` | 5 | NAMES: pointee or struct names only |
 | `src/code_80182090.c:364` | file | `s32 sprintf(void *, void *, ...)` | 34 | NAMES: pointee or struct names only |
 | `src/code_80188F90.c:164` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
-| `src/code_80191120.c:129` | file | `s32 sprintf(void *, void *, ...)` | 7 | NAMES: pointee or struct names only |
-| `src/code_80197360.c:103` | file | `s32 sprintf(void *, void *, ...)` | 4 | NAMES: pointee or struct names only |
-| `src/code_8019A990.c:309` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
+| `src/code_80191120.c:124` | file | `s32 sprintf(void *, void *, ...)` | 7 | NAMES: pointee or struct names only |
+| `src/code_80197360.c:102` | file | `s32 sprintf(void *, void *, ...)` | 4 | NAMES: pointee or struct names only |
+| `src/code_8019A990.c:273` | file | `s32 sprintf(void *, void *, ...)` | 1 | NAMES: pointee or struct names only |
 
 
 ### `strlen` (SDK)  -- **ABI**
@@ -623,11 +568,11 @@ defined `src/libultra/libc/string.c:37`: `size_t strlen(char *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:2963` | file | `u32 strlen(char *)` | 1 | SAME |
+| `src/code_8011C7F0.c:2908` | file | `u32 strlen(char *)` | 1 | SAME |
 | `src/code_8013FBC0.c:123` | file | `u32 strlen(char *)` | 6 | SAME |
 | `src/code_80145680.c:139` | file | `s32 strlen(u8 *)` | 6 | ABI: returns s32, definition size_t |
-| `src/code_8014A5C0.c:441` | file | `u32 strlen(char *)` | 2 | SAME |
-| `src/code_80180A80.c:88` | file | `u32 strlen(char *)` | 1 | SAME |
+| `src/code_8014A5C0.c:361` | file | `u32 strlen(char *)` | 2 | SAME |
+| `src/code_80180A80.c:87` | file | `u32 strlen(char *)` | 1 | SAME |
 | `src/code_80182090.c:460` | file | `s32 strlen(u8 *)` | 1 | ABI: returns s32, definition size_t |
 
 
@@ -635,308 +580,308 @@ defined `src/libultra/libc/string.c:37`: `size_t strlen(char *)`
 
 ### `func_8011AB30`
 
-defined `src/code_8011AB30.c:252`: `void func_8011AB30(void)`
+defined `src/code_8011AB30.c:239`: `void func_8011AB30(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:43` | file | `void func_8011AB30(void)` | 0 | SAME |
+| `include/functions.h:45` | file | `void func_8011AB30(void)` | 0 | SAME |
 
 
 ### `func_8011BB3C`
 
-defined `src/code_8011AB30.c:527`: `void func_8011BB3C(void)`
+defined `src/code_8011AB30.c:514`: `void func_8011BB3C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:44` | file | `void func_8011BB3C(void)` | 0 | SAME |
+| `include/functions.h:46` | file | `void func_8011BB3C(void)` | 0 | SAME |
 
 
 ### `func_8011BBD0`
 
-defined `src/code_8011AB30.c:542`: `void func_8011BBD0(void)`
+defined `src/code_8011AB30.c:529`: `void func_8011BBD0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:45` | file | `void func_8011BBD0(void)` | 0 | SAME |
+| `include/functions.h:47` | file | `void func_8011BBD0(void)` | 0 | SAME |
 
 
 ### `func_8011BCB8`
 
-defined `src/code_8011AB30.c:564`: `void func_8011BCB8(void)`
+defined `src/code_8011AB30.c:551`: `void func_8011BCB8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:46` | file | `void func_8011BCB8(void)` | 0 | SAME |
+| `include/functions.h:48` | file | `void func_8011BCB8(void)` | 0 | SAME |
 
 
 ### `func_8011BD60`
 
-defined `src/code_8011AB30.c:584`: `void func_8011BD60(void)`
+defined `src/code_8011AB30.c:571`: `void func_8011BD60(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:47` | file | `void func_8011BD60(void)` | 0 | SAME |
+| `include/functions.h:49` | file | `void func_8011BD60(void)` | 0 | SAME |
 
 
 ### `func_8011BDE0`
 
-defined `src/code_8011AB30.c:617`: `void func_8011BDE0(void)`
+defined `src/code_8011AB30.c:604`: `void func_8011BDE0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:48` | file | `void func_8011BDE0(void)` | 0 | SAME |
+| `include/functions.h:50` | file | `void func_8011BDE0(void)` | 0 | SAME |
 
 
 ### `func_8011C36C`
 
-defined `src/code_8011AB30.c:735`: `void func_8011C36C(void)`
+defined `src/code_8011AB30.c:722`: `void func_8011C36C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:49` | file | `void func_8011C36C(void)` | 0 | SAME |
+| `include/functions.h:51` | file | `void func_8011C36C(void)` | 0 | SAME |
 
 
 ### `func_8011C810`
 
-defined `src/code_8011C7F0.c:756`: `void func_8011C810(void)`
+defined `src/code_8011C7F0.c:736`: `void func_8011C810(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:52` | file | `void func_8011C810(void)` | 3 | SAME |
+| `include/functions.h:54` | file | `void func_8011C810(void)` | 3 | SAME |
 
 
 ### `func_8011CCF0`
 
-defined `src/code_8011C7F0.c:896`: `void func_8011CCF0(void)`
+defined `src/code_8011C7F0.c:876`: `void func_8011CCF0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:53` | file | `void func_8011CCF0(void)` | 0 | SAME |
+| `include/functions.h:55` | file | `void func_8011CCF0(void)` | 0 | SAME |
 
 
 ### `func_8011D88C`
 
-defined `src/code_8011C7F0.c:1442`: `void func_8011D88C(s32)`
+defined `src/code_8011C7F0.c:1387`: `void func_8011D88C(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:54` | file | `void func_8011D88C(s32)` | 1 | SAME |
+| `include/functions.h:56` | file | `void func_8011D88C(s32)` | 1 | SAME |
 
 
 ### `func_8011E51C`
 
-defined `src/code_8011C7F0.c:1776`: `void func_8011E51C(void)`
+defined `src/code_8011C7F0.c:1721`: `void func_8011E51C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:55` | file | `void func_8011E51C(void)` | 0 | SAME |
+| `include/functions.h:57` | file | `void func_8011E51C(void)` | 0 | SAME |
 
 
 ### `func_8011EAB8`
 
-defined `src/code_8011C7F0.c:1933`: `void func_8011EAB8(void)`
+defined `src/code_8011C7F0.c:1878`: `void func_8011EAB8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:56` | file | `void func_8011EAB8(void)` | 0 | SAME |
+| `include/functions.h:58` | file | `void func_8011EAB8(void)` | 0 | SAME |
 
 
 ### `func_8011F9F4`
 
-defined `src/code_8011C7F0.c:2153`: `void func_8011F9F4(void)`
+defined `src/code_8011C7F0.c:2098`: `void func_8011F9F4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:57` | file | `void func_8011F9F4(void)` | 1 | SAME |
+| `include/functions.h:59` | file | `void func_8011F9F4(void)` | 1 | SAME |
 
 
 ### `func_8011FB8C`
 
-defined `src/code_8011C7F0.c:2208`: `void func_8011FB8C(void)`
+defined `src/code_8011C7F0.c:2153`: `void func_8011FB8C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:58` | file | `void func_8011FB8C(void)` | 1 | SAME |
+| `include/functions.h:60` | file | `void func_8011FB8C(void)` | 1 | SAME |
 
 
 ### `func_8011FD80`
 
-defined `src/code_8011C7F0.c:2259`: `void func_8011FD80(void)`
+defined `src/code_8011C7F0.c:2204`: `void func_8011FD80(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:59` | file | `void func_8011FD80(void)` | 2 | SAME |
+| `include/functions.h:61` | file | `void func_8011FD80(void)` | 2 | SAME |
 
 
 ### `func_8011FF08`
 
-defined `src/code_8011C7F0.c:2310`: `void func_8011FF08(ObjB *)`
+defined `src/code_8011C7F0.c:2255`: `void func_8011FF08(ObjB *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:374` | file | `void func_8011FF08(ObjB *)` | 4 | SAME |
+| `src/code_8010E0D0.c:362` | file | `void func_8011FF08(ObjB *)` | 4 | SAME |
 
 
 ### `func_8011FF40`
 
-defined `src/code_8011C7F0.c:2372`: `void func_8011FF40(s32)`
+defined `src/code_8011C7F0.c:2317`: `void func_8011FF40(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:63` | file | `void func_8011FF40(s32)` | 2 | SAME |
+| `include/functions.h:65` | file | `void func_8011FF40(s32)` | 2 | SAME |
 
 
 ### `func_80120A90`
 
-defined `src/code_8011C7F0.c:2538`: `void func_80120A90(void)`
+defined `src/code_8011C7F0.c:2483`: `void func_80120A90(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:64` | file | `void func_80120A90(void)` | 0 | SAME |
+| `include/functions.h:66` | file | `void func_80120A90(void)` | 0 | SAME |
 
 
 ### `func_80120D18`
 
-defined `src/code_8011C7F0.c:2658`: `void func_80120D18(void)`
+defined `src/code_8011C7F0.c:2603`: `void func_80120D18(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:65` | file | `void func_80120D18(void)` | 0 | SAME |
+| `include/functions.h:67` | file | `void func_80120D18(void)` | 0 | SAME |
 
 
 ### `func_80121FCC`
 
-defined `src/code_8011C7F0.c:2904`: `void func_80121FCC(void)`
+defined `src/code_8011C7F0.c:2849`: `void func_80121FCC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:66` | file | `void func_80121FCC(void)` | 0 | SAME |
+| `include/functions.h:68` | file | `void func_80121FCC(void)` | 0 | SAME |
 
 
 ### `func_80121FF4`
 
-defined `src/code_8011C7F0.c:3010`: `void func_80121FF4(void)`
+defined `src/code_8011C7F0.c:2955`: `void func_80121FF4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:67` | file | `void func_80121FF4(void)` | 0 | SAME |
+| `include/functions.h:69` | file | `void func_80121FF4(void)` | 0 | SAME |
 
 
 ### `func_80122D68`
 
-defined `src/code_8011C7F0.c:3169`: `void func_80122D68(void)`
+defined `src/code_8011C7F0.c:3114`: `void func_80122D68(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:68` | file | `void func_80122D68(void)` | 0 | SAME |
+| `include/functions.h:70` | file | `void func_80122D68(void)` | 0 | SAME |
 
 
 ### `func_80122D90`
 
-defined `src/code_8011C7F0.c:3175`: `void func_80122D90(void)`
+defined `src/code_8011C7F0.c:3120`: `void func_80122D90(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:69` | file | `void func_80122D90(void)` | 0 | SAME |
+| `include/functions.h:71` | file | `void func_80122D90(void)` | 0 | SAME |
 
 
 ### `func_80122F9C`
 
-defined `src/code_8011C7F0.c:3234`: `void func_80122F9C(void)`
+defined `src/code_8011C7F0.c:3179`: `void func_80122F9C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:70` | file | `void func_80122F9C(void)` | 3 | SAME |
+| `include/functions.h:72` | file | `void func_80122F9C(void)` | 3 | SAME |
 
 
 ### `func_80123514`
 
-defined `src/code_8011C7F0.c:3390`: `void func_80123514(void)`
+defined `src/code_8011C7F0.c:3335`: `void func_80123514(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:71` | file | `void func_80123514(void)` | 0 | SAME |
+| `include/functions.h:73` | file | `void func_80123514(void)` | 0 | SAME |
 
 
 ### `func_801246AC`
 
-defined `src/code_8011C7F0.c:3752`: `void func_801246AC(Plat *)`
+defined `src/code_8011C7F0.c:3696`: `void func_801246AC(Plat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:72` | file | `void func_801246AC(Plat *)` | 0 | SAME |
+| `include/functions.h:74` | file | `void func_801246AC(Plat *)` | 0 | SAME |
 
 
 ### `func_80124FF8`
 
-defined `src/code_8011C7F0.c:3924`: `s32 func_80124FF8(void)`
+defined `src/code_8011C7F0.c:3868`: `s32 func_80124FF8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:73` | file | `s32 func_80124FF8(void)` | 0 | SAME |
+| `include/functions.h:75` | file | `s32 func_80124FF8(void)` | 0 | SAME |
 
 
 ### `func_80125040`
 
-defined `src/code_8011C7F0.c:3951`: `void func_80125040(void)`
+defined `src/code_8011C7F0.c:3895`: `void func_80125040(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:74` | file | `void func_80125040(void)` | 1 | SAME |
+| `include/functions.h:76` | file | `void func_80125040(void)` | 1 | SAME |
 
 
 ### `func_80125294`
 
-defined `src/code_8011C7F0.c:3993`: `void func_80125294(void)`
+defined `src/code_8011C7F0.c:3937`: `void func_80125294(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:75` | file | `void func_80125294(void)` | 0 | SAME |
+| `include/functions.h:77` | file | `void func_80125294(void)` | 0 | SAME |
 
 
 ### `func_8012643C`
 
-defined `src/code_8011C7F0.c:4420`: `void func_8012643C(void)`
+defined `src/code_8011C7F0.c:4364`: `void func_8012643C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:76` | file | `void func_8012643C(void)` | 0 | SAME |
+| `include/functions.h:78` | file | `void func_8012643C(void)` | 0 | SAME |
 
 
 ### `func_8012860C`
 
-defined `src/code_8011C7F0.c:4983`: `void func_8012860C(void)`
+defined `src/code_8011C7F0.c:4927`: `void func_8012860C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:77` | file | `void func_8012860C(void)` | 0 | SAME |
+| `include/functions.h:79` | file | `void func_8012860C(void)` | 0 | SAME |
 
 
 ### `func_80128DF8`
 
-defined `src/code_8011C7F0.c:5141`: `void func_80128DF8(s32, s32, s32)`
+defined `src/code_8011C7F0.c:5085`: `void func_80128DF8(s32, s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:78` | file | `void func_80128DF8(s32, s32, s32)` | 0 | SAME |
+| `include/functions.h:80` | file | `void func_80128DF8(s32, s32, s32)` | 0 | SAME |
 
 
 ### `func_80128F0C`
 
-defined `src/code_8011C7F0.c:5173`: `s32 func_80128F0C(void)`
+defined `src/code_8011C7F0.c:5117`: `s32 func_80128F0C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:79` | file | `s32 func_80128F0C(void)` | 0 | SAME |
+| `include/functions.h:81` | file | `s32 func_80128F0C(void)` | 0 | SAME |
 
 
 ### `func_8012A738`
 
-defined `src/code_8011C7F0.c:5600`: `void func_8012A738(u8, u8, u8)`
+defined `src/code_8011C7F0.c:5544`: `void func_8012A738(u8, u8, u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:80` | file | `void func_8012A738(u8, u8, u8)` | 4 | SAME |
+| `include/functions.h:82` | file | `void func_8012A738(u8, u8, u8)` | 4 | SAME |
 
 
 ### `func_8012C2B0`
@@ -945,7 +890,7 @@ defined `src/code_8012C2B0.c:52`: `void func_8012C2B0(u8 *, u8, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:83` | file | `void func_8012C2B0(u8 *, u8, s32)` | 6 | SAME |
+| `include/functions.h:85` | file | `void func_8012C2B0(u8 *, u8, s32)` | 6 | SAME |
 
 
 ### `func_8012C3BC`
@@ -954,25 +899,25 @@ defined `src/code_8012C2B0.c:85`: `s32 func_8012C3BC(u8 *, u8 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:84` | file | `s32 func_8012C3BC(u8 *, u8 *)` | 0 | SAME |
+| `include/functions.h:86` | file | `s32 func_8012C3BC(u8 *, u8 *)` | 0 | SAME |
 
 
 ### `func_8012C5E0`
 
-defined `src/code_8012C5E0.c:401`: `void func_8012C5E0(void)`
+defined `src/code_8012C5E0.c:372`: `void func_8012C5E0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:87` | file | `void func_8012C5E0(void)` | 0 | SAME |
+| `include/functions.h:89` | file | `void func_8012C5E0(void)` | 0 | SAME |
 
 
 ### `func_80132648`
 
-defined `src/code_8012C5E0.c:1955`: `void func_80132648(void)`
+defined `src/code_8012C5E0.c:1926`: `void func_80132648(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:88` | file | `void func_80132648(void)` | 0 | SAME |
+| `include/functions.h:90` | file | `void func_80132648(void)` | 0 | SAME |
 
 
 ### `func_80132990`
@@ -981,7 +926,7 @@ defined `src/code_80132940.c:102`: `void func_80132990(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:91` | file | `void func_80132990(void)` | 0 | SAME |
+| `include/functions.h:93` | file | `void func_80132990(void)` | 0 | SAME |
 
 
 ### `func_80132A30`
@@ -990,7 +935,7 @@ defined `src/code_80132940.c:112`: `void func_80132A30(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:92` | file | `void func_80132A30(void)` | 0 | SAME |
+| `include/functions.h:94` | file | `void func_80132A30(void)` | 0 | SAME |
 
 
 ### `func_80132A9C`
@@ -999,7 +944,7 @@ defined `src/code_80132940.c:120`: `void func_80132A9C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:93` | file | `void func_80132A9C(void)` | 0 | SAME |
+| `include/functions.h:95` | file | `void func_80132A9C(void)` | 0 | SAME |
 
 
 ### `func_80132B08`
@@ -1008,7 +953,7 @@ defined `src/code_80132940.c:131`: `void func_80132B08(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:94` | file | `void func_80132B08(void)` | 0 | SAME |
+| `include/functions.h:96` | file | `void func_80132B08(void)` | 0 | SAME |
 
 
 ### `func_80132B5C`
@@ -1017,7 +962,7 @@ defined `src/code_80132940.c:137`: `void func_80132B5C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:95` | file | `void func_80132B5C(void)` | 0 | SAME |
+| `include/functions.h:97` | file | `void func_80132B5C(void)` | 0 | SAME |
 
 
 ### `func_80132BB0`
@@ -1026,7 +971,7 @@ defined `src/code_80132940.c:143`: `void func_80132BB0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:96` | file | `void func_80132BB0(void)` | 0 | SAME |
+| `include/functions.h:98` | file | `void func_80132BB0(void)` | 0 | SAME |
 
 
 ### `func_80132C04`
@@ -1035,7 +980,7 @@ defined `src/code_80132940.c:149`: `void func_80132C04(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:97` | file | `void func_80132C04(void)` | 0 | SAME |
+| `include/functions.h:99` | file | `void func_80132C04(void)` | 0 | SAME |
 
 
 ### `func_80132C58`
@@ -1044,7 +989,7 @@ defined `src/code_80132940.c:155`: `void func_80132C58(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:98` | file | `void func_80132C58(void)` | 0 | SAME |
+| `include/functions.h:100` | file | `void func_80132C58(void)` | 0 | SAME |
 
 
 ### `func_80132CAC`
@@ -1053,7 +998,7 @@ defined `src/code_80132940.c:161`: `void func_80132CAC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:99` | file | `void func_80132CAC(void)` | 0 | SAME |
+| `include/functions.h:101` | file | `void func_80132CAC(void)` | 0 | SAME |
 
 
 ### `func_80132D00`
@@ -1062,7 +1007,7 @@ defined `src/code_80132940.c:167`: `void func_80132D00(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:100` | file | `void func_80132D00(void)` | 0 | SAME |
+| `include/functions.h:102` | file | `void func_80132D00(void)` | 0 | SAME |
 
 
 ### `func_80132D54`
@@ -1071,7 +1016,7 @@ defined `src/code_80132940.c:173`: `void func_80132D54(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:101` | file | `void func_80132D54(void)` | 0 | SAME |
+| `include/functions.h:103` | file | `void func_80132D54(void)` | 0 | SAME |
 
 
 ### `func_80132DA8`
@@ -1080,7 +1025,7 @@ defined `src/code_80132940.c:179`: `void func_80132DA8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:102` | file | `void func_80132DA8(void)` | 0 | SAME |
+| `include/functions.h:104` | file | `void func_80132DA8(void)` | 0 | SAME |
 
 
 ### `func_80132DFC`
@@ -1089,7 +1034,7 @@ defined `src/code_80132940.c:190`: `void func_80132DFC(s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:103` | file | `void func_80132DFC(s16)` | 0 | SAME |
+| `include/functions.h:105` | file | `void func_80132DFC(s16)` | 0 | SAME |
 
 
 ### `func_80132FF4`
@@ -1098,7 +1043,7 @@ defined `src/code_80132940.c:206`: `void func_80132FF4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:104` | file | `void func_80132FF4(void)` | 0 | SAME |
+| `include/functions.h:106` | file | `void func_80132FF4(void)` | 0 | SAME |
 
 
 ### `func_8013305C`
@@ -1107,7 +1052,7 @@ defined `src/code_80132940.c:215`: `void func_8013305C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:105` | file | `void func_8013305C(void)` | 0 | SAME |
+| `include/functions.h:107` | file | `void func_8013305C(void)` | 0 | SAME |
 
 
 ### `func_801330C4`
@@ -1116,7 +1061,7 @@ defined `src/code_80132940.c:224`: `void func_801330C4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:106` | file | `void func_801330C4(void)` | 0 | SAME |
+| `include/functions.h:108` | file | `void func_801330C4(void)` | 0 | SAME |
 
 
 ### `func_8013312C`
@@ -1125,7 +1070,7 @@ defined `src/code_80132940.c:233`: `void func_8013312C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:107` | file | `void func_8013312C(void)` | 0 | SAME |
+| `include/functions.h:109` | file | `void func_8013312C(void)` | 0 | SAME |
 
 
 ### `func_80133194`
@@ -1134,7 +1079,7 @@ defined `src/code_80132940.c:242`: `void func_80133194(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:108` | file | `void func_80133194(void)` | 0 | SAME |
+| `include/functions.h:110` | file | `void func_80133194(void)` | 0 | SAME |
 
 
 ### `func_801331FC`
@@ -1143,7 +1088,7 @@ defined `src/code_80132940.c:251`: `void func_801331FC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:109` | file | `void func_801331FC(void)` | 0 | SAME |
+| `include/functions.h:111` | file | `void func_801331FC(void)` | 0 | SAME |
 
 
 ### `func_80133264`
@@ -1152,7 +1097,7 @@ defined `src/code_80132940.c:262`: `void func_80133264(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:110` | file | `void func_80133264(void)` | 0 | SAME |
+| `include/functions.h:112` | file | `void func_80133264(void)` | 0 | SAME |
 
 
 ### `func_80133350`
@@ -1161,7 +1106,7 @@ defined `src/code_80132940.c:279`: `void func_80133350(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:111` | file | `void func_80133350(void)` | 0 | SAME |
+| `include/functions.h:113` | file | `void func_80133350(void)` | 0 | SAME |
 
 
 ### `func_801333D0`
@@ -1170,7 +1115,7 @@ defined `src/code_80132940.c:291`: `void func_801333D0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:112` | file | `void func_801333D0(void)` | 0 | SAME |
+| `include/functions.h:114` | file | `void func_801333D0(void)` | 0 | SAME |
 
 
 ### `func_801334F0`
@@ -1179,7 +1124,7 @@ defined `src/code_80132940.c:306`: `void func_801334F0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:113` | file | `void func_801334F0(void)` | 0 | SAME |
+| `include/functions.h:115` | file | `void func_801334F0(void)` | 0 | SAME |
 
 
 ### `func_801335A8`
@@ -1188,7 +1133,7 @@ defined `src/code_80132940.c:323`: `void func_801335A8(u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:114` | file | `void func_801335A8(u8)` | 0 | SAME |
+| `include/functions.h:116` | file | `void func_801335A8(u8)` | 0 | SAME |
 
 
 ### `func_801336E8`
@@ -1197,7 +1142,7 @@ defined `src/code_80132940.c:336`: `void func_801336E8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:115` | file | `void func_801336E8(void)` | 0 | SAME |
+| `include/functions.h:117` | file | `void func_801336E8(void)` | 0 | SAME |
 
 
 ### `func_80133E60`
@@ -1206,7 +1151,7 @@ defined `src/code_80133E60.c:351`: `s32 func_80133E60(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:118` | file | `s32 func_80133E60(void)` | 0 | SAME |
+| `include/functions.h:120` | file | `s32 func_80133E60(void)` | 0 | SAME |
 
 
 ### `func_8013407C`
@@ -1215,7 +1160,7 @@ defined `src/code_80133E60.c:438`: `void func_8013407C(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:119` | file | `void func_8013407C(s32)` | 0 | SAME |
+| `include/functions.h:121` | file | `void func_8013407C(s32)` | 0 | SAME |
 
 
 ### `func_80135568`
@@ -1224,7 +1169,7 @@ defined `src/code_80133E60.c:593`: `void func_80135568(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:120` | file | `void func_80135568(s32)` | 0 | SAME |
+| `include/functions.h:122` | file | `void func_80135568(s32)` | 0 | SAME |
 
 
 ### `func_801364D0`
@@ -1233,7 +1178,7 @@ defined `src/code_80133E60.c:727`: `void func_801364D0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:121` | file | `void func_801364D0(void)` | 0 | SAME |
+| `include/functions.h:123` | file | `void func_801364D0(void)` | 0 | SAME |
 
 
 ### `func_801366E8`
@@ -1242,7 +1187,7 @@ defined `src/code_80133E60.c:845`: `void func_801366E8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:122` | file | `void func_801366E8(void)` | 0 | SAME |
+| `include/functions.h:124` | file | `void func_801366E8(void)` | 0 | SAME |
 
 
 ### `func_8013990C`
@@ -1251,7 +1196,7 @@ defined `src/code_80133E60.c:1247`: `s32 func_8013990C(u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:123` | file | `s32 func_8013990C(u8)` | 0 | SAME |
+| `include/functions.h:125` | file | `s32 func_8013990C(u8)` | 0 | SAME |
 
 
 ### `func_801399EC`
@@ -1260,7 +1205,7 @@ defined `src/code_80133E60.c:1255`: `s32 func_801399EC(u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:124` | file | `s32 func_801399EC(u8)` | 0 | SAME |
+| `include/functions.h:126` | file | `s32 func_801399EC(u8)` | 0 | SAME |
 
 
 ### `func_80139D70`
@@ -1269,7 +1214,7 @@ defined `src/code_80139D70.c:279`: `void func_80139D70(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:127` | file | `void func_80139D70(s32)` | 0 | SAME |
+| `include/functions.h:129` | file | `void func_80139D70(s32)` | 0 | SAME |
 
 
 ### `func_80139D94`
@@ -1278,7 +1223,7 @@ defined `src/code_80139D70.c:282`: `void func_80139D94(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:128` | file | `void func_80139D94(s32)` | 0 | SAME |
+| `include/functions.h:130` | file | `void func_80139D94(s32)` | 0 | SAME |
 
 
 ### `func_8013A1F4`
@@ -1287,7 +1232,7 @@ defined `src/code_80139D70.c:337`: `void func_8013A1F4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:129` | file | `void func_8013A1F4(void)` | 0 | SAME |
+| `include/functions.h:131` | file | `void func_8013A1F4(void)` | 0 | SAME |
 
 
 ### `func_8013A284`
@@ -1296,7 +1241,7 @@ defined `src/code_80139D70.c:346`: `void func_8013A284(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:130` | file | `void func_8013A284(void)` | 0 | SAME |
+| `include/functions.h:132` | file | `void func_8013A284(void)` | 0 | SAME |
 
 
 ### `func_8013A6B0`
@@ -1305,7 +1250,7 @@ defined `src/code_80139D70.c:377`: `void func_8013A6B0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:131` | file | `void func_8013A6B0(void)` | 0 | SAME |
+| `include/functions.h:133` | file | `void func_8013A6B0(void)` | 0 | SAME |
 
 
 ### `func_8013A874`
@@ -1314,7 +1259,7 @@ defined `src/code_80139D70.c:403`: `void func_8013A874(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:132` | file | `void func_8013A874(void)` | 0 | SAME |
+| `include/functions.h:134` | file | `void func_8013A874(void)` | 0 | SAME |
 
 
 ### `func_8013CEEC`
@@ -1323,7 +1268,7 @@ defined `src/code_80139D70.c:827`: `void func_8013CEEC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:133` | file | `void func_8013CEEC(void)` | 0 | SAME |
+| `include/functions.h:135` | file | `void func_8013CEEC(void)` | 0 | SAME |
 
 
 ### `func_8013D624`
@@ -1332,7 +1277,7 @@ defined `src/code_80139D70.c:924`: `void func_8013D624(s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:134` | file | `void func_8013D624(s32, s32)` | 0 | SAME |
+| `include/functions.h:136` | file | `void func_8013D624(s32, s32)` | 0 | SAME |
 
 
 ### `func_8013FBC0`
@@ -1341,7 +1286,7 @@ defined `src/code_8013FBC0.c:138`: `void func_8013FBC0(u8 *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:137` | file | `void func_8013FBC0(u8 *, s32)` | 1 | SAME |
+| `include/functions.h:139` | file | `void func_8013FBC0(u8 *, s32)` | 1 | SAME |
 
 
 ### `func_8013FC38`
@@ -1350,7 +1295,7 @@ defined `src/code_8013FBC0.c:151`: `void func_8013FC38(u8 *, u32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:138` | file | `void func_8013FC38(u8 *, u32)` | 1 | SAME |
+| `include/functions.h:140` | file | `void func_8013FC38(u8 *, u32)` | 1 | SAME |
 
 
 ### `func_8013FCDC`
@@ -1359,7 +1304,7 @@ defined `src/code_8013FBC0.c:169`: `void *func_8013FCDC(s32, s32, char *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:139` | file | `void *func_8013FCDC(s32, s32, char *)` | 3 | SAME |
+| `include/functions.h:141` | file | `void *func_8013FCDC(s32, s32, char *)` | 3 | SAME |
 
 
 ### `func_80141720`
@@ -1368,7 +1313,7 @@ defined `src/code_8013FBC0.c:513`: `void func_80141720(void **)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:140` | file | `void func_80141720(void **)` | 9 | SAME |
+| `include/functions.h:142` | file | `void func_80141720(void **)` | 9 | SAME |
 
 
 ### `func_80141874`
@@ -1377,7 +1322,7 @@ defined `src/code_8013FBC0.c:549`: `void func_80141874(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:141` | file | `void func_80141874(void)` | 2 | SAME |
+| `include/functions.h:143` | file | `void func_80141874(void)` | 2 | SAME |
 
 
 ### `func_80141C2C`
@@ -1386,7 +1331,7 @@ defined `src/code_8013FBC0.c:602`: `s32 func_80141C2C(u8 *, u8 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:142` | file | `s32 func_80141C2C(u8 *, u8 *)` | 0 | SAME |
+| `include/functions.h:144` | file | `s32 func_80141C2C(u8 *, u8 *)` | 0 | SAME |
 
 
 ### `func_80141DD8`
@@ -1395,70 +1340,70 @@ defined `src/code_8013FBC0.c:631`: `void func_80141DD8(u8 *, u8 *, u8 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:143` | file | `void func_80141DD8(u8 *, u8 *, u8 *)` | 0 | SAME |
+| `include/functions.h:145` | file | `void func_80141DD8(u8 *, u8 *, u8 *)` | 0 | SAME |
 
 
 ### `func_80142700`
 
-defined `src/code_801425D0.c:361`: `void func_80142700(Actor *, s32)`
+defined `src/code_801425D0.c:347`: `void func_80142700(Actor *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:146` | file | `void func_80142700(Actor *, s32)` | 0 | SAME |
+| `include/functions.h:148` | file | `void func_80142700(Actor *, s32)` | 0 | SAME |
 
 
 ### `func_80142928`
 
-defined `src/code_801425D0.c:407`: `void func_80142928(Actor *, u8 *, f32, f32, f32, s32)`
+defined `src/code_801425D0.c:393`: `void func_80142928(Actor *, u8 *, f32, f32, f32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:147` | file | `void func_80142928(Actor *, u8 *, f32, f32, f32, s32)` | 1 | SAME |
+| `include/functions.h:149` | file | `void func_80142928(Actor *, u8 *, f32, f32, f32, s32)` | 1 | SAME |
 
 
 ### `func_80142A10`
 
-defined `src/code_801425D0.c:498`: `void func_80142A10(void)`
+defined `src/code_801425D0.c:484`: `void func_80142A10(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:148` | file | `void func_80142A10(void)` | 0 | SAME |
+| `include/functions.h:150` | file | `void func_80142A10(void)` | 0 | SAME |
 
 
 ### `func_801431AC`
 
-defined `src/code_801425D0.c:660`: `void func_801431AC(void)`
+defined `src/code_801425D0.c:646`: `void func_801431AC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:149` | file | `void func_801431AC(void)` | 0 | SAME |
+| `include/functions.h:151` | file | `void func_801431AC(void)` | 0 | SAME |
 
 
 ### `func_801437E4`
 
-defined `src/code_801425D0.c:815`: `void func_801437E4(Actor *)`
+defined `src/code_801425D0.c:801`: `void func_801437E4(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:150` | file | `void func_801437E4(Actor *)` | 0 | SAME |
+| `include/functions.h:152` | file | `void func_801437E4(Actor *)` | 0 | SAME |
 
 
 ### `func_80144AF8`
 
-defined `src/code_801425D0.c:904`: `void func_80144AF8(Actor *, f32, f32)`
+defined `src/code_801425D0.c:890`: `void func_80144AF8(Actor *, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:151` | file | `void func_80144AF8(Actor *, f32, f32)` | 0 | SAME |
+| `include/functions.h:153` | file | `void func_80144AF8(Actor *, f32, f32)` | 0 | SAME |
 
 
 ### `func_80144F0C`
 
-defined `src/code_801425D0.c:1012`: `void func_80144F0C(Mdl *)`
+defined `src/code_801425D0.c:998`: `void func_80144F0C(Mdl *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_801B4010.c:236` | file | `void func_80144F0C(Mdl *)` | 2 | SAME |
+| `src/code_801B4010.c:218` | file | `void func_80144F0C(Mdl *)` | 2 | SAME |
 
 
 ### `func_80145680`
@@ -1467,7 +1412,7 @@ defined `src/code_80145680.c:154`: `void func_80145680(u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:154` | file | `void func_80145680(u8)` | 1 | SAME |
+| `include/functions.h:156` | file | `void func_80145680(u8)` | 1 | SAME |
 
 
 ### `func_801456DC`
@@ -1476,7 +1421,7 @@ defined `src/code_80145680.c:166`: `void func_801456DC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:155` | file | `void func_801456DC(void)` | 1 | SAME |
+| `include/functions.h:157` | file | `void func_801456DC(void)` | 1 | SAME |
 
 
 ### `func_801458E8`
@@ -1485,7 +1430,7 @@ defined `src/code_80145680.c:203`: `void func_801458E8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:156` | file | `void func_801458E8(void)` | 0 | SAME |
+| `include/functions.h:158` | file | `void func_801458E8(void)` | 0 | SAME |
 
 
 ### `func_80145928`
@@ -1494,7 +1439,7 @@ defined `src/code_80145680.c:215`: `s16 func_80145928(u8 *, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:157` | file | `s16 func_80145928(u8 *, f32, f32)` | 0 | SAME |
+| `include/functions.h:159` | file | `s16 func_80145928(u8 *, f32, f32)` | 0 | SAME |
 
 
 ### `func_80145D88`
@@ -1503,7 +1448,7 @@ defined `src/code_80145680.c:310`: `void func_80145D88(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:158` | file | `void func_80145D88(void)` | 1 | SAME |
+| `include/functions.h:160` | file | `void func_80145D88(void)` | 1 | SAME |
 
 
 ### `func_80145E30`
@@ -1512,7 +1457,7 @@ defined `src/code_80145680.c:332`: `void func_80145E30(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:159` | file | `void func_80145E30(void)` | 0 | SAME |
+| `include/functions.h:161` | file | `void func_80145E30(void)` | 0 | SAME |
 
 
 ### `func_80145EAC`
@@ -1521,7 +1466,7 @@ defined `src/code_80145680.c:346`: `void func_80145EAC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:160` | file | `void func_80145EAC(void)` | 0 | SAME |
+| `include/functions.h:162` | file | `void func_80145EAC(void)` | 0 | SAME |
 
 
 ### `func_80147000`
@@ -1530,7 +1475,7 @@ defined `src/code_80147000.c:314`: `s32 func_80147000(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:163` | file | `s32 func_80147000(s32)` | 1 | SAME |
+| `include/functions.h:165` | file | `s32 func_80147000(s32)` | 1 | SAME |
 
 
 ### `func_8014707C`
@@ -1539,7 +1484,7 @@ defined `src/code_80147000.c:345`: `void func_8014707C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:164` | file | `void func_8014707C(void)` | 0 | SAME |
+| `include/functions.h:166` | file | `void func_8014707C(void)` | 0 | SAME |
 
 
 ### `func_80147094`
@@ -1548,7 +1493,7 @@ defined `src/code_80147000.c:368`: `void func_80147094(Vec3f *, Vec3f *, Vec3f *
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:165` | file | `void func_80147094(Vec3f *, Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:167` | file | `void func_80147094(Vec3f *, Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_801470F8`
@@ -1557,7 +1502,7 @@ defined `src/code_80147000.c:399`: `void func_801470F8(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:166` | file | `void func_801470F8(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:168` | file | `void func_801470F8(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80147114`
@@ -1566,7 +1511,7 @@ defined `src/code_80147000.c:452`: `f32 func_80147114(f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:167` | file | `f32 func_80147114(f32)` | 0 | SAME |
+| `include/functions.h:169` | file | `f32 func_80147114(f32)` | 0 | SAME |
 
 
 ### `func_801473BC`
@@ -1575,7 +1520,7 @@ defined `src/code_80147000.c:509`: `void func_801473BC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:168` | file | `void func_801473BC(void)` | 0 | SAME |
+| `include/functions.h:170` | file | `void func_801473BC(void)` | 0 | SAME |
 
 
 ### `func_801488C0`
@@ -1584,7 +1529,7 @@ defined `src/code_80147000.c:605`: `void func_801488C0(Quat *, Quat *, Quat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:169` | file | `void func_801488C0(Quat *, Quat *, Quat *)` | 0 | SAME |
+| `include/functions.h:171` | file | `void func_801488C0(Quat *, Quat *, Quat *)` | 0 | SAME |
 
 
 ### `func_80148C3C`
@@ -1593,7 +1538,7 @@ defined `src/code_80147000.c:646`: `void func_80148C3C(Quat *, Quat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:170` | file | `void func_80148C3C(Quat *, Quat *)` | 0 | SAME |
+| `include/functions.h:172` | file | `void func_80148C3C(Quat *, Quat *)` | 0 | SAME |
 
 
 ### `func_80148CC8`
@@ -1602,7 +1547,7 @@ defined `src/code_80147000.c:656`: `void func_80148CC8(Vec3f *, Vec3f *, Vec3f *
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:171` | file | `void func_80148CC8(Vec3f *, Vec3f *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:173` | file | `void func_80148CC8(Vec3f *, Vec3f *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_80148D0C`
@@ -1611,7 +1556,7 @@ defined `src/code_80147000.c:662`: `void func_80148D0C(Vec3f *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:172` | file | `void func_80148D0C(Vec3f *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:174` | file | `void func_80148D0C(Vec3f *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_80148D50`
@@ -1620,7 +1565,7 @@ defined `src/code_80147000.c:668`: `void func_80148D50(Vec3f *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:173` | file | `void func_80148D50(Vec3f *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:175` | file | `void func_80148D50(Vec3f *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_80148D80`
@@ -1629,7 +1574,7 @@ defined `src/code_80147000.c:673`: `void func_80148D80(Vec3f *, Vec3f *, Vec3f *
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:174` | file | `void func_80148D80(Vec3f *, Vec3f *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:176` | file | `void func_80148D80(Vec3f *, Vec3f *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_80148DB0`
@@ -1638,7 +1583,7 @@ defined `src/code_80147000.c:698`: `f32 func_80148DB0(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:175` | file | `f32 func_80148DB0(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:177` | file | `f32 func_80148DB0(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80148E48`
@@ -1647,7 +1592,7 @@ defined `src/code_80147000.c:721`: `f32 func_80148E48(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:176` | file | `f32 func_80148E48(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:178` | file | `f32 func_80148E48(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80148EBC`
@@ -1656,7 +1601,7 @@ defined `src/code_80147000.c:733`: `f32 func_80148EBC(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:177` | file | `f32 func_80148EBC(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:179` | file | `f32 func_80148EBC(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80148F10`
@@ -1665,7 +1610,7 @@ defined `src/code_80147000.c:762`: `s32 func_80148F10(Box *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:178` | file | `s32 func_80148F10(Box *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:180` | file | `s32 func_80148F10(Box *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80148FA8`
@@ -1674,7 +1619,7 @@ defined `src/code_80147000.c:779`: `s32 func_80148FA8(Box *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:179` | file | `s32 func_80148FA8(Box *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:181` | file | `s32 func_80148FA8(Box *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_80149044`
@@ -1683,7 +1628,7 @@ defined `src/code_80147000.c:796`: `s32 func_80149044(Box *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:180` | file | `s32 func_80149044(Box *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:182` | file | `s32 func_80149044(Box *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_801490AC`
@@ -1692,7 +1637,7 @@ defined `src/code_80147000.c:828`: `void func_801490AC(Vec3f *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:181` | file | `void func_801490AC(Vec3f *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:183` | file | `void func_801490AC(Vec3f *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_8014915C`
@@ -1701,7 +1646,7 @@ defined `src/code_80147000.c:876`: `void func_8014915C(Vec3f *, Vec3f *, f32, s8
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:182` | file | `void func_8014915C(Vec3f *, Vec3f *, f32, s8)` | 0 | SAME |
+| `include/functions.h:184` | file | `void func_8014915C(Vec3f *, Vec3f *, f32, s8)` | 0 | SAME |
 
 
 ### `func_801492D4`
@@ -1710,7 +1655,7 @@ defined `src/code_80147000.c:901`: `void func_801492D4(Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:183` | file | `void func_801492D4(Vec3f *)` | 0 | SAME |
+| `include/functions.h:185` | file | `void func_801492D4(Vec3f *)` | 0 | SAME |
 
 
 ### `func_801492FC`
@@ -1719,7 +1664,7 @@ defined `src/code_80147000.c:907`: `void func_801492FC(Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:184` | file | `void func_801492FC(Vec3f *)` | 0 | SAME |
+| `include/functions.h:186` | file | `void func_801492FC(Vec3f *)` | 0 | SAME |
 
 
 ### `func_80149318`
@@ -1728,7 +1673,7 @@ defined `src/code_80147000.c:912`: `void func_80149318(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:185` | file | `void func_80149318(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:187` | file | `void func_80149318(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_8014932C`
@@ -1737,7 +1682,7 @@ defined `src/code_80147000.c:917`: `void func_8014932C(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:186` | file | `void func_8014932C(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:188` | file | `void func_8014932C(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80149350`
@@ -1746,7 +1691,7 @@ defined `src/code_80147000.c:922`: `void func_80149350(Vec3f *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:187` | file | `void func_80149350(Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:189` | file | `void func_80149350(Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80149374`
@@ -1755,7 +1700,7 @@ defined `src/code_80147000.c:927`: `void func_80149374(Vec3f *, Vec3f *, Vec3f *
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:188` | file | `void func_80149374(Vec3f *, Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:190` | file | `void func_80149374(Vec3f *, Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80149398`
@@ -1764,7 +1709,7 @@ defined `src/code_80147000.c:932`: `void func_80149398(Vec3f *, Vec3f *, f32, Ve
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:189` | file | `void func_80149398(Vec3f *, Vec3f *, f32, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:191` | file | `void func_80149398(Vec3f *, Vec3f *, f32, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_801493EC`
@@ -1773,7 +1718,7 @@ defined `src/code_80147000.c:938`: `void func_801493EC(Vec3f *, Vec3f *, f32, Ve
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:190` | file | `void func_801493EC(Vec3f *, Vec3f *, f32, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:192` | file | `void func_801493EC(Vec3f *, Vec3f *, f32, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_80149428`
@@ -1782,7 +1727,7 @@ defined `src/code_80147000.c:943`: `void func_80149428(Vec3f *, Vec3f *, Vec3f *
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:191` | file | `void func_80149428(Vec3f *, Vec3f *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:193` | file | `void func_80149428(Vec3f *, Vec3f *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_8014944C`
@@ -1791,7 +1736,7 @@ defined `src/code_80147000.c:984`: `f32 func_8014944C(f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:192` | file | `f32 func_8014944C(f32, f32)` | 0 | SAME |
+| `include/functions.h:194` | file | `f32 func_8014944C(f32, f32)` | 0 | SAME |
 
 
 ### `func_801494CC`
@@ -1800,7 +1745,7 @@ defined `src/code_80147000.c:1022`: `f32 func_801494CC(f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:193` | file | `f32 func_801494CC(f32, f32)` | 0 | SAME |
+| `include/functions.h:195` | file | `f32 func_801494CC(f32, f32)` | 0 | SAME |
 
 
 ### `func_80149568`
@@ -1809,7 +1754,7 @@ defined `src/code_80147000.c:1051`: `void func_80149568(Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:194` | file | `void func_80149568(Vec3f *)` | 0 | SAME |
+| `include/functions.h:196` | file | `void func_80149568(Vec3f *)` | 0 | SAME |
 
 
 ### `func_80149604`
@@ -1818,7 +1763,7 @@ defined `src/code_80147000.c:1070`: `void func_80149604(Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:195` | file | `void func_80149604(Vec3f *)` | 0 | SAME |
+| `include/functions.h:197` | file | `void func_80149604(Vec3f *)` | 0 | SAME |
 
 
 ### `func_801496C8`
@@ -1827,7 +1772,7 @@ defined `src/code_80147000.c:1131`: `f32 func_801496C8(f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:196` | file | `f32 func_801496C8(f32)` | 0 | SAME |
+| `include/functions.h:198` | file | `f32 func_801496C8(f32)` | 0 | SAME |
 
 
 ### `func_80149724`
@@ -1836,7 +1781,7 @@ defined `src/code_80147000.c:1171`: `f32 func_80149724(f32, f32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:197` | file | `f32 func_80149724(f32, f32, s32)` | 0 | SAME |
+| `include/functions.h:199` | file | `f32 func_80149724(f32, f32, s32)` | 0 | SAME |
 
 
 ### `func_80149750`
@@ -1845,7 +1790,7 @@ defined `src/code_80147000.c:1215`: `void func_80149750(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:198` | file | `void func_80149750(void)` | 0 | SAME |
+| `include/functions.h:200` | file | `void func_80149750(void)` | 0 | SAME |
 
 
 ### `func_80149834`
@@ -1854,7 +1799,7 @@ defined `src/code_80147000.c:1283`: `void func_80149834(MtxF *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:199` | file | `void func_80149834(MtxF *)` | 0 | SAME |
+| `include/functions.h:201` | file | `void func_80149834(MtxF *)` | 0 | SAME |
 
 
 ### `func_801498CC`
@@ -1863,7 +1808,7 @@ defined `src/code_80147000.c:1311`: `void func_801498CC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:200` | file | `void func_801498CC(void)` | 0 | SAME |
+| `include/functions.h:202` | file | `void func_801498CC(void)` | 0 | SAME |
 
 
 ### `func_801499A0`
@@ -1872,7 +1817,7 @@ defined `src/code_80147000.c:1369`: `void func_801499A0(Vec3f *, Vec3f *, Quat *
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:201` | file | `void func_801499A0(Vec3f *, Vec3f *, Quat *)` | 0 | SAME |
+| `include/functions.h:203` | file | `void func_801499A0(Vec3f *, Vec3f *, Quat *)` | 0 | SAME |
 
 
 ### `func_8014A460`
@@ -1881,12 +1826,12 @@ defined `src/code_80147000.c:1417`: `void func_8014A460(ObjB *, char *, s32, s32
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:931` | file | `void func_8014A460(ObjB *, char *, s32, s32, s32, s32)` | 23 | SAME |
+| `src/code_8011C7F0.c:911` | file | `void func_8014A460(ObjB *, char *, s32, s32, s32, s32)` | 23 | SAME |
 
 
 ### `func_8014A5C0`
 
-defined `src/code_8014A5C0.c:496`: `void func_8014A5C0(ObjB *)`
+defined `src/code_8014A5C0.c:416`: `void func_8014A5C0(ObjB *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
@@ -1895,186 +1840,231 @@ defined `src/code_8014A5C0.c:496`: `void func_8014A5C0(ObjB *)`
 
 ### `func_8014A9D8`
 
-defined `src/code_8014A5C0.c:609`: `void func_8014A9D8(void)`
+defined `src/code_8014A5C0.c:529`: `void func_8014A9D8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:204` | file | `void func_8014A9D8(void)` | 2 | SAME |
+| `include/functions.h:206` | file | `void func_8014A9D8(void)` | 2 | SAME |
 
 
 ### `func_8014A9FC`
 
-defined `src/code_8014A5C0.c:614`: `void func_8014A9FC(void)`
+defined `src/code_8014A5C0.c:534`: `void func_8014A9FC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:205` | file | `void func_8014A9FC(void)` | 1 | SAME |
+| `include/functions.h:207` | file | `void func_8014A9FC(void)` | 1 | SAME |
 
 
 ### `func_8014AA20`
 
-defined `src/code_8014A5C0.c:619`: `void func_8014AA20(ObjC *)`
+defined `src/code_8014A5C0.c:539`: `void func_8014AA20(ObjC *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8010E0D0.c:377` | file | `void func_8014AA20(ObjC *)` | 2 | SAME |
-| `src/code_8011C7F0.c:2613` | file | `void func_8014AA20(ObjC *)` | 4 | SAME |
+| `src/code_8010E0D0.c:365` | file | `void func_8014AA20(ObjC *)` | 2 | SAME |
+| `src/code_8011C7F0.c:2558` | file | `void func_8014AA20(ObjC *)` | 4 | SAME |
 
 
 ### `func_8014AAB8`
 
-defined `src/code_8014A5C0.c:648`: `void func_8014AAB8(ObjB *)`
+defined `src/code_8014A5C0.c:568`: `void func_8014AAB8(ObjB *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
 | `src/code_8011C7F0.c:196` | file | `void func_8014AAB8(ObjB *)` | 7 | SAME |
-| `src/code_801B7B40.c:413` | file | `void func_8014AAB8(ObjB *)` | 2 | SAME |
+| `src/code_801B7B40.c:385` | file | `void func_8014AAB8(ObjB *)` | 2 | SAME |
 
 
 ### `func_8014AB20`
 
-defined `src/code_8014A5C0.c:659`: `void func_8014AB20(ObjB *)`
+defined `src/code_8014A5C0.c:579`: `void func_8014AB20(ObjB *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:4375` | file | `void func_8014AB20(ObjB *)` | 1 | SAME |
+| `src/code_8011C7F0.c:4319` | file | `void func_8014AB20(ObjB *)` | 1 | SAME |
 | `src/code_80147000.c:136` | file | `void func_8014AB20(ObjB *)` | 1 | SAME |
-| `src/code_801B7B40.c:414` | file | `void func_8014AB20(ObjB *)` | 2 | SAME |
+| `src/code_801B7B40.c:386` | file | `void func_8014AB20(ObjB *)` | 2 | SAME |
 
 
 ### `func_8014ABEC`
 
-defined `src/code_8014A5C0.c:682`: `void func_8014ABEC(void)`
+defined `src/code_8014A5C0.c:602`: `void func_8014ABEC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:206` | file | `void func_8014ABEC(void)` | 1 | SAME |
+| `include/functions.h:208` | file | `void func_8014ABEC(void)` | 1 | SAME |
+
+
+### `func_8014AC1C`
+
+defined `src/code_8014A5C0.c:608`: `void func_8014AC1C(Spr *, Spr *)`
+
+| declared at | scope | prototype | calls in that file | |
+|---|---|---|---|---|
+| `include/functions.h:209` | file | `void func_8014AC1C(Spr *, Spr *)` | 0 | SAME |
+
+
+### `func_8014ACB4`
+
+defined `src/code_8014A5C0.c:629`: `void func_8014ACB4(Spr *)`
+
+| declared at | scope | prototype | calls in that file | |
+|---|---|---|---|---|
+| `include/functions.h:210` | file | `void func_8014ACB4(Spr *)` | 0 | SAME |
 
 
 ### `func_8014AD0C`
 
-defined `src/code_8014A5C0.c:728`: `void func_8014AD0C(void)`
+defined `src/code_8014A5C0.c:648`: `void func_8014AD0C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:207` | file | `void func_8014AD0C(void)` | 0 | SAME |
+| `include/functions.h:211` | file | `void func_8014AD0C(void)` | 0 | SAME |
 
 
 ### `func_8014B03C`
 
-defined `src/code_8014A5C0.c:775`: `void func_8014B03C(void)`
+defined `src/code_8014A5C0.c:695`: `void func_8014B03C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:208` | file | `void func_8014B03C(void)` | 0 | SAME |
+| `include/functions.h:212` | file | `void func_8014B03C(void)` | 0 | SAME |
 
 
 ### `func_8014B360`
 
-defined `src/code_8014A5C0.c:917`: `void func_8014B360(void)`
+defined `src/code_8014A5C0.c:837`: `void func_8014B360(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:209` | file | `void func_8014B360(void)` | 0 | SAME |
+| `include/functions.h:213` | file | `void func_8014B360(void)` | 0 | SAME |
+
+
+### `func_8014B7F0`
+
+defined `src/code_8014A5C0.c:917`: `void func_8014B7F0(Spr *, WidgetDesc *, s16)`
+
+| declared at | scope | prototype | calls in that file | |
+|---|---|---|---|---|
+| `include/functions.h:214` | file | `void func_8014B7F0(Spr *, WidgetDesc *, s16)` | 0 | SAME |
+
+
+### `func_8014BB90`
+
+defined `src/code_8014A5C0.c:946`: `Spr *func_8014BB90(void)`
+
+| declared at | scope | prototype | calls in that file | |
+|---|---|---|---|---|
+| `include/functions.h:215` | file | `Spr *func_8014BB90(void)` | 0 | SAME |
+
+
+### `func_8014BE1C`
+
+defined `src/code_8014A5C0.c:986`: `void func_8014BE1C(Spr *)`
+
+| declared at | scope | prototype | calls in that file | |
+|---|---|---|---|---|
+| `include/functions.h:216` | file | `void func_8014BE1C(Spr *)` | 0 | SAME |
 
 
 ### `func_8014CF98`
 
-defined `src/code_8014A5C0.c:1597`: `void func_8014CF98(void)`
+defined `src/code_8014A5C0.c:1517`: `void func_8014CF98(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:210` | file | `void func_8014CF98(void)` | 0 | SAME |
+| `include/functions.h:217` | file | `void func_8014CF98(void)` | 0 | SAME |
 
 
 ### `func_8014D3AC`
 
-defined `src/code_8014A5C0.c:1700`: `void func_8014D3AC(void)`
+defined `src/code_8014A5C0.c:1620`: `void func_8014D3AC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:211` | file | `void func_8014D3AC(void)` | 0 | SAME |
+| `include/functions.h:218` | file | `void func_8014D3AC(void)` | 0 | SAME |
 
 
 ### `func_8014D4D0`
 
-defined `src/code_8014A5C0.c:1732`: `void func_8014D4D0(void)`
+defined `src/code_8014A5C0.c:1652`: `void func_8014D4D0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:212` | file | `void func_8014D4D0(void)` | 1 | SAME |
+| `include/functions.h:219` | file | `void func_8014D4D0(void)` | 1 | SAME |
 
 
 ### `func_8014D548`
 
-defined `src/code_8014A5C0.c:1744`: `void func_8014D548(void)`
+defined `src/code_8014A5C0.c:1664`: `void func_8014D548(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:213` | file | `void func_8014D548(void)` | 2 | SAME |
+| `include/functions.h:220` | file | `void func_8014D548(void)` | 2 | SAME |
 
 
 ### `func_8014D5E0`
 
-defined `src/code_8014A5C0.c:1756`: `s32 func_8014D5E0(void)`
+defined `src/code_8014A5C0.c:1676`: `s32 func_8014D5E0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:214` | file | `s32 func_8014D5E0(void)` | 2 | SAME |
+| `include/functions.h:221` | file | `s32 func_8014D5E0(void)` | 2 | SAME |
 
 
 ### `func_8014D61C`
 
-defined `src/code_8014A5C0.c:1772`: `void func_8014D61C(u8, u8, u8, s16, s16)`
+defined `src/code_8014A5C0.c:1692`: `void func_8014D61C(u8, u8, u8, s16, s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:215` | file | `void func_8014D61C(u8, u8, u8, s16, s16)` | 0 | SAME |
+| `include/functions.h:222` | file | `void func_8014D61C(u8, u8, u8, s16, s16)` | 0 | SAME |
 
 
 ### `func_8014E760`
 
-defined `src/code_8014A5C0.c:2190`: `void func_8014E760(void)`
+defined `src/code_8014A5C0.c:2110`: `void func_8014E760(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:216` | file | `void func_8014E760(void)` | 0 | SAME |
+| `include/functions.h:223` | file | `void func_8014E760(void)` | 0 | SAME |
 
 
 ### `func_8014E8B4`
 
-defined `src/code_8014A5C0.c:2223`: `void func_8014E8B4(s32, s32, s32, s32)`
+defined `src/code_8014A5C0.c:2143`: `void func_8014E8B4(s32, s32, s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:217` | file | `void func_8014E8B4(s32, s32, s32, s32)` | 0 | SAME |
+| `include/functions.h:224` | file | `void func_8014E8B4(s32, s32, s32, s32)` | 0 | SAME |
 
 
 ### `func_8014ED2C`
 
-defined `src/code_8014A5C0.c:2336`: `void func_8014ED2C(void)`
+defined `src/code_8014A5C0.c:2256`: `void func_8014ED2C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:218` | file | `void func_8014ED2C(void)` | 0 | SAME |
+| `include/functions.h:225` | file | `void func_8014ED2C(void)` | 0 | SAME |
 
 
 ### `func_8014ED9C`
 
-defined `src/code_8014A5C0.c:2360`: `void func_8014ED9C(Slot *)`
+defined `src/code_8014A5C0.c:2280`: `void func_8014ED9C(Slot *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:4373` | file | `void func_8014ED9C(Slot *)` | 2 | SAME |
+| `src/code_8011C7F0.c:4317` | file | `void func_8014ED9C(Slot *)` | 2 | SAME |
 
 
 ### `func_8014F38C`
 
-defined `src/code_8014A5C0.c:2470`: `void func_8014F38C(void)`
+defined `src/code_8014A5C0.c:2390`: `void func_8014F38C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:219` | file | `void func_8014F38C(void)` | 0 | SAME |
+| `include/functions.h:226` | file | `void func_8014F38C(void)` | 0 | SAME |
 
 
 ### `func_8014F400`
@@ -2083,7 +2073,7 @@ defined `src/code_8014F400.c:450`: `void func_8014F400(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:222` | file | `void func_8014F400(void)` | 0 | SAME |
+| `include/functions.h:229` | file | `void func_8014F400(void)` | 0 | SAME |
 
 
 ### `func_8014F510`
@@ -2092,7 +2082,7 @@ defined `src/code_8014F400.c:465`: `void func_8014F510(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:223` | file | `void func_8014F510(s32)` | 2 | SAME |
+| `include/functions.h:230` | file | `void func_8014F510(s32)` | 2 | SAME |
 
 
 ### `func_8014FCF8`
@@ -2101,7 +2091,7 @@ defined `src/code_8014F400.c:623`: `void func_8014FCF8(void **, s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:224` | file | `void func_8014FCF8(void **, s32, s32)` | 3 | SAME |
+| `include/functions.h:231` | file | `void func_8014FCF8(void **, s32, s32)` | 3 | SAME |
 
 
 ### `func_8014FE88`
@@ -2110,7 +2100,7 @@ defined `src/code_8014F400.c:657`: `void func_8014FE88(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:225` | file | `void func_8014FE88(void)` | 0 | SAME |
+| `include/functions.h:232` | file | `void func_8014FE88(void)` | 0 | SAME |
 
 
 ### `func_80150110`
@@ -2119,7 +2109,7 @@ defined `src/code_80150110.c:352`: `s32 func_80150110(s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:228` | file | `s32 func_80150110(s32, s32)` | 0 | SAME |
+| `include/functions.h:235` | file | `s32 func_80150110(s32, s32)` | 0 | SAME |
 
 
 ### `func_80150168`
@@ -2146,7 +2136,7 @@ defined `src/code_80150110.c:509`: `void func_80150EA4(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:229` | file | `void func_80150EA4(s32)` | 2 | SAME |
+| `include/functions.h:236` | file | `void func_80150EA4(s32)` | 2 | SAME |
 
 
 ### `func_80151EC0`
@@ -2164,7 +2154,7 @@ defined `src/code_80150110.c:936`: `void func_80152330(void **, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:230` | file | `void func_80152330(void **, s32)` | 0 | SAME |
+| `include/functions.h:237` | file | `void func_80152330(void **, s32)` | 0 | SAME |
 
 
 ### `func_80152498`
@@ -2173,7 +2163,7 @@ defined `src/code_80150110.c:959`: `s32 func_80152498(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:231` | file | `s32 func_80152498(s32)` | 0 | SAME |
+| `include/functions.h:238` | file | `s32 func_80152498(s32)` | 0 | SAME |
 
 
 ### `func_801526C4`
@@ -2182,7 +2172,7 @@ defined `src/code_80150110.c:990`: `s32 func_801526C4(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:232` | file | `s32 func_801526C4(s32)` | 0 | SAME |
+| `include/functions.h:239` | file | `s32 func_801526C4(s32)` | 0 | SAME |
 
 
 ### `func_801528E0`
@@ -2219,7 +2209,7 @@ defined `src/code_80150110.c:1470`: `void func_80155A44(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:233` | file | `void func_80155A44(s32)` | 6 | SAME |
+| `include/functions.h:240` | file | `void func_80155A44(s32)` | 6 | SAME |
 
 
 ### `func_80155AE4`
@@ -2228,223 +2218,223 @@ defined `src/code_80150110.c:1484`: `void func_80155AE4(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:234` | file | `void func_80155AE4(s32)` | 1 | SAME |
+| `include/functions.h:241` | file | `void func_80155AE4(s32)` | 1 | SAME |
 
 
 ### `func_8015BA6C`
 
-defined `src/code_80155B90.c:352`: `void func_8015BA6C(Poly *)`
+defined `src/code_80155B90.c:323`: `void func_8015BA6C(Poly *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80179810.c:317` | file | `void func_8015BA6C(Poly *)` | 1 | SAME |
+| `src/code_80179810.c:307` | file | `void func_8015BA6C(Poly *)` | 1 | SAME |
 
 
 ### `func_8015BE58`
 
-defined `src/code_80155B90.c:390`: `void func_8015BE58(Poly *)`
+defined `src/code_80155B90.c:361`: `void func_8015BE58(Poly *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80179810.c:318` | file | `void func_8015BE58(Poly *)` | 1 | SAME |
+| `src/code_80179810.c:308` | file | `void func_8015BE58(Poly *)` | 1 | SAME |
 
 
 ### `func_8015C350`
 
-defined `src/code_8015C350.c:189`: `void func_8015C350(Quat *, f32 *)`
+defined `src/code_8015C350.c:164`: `void func_8015C350(Quat *, f32 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:237` | file | `void func_8015C350(Quat *, f32 *)` | 3 | SAME |
+| `include/functions.h:244` | file | `void func_8015C350(Quat *, f32 *)` | 3 | SAME |
 
 
 ### `func_8015C4C8`
 
-defined `src/code_8015C350.c:224`: `s32 func_8015C4C8(void)`
+defined `src/code_8015C350.c:199`: `s32 func_8015C4C8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:238` | file | `s32 func_8015C4C8(void)` | 0 | SAME |
+| `include/functions.h:245` | file | `s32 func_8015C4C8(void)` | 0 | SAME |
 
 
 ### `func_8015C758`
 
-defined `src/code_8015C350.c:289`: `void func_8015C758(void)`
+defined `src/code_8015C350.c:264`: `void func_8015C758(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:239` | file | `void func_8015C758(void)` | 1 | SAME |
+| `include/functions.h:246` | file | `void func_8015C758(void)` | 1 | SAME |
 
 
 ### `func_8015C7C4`
 
-defined `src/code_8015C350.c:299`: `void func_8015C7C4(Actor *)`
+defined `src/code_8015C350.c:274`: `void func_8015C7C4(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:240` | file | `void func_8015C7C4(Actor *)` | 0 | SAME |
+| `include/functions.h:247` | file | `void func_8015C7C4(Actor *)` | 0 | SAME |
 
 
 ### `func_8015C840`
 
-defined `src/code_8015C350.c:318`: `void func_8015C840(Actor *)`
+defined `src/code_8015C350.c:293`: `void func_8015C840(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:241` | file | `void func_8015C840(Actor *)` | 0 | SAME |
+| `include/functions.h:248` | file | `void func_8015C840(Actor *)` | 0 | SAME |
 
 
 ### `func_8015C924`
 
-defined `src/code_8015C350.c:359`: `void func_8015C924(Actor *)`
+defined `src/code_8015C350.c:334`: `void func_8015C924(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:242` | file | `void func_8015C924(Actor *)` | 0 | SAME |
+| `include/functions.h:249` | file | `void func_8015C924(Actor *)` | 0 | SAME |
 
 
 ### `func_8015CB44`
 
-defined `src/code_8015C350.c:411`: `void func_8015CB44(Actor *)`
+defined `src/code_8015C350.c:386`: `void func_8015CB44(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:243` | file | `void func_8015CB44(Actor *)` | 0 | SAME |
+| `include/functions.h:250` | file | `void func_8015CB44(Actor *)` | 0 | SAME |
 
 
 ### `func_8015CC70`
 
-defined `src/code_8015C350.c:436`: `void func_8015CC70(f32 *, f32 *)`
+defined `src/code_8015C350.c:411`: `void func_8015CC70(f32 *, f32 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:244` | file | `void func_8015CC70(f32 *, f32 *)` | 0 | SAME |
+| `include/functions.h:251` | file | `void func_8015CC70(f32 *, f32 *)` | 0 | SAME |
 
 
 ### `func_8015F910`
 
-defined `src/code_8015C350.c:590`: `void func_8015F910(Vec3f *, Vec3f *, Vec3f *, Vec3f *, Vec3f *, Quat *, u8, s32, Plat *, Plat *)`
+defined `src/code_8015C350.c:565`: `void func_8015F910(Vec3f *, Vec3f *, Vec3f *, Vec3f *, Vec3f *, Quat *, u8, s32, Plat *, Plat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:245` | file | `void func_8015F910(Vec3f *, Vec3f *, Vec3f *, Vec3f *, Vec3f *, Quat *, u8, s32, Plat *, Plat *)` | 0 | SAME |
+| `include/functions.h:252` | file | `void func_8015F910(Vec3f *, Vec3f *, Vec3f *, Vec3f *, Vec3f *, Quat *, u8, s32, Plat *, Plat *)` | 0 | SAME |
 
 
 ### `func_80160228`
 
-defined `src/code_8015C350.c:747`: `void func_80160228(Actor *, s32)`
+defined `src/code_8015C350.c:722`: `void func_80160228(Actor *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:246` | file | `void func_80160228(Actor *, s32)` | 0 | SAME |
+| `include/functions.h:253` | file | `void func_80160228(Actor *, s32)` | 0 | SAME |
 
 
 ### `func_8016049C`
 
-defined `src/code_8015C350.c:796`: `void func_8016049C(Actor *, f32, f32)`
+defined `src/code_8015C350.c:771`: `void func_8016049C(Actor *, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:247` | file | `void func_8016049C(Actor *, f32, f32)` | 0 | SAME |
+| `include/functions.h:254` | file | `void func_8016049C(Actor *, f32, f32)` | 0 | SAME |
 
 
 ### `func_80160610`
 
-defined `src/code_8015C350.c:823`: `void func_80160610(Actor *, f32, f32)`
+defined `src/code_8015C350.c:798`: `void func_80160610(Actor *, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:248` | file | `void func_80160610(Actor *, f32, f32)` | 0 | SAME |
+| `include/functions.h:255` | file | `void func_80160610(Actor *, f32, f32)` | 0 | SAME |
 
 
 ### `func_80160728`
 
-defined `src/code_8015C350.c:852`: `void func_80160728(Actor *, f32)`
+defined `src/code_8015C350.c:827`: `void func_80160728(Actor *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:249` | file | `void func_80160728(Actor *, f32)` | 0 | SAME |
+| `include/functions.h:256` | file | `void func_80160728(Actor *, f32)` | 0 | SAME |
 
 
 ### `func_80160830`
 
-defined `src/code_8015C350.c:866`: `void func_80160830(Actor *, f32)`
+defined `src/code_8015C350.c:841`: `void func_80160830(Actor *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:250` | file | `void func_80160830(Actor *, f32)` | 0 | SAME |
+| `include/functions.h:257` | file | `void func_80160830(Actor *, f32)` | 0 | SAME |
 
 
 ### `func_80160920`
 
-defined `src/code_8015C350.c:878`: `void func_80160920(Actor *, f32, f32, Quat *, s32)`
+defined `src/code_8015C350.c:853`: `void func_80160920(Actor *, f32, f32, Quat *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:251` | file | `void func_80160920(Actor *, f32, f32, Quat *, s32)` | 0 | SAME |
+| `include/functions.h:258` | file | `void func_80160920(Actor *, f32, f32, Quat *, s32)` | 0 | SAME |
 
 
 ### `func_80160B6C`
 
-defined `src/code_8015C350.c:898`: `void func_80160B6C(Actor *, Actor *, f32, f32)`
+defined `src/code_8015C350.c:873`: `void func_80160B6C(Actor *, Actor *, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:252` | file | `void func_80160B6C(Actor *, Actor *, f32, f32)` | 0 | SAME |
+| `include/functions.h:259` | file | `void func_80160B6C(Actor *, Actor *, f32, f32)` | 0 | SAME |
 
 
 ### `func_80160E00`
 
-defined `src/code_8015C350.c:913`: `s32 func_80160E00(Actor *, Actor *, f32)`
+defined `src/code_8015C350.c:888`: `s32 func_80160E00(Actor *, Actor *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:253` | file | `s32 func_80160E00(Actor *, Actor *, f32)` | 0 | SAME |
+| `include/functions.h:260` | file | `s32 func_80160E00(Actor *, Actor *, f32)` | 0 | SAME |
 
 
 ### `func_80160E80`
 
-defined `src/code_8015C350.c:924`: `s32 func_80160E80(Actor *, Vec3f *, f32)`
+defined `src/code_8015C350.c:899`: `s32 func_80160E80(Actor *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:254` | file | `s32 func_80160E80(Actor *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:261` | file | `s32 func_80160E80(Actor *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_801625F0`
 
-defined `src/code_8015C350.c:1010`: `void func_801625F0(Actor *, s32)`
+defined `src/code_8015C350.c:985`: `void func_801625F0(Actor *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:255` | file | `void func_801625F0(Actor *, s32)` | 1 | SAME |
+| `include/functions.h:262` | file | `void func_801625F0(Actor *, s32)` | 1 | SAME |
 
 
 ### `func_801627AC`
 
-defined `src/code_8015C350.c:1066`: `void func_801627AC(Actor *)`
+defined `src/code_8015C350.c:1041`: `void func_801627AC(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:256` | file | `void func_801627AC(Actor *)` | 2 | SAME |
+| `include/functions.h:263` | file | `void func_801627AC(Actor *)` | 2 | SAME |
 
 
 ### `func_801628F4`
 
-defined `src/code_8015C350.c:1086`: `void func_801628F4(Actor *, Vec3f *, f32, f32, f32, s32)`
+defined `src/code_8015C350.c:1061`: `void func_801628F4(Actor *, Vec3f *, f32, f32, f32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:257` | file | `void func_801628F4(Actor *, Vec3f *, f32, f32, f32, s32)` | 0 | SAME |
+| `include/functions.h:264` | file | `void func_801628F4(Actor *, Vec3f *, f32, f32, f32, s32)` | 0 | SAME |
 
 
 ### `func_80162B60`
 
-defined `src/code_8015C350.c:1133`: `void func_80162B60(Actor *)`
+defined `src/code_8015C350.c:1108`: `void func_80162B60(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:258` | file | `void func_80162B60(Actor *)` | 0 | SAME |
+| `include/functions.h:265` | file | `void func_80162B60(Actor *)` | 0 | SAME |
 
 
 ### `func_80162BE0`
@@ -2453,7 +2443,7 @@ defined `src/code_80162BE0.c:65`: `void func_80162BE0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:261` | file | `void func_80162BE0(void)` | 1 | SAME |
+| `include/functions.h:268` | file | `void func_80162BE0(void)` | 1 | SAME |
 
 
 ### `func_80162EAC`
@@ -2462,7 +2452,7 @@ defined `src/code_80162BE0.c:130`: `void func_80162EAC(f32, f32, f32, Vec3f *, V
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:265` | file | `void func_80162EAC(f32, f32, f32, Vec3f *, Vec3f *, s32, s32)` | 0 | SAME |
+| `include/functions.h:272` | file | `void func_80162EAC(f32, f32, f32, Vec3f *, Vec3f *, s32, s32)` | 0 | SAME |
 
 
 ### `func_801648E0`
@@ -2471,7 +2461,7 @@ defined `src/code_80162BE0.c:291`: `void func_801648E0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:266` | file | `void func_801648E0(void)` | 0 | SAME |
+| `include/functions.h:273` | file | `void func_801648E0(void)` | 0 | SAME |
 
 
 ### `func_80165140`
@@ -2480,7 +2470,7 @@ defined `src/code_80162BE0.c:438`: `void func_80165140(Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:267` | file | `void func_80165140(Vec3f *)` | 0 | SAME |
+| `include/functions.h:274` | file | `void func_80165140(Vec3f *)` | 0 | SAME |
 
 
 ### `func_80165230`
@@ -2489,286 +2479,286 @@ defined `src/code_80162BE0.c:463`: `void func_80165230(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:268` | file | `void func_80165230(void)` | 0 | SAME |
+| `include/functions.h:275` | file | `void func_80165230(void)` | 0 | SAME |
 
 
 ### `func_80167604`
 
-defined `src/code_80165340.c:1312`: `void func_80167604(s32)`
+defined `src/code_80165340.c:1263`: `void func_80167604(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:271` | file | `void func_80167604(s32)` | 0 | SAME |
+| `include/functions.h:278` | file | `void func_80167604(s32)` | 0 | SAME |
 
 
 ### `func_80171924`
 
-defined `src/code_80165340.c:4287`: `void func_80171924(void)`
+defined `src/code_80165340.c:4238`: `void func_80171924(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:272` | file | `void func_80171924(void)` | 0 | SAME |
+| `include/functions.h:279` | file | `void func_80171924(void)` | 0 | SAME |
 
 
 ### `func_80173CE8`
 
-defined `src/code_80165340.c:4891`: `void func_80173CE8(s16)`
+defined `src/code_80165340.c:4842`: `void func_80173CE8(s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:273` | file | `void func_80173CE8(s16)` | 0 | SAME |
+| `include/functions.h:280` | file | `void func_80173CE8(s16)` | 0 | SAME |
 
 
 ### `func_80173F6C`
 
-defined `src/code_80165340.c:4952`: `void func_80173F6C(s16)`
+defined `src/code_80165340.c:4903`: `void func_80173F6C(s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:274` | file | `void func_80173F6C(s16)` | 0 | SAME |
+| `include/functions.h:281` | file | `void func_80173F6C(s16)` | 0 | SAME |
 
 
 ### `func_80174058`
 
-defined `src/code_80165340.c:4977`: `void func_80174058(s16)`
+defined `src/code_80165340.c:4928`: `void func_80174058(s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:275` | file | `void func_80174058(s16)` | 0 | SAME |
+| `include/functions.h:282` | file | `void func_80174058(s16)` | 0 | SAME |
 
 
 ### `func_801743A8`
 
-defined `src/code_80165340.c:5068`: `void func_801743A8(s32, s16)`
+defined `src/code_80165340.c:5019`: `void func_801743A8(s32, s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:276` | file | `void func_801743A8(s32, s16)` | 0 | SAME |
+| `include/functions.h:283` | file | `void func_801743A8(s32, s16)` | 0 | SAME |
 
 
 ### `func_80175388`
 
-defined `src/code_80165340.c:5412`: `void func_80175388(f32 *, f32)`
+defined `src/code_80165340.c:5363`: `void func_80175388(f32 *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:277` | file | `void func_80175388(f32 *, f32)` | 0 | SAME |
+| `include/functions.h:284` | file | `void func_80175388(f32 *, f32)` | 0 | SAME |
 
 
 ### `func_801758D0`
 
-defined `src/code_80165340.c:5549`: `void func_801758D0(s32)`
+defined `src/code_80165340.c:5500`: `void func_801758D0(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:278` | file | `void func_801758D0(s32)` | 0 | SAME |
+| `include/functions.h:285` | file | `void func_801758D0(s32)` | 0 | SAME |
 
 
 ### `func_801764A8`
 
-defined `src/code_80165340.c:5799`: `void func_801764A8(void)`
+defined `src/code_80165340.c:5750`: `void func_801764A8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:279` | file | `void func_801764A8(void)` | 0 | SAME |
+| `include/functions.h:286` | file | `void func_801764A8(void)` | 0 | SAME |
 
 
 ### `func_80176AFC`
 
-defined `src/code_80165340.c:5912`: `void func_80176AFC(void)`
+defined `src/code_80165340.c:5863`: `void func_80176AFC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:280` | file | `void func_80176AFC(void)` | 0 | SAME |
+| `include/functions.h:287` | file | `void func_80176AFC(void)` | 0 | SAME |
 
 
 ### `func_801779F0`
 
-defined `src/code_801779C0.c:123`: `void func_801779F0(void)`
+defined `src/code_801779C0.c:122`: `void func_801779F0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:283` | file | `void func_801779F0(void)` | 1 | SAME |
+| `include/functions.h:290` | file | `void func_801779F0(void)` | 1 | SAME |
 
 
 ### `func_80177A14`
 
-defined `src/code_801779C0.c:189`: `void func_80177A14(u8)`
+defined `src/code_801779C0.c:188`: `void func_80177A14(u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:284` | file | `void func_80177A14(u8)` | 1 | SAME |
+| `include/functions.h:291` | file | `void func_80177A14(u8)` | 1 | SAME |
 
 
 ### `func_80178134`
 
-defined `src/code_801779C0.c:494`: `s32 func_80178134(s16, Vec3f *, s16, s16)`
+defined `src/code_801779C0.c:493`: `s32 func_80178134(s16, Vec3f *, s16, s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:285` | file | `s32 func_80178134(s16, Vec3f *, s16, s16)` | 0 | SAME |
+| `include/functions.h:292` | file | `s32 func_80178134(s16, Vec3f *, s16, s16)` | 0 | SAME |
 
 
 ### `func_801785E0`
 
-defined `src/code_801779C0.c:603`: `void func_801785E0(SfxSlot *, s16, s16, Vec3f *, s16)`
+defined `src/code_801779C0.c:602`: `void func_801785E0(SfxSlot *, s16, s16, Vec3f *, s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:286` | file | `void func_801785E0(SfxSlot *, s16, s16, Vec3f *, s16)` | 0 | SAME |
+| `include/functions.h:293` | file | `void func_801785E0(SfxSlot *, s16, s16, Vec3f *, s16)` | 0 | SAME |
 
 
 ### `func_80178704`
 
-defined `src/code_801779C0.c:633`: `void func_80178704(SfxSlot *)`
+defined `src/code_801779C0.c:632`: `void func_80178704(SfxSlot *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:287` | file | `void func_80178704(SfxSlot *)` | 0 | SAME |
+| `include/functions.h:294` | file | `void func_80178704(SfxSlot *)` | 0 | SAME |
 
 
 ### `func_80178760`
 
-defined `src/code_801779C0.c:661`: `void func_80178760(SfxSlot *)`
+defined `src/code_801779C0.c:660`: `void func_80178760(SfxSlot *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:288` | file | `void func_80178760(SfxSlot *)` | 0 | SAME |
+| `include/functions.h:295` | file | `void func_80178760(SfxSlot *)` | 0 | SAME |
 
 
 ### `func_80178A58`
 
-defined `src/code_801779C0.c:735`: `void func_80178A58(s32, s32, s32)`
+defined `src/code_801779C0.c:734`: `void func_80178A58(s32, s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:289` | file | `void func_80178A58(s32, s32, s32)` | 0 | SAME |
+| `include/functions.h:296` | file | `void func_80178A58(s32, s32, s32)` | 0 | SAME |
 
 
 ### `func_80178E04`
 
-defined `src/code_801779C0.c:808`: `void func_80178E04(void)`
+defined `src/code_801779C0.c:807`: `void func_80178E04(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:290` | file | `void func_80178E04(void)` | 0 | SAME |
+| `include/functions.h:297` | file | `void func_80178E04(void)` | 0 | SAME |
 
 
 ### `func_80178E98`
 
-defined `src/code_801779C0.c:835`: `void func_80178E98(void)`
+defined `src/code_801779C0.c:834`: `void func_80178E98(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:291` | file | `void func_80178E98(void)` | 0 | SAME |
+| `include/functions.h:298` | file | `void func_80178E98(void)` | 0 | SAME |
 
 
 ### `func_801793DC`
 
-defined `src/code_801779C0.c:925`: `s32 func_801793DC(s32, u8, u8, u8)`
+defined `src/code_801779C0.c:924`: `s32 func_801793DC(s32, u8, u8, u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:292` | file | `s32 func_801793DC(s32, u8, u8, u8)` | 4 | SAME |
+| `include/functions.h:299` | file | `s32 func_801793DC(s32, u8, u8, u8)` | 4 | SAME |
 
 
 ### `func_80179524`
 
-defined `src/code_801779C0.c:994`: `void func_80179524(void)`
+defined `src/code_801779C0.c:993`: `void func_80179524(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:293` | file | `void func_80179524(void)` | 0 | SAME |
+| `include/functions.h:300` | file | `void func_80179524(void)` | 0 | SAME |
 
 
 ### `func_80179810`
 
-defined `src/code_80179810.c:394`: `void func_80179810(void)`
+defined `src/code_80179810.c:383`: `void func_80179810(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:296` | file | `void func_80179810(void)` | 0 | SAME |
+| `include/functions.h:303` | file | `void func_80179810(void)` | 0 | SAME |
 
 
 ### `func_80179EAC`
 
-defined `src/code_80179810.c:485`: `void func_80179EAC(void)`
+defined `src/code_80179810.c:474`: `void func_80179EAC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:297` | file | `void func_80179EAC(void)` | 0 | SAME |
+| `include/functions.h:304` | file | `void func_80179EAC(void)` | 0 | SAME |
 
 
 ### `func_80179ECC`
 
-defined `src/code_80179810.c:493`: `void func_80179ECC(Plat *)`
+defined `src/code_80179810.c:482`: `void func_80179ECC(Plat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:298` | file | `void func_80179ECC(Plat *)` | 0 | SAME |
+| `include/functions.h:305` | file | `void func_80179ECC(Plat *)` | 0 | SAME |
 
 
 ### `func_80179F5C`
 
-defined `src/code_80179810.c:536`: `void func_80179F5C(Plat *, s32)`
+defined `src/code_80179810.c:525`: `void func_80179F5C(Plat *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:299` | file | `void func_80179F5C(Plat *, s32)` | 0 | SAME |
+| `include/functions.h:306` | file | `void func_80179F5C(Plat *, s32)` | 0 | SAME |
 
 
 ### `func_8017CF00`
 
-defined `src/code_80179810.c:1578`: `void func_8017CF00(Plat *)`
+defined `src/code_80179810.c:1567`: `void func_8017CF00(Plat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:300` | file | `void func_8017CF00(Plat *)` | 0 | SAME |
+| `include/functions.h:307` | file | `void func_8017CF00(Plat *)` | 0 | SAME |
 
 
 ### `func_8017D21C`
 
-defined `src/code_80179810.c:1675`: `void func_8017D21C(Plat *, f32)`
+defined `src/code_80179810.c:1664`: `void func_8017D21C(Plat *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:301` | file | `void func_8017D21C(Plat *, f32)` | 0 | SAME |
+| `include/functions.h:308` | file | `void func_8017D21C(Plat *, f32)` | 0 | SAME |
 
 
 ### `func_8017D7B8`
 
-defined `src/code_80179810.c:1784`: `void func_8017D7B8(Plat *)`
+defined `src/code_80179810.c:1773`: `void func_8017D7B8(Plat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:302` | file | `void func_8017D7B8(Plat *)` | 0 | SAME |
+| `include/functions.h:309` | file | `void func_8017D7B8(Plat *)` | 0 | SAME |
 
 
 ### `func_8017DBA0`
 
-defined `src/code_80179810.c:1855`: `Plat *func_8017DBA0(s32)`
+defined `src/code_80179810.c:1844`: `Plat *func_8017DBA0(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:312` | file | `Plat *func_8017DBA0(s32)` | 0 | SAME |
+| `include/functions.h:319` | file | `Plat *func_8017DBA0(s32)` | 0 | SAME |
 
 
 ### `func_8017DBD8`
 
-defined `src/code_80179810.c:1868`: `Plat *func_8017DBD8(Plat *, s32)`
+defined `src/code_80179810.c:1857`: `Plat *func_8017DBD8(Plat *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:313` | file | `Plat *func_8017DBD8(Plat *, s32)` | 0 | SAME |
+| `include/functions.h:320` | file | `Plat *func_8017DBD8(Plat *, s32)` | 0 | SAME |
 
 
 ### `func_8017E49C`
 
-defined `src/code_80179810.c:2049`: `void func_8017E49C(void)`
+defined `src/code_80179810.c:2038`: `void func_8017E49C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:314` | file | `void func_8017E49C(void)` | 0 | SAME |
+| `include/functions.h:321` | file | `void func_8017E49C(void)` | 0 | SAME |
 
 
 ### `func_8017F698`
@@ -2777,7 +2767,7 @@ defined `src/code_8017F25C.c:231`: `void *func_8017F698(void *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:317` | file | `void *func_8017F698(void *)` | 0 | SAME |
+| `include/functions.h:324` | file | `void *func_8017F698(void *)` | 0 | SAME |
 
 
 ### `func_801802E0`
@@ -2786,25 +2776,25 @@ defined `src/code_801802E0.c:22`: `void func_801802E0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:320` | file | `void func_801802E0(void)` | 0 | SAME |
+| `include/functions.h:327` | file | `void func_801802E0(void)` | 0 | SAME |
 
 
 ### `func_80180A80`
 
-defined `src/code_80180A80.c:123`: `void func_80180A80(void)`
+defined `src/code_80180A80.c:122`: `void func_80180A80(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:323` | file | `void func_80180A80(void)` | 0 | SAME |
+| `include/functions.h:330` | file | `void func_80180A80(void)` | 0 | SAME |
 
 
 ### `func_80181A40`
 
-defined `src/code_80180A80.c:451`: `void func_80181A40(u8 *, u32, u32)`
+defined `src/code_80180A80.c:450`: `void func_80181A40(u8 *, u32, u32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:324` | file | `void func_80181A40(u8 *, u32, u32)` | 0 | SAME |
+| `include/functions.h:331` | file | `void func_80181A40(u8 *, u32, u32)` | 0 | SAME |
 
 
 ### `func_80182090`
@@ -2813,7 +2803,7 @@ defined `src/code_80182090.c:533`: `void func_80182090(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:327` | file | `void func_80182090(s32)` | 0 | SAME |
+| `include/functions.h:334` | file | `void func_80182090(s32)` | 0 | SAME |
 
 
 ### `func_80182EB4`
@@ -2822,7 +2812,7 @@ defined `src/code_80182090.c:821`: `void func_80182EB4(Plat *, u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:328` | file | `void func_80182EB4(Plat *, u8)` | 0 | SAME |
+| `include/functions.h:335` | file | `void func_80182EB4(Plat *, u8)` | 0 | SAME |
 
 
 ### `func_80182F0C`
@@ -2831,7 +2821,7 @@ defined `src/code_80182090.c:831`: `void func_80182F0C(Actor *, u8)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:329` | file | `void func_80182F0C(Actor *, u8)` | 0 | SAME |
+| `include/functions.h:336` | file | `void func_80182F0C(Actor *, u8)` | 0 | SAME |
 
 
 ### `func_80182F64`
@@ -2840,7 +2830,7 @@ defined `src/code_80182090.c:841`: `void func_80182F64(Plat *, f32, f32, f32, s3
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:330` | file | `void func_80182F64(Plat *, f32, f32, f32, s32)` | 0 | SAME |
+| `include/functions.h:337` | file | `void func_80182F64(Plat *, f32, f32, f32, s32)` | 0 | SAME |
 
 
 ### `func_8018315C`
@@ -2849,7 +2839,7 @@ defined `src/code_80182090.c:873`: `void func_8018315C(Plat *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:331` | file | `void func_8018315C(Plat *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:338` | file | `void func_8018315C(Plat *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `func_801831FC`
@@ -2858,7 +2848,7 @@ defined `src/code_80182090.c:890`: `void func_801831FC(void *, u8 **, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:332` | file | `void func_801831FC(void *, u8 **, s32)` | 0 | SAME |
+| `include/functions.h:339` | file | `void func_801831FC(void *, u8 **, s32)` | 0 | SAME |
 
 
 ### `func_80183240`
@@ -2867,7 +2857,7 @@ defined `src/code_80182090.c:895`: `void func_80183240(Actor *, s32, f32, f32, f
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:333` | file | `void func_80183240(Actor *, s32, f32, f32, f32, s32)` | 0 | SAME |
+| `include/functions.h:340` | file | `void func_80183240(Actor *, s32, f32, f32, f32, s32)` | 0 | SAME |
 
 
 ### `func_80188F90`
@@ -2876,7 +2866,7 @@ defined `src/code_80188F90.c:180`: `void func_80188F90(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:336` | file | `void func_80188F90(void)` | 1 | SAME |
+| `include/functions.h:343` | file | `void func_80188F90(void)` | 1 | SAME |
 
 
 ### `func_80188FB4`
@@ -2885,7 +2875,7 @@ defined `src/code_80188F90.c:188`: `void func_80188FB4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:337` | file | `void func_80188FB4(void)` | 0 | SAME |
+| `include/functions.h:344` | file | `void func_80188FB4(void)` | 0 | SAME |
 
 
 ### `func_80189224`
@@ -2894,7 +2884,7 @@ defined `src/code_80188F90.c:312`: `void func_80189224(Actor *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:338` | file | `void func_80189224(Actor *)` | 0 | SAME |
+| `include/functions.h:345` | file | `void func_80189224(Actor *)` | 0 | SAME |
 
 
 ### `func_8018978C`
@@ -2903,7 +2893,7 @@ defined `src/code_80188F90.c:402`: `void func_8018978C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:339` | file | `void func_8018978C(void)` | 0 | SAME |
+| `include/functions.h:346` | file | `void func_8018978C(void)` | 0 | SAME |
 
 
 ### `func_80189BE8`
@@ -2912,7 +2902,7 @@ defined `src/code_80188F90.c:470`: `void func_80189BE8(Group *, s32, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80180A80.c:89` | file | `void func_80189BE8(Group *, s32, f32, f32)` | 4 | SAME |
+| `src/code_80180A80.c:88` | file | `void func_80189BE8(Group *, s32, f32, f32)` | 4 | SAME |
 
 
 ### `func_80189C9C`
@@ -2921,7 +2911,7 @@ defined `src/code_80188F90.c:491`: `void func_80189C9C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:340` | file | `void func_80189C9C(void)` | 0 | SAME |
+| `include/functions.h:347` | file | `void func_80189C9C(void)` | 0 | SAME |
 
 
 ### `func_80189E78`
@@ -2930,7 +2920,7 @@ defined `src/code_80188F90.c:595`: `void func_80189E78(Vec3f *, Vec3f *, u8, u8,
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:341` | file | `void func_80189E78(Vec3f *, Vec3f *, u8, u8, u8, u8, u16, s16, f32, f32)` | 0 | SAME |
+| `include/functions.h:348` | file | `void func_80189E78(Vec3f *, Vec3f *, u8, u8, u8, u8, u16, s16, f32, f32)` | 0 | SAME |
 
 
 ### `func_8018A9D0`
@@ -2939,7 +2929,7 @@ defined `src/code_8018A9D0.c:80`: `void func_8018A9D0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:344` | file | `void func_8018A9D0(void)` | 0 | SAME |
+| `include/functions.h:351` | file | `void func_8018A9D0(void)` | 0 | SAME |
 
 
 ### `func_8018B3B8`
@@ -2948,7 +2938,7 @@ defined `src/code_8018B310.c:143`: `void func_8018B3B8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:347` | file | `void func_8018B3B8(void)` | 0 | SAME |
+| `include/functions.h:354` | file | `void func_8018B3B8(void)` | 0 | SAME |
 
 
 ### `func_8018B3D8`
@@ -2957,7 +2947,7 @@ defined `src/code_8018B310.c:165`: `void func_8018B3D8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:348` | file | `void func_8018B3D8(void)` | 0 | SAME |
+| `include/functions.h:355` | file | `void func_8018B3D8(void)` | 0 | SAME |
 
 
 ### `func_8018C55C`
@@ -2966,7 +2956,7 @@ defined `src/code_8018B310.c:235`: `void func_8018C55C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:349` | file | `void func_8018C55C(void)` | 0 | SAME |
+| `include/functions.h:356` | file | `void func_8018C55C(void)` | 0 | SAME |
 
 
 ### `func_8018DD18`
@@ -2975,7 +2965,7 @@ defined `src/code_8018B310.c:246`: `void func_8018DD18(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:350` | file | `void func_8018DD18(void)` | 0 | SAME |
+| `include/functions.h:357` | file | `void func_8018DD18(void)` | 0 | SAME |
 
 
 ### `func_8018E5F0`
@@ -2984,7 +2974,7 @@ defined `src/code_8018E380.c:82`: `void func_8018E5F0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:353` | file | `void func_8018E5F0(void)` | 0 | SAME |
+| `include/functions.h:360` | file | `void func_8018E5F0(void)` | 0 | SAME |
 
 
 ### `func_8018E6F8`
@@ -2993,583 +2983,583 @@ defined `src/code_8018E660.c:134`: `void func_8018E6F8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:356` | file | `void func_8018E6F8(void)` | 0 | SAME |
+| `include/functions.h:363` | file | `void func_8018E6F8(void)` | 0 | SAME |
 
 
 ### `func_80191260`
 
-defined `src/code_80191120.c:329`: `void func_80191260(void)`
+defined `src/code_80191120.c:274`: `void func_80191260(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:359` | file | `void func_80191260(void)` | 0 | SAME |
+| `include/functions.h:366` | file | `void func_80191260(void)` | 0 | SAME |
 
 
 ### `func_80191548`
 
-defined `src/code_80191120.c:411`: `void func_80191548(Unk300 *, s32)`
+defined `src/code_80191120.c:356`: `void func_80191548(Unk300 *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:360` | file | `void func_80191548(Unk300 *, s32)` | 0 | SAME |
+| `include/functions.h:367` | file | `void func_80191548(Unk300 *, s32)` | 0 | SAME |
 
 
 ### `func_80191640`
 
-defined `src/code_80191120.c:434`: `void func_80191640(s32, f32, f32, f32, s32, f32)`
+defined `src/code_80191120.c:379`: `void func_80191640(s32, f32, f32, f32, s32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:361` | file | `void func_80191640(s32, f32, f32, f32, s32, f32)` | 0 | SAME |
+| `include/functions.h:368` | file | `void func_80191640(s32, f32, f32, f32, s32, f32)` | 0 | SAME |
 
 
 ### `func_80191794`
 
-defined `src/code_80191120.c:468`: `void func_80191794(Unk300 *, f32, f32, f32, s32, f32, s32)`
+defined `src/code_80191120.c:413`: `void func_80191794(Unk300 *, f32, f32, f32, s32, f32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:362` | file | `void func_80191794(Unk300 *, f32, f32, f32, s32, f32, s32)` | 0 | SAME |
+| `include/functions.h:369` | file | `void func_80191794(Unk300 *, f32, f32, f32, s32, f32, s32)` | 0 | SAME |
 
 
 ### `func_8019321C`
 
-defined `src/code_80191120.c:1115`: `void func_8019321C(Unk300 *)`
+defined `src/code_80191120.c:1060`: `void func_8019321C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:363` | file | `void func_8019321C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:370` | file | `void func_8019321C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80193298`
 
-defined `src/code_80191120.c:1148`: `s32 func_80193298(Unk300 *, Vec3f *, f32, s32)`
+defined `src/code_80191120.c:1093`: `s32 func_80193298(Unk300 *, Vec3f *, f32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:364` | file | `s32 func_80193298(Unk300 *, Vec3f *, f32, s32)` | 0 | SAME |
+| `include/functions.h:371` | file | `s32 func_80193298(Unk300 *, Vec3f *, f32, s32)` | 0 | SAME |
 
 
 ### `func_801936CC`
 
-defined `src/code_80191120.c:1234`: `s32 func_801936CC(Unk300 *, Vec3f *, f32, s32)`
+defined `src/code_80191120.c:1179`: `s32 func_801936CC(Unk300 *, Vec3f *, f32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:367` | file | `s32 func_801936CC(Unk300 *, Vec3f *, f32, s32)` | 0 | SAME |
+| `include/functions.h:374` | file | `s32 func_801936CC(Unk300 *, Vec3f *, f32, s32)` | 0 | SAME |
 
 
 ### `func_80193988`
 
-defined `src/code_80191120.c:1293`: `void func_80193988(Unk300 *)`
+defined `src/code_80191120.c:1238`: `void func_80193988(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:368` | file | `void func_80193988(Unk300 *)` | 0 | SAME |
+| `include/functions.h:375` | file | `void func_80193988(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80193B14`
 
-defined `src/code_80191120.c:1366`: `s32 func_80193B14(Unk300 *, Vec3f *)`
+defined `src/code_80191120.c:1311`: `s32 func_80193B14(Unk300 *, Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:369` | file | `s32 func_80193B14(Unk300 *, Vec3f *)` | 0 | SAME |
+| `include/functions.h:376` | file | `s32 func_80193B14(Unk300 *, Vec3f *)` | 0 | SAME |
 
 
 ### `func_80193D60`
 
-defined `src/code_80191120.c:1448`: `void func_80193D60(Unk300 *)`
+defined `src/code_80191120.c:1393`: `void func_80193D60(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:370` | file | `void func_80193D60(Unk300 *)` | 0 | SAME |
+| `include/functions.h:377` | file | `void func_80193D60(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80193FC8`
 
-defined `src/code_80191120.c:1513`: `s32 func_80193FC8(Unk300 *, s32)`
+defined `src/code_80191120.c:1458`: `s32 func_80193FC8(Unk300 *, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:371` | file | `s32 func_80193FC8(Unk300 *, s32)` | 0 | SAME |
+| `include/functions.h:378` | file | `s32 func_80193FC8(Unk300 *, s32)` | 0 | SAME |
 
 
 ### `func_8019418C`
 
-defined `src/code_80191120.c:1562`: `s32 func_8019418C(Unk300 *)`
+defined `src/code_80191120.c:1507`: `s32 func_8019418C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:372` | file | `s32 func_8019418C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:379` | file | `s32 func_8019418C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80194354`
 
-defined `src/code_80191120.c:1631`: `s32 func_80194354(Unk300 *)`
+defined `src/code_80191120.c:1576`: `s32 func_80194354(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:373` | file | `s32 func_80194354(Unk300 *)` | 0 | SAME |
+| `include/functions.h:380` | file | `s32 func_80194354(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80194548`
 
-defined `src/code_80191120.c:1692`: `void func_80194548(Unk300 *)`
+defined `src/code_80191120.c:1637`: `void func_80194548(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:374` | file | `void func_80194548(Unk300 *)` | 0 | SAME |
+| `include/functions.h:381` | file | `void func_80194548(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80194754`
 
-defined `src/code_80191120.c:1761`: `void func_80194754(Unk300 *)`
+defined `src/code_80191120.c:1706`: `void func_80194754(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:375` | file | `void func_80194754(Unk300 *)` | 0 | SAME |
+| `include/functions.h:382` | file | `void func_80194754(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801948C8`
 
-defined `src/code_80191120.c:1806`: `s32 func_801948C8(Unk300 *)`
+defined `src/code_80191120.c:1751`: `s32 func_801948C8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:376` | file | `s32 func_801948C8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:383` | file | `s32 func_801948C8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80194CC8`
 
-defined `src/code_80191120.c:1918`: `void func_80194CC8(Unk300 *)`
+defined `src/code_80191120.c:1863`: `void func_80194CC8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:377` | file | `void func_80194CC8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:384` | file | `void func_80194CC8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80194D30`
 
-defined `src/code_80191120.c:1950`: `void func_80194D30(Unk300 *, Vec3f *, s32, s32)`
+defined `src/code_80191120.c:1895`: `void func_80194D30(Unk300 *, Vec3f *, s32, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:378` | file | `void func_80194D30(Unk300 *, Vec3f *, s32, s32)` | 0 | SAME |
+| `include/functions.h:385` | file | `void func_80194D30(Unk300 *, Vec3f *, s32, s32)` | 0 | SAME |
 
 
 ### `func_80194FE8`
 
-defined `src/code_80191120.c:2027`: `void func_80194FE8(void)`
+defined `src/code_80191120.c:1972`: `void func_80194FE8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:379` | file | `void func_80194FE8(void)` | 0 | SAME |
+| `include/functions.h:386` | file | `void func_80194FE8(void)` | 0 | SAME |
 
 
 ### `func_80195D50`
 
-defined `src/code_80191120.c:2293`: `void func_80195D50(Unk300 *)`
+defined `src/code_80191120.c:2238`: `void func_80195D50(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:380` | file | `void func_80195D50(Unk300 *)` | 0 | SAME |
+| `include/functions.h:387` | file | `void func_80195D50(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801963AC`
 
-defined `src/code_80191120.c:2437`: `void func_801963AC(void)`
+defined `src/code_80191120.c:2382`: `void func_801963AC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:381` | file | `void func_801963AC(void)` | 0 | SAME |
+| `include/functions.h:388` | file | `void func_801963AC(void)` | 0 | SAME |
 
 
 ### `func_801964B0`
 
-defined `src/code_80191120.c:2460`: `void func_801964B0(void)`
+defined `src/code_80191120.c:2405`: `void func_801964B0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:382` | file | `void func_801964B0(void)` | 0 | SAME |
+| `include/functions.h:389` | file | `void func_801964B0(void)` | 0 | SAME |
 
 
 ### `func_80196610`
 
-defined `src/code_80191120.c:2527`: `void func_80196610(Unk300 *)`
+defined `src/code_80191120.c:2472`: `void func_80196610(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:383` | file | `void func_80196610(Unk300 *)` | 0 | SAME |
+| `include/functions.h:390` | file | `void func_80196610(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801971A8`
 
-defined `src/code_80191120.c:2694`: `void func_801971A8(Vec3f *)`
+defined `src/code_80191120.c:2639`: `void func_801971A8(Vec3f *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:384` | file | `void func_801971A8(Vec3f *)` | 0 | SAME |
+| `include/functions.h:391` | file | `void func_801971A8(Vec3f *)` | 0 | SAME |
 
 
 ### `func_801975A8`
 
-defined `src/code_80197360.c:240`: `void func_801975A8(void *)`
+defined `src/code_80197360.c:238`: `void func_801975A8(void *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:387` | file | `void func_801975A8(void *)` | 0 | SAME |
+| `include/functions.h:394` | file | `void func_801975A8(void *)` | 0 | SAME |
 
 
 ### `func_8019764C`
 
-defined `src/code_80197360.c:251`: `void func_8019764C(void *)`
+defined `src/code_80197360.c:249`: `void func_8019764C(void *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:388` | file | `void func_8019764C(void *)` | 0 | SAME |
+| `include/functions.h:395` | file | `void func_8019764C(void *)` | 0 | SAME |
 
 
 ### `func_801976F0`
 
-defined `src/code_80197360.c:261`: `void func_801976F0(void *)`
+defined `src/code_80197360.c:259`: `void func_801976F0(void *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:389` | file | `void func_801976F0(void *)` | 0 | SAME |
+| `include/functions.h:396` | file | `void func_801976F0(void *)` | 0 | SAME |
 
 
 ### `func_80197794`
 
-defined `src/code_80197360.c:298`: `void func_80197794(Unk300 *, s16, s32)`
+defined `src/code_80197360.c:296`: `void func_80197794(Unk300 *, s16, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:397` | file | `void func_80197794(Unk300 *, s16, s32)` | 0 | SAME |
+| `include/functions.h:404` | file | `void func_80197794(Unk300 *, s16, s32)` | 0 | SAME |
 
 
 ### `func_8019787C`
 
-defined `src/code_80197360.c:373`: `void func_8019787C(Unk300 *)`
+defined `src/code_80197360.c:371`: `void func_8019787C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:398` | file | `void func_8019787C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:405` | file | `void func_8019787C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801982F0`
 
-defined `src/code_80197360.c:660`: `void func_801982F0(Unk300 *)`
+defined `src/code_80197360.c:658`: `void func_801982F0(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:399` | file | `void func_801982F0(Unk300 *)` | 0 | SAME |
+| `include/functions.h:406` | file | `void func_801982F0(Unk300 *)` | 0 | SAME |
 
 
 ### `func_80198C20`
 
-defined `src/code_80197360.c:921`: `void func_80198C20(Unk300 *)`
+defined `src/code_80197360.c:919`: `void func_80198C20(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:400` | file | `void func_80198C20(Unk300 *)` | 0 | SAME |
+| `include/functions.h:407` | file | `void func_80198C20(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019A47C`
 
-defined `src/code_80197360.c:1550`: `void func_8019A47C(Unk300 *)`
+defined `src/code_80197360.c:1548`: `void func_8019A47C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:401` | file | `void func_8019A47C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:408` | file | `void func_8019A47C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019A990`
 
-defined `src/code_8019A990.c:332`: `void func_8019A990(Unk300 *)`
+defined `src/code_8019A990.c:296`: `void func_8019A990(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:404` | file | `void func_8019A990(Unk300 *)` | 0 | SAME |
+| `include/functions.h:411` | file | `void func_8019A990(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019B078`
 
-defined `src/code_8019A990.c:458`: `void func_8019B078(Unk300 *)`
+defined `src/code_8019A990.c:422`: `void func_8019B078(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:405` | file | `void func_8019B078(Unk300 *)` | 0 | SAME |
+| `include/functions.h:412` | file | `void func_8019B078(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019B3DC`
 
-defined `src/code_8019A990.c:535`: `void func_8019B3DC(Unk300 *)`
+defined `src/code_8019A990.c:499`: `void func_8019B3DC(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:406` | file | `void func_8019B3DC(Unk300 *)` | 0 | SAME |
+| `include/functions.h:413` | file | `void func_8019B3DC(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019B658`
 
-defined `src/code_8019A990.c:587`: `void func_8019B658(Unk300 *)`
+defined `src/code_8019A990.c:551`: `void func_8019B658(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:407` | file | `void func_8019B658(Unk300 *)` | 0 | SAME |
+| `include/functions.h:414` | file | `void func_8019B658(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019B7AC`
 
-defined `src/code_8019A990.c:612`: `void func_8019B7AC(Unk300 *)`
+defined `src/code_8019A990.c:576`: `void func_8019B7AC(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:408` | file | `void func_8019B7AC(Unk300 *)` | 0 | SAME |
+| `include/functions.h:415` | file | `void func_8019B7AC(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019B968`
 
-defined `src/code_8019A990.c:664`: `void func_8019B968(Unk300 *)`
+defined `src/code_8019A990.c:628`: `void func_8019B968(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:409` | file | `void func_8019B968(Unk300 *)` | 0 | SAME |
+| `include/functions.h:416` | file | `void func_8019B968(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019BF64`
 
-defined `src/code_8019A990.c:770`: `void func_8019BF64(Unk300 *)`
+defined `src/code_8019A990.c:734`: `void func_8019BF64(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:410` | file | `void func_8019BF64(Unk300 *)` | 0 | SAME |
+| `include/functions.h:417` | file | `void func_8019BF64(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019C020`
 
-defined `src/code_8019A990.c:813`: `void func_8019C020(Unk300 *)`
+defined `src/code_8019A990.c:777`: `void func_8019C020(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:411` | file | `void func_8019C020(Unk300 *)` | 0 | SAME |
+| `include/functions.h:418` | file | `void func_8019C020(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019C52C`
 
-defined `src/code_8019A990.c:974`: `void func_8019C52C(Unk300 *)`
+defined `src/code_8019A990.c:938`: `void func_8019C52C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:412` | file | `void func_8019C52C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:419` | file | `void func_8019C52C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019D294`
 
-defined `src/code_8019A990.c:1191`: `void func_8019D294(Unk300 *)`
+defined `src/code_8019A990.c:1155`: `void func_8019D294(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:413` | file | `void func_8019D294(Unk300 *)` | 0 | SAME |
+| `include/functions.h:420` | file | `void func_8019D294(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019D58C`
 
-defined `src/code_8019A990.c:1265`: `void func_8019D58C(Unk300 *)`
+defined `src/code_8019A990.c:1229`: `void func_8019D58C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:414` | file | `void func_8019D58C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:421` | file | `void func_8019D58C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019DB7C`
 
-defined `src/code_8019A990.c:1372`: `void func_8019DB7C(Unk300 *)`
+defined `src/code_8019A990.c:1336`: `void func_8019DB7C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:415` | file | `void func_8019DB7C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:422` | file | `void func_8019DB7C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019DCE4`
 
-defined `src/code_8019A990.c:1420`: `void func_8019DCE4(Unk300 *)`
+defined `src/code_8019A990.c:1384`: `void func_8019DCE4(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:416` | file | `void func_8019DCE4(Unk300 *)` | 0 | SAME |
+| `include/functions.h:423` | file | `void func_8019DCE4(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019DEE8`
 
-defined `src/code_8019A990.c:1474`: `void func_8019DEE8(Unk300 *)`
+defined `src/code_8019A990.c:1438`: `void func_8019DEE8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:417` | file | `void func_8019DEE8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:424` | file | `void func_8019DEE8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019E248`
 
-defined `src/code_8019A990.c:1570`: `void func_8019E248(Unk300 *)`
+defined `src/code_8019A990.c:1534`: `void func_8019E248(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:418` | file | `void func_8019E248(Unk300 *)` | 0 | SAME |
+| `include/functions.h:425` | file | `void func_8019E248(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019E538`
 
-defined `src/code_8019A990.c:1641`: `void func_8019E538(Unk300 *)`
+defined `src/code_8019A990.c:1605`: `void func_8019E538(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:419` | file | `void func_8019E538(Unk300 *)` | 0 | SAME |
+| `include/functions.h:426` | file | `void func_8019E538(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019E7E8`
 
-defined `src/code_8019A990.c:1732`: `void func_8019E7E8(Unk300 *)`
+defined `src/code_8019A990.c:1696`: `void func_8019E7E8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:420` | file | `void func_8019E7E8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:427` | file | `void func_8019E7E8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019F0B8`
 
-defined `src/code_8019A990.c:1947`: `void func_8019F0B8(Unk300 *)`
+defined `src/code_8019A990.c:1911`: `void func_8019F0B8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:421` | file | `void func_8019F0B8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:428` | file | `void func_8019F0B8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_8019F9F4`
 
-defined `src/code_8019A990.c:2112`: `void func_8019F9F4(Unk300 *)`
+defined `src/code_8019A990.c:2076`: `void func_8019F9F4(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:422` | file | `void func_8019F9F4(Unk300 *)` | 0 | SAME |
+| `include/functions.h:429` | file | `void func_8019F9F4(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A02A0`
 
-defined `src/code_8019A990.c:2294`: `void func_801A02A0(Vec3f *, s32, f32, f32)`
+defined `src/code_8019A990.c:2258`: `void func_801A02A0(Vec3f *, s32, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:425` | file | `void func_801A02A0(Vec3f *, s32, f32, f32)` | 0 | SAME |
+| `include/functions.h:432` | file | `void func_801A02A0(Vec3f *, s32, f32, f32)` | 0 | SAME |
 
 
 ### `func_801A0444`
 
-defined `src/code_8019A990.c:2378`: `void func_801A0444(Unk300 *)`
+defined `src/code_8019A990.c:2342`: `void func_801A0444(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:426` | file | `void func_801A0444(Unk300 *)` | 0 | SAME |
+| `include/functions.h:433` | file | `void func_801A0444(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A1558`
 
-defined `src/code_8019A990.c:2654`: `void func_801A1558(Unk300 *)`
+defined `src/code_8019A990.c:2618`: `void func_801A1558(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:427` | file | `void func_801A1558(Unk300 *)` | 0 | SAME |
+| `include/functions.h:434` | file | `void func_801A1558(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A21B8`
 
-defined `src/code_8019A990.c:2860`: `void func_801A21B8(Unk300 *)`
+defined `src/code_8019A990.c:2824`: `void func_801A21B8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:428` | file | `void func_801A21B8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:435` | file | `void func_801A21B8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A2944`
 
-defined `src/code_8019A990.c:3033`: `s32 func_801A2944(f32, Unk300 *)`
+defined `src/code_8019A990.c:2997`: `s32 func_801A2944(f32, Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:435` | file | `s32 func_801A2944(f32, Unk300 *)` | 0 | SAME |
+| `include/functions.h:442` | file | `s32 func_801A2944(f32, Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A297C`
 
-defined `src/code_8019A990.c:3048`: `void func_801A297C(Unk300 *)`
+defined `src/code_8019A990.c:3012`: `void func_801A297C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:436` | file | `void func_801A297C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:443` | file | `void func_801A297C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A29F0`
 
-defined `src/code_8019A990.c:3164`: `void func_801A29F0(Unk300 *)`
+defined `src/code_8019A990.c:3128`: `void func_801A29F0(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:437` | file | `void func_801A29F0(Unk300 *)` | 0 | SAME |
+| `include/functions.h:444` | file | `void func_801A29F0(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A40F4`
 
-defined `src/code_8019A990.c:3526`: `void func_801A40F4(Unk300 *)`
+defined `src/code_8019A990.c:3490`: `void func_801A40F4(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:438` | file | `void func_801A40F4(Unk300 *)` | 0 | SAME |
+| `include/functions.h:445` | file | `void func_801A40F4(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A41B4`
 
-defined `src/code_8019A990.c:3547`: `void func_801A41B4(Vec3f *, Vec3f *, s16, f32, f32)`
+defined `src/code_8019A990.c:3511`: `void func_801A41B4(Vec3f *, Vec3f *, s16, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:439` | file | `void func_801A41B4(Vec3f *, Vec3f *, s16, f32, f32)` | 0 | SAME |
+| `include/functions.h:446` | file | `void func_801A41B4(Vec3f *, Vec3f *, s16, f32, f32)` | 0 | SAME |
 
 
 ### `func_801A446C`
 
-defined `src/code_8019A990.c:3567`: `void func_801A446C(Unk300 *)`
+defined `src/code_8019A990.c:3531`: `void func_801A446C(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:440` | file | `void func_801A446C(Unk300 *)` | 0 | SAME |
+| `include/functions.h:447` | file | `void func_801A446C(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A44F8`
 
-defined `src/code_8019A990.c:3660`: `void func_801A44F8(Unk300 *)`
+defined `src/code_8019A990.c:3624`: `void func_801A44F8(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:441` | file | `void func_801A44F8(Unk300 *)` | 0 | SAME |
+| `include/functions.h:448` | file | `void func_801A44F8(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A6170`
 
-defined `src/code_8019A990.c:4113`: `void func_801A6170(Unk300 *)`
+defined `src/code_8019A990.c:4077`: `void func_801A6170(Unk300 *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:442` | file | `void func_801A6170(Unk300 *)` | 0 | SAME |
+| `include/functions.h:449` | file | `void func_801A6170(Unk300 *)` | 0 | SAME |
 
 
 ### `func_801A67E4`
 
-defined `src/code_8019A990.c:4211`: `s32 func_801A67E4(void)`
+defined `src/code_8019A990.c:4175`: `s32 func_801A67E4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:443` | file | `s32 func_801A67E4(void)` | 0 | SAME |
+| `include/functions.h:450` | file | `s32 func_801A67E4(void)` | 0 | SAME |
 
 
 ### `func_801A6820`
@@ -3578,7 +3568,7 @@ defined `src/code_801A6820.c:58`: `void func_801A6820(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:446` | file | `void func_801A6820(void)` | 0 | SAME |
+| `include/functions.h:453` | file | `void func_801A6820(void)` | 0 | SAME |
 
 
 ### `func_801A8794`
@@ -3587,322 +3577,322 @@ defined `src/code_801A6820.c:113`: `void func_801A8794(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:447` | file | `void func_801A8794(void)` | 0 | SAME |
+| `include/functions.h:454` | file | `void func_801A8794(void)` | 0 | SAME |
 
 
 ### `func_801A8E30`
 
-defined `src/code_801A8E30.c:320`: `void func_801A8E30(void)`
+defined `src/code_801A8E30.c:302`: `void func_801A8E30(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:450` | file | `void func_801A8E30(void)` | 0 | SAME |
+| `include/functions.h:457` | file | `void func_801A8E30(void)` | 0 | SAME |
 
 
 ### `func_801AE204`
 
-defined `src/code_801A8E30.c:860`: `void func_801AE204(s16)`
+defined `src/code_801A8E30.c:842`: `void func_801AE204(s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:451` | file | `void func_801AE204(s16)` | 0 | SAME |
+| `include/functions.h:458` | file | `void func_801AE204(s16)` | 0 | SAME |
 
 
 ### `func_801AE244`
 
-defined `src/code_801A8E30.c:870`: `void func_801AE244(void)`
+defined `src/code_801A8E30.c:852`: `void func_801AE244(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:452` | file | `void func_801AE244(void)` | 0 | SAME |
+| `include/functions.h:459` | file | `void func_801AE244(void)` | 0 | SAME |
 
 
 ### `func_801AEB0C`
 
-defined `src/code_801AE510.c:274`: `void func_801AEB0C(void *)`
+defined `src/code_801AE510.c:267`: `void func_801AEB0C(void *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:458` | file | `void func_801AEB0C(void *)` | 0 | SAME |
+| `include/functions.h:465` | file | `void func_801AEB0C(void *)` | 0 | SAME |
 
 
 ### `func_801B101C`
 
-defined `src/code_801AE510.c:300`: `void func_801B101C(s32)`
+defined `src/code_801AE510.c:293`: `void func_801B101C(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:459` | file | `void func_801B101C(s32)` | 0 | SAME |
+| `include/functions.h:466` | file | `void func_801B101C(s32)` | 0 | SAME |
 
 
 ### `func_801B1344`
 
-defined `src/code_801AE510.c:319`: `void func_801B1344(s16)`
+defined `src/code_801AE510.c:312`: `void func_801B1344(s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:460` | file | `void func_801B1344(s16)` | 0 | SAME |
+| `include/functions.h:467` | file | `void func_801B1344(s16)` | 0 | SAME |
 
 
 ### `func_801B13CC`
 
-defined `src/code_801AE510.c:328`: `void func_801B13CC(void)`
+defined `src/code_801AE510.c:321`: `void func_801B13CC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:461` | file | `void func_801B13CC(void)` | 0 | SAME |
+| `include/functions.h:468` | file | `void func_801B13CC(void)` | 0 | SAME |
 
 
 ### `func_801B1498`
 
-defined `src/code_801AE510.c:361`: `f32 func_801B1498(void)`
+defined `src/code_801AE510.c:354`: `f32 func_801B1498(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:462` | file | `f32 func_801B1498(void)` | 0 | SAME |
+| `include/functions.h:469` | file | `f32 func_801B1498(void)` | 0 | SAME |
 
 
 ### `func_801B150C`
 
-defined `src/code_801AE510.c:378`: `f32 func_801B150C(void)`
+defined `src/code_801AE510.c:371`: `f32 func_801B150C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:463` | file | `f32 func_801B150C(void)` | 0 | SAME |
+| `include/functions.h:470` | file | `f32 func_801B150C(void)` | 0 | SAME |
 
 
 ### `func_801B1E48`
 
-defined `src/code_801AE510.c:412`: `void func_801B1E48(void)`
+defined `src/code_801AE510.c:405`: `void func_801B1E48(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:464` | file | `void func_801B1E48(void)` | 0 | SAME |
+| `include/functions.h:471` | file | `void func_801B1E48(void)` | 0 | SAME |
 
 
 ### `func_801B2A1C`
 
-defined `src/code_801AE510.c:428`: `void func_801B2A1C(void)`
+defined `src/code_801AE510.c:421`: `void func_801B2A1C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:465` | file | `void func_801B2A1C(void)` | 0 | SAME |
+| `include/functions.h:472` | file | `void func_801B2A1C(void)` | 0 | SAME |
 
 
 ### `func_801B392C`
 
-defined `src/code_801AE510.c:495`: `void func_801B392C(s32)`
+defined `src/code_801AE510.c:488`: `void func_801B392C(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:466` | file | `void func_801B392C(s32)` | 0 | SAME |
+| `include/functions.h:473` | file | `void func_801B392C(s32)` | 0 | SAME |
 
 
 ### `func_801B3CA8`
 
-defined `src/code_801AE510.c:564`: `void func_801B3CA8(void)`
+defined `src/code_801AE510.c:557`: `void func_801B3CA8(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:467` | file | `void func_801B3CA8(void)` | 0 | SAME |
+| `include/functions.h:474` | file | `void func_801B3CA8(void)` | 0 | SAME |
 
 
 ### `func_801B4010`
 
-defined `src/code_801B4010.c:250`: `void func_801B4010(void)`
+defined `src/code_801B4010.c:231`: `void func_801B4010(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:470` | file | `void func_801B4010(void)` | 0 | SAME |
+| `include/functions.h:477` | file | `void func_801B4010(void)` | 0 | SAME |
 
 
 ### `func_801B4BBC`
 
-defined `src/code_801B4010.c:370`: `void func_801B4BBC(void)`
+defined `src/code_801B4010.c:351`: `void func_801B4BBC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:471` | file | `void func_801B4BBC(void)` | 0 | SAME |
+| `include/functions.h:478` | file | `void func_801B4BBC(void)` | 0 | SAME |
 
 
 ### `func_801B4D90`
 
-defined `src/code_801B4010.c:437`: `void func_801B4D90(void)`
+defined `src/code_801B4010.c:418`: `void func_801B4D90(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:472` | file | `void func_801B4D90(void)` | 0 | SAME |
+| `include/functions.h:479` | file | `void func_801B4D90(void)` | 0 | SAME |
 
 
 ### `func_801B5458`
 
-defined `src/code_801B4010.c:588`: `NodeJ *func_801B5458(s32)`
+defined `src/code_801B4010.c:569`: `NodeJ *func_801B5458(s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8012C5E0.c:352` | file | `NodeJ *func_801B5458(s32)` | 1 | SAME |
+| `src/code_8012C5E0.c:323` | file | `NodeJ *func_801B5458(s32)` | 1 | SAME |
 
 
 ### `func_801B614C`
 
-defined `src/code_801B4010.c:845`: `void func_801B614C(Vec3f *, Vec3f *, void *, f32, f32, Quat *)`
+defined `src/code_801B4010.c:826`: `void func_801B614C(Vec3f *, Vec3f *, void *, f32, f32, Quat *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:473` | file | `void func_801B614C(Vec3f *, Vec3f *, void *, f32, f32, Quat *)` | 0 | SAME |
+| `include/functions.h:480` | file | `void func_801B614C(Vec3f *, Vec3f *, void *, f32, f32, Quat *)` | 0 | SAME |
 
 
 ### `func_801B7B40`
 
-defined `src/code_801B7B40.c:431`: `void func_801B7B40(void)`
+defined `src/code_801B7B40.c:402`: `void func_801B7B40(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:476` | file | `void func_801B7B40(void)` | 0 | SAME |
+| `include/functions.h:483` | file | `void func_801B7B40(void)` | 0 | SAME |
 
 
 ### `func_801B7C0C`
 
-defined `src/code_801B7B40.c:508`: `void func_801B7C0C(void)`
+defined `src/code_801B7B40.c:479`: `void func_801B7C0C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:477` | file | `void func_801B7C0C(void)` | 0 | SAME |
+| `include/functions.h:484` | file | `void func_801B7C0C(void)` | 0 | SAME |
 
 
 ### `func_801B87C4`
 
-defined `src/code_801B7B40.c:705`: `void func_801B87C4(void)`
+defined `src/code_801B7B40.c:676`: `void func_801B87C4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:478` | file | `void func_801B87C4(void)` | 0 | SAME |
+| `include/functions.h:485` | file | `void func_801B87C4(void)` | 0 | SAME |
 
 
 ### `func_801B8824`
 
-defined `src/code_801B7B40.c:722`: `void func_801B8824(void)`
+defined `src/code_801B7B40.c:693`: `void func_801B8824(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:479` | file | `void func_801B8824(void)` | 0 | SAME |
+| `include/functions.h:486` | file | `void func_801B8824(void)` | 0 | SAME |
 
 
 ### `func_801B9140`
 
-defined `src/code_801B7B40.c:892`: `void func_801B9140(void)`
+defined `src/code_801B7B40.c:863`: `void func_801B9140(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:480` | file | `void func_801B9140(void)` | 0 | SAME |
+| `include/functions.h:487` | file | `void func_801B9140(void)` | 0 | SAME |
 
 
 ### `func_801B91D0`
 
-defined `src/code_801B7B40.c:913`: `void func_801B91D0(void)`
+defined `src/code_801B7B40.c:884`: `void func_801B91D0(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:481` | file | `void func_801B91D0(void)` | 0 | SAME |
+| `include/functions.h:488` | file | `void func_801B91D0(void)` | 0 | SAME |
 
 
 ### `func_801B9894`
 
-defined `src/code_801B7B40.c:1078`: `void func_801B9894(s16, s16, s16, s16, s32)`
+defined `src/code_801B7B40.c:1049`: `void func_801B9894(s16, s16, s16, s16, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:482` | file | `void func_801B9894(s16, s16, s16, s16, s32)` | 0 | SAME |
+| `include/functions.h:489` | file | `void func_801B9894(s16, s16, s16, s16, s32)` | 0 | SAME |
 
 
 ### `func_801B9974`
 
-defined `src/code_801B7B40.c:1112`: `void func_801B9974(Vec3f *, s16, f32, f32, s16, s32)`
+defined `src/code_801B7B40.c:1083`: `void func_801B9974(Vec3f *, s16, f32, f32, s16, s32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:483` | file | `void func_801B9974(Vec3f *, s16, f32, f32, s16, s32)` | 0 | SAME |
+| `include/functions.h:490` | file | `void func_801B9974(Vec3f *, s16, f32, f32, s16, s32)` | 0 | SAME |
 
 
 ### `func_801B9C44`
 
-defined `src/code_801B7B40.c:1157`: `void func_801B9C44(void)`
+defined `src/code_801B7B40.c:1128`: `void func_801B9C44(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:484` | file | `void func_801B9C44(void)` | 0 | SAME |
+| `include/functions.h:491` | file | `void func_801B9C44(void)` | 0 | SAME |
 
 
 ### `func_801BA0E0`
 
-defined `src/code_801B7B40.c:1242`: `void func_801BA0E0(Vec3f *, f32, f32, Unk300 *, f32, f32)`
+defined `src/code_801B7B40.c:1213`: `void func_801BA0E0(Vec3f *, f32, f32, Unk300 *, f32, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:485` | file | `void func_801BA0E0(Vec3f *, f32, f32, Unk300 *, f32, f32)` | 0 | SAME |
+| `include/functions.h:492` | file | `void func_801BA0E0(Vec3f *, f32, f32, Unk300 *, f32, f32)` | 0 | SAME |
 
 
 ### `func_801BAF6C`
 
-defined `src/code_801B7B40.c:1496`: `void func_801BAF6C(void)`
+defined `src/code_801B7B40.c:1467`: `void func_801BAF6C(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:486` | file | `void func_801BAF6C(void)` | 0 | SAME |
+| `include/functions.h:493` | file | `void func_801BAF6C(void)` | 0 | SAME |
 
 
 ### `func_801BB064`
 
-defined `src/code_801B7B40.c:1518`: `void func_801BB064(NodeQ *)`
+defined `src/code_801B7B40.c:1489`: `void func_801BB064(NodeQ *)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_80165340.c:498` | file | `void func_801BB064(NodeQ *)` | 3 | SAME |
+| `src/code_80165340.c:449` | file | `void func_801BB064(NodeQ *)` | 3 | SAME |
 
 
 ### `func_801BB0A4`
 
-defined `src/code_801B7B40.c:1528`: `void func_801BB0A4(void)`
+defined `src/code_801B7B40.c:1499`: `void func_801BB0A4(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:487` | file | `void func_801BB0A4(void)` | 0 | SAME |
+| `include/functions.h:494` | file | `void func_801BB0A4(void)` | 0 | SAME |
 
 
 ### `func_801BB128`
 
-defined `src/code_801B7B40.c:1546`: `void func_801BB128(void)`
+defined `src/code_801B7B40.c:1517`: `void func_801BB128(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:488` | file | `void func_801BB128(void)` | 0 | SAME |
+| `include/functions.h:495` | file | `void func_801BB128(void)` | 0 | SAME |
 
 
 ### `func_801BB1DC`
 
-defined `src/code_801B7B40.c:1572`: `void func_801BB1DC(void)`
+defined `src/code_801B7B40.c:1543`: `void func_801BB1DC(void)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:489` | file | `void func_801BB1DC(void)` | 0 | SAME |
+| `include/functions.h:496` | file | `void func_801BB1DC(void)` | 0 | SAME |
 
 
 ### `func_801BB554`
 
-defined `src/code_801B7B40.c:1632`: `void func_801BB554(s16, s16, s16, u8, u8, u8, s8, s8, u8, s16)`
+defined `src/code_801B7B40.c:1603`: `void func_801BB554(s16, s16, s16, u8, u8, u8, s8, s8, u8, s16)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:490` | file | `void func_801BB554(s16, s16, s16, u8, u8, u8, s8, s8, u8, s16)` | 0 | SAME |
+| `include/functions.h:497` | file | `void func_801BB554(s16, s16, s16, u8, u8, u8, s8, s8, u8, s16)` | 0 | SAME |
 
 
 ### `func_801BB5C4`
 
-defined `src/code_801B7B40.c:1648`: `void func_801BB5C4(Vec3f *, Vec3f *, f32)`
+defined `src/code_801B7B40.c:1619`: `void func_801BB5C4(Vec3f *, Vec3f *, f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `include/functions.h:491` | file | `void func_801BB5C4(Vec3f *, Vec3f *, f32)` | 0 | SAME |
+| `include/functions.h:498` | file | `void func_801BB5C4(Vec3f *, Vec3f *, f32)` | 0 | SAME |
 
 
 ### `cosf` (SDK)
@@ -3913,10 +3903,10 @@ defined `src/libultra/gu/cosf.c:53`: `f32 cosf(f32)`
 |---|---|---|---|---|
 | `src/code_80133E60.c:323` | file | `f32 cosf(f32)` | 4 | SAME |
 | `src/code_80147000.c:124` | file | `f32 cosf(f32)` | 4 | SAME |
-| `src/code_8015C350.c:163` | file | `f32 cosf(f32)` | 6 | SAME |
+| `src/code_8015C350.c:139` | file | `f32 cosf(f32)` | 6 | SAME |
 | `src/code_80162BE0.c:45` | file | `f32 cosf(f32)` | 2 | SAME |
-| `src/code_80179810.c:321` | file | `f32 cosf(f32)` | 2 | SAME |
-| `src/code_801AE510.c:257` | file | `f32 cosf(f32)` | 1 | SAME |
+| `src/code_80179810.c:311` | file | `f32 cosf(f32)` | 2 | SAME |
+| `src/code_801AE510.c:250` | file | `f32 cosf(f32)` | 1 | SAME |
 
 
 ### `guMtxCatF` (SDK)
@@ -4150,119 +4140,111 @@ defined `src/libultra/gu/sinf.c:48`: `f32 sinf(f32)`
 
 | declared at | scope | prototype | calls in that file | |
 |---|---|---|---|---|
-| `src/code_8011C7F0.c:506` | file | `f32 sinf(f32)` | 5 | SAME |
+| `src/code_8011C7F0.c:486` | file | `f32 sinf(f32)` | 5 | SAME |
 | `src/code_80133E60.c:322` | file | `f32 sinf(f32)` | 4 | SAME |
 | `src/code_80147000.c:123` | file | `f32 sinf(f32)` | 5 | SAME |
-| `src/code_8015C350.c:162` | file | `f32 sinf(f32)` | 6 | SAME |
+| `src/code_8015C350.c:138` | file | `f32 sinf(f32)` | 6 | SAME |
 | `src/code_80162BE0.c:44` | file | `f32 sinf(f32)` | 2 | SAME |
-| `src/code_80179810.c:320` | file | `f32 sinf(f32)` | 3 | SAME |
-| `src/code_801AE510.c:256` | file | `f32 sinf(f32)` | 1 | SAME |
+| `src/code_80179810.c:310` | file | `f32 sinf(f32)` | 3 | SAME |
+| `src/code_801AE510.c:249` | file | `f32 sinf(f32)` | 1 | SAME |
 
 
 ## Not defined in C (assembly or library), declared in several places that differ
 
 ### `func_80133900`  -- **NAMES**
 
-- `void func_80133900(Actor *)` -- `src/code_8012C5E0.c:319`, `src/code_801425D0.c:273`, `src/code_80165340.c:414`
+- `void func_80133900(Actor *)` -- `src/code_8012C5E0.c:293`, `src/code_801425D0.c:259`, `src/code_80165340.c:369`
 - `void func_80133900(void *)` -- `src/code_80182090.c:317`
-- `void func_80133900(Unk300 *)` -- `src/code_80191120.c:272`
+- `void func_80133900(Unk300 *)` -- `src/code_80191120.c:217`
 
 ### `func_80133BD0`  -- **NAMES**
 
-- `void func_80133BD0(Actor *)` -- `src/code_801425D0.c:263`
-- `void func_80133BD0(Unk300 *)` -- `src/code_8019A990.c:243`
+- `void func_80133BD0(Actor *)` -- `src/code_801425D0.c:249`
+- `void func_80133BD0(Unk300 *)` -- `src/code_8019A990.c:211`
 
 ### `func_80133E24`  -- **NAMES**
 
-- `s32 func_80133E24(Actor *, f32)` -- `src/code_8012C5E0.c:346`, `src/code_80165340.c:415`
-- `s32 func_80133E24(Unk300 *, f32)` -- `src/code_80197360.c:113`
+- `s32 func_80133E24(Actor *, f32)` -- `src/code_8012C5E0.c:317`, `src/code_80165340.c:370`
+- `s32 func_80133E24(Unk300 *, f32)` -- `src/code_80197360.c:111`
 
 ### `func_80139CA0`  -- **NAMES**
 
-- `s32 func_80139CA0(char *)` -- `src/code_8010E0D0.c:378`, `src/code_8011C7F0.c:641`, `src/code_8012C5E0.c:315`, `src/code_80147000.c:134`, `src/code_8014A5C0.c:401`, `src/code_80165340.c:416`, `src/code_80182090.c:462`
-- `s32 func_80139CA0(u8 *)` -- `src/code_8011AB30.c:247`, `src/code_801425D0.c:253`, `src/code_80191120.c:140`, `src/code_8019A990.c:310`
+- `s32 func_80139CA0(char *)` -- `src/code_8010E0D0.c:366`, `src/code_8011C7F0.c:621`, `src/code_8012C5E0.c:289`, `src/code_80147000.c:134`, `src/code_8014A5C0.c:321`, `src/code_80165340.c:371`, `src/code_80182090.c:462`
+- `s32 func_80139CA0(u8 *)` -- `src/code_8011AB30.c:235`, `src/code_801425D0.c:241`, `src/code_80191120.c:133`, `src/code_8019A990.c:274`
 - `s32 func_80139CA0(s32 *)` -- `src/code_80145680.c:91`
 
 ### `func_80147704`  -- **NAMES**
 
-- `void func_80147704(Key *, Key *, f32, Quat *)` -- `src/code_801425D0.c:274`
-- `void func_80147704(Quat *, Quat *, f32, Quat *)` -- `src/code_80165340.c:420`
+- `void func_80147704(Key *, Key *, f32, Quat *)` -- `src/code_801425D0.c:260`
+- `void func_80147704(Quat *, Quat *, f32, Quat *)` -- `src/code_80165340.c:375`
 
 ### `func_801570AC`  -- **NAMES**
 
-- `f32 func_801570AC(GfxC *, Vec3f *, struct ObjPlane *, Vec3f *, Quat *, s32)` -- `src/code_8011C7F0.c:4097`
+- `f32 func_801570AC(GfxC *, Vec3f *, struct ObjPlane *, Vec3f *, Quat *, s32)` -- `src/code_8011C7F0.c:4041`
 - `f32 func_801570AC(MeshInfo *, Vec3f *, PolyInfo *, Vec3f *, Quat *, s32)` -- `src/code_80182090.c:463`
 
 ### `func_8015D020`  -- **NAMES**
 
-- `void func_8015D020(Actor *)` -- `src/code_8012C5E0.c:321`, `src/code_80179810.c:334`
+- `void func_8015D020(Actor *)` -- `src/code_8012C5E0.c:295`, `src/code_80179810.c:324`
 - `void func_8015D020(void *)` -- `src/code_80139D70.c:118`
-- `void func_8015D020(Unk300 *)` -- `src/code_80191120.c:260`
+- `void func_8015D020(Unk300 *)` -- `src/code_80191120.c:205`
 
 ### `func_801804A0`  -- **NAMES**
 
 - `void func_801804A0(s32, s32 *)` -- `src/code_80139D70.c:243`
-- `void func_801804A0(s32, u8 *)` -- `src/code_801425D0.c:255`
+- `void func_801804A0(s32, u8 *)` -- `src/code_801425D0.c:243`
 - `void func_801804A0(s32, char *)` -- `src/code_8017F25C.c:142`
 
 ### `func_8018C700`  -- **ABI**
 
-- `void func_8018C700(s16, s32)` -- `src/code_8011C7F0.c:4098`, `src/code_801AE510.c:258`
-- `void func_8018C700(s32, s32)` -- `src/code_8019A990.c:638`
+- `void func_8018C700(s16, s32)` -- `src/code_8011C7F0.c:4042`, `src/code_801AE510.c:251`
+- `void func_8018C700(s32, s32)` -- `src/code_8019A990.c:602`
 
 ### `func_80191284`  -- **NAMES**
 
-- `void func_80191284(Actor *, s32)` -- `src/code_801425D0.c:272`, `src/code_80165340.c:455`
-- `void func_80191284(Unk300 *, s32)` -- `src/code_80191120.c:275`
+- `void func_80191284(Actor *, s32)` -- `src/code_801425D0.c:258`, `src/code_80165340.c:407`
+- `void func_80191284(Unk300 *, s32)` -- `src/code_80191120.c:220`
 
 ### `func_801A6844`  -- **ABI**
 
-- `s32 func_801A6844(Ptcl *, Vec3f *, Vec3f *, f32, f32, s32, s32, s16)` -- `src/code_80165340.c:456`, `src/code_8019A990.c:2274`
-- `void func_801A6844(Ptcl *, Vec3f *, Vec3f *, f32, f32, s32, s32, s16)` -- `src/code_801B4010.c:237`
+- `s32 func_801A6844(Ptcl *, Vec3f *, Vec3f *, f32, f32, s32, s32, s16)` -- `src/code_80165340.c:408`, `src/code_8019A990.c:2238`
+- `void func_801A6844(Ptcl *, Vec3f *, Vec3f *, f32, f32, s32, s32, s16)` -- `src/code_801B4010.c:219`
 
 ### `func_801A9054`  -- **ABI**
 
-- `Part *func_801A9054(void *, s32, s32)` -- `src/code_8011AB30.c:249`, `src/code_80197360.c:105`
-- `Chunk *func_801A9054(void *, s32, s32)` -- `src/code_8012C5E0.c:342`
-- `Unk8029020C *func_801A9054(Actor *, s32, s32)` -- `src/code_80165340.c:459`
-- `void func_801A9054(Unk300 *, s32, s32)` -- `src/code_80191120.c:138`
-- `Effect *func_801A9054(Unk300 *, s32, s32)` -- `src/code_8019A990.c:234`
+- `Part *func_801A9054(void *, s32, s32)` -- `src/code_8011AB30.c:237`, `src/code_80197360.c:104`
+- `Chunk *func_801A9054(void *, s32, s32)` -- `src/code_8012C5E0.c:313`
+- `Unk8029020C *func_801A9054(Actor *, s32, s32)` -- `src/code_80165340.c:411`
+- `void func_801A9054(Unk300 *, s32, s32)` -- `src/code_80191120.c:131`
+- `Effect *func_801A9054(Unk300 *, s32, s32)` -- `src/code_8019A990.c:202`
 
 ### `func_801A96A8`  -- **NAMES**
 
-- `void func_801A96A8(NodeM *, s32, s32)` -- `src/code_8011C7F0.c:5200`, `src/code_801B7B40.c:416`
-- `void func_801A96A8(Chunk *, s32, s32)` -- `src/code_8012C5E0.c:344`, `src/code_80179810.c:340`
-- `void func_801A96A8(Effect *, s32, s32)` -- `src/code_8019A990.c:3105`
-- `void func_801A96A8(Obj *, s32, s32)` -- `src/code_801A8E30.c:315`
+- `void func_801A96A8(NodeM *, s32, s32)` -- `src/code_8011C7F0.c:5144`, `src/code_801B7B40.c:388`
+- `void func_801A96A8(Chunk *, s32, s32)` -- `src/code_8012C5E0.c:315`, `src/code_80179810.c:330`
+- `void func_801A96A8(Effect *, s32, s32)` -- `src/code_8019A990.c:3069`
+- `void func_801A96A8(Obj *, s32, s32)` -- `src/code_801A8E30.c:297`
 
 ### `func_801AA5BC`  -- **NAMES**
 
-- `NodeM *func_801AA5BC(s32)` -- `src/code_8011C7F0.c:597`, `src/code_80191120.c:257`, `src/code_801B7B40.c:417`
-- `Chunk *func_801AA5BC(s32)` -- `src/code_8012C5E0.c:343`, `src/code_80179810.c:339`
-- `Effect *func_801AA5BC(s32)` -- `src/code_8019A990.c:3104`
-- `Obj *func_801AA5BC(s32)` -- `src/code_801A8E30.c:314`
+- `NodeM *func_801AA5BC(s32)` -- `src/code_8011C7F0.c:577`, `src/code_80191120.c:202`, `src/code_801B7B40.c:389`
+- `Chunk *func_801AA5BC(s32)` -- `src/code_8012C5E0.c:314`, `src/code_80179810.c:329`
+- `Effect *func_801AA5BC(s32)` -- `src/code_8019A990.c:3068`
+- `Obj *func_801AA5BC(s32)` -- `src/code_801A8E30.c:296`
 
 ### `func_801B362C`  -- **NAMES**
 
-- `void func_801B362C(Actor *, s32, s32, f32)` -- `src/code_8012C5E0.c:338`, `src/code_801AE510.c:260`
-- `void func_801B362C(Body *, s32, s32, f32)` -- `src/code_801A8E30.c:312`
+- `void func_801B362C(Actor *, s32, s32, f32)` -- `src/code_8012C5E0.c:309`, `src/code_801AE510.c:253`
+- `void func_801B362C(Body *, s32, s32, f32)` -- `src/code_801A8E30.c:294`
 
 ### `func_801B4078`  -- **NAMES**
 
-- `void func_801B4078(ColNode *, Actor *, s32)` -- `src/code_80179810.c:314`
-- `void func_801B4078(NodeJ *, Actor *, s32)` -- `src/code_801B4010.c:240`
-
-### `func_801B66D4`  -- **NAMES**
-
-- `Pcl *func_801B66D4(s32, Vec3f *, Vec3f *, s32, s32)` -- `src/code_8011AB30.c:250`, `src/code_80165340.c:493`, `src/code_80191120.c:135`, `src/code_8019A990.c:248`, `src/code_801B4010.c:244`, `src/code_801B7B40.c:421`
-- `void *func_801B66D4(s32, Vec3f *, Vec3f *, s32, s32)` -- `src/code_8012C5E0.c:323`, `src/code_8015C350.c:166`, `src/code_80197360.c:107`
-- `Rec120 *func_801B66D4(s32, Vec3f *, Vec3f *, s32, s32)` -- `src/code_8011C7F0.c:3721`
-- `Actor *func_801B66D4(s32, Vec3f *, Vec3f *, s32, s32)` -- `src/code_80179810.c:342`
-- `Obj *func_801B66D4(s32, Vec3f *, u8 *, s32, s32)` -- `src/code_801A8E30.c:299`
+- `void func_801B4078(ColNode *, Actor *, s32)` -- `src/code_80179810.c:304`
+- `void func_801B4078(NodeJ *, Actor *, s32)` -- `src/code_801B4010.c:222`
 
 ### `func_801C0B70`  -- **ABI**
 
-- `void func_801C0B70(s32, s32)` -- `src/code_801779C0.c:98`
+- `void func_801C0B70(s32, s32)` -- `src/code_801779C0.c:97`
 - `void func_801C0B70(void *, s32)` -- `src/code_8017F25C.c:135`
 
 ### `func_801D1C50`  -- **ABI**
