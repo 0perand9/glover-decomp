@@ -1099,11 +1099,63 @@ __inline void func_80193C2C(Unk300 *o) {
     o->unkE4.unk17C = p;
 }
 
-/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
- * that never wrote it, so the C reads `r` unassigned there.  Body,
- * evidence and the alternatives built:
- * notes/nearmiss/func_80193D60_154of154_NEEDS_RULING.c */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193D60.s")
+/* The wandering instruction.  While its timer runs (unk178 > 0) the enemy
+ * flies or walks to the point it picked, 20 above its unk074; on the frame
+ * the timer starts it takes up its walking animation instead.  When it
+ * starts, or when it has arrived, it picks a new point in the instruction's
+ * area (func_80193C2C, open-coded here), and a type 0x18 that has arrived
+ * restarts its program.
+ *
+ * `p` once more: the ROM copies the argument to $s2 and uses the copy for
+ * exactly one read, the type test at 0x80193F80; through `o` the function is
+ * 151 words for 154.
+ *
+ * `r` is read unassigned on one path, and that is the ROM's (kept under the
+ * owner's standing decision; see the note above func_80193FC8).  `r` is
+ * $s1.  The path: 0x80193D94 `blez $v0,0x80193DE0` (the timer is not
+ * running), 0x80193DE8 `bnez $v0,0x80193E60` (flag 0x4000 set), then
+ * 0x80193E64 `sltu $v1,$zero,$s1`.  The stores it skips are the two
+ * `addu $s1,$v0,$zero` at 0x80193DC4 and 0x80193DDC and the
+ * `addu $s1,$zero,$zero` at 0x80193DF8, which sits in the delay slot of the
+ * branch AFTER the one that leaves.  In C the read only happens when the
+ * timer is negative (`unk178 == 0 ||` short-circuits at zero); the machine
+ * code reads the register whenever the path is taken.  Assignments built,
+ * against 154:
+ *   `s32 r = 0;` and none in the arm                154 built, 105 in place
+ *   `else { r = 0; if (!(flags & 0x4000)) {...} }`  154 built, 138 in place */
+void func_80193D60(Unk300 *o) {
+    Unk300 *p = o;
+    f32 h = o->unk074 + 20.0f;
+    s32 r;
+
+    if (o->unkE4.unk178 > 0) {
+        if (o->unkD4->unk08 == 1) {
+            r = func_80193298(o, &o->unkE4.unk17C, h, o->unkE4.instr.unk28);
+        } else {
+            r = func_801936CC(o, &o->unkE4.unk17C, h, o->unkE4.instr.unk28);
+        }
+    } else if (!(o->unkE4.instr.unk28 & 0x4000)) {
+        r = 0;
+        if (o->unk020 == 0x18) {
+            func_80133998(o, 0xD, 0, 0, 0.0f);
+            func_80133998(o, 0xF, 1, 1, 0.0f);
+        } else if (o->unkE4.instr.unk28 & 0x40000) {
+            func_80133998(o, 9, 1, 0, 0.0f);
+        } else {
+            func_80133998(o, 0xF, 1, 0, 0.0f);
+        }
+    }
+    if (o->unkE4.unk178 == 0 || r != 0) {
+        func_80193C2C(o);
+        if (r != 0) {
+            if (p->unk020 == 0x18) {
+                if (o->unkE4.unk178 > 0) {
+                    func_80197794(o, 1, 0);
+                }
+            }
+        }
+    }
+}
 
 /* THE FOUR INSTRUCTIONS THAT TAKE A PLAYER, AND THE BUG THEY SHARE.
  *
@@ -1370,11 +1422,17 @@ void func_80194548(Unk300 *o) {
  * rule in tools/MATCHING_GUIDE.md: that holds only where the addresses cannot
  * be distinguished.
  *
- * `d` is genuinely uninitialised when neither the 0x40 nor the 0x80 flag is
- * set, and that is the ROM's own behaviour, not a matching device: the ROM
- * reads $f20 at the c.lt.s with no path having written it, and ANY
- * initialisation adds an instruction.  The original evidently relied on one of
- * the two flags always accompanying 0x800000.
+ * `d` is read unassigned when flag 0x800000 comes with neither 0x40 nor
+ * 0x80, and that is the ROM's (kept under the owner's standing decision; see
+ * the note above func_80193FC8).  `d` is $f20.  The path: 0x80194824
+ * `beqz $v0,0x80194840` (0x80 clear, 0x40 found clear just before), then
+ * 0x80194848 `c.lt.s $f20,$f0`.  The one store of $f20 in the function is
+ * `mov.s $f20,$f0` at 0x8019483C, behind the call both flagged arms share,
+ * and the path skips it.  The original evidently relied on one of the two
+ * flags always accompanying 0x800000.  Assignments built, against 93:
+ *   `f32 d = 0.0f;`                          93 built, 82 in place
+ *   `else { d = 0.0f; }` as a third arm      91 built
+ *   `else { return; }` as a third arm        89 built
  *
  * 50.0f reaches func_8016049C as a bare `lui $a2,0x4248`, not a pooled load:
  * an f32 argument past the first two goes in a GPR as a word under o32. */
