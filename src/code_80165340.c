@@ -260,42 +260,6 @@ typedef struct SurfType {
     /* 0x18 */ f32 unk18;      /* func_8017574C: lwc1 of D_801ED764 + index, 0x801757E8 */
 } SurfType;                                /* 0x1C */
 
-/* This file's private view of Pad190 (include/structs.h), kept under another
- * name until the file is free to be moved onto the shared one. */
-typedef struct Pad190Priv {
-    /* 0x000 */ u8  pad000[4];
-    /* 0x004 */ f32 unk004;
-    /* 0x008 */ u8  pad008[0x12];
-    /* 0x01A */ u8  unk01A;
-    /* 0x01B */ u8  unk01B;
-    /* 0x01C */ u8  unk01C;
-    /* 0x01D */ u8  pad01D[2];
-    /* 0x01F */ u8  unk01F;
-    /* 0x020 */ u8  pad020[9];
-    /* 0x029 */ u8  unk029;
-    /* 0x02A */ u8  pad02A[0xC];
-    /* 0x036 */ u8  unk036;    /* lbu D_801FAAC6 at 0x8016C380 */
-    /* 0x037 */ u8  unk037;    /* lbu D_801FAAC7 at 0x8016C394 */
-    /* 0x038 */ u8  unk038;
-    /* 0x039 */ u8  unk039;
-    /* 0x03A */ u8  unk03A;
-    /* 0x03B */ u8  unk03B;
-    /* 0x03C */ u8  pad03C[0x19];
-    /* 0x055 */ u8  unk055;
-    /* 0x056 */ u8  unk056;
-    /* 0x057 */ u8  unk057;
-    /* 0x058 */ u8  pad058[8];
-    /* 0x060 */ u8  unk060;
-    /* 0x061 */ u8  unk061;     /* sb D_801FAAF1 at 0x8016BCB4 */
-    /* 0x062 */ u8  pad062[7];
-    /* 0x069 */ u8  unk069;
-    /* 0x06A */ u8  pad06A[0x7E];
-    /* 0x0E8 */ s32 unk0E8;    /* sw D_801FAB78 at 0x8016D874 -- a word store,
-                                * so Pad190Priv's alignment becomes 4; sizeof is
-                                * still 0x190 and the guard below checks it. */
-    /* 0x0EC */ u8  pad0EC[0xA4];
-} Pad190Priv;                                  /* 0x190 */
-
 /* The 0x90-byte "Footprnt" record (src/code_801B4010.c's `Ptcl`, which
  * names the same members): func_801A6844 fills it in and func_801A69F8 links
  * it.  The position at +0x14 is from func_80176C70, which copies it out as
@@ -450,7 +414,7 @@ extern Unk5AC D_8028FBD8;
  * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
  * word, so twenty-five s32; an array, as that file declares it -- a struct of
  * words would assemble identically.  [18] is shown to be an element here
- * too: its load keeps its place after case 30's D_801FAA90[i].unk0E8 store
+ * too: its load keeps its place after case 30's D_801FAA90[i].unk0E0[2] store
  * (a varying in-struct store may alias an in-struct load, not a scalar),
  * landing in $v1 just ahead of the test, so case 6's tail cross-jumps to
  * 0x8016D88C. */
@@ -514,7 +478,6 @@ typedef struct Unk164 {
 } Unk164;
 extern Unk164 D_8029F468;
 
-
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
  * symbol; the ROM shows the symbol starts lower, at 0x8028F9C8:
@@ -539,27 +502,10 @@ extern Unk164 D_8029F468;
  * the ROM never uses.  The separation argument above is also an inference
  * from what cse would have done, not a measurement.
  *
- * The upper end is not established; the highest address the ROM relates to
- * the rest is 0x8028FB90 (func_80162FF8's "lwc1 -0x6C($v1)" off it,
- * 0x80164228).  Only
- * the four members this function writes are named; +0x174 is an f32 here
- * (swc1 at 0x8016DC70). */
-typedef struct Eye {
-    /* 0x000 */ f32   unk000;
-    /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ u8    unk0E8[0x18];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8    unk104[4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8    unk10C[0x20];
-    /* 0x12C */ s32   unk12C;     /* func_80173F6C: lw at 0x80174014 */
-    /* 0x130 */ u8    unk130[0x44];
-    /* 0x174 */ f32   unk174;
-    /* 0x178 */ s16   unk178;
-    /* 0x17A */ u8    unk17A[0x4E];
-    /* 0x1C8 */ s16   unk1C8;     /* func_80174058: la + lh/sh 0($a0), 0x8017427C */
-} Eye;
-extern Eye D_8028F9C8;
+ * The type is the shared `Camera` (include/structs.h, which has the members
+ * and the same two-candidates statement about the base); this file's own
+ * view of it, `Eye`, named the same members and is gone. */
+extern Camera D_8028F9C8;
 
 /* The two "Blur" objects (0x578 bytes from func_8013FCDC) open with the list
  * links of src/code_801B7B40.c's NodeQ, whose func_801BB064 unlinks them. */
@@ -625,7 +571,7 @@ extern u8       D_801EF471;
 extern f32      D_801EF474;
 extern f32      D_801EF478;
 extern f32      D_801F00A0;
-extern Pad190Priv   D_801FAA90[];
+extern Pad190   D_801FAA90[];
 extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
@@ -797,7 +743,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       its comment); that the word at +0 is its first member, and not a
  *       one-word aggregate of its own, rests on adjacency and alignment, and
  *       its end (+0x164) is the last related address rounded up.
- *       `Eye D_8028F9C8`: 0x8028F9C8 is inside it and the record ending at
+ *       `Camera D_8028F9C8`: 0x8028F9C8 is inside it and the record ending at
  *       0x8028F9C4 is not, so the base is one of those two; the lower is never
  *       referenced.  This function matches either way in both cases.  Resolved
  *       by: an instruction relating the doubtful word to a neighbour;
@@ -830,7 +776,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       record and the game-state record at 0x801E7530 are one definition
  *       each in include/structs.h now, and this file uses them.  STILL OPEN:
  *       src/code_8011AB30.c bases its `Aud` at 0x8028FA00 where the ROM
- *       shows 0x8028F9C8 (`Eye` here), and several files declare addresses
+ *       shows 0x8028F9C8 (the shared `Camera`), and several files declare addresses
  *       inside D_8028FBD8, D_80290188 and D_8029F468 as their own externs.
  *       Each assembles identically where it is used; they cannot all be
  *       what the original said.  Resolved by: those three objects moving to
@@ -1037,7 +983,7 @@ void func_8016A058(void) {
         D_8028FBD8.unk504 = D_8028FBD8.unk504 - 1;
     }
     if (func_8015C4C8() == 0 && D_802902D8.unkD4->unk04 != 0x21 &&
-        D_801FAA90[D_80202218].unk01B != 0) {
+        D_801FAA90[D_80202218].unk01A[1] != 0) {
         D_8028FBD8.unk504 = D_8028FBD8.unk504 + 1;
     }
     if (D_802902D8.unkD8->unk188 == 1 && D_802902D8.unkD4->unk04 != 0x27) {
@@ -1069,7 +1015,7 @@ void func_8016A058(void) {
             func_80167604(0x14);
             break;
         }
-        if (D_801FAA90[D_80202218].unk03A != 0) {
+        if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (D_801EC740 == 1) {
                 func_80167604(0x14);
                 break;
@@ -1080,7 +1026,7 @@ void func_8016A058(void) {
         }
         if ((D_80297BEC & 0x80) == 0 && D_801EC740 == 1 && D_8029F468.unk104 == 0 &&
             D_8029F468.unk15C <= 0.9 &&
-            D_801FAA90[D_80202218].unk01F != 0 && D_8029F468.unk160 == 0) {
+            D_801FAA90[D_80202218].unk01A[5] != 0 && D_8029F468.unk160 == 0) {
             D_8029F468.unk160 = 0x1E;
             func_80177910();
             func_80167604(0x2B);
@@ -1364,8 +1310,8 @@ void func_8016A058(void) {
         }
         break;
     case 5:    /* 0x8016B9D4 */
-        if (D_801FAA90[D_80202218].unk01C != 0 && D_801EC740 == 1) {
-            D_801FAA90[D_80202218].unk060 = 1;
+        if (D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1) {
+            D_801FAA90[D_80202218].unk060[0] = 1;
             func_80167604(3);
             func_80133998(&D_802902D8, 0x48, 0, 0, (-1.0f));
             break;
@@ -1403,8 +1349,8 @@ void func_8016A058(void) {
             }
         }
         D_802902D8.unk58.y = 0.0f;
-        if (D_801FAA90[D_80202218].unk01C != 0 && D_801EC740 == 1) {
-            D_801FAA90[D_80202218].unk061 = 1;
+        if (D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1) {
+            D_801FAA90[D_80202218].unk060[1] = 1;
             func_80167604(3);
             func_80133998(&D_802902D8, 0x44, 0, 0, (-1.0f));
             break;
@@ -1469,9 +1415,9 @@ void func_8016A058(void) {
         if (((D_801EC740 == 2 && D_8028FBD8.unk08 != 0) ||
              /* unk01B / unk01A: ROM 0x8016C120 lbu +0x1B, 0x8016C158
               * lbu +0x1A */
-             (D_8028FBD8.unk08 != 0 && D_801FAA90[D_80202218].unk01B == 0 &&
+             (D_8028FBD8.unk08 != 0 && D_801FAA90[D_80202218].unk01A[1] == 0 &&
               D_801EC740 != 0)) &&
-            D_801FAA90[D_80202218].unk01A == 0) {
+            D_801FAA90[D_80202218].unk01A[0] == 0) {
             if (fv < D_8029F978.unkD8->unk058[0].unk18 + D_801EEC40 * 7.0 / 0.05) {
                 if (D_8029F978.unk58.y < D_801EEC40 / 0.05) {
                     if (D_801EC740 != 2) {
@@ -1506,8 +1452,8 @@ void func_8016A058(void) {
         }
         /* unk036 / unk037 (ROM 0x8016C380 +0x36, 0x8016C394 +0x37), not
          * unk03A / unk03B. */
-        if ((D_801FAA90[D_80202218].unk036 != 0 ||
-             D_801FAA90[D_80202218].unk037 != 0) && D_801EC740 != 0) {
+        if ((D_801FAA90[D_80202218].unk036[0] != 0 ||
+             D_801FAA90[D_80202218].unk036[1] != 0) && D_801EC740 != 0) {
             /* 0x8016C3BC stores unk08 BETWEEN `lw unk0DC` and `lw 0x4($v0)`:
              * sched keeps a pointer load behind a store only when the store is
              * to a struct member (true_dependence); past a fixed scalar it moves
@@ -1560,11 +1506,11 @@ void func_8016A058(void) {
         if (D_8028FBD8.unk12 >= 1 && D_8028FBD8.unk12 <= 4 && D_802902D8.unkD4->unk06 != 0x12 &&
             /* unk01A: ROM 0x8016C6C0 `lbu $v0,-0x5556($at)` is
              * D_801FAA90 + 0x1A */
-            D_801FAA90[D_80202218].unk01A != 0 && D_801EC740 == 1) {
+            D_801FAA90[D_80202218].unk01A[0] != 0 && D_801EC740 == 1) {
             D_802902D8.unk58.y =
                 (f32)(D_802902D8.unk58.y + D_801EEC40 * 1.2 / 0.05);
         }
-        if (D_801FAA90[D_80202218].unk036 != 0 &&
+        if (D_801FAA90[D_80202218].unk036[0] != 0 &&
             D_802902D8.unkD8->unk188 == 0 && D_8028FBD8.unk12 > 1) {
             /* The ROM keeps D_801EC740 in $s1 from here (0x8016C780) to the
              * store at the end of the block (0x8016C8B0 `sw $s1`).  Reading
@@ -1617,15 +1563,15 @@ void func_8016A058(void) {
         D_8029F978.unkD0->unk0C = D_802902D8.unkD0->unk0C;
         /* 0x8016CAA4 -- case 7 cross-jumps into this call */
         if (((D_8029F978.unk28 & 0x200000) == 0 || D_8029F978.unkD4->unk09 == 0) &&
-            D_801FAA90[D_80202218].unk03A != 0 && D_801EC740 == 1) {
+            D_801FAA90[D_80202218].unk036[4] != 0 && D_801EC740 == 1) {
             func_80167604(3);
             break;
         }
-        if (D_801FAA90[D_80202218].unk01C != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[D_80202218].unk01A[2] != 0 && D_801EC740 == 1) {
             func_801766C0();
             break;
         }
-        if (D_801FAA90[D_80202218].unk01A == 0 && D_801EC740 == 1) {
+        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801EC740 == 1) {
             D_8028FBD8.unk22 = 0;
         }
         if (D_8028FBD8.unk00 == 0 &&
@@ -1828,8 +1774,8 @@ void func_8016A058(void) {
                           D_8029F978.unkD0->unk08);
             func_801B2B58(&D_8029F978, D_8029F978.unk58.x, D_8029F978.unk58.z);
             D_802902D8.unk58 = D_801ED3C4;
-            D_801FAA90[D_80202218].unk01C = 0;
-            D_801FAA90[D_80202218].unk0E8 = 1000;
+            D_801FAA90[D_80202218].unk01A[2] = 0;
+            D_801FAA90[D_80202218].unk0E0[2] = 1000;
             D_8028FBD8.unk504 = 10;
             if (D_80290188[18] != 0) {
                 D_8029F468.unk1A = 1;
@@ -1985,7 +1931,7 @@ void func_8016A058(void) {
         D_8028FBD8.unk574[1].unk04 = MIN(D_8028FBD8.unk50C * 60.0f + 60.0f, 220.0f);
         D_8028FBD8.unk574[1].unk10 = MIN(MAX(10.0f, D_8028FBD8.unk50C * 200.0f - 50.0f), 200.0f);
         D_8028FBD8.unk50C = D_8028FBD8.unk50C * 0.95;
-        if (D_801FAA90[D_80202218].unk01A != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[D_80202218].unk01A[0] != 0 && D_801EC740 == 1) {
             dv = D_8028FBD8.unk50C + D_801ED680 * 0.06;
             if (D_801ED680 * 1.001 < dv) { dv = D_801ED680 * 1.001; }
             D_8028FBD8.unk50C = dv;
@@ -1994,7 +1940,7 @@ void func_8016A058(void) {
         if (g < D_801ED680 * 0.25) { g = D_801ED680 * 0.25; }
         D_8028FBD8.unk50C = g;
         if (D_801EC740 == 1) {
-            if (D_801FAA90[D_80202218].unk01B != 0) {
+            if (D_801FAA90[D_80202218].unk01A[1] != 0) {
                 gb = D_801FAA90[D_80202218].unk004 / 300.0f;
                 D_802902D8.unk84.x =
                     func_801496C8(gb < 0.6 ? gb + 3.141592654 : 3.7415926f);
@@ -2011,7 +1957,7 @@ void func_8016A058(void) {
                      * the ROM pool word at 0x80108018 is 0x4075DCA7 (pi+0.7 rounded in f32). */
                     func_801496C8(gc < 0.7 ? gc + 3.141592654 : 3.84159255f);
                 D_802902D8.unk28 = D_802902D8.unk28 | 1;
-                if (D_801FAA90[D_80202218].unk029 == 0) {
+                if (D_801FAA90[D_80202218].unk028[1] == 0) {
                     g = func_801496C8(D_802902D8.unk78.x - 3.141592654);
                     D_802902D8.unk58.y = D_802902D8.unk58.y +
                         D_8028FBD8.unk50C * (1.0 - g / 1.8);
@@ -2078,7 +2024,7 @@ void func_8016A058(void) {
                 func_80149398(&D_8029F978.unk34, &D_8029F978.unk34, blendb, &sp38,
                               1.0f - blendb);
             }
-            if (D_801FAA90[D_80202218].unk01C != 0 &&
+            if (D_801FAA90[D_80202218].unk01A[2] != 0 &&
                 D_8029F978.unkD8->unk18A == 0) {
                 D_8029F468.unk16 = 6;
                 D_8028F9C8.unk100 = &D_802902D8.unk34;
@@ -2203,11 +2149,11 @@ void func_8016A058(void) {
         D_802902D8.unk2C->unk84 = D_802902D8.unk84;
         func_80160228(D_802902D8.unk2C, 1);
         D_802996E8[D_802902D8.unk2C->unkD4->unk02].unk278 = 10;
-        if (D_801FAA90[D_80202218].unk01A == 0 && D_801EC740 == 1) {
+        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801EC740 == 1) {
             D_8028FBD8.unk22 = 0;
         }
         func_80175EC0();
-        if (D_801FAA90[D_80202218].unk01A != 0 && D_801EC740 == 1 &&
+        if (D_801FAA90[D_80202218].unk01A[0] != 0 && D_801EC740 == 1 &&
             D_802902D8.unk2C->unkD8->unk188 != 0 && D_8028FBD8.unk02 == 0 &&
             D_8028FBD8.unk12 > 5) {
             if (D_8028FBD8.unk22 == 0) {
@@ -2235,7 +2181,7 @@ void func_8016A058(void) {
         }
         /* the same statement ends case 40; jump2 cross-jumps the two copies and
          * keeps case 40's (0x80170238), so no goto is needed */
-        if (D_801FAA90[D_80202218].unk038 != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801EC740 == 1) {
             func_801764A8();
         }
         break;
@@ -2539,14 +2485,14 @@ void func_8016A058(void) {
         func_80148C3C(&q48, &D_801ED3E0);
         func_801488C0(&D_802902D8.unk9C, &q48, &D_802902D8.unk9C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
-        if (D_801FAA90[D_80202218].unk036 != 0 &&
+        if (D_801FAA90[D_80202218].unk036[0] != 0 &&
             D_8028FBD8.unk4F0->unkD8->unk188 != 0) {
             func_80133998(D_8028FBD8.unk4F0, 0, 0, 0, 0.0f);
             func_80133998(D_8028FBD8.unk4F0, 0xF, 1, 1,
                           D_8028FBD8.unk4F0->unkDC->unk48[0xF].unk04 *
                               D_801EF444);
         }
-        if (D_801FAA90[D_80202218].unk038 != 0 && D_801EC740 == 1) {
+        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801EC740 == 1) {
             func_801764A8();
         }
         break;
@@ -2629,10 +2575,10 @@ void func_8016A058(void) {
             }
             /* 0x801705BC..0x8017064C: .L80170650 is reached two ways -- either the
              * first conjunction holds, or (at .L8017060C) D_8028FBD8.unk564 == 1 with
-             * Pad190Priv.unk01F == 0. The second arm was missing entirely. */
-            if ((D_8028FBD8.unk564 == 0 && D_801FAA90[D_80202218].unk01B == 0 &&
+             * Pad190.unk01A[5] == 0. The second arm was missing entirely. */
+            if ((D_8028FBD8.unk564 == 0 && D_801FAA90[D_80202218].unk01A[1] == 0 &&
                  D_8029F468.unk1E != 2) ||
-                (D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01F == 0)) {
+                (D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01A[5] == 0)) {
                 if (D_802902D8.unkDC->unk02 == 0x31) {
                     D_802902D8.unkDC->unk08 = 0;
                     func_80133998(&D_802902D8, 0x32, 0, 1, 1.0f);
@@ -2677,7 +2623,7 @@ void func_8016A058(void) {
                 sp28.y = D_8029F978.unk34.y - D_802902D8.unk34.y;
                 sp28.z = D_8029F978.unk34.z - D_802902D8.unk34.z;
                 if ((D_80297BEC & 0x80) == 0 &&
-                    D_801FAA90[D_80202218].unk03B != 0 &&
+                    D_801FAA90[D_80202218].unk036[5] != 0 &&
                     D_8029F468.unk15C <= 0.9 &&
                     (D_8029F468.unk04 == NULL ||
                      D_8029F468.unk04->unk000.unk20 == 0x1C ||
@@ -2779,8 +2725,8 @@ void func_8016A058(void) {
             }
             w = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
             if (D_802902D8.unkDC->unk02 == 0x31) {
-                if ((D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01F != 0) ||
-                    ((D_801FAA90[D_80202218].unk01B != 0 || D_8029F468.unk1E == 2) &&
+                if ((D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01A[5] != 0) ||
+                    ((D_801FAA90[D_80202218].unk01A[1] != 0 || D_8029F468.unk1E == 2) &&
                      D_8028FBD8.unk564 == 0)) {
                     vq = 3.0e2f / sqrtf(sp28.x * sp28.x + sp28.y * sp28.y +
                                            sp28.z * sp28.z);
@@ -2844,8 +2790,8 @@ void func_8016A058(void) {
         break;
     case 43:    /* 0x801710D4 */
         if ((D_801E7460 == 0 && D_802902D8.unkDC->unk02 == 0x40 &&
-             D_8029F468.unk160 > -0x10 && D_801FAA90[D_80202218].unk03B != 0) ||
-            (D_8029F468.unk160 == 0 && D_801FAA90[D_80202218].unk01F != 0)) {
+             D_8029F468.unk160 > -0x10 && D_801FAA90[D_80202218].unk036[5] != 0) ||
+            (D_8029F468.unk160 == 0 && D_801FAA90[D_80202218].unk01A[5] != 0)) {
             func_801B3CA8();
             D_8028FBD8.unk12 = 0;
         }
@@ -2853,7 +2799,7 @@ void func_8016A058(void) {
             (D_802902D8.unkDC->unk02 == 0x40 || D_802902D8.unkDC->unk02 == 0xE)) {
             if (D_8028FBD8.unk12 >= 0x3F ||
                 !((D_801FAA90[D_80202218].unk004 == 0.0f ||
-                   D_801FAA90[D_80202218].unk01F != 0 || D_8029F468.unk160 < -0x11) &&
+                   D_801FAA90[D_80202218].unk01A[5] != 0 || D_8029F468.unk160 < -0x11) &&
                   (D_801E7460 == 0 || D_8028FBD8.unk12 < 0x1A))) {
                 D_802902D8.unkDC->unk08 = 0;
                 if (D_801E7460 != 0) {
@@ -3647,7 +3593,7 @@ void func_801764A8(void) {
     D_802902D8.unkD4->unk04 = 9;
     D_802902D8.unk58.y = D_802902D8.unk58.y * 0.5;
     func_8016049C(&D_802902D8, -10.0f, D_802902D8.unkD0->unk08);
-    D_801FAA90[D_80202218].unk038 = 0;
+    D_801FAA90[D_80202218].unk036[2] = 0;
     D_8028F9C8.unk100 = &D_802902D8.unk34;
     D_8028F9C8.unk108 = &D_802902D8.unk58;
     D_802902D8.unk58.y = 5.0f;
@@ -3661,7 +3607,7 @@ void func_801766C0(void) {
     D_802902D8.unkD4->unk04 = 9;
     D_802902D8.unk58.y = D_802902D8.unk58.y * 0.5;
     func_8016049C(&D_802902D8, -10.0f, D_802902D8.unkD0->unk08);
-    D_801FAA90[D_80202218].unk038 = 0;
+    D_801FAA90[D_80202218].unk036[2] = 0;
 }
 
 /* The player's size, once a frame while it changes shape (D_8028FBD8.unk546
