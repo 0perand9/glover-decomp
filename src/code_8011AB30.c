@@ -217,8 +217,6 @@ typedef struct Cut {
     /* 0x08 */ s32 unk08;
 } Cut;
 
-extern Camera    D_8028F9C8;
-extern SfxSlot D_8029014C[2];
 extern Vec3f   D_801ED3C4;
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
@@ -254,8 +252,6 @@ extern f32    D_801E674C;
 extern f32    D_801EE1F8;
 extern f32    D_801EE248;
 extern f32    D_801EE298;
-extern s32    D_8029F468;
-extern s16    D_8028FBF4;
 extern u8     D_802999E8[];
 extern f32    D_80299A40[];
 extern s32    D_801F7D80;
@@ -272,8 +268,6 @@ extern s32    D_801E6778;
 extern f32    D_801E6754;
 extern f32    D_801E6758;
 extern f32    D_801E675C;
-extern s16    D_8029011C;
-extern s16    D_8029011E;
 
 void  func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 s32   func_80139CA0(u8 *arg0);
@@ -387,17 +381,17 @@ void func_8011AB30(void) {
                 ? speed
                 : func_8014944C(cam->unk02C->unk44, cam->unk02C->unk38);
     if (speed != 0.0f) {
-        if (D_8029014C[0].handle == 0) {
-            func_801785E0(D_8029014C, D_801E6752, 0, &D_802902D8.unk34, 0x80);
+        if (D_8028FBD8.unk574[0].handle == 0) {
+            func_801785E0(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
         }
-        D_8029014C[0].unk04 = (speed * D_801E674C < 100.0f)
+        D_8028FBD8.unk574[0].unk04 = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
                                   : 100;
-        D_8029014C[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
-    } else if (D_8029014C[0].handle != 0) {
-        D_8029014C[0].unk04 = D_8029014C[0].unk04 - 5;
-        if (D_8029014C[0].unk04 <= 0) {
-            func_80178704(D_8029014C);
+        D_8028FBD8.unk574[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
+    } else if (D_8028FBD8.unk574[0].handle != 0) {
+        D_8028FBD8.unk574[0].unk04 = D_8028FBD8.unk574[0].unk04 - 5;
+        if (D_8028FBD8.unk574[0].unk04 <= 0) {
+            func_80178704(D_8028FBD8.unk574);
         }
     }
     if (cam->unk02C->unk38 != cam->unk02C->unk44 ||
@@ -567,7 +561,7 @@ void func_8011AB30(void) {
 void func_8011BB3C(void) {
     D_8028F9C8.unk1B4 = 0;
     func_8011BCB8();
-    if (D_8029F468 != 0) {
+    if (D_8029F468.unk00 != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
@@ -580,7 +574,7 @@ void func_8011BB3C(void) {
 /* The 5.8 is a bare double: the ROM has cvt.d.s / add.d / cvt.s.d around it,
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
-    if (D_8029F468 != 0) {
+    if (D_8029F468.unk00 != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
@@ -588,7 +582,7 @@ void func_8011BBD0(void) {
             }
         }
     }
-    if (D_8029F468 != 0) {
+    if (D_8029F468.unk00 != 0) {
         D_8028F8E0.unk34.z = D_8028F8E0.unk34.z + 5.8;
     }
     func_8011BCB8();
@@ -605,7 +599,7 @@ void func_8011BCB8(void) {
     D_802902D8.unk26 = 0;
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     if (D_801EC740 == 1) {
-        if (D_8028FBF4 == 0) {
+        if (D_8028FBD8.unk1C == 0) {
             D_8028F9C8.unk100 = &D_8029F978.unk34;
             D_8028F9C8.unk108 = &D_8029F978.unk58;
             D_801EC740 = 2;
@@ -687,8 +681,8 @@ void func_8011BDE0(void) {
         D_802902D8.unk34.z < (f32)D_801E6774) {
         func_80128DF8(5, 0, 0);
     }
-    if (D_8029011E != 0) {
-        D_8029011C = D_8029011C + 1;
+    if (D_8028FBD8.unk546 != 0) {
+        D_8028FBD8.unk540[2] = D_8028FBD8.unk540[2] + 1;
     }
     D_8028F9C8.unk1B4 = 0;
     if (D_802902D8.unkD8->unk000 != 0 && D_802902D8.unk58.y < 0.0f) {

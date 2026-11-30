@@ -398,33 +398,6 @@ typedef struct Plat {
  * (src/code_80165340.c's `Unk5AC` and `Unk164`): unk20 was this file's
  * D_8028FBF8, unk574 its D_8029014C, unk124 its D_8029F58C. */
 
-typedef struct Unk5AC {
-    /* 0x000 */ s16     unk00;
-    /* 0x002 */ u8      pad002[0x1A];
-    /* 0x01C */ s16     unk1C;
-    /* 0x01E */ u8      pad01E[2];
-    /* 0x020 */ s16     unk20;
-    /* 0x022 */ u8      pad022;
-    /* 0x023 */ u8      unk23;
-    /* 0x024 */ u8      pad024[0xC];
-    /* 0x030 */ Actor   unk030;
-    /* 0x114 */ Actor   unk114;
-    /* 0x1F8 */ u8      pad1F8[0x34E];
-    /* 0x546 */ s16     unk546;
-    /* 0x548 */ u8      pad548[0x2C];
-    /* 0x574 */ SfxSlot unk574[2];
-} Unk5AC; /* 0x5AC */
-
-typedef struct Unk164 {
-    /* 0x000 */ u8      pad000[0x16];
-    /* 0x016 */ s16     unk16;
-    /* 0x018 */ u8      pad018[0x10C];
-    /* 0x124 */ SfxSlot unk124[2];
-    /* 0x15C */ u8      pad15C[4];
-    /* 0x160 */ s8      unk160;
-    /* 0x161 */ u8      unk161;
-} Unk164;
-
 extern Camera D_8028F9C8;
 extern Unk5AC D_8028FBD8;
 extern Unk164 D_8029F468;

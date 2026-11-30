@@ -181,25 +181,7 @@ typedef struct Unk300 {
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802993E8[];
-/* The object at 0x8029F468, as far as this file reads it; the layout and the
- * evidence for its extent are at src/code_80165340.c's Unk164. */
-typedef struct Unk164 {
-    /* 0x000 */ s32 unk00;
-    /* 0x004 */ struct Unk300 *unk04;
-    /* 0x008 */ u8  pad08[0x17];
-    /* 0x01F */ s8  unk1F;
-    /* 0x020 */ u8  pad020[0xE4];
-    /* 0x104 */ s32 unk104;
-} Unk164;
-extern Unk164 D_8029F468;
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
-typedef struct Unk5AC {
-    /* 0x000 */ u8  pad000[0x1E];
-    /* 0x01E */ s16 unk1E;
-    /* 0x020 */ u8  pad020[0x4D0];
-    /* 0x4F0 */ Actor *unk4F0;
-} Unk5AC;
-extern Unk5AC D_8028FBD8;
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the

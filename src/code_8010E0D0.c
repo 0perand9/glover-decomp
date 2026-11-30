@@ -343,7 +343,6 @@ extern ListB  D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern Camera D_8028F9C8;
 extern Pad190 D_801FAA90[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;

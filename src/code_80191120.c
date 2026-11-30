@@ -276,57 +276,8 @@ typedef struct Unk300 {
                                        words differ */
 } Unk300;
 
-/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
- * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
- * members this file reads are named; 0x802900C8 is +0x4F0. */
-typedef struct Unk5AC {
-    /* 0x000 */ s16    unk00;
-    /* 0x002 */ u8     pad002[0x14];
-    /* 0x016 */ s16    unk16;
-    /* 0x018 */ u8     pad018[0x6];
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ u8     pad020[0x3];
-    /* 0x023 */ u8     unk23;
-    /* 0x024 */ u8     pad024[0x4CC];
-    /* 0x4F0 */ Actor *unk4F0;
-    /* 0x4F4 */ Vec3f  unk4F4;
-    /* 0x500 */ s16    unk500;
-    /* 0x502 */ s16    unk502;
-    /* 0x504 */ u8     pad504[0x42];
-    /* 0x546 */ s16    unk546;
-    /* 0x548 */ u8     pad548[0x64];
-} Unk5AC;
-
-/* The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
- * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
- * two pointers func_80194D30 retargets are what it follows: a position and a
- * velocity. */
-extern Camera D_8028F9C8;
-
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
-/* The object at 0x8029F468 (src/code_80165340.c has the three results that
- * put it together, and the caveat about its first word).  Only the members
- * this file reads are named; both lie in 0x8029F46C..0x8029F487, the part
- * src/code_801AE510.c shows to be one object by its store order (its
- * `Party`, based at 0x8029F46C).  unk04 is the enemy the player is holding
- * on to, if any. */
-typedef struct Unk164 {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ Unk300 *unk04;
-    /* 0x008 */ Vec3f unk08;
-    /* 0x014 */ s16   unk14;
-    /* 0x016 */ s16   unk16;
-    /* 0x018 */ u8    pad018[0x6];
-    /* 0x01E */ s8    unk1E;
-    /* 0x01F */ s8    unk1F;
-    /* 0x020 */ u8    pad020[0xF0];
-    /* 0x110 */ Vec3f unk110;
-    /* 0x11C */ u8    pad11C[0x48];
-} Unk164;
-
-extern Unk5AC D_8028FBD8;
-extern Unk164 D_8029F468;
 extern ActBeh D_801ED8F0[];
 
 /* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
@@ -486,7 +437,6 @@ void func_801971A8(Vec3f *pos);
 void func_80196610(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
  * that). */
-extern s32 D_80290188[25];
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 void func_80195D50(Unk300 *o);
 

@@ -111,15 +111,6 @@ struct ActCol;
  * block and every one of six source orderings comes out the same way -- gcc
  * 2.7's output_dependence tests aliasing, so stores to distinct SYMBOL_REFs are
  * free to reorder.  Declared as members of one object they stay put. */
-typedef struct Party {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8 unk10[2];
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ u8 unk14[6];
-    /* 0x1A */ u8 unk1A;
-    /* 0x1B */ s8 mode;
-} Party;
 
 /* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
  * signs rather than adjacency.  func_801AAC30 in code_801A8E30.c reaches
@@ -219,9 +210,7 @@ typedef struct OutQ {
 
 extern u8 D_8029030C[];
 extern Vec3f D_801ED3C4;
-extern Party D_8029F46C;
 extern Blk D_80290300;
-extern Camera D_8028F9C8;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
 extern Vec4 D_801ED3E0;
@@ -236,21 +225,26 @@ extern Quat D_8029FA14;
  * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. */
 extern Src *D_80297900;
+/* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8029F487 is
+ * D_8029F468.unk1F, and every other function of this file reads it as that
+ * member (it was `Party.mode` here). func_801B3BB8 does not match with the
+ * member, measured twice, the second time with every access in the file
+ * going through D_8029F468: the ROM reads and writes the byte there with
+ * four separate absolute accesses (lui/lb %lo three times, lui $at/sb once),
+ * which is what a scalar global gives; as a member cc1 forms the address
+ * once (`la $v0,D_8029F468+31`) and uses 0($v0) for the last load and the
+ * store. Same length, four words differ. So in that one function the
+ * original did not reach the byte as a member of this object as declared
+ * here; what it did instead (a second symbol, an accessor, a copy) the ROM
+ * does not say. */
 extern s8 D_8029F487;
 extern s32 D_8029F5CC;
 extern s32 D_8029F584;
 extern s32 D_8029F588;
 extern s32 D_802901B8[];
-extern void *D_8029F56C;
 extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern s32 D_802901B0;
-extern s32 D_8029F468;
-extern s16 D_802900DC;
-extern s16 D_8028FBD8;
-extern u8 D_8028FBFB;
-extern void *D_802900C8;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
 extern f32 D_8010B8B4;
@@ -287,7 +281,7 @@ void func_801AEB0C(void *arg0) {
     for (i = 0; i < 3; i++) {
         func_8015C840(&D_80297940[i]);
     }
-    D_8029F56C = arg0;
+    D_8029F468.unk104 = arg0;
     D_8029F570 = 0;
     D_8029F978.unkD8->unk18B = 4;
     *D_8029F438 = D_80297900->unk1C;
@@ -308,18 +302,18 @@ void func_801AEB0C(void *arg0) {
  * D_802900DC and into the s32 at D_8029F468 with no sign extension between
  * them, and an s16 parameter assigned to an s32 costs the sll/sra pair. */
 void func_801B101C(s32 arg0) {
-    D_802900DC = arg0;
-    D_8029F468 = arg0;
+    D_8028FBD8.unk504 = arg0;
+    D_8029F468.unk00 = arg0;
     if (func_8015C4C8() == 1) {
-        D_8028FBD8 = 10;
+        D_8028FBD8.unk00 = 10;
         func_80167604(9);
         D_80290300.flags = D_80290300.flags & ~0x40;
     }
     D_8029F978.unk2C = 0;
-    if (D_8029F46C.unk00 != 0) {
+    if (D_8029F468.unk04 != 0) {
         func_801963AC();
     }
-    if (D_802900C8 != NULL) {
+    if (D_8028FBD8.unk4F0 != NULL) {
         func_801964B0();
     }
 }
@@ -328,10 +322,10 @@ void func_801B101C(s32 arg0) {
 
 void func_801B1344(s16 arg0) {
     D_8029F978.unk58 = D_801ED3C4;
-    D_8029F46C.unk1A = 0;
-    D_8029F46C.unk00 = 0;
-    D_8029F46C.unk04 = D_801ED3C4;
-    D_8029F46C.unk12 = arg0;
+    D_8029F468.unk1E = 0;
+    D_8029F468.unk04 = 0;
+    D_8029F468.unk08 = D_801ED3C4;
+    D_8029F468.unk16 = arg0;
     D_8029F978.unk28 = D_8029F978.unk28 | D_8029F978.unkD0->unk44;
 }
 
@@ -341,7 +335,7 @@ void func_801B13CC(void) {
     D_8029F978.unkCC->unk0D = 0xFF;
     D_8029F978.unkCC->unk0E = 30;
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
-    D_8028FBFB = 7;
+    D_8028FBD8.unk23 = 7;
     if (D_8028F9C8.unk100 == (u8 *)&D_8029F978.unk34) {
         D_8028F9C8.unk100 = D_80290300.unk00C;
         D_8028F9C8.unk108 = D_80290300.unk030;
@@ -386,10 +380,10 @@ f32 func_801B1498(void) {
 }
 
 f32 func_801B150C(void) {
-    if (D_802901B0 != 0) {
+    if (D_80290188[10] != 0) {
         return D_8010B8AC;
     }
-    switch (D_8029F46C.mode) {
+    switch (D_8029F468.unk1F) {
     case 0:
     case 1:
     case 2:
@@ -512,7 +506,7 @@ void func_801B392C(s32 arg0) {
             s32 v;
 
             D_8029F440[arg0]->cells[k] = D_8029F440[arg0]->cells[k] & 0xF;
-            v = (D_8029F440[D_8029F46C.mode]->cells[k] & 0xF) + 1;
+            v = (D_8029F440[D_8029F468.unk1F]->cells[k] & 0xF) + 1;
             D_8029F440[arg0]->cells[k] =
                 D_8029F440[arg0]->cells[k] + ((v < 16 ? v : 15) << 4);
         }
@@ -574,7 +568,7 @@ void func_801B3BB8(s32 arg0) {
 void func_801B3CA8(void) {
     func_80178134(0xB0, &D_8029F978.unk34, 100, 128);
     D_8029F5C4.unk00 = 0;
-    func_8018C700(D_801F1A98[D_8029F46C.mode], -1);
+    func_8018C700(D_801F1A98[D_8029F468.unk1F], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
      * stores the fourth separately. Actor.unkAC is a Quat, which has no
      * three-float member to assign, hence the cast; this file used to have a
@@ -598,8 +592,8 @@ void func_801B3CA8(void) {
  *  - the cursor is Actor.unk0D8, not a bare `Spawn *` -- see the note at its
  *    declaration; the member form reloads the pointer per statement (71/71), the
  *    scalar form hoists one load (35/71).
- *  - the mode is D_8029F46C.mode, not the bare s8 D_8029F487: the member access
- *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F46C+0x1B)
+ *  - the mode is D_8029F468.unk1F, not the bare s8 D_8029F487: the member access
+ *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F468+0x1F)
  *    because the two reads straddle the call, which the bare scalar does not do.
  *  - the compare is written cursor-first (unk070 > rank+0.7); the other order
  *    swaps the two cvt.d.s operands and the c.lt.d register pair.
@@ -621,12 +615,12 @@ void func_801B3CA8(void) {
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk074 with no conversion. */
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F46C.mode].unk00 + D_8010BAAC) {
+    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + D_8010BAAC) {
         func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
     }
     D_8029F978.unkD8->unk074 -= arg1;
     D_8029F978.unkD8->unk070 -= arg2;
-    if (D_8029F978.unkD8->unk074 <= D_801ED938[D_8029F46C.mode].unk00) {
+    if (D_8029F978.unkD8->unk074 <= D_801ED938[D_8029F468.unk1F].unk00) {
         func_8018D39C(0xB);
     }
 }
