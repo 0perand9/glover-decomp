@@ -759,7 +759,12 @@ typedef struct Unk5AC {
                                     * formed as &unk4CC - 0xC (0x80174698) */
     /* 0x4CC */ struct Plat *unk4CC; /* its actor's position is taken, `addiu $a2,$a2,0xB4` at
                                     * 0x801746B0 */
-    /* 0x4D0 */ void  *unk4D0;
+    /* 0x4D0 */ struct Plat *unk4D0; /* a platform: func_8012EFD0 (code_8012C5E0.c) tests its flags word,
+                                    * `lw $v0,0x14($v0)` / `andi $v0,$v0,0x4000` at 0x8012FA24, the bit that
+                                    * function sets on a platform it found by id (0x8012FBCC..E0). It was
+                                    * void * from code_80165340.c, which only passes it on, twice, as the
+                                    * last two arguments of func_8015F910 (`Plat *` in that function's
+                                    * definition) */
     /* 0x4D4 */ f32   *unk4D4;
     /* 0x4D8 */ u8     unk4D8[0xC];
     /* 0x4E4 */ struct Plane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
