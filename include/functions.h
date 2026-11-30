@@ -256,6 +256,7 @@ void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 /* src/code_80188F90.c */
 void func_80188F90(void);
 void func_80188FB4(void);
+void func_80189224(Actor *arg0);
 void func_8018978C(void);
 void func_80189C9C(void);
 void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
