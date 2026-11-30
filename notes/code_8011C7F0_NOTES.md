@@ -16,7 +16,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_8011FF40 | 724 | C, 724/724 (starts a level) |
 | func_80128F74 | 738 | C, 738/738 (the ending) |
 | func_80129AFC | 783 | C, 783/783 (the hub's cutscene) |
-| func_80125794 | 830 | assembly |
+| func_80125794 | 810 | C, 810/810 (the hub's per-frame update) |
 | func_80121FF4 | 889 | assembly |
 | func_8011EAB8 | 1000 | assembly |
 | func_80123514 | 1161 | assembly |
@@ -121,6 +121,16 @@ four bytes, 689 differing ranges). Verified from a clean split.
   +0x162, +0x163 (func_80129AFC). **`ObjC.unk48`** is an `Asset *` (its
   `unk0E` is decremented at 0x80129DB8).
 
+* **`Unk801E7530.unk55`** (`u8`, structs.h, commit `f1c9bee`):
+  func_80125794's step counter.
+* **func_801B39DC's third parameter is `f32`**: the callee opens with
+  `mtc1 $a2,$f14` (0x801B3A28) and func_80125794 passes 1.0f
+  (`lui $a2,0x3F80` at 0x80125810). `src/code_801AE510.c` declares
+  `(s8, s8, s32)` and passes 0.
+* **More members named in this file's private copies:** `Plat.unk1C` (f32),
+  `Orbit98.unk3C` (f32), `ActCol.unk00` (s32), `.unk74` (f32), `.unk188`
+  (u8), `Unk5AC.unk23` (u8), `Unk164.unk16` (s16).
+
 ## What is `__inline` here
 
 Non-static, so both copies exist. In all three the open-coded copy is
@@ -155,9 +165,16 @@ are what the source has now.
 * **`D = (a || b || c);` is not `if (a || b || c) D = 1; else D = 0;`**
   (func_8011FF40): the first zeroes a register ahead of the tests and stores
   once; the second stores in both arms and is three words longer.
-* **The vector macros are neutral in func_80128F74**: seven sites
-  (VSUB x3, VADD x3, VSCALE x2, VEC_LEN) are byte-identical written on the
-  members directly.
+* **The vector macros are required in func_80125794** and neutral in
+  func_80128F74 and func_80129AFC. The site that needs them is the ball's
+  velocity, `VSUB(&D_8029F978.unk58, &sp28, &D_8029F978.unk34)` followed by
+  `VEC_LEN` and `VSCALE` on the same address: x through `0($s2)`, y and z
+  absolute, the position's x at `-0x24($s2)`. Members written directly: 797
+  words for 810.
+* **`r = MIN(MAX(r, 0), 255)` on an s16** (func_80125794): the branchless
+  `x & (~x >> 31)`, then a compare and a copy through a scratch register,
+  which takes the argument register the value is later passed in. Two `if`
+  statements write the variable in place instead (770/810 LCS).
 * **Where fold puts a constant in a three-term sum** (func_80129AFC):
   `(A * 3 - K + f()) / 2` keeps `f() - K` and `A * 3` apart as the ROM has
   them; with the call first or the constant last the constant moves onto
