@@ -520,7 +520,6 @@ s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void func_8015C1D4(Actor *a);
 void func_80157708(Actor *a);
-void func_80133B9C(void *o);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 func_801B1498(void);
 void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);

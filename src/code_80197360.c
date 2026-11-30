@@ -229,7 +229,6 @@ s32 func_801948C8(Unk300 *o);
 void func_80194754(Unk300 *o);
 void func_8019321C(Unk300 *o);
 void func_80194548(Unk300 *o);
-void func_80133B9C(Unk300 *o);
 void func_80173F6C(s32 arg0);
 void func_80194CC8(Unk300 *o);
 

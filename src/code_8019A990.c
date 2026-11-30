@@ -358,7 +358,6 @@ extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
  * have them. */
 extern f32 D_801F01EC;
 void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
-void func_80133B9C(Unk300 *o);
 void func_80133BD0(Unk300 *o);
 void func_80160B6C(Actor *o, Actor *arg1, f32 arg2, f32 arg3);
 void func_801982F0(Unk300 *o);
