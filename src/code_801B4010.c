@@ -94,11 +94,11 @@ typedef struct Box {
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
     /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[0x4];
+    /* 0x08 */ Actor *unk08;    /* moved with the surface (func_801B4D90) */
     /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
     /* 0x24 */ u8 unk24[0xC];
     /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
-    /* 0x34 */ u8 unk34[0x4];
+    /* 0x34 */ f32 unk34;       /* the height it is moving to */
     /* 0x38 */ s16 id;
     /* 0x3A */ s16 unk3A;
 } NodeJ;
@@ -151,9 +151,15 @@ typedef struct ActCol {
 
 /* What Actor.unkC8->unk0C points at: src/code_801425D0.c's Mdl, the deforming
  * mesh func_80144F0C and func_80144AF8 work on. */
+typedef struct Mesh {
+    /* 0x00 */ s16 count;
+} Mesh;
+
 typedef struct Mdl {
     /* 0x00 */ s32 unk00;       /* the frame func_801B4BBC last deformed it on */
-    /* 0x04 */ u8 unk04[0x2E];
+    /* 0x04 */ u8 unk04[0x10];
+    /* 0x14 */ Mesh *unk14;
+    /* 0x18 */ u8 unk18[0x1A];
     /* 0x32 */ u16 unk32;
 } Mdl;
 
@@ -165,7 +171,9 @@ typedef struct ActSkel {
 /* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
  * src/code_80182090.c's PolyInfo). */
 typedef struct Poly {
-    /* 0x00 */ u8 unk00[0x74];
+    /* 0x00 */ u8 unk00[0x10];
+    /* 0x10 */ f32 unk10[21];   /* opens with its three corners, x y z each */
+    /* 0x64 */ u8 unk64[0x10];
     /* 0x74 */ u8 unk74;
     /* 0x75 */ u8 unk75[0x3];
 } Poly;
@@ -200,7 +208,28 @@ typedef struct ListS {
     /* 0x04 */ NodeS sentinel;
 } ListS;
 
+/* One of the 120 records at 0x802A2000, 0x120 bytes each, which open with an
+ * actor (src/code_801425D0.c walks the same table as `Obj`, live flag at
+ * +0xE4). */
+typedef struct Obj120 {
+    /* 0x000 */ Actor actor;
+    /* 0x0E4 */ u8 unkE4;       /* in use */
+    /* 0x0E5 */ u8 unkE5;       /* kind */
+    /* 0x0E6 */ u8 unkE6[0x3A];
+} Obj120;
+
+/* What func_801B66D4 returns. */
+typedef struct Pcl {
+    /* 0x000 */ u8 unk000[0x110];
+    /* 0x110 */ u8 unk110;
+} Pcl;
+
 extern ActList D_8026A148;
+extern Obj120 D_802A2000[120];
+extern Actor *D_802900F0;
+extern s32 D_801F1B04;
+extern f32 D_801F1B08;
+extern Vec3f D_801ED3C4;
 extern Actor *D_80269F40[];
 extern ListS D_802904D0;
 extern Actor D_802902D8;
@@ -214,6 +243,7 @@ extern f32 D_801EC7A0;
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 f32 sqrtf(f32 x);
+s32 func_80148F10(Box *b, Vec3f *p);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
 void func_80144AF8(Actor *a, f32 sx, f32 sz);
 void func_80144F0C(Mdl *m);
@@ -222,7 +252,11 @@ void func_801A69F8(Ptcl *p);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
+void func_801B5490(void);
+Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+void func_801B6A78(Obj120 *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
+void func_801BB1DC(void);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 void func_801B4010(void) {
@@ -364,7 +398,144 @@ void func_801B4BBC(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4D90.s")
+/* The per-frame pass over the water (src/code_80139D70.c calls it): runs the
+ * emitter (func_801BB1DC) and func_801B5490, then
+ *  - every actor of the list at 0x8026A148 with planes and a period unk23
+ *    throws, every unk23 frames, one particle from a random corner of a
+ *    random plane, pushed out from the eye at 0x8028F8E0 by D_801F1B08;
+ *    and every actor's "wet" flag (stats unk09, which func_801B5F74 reads
+ *    back) is cleared, D_802900F0's too;
+ *  - every surface of the registry moves its level toward unk34 by a quarter
+ *    of the difference, at most 1 a frame, keeps its box 25 either side of
+ *    it and carries unk08 along; is tested against every listed actor that
+ *    has flag 0x200010 and not 0x10000 (func_801B5F74); and against each of
+ *    the 120 records at 0x802A2000 that is in use and not of kind 0 or 0x15:
+ *    kind 0xD is flagged (unk24 = 1) when it sinks through and always gets
+ *    func_801B4078; any other gets the splash and func_801B6A78 on the frame
+ *    it crosses, kind 0x10 silently, and kind 0x14 func_801B6A78 for as long
+ *    as it is above the level.
+ *
+ * What the ROM decided:
+ *  - the random plane index is not a function-scope variable: the ROM keeps
+ *    it in $s0 across the second call while the actor is in $s1, which is
+ *    local-alloc handing a block-local value the first callee-saved register
+ *    before global-alloc sees the actor. Assigned to the `i` the last loop
+ *    counts with, the actor takes $s0 (274/331);
+ *  - a corner is reached through the flat float array the plane record has
+ *    in src/code_80155B90.c (`f32 unk10[21]`): j * 12 is added to the
+ *    record's address and the 0x10 rides on the loads. As `Vec3f unk10[3]`
+ *    indexed [j] the 0x10 is folded into the index (323/331);
+ *  - the two splash calls are written out in each arm, as in func_801B5F74,
+ *    and differ only in the last argument: the ROM has one `jal` reached
+ *    with $a3 = 0 or 1 from four places;
+ *  - `e->actor.unk34.y > n->unk30`, that way round (0x801B5178 loads the
+ *    record's y first);
+ *  - the table's in-use byte is read off the table itself and everything
+ *    else through `e`: the ROM has `lbu D_802A20E4($s1)` with the index
+ *    scaled into $s1, then forms `e` in $s0. With `e` formed first the
+ *    function is two words short; and the two guards are `continue`s, where
+ *    one nested `if` over `!= 0 && != 0x15` tests them with and/beqz
+ *    (327/331). */
+void func_801B4D90(void) {
+    Vec3f pos;
+    Vec3f dir;
+    Actor *a;
+    NodeJ *n;
+    Obj120 *e;
+    Pcl *p;
+    f32 d;
+    s32 i;
+
+    func_801BB1DC();
+    func_801B5490();
+    if (D_802004E0 == 0) {
+        return;
+    }
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        if (a->unkE0 != NULL && a->unk23 != 0 && D_802004E0 % a->unk23 == 0) {
+            /* Through a pointer, and that is the ROM's: the three loads are
+             * absolute (lui/lwc1 at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4)
+             * inside a loop that has calls in it. The direct members give
+             * 0/4/8 off one register hoisted out of the loop (330 words).
+             * Same reading, and the same spelling, as func_8014CF98's site
+             * in src/code_8014A5C0.c; a block-local pointer cannot be told
+             * from a macro or an inline taking `Vec3f *`. */
+            Vec3f *eye = &D_8028F8E0.unk34;
+
+            pos = *(Vec3f *)&((Poly *)a->unkE0)[func_80147000(a->unkC8->unk0C->unk14->count)].unk10[func_80147000(3) * 3];
+            dir.x = pos.x - eye->x;
+            dir.y = pos.y - eye->y;
+            dir.z = pos.z - eye->z;
+            func_80149568(&dir);
+            func_80148D0C(&pos, &dir, D_801F1B08);
+            p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
+            if (p != NULL) {
+                p->unk110 = 0;
+            }
+        }
+        if (a->unkD4 != NULL) {
+            a->unkD4->unk09 = 0;
+        }
+    }
+    if (D_802900F0 != NULL) {
+        D_802900F0->unkD4->unk09 = 0;
+    }
+    for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
+        if (n->unk30 != n->unk34) {
+            d = (n->unk30 - n->unk34) / 4.0f;
+            d = MIN(MAX(d, -1.0f), 1.0f);
+            n->unk30 = n->unk30 - d;
+            if (n->unk30 - 25.0f < n->box.pos.y) {
+                n->box.pos.y = n->unk30 - 25.0f;
+            }
+            n->box.size.y = n->unk30 + 25.0f - n->box.pos.y;
+            if (n->unk08 != NULL) {
+                n->unk08->unk34.y -= d;
+            }
+        }
+        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+            if (!(a->unk28 & 0x10000) && (a->unk28 & 0x200010)) {
+                func_801B5F74(a, n, 1);
+            }
+        }
+        for (i = 0; i < 120; i++) {
+            if (D_802A2000[i].unkE4 == 0) {
+                continue;
+            }
+            e = &D_802A2000[i];
+            if (e->unkE5 == 0 || e->unkE5 == 0x15) {
+                continue;
+            }
+            if (func_80148F10(&n->box, &e->actor.unk34)) {
+                if (e->unkE5 == 0xD) {
+                    if ((e->actor.unk28 & 0x200080) == 0x200080 && n->unk30 <= e->actor.unk34.y + e->actor.unk30 && e->actor.unk40.y + e->actor.unk30 < n->unk30) {
+                        e->actor.unk24 = 1;
+                    }
+                    func_801B4078(n, &e->actor, 0);
+                } else {
+                    if (e->unkE5 == 0x14 && e->actor.unk34.y > n->unk30) {
+                        func_801B6A78(e);
+                    }
+                    if (n->unk30 <= e->actor.unk34.y + e->actor.unk30 && e->actor.unk40.y + e->actor.unk30 < n->unk30) {
+                        if (e->unkE5 == 0x10) {
+                            func_801B48DC(n->unk30, &e->actor, NULL, 0);
+                        } else {
+                            func_801B48DC(n->unk30, &e->actor, NULL, 1);
+                        }
+                        func_801B6A78(e);
+                    } else if (e->actor.unk34.y - e->actor.unk30 < n->unk30 && n->unk30 <= e->actor.unk40.y - e->actor.unk30) {
+                        if (e->unkE5 == 0x10) {
+                            func_801B48DC(n->unk30, &e->actor, NULL, 0);
+                        } else {
+                            func_801B48DC(n->unk30, &e->actor, NULL, 1);
+                        }
+                        func_801B6A78(e);
+                    }
+                }
+            }
+        }
+    }
+}
 
 /* Throws `count` "Footprint" particles up from (x, y, z), the i-th at
  * i * arg3 / 2 -- along `dir`, or straight up when the caller passes none.
