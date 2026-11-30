@@ -297,7 +297,6 @@ extern Camera D_8028F9C8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
-extern s16 D_8029011E;
 extern f32 D_801F1A78;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
@@ -880,7 +879,7 @@ void func_801AE0CC(Obj *o, s16 arg1) {
  * excluded because the sign extension would steal a delay slot. */
 void func_801AE204(s16 arg0) {
     if (arg0 == 2) {
-        if (D_8029011E != 0) {
+        if (D_8028FBD8.unk546 != 0) {
             func_80176AFC();
         }
     }
