@@ -1014,6 +1014,15 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // 0x801081D8 out of func_8016A058's last pool word and func_80171924's first,
 // which nothing emits once func_8016A058 is C -- the link then fails on
 // D_801081D8, see notes/func_8016A058/LINKING.md.)
+//
+// Of the entries below only two still do anything: the owners named by
+// D_8010790C (func_80167604) and D_801081DC (func_80171924) are assembly, and
+// so is func_80175EC0, whose pool (0x80108488..0x801084AC) migrates by
+// reference with no entry.  Every other owner named here is C now and emits
+// its own strings and constants; those entries are inert and are kept so
+// that a function turned back into a pragma still carries its literals.
+// The run's last eight bytes (0x80108568, zero) are not a literal: they come
+// from the object's trailing .align (--pad-rodata16 in the Makefile).
 D_8010790C = 0x8010790C; // function_owner:func_80167604
 D_801081DC = 0x801081DC; // type:f32 size:0x4 function_owner:func_80171924
 D_801082E8 = 0x801082E8; // function_owner:func_801735E8
