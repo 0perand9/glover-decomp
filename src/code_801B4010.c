@@ -522,19 +522,13 @@ void func_801B4D90(void) {
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
         if (a->unkE0 != NULL && a->unk23 != 0 && D_802004E0 % a->unk23 == 0) {
-            /* Through a pointer, and that is the ROM's: the three loads are
-             * absolute (lui/lwc1 at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4)
-             * inside a loop that has calls in it. The direct members give
-             * 0/4/8 off one register hoisted out of the loop (330 words).
-             * Same reading, and the same spelling, as func_8014CF98's site
-             * in src/code_8014A5C0.c; a block-local pointer cannot be told
-             * from a macro or an inline taking `Vec3f *`. */
-            Vec3f *eye = &D_8028F8E0.unk34;
-
+            /* VSUB (include/structs.h): every operand an address. The three
+             * loads of the eye's position are absolute in the ROM (lui/lwc1
+             * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
+             * calls in it; direct members give 0/4/8 off one register
+             * hoisted out of the loop (330 words). */
             pos = *(Vec3f *)&((Poly *)a->unkE0)[func_80147000(a->unkC8->unk0C->unk14->count)].unk10[func_80147000(3) * 3];
-            dir.x = pos.x - eye->x;
-            dir.y = pos.y - eye->y;
-            dir.z = pos.z - eye->z;
+            VSUB(&dir, &pos, &D_8028F8E0.unk34);
             func_80149568(&dir);
             func_80148D0C(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
