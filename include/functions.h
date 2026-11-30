@@ -24,6 +24,7 @@
 #include "structs.h"
 
 /* not defined in C */
+void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 void func_801B39DC(s8 arg0, s8 arg1, f32 arg2);
 
 /* src/code_8010E0D0.c */

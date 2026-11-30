@@ -244,7 +244,6 @@ extern f32    D_801E6754;
 extern f32    D_801E6758;
 extern f32    D_801E675C;
 
-void  func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 s32   func_80139CA0(u8 *arg0);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);

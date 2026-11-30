@@ -205,7 +205,6 @@ void func_80178704(SfxSlot *s);
 void func_80195D50(Unk300 *o);
 s32 func_801A2944(f32 x, Actor *a);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);

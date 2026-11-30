@@ -409,7 +409,6 @@ void func_80167604(s32 a);
 void func_8019321C(Unk300 *o);
 void func_80197794(Unk300 *o, s16 i, s32 arg2);
 void func_801982F0(Unk300 *o);
-void func_80133998(void *o, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
