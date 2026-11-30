@@ -6,8 +6,20 @@ and the effects they spawn. It owns its `.rodata` run (ROM `0xB830..0xC0E0`).
 
 | | functions |
 |---|---|
-| C, byte-exact through a linked `make verify` | 34 |
-| not attempted | 2: `func_801A29F0` (1473), `func_801A44F8` (1657) |
+| C, byte-exact through a linked `make verify` | 35 |
+| not landed | 1: `func_801A44F8` (1657) |
+
+`func_801A29F0` (1473/1473) landed from the previous agent's decode of its
+first 700 instructions (which compiled correct as read) and a reading of the
+rest; the first build was 1347/1473 and four spellings closed it, all at the
+function's header.  The one that cost time: the ROM's `F8 - (frame - 0x82)`
+is fold's `associate` at work on the source `F8 + 0x82 - frame`; every
+spelling with the constant beside the frame comes out the other way, and
+only a bound value (a variable, an inline's parameter) reproduces the ROM's
+shape from that side.  **Before concluding an expression needs a binding,
+build the spelling with the constant on the OTHER operand**
+(`notes/code_8012C5E0_NOTES.md` has the rule; it was not consulted until an
+invented `static __inline` was already byte-exact).
 
 `func_8019E7E8` (564/564) landed on the driver's ruling: its local `step`
 (2*pi/5, initialised at its declaration, read once per trip of a loop 300
@@ -90,6 +102,23 @@ byte-identical under the nested type. Two functions need the first seam:
 * `func_8019B02C` is a non-static `__inline` (out of line, and twice in
   `func_8019B3DC`, each copy with its own pooled 1.0f).
 
+* **`MAX(expr, K)` and `MAX(K, expr)` are different trees.**  With the
+  expression first, `(a) > (b) ? (a) : (b)` is fold's "A op B ? A : B" and
+  becomes a MAX_EXPR: `slti` / `beqz` / `li K` in place, and a product it
+  stands in is one multiply.  With the constant first it stays a COND_EXPR,
+  and fold distributes a multiply (and the int -> float conversion) over its
+  arms: `func_801A29F0`, 1500 words for 1473.
+* **A value loaded again behind a branch tree it could have crossed says a
+  byte was stored first.**  `func_801A29F0` clears a flag in an effect's
+  actor, sets two bytes of the effect and switches on the level; case 0x17
+  loads the flags again (0x801A3D00).  With the byte stores written first cse
+  carries the flags into the case; with the flag statement first the byte
+  stores empty its table, and sched moves them above the flag's store, so the
+  ROM's order of stores is the reverse of the source's.
+* **A chained `= 0.0f` puts the zero in a register, and cse then uses that
+  register for a later 0.0f in the block, across a call** (`$f20`,
+  `func_801A29F0` at 0x801A38D0/0x801A3910); two plain statements are two
+  `sw $zero`.
 * **A byte store pins every later load of a global.** `func_8019C52C`'s
   particle block ends `...; p->a = p->b = p->c = D_801F01B8; p->unk108 =
   p->unk112;`. The ROM has the global's load in front of the last byte store
@@ -131,7 +160,22 @@ byte-identical under the nested type. Two functions need the first seam:
   other files' declarations under the same names; `ActAnim.unk44` (s16) was
   named in `include/structs.h`.
 * `func_80147000` is passed integers at every call in the functions landed;
-  no float argument anywhere in them.
+  no float argument anywhere in them (`func_801A29F0`'s fourteen calls
+  included).
+* **`D_801F9628`** is a list sentinel in `src/code_8011C7F0.c` (`NodeK`) and
+  a `Cut *` in `src/code_8011AB30.c` and `src/code_8012C5E0.c`.
+  `func_801A29F0` reads `D_801F9628.next->unk10[0]`, `[4]` and `[9]`
+  (halfwords at +8, +2, +2 of what they point to) and is byte-identical under
+  either declaration; it is declared as the sentinel here, the one form that
+  serves all four files.
+* **0x8029F110..0x8029F13F** is `func_801A29F0`'s own state: four `s32`
+  flags and counters, an `Actor *`, a `Vec3f[2]`, an `s32`; every access is
+  absolute (scalar globals).  0x8029F100 is `src/code_80197360.c`'s.
+* **`func_8018C584`** (assembly in `src/code_8018B310.c`) is called as
+  `(Actor *, s32, f32)` at 0x801A2AE4.
+* **A `Pcl` opens with an actor**: `func_801A29F0` sets its `unk24`, `unk70`
+  and `unkD0->unk18` (0x801A369C..0x801A36A8); this file's `Pcl` names them
+  flat.  **`Effect`** has two bytes at 0x162/0x163 (0x801A3CA4).
 * **`Unk801E7530.unk58`** (a pointer, named in `include/structs.h`) takes the
   object `func_8017DBA0(3)` returns (0x801A0684).
 * **`ActCol.unk180`** is a pointer to the moving object stood on (its
