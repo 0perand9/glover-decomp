@@ -40,13 +40,6 @@ object links to the same bytes (`notes/reconcile/member.py`):
   `s8 D_801E7530[]` indexed [1] and [4]): the real member carries the same
   flag and every one of those files is byte-identical with it.
 
-One site did not match as a direct member and is NOT listed as an exception,
-because the ROM says what it is instead:
-
-| site | free-standing | direct members | resolution |
-|---|---|---|---|
-| `func_8014CF98` (code_8014A5C0.c), the actor position at 0x8028F914/18/1C read in a loop with a call | matches | `.text` one word longer: 0/4/8 off one register, where the ROM has three absolute loads | read through a pointer to the member (`Vec3f *pos = &D_8028F8E0.unk34;`), byte-identical. That an access through a pointer is what the ROM shows follows from the mechanism in `notes/func_8016A058/HANDOFF.md` (a pointer whose value cse knows folds to a constant address; a member address does not). The pointer's SPELLING is ours: a block-local, an inline or a macro taking `Vec3f *` cannot be told apart. Same class as oddity 5 of `func_8016A058`. |
-
 **A caution about the absence of exceptions.** It is a result about the
 objects tried, which are the two whose layout was already agreed. A
 conversion is only attempted where the symbol's declared type is the member's
@@ -68,3 +61,42 @@ Not attempted, other objects (`inventory_globals.md` lists every address):
 everything inside `D_8028FBD8` (0x5AC), `D_80290188`, `D_8029F468`, the
 camera object, and the three actor-list sentinels at 0x80269F70, 0x8026A058
 and 0x8026A148.
+
+## Read through a pointer because direct members do not match
+
+Sites where a vector member is read through a pointer to it, because the
+ROM's addressing is what an access through a pointer gives and not what
+direct members give (`notes/func_8016A058/HANDOFF.md`, "The vector-access
+mechanism"). That a pointer is involved is the ROM's; its spelling is ours.
+Kept together so they can be revisited together: a macro taking addresses,
+`VSUB(&dst, &a, &b)`, is the candidate for what the original had at all of
+them (measured by the code_80162BE0.c agent: 261/261 at `func_8014CF98` in a
+scratch copy, against 211 for the block-local pointer and 207 for direct
+members).
+
+| site | file | spelling in the tree | measured |
+|---|---|---|---|
+| `func_8014CF98`, the actor position read in a loop with a call | code_8014A5C0.c | block-local `Vec3f *pos = &D_8028F8E0.unk34;` | direct members: `.text` one word longer (0/4/8 off one register where the ROM has three absolute loads). Ruling: stays until the camera object is shared, then the macro is tried |
+| `func_8016A058`, cases 34, 35 and 44 | code_80165340.c (held) | block-local `Vec3f *vp` / `vq` | that function's oddity 5: direct members measured at all four sites, none matches |
+| `func_8016A058`, case 42 | code_80165340.c (held) | the `VSUB42` macro wrapping a pointer | same |
+| `func_801B4D90` | code_801B4010.c | block-local `Vec3f *eye` | reported by that file's agent as the same class; not measured here |
+
+## Types the ROM has not decided
+
+Members of shared structs whose type two files disagreed about, where every
+object is byte-identical with the shared spelling and no matched code tells
+the two apart. "Would decide it" is the kind of instruction to look for when
+new code lands in these structs.
+
+| member | shared | the other spelling | why undecided | would decide it |
+|---|---|---|---|---|
+| `ActBeh` +0x24, +0x25 | `s8 unk24[3]` (code_8015C350.c indexes it with a variable) | `u8 unk24; s8 unk25;` (code_80133E60.c, code_80162BE0.c) | +0x25 is read with `lb` (0x80136950), which agrees with s8. +0x24 is only ever stored | a LOAD of +0x24: `lbu` would make element 0 unsigned and the member not one `s8[3]` |
+| `ActStats.unk18` | `union { s32 i; f32 f; }` | `f32` (code_80191120.c) | code_801425D0.c stores an integer zero (`sw $zero`) and reads a float; code_80191120.c stores a float zero | nothing contradicts the union; a third file reading it as an integer would confirm it is not simply an f32 with one odd store |
+| `ActBeh.unk44` | `u32` (code_801AE510.c) | `s32` (code_80191120.c) | no signed or unsigned compare, shift or conversion of it in matched code | `slt` against `sltu`, `sra` against `srl`, or a conversion to float |
+| `ActStats.unk03` | `s8` (code_8015C350.c) | `u8` (code_80133E60.c, which never reaches it) | one file reads it | a second file loading it: `lb` or `lbu` |
+| `Actor.unk28` | `u32` | `s32` in five files | only masked and tested for zero | as `ActBeh.unk44` |
+| `Actor.unk22` | `s8` (`lb 0x22($v0)` in func_8016A058) | `u8` in code_801425D0.c and code_80191120.c, which only store | decided for now by the one load | an `lbu` of it elsewhere would be a contradiction, not a choice |
+| `Unk801E7530.unk04`, `.unk05[]` | `s8` (code_80182090.c and func_8016A058 read with `lb`) | `u8` in code_8011C7F0.c, which only stores | as `Actor.unk22` | an `lbu` |
+| `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
+| `Actor.unk84` | `Vec3f` | `f32[3]` | see `Actor.unk78` in `include/structs.h` | - |
+
