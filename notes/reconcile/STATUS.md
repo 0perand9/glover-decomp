@@ -93,20 +93,20 @@ In the owner's order:
    merge, as `&o->actor`).
 2. `Unk300`/`NmeAi`/`Instr`, `Hit`, `Pcl` (the 0x120 records at D_802A2000:
    `Rec120`, `Obj120`, code_801425D0.c's `Obj`), `Meter`, `NodeK`, `Level`.
-6. The platform block definitions (`PlatSpin` seven files, `PlatPath` six,
+3. The platform block definitions (`PlatSpin` seven files, `PlatPath` six,
    ...); `ActSkel` and the mesh node; `ActCol`.
-7. List heads into `variables.h`: `D_8029F170` (`PtclList`; code_8011C7F0.c
+4. List heads into `variables.h`: `D_8029F170` (`PtclList`; code_8011C7F0.c
    has a 4-byte `Link`), 0x802991A0/0x802991A8 (one object), `D_801F9628`.
-8. `D_8028F780`'s element type; `func_80147000` (fifteen unsigned sites to
+5. `D_8028F780`'s element type; `func_80147000` (fifteen unsigned sites to
    four signed); `VCOPY`/`VZERO`/`VEC_ZERO` into the macro family.
-9. SDK: `osViSetMode`, `osPiStartDma`, the `osSpTask` functions, `sprintf`
+6. SDK: `osViSetMode`, `osPiStartDma`, the `osSpTask` functions, `sprintf`
    (no held file blocks it now), `sinf`/`cosf`, the `sp` functions, the
    thread objects. `memcpy` and `strlen` must NOT take the libc prototype.
-10. The `$Revision` pair as `#ident` in the fourteen files that still have
-    assembly functions, as each is completed.
-11. Functions still in assembly declared differently by their callers; the
-    other struct names defined more than once (`inventory_classes.md`, 84
-    groups).
+7. The `$Revision` pair as `#ident` in the fourteen files that still have
+   assembly functions, as each is completed.
+8. Functions still in assembly declared differently by their callers; the
+   other struct names defined more than once (`inventory_classes.md`, 84
+   groups).
 
 Open questions about what is already shared are in `EXCEPTIONS.md`.
 
