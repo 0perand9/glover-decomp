@@ -127,8 +127,9 @@ formed in a register and its components are loaded or stored off it are
 instances of macros taking a `Vec3f *`; collect them and the order they
 evaluate in.
 
-**This object has eight such sites, all in func_80139ACC, and
-func_801366E8 has none.** Every vector func_801366E8 touches is a member of
+**This object has twelve such address formations, all in func_80139ACC
+(three macro uses: one length, two scales), and func_801366E8 has none.**
+(Check-in 1 said "eight sites"; that was a miscount of the same code.) Every vector func_801366E8 touches is a member of
 a global (`D_802902D8.unk58`, `D_8029F978.unk58`, `D_8028F8E0.unk34`,
 `D_8028FBD8.unk4A8`), a local (`sp28`, `sp38`), or a plane reached through a
 pointer whose normal is at offset 0. For all three `(&v)->x` and `v.x`
@@ -153,11 +154,10 @@ ORDER inside each operation and not for whether a macro was there.
 Measured, both ways byte-exact (3209/3209 and 90/90):
 `VEC_LEN_XZ(&D_8029F978.unk58)`, `VEC_LEN_XZ(&sp28)` and a three-component
 `VEC_LEN(&sp28)` at all twelve length sites of func_801366E8, and
-`VEC_SCALE_XZ(&D_8029F978.unk58, ...)` at 0x80139824, against the plain
-members that are in the source. Per the ruling the macro is used where the
-ROM shows the address (func_80139ACC) and not forced where it does not
-(func_801366E8); respelling those thirteen sites is a mechanical change if
-the header's owner wants one spelling.
+`VEC_SCALE_XZ(&D_8029F978.unk58, ...)` at 0x80139824, against plain
+members. Owner ruling, check-in 2: the thirteen sites use the macros, one
+spelling per file, marked CHOICE at the definitions; the ROM requires them
+only in func_80139ACC.
 
 What `-O0` does NOT discriminate, measured on func_80139ACC:
 
@@ -168,9 +168,11 @@ What `-O0` does NOT discriminate, measured on func_80139ACC:
 
 What it does: `a->unk58.x` is 78 instructions for 90.
 
-The two macros, as landed in `src/code_80133E60.c`:
+The macros, as landed in `src/code_80133E60.c` (VEC_LEN is VEC_LEN_XZ
+with the y term between; no site in the ROM requires it):
 
     #define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
+    #define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
     #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
 ## -O0 findings (reusable)
@@ -179,7 +181,8 @@ The two macros, as landed in `src/code_80133E60.c`:
   register and loads `0x0`/`0x8` off it; the plain member access folds the
   offset into the load. Only a pointer expression gives the ROM's shape
   (`&a->member` is built as pointer arithmetic, so `*&` does not fold back).
-  For a global or a local the two are identical. func_80139ACC, eight sites.
+  For a global or a local the two are identical. func_80139ACC, twelve
+  address formations.
 - `x = x * k` and `x *= k` both form the address twice at `-O0` (store, then
   load): the ROM cannot tell them apart.
 - **expand_binop swaps a commutative operation's operands when only the

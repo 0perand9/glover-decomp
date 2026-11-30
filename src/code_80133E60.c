@@ -406,23 +406,39 @@ void func_80167604(s32 a);
 
 void func_80139ACC(Actor *a, f32 arg1, f32 arg2);
 
-/* The two things func_80139ACC does to the velocity of the actor it is
- * handed, as macros over a `Vec3f *`. That function is where the ROM shows
- * them: at each of its eight component accesses it forms a + 0x58 in a
- * register and loads or stores 0x0 / 0x8 off it, which `a->unk58.x` does not
- * do (the offset folds into the load: 78 instructions for the ROM's 90,
- * measured) and a pointer expression does. At -O0 an inline function would
- * be a call, so the pointer came from a macro. What the ROM fixes is the
- * order inside each: x * x before z * z, each factor loaded through an
- * address of its own; x scaled before z, the factor evaluated again for z.
+/* Vector operations over a `Vec3f *`.
+ *
+ * WHERE THE ROM REQUIRES THEM: func_80139ACC, three uses. At each of the
+ * twelve component accesses they make to the velocity of the actor it is
+ * handed, the ROM reloads the pointer and forms a + 0x58 in a register
+ * (`lw` / `addiu 0x58`, at the addresses below), then loads or stores
+ * 0x0 / 0x8 off it:
+ *   VEC_LEN_XZ    0x80139AE8, 0x80139AF0 (x * x), 0x80139B04, 0x80139B0C
+ *                 (z * z)
+ *   VEC_SCALE_XZ  0x80139B64, 0x80139B6C (x: for the store, for the load)
+ *                 and 0x80139B8C, 0x80139B94 (z) in one arm; 0x80139BBC,
+ *                 0x80139BC4 and 0x80139BEC, 0x80139BF4 in the other
+ * `a->unk58.x` does not do that (the offset folds into the load: 78
+ * instructions for the ROM's 90, measured); a pointer expression does, and
+ * at -O0 an inline function would be a call, so the pointer came from a
+ * macro. What the ROM fixes is the order inside each: x * x before z * z,
+ * each factor loaded through an address of its own; x scaled before z, the
+ * factor evaluated again for z, the product taken vector first.
  * What it does not fix: whether the scale was `*=` or written out (both
  * re-form the address at -O0 and are byte-identical, measured), and whether
  * the macro was the operation or only the `&a->unk58` inside it.
- * func_801366E8 has the same two shapes on vectors that are globals or
- * locals; there the address is a constant and both spellings assemble
- * alike, so it is written with plain members (see
- * notes/code_80133E60_NOTES.md for the table). */
+ *
+ * WHERE THEY ARE A CHOICE: func_801366E8, thirteen sites (nine VEC_LEN_XZ,
+ * three VEC_LEN, one VEC_SCALE_XZ). Every vector there is a global's member
+ * or a local, whose address is a constant or folds away, so the macro and
+ * the plain members `v.x * v.x + v.z * v.z` are byte-identical (measured
+ * both ways, 3209/3209). They use the macro so the file has one spelling:
+ * func_80139ACC shows it existed in this source file. VEC_LEN is the same
+ * expression with the y term between; no site in the ROM requires it.
+ * notes/code_80133E60_NOTES.md has the table of every vector operation in
+ * the object. */
 #define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
+#define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
 #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
 
@@ -612,8 +628,8 @@ void func_801364D0(void) {
  *    unkD4->unk04 each time; there is no jump table and no `switch` (a
  *    switch reads its operand once).
  *  - `if (D_8028FBD8.unk1C != 0) return;` is a return and not a wrapped
- *    body: the ROM has beqz over an unconditional jump to the epilogue
- *    (0x801367BC), where a wrapped body tests once. So is the exit at
+ *    body: the ROM has a beqz (0x801367BC) over an unconditional jump to
+ *    the epilogue (0x801367C4), where a wrapped body tests once. So is the exit at
  *    0x801384FC, which is followed by the dead jump over its else part
  *    (0x80138504), and the one inside the loop at 0x80137458.
  *  - CHOICE, where the ROM cannot say: the mode test at 0x801376D4 is
@@ -623,7 +639,9 @@ void func_801364D0(void) {
  *    (0x801376FC; 0x80138A08, 0x8013939C, 0x80139874).
  *
  * Every vector here is a global's member or a local, so no access forms an
- * address in a register (see the note at VEC_LEN_XZ). */
+ * address in a register; the lengths and the one XZ scale are written with
+ * the macros func_80139ACC requires, as a CHOICE (see the note at
+ * VEC_LEN_XZ). */
 void func_801366E8(void) {
     f32 sp18 = 0.0f;
     f32 sp1C;
@@ -696,7 +714,7 @@ void func_801366E8(void) {
         sp28.x = sp38.x - D_8028F8E0.unk34.x;
         sp28.y = sp38.y - D_8028F8E0.unk34.y;
         sp28.z = sp38.z - D_8028F8E0.unk34.z;
-        sp24 = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+        sp24 = VEC_LEN(&sp28);
         if (D_8028F8E0.unkD0->unk25 == 2) {
             if (D_8028FB98 != 0) {
                 D_8028F8E0.unk84.x = D_801EC794;
@@ -729,7 +747,7 @@ void func_801366E8(void) {
                     sp28.x = sp38.x - D_8028F8E0.unk34.x;
                     sp28.y = sp38.y - D_8028F8E0.unk34.y;
                     sp28.z = sp38.z - D_8028F8E0.unk34.z;
-                    sp24 = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+                    sp24 = VEC_LEN(&sp28);
                     for (sp50 = 0; sp50 < 4; sp50++) {
                         if (D_8028F8E0.unkD8->unk000[sp50] != NULL) {
                             if (sp28.x * D_8028F8E0.unkD8->unk000[sp50]->unk00.x + sp28.y * D_8028F8E0.unkD8->unk000[sp50]->unk00.y +
@@ -763,7 +781,7 @@ void func_801366E8(void) {
         sp28.x = sp38.x - D_8028F8E0.unk34.x;
         sp28.y = sp38.y - D_8028F8E0.unk34.y;
         sp28.z = sp38.z - D_8028F8E0.unk34.z;
-        sp24 = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
+        sp24 = VEC_LEN(&sp28);
         if (sp24 > D_801EC784) {
             func_80148D0C(&D_8028F8E0.unk34, &sp28, D_801EC784 / sp24);
         } else {
@@ -860,7 +878,7 @@ void func_801366E8(void) {
                         sp28.x *= D_801EC77C;
                         sp28.y *= D_801EC77C;
                         sp28.z *= D_801EC77C;
-                        func_8016049C(D_8028FBD8.unk4F0, sqrtf(sp28.x * sp28.x + sp28.z * sp28.z), D_8028FBD8.unk4F0->unkD0->unk0C);
+                        func_8016049C(D_8028FBD8.unk4F0, VEC_LEN_XZ(&sp28), D_8028FBD8.unk4F0->unkD0->unk0C);
                     }
                 }
                 return;
@@ -868,7 +886,7 @@ void func_801366E8(void) {
                 sp1C = D_802902D8.unkD0->unk0C;
             }
         }
-        sp20 = sqrtf(D_802902D8.unk58.x * D_802902D8.unk58.x + D_802902D8.unk58.z * D_802902D8.unk58.z);
+        sp20 = VEC_LEN_XZ(&D_802902D8.unk58);
         if (D_8028FBD8.unk4E4 != NULL) {
             sp48 = D_8028FBD8.unk4E4;
         } else {
@@ -882,7 +900,7 @@ void func_801366E8(void) {
             }
         }
         if (sp48 != NULL) {
-            sp18 = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
+            sp18 = VEC_LEN_XZ(&sp28);
             if (sp18 != 0.0f) {
                 sp38 = D_802902D8.unk58;
                 if (D_802902D8.unk28 & 0x8000) {
@@ -913,7 +931,7 @@ void func_801366E8(void) {
             D_802902D8.unk58.z += sp28.z;
             D_8028FBD8.unk4A8 = sp28;
         }
-        if (sqrtf(sp28.x * sp28.x + sp28.z * sp28.z) != 0.0f) {
+        if (VEC_LEN_XZ(&sp28) != 0.0f) {
             D_802902D8.unk70 = D_8028FBCC;
         }
         if (D_802902D8.unkD4->unk04 != 0x23 && sp20 != 0.0f) {
@@ -927,7 +945,7 @@ void func_801366E8(void) {
                  (cosf(D_8028F8E0.unk78[1]) * D_801FAA90[D_80202218].stickY / 120.0f - cosf(D_8028F8E0.unk78[1] + 1.570796327) * D_801FAA90[D_80202218].stickX / 120.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
-        sp20 = sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.z * D_8029F978.unk58.z);
+        sp20 = VEC_LEN_XZ(&D_8029F978.unk58);
         if (sp20 <= 2.0f) {
             sp28.x *= 1.25;
             sp28.z *= 1.25;
@@ -944,7 +962,7 @@ void func_801366E8(void) {
             sp1C = D_8029F978.unkD0->unk0C;
         }
         if (D_802902D8.unkD4->unk04 == 3 && D_8029F978.unkD8->unk000[0] != NULL) {
-            sp18 = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
+            sp18 = VEC_LEN_XZ(&sp28);
             if (sp18 != 0.0f) {
                 func_801B33A0(&D_8029F978, &sp48, &sp4C);
                 if (sp48 != NULL && (sp48->unk00.y > 0.3 || D_801ED74C[sp48->unk74].unk10 < 1.0f)) {
@@ -978,7 +996,7 @@ void func_801366E8(void) {
             D_8029F978.unk58.z += sp28.z;
             D_8028FBD8.unk4A8 = sp28;
         }
-        if (sqrtf(sp28.x * sp28.x + sp28.z * sp28.z) != 0.0f) {
+        if (VEC_LEN_XZ(&sp28) != 0.0f) {
             D_802902D8.unk70 = D_8028FBCC;
         }
         if (sp20 != 0.0f) {
@@ -993,7 +1011,7 @@ void func_801366E8(void) {
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         func_801492D4(&sp28);
-        sp20 = sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.z * D_8029F978.unk58.z);
+        sp20 = VEC_LEN_XZ(&D_8029F978.unk58);
         if (D_801EAA44[D_801EAB24].unk11 == 0) {
             D_8029F978.unk58.x -= sp28.x;
             D_8029F978.unk58.y -= sp28.y;
@@ -1007,10 +1025,9 @@ void func_801366E8(void) {
             func_80139ACC(&D_8029F978, D_8029F978.unkD0->unk08, sp20);
         }
         if (sp20 <= D_8029F978.unkD0->unk0C) {
-            sp54 = sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.z * D_8029F978.unk58.z);
+            sp54 = VEC_LEN_XZ(&D_8029F978.unk58);
             if (sp54 > D_8029F978.unkD0->unk0C) {
-                D_8029F978.unk58.x *= D_8029F978.unkD0->unk0C / sp54;
-                D_8029F978.unk58.z *= D_8029F978.unkD0->unk0C / sp54;
+                VEC_SCALE_XZ(&D_8029F978.unk58, D_8029F978.unkD0->unk0C / sp54);
             }
         }
     } else {
@@ -1046,8 +1063,8 @@ s32 func_801399EC(u8 pad) {
 /* Caps an actor's horizontal speed: above arg1 the x and z velocity are
  * scaled back to arg1 if arg2 <= arg1, and eased by 0.9 a call otherwise
  * (in double: the constant has no suffix).
- * The velocity is reached through its address at every access; see the note
- * at VEC_LEN_XZ. */
+ * The velocity is reached through its address at every access, which is
+ * what requires the two macros; see the note at VEC_LEN_XZ. */
 void func_80139ACC(Actor *a, f32 arg1, f32 arg2) {
     f32 len;
 
