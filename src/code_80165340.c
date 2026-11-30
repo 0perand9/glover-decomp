@@ -541,6 +541,8 @@ typedef struct Eye {
     /* 0x130 */ u8    unk130[0x44];
     /* 0x174 */ f32   unk174;
     /* 0x178 */ s16   unk178;
+    /* 0x17A */ u8    unk17A[0x4E];
+    /* 0x1C8 */ s16   unk1C8;     /* func_80174058: la + lh/sh 0($a0), 0x8017427C */
 } Eye;
 extern Eye D_8028F9C8;
 
@@ -621,6 +623,7 @@ extern Vec3f     D_8029F398[];
 s32 func_80128F0C(void);
 void func_80133900(Actor *a);
 void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
+s32 func_80133E24(Actor *a, f32 frame);
 void func_801364D0(void);
 s32 func_80139CA0(char *name);
 void func_80133B90(Actor *a, f32 b);
@@ -640,6 +643,7 @@ void func_8016049C(Actor *a, f32 b, f32 c);
 void func_80160B6C(Actor *a, Actor *b, f32 c, f32 d);
 s32 func_8016536C(s32 a);
 void func_80167604(s32 a);
+void func_8017479C(void);
 s32 func_80174B58(void);
 void func_80175388(f32 *a, f32 b);
 void func_8017541C(Actor *a);
@@ -656,6 +660,7 @@ void func_8017797C(void);
 void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3f *d, s16 arg4);
 void func_80178704(SfxSlot *a);
 Obj *func_8017DBD8(Obj *n, s32 id);
+void func_8018D39C(s32 arg0);
 void func_8018DF4C(void);
 void func_80191548(Actor *o, s32 idx);
 void func_80195D50(Rec *a);
@@ -663,6 +668,7 @@ void func_80197794(Rec *o, s16 arg1, s32 arg2);
 s32 func_801A2944(f32 a, Actor *b);
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
+void func_801A87CC(s32 a);
 void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
@@ -3051,7 +3057,83 @@ void func_80173F6C(s16 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80174058.s")
+/* The player is hurt (arg0 says how: 2 knocked back, 3 burnt, anything else
+ * plain).  Holding is cancelled, state 0x1C, the fifteen counters from
+ * D_80290188[5] capped at 0x28; then, unless already invulnerable
+ * (D_8028FBD8.unk1E), level 0x28 goes to the continue screen and every other
+ * level gets the hurt animation and sound for arg0 and 0x50 frames of
+ * invulnerability.
+ * arg0 is s16 (sll/sra 16 at 0x80174188; src/code_801B7B40.c declares it
+ * s32 and passes a constant).  The max-update of unk1C in modes 4 and 5 is
+ * func_80173CE8(0x3C) open-coded, as in func_80173F6C.  The three ways are a
+ * switch with the sound's call written in each: the ROM has the three
+ * `jal func_80178134` apart and the first arm's play-or-stop ahead of it. */
+void func_80174058(s16 arg0) {
+    s32 i;
+
+    D_80290188[3] = 0;
+    func_8018D39C(6);
+    if (D_8028FBD8.unk4F0 != NULL) {
+        func_801964B0();
+    }
+    if (D_801EC740 == 0) {
+        func_801364D0();
+    }
+    D_802902D8.unk28 = (D_802902D8.unk28 & ~8) | 0x11;
+    D_802902D8.unkD4->unk04 = 0x1C;
+    for (i = 0; i < 15; i++) {
+        if (D_80290188[5 + i] > 0x28) {
+            D_80290188[5 + i] = 0x28;
+        }
+    }
+    if (D_8028FBD8.unk1E == 0) {
+        if (D_801E7530[0].unk01 == 0x28) {
+            func_8017479C();
+        } else {
+            func_80167604(0x1C);
+            func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, 13.0f);
+            func_80173CE8(0x3C);
+            switch (arg0) {
+            case 2:
+                if (D_802902D8.unkD8->unk18A != 0) {
+                    if (D_8028FBD8.unk574[0].handle != 0) {
+                        func_80178704(&D_8028FBD8.unk574[0]);
+                    }
+                    func_80178134(func_80147000(3) + 0x111, &D_802902D8.unk34, 0x64, 0x80);
+                    if (D_8028FBD8.unk546 == 0) {
+                        func_80133998(&D_802902D8, 0x26, 0, 0, 0.5f);
+                    }
+                } else {
+                    if (D_8028FBD8.unk574[0].handle == 0) {
+                        func_801785E0(&D_8028FBD8.unk574[0], 0xA0, 0x64, &D_802902D8.unk34, 0x80);
+                    }
+                    func_80133998(&D_802902D8, 5, 1, 0, 0.0f);
+                    D_802902D8.unkD4->unk04 = 2;
+                    D_8028FBD8.unk2C = 1;
+                    D_8028FBD8.unk14 = -1;
+                    if (D_8028F9C8.unk1C8 == 0) {
+                        D_8028F9C8.unk1C8 = 1;
+                    }
+                }
+                break;
+            case 3:
+                func_80178134(func_80147000(3) + 0x111, &D_802902D8.unk34, 0x64, 0x80);
+                func_80133998(&D_802902D8, 0x14, 0, 0, 0.0f);
+                D_802902D8.unk28 &= ~0x100;
+                break;
+            default:
+                func_80178134(func_80147000(3) + 0x111, &D_802902D8.unk34, 0x64, 0x80);
+                func_80133998(&D_802902D8, 0x28, 0, 0, 0.6f);
+                break;
+            }
+            D_8028FBD8.unk1E = 0x50;
+            if (D_8029F468.unk00 != 0) {
+                D_8029F468.unk00 = 0x51;
+            }
+            D_8028FBD8.unk00 = 0x50;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801743A8.s")
 
@@ -3543,7 +3625,44 @@ void func_80177390(void *arg0) {
     func_8014AC1C(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017753C.s")
+/* The player's footsteps, by animation frame.  Left foot at frames 27, 69
+ * and 85, right at 58, 76 and 90: a splash (3) in water or on a plane of
+ * kind 5, 0x139 with flag 0x8000, else the step sound 0x94 / 0x95, louder
+ * with D_801E7462.  func_801A87CC(-4) and (4) at two more sets of frames.
+ * Nothing while the player is in the air, unless D_801E7462 is set.
+ * func_80147000 is called with integers only here. */
+void func_8017753C(void) {
+    if (D_802902D8.unkD8->unk188 != 0 || D_801E7462 != 0) {
+        if (func_80133E24(&D_802902D8, 27.0f) || func_80133E24(&D_802902D8, 69.0f) || func_80133E24(&D_802902D8, 85.0f)) {
+            if (D_802902D8.unkD4->unk09 != 0 || (D_802902D8.unkD8->unk000[0] != NULL && D_802902D8.unkD8->unk000[0]->unk74 == 5)) {
+                func_80178134(3, &D_802902D8.unk34, 0x32, func_80147000(0x14) + 0x8C);
+            } else if (D_802902D8.unk28 & 0x8000) {
+                func_80178134(0x139, &D_802902D8.unk34, 0x82, 0x80);
+            } else if (D_801E7462 != 0) {
+                func_80178134(0x94, &D_802902D8.unk34, D_801E7462 * 3 + 0x28, func_80147000(0x24) + 0x6E);
+            } else {
+                func_80178134(0x94, &D_802902D8.unk34, 0x82, func_80147000(0x38) + 0x64);
+            }
+        }
+        if (func_80133E24(&D_802902D8, 58.0f) || func_80133E24(&D_802902D8, 76.0f) || func_80133E24(&D_802902D8, 90.0f)) {
+            if (D_802902D8.unkD4->unk09 != 0 || (D_802902D8.unkD8->unk000[0] != NULL && D_802902D8.unkD8->unk000[0]->unk74 == 5)) {
+                func_80178134(3, &D_802902D8.unk34, 0x32, func_80147000(0x14) + 0x8C);
+            } else if (D_802902D8.unk28 & 0x8000) {
+                func_80178134(0x139, &D_802902D8.unk34, 0x82, 0x80);
+            } else if (D_801E7462 != 0) {
+                func_80178134(0x95, &D_802902D8.unk34, D_801E7462 * 3 + 0x28, func_80147000(0x24) + 0x6E);
+            } else {
+                func_80178134(0x95, &D_802902D8.unk34, 0x82, func_80147000(0x38) + 0x64);
+            }
+        }
+        if (func_80133E24(&D_802902D8, 77.0f) || func_80133E24(&D_802902D8, 15.0f) || func_80133E24(&D_802902D8, 86.0f)) {
+            func_801A87CC(-4);
+        }
+        if (func_80133E24(&D_802902D8, 69.0f) || func_80133E24(&D_802902D8, 44.0f) || func_80133E24(&D_802902D8, 91.0f)) {
+            func_801A87CC(4);
+        }
+    }
+}
 
 /* A particle of kind 0x16 at `a`, with its sprite sized from D_801EEC10 and
  * moved to the head of the sprite list (unlinked, then inserted with no
