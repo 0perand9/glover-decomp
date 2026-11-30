@@ -1,11 +1,11 @@
 /* func_80167604, 0x80167604 -- checkpoint, 2705 of 2709 instructions aligned
  * (built 2710).  Enters the state func_8016536C approved: one case per state.
  *
- * Written against the spellings of main @ c73f5ac (the private platform type
- * `Obj`, `unk014` and the rest), BEFORE the merge of main @ 1615a0e.  It goes
- * into src/code_80165340.c in place of the function's GLOBAL_ASM pragma; the
- * declarations it needs (Light, the Prop inside Unk8029020C, the externs and
- * prototypes) are in that file as of this commit.
+ * Respelled to main @ 1615a0e (the shared `Plat`: `unk70`, `act`); it goes
+ * into src/code_80165340.c in place of the function's GLOBAL_ASM pragma, and
+ * the declarations it needs (Light, the Prop inside Unk8029020C, the externs
+ * and prototypes) are in that file.  Measured again after the respelling:
+ * the same 2705 of 2709.
  *
  * WHAT IS LEFT, two sites:
  *  - case 10 (0x801684B0): the ROM forms (unk06 == 8) & (prev < 4) and
@@ -166,7 +166,7 @@ void func_80167604(s32 state) {
             }
             func_80178134(0x13, &D_8029F978.unk34, D_8028FBD8.unk22 * 20 + 0x32, D_8028FBD8.unk22 * 10 + 0x64);
         }
-        if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk070 != 0.0f) {
+        if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk70 != 0.0f) {
             D_802902D8.unk58.y += (f32)D_8028FBD8.unk24 * 2.0;
             if (D_8028FBD8.unk24 < 4) {
                 D_8028FBD8.unk24++;
@@ -655,7 +655,7 @@ void func_80167604(s32 state) {
         func_8016049C(&D_802902D8, D_801EEBF8, D_802902D8.unkD0->unk0C);
         D_8028FBD8.unk00 = 5;
         if (D_802902D8.unkD8->unk178[0] != NULL) {
-            func_8014932C(&D_802902D8.unk58, &D_802902D8.unkD8->unk178[0]->unk080.unk58);
+            func_8014932C(&D_802902D8.unk58, &D_802902D8.unkD8->unk178[0]->act.unk58);
         }
         break;
     case 40:
