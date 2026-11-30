@@ -400,7 +400,7 @@ typedef struct Unk801E7530 {
     /* 0x12 */ s16 unk12;       /* 801B7B40 */
     /* 0x14 */ s32 pad14[0x10];
     /* 0x54 */ u8  unk54;       /* 8011C7F0 */
-    /* 0x55 */ u8  pad55;
+    /* 0x55 */ u8  unk55;       /* 8011C7F0: func_80125794's step counter, `la $v1` + `lbu`/`sb 0($v1)` at 0x80125C14 */
     /* 0x56 */ s16 unk56;       /* language. 801B7B40 */
     /* 0x58 */ void *unk58;     /* 8011C7F0: func_801246AC stores the object it was called for,
                                  * `sw $s2,%lo(D_801E7530 + 0x58)` at 0x80124A94 and 0x80124D54 */
