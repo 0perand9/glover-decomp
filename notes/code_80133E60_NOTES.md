@@ -1,15 +1,16 @@
 # code_80133E60 — working notes
 
 Run 17's object, vram `[0x80133E60, 0x80139C34)`, nine functions, `-O0 -G0`.
-It is the controller layer (start-up, per-frame read, the per-port state
-array `D_801FAA90`) and the camera's per-frame control function
-`func_801366E8` with its helpers.
+It is the controller layer (start-up, per-frame read, demo record and
+playback, the per-port state array `D_801FAA90`) and the player's per-frame
+control function `func_801366E8` with its helpers. **All nine functions are
+C; the only pragma left is the `$Revision:` pair.**
 
 | function | insns | state |
 |---|---|---|
 | func_80133E60 | 135 | C |
-| func_8013407C | 1339 | pragma |
-| func_80135568 | 937 | pragma |
+| func_8013407C | 1339 | C (the controller read; 1339/1339 at the second build) |
+| func_80135568 | 937 | C (the per-frame update and demo playback; 937/937 at the second build) |
 | func_8013640C | 49 | C |
 | func_801364D0 | 134 | C |
 | func_801366E8 | 3209 | C (the target; 3209/3209 at the first complete build) |
@@ -68,6 +69,15 @@ into it:
 
     grep -rn '\.L8013[3-9]' asm --include='*.s' | grep -v nonmatchings
 
+**Checked again with all nine functions in C** (clean split of the final
+tree): scanning every `.s` outside `asm/nonmatchings/code_80133E60/` for any
+`.L`, `func_`, `D_` or `jtbl_` name with an address in
+[0x80133E60, 0x80139C34) finds nine references. Eight are `jal`s to
+`func_801364D0` and `func_801399EC` from functions still in assembly
+(code_8012ACC0, code_8012C5E0, code_8011C7F0, code_80165340, code_80179810),
+which the C definitions resolve. The ninth is the seam's `.L80133F14`
+above. Nothing else names a label inside this object.
+
 ## func_801366E8
 
 Landed. It is the player's controls for one frame (pause request, the
@@ -76,10 +86,11 @@ header comment in the `.c` has the walk-through and what the ROM decided.
 
 How it was worked, since it is the method for the two that are left:
 
-1. `dis.sh` + `compress.py` (scratch) fold the three patterns that make
-   `-O0` listings long: the `%hi`/`%lo` pairs into one line with the symbol,
-   the eight-instruction `D_801FAA90[D_80202218]` index into `PADIDX`, and
-   the delay-slot nops away. 3209 instructions read as 2188 lines.
+1. `dis.sh` + `compress.py` fold the patterns that make `-O0` listings
+   long: the `%hi`/`%lo` pairs into one line with the symbol, the
+   multiply-by-constant expansions (`x * 0x190`, `* 6`, `* 0x1C`) into one
+   line each, and the delay-slot nops away. 3209 instructions read as about
+   2200 lines, func_8013407C's 1339 as 742.
 2. The frame table first (below), then the body top to bottom in four
    sittings of 300..1000 instructions, compiling after each.
 3. `cmp0.py` after each: the aligned score said 1028/1028, 2247/2264 and
@@ -213,6 +224,27 @@ with the y term between; no site in the ROM requires it):
   argument area) where the ROM has `lw $a1` / `lw $a2`.
 - A float argument in an integer register is loaded with `lw` straight from
   its slot or member (`lw $a2,0xC($v0)`), or moved with `mfc1` if computed.
+- **`x = sqrtf(...)` expands the left side BEFORE the call; `x = f(...)`
+  expands it after.** sqrtf is a built-in to this cc1 (at `-O0` still a
+  plain `jal`), and expand_assignment's call-first path is not taken for it.
+  With an indexed left side that puts the index in a call-saved register:
+  `$s0` in func_8013407C and func_80135568 (0x8013510C, 0x801361EC) is that
+  and not a `register` local. Measured on a two-line probe.
+- `p++` on a pointer is `lw / addiu size / addu / sw`; `p += n` is `lw /
+  addiu / sw`. So `++` on a global pointer gives away its pointee's size.
+- `arr[i]++` as a statement forms the element's address three times.
+- `MAX(x, k)` / `MIN(x, k)` with a constant: the operand is moved into the
+  result, tested once, and the constant moved over it (fold makes MAX_EXPR
+  / MIN_EXPR of the conditional). On an `s8` the MAX is done in a byte
+  (`lbu`, `sll`/`sra 24` around the test).
+- `abs(x)` on an int is the one place a delay slot is filled at `-O0`:
+  `bgez / move (in the slot) / negu`, cc1's own pattern.
+- A last `&&` term is ONE branch to the else label; `if (c) return;` right
+  behind a condition is a branch over a jump. That is how a trailing test
+  can be told from a term of the condition before it.
+- `if (c) { ...; return; }` and `if (c) { ... } else { rest of function }`
+  assemble identically; so do `return` and falling off an if/else chain
+  that ends the function. Mark these CHOICE.
 - `if (c) return 1; else return 0;` leaves a second, unreachable `j` to the
   epilogue behind the first return (the if/else's own jump over the else
   part). Without the `else` it is not there.
@@ -232,19 +264,63 @@ with the y term between; no site in the ROM requires it):
 Each with the instruction that shows it; the declarations in the `.c` carry
 the same citations.
 
-**Pad190** (`D_801FAA90[]`, 0x190 a port)
-- `s16 stickX` +0x0 (lh 0x801370F8; lhu/negu/sh 0x801377C4), `s16 stickY`
-  +0x2 (lh 0x80137158). Same as src/code_8011AB30.c.
-- `f32 unk004` +0x4 (lwc1 0x8013772C), `f32 unk008` +0x8 (swc1 0x80137878),
-  `f32 unk18C` +0x18C (lwc1 0x801379F0).
-- **The per-button members are arrays of fourteen**: `u8 unk01A[14]`,
-  `u8 unk028[14]`, `u8 unk036[14]`, `u8 unk060[14]` (func_8013407C forms
-  each base and adds a loop index: 0x801342E4, 0x801342B4, 0x8013434C; +0x60
-  as `addiu` of 0x801FAAF0), `s32 unk0E0[14]` (func_80133E60, 0x80133F6C)
-  and `s32 unk118` behind it (0x80134008). src/code_80165340.c's scalar
-  `unk036..unk039`, `unk01A..unk01C`, `unk060/unk061` and `s32 unk0E8` are
-  elements of these. func_8013407C also forms +0x70 and +0xA8 the same way
-  (two more s32 arrays, not declared yet).
+### Pad190 (`D_801FAA90[]`, 0x190 a port): the evidence table
+
+This object fills the record in, so it shows every member the game writes
+per frame. Stride: `((i * 3) << 3 + i) << 4` at every indexed site. Addresses
+are of the load/store itself.
+
+| off | member | width / access | instruction | what it is |
+|---|---|---|---|---|
+| 0x000 | `s16 stickX` | sh; lh; lhu+negu+sh | 0x80134218; 0x801370F8; 0x801377C4 | stick x after clamp and dead zone |
+| 0x002 | `s16 stickY` | sh; lh | 0x80134240; 0x80137158 | stick y |
+| 0x004 | `f32 unk004` | swc1; lwc1; `sw $zero` | 0x801351E0; 0x8013772C; 0x80134268 | the stick's length, `sqrtf(x*x + y*y)` |
+| 0x008 | `f32 unk008` | swc1 | 0x801352B4, 0x80137878 | its angle (func_80147460, wrapped by func_801496C8) |
+| 0x00C | `f32 unk00C` | lwc1 / swc1 | 0x801348D4 / 0x80134930 | the angle one frame back |
+| 0x010 | `f32 unk010` | lwc1 / swc1 | 0x80134884 / 0x801348E0 | two frames back |
+| 0x014 | `f32 unk014` | swc1 | 0x80134890 | three frames back |
+| 0x01A | `u8 unk01A[14]` | lbu/sb off base + i | base 0x801342E4, +i 0x801342F4 | button is down |
+| 0x028 | `u8 unk028[14]` | sb off base + i | base 0x801342B4, +i 0x801342C4 | was down the frame before |
+| 0x036 | `u8 unk036[14]` | sb off base + i | base 0x8013434C, +i 0x8013435C | went down this frame |
+| 0x044..0x05F | not touched by this object | | | |
+| 0x060 | `u8 unk060[14]` | lbu/sb off base + i | base 0x801344A8, +i 0x801344B8 | ignore the button until it is let go |
+| 0x070 | `s32 unk070[14]` | lw/sw off base + (i<<2) | base 0x80134C64, +i 0x80134C70 | frames in its present state |
+| 0x0A8 | `s32 unk0A8[14]` | sw off base + (i<<2) | base 0x80134D24, +i 0x80134D30 | how long the state before lasted |
+| 0x0E0 | `s32 unk0E0[14]` | lw/sw off base + (i<<2) | base 0x80134E14, +i 0x80134E20; func_80133E60 0x80133F6C | frames since the last press (999999 at start-up) |
+| 0x118 | `s32 unk118` | sw | 0x80134008 | a controller is plugged in |
+| 0x188 | `f32 unk188` | lwc1 / swc1 | 0x801340D4 / 0x80134130 | unk004 a frame ago |
+| 0x18C | `f32 unk18C` | swc1; lwc1 | 0x801340E0; 0x801379F0 | unk004 two frames ago |
+
+Array length: every loop over them is `i < 14` (slti 0xE: 0x80134274,
+0x8013493C, 0x801353BC, 0x80135A30, and func_80133E60's inner loop), and 14
+elements is exactly the gap from each array to the next named member. The
+element index is the index into the mask table `u16 D_801EC74C[14]`
+(0x80134460).
+
+Constant-index elements this object reads or writes (they assemble as
+symbol + offset, like a member of their own): `unk036[3]` 0x80136744,
+`unk036[12]` 0x8013692C, `unk036[13]` 0x80136988, `unk036[0..2]`
+0x801369F0.., `unk01A[13]` 0x80136B18, `unk01A[0..2]`, `unk060[13]`
+0x80136AEC, `unk060[0..2]`, `unk0E0[13]` 0x80136B78, `unk0E0[0..2]`;
+`unk01A[6..9]` (the stick from buttons) 0x80135058, 0x801350BC, 0x80134F98,
+0x80134FFC; `unk01A[0]`, `[1]`, `[3]` in func_8013990C and `unk036[0]`,
+`[1]`, `[3]` in func_801399EC.
+
+**Other files' scalars that are elements of these arrays:**
+
+| file | its member | is |
+|---|---|---|
+| src/code_80165340.c | `u8 unk01A`, `unk01B`, `unk01C` | `unk01A[0]`, `[1]`, `[2]` |
+| src/code_80165340.c | `u8 unk01F` | `unk01A[5]` |
+| src/code_80165340.c | `u8 unk029` | `unk028[1]` |
+| src/code_80165340.c | `u8 unk036` .. `unk03B` | `unk036[0]` .. `[5]` |
+| src/code_80165340.c | `u8 unk060`, `unk061` | `unk060[0]`, `[1]` |
+| src/code_80165340.c | `u8 unk069` | `unk060[9]` |
+| src/code_80165340.c | `s32 unk0E8` | `unk0E0[2]` |
+| src/code_80165340.c | `f32 unk004` | the same member |
+| src/code_80165340.c | `u8 unk055`, `unk056`, `unk057` | in 0x44..0x5F, which this object does not touch |
+| src/code_8011AB30.c, src/code_801B7B40.c | `s16 stickX`, `stickY`; `u8 unk036`, `unk037`; `u8 unk060` | the same; `unk036[0]`, `[1]`; `unk060[0]` |
+| src/code_8011C7F0.c, src/code_8010E0D0.c | `Pad190 D_801FAA92[]` with `s16 stick` at +0 and `u8 unk34..unk37` | the array based two bytes in: `stick` is `stickY`, `unk34..unk37` are `unk036[0..3]` |
 
 **Unk5AC** (`D_8028FBD8`), three members out of src/code_80165340.c's padding
 - `s16` at +0x1C (lh 0x801367B8); that file has `u8 unk1C[2]`,
@@ -283,6 +359,37 @@ src/code_80182090.c reaches the same byte as `D_801EAA55[D_801EAB24 *
 
 **OSContStatus D_801FAA08[]**: lbu at +3 off a 4-byte stride (0x80133FC4).
 
+**OSContPad D_801FB280[]** (as src/code_8013FBC0.c): 6-byte stride, `u16`
+at +0 (lhu 0x80134474, sh 0x801358E4), the stick bytes at +2 and +3 (lbu
+0x80134628, 0x80134744; signed: sll/sra 24 around the clamp).
+
+**The demo record's pointers contradict src/code_80180A80.c.** That file
+has `extern u8 *D_801FB260; extern u8 *D_801EC768;` and writes
+`*(s16 *)D_801FB260 = -1; D_801FB260 += 2;`. Here the cursor is stepped by
+`lw / addiu 2 / addu / sw` (0x801354C8, 0x8013550C, 0x801355EC, 0x801357B0,
+0x801357DC): the post-increment of a pointer to a 16-bit type. `+= 2` on a
+byte pointer is one instruction shorter (measured), and that file is `-O2`,
+where the two spellings cannot be told apart. So `u16 *D_801FB260` (or
+`s16 *`; the ROM does not say which) with plain `*D_801FB260` and
+`D_801FB260++`; `D_801EC768` is the same type by assignment (0x801355D4).
+`*D_801FB260++ = x` is excluded: it advances before the store (1333 for
+1339, measured).
+
+**`func_8013990C` and `func_801399EC` take a `u8`.** The callee copies
+`$a0` to a byte slot of its own and reads it back with `lbu` (0x80139918..
+0x80139920). src/code_80139D70.c and src/code_8011C7F0.c declare them
+`(s32 arg0)`; their call sites pass `D_80202218`, a u8, and are byte-exact
+either way.
+
+**Demo state, declared here for the first time**: `s32 D_801EC744` (the
+recorded port), `u16 D_801EC74C[14]` (button masks), `u16 D_801EC76C[2]`
+(the recorded port's button mask, this frame and last; CHOICE of one array
+over two adjacent u16), `u16 D_801EC770` (frames since it changed), `s16
+D_801EC772` (the frame the next recorded pair is due), `s16 D_801EC774`
+(count-down to the demo's end), `s32 D_801FA9E0`, `D_801FA9E8` (the frame
+each function last ran in), `u16 D_801FA9E4` (the buttons being played
+back).
+
 **Globals declared on their own here**: `D_8028FB98` (s32, 4 bytes past the
 last member Camera names), `D_8028FBCC` (f32, as src/code_801AE510.c),
 `D_801EC748`, `D_801EC749`, `D_801EC7D3` (u8), `D_801EC778`, `7C`, `80`,
@@ -304,6 +411,12 @@ at a time and never related; whether it is one tuning table is not shown.
   f32 at +4 is the normal's y, which is what the function maximises).
 - still assembly: `f32 func_80147460(f32 y, f32 x);`, `void
   func_8016049C(Actor *a, f32 b, f32 c);`, `void func_80167604(s32 a);`.
+- this object's own, as defined: `s32 func_80133E60(void);`,
+  `void func_8013407C(s32 pad);`, `void func_80135568(s32 pad);`,
+  `void func_8013640C(void);`, `void func_801364D0(void);`,
+  `void func_801366E8(void);`, `s32 func_8013990C(u8 pad);`,
+  `s32 func_801399EC(u8 pad);`, `void func_80139ACC(Actor *a, f32 arg1,
+  f32 arg2);`.
 
 **func_80147000** (the random-number function) is not called from this
 object.
