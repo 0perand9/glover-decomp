@@ -17,15 +17,15 @@ Expression typing resolved 68134 of 68347 identifier and member references (99.7
 | callers kept on their own declaration (PROTOTYPE EXCEPTION) | 1 |
 | functions defined in C (game files) | 673 |
 | ... of those, declared outside their definition somewhere | 396 |
-| declarations of C-defined functions that agree with the definition (SAME) | 434 |
-| ... that differ only in pointee/struct names (NAMES) | 146 |
-| ... that differ in class, width, count or return (ABI) | 40 |
+| declarations of C-defined functions that agree with the definition (SAME) | 446 |
+| ... that differ only in pointee/struct names (NAMES) | 135 |
+| ... that differ in class, width, count or return (ABI) | 28 |
 | functions not defined in C, declared in 2+ places | 57 |
 | ... of those with differing declarations | 22 |
 | calls with no declaration in scope (name, file) | 7 |
-| globals in include/variables.h | 197 |
-| global addresses declared from 2+ places | 161 |
-| ... whose declared types differ in layout (TYPE) | 54 |
+| globals in include/variables.h | 198 |
+| global addresses declared from 2+ places | 160 |
+| ... whose declared types differ in layout (TYPE) | 53 |
 | ... that differ only in an array bound (BOUND) | 3 |
 | ... that differ only in type or symbol spelling (NAMES) | 7 |
 | objects declared whole that contain separately declared addresses | 29 |

@@ -376,7 +376,7 @@
 ### `Node`  -- 10 definitions, 7 layouts -- **HARD**
 
 - variant 1 (0x58 bytes): `src/code_8010E0D0.c:219`, `src/code_8011C7F0.c:2426`
-- variant 2 (0x8 bytes): `src/code_80145680.c:113`, `src/code_8017F25C.c:44`
+- variant 2 (0x8 bytes): `src/code_80145680.c:113`, `src/code_8017F25C.c:42`
 - variant 3 (0x18 bytes): `src/code_8014F400.c:159`, `src/code_80150110.c:128`
 - variant 4 (0x8 bytes): `src/code_8011AB30.c:127`
 - variant 5 (0x3C bytes): `src/code_801425D0.c:162`
@@ -476,10 +476,10 @@
 ### `Obj`  -- 7 definitions, 6 layouts -- **HARD**
 
 - variant 1 (0x3C bytes): `src/code_8014F400.c:114`, `src/code_80150110.c:83`
-- variant 2 (0xE0 bytes): `src/code_80139D70.c:54`
+- variant 2 (0xE0 bytes): `src/code_80139D70.c:53`
 - variant 3 (0x120 bytes): `src/code_801425D0.c:124`
 - variant 4 (0xDC bytes): `src/code_80155B90.c:113`
-- variant 5 (0x134 bytes): `src/code_8017F25C.c:101`
+- variant 5 (0x134 bytes): `src/code_8017F25C.c:95`
 - variant 6 (0x184 bytes): `src/code_801A8E30.c:183`
 
 - variant 1 vs 2: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x14: ptr@0x14 vs u8@0x14 (only first used); +0x15: ptr@0x14 vs u8@0x15 (only first used); +0x16: ptr@0x14 vs u8@0x16 (only first used); +0x17: ptr@0x14 vs u8@0x17 (only first used); +0x18: s32@0x18 vs u8@0x18 (only first used); +0x19: s32@0x18 vs u8@0x19 (only first used); +0x1A: s32@0x18 vs u8@0x1A (only first used); +0x1B: s32@0x18 vs u8@0x1B (only first used) ...
@@ -900,7 +900,7 @@
 ### `Thing`  -- 3 definitions, 2 layouts -- **HARD**
 
 - variant 1 (0x10 bytes): `src/code_8014F400.c:136`, `src/code_80150110.c:105`
-- variant 2 (0x20 bytes): `src/code_80139D70.c:40`
+- variant 2 (0x20 bytes): `src/code_80139D70.c:39`
 
 - variant 1 vs 2: **HARD**; +0xC: ptr@0xC vs u16@0xC; +0xE: ptr@0xC vs u16@0xE; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x4: s32@0x4 vs u8@0x4 (neither used); +0x5: s32@0x4 vs u8@0x5 (neither used); +0x6: s32@0x4 vs u8@0x6 (neither used); +0x7: s32@0x4 vs u8@0x7 (neither used); +0x8: s32@0x8 vs u8@0x8 (neither used); +0x9: s32@0x8 vs u8@0x9 (neither used) ...
 
@@ -1702,7 +1702,7 @@
 
 ### `Owner`  -- 4 definitions, 4 layouts -- **SOFT**
 
-- variant 1 (0x66C bytes): `src/code_8017F25C.c:49`
+- variant 1 (0x66C bytes): `src/code_8017F25C.c:47`
 - variant 2 (0x56 bytes): `src/code_80182090.c:139`
 - variant 3 (0xBC bytes): `src/code_8018B310.c:109`
 - variant 4 (0x18A bytes): `src/code_801A8E30.c:189`
@@ -1968,7 +1968,7 @@
 
 ### `Sub`  -- 2 definitions, 2 layouts -- **SOFT**
 
-- variant 1 (0x8 bytes): `src/code_80139D70.c:49`
+- variant 1 (0x8 bytes): `src/code_80139D70.c:48`
 - variant 2 (0x1C bytes): `src/code_801A8E30.c:254`
 
 - variant 1 vs 2: **SOFT**; +0x0: s32@0x0 vs u8@0x0 (neither used); +0x1: s32@0x0 vs u8@0x1 (neither used); +0x2: s32@0x0 vs u8@0x2 (neither used); +0x3: s32@0x0 vs u8@0x3 (neither used); +0x4: s32@0x4 vs u8@0x4 (only first used); +0x5: s32@0x4 vs u8@0x5 (only first used); +0x6: s32@0x4 vs u8@0x6 (only first used); +0x7: s32@0x4 vs u8@0x7 (only first used); size 0x8 vs 0x1C
@@ -2244,7 +2244,7 @@
 
 ### `Gfx`  -- 8 definitions, 1 layout -- **IDENTICAL**
 
-- variant 1 (0x8 bytes): `src/code_80139D70.c:18`, `src/code_801425D0.c:37`, `src/code_80145680.c:7`, `src/code_8014A5C0.c:6`, `src/code_8014F400.c:170`, `src/code_80150110.c:139`, `src/code_80188F90.c:113`, `src/code_801B7B40.c:250`
+- variant 1 (0x8 bytes): `src/code_80139D70.c:17`, `src/code_801425D0.c:37`, `src/code_80145680.c:7`, `src/code_8014A5C0.c:6`, `src/code_8014F400.c:170`, `src/code_80150110.c:139`, `src/code_80188F90.c:113`, `src/code_801B7B40.c:250`
 
 ### `GfxA`  -- 2 definitions, 1 layout -- **IDENTICAL**
 
@@ -2371,8 +2371,8 @@
 Same size, same member offsets, same scalar types (pointers compare equal whatever they point to). Small layouts coincide by chance; the names and the addresses they are bound to in `inventory_globals.md` say which of these are one type.
 
 - **0x66C bytes** { 0x0 u8 [0x668], 0x668 Node * }
-  - `Obj_80180024`: `src/code_8017F25C.c:115`
-  - `Owner`: `src/code_8017F25C.c:49`
+  - `Obj_80180024`: `src/code_8017F25C.c:105`
+  - `Owner`: `src/code_8017F25C.c:47`
 - **0xD0 bytes** { 0x0 ONode *, 0x4 ONode *, 0x8 INode *, 0xC INode *, 0x10 u8 [0xA8], 0xB8 s32, 0xBC u8 [4], 0xC0 Vec3f ... }
   - `Group`: `src/code_80182090.c:550`
   - `ONode`: `src/code_80165340.c:103`
@@ -2390,7 +2390,7 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Unk58`: `src/code_8015C350.c:105`
 - **0x20 bytes** { 0x0 u8 [0xC], 0xC u16, 0xE u16, 0x10 u8 [0xC], 0x1C u8 * }
   - `Asset`: `src/code_8011C7F0.c:330`
-  - `Thing`: `src/code_80139D70.c:40`
+  - `Thing`: `src/code_80139D70.c:39`
 - **0x18 bytes** { 0x0 u8 [0x14], 0x14 Model * }
   - `Mesh`: `src/code_8015C350.c:64`
   - `MeshB`: `src/code_80155B90.c:82`, `src/code_80179810.c:256`
@@ -2407,7 +2407,7 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Thing`: `src/code_8014F400.c:136`, `src/code_80150110.c:105`
 - **0x10 bytes** { 0x0 u8 [0xC], 0xC GfxB * }
   - `ActSkel`: `src/code_8012C5E0.c:168`
-  - `Fb`: `src/code_8017F25C.c:106`
+  - `Fb`: `src/code_8017F25C.c:100`
   - `GfxA`: `src/code_8010E0D0.c:127`, `src/code_8011C7F0.c:307`
   - `Holder`: `src/code_80155B90.c:160`, `src/code_8015C350.c:86`, `src/code_80180A80.c:14`, `src/code_80182090.c:14`
   - `Holder_80182EB4`: `src/code_80182090.c:23`
@@ -2421,7 +2421,7 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Src`: `src/code_8012C5E0.c:175`
   - `WidgetDesc`: `src/code_80191120.c:340`
 - **0xC bytes** { 0x0 f32, 0x4 f32, 0x8 f32 }
-  - `Vec3f`: `include/structs.h:54`
+  - `Vec3f`: `include/structs.h:58`
   - `Vec3fG`: `src/code_801425D0.c:192`
 - **0xC bytes** { 0x0 u8 *, 0x4 s32, 0x8 s32 }
   - `Unk8028F7D8`: `src/code_8014F400.c:76`, `src/code_80150110.c:45`
@@ -2435,17 +2435,17 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Stop`: `src/code_8012C5E0.c:61`
   - `struct ObjPlane`: `src/code_8019A990.c:87`
 - **0x8 bytes** { 0x0 SubG *, 0x4 SubG * }
-  - `Node`: `src/code_80145680.c:113`, `src/code_8017F25C.c:44`
+  - `Node`: `src/code_80145680.c:113`, `src/code_8017F25C.c:42`
   - `NodeE`: `src/code_8018E380.c:47`
   - `NodeF`: `src/code_8018E660.c:47`
   - `NodeQ`: `src/code_80165340.c:337`
-  - `QueueNode`: `src/code_8017F25C.c:96`
+  - `QueueNode`: `src/code_8017F25C.c:90`
   - `SubG`: `src/code_8011C7F0.c:1075`
 - **0x8 bytes** { 0x0 u8 *, 0x4 s32 }
   - `Cue`: `src/code_801B7B40.c:206`
   - `Song`: `src/code_801779C0.c:141`, `src/code_801B4010.c:211`
 - **0x8 bytes** { 0x0 s32, 0x4 s32 }
-  - `Sub`: `src/code_80139D70.c:49`
+  - `Sub`: `src/code_80139D70.c:48`
   - `Unk80150EA4Elem`: `src/code_8010E0D0.c:195`, `src/code_8011C7F0.c:153`, `src/code_8014F400.c:278`, `src/code_80150110.c:247`
 - **0x8 bytes** { 0x0 u8 [3], 0x3 s8, 0x4 u8 [3], 0x7 s8 }
   - `Ambient`: `src/code_801B4010.c:180`
@@ -2476,5 +2476,5 @@ Same size, same member offsets, same scalar types (pointers compare equal whatev
   - `Mesh`: `src/code_801B4010.c:123`
   - `MeshC`: `src/code_80155B90.c:78`
   - `MeshInfo`: `src/code_80182090.c:19`
-  - `Msg`: `src/code_80139D70.c:60`
+  - `Msg`: `src/code_80139D70.c:59`
 
