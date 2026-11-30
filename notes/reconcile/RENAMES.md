@@ -28,6 +28,7 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 |---|---|---|
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
+| `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | CAM |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
@@ -45,4 +46,17 @@ from main @ 5e866fe will still have. All in commit 04a2b91.
 | code_80191120.c | `ActStats.unk18` as an f32 | `unk18.f` | the shared struct has `union { s32 i; f32 f; }` there (code_801425D0.c stores an integer zero and reads a float) |
 | code_80197360.c | `struct AnimClip` | `struct AnimSeg` | the 12-byte entries `ActAnim.unk48` points to; the header's tag |
 | code_80191120.c | `extern void func_80160728(Unk300 *o, f32);`, `extern void func_8015CB44(Unk300 *o);` | removed | functions.h declares both with `Actor *`; a second, different declaration does not compile |
+
+## The camera object (CAM and the commits after it)
+
+`Camera` moved from code_80162BE0.c to structs.h unchanged except for three
+members named out of its padding (`s16 unk178`, `f32 unk17C`, `f32 unk184`,
+`s32 unk1A0`). Private views of the same object that a branch may still
+carry, and what each becomes:
+
+| private spelling | shared spelling |
+|---|---|
+| `Eye D_8028F9C8` (code_80179810.c; still in the held code_80165340.c and code_80191120.c) | `Camera D_8028F9C8`, same member names |
+| `Aud D_8028FA00` (code_8011AB30.c, code_801B7B40.c) | `Camera D_8028F9C8`; `.pos` -> `.unk004.unk34`, every other member 0x38 higher (`unk0C8` -> `unk100`, `unk0D0` -> `unk108`, `unk0F4` -> `unk12C`, `unk0F8` -> `unk130`, `unk0FC` -> `unk134`, `unk13C` -> `unk174`, `unk140` -> `unk178`, `unk17C` -> `unk1B4`). `FIT_BIAS=0x38 retype.py fit FILE Aud Camera` does it |
+| `Camera.unk17C` as `s32` (code_80133E60.c's copy) | `f32` (lwc1/swc1 at four sites; a `= 0` store there is now `= 0.0f`, same `sw $zero`) |
 

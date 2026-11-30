@@ -412,29 +412,11 @@ extern Chain D_80290430[10];
  * (src/code_8011C7F0.c) zeroes exactly that. */
 extern s32 D_80290188[25];
 
-/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Eye`,
+/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
  * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
  * two pointers to the position and velocity it follows, and the members
  * func_8017E49C sets besides. */
-typedef struct Eye {
-    /* 0x000 */ f32    unk000;
-    /* 0x004 */ Actor  unk004;
-    /* 0x0E8 */ u8     unk0E8[0x18];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8     unk104[4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8     unk10C[0x20];
-    /* 0x12C */ s32    unk12C;
-    /* 0x130 */ u8     unk130[0x44];
-    /* 0x174 */ f32    unk174;
-    /* 0x178 */ u8     unk178[4];
-    /* 0x17C */ f32    unk17C;
-    /* 0x180 */ u8     unk180[4];
-    /* 0x184 */ f32    unk184;
-    /* 0x188 */ u8     unk188[0x40];
-    /* 0x1C8 */ s16    unk1C8;
-} Eye;
-extern Eye D_8028F9C8;
+extern Camera D_8028F9C8;
 
 /* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
  * and what is and is not shown about it are written up). */
@@ -2190,7 +2172,7 @@ void func_8017E324(Obj *o) {
  * D_8028FBD8.unk508.  The port's countdown (Port+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
- * (the `Eye` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
+ * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
  * put under it and shrunk to nothing, the second actor (D_8029F978) parked
  * if there is one, and the scene stepped twenty frames (thirty, and nothing
  * else, on level 0x28).  Every frame after that the object throws six

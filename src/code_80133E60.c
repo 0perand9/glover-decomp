@@ -103,62 +103,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
     /* 0x18B */ u8  unk18B;
 } Col;
 
-/* The camera object at 0x8028F9C8, member for member as src/code_80162BE0.c
- * declares it (that file has the evidence for the base and for the actor
- * record at +4). One member is added: the word at +0x17C, inside what that
- * file carries as `u8 unk178[0x10]`, which func_801364D0 clears with
- * `sw $zero` (0x80136684). */
-typedef struct Camera {
-    /* 0x000 */ f32   unk000;
-    /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ f32   unk0E8;
-    /* 0x0EC */ f32   unk0EC;
-    /* 0x0F0 */ f32   unk0F0;
-    /* 0x0F4 */ f32   unk0F4;
-    /* 0x0F8 */ s32   unk0F8;
-    /* 0x0FC */ s32   unk0FC;
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ Vec3f *unk104;
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ Vec3f *unk10C;
-    /* 0x110 */ Vec3f unk110;
-    /* 0x11C */ s32   unk11C;
-    /* 0x120 */ Vec3f unk120;
-    /* 0x12C */ s32   unk12C;
-    /* 0x130 */ s32   unk130;
-    /* 0x134 */ Vec3f unk134;
-    /* 0x140 */ Vec3f unk140;
-    /* 0x14C */ s32   unk14C;
-    /* 0x150 */ f32   unk150;
-    /* 0x154 */ f32   unk154;
-    /* 0x158 */ f32   unk158;
-    /* 0x15C */ f32   unk15C;
-    /* 0x160 */ f32   unk160;
-    /* 0x164 */ f32   unk164;
-    /* 0x168 */ f32   unk168;
-    /* 0x16C */ f32   unk16C;
-    /* 0x170 */ f32   unk170;
-    /* 0x174 */ f32   unk174;
-    /* 0x178 */ u8    unk178[4];
-    /* 0x17C */ s32   unk17C;
-    /* 0x180 */ u8    unk180[8];
-    /* 0x188 */ f32   unk188[4];
-    /* 0x198 */ f32   unk198;
-    /* 0x19C */ f32   unk19C;
-    /* 0x1A0 */ s32   unk1A0;
-    /* 0x1A4 */ s32   unk1A4;
-    /* 0x1A8 */ s32   unk1A8;
-    /* 0x1AC */ s32   unk1AC;
-    /* 0x1B0 */ s32   unk1B0;
-    /* 0x1B4 */ s32   unk1B4;
-    /* 0x1B8 */ s32   unk1B8;
-    /* 0x1BC */ f32   unk1BC;
-    /* 0x1C0 */ f32   unk1C0;
-    /* 0x1C4 */ f32   unk1C4;
-    /* 0x1C8 */ s16   unk1C8;
-    /* 0x1CC */ s32   unk1CC;
-} Camera;
-
 /* One controller's state, 0x190 bytes: the stride is the ROM's own index
  * expansion, ((i * 3) << 3 + i) << 4. Four other files have a private view of
  * this record (src/code_80165340.c the fullest). The offsets agree with
@@ -885,7 +829,7 @@ void func_801364D0(void) {
     D_8028F9C8.unk1A4 = 1;
     D_8028F8E0.unkD0->unk24[1] = 0;
     D_8028F8E0.unkD0->unk28 = 0.05f;
-    D_8028F9C8.unk17C = 0;
+    D_8028F9C8.unk17C = 0.0f;
     D_8028F9C8.unk174 = 1.0f;
     D_801F1A94 = 0.003f;
     D_8028F8E0.unkD8->unk070 = D_8028F8E0.unkD8->unk074 = 40.0f;

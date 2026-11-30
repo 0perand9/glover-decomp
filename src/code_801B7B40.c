@@ -111,12 +111,8 @@ typedef struct Unk300 {
 extern Unk300 D_802996E8[];
 extern s16 D_8028FBF6;
 
-/* The head of src/code_8011AB30.c's Aud. */
-typedef struct Aud {
-    /* 0x00 */ Vec3f pos;
-} Aud;
 
-extern Aud D_8028FA00;
+extern Camera D_8028F9C8;
 extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;
@@ -1221,10 +1217,10 @@ void func_801B9C44(void) {
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
                     D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
-                    D_8028FA00.pos.y += amp / (D_801F2110 * 2.0f);
+                    D_8028F9C8.unk004.unk34.y += amp / (D_801F2110 * 2.0f);
                 } else {
                     D_8028F8E0.unk34.y -= amp / (D_801F2110 * 2.0f);
-                    D_8028FA00.pos.y -= amp / (D_801F2110 * 2.0f);
+                    D_8028F9C8.unk004.unk34.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
                 if (func_80147000(10) < 5) {
@@ -1233,9 +1229,9 @@ void func_801B9C44(void) {
                     (&D_8028F8E0.unk58.x)[func_80147000(3)] -= amp / (D_801F2110 * 2.0f);
                 }
                 if (func_80147000(10) < 5) {
-                    (&D_8028FA00.pos.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
+                    (&D_8028F9C8.unk004.unk34.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
                 } else {
-                    (&D_8028FA00.pos.x)[func_80147000(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&D_8028F9C8.unk004.unk34.x)[func_80147000(3)] -= amp / (D_801F2110 * 4.0f);
                 }
             }
         }
