@@ -172,7 +172,7 @@ typedef struct ActCol {
     /* 0x18B */ u8 count;
 } UnkD8;
 
-/* The record D_8029F46C->unkD4 points into chains through this; only its
+/* The record an enemy's unkDC points to; only its
  * +0x08 word is ever written (func_801963AC's 0x29 block, via the sw pair at
  * 0xDC/0xE0), and the 8-byte lead-in before it is forced by that store's
  * address, exactly as UnkC8/UnkD0/UnkD4/UnkD8 are typed by their own accessors. */
@@ -259,10 +259,15 @@ typedef struct Unk5AC {
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
 /* The object at 0x8029F468 (src/code_80165340.c has the three results that
- * put it together, and the caveat about its first word).  Only the member
- * this file reads is named. */
+ * put it together, and the caveat about its first word).  Only the members
+ * this file reads are named; both lie in 0x8029F46C..0x8029F487, the part
+ * src/code_801AE510.c shows to be one object by its store order (its
+ * `Party`, based at 0x8029F46C).  unk04 is the enemy the player is holding
+ * on to, if any. */
 typedef struct Unk164 {
-    /* 0x000 */ u8    pad000[0x1E];
+    /* 0x000 */ s32   unk00;
+    /* 0x004 */ Unk300 *unk04;
+    /* 0x008 */ u8    pad008[0x16];
     /* 0x01E */ s8    unk1E;
     /* 0x01F */ u8    pad01F[0x145];
 } Unk164;
@@ -952,31 +957,24 @@ void func_80195CD4(Unk300 *o, s32 idx) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195D50.s")
 
 
-/* The two views of the party slot at 0x8029F46C (see func_801963AC's comment). */
-extern struct PartyHead { s32 unk00; } D_8029F46S;
-extern Unk300 *D_8029F46C;
-
+/* Lets go of the enemy the player is holding (D_8029F468.unk04): restarts
+ * its program if it has one, puts a type-0x29 enemy back on its feet, and
+ * gives it at least 0x3C frames (unk164) before func_801B1344 clears the
+ * slot.
+ *
+ * The ROM loads the slot twice, once for the test and again for the chain,
+ * four words where a shared load would be two.  That is what a member of an
+ * aggregate gives and a pointer variable of its own does not: declared
+ * `extern Unk300 *D_8029F46C` the function is 63 words whichever way the
+ * guard is written (wrapping `if`, early return, a static __inline helper).
+ * An earlier spelling got the second load by naming the word twice, as a
+ * pointer and as a one-member struct under an alias symbol; the object's
+ * real declaration needs neither. */
 void func_801963AC(void) {
     Unk300 *o;
 
-    /* The guard reads the SAME word as the chain below, but through the
-     * struct view this region's other files use (code_801AE510.c declares
-     * `extern Party D_8029F46C` and tests .unk00 the same way). That is what
-     * makes the ROM emit D_8029F46C twice: the two references are different
-     * trees -- (mem (symbol_ref D_8029F46S)) nested inside a COMPONENT_REF vs
-     * (mem (symbol_ref D_8029F46C)) as the chain's INDIRECT_REF base -- so
-     * expand emits both loads and cse, whose equivalence table keys on the
-     * rtx, never coalesces them. The single-name spellings (pointer guard
-     * both places, early-return, static-__inline helper, u32 lvalue cast) all
-     * share one tree at expand and come out 63 instructions; see the retained
-     * notes/nearmiss/func_801963AC_62of65_LCS.c for the full exclusion
-     * record. Only the resolved address matters for matching: both names mean
-     * 0x8029F46C; the reference to the second name flows into
-     * linker_scripts/undefined_syms_auto.txt at the next split (where splat resolves it
-     * from the data subsegment's base label), the same way D_802996E8's alias
-     * entry got its address. */
-    if (D_8029F46S.unk00 != 0) {
-        o = &D_802996E8[D_8029F46C->unkD4->unk02];
+    if (D_8029F468.unk04 != NULL) {
+        o = &D_802996E8[D_8029F468.unk04->unkD4->unk02];
         if (o->unkE4.unk174 != 0) {
             func_801982F0(o);
             func_80197794(o, o->unkE4.unk170, 0);
