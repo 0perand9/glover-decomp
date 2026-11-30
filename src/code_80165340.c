@@ -17,11 +17,6 @@
  * is how cc1 multiplies by 45; a 45-byte row is what makes arg0 the row. */
 extern u8 D_801EEC44[][45];
 
-typedef struct Sub {
-    /* 0x00 */ u8  pad00[0x70];
-    /* 0x70 */ f32 unk70;
-} Sub;
-
 /* ---- func_8016A058: its types, the objects it touches, its prototypes ----
  * Only the members that function reads or writes are named.  Constructs that
  * are not recovered source are tagged ODDITY: and listed in its header.
@@ -43,15 +38,42 @@ typedef struct Ply {                       /* *D_802900E0 */
     /* 0x13C */ f32 unk13C;                /* case 31: lwc1 0x13C($v0) at 0x8016DC40 */
 } Ply;
 
-/* the same Obj list already recovered in src/code_8011AB30.c: next at 0x00,
- * kind at 0x18, position Vec3f at 0xB4. */
+/* A platform: a node of the list at D_802904D4, and what an actor's ActCol
+ * names in unk178[] as the things it stands on.  src/code_80179810.c has the
+ * whole record (its `Obj`, 0x180 bytes) and the evidence that an actor record
+ * sits at +0x80; here func_801748D0 copies a vector into +0xD8 as one
+ * aggregate and adds to its three floats, and func_8016A058 reads the
+ * position at +0xB4, which are that actor's unk58 and unk34.  The two views
+ * this file used to have (`Sub`, with the float at +0x70, for ActCol.unk178,
+ * and an `Obj` of the list) were one record: func_801748D0 hands
+ * &D_802904D4 and an ActCol.unk178 entry to the same search function. */
+typedef struct ObjGear {                   /* Obj.unk034; src/code_80179810.c's `Gear` */
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ s16   unk0C[4];             /* an array: its address is tested against
+                                            * NULL (0x80174918) and [0] is an id */
+    /* 0x14 */ u8    unk14[0x20];
+    /* 0x34 */ Vec3f unk34;
+} ObjGear;
+
+typedef struct ObjPath {                   /* Obj.unk038; that file's `Path` */
+    /* 0x00 */ u8    unk00[0x50];
+    /* 0x50 */ s16   unk50;
+} ObjPath;
+
 typedef struct Obj {
     /* 0x000 */ struct Obj *next;
     /* 0x004 */ u8   unk004[0x14];
     /* 0x018 */ s32  unk018;
-    /* 0x01C */ u8   unk01C[0x98];
-    /* 0x0B4 */ Vec3f unk0B4;
-} Obj;
+    /* 0x01C */ u8   unk01C[0x18];
+    /* 0x034 */ ObjGear *unk034;
+    /* 0x038 */ ObjPath *unk038;
+    /* 0x03C */ u8   unk03C[0x34];
+    /* 0x070 */ f32  unk070;
+    /* 0x074 */ u8   unk074[4];
+    /* 0x078 */ u16  unk078;
+    /* 0x07A */ u8   unk07A[6];
+    /* 0x080 */ Actor unk080;
+} Obj;                                     /* 0x164 shown */
 
 /* The nested list walked by cases 42 and 44: an outer list at D_802993A0
  * whose nodes each carry an inner list (sentinel at +8, first element at
@@ -116,7 +138,12 @@ typedef struct Prop {                      /* the two D_80290140 entries */
 typedef struct Plane {
     /* 0x00 */ Vec3f unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
     /* 0x0C */ f32  unk0C;
-    /* 0x10 */ u8   unk10[0x64];
+    /* 0x10 */ Vec3f unk10[3];  /* its corners: func_80173D28 walks them with a
+                                 * 12-byte stride, 0x10($a2) / 0x18($a2) */
+    /* 0x34 */ u8   unk34[0x24];
+    /* 0x58 */ f32  unk58[3];   /* one per edge, -1 for an edge that is not
+                                 * tested (func_80173D28, lwc1 0x58($t0)) */
+    /* 0x64 */ u8   unk64[0x10];
     /* 0x74 */ u8   unk74;
 } Plane;
 
@@ -145,10 +172,8 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
     /* 0x01E */ u8   unk01E[0x3A];
     /* 0x058 */ Hit  unk058[8];
 
-    /* 0x178 */ Sub *unk178;
-    /* 0x17C */ u32  unk17C;
-    /* 0x180 */ u32  unk180;
-    /* 0x184 */ u32  unk184;
+    /* 0x178 */ Obj *unk178[4];            /* what it stands on; four, as
+                                            * src/code_80179810.c has them */
     /* 0x188 */ u8   unk188;
     /* 0x189 */ u8   unk189;
     /* 0x18A */ u8   unk18A;
@@ -267,7 +292,7 @@ typedef struct Pad190 {
  * one aggregate and adjusts its y. */
 typedef struct Ptcl {
     /* 0x00 */ u8    unk00[0xC];
-    /* 0x0C */ Sub  *unk0C;
+    /* 0x0C */ Obj  *unk0C;
     /* 0x10 */ u8    unk10[4];
     /* 0x14 */ Vec3f unk14;
     /* 0x20 */ u8    unk20[0xC];
@@ -630,6 +655,7 @@ void func_80177910(void);
 void func_8017797C(void);
 void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3f *d, s16 arg4);
 void func_80178704(SfxSlot *a);
+Obj *func_8017DBD8(Obj *n, s32 id);
 void func_8018DF4C(void);
 void func_80191548(Actor *o, s32 idx);
 void func_80195D50(Rec *a);
@@ -666,6 +692,7 @@ f32 sqrtf(f32);
  * one read at several keeps 0($reg) for x).  Where a function's ROM requires
  * the form, its comment says so; elsewhere it is a CHOICE of one spelling per
  * file.  func_8016A058 above predates them and is not respelled. */
+#define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
 #define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
 
 /* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570):
@@ -968,10 +995,10 @@ void func_8016A058(void) {
     if (D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 5 ||
         D_802902D8.unkD4->unk04 == 0xE) {
         D_802902D8.unk28 = D_802902D8.unk28 & ~0x18;
-        D_802902D8.unkD8->unk178 = D_8029F978.unkD8->unk178;
-        D_802902D8.unkD8->unk17C = D_8029F978.unkD8->unk17C;
-        D_802902D8.unkD8->unk180 = D_8029F978.unkD8->unk180;
-        D_802902D8.unkD8->unk184 = D_8029F978.unkD8->unk184;
+        D_802902D8.unkD8->unk178[0] = D_8029F978.unkD8->unk178[0];
+        D_802902D8.unkD8->unk178[1] = D_8029F978.unkD8->unk178[1];
+        D_802902D8.unkD8->unk178[2] = D_8029F978.unkD8->unk178[2];
+        D_802902D8.unkD8->unk178[3] = D_8029F978.unkD8->unk178[3];
         D_802902D8.unkD8->unk188 = D_8029F978.unkD8->unk188;
     } else if (D_8028FBD8.unk1E == 0 && D_802902D8.unkD4->unk04 != 0x29) {
         D_802902D8.unk28 = D_802902D8.unk28 | 0x18;
@@ -2539,9 +2566,9 @@ void func_8016A058(void) {
          * Whether the original had a macro, an inline or thirteen written-out
          * blocks the ROM cannot say. */
     #define VSUB42(o) { Vec3f *vp = &D_802902D8.unk34; \
-          sp28.x = (o)->unk0B4.x - vp->x; \
-          sp28.y = (o)->unk0B4.y - vp->y; \
-          sp28.z = (o)->unk0B4.z - vp->z; }
+          sp28.x = (o)->unk080.unk34.x - vp->x; \
+          sp28.y = (o)->unk080.unk34.y - vp->y; \
+          sp28.z = (o)->unk080.unk34.z - vp->z; }
         sp28.x = (-12.0f);
         sp28.z = 0.0f;
         func_801490AC(&sp28, &sp28, D_8028F8E0.unk78[1]);
@@ -2957,7 +2984,50 @@ __inline void func_80173CE8(s16 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80173D28.s")
+/* Whether the player and actor `a` are on opposite sides of an edge of plane
+ * `pl`, in plan (x and z only).  Edges whose unk58 is -1 are not tested.  At
+ * the first edge that separates them the player is turned to face along it,
+ * D_80290200 gets the point of the edge between its two corners in the ratio
+ * of the player's distances to them, and the answer is 1.
+ * sp18 is the edge turned a quarter (x = -dz, z = dx); sp28 is used three
+ * times.  The skipped edge is a `continue`: with the body inside
+ * `if (pl->unk58[i] != -1.0f)` the first branch is a plain `bc1t` with an
+ * empty slot where the ROM has `bc1tl` and the loop's first increment in it
+ * (144 words for 145).  d1 and d2 serve both the dot products and the two
+ * lengths ($f20 and $f6 throughout). */
+s32 func_80173D28(Actor *a, Plane *pl) {
+    Vec3f sp18;
+    Vec3f sp28;
+    f32 d1;
+    f32 d2;
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < 3; i++) {
+        if (pl->unk58[i] == -1.0f) {
+            continue;
+        }
+        j = (i + 1) % 3;
+        sp18.x = -pl->unk10[i].z + pl->unk10[j].z;
+        sp18.z = pl->unk10[i].x - pl->unk10[j].x;
+        sp28.x = D_802902D8.unk34.x - pl->unk10[j].x;
+        sp28.z = D_802902D8.unk34.z - pl->unk10[j].z;
+        d1 = sp28.x * sp18.x + sp28.z * sp18.z;
+        sp28.x = a->unk34.x - pl->unk10[j].x;
+        sp28.z = a->unk34.z - pl->unk10[j].z;
+        d2 = sp28.x * sp18.x + sp28.z * sp18.z;
+        if (d1 * d2 < 0.0f) {
+            D_802902D8.unk78[1] = D_802902D8.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+            func_80149428(&sp18, &D_802902D8.unk34, &pl->unk10[i]);
+            func_80149428(&sp28, &D_802902D8.unk34, &pl->unk10[j]);
+            d1 = VEC_LEN_XZ(&sp18);
+            d2 = VEC_LEN_XZ(&sp28);
+            func_80149398(&D_80290200, &pl->unk10[i], d2 / (d1 + d2), &pl->unk10[j], d1 / (d1 + d2));
+            return 1;
+        }
+    }
+    return 0;
+}
 
 /* Starts the countdown in D_8028FBD8.unk502: the player's velocity and the
  * held-actor fields are cleared, the hands go to state 2 and, unless a fixed
@@ -3018,9 +3088,111 @@ void func_8017479C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801748D0.s")
+/* What the platform under the player drives.  If the first thing the player
+ * stands on (unkD8->unk178[0]) has a path whose unk50 is -1 or -2: when it
+ * also has a gear with an id list, every platform with that id
+ * (func_8017DBD8 walks the list at D_802904D4) gets the gear's vector as its
+ * velocity, plus its own gear's unk34; otherwise, in state 0x12, the path is
+ * started (unk50 = 1) and, if it was at -1, the platform's flags get 2 and
+ * lose 0x800.  Failing all that the same velocity pass is made for the
+ * second thing stood on, if its path is at -1.
+ * Everything is read through D_802902D8.unkD8 each time; the ROM reloads the
+ * chain after every call and at every join.  The gear's id list is an array:
+ * the test at 0x80174918 is of its address (`addiu $v0,$v1,0xC` / `beqz`). */
+void func_801748D0(void) {
+    Obj *q;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80174B58.s")
+    if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk038 != NULL &&
+        (D_802902D8.unkD8->unk178[0]->unk038->unk50 == -1 || D_802902D8.unkD8->unk178[0]->unk038->unk50 == -2)) {
+        if (D_802902D8.unkD8->unk178[0]->unk034 != NULL && D_802902D8.unkD8->unk178[0]->unk034->unk0C != NULL) {
+            for (q = func_8017DBD8(&D_802904D4, D_802902D8.unkD8->unk178[0]->unk034->unk0C[0]); q != NULL;
+                 q = func_8017DBD8(q, D_802902D8.unkD8->unk178[0]->unk034->unk0C[0])) {
+                q->unk080.unk58 = D_802902D8.unkD8->unk178[0]->unk034->unk00;
+                if (q->unk034 != NULL) {
+                    q->unk080.unk58.x += q->unk034->unk34.x;
+                    q->unk080.unk58.y += q->unk034->unk34.y;
+                    q->unk080.unk58.z += q->unk034->unk34.z;
+                }
+            }
+        } else if (D_802902D8.unkD4->unk04 == 0x12) {
+            if (D_802902D8.unkD8->unk178[0]->unk038->unk50 == -1) {
+                D_802902D8.unkD8->unk178[0]->unk078 |= 2;
+                D_802902D8.unkD8->unk178[0]->unk078 &= ~0x800;
+            }
+            D_802902D8.unkD8->unk178[0]->unk038->unk50 = 1;
+        }
+    } else if (D_802902D8.unkD8->unk178[1] != NULL && D_802902D8.unkD8->unk178[1]->unk038 != NULL &&
+               D_802902D8.unkD8->unk178[1]->unk038->unk50 == -1 &&
+               D_802902D8.unkD8->unk178[1]->unk034 != NULL && D_802902D8.unkD8->unk178[1]->unk034->unk0C != NULL) {
+        for (q = func_8017DBD8(&D_802904D4, D_802902D8.unkD8->unk178[1]->unk034->unk0C[0]); q != NULL;
+             q = func_8017DBD8(q, D_802902D8.unkD8->unk178[1]->unk034->unk0C[0])) {
+            q->unk080.unk58 = D_802902D8.unkD8->unk178[1]->unk034->unk00;
+            if (q->unk034 != NULL) {
+                q->unk080.unk58.x += q->unk034->unk34.x;
+                q->unk080.unk58.y += q->unk034->unk34.y;
+                q->unk080.unk58.z += q->unk034->unk34.z;
+            }
+        }
+    }
+}
+
+/* Whether the player can reach the ball from where it is: not while someone
+ * else holds the ball, not while D_8029F468 says the player is busy (unk00,
+ * unk1E 1 or 5), not with flag 0x8000, and for a ball flagged 0x200000 only
+ * while it is free and the player is not in position 3.  Then either the
+ * two are within their radii plus 2.5 * a (after 0x32 frames of unk1A), or
+ * the ball is in the air, falling, more than b above the player and within
+ * a of it in plan.  a and b are 0x1E and 0 in state 0x1F, 0x14 and 0x14
+ * otherwise.  The `addiu $s0,$zero,0x14` in the slot of the state test is the
+ * else arm's first statement, taken by reorg. */
+s32 func_80174B58(void) {
+    s32 a;
+    s32 b;
+
+    if (D_8029F978.unk2C != NULL && D_8029F978.unk2C != &D_802902D8) {
+        return 0;
+    }
+    if (D_8029F468.unk00 != 0) {
+        return 0;
+    }
+    if (D_8029F468.unk1E == 1 || D_8029F468.unk1E == 5) {
+        return 0;
+    }
+    if (D_802902D8.unk28 & 0x8000) {
+        return 0;
+    }
+    if (D_8029F978.unk28 & 0x200000) {
+        if (D_8029F978.unkD4->unk09 != 0) {
+            return 0;
+        }
+        if (D_802902D8.unkD4->unk09 == 3) {
+            return 0;
+        }
+    }
+    if (D_802902D8.unkD4->unk04 == 0x1F) {
+        a = 0x1E;
+        b = 0;
+    } else {
+        a = 0x14;
+        b = 0x14;
+    }
+    if (D_8029F468.unk1A >= 0x32) {
+        if (func_80148E48(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unk30 + D_802902D8.unk30 + a * 2.5) {
+            return 1;
+        }
+    }
+    if (D_8029F978.unkD8->unk188 != 0) {
+        return 0;
+    }
+    if (D_8029F978.unk58.y < 0.0f) {
+        if (D_8029F978.unk34.y - D_802902D8.unk34.y > b) {
+            if (func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < a) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80174D4C.s")
 
@@ -3242,9 +3414,9 @@ void func_80176AFC(void) {
  * comes from `mtc1 $zero` rather than from a pool literal, which is how cc1
  * spells the float constant zero. */
 s32 func_80176C3C(void) {
-    Sub *s = D_802902D8.unkD8->unk178;
+    Obj *s = D_802902D8.unkD8->unk178[0];
 
-    return (s != NULL) && (s->unk70 != 0.0f);
+    return (s != NULL) && (s->unk070 != 0.0f);
 }
 
 /* The player's ground marker: a "Footprnt" particle on the plane the player
@@ -3268,7 +3440,7 @@ void func_80176C70(void) {
 
     func_801B33A0(&D_802902D8, &sp20, &sp24);
     p = func_8013FCDC(0x90, 1, "Footprnt");
-    p->unk0C = D_802902D8.unkD8->unk178;
+    p->unk0C = D_802902D8.unkD8->unk178[0];
     n = D_80290188[9] != 0 ? 15 : 10;
     if (func_801A6844(p, &D_802902D8.unk34, &sp20->unk00, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
         p->unk14.y = p->unk14.y - D_802902D8.unk30 / 1.1;
