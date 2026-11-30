@@ -2,7 +2,7 @@
 # Blockers: members still declared as globals of their own
 
 What this is and how to read it: the docstring of `blockers.py`. 62 symbols in 18 files.
-80 unmatched functions reference a member of a shared object (second table).
+81 unmatched functions reference a member of a shared object (second table).
 
 | used by | symbols |
 |---|---|
@@ -129,17 +129,18 @@ are the spellings to use; a global of its own at one of these addresses is the t
 | func_801A6B5C | code_801A6820.c |  | `D_80290130` = `D_8028FBD8.unk558` |
 | func_801A6C24 | code_801A6820.c |  | `D_80290130` = `D_8028FBD8.unk558` |
 | func_801A7360 | code_801A6820.c |  | `D_802904D4` = `D_802904D0.sentinel` |
-| func_801A7B8C | code_801A6820.c |  | `D_801ED3E0`, `D_8026A148`, `D_802900BC` = `D_8028FBD8.unk4E4`, `D_802900F0` = `D_8028FBD8.unk518`, `D_802902D8`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_802903A4` = `D_802902D8.unkCC`, `D_802904D4` = `D_802904D0.sentinel`, `D_8029F978`, `D_8029F9A8` = `D_8029F978.unk30` |
-| func_801A8528 | code_801A6820.c |  | `D_8026A148`, `D_802900F0` = `D_8028FBD8.unk518`, `D_802902D8`, `D_8029F978` |
+| func_801A7B8C | code_801A6820.c |  | `D_801ED3E0`, `D_8026A148`, `D_802900BC` = `D_8028FBD8.unk4E4`, `D_802900F0` = `D_8028FBD8.unk518`, `D_802902D8`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_802903A4` = `D_802902D8.unkCC`, `D_802904D4` = `D_802904D0.sentinel`, `D_8029F210`, `D_8029F978`, `D_8029F9A8` = `D_8029F978.unk30` |
+| func_801A8528 | code_801A6820.c |  | `D_8026A148`, `D_802900F0` = `D_8028FBD8.unk518`, `D_802902D8`, `D_8029F210`, `D_8029F978` |
 | func_801A87CC | code_801A6820.c |  | `D_8029014A` = `D_8028FBD8.unk572`, `D_80290308` = `D_802902D8.unk30`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_80290314` = `D_802902D8.unk34.z`, `D_80290330` = `D_802902D8.unk58`, `D_80290338` = `D_802902D8.unk58.z`, `D_8029034C` = `D_802902D8.unk74`, `D_80290354` = `D_802902D8.unk78.y`, `D_802903AC` = `D_802902D8.unkD4`, `D_802903B0` = `D_802902D8.unkD8` |
-| func_801A9054 | code_801A8E30.c |  | `D_8029012E` = `D_8028FBD8.unk556`, `D_802901E4` = `D_80290188[23]`, `D_802901E8` = `D_80290188[24]`, `D_802902D8`, `D_802903AC` = `D_802902D8.unkD4` |
-| func_801A96A8 | code_801A8E30.c |  | `D_801ED3D0`, `D_801ED3E0`, `D_801ED3EC` = `D_801ED3E0.w`, `D_802902D8`, `D_8029030C` = `D_802902D8.unk34` |
+| func_801A9054 | code_801A8E30.c |  | `D_8029012E` = `D_8028FBD8.unk556`, `D_802901E4` = `D_80290188[23]`, `D_802901E8` = `D_80290188[24]`, `D_802902D8`, `D_802903AC` = `D_802902D8.unkD4`, `D_8029F210`, `D_8029F394` = `D_8029F210.count` |
+| func_801A96A8 | code_801A8E30.c |  | `D_801ED3D0`, `D_801ED3E0`, `D_801ED3EC` = `D_801ED3E0.w`, `D_802902D8`, `D_8029030C` = `D_802902D8.unk34`, `D_8029F210`, `D_8029F394` = `D_8029F210.count` |
+| func_801AB140 | code_801A8E30.c | yes | `D_8029F210`, `D_8029F394` = `D_8029F210.count` |
 | func_801AB404 | code_801A8E30.c |  | `D_801ED3C4` |
 | func_801AB58C | code_801A8E30.c |  | `D_8028FAC8` = `D_8028F9C8.unk100`, `D_8028FAD0` = `D_8028F9C8.unk108`, `D_8028FBEE` = `D_8028FBD8.unk16`, `D_8028FBFB` = `D_8028FBD8.unk23`, `D_802900C8` = `D_8028FBD8.unk4F0`, `D_802900CC` = `D_8028FBD8.unk4F4`, `D_802900D0` = `D_8028FBD8.unk4F4.y`, `D_802900D4` = `D_8028FBD8.unk4F4.z`, `D_802900D8` = `D_8028FBD8.unk500`, `D_802900DA` = `D_8028FBD8.unk502`, `D_802902D8`, `D_80290300` = `D_802902D8.unk28`, `D_80290304` = `D_802902D8.unk2C`, `D_80290374` = `D_802902D8.unk9C` ... (26) |
-| func_801AB88C | code_801A8E30.c |  | `D_801ED3EC` = `D_801ED3E0.w`, `D_80290308` = `D_802902D8.unk30`, `D_8029030C` = `D_802902D8.unk34` |
+| func_801AB88C | code_801A8E30.c |  | `D_801ED3EC` = `D_801ED3E0.w`, `D_80290308` = `D_802902D8.unk30`, `D_8029030C` = `D_802902D8.unk34`, `D_8029F210`, `D_8029F394` = `D_8029F210.count` |
 | func_801ABD38 | code_801A8E30.c |  | `D_8028FBF6` = `D_8028FBD8.unk1E`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_80290314` = `D_802902D8.unk34.z`, `D_8029F9AC` = `D_8029F978.unk34`, `D_8029F9B0` = `D_8029F978.unk34.y`, `D_8029F9B4` = `D_8029F978.unk34.z`, `D_8029F9D0` = `D_8029F978.unk58` |
 | func_801AC518 | code_801A8E30.c |  | `D_801ED3E0`, `D_8028FBEA` = `D_8028FBD8.unk12`, `D_8028FBFB` = `D_8028FBD8.unk23`, `D_802900DC` = `D_8028FBD8.unk504`, `D_80290134` = `D_8028FBD8.unk55C`, `D_802902D8`, `D_80290308` = `D_802902D8.unk30`, `D_8029030C` = `D_802902D8.unk34`, `D_80290310` = `D_802902D8.unk34.y`, `D_80290314` = `D_802902D8.unk34.z`, `D_80290334` = `D_802902D8.unk58.y`, `D_80290338` = `D_802902D8.unk58.z`, `D_802903AC` = `D_802902D8.unkD4`, `D_802903B0` = `D_802902D8.unkD8` ... (15) |
-| func_801ACDFC | code_801A8E30.c |  | `D_801ED3C4`, `D_80290138` = `D_8028FBD8.unk560`, `D_80290308` = `D_802902D8.unk30`, `D_8029030C` = `D_802902D8.unk34`, `D_8029F9A8` = `D_8029F978.unk30`, `D_8029F9AC` = `D_8029F978.unk34` |
+| func_801ACDFC | code_801A8E30.c |  | `D_801ED3C4`, `D_80290138` = `D_8028FBD8.unk560`, `D_80290308` = `D_802902D8.unk30`, `D_8029030C` = `D_802902D8.unk34`, `D_8029F210`, `D_8029F9A8` = `D_8029F978.unk30`, `D_8029F9AC` = `D_8029F978.unk34` |
 | func_801AD764 | code_801A8E30.c |  | `D_802902D8`, `D_80290374` = `D_802902D8.unk9C`, `D_8029F978` |
 | func_801ADAF8 | code_801A8E30.c |  | `D_802902D8`, `D_8029030C` = `D_802902D8.unk34`, `D_8029F978` |
 | func_801AE348 | code_801A8E30.c |  | `D_801ED3C4` |
