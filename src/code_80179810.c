@@ -1545,9 +1545,9 @@ void func_8017BDD0(Obj *o) {
  * moving sound runs while any axis turned.
  *
  * WHY THIS SPELLING:
- * - `tgt` is cleared where it is declared, ahead of the guard: the ROM has
- *   the zero in the guard branch's delay slot (863 LCS and a word long with
- *   it after the guard).
+ * - `tgt` is cleared ahead of the guard: the ROM has the zero in the guard
+ *   branch's delay slot (863 LCS and a word long with it after the guard).
+ *   As an initialiser or as a statement there is byte-identical.
  * - The acceleration is `+= MIN(d, acc)` / `-= MIN(d, acc)`: one load of
  *   the turn ahead of the compare and the add or subtract in each arm,
  *   which is fold distributing the operator over the conditional.
@@ -2228,13 +2228,14 @@ void func_8017E324(Obj *o) {
  *   run time (`cvt.s.d $f0,$f0`, the register the division beside it has
  *   just loaded) to fill sp20, and the pool has no float 0.05 there
  *   (0x801088EC 1.257f, 0x801088F0 the double, 0x801088F8 9.0f).  A literal
- *   assigned to a float is folded to a float constant by the front end, in
- *   whatever form it is written: that is a `li.s`, one pool word more and
- *   856/857.  So the value assigned was a double the compiler could not
+ *   assigned to a float is folded to a float constant by the front end
+ *   (0.05, 0.05f and (f32)0.05 were built): that is a `li.s`, one pool word
+ *   more and 856/857 LCS.  So the value assigned was a double the compiler could not
  *   fold when it parsed the statement, which is a variable: a local holding
  *   0.05, read here four times.  It is at function scope (declared in the
- *   block it is 838/857).  Whether the three divisions read it or repeat the
- *   literal the ROM cannot say; both are byte-identical.
+ *   block it is 850 LCS).  Whether the three divisions read it or repeat the
+ *   literal the ROM cannot say; both are byte-identical.  The evidence, with
+ *   every spelling built, is in notes/code_80179810_NOTES.md section 6.
  * - `k` is one variable: the puffs' speed, then the 9.0f of the second
  *   actor's steering range.  Both are in $f20.
  * - The seven level tests are one `&&` chain; fold pairs them off into the

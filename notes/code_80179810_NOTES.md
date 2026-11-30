@@ -5,39 +5,43 @@
 (platforms, lifts, doors, everything in the list at `0x802904D4`), their
 per-frame update and their collision triangles.
 
-State at the commit that adds this file (`db96bea` + this): 19 of 23 are C and
-byte-exact through a linked `make verify`. The object owns its `.rodata` run.
+All 23 functions are C and byte-exact through a linked `make verify` from a
+clean split (coverage 33.62% -> 35.81%). The object owns its `.rodata` run.
+Nothing is left as a near-miss and nothing needed a ruling.
 
-| function | insns | state |
+| function | insns | landed |
 |---|---|---|
-| func_80179810 | 423 | pragma, decoded on paper, not yet written (section "Not landed") |
-| func_80179EAC | 8 | C (before this branch) |
-| func_80179ECC | 20 | C (before this branch) |
-| func_80179F1C | 16 | C (before this branch); now `__inline`, see 3.1 |
-| func_80179F5C | 268 | C, `b78f3d1` |
-| func_8017A38C | 98 | C (before this branch); its 0.0001 is a literal since the carve |
-| func_8017A514 | 105 | C, `13e08d9` |
-| func_8017A6B8 | 469 | C, `b1b43fa` |
-| func_8017AE0C | 219 | C, `679dbfb` |
-| func_8017B178 | 386 | C, `34c47b5` |
-| func_8017B780 | 404 | C, `db96bea` |
-| func_8017BDD0 | 235 | C, `e07f4a7` |
-| func_8017C17C | 865 | pragma, not attempted |
-| func_8017CF00 | 127 | C, `bd1ced8` |
-| func_8017D0FC | 72 | C (before this branch) |
-| func_8017D21C | 207 | C, `78e7507` |
-| func_8017D558 | 152 | C, `b307c20` |
-| func_8017D7B8 | 250 | C, `1f7fedc` |
-| func_8017DBA0 | 14 | C (before this branch) |
-| func_8017DBD8 | 14 | C (before this branch) |
-| func_8017DC10 | 453 | pragma, not attempted |
-| func_8017E324 | 94 | C, `db3b98f` |
-| func_8017E49C | 857 | pragma, not attempted |
+| func_80179810 | 423 | `dae868a` |
+| func_80179EAC | 8 | before this branch |
+| func_80179ECC | 20 | before this branch |
+| func_80179F1C | 16 | before this branch; now `__inline`, see 3.1 |
+| func_80179F5C | 268 | `b78f3d1` |
+| func_8017A38C | 98 | before this branch; its 0.0001 is a literal since the carve |
+| func_8017A514 | 105 | `13e08d9` |
+| func_8017A6B8 | 469 | `b1b43fa` |
+| func_8017AE0C | 219 | `679dbfb` |
+| func_8017B178 | 386 | `34c47b5` |
+| func_8017B780 | 404 | `db96bea` |
+| func_8017BDD0 | 235 | `e07f4a7` |
+| func_8017C17C | 865 | `740fafb`, tidied in `5e3c503` |
+| func_8017CF00 | 127 | `bd1ced8` |
+| func_8017D0FC | 72 | before this branch |
+| func_8017D21C | 207 | `78e7507` |
+| func_8017D558 | 152 | `b307c20` |
+| func_8017D7B8 | 250 | `1f7fedc` |
+| func_8017DBA0 | 14 | before this branch; now `__inline`, see 3.1 |
+| func_8017DBD8 | 14 | before this branch |
+| func_8017DC10 | 453 | `5f3b603` |
+| func_8017E324 | 94 | `db3b98f` |
+| func_8017E49C | 857 | `b675bae` |
 
-Every landed function reached its final form by reading the ROM, not by a
-spelling search; where an order or a declaration was decided by building the
-alternatives, the count is in the comment at the function. No near-miss file
-exists for this object and none of the landed functions needed a ruling.
+Every function reached its final form by reading the ROM, not by a spelling
+search; where an order or a declaration was decided by building the
+alternatives, the count is in the comment at the function.
+
+**One construct to look at when merging**, although it is inside an existing
+ruling and was landed: func_8017E49C has a function-scope local `f64 d =
+0.05`, read four times. Section 6 has the evidence.
 
 ## 1. Rodata (commit `3bf52ab`)
 
@@ -105,6 +109,12 @@ func_80179F5C, with the count there as two symbolic macros where the
 out-of-line body has `la` and two `0($v1)` -- the difference
 `notes/code_801779C0/README.md` section 2 describes.
 
+func_8017DBA0 (find an object by id) is `__inline` too: func_8017DC10 carries
+five open-coded copies of it, and it exists out of line for the other files
+that call it. func_8017DBD8, the same search resumed from a node, is NOT
+inlined anywhere: func_8017A6B8 and func_8017C17C sit above its definition
+and reach it with a `jal`.
+
 ### 3.2 An `Obj` carries an `Actor` at +0x80 (commit `f066f69`)
 
 func_80179F5C hands `&obj->act` to func_801627AC, which destroys an actor.
@@ -123,7 +133,8 @@ members, all private to this file:
 | 0x14 | `u32 unk14` | flags |
 | 0x1C | `f32 unk1C` | maximum speed |
 | 0x20 | `Obj *unk20` | the object this one is attached to |
-| 0x24 | `void *unk24` | (func_80179810 reads a count and sounds through it) |
+| 0x18 | `s32 unk18` | non-zero: func_801246AC is called for the object |
+| 0x24 | `Burst *unk24` | what it leaves behind when destroyed (func_80179810) |
 | 0x28 | `Orbit *unk28` | circle it is carried round (func_8017B780) |
 | 0x2C | `Spin *unk2C` | its own rotation (func_8017B178) |
 | 0x30 | `Drv *drv` | scale animation (func_8017A38C) |
@@ -131,7 +142,8 @@ members, all private to this file:
 | 0x38 | `Path *unk38` | stops it moves between (func_8017A6B8) |
 | 0x3C | `Fall *unk3C` | timed fall (func_8017A514) |
 | 0x44 | `Box *unk44` | box its position is kept in (func_8017BDD0) |
-| 0x54 | `Port *unk54` | (func_8017E324) |
+| 0x54 | `Port *unk54` | (func_8017E324, func_8017E49C) |
+| 0x58 | `Trail *unk58` | drawn by func_801BA700 (func_8017C17C) |
 | 0x6C | `s16 id` | |
 | 0x6E | `u16 unk6E` | frame the triangles were last built |
 | 0x78, 0x7A, 0x7C | `u16` | "stop for good" flags of Path, Spin, Orbit |
@@ -143,35 +155,80 @@ is the ROM: `0x8017A320` and `0x8017A32C`).
 
 ### 3.3 Other objects this file had to declare
 
-* `0x802900E0` is `D_8028FBD8.unk508`, a member of the 0x5AC-byte object
-  `src/code_80165340.c` derives; `0x80290130` is its `unk558`. Declared here
-  as a private `Unk5AC` with only those two members named.
-  `src/code_80165340.c` types `unk508` as `struct Ply *` whose `unk54` is its
-  `Ctx` (the `ActAnim` tag); here `unk508` is an `Obj *` and `unk54` a
-  `Port *`. Both read only the `s16` at +2 through it. `Ply` is this file's
-  `Obj` (0x54 pointer, 0x13C float).
+Every address below is declared as a member of the object another file makes
+whole, under a private copy of that file's type with only the members this
+file touches named. None is a symbol of its own.
+
+* **`D_8028FBD8`, the 0x5AC-byte object** `src/code_80165340.c` derives
+  (`Unk5AC`). Named here: `unk00` (s16), `unk1C`, `unk1E`, `unk28` (s16),
+  `unk23` (u8), `unk508` (`Obj *`, the 0x802900E0 every file reads),
+  `unk510` (s32), `unk540` (`s16[3]`, walked with a pointer in
+  func_8017E49C), `unk558` (`NodeI *`), `unk574` (`SfxSlot[2]`).
+  `src/code_80165340.c` has `unk1C` and `unk28` as bytes it does not touch,
+  and types `unk508` as `struct Ply *` whose `unk54` is its `Ctx` (the
+  `ActAnim` tag); here `unk508` is an `Obj *` and `unk54` a `Port *`. Both
+  files read only the `s16` at +2 through it. `Ply` is this file's `Obj`
+  (0x54 pointer, 0x13C float).
+* **`D_80290188[25]`** (the 100 bytes behind it): elements 21, 23 and 24.
+* **`D_8028F9C8`, `Eye`** (as `src/code_80165340.c` has it; `Aud` at +0x38
+  in `src/code_8011AB30.c`): `unk000`, the actor at +4 (its position is the
+  0x8028FA00 other files start from), `unk100` / `unk108` (the two
+  `Vec3f *` it follows), and new here `unk12C` (s32), `unk174`, `unk17C`,
+  `unk184` (f32), `unk1C8` (s16).
+* **`D_8029F468`, `Unk164`**: `unk00`, `unk16`, `unk18`, `unk1E`, `unk104`
+  and new here `unk10C` (s32). `unk104` is read and written through one
+  register (`la $v1` + `lw`/`sw 0($v1)`, 0x8017E858), the member form.
+* **`D_802996E8[]`, 0x300-byte records opening with an actor** (`Rec`):
+  `unk280` (s16), `unk2B0` (f32), `unk2BC` (Vec3f) and the two slots at
+  +0x2C8, all handed to func_80191794.
+* **The three actors** `D_802902D8`, `D_8029F978` (declared here) and
+  `D_8028F8E0` (from `variables.h`; the local declaration was deleted after
+  the merge of `main`). func_8017E49C reaches 0x80290300..0x802903B0,
+  0x8029F9A8..0x8029FA50 and 0x8028F914..0x8028F940 as their members.
+* **`D_80290430[10]`, `Chain`**: ten 0x10-byte records (first id, last id,
+  stiffness, kind) that end on the byte `D_802904D0` starts.
+  `src/code_80182090.c` clears them 0x10 bytes at a time through
+  `u8 D_80290430[]`.
 * `0x8029F170` is the registry `src/code_801A6820.c` owns (`ListI`, 0x90-byte
   nodes). func_80179F5C names four members of the node: `Obj *` at +0x0C,
   `Vec3f *` at +0x10, `Vec3f` at +0x14 and +0x20.
 * `0x802A2000` is 120 records of 0x120 bytes that open with an `Actor` and
   have an in-use byte at +0xE4 (`Rec120` here; `src/code_801425D0.c` walks
   the same array as `Obj`).
-* `ActCol` (the tag in `structs.h`) has four `Obj *` at +0x178.
-  `src/code_80165340.c`'s `Ctl` has `Sub *unk178` and three `u32` there.
+* `ActCol` (the tag in `structs.h`) has `f32 unk70`, `unk74` and four
+  `Obj *` at +0x178. `src/code_80165340.c`'s `Ctl` has `Sub *unk178` and
+  three `u32` there. `ActShad` has an `f32` at +8.
 * `0x801EFC84` is a float (1.0) in `.data`, read only by func_8017BDD0. It
   sits behind the three axis bytes of `D_801EFC80` (`s8[]` in `variables.h`,
   indexed below 3) and is declared as a global of its own.
+* Scalars: `u32 D_80297BEC` (two symbolic macros for its `&= ~0x20`),
+  `s32 D_801EFCF8`, `f32 D_801EEC40`, `Vec3f D_801ED3C4`.
 * `MeshA` here is defined under the `ActSkel` tag, with `MeshB`/`MeshC` as
   in `src/code_80155B90.c`; `MeshC` gains the vertex array at +4 and the
   index triples at +8. `Poly` (0x78 bytes) is that file's, spelled with a
   normal, a distance and three corners.
-* Prototypes this object's call sites pin and no header carries:
-  `func_801785E0(SfxSlot *, s16, s16, Vec3f *, s16)` (three sites pass
-  `slot.unk0C`, an `s32`, as the third argument and the ROM narrows it with
-  `lh` at +0xE of the slot), `func_80178704(SfxSlot *)`,
-  `func_80178760(SfxSlot *)`, `func_801B4078(ColNode *, Actor *, s32)`,
-  `func_8015739C(s16, Poly *, s32)`, `func_801A6AEC(NodeI *)`,
-  `func_801627AC(Actor *)`, `func_8015B524(Vec3f *, Poly **, Obj **, void *)`.
+
+### 3.4 Prototypes this object's call sites pin
+
+None of these is in `include/functions.h`; each is declared in the `.c`.
+
+| function | as declared here | what shows it / who disagrees |
+|---|---|---|
+| func_801785E0 | `(SfxSlot *, s16, s16, Vec3f *, s16)` | four sites pass `slot.unk0C`, an `s32`, third; the ROM narrows it (`lh` at +0xE of the slot) |
+| func_80178704, func_80178760 | `(SfxSlot *)` | |
+| func_801B4078 | `(ColNode *, Actor *, s32)` | the second argument is `&obj->act` |
+| func_8015739C | `(s16, Poly *, s32)` | `lhu` + `sll`/`sra` on the count at 0x8017D4F8 |
+| func_801A6AEC | `(NodeI *)` | |
+| func_801627AC, func_80162B60, func_8015D020 | `(Actor *)` | defined with `Ent *` in `src/code_8015C350.c`; here the arguments are `&obj->act`, `&D_8029F978`, `&D_8028F8E0` |
+| func_8015B524 | `f32 (Vec3f *, Poly **, Obj **, void *)` | `src/code_80155B90.c`: `(Vec3f *, Poly **, Plat **, Ctx *)`; `Plat` is this file's `Obj` |
+| func_801B66D4 | `Actor *(s32, Vec3f *, Vec3f *, s32, s32)` | the result's +0x28, +0x90, +0xBC and +0xC8 are written as an actor's; `Pcl *` in two files |
+| func_801B70F8 | `(Vec3f *, s32, f32, f32)` | 0x80179D10 passes `lui $a2,0x4100` (8.0f) third; `src/code_801A8E30.c` declares the third `s32` and passes 0, which cannot tell |
+| func_801AA5BC | `Chunk *(s32)` | `NodeM *` in `src/code_8011C7F0.c`; the same record, other members |
+| func_801A96A8, func_801A8E54 | `(Chunk *, s32, s32)`, `(Chunk *)` | |
+| func_801BA700 | `(Trail *, Vec3f *, Vec3f *)` | defined with `NodeQ *` in `src/code_801B7B40.c` |
+| func_80191794 | `(Rec *, f32, f32, f32, s32, f32, s32)` | as `src/code_80191120.c` |
+| func_801BB5C4 | `(Vec3f *, Vec3f *, f32)` | as defined in `src/code_801B7B40.c` |
+| func_801AE204 | `(s16)` | as defined; `sll`/`sra` on the loop counter at 0x8017E818 |
 
 ## 4. Codegen facts measured here that are not in the guide
 
@@ -225,6 +282,61 @@ is the ROM: `0x8017A320` and `0x8017A32C`).
   the same order is what assigns `$s2`/`$s3`.
 * **`-=` / `+=` on a value just stored keeps it in one register across an
   intervening test**; `x = a - b` written out again reloads `a`.
+* **The order of the two operands of an array element's address says how the
+  element was reached.** With the array at frame offset 0 (so its address is
+  never a pseudo), `arr[n].x` expands `base + n*size` and `(&arr[n])->x` --
+  or `(arr + n)->x`, the same tree -- expands `n*size + base`, and so does a
+  whole-element copy `arr[n] = v`. The `.rtl` and `.cse` dumps show both
+  orders as expand wrote them; nothing later swaps them. func_8017DC10:
+  nine sites, 444/453 with the member form, 453/453 with the pointer form,
+  406 LCS with a pointer variable.
+* **`a - 1 - b` and `a - (b + 1)` are different trees.** Fold moves the
+  constant onto `b` in the first and the ROM's `b + 1` then `a - that` comes
+  out; written with the parentheses it is 441/453 (func_8017DC10).
+* **A runtime `cvt.s.d` of a pooled double constant is a variable.** A
+  literal assigned to a float is folded to a float constant when it is
+  parsed, whatever its suffix (`0.05`, `0.05f` and `(f32)0.05` were built:
+  all three give the `li.s`). `f32 x = d;` with `f64 d = 0.05;` keeps the
+  conversion. func_8017E49C, section 6.
+* **A conditional expression whose target is one of its own arms goes
+  through a temporary.** `d = (d < K) ? d + C : d;` builds the result in a
+  scratch register and copies it to `d` at the join; `if (d < K) d += C;`
+  writes `d` in place. func_8017C17C has one of each shape in consecutive
+  statements and only two conditional expressions reproduce it (848/865
+  with two `if`s).
+* **A zero in a guard's delay slot was assigned ahead of the guard.**
+  `Actor *tgt = NULL;` then `if (...) return;` puts the `move $v1,$zero` in
+  the guard branch's slot; assigned after the guard it is its own
+  instruction and the function is a word long (func_8017C17C). An
+  initialiser and a statement `tgt = NULL;` above the guard are
+  byte-identical.
+* **`x -= MIN(a, b)`** is one load of `x` ahead of the compare and the
+  subtraction in each arm (fold distributing over the conditional), the
+  same shape `ABS` gives a compare.
+* **A seven-term `&&` chain of simple compares** comes out as three `and`
+  pairs and a lone branch: fold_truthop merges each new term with the right
+  operand of the chain so far when both are simple (func_8017E49C,
+  0x8017E60C).
+* **Two loop variables.** func_80179810's first walk keeps its pointer in
+  `$s1` and its second in `$s0`: two variables (410/423 with one reused).
+  Its first walk assigns the pointer from a `next` computed in both arms
+  (419/423 without).
+
+## 4a. The scorer's FULL is not the build's: one incident here
+
+`notes/code_801779C0/score.sh` prints `N/N FULL` from a comparison that masks
+every relocated word, and then an `[rcmp]` line that resolves them. On
+func_8017E49C I read only the first line while trying simplifications of an
+already-verified body, and "simplified" three statements `x = 0.5f; y = 0.5f;
+z = 0.5f;` into the chain `x = y = z = 0.5f`: 857/857 FULL on the first line,
+`!R` on two words in the rcmp lines, and `make verify` 17 bytes off (three
+`swc1` to 0x80290394/98/9C in the other order). Nothing was committed -- the
+commit was chained behind verify's own exit status -- but two claims of
+"byte-identical alternative" made that way had to be re-measured. Every such
+claim in the source comments and in this file is now from the rcmp line.
+Read the `[rcmp]` line, not the `FULL`.
+
+
 
 ## 5. `func_80147000`'s parameter: this object is a second unsigned witness
 
@@ -246,36 +358,53 @@ This object calls it 21 times, all in func_80179810:
 No call in this object converts a float the signed way. func_8017DC10,
 func_8017C17C and func_8017E49C do not call it. So the count across files is
 two with the unsigned conversion (`code_80188F90.c`, this one) against one
-with the signed (`code_801B7B40.c`). The header is not changed here; the
-three calls are to be written with an explicit `(u32)` cast, as
-`code_80188F90.c` does, and marked at the site.
+with the signed (`code_801B7B40.c`). The header is not changed. The three
+calls are written `func_80147000((u32)(o->unk08.x * 2))`, as
+`code_80188F90.c` does, and the comment at func_80179810 marks them as the
+second witness; without the cast the function is 387 instructions for 423.
 
-## 6. Not landed
+## 6. func_8017E49C's local double
 
-### func_80179810 (423) -- decoded, to be written
+The one place in the object where the byte-exact source has a local holding a
+literal. It is inside the ruling in `HANDOFF.md` ("a named local holding a
+literal, read at more than one site, is allowed ... the test is whether the
+ROM's codegen requires the construct, demonstrated by excluding the
+alternative"), so it was landed; the evidence is set out here so that the
+owner can look at it without rebuilding anything.
 
-Two loops over the object list and a call to func_8017DC10.
+    d = 0.05;
+    sp20.x = sp20.y = sp20.z = d;
+    D_802902D8.unkBC = sp20;
+    D_802902D8.unkBC.x *= D_801EEC40 / d;      (and .y, .z)
 
-1. A counted walk (`n < count`, as func_80179F5C's children walk) that
-   destroys every object with flag 2 in `unk14`: if it has a block at +0x24,
-   object 0x74 on level 0x23 (`D_801E7530[0].unk01`) first throws twenty
-   things from func_801AA5BC; then the block's sound, then `unk24->unk00`
-   pieces from func_801B66D4, each at the position jittered by the half
-   extents (the three unsigned calls above) with a velocity a fifth of the
-   offset; unless flag 0x80000, a second func_801B66D4 and func_801B70F8.
-   Then func_80179F5C(o, 1) and the walk restarts from the head.
-   The ROM keeps the successor in `$a0` and moves it to `$s1` in the loop
-   branch's slot in both arms, so the loop variable is assigned from a
-   `next`, as in func_80179F5C's registry loop.
-2. `for (o = head; o != &sentinel; o = o->prev)`: func_8017CF00(o); an
-   object whose Fall has started and is not yet falling is shaken about its
-   rest position by `(f32)(func_80147000(0x19) - 0xD) / 10.0` in x and z; an
-   object with a Spin and without 0x4000 in `act.unk28` has its orientation
-   built from the Spin's angles (func_8015C350).
+What the ROM shows (0x8017ED20..0x8017ED50): the double 0.05 is loaded once
+from the pool (0x801088F0) into `$f0/$f1`, divides `D_801EEC40`, and is then
+converted to float at run time, `cvt.s.d $f0,$f0`, to fill sp20. The pool has
+no float 0.05 at that point: 0x801088EC is 1.257f, 0x801088F0 the double,
+0x801088F8 9.0f.
 
-Pool: 2147483648.0f (the conversion's own constant), 0.2, 10.0f, 5.0f, 10.0.
+| spelling | result (rcmp) |
+|---|---|
+| `sp20.x = sp20.y = sp20.z = 0.05;` (also `0.05f` and `(f32)0.05`, each built), divisions by `0.05` | 856/857 LCS, 858 words: a `li.s` and a pool word the ROM does not have |
+| `f64 d` at function scope, `d = 0.05`, read by the assignment and the three divisions | 857/857, and `make verify` |
+| the same, the three divisions written `/ 0.05` | 857/857 (byte-identical: cse shares the register) |
+| `f64 d = 0.05;` declared in the block | 850 LCS |
+| `d = D_801EEC40 / 0.05; sp20... = D_801EEC40 / d;` | 852 LCS |
 
-### func_8017DC10 (453), func_8017E49C (857), func_8017C17C (865)
+The exclusion: every literal spelling built gives a float constant (the
+front end folds the conversion before any RTL exists), and the ROM has a
+conversion at run time, so the operand was a double that was not a constant
+when the statement was parsed. That is a variable. What the ROM cannot show:
+its name, and whether the divisions read it.
 
-Not attempted. func_8017DC10 has one pooled double (0.075); func_8017C17C
-has 30 pool words and func_8017E49C 46. None has a jump table.
+The last block of the same function assigns `0.05f` to the same three
+members directly and has the `li.s` (pool word 0x80108944), so the two sites
+were written differently in the original and are written differently here.
+
+## 7. Tool gap that was not met
+
+The brief warned that a pooled `li.d` directly behind an `mfhi`/`mflo`
+builds two words long. func_8017A6B8 (`%`, two sites), func_8017B178 and
+func_8017B780 (`%`), and func_8017B178's `/ 10` (a `mult`/`mfhi`) all have an
+`mfhi`; none has a pooled double as the next macro, and all four are
+byte-exact with the tool as it is.
