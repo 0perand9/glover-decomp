@@ -159,7 +159,9 @@ typedef struct Hit {
     /* 0x0C */ u8   unk0C[0xC];
     /* 0x18 */ f32  unk18;
     /* 0x1C */ f32  unk1C;
-    /* 0x20 */ u8   unk20[4];
+    /* 0x20 */ u8   unk20[2];
+    /* 0x22 */ u16  unk22;     /* func_801758D0: sh 0x9E($v0) at 0x80175D34, record 1;
+                                * `flags` in src/code_80191120.c */
 } Hit;                                     /* 0x24 */
 
 typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 */
@@ -213,8 +215,12 @@ typedef struct Unk8029020C {
  * names are src/code_801425D0.c's, which has the same +0xC step in its own
  * `Skel`; func_80145298, defined there, takes what +0x34 holds. */
 typedef struct Mdl {
-    /* 0x00 */ u8    unk00[0x34];
+    /* 0x00 */ u8    unk00[0x32];
+    /* 0x32 */ u16   unk32;    /* func_801758D0: lhu/ori/sh at 0x80175E00 */
     /* 0x34 */ void *unk34;
+    /* 0x38 */ void *unk38;
+    /* 0x3C */ struct Hit *unk3C;  /* func_801758D0 points a named part at a
+                                    * collision record, sw 0x3C($v0) at 0x80175D18 */
 } Mdl;
 
 typedef struct ActSkel {
@@ -584,9 +590,11 @@ extern SaveSlot D_801EAA44[];
 extern Vec3f     D_801ED3C4;
 extern Quat     D_801ED3E0;
 extern SurfType D_801ED74C[];
+extern ActBeh   D_801EE4D0;
 extern NodeQ    *D_801EEBD0;
 extern NodeQ    *D_801EEBD4;
 extern s32      D_801EEBEC;
+extern Quat     D_801EEBD8;
 extern s16      D_801EEBF2;
 extern s32      D_801EEBF4;
 extern f32      D_801EEC00;
@@ -619,6 +627,7 @@ extern Pad190   D_801FAA90[];
 extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
+extern void    *D_8028FBB8[2];
 extern f32      D_8028FBC4;
 extern f32      D_8028FBCC;
 extern Vec3f     D_802901F0;
@@ -649,6 +658,7 @@ void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *a
 void func_8014AC1C(void *node, void *after);
 void func_8014B7F0(void *self, void *desc, s16 arg2);
 void *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+Mdl *func_80152220(Mdl *root, s32 key);
 void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
 void func_8015C840(Actor *a);
 void func_8014ACB4(void *node);
@@ -699,6 +709,7 @@ void func_801BA700(void *a, Vec3f *b, Vec3f *c);
 void func_801BAF8C(void *a);
 void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
+s32 sprintf(char *s, const char *fmt, ...);
 
 /* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
  * MIN(MAX(lo, x), hi) is the ROM's clamp shape (test x<lo, test x<hi, RE-test
@@ -3536,7 +3547,105 @@ void func_8017574C(Plane *pl) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801758D0.s")
+/* Sets the player up as the plain glove: the two "white" textures, a fresh
+ * ActBeh with the glove's constants, radius 13 at D_801EEC40's scale (halved
+ * on level 0x13), shadow, flags.  With arg0 set the object at D_8028FBD8 is
+ * started over as well: the whole of it zeroed (0x5AC bytes; this call is
+ * what gives the object its base and size, see Unk5AC) and its two embedded
+ * actors made again.  On level 0x28 the player is the robot instead: the
+ * behaviour D_801EE4D0, radius 180, state 0x29, and four of its model's
+ * parts ("bot_foot_R" ...) tied to collision records 1..4.
+ * What the ROM decided:
+ *  - `sp10` is the sprintf buffer, sixteen bytes by the frame (0x10..0x1F
+ *    under $s0; a BLK local's size is only known to the next multiple of 8);
+ *  - D_8028FBB8 is an array of two: the second texture goes to
+ *    `addiu $a0,$s0,4` off the first (0x80175980);
+ *  - the two radii of the second embedded actor are one chained assignment
+ *    (one load of the pointer for both stores, 0x80175C10); as two statements
+ *    the pointer is reloaded and the function is 382 words for 380.  The
+ *    0.92 behind the robot's behaviour is three statements: as one chain the
+ *    constant's load and the pointer's swap (376/380).  The other pairs and
+ *    triples are chains by their store order (last named first);
+ *  - one 10.0 serves unkD0->unk00 and the three stores behind the calls, in
+ *    $f20: cse carries the register down the fall-through of `arg0 != 0`. */
+void func_801758D0(s32 arg0) {
+    char sp10[16];
+
+    D_801EEBD8 = D_801ED3D0;
+    D_802902D8.unk20 = 1;
+    D_801EEBD0 = NULL;
+    D_801EEBD4 = NULL;
+    sprintf(sp10, "white.bmp");
+    func_8014FCF8(&D_8028FBB8[0], func_80139CA0(sp10), 1);
+    sprintf(sp10, "whitered.bmp");
+    func_8014FCF8(&D_8028FBB8[1], func_80139CA0(sp10), 1);
+    func_8013FBC0((u8 *)D_802902D8.unkD0, 0x50);
+    D_802902D8.unk70 = 0.6f;
+    D_802902D8.unkD0->unk2C = 1.0f;
+    D_802902D8.unkD0->unk1C = 0.8f;
+    D_802902D8.unkD0->unk4C = 10.0f;
+    D_8028FBCC = 0.6f;
+    D_802902D8.unkD0->unk24[1] = 1;
+    D_802902D8.unkD0->unk24[0] = 1;
+    D_802902D8.unk28 = 0x40091D;
+    D_802902D8.unk78[2] = D_802902D8.unk84.z = 0.0f;
+    D_802902D8.unk78[0] = D_802902D8.unk84.x = 0.0f;
+    if (D_801E7530[0].unk01 == 0x13) {
+        D_801EEC40 = 0.025f;
+    } else {
+        D_801EEC40 = 0.05f;
+    }
+    D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = D_801EEC40 * 13.0 / 0.05;
+    D_802902D8.unkCC->unk08 = D_802902D8.unkD8->unk058[0].unk18 * 0.65;
+    D_802902D8.unkCC->unk00 = -1.0f;
+    D_802902D8.unkD0->unk28 = 0.6f;
+    D_802902D8.unkD0->unk08 = 14.0f;
+    D_802902D8.unkD0->unk0C = 7.0f;
+    D_802902D8.unkD0->unk18 = 0.8f;
+    D_802902D8.unkD0->unk10 = 0.1f;
+    D_802902D8.unkD0->unk14 = 0.5f;
+    D_802902D8.unk22 = 1;
+    D_802902D8.unkD0->unk00 = 10.0f;
+    if (arg0 != 0) {
+        D_8028FBD8.unk568[0] = NULL;
+        D_8028FBD8.unk568[1] = NULL;
+        D_802902D8.unkD4->unk04 = 0;
+        D_802902D8.unkD4->unk06 = 0;
+        func_8013FBC0((u8 *)&D_8028FBD8, 0x5AC);
+        D_8028FBD8.unk16 = 0;
+        func_8013FBC0((u8 *)&D_8028FBD8.unk030, 0xE4);
+        func_80142700(&D_8028FBD8.unk030, 1);
+        func_8013FBC0((u8 *)&D_8028FBD8.unk114, 0xE4);
+        func_80142700(&D_8028FBD8.unk114, 3);
+        D_8028FBD8.unk114.unkD8->unk058[0].unk1C = D_8028FBD8.unk114.unkD8->unk058[0].unk18 = 10.0f;
+        D_8028FBD8.unk114.unk30 = 10.0f;
+        if (D_801E7530[0].unk01 == 0x28) {
+            func_80167604(0x29);
+            *D_802902D8.unkD0 = D_801EE4D0;
+            D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = D_802902D8.unkD0->unk48 = 180.0f;
+            D_802902D8.unkD0->unk00 = 999999.0f;
+            D_8028FBD8.unk16 = 5;
+            D_8028FBCC = 0.92f;
+            D_802902D8.unk70 = 0.92f;
+            D_802902D8.unkD0->unk18 = 0.92f;
+            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_foot_R"))->unk3C = &D_802902D8.unkD8->unk058[1];
+            D_802902D8.unkD8->unk058[1].unk22 = 0x1F;
+            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_foot_L"))->unk3C = &D_802902D8.unkD8->unk058[2];
+            D_802902D8.unkD8->unk058[2].unk22 = 0x1F;
+            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_sac01"))->unk3C = &D_802902D8.unkD8->unk058[3];
+            D_802902D8.unkD8->unk058[3].unk22 = 0x1F;
+            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_UFO"))->unk3C = &D_802902D8.unkD8->unk058[4];
+            D_802902D8.unkD8->unk058[4].unk22 = 0x1F;
+            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_light"))->unk32 |= 0x40;
+            D_802902D8.unk28 = 0x4000;
+            D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
+            D_802902D8.unk78[0] = D_802902D8.unk78[1] = D_802902D8.unk78[2] = 0.0f;
+            D_802902D8.unk9C = D_801ED3D0;
+        }
+    }
+    D_80290188[23] = D_80290188[24] = 0xF;
+    func_8015C350(&D_802902D8.unk9C, D_802902D8.unk78);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175EC0.s")
 
