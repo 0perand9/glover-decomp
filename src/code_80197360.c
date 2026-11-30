@@ -501,7 +501,194 @@ void func_801982F0(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A5AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_80198310.s")
+/* NMECONDITIONSMET -- is this instruction's condition met?  Returns 1 or 0.
+ *
+ * Refusals first: a kind-0x12 enemy never takes opcode 15 while
+ * D_8029F468.unk1F is 6 or its unk104 is set; opcode 10 is refused for
+ * whichever of the ball (flag 0x80) and the player (flag 0x40) the enemy is
+ * already attached to; opcode 15 while unk164 is positive; opcode 9 when the
+ * target named by flags 0x40 / 0x80 / 0x100 (player, ball, the nearer) is
+ * outside the enemy's box; and flag 0x10000 once the animation is two steps
+ * past the first frame of its clip.  Then the condition itself, unk2C: the
+ * distance (cases 0, 2, 4) or the second distance of func_80148DB0 (1, 3, 5)
+ * to the ball, the player or the nearer of the two inside [unk30, unk3C); a
+ * line-of-sight style test (6, 7, 8); a frame-count period (8 falling into
+ * 9, 10); and so on.
+ *
+ * What the ROM decided:
+ *  - `a` is a variable of its own (addu $s6,$s1,$zero at 0x80198378): the
+ *    position, unk78[0] and func_80160E00's first argument go through it
+ *    ($s6); the kind, the AI members, unkDC and case 19's position through
+ *    `o` ($s1).
+ *  - &D_8029F978.unk34 and &D_802902D8.unk34 are written out at every use.
+ *    $s4 and $s5 are cse's, not variables: the second box test (0x80198514)
+ *    forms the ball's address afresh, being the first use behind a label.
+ *    `near` is the Actor; cse writes it as $s5 - 0x34 / $s4 - 0x34.
+ *  - `t` is one function-scope float shared by cases 9 and 22 ($f4 in both).
+ *    With the conversions written into the comparisons they use $f0
+ *    (458/466 LCS).
+ *  - case 10 reads a->unk78[0] before in->unk30.
+ *  - case 8 has no break: it falls into case 9 (0x8019883C -> 0x80198840).
+ *  - the case blocks are in the ROM's order.  Case 20's `return 1` is merged
+ *    into case 7's tail and case 21 into the final `return 0`, so their place
+ *    in the source is not shown; they are put where their code is.
+ *  - case 9's 0.01 is loaded directly behind the remainder's mfhi
+ *    (0x80198880); see pass 2a in tools/fixup_asm.py. */
+s32 func_80198310(Unk300 *o, Instr *in) {
+    Actor *a = &o->actor;
+    Actor *near;
+    f32 dBall;
+    f32 dPlayer;
+    f32 dNear;
+    f32 hBall;
+    f32 hPlayer;
+    f32 hNear;
+    f32 t;
+
+    if (o->actor.unk20 == 0x12 && in->unk00 == 0xF &&
+        (D_8029F468.unk1F == 6 || D_8029F468.unk104 != 0)) {
+        return 0;
+    }
+    if (in->unk00 == 0xA && D_8029F468.unk04 == o && (in->unk28 & 0x80)) {
+        return 0;
+    }
+    if (in->unk00 == 0xA && D_8028FBD8.unk4F0 == &o->actor && (in->unk28 & 0x40)) {
+        return 0;
+    }
+    if (in->unk00 == 0xF && o->ai.unk164 > 0) {
+        return 0;
+    }
+    dBall = func_80148E48(&D_8029F978.unk34, &a->unk34);
+    dPlayer = func_80148E48(&D_802902D8.unk34, &a->unk34);
+    near = (dBall < dPlayer) ? &D_8029F978 : &D_802902D8;
+    dNear = MIN(dBall, dPlayer);
+    hBall = func_80148DB0(&D_8029F978.unk34, &a->unk34);
+    hPlayer = func_80148DB0(&D_802902D8.unk34, &a->unk34);
+    hNear = MIN(hBall, hPlayer);
+    if (in->unk00 == 9 && o->ai.unk1AC.size.x > 0.0f) {
+        if ((in->unk28 & 0x40) && !func_80148F10(&o->ai.unk1AC, &D_802902D8.unk34)) {
+            return 0;
+        }
+        if ((in->unk28 & 0x80) && !func_80148F10(&o->ai.unk1AC, &D_8029F978.unk34)) {
+            return 0;
+        }
+        if ((in->unk28 & 0x100) && !func_80148F10(&o->ai.unk1AC, &near->unk34)) {
+            return 0;
+        }
+    }
+    if (in->unk28 & 0x10000) {
+        if (o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk00 + o->actor.unkDC->unk0C * 2 <
+            o->actor.unkDC->unk4C) {
+            return 0;
+        }
+    }
+    switch (in->unk2C) {
+    case 2:
+        if (D_8028FBD8.unk4F0 == NULL && D_8028FBD8.unk1E == 0 && in->unk30 <= dPlayer && dPlayer < in->unk3C) {
+            return 1;
+        }
+        break;
+    case 3:
+        if (D_8028FBD8.unk4F0 == NULL && D_8028FBD8.unk1E == 0 && in->unk30 <= hPlayer && hPlayer < in->unk3C) {
+            return 1;
+        }
+        break;
+    case 0:
+        if (D_8029F468.unk04 == NULL && D_8029F468.unk00 == 0 && in->unk30 <= dBall && dBall < in->unk3C) {
+            return 1;
+        }
+        break;
+    case 1:
+        if (D_8029F468.unk04 == NULL && D_8029F468.unk00 == 0 && in->unk30 <= hBall && hBall < in->unk3C) {
+            return 1;
+        }
+        break;
+    case 4:
+        if ((near == &D_802902D8 && D_8028FBD8.unk4F0 != &o->actor && D_8028FBD8.unk1E == 0) ||
+            (near == &D_8029F978 && D_8029F468.unk04 != o && D_8029F468.unk00 == 0)) {
+            if (in->unk30 <= dNear && dNear < in->unk3C) {
+                return 1;
+            }
+        }
+        break;
+    case 5:
+        if ((near == &D_802902D8 && D_8028FBD8.unk4F0 != &o->actor && D_8028FBD8.unk1E == 0) ||
+            (near == &D_8029F978 && D_8029F468.unk04 != o && D_8029F468.unk00 == 0)) {
+            if (in->unk30 <= hNear && hNear < in->unk3C) {
+                return 1;
+            }
+        }
+        break;
+    case 6:
+        if (func_80160E00(a, &D_8029F978, in->unk30) == 1) {
+            return 1;
+        }
+        break;
+    case 7:
+        if (func_80160E00(a, &D_802902D8, in->unk30) == 1) {
+            return 1;
+        }
+        break;
+    case 20:
+        return 1;
+    case 8:
+        if (func_80160E00(a, near, in->unk30) == 1) {
+            return 0;
+        }
+    case 9:
+        t = D_802004E0 % (s32)in->unk30;
+        if (t < 0.01) {
+            return 1;
+        }
+        break;
+    case 10:
+        if (a->unk78[0] > in->unk30 && a->unk78[0] < in->unk3C) {
+            if (D_802004E0 % in->unk04 == 0) {
+                return 1;
+            }
+        }
+        break;
+    case 11:
+        return func_8015C4C8();
+    case 12:
+        return func_8015C4C8() == 0;
+    case 13:
+        return &o->actor == D_8029F978.unk2C;
+    case 14:
+        return &o->actor != D_8029F978.unk2C;
+    case 15:
+        return &o->actor == D_802902D8.unk2C;
+    case 16:
+        return &o->actor != D_802902D8.unk2C;
+    case 17:
+        if (dBall == 0.0f) {
+            return 1;
+        }
+        break;
+    case 18:
+        if (dPlayer == 0.0f) {
+            return 1;
+        }
+        break;
+    case 19:
+        if (!func_80148F10(&o->ai.unk1AC, &o->actor.unk34)) {
+            return 1;
+        }
+        break;
+    case 22:
+        t = func_80147000(1000);
+        if (t <= in->unk30) {
+            return 1;
+        }
+        break;
+    default:
+        func_80139D94((s32)"NMECONDITIONSMET");
+    case 21:
+        break;
+    }
+    return 0;
+}
+
 
 /* Run the enemy's "conditional" program: the first entry that is not the
  * step already running and whose condition (func_80198310) reports 1 either
@@ -556,10 +743,6 @@ s32 func_80198A58(Unk300 *o) {
     return 0;
 }
 
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A620.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A628.s")
 
 /* One enemy's frame.  Nothing runs for an enemy with no program.  A pause
  * (ai.unk194) counts down when positive and, when negative, lasts until the
