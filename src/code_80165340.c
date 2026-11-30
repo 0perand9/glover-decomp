@@ -151,29 +151,6 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
     /* 0x18A */ u8   unk18A;
 } Ctl;
 
-/* What D_8029020C points to. It was called `Actor` here; that name now belongs
- * to the 0xE4-byte record in include/structs.h, which this is not. The
- * members this file reaches sit 8 bytes above an actor record's (Vec3f at
- * 0x3C and 0x60 against 0x34 and 0x58, the Ctl pointer at 0xE0 against
- * 0xD8), which suggests an 8-byte header followed by one; nothing here
- * establishes that, so it stays a layout of its own. */
-typedef struct Unk8029020C {
-    /* 0x000 */ s32  unk000;
-    /* 0x004 */ u8   pad004[0x28];
-    /* 0x02C */ s16  unk02C;
-    /* 0x02E */ u8   pad02E[0x0E];
-    /* 0x03C */ Vec3f unk03C;
-    /* 0x048 */ u8   pad048[0x18];
-    /* 0x060 */ Vec3f unk060;
-    /* 0x06C */ u8   pad06C[0x74];
-    /* 0x0E0 */ Ctl *unk0E0;
-    /* 0x0E4 */ u8   pad0E4b[8];
-    /* 0x0EC */ Spr unk0EC;               /* its sprite: func_80167604 sizes it and
-                                            * relinks it (0x80169F80..0x80169FBC) */
-    /* 0x124 */ u8   pad124[0x40];
-    /* 0x164 */ s32  unk164;
-} Unk8029020C;
-
 /* Every D_8029 03xx symbol this function touches is a member of this one
  * object, not a free-standing global -- 0x80290300 is flags, 0x8029030C is
  * unk034, 0x80290374 is unk09C, 0x802903AC is unk0D4. The ROM proves it:
@@ -358,7 +335,7 @@ extern f32      D_8028FBCC;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
 extern Vec3f     D_80290200;
-extern Unk8029020C *D_8029020C;
+extern Bullet *D_8029020C;
 extern Plat     D_802904D4;
 extern s32      D_80297910;
 extern u32      D_80297BEC;
@@ -408,7 +385,7 @@ void func_80191284(Actor *o, s32 idx);
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 void func_801A87CC(s32 a);
-Unk8029020C *func_801A9054(Actor *a, s32 b, s32 c);
+Bullet *func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void func_8015C1D4(Actor *a);
@@ -1929,14 +1906,14 @@ void func_80167604(s32 state) {
         D_802901FC = 0;
         D_802902D8.unk84.y = D_802902D8.unk78.y;
         if (D_8029020C != NULL) {
-            D_8029020C->unk0EC.unk21 = 0;
-            D_8029020C->unk0EC.unk18 = D_801EEC12;
-            D_8029020C->unk0EC.unk1A = D_801EEC12;
-            D_8029020C->unk0EC.unk24.unk08 = D_801EEC12;
-            D_8029020C->unk0EC.unk24.unk0A = D_801EEC12;
-            func_8014ACB4(&D_8029020C->unk0EC);
-            func_8014AC1C(&D_8029020C->unk0EC, NULL);
-            VSUB(&D_8029F398[0], &D_8029020C->unk03C, &D_802902D8.unk34);
+            D_8029020C->sub[0].unk21 = 0;
+            D_8029020C->sub[0].unk18 = D_801EEC12;
+            D_8029020C->sub[0].unk1A = D_801EEC12;
+            D_8029020C->sub[0].unk24.unk08 = D_801EEC12;
+            D_8029020C->sub[0].unk24.unk0A = D_801EEC12;
+            func_8014ACB4(&D_8029020C->sub[0]);
+            func_8014AC1C(&D_8029020C->sub[0], NULL);
+            VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &D_802902D8.unk34);
         }
         break;
     }
@@ -2096,7 +2073,7 @@ void func_8016A058(void) {
     s16 svb;
     s32 dd;
     INode *q;
-    Unk8029020C *ac;
+    Bullet *ac;
     f32 tc;
     f32 tb;
     f32 ta;
@@ -3443,19 +3420,19 @@ void func_8016A058(void) {
         break;
     case 44:    /* 0x8016F02C */
         if ((f32)D_8028FBD8.unk12 <= D_801EEC04) {
-            D_8029F398[D_8028FBD8.unk12].x = D_8029020C->unk03C.x - D_802902D8.unk34.x;
-            D_8029F398[D_8028FBD8.unk12].y = D_8029020C->unk03C.y - D_802902D8.unk34.y;
-            D_8029F398[D_8028FBD8.unk12].z = D_8029020C->unk03C.z - D_802902D8.unk34.z;
+            D_8029F398[D_8028FBD8.unk12].x = D_8029020C->act.unk34.x - D_802902D8.unk34.x;
+            D_8029F398[D_8028FBD8.unk12].y = D_8029020C->act.unk34.y - D_802902D8.unk34.y;
+            D_8029F398[D_8028FBD8.unk12].z = D_8029020C->act.unk34.z - D_802902D8.unk34.z;
             /* Element unk12 + 1 through its address: indexed in place,
              * `D_8029F398[unk12 + 1].x`, this block is three instructions
              * longer (measured). */
-            (&D_8029F398[D_8028FBD8.unk12 + 1])->x = D_8029020C->unk03C.x - D_802902D8.unk34.x;
-            (&D_8029F398[D_8028FBD8.unk12 + 1])->y = D_8029020C->unk03C.y - D_802902D8.unk34.y;
-            (&D_8029F398[D_8028FBD8.unk12 + 1])->z = D_8029020C->unk03C.z - D_802902D8.unk34.z;
+            (&D_8029F398[D_8028FBD8.unk12 + 1])->x = D_8029020C->act.unk34.x - D_802902D8.unk34.x;
+            (&D_8029F398[D_8028FBD8.unk12 + 1])->y = D_8029020C->act.unk34.y - D_802902D8.unk34.y;
+            (&D_8029F398[D_8028FBD8.unk12 + 1])->z = D_8029020C->act.unk34.z - D_802902D8.unk34.z;
             pick = D_8028FBD8.unk12;
         } else if (D_8029020C != NULL) {
             D_8029020C->unk164 = 0;
-            D_8029020C->unk060.x = D_8029020C->unk060.y = D_8029020C->unk060.z = 0.0f;
+            D_8029020C->act.unk58.x = D_8029020C->act.unk58.y = D_8029020C->act.unk58.z = 0.0f;
             pick = (s32)((D_801EEC04 + D_801EEC04) - (f32)D_8028FBD8.unk12 + 1.0f);
             if (pick >= 0) {
                 /* The element through its address again.  0x8016F1BC: `la $v1`
@@ -3469,10 +3446,10 @@ void func_8016A058(void) {
                  * (two here, one in case 40); a macro or inline taking the
                  * element's address would explain it, and the ROM cannot say
                  * which. */
-                D_8029020C->unk03C.x = (&D_8029F398[pick])->x + D_802902D8.unk34.x;
-                D_8029020C->unk03C.y = (&D_8029F398[pick])->y + D_802902D8.unk34.y;
-                D_8029020C->unk03C.z = (&D_8029F398[pick])->z + D_802902D8.unk34.z;
-                D_8029020C->unk0EC.unk0C = D_8029020C->unk03C;
+                D_8029020C->act.unk34.x = (&D_8029F398[pick])->x + D_802902D8.unk34.x;
+                D_8029020C->act.unk34.y = (&D_8029F398[pick])->y + D_802902D8.unk34.y;
+                D_8029020C->act.unk34.z = (&D_8029F398[pick])->z + D_802902D8.unk34.z;
+                D_8029020C->sub[0].unk0C = D_8029020C->act.unk34;
             }
         }
         /* ODDITY: `pick` IS READ UNASSIGNED on one path (accepted for now by the
@@ -3523,7 +3500,7 @@ void func_8016A058(void) {
         }
         /* 0x8016F368/374 go to 0x8016F79C, the first of the two closing tests,
          * not to the tail: everything up to there is inside this `if`. */
-        if (D_8029020C != NULL && D_8029020C->unk000 != 0) {
+        if (D_8029020C != NULL && D_8029020C->prev != 0) {
             /* 0x8016F3F0: every access refolds `lui 0x802A; addu $at,$at,$s0` with the
              * 0x80299700 base in the %lo, so $s0 is the byte INDEX, not a pointer --
              * the C indexes the array directly rather than walking a pointer. And
@@ -3532,7 +3509,7 @@ void func_8016A058(void) {
             for (i = 0; i < D_801F0198; i++) {
                 if (D_802901FC == 0 && D_802996E8[i].actor.unk22 == 1 &&
                     D_802996E8[i].actor.unk30 <= D_801EEC14[0]) {
-                    if (func_80148EBC(&D_802996E8[i].actor.unk34, &D_8029020C->unk03C) <
+                    if (func_80148EBC(&D_802996E8[i].actor.unk34, &D_8029020C->act.unk34) <
                         (D_802996E8[i].actor.unk30 + 1.0e1f) *
                         (D_802996E8[i].actor.unk30 + 1.0e1f)) {
                         D_802996E8[i].actor.unk22 = 10;
@@ -3546,7 +3523,7 @@ void func_8016A058(void) {
                 }
                 if ((D_802996E8[i].ai.unk198 & 0x400) != 0) {
                     ta = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                    func_80149398(&D_802996E8[i].actor.unk34, &D_8029020C->unk03C, ta,
+                    func_80149398(&D_802996E8[i].actor.unk34, &D_8029020C->act.unk34, ta,
                                   &D_802996E8[i].actor.unk34, 1.0f - ta);
                 }
             }
@@ -3555,7 +3532,7 @@ void func_8016A058(void) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
                     if (D_802901FC == 0 && in->unk0D != 0 && in->unk0F != 10) {
-                        if (func_80148EBC(&in->pos, &D_8029020C->unk03C) <
+                        if (func_80148EBC(&in->pos, &D_8029020C->act.unk34) <
                             256.0f) {
                             in->unk0F = 10;
                             if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
@@ -3566,7 +3543,7 @@ void func_8016A058(void) {
                     }
                     if (in->unk0F == 10) {
                         tb = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                        func_80149398(&in->pos, &D_8029020C->unk03C, tb, &in->pos,
+                        func_80149398(&in->pos, &D_8029020C->act.unk34, tb, &in->pos,
                                       1.0f - tb);
                         on->centre.x = on->centre.y = on->centre.z = 0.0f;
                         for (q = on->first; q != (INode *)&on->inner; q = q->next) {
@@ -3585,10 +3562,10 @@ void func_8016A058(void) {
                     }
                 }
             }
-            if (D_802901FC == 0 && D_8029020C->unk0E0 != NULL &&
-                D_8029020C->unk0E0->unk18A != 0) {
+            if (D_802901FC == 0 && D_8029020C->act.unkD8 != NULL &&
+                D_8029020C->act.unkD8->unk18A != 0) {
                 D_8029020C->unk164 = 0;
-                D_8029020C->unk060.x = D_8029020C->unk060.y = D_8029020C->unk060.z = 0.0f;
+                D_8029020C->act.unk58.x = D_8029020C->act.unk58.y = D_8029020C->act.unk58.z = 0.0f;
                 if (D_801EEC04 >= (f32)D_8028FBD8.unk12) { D_801EEC04 = (f32)D_8028FBD8.unk12; }
                 D_802901FC = 1;
             }
@@ -3608,7 +3585,7 @@ void func_8016A058(void) {
         if (D_801EEC04 + D_801EEC04 + 2.0f <= (f32)D_8028FBD8.unk12) {
             ac = D_8029020C;
             D_8029020C = NULL;
-            ac->unk02C = 1;
+            ac->act.unk24 = 1;
             func_80167604(0x25);
         }
         break;
@@ -4252,7 +4229,7 @@ void func_80171924(void) {
     s32 step;
     s32 found;
     Actor *a;
-    Unk8029020C *p;
+    Bullet *p;
     Plane *prev;
     f32 f;
     f32 best;
@@ -4346,14 +4323,14 @@ void func_80171924(void) {
         if (func_80147000(0x23) < 0xB) {
             p = func_801A9054(&D_802902D8, 0x11, 0);
             if (p != NULL) {
-                p->unk060.y = p->unk060.y + 2.0f;
+                p->act.unk58.y = p->act.unk58.y + 2.0f;
                 /* sp38.y is not set here: the ROM stores 0x38 and 0x40 only
                  * (0x80171EC8, 0x80171ED0) and hands the vector on.  With a
                  * store to y the function is one word long (1842). */
                 sp38.x = 0.0f;
                 sp38.z = -4.0f;
                 func_801490AC(&sp38, &sp38, D_802902D8.unk78.y);
-                func_8014932C(&p->unk03C, &sp38);
+                func_8014932C(&p->act.unk34, &sp38);
             }
         }
     }
@@ -5880,7 +5857,7 @@ void func_80176AFC(void) {
         }
     }
     if (D_8029020C != NULL) {
-        D_8029020C->unk02C = 1;
+        D_8029020C->act.unk24 = 1;
         D_8029020C = NULL;
     }
 }
