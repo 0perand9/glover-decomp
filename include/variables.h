@@ -151,6 +151,11 @@ extern s32 D_801EFCF8;
 extern s32 D_801EFCFC;
 extern s32 D_801EFD00;
 extern s32 D_801EFD50;
+
+/* What the game's stock sprites animate from: func_8014B7F0 is given an
+ * element (three files; one had declared them as pictures). */
+extern WidgetDesc D_801EFD64[];
+
 extern s32 D_801F0198;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
@@ -212,6 +217,9 @@ extern Actor *D_80269F40[];
 extern ActorList D_80269F70;
 extern ActorList D_8026A058;
 extern ActorList D_8026A148;
+
+/* The list of sprites (SprList, include/structs.h). Four files. */
+extern SprList D_802892D8;
 
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
@@ -322,6 +330,11 @@ extern s32 *D_8029F96C;
 extern Actor D_8029F978;
 
 extern s32 *D_8029FA5C;
+
+/* The pool of particles func_801B66D4 hands out; the count is declared by
+ * code_80179810.c and code_801B4010.c, whose loops stop at 120. Four files. */
+extern Pcl D_802A2000[120];
+
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];

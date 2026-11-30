@@ -112,36 +112,6 @@ typedef struct ONode {
     /* 0xCC */ f32           radius;
 } ONode;
 
-/* The picture a sprite draws (src/code_8014A5C0.c's `Src`); func_80177390
- * reads its width and height, `lhu 0xC` / `lhu 0xE` at 0x8017745C, 0x8017747C. */
-typedef struct PropSrc {
-    /* 0x00 */ u8  unk00[0xC];
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-} PropSrc;
-
-/* A sprite: the 0x38-byte record of src/code_8014A5C0.c (`ObjA` there), which
- * func_80177390 allocates ("Spr", 0x38) and links with func_8014AC1C. */
-typedef struct Prop {                      /* the two D_80290140 entries */
-    /* 0x00 */ u8   unk00[8];
-    /* 0x08 */ PropSrc *unk08;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ s16  unk18;
-    /* 0x1A */ s16  unk1A;
-    /* 0x1C */ u8   unk1C;
-    /* 0x1D */ u8   unk1D;
-    /* 0x1E */ u8   unk1E;
-    /* 0x1F */ u8   unk1F;
-    /* 0x20 */ u8   unk20;
-    /* 0x21 */ u8   unk21;
-    /* 0x22 */ s8   unk22;
-    /* 0x23 */ s8   unk23;
-    /* 0x24 */ u8   unk24[8];
-    /* 0x2C */ s16  unk2C;
-    /* 0x2E */ s16  unk2E;
-    /* 0x30 */ u8   unk30[8];
-} Prop;                                    /* 0x38 */
-
 /* A surface the object is in contact with: a plane (normal, then the
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
  * func_80149318 copies its first three floats as a Vec3f. */
@@ -198,7 +168,7 @@ typedef struct Unk8029020C {
     /* 0x06C */ u8   pad06C[0x74];
     /* 0x0E0 */ Ctl *unk0E0;
     /* 0x0E4 */ u8   pad0E4b[8];
-    /* 0x0EC */ Prop unk0EC;               /* its sprite: func_80167604 sizes it and
+    /* 0x0EC */ Spr unk0EC;               /* its sprite: func_80167604 sizes it and
                                             * relinks it (0x80169F80..0x80169FBC) */
     /* 0x124 */ u8   pad124[0x40];
     /* 0x164 */ s32  unk164;
@@ -253,19 +223,6 @@ typedef struct SurfType {
     /* 0x14 */ f32 unk14;
     /* 0x18 */ f32 unk18;      /* func_8017574C: lwc1 of D_801ED764 + index, 0x801757E8 */
 } SurfType;                                /* 0x1C */
-
-/* A particle, what func_801B66D4 returns: 0x120 bytes, an actor record and
- * the sprite it is drawn with.  The actor is shown by func_80175560, which
- * copies the ball's 0x50-byte ActBeh into the one at +0xD0, sets flags at
- * +0x28 and an owner at +0x2C and writes ActCol members through +0xD8, and
- * by func_8016A058 handing the same pointer to func_8017541C; the sprite by
- * func_80177888, which passes +0xE8 to the sprite list's functions.
- * (src/code_80179810.c declares the function as returning `Actor *`.) */
-typedef struct Pcl {
-    /* 0x000 */ Actor unk000;
-    /* 0x0E4 */ u8    unkE4[4];
-    /* 0x0E8 */ Prop  unkE8;
-} Pcl;                                     /* 0x120 */
 
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
@@ -335,7 +292,6 @@ extern f32      D_801EEBF8;
 extern f32      D_801EEBFC;
 extern u16      D_801EEC12;
 extern f32      D_801EF438;
-extern PropSrc  D_801EFD64[];
 extern s16      D_801F19B0;
 extern s16      D_801F19B2;
 extern Quat     D_8028FBA0;
@@ -1297,7 +1253,7 @@ s32 func_8016536C(s32 state) {
  *  - the saved size of case 9, case 20's push and case 32's rate are three
  *    locals here and all in $f20; one local for the three is the same
  *    bytes.
- *  - the record at D_8029020C has a sprite (`Prop`) at +0xEC: its address
+ *  - the record at D_8029020C has a sprite (`Spr`) at +0xEC: its address
  *    goes to func_8014ACB4 / func_8014AC1C and the four sizes are at +0x18,
  *    +0x1A, +0x2C, +0x2E of it (0x80169F94..0x80169FBC).  What
  *    func_8016A058 wrote as unk0F8 is its position, unk0EC.unk0C.
@@ -1981,8 +1937,8 @@ void func_80167604(s32 state) {
             D_8029020C->unk0EC.unk21 = 0;
             D_8029020C->unk0EC.unk18 = D_801EEC12;
             D_8029020C->unk0EC.unk1A = D_801EEC12;
-            D_8029020C->unk0EC.unk2C = D_801EEC12;
-            D_8029020C->unk0EC.unk2E = D_801EEC12;
+            D_8029020C->unk0EC.unk24.unk08 = D_801EEC12;
+            D_8029020C->unk0EC.unk24.unk0A = D_801EEC12;
             func_8014ACB4(&D_8029020C->unk0EC);
             func_8014AC1C(&D_8029020C->unk0EC, NULL);
             VSUB(&D_8029F398[0], &D_8029020C->unk03C, &D_802902D8.unk34);
@@ -2135,8 +2091,8 @@ void func_8016A058(void) {
     Plat *ob;
     ONode *on;
     INode *in;
-    Prop *pp;
-    Prop *pq;
+    Spr *pp;
+    Spr *pq;
     f32 v2;
     f32 v;
     f32 vf;
@@ -2628,7 +2584,7 @@ void func_8016A058(void) {
         if (D_8028FBD8.unk51C != 0) { break; }
         func_80175560();
         if (D_8028FBD8.unk518 == NULL) { break; }
-        func_801754C0(&D_8028FBD8.unk518->unk000);
+        func_801754C0(&D_8028FBD8.unk518->act);
         break;
     case 11:    /* 0x8016BAD0 */
         D_802902D8.unk58.x = D_802902D8.unk58.x * 0.5;
@@ -2648,9 +2604,9 @@ void func_8016A058(void) {
             sp28.z = sp28.z + D_802902D8.unk34.z;
             pc = func_801B66D4(7, &sp28, &D_802902D8.unk58, 0, 0);
             if (pc != NULL) {
-                pc->unk000.unk28 = pc->unk000.unk28 | 0x41;
-                pc->unk000.unkD0->unk18 = 0.6f;
-                pc->unk000.unk70 = 0.6f;
+                pc->act.unk28 = pc->act.unk28 | 0x41;
+                pc->act.unkD0->unk18 = 0.6f;
+                pc->act.unk70 = 0.6f;
             }
         }
         D_802902D8.unk58.y = 0.0f;
@@ -2662,7 +2618,7 @@ void func_8016A058(void) {
         }
         if (D_8028FBD8.unk12 > 0x14 && D_8028FBD8.unk518 == NULL && D_8028FBD8.unk51C == 0) {
             func_80175560();
-            if (D_8028FBD8.unk518 != NULL) { func_8017541C(&D_8028FBD8.unk518->unk000); }
+            if (D_8028FBD8.unk518 != NULL) { func_8017541C(&D_8028FBD8.unk518->act); }
         }
         break;
     case 4:    /* 0x8016BD34 */
@@ -3847,10 +3803,10 @@ void func_8016A058(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->unk2E +
+                    sva = pp->unk24.unk0A +
                          (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
-                    pp->unk2E = sva;
-                    pp->unk2C = sva;
+                    pp->unk24.unk0A = sva;
+                    pp->unk24.unk08 = sva;
                     pp->unk1A = sva;
                     pp->unk18 = sva;
                 }
@@ -4077,9 +4033,9 @@ void func_8016A058(void) {
             for (i = 0; i < 2; i++) {
                 pq = D_8028FBD8.unk568[i];
                 if (pq != NULL) {
-                    svb = (s16)((u16)pq->unk2E >> 1);
-                    pq->unk2E = svb;
-                    pq->unk2C = svb;
+                    svb = (s16)((u16)pq->unk24.unk0A >> 1);
+                    pq->unk24.unk0A = svb;
+                    pq->unk24.unk08 = svb;
                     pq->unk1A = svb;
                     pq->unk18 = svb;
                 }
@@ -5466,18 +5422,18 @@ void func_801754C0(Actor *a) {
 void func_80175560(void) {
     D_8028FBD8.unk518 = func_801B66D4(0xD, &D_8029F978.unk34, &D_801ED3C4, 0, 0);
     if (D_8028FBD8.unk518 != NULL) {
-        *D_8028FBD8.unk518->unk000.unkD0 = *D_8029F978.unkD0;
+        *D_8028FBD8.unk518->act.unkD0 = *D_8029F978.unkD0;
         if (D_801EF468 != 0) {
-            D_8028FBD8.unk518->unk000.unk28 = D_8029F978.unk28 | 0x80;
+            D_8028FBD8.unk518->act.unk28 = D_8029F978.unk28 | 0x80;
         } else {
-            D_8028FBD8.unk518->unk000.unk28 = D_8029F978.unk28;
+            D_8028FBD8.unk518->act.unk28 = D_8029F978.unk28;
         }
-        D_8028FBD8.unk518->unk000.unk28 &= ~8;
-        D_8028FBD8.unk518->unk000.unk28 |= 0x40000000;
-        D_8028FBD8.unk518->unk000.unk2C = &D_802902D8;
-        D_8028FBD8.unk518->unk000.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk18;
-        D_8028FBD8.unk518->unk000.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C;
-        D_8028FBD8.unk518->unk000.unk70 = D_8029F978.unk70;
+        D_8028FBD8.unk518->act.unk28 &= ~8;
+        D_8028FBD8.unk518->act.unk28 |= 0x40000000;
+        D_8028FBD8.unk518->act.unk2C = &D_802902D8;
+        D_8028FBD8.unk518->act.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk18;
+        D_8028FBD8.unk518->act.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C;
+        D_8028FBD8.unk518->act.unk70 = D_8029F978.unk70;
         if (D_802902D8.unkD4->unk04 == 0xB) {
             D_8028FBD8.unk518->unkE8.unk1D = D_801EF46C;
             D_8028FBD8.unk518->unkE8.unk1E = D_801EF46D;
@@ -6118,8 +6074,8 @@ void func_80177390(void *arg0) {
         D_8028FBD8.unk568[i]->unk1F = 0xFF;
         D_8028FBD8.unk568[i]->unk18 = 0;
         D_8028FBD8.unk568[i]->unk1A = 0;
-        D_8028FBD8.unk568[i]->unk2C = 0;
-        D_8028FBD8.unk568[i]->unk2E = 0;
+        D_8028FBD8.unk568[i]->unk24.unk08 = 0;
+        D_8028FBD8.unk568[i]->unk24.unk0A = 0;
     }
     func_8014AC1C(D_8028FBD8.unk568[0], NULL);
     func_8014AC1C(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
@@ -6177,11 +6133,11 @@ void func_80177888(Vec3f *a) {
         p->unkE8.unk1E = 0;
         p->unkE8.unk1F = 0;
         p->unkE8.unk21 = 0;
-        p->unk000.unk24 = 1;
+        p->act.unk24 = 1;
         p->unkE8.unk18 = D_801EEC10;
         p->unkE8.unk1A = D_801EEC10;
-        p->unkE8.unk2C = D_801EEC10;
-        p->unkE8.unk2E = D_801EEC10;
+        p->unkE8.unk24.unk08 = D_801EEC10;
+        p->unkE8.unk24.unk0A = D_801EEC10;
         func_8014ACB4(&p->unkE8);
         func_8014AC1C(&p->unkE8, NULL);
     }

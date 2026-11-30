@@ -165,12 +165,6 @@ extern NmeType D_801EFDE4[];
  * two allocation sizes, 0xB0 "Garib" and 0xD8 "GaribGp%d"; same members).
  * The group opens with the list func_8018B3FC / func_8018B48C work on
  * (src/code_8018B310.c). */
-typedef struct WidgetDesc {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-} WidgetDesc; /* 0x10 */
-
 typedef struct Garib {
     /* 0x00 */ u8    pad00[0x8];
     /* 0x08 */ f32   unk08;
@@ -181,7 +175,7 @@ typedef struct Garib {
     /* 0x10 */ f32   unk10;
     /* 0x14 */ f32   unk14;
     /* 0x18 */ u8    unk18[8];
-    /* 0x20 */ WidgetDesc *unk20;
+    /* 0x20 */ Src *unk20;
     /* 0x24 */ Vec3f unk24;
     /* 0x30 */ u8    pad30[0x5];
     /* 0x35 */ u8    unk35;
@@ -207,34 +201,6 @@ typedef struct GaribGp {
     /* 0xD2 */ u8    padD2[0x6];
 } GaribGp; /* 0xD8 */
 
-/* What func_801B66D4 returns: a particle.  Members as func_80195D50 touches
- * them. */
-typedef struct Pcl {
-    /* 0x000 */ u8    pad000[0x24];
-    /* 0x024 */ s16   unk24;
-    /* 0x026 */ u8    pad026[0x2];
-    /* 0x028 */ s32   unk28;
-    /* 0x02C */ u8    pad02C[0x2C];
-    /* 0x058 */ Vec3f unk58;
-    /* 0x064 */ u8    pad064[0xC];
-    /* 0x070 */ f32   unk70;
-    /* 0x074 */ u8    pad074[0x72];
-    /* 0x0E6 */ s16   unkE6;
-    /* 0x0E8 */ u8    pad0E8[0x18];
-    /* 0x100 */ s16   unk100;
-    /* 0x102 */ s16   unk102;
-    /* 0x104 */ u8    pad104;
-    /* 0x105 */ u8    unk105;
-    /* 0x106 */ u8    unk106;
-    /* 0x107 */ u8    unk107;
-    /* 0x108 */ u8    pad108[0xC];
-    /* 0x114 */ u16   unk114;
-    /* 0x116 */ u16   unk116;
-    /* 0x118 */ u8    pad118[0x2];
-    /* 0x11A */ s16   unk11A;
-    /* 0x11C */ s16   unk11C;
-} Pcl;
-
 /* What func_801AA5BC returns (src/code_8011C7F0.c's NodeM). */
 typedef struct NodeM {
     /* 0x00 */ u8    pad00[0x2C];
@@ -246,7 +212,6 @@ typedef struct NodeM {
 } NodeM;
 
 extern GaribGp *D_801EFDD0;
-extern WidgetDesc D_801EFD64[];
 extern s32 D_80297BEC;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
@@ -2390,21 +2355,21 @@ void func_80195D50(Unk300 *o) {
             v.y = func_80147000(10) + 5;
             pc = func_801B66D4(2, &o->actor.unk34, &v, 0, 0);
             if (o->actor.unk20 == 9 && pc != NULL) {
-                pc->unk100 *= 2;
-                pc->unk102 *= 2;
-                pc->unk114 *= 2;
-                pc->unk116 *= 2;
-                pc->unk58.x = pc->unk58.x * 1.6;
-                pc->unk58.z = pc->unk58.z * 1.6;
-                pc->unk105 = 0xFF;
-                pc->unk106 = 0;
-                pc->unk107 = 0;
-                pc->unk24 = 9;
+                pc->unkE8.unk18 *= 2;
+                pc->unkE8.unk1A *= 2;
+                pc->unkE8.unk24.unk08 *= 2;
+                pc->unkE8.unk24.unk0A *= 2;
+                pc->act.unk58.x = pc->act.unk58.x * 1.6;
+                pc->act.unk58.z = pc->act.unk58.z * 1.6;
+                pc->unkE8.unk1D = 0xFF;
+                pc->unkE8.unk1E = 0;
+                pc->unkE8.unk1F = 0;
+                pc->act.unk24 = 9;
                 pc->unkE6 = 9;
-                pc->unk11C = 9;
-                pc->unk11A = 9;
-                pc->unk28 &= ~1;
-                pc->unk70 = 1.0f;
+                pc->unkE8.unk34 = 9;
+                pc->unkE8.unk24.unk0E = 9;
+                pc->act.unk28 &= ~1;
+                pc->act.unk70 = 1.0f;
             }
         }
         func_801B66D4(0xE, &o->actor.unk34, &D_801ED3C4, 0, 0);

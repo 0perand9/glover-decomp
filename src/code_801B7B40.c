@@ -326,33 +326,6 @@ typedef struct Weather {
 
 extern Weather D_802AAFD8;
 
-/* What func_801B66D4 hands back, as far as this object writes it. unk24,
- * unk70 and the Mat at unkD0 are src/code_8011AB30.c's names for the same
- * three. */
-typedef struct Mat {
-    /* 0x00 */ u8 unk00[0x18];
-    /* 0x18 */ f32 unk18;
-} Mat;
-
-typedef struct Pcl {
-    /* 0x000 */ u8 pad000[0x24];
-    /* 0x024 */ s16 unk24;
-    /* 0x026 */ u8 pad026[0x4A];
-    /* 0x070 */ f32 unk70;
-    /* 0x074 */ u8 pad074[0x5C];
-    /* 0x0D0 */ Mat *unkD0;
-    /* 0x0D4 */ u8 pad0D4[0x2C];
-    /* 0x100 */ s16 unk100;
-    /* 0x102 */ s16 unk102;
-    /* 0x104 */ u8 unk104;
-    /* 0x105 */ u8 unk105;
-    /* 0x106 */ u8 unk106;
-    /* 0x107 */ u8 unk107;
-    /* 0x108 */ u8 pad108[0xC];
-    /* 0x114 */ u16 unk114;
-    /* 0x116 */ u16 unk116;
-} Pcl;
-
 /* A projectile, src/code_801A8E30.c's Obj (0x184 bytes; src/code_8011C7F0.c
  * calls it NodeM): position, velocity, the two 0x38-byte sub-records at 0xEC
  * and two bytes. Of the four sub-record members func_801B922C doubles, the
@@ -1009,9 +982,9 @@ void func_801B922C(NodeN *n) {
                     dir.z = b->unk60.z / 2.0f + func_80147000(7) - 3.0f;
                     p = func_801B66D4(0x10, &b->unk3C, &dir, 0, 0);
                     if (p != NULL) {
-                        p->unk24 = 5;
-                        p->unkD0->unk18 = 0.6f;
-                        p->unk70 = 0.6f;
+                        p->act.unk24 = 5;
+                        p->act.unkD0->unk18 = 0.6f;
+                        p->act.unk70 = 0.6f;
                     }
                 }
             }
@@ -1651,12 +1624,12 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
     if (p != NULL) {
         u8 i = func_80147000(5);
 
-        p->unk105 = D_801F20F4[i][0];
-        p->unk106 = D_801F20F4[i][1];
-        p->unk107 = D_801F20F4[i][2];
-        p->unk102 = 0;
-        p->unk100 = 0;
-        p->unk114 = p->unk114 * scale;
-        p->unk116 = p->unk116 * scale;
+        p->unkE8.unk1D = D_801F20F4[i][0];
+        p->unkE8.unk1E = D_801F20F4[i][1];
+        p->unkE8.unk1F = D_801F20F4[i][2];
+        p->unkE8.unk1A = 0;
+        p->unkE8.unk18 = 0;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * scale;
+        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * scale;
     }
 }

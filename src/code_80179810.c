@@ -278,15 +278,6 @@ typedef struct ActCol {
     /* 0x188 */ u8   pad188[4];
 } Col; /* 0x18C */
 
-/* The 120 records at 0x802A2000, 0x120 bytes each, that open with an actor
- * and carry an in-use byte behind it (src/code_801425D0.c walks the same
- * array). */
-typedef struct Rec120 {
-    /* 0x000 */ Actor act;
-    /* 0x0E4 */ u8    unkE4;
-    /* 0x0E5 */ u8    padE5[0x3B];
-} Rec120; /* 0x120 */
-
 /* PtclList is in include/structs.h; the declaration is still here because
  * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
  * own, so include/variables.h cannot carry it yet. */
@@ -307,7 +298,6 @@ extern Chain D_80290430[10];
 
 extern u32 D_80297BEC;
 
-extern Rec120 D_802A2000[120];
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
 f32 sqrtf(f32 x);

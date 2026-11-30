@@ -305,3 +305,45 @@ views; all are deleted and every object is byte-identical.
 |---|---|
 | a local `Hit` (code_8012C5E0.c, code_80165340.c, code_80191120.c, code_8019A990.c) | delete it |
 | `u16 flags` (code_8012C5E0.c, code_8019A990.c), `u16 unk22` (code_80165340.c) | `s16 flags`: the ROM decides the sign (see the type) |
+
+## Spr, Src, WidgetDesc, WidgetSub, SprList, Pcl
+
+The sprite record (0x38), its picture, what it animates from, the list of
+sprites at 0x802892D8 and the particle (0x120: an actor, four bytes, a sprite)
+are in `structs.h`; `D_802892D8`, `D_801EFD64[]` and `D_802A2000[120]` are in
+`variables.h`.
+
+Published on `main` before this and changed:
+
+| was | now |
+|---|---|
+| `struct Prop` (tag only) and `struct Prop *unk568[2]` in `Unk5AC` | `Spr`, `Spr *unk568[2]` |
+| `struct Pcl` (tag only) and `struct Pcl *unk518` in `Unk5AC` | the complete `Pcl`; `struct Pcl *` still names it |
+
+Private spellings:
+
+| private spelling | shared spelling |
+|---|---|
+| a local `ObjA` (code_8010E0D0.c, code_8011C7F0.c, code_8014A5C0.c), `Widget` (code_8012C5E0.c, code_8014A5C0.c), `Spr` (code_80155B90.c, code_8015C350.c), `Prop` (code_80165340.c) | `Spr` |
+| `Widget.prev` at +0 (code_8012C5E0.c) | `.next` |
+| `ObjA.unk10` (code_8011C7F0.c) | `.unk0C.y` |
+| `ObjA.unk29` (code_8014A5C0.c) | `.unk24.unk05` |
+| `Prop.unk2C`, `.unk2E`, `s16` (code_80165340.c) | `.unk24.unk08`, `.unk24.unk0A`, `u16`: two files convert them to float after `lhu` |
+| a local `Img` (code_80155B90.c, code_8015C350.c), `PropSrc` (code_80165340.c), `Src` (four files) | `Src` |
+| `void *unk1C` in `Src` (code_8011C7F0.c) | `s32 unk1C` |
+| `u16 unk0E` in `WidgetDesc` (code_80182090.c, code_80191120.c) | `s16 unk0E` (same code in both) |
+| `s32 *unk00` in `WidgetSub` (code_80182090.c) | `Src **unk00` |
+| `WidgetDesc *unk20` in `Garib` (code_80182090.c, code_80191120.c) | `Src *unk20`: it is the sprite's picture, whose +0xC/+0xE they read |
+| `PropSrc D_801EFD64[]` (code_80165340.c) | `WidgetDesc D_801EFD64[]` |
+| a local `ListA` with `.head` (three files); `extern Widget D_802892D8` (code_8012C5E0.c) | `SprList`, `.sentinel`; `D_802892D8.sentinel` |
+| a local `Pcl` (six files), `Rec120` (code_8011C7F0.c, code_80179810.c), `Obj120` (code_801B4010.c), `Obj` (code_801425D0.c) | `Pcl` |
+| `Pcl.unk24`, `.unk28`, `.unk58`, `.unk70`, `.unkD0` and the `unk0NN` forms of them (four files); `.unk000`, `.actor` | `.act.unk24` ...; `.act` |
+| `s32 unk28` in `Pcl` (code_80191120.c, code_8019A990.c) | `.act.unk28`, `u32` |
+| `Mat *unkD0` in `Pcl` (code_8011AB30.c, code_801B7B40.c) | `.act.unkD0`, an `ActBeh *` (its `unk18`) |
+| `Pcl.unkF8` | `.unkE8.unk0C.y` |
+| `Pcl.unk100`, `.unk102` | `.unkE8.unk18`, `.unkE8.unk1A` |
+| `Pcl.unk105` ... `.unk109` | `.unkE8.unk1D` ... `.unkE8.unk21` |
+| `Pcl.unk110`, `.unk112`, `.unk113`, `.unk114`, `.unk116`, `.unk11A` | `.unkE8.unk24.unk04`, `.unk06`, `.unk07`, `.unk08`, `.unk0A`, `.unk0E` |
+| `Pcl.unk11C` | `.unkE8.unk34` |
+| `union { u32 w; u8 b; } unkE4` in `Obj` (code_801425D0.c) | `u8 unkE4` |
+| `Obj unk08` in `Wrap` (code_801425D0.c), reached as `w->unk08.act` | `Actor unk08`: nothing shows the node to be a 0x120 record |

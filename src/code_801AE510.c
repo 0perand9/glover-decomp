@@ -174,12 +174,6 @@ typedef struct Rank {
     /* 0x04 */ u8 unk04[0x4C];
 } Rank;
 
-typedef struct Src {
-    /* 0x00 */ u8 unk00[0x1C];
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
-} Src;
-
 typedef struct Mode {
     /* 0x00 */ u8 unk00[4];
     /* 0x04 */ s16 unk04;
