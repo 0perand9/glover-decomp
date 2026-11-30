@@ -82,7 +82,6 @@ extern char D_80108B18[];
 extern char D_80108B20[];
 extern char D_80108B40[];
 extern s32 D_80297BEC;
-extern s32 D_8028FB6C;
 extern Camera D_8028F9C8;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
@@ -176,7 +175,7 @@ void func_80180A80(void) {
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
-    if (D_8028FB6C == 0 && D_801EC7D2 == 0) {
+    if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
