@@ -180,6 +180,32 @@ typedef struct Port {
     /* 0x18 */ f32   unk18;
 } Port;
 
+/* What hangs off Obj+0x24: what an object leaves behind when it is
+ * destroyed -- how many pieces, the model they use and a sound. */
+typedef struct Burst {
+    /* 0x00 */ s32   unk00;
+    /* 0x04 */ struct ActSkel *unk04;
+    /* 0x08 */ u8    pad08[2];
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+} Burst;
+
+/* What func_801AA5BC hands out, as far as func_80179810 fills it in
+ * (src/code_8011C7F0.c's NodeM, 0x184 bytes, has the position too). */
+typedef struct Chunk {
+    /* 0x000 */ u8    pad000[0x3C];
+    /* 0x03C */ Vec3f unk3C;
+    /* 0x048 */ u8    pad048[0x18];
+    /* 0x060 */ Vec3f unk60;
+    /* 0x06C */ u8    pad06C[0xAC];
+    /* 0x118 */ s16   unk118;
+    /* 0x11A */ s16   unk11A;
+    /* 0x11C */ u8    pad11C[0x34];
+    /* 0x150 */ s16   unk150;
+    /* 0x152 */ s16   unk152;
+} Chunk;
+
 /* One collision triangle of an object's mesh in world space (Obj+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
@@ -245,7 +271,7 @@ typedef struct Obj {
     /* 0x018 */ s32   unk18;
     /* 0x01C */ f32   unk1C;
     /* 0x020 */ struct Obj *unk20;
-    /* 0x024 */ void *unk24;
+    /* 0x024 */ Burst *unk24;
     /* 0x028 */ Orbit *unk28;
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ Drv  *drv;
@@ -369,6 +395,13 @@ void func_8017D7B8(Obj *o);
 void func_8017E324(Obj *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Obj **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
+Chunk *func_801AA5BC(s32 arg0);
+void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
+void func_801A8E54(Chunk *c);
+Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
+void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+void func_8017CF00(Obj *o);
+void func_8017DC10(void);
 void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_801A6AEC(NodeI *n);
 void func_801627AC(Actor *a);
@@ -388,7 +421,125 @@ void func_80178760(SfxSlot *s);
  * below write theirs as plain literals. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/D_80108780.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_80179810.s")
+/* The objects' frame.  First every object marked dead (flag 2) is destroyed:
+ * if it has a Burst it plays the burst's sound and throws that many pieces
+ * (func_801B66D4), each from the object's position jittered within its
+ * half extents and moving a fifth of that offset, with a second kind of
+ * piece and a puff (func_801B70F8) unless flag 0x80000; object 0x74 on level
+ * 0x23 also flashes the screen and scatters twenty chunks.  Then
+ * func_8017CF00 for every object left, a shake about its rest position for
+ * one whose Fall has started and is not yet falling, and the orientation
+ * rebuilt from its Spin's angles.  func_8017DC10 last.
+ *
+ * WHY THIS SPELLING:
+ * - func_80147000's argument at the three jitter calls (0x80179A48,
+ *   0x80179AA0, 0x80179AF8) goes through the UNSIGNED float conversion: the
+ *   compare against 2147483648.0f, a second trunc.w.s and the `or` with
+ *   0x80000000.  include/functions.h declares the parameter s32 (a CHOICE,
+ *   notes/reconcile/EXCEPTIONS.md), so the conversion is the explicit (u32)
+ *   here, as in func_8018A050 (src/code_80188F90.c).  This is the second
+ *   file that needs the unsigned one; without the cast the function is 387
+ *   instructions for 423.  The other eighteen calls pass constants.
+ * - The first walk is counted against the list's count and starts again
+ *   from the head after each destruction, like the children walk in
+ *   func_80179F5C.  Its successor goes through `next`: the ROM computes it
+ *   into $a0 in both arms and moves it to $s1 in the loop branch's slot
+ *   (419/423 assigning `o` directly).
+ * - The second walk's pointer is a variable of its own: it is in $s0 where
+ *   the first walk's is in $s1 (410/423 with `o` reused).
+ * - sp18 is assigned the offset and then scaled in place, three statements
+ *   each: the ROM stores each difference before it stores the fifth of it.
+ *   Its y is then overwritten.
+ * - The shake converts the integer to float before dividing by the double
+ *   10.0 (cvt.s.w, cvt.d.s). */
+void func_80179810(void) {
+    Vec3f sp18;
+    Vec3f sp28;
+    Obj *o;
+    Obj *next;
+    Obj *p;
+    Chunk *c;
+    Actor *a;
+    s32 i;
+    s32 n;
+
+    n = 0;
+    for (o = D_802904D0.sentinel.prev; n < D_802904D0.count; o = next) {
+        n++;
+        if (o->unk14 & 2) {
+            if (o->unk24 != NULL) {
+                if (o->id == 0x74 && D_801E7530[0].unk01 == 0x23) {
+                    func_8014D61C(0xDC, 0x64, 0x64, 0xFF, -0x1E);
+                    for (i = 0; i < 20; i++) {
+                        c = func_801AA5BC(4);
+                        c->unk3C = o->act.unk34;
+                        c->unk60.x = func_80147000(0x28) - 0x14;
+                        c->unk60.y = func_80147000(0x28) - 0x14;
+                        c->unk60.z = func_80147000(0x28) - 0x14;
+                        func_801A96A8(c, 0, 0);
+                        func_801A8E54(c);
+                        c->unk118 = func_80147000(0x100) + 0xD4;
+                        c->unk11A = func_80147000(0x38) + 0x100;
+                        c->unk150 = func_80147000(0x100) + 0xD4;
+                        c->unk152 = func_80147000(0x38) + 0x100;
+                        func_801793DC(0x63, 0x64, 0x80, 0x80);
+                    }
+                }
+                if (o->unk24->unk0E != 0) {
+                    func_80178134(o->unk24->unk0E, &o->act.unk34, o->unk24->unk0A, o->unk24->unk0C);
+                }
+                for (i = 0; i < o->unk24->unk00; i++) {
+                    sp28 = o->act.unk34;
+                    sp28.x += func_80147000((u32)(o->unk08.x * 2)) - o->unk08.x;
+                    sp28.y += func_80147000((u32)(o->unk08.y * 2)) - o->unk08.y;
+                    sp28.z += func_80147000((u32)(o->unk08.z * 2)) - o->unk08.z;
+                    sp18.x = sp28.x - o->act.unk34.x;
+                    sp18.y = sp28.y - o->act.unk34.y;
+                    sp18.z = sp28.z - o->act.unk34.z;
+                    sp18.x *= 0.2;
+                    sp18.y *= 0.2;
+                    sp18.z *= 0.2;
+                    sp18.y = func_80147000(0xA) + 5;
+                    a = func_801B66D4(4, &sp28, &sp18, 0, 0);
+                    if (a != NULL) {
+                        a->unk28 |= 0x10000;
+                        a->unkC8 = o->unk24->unk04;
+                        a->unkBC.x *= (func_80147000(6) + 6) / 10.0f;
+                        a->unkBC.y *= (func_80147000(6) + 6) / 10.0f;
+                        a->unkBC.z *= (func_80147000(6) + 6) / 10.0f;
+                        a->unk90[0] = func_80147000(0xA) / 5.0f;
+                        a->unk90[1] = func_80147000(0xA) / 5.0f;
+                    }
+                    if (!(o->unk14 & 0x80000)) {
+                        sp18.x = (func_80147000(0x65) - 0x32) / 10.0f;
+                        sp18.z = (func_80147000(0x65) - 0x32) / 10.0f;
+                        sp18.y = func_80147000(0x65) / 10.0f;
+                        func_801B66D4(2, &sp28, &sp18, 0, 0);
+                    }
+                }
+            }
+            if (!(o->unk14 & 0x80000)) {
+                func_801B70F8(&o->act.unk34, 5, 8.0f, 2.0f);
+            }
+            func_80179F5C(o, 1);
+            next = D_802904D0.sentinel.prev;
+            n = 0;
+        } else {
+            next = o->prev;
+        }
+    }
+    for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
+        func_8017CF00(p);
+        if (p->unk3C != NULL && p->unk3C->unk00 != 0 && (p->unk3C->unk08 == 0.0f || p->unk3C->unk00 <= p->unk3C->unk04)) {
+            p->act.unk34.x = p->unk3C->unk0C.x + (f32)(func_80147000(0x19) - 0xD) / 10.0;
+            p->act.unk34.z = p->unk3C->unk0C.z + (f32)(func_80147000(0x19) - 0xD) / 10.0;
+        }
+        if (p->unk2C != NULL && !(p->act.unk28 & 0x4000)) {
+            func_8015C350(&p->act.unk9C, &p->unk2C->unk38.x);
+        }
+    }
+    func_8017DC10();
+}
 
 /* `prev = next = &sentinel` and not the other way round: the chain evaluates
  * `next` first, which is the ROM's store order (+0x08 before +0x04). */
