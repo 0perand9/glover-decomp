@@ -392,7 +392,6 @@ typedef struct Unk5AC {
 } Unk5AC; /* 0x5AC */
 extern Unk5AC D_8028FBD8;
 
-extern Actor D_8029F978;
 extern Vec3f D_801ED3C4;      /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
 /* Ten runs of objects with consecutive ids whose rotations are coupled

@@ -41,7 +41,6 @@ extern u8     D_801EEBC8;
 extern u8     D_801EEBC9;
 extern Pad190 D_801FAA90[];
 extern Camera D_8028F9C8;
-extern Actor  D_8029F978;
 
 f32  sqrtf(f32);
 f32  sinf(f32);
