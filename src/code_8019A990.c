@@ -1286,7 +1286,81 @@ void func_8019E248(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E538.s")
+/* The frame of an enemy that grabs the ball: footstep and grunt sounds by
+ * animation frame (a real switch: 15, 9, 10, 4 in the ROM's block order),
+ * a wake-up when the player or the ball comes inside 100 while it idles
+ * (animation 5), and, hit (flag 8) while it is not already down, a knock-back
+ * that makes it drop the ball and restart its normal program at step 3.
+ *
+ * `if (unk174 != 0) unk174 = 0;` is the ROM's (lw / beqz / sw $zero at
+ * 0x8019E754); the 100.0f is one load in $f20 for both distance tests. */
+void func_8019E538(Unk300 *o) {
+    if (o->actor.unkDC->unk02 == 6) {
+        o->ai.unk198 |= 1;
+    } else {
+        o->ai.unk198 &= ~1;
+    }
+
+    switch (o->actor.unkDC->unk02) {
+    case 15:
+        if (func_801A2944(69.0f, o)) {
+            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+        } else if (func_801A2944(84.0f, o)) {
+            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+        }
+        break;
+    case 9:
+        if (func_801A2944(119.0f, o)) {
+            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+        } else if (func_801A2944(123.0f, o)) {
+            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+        }
+        break;
+    case 10:
+        if (func_801A2944(87.0f, o)) {
+            func_80178134(0x7F, &o->actor.unk34, 0x64, 0x80);
+        }
+        break;
+    case 4:
+        if (func_801A2944(136.0f, o)) {
+            func_80178134(0x80, &o->actor.unk34, 0x64, 0x80);
+        }
+        break;
+    }
+
+    if (o->actor.unkDC->unk02 == 5) {
+        if (func_80148E48(&D_802902D8.unk34, &o->actor.unk34) <= 100.0f ||
+            func_80148E48(&D_8029F978.unk34, &o->actor.unk34) <= 100.0f) {
+            o->ai.unk196 = 1;
+        }
+    } else if (o->actor.unkDC->unk02 == 15) {
+        o->ai.unk188 = 0;
+        o->ai.unk164 = 0;
+    }
+
+    if (o->actor.unkDC->unk02 == 9) {
+        o->actor.unk28 |= 0x1000000;
+    } else {
+        o->actor.unk28 &= ~0x1000000;
+    }
+
+    if ((o->ai.unk198 & 8) && o->ai.unk188 == 0) {
+        o->actor.unk84.y = o->actor.unk78.y;
+        func_80160610(&o->actor, -3.0f, 20.0f);
+        o->ai.unk188 = 1;
+        o->ai.unk164 = 2000;
+        if (o->ai.unk174 != 0) {
+            o->ai.unk174 = 0;
+        }
+        if (D_8029F468.unk04 == o) {
+            func_801963AC();
+            D_8029F978.unk58.y = 9.0f;
+            func_80160B6C(&o->actor, &D_8029F978, 5.0f, 30.0f);
+        }
+        o->ai.unk16C = o->ai.normal;
+        func_80197794(o, 3, 1);
+    }
+}
 
 /* func_8019E7E8: byte-exact in C (564/564, verified linked) and held back for
  * a ruling: it needs `f32 step = 1.2566371f;`, a local holding a literal that
