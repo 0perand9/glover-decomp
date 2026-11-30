@@ -71,8 +71,14 @@ four bytes, 689 differing ranges). Verified from a clean split.
   `Unk164 D_8029F468` (`unk124`; was `D_8029F58C`) and of `D_80290188[]`
   (`[22]`; was `D_802901E0`). All matched functions are byte-identical
   respelled except func_8011FB8C, whose last statements had been ordered to
-  suit the scalar spelling: with the members the order is the one
-  func_8011F9F4 has (120 orders built, two give the ROM).
+  suit the scalar spelling. With the members, 120 orders of its last five
+  statements were built and two give the ROM: `[3] = 3; [22] = 15;
+  [0] = ...unk0C;` followed by the camera's `unk100` and `unk15C` in either
+  order. The ROM does not pick between the two. The source has `unk100`
+  first, then `unk15C`, because func_8011F9F4, forty lines above and setting
+  the same members to the same values, is byte-exact only that way round
+  (its two stores come out 0x8028FAC8 then 0x8028FB24 with nothing between
+  them to reorder).
   `src/code_8010E0D0.c` and `src/code_80139D70.c` still declare
   `D_8028FAF4` / `D_8028F9CC` / `D_8028FAC8` on their own.
 * **`Plat` carries the shared `Actor` at +0x80** (as `src/code_80179810.c`'s
@@ -172,6 +178,15 @@ are what the source has now.
 * func_8011FD80 (the 22-call init run), open-coded in func_8011FF40
   (0x80120090) and func_801282BC; func_8011CD50 and func_8011DF60, above its
   definition, call it with a `jal`.
+One line each, for the reader who asks whether the ROM forces it (it does
+not, in any of the three):
+
+| function | open-coded in | forced by the ROM? |
+|---|---|---|
+| func_8011C870 | func_8011FF40 | no: written out there, byte-identical. CHOICE |
+| func_8011FD64 | func_8011FF40 | no: written out there, byte-identical. CHOICE |
+| func_8011FD80 | func_8011FF40, func_801282BC | no: written out in both, byte-identical. CHOICE |
+
 * `drainSceneList` (static; no out-of-line copy) was there before: it is
   what func_8011CAF8, func_801282BC and now func_8011CD50 need for the
   D_8028F350 loop's four-word head and its own stack slot.
