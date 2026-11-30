@@ -103,12 +103,6 @@ extern void func_80121FF4(void);
 extern void func_8012860C(void);
 extern s16 D_801EC7F6;
 extern s32 D_80296C30;
-/* Both are defined in src/code_80133E60.c: the first as u8[0x18] (an
- * OSMesgQueue, by its size and by what it is passed to), the second as
- * OSContPad[4]. This file had both as `s32`; it only takes their addresses.
- * The second keeps the wrong type until the game files can name OSContPad
- * (notes/reconcile/STATUS.md, the SDK types). */
-extern u8 D_801FB268[0x18];
 extern u8  D_801FA9B0;
 extern s32  osGetCount(void);
 extern void func_80180370(void);
