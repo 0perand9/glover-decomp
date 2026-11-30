@@ -259,3 +259,9 @@ its own in six files; see the comment at `Quat` in `structs.h`.
 | `(Vec3f *)&q`, `*(Vec3f *)&q` | `&q.xyz`, `q.xyz` |
 | `Vec4` with `.xyz` and `.w` (code_801AE510.c) | `Quat` |
 | `extern Quat D_801ED3E0;` in five files (`Vec4` in one) | `variables.h` |
+
+## The demo cursor is s16 *
+
+| private spelling | shared spelling |
+|---|---|
+| `u16 *D_801EC768`, `u16 *D_801FB260` (`variables.h` since 9f37346 / 2db5178; code_80133E60.c defines them) | `s16 *`; `*(s16 *)D_801FB260 = -1;` in code_80180A80.c loses its cast |

@@ -2394,8 +2394,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 
 extern Meter  D_80284DC0[];
-extern u16   *D_801EC768;
-extern u16   *D_801FB260;
 extern s32    D_801EF480;
 extern s32    D_801EF484;
 extern s32    D_801EFDC0;
@@ -2469,7 +2467,7 @@ void func_8011FF40(s32 level) {
         D_801EC768 = func_8013FCDC(0x2800, 0, "reckey");
         D_801FB260 = D_801EC768 + 2;
     } else if (D_801EC7F0 == 2) {
-        D_801EC768 = (u16 *)func_801526C4(level);
+        D_801EC768 = (s16 *)func_801526C4(level);
     }
     func_8011C870();
     func_8011FD64();

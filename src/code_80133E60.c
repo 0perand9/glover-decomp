@@ -211,14 +211,17 @@ u16 D_801EC74C[14] = {
  * addu / sw` (0x801354C8, 0x801355EC, 0x801357B0, 0x801357DC), the extra
  * move being the post-increment's, where `+= 2` on a byte pointer has no
  * move (three instructions for the ROM's four, measured). The words go
- * through it with lhu / sh at 0x0. src/code_80180A80.c declares both `u8 *`
- * and casts; that object is -O2, where the two cannot be told apart. u16
- * against s16 is a CHOICE: every load through it is narrowed again by the
- * store that follows. The start pointer is declared the same type because
+ * through it with lhu / sh at 0x0. In THIS object u16 against s16 cannot be
+ * told apart: every load through it is narrowed again by the store that
+ * follows (a 16-bit value copied to a 16-bit place is loaded with lhu
+ * whatever its sign). src/code_80180A80.c decides it: it stores the end
+ * marker -1 through the cursor with `li $v0,-1` (0x80181858), which a u16
+ * pointee does not give (`li $v0,0xFFFF`). So the pointee is s16, and no
+ * file needs a cast. The start pointer is declared the same type because
  * it is assigned to the cursor (0x801355D4); nothing here reads through it.
  * The start pointer is initialised (.data); the cursor, D_801FB260, is not
  * (.bss, below). */
-u16 *D_801EC768 = NULL;
+s16 *D_801EC768 = NULL;
 /* The recorded port's buttons as a bit mask, this frame's and the frame
  * before's. CHOICE: one array of two. The ROM reads and writes 0x801EC76C and
  * 0x801EC76E as separate halfwords (0x801353A0, 0x801353A8) and nothing
@@ -291,7 +294,7 @@ u8 D_801FAA40[0x50];
 /* Five records: the room to the next symbol is 5 * 0x190 exactly. Ports 0..3
  * are the loop's in func_80133E60; src/code_80180A80.c uses the fifth. */
 Pad190 D_801FAA90[5];
-u16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
+s16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
 /* The first queue's one message. CHOICE: an array of one; a scalar passed by
  * address assembles the same. */
 OSMesg D_801FB264[1];

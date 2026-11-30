@@ -399,13 +399,10 @@ void func_80180B78(void) {
     if (D_801FAA90[4].unk01A[0]) {
         if (D_801FAA90[4].unk036[1]) {
             if (D_801EC7F0 == 1) {
-                /* The cursor is `u16 *` (src/code_80133E60.c defines it; its
-                 * reads are lhu). This end marker is stored through a SIGNED
-                 * view: the ROM loads the constant with `li $v0,-1`, and
-                 * through the u16 pointer cc1 gives `li $v0,0xFFFF`
-                 * (measured, one word). So one of the two files needs a
-                 * cast whichever sign the pointee has. */
-                *(s16 *)D_801FB260 = -1;
+                /* This store is what makes the cursor `s16 *`: the ROM loads
+                 * the constant with `li $v0,-1`, and through a u16 pointer
+                 * cc1 gives `li $v0,0xFFFF` (measured, one word). */
+                *D_801FB260 = -1;
                 D_801FB260++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
                         &D_801E6910[D_801E7530[0].unk01]);
