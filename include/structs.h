@@ -224,7 +224,13 @@ typedef struct ActBeh {
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
-    /* 0x00 */ u8  unk00;           /* 80191120 (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50) */
+    /* 0x00 */ s8  unk00;           /* SIGNED: code_8012C5E0.c reads it with `lb` -- func_801308A4 at
+                                     * 0x80130A74, 0x80130C70, 0x80130EFC, 0x80131000, 0x80131054 and
+                                     * 0x80131124, and func_8012D478 (still assembly) at eleven more sites,
+                                     * 0x8012D4F4 the first. It was u8 from 80191120, whose only use is
+                                     * `unk00--` (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50): that is
+                                     * lbu / addiu -1 / sb under either type, as is the same decrement in
+                                     * func_801308A4 (0x80130C54) */
     /* 0x01 */ u8  pad01;
     /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
     /* 0x03 */ s8  unk03;           /* 8015C350 */
@@ -260,7 +266,9 @@ typedef struct ActAnim {
     /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
     /* 0x0C */ f32 unk0C;           /* 80165340, 80197360 */
     /* 0x10 */ s16 unk10;           /* 80165340 */
-    /* 0x12 */ u8  pad12[0x36];
+    /* 0x12 */ u8  pad12[0x32];
+    /* 0x44 */ s16 unk44;           /* 8019A990: `lh $v0,0x44($v0)` at 0x801A22D8 (func_801A21B8) */
+    /* 0x46 */ u8  pad46[0x2];
     /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
     /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
 } ActAnim; /* 0x50 */
