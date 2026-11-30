@@ -202,7 +202,6 @@ extern f32    D_801E675C;
 
 s32   func_80139CA0(u8 *arg0);
 void  func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
-Bullet *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 
 void func_8011AB30(void) {
     Plat *cam;

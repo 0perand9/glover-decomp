@@ -128,7 +128,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 extern f32   D_801F01A0;
-extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);

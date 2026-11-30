@@ -28,6 +28,7 @@
 void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 /* Still assembly; an actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
 void func_80133B9C(Actor *o);
+Bullet *func_801A9054(Actor *arg0, s16 arg1, s16 arg2);
 void func_801A96A8(Bullet *b, void *arg1, s32 arg2);
 /* as src/code_8014A5C0.c (code_8011C7F0.c) */
 Bullet *func_801AA5BC(s16 arg0);

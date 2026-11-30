@@ -161,7 +161,6 @@ extern f32  func_80147460(f32 y, f32 x);
 extern f32  sqrtf(f32 x);
 
 
-extern Bullet *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

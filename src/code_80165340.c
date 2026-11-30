@@ -385,7 +385,6 @@ void func_80191284(Actor *o, s32 idx);
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 void func_801A87CC(s32 a);
-Bullet *func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void func_8015C1D4(Actor *a);

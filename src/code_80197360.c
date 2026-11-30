@@ -95,7 +95,6 @@ extern Quake  D_802AA708;
 extern s32    D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
-Bullet *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 func_80147460(f32 y, f32 x);
