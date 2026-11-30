@@ -298,17 +298,10 @@ typedef struct Unk5AC {
 } Unk5AC;
 
 /* The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
- * it Eye; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
+ * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
  * two pointers func_80194D30 retargets are what it follows: a position and a
  * velocity. */
-typedef struct Eye {
-    /* 0x000 */ u8     pad000[0x100];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8     pad104[0x4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8     pad10C[0x70];
-} Eye;
-extern Eye D_8028F9C8;
+extern Camera D_8028F9C8;
 
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
@@ -344,17 +337,14 @@ extern char D_80109D04[];
 extern char D_80109D0C[];
 
 extern s32   func_80148F10(Spread *box, Vec3f *p);
-extern s32   func_80160E80(Unk300 *o, Vec3f *pos, f32 arg2);
 extern s32   func_80193298(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern s32   func_801936CC(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern f32   sqrtf(f32 x);
-extern void  func_80142928(Unk300 *o, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 
 extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
 extern Actor D_8029F978;
 
-extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 /* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a
@@ -511,9 +501,8 @@ void func_80195D50(Unk300 *o);
  * match only because their call sites pass constants. */
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_80133900(Unk300 *o);
-extern void func_8015C840(Unk300 *o);
 extern void func_801982F0(Unk300 *o);
-extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_80197794(Unk300 *o, s16 i, s32 arg2);
 extern void func_801764A8(void);
 extern void func_80173F6C(s32 arg0);
 extern void func_80167604(s32 arg0);
@@ -524,7 +513,6 @@ extern void func_80191284(Unk300 *o, s32 idx);
 void func_801919F4(Unk300 *o, s32 type);
 extern MeshNode *func_80152220(MeshNode *arg0, s32 arg1);
 extern void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-extern void func_80162B60(Unk300 *o);
 extern s32  func_801A67E4(void);
 extern WidgetDesc D_801F02C0;
 void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);

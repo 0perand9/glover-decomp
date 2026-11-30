@@ -71,14 +71,7 @@ typedef struct Obj {
     /* 0x080 */ Actor act;
 } Obj;
 
-/* The camera object at 0x8028F9C8 (src/code_80162BE0.c's Camera has the
- * whole of it; an actor at +4). */
-typedef struct Camera {
-    /* 0x000 */ f32   unk000;
-    /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ u8    pad0E8[0x78];
-    /* 0x160 */ f32   unk160;
-} Camera;
+/* The camera object at 0x8028F9C8 (Camera, include/structs.h). */
 extern Camera D_8028F9C8;
 
 /* A body of water (src/code_801B4010.c's NodeJ): the height of its surface

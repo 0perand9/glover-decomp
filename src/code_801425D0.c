@@ -279,7 +279,6 @@ extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
 extern void func_80133BD0(Actor *a);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
-extern void func_80149834(f32 *m);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801484F0(Quat *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
@@ -288,7 +287,6 @@ extern void func_801C5580(f32 *d, f32 *a, f32 *b);
  * byte-identical under this prototype, so func_80142700 is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
-extern void func_8015C840(Actor *actor);
 extern void func_80133900(Actor *a);
 extern void func_80147704(Key *a, Key *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
@@ -298,7 +296,6 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
-void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void func_80142A10(void);
 void func_80143AFC(void *p, f32 v, s32 c, s32 d);
 void func_80144F0C(Mdl *m);
