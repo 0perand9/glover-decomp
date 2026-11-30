@@ -87,6 +87,7 @@ extern s32 D_801EC7CC;
 
 extern u8 D_801EC7D0;
 extern u8 D_801EC7D2;
+extern u8 D_801EC7D3;
 extern u8 D_801EC7D8;
 extern s16 D_801EC7DA;
 extern s16 D_801EC7DC;
