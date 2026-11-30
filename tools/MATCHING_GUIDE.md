@@ -140,6 +140,7 @@ build is re-verified after any change:
 | bare-symbol load/store -> explicit `lui`+op | 14 mflo->mult pairs, all 2 apart |
 | `li.s`/`li.d` into `$fN` -> pooled in `.rdata` | func_80181DC8's 17-entry pool matches the emitted macros one for one |
 | FP multiply in a delay slot -> hoisted in front of the branch (pass 0) | 0 of 2889 game multiplies sit in a slot |
+| ...also out of the ANNULLED slot of an integer likely branch (pass 0b) | 3 sites, `mul / beql|bnel / nop`; 0 of 1033 likely branches have a multiply in the slot; see below |
 | ...and the compare's hazard nop is decided BEFORE that hoist (pass 0a) | 14 with the nop, 0 without; see below |
 | pool entry directly behind `mfhi`/`mflo` -> written behind its own load (pass 2a) | 4 such loads in the game's `.text`, 0 padded; see below |
 
@@ -183,12 +184,14 @@ this is the layer, not the C.**
 
 **The rule as implemented reaches 3 of the 14** -- the non-likely ones, at
 0x80165AE8 (`func_8016536C`), 0x801B10FC (`func_801B10B8`) and 0x801B9A7C
-(`func_801B9974`, landed with it). The other eleven are **likely** branches,
-and pass 0 does not hoist out of a likely branch's slot at all, on the
-reasoning that an annulled slot's instruction must not run on the fall-through
-path. The ROM says the assembler hoisted those too. This is **not
-implemented**, because nothing in the tree could exercise it; whoever reaches
-one of these functions starts here.
+(`func_801B9974`, landed with it). The other eleven are **likely** FP
+branches (`bc1tl`/`bc1fl`), and pass 0 does not hoist out of their slots, on
+the reasoning that an annulled slot's instruction must not run on the
+fall-through path. The ROM says the assembler hoisted those too. For
+`bc1tl`/`bc1fl` this is still **not implemented**, because nothing in the tree
+exercises it; whoever reaches one of these functions starts here, and with
+`notes/fixup_asm-likely-fp-branch-pads.patch` (unmeasured). The INTEGER likely
+branches are implemented: see "The multiply in a likely branch's slot" below.
 
 *Nine sites* -- `func_80112F80` (0x801137D4, 0x801139B4, 0x80113B98,
 0x80113D7C), `func_801170DC` (0x80117A44, 0x80117C04, 0x80117DC8, 0x801180B8)
@@ -251,6 +254,57 @@ unconditional jumps: `mul / j / nop / nop / mul` occurs 10 times in the game's
 `.text` (`func_80112F80` x4, `func_80157708`, `func_80160EFC` x2,
 `func_801AEE04` x3), all in functions still in assembly. Whether the tool
 already reproduces those has not been tested.
+
+### The multiply in a likely branch's slot: hoisted too (pass 0b, integer branches only)
+
+A likely branch's slot is annulled when the branch is not taken, so pass 0
+used to leave a multiply there alone. The period assembler did not:
+
+    cc1 (func_80175EC0)              ROM, 0x801762DC
+    li.s  $f0,21.0                   lui/lwc1 $f0          (21.0)
+    beql  $2,$0,$L953                mul.s  $f0,$f20,$f0
+     mul.s $f0,$f20,$f0              beql   $v0,$zero,0x801762FC
+    li.s  $f0,4.0                    nop
+    mul.s $f0,$f20,$f0               lui/lwc1 $f0          (4.0)
+    $L953:                           mul.s  $f0,$f20,$f0
+
+**The count** (`notes/code_80165340/scan_mul_likely_slot.py`, the game's
+`.text`): 1033 likely branches, 533 integer and 500 FP.
+
+| | sites |
+|---|---|
+| an FP multiply IN the delay slot of a likely branch | 0 |
+| a likely branch with a NOP in its slot | 14 |
+| ...of those, with an FP multiply directly in front of the branch | 14 |
+
+cc1 only writes a likely branch when reorg has filled its slot from the
+target, so an empty likely slot is by itself the trace of something taken out
+afterwards; all fourteen have a multiply in front. Three are integer branches
+-- 0x801762E8 `beql` (`func_80175EC0`, landed with the rule), 0x801B2BC0
+`beql` (`func_801B2B58`), 0x801B72E8 `bnel` (`func_801B70F8`) -- and eleven
+are the `bc1tl`/`bc1fl` sites of the section above. None of the fourteen was
+in a matching C function when the rule went in.
+
+**Pass 0b reaches the three integer sites and nothing else.** It hoists, and
+leaves a nop in the slot. It does not fire for `bc1tl`/`bc1fl` (those need the
+compare pad and, nine of them, a mul->mul pad behind the slot: hoisting alone
+would give a third shape that is neither cc1's nor the ROM's), and it does not
+fire when the instruction behind the slot is itself a multiply (no integer
+site in the ROM has one, so whether a pad would stand there is unknown).
+
+**It is not behaviour-preserving in general.** In front of the branch the
+multiply also runs when the branch is not taken. At all three integer sites
+(and, by the earlier note, the eleven FP ones) its result is dead on that
+path: overwritten by the next instruction at 0x801762E4, recomputed or lost
+across a call at 0x801B2BBC, and at 0x801B72E4 the fall-through is the
+epilogue. Whether the assembler checked for that or hoisted blind is not
+known. The rule models what the ROM shows.
+
+**If you are one word short at a `beql`/`bnel` and cc1's `.s` has a `mul.s` in
+the slot, this is the layer** -- and if the branch is `bc1tl`/`bc1fl`, it is
+the part that is not implemented yet. When the rule went in, 168 of 168
+`.raw.s`, `.fixed.s` and C objects of a from-scratch build were identical to
+the verified build before it.
 
 ### The pool entry behind an `mfhi`: our own section switch made the assembler pad
 

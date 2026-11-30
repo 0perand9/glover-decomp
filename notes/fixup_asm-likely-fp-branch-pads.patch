@@ -1,0 +1,74 @@
+NOT APPLIED AND NOT MEASURED.  The rest of the likely-branch hoist, for
+whoever lands the first of func_80112F80, func_801170DC, func_801A77D8 or
+func_801B1B4C.  Applies on top of tools/fixup_asm.py as it stands with
+pass 0b (the integer likely branches; func_80175EC0 is its measured site).
+
+What pass 0b deliberately leaves out, and this adds:
+
+  1. the hoist for bc1tl / bc1fl.  Pass 0a's compare pad (already in the
+     tool for bc1t / bc1f) then fires for them too, since FPBR matches the
+     likely forms: c.cond / nop / mul / bc1xl / nop.  That alone is what the
+     two sites in func_801A77D8 show (0x801A7850, 0x801A7884).
+  2. a second nop behind the emptied slot when the instruction behind the
+     slot is itself an FP multiply -- the mul->mul pad of pass 1b, decided
+     before the hoist: c.cond / nop / mul A / bc1xl / nop / nop / mul B.
+     Nine sites: func_80112F80 x4, func_801170DC x4, func_801B1B4C.
+     (It also lifts pass 0b's refusal to hoist at an INTEGER likely branch
+     with a multiply behind the slot, giving that case the same pad.  The
+     ROM has no such site; that half is an extrapolation.)
+
+Why it is not in the tool: nothing in the tree compiles to either shape, so
+nothing has tested it.  It is written from the ROM at the eleven addresses
+(tools/MATCHING_GUIDE.md, "The hoisted multiply";
+notes/code_80165340/scan_mul_likely_slot.py lists them with the word behind
+each slot) and from the tool's own comment under pass 0a.  One thing it does
+NOT model and the first function may show: whether pass 1b, running after
+the hoist, then adds a pad of its own somewhere it should not (the hoisted
+multiply now stands directly behind whatever preceded the compare).
+
+Before applying: save every .raw.s / .fixed.s / C object of a verified
+build, apply, rm -rf build, make verify, compare (0 of 168 may differ), and
+confirm the new function is byte-exact with it and short without.
+
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -642,22 +642,25 @@
+             # ones, which cc1 does not write) are left alone; an integer
+             # likely branch is handled by pass 0b.
+             if (noreorder and BRANCH.match(line)
+-                    and not FP_LIKELY.match(line)):
++                    and not re.match(r'^\s*(bltzall|bgezall)\s', line)):
+                 # cc1 brackets a filled slot in .set noreorder; the slot is the
+                 # very next byte-carrying line (directives/comments skipped).
+                 k = i + 1
+                 while k < len(lines) and SKIPPABLE.match(lines[k]):
+                     k += 1
+                 ok = k < len(lines) and FPMUL.match(lines[k])
+-                if ok and INT_LIKELY.match(line):
+-                    # Pass 0b: not when another multiply stands directly
+-                    # behind the slot (no such site in the ROM; see above).
++                # UNMEASURED (pass 0c): the mul->mul pad of pass 1b was decided
++                # on the stream as cc1 wrote it, while the slot multiply still
++                # stood directly ahead of the next one, and stays behind the
++                # emptied slot: c.cond / nop / mul A / bc1xl / nop / nop / mul B.
++                pad_behind = False
++                if ok and (INT_LIKELY.match(line) or FP_LIKELY.match(line)):
+                     m = k + 1
+                     while m < len(lines) and (SKIPPABLE.match(lines[m])
+                                               or LABEL.match(lines[m])):
+                         m += 1
+                     if m < len(lines) and FPMUL.match(lines[m]):
+-                        ok = False
++                        pad_behind = True
+                 if ok:
+                     # emit: mul, <directives between>, branch, nop
+                     hoisted.pop()
+@@ -676,6 +679,8 @@
+                     hoisted.append(line)
+                     hoisted.extend(lines[i + 1:k])
+                     hoisted.append("\tnop\n")
++                    if pad_behind:
++                        hoisted.append("\tnop\n")
+                     i = k + 1
+                     continue
+             i += 1
