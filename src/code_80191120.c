@@ -157,7 +157,8 @@ typedef struct ActBeh {
 } UnkD0;
 
 typedef struct ActStats {
-    /* 0x00 */ u8  pad00[0x2];
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  pad01;
     /* 0x02 */ s8  unk02;
     /* 0x03 */ u8  pad03;
     /* 0x04 */ s16 unk04;
@@ -386,7 +387,7 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void func_80133998(void *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
@@ -406,10 +407,113 @@ extern UnkC8 *D_802996E4;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
-/* A scale per enemy type, read as one float 12 bytes apart
- * (func_80191794: `lwc1 %lo(D_801EFDE8)` off type*12).  Vec3f is the
- * stride's natural reading and nothing reads the other two words here. */
-extern Vec3f D_801EFDE8[];
+/* Twelve bytes per enemy type: its scale (func_80191794 and func_80195794
+ * read the float at +0 off type*12) and a word func_80195D50 hands to
+ * func_8018E260 when one dies.  Nothing here reads the third word. */
+typedef struct NmeType {
+    /* 0x00 */ f32 scale;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ u8  pad08[0x4];
+} NmeType;
+extern NmeType D_801EFDE8[];
+
+/* The collectible an enemy leaves behind and the group it is put in, as
+ * src/code_80182090.c's func_80184FC0 builds them from a level script (same
+ * two allocation sizes, 0xB0 "Garib" and 0xD8 "GaribGp%d"; same members).
+ * The group opens with the list func_8018B3FC / func_8018B48C work on
+ * (src/code_8018B310.c). */
+typedef struct WidgetDesc {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ u16 unk0C;
+    /* 0x0E */ u16 unk0E;
+} WidgetDesc; /* 0x10 */
+
+typedef struct Garib {
+    /* 0x00 */ u8    pad00[0x8];
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ u8    pad0C;
+    /* 0x0D */ s8    unk0D;
+    /* 0x0E */ u8    unk0E;
+    /* 0x0F */ u8    unk0F;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ u8    unk18[8];
+    /* 0x20 */ WidgetDesc *unk20;
+    /* 0x24 */ Vec3f unk24;
+    /* 0x30 */ u8    pad30[0x5];
+    /* 0x35 */ u8    unk35;
+    /* 0x36 */ u8    unk36;
+    /* 0x37 */ u8    unk37;
+    /* 0x38 */ u8    pad38;
+    /* 0x39 */ u8    unk39;
+    /* 0x3A */ s8    unk3A;
+    /* 0x3B */ s8    unk3B;
+    /* 0x3C */ u8    pad3C[0x14];
+    /* 0x50 */ f32   unk50;
+    /* 0x54 */ void *unk54;
+    /* 0x58 */ u8    pad58[0x58];
+} Garib; /* 0xB0 */
+
+typedef struct GaribGp {
+    /* 0x00 */ u8    pad00[0x8];
+    /* 0x08 */ u8    unk08[0xB8];
+    /* 0xC0 */ Vec3f unkC0;
+    /* 0xCC */ f32   unkCC;
+    /* 0xD0 */ u8    unkD0;
+    /* 0xD1 */ u8    unkD1;
+    /* 0xD2 */ u8    padD2[0x6];
+} GaribGp; /* 0xD8 */
+
+/* What func_801B66D4 returns: a particle.  Members as func_80195D50 touches
+ * them. */
+typedef struct Pcl {
+    /* 0x000 */ u8    pad000[0x24];
+    /* 0x024 */ s16   unk24;
+    /* 0x026 */ u8    pad026[0x2];
+    /* 0x028 */ s32   unk28;
+    /* 0x02C */ u8    pad02C[0x2C];
+    /* 0x058 */ Vec3f unk58;
+    /* 0x064 */ u8    pad064[0xC];
+    /* 0x070 */ f32   unk70;
+    /* 0x074 */ u8    pad074[0x72];
+    /* 0x0E6 */ s16   unkE6;
+    /* 0x0E8 */ u8    pad0E8[0x18];
+    /* 0x100 */ s16   unk100;
+    /* 0x102 */ s16   unk102;
+    /* 0x104 */ u8    pad104;
+    /* 0x105 */ u8    unk105;
+    /* 0x106 */ u8    unk106;
+    /* 0x107 */ u8    unk107;
+    /* 0x108 */ u8    pad108[0xC];
+    /* 0x114 */ u16   unk114;
+    /* 0x116 */ u16   unk116;
+    /* 0x118 */ u8    pad118[0x2];
+    /* 0x11A */ s16   unk11A;
+    /* 0x11C */ s16   unk11C;
+} Pcl;
+
+/* What func_801AA5BC returns (src/code_8011C7F0.c's NodeM). */
+typedef struct NodeM {
+    /* 0x00 */ u8    pad00[0x2C];
+    /* 0x2C */ s16   unk2C;
+    /* 0x2E */ u8    pad2E[0xE];
+    /* 0x3C */ Vec3f unk3C;
+    /* 0x48 */ u8    pad48[0x5C];
+    /* 0xA4 */ Quat  unkA4;
+} NodeM;
+
+extern GaribGp *D_801EFDD0;
+extern WidgetDesc D_801EFD64[];
+extern s32 D_80297BEC;
+extern f32 D_801F1A6C;
+extern void func_8018E260(s32 arg0);
+extern void func_8018B3FC(GaribGp *g);
+extern void func_8018B47C(void *arg0);
+extern void func_8018B48C(GaribGp *gp, Garib *g);
+extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
+extern void func_8014AC1C(void *self, void *after);
+extern NodeM *func_801AA5BC(s32 arg0);
+extern void func_801A8E54(NodeM *n);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 extern void func_801AE0CC(Unk300 *o, s16 arg1);
@@ -421,7 +525,7 @@ void func_80196610(Unk300 *o);
  * that). */
 extern s32 D_80290188[25];
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
-extern void func_80195D50(Unk300 *o);
+void func_80195D50(Unk300 *o);
 
 /* s32 and not s16: func_80193C2C passes a trunc.w.s result straight into $a0
  * with no sign-extending sll/sra pair, which an s16 parameter would have
@@ -650,7 +754,7 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
     for (i = 2; i >= 0; i--) {
         o->unkE4.unk1D0[i] = 0;
     }
-    p->unkBC = p->unkC0 = p->unkC4 = D_801EFDE8[arg6].x;
+    p->unkBC = p->unkC0 = p->unkC4 = D_801EFDE8[arg6].scale;
     p->unkD0 = &D_801ED8F0[arg6];
     p->unk034.x = o->unkE4.unk1D8.x = x;
     p->unk034.y = o->unkE4.unk1D8.y = y;
@@ -1488,12 +1592,12 @@ void func_80195794(Unk300 *o) {
             o->unkBC = o->unkC0 = o->unkC4 = D_801F00A0;
         }
     } else if (o->unkE4.unk1D0[2] < 0x32) {
-        if (o->unkBC < D_801EFDE8[o->unk020].x - 0.001) {
-            o->unkBC = o->unkBC + (D_801EFDE8[o->unk020].x - o->unkBC) / 2.0f;
+        if (o->unkBC < D_801EFDE8[o->unk020].scale - 0.001) {
+            o->unkBC = o->unkBC + (D_801EFDE8[o->unk020].scale - o->unkBC) / 2.0f;
             o->unkC0 = o->unkBC;
             o->unkC4 = o->unkBC;
         } else {
-            o->unkBC = o->unkC0 = o->unkC4 = D_801EFDE8[o->unk020].x;
+            o->unkBC = o->unkC0 = o->unkC4 = D_801EFDE8[o->unk020].scale;
             o->unkE4.unk1D0[2] = 1;
         }
     } else {
@@ -1546,7 +1650,160 @@ void func_80195CD4(Unk300 *o, s32 idx) {
     func_801919F4(o, idx);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195D50.s")
+/* An enemy dies.  Its sounds stop; if it was marked to leave a collectible
+ * (flag 0x40 of unk198 and not yet 0x80) a "Garib" is made where it stood,
+ * in a group created on first use; the ball lets go of it; and it goes out
+ * with the effects of its type -- nothing more than a puff and a sound for
+ * one that dies as a 0x3A.
+ *
+ * The switch is on the type and its blocks are in the order the ROM has
+ * them, which is the source's (0x27, 0x28, 0x23, then 0x1C falling into 0x25
+ * into 0x24 into 9, then the five that only make the sound).  The two
+ * `!= 0x1C` tests inside the fall-through are the ROM's: 0x80196188 and
+ * 0x801961BC each reload the type and skip.  The types that fall through
+ * also take one off enemy 0's unkD4->unk00 and set its unk30 to 0x14: the
+ * ROM addresses 0x802997BC absolutely there, twice.
+ *
+ * Order the ROM decided, each by building the alternatives:
+ *  - the Garib's height is stored ahead of `unk0F = 0` (the other order
+ *    puts the byte store ahead of the argument set-up, 399/407);
+ *  - the three 0xFF are three statements (a chain shares the register
+ *    differently, 405/407);
+ *  - in the type-9 particle block all 720 orders of the six groups were
+ *    built: 26 are byte-identical and they have in common that the four
+ *    doublings come first, the 9s come after the bytes and after the
+ *    velocity, and the flag is cleared before unk70 is set.  The order
+ *    below is one of the 26.
+ * The early `return` after the 0x3A case is byte-identical to an if/else. */
+void func_80195D50(Unk300 *o) {
+    Vec3f v;
+    void *sp28;
+    s32 i;
+    Garib *g;
+    Pcl *pc;
+    NodeM *n;
+
+    func_8018E260(D_801EFDE8[o->unk020].unk04);
+    o->unkE4.unk198 &= ~0x400;
+    if (o->unk2C8[0].handle != 0) {
+        func_80178704(&o->unk2C8[0]);
+    }
+    if (o->unk2C8[1].handle != 0) {
+        func_80178704(&o->unk2C8[1]);
+    }
+    if ((o->unkE4.unk198 & 0xC0) == 0x40) {
+        o->unkE4.unk198 |= 0x80;
+        if (D_801EFDD0 == NULL) {
+            D_801EFDD0 = func_8013FCDC(sizeof(GaribGp), 1, "GaribGroup");
+            func_8018B3FC(D_801EFDD0);
+            func_8018B47C(D_801EFDD0->unk08);
+            D_801EFDD0->unkD1 = 1;
+            D_801EFDD0->unkC0 = o->unk034;
+            D_801EFDD0->unkCC = 30000.0f;
+        }
+        D_801EFDD0->unkD0 = 0;
+        g = func_8013FCDC(sizeof(Garib), 1, "Garib");
+        func_8018B48C(D_801EFDD0, g);
+        func_80149318(&g->unk24, &o->unk034);
+        g->unk24.y = o->unk034.y + 3.0f;
+        g->unk0F = 0;
+        g->unk50 = func_8015B524(&g->unk24, &g->unk54, &sp28, NULL);
+        g->unk0D = 0xC;
+        g->unk14 = g->unk10 = 1.0f;
+        if (D_80297BEC & 0x2000) {
+            func_8014B7F0(g->unk18, &D_801EFD64[3], 0);
+        } else {
+            func_8014B7F0(g->unk18, &D_801EFD64[g->unk0E], 0);
+        }
+        g->unk39 = 0x20;
+        g->unk35 = 0xFF;
+        g->unk36 = 0xFF;
+        g->unk37 = 0xFF;
+        g->unk3A = -g->unk20->unk0C / 2;
+        g->unk3B = -g->unk20->unk0E / 2;
+        func_8014AC1C(g->unk18, NULL);
+        g->unk08 = 12.0f;
+    }
+    if (D_8029F978.unk2C == (Actor *)o) {
+        func_801B1344(5);
+        D_8029F978.unk28 |= 0x18;
+    }
+    o->unk022 = 2;
+    if (o->unkE4.unk1D0[2] != 0) {
+        func_801B7764(&o->unk034, 5, 0x13);
+        func_80178134(0x45, &o->unk034, 0x64, 0x80);
+        return;
+    }
+    if (o->unk020 >= 0x2B) {
+        func_801B66D4(5, &o->unk034, &D_801ED3C4, 0, 0);
+    }
+    func_801B7764(&o->unk034, 5, 0x13);
+    switch (o->unk020) {
+    case 0x27:
+        func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
+        func_8010F94C();
+        n = func_801AA5BC(0xF);
+        n->unk3C = o->unk034;
+        n->unkA4 = D_801ED3D0;
+        n->unk2C = D_801F1A6C;
+        func_801A8E54(n);
+        break;
+    case 0x28:
+        func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
+        func_801B70F8(&o->unk034, 4, 0.0f, 5.0f);
+        func_801B7764(&o->unk034, 5, 8);
+        break;
+    case 0x23:
+        func_801B70F8(&o->unk034, 4, 0.0f, 5.0f);
+        break;
+    case 0x1C:
+        func_80178134(0x1B, &o->unk034, 0x64, 0x80);
+    case 0x25:
+        if (o->unk020 != 0x1C) {
+            func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
+        }
+    case 0x24:
+        if (o->unk020 != 0x1C) {
+            func_80178134(0x45, &o->unk034, 0x64, 0x64);
+        }
+        D_802996E8[0].unkD4->unk00--;
+        D_802996E8[0].unkD4->unk30 = 0x14;
+    case 9:
+        for (i = 0; i < 10; i++) {
+            v.x = func_80147000(0x15) - 10;
+            v.z = func_80147000(0x15) - 10;
+            v.y = func_80147000(10) + 5;
+            pc = func_801B66D4(2, &o->unk034, &v, 0, 0);
+            if (o->unk020 == 9 && pc != NULL) {
+                pc->unk100 *= 2;
+                pc->unk102 *= 2;
+                pc->unk114 *= 2;
+                pc->unk116 *= 2;
+                pc->unk58.x = pc->unk58.x * 1.6;
+                pc->unk58.z = pc->unk58.z * 1.6;
+                pc->unk105 = 0xFF;
+                pc->unk106 = 0;
+                pc->unk107 = 0;
+                pc->unk24 = 9;
+                pc->unkE6 = 9;
+                pc->unk11C = 9;
+                pc->unk11A = 9;
+                pc->unk28 &= ~1;
+                pc->unk70 = 1.0f;
+            }
+        }
+        func_801B66D4(0xE, &o->unk034, &D_801ED3C4, 0, 0);
+        func_801B66D4(0xF, &o->unk034, &D_801ED3C4, 0, 0);
+        break;
+    case 0xA:
+    case 0xC:
+    case 0xF:
+    case 0x13:
+    case 0x2B:
+        func_80178134(0x45, &o->unk034, 0x64, 0x80);
+        break;
+    }
+}
 
 
 /* Lets go of the enemy the player is holding (D_8029F468.unk04): restarts
