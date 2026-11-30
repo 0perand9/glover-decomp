@@ -1558,7 +1558,7 @@ void func_8017BDD0(Obj *o) {
  * - `a`, the snap's intermediate angle, is not `d`: it never leaves $f0.
  * - `n`: the path's stop index is read once and kept ($v1) across the three
  *   stores to sp18, which a byte member re-read through the pointer is not
- *   (852/865).  s32 and u8 are byte-identical.
+ *   (854 LCS and four words long).  s32 and u8 are byte-identical.
  * - The two limit blocks are written out twice; the ROM has both copies.
  * - The 2.0f handed to func_80148D0C twice sits in $f20 across the first
  *   call; that is cse keeping one constant, d being dead there. */
