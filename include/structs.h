@@ -735,7 +735,8 @@ typedef struct Unk5AC {
     /* 0x010 */ s16    unk10;
     /* 0x012 */ s16    unk12;
     /* 0x014 */ s8     unk14;      /* la + lb 0x0($s1), 0x8016CD18 */
-    /* 0x015 */ u8     unk15;
+    /* 0x015 */ s8     unk15;      /* signed: lb at 0x80165D28 (func_8016536C, `== 2`); its one
+                                    * store copies the s8 unk14 (func_80171924) */
     /* 0x016 */ s16    unk16;
     /* 0x018 */ s32    unk18;
     /* 0x01C */ s16    unk1C;      /* 80133E60 (lh at 0x801367B8), 80179810, 8011C7F0; func_80173CE8:
@@ -758,7 +759,10 @@ typedef struct Unk5AC {
     /* 0x3C0 */ Actor  unk3C0;     /* base register each */
     /* 0x4A4 */ f32    unk4A4;
     /* 0x4A8 */ Vec3f   unk4A8;
-    /* 0x4B4 */ u8     unk4B4[4];
+    /* 0x4B4 */ s16    unk4B4;     /* 80165340 (func_8016536C): lhu / addiu 1 / sh 0($a1) at
+                                    * 0x80167138..0x80167150, the old value sign-extended and
+                                    * compared (`slti 3`); `sh $zero` at 0x801671D0 */
+    /* 0x4B6 */ u8     unk4B6[2];
     /* 0x4B8 */ struct Plat *unk4B8; /* the catapult at work (func_801735E8) */
     /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
                                     * (0x8016D124..30): a member is reloaded
@@ -778,7 +782,11 @@ typedef struct Unk5AC {
     /* 0x4D8 */ u8     unk4D8[0xC];
     /* 0x4E4 */ struct Plane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
                                     * passed on as a plane at 0x80138698 */
-    /* 0x4E8 */ u8     unk4E8[8];
+    /* 0x4E8 */ s32    unk4E8;     /* 80165340 (func_80171924): lw / addiu 1 / sw at 0x80172C60,
+                                    * `sw $zero` at 0x80172C7C; frames the plane in unk4E4 has
+                                    * stayed the same */
+    /* 0x4EC */ s32    unk4EC;     /* 80165340 (func_80171924): lw at 0x80172C84 (compared with 6),
+                                    * lw / addiu 1 / sw at 0x80173314 */
     /* 0x4F0 */ Actor *unk4F0;     /* case 40 reloads it at 0x8016FBCC, 0x8016FD50,
                                     * 0x8016FEA0, ... after each pointer store */
     /* 0x4F4 */ Vec3f   unk4F4;
@@ -790,13 +798,17 @@ typedef struct Unk5AC {
     /* 0x508 */ struct Plat *unk508;
     /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
     /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
-    /* 0x514 */ u8     unk514[4];
+    /* 0x514 */ s32    unk514;     /* 80165340 (func_80171924): lw at 0x80172034, tested for zero */
     /* 0x518 */ struct Pcl *unk518; /* func_80175560 stores func_801B66D4's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
-    /* 0x51E */ u8     unk51E[0x12];
+    /* 0x51E */ u8     unk51E[0xE];
+    /* 0x52C */ s32    unk52C;     /* 80165340 (func_80171924): lw at 0x80172F68 (`slti 3`),
+                                    * lw / addiu 1 / sw at 0x80173284, `sw $zero` at 0x801732A0 */
     /* 0x530 */ s16    unk530;
-    /* 0x532 */ u8     unk532[0xE];
+    /* 0x532 */ s16    unk532;     /* 80165340 (func_8016536C): lh at 0x80165A58, tested for zero.
+                                    * 80139D70 has it as a global of its own, D_8029010A */
+    /* 0x534 */ u8     unk534[0xC];
     /* 0x540 */ s16    unk540[3];  /* AN ARRAY OF THREE, and that is the ROM's: two loops run a
                                     * variable index over it with the bound `slti 3`
                                     * (func_80171924: base formed at 0x80172474, index scaled
@@ -817,11 +829,13 @@ typedef struct Unk5AC {
                                     * 0x8017A030. 80179810 compares it with a node of its
                                     * registry, typed NodeI: the same record (see the tag) */
     /* 0x55C */ s32    unk55C;
-    /* 0x560 */ u8     unk560[4];
+    /* 0x560 */ s32    unk560;     /* 80165340 (func_80171924): lw / addiu -1 / sw 0($v1) at
+                                    * 0x80171E54..0x80171E60 */
     /* 0x564 */ s32    unk564;
     /* 0x568 */ struct Prop *unk568[2];
     /* 0x570 */ s16    unk570;     /* 80133E60 (lh at 0x80137F4C); func_8017574C: sh at 0x80175870 */
-    /* 0x572 */ u8     pad572[2];
+    /* 0x572 */ s16    unk572;     /* 80165340 (func_80171924): sh at 0x80171DA8; lh / sh 0($a0) at
+                                    * 0x80171DBC..0x80171DCC */
     /* 0x574 */ SfxSlot unk574[2];
 } Unk5AC;                                  /* 0x5AC */
 
