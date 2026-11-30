@@ -583,7 +583,6 @@ void func_80182EB4(Actor_80182EB4 *actor, u8 arg1);
 void func_80182F0C(Actor_80182F0C *actor, u8 arg1);
 void func_80182F64(Platform *plat, f32 x, f32 y, f32 z, s32 arg4);
 void func_8018315C(Actor_8018315C *actor, Vec3f *pos, f32 arg2);
-void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor_80183240 *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 s32 func_80183340(s16 arg0, u8 **pp);
 s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2);

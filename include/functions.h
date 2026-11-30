@@ -237,6 +237,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
 void func_80182090(s32 arg0);
+inline void func_801831FC(void *dst, u8 * *pp, s32 n);
 
 /* src/code_80188F90.c */
 void func_80188F90(void);
