@@ -777,7 +777,9 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *     do not move across varying stores, and it is reloaded after a call's
  *     argument stores; a scalar global is `(mem (symbol_ref))`, folded and
  *     cached.  Where the ROM reads `.x` through a register and `.y`/`.z`
- *     absolutely, the access went through a pointer whose value cse knew.
+ *     absolutely, the vector was an operand of one of the shared vector
+ *     macros (VSUB, VADD, VDOT, VSCALE in include/structs.h), which take
+ *     addresses: four sites, in cases 34, 35, 42 and 44.
  *   - Stack slots follow declaration order (sp28 0x28, sp38 0x38, q48 0x48,
  *     spD8 0x58).
  *
@@ -823,16 +825,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       `li; beq` form, two words off.  So a value is the ROM's; a variable
  *       is the plainest thing that makes one.  Three spellings with a value
  *       are byte-identical and the ROM cannot choose among them.
- *    5. Pointer temporaries to a Vec3f member, four sites: the block-local
- *       `Vec3f *vp` / `vq` in cases 34, 35 and 44, and the VSUB42 macro wrapping
- *       one in case 42.  At each the ROM reads `.x` through a register and
- *       `.y`/`.z` absolutely (or hoists them as values), which is an access
- *       through a pointer whose value cse knew; direct members were measured
- *       at all four and none matches.  So a pointer is the ROM's.  What is
- *       ours is its spelling: the original may have had an inline or a macro
- *       taking `Vec3f *` (the same shape recurs), or thirteen written-out
- *       blocks where VSUB42 stands; the ROM cannot say.
- *    6. This file's declarations and the other matched files' disagree in
+ *    5. This file's declarations and the other matched files' disagree in
  *       places.  PARTLY RESOLVED (notes/reconcile/STATUS.md): the actor
  *       record and the game-state record at 0x801E7530 are one definition
  *       each in include/structs.h now, and this file uses them.  STILL OPEN:
@@ -2104,25 +2097,18 @@ void func_8016A058(void) {
         break;
     case 34:    /* 0x8016E790 */
         for (i = 0; i < 4; i++) {
-            /* ODDITY: pointer temporaries.  ROM 0x8016E794..A8 hoists
-             * &D_8029F978.unk034 ($s0) and &D_802902D8.unk034 ($a0, with &D_802902D8
-             * derived as $a0-0x34), reads .x through them and .y/.z ABSOLUTELY
-             * inside the loop.  That is p->x / p->y / p->z through a pointer whose
-             * constant value cse1 knows: p->x stays (mem (reg p)), p->y/p->z fold to
+            /* The two positions go to VDOT as addresses.  ROM 0x8016E794..A8
+             * hoists &D_8029F978.unk34 ($s0) and &D_802902D8.unk34 ($a0, with
+             * &D_802902D8 derived as $a0-0x34), reads .x through them and .y/.z
+             * ABSOLUTELY inside the loop: an address taken explicitly is a pseudo
+             * whose constant cse1 knows, so x stays (mem (reg p)) and y/z fold to
              * constant addresses in find_best_addr.  Direct members would read
-             * 0/4/8 off one hoisted register.  The pointers are assigned at the TOP
-             * of the body, ahead of the `pl != NULL` branch: a user-variable pointer
-             * set after a conditional jump is not a loop.c movable unless every use
-             * is in its own basic block, and these are used again after the call.
-             * vq before vp is the ROM's order.  What the original wrote to get a
-             * pointer here (an inline, a macro, a parameter) is not recovered. */
-            Vec3f *vq = &D_8029F978.unk34; Vec3f *vp = &D_802902D8.unk34;
+             * 0/4/8 off one hoisted register.  (This site had two block-local
+             * pointers until the shared macros existed; the bytes are the same.) */
             pl = D_802902D8.unkD8->unk000[i];
             if (pl != NULL) {
-                if ((vp->x * pl->unk00.x + vp->y * pl->unk00.y +
-                     vp->z * pl->unk00.z + pl->unk0C) *
-                    (vq->x * pl->unk00.x + vq->y * pl->unk00.y +
-                     vq->z * pl->unk00.z + pl->unk0C) < 0.0f) {
+                if ((VDOT(&D_802902D8.unk34, &pl->unk00) + pl->unk0C) *
+                    (VDOT(&D_8029F978.unk34, &pl->unk00) + pl->unk0C) < 0.0f) {
                     func_8017797C();
                     if (D_8029F978.unk2C == &D_802902D8) { D_8029F978.unk2C = NULL; }
                     break;
@@ -2183,19 +2169,16 @@ void func_8016A058(void) {
                      * literal (0.1f) and broke the pool order from 0x801080A0 on. */
                     if (func_8014944C(D_802902D8.unk78.y, D_802902D8.unk84.y) < 0.1) {
                         dk = (D_802902D8.unk74 + 1.5) / D_802902D8.unk74;
-                        /* ODDITY: pointer temporary.  The scale goes through a
-                         * pointer; plain members cannot give the ROM's 0($s0) /
-                         * absolute / absolute here (measured: the function
-                         * changes length).  .z already has an address pseudo from the
-                         * sqrtf test, and when cse1 rescans from the label after that
-                         * test a plain `.x` access ahead of it turns `.z` into 8($s0)
-                         * (measured; z-first orders keep it absolute but emit z first).
-                         * Through the pointer no member address pseudo is created, so y and z
-                         * fold to constants. */
-                        { Vec3f *vp = &D_802902D8.unk58;
-                          vp->x = (f32)(vp->x * dk);
-                          vp->y = (f32)(vp->y * dk);
-                          vp->z = (f32)(vp->z * dk); }
+                        /* VSCALE, with the vector's address as its operand: plain
+                         * members cannot give the ROM's 0($s0) / absolute /
+                         * absolute here (measured: the function changes length).
+                         * .z already has an address pseudo from the sqrtf test,
+                         * and when cse1 rescans from the label after that test a
+                         * plain `.x` access ahead of it turns `.z` into 8($s0)
+                         * (measured; z-first orders keep it absolute but emit z
+                         * first).  Through the taken address no member address
+                         * pseudo is created, so y and z fold to constants. */
+                        VSCALE(&D_802902D8.unk58, dk);
                     }
                 }
             } else {
@@ -2314,18 +2297,16 @@ void func_8016A058(void) {
                     u = (f32)j / D_801EEC00;
                     func_80149398(&sp28, &D_8029F398[i], u,
                                   &D_8029F398[i + 1], 1.0f - u);
-                    /* ODDITY: pointer temporary, as in case 34 (the else arm
-                     * below matches with plain members).  ROM 0x8016F29C..2C0
-                     * reads all three player coords ABSOLUTELY inside this loop.  A
-                     * pointer temporary does that in a loop WITH a call: cse1 folds
-                     * vp->y/vp->z to constant addresses, and loop.c's single-use
-                     * replacement (loops with calls only) folds the one remaining use
-                     * of vp into vp->x.  Direct members would hoist the anchor and
-                     * read 0/4/8 off it. */
-                    { Vec3f *vp = &D_802902D8.unk34;
-                      sp28.x = sp28.x + vp->x;
-                      sp28.y = sp28.y + vp->y;
-                      sp28.z = sp28.z + vp->z; }
+                    /* VADD with the player's position as an address, as in
+                     * case 34 (the else arm below matches with plain members).
+                     * ROM 0x8016F29C..2C0 reads all three player coords
+                     * ABSOLUTELY inside this loop.  A taken address does that in
+                     * a loop WITH a call: cse1 folds y and z to constant
+                     * addresses, and loop.c's single-use replacement (loops with
+                     * calls only) folds the one remaining use of the address
+                     * into x.  Direct members would hoist the anchor and read
+                     * 0/4/8 off it. */
+                    VADD(&sp28, &sp28, &D_802902D8.unk34);
                     func_80177888(&sp28);
                 }
             } else {
@@ -2586,18 +2567,13 @@ void func_8016A058(void) {
         }
         break;
     case 42:    /* 0x8017035C */
-        /* ODDITY: a macro inside the function body, wrapping a pointer temporary.
-         * sp28 = o->unk0B4 - player position: in the object loop the ROM hoists
-         * the ADDRESS of .x ($a3, `lwc1 0($a3)`) and the VALUES of .y/.z
-         * ($f4/$f6), which only the pointer spelling gives.  It is written out at
-         * every site of the loop: the ROM's single copies at 0x801709E4 /
-         * 0x80170D4C / 0x80170D98 are what cross-jumping leaves of thirteen.
-         * Whether the original had a macro, an inline or thirteen written-out
-         * blocks the ROM cannot say. */
-    #define VSUB42(o) { Vec3f *vp = &D_802902D8.unk34; \
-          sp28.x = (o)->unk080.unk34.x - vp->x; \
-          sp28.y = (o)->unk080.unk34.y - vp->y; \
-          sp28.z = (o)->unk080.unk34.z - vp->z; }
+        /* sp28 = the platform's position - the player's, by VSUB with both as
+         * addresses: in the object loop the ROM hoists the ADDRESS of the
+         * player's .x ($a3, `lwc1 0($a3)`) and the VALUES of .y/.z ($f4/$f6),
+         * which a taken address gives and direct members do not.  It is
+         * written out at every site of the loop (fifteen): the ROM's single
+         * copies at 0x801709E4 / 0x80170D4C / 0x80170D98 are what
+         * cross-jumping leaves of them. */
         sp28.x = (-12.0f);
         sp28.z = 0.0f;
         func_801490AC(&sp28, &sp28, D_8028F8E0.unk78.y);
@@ -2735,50 +2711,50 @@ void func_8016A058(void) {
                  *    sched1 needs for 0x80170AE4..B00. */
                 for (ob = D_802904D4.next; ob != &D_802904D4; ob = ob->next) {
                     if (D_801EFD00 == 8 && ob->unk018 == 0xC) {
-                        VSUB42(ob);
+                        VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                         break;
                     }
                     if (D_801EFD00 == ob->unk018 + 0x24) {
-                        VSUB42(ob);
+                        VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                         break;
                     }
                     if (D_801E7530[0].unk01 == 8) {
-                        if (ob->unk018 != 0) { VSUB42(ob); }
+                        if (ob->unk018 != 0) { VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34); }
                     } else if (D_801E7530[0].unk01 == 0x2A) {
                         if (D_801EFD00 >= 1 && D_801EFD00 <= 6 && ob->unk018 == 0xD) {
-                            VSUB42(ob);
+                            VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                             break;
                         }
                         if (((D_801EAA44[D_801EAB24].unk04 >>
                               ((D_801E7530[0].unk03 - 1) * 5)) & 1) == 0) {
-                            if (ob->unk018 == 0x10) { VSUB42(ob); }
+                            if (ob->unk018 == 0x10) { VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34); }
                         } else if (((D_801EAA44[D_801EAB24].unk04 >>
                                      ((D_801E7530[0].unk03 - 1) * 5 + 1)) & 1) == 0) {
-                            if (ob->unk018 == 0x11) { VSUB42(ob); }
+                            if (ob->unk018 == 0x11) { VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34); }
                         } else if (((D_801EAA44[D_801EAB24].unk04 >>
                                      ((D_801E7530[0].unk03 - 1) * 5 + 2)) & 1) == 0) {
-                            if (ob->unk018 == 0x12) { VSUB42(ob); }
+                            if (ob->unk018 == 0x12) { VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34); }
                         } else if (((D_801EAA44[D_801EAB24].unk04 >>
                                      ((D_801E7530[0].unk03 - 1) * 5 + 3)) & 1) == 0) {
-                            if (ob->unk018 == 0x13) { VSUB42(ob); }
+                            if (ob->unk018 == 0x13) { VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34); }
                         } else if (ob->unk018 == 0x14) {
-                            VSUB42(ob);
+                            VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                         }
                     } else if (ob->unk018 == 6 && D_801E7530[0].unk01 == 1) {
-                        VSUB42(ob);
+                        VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                     } else if (D_801E7530[0].unk01 >= 2 && D_801E7530[0].unk01 <= 3) {
                         if (ob->unk018 == 8 &&
                             (D_801E7530[0].unk05[2] != 0 ||
                              (D_801E7530[0].unk05[3] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
-                            VSUB42(ob);
+                            VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                             break;
                         }
                         if (ob->unk018 == 7 &&
                             (D_801E7530[0].unk05[3] != 0 ||
                              (D_801E7530[0].unk05[2] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
-                            VSUB42(ob);
+                            VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                             break;
                         }
                     } else if (D_801E7530[0].unk01 >= 4 && D_801E7530[0].unk01 <= 5) {
@@ -2786,18 +2762,18 @@ void func_8016A058(void) {
                             (D_801E7530[0].unk05[4] != 0 ||
                              (D_801E7530[0].unk05[5] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
-                            VSUB42(ob);
+                            VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                             break;
                         }
                         if (ob->unk018 == 9 &&
                             (D_801E7530[0].unk05[5] != 0 ||
                              (D_801E7530[0].unk05[4] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
-                            VSUB42(ob);
+                            VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                             break;
                         }
                     } else if (ob->unk018 == 0xB && D_801E7530[0].unk01 == 6) {
-                        VSUB42(ob);
+                        VSUB(&sp28, &ob->unk080.unk34, &D_802902D8.unk34);
                     }
                 }
             }
