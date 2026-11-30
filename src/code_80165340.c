@@ -1,5 +1,6 @@
 #include "common.h"
 #include "structs.h"
+#define LOCAL_PROTOTYPE_func_801AE2E8
 #include "functions.h"
 #include "variables.h"
 
@@ -459,6 +460,7 @@ s32 func_80139CA0(char *name);
 void func_80133B90(Actor *a, f32 b);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 func_80147460(f32 a, f32 b);
+void func_80147704(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
@@ -508,7 +510,16 @@ void func_801A87CC(s32 a);
 void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
+/* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
+ * `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)`, three parameters,
+ * and that definition is matched.  func_80174D4C calls it with FOUR
+ * arguments: `addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of
+ * the `jal`s at 0x80174FC0 and 0x80175184.  With the definition's prototype
+ * in scope the calls do not compile.  Measured: this unprototyped declaration
+ * and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same
+ * bytes; the unprototyped one is kept, being the smaller claim (no prototype
+ * was in scope here; not that a wrong one was). */
+void func_801AE2E8();
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
@@ -518,6 +529,7 @@ void func_801BA700(void *a, Vec3f *b, Vec3f *c);
 void func_801BAF8C(void *a);
 void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
+int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);
 
 /* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
@@ -3351,8 +3363,8 @@ s32 func_80174B58(void) {
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
  *    (unk20 - 1000) at 0x80174FB4 and 0x80175178.  Its definition in
- *    src/code_801A8E30.c takes three and is matched; the fourth is this
- *    file's prototype only, which is how the call was compiled;
+ *    src/code_801A8E30.c takes three and is matched, so no prototype of it
+ *    was in scope here (the PROTOTYPE EXCEPTION at this file's declaration);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void func_80174D4C(void) {
@@ -3664,7 +3676,167 @@ void func_801758D0(s32 arg0) {
     func_8015C350(&D_802902D8.unk9C, &D_802902D8.unk78.x);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175EC0.s")
+/* The player rides what it is tied to (D_802902D8.unk2C): each frame it is
+ * moved to a point on that actor's back, found by sampling the actor's
+ * model animation at its clock (unkDC->unk4C + unk0C) -- the height from the
+ * y of the position and scale tracks, the lean from the rotation track --
+ * and takes the actor's velocity.  For the first five frames
+ * (D_8028FBD8.unk12) it goes half the way.
+ * What the ROM decided:
+ *  - the three tracks are searched as func_80145298 (src/code_801425D0.c)
+ *    searches its two, in that function's idiom: `d = b - a;
+ *    frac = (f32)abs(d); frac = (time - a) / frac;`.  i0 and i1 are s32 here
+ *    (no sll/sra at their uses; as s16, 401 words);
+ *  - the rotation track is first narrowed by a binary search whose bounds
+ *    are s16 (sll/sra 16 at every use, 0x80176130..0x801761C0) and whose
+ *    midpoint is the linear search's own counter `k` ($a0 for both; with a
+ *    variable of its own three registers rotate, 18 words);
+ *  - the height is an if/else with the whole statement in each arm.  jump2
+ *    merges the two tails and leaves the load of 21.0 ahead of the test; as
+ *    `sy * (c ? 4.0f : 21.0f) + py * 0.05`, or with the product in a local,
+ *    the y store sinks into the call's slot and the product leaves $f0
+ *    (LCS 368/378, four spellings);
+ *  - the `mul.s` in front of the `beql` at 0x801762E4 with a nop in its slot
+ *    is the assembler's: cc1 has the multiply in the annulled slot
+ *    (tools/fixup_asm.py pass 0b; this function is that rule's measured
+ *    site and is 377 words without it);
+ *  - VADD / VSUB / VSCALE with addresses.  The else arm is
+ *    VSCALE(&sp20, 1.0f): the ROM stores the three unscaled values to sp20
+ *    a second time there (0x8017640C..0x80176414), which is `x = x * 1.0f`
+ *    after fold.  A tuning constant that was 1 in the shipped build, by the
+ *    look of it. */
+void func_80175EC0(void) {
+    Vec3f sp10;
+    Vec3f sp20;
+    Quat sp30;
+    Mdl *o;
+    f32 time;
+    f32 frac;
+    f32 py;
+    f32 sy;
+    s32 d;
+    s32 i0, i1;
+    s16 lo, hi;
+    s32 k;
+
+    o = D_802902D8.unk2C->unkC8->unk0C;
+    i1 = -1;
+    i0 = -1;
+    time = D_802902D8.unk2C->unkDC->unk4C + D_802902D8.unk2C->unkDC->unk0C;
+    if (o->unk10 >= 2) {
+        for (k = 0; k < o->unk10; k++) {
+            if (time < (f32)o->unk20[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->unk20[i0].t - o->unk20[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->unk20[i1].t) / frac;
+        } else {
+            i0 = o->unk10 - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        py = o->unk20[i1].v[1] + (o->unk20[i0].v[1] - o->unk20[i1].v[1]) * frac;
+    } else {
+        py = o->unk20[0].v[1];
+    }
+    if (o->unk0E >= 2) {
+        i0 = -1;
+        i1 = -1;
+        for (k = 0; k < o->unk0E; k++) {
+            if (time < (f32)o->unk1C[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->unk1C[i0].t - o->unk1C[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->unk1C[i1].t) / frac;
+        } else {
+            i0 = o->unk0E - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        sy = o->unk1C[i1].v[1] + (o->unk1C[i0].v[1] - o->unk1C[i1].v[1]) * frac;
+    } else {
+        sy = o->unk1C[0].v[1];
+    }
+    if (o->unk12 >= 2) {
+        i0 = -1;
+        i1 = -1;
+        hi = o->unk12 - 1;
+        lo = 0;
+        while (lo <= hi) {
+            k = (lo + hi) >> 1;
+            if ((f32)o->unk24[k].t == time) {
+                break;
+            }
+            if (time < (f32)o->unk24[k].t) {
+                hi = k - 1;
+            } else {
+                lo = k + 1;
+            }
+        }
+        if (lo > 0) {
+            lo--;
+        }
+        for (k = lo; k < o->unk12; k++) {
+            if (time < (f32)o->unk24[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->unk24[i0].t - o->unk24[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->unk24[i1].t) / frac;
+        } else {
+            i0 = o->unk12 - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        func_80147704(&o->unk24[i1], &o->unk24[i0], frac, &sp30);
+    }
+    /* sp30 IS READ UNASSIGNED when the rotation track has fewer than two keys
+     * (the ROM's own; landed under the standing ruling on uninitialised reads
+     * the ROM performs).  The path: `bnez $v0,0x801762B0` at 0x8017611C, taken
+     * for unk12 < 2, lands behind the `jal func_80147704` at 0x801762A8, the
+     * only instruction that writes sp+0x30..0x3F; `addiu $a2,$sp,0x30` at
+     * 0x80176330 then hands the slot to func_801499A0.  func_80145298
+     * (src/code_801425D0.c), the same search, has an else arm there that
+     * uses the track's first key; this function has none.  Placements of an
+     * assignment that were built, each against the ROM's 378 words:
+     *   else { sp30 = <the first key's four floats>; }      389 words
+     *   else { sp30 = D_801ED3D0; }  (the identity)         390
+     *   sp30 = D_801ED3D0; at the top of the function       388
+     *   sp30.x = sp30.y = sp30.z = 0.0f; sp30.w = 1.0f; at the top   384
+     * Every one adds its own loads and stores; none can be free. */
+    if (D_802996E8[D_802902D8.unk2C->unkD4->unk02].unk27C & 0x10) {
+        sp10.y = sy * 4.0f + py * 0.05;
+    } else {
+        sp10.y = sy * 21.0f + py * 0.05;
+    }
+    sp10.x = 0.0f;
+    sp10.z = -5.0f;
+    func_801499A0(&sp10, &sp10, &sp30);
+    func_801490AC(&sp10, &sp10, D_802902D8.unk78.y);
+    VADD(&sp10, &sp10, &D_802902D8.unk2C->unk34);
+    VSUB(&sp20, &sp10, &D_802902D8.unk34);
+    if (D_8028FBD8.unk12 < 5) {
+        VSCALE(&sp20, 0.5);
+    } else {
+        VSCALE(&sp20, 1.0f);
+    }
+    VADD(&D_802902D8.unk34, &D_802902D8.unk34, &sp20);
+    D_802902D8.unk58 = D_802902D8.unk2C->unk58;
+}
 
 /* The player lets go of the enemy it holds (D_8028FBD8.unk4F0, a record of
  * D_802996E8[] found by its unkD4->unk02): the enemy's program is restarted

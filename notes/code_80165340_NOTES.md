@@ -37,20 +37,19 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_801758D0 | 380 | C, 380/380 |
 | func_80174D4C | 399 | C, 399/399 |
 | func_801735E8 | 448 | C, 448/448 |
-| func_80175EC0 | 378 | **assembly**: the C is the ROM's through cc1; blocked on `tools/fixup_asm.py` (below) |
+| func_80175EC0 | 378 | C, 378/378 (with `fixup_asm` pass 0b; reads `sp30` unassigned on one path, as the ROM does) |
 
-## func_80175EC0: blocked on the tool, not on the C
+## func_80175EC0 and `fixup_asm` pass 0b
 
-`notes/nearmiss/func_80175EC0_376of378_TOOL.c` has the body.  cc1 puts an FP
-multiply in the annulled slot of a `beql` (0x801762E4); the ROM has it in
-front of the branch with a nop in the slot.  The period assembler emptied
-likely slots too -- the guide already lists eleven bc1tl/bc1fl sites in
-functions still in assembly -- and pass 0 of `fixup_asm.py` skips likely
-branches.  `notes/fixup_asm-likely-hoist.patch` is the proposed change (not
-applied; measured in a scratch copy: the function is 378/378 with it, and no
-`.raw.s` of the verified build comes out different under the flags it is
-built with).  The same body also reads `sp30` unassigned on one path, as the
-ROM does; that is for the owner's ruling when the tool lets it land.
+cc1 puts an FP multiply in the annulled slot of a `beql` (0x801762E4); the
+ROM has it in front of the branch with a nop in the slot.  Pass 0b of
+`tools/fixup_asm.py` models that for INTEGER likely branches; the count
+(`notes/code_80165340/scan_mul_likely_slot.py`: 0 of 1033 likely branches
+with a multiply in the slot, 14 with a nop there and a multiply in front, 3
+of them integer) and the caveat (not behaviour-preserving in general) are at
+the rule and in the guide, "The multiply in a likely branch's slot".  The
+eleven `bc1tl`/`bc1fl` sites are not covered;
+`notes/fixup_asm-likely-fp-branch-pads.patch` is the unmeasured rest.
 
 ## Tools
 
@@ -147,8 +146,32 @@ its pragma lines removed and `rcmp.py` on the result.
 * `func_801743A8(s32, s16)` (`s32, s32` in code_801A8E30.c, code_801B7B40.c).
 * `func_801A6844` returns a value (`beqz $v0` at 0x80176D38; `void` in
   code_801B4010.c).
-* `func_801AE2E8` is called with four arguments at 0x80174FC0 and 0x80175184;
-  its matched definition in code_801A8E30.c takes three.
+* `func_801AE2E8` is called with four arguments at 0x80174FC0 and 0x80175184
+  (`addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178); its matched
+  definition in code_801A8E30.c takes three. PROTOTYPE EXCEPTION in this
+  file: declared `void func_801AE2E8();`. Measured byte-identical with that
+  and with a four-parameter prototype; the unprototyped form is kept. Not yet
+  entered in `notes/reconcile/EXCEPTIONS.md` (the header agent's file).
+
+## Members the large functions prove (for `include/structs.h`, not added locally)
+
+Kept here until the shared `Unk5AC` / `Unk164` land and can be edited under
+the padding rule.
+
+* `Unk5AC` +0x540 is `s16 unk540[3]`, and this file's `unk544` is its `[2]`:
+  func_80171924 forms &+0x540 (`addiu $s0,$v1,0x522` off &+0x1E, 0x80172474)
+  and walks three halfwords with a variable index (`sll 1` / `addu` / `lh` /
+  `sh 0($a1)`, 0x80172480..0x80172498, bound `slti 3` at 0x801724C0), then
+  reads +0x544 absolutely (0x801724CC). func_80176758 is byte-identical with
+  `unk540[2]` (measured).
+* `Unk5AC` +0x558 points at a "Footprnt" record (this file's `Ptcl`, 0x90
+  bytes: func_80176C70 allocates it by that name and size, 0x80176CA4, and
+  stores it at 0x80176E00). func_80176E9C reads through it: `+0xC` as a
+  platform (`lw 0xC($v1)` at 0x80176EF4, then that platform's actor position
+  at +0xB4), and the floats at `+0x38` and `+0x3C` (0x80176F80/84). It is the
+  record `src/code_801B4010.c` calls `Ptcl` and `src/code_80179810.c` /
+  `src/code_801A6820.c` call `NodeI` (0x90 bytes, an object at +0xC, linked
+  by func_801A69F8 into the registry at 0x8029F170): one type.
 * `func_80173D28(Actor *, Plane *)`, `func_80177390(void *desc)`,
   `func_80175388(f32 *, f32)`, `func_801754C0(Actor *)`,
   `func_80173CE8(s16)`, `func_80173F6C(s16)`.
