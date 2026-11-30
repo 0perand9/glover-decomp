@@ -276,6 +276,14 @@ build/src/code_80162BE0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80162BE0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80165340.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x8710..0x9570 and its last literal,
+# func_80177390's "thought.bmp", ends at 0x9568; the eight zero bytes up to
+# code_801779C0's pair belong to no symbol. spimdisasm hangs them on that
+# string, so they rode in func_80177390's migrated .s while it was assembly;
+# the section's own trailing .align emits them now (as for code_801779C0
+# below). With the function still a pragma the flag adds nothing: the run is
+# already a multiple of sixteen.
+build/src/code_80165340.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_801779C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801779C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # This object's .rodata run is ROM 0x9570..0x9780 and cc1's part of it ends at
@@ -390,6 +398,12 @@ build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # gas -O1, 6 words and a length mismatch at gas -O2).
 build/src/code_8011C7F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 9 is ROM 0x1DC0..0x2890 and its last literal, func_80129AFC's 8.0f, ends
+# at 0x288C; the four zero bytes up to the next object's pool belong to no
+# symbol. They rode in func_80129AFC's migrated .s (behind D_80101888) while
+# that function was assembly; now that it is C the section's own trailing
+# .align emits them (as for code_801779C0 below).
+build/src/code_8011C7F0.c.o: FIXUPFLAGS := --pad-rodata16
 # code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
 # "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
 # part of what proves that boundary), values live in $s0-$s7 across calls and

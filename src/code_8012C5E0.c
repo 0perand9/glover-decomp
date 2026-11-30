@@ -64,9 +64,9 @@ typedef struct Path {
 
 /* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
  * Obj, 0x180 bytes there; it carries an actor at +0x80). */
-typedef struct Ply {
-    /* 0x000 */ struct Ply *prev;
-    /* 0x004 */ struct Ply *next;
+typedef struct Plat {
+    /* 0x000 */ struct Plat *prev;
+    /* 0x004 */ struct Plat *next;
     /* 0x008 */ u8    pad008[0x24];
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ u8    pad030[8];

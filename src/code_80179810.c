@@ -279,14 +279,14 @@ typedef struct ActSkel {
  *
  * Fields are named by hex offset; only those a decompiled function below
  * touches are spelled out, the rest is explicit padding. --------------------- */
-typedef struct Ply {
-    /* 0x000 */ struct Ply *prev;
-    /* 0x004 */ struct Ply *next;
+typedef struct Plat {
+    /* 0x000 */ struct Plat *prev;
+    /* 0x004 */ struct Plat *next;
     /* 0x008 */ Vec3f unk08;
     /* 0x014 */ u32   unk14;
     /* 0x018 */ s32   unk18;
     /* 0x01C */ f32   unk1C;
-    /* 0x020 */ struct Ply *unk20;
+    /* 0x020 */ struct Plat *unk20;
     /* 0x024 */ Burst *unk24;
     /* 0x028 */ Orbit *unk28;
     /* 0x02C */ Spin *unk2C;
@@ -337,9 +337,9 @@ typedef struct Rec120 {
 /* A node of the registry at 0x8029F170 that src/code_801A6820.c owns (its
  * NodeI, 0x90 bytes, count behind the sentinel): something that hangs off an
  * object by an offset, with the object at +0x0C. */
-typedef struct NodeI {
-    /* 0x00 */ struct NodeI *prev;
-    /* 0x04 */ struct NodeI *next;
+typedef struct Ptcl {
+    /* 0x00 */ struct Ptcl *prev;
+    /* 0x04 */ struct Ptcl *next;
     /* 0x08 */ u8     pad08[4];
     /* 0x0C */ Obj   *unk0C;
     /* 0x10 */ Vec3f *unk10;
