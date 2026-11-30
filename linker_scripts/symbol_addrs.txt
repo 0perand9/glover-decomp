@@ -1333,3 +1333,12 @@ D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:func_801B4BBC
 D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:func_801B614C
 D_8010BCB8 = 0x8010BCB8; // type:f32 size:0x4 function_owner:func_801B614C
 D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
+
+// src/code_801B4010.c -- an empty function directly behind func_801B4078:
+// 0x801B48D4 is a second `jr $ra` / nop pair, 8 bytes, that nothing in the ROM
+// calls. spimdisasm has no reference to cut on, so it left the pair inside
+// func_801B4078's .s (537 words where the function is 535). Declared here so
+// that it is a function of its own, in C, and func_801B4078 can come out of
+// assembly without it.
+func_801B4078 = 0x801B4078; // type:func size:0x85C
+func_801B48D4 = 0x801B48D4; // type:func size:0x8

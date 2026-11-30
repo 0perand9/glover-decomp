@@ -138,7 +138,9 @@ typedef struct Actor {
     /* 0x1C */ s32   unk1C;              /* 801425D0; a pointer in 8015C350 */
     /* 0x20 */ s16   unk20;              /* 8015C350, 80165340, 80182090, 80191120 */
     /* 0x22 */ s8    unk22;              /* 801425D0, 80165340, 80191120, 8019A990, 801B7B40 */
-    /* 0x23 */ u8    unk23;              /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80 */
+    /* 0x23 */ u8    unk23;              /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80.
+                                          * 801B4010: `lbu $v1,0x23($s1)` at 0x801B4E18, a period in frames
+                                          * (func_801B4D90 divides D_802004E0 by it) */
     /* 0x24 */ s16   unk24;              /* 80165340 */
     /* 0x26 */ s16   unk26;              /* 8010E0D0, 8011AB30, 8011C7F0, 801425D0, 8015C350 */
     /* 0x28 */ u32   unk28;              /* flags. ten files */
