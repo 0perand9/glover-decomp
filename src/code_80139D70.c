@@ -146,7 +146,6 @@ extern void func_80194FE8(void);
 extern void func_801A6B5C(void);
 extern void func_8015D020(void *);
 extern void func_801ACDFC(void);
-extern void func_801366E8(void);
 extern void func_80160EFC(void);
 extern void func_801AEE04(void);
 extern void func_80171924(void);
