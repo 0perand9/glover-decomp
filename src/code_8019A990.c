@@ -1569,26 +1569,59 @@ void func_8019F9F4(Unk300 *o) {
     o->ai.unk198 &= ~1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A0064.s")
-
-/* A particle (0x90 bytes; src/code_801B4010.c's Ptcl, which func_801A6844
- * fills in and func_801A69F8 links into the list), as far as func_801A02A0
- * touches it. */
+/* A ground particle (0x90 bytes; src/code_801B4010.c's Ptcl, which
+ * func_801A6844 fills in and func_801A69F8 links into the list), as far as
+ * this file touches it: where it is, how long it has left and how big. */
 typedef struct Ptcl {
-    /* 0x00 */ u8    pad00[0x18];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ u8    pad1C[0x4];
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ Vec3f unk14;
     /* 0x20 */ Vec3f unk20;
     /* 0x2C */ u8    pad2C[0x3];
     /* 0x2F */ u8    unk2F;
     /* 0x30 */ u8    unk30;
     /* 0x31 */ u8    pad31[0x3];
     /* 0x34 */ f32   unk34;
-    /* 0x38 */ s32   unk38;
+    /* 0x38 */ f32   unk38;
     /* 0x3C */ u8    pad3C[0x4E];
     /* 0x8A */ u8    unk8A;
     /* 0x8B */ u8    pad8B[0x5];
 } Ptcl; /* 0x90 */
+
+void func_801743A8(s32 arg0, s32 arg1);
+
+/* The frame of a shock-wave particle: once it has more than 20 frames behind
+ * it, whoever stands on the ground inside its ring (between 7.5 and 10 times
+ * its size out for the player, 7 and 10 for the ball) is thrown outwards and
+ * up.  The player only when he can be (not riding, no cutscene).
+ *
+ * The distance is in $f22 across the calls, a variable.  The ball's 6.0f is
+ * one load for the push and the lift (0x801A025C); the player's push is 8
+ * over the distance, so his 6.0f has an entry of its own. */
+void func_801A0064(Ptcl *p) {
+    Vec3f sp10;
+    f32 d;
+
+    if (p->unk2F > 0x14) {
+        if (D_802902D8.unkD8->unk188 != 0 && !(D_8028FBD8.unk55C & 1) && D_80290188[21] == 0 && D_8028FBD8.unk1E == 0) {
+            func_80149428(&sp10, &D_802902D8.unk34, &p->unk14);
+            d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
+            if (d < p->unk38 * 10.0f && p->unk38 * 7.5 < d) {
+                func_801743A8(2, 1);
+                func_80148D50(&D_802902D8.unk58, &sp10, 8.0f / d);
+                D_802902D8.unk28 |= 0x2000;
+                D_802902D8.unk58.y = 6.0f;
+            }
+        }
+        if (D_8029F978.unkD8->unk188 != 0) {
+            func_80149428(&sp10, &D_8029F978.unk34, &p->unk14);
+            d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
+            if (d < p->unk38 * 10.0f && p->unk38 * 7.0f < d) {
+                func_80148D50(&D_8029F978.unk58, &sp10, 6.0f / d);
+                D_8029F978.unk58.y = 6.0f;
+            }
+        }
+    }
+}
 
 extern s32 D_80297910;
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
@@ -1599,7 +1632,7 @@ void func_801A69F8(Ptcl *p);
  *
  * What the ROM decided:
  *  - The level is the member D_801E7530[0].unk01: its load stays behind the
- *    store of unk18 (swc1 0x18 / lui / lb at 0x801A0350), which leaves the
+ *    store of unk14.y (swc1 0x18 / lui / lb at 0x801A0350), which leaves the
  *    `li 0x96` for the branch's slot and the unk2F store to be annulled into
  *    the bc1fl.  A bare `s8` global floats above the store (99/105 aligned).
  *  - unk8A is a u8 and the quotient a float: the compare against
@@ -1616,14 +1649,14 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
 
     p = func_8013FCDC(sizeof(Ptcl), 1, "Footprnt");
     if (func_801A6844(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
-        p->unk18 = p->unk18 + a;
+        p->unk14.y = p->unk14.y + a;
         if (D_801E7530[0].unk01 == 0xD) {
-            if (p->unk18 < 0.5) {
-                p->unk18 = 0.5f;
+            if (p->unk14.y < 0.5) {
+                p->unk14.y = 0.5f;
             }
         }
         p->unk2F = 0x96;
-        p->unk38 = 0;
+        p->unk38 = 0.0f;
         p->unk30 = 0;
         p->unk8A = p->unk2F / (f32)n;
         p->unk20 = *(Vec3f *)&D_801ED3E0;
