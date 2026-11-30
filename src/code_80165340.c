@@ -3222,7 +3222,47 @@ s32 func_8017723C(void) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80177390.s")
+/* (Re)makes the two sprites of the thought bubble, D_8028FBD8.unk568[]: [0]
+ * is "thought.bmp", centred on its own size; [1] is the widget described by
+ * `arg0`, offset (-14, -21).  Both white, opaque, zero-sized; [0] goes to
+ * the head of the sprite list and [1] behind it.
+ * The second sprite is written with the loop index although the arm is
+ * `i == 1`: the ROM reaches it as 0x4($s1), off the array's hoisted address,
+ * three times (0x80177408..0x80177420); with a literal [1] the second and
+ * third reference are absolute (109 words for 107).  The `sll`/`addu` ahead
+ * of the test is loop.c replacing `i == 1` by a compare of the reduced
+ * pointer, with the 1 it shares with the store to unk21. */
+void func_80177390(void *arg0) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        if (D_8028FBD8.unk568[i] != NULL) {
+            func_8014ACB4(D_8028FBD8.unk568[i]);
+            func_80141720((void **)&D_8028FBD8.unk568[i]);
+        }
+        D_8028FBD8.unk568[i] = func_8013FCDC(0x38, 1, "Spr");
+        if (i == 1) {
+            func_8014B7F0(D_8028FBD8.unk568[i], arg0, 0);
+            D_8028FBD8.unk568[i]->unk22 = -0xE;
+            D_8028FBD8.unk568[i]->unk23 = -0x15;
+        } else {
+            func_8014FCF8((void **)&D_8028FBD8.unk568[i]->unk08, func_80139CA0("thought.bmp"), 1);
+            D_8028FBD8.unk568[i]->unk22 = -D_8028FBD8.unk568[i]->unk08->unk0C / 2;
+            D_8028FBD8.unk568[i]->unk23 = -D_8028FBD8.unk568[i]->unk08->unk0E / 2;
+        }
+        D_8028FBD8.unk568[i]->unk20 = 0xFF;
+        D_8028FBD8.unk568[i]->unk21 = 1;
+        D_8028FBD8.unk568[i]->unk1D = 0xFF;
+        D_8028FBD8.unk568[i]->unk1E = 0xFF;
+        D_8028FBD8.unk568[i]->unk1F = 0xFF;
+        D_8028FBD8.unk568[i]->unk18 = 0;
+        D_8028FBD8.unk568[i]->unk1A = 0;
+        D_8028FBD8.unk568[i]->unk2C = 0;
+        D_8028FBD8.unk568[i]->unk2E = 0;
+    }
+    func_8014AC1C(D_8028FBD8.unk568[0], NULL);
+    func_8014AC1C(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017753C.s")
 
