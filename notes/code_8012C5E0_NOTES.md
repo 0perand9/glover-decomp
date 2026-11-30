@@ -239,3 +239,13 @@ lacks.
   0x80131F7C, 0x80131FB0, 0x80131FD8). Through a `u8 *` each takes the
   unsigned conversion: 984 instructions for 817. For the header agent: the
   member is `s8 *`, or the stores were cast.
+
+## Labels inside the object named from outside (checked at 2a92238)
+
+Scanning every `.s` of a clean split outside
+`asm/nonmatchings/code_8012C5E0/` for any `.L`, `func_`, `D_` or `jtbl_`
+name with an address in [0x8012C5E0, 0x801326E4): none. The two seams beside
+the object (`main_seam_8012C5D8`, `main_seam_801326E4`) decode to nops and
+data words, not to branches, and every caller of this object's functions is
+C. So nothing like `code_80133E60`'s `.L80133F14` is needed here, also once
+func_8012EFD0 becomes C.
