@@ -34,6 +34,19 @@
 /* An object's path (Obj+0x38), as src/code_80179810.c has it: a countdown,
  * the direction of travel, the stop being made for and the one last
  * reached. */
+typedef struct AnimSeg {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ u8  unk08[4];
+} AnimSeg; /* 0x0C */
+
+/* An object's own rotation (Obj+0x2C; src/code_80179810.c's Spin). */
+typedef struct Spin {
+    /* 0x00 */ u8    pad00[0x28];
+    /* 0x28 */ f32   unk28;
+} Spin;
+
 typedef struct Path {
     /* 0x00 */ u8    pad00[0x50];
     /* 0x50 */ s16   unk50;
@@ -50,11 +63,77 @@ typedef struct Path {
 typedef struct Obj {
     /* 0x000 */ struct Obj *prev;
     /* 0x004 */ struct Obj *next;
-    /* 0x008 */ u8    pad008[0x30];
+    /* 0x008 */ u8    pad008[0x24];
+    /* 0x02C */ Spin *unk2C;
+    /* 0x030 */ u8    pad030[8];
     /* 0x038 */ Path *unk38;
     /* 0x03C */ u8    pad03C[0x44];
     /* 0x080 */ Actor act;
 } Obj;
+
+/* The camera object at 0x8028F9C8 (src/code_80162BE0.c's Camera has the
+ * whole of it; an actor at +4). */
+typedef struct Camera {
+    /* 0x000 */ f32   unk000;
+    /* 0x004 */ Actor unk004;
+    /* 0x0E8 */ u8    pad0E8[0x78];
+    /* 0x160 */ f32   unk160;
+} Camera;
+extern Camera D_8028F9C8;
+
+/* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
+ * is at +0x30. */
+typedef struct NodeJ {
+    /* 0x00 */ u8  pad00[0x30];
+    /* 0x30 */ f32 unk30;
+} NodeJ;
+
+/* What D_80299244 points to: this file reads the float at +4 and stores
+ * the one at +0x10. */
+typedef struct Unk80299244 {
+    /* 0x00 */ u8  pad00[4];
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ u8  pad08[8];
+    /* 0x10 */ f32 unk10;
+} Unk80299244;
+extern Unk80299244 *D_80299244;
+
+/* A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
+ * the two words are src/code_8011C7F0.c's). */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  pad12[0xA];
+} SaveSlot; /* 0x1C */
+extern SaveSlot D_801EAA44[];
+
+/* An enemy's own state, the 0x1E4 bytes behind its actor record
+ * (src/code_80191120.c's NmeAi, src/code_80197360.c's NmeCfg). */
+typedef struct NmeAi {
+    /* 0x000 [0x0E4] */ u8    pad000[0x188];
+    /* 0x188 [0x26C] */ s32   unk188;
+    /* 0x18C [0x270] */ u8    pad18C[0x58];
+} NmeAi; /* 0x1E4 */
+
+/* One enemy: the 0x300-byte records at 0x802996E8. */
+typedef struct Unk300 {
+    /* 0x000 */ Actor   actor;
+    /* 0x0E4 */ NmeAi   ai;
+    /* 0x2C8 */ SfxSlot sfx[2];
+} Unk300; /* 0x300 */
+extern Unk300 D_802996E8[];
+
+extern Quat D_801E76E0;
+
+#define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
+#define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
 typedef struct ObjList {
     /* 0x00 */ s32 count;
@@ -65,9 +144,13 @@ extern ObjList D_802904D0;
 extern Vec3f D_801EE8E4;
 extern u8 D_801EC748;
 
+f32 sqrtf(f32 x);
+Obj *func_8017DBA0(s32 id);
 Obj *func_8017DBD8(Obj *n, s32 id);
 void func_8011FF40(s32 level);
 void func_80114740(void);
+f32 func_8015B524(Vec3f *pos, void **arg1, void **arg2, struct ActCol *col);
+NodeJ *func_801B5458(s32 id);
 void func_80130620(Obj *o, s32 stop);
 
 /* The unreferenced "$Revision: 1.17 $" / "$Revision: 1.49 $" pair that opens
@@ -77,9 +160,74 @@ void func_80130620(Obj *o, s32 stop);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012C5E0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012D22C.s")
+/* Keep the player and the ball inside a circle of radius 1100 about the
+ * origin (their positions are normalised and scaled back out to it), and
+ * while enemy 0 is not in state 1 turn object 1: for the first 60 frames
+ * (the enemy's unk188 counts them) about the axis at 0x801E76E0, by pi, and
+ * after that not at all.
+ *
+ * The positions go through the vector macros (notes/code_80162BE0/README.md):
+ * the ROM forms &actor.unk34 once in $s0, reads x at 0($s0) and z by absolute
+ * address. With direct members cse relates the two and z is 8($s0): 104
+ * instructions for 106. */
+void func_8012D22C(void) {
+    Obj *o;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012D3D4.s")
+    if (VEC_LEN_XZ(&D_802902D8.unk34) > 1100.0f) {
+        func_80149604(&D_802902D8.unk34);
+        VEC_SCALE_XZ(&D_802902D8.unk34, 1100.0f);
+    }
+    if (VEC_LEN_XZ(&D_8029F978.unk34) > 1100.0f) {
+        func_80149604(&D_8029F978.unk34);
+        VEC_SCALE_XZ(&D_8029F978.unk34, 1100.0f);
+    }
+    if (D_802996E8[0].actor.unk22 != 1) {
+        o = func_8017DBA0(1);
+        if (D_802996E8[0].ai.unk188++ < 60) {
+            func_80149568((Vec3f *)&D_801E76E0);
+            o->unk2C->unk28 = 3.1415927f;
+            o->act.unk28 |= 0x4000;
+            func_80148C3C(&o->act.unkAC, &D_801E76E0);
+        } else {
+            o->act.unkAC.w = 0.0f;
+        }
+    }
+}
+
+/* Set an actor's speed (ActBeh.unk0C, with unk04 at 0.8 of it) and the rate
+ * of its animation segment 15 from one of three presets.
+ *
+ * `__inline`, not static: the ROM has it here out of line and open-coded
+ * three times in func_8012D478 (0x8012D520, 0x8012E4B0, 0x8012EC98), each
+ * copy with the same six constants pooled again.
+ *
+ * `speed` and `rate` are read unassigned when `kind` is not 1, 2 or 3, and
+ * that is the ROM's: 0x8012D3F0 (kind < 1) and 0x8012D3FC (kind > 3) jump
+ * straight to the stores at 0x8012D43C, which write $f0 and $f4 with nothing
+ * on those paths having set either (the loads at 0x8012D408..0x8012D438 are
+ * all skipped). Built with an assignment: initialisers at the declarations
+ * 43 instructions for 41, a `default:` arm 45. */
+__inline void func_8012D3D4(Actor *a, s32 kind) {
+    f32 speed;
+    f32 rate;
+
+    switch (kind) {
+    case 3:
+        speed = rate = 1.0f;
+        break;
+    case 2:
+        speed = 1.6f;
+        rate = 1.4f;
+        break;
+    case 1:
+        speed = 2.3f;
+        rate = 2.0f;
+        break;
+    }
+    a->unkD0->unk0C = speed;
+    a->unkD0->unk04 = a->unkD0->unk0C * 0.8;
+    a->unkDC->unk48[15].unk04 = rate;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012D478.s")
 
@@ -114,9 +262,58 @@ void func_80130620(Obj *o, s32 stop) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8013067C.s")
+/* On frame 0 give every moving object a shadow record (func_80142700 with
+ * flag 8) and the floor under it; then set the camera's unk160 and the
+ * +0x10 of what D_80299244 points to, from the height of water 0x9F. */
+void func_8013067C(void) {
+    Obj *o;
+    void *sp10;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8013072C.s")
+    if (D_802004E0 == 0) {
+        for (o = D_802904D0.sentinel.prev; o != &D_802904D0.sentinel; o = o->prev) {
+            func_80142700(&o->act, 8);
+            o->act.unkCC->unk00 = func_8015B524(&o->act.unk34, &o->act.unkCC->unk04, &sp10, NULL);
+        }
+    }
+    D_8028F9C8.unk160 = 200.0f;
+    D_80299244->unk10 = func_801B5458(0x9F)->unk30 - D_80299244->unk04;
+}
+
+/* On frame 0, for each of five bits of the save slot (bit i of unk08, or for
+ * i == 3 bit 3 of unk04, each shifted up by five per world), exchange the
+ * positions of objects 11 + i and 21 + i.
+ *
+ * The exchange is written out in both arms: cross-jumping merges them from
+ * the second func_8017DBA0 call on (0x80130818), with only the two id
+ * computations left apart. */
+void func_8013072C(void) {
+    s16 i;
+    Obj *a;
+    Obj *b;
+    Vec3f tmp;
+
+    if (D_802004E0 == 0) {
+        for (i = 0; i < 5; i++) {
+            if (i == 3) {
+                if ((D_801EAA44[D_801EAB24].unk04 >> ((D_801E7530[0].unk03 - 1) * 5 + 3)) & 1) {
+                    a = func_8017DBA0(0xE);
+                    b = func_8017DBA0(0x18);
+                    tmp = a->act.unk34;
+                    a->act.unk34 = b->act.unk34;
+                    b->act.unk34 = tmp;
+                }
+            } else {
+                if ((D_801EAA44[D_801EAB24].unk08 >> ((D_801E7530[0].unk03 - 1) * 5 + i)) & 1) {
+                    a = func_8017DBA0(i + 0xB);
+                    b = func_8017DBA0(i + 0x15);
+                    tmp = a->act.unk34;
+                    a->act.unk34 = b->act.unk34;
+                    b->act.unk34 = tmp;
+                }
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_801308A4.s")
 
