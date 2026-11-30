@@ -4166,7 +4166,6 @@ extern Vec3f   D_801EFCCC;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
 void func_801B392C(s32 arg0);
-void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
 f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_8018C700(s16 arg0, s32 arg1);

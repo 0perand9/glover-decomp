@@ -23,6 +23,9 @@
 #include "common.h"
 #include "structs.h"
 
+/* not defined in C */
+void func_801B39DC(s8 arg0, s8 arg1, f32 arg2);
+
 /* src/code_8010E0D0.c */
 void func_8010E6AC(void);
 void func_8010F94C(void);
