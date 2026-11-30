@@ -318,9 +318,6 @@ int abs(int x);
 f32 sqrtf(f32);
 f32 sinf(f32);
 f32 cosf(f32);
-void osCreateMesgQueue(void *mq, void *msg, s32 count);
-void osSetEventMesg(s32 e, void *mq, void *msg);
-s32 osContInit(void *mq, u8 *bitpattern, OSContStatus *status);
 /* Defined in C in other files, which have no caller outside themselves until
  * now and so are not in include/functions.h yet. func_801628F4 and
  * func_801B33A0 are declared there over private views of the actor record

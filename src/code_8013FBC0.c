@@ -126,7 +126,6 @@ extern void *memcpy(void *dst, const void *src, u32 n);
 extern void osInvalDCache(void *vaddr, s32 nbytes);
 extern void osWritebackDCache(void *vaddr, s32 nbytes);
 extern s32 osPiStartDma(void *mb, s32 pri, s32 dir, u32 devAddr, void *vAddr, u32 nbytes, void *mq);
-extern s32 osRecvMesg(void *mq, void *msg, s32 flag);
 
 void *func_8013FDF8(s32 size, s32 clear, char *name);
 void *func_80140528(s32 size, s32 clear, char *name);

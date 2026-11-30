@@ -28,4 +28,16 @@ typedef struct {
 
 typedef s32 OSEvent;
 
+
+/* The functions. Each prototype is its definition's own first line (the file
+ * is named), on one line; the game's files and the library both see it. A
+ * game file that is byte-exact only with another declaration keeps its own,
+ * marked PROTOTYPE EXCEPTION, and defines LOCAL_PROTOTYPE_<name> ahead of its
+ * includes (notes/reconcile/EXCEPTIONS.md). Maintained with
+ * notes/reconcile/sdkproto.py. */
+void osCreateMesgQueue(OSMesgQueue *mq, OSMesg *msg, s32 msgCount); /* os/createmesgqueue.c */
+s32 osRecvMesg(OSMesgQueue *mq, OSMesg *msg, s32 flag); /* os/recvmesg.c */
+s32 osSendMesg(OSMesgQueue *mq, OSMesg msg, s32 flag); /* os/sendmesg.c */
+void osSetEventMesg(OSEvent event, OSMesgQueue *mq, OSMesg msg); /* os/seteventmesg.c */
+
 #endif /* _OS_MESSAGE_H_ */

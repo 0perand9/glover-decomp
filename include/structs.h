@@ -46,6 +46,7 @@
 #include "PR/os_thread.h"
 #include "PR/os_message.h"
 #include "PR/os_time.h"
+#include "PR/os_vi.h"
 
 /* ---- basic value types -------------------------------------------------- */
 

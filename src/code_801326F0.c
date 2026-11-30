@@ -46,7 +46,6 @@ typedef struct {
 extern u8 D_80201008[];
 
 extern void osInvalDCache(void *vaddr, s32 nbytes);
-extern s32 osRecvMesg(void *mq, OSMesg *msg, s32 flag);
 
 /* 0x801D1C50 takes exactly the seven arguments of osPiStartDma in exactly
  * that order -- message block, priority, direction, device address, RAM

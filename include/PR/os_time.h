@@ -23,4 +23,14 @@ typedef struct OSTimer_s {
     OSMesg            msg;
 } OSTimer;
 
+
+/* The functions. Each prototype is its definition's own first line (the file
+ * is named), on one line; the game's files and the library both see it. A
+ * game file that is byte-exact only with another declaration keeps its own,
+ * marked PROTOTYPE EXCEPTION, and defines LOCAL_PROTOTYPE_<name> ahead of its
+ * includes (notes/reconcile/EXCEPTIONS.md). Maintained with
+ * notes/reconcile/sdkproto.py. */
+OSTime osGetTime(void); /* os/gettime.c */
+s32 osSetTimer(OSTimer *t, OSTime countdown, OSTime interval, OSMesgQueue *mq, OSMesg msg); /* os/settimer.c */
+
 #endif /* _OS_TIME_H_ */

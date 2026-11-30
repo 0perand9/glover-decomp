@@ -107,11 +107,8 @@ typedef struct Obj_80180024 {
     QueueNode *unk668;
 } Obj_80180024;
 
-extern void *osViGetCurrentFramebuffer(void);
-extern void *osViGetNextFramebuffer(void);
 extern Obj_80180024 D_801FFE60;
 extern s16 D_801EFC9C[];
-extern void osSetTimer(OSTimer *t, u64 countdown, u64 interval, OSMesgQueue *mq, OSMesg msg);
 
 extern f32 D_80108984;
 extern u8  D_80292C10;
@@ -120,21 +117,13 @@ extern u8  D_80294C30[];
 extern u8  D_80296C30[];
 extern ModeEntry D_801F4790[];
 extern ModeEntry D_801F47B8[];
-extern void osCreateMesgQueue(void *arg0, void *arg1, s32 arg2);
-extern void osCreateViManager(s32 arg0);
 extern void osViSetMode(void *arg0);
-extern void osViBlack(s32 arg0);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(void *dst, void *src, s32 len);
-extern void osViSetYScale(f32 arg0);
-extern void osViSetEvent(void *arg0, s32 arg1, s32 arg2);
-extern void osSetEventMesg(s32 arg0, void *arg1, s32 arg2);
-extern void osCreateThread(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5);
-extern void osStartThread(void *arg0);
 extern s16 D_801EFC98[2];
 extern u8  D_801EFC90;
 extern u8  D_801EFC91;
@@ -143,11 +132,8 @@ extern u8  D_801FFC98[];
 extern u8  D_80200168[];
 extern f32 D_80108988;
 extern void *D_80290424;
-extern void osRecvMesg(void *mq, void *msg, s32 flag);
-extern void osStopThread(void *arg0);
 extern void func_801C0B70(void *arg0, s32 arg1);
 extern s32 osSetIntMask(s32 arg0);
-extern void osSendMesg(void *arg0, void *arg1, s32 arg2);
 extern void osWritebackDCacheAll(void);
 extern void osSpTaskYield(void);
 extern s32  osSpTaskYielded(OSTask *tp);
@@ -156,7 +142,6 @@ extern void osSpTaskStartGo(OSTask *tp);
 extern void func_801804A0(s32 id, char *name);
 extern void func_80180534(s32 id);
 extern char D_8010898C[];
-extern void osViSwapBuffer(void *frameBufPtr);
 extern char D_80108994[];
 extern char D_80108998[];
 

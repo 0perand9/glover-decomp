@@ -87,10 +87,6 @@ extern u8 *D_801EAB2C;
 extern u8 D_801FA9A8;
 extern u8 D_80290193;
 
-extern u64 osGetTime(void);
-extern s32 osEepromProbe(void *mq);
-extern s32 osEepromLongRead(void *mq, u8 address, u8 *buffer, int length);
-extern s32 osEepromLongWrite(void *mq, u8 address, u8 *buffer, int length);
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void *memcpy(void *dst, const void *src, u32 n);
 extern s32 func_80139D14(u8 *buf, s32 len);
