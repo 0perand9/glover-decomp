@@ -1,0 +1,216 @@
+/* func_80191284 (src/code_80191120.c) -- NOT LANDED.  132 instructions built
+ * against the ROM's 134; 124/134 on an opcode+register LCS (rcmp.py LCS=1),
+ * 20/134 positionally because of the two missing words.  Never linked.
+ *
+ * WHAT IT DOES.  Called when an enemy of a type that is already on the level
+ * is spawned (D_802996A8[idx] counts instances per type): it gives the new
+ * enemy a private copy of the 0x1C-byte "ActSkel" record ("UniqObjC") and a
+ * deep copy of the mesh tree hanging off its +0xC, reports "Found duplicate
+ * enemy %s", and counts the instance.  The mesh copy is func_80191120's body,
+ * open-coded: same allocation tags ("UniqAct", "UniqSpr"), same loop, and
+ * the two recursive calls go to func_80191120 out of line.
+ *
+ * WHAT THIS BODY NEEDS AROUND IT (none of it is on the branch; the patch
+ * against 758c40d is the diff of these four things plus the body):
+ *   - `__inline` on func_80191120, without `static` (the ROM has it out of
+ *     line and open-coded here, as func_80193B14 is in func_80193FC8);
+ *   - func_80191120's two tags as literals "UniqAct" / "UniqSpr" instead of
+ *     the externs D_80109D04 / D_80109D0C.  Until func_80191284 is C those
+ *     strings come out of ITS migrated .s (function_owner entries in
+ *     linker_scripts/symbol_addrs.txt), so the literals cannot land first;
+ *   - ActSkel at its full 0x1C: `u8 pad10[8]; s32 unk18;` behind unk0C
+ *     (src/code_801425D0.c's layout; the alloc size and the seven-word copy
+ *     are the ROM's);
+ *   - the `extern void func_80191284(...)` line under "Still assembly" goes.
+ *
+ * THE REMAINING DIFF, all of it in two places.
+ *
+ * (A) A BASIC-BLOCK BOUNDARY the ROM has and this body does not, between the
+ * skeleton copy and the mesh copy.  ROM:
+ *
+ *     801912BC  addiu $a0,$zero,0x1C
+ *     801912C0  lw    $s0,0xC8($s4)        `old`, AHEAD of the string address
+ *     801912C4  lui/addiu $a2, "UniqObjC"
+ *     801912CC  jal   func_8013FCDC
+ *     801912D4  sw    $v0,0xC8($s4)
+ *     801912D8  ... seven words copied through $v1,$a0,$a1,$a2 ...
+ *     80191310  lw    $v0,0xC8($s4)
+ *     80191314  addiu $a0,$zero,0x40       <- mid-block in the ROM
+ *     80191318  lw    $s2,0xC($v0)
+ *     8019131C  lui/addiu $a2, "UniqAct"
+ *     80191324  jal   func_8013FCDC
+ *
+ * Built from this body, `addiu $a0,$zero,0x40` is the FIRST instruction after
+ * the first jal's delay slot (sched1 sinks a unit-less constant load to the
+ * head of its block), which takes $a0 away from the seven-word copy (it uses
+ * $v1,$a1,$a2,$a3), and `lw $s0` comes after the string address.  With any
+ * block boundary ahead of 0x80191310 all three come right; see the probe.
+ *
+ * (B) THE MESH POINTER GOES THROUGH THREE REGISTERS.  ROM, after the second
+ * allocation:
+ *
+ *     80191318  lw    $s2,0xC($v0)         X: loaded before the jal
+ *     8019132C  addu  $v1,$s2,$zero        T = X
+ *     80191330  addu  $s3,$v1,$zero        S = T   (the copy's `src`)
+ *     80191334  addu  $s2,$v0,$zero        the new node, in X's register
+ *     80191338  addu  $a3,$s2,$zero
+ *     8019133C  addu  $a2,$s3,$zero
+ *     80191340  addiu $t0,$a2,0x40         out of line this is `$s3,0x40`
+ *
+ * This body loads straight into $s3 and has neither copy (the two missing
+ * words).  What the three registers say, read against gcc 2.7.2.3:
+ *   - X is not block-local (local-alloc would have tied it to T), T is
+ *     (it gets a call-clobbered register and dies in the next instruction),
+ *     S is the long-lived source pointer.
+ *   - integrate.c's expand_inline_function makes exactly two copies of an
+ *     argument: one into a fresh register when the formal is assigned in the
+ *     callee or the argument overlaps the call's target, and one into the
+ *     formal's own pseudo when the first is not a user variable.  So
+ *     X -> T -> S is what `n = f(n)` LOOKS like at expand time.
+ *   - cse nevertheless folds that chain in every spelling built (it rewrites
+ *     `S = T` to `S = X` and T's set dies), and it also rewrites the block
+ *     move's `final = src_reg + 0x40` to use S.  In the ROM neither happened:
+ *     T survives and the end pointer is formed from $a2.  cse.c's
+ *     make_regs_eqv only keeps a later register as the class's canonical one
+ *     when it outlives the earlier one beyond the block, so in the ROM's RTL
+ *     S was not referenced after the 0x40-byte copy loop began, or the copies
+ *     sat in different cse blocks.  Neither is true of func_80191120's body
+ *     as it is written in src/, which is byte-exact out of line (80/80).
+ *
+ * So the open question is what the original was that is func_80191120 out of
+ * line and this here.  Not found.
+ *
+ * ALTERNATIVES BUILT (scratch names; all with the body below unless said,
+ * func_80191120 still 80/80 except where noted).  LCS / built words:
+ *   plain call, as below                                        124 / 132
+ *   `n = o->unkC8->unk0C; ...->unk0C = func_80191120(n);`       124 / 132
+ *   `n = ...; n = func_80191120(n); ...->unk0C = n;`            124 / 133
+ *       (X in $s0 and one copy `$s3 = $s0`; cse folded T)
+ *   `n = func_80191120(o->unkC8->unk0C); ...->unk0C = n;`       124 / 132
+ *   `...->unk0C = n = func_80191120(n);`                        112 / 132
+ *   static __inline body `copyMeshNode` + func_80191120 as a
+ *     wrapper (the shape func_8019149C has), called here        124 / 132
+ *   the same, with `n = copyMeshNode(n)`                        124 / 133
+ *   body-local `MeshNode *s = src;` used for the copy and count 124 / 132
+ *   `src = dst; return src;` in the callee     112 / 132, callee 63/80
+ *   two-parameter helper `copyInto(dst, src)` taking the
+ *     allocation as an argument, either parameter order,
+ *     MEM or variable argument                          114..124 / 132-133
+ *
+ * SECOND ROUND (the inlined-helper idea), all measured the same way:
+ *   No out-of-line copy of either half exists.  The only `jal func_8013FCDC`
+ *   with 0x1C in $a0 in the game's .text is this function's; "UniqObjC" has
+ *   one reference; the 0x40 / 0x18 allocations with these tags are this
+ *   function's and func_80191120's.  So any helper below would be an
+ *   invented function, and none reproduces the ROM anyway:
+ *     static __inline void dupMesh(UnkC8 *s) { s->unk0C = f(s->unk0C); }   111 / 131
+ *     static __inline MeshNode *dupMesh(MeshNode *n) { return f(n); }      124 / 132
+ *     static __inline void dupMesh(MeshNode **pp) { *pp = f(*pp); }        110 / 132
+ *     static __inline void dupSkel(Unk300 *o) { the three statements }     124 / 132
+ *     the same helper holding the mesh call as well                        124 / 132
+ *     static __inline UnkC8 *dupSkel(UnkC8 *old), `o->unkC8 = dupSkel()`   105 / 131
+ *     the same, with the mesh call inside it                               109 / 133
+ *   An inline expansion leaves no scheduling barrier: its body is bracketed
+ *   by NOTE_INSN_BLOCK_BEG/END, which sched.c ignores.  What sched.c does
+ *   treat as a barrier, besides a label, is NOTE_INSN_LOOP_BEG / LOOP_END
+ *   (sched_analyze makes the next insn depend on everything), and
+ *   local-alloc's optimize_reg_copy_1 stops at the same notes.  So (A) says
+ *   a LOOP note or a label stood ahead of 0x80191310 when sched1 ran.
+ *
+ *   On (B): the chain as the ROM has it is what local-alloc's
+ *   optimize_reg_copy_1 leaves when each of X, T and S is copied onward and
+ *   then dies inside the block -- it rewrites the later uses of a copy's
+ *   source to the destination and moves the death up, which is also what
+ *   turns `final = S + 0x40` into `final = A + 0x40`.  In every spelling
+ *   built, cse has already folded the chain to one copy before local-alloc
+ *   sees it (the .cse dump shows `S = n`, `A = n`, `final = n + 64`), so the
+ *   cascade has nothing to work on.  Whatever the original was, T was still
+ *   referenced after cse.
+ *
+ * PROBE, NOT ADMISSIBLE SOURCE.  Wrapping the mesh-copy statement, or the
+ * three skeleton statements, in `do { ... } while (0)` gives 130/134 (132
+ * built): everything in (A) comes right and only (B) is left.  It is recorded
+ * because it isolates the mechanism -- the loop notes end the cse block and,
+ * with the label gone, sched1 still sees two blocks -- and for no other
+ * reason.  A `do {} while (0)` with nothing to justify it is a construct that
+ * steers the optimiser; it must not be landed.  Inside func_80191120 the same
+ * wrapper breaks the out-of-line copy (72/80).  The probe was also combined
+ * with each call spelling above (`n = f(n)` inside it, outside it, with the
+ * load ahead of it): 130 every time but one (122), and never the three
+ * registers.
+ */
+#include "common.h"
+#include "structs.h"
+#include "functions.h"
+#include "variables.h"
+
+typedef struct Prim {
+    /* 0x00 */ u8   pad00[0x4];
+    /* 0x04 */ void *unk04;
+    /* 0x08 */ u8   pad08[0x10];
+} Prim;
+
+typedef struct MeshNode {
+    /* 0x00 */ u8   pad00[0x28];
+    /* 0x28 */ s32  count;
+    /* 0x2C */ Prim *unk2C[2];
+    /* 0x34 */ struct MeshNode *unk34;
+    /* 0x38 */ struct MeshNode *unk38;
+    /* 0x3C */ u8   pad3C[0x4];
+} MeshNode;
+
+typedef struct ActSkel {
+    /* 0x00 */ u8 pad00[0xC];
+    /* 0x0C */ MeshNode *unk0C;
+    /* 0x10 */ u8 pad10[0x8];
+    /* 0x18 */ s32 unk18;
+} UnkC8;
+
+typedef struct Unk300 {
+    /* 0x000 */ u8     pad000[0xC8];
+    /* 0x0C8 */ UnkC8 *unkC8;
+    /* 0x0CC */ u8     pad0CC[0x234];
+} Unk300;
+
+extern u8  D_802996A8[59];
+extern u8 *D_801F00A8[];
+extern s32 sprintf(void *buf, void *fmt, ...);
+
+__inline MeshNode *func_80191120(MeshNode *src) {
+    MeshNode *dst;
+    Prim **pp;
+    Prim *q;
+    s32 i;
+
+    dst = func_8013FCDC(sizeof(MeshNode), 1, "UniqAct");
+    *dst = *src;
+    if (src->count != 0) {
+        for (i = 0; i < src->count; i++) {
+            pp = dst->unk2C;
+            pp += i;
+            q = func_8013FCDC(sizeof(Prim), 1, "UniqSpr");
+            *q = **pp;
+            *pp = q;
+        }
+    }
+    if (dst->unk34 != NULL) {
+        dst->unk34 = func_80191120(dst->unk34);
+    }
+    if (dst->unk38 != NULL) {
+        dst->unk38 = func_80191120(dst->unk38);
+    }
+    return dst;
+}
+
+void func_80191284(Unk300 *o, s32 idx) {
+    UnkC8 *old;
+
+    if (D_802996A8[idx] != 0) {
+        old = o->unkC8;
+        o->unkC8 = func_8013FCDC(sizeof(UnkC8), 1, "UniqObjC");
+        *o->unkC8 = *old;
+        o->unkC8->unk0C = func_80191120(o->unkC8->unk0C);
+        func_80139D70(sprintf(D_8025D578, "Found duplicate enemy %s\n", D_801F00A8[idx]));
+    }
+    D_802996A8[idx]++;
+}
