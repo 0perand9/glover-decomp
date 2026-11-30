@@ -37,7 +37,8 @@ that is free agrees with the definition in what a caller's code depends on.
 
 **Types in `structs.h`:** `Vec3f`, `Quat`, `MtxF`, `Actor` (0xE4),
 `ActorList` (0xE8), `ActShad`, `ActBeh`, `ActStats`, `ActAnim`, `SfxSlot`,
-`Unk801E7530`, `Camera`, `Pad190`, `Unk5AC`, `Unk164`. Tags only: `struct ActSkel`,
+`Unk801E7530`, `Camera`, `Pad190`, `Unk5AC`, `Unk164`, `Plat`, `PlatList`, `Ptcl`,
+`PtclList`. Tags only: `struct ActSkel`,
 `struct ActCol`, `struct ObjPlane`, `struct StatsTrig`, `struct AnimSeg`,
 `struct Pcl`, `struct Prop`, `struct Plane`, `struct Unk300`, and the
 fourteen platform blocks (`struct PlatDest` ... `struct Blur`).
