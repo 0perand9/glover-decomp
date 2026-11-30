@@ -114,7 +114,7 @@ void func_80132990(void) {
 }
 
 void func_80132A30(void) {
-    D_801EA9E0 = osEepromProbe(D_801FB268);
+    D_801EA9E0 = osEepromProbe(&D_801FB268);
     func_80132940(8);
     while (D_801FA9B0[0] != 0) {
     }
@@ -211,7 +211,7 @@ void func_80132FF4(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongWrite(D_801FB268, 1, D_801EA9E4, 0x30);
+        ret = osEepromLongWrite(&D_801FB268, 1, D_801EA9E4, 0x30);
     }
     func_80132DFC(0x2710);
 }
@@ -220,7 +220,7 @@ void func_8013305C(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongRead(D_801FB268, 1, D_801EA9E4, 0x30);
+        ret = osEepromLongRead(&D_801FB268, 1, D_801EA9E4, 0x30);
     }
     func_80132DFC(0x2710);
 }
@@ -229,7 +229,7 @@ void func_801330C4(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongWrite(D_801FB268, 7, D_801E6790, 0xC0);
+        ret = osEepromLongWrite(&D_801FB268, 7, D_801E6790, 0xC0);
         func_80132DFC(0x2710);
     }
 }
@@ -238,7 +238,7 @@ void func_8013312C(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongRead(D_801FB268, 7, D_801E6790, 0xC0);
+        ret = osEepromLongRead(&D_801FB268, 7, D_801E6790, 0xC0);
         func_80132DFC(0x2710);
     }
 }
@@ -247,7 +247,7 @@ void func_80133194(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongWrite(D_801FB268, 0x1F, (u8 *)D_801EAA44, 0xA8);
+        ret = osEepromLongWrite(&D_801FB268, 0x1F, (u8 *)D_801EAA44, 0xA8);
         func_80132DFC(0x2710);
     }
 }
@@ -256,7 +256,7 @@ void func_801331FC(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongRead(D_801FB268, 0x1F, (u8 *)D_801EAA44, 0xA8);
+        ret = osEepromLongRead(&D_801FB268, 0x1F, (u8 *)D_801EAA44, 0xA8);
         func_80132DFC(0x2710);
     }
 }
@@ -268,7 +268,7 @@ void func_80133264(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongRead(D_801FB268, 0, buf, 8);
+        ret = osEepromLongRead(&D_801FB268, 0, buf, 8);
         func_80132DFC(0x2710);
         if (buf[0] == D_801EAB2C[0] && buf[1] == D_801EAB2C[1] &&
             buf[2] == D_801EAB2C[2] && buf[3] == D_801EAB2C[3]) {
@@ -286,7 +286,7 @@ void func_80133350(void) {
 
     sprintf(buf, D_801EAB2C);
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongWrite(D_801FB268, 0, buf, 8);
+        ret = osEepromLongWrite(&D_801FB268, 0, buf, 8);
         func_80132DFC(0x2710);
     }
 }
@@ -302,7 +302,7 @@ void func_801333D0(void) {
         D_801FA9B8[i] = func_80139D14((u8 *)&D_801EAA44[i], 0x1C);
     }
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongWrite(D_801FB268, 0x34, (u8 *)D_801FA9B8, 0x20);
+        ret = osEepromLongWrite(&D_801FB268, 0x34, (u8 *)D_801FA9B8, 0x20);
         func_80132DFC(0x2710);
     }
 }
@@ -311,7 +311,7 @@ void func_801334F0(void) {
     s16 ret;
 
     if (D_801EA9E0 != 0) {
-        ret = osEepromLongRead(D_801FB268, 0x34, (u8 *)D_801FA9B8, 0x20);
+        ret = osEepromLongRead(&D_801FB268, 0x34, (u8 *)D_801FA9B8, 0x20);
         func_80132DFC(0x2710);
     }
 }

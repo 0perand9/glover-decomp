@@ -127,6 +127,19 @@ were). A game file must not define them: this cc1 rejects a second typedef.
 Edit in a HELD file, forced: code_8012C5E0.c (its `OSContPad`, six lines,
 deleted).
 
+`OSPri`, `OSId` (`PR/os_thread.h`), `OSMesg`, `OSMesgQueue`, `OSEvent`
+(`PR/os_message.h`), `OSTime`, `OSTimer` (`PR/os_time.h`) are defined once,
+moved out of `src/libultra/os/osint.h`, which includes the three headers;
+`structs.h` includes them too. `OSThread` is not public (only its head is
+known); a prototype names it `struct OSThread_s *`.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `typedef void *OSMesg;` (code_8017F25C.c, code_801326F0.c) | delete it |
+| a local opaque `OSMesgQueue` (`u8[0x18]`) or `OSTimer` (`u8[0x20]`) (code_8017F25C.c) | delete it; the SDK's has the same size |
+| `u8 D_801FA9F0[0x18]`, `u8 D_801FB268[0x18]` (code_80133E60.c defines them; `variables.h`) | `OSMesgQueue D_801FA9F0`, `D_801FB268`; a use that let the array decay is `&D_801FB268` |
+| `void *D_801FAA20[8]`, `void *D_801FB264[1]` | `OSMesg ...` (the same type) |
+
 ## Plat, the platform record
 
 One definition in `structs.h` (0x180 bytes; the name and the size are the
