@@ -29,4 +29,5 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
+| `SfxSlot` | struct, 0x1C. `src/code_80179810.c` and `src/code_80197360.c`, both held when it was introduced, define it locally and must drop their definition when they meet the header | the commit that adds this row |
 

@@ -213,19 +213,6 @@ typedef struct Pcl {
     /* 0x0D0 */ Mat *unk0D0;
 } Pcl;
 
-/* The mixer's handle/volume record, 0x1C bytes, already recovered in
- * src/code_8011C7F0.c: handle at +0x00, vol at +0x08, embedded at seven
- * offsets in five owners. This function names two more of its fields --
- * unk04 and unk10 -- which that file carries as pad04/pad0C. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8  pad0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8  pad12[0xA];
-} SfxSlot; /* 0x1C */
-
 typedef struct Cut {
     /* 0x00 */ u8  unk00[8];
     /* 0x08 */ s32 unk08;

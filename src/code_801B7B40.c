@@ -44,19 +44,6 @@
 #include "functions.h"
 #include "variables.h"
 
-
-/* src/code_8011C7F0.c's handle/volume record, with the member func_801B889C
- * writes at +0x10 named. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8 pad0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ u8 pad14[8];
-} SfxSlot; /* 0x1C */
-
 /* The platform a NodeN or a NodeO can ride on: the members of
  * src/code_80182090.c's Plat that func_801B889C and func_801B922C read, at
  * its offsets. unkD8 is inside that file's padC0. */

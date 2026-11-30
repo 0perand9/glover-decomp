@@ -301,6 +301,29 @@ typedef struct ActorList {
     /* 0xE4 */ s32   count;
 } ActorList; /* 0xE8 */
 
+/* ---- sound -------------------------------------------------------------- */
+
+/* One playing (or playable) positional sound, 0x1C bytes. code_801779C0.c,
+ * the sound layer, owns it (func_801785E0 starts one, func_80178704 and
+ * func_80178760 stop and update it) and its functions name every member:
+ * the handle the player returned, the level the slot is asking for (unk04)
+ * and the level last handed to the player (vol), the sound id, the position
+ * the sound is attenuated from, and a per-slot range. Four more files had it
+ * with the same names at the same offsets and the rest as padding.
+ * NOT RECONCILED: code_801A8E30.c's `Sub`, which func_801785E0 also takes,
+ * has an s32 at +0x14 that it multiplies by 3 where this has a pointer;
+ * that file keeps its own type. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32    handle;       /* 8011AB30, 8011C7F0, 80165340, 801779C0, 801B7B40 */
+    /* 0x04 */ s32    unk04;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
+    /* 0x08 */ s32    vol;          /* 8011C7F0, 801779C0 */
+    /* 0x0C */ s32    unk0C;        /* 801779C0 */
+    /* 0x10 */ s16    unk10;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
+    /* 0x12 */ s16    unk12;        /* 801779C0, 801B7B40 */
+    /* 0x14 */ Vec3f *unk14;        /* 801779C0 */
+    /* 0x18 */ f32    unk18;        /* 801779C0 */
+} SfxSlot; /* 0x1C */
+
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 
 /* 0x60 bytes of global game state, declared as an array because five files

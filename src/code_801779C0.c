@@ -33,23 +33,6 @@
  * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
  * past the sentinel. */
 
-/* One playing (or playable) positional sound.  src/code_8011AB30.c declares
- * the same 0x1C-byte object as SfxSlot with handle, unk04, vol and unk10 at
- * these offsets; this object is the one that owns it, and its functions name
- * the rest: the sound id, the position the sound is attenuated from, and a
- * per-slot range.  `vol` is the level last handed to the player, unk04 the
- * level the slot is asking for. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32   handle;
-    /* 0x04 */ s32   unk04;
-    /* 0x08 */ s32   vol;
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ Vec3f *unk14;
-    /* 0x18 */ f32   unk18;
-} SfxSlot; /* 0x1C */
-
 /* The object a sound can be attached to, as far as this file reads it: a
  * position at +0xB4 and an orientation at +0x11C. */
 typedef struct Obj {

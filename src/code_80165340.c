@@ -193,15 +193,6 @@ typedef struct Rec {
     /* 0x280 */ u8    unk280[0x80];
 } Rec;                                     /* 0x300 */
 
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8  pad0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8  pad12[0xA];
-} SfxSlot;                                 /* 0x1C */
-
 typedef struct Pad190 {
     /* 0x000 */ u8  pad000[4];
     /* 0x004 */ f32 unk004;

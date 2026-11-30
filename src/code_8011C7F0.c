@@ -306,16 +306,8 @@ typedef struct Asset {
     /* 0x1C */ u8 *unk1C;
 } Asset; /* 0x20 */
 
-/* The handle/volume pair the mixer wants: a 0x1C-byte record with the handle
- * at +0 and the volume at +8, embedded at seven different offsets in five
- * different owners. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ u8  pad04[4];
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8  pad0C[0x10];
-} SfxSlot; /* 0x1C */
-
+/* SfxSlot (structs.h), the 0x1C-byte record the mixer wants, is embedded at
+ * seven different offsets in the five owners below. */
 typedef struct Orbit {
     /* 0x00 */ u8      pad00[0x28];
     /* 0x28 */ SfxSlot sfx;
