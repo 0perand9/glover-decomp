@@ -151,32 +151,10 @@ typedef struct PlatPath {
 
 typedef struct ActCol {
     /* 0x000 */ s32  unk000;
-    /* 0x004 */ u8   unk004[0x174];
+    /* 0x004 */ u8   unk004[0x54];
+    /* 0x058 */ Hit  unk058[8];
     /* 0x178 */ Plat *unk178;
 } Ctl;
-
-typedef struct Mat {
-    /* 0x00 */ u8  unk00[0x18];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ u8  unk1C[0x54];
-    /* 0x70 */ f32 unk70;
-} Mat;
-
-typedef struct Skel { u8 unk00[4]; } Skel;
-
-typedef struct Part {
-    /* 0x000 */ u8    unk000[0x38];
-    /* 0x038 */ f32   unk038;
-    /* 0x03C */ Vec3f  unk03C;
-    /* 0x048 */ u8    unk048[0x18];
-    /* 0x060 */ Vec3f  unk060;
-    /* 0x06C */ u8    unk06C[0x54];
-    /* 0x0C0 */ f32   unk0C0;
-    /* 0x0C4 */ u8    unk0C4[0xC];
-    /* 0x0D0 */ Skel *unk0D0;
-    /* 0x0D4 */ u8    unk0D4[0xC];
-    /* 0x0E0 */ Mat  *unk0E0;
-} Part;
 
 typedef struct Cut {
     /* 0x00 */ u8  unk00[8];
@@ -229,15 +207,15 @@ extern f32    D_801E6758;
 extern f32    D_801E675C;
 
 s32   func_80139CA0(u8 *arg0);
-void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
-Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
+void  func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
+Bullet *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 
 void func_8011AB30(void) {
     Plat *cam;
     Plat *o;
-    Part *p;
+    Bullet *p;
     Pcl *q;
-    Mat *m;
+    Ctl *m;
     View *v;
     s32 i;
     s32 n;
@@ -414,37 +392,37 @@ void func_8011AB30(void) {
         if (p != NULL) {
             switch (func_80147000(0xF)) {
             case 0:
-                func_80151FD0(&p->unk0D0, func_80139CA0(D_801F0118[0]),
+                func_80151FD0(&p->act.unkC8, func_80139CA0(D_801F0118[0]),
                               D_801F0118[0], 1);
-                m = p->unk0E0;
-                p->unk038 = D_801EE1F8;
-                m->unk70 = D_801EE1F8;
-                p->unk0C0 = 0.6f;
-                func_80178134(0x19, &p->unk03C, 0x50,
+                m = p->act.unkD8;
+                p->act.unk30 = D_801EE1F8;
+                m->unk058[0].unk18 = D_801EE1F8;
+                p->act.unkAC.w = 0.6f;
+                func_80178134(0x19, &p->act.unk34, 0x50,
                               (s16)(func_80147000(0x18) + 0x74));
                 break;
             case 1:
-                func_80151FD0(&p->unk0D0, func_80139CA0(D_801F0118[1]),
+                func_80151FD0(&p->act.unkC8, func_80139CA0(D_801F0118[1]),
                               D_801F0118[1], 1);
-                m = p->unk0E0;
-                p->unk038 = D_801EE248;
-                m->unk70 = D_801EE248;
-                func_80178134(0x13, &p->unk03C, 0x50,
+                m = p->act.unkD8;
+                p->act.unk30 = D_801EE248;
+                m->unk058[0].unk18 = D_801EE248;
+                func_80178134(0x13, &p->act.unk34, 0x50,
                               (s16)(func_80147000(0x18) + 0x74));
                 break;
             case 2:
-                func_80151FD0(&p->unk0D0, func_80139CA0(D_801F0118[2]),
+                func_80151FD0(&p->act.unkC8, func_80139CA0(D_801F0118[2]),
                               D_801F0118[2], 1);
-                m = p->unk0E0;
-                p->unk038 = D_801EE298;
-                m->unk70 = D_801EE298;
-                func_80178134(0x15, &p->unk03C, 0x50,
+                m = p->act.unkD8;
+                p->act.unk30 = D_801EE298;
+                m->unk058[0].unk18 = D_801EE298;
+                func_80178134(0x15, &p->act.unk34, 0x50,
                               (s16)(func_80147000(0x18) + 0x74));
                 break;
             }
-            func_80178134(0x1B, &p->unk03C, 0x50,
+            func_80178134(0x1B, &p->act.unk34, 0x50,
                           (s16)(func_80147000(0x18) + 0x74));
-            func_801B66D4(0xF, &p->unk03C, &D_801ED3C4, 0, 0);
+            func_801B66D4(0xF, &p->act.unk34, &D_801ED3C4, 0, 0);
             speed = func_80147000(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 D_801F7D64.x = D_801F7D64.z = 0.0f;
@@ -452,9 +430,9 @@ void func_8011AB30(void) {
                 func_8014915C(&D_801F7D64, &D_801F7D64,
                               speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
                 func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
-                D_801F7D58.x = D_801F7D64.x + p->unk03C.x;
-                D_801F7D58.y = D_801F7D64.y + p->unk03C.y;
-                D_801F7D58.z = D_801F7D64.z + p->unk03C.z;
+                D_801F7D58.x = D_801F7D64.x + p->act.unk34.x;
+                D_801F7D58.y = D_801F7D64.y + p->act.unk34.y;
+                D_801F7D58.z = D_801F7D64.z + p->act.unk34.z;
                 q = func_801B66D4(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
                 if (q != NULL) {
                     q->act.unk24 = 5;
@@ -463,19 +441,19 @@ void func_8011AB30(void) {
                 }
             }
             for (i = 0; i < 0xA; i++) {
-                D_801F7D64 = p->unk060;
+                D_801F7D64 = p->act.unk58;
                 D_801F7D64.x = D_801F7D64.x + (f32)(func_80147000(0xF) - 7);
                 D_801F7D64.y = D_801F7D64.y + (f32)(func_80147000(0xF) - 7);
                 D_801F7D64.z = D_801F7D64.z + (f32)(func_80147000(0xF) - 7);
                 if (i < 5) {
-                    q = func_801B66D4(0x10, &p->unk03C, &D_801F7D64, 0, 0);
+                    q = func_801B66D4(0x10, &p->act.unk34, &D_801F7D64, 0, 0);
                     if (q != NULL) {
                         q->act.unk24 = 8;
                         q->act.unkD0->unk18 = 0.6f;
                         q->act.unk70 = 0.6f;
                     }
                 } else {
-                    q = func_801B66D4(0x13, &p->unk03C, &D_801F7D64, 0, 0);
+                    q = func_801B66D4(0x13, &p->act.unk34, &D_801F7D64, 0, 0);
                     if (q != NULL) {
                         q->act.unk28 = q->act.unk28 & ~0x800000;
                         q->act.unkD0->unk18 = 0.6f;
@@ -718,7 +696,7 @@ void func_8011BDE0(void) {
 void func_8011C36C(void) {
     Plat *o;
     Plat *p;
-    Part *q;
+    Bullet *q;
     Vec3f sp18;
 
     o = func_8017DBA0(4);
@@ -746,8 +724,8 @@ void func_8011C36C(void) {
                 D_80299A40[0] = D_80299A40[0] - 15.0f;
             }
             if (q != NULL) {
-                q->unk03C.z = q->unk03C.z - 50.0f;
-                q->unk060.y = q->unk060.y + 5.0f;
+                q->act.unk34.z = q->act.unk34.z - 50.0f;
+                q->act.unk58.y = q->act.unk58.y + 5.0f;
             }
         }
         if (D_801F7D80 >= 0x46) {
