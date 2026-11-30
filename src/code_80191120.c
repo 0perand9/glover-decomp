@@ -163,7 +163,9 @@ typedef struct ActStats {
     /* 0x04 */ s16 unk04;
     /* 0x06 */ u8  pad06[0x2];
     /* 0x08 */ u8  unk08;
-    /* 0x09 */ u8  pad09[0x27];
+    /* 0x09 */ u8  pad09[0xF];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ u8  pad1C[0x14];
     /* 0x30 */ s16 unk30;
 } UnkD4;
 
@@ -390,7 +392,17 @@ extern void func_80178760(SfxSlot *s);
 extern void func_80160728(Unk300 *o, f32 arg1);
 extern void func_8014932C(Vec3f *a, Vec3f *b);
 extern void func_80178704(SfxSlot *s);
-extern void func_80195794(Unk300 *o);
+void func_80195794(Unk300 *o);
+extern void func_8019A47C(Unk300 *o);
+extern void func_8015CB44(Unk300 *o);
+extern s32  func_80139CA0(u8 *name);
+extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
+extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+extern f32  D_801EEB58;
+extern f32  D_801F00A0;
+extern UnkC8 *D_802996E4;
+void func_80195CD4(Unk300 *o, s32 idx);
+f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
 /* A scale per enemy type, read as one float 12 bytes apart
  * (func_80191794: `lwc1 %lo(D_801EFDE8)` off type*12).  Vec3f is the
@@ -541,12 +553,14 @@ void func_8019149C(MeshNode *n) {
     releaseMeshNode(n);
 }
 
-/* No intermediate `MeshNode *n` local: naming one makes its pseudo coalesce
+/* `__inline` without `static`: func_80195794 has this body open-coded twice.
+ *
+ * No intermediate `MeshNode *n` local: naming one makes its pseudo coalesce
  * with the inlined parameter and the ROM's "addu $s2,$s0,$zero" disappears
  * (57/62).  Reading o->unkC8->unk0C straight into the call keeps three
  * pseudos -- the cse'd o->unkC8 in a caller-saved $v0, the loaded node in
  * $s0, and the inline's parameter in $s2 -- which is what the ROM has. */
-void func_80191548(Unk300 *o, s32 idx) {
+__inline void func_80191548(Unk300 *o, s32 idx) {
     if (o->unkC8 != NULL) {
         if (o->unkC8->unk0C != NULL) {
             releaseMeshNode(o->unkC8->unk0C);
@@ -1306,7 +1320,107 @@ void func_80194FE8(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195224.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195794.s")
+/* Turns an enemy into a type 0x3A and back (flag 0x10 of unk198 says which
+ * it is now; unk1D0[2] at 0x32 or more asks for a change).  Either way the
+ * model halves in size each frame until it is under 0.001, is swapped --
+ * its own model released and D_802996E4's shared one put in its place, or
+ * its type's model loaded again -- and then grows back towards the size it
+ * should have, half the remaining difference a frame.
+ *
+ * func_80191548 is `__inline`: both swaps have its body open-coded
+ * (0x80195844.. with the count at the constant 0x802996E2, i.e.
+ * D_802996A8[0x3A], and 0x80195AE4.. with the type in $s4), each with its
+ * own copy of releaseMeshNode's address-taken pointer at 0x18($sp).
+ *
+ * What the ROM decided:
+ *  - The scale is re-read after it is stored (`swc1 $f0,0xBC` /
+ *    `lwc1 $f0,0xBC`) wherever another member store lies between in the
+ *    source: a store through a pointer forgets every cached struct member in
+ *    cse (note_mem_written sets `nonscalar`).  So the three halvings are
+ *    three statements followed by a test of unkBC, and growing is
+ *    `unkBC = ...; unkC0 = unkBC; unkC4 = unkBC;` -- the first copy still
+ *    has the register, the second reloads.
+ *  - The four angle zeroes at the end are one chain: the ROM stores them
+ *    from one $f0 in the order 0x8C, 0x80, 0x84, 0x78, and the same register
+ *    then serves unkD4->unk18 and func_80133998's float argument.  As four
+ *    statements they are `sw $zero` each (329/336).  Whether unk18 was part
+ *    of the chain the ROM does not say; both are byte-identical.
+ *  - The two identical "grow" tails are cross-jumped; they are written out
+ *    in both arms. */
+void func_80195794(Unk300 *o) {
+    s32 flags;
+
+    func_8019A47C(o);
+    if (o->unkE4.unk198 & 0x10) {
+        if (o->unkE4.unk1D0[2] < 0x32) {
+            o->unkBC = o->unkBC * 0.5;
+            o->unkC0 = o->unkC0 * 0.5;
+            o->unkC4 = o->unkC4 * 0.5;
+            if (o->unkBC <= 0.001) {
+                func_8015CB44(o);
+                func_80191548(o, 0x3A);
+                func_80151FD0(&o->unkC8, func_80139CA0(D_801F00A8[o->unk020]), D_801F00A8[o->unk020], 1);
+                o->unkE4.unk198 &= ~0x10;
+                func_801B7764(&o->unk034, 5, 0x13);
+                func_80195CD4(o, o->unk020);
+                func_80197794(o, 0, 1);
+                o->unkDC->unk4C = 1.0f;
+                o->unk034.y = o->unk034.y + (func_8019655C(o) - D_801EEB58);
+            }
+        } else if (o->unkBC < D_801F00A0 - 0.001) {
+            o->unkBC = o->unkBC + (D_801F00A0 - o->unkBC) / 2.0f;
+            o->unkC0 = o->unkBC;
+            o->unkC4 = o->unkBC;
+        } else {
+            o->unkBC = o->unkC0 = o->unkC4 = D_801F00A0;
+        }
+    } else if (o->unkE4.unk1D0[2] < 0x32) {
+        if (o->unkBC < D_801EFDE8[o->unk020].x - 0.001) {
+            o->unkBC = o->unkBC + (D_801EFDE8[o->unk020].x - o->unkBC) / 2.0f;
+            o->unkC0 = o->unkBC;
+            o->unkC4 = o->unkBC;
+        } else {
+            o->unkBC = o->unkC0 = o->unkC4 = D_801EFDE8[o->unk020].x;
+            o->unkE4.unk1D0[2] = 1;
+        }
+    } else {
+        o->unkBC = o->unkBC * 0.5;
+        o->unkC0 = o->unkC0 * 0.5;
+        o->unkC4 = o->unkC4 * 0.5;
+        if (o->unkBC <= 0.001) {
+            func_8015CB44(o);
+            func_80191548(o, o->unk020);
+            o->unkC8 = D_802996E4;
+            if (D_801E7530[0].unk01 != 0x17) {
+                func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
+            }
+            flags = o->unkE4.unk198;
+            func_80195CD4(o, 0x3A);
+            o->unkE4.unk198 |= 0x10;
+            func_801B7764(&o->unk034, 5, 0x13);
+            if (flags & 0x40) {
+                o->unkE4.unk198 |= 0x40;
+            }
+            if (flags & 0x80) {
+                o->unkE4.unk198 |= 0x80;
+            }
+            if (D_8029F468.unk04 == o) {
+                func_801963AC();
+            }
+            if (D_8028FBD8.unk4F0 == (Actor *)o) {
+                func_801964B0();
+            }
+            if (D_801E7530[0].unk01 == 0x17) {
+                o->unkE4.unk188 = o->unkD4->unk02;
+            } else {
+                o->unkE4.unk188 = 0;
+            }
+            o->unk078.x = o->unk084.x = o->unk078.z = o->unk084.z = 0.0f;
+            o->unkD4->unk18 = 0.0f;
+            func_80133998(o, 5, 0, 0, 0.0f);
+        }
+    }
+}
 
 /* The chain stores right to left, so the ROM's 0xC4,0xC0,0xBC order comes
  * from naming unkBC leftmost. */
