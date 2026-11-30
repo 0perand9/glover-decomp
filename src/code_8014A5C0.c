@@ -436,7 +436,6 @@ extern s32   D_80290190;
 extern s32   D_80290194;
 extern s32   D_8029019C[];
 extern Boss *D_802997BC[];
-extern s8    D_8029F5C8;
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
@@ -2079,7 +2078,7 @@ void func_8014D66C(void) {
         if (D_8029019C[i] < 3) {
             continue;
         }
-        if (D_8029F5C8 == 0 || i < 7 || i >= 13) {
+        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
             gDPSetFillColor(D_80202240++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
@@ -2159,7 +2158,7 @@ void func_8014D66C(void) {
         if (D_8029019C[i] < 3) {
             continue;
         }
-        if (D_8029F5C8 == 0 || i < 7 || i >= 13) {
+        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
