@@ -31,6 +31,7 @@ void func_8010FC84(void);
 
 /* src/code_8011AB30.c */
 void func_8011BCB8(void);
+void func_8011BD60(void);
 
 /* src/code_8011C7F0.c */
 void func_8011C810(void);
