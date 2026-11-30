@@ -53,7 +53,7 @@ split:
 | 0ff93dd | `.bss` defined |
 | 1d6f89c | the four generated pins removed; the shift test and its tools |
 | 3c44bd6 | the `$Revision` pair as two `#ident` lines; no pragma left (43.48%) |
-| (this note's commit) | the recipe |
+| 9dd5bee | this note, `census.py`, the map extract |
 
 Coverage moved 43.41% -> 43.42% with the `.data` (96 bytes) and -> 43.48%
 with the pragma: `tools/progress.py` had been charging the whole 0x25C-byte
@@ -292,7 +292,9 @@ Initialised globals are not affected: `.data` follows the definition, and
 
 `notes/stitchfree/shift_test.sh`; results in
 `notes/stitchfree/shift_result_0ff93dd_pinned.txt` (after the two moves)
-and `shift_result_unpinned.txt` (after step 4).
+and `shift_result_unpinned.txt` (after step 4; run again on the tree at
+9dd5bee, same numbers). The script leaves the shifted link in `build/`:
+run `make verify` afterwards.
 
 | | after defining (0ff93dd) | after unpinning (1d6f89c) |
 |---|---|---|
