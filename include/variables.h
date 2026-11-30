@@ -291,6 +291,13 @@ extern s32 D_80299398;
  *
  * The 0x300-byte records at 0x802996E8, each opening with an actor
  * (`Unk300` in src/code_80165340.c, `Unk300` in three other files). (code_80179810.c) */
+/* The enemies. THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
+ * it (0x801F0194), and ten files index it from this base. The ROM also has
+ * the address 0x802993E8, one record lower, at three places in two matched
+ * files and in func_8012B048 (still assembly): that is this array indexed
+ * [n - 1] with the -1 folded into the symbol (written so, the three places
+ * are byte-identical), not an object; 0x802993E8 lies inside the list at
+ * 0x802993A0. */
 extern Unk300 D_802996E8[];
 
 extern s32 *D_8029F438;

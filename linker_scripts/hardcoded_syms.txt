@@ -61,15 +61,6 @@ D_801060DC = 0x801060DC;
  * name to resolve to them. */
 D_80108CAC = 0x80108CAC;
 
-/* func_80182090 addresses the level-object array through two bases: the
- * array head D_802993E8 (indexed [D_801F0198], the slot being configured)
- * and this alias one element in, indexed [D_801F0198 - 1] after
- * func_80191640 has advanced the count. The ROM's relocations prove the
- * second base: %lo values 0x9964/0x9984 = 0x802996E8 + 0x27C/0x29C, with an
- * explicit "addiu -1" in the index math. Writing it off D_802993E8 folds the
- * +1/-1 away and shifts both constants by 0x300. */
-D_802996E8 = 0x802996E8;
-
 /* The boot-time global at 0x80000300: the TV standard -- the selector itself
  * carries 0 = PAL and 2 = MPAL (io/vi.c's byte-exact __osViInit and
  * os/initialize.c's osInitialize both branch on it; osInitialize's own
