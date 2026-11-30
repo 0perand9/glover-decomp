@@ -184,7 +184,6 @@ extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
-extern s32 D_8028FB68;
 extern s32 D_8028FB94;
 extern s16 D_8029010A;
 extern Vec3f  D_8029F9DC;
@@ -1508,7 +1507,7 @@ void func_8013F358(void) {
         if (D_801EC7D2 == 0) {
             func_8017E49C();
         }
-        D_8028FB68 = 1;
+        D_8028F9C8.unk1A0 = 1;
         if (D_801EC7D2 == 0) {
             func_8018C55C();
             func_801B4D90();
