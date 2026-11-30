@@ -69,13 +69,6 @@ typedef struct {
     /* 0x0C */ Vec3f size;
 } Box;
 
-/* A 4x4 float matrix as an assignable struct. The stack functions copy whole
- * matrices with `=` (gcc's movstrsi 16-byte lw/sw loop in the ROM), which an
- * array type cannot do; .m is the f32[4][4] the SDK's guMtxCatF takes. */
-typedef struct {
-    /* 0x00 */ f32 m[4][4];
-} Mtx4;
-
 /* THE MATRIX STACK, D_80284870 in .bss (splat's main_bss blob), one object:
  *   0x000 stack[20]  20 x 0x40      (splat: D_80284870 .. D_802848AC+0x4C4)
  *   0x500 top        s16 index      (splat: D_80284D70)
@@ -89,10 +82,10 @@ typedef struct {
  * after top are alignment padding for cur. Declared extern: storage stays
  * in the asm .bss blob. */
 typedef struct {
-    /* 0x000 */ Mtx4 stack[20];
+    /* 0x000 */ MtxF stack[20];
     /* 0x500 */ s16 top;
     /* 0x502 */ u8 pad502[2];
-    /* 0x504 */ Mtx4 cur;
+    /* 0x504 */ MtxF cur;
 } MtxStack; /* 0x544 */
 
 /* The 0x74-byte sprite object of src/code_8014A5C0.c (ObjB there), as far
@@ -258,8 +251,8 @@ void func_801492FC(Vec3f *v);
 void func_8014932C(Vec3f *a, Vec3f *b);
 void func_80149350(Vec3f *a, Vec3f *b);
 void func_80149688(f32 *p);
-void func_801497D4(Mtx4 *m);
-void func_80149834(Mtx4 *m);
+void func_801497D4(MtxF *m);
+void func_80149834(MtxF *m);
 void func_80149940(void);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -1264,11 +1257,11 @@ void func_80149750(void) {
  *   801497F4 addiu $v1,$v1,-0x500 ; sll 6 ; addu  &s.stack[s.top]
  *   80149800 4-word lw/sw loop, 0x40 bytes       64-byte struct assignment
  *
- * WHY THIS SOURCE: a struct assignment of a 0x40-byte Mtx4 is gcc 2.7's
+ * WHY THIS SOURCE: a struct assignment of a 0x40-byte MtxF is gcc 2.7's
  * movstrsi block move, which for this size is the 16-byte lw/sw loop. The
  * clamp is `< 0` on the s16 top (lh, bltzl). Measured: `<= -1` also 24/24.
  * Scored 24/24 FULL MATCH. */
-void func_801497D4(Mtx4 *m) {
+void func_801497D4(MtxF *m) {
     if (D_80284870.top < 0) {
         D_80284870.top = 0;
     }
@@ -1302,7 +1295,7 @@ void func_801497D4(Mtx4 *m) {
  * - the second address computation uses the D_80284870 symbol directly
  *   (la at 801498A0): cse no longer has &s.top live after the loop.
  * Scored 38/38 FULL MATCH. */
-void func_80149834(Mtx4 *m) {
+void func_80149834(MtxF *m) {
     u8 i = ++D_80284870.top;
 
     D_80284870.stack[i] = *m;
@@ -1363,7 +1356,7 @@ void func_801498CC(void) {
  *   f32 u[5]   (20 bytes)          frame 0x18: 22/24
  * so the dead local is 9..16 bytes; Vec3f is this file's own 12-byte
  * aggregate and the natural leftover in a maths file. The other
- * spellings of the copy (through an Mtx4 pointer, __builtin_memcpy, a
+ * spellings of the copy (through an MtxF pointer, __builtin_memcpy, a
  * named temporary) do not make the frame either.
  * Scored 24/24 FULL MATCH. */
 void func_80149940(void) {

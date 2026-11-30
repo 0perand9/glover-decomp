@@ -63,6 +63,17 @@ typedef struct Quat {
     /* 0xC */ f32 w;
 } Quat; /* 0x10 */
 
+/* A 4x4 float matrix as an assignable struct. The matrix stack in
+ * code_80147000.c copies whole matrices with `=` (gcc's movstrsi 16-byte
+ * lw/sw loop in the ROM), which an array type cannot do; .m is the
+ * f32[4][4] the SDK's guMtxCatF takes.
+ * CHOICE of name: MtxF in code_801425D0.c, Mtx4 in code_80147000.c;
+ * code_8014A5C0.c has a bare array typedef also called Mtx4, so that name
+ * was not free. */
+typedef struct MtxF {
+    /* 0x00 */ f32 m[4][4];
+} MtxF; /* 0x40 */
+
 /* ---- the actor record ---------------------------------------------------- */
 
 /* The sub-objects func_80142700 (code_801425D0.c) hangs off an actor, one per
@@ -75,18 +86,112 @@ typedef struct Quat {
  *
  * +0xC8 is the model handle; nothing in the ROM names it.
  *
- * NOT RECONCILED YET. Each is declared here by tag only. Every file that
- * looks inside one defines the members it needs itself, under that tag
- * (`typedef struct ActStats { ... } Mode;`), so the files agree on WHICH
- * object hangs at which offset and not yet on its layout; the definitions,
- * side by side, are in notes/reconcile/inventory_classes.md. Moving one of
- * them here is a step of its own. */
+ * The four below are merged from every file's own definition: a member is
+ * named when some file's matched code reaches it, the files are listed
+ * after it, and the size is the allocator's. No two files disagreed about a
+ * member of these four except where noted. ActSkel and ActCol are still
+ * declared by tag only: every file that looks inside one defines the members
+ * it needs itself, under that tag, so the files agree on WHICH object hangs
+ * at which offset and not yet on its layout
+ * (notes/reconcile/inventory_classes.md has the definitions side by side). */
 struct ActSkel;
-struct ActShad;
-struct ActBeh;
-struct ActStats;
 struct ActCol;
-struct ActAnim;
+
+/* Types the four structs below point to that only one file describes. By tag
+ * only, completed in that file; the tag names are ours. */
+struct StatsTrig;       /* ActStats.unk0C, code_8015C350.c's `Trig` */
+struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_80165340.c's `Seg`,
+                         * code_80197360.c's `AnimClip` (both: s16 at +0) */
+
+/* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
+ * arrives at the same size independently. */
+typedef struct ActShad {
+    /* 0x00 */ f32  unk00;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
+                                     * a height, func_8015B524's result */
+    /* 0x04 */ void *unk04;         /* 80191120: the surface that function found */
+    /* 0x08 */ f32  unk08;          /* 80179810 (func_8017E49C writes it), 80191120 */
+    /* 0x0C */ u8   unk0C;          /* 801425D0 */
+    /* 0x0D */ u8   unk0D;          /* 801425D0, 801AE510 */
+    /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
+    /* 0x0F */ u8   pad0F;
+    /* 0x10 */ MtxF unk10;          /* 801425D0 */
+    /* 0x50 */ u8   pad50[0x8];
+} ActShad; /* 0x58 */
+
+/* Actor.unkD0, "ActBeh%d". 0x50 bytes by the allocator call, and again by
+ * func_80195CD4 (code_80191120.c), which points unkD0 at &D_801ED8F0[i] with
+ * the index scaled i*5*16. */
+typedef struct ActBeh {
+    /* 0x00 */ f32 unk00;           /* 80165340, 801B7B40, 80133E60 (lwc1 at 0x80137DCC), 801B4010 */
+    /* 0x04 */ f32 unk04;           /* 80165340, 80180A80, 80133E60 (lwc1 at 0x80137DB4), 80191120, 80197360 */
+    /* 0x08 */ f32 unk08;           /* 80165340, 80162BE0, 80197360, 80133E60 (passed as a float
+                                     * argument, lw $a1,0x8($v0) at 0x80139798) */
+    /* 0x0C */ f32 unk0C;           /* 80165340, 80191120, 80197360, 80133E60 (lwc1 at 0x80138368) */
+    /* 0x10 */ u8  pad10[0x8];
+    /* 0x18 */ f32 unk18;           /* 8015C350, 80133E60, 80162BE0, 80197360 */
+    /* 0x1C */ f32 unk1C;           /* 8015C350, 80133E60, 80162BE0 */
+    /* 0x20 */ f32 unk20;           /* 80133E60, 80162BE0 */
+    /* 0x24 */ s8  unk24[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
+                                     * [0] and [1] as members of their own (unk24, unk25): [1] is read
+                                     * with `lb 0x25($v0)` at 0x80136950 and stored at 0x80136474 */
+    /* 0x27 */ u8  pad27;
+    /* 0x28 */ f32 unk28;           /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
+    /* 0x2C */ f32 unk2C;           /* 801425D0, 801B4010 */
+    /* 0x30 */ f32 unk30;           /* 80197360 */
+    /* 0x34 */ u8  pad34[0x10];
+    /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
+    /* 0x48 */ f32 unk48;           /* 80191120 */
+    /* 0x4C */ f32 unk4C;           /* 80165340, 80133E60 */
+} ActBeh; /* 0x50 */
+
+/* Actor.unkD4, "Act_Stats".
+ * unk18 is written as an integer zero by func_80142700 and read as a float
+ * by func_801437E4 (both code_801425D0.c), so it is spelled as both: an f32
+ * member would make the store go through a float register, an s32 member
+ * would make the compare an integer one. */
+typedef struct ActStats {
+    /* 0x00 */ u8  unk00;           /* 80191120 */
+    /* 0x01 */ u8  pad01;
+    /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
+    /* 0x03 */ s8  unk03;           /* 8015C350 */
+    /* 0x04 */ s16 unk04;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
+                                     * 801B7B40, 80191120, 801B4010, 80133E60 (lh 0x4($v0) at 0x80136424) */
+    /* 0x06 */ s16 unk06;           /* 80165340 */
+    /* 0x08 */ u8  unk08;           /* 80191120, 80133E60 */
+    /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
+                                     * 0x801368C0), 801B4010: where the actor is against the surface, 1..4 */
+    /* 0x0A */ u8  unk0A;           /* 801B4010 */
+    /* 0x0B */ u8  pad0B;
+    /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
+    /* 0x10 */ f32 unk10;           /* 801425D0 */
+    /* 0x14 */ f32 unk14;           /* 801425D0 */
+    /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0; 80191120 reads the float */
+    /* 0x1C */ u8  pad1C[0x4];
+    /* 0x20 */ Quat unk20;          /* 801425D0 */
+    /* 0x30 */ s16 unk30;           /* 80191120 */
+    /* 0x32 */ u8  pad32[0x2];
+} ActStats; /* 0x34 */
+
+/* Actor.unkDC, "Act_Anim".
+ * unk48 was an s32 in code_801425D0.c, which only tests it against zero, and
+ * is a pointer because func_8016A058 indexes it (`unk48[8].unk00`). */
+typedef struct ActAnim {
+    /* 0x00 */ s16 unk00;           /* 80197360 */
+    /* 0x02 */ s16 unk02;           /* 80165340, 80191120, 80197360 */
+    /* 0x04 */ s32 unk04;           /* 80165340, 80197360 */
+    /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
+    /* 0x0C */ f32 unk0C;           /* 80165340, 80197360 */
+    /* 0x10 */ s16 unk10;           /* 80165340 */
+    /* 0x12 */ u8  pad12[0x36];
+    /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
+    /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
+} ActAnim; /* 0x50 */
+
+/* +0xE0: the actor's collision planes, an array. The ROM names it too:
+ * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it
+ * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
+ * like the six above, and for the same reason. */
+struct ObjPlane;
 
 /* One actor: the player, the ball, the camera's and the scene's own records,
  * every enemy and prop. 0xE4 bytes: func_80142A10 (code_801425D0.c) steps
@@ -117,16 +222,31 @@ struct ActAnim;
  *    the vector functions; the vector is the wider claim and the proven one.
  *  - unk78 is an array because func_8015C350 takes it as `f32 *` and
  *    code_8015C350.c indexes it with a variable. unk84 is a Vec3f because
- *    func_8016A058 copies it as one aggregate (three lw/sw, case 36);
- *    code_8015C350.c indexes unk84 and unk90 as arrays as well, and that
- *    file is not on this definition yet (see below), so unk84's spelling is
- *    a CHOICE until it is.
+ *    func_8016A058 copies it as one aggregate (three lw/sw, case 36).
+ *    CHOICE, and the ROM does not make it: func_80160228 (code_8015C350.c)
+ *    indexes unk84 with a variable too, beside unk78, and is byte-identical
+ *    as `unk84[i]` on an array and as `(&p->unk84.x)[i]` on this Vec3f
+ *    (measured). One of the two files has an awkward line whichever it is.
  *
- * NOT ON THIS DEFINITION YET: code_8015C350.c and code_80155B90.c (`Ent`,
- * 0xE8 bytes: the two list sentinels at 0x8026A058 and 0x8026A148 carry a
- * count at +0xE4 and those files use one type for sentinel and actor), and
- * the 0x300-byte record that opens with an actor (`Unk300`, `Rec`, `Stage`).
- * notes/reconcile/STATUS.md lists every file and where it stands. */
+ *  - unkAC is a Quat because code_8015C350.c reads .x/.y/.z/.w and hands
+ *    it to func_80148C3C. CHOICE, with a known cost: it is used as an axis
+ *    and an angle, not as a quaternion, and two matched files each need a
+ *    cast to treat its first three floats as a vector (code_8015C350.c
+ *    `(Vec3f *)&arg0->unkAC` to normalise it; code_801AE510.c, where the ROM
+ *    copies those three floats as one aggregate and stores the fourth
+ *    separately). The same is true of the global at 0x801ED3E0 it is copied
+ *    from. A type shaped { Vec3f; f32 } would need neither cast. Whether
+ *    that would be a second type or Quat itself is open: func_8016A058 uses
+ *    one 16-byte local (0x48 on its frame) as a quaternion in one case and
+ *    fills it as an axis and an angle for func_80148C3C in another, which
+ *    one type explains and two block-scoped locals sharing a slot would
+ *    explain as well. Either way it is a rename of member accesses across
+ *    the tree for the sake of two casts, and is not done.
+ *
+ * NOT ON THIS DEFINITION YET: the 0x300-byte record that opens with an actor
+ * (`Unk300`, `Rec`, `Stage`) and some per-function views in
+ * code_80182090.c. notes/reconcile/STATUS.md lists every file and
+ * where it stands. */
 typedef struct Actor {
     /* 0x00 */ struct Actor *unk00;      /* 8015C350: two list memberships, */
     /* 0x04 */ struct Actor *unk04;      /* unlinked pairwise by func_8015CB44; */
@@ -167,8 +287,59 @@ typedef struct Actor {
     /* 0xD4 */ struct ActStats *unkD4;
     /* 0xD8 */ struct ActCol   *unkD8;
     /* 0xDC */ struct ActAnim  *unkDC;
-    /* 0xE0 */ void *unkE0;              /* 80155B90, 8015C350, 80182090 */
+    /* 0xE0 */ struct ObjPlane *unkE0;   /* 80155B90, 8015C350, 80182090 */
 } Actor; /* 0xE4 */
+
+/* A list of actors: a sentinel actor and the number of actors linked to it.
+ * There are three, each chained through a different pair of the link members
+ * above: 0x8026A148 through unk00/unk04, 0x8026A058 through unk08/unk0C and
+ * 0x80269F70 through unk10/unk14 (kept sorted by unk18).
+ *
+ * THAT THE COUNT AND THE SENTINEL ARE ONE 0xE8 OBJECT is the ROM's: every
+ * function that touches both forms the sentinel's address by subtracting
+ * 0xE4 from the count's, off one register (cse's use_related_value can only
+ * relate two addresses that share a symbol base):
+ *   func_8015C758  0x8015C760 addiu $v1,$v0,-0xE4   &0x8026A22C -> 0x8026A148
+ *                  0x8015C780 addiu $v0,$v0,-0xE4   &0x8026A13C -> 0x8026A058
+ *                  0x8015C7A0 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
+ *   func_8015C7C4  0x8015C7D4 addiu $a1,$v1,-0xE4   &0x8026A054 -> 0x80269F70
+ *   func_801431AC  0x80143204 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
+ * (notes/func_8016A058/addrscan.py 0x80269F70 0x8026A240 lists them.)
+ *
+ * What the ROM does NOT show is that the first 0xE4 bytes are a whole Actor.
+ * Only the link members and unk18 of a sentinel are ever touched; it is
+ * compared with and assigned to actor pointers, which is why it is one here.
+ * The two files that own these lists used a single 0xE8 type, `Ent`, for
+ * both the actors and the sentinels. An actor is 0xE4 (the array stride in
+ * func_80142A10), so that type was a sentinel's, and Actor is not grown to
+ * hold the count. */
+typedef struct ActorList {
+    /* 0x00 */ Actor head;
+    /* 0xE4 */ s32   count;
+} ActorList; /* 0xE8 */
+
+/* ---- sound -------------------------------------------------------------- */
+
+/* One playing (or playable) positional sound, 0x1C bytes. code_801779C0.c,
+ * the sound layer, owns it (func_801785E0 starts one, func_80178704 and
+ * func_80178760 stop and update it) and its functions name every member:
+ * the handle the player returned, the level the slot is asking for (unk04)
+ * and the level last handed to the player (vol), the sound id, the position
+ * the sound is attenuated from, and a per-slot range. Four more files had it
+ * with the same names at the same offsets and the rest as padding.
+ * NOT RECONCILED: code_801A8E30.c's `Sub`, which func_801785E0 also takes,
+ * has an s32 at +0x14 that it multiplies by 3 where this has a pointer;
+ * that file keeps its own type. */
+typedef struct SfxSlot {
+    /* 0x00 */ s32    handle;       /* 8011AB30, 8011C7F0, 80165340, 801779C0, 801B7B40 */
+    /* 0x04 */ s32    unk04;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
+    /* 0x08 */ s32    vol;          /* 8011C7F0, 801779C0 */
+    /* 0x0C */ s32    unk0C;        /* 801779C0 */
+    /* 0x10 */ s16    unk10;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
+    /* 0x12 */ s16    unk12;        /* 801779C0, 801B7B40 */
+    /* 0x14 */ Vec3f *unk14;        /* 801779C0 */
+    /* 0x18 */ f32    unk18;        /* 801779C0 */
+} SfxSlot; /* 0x1C */
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 

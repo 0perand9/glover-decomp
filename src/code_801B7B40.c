@@ -44,19 +44,6 @@
 #include "functions.h"
 #include "variables.h"
 
-
-/* src/code_8011C7F0.c's handle/volume record, with the member func_801B889C
- * writes at +0x10 named. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8 pad0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ u8 pad14[8];
-} SfxSlot; /* 0x1C */
-
 /* The platform a NodeN or a NodeO can ride on: the members of
  * src/code_80182090.c's Plat that func_801B889C and func_801B922C read, at
  * its offsets. unkD8 is inside that file's padC0. */
@@ -108,27 +95,11 @@ typedef struct ListN {
 
 extern ListN D_802AAF60;
 
-/* The two actors at 0x802902D8 and 0x8029F978, which src/code_801425D0.c
- * declares as one type under this name, with Beh and Col (the allocator's own
- * tags, "ActBeh%d" and "ActCol%d") at 0xD0 and 0xD8. Only what this object
- * touches: a radius, a centre, a velocity. src/code_8011AB30.c carries the
- * same two vectors as Scene.unk034/unk058 and World.unk034/unk058. */
-typedef struct ActBeh {
-    /* 0x00 */ f32 unk00;
-} Beh;
-
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x188];
     /* 0x188 */ u8 unk188;
 } Col;
 
-typedef struct ActStats {
-    /* 0x00 */ u8 pad00[4];
-    /* 0x04 */ s16 unk04;
-} Stats;
-
-extern Actor D_802902D8;
-extern Actor D_8029F978;
 
 /* An enemy: 0x300 bytes that open with an Actor (src/code_8019A990.c's Unk300
  * has the same unk022, flags, unk030 and unk034 at the same offsets). */
@@ -494,7 +465,6 @@ void func_801A8E54(NodeM *b);
 void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
-void func_80160728(Actor *a, f32 arg1);
 void func_80167604(s32 arg0);
 void func_80174058(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);

@@ -169,11 +169,9 @@ extern Unk801F1B24 D_801F1B24[];
 extern u8 D_8028F9CC[];
 
 void func_80162694(void *arg0);
-void func_801627AC(void *obj);
 extern Fog   D_801ED400;
 extern s32   D_801E7610;
 extern s32   D_801E7614;
-extern s16   D_8028D80E;
 
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
@@ -322,16 +320,8 @@ typedef struct Asset {
     /* 0x1C */ u8 *unk1C;
 } Asset; /* 0x20 */
 
-/* The handle/volume pair the mixer wants: a 0x1C-byte record with the handle
- * at +0 and the volume at +8, embedded at seven different offsets in five
- * different owners. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ u8  pad04[4];
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8  pad0C[0x10];
-} SfxSlot; /* 0x1C */
-
+/* SfxSlot (structs.h), the 0x1C-byte record the mixer wants, is embedded at
+ * seven different offsets in the five owners below. */
 typedef struct Orbit {
     /* 0x00 */ u8      pad00[0x28];
     /* 0x28 */ SfxSlot sfx;
@@ -659,13 +649,10 @@ void func_80132648(void);
 extern Asset *D_80297900;
 extern Asset *D_80297904;
 extern Asset *D_802988BC;
-extern Actor D_802902D8;
-extern Actor D_8029F978;
 
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
 void func_80162BE0(void);
-void func_8015C924(u8 *arg0);
 void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
@@ -1758,7 +1745,7 @@ void func_80122F9C(void) {
     if (v > 255) {
         v = 255;
     }
-    D_8028D80E = v;
+    D_8028D7E8.unk26 = v;
 }
 
 /* The end-of-run summary screen. Its tick counter runs to 2 and that is when

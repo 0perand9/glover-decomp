@@ -295,7 +295,6 @@ extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
 extern KindCount D_801F0344[];
-extern Actor D_8029F978;
 extern Stage D_802996E8[];
 extern Body *D_802900C8;
 extern u16 D_80290118[];
@@ -315,7 +314,6 @@ extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
 extern u8 D_801ED3C4[];
-extern Actor D_802902D8;
 
 void func_80173F6C(s32 arg0);
 void func_801743A8(s32 arg0, s32 arg1);
@@ -334,7 +332,6 @@ f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
 void func_80178704(u8 *arg0);
 void func_801BA0E0(Vec3f *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg4, f32 force);
-void func_801625F0(Body *arg0, s32 arg1);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half

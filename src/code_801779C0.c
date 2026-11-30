@@ -33,23 +33,6 @@
  * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
  * past the sentinel. */
 
-/* One playing (or playable) positional sound.  src/code_8011AB30.c declares
- * the same 0x1C-byte object as SfxSlot with handle, unk04, vol and unk10 at
- * these offsets; this object is the one that owns it, and its functions name
- * the rest: the sound id, the position the sound is attenuated from, and a
- * per-slot range.  `vol` is the level last handed to the player, unk04 the
- * level the slot is asking for. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32   handle;
-    /* 0x04 */ s32   unk04;
-    /* 0x08 */ s32   vol;
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ Vec3f *unk14;
-    /* 0x18 */ f32   unk18;
-} SfxSlot; /* 0x1C */
-
 /* The object a sound can be attached to, as far as this file reads it: a
  * position at +0xB4 and an orientation at +0x11C. */
 typedef struct Obj {
@@ -480,21 +463,6 @@ void func_80177A14(u8 arg0) {
         func_801C0DAC(D_80290420.handle, 0x6A);
     }
 }
-
-/* The listener.  0x8028F8E0 is handed to func_8015D020 next to D_802902D8
- * and D_8029F978 (src/code_80139D70.c), so it is the same kind of object as
- * the `Actor` src/code_8011AB30.c recovers at 0x802902D8, and the three
- * addresses this object touches are that layout's members: the position at
- * +0x34, a heading at +0x7C and the mode pointer at +0xD4, whose byte at +9
- * is read here exactly as D_802902D8.unk0D4->unk09 is there.  Other files
- * spell 0x8028F914 and 0x8028F95C as globals of their own (`extern Vec3f
- * D_8028F914;`, `extern f32 D_8028F95C;`); every reference in this object
- * assembles to the same bytes either way (both measured), so nothing here
- * decides between them. */
-typedef struct ActStats {
-    /* 0x00 */ u8 unk00[9];
-    /* 0x09 */ u8 unk09;
-} Mode;
 
 extern s32   D_801EF484;
 

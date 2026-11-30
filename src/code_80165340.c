@@ -29,56 +29,16 @@ typedef struct Sub {
  * (names, member types, and in three cases an object's base); see the last
  * entry of that list. */
 
-typedef struct ActStats {
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s8  unk02;      /* lb 0x2($v0) at 0x8016EE14 */
-    /* 0x03 */ u8  unk03;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ u8  unk08;
-    /* 0x09 */ u8  unk09;
-} Mode;
-
-typedef struct Seg {
+typedef struct AnimSeg {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ f32 unk04;
     /* 0x08 */ u8  unk08[4];
 } Seg;                                     /* 0x0C */
 
-/* Actor.unkCC ("Act_Shad"). Only its first float is read here (three times,
- * `lwc1 0($v0)`); this file used to declare the member `f32 *`. */
-typedef struct ActShad {
-    /* 0x00 */ f32 unk00;
-} Shad;
-
-typedef struct ActAnim {                       /* Actor.unk0DC */
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8  unk12[0x36];
-    /* 0x48 */ struct Seg *unk48;
-    /* 0x4C */ f32 unk4C;
-} Ctx;
-
-typedef struct ActBeh {                       /* Actor.unk0D0 */
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  unk10[0x18];
-    /* 0x28 */ f32 unk28;
-    /* 0x2C */ u8  unk2C[0x20];
-    /* 0x4C */ f32 unk4C;
-} Cam;
-
-
 typedef struct Ply {                       /* *D_802900E0 */
     /* 0x00 */ u8   unk00[0x54];
-    /* 0x54 */ Ctx *unk54;
+    /* 0x54 */ ActAnim *unk54;
     /* 0x58 */ u8   unk58[0xE4];
     /* 0x13C */ f32 unk13C;                /* case 31: lwc1 0x13C($v0) at 0x8016DC40 */
 } Ply;
@@ -232,15 +192,6 @@ typedef struct Rec {
     /* 0x27C */ u32   unk27C;
     /* 0x280 */ u8    unk280[0x80];
 } Rec;                                     /* 0x300 */
-
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 vol;
-    /* 0x0C */ u8  pad0C[4];
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ u8  pad12[0xA];
-} SfxSlot;                                 /* 0x1C */
 
 typedef struct Pad190 {
     /* 0x000 */ u8  pad000[4];
@@ -465,8 +416,6 @@ typedef struct Unk164 {
 } Unk164;
 extern Unk164 D_8029F468;
 
-extern Actor D_802902D8;
-extern Actor D_8029F978;
 
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
@@ -577,9 +526,7 @@ void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
-void func_80160228(Actor *a, s32 b);
 void func_8016049C(Actor *a, f32 b, f32 c);
-void func_80160610(Actor *a, f32 b, f32 c);
 s32 func_8016536C(s32 a);
 void func_80167604(s32 a);
 s32 func_80174B58(void);

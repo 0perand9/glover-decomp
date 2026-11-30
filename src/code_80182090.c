@@ -651,7 +651,6 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern s32    D_802900F0;
 extern s32    D_801EFCF8;
-extern Actor D_8029F978;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
 extern Unk300 D_802993E8[];
@@ -677,7 +676,6 @@ extern s32   func_80139CA0(char *name);
 extern void  func_80197794(Unk300 *arg0, s32 arg1, s32 arg2);
 extern void  func_801976F0(u8 **pp);
 extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
-extern void  func_801627AC(Actor_80182F0C *actor);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);
 
