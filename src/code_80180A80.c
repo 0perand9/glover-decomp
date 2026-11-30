@@ -90,7 +90,6 @@ extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
 extern void func_801B760C(Vec3f *v);
 extern void func_801AEC14(void);
 
-extern void func_8012643C(void);
 extern void func_801BC43C(void);
 extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);

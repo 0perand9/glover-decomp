@@ -168,28 +168,10 @@ extern NmeType D_801EFDE4[];
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
  * &o->unk034, and func_80148EBC -- a Vec3f distance, per src/code_80188F90.c --
  * is called on that same address here. */
-extern s32  func_80149044(Vec3f *a, Vec3f *b);
-extern void func_801785E0(SfxSlot *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-extern void func_801BA0E0(Vec3f *p, f32 a, f32 b, void *o, f32 c, f32 d);
-extern void func_80195D50(Unk300 *o);
 extern f32  func_80147460(f32 y, f32 x);
-
-/* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
- * pooled float constant there (lwc1 of the 1.3f at 0x8010A8D0 / swc1 0x10($sp)).  Callers
- * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
- * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
- * to memory with `sw $0`.  src/code_80182090.c, src/code_80191120.c and
- * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
- * call sites pass 0; they should adopt f32. */
-extern void func_8019321C(Unk300 *o);
-extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
-/* Both as src/code_80191120.c defines them: one frame of moving towards
- * `v`, returning whether the enemy has arrived inside `f`. */
-extern s32  func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
-extern s32  func_801936CC(Unk300 *o, Vec3f *v, f32 f, s32 flags);
 
 /* The node func_801AA5BC hands out and func_801A9054 returns
  * (src/code_801A8E30.c's Obj): two list links, then an actor record, then
@@ -271,34 +253,16 @@ extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
 extern f32 D_801F01EC;
-void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
 void func_80133BD0(Unk300 *o);
-void func_80160B6C(Actor *o, Actor *arg1, f32 arg2, f32 arg3);
-void func_801982F0(Unk300 *o);
-void func_801971A8(Vec3f *a);
 void func_801B0DDC(void);
-void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
-void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
 extern f32 D_801F0DA0;
 
 /* func_8019DEE8's callees. */
-extern void func_80178704(SfxSlot *arg0);
 extern Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
-/* Defined lower in this file.  A prototype in scope is load-bearing: it takes
- * two trailing f32s, so default promotions would change the call. */
-void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data. */
 extern Vec3f D_801ED3C4;
-
-/* Forward declaration for a function defined LOWER in this file than its
- * first caller.  It is load-bearing, not tidiness: without a prototype in
- * scope cc1 applies the default argument promotions, so the f32 goes out as a
- * double (cvt.d.s $f12,$f12) and the pointer lands in $a2 instead of $a1.
- * try_match cannot see this, because in a standalone candidate the callee is
- * an extern with a prototype -- it took a linked `make verify` to find. */
-s32 func_801A2944(f32 x, Unk300 *o);
 
 /* ---- the objects these functions reach.  Each is declared whole, with the
  * members this file reads (reduced copies of src/code_80191120.c's
@@ -355,8 +319,6 @@ extern Row44 D_801F21DC[];
 extern PairAC D_801F21AC[];
 
 
-extern void func_80167604(s32 arg0);
-extern s32  func_801A67E4(void);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern s32  func_80139CA0(u8 *name);
 extern SpanList *func_80152220(void *arg0, s32 arg1);
@@ -989,11 +951,9 @@ extern s16 D_801F01BA;
 extern s16 D_801F01BC;
 extern s16 D_801F01BE;
 extern f32 D_801F01C0;
-void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
 /* Both still assembly in src/code_801AE510.c (func_801AEB0C is C there with a
  * pointer parameter and is called here with 500); guesses from these calls. */
 void func_801AEC14(void);
-void func_801AEB0C(s32 arg0);
 
 /* The frame of an enemy that catches thrown things and throws them back, and
  * swallows the ball.  It trails a particle every D_801F01BA frames (the four
@@ -1967,7 +1927,6 @@ void func_8019E7E8(Unk300 *o) {
 
 extern f32 D_8028FBCC;
 extern s32 D_801EEB70;
-void func_80160830(Actor *arg0, f32 arg1);
 
 /* The frame of the second rider on enemy record 0 (func_8019F9F4 is the
  * first): until it is let go it sits on that record's second sphere.  It
@@ -2289,7 +2248,6 @@ void func_8019F9F4(Unk300 *o) {
     o->ai.unk198 &= ~1;
 }
 
-void func_801743A8(s32 arg0, s32 arg1);
 
 /* The frame of a shock-wave particle: once it has more than 20 frames behind
  * it, whoever stands on the ground inside its ring (between 7.5 and 10 times
@@ -2382,11 +2340,7 @@ typedef struct PlatPath {
     /* 0x50 */ s16   unk50;    /* its countdown; func_801A44F8: lh at 0x801A4EF4, sh at 0x801A4EC4 */
 } PlatPath;
 
-Plat *func_8017DBA0(s32 id);
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
-void func_80173CE8(s32 arg0);
-void func_80174058(s32 arg0);
-void func_80165140(Vec3f *arg0);
 extern s16 D_801E7460;
 extern f32 D_801F01C4;
 extern s32 D_801F01C8;
@@ -3157,10 +3111,8 @@ extern f32 D_801ED680;
 /* Assembly in src/code_8018B310.c; from the call at 0x801A2AE4, whose third
  * argument is the 0.2f also stored into the enemy (mfc1 $a2). */
 void func_8018C584(Actor *a, s32 kind, f32 scale);
-void func_80179F5C(Plat *o, s32 arg1);
 /* Defined lower in this file; both take or return what default promotions
  * would change. */
-void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
 void func_801A5EDC(Unk300 *o, Vec3f *vel);
 extern Effect *func_801AA5BC(s32 arg0);
 extern void func_801A96A8(Effect *o, s32 arg1, s32 arg2);
@@ -3656,8 +3608,6 @@ extern u8  D_801F020C[5][3];  /* five colours for its exhaust */
 extern s32 D_801F021C;
 extern s32 D_801F0220;
 extern f32 D_801F0224;
-/* As src/code_8010E0D0.c defines it. */
-void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 
 /* Copies a vector through two addresses, as the header's vector macros take
  * theirs; this one is this file's.  Required at 0x801A4C7C: see

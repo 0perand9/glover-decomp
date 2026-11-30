@@ -274,7 +274,6 @@ extern char D_80109040[];
 extern char D_8010904C[];
 extern char D_80109080[];
 extern char D_801090B8[];
-extern Plat *func_8017DBA0(s32 id);
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
 typedef struct PlatDest {
@@ -460,11 +459,8 @@ extern void  func_801B6370(void);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32   strlen(u8 *s);
-extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
 extern void  func_801B9164(Vent *vent);
-extern void  func_80179ECC(Plat *plat);
 extern s32   func_80139CA0(char *name);
-extern void func_80197794(Unk300 *arg0, s16 i, s32 arg2);
 extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);
@@ -478,7 +474,6 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 /* Globals and callees only func_80186420 (so far) uses from this file. */
 extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
-extern void func_80178704(void *arg0);
 extern void    func_801B87E8(Buzzer *arg0);
 /*
  * D_802900E0 ("current Plat_Rest platform") MUST be MEM_IN_STRUCT_P: a member of an

@@ -147,9 +147,6 @@ extern ActBeh D_801ED8F0[];
 extern char D_80109D04[];
 extern char D_80109D0C[];
 
-extern s32   func_80148F10(Box *box, Vec3f *p);
-extern s32   func_80193298(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
-extern s32   func_801936CC(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern f32   sqrtf(f32 x);
 
 extern u8   *D_801F00A8[];
@@ -165,9 +162,7 @@ extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
-extern void func_80178704(SfxSlot *s);
 void func_80195794(Unk300 *o);
-extern void func_8019A47C(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
@@ -290,14 +285,10 @@ extern void func_801A8E54(NodeM *n);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 extern void func_801AE0CC(Unk300 *o, s16 arg1);
-extern void func_80198C20(Unk300 *o);
 void func_801966D8(Unk300 *o);
-void func_801971A8(Vec3f *pos);
-void func_80196610(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
  * that). */
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
-void func_80195D50(Unk300 *o);
 
 /* s32 and not s16: func_80193C2C passes a trunc.w.s result straight into $a0
  * with no sign-extending sll/sra pair, which an s16 parameter would have
@@ -305,20 +296,13 @@ void func_80195D50(Unk300 *o);
  * match only because their call sites pass constants. */
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_80133900(Unk300 *o);
-extern void func_801982F0(Unk300 *o);
-extern void func_80197794(Unk300 *o, s16 i, s32 arg2);
-extern void func_801764A8(void);
-extern void func_80173F6C(s32 arg0);
-extern void func_80167604(s32 arg0);
 
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
 
 void func_801919F4(Unk300 *o, s32 type);
 extern MeshNode *func_80152220(MeshNode *arg0, s32 arg1);
-extern void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 extern WidgetDesc D_801F02C0;
-void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */

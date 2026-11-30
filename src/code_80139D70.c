@@ -85,11 +85,6 @@ extern u8  D_801FA9A8;
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(u8 *dst, u8 *src, s32 len);
-extern void func_8011EAB8(void);
-extern void func_80123514(void);
-extern void func_80120D18(void);
-extern void func_80121FF4(void);
-extern void func_8012860C(void);
 extern s16 D_801EC7F6;
 extern s32 D_80296C30;
 extern u8  D_801FA9B0;
@@ -124,10 +119,8 @@ extern void func_8015D020(void *);
 extern void func_801ACDFC(void);
 extern void func_80160EFC(void);
 extern void func_801AEE04(void);
-extern void func_80171924(void);
 extern void func_80162FF8(void);
 extern void func_801A8528(void);
-extern void func_8012C5E0(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
 extern s32 D_80105D14;

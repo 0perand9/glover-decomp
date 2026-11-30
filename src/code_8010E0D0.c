@@ -372,8 +372,6 @@ extern u8     D_801F63AB;
 
 int  abs(int x);
 void func_8011FF08(ObjB *node);
-void func_8011FF40(s32 level);
-void func_8011D88C(s32 arg0);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
 void func_8014AA20(ObjC *node);

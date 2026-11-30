@@ -294,23 +294,15 @@ extern f32 D_8010B3A8;
 extern f32 D_8010B544;
 extern u8 D_801ED3C4[];
 
-void func_80173F6C(s32 arg0);
-void func_801743A8(s32 arg0, s32 arg1);
-void func_80176AFC(void);
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 Obj *func_801B66D4(s32 arg0, Vec3f *arg1, u8 *arg2, s32 arg3, s32 arg4);
 s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
-void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
-void func_80195D50(Unk300 *arg0);
-void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
 f32 sqrtf(f32 x);
 void func_8014ACB4(Sub2 *arg0);
-void func_80178704(u8 *arg0);
-void func_801BA0E0(Vec3f *arg0, f32 hitRange, f32 pushRange, void *skip, f32 arg4, f32 force);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half

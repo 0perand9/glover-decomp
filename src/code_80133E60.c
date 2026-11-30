@@ -329,8 +329,6 @@ f32 cosf(f32);
 void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx);
 /* Still assembly. */
 f32 func_80147460(f32 y, f32 x);
-void func_8016049C(Actor *a, f32 b, f32 c);
-void func_80167604(s32 a);
 
 void func_80139ACC(Actor *a, f32 arg1, f32 arg2);
 

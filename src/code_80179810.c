@@ -315,7 +315,6 @@ extern Rec120 D_802A2000[120];
 
 extern ColNode D_80299250;    /* collision-registry sentinel */
 f32 sqrtf(f32 x);
-s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
 void func_8015739C(s16 n, Poly *polys, s32 i);
@@ -325,8 +324,6 @@ void func_8017D558(Plat *o, f32 arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 func_80147460(f32 y, f32 x);
-Plat *func_8017DBD8(Plat *n, s32 id);
-void func_801246AC(Plat *o);
 void func_8018AA60(Plat *o);
 void func_8017A6B8(Plat *o, Vec3f *arg1);
 void func_8017B178(Plat *o);
@@ -334,7 +331,6 @@ void func_8017B780(Plat *o);
 void func_8017BDD0(Plat *o);
 void func_8017C17C(Plat *o);
 void func_8017D0FC(Plat *a0);
-void func_8017D7B8(Plat *o);
 void func_8017E324(Plat *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
@@ -342,11 +338,7 @@ void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
 void func_80162FF8(void);
-void func_80167604(s32 arg0);
-void func_80173CE8(s32 arg0);
-void func_801758D0(s32 arg0);
 void func_8018D39C(s32 arg0);
-void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 void func_801AE510(void);
 Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
@@ -355,9 +347,6 @@ Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);
-void func_80179F5C(Plat *o, s32 arg1);
-void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-void func_80178704(SfxSlot *s);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
