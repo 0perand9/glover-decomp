@@ -228,7 +228,6 @@ f32 sqrtf(f32 x);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 
-void func_801A96A8(Bullet *arg0, s32 arg1, s32 arg2);
 void func_801AA8D4(Actor *b);
 
 /* Same forced chained assignment as func_801A6820; see the note there. */

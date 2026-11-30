@@ -5103,7 +5103,6 @@ extern f32    D_801E7684;
 extern f32    D_801E7688;
 extern s32    D_801E768C;
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void func_801A96A8(Bullet *b, s32 arg1, s32 arg2);
 void func_801AE348(Vec3f *pos);
 void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 

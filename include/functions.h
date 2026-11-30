@@ -28,6 +28,7 @@
 void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 /* Still assembly; an actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
 void func_80133B9C(Actor *o);
+void func_801A96A8(Bullet *b, void *arg1, s32 arg2);
 /* as src/code_8014A5C0.c (code_8011C7F0.c) */
 Bullet *func_801AA5BC(s16 arg0);
 /* Still assembly (code_801AE510.c). f32: the body moves $a2 to $f14 (0x801B3A28). s8, s8: func_801B3BB8, in the same file, narrows its first argument at the call (sll/sra 24 at 0x801B3C68); with s32 there that caller's object is four bytes short. One file had (s8, s8, s32), the other (s32, s32, f32). */

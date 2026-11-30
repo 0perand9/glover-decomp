@@ -292,7 +292,6 @@ void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 func_80147460(f32 y, f32 x);
 Bullet *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-void func_801A96A8(Bullet *c, s32 arg1, s32 arg2);
 s32 func_80133E24(Actor *a, f32 arg1);
 void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);

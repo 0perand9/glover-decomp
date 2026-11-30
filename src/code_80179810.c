@@ -311,7 +311,6 @@ void func_80160EFC(void);
 void func_80162FF8(void);
 void func_8018D39C(s32 arg0);
 void func_801AE510(void);
-void func_801A96A8(Bullet *c, s32 arg1, s32 arg2);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);
