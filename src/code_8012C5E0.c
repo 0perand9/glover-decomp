@@ -6,12 +6,15 @@
  * value of the file is the boundary. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
- * rodata run 12: 0x801019D0-0x80101F70. First literal 0x801019F4 (= pair +
- * 0x24), last one referenced from this text range 0x80101F58. Nothing
- * outside 0x8012C5E0-0x801326F0 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * rodata run 12: 0x801019D0-0x80101F63, owned (glover.yaml,
+ * `[0x29D0, .rodata, code_8012C5E0]`). The "$Revision:" pair at its head is
+ * the D_801019D0 pragma below; behind it each function's literals follow in
+ * function order: cc1's strings and func_8012C5E0's jump table, then the
+ * floats and doubles the period assembler pooled, first use first, with no
+ * alignment. Nothing outside 0x8012C5E0-0x801326F0 references into the run,
+ * and no function in this object references outside it. The thirteen bytes
+ * from 0x80101F63 to the next object's pair are debris, not this object's;
+ * see the comment in glover.yaml.
  *
  * LOWER boundary 0x8012C5E0 -- FILL, the 0x00000177 word described as code_8012C2B0.c's upper seam.
  * Corroborated by optimisation level: -O0 below, -O2 here.
@@ -61,6 +64,11 @@ extern ObjList D_802904D0;
 
 Obj *func_8017DBD8(Obj *n, s32 id);
 void func_80130620(Obj *o, s32 stop);
+
+/* The unreferenced "$Revision: 1.17 $" / "$Revision: 1.49 $" pair that opens
+ * the object's .rodata. Nothing points at it, so splat cannot migrate it
+ * into a function and it leads the file by hand. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/D_801019D0.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012C5E0.s")
 
@@ -112,3 +120,4 @@ void func_80130620(Obj *o, s32 stop) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_801320E8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_80132648.s")
+
