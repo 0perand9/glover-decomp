@@ -431,7 +431,6 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_8029018C;
 extern s32   D_80290190;
 extern s32   D_80290194;
 extern s32   D_8029019C[];
@@ -2048,7 +2047,7 @@ void func_8014D66C(void) {
         D_80289320.unk23 = D_80284DC0[0].unk08;
         D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
         func_8014B110(&D_80289320);
-        if (D_8029018C >= D_80299398 && D_80299398 > 0) {
+        if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
@@ -2062,7 +2061,7 @@ void func_8014D66C(void) {
             D_80284DC0[0].unk14->b = 0;
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_8029018C, D_80299398);
+        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], D_80299398);
     }
 
     gDPPipeSync(D_80202240++);
