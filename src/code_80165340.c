@@ -272,18 +272,7 @@ typedef struct Mat {
  * 0x80164228).  Only
  * the four members this function writes are named; +0x174 is an f32 here
  * (swc1 at 0x8016DC70). */
-typedef struct Eye {
-    /* 0x000 */ f32   unk000;
-    /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ u8    unk0E8[0x18];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8    unk104[4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8    unk10C[0x68];
-    /* 0x174 */ f32   unk174;
-    /* 0x178 */ s16   unk178;
-} Eye;
-extern Eye D_8028F9C8;
+extern Camera D_8028F9C8;
 
 /* The two "Blur" objects (0x578 bytes from func_8013FCDC) open with the list
  * links of src/code_801B7B40.c's NodeQ, whose func_801BB064 unlinks them. */
@@ -465,7 +454,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       its comment); that the word at +0 is its first member, and not a
  *       one-word aggregate of its own, rests on adjacency and alignment, and
  *       its end (+0x164) is the last related address rounded up.
- *       `Eye D_8028F9C8`: 0x8028F9C8 is inside it and the record ending at
+ *       `Camera D_8028F9C8`: 0x8028F9C8 is inside it and the record ending at
  *       0x8028F9C4 is not, so the base is one of those two; the lower is never
  *       referenced.  This function matches either way in both cases.  Resolved
  *       by: an instruction relating the doubtful word to a neighbour;
@@ -507,7 +496,7 @@ u8 func_80165340(s32 arg0, s32 arg1) {
  *       record and the game-state record at 0x801E7530 are one definition
  *       each in include/structs.h now, and this file uses them.  STILL OPEN:
  *       src/code_8011AB30.c bases its `Aud` at 0x8028FA00 where the ROM
- *       shows 0x8028F9C8 (`Eye` here), and several files declare addresses
+ *       shows 0x8028F9C8 (`Camera` here), and several files declare addresses
  *       inside D_8028FBD8, D_80290188 and D_8029F468 as their own externs.
  *       Each assembles identically where it is used; they cannot all be
  *       what the original said.  Resolved by: those three objects moving to
