@@ -173,3 +173,22 @@ types tagged; three comments), code_8011C7F0.c (its `Plat` deleted; `.sfx`
 
 Still on `extern Plat D_802904D4;`: code_8011C7F0.c and code_80165340.c
 (held).
+
+## Ptcl, the footprint record
+
+One definition in `structs.h` (0x90 bytes, the size the ROM allocates under
+"Footprint"), and `PtclList` (`{ Ptcl sentinel; s32 count; }`, the list at
+0x8029F170). `struct Ptcl` was a tag only since 1ba8120.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Ptcl` (code_80165340.c, code_8019A990.c, code_801B4010.c) | delete it; the member names are the same |
+| `NodeI` (code_80179810.c, code_801A6820.c) | `Ptcl` |
+| `ListI` (the same two files) | `PtclList` |
+| `Ptcl.unk0C` as `s32` (code_801B4010.c, which does not reach it) | `struct Plat *` |
+
+`D_8029F170` is NOT in `variables.h`: code_8011C7F0.c (held) declares it as
+a 4-byte `Link`. The two free files declare it `extern PtclList` themselves.
+
+Edits in HELD files, forced: code_80165340.c and code_8019A990.c (their
+`Ptcl` definitions and the comment above each deleted; no access changes).

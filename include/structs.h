@@ -783,6 +783,66 @@ typedef struct PlatList {
     /* 0x004 */ Plat sentinel;
 } PlatList; /* 0x184 */
 
+/* ---- the footprint record -------------------------------------------------- */
+
+/* 0x90 bytes, and the size is the ROM's: it is allocated as
+ * func_8013FCDC(0x90, 1, "Footprint") (0x801A73F4, 0x801A8A78, 0x801AD808,
+ * 0x801B5348, 0x801B6214) and (0x90, 1, "Footprnt") (0x80176CAC,
+ * 0x801A02D8). func_801A6844 fills one in and func_801A69F8 links it into
+ * the list at 0x8029F170 (PtclList below); Unk5AC.unk558 points at one.
+ *
+ * CHOICE of name: `Ptcl` in three of the five files that had a view of it
+ * (code_80165340.c, code_8019A990.c, code_801B4010.c), `NodeI` in the two
+ * that only walk the list (code_80179810.c, code_801A6820.c). "Footprint" is
+ * what the ROM calls the allocation.
+ *
+ * Something that hangs off a platform by an offset: the platform is at +0xC.
+ * code_8019A990.c reads it as a ground particle (where it is, how long it has
+ * left and how big); the position at +0x14 is from func_80176C70, which
+ * copies it out as one aggregate and adjusts its y.
+ * Unmatched func_801A69F8 also compares the word at +8 and reads +0x31 and
+ * +0x42; they are not named until matched code reaches them.
+ * code_801A6820.c's `ObjL` (func_801A6FC0 stores bytes at +0x2F and +0x8B)
+ * is probably this record too; nothing in C calls that function, so it is
+ * left as that file has it. */
+typedef struct Ptcl {
+    /* 0x00 */ struct Ptcl *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
+                                      * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
+    /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
+                                      * is to the sentinel's, by absolute address */
+    /* 0x08 */ u8     pad08[4];
+    /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
+                                      * in 801B4010, which does not reach it */
+    /* 0x10 */ Vec3f *unk10;         /* 80179810: lw at 0x8017A080, sw at 0x8017A0A8 */
+    /* 0x14 */ Vec3f  unk14;         /* copied whole by func_80176C70 (lw at 0x80176E0C, 10, 14) */
+    /* 0x20 */ Vec3f  unk20;         /* 80179810, 8019A990 (assigned whole, func_801A02A0:
+                                      * sw at 0x801A0400) */
+    /* 0x2C */ u8     unk2C;         /* sb at 0x80176DEC, 0x801B6314. Stored only, as are unk2D, */
+    /* 0x2D */ u8     unk2D;         /* unk2E, unk30 and unk8A below: their sign is the files' */
+    /* 0x2E */ u8     unk2E;         /* spelling (three agree) */
+    /* 0x2F */ u8     unk2F;         /* lbu at 0x801A0088, 0x80176D60 */
+    /* 0x30 */ u8     unk30;         /* sb at 0x80176D88, 0x801A03C0, 0x801B53D4 */
+    /* 0x31 */ u8     pad31[3];
+    /* 0x34 */ f32    unk34;         /* 8019A990: lwc1 at 0x8019B224 */
+    /* 0x38 */ f32    unk38;         /* lwc1 at 0x801A0128, 0x80174990; swc1 at 0x801B62F8 */
+    /* 0x3C */ f32    unk3C;         /* 80165340: lwc1 at 0x80176F80 (func_80176E9C) */
+    /* 0x40 */ u8     pad40[0x4A];
+    /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
+    /* 0x8B */ u8     pad8B[5];
+} Ptcl; /* 0x90 */
+
+/* The list of them at 0x8029F170: a sentinel, then the number linked.
+ *
+ * THAT THE SENTINEL AND THE COUNT ARE ONE OBJECT is the ROM's: func_801A69F8
+ * holds &count (0x8029F200) in $a1 and forms the sentinel's address as
+ * `addiu $v0,$a1,-0x90` (0x801A6A90), reading its first word as
+ * `lw $v1,-0x90($a1)` (0x801A6A94). As with the other lists, only the
+ * sentinel's two links are ever touched (0x8029F170 and 0x8029F174). */
+typedef struct PtclList {
+    /* 0x00 */ Ptcl sentinel;
+    /* 0x90 */ s32  count;
+} PtclList; /* 0x94 */
+
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
 
 /* Both were established by code_80165340.c from func_8016A058 ("this
@@ -792,9 +852,6 @@ typedef struct PlatList {
  * file describes are tags that file completes. */
 struct Pcl;             /* Unk5AC.unk518: what func_801B66D4 returns; opens with an Actor
                          * (code_80165340.c: { Actor; u8[4]; sprite }, 0x120 bytes) */
-struct Ptcl;            /* Unk5AC.unk558: the 0x90-byte "Footprnt" record. code_80179810.c and
-                         * code_801A6820.c call it NodeI (a node of the registry at
-                         * 0x8029F170); same size, same Vec3f at +0x14, same pointer at +0xC */
 struct Prop;            /* Unk5AC.unk568[], code_80165340.c */
 struct Plane;            /* Unk5AC.unk4E4: a surface an actor touches; several files */
 struct Unk300;          /* Unk164.unk04: the 0x300-byte record that opens with an Actor; six files */
@@ -928,9 +985,9 @@ typedef struct Unk5AC {
                                     * words off &unk548 (0x80176E04..20) */
     /* 0x554 */ s16    unk554;     /* func_80176C70: sh at 0x80176E6C */
     /* 0x556 */ s16    unk556;
-    /* 0x558 */ struct Ptcl *unk558; /* func_80176C70: sw at 0x80176E00; lw at 0x80176EE8,
-                                    * 0x8017A030. 80179810 compares it with a node of its
-                                    * registry, typed NodeI: the same record (see the tag) */
+    /* 0x558 */ Ptcl  *unk558;     /* func_80176C70: sw at 0x80176E00; lw at 0x80176EE8,
+                                    * 0x8017A030. 80179810 compares it with the nodes of the
+                                    * list at 0x8029F170 as it walks them */
     /* 0x55C */ s32    unk55C;
     /* 0x560 */ u8     unk560[4];
     /* 0x564 */ s32    unk564;

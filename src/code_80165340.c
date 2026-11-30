@@ -287,29 +287,6 @@ typedef struct SurfType {
     /* 0x18 */ f32 unk18;      /* func_8017574C: lwc1 of D_801ED764 + index, 0x801757E8 */
 } SurfType;                                /* 0x1C */
 
-/* The 0x90-byte "Footprnt" record (src/code_801B4010.c's `Ptcl`, which
- * names the same members): func_801A6844 fills it in and func_801A69F8 links
- * it.  The position at +0x14 is from func_80176C70, which copies it out as
- * one aggregate and adjusts its y. */
-typedef struct Ptcl {
-    /* 0x00 */ u8    unk00[0xC];
-    /* 0x0C */ Plat *unk0C;
-    /* 0x10 */ u8    unk10[4];
-    /* 0x14 */ Vec3f unk14;
-    /* 0x20 */ u8    unk20[0xC];
-    /* 0x2C */ u8    unk2C;
-    /* 0x2D */ u8    unk2D;
-    /* 0x2E */ u8    unk2E;
-    /* 0x2F */ u8    unk2F;
-    /* 0x30 */ u8    unk30;
-    /* 0x31 */ u8    unk31[7];
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ f32   unk3C;      /* func_80176E9C: lwc1 at 0x80176F80 */
-    /* 0x40 */ u8    unk40[0x4A];
-    /* 0x8A */ u8    unk8A;
-    /* 0x8B */ u8    unk8B[5];
-} Ptcl;                                    /* 0x90 */
-
 /* A particle, what func_801B66D4 returns: 0x120 bytes, an actor record and
  * the sprite it is drawn with.  The actor is shown by func_80175560, which
  * copies the ball's 0x50-byte ActBeh into the one at +0xD0, sets flags at

@@ -110,25 +110,6 @@ typedef struct ListJ {
 
 extern ListJ D_80299250;
 
-/* The 0x90-byte particle func_8013FCDC hands out under the name "Footprint",
- * which func_801A6844 fills in and func_801A69F8 links into the list at
- * D_8029F170 (src/code_801A6820.c walks the same records as NodeI/ObjL). */
-typedef struct Ptcl {
-    /* 0x00 */ u8 unk00[0xC];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8 unk10[0x1C];
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 unk2E;
-    /* 0x2F */ u8 unk2F;
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31[0x7];
-    /* 0x38 */ f32 unk38;
-    /* 0x3C */ u8 unk3C[0x4E];
-    /* 0x8A */ u8 unk8A;
-    /* 0x8B */ u8 unk8B[0x5];
-} Ptcl; /* 0x90 */
-
 typedef struct ActCol {
     /* 0x000 */ Vec3f *unk000[4];   /* the planes it rests on (func_801B33A0, src/code_801AE510.c) */
     /* 0x010 */ u8 unk010[0x168];

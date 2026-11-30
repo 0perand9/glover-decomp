@@ -2363,24 +2363,6 @@ void func_8019F9F4(Unk300 *o) {
     o->ai.unk198 &= ~1;
 }
 
-/* A ground particle (0x90 bytes; src/code_801B4010.c's Ptcl, which
- * func_801A6844 fills in and func_801A69F8 links into the list), as far as
- * this file touches it: where it is, how long it has left and how big. */
-typedef struct Ptcl {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ Vec3f unk14;
-    /* 0x20 */ Vec3f unk20;
-    /* 0x2C */ u8    pad2C[0x3];
-    /* 0x2F */ u8    unk2F;
-    /* 0x30 */ u8    unk30;
-    /* 0x31 */ u8    pad31[0x3];
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38;
-    /* 0x3C */ u8    pad3C[0x4E];
-    /* 0x8A */ u8    unk8A;
-    /* 0x8B */ u8    pad8B[0x5];
-} Ptcl; /* 0x90 */
-
 void func_801743A8(s32 arg0, s32 arg1);
 
 /* The frame of a shock-wave particle: once it has more than 20 frames behind

@@ -284,26 +284,10 @@ typedef struct Rec120 {
     /* 0x0E5 */ u8    padE5[0x3B];
 } Rec120; /* 0x120 */
 
-/* A node of the registry at 0x8029F170 that src/code_801A6820.c owns (its
- * NodeI, 0x90 bytes, count behind the sentinel): something that hangs off an
- * object by an offset, with the object at +0x0C. */
-typedef struct Ptcl {
-    /* 0x00 */ struct Ptcl *prev;
-    /* 0x04 */ struct Ptcl *next;
-    /* 0x08 */ u8     pad08[4];
-    /* 0x0C */ Plat   *unk0C;
-    /* 0x10 */ Vec3f *unk10;
-    /* 0x14 */ Vec3f  unk14;
-    /* 0x20 */ Vec3f  unk20;
-    /* 0x2C */ u8     pad2C[0x64];
-} NodeI; /* 0x90 */
-
-typedef struct ListI {
-    /* 0x00 */ NodeI sentinel;
-    /* 0x90 */ s32   count;
-} ListI;
-
-
+/* PtclList is in include/structs.h; the declaration is still here because
+ * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
+ * own, so include/variables.h cannot carry it yet. */
+extern PtclList D_8029F170;
 extern Vec3f D_801ED3C4;      /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
 /* Ten runs of objects with consecutive ids whose rotations are coupled
@@ -334,7 +318,6 @@ extern Rec D_802996E8[];
 
 extern u32 D_80297BEC;
 
-extern ListI D_8029F170;
 extern Actor D_8026A148;      /* sentinel of the list of all actors */
 extern Rec120 D_802A2000[120];
 
@@ -380,7 +363,7 @@ Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017CF00(Plat *o);
 void func_8017DC10(void);
-void func_801A6AEC(NodeI *n);
+void func_801A6AEC(Ptcl *n);
 void func_80179F5C(Plat *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
@@ -571,8 +554,8 @@ __inline void func_80179F1C(Plat *n) {
  *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
  * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
 void func_80179F5C(Plat *o, s32 arg1) {
-    NodeI *p;
-    NodeI *next;
+    Ptcl *p;
+    Ptcl *next;
     Actor *a;
     Plat *q;
     s32 i;
