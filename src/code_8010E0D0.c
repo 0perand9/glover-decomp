@@ -354,12 +354,11 @@ extern ListB  D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern u8     D_8028F9CC[];
+extern Camera D_8028F9C8;
 extern Pad190 D_801FAA92[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
 extern Vec3f  D_801ED3C4;
-extern Camera D_8028F9C8;
 extern s32    D_801E58B8;
 extern s32    D_801E5898;
 /* The stick's repeat delay. */
@@ -752,7 +751,7 @@ void func_8010EBE8(void) {
     func_80141874();
     func_801456DC();
     func_801627AC(&D_8028F8E0);
-    func_801627AC(D_8028F9CC);
+    func_801627AC(&D_8028F9C8.unk004);
     func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
     func_80162BE0();

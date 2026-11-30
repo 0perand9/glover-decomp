@@ -248,15 +248,6 @@ typedef struct Blk {
     /* 0x0B0 */ u8 *unk0B0;
 } Blk;
 
-/* Not two bare pointers: func_801B13CC reads and writes unk00 and the ROM
- * materialises the address into a register, which a bare scalar never does.
- * See the note in src/code_801AE510.c. */
-typedef struct Hud {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ u8 unk04[4];
-    /* 0x08 */ u8 *unk08;
-} Hud;
-
 /* The 0x300-stride table func_801AE0CC indexes by Body.ctl->unk02.  The
  * subs[] array is at +0x2C8 and its element size 0x1C comes from the loop's
  * own "addiu $s0,$s0,0x1C". */
@@ -302,7 +293,7 @@ extern s32 D_8029019C[];
 extern s32 D_801F19B4;
 extern s32 D_802900E8;
 extern u8 D_8028FBFB;
-extern Hud D_8028FAC8;
+extern Camera D_8028F9C8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
@@ -562,8 +553,8 @@ void func_801AAC30(Body *b) {
     if (D_802900C8 == b) {
         func_80173F6C(1);
         blk = &D_80290300;
-        D_8028FAC8.unk00 = (u8 *)&blk->unk00C;
-        D_8028FAC8.unk08 = blk->unk030;
+        D_8028F9C8.unk100 = (u8 *)&blk->unk00C;
+        D_8028F9C8.unk108 = blk->unk030;
         blk->flags = blk->flags & ~0x4000;
         func_801743A8(2, 1);
     }
