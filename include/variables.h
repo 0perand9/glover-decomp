@@ -286,6 +286,13 @@ extern u8 D_802988BA;
  * contradiction -- the same per-TU divergence the file already records for
  * D_801FA9A8. (code_8011C7F0.c) */
 extern s32 D_80299398;
+
+/* One enemy: the 0x300-byte records at 0x802996E8. (code_8012C5E0.c)
+ *
+ * The 0x300-byte records at 0x802996E8, each opening with an actor
+ * (`Unk300` in src/code_80165340.c, `Unk300` in three other files). (code_80179810.c) */
+extern Unk300 D_802996E8[];
+
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
 

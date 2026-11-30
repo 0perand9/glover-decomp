@@ -89,7 +89,6 @@ typedef struct ActCol {
 } Col;
 
 
-extern Unk300 D_802996E8[];
 
 
 extern Vec3f D_801EC7BC;

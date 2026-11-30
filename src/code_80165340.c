@@ -426,7 +426,6 @@ extern s32      D_80297910;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
 extern struct ActSkel *D_802996E4;
-extern Unk300      D_802996E8[];
 extern Vec3f     D_8029F398[];
 
 void func_80133900(Actor *a);

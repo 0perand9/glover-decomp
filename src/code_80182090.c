@@ -446,7 +446,6 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
-extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
 extern Group  D_802993A0;

@@ -137,7 +137,6 @@ typedef struct ActSkel {
 } UnkC8;
 
 extern u8 D_802996A8[59];
-extern Unk300 D_802996E8[];
 extern ActBeh D_801ED8F0[];
 
 /* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are

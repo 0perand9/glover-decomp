@@ -464,7 +464,6 @@ typedef struct ListM {
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
 extern ListM   D_8029F210;
-extern Unk300  D_802996E8[];
 
 void func_801C0C70(s32 arg0, s32 arg1);
 

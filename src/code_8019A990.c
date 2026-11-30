@@ -148,7 +148,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-extern Unk300 D_802996E8[];
 
 /* The enemy types' table (src/code_80191120.c's NmeType): flags, the model's
  * scale and a word, 12 bytes a type.  This file reads the scale of types 38,

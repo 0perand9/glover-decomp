@@ -305,10 +305,6 @@ typedef struct Chain {
 } Chain; /* 0x10 */
 extern Chain D_80290430[10];
 
-/* The 0x300-byte records at 0x802996E8, each opening with an actor
- * (`Unk300` in src/code_80165340.c, `Unk300` in three other files). */
-extern Unk300 D_802996E8[];
-
 extern u32 D_80297BEC;
 
 extern Rec120 D_802A2000[120];

@@ -110,9 +110,6 @@ typedef struct SaveSlot {
 } SaveSlot; /* 0x1C */
 extern SaveSlot D_801EAA44[];
 
-/* One enemy: the 0x300-byte records at 0x802996E8. */
-extern Unk300 D_802996E8[];
-
 extern Quat D_801E76E0;
 
 /* An actor's model: the chain to the vertex colours of its first mesh

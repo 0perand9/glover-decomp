@@ -83,7 +83,6 @@ typedef struct Part {
     /* 0x60 */ Vec3f unk60;
 } Part;
 
-extern Unk300 D_802996E8[];
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
