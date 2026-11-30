@@ -20,7 +20,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_80121FF4 | 861 | C, 861/861 (the end-of-world screen); has an unused 8-byte local the frame requires, see below |
 | func_8011EAB8 | 975 | C, 975/975 (the time-trial screen) |
 | func_80123514 | 1126 | assembly; **byte-exact body held back**, `notes/nearmiss/func_80123514_1126of1126_NEEDS_HEADER_AND_TOOL.c`: needs `Unk801E7530.unk11` as `s8` (four `lb`) and `fixup_asm.py`'s SYMBASE to accept a negative offset (three words at 0x80123B68) |
-| func_80120D18 | 1245 | assembly |
+| func_80120D18 | 1197 | C, 1197/1197 (the end-of-level screen) |
 | func_8012643C | 1828 | assembly |
 
 (The driver's counts include each function's rodata words; the counts here
@@ -53,8 +53,11 @@ A string two functions name, when the FIRST becomes C before the second:
 "%d:%02d" (0x801010F0) is func_8011EAB8's and func_80120D18's. cc1 emits it
 with func_8011EAB8; func_80120D18's `.s` then names a symbol nothing defines
 (the link fails with `undefined reference to D_801010F0`), so
-`linker_scripts/hardcoded_syms.txt` gives the name its address, as it
-already did for `D_801010C0`. The line goes when func_80120D18 is C. The
+`linker_scripts/hardcoded_syms.txt` gave the name its address, as it
+already did for `D_801010C0`. func_80120D18 is C now and the line is gone;
+"Backdrop", "titleboxb.ndo" and "titleboxbf.ndo" (func_80120D18's, named as
+externs by the three later functions that landed first) are literals
+everywhere. The
 `function_owner:` lines in `symbol_addrs.txt` for functions that are C now
 are left in place: they do nothing once the owner has no `.s`.
 
@@ -290,3 +293,27 @@ not, in any of the three):
   as, which uses the destination as scratch where the ROM (0x80123B68) has
   `$at`. One-character patch in the near-miss file; it changes no `.fixed.s`
   in the tree as it stands.
+* **A loop's length decides whether an array's address is hoisted, and
+  that decides whether a pointer into it is strength-reduced**
+  (func_80120D18). `s = &arr[i]` is `(i << 5) + reg` with `reg` loaded from
+  the symbol inside the loop; it is a giv only if loop.c moves that load
+  out, and for a life-1 movable in a call-free loop the test is
+  `2 * (1 + n_non_fixed_regs) >= insn_count`. At 124 insns it failed and
+  the pointer was recomputed every pass; at 121 it passed and the ROM's
+  walking pointer fell out. If a pointer the ROM walks is recomputed in
+  your build, look at the `.loop` dump's first line for the loop and get
+  the rest of the body right first.
+* **A pointer whose value cse knows gives absolute accesses that never
+  share a register** (func_80120D18): `s = &D_801F90D0[6];` then
+  `s->unk18` three times is three `%lo` accesses, where
+  `D_801F90D0[6].unk18` twice in one block is `la` + `0($reg)`. It carries
+  across the labels of straight-line conditionals (-fcse-skip-blocks).
+* **`x--; if (x == 0)` against `if (--x == 0)` decides jump threading**:
+  thread_jumps runs before cse and pairs two branches only if the insns in
+  front of each are the same. The two-statement form re-reads the member
+  as a later `if (x == 0)` does, so the later test is threaded away; the
+  pre-decrement form tests the register and the later test stays.
+* **`A = B = d = cond-expr`**: the chain evaluates both lvalues' pointers
+  first, then the conditional into the variable, then stores once each.
+  Without the variable in the chain the conditional is stored into B in
+  every arm and read back for A.

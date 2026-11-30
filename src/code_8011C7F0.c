@@ -106,7 +106,12 @@ typedef struct Sprite {
 
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ u8     pad04[0x1C];
+    /* 0x04 */ u8     pad04[8];
+    /* 0x0C */ f32    unk0C;
+    /* 0x10 */ f32    unk10;
+    /* 0x14 */ u8     pad14[4];
+    /* 0x18 */ s32    unk18;
+    /* 0x1C */ s32    unk1C;
     /* 0x20 */ u8     unk20;
     /* 0x21 */ u8     unk21;
     /* 0x22 */ u8     unk22;
@@ -2649,7 +2654,333 @@ void func_80120A90(void) {
     func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
+
+/* The end-of-level screen's sliding lines (func_80120D18): seven records,
+ * each a position that eases to a target x from one side (unk1C: 0 from the
+ * left, 1 from the right) after a delay, overshoots and settles; unk14 is the
+ * sprite it carries, if any, and the lines without one turn a pair of the
+ * title-box actors instead. D_801E75B8 holds the six target x. The three
+ * sprites and the trophy's (D_801F9548) are separate ObjB globals 0x78 apart
+ * (an ObjB is 0x74); D_801F1CE4 is 0x10-byte records stored by address
+ * (+0, +0x10, +0x20). D_801F7F7C is the screen's hold-off timer (-1 until
+ * the score has counted down), D_801F7F80 what func_8012801C returned, and
+ * D_801F7F84 the level's best time before this run. */
+typedef struct Slide {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ f32   unk04;
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ ObjB *unk14;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ s32   unk1C;
+} Slide; /* 0x20 */
+
+extern Slide  D_801F90D0[7];
+extern ObjB   D_801F9280;
+extern ObjB   D_801F94D0;
+extern ObjB   D_801F9548;
+extern u8     D_801F1CE4[][0x10];
+extern s16    D_801E75B8[6];
+extern u8     D_801E75C4;
+extern s16    D_801F7F7C;
+extern s32    D_801F7F80;
+extern s32    D_801F7F84;
+extern Actor *D_80269F40[];
+void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8018E260(s32 arg0);
+void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
+void func_8014AA20(ObjC *node);
+s32  func_8012801C(void);
+
+/* The end-of-level screen. The first tick does the level-end bookkeeping
+ * (func_8012801C), loads the backdrop, the three sprites and four pairs of
+ * title boxes, and sets the seven Slide records; then, every tick: the lines
+ * slide in, the boxes turn with them, the trophy fades and shrinks in, the
+ * bonus counts down into the score two frames at a time, the four numbers
+ * are printed, stars are thrown while a new best time stands, and a press
+ * (or the hold-off) starts the fade to the next level.
+ *
+ * What the ROM decided:
+ *  - the slide loop walks one pointer ($v1, 0x00..0x1C off it) which is a
+ *    REDUCED giv of `s = &D_801F90D0[i]`, not a pointer of its own: with
+ *    `i++, s++` loop.c splits the accesses over two address givs
+ *    (1145/1197). Whether loop.c hoists the array's address, and with it
+ *    reduces `s` at all, turned on the loop's LENGTH (the .loop dump): at
+ *    124 insns the move is "not desirable" and `s` is recomputed with
+ *    sll/addu each pass; at 121 it is moved, first in the list. The three
+ *    insns were the next point.
+ *  - the boxes' angle is `a->y = b->y = d = MIN(MAX(-1.64, d), 1.5)` in one
+ *    chain: both actor pointers are loaded ahead of the tests (0x80121634)
+ *    and the result is stored once to each behind the join. With the
+ *    conditional as the chain's value it is stored in every arm and read
+ *    back (1188); computed into a variable first, the pointers load behind
+ *    the join (1154).
+ *  - `s = &D_801F90D0[6];` behind the loops: the trophy's record is reached
+ *    through the pointer with its value known, so every access is absolute
+ *    and none shares a register (lw D_801F91A4 three times, lh/sh
+ *    D_801F91A8). Written D_801F90D0[6].unk18 the two accesses share an
+ *    address register (1193).
+ *  - `s->unk18--; if (s->unk18 == 0)` as two statements: the test re-reads
+ *    the member, which is what lets jump threading skip the `if (s->unk18
+ *    == 0)` behind it; with `--s->unk18 == 0` that test is compiled (three
+ *    words long).
+ *  - of the sixty-odd record stores of the set-up the ROM's order is the
+ *    source's record by record, field by field, except that record 6's
+ *    delay is written ahead of its sprite (0x801213AC).
+ *  - `t` is a float local holding `(s32)(... * 20.0f)`, as in
+ *    func_80121FF4 (1188 inline).
+ *  - 2.0f for the last pair of boxes is a stack argument built in a GPR
+ *    (lui $s4,0x4000): cc1's doing, the source is 2.0f.
+ * Byte-identical: `b` as s32; `r = g = ...` as two statements.
+ *
+ * func_80147000: two calls, integer constants. */
+void func_80120D18(void) {
+    ObjC *bg;
+    Slide *s;
+    s32 i;
+    s32 j;
+    u8 r;
+    u8 g;
+    u8 b;
+    f32 t;
+    f32 d;
+
+    if (D_801E7530[0].unk54 & 1) {
+        return;
+    }
+    func_8012643C();
+    if (D_801E746C == 0) {
+        D_801F7F84 = D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score;
+        D_801F7F80 = func_8012801C();
+        D_801EFC92 = 2;
+        D_801F7F7C = -1;
+        D_801E7530[0].unk0C = 300;
+        D_801ED400.r = 0;
+        D_801ED400.b = 0;
+        D_801ED400.g = 0;
+        D_801ED400.enable = 0;
+        D_801EC7DA = 1000;
+        D_802978E8.unk00.x = 5000.0f;
+        if (D_801E7530[0].unk03 < 4) {
+            func_8014F510(1);
+        } else {
+            func_8014F510(0xE);
+        }
+        func_80150EA4(0x46);
+        func_8014D548();
+        bg = func_8013FCDC(0x70, 1, "Backdrop");
+        func_8014AA20(bg);
+        func_8014FCF8(&bg->unk48, func_80139CA0(D_801E7390[D_801E7530[0].unk03].unk08), 1);
+        bg->unk6C = bg->unk6D = bg->unk6E = bg->unk6F = 0xFF;
+        bg->unk58 = 0x400;
+        bg->unk5A = 0x400;
+        func_801B6370();
+        func_8014A50C(&D_801F92F8, "eolcl01.bmp", D_801E75B8[0] - 210, 0x3C, 2, 1);
+        func_8014A50C(&D_801F9280, "trop0001.bmp", D_801E75B8[2] + 210, 0x6E, 2, 1);
+        func_8014A50C(&D_801F94D0, "eolgb01.bmp", D_801E75B8[4] - 210, 0xA0, 2, 1);
+        D_801F94D0.unk70 = D_801F1CE4[0];
+        D_801F92F8.unk70 = D_801F1CE4[1];
+        D_801F9280.unk70 = D_801F1CE4[2];
+        for (i = 0; i < 7; i++) {
+            D_801F90D0[i].unk08 = 0.0f;
+            D_801F90D0[i].unk0C = 0;
+            D_801F90D0[i].unk1A = 1;
+        }
+        func_8010EEF8("titleboxb.ndo", -110.0f, 150.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        func_8010EEF8("titleboxbf.ndo", -110.0f, 150.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
+        func_8010EEF8("titleboxb.ndo", 100.0f, 20.0f, 500.0f, 0.0f, -1.64f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        func_8010EEF8("titleboxbf.ndo", 100.0f, 20.0f, 500.0f, 0.0f, -1.64f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
+        func_8010EEF8("titleboxb.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        func_8010EEF8("titleboxbf.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
+        func_8010EEF8("titleboxb.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0xFF);
+        func_8010EEF8("titleboxbf.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0x80);
+        D_801F90D0[0].unk00 = D_801E75B8[0] - 200;
+        D_801F90D0[0].unk04 = 52.0f;
+        D_801F90D0[0].unk10 = D_801E75B8[0];
+        D_801F90D0[0].unk14 = &D_801F92F8;
+        D_801F90D0[0].unk18 = 1;
+        D_801F90D0[0].unk1C = 0;
+        D_801F90D0[1].unk00 = D_801E75B8[1] + 200;
+        D_801F90D0[1].unk04 = 52.0f;
+        D_801F90D0[1].unk10 = D_801E75B8[1];
+        D_801F90D0[1].unk14 = NULL;
+        D_801F90D0[1].unk18 = 1;
+        D_801F90D0[1].unk1C = 1;
+        D_801F90D0[2].unk00 = D_801E75B8[2] + 200;
+        D_801F90D0[2].unk04 = 110.0f;
+        D_801F90D0[2].unk10 = D_801E75B8[2];
+        D_801F90D0[2].unk14 = &D_801F9280;
+        D_801F90D0[2].unk18 = 15;
+        D_801F90D0[2].unk1C = 1;
+        D_801F90D0[3].unk00 = D_801E75B8[3] - 200;
+        D_801F90D0[3].unk04 = 118.0f;
+        D_801F90D0[3].unk10 = D_801E75B8[3];
+        D_801F90D0[3].unk14 = NULL;
+        D_801F90D0[3].unk18 = 15;
+        D_801F90D0[3].unk1C = 0;
+        D_801F90D0[4].unk00 = D_801E75B8[4] - 200;
+        D_801F90D0[4].unk04 = 165.0f;
+        D_801F90D0[4].unk10 = D_801E75B8[4];
+        D_801F90D0[4].unk14 = &D_801F94D0;
+        D_801F90D0[4].unk18 = 30;
+        D_801F90D0[4].unk1C = 0;
+        D_801F90D0[5].unk00 = D_801E75B8[5] + 200;
+        D_801F90D0[5].unk04 = 158.0f;
+        D_801F90D0[5].unk10 = D_801E75B8[5];
+        D_801F90D0[5].unk14 = NULL;
+        D_801F90D0[5].unk18 = 30;
+        D_801F90D0[5].unk1C = 1;
+        D_801F90D0[6].unk00 = 160.0f;
+        D_801F90D0[6].unk04 = 210.0f;
+        D_801F90D0[6].unk18 = 60;
+        D_801F90D0[6].unk14 = &D_801F9548;
+        D_801F9548.unk18 = 0x2000;
+        D_801F9548.unk1C = 0x2000;
+        D_801F9548.unk23 = 0;
+        func_8014E760();
+        func_80177A14(0x3B);
+        D_801E7530[0].unk54 &= ~1;
+        func_80155AE4("eolscn");
+    }
+    if (D_801F7F7C > 0) {
+        D_801F7F7C--;
+    }
+    func_8014ED2C();
+    for (i = 0; i < 6; i++) {
+        s = &D_801F90D0[i];
+        if (s->unk1A != 0) {
+            if (s->unk18 != 0) {
+                s->unk18--;
+            } else {
+                if (s->unk1C == 0) {
+                    if (s->unk08 < 20.0f) {
+                        s->unk08 += 0.6;
+                    }
+                    s->unk00 += s->unk08;
+                    if (s->unk00 > s->unk10) {
+                        if (s->unk08 < 5.0f) {
+                            s->unk1A = 0;
+                            s->unk00 = s->unk10;
+                        }
+                        s->unk00 = s->unk10;
+                        s->unk08 = -s->unk08 * 0.3;
+                    }
+                } else {
+                    if (s->unk08 > -20.0f) {
+                        s->unk08 -= 0.6;
+                    }
+                    s->unk00 += s->unk08;
+                    if (s->unk00 < s->unk10) {
+                        if (s->unk08 > -5.0f) {
+                            s->unk1A = 0;
+                            s->unk00 = s->unk10;
+                        }
+                        s->unk00 = s->unk10;
+                        s->unk08 = -s->unk08 * 0.3;
+                    }
+                }
+                if (s->unk14 != NULL) {
+                    s->unk14->unk0C = s->unk00;
+                    s->unk14->unk10 = s->unk04;
+                } else {
+                    d = (s->unk00 - s->unk10) / 100.0f;
+                    D_80269F40[i]->unk78.y = D_80269F40[i - 1]->unk78.y = d = MIN(MAX(-1.64, d), 1.5);
+                }
+            }
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        if (D_80269F40[i]->unk78.y <= -1.63 || D_80269F40[i]->unk78.y >= 1.49) {
+            D_80269F40[i]->unk26 = 0;
+        } else {
+            D_80269F40[i]->unk26 = 0xFF - (i % 2) * 0x7F;
+        }
+        D_80269F40[i]->unk78.z = func_80149724(15.0f, D_801E746C, (i / 2) * 60) / 9.0f;
+    }
+    for (j = 0; j < D_801EC860; j++) {
+        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+    }
+    s = &D_801F90D0[6];
+    D_80269F40[6]->unkBC.x = D_80269F40[7]->unkBC.x = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 2) / 255.0;
+    D_80269F40[6]->unkBC.y = D_80269F40[7]->unkBC.y = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 1.4) / 255.0;
+    D_80269F40[6]->unkBC.z = D_80269F40[7]->unkBC.z = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 1.4) / 255.0;
+    if (s->unk18 != 0) {
+        s->unk18--;
+        if (s->unk18 == 0) {
+            D_801F9548.unk23 = 5;
+        }
+    }
+    if (s->unk18 == 0) {
+        D_801F9548.unk18 -= (D_801F9548.unk18 - 0x400) / 3;
+        D_801F9548.unk1C -= (D_801F9548.unk1C - 0x400) / 3;
+        if (D_801F9548.unk23 < 0xFF) {
+            D_801F9548.unk23 += 10;
+        }
+    }
+    if (D_801E746C > 150) {
+        if (D_80290188[1] != 0) {
+            if (D_801E746C & 1) {
+                D_80290188[1]--;
+                func_801793DC(0x8C, 100, 0x80, 0x80);
+                func_8018E260(10);
+            }
+        }
+        if (D_80290188[1] == 0 && D_801F7F7C == -1) {
+            D_801F7F7C = 60;
+        }
+    }
+    if (D_801E746C > 0) {
+        if (D_801E7530[0].unk54 & 2) {
+            sprintf(D_802846F8, "%d:%02d", (s16)((s16)D_801F94CC / 60), (s16)((s16)D_801F94CC % 60));
+        } else {
+            sprintf(D_802846F8, "---");
+        }
+        func_801469E4((s16)D_801F90D0[1].unk00, (s16)D_801F90D0[1].unk04, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+                      D_802846F8, 1);
+        sprintf(D_802846F8, "%d:%02d", (s16)(D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score / 60),
+                (s16)(D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score % 60));
+        func_801469E4((s16)D_801F90D0[3].unk00, (s16)D_801F90D0[3].unk04, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+                      D_802846F8, 1);
+        if (D_801F7F80 != 0) {
+            b = 0x80;
+            r = g = func_80149724(4.0f, D_801E746C, 0) * 64.0f + 127.0f + 64.0f;
+        } else {
+            b = 0xFF;
+            g = 0xFF;
+            r = 0xFF;
+        }
+        sprintf(D_802846F8, "%4d/%d", D_80290188[1], D_80299394[0]);
+        func_801469E4((s16)D_801F90D0[5].unk00, (s16)D_801F90D0[5].unk04, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
+        sprintf(D_802846F8, "%6d", D_80290188[0]);
+        func_801469E4((s16)D_801F90D0[6].unk00, (s16)D_801F90D0[6].unk04, 0xFF, 0xFF, 0xFF, D_801F9548.unk23, 1.0f,
+                      1.0f, 1, D_802846F8, 1);
+    }
+    if (D_801F7F84 >= (s32)D_801F94CC && (D_801E7530[0].unk54 & 2) && (D_801E746C & 1)) {
+        t = (s32)(func_80149724(15.0f, D_801E746C, 0) * 20.0f);
+        func_8014E8B4(D_801F90D0[1].unk00 + t, D_801F90D0[1].unk04 + func_80147000(11) - 5.0f, func_80147000(3) + 3, 6);
+    }
+    D_801E746C++;
+    if ((D_801E75C4 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) || D_801F7F7C == 0) {
+        D_801F7F7C = -1;
+        D_801E75C4 = 200;
+        func_8014D4D0();
+        D_801EC7D2 = 1;
+    }
+    if (func_8014D5E0() != 0) {
+        D_801E75C4 = 0;
+        D_801EFC92 = 3;
+        func_8014AAB8(&D_801F94D0);
+        func_8014AAB8(&D_801F92F8);
+        func_8014AAB8(&D_801F9280);
+        D_801E746C = 0;
+        func_8010F94C();
+        func_8011CAF8();
+        func_8018E260(D_80290188[1] * 10);
+        func_8011FF40(D_801E7530[0].unk01);
+    }
+}
 
 void func_80121FCC(void) {
     func_8011FF40(D_801E7530[0].unk01);
@@ -2660,7 +2991,6 @@ void func_80121FCC(void) {
  * declares them (func_8010EEF8 there appends to D_80269F40 and counts in
  * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
  * base + i * 0x74 to func_8014AAB8 (0x80128C88..0x80128CA4). */
-extern Actor *D_80269F40[];
 extern ObjC  *D_801F6098;
 extern ObjB   D_801F9370[];
 /* The language screen's own state: its tick counter (1000 once a choice is
@@ -2672,12 +3002,6 @@ extern f32    D_801E766C;
 extern f32    D_801E7670;
 /* u8 in src/code_80133E60.c, which owns it. */
 extern u8     D_801EC749;
-/* "Backdrop". One copy, pooled by func_80120D18, the first function in text
- * order that names it (still assembly, carrying the bytes as a function_owner
- * unit); a literal here would be a second copy. */
-extern char   D_8010127C[];
-void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
-void func_8014AA20(ObjC *node);
 void func_8012BEE0(void);
 
 /* What func_80121FF4 (the end-of-world screen) keeps: its tick counter and
@@ -2686,8 +3010,7 @@ void func_8012BEE0(void);
  * the ROM addresses them (fully symbolic, or three walking pointers); the
  * world's name one character to a two-byte string; the three sine
  * parameters of the letters' wave; and the text tables by language.
- * D_801012B0 / D_801012C0 ("titleboxb.ndo", "titleboxbf.ndo") are
- * func_80120D18's strings, as D_8010127C. Node is src/code_80188F90.c's
+ * Node is src/code_80188F90.c's
  * 0x58-byte light node. */
 typedef struct Node {
     /* 0x00 */ struct Node *next;
@@ -2718,13 +3041,10 @@ extern char  *D_801EAB9C[][3];
 extern char  *D_801EAC2C[];
 extern char  *D_801EAC38[];
 extern char  *D_801EAC50[];
-extern char   D_801012B0[];
-extern char   D_801012C0[];
 u32  strlen(const char *s);
 void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Node *n);
 void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
-s32  func_8012801C(void);
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
  * world's name split into letters, the backdrop, the two title boxes and the
@@ -2806,14 +3126,14 @@ void func_80121FF4(void) {
             func_8014F510(0xE);
         }
         func_80150EA4(0x46);
-        D_801F83D8 = func_8013FCDC(0x70, 1, D_8010127C);
+        D_801F83D8 = func_8013FCDC(0x70, 1, "Backdrop");
         func_8014AA20(D_801F83D8);
         func_8014FCF8(&D_801F83D8->unk48, func_80139CA0(D_801E7390[D_801E7530[0].unk04].unk08), 1);
         D_801F83D8->unk6C = D_801F83D8->unk6D = D_801F83D8->unk6E = D_801F83D8->unk6F = 0xFF;
         D_801F83D8->unk58 = 0x400;
         D_801F83D8->unk5A = 0x400;
-        func_8010EEF8(D_801012B0, 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
-        func_8010EEF8(D_801012C0, 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
+        func_8010EEF8("titleboxb.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
+        func_8010EEF8("titleboxbf.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
         func_8010EEF8("newwave.ndo", 0.0f, 87.0f, 500.0f, 0.0f, 0.0f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
         func_80142700(D_80269F40[2], 4);
         func_80133998(D_80269F40[2], 0, 1, 1, 0.8f);
@@ -3890,7 +4210,7 @@ void func_8012860C(void) {
             func_80133998(D_80269F40[i], 0, 1, 0, 0);
             D_80269F40[i]->unkDC->unk4C = i * 10;
         }
-        D_801F6098 = func_8013FCDC(0x70, 1, D_8010127C);
+        D_801F6098 = func_8013FCDC(0x70, 1, "Backdrop");
         D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
         func_8014AA20(D_801F6098);
         func_8014FCF8(&D_801F6098->unk48, func_80139CA0("backgr.bmp"), 1);
@@ -4134,7 +4454,7 @@ void func_80128F74(void) {
                 }
             }
             D_802892D8.head.next->unk10 = -8000.0f;
-            D_801F8478 = func_8013FCDC(0x70, 1, D_8010127C);
+            D_801F8478 = func_8013FCDC(0x70, 1, "Backdrop");
             func_8014FCF8(&D_801F8478->unk48, func_80139CA0("wizend2.bmp"), 1);
             D_801F8478->unk6C = D_801F8478->unk6D = D_801F8478->unk6E = 0xFF;
             D_801F8478->unk58 = 0x400;
