@@ -29,6 +29,8 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
 | `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
+| `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | PAD |
+| `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
@@ -59,4 +61,17 @@ carry, and what each becomes:
 | `Eye D_8028F9C8` (code_80179810.c; still in the held code_80165340.c and code_80191120.c) | `Camera D_8028F9C8`, same member names |
 | `Aud D_8028FA00` (code_8011AB30.c, code_801B7B40.c) | `Camera D_8028F9C8`; `.pos` -> `.unk004.unk34`, every other member 0x38 higher (`unk0C8` -> `unk100`, `unk0D0` -> `unk108`, `unk0F4` -> `unk12C`, `unk0F8` -> `unk130`, `unk0FC` -> `unk134`, `unk13C` -> `unk174`, `unk140` -> `unk178`, `unk17C` -> `unk1B4`). `FIT_BIAS=0x38 retype.py fit FILE Aud Camera` does it |
 | `Camera.unk17C` as `s32` (code_80133E60.c's copy) | `f32` (lwc1/swc1 at four sites; a `= 0` store there is now `= 0.0f`, same `sw $zero`) |
+
+## Pad190 (PAD)
+
+Shared as code_80133E60.c had it: the per-button members are arrays of
+fourteen. Private views a branch may still carry, and what each becomes
+(`retype.py fit FILE Local Pad190` maps by offset):
+
+| private spelling | shared spelling |
+|---|---|
+| scalars `unk036`, `unk037`, ... (code_8011AB30.c, code_801B7B40.c, code_80162BE0.c) | elements: `unk036[0]`, `unk036[1]`, `unk01A[10]`, `unk060[10]`, ... |
+| `Stats D_801FAA90[]` (code_8014A5C0.c): `unk1A[]`, `unkE0[]` | `Pad190`: `unk01A[]`, `unk0E0[]` |
+| `Pad190 D_801FAA92[]`, the array based two bytes in (code_8010E0D0.c; still in the held code_8011C7F0.c): `stick`, `unk34`..`unk37` | `Pad190 D_801FAA90[]`: `stickY`, `unk036[0]`..`[3]` (`FIT_BIAS=2`) |
+| `Pad190` defined in the held code_80165340.c and code_8011C7F0.c | renamed `Pad190Priv` there, same layout as before, so that the files compile next to the shared type. That rename is the only edit made to those two files for this |
 

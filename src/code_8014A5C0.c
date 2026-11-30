@@ -303,19 +303,6 @@ typedef struct Meter {
     /* 0x14 */ Entry *unk14;
 } Meter; /* 0x18 */
 
-/* Per-player progress record, 0x190 bytes (code_8011AB30.c calls the same
- * object Pad190). unk1A[] is the "found" flag for each pickup type and unkE0[]
- * the level it first appears on; the two are indexed together. */
-typedef struct Stats {
-    /* 0x000 */ s16 unk00;
-    /* 0x002 */ s16 unk02;
-    /* 0x004 */ u8  pad04[0x16];
-    /* 0x01A */ u8  unk1A[0xE];
-    /* 0x028 */ u8  pad28[0xB8];
-    /* 0x0E0 */ s32 unkE0[0xE];
-    /* 0x118 */ u8  pad118[0x78];
-} Stats; /* 0x190 */
-
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
 typedef struct Boss {
@@ -436,7 +423,7 @@ extern s16   D_801ED658;
 extern s16   D_801ED65A;
 extern Rgb   D_801F19C0[];
 extern ObjB  D_801F8BD0[];
-extern Stats D_801FAA90[];
+extern Pad190 D_801FAA90[];
 extern Meter D_80284DC0[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];
@@ -1892,21 +1879,21 @@ void func_8014D66C(void) {
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
         func_8014B110(&D_801F8BD0[0]);
-        if (D_801FAA90[D_80202218].unk00 == 0 &&
+        if (D_801FAA90[D_80202218].stickX == 0 &&
             abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
             D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
         } else {
             D_801F8BD0[9].unk0C = D_801F8BD0[9].unk0C +
                 (D_801F8BD0[0].unk0C + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].unk00 / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
+                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
         }
-        if (D_801FAA90[D_80202218].unk02 == 0 &&
+        if (D_801FAA90[D_80202218].stickY == 0 &&
             abs((s32)(D_801F8BD0[9].unk10 - D_801F8BD0[0].unk10 - (f32)D_801ED65A)) < 2) {
             D_801F8BD0[9].unk10 = D_801F8BD0[0].unk10 + (f32)D_801ED65A;
         } else {
             D_801F8BD0[9].unk10 = D_801F8BD0[9].unk10 +
                 (D_801F8BD0[0].unk10 + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].unk02 / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
+                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
         }
         for (i = 0; i < 11; i++) {
             func_8014B110(&D_801F8BD0[i]);
@@ -1915,42 +1902,42 @@ void func_8014D66C(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (D_801FAA90[D_80202218].unk1A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[0]) {
+        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
             D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0x64;
         } else {
             D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[1]) {
+        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
             D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0x64;
         } else {
             D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[2]) {
+        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
             D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0x64;
         } else {
             D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[12]) {
+        if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
             D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0x64;
         } else {
             D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[13]) {
+        if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
             D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0x64;
         } else {
             D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[10]) {
+        if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
             D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0x64;
         } else {
             D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[11]) {
+        if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
             D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0x64;
         } else {
             D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[5]) {
+        if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
             D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0x64;
         } else {
             D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0xFF;

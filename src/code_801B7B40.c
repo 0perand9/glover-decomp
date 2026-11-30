@@ -228,19 +228,6 @@ extern Cue D_801EBB30[];
 extern Cue D_801EC130[];
 extern Cue *D_802AA9D8;
 
-/* src/code_8011AB30.c's per-controller record, with three more of its bytes
- * named. */
-typedef struct Pad190 {
-    /* 0x000 */ s16 stickX;
-    /* 0x002 */ s16 stickY;
-    /* 0x004 */ u8 pad004[0x32];
-    /* 0x036 */ u8 unk036;
-    /* 0x037 */ u8 unk037;
-    /* 0x038 */ u8 pad038[0x28];
-    /* 0x060 */ u8 unk060;
-    /* 0x061 */ u8 pad061[0x12F];
-} Pad190; /* 0x190 */
-
 extern Pad190 D_801FAA90[];
 
 /* The head of src/code_8014A5C0.c's ObjB, the 0x74-byte screen sprite, at its
@@ -593,7 +580,7 @@ void func_801B7C0C(void) {
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((func_80148E48(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk037 != 0)
+            if ((func_80148E48(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
                 || (D_801E7530[0].unk01 == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && D_801E7530[0].unk12 != 0)
                 || (D_801E7530[0].unk01 == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
                 func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
@@ -683,7 +670,7 @@ void func_801B80A4(Tip *p) {
         D_802AA828.unk0C = 160.0f;
         D_802AA828.unk10 = 120.0f;
     }
-    if (D_801FAA90[D_80202218].unk036 != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
+    if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
         func_80178134(0xB4, &p->unk08, 0x78, 0x78);
         i = D_801F2104;
         while (D_802AA9D8[i++].unk04 == 0) {
@@ -725,7 +712,7 @@ void func_801B80A4(Tip *p) {
     if (p->unk16 == 1012) {
         p->unk14 = 2;
         D_801EC7D2 = 0;
-        D_801FAA90[D_80202218].unk060 = 1;
+        D_801FAA90[D_80202218].unk060[0] = 1;
         func_8014AAB8(&D_802AA720);
         func_8014AAB8(&D_802AA828);
     }

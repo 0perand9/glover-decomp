@@ -30,29 +30,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-/* One controller's state: D_801FAA90[D_80202218], 0x190 bytes (func_801648E0
- * scales the index by 400 at 0x801649D8). Five other files have a type of
- * this name. Where they overlap this one they agree: unk004 is the f32 of
- * src/code_80165340.c's (it is what gives both the alignment of 4;
- * func_80162FF8 reads it, lwc1 at 0x80163FF4), and every other member named
- * here lies in that file's padding, as its named bytes lie in this one's.
- * src/code_8011AB30.c and src/code_801B7B40.c name two s16 at +0 and +2
- * (inside pad000 here); src/code_8010E0D0.c and src/code_8011C7F0.c declare
- * the same array from 0x801FAA92, two bytes up, with their members shifted
- * to match. unk024/unk025 are the two buttons func_801648E0 swings the eye
- * with; unk06A/unk06B are set to hold them off. */
-typedef struct Pad190 {
-    /* 0x000 */ u8  pad000[4];
-    /* 0x004 */ f32 unk004;
-    /* 0x008 */ u8  pad008[0x1C];
-    /* 0x024 */ u8  unk024;     /* lbu D_801FAAB4 at 0x80164A88 */
-    /* 0x025 */ u8  unk025;     /* lbu D_801FAAB5 at 0x80164A74 */
-    /* 0x026 */ u8  pad026[0x44];
-    /* 0x06A */ u8  unk06A;     /* sb D_801FAAFA at 0x801649F8 */
-    /* 0x06B */ u8  unk06B;     /* sb D_801FAAFB at 0x80164A3C */
-    /* 0x06C */ u8  pad06C[0x124];
-} Pad190;                                      /* 0x190 */
-
 extern s32    D_801EEB70;
 extern s32    D_801EEB74;
 extern s16    D_801EEB78;
@@ -355,14 +332,14 @@ void func_801648E0(void) {
     sp60.x = sp60.y = sp60.z = 0.0f;
     if (D_801EEBC8 != 0) {
         D_801EEBC8--;
-        D_801FAA90[D_80202218].unk06A = 1;
+        D_801FAA90[D_80202218].unk060[10] = 1;
     }
     if (D_801EEBC9 != 0) {
         D_801EEBC9--;
-        D_801FAA90[D_80202218].unk06B = 1;
+        D_801FAA90[D_80202218].unk060[11] = 1;
     }
     if (D_8028F9C8.unk1AC == 1) {
-        if (D_801FAA90[D_80202218].unk025 != 0 || D_801FAA90[D_80202218].unk024 != 0) {
+        if (D_801FAA90[D_80202218].unk01A[11] != 0 || D_801FAA90[D_80202218].unk01A[10] != 0) {
             sp60.x = D_8028F9C8.unk100->x - D_8028F8E0.unk34.x;
             sp60.y = D_8028F9C8.unk100->y - D_8028F8E0.unk34.y;
             sp60.z = D_8028F9C8.unk100->z - D_8028F8E0.unk34.z;
@@ -385,12 +362,12 @@ void func_801648E0(void) {
         }
     }
     if (D_8028F9C8.unk1C8 == 0) {
-        if (D_801FAA90[D_80202218].unk025 != 0) {
+        if (D_801FAA90[D_80202218].unk01A[11] != 0) {
             sp10.x = sinf(D_8028F8E0.unk78.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
             sp10.z = cosf(D_8028F8E0.unk78.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
-        } else if (D_801FAA90[D_80202218].unk024 != 0) {
+        } else if (D_801FAA90[D_80202218].unk01A[10] != 0) {
             sp10.x = sinf(D_8028F8E0.unk78.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
             sp10.z = cosf(D_8028F8E0.unk78.y + 1.570796327) * 4.0 * 4.0;
@@ -434,13 +411,13 @@ void func_801648E0(void) {
         } else {
             D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
             if (a > 0.0f) {
-                if (D_801FAA90[D_80202218].unk024 != 0) {
+                if (D_801FAA90[D_80202218].unk01A[10] != 0) {
                     D_801EEBC8 = 20;
-                    D_801FAA90[D_80202218].unk06A = 1;
+                    D_801FAA90[D_80202218].unk060[10] = 1;
                 }
-                if (D_801FAA90[D_80202218].unk025 != 0) {
+                if (D_801FAA90[D_80202218].unk01A[11] != 0) {
                     D_801EEBC9 = 20;
-                    D_801FAA90[D_80202218].unk06B = 1;
+                    D_801FAA90[D_80202218].unk060[11] = 1;
                 }
                 return;
             }

@@ -193,7 +193,9 @@ typedef struct Rec {
     /* 0x280 */ u8    unk280[0x80];
 } Rec;                                     /* 0x300 */
 
-typedef struct Pad190 {
+/* This file's private view of Pad190 (include/structs.h), kept under another
+ * name until the file is free to be moved onto the shared one. */
+typedef struct Pad190Priv {
     /* 0x000 */ u8  pad000[4];
     /* 0x004 */ f32 unk004;
     /* 0x008 */ u8  pad008[0x12];
@@ -222,10 +224,10 @@ typedef struct Pad190 {
     /* 0x069 */ u8  unk069;
     /* 0x06A */ u8  pad06A[0x7E];
     /* 0x0E8 */ s32 unk0E8;    /* sw D_801FAB78 at 0x8016D874 -- a word store,
-                                * so Pad190's alignment becomes 4; sizeof is
+                                * so Pad190Priv's alignment becomes 4; sizeof is
                                 * still 0x190 and the guard below checks it. */
     /* 0x0EC */ u8  pad0EC[0xA4];
-} Pad190;                                  /* 0x190 */
+} Pad190Priv;                                  /* 0x190 */
 
 typedef struct Pcl {
     /* 0x00 */ u8   unk00[0x28];
@@ -506,7 +508,7 @@ extern f32      D_801EF454;
 extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
-extern Pad190   D_801FAA90[];
+extern Pad190Priv   D_801FAA90[];
 extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
@@ -2497,7 +2499,7 @@ void func_8016A058(void) {
             }
             /* 0x801705BC..0x8017064C: .L80170650 is reached two ways -- either the
              * first conjunction holds, or (at .L8017060C) D_8028FBD8.unk564 == 1 with
-             * Pad190.unk01F == 0. The second arm was missing entirely. */
+             * Pad190Priv.unk01F == 0. The second arm was missing entirely. */
             if ((D_8028FBD8.unk564 == 0 && D_801FAA90[D_80202218].unk01B == 0 &&
                  D_8029F468.unk1E != 2) ||
                 (D_8028FBD8.unk564 == 1 && D_801FAA90[D_80202218].unk01F == 0)) {

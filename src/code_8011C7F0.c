@@ -505,7 +505,9 @@ extern s32   D_80290198;
  * and of D_801FAAC6 are the same 0x8020/0xAAC6 -- so only the reloc's symbol
  * and addend differ, and one array is the honest reading. The base is still
  * spelled at `stick` without claiming the record starts there. */
-typedef struct Pad190 {
+/* This file's private view of Pad190 (include/structs.h), kept under another
+ * name until the file is free to be moved onto the shared one. */
+typedef struct Pad190Priv {
     /* 0x000 */ s16 stick;
     /* 0x002 */ u8  pad02[0x32];
     /* 0x034 */ u8  unk34;
@@ -513,9 +515,9 @@ typedef struct Pad190 {
     /* 0x036 */ u8  unk36;
     /* 0x037 */ u8  unk37;
     /* 0x038 */ u8  pad38[0x158];
-} Pad190; /* 0x190 */
+} Pad190Priv; /* 0x190 */
 
-extern Pad190 D_801FAA92[];
+extern Pad190Priv D_801FAA92[];
 extern s16 D_801E7668;
 extern s16 D_801E766A;
 
@@ -1128,7 +1130,7 @@ void func_8011DF60(void) {
  * the stick tests are two independent `if`s inside the repeat-delay `else`
  * (0x8011E854..0x8011E8CC: the first decrements from the cursor value
  * already in $a0, the second reloads); D_801FAA92[..].unk36 is the existing
- * Pad190 member (lbu of D_801FAA92+0x36 = 0x801FAAC8 at 0x8011E900); the
+ * Pad190Priv member (lbu of D_801FAA92+0x36 = 0x801FAAC8 at 0x8011E900); the
  * level record's +0x35 byte is Level.unk35 (0x8011E928); the teardown tail
  * repeats func_8011DF60's sequence including the right-to-left
  * `r = g = b = 0` chain (sb +2,+1,+0 at 0x8011EA04..EA14). */

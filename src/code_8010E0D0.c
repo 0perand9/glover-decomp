@@ -214,17 +214,6 @@ typedef struct Unk801F1B24 {
     /* 0x04 */ u8    pad04[0xC];
 } Unk801F1B24; /* 0x10 */
 
-/* The controller table as src/code_8011C7F0.c declares it. */
-typedef struct Pad190 {
-    /* 0x000 */ s16 stick;
-    /* 0x002 */ u8  pad02[0x32];
-    /* 0x034 */ u8  unk34;
-    /* 0x035 */ u8  unk35;
-    /* 0x036 */ u8  unk36;
-    /* 0x037 */ u8  unk37;
-    /* 0x038 */ u8  pad38[0x158];
-} Pad190; /* 0x190 */
-
 /* src/code_80188F90.c's 0x58-byte light node; only the link is written
  * here. Its Ambient is passed by address and never looked into. */
 typedef struct Node {
@@ -355,7 +344,7 @@ extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern Camera D_8028F9C8;
-extern Pad190 D_801FAA92[];
+extern Pad190 D_801FAA90[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
 extern Vec3f  D_801ED3C4;
@@ -1102,25 +1091,25 @@ void func_8010FC84(void) {
     input = 6;
     D_801E747C++;
     if (D_801E5898 != 0) {
-        if (D_801FAA92[D_80202218].unk34 != 0 || D_801FAA92[D_80202218].unk37 != 0) {
+        if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
             input = 4;
         }
     }
     if (D_801E5898 != 0) {
-        if (D_801FAA92[D_80202218].unk35 != 0) {
+        if (D_801FAA90[D_80202218].unk036[1] != 0) {
             if (D_801E58B4 != 1) {
                 input = 5;
             }
         }
     }
     if (D_801E6590 == 0) {
-        if (D_801FAA92[D_80202218].stick != 0) {
-            if (abs(D_801FAA92[D_80202218].stick) > 40) {
+        if (D_801FAA90[D_80202218].stickY != 0) {
+            if (abs(D_801FAA90[D_80202218].stickY) > 40) {
                 D_801E6590 = 6;
             }
-            if (D_801FAA92[D_80202218].stick > 40) {
+            if (D_801FAA90[D_80202218].stickY > 40) {
                 input = 1;
-            } else if (D_801FAA92[D_80202218].stick < -40) {
+            } else if (D_801FAA90[D_80202218].stickY < -40) {
                 input = 0;
             }
         }

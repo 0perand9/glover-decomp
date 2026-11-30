@@ -217,14 +217,6 @@ typedef struct Cut {
     /* 0x08 */ s32 unk08;
 } Cut;
 
-typedef struct Pad190 {
-    /* 0x000 */ s16 stickX;
-    /* 0x002 */ s16 stickY;
-    /* 0x004 */ u8  pad004[0x32];
-    /* 0x036 */ u8  unk036;
-    /* 0x037 */ u8  pad037[0x159];
-} Pad190; /* 0x190 */
-
 extern Camera    D_8028F9C8;
 extern SfxSlot D_8029014C[2];
 extern Vec3f   D_801ED3C4;
@@ -469,7 +461,7 @@ void func_8011AB30(void) {
     cam->unk0B4.y = cam->unk0B4.y * D_801E673C;
     cam->unk0B4.z = cam->unk0B4.z * D_801E673C;
     if (D_8029F210.count < 8 && D_801F7D70 == 0 &&
-        D_801FAA90[D_80202218].unk036 != 0) {
+        D_801FAA90[D_80202218].unk036[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
         func_801499A0(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
