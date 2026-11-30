@@ -244,7 +244,6 @@ extern s32 D_8029F5CC;
 extern s32 D_8029F584;
 extern s32 D_8029F588;
 extern s32 D_802901B8[];
-extern void *D_8029F56C;
 extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
@@ -285,7 +284,7 @@ void func_801AEB0C(void *arg0) {
     for (i = 0; i < 3; i++) {
         func_8015C840(&D_80297940[i]);
     }
-    D_8029F56C = arg0;
+    D_8029F468.unk104 = arg0;
     D_8029F570 = 0;
     D_8029F978.unkD8->unk18B = 4;
     *D_8029F438 = D_80297900->unk1C;
