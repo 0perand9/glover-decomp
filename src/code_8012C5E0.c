@@ -296,7 +296,6 @@ MeshB *func_80152220(MeshB *arg0, s32 arg1);
 void func_8015D020(Actor *a);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8014B7F0(Spr *self, void *desc, s16 arg2);
-void func_8014AC1C(void *node, void *after);
 s32 sprintf(char *s, const char *fmt, ...);
 void func_8012BD44(void);
 void func_8012C124(void);

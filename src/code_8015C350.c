@@ -135,7 +135,6 @@ typedef struct SurfType {
 extern Vec3f D_801ED3C4;
 extern SurfType D_801ED74C[];
 
-extern void func_8014AC1C(Spr *arg0, void *after);
 extern void  func_8014ACB4(Spr *arg0);
 extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);

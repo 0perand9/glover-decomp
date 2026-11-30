@@ -206,7 +206,6 @@ extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern void func_8014B7F0(void *self, WidgetDesc *desc, s16 arg2);
-extern void func_8014AC1C(void *self, void *after);
 extern NodeM *func_801AA5BC(s32 arg0);
 extern void func_801A8E54(NodeM *n);
 void func_80195224(s32 idx);

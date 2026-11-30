@@ -379,7 +379,6 @@ void func_8014A040(Actor *a, Quat *out, Plane *pl);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
-void func_8014AC1C(void *node, void *after);
 void func_8014B7F0(void *self, void *desc, s16 arg2);
 void *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 Mdl *func_80152220(Mdl *root, s32 key);
