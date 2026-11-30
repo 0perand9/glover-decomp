@@ -13,7 +13,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_8011D88C | 437 | C, 437/437 (loads a level) |
 | func_801246AC | 544 | C, 544/544 (a level exit's per-frame check) |
 | func_8011CD50 | 719 | C, 719/719 (frees a level) |
-| func_8011FF40 | 760 | assembly |
+| func_8011FF40 | 724 | C, 724/724 (starts a level) |
 | func_80128F74 | 761 | assembly |
 | func_80129AFC | 806 | assembly |
 | func_80125794 | 830 | assembly |
@@ -94,6 +94,22 @@ shares is still assembly names that string as an extern (`D_8010127C`,
   0x802AA918, 0x8029948C, 0x80299290, 0x80299250 with its count at +0x3C,
   0x802991A8, 0x802892D8).
 
+## What is `__inline` here
+
+Non-static, so both copies exist. In all three the open-coded copy is
+byte-identical when written out instead, so the ROM shows the out-of-line
+body and the copies but does not decide between a call and a copy; the calls
+are what the source has now.
+
+* func_8011C870, open-coded in func_8011FF40 (0x801201BC).
+* func_8011FD64, open-coded in func_8011FF40 (0x8012022C).
+* func_8011FD80 (the 22-call init run), open-coded in func_8011FF40
+  (0x80120090) and func_801282BC; func_8011CD50 and func_8011DF60, above its
+  definition, call it with a `jal`.
+* `drainSceneList` (static; no out-of-line copy) was there before: it is
+  what func_8011CAF8, func_801282BC and now func_8011CD50 need for the
+  D_8028F350 loop's four-word head and its own stack slot.
+
 ## Codegen facts measured here
 
 * **A pointer local to an array element inside a loop is itself reduced**
@@ -109,3 +125,6 @@ shares is still assembly names that string as an extern (`D_8010127C`,
   (func_8011FB8C, when four camera and `Unk5AC` members stopped being
   scalars): the statement order that matched under the scalar spelling was
   an artefact of it.
+* **`D = (a || b || c);` is not `if (a || b || c) D = 1; else D = 0;`**
+  (func_8011FF40): the first zeroes a register ahead of the tests and stores
+  once; the second stores in both arms and is three words longer.
