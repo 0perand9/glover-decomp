@@ -408,15 +408,18 @@ extern UnkC8 *D_802996E4;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
-/* Twelve bytes per enemy type: its scale (func_80191794 and func_80195794
- * read the float at +0 off type*12) and a word func_80195D50 hands to
- * func_8018E260 when one dies.  Nothing here reads the third word. */
+/* Twelve bytes per enemy type, from 0x801EFDE4: the flags its unk198 starts
+ * with (func_801919F4, still assembly, reads the word at 0x801EFDE4 off
+ * type*12 at 0x80191B3C), its scale (func_80191794 and func_80195794 read
+ * the float at 0x801EFDE8 the same way) and a word func_80195D50 hands to
+ * func_8018E260 when one dies (0x801EFDEC).  Three addresses one stride
+ * apart, so one table of three-member records. */
 typedef struct NmeType {
-    /* 0x00 */ f32 scale;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ u8  pad08[0x4];
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ f32 scale;
+    /* 0x08 */ s32 unk08;
 } NmeType;
-extern NmeType D_801EFDE8[];
+extern NmeType D_801EFDE4[];
 
 /* The collectible an enemy leaves behind and the group it is put in, as
  * src/code_80182090.c's func_80184FC0 builds them from a level script (same
@@ -730,7 +733,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
  *
  * Statement order the ROM decided: the scale chain is written AHEAD of the
  * unkD0 store although the ROM stores unkD0 first (the other order pins the
- * D_801EFDE8 load behind the store, 145/152 LCS), and each position store is
+ * D_801EFDE4 load behind the store, 145/152 LCS), and each position store is
  * a chain with the home copy innermost.  The countdown loop is byte-identical
  * as `do { ...[i--] = 0; } while (i >= 0)`. */
 void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
@@ -755,7 +758,7 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
     for (i = 2; i >= 0; i--) {
         o->unkE4.unk1D0[i] = 0;
     }
-    p->unkBC = p->unkC0 = p->unkC4 = D_801EFDE8[arg6].scale;
+    p->unkBC = p->unkC0 = p->unkC4 = D_801EFDE4[arg6].scale;
     p->unkD0 = &D_801ED8F0[arg6];
     p->unk034.x = o->unkE4.unk1D8.x = x;
     p->unk034.y = o->unkE4.unk1D8.y = y;
@@ -1593,12 +1596,12 @@ void func_80195794(Unk300 *o) {
             o->unkBC = o->unkC0 = o->unkC4 = D_801F00A0;
         }
     } else if (o->unkE4.unk1D0[2] < 0x32) {
-        if (o->unkBC < D_801EFDE8[o->unk020].scale - 0.001) {
-            o->unkBC = o->unkBC + (D_801EFDE8[o->unk020].scale - o->unkBC) / 2.0f;
+        if (o->unkBC < D_801EFDE4[o->unk020].scale - 0.001) {
+            o->unkBC = o->unkBC + (D_801EFDE4[o->unk020].scale - o->unkBC) / 2.0f;
             o->unkC0 = o->unkBC;
             o->unkC4 = o->unkBC;
         } else {
-            o->unkBC = o->unkC0 = o->unkC4 = D_801EFDE8[o->unk020].scale;
+            o->unkBC = o->unkC0 = o->unkC4 = D_801EFDE4[o->unk020].scale;
             o->unkE4.unk1D0[2] = 1;
         }
     } else {
@@ -1684,7 +1687,7 @@ void func_80195D50(Unk300 *o) {
     Pcl *pc;
     NodeM *n;
 
-    func_8018E260(D_801EFDE8[o->unk020].unk04);
+    func_8018E260(D_801EFDE4[o->unk020].unk08);
     o->unkE4.unk198 &= ~0x400;
     if (o->unk2C8[0].handle != 0) {
         func_80178704(&o->unk2C8[0]);
@@ -1949,7 +1952,7 @@ void func_80196610(Unk300 *o) {
  * and the spread it randomises the colour by.  Eight separate symbols
  * because that is all the ROM shows: each is read on its own, absolutely,
  * once per block, and nothing else in .text references any of them (they
- * are initialised data between D_801EFDD0 and D_801EFDE8).  They look like
+ * are initialised data between D_801EFDD0 and D_801EFDE4).  They look like
  * one record; no instruction relates two of them. */
 extern u8  D_801EFDD4;
 extern u8  D_801EFDD5;
