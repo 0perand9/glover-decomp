@@ -129,6 +129,14 @@ typedef struct Ptcl {
     /* 0x8B */ u8 unk8B[0x5];
 } Ptcl; /* 0x90 */
 
+typedef struct ActShad {
+    /* 0x00 */ f32 unk00;
+} Shad;
+
+typedef struct ActBeh {
+    /* 0x00 */ f32 unk00;
+} Beh;
+
 typedef struct ActStats {
     /* 0x00 */ u8 unk00[0x4];
     /* 0x04 */ s16 unk04;
@@ -203,6 +211,7 @@ extern f32 D_801EC7A0;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 f32 sqrtf(f32 x);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
@@ -211,7 +220,9 @@ void func_80144F0C(Mdl *m);
 void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
-void func_801B48DC(f32 y, Actor *a, s32 arg2, s32 arg3);
+void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
+void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
+void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 void func_801B4010(void) {
@@ -255,7 +266,65 @@ void func_801B4030(NodeJ *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4078.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B48DC.s")
+/* The splash an actor makes crossing the surface at height y (func_801B5F74
+ * calls it on the frame an edge of the actor passes through): "Footprint"
+ * particles from func_801B52BC at the actor's x and z, sized by its speed
+ * unk68 clamped to 1..5, a sound for all but type 4 when that is 2 or more,
+ * and func_801B7494 when it is 3 or more. An actor whose unkCC says -1 makes
+ * none. A type-3 actor's size is half its speed; any other's is scaled by
+ * unkD0's first float, at most 10, over 15.
+ *
+ * What the ROM decided:
+ *  - ABS is the macro, with the whole expression as its argument
+ *    (src/code_80155B90.c has the same one): the ROM tests `0 < v` and
+ *    negates in the slot of a bc1fl (0x801B4968, 0x801B4A3C). `v = ABS(v)`
+ *    as a second statement is six words longer;
+ *  - the first arm passes the clamped value without storing it, so the test
+ *    at the foot sees the unclamped one there ($f0 into $a3 at 0x801B49E4,
+ *    $f20 untouched) and the clamped one from the second arm;
+ *  - `t` is not `w`: with one variable for both, five words differ. And the
+ *    MIN is a statement of its own: written inside ABS's argument it is
+ *    expanded twice (221 words);
+ *  - pos is stored x, z, y: the ROM loads z ahead of the store of y
+ *    (0x801B4930); x, y, z puts three words elsewhere;
+ *  - `v + 0.0f`: the ROM adds a zero it has just built (mtc1 $zero,$f0;
+ *    add.s $f2,$f20,$f0 at 0x801B4B60) and cc1 may not fold that away for a
+ *    float. Without it the function is two words short. A tuning constant
+ *    that was 0 in the shipped build is the likely source;
+ *  - the foot is two nested ifs: `flag && v >= 3.0f` is two words longer. */
+void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
+    Vec3f pos;
+    f32 v;
+    f32 w;
+    f32 t;
+
+    if (a->unkCC != NULL && a->unkCC->unk00 == -1.0f) {
+        return;
+    }
+    pos.x = a->unk34.x;
+    pos.z = a->unk34.z;
+    pos.y = y;
+    if (a->unk20 == 3) {
+        if (flag) {
+            v = ABS(a->unk68 / 2.0f);
+            func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
+        }
+    } else if (flag) {
+        t = MIN(10.0f, a->unkD0->unk00);
+        v = ABS(a->unk68 * t / 15.0f);
+        v = MIN(MAX(v, 1.0f), 5.0f);
+        w = v * 20.0f;
+        func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);
+        if (a->unk20 != 4 && w >= 40.0f) {
+            func_80178134(a->unk58.y > 0.0f ? 3 : 2, &a->unk34, w, 0x80);
+        }
+    }
+    if (flag) {
+        if (v >= 3.0f) {
+            func_801B7494(&pos, MIN(v + 0.0f, 5.0f), v);
+        }
+    }
+}
 
 /* Once a frame (src/code_80139D70.c calls it): every actor of the list at
  * 0x8026A148 standing on a type-12 plane has its unk26 eased toward 0x50 by
@@ -393,10 +462,10 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
             return 0;
         }
         if (n->unk30 <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->unk30) {
-            func_801B48DC(n->unk30, a, 0, 1);
+            func_801B48DC(n->unk30, a, NULL, 1);
             ret = 1;
         } else if (a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk40.y - a->unk30) {
-            func_801B48DC(n->unk30, a, 0, 1);
+            func_801B48DC(n->unk30, a, NULL, 1);
             ret = 1;
         }
         func_801B4078(n, a, !(a->unk28 & 0x10000000));
