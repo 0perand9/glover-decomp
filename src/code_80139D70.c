@@ -128,7 +128,6 @@ extern f64   D_80105CE8;
 extern f32   D_80105CF0;
 extern void osRecvMesg(void *arg0, void *arg1, s32 arg2);
 extern void func_8014308C(void);
-extern void func_801B4BBC(void);
 extern void func_80180644(void);
 
 extern void func_801BC240(void);
