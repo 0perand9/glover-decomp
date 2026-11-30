@@ -269,6 +269,9 @@ extern s32    D_801E6778;
 extern f32    D_801E6754;
 extern f32    D_801E6758;
 extern f32    D_801E675C;
+/* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8029011C is D_8028FBD8.unk540[2]
+ * in the files that can say so. Measured: as D_8028FBD8.unk540[2]
+ * func_8011BDE0 no longer matches (same length, different words). */
 extern s16    D_8029011C;
 extern s16    D_8029011E;
 
