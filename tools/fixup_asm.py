@@ -214,6 +214,54 @@ END = re.compile(r'^\s*\.end\s+(\S+)')
 #
 # (one lone add.d -> mul.d at 0x801CA9D8 carries a nop against 10 that do not;
 # that pair is not a multiply pair and is left alone.)
+#
+# 7a. ...and between a floating multiply and an integer `mult` directly behind it
+#
+# The same pad, for one more instruction: an FP multiply followed immediately
+# by the integer multiply `mult`. ONE site in the game's .text, so this is not
+# a rule the ROM states a hundred times over like the one above. It is here
+# because it EXTENDS that measured rule to the instruction the same hazard
+# plausibly covers (the period assembler treating "a multiply behind a
+# multiply" alike, whichever unit does it), and because the ROM shows the
+# asymmetry a hazard rule predicts and a coincidence would not: the pair is
+# padded in the order FP-then-integer and left back-to-back in the order
+# integer-then-FP, at every site there is.
+#
+# Every mul.s/mul.d in the game's .text (0x8010C920..0x801BB6A0, 2550 of
+# them) by what directly follows it (notes/code_8012C5E0/scan_fmul_imul.py):
+#
+#     followed by      back-to-back   with a nop
+#     mul.s / mul.d          0            67
+#     mult                   0             1    0x8012F6B8, func_8012EFD0
+#     multu                  0             0
+#     div / divu             0             0
+#     dmult .. ddivu         0             0
+#     anything else       2482
+#
+# and the reverse, every mult/multu (182) by whether an FP multiply follows:
+#
+#     mult  -> mul.s/d       4             0    0x80113728, 0x80113908,
+#                                               0x80113AEC, 0x80113CD0
+#                                               (func_80112F80)
+#     multu -> mul.s/d       0             0
+#     neither              178
+#
+# So: `mult` ONLY. `multu`, `div`, `divu` and the 64-bit forms have no site
+# behind an FP multiply, what the assembler did there is not shown, and the
+# rule does not reach them. The reverse order is not padded.
+#
+# What stands between the two: nothing. In cc1's output for func_8012EFD0 the
+# lines are `mul.d $f0,$f0,$f2` and `mult $4,$3`, adjacent, with no label and
+# no `.set` between them, so the one site is a straight fall-through pair. The
+# lookahead is the mul->mul rule's own (it skips comments and directives and
+# stops at a label), so a `mult` that is a branch target behind an FP multiply
+# is NOT padded: the ROM has no such site either way.
+#
+# Measured when it went in, with func_8012EFD0 still assembly: from an empty
+# build/, 0 of 168 .raw.s, 0 of 168 .fixed.s and 0 of 168 C objects differ
+# from the saved verified build (the SDK objects included; they go through
+# this pass under their own flags).
+IMULT = re.compile(r'^\s*mult\s')
 FMUL = re.compile(r'^\s*mul\.([sd])\s+\$f(\d+),\s*\$f(\d+),\s*\$f(\d+)\s*$')
 
 
@@ -700,7 +748,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             j = i + 1
             while j < len(lines) and SKIPPABLE.match(lines[j]):
                 j += 1
-            if j < len(lines) and FPMUL.match(lines[j]):
+            # rule 7, and 7a: `mult` directly behind an FP multiply
+            if j < len(lines) and (FPMUL.match(lines[j]) or IMULT.match(lines[j])):
                 want_nop[j] = want_nop.get(j, 0) + 1
         if not FPCMP.match(line):
             continue

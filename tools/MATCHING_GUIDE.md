@@ -143,6 +143,7 @@ build is re-verified after any change:
 | ...also out of the ANNULLED slot of an integer likely branch (pass 0b) | 3 sites, `mul / beql|bnel / nop`; 0 of 1033 likely branches have a multiply in the slot; see below |
 | ...and the compare's hazard nop is decided BEFORE that hoist (pass 0a) | 14 with the nop, 0 without; see below |
 | pool entry directly behind `mfhi`/`mflo` -> written behind its own load (pass 2a) | 4 such loads in the game's `.text`, 0 padded; see below |
+| FP multiply directly followed by `mult` -> nop between (rule 7a) | 1 site, padded; the reverse order 4 sites, none padded; see below |
 
 If a function is stuck and the difference is a *register choice* or an *extra
 nop* rather than different instructions, suspect this layer rather than the C.
@@ -376,6 +377,46 @@ invocation (`-march=mips2`) has a longer list (an FP compare, `mtc1`, `mfc1`
 and `cfc1` cost one nop there, `ctc1` two; run the probe with `--sdk`), which
 is the `_Ldtob` case below and is handled per TU with `--no-pool-doubles`,
 not by this pass.
+
+### An FP multiply directly followed by `mult`: the mul->mul pad, one instruction wider
+
+The period assembler put a nop between two FP multiplies that stand back to
+back (rule 7 in the tool: 67 pairs in the game's `.text`, none unpadded). The
+ROM shows the same pad once more, between an FP multiply and the INTEGER
+multiply behind it:
+
+    cc1 (func_8012EFD0)          ROM
+    mul.d  $f0,$f0,$f2           8012F6B8  mul.d  $f0,$f0,$f2
+    mult   $4,$3                 8012F6BC  nop
+                                 8012F6C0  mult   $a0,$v1
+
+One site, so this rule (7a) is thinner than the others here, and it is in for
+two reasons: it extends a measured rule to the one further instruction the
+same hazard covers, and the ROM has the asymmetry a hazard predicts.
+`notes/code_8012C5E0/scan_fmul_imul.py`, over the game's `.text`:
+
+| | back-to-back | with a nop |
+|---|---|---|
+| `mul.s`/`mul.d` then `mul.s`/`mul.d` | 0 | 67 |
+| `mul.s`/`mul.d` then `mult` | 0 | 1 (0x8012F6B8, `func_8012EFD0`) |
+| `mul.s`/`mul.d` then `multu`, `div`, `divu`, 64-bit forms | 0 | 0 |
+| `mult` then `mul.s`/`mul.d` | 4 (0x80113728, 0x80113908, 0x80113AEC, 0x80113CD0, all `func_80112F80`) | 0 |
+| `multu` then `mul.s`/`mul.d` | 0 | 0 |
+
+So the rule is `mult` only and one direction only: `multu`, the divides and
+the 64-bit forms have no site behind an FP multiply and are not touched, and
+an integer multiply in FRONT of an FP multiply is left back-to-back, as the
+ROM has it four times. The two instructions were adjacent in cc1's output
+with no label or directive between them; the rule uses the mul->mul rule's
+lookahead (comments and `.set` skipped, a label stops it), so a `mult` that
+is a branch target is not padded. When it went in, with `func_8012EFD0` still
+assembly, no `.raw.s`, `.fixed.s` or C object in the tree changed (0 of 168
+each, from an empty `build/`).
+
+**If you are one word short and the missing word is a nop between an FP
+multiply and a `mult`, it is this.** If the instruction behind the multiply is
+a `multu` or a divide, it is NOT covered: count that shape in the ROM with the
+script before proposing to widen the rule.
 
 ## The SDK assembler's hazard family (`--sdk`, five rules, one cause)
 
