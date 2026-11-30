@@ -61,18 +61,6 @@
  * include/structs.h.  The two whose tags the header leaves open are completed
  * here with the members this file's code touches. */
 
-/* One of the collision record's spheres (0x24 bytes; src/code_80165340.c's
- * and src/code_80191120.c's Hit): a position, two radii and flags. */
-typedef struct Hit {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    unk20;    /* func_801A44F8 clears both of two spheres (sb at 0x801A5134..38) */
-    /* 0x21 */ u8    unk21;
-    /* 0x22 */ u16   flags;    /* func_8019A990's lhu/sh RMW at record 1's (0x9E) */
-} Hit; /* 0x24 */
-
 /* The collision record, Actor.unkD8 ("ActCol%d"): the surfaces the actor is
  * touching, then its spheres from +0x58 (func_801A6170 reads record 0's
  * position as a whole Vec3f, func_8019F9F4 copies record 2's). */

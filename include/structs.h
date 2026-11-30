@@ -890,6 +890,35 @@ typedef struct PtclList {
     /* 0x90 */ s32  count;
 } PtclList; /* 0x94 */
 
+/* ---- an actor's collision spheres ------------------------------------------ */
+
+/* One of the 0x24-byte records in an actor's collision block, at +0x58 of it
+ * (struct ActCol, still a tag): a position, two radii and flags. The base,
+ * the stride and the Vec3f at +0 are the ROM's: case 40 of func_8016A058
+ * indexes them with a variable (0x8016FCB4: n * 0x24, then three words
+ * copied from +0x58 off the sum). Eight of them end exactly on the next
+ * named member of the block, +0x178; that count is the fit, not something
+ * the ROM states. Four files had it, with the same members.
+ *
+ * `flags` IS SIGNED, and the ROM decides it: func_801919F4 (code_80191120.c)
+ * clears bit 0x20 in thirteen places, and the cases that do it more than
+ * once keep the mask in a register (`addiu $a0,$zero,-0x21` at 0x80191C10,
+ * then `and` at 0x80191C14 and 0x80191C34): a short's `&= ~0x20`, widened
+ * with the constant -33, which cse shares. As a u16 the tree is already
+ * `& 0xFFDF` and every site is an `andi` (1376 words for the ROM's 1380).
+ * Three files had it u16; all three are byte-identical with s16 (their
+ * loads are `lhu` either way: the value is stored straight back). */
+typedef struct Hit {
+    /* 0x00 */ Vec3f unk00;          /* swc1 at 0x80191BB4; lwc1 at 0x8019B3F4 ([1]: 0x8019BACC) */
+    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x18 */ f32   unk18;          /* lwc1 at 0x8019AC4C, 0x80166328 */
+    /* 0x1C */ f32   unk1C;          /* lwc1 at 0x80167EB8; swc1 at 0x80191A78 */
+    /* 0x20 */ u8    unk20;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
+    /* 0x21 */ u8    unk21;          /* this one (sb at 0x801A5134): the sign is the files' */
+    /* 0x22 */ s16   flags;          /* sh at 0x80191C18; lhu/sh at 0x8016981C, 0x80130F2C.
+                                      * `unk22` in 80165340 */
+} Hit; /* 0x24 */
+
 /* ---- the enemy record ------------------------------------------------------ */
 
 /* One instruction of an enemy's program, 0x48 bytes, allocated under the
