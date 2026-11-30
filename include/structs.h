@@ -115,7 +115,9 @@ typedef struct ActShad {
     /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
     /* 0x0F */ u8   pad0F;
     /* 0x10 */ MtxF unk10;          /* 801425D0 */
-    /* 0x50 */ u8   pad50[0x8];
+    /* 0x50 */ u8   unk50;          /* 80191120 (func_801919F4: sb $zero,0x50($v0) at 0x80191BA0,
+                                     * and 1 or 2 by type at 0x801926FC, 0x80192AB0, 0x80192B1C) */
+    /* 0x51 */ u8   pad51[0x7];
 } ActShad; /* 0x58 */
 
 /* Actor.unkD0, "ActBeh%d". 0x50 bytes by the allocator call, and again by
