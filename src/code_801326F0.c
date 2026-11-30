@@ -28,8 +28,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef void *OSMesg;
-
 /* The 0x18-byte I/O message osPiStartDma takes. The size is proved by the
  * frame: the outgoing-argument area ends at $sp+0x20, the block lives at
  * $sp+0x20, and the OSMesg that follows it is at $sp+0x38. The member names

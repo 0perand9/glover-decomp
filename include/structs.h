@@ -19,11 +19,11 @@
  *
  * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
  * PUBLIC header that defines them, one small header per need, and no game
- * file keeps a copy. Today that is PR/os_cont.h (OSContStatus, OSContPad).
- * The SDK's private headers (src/libultra/os/osint.h and the ones beside the
- * sources) are not included from here: they carry the library's internals,
- * and names the game files still define for themselves (OSMesg, OSMesgQueue,
- * OSTimer in src/code_8017F25C.c and src/code_801326F0.c).
+ * file keeps a copy. Today: PR/os_cont.h (OSContStatus, OSContPad),
+ * PR/os_thread.h (OSPri, OSId), PR/os_message.h (OSMesg, OSMesgQueue,
+ * OSEvent) and PR/os_time.h (OSTime, OSTimer). The SDK's private headers
+ * (src/libultra/os/osint.h and the ones beside the sources) are not included
+ * from here: they carry the library's internals.
  *
  * WHAT MAY BE HERE. A type is here only when every file that used to define
  * it has been compared field by field (notes/reconcile/inventory_structs.md)
@@ -43,6 +43,9 @@
 
 #include "common.h"
 #include "PR/os_cont.h"
+#include "PR/os_thread.h"
+#include "PR/os_message.h"
+#include "PR/os_time.h"
 
 /* ---- basic value types -------------------------------------------------- */
 

@@ -4,8 +4,6 @@
 #include "variables.h"
 
 
-typedef void *OSMesg;
-
 typedef struct { u8 unk00[0x50]; } ModeEntry;
 
 typedef struct {
@@ -50,10 +48,6 @@ typedef struct Owner {
     /* 0x000 */ u8 pad000[0x668];
     /* 0x668 */ Node *list;
 } Owner;
-
-typedef struct OSMesgQueue {
-    /* 0x00 */ u8 pad00[0x18];
-} OSMesgQueue;
 
 typedef struct OSTask {
     /* 0x00 */ u8 pad00[0x40];
@@ -107,10 +101,6 @@ typedef struct {
     u8 pad00[0xC];
     void *unk0C;
 } Fb;
-
-typedef struct {
-    u8 pad00[0x20];
-} OSTimer;
 
 typedef struct Obj_80180024 {
     u8 pad00[0x668];

@@ -12,10 +12,13 @@
 
 #include "common.h"
 
-typedef s32   OSPri;
-typedef s32   OSId;
-typedef void *OSMesg;
-typedef u64   OSTime;
+/* OSPri, OSId, OSMesg, OSMesgQueue, OSEvent, OSTime and OSTimer are the
+ * SDK's PUBLIC types (the game's files use them too): they are in
+ * include/PR/os_thread.h, os_message.h and os_time.h, with what this ROM
+ * shows of each. */
+#include "PR/os_thread.h"
+#include "PR/os_message.h"
+#include "PR/os_time.h"
 
 /* OSThread. Only the head of the structure is needed by the objects carved so
  * far, and only those fields are declared: giving the thread context a shape
@@ -156,20 +159,6 @@ extern void __osCleanupThread(void);
 
 typedef u32 OSHWIntr;
 
-/* OSMesgQueue. The six words osCreateMesgQueue writes, in the order it writes
- * them: "sw $v0, 0x0($a0)" and "sw $v0, 0x4($a0)" plant &__osThreadTail in the
- * two wait queues, "sw $zero, 0x8" and "sw $zero, 0xC" clear the counters, and
- * "sw $a2, 0x10" / "sw $a1, 0x14" store the third and second arguments -- which
- * is what fixes msgCount at 0x10 and msg at 0x14 rather than the reverse.
- */
-typedef struct {
-    OSThread *mtqueue;
-    OSThread *fullqueue;
-    s32       validCount;
-    s32       first;
-    s32       msgCount;
-    OSMesg   *msg;
-} OSMesgQueue;
 
 /* The sentinel both message-queue wait lists and the thread queues terminate
  * on, at 0x801F43F0. It is a two-word structure rather than a whole OSThread:
@@ -246,24 +235,9 @@ typedef struct {
     OSMesg       message;
 } __OSEventState;
 
-typedef s32 OSEvent;
 
 extern __OSEventState __osEventStateTab[];
 
-/* OSTimer, laid out by the six stores at the head of osSetTimer: next and prev
- * at 0x0 and 0x4, the 64-bit interval at 0x8, the 64-bit countdown value at
- * 0x10, then the queue at 0x18 and the message at 0x1C. The two OSTime fields
- * are written as register pairs, which is what shows them to be 64 bits wide
- * rather than two unrelated words.
- */
-typedef struct OSTimer_s {
-    struct OSTimer_s *next;
-    struct OSTimer_s *prev;
-    OSTime            interval;
-    OSTime            value;
-    OSMesgQueue      *mq;
-    OSMesg            msg;
-} OSTimer;
 
 /* The timer list head at 0x801F4410. osSetTimer compares __osTimerList->next
  * against the timer it just inserted to decide whether the hardware compare
