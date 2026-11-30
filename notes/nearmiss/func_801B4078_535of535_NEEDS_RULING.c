@@ -88,13 +88,20 @@
  *        0x801B481C, which the ROM makes into $a0: lw $v0 / lbu 9($v0))
  *   `st` read by the unk09 test as well                           534 words, no reload
  *   the three tests restructured (nested, negated, one `&&`)      522..531/535
+ *   `Actor *ball = &D_8029F978;` declared INSIDE the block and
+ *        read by the second compare                               535/535
+ *   an inline `isBall(a)` (return a == &D_8029F978) at BOTH       531/535
+ *   the same inline at the first compare only, or the second only 535/535
+ *   an inline `floats(a)` for the whole `a == ball || type 4`     523..525/535, 542+ words
  *
- * The three byte-exact ones are the same thing three ways: a pointer local
- * whose one read cse folds to the constant it was assigned. The `st` row is
- * the only one that reads like ordinary code and it is two words off.
- * An inline function with an assigned pointer parameter would do the same
- * (integrate.c copies such a parameter into a register); nothing in the ROM
- * shows one.
+ * Every byte-exact row is the same thing: the two tests of `a == ball` do
+ * NOT expand to the same insns, so the first thread_jumps() cannot pair
+ * them, and whatever made them differ folds away in cse. Written the same
+ * way twice (literal twice, variable twice, inline twice) they always pair
+ * and the second compare is lost. So the original spelled the two tests
+ * differently, or had a statement between them; which, the ROM cannot say.
+ * The `st` row is the only one that reads like ordinary code and it is two
+ * words off. Nothing in the ROM shows an out-of-line `isBall`.
  *
  * WHAT ELSE THE ROM DECIDED (both bodies)
  *
