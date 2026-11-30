@@ -529,7 +529,13 @@ void func_8019A990(Unk300 *o) {
     }
 }
 
-void func_8019B02C(Unk300 *o, f32 v) {
+/* Starts an enemy spinning about its vertical axis at `v` a frame, one way on
+ * even frames and the other on odd ones, and clears its "upright" flag.
+ *
+ * Non-static __inline: the function is at its own address and open-coded
+ * twice in func_8019B3DC (0x8019B500 and 0x8019B570, each with its own pooled
+ * 1.0f). */
+__inline void func_8019B02C(Unk300 *o, f32 v) {
     o->actor.unkAC.x = 0.0f;
     o->actor.unkAC.z = 0.0f;
     o->actor.unkAC.y = 1.0f;
@@ -543,7 +549,63 @@ void func_8019B02C(Unk300 *o, f32 v) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B078.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B3DC.s")
+extern f32 D_801F01B0;
+extern f32 D_801F01B4;
+void func_80162B60(Actor *arg0);
+/* Still assembly in src/code_80147000.c.  From this call: two quaternions, a
+ * weight passed in $a2 (0.8f as lui/ori) and a destination. */
+void func_80148000(Quat *a, Quat *b, f32 t, Quat *dst);
+
+/* The frame of an enemy that can be knocked spinning.  Upright (flag 0x20)
+ * and slow, it turns towards the player and now and then (1 in 70) starts a
+ * spin; on opcode 9 the spin comes with a hop.  Spinning, it comes upright
+ * again when it is moving fast enough or the spin has died away.  Flag 8 of
+ * unk198 (hit) spins it at 3 for 500 frames.
+ *
+ * The two spins are func_8019B02C open-coded (see there); the speed is a
+ * variable ($f20 across every call); ABS() of the spin compares as a double
+ * against 0.01. */
+void func_8019B3DC(Unk300 *o) {
+    Quat sp10;
+    f32 speed;
+
+    speed = sqrtf(o->actor.unk58.x * o->actor.unk58.x + o->actor.unk58.z * o->actor.unk58.z);
+    if (o->ai.unk198 & 8) {
+        func_80162B60(&o->actor);
+        o->ai.unk1D0[0] = 500;
+        o->actor.unkAC.w = 3.0f;
+        o->actor.unk28 &= ~0x20;
+    }
+    if (o->actor.unk28 & 0x20) {
+        if (o->ai.instr.unk00 != 9) {
+            o->actor.unk28 &= ~0x08000000;
+            if (speed < D_801F01B4) {
+                D_801ED3E0.w = func_80147460(D_802902D8.unk34.x - o->actor.unk34.x, D_802902D8.unk34.z - o->actor.unk34.z);
+                func_80148C3C(&sp10, &D_801ED3E0);
+                func_80148000(&o->actor.unk9C, &sp10, 0.8f, &o->actor.unk9C);
+                if (func_80147000(0x46) == 0) {
+                    func_8019B02C(o, D_801F01B0);
+                }
+            }
+        } else {
+            o->actor.unk28 |= 0x08000000;
+            if (o->ai.unk178 > 0x14) {
+                if (func_80147000(0x46) == 0) {
+                    func_8019B02C(o, D_801F01B0);
+                    o->ai.unk1D0[0] = 0x32;
+                    o->actor.unk58.y += 9.0f;
+                }
+            }
+        }
+    } else {
+        if (D_801F01B4 <= speed || ABS(o->actor.unkAC.w) <= 0.01) {
+            o->actor.unkAC.w = 0.0f;
+            o->actor.unk28 |= 0x20;
+        } else {
+            o->ai.unk194 = 2;
+        }
+    }
+}
 
 /* A real switch, unlike func_80194CC8's next door.  Four single-valued cases
  * balance to a root of 6 with {5} on the left and {9,15} on the right, which
