@@ -502,7 +502,7 @@ void func_80195D50(Unk300 *o);
 extern f32  func_80147460(f32 y, f32 x);
 extern void func_80133900(Unk300 *o);
 extern void func_801982F0(Unk300 *o);
-extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_80197794(Unk300 *o, s16 i, s32 arg2);
 extern void func_801764A8(void);
 extern void func_80173F6C(s32 arg0);
 extern void func_80167604(s32 arg0);

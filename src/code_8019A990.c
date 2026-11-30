@@ -299,7 +299,7 @@ extern f32  func_80147460(f32 y, f32 x);
  * call sites pass 0; they should adopt f32. */
 extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern void func_8019321C(Unk300 *o);
-extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
+extern void func_80197794(Unk300 *o, s16 i, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
