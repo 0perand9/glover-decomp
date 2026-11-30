@@ -341,12 +341,12 @@ typedef struct Asset {
 
 /* SfxSlot (structs.h), the 0x1C-byte record the mixer wants, is embedded at
  * seven different offsets in the five owners below. */
-typedef struct Orbit {
+typedef struct PlatOrbit {
     /* 0x00 */ u8      pad00[0x28];
     /* 0x28 */ SfxSlot sfx;
 } Orbit;
 
-typedef struct Orbit98 {
+typedef struct PlatSpin {
     /* 0x00 */ u8      pad00[0x3C];
     /* 0x3C */ f32     unk3C;
     /* 0x40 */ u8      pad40[0x34];
@@ -354,7 +354,7 @@ typedef struct Orbit98 {
     /* 0x90 */ u8      pad90[8];
 } Orbit98; /* 0x98 */
 
-typedef struct Wave {
+typedef struct PlatCrumb {
     /* 0x00 */ u8      pad00[0x18];
     /* 0x18 */ SfxSlot sfx;
 } Wave;
@@ -366,27 +366,10 @@ typedef struct Wave {
  * byte the actor ends and is the struct's tail. unk18 is the kind
  * func_801246AC switches on (`lw 0x18($s2)`), unk38 a record whose s16 at
  * +0x50 that function sets (0x80124A58). */
-typedef struct Path {
+typedef struct PlatPath {
     /* 0x00 */ u8  pad00[0x50];
     /* 0x50 */ s16 unk50;
 } Path;
-
-typedef struct Plat {
-    /* 0x000 */ struct Plat *unk00;
-    /* 0x004 */ u8       pad04[0x10];
-    /* 0x014 */ s32      unk14;
-    /* 0x018 */ s32      unk18;
-    /* 0x01C */ f32      unk1C;
-    /* 0x020 */ u8       pad20[8];
-    /* 0x028 */ Orbit   *unk28;
-    /* 0x02C */ Orbit98 *unk2C;
-    /* 0x030 */ u8       pad30[8];
-    /* 0x038 */ Path    *unk38;
-    /* 0x03C */ Wave    *unk3C;
-    /* 0x040 */ u8       pad40[0x40];
-    /* 0x080 */ Actor    act;
-    /* 0x164 */ SfxSlot  sfx;
-} Plat; /* 0x180 */
 
 /* Reduced copies of three objects other files establish whole, with the
  * members this object reaches, under those files' names.
@@ -4883,7 +4866,7 @@ void func_8012A850(void) {
         RESCALE_SFX(o->sfx);
     }
     for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
-        RESCALE_SFX(plat->sfx);
+        RESCALE_SFX(plat->unk164);
         if (plat->unk2C != NULL) {
             RESCALE_SFX(plat->unk2C->sfx);
         }

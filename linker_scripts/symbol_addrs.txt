@@ -1401,21 +1401,17 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 // The "$Revision:" pair at the head: nothing references it, so it is the
 // hand-placed D_801019D0 pragma leading the .c.
 //
-// The strings: splat does not migrate a string into a function without a
-// function_owner. Each size runs to the next literal, so the alignment bytes
-// behind a string ride with it while its function is assembly (cc1's own
-// .align supplies them once it is C). An entry goes when its function
-// becomes C (func_8012C5E0's four, func_80131424's one and func_8012D478's four are gone;
-// func_8012EFD0's two are all that is left) and has to come back if the
-// function is ever returned to a pragma.
+// The strings had function_owner entries while their functions were assembly
+// (splat does not migrate a string into a function without one). All thirteen
+// functions are C now and every entry is gone; a function returned to a
+// pragma needs its strings' entries back, each sized to the next literal
+// (the history of this block has them).
 //
 // The run's last literal, "setflythr2" at 0x80101F58, has no entry: its
 // function (func_80132648) is C. If that function is ever returned to a
 // pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
 // the comment there.
 D_801019D0 = 0x801019D0; // force_not_migration:True
-D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
-D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
 
 // src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
 // four entries pin nothing: splat does not write a symbol_addrs line into the

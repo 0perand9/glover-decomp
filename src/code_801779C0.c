@@ -33,15 +33,6 @@
  * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
  * past the sentinel. */
 
-/* The object a sound can be attached to, as far as this file reads it: a
- * position at +0xB4 and an orientation at +0x11C. */
-typedef struct Obj {
-    /* 0x000 */ u8   unk000[0xB4];
-    /* 0x0B4 */ Vec3f unk0B4;
-    /* 0x0C0 */ u8   unk0C0[0x5C];
-    /* 0x11C */ Quat unk11C;
-} Obj;
-
 /* A registered sound: a slot, the place it plays from (unk30, kept at
  * offset unk24 from unk3C when it is attached to an object) and its repeat
  * timing -- unk44 counts down to the next start, reloaded from unk46 or from
@@ -52,7 +43,7 @@ typedef struct NodeP {
     /* 0x08 */ SfxSlot slot;
     /* 0x24 */ Vec3f unk24;
     /* 0x30 */ Vec3f unk30;
-    /* 0x3C */ Obj *unk3C;
+    /* 0x3C */ Plat *unk3C;
     /* 0x40 */ s16  unk40;
     /* 0x42 */ s16  unk42;
     /* 0x44 */ s16  unk44;
@@ -760,7 +751,7 @@ void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
     D_801EF488++;
 }
 
-Obj *func_8017DBA0(s32 arg0);
+Plat *func_8017DBA0(s32 arg0);
 
 /* Registers a positional sound.  arg2 is its position, or its offset from
  * object arg7 when arg7 is non-zero; arg4/arg5 and arg6 are the repeat
@@ -871,10 +862,10 @@ void func_80178E98(void) {
             }
         } else {
             if (n->unk3C != NULL) {
-                func_801499A0(&n->unk30, &n->unk24, &n->unk3C->unk11C);
-                n->unk30.x += n->unk3C->unk0B4.x;
-                n->unk30.y += n->unk3C->unk0B4.y;
-                n->unk30.z += n->unk3C->unk0B4.z;
+                func_801499A0(&n->unk30, &n->unk24, &n->unk3C->act.unk9C);
+                n->unk30.x += n->unk3C->act.unk34.x;
+                n->unk30.y += n->unk3C->act.unk34.y;
+                n->unk30.z += n->unk3C->act.unk34.z;
             }
             if (n->slot.unk04 != 0) {
                 func_80178760(&n->slot);

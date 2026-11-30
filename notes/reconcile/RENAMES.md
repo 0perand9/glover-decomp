@@ -15,6 +15,7 @@ has to do; "nothing" means it still compiles to the same bytes unchanged.
 | `struct ActShad`, `struct ActBeh`, `struct ActStats`, `struct ActAnim` (structs.h) | incomplete tags; a file that looked inside one completed it itself: `typedef struct ActStats { ... } Mode;` | complete definitions, with typedef names `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | a2a3a4a | all the files' definitions merged; no member conflicted | a file that completes one of these tags itself no longer compiles (redefinition). Delete its definition and map its members by offset: `retype.py fit FILE LocalName ActStats`. A file that only passes the pointers on is unaffected |
 | `ActAnim.unk48` | `s32` in code_801425D0.c's old `Morph` (never in structs.h under that type; listed because code written against that file's view will have it as an integer) | `struct AnimSeg *` | a2a3a4a | func_8016A058 indexes it | a comparison with 0 is unaffected |
 | `ActShad.unk04` | `void *unk04` | `struct ObjPlane *unk04` | d66e9bc | its address is what func_80191794 hands func_8015B524 as the `plane **` out-parameter | nothing: a file that stores or passes it compiles unchanged |
+| `Unk5AC.unk4D0` | `void *` | `struct Plat *` | the commit that adds this row (feat/tu-8012C5E0) | func_8012EFD0 (code_8012C5E0.c) reads the platform's flags word through it (`lw 0x14` / `andi 0x4000`, 0x8012FA24); code_80165340.c only passes it to func_8015F910, whose last two parameters are `Plat *` | nothing: byte-identical in every object (`make objcheck`); a file that passes or tests the pointer compiles unchanged |
 | `ActStats.unk00` | `u8` | `s8` | the commit that adds this row (feat/tu-8012C5E0) | func_801308A4 (code_8012C5E0.c) reads it with `lb` at six sites (0x80130A74 the first) and func_8012D478 at eleven more; the one earlier use, `unk00--` in code_80191120.c, is `lbu` / `addiu -1` / `sb` under either type | nothing: byte-identical in every object (`make objcheck`) |
 | `Actor.unk78` | `f32 unk78[3]` | `Vec3f unk78` | 8ce6d39 | two functions copy it whole (0x80194EF8 and func_80195224, code_80191120.c), which an array cannot do; every file is byte-identical with the struct | `a.unk78[0]` / `[1]` / `[2]` -> `a.unk78.x` / `.y` / `.z`; passed as `f32 *` (func_8015C350): `a.unk78` -> `&a.unk78.x`; indexed with a variable: `a->unk78[i]` -> `(&a->unk78.x)[i]`. Done in every file in the tree, held ones included (code_8011C7F0.c 8 lines and one comment, code_80165340.c 23 lines) |
 | `ActorList.head` | `Actor head` | `Actor sentinel` | bdbb6a3 | the member name the tree uses for this idiom (21 declarations in 13 files against 9); code_801B4010.c had the same struct as `ActList { Actor sentinel; s32 count; }` | `D_8026A148.head` -> `D_8026A148.sentinel` (likewise 0x8026A058, 0x80269F70). Done in code_8015C350.c, code_80155B90.c; no held file uses it |
@@ -111,3 +112,83 @@ code_8011C7F0.c (its reduced `Unk5AC` and `Unk164` deleted).
 From main @ fe8c86d on, a new member of `Unk5AC`, `Unk164`, `Camera`,
 `Pad190` or an `Act*` struct is named in `structs.h` (own commit, the
 instruction cited), not in a private copy.
+
+## SDK types the game uses: `PR/os_cont.h`
+
+`OSContStatus` and `OSContPad` are defined once, in `include/PR/os_cont.h`,
+which `structs.h` includes (and `src/libultra/io/controller.h`, where they
+were). A game file must not define them: this cc1 rejects a second typedef.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `typedef struct { u16 button; s8 stick_x; s8 stick_y; u8 errno; } OSContPad;` (code_80133E60.c, code_8013FBC0.c, code_8012C5E0.c) | delete it; same member names |
+| a local `OSContStatus` (code_80133E60.c) | delete it; same member names |
+
+Edit in a HELD file, forced: code_8012C5E0.c (its `OSContPad`, six lines,
+deleted).
+
+## Plat, the platform record
+
+One definition in `structs.h` (0x180 bytes; the name and the size are the
+ROM's, from its allocation calls). Thirteen files had a view of it; all are
+deleted and every file links to the same bytes. The blocks that hang off a
+platform are tags named after the ROM's allocation names (`struct PlatSpin`
+for "Plat_Spin", and so on); each file's own type for a block now carries
+that tag and keeps its own typedef name and members.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Obj` (code_80179810.c, code_8012C5E0.c, code_80165340.c, code_8011AB30.c, code_801779C0.c, code_80180A80.c), `Plat` (code_8011C7F0.c, code_80155B90.c, code_8015C350.c, code_80182090.c, code_8019A990.c, code_801B7B40.c) or `NodeS` (code_801B4010.c) for the platform | `Plat`; delete the local definition (`retype.py fit FILE Local Plat`) |
+| `.prev` / `.next` at +0 and +4 (code_80179810.c, code_8012C5E0.c, code_8019A990.c, code_801B4010.c); `.next` at +0 (code_8011AB30.c, code_80165340.c, code_80180A80.c); `.unk000` | `.unk00`, `.unk04` (the tree was split three ways on which is `next`) |
+| `.act` (four files), `.unk080` (code_80165340.c), `.actor` (code_801B4010.c) | `.act` |
+| a member of the flattened actor: `.unkB4`, `.unk0B4`, `.unk11C`, `.unk13C`, `.unk148`, `.unk160`, ... (code_80155B90.c, code_8015C350.c, code_80182090.c, code_801B7B40.c, code_8011AB30.c, code_801779C0.c, code_80180A80.c) | `.act.unk34`, `.act.unk9C`, `.act.unkBC.x`, `.act.unkC8`, `.act.unkE0`, ...: the offset minus 0x80, in `Actor` |
+| `.id` (code_80179810.c, code_8012C5E0.c), `.unk06C` | `.id` |
+| `.drv` (code_80179810.c) | `.unk30` |
+| `.sfx` (code_8011C7F0.c) | `.unk164` |
+| three-digit names `.unk018`, `.unk02C`, `.unk034`, `.unk038`, `.unk050`, `.unk070`, `.unk078` (code_80165340.c and others) | `.unk18`, `.unk2C`, `.unk34`, `.unk38`, `.unk50`, `.unk70`, `.unk78` |
+| `.unk0C` as an `f32` (code_80182090.c, code_80180A80.c) | `.unk08.y` |
+| `.unk5C[3]` as `f32[3]` (code_80182090.c); `.unk5C`, `.unk64` as floats (code_801B4010.c) | `Vec3f unk5C` (copied whole at 0x8015CE98) |
+| `.unk054` as `ActAnim *` (code_80165340.c) | `.unk54`, a `struct PlatRest *`; that file completes the tag with the s16 at +2 it reads |
+| `.unk30` as `s32` (code_80182090.c), `.unk050` as `s32` (code_8015C350.c) | pointers to `struct PlatStr`, `struct PlatCat` |
+| the block types' tags: `Burst`, `Orbit`, `Spin`/`Orbit98`/`View`/`PlatView`/`ObjSpin`, `Drv`/`ObjDef`, `Gear`/`Rec40`/`ObjGear`, `Path`/`Owner`/`Anim`/`ObjPath`, `Fall`/`Crumb`/`Wave`, `Push`/`Node`, `Box`/`Conf`, `Fan`, `Tele`, `Cat`/`ObjCat`, `Port`/`Rest`, `Trail` | `struct PlatDest`, `PlatOrbit`, `PlatSpin`, `PlatStr`, `PlatMvSpn`, `PlatPath`, `PlatCrumb`, `PlatPush`, `PlatConf`, `PlatFan`, `PlatTele`, `PlatCat`, `PlatRest`, `Blur` (the typedef names are unchanged) |
+
+Edits this made in HELD files, all forced (a second definition of
+`struct Plat` does not compile):
+code_80165340.c (its `Obj` deleted and the type renamed, 15 mentions; nine
+member names respelled as in the table, 106 accesses; a two-member
+`struct PlatRest` added for the s16 it reads at +2 of `unk54`; four block
+types tagged; three comments), code_8011C7F0.c (its `Plat` deleted; `.sfx`
+-> `.unk164`, one access; four block types tagged), code_8019A990.c (its
+`Plat` deleted, nothing else).
+
+`PlatList D_802904D0` (`{ s32 count; Plat sentinel; }`) is in `structs.h` /
+`variables.h`:
+
+| private spelling | shared spelling |
+|---|---|
+| a local `ObjList` / `ListS` `{ count; sentinel; }` and its `extern ... D_802904D0;` (code_80179810.c, code_8012C5E0.c, code_801B4010.c) | delete both |
+| `extern Plat D_802904D4;` (code_8011AB30.c, code_80155B90.c, code_80182090.c) | `D_802904D0.sentinel` |
+| `extern ObjList D_802904D4;` with `{ next; prev; }` (code_80180A80.c) | `D_802904D0.sentinel.unk00`, `.unk04` |
+| `extern s32 D_802904D0;` (code_80182090.c) | `D_802904D0.count` |
+
+Still on `extern Plat D_802904D4;`: code_8011C7F0.c and code_80165340.c
+(held).
+
+## Ptcl, the footprint record
+
+One definition in `structs.h` (0x90 bytes, the size the ROM allocates under
+"Footprint"), and `PtclList` (`{ Ptcl sentinel; s32 count; }`, the list at
+0x8029F170). `struct Ptcl` was a tag only since 1ba8120.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Ptcl` (code_80165340.c, code_8019A990.c, code_801B4010.c) | delete it; the member names are the same |
+| `NodeI` (code_80179810.c, code_801A6820.c) | `Ptcl` |
+| `ListI` (the same two files) | `PtclList` |
+| `Ptcl.unk0C` as `s32` (code_801B4010.c, which only stores zero in it) | `struct Plat *` |
+
+`D_8029F170` is NOT in `variables.h`: code_8011C7F0.c (held) declares it as
+a 4-byte `Link`. The two free files declare it `extern PtclList` themselves.
+
+Edits in HELD files, forced: code_80165340.c and code_8019A990.c (their
+`Ptcl` definitions and the comment above each deleted; no access changes).

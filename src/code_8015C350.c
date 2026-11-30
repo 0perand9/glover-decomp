@@ -90,40 +90,16 @@ typedef struct ActSkel {
 
 /* A moving platform, the record code_8011AB30.c calls `Obj` (unk02C, unk0B4
  * and unk11C are the same members there). */
-typedef struct PlatView {
+typedef struct PlatSpin {
     /* 0x00 */ u8  pad00[0x38];
     /* 0x38 */ f32 unk38[3];
     /* 0x44 */ f32 unk44[3];
 } PlatView;
 
-typedef struct PlatAnim {
+typedef struct PlatStr {
     /* 0x00 */ u8  pad00[4];
     /* 0x04 */ f32 unk04;
 } PlatAnim;
-
-typedef struct Plat {
-    /* 0x000 */ u8    pad000[0xC];
-    /* 0x00C */ f32   unk00C;
-    /* 0x010 */ u8    pad010[4];
-    /* 0x014 */ s32   unk014;
-    /* 0x018 */ u8    pad018[8];
-    /* 0x020 */ struct Plat *unk020;
-    /* 0x024 */ u8    pad024[8];
-    /* 0x02C */ PlatView *unk02C;
-    /* 0x030 */ PlatAnim *unk030;
-    /* 0x034 */ u8    pad034[0x1C];
-    /* 0x050 */ s32   unk050;
-    /* 0x054 */ u8    pad054[8];
-    /* 0x05C */ Vec3f unk05C;
-    /* 0x068 */ f32   unk068;
-    /* 0x06C */ u8    pad06C[0x48];
-    /* 0x0B4 */ Vec3f unk0B4;
-    /* 0x0C0 */ Vec3f unk0C0;
-    /* 0x0CC */ u8    pad0CC[0x50];
-    /* 0x11C */ Quat  unk11C;
-    /* 0x12C */ u8    pad12C[0x14];
-    /* 0x140 */ f32   unk140;
-} Plat;
 
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 typedef struct Unk58 {
@@ -512,14 +488,14 @@ void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
     Vec3f v;
     f32 len;
 
-    if (arg1->unk068 == 0.0f) {
-        if (arg1->unk02C != 0) {
-            func_801499A0(&v, &arg1->unk05C, &arg1->unk11C);
+    if (arg1->unk68 == 0.0f) {
+        if (arg1->unk2C != 0) {
+            func_801499A0(&v, &arg1->unk5C, &arg1->act.unk9C);
         } else {
-            v = arg1->unk05C;
+            v = arg1->unk5C;
         }
     } else {
-        func_80149374(&v, &arg1->unk0B4, &arg1->unk05C);
+        func_80149374(&v, &arg1->act.unk34, &arg1->unk5C);
         func_80149428(&v, &v, arg2);
         len = sqrtf(v.x * v.x + v.z * v.z);
         if (len == 0.0f) {
@@ -527,10 +503,10 @@ void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
         }
         v.x *= 1.0f / len;
         v.z *= 1.0f / len;
-        if (0.0f < arg1->unk068) {
-            len = (arg1->unk068 < len) ? arg1->unk068 : len;
+        if (0.0f < arg1->unk68) {
+            len = (arg1->unk68 < len) ? arg1->unk68 : len;
         } else {
-            len = (arg1->unk068 < -len) ? -len : arg1->unk068;
+            len = (arg1->unk68 < -len) ? -len : arg1->unk68;
         }
         v.x *= len;
         v.z *= len;
@@ -635,15 +611,15 @@ void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *ar
     s32 axis;
     s32 i;
 
-    if (arg8 != 0 && (arg8->unk014 & 0x200)) {
-        if (arg8->unk02C != 0) {
-            sp30.x = arg0->x - arg8->unk0B4.x;
-            sp30.y = arg0->y - arg8->unk0B4.y;
-            sp30.z = arg0->z - arg8->unk0B4.z;
-            func_801490AC(&sp30, &sp30, arg8->unk02C->unk38[1] - arg8->unk02C->unk44[1]);
-            arg1->x = sp30.x + arg8->unk0B4.x;
-            arg1->y = sp30.y + arg8->unk0B4.y;
-            arg1->z = sp30.z + arg8->unk0B4.z;
+    if (arg8 != 0 && (arg8->unk14 & 0x200)) {
+        if (arg8->unk2C != 0) {
+            sp30.x = arg0->x - arg8->act.unk34.x;
+            sp30.y = arg0->y - arg8->act.unk34.y;
+            sp30.z = arg0->z - arg8->act.unk34.z;
+            func_801490AC(&sp30, &sp30, arg8->unk2C->unk38[1] - arg8->unk2C->unk44[1]);
+            arg1->x = sp30.x + arg8->act.unk34.x;
+            arg1->y = sp30.y + arg8->act.unk34.y;
+            arg1->z = sp30.z + arg8->act.unk34.z;
         } else {
             *arg1 = *arg0;
         }
@@ -655,7 +631,7 @@ void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *ar
             func_8015CD4C(&arg2->x, &sp40.x);
         }
     }
-    if (arg9 != 0 && arg8 != arg9 && (arg9->unk014 & 0x200)) {
+    if (arg9 != 0 && arg8 != arg9 && (arg9->unk14 & 0x200)) {
         func_8015CE38(&sp40, arg9, arg0, 1);
         func_8015CC70(&arg2->x, &sp40.x);
     }
@@ -666,105 +642,105 @@ void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *ar
     } else {
         return;
     }
-    if (-10.0f < pl->unk0B4.y - pl->unk0C0.y) {
-        arg0->x += pl->unk0B4.x;
-        arg0->y += pl->unk0B4.y;
-        arg0->z += pl->unk0B4.z;
-        arg0->x -= pl->unk0C0.x;
-        arg0->y -= pl->unk0C0.y;
-        arg0->z -= pl->unk0C0.z;
-        for (up = pl->unk020; up != 0; up = up->unk020) {
-            arg0->x += up->unk0B4.x;
-            arg0->y += up->unk0B4.y;
-            arg0->z += up->unk0B4.z;
-            arg0->x -= up->unk0C0.x;
-            arg0->y -= up->unk0C0.y;
-            arg0->z -= up->unk0C0.z;
+    if (-10.0f < pl->act.unk34.y - pl->act.unk40.y) {
+        arg0->x += pl->act.unk34.x;
+        arg0->y += pl->act.unk34.y;
+        arg0->z += pl->act.unk34.z;
+        arg0->x -= pl->act.unk40.x;
+        arg0->y -= pl->act.unk40.y;
+        arg0->z -= pl->act.unk40.z;
+        for (up = pl->unk20; up != 0; up = up->unk20) {
+            arg0->x += up->act.unk34.x;
+            arg0->y += up->act.unk34.y;
+            arg0->z += up->act.unk34.z;
+            arg0->x -= up->act.unk40.x;
+            arg0->y -= up->act.unk40.y;
+            arg0->z -= up->act.unk40.z;
         }
-        if (pl->unk050 != 0 || (pl->unk014 & 0xA000)) {
-            if (pl->unk02C->unk38[1] != pl->unk02C->unk44[1]) {
-                func_801490AC(arg2, arg2, pl->unk02C->unk38[1] - pl->unk02C->unk44[1]);
+        if (pl->unk50 != 0 || (pl->unk14 & 0xA000)) {
+            if (pl->unk2C->unk38[1] != pl->unk2C->unk44[1]) {
+                func_801490AC(arg2, arg2, pl->unk2C->unk38[1] - pl->unk2C->unk44[1]);
                 if (!(arg7 & 0x20)) {
-                    arg3->y += pl->unk02C->unk38[1] - pl->unk02C->unk44[1];
-                    arg4->y += pl->unk02C->unk38[1] - pl->unk02C->unk44[1];
+                    arg3->y += pl->unk2C->unk38[1] - pl->unk2C->unk44[1];
+                    arg4->y += pl->unk2C->unk38[1] - pl->unk2C->unk44[1];
                 }
-                sp10[0] = arg0->x - pl->unk0B4.x;
-                sp10[1] = arg0->z - pl->unk0B4.z;
+                sp10[0] = arg0->x - pl->act.unk34.x;
+                sp10[1] = arg0->z - pl->act.unk34.z;
                 len = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
                 ang = func_801496C8(func_80147460(sp10[1], sp10[0]) -
-                                    (pl->unk02C->unk38[1] - pl->unk02C->unk44[1]));
+                                    (pl->unk2C->unk38[1] - pl->unk2C->unk44[1]));
                 sp10[0] = len * cosf(ang);
                 sp10[1] = len * sinf(ang);
-                arg0->x = sp10[0] + pl->unk0B4.x;
-                arg0->z = sp10[1] + pl->unk0B4.z;
+                arg0->x = sp10[0] + pl->act.unk34.x;
+                arg0->z = sp10[1] + pl->act.unk34.z;
             }
-            if (pl->unk02C->unk38[0] != pl->unk02C->unk44[0]) {
-                sp30.x = arg0->x - pl->unk0B4.x;
-                sp30.y = arg0->y - pl->unk0B4.y;
-                sp30.z = arg0->z - pl->unk0B4.z;
-                func_8014915C(&sp30, &sp30, -pl->unk02C->unk38[1], 1);
+            if (pl->unk2C->unk38[0] != pl->unk2C->unk44[0]) {
+                sp30.x = arg0->x - pl->act.unk34.x;
+                sp30.y = arg0->y - pl->act.unk34.y;
+                sp30.z = arg0->z - pl->act.unk34.z;
+                func_8014915C(&sp30, &sp30, -pl->unk2C->unk38[1], 1);
                 sp10[0] = sp30.y;
                 sp10[1] = sp30.z;
                 len = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
                 ang = func_801496C8(func_80147460(sp10[1], sp10[0]) +
-                                    (pl->unk02C->unk38[0] - pl->unk02C->unk44[0]));
+                                    (pl->unk2C->unk38[0] - pl->unk2C->unk44[0]));
                 sp10[0] = len * cosf(ang);
                 sp10[1] = len * sinf(ang);
                 sp30.y = sp10[0];
                 sp30.z = sp10[1];
-                func_8014915C(&sp30, &sp30, pl->unk02C->unk38[1], 1);
-                arg0->x = pl->unk0B4.x + sp30.x;
-                arg0->y = pl->unk0B4.y + sp30.y;
-                arg0->z = pl->unk0B4.z + sp30.z;
+                func_8014915C(&sp30, &sp30, pl->unk2C->unk38[1], 1);
+                arg0->x = pl->act.unk34.x + sp30.x;
+                arg0->y = pl->act.unk34.y + sp30.y;
+                arg0->z = pl->act.unk34.z + sp30.z;
             }
-            if (pl->unk02C->unk38[2] != pl->unk02C->unk44[2]) {
-                sp30.x = arg0->x - pl->unk0B4.x;
-                sp30.y = arg0->y - pl->unk0B4.y;
-                sp30.z = arg0->z - pl->unk0B4.z;
-                func_8014915C(&sp30, &sp30, -pl->unk02C->unk38[1], 1);
+            if (pl->unk2C->unk38[2] != pl->unk2C->unk44[2]) {
+                sp30.x = arg0->x - pl->act.unk34.x;
+                sp30.y = arg0->y - pl->act.unk34.y;
+                sp30.z = arg0->z - pl->act.unk34.z;
+                func_8014915C(&sp30, &sp30, -pl->unk2C->unk38[1], 1);
                 sp10[0] = sp30.x;
                 sp10[1] = sp30.y;
                 len = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
                 ang = func_801496C8(func_80147460(sp10[1], sp10[0]) +
-                                    (pl->unk02C->unk38[2] - pl->unk02C->unk44[2]));
+                                    (pl->unk2C->unk38[2] - pl->unk2C->unk44[2]));
                 sp10[0] = len * cosf(ang);
                 sp10[1] = len * sinf(ang);
                 sp30.x = sp10[0];
                 sp30.y = sp10[1];
-                func_8014915C(&sp30, &sp30, pl->unk02C->unk38[1], 1);
-                arg0->x = pl->unk0B4.x + sp30.x;
-                arg0->y = pl->unk0B4.y + sp30.y;
-                arg0->z = pl->unk0B4.z + sp30.z;
+                func_8014915C(&sp30, &sp30, pl->unk2C->unk38[1], 1);
+                arg0->x = pl->act.unk34.x + sp30.x;
+                arg0->y = pl->act.unk34.y + sp30.y;
+                arg0->z = pl->act.unk34.z + sp30.z;
             }
-        } else if (pl->unk02C != 0) {
-            if (pl->unk02C->unk38[1] != pl->unk02C->unk44[1]) {
-                func_801490AC(arg2, arg2, pl->unk02C->unk38[1] - pl->unk02C->unk44[1]);
+        } else if (pl->unk2C != 0) {
+            if (pl->unk2C->unk38[1] != pl->unk2C->unk44[1]) {
+                func_801490AC(arg2, arg2, pl->unk2C->unk38[1] - pl->unk2C->unk44[1]);
                 if (arg7 & 0x4000) {
-                    D_801ED3E0.w = pl->unk02C->unk38[1] - pl->unk02C->unk44[1];
+                    D_801ED3E0.w = pl->unk2C->unk38[1] - pl->unk2C->unk44[1];
                     func_80148C3C(&sp20, &D_801ED3E0);
                     func_801488C0(arg5, &sp20, arg5);
                 } else if (arg6 != 0) {
-                    arg3->y += pl->unk02C->unk38[1] - pl->unk02C->unk44[1];
-                    arg4->y += pl->unk02C->unk38[1] - pl->unk02C->unk44[1];
+                    arg3->y += pl->unk2C->unk38[1] - pl->unk2C->unk44[1];
+                    arg4->y += pl->unk2C->unk38[1] - pl->unk2C->unk44[1];
                 }
             }
             axis = 10;
             n = 0;
             for (i = 0; i < 3; i++) {
-                if (pl->unk02C->unk38[i] == pl->unk02C->unk44[i]) {
-                    sp10[n++] = (&arg0->x)[i] - (&pl->unk0B4.x)[i];
+                if (pl->unk2C->unk38[i] == pl->unk2C->unk44[i]) {
+                    sp10[n++] = (&arg0->x)[i] - (&pl->act.unk34.x)[i];
                 } else {
                     axis = i;
                 }
             }
             if (axis != 10) {
-                sp30.x = arg0->x - pl->unk0B4.x;
-                sp30.y = arg0->y - pl->unk0B4.y;
-                sp30.z = arg0->z - pl->unk0B4.z;
-                func_8014915C(&sp30, &sp30, pl->unk02C->unk38[axis] - pl->unk02C->unk44[axis], axis);
-                arg0->x = pl->unk0B4.x + sp30.x;
-                arg0->y = pl->unk0B4.y + sp30.y;
-                arg0->z = pl->unk0B4.z + sp30.z;
+                sp30.x = arg0->x - pl->act.unk34.x;
+                sp30.y = arg0->y - pl->act.unk34.y;
+                sp30.z = arg0->z - pl->act.unk34.z;
+                func_8014915C(&sp30, &sp30, pl->unk2C->unk38[axis] - pl->unk2C->unk44[axis], axis);
+                arg0->x = pl->act.unk34.x + sp30.x;
+                arg0->y = pl->act.unk34.y + sp30.y;
+                arg0->z = pl->act.unk34.z + sp30.z;
             }
         }
     }

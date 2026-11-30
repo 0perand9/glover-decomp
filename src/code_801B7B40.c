@@ -44,18 +44,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* The platform a NodeN or a NodeO can ride on: the members of
- * src/code_80182090.c's Plat that func_801B889C and func_801B922C read, at
- * its offsets. unkD8 is inside that file's padC0. */
-typedef struct Plat {
-    /* 0x000 */ u8 pad000[0xB4];
-    /* 0x0B4 */ Vec3f unkB4;
-    /* 0x0C0 */ u8 padC0[0x18];
-    /* 0x0D8 */ Vec3f unkD8;
-    /* 0x0E4 */ u8 padE4[0x38];
-    /* 0x11C */ Quat unk11C;
-} Plat;
-
 /* Four registries, all the circular-doubly-linked-with-embedded-sentinel shape
  * this whole region is built out of. They differ in the node's size and in
  * where the count sits past the sentinel, and each difference is visible in the
@@ -225,7 +213,6 @@ extern Cue D_801EBB30[];
 extern Cue D_801EC130[];
 extern Cue *D_802AA9D8;
 
-extern Pad190 D_801FAA90[];
 
 /* The head of src/code_8014A5C0.c's ObjB, the 0x74-byte screen sprite, at its
  * offsets and with its names. The hint panel is three of them. */
@@ -819,18 +806,18 @@ void func_801B889C(NodeO *n) {
     }
     if (n->unk31 != 0 && D_802004E0 != 0) {
         if (n->unk20 != NULL) {
-            func_801499A0(&a, &n->unk08, &n->unk20->unk11C);
-            a.x += n->unk20->unkB4.x;
-            a.y += n->unk20->unkB4.y;
-            a.z += n->unk20->unkB4.z;
+            func_801499A0(&a, &n->unk08, &n->unk20->act.unk9C);
+            a.x += n->unk20->act.unk34.x;
+            a.y += n->unk20->act.unk34.y;
+            a.z += n->unk20->act.unk34.z;
         } else {
             a = n->unk08;
         }
         if (n->unk24 != NULL) {
-            func_801499A0(&b, &n->unk14, &n->unk24->unk11C);
-            b.x += n->unk24->unkB4.x;
-            b.y += n->unk24->unkB4.y;
-            b.z += n->unk24->unkB4.z;
+            func_801499A0(&b, &n->unk14, &n->unk24->act.unk9C);
+            b.x += n->unk24->act.unk34.x;
+            b.y += n->unk24->act.unk34.y;
+            b.z += n->unk24->act.unk34.z;
         } else {
             b = n->unk14;
         }
@@ -1001,14 +988,14 @@ void func_801B922C(NodeN *n) {
         } else {
             b = func_801AA5BC(n->unk0C);
             if (n->unk44 != NULL) {
-                func_801499A0(&b->unk60, &n->unk2C, &n->unk44->unk11C);
-                func_801499A0(&b->unk3C, &n->unk38, &n->unk44->unk11C);
-                b->unk60.x += n->unk44->unkD8.x;
-                b->unk60.y += n->unk44->unkD8.y;
-                b->unk60.z += n->unk44->unkD8.z;
-                b->unk3C.x += n->unk44->unkB4.x;
-                b->unk3C.y += n->unk44->unkB4.y;
-                b->unk3C.z += n->unk44->unkB4.z;
+                func_801499A0(&b->unk60, &n->unk2C, &n->unk44->act.unk9C);
+                func_801499A0(&b->unk3C, &n->unk38, &n->unk44->act.unk9C);
+                b->unk60.x += n->unk44->act.unk58.x;
+                b->unk60.y += n->unk44->act.unk58.y;
+                b->unk60.z += n->unk44->act.unk58.z;
+                b->unk3C.x += n->unk44->act.unk34.x;
+                b->unk3C.y += n->unk44->act.unk34.y;
+                b->unk3C.z += n->unk44->act.unk34.z;
             } else {
                 b->unk3C = n->unk38;
                 b->unk60 = n->unk2C;

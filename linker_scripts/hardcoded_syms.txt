@@ -199,39 +199,12 @@ D_801EEBC9 = 0x801EEBC9;
  * name the address it had. It can go when the seam is carried as data. */
 .L80133F14 = 0x80133F14;
 
-/* MEMBERS OF D_801FAA90 THAT THREE C FILES DECLARE AS GLOBALS OF THEIR OWN.
- * src/code_80133E60.c defines the array (Pad190 D_801FAA90[5], its .bss);
- * these 25 names are addresses inside it, declared `extern` by
- * src/code_8011C7F0.c (the array based two bytes in), src/code_8019A990.c
- * (four of the per-button arrays of record 0) and src/code_80180A80.c (one
- * array of record 0 and nineteen members of record 4). While the array was
- * a run of labels in the bss blob, splat's label at each address defined
- * them. Now each is given as an OFFSET FROM THE ARRAY, not as a number, so
- * it moves with the definition (measured: notes/STITCH_FREE.md, the shift
- * test). Each line goes when its file spells the access as a member of
- * D_801FAA90; none is needed by this object. */
-D_801FAAAB = D_801FAA90 + 0x01B;    /* src/code_8019A990.c, u8[] indexed by port * 400: .unk01A[1] */
-D_801FAAC7 = D_801FAA90 + 0x037;    /* the same: .unk036[1] */
-D_801FAACA = D_801FAA90 + 0x03A;    /* src/code_80180A80.c, indexed the same way: .unk036[4] */
-D_801FAAF1 = D_801FAA90 + 0x061;    /* src/code_8019A990.c: .unk060[1] */
-D_801FAB74 = D_801FAA90 + 0x0E4;    /* src/code_8019A990.c: .unk0E0[1], through an s32 cast */
-/* record 4, src/code_80180A80.c */
-D_801FB0D0 = D_801FAA90 + 0x640;    /* [4].stickX */
-D_801FB0D2 = D_801FAA90 + 0x642;    /* [4].stickY */
-D_801FB0EA = D_801FAA90 + 0x65A;    /* [4].unk01A[0] */
-D_801FB0EB = D_801FAA90 + 0x65B;
-D_801FB0EC = D_801FAA90 + 0x65C;
-D_801FB0F1 = D_801FAA90 + 0x661;    /* [4].unk01A[7] */
-D_801FB0F2 = D_801FAA90 + 0x662;
-D_801FB0F3 = D_801FAA90 + 0x663;
-D_801FB0F6 = D_801FAA90 + 0x666;    /* [4].unk01A[12] */
-D_801FB0F7 = D_801FAA90 + 0x667;
-D_801FB107 = D_801FAA90 + 0x677;    /* [4].unk036[1] */
-D_801FB108 = D_801FAA90 + 0x678;
-D_801FB109 = D_801FAA90 + 0x679;
-D_801FB10A = D_801FAA90 + 0x67A;
-D_801FB10B = D_801FAA90 + 0x67B;
-D_801FB10C = D_801FAA90 + 0x67C;
-D_801FB10D = D_801FAA90 + 0x67D;
-D_801FB110 = D_801FAA90 + 0x680;    /* [4].unk036[10] */
-D_801FB111 = D_801FAA90 + 0x681;
+/* MEMBERS OF D_801FAA90: NONE LEFT HERE. src/code_80133E60.c defines the
+ * array (Pad190 D_801FAA90[5], its .bss). Twenty-five names inside it that
+ * three C files declared as globals of their own were kept linkable by lines
+ * of the form `NAME = D_801FAA90 + offset;` in this place. Every one of those
+ * files spells the members now (src/code_8011C7F0.c, src/code_8019A990.c,
+ * src/code_80180A80.c), so the lines are gone. If a name inside a C-defined
+ * object ever has to be kept for a while again, that form is the one to use:
+ * an offset from the object, not a number, so it moves with the definition
+ * (measured: notes/STITCH_FREE.md, the shift test). */

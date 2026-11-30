@@ -42,7 +42,21 @@ One, found when the object at 0x8029F468 was shared:
 
 | symbol | file | is | measured |
 |---|---|---|---|
-| `s8 D_8029F487` | code_801AE510.c | `D_8029F468.unk1F` (it was also `Party.mode` in that file, and every other function there reads it as the member) | `func_801B3BB8` does not match with the member, measured twice, the second time with every access in the file going through `D_8029F468`. The ROM reads and writes the byte there with four separate absolute accesses (`lui`/`lb %lo` three times, `lui $at`/`sb` once): a scalar global. As a member, cc1 forms the address once (`la $v0,D_8029F468+31`) and uses `0($v0)` for the last load and the store. Same length, four words differ. `func_801B3EF4`, in the same file, needs the MEMBER form for the same byte (its comment: the address goes into `$s0` because two reads straddle a call, which a bare scalar does not do), so the ROM shows both behaviours for one address. What the original did in `func_801B3BB8` (a second symbol, an accessor, a copy) is not recovered |
+| `s8 D_8029F487` | code_801AE510.c | `D_8029F468.unk1F` (it was also `Party.mode` in that file, and every other function there reads it as the member) | `func_801B3BB8` does not match with the member, measured twice, the second time with every access in the file going through `D_8029F468`. The ROM reads and writes the byte there with four separate absolute accesses (`lui`/`lb %lo` three times, `lui $at`/`sb` once): a scalar global. As a member, cc1 forms the address once (`la $v0,D_8029F468+31`) and uses `0($v0)` for the last load and the store. Same length, 52 of 60 words equal in place (words 42..49 differ: the load takes one word more, the store one fewer, the six between sit one word later; an earlier version of this row said "four words", which counted instructions in the compiler's output, not words in place). `func_801B3EF4`, in the same file, needs the MEMBER form for the same byte (its comment: the address goes into `$s0` because two reads straddle a call, which a bare scalar does not do), so the ROM shows both behaviours for one address. What the original did in `func_801B3BB8` (a second symbol, an accessor, a copy) is not recovered |
+
+Every spelling tried for `func_801B3BB8`, scored as words of the function
+equal in place to the ROM's (60 words, linked, relocations applied):
+
+| spelling of the byte in that function | score | |
+|---|---|---|
+| `s8 D_8029F487`, a global of its own (in the tree) | 60/60 | |
+| `D_8029F468.unk1F` | 52/60 | words 42..49 |
+| `(&D_8029F468)->unk1F` | 52/60 | byte-identical to the line above (the two objects compared). The form that made the vector sites come out absolute does nothing here |
+| read into the `s32` local once at the top, compared from the local, written back once (`old = D_8029F468.unk1F; ... D_8029F468.unk1F = arg0;`) | 33/60 | the ROM re-reads the byte for each of the two tests and again after the loop; one read cannot give three loads |
+| `s8 *m = &D_8029F468.unk1F;` and `*m` throughout | 12/60 | not looked into further |
+
+So the two forms asked for do not close it, and the one that reads the byte
+once is further away: the ROM's four accesses are four accesses.
 
 What "the member" means for that measurement, and its limit: the member
 form was `D_8029F468.unk1F`, with the object declared at 0x8029F468. The
@@ -154,6 +168,9 @@ new code lands in these structs.
 | `Unk801E7530.unk04`, `.unk05[]` | `s8` (code_80182090.c and func_8016A058 read with `lb`) | `u8` in code_8011C7F0.c, which only stores | as `Actor.unk22` | an `lbu` |
 | `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
 | `Actor.unk90` | `f32[3]` (code_8015C350.c indexes it with a variable) | `Vec3f`, like `unk78` and `unk84` beside it | nothing copies it whole | an aggregate copy (three consecutive lw/sw or lwc1/swc1 of +0x90/94/98) |
+| `Plat.unk14` | `u32` (code_80179810.c, code_8011AB30.c, code_8012C5E0.c, code_80180A80.c, code_801B4010.c, code_80165340.c) | `s32` (code_8011C7F0.c, code_80155B90.c, code_8015C350.c, code_80182090.c) | flag bits: only masked, or-ed and tested (`lw 0x14` / `andi`), in all nine | as `ActBeh.unk44` |
+| `Plat.unk74`, `unk75`, `unk76` | `u8` (code_80182090.c) | `s8` | stored only (`sb` at 0x80182EDC, 0x80187264, 0x80187278) | a load: `lb` or `lbu` |
+| the demo cursor's pointee (`D_801FB260`, `D_801EC768`) | `u16 *` (code_80133E60.c defines both; it reads through the cursor with `lhu`: 0x801355E4, 0x801357A8, 0x801357D4) | `s16 *` | code_80180A80.c stores the end marker -1 through it with `li $v0,-1` / `sh` (0x80181858, 0x8018185C); through `u16 *` cc1 loads the constant as `li $v0,0xFFFF` (measured, one word), so that store carries a `(s16 *)` cast. With an `s16` pointee the three reads would need a cast to give `lhu`. Decided only up to "one of the two files carries a cast" | a second signed or unsigned use on either side: another constant stored through it, or a load in a file that does not also define it |
 
 `ActStats.unk00` (beside `unk03` above) was never on this list, because only
 one file used it; it is DECIDED all the same: `s8`, by the branch

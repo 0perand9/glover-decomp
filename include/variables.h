@@ -42,16 +42,12 @@
  * violation, since the defining object's .bss symbols move; its message says
  * so.
  *
- *   defining file         state  why
- *   src/code_80133E60.c   none   two of its fourteen are SDK types
- *                                (OSContStatus D_801FAA08[4], OSContPad
- *                                D_801FB280[4]) and the game files do not
- *                                include an SDK header that has them yet.
- *                                Its fourteen: D_801FA9E0, D_801FA9E4,
- *                                D_801FA9E8, D_801FA9F0, D_801FAA08,
- *                                D_801FAA18, D_801FAA1C, D_801FAA20,
- *                                D_801FAA40, D_801FAA90, D_801FB260,
- *                                D_801FB264, D_801FB268, D_801FB280.
+ *   defining file         state  since
+ *   src/code_80133E60.c   all    its fourteen, D_801FA9E0 .. D_801FB280, are
+ *                                one run below, in the order the file
+ *                                defines them. (It was at "none" while two
+ *                                of them had SDK types no game file could
+ *                                name; PR/os_cont.h ended that.)
  */
 
 #include "common.h"
@@ -109,6 +105,7 @@ extern u8 D_801EAB29;
 extern s32 D_801EC740;
 extern u8 D_801EC748;
 extern u8 D_801EC749;
+extern u16 *D_801EC768;
 extern u8 D_801EC7A5;
 extern u8 D_801EC7A6;
 extern u8 D_801EC7A7;
@@ -163,6 +160,25 @@ extern u64 D_801F43D0;
 
 extern u8 D_801FA9A9;
 extern u8 D_801FA9AA;
+/* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
+ * this file): fourteen lines, D_801FA9E0 to D_801FB280. Do not remove one,
+ * reorder them, or declare one of them earlier in any header; the file's own
+ * definitions carry the evidence for each type. */
+extern s32 D_801FA9E0;
+extern u16 D_801FA9E4;
+extern s32 D_801FA9E8;
+extern u8 D_801FA9F0[0x18];
+extern OSContStatus D_801FAA08[4];
+extern s32 D_801FAA18;
+extern f32 D_801FAA1C;
+extern void *D_801FAA20[8];
+extern u8 D_801FAA40[0x50];
+extern Pad190 D_801FAA90[5];
+extern u16 *D_801FB260;
+extern void *D_801FB264[1];
+extern u8 D_801FB268[0x18];
+extern OSContPad D_801FB280[4];
+/* end of the .bss of src/code_80133E60.c */
 extern s32 D_802004E0;
 
 extern s32 D_80201004;
@@ -232,6 +248,11 @@ extern s32 *D_802902D4;
 extern Actor D_802902D8;
 
 extern s32 D_80290428;
+
+/* The list of platforms: see PlatList in include/structs.h for why the count
+ * and the sentinel are one object. Two held files still name the sentinel
+ * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
+extern PlatList D_802904D0;
 
 extern Actor D_80297940[];
 extern u8 D_802988B8;

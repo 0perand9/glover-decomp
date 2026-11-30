@@ -6,9 +6,26 @@ and the effects they spawn. It owns its `.rodata` run (ROM `0xB830..0xC0E0`).
 
 | | functions |
 |---|---|
-| C, byte-exact through a linked `make verify` | 30 |
-| byte-exact in C, held back for a ruling | 1: `func_8019E7E8` (564/564), `notes/nearmiss/func_8019E7E8_564of564_NEEDS_RULING.c` |
-| not attempted | 5: `func_801A1558` (792), `func_8019C52C` (858), `func_801A0444` (1093), `func_801A29F0` (1473), `func_801A44F8` (1657) |
+| C, byte-exact through a linked `make verify` | 35 |
+| not landed | 1: `func_801A44F8` (1657) |
+
+`func_801A29F0` (1473/1473) landed from the previous agent's decode of its
+first 700 instructions (which compiled correct as read) and a reading of the
+rest; the first build was 1347/1473 and four spellings closed it, all at the
+function's header.  The one that cost time: the ROM's `F8 - (frame - 0x82)`
+is fold's `associate` at work on the source `F8 + 0x82 - frame`; every
+spelling with the constant beside the frame comes out the other way, and
+only a bound value (a variable, an inline's parameter) reproduces the ROM's
+shape from that side.  **Before concluding an expression needs a binding,
+build the spelling with the constant on the OTHER operand**
+(`notes/code_8012C5E0_NOTES.md` has the rule; it was not consulted until an
+invented `static __inline` was already byte-exact).
+
+`func_8019E7E8` (564/564) landed on the driver's ruling: its local `step`
+(2*pi/5, initialised at its declaration, read once per trip of a loop 300
+instructions further on) is shown by where the ROM loads it, the entry block
+and the first pool entry. The evidence and the two alternatives built are at
+the declaration.
 
 The per-function reasoning is in the comment above each function; this file
 is the parts another object can reuse.
@@ -27,11 +44,14 @@ declarations, one was two local pointers:
 | `func_8019F9F4` | 395/412 | three globals of their own that are members of `D_802996E8[0]` (385/412 aligned with them separate) |
 | `func_8019D58C` | 366/380 | ten globals of their own that are members of `D_8029F978` and `D_8029F468` |
 | `func_8019F0B8` | WIP | nineteen such globals; then three statement orders (below) |
-| `func_8019E7E8` | WIP | the same, plus a literal-holding local the ROM requires: needs a ruling |
+| `func_8019E7E8` | WIP | the same, plus an initialised local the ROM's entry block shows (landed on a ruling) |
 
 The address-taking vector macros were tried at every vector site of
-`func_8019F0B8` and `func_8019B968` and were byte-identical to the members
-written out each time; what decided those sites was statement order.
+`func_8019F0B8`, `func_8019B968`, `func_8019C52C` and `func_801A0444` and were
+byte-identical to the members written out at all but one: the squash loop of
+`func_801A0444` (0x801A0EDC) zeroes the player's velocity with three absolute
+stores beside a hoisted register for the flags, and only a macro taking the
+vector's address gives that (`VZERO`, this file's; 1074/1093 without).
 
 ## One enemy record, and what its nesting does to an address
 
@@ -82,6 +102,46 @@ byte-identical under the nested type. Two functions need the first seam:
 * `func_8019B02C` is a non-static `__inline` (out of line, and twice in
   `func_8019B3DC`, each copy with its own pooled 1.0f).
 
+* **`MAX(expr, K)` and `MAX(K, expr)` are different trees.**  With the
+  expression first, `(a) > (b) ? (a) : (b)` is fold's "A op B ? A : B" and
+  becomes a MAX_EXPR: `slti` / `beqz` / `li K` in place, and a product it
+  stands in is one multiply.  With the constant first it stays a COND_EXPR,
+  and fold distributes a multiply (and the int -> float conversion) over its
+  arms: `func_801A29F0`, 1500 words for 1473.
+* **A value loaded again behind a branch tree it could have crossed says a
+  byte was stored first.**  `func_801A29F0` clears a flag in an effect's
+  actor, sets two bytes of the effect and switches on the level; case 0x17
+  loads the flags again (0x801A3D00).  With the byte stores written first cse
+  carries the flags into the case; with the flag statement first the byte
+  stores empty its table, and sched moves them above the flag's store, so the
+  ROM's order of stores is the reverse of the source's.
+* **A chained `= 0.0f` puts the zero in a register, and cse then uses that
+  register for a later 0.0f in the block, across a call** (`$f20`,
+  `func_801A29F0` at 0x801A38D0/0x801A3910); two plain statements are two
+  `sw $zero`.
+* **A byte store pins every later load of a global.** `func_8019C52C`'s
+  particle block ends `...; p->a = p->b = p->c = D_801F01B8; p->unk108 =
+  p->unk112;`. The ROM has the global's load in front of the last byte store
+  and that is the whole evidence for the order: a QImode store may alias
+  anything, so sched1 cannot lift a later non-struct load over it, while it
+  moves everything else in the block freely. About 200 orders with the byte
+  copy earlier were built before the dump's "ready list" showed the store
+  waiting on the load (850/858 at best). **Read the `.sched` trace for which
+  insn is not initially ready before permuting.**
+* **An enemy type's scale read twice round a store is a table element.**
+  `func_801A1558` reloads 0x801EFFC8 after a store through the enemy
+  pointer; as `D_801EFDE4[40].scale` (a struct member) it does, as a float
+  global of its own the first load is kept (773/792).
+* **`if (c == 0) f(a); else f(b);` and the same with the arms exchanged
+  differ in the branch's slot** after cross-jumping merges the calls: plain
+  `beqz` with the taken arm's argument move in the slot, or `beql`
+  (`func_801A0444`, 0x801A1014). A conditional expression in the argument
+  loads `b` into a temporary instead.
+* **A harness that swaps a pragma for a candidate silently measures the
+  landed function once the pragma is gone.** Two "byte-identical" variants of
+  `func_801A0444` were the landed body twice; the linked verify of one of
+  them was 2 words short. The scratch harness now swaps the definition.
+
 ## Objects, and where they disagree with other files
 
 * **`func_801A6844` returns a value** (`beqz $v0` at 0x801A0340);
@@ -100,7 +160,38 @@ byte-identical under the nested type. Two functions need the first seam:
   other files' declarations under the same names; `ActAnim.unk44` (s16) was
   named in `include/structs.h`.
 * `func_80147000` is passed integers at every call in the functions landed;
-  no float argument yet.
+  no float argument anywhere in them (`func_801A29F0`'s fourteen calls
+  included).
+* **`D_801F9628`** is a list sentinel in `src/code_8011C7F0.c` (`NodeK`) and
+  a `Cut *` in `src/code_8011AB30.c` and `src/code_8012C5E0.c`.
+  `func_801A29F0` reads `D_801F9628.next->unk10[0]`, `[4]` and `[9]`
+  (halfwords at +8, +2, +2 of what they point to) and is byte-identical under
+  either declaration; it is declared as the sentinel here, the one form that
+  serves all four files.
+* **0x8029F110..0x8029F13F** is `func_801A29F0`'s own state: four `s32`
+  flags and counters, an `Actor *`, a `Vec3f[2]`, an `s32`; every access is
+  absolute (scalar globals).  0x8029F100 is `src/code_80197360.c`'s.
+* **`func_8018C584`** (assembly in `src/code_8018B310.c`) is called as
+  `(Actor *, s32, f32)` at 0x801A2AE4.
+* **A `Pcl` opens with an actor**: `func_801A29F0` sets its `unk24`, `unk70`
+  and `unkD0->unk18` (0x801A369C..0x801A36A8); this file's `Pcl` names them
+  flat.  **`Effect`** has two bytes at 0x162/0x163 (0x801A3CA4).
+* **`Unk801E7530.unk58`** (a pointer, named in `include/structs.h`) takes the
+  object `func_8017DBA0(3)` returns (0x801A0684).
+* **`ActCol.unk180`** is a pointer to the moving object stood on (its
+  velocity is read at 0x801A0E48); `src/code_80165340.c` has `u32`.
+* **`func_801AEB0C`** is defined in `src/code_801AE510.c` with a `void *`
+  parameter that it stores into `D_8029F468.unk104` (an `s32` in
+  `src/code_80165340.c`); `func_8019C52C` passes it 500 (0x8019CFBC).
+* **`Effect.unk15C`** is stored as a halfword (0x8019CA04);
+  `src/code_801A8E30.c`'s `Obj` has a pointer there.
+* Prototypes guessed from the calls here, their bodies still assembly:
+  `func_8018C700(s32, s32)`, `func_801AEC14(void)`, `func_80173CE8(s32)`,
+  `func_80174058(s32)`, `func_80165140(Vec3f *)`, `func_80148000(Quat *,
+  Quat *, f32, Quat *)`.
+* For the header's vector macros: `D_801ED3E0` (a `Quat`) has its first three
+  words copied as an aggregate at 0x801A03F4, written `*(Vec3f *)&D_801ED3E0`
+  here as `src/code_801B4010.c` writes `*(Vec3f *)q`.
 
 ## Rodata
 

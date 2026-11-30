@@ -1,0 +1,34 @@
+#ifndef _OS_CONT_H_
+#define _OS_CONT_H_
+
+#include "common.h"
+
+/* The two caller-facing controller records: the SDK's PUBLIC ones, which the
+ * game's own files use too (src/code_80133E60.c defines an array of each,
+ * D_801FAA08 and D_801FB280). They were in src/libultra/io/controller.h, the
+ * library's private header, and three game files each had a copy; that
+ * header includes this one now and include/structs.h does as well.
+ *
+ * OSContStatus is four bytes: __osContGetInitData steps `data` by 4
+ * ("addiu $t1, $t1, 0x4" at 0x801CFB00), stores a halfword at +0, a byte at
+ * +2 and the error nibble at +3. OSContPad is six: osContGetReadData steps by
+ * 6, stores a halfword at +0, bytes at +2 and +3 and the error nibble at +4.
+ * From the game's side: src/code_80133E60.c shows the 4-byte stride and an
+ * lbu at +3 of the first; the 6-byte stride (index * 6, spelled
+ * ((i << 1) + i) << 1), lhu / sh at +0 (0x80134474, 0x801358E4) and the two
+ * stick bytes at +2 and +3 (0x80134628, 0x80134744) of the second.
+ */
+typedef struct {
+    /* 0x0 */ u16 type;
+    /* 0x2 */ u8  status;
+    /* 0x3 */ u8  errno;
+} OSContStatus;
+
+typedef struct {
+    /* 0x0 */ u16 button;
+    /* 0x2 */ s8  stick_x;
+    /* 0x3 */ s8  stick_y;
+    /* 0x4 */ u8  errno;
+} OSContPad;
+
+#endif /* _OS_CONT_H_ */

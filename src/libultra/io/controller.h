@@ -2,6 +2,7 @@
 #define _CONTROLLER_H_
 
 #include "common.h"
+#include "PR/os_cont.h"
 #include "../os/osint.h"
 
 /* The controller/EEPROM private header. The SDK keeps one beside these
@@ -32,26 +33,8 @@ extern s32 osEepromWrite(OSMesgQueue *mq, u8 address, u8 *buffer);
  * "addiu $v0, $zero, 0x4" it stores into __osMaxControllers at 0x801CF9A4. */
 #define MAXCONTROLLERS 4
 
-/* The two caller-facing records. The SDK keeps these in its public header;
- * this tree has no counterpart for it, so they sit with their only users.
- *
- * OSContStatus is four bytes: __osContGetInitData steps `data` by 4
- * ("addiu $t1, $t1, 0x4" at 0x801CFB00), stores a halfword at +0, a byte at
- * +2 and the error nibble at +3. OSContPad is six: osContGetReadData steps by
- * 6, stores a halfword at +0, bytes at +2 and +3 and the error nibble at +4.
- */
-typedef struct {
-    /* 0x0 */ u16 type;
-    /* 0x2 */ u8  status;
-    /* 0x3 */ u8  errno;
-} OSContStatus;
-
-typedef struct {
-    /* 0x0 */ u16 button;
-    /* 0x2 */ s8  stick_x;
-    /* 0x3 */ s8  stick_y;
-    /* 0x4 */ u8  errno;
-} OSContPad;
+/* The two caller-facing records, OSContStatus and OSContPad, are in the
+ * public header: the game's files use them too. */
 
 /* The image handed to the PIF, 0x40 bytes: __osSiRawStartDma moves exactly
  * 64. Fifteen words of command stream and a status word -- both pack
