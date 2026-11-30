@@ -191,7 +191,6 @@ extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern Bullet *func_801AA5BC(s32 arg0);
-extern void func_801A8E54(Bullet *n);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 extern void func_801AE0CC(Unk300 *o, s16 arg1);

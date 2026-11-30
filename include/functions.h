@@ -455,6 +455,7 @@ void func_801A8794(void);
 
 /* src/code_801A8E30.c */
 void func_801A8E30(void);
+void func_801A8E54(Bullet *n);
 void func_801AE204(s16 arg0);
 void func_801AE244(void);
 #ifndef LOCAL_PROTOTYPE_func_801AE2E8

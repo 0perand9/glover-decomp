@@ -541,7 +541,6 @@ extern char  *D_801EAB84[];
 void   func_8012AD30(s32 arg0);
 /* as src/code_8014A5C0.c */
 Bullet *func_801AA5BC(s32 arg0);
-void func_801A8E54(Bullet *node);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
 extern u8   D_801E7598;
 extern u8   D_801E7599;

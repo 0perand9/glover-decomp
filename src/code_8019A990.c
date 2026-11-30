@@ -3029,7 +3029,6 @@ void func_8018C584(Actor *a, s32 kind, f32 scale);
 void func_801A5EDC(Unk300 *o, Vec3f *vel);
 extern Bullet *func_801AA5BC(s32 arg0);
 extern void func_801A96A8(Bullet *o, s32 arg1, s32 arg2);
-extern void func_801A8E54(Bullet *o);
 
 /* The frame of the boss type that six levels share (0xD, 0xE, 0x12, 0x17,
  * 0x21, 0x26 in the switch at the end) and of the set pieces of three more:
