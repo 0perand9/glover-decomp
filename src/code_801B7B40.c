@@ -109,7 +109,6 @@ typedef struct Unk300 {
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802996E8[];
-extern s16 D_8028FBF6;
 
 
 extern Camera D_8028F9C8;
@@ -1283,7 +1282,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
     }
     hit = func_801BA030(&D_802902D8, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0 && D_8028FBF6 == 0) {
+        if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0 && D_8028FBD8.unk1E == 0) {
             func_80167604(2);
         }
         v = &D_802902D8.unk58;
