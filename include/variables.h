@@ -137,11 +137,31 @@ extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_8028F780[20];
 extern s32 D_8028F814;
+
+/* An actor record; code_801779C0.c, the sound layer, uses it as the
+ * listener. That it is an actor: 0x8028F8E0 is handed to
+ * func_8015D020 next to D_802902D8 and D_8029F978 (code_80139D70.c), so it
+ * is the same kind of object, and code_801779C0.c reads its position at
+ * +0x34, a heading at +0x7C and the byte at +9 of what +0xD4 points to,
+ * exactly as it does for D_802902D8. It ends at 0x8028F9C4; what follows
+ * (the camera object) is not declared here yet. */
 extern Actor D_8028F8E0;
+
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
 extern s32 *D_802902D0;
 extern s32 *D_802902D4;
+
+/* An actor record: Glover, in code_8015C350.c's reading of func_8016225C
+ * (the ROM does not name it). BASE: func_8011C36C (code_8011AB30.c)
+ * forms 0x802902D8 as "addiu $a0,$s0,-0x34" off &0x8029030C, and 0x8029030C
+ * itself as -0x54 off &0x80290360; func_8011BD60 forms 0x8029030C and
+ * 0x80290330 as -0x88 and -0x64 off &0x80290394. cse's use_related_value can
+ * only relate two addresses that share a symbol base, so these are one
+ * object and it starts at or below 0x802902D8. That it starts AT 0x802902D8
+ * is from its being passed where an actor is expected. */
+extern Actor D_802902D8;
+
 extern s32 D_80290428;
 
 extern Actor D_80297940[];
@@ -159,6 +179,19 @@ extern s32 *D_8029F45C;
 extern s32 *D_8029F5D0;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
+
+/* An actor record: the ball, in the same reading. BASE: func_801B3BB8
+ * (code_801AE510.c) forms
+ * 0x8029F978 as "addiu $s0,$v0,-0xC8" off a register holding 0x8029FA40, so
+ * the object starts at or below 0x8029F978 and 0x8029FA40 is its +0xC8. It
+ * is not 0x8029F9A0, which that file once took for the base: 0x8029F9A0,
+ * 0x8029F9D0 and 0x8029FA48 are one object (func_801B1344 only falls into
+ * place with 0x8029FA48 a member of the object its 12-byte copy writes
+ * into). 0x8029F978 is also what func_801AE244 compares a pointer against
+ * and what func_801B3EF4 passes to func_801B362C. */
+extern Actor D_8029F978;
+
+extern s32 *D_8029FA5C;
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];
