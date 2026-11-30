@@ -69,18 +69,32 @@ typedef struct Box {
 /* One enemy-AI instruction: 0x48 bytes, allocated under the name "Instruct"
  * and filled from the level stream by func_80197360, which is what gives the
  * extents of the members (it reads +0x04 as 4 or 12 bytes by opcode, +0x10 as
- * 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as 2). */
+ * 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as 2).
+ *
+ * Two members are read both ways, which is why they are unions:
+ *  - +0x04 is a vector for the opcodes that move (func_8019787C hands its
+ *    address to the Vec3f functions, e.g. func_80148CC8 at 0x80197AE0, and
+ *    func_8019A2C8 reads +0x08 and +0x0C as floats) and one integer for the
+ *    others (lw 0x4, tested, added to, taken modulo; lbu 0x7 for its low
+ *    byte);
+ *  - +0x1C goes to func_80193298 and func_801936CC as their float argument
+ *    (lw into $a2, and both callees open with mtc1 $a2) and is an integer in
+ *    opcodes 7, 10, 16 and 23 (compared with an s16, andi 0x4000, lbu 0x1F). */
 typedef struct Instr {
     /* 0x00 */ s16 unk00;  /* opcode              */
     /* 0x02 */ s16 unk02;  /* first operand       */
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
+    /* 0x04 */ union {
+                   s32   i;
+                   Vec3f v;
+               } unk04;
     /* 0x10 */ Vec3f unk10;
-    /* 0x1C */ s32 unk1C;
+    /* 0x1C */ union {
+                   s32 i;
+                   f32 f;
+               } unk1C;
     /* 0x20 */ u8  pad20[0x8];
     /* 0x28 */ u32 unk28;  /* flags */
-    /* 0x2C */ s16 unk2C;
+    /* 0x2C */ s16 unk2C;  /* condition (func_80198310's switch) */
     /* 0x2E */ u8  pad2E[0x2];
     /* 0x30 */ f32 unk30;
     /* 0x34 */ u8  pad34[0x8];
@@ -114,7 +128,8 @@ typedef struct NmeCfg {
     /* 0x16C */ Instr **unk16C; /* the running program                 */
     /* 0x170 */ u8     unk170;  /* live step index                     */
     /* 0x171 */ u8     unk171;
-    /* 0x172 */ u8     pad172[0x2];
+    /* 0x172 */ u8     pad172;
+    /* 0x173 */ u8     unk173;  /* a loop count: opcode 21 sets it, opcode 20 counts it down */
     /* 0x174 */ s32    unk174;
     /* 0x178 */ s32    unk178;  /* per-step timer, cleared on advance  */
     /* 0x17C */ u8     pad17C[0x188 - 0x17C];
@@ -122,7 +137,10 @@ typedef struct NmeCfg {
     /* 0x18C */ u8     pad18C[0x194 - 0x18C];
     /* 0x194 */ s16    unk194;  /* pause: counts down; negative waits for the animation */
     /* 0x196 */ s16    unk196;  /* mirror of current instr operand     */
-    /* 0x198 */ u8     pad198[0x1AC - 0x198];
+    /* 0x198 */ u8     pad198[0x19E - 0x198];
+    /* 0x19E */ s16    unk19E;  /* bobbing: period, and */
+    /* 0x1A0 */ f32    unk1A0;  /* amplitude            */
+    /* 0x1A4 */ u8     pad1A4[0x1AC - 0x1A4];
     /* 0x1AC */ Box    unk1AC;
     /* 0x1C4 */ u8     pad1C4[0x1E4 - 0x1C4];
     /* 0x1E4 */ SfxSlot unk1E4;
@@ -146,6 +164,11 @@ struct ActBeh {
  * func_801990D4 test unk188 == 1 && unk189 == 0 as one masked word compare
  * (lw 0x188 / and 0xFFFF0000 / == 0x01000000), and fold merges two member
  * tests that way only into a mode the struct's alignment allows. */
+struct ActStats {
+    /* 0x00 */ u8  pad00[0x9];
+    /* 0x09 */ u8  unk09;
+};
+
 struct ActCol {
     /* 0x000 */ s32 pad000[0x1F];
     /* 0x07C */ Vec3f unk7C;
@@ -252,12 +275,27 @@ s32 func_80148F10(Box *b, Vec3f *p);
 s32 func_80160E00(Actor *a, Actor *b, f32 c);
 s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
-void func_80193FC8(Unk300 *o, u32 flags);
+s32 func_80193FC8(Unk300 *o, u32 flags);
+s32 func_80193298(Unk300 *o, Vec3f *v, f32 f, u32 flags);
+s32 func_80193B14(Unk300 *o, Vec3f *pos);
+s32 func_801936CC(Unk300 *o, Vec3f *v, f32 f, u32 flags);
+void func_80193D60(Unk300 *o);
+void func_80193988(Unk300 *o);
+s32 func_8019418C(Unk300 *o);
+void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
+void func_80194354(Unk300 *o);
+void func_801948C8(Unk300 *o);
+void func_80194754(Unk300 *o);
+void func_8019321C(Unk300 *o);
+void func_80194548(Unk300 *o);
+void func_80133B9C(Unk300 *o);
+void func_80173F6C(s32 arg0);
 void func_80194CC8(Unk300 *o);
 
 /* The per-kind enemy routines func_80198C20 dispatches to: the ones below it
  * in this file, then src/code_8019A990.c's. */
 void func_8019787C(Unk300 *o);
+void func_801982F0(Unk300 *o);
 void func_80198F60(Unk300 *o);
 void func_80199008(Unk300 *o);
 void func_801990D4(Unk300 *o);
@@ -436,12 +474,6 @@ void func_801976F0(void *stream) {
     }
 }
 
-/* One zero word at 0x8010A53C: the pad cc1's `.align 3` ahead of
- * func_8019787C's jump table (0x8010A540) produces.  It is nobody's literal,
- * so it is a unit of its own while that function is assembly (a pragma'd .s
- * carries no alignment); it goes when func_8019787C becomes C. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A53C.s")
-
 /* Select and load the enemy's current program step.  i is a starting step
  * index, arg2 a "force" flag.  When the mode halfword at +0xE4 is 0xD the
  * per-object counter at +0x84 is reset.  Unless forced (arg2 != 0) the index
@@ -486,20 +518,358 @@ __inline void func_80197794(Unk300 *o, s16 i, s32 arg2) {
     c->unk196 = c->instr.unk02;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/func_8019787C.s")
+/* Execute the enemy's current instruction for one frame.
+ *
+ * Before the opcode: the reaction clock (unk174) runs once started, the bob
+ * (unk19E / unk1A0) is added to the vertical speed, and flags 0x100000 /
+ * 0x200000 / 0x400000 turn the enemy to face the player, the ball, or the
+ * nearer of the two.  Then the opcode (unk00, 0..24): most arms call the
+ * routine that does the moving and decide whether the instruction is over;
+ * `done` says so and `next` is the step to run next -- the following one
+ * (c->unk170 + 1), a jump target (opcodes 18, 20), the start (15) or the step
+ * the "normal" program was left at (16).  After the switch the step timer
+ * counts up, the pause (unk164) runs towards zero, and a positive operand
+ * (unk196) counts down the instruction's life: when it runs out the
+ * instruction ends, unless flag 0x8000 is set and its condition still holds,
+ * in which case the count starts again.  A finished instruction hands over to
+ * step `next` (func_80197794, open-coded here), dropping back out of the
+ * conditional program first if one was running, and the new instruction is
+ * executed at once, up to four deep per frame (D_8029F100).
+ *
+ * What the ROM decided:
+ *  - Three pointers: `o` ($s2), `c` = &o->ai ($s1) and `in` = &c->instr
+ *    ($s3, a copy of $s1 made in the first delay slot).  Which one each access
+ *    goes through is the ROM's: the head reads everything through `o`
+ *    (0x254, 0x258, 0x282, 0x10C($s2)), the opcodes read the instruction
+ *    through `in`, and opcodes 7 and 8 read its flags and unk04 through `c`
+ *    as well (0x28($s1), 0x4($s1) beside 0x4($s3), 0x1C($s3)).
+ *  - The declarations are in this order.  sched1 keeps the first block's
+ *    loads in source order, and the ROM has step, then unk174, then c, then
+ *    in (lbu $fp / lw / addiu $s1 / addu $s3); with c and in declared first
+ *    the block comes out c, unk174, in, step (666/669 LCS).
+ *  - "The instruction is over" is written out in every arm that ends one.
+ *    The ROM has one copy, at 0x80198008 behind opcode 23's code, which is
+ *    where cross-jumping leaves the LAST of a set of identical tails; and it
+ *    needs them to be many: done and next are in $s4/$s5, ahead of the
+ *    address temporaries in $s6/$s7, which takes the two dozen references the
+ *    copies give them (with one shared block reached by goto they have 13
+ *    each and drop behind: 501/669 LCS).
+ *  - Opcode 23's last test is `if (!(...)) call; else <over>`: the copy that
+ *    survives has to be an else arm.  Only then does it start at a label
+ *    that existed before cross-jumping, which is what lets opcodes 1, 2 and 9
+ *    share their `== 1` test as well (0x80197C18); the other way round the
+ *    function is ten words longer (679).
+ *  - Opcode 20 sets done in each arm, first thing.  That is one more
+ *    reference to done than next has, and it is what puts done in $s4 and
+ *    next in $s5: the two are otherwise level (25 references each, done
+ *    live a little longer) and come out the other way round, 640/669 with
+ *    every difference a swapped $s4/$s5.  reorg then lifts the two identical
+ *    `li $s4,1` into the delay slot of the test (0x801980D0).  Set once
+ *    ahead of the test is the 640; set last in each arm, the arm is merged
+ *    with opcode 18 (666 words); the same thing done to the countdown block
+ *    instead gives the right registers and one word too many (670).
+ *  - In the hand-over, c->unk170 is restored BEFORE the two word stores.
+ *    The ROM reads it back from memory two instructions later (lbu
+ *    0x170($s1) at 0x801981E4); with the byte store last cse forwards the
+ *    stored value, the read is gone (668 words), and `in` then outlives `c`,
+ *    which makes cse2 swap which of the two is the copy.
+ *  - Opcode 7's flags reach func_80133998 as two arguments, bit 0 and bit 1
+ *    (andi / srl / andi off one load in $a3).
+ *  - func_801936CC takes the flags as a fourth argument: they are loaded into
+ *    $a3 for the 0x80000 test at 0x80197BDC and left there for the call. */
+void func_8019787C(Unk300 *o) {
+    s32 done = 0;
+    u8 step = o->ai.unk170;
+    u8 next;
+    NmeCfg *c = &o->ai;
+    Instr *in = &c->instr;
+    Vec3f d;
+
+    if (o->ai.unk174 != 0) {
+        o->ai.unk174++;
+    }
+    if (o->ai.unk19E != 0) {
+        o->actor.unk58.y += func_80149724(o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0;
+    }
+    if (o->ai.instr.unk28 & 0x100000) {
+        d.x = D_802902D8.unk34.x - o->actor.unk34.x;
+        d.y = D_802902D8.unk34.y - o->actor.unk34.y;
+        d.z = D_802902D8.unk34.z - o->actor.unk34.z;
+        o->actor.unk84.y = func_801496C8(func_80147460(d.x, d.z));
+    }
+    if (o->ai.instr.unk28 & 0x200000) {
+        d.x = D_8029F978.unk34.x - o->actor.unk34.x;
+        d.y = D_8029F978.unk34.y - o->actor.unk34.y;
+        d.z = D_8029F978.unk34.z - o->actor.unk34.z;
+        o->actor.unk84.y = func_801496C8(func_80147460(d.x, d.z));
+    }
+    if (o->ai.instr.unk28 & 0x400000) {
+        if (func_80148EBC(&D_802902D8.unk34, &o->actor.unk34) <
+            func_80148EBC(&D_8029F978.unk34, &o->actor.unk34)) {
+            d.x = D_802902D8.unk34.x - o->actor.unk34.x;
+            d.y = D_802902D8.unk34.y - o->actor.unk34.y;
+            d.z = D_802902D8.unk34.z - o->actor.unk34.z;
+        } else {
+            d.x = D_8029F978.unk34.x - o->actor.unk34.x;
+            d.y = D_8029F978.unk34.y - o->actor.unk34.y;
+            d.z = D_8029F978.unk34.z - o->actor.unk34.z;
+        }
+        o->actor.unk84.y = func_801496C8(func_80147460(d.x, d.z));
+    }
+    switch (in->unk00) {
+    case 22:
+        func_80148CC8(&d, &o->actor.unk34, &in->unk04.v, 10.0f);
+        if (func_80193B14(o, &d) == 1 || (in->unk28 & 0x1000)) {
+            func_80193298(o, &d, 0.0f, in->unk28);
+        }
+        break;
+    case 0:
+        if (func_80193298(o, &in->unk04.v, in->unk1C.f, in->unk28) == 1) {
+            next = c->unk170 + 1;
+            done = 1;
+            if (!(in->unk28 & 0x4000)) {
+                func_80133998(o, 0xE, 0, 0, 0.0f);
+            }
+        }
+        break;
+    case 1:
+        if (c->unk178 == 0) {
+            if (in->unk28 & 0x40000) {
+                func_80133998(o, 0xD, 0, 0, 0.0f);
+                func_80133998(o, 9, 1, 1, 0.0f);
+            } else if (!(in->unk28 & 0x4000)) {
+                func_80133998(o, 0xD, 0, 0, 0.0f);
+                func_80133998(o, 0xF, 1, 1, 0.0f);
+            }
+        }
+        if ((in->unk28 & 0x80000) && o->actor.unkDC->unk02 == 0xD) {
+            break;
+        }
+        if (func_801936CC(o, &in->unk04.v, in->unk1C.f, in->unk28) == 1) {
+            next = c->unk170 + 1;
+            done = 1;
+        }
+        break;
+    case 2:
+        if (func_80193B14(o, &in->unk04.v) == 1) {
+            next = c->unk170 + 1;
+            done = 1;
+        }
+        break;
+    case 3:
+        func_80193D60(o);
+        break;
+    case 4:
+        func_80193988(o);
+        if (c->unk196 < 0 && o->actor.unkDC->unk04 != 0) {
+            if (o->actor.unkDC->unk04 == 6 || !(in->unk04.i & 4)) {
+                next = c->unk170 + 1;
+                done = 1;
+            }
+        }
+        break;
+    case 24:
+        func_80195D50(o);
+        return;
+    case 5:
+        func_80194CC8(o);
+        if (c->unk196 == -1 && o->actor.unkDC->unk04 != 0) {
+            next = c->unk170 + 1;
+            done = 1;
+        }
+        break;
+    case 7:
+        if (c->unk178 == 0) {
+            if (c->instr.unk28 & 4) {
+                func_80133B9C(o);
+            }
+            if (c->instr.unk04.i >= 0) {
+                if (c->instr.unk28 & 2) {
+                    o->actor.unkDC->unk08 = 0;
+                }
+                func_80133998(o, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                              0.0f);
+            } else {
+                if (c->instr.unk28 & 2) {
+                    o->actor.unkDC->unk08 = 0;
+                }
+                func_80133998(o, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                              0.0f);
+            }
+        }
+        if (c->unk196 < 0 && o->actor.unkDC->unk04 != 0 &&
+            o->actor.unkDC->unk04 == o->actor.unkDC->unk02 + 1) {
+            if (in->unk04.i < 0) {
+                if (o->actor.unkDC->unk02 == in->unk1C.i) {
+                    next = c->unk170 + 1;
+                    done = 1;
+                }
+            } else if (o->actor.unkDC->unk02 == in->unk04.i + 10) {
+                next = c->unk170 + 1;
+                done = 1;
+            }
+        }
+        break;
+    case 6:
+        func_80194CC8(o);
+        next = c->unk170 + 1;
+        done = 1;
+        break;
+    case 8:
+        if (func_80193FC8(o, c->instr.unk28) == 1 && c->unk196 < 0) {
+            next = c->unk170 + 1;
+            done = 1;
+        }
+        break;
+    case 9:
+        if (func_8019418C(o) == 1) {
+            next = c->unk170 + 1;
+            done = 1;
+        }
+        break;
+    case 10:
+        func_80194D30(o, &in->unk04.v, in->unk1C.i, in->unk28);
+        next = c->unk170 + 1;
+        done = 1;
+        break;
+    case 11:
+        if (c->unk178 == 0) {
+            if (in->unk28 & 0x80) {
+                if (D_8029F978.unk2C == &o->actor) {
+                    func_801B1344(5);
+                }
+                func_801490AC(&d, &in->unk04.v, o->actor.unk78[1]);
+                d.x *= 0.5;
+                d.z *= 0.5;
+                D_8029F978.unk58 = d;
+            }
+            if (in->unk28 & 0x40) {
+                if (D_802902D8.unk2C == &o->actor) {
+                    func_80173F6C(5);
+                }
+                func_801490AC(&d, &in->unk04.v, o->actor.unk78[1]);
+                D_802902D8.unk58 = d;
+                D_802902D8.unk28 |= 0x1002000;
+                D_802902D8.unk84.x = 1.570796327f;
+            }
+        }
+        if (c->unk196 != -1 || o->actor.unkDC->unk04 != 0) {
+            next = c->unk170 + 1;
+            done = 1;
+        }
+        break;
+    case 12:
+        func_80194354(o);
+        break;
+    case 13:
+        func_801948C8(o);
+        break;
+    case 23:
+        func_80194754(o);
+        if (c->unk178 >= 0xB) {
+            if (o->actor.unkDC->unk02 == 8 && o->actor.unkDC->unk04 != 0) {
+                next = c->unk170 + 1;
+                done = 1;
+            } else if (o->actor.unkD4->unk09 != 0 || o->actor.unkD8->unk188 != 0) {
+                if (!(in->unk1C.i & 0x4000)) {
+                    func_80133998(o, 8, 0, 0, 0.0f);
+                } else {
+                    next = c->unk170 + 1;
+                    done = 1;
+                }
+            }
+        }
+        break;
+    case 15:
+        func_8019321C(o);
+        done = 1;
+        next = 0;
+        break;
+    case 16:
+        if (c->unk178 == 0 && !(in->unk28 & 0x4000)) {
+            func_80133998(o, 3, 0, in->unk1C.i & 0xFF, 0.0f);
+        }
+        if (c->unk196 == 0 || (c->unk196 < 0 && o->actor.unkDC->unk04 != 0)) {
+            func_801982F0(o);
+            next = c->unk170;
+            done = 1;
+        }
+        break;
+    case 14:
+        next = c->unk170 + 1;
+        done = 1;
+        c->unk164 = in->unk04.i;
+        break;
+    case 17:
+        func_80194548(o);
+        break;
+    case 18:
+        next = in->unk04.i;
+        done = 1;
+        break;
+    case 20:
+        if (c->unk173 != 0) {
+            done = 1;
+            c->unk173--;
+            next = in->unk04.i;
+        } else {
+            done = 1;
+            next = step + 1;
+        }
+        break;
+    case 21:
+        done = 1;
+        next = step + 1;
+        c->unk173 = in->unk04.i;
+        break;
+    case 19:
+        break;
+    }
+    c->unk178++;
+    if (c->unk164 > 0) {
+        c->unk164--;
+    } else if (c->unk164 < 0) {
+        c->unk164++;
+    }
+    if (c->unk196 > 0 && !done) {
+        c->unk196--;
+        if (c->unk196 == 0) {
+            if (!(in->unk28 & 0x8000) || func_80198310(o, in) == 0) {
+                done = 1;
+                next = step + 1;
+                if (in->unk00 == 0x10) {
+                    func_801982F0(o);
+                    next = c->unk170;
+                }
+            } else {
+                o->ai.unk196 = c->instr.unk02;
+            }
+        }
+    }
+    if (done == 1) {
+        if (c->unk048 == 1) {
+            c->unk170 = c->unk171;
+            c->unk16C = c->normal;
+            c->unk048 = 0;
+            if (in->unk00 != 0x12) {
+                next = c->unk170;
+            }
+        }
+        func_80197794(o, next, 0);
+        if (D_8029F100 < 4) {
+            D_8029F100++;
+            func_8019787C(o);
+        }
+    }
+}
+
 
 void func_801982F0(Unk300 *o) {
     o->ai.unk174 = 0;
     o->ai.unk16C = o->ai.normal;
-    o->ai.unk164 = o->ai.instr.unk04;
+    o->ai.unk164 = o->ai.instr.unk04.i;
     o->ai.unk170 = o->ai.unk171;
 }
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A5A0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A5A8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A5AC.s")
 
 /* NMECONDITIONSMET -- is this instruction's condition met?  Returns 1 or 0.
  *
@@ -643,7 +1013,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         break;
     case 10:
         if (a->unk78[0] > in->unk30 && a->unk78[0] < in->unk3C) {
-            if (D_802004E0 % in->unk04 == 0) {
+            if (D_802004E0 % in->unk04.i == 0) {
                 return 1;
             }
         }
@@ -1054,10 +1424,10 @@ void func_80199500(Unk300 *o) {
     if (o->ai.instr.unk00 == 4 && (o->ai.unk178 == 0x12 || o->ai.unk178 == 0x1B)) {
         func_80178134(0x33, &o->actor.unk34, 0x64, 0x80);
     }
-    if (c->instr.unk00 == 7 && c->instr.unk04 == 0 && c->unk178 == 0x36) {
+    if (c->instr.unk00 == 7 && c->instr.unk04.i == 0 && c->unk178 == 0x36) {
         fire = 1;
     }
-    if (c->instr.unk00 == 7 && c->instr.unk04 == 1 && c->unk178 == 9) {
+    if (c->instr.unk00 == 7 && c->instr.unk04.i == 1 && c->unk178 == 9) {
         fire = 1;
     }
     if (fire) {
@@ -1107,7 +1477,7 @@ void func_80199758(Unk300 *o) {
             func_801785E0(&o->ai.unk1E4, 0x4A, 0x64, &o->actor.unk34, 0x80);
         }
     }
-    if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04 == 1) {
+    if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04.i == 1) {
         func_8016049C(&o->actor, 0.85f, o->actor.unkD0->unk08);
         o->actor.unkDC->unk0C = sqrtf(o->actor.unk58.x * o->actor.unk58.x +
                                       o->actor.unk58.y * o->actor.unk58.y +
@@ -1286,7 +1656,7 @@ void func_8019A018(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 0xF && D_802004E0 % 3 == 0) {
         func_80178134(func_80147000(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
     }
-    if (c->instr.unk00 == 7 && c->instr.unk04 == 0) {
+    if (c->instr.unk00 == 7 && c->instr.unk04.i == 0) {
         if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
             D_802978F4.x = D_802978F4.y = D_802978F4.z = 30.0f;
             o->actor.unkD8->unk9E &= ~8;
@@ -1347,7 +1717,7 @@ void func_8019A2C8(Actor *a) {
             o->actor.unk58.z *= 0.3;
         }
         if (o->ai.unk178 == 9) {
-            o->actor.unk58.y = o->ai.instr.unk08;
+            o->actor.unk58.y = o->ai.instr.unk04.v.y;
         }
         if (o->ai.unk178 >= 9) {
             if (o->ai.unk178 < 0xE) {
@@ -1357,7 +1727,7 @@ void func_8019A2C8(Actor *a) {
             }
             if (c->unk178 < 0x12) {
                 o->actor.unk58.y += D_801ED680 / 3.0f;
-                func_8016049C(a, in->unk0C, 20.0f);
+                func_8016049C(a, in->unk04.v.z, 20.0f);
             } else {
                 if (c->unk178 == 0x23) {
                     func_80133998(o, 8, 0, 0, 0.0f);
