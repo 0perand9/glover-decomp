@@ -207,6 +207,7 @@ void func_8014A9D8(void);
 void func_8014A9FC(void);
 void func_8014ABEC(void);
 void func_8014AC1C(Spr *node, Spr *after);
+void func_8014ACB4(Spr *node);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);

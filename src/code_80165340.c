@@ -383,7 +383,6 @@ void func_8014B7F0(void *self, void *desc, s16 arg2);
 void *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 Mdl *func_80152220(Mdl *root, s32 key);
 void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
-void func_8014ACB4(void *node);
 s32 func_8016536C(s32 state);
 void func_8017479C(void);
 void func_801735E8(void);

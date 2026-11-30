@@ -285,7 +285,6 @@ s32 func_801B5F74(Body *arg0, NodeJ *arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
 f32 sqrtf(f32 x);
-void func_8014ACB4(Spr *arg0);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
  * why the ROM materialises the constant with lui (plus ori when the low half
