@@ -1,5 +1,5 @@
 /*
- * code_801B4010 -- vram 0x801B4010-0x801B6370, 11 functions, 9056 bytes.
+ * code_801B4010 -- vram 0x801B4010-0x801B6370, 12 functions, 9056 bytes.
  *
  * Object 11 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -30,9 +30,9 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * STATE: notes/code_801B4010_NOTES.md.  Ten of the twelve functions are C;
+ * func_801B4078 and func_801B5490 are still assembly, each with a file under
+ * notes/nearmiss/.
  */
 /*
  * THE ONE BET IN THIS CARVE -- 0x801B4010 vs 0x801B4030.
@@ -96,7 +96,7 @@ typedef struct NodeJ {
     /* 0x04 */ struct NodeJ *next;
     /* 0x08 */ Actor *unk08;    /* moved with the surface (func_801B4D90) */
     /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
-    /* 0x24 */ u8 unk24[0xC];
+    /* 0x24 */ Vec3f unk24;     /* its current, added to what floats in it */
     /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
     /* 0x34 */ f32 unk34;       /* the height it is moving to */
     /* 0x38 */ s16 id;
@@ -135,18 +135,24 @@ typedef struct ActShad {
 
 typedef struct ActBeh {
     /* 0x00 */ f32 unk00;
+    /* 0x04 */ u8 unk04[0x28];
+    /* 0x2C */ f32 unk2C;
 } Beh;
 
 typedef struct ActStats {
     /* 0x00 */ u8 unk00[0x4];
     /* 0x04 */ s16 unk04;
     /* 0x06 */ u8 unk06[0x3];
-    /* 0x09 */ u8 unk09;
+    /* 0x09 */ u8 unk09;        /* where the actor is against the surface, 1..4 (func_801B4078) */
+    /* 0x0A */ u8 unk0A;        /* it has been under one */
 } Stats;
 
 typedef struct ActCol {
-    /* 0x000 */ u8 unk000[0x178];
+    /* 0x000 */ Vec3f *unk000[4];   /* the planes it rests on (func_801B33A0, src/code_801AE510.c) */
+    /* 0x010 */ u8 unk010[0x168];
     /* 0x178 */ void *unk178;
+    /* 0x17C */ u8 unk17C[0xC];
+    /* 0x188 */ u8 unk188;
 } Col;
 
 /* What Actor.unkC8->unk0C points at: src/code_801425D0.c's Mdl, the deforming
@@ -233,6 +239,8 @@ extern Vec3f D_801ED3C4;
 extern Actor *D_80269F40[];
 extern ListS D_802904D0;
 extern Actor D_802902D8;
+extern Actor D_8029F978;
+extern f32 D_801F1B00;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
@@ -247,8 +255,10 @@ s32 func_80148F10(Box *b, Vec3f *p);
 s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
 void func_80144AF8(Actor *a, f32 sx, f32 sz);
 void func_80144F0C(Mdl *m);
+void func_80167604(s32 arg0);
 void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
+void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
@@ -298,7 +308,17 @@ void func_801B4030(NodeJ *n) {
  * is the order of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BAC0.s")
 
+/* What a surface does to an actor inside its box. Still assembly: the body in
+ * notes/nearmiss/func_801B4078_535of535_NEEDS_RULING.c is byte-exact through
+ * a linked build, but only with one statement the ROM requires in kind and
+ * does not identify; the same body without it is 531/535. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4078.s")
+
+/* Empty, and nothing calls it: two words at 0x801B48D4 between func_801B4078
+ * and func_801B48DC. A stub whose body was compiled out, by the look of it;
+ * what it was for the ROM does not say. */
+void func_801B48D4(void) {
+}
 
 /* The splash an actor makes crossing the surface at height y (func_801B5F74
  * calls it on the frame an edge of the actor passes through): "Footprint"
