@@ -402,7 +402,8 @@ typedef struct Unk801E7530 {
     /* 0x54 */ u8  unk54;       /* 8011C7F0 */
     /* 0x55 */ u8  pad55;
     /* 0x56 */ s16 unk56;       /* language. 801B7B40 */
-    /* 0x58 */ u8  pad58[4];
+    /* 0x58 */ void *unk58;     /* 8011C7F0: func_801246AC stores the object it was called for,
+                                 * `sw $s2,%lo(D_801E7530 + 0x58)` at 0x80124A94 and 0x80124D54 */
     /* 0x5C */ s16 unk5C;       /* 8014A5C0 */
     /* 0x5E */ s16 unk5E;       /* 8014A5C0 */
 } Unk801E7530; /* 0x60 */
