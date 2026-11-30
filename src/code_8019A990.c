@@ -64,7 +64,9 @@ struct ActCol {
     /* 0x064 */ u8  pad064[0xC];
     /* 0x070 */ f32 unk70;
     /* 0x074 */ f32 unk74;
-    /* 0x078 */ u8  pad078[0x26];
+    /* 0x078 */ u8  pad078[0x20];
+    /* 0x098 */ f32 unk98;
+    /* 0x09C */ u8  pad09C[0x2];
     /* 0x09E */ u16 unk9E;    /* func_8019A990's lhu/sh RMW at 0x9E */
     /* 0x0A0 */ u8  pad0A0[0xE8];
     /* 0x188 */ u8  unk188;
@@ -82,26 +84,12 @@ struct AnimSeg {
     /* 0x08 */ u8  pad08[0x4];
 };
 
-/* Sub-object views recovered by func_8019C020 / func_8019A990 / func_801A6170
- * (each noted at its use site below). */
-typedef struct Unk130 {
-    /* 0x00 */ u8  pad00[0x28];
-    /* 0x28 */ s32 unk28;
-} Unk130;
-
-/* The 0xE4-based state block: func_8019C020 reaches its s16 at 0x278 as
- * 0x194 from a base of (o + 0xE4), which is what pins the base register. */
-typedef struct StateE4 {
-    /* 0x000 */ u8  pad000[0x194];
-    /* 0x194 */ s16 unk194;
-} StateE4;
-
-/* The struct behind Unk300.unkC8: a pointer whose field at 0xC is read as an
- * s32 and handed to func_80152220 (func_801A6170). */
-typedef struct UnkC8 {
+/* The model handle, Actor.unkC8: the word at 0xC is what func_801A6170 hands
+ * to func_80152220 to look a bone up by name. */
+struct ActSkel {
     /* 0x00 */ u8  pad00[0xC];
     /* 0x0C */ s32 unk0C;
-} UnkC8;
+};
 
 /* The 20-byte element behind SpanList.unk20; only offset 0x4 (an f32) is
  * touched, by func_801A6170's four decay/grow loops. */
@@ -138,98 +126,78 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* The object this file is mostly about, 0x300 bytes.  Name and size from
- * src/code_80182090.c, which declares "extern Unk300 D_802996E8[]" and
- * "func_80197794(Unk300 *, s32, s32)".
- *
- * This replaces three overlapping partial views that were carried separately
- * (ObjT, ObjR, and src/code_80197360.c's ObjK).  They are one type, and the
- * chain that shows it is: func_801A28AC below passes &D_802996E8[i] to
- * func_8019321C, which writes 0x250/0x254/0x255/0x258; func_80198C20 in
- * code_80197360 passes ONE pointer to func_801A297C, func_801A40F4 and
- * func_801A446C while itself touching 0x248/0x24A/0x258/0x278/0xDC; and
- * code_80197360's already-matching func_801982F0 writes the same
- * 0x250/0x254/0x255/0x258 block.  So the 0x24x/0x25x state block and the
- * 0xCC..0xDC pointer block belong to the same object. */
-typedef struct Unk300 {
-    /* 0x000 */ u8  pad000[0x22];
-    /* 0x022 */ s8  unk022;
-    /* 0x023 */ u8  pad023[0x5];
-    /* 0x028 */ s32 flags;
-    /* 0x02C */ u8  pad02C[0x4];
-    /* 0x030 */ f32 unk030;
-    /* 0x034 */ Vec3f unk034;
-    /* 0x040 */ f32 unk040;   /* func_8019C020 builds the launch position from */
-    /* 0x044 */ f32 unk044;   /* these three (base-then-accumulate, see there)  */
-    /* 0x048 */ f32 unk048;
-    /* 0x04C */ u8  pad04C[0xC];
-    /* 0x058 */ f32 unk058;
-    /* 0x05C */ f32 unk05C;
-    /* 0x060 */ f32 unk060;
-    /* 0x064 */ f32 unk064;   /* func_8019A990's velocity-normalisation triple */
-    /* 0x068 */ f32 unk068;
-    /* 0x06C */ f32 unk06C;
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ u8  pad074[0x8];
-    /* 0x07C */ f32 unk07C;
-    /* 0x080 */ u8  pad080[0x4];
-    /* 0x084 */ f32 unk084;
-    /* 0x088 */ f32 unk088;
-    /* 0x08C */ f32 unk08C;   /* only ever written 0.0f (sw $zero); float by neighbourhood */
-    /* 0x090 */ u8  pad090[0x1C];
-    /* 0x0AC */ f32 unkAC;
-    /* 0x0B0 */ f32 unkB0;
-    /* 0x0B4 */ f32 unkB4;
-    /* 0x0B8 */ f32 unkB8;
-    /* 0x0BC */ f32 unkBC;
-    /* 0x0C0 */ f32 unkC0;
-    /* 0x0C4 */ f32 unkC4;
-    /* 0x0C8 */ UnkC8 *unkC8; /* func_801A6170 reads the pointer at 0xC8 */
-    /* 0x0CC */ ActShad *unkCC;
-    /* 0x0D0 */ ActBeh *unkD0;
-    /* 0x0D4 */ ActStats *unkD4;
-    /* 0x0D8 */ struct ActCol *unkD8;
-    /* 0x0DC */ ActAnim *unkDC;
-    /* 0x0E0 */ u8  pad0E0[0x4];
-    /* 0x0E4 */ s16 unkE4;
-    /* 0x0E6 */ u8  pad0E6[0x4A];
-    /* 0x130 */ Unk130 *unk130; /* func_8019C020's flag block (bit 8 tested) */
-    /* 0x134 */ u8  pad134[0x114];
-    /* 0x248 */ s16 unk248;
-    /* 0x24A */ u8  pad24A[0xE];
-    /* 0x258 */ s32 unk258;
-    /* 0x25C */ s32 unk25C;
-    /* 0x260 */ f32 unk260;   /* func_8019C020's fallback position x/z pair */
-    /* 0x264 */ u8  pad264[0x4];
-    /* 0x268 */ f32 unk268;
-    /* 0x26C */ s32 unk26C;   /* countdown/timer: ==1 branch, >=2 decrement */
-    /* 0x270 */ f32 unk270;   /* func_801A6170's per-stage parameter */
-    /* 0x274 */ u8  pad274[0x4];
-    /* 0x278 */ s16 unk278;
-    /* 0x27A */ s16 unk27A;
-    /* 0x27C */ u8  pad27C[0x6];
-    /* 0x282 */ s16 unk282;   /* func_8019C020: lh, cast to f32 into func_80149724 */
-    /* 0x284 */ f32 unk284;
-    /* 0x288 */ u8  pad288[0x8];
-    /* 0x290 */ Vec3f unk290;
-    /* 0x29C */ Vec3f unk29C;
-    /* 0x2A8 */ u8  pad2A8[0x8];
-    /* 0x2B0 */ f32 unk2B0;   /* func_8019C020's else-arm unk088 fallback */
-    /* 0x2B4 */ u8  pad2B4[0x14];
-    /* 0x2C8 */ u8  unk2C8[0x38];
-} Unk300;
+/* One instruction of an enemy's program (0x48 bytes; src/code_80197360.c,
+ * which interprets them, has the whole of it).  Here: the opcode, and the
+ * flags word func_8019C020 tests bit 8 of. */
+typedef struct Instr {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ u8  pad02[0x26];
+    /* 0x28 */ s32 unk28;
+    /* 0x2C */ u8  pad2C[0x1C];
+} Instr; /* 0x48 */
 
-/* The game-state block at 0x80290300 (extent 0x300..0x3B3, per sibling TU
-   code_801A8E30.c).  Its first three words are the flags, the owning
-   object pointer and a float threshold -- accessing them through one struct
-   is why cc1 dismantles the shared base in cse2 (symbolic %lo per access)
-   yet the MEM_IN_STRUCT_P flag still pins the flags RMW after the o->unk278/
-   unk248 struct stores (no hoist).  Declared AFTER Unk300: member pointer. */
-typedef struct Blk {
-    /* 0x00 */ u32     flags;   /* was D_80290300 */
-    /* 0x04 */ Unk300 *unk04;   /* was D_80290304 */
-    /* 0x08 */ f32     unk08;   /* was D_80290308 */
-} Blk;
+/* A box: a corner and its extent (func_80148F10's in src/code_80147000.c). */
+typedef struct Box {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box;
+
+/* An enemy's own state: the 0x1E4 bytes behind the actor record in each
+ * 0x300-byte element of D_802996E8.  src/code_80197360.c (NmeCfg) and
+ * src/code_80191120.c (NmeAi) reach the same storage from the same base and
+ * the member names here are theirs; each member's offset in the whole record
+ * is in brackets, since that is what a `0x25C($s0)` in the ROM shows.
+ *
+ * That it is a struct of its own at +0xE4 is shown in this file twice:
+ *  - func_8019C020 keeps o + 0xE4 in a register ($s2) and stores unk194
+ *    through it (sh 0x194($s2));
+ *  - func_801A21B8 forms &D_802996E8[i].ai.normal as (D_802996E8 + i*0x300)
+ *    + 0x130 (addu / addiu at 0x801A23BC).  fold leaves the two constants of
+ *    a doubly nested member apart, (sym + 0xE4 + i*0x300) + 0x4C, and combine
+ *    merges the three additions into those two; with the table a direct
+ *    member of the record fold makes it (sym + 0x130) + i*0x300 and nothing
+ *    turns that round (443/445).
+ * Only the members this file's functions touch are named. */
+typedef struct NmeAi {
+    /* 0x000 [0x0E4] */ Instr  instr;        /* the current instruction; .unk00 is its opcode */
+    /* 0x048 [0x12C] */ s32    unk48;
+    /* 0x04C [0x130] */ Instr *normal[0x1E]; /* the "normal" program */
+    /* 0x0C4 [0x1A8] */ u8     padC4[0xA0];
+    /* 0x164 [0x248] */ s16    unk164;
+    /* 0x166 [0x24A] */ u8     pad166[0x6];
+    /* 0x16C [0x250] */ Instr **unk16C;      /* the running program */
+    /* 0x170 [0x254] */ u8     unk170;       /* its live step */
+    /* 0x171 [0x255] */ u8     pad171[0x3];
+    /* 0x174 [0x258] */ s32    unk174;
+    /* 0x178 [0x25C] */ s32    unk178;
+    /* 0x17C [0x260] */ Vec3f  unk17C;       /* func_8019C020's fallback position, x and z */
+    /* 0x188 [0x26C] */ s32    unk188;       /* countdown/timer: ==1 branch, >=2 decrement */
+    /* 0x18C [0x270] */ f32    unk18C;       /* func_801A6170's per-stage parameter */
+    /* 0x190 [0x274] */ u8     pad190[0x4];
+    /* 0x194 [0x278] */ s16    unk194;
+    /* 0x196 [0x27A] */ s16    unk196;
+    /* 0x198 [0x27C] */ s32    unk198;       /* flags; bit 8 tested by func_801A21B8 */
+    /* 0x19C [0x280] */ u8     pad19C[0x2];
+    /* 0x19E [0x282] */ s16    unk19E;       /* func_8019C020: lh, cast to f32 into func_80149724 */
+    /* 0x1A0 [0x284] */ f32    unk1A0;
+    /* 0x1A4 [0x288] */ u8     pad1A4[0x8];
+    /* 0x1AC [0x290] */ Box    unk1AC;
+    /* 0x1C4 [0x2A8] */ u8     pad1C4[0x8];
+    /* 0x1CC [0x2B0] */ f32    unk1CC;       /* func_8019C020's else-arm heading fallback */
+    /* 0x1D0 [0x2B4] */ s16    unk1D0[3];
+    /* 0x1D6 [0x2BA] */ u8     pad1D6[0xE];
+} NmeAi; /* 0x1E4 */
+
+/* The object this file is mostly about: one enemy, 0x300 bytes.  An actor
+ * record, the enemy's own state and two sound slots.  The first seam is
+ * shown at NmeAi above; the second is src/code_80191120.c's (func_80194FE8
+ * anchors on &D_802996E8[0].unk2C8 itself, where a member of the struct at
+ * +0xE4 would anchor on +0xE4). */
+typedef struct Unk300 {
+    /* 0x000 */ Actor   actor;
+    /* 0x0E4 */ NmeAi   ai;
+    /* 0x2C8 */ SfxSlot unk2C8[2];
+} Unk300; /* 0x300 */
 
 extern Unk300 D_802996E8[];
 
@@ -240,7 +208,7 @@ extern f32 D_801EFFC8;
  * &o->unk034, and func_80148EBC -- a Vec3f distance, per src/code_80188F90.c --
  * is called on that same address here. */
 extern s32  func_80149044(Vec3f *a, Vec3f *b);
-extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+extern void func_801785E0(SfxSlot *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 extern void func_801BA0E0(Vec3f *p, f32 a, f32 b, void *o, f32 c, f32 d);
 extern void func_80195D50(Unk300 *o);
 extern f32  func_80147460(f32 y, f32 x);
@@ -258,16 +226,14 @@ extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
-/* arg2 is an f32 (func_8019C020 passes 10.0f through it; the ROM's lwc1 +
- * swc1 0x10($sp) proves it, exactly as the func_80133998 note above).  The
- * already-landed caller passing 0 is unaffected: gcc 2.7's movsf stores the
- * CONST_DOUBLE 0.0 with `sw $zero` like an integer 0. */
-extern void func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
+/* Both as src/code_80191120.c defines them: one frame of moving towards
+ * `v`, returning whether the enemy has arrived inside `f`. */
+extern s32  func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
+extern s32  func_801936CC(Unk300 *o, Vec3f *v, f32 f, s32 flags);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DEE8's callees. */
-extern void func_801936CC(Unk300 *o, Vec3f *v, s32 arg2, s32 arg3);
-extern void func_80178704(void *arg0);
+extern void func_80178704(SfxSlot *arg0);
 extern void func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
 /* Defined lower in this file (still a GLOBAL_ASM pragma).  A prototype in scope
@@ -277,7 +243,6 @@ void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data. */
 extern Vec3f D_801ED3C4;
-extern s32  D_802AA708;
 
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
@@ -287,30 +252,66 @@ extern s32  D_802AA708;
  * an extern with a prototype -- it took a linked `make verify` to find. */
 s32 func_801A2944(f32 x, Unk300 *o);
 
-/* ---- data and callees recovered by func_8019A990, func_8019C020 and
- * func_801A6170.  The [1]-array spellings below (D_8028FBEE & co) pin a
- * load or store with MEM_IN_STRUCT_P: each is written in a straight-line
- * store run whose ROM order the scalar form would let the scheduler reflow.
- * RECONCILE NOTE: these addresses are inside `Unk5AC D_8028FBD8`
- * (src/code_80165340.c), so each is that object's member, which carries the
- * same flag honestly; they are still one-element arrays here because that
- * object is not in include/structs.h yet (notes/reconcile/STATUS.md).  The
- * level byte, which used the same spelling as `s8 D_801E7531[]`, is
- * D_801E7530[0].unk01 now, byte-identical.  D_802902D8 is the global game-state block
- * (the workspace's Gbl); this TU only ever passes its ADDRESS around, so the
- * view does not matter to codegen -- u8[] is kept because func_8019A990 both
- * passes it and offsets it (+0x34).  D_80290300 is the Blk view of the block
- * at 0x80290300 (see the typedef). */
-extern s8   D_8029F486;
-extern Blk   D_80290300;
-extern Unk300 *D_802900C8[];
-extern s16   D_8028FBEE[1];
-extern s16   D_802900DA[1];
-extern u8    D_8028FBFB[1];   /* u8 NOT s8: the ROM's read in func_8019C020 is lbu */
-extern s16   D_802900D8[1];
-extern s16   D_8028FBF6;
-extern u8   *D_8028FAC8;
-extern u8   *D_8028FAD0;
+/* ---- the objects these functions reach.  Each is declared whole, with the
+ * members this file reads (reduced copies of src/code_80191120.c's
+ * declarations, which cite where src/code_80165340.c derives each base and
+ * extent). ---- */
+
+/* The 0x5AC-byte object at 0x8028FBD8.  unk4F0 is the enemy the player is
+ * riding, if any. */
+typedef struct Unk5AC {
+    /* 0x000 */ s16    unk00;
+    /* 0x002 */ u8     pad002[0x14];
+    /* 0x016 */ s16    unk16;
+    /* 0x018 */ u8     pad018[0x6];
+    /* 0x01E */ s16    unk1E;
+    /* 0x020 */ u8     pad020[0x3];
+    /* 0x023 */ u8     unk23;      /* u8: the ROM's read in func_8019C020 is lbu */
+    /* 0x024 */ u8     pad024[0x4CC];
+    /* 0x4F0 */ Actor *unk4F0;
+    /* 0x4F4 */ Vec3f  unk4F4;
+    /* 0x500 */ s16    unk500;
+    /* 0x502 */ s16    unk502;
+    /* 0x504 */ u8     pad504[0xA8];
+} Unk5AC;
+extern Unk5AC D_8028FBD8;
+extern s32 D_80290188[25];
+
+/* The camera object at 0x8028F9C8 (src/code_80162BE0.c).  The two pointers
+ * are what it follows: a position and a velocity. */
+typedef struct Eye {
+    /* 0x000 */ u8     pad000[0x100];
+    /* 0x100 */ Vec3f *unk100;
+    /* 0x104 */ u8     pad104[0x4];
+    /* 0x108 */ Vec3f *unk108;
+    /* 0x10C */ u8     pad10C[0x70];
+} Eye;
+extern Eye D_8028F9C8;
+
+/* The object at 0x8029F468.  unk04 is the enemy the player is holding on to,
+ * if any. */
+typedef struct Unk164 {
+    /* 0x000 */ s32   unk00;
+    /* 0x004 */ Unk300 *unk04;
+    /* 0x008 */ u8    pad008[0x16];
+    /* 0x01E */ s8    unk1E;
+    /* 0x01F */ s8    unk1F;
+    /* 0x020 */ u8    pad020[0x144];
+} Unk164;
+extern Unk164 D_8029F468;
+
+/* The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
+ * unk00 is non-zero while one is running. */
+typedef struct Quake {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} Quake;
+extern Quake D_802AA708;
+
 extern s32   D_8029F160;
 extern s32   D_8029F158;
 extern SpanList *D_8029F15C;
@@ -319,7 +320,6 @@ extern u8    D_801FAAC7[];
 extern u8    D_801FAAAB[];
 extern u8    D_801FAAF1[];
 extern u8    D_801FAB74[];
-extern s32   D_80290194;
 extern s32   D_80284DF0;
 extern Row44 D_801F21DC[];
 extern PairAC D_801F21AC[];
@@ -346,56 +346,56 @@ extern SpanList *func_80152220(void *arg0, s32 arg1);
  *    $f20 and an mfc1 to $a2 at each call: cse shares the CONST_DOUBLE, so a
  *    literal written twice is what the ROM has.
  *
- *  - The long && chain's final test reads D_80290300 through the Blk struct
- *    view; the trailing stores go through the [1]-array globals whose pinning
- *    effect is documented at the extern block.
+ *  - Every global the tail touches is a member of the object that holds it
+ *    (the player's actor, D_8028FBD8, the camera); their stores come out in
+ *    the ROM's order as written.
  */
 void func_8019A990(Unk300 *o) {
     LaunchParams sp18;
 
-    o->flags &= ~0x200;
-    o->unkD8->unk9E |= 4;
+    o->actor.unk28 &= ~0x200;
+    o->actor.unkD8->unk9E |= 4;
 
-    switch (o->unkDC->unk02) {
+    switch (o->actor.unkDC->unk02) {
     case 9:
         if (func_801A2944(52.0f, o)) {
-            func_80178134(0x46, &o->unk034, 0x64, 0x80);
+            func_80178134(0x46, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(59.0f, o)) {
-            func_80178134(0x47, &o->unk034, 0x64, 0x80);
+            func_80178134(0x47, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 15:
         if (func_801A2944(11.0f, o)) {
-            func_80178134(0x46, &o->unk034, 0x64, 0x80);
+            func_80178134(0x46, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(24.0f, o)) {
-            func_80178134(0x47, &o->unk034, 0x64, 0x80);
+            func_80178134(0x47, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 0:
-        o->flags |= 0x200;
-        o->unkD8->unk9E &= ~4;
+        o->actor.unk28 |= 0x200;
+        o->actor.unkD8->unk9E &= ~4;
         if (func_801A2944(144.0f, o)) {
-            func_80178134(0x48, &o->unk034, 0x64, 0x80);
+            func_80178134(0x48, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(156.0f, o)) {
-            func_80178134(0x48, &o->unk034, 0x64, 0x80);
+            func_80178134(0x48, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     }
 
-    if (o->unkDC->unk02 == 3 || o->unkDC->unk10 == 3) {
-        o->unk088 = func_801496C8(func_80147460(o->unk058, o->unk060));
+    if (o->actor.unkDC->unk02 == 3 || o->actor.unkDC->unk10 == 3) {
+        o->actor.unk84.y = func_801496C8(func_80147460(o->actor.unk58.x, o->actor.unk58.z));
 
-        if (((o->unkDC->unk4C >= 75.0f) & (o->unkDC->unk4C <= 80.0f)) ||
-            ((o->unkDC->unk4C >= 82.0f) & (o->unkDC->unk4C <= 85.0f)) ||
-            ((o->unkDC->unk4C >= 88.0f) & (o->unkDC->unk4C <= 91.0f))) {
-            func_80149318(&sp18.pos, &o->unk034);
-            func_80148D50(&sp18.pos, (Vec3f *)&o->unk058, 0.9f);
+        if (((o->actor.unkDC->unk4C >= 75.0f) & (o->actor.unkDC->unk4C <= 80.0f)) ||
+            ((o->actor.unkDC->unk4C >= 82.0f) & (o->actor.unkDC->unk4C <= 85.0f)) ||
+            ((o->actor.unkDC->unk4C >= 88.0f) & (o->actor.unkDC->unk4C <= 91.0f))) {
+            func_80149318(&sp18.pos, &o->actor.unk34);
+            func_80148D50(&sp18.pos, &o->actor.unk58, 0.9f);
 
             sp18.pos.x += func_80147000(5) - 2;
             sp18.pos.z += func_80147000(5) - 2;
-            sp18.pos.y = o->unk034.y - o->unkD8->unk70 + 3.0f;
+            sp18.pos.y = o->actor.unk34.y - o->actor.unkD8->unk70 + 3.0f;
 
-            sp18.vel = *(Vec3f *)&o->unk058;
+            sp18.vel = *&o->actor.unk58;
             sp18.vel.x = sp18.vel.x * 0.8;
             sp18.vel.z = sp18.vel.z * 0.8;
 
@@ -403,60 +403,60 @@ void func_8019A990(Unk300 *o) {
             sp18.pos.z += func_80147000(5) - 2;
             sp18.pos.y += 4.0f;
 
-            func_801B66D4(0, &sp18.pos, (Vec3f *)&o->unk058, 0, 0);
+            func_801B66D4(0, &sp18.pos, &o->actor.unk58, 0, 0);
         }
 
-        func_80149568((Vec3f *)&o->unk058);
-        o->unk058 = o->unk058 * sqrtf(o->unk064 * o->unk064 + o->unk068 * o->unk068 + o->unk06C * o->unk06C);
-        o->unk05C = o->unk05C * sqrtf(o->unk064 * o->unk064 + o->unk068 * o->unk068 + o->unk06C * o->unk06C);
-        o->unk060 = o->unk060 * sqrtf(o->unk064 * o->unk064 + o->unk068 * o->unk068 + o->unk06C * o->unk06C);
+        func_80149568(&o->actor.unk58);
+        o->actor.unk58.x = o->actor.unk58.x * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
+        o->actor.unk58.y = o->actor.unk58.y * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
+        o->actor.unk58.z = o->actor.unk58.z * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
     }
 
-    if (o->unkDC->unk02 == 14) {
-        if (o->unkDC->unk4C >= 104.0f) {
-            func_80149318((Vec3f *)&o->unk058, &D_801ED3C4);
+    if (o->actor.unkDC->unk02 == 14) {
+        if (o->actor.unkDC->unk4C >= 104.0f) {
+            func_80149318(&o->actor.unk58, &D_801ED3C4);
         }
     }
 
-    if (o->unkDC->unk02 == 9 || D_802900C8[0] == o) {
-        o->flags |= 0x01000000;
+    if (o->actor.unkDC->unk02 == 9 || D_8028FBD8.unk4F0 == &o->actor) {
+        o->actor.unk28 |= 0x01000000;
     } else {
-        o->flags &= ~0x01000000;
+        o->actor.unk28 &= ~0x01000000;
     }
 
-    if (D_8029F486 != 2 && o->unk258 == 0 && func_8015C4C8() == 0 &&
-        func_80160E00(&D_802902D8, o, 1.2f) != 0 &&
-        func_80160E00(o, &D_802902D8, 1.2f) == 0 &&
+    if (D_8029F468.unk1E != 2 && o->ai.unk174 == 0 && func_8015C4C8() == 0 &&
+        func_80160E00(&D_802902D8, &o->actor, 1.2f) != 0 &&
+        func_80160E00(&o->actor, &D_802902D8, 1.2f) == 0 &&
         D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 9 &&
-        D_802900C8[0] == 0 &&
-        func_80148E48(&D_802902D8.unk34, &o->unk034) <=
-            D_80290300.unk08 + o->unkD8->unk70 + 4.0f) {
-        D_8028FBEE[0] = 4;
-        D_80290300.unk04 = o;
-        D_802900DA[0] = 0;
-        D_8028FBFB[0] = 0;
-        D_802900C8[0] = o;
-        D_802900D8[0] = 2;
-        func_80133998(o, 0xF, 1, 0, o->unkDC->unk48[15].unk04 * D_801EF444);
-        o->unk278 = 0x7530;
-        o->unk248 = 0x7530;
-        D_80290300.flags &= ~1;
+        D_8028FBD8.unk4F0 == NULL &&
+        func_80148E48(&D_802902D8.unk34, &o->actor.unk34) <=
+            D_802902D8.unk30 + o->actor.unkD8->unk70 + 4.0f) {
+        D_8028FBD8.unk16 = 4;
+        D_802902D8.unk2C = &o->actor;
+        D_8028FBD8.unk502 = 0;
+        D_8028FBD8.unk23 = 0;
+        D_8028FBD8.unk4F0 = &o->actor;
+        D_8028FBD8.unk500 = 2;
+        func_80133998(o, 0xF, 1, 0, o->actor.unkDC->unk48[15].unk04 * D_801EF444);
+        o->ai.unk194 = 0x7530;
+        o->ai.unk164 = 0x7530;
+        D_802902D8.unk28 &= ~1;
         func_80167604(0x28);
-        D_8028FAC8 = (u8 *)&o->unk034;
-        D_8028FAD0 = (u8 *)&o->unk058;
+        D_8028F9C8.unk100 = &o->actor.unk34;
+        D_8028F9C8.unk108 = &o->actor.unk58;
     }
 }
 
 void func_8019B02C(Unk300 *o, f32 v) {
-    o->unkAC = 0.0f;
-    o->unkB4 = 0.0f;
-    o->unkB0 = 1.0f;
+    o->actor.unkAC.x = 0.0f;
+    o->actor.unkAC.z = 0.0f;
+    o->actor.unkAC.y = 1.0f;
     if (D_802004E0 & 1) {
-        o->unkB8 = v;
+        o->actor.unkAC.w = v;
     } else {
-        o->unkB8 = -v;
+        o->actor.unkAC.w = -v;
     }
-    o->flags &= ~0x20;
+    o->actor.unk28 &= ~0x20;
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B078.s")
@@ -474,49 +474,49 @@ void func_8019B02C(Unk300 *o, f32 v) {
  * case 6 gets $f0 because it has none; $f21 is saved only because gcc saves
  * callee-saved FP registers in even/odd pairs. */
 void func_8019B658(Unk300 *o) {
-    switch (o->unkDC->unk02) {
+    switch (o->actor.unkDC->unk02) {
     case 9:
     case 15:
-        if (func_80148EBC(&o->unk034, &D_802902D8.unk34) <= 3600.0f) {
+        if (func_80148EBC(&o->actor.unk34, &D_802902D8.unk34) <= 3600.0f) {
             func_80133998(o, 5, 0, 0, 1.3f);
         }
         break;
     case 5:
-        o->unk058 = o->unk060 = 0.0f;
-        o->unk088 = o->unk07C;
-        if (o->unkDC->unk04 != 0) {
-            if (3700.0f < func_80148EBC(&o->unk034, &D_802902D8.unk34)) {
+        o->actor.unk58.x = o->actor.unk58.z = 0.0f;
+        o->actor.unk84.y = o->actor.unk78[1];
+        if (o->actor.unkDC->unk04 != 0) {
+            if (3700.0f < func_80148EBC(&o->actor.unk34, &D_802902D8.unk34)) {
                 func_80133998(o, 6, 0, 0, 0.0f);
                 func_80133998(o, 15, 1, 1, 0.0f);
             }
         }
         break;
     case 6:
-        o->unk058 = o->unk060 = 0.0f;
-        o->unk088 = o->unk07C;
+        o->actor.unk58.x = o->actor.unk58.z = 0.0f;
+        o->actor.unk84.y = o->actor.unk78[1];
         break;
     }
 }
 
 void func_8019B7AC(Unk300 *o) {
-    if (o->unkE4 == 0x17 && o->unk25C == 1 && o->unkDC->unk02 != 0xC) {
-        func_80178134(0x68, &o->unk034, 0x64, 0x80);
+    if (o->ai.instr.unk00 == 0x17 && o->ai.unk178 == 1 && o->actor.unkDC->unk02 != 0xC) {
+        func_80178134(0x68, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->unk258 != 0) {
-        if (o->unk258 == 2) {
-            func_801785E0(o->unk2C8, 0x69, 0x64, &o->unk034, 0x80);
+    if (o->ai.unk174 != 0) {
+        if (o->ai.unk174 == 2) {
+            func_801785E0(&o->unk2C8[0], 0x69, 0x64, &o->actor.unk34, 0x80);
         }
-        o->unkDC->unk0C = o->unkDC->unk48[o->unkDC->unk02].unk04 * 2.0f;
-        if (o->unk258 >= 0x64 && o->unkDC->unk02 != 0xC) {
+        o->actor.unkDC->unk0C = o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk04 * 2.0f;
+        if (o->ai.unk174 >= 0x64 && o->actor.unkDC->unk02 != 0xC) {
             func_80133998(o, 0xC, 0, 0, 0.0f);
-            o->unk278 = 0x64;
+            o->ai.unk194 = 0x64;
         }
     }
-    if (o->unk022 != 2 && o->unkDC->unk02 == 0xC && o->unkDC->unk04 != 0) {
+    if (o->actor.unk22 != 2 && o->actor.unkDC->unk02 == 0xC && o->actor.unkDC->unk04 != 0) {
         func_8014D61C(0xFF, 0xC8, 0x32, 0xFF, -0x14);
-        func_801BA0E0(&o->unk034, 60.0f, 180.0f, o, 30.0f, 0.5f);
-        func_801B9974(&o->unk034, 0xE, 2500.0f, 1250.0f, 1, 3);
-        func_80178134(0x6A, &o->unk034, 0xFF, 0x80);
+        func_801BA0E0(&o->actor.unk34, 60.0f, 180.0f, o, 30.0f, 0.5f);
+        func_801B9974(&o->actor.unk34, 0xE, 2500.0f, 1250.0f, 1, 3);
+        func_80178134(0x6A, &o->actor.unk34, 0xFF, 0x80);
         func_80195D50(o);
     }
 }
@@ -535,15 +535,15 @@ void func_8019B7AC(Unk300 *o) {
  * struct MEMs, so they alias in gcc 2.7), and the fall-through path keeps the
  * original. */
 void func_8019BF64(Unk300 *o) {
-    if (o->unkDC->unk02 == 15) {
-        if (o->unkDC->unk4C < 20.0f) {
-            o->unk058 = o->unk05C = o->unk060 = 0.0f;
+    if (o->actor.unkDC->unk02 == 15) {
+        if (o->actor.unkDC->unk4C < 20.0f) {
+            o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
         }
-        if (o->unkDC->unk02 == 15) {
-            if (o->unkDC->unk4C > 36.0f) {
-                o->unk058 = o->unk058 * 0.7;
-                o->unk05C = o->unk05C * 0.7;
-                o->unk060 = o->unk060 * 0.7;
+        if (o->actor.unkDC->unk02 == 15) {
+            if (o->actor.unkDC->unk4C > 36.0f) {
+                o->actor.unk58.x = o->actor.unk58.x * 0.7;
+                o->actor.unk58.y = o->actor.unk58.y * 0.7;
+                o->actor.unk58.z = o->actor.unk58.z * 0.7;
             }
         }
     }
@@ -556,14 +556,13 @@ void func_8019BF64(Unk300 *o) {
  * (all verified against the ROM disassembly and the already-matched siblings
  * in this file):
  *
- *  - `sb` aliases o+0xE4 as its own base register. The ROM sets $s2 = o+0xE4
- *    in the delay slot of the first early-out and uses it ONLY for the final
- *    `sh ...,0x194($s2)` (== o+0x278 reached via that base). Writing the final
- *    flag through a separate StateE4* pointer (sb->unk194) reproduces the
- *    $s2-based `sh 0x194($s2)`; the EARLIER write stays a direct o->unk278
- *    (`sh 0x278($s1)`), matching that the ROM does NOT share a base there.
+ *  - `c` is &o->ai, a pointer of its own.  The ROM sets $s2 = o+0xE4 in the
+ *    delay slot of the first early-out and uses it ONLY for the final
+ *    `sh ...,0x194($s2)`; the EARLIER write of the same member is spelled
+ *    o->ai.unk194 (`sh 0x278($s1)`), since the ROM does not share a base
+ *    there.  src/code_80197360.c's func_80197794 has the same pair.
  *
- *  - `(D_8028FBF6 == 0) & (dist < K)` uses BITWISE & on purpose: the ROM ANDs
+ *  - `(D_8028FBD8.unk1E == 0) & (dist < K)` uses BITWISE & on purpose: the ROM ANDs
  *    the two comparison results and takes a SINGLE branch (branchless AND via
  *    `and $v0,$v0,$v1`). `&&` would short-circuit into two branches and add two
  *    instructions. Operand order (FBF6 test first) matches the ROM's `and`
@@ -584,25 +583,24 @@ void func_8019C020(Unk300 *o) {
     f32 m;
     Vec3f sp18;
     Vec3f sp28;
-    /* Separate base register for the 0xE4 state block (see header note). */
-    StateE4 *sb = (StateE4 *)((u8 *)o + 0xE4);
+    NmeAi *c = &o->ai;
 
-    if (o->flags & 0x4000000) {
-        if (D_8029F978.unk2C != &D_802902D8 || D_8028FBFB[0] != 0) {
+    if (o->actor.unk28 & 0x4000000) {
+        if (D_8029F978.unk2C != &D_802902D8 || D_8028FBD8.unk23 != 0) {
             func_80133998(o, 4, 0, 0, 0.0f);
-            o->unk278 = -1;
+            o->ai.unk194 = -1;
         }
     }
 
-    if (o->unkDC->unk02 == 5) {
-        d1 = func_80148E48(&D_8029F978.unk34, &o->unk034);
-        dist = func_80148E48(&D_802902D8.unk34, &o->unk034);
+    if (o->actor.unkDC->unk02 == 5) {
+        d1 = func_80148E48(&D_8029F978.unk34, &o->actor.unk34);
+        dist = func_80148E48(&D_802902D8.unk34, &o->actor.unk34);
         m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
         if (m <= 160.0f) {
             func_80133998(o, 0xA, 0, 0, 0.0f);
         }
-    } else if (o->unkDC->unk02 == 10) {
-        if (o->unkDC->unk04 != 0) {
+    } else if (o->actor.unkDC->unk02 == 10) {
+        if (o->actor.unkDC->unk04 != 0) {
             func_80133998(o, 6, 1, 0, 0.0f);
             func_80197794(o, 1, 1);
         }
@@ -633,67 +631,67 @@ void func_8019C020(Unk300 *o) {
          * store comes first (ROM store order y,z,x), and the chain's right-to-left
          * evaluation yields the single `mtc1 $zero` shared by the x and z stores.
          */
-        sp18.x = o->unk040;
-        sp18.y = o->unk044 - 17.0f;
-        sp18.z = o->unk048;
-        sp18.x += o->unk058;
-        sp18.y += o->unk05C;
-        sp18.z += o->unk060;
+        sp18.x = o->actor.unk40.x;
+        sp18.y = o->actor.unk40.y - 17.0f;
+        sp18.z = o->actor.unk40.z;
+        sp18.x += o->actor.unk58.x;
+        sp18.y += o->actor.unk58.y;
+        sp18.z += o->actor.unk58.z;
         sp28.y = -1.0f;
         sp28.x = sp28.z = 0.0f;
-        sp28.x = o->unk058 + sp28.x;
-        sp28.y = o->unk05C + sp28.y;
-        sp28.z = o->unk060 + sp28.z;
+        sp28.x = o->actor.unk58.x + sp28.x;
+        sp28.y = o->actor.unk58.y + sp28.y;
+        sp28.z = o->actor.unk58.z + sp28.z;
         func_801B66D4(1, &sp18, &sp28, 0, 0);
     }
 
-    if (o->unkDC->unk02 == 4) {
-        if (o->unkDC->unk04 != 0) {
+    if (o->actor.unkDC->unk02 == 4) {
+        if (o->actor.unkDC->unk04 != 0) {
             func_80133998(o, 6, 1, 0, 0.0f);
         }
     } else {
-        dist = func_80148DB0(&D_802902D8.unk34, &o->unk034);
+        dist = func_80148DB0(&D_802902D8.unk34, &o->actor.unk34);
         /* Bitwise & => branchless AND, single branch (see header note). */
-        if ((D_8028FBF6 == 0) & (dist < 100.0f)) {
-            if (o->unk282 != 0) {
-                o->unk05C = o->unk05C - (func_80149724((f32)o->unk282, 0.0f, D_802004E0) * o->unk284) * 0.5;
+        if ((D_8028FBD8.unk1E == 0) & (dist < 100.0f)) {
+            if (o->ai.unk19E != 0) {
+                o->actor.unk58.y = o->actor.unk58.y - (func_80149724((f32)o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0) * 0.5;
             }
             sp18.y = D_802902D8.unk34.y + 15.0f;
-            if (o->unk130->unk28 & 8) {
+            if (o->ai.normal[0]->unk28 & 8) {
                 sp18.x = D_802902D8.unk34.x;
-                sp18.z = o->unk268;
+                sp18.z = o->ai.unk17C.z;
             } else {
                 /* .z before .x: matches the ROM store order in this arm. */
                 sp18.z = D_802902D8.unk34.z;
-                sp18.x = o->unk260;
+                sp18.x = o->ai.unk17C.x;
             }
             func_80193298(o, &sp18, 10.0f, 0x1006);
-            sp18.x = D_802902D8.unk34.x - o->unk034.x;
-            sp18.y = D_802902D8.unk34.y - o->unk034.y;
-            sp18.z = D_802902D8.unk34.z - o->unk034.z;
-            o->unk088 = func_801496C8(func_80147460(sp18.x, sp18.z));
+            sp18.x = D_802902D8.unk34.x - o->actor.unk34.x;
+            sp18.y = D_802902D8.unk34.y - o->actor.unk34.y;
+            sp18.z = D_802902D8.unk34.z - o->actor.unk34.z;
+            o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
             if (dist < 65.0f) {
-                if (o->unkDC->unk02 != 11 && o->unkDC->unk02 != 12) {
+                if (o->actor.unkDC->unk02 != 11 && o->actor.unkDC->unk02 != 12) {
                     func_80133998(o, 0xC, 0, 0, 0.0f);
                     func_80133998(o, 0xB, 1, 1, 0.0f);
                 }
             } else {
-                if (o->unkDC->unk02 == 11) {
+                if (o->actor.unkDC->unk02 == 11) {
                     func_80133998(o, 3, 0, 0, 0.0f);
                     func_80133998(o, 6, 1, 1, 0.0f);
                     func_80197794(o, 1, 1);
                 }
             }
-            if (o->unkDC->unk02 == 11) {
+            if (o->actor.unkDC->unk02 == 11) {
                 if ((D_802004E0 & 3) == 0) {
-                    func_80178134(0x57, &o->unk034, 0x64, 0x80);
+                    func_80178134(0x57, &o->actor.unk34, 0x64, 0x80);
                 }
                 func_801A9054(o, 3, 0);
             }
-            sb->unk194 = 1;                               /* sh 0x194($s2), $s2 = o+0xE4 */
+            c->unk194 = 1;                               /* sh 0x194($s2), $s2 = &o->ai */
         } else {
-            o->unk088 = o->unk2B0;
-            if (o->unkDC->unk02 == 11) {
+            o->actor.unk84.y = o->ai.unk1CC;
+            if (o->actor.unkDC->unk02 == 11) {
                 func_80133998(o, 3, 0, 0, 0.0f);
                 func_80133998(o, 6, 1, 1, 0.0f);
                 func_80197794(o, 1, 1);
@@ -718,55 +716,55 @@ void func_8019C020(Unk300 *o) {
 void func_8019D294(Unk300 *o) {
     Vec3f sp18;
 
-    switch (o->unkDC->unk02) {
+    switch (o->actor.unkDC->unk02) {
     case 15:
         if (func_801A2944(1.0f, o)) {
-            func_80178134(0x2E, &o->unk034, 0xA, 0x80);
+            func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
         } else if (func_801A2944(14.0f, o)) {
-            func_80178134(0x2F, &o->unk034, 0xA, 0x80);
+            func_80178134(0x2F, &o->actor.unk34, 0xA, 0x80);
         }
         break;
     case 9:
         if (func_801A2944(28.0f, o) || func_801A2944(36.0f, o)) {
-            func_80178134(0x2E, &o->unk034, 0xA, 0x80);
+            func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
         } else if (func_801A2944(32.0f, o) || func_801A2944(40.0f, o)) {
-            func_80178134(0x2F, &o->unk034, 0xA, 0x80);
+            func_80178134(0x2F, &o->actor.unk34, 0xA, 0x80);
         }
         break;
     case 5:
         if (func_801A2944(84.0f, o)) {
-            func_80178134(0x2C, &o->unk034, 0xFF, 0x80);
+            func_80178134(0x2C, &o->actor.unk34, 0xFF, 0x80);
         }
         break;
     case 0xC:
         if (func_801A2944(56.0f, o)) {
-            func_80178134(0x2D, &o->unk034, 0x64, 0x80);
+            func_80178134(0x2D, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     }
 
-    if (o->unkDC->unk02 == 9) {
-        o->flags |= 0x1000000;
+    if (o->actor.unkDC->unk02 == 9) {
+        o->actor.unk28 |= 0x1000000;
     } else {
-        o->flags &= ~0x1000000;
+        o->actor.unk28 &= ~0x1000000;
     }
 
-    if (o->unkDC->unk02 == 0xC) {
-        if (o->unkDC->unk4C > 48.0f) {
-            sp18.x = o->unk034.x + (f32)func_80147000(5) - 2.0f;
-            sp18.y = o->unk034.y - o->unk030 + 3.0f;
-            sp18.z = o->unk034.z + (f32)func_80147000(5) - 2.0f;
+    if (o->actor.unkDC->unk02 == 0xC) {
+        if (o->actor.unkDC->unk4C > 48.0f) {
+            sp18.x = o->actor.unk34.x + (f32)func_80147000(5) - 2.0f;
+            sp18.y = o->actor.unk34.y - o->actor.unk30 + 3.0f;
+            sp18.z = o->actor.unk34.z + (f32)func_80147000(5) - 2.0f;
             func_801B66D4(0, &sp18, &D_801ED3C4, 0, 0);
         }
-        o->unk070 = 0.96f;
+        o->actor.unk70 = 0.96f;
     } else {
-        o->unk070 = o->unkD0->unk18;
+        o->actor.unk70 = o->actor.unkD0->unk18;
     }
 
-    if (o->unkDC->unk02 == 5) {
-        if (o->unkDC->unk4C > 83.0f && o->unkDC->unk4C < 90.0f) {
-            if (D_802AA708 == 0) {
-                func_801B9974(&o->unk034, 0x32, 700.0f, 350.0f, 1, 2);
+    if (o->actor.unkDC->unk02 == 5) {
+        if (o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f) {
+            if (D_802AA708.unk00 == 0) {
+                func_801B9974(&o->actor.unk34, 0x32, 700.0f, 350.0f, 1, 2);
             }
         }
     }
@@ -786,25 +784,25 @@ void func_8019DB7C(Unk300 *o) {
     Vec3f sp10;
     Vec3f sp20;
 
-    if (o->unkE4 == 0x17 && o->unk25C == 2) {
-        func_80178134(0x68, &o->unk034, 0x32, 0x8C);
+    if (o->ai.instr.unk00 == 0x17 && o->ai.unk178 == 2) {
+        func_80178134(0x68, &o->actor.unk34, 0x32, 0x8C);
     }
-    if (o->unkD8->unk188 != 0) {
-        if (o->unkDC->unk02 != 7) {
+    if (o->actor.unkD8->unk188 != 0) {
+        if (o->actor.unkDC->unk02 != 7) {
             if (func_801A2944(35.0f, o) != 0) {
-                func_80178134(0xDA, &o->unk034, 0x32, 0x80);
+                func_80178134(0xDA, &o->actor.unk34, 0x32, 0x80);
             }
-            o->unk058 = o->unk058 * 0.6;
-            o->unk060 = o->unk060 * 0.6;
+            o->actor.unk58.x = o->actor.unk58.x * 0.6;
+            o->actor.unk58.z = o->actor.unk58.z * 0.6;
         }
-        if (o->unk248 == 0) {
-            if (func_80149044(&o->unk290, &o->unk034) == 0) {
-                sp20.x = o->unk290.x + o->unk29C.x / 2.0f;
-                sp20.z = o->unk290.z + o->unk29C.z / 2.0f;
-                func_80149428(&sp10, &sp20, &o->unk034);
-                o->unk088 = func_801496C8(func_80147460(sp10.x, sp10.z));
+        if (o->ai.unk164 == 0) {
+            if (func_80149044(&o->ai.unk1AC.pos, &o->actor.unk34) == 0) {
+                sp20.x = o->ai.unk1AC.pos.x + o->ai.unk1AC.size.x / 2.0f;
+                sp20.z = o->ai.unk1AC.pos.z + o->ai.unk1AC.size.z / 2.0f;
+                func_80149428(&sp10, &sp20, &o->actor.unk34);
+                o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
                 func_80197794(o, 1, 0);
-                o->unk248 = 0x50;
+                o->ai.unk164 = 0x50;
             }
         }
     }
@@ -833,42 +831,42 @@ void func_8019DB7C(Unk300 *o) {
 void func_8019DCE4(Unk300 *o) {
     Vec3f sp10;
 
-    if (o->unk26C == 1 && o->unk278 == 0) {
-        if (o->flags & 0x4000000) {
-            o->unk26C = 0x14;
-            func_80148D0C(&D_8029F978.unk58, (Vec3f *)&o->unk058, 3.0f);
+    if (o->ai.unk188 == 1 && o->ai.unk194 == 0) {
+        if (o->actor.unk28 & 0x4000000) {
+            o->ai.unk188 = 0x14;
+            func_80148D0C(&D_8029F978.unk58, &o->actor.unk58, 3.0f);
         }
-        if (o->unk248 == 0) {
-            o->unk248 = 0x64;
-            o->unk26C = 0;
+        if (o->ai.unk164 == 0) {
+            o->ai.unk164 = 0x64;
+            o->ai.unk188 = 0;
         }
-        func_80193298(o, &D_8029F978.unk34, 0, 0x2001);
-    } else if (o->unk26C >= 2) {
-        o->unk26C = o->unk26C - 1;
+        func_80193298(o, &D_8029F978.unk34, 0.0f, 0x2001);
+    } else if (o->ai.unk188 >= 2) {
+        o->ai.unk188 = o->ai.unk188 - 1;
     }
 
-    if (o->unk258 == 0 && o->unk248 == 0) {
-        if (func_80148E48(&o->unk034, &D_8029F978.unk34) <= 130.0f) {
-            o->unk248 = 0x96;
-            o->unk26C = 1;
+    if (o->ai.unk174 == 0 && o->ai.unk164 == 0) {
+        if (func_80148E48(&o->actor.unk34, &D_8029F978.unk34) <= 130.0f) {
+            o->ai.unk164 = 0x96;
+            o->ai.unk188 = 1;
         }
     }
 
-    if (o->unkDC->unk02 == 0xC) {
-        sp10.x = o->unk034.x - D_802902D8.unk34.x;
-        sp10.y = o->unk034.y - D_802902D8.unk34.y;
-        sp10.z = o->unk034.z - D_802902D8.unk34.z;
-        o->unk088 = func_801496C8(func_80147460(sp10.x, sp10.z));
-        o->unk084 = func_801496C8(func_80147460(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
-        o->unk08C = 0.0f;
-        func_80160228(o, 1);
-        func_80160228(o, 0);
+    if (o->actor.unkDC->unk02 == 0xC) {
+        sp10.x = o->actor.unk34.x - D_802902D8.unk34.x;
+        sp10.y = o->actor.unk34.y - D_802902D8.unk34.y;
+        sp10.z = o->actor.unk34.z - D_802902D8.unk34.z;
+        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
+        o->actor.unk84.x = func_801496C8(func_80147460(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
+        o->actor.unk84.z = 0.0f;
+        func_80160228(&o->actor, 1);
+        func_80160228(&o->actor, 0);
     }
 
-    if (o->unkDC->unk02 == 3 && o->unk25C == 1) {
-        func_80178134(0x66, &o->unk034, 0x64, 0x80);
+    if (o->actor.unkDC->unk02 == 3 && o->ai.unk178 == 1) {
+        func_80178134(0x66, &o->actor.unk34, 0x64, 0x80);
         func_801A9054(o, 0xA, 0);
-        o->unk084 = 0.0f;
+        o->actor.unk84.x = 0.0f;
     }
 }
 
@@ -876,11 +874,9 @@ void func_8019DCE4(Unk300 *o) {
  * (K = 11, 5, 9, 10) each re-loading unkDC->unk02 -- NOT a switch -- plus a
  * final unkE4 == 0x17 block.
  *
- * unk2C8 is read in place through the existing u8[0x38] buffer: word 0
- * (*(s32*)o->unk2C8) is the active-effect handle, word 1 a countdown
- * decremented by 5 until <= 0, then func_80178704 stops it.  Kept as the array
- * so sibling func_8019B7AC's "func_801785E0(o->unk2C8, ...)" (array decay) is
- * undisturbed.
+ * unk2C8[0] is the enemy's first sound slot: its handle says whether the
+ * effect is playing, and unk04 is counted down by 5 until <= 0, when
+ * func_80178704 stops it.
  *
  * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
  * both (writing x,y,z scores 177/216).  flags
@@ -890,67 +886,67 @@ void func_8019DEE8(Unk300 *o) {
     Vec3f sp18;
     Vec3f sp28;
 
-    if (o->unkDC->unk02 == 11) {
-        func_801936CC(o, &D_802902D8.unk34, 0, 1);
+    if (o->actor.unkDC->unk02 == 11) {
+        func_801936CC(o, &D_802902D8.unk34, 0.0f, 1);
     }
-    if (o->unkDC->unk02 == 5) {
-        if (*(s32 *)o->unk2C8 == 0) {
-            func_801785E0(o->unk2C8, 0x26, 0x64, &o->unk034, 0x80);
+    if (o->actor.unkDC->unk02 == 5) {
+        if (o->unk2C8[0].handle == 0) {
+            func_801785E0(&o->unk2C8[0], 0x26, 0x64, &o->actor.unk34, 0x80);
         }
         if (func_801A2944(15.0f, o)) {
-            func_80178134(0x28, &o->unk034, 0x32, 0x80);
+            func_80178134(0x28, &o->actor.unk34, 0x32, 0x80);
         } else if (func_801A2944(47.0f, o)) {
-            func_80178134(0x28, &o->unk034, 0x32, 0x80);
+            func_80178134(0x28, &o->actor.unk34, 0x32, 0x80);
         } else if (func_801A2944(31.0f, o)) {
-            func_80178134(0x29, &o->unk034, 0x32, 0x80);
+            func_80178134(0x29, &o->actor.unk34, 0x32, 0x80);
         } else if (func_801A2944(63.0f, o)) {
-            func_80178134(0x29, &o->unk034, 0x32, 0x80);
+            func_80178134(0x29, &o->actor.unk34, 0x32, 0x80);
         }
     } else {
-        if (*(s32 *)o->unk2C8 != 0) {
-            *(s32 *)(o->unk2C8 + 4) -= 5;
-            if (*(s32 *)(o->unk2C8 + 4) <= 0) {
-                func_80178704(o->unk2C8);
+        if (o->unk2C8[0].handle != 0) {
+            o->unk2C8[0].unk04 -= 5;
+            if (o->unk2C8[0].unk04 <= 0) {
+                func_80178704(&o->unk2C8[0]);
             }
         }
     }
-    if (o->unkDC->unk02 == 9) {
+    if (o->actor.unkDC->unk02 == 9) {
         if (func_801A2944(122.0f, o)) {
-            func_80178134(0x28, &o->unk034, 0x64, 0x80);
+            func_80178134(0x28, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(128.0f, o)) {
-            func_80178134(0x29, &o->unk034, 0x64, 0x80);
+            func_80178134(0x29, &o->actor.unk34, 0x64, 0x80);
         }
     }
-    if (o->unkDC->unk02 == 10) {
+    if (o->actor.unkDC->unk02 == 10) {
         if (func_801A2944(94.0f, o)) {
-            func_80178134(0x27, &o->unk034, 0x64, 0x80);
+            func_80178134(0x27, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(105.0f, o)) {
-            func_80178134(0x27, &o->unk034, 0x64, 0x80);
+            func_80178134(0x27, &o->actor.unk34, 0x64, 0x80);
         }
         if (D_802004E0 & 1) {
-            func_80149318(&sp18, &o->unk034);
+            func_80149318(&sp18, &o->actor.unk34);
             sp18.x = sp18.x + (func_80147000(11) - 5);
             sp18.z = sp18.z + (func_80147000(11) - 5);
-            sp18.y = o->unk034.y + 25.0f;
+            sp18.y = o->actor.unk34.y + 25.0f;
             sp28.x = func_80147000(5) - 2;
             sp28.z = func_80147000(5) - 2;
             sp28.y = 4.0f;
             func_801B66D4(0x12, &sp18, &sp28, 0, 0);
         }
     }
-    if (o->unkE4 == 0x17) {
-        if (o->unk25C == 2) {
-            func_80178134(0x7D, &o->unk034, 0x64, 0x80);
+    if (o->ai.instr.unk00 == 0x17) {
+        if (o->ai.unk178 == 2) {
+            func_80178134(0x7D, &o->actor.unk34, 0x64, 0x80);
         }
-        o->flags |= 0x80080000;
-        if (o->unkD8->unk188 != 0 && o->unkD8->unk189 == 0) {
-            func_80178134(0x2A, &o->unk034, 0xC8, 0x80);
-            func_801B9974(&o->unk034, 6, 2000.0f, 1000.0f, 1, 2);
-            func_801B7984(&o->unk034, -20.0f);
-            func_801A02A0(&o->unk034, 0x14, -28.5f, 0.3f);
+        o->actor.unk28 |= 0x80080000;
+        if (o->actor.unkD8->unk188 != 0 && o->actor.unkD8->unk189 == 0) {
+            func_80178134(0x2A, &o->actor.unk34, 0xC8, 0x80);
+            func_801B9974(&o->actor.unk34, 6, 2000.0f, 1000.0f, 1, 2);
+            func_801B7984(&o->actor.unk34, -20.0f);
+            func_801A02A0(&o->actor.unk34, 0x14, -28.5f, 0.3f);
         }
     } else {
-        o->flags &= ~0x80000;
+        o->actor.unk28 &= ~0x80000;
     }
 }
 
@@ -983,10 +979,10 @@ void func_801A28AC(void) {
     s32 i;
 
     for (i = 1; i < 3; i++) {
-        if (D_802996E8[i].unk258 == 0) {
+        if (D_802996E8[i].ai.unk174 == 0) {
             func_8019321C(&D_802996E8[i]);
             func_80197794(&D_802996E8[i], 2, 1);
-            D_802996E8[i].unk27A = 300;
+            D_802996E8[i].ai.unk196 = 300;
         }
     }
 }
@@ -994,7 +990,7 @@ void func_801A28AC(void) {
 /* "does [x, x + len) contain start". The ROM's single nop after each FP
  * compare is the game assembler's hazard rule, not something the C controls. */
 s32 func_801A2944(f32 x, Unk300 *o) {
-    ActAnim *s = o->unkDC;
+    ActAnim *s = o->actor.unkDC;
 
     if ((x <= s->unk4C) && (s->unk4C < (x + s->unk0C))) {
         return 1;
@@ -1009,9 +1005,9 @@ s32 func_801A2944(f32 x, Unk300 *o) {
  * against something other than zero -- the two together are what fix the
  * spelling. */
 void func_801A297C(Unk300 *o) {
-    if (o->unkDC->unk02 == 15) {
+    if (o->actor.unkDC->unk02 == 15) {
         if (D_802004E0 % 10 == 0) {
-            func_80178134(0x44, &o->unk034, 0x32, 0x80);
+            func_80178134(0x44, &o->actor.unk34, 0x32, 0x80);
         }
     }
 }
@@ -1024,16 +1020,16 @@ void func_801A297C(Unk300 *o) {
  * "unkC0 = unkC4 = unkBC = v".  Writing either chain the other way round
  * swaps the stores (measured). */
 void func_801A40F4(Unk300 *o) {
-    if (o->unkD4->unk30 != 0) {
-        o->unkD4->unk30 = o->unkD4->unk30 - 1;
+    if (o->actor.unkD4->unk30 != 0) {
+        o->actor.unkD4->unk30 = o->actor.unkD4->unk30 - 1;
     }
     if (D_802004E0 == 1) {
-        o->unkD8->unk70 = o->unkD8->unk74 = o->unkD0->unk48 / 2.0f;
-        o->unkDC->unk4C = 1.0f;
+        o->actor.unkD8->unk70 = o->actor.unkD8->unk74 = o->actor.unkD0->unk48 / 2.0f;
+        o->actor.unkDC->unk4C = 1.0f;
     }
-    o->unkC0 = o->unkC4 = o->unkBC =
-        o->unkD8->unk70 / o->unkD0->unk48 * D_801EFFC8;
-    o->unkCC->unk08 = o->unkD8->unk70 * 0.8;
+    o->actor.unkBC.y = o->actor.unkBC.z = o->actor.unkBC.x =
+        o->actor.unkD8->unk70 / o->actor.unkD0->unk48 * D_801EFFC8;
+    o->actor.unkCC->unk08 = o->actor.unkD8->unk70 * 0.8;
 }
 
 /* The node func_801AA5BC hands out (src/code_801A8E30.c's Obj: list links at
@@ -1090,9 +1086,9 @@ void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
 }
 
 void func_801A446C(Unk300 *o) {
-    if (D_802004E0 % 20 == o->unkD4->unk02) {
+    if (D_802004E0 % 20 == o->actor.unkD4->unk02) {
         if (func_80147000(100) < 20) {
-            func_80178134(0xEB, &o->unk034, 0x3C, 0x80);
+            func_80178134(0xEB, &o->actor.unk34, 0x3C, 0x80);
         }
     }
 }
@@ -1134,9 +1130,9 @@ void func_801A6170(Unk300 *o) {
 
     if (D_802004E0 == 0) {
         D_8029F160 = 0;
-        o->unk26C = 0;
+        o->ai.unk188 = 0;
         sprintf(sp18, "HubChick%d", func_801A67E4() + 1);
-        D_8029F15C = func_80152220(o->unkC8->unk0C, func_80139CA0(sp18));
+        D_8029F15C = func_80152220(o->actor.unkC8->unk0C, func_80139CA0(sp18));
     }
 
     x = func_801A67E4();
@@ -1148,10 +1144,10 @@ void func_801A6170(Unk300 *o) {
         }
     }
 
-    if (o->unk26C == 0) {
-        if (D_802004E0 % 20 == o->unkD4->unk02) {
+    if (o->ai.unk188 == 0) {
+        if (D_802004E0 % 20 == o->actor.unkD4->unk02) {
             if (func_80147000(100) < 5) {
-                func_80178134((s16)(x + 0x6B), &o->unk034, 0x3C, 0x80);
+                func_80178134((s16)(x + 0x6B), &o->actor.unk34, 0x3C, 0x80);
                 D_8029F160 = D_801F0228[x];
                 p = D_8029F15C;
                 for (i = 0; i < p->unk10; i++) {
@@ -1161,64 +1157,64 @@ void func_801A6170(Unk300 *o) {
         }
     }
 
-    if (o->unk26C == 0) {
+    if (o->ai.unk188 == 0) {
         if (D_801FAAC7[D_80202218 * 400] != 0) {
-            if (func_80148EBC(&D_802902D8.unk34, &o->unkD8->unk58) < 6400.0f) {
-                o->unk26C = 1;
+            if (func_80148EBC(&D_802902D8.unk34, &o->actor.unkD8->unk58) < 6400.0f) {
+                o->ai.unk188 = 1;
                 switch (D_801E7530[0].unk01) {
-                case 0: o->unk270 = 7.0f; break;
-                case 1: o->unk270 = 10.0f; break;
-                case 2: o->unk270 = 11.0f; break;
-                case 3: o->unk270 = 13.0f; break;
-                case 4: o->unk270 = 20.0f; break;
-                case 5: o->unk270 = 21.0f; break;
-                case 6: o->unk270 = 5.0f; break;
+                case 0: o->ai.unk18C = 7.0f; break;
+                case 1: o->ai.unk18C = 10.0f; break;
+                case 2: o->ai.unk18C = 11.0f; break;
+                case 3: o->ai.unk18C = 13.0f; break;
+                case 4: o->ai.unk18C = 20.0f; break;
+                case 5: o->ai.unk18C = 21.0f; break;
+                case 6: o->ai.unk18C = 5.0f; break;
                 case 7:
                     do {
-                        o->unk270 = (f32) func_80147000(0x1A);
-                    } while (o->unk270 == 7.0f ||
-                             o->unk270 == 10.0f ||
-                             o->unk270 == 11.0f ||
-                             o->unk270 == 13.0f ||
-                             o->unk270 == 20.0f ||
-                             o->unk270 == 21.0f ||
-                             o->unk270 == 5.0f);
+                        o->ai.unk18C = (f32) func_80147000(0x1A);
+                    } while (o->ai.unk18C == 7.0f ||
+                             o->ai.unk18C == 10.0f ||
+                             o->ai.unk18C == 11.0f ||
+                             o->ai.unk18C == 13.0f ||
+                             o->ai.unk18C == 20.0f ||
+                             o->ai.unk18C == 21.0f ||
+                             o->ai.unk18C == 5.0f);
                     break;
                 }
                 D_801FAAC7[D_80202218 * 400] = 0;
                 D_801FAAAB[D_80202218 * 400] = 0;
                 D_801FAAF1[D_80202218 * 400] = 1;
                 *(s32 *) &D_801FAB74[D_80202218 * 400] = 0xF423F;
-                D_80290194 = 3;
+                D_80290188[3] = 3;
                 D_80284DF0 = 0x800;
             }
         }
     }
 
-    if (o->unk26C != 0) {
-        o->unk26C = o->unk26C + 1;
-        if (o->unk26C % 15 == 2) {
+    if (o->ai.unk188 != 0) {
+        o->ai.unk188 = o->ai.unk188 + 1;
+        if (o->ai.unk188 % 15 == 2) {
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
                 p->unk20[i].unk04 += 20.0f;
             }
         }
-        q = o->unk26C / 15;
-        if (o->unk26C % 15 == 3) {
+        q = o->ai.unk188 / 15;
+        if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
-            x = D_801F21DC[(s32) o->unk270].unk[q];
-            func_801785E0(o->unk2C8, D_801F21AC[x].unkAC, 0x64, &o->unk034,
+            x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
+            func_801785E0(&o->unk2C8[0], D_801F21AC[x].unkAC, 0x64, &o->actor.unk34,
                           D_801F21AC[x].unkAE);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
                 p->unk20[i].unk04 -= 20.0f;
             }
         }
-        if (o->unk26C % 15 == 14) {
+        if (o->ai.unk188 % 15 == 14) {
             if (D_8029F158 == 7) {
-                o->unk26C = 0;
+                o->ai.unk188 = 0;
             }
-            func_80178704(o->unk2C8);
+            func_80178704(&o->unk2C8[0]);
         }
     }
 }
