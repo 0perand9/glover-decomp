@@ -210,3 +210,21 @@ a 4-byte `Link`. The two free files declare it `extern PtclList` themselves.
 
 Edits in HELD files, forced: code_80165340.c and code_8019A990.c (their
 `Ptcl` definitions and the comment above each deleted; no access changes).
+
+## The three actor lists and D_80269F40 in variables.h
+
+`ActorList D_80269F70`, `D_8026A058`, `D_8026A148` and `Actor *D_80269F40[]`
+are declared once. `D_8026A058` is not inside anything: it is the second
+list, directly behind the first (0x80269F70 + 0xE8). BLOCKERS.md had it
+"inside `D_80269F70`" because code_801425D0.c declared that list's head with
+a 0x120-byte type of its own.
+
+| private spelling | shared spelling |
+|---|---|
+| `extern Obj D_80269F70;` with `.unk10`, `.unk14`, `.unkE4.w` (code_801425D0.c) | `D_80269F70.sentinel.unk10`, `.sentinel.unk14`, `.count` |
+| `extern Actor D_8026A148;` (code_80182090.c, code_80179810.c) | `D_8026A148.sentinel` |
+| `extern List2 D_8026A148;` with `.next` (code_801425D0.c) | `D_8026A148.sentinel.unk00` |
+| `extern Obj *D_8026A148;` read as a pointer (code_80139D70.c) | `D_8026A148.sentinel.unk00` (the first actor of the list) |
+| `Obj *D_80269F40[]` (code_801425D0.c) | `Actor *D_80269F40[]` |
+| code_801425D0.c's `Obj` and `Obj2` for an actor; `q->unk27` | `Actor`; `q->unk26` (an s16 narrowed to `func_801A7AC4`'s `u8` parameter: the same load) |
+| `Obj_80189224` (code_80188F90.c, `func_80189224`'s parameter) | `Actor` |

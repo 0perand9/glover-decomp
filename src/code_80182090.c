@@ -459,7 +459,6 @@ extern u8     D_80290430[];
 extern Unk300 D_802993E8[];
 extern Unk300 D_802996E8[];
 extern Unk12  D_801EFDE4[];
-extern Actor D_8026A148;
 extern Shadow D_80299290;
 extern Group  D_802993A0;
 extern Decal  D_802AA918;
@@ -761,7 +760,7 @@ void func_80182090(s32 arg0) {
         return;
     }
 
-    for (actor = D_8026A148.unk00; actor != &D_8026A148; actor = nextActor) {
+    for (actor = D_8026A148.sentinel.unk00; actor != &D_8026A148.sentinel; actor = nextActor) {
         nextActor = actor->unk00;
         if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
             numPolys = actor->unkC8->unk0C->unk14->numPolys;

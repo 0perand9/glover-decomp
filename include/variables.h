@@ -198,6 +198,18 @@ extern u8 D_8025D558[];
 /* The shared buffer every file formats its debug output into; the result
  * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
+/* A table of actor pointers: func_801431AC walks it after the three lists
+ * below (five files). */
+extern Actor *D_80269F40[];
+/* The three lists of actors (ActorList in include/structs.h has the evidence
+ * that each is one object with its count): chained through unk10/unk14,
+ * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
+ * second ends at 0x8026A140 and the third starts at 0x8026A148, with two
+ * symbols of their own, D_8026A140 and D_8026A144, between. */
+extern ActorList D_80269F70;
+extern ActorList D_8026A058;
+extern ActorList D_8026A148;
+
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_8028F780[20];

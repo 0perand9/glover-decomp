@@ -103,13 +103,6 @@ typedef union {
     s32 force_structure_alignment[2];
 } Ambient;
 
-/* The renderer object func_80189224 is called with; only the flag word at
- * +0x28 is used here. */
-typedef struct Obj_80189224 {
-    /* 0x00 */ u8 pad00[0x28];
-    /* 0x28 */ s32 unk28;
-} Obj_80189224;
-
 typedef struct Gfx {
     /* 0x00 */ u32 w0;
     /* 0x04 */ u32 w1;
@@ -316,7 +309,7 @@ void func_801891E4(Tint *t, u8 r, u8 g, u8 b) {
  *   0x03000010 constant is pushed to the head of the block ahead of the
  *   address -- which then takes $a3 away from idx and rotates four more
  *   registers. */
-void func_80189224(Obj_80189224 *arg0) {
+void func_80189224(Actor *arg0) {
     Node *n;
     s32 num;
     Light *l;
