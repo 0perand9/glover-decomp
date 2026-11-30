@@ -233,7 +233,12 @@ extern Src *D_80297900;
  * four separate absolute accesses (lui/lb %lo three times, lui $at/sb once),
  * which is what a scalar global gives; as a member cc1 forms the address
  * once (`la $v0,D_8029F468+31`) and uses 0($v0) for the last load and the
- * store. Same length, four words differ. So in that one function the
+ * store. Same length, 52 of 60 words equal in place: the load takes a word
+ * more, the store a word fewer, and the words between sit one later. Four
+ * spellings measured (notes/reconcile/EXCEPTIONS.md has the table):
+ * `D_8029F468.unk1F` 52/60; `(&D_8029F468)->unk1F` 52/60, the same bytes;
+ * the byte read into a local once and written back 33/60; a pointer local
+ * to the member 12/60. So in that one function the
  * original did not reach the byte as a member of this object as declared
  * here; what it did instead (a second symbol, an accessor, a copy) the ROM
  * does not say. */

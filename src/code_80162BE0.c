@@ -39,7 +39,6 @@ extern f32    D_801EEB7C[];
  * array the first becomes `la $a0` and two 0($a0) (520/536). */
 extern u8     D_801EEBC8;
 extern u8     D_801EEBC9;
-extern Pad190 D_801FAA90[];
 
 f32  sqrtf(f32);
 f32  sinf(f32);

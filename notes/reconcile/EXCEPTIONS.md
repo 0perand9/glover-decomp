@@ -42,7 +42,21 @@ One, found when the object at 0x8029F468 was shared:
 
 | symbol | file | is | measured |
 |---|---|---|---|
-| `s8 D_8029F487` | code_801AE510.c | `D_8029F468.unk1F` (it was also `Party.mode` in that file, and every other function there reads it as the member) | `func_801B3BB8` does not match with the member, measured twice, the second time with every access in the file going through `D_8029F468`. The ROM reads and writes the byte there with four separate absolute accesses (`lui`/`lb %lo` three times, `lui $at`/`sb` once): a scalar global. As a member, cc1 forms the address once (`la $v0,D_8029F468+31`) and uses `0($v0)` for the last load and the store. Same length, four words differ. `func_801B3EF4`, in the same file, needs the MEMBER form for the same byte (its comment: the address goes into `$s0` because two reads straddle a call, which a bare scalar does not do), so the ROM shows both behaviours for one address. What the original did in `func_801B3BB8` (a second symbol, an accessor, a copy) is not recovered |
+| `s8 D_8029F487` | code_801AE510.c | `D_8029F468.unk1F` (it was also `Party.mode` in that file, and every other function there reads it as the member) | `func_801B3BB8` does not match with the member, measured twice, the second time with every access in the file going through `D_8029F468`. The ROM reads and writes the byte there with four separate absolute accesses (`lui`/`lb %lo` three times, `lui $at`/`sb` once): a scalar global. As a member, cc1 forms the address once (`la $v0,D_8029F468+31`) and uses `0($v0)` for the last load and the store. Same length, 52 of 60 words equal in place (words 42..49 differ: the load takes one word more, the store one fewer, the six between sit one word later; an earlier version of this row said "four words", which counted instructions in the compiler's output, not words in place). `func_801B3EF4`, in the same file, needs the MEMBER form for the same byte (its comment: the address goes into `$s0` because two reads straddle a call, which a bare scalar does not do), so the ROM shows both behaviours for one address. What the original did in `func_801B3BB8` (a second symbol, an accessor, a copy) is not recovered |
+
+Every spelling tried for `func_801B3BB8`, scored as words of the function
+equal in place to the ROM's (60 words, linked, relocations applied):
+
+| spelling of the byte in that function | score | |
+|---|---|---|
+| `s8 D_8029F487`, a global of its own (in the tree) | 60/60 | |
+| `D_8029F468.unk1F` | 52/60 | words 42..49 |
+| `(&D_8029F468)->unk1F` | 52/60 | byte-identical to the line above (the two objects compared). The form that made the vector sites come out absolute does nothing here |
+| read into the `s32` local once at the top, compared from the local, written back once (`old = D_8029F468.unk1F; ... D_8029F468.unk1F = arg0;`) | 33/60 | the ROM re-reads the byte for each of the two tests and again after the loop; one read cannot give three loads |
+| `s8 *m = &D_8029F468.unk1F;` and `*m` throughout | 12/60 | not looked into further |
+
+So the two forms asked for do not close it, and the one that reads the byte
+once is further away: the ROM's four accesses are four accesses.
 
 What "the member" means for that measurement, and its limit: the member
 form was `D_8029F468.unk1F`, with the object declared at 0x8029F468. The

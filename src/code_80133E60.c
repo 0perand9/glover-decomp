@@ -161,15 +161,6 @@ typedef struct SaveSlot {
     /* 0x1A */ s16 unk1A;
 } SaveSlot; /* 0x1C */
 
-/* libultra's controller status (src/libultra/io keeps its own copy in
- * controller.h, as src/code_8013FBC0.c does for OSContPad). This object shows
- * the 4-byte stride and the lbu at +3. */
-typedef struct {
-    /* 0x0 */ u16 type;
-    /* 0x2 */ u8  status;
-    /* 0x3 */ u8  errno;
-} OSContStatus; /* 0x4 */
-
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
@@ -181,17 +172,6 @@ typedef struct {
  * result register, computed again for the test against zero, and negated in
  * place on the false side (0x80136FDC..0x80137018). */
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
-
-/* libultra's controller read-back, as src/code_8013FBC0.c declares it. This
- * object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1),
- * the lhu / sh at +0 (0x80134474, 0x801358E4) and the two stick bytes at +2
- * and +3 (0x80134628, 0x80134744). */
-typedef struct {
-    /* 0x0 */ u16 button;
-    /* 0x2 */ s8  stick_x;
-    /* 0x3 */ s8  stick_y;
-    /* 0x4 */ u8  errno;
-} OSContPad; /* 0x6 */
 
 extern SaveSlot D_801EAA44[];
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EC740, 0x801EC7A0),

@@ -103,8 +103,6 @@ extern void func_80121FF4(void);
 extern void func_8012860C(void);
 extern s16 D_801EC7F6;
 extern s32 D_80296C30;
-extern s32 D_801FB268;
-extern s32 D_801FB280;
 extern u8  D_801FA9B0;
 extern s32  osGetCount(void);
 extern void func_80180370(void);

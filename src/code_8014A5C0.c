@@ -422,7 +422,6 @@ extern s16   D_801ED658;
 extern s16   D_801ED65A;
 extern Rgb   D_801F19C0[];
 extern ObjB  D_801F8BD0[];
-extern Pad190 D_801FAA90[];
 extern Meter D_80284DC0[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];

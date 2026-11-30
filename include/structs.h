@@ -17,6 +17,14 @@
  * common.h; the SDK directories include none of them (the SDK has types named
  * Gfx, Vtx, Mtx and Sprite of its own, and so do several game files).
  *
+ * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
+ * PUBLIC header that defines them, one small header per need, and no game
+ * file keeps a copy. Today that is PR/os_cont.h (OSContStatus, OSContPad).
+ * The SDK's private headers (src/libultra/os/osint.h and the ones beside the
+ * sources) are not included from here: they carry the library's internals,
+ * and names the game files still define for themselves (OSMesg, OSMesgQueue,
+ * OSTimer in src/code_8017F25C.c and src/code_801326F0.c).
+ *
  * WHAT MAY BE HERE. A type is here only when every file that used to define
  * it has been compared field by field (notes/reconcile/inventory_structs.md)
  * and each file's object is byte-identical with the shared definition (make
@@ -34,6 +42,7 @@
  */
 
 #include "common.h"
+#include "PR/os_cont.h"
 
 /* ---- basic value types -------------------------------------------------- */
 
