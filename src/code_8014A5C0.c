@@ -431,7 +431,6 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_80290190;
 extern s32   D_80290194;
 extern s32   D_8029019C[];
 extern Boss *D_802997BC[];
@@ -2001,7 +2000,7 @@ void func_8014D66C(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290190 < 0 ? 0 : D_80290190);
+    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
 
