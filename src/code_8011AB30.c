@@ -256,7 +256,6 @@ void  func_80167604(s32 arg0);
 void func_80197794(u8 *arg0, s16 i, s32 arg2);
 void  func_8018315C(Plat *arg0, Vec3f *arg1, f32 arg2);
 void  func_80179ECC(Plat *arg0);
-void  func_80182F64(Plat *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4);
 
 void func_8011AB30(void) {
     Plat *cam;

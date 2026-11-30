@@ -244,6 +244,7 @@ void func_80181A40(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
 void func_80182090(s32 arg0);
+void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4);
 void func_801831FC(void *dst, u8 **pp, s32 n);
 
 /* src/code_80188F90.c */
