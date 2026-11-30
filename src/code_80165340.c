@@ -60,14 +60,41 @@ typedef struct ObjPath {                   /* Obj.unk038; that file's `Path` */
     /* 0x50 */ s16   unk50;
 } ObjPath;
 
+typedef struct ObjSpin {                   /* Obj.unk02C; that file's `Spin` */
+    /* 0x00 */ u8    unk00[0x38];
+    /* 0x38 */ Vec3f unk38;                /* its angles */
+    /* 0x44 */ u8    unk44[0xC];
+    /* 0x50 */ Vec3f unk50;                /* the turn applied to each */
+} ObjSpin;
+
+/* Obj.unk050: a catapult's arm.  Read off func_801735E8, the only function
+ * that looks inside one: where the thing thrown is drawn to (relative to the
+ * platform), the push and the upward speed it leaves with, an armed flag,
+ * two countdowns and the arm's swing. */
+typedef struct ObjCat {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ f32   unk0C;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ s16   unk16;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ s32   unk20;
+} ObjCat;
+
 typedef struct Obj {
     /* 0x000 */ struct Obj *next;
     /* 0x004 */ u8   unk004[0x14];
     /* 0x018 */ s32  unk018;
-    /* 0x01C */ u8   unk01C[0x18];
+    /* 0x01C */ u8   unk01C[0x10];
+    /* 0x02C */ ObjSpin *unk02C;
+    /* 0x030 */ u8   unk030[4];
     /* 0x034 */ ObjGear *unk034;
     /* 0x038 */ ObjPath *unk038;
-    /* 0x03C */ u8   unk03C[0x34];
+    /* 0x03C */ u8   unk03C[0x14];
+    /* 0x050 */ ObjCat *unk050;
+    /* 0x054 */ u8   unk054[0x1C];
     /* 0x070 */ f32  unk070;
     /* 0x074 */ u8   unk074[4];
     /* 0x078 */ u16  unk078;
@@ -169,7 +196,9 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
                                             * i = 0..3 over them, and
                                             * src/code_801425D0.c's view of this
                                             * struct (`Col`) has s32 unk00[4] */
-    /* 0x010 */ u8   unk010[0xD];
+    /* 0x010 */ Vec3f unk010;               /* func_801735E8 measures from it:
+                                            * `addiu $a0,$a0,0x10` at 0x80173B50 */
+    /* 0x01C */ u8   unk01C;
     /* 0x01D */ u8   unk01D;
     /* 0x01E */ u8   unk01E[0x36];
     /* 0x054 */ u8   unk054;                /* func_80176E9C: lbu at 0x80176FBC */
@@ -381,7 +410,8 @@ typedef struct Unk5AC {
     /* 0x3C0 */ Actor  unk3C0;     /* unk9C, unkBC ... off one base register each) */
     /* 0x4A4 */ f32    unk4A4;
     /* 0x4A8 */ Vec3f   unk4A8;
-    /* 0x4B4 */ u8     unk4B4[8];
+    /* 0x4B4 */ u8     unk4B4[4];
+    /* 0x4B8 */ Obj    *unk4B8;     /* the catapult at work (func_801735E8) */
     /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
                                     * (0x8016D124..30): a member is reloaded
                                     * after the outgoing-argument store, a
@@ -631,6 +661,7 @@ void func_80160B6C(Actor *a, Actor *b, f32 c, f32 d);
 s32 func_8016536C(s32 a);
 void func_80167604(s32 a);
 void func_8017479C(void);
+void func_80173CE8(s16 arg0);
 void func_80174058(s16 arg0);
 s32 func_80174B58(void);
 void func_80176AFC(void);
@@ -666,6 +697,7 @@ void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
+void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
@@ -674,7 +706,7 @@ void func_801BA700(void *a, Vec3f *b, Vec3f *c);
 void func_801BAF8C(void *a);
 void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
-s32 sprintf(char *s, const char *fmt, ...);
+s32 sprintf(void *buf, void *fmt, ...);
 
 /* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
  * MIN(MAX(lo, x), hi) is the ROM's clamp shape (test x<lo, test x<hi, RE-test
@@ -2938,7 +2970,143 @@ void func_8016A058(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80171924.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801735E8.s")
+/* The catapults.  Three parts, in this order every frame:
+ *  - a player (or, in state 3, the ball) that has been thrown (flag 0x2000)
+ *    lands: the flag comes off when it touches something, and until then it
+ *    is kept clear of the ground logic (flag 0x10);
+ *  - the catapult at work, D_8028FBD8.unk4B8: for unk18 frames the thing is
+ *    drawn 0.2 of the way to the arm's cup each frame and held still; then
+ *    the arm swings (its Spin's unk50.x) for unk1A frames, and at the end of
+ *    that the thing is thrown with push unk0C and upward speed unk10; a
+ *    negative unk1A counts the arm back down, after which the catapult is
+ *    let go;
+ *  - arming: standing on a platform with an armed arm (unk14) at rest, and
+ *    within 10 of the cup (the ball: 100, squared), starts it.
+ * What the ROM decided:
+ *  - func_80173CE8 is CALLED here, twice (0x801736D8, 0x80173C8C), where the
+ *    functions below it have it open-coded: it is defined below this
+ *    function, and cc1 says so ("declared inline after being called");
+ *  - `o` is assigned inside the test of unk4B8: the ROM tests the loaded
+ *    value in $v0 and copies it to $s0 in the branch's slot.  Assigned ahead
+ *    of the test it is loaded straight into $s0 (four words);
+ *  - the two countdowns of unk1A are `--x` inside their tests: the ROM
+ *    decrements the value the `> 0` test loaded, stores it and compares the
+ *    register (0x801738B0..0x801738C0).  As a statement and a test the member
+ *    is read back through the pointer (LCS 434/448);
+ *  - in both throws the upward speed is assigned ahead of the flag (and of
+ *    unk70): its load stands in front of the flag's store, 0x80173974 and
+ *    0x801739F4, and a load through a pointer cannot be moved above a store.
+ *    The stores themselves come out in the other order.  Flag first: 440/448;
+ *  - the pull toward the cup is the call written in each arm of the state
+ *    test; cross-jumping leaves one `jal func_801493EC` behind a selected
+ *    $a0 (0x80173788..0x801737B0);
+ *  - the arming test reads `unk18 == 0 && unk1A == 0` as one word
+ *    (`lw 0x18($a3)`, 0x80173A9C): fold merges two adjacent s16 tests;
+ *  - `st == 3 && near` or `st != 3 && near`: the second half re-reads the
+ *    state and compares it with the register the first read left ($s1,
+ *    which cse knows to hold 3 on that path, 0x80173B74). */
+void func_801735E8(void) {
+    Vec3f sp18;
+    Obj *o;
+
+    if (D_802902D8.unk28 & 0x2000) {
+        if ((D_802902D8.unkD8->unk188 != 0 && D_802902D8.unkD4->unk04 != 3) ||
+            (D_802902D8.unkD4->unk04 == 3 && D_8029F978.unkD8->unk188 != 0)) {
+            D_802902D8.unk28 &= ~0x01002000;
+            if (D_802902D8.unkD4->unk04 == 3) {
+                D_8029F978.unk28 &= ~0x01000000;
+            }
+        } else {
+            D_802902D8.unk28 |= 0x10;
+            D_802902D8.unk70 = D_8028FBCC;
+            func_80173CE8(2);
+        }
+    }
+    if (D_8028FBD8.unk4B8 != NULL) {
+        o = D_8028FBD8.unk4B8;
+        D_802902D8.unk70 = D_8028FBCC;
+        if (o->unk050->unk18 > 0) {
+            sp18 = o->unk050->unk00;
+            if (o->unk02C != NULL) {
+                func_801490AC(&sp18, &sp18, o->unk02C->unk38.y);
+            }
+            VADD(&sp18, &o->unk080.unk34, &sp18);
+            if (D_802902D8.unkD4->unk04 == 3) {
+                func_801493EC(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &sp18, 0.2f);
+            } else {
+                func_801493EC(&D_802902D8.unk34, &D_802902D8.unk34, 0.8f, &sp18, 0.2f);
+            }
+            o->unk050->unk18--;
+            if (o->unk050->unk18 == 0 && D_802902D8.unkD8->unk178[0] == o && o->unk050->unk1A == 0) {
+                if (D_802902D8.unkD4->unk04 != 3) {
+                    D_802902D8.unk84.x = 1.5707964f;
+                }
+                D_802902D8.unkD8->unk178[0]->unk02C->unk50.x = -o->unk050->unk1C;
+                o->unk050->unk1A = o->unk050->unk20;
+            }
+            if (D_802902D8.unkD4->unk04 == 3) {
+                func_80149318(&D_8029F978.unk58, &D_801ED3C4);
+                func_801B182C();
+            } else {
+                func_80149318(&D_802902D8.unk58, &D_801ED3C4);
+            }
+        }
+        if (o->unk050->unk1A > 0) {
+            if (--o->unk050->unk1A == 0) {
+                o->unk02C->unk50.x = -o->unk02C->unk50.x / 4.0f;
+                o->unk050->unk1A = -1;
+                D_802902D8.unk28 = (D_802902D8.unk28 | 0x2000) & ~0x10;
+                if (D_802902D8.unkD4->unk04 == 3) {
+                    D_8029F978.unk58 = D_801ED3C4;
+                    func_80160B6C(&D_802902D8, &D_8029F978, o->unk050->unk0C, 100000.0f);
+                    D_8029F978.unk58.y = o->unk050->unk10;
+                    D_8029F978.unk28 |= 0x01000000;
+                } else {
+                    D_802902D8.unk58 = D_801ED3C4;
+                    func_80167604(2);
+                    func_8016049C(&D_802902D8, D_8028FBD8.unk4B8->unk050->unk0C, 100000.0f);
+                    D_802902D8.unk58.y = o->unk050->unk10;
+                    D_802902D8.unk70 = D_8028FBCC;
+                    D_802902D8.unk28 |= 0x01000000;
+                }
+            }
+        } else if (o->unk050->unk1A != 0) {
+            if (--o->unk050->unk1A == (1 - o->unk050->unk20) * 4) {
+                D_8028FBD8.unk4B8 = NULL;
+                o->unk02C->unk50.x = 0.0f;
+                o->unk02C->unk38.x = 0.0f;
+                o->unk050->unk1A = 0;
+            }
+        }
+    }
+    if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk050 != NULL &&
+        D_802902D8.unkD8->unk178[0]->unk050->unk14 != 0 &&
+        D_802902D8.unkD8->unk178[0]->unk050->unk18 == 0 && D_802902D8.unkD8->unk178[0]->unk050->unk1A == 0) {
+        sp18 = D_802902D8.unkD8->unk178[0]->unk050->unk00;
+        if (D_802902D8.unkD8->unk178[0]->unk02C != NULL) {
+            func_801490AC(&sp18, &sp18, D_802902D8.unkD8->unk178[0]->unk02C->unk38.y);
+        }
+        VADD(&sp18, &D_802902D8.unkD8->unk178[0]->unk080.unk34, &sp18);
+        if ((D_802902D8.unkD4->unk04 == 3 && func_80148EBC(&D_8029F978.unkD8->unk010, &sp18) < 100.0f) ||
+            (D_802902D8.unkD4->unk04 != 3 && func_80148E48(&D_802902D8.unkD8->unk010, &sp18) < 10.0f)) {
+            if (D_802902D8.unkD4->unk04 == 3) {
+                func_80149318(&D_8029F978.unk58, &D_801ED3C4);
+                func_801B1E48();
+                D_8029F978.unkAC.w = 0.0f;
+            } else {
+                func_8017797C();
+                func_80149318(&D_802902D8.unk58, &D_801ED3C4);
+            }
+            func_80139D70(sprintf(D_8025D578, "catapult activated\n"));
+            D_8028FBD8.unk4B8 = D_802902D8.unkD8->unk178[0];
+            D_8028FBD8.unk4B8->unk050->unk18 = 10;
+            D_8028FBD8.unk4B8->unk050->unk16 = 0;
+            D_8028FBD8.unk00 = D_8028FBD8.unk4B8->unk050->unk20 + 0xB;
+            func_80173CE8(D_8028FBD8.unk00);
+            D_802902D8.unk84.y = func_801496C8(D_802902D8.unkD8->unk178[0]->unk02C->unk38.y + 3.141592654);
+        }
+    }
+}
 
 /* Raises D_8028FBD8.unk1C to at least arg0, in game modes 4 and 5 only.
  * The parameter is s16: the compare narrows it (sll/sra 16) and the store

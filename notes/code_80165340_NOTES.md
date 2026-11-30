@@ -36,6 +36,7 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_801743A8 | 253 | C, 253/253 |
 | func_801758D0 | 380 | C, 380/380 |
 | func_80174D4C | 399 | C, 399/399 |
+| func_801735E8 | 448 | C, 448/448 |
 | func_80175EC0 | 378 | **assembly**: the C is the ROM's through cc1; blocked on `tools/fixup_asm.py` (below) |
 
 ## func_80175EC0: blocked on the tool, not on the C
@@ -62,7 +63,10 @@ its pragma lines removed and `rcmp.py` on the result.
 ## What is `__inline` here
 
 * `func_80173CE8`, non-static: at its own address and open-coded in
-  `func_80173F6C` with 0x14 substituted. Out of line the member is `la` +
+  `func_80173F6C` (0x14), `func_80174058` (0x3C) and `func_801743A8` (0x14).
+  `func_801735E8`, which lies BELOW it in the file's address order but above
+  its definition, calls it with a `jal`; cc1 warns "declared inline after
+  being called", which is the same fact from the other side. Out of line the member is `la` +
   `0($a1)` twice; in the copy both references are absolute, which is what an
   inlined member reference looks like (the same thing `code_801779C0`'s notes
   record for `func_801779C0`).
