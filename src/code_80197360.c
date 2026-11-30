@@ -34,9 +34,14 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * WHAT IT IS.  The enemy AI's instruction layer: the loader that reads an
+ * enemy's three programs out of the level stream (func_80197360 and the
+ * NMEADD* wrappers), the per-frame interpreter (func_80198C20: poll the
+ * conditional program with func_80198A58 / func_80198310, execute the
+ * current instruction with func_8019787C, then run the routine of the
+ * enemy's kind), and twelve of those per-kind routines; the
+ * rest are src/code_8019A990.c's.  All 22 functions are C.  What the object
+ * added to the method is in notes/code_80197360_NOTES.md.
  */
 
 #include "common.h"
@@ -336,23 +341,22 @@ void func_801A446C(Unk300 *o);
 void func_801A44F8(Unk300 *o);
 void func_801A6170(Unk300 *o);
 
-/* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
+/* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
  * which would make the constant a MEM instead of a CONST_DOUBLE and move it
  * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
- * the rodata runs", has the mechanism.
+ * the rodata runs", has the mechanism.  Strings, jump tables (with the
+ * `.align 3` pad in front of each) and the pooled constants all come from
+ * cc1 and fixup_asm now; the order of the functions in this file is the order
+ * of the bytes.
  *
- * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
- * head of the run.  Nothing points at it, so rodata migration cannot place it
- * and splat drops it wherever its own ordering falls; it has to lead the
- * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * Every standalone D_* pragma in this file is an unreferenced or shared pool
- * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
- * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
+ * Two words of the run are nobody's literal and are carried as pragmas: the
+ * unreferenced 0x24-byte "$Revision:" pair at its head, below, which nothing
+ * points at and which therefore has to lead the file's rodata by hand, and
+ * one word of debris at its end (at the foot of the file). */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A480.s")
 
 /* NMEInitInstruction -- read one AI instruction from the level stream into a
