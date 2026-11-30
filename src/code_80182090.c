@@ -437,14 +437,6 @@ typedef struct Decal {
     /* 0x24 */ Vec3f unk24;
 } Decal;
 
-typedef struct Unk300 {
-    /* 0x000 */ u8  pad000[0x27C];
-    /* 0x27C */ s32 unk27C;
-    /* 0x280 */ u8  pad280[0x10];
-    /* 0x290 */ f32 unk290[6];
-    /* 0x2A8 */ u8  pad2A8[0x58];
-} Unk300;
-
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8  pad04[0x8];
@@ -733,14 +725,14 @@ void func_80182090(s32 arg0) {
             func_801831FC(&sp34, &p, 4);
             func_801831FC(&sp38, &p, 4);
             func_80191640(sp28, sp2C, sp30, sp34, sp18[0], sp38);
-            D_802996E8[D_801F0198 - 1].unk290[3] = -1.0f;
+            D_802996E8[D_801F0198 - 1].ai.unk1AC.size.x = -1.0f;
             if (D_801EFDE4[sp28].unk00 & 0x40) {
                 D_80299398 = D_80299398 + 1;
             }
         } else if (op == 0xA1) {
-            func_801831FC(D_802993E8[D_801F0198].unk290, &p, 0x18);
+            func_801831FC(&D_802993E8[D_801F0198].ai.unk1AC, &p, 0x18);
         } else if (op == 0xBA) {
-            D_802996E8[D_801F0198 - 1].unk27C |= 4;
+            D_802996E8[D_801F0198 - 1].ai.unk198 |= 4;
         } else if (op == 0x84) {
             func_80197794(&D_802993E8[D_801F0198], 0, 0);
         } else if (op == 0x9A) {

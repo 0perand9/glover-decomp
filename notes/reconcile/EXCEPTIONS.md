@@ -167,6 +167,8 @@ put in:
 | `Unk801E7530.unk04`, `.unk05[]` | `s8` (code_80182090.c and func_8016A058 read with `lb`) | `u8` in code_8011C7F0.c, which only stores | as `Actor.unk22` | an `lbu` |
 | `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
 | `Actor.unk90` | `f32[3]` (code_8015C350.c indexes it with a variable) | `Vec3f`, like `unk78` and `unk84` beside it | nothing copies it whole | an aggregate copy (three consecutive lw/sw or lwc1/swc1 of +0x90/94/98) |
+| `Instr.unk28` | `u32` (code_80197360.c, code_8019A990.c) | `s32` (code_80191120.c) | flag bits: masked and tested (`lw 0x10C` / `andi`), 78 uses in the three files, none an argument | as `ActBeh.unk44` |
+| `NmeAi.unk198` | `s32` (code_80191120.c, code_8019A990.c, code_80182090.c) | `u32` (code_80165340.c) | flag bits: masked, or-ed and tested | as `ActBeh.unk44` |
 | `Plat.unk14` | `u32` (code_80179810.c, code_8011AB30.c, code_8012C5E0.c, code_80180A80.c, code_801B4010.c, code_80165340.c) | `s32` (code_8011C7F0.c, code_80155B90.c, code_8015C350.c, code_80182090.c) | flag bits: only masked, or-ed and tested (`lw 0x14` / `andi`), in all nine | as `ActBeh.unk44` |
 | `Plat.unk74`, `unk75`, `unk76` | `u8` (code_80182090.c) | `s8` | stored only (`sb` at 0x80182EDC, 0x80187264, 0x80187278) | a load: `lb` or `lbu` |
 

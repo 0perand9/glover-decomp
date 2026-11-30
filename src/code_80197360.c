@@ -51,87 +51,6 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* One enemy-AI instruction: 0x48 bytes, allocated under the name "Instruct"
- * and filled from the level stream by func_80197360, which is what gives the
- * extents of the members (it reads +0x04 as 4 or 12 bytes by opcode, +0x10 as
- * 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as 2).
- *
- * Two members are read both ways, which is why they are unions:
- *  - +0x04 is a vector for the opcodes that move (func_8019787C hands its
- *    address to the Vec3f functions, e.g. func_80148CC8 at 0x80197AE0, and
- *    func_8019A2C8 reads +0x08 and +0x0C as floats) and one integer for the
- *    others (lw 0x4, tested, added to, taken modulo; lbu 0x7 for its low
- *    byte);
- *  - +0x1C goes to func_80193298 and func_801936CC as their float argument
- *    (lw into $a2, and both callees open with mtc1 $a2) and is an integer in
- *    opcodes 7, 10, 16 and 23 (compared with an s16, andi 0x4000, lbu 0x1F). */
-typedef struct Instr {
-    /* 0x00 */ s16 unk00;  /* opcode              */
-    /* 0x02 */ s16 unk02;  /* first operand       */
-    /* 0x04 */ union {
-                   s32   i;
-                   Vec3f v;
-               } unk04;
-    /* 0x10 */ Vec3f unk10;
-    /* 0x1C */ union {
-                   s32 i;
-                   f32 f;
-               } unk1C;
-    /* 0x20 */ u8  pad20[0x8];
-    /* 0x28 */ u32 unk28;  /* flags */
-    /* 0x2C */ s16 unk2C;  /* condition (func_80198310's switch) */
-    /* 0x2E */ u8  pad2E[0x2];
-    /* 0x30 */ f32 unk30;
-    /* 0x34 */ u8  pad34[0x8];
-    /* 0x3C */ f32 unk3C;
-    /* 0x40 */ u8  pad40[0x8];
-} Instr; /* 0x48, align 4 */
-
-/* The AI half of an enemy: everything behind the Actor that opens the 0x300
- * record (0xE4 + 0x21C).  It is a struct of its own because the ROM takes its
- * address: the NMEADD* wrappers base everything on &D_802993E8[slot].ai
- * (0x802994CC, offsets 0x4C..0x16A), and func_8019A2C8 and func_80198A58 keep
- * `o + 0xE4` in a register of its own and read the same member both ways
- * (0x25C($s0) and 0x178($s1)).
- *
- * `instr` is the current instruction, copied by value out of the running
- * program (func_80197794).  Three programs follow as tables of pointers to
- * freshly allocated instructions, with their fill counts as three adjacent
- * s16; unk16C points at whichever table is running, unk170 is the live step
- * in it, unk178 a per-step frame counter and unk196 a mirror of the current
- * instruction's operand. */
-typedef struct NmeCfg {
-    /* 0x000 */ Instr  instr;
-    /* 0x048 */ s32    unk048;
-    /* 0x04C */ Instr *normal[0x1E];
-    /* 0x0C4 */ Instr *conditional[0xA];
-    /* 0x0EC */ Instr *attack[0x1E];
-    /* 0x164 */ s16    unk164;
-    /* 0x166 */ s16    numNormal;
-    /* 0x168 */ s16    numConditional;
-    /* 0x16A */ s16    numAttack;
-    /* 0x16C */ Instr **unk16C; /* the running program                 */
-    /* 0x170 */ u8     unk170;  /* live step index                     */
-    /* 0x171 */ u8     unk171;
-    /* 0x172 */ u8     pad172;
-    /* 0x173 */ u8     unk173;  /* a loop count: opcode 21 sets it, opcode 20 counts it down */
-    /* 0x174 */ s32    unk174;
-    /* 0x178 */ s32    unk178;  /* per-step timer, cleared on advance  */
-    /* 0x17C */ u8     pad17C[0x188 - 0x17C];
-    /* 0x188 */ s32    unk188;
-    /* 0x18C */ u8     pad18C[0x194 - 0x18C];
-    /* 0x194 */ s16    unk194;  /* pause: counts down; negative waits for the animation */
-    /* 0x196 */ s16    unk196;  /* mirror of current instr operand     */
-    /* 0x198 */ u8     pad198[0x19E - 0x198];
-    /* 0x19E */ s16    unk19E;  /* bobbing: period, and */
-    /* 0x1A0 */ f32    unk1A0;  /* amplitude            */
-    /* 0x1A4 */ u8     pad1A4[0x1AC - 0x1A4];
-    /* 0x1AC */ Box    unk1AC;
-    /* 0x1C4 */ u8     pad1C4[0x1E4 - 0x1C4];
-    /* 0x1E4 */ SfxSlot unk1E4;
-    /* 0x200 */ u8     pad200[0x21C - 0x200];
-} NmeCfg; /* 0x21C */
-
 /* The sub-objects of an Actor that this file looks inside (structs.h declares
  * the tags; each file defines the members it needs). */
 /* The padding is words because the struct is word-aligned: func_8019993C and
@@ -163,15 +82,6 @@ typedef struct Part {
     /* 0x00 */ u8    pad00[0x60];
     /* 0x60 */ Vec3f unk60;
 } Part;
-
-/* One enemy: the 0x300-byte records of D_802993E8[].  The other files that
- * touch them (code_80182090.c, code_80191120.c, code_8019A990.c,
- * code_801B7B40.c) each carry a partial view under this name; offsets
- * agree. */
-typedef struct Unk300 {
-    /* 0x000 */ Actor  actor;
-    /* 0x0E4 */ NmeCfg ai;
-} Unk300; /* 0x300 */
 
 extern Unk300 D_802993E8[];
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
@@ -334,7 +244,7 @@ void func_80197360(void *stream, Instr **dest) {
         func_801831FC(&(*dest)->unk2C, stream, 2);
     } else if (op == 3) {
         func_801831FC(&(*dest)->unk04, stream, 0xC);
-        func_801831FC(&(*dest)->unk10, stream, 0xC);
+        func_801831FC(&(*dest)->unk04.box.size, stream, 0xC);
         func_801831FC(&(*dest)->unk1C, stream, 4);
         func_801831FC(&(*dest)->unk30, stream, 4);
         func_801831FC(&(*dest)->unk3C, stream, 4);
@@ -380,7 +290,7 @@ void func_80197360(void *stream, Instr **dest) {
  * the first function that uses it, which is where the ROM has it (0x8010A4E8,
  * ahead of "NMEADDNORMAL"). */
 void func_801975A8(void *stream) {
-    NmeCfg *slot = &D_802993E8[D_801F0198].ai;
+    NmeAi *slot = &D_802993E8[D_801F0198].ai;
     func_80197360(stream, &slot->normal[slot->numNormal]);
     if (++slot->numNormal >= 0x1F) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -391,7 +301,7 @@ void func_801975A8(void *stream) {
 /* NMEADDCONDITIONAL -- identical shape, table at +0xC4, count at +0x168,
  * capacity 0xB. */
 void func_8019764C(void *stream) {
-    NmeCfg *slot = &D_802993E8[D_801F0198].ai;
+    NmeAi *slot = &D_802993E8[D_801F0198].ai;
     func_80197360(stream, &slot->conditional[slot->numConditional]);
     if (++slot->numConditional >= 0xB) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -401,7 +311,7 @@ void func_8019764C(void *stream) {
 
 /* NMEADDATTACK -- table at +0xEC, count at +0x16A, capacity 0x1F. */
 void func_801976F0(void *stream) {
-    NmeCfg *slot = &D_802993E8[D_801F0198].ai;
+    NmeAi *slot = &D_802993E8[D_801F0198].ai;
     func_80197360(stream, &slot->attack[slot->numAttack]);
     if (++slot->numAttack >= 0x1F) {
         func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
@@ -438,7 +348,7 @@ void func_801976F0(void *stream) {
  * o->ai.x throughout there is one base register and the function is three
  * words shorter (40/58 LCS). */
 __inline void func_80197794(Unk300 *o, s16 i, s32 arg2) {
-    NmeCfg *c = &o->ai;
+    NmeAi *c = &o->ai;
     if (o->ai.instr.unk00 == 0xD) {
         o->actor.unk84.x = 0.0f;
     }
@@ -516,7 +426,7 @@ void func_8019787C(Unk300 *o) {
     s32 done = 0;
     u8 step = o->ai.unk170;
     u8 next;
-    NmeCfg *c = &o->ai;
+    NmeAi *c = &o->ai;
     Instr *in = &c->instr;
     Vec3f d;
 
@@ -563,18 +473,18 @@ void func_8019787C(Unk300 *o) {
             next = c->unk170 + 1;
             done = 1;
             if (!(in->unk28 & 0x4000)) {
-                func_80133998(o, 0xE, 0, 0, 0.0f);
+                func_80133998(&o->actor, 0xE, 0, 0, 0.0f);
             }
         }
         break;
     case 1:
         if (c->unk178 == 0) {
             if (in->unk28 & 0x40000) {
-                func_80133998(o, 0xD, 0, 0, 0.0f);
-                func_80133998(o, 9, 1, 1, 0.0f);
+                func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
+                func_80133998(&o->actor, 9, 1, 1, 0.0f);
             } else if (!(in->unk28 & 0x4000)) {
-                func_80133998(o, 0xD, 0, 0, 0.0f);
-                func_80133998(o, 0xF, 1, 1, 0.0f);
+                func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
+                func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             }
         }
         if ((in->unk28 & 0x80000) && o->actor.unkDC->unk02 == 0xD) {
@@ -616,19 +526,19 @@ void func_8019787C(Unk300 *o) {
     case 7:
         if (c->unk178 == 0) {
             if (c->instr.unk28 & 4) {
-                func_80133B9C(o);
+                func_80133B9C(&o->actor);
             }
             if (c->instr.unk04.i >= 0) {
                 if (c->instr.unk28 & 2) {
                     o->actor.unkDC->unk08 = 0;
                 }
-                func_80133998(o, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                func_80133998(&o->actor, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
                               0.0f);
             } else {
                 if (c->instr.unk28 & 2) {
                     o->actor.unkDC->unk08 = 0;
                 }
-                func_80133998(o, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                func_80133998(&o->actor, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
                               0.0f);
             }
         }
@@ -707,7 +617,7 @@ void func_8019787C(Unk300 *o) {
                 done = 1;
             } else if (o->actor.unkD4->unk09 != 0 || o->actor.unkD8->unk188 != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
-                    func_80133998(o, 8, 0, 0, 0.0f);
+                    func_80133998(&o->actor, 8, 0, 0, 0.0f);
                 } else {
                     next = c->unk170 + 1;
                     done = 1;
@@ -722,7 +632,7 @@ void func_8019787C(Unk300 *o) {
         break;
     case 16:
         if (c->unk178 == 0 && !(in->unk28 & 0x4000)) {
-            func_80133998(o, 3, 0, in->unk1C.i & 0xFF, 0.0f);
+            func_80133998(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
         }
         if (c->unk196 == 0 || (c->unk196 < 0 && o->actor.unkDC->unk04 != 0)) {
             func_801982F0(o);
@@ -782,10 +692,10 @@ void func_8019787C(Unk300 *o) {
         }
     }
     if (done == 1) {
-        if (c->unk048 == 1) {
+        if (c->unk48 == 1) {
             c->unk170 = c->unk171;
             c->unk16C = c->normal;
-            c->unk048 = 0;
+            c->unk48 = 0;
             if (in->unk00 != 0x12) {
                 next = c->unk170;
             }
@@ -1012,7 +922,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
  *    instruction.  func_80194CC8 (C, same file) takes the enemy alone.
  *  - the tail is func_80197794(o, i, 1), open-coded. */
 s32 func_80198A58(Unk300 *o) {
-    NmeCfg *c = &o->ai;
+    NmeAi *c = &o->ai;
     s16 i;
     s32 r;
 
@@ -1033,10 +943,10 @@ s32 func_80198A58(Unk300 *o) {
                         break;
                     }
                 } else {
-                    if (c->unk048 == 0) {
+                    if (c->unk48 == 0) {
                         c->unk171 = c->unk170;
                     }
-                    c->unk048 = r;
+                    c->unk48 = r;
                     c->unk16C = c->conditional;
                     c->unk170 = i;
                     func_80197794(o, i, 1);
@@ -1201,7 +1111,7 @@ void func_80198C20(Unk300 *o) {
 
 
 /* Per-frame sound for one enemy kind.  While its instruction is opcode 1 the
- * positional sound in ai.unk1E4 is started on frame 8 of the step; under any
+ * positional sound in unk2C8[0] is started on frame 8 of the step; under any
  * other opcode it is released; and a one-shot is played as the animation
  * passes frame 88.
  *
@@ -1211,10 +1121,10 @@ void func_80198C20(Unk300 *o) {
  * read at all (39 words, 32/42 LCS). */
 void func_80198F60(Unk300 *o) {
     if (o->ai.instr.unk00 == 1 && o->ai.unk178 == 8) {
-        func_801785E0(&o->ai.unk1E4, 6, 0x3C, &o->actor.unk34, 0x80);
+        func_801785E0(&o->unk2C8[0], 6, 0x3C, &o->actor.unk34, 0x80);
     }
-    if (o->ai.instr.unk00 != 1 && o->ai.unk1E4.handle != 0) {
-        func_80178704(&o->ai.unk1E4);
+    if (o->ai.instr.unk00 != 1 && o->unk2C8[0].handle != 0) {
+        func_80178704(&o->unk2C8[0]);
     }
     if (func_801A2944(88.0f, &o->actor)) {
         func_80178134(7, &o->actor.unk34, 0x64, 0x64);
@@ -1351,7 +1261,7 @@ void func_801992E0(Actor *a) {
  * goes into vel.z and into func_801A02A0 lives in $f20, and the ROM passes
  * that register (mfc1 $a2,$f20) where an integer 0 would be $zero. */
 void func_80199500(Unk300 *o) {
-    NmeCfg *c = &o->ai;
+    NmeAi *c = &o->ai;
     s32 fire = 0;
     Vec3f pos;
     Vec3f vel;
@@ -1387,7 +1297,7 @@ void func_80199500(Unk300 *o) {
 
 
 /* Per-frame sounds and steering for one enemy kind.  One-shots as animation
- * clips 5 and 10 pass frames 157 and 191; a positional loop in ai.unk1E4
+ * clips 5 and 10 pass frames 157 and 191; a positional loop in unk2C8[0]
  * started with clip 11, and afterwards kept running only while the collision
  * record's unk188 is set.  Under opcode 7 with operand unk04 == 1 the enemy is
  * steered (func_8016049C) and its animation's unk0C follows its speed (0.3 of
@@ -1400,16 +1310,16 @@ void func_80199758(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 0xA && func_801A2944(191.0f, &o->actor)) {
         func_80178134(0x49, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->actor.unkDC->unk02 == 0xB && o->ai.unk1E4.handle == 0) {
-        func_801785E0(&o->ai.unk1E4, 0x4A, 0x64, &o->actor.unk34, 0x80);
+    if (o->actor.unkDC->unk02 == 0xB && o->unk2C8[0].handle == 0) {
+        func_801785E0(&o->unk2C8[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
     }
-    if (o->ai.unk1E4.unk04 != 0) {
-        if (o->ai.unk1E4.handle != 0) {
+    if (o->unk2C8[0].unk04 != 0) {
+        if (o->unk2C8[0].handle != 0) {
             if (o->actor.unkD8->unk188 == 0) {
-                func_80178704(&o->ai.unk1E4);
+                func_80178704(&o->unk2C8[0]);
             }
         } else if (o->actor.unkD8->unk188 != 0) {
-            func_801785E0(&o->ai.unk1E4, 0x4A, 0x64, &o->actor.unk34, 0x80);
+            func_801785E0(&o->unk2C8[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
         }
     }
     if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04.i == 1) {
@@ -1439,7 +1349,7 @@ void func_8019993C(Unk300 *o) {
         if (o->actor.unk64.y < -5.0f) {
             func_80178134(0x14, &o->actor.unk34, 0x64, 0x80);
         }
-        func_80133998(o, 5, 1, 0, 0.0f);
+        func_80133998(&o->actor, 5, 1, 0, 0.0f);
         if (o->actor.unk64.y < -5.0f) {
             func_801B70F8(&o->actor.unk34, 4, 0.0f, 2.0f);
         }
@@ -1488,15 +1398,15 @@ void func_80199A9C(Unk300 *o) {
     }
     if (o->ai.unk174 != 0) {
         if (o->ai.unk170 >= 2 && o->ai.unk170 <= 3) {
-            if (o->ai.unk1E4.handle == 0) {
-                func_801785E0(&o->ai.unk1E4, 0x1A, 0x64, &o->actor.unk34, 0x80);
+            if (o->unk2C8[0].handle == 0) {
+                func_801785E0(&o->unk2C8[0], 0x1A, 0x64, &o->actor.unk34, 0x80);
             }
             D_8029F978.unk58.x *= 0.5;
             D_8029F978.unk58.z *= 0.5;
-        } else if (o->ai.unk1E4.handle != 0) {
-            o->ai.unk1E4.unk04 -= 5;
-            if (o->ai.unk1E4.unk04 <= 0) {
-                func_80178704(&o->ai.unk1E4);
+        } else if (o->unk2C8[0].handle != 0) {
+            o->unk2C8[0].unk04 -= 5;
+            if (o->unk2C8[0].unk04 <= 0) {
+                func_80178704(&o->unk2C8[0]);
             }
         }
         if (o->ai.unk170 >= 1 && o->ai.unk170 <= 3) {
@@ -1537,10 +1447,10 @@ void func_80199A9C(Unk300 *o) {
             }
         }
     } else {
-        if (o->ai.unk1E4.handle != 0) {
-            o->ai.unk1E4.unk04 -= 5;
-            if (o->ai.unk1E4.unk04 <= 0) {
-                func_80178704(&o->ai.unk1E4);
+        if (o->unk2C8[0].handle != 0) {
+            o->unk2C8[0].unk04 -= 5;
+            if (o->unk2C8[0].unk04 <= 0) {
+                func_80178704(&o->unk2C8[0]);
             }
         }
         d.x = func_80147000(0x15) - 10;
@@ -1583,7 +1493,7 @@ void func_80199A9C(Unk300 *o) {
  * words as members 0xC..0x14 of the object at 0x802978E8, and nothing here
  * tells the two apart (three symbolic stores either way). */
 void func_8019A018(Unk300 *o) {
-    NmeCfg *c = &o->ai;
+    NmeAi *c = &o->ai;
     Vec3f pos;
     Vec3f vel;
 
@@ -1641,7 +1551,7 @@ void func_8019A018(Unk300 *o) {
  *  - The timer is read through `o` in the first half (0x25C($s0)) and
  *    through `c` in the second (0x178($s1)). */
 void func_8019A2C8(Actor *a) {
-    NmeCfg *c = &((Unk300 *)a)->ai;
+    NmeAi *c = &((Unk300 *)a)->ai;
     Unk300 *o = (Unk300 *)a;
     Instr *in = &c->instr;
 
@@ -1665,7 +1575,7 @@ void func_8019A2C8(Actor *a) {
                 func_8016049C(a, in->unk04.v.z, 20.0f);
             } else {
                 if (c->unk178 == 0x23) {
-                    func_80133998(o, 8, 0, 0, 0.0f);
+                    func_80133998(&o->actor, 8, 0, 0, 0.0f);
                 }
                 if (c->unk178 < 0x23) {
                     o->actor.unk58.x *= 0.2;
@@ -1702,21 +1612,21 @@ void func_8019A47C(Unk300 *o) {
         case 5:
             if (o->ai.unk188 != 0) {
                 o->ai.unk188--;
-                func_80133998(o, 5, 0, 0, 0.0f);
+                func_80133998(&o->actor, 5, 0, 0, 0.0f);
             } else {
-                func_80133998(o, 0xA, 0, 0, 0.0f);
+                func_80133998(&o->actor, 0xA, 0, 0, 0.0f);
             }
             break;
         case 10:
-            func_80133998(o, 7, 0, 0, 0.0f);
+            func_80133998(&o->actor, 7, 0, 0, 0.0f);
             o->actor.unk58.y = 8.0f;
             func_80178134(0x68, &o->actor.unk34, 0x32, 0x6E);
             func_8016049C(&o->actor, 4.0f, 50.0f);
             break;
         case 7:
             if (o->actor.unkD8->unk188 != 0) {
-                func_80133998(o, 8, 0, 0, 0.0f);
-                func_80133998(o, 5, 0, 1, 0.0f);
+                func_80133998(&o->actor, 8, 0, 0, 0.0f);
+                func_80133998(&o->actor, 5, 0, 1, 0.0f);
                 o->ai.unk188 = 3;
                 o->actor.unk84.y = func_801496C8(o->actor.unk84.y + 1.2);
             }

@@ -461,26 +461,6 @@ typedef struct ListM {
     /* 0x184 */ s32   count;
 } ListM;
 
-/* The 0x300-byte enemy record: an actor, the 0x1E4-byte block
- * src/code_80191120.c calls NmeAi (three arrays of instruction pointers at
- * +0x4C, +0xC4 and +0xEC of it, as src/code_80197360.c's NmeCfg has them:
- * 30, 10 and 30 entries), then two sound slots. 0x2C8 + 2 * 0x1C is exactly
- * 0x300. func_8011CD50 forms &D_802996E8[0].ai and reaches the slots off it
- * (0x8011D148..0x8011D150), which is what makes `ai` a struct of its own. */
-typedef struct NmeAi {
-    /* 0x000 */ u8    pad000[0x4C];
-    /* 0x04C */ void *unk4C[30];
-    /* 0x0C4 */ void *unkC4[10];
-    /* 0x0EC */ void *unkEC[30];
-    /* 0x164 */ u8    pad164[0x80];
-} NmeAi; /* 0x1E4 */
-
-typedef struct Unk300 {
-    /* 0x000 */ Actor   actor;
-    /* 0x0E4 */ NmeAi   ai;
-    /* 0x2C8 */ SfxSlot sfx[2];
-} Unk300; /* 0x300 */
-
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
 extern ListM   D_8029F210;
@@ -1320,15 +1300,15 @@ void func_8011CD50(s32 arg0) {
     }
     for (i = 0; i < D_801F0198; i++) {
         for (j = 0; j < 30; j++) {
-            func_80141720(&D_802996E8[i].ai.unk4C[j]);
-            func_80141720(&D_802996E8[i].ai.unkC4[j]);
-            func_80141720(&D_802996E8[i].ai.unkEC[j]);
+            func_80141720(&D_802996E8[i].ai.normal[j]);
+            func_80141720(&D_802996E8[i].ai.conditional[j]);
+            func_80141720(&D_802996E8[i].ai.attack[j]);
         }
-        if (D_802996E8[i].sfx[0].handle != 0) {
-            func_80178704(&D_802996E8[i].sfx[0]);
+        if (D_802996E8[i].unk2C8[0].handle != 0) {
+            func_80178704(&D_802996E8[i].unk2C8[0]);
         }
-        if (D_802996E8[i].sfx[1].handle != 0) {
-            func_80178704(&D_802996E8[i].sfx[1]);
+        if (D_802996E8[i].unk2C8[1].handle != 0) {
+            func_80178704(&D_802996E8[i].unk2C8[1]);
         }
         func_80191548(&D_802996E8[i].actor, D_802996E8[i].actor.unk20);
         func_801627AC(&D_802996E8[i].actor);
@@ -5769,7 +5749,7 @@ void func_8012A850(void) {
     }
     for (i = 0; i < D_801F0198; i++) {
         for (j = 0; j < 2; j++) {
-            RESCALE_SFX(D_802996E8[i].sfx[j]);
+            RESCALE_SFX(D_802996E8[i].unk2C8[j]);
         }
     }
     for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {

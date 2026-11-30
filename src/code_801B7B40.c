@@ -89,13 +89,6 @@ typedef struct ActCol {
 } Col;
 
 
-/* An enemy: 0x300 bytes that open with an Actor (src/code_8019A990.c's Unk300
- * has the same unk022, flags, unk030 and unk034 at the same offsets). */
-typedef struct Unk300 {
-    /* 0x000 */ Actor actor;
-    /* 0x0E4 */ u8 pad0E4[0x21C];
-} Unk300; /* 0x300 */
-
 extern Unk300 D_802996E8[];
 
 

@@ -259,26 +259,6 @@ typedef struct ActSkel {
     /* 0x0C */ Mdl *unk0C;
 } Skel;
 
-/* The 0x300-byte records of the array at 0x802996E8 (the base
- * linker_scripts/hardcoded_syms.txt already names): the ROM forms it as
- * `lui 0x802A / addiu -0x6918` and reaches the Vec3f at +0x34 off it
- * (0x8016F7FC, 0x801700C0).
- * A record opens with a Actor.  Case 40 compares a record's address with the
- * Actor pointer in D_802900C8 (0x801700EC `beql $s2,$v0`), the members read
- * here at +0x22, +0x30 and +0x34 are Actor's, and case 36 indexes the array
- * with a Actor's unk0D4->unk02.  It is not the same type: a Actor is 0xE4
- * bytes and these records are 0x300. */
-typedef struct Unk300 {
-    /* 0x000 */ Actor unk000;
-    /* 0x0E4 */ u8    unk0E4[0x164];
-    /* 0x248 */ s16   unk248;     /* func_801764A8: sh at 0x80176564 */
-    /* 0x24A */ u8    unk24A[0x2E];
-    /* 0x278 */ s16   unk278;
-    /* 0x27A */ u8    unk27A[2];
-    /* 0x27C */ u32   unk27C;
-    /* 0x280 */ u8    unk280[0x80];
-} Rec;                                     /* 0x300 */
-
 /* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
  * src/code_8015C350.c and src/code_80133E60.c declare them. */
 typedef struct SurfType {
@@ -446,7 +426,7 @@ extern s32      D_80297910;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
 extern struct ActSkel *D_802996E4;
-extern Rec      D_802996E8[];
+extern Unk300      D_802996E8[];
 extern Vec3f     D_8029F398[];
 
 s32 func_80128F0C(void);
@@ -507,9 +487,9 @@ void func_8018D39C(s32 arg0);
 void func_8018DF4C(void);
 void func_80191284(Actor *o, s32 idx);
 void func_80191548(Actor *o, s32 idx);
-void func_80195D50(Rec *a);
-void func_80196610(Rec *o);
-void func_80197794(Rec *o, s16 arg1, s32 arg2);
+void func_80195D50(Unk300 *a);
+void func_80196610(Unk300 *o);
+void func_80197794(Unk300 *o, s16 arg1, s32 arg2);
 s32 func_801A2944(f32 a, Actor *b);
 s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
@@ -3513,7 +3493,7 @@ void func_8016A058(void) {
     case 36:    /* 0x8016EDD0 */
         D_802902D8.unk2C->unk84 = D_802902D8.unk84;
         func_80160228(D_802902D8.unk2C, 1);
-        D_802996E8[D_802902D8.unk2C->unkD4->unk02].unk278 = 10;
+        D_802996E8[D_802902D8.unk2C->unkD4->unk02].ai.unk194 = 10;
         if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801EC740 == 1) {
             D_8028FBD8.unk22 = 0;
         }
@@ -3639,13 +3619,13 @@ void func_8016A058(void) {
              * 0x8016F408 recomputes unk030 + 10.0 AFTER the call, so it is not a
              * named temp. */
             for (i = 0; i < D_801F0198; i++) {
-                if (D_802901FC == 0 && D_802996E8[i].unk000.unk22 == 1 &&
-                    D_802996E8[i].unk000.unk30 <= D_801EEC14[0]) {
-                    if (func_80148EBC(&D_802996E8[i].unk000.unk34, &D_8029020C->unk03C) <
-                        (D_802996E8[i].unk000.unk30 + 1.0e1f) *
-                        (D_802996E8[i].unk000.unk30 + 1.0e1f)) {
-                        D_802996E8[i].unk000.unk22 = 10;
-                        D_802996E8[i].unk27C = D_802996E8[i].unk27C | 0x400;
+                if (D_802901FC == 0 && D_802996E8[i].actor.unk22 == 1 &&
+                    D_802996E8[i].actor.unk30 <= D_801EEC14[0]) {
+                    if (func_80148EBC(&D_802996E8[i].actor.unk34, &D_8029020C->unk03C) <
+                        (D_802996E8[i].actor.unk30 + 1.0e1f) *
+                        (D_802996E8[i].actor.unk30 + 1.0e1f)) {
+                        D_802996E8[i].actor.unk22 = 10;
+                        D_802996E8[i].ai.unk198 = D_802996E8[i].ai.unk198 | 0x400;
                         D_8029020C->unk164 = 0;
                         if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
                             D_801EEC04 = (f32)D_8028FBD8.unk12;
@@ -3653,10 +3633,10 @@ void func_8016A058(void) {
                         D_802901FC = 1;
                     }
                 }
-                if ((D_802996E8[i].unk27C & 0x400) != 0) {
+                if ((D_802996E8[i].ai.unk198 & 0x400) != 0) {
                     ta = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                    func_80149398(&D_802996E8[i].unk000.unk34, &D_8029020C->unk03C, ta,
-                                  &D_802996E8[i].unk000.unk34, 1.0f - ta);
+                    func_80149398(&D_802996E8[i].actor.unk34, &D_8029020C->unk03C, ta,
+                                  &D_802996E8[i].actor.unk34, 1.0f - ta);
                 }
             }
             for (on = D_802993A0.next; on != &D_802993A0; on = on->next) {
@@ -3704,7 +3684,7 @@ void func_8016A058(void) {
         }
         if (D_801EEC04 + D_801EEC04 + 1.0f <= (f32)D_8028FBD8.unk12) {
             for (i = 0; i < D_801F0198; i++) {
-                if ((D_802996E8[i].unk27C & 0x400) != 0) {
+                if ((D_802996E8[i].ai.unk198 & 0x400) != 0) {
                     func_80195D50(&D_802996E8[i]);
                     func_8018DF4C();
                     func_80178134(0x6F, &D_802902D8.unk34, 100, 0xA0);
@@ -3835,11 +3815,11 @@ void func_8016A058(void) {
                 func_801BA700(D_801EEBD4, &sp28, &sp38);
             }
             for (i = 0; i < D_801F0198; i++) {
-                if (D_802996E8[i].unk000.unk22 == 1 &&
-                    &D_802996E8[i].unk000 != D_8028FBD8.unk4F0) {
-                    if (func_80148E48(&D_802996E8[i].unk000.unk34,
+                if (D_802996E8[i].actor.unk22 == 1 &&
+                    &D_802996E8[i].actor != D_8028FBD8.unk4F0) {
+                    if (func_80148E48(&D_802996E8[i].actor.unk34,
                                       &D_8028FBD8.unk4F0->unkD8->unk058[1].unk00) <=
-                        D_802996E8[i].unk000.unk30 +
+                        D_802996E8[i].actor.unk30 +
                             D_8028FBD8.unk4F0->unkD8->unk058[1].unk18 + 5.0f) {
                         func_80195D50(&D_802996E8[i]);
                     }
@@ -3964,12 +3944,12 @@ void func_8016A058(void) {
                     }
                 }
                 for (i = 0; i < D_801F0198; i++) {
-                    if ((D_802996E8[i].unk27C & 0x40) != 0 &&
-                        (D_802996E8[i].unk27C & 0x80) == 0) {
-                        v = func_80148E48(&D_802996E8[i].unk000.unk34,
+                    if ((D_802996E8[i].ai.unk198 & 0x40) != 0 &&
+                        (D_802996E8[i].ai.unk198 & 0x80) == 0) {
+                        v = func_80148E48(&D_802996E8[i].actor.unk34,
                                           &D_802902D8.unk34);
                         if (v < v2) {
-                            sp28 = D_802996E8[i].unk000.unk34;
+                            sp28 = D_802996E8[i].actor.unk34;
                             v2 = v;
                         }
                     }
@@ -3991,8 +3971,8 @@ void func_8016A058(void) {
                     D_801FAA90[D_80202218].unk036[5] != 0 &&
                     D_8029F468.unk15C <= 0.9 &&
                     (D_8029F468.unk04 == NULL ||
-                     D_8029F468.unk04->unk000.unk20 == 0x1C ||
-                     D_8029F468.unk04->unk000.unk20 == 0x1E)) {
+                     D_8029F468.unk04->actor.unk20 == 0x1C ||
+                     D_8029F468.unk04->actor.unk20 == 0x1E)) {
                     /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
                      * sw [24].  The table is read twice; one chained
                      * assignment reads it once and is shorter (measured). */
@@ -5827,7 +5807,7 @@ void func_80175EC0(void) {
      *   sp30 = D_801ED3D0; at the top of the function       388
      *   sp30.x = sp30.y = sp30.z = 0.0f; sp30.w = 1.0f; at the top   384
      * Every one adds its own loads and stores; none can be free. */
-    if (D_802996E8[D_802902D8.unk2C->unkD4->unk02].unk27C & 0x10) {
+    if (D_802996E8[D_802902D8.unk2C->unkD4->unk02].ai.unk198 & 0x10) {
         sp10.y = sy * 4.0f + py * 0.05;
     } else {
         sp10.y = sy * 21.0f + py * 0.05;
@@ -5857,13 +5837,13 @@ void func_80175EC0(void) {
  * out, not a call of func_801766C0: that function lies above this one, and
  * here &unk58.y stays in $s0 for the store behind the call. */
 void func_801764A8(void) {
-    if (D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].unk000.unk20 == 0x1D) {
+    if (D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].actor.unk20 == 0x1D) {
         func_80197794(&D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02], 7, 0);
     } else {
         func_80197794(&D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02], 1, 0);
     }
-    D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].unk278 = 0;
-    D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].unk248 = 0x32;
+    D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].ai.unk194 = 0;
+    D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02].ai.unk164 = 0x32;
     if (D_8028FBD8.unk4F0->unk20 == 0x10) {
         if (D_8028FBD8.unk4F0->unkDC->unk02 == 0xF) {
             D_8028FBD8.unk4F0->unkDC->unk0C = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
@@ -5983,9 +5963,9 @@ void func_80176AFC(void) {
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     func_8017797C();
     for (i = 0; i < D_801F0198; i++) {
-        D_802996E8[i].unk27C &= ~0x400;
-        if (D_802996E8[i].unk000.unk22 == 10) {
-            D_802996E8[i].unk000.unk22 = 1;
+        D_802996E8[i].ai.unk198 &= ~0x400;
+        if (D_802996E8[i].actor.unk22 == 10) {
+            D_802996E8[i].actor.unk22 = 1;
         }
     }
     if (D_8029020C != NULL) {
@@ -6092,11 +6072,11 @@ void func_80176E9C(void) {
             }
         }
         for (i = 0; i < D_801F0198; i++) {
-            if (!(D_802996E8[i].unk27C & 0x20) && D_802996E8[i].unk000.unk22 == 1) {
-                if ((!(D_802996E8[i].unk000.unk28 & 0x100) && D_802996E8[i].unk000.unk34.y > sp10.y &&
-                     ABS(D_802996E8[i].unk000.unk34.y - sp10.y - D_802996E8[i].unk000.unk30) <= 25.0f) ||
-                    ABS(D_802996E8[i].unk000.unk34.y - sp10.y - D_802996E8[i].unk000.unkCC->unk00) <= 10.0f) {
-                    if (func_80148DB0(&D_802996E8[i].unk000.unk34, &sp10) <= r1) {
+            if (!(D_802996E8[i].ai.unk198 & 0x20) && D_802996E8[i].actor.unk22 == 1) {
+                if ((!(D_802996E8[i].actor.unk28 & 0x100) && D_802996E8[i].actor.unk34.y > sp10.y &&
+                     ABS(D_802996E8[i].actor.unk34.y - sp10.y - D_802996E8[i].actor.unk30) <= 25.0f) ||
+                    ABS(D_802996E8[i].actor.unk34.y - sp10.y - D_802996E8[i].actor.unkCC->unk00) <= 10.0f) {
+                    if (func_80148DB0(&D_802996E8[i].actor.unk34, &sp10) <= r1) {
                         func_80196610(&D_802996E8[i]);
                     }
                 }

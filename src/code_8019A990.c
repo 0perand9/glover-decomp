@@ -148,86 +148,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* One instruction of an enemy's program (0x48 bytes; a copy of
- * src/code_80197360.c's declaration, which interprets them and has the
- * evidence for the two unions).  unk00 is the opcode, unk28 the flags. */
-typedef struct Instr {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ union {
-                   s32   i;
-                   Vec3f v;
-               } unk04;
-    /* 0x10 */ Vec3f unk10;
-    /* 0x1C */ union {
-                   s32 i;
-                   f32 f;
-               } unk1C;
-    /* 0x20 */ u8  pad20[0x8];
-    /* 0x28 */ u32 unk28;
-    /* 0x2C */ s16 unk2C;
-    /* 0x2E */ u8  pad2E[0x1A];
-} Instr; /* 0x48 */
-
-/* An enemy's own state: the 0x1E4 bytes behind the actor record in each
- * 0x300-byte element of D_802996E8.  src/code_80197360.c (NmeCfg) and
- * src/code_80191120.c (NmeAi) reach the same storage from the same base and
- * the member names here are theirs; each member's offset in the whole record
- * is in brackets, since that is what a `0x25C($s0)` in the ROM shows.
- *
- * That it is a struct of its own at +0xE4 is shown in this file twice:
- *  - func_8019C020 keeps o + 0xE4 in a register ($s2) and stores unk194
- *    through it (sh 0x194($s2));
- *  - func_801A21B8 forms &D_802996E8[i].ai.normal as (D_802996E8 + i*0x300)
- *    + 0x130 (addu / addiu at 0x801A23BC).  fold leaves the two constants of
- *    a doubly nested member apart, (sym + 0xE4 + i*0x300) + 0x4C, and combine
- *    merges the three additions into those two; with the table a direct
- *    member of the record fold makes it (sym + 0x130) + i*0x300 and nothing
- *    turns that round (443/445).
- * Only the members this file's functions touch are named. */
-typedef struct NmeAi {
-    /* 0x000 [0x0E4] */ Instr  instr;        /* the current instruction; .unk00 is its opcode */
-    /* 0x048 [0x12C] */ s32    unk48;
-    /* 0x04C [0x130] */ Instr *normal[0x1E]; /* the "normal" program */
-    /* 0x0C4 [0x1A8] */ u8     padC4[0xA0];
-    /* 0x164 [0x248] */ s16    unk164;
-    /* 0x166 [0x24A] */ u8     pad166[0x6];
-    /* 0x16C [0x250] */ Instr **unk16C;      /* the running program */
-    /* 0x170 [0x254] */ u8     unk170;       /* its live step */
-    /* 0x171 [0x255] */ u8     pad171[0x3];
-    /* 0x174 [0x258] */ s32    unk174;
-    /* 0x178 [0x25C] */ s32    unk178;
-    /* 0x17C [0x260] */ Vec3f  unk17C;       /* func_8019C020's fallback position, x and z */
-    /* 0x188 [0x26C] */ s32    unk188;       /* countdown/timer: ==1 branch, >=2 decrement */
-    /* 0x18C [0x270] */ f32    unk18C;       /* func_801A6170's per-stage parameter */
-    /* 0x190 [0x274] */ u8     pad190[0x4];
-    /* 0x194 [0x278] */ s16    unk194;
-    /* 0x196 [0x27A] */ s16    unk196;
-    /* 0x198 [0x27C] */ s32    unk198;       /* flags; bit 8 tested by func_801A21B8 */
-    /* 0x19C [0x280] */ u8     pad19C[0x2];
-    /* 0x19E [0x282] */ s16    unk19E;       /* func_8019C020: lh, cast to f32 into func_80149724 */
-    /* 0x1A0 [0x284] */ f32    unk1A0;
-    /* 0x1A4 [0x288] */ u8     unk1A4;       /* func_801A44F8: sb at 0x801A5B80, 0x801A5D10.. */
-    /* 0x1A5 [0x289] */ u8     unk1A5;
-    /* 0x1A6 [0x28A] */ u8     pad1A6[0x6];
-    /* 0x1AC [0x290] */ Box    unk1AC;
-    /* 0x1C4 [0x2A8] */ u8     pad1C4[0x8];
-    /* 0x1CC [0x2B0] */ f32    unk1CC;       /* func_8019C020's else-arm heading fallback */
-    /* 0x1D0 [0x2B4] */ s16    unk1D0[3];
-    /* 0x1D6 [0x2BA] */ u8     pad1D6[0xE];
-} NmeAi; /* 0x1E4 */
-
-/* The object this file is mostly about: one enemy, 0x300 bytes.  An actor
- * record, the enemy's own state and two sound slots.  The first seam is
- * shown at NmeAi above; the second is src/code_80191120.c's (func_80194FE8
- * anchors on &D_802996E8[0].unk2C8 itself, where a member of the struct at
- * +0xE4 would anchor on +0xE4). */
-typedef struct Unk300 {
-    /* 0x000 */ Actor   actor;
-    /* 0x0E4 */ NmeAi   ai;
-    /* 0x2C8 */ SfxSlot unk2C8[2];
-} Unk300; /* 0x300 */
-
 extern Unk300 D_802996E8[];
 
 /* The enemy types' table (src/code_80191120.c's NmeType): flags, the model's
@@ -547,7 +467,7 @@ void func_8019A990(Unk300 *o) {
         D_8028FBD8.unk23 = 0;
         D_8028FBD8.unk4F0 = &o->actor;
         D_8028FBD8.unk500 = 2;
-        func_80133998(o, 0xF, 1, 0, o->actor.unkDC->unk48[15].unk04 * D_801EF444);
+        func_80133998(&o->actor, 0xF, 1, 0, o->actor.unkDC->unk48[15].unk04 * D_801EF444);
         o->ai.unk194 = 0x7530;
         o->ai.unk164 = 0x7530;
         D_802902D8.unk28 &= ~1;
@@ -591,10 +511,10 @@ void func_8019B078(Unk300 *o) {
 
     if (o->ai.unk178 == 1) {
         if (o->ai.instr.unk00 == 0) {
-            func_80133998(o, 0xD, 0, 0, 0.0f);
-            func_80133998(o, 0xF, 1, 1, 0.0f);
+            func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
+            func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
         } else if (o->ai.instr.unk00 == 2) {
-            func_80133998(o, 5, 1, 0, 0.0f);
+            func_80133998(&o->actor, 5, 1, 0, 0.0f);
         } else if (o->ai.instr.unk00 == 4) {
             if (func_80147000(10) < 5) {
                 func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
@@ -720,7 +640,7 @@ void func_8019B658(Unk300 *o) {
     case 9:
     case 15:
         if (func_80148EBC(&o->actor.unk34, &D_802902D8.unk34) <= 3600.0f) {
-            func_80133998(o, 5, 0, 0, 1.3f);
+            func_80133998(&o->actor, 5, 0, 0, 1.3f);
         }
         break;
     case 5:
@@ -728,8 +648,8 @@ void func_8019B658(Unk300 *o) {
         o->actor.unk84.y = o->actor.unk78.y;
         if (o->actor.unkDC->unk04 != 0) {
             if (3700.0f < func_80148EBC(&o->actor.unk34, &D_802902D8.unk34)) {
-                func_80133998(o, 6, 0, 0, 0.0f);
-                func_80133998(o, 15, 1, 1, 0.0f);
+                func_80133998(&o->actor, 6, 0, 0, 0.0f);
+                func_80133998(&o->actor, 15, 1, 1, 0.0f);
             }
         }
         break;
@@ -750,7 +670,7 @@ void func_8019B7AC(Unk300 *o) {
         }
         o->actor.unkDC->unk0C = o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk04 * 2.0f;
         if (o->ai.unk174 >= 0x64 && o->actor.unkDC->unk02 != 0xC) {
-            func_80133998(o, 0xC, 0, 0, 0.0f);
+            func_80133998(&o->actor, 0xC, 0, 0, 0.0f);
             o->ai.unk194 = 0x64;
         }
     }
@@ -812,11 +732,11 @@ void func_8019B968(Unk300 *o) {
     }
 
     if (D_8029F468.unk04 == o && o->actor.unkDC->unk02 != 10 && o->actor.unkDC->unk02 != 3) {
-        func_80133998(o, 9, 1, 0, 0.0f);
+        func_80133998(&o->actor, 9, 1, 0, 0.0f);
         o->actor.unk28 |= 0x1000000;
         if (o->ai.unk198 & 8) {
             o->actor.unk84.y = o->actor.unk78.y;
-            func_80133998(o, 10, 0, 0, 0.0f);
+            func_80133998(&o->actor, 10, 0, 0, 0.0f);
             o->ai.unk194 = 0x1E;
         }
     } else {
@@ -828,8 +748,8 @@ void func_8019B968(Unk300 *o) {
             sp18.z = -2.0f;
             func_801490AC(&D_8029F978.unk58, &sp18, o->actor.unk78.y);
             D_8029F978.unk28 |= 0x1000018;
-            func_80133998(o, 0xB, 0, 0, 0.0f);
-            func_80133998(o, 0xF, 1, 1, 0.0f);
+            func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
+            func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             o->ai.unk164 = 0x96;
             func_80178134(0x5D, &o->actor.unk34, 0xC8, 0x80);
         }
@@ -951,7 +871,7 @@ void func_8019C020(Unk300 *o) {
 
     if (o->actor.unk28 & 0x4000000) {
         if (D_8029F978.unk2C != &D_802902D8 || D_8028FBD8.unk23 != 0) {
-            func_80133998(o, 4, 0, 0, 0.0f);
+            func_80133998(&o->actor, 4, 0, 0, 0.0f);
             o->ai.unk194 = -1;
         }
     }
@@ -961,11 +881,11 @@ void func_8019C020(Unk300 *o) {
         dist = func_80148E48(&D_802902D8.unk34, &o->actor.unk34);
         m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
         if (m <= 160.0f) {
-            func_80133998(o, 0xA, 0, 0, 0.0f);
+            func_80133998(&o->actor, 0xA, 0, 0, 0.0f);
         }
     } else if (o->actor.unkDC->unk02 == 10) {
         if (o->actor.unkDC->unk04 != 0) {
-            func_80133998(o, 6, 1, 0, 0.0f);
+            func_80133998(&o->actor, 6, 1, 0, 0.0f);
             func_80197794(o, 1, 1);
         }
     }
@@ -1011,7 +931,7 @@ void func_8019C020(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 4) {
         if (o->actor.unkDC->unk04 != 0) {
-            func_80133998(o, 6, 1, 0, 0.0f);
+            func_80133998(&o->actor, 6, 1, 0, 0.0f);
         }
     } else {
         dist = func_80148DB0(&D_802902D8.unk34, &o->actor.unk34);
@@ -1036,13 +956,13 @@ void func_8019C020(Unk300 *o) {
             o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
             if (dist < 65.0f) {
                 if (o->actor.unkDC->unk02 != 11 && o->actor.unkDC->unk02 != 12) {
-                    func_80133998(o, 0xC, 0, 0, 0.0f);
-                    func_80133998(o, 0xB, 1, 1, 0.0f);
+                    func_80133998(&o->actor, 0xC, 0, 0, 0.0f);
+                    func_80133998(&o->actor, 0xB, 1, 1, 0.0f);
                 }
             } else {
                 if (o->actor.unkDC->unk02 == 11) {
-                    func_80133998(o, 3, 0, 0, 0.0f);
-                    func_80133998(o, 6, 1, 1, 0.0f);
+                    func_80133998(&o->actor, 3, 0, 0, 0.0f);
+                    func_80133998(&o->actor, 6, 1, 1, 0.0f);
                     func_80197794(o, 1, 1);
                 }
             }
@@ -1056,8 +976,8 @@ void func_8019C020(Unk300 *o) {
         } else {
             o->actor.unk84.y = o->ai.unk1CC;
             if (o->actor.unkDC->unk02 == 11) {
-                func_80133998(o, 3, 0, 0, 0.0f);
-                func_80133998(o, 6, 1, 1, 0.0f);
+                func_80133998(&o->actor, 3, 0, 0, 0.0f);
+                func_80133998(&o->actor, 6, 1, 1, 0.0f);
                 func_80197794(o, 1, 1);
             }
         }
@@ -1164,8 +1084,8 @@ void func_8019C52C(Unk300 *o) {
                 dot = VDOT(&sp18, &n->actor.unk58);
                 if (d < 150.0f && dot < 0.0f) {
                     if (o->actor.unkDC->unk02 != 4) {
-                        func_80133998(o, 4, 0, 0, 0.0f);
-                        func_80133998(o, 5, 1, 1, 0.0f);
+                        func_80133998(&o->actor, 4, 0, 0, 0.0f);
+                        func_80133998(&o->actor, 5, 1, 1, 0.0f);
                     }
                 }
                 if (o->actor.unkDC->unk02 == 4) {
@@ -1232,14 +1152,14 @@ void func_8019C52C(Unk300 *o) {
 
     if (o->ai.instr.unk00 == 4) {
         if (o->ai.unk178 == 1) {
-            func_80133998(o, 0xE, 0, 1, 0.0f);
-            func_80133998(o, 5, 1, 1, 0.0f);
+            func_80133998(&o->actor, 0xE, 0, 1, 0.0f);
+            func_80133998(&o->actor, 5, 1, 1, 0.0f);
             o->actor.unkDC->unk08 = 0;
         }
     } else if (o->ai.instr.unk00 == 3) {
         if (o->actor.unkDC->unk02 != 15 && o->ai.unk178 == 1) {
-            func_80133998(o, 0xD, 0, 1, 0.0f);
-            func_80133998(o, 0xF, 1, 1, 0.0f);
+            func_80133998(&o->actor, 0xD, 0, 1, 0.0f);
+            func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             o->actor.unkDC->unk08 = 0;
         }
     } else if (o->ai.instr.unk00 == 7 && o->ai.instr.unk1C.i == 0) {
@@ -1448,7 +1368,7 @@ void func_8019D58C(Unk300 *o) {
             o->actor.unk34 = sp18;
             func_80194D30(o, &o->ai.instr.unk04.v, o->ai.instr.unk1C.i, o->ai.instr.unk28);
             D_8029F978.unk28 |= 1;
-            func_80133998(o, 9, 1, 1, 0.0f);
+            func_80133998(&o->actor, 9, 1, 1, 0.0f);
             o->actor.unk58 = D_8029F978.unk58;
             D_8029F468.unk08.x = D_8029F978.unk34.x - o->actor.unk34.x;
             D_8029F468.unk08.y = D_8029F978.unk34.y - o->actor.unk34.y;
@@ -1479,7 +1399,7 @@ void func_8019D58C(Unk300 *o) {
             func_80178134(0x7C, &o->actor.unk34, 0x64, 0x87);
             func_801B1344(5);
             func_801982F0(o);
-            func_80133998(o, 0xF, 1, 1, 0.0f);
+            func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             func_80197794(o, o->ai.unk170, 0);
             o->actor.unk58.y = o->actor.unk58.y + 8.0f;
             func_8016049C(&o->actor, -3.0f, 20.0f);
@@ -1725,14 +1645,14 @@ void func_8019E248(Unk300 *o) {
     }
     if (in->unk00 == 9) {
         if (c->unk178 == 1) {
-            func_80133998(p, 9, 1, 0, 0.0f);
+            func_80133998(&p->actor, 9, 1, 0, 0.0f);
         }
     }
     if (in->unk00 == 2) {
         if (c->unk178 == 1) {
             d = func_801494CC(p->actor.unk84.y, p->actor.unk78.y) - 1.570796327;
             if (ABS(d) < 0.4) {
-                func_80133998(p, 0xA, 0, 0, 0.0f);
+                func_80133998(&p->actor, 0xA, 0, 0, 0.0f);
             }
         }
         if (p->actor.unkDC->unk02 == 0xA) {
@@ -1741,7 +1661,7 @@ void func_8019E248(Unk300 *o) {
             } else {
                 p->actor.unk78.y = p->actor.unk84.y;
                 func_8015C350(&p->actor.unk9C, &p->actor.unk78.x);
-                func_80133998(p, 5, 1, 0, 0.0f);
+                func_80133998(&p->actor, 5, 1, 0, 0.0f);
                 func_80133BD0(p);
             }
         }
@@ -2280,7 +2200,7 @@ void func_8019F9F4(Unk300 *o) {
         } else {
             func_801A9054(o, 0xB, 0);
         }
-        func_80133998(o, 0xF, 1, 1, 0.0f);
+        func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
     }
 
     if (o->ai.unk188 == 1) {
@@ -2297,9 +2217,9 @@ void func_8019F9F4(Unk300 *o) {
         o->ai.unk194 = 0x1E;
         o->ai.unk164 = 0x96;
         o->actor.unkDC->unk08 = 0;
-        func_80133B9C(o);
-        func_80133998(o, 0xC, 0, 1, 0.0f);
-        func_80133998(o, 3, 0, 1, 0.0f);
+        func_80133B9C(&o->actor);
+        func_80133998(&o->actor, 0xC, 0, 1, 0.0f);
+        func_80133998(&o->actor, 3, 0, 1, 0.0f);
         return;
     }
 
@@ -2309,7 +2229,7 @@ void func_8019F9F4(Unk300 *o) {
         if (o->actor.unk28 & 0x01000000) {
             if (o->actor.unkD8->unk00[0] != NULL) {
                 func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
-                func_80133998(o, 4, 0, 0, 0.0f);
+                func_80133998(&o->actor, 4, 0, 0, 0.0f);
                 func_801A02A0(&o->actor.unk34, 0x1E, -o->actor.unk30 / 1.1, -0.7f);
                 func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
                 o->ai.unk164 = 0x7D0;
@@ -2320,7 +2240,7 @@ void func_8019F9F4(Unk300 *o) {
             }
             if (o->ai.unk164 == 0) {
                 o->actor.unkDC->unk08 = 0;
-                func_80133998(o, 0, 0, 1, 0.0f);
+                func_80133998(&o->actor, 0, 0, 1, 0.0f);
                 if (o->actor.unkDC->unk02 == 0) {
                     o->actor.unk58.y = o->actor.unk58.y - 2.0f;
                 }
@@ -2355,8 +2275,8 @@ void func_8019F9F4(Unk300 *o) {
         o->actor.unk58.y = o->actor.unk58.y * 0.7;
     }
     if (o->actor.unkDC->unk04 == 5) {
-        func_80133998(o, 0xA, 0, 0, 0.0f);
-        func_80133998(o, 0xF, 1, 1, 0.0f);
+        func_80133998(&o->actor, 0xA, 0, 0, 0.0f);
+        func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
         o->actor.unk58.y = 12.0f;
     }
     if (o->actor.unkDC->unk04 == 0xB) {
@@ -2696,7 +2616,7 @@ void func_801A0444(Unk300 *o) {
         o->actor.unk28 &= ~8;
         if (D_802004E0 % 800 == 550) {
             o->actor.unkDC->unk08 = 0;
-            func_80133998(o, 10, 0, 1, 0.0f);
+            func_80133998(&o->actor, 10, 0, 1, 0.0f);
         }
         sp18.x = 0.0f;
         sp18.y = 0.0f;
@@ -2711,13 +2631,13 @@ void func_801A0444(Unk300 *o) {
             func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
         }
         if (o->actor.unkDC->unk04 == 0xB) {
-            func_80133998(o, 0xB, 0, 0, 0.0f);
+            func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
             func_801A9054(o, 0xF, 0);
             o->ai.unk17C = o->actor.unk34;
             func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
         } else if (o->actor.unkDC->unk04 == 0xC) {
             o->ai.unk188 = 0x4B;
-            func_80133998(o, 0xF, 1, 0, 0.0f);
+            func_80133998(&o->actor, 0xF, 1, 0, 0.0f);
             o->actor.unkDC->unk0C = -o->actor.unkDC->unk0C * 2.0f;
         }
     } else if (o->ai.unk188 > 0) {
@@ -2839,7 +2759,7 @@ void func_801A1558(Unk300 *o) {
                     o->ai.unk164 = -300;
                     o->actor.unkDC->unk08 = 0;
                     o->ai.unk18C = D_801F01DC;
-                    func_80133998(o, 0xB, 0, 0, 0.0f);
+                    func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
                     o->actor.unkDC->unk0C = 0.0f;
                     o->actor.unkDC->unk4C = 103.0f;
                 }
@@ -2866,7 +2786,7 @@ void func_801A1558(Unk300 *o) {
             }
             if (o->actor.unkD8->unk188 != 0 && (o->actor.unk28 & 0x10)) {
                 o->actor.unkDC->unk0C = o->actor.unkDC->unk48[11].unk04;
-                func_80133998(o, 6, 1, 1, 0.0f);
+                func_80133998(&o->actor, 6, 1, 1, 0.0f);
                 o->ai.unk18C = 0.0f;
             }
         } else {
@@ -2907,7 +2827,7 @@ void func_801A1558(Unk300 *o) {
             o->ai.unk188 = o->ai.unk188 + 1;
             if (o->ai.unk188 == 0x50) {
                 o->ai.unk188 = 0;
-                func_80133B9C(o);
+                func_80133B9C(&o->actor);
                 o->ai.unk16C = o->ai.normal;
                 func_80197794(o, 1, 1);
                 func_801A28AC();
@@ -2923,7 +2843,7 @@ void func_801A1558(Unk300 *o) {
                 } else {
                     o->ai.unk188 = 0;
                     o->ai.unk16C = o->ai.normal;
-                    func_80133998(o, 4, 0, 0, 0.0f);
+                    func_80133998(&o->actor, 4, 0, 0, 0.0f);
                     func_80197794(o, 1, 1);
                     D_802902D8.unk58.y = 7.0f;
                     D_802902D8.unk58.z = 6.0f;
@@ -2965,9 +2885,9 @@ void func_801A1558(Unk300 *o) {
             if (D_802902D8.unk34.z < o->ai.unk17C.z - 10.0f ||
                 (o->ai.unk178 > 30 && -100.0f < o->actor.unk34.z && o->ai.unk170 != 6 && 180.0f < func_80148DB0(&sp18, &o->actor.unk34))) {
                 o->actor.unkDC->unk08 = 0;
-                func_80133B9C(o);
-                func_80133998(o, 0xD, 0, 1, 0.0f);
-                func_80133998(o, 0xF, 1, 1, 0.0f);
+                func_80133B9C(&o->actor);
+                func_80133998(&o->actor, 0xD, 0, 1, 0.0f);
+                func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
                 func_80197794(o, 6, 1);
             }
         }
@@ -3019,7 +2939,7 @@ void func_801A21B8(Unk300 *o) {
     if (o->ai.unk174 != 0 && o->ai.instr.unk00 == 7 && o->ai.unk196 == -1 && o->actor.unkDC->unk08 != 0) {
         o->actor.unkDC->unk08 = 0;
         if (o->actor.unkDC->unk44 == 0) {
-            func_80133998(o, 9, 1, 1, 0.0f);
+            func_80133998(&o->actor, 9, 1, 1, 0.0f);
         }
     }
     if (o->ai.unk164 < 2) {
@@ -3054,11 +2974,11 @@ void func_801A21B8(Unk300 *o) {
             if ((f32)o->ai.unk178 >= D_801F01EC) {
                 if (func_80147000(5) == 0) {
                     o->actor.unkDC->unk08 = 0;
-                    func_80133B9C(o);
+                    func_80133B9C(&o->actor);
                     o->ai.unk194 = 0x50;
-                    func_80133998(o, 0xC, 0, 1, 0.0f);
-                    func_80133998(o, 0, 0, 1, 0.0f);
-                    func_80133998(o, 9, 1, 1, 0.0f);
+                    func_80133998(&o->actor, 0xC, 0, 1, 0.0f);
+                    func_80133998(&o->actor, 0, 0, 1, 0.0f);
+                    func_80133998(&o->actor, 9, 1, 1, 0.0f);
                     {
                         s32 i = o->actor.unkD4->unk02;
                         i = 3 - i;
@@ -3096,17 +3016,17 @@ void func_801A21B8(Unk300 *o) {
             func_80160B6C(&o->actor, &D_8029F978, -3.0f, 30.0f);
         } else {
             o->ai.unk164 = 0xAA;
-            func_80133B9C(o);
+            func_80133B9C(&o->actor);
             o->actor.unkDC->unk08 = 0;
-            func_80133998(o, 0xB, 0, 0, 0.0f);
-            func_80133998(o, 6, 1, 1, 0.0f);
-            func_80133998(o, 1, 0, 1, 0.0f);
+            func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
+            func_80133998(&o->actor, 6, 1, 1, 0.0f);
+            func_80133998(&o->actor, 1, 0, 1, 0.0f);
             o->ai.unk18C = 100.0f;
         }
     }
     if (o->actor.unkDC->unk02 == 0xB || o->actor.unkDC->unk02 == 1 || o->actor.unkDC->unk02 == 6) {
         if (o->actor.unkDC->unk04 == 2) {
-            func_80133998(o, 9, 1, 0, 0.0f);
+            func_80133998(&o->actor, 9, 1, 0, 0.0f);
         }
         o->ai.unk194 = 2;
     } else if (o->actor.unkDC->unk02 == 0xC) {
@@ -3137,9 +3057,9 @@ void func_801A21B8(Unk300 *o) {
                 func_801982F0(o);
                 func_80197794(o, o->ai.unk170, 0);
             }
-            func_80133998(o, 4, 0, 0, 0.0f);
-            func_80133998(o, 6, 1, 1, 0.0f);
-            func_80133998(o, 1, 0, 1, 0.0f);
+            func_80133998(&o->actor, 4, 0, 0, 0.0f);
+            func_80133998(&o->actor, 6, 1, 1, 0.0f);
+            func_80133998(&o->actor, 1, 0, 1, 0.0f);
             o->ai.unk18C = 200.0f;
         }
     }
@@ -3350,7 +3270,7 @@ void func_801A29F0(Unk300 *o) {
         VADD(&sp28, &o->actor.unk58, &sp28);
         func_801A5EDC(o, &sp28);
         if (o->actor.unkDC->unk02 != 4 && o->ai.unk170 == 5) {
-            func_80133998(o, 4, 0, 0, 1.5f);
+            func_80133998(&o->actor, 4, 0, 0, 1.5f);
         }
     }
     if (D_801E7530[0].unk01 == 0x28) {
@@ -4082,28 +4002,28 @@ void func_801A44F8(Unk300 *o) {
                 if (o->actor.unkD4->unk00 == 1 || func_80147000(10) < 5) {
                     o->ai.unk1A5 = 0;
                     if (o->actor.unkD4->unk00 == 1 && o->ai.unk18C == 0.0f) {
-                        func_80133998(o, 0xB, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
-                        func_80133998(o, func_80147000(2) + 5, 1, 1, 0.0f);
+                        func_80133998(&o->actor, 0xB, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
+                        func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
                     } else {
                         if (o->ai.unk18C != 0.0f) {
                             o->ai.unk18C -= 1.0f;
                         }
-                        func_80133998(o, 0xC, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
+                        func_80133998(&o->actor, 0xC, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
                         if (o->actor.unkD4->unk00 >= 2 && func_80147000(10) < 6) {
-                            func_80133998(o, func_80147000(2) + 5, 1, 1, 0.0f);
+                            func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
                         }
                     }
                 } else if (func_80147000(10) < 5 && D_8029F140[0] != 0 && D_8029F140[1] != 0) {
-                    func_80133998(o, 0xA, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
-                    func_80133998(o, func_80147000(2) + 5, 1, 1, 0.0f);
+                    func_80133998(&o->actor, 0xA, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
+                    func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
                 } else {
                     if (D_8029F140[0] != 0) {
-                        func_80133998(o, 0, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
+                        func_80133998(&o->actor, 0, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
                     }
                     if (D_8029F140[1] != 0) {
-                        func_80133998(o, 1, 0, 0.0f < o->actor.unkDC->unk0C || D_8029F140[0] != 0, 0.0f);
+                        func_80133998(&o->actor, 1, 0, 0.0f < o->actor.unkDC->unk0C || D_8029F140[0] != 0, 0.0f);
                     }
-                    func_80133998(o, func_80147000(2) + 5, 1, 1, 0.0f);
+                    func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
                 }
             }
         }
