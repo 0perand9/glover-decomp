@@ -236,9 +236,8 @@ extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80178704(SfxSlot *arg0);
 extern void func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
-/* Defined lower in this file (still a GLOBAL_ASM pragma).  A prototype in scope
- * is load-bearing: it takes two trailing f32s, so default promotions would
- * change the call. */
+/* Defined lower in this file.  A prototype in scope is load-bearing: it takes
+ * two trailing f32s, so default promotions would change the call. */
 void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data. */
@@ -1055,7 +1054,50 @@ void func_8019E248(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A0064.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A02A0.s")
+/* A particle (0x90 bytes; src/code_801B4010.c's Ptcl, which func_801A6844
+ * fills in and func_801A69F8 links into the list), as far as func_801A02A0
+ * touches it. */
+typedef struct Ptcl {
+    /* 0x00 */ u8    pad00[0x18];
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ u8    pad1C[0x4];
+    /* 0x20 */ Vec3f unk20;
+    /* 0x2C */ u8    pad2C[0x3];
+    /* 0x2F */ u8    unk2F;
+    /* 0x30 */ u8    unk30;
+    /* 0x31 */ u8    pad31[0x3];
+    /* 0x34 */ f32   unk34;
+    /* 0x38 */ s32   unk38;
+    /* 0x3C */ u8    pad3C[0x4E];
+    /* 0x8A */ u8    unk8A;
+    /* 0x8B */ u8    pad8B[0x5];
+} Ptcl; /* 0x90 */
+
+extern s32 D_80297910;
+extern Vec3f D_801ED3E0;
+s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
+void func_801A69F8(Ptcl *p);
+
+void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
+    Ptcl *p;
+
+    p = func_8013FCDC(sizeof(Ptcl), 1, "Footprnt");
+    if (func_801A6844(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
+        p->unk18 = p->unk18 + a;
+        if (D_801E7530[0].unk01 == 0xD) {
+            if (p->unk18 < 0.5) {
+                p->unk18 = 0.5f;
+            }
+        }
+        p->unk2F = 0x96;
+        p->unk38 = 0;
+        p->unk30 = 0;
+        p->unk8A = p->unk2F / (f32)n;
+        p->unk20 = D_801ED3E0;
+        p->unk34 = b;
+        func_801A69F8(p);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A0444.s")
 
