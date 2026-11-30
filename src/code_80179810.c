@@ -381,10 +381,6 @@ typedef struct Chain {
 } Chain; /* 0x10 */
 extern Chain D_80290430[10];
 
-/* The 100 bytes behind D_8028FBD8, [0x80290188, 0x802901EC): func_8011F9F4
- * (src/code_8011C7F0.c) zeroes exactly that. */
-extern s32 D_80290188[25];
-
 /* The 0x300-byte records at 0x802996E8, each opening with an actor
  * (`Rec` in src/code_80165340.c, `Unk300` in three other files). */
 typedef struct Rec {

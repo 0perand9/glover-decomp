@@ -437,7 +437,6 @@ void func_801971A8(Vec3f *pos);
 void func_80196610(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
  * that). */
-extern s32 D_80290188[25];
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 void func_80195D50(Unk300 *o);
 

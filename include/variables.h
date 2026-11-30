@@ -178,6 +178,10 @@ extern f32 D_8028FBCC;
  * member this file touches is named: the object the player is riding. (code_80179810.c) */
 extern Unk5AC D_8028FBD8;
 
+/* The 100 bytes behind D_8028FBD8, [0x80290188, 0x802901EC): func_8011F9F4
+ * (src/code_8011C7F0.c) zeroes exactly that. (code_80179810.c) */
+extern s32 D_80290188[25];
+
 extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 
