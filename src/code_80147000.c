@@ -318,7 +318,8 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *   Two files each way. Whichever type the parameter has, the files on the
  *   other side carry an explicit cast: with `s32 n` the first two write
  *   `func_80147000((u32)x)`, with `u32 n` the last two would write
- *   `func_80147000((s32)x)`. The ROM cannot tell those apart, and by count
+ *   `func_80147000((s32)x)` (code_80191120.c already does). The ROM cannot tell
+ *   those apart, and by count
  *   of sites (twelve unsigned, four signed plus copies) it does not lean
  *   toward this choice. `s32` was taken when only one file was known on
  *   each side, because it was what the sources then matched fitted as
