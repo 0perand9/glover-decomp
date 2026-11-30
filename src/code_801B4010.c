@@ -80,6 +80,13 @@
 #include "functions.h"
 #include "variables.h"
 
+/* An axis-aligned box, min corner plus extents: src/code_80147000.c's type
+ * (private there), the one func_80148FA8 tests a point against. */
+typedef struct Box {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box;
+
 /* This object's registry. Note the layout differs from the one
  * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
@@ -87,7 +94,11 @@
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
     /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[0x30];
+    /* 0x08 */ u8 unk08[0x4];
+    /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
+    /* 0x24 */ u8 unk24[0xC];
+    /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
+    /* 0x34 */ u8 unk34[0x4];
     /* 0x38 */ s16 id;
     /* 0x3A */ s16 unk3A;
 } NodeJ;
@@ -98,6 +109,121 @@ typedef struct ListJ {
 } ListJ;
 
 extern ListJ D_80299250;
+
+/* The 0x90-byte particle func_8013FCDC hands out under the name "Footprint",
+ * which func_801A6844 fills in and func_801A69F8 links into the list at
+ * D_8029F170 (src/code_801A6820.c walks the same records as NodeI/ObjL). */
+typedef struct Ptcl {
+    /* 0x00 */ u8 unk00[0xC];
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8 unk10[0x1C];
+    /* 0x2C */ u8 unk2C;
+    /* 0x2D */ u8 unk2D;
+    /* 0x2E */ u8 unk2E;
+    /* 0x2F */ u8 unk2F;
+    /* 0x30 */ u8 unk30;
+    /* 0x31 */ u8 unk31[0x7];
+    /* 0x38 */ f32 unk38;
+    /* 0x3C */ u8 unk3C[0x4E];
+    /* 0x8A */ u8 unk8A;
+    /* 0x8B */ u8 unk8B[0x5];
+} Ptcl; /* 0x90 */
+
+typedef struct ActShad {
+    /* 0x00 */ f32 unk00;
+} Shad;
+
+typedef struct ActBeh {
+    /* 0x00 */ f32 unk00;
+} Beh;
+
+typedef struct ActStats {
+    /* 0x00 */ u8 unk00[0x4];
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ u8 unk06[0x3];
+    /* 0x09 */ u8 unk09;
+} Stats;
+
+typedef struct ActCol {
+    /* 0x000 */ u8 unk000[0x178];
+    /* 0x178 */ void *unk178;
+} Col;
+
+/* What Actor.unkC8->unk0C points at: src/code_801425D0.c's Mdl, the deforming
+ * mesh func_80144F0C and func_80144AF8 work on. */
+typedef struct Mdl {
+    /* 0x00 */ s32 unk00;       /* the frame func_801B4BBC last deformed it on */
+    /* 0x04 */ u8 unk04[0x2E];
+    /* 0x32 */ u16 unk32;
+} Mdl;
+
+typedef struct ActSkel {
+    /* 0x00 */ u8 unk00[0xC];
+    /* 0x0C */ Mdl *unk0C;
+} Skel;
+
+/* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
+ * src/code_80182090.c's PolyInfo). */
+typedef struct Poly {
+    /* 0x00 */ u8 unk00[0x74];
+    /* 0x74 */ u8 unk74;
+    /* 0x75 */ u8 unk75[0x3];
+} Poly;
+
+/* The actor list at 0x8026A148: a sentinel actor with the count behind it
+ * (func_8015C758 in src/code_8015C350.c sets unk00 = unk04 = &sentinel and
+ * zeroes +0xE4). */
+typedef struct ActList {
+    /* 0x00 */ Actor sentinel;
+    /* 0xE4 */ s32 count;
+} ActList;
+
+/* A node of the registry at 0x802904D0 (src/code_80179810.c's NodeS and Obj:
+ * the count comes first there, the sentinel at +4), which carries an actor at
+ * +0x80. */
+typedef struct NodeS {
+    /* 0x00 */ struct NodeS *prev;
+    /* 0x04 */ struct NodeS *next;
+    /* 0x08 */ u8 unk08[0xC];
+    /* 0x14 */ u32 unk14;
+    /* 0x18 */ u8 unk18[0x44];
+    /* 0x5C */ f32 unk5C;
+    /* 0x60 */ u8 unk60[0x4];
+    /* 0x64 */ f32 unk64;
+    /* 0x68 */ f32 unk68;
+    /* 0x6C */ u8 unk6C[0x14];
+    /* 0x80 */ Actor actor;
+} NodeS;
+
+typedef struct ListS {
+    /* 0x00 */ s32 count;
+    /* 0x04 */ NodeS sentinel;
+} ListS;
+
+extern ActList D_8026A148;
+extern Actor *D_80269F40[];
+extern ListS D_802904D0;
+extern Actor D_802902D8;
+extern Quat D_801ED3E0;
+extern s32 D_80297BF0;
+extern s32 D_8029790C;
+extern f32 D_801EC7A0;
+
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+
+f32 sqrtf(f32 x);
+s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
+void func_80144AF8(Actor *a, f32 sx, f32 sz);
+void func_80144F0C(Mdl *m);
+void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
+void func_801A69F8(Ptcl *p);
+void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
+void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
+void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
+void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
+void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 void func_801B4010(void) {
     D_80299250.count = 0;
@@ -140,15 +266,154 @@ void func_801B4030(NodeJ *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4078.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B48DC.s")
+/* The splash an actor makes crossing the surface at height y (func_801B5F74
+ * calls it on the frame an edge of the actor passes through): "Footprint"
+ * particles from func_801B52BC at the actor's x and z, sized by its speed
+ * unk68 clamped to 1..5, a sound for all but type 4 when that is 2 or more,
+ * and func_801B7494 when it is 3 or more. An actor whose unkCC says -1 makes
+ * none. A type-3 actor's size is half its speed; any other's is scaled by
+ * unkD0's first float, at most 10, over 15.
+ *
+ * What the ROM decided:
+ *  - ABS is the macro, with the whole expression as its argument
+ *    (src/code_80155B90.c has the same one): the ROM tests `0 < v` and
+ *    negates in the slot of a bc1fl (0x801B4968, 0x801B4A3C). `v = ABS(v)`
+ *    as a second statement is six words longer;
+ *  - the first arm passes the clamped value without storing it, so the test
+ *    at the foot sees the unclamped one there ($f0 into $a3 at 0x801B49E4,
+ *    $f20 untouched) and the clamped one from the second arm;
+ *  - `t` is not `w`: with one variable for both, five words differ. And the
+ *    MIN is a statement of its own: written inside ABS's argument it is
+ *    expanded twice (221 words);
+ *  - pos is stored x, z, y: the ROM loads z ahead of the store of y
+ *    (0x801B4930); x, y, z puts three words elsewhere;
+ *  - `v + 0.0f`: the ROM adds a zero it has just built (mtc1 $zero,$f0;
+ *    add.s $f2,$f20,$f0 at 0x801B4B60) and cc1 may not fold that away for a
+ *    float. Without it the function is two words short. A tuning constant
+ *    that was 0 in the shipped build is the likely source;
+ *  - the foot is two nested ifs: `flag && v >= 3.0f` is two words longer. */
+void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
+    Vec3f pos;
+    f32 v;
+    f32 w;
+    f32 t;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4BBC.s")
+    if (a->unkCC != NULL && a->unkCC->unk00 == -1.0f) {
+        return;
+    }
+    pos.x = a->unk34.x;
+    pos.z = a->unk34.z;
+    pos.y = y;
+    if (a->unk20 == 3) {
+        if (flag) {
+            v = ABS(a->unk68 / 2.0f);
+            func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
+        }
+    } else if (flag) {
+        t = MIN(10.0f, a->unkD0->unk00);
+        v = ABS(a->unk68 * t / 15.0f);
+        v = MIN(MAX(v, 1.0f), 5.0f);
+        w = v * 20.0f;
+        func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);
+        if (a->unk20 != 4 && w >= 40.0f) {
+            func_80178134(a->unk58.y > 0.0f ? 3 : 2, &a->unk34, w, 0x80);
+        }
+    }
+    if (flag) {
+        if (v >= 3.0f) {
+            func_801B7494(&pos, MIN(v + 0.0f, 5.0f), v);
+        }
+    }
+}
+
+/* Once a frame (src/code_80139D70.c calls it): every actor of the list at
+ * 0x8026A148 standing on a type-12 plane has its unk26 eased toward 0x50 by
+ * a factor of 2.5; every deforming mesh (Mdl flag 0x20), in that list and in
+ * the table D_80269F40, is advanced with func_80144F0C; and each registry
+ * node with flag 0x200 and unk68 at rest pushes its own mesh back with
+ * func_80144AF8, once per frame (the Mdl's first word is the frame stamp).
+ *
+ * The 2.5 is a double at 0x8010BBAC, 4 mod 8, straddling what spimdisasm
+ * reads as func_801B48DC's last "double" (see symbol_addrs.txt). */
+void func_801B4BBC(void) {
+    Actor *a;
+    NodeS *o;
+    s32 i;
+
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        if (a->unkE0 != NULL && ((Poly *)a->unkE0)->unk74 == 12) {
+            a->unk26 = a->unk26 - (a->unk26 - 0x50) / 2.5;
+        }
+        if (a->unkC8->unk0C->unk32 & 0x20) {
+            func_80144F0C(a->unkC8->unk0C);
+        }
+    }
+    for (i = 0; i < D_801EC860; i++) {
+        a = D_80269F40[i];
+        if (a->unkC8->unk0C->unk32 & 0x20) {
+            func_80144F0C(a->unkC8->unk0C);
+        }
+    }
+    for (o = D_802904D0.sentinel.prev; o != &D_802904D0.sentinel; o = o->prev) {
+        if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
+            if (D_802004E0 < 12 || o->actor.unkC8->unk0C->unk00 < D_802004E0) {
+                func_80144AF8(&o->actor, -o->unk64, -o->unk5C);
+                o->actor.unkC8->unk0C->unk00 = D_802004E0;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B4D90.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BBC4.s")
+/* Throws `count` "Footprint" particles up from (x, y, z), the i-th at
+ * i * arg3 / 2 -- along `dir`, or straight up when the caller passes none.
+ * What func_801A6844's last five arguments mean is that function's to say
+ * (src/code_801A6820.c, still assembly); arg6 is compared with D_80297BF0
+ * and handed on, arg7 goes through sign-extended.
+ *
+ * What the ROM decided:
+ *  - the string leads this function's pool (0x8010BBC4, ahead of the 2.0f at
+ *    0x8010BBD0): cc1 emits a string with the first function to use it, so
+ *    func_801B614C's "Footprint" is this one;
+ *  - `buf` is never used. The frame is 0xE8 and has 0x68 bytes nothing
+ *    touches between `vel` (sp+0x20) and `pos` (sp+0x98); an aggregate local
+ *    gets its slot when it is declared, used or not, in declaration order
+ *    (func_80145258 and func_801B9C44 are the precedents). Its size is
+ *    recoverable only as 0x61..0x68 and what it was is not. func_801B614C
+ *    has the same 0x68 bytes, behind its two vectors;
+ *  - `vel.x = vel.z = 0.0f`: the chain stores z first and from one register
+ *    (swc1 $f22 at 0x801B538C/90, the zero hoisted out of the loop). Three
+ *    statements give two `sw $zero` and no $f22, so the frame is 0xE0. */
+void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7) {
+    Vec3f vel;
+    u8 buf[0x68];
+    Vec3f pos;
+    Ptcl *p;
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B52BC.s")
+    pos.x = x;
+    pos.y = y;
+    pos.z = z;
+    for (i = 1; i <= count; i++) {
+        p = func_8013FCDC(0x90, 1, "Footprint");
+        p->unk0C = 0;
+        if (dir == NULL) {
+            vel.x = vel.z = 0.0f;
+            vel.y = 1.0f;
+            func_801A6844(p, &pos, &vel, (i * arg3) / 2.0f, 80.0f, arg6, 0x26, arg7);
+        } else {
+            func_801A6844(p, &pos, dir, (i * arg3) / 2.0f, 80.0f, arg6, 6, arg7);
+        }
+        p->unk30 = 0;
+        p->unk38 = 0.0f;
+        if (arg6 == D_80297BF0) {
+            p->unk2F = 0xC8;
+        }
+        p->unk8A = 10;
+        func_801A69F8(p);
+    }
+}
 
 /* The parameter is s32, not s16, and the ROM proves it: with an s16 parameter
  * cc1 has to sign-extend it (sll/sra), the sll takes the delay slot of the
@@ -170,8 +435,110 @@ NodeJ *func_801B5458(s32 id) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5490.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B5F74.s")
+/* One actor against one node of the registry: a box with a level surface at
+ * height unk30 inside it (the callers walk D_80299250 with every actor that
+ * can get wet -- func_801AC2F4 in src/code_801A8E30.c, func_8017D0FC in
+ * src/code_80179810.c). Inside the box the actor gets func_801B4078 every
+ * frame, func_801B48DC on the frame its top or bottom edge crosses the
+ * surface, and, if the caller asks (arg2), func_801B614C while it straddles
+ * it. Returns whether any of that happened or the actor's stats say so.
+ *
+ * What the ROM decided:
+ *  - func_801B48DC's first argument is the surface height, a float: the ROM
+ *    never loads $a0 for that call, puts the actor in $a1, and keeps
+ *    n->unk30 in $f12 through both compares of each arm;
+ *  - the two crossing tests are an if / else-if with the call written in
+ *    each arm. Each arm reloads y, the radius and the height (0x801B6014),
+ *    which one `(A && B) || (C && D)` does not: cse follows the fall-through
+ *    into the second half and shares all three (84/118). Cross-jumping then
+ *    merges the two calls into the one the ROM has;
+ *  - the early return is `return 0`, not `return ret`: the ROM zeroes $v0 in
+ *    the delay slot at 0x801B5FD8 instead of copying $s1. */
+s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
+    s32 ret = 0;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/func_801B614C.s")
+    if (func_80148FA8(&n->box, &a->unk34, a->unk30)) {
+        if (a == &D_802902D8 && D_802902D8.unkD4->unk04 == 3) {
+            return 0;
+        }
+        if (n->unk30 <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->unk30) {
+            func_801B48DC(n->unk30, a, NULL, 1);
+            ret = 1;
+        } else if (a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk40.y - a->unk30) {
+            func_801B48DC(n->unk30, a, NULL, 1);
+            ret = 1;
+        }
+        func_801B4078(n, a, !(a->unk28 & 0x10000000));
+        if (arg2 && a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk34.y + a->unk30) {
+            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178, n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
+            ret = 1;
+        }
+    }
+    if (a->unkD4 != NULL && a->unkD4->unk09 != 0) {
+        ret = 1;
+    }
+    return ret;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BCB8.s")
+/* The ripple an actor leaves while it straddles a surface: every third
+ * frame, and only within twice D_801EC7A0 of the actor at 0x8028F8E0, one
+ * "Footprint" particle at pos + vel, lifted to the surface height y, sized by
+ * the actor's horizontal speed clamped to 1.5..2.0, and fainter (0x32 against
+ * 0x5A) when the actor is nearly still. Called only by func_801B5F74, which
+ * passes D_801ED3E0 for q; arg2 is not used.
+ *
+ * What the ROM decided:
+ *  - the clamp is assigned back to the parameter. A parameter that arrives on
+ *    the stack and is set once carries a REG_EQUIV note, and local-alloc
+ *    doubles the live length of such a register (update_equiv_regs), which
+ *    drops `speed` behind `y` in global-alloc's order: y in $f22, speed in
+ *    $f24, nine words. The ROM has them the other way round, so `speed` is
+ *    set twice. A separate local for the clamped value is 125/134;
+ *  - `slow` is a signed char: the ROM copies it out of $s2 before testing it
+ *    (addu $v0,$s2,$zero at 0x801B62F0). An s32 is tested in place
+ *    (133 words), a u8 or a u16 is masked (andi);
+ *  - MIN(MAX()) and not two `if`s: the ROM evaluates `1.5 < speed` twice
+ *    (0x801B6244, 0x801B6288), once for each expansion of MAX's argument;
+ *  - the two early returns, where one nested `if` gives c.le.s/bc1f for the
+ *    distance test instead of the ROM's c.lt.s/bc1t;
+ *  - `buf` is never used: the same 0x68 untouched bytes of frame as
+ *    func_801B52BC, here behind the two vectors (sp+0x40..0xA8);
+ *  - the 0.6f is the last literal of the object's pool; the word after it is
+ *    fill (see the pragma below). */
+void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q) {
+    Vec3f pt;
+    Vec3f dir;
+    u8 buf[0x68];
+    Ptcl *p;
+    s8 slow = 0;
+
+    if (D_802004E0 % 3 != 0) {
+        return;
+    }
+    if (func_80148EBC(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {
+        return;
+    }
+    if (speed < 0.5) {
+        slow = 1;
+    }
+    p = func_8013FCDC(0x90, 1, "Footprint");
+    p->unk0C = 0;
+    func_80149374(&pt, pos, vel);
+    pt.y = y;
+    dir = *(Vec3f *)q;
+    speed = MIN(MAX(speed, 1.5), 2.0);
+    func_801A6844(p, &pt, &dir, speed, 15.0f, D_8029790C, 6, 0x400);
+    p->unk38 = 0.6f;
+    p->unk2F = slow ? 0x32 : 0x5A;
+    p->unk2C = 0xC8;
+    p->unk30 = 0;
+    p->unk2D = 0xFF;
+    p->unk2E = 0xFF;
+    func_801A69F8(p);
+}
+
+/* Not a literal: the four bytes of linker fill (5A003F3F) between
+ * func_801B614C's last pooled float at 0x8010BCB8 and code_801B6370's pair at
+ * 0x8010BCC0. A unit of its own so that it outlives the function above it
+ * (linker_scripts/symbol_addrs.txt has the cut). */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BCBC.s")
