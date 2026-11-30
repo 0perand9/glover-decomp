@@ -231,7 +231,6 @@ void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 Bullet *func_801AA5BC(s32 arg0);
 void func_801A96A8(Bullet *arg0, s32 arg1, s32 arg2);
 void func_801AA8D4(Actor *b);
-void func_801A8EF8(Bullet *n);
 
 /* Same forced chained assignment as func_801A6820; see the note there. */
 void func_801A8E30(void) {

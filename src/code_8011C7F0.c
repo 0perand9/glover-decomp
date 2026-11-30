@@ -1017,7 +1017,6 @@ extern ObjB    D_8028DA40[];
 extern ObjB    D_8028F3D0[];
 extern ObjB    D_802AA8A0;
 extern ObjB    D_801F92F8;
-void func_801A8EF8(Bullet *n);
 void func_8011FF08(ObjB *node);
 void func_8011FE48(void);
 
