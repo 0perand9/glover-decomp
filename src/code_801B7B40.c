@@ -357,7 +357,6 @@ void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 sta
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
 void func_801A96A8(Bullet *b, s32 arg1, s32 arg2);
-Bullet *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
 void func_801B0DDC(void);
 void func_801B80A4(Tip *p);
