@@ -462,7 +462,6 @@ f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
-void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_8015739C(s16 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
