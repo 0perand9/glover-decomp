@@ -1105,29 +1105,260 @@ __inline void func_80193C2C(Unk300 *o) {
  * notes/nearmiss/func_80193D60_154of154_NEEDS_RULING.c */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193D60.s")
 
-/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
- * that never wrote it, so the C reads `target` unassigned there.  Body,
- * evidence and the alternatives built:
- * notes/nearmiss/func_80193FC8_113of113_NEEDS_RULING.c */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193FC8.s")
+/* THE FOUR INSTRUCTIONS THAT TAKE A PLAYER, AND THE BUG THEY SHARE.
+ *
+ * func_80193FC8, func_8019418C, func_80194354 and func_80194548 each choose
+ * a target from the instruction's flags: the player (0x40), the ball (0x80)
+ * or the nearer of the two (0x100).  With none of the three set each prints
+ * "NME_xxx:error no player specified" -- and then carries on into the code
+ * that uses `target`, which nothing has assigned.  That is the game's bug,
+ * written four times, and the message is its own witness.  It is kept as
+ * the ROM has it under the owner's standing decision that an unassigned
+ * read the ROM itself performs is recovered source (as `pick` in
+ * func_8016A058 and `sp50` in func_801648E0).
+ *
+ * What makes it the ROM's and not a spelling: on the error path the register
+ * that holds `target` is read and no instruction on that path writes it.
+ * Each function's comment gives the path, the read, the stores the path
+ * skips, and what an assignment costs at each place one could stand
+ * (rcmp.py, relocations resolved; "built" is the word count against the
+ * ROM's).
+ *
+ * NME_FACEPLAYER: func_80193B14 with the target's position.
+ *
+ * `target` is $s1.  The path: 0x80193FEC and 0x80193FF8 (neither 0x40 nor
+ * 0x80), 0x80194010 `beqz $v0,0x80194064` (not 0x100), 0x80194064..80 (the
+ * message; the one register written is `addu $s0,$s2,$zero`), then
+ * 0x80194084 on, where 0x801940C0 reads `lwc1 $f12,0x0($s1)`.  The stores
+ * that path skips are the three `lui/addiu $s1` at 0x80194000, 0x8019402C
+ * and 0x80194054.  Assignments built, against 113:
+ *   `Vec3f *target = NULL;`                         114 built, 111 LCS
+ *   `target = NULL;` after the message              114 built, 112 LCS
+ *   `target = &D_802902D8.unk34;` after the message 114 built, 108 LCS
+ *   `return 0;` after the message                   114 built, 103 LCS */
+s32 func_80193FC8(Unk300 *o, s32 flags) {
+    Vec3f *target;
 
-/* Byte-exact in C and held back for a ruling: the ROM reads $s0 on a path
- * that never wrote it, so the C reads `target` unassigned there.  Body,
- * evidence and the alternatives built:
- * notes/nearmiss/func_8019418C_114of114_NEEDS_RULING.c */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019418C.s")
+    if (flags & 0x40) {
+        target = &D_802902D8.unk34;
+    } else if (flags & 0x80) {
+        target = &D_8029F978.unk34;
+    } else if (flags & 0x100) {
+        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
+            target = &D_802902D8.unk34;
+        } else {
+            target = &D_8029F978.unk34;
+        }
+    } else {
+        func_80139D70(sprintf(D_8025D578, "NME_FACEPLAYER:error no player specified\n"));
+    }
+    return func_80193B14(o, target);
+}
 
-/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
- * that never wrote it, so the C reads `target` unassigned there.  Body,
- * evidence and the alternatives built:
- * notes/nearmiss/func_80194354_125of125_NEEDS_RULING.c */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194354.s")
+/* NME_FOLLOWPLAYER: walk (func_801936CC) or, for an enemy whose unkD4->unk08
+ * is 1, fly (func_80193298) to the target's position plus the instruction's
+ * offset.  The target is the player (flag 0x40), the ball (0x80) or the
+ * nearer of the two (0x100); it gives up, returning 0, while the player or
+ * the ball is in a state that cannot be followed, and when the enemy has a
+ * home box (unk1AC, a size above zero) that the target is outside.
+ *
+ * Two things here are the ROM's and one is not:
+ *  - `in` is a variable.  The ROM keeps o+0xE4 in $s2 from the top and reads
+ *    the operands off it; with o->unkE4.instr written out at each use the
+ *    function is 111 words for 114 (97/114 LCS).
+ *  - The two "cannot be followed" tests are written in both places they
+ *    apply; cross-jumping merges them, as it does the stores to `target`.
+ *  - NOT decided: `r`.  "if (..) return f(); else return g();" in the form
+ *    "if (!=) return g(); return f();" is byte-identical; the plain
+ *    "if (==) return f(); return g();" puts the calls the other way round
+ *    (111/114).  The result variable keeps the if/else its two siblings
+ *    have.
+ *
+ * The unassigned read (see the note above func_80193FC8): `target` is $s0.
+ * The path: 0x801941D0 `beqz $v0,0x80194274` (none of the three flags),
+ * 0x80194274..90 (the message; nothing written but $a0, $a1 and $v0), then
+ * 0x80194294 on, where 0x801942AC hands `addu $a1,$s0,$zero` to
+ * func_80148F10 and 0x801942BC reads `lwc1 $f0,0x0($s0)`.  The stores it
+ * skips are the `lui/addiu $s0` at 0x80194240 and 0x80194264.  Assignments
+ * built, against 114:
+ *   `Vec3f *target = NULL;`                         115 built
+ *   `target = NULL;` after the message              113 built, 111 LCS
+ *   `target = &D_802902D8.unk34;` after the message 127 built, 107 LCS
+ *   `return 0;` after the message                   115 built, 112 LCS */
+s32 func_8019418C(Unk300 *o) {
+    s32 r;
+    Instr *in = &o->unkE4.instr;
+    Vec3f *target;
+    Vec3f v;
 
-/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
- * that never wrote it, so the C reads `target` unassigned there.  Body,
- * evidence and the alternatives built:
- * notes/nearmiss/func_80194548_131of131_NEEDS_RULING.c */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194548.s")
+    if (in->unk28 & 0x40) {
+        if (D_8028FBD8.unk1E != 0) {
+            return 0;
+        }
+        if (D_802902D8.unkD4->unk04 == 0x1C) {
+            return 0;
+        }
+        target = &D_802902D8.unk34;
+    } else if (in->unk28 & 0x80) {
+        if (D_8029F468.unk1E == 2) {
+            return 0;
+        }
+        target = &D_8029F978.unk34;
+    } else if (in->unk28 & 0x100) {
+        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
+            if (D_8028FBD8.unk1E != 0) {
+                return 0;
+            }
+            if (D_802902D8.unkD4->unk04 == 0x1C) {
+                return 0;
+            }
+            target = &D_802902D8.unk34;
+        } else {
+            if (D_8029F468.unk1E == 2) {
+                return 0;
+            }
+            target = &D_8029F978.unk34;
+        }
+    } else {
+        func_80139D70(sprintf(D_8025D578, "NME_FOLLOWPLAYER:error no player specified\n"));
+    }
+    if (o->unkE4.unk1AC.range.x > 0.0f) {
+        if (!func_80148F10(&o->unkE4.unk1AC, target)) {
+            return 0;
+        }
+    }
+    v.x = target->x + in->unk04.ofs.x;
+    v.y = target->y + in->unk04.ofs.y;
+    v.z = target->z + in->unk04.ofs.z;
+    if (o->unkD4->unk08 == 1) {
+        r = func_80193298(o, &v, in->unk1C.f, in->unk28);
+    } else {
+        r = func_801936CC(o, &v, in->unk1C.f, in->unk28);
+    }
+    return r;
+}
+
+/* NME_FLEEPLAYER: head for a point 256 times as far from the target as the
+ * enemy is now, on the far side, until the horizontal distance exceeds the
+ * instruction's first operand (an int here); returns 1 once it does.
+ * `in` is required as in func_8019418C (122 words for 125 without).
+ *
+ * The unassigned read (see the note above func_80193FC8): `target` is $s1.
+ * The path: 0x801943A8 `beqz $v0,0x801943FC` (none of the three flags),
+ * 0x801943FC..0x80194418 (the message; sprintf's delay slot is a nop), then
+ * 0x8019441C on, where 0x80194420 reads `lwc1 $f0,0x0($s1)`.  The stores it
+ * skips are the `lui/addiu $s1` at 0x80194398, 0x801943C4 and 0x801943EC.
+ * Assignments built, against 125:
+ *   `Vec3f *target = NULL;`                         126 built
+ *   `target = NULL;` after the message              125 built, 124 in place:
+ *                                the store fills the delay slot the ROM has empty
+ *   `target = &D_802902D8.unk34;` after the message 125 built, 109 in place
+ *   `return 0;` after the message                   125 built, 97 in place */
+s32 func_80194354(Unk300 *o) {
+    Instr *in = &o->unkE4.instr;
+    Vec3f *target;
+    Vec3f v;
+
+    if (in->unk28 & 0x40) {
+        target = &D_802902D8.unk34;
+    } else if (in->unk28 & 0x80) {
+        target = &D_8029F978.unk34;
+    } else if (in->unk28 & 0x100) {
+        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
+            target = &D_802902D8.unk34;
+        } else {
+            target = &D_8029F978.unk34;
+        }
+    } else {
+        func_80139D70(sprintf(D_8025D578, "NME_FLEEPLAYER:error no player specified\n"));
+    }
+    v.x = o->unk034.x - target->x;
+    v.y = o->unk034.y - target->y;
+    v.z = o->unk034.z - target->z;
+    if (sqrtf(v.x * v.x + v.z * v.z) > in->unk04.flags) {
+        return 1;
+    }
+    v.x *= 256.0f;
+    v.y *= 256.0f;
+    v.z *= 256.0f;
+    v.x = o->unk034.x + v.x;
+    v.y = o->unk034.y + v.y;
+    v.z = o->unk034.z + v.z;
+    if (o->unkD4->unk08 == 1) {
+        func_80193298(o, &v, 2.0f, in->unk28);
+    } else {
+        func_801936CC(o, &v, 2.0f, in->unk28);
+    }
+    return 0;
+}
+
+/* NME_CHARGE: on the instruction's first frame, and again whenever
+ * func_80160E80 says the way to the target is not clear, aim at a point far
+ * beyond the target (unk17C) and keep heading for it; once the way is clear
+ * on a later frame the aim is frozen (unk188).
+ *
+ * Two pointers to one address, and the ROM has both: `addiu $s5,$s2,0xE4`
+ * and `addu $s3,$s5,$zero`, with the instruction's flags read off $s5 and
+ * unk178 / unk17C / unk188 off $s3.  One pointer for both is 128 words for
+ * 131 whichever it is, and neither is 125.  That $s3 reaches +0x178 from
+ * o+0xE4 is what shows the enemy's state to be one object based there.
+ *
+ * The unassigned read (see the note above func_80193FC8): `target` is $s1.
+ * The path: 0x801945A4 `beqz $v0,0x801945F8` (none of the three flags),
+ * 0x801945F8..0x80194614 (the message; sprintf's delay slot is a nop), then
+ * 0x80194618 on, where 0x80194634 hands `addu $a1,$s1,$zero` to
+ * func_80160E80 and 0x80194654 reads `lwc1 $f0,0x0($s1)`.  The stores it
+ * skips are the `lui/addiu $s1` at 0x80194594, 0x801945C0 and 0x801945E8.
+ * Assignments built, against 131:
+ *   `Vec3f *target = NULL;`                         132 built
+ *   `target = NULL;` after the message              131 built, 130 in place:
+ *                                the store fills the delay slot the ROM has empty
+ *   `target = &D_802902D8.unk34;` after the message 131 built, 115 in place
+ *   `return;` after the message                     131 built, 103 in place */
+void func_80194548(Unk300 *o) {
+    Instr *in = &o->unkE4.instr;
+    NmeAi *ai = &o->unkE4;
+    Vec3f *target;
+    Vec3f v;
+
+    if (in->unk28 & 0x40) {
+        target = &D_802902D8.unk34;
+    } else if (in->unk28 & 0x80) {
+        target = &D_8029F978.unk34;
+    } else if (in->unk28 & 0x100) {
+        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
+            target = &D_802902D8.unk34;
+        } else {
+            target = &D_8029F978.unk34;
+        }
+    } else {
+        func_80139D70(sprintf(D_8025D578, "NME_CHARGE:error no player specified\n"));
+    }
+    if (ai->unk178 == 0) {
+        ai->unk188 = 0;
+    }
+    if (ai->unk188 == 0) {
+        if (!func_80160E80(o, target, 1.0f) || ai->unk178 == 0) {
+            v.x = o->unk034.x - target->x;
+            v.y = o->unk034.y - target->y;
+            v.z = o->unk034.z - target->z;
+            v.x *= 256.0f;
+            v.y *= 256.0f;
+            v.z *= 256.0f;
+            v.x = o->unk034.x - v.x;
+            v.y = o->unk034.y - v.y;
+            v.z = o->unk034.z - v.z;
+            ai->unk17C = v;
+        } else {
+            ai->unk188 = 1;
+        }
+    }
+    if (o->unkD4->unk08 == 1) {
+        func_80193298(o, &ai->unk17C, 2.0f, in->unk28);
+    } else {
+        func_801936CC(o, &ai->unk17C, 2.0f, in->unk28);
+    }
+}
 
 /* The three-store block at the bottom is in source order 058, 060, 05C even
  * though the ROM EMITS 05C, 058, 060.  sched1 reordered the stores: gcc 2.7's
