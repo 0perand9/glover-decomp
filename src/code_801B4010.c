@@ -166,14 +166,6 @@ typedef struct Poly {
     /* 0x75 */ u8 unk75[0x3];
 } Poly;
 
-/* The actor list at 0x8026A148: a sentinel actor with the count behind it
- * (func_8015C758 in src/code_8015C350.c sets unk00 = unk04 = &sentinel and
- * zeroes +0xE4). */
-typedef struct ActList {
-    /* 0x00 */ Actor sentinel;
-    /* 0xE4 */ s32 count;
-} ActList;
-
 /* A node of the registry at 0x802904D0 (src/code_80179810.c's NodeS and Obj:
  * the count comes first there, the sentinel at +4), which carries an actor at
  * +0x80. */
@@ -269,15 +261,11 @@ extern s32 D_801F1B14;
 extern ListC D_8028F350;
 extern Song D_80290420;
 extern s32 D_80297BEC;
-extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
 extern NodeU D_802991A8;
-extern u8 D_802988B8;
-extern u8 D_802988B9;
-extern u8 D_802988BA;
 extern s32 D_8029FA70;
-extern ActList D_8026A148;
+extern ActorList D_8026A148;
 extern Obj120 D_802A2000[120];
 extern Actor *D_802900F0;
 extern s32 D_801F1B04;
@@ -285,8 +273,6 @@ extern f32 D_801F1B08;
 extern Vec3f D_801ED3C4;
 extern Actor *D_80269F40[];
 extern ListS D_802904D0;
-extern Actor D_802902D8;
-extern Actor D_8029F978;
 extern f32 D_801F1B00;
 extern Quat D_801ED3E0;
 extern s32 D_80297BF0;

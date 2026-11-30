@@ -342,8 +342,6 @@ extern s32   func_801936CC(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern f32   sqrtf(f32 x);
 
 extern u8   *D_801F00A8[];
-extern Actor D_802902D8;
-extern Actor D_8029F978;
 
 
 extern s32  sprintf(void *buf, void *fmt, ...);
@@ -357,8 +355,6 @@ extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
-extern void func_80178760(SfxSlot *s);
-extern void func_8014932C(Vec3f *a, Vec3f *b);
 extern void func_80178704(SfxSlot *s);
 void func_80195794(Unk300 *o);
 extern void func_8019A47C(Unk300 *o);
@@ -473,7 +469,6 @@ typedef struct NodeM {
 extern GaribGp *D_801EFDD0;
 extern WidgetDesc D_801EFD64[];
 extern s32 D_80297BEC;
-extern f32 D_801F1A6C;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
@@ -513,7 +508,6 @@ extern void func_80191284(Unk300 *o, s32 idx);
 void func_801919F4(Unk300 *o, s32 type);
 extern MeshNode *func_80152220(MeshNode *arg0, s32 arg1);
 extern void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-extern s32  func_801A67E4(void);
 extern WidgetDesc D_801F02C0;
 void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 

@@ -12,32 +12,32 @@ Expression typing resolved 49955 of 50148 identifier and member references (99.6
 
 | | |
 |---|---|
-| prototypes in include/functions.h | 222 |
-| declarations of C-defined functions still written in a caller's .c | 181 |
+| prototypes in include/functions.h | 224 |
+| declarations of C-defined functions still written in a caller's .c | 178 |
 | callers kept on their own declaration (PROTOTYPE EXCEPTION) | 0 |
 | functions defined in C (game files) | 610 |
 | ... of those, declared outside their definition somewhere | 328 |
-| declarations of C-defined functions that agree with the definition (SAME) | 345 |
+| declarations of C-defined functions that agree with the definition (SAME) | 346 |
 | ... that differ only in pointee/struct names (NAMES) | 125 |
-| ... that differ in class, width, count or return (ABI) | 27 |
+| ... that differ in class, width, count or return (ABI) | 25 |
 | functions not defined in C, declared in 2+ places | 52 |
 | ... of those with differing declarations | 17 |
 | calls with no declaration in scope (name, file) | 4 |
-| globals in include/variables.h | 164 |
-| global addresses declared from 2+ places | 111 |
+| globals in include/variables.h | 177 |
+| global addresses declared from 2+ places | 106 |
 | ... whose declared types differ in layout (TYPE) | 55 |
 | ... that differ only in an array bound (BOUND) | 0 |
 | ... that differ only in type or symbol spelling (NAMES) | 10 |
 | objects declared whole that contain separately declared addresses | 26 |
 | addresses declared free-standing inside such an object | 80 |
 | types in include/structs.h | 13 |
-| struct/union definitions (named) | 534 |
+| struct/union definitions (named) | 533 |
 | struct names defined 2+ times | 113 |
 | ... all definitions identical in layout | 34 |
 | ... different but consistent (COMPATIBLE) | 7 |
 | ... conflicting where at most one file uses the bytes (SOFT) | 40 |
 | ... conflicting where both files use the bytes (HARD) | 32 |
-| groups of differently named structs with one layout | 24 |
-| ... pairs of names | 82 |
+| groups of differently named structs with one layout | 23 |
+| ... pairs of names | 81 |
 
 Details: `inventory_functions.md`, `inventory_globals.md`, `inventory_structs.md`.

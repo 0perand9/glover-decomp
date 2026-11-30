@@ -167,9 +167,6 @@ extern s32 D_80297C30;
 extern Fog D_801ED400;
 extern Unk80154300 *D_802988BC;
 
-extern u8 D_802988B8;
-extern u8 D_802988B9;
-extern u8 D_802988BA;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_80154300(Unk80154300 *arg0);
