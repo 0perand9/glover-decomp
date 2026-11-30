@@ -49,7 +49,7 @@ from main @ 5e866fe will still have. All in commit 04a2b91.
 
 ## The camera object (83f15db and the commits after it)
 
-`Camera` moved from code_80162BE0.c to structs.h unchanged except for three
+`Camera` moved from code_80162BE0.c to structs.h unchanged except for four
 members named out of its padding (`s16 unk178`, `f32 unk17C`, `f32 unk184`,
 `s32 unk1A0`). Private views of the same object that a branch may still
 carry, and what each becomes:
