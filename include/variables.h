@@ -208,6 +208,14 @@ extern u8 D_802988BA;
 extern s32 D_80299398;
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
+
+/* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
+ * and what is and is not shown about it are written up). (code_80179810.c)
+ *
+ * The object at 0x8029F468, as far as this file reads it; the layout and the
+ * evidence for its extent are at src/code_80165340.c's Unk164. (code_80197360.c) */
+extern Unk164 D_8029F468;
+
 extern s32 *D_8029F5D0;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;

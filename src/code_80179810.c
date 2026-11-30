@@ -385,10 +385,6 @@ extern Chain D_80290430[10];
  * (src/code_8011C7F0.c) zeroes exactly that. */
 extern s32 D_80290188[25];
 
-/* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
- * and what is and is not shown about it are written up). */
-extern Unk164 D_8029F468;
-
 /* The 0x300-byte records at 0x802996E8, each opening with an actor
  * (`Rec` in src/code_80165340.c, `Unk300` in three other files). */
 typedef struct Rec {

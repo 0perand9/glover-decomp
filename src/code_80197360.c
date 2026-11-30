@@ -181,9 +181,6 @@ typedef struct Unk300 {
 } Unk300; /* 0x300 */
 
 extern Unk300 D_802993E8[];
-/* The object at 0x8029F468, as far as this file reads it; the layout and the
- * evidence for its extent are at src/code_80165340.c's Unk164. */
-extern Unk164 D_8029F468;
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
