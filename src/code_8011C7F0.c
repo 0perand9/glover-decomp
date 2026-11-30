@@ -758,17 +758,19 @@ extern s32 D_80299394[];
 void func_8011FF40(s32 level);
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
- * $Revision: pair every source file in this ROM emits. Nothing points at it,
- * so splat cannot place it by migration and drops it wherever its own
- * ordering falls; it has to lead the file by hand or every later literal in
- * the run is emitted 0x24 bytes early. It is also the lowest rodata address
- * this object owns, so it must precede every function unit.
+ * "$Revision:" pair every source file in this ROM emits, written as the two
+ * `#ident` lines it came from. cc1 puts them at the head of .rdata,
+ * unlabelled and unaligned (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). It is the lowest rodata address this
+ * object owns, so the lines stay ahead of every function. Until this was done
+ * the pair was a GLOBAL_ASM pragma for D_80100DC0.
  *
  * Unlike most runs, there is no 12-byte build stamp in front of this pair:
  * ROM 0x1DB0-0x1DBF is the previous object's own float pool (pi, 17.0, 4.0,
  * 0.3), so the cut is at the pair itself, which is 16-aligned at both ends of
  * the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/D_80100DC0.s")
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_8011C7F0(void) {
     func_8011C810();
