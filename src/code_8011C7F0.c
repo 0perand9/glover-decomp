@@ -671,12 +671,6 @@ extern s32  D_801E7594;
 extern s32  D_801F7D90[];
 extern char *D_801EACE0;
 extern char *D_801EAD20[][3];
-/* The summary screen's format string. One copy, pooled by func_8011EAB8, the
- * first function in text order that uses it (it still ships as assembly and
- * carries the bytes as a function_owner unit); C-ified later functions reach
- * it by reference exactly as the ROM's lui/addiu pair does here. A string
- * literal here would make cc1 emit a SECOND copy into this object's rodata. */
-extern char D_801010E8[];
 /* func_8011E51C (the level-select screen). The cursor, the cursor value the
  * list was last built for (999 forces a rebuild) and the stick repeat delay:
  * all `lw`/`sw` words. D_801F7DC8 is the number of levels (42) and
@@ -1970,7 +1964,264 @@ void func_8011E51C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011EAB8.s")
+
+/* The time-trial screen's state (func_8011EAB8): whether a time was reset
+ * and whether the "reset?" prompt is up; its text handles, three to a line;
+ * the levels that have a best time to show (48 at most), how many, and the
+ * first; the cursor, the cursor the list was last built for, and the stick's
+ * repeat delay (whose sign also carries the choice out of the screen: 200
+ * to play, -200 to leave). D_801EAE70 holds the screen's messages, three
+ * languages each, indexed flat; the world names behind them are an array of
+ * their own -- see the function. */
+extern s32   D_801F7E04;
+extern s32   D_801F7E08;
+extern s32   D_801F7E0C[14][3];
+extern s32   D_801F7EB4[48];
+extern s32   D_801F7F74;
+extern s32   D_801F7F78;
+extern s32   D_801E75AC;
+extern s32   D_801E75B0;
+extern s32   D_801E75B4;
+extern s32   D_801E58B4;
+extern char *D_801EADA4[];
+extern char *D_801EADC8[];
+extern char *D_801EAE70[];
+extern char *D_801EAEAC[][3];
+void func_8011CD50(s32 arg0);
+s16  func_80145928(u8 *str, f32 sx, f32 sy);
+
+/* The time-trial screen: the levels with a best time, seven lines at a time
+ * around the cursor ("world n", the time as m:ss, the initials), the
+ * selected line pulsing; button 2 asks to reset the selected time to its
+ * default (D_801E6850) and asks again; button 0 plays the level; button 1
+ * backs out. Built like func_8011E51C above it.
+ *
+ * What the ROM decided:
+ *  - the first line shown is `(cursor - 3 > count - 7) ? count - 7 :
+ *    cursor - 3`, that way round: count - 7 is computed, copied to the
+ *    variable, and replaced when the test fails (0x8011EE48..0x8011EE60).
+ *    MIN(count - 7, cursor - 3), the test as `>=` with the arms swapped,
+ *    MAX, and an assignment followed by an `if` or a conditional were built:
+ *    969..972/975 LCS.
+ *  - `buf` is 32 bytes (25..32; it rounds to 8): the frame is 0xA0 with it
+ *    and 0xB0 with 48. The 0x18 bytes behind it are cc1's own, and one word
+ *    of them is used: all nine call-saved registers are taken, so the
+ *    second y giv lives at 0x64($sp), and 18, 0xFF, 1 and two addresses are
+ *    materialised into $t1 at each use.
+ *  - D_801EAE70[lang + 9] is one array with [lang]: with 0x801EAE94 as a
+ *    symbol of its own the function is 973 words. 0x801EAEAC, the world
+ *    names, is NOT part of it: as D_801EAE70[5 + world][lang] its address
+ *    is related to the others and hoisted (954/975); the ROM forms it by
+ *    itself inside the loop (0x8011EED8).
+ *  - the times are `(s16)(t / 60)` and `(s16)(t % 60)` on the s16 member
+ *    (the sll/sra pairs at 0x8011EFA8 and 0x8011EFC0).
+ *  - the "no times" message is a three-way `switch` on the language with the
+ *    call in every arm (1.0f for language 0, 0.8f for the others); its alpha
+ *    is a u8 local assigned from the float (the unsigned conversion, then
+ *    `andi 0xFF` at the merged call; 906/975 LCS as an s32).
+ *  - the reset is a struct assignment between two LevelBest arrays (lwl/lwr
+ *    and an lh: six bytes at alignment 2); D_801E6850 is `u8[]` in
+ *    variables.h and is cast.
+ *  - unlike func_8011E51C, a literal 0xFF for the unselected lines' alpha is
+ *    byte-identical to a local here (there is no register left to hoist it
+ *    into), so there is none.
+ * "%d:%02d" is also func_80120D18's, still assembly: the alias in
+ * hardcoded_syms.txt goes when that function is C. */
+void func_8011EAB8(void) {
+    char buf[32];
+    s32 i;
+    s32 j;
+    s32 line = 1;
+    s32 spacing = 18;
+    u8 col;
+    u8 fade;
+
+    D_801EAB24 = 6;
+    func_8013FBC0(&D_801EAA44[6], sizeof(SaveSlot));
+    D_801EAA44[D_801EAB24].unk11 = 2;
+    func_8012643C();
+    D_801E7530[0].unk54 = 0;
+    if (D_801E747C == 0) {
+        func_80155A44("timetrial");
+        D_801F7E04 = 0;
+        D_801F7E08 = 0;
+        func_8014D548();
+        for (i = 0; i < 14; i++) {
+            for (j = 2; j >= 0; j--) {
+                D_801F7E0C[i][j] = 0;
+            }
+        }
+        D_801F7E0C[11][0] = func_801469E4(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                                          D_801EADC8[D_801E7530[0].unk56], 1);
+        D_801E75B4 = 0;
+        D_801E75B0 = 999;
+        D_801F7F74 = 0;
+        for (j = 0; j < 48; j++) {
+            if (func_8012ABFC(j) != 0 && func_8012AC54(j) != 0) {
+                if (D_801F7F74 == 0) {
+                    D_801F7F78 = j;
+                }
+                D_801F7EB4[D_801F7F74++] = j;
+            }
+        }
+        func_80145680(1);
+        D_801F7E0C[12][0] = func_801469E4((s16)(0x104 - func_80145928(D_801EAE70[D_801E7530[0].unk56], 1.0f, 1.0f) / 2),
+                                          0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                                          D_801EAE70[D_801E7530[0].unk56], 0);
+        if (D_801F7F74 != 0) {
+            D_801F7E0C[13][0] = func_801469E4(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                                              D_801EAE70[D_801E7530[0].unk56 + 9], 0);
+        }
+        func_80145680(0);
+        func_80155AE4("timetrial");
+    }
+    func_80125040();
+    D_801E747C++;
+    if (D_801E75B0 != D_801E75AC) {
+        for (i = 0; i < 11; i++) {
+            for (j = 0; j < 3; j++) {
+                func_80145CEC(D_801F7E0C[i][j]);
+            }
+        }
+    }
+    func_80145680(1);
+    line = 0;
+    for (i = (D_801E75AC - 3 > D_801F7F74 - 7) ? D_801F7F74 - 7 : D_801E75AC - 3; i < D_801F7F74 && line < 7; i++) {
+        if (i >= 0 && i < 48) {
+            line++;
+            col = (line & 1) ? 0 : 0xFF;
+            sprintf(D_802846F8, "%s %d", D_801EAEAC[(D_801F7EB4[i] - 10) / 5][D_801E7530[0].unk56],
+                    (D_801F7EB4[i] - 10) % 5 + 1);
+            sprintf(buf, "%d:%02d", (s16)(D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].score / 60),
+                    (s16)(D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].score % 60));
+            if (i == D_801E75AC) {
+                if (D_801F7E08 != 0) {
+                    D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
+                                                            (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
+                                                            D_801EAE70[D_801E7530[0].unk56 + 9], 0);
+                    D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
+                                                            (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
+                                                            D_801EAE70[D_801E7530[0].unk56], 0);
+                } else {
+                    D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
+                                                            (u8)(D_801E747C * 40), 1.0f, 1.3f, 1, D_802846F8, 0);
+                    D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
+                                                            (u8)(D_801E747C * 40), 1.0f, 1.3f, 1, buf, 0);
+                    D_801F7E0C[line - 1][2] = func_801469E4(0xFA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
+                                                            (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
+                                                            D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].name, 0);
+                }
+            } else if (D_801E75B0 != D_801E75AC) {
+                D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
+                                                        1.0f, 1.0f, 0, D_802846F8, 0);
+                D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
+                                                        1.0f, 1.0f, 0, buf, 0);
+                D_801F7E0C[line - 1][2] = func_801469E4(0xFA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
+                                                        1.0f, 1.0f, 0,
+                                                        D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].name, 0);
+            }
+        }
+    }
+    func_80145680(0);
+    if (D_801F7F74 == 0) {
+        switch (D_801E7530[0].unk56) {
+        case 0:
+            fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
+            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EADA4[D_801E7530[0].unk56], 1);
+            break;
+        case 1:
+            fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
+            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EADA4[D_801E7530[0].unk56], 1);
+            break;
+        case 2:
+            fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
+            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EADA4[D_801E7530[0].unk56], 1);
+            break;
+        }
+    }
+    D_801E75B0 = D_801E75AC;
+    if (D_801E75B4 != 0) {
+        D_801E75B4--;
+    } else if (D_801F7E08 == 0) {
+        if (D_801FAA90[D_80202218].stickY >= 51) {
+            if (D_801E75AC > 0) {
+                func_801793DC(0xD4, 100, 0x80, 0x80);
+                D_801E75AC--;
+            }
+            D_801E75B4 = 3;
+        }
+        if (D_801FAA90[D_80202218].stickY < -50) {
+            if (D_801E75AC < D_801F7F74 - 1) {
+                func_801793DC(0xD4, 100, 0x80, 0x80);
+                D_801E75AC++;
+            }
+            D_801E75B4 = 3;
+        }
+    }
+    func_8010E6AC();
+    D_801E75AC = D_801F7F74 - 1 > (D_801E75AC > 0 ? D_801E75AC : 0)
+                     ? (D_801E75AC > 0 ? D_801E75AC : 0)
+                     : D_801F7F74 - 1;
+    if (D_801E75B4 == 0) {
+        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801F7F74 != 0) {
+            if (D_801F7E08 == 0) {
+                func_801793DC(0xD8, 100, 0x80, 0x80);
+                D_801F7E08 = 1;
+            } else {
+                func_801793DC(0xD8, 100, 0x80, 0x80);
+                D_801E6790[D_801E6910[D_801F7EB4[D_801E75AC]].unk2C] =
+                    ((LevelBest *)D_801E6850)[D_801E6910[D_801F7EB4[D_801E75AC]].unk2C];
+                D_801F7E04 = 1;
+                D_801F7E08 = 0;
+            }
+        }
+        if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 != 0) {
+            func_801793DC(0xD8, 100, 0x80, 0x80);
+            D_801EC7D2 = 1;
+            func_8014D4D0();
+            D_801E75B4 = 200;
+        } else if (D_801FAA90[D_80202218].unk036[1] != 0 ||
+                   (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 == 0)) {
+            func_801793DC(0xD9, 100, 0x80, 0x80);
+            if (D_801F7E08 != 0) {
+                D_801F7E08 = 0;
+            } else {
+                D_801EC7D2 = 1;
+                func_8014D4D0();
+                D_801E75B4 = -200;
+            }
+        }
+    }
+    if (func_8014D5E0() != 0) {
+        func_80155A44("timetrial");
+        D_8028F9C8.unk12C = 0;
+        func_8011C810();
+        D_801E747C = 0;
+        D_80201004 = 0;
+        D_802004E0 = 0;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
+        D_801E7530[0].unk0C = 300;
+        func_801C0A2C(1, 1);
+        while (func_801C0B00(1) != 0) {
+        }
+        func_8011CD50(1);
+        if (D_801F7E04 != 0) {
+            func_80132C04();
+            func_80132DA8();
+        }
+        if (D_801E75B4 > 0) {
+            func_8011F9F4();
+            func_80155A44("timetrial");
+            D_801E7530[0].unk00 = 4;
+            D_801EFD00 = -1;
+            func_8011FF40(D_801F7EB4[D_801E75AC]);
+        } else {
+            D_801E7530[0].unk00 = 1;
+            D_801E58B4 = 1;
+            D_801E58A8 = 0;
+        }
+    }
+}
 
 /* Starts a fresh run. Three spellings here are pinned by exclusion:
  *
@@ -2499,7 +2750,6 @@ extern char  *D_801EAC50[];
 extern char   D_801012B0[];
 extern char   D_801012C0[];
 u32  strlen(const char *s);
-s16  func_80145928(u8 *str, f32 sx, f32 sy);
 void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Node *n);
 void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
@@ -2852,7 +3102,7 @@ void func_801230A8(void) {
     }
     if (n != 0) {
         mode = &D_801E7530[0].unk56;
-        sprintf(buf, D_801010E8, D_801EAB84[*mode], n);
+        sprintf(buf, "%s %d", D_801EAB84[*mode], n);
         scale = 0.9f;
         if (*mode == 0) {
             scale = 1.0f;

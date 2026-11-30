@@ -18,7 +18,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_80129AFC | 783 | C, 783/783 (the hub's cutscene) |
 | func_80125794 | 810 | C, 810/810 (the hub's per-frame update) |
 | func_80121FF4 | 861 | C, 861/861 (the end-of-world screen); has an unused 8-byte local the frame requires, see below |
-| func_8011EAB8 | 1000 | assembly |
+| func_8011EAB8 | 975 | C, 975/975 (the time-trial screen) |
 | func_80123514 | 1161 | assembly |
 | func_80120D18 | 1245 | assembly |
 | func_8012643C | 1828 | assembly |
@@ -48,6 +48,15 @@ that function's `.s` under `D_80101888`; with the function in C,
 `FIXUPFLAGS := --pad-rodata16` in the `Makefile` makes the section's own
 trailing `.align` emit it (the first verify without it moved the image by
 four bytes, 689 differing ranges). Verified from a clean split.
+
+A string two functions name, when the FIRST becomes C before the second:
+"%d:%02d" (0x801010F0) is func_8011EAB8's and func_80120D18's. cc1 emits it
+with func_8011EAB8; func_80120D18's `.s` then names a symbol nothing defines
+(the link fails with `undefined reference to D_801010F0`), so
+`linker_scripts/hardcoded_syms.txt` gives the name its address, as it
+already did for `D_801010C0`. The line goes when func_80120D18 is C. The
+`function_owner:` lines in `symbol_addrs.txt` for functions that are C now
+are left in place: they do nothing once the owner has no `.s`.
 
 ## Objects, and where this file changed its view
 
@@ -165,6 +174,27 @@ site of any of the three kinds. `u8 sp30[8]` supplies the last 8 bytes.
 What was built without it, all still 0xB0: the name's width in a local of
 its own (s16, s32, f32) and in `k`; the unsigned result as s16, u16, s32;
 the bank as a conditional expression; `i = 0` in three places.
+
+* **0x801EAE70 and 0x801EAE94 are one array** of message pointers, three
+  languages each (`D_801EAE70[lang]`, `[lang + 9]`); as two symbols
+  func_8011EAB8 is two words short. **0x801EAEAC is an array of its own**
+  (`char *[][3]`, the world names): as `D_801EAE70[5 + w][lang]` its address
+  is cse-related to the others and hoisted out of the loop (954/975).
+* **After the merge of main @ ce81da2**: `ActorList.head` is `.sentinel`.
+  `make objcheck` there reports four objects differing from the saved
+  baseline (this one, and `code_8012C5E0`, `code_80165340`, `code_8019A990`,
+  which landed functions on `main` after the baseline was saved); verify is
+  byte-for-byte from a clean split.
+
+## Members proved but NOT added to the local copies (for the header round)
+
+Per the driver's instruction of the third header round: none yet beyond what
+the reduced private copies of `Unk5AC` and `Unk164` already name
+(`Unk5AC.unk1C` s16 `sh 0($s0)` 0x8011CD8C; `.unk23` u8 `sb` 0x80125C84;
+`.unk546` s16 `lh` 0x8011CEC4; `.unk030` / `.unk114` actors, `addiu` +0xE4
+at 0x8011D6FC; `Unk164.unk16` s16 `sh` 0x80125C8C; `.unk161` u8 `sb`
+0x8011CE80; `.unk160` s8 `sb` 0x80124A00; `.unk124` SfxSlot[2]
+0x8011CDC0).
 
 ## What is `__inline` here
 

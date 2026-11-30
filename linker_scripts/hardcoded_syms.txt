@@ -68,6 +68,12 @@ D_80108CAC = 0x80108CAC;
  * Same situation as D_80108CAC above. */
 D_801010C0 = 0x801010C0;
 
+/* "%d:%02d": func_8011EAB8's string (C since the 8011C7F0 round; cc1 emits it
+ * in that function's .rdata chunk), also referenced by the still-asm
+ * func_80120D18 (0x80121A20, 0x80121B48). Same situation as D_801010C0 above;
+ * the line goes when func_80120D18 is C. */
+D_801010F0 = 0x801010F0;
+
 /* func_80182090 addresses the level-object array through two bases: the
  * array head D_802993E8 (indexed [D_801F0198], the slot being configured)
  * and this alias one element in, indexed [D_801F0198 - 1] after
