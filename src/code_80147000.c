@@ -248,7 +248,6 @@ s32  func_80149044(Box *b, Vec3f *p);
 void func_801492FC(Vec3f *v);
 void func_80149688(f32 *p);
 void func_801497D4(MtxF *m);
-void func_80149834(MtxF *m);
 void func_80149940(void);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);

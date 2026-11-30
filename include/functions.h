@@ -154,6 +154,7 @@ void func_80149604(Vec3f *v);
 f32 func_801496C8(f32 a);
 f32 func_80149724(f32 period, f32 offset, s32 t);
 void func_80149750(void);
+void func_80149834(MtxF *m);
 void func_801498CC(void);
 void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
 
