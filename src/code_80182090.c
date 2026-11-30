@@ -368,7 +368,6 @@ extern char D_80108D34[];
 extern char D_80108D40[];
 extern char D_80108D4C[];
 extern char D_80108D8C[];
-extern void func_8017D21C(Plat *actor, f32 arg1);
 extern void *memcpy(void *dst, void *src, s32 n);
 extern void func_80151FD0(Holder **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];

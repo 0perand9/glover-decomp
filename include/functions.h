@@ -231,6 +231,7 @@ s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 void func_80179810(void);
 void func_80179EAC(void);
 void func_8017CF00(Plat *o);
+void func_8017D21C(Plat *o, f32 arg1);
 void func_8017E49C(void);
 
 /* src/code_8017F25C.c */
