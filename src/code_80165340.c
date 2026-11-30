@@ -231,9 +231,10 @@ typedef struct Unk8029020C {
     /* 0x060 */ Vec3f unk060;
     /* 0x06C */ u8   pad06C[0x74];
     /* 0x0E0 */ Ctl *unk0E0;
-    /* 0x0E4 */ u8   pad0E4b[0x14];
-    /* 0x0F8 */ Vec3f unk0F8;
-    /* 0x104 */ u8   pad104[0x60];
+    /* 0x0E4 */ u8   pad0E4b[8];
+    /* 0x0EC */ Prop unk0EC;               /* its sprite: func_80167604 sizes it and
+                                            * relinks it (0x80169F80..0x80169FBC) */
+    /* 0x124 */ u8   pad124[0x40];
     /* 0x164 */ s32  unk164;
 } Unk8029020C;
 
@@ -407,6 +408,15 @@ extern Vec3f    D_801ED6EC[];
 extern s32      D_801ED8D4;
 extern s16      D_801E7464;
 extern f32      D_801EEB68;
+extern f32      D_801EEBF8;
+extern f32      D_801EEBFC;
+extern u16      D_801EEC12;
+extern f32      D_801EF438;
+extern PropSrc  D_801EFD64[];
+extern s16      D_801F19B0;
+extern s16      D_801F19B2;
+extern Quat     D_8028FBA0;
+extern Vec3f    D_8028FBC0;
 extern f32      D_801EF430;
 extern f32      D_801EF434;
 extern s32      D_8028FBD0;
@@ -551,6 +561,25 @@ s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Obj **plat, struct ActCol *col);
 void func_8015C1D4(Actor *a);
 void func_80157708(Actor *a);
+void func_80133B9C(void *o);
+void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+f32 func_801B1498(void);
+void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+s32 func_80176C3C(void);
+void func_80176C70(void);
+void func_80177390(void *arg0);
+/* The 0x58-byte light node of src/code_80188F90.c (`Node` there). */
+typedef struct Light {
+    /* 0x00 */ u8  unk00[9];
+    /* 0x09 */ u8  unk09;
+    /* 0x0A */ s16 unk0A;
+    /* 0x0C */ u8  unk0C[0xC];
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ u8  unk20[0x38];
+} Light;                                   /* 0x58 */
+void func_801890EC(Light *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(Light *n);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 /* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
  * `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)`, three parameters,
@@ -2840,7 +2869,7 @@ void func_8016A058(void) {
                 D_8029020C->unk03C.x = (&D_8029F398[pick])->x + D_802902D8.unk34.x;
                 D_8029020C->unk03C.y = (&D_8029F398[pick])->y + D_802902D8.unk34.y;
                 D_8029020C->unk03C.z = (&D_8029F398[pick])->z + D_802902D8.unk34.z;
-                D_8029020C->unk0F8 = D_8029020C->unk03C;
+                D_8029020C->unk0EC.unk0C = D_8029020C->unk03C;
             }
         }
         /* ODDITY: `pick` IS READ UNASSIGNED on one path (accepted for now by the
