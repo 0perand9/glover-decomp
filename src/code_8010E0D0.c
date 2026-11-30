@@ -360,7 +360,7 @@ extern Pad190 D_801FAA92[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
 extern Vec3f  D_801ED3C4;
-extern void  *D_8028FAC8;
+extern Camera D_8028F9C8;
 extern s32    D_801E58B8;
 extern s32    D_801E5898;
 /* The stick's repeat delay. */
@@ -1056,7 +1056,7 @@ void func_8010FC84(void) {
         D_801E58B0 = 0;
         D_801EFC92 = 2;
         func_8011FD80();
-        D_8028FAC8 = &D_801ED3C4;
+        D_8028F9C8.unk100 = &D_801ED3C4;
         D_801ED400.enable = 0;
         D_801ED400.r = 0;
         D_801ED400.g = 0;

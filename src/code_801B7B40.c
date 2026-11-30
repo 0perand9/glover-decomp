@@ -172,10 +172,6 @@ typedef struct Quake {
 
 extern Quake D_802AA708;
 
-/* The point func_801B9974 measures from. `void *` in src/code_8011C7F0.c and
- * `u8 *` in src/code_8019A990.c; here it goes straight to a Vec3f distance. */
-extern Vec3f *D_8028FAC8;
-
 typedef struct NodeP {
     /* 0x00 */ struct NodeP *prev;
     /* 0x04 */ struct NodeP *next;
@@ -1165,7 +1161,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     if (D_801EC7F0 == 2) {
         return;
     }
-    d = func_80148E48(D_8028FAC8, pos);
+    d = func_80148E48(D_8028F9C8.unk100, pos);
     if (!(d < near) && D_801E7530[0].unk01 != 0x26) {
         return;
     }
