@@ -393,9 +393,16 @@ typedef struct Camera {
 
 typedef struct Unk5AC {
     /* 0x000 */ s16     unk00;
-    /* 0x002 */ u8      pad002[0x1E];
+    /* 0x002 */ u8      pad002[0x1A];
+    /* 0x01C */ s16     unk1C;
+    /* 0x01E */ u8      pad01E[2];
     /* 0x020 */ s16     unk20;
-    /* 0x022 */ u8      pad022[0x552];
+    /* 0x022 */ u8      pad022[0xE];
+    /* 0x030 */ Actor   unk030;
+    /* 0x114 */ Actor   unk114;
+    /* 0x1F8 */ u8      pad1F8[0x34E];
+    /* 0x546 */ s16     unk546;
+    /* 0x548 */ u8      pad548[0x2C];
     /* 0x574 */ SfxSlot unk574[2];
 } Unk5AC; /* 0x5AC */
 
@@ -404,6 +411,7 @@ typedef struct Unk164 {
     /* 0x124 */ SfxSlot unk124[2];
     /* 0x15C */ u8      pad15C[4];
     /* 0x160 */ s8      unk160;
+    /* 0x161 */ u8      unk161;
 } Unk164;
 
 extern Camera D_8028F9C8;
@@ -467,10 +475,23 @@ typedef struct ListM {
     /* 0x184 */ s32   count;
 } ListM;
 
-/* src/code_80182090.c's Unk300, with the tail of its pad2A8[0x58] named:
- * 0x2C8 + 2 * 0x1C is exactly 0x300, and D_802999B0 is &D_802996E8[0].sfx[0]. */
+/* The 0x300-byte enemy record: an actor, the 0x1E4-byte block
+ * src/code_80191120.c calls NmeAi (three arrays of instruction pointers at
+ * +0x4C, +0xC4 and +0xEC of it, as src/code_80197360.c's NmeCfg has them:
+ * 30, 10 and 30 entries), then two sound slots. 0x2C8 + 2 * 0x1C is exactly
+ * 0x300. func_8011CD50 forms &D_802996E8[0].ai and reaches the slots off it
+ * (0x8011D148..0x8011D150), which is what makes `ai` a struct of its own. */
+typedef struct NmeAi {
+    /* 0x000 */ u8    pad000[0x4C];
+    /* 0x04C */ void *unk4C[30];
+    /* 0x0C4 */ void *unkC4[10];
+    /* 0x0EC */ void *unkEC[30];
+    /* 0x164 */ u8    pad164[0x80];
+} NmeAi; /* 0x1E4 */
+
 typedef struct Unk300 {
-    /* 0x000 */ u8      pad000[0x2C8];
+    /* 0x000 */ Actor   actor;
+    /* 0x0E4 */ NmeAi   ai;
     /* 0x2C8 */ SfxSlot sfx[2];
 } Unk300; /* 0x300 */
 
@@ -971,9 +992,6 @@ void func_8011CCF0(void) {
     func_8011CD50(1);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_8011CD50.s")
-
-
 /* What func_8011D88C resets and loads. D_801EC7A4, D_801E7658, D_801EEB78,
  * D_801ED408, D_801F8BD0, D_802AA720/798/828 and D_801EC7A0 are declared as
  * the files that own or share them do (code_80139D70.c, code_8010E0D0.c,
@@ -1007,6 +1025,449 @@ s32  func_80124F2C(s8 level);
 void func_80179468(void *table);
 void func_80142A10(void);
 void func_8011C8F4(s32 level);
+
+/* The lists func_8011CD50 empties. Each is declared with the node type of
+ * the file that owns it where this file already had one (ListB, ListC,
+ * ListM, ListN, ListO, Plat); for the rest only the links and the members the
+ * teardown frees are named.
+ *
+ * Link: a node of which only the link at +0 is reached. The sentinels at
+ * 0x8029F170 (src/code_801A6820.c's ListI), 0x802AA9E0 (ListQ), 0x802AA918
+ * (ListP), 0x8029948C, 0x80299290, 0x80299250 (ListJ, with its count at
+ * +0x3C), 0x802991A8 and 0x802892D8 (ListA) are walked that way. */
+typedef struct Link {
+    /* 0x00 */ struct Link *next;
+} Link;
+
+typedef struct LinkJ {
+    /* 0x00 */ Link sentinel;
+    /* 0x04 */ u8   pad04[0x38];
+    /* 0x3C */ s32  count;
+} LinkJ;
+
+/* 0x802903C0: a sound slot behind the link. */
+typedef struct NodeR {
+    /* 0x00 */ struct NodeR *next;
+    /* 0x04 */ u8      pad04[4];
+    /* 0x08 */ SfxSlot sfx;
+} NodeR;
+
+/* 0x801F9628: a count at +0xC and that many allocations from +0x10. */
+typedef struct NodeK {
+    /* 0x00 */ struct NodeK *next;
+    /* 0x04 */ u8    pad04[8];
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ void *unk10[1];
+} NodeK;
+
+/* 0x802994B0 (src/code_8018E660.c's ListH, linked at +4): each node heads
+ * two lists of its own, at +0x08 and +0x20, whose nodes are linked at +4 and
+ * own an allocation at +0xC and +0x24. */
+typedef struct SubA {
+    /* 0x00 */ struct SubA *prev;
+    /* 0x04 */ struct SubA *next;
+    /* 0x08 */ u8    pad08[0x1C];
+    /* 0x24 */ void *unk24;
+} SubA;
+
+typedef struct SubB {
+    /* 0x00 */ struct SubB *prev;
+    /* 0x04 */ struct SubB *next;
+    /* 0x08 */ u8    pad08[4];
+    /* 0x0C */ void *unk0C;
+} SubB;
+
+typedef struct NodeH {
+    /* 0x00 */ struct NodeH *prev;
+    /* 0x04 */ struct NodeH *next;
+    /* 0x08 */ SubB *unk08;
+    /* 0x0C */ SubB *unk0C;
+    /* 0x10 */ u8    pad10[0x10];
+    /* 0x20 */ SubA *unk20;
+    /* 0x24 */ SubA *unk24;
+} NodeH;
+
+/* 0x802993A0 (linked at +4): each node heads one list at +8, linked at +4. */
+typedef struct SubG {
+    /* 0x00 */ struct SubG *prev;
+    /* 0x04 */ struct SubG *next;
+} SubG;
+
+typedef struct NodeG {
+    /* 0x00 */ struct NodeG *prev;
+    /* 0x04 */ struct NodeG *next;
+    /* 0x08 */ SubG *unk08;
+    /* 0x0C */ SubG *unk0C;
+} NodeG;
+
+/* 0x80299210: linked at +0x34. */
+typedef struct NodeF {
+    /* 0x00 */ u8 pad00[0x34];
+    /* 0x34 */ struct NodeF *next;
+} NodeF;
+
+/* The 0x120-byte records at 0x802A2000, each opening with an actor. */
+typedef struct Rec120 {
+    /* 0x00 */ Actor act;
+    /* 0xE4 */ u8    padE4[0x3C];
+} Rec120; /* 0x120 */
+
+typedef struct ObjA {
+    /* 0x00 */ struct ObjA *next;
+    /* 0x04 */ u8 pad04[0x34];
+} ObjA; /* 0x38 */
+
+typedef struct ListA {
+    /* 0x00 */ ObjA head;
+    /* 0x38 */ s32  count;
+} ListA;
+
+extern NodeH   D_802994B0;
+extern Link    D_8029F170;
+extern NodeR   D_802903C0;
+extern Link    D_802AA9E0;
+extern Link    D_802AA918;
+extern NodeK   D_801F9628;
+extern Link    D_8029948C;
+extern Link    D_80299290;
+extern LinkJ   D_80299250;
+extern NodeG   D_802993A0;
+extern NodeF   D_80299210;
+extern Link    D_802991A8;
+extern ListA   D_802892D8;
+extern ActorList D_8026A148;
+extern Rec120  D_802A2000[];
+extern Actor   D_8029F5D8[];
+extern void   *D_801E76B0;
+extern s32    *D_8028DA38;
+extern s32     D_80284E98;
+extern s32     D_80289398;
+extern Vec3f   D_801EC7B0;
+extern Vec3f   D_801EC7BC;
+extern ObjB    D_80289320;
+extern ObjB    D_8028F5A0;
+extern ObjB    D_8028F618;
+extern ObjB    D_8028F708;
+extern ObjB    D_8028DA40[];
+extern ObjB    D_8028F3D0[];
+extern ObjB    D_802AA8A0;
+extern ObjB    D_801F92F8;
+void func_80178704(SfxSlot *s);
+void func_80176AFC(void);
+void func_8018DD18(void);
+void func_80178E04(void);
+void func_80191548(Actor *o, s32 idx);
+void func_801625F0(Actor *arg0, s32 arg1);
+void func_801A8EF8(NodeM *n);
+void func_80179F5C(Plat *o, s32 arg1);
+void func_8011FF08(ObjB *node);
+void func_8011FE48(void);
+
+/* Frees a level: stops the sounds, releases the HUD sprites, every bank's
+ * allocations, the enemies, the 120 props, and empties each of the game's
+ * lists in turn; then the subsystem init run (with func_8014A9FC when arg0 is
+ * non-zero, which is also when the scene list and D_8028F7DC are freed) and
+ * the heap hand-back, as func_8011CAF8 ends.
+ *
+ * What the ROM decided:
+ *  - every list whose nodes are handed to func_80141720 by address has a
+ *    variable of its own: the frame has one slot per list, 0x10..0x64, in the
+ *    order the `&` first appear in the source (the two inner lists of
+ *    0x802994B0 before the outer one, 0x802993A0's inner before its outer).
+ *    0x58 is the inlined drainSceneList()'s own `n`, on an 8-byte boundary as
+ *    in func_801282BC. The lists walked without `&` (0x8026A148, 0x8029F210,
+ *    0x802904D4) keep their node in a register.
+ *  - the enemy loop indexes D_802996E8[i].ai.unk4C[j] directly. With a local
+ *    `NmeAi *ai = &D_802996E8[i].ai` loop.c reduces the local itself and the
+ *    function needs one register fewer: arg0 then gets $fp where the ROM
+ *    keeps it in a stack slot (0x6C, reloaded at 0x8011D0E8, 0x8011D61C and
+ *    0x8011D808), 222/719.
+ *  - the three instruction arrays are all freed for j < 30 although the
+ *    second has ten entries; the third overlaps it from its eleventh on. That
+ *    is the ROM (the three givs at 0x8011D164..0x8011D16C run together).
+ *  - where `next` is read: ahead of the sound test for 0x802903C0
+ *    (0x8011D344), behind it for 0x802AA7A0 and 0x802AAF60 (0x8011D3FC,
+ *    0x8011D698).
+ *  - D_8029F468.unk161 is cleared inside the four-actor loop (sb at
+ *    0x8011CE80, once per pass). */
+void func_8011CD50(s32 arg0) {
+    s32 i;
+    s32 j;
+    SubA *a;
+    SubA *anext;
+    SubB *b;
+    SubB *bnext;
+    NodeH *h;
+    NodeH *hnext;
+    Link *l;
+    Link *lnext;
+    NodeR *r;
+    NodeR *rnext;
+    Link *q;
+    Link *p;
+    NodeO *o;
+    NodeO *onext;
+    NodeK *k;
+    NodeK *knext;
+    ObjB *ob;
+    ObjB *obnext;
+    Link *l2;
+    Link *l3;
+    Link *l4;
+    SubG *e;
+    SubG *enext;
+    NodeG *g;
+    NodeG *gnext;
+    NodeF *f;
+    NodeF *fnext;
+    Link *l5;
+    NodeN *n;
+    NodeN *nnext;
+    Actor *act;
+    Actor *actnext;
+    NodeM *m;
+    NodeM *mnext;
+    Plat *plat;
+    Plat *platnext;
+    ObjA *oa;
+    ObjA *oanext;
+
+    D_8028FBD8.unk1C = 0;
+    D_801ED408 = 0;
+    D_801E765A = 0;
+    D_801E7658 = 0;
+    func_801C066C(2, 0);
+    func_801C066C(1, 0);
+    for (i = 0; i < 2; i++) {
+        if (D_8028FBD8.unk574[i].handle != 0) {
+            func_80178704(&D_8028FBD8.unk574[i]);
+        }
+        if (D_8029F468.unk124[i].handle != 0) {
+            func_80178704(&D_8029F468.unk124[i]);
+        }
+    }
+    func_80155A44("freelevel2");
+    D_801EC7D2 = 0;
+    D_801EC7B0.x = 0.0f;
+    D_801EC7B0.y = 1.0f;
+    D_801EC7B0.z = 0.0f;
+    D_801EC7BC.x = 0.0f;
+    D_801EC7BC.y = 1.0f;
+    D_801EC7BC.z = 0.0f;
+    for (i = 0; i < 4; i++) {
+        func_80141720(&D_8029F5D8[i].unkD4);
+        D_8029F468.unk161 = 0;
+    }
+    func_8014F38C();
+    D_801EC7E0 = 0x2D;
+    D_801EC7DE = 0x2D;
+    func_80141720(&D_801E76B0);
+    D_8028F814 = 0;
+    D_8028F9C8.unk12C = 0;
+    if (D_8028FBD8.unk546 != 0) {
+        func_80176AFC();
+    }
+    if (D_801EC7F4 != 0) {
+        D_8028DA38 = &D_80284E98;
+    } else {
+        D_8028DA38 = &D_80289398;
+    }
+    func_8018DD18();
+    func_80178E04();
+    D_8028FBD8.unk1C = 0;
+    D_801E7530[0].unk12 = 0;
+    D_801E747C = 0;
+    D_802004E0 = 0;
+    func_80139D70(sprintf(D_8025D578, "\n\nLevel Cleared\n"));
+    func_8013FBC0(D_8028F8E0.unkD8, 0x18C);
+    func_80145E30();
+    func_8011FF08(&D_80289320);
+    func_8011FF08(&D_8028F5A0);
+    func_8011FF08(&D_8028F618);
+    func_8011FF08(&D_8028F708);
+    for (i = 0; i < 5; i++) {
+        func_8011FF08(&D_8028DA40[i]);
+    }
+    for (i = 0; i < 4; i++) {
+        func_8011FF08(&D_8028F3D0[i]);
+    }
+    for (i = 0; i < 11; i++) {
+        func_8011FF08(&D_801F8BD0[i]);
+    }
+    func_8011FF08(&D_802AA720);
+    func_8011FF08(&D_802AA828);
+    func_8011FF08(&D_802AA8A0);
+    func_8011FF08(&D_801F92F8);
+    func_8010F94C();
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < D_8028F82C[i].unk04; j++) {
+            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        }
+        func_80141720(&D_8028F82C[i].unk00);
+        D_8028F82C[i].unk04 = 0;
+    }
+    if (arg0 != 0) {
+        for (i = 0; i < 5; i++) {
+            func_80141720(&D_8028F7DC[i].unk00);
+        }
+    }
+    for (i = 0; i < 38; i++) {
+        func_80141720(&D_801F1B24[i].unk00);
+    }
+    for (i = 0; i < D_801F0198; i++) {
+        for (j = 0; j < 30; j++) {
+            func_80141720(&D_802996E8[i].ai.unk4C[j]);
+            func_80141720(&D_802996E8[i].ai.unkC4[j]);
+            func_80141720(&D_802996E8[i].ai.unkEC[j]);
+        }
+        if (D_802996E8[i].sfx[0].handle != 0) {
+            func_80178704(&D_802996E8[i].sfx[0]);
+        }
+        if (D_802996E8[i].sfx[1].handle != 0) {
+            func_80178704(&D_802996E8[i].sfx[1]);
+        }
+        func_80191548(&D_802996E8[i].actor, D_802996E8[i].actor.unk20);
+        func_801627AC(&D_802996E8[i].actor);
+    }
+    for (i = 0; i < 120; i++) {
+        func_801625F0(&D_802A2000[i].act, -1);
+    }
+    for (h = D_802994B0.next; h != &D_802994B0; h = hnext) {
+        a = h->unk24;
+        hnext = h->next;
+        for (; a != (SubA *)&h->unk20; a = anext) {
+            anext = a->next;
+            func_80141720(&a->unk24);
+            func_80141720(&a);
+        }
+        for (b = h->unk0C; b != (SubB *)&h->unk08; b = bnext) {
+            bnext = b->next;
+            func_80141720(&b->unk0C);
+            func_80141720(&b);
+        }
+        func_80141720(&h);
+    }
+    for (l = D_8029F170.next; l != &D_8029F170; l = lnext) {
+        lnext = l->next;
+        func_80141720(&l);
+    }
+    for (r = D_802903C0.next; r != &D_802903C0; r = rnext) {
+        rnext = r->next;
+        if (r->sfx.handle != 0) {
+            func_80178704(&r->sfx);
+        }
+        func_80141720(&r);
+    }
+    for (q = D_802AA9E0.next; q != &D_802AA9E0; q = lnext) {
+        lnext = q->next;
+        func_80141720(&q);
+    }
+    for (p = D_802AA918.next; p != &D_802AA918; p = lnext) {
+        lnext = p->next;
+        func_80141720(&p);
+    }
+    for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = onext) {
+        if (o->sfx.handle != 0) {
+            func_80178704(&o->sfx);
+        }
+        onext = o->prev;
+        func_80141720(&o);
+    }
+    for (k = D_801F9628.next; k != &D_801F9628; k = knext) {
+        knext = k->next;
+        for (i = 0; i < k->unk0C; i++) {
+            func_80141720(&k->unk10[i]);
+        }
+        func_80141720(&k);
+    }
+    for (ob = D_8028D9C0.head.next; ob != &D_8028D9C0.head; ob = obnext) {
+        obnext = ob->next;
+        func_8011FF08(ob);
+        ob->next = NULL;
+        func_80141720(&ob);
+    }
+    func_8014A9D8();
+    for (l2 = D_8029948C.next; l2 != &D_8029948C; l2 = lnext) {
+        lnext = l2->next;
+        func_80141720(&l2);
+    }
+    for (l3 = D_80299290.next; l3 != &D_80299290; l3 = lnext) {
+        lnext = l3->next;
+        func_80141720(&l3);
+    }
+    for (l4 = D_80299250.sentinel.next; l4 != &D_80299250.sentinel; l4 = lnext) {
+        lnext = l4->next;
+        func_80141720(&l4);
+    }
+    D_80299250.count = 0;
+    for (g = D_802993A0.next; g != &D_802993A0; g = gnext) {
+        e = g->unk0C;
+        gnext = g->next;
+        for (; e != (SubG *)&g->unk08; e = enext) {
+            enext = e->next;
+            func_80141720(&e);
+        }
+        func_80141720(&g);
+    }
+    for (f = D_80299210.next; f != &D_80299210; f = fnext) {
+        fnext = f->next;
+        func_80141720(&f);
+    }
+    for (l5 = D_802991A8.next; l5 != &D_802991A8; l5 = lnext) {
+        lnext = l5->next;
+        func_80141720(&l5);
+    }
+    if (arg0 != 0) {
+        drainSceneList();
+    }
+    for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = nnext) {
+        if (n->sfx.handle != 0) {
+            func_80178704(&n->sfx);
+        }
+        nnext = n->prev;
+        func_80141720(&n);
+    }
+    func_801627AC(&D_8028F8E0);
+    func_801627AC(&D_8028F9C8.unk004);
+    func_801627AC(&D_802902D8);
+    func_801627AC(&D_8029F978);
+    func_801627AC(&D_8028FBD8.unk030);
+    func_801627AC(&D_8028FBD8.unk114);
+    for (act = D_8026A148.head.unk00; act != &D_8026A148.head; act = actnext) {
+        actnext = act->unk00;
+        func_80191548(act, act->unk20);
+        func_801627AC(act);
+    }
+    for (m = D_8029F210.sentinel.prev; m != &D_8029F210.sentinel; m = mnext) {
+        mnext = m->prev;
+        func_801A8EF8(m);
+    }
+    for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = platnext) {
+        platnext = plat->unk00;
+        func_80179F5C(plat, 0);
+    }
+    for (oa = D_802892D8.head.next; oa != &D_802892D8.head; oa = oanext) {
+        oanext = oa->next;
+        func_80141720(&oa);
+    }
+    func_8014ABEC();
+    func_80141874();
+    func_801456DC();
+    D_801E7530[0].unk54 &= ~1;
+    func_80188F90();
+    func_801A6820();
+    D_801F0198 = 0;
+    if (arg0 != 0) {
+        func_8011FD80();
+    } else {
+        func_8011FE48();
+    }
+    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    func_80150EA4(0);
+    func_80162BE0();
+}
+
+
 
 /* Loads a level: resets the per-level state, picks the texture and object
  * banks (the world's, from D_801E7390, and the level's own, Level.unk28),

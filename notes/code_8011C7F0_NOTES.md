@@ -12,7 +12,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_8012860C | 458 | C, 458/458 (the language select screen) |
 | func_8011D88C | 437 | C, 437/437 (loads a level) |
 | func_801246AC | 544 | C, 544/544 (a level exit's per-frame check) |
-| func_8011CD50 | 720 | assembly |
+| func_8011CD50 | 719 | C, 719/719 (frees a level) |
 | func_8011FF40 | 760 | assembly |
 | func_80128F74 | 761 | assembly |
 | func_80129AFC | 806 | assembly |
@@ -74,3 +74,38 @@ shares is still assembly names that string as an extern (`D_8010127C`,
   object func_801246AC last triggered.
 * **`ActCol.unk178`** is a `Plat *` here (compared with the object at
   0x80124984), one of the four `Obj *` `src/code_80179810.c` has there.
+* **`Unk300` is `{ Actor actor; NmeAi ai; SfxSlot sfx[2]; }`** here too:
+  func_8011CD50 forms `&D_802996E8[0].ai` (0x802997CC) and reaches the slots
+  as that + 0x1E4. `NmeAi` names the three pointer arrays at +0x4C, +0xC4,
+  +0xEC (`src/code_80197360.c`'s `normal[30]`, `conditional[10]`,
+  `attack[30]`).
+* **`Unk5AC`**: `unk1C` (s16; `la` + `sh 0($s0)` at 0x8011CD60, and the
+  address of `unk574` derived from it as + 0x558), `unk030` / `unk114` (the
+  two actors, handed to func_801627AC), `unk546` (s16). **`Unk164.unk161`**
+  (u8, 0x8029F5C9).
+* **func_8011CD50's lists.** Sentinels it walks and what it shows of each
+  node (private types in the `.c`, named there with the owning file's type):
+  0x802994B0 (linked at +4; two inner lists headed at +0x08 and +0x20 of
+  each node, whose nodes own an allocation at +0x0C and +0x24), 0x802993A0
+  (linked at +4, one inner list at +8), 0x80299210 (linked at +0x34),
+  0x802903C0 (an `SfxSlot` at +8), 0x801F9628 (a count at +0xC and that many
+  allocations from +0x10; `src/code_8011AB30.c` declares `Cut *D_801F9628`),
+  and eight walked by the link at +0 only (0x8029F170, 0x802AA9E0,
+  0x802AA918, 0x8029948C, 0x80299290, 0x80299250 with its count at +0x3C,
+  0x802991A8, 0x802892D8).
+
+## Codegen facts measured here
+
+* **A pointer local to an array element inside a loop is itself reduced**
+  (func_8011CD50): `ai = &D[i].ai; ... &ai->arr[j]` makes `ai` the giv and
+  saves a register against `&D[i].ai.arr[j]` written out, where the outer
+  giv is copied into an inner-loop register (`addu $s5,$s7,$zero`). With ten
+  values live across calls that one register decides whether the parameter is
+  spilled.
+* **Address-taken scalars get their slots in the order their `&` is first
+  written**, not first use: func_8011CD50's outer list node is assigned
+  before its two inner ones and sits above both.
+* **A scalar global store floats past a varying load; a member's does not**
+  (func_8011FB8C, when four camera and `Unk5AC` members stopped being
+  scalars): the statement order that matched under the scalar spelling was
+  an artefact of it.
