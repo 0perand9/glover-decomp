@@ -249,6 +249,11 @@ extern Actor D_802902D8;
 
 extern s32 D_80290428;
 
+/* The list of platforms: see PlatList in include/structs.h for why the count
+ * and the sentinel are one object. Two held files still name the sentinel
+ * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
+extern PlatList D_802904D0;
+
 extern Actor D_80297940[];
 extern u8 D_802988B8;
 extern u8 D_802988B9;

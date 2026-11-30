@@ -47,7 +47,7 @@ HEADER = "include/functions.h"
 # keeps its own declarations; a shared one it disagrees with fails to compile
 # there, the tool undoes the change, and it waits until the file is free.
 FROZEN = {"src/code_80165340.c", "src/code_8011C7F0.c",
-          "src/code_8019A990.c", "src/code_8012C5E0.c"}
+          "src/code_8019A990.c"}
 PYTHON = os.environ.get("PYTHON", "python3")
 LOG = os.path.join(ROOT, "build", "proto_failures.log")
 

@@ -43,18 +43,10 @@
 #include "variables.h"
 
 
-typedef struct NodeI {
-    /* 0x00 */ struct NodeI *prev;
-    /* 0x04 */ struct NodeI *next;
-    /* 0x08 */ u8 unk08[0x88];
-} NodeI;
-
-typedef struct ListI {
-    /* 0x00 */ NodeI sentinel;
-    /* 0x90 */ s32 count;
-} ListI;
-
-extern ListI D_8029F170;
+/* PtclList is in include/structs.h; the declaration is still here because
+ * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
+ * own, so include/variables.h cannot carry it yet. */
+extern PtclList D_8029F170;
 
 typedef struct ObjL {
     /* 0x00 */ u8 unk00[0x2F];
