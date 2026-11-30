@@ -702,7 +702,7 @@ void func_8019787C(Unk300 *o) {
                 if (D_8029F978.unk2C == &o->actor) {
                     func_801B1344(5);
                 }
-                func_801490AC(&d, &in->unk04.v, o->actor.unk78[1]);
+                func_801490AC(&d, &in->unk04.v, o->actor.unk78.y);
                 d.x *= 0.5;
                 d.z *= 0.5;
                 D_8029F978.unk58 = d;
@@ -711,7 +711,7 @@ void func_8019787C(Unk300 *o) {
                 if (D_802902D8.unk2C == &o->actor) {
                     func_80173F6C(5);
                 }
-                func_801490AC(&d, &in->unk04.v, o->actor.unk78[1]);
+                func_801490AC(&d, &in->unk04.v, o->actor.unk78.y);
                 D_802902D8.unk58 = d;
                 D_802902D8.unk28 |= 0x1002000;
                 D_802902D8.unk84.x = 1.570796327f;
@@ -976,7 +976,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         }
         break;
     case 10:
-        if (a->unk78[0] > in->unk30 && a->unk78[0] < in->unk3C) {
+        if (a->unk78.x > in->unk30 && a->unk78.x < in->unk3C) {
             if (D_802004E0 % in->unk04.i == 0) {
                 return 1;
             }
@@ -1291,7 +1291,7 @@ void func_801990D4(Unk300 *o) {
         o->actor.unk58.x *= 0.5;
         o->actor.unk58.z *= 0.5;
     } else if (o->actor.unkDC->unk02 == 5) {
-        a->unk84.y = a->unk78[1];
+        a->unk84.y = a->unk78.y;
     }
     if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
         func_801B70F8(&o->actor.unk34, 3, 0.0f, 2.0f);
@@ -1362,7 +1362,7 @@ void func_801992E0(Actor *a) {
                 func_80178134(0x4B, &o->actor.unk34, 0x64, 0x80);
             }
             func_801B70F8(&a->unk34, 3, 0.0f, 2.0f);
-            a->unk78[0] -= 1.0f;
+            a->unk78.x -= 1.0f;
         }
     }
 }
@@ -1532,11 +1532,11 @@ void func_80199A9C(Unk300 *o) {
             d.x = D_8029F978.unk34.x - o->actor.unk34.x;
             d.y = D_8029F978.unk34.y - o->actor.unk34.y;
             d.z = D_8029F978.unk34.z - o->actor.unk34.z;
-            o->actor.unk78[1] = func_801496C8(func_80147460(d.x, d.z));
-            o->actor.unk78[0] =
+            o->actor.unk78.y = func_801496C8(func_80147460(d.x, d.z));
+            o->actor.unk78.x =
                 func_801496C8(-func_80147460(d.y, sqrtf(d.x * d.x + d.z * d.z)) - 0.3);
-            o->actor.unk78[2] = 0.0f;
-            func_8015C350(&q, o->actor.unk78);
+            o->actor.unk78.z = 0.0f;
+            func_8015C350(&q, &o->actor.unk78.x);
             if (o->ai.instr.unk00 == 7) {
                 o->actor.unk58.x *= 0.6;
                 o->actor.unk58.y *= 0.6;

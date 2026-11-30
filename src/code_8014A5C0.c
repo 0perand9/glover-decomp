@@ -1759,8 +1759,8 @@ void func_8014D3AC(void) {
             D_8028D8D8.unk34.z = D_801E7530[0].unk5C;
         }
         func_801437E4(&D_8028D8D8);
-        D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
-        func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+        D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
+        func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
     }
     D_801ED403 = saved;
 }

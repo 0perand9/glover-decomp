@@ -98,5 +98,10 @@ new code lands in these structs.
 | `Actor.unk22` | `s8` (`lb 0x22($v0)` in func_8016A058) | `u8` in code_801425D0.c and code_80191120.c, which only store | decided for now by the one load | an `lbu` of it elsewhere would be a contradiction, not a choice |
 | `Unk801E7530.unk04`, `.unk05[]` | `s8` (code_80182090.c and func_8016A058 read with `lb`) | `u8` in code_8011C7F0.c, which only stores | as `Actor.unk22` | an `lbu` |
 | `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
-| `Actor.unk84` | `Vec3f` | `f32[3]` | see `Actor.unk78` in `include/structs.h` | - |
+| `Actor.unk90` | `f32[3]` (code_8015C350.c indexes it with a variable) | `Vec3f`, like `unk78` and `unk84` beside it | nothing copies it whole | an aggregate copy (three consecutive lw/sw or lwc1/swc1 of +0x90/94/98) |
+
+`Actor.unk78` and `Actor.unk84` were on this list and are decided: both are
+`Vec3f` (each is copied whole by matched code, and the code that indexes
+them is byte-identical on the struct). The comment at `Actor` has the
+instructions.
 

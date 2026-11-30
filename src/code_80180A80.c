@@ -180,8 +180,8 @@ void func_80180A80(void) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78[0], 0);
-        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78[1]);
+        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
+        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78.y);
         D_8028FA00.x = D_8028F8E0.unk34.x + sp10.x;
         D_8028FA00.y = D_8028F8E0.unk34.y + sp10.y;
         D_8028FA00.z = D_8028F8E0.unk34.z + sp10.z;

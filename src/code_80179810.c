@@ -2276,7 +2276,7 @@ void func_8017E49C(void) {
         if (D_801E7530[0].unk01 == 0x28) {
             D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
             t->unk02 = 0;
-            D_802902D8.unk78[1] = D_802902D8.unk84.y = func_801496C8(D_8028FBD8.unk508->unk54->unk1C + 3.141592654);
+            D_802902D8.unk78.y = D_802902D8.unk84.y = func_801496C8(D_8028FBD8.unk508->unk54->unk1C + 3.141592654);
             D_802902D8.unkBC.x = 0.5f;
             D_802902D8.unkBC.y = 0.5f;
             D_802902D8.unkBC.z = 0.5f;
@@ -2329,7 +2329,7 @@ void func_8017E49C(void) {
         D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
         D_8028F9C8.unk17C = D_8028F9C8.unk184 = 0.0f;
         t->unk18 = D_801EEC40 / 0.05 * 0.8;
-        D_802902D8.unk78[1] = D_802902D8.unk84.y = t->unk1C;
+        D_802902D8.unk78.y = D_802902D8.unk84.y = t->unk1C;
         for (i = 0; i < 0x14; i++) {
             func_8015D020(&D_8028F8E0);
             func_80160EFC();
@@ -2372,7 +2372,7 @@ void func_8017E49C(void) {
         func_80167604(2);
         D_802902D8.unk58.y = D_801ED680 * 5.0f + 3.0f;
         D_802902D8.unk90[2] = 1.257f;
-        D_802902D8.unk78[2] = D_802902D8.unk84.z = 0.0f;
+        D_802902D8.unk78.z = D_802902D8.unk84.z = 0.0f;
     }
     if (t->unk02 < 0x24) {
         for (i = 0; i < 0xF; i++) {

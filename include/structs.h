@@ -230,13 +230,26 @@ struct ObjPlane;
  *  - unk34, unk58 and unkBC were three separate f32 in the files that only
  *    touch one axis at a time and a vector in the files that pass them to
  *    the vector functions; the vector is the wider claim and the proven one.
- *  - unk78 is an array because func_8015C350 takes it as `f32 *` and
- *    code_8015C350.c indexes it with a variable. unk84 is a Vec3f because
- *    func_8016A058 copies it as one aggregate (three lw/sw, case 36).
- *    CHOICE, and the ROM does not make it: func_80160228 (code_8015C350.c)
- *    indexes unk84 with a variable too, beside unk78, and is byte-identical
- *    as `unk84[i]` on an array and as `(&p->unk84.x)[i]` on this Vec3f
- *    (measured). One of the two files has an awkward line whichever it is.
+ *  - unk78 and unk84 (the three angles, current and target) are Vec3f
+ *    structs THAT SOME CODE INDEXES. Each is copied whole somewhere, which
+ *    only a struct can do: unk78 by func_80194D30 (three words at
+ *    0x80194EF8) and func_80195224 in code_80191120.c, unk84 by
+ *    func_8016A058 (three lw/sw, case 36). Each is also indexed with a
+ *    variable in code_8015C350.c (func_80160228; func_8015EE6C's loop over
+ *    the three axes), and that code is byte-identical written
+ *    `(&p->unk78.x)[i]` on the struct. So the struct spelling serves every
+ *    file and the array spelling cannot serve two of them. unk78 was
+ *    `f32 unk78[3]` here until that was measured (notes/reconcile/
+ *    RENAMES.md): with it a Vec3f and all fifteen files respelled, every
+ *    object links to the same bytes, including func_80120A90
+ *    (code_8011C7F0.c), whose comment had the array as required against
+ *    three SEPARATE scalars; a member of a nested struct does what the
+ *    array element did there. func_8015C350 takes the angles as `f32 *`
+ *    and indexes them through a table; its callers pass `&v.x`.
+ *  - unk90 (what func_8015EE6C adds to unk78 each frame, per axis) is an
+ *    array because the one file that reaches it indexes it and nothing
+ *    copies it whole. By analogy with its neighbours it may be a Vec3f too;
+ *    the ROM does not show it.
  *
  *  - unkAC is a Quat because code_8015C350.c reads .x/.y/.z/.w and hands
  *    it to func_80148C3C. CHOICE, with a known cost: it is used as an axis
@@ -285,8 +298,8 @@ typedef struct Actor {
     /* 0x6C */ f32   unk6C;              /* 8019A990 */
     /* 0x70 */ f32   unk70;              /* 8015C350, 80165340, 8019A990 */
     /* 0x74 */ f32   unk74;              /* 8015C350, 80165340 */
-    /* 0x78 */ f32   unk78[3];           /* 8010E0D0, 8011C7F0, 8014A5C0, 8015C350, 80165340, 80191120 */
-    /* 0x84 */ Vec3f unk84;              /* 80165340, 8019A990, 801B7B40; 8015C350 as f32[3] */
+    /* 0x78 */ Vec3f unk78;              /* angles. fifteen files; copied whole at 0x80194EF8 */
+    /* 0x84 */ Vec3f unk84;              /* target angles. 8015C350, 80165340, 8019A990, 801B7B40 */
     /* 0x90 */ f32   unk90[3];           /* 8015C350 */
     /* 0x9C */ Quat  unk9C;              /* nine files */
     /* 0xAC */ Quat  unkAC;              /* 8015C350, 8019A990, 801AE510 */

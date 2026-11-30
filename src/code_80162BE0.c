@@ -490,24 +490,24 @@ void func_801648E0(void) {
             sp60.x = sp60.y = sp60.z = 0.0f;
             if (d > 0.0f) {
                 sp60.z = d * 10.0f * 4.0f;
-                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78[1] + 1.570796327));
+                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78.y + 1.570796327));
             } else {
                 sp60.z = -d * 10.0f * 4.0f;
-                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78[1] - 1.570796327));
+                func_801490AC(&sp60, &sp60, func_801496C8(D_8028F8E0.unk78.y - 1.570796327));
             }
             sp50 = sp60;        /* 0x80164C04..18, the only stores to sp50 */
         }
     }
     if (D_8028F9C8.unk1C8 == 0) {
         if (D_801FAA90[D_80202218].unk025 != 0) {
-            sp10.x = sinf(D_8028F8E0.unk78[1] - 1.570796327) * 4.0 * 4.0;
+            sp10.x = sinf(D_8028F8E0.unk78.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(D_8028F8E0.unk78[1] - 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(D_8028F8E0.unk78.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
         } else if (D_801FAA90[D_80202218].unk024 != 0) {
-            sp10.x = sinf(D_8028F8E0.unk78[1] + 1.570796327) * 4.0 * 4.0;
+            sp10.x = sinf(D_8028F8E0.unk78.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(D_8028F8E0.unk78[1] + 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(D_8028F8E0.unk78.y + 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
         }
     }
@@ -612,9 +612,9 @@ void func_80165230(void) {
     d.y = D_8028F8E0.unk34.y - D_8028F9C8.unk004.unk34.y;
     d.z = D_8028F8E0.unk34.z - D_8028F9C8.unk004.unk34.z;
     a = func_80147460(d.x, d.z);
-    D_8028F9C8.unk1C0 = D_8028F8E0.unk78[1];
-    D_8028F8E0.unk78[1] = func_801496C8(a + 3.141592654);
+    D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
+    D_8028F8E0.unk78.y = func_801496C8(a + 3.141592654);
     a = func_80147460(sqrtf(d.x * d.x + d.z * d.z), d.y);
-    D_8028F9C8.unk1BC = D_8028F8E0.unk78[0];
-    D_8028F8E0.unk78[0] = func_801496C8(a - 1.570796327);
+    D_8028F9C8.unk1BC = D_8028F8E0.unk78.x;
+    D_8028F8E0.unk78.x = func_801496C8(a - 1.570796327);
 }

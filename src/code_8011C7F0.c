@@ -1409,10 +1409,11 @@ void func_8011FF08(ObjB *node) {
  * literal pool order at once; assuming the oracle and reordering to match the
  * stores got the stores right and the pool wrong, 159/162.
  *
- * `f32 unk78[3]` is required rather than three scalars: the same ARRAY_REF
- * force_reg that the D_80297918 note above describes is what makes unk78[0]
- * come out as `swc1 $f2,0x78($s0)` while the members around it stay
- * symbolic. */
+ * unk78 has to be an aggregate member rather than three separate scalars:
+ * the force_reg that the D_80297918 note above describes is what makes
+ * unk78.x come out as `swc1 $f2,0x78($s0)` while the members around it stay
+ * symbolic. (It was `f32 unk78[3]` when this was written; as the Vec3f the
+ * shared Actor has now, the function is byte-identical.) */
 void func_80120A90(void) {
     s16 i;
 
@@ -1427,18 +1428,18 @@ void func_80120A90(void) {
     D_8028D7E8.unkBC.x = 1.0f;
     D_8028D7E8.unkBC.y = 1.0f;
     D_8028D7E8.unkBC.z = 1.0f;
-    D_8028D7E8.unk78[0] = -1.57f;
-    D_8028D7E8.unk78[1] = 0.0f;
-    D_8028D7E8.unk78[2] = 1.57f;
+    D_8028D7E8.unk78.x = -1.57f;
+    D_8028D7E8.unk78.y = 0.0f;
+    D_8028D7E8.unk78.z = 1.57f;
     D_8028D7E8.unkC8->unk0C->unk32 |= 2;
     D_8028D7E8.unk26 = 0x80;
     D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
-    func_8015C350(&D_8028D7E8.unk9C, D_8028D7E8.unk78);
+    func_8015C350(&D_8028D7E8.unk9C, &D_8028D7E8.unk78.x);
 
     func_80142928(&D_8028D8D8, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
-    D_8028D8D8.unk78[0] = 1.57f;
-    D_8028D8D8.unk78[1] = 0.0f;
-    D_8028D8D8.unk78[2] = 0.0f;
+    D_8028D8D8.unk78.x = 1.57f;
+    D_8028D8D8.unk78.y = 0.0f;
+    D_8028D8D8.unk78.z = 0.0f;
     D_8028D8D8.unkBC.x = 0.2f;
     D_8028D8D8.unkBC.y = 0.2f;
     D_8028D8D8.unkBC.z = 0.2f;
@@ -1450,7 +1451,7 @@ void func_80120A90(void) {
     for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
         D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
     }
-    func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+    func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80120D18.s")
