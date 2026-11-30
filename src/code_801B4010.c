@@ -312,7 +312,6 @@ void func_801B5490(void);
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B6A78(Obj120 *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
-void func_801BB1DC(void);
 void func_801C0C70(s32 arg0, s32 arg1);
 void func_801C0E3C(s32 arg0, s32 arg1);
 void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
