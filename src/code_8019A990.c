@@ -286,6 +286,8 @@ typedef struct Pcl {
 
 extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
 extern f32 D_801F01EC;
@@ -298,6 +300,9 @@ void func_801982F0(Unk300 *o);
 void func_8014932C(Vec3f *a, Vec3f *b);
 void func_801971A8(Vec3f *a);
 void func_801B0DDC(void);
+void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
+void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
+extern f32 D_801F0DA0;
 
 /* func_8019DEE8's callees. */
 extern void func_80178704(SfxSlot *arg0);
@@ -1134,8 +1139,6 @@ void func_8019DEE8(Unk300 *o) {
     }
 }
 
-#define ABS(x) ((x) > 0.0f ? (x) : -(x))
-
 /* The frame of a flying enemy with two looping sounds (its wings, slots 0 and
  * 1, played while animation 15, 13 or 9 runs and stopped otherwise).  On
  * opcode 9 it starts animation 9 when the step begins; on opcode 2 it turns,
@@ -1229,6 +1232,10 @@ void func_8019E248(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E538.s")
 
+/* func_8019E7E8: byte-exact in C (564/564, verified linked) and held back for
+ * a ruling: it needs `f32 step = 1.2566371f;`, a local holding a literal that
+ * is read at one site.  The body and the evidence are in
+ * notes/nearmiss/func_8019E7E8_564of564_NEEDS_RULING.c. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E7E8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019F0B8.s")
