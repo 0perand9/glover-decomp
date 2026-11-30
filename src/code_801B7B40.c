@@ -354,7 +354,6 @@ typedef struct NodeM {
     /* 0x163 */ u8 unk163;
 } NodeM;
 
-extern Vec3f D_801ED3C4;
 
 extern u8 D_801F20F4[][3];
 

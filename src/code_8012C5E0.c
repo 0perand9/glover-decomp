@@ -247,7 +247,6 @@ typedef struct Cut {
 extern Cut *D_801F9628;
 
 extern s32 D_8029F460;
-extern Vec3f D_801ED3C4;
 
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the

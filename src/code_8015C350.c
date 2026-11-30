@@ -132,7 +132,6 @@ typedef struct SurfType {
     /* 0x18 */ f32 unk18;
 } SurfType;
 
-extern Vec3f D_801ED3C4;
 extern SurfType D_801ED74C[];
 
 extern f32   sqrtf(f32 arg0);

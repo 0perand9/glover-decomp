@@ -282,7 +282,7 @@ typedef struct ActCol {
  * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
  * own, so include/variables.h cannot carry it yet. */
 extern PtclList D_8029F170;
-extern Vec3f D_801ED3C4;      /* the zero vector */
+/* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
 /* Ten runs of objects with consecutive ids whose rotations are coupled
  * (func_8017DC10); a zero stiffness ends the table.  The table stops on the

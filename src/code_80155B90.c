@@ -139,7 +139,6 @@ typedef struct Holder {
 
 
 extern u8   D_801071E8[];
-extern Vec3f D_801ED3C4;
 
 extern const f32 D_80107160;
 extern const f64 D_80107164;

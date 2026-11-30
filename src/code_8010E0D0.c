@@ -333,7 +333,6 @@ extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
-extern Vec3f  D_801ED3C4;
 extern s32    D_801E58B8;
 extern s32    D_801E5898;
 /* The stick's repeat delay. */

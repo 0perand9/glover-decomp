@@ -276,7 +276,6 @@ extern f32 D_801F1A54;
 extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
-extern Vec3f D_801ED3C4;
 
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);

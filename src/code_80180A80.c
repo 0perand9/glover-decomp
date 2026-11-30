@@ -74,7 +74,6 @@ extern s32 D_801EFCBC;
  * word read of the pair. */
 
 extern Plat *D_801EFCB4;
-extern Vec3f D_801ED3C4;
 
 extern Rec D_801EAA48[];
 extern u8 D_801EFCA0;

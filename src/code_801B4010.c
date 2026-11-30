@@ -205,7 +205,6 @@ extern s32 D_8029FA70;
 extern Actor *D_802900F0;
 extern s32 D_801F1B04;
 extern f32 D_801F1B08;
-extern Vec3f D_801ED3C4;
 extern f32 D_801F1B00;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;

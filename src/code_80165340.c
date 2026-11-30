@@ -281,7 +281,6 @@ typedef struct SaveSlot {
 extern s16      D_801E7460;
 extern s16      D_801E7462;
 extern SaveSlot D_801EAA44[];
-extern Vec3f     D_801ED3C4;
 extern u8       D_801ED684;
 extern Vec3f    D_801ED68C[];
 extern Vec3f    D_801ED6EC[];

@@ -183,7 +183,6 @@ typedef struct Cut {
     /* 0x08 */ s32 unk08;
 } Cut;
 
-extern Vec3f   D_801ED3C4;
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
 extern Vec3f   D_801F7D58;

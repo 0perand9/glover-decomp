@@ -485,7 +485,6 @@ extern Vec3f D_801F83F0;
  * integer lw/sw pair either way. func_8011C870 below copies it into
  * D_802978E8's leading vector and then writes that vector's .y with `swc1`,
  * so within this object the members are floats. */
-extern Vec3f D_801ED3C4;
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
 extern f32   D_801E762C;

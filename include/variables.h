@@ -134,6 +134,14 @@ extern u8 D_801EC7F4;
 extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern f32 D_801ED3BC;
+
+/* The zero vector (.data, all zeros): passed as the velocity of a particle
+ * that starts at rest, and copied whole. Its members are floats:
+ * func_8011C870 copies it into D_802978E8's leading vector and then writes
+ * that vector's .y with swc1. Seventeen files. */
+/* func_8019D294's data. (code_8019A990.c) */
+extern Vec3f D_801ED3C4;
+
 extern Quat D_801ED3D0;
 /* An axis and an angle: its vector part is copied whole and passed on its own
  * (see Quat in include/structs.h). Five files. */

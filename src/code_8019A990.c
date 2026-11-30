@@ -215,9 +215,6 @@ extern f32 D_801F0DA0;
 /* func_8019DEE8's callees. */
 extern void func_801B7984(Vec3f *p, f32 a);
 
-/* func_8019D294's data. */
-extern Vec3f D_801ED3C4;
-
 /* ---- the objects these functions reach.  Each is declared whole, with the
  * members this file reads (reduced copies of src/code_80191120.c's
  * declarations, which cite where src/code_80165340.c derives each base and
