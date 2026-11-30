@@ -236,6 +236,9 @@ extern Quat D_8029FA14;
  * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. */
 extern Src *D_80297900;
+/* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8029F487 is D_8029F468.unk1F
+ * in the files that can say so. Measured: as D_8029F468.unk1F func_801B3BB8
+ * no longer matches (same length, different words). */
 extern s8 D_8029F487;
 extern s32 D_8029F5CC;
 extern s32 D_8029F584;

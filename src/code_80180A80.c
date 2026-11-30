@@ -123,7 +123,6 @@ extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
 extern Group D_802991A0;
 extern u8 D_801FAACA[];
-extern s8 D_8029F487;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
@@ -425,7 +424,7 @@ void func_80180B78(void) {
                     cam->unk58.x = cam->unk58.y = cam->unk58.z = 0.0f;
                     cam->unk40 = cam->unk34;
                     D_801EFCFC = 0;
-                    D_8029F978.unk28 = D_801ED934[D_8029F487].unk00;
+                    D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
                 }
             }
         }
