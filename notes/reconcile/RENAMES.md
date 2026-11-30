@@ -28,7 +28,7 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 |---|---|---|
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
-| `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | CAM |
+| `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
@@ -47,7 +47,7 @@ from main @ 5e866fe will still have. All in commit 04a2b91.
 | code_80197360.c | `struct AnimClip` | `struct AnimSeg` | the 12-byte entries `ActAnim.unk48` points to; the header's tag |
 | code_80191120.c | `extern void func_80160728(Unk300 *o, f32);`, `extern void func_8015CB44(Unk300 *o);` | removed | functions.h declares both with `Actor *`; a second, different declaration does not compile |
 
-## The camera object (CAM and the commits after it)
+## The camera object (83f15db and the commits after it)
 
 `Camera` moved from code_80162BE0.c to structs.h unchanged except for three
 members named out of its padding (`s16 unk178`, `f32 unk17C`, `f32 unk184`,
