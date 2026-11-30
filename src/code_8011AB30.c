@@ -253,7 +253,6 @@ extern f32    D_801E674C;
 extern f32    D_801EE1F8;
 extern f32    D_801EE248;
 extern f32    D_801EE298;
-extern s16    D_8028FBF4;
 extern u8     D_802999E8[];
 extern f32    D_80299A40[];
 extern s32    D_801F7D80;
@@ -603,7 +602,7 @@ void func_8011BCB8(void) {
     D_802902D8.unk26 = 0;
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     if (D_801EC740 == 1) {
-        if (D_8028FBF4 == 0) {
+        if (D_8028FBD8.unk1C == 0) {
             D_8028F9C8.unk100 = &D_8029F978.unk34;
             D_8028F9C8.unk108 = &D_8029F978.unk58;
             D_801EC740 = 2;
