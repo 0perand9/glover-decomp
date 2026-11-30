@@ -771,13 +771,11 @@ void func_80182090(s32 arg0) {
                                              actor->unkE0, &actor->unkBC, &actor->unk9C,
                                              actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
                 if (actor->unk20 == 0x3C) {
-                    /* The BYTE at +0x25 of the actor (lbu at 0x80182B7C, the only
-                     * byte access to it in the ROM), which is the low half of
-                     * Actor.unk24, an s16 to the code that counts it down
-                     * (src/code_80165340.c). Which of the two the member is,
-                     * the ROM has not decided (notes/reconcile/EXCEPTIONS.md);
-                     * this file had a view of the actor with a u8 there. */
-                    func_80182F0C(actor, ((u8 *)&actor->unk24)[1]);
+                    /* unk24 is an s16 and func_80182F0C's parameter a u8: the
+                     * narrowing at the call is the ROM's `lbu 0x25` (0x80182B7C,
+                     * the low byte of the halfword, read directly). This file
+                     * once had a view of the actor with a u8 at +0x25 for it. */
+                    func_80182F0C(actor, actor->unk24);
                 } else {
                     func_80141720(&actor->unkE0);
                 }

@@ -129,8 +129,7 @@ round it. code_8019A990.c was freed at main @ f608692.
 
 Waiting on them: `Hit`, `Pcl`, `Meter`, `NodeK`, `Level`, the platform block
 definitions (`PlatSpin` and the rest; their tags stay), `ActCol`, `ActSkel`,
-the mesh node, `D_8029F170` in `variables.h`, `sprintf`, `Actor.unk24`
-against the byte at +0x25. `Unk300`/`NmeAi`/`Instr`: to be checked
+the mesh node, `D_8029F170` in `variables.h`, `sprintf`. `Unk300`/`NmeAi`/`Instr`: to be checked
 (code_80165340.c reads members through its `Rec`, tagged `struct Unk300`).
 
 ## Things found on the way that are not reconciliation
