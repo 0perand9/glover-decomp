@@ -246,7 +246,6 @@ s32  func_80148F10(Box *b, Vec3f *p);
 s32  func_80148FA8(Box *b, Vec3f *p, f32 extra);
 s32  func_80149044(Box *b, Vec3f *p);
 void func_801492FC(Vec3f *v);
-void func_8014932C(Vec3f *a, Vec3f *b);
 void func_80149350(Vec3f *a, Vec3f *b);
 void func_80149688(f32 *p);
 void func_801497D4(MtxF *m);
