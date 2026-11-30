@@ -383,3 +383,4 @@ sprites at +0xEC) and the list of them at 0x8029F210 are in `structs.h`.
 | `func_801AE0CC(Obj *o, s16)` reading `o->body.ctl->unk02` through a local `Ctl` (code_801A8E30.c) | `func_801AE0CC(Unk300 *o, s16)`, `o->actor.unkD4->unk02`: its one caller passes an enemy, and +0xD4 of an actor is its `ActStats` |
 | a local `Part` (code_8011AB30.c: what func_801A9054 returns); `.unk038`, `.unk03C`, `.unk060`, `.unk0C0`, `.unk0D0` (`Skel *`), `.unk0E0` (`Mat *`, its `unk70`) | `Bullet`; `.act.unk30`, `.act.unk34`, `.act.unk58`, `.act.unkAC.w`, `.act.unkC8` (`struct ActSkel *`), `.act.unkD8` (`struct ActCol *`, its `unk058[0].unk18`: the first sphere) |
 | a local `Part` (code_80197360.c); `.unk60` | `Bullet`; `.act.unk58` |
+| a local `Wrap` (a link, a word, an `Actor`) and `ListW` (code_801425D0.c); `lw->next`, `w->unk00`, `w->unk08`, `(Wrap *)&D_8029F210` | `Bullet`, `BulletList`; `lw->sentinel.prev`, `w->prev`, `w->act`, `&D_8029F210.sentinel` |
