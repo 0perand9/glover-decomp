@@ -14,7 +14,7 @@ obj,sym=args[0],args[1]
 VERB='-v' in sys.argv
 NH=40
 if '-n' in sys.argv: NH=int(sys.argv[sys.argv.index('-n')+1])
-W='.claude/worktrees/fn-801366E8'
+W=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the checkout this file is in
 rom=open(W+'/baserom.z64','rb').read()
 P='mips-unknown-linux-gnu-'
 def sec(name):

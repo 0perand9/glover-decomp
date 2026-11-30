@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# inside the project's nix-shell: cc0.sh cand.c out.o [-da]
+# inside the project's nix-shell: cc0.sh /abs/cand.c /abs/out.o [-da]   (it cds to the checkout)
 # cpp | cc1-sn0001 -O0 -G0 | fixup_asm | as -O1 : the commands the Makefile runs for src/code_80133E60.c
-W=.claude/worktrees/fn-801366E8
+W=$(cd "$(dirname "$0")/../.." && pwd)
 cd $W
 T=$(mktemp -d)
 ${PYTHON:-python3} tools/asm_processor.py strip "$1" "$T/x.c" >/dev/null || exit 1
