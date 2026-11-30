@@ -347,3 +347,13 @@ Private spellings:
 | `Pcl.unk11C` | `.unkE8.unk34` |
 | `union { u32 w; u8 b; } unkE4` in `Obj` (code_801425D0.c) | `u8 unkE4` |
 | `Obj unk08` in `Wrap` (code_801425D0.c), reached as `w->unk08.act` | `Actor unk08`: nothing shows the node to be a 0x120 record |
+| what func_801B66D4 returns, held in an `Obj *` (code_801A8E30.c: a list node whose body starts 8 bytes in) and reached as `p->body.sub[0].unk25`, `.unk14`, `.unk16`, `.unk28`, `.unk2A`, `.unk2E`, `.unk30`, `p->body.unk01C`, `.unk020`, `.unk0DE`, `.radius` | a `Pcl *`: `p->unkE8.unk24.unk05`, `.unkE8.unk18`, `.unkE8.unk1A`, `.unkE8.unk24.unk08`, `.unk0A`, `.unk0E`, `.unkE8.unk34`, `p->act.unk24`, `.act.unk28`, `p->unkE6`, `.act.unk34.y` |
+| the same held in a `u8 *` and indexed `o[0x105]` ... `o[0x107]` (code_801A8E30.c) | `o->unkE8.unk1D` ... `.unk1F` |
+| a local `Sub2` (code_801A8E30.c); `.unk2C`, `.unk2E` | `Spr`; `.unk24.unk08`, `.unk24.unk0A` |
+| `Actor *` for func_801B66D4's result (code_80179810.c) | `Pcl *`, members through `.act` |
+
+Published on `main` and changed with it:
+
+| was | now |
+|---|---|
+| `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)` | `Vec3f *arg2`: it is the velocity it hands to func_801B66D4, which copies it whole to +0x58 |

@@ -435,7 +435,7 @@ void func_801890EC(Light *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v
 void func_80188FD8(Light *n);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 /* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
- * `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)`, three parameters,
+ * `void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2)`, three parameters,
  * and that definition is matched.  func_80174D4C calls it with FOUR
  * arguments: `addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of
  * the `jal`s at 0x80174FC0 and 0x80175184.  With the definition's prototype

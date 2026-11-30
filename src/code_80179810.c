@@ -329,7 +329,7 @@ void func_801AE510(void);
 Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
 void func_801A8E54(Chunk *c);
-Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
+Pcl *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);
@@ -388,7 +388,7 @@ void func_80179810(void) {
     Plat *next;
     Plat *p;
     Chunk *c;
-    Actor *a;
+    Pcl *a;
     s32 i;
     s32 n;
 
@@ -431,13 +431,13 @@ void func_80179810(void) {
                     sp18.y = func_80147000(0xA) + 5;
                     a = func_801B66D4(4, &sp28, &sp18, 0, 0);
                     if (a != NULL) {
-                        a->unk28 |= 0x10000;
-                        a->unkC8 = o->unk24->unk04;
-                        a->unkBC.x *= (func_80147000(6) + 6) / 10.0f;
-                        a->unkBC.y *= (func_80147000(6) + 6) / 10.0f;
-                        a->unkBC.z *= (func_80147000(6) + 6) / 10.0f;
-                        a->unk90[0] = func_80147000(0xA) / 5.0f;
-                        a->unk90[1] = func_80147000(0xA) / 5.0f;
+                        a->act.unk28 |= 0x10000;
+                        a->act.unkC8 = o->unk24->unk04;
+                        a->act.unkBC.x *= (func_80147000(6) + 6) / 10.0f;
+                        a->act.unkBC.y *= (func_80147000(6) + 6) / 10.0f;
+                        a->act.unkBC.z *= (func_80147000(6) + 6) / 10.0f;
+                        a->act.unk90[0] = func_80147000(0xA) / 5.0f;
+                        a->act.unk90[1] = func_80147000(0xA) / 5.0f;
                     }
                     if (!(o->unk14 & 0x80000)) {
                         sp18.x = (func_80147000(0x65) - 0x32) / 10.0f;
