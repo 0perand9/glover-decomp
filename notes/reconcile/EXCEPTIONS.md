@@ -119,6 +119,12 @@ new code lands in these structs.
 | `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
 | `Actor.unk90` | `f32[3]` (code_8015C350.c indexes it with a variable) | `Vec3f`, like `unk78` and `unk84` beside it | nothing copies it whole | an aggregate copy (three consecutive lw/sw or lwc1/swc1 of +0x90/94/98) |
 
+`ActStats.unk00` (beside `unk03` above) was never on this list, because only
+one file used it; it is DECIDED all the same: `s8`, by the branch
+feat/tu-8012C5E0 on the owner's instruction, from seventeen `lb` loads in
+func_801308A4 and func_8012D478 (code_8012C5E0.c). The addresses are at the
+member in `include/structs.h` and the row is in `RENAMES.md`.
+
 `Actor.unk78` and `Actor.unk84` were on this list and are decided: both are
 `Vec3f` (each is copied whole by matched code, and the code that indexes
 them is byte-identical on the struct). The comment at `Actor` has the

@@ -55,6 +55,9 @@ void func_8012A738(u8 r, u8 g, u8 b);
 void func_8012C2B0(u8 *dst, u8 c, s32 n);
 s32 func_8012C3BC(u8 *src, u8 *dst);
 
+/* src/code_8012C5E0.c */
+void func_80132648(void);
+
 /* src/code_80132940.c */
 void func_80132990(void);
 void func_80132A30(void);
@@ -274,6 +277,9 @@ void func_801964B0(void);
 void func_801975A8(void *stream);
 void func_8019764C(void *stream);
 void func_801976F0(void *stream);
+
+/* src/code_8019A990.c */
+s32 func_801A67E4(void);
 
 /* src/code_801A6820.c */
 void func_801A6820(void);

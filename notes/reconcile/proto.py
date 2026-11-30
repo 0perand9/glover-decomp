@@ -49,7 +49,7 @@ HEADER = "include/functions.h"
 FROZEN = {"src/code_80133E60.c", "src/code_80165340.c", "src/code_8011C7F0.c",
           "src/code_8019A990.c", "src/code_8012C5E0.c"}
 PYTHON = os.environ.get("PYTHON", "python3")
-LOG = os.path.join(ROOT, "notes", "reconcile", "proto_failures.log")
+LOG = os.path.join(ROOT, "build", "proto_failures.log")
 
 
 def game_files():

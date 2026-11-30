@@ -648,7 +648,6 @@ extern s16    D_80297C12;
 extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern s32    D_802900F0;
-extern s32    D_801EFCF8;
 extern Vec3f  D_801EFCCC;
 extern u8     D_80290430[];
 extern Unk300 D_802993E8[];

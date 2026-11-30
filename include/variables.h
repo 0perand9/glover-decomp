@@ -71,10 +71,13 @@ extern s16 D_801EAB24;
 extern u8 D_801EAB29;
 
 extern s32 D_801EC740;
+extern u8 D_801EC748;
+extern u8 D_801EC749;
 extern u8 D_801EC7A5;
 extern u8 D_801EC7A6;
 extern u8 D_801EC7A7;
 extern u8 D_801EC7A8;
+extern Vec3f D_801EC7B0;
 extern s32 D_801EC7C8;
 
 /* func_8013FCDC's switch between the two ends of the table: allocations made
@@ -84,6 +87,7 @@ extern s32 D_801EC7CC;
 
 extern u8 D_801EC7D0;
 extern u8 D_801EC7D2;
+extern u8 D_801EC7D3;
 extern u8 D_801EC7D8;
 extern s16 D_801EC7DA;
 extern s16 D_801EC7DC;
@@ -101,18 +105,23 @@ extern Quat D_801ED3D0;
 extern s32 D_801ED670;
 extern f32 D_801ED680;
 extern u8 D_801EEB60;
+extern f32 D_801EEB84;
+extern f32 D_801EEC40;
 extern f32 D_801EF444;
 extern s8 D_801EFC80[];
 extern u8 D_801EFC92;
 extern Vec3f D_801EFCD8;
+extern s32 D_801EFCF8;
 extern s32 D_801EFCFC;
 extern s32 D_801EFD00;
 extern s32 D_801EFD50;
 extern s32 D_801F0198;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
+extern f32 D_801F1A6C;
 extern s16 D_801F1A98[];
 
+extern u8 D_801F20F0;
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
 extern u64 D_801F43D0;
 
@@ -149,6 +158,7 @@ extern Actor D_8028F8E0;
 
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
+extern f32 D_8028FBCC;
 extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 
@@ -165,6 +175,9 @@ extern Actor D_802902D8;
 extern s32 D_80290428;
 
 extern Actor D_80297940[];
+extern u8 D_802988B8;
+extern u8 D_802988B9;
+extern u8 D_802988BA;
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and func_8012801C needs the aggregate for its own neighbour. Spelling
  * this store as an array element costs func_8011FB8C 14 words (104/118):
