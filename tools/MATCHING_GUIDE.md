@@ -135,7 +135,7 @@ build is re-verified after any change:
 |---|---|
 | `move` -> `addu` | 8730 addu-form vs 360 or-form |
 | FP compare -> insert hazard nop | 2025 with nop, 0 without |
-| `sym($reg)` -> use `$at` as scratch | confirmed by disassembly both ways |
+| `sym($reg)` -> use `$at` as scratch (`sym+off` and `sym-off` alike: cc1 writes `lbu $3,D_801E7390-14($2)` for an index with a negative constant part, ROM 0x80123B68) | confirmed by disassembly both ways |
 | `div`/`divu` -> explicit check expansion | 81 div-then-branch, 0 branch-then-div |
 | bare-symbol load/store -> explicit `lui`+op | 14 mflo->mult pairs, all 2 apart |
 | `li.s`/`li.d` into `$fN` -> pooled in `.rdata` | func_80181DC8's 17-entry pool matches the emitted macros one for one |

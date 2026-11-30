@@ -125,10 +125,29 @@ def reads_reg(line, reg):
 # It passes the test in MATCHING_GUIDE's "What belongs in fixup_asm": cc1 wrote
 # `lw $5,sym($3)` and left the scratch register to the assembler, so the
 # assembler had latitude here. The rule makes fixup do LESS, deferring to gas.
+#
+# The offset is SIGNED. The group took `sym+off` only until func_80123514
+# (code_8011C7F0): for
+#     D_801E7390[D_801E7530[0].unk03].unk02[D_801E7530[0].unk11 - 16]
+# cc1 folds the constant part of the index into the symbol and writes
+#     lbu  $3,D_801E7390-14($2)
+# which the `+`-only group did not match, so the line went to GNU as as it
+# was and came back with the DESTINATION as scratch:
+#     lui $v1,%hi(D_801E7390-14) / addu $v1,$v1,$v0 / lbu $v1,%lo(D_801E7390-14)($v1)
+# The ROM has $at there (0x80123B68..70), as at every `+` site:
+#     lui $at,0x801E / addu $at,$at,$v0 / lbu $v1,0x7382($at)
+# This is the rule above with an omission mended, not a second rule. The
+# captured text is not parsed: `sym-14` is re-emitted whole inside %hi() and
+# %lo(), which gas takes as it takes `sym+14`. One other line of the shape is
+# in the tree's 168 .raw.s, `lw $2,D_801F6128-4($2)` in func_8010F520
+# (code_8010E0D0); its destination is its base, so the rule leaves it alone
+# with either group. Measured with this change ALONE (func_80123514 still
+# assembly), from an empty build/: 0 of 168 .raw.s, 0 of 168 .fixed.s and
+# 0 of 382 objects differ; make verify OK byte-for-byte.
 SYMBASE_SDK_SKIP = ("lw", "lh", "lhu", "lb", "lbu")
 SYMBASE = re.compile(
     r'^(\s*)(lw|sw|lh|lhu|lb|lbu|sh|sb|lwc1|swc1)\s+'
-    r'(\$[a-z0-9]+),\s*([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\((\$[a-z0-9]+)\)\s*$')
+    r'(\$[a-z0-9]+),\s*([A-Za-z_]\w*(?:\s*[+-]\s*[0-9A-Fa-fx]+)?)\((\$[a-z0-9]+)\)\s*$')
 
 # Three-operand div/divu macro. GNU as puts the div itself in the delay slot of
 # the divide-by-zero check; the period assembler emitted the div first and
