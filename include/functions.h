@@ -289,6 +289,9 @@ void func_801A8794(void);
 void func_801A8E30(void);
 void func_801AE204(s16 arg0);
 void func_801AE244(void);
+#ifndef LOCAL_PROTOTYPE_func_801AE2E8
+void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2);
+#endif
 
 /* src/code_801AE510.c */
 void func_801B101C(s32 arg0);

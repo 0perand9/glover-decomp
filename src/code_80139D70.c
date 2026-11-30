@@ -113,7 +113,6 @@ extern void func_801CF5B8(s32 *arg0);
 
 extern u8    D_801EC7A4;
 extern Obj  *D_8026A148;
-extern Camera D_8028F9C8;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
 extern s32   D_80284E98;
@@ -172,8 +171,6 @@ extern Thing *D_80297904;
 extern s16 D_8029010A;
 extern Vec3f  D_8029F9DC;
 extern Vec3f  D_8025D678;
-extern s32 D_8029F574;
-extern s32 D_80290134;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
 extern s32 D_801F9688;
@@ -1516,7 +1513,7 @@ void func_8013F358(void) {
         D_8029010A = 0;
         sp10 = D_8029F978.unk58;
         D_8025D678 = D_802902D8.unk34;
-        D_8029F574 &= ~8;
+        D_8029F468.unk10C &= ~8;
         D_8029F978.unk28 &= ~0x40000000;
         func_8015D020(&D_802902D8);
         func_8015D020(&D_8029F978);
@@ -1527,7 +1524,7 @@ void func_8013F358(void) {
             D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
         }
         func_8015D020(&D_8028F8E0);
-        D_80290134 &= ~1;
+        D_8028FBD8.unk55C &= ~1;
         if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
             func_801ACDFC();
         }

@@ -65,13 +65,30 @@
  * the period assembler's li.s/li.d pool and nothing else, per function in
  * first-use order, so the functions below write their constants as plain
  * literals and must stay in text order.
+ *
+ * DATA AND BSS: the object owns and DEFINES its globals, .data
+ * [0x801EC740, 0x801EC7A0) and .bss [0x801FA9E0, 0x801FB298); it is the
+ * first game file that does. Their addresses come from the order of the
+ * definitions below and from nothing else (notes/STITCH_FREE.md, the shift
+ * test), so that order is part of the match.
  */
 
-/* The head of the run: the unreferenced "$Revision:" pair every source file
- * in this ROM emits. Nothing points at it, so splat cannot place it by
- * migration; it has to lead the file's rodata by hand or every later literal
- * in the run is emitted 0x24 bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80133E60/D_80105940.s")
+/* The head of the run: the "$Revision:" pair every source file in this ROM
+ * emits, 0x24 bytes at 0x80105940 that nothing references. They are two
+ * `#ident` directives. Measured: for
+ *     #ident "$Revision: 1.17 $"
+ *     #ident "$Revision: 1.49 $"
+ * this cc1 writes `.rdata` and two `.ascii` lines at the head of its output,
+ * with no label and no alignment between them or behind them: two 18-byte
+ * strings 0x12 apart, which no pair of char arrays gives (cc1 word-aligns an
+ * array, so a second one would sit at +0x14). The first pooled constant
+ * follows directly, at pair + 0x24, where the ROM has it.
+ * In the original they came from two headers every file includes (the same
+ * two revisions appear in libultra's own objects: notes/SDK_REFERENCES.md);
+ * which headers is not known, and include/ is not this file's to edit, so
+ * they stand here. This file has no GLOBAL_ASM pragma left. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The actor sub-objects this file reaches (tags from include/structs.h). Each
  * is the union of what src/code_80165340.c and src/code_80162BE0.c name in
@@ -112,68 +129,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
  *                   passed on as a plane at 0x80138698 (there: inside
  *                   u8 unk4D8[0x18])
  *   +0x570  s16     lh at 0x80137F4C      (there: u8 unk570[4]) */
-
-typedef struct Unk5AC {
-    /* 0x000 */ s16    unk00;
-    /* 0x002 */ s16    unk02;
-    /* 0x004 */ s16    unk04;
-    /* 0x006 */ u8     unk06[2];
-    /* 0x008 */ s32    unk08;
-    /* 0x00C */ s32    unk0C;
-    /* 0x010 */ s16    unk10;
-    /* 0x012 */ s16    unk12;
-    /* 0x014 */ s8     unk14;
-    /* 0x015 */ u8     unk15;
-    /* 0x016 */ s16    unk16;
-    /* 0x018 */ s32    unk18;
-    /* 0x01C */ s16    unk1C;
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ s16    unk20;
-    /* 0x022 */ u8     unk22;
-    /* 0x023 */ u8     unk23;
-    /* 0x024 */ u8     unk24[2];
-    /* 0x026 */ s16    unk26;
-    /* 0x028 */ u8     unk28[4];
-    /* 0x02C */ s32    unk2C;
-    /* 0x030 */ Actor  unk030;
-    /* 0x114 */ Actor  unk114;
-    /* 0x1F8 */ u8     unk1F8[0x2AC];
-    /* 0x4A4 */ f32    unk4A4;
-    /* 0x4A8 */ Vec3f  unk4A8;     /* swc1 x3 at 0x80136E60; copied whole at 0x80138950 */
-    /* 0x4B4 */ u8     unk4B4[8];
-    /* 0x4BC */ void  *unk4BC;
-    /* 0x4C0 */ u8     unk4C0[0x10];
-    /* 0x4D0 */ void  *unk4D0;
-    /* 0x4D4 */ f32   *unk4D4;
-    /* 0x4D8 */ u8     unk4D8[0xC];
-    /* 0x4E4 */ Plane *unk4E4;
-    /* 0x4E8 */ u8     unk4E8[8];
-    /* 0x4F0 */ Actor *unk4F0;     /* lw at 0x801383F8, then Actor members off it */
-    /* 0x4F4 */ Vec3f  unk4F4;
-    /* 0x500 */ s16    unk500;
-    /* 0x502 */ u8     unk502[2];
-    /* 0x504 */ s16    unk504;
-    /* 0x506 */ u8     unk506[2];
-    /* 0x508 */ struct Ply *unk508;
-    /* 0x50C */ f32    unk50C;     /* lwc1 at 0x80138184 */
-    /* 0x510 */ u8     unk510[8];
-    /* 0x518 */ void  *unk518;
-    /* 0x51C */ s16    unk51C;
-    /* 0x51E */ u8     unk51E[0x12];
-    /* 0x530 */ s16    unk530;     /* lh at 0x80137F3C */
-    /* 0x532 */ u8     unk532[0x14];
-    /* 0x546 */ s16    unk546;
-    /* 0x548 */ u8     unk548[0xE];
-    /* 0x556 */ s16    unk556;
-    /* 0x558 */ u8     unk558[4];
-    /* 0x55C */ s32    unk55C;
-    /* 0x560 */ u8     unk560[4];
-    /* 0x564 */ s32    unk564;
-    /* 0x568 */ struct Prop *unk568[2];
-    /* 0x570 */ s16    unk570;
-    /* 0x572 */ u8     unk572[2];
-    /* 0x574 */ SfxSlot unk574[2];
-} Unk5AC; /* 0x5AC */
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C (the ROM
  * indexes it as ((i << 3) - i) << 2), as src/code_8015C350.c declares it. */
@@ -239,14 +194,37 @@ typedef struct {
 } OSContPad; /* 0x6 */
 
 extern SaveSlot D_801EAA44[];
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EC740, 0x801EC7A0),
+ * 0x60 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of main_data; notes/code_80133E60_GLOBALS.md has the extent's evidence,
+ * notes/STITCH_FREE.md the rules). cc1 writes an initialised global into .data where its definition
+ * stands, in definition order, static or not, so the order of these lines IS
+ * the layout: do not sort or regroup them. The two zero bytes at 0x801EC74A
+ * and the two at 0x801EC776 are cc1's own `.align 2` ahead of an array and
+ * of a float; nothing here writes them.
+ * That the ones holding zero are in .data at all says the source gave each
+ * an explicit `= 0`: without an initialiser this cc1 emits `.comm` and the
+ * variable goes to .bss (as the ones further down do).
+ *
+ * The view mode (0 is the look-around view: func_8013640C stores 0 and
+ * func_801364D0 puts 1 back; func_801366E8 tests for 1 or 2). Stored here
+ * and by src/code_8011AB30.c, read by ten more objects;
+ * include/variables.h declares it. First word of the run. */
+s32 D_801EC740 = 1;
 /* The port whose buttons are being recorded (compared with D_80202218 at
- * 0x8013534C and used as the index at 0x801353D4). */
-extern s32 D_801EC744;
-extern u8 D_801EC748;
-extern u8 D_801EC749;
+ * 0x8013534C and used as the index at 0x801353D4). Nothing in the ROM writes
+ * it. */
+s32 D_801EC744 = 0;
+u8 D_801EC748 = 0;
+u8 D_801EC749 = 0;
 /* One mask per button, in the order of Pad190's arrays: la at 0x80134460,
- * + (i << 1) at 0x80134468. */
-extern u16 D_801EC74C[14];
+ * + (i << 1) at 0x80134468. The values are libultra's CONT_A, CONT_B, CONT_G
+ * (Z), CONT_START, CONT_L, CONT_R, the d-pad left, right, up, down and the C
+ * buttons left, right, up, down. Fourteen: the next symbol is 28 bytes on. */
+u16 D_801EC74C[14] = {
+    0x8000, 0x4000, 0x2000, 0x1000, 0x0020, 0x0010, 0x0200,
+    0x0100, 0x0800, 0x0400, 0x0002, 0x0001, 0x0008, 0x0004,
+};
 /* The demo's input record and the cursor into it: a run of (frame, buttons)
  * pairs of 16-bit words, closed by a frame of -1.
  * THE CURSOR IS A POINTER TO A 16-BIT TYPE: it is stepped by `lw / addiu 2 /
@@ -257,43 +235,90 @@ extern u16 D_801EC74C[14];
  * and casts; that object is -O2, where the two cannot be told apart. u16
  * against s16 is a CHOICE: every load through it is narrowed again by the
  * store that follows. The start pointer is declared the same type because
- * it is assigned to the cursor (0x801355D4); nothing here reads through it. */
-extern u16 *D_801EC768;
+ * it is assigned to the cursor (0x801355D4); nothing here reads through it.
+ * The start pointer is initialised (.data); the cursor, D_801FB260, is not
+ * (.bss, below). */
+u16 *D_801EC768 = NULL;
 /* The recorded port's buttons as a bit mask, this frame's and the frame
  * before's. CHOICE: one array of two. The ROM reads and writes 0x801EC76C and
  * 0x801EC76E as separate halfwords (0x801353A0, 0x801353A8) and nothing
- * relates them; two adjacent variables assemble identically. */
-extern u16 D_801EC76C[2];
-extern u16 D_801EC770;        /* lhu, addiu 1, sh at 0x80135538..0x80135548 */
-extern s16 D_801EC772;        /* lh at 0x80135788; compared with -1 at 0x80135800 */
-extern s16 D_801EC774;        /* lh at 0x80135818 */
-extern f32 D_801EC778;
-extern f32 D_801EC77C;
-extern f32 D_801EC780;
-extern f32 D_801EC784;
-extern f32 D_801EC788;
-extern s32 D_801EC78C;
-extern f32 D_801EC794;
-extern f32 D_801EC798;
-extern f32 D_801EC79C;
+ * relates them; two adjacent variables assemble identically, in the code and
+ * (a u16 scalar is `.align 1`) in .data. */
+u16 D_801EC76C[2] = { 0xFFFF, 0xFFFF };
+u16 D_801EC770 = 0;           /* lhu, addiu 1, sh at 0x80135538..0x80135548 */
+s16 D_801EC772 = 0;           /* lh at 0x80135788; compared with -1 at 0x80135800 */
+s16 D_801EC774 = 0;           /* lh at 0x80135818 */
+f32 D_801EC778 = 0.4f;
+f32 D_801EC77C = 0.3f;
+f32 D_801EC780 = 200.0f;
+f32 D_801EC784 = 16.0f;
+f32 D_801EC788 = 100.0f;
+s32 D_801EC78C = 0;
+/* UNKNOWN: no instruction in the ROM references 0x801EC790, and no data word
+ * holds its address. The word is 0x3BE56042, which is 0.007f, and it sits
+ * between two of this object's own variables, so it is defined as what its
+ * bytes and its neighbours say: one more f32 of this run that nothing uses. */
+f32 D_801EC790 = 0.007f;
+f32 D_801EC794 = 6.0f;
+f32 D_801EC798 = 1.0f;
+f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
 extern SurfType D_801ED74C[];
 extern f32 D_801EEB84;
 extern f32 D_801EF474;
 extern f32 D_801F1A94;
 extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
-extern s32 D_801FA9E0;
-extern u16 D_801FA9E4;        /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
-extern s32 D_801FA9E8;
-extern u8 D_801FA9F0[];
-extern OSContStatus D_801FAA08[];
-extern f32 D_801FAA1C;
-extern u8 D_801FAA20[];
-extern Pad190 D_801FAA90[];
-extern u16 *D_801FB260;
-extern u8 D_801FB264[];
-extern u8 D_801FB268[];
-extern OSContPad D_801FB280[];
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
+ * 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of main_bss; notes/code_80133E60_GLOBALS.md has the extent's evidence,
+ * notes/STITCH_FREE.md the rules). The ROM lays the block out as ONE list,
+ * each variable after the one before, aligned to 8 if it is 8 bytes or more,
+ * to 4 if 4 or more, to 2 if 2 or more; and cc1 writes a file's `.comm` /
+ * `.lcomm` lines at the end of its output in the order each variable was
+ * FIRST DECLARED. So the order of these lines is the layout, an `extern` of
+ * one of them placed above this block (here or in a header) would move it,
+ * and none of them may gain an initialiser (that would move it to .data).
+ * The gaps at 0x801FA9E6 (2) and 0x801FA9EC (4) are that alignment.
+ *
+ * None is `static`. Five cannot be (other files use them); for the rest the
+ * ROM does not say, and the layout is the same either way. The first three
+ * are each used by one function only, in function order, which is also where
+ * `static` locals of func_8013407C and func_80135568 would land: a CHOICE.
+ *
+ * The frame func_8013407C last ran in (compared with D_802004E0). */
+s32 D_801FA9E0;
+u16 D_801FA9E4;               /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
+s32 D_801FA9E8;               /* the frame func_80135568 last ran in */
+/* The controllers' message queue: an OSMesgQueue, 0x18 bytes (the next
+ * symbol is 0x18 on). No header the game's files include has the type, so it
+ * is the bytes; src/libultra/os/osint.h has the layout. */
+u8 D_801FA9F0[0x18];
+OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
+/* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
+ * what func_8010D4DC returns here when it writes the demo record out, and
+ * func_8012399C in src/code_8011C7F0.c reads it. It is defined here because
+ * it lies between two of this object's variables. */
+s32 D_801FAA18;
+f32 D_801FAA1C;
+/* The second queue's messages: osCreateMesgQueue(D_801FB268, D_801FAA20, 8). */
+void *D_801FAA20[8];
+/* UNKNOWN: 0x50 bytes that no instruction in the ROM references and no data
+ * word points at, between the eight messages above and the pads below.
+ * Whether the buffer was declared longer than the count it was created with
+ * or other variables nobody uses follow it, the ROM does not say; they are
+ * defined as bytes so that the block's layout is the ROM's. */
+u8 D_801FAA40[0x50];
+/* Five records: the room to the next symbol is 5 * 0x190 exactly. Ports 0..3
+ * are the loop's in func_80133E60; src/code_80180A80.c uses the fifth. */
+Pad190 D_801FAA90[5];
+u16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
+/* The first queue's one message. CHOICE: an array of one; a scalar passed by
+ * address assembles the same. */
+void *D_801FB264[1];
+/* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
+ * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
+u8 D_801FB268[0x18];
+OSContPad D_801FB280[4];      /* what osContGetReadData fills */
 extern Camera D_8028F9C8;
 /* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
  * (unk1CC at 0x8028FB94). No instruction this object has relates it to the

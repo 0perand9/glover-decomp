@@ -1,5 +1,6 @@
 #include "common.h"
 #include "structs.h"
+#define LOCAL_PROTOTYPE_func_801AE2E8
 #include "functions.h"
 #include "variables.h"
 
@@ -30,13 +31,6 @@ typedef struct AnimSeg {
     /* 0x04 */ f32 unk04;
     /* 0x08 */ u8  unk08[4];
 } Seg;                                     /* 0x0C */
-
-typedef struct Ply {                       /* *D_802900E0 */
-    /* 0x00 */ u8   unk00[0x54];
-    /* 0x54 */ ActAnim *unk54;
-    /* 0x58 */ u8   unk58[0xE4];
-    /* 0x13C */ f32 unk13C;                /* case 31: lwc1 0x13C($v0) at 0x8016DC40 */
-} Ply;
 
 /* A platform: a node of the list at D_802904D4, and what an actor's ActCol
  * names in unk178[] as the things it stands on.  src/code_80179810.c has the
@@ -83,8 +77,8 @@ typedef struct ObjCat {
     /* 0x20 */ s32   unk20;
 } ObjCat;
 
-typedef struct Obj {
-    /* 0x000 */ struct Obj *next;
+typedef struct Plat {
+    /* 0x000 */ struct Plat *next;
     /* 0x004 */ u8   unk004[0x14];
     /* 0x018 */ s32  unk018;
     /* 0x01C */ u8   unk01C[0x10];
@@ -94,7 +88,11 @@ typedef struct Obj {
     /* 0x038 */ ObjPath *unk038;
     /* 0x03C */ u8   unk03C[0x14];
     /* 0x050 */ ObjCat *unk050;
-    /* 0x054 */ u8   unk054[0x1C];
+    /* 0x054 */ ActAnim *unk054;           /* `Port *` in src/code_80179810.c; this file reads the
+                                            * s16 at +2 of it and typed it ActAnim (it was the
+                                            * member unk54 of a second view of this record, `Ply`,
+                                            * what D_8028FBD8.unk508 points to) */
+    /* 0x058 */ u8   unk058[0x18];
     /* 0x070 */ f32  unk070;
     /* 0x074 */ u8   unk074[4];
     /* 0x078 */ u16  unk078;
@@ -281,7 +279,7 @@ typedef struct ActSkel {
  * here at +0x22, +0x30 and +0x34 are Actor's, and case 36 indexes the array
  * with a Actor's unk0D4->unk02.  It is not the same type: a Actor is 0xE4
  * bytes and these records are 0x300. */
-typedef struct Rec {
+typedef struct Unk300 {
     /* 0x000 */ Actor unk000;
     /* 0x0E4 */ u8    unk0E4[0x164];
     /* 0x248 */ s16   unk248;     /* func_801764A8: sh at 0x80176564 */
@@ -339,191 +337,6 @@ typedef struct Pcl {
     /* 0x0E4 */ u8    unkE4[4];
     /* 0x0E8 */ Prop  unkE8;
 } Pcl;                                     /* 0x120 */
-
-/* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
- *
- *   - func_801758D0 holds &D_80290140 in $s0, forms 0x8028FBD8 as
- *     "addiu $a0,$s0,-0x568" (0x80175BC0) and passes it to func_8013FBC0 with
- *     0x5AC in $a1.  func_8013FBC0 zeroes n bytes (matched, in
- *     src/code_8013FBC0.c), so the object is [0x8028FBD8, 0x80290184).  cse's
- *     use_related_value can only derive one address from another when both
- *     share a symbol, so 0x80290140 is inside the same symbol, and nothing
- *     lower is: 0x8028FBD8 is the address the whole is cleared from.
- *   - The same function forms 0x8028FC08 as "addiu $s1,$s0,-0x538"
- *     (0x80175BD0) and 0x8028FCEC as "addiu $s0,$s0,-0x454" (0x80175BF4),
- *     zeroes 0xE4 bytes at each and hands each to func_80142700, which
- *     allocates an actor record's sub-objects (src/code_801425D0.c): two
- *     embedded Scenes, at +0x30 and +0x114.
- *     func_80167604 forms 0x8028FCEC as "addiu $a0,$a0,0x114" off
- *     &D_8028FBD8 itself (0x801680B8).
- *   - func_80160EFC forms 0x802900CC as "addiu $a1,$s0,0x4DE" off
- *     &D_8028FBEE (0x8016161C, twice more below) and 0x802900AC as
- *     "addiu $a1,$s0,0x470" off &D_8028FC3C (0x80161068).
- *   - func_80171924 reads 0x8028FBF6 as "lh -0x556($s0)" off &D_8029014C
- *     (0x80171C20), reads 0x8029014C as "lw 0x54C($a0)" off &D_8028FC00
- *     (0x801723B8) and forms 0x80290118 as "addiu $s0,$v1,0x522" off
- *     &D_8028FBF6 (0x80172474).  func_8011CD50 forms 0x8029014C as
- *     "addiu $s0,$s0,0x558" off &D_8028FBF4 (0x8011CDC8).
- *
- * So the counters at 0x8028FBD8.., the pointers and vectors around
- * 0x80290094 and the two sound slots at 0x8029014C, which end exactly at
- * +0x5AC, are members of one object.  notes/func_8016A058/addrscan.py lists
- * every such relation in the ROM for an address range; bzscan.py lists the
- * func_8013FBC0 calls.
- *
- * Only the members func_8016A058 touches are named.  Between +0x1F8 and
- * +0x4A4 the ROM takes addresses at 0xE4 spacing (0x8028FDD0, 0x8028FEB4,
- * 0x8028FF98, each related to its own +0xC8 in func_8018C700 or
- * func_8018D39C), which looks like three more Scenes; nothing here needs them and they are left
- * as bytes.  Other matched files still declare several of these addresses
- * as their own externs (D_8028FBD8 as an s16 in src/code_801AE510.c,
- * D_8028FBF4 in src/code_8011AB30.c, D_8029014C in two); those files touch
- * them once per block, where the two spellings assemble identically. */
-typedef struct Unk5AC {
-    /* 0x000 */ s16    unk00;
-    /* 0x002 */ s16    unk02;
-    /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
-                                    * where a plain scalar folds both */
-    /* 0x006 */ u8     unk06[2];
-    /* 0x008 */ s32    unk08;
-    /* 0x00C */ s32    unk0C;
-    /* 0x010 */ s16    unk10;
-    /* 0x012 */ s16    unk12;
-    /* 0x014 */ s8     unk14;      /* la + lb 0x0($s1), 0x8016CD18 */
-    /* 0x015 */ u8     unk15;
-    /* 0x016 */ s16    unk16;
-    /* 0x018 */ s32    unk18;
-    /* 0x01C */ s16    unk1C;      /* func_80173CE8: la + lh/sh 0($a1), 0x80173D00 */
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ s16    unk20;      /* case 0 opens by putting &it in $s1
-                                    * (0x8016ACBC) and works off that base */
-    /* 0x022 */ u8     unk22;      /* case 39: la + lbu/sb 0($s2) */
-    /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
-    /* 0x024 */ u8     unk24[2];
-    /* 0x026 */ s16    unk26;
-    /* 0x028 */ u8     unk28[4];
-    /* 0x02C */ s32    unk2C;
-    /* 0x030 */ Actor  unk030;
-    /* 0x114 */ Actor  unk114;
-    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: func_80174D4C works */
-    /* 0x2DC */ Actor  unk2DC;     /* on each by its members (their unkC8, unk78, */
-    /* 0x3C0 */ Actor  unk3C0;     /* unk9C, unkBC ... off one base register each) */
-    /* 0x4A4 */ f32    unk4A4;
-    /* 0x4A8 */ Vec3f   unk4A8;
-    /* 0x4B4 */ u8     unk4B4[4];
-    /* 0x4B8 */ Obj    *unk4B8;     /* the catapult at work (func_801735E8) */
-    /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
-                                    * (0x8016D124..30): a member is reloaded
-                                    * after the outgoing-argument store, a
-                                    * scalar global is not */
-    /* 0x4C0 */ Vec3f   unk4C0;     /* func_801743A8 passes its address to the vector
-                                     * functions, as &unk4CC - 0xC (0x80174698) */
-    /* 0x4CC */ Obj    *unk4CC;     /* a platform: its actor's position is taken,
-                                     * `addiu $a2,$a2,0xB4` at 0x801746B0 */
-    /* 0x4D0 */ void  *unk4D0;
-    /* 0x4D4 */ f32   *unk4D4;
-    /* 0x4D8 */ u8     unk4D8[0x18];
-    /* 0x4F0 */ Actor *unk4F0;     /* case 40 reloads it at 0x8016FBCC, 0x8016FD50,
-                                    * 0x8016FEA0, ... after each pointer store */
-    /* 0x4F4 */ Vec3f   unk4F4;
-    /* 0x500 */ s16    unk500;
-    /* 0x502 */ s16    unk502;     /* func_80173F6C: sh at 0x8017401C */
-    /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
-    /* 0x506 */ u8     unk506[2];
-    /* 0x508 */ struct Ply *unk508;
-    /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
-    /* 0x510 */ u8     unk510[8];
-    /* 0x518 */ struct Pcl *unk518;  /* func_80175560 stores func_801B66D4's result here */
-    /* 0x51C */ s16    unk51C;
-    /* 0x51E */ u8     unk51E[0x12];
-    /* 0x530 */ s16    unk530;
-    /* 0x532 */ u8     unk532[0x12];
-    /* 0x544 */ s16    unk544;     /* func_80176758: lh at 0x80176780, sh at 0x8017691C */
-    /* 0x546 */ s16    unk546;
-    /* 0x548 */ Vec3f   unk548;     /* func_80176C70 copies the particle's position here,
-                                     * three words off &unk548 (0x80176E04..20) */
-    /* 0x554 */ s16    unk554;     /* func_80176C70: sh at 0x80176E6C */
-    /* 0x556 */ s16    unk556;
-    /* 0x558 */ struct Ptcl *unk558; /* func_80176C70: sw at 0x80176E00 */
-    /* 0x55C */ s32    unk55C;
-    /* 0x560 */ u8     unk560[4];
-    /* 0x564 */ s32    unk564;
-    /* 0x568 */ Prop  *unk568[2];
-    /* 0x570 */ s16    unk570;     /* func_8017574C: sh at 0x80175870; lh at 0x80137F4C */
-    /* 0x572 */ u8     unk572[2];
-    /* 0x574 */ SfxSlot unk574[2];
-} Unk5AC;                                  /* 0x5AC */
-extern Unk5AC D_8028FBD8;
-
-/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
- * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
- * func_8013FBC0(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
- * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
- * word, so twenty-five s32; an array, as that file declares it -- a struct of
- * words would assemble identically.  [18] is shown to be an element here
- * too: its load keeps its place after case 30's D_801FAA90[i].unk0E0[2] store
- * (a varying in-struct store may alias an in-struct load, not a scalar),
- * landing in $v1 just ahead of the test, so case 6's tail cross-jumps to
- * 0x8016D88C. */
-extern s32 D_80290188[25];
-
-/* The object at 0x8029F468.  Three results put it together:
- *
- *   - 0x8029F46C..0x8029F487 is one object by src/code_801AE510.c's result
- *     (its `Party`): func_801B1344's stores to +0x1A, +0x00, a 12-byte copy
- *     at +0x04 and +0x12 keep their order only as members of one object.
- *   - 0x8029F487 on is the same symbol by address arithmetic.  func_8018C700
- *     forms 0x8029F488 as "addiu $s3,$s2,0x1" and 0x8029F550 as
- *     "addiu $a0,$s2,0xC9" off &D_8029F487 (0x8018CF70, 0x8018CF90);
- *     func_801AEC14 forms 0x8029F5A8 as "addiu $a0,$s1,0x121" off
- *     &D_8029F487 (0x801AEDD8); func_801AEE04 reads 0x8029F5A8 as
- *     "lw -0x22($s2)" off &D_8029F5CA (0x801AF1D4) and 0x8029F487 as
- *     "lb -0x13D($a3)" off &D_8029F5C4 (0x801AF9AC).  So the two words at
- *     0x8029F5C4 / 0x8029F5C8 are in it too, and the last address the ROM
- *     relates is 0x8029F5CA.
- *   - 0x8029F468 is a member of an aggregate: this function's tail has
- *     `la $t0` + lw/sw 0($t0) for it (0x80171568, 0x801715F4), func_80174058
- *     and func_801AEE04 read and write it through a register the same way
- *     (0x80174368, 0x801B0AC8, 0x801B0D7C), and spelled as a scalar here 36
- *     instructions differ (measured).
- *
- * ODDITY: what is NOT shown is that 0x8029F468 is this object's first member
- * rather than a one-word aggregate of its own.  No instruction relates it to
- * 0x8029F46C; the function matches with it at offset 0, at a non-zero offset
- * of a lower symbol, and in a struct by itself (all measured).  It is placed
- * here because it is a member of something, it is the word directly below an
- * object that must start on a 4-byte boundary at or below 0x8029F484, and
- * the alternative is an aggregate of one s32.  The end is likewise the last
- * related address rounded up, 0x8029F5CC, not a size the ROM states.
- *
- * +0x20..+0x103 has an actor record's member offsets taken off it in
- * func_801AEE04 (+0x34, +0x78, +0x7C, +0x9C from 0x8029F504) and its +0xC8
- * from 0x8029F487; nothing here touches it and it is left as bytes.
- * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
- * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
-typedef struct Unk164 {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ Rec  *unk04;      /* `Unk300 *` in src/code_80191120.c; case 42
-                                   * reads the s16 at +0x20 of what it points at */
-    /* 0x008 */ Vec3f  unk08;
-    /* 0x014 */ u8    unk14[2];
-    /* 0x016 */ s16   unk16;
-    /* 0x018 */ s16   unk18;
-    /* 0x01A */ s16   unk1A;
-    /* 0x01C */ s8    unk1C;
-    /* 0x01D */ u8    unk1D;
-    /* 0x01E */ s8    unk1E;
-    /* 0x01F */ s8    unk1F;
-    /* 0x020 */ u8    unk020[0xE4];
-    /* 0x104 */ s32   unk104;
-    /* 0x108 */ u8    unk108[0x54];
-    /* 0x15C */ f32   unk15C;
-    /* 0x160 */ s8    unk160;     /* its load at 0x8016AAA0 does not move above the
-                                   * `unk0D8->... = ` store at 0x8016AA98, as a
-                                   * scalar global's would */
-    /* 0x161 */ u8    unk161[3];
-} Unk164;
-extern Unk164 D_8029F468;
 
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
@@ -647,6 +460,7 @@ s32 func_80139CA0(char *name);
 void func_80133B90(Actor *a, f32 b);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 func_80147460(f32 a, f32 b);
+void func_80147704(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
@@ -696,7 +510,16 @@ void func_801A87CC(s32 a);
 void func_801A9054(Actor *a, s32 b, s32 c);
 s32 func_801B1580(void);
 void func_801B2B58(Actor *a, f32 b, f32 c);
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
+/* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
+ * `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)`, three parameters,
+ * and that definition is matched.  func_80174D4C calls it with FOUR
+ * arguments: `addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of
+ * the `jal`s at 0x80174FC0 and 0x80175184.  With the definition's prototype
+ * in scope the calls do not compile.  Measured: this unprototyped declaration
+ * and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same
+ * bytes; the unprototyped one is kept, being the smaller claim (no prototype
+ * was in scope here; not that a wrong one was). */
+void func_801AE2E8();
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 Pcl *func_801B66D4(s32 a, Vec3f *b, Vec3f *c, s32 d, s32 e);
@@ -706,6 +529,7 @@ void func_801BA700(void *a, Vec3f *b, Vec3f *c);
 void func_801BAF8C(void *a);
 void func_801BB064(NodeQ *n);
 f32 sqrtf(f32);
+int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);
 
 /* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
@@ -967,7 +791,7 @@ void func_8016A058(void) {
             }
         }
     } else if (D_80290188[10] == 1 || D_802004E0 == 1 ||
-               (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 != 0)) {
+               (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk054->unk02 != 0)) {
         if (D_801EEBD0 != NULL) {
             func_801BB064(D_801EEBD0);
             func_80141720(&D_801EEBD0);
@@ -1090,7 +914,7 @@ void func_8016A058(void) {
         D_8029F978.unkD0->unk0C = func_801B150C();
         D_802902D8.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C + 0.05;
         if (D_8029F468.unk160 != 0 || D_8028FBD8.unk12 < 11 || D_80290188[19] != 0) { break; }
-        if (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 != 0) { break; }
+        if (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk054->unk02 != 0) { break; }
         td = D_8029F978.unkD8->unk058[0].unk18 - 9.0;
         h = td;
         if (h > 0.0f) {
@@ -1903,7 +1727,7 @@ void func_8016A058(void) {
                 D_802902D8.unk34.x = D_802902D8.unk34.x - sp28.x;
                 D_802902D8.unk34.y = D_802902D8.unk34.y - sp28.y;
                 D_802902D8.unk34.z = D_802902D8.unk34.z - sp28.z;
-                if (D_8028FBD8.unk508->unk13C <= 0.001) {
+                if (D_8028FBD8.unk508->unk080.unkBC.x <= 0.001) {
                     /* Member stores, and that is why the ROM RELOADS all six coords
                      * below (0x8016DC74..DCA4): a member's address is a pseudo set
                      * inside this block, so when cse skips the block
@@ -3406,8 +3230,8 @@ void func_8017479C(void) {
     if (D_80290188[2] != -1) {
         D_80290188[3] = 3;
     }
-    if (D_801E7530[0].unk01 != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 == 0) {
-        D_8028FBD8.unk508->unk54->unk02 = 0x41;
+    if (D_801E7530[0].unk01 != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk054->unk02 == 0) {
+        D_8028FBD8.unk508->unk054->unk02 = 0x41;
     }
     if (D_801EC740 == 0) {
         func_801364D0();
@@ -3539,8 +3363,8 @@ s32 func_80174B58(void) {
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
  *    (unk20 - 1000) at 0x80174FB4 and 0x80175178.  Its definition in
- *    src/code_801A8E30.c takes three and is matched; the fourth is this
- *    file's prototype only, which is how the call was compiled;
+ *    src/code_801A8E30.c takes three and is matched, so no prototype of it
+ *    was in scope here (the PROTOTYPE EXCEPTION at this file's declaration);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void func_80174D4C(void) {
@@ -3852,7 +3676,167 @@ void func_801758D0(s32 arg0) {
     func_8015C350(&D_802902D8.unk9C, &D_802902D8.unk78.x);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80175EC0.s")
+/* The player rides what it is tied to (D_802902D8.unk2C): each frame it is
+ * moved to a point on that actor's back, found by sampling the actor's
+ * model animation at its clock (unkDC->unk4C + unk0C) -- the height from the
+ * y of the position and scale tracks, the lean from the rotation track --
+ * and takes the actor's velocity.  For the first five frames
+ * (D_8028FBD8.unk12) it goes half the way.
+ * What the ROM decided:
+ *  - the three tracks are searched as func_80145298 (src/code_801425D0.c)
+ *    searches its two, in that function's idiom: `d = b - a;
+ *    frac = (f32)abs(d); frac = (time - a) / frac;`.  i0 and i1 are s32 here
+ *    (no sll/sra at their uses; as s16, 401 words);
+ *  - the rotation track is first narrowed by a binary search whose bounds
+ *    are s16 (sll/sra 16 at every use, 0x80176130..0x801761C0) and whose
+ *    midpoint is the linear search's own counter `k` ($a0 for both; with a
+ *    variable of its own three registers rotate, 18 words);
+ *  - the height is an if/else with the whole statement in each arm.  jump2
+ *    merges the two tails and leaves the load of 21.0 ahead of the test; as
+ *    `sy * (c ? 4.0f : 21.0f) + py * 0.05`, or with the product in a local,
+ *    the y store sinks into the call's slot and the product leaves $f0
+ *    (LCS 368/378, four spellings);
+ *  - the `mul.s` in front of the `beql` at 0x801762E4 with a nop in its slot
+ *    is the assembler's: cc1 has the multiply in the annulled slot
+ *    (tools/fixup_asm.py pass 0b; this function is that rule's measured
+ *    site and is 377 words without it);
+ *  - VADD / VSUB / VSCALE with addresses.  The else arm is
+ *    VSCALE(&sp20, 1.0f): the ROM stores the three unscaled values to sp20
+ *    a second time there (0x8017640C..0x80176414), which is `x = x * 1.0f`
+ *    after fold.  A tuning constant that was 1 in the shipped build, by the
+ *    look of it. */
+void func_80175EC0(void) {
+    Vec3f sp10;
+    Vec3f sp20;
+    Quat sp30;
+    Mdl *o;
+    f32 time;
+    f32 frac;
+    f32 py;
+    f32 sy;
+    s32 d;
+    s32 i0, i1;
+    s16 lo, hi;
+    s32 k;
+
+    o = D_802902D8.unk2C->unkC8->unk0C;
+    i1 = -1;
+    i0 = -1;
+    time = D_802902D8.unk2C->unkDC->unk4C + D_802902D8.unk2C->unkDC->unk0C;
+    if (o->unk10 >= 2) {
+        for (k = 0; k < o->unk10; k++) {
+            if (time < (f32)o->unk20[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->unk20[i0].t - o->unk20[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->unk20[i1].t) / frac;
+        } else {
+            i0 = o->unk10 - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        py = o->unk20[i1].v[1] + (o->unk20[i0].v[1] - o->unk20[i1].v[1]) * frac;
+    } else {
+        py = o->unk20[0].v[1];
+    }
+    if (o->unk0E >= 2) {
+        i0 = -1;
+        i1 = -1;
+        for (k = 0; k < o->unk0E; k++) {
+            if (time < (f32)o->unk1C[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->unk1C[i0].t - o->unk1C[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->unk1C[i1].t) / frac;
+        } else {
+            i0 = o->unk0E - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        sy = o->unk1C[i1].v[1] + (o->unk1C[i0].v[1] - o->unk1C[i1].v[1]) * frac;
+    } else {
+        sy = o->unk1C[0].v[1];
+    }
+    if (o->unk12 >= 2) {
+        i0 = -1;
+        i1 = -1;
+        hi = o->unk12 - 1;
+        lo = 0;
+        while (lo <= hi) {
+            k = (lo + hi) >> 1;
+            if ((f32)o->unk24[k].t == time) {
+                break;
+            }
+            if (time < (f32)o->unk24[k].t) {
+                hi = k - 1;
+            } else {
+                lo = k + 1;
+            }
+        }
+        if (lo > 0) {
+            lo--;
+        }
+        for (k = lo; k < o->unk12; k++) {
+            if (time < (f32)o->unk24[k].t) {
+                i0 = k;
+                i1 = k - 1;
+                break;
+            }
+        }
+        if (i1 != -1) {
+            d = o->unk24[i0].t - o->unk24[i1].t;
+            frac = (f32)abs(d);
+            frac = (time - (f32)o->unk24[i1].t) / frac;
+        } else {
+            i0 = o->unk12 - 1;
+            i1 = i0;
+            frac = 1.0f;
+        }
+        func_80147704(&o->unk24[i1], &o->unk24[i0], frac, &sp30);
+    }
+    /* sp30 IS READ UNASSIGNED when the rotation track has fewer than two keys
+     * (the ROM's own; landed under the standing ruling on uninitialised reads
+     * the ROM performs).  The path: `bnez $v0,0x801762B0` at 0x8017611C, taken
+     * for unk12 < 2, lands behind the `jal func_80147704` at 0x801762A8, the
+     * only instruction that writes sp+0x30..0x3F; `addiu $a2,$sp,0x30` at
+     * 0x80176330 then hands the slot to func_801499A0.  func_80145298
+     * (src/code_801425D0.c), the same search, has an else arm there that
+     * uses the track's first key; this function has none.  Placements of an
+     * assignment that were built, each against the ROM's 378 words:
+     *   else { sp30 = <the first key's four floats>; }      389 words
+     *   else { sp30 = D_801ED3D0; }  (the identity)         390
+     *   sp30 = D_801ED3D0; at the top of the function       388
+     *   sp30.x = sp30.y = sp30.z = 0.0f; sp30.w = 1.0f; at the top   384
+     * Every one adds its own loads and stores; none can be free. */
+    if (D_802996E8[D_802902D8.unk2C->unkD4->unk02].unk27C & 0x10) {
+        sp10.y = sy * 4.0f + py * 0.05;
+    } else {
+        sp10.y = sy * 21.0f + py * 0.05;
+    }
+    sp10.x = 0.0f;
+    sp10.z = -5.0f;
+    func_801499A0(&sp10, &sp10, &sp30);
+    func_801490AC(&sp10, &sp10, D_802902D8.unk78.y);
+    VADD(&sp10, &sp10, &D_802902D8.unk2C->unk34);
+    VSUB(&sp20, &sp10, &D_802902D8.unk34);
+    if (D_8028FBD8.unk12 < 5) {
+        VSCALE(&sp20, 0.5);
+    } else {
+        VSCALE(&sp20, 1.0f);
+    }
+    VADD(&D_802902D8.unk34, &D_802902D8.unk34, &sp20);
+    D_802902D8.unk58 = D_802902D8.unk2C->unk58;
+}
 
 /* The player lets go of the enemy it holds (D_8028FBD8.unk4F0, a record of
  * D_802996E8[] found by its unkD4->unk02): the enemy's program is restarted
@@ -3905,7 +3889,7 @@ void func_801766C0(void) {
 }
 
 /* The player's size, once a frame while it changes shape (D_8028FBD8.unk546
- * says which glove it is, unk544 counts the frames).  Out of the other glove:
+ * says which glove it is, unk540[2] counts the frames).  Out of the other glove:
  * the scale is halved until it is under 0.001 and func_80176AFC puts the
  * plain glove back, or eased up to D_801F00A0.  Into it: eased up to 0.05
  * for the first 0x32 frames, then halved, and under 0.001 the actor is
@@ -3920,7 +3904,7 @@ void func_801766C0(void) {
  * unk18. */
 void func_80176758(void) {
     if (D_8028FBD8.unk546 != 0) {
-        if (D_8028FBD8.unk544 < 0x32) {
+        if (D_8028FBD8.unk540[2] < 0x32) {
             VSCALE(&D_802902D8.unkBC, 0.5);
             if (D_802902D8.unkBC.x <= 0.001) {
                 func_80176AFC();
@@ -3934,12 +3918,12 @@ void func_80176758(void) {
             }
         }
     } else {
-        if (D_8028FBD8.unk544 < 0x32) {
+        if (D_8028FBD8.unk540[2] < 0x32) {
             if (D_802902D8.unkBC.x < 0.049) {
                 D_802902D8.unkBC.z = D_802902D8.unkBC.y = D_802902D8.unkBC.x =
                     D_802902D8.unkBC.x + (0.05 - D_802902D8.unkBC.x) / 2.0;
             } else {
-                D_8028FBD8.unk544 = 1;
+                D_8028FBD8.unk540[2] = 1;
                 D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
             }
         } else {
