@@ -950,7 +950,100 @@ void func_8019DEE8(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E248.s")
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+
+void func_80133BD0(Unk300 *o);
+
+/* The frame of a flying enemy with two looping sounds (its wings, slots 0 and
+ * 1, played while animation 15, 13 or 9 runs and stopped otherwise).  On
+ * opcode 9 it starts animation 9 when the step begins; on opcode 2 it turns,
+ * starts animation 10 once its heading is within 0.4 of a quarter turn from
+ * the target heading, and when that ends snaps to it and goes back to
+ * animation 5.  Being hit (flag 0x04000000) tips it over for 70 frames.
+ *
+ * What the ROM decided:
+ *  - Three pointers set in the prologue and used only by the opcode block
+ *    (0x8019E334..0x8019E470): `c` is &o->ai ($s4, addiu), `p` a copy of the
+ *    parameter ($s3, addu) and `in` the instruction at the head of `c` ($s5,
+ *    addu from $s4).  The opcode is read as 0($s5), the step timer as
+ *    0x178($s4), the actor's members as 0x88($s3); everything before and
+ *    after goes through $s2.  They are src/code_80197360.c's `c`, `in` and
+ *    its parameter copy.  Through `o` alone the block is one base register
+ *    (180/188 aligned); two views of one address in two registers are two
+ *    variables.
+ *  - Their declaration order is the prologue's order (c, p, in); with p
+ *    first the two initialisers swap (186/188).
+ *  - The first test is 0xE4($s2) whether it is spelled through `in` or
+ *    through `o`: inside the first extended block cse rewrites a read through
+ *    a copy back to the original.
+ *  - ABS() of a double local: the comparison is distributed into both arms
+ *    (two pooled 0.4, 0x8010AA60 and 0x8010AA68) and the call's first store
+ *    is shared between them (bc1tl with `sw $zero,0x10($sp)` in the slot,
+ *    bc1f / nop / the same store).  Written as if / else statements each arm
+ *    keeps its own call (184 words).
+ *  - 0x8010AA70 is 4.712389f, three quarters of a turn. */
+void func_8019E248(Unk300 *o) {
+    NmeAi *c = &o->ai;
+    Unk300 *p = o;
+    Instr *in = &c->instr;
+    s32 fade;
+    f64 d;
+
+    if (in->unk00 != 9) {
+        o->actor.unk84.z = 0.0f;
+    }
+    if (o->ai.unk174 == 2) {
+        func_80178134(0x58, &o->actor.unk34, 0x64, 0x80);
+    }
+    if (o->actor.unkDC->unk02 == 15 || o->actor.unkDC->unk02 == 13 || o->actor.unkDC->unk02 == 9) {
+        fade = (o->actor.unkDC->unk02 == 9) ? 0x96 : 0x78;
+        if (o->unk2C8[0].handle == 0) {
+            func_801785E0(&o->unk2C8[0], 0x59, 0x64, &o->actor.unk34, fade);
+            func_801785E0(&o->unk2C8[1], 0x5A, 0x64, &o->actor.unk34, fade);
+        }
+    } else {
+        func_80178704(&o->unk2C8[0]);
+        func_80178704(&o->unk2C8[1]);
+    }
+    if (in->unk00 == 9) {
+        if (c->unk178 == 1) {
+            func_80133998(p, 9, 1, 0, 0.0f);
+        }
+    }
+    if (in->unk00 == 2) {
+        if (c->unk178 == 1) {
+            d = func_801494CC(p->actor.unk84.y, p->actor.unk78[1]) - 1.570796327;
+            if (ABS(d) < 0.4) {
+                func_80133998(p, 0xA, 0, 0, 0.0f);
+            }
+        }
+        if (p->actor.unkDC->unk02 == 0xA) {
+            if (p->actor.unkDC->unk04 == 0) {
+                p->actor.unk84.y = p->actor.unk78[1];
+            } else {
+                p->actor.unk78[1] = p->actor.unk84.y;
+                func_8015C350(&p->actor.unk9C, p->actor.unk78);
+                func_80133998(p, 5, 1, 0, 0.0f);
+                func_80133BD0(p);
+            }
+        }
+    }
+    if ((o->actor.unk28 & 0x04000000) && o->ai.unk174 == 0) {
+        o->ai.unk188 = 0x46;
+        o->ai.unk194 = 0x46;
+        o->actor.unk84.x = 4.712389f;
+        o->ai.unk198 |= 1;
+        o->actor.unkDC->unk0C = 0.0f;
+    }
+    if (o->ai.unk188 > 0) {
+        o->ai.unk188 = o->ai.unk188 - 1;
+        if (o->ai.unk188 == 0xA) {
+            o->actor.unk84.x = 0.0f;
+            o->ai.unk198 &= ~1;
+            o->actor.unkDC->unk0C = o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk04;
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E538.s")
 
