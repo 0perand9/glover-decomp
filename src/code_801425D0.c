@@ -243,7 +243,6 @@ extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801804A0(s32, u8 *);
 extern void func_80180534(s32);
 extern void func_801B3D60(void);
-extern void func_8014BE1C(void *);
 extern void func_801A7AC4(u8);
 extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
