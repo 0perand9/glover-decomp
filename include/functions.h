@@ -281,6 +281,7 @@ void func_801AE204(s16 arg0);
 void func_801AE244(void);
 
 /* src/code_801AE510.c */
+void func_801B101C(s32 arg0);
 void func_801B1344(s16 arg0);
 void func_801B13CC(void);
 f32 func_801B150C(void);
