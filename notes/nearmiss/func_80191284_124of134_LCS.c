@@ -138,6 +138,55 @@
  * with each call spelling above (`n = f(n)` inside it, outside it, with the
  * load ahead of it): 130 every time but one (122), and never the three
  * registers.
+ *
+ * THIRD ROUND: the wrapper as a MACRO.  A multi-statement macro written
+ * `do { ... } while (0)` is ordinary C and leaves exactly the loop notes the
+ * probe does, so the question put was whether one of the two copies was such
+ * a macro, and whether the three registers of (B) are its parameter.  Built
+ * against the file as it stands at 9ef7941, func_80191120 `__inline` with its
+ * literals; LCS / built words, and func_80191120 out of line where it is not
+ * 80/80:
+ *   the mesh half, the call inside the macro
+ *     DUP_MESH(n)    do { (n) = f(n); } while (0)
+ *       on o->unkC8->unk0C                                      130 / 132
+ *       on a local loaded ahead of it and stored behind it      130 / 133
+ *     DUP_MESH(n)    do { MeshNode *t_ = (n); (n) = f(t_); } while (0)
+ *       on the member / on the local                130 / 132, 130 / 133
+ *     DUP_MESH(n)    do { MeshNode *t_ = (n); t_ = f(t_); (n) = t_; } while (0)
+ *       on the member / on the local                130 / 133, 130 / 133
+ *     DUP_MESH(d, s) do { (d) = f(s); } while (0), s a local    130 / 132
+ *     DUP_MESH(d, s) do { MeshNode *t_ = (s); (d) = f(t_); } while (0)
+ *       s a local / s the member                    130 / 132, 130 / 132
+ *   the skeleton half
+ *     DUP_SKEL(p)    do { UnkC8 *old_ = (p); (p) = alloc; *(p) = *old_; } while (0)
+ *       with the plain call                                     130 / 132
+ *       with `n = ...; n = f(n); ... = n;`                      130 / 133
+ *       with `n = ...; ... = f(n);`                             130 / 132
+ *     DUP_SKEL(d, s) do { (d) = alloc; *(d) = *(s); } while (0) 129 / 132
+ *     COPY(d, s)     do { *(d) = *(s); } while (0) on the
+ *       seven-word copy alone                                   130 / 132
+ *   both halves as macros (three pairings)              130 / 132 or 133
+ *   the mesh copy ITSELF as a macro, func_80191120 not inline
+ *     DUP_NODE(dst, src) do { the whole body, recursion by call } while (0),
+ *       with or without a local for `src`, on the member or
+ *       on a local                              117..130 / 132 or 133
+ *     and func_80191120 written as that macro and a return:
+ *       it is 72/80 out of line (75 LCS)
+ *   COPY(d, s) inside func_80191120, on the node copy, the
+ *     sprite copy or both (func_80191120 stays 80/80)
+ *       node, or node and sprite                        112 / 132
+ *       sprite                                          124 / 132
+ *       with COPY on the skeleton as well               118 or 130 / 132
+ * No macro form is byte-exact.  Every one that puts loop notes between the
+ * seven-word copy and the mesh load settles (A) and stops at 130, as the bare
+ * probe does; none produces the copy through $v1.  The forms that read the
+ * pointer into a macro local leave ONE copy (133 words; in the build
+ * that was read, the third DUP_MESH on a local, it is a load into $v0 and
+ * `addu $s3,$v0,$zero` ahead of the call), where the ROM loads $s2 ahead of
+ * the call and copies twice behind it.  So (B) is not the macro's parameter.
+ * What it still says is in the second round's last paragraph: the copy T
+ * was made behind the allocation call (it has a call-clobbered register)
+ * and was still referenced after cse.
  */
 #include "common.h"
 #include "structs.h"

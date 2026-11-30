@@ -14,6 +14,8 @@ has to do; "nothing" means it still compiles to the same bytes unchanged.
 | `Actor.unkE0` (structs.h) | `void *unkE0` | `struct ObjPlane *unkE0` | 3044a0e | the member is the actor's plane array, which the ROM names ("Obj_Planes", `numPolys * 0x78` bytes); code_80155B90.c indexes it, which `void *` cannot express | nothing for a file that only stores, passes or tests the pointer. A file that looks inside one defines its element type under the tag: `typedef struct ObjPlane { ... } Poly;` |
 | `struct ActShad`, `struct ActBeh`, `struct ActStats`, `struct ActAnim` (structs.h) | incomplete tags; a file that looked inside one completed it itself: `typedef struct ActStats { ... } Mode;` | complete definitions, with typedef names `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | a2a3a4a | all the files' definitions merged; no member conflicted | a file that completes one of these tags itself no longer compiles (redefinition). Delete its definition and map its members by offset: `retype.py fit FILE LocalName ActStats`. A file that only passes the pointers on is unaffected |
 | `ActAnim.unk48` | `s32` in code_801425D0.c's old `Morph` (never in structs.h under that type; listed because code written against that file's view will have it as an integer) | `struct AnimSeg *` | a2a3a4a | func_8016A058 indexes it | a comparison with 0 is unaffected |
+| `ActShad.unk04` | `void *unk04` | `struct ObjPlane *unk04` | d66e9bc | its address is what func_80191794 hands func_8015B524 as the `plane **` out-parameter | nothing: a file that stores or passes it compiles unchanged |
+| `Actor.unk78` | `f32 unk78[3]` | `Vec3f unk78` | 8ce6d39 | two functions copy it whole (0x80194EF8 and func_80195224, code_80191120.c), which an array cannot do; every file is byte-identical with the struct | `a.unk78[0]` / `[1]` / `[2]` -> `a.unk78.x` / `.y` / `.z`; passed as `f32 *` (func_8015C350): `a.unk78` -> `&a.unk78.x`; indexed with a variable: `a->unk78[i]` -> `(&a->unk78.x)[i]`. Done in every file in the tree, held ones included (code_8011C7F0.c 8 lines and one comment, code_80165340.c 23 lines) |
 
 ## New shared names that a branch may already use locally
 
@@ -26,6 +28,9 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 |---|---|---|
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
+| `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
+| `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | ce26958 |
+| `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
@@ -43,4 +48,30 @@ from main @ 5e866fe will still have. All in commit 04a2b91.
 | code_80191120.c | `ActStats.unk18` as an f32 | `unk18.f` | the shared struct has `union { s32 i; f32 f; }` there (code_801425D0.c stores an integer zero and reads a float) |
 | code_80197360.c | `struct AnimClip` | `struct AnimSeg` | the 12-byte entries `ActAnim.unk48` points to; the header's tag |
 | code_80191120.c | `extern void func_80160728(Unk300 *o, f32);`, `extern void func_8015CB44(Unk300 *o);` | removed | functions.h declares both with `Actor *`; a second, different declaration does not compile |
+
+## The camera object (83f15db and the commits after it)
+
+`Camera` moved from code_80162BE0.c to structs.h unchanged except for four
+members named out of its padding (`s16 unk178`, `f32 unk17C`, `f32 unk184`,
+`s32 unk1A0`). Private views of the same object that a branch may still
+carry, and what each becomes:
+
+| private spelling | shared spelling |
+|---|---|
+| `Eye D_8028F9C8` (code_80179810.c; still in the held code_80165340.c and code_80191120.c) | `Camera D_8028F9C8`, same member names |
+| `Aud D_8028FA00` (code_8011AB30.c, code_801B7B40.c) | `Camera D_8028F9C8`; `.pos` -> `.unk004.unk34`, every other member 0x38 higher (`unk0C8` -> `unk100`, `unk0D0` -> `unk108`, `unk0F4` -> `unk12C`, `unk0F8` -> `unk130`, `unk0FC` -> `unk134`, `unk13C` -> `unk174`, `unk140` -> `unk178`, `unk17C` -> `unk1B4`). `FIT_BIAS=0x38 retype.py fit FILE Aud Camera` does it |
+| `Camera.unk17C` as `s32` (code_80133E60.c's copy) | `f32` (lwc1/swc1 at four sites; a `= 0` store there is now `= 0.0f`, same `sw $zero`) |
+
+## Pad190 (ce26958)
+
+Shared as code_80133E60.c had it: the per-button members are arrays of
+fourteen. Private views a branch may still carry, and what each becomes
+(`retype.py fit FILE Local Pad190` maps by offset):
+
+| private spelling | shared spelling |
+|---|---|
+| scalars `unk036`, `unk037`, ... (code_8011AB30.c, code_801B7B40.c, code_80162BE0.c) | elements: `unk036[0]`, `unk036[1]`, `unk01A[10]`, `unk060[10]`, ... |
+| `Stats D_801FAA90[]` (code_8014A5C0.c): `unk1A[]`, `unkE0[]` | `Pad190`: `unk01A[]`, `unk0E0[]` |
+| `Pad190 D_801FAA92[]`, the array based two bytes in (code_8010E0D0.c; still in the held code_8011C7F0.c): `stick`, `unk34`..`unk37` | `Pad190 D_801FAA90[]`: `stickY`, `unk036[0]`..`[3]` (`FIT_BIAS=2`) |
+| `Pad190` defined in the held code_80165340.c and code_8011C7F0.c | renamed `Pad190Priv` there, same layout as before, so that the files compile next to the shared type. That rename is the only edit made to those two files for this |
 

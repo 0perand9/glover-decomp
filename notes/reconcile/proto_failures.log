@@ -1,0 +1,37 @@
+FAIL func_801785E0  void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+  was    src/code_8011AB30.c: void func_801785E0(void *arg0, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+  same   src/code_80179810.c: void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+  was    src/code_80182090.c: extern void func_801785E0(void *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
+  same   src/code_80191120.c: extern void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+  same   src/code_80197360.c: void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+  was    src/code_801A8E30.c: void func_801785E0(Sub *arg0, s16 arg1, s16 arg2, void *arg3, s16 arg4);
+  same   src/code_801B7B40.c: void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
+  build/src/code_80165340.stripped.c:546: conflicting types for `func_801785E0'
+FAIL func_80178704  void func_80178704(SfxSlot *s);
+  same   src/code_8011AB30.c: void func_80178704(SfxSlot *arg0);
+  same   src/code_801779C0.c: void func_80178704(SfxSlot *s);
+  same   src/code_80179810.c: void func_80178704(SfxSlot *s);
+  was    src/code_80182090.c: extern void func_80178704(void *arg0);
+  same   src/code_80191120.c: extern void func_80178704(SfxSlot *s);
+  same   src/code_80197360.c: void func_80178704(SfxSlot *s);
+  was    src/code_801A8E30.c: void func_80178704(u8 *arg0);
+  same   src/code_801B7B40.c: void func_80178704(SfxSlot *slot);
+  |                                           ^
+  | ^
+  |                                           ^
+  | ^
+  |                                           ^
+  | ^
+  |                                           ^
+  | ^
+  build/src/code_8019A990.stripped.c:320: conflicting types for `func_80178704'
+FAIL func_801399EC  s32 func_801399EC(u8 pad);
+  |                                           ^
+  | ^
+  |                                           ^
+  | ^
+  |                                           ^
+  | ^
+  |                                           ^
+  | ^
+  build/src/code_8011C7F0.stripped.c:613: conflicting types for `func_801399EC'

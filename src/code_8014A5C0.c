@@ -303,19 +303,6 @@ typedef struct Meter {
     /* 0x14 */ Entry *unk14;
 } Meter; /* 0x18 */
 
-/* Per-player progress record, 0x190 bytes (code_8011AB30.c calls the same
- * object Pad190). unk1A[] is the "found" flag for each pickup type and unkE0[]
- * the level it first appears on; the two are indexed together. */
-typedef struct Stats {
-    /* 0x000 */ s16 unk00;
-    /* 0x002 */ s16 unk02;
-    /* 0x004 */ u8  pad04[0x16];
-    /* 0x01A */ u8  unk1A[0xE];
-    /* 0x028 */ u8  pad28[0xB8];
-    /* 0x0E0 */ s32 unkE0[0xE];
-    /* 0x118 */ u8  pad118[0x78];
-} Stats; /* 0x190 */
-
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
 typedef struct Boss {
@@ -374,10 +361,7 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern f32 D_8028F958[];
-extern f32 D_8028FA00;
-extern f32 D_8028FA04;
-extern f32 D_8028FA08;
+extern Camera D_8028F9C8;
 extern Entry *D_801ED62C;
 extern Entry *D_801ED630;
 extern Entry *D_801ED634;
@@ -439,7 +423,7 @@ extern s16   D_801ED658;
 extern s16   D_801ED65A;
 extern Rgb   D_801F19C0[];
 extern ObjB  D_801F8BD0[];
-extern Stats D_801FAA90[];
+extern Pad190 D_801FAA90[];
 extern Meter D_80284DC0[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];
@@ -1608,7 +1592,7 @@ void func_8014C6B0(Gfx **dlp, ObjA *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg
 /* Per-frame placement pass over the ListC chain. A node with unk62 set is a
  * cylindrical scroller: its horizontal position comes from the bearing of the
  * camera-to-target vector, wrapped into +-one strip width, and its vertical
- * position from the camera pitch vector rotated by D_8028F958, clamped so it
+ * position from the camera pitch vector rotated by D_8028F8E0.unk78.x, clamped so it
  * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
  * relative to the parent's already-computed unk68/unk50 and culled against the
  * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
@@ -1635,26 +1619,12 @@ void func_8014CF98(void) {
 
     for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
         if (n->unk62 != 0) {
-            /* The actor's position is read through a pointer, and that is
-             * the ROM's: all three loads are absolute (lui/lwc1 %lo) inside
-             * this loop, which has a call in it. Measured: the three direct
+            /* VSUB (include/structs.h): every operand an address. All three
+             * loads of the actor's position are absolute (lui/lwc1 %lo) in
+             * the ROM, inside this loop, which has a call in it; the direct
              * members `D_8028F8E0.unk34.x/.y/.z` give 0/4/8 off one register
-             * and the function is a word longer; this gives the ROM's bytes
-             * (notes/func_8016A058/HANDOFF.md, "The vector-access
-             * mechanism": a pointer whose value cse knows is folded to a
-             * constant address, a member address is not). The file used to
-             * declare .y and .z as globals of their own, D_8028F918 and
-             * D_8028F91C, which also matches and is not what a member is.
-             * What is NOT the ROM's is the spelling: a block-local pointer,
-             * or an inline or macro taking `Vec3f *`, cannot be told apart.
-             * The left operands are the camera object's position, still
-             * three scalars here; reading them through a pointer as well is
-             * byte-identical too (measured) and waits for that object. */
-            Vec3f *pos = &D_8028F8E0.unk34;
-
-            sp90.x = D_8028FA00 - pos->x;
-            sp90.y = D_8028FA04 - pos->y;
-            sp90.z = D_8028FA08 - pos->z;
+             * and a function a word longer. */
+            VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);
             func_80149568(&sp90);
             hw = (n->unk48->unk0C * n->unk58) >> 9;
             hh = (n->unk48->unk0E * n->unk5A) >> 9;
@@ -1668,7 +1638,7 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            func_801490AC(&spA0, &spA0, D_8028F958[0]);
+            func_801490AC(&spA0, &spA0, D_8028F8E0.unk78.x);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -1759,8 +1729,8 @@ void func_8014D3AC(void) {
             D_8028D8D8.unk34.z = D_801E7530[0].unk5C;
         }
         func_801437E4(&D_8028D8D8);
-        D_8028D8D8.unk78[2] = D_8028D8D8.unk78[2] + 0.12;
-        func_8015C350(&D_8028D8D8.unk9C, D_8028D8D8.unk78);
+        D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
+        func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
     }
     D_801ED403 = saved;
 }
@@ -1909,21 +1879,21 @@ void func_8014D66C(void) {
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
         func_8014B110(&D_801F8BD0[0]);
-        if (D_801FAA90[D_80202218].unk00 == 0 &&
+        if (D_801FAA90[D_80202218].stickX == 0 &&
             abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
             D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
         } else {
             D_801F8BD0[9].unk0C = D_801F8BD0[9].unk0C +
                 (D_801F8BD0[0].unk0C + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].unk00 / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
+                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
         }
-        if (D_801FAA90[D_80202218].unk02 == 0 &&
+        if (D_801FAA90[D_80202218].stickY == 0 &&
             abs((s32)(D_801F8BD0[9].unk10 - D_801F8BD0[0].unk10 - (f32)D_801ED65A)) < 2) {
             D_801F8BD0[9].unk10 = D_801F8BD0[0].unk10 + (f32)D_801ED65A;
         } else {
             D_801F8BD0[9].unk10 = D_801F8BD0[9].unk10 +
                 (D_801F8BD0[0].unk10 + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].unk02 / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
+                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
         }
         for (i = 0; i < 11; i++) {
             func_8014B110(&D_801F8BD0[i]);
@@ -1932,42 +1902,42 @@ void func_8014D66C(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (D_801FAA90[D_80202218].unk1A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[0]) {
+        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
             D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0x64;
         } else {
             D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[1]) {
+        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
             D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0x64;
         } else {
             D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[2]) {
+        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
             D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0x64;
         } else {
             D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[12]) {
+        if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
             D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0x64;
         } else {
             D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[13]) {
+        if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
             D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0x64;
         } else {
             D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[10]) {
+        if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
             D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0x64;
         } else {
             D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[11]) {
+        if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
             D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0x64;
         } else {
             D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk1A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unkE0[5]) {
+        if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
             D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0x64;
         } else {
             D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0xFF;
@@ -2380,7 +2350,6 @@ void func_8014ED2C(void) {
     }
 }
 
-extern f32 D_8028FB84[];
 extern f32 D_801ED65C;
 extern f32 D_801ED660;
 extern f32 D_801ED664;
@@ -2406,9 +2375,9 @@ void func_8014ED9C(Slot *p) {
     if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
         v.x = 1.0f;
         v.z = 0.0f;
-        func_801490AC(&v, &v, D_8028F958[1]);
+        func_801490AC(&v, &v, D_8028F8E0.unk78.y);
         p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
-        p->unk0C = p->unk0C + func_801494CC(D_8028FB84[1], D_8028F958[1]) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
+        p->unk0C = p->unk0C + func_801494CC(D_8028F9C8.unk1C0, D_8028F8E0.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
         } else if (p->unk0C < -40.0f) {

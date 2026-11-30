@@ -515,7 +515,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     vol = vol * t;
     func_80149428(&sp18, arg1, &D_8028F8E0.unk34);
     d = func_801496C8(func_80147460(sp18.x, sp18.z));
-    t = func_8014944C(func_801496C8(D_8028F8E0.unk78[1] + 1.570796327), d) * (255.0 / 3.141592654);
+    t = func_8014944C(func_801496C8(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -568,7 +568,7 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     vol = vol * t;
     func_80149428(&sp18, arg1, &D_8028F8E0.unk34);
     d = func_801496C8(func_80147460(sp18.x, sp18.z));
-    t = func_8014944C(func_801496C8(D_8028F8E0.unk78[1] + 1.570796327), d) * (255.0 / 3.141592654);
+    t = func_8014944C(func_801496C8(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -706,7 +706,7 @@ void func_80178760(SfxSlot *s) {
     s->vol = (f32)s->unk04 * f;
     func_80149428(&sp18, s->unk14, &D_8028F8E0.unk34);
     f = func_801496C8(func_80147460(sp18.x, sp18.z));
-    f = func_8014944C(func_801496C8(D_8028F8E0.unk78[1] + 1.570796327), f) * (255.0 / 3.141592654);
+    f = func_8014944C(func_801496C8(D_8028F8E0.unk78.y + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
         s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
         if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {

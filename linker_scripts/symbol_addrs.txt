@@ -1363,3 +1363,33 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // so the entries were dead and are gone; they have to come back if any of the
 // four is ever returned to a pragma.
 D_80105940 = 0x80105940; // force_not_migration:True
+
+// code_8012C5E0 owns rcsid run 12, ROM 0x29D0..0x2F70 (vram 0x801019D0..
+// 0x80101F70).
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_801019D0 pragma leading the .c.
+//
+// The strings: splat does not migrate a string into a function without a
+// function_owner. Each size runs to the next literal, so the alignment bytes
+// behind a string ride with it while its function is assembly (cc1's own
+// .align supplies them once it is C). D_80101A10 ("%d") also carries the
+// zero word at 0x80101A14, the pad of the .align 3 in front of
+// func_8012C5E0's jump table.
+//
+// The run's last literal, "setflythr2" at 0x80101F58, has no entry: its
+// function (func_80132648) is C. If that function is ever returned to a
+// pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
+// the comment there.
+D_801019D0 = 0x801019D0; // force_not_migration:True
+D_801019F4 = 0x801019F4; // type:asciz size:0x8 function_owner:func_8012C5E0
+D_801019FC = 0x801019FC; // type:asciz size:0xC function_owner:func_8012C5E0
+D_80101A08 = 0x80101A08; // type:asciz size:0x8 function_owner:func_8012C5E0
+D_80101A10 = 0x80101A10; // type:asciz size:0x8 function_owner:func_8012C5E0
+D_80101B54 = 0x80101B54; // type:asciz size:0xC function_owner:func_8012D478
+D_80101B60 = 0x80101B60; // type:asciz size:0xC function_owner:func_8012D478
+D_80101B6C = 0x80101B6C; // type:asciz size:0xC function_owner:func_8012D478
+D_80101B78 = 0x80101B78; // type:asciz size:0x8 function_owner:func_8012D478
+D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
+D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
+D_80101E78 = 0x80101E78; // type:asciz size:0x10 function_owner:func_80131424

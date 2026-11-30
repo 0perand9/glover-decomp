@@ -142,7 +142,9 @@ typedef struct Blk {
     /* 0x0B0 */ u8 *unk0B0;
 } Blk;
 
-/* Both of these are objects rather than bare scalars, and func_801B13CC
+/* (The first of the two was `Hud D_8028FAC8`, now members unk100/unk108 of
+ * the camera object, include/structs.h.)
+ * Both of these are objects rather than bare scalars, and func_801B13CC
  * settles it by instruction count: it reads and writes each one, and the ROM
  * materialises the address into a register (`la` then 0($r)), which
  * MATCHING_GUIDE.md's table says a bare scalar never does -- a bare scalar
@@ -151,11 +153,6 @@ typedef struct Blk {
  * register the `D_8029F5C4.unk04 = 0` store is ONE instruction, so reorg can
  * annul it into the ROM's `bgtzl` delay slot; as a bare scalar it is two, the
  * slot cannot be filled, and the function comes out a word long. */
-typedef struct Hud {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ u8 unk04[4];
-    /* 0x08 */ u8 *unk08;
-} Hud;
 
 typedef struct Timers {
     /* 0x00 */ s32 unk00;
@@ -224,7 +221,7 @@ extern u8 D_8029030C[];
 extern Vec3f D_801ED3C4;
 extern Party D_8029F46C;
 extern Blk D_80290300;
-extern Hud D_8028FAC8;
+extern Camera D_8028F9C8;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
 extern Vec4 D_801ED3E0;
@@ -266,7 +263,6 @@ extern f64 D_8010BAAC;
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void func_8015C840(void *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);
 void func_80167604(s32 arg0);
 void func_80175388(u8 *arg0, f32 arg1);
@@ -347,9 +343,9 @@ void func_801B13CC(void) {
     D_8029F978.unkCC->unk0E = 30;
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
     D_8028FBFB = 7;
-    if (D_8028FAC8.unk00 == (u8 *)&D_8029F978.unk34) {
-        D_8028FAC8.unk00 = D_80290300.unk00C;
-        D_8028FAC8.unk08 = D_80290300.unk030;
+    if (D_8028F9C8.unk100 == (u8 *)&D_8029F978.unk34) {
+        D_8028F9C8.unk100 = D_80290300.unk00C;
+        D_8028F9C8.unk108 = D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;
     if (D_8029F5C4.unk04 > 0) {

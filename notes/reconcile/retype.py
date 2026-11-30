@@ -294,6 +294,11 @@ def shared_decl_in_scope(tu, name):
     return any(d.name == name and d.origin.startswith("include/") for d in tu.decls)
 
 
+# FIT_BIAS=0x38: the local struct is a view of the shared one that starts that
+# many bytes in (code_8011AB30.c's `Aud` at 0x8028FA00 against `Camera` at
+# 0x8028F9C8). The global's name and its extern are changed by hand.
+BIAS = int(os.environ.get("FIT_BIAS", "0"), 0)
+
 INTS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4}
 
 
@@ -361,15 +366,15 @@ def cmd_adopt_offset(path, local, shared, dry=False):
         if name not in L.used:
             continue
         notes = []
-        p = path_at(S, off, t, notes)
+        p = path_at(S, off + BIAS, t, notes)
         if p is None:
-            problems.append("+0x%X %s: no member of %s there with that shape" % (off, I.spell(t, name), shared))
+            problems.append("+0x%X %s: no member of %s there with that shape" % (off + BIAS, I.spell(t, name), shared))
         else:
             if p != name:
                 mapping[name] = p
             if notes:
                 signs.append("+0x%X %s is %s in %s" % (off, I.spell(t, name), p, shared))
-    if L.size_used and ll[0] != sl[0]:
+    if L.size_used and ll[0] != sl[0] and not BIAS:
         signs.append("size 0x%X here, 0x%X shared (the file declares objects of it or does arithmetic on it)" % (ll[0], sl[0]))
     # the sub-objects: a pointer in the shared struct to a tag the header leaves
     # incomplete is completed by this file's own type for that offset
