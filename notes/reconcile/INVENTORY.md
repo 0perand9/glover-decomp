@@ -30,14 +30,14 @@ Expression typing resolved 73680 of 73894 identifier and member references (99.7
 | ... that differ only in type or symbol spelling (NAMES) | 6 |
 | objects declared whole that contain separately declared addresses | 29 |
 | addresses declared free-standing inside such an object | 53 |
-| types in include/structs.h | 23 |
-| struct/union definitions (named) | 522 |
-| struct names defined 2+ times | 115 |
+| types in include/structs.h | 24 |
+| struct/union definitions (named) | 519 |
+| struct names defined 2+ times | 114 |
 | ... all definitions identical in layout | 35 |
 | ... different but consistent (COMPATIBLE) | 7 |
-| ... conflicting where at most one file uses the bytes (SOFT) | 44 |
+| ... conflicting where at most one file uses the bytes (SOFT) | 43 |
 | ... conflicting where both files use the bytes (HARD) | 29 |
-| groups of differently named structs with one layout | 25 |
-| ... pairs of names | 91 |
+| groups of differently named structs with one layout | 24 |
+| ... pairs of names | 90 |
 
 Details: `inventory_functions.md`, `inventory_globals.md`, `inventory_structs.md`.

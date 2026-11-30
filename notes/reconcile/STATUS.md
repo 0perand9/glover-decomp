@@ -11,7 +11,7 @@ The numbers below are from `INVENTORY.md`, which `inventory.py` regenerates.
 |---|---|---|
 | prototypes in `include/functions.h` | 0 | 353, and 23 SDK prototypes in `include/PR/` |
 | globals in `include/variables.h` | 0 | 204 |
-| types in `include/structs.h` | 0 | 23, and seven macros |
+| types in `include/structs.h` | 0 | 24, and seven macros |
 | declarations of C-defined functions that differ from the definition in class, width, count or return | 96 | 11: 9 of SDK functions (`memcpy`, `strlen`, two sprite calls) |
 | callers kept on their own declaration (`PROTOTYPE EXCEPTION`) | - | 1 (`func_801AE2E8` in code_80165340.c) |
 | globals kept free-standing (`FREE-STANDING EXCEPTION`) | - | 1 (`D_8029F487` in code_801AE510.c) |
@@ -38,7 +38,7 @@ that is free agrees with the definition in what a caller's code depends on.
 **Types in `structs.h`:** `Vec3f`, `Quat`, `MtxF`, `Actor` (0xE4),
 `ActorList` (0xE8), `ActShad`, `ActBeh`, `ActStats`, `ActAnim`, `SfxSlot`,
 `Unk801E7530`, `Camera`, `Pad190`, `Unk5AC`, `Unk164`, `Plat`, `PlatList`, `Ptcl`,
-`PtclList`, `Box`, `Instr`, `NmeAi`, `Unk300`. Tags only: `struct ActSkel`,
+`PtclList`, `Box`, `Hit`, `Instr`, `NmeAi`, `Unk300`. Tags only: `struct ActSkel`,
 `struct ActCol`, `struct ObjPlane`, `struct StatsTrig`, `struct AnimSeg`,
 `struct Pcl`, `struct Prop`, and the
 fourteen platform blocks (`struct PlatDest` ... `struct Blur`).
@@ -93,9 +93,12 @@ In the owner's order:
    merge, as `&o->actor`).
 2. (done) `Unk300`/`NmeAi`/`Instr` and `Box` are shared; the enemy array
    `D_802996E8[]` is in `variables.h`; `D_802993E8` was that array indexed
-   `[n - 1]`, not an object. Next: `Hit`, `Pcl` (the 0x120 records at
-   D_802A2000: `Rec120`, `Obj120`, code_801425D0.c's `Obj`), `Meter`,
-   `NodeK`, `Level`.
+   `[n - 1]`, not an object. `Hit` is shared (its flags are s16 by the
+   ROM). Next: the 0x38-byte sprite record ("Spr" / "Obj_Sprite" to its
+   allocators; `ObjA` in three files, `Widget` in two, `Spr` in two, `Prop`
+   in one), which `Pcl` needs: a `Pcl` is an actor, four bytes and one of
+   those (0x120; `Pcl` in six files, `Rec120` in two, `Obj120`, and two
+   more under `Obj`). Then `Meter`, `NodeK`, `Level`.
 3. The platform block definitions (`PlatSpin` seven files, `PlatPath` six,
    ...); `ActSkel` and the mesh node; `ActCol`.
 4. List heads into `variables.h`: `D_8029F170` (`PtclList`; code_8011C7F0.c
