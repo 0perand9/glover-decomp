@@ -349,7 +349,6 @@ extern ObjC  *D_801F6098;
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
-extern s32    D_8028FAF4;
 extern ListA  D_802892D8;
 extern ListB  D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
@@ -715,7 +714,7 @@ void func_8010EBE8(void) {
     D_801E58A8 = 7;
     D_801E747C = 0;
     D_801E6608 = 0x1F;
-    D_8028FAF4 = 0;
+    D_8028F9C8.unk12C = 0;
     D_802004E0 = 0;
     func_80141874();
     func_8014A9D8();
