@@ -193,7 +193,6 @@ extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern Bullet *func_801AA5BC(s32 arg0);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
-extern void func_801AE0CC(Unk300 *o, s16 arg1);
 void func_801966D8(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
  * that). */
