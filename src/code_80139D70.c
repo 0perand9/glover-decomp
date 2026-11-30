@@ -113,7 +113,6 @@ extern void func_80180370(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 extern void func_80135568(s32 arg0);
-extern void func_8013407C(s32 arg0);
 
 extern u8    D_801EC7A4;
 extern Obj  *D_8026A148;

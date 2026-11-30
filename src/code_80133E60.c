@@ -330,7 +330,6 @@ f32 func_80147460(f32 y, f32 x);
 void func_8016049C(Actor *a, f32 b, f32 c);
 void func_80167604(s32 a);
 
-void func_8013407C(s32 pad);
 void func_80139ACC(Actor *a, f32 arg1, f32 arg2);
 
 /* Controller start-up: the SI message queue and its event, osContInit, a
