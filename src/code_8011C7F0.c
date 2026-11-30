@@ -479,12 +479,6 @@ extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
-/* Float members here, where src/code_8015C350.c calls the same symbol a
- * three-word `Vec3` and copies it into a field of that type. The bytes cannot
- * discriminate: the object is all zeros and a 12-byte struct copy is the same
- * integer lw/sw pair either way. func_8011C870 below copies it into
- * D_802978E8's leading vector and then writes that vector's .y with `swc1`,
- * so within this object the members are floats. */
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
 extern f32   D_801E762C;

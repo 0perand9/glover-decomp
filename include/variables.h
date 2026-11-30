@@ -139,7 +139,6 @@ extern f32 D_801ED3BC;
  * that starts at rest, and copied whole. Its members are floats:
  * func_8011C870 copies it into D_802978E8's leading vector and then writes
  * that vector's .y with swc1. Seventeen files. */
-/* func_8019D294's data. (code_8019A990.c) */
 extern Vec3f D_801ED3C4;
 
 extern Quat D_801ED3D0;
