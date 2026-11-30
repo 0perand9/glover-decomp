@@ -203,8 +203,12 @@ typedef struct ActCol {
  * 0xDC/0xE0), and the 8-byte lead-in before it is forced by that store's
  * address, exactly as UnkC8/UnkD0/UnkD4/UnkD8 are typed by their own accessors. */
 typedef struct ActAnim {
-    /* 0x00 */ u8  pad00[0x8];
+    /* 0x00 */ u8  pad00[0x2];
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ u8  pad04[0x4];
     /* 0x08 */ s32 unk08;
+    /* 0x0C */ u8  pad0C[0x40];
+    /* 0x4C */ f32 unk4C;
 } UnkDC;
 
 /* func_8019149C's tree node -- a different object from Unk300: it is walked
@@ -382,6 +386,7 @@ extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80178760(SfxSlot *s);
+extern void func_80160728(Unk300 *o, f32 arg1);
 extern void func_8014932C(Vec3f *a, Vec3f *b);
 extern void func_80178704(SfxSlot *s);
 extern void func_80195794(Unk300 *o);
@@ -665,7 +670,99 @@ void func_8019321C(Unk300 *o) {
     o->unkE4.unk16C = o->unkE4.unkEC;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193298.s")
+/* One frame of flying towards `pos`: func_801936CC's counterpart for the
+ * enemies that move in three dimensions (unkD4->unk08 == 1), with the same
+ * flags and the same return.  It brakes inside 1.3 times `dist` in
+ * proportion to the distance left, slows to 0.8 when it has more than a
+ * sixth of a turn still to make, and a type 0x12 only moves during frames
+ * 103..134 of animation 0xF, or during animation 9.
+ *
+ * Spellings the ROM decided:
+ *  - `p` and `o` as in func_801936CC; here `o` also carries the second type
+ *    test (0x8019346C reads 0x20 off $s3).
+ *  - The braking factor is written out as `d / lim` at each of its three
+ *    uses.  cse makes one division of it either way, but held in a variable
+ *    the distance has to leave $f0 for it (`mov.s $f12,$f0`, 270 words; the
+ *    same with `d` or `t` reused for it).  A scaling macro given the
+ *    expression would look like this.
+ *  - pi/3 is `3.141592654 / 3.0`: the pool has 0x3FF0C1523836D8E0, which is
+ *    that quotient and no shorter decimal.
+ *  - The last assignment is one conditional expression: the ROM stores in
+ *    both arms (bc1fl with the zero's store in the slot). */
+s32 func_80193298(Unk300 *o, Vec3f *pos, f32 dist, s32 flags) {
+    Unk300 *p = o;
+    Vec3f v;
+    f32 d;
+    f32 lim;
+    f32 t;
+
+    if (func_80192F84(p)) {
+        return 1;
+    }
+    if (func_80148EBC(&p->unk034, pos) < dist * dist) {
+        if (p->unk020 != 0x1C) {
+            if (p->unk020 == 0x2B) {
+                p->unk058.x = p->unk058.x * 0.5;
+                p->unk058.y = p->unk058.y * 0.5;
+                p->unk058.z = p->unk058.z * 0.5;
+            }
+            p->unk084.z = 0.0f;
+        }
+        return 1;
+    }
+    v.x = p->unk034.x - pos->x;
+    v.y = p->unk034.y - pos->y;
+    v.z = p->unk034.z - pos->z;
+    if (!(flags & 0x1000)) {
+        p->unk084.y = func_801496C8(func_80147460(v.x, v.z) + 3.141592654);
+    }
+    if (p->unk020 == 0x12) {
+        if (p->unkDC->unk02 == 0xF) {
+            if (p->unkDC->unk4C <= 103.0f || p->unkDC->unk4C >= 134.0f) {
+                return 0;
+            }
+        } else if (p->unkDC->unk02 != 9) {
+            return 0;
+        }
+    }
+    func_80149568(&v);
+    v.x *= p->unkD0->unk04;
+    v.y *= p->unkD0->unk04;
+    v.z *= p->unkD0->unk04;
+    if (o->unk020 != 0x1C) {
+        if (func_8014944C(p->unk078.y, p->unk084.y) > 3.141592654 / 3.0) {
+            p->unk058.x = p->unk058.x * 0.8;
+            p->unk058.y = p->unk058.y * 0.8;
+            p->unk058.z = p->unk058.z * 0.8;
+        }
+    }
+    if (!(flags & 4)) {
+        d = func_80148E48(&p->unk034, pos);
+        lim = dist * 1.3;
+        if (d < lim) {
+            p->unk058.x *= d / lim;
+            p->unk058.y *= d / lim;
+            p->unk058.z *= d / lim;
+            v.x = v.x * 0.7;
+            v.y = v.y * 0.7;
+            v.z = v.z * 0.7;
+        }
+    }
+    if (flags & 1) {
+        func_8016049C(p, sqrtf(v.x * v.x + v.z * v.z), p->unkD0->unk0C);
+    }
+    if (flags & 2) {
+        p->unk058.x -= v.x;
+        p->unk058.z -= v.z;
+    }
+    p->unk058.y -= v.y;
+    func_80160728(p, p->unkD0->unk0C);
+    if (flags & 0x2000) {
+        t = func_801494CC(p->unk084.y, p->unk078.y) * o->unkE4.unk1A8;
+        p->unk084.z = (((t > 0.0f) ? t : -t) > 0.08) ? func_801496C8(t) : 0.0f;
+    }
+    return 0;
+}
 
 /* One frame of walking towards `pos`; returns 1 when the enemy is within
  * `dist` of it (and halves its speed) or when func_80192F84 has turned it
