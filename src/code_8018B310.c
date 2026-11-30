@@ -111,7 +111,6 @@ typedef struct Owner {
     /* 0x08 */ ListD list;
 } Owner;
 
-void func_801627AC(void *obj);
 
 /* Appends at the tail. These two are the functions spimdisasm could not find:
  * the four bytes of linker fill ahead of func_8018B310 are not an instruction,

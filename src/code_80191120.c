@@ -82,13 +82,6 @@ typedef struct Instr {
     /* 0x2C */ u8  pad2C[0x1C];
 } Instr; /* 0x48 */
 
-/* A positional sound's slot, src/code_801779C0.c's (func_80178760 there
- * updates one).  Only the handle is read here. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32 handle;
-    /* 0x04 */ u8  pad04[0x18];
-} SfxSlot; /* 0x1C */
-
 /* An enemy's own state: the 0x1E4 bytes behind the actor record in each
  * 0x300-byte element of D_802996E8 (two sound slots follow it and close the
  * record; see Unk300).  That it is an object of its own, and
@@ -143,32 +136,8 @@ typedef struct NmeAi {
  * src/code_8019A990.c's.  They are the actor record's (include/structs.h
  * declares the tags and says which hangs where), so each is defined under
  * its tag and the two actors D_802902D8 and D_8029F978 reach the same types.
- * UnkD0 is 0x50 bytes: func_80195CD4 below sets
+ * ActBeh is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
-typedef struct ActBeh {
-    /* 0x00 */ u8  pad00[0x4];
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  pad08[0x4];
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  pad10[0x34];
-    /* 0x44 */ s32 unk44;
-    /* 0x48 */ f32 unk48;
-    /* 0x4C */ u8  pad4C[0x4];
-} UnkD0;
-
-typedef struct ActStats {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  pad01;
-    /* 0x02 */ s8  unk02;
-    /* 0x03 */ u8  pad03;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ u8  pad06[0x2];
-    /* 0x08 */ u8  unk08;
-    /* 0x09 */ u8  pad09[0xF];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ u8  pad1C[0x14];
-    /* 0x30 */ s16 unk30;
-} UnkD4;
 
 /* A surface an actor is touching: its normal first (src/code_80165340.c
  * has more of it). */
@@ -203,15 +172,7 @@ typedef struct ActCol {
 /* The record an enemy's unkDC points to; only its
  * +0x08 word is ever written (func_801963AC's 0x29 block, via the sw pair at
  * 0xDC/0xE0), and the 8-byte lead-in before it is forced by that store's
- * address, exactly as UnkC8/UnkD0/UnkD4/UnkD8 are typed by their own accessors. */
-typedef struct ActAnim {
-    /* 0x00 */ u8  pad00[0x2];
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ u8  pad04[0x4];
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u8  pad0C[0x40];
-    /* 0x4C */ f32 unk4C;
-} UnkDC;
+ * address, exactly as UnkC8/ActBeh/ActStats/UnkD8 are typed by their own accessors. */
 
 /* func_8019149C's tree node -- a different object from Unk300: it is walked
  * recursively through two child pointers and has an inline array of element
@@ -240,14 +201,6 @@ typedef struct MeshNode {
     /* 0x38 */ struct MeshNode *unk38;
     /* 0x3C */ u8   pad3C[0x4];
 } MeshNode;
-
-/* "Act_Shad": a height (func_8015B524's result) and, behind it, the
- * surface that function found. */
-typedef struct ActShad {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ void *unk04;
-    /* 0x08 */ f32   unk08;
-} UnkCC;
 
 typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
@@ -284,11 +237,11 @@ typedef struct Unk300 {
     /* 0x0C0 */ f32  unkC0;
     /* 0x0C4 */ f32  unkC4;
     /* 0x0C8 */ UnkC8 *unkC8;
-    /* 0x0CC */ UnkCC *unkCC;
-    /* 0x0D0 */ UnkD0 *unkD0;
-    /* 0x0D4 */ UnkD4 *unkD4;
+    /* 0x0CC */ ActShad *unkCC;
+    /* 0x0D0 */ ActBeh *unkD0;
+    /* 0x0D4 */ ActStats *unkD4;
     /* 0x0D8 */ UnkD8 *unkD8;
-    /* 0x0DC */ UnkDC *unkDC;   /* typed at func_801963AC's demand: it stores
+    /* 0x0DC */ ActAnim *unkDC;   /* typed at func_801963AC's demand: it stores
                                    0 through ->unk08 (sw $zero,0xDC /
                                    sw $v1,0xE0 pair form) */
     /* 0x0E0 */ u8   pad0E0[4];
@@ -359,7 +312,7 @@ typedef struct Unk164 {
 
 extern Unk5AC D_8028FBD8;
 extern Unk164 D_8029F468;
-extern UnkD0 D_801ED8F0[];
+extern ActBeh D_801ED8F0[];
 
 /* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
  * externs only while func_80191284, which open-codes func_80191120 and so
@@ -393,12 +346,10 @@ extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80178760(SfxSlot *s);
-extern void func_80160728(Unk300 *o, f32 arg1);
 extern void func_8014932C(Vec3f *a, Vec3f *b);
 extern void func_80178704(SfxSlot *s);
 void func_80195794(Unk300 *o);
 extern void func_8019A47C(Unk300 *o);
-extern void func_8015CB44(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
@@ -1637,7 +1588,7 @@ void func_80195794(Unk300 *o) {
                 o->unkE4.unk188 = 0;
             }
             o->unk078.x = o->unk084.x = o->unk078.z = o->unk084.z = 0.0f;
-            o->unkD4->unk18 = 0.0f;
+            o->unkD4->unk18.f = 0.0f;
             func_80133998(o, 5, 0, 0, 0.0f);
         }
     }

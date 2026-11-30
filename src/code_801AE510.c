@@ -101,7 +101,7 @@
 #include "functions.h"
 #include "variables.h"
 
-struct Spawn;
+struct ActCol;
 
 /* 0x8029F46C..0x8029F487 is ONE object, and that is a codegen result rather
  * than an inference from adjacency.  func_801B1344 stores into +0x1A, +0x00,
@@ -121,50 +121,6 @@ typedef struct Party {
     /* 0x1B */ s8 mode;
 } Party;
 
-typedef struct Slot {
-    /* 0x00 */ u8 unk00[0x44];
-    /* 0x44 */ u32 unk44;
-} Slot;
-
-/* Same argument, one block further out: 0x8029F9A0, 0x8029F9D0 and 0x8029FA48
- * are one object.  With D_8029FA48 a separate global its load is the first
- * instruction of func_801B1344; as a member of the object the 12-byte copy
- * writes into, it lands where the ROM has it, immediately after that copy, and
- * the whole function falls into place.
- *
- * THE BASE IS 0x8029F978, not 0x8029F9A0.  func_801B3BB8 forms 0x8029F978 as
- * "addiu $s0,$v0,-0xC8" off a register holding 0x8029FA40, and cse's
- * use_related_value can only relate two values that share a symbol base -- it
- * has no way to subtract one global's address from another's.  So the object
- * starts at or below 0x8029F978 and 0x8029FA40 is its member at +0xC8.
- * 0x8029F978 is also what code_801A8E30.c's func_801AE244 compares an
- * Obj.unk164 against and what func_801B3EF4 passes to func_801B362C, so the
- * record at +0 is the part the rest of the game holds a pointer to. */
-typedef struct Face {
-    /* 0x00 */ u8 unk00[0xD];
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-} Face;
-
-typedef struct World {
-    /* 0x000 */ u8 unk000[0x28];
-    /* 0x028 */ u32 flags;
-    /* 0x02C */ s32 unk02C;
-    /* 0x030 */ u8 unk030[4];
-    /* 0x034 */ Vec3f unk034;
-    /* 0x040 */ u8 unk040[0x18];
-    /* 0x058 */ Vec3f unk058;
-    /* 0x064 */ u8 unk064[0x48];
-    /* 0x0AC */ Vec3f unk0AC;
-    /* 0x0B8 */ f32 unk0B8;
-    /* 0x0BC */ u8 unk0BC[0xC];
-    /* 0x0C8 */ s32 unk0C8;
-    /* 0x0CC */ Face *unk0CC;
-    /* 0x0D0 */ Slot *unk0D0;
-    /* 0x0D4 */ u8 unk0D4[4];
-    /* 0x0D8 */ struct Spawn *unk0D8;
-} World;
-
 /* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
  * signs rather than adjacency.  func_801AAC30 in code_801A8E30.c reaches
  * 0x8029030C and 0x80290330 as +0xC and +0x30 off a register holding
@@ -180,7 +136,7 @@ typedef struct Blk {
     /* 0x050 */ f32 unk050;
     /* 0x054 */ f32 unk054;
     /* 0x058 */ u8 unk058[0x4C];
-    /* 0x0A4 */ Face *unk0A4;
+    /* 0x0A4 */ ActShad *unk0A4;
     /* 0x0A8 */ u8 unk0A8[4];
     /* 0x0AC */ struct Mode *unk0AC;
     /* 0x0B0 */ u8 *unk0B0;
@@ -217,7 +173,7 @@ typedef struct Vec4 {
 } Vec4;
 
 
-typedef struct Spawn {
+typedef struct ActCol {
     /* 0x000 */ u8 unk000[0x70];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
@@ -267,19 +223,18 @@ typedef struct OutQ {
 extern u8 D_8029030C[];
 extern Vec3f D_801ED3C4;
 extern Party D_8029F46C;
-extern World D_8029F978;
 extern Blk D_80290300;
 extern Hud D_8028FAC8;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
 extern Vec4 D_801ED3E0;
 extern Quat D_8029FA14;
-/* The spawn cursor at 0x8029FA50 is World.unk0D8, NOT a bare `Spawn *` global,
+/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `Spawn *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
  * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
  * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
  * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
- * load and reuses it -- 35/71.  As World.unk0D8 the load carries
+ * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
  * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
  * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. */
@@ -291,7 +246,6 @@ extern s32 D_8029F588;
 extern s32 D_802901B8[];
 extern void *D_8029F56C;
 extern s32 D_8029F570;
-extern s32 *D_8029FA5C;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
 extern s32 D_802901B0;
@@ -313,13 +267,12 @@ void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 void func_8015C840(void *arg0);
-void func_8015CB44(World *arg0);
 void func_801B39DC(s8 arg0, s8 arg1, s32 arg2);
 void func_80167604(s32 arg0);
 void func_80175388(u8 *arg0, f32 arg1);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
-void func_801B362C(World *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
@@ -341,7 +294,7 @@ void func_801AEB0C(void *arg0) {
     }
     D_8029F56C = arg0;
     D_8029F570 = 0;
-    D_8029F978.unk0D8->unk18B = 4;
+    D_8029F978.unkD8->unk18B = 4;
     *D_8029F438 = D_80297900->unk1C;
     *D_8029F96C = D_80297900->unk20;
     *D_8029F45C = D_80297900->unk1C;
@@ -367,7 +320,7 @@ void func_801B101C(s32 arg0) {
         func_80167604(9);
         D_80290300.flags = D_80290300.flags & ~0x40;
     }
-    D_8029F978.unk02C = 0;
+    D_8029F978.unk2C = 0;
     if (D_8029F46C.unk00 != 0) {
         func_801963AC();
     }
@@ -379,22 +332,22 @@ void func_801B101C(s32 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B10B8.s")
 
 void func_801B1344(s16 arg0) {
-    D_8029F978.unk058 = D_801ED3C4;
+    D_8029F978.unk58 = D_801ED3C4;
     D_8029F46C.unk1A = 0;
     D_8029F46C.unk00 = 0;
     D_8029F46C.unk04 = D_801ED3C4;
     D_8029F46C.unk12 = arg0;
-    D_8029F978.flags = D_8029F978.flags | D_8029F978.unk0D0->unk44;
+    D_8029F978.unk28 = D_8029F978.unk28 | D_8029F978.unkD0->unk44;
 }
 
 void func_801B13CC(void) {
     D_80290300.unk0A4->unk0D = 0xFF;
     D_80290300.unk0A4->unk0E = 30;
-    D_8029F978.unk0CC->unk0D = 0xFF;
-    D_8029F978.unk0CC->unk0E = 30;
+    D_8029F978.unkCC->unk0D = 0xFF;
+    D_8029F978.unkCC->unk0E = 30;
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
     D_8028FBFB = 7;
-    if (D_8028FAC8.unk00 == (u8 *)&D_8029F978.unk034) {
+    if (D_8028FAC8.unk00 == (u8 *)&D_8029F978.unk34) {
         D_8028FAC8.unk00 = D_80290300.unk00C;
         D_8028FAC8.unk08 = D_80290300.unk030;
     }
@@ -601,8 +554,8 @@ void func_801B3BB8(s32 arg0) {
     if ((arg0 == 6 && D_8029F487 != arg0) || (D_8029F487 == 6 && arg0 != 6)) {
         s32 t = D_8029F5CC;
 
-        D_8029F5CC = D_8029F978.unk0C8;
-        D_8029F978.unk0C8 = t;
+        D_8029F5CC = D_8029F978.unkC8;
+        D_8029F978.unkC8 = t;
         func_8015CB44(&D_8029F978);
         func_8015C840(&D_8029F978);
     }
@@ -624,22 +577,30 @@ void func_801B3BB8(s32 arg0) {
  * sinks the store past the table load, and seven source orderings all come
  * out 40/46.  The merge was forced independently by func_801B13CC. */
 void func_801B3CA8(void) {
-    func_80178134(0xB0, &D_8029F978.unk034, 100, 128);
+    func_80178134(0xB0, &D_8029F978.unk34, 100, 128);
     D_8029F5C4.unk00 = 0;
     func_8018C700(D_801F1A98[D_8029F46C.mode], -1);
-    D_8029F978.unk0AC = D_801ED3E0.xyz;
+    /* The ROM copies three floats here as one aggregate (three lw/sw) and
+     * stores the fourth separately. Actor.unkAC is a Quat, which has no
+     * three-float member to assign, hence the cast; this file used to have a
+     * Vec3f and an f32 at that offset instead. Both readings are of the same
+     * four floats, an axis and an angle (func_80148C3C takes them as such),
+     * and code_8015C350.c needs the mirror-image cast,
+     * `(Vec3f *)&arg0->unkAC`, to normalise the axis. A type shaped
+     * { Vec3f; f32 } would need neither. See Actor in include/structs.h. */
+    *(Vec3f *)&D_8029F978.unkAC = D_801ED3E0.xyz;
     D_8029F5C4.unk04 = -20;
-    D_8029F978.unk0B8 = D_8010BAA8;
-    func_801B7764(&D_8029F978.unk034, 5, 0x13);
+    D_8029F978.unkAC.w = D_8010BAA8;
+    func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3D60.s")
 
-/* Advances the spawn cursor (World.unk0D8) toward the per-mode target distance
+/* Advances the spawn cursor (Actor.unk0D8) toward the per-mode target distance
  * and fires two one-shot events.
  *
  * SPELLINGS forced by the ROM (both are this file's standing oracles):
- *  - the cursor is World.unk0D8, not a bare `Spawn *` -- see the note at its
+ *  - the cursor is Actor.unk0D8, not a bare `Spawn *` -- see the note at its
  *    declaration; the member form reloads the pointer per statement (71/71), the
  *    scalar form hoists one load (35/71).
  *  - the mode is D_8029F46C.mode, not the bare s8 D_8029F487: the member access
@@ -665,12 +626,12 @@ void func_801B3CA8(void) {
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk074 with no conversion. */
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) D_8029F978.unk0D8->unk070 > (f64) D_801ED938[D_8029F46C.mode].unk00 + D_8010BAAC) {
+    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F46C.mode].unk00 + D_8010BAAC) {
         func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
     }
-    D_8029F978.unk0D8->unk074 -= arg1;
-    D_8029F978.unk0D8->unk070 -= arg2;
-    if (D_8029F978.unk0D8->unk074 <= D_801ED938[D_8029F46C.mode].unk00) {
+    D_8029F978.unkD8->unk074 -= arg1;
+    D_8029F978.unkD8->unk070 -= arg2;
+    if (D_8029F978.unkD8->unk074 <= D_801ED938[D_8029F46C.mode].unk00) {
         func_8018D39C(0xB);
     }
 }

@@ -53,16 +53,6 @@ typedef struct ActCol {
     /* 0x17C */ Obj *unk17C;
 } CamTarget;
 
-typedef struct ActStats {
-    /* 0x00 */ u8 pad00[0x4];
-    /* 0x04 */ s16 unk04;
-} Mode;
-
-typedef struct ActBeh {
-    /* 0x00 */ u8 pad00[0x4];
-    /* 0x04 */ f32 unk04;
-} Speed;
-
 typedef struct Rec {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s32 unk04;
@@ -126,8 +116,6 @@ extern u8 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
-extern Actor D_8029F978;
-extern Actor D_802902D8;
 extern Vec3f D_801ED3C4;
 
 extern Rec D_801EAA48[];
@@ -154,7 +142,6 @@ extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_8015CB44(Actor *arg0);
 extern void func_8015C840(Actor *actor);
 
 /* Forward declarations for functions defined in this file,
