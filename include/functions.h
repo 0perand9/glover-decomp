@@ -196,6 +196,7 @@ void func_8015C350(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);
 void func_8015C758(void);
 void func_8015C7C4(Actor *arg0);
+void func_8015C840(Actor *arg0);
 void func_8015C924(Actor *arg0);
 void func_8015CB44(Actor *arg0);
 void func_80160228(Actor *arg0, s32 arg1);

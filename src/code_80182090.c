@@ -549,7 +549,6 @@ extern u8 D_801094A0[];
 extern u8 D_801094A8[];
 extern u8 D_801094DC[];
 
-extern void func_8015C840(Actor *actor);
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern s32 D_802904D0;
 extern char D_80108D34[];

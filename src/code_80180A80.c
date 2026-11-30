@@ -141,7 +141,6 @@ extern s32 func_8010D4DC(char *name, s32 mode);
 extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern void func_8010D5FC(s32 fd);
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_8015C840(Actor *actor);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
