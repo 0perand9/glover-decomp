@@ -1857,7 +1857,7 @@ void func_80194CC8(Unk300 *o) {
             }
         }
     } else {
-        func_801A9054(o, 3, 0);
+        func_801A9054(&o->actor, 3, 0);
     }
 }
 

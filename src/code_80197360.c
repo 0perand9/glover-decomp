@@ -1081,7 +1081,7 @@ void func_80199008(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 0 && o->ai.unk178 >= 0x1A && D_802004E0 % 10 == 0) {
         func_80178134(0x54, &o->actor.unk34, 0x3C, 0x80);
-        p = func_801A9054(o, 8, 0);
+        p = func_801A9054(&o->actor, 8, 0);
         p->act.unk58.y += (f32)((f32)(o->ai.unk178 - 0x19) / 2.5);
     }
 }

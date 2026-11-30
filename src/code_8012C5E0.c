@@ -696,7 +696,7 @@ void func_8012D478(void) {
             D_801FA758.unk34.y = -200.0f;
         }
         if (a->unkDC->unk4C >= 51.0f && a->unkDC->unk4C < a->unkDC->unk0C + 51.0f) {
-            c = func_801A9054(o, 0x10, 0);
+            c = func_801A9054(&o->actor, 0x10, 0);
             c->act.unkAC.xyz.x = 1.0f;
             c->act.unkAC.xyz.y = 0.0f;
             c->act.unkAC.xyz.z = 0.0f;
@@ -1551,7 +1551,7 @@ void func_801308A4(void) {
             VSUB(&sp30, &o->actor.unk34, &D_802902D8.unk34);
             o->actor.unk84.y = func_80147460(sp30.x, sp30.z) + 3.141592654;
             if (o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f && D_802004E0 % 5 == 0) {
-                c = func_801A9054(o, 0x17, 0);
+                c = func_801A9054(&o->actor, 0x17, 0);
                 c->act.unkBC.x = 0.5f;
                 c->act.unkBC.y = 0.5f;
                 c->act.unkBC.z = 0.5f;

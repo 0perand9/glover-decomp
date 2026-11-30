@@ -429,7 +429,7 @@ void func_8019B078(Unk300 *o) {
             if (o->unk2C8[1].handle == 0) {
                 func_801785E0(&o->unk2C8[1], 0x24, 0x50, &o->actor.unk34, 0x80);
             }
-            func_801A9054(o, 6, 0);
+            func_801A9054(&o->actor, 6, 0);
         }
     } else {
         if (o->unk2C8[1].handle != 0) {
@@ -844,7 +844,7 @@ void func_8019C020(Unk300 *o) {
                 if ((D_802004E0 & 3) == 0) {
                     func_80178134(0x57, &o->actor.unk34, 0x64, 0x80);
                 }
-                func_801A9054(o, 3, 0);
+                func_801A9054(&o->actor, 3, 0);
             }
             c->unk194 = 1;                               /* sh 0x194($s2), $s2 = &o->ai */
         } else {
@@ -1096,7 +1096,7 @@ void func_8019C52C(Unk300 *o) {
         VSUB(&sp18, &D_802902D8.unk34, &o->actor.unk34);
         o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
         if (o->ai.unk178 == 0x18) {
-            func_801A9054(o, 7, 0);
+            func_801A9054(&o->actor, 7, 0);
             func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
         }
     }
@@ -1253,7 +1253,7 @@ void func_8019D58C(Unk300 *o) {
             func_80160E00(&o->actor, &D_802902D8, 0.6f) != 0 &&
             func_80148DB0(&o->actor.unk34, &D_802902D8.unk34) <= 150.0f) {
             func_80178134(0x15, &o->actor.unk34, 0x64, 0x80);
-            func_801A9054(o, 9, 0);
+            func_801A9054(&o->actor, 9, 0);
             o->ai.unk188 = 0x32;
         } else if (o->ai.unk188 != 0) {
             o->ai.unk188 = o->ai.unk188 - 1;
@@ -1379,7 +1379,7 @@ void func_8019DCE4(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 3 && o->ai.unk178 == 1) {
         func_80178134(0x66, &o->actor.unk34, 0x64, 0x80);
-        func_801A9054(o, 0xA, 0);
+        func_801A9054(&o->actor, 0xA, 0);
         o->actor.unk84.x = 0.0f;
     }
 }
@@ -1734,7 +1734,7 @@ void func_8019E7E8(Unk300 *o) {
             if (o->unk2C8[0].handle == 0) {
                 func_801785E0(&o->unk2C8[0], 0xC, 0x64, &o->actor.unk34, 0x80);
             }
-            part = func_801A9054(o, 0xD, 0);
+            part = func_801A9054(&o->actor, 0xD, 0);
             if (part != 0) {
                 part->act.unk28 |= 8;
                 part->sub[0].unk34 = 0xB;
@@ -2007,7 +2007,7 @@ void func_8019F0B8(Unk300 *o) {
             }
             if (o->ai.unk164 == 0) {
                 if (358.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 358.0f) {
-                    func_801A9054(o, 0xE, 0);
+                    func_801A9054(&o->actor, 0xE, 0);
                     o->ai.unk164 = 0xA;
                 }
             }
@@ -2045,7 +2045,7 @@ void func_8019F9F4(Unk300 *o) {
         o->actor.unkDC->unk4C = D_802996E8[0].actor.unkDC->unk4C;
         if (137.0f <= o->actor.unkDC->unk4C) {
             if (o->actor.unkDC->unk4C < D_802996E8[0].actor.unkDC->unk0C + 137.0f) {
-                func_801A9054(o, 0xC, 0);
+                func_801A9054(&o->actor, 0xC, 0);
             }
         }
         return;
@@ -2066,10 +2066,10 @@ void func_8019F9F4(Unk300 *o) {
     if (o->actor.unkDC->unk04 == 0xD) {
         if (D_801F19B8 != 0 && (D_801F19B8 >= 3 || func_80147000(0xA) < 7)) {
             if (D_801F19BC < 5) {
-                func_801A9054(o, 0xC, 0);
+                func_801A9054(&o->actor, 0xC, 0);
             }
         } else {
-            func_801A9054(o, 0xB, 0);
+            func_801A9054(&o->actor, 0xB, 0);
         }
         func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
     }
@@ -2498,7 +2498,7 @@ void func_801A0444(Unk300 *o) {
         }
         if (o->actor.unkDC->unk04 == 0xB) {
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
-            func_801A9054(o, 0xF, 0);
+            func_801A9054(&o->actor, 0xF, 0);
             o->ai.unk17C = o->actor.unk34;
             func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
         } else if (o->actor.unkDC->unk04 == 0xC) {
@@ -3361,7 +3361,7 @@ void func_801A29F0(Unk300 *o) {
                 func_80178134(0xAF, &o->actor.unk34, 0x64, 0x80);
             }
             if (func_801A2944(89.0f, o)) {
-                e = func_801A9054(o, 2, 1);
+                e = func_801A9054(&o->actor, 2, 1);
                 e->act.unk28 &= ~0x10;
                 e->unk162 = e->unk163 = 2;
                 switch (D_801E7530[0].unk01) {
@@ -3898,7 +3898,7 @@ void func_801A44F8(Unk300 *o) {
         if (func_801A2944(198.0f, o) && D_8029F154 + 5 < D_802004E0) {
             D_8029F154 = D_802004E0;
             o->ai.unk1A4 = 2;
-            func_801A9054(o, 0x1C, 0);
+            func_801A9054(&o->actor, 0x1C, 0);
             func_80178134(0x5D, &o->actor.unk34, 0x8C, 0x32);
         }
         break;
@@ -3906,7 +3906,7 @@ void func_801A44F8(Unk300 *o) {
         if (func_801A2944(156.0f, o) && D_8029F154 + 5 < D_802004E0) {
             D_8029F154 = D_802004E0;
             o->ai.unk1A4 = 1;
-            func_801A9054(o, 0x1B, 0);
+            func_801A9054(&o->actor, 0x1B, 0);
             func_80178134(0x54, &o->actor.unk34, 0x8C, 0x32);
         }
         if (o->actor.unkDC->unk10 == -1) {
@@ -3931,7 +3931,7 @@ void func_801A44F8(Unk300 *o) {
                     o->ai.unk1A5 = 1;
                 }
             }
-            func_801A9054(o, 0x1A, 0);
+            func_801A9054(&o->actor, 0x1A, 0);
             func_80178134(0x6A, &o->actor.unk34, 0xFA, 0x50);
         }
         break;
@@ -3941,7 +3941,7 @@ void func_801A44F8(Unk300 *o) {
             if (D_8029F140[0] != 0) {
                 o->ai.unk1A4 = 1;
                 o->ai.unk1A5 = 0;
-                func_801A9054(o, 0x1A, 0);
+                func_801A9054(&o->actor, 0x1A, 0);
                 func_80178134(0x6A, &o->actor.unk34, 0x8C, 0x50);
             }
         }
@@ -3952,7 +3952,7 @@ void func_801A44F8(Unk300 *o) {
             if (D_8029F140[1] != 0) {
                 o->ai.unk1A4 = 1;
                 o->ai.unk1A5 = 1;
-                func_801A9054(o, 0x1A, 0);
+                func_801A9054(&o->actor, 0x1A, 0);
                 func_80178134(0x6A, &o->actor.unk34, 0x8C, 0x50);
             }
         }
