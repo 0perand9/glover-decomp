@@ -1,0 +1,41 @@
+13033: build/src/code_80133E60.c.o(.data)
+13034- .data          0x801ec740       0x60 build/src/code_80133E60.c.o
+13035-                0x801ec740                D_801EC740
+13036-                0x801ec744                D_801EC744
+13037-                0x801ec748                D_801EC748
+13038-                0x801ec749                D_801EC749
+13039-                0x801ec74c                D_801EC74C
+13040-                0x801ec768                D_801EC768
+13041-                0x801ec76c                D_801EC76C
+13042-                0x801ec770                D_801EC770
+13043-                0x801ec772                D_801EC772
+13044-                0x801ec774                D_801EC774
+13045-                0x801ec778                D_801EC778
+13046-                0x801ec77c                D_801EC77C
+13047-                0x801ec780                D_801EC780
+13048-                0x801ec784                D_801EC784
+13049-                0x801ec788                D_801EC788
+13050-                0x801ec78c                D_801EC78C
+13051-                0x801ec790                D_801EC790
+13052-                0x801ec794                D_801EC794
+13053-                0x801ec798                D_801EC798
+13054-                0x801ec79c                D_801EC79C
+13055- build/asm/main2z2.s.o(.data)
+13056- .data          0x801ec7a0        0x0 build/asm/main2z2.s.o
+15559: build/src/code_80133E60.c.o(.bss COMMON .scommon)
+15560- .bss           0x801fa9e0      0x8b8 build/src/code_80133E60.c.o
+15561-                0x801fa9e0                D_801FA9E0
+15562-                0x801fa9e4                D_801FA9E4
+15563-                0x801fa9e8                D_801FA9E8
+15564-                0x801fa9f0                D_801FA9F0
+15565-                0x801faa08                D_801FAA08
+15566-                0x801faa18                D_801FAA18
+15567-                0x801faa1c                D_801FAA1C
+15568-                0x801faa20                D_801FAA20
+15569-                0x801faa40                D_801FAA40
+15570-                0x801faa90                D_801FAA90
+15571-                0x801fb260                D_801FB260
+15572-                0x801fb264                D_801FB264
+15573-                0x801fb268                D_801FB268
+15574-                0x801fb280                D_801FB280
+15575- build/asm/main2z2.s.o(.bss COMMON .scommon)

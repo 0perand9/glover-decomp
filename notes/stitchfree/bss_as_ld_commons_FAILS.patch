@@ -1,0 +1,165 @@
+diff --git a/Makefile b/Makefile
+index a5c50e4..d475e41 100644
+--- a/Makefile
++++ b/Makefile
+@@ -234,7 +234,7 @@ build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
+ # boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
+ # range, one per function, and 0 times in [0x80133900, 0x80133E60) below.
+ build/src/code_80133E60.c.o: CC1FLAGS  := -O0 -G0 -quiet
+-build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
++build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+ # The three-function CRC object, [0x80139C40, 0x80139D70). -O2, and measured
+ # for the object itself: no $fp frame in its 304 bytes, while BOTH neighbours
+ # are -O0 (9 frames below, 26 above). That sandwich is two of the four proofs
+diff --git a/glover.yaml b/glover.yaml
+index 6aad974..9036ef0 100644
+--- a/glover.yaml
++++ b/glover.yaml
+@@ -3012,6 +3012,8 @@ segments:
+       # To carve another object's .bss, split the filler either side of it and
+       # insert a `.bss` sibling, keeping the total across the chain unchanged.
+       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
++      - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: code_80133E60 }
++      - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
+       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
+       #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
+       #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.
+diff --git a/linker_scripts/hardcoded_syms.txt b/linker_scripts/hardcoded_syms.txt
+index 4ed45ed..80f6772 100644
+--- a/linker_scripts/hardcoded_syms.txt
++++ b/linker_scripts/hardcoded_syms.txt
+@@ -216,3 +216,41 @@ D_801EEBC9 = 0x801EEBC9;
+  * seam's PC-relative word still has to assemble to 0x04000577. This gives the
+  * name the address it had. It can go when the seam is carried as data. */
+ .L80133F14 = 0x80133F14;
++
++/* MEMBERS OF D_801FAA90 THAT THREE C FILES DECLARE AS GLOBALS OF THEIR OWN.
++ * src/code_80133E60.c defines the array (Pad190 D_801FAA90[5], its .bss);
++ * these 25 names are addresses inside it, declared `extern` by
++ * src/code_8011C7F0.c (the array based two bytes in), src/code_8019A990.c
++ * (four of the per-button arrays of record 0) and src/code_80180A80.c (one
++ * array of record 0 and nineteen members of record 4). While the array was
++ * a run of labels in the bss blob, splat's label at each address defined
++ * them. Now each is given as an OFFSET FROM THE ARRAY, not as a number, so
++ * it moves with the definition (measured: notes/STITCH_FREE.md, the shift
++ * test). Each line goes when its file spells the access as a member of
++ * D_801FAA90; none is needed by this object. */
++D_801FAA92 = D_801FAA90 + 0x002;    /* src/code_8011C7F0.c: Pad190Priv D_801FAA92[] */
++D_801FAAAB = D_801FAA90 + 0x01B;    /* src/code_8019A990.c, u8[] indexed by port * 400: .unk01A[1] */
++D_801FAAC7 = D_801FAA90 + 0x037;    /* the same: .unk036[1] */
++D_801FAACA = D_801FAA90 + 0x03A;    /* src/code_80180A80.c, indexed the same way: .unk036[4] */
++D_801FAAF1 = D_801FAA90 + 0x061;    /* src/code_8019A990.c: .unk060[1] */
++D_801FAB74 = D_801FAA90 + 0x0E4;    /* src/code_8019A990.c: .unk0E0[1], through an s32 cast */
++/* record 4, src/code_80180A80.c */
++D_801FB0D0 = D_801FAA90 + 0x640;    /* [4].stickX */
++D_801FB0D2 = D_801FAA90 + 0x642;    /* [4].stickY */
++D_801FB0EA = D_801FAA90 + 0x65A;    /* [4].unk01A[0] */
++D_801FB0EB = D_801FAA90 + 0x65B;
++D_801FB0EC = D_801FAA90 + 0x65C;
++D_801FB0F1 = D_801FAA90 + 0x661;    /* [4].unk01A[7] */
++D_801FB0F2 = D_801FAA90 + 0x662;
++D_801FB0F3 = D_801FAA90 + 0x663;
++D_801FB0F6 = D_801FAA90 + 0x666;    /* [4].unk01A[12] */
++D_801FB0F7 = D_801FAA90 + 0x667;
++D_801FB107 = D_801FAA90 + 0x677;    /* [4].unk036[1] */
++D_801FB108 = D_801FAA90 + 0x678;
++D_801FB109 = D_801FAA90 + 0x679;
++D_801FB10A = D_801FAA90 + 0x67A;
++D_801FB10B = D_801FAA90 + 0x67B;
++D_801FB10C = D_801FAA90 + 0x67C;
++D_801FB10D = D_801FAA90 + 0x67D;
++D_801FB110 = D_801FAA90 + 0x680;    /* [4].unk036[10] */
++D_801FB111 = D_801FAA90 + 0x681;
+diff --git a/linker_scripts/symbol_addrs.txt b/linker_scripts/symbol_addrs.txt
+index b21f9c7..709b62c 100644
+--- a/linker_scripts/symbol_addrs.txt
++++ b/linker_scripts/symbol_addrs.txt
+@@ -1393,3 +1393,16 @@ D_80101B78 = 0x80101B78; // type:asciz size:0x8 function_owner:func_8012D478
+ D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
+ D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
+ D_80101E78 = 0x80101E78; // type:asciz size:0x10 function_owner:func_80131424
++
++// src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
++// entries pin nothing: splat does not write a symbol_addrs line into the link,
++// and none of these names is in undefined_syms_auto.txt. They are here for
++// splat's DISASSEMBLY of the other files, and each can go when the assembly
++// that needs it is C.
++//
++// The size on the pad array is what makes a function still in assembly refer
++// to a member as `D_801FAA90 + 0x36` and not as a symbol of its own
++// (D_801FAAC6), which nothing would define now that the array is one C
++// object: 122 references from 46 functions in twelve objects. Without it the
++// link stops on 21 undefined names.
++D_801FAA90 = 0x801FAA90; // size:0x7D0
+diff --git a/src/code_80133E60.c b/src/code_80133E60.c
+index 31e3458..8872e2f 100644
+--- a/src/code_80133E60.c
++++ b/src/code_80133E60.c
+@@ -313,18 +313,55 @@ extern f32 D_801EEB84;
+ extern f32 D_801EF474;
+ extern f32 D_801F1A94;
+ extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
+-extern s32 D_801FA9E0;
+-extern u16 D_801FA9E4;        /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
+-extern s32 D_801FA9E8;
+-extern u8 D_801FA9F0[];
+-extern OSContStatus D_801FAA08[];
+-extern f32 D_801FAA1C;
+-extern u8 D_801FAA20[];
+-extern Pad190 D_801FAA90[];
+-extern u16 *D_801FB260;
+-extern u8 D_801FB264[];
+-extern u8 D_801FB268[];
+-extern OSContPad D_801FB280[];
++/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
++ * 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
++ * out of main_bss; notes/code_80133E60_GLOBALS.md has the extent's evidence,
++ * notes/STITCH_FREE.md the rules). The ROM lays the block out as ONE list,
++ * each variable after the one before, aligned to 8 if it is 8 bytes or more,
++ * to 4 if 4 or more, to 2 if 2 or more; and cc1 writes a file's `.comm` /
++ * `.lcomm` lines at the end of its output in the order each variable was
++ * FIRST DECLARED. So the order of these lines is the layout, an `extern` of
++ * one of them placed above this block (here or in a header) would move it,
++ * and none of them may gain an initialiser (that would move it to .data).
++ * The gaps at 0x801FA9E6 (2) and 0x801FA9EC (4) are that alignment.
++ *
++ * None is `static`. Five cannot be (other files use them); for the rest the
++ * ROM does not say, and the layout is the same either way. The first three
++ * are each used by one function only, in function order, which is also where
++ * `static` locals of func_8013407C and func_80135568 would land: a CHOICE.
++ *
++ * The frame func_8013407C last ran in (compared with D_802004E0). */
++s32 D_801FA9E0;
++u16 D_801FA9E4;               /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
++s32 D_801FA9E8;               /* the frame func_80135568 last ran in */
++/* The controllers' message queue: an OSMesgQueue, 0x18 bytes (the next
++ * symbol is 0x18 on). No header the game's files include has the type, so it
++ * is the bytes; src/libultra/os/osint.h has the layout. */
++u8 D_801FA9F0[0x18];
++OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
++/* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
++ * what func_8010D4DC returns here when it writes the demo record out, and
++ * func_8012399C in src/code_8011C7F0.c reads it. It is defined here because
++ * it lies between two of this object's variables. */
++s32 D_801FAA18;
++f32 D_801FAA1C;
++/* The second queue's messages: osCreateMesgQueue(D_801FB268, D_801FAA20, 8). */
++void *D_801FAA20[8];
++/* UNKNOWN: 0x50 bytes that no instruction in the ROM references and no data
++ * word points at, between the eight messages above and the pads below.
++ * Whether the buffer was declared longer than the count it was created with
++ * or other variables nobody uses follow it, the ROM does not say; they are
++ * defined as bytes so that the block's layout is the ROM's. */
++u8 D_801FAA40[0x50];
++/* Five records: the room to the next symbol is 5 * 0x190 exactly. Ports 0..3
++ * are the loop's in func_80133E60; src/code_80180A80.c uses the fifth. */
++Pad190 D_801FAA90[5];
++u16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
++void *D_801FB264[1];          /* the first queue's one message */
++/* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
++ * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
++u8 D_801FB268[0x18];
++OSContPad D_801FB280[4];      /* what osContGetReadData fills */
+ extern Camera D_8028F9C8;
+ /* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
+  * (unk1CC at 0x8028FB94). No instruction this object has relates it to the

@@ -113,7 +113,6 @@ extern s16 D_8028FBF6;
 
 
 extern Camera D_8028F9C8;
-extern Vec3f D_801EC7B0;
 extern Vec3f D_801EC7BC;
 extern f32 D_801F2110;
 extern f32 D_801F2114;
@@ -256,7 +255,6 @@ extern s32 D_801F2104;
 extern f32 D_801F2108;
 extern u8 D_801F210C;
 extern u8 *D_801EAB6C[];
-extern u8 D_801F20F0;
 extern void *D_802AA798[2];
 extern s16 D_802AA700;
 

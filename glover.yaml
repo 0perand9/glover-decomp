@@ -462,12 +462,10 @@ segments:
       # notes/MAIN1F_CARVE.md assigns rcsid runs 37..50 to the fourteen objects
       # carved out of main1f, one run each, by reference closure in both
       # directions. Thirteen of the fourteen are declared below as .rodata
-      # subsegments so their objects own them; run 43 is left as a plain
-      # "rodata" subsegment only because src/code_8019A990.c was being worked
-      # by another agent when this landed (carving a run means editing its .c
-      # to place the head pragma; run 41 was carved later, by the agent that
-      # owned src/code_80191120.c). Run 50
-      # is likewise left alone because its UPPER end is not a pair: it runs
+      # subsegments so their objects own them (runs 41 and 43 were carved
+      # later than the rest, each by the agent that owned its .c, because
+      # carving a run means editing its .c to place the head pragma). Run 50
+      # is left alone because its UPPER end is not a pair: it runs
       # into the library rodata and the seam has not been established.
       #
       # Every run is cut AT ITS PAIR, which is 16-aligned. The twelve bytes
@@ -511,15 +509,15 @@ segments:
       # name the string owners and cut the 4-mod-8 doubles.
       - [0xAA50, .rodata, code_80191120]
       - [0xB480, .rodata, code_80197360]
-      # Run 43, code_8019A990's. Mostly verbatim (the interim-extern
-      # convention, see the .c's extern blocks) -- EXCEPT the 32-byte jump
-      # table at 0x8010B080: func_801A6170 is C now, its cc1-emitted jump
-      # table IS the C object's entire .rodata (verified: .align 3 + 8 words,
-      # nothing else), and it owns that span.  The verbatim blob is split
-      # around it: r43 = 0xB830..0xC080, r43b = 0xC0A0..0xC0E0.
-      - [0xB830, rodata, main_rdata2c2r43]
-      - [0xC080, .rodata, code_8019A990]
-      - [0xC0A0, rodata, main_rdata2c2r43b]
+      # Run 43, code_8019A990's (ROM 0xB830..0xC0E0, vram 0x8010A830..
+      # 0x8010B0E0), cut pair to pair; both ends 16-aligned. In order: the
+      # "$Revision:" pair (unreferenced, hand-placed), then each function's
+      # literals in function order: strings and jump tables from cc1, floats
+      # and doubles pooled by the assembler in first-use order. The last word
+      # (0x8010B0DC, 0x0002178A) is debris below the next pair and is carried
+      # as a symbol of its own. Entries in symbol_addrs.txt cut the 4-mod-8
+      # doubles on function boundaries.
+      - [0xB830, .rodata, code_8019A990]
       - [0xC0E0, .rodata, code_801A6820]
       - [0xC200, .rodata, code_801A8E30]
       - [0xC570, .rodata, code_801AE510]
@@ -2839,6 +2837,25 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # src/code_80133E60.c's .data, ROM 0xED740..0xED7A0, vram
+      # 0x801EC740..0x801EC7A0: the first GAME object to define its own
+      # initialised globals (twenty of them, 0x60 bytes, in the ROM's order;
+      # the definitions are at the top of the .c). The extent and what each
+      # boundary rests on are in notes/code_80133E60_GLOBALS.md: below it the
+      # three string tables of an object linked lower end exactly here; above
+      # it D_801EC7A0 is referenced by two other objects and not by this one,
+      # so the smaller claim is made and that word stays in the blob.
+      # Nothing pads either end: cc1's own `.align` directives make the two
+      # internal gaps (0x801EC74A, 0x801EC776) and the run is a whole 0x60.
+      # The chain works by the two rules the SDK objects below established
+      # (notes/IO_REST_NOTES.md): this `.data` sibling is emitted at its `c`
+      # subsegment's TEXT position, and a `data` filler is hoisted to sit
+      # just ahead of the next sibling, so main_data lands in front of this
+      # object and main_data_r18 in front of gu/rotate. That is expressible
+      # because every object with text between the two has an empty .data.
+      # main_data_r18 is the rest of the old main_data, unattributed as before.
+      - [0xED740, .data, code_80133E60]
+      - [0xED7A0, data, main_data_r18]
       # gu/rotate.c's only static: the f32 pi/180 at vram 0x801F43A0, word
       # 0x3C8EFA35, whose section --pad-data16 pads to the 16-byte boundary
       # at 0x801F43B0. The run continues to os/initialize.c's block.
@@ -2993,6 +3010,25 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # src/code_80133E60.c's .bss, vram 0x801FA9E0..0x801FB298 (0x8B8): the
+      # first GAME object to define its own uninitialised globals, fourteen of
+      # them, among them the controller state Pad190 D_801FAA90[5] that
+      # twenty objects use. Extent and evidence:
+      # notes/code_80133E60_GLOBALS.md. The eight unreferenced bytes on each
+      # side (0x801FA9D8 and 0x801FB298) are NOT claimed; they stay in the
+      # fillers, at the tail of main_bss and the head of main_bss_r18.
+      # The object's block is one list in declaration order on the 2/4/8
+      # alignment ladder, which GNU ld cannot make out of `.comm` symbols;
+      # the Makefile's COMM_IN_ORDER has the assembler allocate them instead
+      # (see the comment there). So this object contributes .bss and no
+      # COMMON, and its slot in the chain is filler -> object -> filler as
+      # for the SDK objects below: main_bss is hoisted in front of this
+      # object's sibling and main_bss_r18 in front of io/sptask's, which is
+      # expressible because no object with text between them has any .bss.
+      # The filler's vram must be the address the link really gives it
+      # (splat writes its labels at absolute addresses inside a .space run).
+      - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: code_80133E60 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
       #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
       #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.

@@ -9,8 +9,8 @@ The numbers below are from `INVENTORY.md`, which `inventory.py` regenerates.
 
 | | start (main @ 6072f77, 33%) | now (main @ aa9d930, 43%) |
 |---|---|---|
-| prototypes in `include/functions.h` | 0 | 222 |
-| globals in `include/variables.h` | 0 | 164 |
+| prototypes in `include/functions.h` | 0 | 224 |
+| globals in `include/variables.h` | 0 | 177 |
 | types in `include/structs.h` | 0 | 13, and seven macros |
 | declarations of C-defined functions that differ from the definition in class, width, count or return | 96 | 25: 21 of SDK functions, 4 in held files |
 | ... that differ only in the names of pointed-to types | 194 | 125 |
@@ -29,7 +29,7 @@ queue grows with the decompilation.
 ## Done
 
 **Prototypes.** Every function defined in C that another file calls and
-whose prototype needs only shared types is in `functions.h` (222), except
+whose prototype needs only shared types is in `functions.h` (224), except
 three that a held file still declares differently (`func_801785E0`,
 `func_80178704`, `func_801399EC`). Every caller's declaration in a file
 that is free agrees with the definition in what a caller's code depends on.
@@ -45,7 +45,7 @@ Macros: `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`,
 `Actor`. `unk78` and `unk84` are settled as `Vec3f` (each is copied whole;
 the code that indexes them matches on the struct). Still private: the
 per-function views in code_80182090.c, code_801425D0.c's second view `Obj`
-(0x120), code_801B4010.c's own list type for 0x8026A148, and the 0x300-byte
+(0x120), and the 0x300-byte
 record that opens with an actor (`Unk300` in six files, `Rec`, `Stage`,
 `ObjK`, `Body`).
 
@@ -62,7 +62,7 @@ its +0x100, and fifteen free-standing symbols inside it are members.
 site that had needed a pointer variable (`EXCEPTIONS.md`); the four in
 `func_8016A058` are measured and wait as a patch for the held file.
 
-**Globals.** 164 in `variables.h`.
+**Globals.** 177 in `variables.h`.
 
 ## Left
 

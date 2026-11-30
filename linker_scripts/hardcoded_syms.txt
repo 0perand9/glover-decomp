@@ -174,24 +174,6 @@ D_8011C7F0 = 0x8011C7F0;
  * 0x802994B4. */
 D_802994B0 = 0x802994B0;
 
-/* An f64 constant in a main1f pool at a 4-mod-8 address -- which is why the
- * ROM loads it as a pair of lwc1 rather than one ldc1, and why splat labelled
- * only the 8-aligned neighbours either side.  0x8010A924 is 0.7, in run 43
- * (code_8019A990's, reached as "D_8010A920 + 0x4").  Declared here rather
- * than in symbol_addrs.txt so the disassembled blob is untouched: a
- * "type:f64" entry would make spimdisasm emit a .double and gas would then
- * 8-align it inside its section.  (Three more of the same stood here for run
- * 41, 0x8010A19C, 0x8010A26C and 0x8010A274; src/code_80191120.c owns that
- * run now and writes them as literals.) */
-D_8010A924 = 0x8010A924;
-
-/* Two more, in rcsid run 43 (code_8019A990's pool): the f64 at 0x8010AC2C,
- * reached as "D_8010AC28 + 0x4" (used by func_801A02A0), and the f64 at
- * 0x8010A93C, reached as "D_8010A938 + 0x4" -- its 8-aligned lower neighbour
- * A938 IS blob-labelled (the .double whose high word is A93C's low half);
- * used by func_8019C020. */
-D_8010AC2C = 0x8010AC2C;
-D_8010A93C = 0x8010A93C;
 D_80106194 = 0x80106194;
 D_8010619C = 0x8010619C;
 D_801061A4 = 0x801061A4;
@@ -216,3 +198,41 @@ D_801EEBC9 = 0x801EEBC9;
  * seam's PC-relative word still has to assemble to 0x04000577. This gives the
  * name the address it had. It can go when the seam is carried as data. */
 .L80133F14 = 0x80133F14;
+
+/* MEMBERS OF D_801FAA90 THAT THREE C FILES DECLARE AS GLOBALS OF THEIR OWN.
+ * src/code_80133E60.c defines the array (Pad190 D_801FAA90[5], its .bss);
+ * these 25 names are addresses inside it, declared `extern` by
+ * src/code_8011C7F0.c (the array based two bytes in), src/code_8019A990.c
+ * (four of the per-button arrays of record 0) and src/code_80180A80.c (one
+ * array of record 0 and nineteen members of record 4). While the array was
+ * a run of labels in the bss blob, splat's label at each address defined
+ * them. Now each is given as an OFFSET FROM THE ARRAY, not as a number, so
+ * it moves with the definition (measured: notes/STITCH_FREE.md, the shift
+ * test). Each line goes when its file spells the access as a member of
+ * D_801FAA90; none is needed by this object. */
+D_801FAA92 = D_801FAA90 + 0x002;    /* src/code_8011C7F0.c: Pad190Priv D_801FAA92[] */
+D_801FAAAB = D_801FAA90 + 0x01B;    /* src/code_8019A990.c, u8[] indexed by port * 400: .unk01A[1] */
+D_801FAAC7 = D_801FAA90 + 0x037;    /* the same: .unk036[1] */
+D_801FAACA = D_801FAA90 + 0x03A;    /* src/code_80180A80.c, indexed the same way: .unk036[4] */
+D_801FAAF1 = D_801FAA90 + 0x061;    /* src/code_8019A990.c: .unk060[1] */
+D_801FAB74 = D_801FAA90 + 0x0E4;    /* src/code_8019A990.c: .unk0E0[1], through an s32 cast */
+/* record 4, src/code_80180A80.c */
+D_801FB0D0 = D_801FAA90 + 0x640;    /* [4].stickX */
+D_801FB0D2 = D_801FAA90 + 0x642;    /* [4].stickY */
+D_801FB0EA = D_801FAA90 + 0x65A;    /* [4].unk01A[0] */
+D_801FB0EB = D_801FAA90 + 0x65B;
+D_801FB0EC = D_801FAA90 + 0x65C;
+D_801FB0F1 = D_801FAA90 + 0x661;    /* [4].unk01A[7] */
+D_801FB0F2 = D_801FAA90 + 0x662;
+D_801FB0F3 = D_801FAA90 + 0x663;
+D_801FB0F6 = D_801FAA90 + 0x666;    /* [4].unk01A[12] */
+D_801FB0F7 = D_801FAA90 + 0x667;
+D_801FB107 = D_801FAA90 + 0x677;    /* [4].unk036[1] */
+D_801FB108 = D_801FAA90 + 0x678;
+D_801FB109 = D_801FAA90 + 0x679;
+D_801FB10A = D_801FAA90 + 0x67A;
+D_801FB10B = D_801FAA90 + 0x67B;
+D_801FB10C = D_801FAA90 + 0x67C;
+D_801FB10D = D_801FAA90 + 0x67D;
+D_801FB110 = D_801FAA90 + 0x680;    /* [4].unk036[10] */
+D_801FB111 = D_801FAA90 + 0x681;

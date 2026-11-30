@@ -1014,6 +1014,14 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // 0x801081D8 out of func_8016A058's last pool word and func_80171924's first,
 // which nothing emits once func_8016A058 is C -- the link then fails on
 // D_801081D8, see notes/func_8016A058/LINKING.md.)
+//
+// Of the entries below only two still do anything: the owners named by
+// D_8010790C (func_80167604) and D_801081DC (func_80171924) are assembly.
+// Every other owner named here is C now and emits
+// its own strings and constants; those entries are inert and are kept so
+// that a function turned back into a pragma still carries its literals.
+// The run's last eight bytes (0x80108568, zero) are not a literal: they come
+// from the object's trailing .align (--pad-rodata16 in the Makefile).
 D_8010790C = 0x8010790C; // function_owner:func_80167604
 D_801081DC = 0x801081DC; // type:f32 size:0x4 function_owner:func_80171924
 D_801082E8 = 0x801082E8; // function_owner:func_801735E8
@@ -1349,8 +1357,10 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // code_80133E60 owns rcsid run 17, ROM 0x6940..0x6B9C (vram 0x80105940..
 // 0x80105B9C).
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_80105940 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma any more:
+// src/code_80133E60.c emits it from two `#ident` lines (see the comment
+// there). The force_not_migration entry that kept it a .s of its own is gone
+// with the pragma that included it.
 //
 // The period assembler pooled this object's li.d constants with no alignment,
 // and two function-to-function boundaries fall at 4 mod 8, in the middle of
@@ -1362,7 +1372,28 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // carve, 9727f65). All four are C now and write their constants as literals,
 // so the entries were dead and are gone; they have to come back if any of the
 // four is ever returned to a pragma.
-D_80105940 = 0x80105940; // force_not_migration:True
+
+// code_8019A990 owns rcsid run 43, ROM 0xB830..0xC0E0 (vram 0x8010A830..
+// 0x8010B0E0).
+//
+// The "$Revision:" pair at the head: nothing references it, so it is the
+// hand-placed D_8010A830 pragma leading the .c.
+//
+// The period assembler pooled this object's li.d constants with no alignment.
+// While their functions were assembly four words needed entries of their own
+// so that splat cut on the function boundary or migrated a string:
+// 0x8010A8A4 (func_8019B078's 3.141592654, high word, behind func_8019B02C's
+// 1.0f), 0x8010A9EC (func_8019D58C's 0.8 behind func_8019D294's 90.0f), and
+// 0x8010AC20 / 0x8010AC2C (func_801A02A0's "Footprnt" and the 0.5 behind
+// it). All three functions are C now and write their literals; an entry has
+// to come back if its function is ever returned to a pragma.
+//
+// The run's last word, 0x0002178A at 0x8010B0DC, is not a literal: it sits
+// between func_801A6170's last 20.0f and the next object's pair and nothing
+// reads it. It has a symbol of its own so that it does not ride on
+// D_8010B0D8; the .c places it with a pragma at its end.
+D_8010A830 = 0x8010A830; // force_not_migration:True
+D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 
 // code_8012C5E0 owns rcsid run 12, ROM 0x29D0..0x2F70 (vram 0x801019D0..
 // 0x80101F70).
@@ -1399,3 +1430,31 @@ D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
 // two elements of one array would not be.
 D_801FA758 = 0x801FA758; // size:0xE4
 D_801E76FB = 0x801E76FB; // type:u8 size:0x1
+
+// src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
+// four entries pin nothing: splat does not write a symbol_addrs line into the
+// link. They are here to shape what splat's DISASSEMBLY writes, and the shift
+// test in that note is what shows none of these names is tied to a number.
+//
+// D_801FAA90's size makes a function still in assembly refer to a member of
+// the pad array as `D_801FAA90 + 0x36` and not as a symbol of its own
+// (D_801FAAC6), which nothing would define now that the array is one C
+// object: 122 references from functions in twelve objects, 21 names. Without
+// it the link stops on those names. It can go when those functions are C.
+D_801FAA90 = 0x801FAA90; // size:0x7D0
+// The other three keep four PINS out of undefined_syms_auto.txt. splat
+// disassembles every function from the ROM whether or not it is C, and a
+// reference to an address inside .data that is not a multiple of four is to
+// it a symbol nobody defines (its scan of a `.data` range only makes symbols
+// on word boundaries), so it writes `D_801EC749 = 0x801EC749;` into the file
+// the link reads -- which silently overrides the C definition with the
+// number. That is how two of this object's variables stayed pinned after
+// they were defined (twelve references that did not move in the shift test).
+// `defined:True` says the name has a definition; the size on the mask array
+// turns D_801EC74E and D_801EC752 (elements 1 and 3, pinned although no
+// object names them) into offsets. These do NOT go away when other files
+// become C: they are needed for as long as undefined_syms_auto.txt is
+// generated and linked.
+D_801EC749 = 0x801EC749; // defined:True
+D_801EC74C = 0x801EC74C; // size:0x1C
+D_801EC772 = 0x801EC772; // defined:True

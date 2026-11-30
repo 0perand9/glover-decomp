@@ -87,6 +87,38 @@ ASFLAGS := -EB -march=vr4300 -mabi=32 -no-pad-sections -O0 -Iinclude -I.
 # Extra flags for tools/fixup_asm.py, set per TU. Empty for the game's own
 # code; "--sdk" for the SDK library objects, whose assembler differs.
 FIXUPFLAGS :=
+# Set to 1 for an object that DEFINES uninitialised globals of the game's own
+# (so far src/code_80133E60.c; notes/STITCH_FREE.md). It is assembler and
+# linker emulation, like fixup_asm.py, and belongs there as a flag; it is a
+# one-line rewrite here only because tools/ was out of bounds for the
+# experiment that introduced it.
+#
+# WHAT THE ROM SHOWS. A game object's uninitialised globals are ONE run in the
+# order cc1 wrote their `.comm` / `.lcomm` lines (end of file, first
+# declaration first), each aligned to 8 if it is 8 bytes or more, 4 if 4 or
+# more, 2 if 2 or more. Globals other files use sit between ones only this
+# file uses, and a 0x18-byte queue three files share sits at 8 mod 16.
+#
+# WHAT GNU as AND ld DO WITH THE SAME LINES. `.lcomm` is allocated in .bss in
+# order with exactly that alignment ladder (with -G 0). `.comm` is not
+# allocated by the assembler at all: ld lays an object's commons out after
+# its .bss, sorted by alignment (--sort-common) and inside one alignment in
+# hash-table order, with gas's alignment for a bare `.comm` (a power of two
+# at or above the size, up to 16). Measured on this object: the block came
+# out 0x8D0 bytes for the ROM's 0x8B8, D_801FA9E4 first and the 0x18-byte
+# queue D_801FB268 at 0 mod 16, 6454 differing ranges
+# (notes/stitchfree/bss_as_ld_commons_FAILS.patch is that attempt).
+#
+# So each `.comm name,size` becomes `.globl name` + `.lcomm name,size`: the
+# same symbol, still global, allocated by the assembler in the place and with
+# the alignment the ROM has. Nothing else in the file changes.
+#
+# It must NOT be turned on for the SDK's objects: their commons follow the
+# other rule (16 for a 0x18 queue), which is what ld does with a real `.comm`
+# (io/siacs.c). The two libraries did not go through the same assembler.
+COMM_IN_ORDER :=
+# In a variable because the expression has commas, which $(if) would split on.
+COMM_IN_ORDER_CMD = sed -i -E 's/^\t\.comm\t([^,]+),/\t.globl\t\1\n\t.lcomm\t\1,/'
 # The *_auto.txt fragments are pure symbol assignments emitted by splat for
 # addresses it could not attribute to a split section (mostly .bss). They must
 # be fed to ld alongside the main script or the link fails on undefined refs.
@@ -174,6 +206,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	$(CPP) $(CPPFLAGS) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
+	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD) build/$*.fixed.s)
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
 
@@ -234,7 +267,22 @@ build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
 # range, one per function, and 0 times in [0x80133900, 0x80133E60) below.
 build/src/code_80133E60.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object DEFINES its uninitialised globals (notes/STITCH_FREE.md), which
+# takes two things no other game object needs yet.
+#
+# `-G 0` for gas. cc1 -G0 writes `lw $2,D_801FAA1C` and leaves the addressing
+# to the assembler, and gas's own default is -G 8: once the file itself holds
+# `.comm D_801FAA1C,4`, gas knows the symbol is 8 bytes or less and assembles
+# the access $gp-relative, one instruction for the ROM's two. Measured: the
+# image came out 0xC bytes short and the link stopped on "relocation
+# truncated to fit: R_MIPS_GPREL16 against `D_801FAA1C'". While every global
+# was an `extern` gas never knew a size, which is why no game object has
+# needed the flag. It is also what keeps every `.lcomm` in .bss (see -G0
+# above).
+#
+# COMM_IN_ORDER. See the rule's comment.
+build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80133E60.c.o: COMM_IN_ORDER := 1
 # The three-function CRC object, [0x80139C40, 0x80139D70). -O2, and measured
 # for the object itself: no $fp frame in its 304 bytes, while BOTH neighbours
 # are -O0 (9 frames below, 26 above). That sandwich is two of the four proofs
@@ -276,6 +324,14 @@ build/src/code_80162BE0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80162BE0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80165340.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x8710..0x9570 and its last literal,
+# func_80177390's "thought.bmp", ends at 0x9568; the eight zero bytes up to
+# code_801779C0's pair belong to no symbol. spimdisasm hangs them on that
+# string, so they rode in func_80177390's migrated .s while it was assembly;
+# the section's own trailing .align emits them now (as for code_801779C0
+# below). With the function still a pragma the flag adds nothing: the run is
+# already a multiple of sixteen.
+build/src/code_80165340.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_801779C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801779C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # This object's .rodata run is ROM 0x9570..0x9780 and cc1's part of it ends at
@@ -390,6 +446,12 @@ build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # gas -O1, 6 words and a length mismatch at gas -O2).
 build/src/code_8011C7F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 9 is ROM 0x1DC0..0x2890 and its last literal, func_80129AFC's 8.0f, ends
+# at 0x288C; the four zero bytes up to the next object's pool belong to no
+# symbol. They rode in func_80129AFC's migrated .s (behind D_80101888) while
+# that function was assembly; now that it is C the section's own trailing
+# .align emits them (as for code_801779C0 below).
+build/src/code_8011C7F0.c.o: FIXUPFLAGS := --pad-rodata16
 # code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
 # "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
 # part of what proves that boundary), values live in $s0-$s7 across calls and

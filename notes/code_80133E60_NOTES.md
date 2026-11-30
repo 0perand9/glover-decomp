@@ -4,7 +4,12 @@ Run 17's object, vram `[0x80133E60, 0x80139C34)`, nine functions, `-O0 -G0`.
 It is the controller layer (start-up, per-frame read, demo record and
 playback, the per-port state array `D_801FAA90`) and the player's per-frame
 control function `func_801366E8` with its helpers. **All nine functions are
-C; the only pragma left is the `$Revision:` pair.**
+C and the file has no pragma: the `$Revision:` pair is two `#ident` lines.**
+It is also the first game file that DEFINES its globals (`.data`
+0x801EC740..0x801EC7A0, `.bss` 0x801FA9E0..0x801FB298): the extents are in
+`notes/code_80133E60_GLOBALS.md`, the method and what it showed in
+`notes/STITCH_FREE.md`. The declarations this note lists further down as
+`extern` are definitions now, and `D_801FAA90` has five elements.
 
 | function | insns | state |
 |---|---|---|
