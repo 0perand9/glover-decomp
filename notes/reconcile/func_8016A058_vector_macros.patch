@@ -1,0 +1,68 @@
+diff --git a/src/code_80165340.c b/src/code_80165340.c
+index 5fb8a89..f330141 100644
+--- a/src/code_80165340.c
++++ b/src/code_80165340.c
+@@ -1960,13 +1960,13 @@ void func_8016A058(void) {
+              * is in its own basic block, and these are used again after the call.
+              * vq before vp is the ROM's order.  What the original wrote to get a
+              * pointer here (an inline, a macro, a parameter) is not recovered. */
+-            Vec3f *vq = &D_8029F978.unk34; Vec3f *vp = &D_802902D8.unk34;
++
+             pl = D_802902D8.unkD8->unk000[i];
+             if (pl != NULL) {
+-                if ((vp->x * pl->unk00.x + vp->y * pl->unk00.y +
+-                     vp->z * pl->unk00.z + pl->unk0C) *
+-                    (vq->x * pl->unk00.x + vq->y * pl->unk00.y +
+-                     vq->z * pl->unk00.z + pl->unk0C) < 0.0f) {
++                if ((VDOT(&D_802902D8.unk34, &pl->unk00) + pl->unk0C) *
++                    (VDOT(&D_8029F978.unk34, &pl->unk00) + pl->unk0C) < 0.0f) {
++
++
+                     func_8017797C();
+                     if (D_8029F978.unk2C == &D_802902D8) { D_8029F978.unk2C = NULL; }
+                     break;
+@@ -2036,10 +2036,10 @@ void func_8016A058(void) {
+                          * (measured; z-first orders keep it absolute but emit z first).
+                          * Through the pointer no member address pseudo is created, so y and z
+                          * fold to constants. */
+-                        { Vec3f *vp = &D_802902D8.unk58;
+-                          vp->x = (f32)(vp->x * dk);
+-                          vp->y = (f32)(vp->y * dk);
+-                          vp->z = (f32)(vp->z * dk); }
++                        VSCALE(&D_802902D8.unk58, dk);
++
++
++
+                     }
+                 }
+             } else {
+@@ -2166,10 +2166,10 @@ void func_8016A058(void) {
+                      * replacement (loops with calls only) folds the one remaining use
+                      * of vp into vp->x.  Direct members would hoist the anchor and
+                      * read 0/4/8 off it. */
+-                    { Vec3f *vp = &D_802902D8.unk34;
+-                      sp28.x = sp28.x + vp->x;
+-                      sp28.y = sp28.y + vp->y;
+-                      sp28.z = sp28.z + vp->z; }
++                    VADD(&sp28, &sp28, &D_802902D8.unk34);
++
++
++
+                     func_80177888(&sp28);
+                 }
+             } else {
+@@ -2438,10 +2438,10 @@ void func_8016A058(void) {
+          * 0x80170D4C / 0x80170D98 are what cross-jumping leaves of thirteen.
+          * Whether the original had a macro, an inline or thirteen written-out
+          * blocks the ROM cannot say. */
+-    #define VSUB42(o) { Vec3f *vp = &D_802902D8.unk34; \
+-          sp28.x = (o)->unk0B4.x - vp->x; \
+-          sp28.y = (o)->unk0B4.y - vp->y; \
+-          sp28.z = (o)->unk0B4.z - vp->z; }
++    #define VSUB42(o) VSUB(&sp28, &(o)->unk0B4, &D_802902D8.unk34)
++
++
++
+         sp28.x = (-12.0f);
+         sp28.z = 0.0f;
+         func_801490AC(&sp28, &sp28, D_8028F8E0.unk78.y);

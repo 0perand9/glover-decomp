@@ -412,29 +412,11 @@ extern Chain D_80290430[10];
  * (src/code_8011C7F0.c) zeroes exactly that. */
 extern s32 D_80290188[25];
 
-/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Eye`,
+/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
  * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
  * two pointers to the position and velocity it follows, and the members
  * func_8017E49C sets besides. */
-typedef struct Eye {
-    /* 0x000 */ f32    unk000;
-    /* 0x004 */ Actor  unk004;
-    /* 0x0E8 */ u8     unk0E8[0x18];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8     unk104[4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8     unk10C[0x20];
-    /* 0x12C */ s32    unk12C;
-    /* 0x130 */ u8     unk130[0x44];
-    /* 0x174 */ f32    unk174;
-    /* 0x178 */ u8     unk178[4];
-    /* 0x17C */ f32    unk17C;
-    /* 0x180 */ u8     unk180[4];
-    /* 0x184 */ f32    unk184;
-    /* 0x188 */ u8     unk188[0x40];
-    /* 0x1C8 */ s16    unk1C8;
-} Eye;
-extern Eye D_8028F9C8;
+extern Camera D_8028F9C8;
 
 /* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
  * and what is and is not shown about it are written up). */
@@ -480,7 +462,6 @@ f32 sqrtf(f32 x);
 s32 func_80148F10(Box *b, Vec3f *p);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
-void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
 void func_8015739C(s16 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
@@ -502,21 +483,15 @@ void func_8017E324(Obj *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Obj **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
 void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
-void func_8011BD60(void);
-void func_801364D0(void);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
-void func_80162B60(Actor *a);
 void func_80162FF8(void);
 void func_80167604(s32 arg0);
 void func_80173CE8(s32 arg0);
 void func_801758D0(s32 arg0);
 void func_8018D39C(s32 arg0);
 void func_80191794(Rec *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
-void func_801AE204(s16 arg0);
-void func_801AE244(void);
 void func_801AE510(void);
-void func_801B101C(s32 arg0);
 Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
 void func_801A8E54(Chunk *c);
@@ -524,13 +499,10 @@ Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017CF00(Obj *o);
 void func_8017DC10(void);
-void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_801A6AEC(NodeI *n);
-void func_801627AC(Actor *a);
 void func_80179F5C(Obj *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
-void func_80178760(SfxSlot *s);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -2190,7 +2162,7 @@ void func_8017E324(Obj *o) {
  * D_8028FBD8.unk508.  The port's countdown (Port+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
- * (the `Eye` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
+ * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
  * put under it and shrunk to nothing, the second actor (D_8029F978) parked
  * if there is one, and the scene stepped twenty frames (thirty, and nothing
  * else, on level 0x28).  Every frame after that the object throws six
@@ -2276,7 +2248,7 @@ void func_8017E49C(void) {
         if (D_801E7530[0].unk01 == 0x28) {
             D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
             t->unk02 = 0;
-            D_802902D8.unk78[1] = D_802902D8.unk84.y = func_801496C8(D_8028FBD8.unk508->unk54->unk1C + 3.141592654);
+            D_802902D8.unk78.y = D_802902D8.unk84.y = func_801496C8(D_8028FBD8.unk508->unk54->unk1C + 3.141592654);
             D_802902D8.unkBC.x = 0.5f;
             D_802902D8.unkBC.y = 0.5f;
             D_802902D8.unkBC.z = 0.5f;
@@ -2329,7 +2301,7 @@ void func_8017E49C(void) {
         D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
         D_8028F9C8.unk17C = D_8028F9C8.unk184 = 0.0f;
         t->unk18 = D_801EEC40 / 0.05 * 0.8;
-        D_802902D8.unk78[1] = D_802902D8.unk84.y = t->unk1C;
+        D_802902D8.unk78.y = D_802902D8.unk84.y = t->unk1C;
         for (i = 0; i < 0x14; i++) {
             func_8015D020(&D_8028F8E0);
             func_80160EFC();
@@ -2372,7 +2344,7 @@ void func_8017E49C(void) {
         func_80167604(2);
         D_802902D8.unk58.y = D_801ED680 * 5.0f + 3.0f;
         D_802902D8.unk90[2] = 1.257f;
-        D_802902D8.unk78[2] = D_802902D8.unk84.z = 0.0f;
+        D_802902D8.unk78.z = D_802902D8.unk84.z = 0.0f;
     }
     if (t->unk02 < 0x24) {
         for (i = 0; i < 0xF; i++) {

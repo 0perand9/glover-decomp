@@ -75,19 +75,7 @@ typedef struct Obj {
     /* 0x080 */ Actor act;
 } Obj;
 
-/* The camera object at 0x8028F9C8 (src/code_80162BE0.c's Camera has the
- * whole of it; an actor at +4). */
-typedef struct Camera {
-    /* 0x000 */ f32   unk000;
-    /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ u8    pad0E8[0x18];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8    pad104[0x2C];
-    /* 0x130 */ s32   unk130;
-    /* 0x134 */ Vec3f unk134;
-    /* 0x140 */ u8    pad140[0x20];
-    /* 0x160 */ f32   unk160;
-} Camera;
+/* The camera object at 0x8028F9C8 (Camera, include/structs.h). */
 extern Camera D_8028F9C8;
 
 /* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
@@ -197,16 +185,6 @@ typedef struct Widget {
     /* 0x24 */ u8    pad24[0x14];
 } Widget; /* 0x38 */
 
-/* One controller's state (src/code_80133E60.c has the evidence table). */
-typedef struct Pad190 {
-    /* 0x000 */ s16 stickX;
-    /* 0x002 */ s16 stickY;
-    /* 0x004 */ u8  pad004[0x16];
-    /* 0x01A */ u8  unk01A[14];
-    /* 0x028 */ u8  pad028[0xE];
-    /* 0x036 */ u8  unk036[14];
-    /* 0x044 */ u8  pad044[0x14C];
-} Pad190; /* 0x190 */
 extern Pad190 D_801FAA90[];
 
 typedef struct Quake {
@@ -235,7 +213,6 @@ extern u8 D_801FA738;
 extern s32 D_801FA73C;
 extern s32 D_801FA750;
 
-#define VADD(d, a, b) { (d)->x = (a)->x + (b)->x; (d)->y = (a)->y + (b)->y; (d)->z = (a)->z + (b)->z; }
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
  * Level): its name, an index into D_801E6790 and its time limit. */
@@ -330,7 +307,6 @@ extern s32 D_80290188[25];
 extern s32 D_8029F460;
 extern Vec3f D_801ED3C4;
 
-#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
  * eight bytes func_801320E8 copies to D_801F2198 beside it. */
@@ -371,8 +347,6 @@ extern s32 D_801FA74C;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-#define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
-#define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
 typedef struct ObjList {
     /* 0x00 */ s32 count;
@@ -387,10 +361,7 @@ f32 sqrtf(f32 x);
 void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void func_8014B7F0(Widget *self, void *desc, s16 arg2);
 void func_8014AC1C(void *node, void *after);
-void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
-void func_80165230(void);
 s32 sprintf(char *s, const char *fmt, ...);
-void func_8011C36C(void);
 void func_8011BDE0(void);
 void func_8011AB30(void);
 void func_8011BBD0(void);
@@ -413,7 +384,6 @@ void func_8019321C(Unk300 *o);
 void func_80197794(Unk300 *o, s16 i, s32 arg2);
 void func_801982F0(Unk300 *o);
 void func_80133998(void *o, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 func_80147460(f32 y, f32 x);
@@ -432,7 +402,7 @@ Obj *func_8017DBA0(s32 id);
 Obj *func_8017DBD8(Obj *n, s32 id);
 void func_8011FF40(s32 level);
 void func_80114740(void);
-f32 func_8015B524(Vec3f *pos, void **arg1, void **arg2, struct ActCol *col);
+f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 NodeJ *func_801B5458(s32 id);
 void func_80130620(Obj *o, s32 stop);
 
@@ -847,7 +817,7 @@ void func_80131424(void) {
     D_802902D8.unkDC->unk0C = 0.0f;
     D_802902D8.unkDC->unk4C = 0.0f;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, D_80269F40[i]->unk78);
+        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
     D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
     D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;

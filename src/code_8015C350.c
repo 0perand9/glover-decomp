@@ -201,25 +201,20 @@ extern s32   sprintf(void *buf, void *fmt, ...);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 void func_8015C580(SceneObj *arg0);
-void func_8015C840(Actor *arg0);
 __inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
 __inline void func_8015CC70(f32 *arg0, f32 *arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 void func_8015EE6C(Actor *arg0);
 void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
-void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 __inline void func_80160830(Actor *arg0, f32 arg1);
 void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
 void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
 void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
-s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2);
 s32 func_8016225C(Actor *arg0, Surf *arg1);
 void func_80162694(SceneObj *arg0);
 __inline void func_801626EC(SceneObj *arg0);
-void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
 void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
-void func_80162B60(Actor *arg0);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
  * the unreferenced "$Revision:" pair every source file in this ROM emits.
@@ -396,10 +391,8 @@ void func_8015C840(Actor *arg0) {
  * The subtraction goes through pointers to the two vectors, which is what the
  * ROM's operand order says: `&spheres[i].pos` is pointer arithmetic, so the
  * scaled index comes first in the address add (addu $v0,$s1,$v0), where a
- * plain spheres[i].pos.y puts the base first as the flag test above does. */
-#define VEC3F_SUB(d, a, b) \
-    ((d)->x = (a)->x - (b)->x, (d)->y = (a)->y - (b)->y, (d)->z = (a)->z - (b)->z)
-
+ * plain spheres[i].pos.y puts the base first as the flag test above does.
+ * The macro is VSUB, include/structs.h. */
 void func_8015C924(Actor *arg0) {
     Vec3f d;
     f32 max;
@@ -409,7 +402,7 @@ void func_8015C924(Actor *arg0) {
     max = 0.0f;
     for (i = 0; i < arg0->unkD8->unk18B; i++) {
         if (arg0->unkD8->unk58[i].unk22 & 0x10) {
-            VEC3F_SUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
+            VSUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
             r = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
         } else {
             r = sqrtf(arg0->unkD8->unk58[i].unk00.x * arg0->unkD8->unk58[i].unk00.x +
@@ -595,8 +588,8 @@ void func_8015EE6C(Actor *arg0) {
         arg0->unkAC.w *= arg0->unkD0->unk1C;
     } else {
         for (i = 0; i < 3; i++) {
-            arg0->unk78[i] += arg0->unk90[i];
-            arg0->unk78[i] = func_801496C8(arg0->unk78[i]);
+            (&arg0->unk78.x)[i] += arg0->unk90[i];
+            (&arg0->unk78.x)[i] = func_801496C8((&arg0->unk78.x)[i]);
             if (arg0->unkD0->unk24[i] != 0) {
                 func_80160228(arg0, i);
             }
@@ -797,37 +790,37 @@ void func_80160228(Actor *arg0, s32 arg1) {
         div = 2.0f;
     }
     (&arg0->unk84.x)[arg1] = func_801496C8((&arg0->unk84.x)[arg1]);
-    if (func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) <= 0.01) {
-        arg0->unk78[arg1] = (&arg0->unk84.x)[arg1];
+    if (func_8014944C((&arg0->unk78.x)[arg1], (&arg0->unk84.x)[arg1]) <= 0.01) {
+        (&arg0->unk78.x)[arg1] = (&arg0->unk84.x)[arg1];
     } else {
-        cur = arg0->unk78[arg1];
+        cur = (&arg0->unk78.x)[arg1];
         if (cur < (&arg0->unk84.x)[arg1]) {
             if ((&arg0->unk84.x)[arg1] - cur > 3.141592654) {
-                arg0->unk78[arg1] =
+                (&arg0->unk78.x)[arg1] =
                     cur - ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
+                               ? func_8014944C((&arg0->unk78.x)[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             } else {
-                arg0->unk78[arg1] =
+                (&arg0->unk78.x)[arg1] =
                     cur + ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
+                               ? func_8014944C((&arg0->unk78.x)[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             }
         } else if ((&arg0->unk84.x)[arg1] < cur) {
             if (cur - (&arg0->unk84.x)[arg1] > 3.141592654) {
-                arg0->unk78[arg1] =
+                (&arg0->unk78.x)[arg1] =
                     cur + ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
+                               ? func_8014944C((&arg0->unk78.x)[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             } else {
-                arg0->unk78[arg1] =
+                (&arg0->unk78.x)[arg1] =
                     cur - ((arg0->unkD0->unk28 > func_8014944C(cur, (&arg0->unk84.x)[arg1]) / div)
-                               ? func_8014944C(arg0->unk78[arg1], (&arg0->unk84.x)[arg1]) / div
+                               ? func_8014944C((&arg0->unk78.x)[arg1], (&arg0->unk84.x)[arg1]) / div
                                : arg0->unkD0->unk28);
             }
         }
     }
-    arg0->unk78[arg1] = func_801496C8(arg0->unk78[arg1]);
+    (&arg0->unk78.x)[arg1] = func_801496C8((&arg0->unk78.x)[arg1]);
 }
 
 /* Accelerate the actor by arg1 along its own heading and cap the ground
@@ -840,7 +833,7 @@ void func_80160228(Actor *arg0, s32 arg1) {
 void func_8016049C(Actor *arg0, f32 arg1, f32 arg2) {
     f32 ang;
 
-    ang = arg0->unk78[1];
+    ang = arg0->unk78.y;
     arg0->unk58.x += arg1 * sinf(ang);
     arg0->unk58.z += arg1 * cosf(ang);
     arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y +
@@ -873,8 +866,8 @@ void func_80160610(Actor *arg0, f32 arg1, f32 arg2) {
     if (arg0->unk28 & 0x4000) {
         func_801499A0(&v, &v, &arg0->unk9C);
     } else {
-        ang = arg0->unk78[1];
-        func_8014915C(&v, &v, arg0->unk78[0], 0);
+        ang = arg0->unk78.y;
+        func_8014915C(&v, &v, arg0->unk78.x, 0);
         func_801490AC(&v, &v, ang);
     }
     v.x *= arg1;
@@ -940,15 +933,15 @@ void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4) {
 
 /* Push arg1 by arg2 along arg0's heading, capped at arg3 in 3D ... */
 void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
-    arg1->unk58.x += arg2 * sinf(arg0->unk78[1]);
-    arg1->unk58.z += arg2 * cosf(arg0->unk78[1]);
+    arg1->unk58.x += arg2 * sinf(arg0->unk78.y);
+    arg1->unk58.z += arg2 * cosf(arg0->unk78.y);
     func_80160728(arg1, arg3);
 }
 
 /* ... and capped on the ground plane only. */
 void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
-    arg1->unk58.x += arg2 * sinf(arg0->unk78[1]);
-    arg1->unk58.z += arg2 * cosf(arg0->unk78[1]);
+    arg1->unk58.x += arg2 * sinf(arg0->unk78.y);
+    arg1->unk58.z += arg2 * cosf(arg0->unk78.y);
     func_80160830(arg1, arg3);
 }
 
@@ -958,7 +951,7 @@ s32 func_80160E00(Actor *arg0, Actor *arg1, f32 arg2) {
     Vec3f d;
 
     func_80149428(&d, &arg1->unk34, &arg0->unk34);
-    if (func_8014944C(arg0->unk78[1], func_801496C8(func_80147460(d.x, d.z))) < arg2) {
+    if (func_8014944C(arg0->unk78.y, func_801496C8(func_80147460(d.x, d.z))) < arg2) {
         return 1;
     }
     return 0;
@@ -969,7 +962,7 @@ s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2) {
     Vec3f d;
 
     func_80149428(&d, arg1, &arg0->unk34);
-    if (func_8014944C(arg0->unk78[1], func_801496C8(func_80147460(d.x, d.z))) < arg2) {
+    if (func_8014944C(arg0->unk78.y, func_801496C8(func_80147460(d.x, d.z))) < arg2) {
         return 1;
     }
     return 0;
