@@ -18,10 +18,10 @@ level start and teardown, the per-frame game-state handlers).
 | func_80129AFC | 783 | C, 783/783 (the hub's cutscene) |
 | func_80125794 | 810 | C, 810/810 (the hub's per-frame update) |
 | func_80121FF4 | 861 | C, 861/861 (the end-of-world screen); has an unused 8-byte local the frame requires, see below |
-| func_8011EAB8 | 1000 | assembly |
-| func_80123514 | 1161 | assembly |
-| func_80120D18 | 1245 | assembly |
-| func_8012643C | 1828 | assembly |
+| func_8011EAB8 | 975 | C, 975/975 (the time-trial screen) |
+| func_80123514 | 1126 | assembly; **byte-exact body held back**, `notes/nearmiss/func_80123514_1126of1126_NEEDS_HEADER_AND_TOOL.c`: needs `Unk801E7530.unk11` as `s8` (four `lb`) and `fixup_asm.py`'s SYMBASE to accept a negative offset (three words at 0x80123B68) |
+| func_80120D18 | 1197 | C, 1197/1197 (the end-of-level screen) |
+| func_8012643C | 1784 | C, 1784/1784 (the two volumes and the pause menu) |
 
 (The driver's counts include each function's rodata words; the counts here
 are instructions to the function's `jr $ra` slot.)
@@ -49,6 +49,19 @@ that function's `.s` under `D_80101888`; with the function in C,
 trailing `.align` emit it (the first verify without it moved the image by
 four bytes, 689 differing ranges). Verified from a clean split.
 
+A string two functions name, when the FIRST becomes C before the second:
+"%d:%02d" (0x801010F0) is func_8011EAB8's and func_80120D18's. cc1 emits it
+with func_8011EAB8; func_80120D18's `.s` then names a symbol nothing defines
+(the link fails with `undefined reference to D_801010F0`), so
+`linker_scripts/hardcoded_syms.txt` gave the name its address, as it
+already did for `D_801010C0`. func_80120D18 is C now and the line is gone (and with func_8012643C C the
+`D_801010C0` line is gone too);
+"Backdrop", "titleboxb.ndo" and "titleboxbf.ndo" (func_80120D18's, named as
+externs by the three later functions that landed first) are literals
+everywhere. The
+`function_owner:` lines in `symbol_addrs.txt` for functions that are C now
+are left in place: they do nothing once the owner has no `.s`.
+
 ## Objects, and where this file changed its view
 
 * **`Pad190` is based at 0x801FAA90**, as `src/code_80133E60.c` fills it in.
@@ -71,8 +84,14 @@ four bytes, 689 differing ranges). Verified from a clean split.
   `Unk164 D_8029F468` (`unk124`; was `D_8029F58C`) and of `D_80290188[]`
   (`[22]`; was `D_802901E0`). All matched functions are byte-identical
   respelled except func_8011FB8C, whose last statements had been ordered to
-  suit the scalar spelling: with the members the order is the one
-  func_8011F9F4 has (120 orders built, two give the ROM).
+  suit the scalar spelling. With the members, 120 orders of its last five
+  statements were built and two give the ROM: `[3] = 3; [22] = 15;
+  [0] = ...unk0C;` followed by the camera's `unk100` and `unk15C` in either
+  order. The ROM does not pick between the two. The source has `unk100`
+  first, then `unk15C`, because func_8011F9F4, forty lines above and setting
+  the same members to the same values, is byte-exact only that way round
+  (its two stores come out 0x8028FAC8 then 0x8028FB24 with nothing between
+  them to reorder).
   `src/code_8010E0D0.c` and `src/code_80139D70.c` still declare
   `D_8028FAF4` / `D_8028F9CC` / `D_8028FAC8` on their own.
 * **`Plat` carries the shared `Actor` at +0x80** (as `src/code_80179810.c`'s
@@ -160,6 +179,39 @@ What was built without it, all still 0xB0: the name's width in a local of
 its own (s16, s32, f32) and in `k`; the unsigned result as s16, u16, s32;
 the bank as a conditional expression; `i = 0` in three places.
 
+* **0x801EAE70 and 0x801EAE94 are one array** of message pointers, three
+  languages each (`D_801EAE70[lang]`, `[lang + 9]`); as two symbols
+  func_8011EAB8 is two words short. **0x801EAEAC is an array of its own**
+  (`char *[][3]`, the world names): as `D_801EAE70[5 + w][lang]` its address
+  is cse-related to the others and hoisted out of the loop (954/975).
+* **After the merge of main @ ce81da2**: `ActorList.head` is `.sentinel`.
+  `make objcheck` there reports four objects differing from the saved
+  baseline (this one, and `code_8012C5E0`, `code_80165340`, `code_8019A990`,
+  which landed functions on `main` after the baseline was saved); verify is
+  byte-for-byte from a clean split.
+
+## Members proved but NOT added to the local copies (for the header round)
+
+Per the driver's instruction of the third header round: none yet beyond what
+the reduced private copies of `Unk5AC` and `Unk164` already name
+(`Unk5AC.unk1C` s16 `sh 0($s0)` 0x8011CD8C; `.unk23` u8 `sb` 0x80125C84;
+`.unk546` s16 `lh` 0x8011CEC4; `.unk030` / `.unk114` actors, `addiu` +0xE4
+at 0x8011D6FC; `Unk164.unk16` s16 `sh` 0x80125C8C; `.unk161` u8 `sb`
+0x8011CE80; `.unk160` s8 `sb` 0x80124A00; `.unk124` SfxSlot[2]
+0x8011CDC0).
+
+* **`World.unk02[5]`** (s8): the world's level indices. `lo` / `hi` were
+  `[0]` / `[2]`; func_80123514 reads `[unk11 - 16]` and `[4]`. The data at
+  0x801E73A8 agrees (0C 03, then 0A 0B 0C 0D 0E).
+* **`D_80290198` is `D_80290188[4]`**: func_80123514 increments it through
+  one register (`la $v1` + `lw`/`sw 0($v1)` at 0x80123934). The three
+  matched uses are byte-identical respelled.
+* **`Unk801E7530.unk11` is read with `lb`** (0x80123588, 0x801237F4,
+  0x80123B48, 0x801244C8) and switched on sign-extended: `s8`, where
+  structs.h has `u8` (named by this file from two stores). NOT changed on
+  this branch (a retype is not the padding rule); it is one of the two
+  things func_80123514 waits for.
+
 ## What is `__inline` here
 
 Non-static, so both copies exist. In all three the open-coded copy is
@@ -172,6 +224,15 @@ are what the source has now.
 * func_8011FD80 (the 22-call init run), open-coded in func_8011FF40
   (0x80120090) and func_801282BC; func_8011CD50 and func_8011DF60, above its
   definition, call it with a `jal`.
+One line each, for the reader who asks whether the ROM forces it (it does
+not, in any of the three):
+
+| function | open-coded in | forced by the ROM? |
+|---|---|---|
+| func_8011C870 | func_8011FF40 | no: written out there, byte-identical. CHOICE |
+| func_8011FD64 | func_8011FF40 | no: written out there, byte-identical. CHOICE |
+| func_8011FD80 | func_8011FF40, func_801282BC | no: written out in both, byte-identical. CHOICE |
+
 * `drainSceneList` (static; no out-of-line copy) was there before: it is
   what func_8011CAF8, func_801282BC and now func_8011CD50 need for the
   D_8028F350 loop's four-word head and its own stack slot.
@@ -216,3 +277,69 @@ are what the source has now.
   combine leaves in a `(use)` at a label (see the section on func_80121FF4's
   local). They can be counted from the `-da` dumps, which is what separates
   them from a declared local.
+* **The anchor names the first statement** (func_80123514's switch arms):
+  within one extended block cse1 expresses every member address of an
+  object as an offset from the FIRST such address it meets; cse2 folds the
+  others back to constants; the anchor itself stays a register if it has two
+  uses. So when a run of member stores and loads is all symbolic, the first
+  statement touched a member used once in the block, and when one member is
+  reached as `0($reg)` twice, that member was touched first. Seven arms were
+  ordered from this alone (1073 -> 1126).
+* **`m = c ? K : x` against if/else on a member**: the conditional
+  expression forms the member's address ahead of the test and stores in both
+  arms; if/else stores are merged behind the join by cross-jumping, with the
+  constant in the branch's delay slot.
+* **A tool gap: `sym-N($reg)`.** `tools/fixup_asm.py`'s SYMBASE rule only
+  recognises a positive offset, so `lbu $3,D_801E7390-14($2)` is left to GNU
+  as, which uses the destination as scratch where the ROM (0x80123B68) has
+  `$at`. One-character patch in the near-miss file; it changes no `.fixed.s`
+  in the tree as it stands.
+* **A loop's length decides whether an array's address is hoisted, and
+  that decides whether a pointer into it is strength-reduced**
+  (func_80120D18). `s = &arr[i]` is `(i << 5) + reg` with `reg` loaded from
+  the symbol inside the loop; it is a giv only if loop.c moves that load
+  out, and for a life-1 movable in a call-free loop the test is
+  `2 * (1 + n_non_fixed_regs) >= insn_count`. At 124 insns it failed and
+  the pointer was recomputed every pass; at 121 it passed and the ROM's
+  walking pointer fell out. If a pointer the ROM walks is recomputed in
+  your build, look at the `.loop` dump's first line for the loop and get
+  the rest of the body right first.
+* **A pointer whose value cse knows gives absolute accesses that never
+  share a register** (func_80120D18): `s = &D_801F90D0[6];` then
+  `s->unk18` three times is three `%lo` accesses, where
+  `D_801F90D0[6].unk18` twice in one block is `la` + `0($reg)`. It carries
+  across the labels of straight-line conditionals (-fcse-skip-blocks).
+* **`x--; if (x == 0)` against `if (--x == 0)` decides jump threading**:
+  thread_jumps runs before cse and pairs two branches only if the insns in
+  front of each are the same. The two-statement form re-reads the member
+  as a later `if (x == 0)` does, so the later test is threaded away; the
+  pre-decrement form tests the register and the later test stays.
+* **`A = B = d = cond-expr`**: the chain evaluates both lvalues' pointers
+  first, then the conditional into the variable, then stores once each.
+  Without the variable in the chain the conditional is stored into B in
+  every arm and read back for A.
+* **Four u8 that are not a struct** (func_8012643C): D_801E7664..7 are read
+  and written in the same block several times (`x -= 0x2A`, `if (x == 1) x
+  = 2`) and every access has its own `%hi/%lo`. A member of a struct or an
+  element of an array read and written in one block is reached through a
+  register holding its address. splat names only the first, so the other
+  three are in `linker_scripts/hardcoded_syms.txt`. Same for D_801F21A1
+  against `D_801F2198[9]`.
+* **Which member's address is the register tells the statement order**
+  (func_8012643C's panels): of the members of one object touched in a block,
+  the one whose address stays in a register is the first the source touches
+  with `+=`. Moving `unk18 += ..` ahead of `unk0C += ..` moved the register.
+* **`a = b = c = d = 0.0f` forms a's address first and stores d first**: the
+  chain's outermost address is the first one expanded, so it is the one a
+  following `&object` is expressed off (`addiu $a0,$v1,-0xC`), while the
+  stores run innermost first with the zero in an FP register. Four
+  statements store `$zero` four times.
+* **Frame bytes nothing touches** (func_8012643C): cc1 kept 16 bytes of
+  locals that no instruction of the function references; they disappear
+  when either of two unrelated blocks is removed, so they are allocation
+  left over from pseudos that ended up without a slot use. The text buffer
+  is therefore 24 bytes or fewer, not the 40 the frame suggests.
+* **A named temporary moves a read**: `t = a * K / 160; x += (t - x) * 0.1;`
+  reads x behind the multiply; `x += (a * K / 160 - x) * 0.1` reads it
+  first. Two such statements with their two temporaries ahead of both gave
+  the ROM's interleaving.
