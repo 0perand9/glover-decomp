@@ -210,7 +210,6 @@ D_801EEBC9 = 0x801EEBC9;
  * it moves with the definition (measured: notes/STITCH_FREE.md, the shift
  * test). Each line goes when its file spells the access as a member of
  * D_801FAA90; none is needed by this object. */
-D_801FAA92 = D_801FAA90 + 0x002;    /* src/code_8011C7F0.c: Pad190Priv D_801FAA92[] */
 D_801FAAAB = D_801FAA90 + 0x01B;    /* src/code_8019A990.c, u8[] indexed by port * 400: .unk01A[1] */
 D_801FAAC7 = D_801FAA90 + 0x037;    /* the same: .unk036[1] */
 D_801FAACA = D_801FAA90 + 0x03A;    /* src/code_80180A80.c, indexed the same way: .unk036[4] */

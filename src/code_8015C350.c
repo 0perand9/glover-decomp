@@ -178,10 +178,7 @@ typedef struct SurfType {
 } SurfType;
 
 extern Vec3f D_801ED3C4;
-extern u8   D_8028FBFB;
-extern s32  D_802901DC;
 extern SurfType D_801ED74C[];
-extern s16  D_802900DC;
 extern ActorList D_80269F70;
 extern ActorList D_8026A148;
 extern ActorList D_8026A058;
@@ -261,7 +258,7 @@ void func_8015C350(Quat *arg0, f32 *arg1) {
 __inline s32 func_8015C4C8(void) {
     s16 var;
 
-    if (D_8028FBFB == 0 && D_8029F978.unk2C == &D_802902D8) {
+    if (D_8028FBD8.unk23 == 0 && D_8029F978.unk2C == &D_802902D8) {
         var = D_802902D8.unkD4->unk04;
         if (var == 3 || var == 5) {
             return 1;
@@ -1006,7 +1003,7 @@ s32 func_8016225C(Actor *arg0, Surf *arg1) {
                     break;
                 }
             } else if (arg0 == &D_802902D8) {
-                D_802901DC = 0;
+                D_80290188[21] = 0;
                 D_802902D8.unk26 = 100;
             }
             if (D_802902D8.unkD4->unk04 == 3 && (arg0 == &D_802902D8 || arg0 == &D_8029F978)) {
@@ -1022,7 +1019,7 @@ s32 func_8016225C(Actor *arg0, Surf *arg1) {
                 D_8029F978.unkD4->unk03 = t->unk10;
             } else {
                 if (t->unk0C & 0x40) {
-                    D_802900DC = t->unk10 + t->unk12;
+                    D_8028FBD8.unk504 = t->unk10 + t->unk12;
                     if (arg0 == &D_802902D8) {
                         D_8029F978.unkD4->unk0C = t;
                         D_8029F978.unkD4->unk03 = t->unk10 + 1;

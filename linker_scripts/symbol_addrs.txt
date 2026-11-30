@@ -1417,20 +1417,6 @@ D_801019D0 = 0x801019D0; // force_not_migration:True
 D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
 D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
 
-// code_8012C5E0's own objects that no assembly names, so splat has no symbol
-// for them once the functions that reach them are C.
-//
-// 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
-// the ROM forms it as 0x801FA780 - 0x28 (func_8012EFD0 0x8012F0BC..C8,
-// func_8012D478 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
-// it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
-// the next actor is at 0x801FA840.
-// 0x801E76FB is a u8 beside the u8 at 0x801E76FA: each is read, incremented
-// and written back by absolute address (0x8012FCE0.., 0x8012FDC4..), which
-// two elements of one array would not be.
-D_801FA758 = 0x801FA758; // size:0xE4
-D_801E76FB = 0x801E76FB; // type:u8 size:0x1
-
 // src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
 // four entries pin nothing: splat does not write a symbol_addrs line into the
 // link. They are here to shape what splat's DISASSEMBLY writes, and the shift
@@ -1458,3 +1444,17 @@ D_801FAA90 = 0x801FAA90; // size:0x7D0
 D_801EC749 = 0x801EC749; // defined:True
 D_801EC74C = 0x801EC74C; // size:0x1C
 D_801EC772 = 0x801EC772; // defined:True
+
+// code_8012C5E0's own objects that no assembly names, so splat has no symbol
+// for them once the functions that reach them are C.
+//
+// 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
+// the ROM forms it as 0x801FA780 - 0x28 (func_8012EFD0 0x8012F0BC..C8,
+// func_8012D478 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
+// it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
+// the next actor is at 0x801FA840.
+// 0x801E76FB is a u8 beside the u8 at 0x801E76FA: each is read, incremented
+// and written back by absolute address (0x8012FCE0.., 0x8012FDC4..), which
+// two elements of one array would not be.
+D_801FA758 = 0x801FA758; // size:0xE4
+D_801E76FB = 0x801E76FB; // type:u8 size:0x1

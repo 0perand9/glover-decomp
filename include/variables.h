@@ -15,7 +15,43 @@
  * FREE-STANDING EXCEPTION with the measurement, and
  * notes/reconcile/EXCEPTIONS.md lists it.
  *
- * Kept in address order.
+ * Kept in address order, and for the .bss that order is load-bearing:
+ *
+ * THE .bss RULE: ALL OF A DEFINING FILE'S UNINITIALISED GLOBALS, OR NONE.
+ * A file that DEFINES its uninitialised globals (today src/code_80133E60.c;
+ * the Makefile's `COMM_IN_ORDER := 1` lines mark them) gets them placed in
+ * .bss in the order it FIRST DECLARES them, headers included: cc1 writes the
+ * .comm lines at the end of the file in first-declaration order and the link
+ * keeps it (notes/STITCH_FREE.md, "What a header may and may not do";
+ * measured there with D_801FAA90 and D_801FB268). So an `extern` here for one
+ * such global, seen before the file's own definitions, moves that variable
+ * to the front of the file's block and the ROM no longer matches. Therefore:
+ *
+ *   - Either this header declares EVERY uninitialised global the file
+ *     defines, private ones too, as one run in address order (which is the
+ *     order this header is kept in anyway, and is then information the ROM
+ *     gives: the order the original declared them in), or it declares NONE
+ *     of them and the files that use one keep a local `extern`.
+ *   - "All" is the end state. A file is at "none" only while something
+ *     stands in the way, and the reason is written at the table below.
+ *   - Initialised globals are not affected: .data follows the definition.
+ *
+ * notes/reconcile/var.py enforces it (it refuses to add one such global by
+ * itself; `var.py bss FILE` adds a file's whole set in one step and
+ * `var.py check` verifies the header), and `make objcheck` fails on a
+ * violation, since the defining object's .bss symbols move; its message says
+ * so.
+ *
+ *   defining file         state  why
+ *   src/code_80133E60.c   none   two of its fourteen are SDK types
+ *                                (OSContStatus D_801FAA08[4], OSContPad
+ *                                D_801FB280[4]) and the game files do not
+ *                                include an SDK header that has them yet.
+ *                                Its fourteen: D_801FA9E0, D_801FA9E4,
+ *                                D_801FA9E8, D_801FA9F0, D_801FAA08,
+ *                                D_801FAA18, D_801FAA1C, D_801FAA20,
+ *                                D_801FAA40, D_801FAA90, D_801FB260,
+ *                                D_801FB264, D_801FB268, D_801FB280.
  */
 
 #include "common.h"
@@ -156,9 +192,32 @@ extern s32 D_8028F814;
  * (the camera object) is not declared here yet. */
 extern Actor D_8028F8E0;
 
+/* The camera object; see Camera in include/structs.h for its extent and for
+ * the open question of its base (0x8028F9C8 or 0x8028F9C4). */
+/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
+ * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
+ * two pointers to the position and velocity it follows, and the members
+ * func_8017E49C sets besides. (code_80179810.c)
+ *
+ * The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
+ * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
+ * two pointers func_80194D30 retargets are what it follows: a position and a
+ * velocity. (code_80191120.c) */
+extern Camera D_8028F9C8;
+
 extern s32 *D_8028FBB0;
 extern s32 *D_8028FBB4;
 extern f32 D_8028FBCC;
+
+/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
+ * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
+ * member this file touches is named: the object the player is riding. (code_80179810.c) */
+extern Unk5AC D_8028FBD8;
+
+/* The 100 bytes behind D_8028FBD8, [0x80290188, 0x802901EC): func_8011F9F4
+ * (src/code_8011C7F0.c) zeroes exactly that. (code_80179810.c) */
+extern s32 D_80290188[25];
+
 extern s32 *D_802902D0;
 extern s32 *D_802902D4;
 
@@ -189,6 +248,14 @@ extern u8 D_802988BA;
 extern s32 D_80299398;
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
+
+/* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
+ * and what is and is not shown about it are written up). (code_80179810.c)
+ *
+ * The object at 0x8029F468, as far as this file reads it; the layout and the
+ * evidence for its extent are at src/code_80165340.c's Unk164. (code_80197360.c) */
+extern Unk164 D_8029F468;
+
 extern s32 *D_8029F5D0;
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
@@ -266,5 +333,24 @@ extern u8 D_B0492500[];
 extern u8 D_B04D5890[];
 extern u8 D_B077BBE0[];
 extern u8 D_B077DE20[];
+
+/* See Unk5AC in include/structs.h for the evidence that 0x8028FBD8..0x80290184
+ * is one object. */
+extern Unk5AC D_8028FBD8;
+
+/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
+ * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
+ * func_8013FBC0(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
+ * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
+ * word, so twenty-five s32; an array, as that file declares it -- a struct of
+ * words would assemble identically.  [18] is shown to be an element here
+ * too: its load keeps its place after case 30's D_801FAA90[i].unk0E8 store
+ * (a varying in-struct store may alias an in-struct load, not a scalar),
+ * landing in $v1 just ahead of the test, so case 6's tail cross-jumps to
+ * 0x8016D88C. */
+extern s32 D_80290188[25];
+
+/* See Unk164 in include/structs.h. */
+extern Unk164 D_8029F468;
 
 #endif /* VARIABLES_H */

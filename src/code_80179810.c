@@ -279,14 +279,14 @@ typedef struct ActSkel {
  *
  * Fields are named by hex offset; only those a decompiled function below
  * touches are spelled out, the rest is explicit padding. --------------------- */
-typedef struct Obj {
-    /* 0x000 */ struct Obj *prev;
-    /* 0x004 */ struct Obj *next;
+typedef struct Plat {
+    /* 0x000 */ struct Plat *prev;
+    /* 0x004 */ struct Plat *next;
     /* 0x008 */ Vec3f unk08;
     /* 0x014 */ u32   unk14;
     /* 0x018 */ s32   unk18;
     /* 0x01C */ f32   unk1C;
-    /* 0x020 */ struct Obj *unk20;
+    /* 0x020 */ struct Plat *unk20;
     /* 0x024 */ Burst *unk24;
     /* 0x028 */ Orbit *unk28;
     /* 0x02C */ Spin *unk2C;
@@ -337,9 +337,9 @@ typedef struct Rec120 {
 /* A node of the registry at 0x8029F170 that src/code_801A6820.c owns (its
  * NodeI, 0x90 bytes, count behind the sentinel): something that hangs off an
  * object by an offset, with the object at +0x0C. */
-typedef struct NodeI {
-    /* 0x00 */ struct NodeI *prev;
-    /* 0x04 */ struct NodeI *next;
+typedef struct Ptcl {
+    /* 0x00 */ struct Ptcl *prev;
+    /* 0x04 */ struct Ptcl *next;
     /* 0x08 */ u8     pad08[4];
     /* 0x0C */ Obj   *unk0C;
     /* 0x10 */ Vec3f *unk10;
@@ -367,31 +367,6 @@ typedef struct ObjList {
 
 extern ObjList D_802904D0;
 
-/* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
- * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
- * member this file touches is named: the object the player is riding. */
-typedef struct Unk5AC {
-    /* 0x000 */ s16    unk00;
-    /* 0x002 */ u8     unk002[0x1A];
-    /* 0x01C */ s16    unk1C;
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ u8     unk020[3];
-    /* 0x023 */ u8     unk23;
-    /* 0x024 */ u8     unk024[4];
-    /* 0x028 */ s16    unk28;
-    /* 0x02A */ u8     unk02A[0x4DE];
-    /* 0x508 */ Obj   *unk508;
-    /* 0x50C */ u8     unk50C[4];
-    /* 0x510 */ s32    unk510;
-    /* 0x514 */ u8     unk514[0x2C];
-    /* 0x540 */ s16    unk540[3];
-    /* 0x546 */ u8     unk546[0x12];
-    /* 0x558 */ NodeI *unk558;
-    /* 0x55C */ u8     unk55C[0x18];
-    /* 0x574 */ SfxSlot unk574[2];
-} Unk5AC; /* 0x5AC */
-extern Unk5AC D_8028FBD8;
-
 extern Vec3f D_801ED3C4;      /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
 /* Ten runs of objects with consecutive ids whose rotations are coupled
@@ -405,33 +380,6 @@ typedef struct Chain {
     /* 0x0C */ s32 unk0C;
 } Chain; /* 0x10 */
 extern Chain D_80290430[10];
-
-/* The 100 bytes behind D_8028FBD8, [0x80290188, 0x802901EC): func_8011F9F4
- * (src/code_8011C7F0.c) zeroes exactly that. */
-extern s32 D_80290188[25];
-
-/* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
- * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
- * two pointers to the position and velocity it follows, and the members
- * func_8017E49C sets besides. */
-extern Camera D_8028F9C8;
-
-/* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
- * and what is and is not shown about it are written up). */
-typedef struct Unk164 {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ u8    unk004[0x12];
-    /* 0x016 */ s16   unk16;
-    /* 0x018 */ s16   unk18;
-    /* 0x01A */ u8    unk01A[4];
-    /* 0x01E */ s8    unk1E;
-    /* 0x01F */ u8    unk01F[0xE5];
-    /* 0x104 */ s32   unk104;
-    /* 0x108 */ u8    unk108[4];
-    /* 0x10C */ s32   unk10C;
-    /* 0x110 */ u8    unk110[0x54];
-} Unk164; /* 0x164 */
-extern Unk164 D_8029F468;
 
 /* The 0x300-byte records at 0x802996E8, each opening with an actor
  * (`Rec` in src/code_80165340.c, `Unk300` in three other files). */

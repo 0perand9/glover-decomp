@@ -486,6 +486,9 @@ typedef struct ActorList {
  * the same code. It is declared at 0x8028F9C8 because that is the smaller
  * claim. THE END is likewise the last member shown, +0x1CC; 0x8028FB98 on is
  * not related to it by anything found.
+ * (code_80165340.c adds: the highest address an instruction RELATES to the
+ * rest is 0x8028FB90, +0x1C8, by func_80162FF8's "lwc1 -0x6C($v1)" off it at
+ * 0x80164228.)
  *
  * A member is named when a function of this file reads or writes it; the
  * instruction is given where the function is func_80162FF8, which is not
@@ -532,7 +535,7 @@ typedef struct Camera {
     /* 0x168 */ s32   unk168;       /* lw at 0x80163390, sw at 0x801643F4 */
     /* 0x16C */ s16   unk16C;       /* lh at 0x8016321C */
     /* 0x170 */ f32   unk170;       /* lwc1 at 0x8016322C */
-    /* 0x174 */ f32   unk174;
+    /* 0x174 */ f32   unk174;       /* swc1 at 0x8016DC70 (func_8016A058) */
     /* 0x178 */ s16   unk178;       /* 80165340, 8011AB30: sh at 0x8011AE0C, 0x8011BEDC, 0x80167E9C,
                                      * 0x8016DC68; lh/sh at 0x8016215C/70 */
     /* 0x17A */ u8    pad17A[2];
@@ -647,6 +650,231 @@ typedef struct SfxSlot {
     /* 0x14 */ Vec3f *unk14;        /* 801779C0 */
     /* 0x18 */ f32    unk18;        /* 801779C0 */
 } SfxSlot; /* 0x1C */
+
+/* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
+
+/* Both were established by code_80165340.c from func_8016A058 ("this
+ * function", "here" and "this file" in the two comments below are that
+ * function and that file) and moved here with its evidence. Members other
+ * files reach are added with the file and the instruction. Pointees only one
+ * file describes are tags that file completes. */
+struct Plat;            /* Unk5AC.unk4B8, unk4CC and unk508: a platform, a node of the list at
+                         * 0x802904D4 (four files call it Plat; code_80179810.c has the
+                         * whole 0x180-byte record as its `Obj`, with an Actor at +0x80).
+                         * code_80165340.c had TWO views of it under two names, `Obj` and
+                         * `Ply` (what unk508 points to): Ply's f32 at +0x13C is the
+                         * actor's unkBC.x, and its pointer at +0x54 is the member
+                         * code_80179810.c calls `Port *unk54` (code_80165340.c types the
+                         * pointee ActAnim, from an s16 at +2: NOT RECONCILED) */
+struct Pcl;             /* Unk5AC.unk518: what func_801B66D4 returns; opens with an Actor
+                         * (code_80165340.c: { Actor; u8[4]; sprite }, 0x120 bytes) */
+struct Ptcl;            /* Unk5AC.unk558: the 0x90-byte "Footprnt" record. code_80179810.c and
+                         * code_801A6820.c call it NodeI (a node of the registry at
+                         * 0x8029F170); same size, same Vec3f at +0x14, same pointer at +0xC */
+struct Prop;            /* Unk5AC.unk568[], code_80165340.c */
+struct Plane;            /* Unk5AC.unk4E4: a surface an actor touches; several files */
+struct Unk300;          /* Unk164.unk04: the 0x300-byte record that opens with an Actor; six files */
+
+/* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
+ *
+ *   - func_801758D0 holds &D_80290140 in $s0, forms 0x8028FBD8 as
+ *     "addiu $a0,$s0,-0x568" (0x80175BC0) and passes it to func_8013FBC0 with
+ *     0x5AC in $a1.  func_8013FBC0 zeroes n bytes (matched, in
+ *     src/code_8013FBC0.c), so the object is [0x8028FBD8, 0x80290184).  cse's
+ *     use_related_value can only derive one address from another when both
+ *     share a symbol, so 0x80290140 is inside the same symbol, and nothing
+ *     lower is: 0x8028FBD8 is the address the whole is cleared from.
+ *   - The same function forms 0x8028FC08 as "addiu $s1,$s0,-0x538"
+ *     (0x80175BD0) and 0x8028FCEC as "addiu $s0,$s0,-0x454" (0x80175BF4),
+ *     zeroes 0xE4 bytes at each and hands each to func_80142700, which
+ *     allocates an actor record's sub-objects (src/code_801425D0.c): two
+ *     embedded Scenes, at +0x30 and +0x114.
+ *     func_80167604 forms 0x8028FCEC as "addiu $a0,$a0,0x114" off
+ *     &D_8028FBD8 itself (0x801680B8).
+ *   - func_80160EFC forms 0x802900CC as "addiu $a1,$s0,0x4DE" off
+ *     &D_8028FBEE (0x8016161C, twice more below) and 0x802900AC as
+ *     "addiu $a1,$s0,0x470" off &D_8028FC3C (0x80161068).
+ *   - func_80171924 reads 0x8028FBF6 as "lh -0x556($s0)" off &D_8029014C
+ *     (0x80171C20), reads 0x8029014C as "lw 0x54C($a0)" off &D_8028FC00
+ *     (0x801723B8) and forms 0x80290118 as "addiu $s0,$v1,0x522" off
+ *     &D_8028FBF6 (0x80172474).  func_8011CD50 forms 0x8029014C as
+ *     "addiu $s0,$s0,0x558" off &D_8028FBF4 (0x8011CDC8).
+ *
+ * So the counters at 0x8028FBD8.., the pointers and vectors around
+ * 0x80290094 and the two sound slots at 0x8029014C, which end exactly at
+ * +0x5AC, are members of one object.  notes/func_8016A058/addrscan.py lists
+ * every such relation in the ROM for an address range; bzscan.py lists the
+ * func_8013FBC0 calls.
+ *
+ * It began with only the members func_8016A058 touches; other functions and
+ * files have named more since, each with its instruction.  Between +0x1F8
+ * and +0x4A4 the ROM takes addresses at 0xE4 spacing (0x8028FDD0,
+ * 0x8028FEB4, 0x8028FF98, each related to its own +0xC8 in func_8018C700 or
+ * func_8018D39C): three more actor records, five in all from +0x30, which
+ * func_80174D4C confirms.  Other matched files still declare several of these addresses
+ * as their own externs (D_8028FBD8 as an s16 in src/code_801AE510.c,
+ * D_8028FBF4 in src/code_8011AB30.c, D_8029014C in two); those files touch
+ * them once per block, where the two spellings assemble identically. */
+typedef struct Unk5AC {
+    /* 0x000 */ s16    unk00;
+    /* 0x002 */ s16    unk02;
+    /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
+                                    * where a plain scalar folds both */
+    /* 0x006 */ u8     unk06[2];
+    /* 0x008 */ s32    unk08;
+    /* 0x00C */ s32    unk0C;
+    /* 0x010 */ s16    unk10;
+    /* 0x012 */ s16    unk12;
+    /* 0x014 */ s8     unk14;      /* la + lb 0x0($s1), 0x8016CD18 */
+    /* 0x015 */ u8     unk15;
+    /* 0x016 */ s16    unk16;
+    /* 0x018 */ s32    unk18;
+    /* 0x01C */ s16    unk1C;      /* 80133E60 (lh at 0x801367B8), 80179810, 8011C7F0; func_80173CE8:
+                                    * la + lh/sh 0($a1), 0x80173D00. 8011AB30 had it as a global
+                                    * of its own, D_8028FBF4 */
+    /* 0x01E */ s16    unk1E;
+    /* 0x020 */ s16    unk20;      /* case 0 opens by putting &it in $s1
+                                    * (0x8016ACBC) and works off that base */
+    /* 0x022 */ u8     unk22;      /* case 39: la + lbu/sb 0($s2) */
+    /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
+    /* 0x024 */ u8     unk24[2];
+    /* 0x026 */ s16    unk26;
+    /* 0x028 */ s16    unk28;      /* 80179810; lh at 0x80166210, 0x80171B18, sh at 0x8017218C */
+    /* 0x02A */ u8     pad02A[2];
+    /* 0x02C */ s32    unk2C;
+    /* 0x030 */ Actor  unk030;
+    /* 0x114 */ Actor  unk114;
+    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: func_80174D4C works on each by */
+    /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
+    /* 0x3C0 */ Actor  unk3C0;     /* base register each */
+    /* 0x4A4 */ f32    unk4A4;
+    /* 0x4A8 */ Vec3f   unk4A8;
+    /* 0x4B4 */ u8     unk4B4[4];
+    /* 0x4B8 */ struct Plat *unk4B8; /* the catapult at work (func_801735E8) */
+    /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
+                                    * (0x8016D124..30): a member is reloaded
+                                    * after the outgoing-argument store, a
+                                    * scalar global is not */
+    /* 0x4C0 */ Vec3f  unk4C0;     /* func_801743A8 passes its address to the vector functions,
+                                    * formed as &unk4CC - 0xC (0x80174698) */
+    /* 0x4CC */ struct Plat *unk4CC; /* its actor's position is taken, `addiu $a2,$a2,0xB4` at
+                                    * 0x801746B0 */
+    /* 0x4D0 */ void  *unk4D0;
+    /* 0x4D4 */ f32   *unk4D4;
+    /* 0x4D8 */ u8     unk4D8[0xC];
+    /* 0x4E4 */ struct Plane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
+                                    * passed on as a plane at 0x80138698 */
+    /* 0x4E8 */ u8     unk4E8[8];
+    /* 0x4F0 */ Actor *unk4F0;     /* case 40 reloads it at 0x8016FBCC, 0x8016FD50,
+                                    * 0x8016FEA0, ... after each pointer store */
+    /* 0x4F4 */ Vec3f   unk4F4;
+    /* 0x500 */ s16    unk500;
+    /* 0x502 */ s16    unk502;     /* 80191120, 8019A990, 80165340 (func_80173F6C); sh at 0x8012BAE4,
+                                    * 0x8017401C, 0x80194F5C */
+    /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
+    /* 0x506 */ u8     unk506[2];
+    /* 0x508 */ struct Plat *unk508;
+    /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
+    /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
+    /* 0x514 */ u8     unk514[4];
+    /* 0x518 */ struct Pcl *unk518; /* func_80175560 stores func_801B66D4's result here; 801B4010
+                                    * reads it as an actor, which a Pcl opens with */
+    /* 0x51C */ s16    unk51C;
+    /* 0x51E */ u8     unk51E[0x12];
+    /* 0x530 */ s16    unk530;
+    /* 0x532 */ u8     unk532[0xE];
+    /* 0x540 */ s16    unk540[3];  /* AN ARRAY OF THREE, and that is the ROM's: two loops run a
+                                    * variable index over it with the bound `slti 3`
+                                    * (func_80171924: base formed at 0x80172474, index scaled
+                                    * `sll 1` and added at 0x80172480/84, slti at 0x801724C0;
+                                    * func_8017E49C: 0x8017E808, slti at 0x8017E82C), and
+                                    * func_801ADFC0 indexes it by its argument (0x801ADFD8..E8).
+                                    * The third element is +0x544, which code_80165340.c had
+                                    * as a scalar `unk544` (func_80176758: lh at 0x80176780,
+                                    * sh at 0x8017691C) and code_8011AB30.c as a global of its
+                                    * own; a constant index gives the same instructions. Not
+                                    * four: both loops stop at 3, and unk546 is its own member */
+    /* 0x546 */ s16    unk546;     /* 8011AB30, 801A8E30, 8011C7F0 */
+    /* 0x548 */ Vec3f  unk548;     /* func_80176C70 copies a particle's position here, three
+                                    * words off &unk548 (0x80176E04..20) */
+    /* 0x554 */ s16    unk554;     /* func_80176C70: sh at 0x80176E6C */
+    /* 0x556 */ s16    unk556;
+    /* 0x558 */ struct Ptcl *unk558; /* func_80176C70: sw at 0x80176E00; lw at 0x80176EE8,
+                                    * 0x8017A030. 80179810 compares it with a node of its
+                                    * registry, typed NodeI: the same record (see the tag) */
+    /* 0x55C */ s32    unk55C;
+    /* 0x560 */ u8     unk560[4];
+    /* 0x564 */ s32    unk564;
+    /* 0x568 */ struct Prop *unk568[2];
+    /* 0x570 */ s16    unk570;     /* 80133E60 (lh at 0x80137F4C); func_8017574C: sh at 0x80175870 */
+    /* 0x572 */ u8     pad572[2];
+    /* 0x574 */ SfxSlot unk574[2];
+} Unk5AC;                                  /* 0x5AC */
+
+/* The object at 0x8029F468.  Three results put it together:
+ *
+ *   - 0x8029F46C..0x8029F487 is one object by src/code_801AE510.c's result
+ *     (its `Party`): func_801B1344's stores to +0x1A, +0x00, a 12-byte copy
+ *     at +0x04 and +0x12 keep their order only as members of one object.
+ *   - 0x8029F487 on is the same symbol by address arithmetic.  func_8018C700
+ *     forms 0x8029F488 as "addiu $s3,$s2,0x1" and 0x8029F550 as
+ *     "addiu $a0,$s2,0xC9" off &D_8029F487 (0x8018CF70, 0x8018CF90);
+ *     func_801AEC14 forms 0x8029F5A8 as "addiu $a0,$s1,0x121" off
+ *     &D_8029F487 (0x801AEDD8); func_801AEE04 reads 0x8029F5A8 as
+ *     "lw -0x22($s2)" off &D_8029F5CA (0x801AF1D4) and 0x8029F487 as
+ *     "lb -0x13D($a3)" off &D_8029F5C4 (0x801AF9AC).  So the two words at
+ *     0x8029F5C4 / 0x8029F5C8 are in it too, and the last address the ROM
+ *     relates is 0x8029F5CA.
+ *   - 0x8029F468 is a member of an aggregate: this function's tail has
+ *     `la $t0` + lw/sw 0($t0) for it (0x80171568, 0x801715F4), func_80174058
+ *     and func_801AEE04 read and write it through a register the same way
+ *     (0x80174368, 0x801B0AC8, 0x801B0D7C), and spelled as a scalar here 36
+ *     instructions differ (measured).
+ *
+ * ODDITY: what is NOT shown is that 0x8029F468 is this object's first member
+ * rather than a one-word aggregate of its own.  No instruction relates it to
+ * 0x8029F46C; the function matches with it at offset 0, at a non-zero offset
+ * of a lower symbol, and in a struct by itself (all measured).  It is placed
+ * here because it is a member of something, it is the word directly below an
+ * object that must start on a 4-byte boundary at or below 0x8029F484, and
+ * the alternative is an aggregate of one s32.  The end is likewise the last
+ * related address rounded up, 0x8029F5CC, not a size the ROM states.
+ *
+ * +0x20..+0x103 has an actor record's member offsets taken off it in
+ * func_801AEE04 (+0x34, +0x78, +0x7C, +0x9C from 0x8029F504) and its +0xC8
+ * from 0x8029F487; nothing here touches it and it is left as bytes.
+ * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
+ * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
+typedef struct Unk164 {
+    /* 0x000 */ s32   unk00;
+    /* 0x004 */ struct Unk300 *unk04;     /* `Unk300 *` in src/code_80191120.c; case 42
+                                   * reads the s16 at +0x20 of what it points at */
+    /* 0x008 */ Vec3f  unk08;
+    /* 0x014 */ s16   unk14;      /* 80191120; lh at 0x8016120C, sh at 0x80194EB4 */
+    /* 0x016 */ s16   unk16;
+    /* 0x018 */ s16   unk18;
+    /* 0x01A */ s16   unk1A;
+    /* 0x01C */ s8    unk1C;
+    /* 0x01D */ u8    unk1D;
+    /* 0x01E */ s8    unk1E;
+    /* 0x01F */ s8    unk1F;
+    /* 0x020 */ u8    unk020[0xE4];
+    /* 0x104 */ s32   unk104;
+    /* 0x108 */ u8    unk108[4];
+    /* 0x10C */ s32   unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
+    /* 0x110 */ Vec3f unk110;     /* 80191120: an actor's unk78 copied here whole (0x80194EF8) */
+    /* 0x11C */ u8    unk11C[8];
+    /* 0x124 */ SfxSlot unk124[2]; /* 8011C7F0 (it was D_8029F58C there): addiu at 0x8011CDC4, lw at
+                                   * 0x8011CDF4 and 0x8012AB8C; handles tested, slots passed to
+                                   * func_80178704 */
+    /* 0x15C */ f32   unk15C;
+    /* 0x160 */ s8    unk160;     /* its load at 0x8016AAA0 does not move above the
+                                   * `unk0D8->... = ` store at 0x8016AA98, as a
+                                   * scalar global's would */
+    /* 0x161 */ u8    unk161;     /* 8011C7F0; sb at 0x8011CE84, lbu at 0x801431D8 (801425D0 has
+                                   * it as a global of its own, D_8029F5C9), 0x801AECF0 */
+    /* 0x162 */ u8    pad162[2];
+} Unk164;
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 
