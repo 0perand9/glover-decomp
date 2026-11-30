@@ -994,53 +994,16 @@ D_80100C30 = 0x80100C30; // force_not_migration:True
 D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 
 // code_80165340 owns rcsid run 29, ROM 0x8710..0x9570 (vram 0x80107710..
-// 0x80108570). Two things in that run stop spimdisasm from migrating a literal
-// into the function that owns it, and each entry below undoes one of them.
-//
-// String literals: with `compiler: IDO` a string is never migrated on a
-// reference alone, so every one needs its owner named. Each owner is the only
-// function that references the string.
-//
-// Assembler-pooled doubles at 4 mod 8: this object's li.d constants were
-// pooled by the period assembler with no alignment, so many sit at 4 mod 8.
-// spimdisasm cuts its symbols at 8-aligned addresses, which leaves the LAST
-// word of one function's pool and the FIRST word of the next function's inside
-// one 8-byte "double" (D_801081D8 is func_8016A058's last word and
-// func_80171924's first). Declaring the upper word as its own f32 puts the cut
-// where the function boundary is. (func_8016A058 is C now and emits its own
-// pool, so the two entries that named it as owner -- its "Blur" string at
-// 0x80107B90 and the cut at 0x80107C5C behind its 45-word jump table -- are
-// gone. D_801081DC stays: without it splat makes one 8-byte symbol at
-// 0x801081D8 out of func_8016A058's last pool word and func_80171924's first,
-// which nothing emits once func_8016A058 is C -- the link then fails on
-// D_801081D8, see notes/func_8016A058/LINKING.md.)
-//
-// Of the entries below only two still do anything: the owners named by
-// D_8010790C (func_80167604) and D_801081DC (func_80171924) are assembly.
-// Every other owner named here is C now and emits
-// its own strings and constants; those entries are inert and are kept so
-// that a function turned back into a pragma still carries its literals.
+// 0x80108570). Every function of the object is C and emits its own strings,
+// jump tables and constants, so the run needs no entry here: the nineteen it
+// had (function_owner for each string, and an f32 cut wherever a pooled
+// double at 4 mod 8 straddled two functions' pools) named owners that were
+// assembly and are gone with the last of them, func_80167604. A function of
+// this object turned back into a pragma needs its literals' owners named
+// again; the list is in the history of this file (commit that removed it) and
+// the reasons are in notes/func_8016A058/LINKING.md.
 // The run's last eight bytes (0x80108568, zero) are not a literal: they come
 // from the object's trailing .align (--pad-rodata16 in the Makefile).
-D_8010790C = 0x8010790C; // function_owner:func_80167604
-D_801081DC = 0x801081DC; // type:f32 size:0x4 function_owner:func_80171924
-D_801082E8 = 0x801082E8; // function_owner:func_801735E8
-D_8010832C = 0x8010832C; // type:f32 size:0x4 function_owner:func_80174B58
-D_801083AC = 0x801083AC; // type:f32 size:0x4 function_owner:func_801754C0
-D_801083D0 = 0x801083D0; // function_owner:func_801758D0
-D_801083DC = 0x801083DC; // function_owner:func_801758D0
-D_801083EC = 0x801083EC; // function_owner:func_801758D0
-D_801083F8 = 0x801083F8; // function_owner:func_801758D0
-D_80108404 = 0x80108404; // function_owner:func_801758D0
-D_80108410 = 0x80108410; // function_owner:func_801758D0
-D_8010841C = 0x8010841C; // function_owner:func_801758D0
-D_801084BC = 0x801084BC; // type:f32 size:0x4 function_owner:func_801766C0
-D_801084C4 = 0x801084C4; // type:f32 size:0x4 function_owner:func_80176758
-D_80108510 = 0x80108510; // function_owner:func_80176AFC
-D_80108520 = 0x80108520; // type:asciz size:0xC function_owner:func_80176C70
-D_8010852C = 0x8010852C; // type:f32 size:0x4 function_owner:func_80176C70
-D_80108558 = 0x80108558; // function_owner:func_80177390
-D_8010855C = 0x8010855C; // function_owner:func_80177390
 
 // code_8013FBC0 owns rcsid run 19, ROM 0x6D84..0x6F44 (vram 0x80105D84..
 // 0x80105F44): eighteen strings. With `compiler: IDO` a string is never
