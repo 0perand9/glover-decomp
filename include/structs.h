@@ -1189,6 +1189,54 @@ typedef struct Pcl {
                                       * at 0x8019C7BC), +0x114 its unk24.unk08, and so on */
 } Pcl; /* 0x120 */
 
+/* A bullet: 0x184 bytes, and both the size and the name are the ROM's.
+ * func_801AA5BC (still assembly) makes one with
+ * func_8013FCDC(0x184, 1, "Bullet") (`addiu $a0,$zero,0x184` at 0x801AA61C,
+ * the string at 0x8010B364) and hands the address 8 bytes in to
+ * func_80142700, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
+ * So: two links, an actor, and behind the actor two sprites, which
+ * func_801A8EF8 walks as an array (`addiu $s1,$s1,0x38` off +0xEC, a count
+ * per kind) and takes out of the sprite list with func_8014ACB4; the two end
+ * at +0x15C, where the next member begins.
+ * The links belong to the list at 0x8029F210 (BulletList below);
+ * func_801A8E54 puts a bullet in and func_801A8EF8 takes it out.
+ * Views before this: Obj and Body (the record 8 bytes in) in code_801A8E30.c,
+ * NodeM in three files, Chunk in two, Effect, Wrap, Unk8029020C.
+ * CHOICE of names: `prev` at +0 and `next` at +4 are four files'. The ROM
+ * does not say which way is forward: func_801A8E54 puts a new bullet beside
+ * the sentinel's +0 neighbour, and code_801425D0.c walks the list through +0.
+ * `act` as in Plat and Pcl (one file each had act, actor and body); `sub` is
+ * three files'. */
+typedef struct Bullet {
+    /* 0x000 */ struct Bullet *prev; /* lw at 0x801A8E58 (the sentinel's), 0x801A8E60; sw at 0x801A8E64 */
+    /* 0x004 */ struct Bullet *next; /* sw at 0x801A8E5C, 0x801A8E6C */
+    /* 0x008 */ Actor act;           /* func_80142700's argument, 0x801AA634 */
+    /* 0x0EC */ Spr   sub[2];        /* addiu 0xEC at 0x80169F94; [0].unk18 is lh 0x104 at
+                                      * 0x801A43C4, [1].unk18 lh 0x13C at 0x801A43E4 */
+    /* 0x15C */ s16   unk15C;        /* sh at 0x801AA694; lh at 0x801AB0F0 */
+    /* 0x15E */ u8    pad15E[2];
+    /* 0x160 */ u8    unk160;        /* sb at 0x801AA6C4; lbu at 0x801AC7F4 */
+    /* 0x161 */ u8    kind;          /* func_801AA5BC's argument: sb at 0x801AA698. lbu at
+                                      * 0x801A8E88; it indexes the 0xC0-byte records at 0x801F0330 */
+    /* 0x162 */ s8    unk162;        /* SIGNED, by the ROM: lb at 0x801AD1F8 (func_801ACDFC, still
+                                      * assembly). The three files that name it only store */
+    /* 0x163 */ s8    unk163;        /* lb at 0x801A9530 (func_801A9054, still assembly) */
+    /* 0x164 */ Actor *unk164;       /* whose it is: 8019A990 compares it with the enemy and sets
+                                      * it to the player. lw at 0x801AAFD8, 0x8019C884 */
+    /* 0x168 */ SfxSlot sfx;         /* 8011C7F0; func_801A8EF8 passes its address to
+                                      * func_80178704 (addiu 0x168 at 0x801A9018) */
+} Bullet; /* 0x184 */
+
+/* The list of bullets at 0x8029F210. The count is a member, and that is
+ * codegen, not analogy (code_801A8E30.c): func_801A8E54 increments it, and as
+ * a member it matches where a free-standing `extern s32 D_8029F394` does not
+ * (33 of 41 instructions: a non-struct scalar's load floats above the four
+ * link stores made through the node pointer). */
+typedef struct BulletList {
+    /* 0x000 */ Bullet sentinel;
+    /* 0x184 */ s32    count;
+} BulletList; /* 0x188 */
+
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
 
 /* Both were established by code_80165340.c from func_8016A058 ("this
