@@ -397,7 +397,10 @@ typedef struct Unk5AC {
                                     * (0x8016D124..30): a member is reloaded
                                     * after the outgoing-argument store, a
                                     * scalar global is not */
-    /* 0x4C0 */ u8     unk4C0[0x10];
+    /* 0x4C0 */ Vec3f   unk4C0;     /* func_801743A8 passes its address to the vector
+                                     * functions, as &unk4CC - 0xC (0x80174698) */
+    /* 0x4CC */ Obj    *unk4CC;     /* a platform: its actor's position is taken,
+                                     * `addiu $a2,$a2,0xB4` at 0x801746B0 */
     /* 0x4D0 */ void  *unk4D0;
     /* 0x4D4 */ f32   *unk4D4;
     /* 0x4D8 */ u8     unk4D8[0x18];
@@ -613,6 +616,7 @@ extern f32      D_801EF474;
 extern f32      D_801EF478;
 extern f32      D_801F00A0;
 extern Pad190   D_801FAA90[];
+extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern f32      D_8028FBC4;
@@ -653,12 +657,15 @@ void func_80160B6C(Actor *a, Actor *b, f32 c, f32 d);
 s32 func_8016536C(s32 a);
 void func_80167604(s32 a);
 void func_8017479C(void);
+void func_80174058(s16 arg0);
 s32 func_80174B58(void);
 void func_80176AFC(void);
 void func_80175388(f32 *a, f32 b);
 void func_8017541C(Actor *a);
 void func_801754C0(Actor *a);
 void func_80175560(void);
+void func_801764A8(void);
+void func_801766C0(void);
 void func_801758D0(s32 arg0);
 void func_80175EC0(void);
 void func_801764A8(void);
@@ -3151,7 +3158,118 @@ void func_80174058(s16 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801743A8.s")
+/* The player takes arg1 points of damage (1 if 0 is passed; a negative
+ * amount empties the meter) from a hit of kind arg0.  Nothing happens while
+ * paused (D_801EC740 == 2), invulnerable (D_8028FBD8.unk1E) or still in the
+ * last hit's pause (D_80290188[21]).  The other glove is lost in place of
+ * health.  Whatever is held is let go; with nothing left it is
+ * func_80174058(arg0); otherwise a sound, 0x3C frames of pause, state 0x1C,
+ * an upward speed of 9 and a push of 13: kind 1 away from D_8028FBD8.unk4C0
+ * (taken relative to the platform unk4CC if there is one), kind 0 straight
+ * back.
+ * What the ROM decided:
+ *  - arg0 is s32 and arg1 s16: arg0 is compared as it comes and narrowed
+ *    only where it is passed on (0x8017443C), arg1 is narrowed at each use.
+ *    src/code_801A8E30.c and src/code_801B7B40.c declare both s32 and pass
+ *    constants;
+ *  - `dmg` is a copy of arg1 ($s1 beside $s0) and `push` a variable set to
+ *    13 at the top ($f20, loaded at 0x801743E4 ahead of the first test) and
+ *    negated in each arm;
+ *  - the switch has a third case with no code of its own, at 2 or above:
+ *    the dispatch is `beq 1` / `slti 2` / `beql 0` (0x80174660), the tree
+ *    cc1 builds for three values.  With cases 1 and 0 alone it is
+ *    `beql 0` / `bne 1` and the function is 249 words for 253.  Which value
+ *    the third case names the ROM cannot say; 2 is the next kind
+ *    func_80174058 knows;
+ *  - the max-update of unk1C is func_80173CE8(0x14) open-coded once more. */
+void func_801743A8(s32 arg0, s16 arg1) {
+    Vec3f sp10;
+    s16 dmg = arg1;
+    f32 push = 13.0f;
+
+    func_8018D39C(6);
+    if (D_801EC740 == 2) {
+        return;
+    }
+    if (D_8028FBD8.unk1E != 0) {
+        return;
+    }
+    if (D_80290188[21] != 0) {
+        return;
+    }
+    if (arg1 == 0) {
+        dmg = 1;
+    }
+    if (D_8028FBD8.unk546 != 0) {
+        func_80176AFC();
+        func_80174058(arg0);
+        D_8028FBD8.unk1E = 1;
+        D_8029F468.unk00 = 0;
+        return;
+    }
+    func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, push);
+    D_802902D8.unk70 = D_8028FBCC;
+    if (dmg >= 0) {
+        if (!(D_80297BEC & 0x40)) {
+            D_80290188[3] -= dmg;
+        }
+    } else {
+        D_80290188[3] = 0;
+    }
+    func_80173CE8(0x14);
+    if (func_8015C4C8() == 1) {
+        func_80167604(9);
+        D_802902D8.unk58 = D_801ED3C4;
+        D_802902D8.unk28 |= 0x18;
+    }
+    if (D_802902D8.unkD4->unk04 == 0x24 || D_802902D8.unkD4->unk04 == 0x28) {
+        func_801764A8();
+    }
+    if (D_802902D8.unkD4->unk04 == 0x14) {
+        func_801766C0();
+    }
+    if (D_80290188[3] <= 0) {
+        if (D_801E7530[0].unk01 == 0x28) {
+            D_80290188[21] = 5;
+        }
+        func_80174058(arg0);
+        return;
+    }
+    D_80284DF0 = 0x800;
+    func_80178134(func_80147000(4) + 0x105, &D_802902D8.unk34, 0x8C, 0x80);
+    if (D_801E7530[0].unk01 == 0x28) {
+        D_80290188[21] = 5;
+        return;
+    }
+    D_80290188[21] = 0x3C;
+    func_80167604(0x1C);
+    D_802902D8.unk58.y = 9.0f;
+    switch (arg0) {
+    case 1:
+        if (D_8028FBD8.unk4CC == NULL) {
+            func_80149428(&sp10, &D_802902D8.unk34, &D_8028FBD8.unk4C0);
+        } else {
+            func_80149428(&sp10, &D_802902D8.unk34, &D_8028FBD8.unk4CC->unk080.unk34);
+            func_80149374(&sp10, &sp10, &D_8028FBD8.unk4C0);
+        }
+        func_80149604(&sp10);
+        push = -push;
+        sp10.x *= push;
+        sp10.z *= push;
+        if (VEC_LEN_XZ(&sp10) != 0.0f) {
+            func_80149428(&D_802902D8.unk58, &D_802902D8.unk58, &sp10);
+        } else {
+            func_8016049C(&D_802902D8, push, D_802902D8.unkD0->unk08);
+        }
+        break;
+    case 0:
+        push = -push;
+        func_8016049C(&D_802902D8, push, D_802902D8.unkD0->unk08);
+        break;
+    case 2:
+        break;
+    }
+}
 
 /* The "continue" screen's frame.  func_80128F0C() answers whether the game
  * is over (then D_80290188[3] = 3 and the menu is opened); otherwise the
