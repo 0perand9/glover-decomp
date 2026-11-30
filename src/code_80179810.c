@@ -89,7 +89,8 @@ typedef struct Spin {
     /* 0x14 */ f32   unk14;
     /* 0x18 */ u8    pad18[4];
     /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    pad20[8];
+    /* 0x20 */ s32   unk20;
+    /* 0x24 */ u8    pad24[4];
     /* 0x28 */ f32   unk28;
     /* 0x2C */ u8    pad2C[4];
     /* 0x30 */ f32   unk30;
@@ -365,6 +366,18 @@ extern Actor D_802902D8;
 extern Actor D_8029F978;
 extern Vec3f D_801ED3C4;      /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
+/* Ten runs of objects with consecutive ids whose rotations are coupled
+ * (func_8017DC10); a zero stiffness ends the table.  The table stops on the
+ * byte D_802904D0 starts.  src/code_80182090.c clears its records sixteen
+ * bytes at a time through `u8 D_80290430[]`. */
+typedef struct Chain {
+    /* 0x00 */ s32 first;
+    /* 0x04 */ s32 last;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ s32 unk0C;
+} Chain; /* 0x10 */
+extern Chain D_80290430[10];
+
 extern ListI D_8029F170;
 extern Actor D_8026A148;      /* sentinel of the list of all actors */
 extern Rec120 D_802A2000[120];
@@ -1662,12 +1675,15 @@ void func_8017D7B8(Obj *o) {
     }
 }
 
-/* The key is s32 while the field is s16.  That is required, not cosmetic: an
+/* Find the object with this id.  __inline, not static: func_8017DC10 below
+ * carries five open-coded copies, and four other files call it.
+ *
+ * The key is s32 while the field is s16.  That is required, not cosmetic: an
  * s16 key would need narrowing, and the resulting sll/sra pair lands in the
  * loop-guard branch's delay slot, which stops reorg annulling the guard into
  * the ROM's `beql`.  The same mechanism is recorded in
  * notes/MAIN1F_CARVE.md. */
-Obj *func_8017DBA0(s32 id) {
+__inline Obj *func_8017DBA0(s32 id) {
     Obj *p;
 
     for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
@@ -1691,7 +1707,91 @@ Obj *func_8017DBD8(Obj *n, s32 id) {
     return NULL;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80179810/func_8017DC10.s")
+/* Couple the rotations of the objects in each Chain (a run of consecutive
+ * ids): every object pulls its neighbours on either side towards its own
+ * angles, by the chain's stiffness times the angle difference
+ * (func_801494CC) on each axis, and the pulls are then added to the turns
+ * the Spins apply this frame -- the two ends always (scaled by 0.075 in a
+ * chain of kind 1), the ones between only if their Spin's unk20 is 2 or
+ * more.  The table ends at the first chain with no stiffness.
+ *
+ * WHY THIS SPELLING:
+ * - Every search by id is func_8017DBA0, open-coded: that function is
+ *   __inline (it also exists out of line, for other files).
+ * - A pull's component is `(&sp10[n])->x`, not `sp10[n].x`.  The ROM adds
+ *   the scaled index and the array's address as index-then-base
+ *   (`addu $v0,$v0,$s7`, twelve sites); a member of an indexed element
+ *   expands base-then-index (444/453) and a pointer variable holding the
+ *   array is worse (406 LCS).  Pointer arithmetic on the array is what gives
+ *   it, and `(sp10 + n)->x` is the same tree.  The repeated index, reloaded
+ *   for each of x, y and z, reads like a three-statement vector macro taking
+ *   a pointer; the ROM cannot show the macro.
+ * - The neighbour's slot is `id - 1 - first` and `id + 1 - first`; fold
+ *   moves the constant onto `first` (the ROM's `first + 1`, then the
+ *   subtraction).  Written `id - (first + 1)` it is 441/453.
+ * - The outer counter lives on the stack (0x4D4($sp)) for want of a
+ *   register; nothing in the source asks for that. */
+void func_8017DC10(void) {
+    Vec3f sp10[100];
+    Vec3f sp4C0;
+    Obj *a;
+    Obj *b;
+    s32 i;
+    s32 id;
+    s32 k;
+
+    for (i = 0; i < 10; i++) {
+        if (D_80290430[i].unk08 == 0.0f) {
+            break;
+        }
+        for (id = D_80290430[i].first; id <= D_80290430[i].last; id++) {
+            sp10[id - D_80290430[i].first] = D_801ED3C4;
+        }
+        for (id = D_80290430[i].first; id <= D_80290430[i].last; id++) {
+            a = func_8017DBA0(id);
+            if (id > D_80290430[i].first) {
+                b = func_8017DBA0(id - 1);
+                for (k = 0; k < 3; k++) {
+                    (&sp4C0.x)[k] = func_801494CC((&a->unk2C->unk38.x)[k], (&b->unk2C->unk38.x)[k]);
+                }
+                func_80148CC8(&sp10[id - 1 - D_80290430[i].first], &sp10[id - 1 - D_80290430[i].first], &sp4C0, D_80290430[i].unk08);
+            }
+            if (id < D_80290430[i].last) {
+                b = func_8017DBA0(id + 1);
+                for (k = 0; k < 3; k++) {
+                    (&sp4C0.x)[k] = func_801494CC((&a->unk2C->unk38.x)[k], (&b->unk2C->unk38.x)[k]);
+                }
+                func_80148CC8(&sp10[id + 1 - D_80290430[i].first], &sp10[id + 1 - D_80290430[i].first], &sp4C0, D_80290430[i].unk08);
+            }
+        }
+        if (D_80290430[i].unk0C == 1) {
+            sp10[0].x *= 0.075;
+            sp10[0].y *= 0.075;
+            sp10[0].z *= 0.075;
+        }
+        a = func_8017DBA0(D_80290430[i].first);
+        a->unk2C->unk50.x += sp10[0].x;
+        a->unk2C->unk50.y += sp10[0].y;
+        a->unk2C->unk50.z += sp10[0].z;
+        if (D_80290430[i].unk0C == 1) {
+            (&sp10[D_80290430[i].last - D_80290430[i].first])->x *= 0.075;
+            (&sp10[D_80290430[i].last - D_80290430[i].first])->y *= 0.075;
+            (&sp10[D_80290430[i].last - D_80290430[i].first])->z *= 0.075;
+        }
+        a = func_8017DBA0(D_80290430[i].last);
+        a->unk2C->unk50.x += (&sp10[D_80290430[i].last - D_80290430[i].first])->x;
+        a->unk2C->unk50.y += (&sp10[D_80290430[i].last - D_80290430[i].first])->y;
+        a->unk2C->unk50.z += (&sp10[D_80290430[i].last - D_80290430[i].first])->z;
+        for (id = D_80290430[i].first + 1; id <= D_80290430[i].last - 1; id++) {
+            a = func_8017DBA0(id);
+            if (a->unk2C->unk20 >= 2) {
+                a->unk2C->unk50.x += (&sp10[id - D_80290430[i].first])->x;
+                a->unk2C->unk50.y += (&sp10[id - D_80290430[i].first])->y;
+                a->unk2C->unk50.z += (&sp10[id - D_80290430[i].first])->z;
+            }
+        }
+    }
+}
 
 /* An object with a Port (Obj+0x54): ease its scale an eighth of the way to
  * the port's target each frame, and while it is armed watch for the second
