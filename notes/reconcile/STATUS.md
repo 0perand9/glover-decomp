@@ -7,92 +7,108 @@ headers.
 
 The numbers below are from `INVENTORY.md`, which `inventory.py` regenerates.
 
-| | start (main @ 6072f77, 33%) | now (main @ f63dc15, 42%) |
+| | start (main @ 6072f77, 33%) | now (main @ aa9d930, 43%) |
 |---|---|---|
-| prototypes in `include/functions.h` | 0 | 185 |
+| prototypes in `include/functions.h` | 0 | 222 |
 | globals in `include/variables.h` | 0 | 164 |
-| types in `include/structs.h` | 0 | 11 |
-| declarations of C-defined functions that differ from the definition in class, width, count or return | 96 | 33: 21 of SDK functions, 12 of functions in the files that landed since |
-| ... that differ only in the names of pointed-to types | 194 | 129 |
+| types in `include/structs.h` | 0 | 13, and seven macros |
+| declarations of C-defined functions that differ from the definition in class, width, count or return | 96 | 25: 21 of SDK functions, 4 in held files |
+| ... that differ only in the names of pointed-to types | 194 | 125 |
 | callers kept on their own declaration (`PROTOTYPE EXCEPTION`) | - | 0 |
 | globals kept free-standing (`FREE-STANDING EXCEPTION`) | - | 0 |
-| global addresses declared from 2+ places | 265 | 114 |
-| ... whose declared types differ in layout | 66 | 58 |
-| addresses declared free-standing inside an object another declaration makes whole | 108 | 89 |
-| named struct definitions in the game files | 545 | 533 |
-| struct names defined 2+ times | 111 | 116 |
+| global addresses declared from 2+ places | 265 | 111 |
+| ... whose declared types differ in layout | 66 | 55 |
+| addresses declared free-standing inside an object another declaration makes whole | 108 | 80 |
+| named struct definitions in the game files | 545 | 534 |
+| struct names defined 2+ times | 111 | 113 |
 
-The last three rows went UP between rounds: nine percentage points of new C
-landed with its own local declarations. The work queue grows with the
-decompilation; "now" is not comparable with "start" row for row.
+Ten percentage points of new C landed between "start" and "now", each file
+with its own local declarations, so the last rows are a moving target: the
+queue grows with the decompilation.
 
 ## Done
 
 **Prototypes.** Every function defined in C that another file calls and
-whose prototype needs only shared types is in `functions.h`: 185. For the
-rest every caller's declaration agreed with the definition in everything a
-caller's code depends on, as of the last pass; the 12 new rows above are
-from files that landed afterwards and have not had that pass.
+whose prototype needs only shared types is in `functions.h` (222), except
+three that a held file still declares differently (`func_801785E0`,
+`func_80178704`, `func_801399EC`). Every caller's declaration in a file
+that is free agrees with the definition in what a caller's code depends on.
 
 **Types in `structs.h`:** `Vec3f`, `Quat`, `MtxF`, `Actor` (0xE4),
 `ActorList` (0xE8), `ActShad`, `ActBeh`, `ActStats`, `ActAnim`, `SfxSlot`,
-`Unk801E7530`. Tags only: `struct ActSkel`, `struct ActCol`,
-`struct ObjPlane`, `struct StatsTrig`, `struct AnimSeg`.
+`Unk801E7530`, `Camera`, `Pad190`. Tags only: `struct ActSkel`,
+`struct ActCol`, `struct ObjPlane`, `struct StatsTrig`, `struct AnimSeg`.
+Macros: `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`,
+`VEC_SCALE_XZ`.
 
-**The actor record.** Every file's own view of the 0xE4 record is `Actor`
-now, including code_8015C350.c and code_80155B90.c (whose 0xE8 `Ent` was the
-type of the three list sentinels: those are `ActorList`). Still private:
-the per-function views in code_80182090.c (`Actor_80182F0C`,
-`Actor_80183240`), code_801425D0.c's second view `Obj` (0x120), and the
-0x300-byte record that opens with an actor (`Unk300` in six files, `Rec`,
-`Stage`, `ObjK`, `Body`).
+**The actor record.** Every free file's own view of the 0xE4 record is
+`Actor`. `unk78` and `unk84` are settled as `Vec3f` (each is copied whole;
+the code that indexes them matches on the struct). Still private: the
+per-function views in code_80182090.c, code_801425D0.c's second view `Obj`
+(0x120), code_801B4010.c's own list type for 0x8026A148, and the 0x300-byte
+record that opens with an actor (`Unk300` in six files, `Rec`, `Stage`,
+`ObjK`, `Body`).
 
-**The game-state record** at 0x801E7530 (`Unk801E7530`): all five struct
-definitions and all nine free-standing spellings of its members.
+**The camera object** (`Camera D_8028F9C8`; base 0x8028F9C8 or 0x8028F9C4,
+the ROM does not decide): every free file is on it, including the two whose
+`Aud D_8028FA00` was the same object from +0x38 and the two whose `Hud` was
+its +0x100, and fifteen free-standing symbols inside it are members.
 
-**Globals.** 164 in `variables.h`, including the three actor records, with
-the evidence for each one's base at its declaration.
+**Controller state** (`Pad190 D_801FAA90[]`): six files.
+
+**The game-state record** at 0x801E7530 (`Unk801E7530`).
+
+**Vector macros.** One family of address-taking macros now serves every
+site that had needed a pointer variable (`EXCEPTIONS.md`); the four in
+`func_8016A058` are measured and wait as a patch for the held file.
+
+**Globals.** 164 in `variables.h`.
 
 ## Left
 
-In the order agreed with the project owner:
+1. **When the held files are free** (each is mechanical, and listed in
+   `RENAMES.md`): code_80165340.c: `Eye` -> `Camera`, `Pad190Priv` ->
+   `Pad190`, the vector-macro patch, its declaration of `func_801785E0`.
+   code_8011C7F0.c: `Pad190Priv` (based at 0x801FAA92) -> `Pad190`, the
+   camera members `D_8028F9CC`/`FAC8`/`FAF4`/`FB24`, `func_801399EC`.
+   code_8019A990.c: `D_8028FAC8`/`FAD0`, four declarations that disagree
+   with their definitions, `func_80178704`. Then `D_8028F9C8` and
+   `D_801FAA90` can go to `variables.h`.
+2. **`Unk5AC D_8028FBD8`, `D_80290188`, `Unk164 D_8029F468`** from
+   code_80165340.c (held) into the headers, then the free-standing symbols
+   inside them in the other files. `Unk5AC`'s members were measured in one
+   function; the other files are the test of that layout. Four files have
+   since named more of its padding.
+3. **`ActSkel` and `ActCol`.** `ActCol` (0x18C by the allocator) has real
+   disagreements at +0, +0x58 (an array of 0x24-byte elements; `Hit` has
+   separate bytes at +0x20/+0x21 and a signed short at +0x22 per
+   code_80191120.c), +0x70/+0x74 and +0x178.
+4. **The 0x300-byte record** (`Unk300` and its other names). Three of its
+   files are free now; code_8019A990.c, the largest user, is held.
+5. **SDK functions the game declares for itself** (21 declarations).
+   `memcpy` and `strlen` must NOT take the libc prototype (code_8014F400.c
+   records why).
+6. **Functions still in assembly, declared differently by their callers**
+   (17 of 52).
+7. **The other struct names defined more than once** (113; 95 groups in
+   `inventory_classes.md`).
+8. **The input queue**: the "belongs in the shared headers" and "where
+   other files disagree" sections of `notes/code_80179810_NOTES.md`,
+   `code_80197360_NOTES.md`, `code_801B4010_NOTES.md`,
+   `code_80162BE0/README.md`, `code_80133E60_NOTES.md`,
+   `code_80191120_NOTES.md`. Taken from it so far: `func_801B70F8`'s third
+   parameter, `Camera.unk17C`, the sub-object members.
 
-1. **The camera object** (`Camera D_8028F9C8`; base 0x8028F9C8 or 0x8028F9C4,
-   the ROM does not decide). Evidence and a per-file list of changes are in
-   `notes/code_80162BE0/README.md`.
-2. **Vector macros** (`VSUB`/`VADD` with every operand an address) in a
-   shared header, and the "read through a pointer" sites retried with them
-   (`EXCEPTIONS.md`).
-3. **`Pad190`**, the controller state at 0x801FAA90, private in five files;
-   evidence table in `notes/code_80133E60_NOTES.md`.
-4. **`Unk5AC D_8028FBD8`, `D_80290188`, `Unk164 D_8029F468`** from
-   code_80165340.c into the headers, then the free-standing symbols inside
-   them in the other files. `Unk5AC`'s members were measured in one function;
-   the other files are the test of that layout.
-5. **`ActSkel` and `ActCol`.** `ActCol` (0x18C by the allocator) has real
-   disagreements at +0, +0x58 (an array of 0x24-byte elements two files type
-   differently), +0x70/+0x74 and +0x178.
-6. **SDK functions the game declares for itself** (21 declarations). `memcpy`
-   and `strlen` must NOT take the libc prototype (code_8014F400.c records
-   why). code_801B7B40.c's local display-list macros against `PR/gbi.h`.
-7. **Functions still in assembly, declared differently by their callers**
-   (18 of 51).
-8. **The other struct names defined more than once** (116).
-   `inventory_classes.md` groups the definitions by object (98 groups).
-9. **The input queue**: each finished file's notes end with "declarations
-   that belong in the shared headers" and "where other files disagree".
-
-Open questions about what is already shared are in `EXCEPTIONS.md`: the
-types the ROM has not decided, the sites read through a pointer, and
-`Actor.unk78`/`unk84`/`unk90`/`unkAC`.
+Open questions about what is already shared are in `EXCEPTIONS.md`.
 
 ## Held files
 
-code_80191120.c, code_80165340.c, code_8011C7F0.c, code_8019A990.c and
-code_8012C5E0.c are being worked on by other agents (`proto.FROZEN`). They
-get only edits a header change forces. `func_80142928`, `func_8015C840` and
-`func_8016049C` cannot go to `functions.h` until code_80191120.c stops
-declaring them with `Unk300 *`.
+code_80133E60.c, code_80165340.c, code_8011C7F0.c, code_8019A990.c and
+code_8012C5E0.c (`proto.FROZEN`). They get only edits a header change
+forces. Note for code_80133E60.c: it was free when `Pad190`, `Camera` and
+the vector macros moved out of it into the headers, so on this branch it no
+longer has its private copies; a branch forked from main @ aa9d930 still
+does.
 
 ## Things found on the way that are not reconciliation
 
