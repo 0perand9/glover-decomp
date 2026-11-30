@@ -223,6 +223,7 @@ s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 /* src/code_80179810.c */
 void func_80179810(void);
 void func_80179EAC(void);
+void func_8017E49C(void);
 
 /* src/code_8017F25C.c */
 void *func_8017F698(void *arg0);

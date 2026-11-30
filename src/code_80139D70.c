@@ -133,7 +133,6 @@ extern void func_80180644(void);
 
 extern void func_801BC240(void);
 extern f32  func_801C4030(f32);
-extern void func_8017E49C(void);
 extern void func_801B4D90(void);
 extern void func_8018E380(void);
 extern void func_801B6B3C(void);
