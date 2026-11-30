@@ -246,7 +246,7 @@ void func_80193988(Unk300 *o);
 s32 func_8019418C(Unk300 *o);
 void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
 void func_80194354(Unk300 *o);
-void func_801948C8(Unk300 *o);
+s32 func_801948C8(Unk300 *o);
 void func_80194754(Unk300 *o);
 void func_8019321C(Unk300 *o);
 void func_80194548(Unk300 *o);
