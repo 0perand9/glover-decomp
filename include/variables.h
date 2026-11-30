@@ -77,6 +77,7 @@ extern u8 D_801EC7A5;
 extern u8 D_801EC7A6;
 extern u8 D_801EC7A7;
 extern u8 D_801EC7A8;
+extern Vec3f D_801EC7B0;
 extern s32 D_801EC7C8;
 
 /* func_8013FCDC's switch between the two ends of the table: allocations made
