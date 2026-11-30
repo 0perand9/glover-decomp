@@ -8,6 +8,15 @@
  * its pragma (the declarations in front of it included) and nothing else in
  * the object changes (45 functions FULL either way).
  *
+ * RE-MEASURED after merging main @ 1615a0e (the shared Plat / PlatList /
+ * OSContPad round), with func_80120D18 and func_8012643C landed: 1126/1126,
+ * relocations resolved, and all 48 functions of the object FULL, with the
+ * header line below changed and SYMBASE's one line patched. Both blockers
+ * are unchanged on that main (unk11 is still u8, the offset group still
+ * `\+`). The declarations below are the merged tree's: the private ContPad
+ * and the externs of D_801FB280 and D_801FAA18 are gone, variables.h has
+ * them (OSContPad D_801FB280[4]).
+ *
  * 1. include/structs.h: `Unk801E7530.unk11` is `s8`, not `u8`.
  *      The ROM reads it with `lb` four times in this function:
  *        0x80123588  lb $a0,%lo(D_801E7541)   func_80128DF8(unk11, 1, 1)
@@ -81,15 +90,6 @@
  * in place of the pragma (they use that file's own types: Plat, World,
  * SaveSlot, Level, LevelBest). Not compilable on its own. */
 
-typedef struct ContPad {
-    /* 0x0 */ u16 button;
-    /* 0x2 */ s8  stick_x;
-    /* 0x3 */ s8  stick_y;
-    /* 0x4 */ u8  errno;
-} ContPad; /* 0x6 */
-
-extern ContPad D_801FB280[];
-extern s32 D_801FAA18;
 extern s32 D_801E589C;
 extern s32 D_801E58B8;
 extern s16 D_801E76D4;
@@ -418,14 +418,14 @@ void func_80123514(void) {
 }
 
 /* ---- the tool change, as a patch (NOT applied on this branch) ----------
+ * Against tools/fixup_asm.py as of main @ 1615a0e. One line: SYMBASE alone
+ * is what the function needs (measured with only this line changed). The
+ * BARESYM_LOAD / BARESYM_STORE groups have the same `\+`, and no line of
+ * this function reaches them.
 
-diff --git a/tools/fixup_asm.py btools/fixup_asm.py
-old mode 100755
-new mode 100644
-index 9a7879b..8f37f4b
 --- a/tools/fixup_asm.py
-+++ btools/fixup_asm.py
-@@ -128,7 +128,7 @@ def reads_reg(line, reg):
++++ b/tools/fixup_asm.py
+@@ -128,7 +128,7 @@
  SYMBASE_SDK_SKIP = ("lw", "lh", "lhu", "lb", "lbu")
  SYMBASE = re.compile(
      r'^(\s*)(lw|sw|lh|lhu|lb|lbu|sh|sb|lwc1|swc1)\s+'
@@ -434,18 +434,5 @@ index 9a7879b..8f37f4b
  
  # Three-operand div/divu macro. GNU as puts the div itself in the delay slot of
  # the divide-by-zero check; the period assembler emitted the div first and
-@@ -148,10 +148,10 @@ DIV = re.compile(r'^(\s*)(div|divu|rem|remu)\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+),\s
- # not, because that register holds the value being stored, so it uses $at.
- BARESYM_LOAD  = re.compile(
-     r'^(\s*)(lw|lh|lhu|lb|lbu)\s+(\$[a-z0-9]+),\s*'
--    r'([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\s*$')
-+    r'([A-Za-z_]\w*(?:\s*[+-]\s*[0-9A-Fa-fx]+)?)\s*$')
- BARESYM_STORE = re.compile(
-     r'^(\s*)(sw|sh|sb)\s+(\$[a-z0-9]+),\s*'
--    r'([A-Za-z_]\w*(?:\s*\+\s*[0-9A-Fa-fx]+)?)\s*$')
-+    r'([A-Za-z_]\w*(?:\s*[+-]\s*[0-9A-Fa-fx]+)?)\s*$')
- 
- MOVE = re.compile(r'\bmove\s+(\$[a-z0-9]+),\s*(\$[a-z0-9]+)')
- # cc1 emits the assembler macros "s.d"/"l.d", not sdc1/ldc1. Two operand forms:
 
 */
