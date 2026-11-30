@@ -19,7 +19,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_80125794 | 810 | C, 810/810 (the hub's per-frame update) |
 | func_80121FF4 | 861 | C, 861/861 (the end-of-world screen); has an unused 8-byte local the frame requires, see below |
 | func_8011EAB8 | 975 | C, 975/975 (the time-trial screen) |
-| func_80123514 | 1126 | assembly; **byte-exact body held back**, `notes/nearmiss/func_80123514_1126of1126_NEEDS_HEADER_AND_TOOL.c`: needs `Unk801E7530.unk11` as `s8` (four `lb`) and `fixup_asm.py`'s SYMBASE to accept a negative offset (three words at 0x80123B68); re-measured 1126/1126 on the tree merged with main @ 1615a0e, both blockers unchanged there |
+| func_80123514 | 1126 | C, 1126/1126 (the per-frame step of a level being played); landed on `Unk801E7530.unk11` as `s8` (fed2344) and `fixup_asm.py`'s SYMBASE taking a signed offset (f36a243), both owner-approved |
 | func_80120D18 | 1197 | C, 1197/1197 (the end-of-level screen) |
 | func_8012643C | 1784 | C, 1784/1784 (the two volumes and the pause menu) |
 
