@@ -21,20 +21,6 @@
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
 
-/* One playing (or playable) positional sound: src/code_801779C0.c owns the
- * type and its functions (func_801785E0 start, func_80178704 stop,
- * func_80178760 per-frame update), and this is its declaration. */
-typedef struct SfxSlot {
-    /* 0x00 */ s32   handle;
-    /* 0x04 */ s32   unk04;
-    /* 0x08 */ s32   vol;
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ Vec3f *unk14;
-    /* 0x18 */ f32   unk18;
-} SfxSlot; /* 0x1C */
-
 /* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
 typedef struct { Vec3f pos; Vec3f size; } Box;
 
@@ -338,13 +324,6 @@ typedef struct ActCol {
     /* 0x178 */ Obj *unk178[4];
     /* 0x188 */ u8   pad188[4];
 } Col; /* 0x18C */
-
-/* The 0x58-byte "Act_Shad" block, of which func_8017E49C writes one float. */
-typedef struct ActShad {
-    /* 0x00 */ u8   pad00[8];
-    /* 0x08 */ f32  unk08;
-    /* 0x0C */ u8   pad0C[0x4C];
-} Shad; /* 0x58 */
 
 /* The 120 records at 0x802A2000, 0x120 bytes each, that open with an actor
  * and carry an in-use byte behind it (src/code_801425D0.c walks the same

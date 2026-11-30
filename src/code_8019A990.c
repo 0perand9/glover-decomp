@@ -159,12 +159,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* Small view of the *D_802903AC mode object: only its s16 at 0x4 is read. */
-typedef struct ActStats {
-    /* 0x00 */ u8  pad00[0x4];
-    /* 0x04 */ s16 unk04;
-} Mode;
-
 /* The object this file is mostly about, 0x300 bytes.  Name and size from
  * src/code_80182090.c, which declares "extern Unk300 D_802996E8[]" and
  * "func_80197794(Unk300 *, s32, s32)".
@@ -290,7 +284,6 @@ extern f32  sqrtf(f32 x);
  * already-landed caller passing 0 is unaffected: gcc 2.7's movsf stores the
  * CONST_DOUBLE 0.0 with `sw $zero` like an integer 0. */
 extern void func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
-extern void func_80160228(Unk300 *o, s32 arg1);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DEE8's callees. */
@@ -330,10 +323,8 @@ s32 func_801A2944(f32 x, Unk300 *o);
  * passes it and offsets it (+0x34).  D_80290300 is the Blk view of the block
  * at 0x80290300 (see the typedef). */
 extern s8   D_8029F486;
-extern Actor D_802902D8;
 extern Blk   D_80290300;
 extern Unk300 *D_802900C8[];
-extern Actor D_8029F978;
 extern s16   D_8028FBEE[1];
 extern s16   D_802900DA[1];
 extern u8    D_8028FBFB[1];   /* u8 NOT s8: the ROM's read in func_8019C020 is lbu */
@@ -355,7 +346,6 @@ extern Row44 D_801F21DC[];
 extern PairAC D_801F21AC[];
 
 
-extern s32  func_80160E00(void *a, void *b, f32 c);
 extern void func_80167604(s32 arg0);
 extern s32  func_801A67E4(void);
 extern s32  sprintf(void *buf, void *fmt, ...);

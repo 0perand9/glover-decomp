@@ -119,17 +119,6 @@ typedef struct Camera {
 
 /* The two actor sub-objects this file writes to (tags from include/structs.h;
  * only the members this file touches are named). */
-typedef struct ActBeh {                        /* Actor.unkD0 */
-    /* 0x00 */ u8  pad00[8];
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ u8  pad0C[0xC];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ u8  unk24;
-    /* 0x25 */ u8  pad25[3];
-    /* 0x28 */ f32 unk28;
-} Beh;
 
 /* A surface an actor touches; it opens with the plane's normal (src/
  * code_80165340.c has the rest of it). */
@@ -263,7 +252,7 @@ void func_80162D18(void) {
         D_8028F8E0.unkD0->unk08 = 20.0f;
     }
     D_8028F8E0.unkD0->unk28 = 0.05f;
-    D_8028F8E0.unkD0->unk24 = 1;
+    D_8028F8E0.unkD0->unk24[0] = 1;
     D_8028F8E0.unk22 = 1;
     D_8028F9C8.unk000 = 250.0f;
     D_8028F9C8.unk0F8 = 0.0f;

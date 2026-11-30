@@ -51,19 +51,6 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* A positional sound's handle block, as src/code_801779C0.c has it (that file
- * defines the functions that fill and release one). */
-typedef struct SfxSlot {
-    /* 0x00 */ s32   handle;
-    /* 0x04 */ s32   unk04;
-    /* 0x08 */ s32   vol;
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ Vec3f *unk14;
-    /* 0x18 */ f32   unk18;
-} SfxSlot; /* 0x1C */
-
 /* An axis-aligned box, min corner plus extents: what func_80148F10 tests a
  * point against (src/code_80147000.c's Box). */
 typedef struct Box {
@@ -154,26 +141,10 @@ typedef struct NmeCfg {
 
 /* The sub-objects of an Actor that this file looks inside (structs.h declares
  * the tags; each file defines the members it needs). */
-struct ActBeh {
-    /* 0x00 */ u8  pad00[0x4];
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  pad10[0x8];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ u8  pad1C[0x14];
-    /* 0x30 */ f32 unk30;
-};
-
 /* The padding is words because the struct is word-aligned: func_8019993C and
  * func_801990D4 test unk188 == 1 && unk189 == 0 as one masked word compare
  * (lw 0x188 / and 0xFFFF0000 / == 0x01000000), and fold merges two member
  * tests that way only into a mode the struct's alignment allows. */
-struct ActStats {
-    /* 0x00 */ u8  pad00[0x9];
-    /* 0x09 */ u8  unk09;
-};
-
 struct ActCol {
     /* 0x000 */ s32 pad000[0x1F];
     /* 0x07C */ Vec3f unk7C;
@@ -189,20 +160,9 @@ struct ActCol {
 
 /* One entry of an animation's clip table (12 bytes; only the first frame is
  * read here). */
-struct AnimClip {
+struct AnimSeg {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ u8  pad02[0xA];
-};
-
-struct ActAnim {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  pad10[0x38];
-    /* 0x48 */ struct AnimClip *unk48;
-    /* 0x4C */ f32 unk4C;
 };
 
 /* What func_801A9054 hands back (src/code_8011AB30.c's Part). */

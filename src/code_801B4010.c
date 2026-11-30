@@ -129,24 +129,6 @@ typedef struct Ptcl {
     /* 0x8B */ u8 unk8B[0x5];
 } Ptcl; /* 0x90 */
 
-typedef struct ActShad {
-    /* 0x00 */ f32 unk00;
-} Shad;
-
-typedef struct ActBeh {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8 unk04[0x28];
-    /* 0x2C */ f32 unk2C;
-} Beh;
-
-typedef struct ActStats {
-    /* 0x00 */ u8 unk00[0x4];
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ u8 unk06[0x3];
-    /* 0x09 */ u8 unk09;        /* where the actor is against the surface, 1..4 (func_801B4078) */
-    /* 0x0A */ u8 unk0A;        /* it has been under one */
-} Stats;
-
 typedef struct ActCol {
     /* 0x000 */ Vec3f *unk000[4];   /* the planes it rests on (func_801B33A0, src/code_801AE510.c) */
     /* 0x010 */ u8 unk010[0x168];
