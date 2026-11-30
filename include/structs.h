@@ -1143,7 +1143,12 @@ typedef struct Unk801E7530 {
     /* 0x0C */ s16 unk0C;       /* 8014A5C0, 801B7B40; `Fade.cur` in 8010E0D0, 8011C7F0 */
     /* 0x0E */ s16 unk0E;       /* 8014A5C0; `Fade.target` */
     /* 0x10 */ u8  unk10;       /* 8014A5C0 */
-    /* 0x11 */ u8  unk11;       /* 8011C7F0 */
+    /* 0x11 */ s8  unk11;       /* 8011C7F0. SIGNED: func_80123514 reads it with `lb` four times
+                                 * (0x80123588, 0x801237F4, 0x80123B48, 0x801244C8) and its switch
+                                 * on it sign-extends from eight bits (lbu, addiu -1, sll 24, sra 24
+                                 * at 0x80123A80). It was u8 from the functions that only store
+                                 * to it (func_80128DF8, func_801246AC; func_801A0444 in 8019A990):
+                                 * `sb` under either type */
     /* 0x12 */ s16 unk12;       /* 801B7B40 */
     /* 0x14 */ s32 pad14[0x10];
     /* 0x54 */ u8  unk54;       /* 8011C7F0 */
