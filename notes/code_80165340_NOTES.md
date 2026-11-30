@@ -39,6 +39,7 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_801735E8 | 448 | C, 448/448 |
 | func_80175EC0 | 378 | C, 378/378 (with `fixup_asm` pass 0b; reads `sp30` unassigned on one path, as the ROM does) |
 | func_80171924 | 1841 | C, 1841/1841 (the player's frame; 1840 words at the first build, three sites to fix) |
+| func_8016536C | 2214 (+ 45-entry jump table, pool) | C, 2214/2214 ("may the player go to state N"; 2216 words at the first build; a failed condition is `break`, not `return 0`) |
 
 ## func_80175EC0 and `fixup_asm` pass 0b
 
@@ -207,3 +208,36 @@ the padding rule.
 * `func_80147000`: every call in the landed functions passes an integer
   (`func_80147000(0x14)`, `(0x24)`, `(0x38)`, `(3)`, `(4)`); no float is
   converted, so they say nothing about signed against unsigned.
+
+## func_8016536C
+
+* `break` against `return 0`.  The two differ before jump2 merges them, and
+  cse sees the difference: a `return 0` ends its block in a jump, so the test
+  that follows starts a new extended block and reloads what the first test
+  loaded; a `break` is a conditional jump out, the block falls through, and
+  cse follows the branch around it (`-fcse-skip-blocks`).  Case 0 is the
+  witness (state in $v1 across 0x80165408..0x8016542C).  The whole function
+  with `return 0` for each failed condition is 2215 words with 2196 of 2214
+  aligned; worth trying first on func_80167604 and on any switch of early
+  outs.
+* A branch to the shared `v0 = 0` at the function's end takes only a
+  `li $v0` in its slot from the fall-through (the `li $v0, 1` of the
+  `D_801EC740 == 1` test that follows, ahead of that global's `lui`): reorg
+  knows nothing of what is live at that label except that $v0 is set there.
+  It shows which conditions wrap their case (`if (x) { ... } break;`) and
+  which are guards.
+* `Unk5AC`: `s16 unk4B4` (0x80167138) and `s16 unk532` (0x80165A58;
+  code_80139D70's `D_8029010A`) named out of padding; `unk15` retyped
+  `u8` -> `s8` (lb at 0x80165D28; this file is its only user).  That retype is
+  the one `structs.h` edit of this run that is not a member named out of
+  padding.
+* The platform (`Obj` here) has a flag word at +0x14 (`& 0x200`,
+  0x801666BC and 0x8016693C), as `src/code_80179810.c` has it.
+* `func_8015B524(Vec3f *, Plane **, Obj **, struct ActCol *)` is called with
+  a NULL fourth argument twice; `func_8015C1D4` and `func_80157708` each
+  take the probe actor `&D_8028FBD8.unk114`.  `D_80290210` and `D_80290270`
+  are `Vec3f[8]` each, the save area for `D_801ED6EC` / `D_801ED68C` around
+  `func_80157708`; `D_8028FBD0` saves `D_801ED8D4`.
+* It reads `dir` unassigned on one path of case 25, as the ROM does
+  (comment at the site).
+* `func_80147000` is not called; the platform's +0x54 pointee is not read.
