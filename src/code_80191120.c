@@ -298,17 +298,10 @@ typedef struct Unk5AC {
 } Unk5AC;
 
 /* The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
- * it Eye; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
+ * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
  * two pointers func_80194D30 retargets are what it follows: a position and a
  * velocity. */
-typedef struct Eye {
-    /* 0x000 */ u8     pad000[0x100];
-    /* 0x100 */ Vec3f *unk100;
-    /* 0x104 */ u8     pad104[0x4];
-    /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8     pad10C[0x70];
-} Eye;
-extern Eye D_8028F9C8;
+extern Camera D_8028F9C8;
 
 extern u8 D_802996A8[59];
 extern Unk300 D_802996E8[];
