@@ -767,8 +767,9 @@ __inline void func_8012D3D4(Actor *a, s32 kind) {
  *    (the other way round, 1708/1750).
  *  - `sp28.y = 0.0f` and `sp18.y = 0.0f` stand IN FRONT of the calls that
  *    then fill those vectors (the stores are in the calls' delay slots,
- *    0x8012D7B4, 0x8012DBB0, 0x8012DFCC); without the first the function is
- *    a word short. They are dead stores the original has.
+ *    0x8012D7B4, 0x8012DBB0, 0x8012DFCC). They are live: func_80149318 and
+ *    func_80149428 (src/code_80147000.c) write x and z only. Without the
+ *    first the function is a word short.
  *  - `unk058[1].unk1C = unk058[1].unk18 = 20.0f` is a chain (one load of
  *    the pointer, 0x94 stored first); as two statements the pointer is
  *    loaded twice (1748/1750).
