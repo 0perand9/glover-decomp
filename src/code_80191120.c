@@ -129,7 +129,8 @@ typedef struct NmeAi {
     /* 0x19C [0x280] */ s16   unk19C;
     /* 0x19E [0x282] */ u8    pad19E[0xE];
     /* 0x1AC [0x290] */ Spread unk1AC;
-    /* 0x1C4 [0x2A8] */ u8    pad1C4[0x8];
+    /* 0x1C4 [0x2A8] */ f32   unk1C4;
+    /* 0x1C8 [0x2AC] */ f32   unk1C8;
     /* 0x1CC [0x2B0] */ f32   unk1CC;
     /* 0x1D0 [0x2B4] */ s16   unk1D0[3];
     /* 0x1D6 [0x2BA] */ u8    pad1D6[0x2];
@@ -166,6 +167,12 @@ typedef struct ActStats {
  * not recoverable -- anything from 2 up to 0x12F/0x24 = 5 would place the
  * count where it is, and the codegen does not discriminate, so arr[8] here is
  * only "enough to reach 0x17C" and is not a recovered figure. */
+/* A surface an actor is touching: its normal first (src/code_80165340.c
+ * has more of it). */
+typedef struct Plane {
+    /* 0x00 */ Vec3f unk00;
+} Plane;
+
 typedef struct UnkD8Elem {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ u8  pad04[0x14];
@@ -176,7 +183,9 @@ typedef struct UnkD8Elem {
 } UnkD8Elem;
 
 typedef struct ActCol {
-    /* 0x000 */ u8 pad000[0x5C];
+    /* 0x000 */ struct Plane *unk000[4];   /* the surfaces touched, as in
+                                              src/code_80165340.c's view */
+    /* 0x010 */ u8 pad010[0x4C];
     /* 0x05C */ UnkD8Elem arr[8];
     /* 0x17C */ u8 pad17C[0xC];
     /* 0x188 */ u8 unk188;
@@ -249,9 +258,7 @@ typedef struct Unk300 {
     /* 0x02C */ u8   pad02C[0x8];
     /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8   pad040[0x18];
-    /* 0x058 */ f32  unk058;
-    /* 0x05C */ f32  unk05C;
-    /* 0x060 */ f32  unk060;
+    /* 0x058 */ Vec3f unk058;   /* velocity; func_80192F84 copies it whole */
     /* 0x064 */ u8   pad064[0x10];
     /* 0x074 */ f32  unk074;
     /* 0x078 */ f32  unk078[0x9];
@@ -341,6 +348,7 @@ extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80178760(SfxSlot *s);
+extern void func_8014932C(Vec3f *a, Vec3f *b);
 extern void func_80178704(SfxSlot *s);
 extern void func_80195794(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
@@ -639,9 +647,9 @@ void func_8019321C(Unk300 *o) {
  * are cross-jumping again; each call is written where it happens. */
 void func_80193988(Unk300 *o) {
     if (o->unk020 == 0x2B) {
-        o->unk058 = o->unk058 * 0.5;
-        o->unk05C = o->unk05C * 0.5;
-        o->unk060 = o->unk060 * 0.5;
+        o->unk058.x = o->unk058.x * 0.5;
+        o->unk058.y = o->unk058.y * 0.5;
+        o->unk058.z = o->unk058.z * 0.5;
     }
     if (o->unkE4.unk178 == 0) {
         if (o->unkE4.instr.unk04.flags & 2) {
@@ -822,9 +830,9 @@ void func_80194754(Unk300 *o) {
 
     if (o->unkE4.unk178 == 0) {
         if (!(o->unkE4.instr.unk28 & 0x1)) {
-            o->unk058 = o->unk05C = o->unk060 = 0.0f;
+            o->unk058.x = o->unk058.y = o->unk058.z = 0.0f;
         }
-        o->unk05C = o->unkE4.instr.unk04.area.base.y;
+        o->unk058.y = o->unkE4.instr.unk04.area.base.y;
         func_8016049C(o, o->unkE4.instr.unk04.area.base.z, 50.0f);
         if (!(o->unkE4.instr.unk28 & 0x4000)) {
             func_80133998(o, 7, 0, 0, 0.0f);
@@ -840,9 +848,9 @@ void func_80194754(Unk300 *o) {
             d = func_80148DB0(&o->unk034, &D_8029F978.unk34);
         }
         if (d < 15.0f) {
-            o->unk058 = o->unk058 * 0.5;
-            o->unk060 = o->unk060 * 0.5;
-            o->unk05C = o->unk05C - 0.8;
+            o->unk058.x = o->unk058.x * 0.5;
+            o->unk058.z = o->unk058.z * 0.5;
+            o->unk058.y = o->unk058.y - 0.8;
         }
     }
 }
