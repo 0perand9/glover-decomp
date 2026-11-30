@@ -80,13 +80,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* An axis-aligned box, min corner plus extents: src/code_80147000.c's type
- * (private there), the one func_80148FA8 tests a point against. */
-typedef struct Box {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f size;
-} Box;
-
 /* This object's registry. Note the layout differs from the one
  * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they

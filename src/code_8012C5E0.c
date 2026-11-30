@@ -315,11 +315,6 @@ typedef struct Chunk {
     /* 0x0EC */ ChunkSub sub[2];
 } Chunk;
 
-typedef struct Box {
-    /* 0x00 */ Vec3f min;
-    /* 0x0C */ Vec3f max;
-} Box;
-
 typedef struct Cut {
     /* 0x00 */ u8  pad00[8];
     /* 0x08 */ s32 unk08;
@@ -1619,23 +1614,23 @@ void func_801308A4(void) {
     D_8028F9C8.unk134.x = D_802902D8.unk34.x;
     D_8028F9C8.unk134.y = 250.0f;
     D_8028F9C8.unk134.z = 830.0f;
-    box.min.x = -316.0f;
-    box.min.y = -370.0f;
-    box.min.z = -611.0f;
-    box.max.x = 690.0f;
-    box.max.y = 480.0f;
-    box.max.z = 920.0f;
+    box.pos.x = -316.0f;
+    box.pos.y = -370.0f;
+    box.pos.z = -611.0f;
+    box.size.x = 690.0f;
+    box.size.y = 480.0f;
+    box.size.z = 920.0f;
     if (func_80148F10(&box, &D_802902D8.unk34) && D_801EC740 != 0) {
         D_8028F8E0.unk34.x = -250.0f;
         D_8028F8E0.unk34.y = 260.0f;
         D_8028F8E0.unk34.z = -309.0f;
     }
-    box.min.x = -320.0f;
-    box.min.y = -250.0f;
-    box.min.z = 200.0f;
-    box.max.x = 630.0f;
-    box.max.y = 370.0f;
-    box.max.z = 300.0f;
+    box.pos.x = -320.0f;
+    box.pos.y = -250.0f;
+    box.pos.z = 200.0f;
+    box.size.x = 630.0f;
+    box.size.y = 370.0f;
+    box.size.z = 300.0f;
     if (func_80148F10(&box, &D_802902D8.unk34)) {
         if (func_8015C4C8() == 1 || D_802902D8.unkD4->unk04 == 0x14) {
             func_80167604(9);

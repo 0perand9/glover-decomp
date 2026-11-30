@@ -45,13 +45,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* A base point and a per-axis random range, copied out of Unk300 as one
- * 24-byte struct assignment (func_80193C2C's four-then-two lw/sw block move). */
-typedef struct Spread {
-    /* 0x00 */ Vec3f base;
-    /* 0x0C */ Vec3f range;
-} Spread;
-
 /* The instruction an enemy is carrying out: the 0x48-byte record at
  * Unk300+0xE4 that func_80197794 copies the selected program step into
  * (src/code_80197360.c, which has the size from that copy and calls it Instr
@@ -60,7 +53,7 @@ typedef struct Spread {
  * +0x28 off it.
  *
  * +4..+0x1F are the operands, and each kind of instruction reads them its own
- * way: func_80193C2C copies +4..+0x1B out as one 24-byte Spread and converts
+ * way: func_80193C2C copies +4..+0x1B out as one 24-byte Box and converts
  * the word at +0x1C from int to float, func_8019418C adds +4/+8/+0xC to a
  * position and hands +0x1C on as a float, func_80193988 tests bits of the
  * word at +4.  The unions say that and no more; the members are named for
@@ -69,7 +62,7 @@ typedef struct Instr {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ union {
-                   Spread area;
+                   Box area;
                    Vec3f  ofs;
                    s32    flags;
                } unk04;
@@ -96,7 +89,7 @@ typedef struct Instr {
  * the third of three instruction tables (src/code_80197360.c: normal at
  * +0x4C, conditional at +0xC4, attack at +0xEC, their counts at +0x166 /
  * +0x168 / +0x16A); unk1AC is a box (func_80148F10's `Box` in
- * src/code_80147000.c, the same pair of vectors as Spread). */
+ * src/code_80147000.c, the same pair of vectors as Box). */
 typedef struct NmeAi {
     /* 0x000 [0x0E4] */ Instr instr;
     /* 0x048 [0x12C] */ s32   unk48;
@@ -127,7 +120,7 @@ typedef struct NmeAi {
     /* 0x1A5 [0x289] */ u8    unk1A5;
     /* 0x1A6 [0x28A] */ u8    pad1A6[0x2];
     /* 0x1A8 [0x28C] */ f32   unk1A8;
-    /* 0x1AC [0x290] */ Spread unk1AC;
+    /* 0x1AC [0x290] */ Box unk1AC;
     /* 0x1C4 [0x2A8] */ f32   unk1C4;
     /* 0x1C8 [0x2AC] */ f32   unk1C8;
     /* 0x1CC [0x2B0] */ f32   unk1CC;
@@ -287,7 +280,7 @@ extern ActBeh D_801ED8F0[];
 extern char D_80109D04[];
 extern char D_80109D0C[];
 
-extern s32   func_80148F10(Spread *box, Vec3f *p);
+extern s32   func_80148F10(Box *box, Vec3f *p);
 extern s32   func_80193298(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern s32   func_801936CC(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern f32   sqrtf(f32 x);
@@ -1577,7 +1570,7 @@ __inline s32 func_80193B14(Unk300 *o, Vec3f *pos) {
  * that is read, not a construct added for the allocator.
  *
  * `p` is declared before `s` because the ROM puts it at frame-vars offset 0:
- * a 12-byte Vec3f rounded to 16 at 0x10, then the 24-byte Spread at 0x20, over
+ * a 12-byte Vec3f rounded to 16 at 0x10, then the 24-byte Box at 0x20, over
  * a 16-byte argument area.
  *
  * `__inline` without `static`: nothing calls this copy, and the ROM has the
@@ -1586,19 +1579,19 @@ __inline s32 func_80193B14(Unk300 *o, Vec3f *pos) {
  * area).  This copy is 77/77 with or without the keyword. */
 __inline void func_80193C2C(Unk300 *o) {
     Vec3f p;
-    Spread s;
+    Box s;
     f32 r;
 
     s = o->unkE4.instr.unk04.area;
     r = o->unkE4.instr.unk1C.i;
     do {
-        p.x = s.base.x + func_80147000((s32)s.range.x);
+        p.x = s.pos.x + func_80147000((s32)s.size.x);
         if (o->unkD4->unk08 != 0) {
-            p.y = s.base.y + func_80147000((s32)s.range.y);
+            p.y = s.pos.y + func_80147000((s32)s.size.y);
         } else {
             p.y = o->unk034.y;
         }
-        p.z = s.base.z + func_80147000((s32)s.range.z);
+        p.z = s.pos.z + func_80147000((s32)s.size.z);
     } while (func_80148EBC(&o->unkE4.unk17C, &p) < r * r);
     o->unkE4.unk17C = p;
 }
@@ -1778,7 +1771,7 @@ s32 func_8019418C(Unk300 *o) {
     } else {
         func_80139D70(sprintf(D_8025D578, "NME_FOLLOWPLAYER:error no player specified\n"));
     }
-    if (o->unkE4.unk1AC.range.x > 0.0f) {
+    if (o->unkE4.unk1AC.size.x > 0.0f) {
         if (!func_80148F10(&o->unkE4.unk1AC, target)) {
             return 0;
         }
@@ -1947,8 +1940,8 @@ void func_80194754(Unk300 *o) {
         if (!(o->unkE4.instr.unk28 & 0x1)) {
             VEC_ZERO(&o->unk058);
         }
-        o->unk058.y = o->unkE4.instr.unk04.area.base.y;
-        func_8016049C(o, o->unkE4.instr.unk04.area.base.z, 50.0f);
+        o->unk058.y = o->unkE4.instr.unk04.area.pos.y;
+        func_8016049C(o, o->unkE4.instr.unk04.area.pos.z, 50.0f);
         if (!(o->unkE4.instr.unk28 & 0x4000)) {
             func_80133998(o, 7, 0, 0, 0.0f);
         }

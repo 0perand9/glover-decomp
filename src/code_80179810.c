@@ -21,8 +21,11 @@
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
 
-/* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
-typedef struct PlatConf { Vec3f pos; Vec3f size; } Box;
+/* The "Plat_Conf" block (Plat.unk44, 0x18 bytes): two triples of floats that
+ * func_8017BDD0 walks an axis at a time with a variable index, which is why
+ * they are arrays (src/code_80182090.c fills them the same way). This file
+ * had used Box for it, indexing through `(&c->pos.x)[i]`. */
+typedef struct PlatConf { f32 unk00[3]; f32 unk0C[3]; } Conf;
 
 /* A node of the collision registry rooted at the sentinel D_80299250: a
  * circular doubly-linked list (prev at +0x00, next at +0x04, same layout as the
@@ -1321,16 +1324,16 @@ void func_8017BDD0(Plat *o) {
     }
     if (o->unk44 != NULL) {
         for (i = 0; i < 3; i++) {
-            if ((&o->unk44->size.x)[i] >= 0.0f) {
+            if (o->unk44->unk0C[i] >= 0.0f) {
                 (&sp10.x)[i] = (&o->act.unk34.x)[i];
                 if (par != NULL) {
                     (&sp10.x)[i] -= (&par->act.unk34.x)[i];
                 }
-                if ((&sp10.x)[i] < (&o->unk44->pos.x)[i]) {
-                    (&sp10.x)[i] = (&o->unk44->pos.x)[i];
+                if ((&sp10.x)[i] < o->unk44->unk00[i]) {
+                    (&sp10.x)[i] = o->unk44->unk00[i];
                     (&o->act.unk58.x)[i] = 0.0f;
-                } else if ((&sp10.x)[i] > (&o->unk44->pos.x)[i] + (&o->unk44->size.x)[i]) {
-                    (&sp10.x)[i] = (&o->unk44->pos.x)[i] + (&o->unk44->size.x)[i];
+                } else if ((&sp10.x)[i] > o->unk44->unk00[i] + o->unk44->unk0C[i]) {
+                    (&sp10.x)[i] = o->unk44->unk00[i] + o->unk44->unk0C[i];
                     (&o->act.unk58.x)[i] = 0.0f;
                 }
                 (&o->act.unk34.x)[i] = (&sp10.x)[i];

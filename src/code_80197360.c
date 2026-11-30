@@ -51,13 +51,6 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* An axis-aligned box, min corner plus extents: what func_80148F10 tests a
- * point against (src/code_80147000.c's Box). */
-typedef struct Box {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f size;
-} Box;
-
 /* One enemy-AI instruction: 0x48 bytes, allocated under the name "Instruct"
  * and filled from the level stream by func_80197360, which is what gives the
  * extents of the members (it reads +0x04 as 4 or 12 bytes by opcode, +0x10 as

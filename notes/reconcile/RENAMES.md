@@ -265,3 +265,14 @@ its own in six files; see the comment at `Quat` in `structs.h`.
 | private spelling | shared spelling |
 |---|---|
 | `u16 *D_801EC768`, `u16 *D_801FB260` (`variables.h` since 9f37346 / 2db5178; code_80133E60.c defines them) | `s16 *`; `*(s16 *)D_801FB260 = -1;` in code_80180A80.c loses its cast |
+
+## Box
+
+`Box { Vec3f pos; Vec3f size; }` is in `structs.h`.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Box` with `pos`, `size` (code_80147000.c, code_80197360.c, code_8019A990.c, code_801B4010.c) | delete it |
+| `Box` with `min`, `max` (code_8012C5E0.c) | `pos`, `size`: the second vector is an extent (`func_80148F10` adds it to the first) |
+| `Spread` with `base`, `range` (code_80191120.c) | `Box`, `pos`, `size` |
+| code_80179810.c's `Box` for the "Plat_Conf" block (`struct PlatConf`), indexed `(&c->pos.x)[i]` | a local `Conf { f32 unk00[3]; f32 unk0C[3]; }`, as code_80182090.c has it; nothing shows that block to be a `Box` |

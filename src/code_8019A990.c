@@ -169,12 +169,6 @@ typedef struct Instr {
     /* 0x2E */ u8  pad2E[0x1A];
 } Instr; /* 0x48 */
 
-/* A box: a corner and its extent (func_80148F10's in src/code_80147000.c). */
-typedef struct Box {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f size;
-} Box;
-
 /* An enemy's own state: the 0x1E4 bytes behind the actor record in each
  * 0x300-byte element of D_802996E8.  src/code_80197360.c (NmeCfg) and
  * src/code_80191120.c (NmeAi) reach the same storage from the same base and

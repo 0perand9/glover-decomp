@@ -127,6 +127,20 @@ typedef struct Vec3f {
 #define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
 #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
+/* An axis-aligned box: a corner and the extent from it. func_80148F10
+ * (code_80147000.c) tests a point against one, per axis `p >= pos &&
+ * p <= pos + size` (lwc1 0x0/0xC, 0x4/0x10, 0x8/0x14 off it from 0x80148F10);
+ * func_80193C2C (code_80191120.c) copies one whole, 24 bytes, out of an
+ * enemy's instruction, and uses it as a base point and a per-axis random
+ * range. Five files had it under this name with these members;
+ * code_8012C5E0.c called the members min and max (it hands the box to
+ * func_80148F10, which adds the second to the first, so it is an extent),
+ * and code_80191120.c called the type Spread (base, range). */
+typedef struct Box {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box; /* 0x18 */
+
 /* A quaternion, xyz the vector part and w the scalar part: what
  * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
  * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
