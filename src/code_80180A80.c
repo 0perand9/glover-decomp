@@ -105,14 +105,15 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 void func_80181FC4(PathNode *node);
 void func_80182018(Actor *actor);
 
-/* The head of this object's .rodata run (rcsid run 34, ROM 0x99D0..0x9BA0):
- * the unreferenced "$Revision:" pair every source file in this ROM emits.
- * Nothing points at it, so splat cannot place it by migration and drops it
- * wherever its own ordering falls -- here it lands *after* func_80180A80,
- * whose migrated literal D_801089F4 sits 0x24 bytes later in the ROM. It has
- * to lead the file's rodata by hand or every later literal in the run is
- * emitted 0x24 bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_801089D0.s")
+/* The head of this object's .rodata run (rcsid run 34, ROM 0x99D0..0x9BA0): the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, written as the two `#ident`
+ * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
+ * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
+ * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
+ * pragma for D_801089D0. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* Per-frame entry point for this object: run the script update, then service
  * the two subsystems, then re-derive the listener position at D_8028FA00 --

@@ -492,15 +492,16 @@ void func_801B7BD0(Tip *n) {
  * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
  * the rodata runs", has the mechanism.
  *
- * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
- * head of the run.  Nothing points at it, so rodata migration cannot place it
- * and splat drops it wherever its own ordering falls; it has to lead the
- * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * It is the only standalone D_* unit left.  The other, the four bytes at
- * 0x8010BE10, was func_801B80A4's "\xA3" string and comes out of cc1 with
- * that function now.  Inside an owned block the order of the units in this .c
- * is the order of the bytes, so the functions stay in address order. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B7B40/D_8010BDB0.s")
+ * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
+ * pair at the head of the run (cc1 puts them at the head of .rdata,
+ * unlabelled and unaligned; src/code_80133E60.c has the measurement). They
+ * were a GLOBAL_ASM pragma for D_8010BDB0, the last standalone D_* unit this
+ * file had; the other, the four bytes at 0x8010BE10, was func_801B80A4's
+ * "\xA3" string and comes out of cc1 with that function.  Inside an owned
+ * block the order of the units in this .c is the order of the bytes, so the
+ * functions stay in address order, and the pair stays ahead of them. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The hint-givers' frame. One that is idle bobs (its two sprite sizes breathe
  * against each other round 48), sheds a spark every other frame and blinks

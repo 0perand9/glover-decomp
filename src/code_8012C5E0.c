@@ -435,10 +435,15 @@ NodeJ *func_801B5458(s32 id);
 void func_80130620(Plat *o, s32 stop);
 void func_801305D8(s16 id, s16 stop);
 
-/* The unreferenced "$Revision: 1.17 $" / "$Revision: 1.49 $" pair that opens
- * the object's .rodata. Nothing points at it, so splat cannot migrate it
- * into a function and it leads the file by hand. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/D_801019D0.s")
+/* The head of this object's .rodata run (rcsid run 12, ROM 0x29D0..0x2F70): the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, written as the two `#ident`
+ * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
+ * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
+ * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
+ * pragma for D_801019D0. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The per-level frame: unless the level is over (D_801EC7D2), the level's own
  * frame function; then the level's clock. The clock starts D_801E76D4 seconds

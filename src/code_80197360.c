@@ -290,11 +290,14 @@ void func_801A6170(Unk300 *o);
  * cc1 and fixup_asm now; the order of the functions in this file is the order
  * of the bytes.
  *
- * Two words of the run are nobody's literal and are carried as pragmas: the
- * unreferenced 0x24-byte "$Revision:" pair at its head, below, which nothing
- * points at and which therefore has to lead the file's rodata by hand, and
- * one word of debris at its end (at the foot of the file). */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A480.s")
+ * Two things in the run are nobody's literal: the unreferenced 0x24-byte
+ * "$Revision:" pair at its head, which is the two `#ident` lines below (cc1
+ * puts them at the head of .rdata, unlabelled and unaligned;
+ * src/code_80133E60.c has the measurement; it was a GLOBAL_ASM pragma for
+ * D_8010A480 before), and one word of debris at its end, still a pragma (at
+ * the foot of the file). */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* NMEInitInstruction -- read one AI instruction from the level stream into a
  * fresh "Instruct" record and store its address in *dest.  The opcode and the
