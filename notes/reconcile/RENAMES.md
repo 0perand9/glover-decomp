@@ -32,7 +32,7 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `struct ObjPlane` | tag | 3044a0e |
 | `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
 | `Unk5AC`, `Unk164` | structs (code_80165340.c's, moved) | 81f8e78 |
-| `struct Ply`, `struct Prop`, `struct Plane`, `struct Unk300` | tags | 81f8e78 |
+| `struct Plat`, `struct Pcl`, `struct Ptcl`, `struct Prop`, `struct Plane`, `struct Unk300` | tags | 81f8e78 |
 | `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | ce26958 |
 | `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
@@ -93,11 +93,21 @@ deleted and every file links to the same bytes on the shared definitions.
 | `extern s16 D_8028FBD8;` (code_801AE510.c) | `D_8028FBD8.unk00` |
 | `extern s32 D_80290188;` (code_8014A5C0.c, code_80132940.c) | `D_80290188[0]` |
 | `Unk164.unk04` as `Rec *` (code_80165340.c) | `struct Unk300 *`; that file's `Rec` now carries the tag `Unk300` |
-| `Unk5AC.unk508` as `Obj *` (code_80179810.c, code_8012C5E0.c) | `struct Ply *`; those files' `Obj` now carries the tag `Ply` |
+| `Unk5AC.unk508` as `Obj *` (code_80179810.c, code_8012C5E0.c) or `Ply *` (code_80165340.c) | `struct Plat *`; those files' `Obj` carries the tag `Plat`. The platform record has ONE tag: code_80165340.c's second view of it, `Ply`, is folded into its `Obj` (`unk508->unk54` -> `->unk054`, `unk508->unk13C` -> `->unk080.unkBC.x`) |
+| `Unk5AC.unk544` (a scalar in code_80165340.c's local copy) | `unk540[2]`: the ROM indexes +0x540 with a variable up to 3 |
+| `Unk5AC.unk558` as `void *` (the first shared version) or `NodeI *` (code_80179810.c) | `struct Ptcl *`; code_80179810.c's `NodeI` carries the tag `Ptcl` |
+| `Unk5AC.unk518` as `void *` (the first shared version) | `struct Pcl *` |
+| `Unk5AC` +0x1F8..+0x4A3 as bytes | `Actor unk1F8`, `unk2DC`, `unk3C0` |
+| a local reduced `Unk5AC` / `Unk164` (code_8011C7F0.c) | deleted; `Unk164.unk124` (`SfxSlot[2]`) and `unk161` (`u8`) are in the shared struct |
 
 Edits this made in HELD files, all forced by the shared names:
 code_80165340.c (the three definitions and their comments moved out; `Rec`
-retagged), code_80133E60.c (its `Unk5AC` deleted), code_8019A990.c (its
-`Unk5AC` and `Unk164` deleted), code_8012C5E0.c (its `Unk5AC` deleted, its
-`Obj` retagged `Ply`). code_8011C7F0.c: none.
+tagged `Unk300`; `Eye` deleted; `Ply` folded into `Obj`, tagged `Plat`, four
+uses respelled; `unk544` -> `unk540[2]`, three uses), code_80133E60.c (its
+`Unk5AC` deleted), code_8019A990.c (its `Unk5AC` and `Unk164` deleted),
+code_8012C5E0.c (its `Unk5AC` deleted, its `Obj` tagged `Plat`),
+code_8011C7F0.c (its reduced `Unk5AC` and `Unk164` deleted).
 
+From main @ fe8c86d on, a new member of `Unk5AC`, `Unk164`, `Camera`,
+`Pad190` or an `Act*` struct is named in `structs.h` (own commit, the
+instruction cited), not in a private copy.

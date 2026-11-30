@@ -772,7 +772,7 @@ class TU:
 
 
 def fix_text(txt):
-    """Three things cc1 accepts and pycparser does not."""
+    """Things cc1 accepts and pycparser does not."""
     out = []
     i, n = 0, len(txt)
     instr = False
@@ -797,6 +797,7 @@ def fix_text(txt):
         i += 1
     txt = "".join(out)
     txt = re.sub(r'^asm\s*\(.*?\)\s*;', ";", txt, flags=re.M)      # file-scope asm("...")
+    txt = re.sub(r'^[ \t]*#[ \t]*ident\b[^\n]*$', "", txt, flags=re.M)  # #ident "..." (the rcsid pair)
     txt = re.sub(r'\b__inline__\b|\b__inline\b', "inline", txt)
     txt = re.sub(r'\b__extension__\b', "", txt)
     return txt

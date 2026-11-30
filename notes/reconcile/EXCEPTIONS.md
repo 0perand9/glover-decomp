@@ -9,7 +9,21 @@ fact: it says the caller saw another declaration, or none.
 
 ## Prototypes
 
-None.
+One.
+
+| function | definition | caller | what it declares | measured |
+|---|---|---|---|---|
+| `func_801AE2E8` | `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)` in code_801A8E30.c, matched | `func_80174D4C` in code_80165340.c | `void func_801AE2E8();`, unprototyped | The caller passes FOUR arguments at two sites (`addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of the `jal`s). With the three-parameter prototype in scope the calls do not compile. Unprototyped and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same bytes; unprototyped is kept as the smaller claim (no prototype was in scope there, not that a wrong one was). Found and measured by the agent on code_80165340.c |
+
+**The mechanism**, for this and any later one: the caller has
+`#define LOCAL_PROTOTYPE_<name>` ahead of `#include "functions.h"` and keeps
+its own declaration under a comment that starts `/* PROTOTYPE EXCEPTION`;
+`functions.h` wraps the definition's prototype in
+`#ifndef LOCAL_PROTOTYPE_<name>`. `proto.py` recognises the marked
+declaration, leaves it, and writes the guard; `func_801AE2E8` was moved to
+`functions.h` that way. Every other file sees the definition's prototype.
+
+For all the others:
 
 Every caller of every function defined in C is byte-identical with the
 definition's prototype in scope, in everything a caller's code depends on
@@ -30,12 +44,23 @@ One, found when the object at 0x8029F468 was shared:
 |---|---|---|---|
 | `s8 D_8029F487` | code_801AE510.c | `D_8029F468.unk1F` (it was also `Party.mode` in that file, and every other function there reads it as the member) | `func_801B3BB8` does not match with the member, measured twice, the second time with every access in the file going through `D_8029F468`. The ROM reads and writes the byte there with four separate absolute accesses (`lui`/`lb %lo` three times, `lui $at`/`sb` once): a scalar global. As a member, cc1 forms the address once (`la $v0,D_8029F468+31`) and uses `0($v0)` for the last load and the store. Same length, four words differ. `func_801B3EF4`, in the same file, needs the MEMBER form for the same byte (its comment: the address goes into `$s0` because two reads straddle a call, which a bare scalar does not do), so the ROM shows both behaviours for one address. What the original did in `func_801B3BB8` (a second symbol, an accessor, a copy) is not recovered |
 
+What "the member" means for that measurement, and its limit: the member
+form was `D_8029F468.unk1F`, with the object declared at 0x8029F468. The
+two names resolve to one address only because the link pins every `D_`
+name to a number (`undefined_syms_auto.txt`; `notes/STITCH_FREE.md`). So
+this shows the function does not reach the byte as a member of an object
+DECLARED AS WE DECLARE IT; it cannot show whether the original's object had
+another name, base or extent there.
+
 A warning about how these are measured: `member.py`'s batch reported a second
 exception, `D_8029011C` in code_8011AB30.c, that was false. Re-run, that
 file is byte-identical with the member (`D_8028FBD8.unk540[2]`) and has it.
-The cause was not found (nothing else was building at the time). Every
-"differs" from the tool should be measured a second time, by hand, before
-its marker is believed; the one above was.
+The cause was not found: cc1 is deterministic when run alone (twelve
+compiles of that file, one output), and nothing else in this tree was
+building. `member.py` and `proto.py` now measure every "differs" a second
+time from a clean object (all intermediates of that source deleted) before
+they write a marker, take the second measurement, and log a disagreement to
+`build/remeasured.log`. The exception above was measured that way by hand.
 
 What was converted, each file tried on its own and accepted only if its
 object links to the same bytes (`notes/reconcile/member.py`):

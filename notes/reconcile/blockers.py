@@ -180,6 +180,41 @@ def main():
                 r["file"].replace("src/", ""), " (held)" if r["held"] else "", r["decl"], r["where"],
                 "structs.h / variables.h" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))
         out.append("")
+    # names kept linkable only by a line in hardcoded_syms.txt that derives them
+    # from the object that contains them (D_X = D_OBJECT + offset;)
+    pins = []
+    for ln in open(os.path.join(ROOT, "linker_scripts", "hardcoded_syms.txt")):
+        m = re.match(r"^\s*(D_[0-9A-F]{8})\s*=\s*(D_[0-9A-F]{8})\s*\+\s*(0x[0-9A-Fa-f]+|\d+)\s*;", ln)
+        if m:
+            pins.append((m.group(1), m.group(2), int(m.group(3), 0)))
+    if pins:
+        decl_in = collections.defaultdict(list)
+        for f, tu in tus.items():
+            for d in tu.decls:
+                if d.kind == "obj" and not d.origin.startswith("include/"):
+                    if f not in decl_in[d.name]:
+                        decl_in[d.name].append(f)
+        out += ["## Names that link only through a line in `linker_scripts/hardcoded_syms.txt`", "",
+                "Each line there is `NAME = OBJECT + offset;`: OBJECT is defined in C now, and NAME is a member of it",
+                "that some file still declares as a global of its own. The line is a debt: it goes when the file",
+                "spells the member (`member.py NAME 'OBJECT[i]' member`). Listed with the member each one is.", "",
+                "| name | is | declared as a global of its own in | unmatched functions that reference it |", "|---|---|---|---|"]
+        for name, obj, off in pins:
+            a = int(obj[2:], 16)
+            v = objs.get(a)
+            where = "%s + 0x%X" % (obj, off)
+            if v is not None:
+                base, idx, rel = v[2], "", off
+                if isinstance(base, I.Arr):
+                    es = I.size_align(base.of)[0]
+                    idx, rel, base = "[%d]" % (off // es), off % es, base.of
+                if isinstance(base, I.Rec):
+                    path, mt, rem = I.member_at(base, rel)
+                    where = "%s%s%s%s" % (obj, idx, path, (" +%d (inside it)" % rem) if rem else "")
+            files = ", ".join("%s%s" % (f.replace("src/", ""), " (held)" if f in P.FROZEN else "") for f in decl_in.get(name, [])) or "(no file declares it)"
+            un = ", ".join(sorted(asm_refs.get(name, ()))[:6])
+            out.append("| `%s` | `%s` | %s | %s |" % (name, where, files, un or "-"))
+        out.append("")
     # the other way round: per unmatched function, the members it will need
     shared_spans = [(lo, hi, v) for lo, hi, v in spans if v[3]]
     out += ["## Per unmatched function: the addresses it references that are members of a shared object", "",
