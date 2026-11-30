@@ -85,6 +85,7 @@ void func_801336E8(void);
 /* src/code_80133E60.c */
 s32 func_80133E60(void);
 void func_8013407C(s32 pad);
+void func_80135568(s32 pad);
 
 /* src/code_80139D70.c */
 void func_80139D70(s32 arg0);
