@@ -92,7 +92,7 @@ extern s32 D_801EFCBC;
  * ROM's lbu at +1. So these are two u8 objects and the guard is a deliberate
  * word read of the pair. */
 extern Pad190 D_801FAA90[];
-extern u8 *D_801FB260;
+extern u16 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
@@ -106,7 +106,7 @@ extern Group D_802991A0;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
-extern u8 *D_801EC768;
+extern u16 *D_801EC768;
 extern s32 D_801FAA18;
 
 extern u32 strlen(const char *s);
@@ -422,8 +422,14 @@ void func_80180B78(void) {
     if (D_801FAA90[4].unk01A[0]) {
         if (D_801FAA90[4].unk036[1]) {
             if (D_801EC7F0 == 1) {
+                /* The cursor is `u16 *` (src/code_80133E60.c defines it; its
+                 * reads are lhu). This end marker is stored through a SIGNED
+                 * view: the ROM loads the constant with `li $v0,-1`, and
+                 * through the u16 pointer cc1 gives `li $v0,0xFFFF`
+                 * (measured, one word). So one of the two files needs a
+                 * cast whichever sign the pointee has. */
                 *(s16 *)D_801FB260 = -1;
-                D_801FB260 += 2;
+                D_801FB260++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
                         &D_801E6910[D_801E7530[0].unk01]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
@@ -436,7 +442,7 @@ void func_80180B78(void) {
                  * the ROM's registers are unreachable: the counter and
                  * loop.c's giv swap $s0/$s1 and the count lands in $a2.
                  * Measured -- see probe_func80180B78_loop.py. */
-                i = D_801FB260 - D_801EC768;
+                i = (u8 *)D_801FB260 - (u8 *)D_801EC768;
                 if (i & 0xF) {
                     /* Must be "+=". Written "i = i + 0x10 - i % 0x10" fold
                      * cancels the i against the one inside the expansion of
