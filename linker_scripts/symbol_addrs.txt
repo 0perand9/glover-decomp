@@ -1171,3 +1171,33 @@ D_80108954 = 0x80108954; // size:0xC
 D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:func_801B9894
 D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:func_801B9974
 D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
+
+// code_80197360 owns rcsid run 42, ROM 0xB480..0xB830 (vram 0x8010A480..
+// 0x8010A830). Its pool was built by the period assembler with no alignment,
+// so three function-to-function boundaries fall at 4 mod 8, inside what
+// spimdisasm cuts as one 8-aligned "double":
+//   0x8010A6F0  func_80198F60's 88.0f | func_80199008's 2.5 (high word)
+//   0x8010A6F8  func_80199008's 2.5 (low word) | func_801990D4's 0.5
+//   0x8010A7B0  func_8019A018's 5.0f | func_8019A2C8's 0.3 (high word)
+// Declaring the upper word as its own f32, owned by the function it belongs
+// to, puts each cut on the function boundary, so that any one of the five can
+// come out of assembly without its neighbour.
+//
+// Three words in the run are not literals at all, and each used to ride on the
+// symbol in front of it (a migrated string, a float), which leaves with that
+// function's pragma:
+//   0x8010A53C  zero. The pad the `.align 3` ahead of func_8019787C's jump
+//               table (0x8010A540) produces; behind func_801976F0's string.
+//   0x8010A62C  zero. The same for func_80198C20's table (0x8010A630); behind
+//               func_80198310's 0.01.
+//   0x8010A82C  00083C44. Linker debris between the end of this object's pool
+//               (func_8019A668's 90.0f at 0x8010A828) and the next object's
+//               "$Revision:" pair at 0x8010A830.
+// Each is a standalone pragma in the .c while the function that would emit it
+// (or, for the debris, nothing) is still assembly.
+D_8010A53C = 0x8010A53C; // type:u32 size:0x4 force_not_migration:True
+D_8010A62C = 0x8010A62C; // type:u32 size:0x4 force_not_migration:True
+D_8010A6F4 = 0x8010A6F4; // type:f32 size:0x4 function_owner:func_80199008
+D_8010A6FC = 0x8010A6FC; // type:f32 size:0x4 function_owner:func_801990D4
+D_8010A7B4 = 0x8010A7B4; // type:f32 size:0x4 function_owner:func_8019A2C8
+D_8010A82C = 0x8010A82C; // type:u32 size:0x4 force_not_migration:True
