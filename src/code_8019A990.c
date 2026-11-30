@@ -344,7 +344,9 @@ typedef struct Unk5AC {
     /* 0x4F4 */ Vec3f  unk4F4;
     /* 0x500 */ s16    unk500;
     /* 0x502 */ s16    unk502;
-    /* 0x504 */ u8     pad504[0xA8];
+    /* 0x504 */ u8     pad504[0x58];
+    /* 0x55C */ s32    unk55C;
+    /* 0x560 */ u8     pad560[0x4C];
 } Unk5AC;
 extern Unk5AC D_8028FBD8;
 extern s32 D_80290188[25];
@@ -356,7 +358,12 @@ typedef struct Eye {
     /* 0x100 */ Vec3f *unk100;
     /* 0x104 */ u8     pad104[0x4];
     /* 0x108 */ Vec3f *unk108;
-    /* 0x10C */ u8     pad10C[0x70];
+    /* 0x10C */ u8     pad10C[0x24];
+    /* 0x130 */ s32    unk130;     /* set when unk134 holds a point to look at */
+    /* 0x134 */ Vec3f  unk134;
+    /* 0x140 */ u8     pad140[0x1C];
+    /* 0x15C */ f32    unk15C;
+    /* 0x160 */ u8     pad160[0x70];
 } Eye;
 extern Eye D_8028F9C8;
 
@@ -1238,7 +1245,186 @@ void func_8019E248(Unk300 *o) {
  * notes/nearmiss/func_8019E7E8_564of564_NEEDS_RULING.c. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019E7E8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019F0B8.s")
+extern f32 D_8028FBCC;
+extern s32 D_801EEB70;
+void func_80160830(Actor *arg0, f32 arg1);
+
+/* The frame of the second rider on enemy record 0 (func_8019F9F4 is the
+ * first): until it is let go it sits on that record's second sphere.  It
+ * first puts a point for the camera to look at, 70 above a spot pushed out
+ * from the player towards itself, while that spot is inside 500 of the
+ * middle.  Loose, it walks at the player or circles the ball, and jumps on
+ * animation 7.  Hit by the ball going faster than 7 (or with flag 8) it
+ * either gives up (func_80167604) or throws the player off and counts 250
+ * frames down, at the end of which, hit again, it dies and sends record 2
+ * off on step 0.
+ *
+ * What the ROM decided:
+ *  - The look-at point is built x, z, y: with the y assignment last the
+ *    ROM's schedule falls out (the x store ahead of the y load, the y
+ *    difference `sub.s $f8,$f0,$f0`); x, y, z is 582/591 with the same
+ *    words in another order.
+ *  - Record 0's sphere, heading and animation, record 2's state, the
+ *    camera's point and the player's velocity are members of the objects
+ *    they lie in.
+ *  - In the throw the player's velocity is doubled before unk70 and the
+ *    flags are written: the first member of D_802902D8 the block names is
+ *    the one cse keeps in a register (la 0x80290330 at 0x8019F5D8, the
+ *    others absolute).  With unk70 first every access is absolute (582).
+ *  - The heading is assigned in each of the four arms, func_801496C8
+ *    included; cross-jumping leaves one call (0x8019F7D0) and each arm
+ *    computes straight into $f12.  With the angle in a local and one call
+ *    behind the arms the two additions are merged as well (588 words).
+ *  - `sp10.z = unkD0->unk04` is written ahead of `sp10.x = 0.0f`
+ *    (0x8019F7E4); the other order is 590/591.
+ *  - func_80197794's first argument at 0x8019F4D4 is &D_802996E8[2]. */
+void func_8019F0B8(Unk300 *o) {
+    Vec3f sp10;
+    Vec3f sp20;
+    f32 dist;
+
+    sp10.x = o->actor.unk34.x;
+    sp10.z = o->actor.unk34.z;
+    sp10.y = D_802902D8.unk34.y;
+    sp20.x = D_802902D8.unk34.x - sp10.x;
+    sp20.y = D_802902D8.unk34.y - sp10.y;
+    sp20.z = D_802902D8.unk34.z - sp10.z;
+    func_80149568(&sp20);
+    sp20.x = sp20.x * D_8028F9C8.unk15C;
+    sp20.z = sp20.z * D_8028F9C8.unk15C;
+    func_80149374(&sp10, &D_802902D8.unk34, &sp20);
+    sp10.y = sp10.y + 70.0f;
+    if (sqrtf(sp10.x * sp10.x + sp10.z * sp10.z) < 500.0f) {
+        D_8028F9C8.unk130 = 1;
+        D_8028F9C8.unk134 = sp10;
+    }
+
+    if (o->ai.unk188 == 0) {
+        o->actor.unkDC->unk0C = D_802996E8[0].actor.unkDC->unk0C;
+        if (func_801A2944(14.0f, o) || func_801A2944(31.0f, o) ||
+            func_801A2944(41.0f, o) || func_801A2944(48.0f, o) ||
+            func_801A2944(58.0f, o) || func_801A2944(68.0f, o) ||
+            func_801A2944(80.0f, o) || func_801A2944(90.0f, o) ||
+            func_801A2944(100.0f, o)) {
+            func_80178134(0x10, &o->actor.unk34, 0x64, 0x80);
+        }
+        o->actor.unk34 = D_802996E8[0].actor.unkD8->unk58[1].unk00;
+        o->actor.unk84.y = o->actor.unk78[1] = D_802996E8[0].actor.unk78[1];
+        o->actor.unkDC->unk0C = 0.0f;
+        o->actor.unkDC->unk4C = D_802996E8[0].actor.unkDC->unk4C;
+        return;
+    }
+
+    if (o->actor.unkDC->unk02 == 15) {
+        if (func_801A2944(283.0f, o) || func_801A2944(298.0f, o) ||
+            func_801A2944(311.0f, o) || func_801A2944(326.0f, o)) {
+            func_80178134(0x10, &o->actor.unk34, 0x64, 0x80);
+        }
+    }
+
+    if (o->ai.unk188 >= 10) {
+        o->actor.unkD0->unk28 = o->actor.unkD0->unk28 * 4.0f;
+        func_80160228(&o->actor, 2);
+        o->actor.unkD0->unk28 = o->actor.unkD0->unk28 / 4.0f;
+        o->ai.unk164 = 2;
+        o->ai.unk188 = o->ai.unk188 - 1;
+        if (o->ai.unk188 < 31) {
+            o->actor.unk84.z = 0.0f;
+            o->actor.unk84.x = 0.0f;
+            if (o->ai.unk188 == 30) {
+                o->actor.unk58.y = 10.0f;
+                o->actor.unkD8->unk58[0].unk1C = o->actor.unkD8->unk58[0].unk1C - 6.0f;
+            }
+            if (o->ai.unk188 == 9) {
+                o->ai.unk188 = 1;
+            }
+            return;
+        }
+        if ((o->ai.unk198 & 8) ||
+            ((o->actor.unk28 & 0x04000000) && D_8029F468.unk1F == 1 && D_8029F978.unk74 > 7.0f)) {
+            func_80195D50(o);
+            D_801EEB70 = 300;
+            func_80197794(&D_802996E8[2], 0, 1);
+            D_802996E8[2].ai.unk188 = 2;
+            D_802996E8[2].ai.unk174 = 0;
+            D_802996E8[2].ai.unk164 = 0;
+        }
+        return;
+    }
+
+    o->actor.unk78[0] = 0.0f;
+    if ((o->ai.unk198 & 8) ||
+        ((o->actor.unk28 & 0x04000000) && D_8029F468.unk1F == 1 && D_8029F978.unk74 > 7.0f)) {
+        if ((D_8028FBD8.unk55C & 1) || o->actor.unkDC->unk02 != 15) {
+            func_80167604(0x13);
+        } else {
+            o->ai.unk188 = 250;
+            func_80167604(0x13);
+            o->actor.unk84.z = 3.141592654f;
+            o->actor.unk84.x = 0.4f;
+            o->actor.unk58.y = 10.0f;
+            o->actor.unkD8->unk58[0].unk1C = o->actor.unkD8->unk58[0].unk1C + 6.0f;
+            D_802902D8.unk58.x *= 2.0f;
+            D_802902D8.unk58.z *= 2.0f;
+            D_802902D8.unk70 = D_8028FBCC;
+            D_802902D8.unk28 |= 0x01002000;
+        }
+    } else {
+        if (o->ai.unk174 == 0) {
+            if (o->actor.unkD8->unk188 != 0 && o->actor.unkDC->unk02 == 15 && D_8029F468.unk1E != 2) {
+                if (func_80148E48(&o->actor.unk34, &D_802902D8.unk34) < 100.0f &&
+                    func_80160E00(&o->actor, &D_802902D8, 1.0f)) {
+                    sp10.x = D_802902D8.unk34.x - o->actor.unk34.x;
+                    sp10.y = D_802902D8.unk34.y - o->actor.unk34.y;
+                    sp10.z = D_802902D8.unk34.z - o->actor.unk34.z;
+                    o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
+                } else {
+                    sp10.x = D_8029F978.unk34.x - o->actor.unk34.x;
+                    sp10.y = D_8029F978.unk34.y - o->actor.unk34.y;
+                    sp10.z = D_8029F978.unk34.z - o->actor.unk34.z;
+                    dist = func_80148DB0(&D_8029F978.unk34, &o->actor.unk34);
+                    if (200.0f < dist) {
+                        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z) + 4.712388981);
+                    } else if (dist < 100.0f) {
+                        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z) + 1.570796327);
+                    } else {
+                        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
+                    }
+                }
+                sp10.z = o->actor.unkD0->unk04;
+                sp10.x = 0.0f;
+                func_801490AC(&sp10, &sp10, o->actor.unk78[1] + 1.570796327);
+                func_8014932C(&o->actor.unk58, &sp10);
+            }
+        } else {
+            o->actor.unk58.x = o->actor.unk58.x * 0.7;
+            o->actor.unk58.z = o->actor.unk58.z * 0.7;
+        }
+
+        if (o->actor.unkDC->unk02 == 7) {
+            if (o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 377.0f) {
+                sp10.x = o->actor.unk34.x - D_8029F978.unk34.x;
+                sp10.y = o->actor.unk34.y - D_8029F978.unk34.y;
+                sp10.z = o->actor.unk34.z - D_8029F978.unk34.z;
+                o->actor.unk78[0] = func_801496C8(func_80147460(sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)) - 0.12);
+                func_8015C350(&o->actor.unk9C, o->actor.unk78);
+            }
+            if (358.0f <= o->actor.unkDC->unk4C) {
+                if (o->actor.unkDC->unk4C <= 361.0f) {
+                    o->actor.unk58.y = 0.0f;
+                }
+            }
+            if (o->ai.unk164 == 0) {
+                if (358.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 358.0f) {
+                    func_801A9054(o, 0xE, 0);
+                    o->ai.unk164 = 0xA;
+                }
+            }
+        }
+    }
+
+    func_80160830(&o->actor, o->actor.unkD0->unk0C);
+}
 
 /* The frame of an enemy that rides on enemy record 0 (D_802996E8[0]) until
  * it is let go: while unk188 is 0 it sits 8 below that record's third
