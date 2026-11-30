@@ -470,12 +470,13 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # condition flag, which mul does not write), so hoisting is semantics-
     # preserving for every non-likely branch and for jal (an argument register
     # written by the multiply is still written before the call).  A LIKELY
-    # branch's slot is annulled on the not-taken path, so it cannot be hoisted
-    # and is left alone (the ROM has no game multiply in a likely slot either,
-    # so this case simply never arises in matching code).
-    # [That aside is NOT the whole story: the ROM has none in a likely slot
-    # because the assembler hoisted those as well -- 11 sites, see "the eleven
-    # likely branches" under pass 0a below.  The behaviour here is unchanged.]
+    # branch's slot is annulled on the not-taken path, so hoisting out of one
+    # is NOT semantics-preserving in general.
+    # [The ROM has no game multiply in a likely slot either, and that is
+    # because the assembler hoisted those as well: 14 sites.  The three behind
+    # an INTEGER likely branch are handled by pass 0b below; the eleven behind
+    # bc1tl/bc1fl are still left alone, see "the eleven likely branches" under
+    # pass 0a.]
     #
     # It runs FIRST so passes 1/1b see the hoisted order: a hoisted multiply
     # that now sits right after another multiply gets its mul->mul nop.
@@ -552,6 +553,74 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # files) is byte-identical with and without it -- no matched function
     # contains the pattern.  CORRECT at the one site available:
     # func_801B9974 links byte-exact with it and is one word short without.
+    #
+    # Pass 0b (inside the hoist): an INTEGER likely branch's slot is emptied
+    # the same way.  cc1 hands us (func_80175EC0, src/code_80165340.c)
+    #
+    #         li.s    $f0,2.1e1
+    #         .set    noreorder
+    #         .set    nomacro
+    #         beql    $2,$0,$L953
+    #         mul.s   $f0,$f20,$f0            <- in the ANNULLED slot
+    #         .set    macro
+    #         .set    reorder
+    #         li.s    $f0,4.0e0
+    #
+    # and the ROM has, at 0x801762DC,
+    #
+    #         lui/lwc1 $f0 (21.0) / mul.s $f0,$f20,$f0 / beql / nop / lui/lwc1 $f0 (4.0)
+    #
+    # so the function is one word short and two out of place without this
+    # (377 for 378, LCS 376) and byte-exact with it.
+    #
+    # THE MEASUREMENT (notes/code_80165340/scan_mul_likely_slot.py, over the
+    # game's .text 0x8010C920..0x801BB6A0).  Of 1033 likely branches, 533
+    # integer and 500 FP:
+    #     an FP multiply IN the delay slot                       0
+    #     a NOP in the delay slot                               14
+    #         of those, an FP multiply directly in front        14
+    # cc1 writes a likely branch only when reorg has filled its slot from the
+    # branch target, so an empty likely slot is itself the trace of something
+    # taken out afterwards, and in all fourteen that something is a multiply.
+    # The fourteen:
+    #     integer (3)   0x801762E8 beql  func_80175EC0
+    #                   0x801B2BC0 beql  func_801B2B58
+    #                   0x801B72E8 bnel  func_801B70F8
+    #     FP     (11)   the bc1tl/bc1fl sites listed under pass 0a above
+    # None of the fourteen was in a matching C function when this went in, so
+    # no landed code was a test of it either way; func_80175EC0 is the first.
+    #
+    # WHAT THIS RULE REACHES: the three integer sites, and only those.  At all
+    # three the word behind the emptied slot is an ordinary instruction.  It
+    # does NOT fire
+    #   - for bc1tl/bc1fl.  Those need pass 0a's compare pad as well, and nine
+    #     of the eleven a mul->mul pad behind the slot that was decided before
+    #     the hoist; hoisting alone would give them a third shape that is
+    #     neither cc1's nor the ROM's.  No function in the tree exercises them.
+    #     notes/fixup_asm-likely-fp-branch-pads.patch is the unmeasured rest;
+    #   - when the instruction behind the slot is itself an FP multiply.  The
+    #     ROM has no integer site of that kind, so whether a mul->mul pad would
+    #     stand there (as at the nine FP sites) is not known.
+    #
+    # NOT SEMANTICS-PRESERVING IN GENERAL.  The slot of a likely branch is
+    # annulled when the branch is not taken; in front of the branch the
+    # multiply runs on the fall-through path too.  At the three integer sites
+    # its result is dead there: at 0x801762E4 $f0 is overwritten by the next
+    # instruction (the load of 4.0); at 0x801B2BBC $f2 is recomputed at
+    # 0x801B303C or lost across the call at 0x801B2BD8 and reloaded at
+    # 0x801B2BE4; at 0x801B72E4 the fall-through is the function's epilogue
+    # (it returns nothing).  The earlier note on the eleven FP sites found the
+    # same.  Whether the original assembler TESTED for that, or hoisted blind
+    # and these fourteen happen to be harmless, the ROM cannot say: this rule
+    # models what the ROM shows and is not known to be right for a site whose
+    # result is live on the fall-through path.
+    #
+    # SAFE: with this in, `rm -rf build && make verify` gives 168 of 168
+    # .raw.s, .fixed.s and C objects identical to the verified build before it
+    # (each under the flags it is really built with).
+    INT_LIKELY = re.compile(
+        r'^\s*(beql|bnel|beqzl|bnezl|blezl|bgtzl|bltzl|bgezl)\s')
+    FP_LIKELY = re.compile(r'^\s*(bc1tl|bc1fl|bltzall|bgezall)\s')
     if not sdk:
         hoisted = []
         i = 0
@@ -569,16 +638,27 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             elif re.match(r'^\s*\.set\s+reorder\s*$', line):
                 noreorder = False
             # Likely branches are named explicitly: a generic "ends in l"
-            # test would also catch jal.
-            if (noreorder and BRANCH.match(line) and not re.match(
-                    r'^\s*(beql|bnel|beqzl|bnezl|blezl|bgtzl|bltzl|bgezl|'
-                    r'bc1tl|bc1fl|bltzall|bgezall)\s', line)):
+            # test would also catch jal.  FP likely branches (and the linking
+            # ones, which cc1 does not write) are left alone; an integer
+            # likely branch is handled by pass 0b.
+            if (noreorder and BRANCH.match(line)
+                    and not FP_LIKELY.match(line)):
                 # cc1 brackets a filled slot in .set noreorder; the slot is the
                 # very next byte-carrying line (directives/comments skipped).
                 k = i + 1
                 while k < len(lines) and SKIPPABLE.match(lines[k]):
                     k += 1
-                if k < len(lines) and FPMUL.match(lines[k]):
+                ok = k < len(lines) and FPMUL.match(lines[k])
+                if ok and INT_LIKELY.match(line):
+                    # Pass 0b: not when another multiply stands directly
+                    # behind the slot (no such site in the ROM; see above).
+                    m = k + 1
+                    while m < len(lines) and (SKIPPABLE.match(lines[m])
+                                              or LABEL.match(lines[m])):
+                        m += 1
+                    if m < len(lines) and FPMUL.match(lines[m]):
+                        ok = False
+                if ok:
                     # emit: mul, <directives between>, branch, nop
                     hoisted.pop()
                     # Pass 0a: an FP branch that directly followed its compare

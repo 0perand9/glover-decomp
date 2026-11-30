@@ -8,6 +8,11 @@ declarations of it out of the game files, then prove no object changed.
     var.py land  D_X [options]        apply, objcheck, make verify, commit
     var.py auto  D_X D_Y ...          land each that every file declares alike;
                                        anything else is skipped and reported
+    var.py check                       the .bss rule (see include/variables.h): for every
+                                       file that defines its own .bss, all of its
+                                       uninitialised globals are in the header or none
+    var.py bss   FILE                  declare ALL of FILE's uninitialised globals, in
+                                       one step (the only way one of them gets in)
 
     options:
       --decl 'extern T D_X[];'   the declaration to share, when the files differ
@@ -92,6 +97,62 @@ def survey(name):
     return out
 
 
+def defining_files():
+    """Files whose object defines its own .bss: the Makefile marks them."""
+    out = []
+    for ln in open(os.path.join(ROOT, "Makefile")):
+        m = re.match(r"^build/(src/\S+\.c)\.o:\s*COMM_IN_ORDER\s*:=\s*1", ln)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def bss_definitions(path):
+    """-> [(name, declaration text)] of the uninitialised globals `path` defines,
+    in the order it defines them."""
+    raw = open(os.path.join(ROOT, path)).read()
+    clean = P.blank_comments(raw).split("\n")
+    out, depth = [], 0
+    for ln in clean:
+        if depth == 0 and ";" in ln and "(" not in ln and "=" not in ln \
+                and not re.match(r"^\s*(extern|static|typedef|#|\}|struct\s+\w+\s*;)", ln):
+            m = re.match(r"^([A-Za-z_][\w\s\*]*?[\s\*])(\w+)\s*((?:\[[^\]]*\])*)\s*;", ln)
+            if m and m.group(2).startswith("D_"):
+                out.append((m.group(2), "extern %s%s%s;" % (m.group(1), m.group(2), m.group(3))))
+        depth += ln.count("{") - ln.count("}")
+    return out
+
+
+def header_names():
+    out = []
+    for ln in open(os.path.join(ROOT, HEADER)):
+        m = re.match(r"^extern\b.*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*;", ln) or re.match(r"^extern\b.*\(\s*\*\s*(\w+)", ln)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def bss_rule_violations(adding=()):
+    """The .bss rule (see the header): all of a defining file's uninitialised
+    globals, in address order, or none. -> [message]"""
+    have = header_names() + list(adding)
+    bad = []
+    for f in defining_files():
+        mine = [n for n, _ in bss_definitions(f)]
+        inside = [n for n in mine if n in have]
+        if inside and len(inside) != len(mine):
+            bad.append("%s defines its own .bss (%d globals). %s would be declared in %s and the other %d not:"
+                       " cc1 places a file's .bss in first-declaration order, so that moves %s to the front of"
+                       " the file's block and the ROM stops matching. All of them (`var.py bss %s`) or none."
+                       % (f, len(mine), ", ".join(inside), HEADER, len(mine) - len(inside),
+                          "it" if len(inside) == 1 else "them", f))
+        if inside and len(inside) == len(mine):
+            order = [n for n in have if n in mine]
+            if order != sorted(mine, key=addr_key) or order != mine:
+                bad.append("%s: its .bss globals are all in %s but not in the order the file defines them" % (f, HEADER))
+    return bad
+
+
 def insert_header(name, decl, note, moved=()):
     p = os.path.join(ROOT, HEADER)
     lines = open(p).read().split("\n")
@@ -106,7 +167,7 @@ def insert_header(name, decl, note, moved=()):
                 continue
             m = m2
         if m.group(1) == name:
-            raise SystemExit("%s is already in %s" % (name, HEADER))
+            return          # already declared here: the callers' copies were what had to go
         if addr_key(m.group(1)) > addr_key(name):
             pos = i
             # a comment block directly above belongs to that line
@@ -147,6 +208,9 @@ def insert_header(name, decl, note, moved=()):
 
 
 def apply(name, decl, note):
+    bad = bss_rule_violations([name])
+    if bad:
+        raise SystemExit("REFUSED: " + " ".join(bad))
     sv = survey(name)
     if not sv:
         raise SystemExit("%s: no extern declaration in any game file" % name)
@@ -233,8 +297,61 @@ def cmd_try(name, decl, note, msg_extra, land):
     return 0
 
 
+def cmd_bss(path):
+    """Declare ALL of a defining file's uninitialised globals in the header, in
+    one step, each spelled as the file defines it; verify; commit."""
+    if path not in defining_files():
+        raise SystemExit("%s is not marked COMM_IN_ORDER in the Makefile" % path)
+    if P.sh("git status --porcelain -- src include").stdout.strip():
+        raise SystemExit("tree has uncommitted changes in src/ or include/")
+    defs = bss_definitions(path)
+    have = header_names()
+    touched = [HEADER]
+    for name, decl in defs:
+        if name not in have:
+            insert_header(name, re.sub(r"\s+", " ", decl), None)
+    # other files' own externs of the same globals go (a differing type is a
+    # compile error, which is the report)
+    for name, decl in defs:
+        for f in P.game_files():
+            if f == path or f in P.FROZEN:
+                continue
+            sts = statements(f, name)
+            if not sts:
+                continue
+            lines = open(os.path.join(ROOT, f)).read().split("\n")
+            for (a, b, base, decls, k, trailing) in reversed(sts):
+                rest = decls[:k] + decls[k + 1:]
+                if rest:
+                    lines[a:b + 1] = ["extern %s %s;" % (base, ", ".join(rest))]
+                else:
+                    del lines[a:b + 1]
+            open(os.path.join(ROOT, f), "w").write("\n".join(lines))
+            if f not in touched:
+                touched.append(f)
+    rc, log = P.make("objcheck")
+    if rc == 0:
+        rc, log = P.make("verify")
+        if "build matches baserom byte-for-byte" not in log:
+            rc = 1
+    if rc != 0:
+        errs = P.compile_errors(log)
+        P.undo(touched)
+        print("FAIL bss %s" % path)
+        for e in errs[:10] + ["  differs: " + d for d in P.differing(log)]:
+            print("  " + e)
+        return 1
+    P.sh("git add " + " ".join(touched))
+    subprocess.run(["git", "commit", "-q", "-m", "variables.h: all %d uninitialised globals %s defines, in address order (the .bss rule)\n\n%s\n\nmake objcheck: every object identical. make verify: byte-for-byte."
+                    % (len(defs), path, "\n".join(d for _, d in defs))], cwd=ROOT)
+    print("LANDED the .bss block of %s (%d globals)" % (path, len(defs)))
+    return 0
+
+
 def main():
     a = sys.argv[1:]
+    if a and a[0] == "check":
+        a = a + [""]
     if len(a) < 2:
         sys.exit(__doc__)
     cmd, rest = a[0], a[1:]
@@ -253,6 +370,17 @@ def main():
         else:
             names.append(rest[i])
             i += 1
+    if cmd == "check":
+        bad = bss_rule_violations()
+        for b in bad:
+            print("VIOLATION: " + b)
+        for f in defining_files():
+            mine = [n for n, _ in bss_definitions(f)]
+            n_in = len([n for n in mine if n in header_names()])
+            print("%s: defines %d uninitialised globals, %s in %s" % (f, len(mine), "all" if n_in == len(mine) else ("none" if n_in == 0 else "%d" % n_in), HEADER))
+        sys.exit(1 if bad else 0)
+    if cmd == "bss":
+        sys.exit(cmd_bss(names[0]))
     if cmd == "show":
         for n in names:
             cmd_show(n)

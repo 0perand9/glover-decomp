@@ -211,7 +211,6 @@ extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
 extern const f32 D_801071E4;
-extern u8            D_8028FBFB;
 
 
 
@@ -286,7 +285,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (ent = D_8026A058.head.unk08; ent != &D_8026A058.head; ent = ent->unk08) {
+    for (ent = D_8026A058.sentinel.unk08; ent != &D_8026A058.sentinel; ent = ent->unk08) {
         func_80149428(&sp10, arg0, &ent->unk34);
         if (sp10.x * sp10.x + sp10.z * sp10.z > ent->unk30 * ent->unk30) {
             continue;

@@ -287,17 +287,12 @@ extern Kind D_801F03B8[];
 
 extern KindCount D_801F0344[];
 extern Stage D_802996E8[];
-extern Body *D_802900C8;
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
-extern s32 D_802900E8;
-extern u8 D_8028FBFB;
-extern Camera D_8028F9C8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
-extern s16 D_8029011E;
 extern f32 D_801F1A78;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
@@ -550,7 +545,7 @@ void func_801AAC00(Body *b) {
 void func_801AAC30(Body *b) {
     Blk *blk;
 
-    if (D_802900C8 == b) {
+    if (D_8028FBD8.unk4F0 == b) {
         func_80173F6C(1);
         blk = &D_80290300;
         D_8028F9C8.unk100 = (u8 *)&blk->unk00C;
@@ -809,7 +804,7 @@ void func_801ADFC8(s16 arg0) {
     if (arg0 == 2) {
         if (D_8029F978.unk2C == &D_802902D8) {
             func_80167604(9);
-            D_8028FBFB = 0;
+            D_8028FBD8.unk23 = 0;
             D_8029F978.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {
@@ -819,7 +814,7 @@ void func_801ADFC8(s16 arg0) {
                         D_8029019C[i] = 40;
                     } else {
                         func_8018D39C(4);
-                        D_802900E8 = 0;
+                        D_8028FBD8.unk510 = 0;
                     }
                 }
             }
@@ -880,7 +875,7 @@ void func_801AE0CC(Obj *o, s16 arg1) {
  * excluded because the sign extension would steal a delay slot. */
 void func_801AE204(s16 arg0) {
     if (arg0 == 2) {
-        if (D_8029011E != 0) {
+        if (D_8028FBD8.unk546 != 0) {
             func_80176AFC();
         }
     }

@@ -178,10 +178,7 @@ typedef struct SurfType {
 } SurfType;
 
 extern Vec3f D_801ED3C4;
-extern u8   D_8028FBFB;
-extern s32  D_802901DC;
 extern SurfType D_801ED74C[];
-extern s16  D_802900DC;
 extern ActorList D_80269F70;
 extern ActorList D_8026A148;
 extern ActorList D_8026A058;
@@ -261,7 +258,7 @@ void func_8015C350(Quat *arg0, f32 *arg1) {
 __inline s32 func_8015C4C8(void) {
     s16 var;
 
-    if (D_8028FBFB == 0 && D_8029F978.unk2C == &D_802902D8) {
+    if (D_8028FBD8.unk23 == 0 && D_8029F978.unk2C == &D_802902D8) {
         var = D_802902D8.unkD4->unk04;
         if (var == 3 || var == 5) {
             return 1;
@@ -325,25 +322,25 @@ void func_8015C580(SceneObj *arg0) {
 
 void func_8015C758(void) {
     D_8026A148.count = 0;
-    D_8026A148.head.unk00 = D_8026A148.head.unk04 = &D_8026A148.head;
+    D_8026A148.sentinel.unk00 = D_8026A148.sentinel.unk04 = &D_8026A148.sentinel;
     D_8026A058.count = 0;
-    D_8026A058.head.unk08 = D_8026A058.head.unk0C = &D_8026A058.head;
+    D_8026A058.sentinel.unk08 = D_8026A058.sentinel.unk0C = &D_8026A058.sentinel;
     D_80269F70.count = 0;
-    D_80269F70.head.unk10 = D_80269F70.head.unk14 = &D_80269F70.head;
-    D_80269F70.head.unk18 = 0.0f;
+    D_80269F70.sentinel.unk10 = D_80269F70.sentinel.unk14 = &D_80269F70.sentinel;
+    D_80269F70.sentinel.unk18 = 0.0f;
 }
 
 void func_8015C7C4(Actor *arg0) {
     Actor *p;
 
     if (D_80269F70.count != 0) {
-        for (p = &D_80269F70.head; p != D_80269F70.head.unk14; p = p->unk10) {
+        for (p = &D_80269F70.sentinel; p != D_80269F70.sentinel.unk14; p = p->unk10) {
             if (arg0->unk18 < p->unk18) {
                 break;
             }
         }
     } else {
-        p = &D_80269F70.head;
+        p = &D_80269F70.sentinel;
     }
     D_80269F70.count += 1;
     arg0->unk10 = p;
@@ -357,10 +354,10 @@ void func_8015C840(Actor *arg0) {
     Actor *q;
     SceneObj *o;
 
-    p = D_8026A148.head.unk00;
+    p = D_8026A148.sentinel.unk00;
     if (arg0->unk00 == 0) {
         if ((arg0->unk28 & 4) == 0) {
-            q = D_8026A058.head.unk08;
+            q = D_8026A058.sentinel.unk08;
             D_8026A058.count += 1;
             arg0->unk08 = q;
             arg0->unk0C = q->unk0C;
@@ -370,7 +367,7 @@ void func_8015C840(Actor *arg0) {
         if (arg0->unkC8 != 0) {
             o = arg0->unkC8->unk0C;
             if ((o->unk32 & 2) != 0) {
-                p = &D_8026A148.head;
+                p = &D_8026A148.sentinel;
             }
             if (o != 0) {
                 func_8015C580(o);
@@ -1006,7 +1003,7 @@ s32 func_8016225C(Actor *arg0, Surf *arg1) {
                     break;
                 }
             } else if (arg0 == &D_802902D8) {
-                D_802901DC = 0;
+                D_80290188[21] = 0;
                 D_802902D8.unk26 = 100;
             }
             if (D_802902D8.unkD4->unk04 == 3 && (arg0 == &D_802902D8 || arg0 == &D_8029F978)) {
@@ -1022,7 +1019,7 @@ s32 func_8016225C(Actor *arg0, Surf *arg1) {
                 D_8029F978.unkD4->unk03 = t->unk10;
             } else {
                 if (t->unk0C & 0x40) {
-                    D_802900DC = t->unk10 + t->unk12;
+                    D_8028FBD8.unk504 = t->unk10 + t->unk12;
                     if (arg0 == &D_802902D8) {
                         D_8029F978.unkD4->unk0C = t;
                         D_8029F978.unkD4->unk03 = t->unk10 + 1;

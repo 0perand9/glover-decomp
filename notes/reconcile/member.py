@@ -107,6 +107,20 @@ def try_file(f, sym, cont, path, dry):
     mt = member_type(cont_rec, path)
     if mt is None:
         return "skip", "%s has no member %s" % (cont_rec.name, path)
+    return finish(f, tu, d, sym, cont, path, mt, add_decl, dry)
+
+
+def try_element(f, sym, cont, path, dry):
+    """CONTAINER is an array of scalars and PATH is `[n]`: D_8029018C is D_80290188[1]."""
+    tu = I.load(f)
+    d = tu.file_syms.get(sym)
+    c = tu.file_syms.get(cont)
+    if d is None or c is None or not isinstance(c.t, I.Arr):
+        return "skip", "%s is not declared as an array here" % cont
+    return finish(f, tu, d, sym, cont, path, c.t.of, None, dry)
+
+
+def finish(f, tu, d, sym, cont, path, mt, add_decl, dry):
     array0 = False
     why = R.compatible(d.t, mt)
     if why not in (None, "sign"):
@@ -114,7 +128,7 @@ def try_file(f, sym, cont, path, dry):
             array0 = True          # the scalar-as-array spelling: D[0] is the member
         else:
             return "skip", "declared `%s`, the member is `%s`" % (I.spell(d.t, sym), I.spell(mt))
-    expr = "%s.%s" % (cont, path)
+    expr = ("%s%s" if path.startswith("[") else "%s.%s") % (cont, path)
     full = os.path.join(ROOT, f)
     text = open(full).read()
     sts = V.statements(f, sym)
@@ -155,6 +169,8 @@ def try_file(f, sym, cont, path, dry):
             open(full, "w").write(text)
             return "skip", str(e)
     rc, log = P.make("objcheck")
+    if rc != 0 and P.differing(log) and not P.compile_errors(log):
+        rc, log = P.confirm_differs(log)        # measured twice, the second from a clean object
     if rc == 0:
         return "done", "%d use(s)%s" % (n, " (was the array spelling [0])" if array0 else "")
     errs = P.compile_errors(log)
@@ -164,7 +180,7 @@ def try_file(f, sym, cont, path, dry):
         return "skip", "does not compile as a member: " + errs[0].split(": ", 1)[-1]
     key = f.replace(".c", ".c")
     msg = detail.get(f, "the object differs")
-    msg = msg.replace("with that prototype in scope ", "as %s " % expr)
+    msg = msg.replace("with that prototype in scope ", "as %s " % expr).replace("Measured:", "Measured twice, the second time from a clean object:")
     return "differs", msg
 
 
@@ -205,7 +221,7 @@ def main():
     if len(pos) != 3:
         sys.exit(__doc__)
     sym, cont, path = pos
-    expr = "%s.%s" % (cont, path)
+    expr = ("%s%s" if path.startswith("[") else "%s.%s") % (cont, path)
     if not dry and P.sh("git status --porcelain -- src include").stdout.strip():
         raise SystemExit("tree has uncommitted changes in src/ or include/")
     done, skipped, differs = [], [], []
@@ -218,7 +234,7 @@ def main():
             print("held     %s: another agent is editing it" % f)
             skipped.append((f, "held by another agent"))
             continue
-        status, detail = try_file(f, sym, cont, path, dry)
+        status, detail = (try_element if path.startswith("[") else try_file)(f, sym, cont, path, dry)
         print("%-8s %s: %s" % (status, f, detail))
         sys.stdout.flush()
         {"done": done, "skip": skipped, "differs": differs}[status].append((f, detail))

@@ -381,23 +381,6 @@ s32 func_801A2944(f32 x, Unk300 *o);
 
 /* The 0x5AC-byte object at 0x8028FBD8.  unk4F0 is the enemy the player is
  * riding, if any. */
-typedef struct Unk5AC {
-    /* 0x000 */ s16    unk00;
-    /* 0x002 */ u8     pad002[0x14];
-    /* 0x016 */ s16    unk16;
-    /* 0x018 */ u8     pad018[0x6];
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ u8     pad020[0x3];
-    /* 0x023 */ u8     unk23;      /* u8: the ROM's read in func_8019C020 is lbu */
-    /* 0x024 */ u8     pad024[0x4CC];
-    /* 0x4F0 */ Actor *unk4F0;
-    /* 0x4F4 */ Vec3f  unk4F4;
-    /* 0x500 */ s16    unk500;
-    /* 0x502 */ s16    unk502;
-    /* 0x504 */ u8     pad504[0x58];
-    /* 0x55C */ s32    unk55C;
-    /* 0x560 */ u8     pad560[0x4C];
-} Unk5AC;
 extern Unk5AC D_8028FBD8;
 extern s32 D_80290188[25];
 
@@ -407,21 +390,6 @@ extern Camera D_8028F9C8;
 
 /* The object at 0x8029F468.  unk04 is the enemy the player is holding on to,
  * if any. */
-typedef struct Unk164 {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ Unk300 *unk04;
-    /* 0x008 */ Vec3f unk08;
-    /* 0x014 */ u8    pad014[0xA];
-    /* 0x01E */ s8    unk1E;
-    /* 0x01F */ s8    unk1F;
-    /* 0x020 */ u8    pad020[0xE4];
-    /* 0x104 */ s32   unk104;
-    /* 0x108 */ u8    pad108[0x4];
-    /* 0x10C */ s32   unk10C;
-    /* 0x110 */ u8    pad110[0x52];
-    /* 0x162 */ u8    unk162;
-    /* 0x163 */ u8    pad163;
-} Unk164;
 extern Unk164 D_8029F468;
 
 /* The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);

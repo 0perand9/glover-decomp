@@ -15,7 +15,9 @@ has to do; "nothing" means it still compiles to the same bytes unchanged.
 | `struct ActShad`, `struct ActBeh`, `struct ActStats`, `struct ActAnim` (structs.h) | incomplete tags; a file that looked inside one completed it itself: `typedef struct ActStats { ... } Mode;` | complete definitions, with typedef names `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | a2a3a4a | all the files' definitions merged; no member conflicted | a file that completes one of these tags itself no longer compiles (redefinition). Delete its definition and map its members by offset: `retype.py fit FILE LocalName ActStats`. A file that only passes the pointers on is unaffected |
 | `ActAnim.unk48` | `s32` in code_801425D0.c's old `Morph` (never in structs.h under that type; listed because code written against that file's view will have it as an integer) | `struct AnimSeg *` | a2a3a4a | func_8016A058 indexes it | a comparison with 0 is unaffected |
 | `ActShad.unk04` | `void *unk04` | `struct ObjPlane *unk04` | d66e9bc | its address is what func_80191794 hands func_8015B524 as the `plane **` out-parameter | nothing: a file that stores or passes it compiles unchanged |
+| `ActStats.unk00` | `u8` | `s8` | the commit that adds this row (feat/tu-8012C5E0) | func_801308A4 (code_8012C5E0.c) reads it with `lb` at six sites (0x80130A74 the first) and func_8012D478 at eleven more; the one earlier use, `unk00--` in code_80191120.c, is `lbu` / `addiu -1` / `sb` under either type | nothing: byte-identical in every object (`make objcheck`) |
 | `Actor.unk78` | `f32 unk78[3]` | `Vec3f unk78` | 8ce6d39 | two functions copy it whole (0x80194EF8 and func_80195224, code_80191120.c), which an array cannot do; every file is byte-identical with the struct | `a.unk78[0]` / `[1]` / `[2]` -> `a.unk78.x` / `.y` / `.z`; passed as `f32 *` (func_8015C350): `a.unk78` -> `&a.unk78.x`; indexed with a variable: `a->unk78[i]` -> `(&a->unk78.x)[i]`. Done in every file in the tree, held ones included (code_8011C7F0.c 8 lines and one comment, code_80165340.c 23 lines) |
+| `ActorList.head` | `Actor head` | `Actor sentinel` | bdbb6a3 | the member name the tree uses for this idiom (21 declarations in 13 files against 9); code_801B4010.c had the same struct as `ActList { Actor sentinel; s32 count; }` | `D_8026A148.head` -> `D_8026A148.sentinel` (likewise 0x8026A058, 0x80269F70). Done in code_8015C350.c, code_80155B90.c; no held file uses it |
 
 ## New shared names that a branch may already use locally
 
@@ -29,6 +31,8 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
 | `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
+| `Unk5AC`, `Unk164` | structs (code_80165340.c's, moved) | 81f8e78 |
+| `struct Plat`, `struct Pcl`, `struct Ptcl`, `struct Prop`, `struct Plane`, `struct Unk300` | tags | 81f8e78 |
 | `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | ce26958 |
 | `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
@@ -75,3 +79,35 @@ fourteen. Private views a branch may still carry, and what each becomes
 | `Pad190 D_801FAA92[]`, the array based two bytes in (code_8010E0D0.c; still in the held code_8011C7F0.c): `stick`, `unk34`..`unk37` | `Pad190 D_801FAA90[]`: `stickY`, `unk036[0]`..`[3]` (`FIT_BIAS=2`) |
 | `Pad190` defined in the held code_80165340.c and code_8011C7F0.c | renamed `Pad190Priv` there, same layout as before, so that the files compile next to the shared type. That rename is the only edit made to those two files for this |
 
+## Unk5AC, Unk164, D_80290188 (81f8e78)
+
+The two state objects moved from code_80165340.c to structs.h with their
+evidence; `D_8028FBD8`, `D_80290188[25]` and `D_8029F468` are in
+variables.h. Six files had reduced copies under the same names; all are
+deleted and every file links to the same bytes on the shared definitions.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `typedef struct Unk5AC { ... } Unk5AC;` or `Unk164` | delete it (`retype.py fit FILE Unk5AC Unk5AC`). A member the shared struct lacks is added to the shared struct, with its instruction |
+| `extern s32 D_8029F468;` (code_8011AB30.c, code_801AE510.c) | `D_8029F468.unk00` |
+| `extern s16 D_8028FBD8;` (code_801AE510.c) | `D_8028FBD8.unk00` |
+| `extern s32 D_80290188;` (code_8014A5C0.c, code_80132940.c) | `D_80290188[0]` |
+| `Unk164.unk04` as `Rec *` (code_80165340.c) | `struct Unk300 *`; that file's `Rec` now carries the tag `Unk300` |
+| `Unk5AC.unk508` as `Obj *` (code_80179810.c, code_8012C5E0.c) or `Ply *` (code_80165340.c) | `struct Plat *`; those files' `Obj` carries the tag `Plat`. The platform record has ONE tag: code_80165340.c's second view of it, `Ply`, is folded into its `Obj` (`unk508->unk54` -> `->unk054`, `unk508->unk13C` -> `->unk080.unkBC.x`) |
+| `Unk5AC.unk544` (a scalar in code_80165340.c's local copy) | `unk540[2]`: the ROM indexes +0x540 with a variable up to 3 |
+| `Unk5AC.unk558` as `void *` (the first shared version) or `NodeI *` (code_80179810.c) | `struct Ptcl *`; code_80179810.c's `NodeI` carries the tag `Ptcl` |
+| `Unk5AC.unk518` as `void *` (the first shared version) | `struct Pcl *` |
+| `Unk5AC` +0x1F8..+0x4A3 as bytes | `Actor unk1F8`, `unk2DC`, `unk3C0` |
+| a local reduced `Unk5AC` / `Unk164` (code_8011C7F0.c) | deleted; `Unk164.unk124` (`SfxSlot[2]`) and `unk161` (`u8`) are in the shared struct |
+
+Edits this made in HELD files, all forced by the shared names:
+code_80165340.c (the three definitions and their comments moved out; `Rec`
+tagged `Unk300`; `Eye` deleted; `Ply` folded into `Obj`, tagged `Plat`, four
+uses respelled; `unk544` -> `unk540[2]`, three uses), code_80133E60.c (its
+`Unk5AC` deleted), code_8019A990.c (its `Unk5AC` and `Unk164` deleted),
+code_8012C5E0.c (its `Unk5AC` deleted, its `Obj` tagged `Plat`),
+code_8011C7F0.c (its reduced `Unk5AC` and `Unk164` deleted).
+
+From main @ fe8c86d on, a new member of `Unk5AC`, `Unk164`, `Camera`,
+`Pad190` or an `Act*` struct is named in `structs.h` (own commit, the
+instruction cited), not in a private copy.
