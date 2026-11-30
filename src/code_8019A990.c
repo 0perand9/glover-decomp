@@ -50,37 +50,17 @@
  * so it has to be placed by hand, ahead of every unit that carries rodata. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/D_8010A830.s")
 
-/* The five sub-objects this file's functions reach through Unk300's pointer
- * block at 0xCC..0xDC.  Only the fields that are touched are recovered, and
- * whether some of these are really one type seen through different slots is
- * NOT established -- UnkD0 is 0x50 bytes (src/code_80191120.c's func_80195CD4
- * sets unkD0 = &D_801ED8F0[i] and the ROM's index math is i*0x50) and SpanR
- * fits inside 0x50 too, but nothing yet forces them together, and UnkD4 reads
- * offset 2 with "lb" where SpanR reads it with "lh". */
-typedef struct UnkCC {
-    /* 0x00 */ u8  pad00[0x8];
-    /* 0x08 */ f32 unk08;
-} UnkCC;
+/* The sub-objects an enemy's actor record points to are the shared ActShad
+ * (0xCC), ActBeh (0xD0), ActStats (0xD4) and ActAnim (0xDC) of
+ * include/structs.h.  The two whose tags the header leaves open are completed
+ * here with the members this file's code touches. */
 
-typedef struct UnkD0 {
-    /* 0x00 */ u8  pad00[0x18];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ u8  pad1C[0x2C];
-    /* 0x48 */ f32 unk48;
-    /* 0x4C */ u8  pad4C[0x4];
-} UnkD0;
-
-typedef struct UnkD4 {
-    /* 0x00 */ u8  pad00[0x2];
-    /* 0x02 */ s8  unk02;
-    /* 0x03 */ u8  pad03[0x2D];
-    /* 0x30 */ s16 unk30;
-} UnkD4;
-
-
-typedef struct UnkD8 {
+/* The collision record, Actor.unkD8 ("ActCol%d").  unk58 is the first of the
+ * 0x24-byte records src/code_80165340.c calls Hit: its position (+0x58, read
+ * as a whole Vec3f by func_801A6170) and its two radii (+0x70, +0x74). */
+struct ActCol {
     /* 0x000 */ u8  pad000[0x58];
-    /* 0x058 */ Vec3f unk58;   /* func_801A6170 reads it as a whole Vec3f */
+    /* 0x058 */ Vec3f unk58;
     /* 0x064 */ u8  pad064[0xC];
     /* 0x070 */ f32 unk70;
     /* 0x074 */ f32 unk74;
@@ -89,19 +69,18 @@ typedef struct UnkD8 {
     /* 0x0A0 */ u8  pad0A0[0xE8];
     /* 0x188 */ u8  unk188;
     /* 0x189 */ u8  unk189;
-} UnkD8;
+};
 
-typedef struct SpanR {
-    /* 0x00 */ u8  pad00[0x2];
+/* One entry of an animation's clip table, ActAnim.unk48[] (12 bytes).  unk04
+ * is a float: func_8019B7AC doubles entry [unk02]'s into ActAnim.unk0C, and
+ * func_8019A990 reads entry 15's (lwc1 0xB8 off the table) for the blend time
+ * of animation 15. */
+struct AnimSeg {
+    /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
-    /* 0x04 */ s32 unk04;
+    /* 0x04 */ f32 unk04;
     /* 0x08 */ u8  pad08[0x4];
-    /* 0x0C */ f32 len;
-    /* 0x10 */ s16 unk10;     /* func_8019A990's lh at 0x10 */
-    /* 0x12 */ u8  pad12[0x36];
-    /* 0x48 */ Vec3f *unk48;
-    /* 0x4C */ f32 start;
-} SpanR;
+};
 
 /* Sub-object views recovered by func_8019C020 / func_8019A990 / func_801A6170
  * (each noted at its use site below). */
@@ -206,11 +185,11 @@ typedef struct Unk300 {
     /* 0x0C0 */ f32 unkC0;
     /* 0x0C4 */ f32 unkC4;
     /* 0x0C8 */ UnkC8 *unkC8; /* func_801A6170 reads the pointer at 0xC8 */
-    /* 0x0CC */ UnkCC *unkCC;
-    /* 0x0D0 */ UnkD0 *unkD0;
-    /* 0x0D4 */ UnkD4 *unkD4;
-    /* 0x0D8 */ UnkD8 *unkD8;
-    /* 0x0DC */ SpanR *unkDC;
+    /* 0x0CC */ ActShad *unkCC;
+    /* 0x0D0 */ ActBeh *unkD0;
+    /* 0x0D4 */ ActStats *unkD4;
+    /* 0x0D8 */ struct ActCol *unkD8;
+    /* 0x0DC */ ActAnim *unkDC;
     /* 0x0E0 */ u8  pad0E0[0x4];
     /* 0x0E4 */ s16 unkE4;
     /* 0x0E6 */ u8  pad0E6[0x4A];
@@ -406,9 +385,9 @@ void func_8019A990(Unk300 *o) {
     if (o->unkDC->unk02 == 3 || o->unkDC->unk10 == 3) {
         o->unk088 = func_801496C8(func_80147460(o->unk058, o->unk060));
 
-        if (((o->unkDC->start >= 75.0f) & (o->unkDC->start <= 80.0f)) ||
-            ((o->unkDC->start >= 82.0f) & (o->unkDC->start <= 85.0f)) ||
-            ((o->unkDC->start >= 88.0f) & (o->unkDC->start <= 91.0f))) {
+        if (((o->unkDC->unk4C >= 75.0f) & (o->unkDC->unk4C <= 80.0f)) ||
+            ((o->unkDC->unk4C >= 82.0f) & (o->unkDC->unk4C <= 85.0f)) ||
+            ((o->unkDC->unk4C >= 88.0f) & (o->unkDC->unk4C <= 91.0f))) {
             func_80149318(&sp18.pos, &o->unk034);
             func_80148D50(&sp18.pos, (Vec3f *)&o->unk058, 0.9f);
 
@@ -434,7 +413,7 @@ void func_8019A990(Unk300 *o) {
     }
 
     if (o->unkDC->unk02 == 14) {
-        if (o->unkDC->start >= 104.0f) {
+        if (o->unkDC->unk4C >= 104.0f) {
             func_80149318((Vec3f *)&o->unk058, &D_801ED3C4);
         }
     }
@@ -458,7 +437,7 @@ void func_8019A990(Unk300 *o) {
         D_8028FBFB[0] = 0;
         D_802900C8[0] = o;
         D_802900D8[0] = 2;
-        func_80133998(o, 0xF, 1, 0, ((Unk300 *)o->unkDC->unk48)->unkB8 * D_801EF444);
+        func_80133998(o, 0xF, 1, 0, o->unkDC->unk48[15].unk04 * D_801EF444);
         o->unk278 = 0x7530;
         o->unk248 = 0x7530;
         D_80290300.flags &= ~1;
@@ -527,7 +506,7 @@ void func_8019B7AC(Unk300 *o) {
         if (o->unk258 == 2) {
             func_801785E0(o->unk2C8, 0x69, 0x64, &o->unk034, 0x80);
         }
-        o->unkDC->len = o->unkDC->unk48[o->unkDC->unk02].y * 2.0f;
+        o->unkDC->unk0C = o->unkDC->unk48[o->unkDC->unk02].unk04 * 2.0f;
         if (o->unk258 >= 0x64 && o->unkDC->unk02 != 0xC) {
             func_80133998(o, 0xC, 0, 0, 0.0f);
             o->unk278 = 0x64;
@@ -557,11 +536,11 @@ void func_8019B7AC(Unk300 *o) {
  * original. */
 void func_8019BF64(Unk300 *o) {
     if (o->unkDC->unk02 == 15) {
-        if (o->unkDC->start < 20.0f) {
+        if (o->unkDC->unk4C < 20.0f) {
             o->unk058 = o->unk05C = o->unk060 = 0.0f;
         }
         if (o->unkDC->unk02 == 15) {
-            if (o->unkDC->start > 36.0f) {
+            if (o->unkDC->unk4C > 36.0f) {
                 o->unk058 = o->unk058 * 0.7;
                 o->unk05C = o->unk05C * 0.7;
                 o->unk060 = o->unk060 * 0.7;
@@ -773,7 +752,7 @@ void func_8019D294(Unk300 *o) {
     }
 
     if (o->unkDC->unk02 == 0xC) {
-        if (o->unkDC->start > 48.0f) {
+        if (o->unkDC->unk4C > 48.0f) {
             sp18.x = o->unk034.x + (f32)func_80147000(5) - 2.0f;
             sp18.y = o->unk034.y - o->unk030 + 3.0f;
             sp18.z = o->unk034.z + (f32)func_80147000(5) - 2.0f;
@@ -785,7 +764,7 @@ void func_8019D294(Unk300 *o) {
     }
 
     if (o->unkDC->unk02 == 5) {
-        if (o->unkDC->start > 83.0f && o->unkDC->start < 90.0f) {
+        if (o->unkDC->unk4C > 83.0f && o->unkDC->unk4C < 90.0f) {
             if (D_802AA708 == 0) {
                 func_801B9974(&o->unk034, 0x32, 700.0f, 350.0f, 1, 2);
             }
@@ -1015,9 +994,9 @@ void func_801A28AC(void) {
 /* "does [x, x + len) contain start". The ROM's single nop after each FP
  * compare is the game assembler's hazard rule, not something the C controls. */
 s32 func_801A2944(f32 x, Unk300 *o) {
-    SpanR *s = o->unkDC;
+    ActAnim *s = o->unkDC;
 
-    if ((x <= s->start) && (s->start < (x + s->len))) {
+    if ((x <= s->unk4C) && (s->unk4C < (x + s->unk0C))) {
         return 1;
     }
     return 0;
@@ -1050,7 +1029,7 @@ void func_801A40F4(Unk300 *o) {
     }
     if (D_802004E0 == 1) {
         o->unkD8->unk70 = o->unkD8->unk74 = o->unkD0->unk48 / 2.0f;
-        o->unkDC->start = 1.0f;
+        o->unkDC->unk4C = 1.0f;
     }
     o->unkC0 = o->unkC4 = o->unkBC =
         o->unkD8->unk70 / o->unkD0->unk48 * D_801EFFC8;
