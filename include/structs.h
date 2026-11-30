@@ -67,6 +67,16 @@ typedef struct Vec3f {
  * with this body. */
 #define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
 
+/* Three more of the same kind. No file in the tree uses them yet: they are
+ * what func_8016A058's four pointer temporaries (its oddity 5: cases 34, 35,
+ * 44 and the VSUB42 macro of case 42) become, measured byte-identical in a
+ * scratch copy of code_80165340.c, which another agent holds. The patch is
+ * notes/reconcile/func_8016A058_vector_macros.patch. VSCALE is written as
+ * measured; `(v)->x *= (s)` should be the same and was not tried. */
+#define VADD(d, a, b) { (d)->x = (a)->x + (b)->x; (d)->y = (a)->y + (b)->y; (d)->z = (a)->z + (b)->z; }
+#define VDOT(a, b) ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
+#define VSCALE(v, s) { (v)->x = (f32)((v)->x * (s)); (v)->y = (f32)((v)->y * (s)); (v)->z = (f32)((v)->z * (s)); }
+
 /* The same idea for a length and a scale. From code_80133E60.c, whose
  * comment this is ("this file" is that file): */
 /* Vector operations over a `Vec3f *`.

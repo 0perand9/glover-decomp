@@ -78,14 +78,27 @@ address) is now the spelling at three sites, each byte-identical through
 | `func_8014CF98`, camera position minus the actor's, in a loop with a call | code_8014A5C0.c | a block-local `Vec3f *pos` for the actor's position and three free-standing floats for the camera's | `VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);` identical. No pointer variable left |
 | `func_8015C924` | code_8015C350.c | its own `VEC3F_SUB`, the same body as a comma expression | identical with the brace form |
 | `func_80162FF8` (near-miss, not landed) | code_80162BE0.c | - | measured by that file's agent, 1280-row neutral |
+| `func_801B4D90` | code_801B4010.c | a block-local `Vec3f *eye` | `VSUB(&dir, &pos, &D_8028F8E0.unk34);` identical |
 
-Still on a pointer variable, to be tried with the macro:
+**Measured, not applied (the file is held):** all four pointer sites of
+`func_8016A058` in code_80165340.c, its oddity 5, are byte-identical with
+macros that take addresses and no pointer variable, one at a time and all
+together (`make objcheck` on a scratch edit, then restored):
 
-| site | file | spelling in the tree | state |
-|---|---|---|---|
-| `func_8016A058`, cases 34, 35 and 44 | code_80165340.c (HELD) | block-local `Vec3f *vp` / `vq` | that function's oddity 5: direct members measured at all four sites, none matches. Not measured with `VSUB` yet |
-| `func_8016A058`, case 42 | code_80165340.c (HELD) | the `VSUB42` macro wrapping a pointer | same |
-| `func_801B4D90` | code_801B4010.c | block-local `Vec3f *eye` | not measured yet |
+| site | in the tree | with the macro |
+|---|---|---|
+| case 34, the plane-side test | `Vec3f *vq`, `*vp`, two dot products written out | `(VDOT(&D_802902D8.unk34, &pl->unk00) + pl->unk0C) * (VDOT(&D_8029F978.unk34, &pl->unk00) + pl->unk0C) < 0.0f` |
+| case 35 | `Vec3f *vp = &D_802902D8.unk58;` and three scalings | `VSCALE(&D_802902D8.unk58, dk);` |
+| case 44 | `Vec3f *vp = &D_802902D8.unk34;` and three additions | `VADD(&sp28, &sp28, &D_802902D8.unk34);` |
+| case 42, `VSUB42(o)` at 15 places | a macro declaring `Vec3f *vp` | `VSUB(&sp28, &(o)->unk0B4, &D_802902D8.unk34)` |
+
+The patch is `notes/reconcile/func_8016A058_vector_macros.patch`; the macros
+are in `include/structs.h`. With it applied no site of this class is left
+in the tree: **one family of address-taking macros serves all seven**
+(`func_8014CF98`, `func_8015C924`, `func_801B4D90`, the four here). What
+that does not show is that the original had exactly these four macros;
+`VSUB42`'s fifteen uses with the same second operand may have been a macro
+of their own on top.
 
 ## Types the ROM has not decided
 
