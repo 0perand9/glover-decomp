@@ -535,7 +535,78 @@ __inline void func_8019B02C(Unk300 *o, f32 v) {
     o->actor.unk28 &= ~0x20;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019B078.s")
+/* The frame of an enemy that spits at whichever of the player and the ball
+ * is nearer.  Each step of its program starts an animation by opcode (0: 13
+ * then 15, 2: 5, 4: sometimes a sound).  During the first half of animation
+ * 13's clip it stands still.  In animation 12 it picks its target on the
+ * step's first frame, turns and tips towards it, and 35 frames into the clip
+ * starts its second sound slot and fires (func_801A9054's effect 6).
+ *
+ * The clip table is read as entries (13's first and last frame at 0x9C and
+ * 0x9E, 12's first at 0x90); the midpoint is a signed halving.  The ROM
+ * stores the choice from the registers that happen to hold 1 and 2 ($s2, the
+ * step timer just compared with 1, and $s3, the 2 of the earlier test). */
+void func_8019B078(Unk300 *o) {
+    Vec3f sp18;
+
+    if (o->ai.unk178 == 1) {
+        if (o->ai.instr.unk00 == 0) {
+            func_80133998(o, 0xD, 0, 0, 0.0f);
+            func_80133998(o, 0xF, 1, 1, 0.0f);
+        } else if (o->ai.instr.unk00 == 2) {
+            func_80133998(o, 5, 1, 0, 0.0f);
+        } else if (o->ai.instr.unk00 == 4) {
+            if (func_80147000(10) < 5) {
+                func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
+            }
+        }
+    }
+
+    if (o->actor.unkDC->unk02 == 0xD) {
+        if (o->actor.unkDC->unk4C < (o->actor.unkDC->unk48[13].unk00 + o->actor.unkDC->unk48[13].unk02) / 2) {
+            o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
+        }
+    }
+
+    if (o->ai.unk174 == 2) {
+        func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
+    }
+
+    if (o->actor.unkDC->unk02 == 0xC) {
+        if (o->ai.unk178 == 1) {
+            if (func_80148EBC(&o->actor.unk34, &D_802902D8.unk34) < func_80148EBC(&o->actor.unk34, &D_8029F978.unk34)) {
+                o->ai.unk188 = 1;
+            } else {
+                o->ai.unk188 = 2;
+            }
+        }
+        if (o->ai.unk188 == 1) {
+            sp18.x = o->actor.unk34.x - D_802902D8.unk34.x;
+            sp18.y = o->actor.unk34.y - D_802902D8.unk34.y;
+            sp18.z = o->actor.unk34.z - D_802902D8.unk34.z;
+        } else {
+            sp18.x = o->actor.unk34.x - D_8029F978.unk34.x;
+            sp18.y = o->actor.unk34.y - D_8029F978.unk34.y;
+            sp18.z = o->actor.unk34.z - D_8029F978.unk34.z;
+        }
+        o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z) + 3.141592654);
+        o->actor.unk84.x = func_801496C8(func_80147460(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
+        if (o->actor.unkDC->unk48[12].unk00 + 0x23 < o->actor.unkDC->unk4C) {
+            if (o->unk2C8[1].handle == 0) {
+                func_801785E0(&o->unk2C8[1], 0x24, 0x50, &o->actor.unk34, 0x80);
+            }
+            func_801A9054(o, 6, 0);
+        }
+    } else {
+        if (o->unk2C8[1].handle != 0) {
+            o->unk2C8[1].unk04 -= 5;
+            if (o->unk2C8[1].unk04 <= 0) {
+                func_80178704(&o->unk2C8[1]);
+            }
+        }
+        o->actor.unk84.x = 0.0f;
+    }
+}
 
 extern f32 D_801F01B0;
 extern f32 D_801F01B4;
