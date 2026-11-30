@@ -55,22 +55,27 @@
  * include/structs.h.  The two whose tags the header leaves open are completed
  * here with the members this file's code touches. */
 
-/* The collision record, Actor.unkD8 ("ActCol%d").  unk58 is the first of the
- * 0x24-byte records src/code_80165340.c calls Hit: its position (+0x58, read
- * as a whole Vec3f by func_801A6170) and its two radii (+0x70, +0x74). */
+/* One of the collision record's spheres (0x24 bytes; src/code_80165340.c's
+ * and src/code_80191120.c's Hit): a position, two radii and flags. */
+typedef struct Hit {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ u8    pad20[0x2];
+    /* 0x22 */ u16   flags;    /* func_8019A990's lhu/sh RMW at record 1's (0x9E) */
+} Hit; /* 0x24 */
+
+/* The collision record, Actor.unkD8 ("ActCol%d"): the surfaces the actor is
+ * touching, then its spheres from +0x58 (func_801A6170 reads record 0's
+ * position as a whole Vec3f, func_8019F9F4 copies record 2's). */
 struct ActCol {
-    /* 0x000 */ u8  pad000[0x58];
-    /* 0x058 */ Vec3f unk58;
-    /* 0x064 */ u8  pad064[0xC];
-    /* 0x070 */ f32 unk70;
-    /* 0x074 */ f32 unk74;
-    /* 0x078 */ u8  pad078[0x20];
-    /* 0x098 */ f32 unk98;
-    /* 0x09C */ u8  pad09C[0x2];
-    /* 0x09E */ u16 unk9E;    /* func_8019A990's lhu/sh RMW at 0x9E */
-    /* 0x0A0 */ u8  pad0A0[0xE8];
-    /* 0x188 */ u8  unk188;
-    /* 0x189 */ u8  unk189;
+    /* 0x000 */ void *unk00[4];
+    /* 0x010 */ u8   pad010[0x48];
+    /* 0x058 */ Hit  unk58[8];
+    /* 0x178 */ u8   pad178[0x10];
+    /* 0x188 */ u8   unk188;
+    /* 0x189 */ u8   unk189;
 };
 
 /* One entry of an animation's clip table, ActAnim.unk48[] (12 bytes).  unk04
@@ -353,7 +358,7 @@ void func_8019A990(Unk300 *o) {
     LaunchParams sp18;
 
     o->actor.unk28 &= ~0x200;
-    o->actor.unkD8->unk9E |= 4;
+    o->actor.unkD8->unk58[1].flags |= 4;
 
     switch (o->actor.unkDC->unk02) {
     case 9:
@@ -372,7 +377,7 @@ void func_8019A990(Unk300 *o) {
         break;
     case 0:
         o->actor.unk28 |= 0x200;
-        o->actor.unkD8->unk9E &= ~4;
+        o->actor.unkD8->unk58[1].flags &= ~4;
         if (func_801A2944(144.0f, o)) {
             func_80178134(0x48, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(156.0f, o)) {
@@ -392,7 +397,7 @@ void func_8019A990(Unk300 *o) {
 
             sp18.pos.x += func_80147000(5) - 2;
             sp18.pos.z += func_80147000(5) - 2;
-            sp18.pos.y = o->actor.unk34.y - o->actor.unkD8->unk70 + 3.0f;
+            sp18.pos.y = o->actor.unk34.y - o->actor.unkD8->unk58[0].unk18 + 3.0f;
 
             sp18.vel = *&o->actor.unk58;
             sp18.vel.x = sp18.vel.x * 0.8;
@@ -429,7 +434,7 @@ void func_8019A990(Unk300 *o) {
         D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 9 &&
         D_8028FBD8.unk4F0 == NULL &&
         func_80148E48(&D_802902D8.unk34, &o->actor.unk34) <=
-            D_802902D8.unk30 + o->actor.unkD8->unk70 + 4.0f) {
+            D_802902D8.unk30 + o->actor.unkD8->unk58[0].unk18 + 4.0f) {
         D_8028FBD8.unk16 = 4;
         D_802902D8.unk2C = &o->actor;
         D_8028FBD8.unk502 = 0;
@@ -1181,9 +1186,9 @@ void func_801A21B8(Unk300 *o) {
             }
         }
         func_8016049C(&o->actor, o->actor.unkD0->unk04, o->actor.unkD0->unk0C);
-        o->actor.unkD8->unk98 = 0.0f;
+        o->actor.unkD8->unk58[1].unk1C = 0.0f;
     } else {
-        o->actor.unkD8->unk98 = 15.0f;
+        o->actor.unkD8->unk58[1].unk1C = 15.0f;
     }
     if (D_8029F978.unk2C == &o->actor) {
         if (o->ai.unk164 == 0x10) {
@@ -1338,12 +1343,12 @@ void func_801A40F4(Unk300 *o) {
         o->actor.unkD4->unk30 = o->actor.unkD4->unk30 - 1;
     }
     if (D_802004E0 == 1) {
-        o->actor.unkD8->unk70 = o->actor.unkD8->unk74 = o->actor.unkD0->unk48 / 2.0f;
+        o->actor.unkD8->unk58[0].unk18 = o->actor.unkD8->unk58[0].unk1C = o->actor.unkD0->unk48 / 2.0f;
         o->actor.unkDC->unk4C = 1.0f;
     }
     o->actor.unkBC.y = o->actor.unkBC.z = o->actor.unkBC.x =
-        o->actor.unkD8->unk70 / o->actor.unkD0->unk48 * D_801EFFC8;
-    o->actor.unkCC->unk08 = o->actor.unkD8->unk70 * 0.8;
+        o->actor.unkD8->unk58[0].unk18 / o->actor.unkD0->unk48 * D_801EFFC8;
+    o->actor.unkCC->unk08 = o->actor.unkD8->unk58[0].unk18 * 0.8;
 }
 
 /* The node func_801AA5BC hands out (src/code_801A8E30.c's Obj: list links at
@@ -1473,7 +1478,7 @@ void func_801A6170(Unk300 *o) {
 
     if (o->ai.unk188 == 0) {
         if (D_801FAAC7[D_80202218 * 400] != 0) {
-            if (func_80148EBC(&D_802902D8.unk34, &o->actor.unkD8->unk58) < 6400.0f) {
+            if (func_80148EBC(&D_802902D8.unk34, &o->actor.unkD8->unk58[0].unk00) < 6400.0f) {
                 o->ai.unk188 = 1;
                 switch (D_801E7530[0].unk01) {
                 case 0: o->ai.unk18C = 7.0f; break;
