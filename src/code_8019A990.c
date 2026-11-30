@@ -1055,7 +1055,148 @@ void func_8019E248(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019F0B8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_8019F9F4.s")
+/* The frame of an enemy that rides on enemy record 0 (D_802996E8[0]) until
+ * it is let go: while unk188 is 0 it sits 8 below that record's third
+ * collision sphere, faces the way it faces and plays its animation frame for
+ * frame.  Loose (unk188 == 1) it waits to be picked up; otherwise it circles
+ * 70 out from the player, climbing, until it is 250 above him, then drops,
+ * and on landing leaves a footprint and shakes the camera.
+ *
+ * What the ROM decided:
+ *  - Record 0's sphere, heading and animation are read as members of
+ *    D_802996E8[0] (0x802997C0, 0x80299764, 0x802997C4).  As members each
+ *    load stays behind the store before it and the animation pointer is
+ *    loaded again for the second copy (lui/lw 0x802997C4 twice, 0x8019FA64
+ *    and 0x8019FA78); declared as three globals of their own the loads float
+ *    to the top of the block and one is shared (385/412 aligned, four words
+ *    short).
+ *  - The chained `unk84.y = unk78[1] = ...` stores 0x7C first.
+ *  - The landing arm ends in its own `return`; so do the two braking arms. */
+void func_8019F9F4(Unk300 *o) {
+    Vec3f sp18;
+
+    if (o->ai.unk188 == 0) {
+        o->actor.unk34 = D_802996E8[0].actor.unkD8->unk58[2].unk00;
+        o->actor.unk34.y -= 8.0f;
+        o->actor.unk84.y = o->actor.unk78[1] = D_802996E8[0].actor.unk78[1];
+        o->actor.unkDC->unk0C = D_802996E8[0].actor.unkDC->unk0C;
+        o->actor.unkDC->unk4C = D_802996E8[0].actor.unkDC->unk4C;
+        if (137.0f <= o->actor.unkDC->unk4C) {
+            if (o->actor.unkDC->unk4C < D_802996E8[0].actor.unkDC->unk0C + 137.0f) {
+                func_801A9054(o, 0xC, 0);
+            }
+        }
+        return;
+    }
+
+    if (450.0f < sqrtf(o->actor.unk34.x * o->actor.unk34.x + o->actor.unk34.z * o->actor.unk34.z)) {
+        func_80149604(&o->actor.unk34);
+        o->actor.unk34.x = o->actor.unk34.x * 450.0f;
+        o->actor.unk34.z = o->actor.unk34.z * 450.0f;
+    }
+
+    if (o->actor.unkDC->unk02 == 15) {
+        if (func_801A2944(179.0f, o) != 0) {
+            func_80178134(0x11, &o->actor.unk34, 0x64, 0x80);
+        }
+    }
+
+    if (o->actor.unkDC->unk04 == 0xD) {
+        if (D_801F19B8 != 0 && (D_801F19B8 >= 3 || func_80147000(0xA) < 7)) {
+            if (D_801F19BC < 5) {
+                func_801A9054(o, 0xC, 0);
+            }
+        } else {
+            func_801A9054(o, 0xB, 0);
+        }
+        func_80133998(o, 0xF, 1, 1, 0.0f);
+    }
+
+    if (o->ai.unk188 == 1) {
+        o->actor.unkD0->unk04 = 0.05f;
+        o->actor.unkD0->unk28 = 0.05f;
+        if (o->ai.unk164 != 0) {
+            return;
+        }
+        if (o->ai.unk188 != 0) {
+            if (func_80160E00(&o->actor, &D_802902D8, 0.4f) == 0) {
+                return;
+            }
+        }
+        o->ai.unk194 = 0x1E;
+        o->ai.unk164 = 0x96;
+        o->actor.unkDC->unk08 = 0;
+        func_80133B9C(o);
+        func_80133998(o, 0xC, 0, 1, 0.0f);
+        func_80133998(o, 3, 0, 1, 0.0f);
+        return;
+    }
+
+    o->actor.unkD0->unk04 = 1.0f;
+    o->actor.unkD0->unk28 = 0.1f;
+    if (o->ai.unk174 != 0) {
+        if (o->actor.unk28 & 0x01000000) {
+            if (o->actor.unkD8->unk00[0] != NULL) {
+                func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
+                func_80133998(o, 4, 0, 0, 0.0f);
+                func_801A02A0(&o->actor.unk34, 0x1E, -o->actor.unk30 / 1.1, -0.7f);
+                func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
+                o->ai.unk164 = 0x7D0;
+                o->ai.unk174 = 0;
+                o->ai.unk198 |= 1;
+                o->actor.unk28 &= 0xFEF3FFFF;
+                return;
+            }
+            if (o->ai.unk164 == 0) {
+                o->actor.unkDC->unk08 = 0;
+                func_80133998(o, 0, 0, 1, 0.0f);
+                if (o->actor.unkDC->unk02 == 0) {
+                    o->actor.unk58.y = o->actor.unk58.y - 2.0f;
+                }
+                o->actor.unk58.x = o->actor.unk58.x * 0.8;
+                o->actor.unk58.z = o->actor.unk58.z * 0.8;
+                return;
+            }
+            o->actor.unk58.x = o->actor.unk58.x * 0.8;
+            o->actor.unk58.y = o->actor.unk58.y * 0.8;
+            o->actor.unk58.z = o->actor.unk58.z * 0.8;
+            o->actor.unk84.z = 0.0f;
+            return;
+        }
+        sp18.x = 0.0f;
+        sp18.z = 70.0f;
+        func_801490AC(&sp18, &sp18, (f32)o->ai.unk174 / 15.0f);
+        func_8014932C(&sp18, &D_802902D8.unk34);
+        func_801936CC(o, &sp18, 0.0f, 0x2001);
+        o->actor.unk58.y = o->actor.unk58.y + 0.05;
+        if (D_802902D8.unk34.y + 250.0f <= o->actor.unk34.y) {
+            if (100.0f < o->actor.unkCC->unk00) {
+                o->ai.unk164 = 0x19;
+                o->actor.unk28 |= 0x010C0000;
+            }
+        }
+        return;
+    }
+
+    if (o->actor.unkDC->unk02 == 4) {
+        o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
+    } else if (o->actor.unkDC->unk02 == 0xA) {
+        o->actor.unk58.y = o->actor.unk58.y * 0.7;
+    }
+    if (o->actor.unkDC->unk04 == 5) {
+        func_80133998(o, 0xA, 0, 0, 0.0f);
+        func_80133998(o, 0xF, 1, 1, 0.0f);
+        o->actor.unk58.y = 12.0f;
+    }
+    if (o->actor.unkDC->unk04 == 0xB) {
+        o->ai.unk164 = 0;
+    }
+    if (o->ai.unk164 != 0) {
+        return;
+    }
+    o->ai.unk174 = 1;
+    o->ai.unk198 &= ~1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A0064.s")
 
