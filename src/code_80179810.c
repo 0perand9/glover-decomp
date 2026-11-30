@@ -22,7 +22,7 @@
  */
 
 /* An axis-aligned box (min corner + extents), the shape func_80148F10 reads. */
-typedef struct { Vec3f pos; Vec3f size; } Box;
+typedef struct PlatConf { Vec3f pos; Vec3f size; } Box;
 
 /* A node of the collision registry rooted at the sentinel D_80299250: a
  * circular doubly-linked list (prev at +0x00, next at +0x04, same layout as the
@@ -34,11 +34,11 @@ typedef struct ColNode {
     /* 0x0C */ Box box;
 } ColNode;
 
-/* The per-axis "driver" hung off Obj+0x30: two corner vectors, a frame count
+/* The per-axis "driver" hung off Plat+0x30: two corner vectors, a frame count
  * and a signed phase counter.  The corners are Vec3f because func_8017D21C
- * copies Obj+0x13C into the first as one aggregate; func_8017A38C walks all
+ * copies Plat+0x13C into the first as one aggregate; func_8017A38C walks all
  * three with an index. */
-typedef struct Drv {
+typedef struct PlatStr {
     /* 0x00 */ Vec3f a;
     /* 0x0C */ Vec3f b;
     /* 0x18 */ s16 count;
@@ -46,9 +46,9 @@ typedef struct Drv {
     /* 0x1C */ s16 unk1C;
 } Drv;
 
-/* The timed fall hung off Obj+0x3C: a frame counter with two thresholds, a
+/* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
  * weight, the place the object goes back to and the sound it makes. */
-typedef struct Fall {
+typedef struct PlatCrumb {
     /* 0x00 */ s16   unk00;
     /* 0x02 */ s16   unk02;
     /* 0x04 */ s16   unk04;
@@ -58,7 +58,7 @@ typedef struct Fall {
     /* 0x18 */ SfxSlot slot;
 } Fall;
 
-/* The object's own rotation state (Obj+0x2C): a speed, per-axis "this axis
+/* The object's own rotation state (Plat+0x2C): a speed, per-axis "this axis
  * turns" flags, the angles this frame and last and the turn applied to each,
  * either a number of equal stops round the circle (unk0C of them, unk0D the
  * next) or an arc to swing through (unk14 either side of unk30), a countdown
@@ -67,7 +67,7 @@ typedef struct Fall {
  * (unk68) with an acceleration (unk1C) and a speed limit (unk2C), a spring
  * back to zero (unk18), limits either side of unk30 (unk28, or fractions of
  * unk24, chosen by the bits of unk10) and a damping factor (unk6C). */
-typedef struct Spin {
+typedef struct PlatSpin {
     /* 0x00 */ f32   unk00;
     /* 0x04 */ s8    unk04[3];
     /* 0x07 */ u8    pad07;
@@ -113,10 +113,10 @@ typedef struct Stop {
     /* 0x16 */ s16   unk16;
 } Stop;
 
-/* The path an object moves along (Obj+0x38): up to twenty stops, a
+/* The path an object moves along (Plat+0x38): up to twenty stops, a
  * countdown, the direction of travel, how many stops there are, the one
  * being made for and the one last reached, and the speed. */
-typedef struct Path {
+typedef struct PlatPath {
     /* 0x00 */ Stop *stops[20];
     /* 0x50 */ s16   unk50;
     /* 0x52 */ u8    pad52[2];
@@ -127,12 +127,12 @@ typedef struct Path {
     /* 0x58 */ f32   unk58;
 } Path; /* 0x5C */
 
-/* The circle an object is carried round (Obj+0x28), in the same terms as a
+/* The circle an object is carried round (Plat+0x28), in the same terms as a
  * Spin: a speed, per-axis flags marking the axis the circle is about, a
  * countdown (unk0A, reloaded from unk08), stops round the circle or an arc
  * (unk10 either side of unk14), the centre, the present angle, and the
  * sounds. */
-typedef struct Orbit {
+typedef struct PlatOrbit {
     /* 0x00 */ f32   unk00;
     /* 0x04 */ s8    unk04[3];
     /* 0x07 */ u8    pad07;
@@ -152,13 +152,13 @@ typedef struct Orbit {
     /* 0x4A */ s16   unk4A;
 } Orbit; /* 0x4C */
 
-/* What hangs off Obj+0x34: three couplings to other objects, each a factor
+/* What hangs off Plat+0x34: three couplings to other objects, each a factor
  * and the id of the objects driven.  This object's turn times unk10 scales a
  * velocity (unk00 plus the driven object's own unk34) given to the objects
  * with id unk14; its turn times unk18 becomes the Spin speed of the objects
  * with id unk1C; and its movement along unk28 times unk20 the Spin speed of
  * those with id unk24. */
-typedef struct Gear {
+typedef struct PlatMvSpn {
     /* 0x00 */ Vec3f unk00;
     /* 0x0C */ u8    pad0C[4];
     /* 0x10 */ f32   unk10;
@@ -174,18 +174,18 @@ typedef struct Gear {
     /* 0x34 */ Vec3f unk34;
 } Gear;
 
-/* What hangs off Obj+0x58, handed to func_801BA700 with two points; one
+/* What hangs off Plat+0x58, handed to func_801BA700 with two points; one
  * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */
-typedef struct Trail {
+typedef struct Blur {
     /* 0x000 */ u8  pad000[0x578];
     /* 0x578 */ f32 unk578;
 } Trail;
 
-/* What hangs off Obj+0x54: a scale the object eases towards, an armed flag,
+/* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
  * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
-typedef struct Port {
+typedef struct PlatRest {
     /* 0x00 */ u8    pad00[2];
     /* 0x02 */ s16   unk02;
     /* 0x04 */ Vec3f unk04;
@@ -196,9 +196,9 @@ typedef struct Port {
     /* 0x1C */ f32   unk1C;
 } Port;
 
-/* What hangs off Obj+0x24: what an object leaves behind when it is
+/* What hangs off Plat+0x24: what an object leaves behind when it is
  * destroyed -- how many pieces, the model they use and a sound. */
-typedef struct Burst {
+typedef struct PlatDest {
     /* 0x00 */ s32   unk00;
     /* 0x04 */ struct ActSkel *unk04;
     /* 0x08 */ u8    pad08[2];
@@ -222,7 +222,7 @@ typedef struct Chunk {
     /* 0x152 */ s16   unk152;
 } Chunk;
 
-/* One collision triangle of an object's mesh in world space (Obj+0x160
+/* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
  * declares the same 0x78 bytes as `Poly` with scalar members. */
@@ -233,7 +233,7 @@ typedef struct Poly {
     /* 0x34 */ u8    pad34[0x44];
 } Poly; /* 0x78 */
 
-/* The mesh those triangles are built from, reached as Obj+0x148 -> +0xC ->
+/* The mesh those triangles are built from, reached as Plat+0x148 -> +0xC ->
  * +0x14 (MeshA/MeshB/MeshC in src/code_80155B90.c; +0x148 is the actor's
  * unkC8, so MeshA is defined under include/structs.h's tag for it): a triangle count, the
  * model-space vertices and three vertex indices per triangle.
@@ -263,56 +263,6 @@ typedef struct ActSkel {
     /* 0x0C */ MeshB *unk0C;
 } MeshA;
 
-/* --- the game "Obj" (the a0 these per-object update helpers all take).  It
- * is the node of the circular list at D_802904D4 (prev at +0x00, next at
- * +0x04 as in src/code_801B7B40.c's NodeP; other files call offset 0 `next`):
- * func_80179F5C unlinks its argument with an open-coded func_80179F1C, and
- * func_80179810 reads the id at +0x6C off the nodes it walks.
- *
- * It CARRIES AN ACTOR at +0x80.  func_80179F5C hands &obj->act to
- * func_801627AC, which destroys an actor (src/code_8015C350.c); the Quat
- * func_8015C350 and func_801484F0 are given is the actor's unk9C, the
- * triangles are its unkE0 (0x78 bytes each, "Obj_Planes" in
- * src/code_80182090.c), and the sound slot at +0x164 starts on the byte the
- * actor ends.  So what other files call a Plat's unk0B4 is act.unk34, and so
- * on down the record.
- *
- * Fields are named by hex offset; only those a decompiled function below
- * touches are spelled out, the rest is explicit padding. --------------------- */
-typedef struct Plat {
-    /* 0x000 */ struct Plat *prev;
-    /* 0x004 */ struct Plat *next;
-    /* 0x008 */ Vec3f unk08;
-    /* 0x014 */ u32   unk14;
-    /* 0x018 */ s32   unk18;
-    /* 0x01C */ f32   unk1C;
-    /* 0x020 */ struct Plat *unk20;
-    /* 0x024 */ Burst *unk24;
-    /* 0x028 */ Orbit *unk28;
-    /* 0x02C */ Spin *unk2C;
-    /* 0x030 */ Drv  *drv;
-    /* 0x034 */ Gear *unk34;
-    /* 0x038 */ Path *unk38;
-    /* 0x03C */ Fall *unk3C;
-    /* 0x040 */ void *unk40;
-    /* 0x044 */ Box  *unk44;
-    /* 0x048 */ void *unk48;
-    /* 0x04C */ void *unk4C;
-    /* 0x050 */ void *unk50;
-    /* 0x054 */ Port *unk54;
-    /* 0x058 */ Trail *unk58;
-    /* 0x05C */ u8    pad05C[0x10];
-    /* 0x06C */ s16   id;
-    /* 0x06E */ u16   unk6E;
-    /* 0x070 */ u8    pad070[8];
-    /* 0x078 */ u16   unk78;
-    /* 0x07A */ u16   unk7A;
-    /* 0x07C */ u16   unk7C;
-    /* 0x07E */ u8    pad07E[2];
-    /* 0x080 */ Actor act;
-    /* 0x164 */ SfxSlot unk164;
-} Obj; /* 0x180 */
-
 /* What an actor is standing on, as far as this file reads it: four object
  * pointers at +0x178 of the 0x18C-byte "ActCol" block (include/structs.h has
  * the tag).  func_80179F5C clears whichever of them name a dying object. */
@@ -321,7 +271,7 @@ typedef struct ActCol {
     /* 0x070 */ f32  unk70;
     /* 0x074 */ f32  unk74;
     /* 0x078 */ u8   pad078[0x100];
-    /* 0x178 */ Obj *unk178[4];
+    /* 0x178 */ Plat *unk178[4];
     /* 0x188 */ u8   pad188[4];
 } Col; /* 0x18C */
 
@@ -341,7 +291,7 @@ typedef struct Ptcl {
     /* 0x00 */ struct Ptcl *prev;
     /* 0x04 */ struct Ptcl *next;
     /* 0x08 */ u8     pad08[4];
-    /* 0x0C */ Obj   *unk0C;
+    /* 0x0C */ Plat   *unk0C;
     /* 0x10 */ Vec3f *unk10;
     /* 0x14 */ Vec3f  unk14;
     /* 0x20 */ Vec3f  unk20;
@@ -362,7 +312,7 @@ typedef struct ListI {
  * no other declaration competes for the sentinel's body. */
 typedef struct ObjList {
     /* 0x00 */ s32 count;
-    /* 0x04 */ Obj sentinel;
+    /* 0x04 */ Plat sentinel;
 } ObjList;
 
 extern ObjList D_802904D0;
@@ -409,22 +359,22 @@ void func_801484F0(Quat *q, f32 *m);
 void func_8015739C(s16 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
-void func_8017D558(Obj *o, f32 arg1);
+void func_8017D558(Plat *o, f32 arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 func_80147460(f32 y, f32 x);
-Obj *func_8017DBD8(Obj *n, s32 id);
-void func_801246AC(Obj *o);
-void func_8018AA60(Obj *o);
-void func_8017A6B8(Obj *o, Vec3f *arg1);
-void func_8017B178(Obj *o);
-void func_8017B780(Obj *o);
-void func_8017BDD0(Obj *o);
-void func_8017C17C(Obj *o);
-void func_8017D0FC(Obj *a0);
-void func_8017D7B8(Obj *o);
-void func_8017E324(Obj *o);
-f32 func_8015B524(Vec3f *arg0, Poly **arg1, Obj **arg2, void *arg3);
+Plat *func_8017DBD8(Plat *n, s32 id);
+void func_801246AC(Plat *o);
+void func_8018AA60(Plat *o);
+void func_8017A6B8(Plat *o, Vec3f *arg1);
+void func_8017B178(Plat *o);
+void func_8017B780(Plat *o);
+void func_8017BDD0(Plat *o);
+void func_8017C17C(Plat *o);
+void func_8017D0FC(Plat *a0);
+void func_8017D7B8(Plat *o);
+void func_8017E324(Plat *o);
+f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
 void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
@@ -441,10 +391,10 @@ void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
 void func_801A8E54(Chunk *c);
 Actor *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void func_8017CF00(Obj *o);
+void func_8017CF00(Plat *o);
 void func_8017DC10(void);
 void func_801A6AEC(NodeI *n);
-void func_80179F5C(Obj *o, s32 arg1);
+void func_80179F5C(Plat *o, s32 arg1);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 
@@ -494,16 +444,16 @@ void func_80178704(SfxSlot *s);
 void func_80179810(void) {
     Vec3f sp18;
     Vec3f sp28;
-    Obj *o;
-    Obj *next;
-    Obj *p;
+    Plat *o;
+    Plat *next;
+    Plat *p;
     Chunk *c;
     Actor *a;
     s32 i;
     s32 n;
 
     n = 0;
-    for (o = D_802904D0.sentinel.prev; n < D_802904D0.count; o = next) {
+    for (o = D_802904D0.sentinel.unk00; n < D_802904D0.count; o = next) {
         n++;
         if (o->unk14 & 2) {
             if (o->unk24 != NULL) {
@@ -561,13 +511,13 @@ void func_80179810(void) {
                 func_801B70F8(&o->act.unk34, 5, 8.0f, 2.0f);
             }
             func_80179F5C(o, 1);
-            next = D_802904D0.sentinel.prev;
+            next = D_802904D0.sentinel.unk00;
             n = 0;
         } else {
-            next = o->prev;
+            next = o->unk00;
         }
     }
-    for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
+    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
         func_8017CF00(p);
         if (p->unk3C != NULL && p->unk3C->unk00 != 0 && (p->unk3C->unk08 == 0.0f || p->unk3C->unk00 <= p->unk3C->unk04)) {
             p->act.unk34.x = p->unk3C->unk0C.x + (f32)(func_80147000(0x19) - 0xD) / 10.0;
@@ -584,19 +534,19 @@ void func_80179810(void) {
  * `next` first, which is the ROM's store order (+0x08 before +0x04). */
 void func_80179EAC(void) {
     D_802904D0.count = 0;
-    D_802904D0.sentinel.prev = D_802904D0.sentinel.next = &D_802904D0.sentinel;
+    D_802904D0.sentinel.unk00 = D_802904D0.sentinel.unk04 = &D_802904D0.sentinel;
 }
 
 /* Insert at the head.  `&sentinel` is reached as `&count + 4` -- the single
  * `addiu $v1,$v1,4` after the count store -- which is the related-value
  * evidence that the count and the sentinel are one object. */
-void func_80179ECC(Obj *n) {
-    if (n->prev == NULL) {
+void func_80179ECC(Plat *n) {
+    if (n->unk00 == NULL) {
         D_802904D0.count++;
-        n->prev = &D_802904D0.sentinel;
-        n->next = D_802904D0.sentinel.next;
-        D_802904D0.sentinel.next->prev = n;
-        D_802904D0.sentinel.next = n;
+        n->unk00 = &D_802904D0.sentinel;
+        n->unk04 = D_802904D0.sentinel.unk04;
+        D_802904D0.sentinel.unk04->unk00 = n;
+        D_802904D0.sentinel.unk04 = n;
     }
 }
 
@@ -607,11 +557,11 @@ void func_80179ECC(Obj *n) {
  * count there as two symbolic macros where this body has `la` and two
  * `0($v1)` -- the difference notes/code_801779C0/README.md section 2
  * describes for func_801779C0. */
-__inline void func_80179F1C(Obj *n) {
-    if (n->prev != NULL) {
-        n->next->prev = n->prev;
-        n->prev->next = n->next;
-        n->prev = NULL;
+__inline void func_80179F1C(Plat *n) {
+    if (n->unk00 != NULL) {
+        n->unk04->unk00 = n->unk00;
+        n->unk00->unk04 = n->unk04;
+        n->unk00 = NULL;
         D_802904D0.count--;
     }
 }
@@ -633,11 +583,11 @@ __inline void func_80179F1C(Obj *n) {
  *   guards as symbol-plus-index and the tests as 0xD8 off a walking pointer.
  *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
  * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
-void func_80179F5C(Obj *o, s32 arg1) {
+void func_80179F5C(Plat *o, s32 arg1) {
     NodeI *p;
     NodeI *next;
     Actor *a;
-    Obj *q;
+    Plat *q;
     s32 i;
     s32 n = 0;
 
@@ -704,15 +654,15 @@ void func_80179F5C(Obj *o, s32 arg1) {
     }
     func_801627AC(&o->act);
     if (arg1 != 0) {
-        q = D_802904D0.sentinel.prev;
+        q = D_802904D0.sentinel.unk00;
         while (n < D_802904D0.count) {
             n++;
             if (q->unk20 == o) {
                 func_80179F5C(q, 1);
-                q = D_802904D0.sentinel.prev;
+                q = D_802904D0.sentinel.unk00;
                 n = 0;
             } else {
-                q = q->prev;
+                q = q->unk00;
             }
         }
     }
@@ -723,7 +673,7 @@ void func_80179F5C(Obj *o, s32 arg1) {
         }
         func_80141720(&o->unk38);
     }
-    func_80141720(&o->drv);
+    func_80141720(&o->unk30);
     func_80141720(&o->unk48);
     func_80141720(&o->unk4C);
     func_80141720(&o->unk50);
@@ -741,7 +691,7 @@ void func_80179F5C(Obj *o, s32 arg1) {
     func_80141720(&o);
 }
 
-/* Advance the per-axis driver (Obj+0x30) one tick -- it moves the actor's
+/* Advance the per-axis driver (Plat+0x30) one tick -- it moves the actor's
  * scale (act.unkBC) between its two corners -- and, when a channel lands on
  * a corner within 0.0001, snap it there.
  *
@@ -759,49 +709,49 @@ void func_80179F5C(Obj *o, s32 arg1) {
  *   driver pointer is reloaded once per EBB (once for the step, once for the
  *   snap) exactly as the ROM does.
  * Scored 98/98 FULL MATCH. */
-void func_8017A38C(Obj *arg) {
+void func_8017A38C(Plat *arg) {
     s32 i;
     s32 nsnap;
     f32 vb;
     f32 va;
 
-    if (arg->drv == NULL) {
+    if (arg->unk30 == NULL) {
         return;
     }
-    if (arg->drv->count == 0) {
+    if (arg->unk30->count == 0) {
         return;
     }
     nsnap = 0;
-    if (arg->drv->cc >= 2) {
-        arg->drv->cc = arg->drv->cc - 1;
-    } else if (arg->drv->cc < -1) {
-        arg->drv->cc = arg->drv->cc + 1;
-    } else if (arg->drv->cc != 0) {
+    if (arg->unk30->cc >= 2) {
+        arg->unk30->cc = arg->unk30->cc - 1;
+    } else if (arg->unk30->cc < -1) {
+        arg->unk30->cc = arg->unk30->cc + 1;
+    } else if (arg->unk30->cc != 0) {
         for (i = 0; i < 3; i++) {
-            if (arg->drv->cc == 1) {
-                (&arg->act.unkBC.x)[i] += ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
+            if (arg->unk30->cc == 1) {
+                (&arg->act.unkBC.x)[i] += ((&arg->unk30->b.x)[i] - (&arg->unk30->a.x)[i]) / (f32)arg->unk30->count;
             } else {
-                (&arg->act.unkBC.x)[i] -= ((&arg->drv->b.x)[i] - (&arg->drv->a.x)[i]) / (f32)arg->drv->count;
+                (&arg->act.unkBC.x)[i] -= ((&arg->unk30->b.x)[i] - (&arg->unk30->a.x)[i]) / (f32)arg->unk30->count;
             }
-            vb = (&arg->act.unkBC.x)[i] - (&arg->drv->b.x)[i];
+            vb = (&arg->act.unkBC.x)[i] - (&arg->unk30->b.x)[i];
             if ((f64)(vb > 0.0f ? vb : -vb) <= 0.0001) {
                 nsnap++;
-                (&arg->act.unkBC.x)[i] = (&arg->drv->b.x)[i];
+                (&arg->act.unkBC.x)[i] = (&arg->unk30->b.x)[i];
             } else {
-                va = (&arg->act.unkBC.x)[i] - (&arg->drv->a.x)[i];
+                va = (&arg->act.unkBC.x)[i] - (&arg->unk30->a.x)[i];
                 if ((f64)(va > 0.0f ? va : -va) <= 0.0001) {
                     nsnap++;
-                    (&arg->act.unkBC.x)[i] = (&arg->drv->a.x)[i];
+                    (&arg->act.unkBC.x)[i] = (&arg->unk30->a.x)[i];
                 }
             }
         }
     }
     if (nsnap == 3) {
-        arg->drv->cc = -arg->drv->cc * (arg->drv->unk1C + 1);
+        arg->unk30->cc = -arg->unk30->cc * (arg->unk30->unk1C + 1);
     }
 }
 
-/* The timed fall (Obj+0x3C): counts frames once started, marks the object
+/* The timed fall (Plat+0x3C): counts frames once started, marks the object
  * as falling (flag 4) past the first threshold, pulls it down by gravity
  * times the weight past the second, and puts it back where it started 400
  * frames after the first or as soon as the object the player rides reports
@@ -812,7 +762,7 @@ void func_8017A38C(Obj *arg) {
  * compared BEFORE it is incremented (`slt` against the value loaded for the
  * guards, the sum stored from a copy), which is the post-increment inside
  * the test. */
-void func_8017A514(Obj *o) {
+void func_8017A514(Plat *o) {
     Fall *t = o->unk3C;
 
     if (t == NULL) {
@@ -854,14 +804,14 @@ void func_8017A514(Obj *o) {
     func_80178760(&o->unk3C->slot);
 }
 
-/* Move an object along its path (Obj+0x38), or just damp its velocity and
+/* Move an object along its path (Plat+0x38), or just damp its velocity and
  * measure its speed if it has none.  The countdown at +0x50 is what waits at
  * a stop: negative ranges hold the object while the player (-9..-4) or the
  * second actor (-15..-10) stands on it, a positive one counts down to the
  * next stop, and at zero the object makes for the stop in *arg1 -- snapping
  * to it once within one frame's travel, otherwise accelerating towards it
  * (or, flag 0x2000, along its own heading) and braking when the stopping
- * distance says so.  Speed is capped at Obj+0x1C.  Last, an object with a
+ * distance says so.  Speed is capped at Plat+0x1C.  Last, an object with a
  * Gear at +0x34 writes its movement along the gear's axis to every object
  * that carries the gear's id.
  *
@@ -877,10 +827,10 @@ void func_8017A514(Obj *o) {
  *   preexpand_calls leaves them where they stand and the left operand is
  *   still an unloaded MEM when the call is emitted.
  * - The speed clamp is func_8017D0FC's, statement for statement. */
-void func_8017A6B8(Obj *o, Vec3f *arg1) {
+void func_8017A6B8(Plat *o, Vec3f *arg1) {
     Vec3f sp10;
     Vec3f sp20;
-    Obj *q;
+    Plat *q;
     s32 moving;
     f32 dsq;
     f32 stop;
@@ -996,7 +946,7 @@ void func_8017A6B8(Obj *o, Vec3f *arg1) {
     }
 }
 
-/* Carry an object along with the object it is attached to (Obj+0x20, a
+/* Carry an object along with the object it is attached to (Plat+0x20, a
  * chain): add each ancestor's movement this frame to its position, remember
  * the position and the angles for next frame, and, if the parent turned,
  * turn the velocity, the offset from the parent and (with flag 0x40) the
@@ -1007,9 +957,9 @@ void func_8017A6B8(Obj *o, Vec3f *arg1) {
  * entry test branches past that reload (it would be redundant there), which
  * is reorg threading the branch over an insn it can prove does nothing on
  * that path, not a second copy of the loop in the source. */
-void func_8017AE0C(Obj *o, Vec3f *arg1) {
+void func_8017AE0C(Plat *o, Vec3f *arg1) {
     Vec3f sp10;
-    Obj *par;
+    Plat *par;
     s32 i;
     s32 axis;
 
@@ -1074,7 +1024,7 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
  * when it comes within one step of the next one (from below or from above,
  * by the sign of the speed), and with an arc it reverses at either end.  A
  * halt reloads the countdown, zeroes the turn and plays the stop sound;
- * flags 2 and 1 in Obj+0x7A make it final.  While the countdown is zero, or
+ * flags 2 and 1 in Plat+0x7A make it final.  While the countdown is zero, or
  * running up from -9, the turn applied is the speed; below -9 it waits for
  * the object's path to reach stop number -unk0E / 10.
  *
@@ -1088,7 +1038,7 @@ void func_8017AE0C(Obj *o, Vec3f *arg1) {
  * - The turn is stored in two places (after the `++`, and for a zero
  *   countdown): the zero arm stores through the Spin pointer the test
  *   loaded, the other reloads it past the `sh`. */
-void func_8017B178(Obj *o) {
+void func_8017B178(Plat *o) {
     Quat sp10;
     Quat sp20;
     Quat sp30;
@@ -1186,14 +1136,14 @@ void func_8017B178(Obj *o) {
     }
 }
 
-/* Carry the object round its circle (Obj+0x28).  The sound first: the
+/* Carry the object round its circle (Plat+0x28).  The sound first: the
  * moving sound while the countdown is zero, fading out and followed by the
  * stop sound while it is not.  Then the two coordinates that are not the
  * circle's axis, relative to the centre (and to the parent), give the
  * radius -- and on the game's first frame the starting angle.  The stop
  * logic is func_8017B178's, on the angle swept from unk14: equal stops or an
  * arc, the countdown reloaded and the velocity zeroed at each, flags 2 and
- * 1 in Obj+0x7C making it final.  Last the angle advances by the speed
+ * 1 in Plat+0x7C making it final.  Last the angle advances by the speed
  * (backwards about the y axis) and the velocity is set to what takes the
  * object to its new place on the circle.
  *
@@ -1207,9 +1157,9 @@ void func_8017B178(Obj *o) {
  *   cross-jumping leaves of four.
  * - With no parent the velocity is stored and then added to (two `swc1`
  *   to the same word in the ROM); with one it is a single expression. */
-void func_8017B780(Obj *o) {
+void func_8017B780(Plat *o) {
     f32 sp18[2];
-    Obj *par = o->unk20;
+    Plat *par = o->unk20;
     s32 i;
     s32 j;
     s32 axis;
@@ -1340,7 +1290,7 @@ void func_8017B780(Obj *o) {
  * half height plus D_801EFC84 (or finds nothing, -1) it is in the air and
  * falls at 1.5 times gravity; otherwise it bounces, the vertical speed
  * reversed and scaled by 0.7.  After the move the position, taken relative
- * to the parent if there is one, is kept inside the box at Obj+0x44 on each
+ * to the parent if there is one, is kept inside the box at Plat+0x44 on each
  * axis whose extent is not negative, and the velocity on a clamped axis is
  * zeroed.
  *
@@ -1357,11 +1307,11 @@ void func_8017B780(Obj *o) {
  *   it in one register across the `par` test.  The second parent access is
  *   indexed (`addu $v0,$a1,$s2`) where the first walks a pointer; that is
  *   loop.c's own choice between two givs, with the source the same. */
-void func_8017BDD0(Obj *o) {
+void func_8017BDD0(Plat *o) {
     Vec3f sp10;
     Poly *sp20;
-    Obj *sp24;
-    Obj *par = o->unk20;
+    Plat *sp24;
+    Plat *par = o->unk20;
     s32 i;
     s32 hit;
     f32 lim;
@@ -1457,12 +1407,12 @@ void func_8017BDD0(Obj *o) {
  * - The two limit blocks are written out twice; the ROM has both copies.
  * - The 2.0f handed to func_80148D0C twice sits in $f20 across the first
  *   call; that is cse keeping one constant, d being dead there. */
-void func_8017C17C(Obj *o) {
+void func_8017C17C(Plat *o) {
     Vec3f sp18;
     Vec3f sp28;
     Vec3f sp38;
     Actor *tgt = NULL;
-    Obj *q;
+    Plat *q;
     s32 i;
     s32 n;
     f32 moving;
@@ -1675,7 +1625,7 @@ void func_8017C17C(Obj *o) {
  * $sp+0x28 before squaring them.  The two vectors are BLK locals and take
  * their slots in declaration order, which puts the stop position (sp18,
  * handed to func_8017AE0C and func_8017A6B8) first. */
-void func_8017CF00(Obj *o) {
+void func_8017CF00(Plat *o) {
     Vec3f sp18;
     Vec3f sp28;
     f32 dsq;
@@ -1727,7 +1677,7 @@ void func_8017CF00(Obj *o) {
 /* Walk the collision registry (D_80299250); for every node whose box contains
  * the object's position (func_80148F10), pull the object down, hand its actor
  * to func_801B4078 and clamp its velocity (act.unk58) to the maximum speed at
- * Obj+0x1C; act.unk74 keeps the speed.
+ * Plat+0x1C; act.unk74 keeps the speed.
  *
  * WHY THIS SPELLING:
  * - D_801ED680 is 1.2f in main .data, referenced extern.
@@ -1738,7 +1688,7 @@ void func_8017CF00(Obj *o) {
  *   twice reloaded): cc1-sn0001 at -O2 does not CSE the float divide, so the
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
-void func_8017D0FC(Obj *a0) {
+void func_8017D0FC(Plat *a0) {
     ColNode *p;
     f32 len;
 
@@ -1772,7 +1722,7 @@ void func_8017D0FC(Obj *a0) {
  *   scope for more than the argument's width: with the float in $a1 that
  *   register is set twice in the function, which is what stops sched1
  *   promoting the last loop's `lw $a1` over the `sll` beside it. */
-void func_8017D21C(Obj *o, f32 arg1) {
+void func_8017D21C(Plat *o, f32 arg1) {
     Poly tri;
     MeshC *mesh;
     s32 i;
@@ -1784,8 +1734,8 @@ void func_8017D21C(Obj *o, f32 arg1) {
     }
     func_8017D558(o, arg1);
     mesh = o->act.unkC8->unk0C->unk14;
-    if (o->drv != NULL) {
-        o->drv->a = o->act.unkBC;
+    if (o->unk30 != NULL) {
+        o->unk30->a = o->act.unkBC;
     }
     for (i = 0; i < mesh->count; i++) {
         for (j = 0; j < 3; j++) {
@@ -1816,7 +1766,7 @@ void func_8017D21C(Obj *o, f32 arg1) {
 }
 
 /* Rebuild the object's collision triangles (act.unkE0) in world space:
- * each mesh vertex is scaled by Obj+0x13C, lifted by arg1, turned by the
+ * each mesh vertex is scaled by Plat+0x13C, lifted by arg1, turned by the
  * orientation at +0x11C (func_801484F0 makes the matrix) and, once the
  * triangle's normal has been taken from its two edges, moved to the object's
  * position.  func_8015BA6C then finishes the triangle.  Skipped for objects
@@ -1825,7 +1775,7 @@ void func_8017D21C(Obj *o, f32 arg1) {
  * The vertex is indexed afresh for each component -- cse merges the three --
  * rather than through a pointer: `verts[k].x` adds base to the scaled index
  * (`addu $v0,$v0,$a0`), a pointer temp the other way round. */
-void func_8017D558(Obj *o, f32 arg1) {
+void func_8017D558(Plat *o, f32 arg1) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -1881,7 +1831,7 @@ void func_8017D558(Obj *o, f32 arg1) {
  * The first arm writes each corner three times (copy, scale, move) through
  * memory, as func_8017D21C does with its scratch triangle; the second
  * computes in registers.  Both are what the ROM does. */
-void func_8017D7B8(Obj *o) {
+void func_8017D7B8(Plat *o) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -1952,10 +1902,10 @@ void func_8017D7B8(Obj *o) {
  * loop-guard branch's delay slot, which stops reorg annulling the guard into
  * the ROM's `beql`.  The same mechanism is recorded in
  * notes/MAIN1F_CARVE.md. */
-__inline Obj *func_8017DBA0(s32 id) {
-    Obj *p;
+__inline Plat *func_8017DBA0(s32 id) {
+    Plat *p;
 
-    for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
+    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
         if (p->id == id) {
             return p;
         }
@@ -1965,10 +1915,10 @@ __inline Obj *func_8017DBA0(s32 id) {
 
 /* The same search, resumed from a caller-supplied node instead of from the
  * sentinel; it still terminates on the sentinel, so both walk one list. */
-Obj *func_8017DBD8(Obj *n, s32 id) {
-    Obj *p;
+Plat *func_8017DBD8(Plat *n, s32 id) {
+    Plat *p;
 
-    for (p = n->prev; p != &D_802904D0.sentinel; p = p->prev) {
+    for (p = n->unk00; p != &D_802904D0.sentinel; p = p->unk00) {
         if (p->id == id) {
             return p;
         }
@@ -2003,8 +1953,8 @@ Obj *func_8017DBD8(Obj *n, s32 id) {
 void func_8017DC10(void) {
     Vec3f sp10[100];
     Vec3f sp4C0;
-    Obj *a;
-    Obj *b;
+    Plat *a;
+    Plat *b;
     s32 i;
     s32 id;
     s32 k;
@@ -2062,7 +2012,7 @@ void func_8017DC10(void) {
     }
 }
 
-/* An object with a Port (Obj+0x54): ease its scale an eighth of the way to
+/* An object with a Port (Plat+0x54): ease its scale an eighth of the way to
  * the port's target each frame, and while it is armed watch for the second
  * actor (D_8029F978) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
@@ -2073,7 +2023,7 @@ void func_8017DC10(void) {
  * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
  * 8.0f of the divide and of sp10.x is one pool entry, loaded once into
  * $f20. */
-void func_8017E324(Obj *o) {
+void func_8017E324(Plat *o) {
     Vec3f sp10;
     Port *t = o->unk54;
     u8 i;

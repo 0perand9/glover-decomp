@@ -38,7 +38,7 @@
 /* The types below are this file's views of objects other files own; a member
  * is named when a function here touches it. */
 
-/* An object's path (Obj+0x38), as src/code_80179810.c has it: a countdown,
+/* An object's path (Plat+0x38), as src/code_80179810.c has it: a countdown,
  * the direction of travel, the stop being made for and the one last
  * reached. */
 typedef struct AnimSeg {
@@ -48,8 +48,8 @@ typedef struct AnimSeg {
     /* 0x08 */ u8  unk08[4];
 } AnimSeg; /* 0x0C */
 
-/* An object's own rotation (Obj+0x2C; src/code_80179810.c's Spin). */
-typedef struct Spin {
+/* An object's own rotation (Plat+0x2C; src/code_80179810.c's Spin). */
+typedef struct PlatSpin {
     /* 0x00 */ u8    pad00[0x28];
     /* 0x28 */ f32   unk28;
     /* 0x2C */ u8    pad2C[0x28];
@@ -62,7 +62,7 @@ typedef struct Stop {
     /* 0x00 */ Vec3f pos;
 } Stop;
 
-typedef struct Path {
+typedef struct PlatPath {
     /* 0x00 */ Stop *stops[20];
     /* 0x50 */ s16   unk50;
     /* 0x52 */ u8    pad52[2];
@@ -74,21 +74,7 @@ typedef struct Path {
 } Path; /* 0x5C */
 
 /* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
- * Obj, 0x180 bytes there; it carries an actor at +0x80). */
-typedef struct Plat {
-    /* 0x000 */ struct Plat *prev;
-    /* 0x004 */ struct Plat *next;
-    /* 0x008 */ Vec3f unk08;
-    /* 0x014 */ u32   unk14;
-    /* 0x018 */ u8    pad018[0x14];
-    /* 0x02C */ Spin *unk2C;
-    /* 0x030 */ u8    pad030[8];
-    /* 0x038 */ Path *unk38;
-    /* 0x03C */ u8    pad03C[0x30];
-    /* 0x06C */ s16   id;
-    /* 0x06E */ u8    pad06E[0x12];
-    /* 0x080 */ Actor act;
-} Obj;
+ * Plat, 0x180 bytes there; it carries an actor at +0x80). */
 
 
 /* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
@@ -238,7 +224,7 @@ extern u8 D_801E76FD;
 extern s32 D_801E7700;
 extern s32 D_801E7704;
 extern u8 D_801E7708;
-extern Obj *D_801FA6A4;
+extern Plat *D_801FA6A4;
 extern Vec3f D_801FA6A8;
 extern Vec3f D_801FA6B4;
 extern u8 D_801E76F0;
@@ -304,7 +290,7 @@ typedef struct Hit {
 typedef struct ActCol {
     /* 0x000 */ u8  pad000[0x58];
     /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ Obj *unk178[4];
+    /* 0x178 */ Plat *unk178[4];
     /* 0x188 */ u8  unk188;
     /* 0x189 */ u8  unk189;
     /* 0x18A */ u8  pad18A;
@@ -380,7 +366,7 @@ extern s32 D_801FA74C;
 
 typedef struct ObjList {
     /* 0x00 */ s32 count;
-    /* 0x04 */ Obj sentinel;
+    /* 0x04 */ Plat sentinel;
 } ObjList;
 extern ObjList D_802904D0;
 
@@ -445,13 +431,13 @@ void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32 func_801399EC(u8 pad);
 void func_80114784(void);
-Obj *func_8017DBA0(s32 id);
-Obj *func_8017DBD8(Obj *n, s32 id);
+Plat *func_8017DBA0(s32 id);
+Plat *func_8017DBD8(Plat *n, s32 id);
 void func_8011FF40(s32 level);
 void func_80114740(void);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 NodeJ *func_801B5458(s32 id);
-void func_80130620(Obj *o, s32 stop);
+void func_80130620(Plat *o, s32 stop);
 void func_801305D8(s16 id, s16 stop);
 
 /* The unreferenced "$Revision: 1.17 $" / "$Revision: 1.49 $" pair that opens
@@ -652,7 +638,7 @@ void func_8012C5E0(void) {
  * address. With direct members cse relates the two and z is 8($s0): 104
  * instructions for 106. */
 void func_8012D22C(void) {
-    Obj *o;
+    Plat *o;
 
     if (VEC_LEN_XZ(&D_802902D8.unk34) > 1100.0f) {
         func_80149604(&D_802902D8.unk34);
@@ -777,7 +763,7 @@ void func_8012D478(void) {
     Unk300 *o = D_802996E8;
     NmeAi *ai = &o->ai;
     Actor *a = &o->actor;
-    Obj *p;
+    Plat *p;
     Chunk *c;
     Vec3f sp18;
     Vec3f sp28;
@@ -1146,7 +1132,7 @@ void func_8012D478(void) {
  *
  * func_80147000 is called 21 times, always with an integer constant. */
 void func_8012EFD0(void) {
-    Obj *p = D_802902D8.unkD8->unk178[0];
+    Plat *p = D_802902D8.unkD8->unk178[0];
     Actor *a = &D_802996E8[0].actor;
     Unk300 *o = D_802996E8;
     Widget *w;
@@ -1253,7 +1239,7 @@ void func_8012EFD0(void) {
             D_801E7700 = func_80178134(0x3E, &a->unk34, 0x82, 0x80);
         }
         best = 10000.0f;
-        for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
+        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
             if (p->id >= 1 && p->id <= 8) {
                 d = func_80148DB0(&D_802902D8.unk34, &p->act.unk34);
                 if (d < best) {
@@ -1301,7 +1287,7 @@ void func_8012EFD0(void) {
         if (D_802996E8[0].ai.instr.unk00 == 9 && D_802996E8[0].ai.unk174 == 0) {
             D_802996E8[0].ai.instr.unk00 = 1;
             best = 10000.0f;
-            for (p = D_802904D0.sentinel.prev; p != &D_802904D0.sentinel; p = p->prev) {
+            for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
                 if (p->id >= 1 && p->id <= 8) {
                     d = func_80148DB0(&D_802902D8.unk34, &p->act.unk34);
                     if (d < best) {
@@ -1521,7 +1507,7 @@ void func_801305D8(s16 id, s16 stop) {
  * register of its own, $a3 through $v0. Declared s16, the parameter is
  * extended in place and the raw value copied to $a2 first: 24 instructions
  * for the ROM's 23. */
-void func_80130620(Obj *o, s32 stop) {
+void func_80130620(Plat *o, s32 stop) {
     if (o->unk38->unk57 != (s16)stop) {
         o->unk38->unk50 = 1;
         if (o->unk38->unk57 < (s16)stop) {
@@ -1538,11 +1524,11 @@ void func_80130620(Obj *o, s32 stop) {
  * flag 8) and the floor under it; then set the camera's unk160 and the
  * +0x10 of what D_80299244 points to, from the height of water 0x9F. */
 void func_8013067C(void) {
-    Obj *o;
+    Plat *o;
     void *sp10;
 
     if (D_802004E0 == 0) {
-        for (o = D_802904D0.sentinel.prev; o != &D_802904D0.sentinel; o = o->prev) {
+        for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
             func_80142700(&o->act, 8);
             o->act.unkCC->unk00 = func_8015B524(&o->act.unk34, &o->act.unkCC->unk04, &sp10, NULL);
         }
@@ -1560,8 +1546,8 @@ void func_8013067C(void) {
  * computations left apart. */
 void func_8013072C(void) {
     s16 i;
-    Obj *a;
-    Obj *b;
+    Plat *a;
+    Plat *b;
     Vec3f tmp;
 
     if (D_802004E0 == 0) {
@@ -1623,7 +1609,7 @@ void func_8013072C(void) {
 void func_801308A4(void) {
     Unk300 *o = &D_802996E8[0];
     Chunk *c;
-    Obj *p;
+    Plat *p;
     s32 i;
     Box box;
     Vec3f sp30;

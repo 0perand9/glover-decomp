@@ -22,35 +22,20 @@ typedef struct BmpHdr {
     u8 b[0x36];
 } BmpHdr;
 
-typedef struct ObjDef {
+typedef struct PlatStr {
     /* 0x00 */ u8 pad00[0x4];
     /* 0x04 */ f32 unk04;
 } ObjDef;
 
-typedef struct Obj {
-    /* 0x000 */ struct Obj *next;
-    /* 0x004 */ struct Obj *prev;
-    /* 0x008 */ u8 pad08[0x4];
-    /* 0x00C */ f32 unk0C;
-    /* 0x010 */ u8 pad10[0x4];
-    /* 0x014 */ u32 unk14;
-    /* 0x018 */ u8 pad18[0x18];
-    /* 0x030 */ ObjDef *unk30;
-    /* 0x034 */ u8 pad34[0x80];
-    /* 0x0B4 */ Vec3f unkB4;
-    /* 0x0C0 */ u8 padC0[0x80];
-    /* 0x140 */ f32 unk140;
-} Obj;
-
 typedef struct ObjList {
-    /* 0x00 */ Obj *next;
-    /* 0x04 */ Obj *prev;
+    /* 0x00 */ Plat *next;
+    /* 0x04 */ Plat *prev;
 } ObjList;
 
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x178];
-    /* 0x178 */ Obj *unk178;
-    /* 0x17C */ Obj *unk17C;
+    /* 0x178 */ Plat *unk178;
+    /* 0x17C */ Plat *unk17C;
 } CamTarget;
 
 typedef struct Rec {
@@ -93,7 +78,7 @@ extern s32 D_801EFCBC;
  * word read of the pair. */
 
 extern ObjList D_802904D4;
-extern Obj *D_801EFCB4;
+extern Plat *D_801EFCB4;
 extern Vec3f D_801ED3C4;
 
 extern Rec D_801EAA48[];
@@ -172,7 +157,7 @@ void func_80180A80(void) {
  * are emitted by cc1 from the literals in the body, in that order. */
 void func_80180B78(void) {
     Vec3f sp10;
-    Obj *p;
+    Plat *p;
     Actor *cam;
     s32 count;
     s32 found;
@@ -183,7 +168,7 @@ void func_80180B78(void) {
     if (*(u32 *)&D_801FAA90[4].unk036[10] & 0xFFFF0000) {
         count = 0;
         found = 0;
-        for (p = D_802904D4.next; p != (Obj *)&D_802904D4; p = p->next) {
+        for (p = D_802904D4.next; p != (Plat *)&D_802904D4; p = p->unk00) {
             /* Written as a branch; cc1 if-converts it to andi/sltu/addu.
              * "count += (p->unk14 & 0x80) == 0" cannot reach that: see
              * do_store_flag in gcc-2.7.2.3 expr.c, which rewrites any
@@ -203,39 +188,39 @@ void func_80180B78(void) {
         sp10 = D_802902D8.unk34;
         if (D_801FAA90[4].unk036[11]) {
             if (found) {
-                for (p = D_802904D4.next; p != D_801EFCB4; p = p->next) {
+                for (p = D_802904D4.next; p != D_801EFCB4; p = p->unk00) {
                     ;
                 }
             }
-            while (p == (Obj *)&D_802904D4 || (p->unk14 & 0x80) ||
+            while (p == (Plat *)&D_802904D4 || (p->unk14 & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
-                p = p->next;
+                p = p->unk00;
             }
         } else if (D_801FAA90[4].unk036[10]) {
             if (found) {
-                for (p = D_802904D4.next; p != D_801EFCB4; p = p->prev) {
+                for (p = D_802904D4.next; p != D_801EFCB4; p = p->unk04) {
                     ;
                 }
             }
-            while (p == (Obj *)&D_802904D4 || (p->unk14 & 0x80) ||
+            while (p == (Plat *)&D_802904D4 || (p->unk14 & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
-                p = p->prev;
+                p = p->unk04;
             }
         }
         D_801EFCB4 = p;
         mode = D_802902D8.unkD4->unk04;
         if (mode == 3 || mode == 14) {
             cam = &D_8029F978;
-            D_8029F978.unk34 = D_801EFCB4->unkB4;
+            D_8029F978.unk34 = D_801EFCB4->act.unk34;
             if (D_801EFCB4->unk30 != NULL) {
                 if (1.0f < D_801EFCB4->unk30->unk04) {
                     t = D_801EFCB4->unk30->unk04;
                 } else {
                     t = 1.0f;
                 }
-                cam->unk34.y += cam->unk30 + D_801EFCB4->unk0C * D_801EFCB4->unk140 / t;
+                cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
             } else {
-                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->unk0C;
+                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->unk08.y;
             }
             cam->unk40 = cam->unk34;
             cam->unk58 = D_801ED3C4;
@@ -248,16 +233,16 @@ void func_80180B78(void) {
             }
         }
         cam = &D_802902D8;
-        D_802902D8.unk34 = D_801EFCB4->unkB4;
+        D_802902D8.unk34 = D_801EFCB4->act.unk34;
         if (D_801EFCB4->unk30 != NULL) {
             if (1.0f < D_801EFCB4->unk30->unk04) {
                 t = D_801EFCB4->unk30->unk04;
             } else {
                 t = 1.0f;
             }
-            cam->unk34.y += cam->unk30 + D_801EFCB4->unk0C * D_801EFCB4->unk140 / t;
+            cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
         } else {
-            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->unk0C;
+            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->unk08.y;
         }
         cam->unk40 = cam->unk34;
         cam->unk58 = D_801ED3C4;
@@ -375,7 +360,7 @@ void func_80180B78(void) {
     if (D_80297BEC & 2) {
         if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
-                if (D_8029F978.unk2C != (Obj *)&D_802902D8) {
+                if (D_8029F978.unk2C != (Plat *)&D_802902D8) {
                     func_801963AC();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same

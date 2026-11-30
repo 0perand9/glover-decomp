@@ -2466,17 +2466,6 @@ typedef struct PlatSpin {
     /* 0x38 */ Vec3f unk38;
 } PlatSpin;
 
-typedef struct Plat {
-    /* 0x000 */ struct Plat *prev;
-    /* 0x004 */ struct Plat *next;
-    /* 0x008 */ Vec3f unk08;
-    /* 0x014 */ u8    pad014[0x18];
-    /* 0x02C */ PlatSpin *unk2C;
-    /* 0x030 */ u8    pad030[0x50];
-    /* 0x080 */ Actor act;
-    /* 0x164 */ SfxSlot unk164;
-} Plat; /* 0x180 */
-
 Plat *func_8017DBA0(s32 id);
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
 void func_80173CE8(s32 arg0);

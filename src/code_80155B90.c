@@ -89,26 +89,6 @@ typedef struct ActSkel {
     /* 0x0C */ MeshB *unk0C;
 } MeshA;
 
-/* A node of the list rooted at D_802904D4. It was called `Actor` here; that
- * name now belongs to the 0xE4-byte record in include/structs.h, which this
- * is not (next at 0, a Vec3f at 0xB4, a mesh at 0x148). Plat is what
- * code_8015C350.c and three other files call the same list's nodes; the
- * layouts are not merged yet (notes/reconcile/inventory_classes.md). */
-typedef struct Plat {
-    /* 0x000 */ struct Plat *unk000;
-    /* 0x004 */ u8     pad004[0x10];
-    /* 0x014 */ s32    unk014;
-    /* 0x018 */ u8     pad018[0x56];
-    /* 0x06E */ u16    unk06E;
-    /* 0x070 */ u8     pad070[0x40];
-    /* 0x0B0 */ f32    unk0B0;
-    /* 0x0B4 */ Vec3f  unk0B4;
-    /* 0x0C0 */ u8     pad0C0[0x88];
-    /* 0x148 */ MeshA *unk148;
-    /* 0x14C */ u8     pad14C[0x14];
-    /* 0x160 */ Poly  *unk160;
-} Plat;
-
 typedef struct Ctx {
     /* 0x000 */ Poly  *unk000;
     /* 0x004 */ u8     pad004[0x10];
@@ -302,25 +282,25 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (actor = D_802904D4.unk000; actor != &D_802904D4; actor = actor->unk000) {
-        if (actor->unk014 & 0x84) {
+    for (actor = D_802904D4.unk00; actor != &D_802904D4; actor = actor->unk00) {
+        if (actor->unk14 & 0x84) {
             continue;
         }
-        if (arg0->y - actor->unk0B4.y - actor->unk0B0 > best) {
+        if (arg0->y - actor->act.unk34.y - actor->act.unk30 > best) {
             continue;
         }
-        func_80149428(&sp10, arg0, &actor->unk0B4);
-        if (sp10.x * sp10.x + sp10.z * sp10.z > actor->unk0B0 * actor->unk0B0) {
+        func_80149428(&sp10, arg0, &actor->act.unk34);
+        if (sp10.x * sp10.x + sp10.z * sp10.z > actor->act.unk30 * actor->act.unk30) {
             continue;
         }
-        if (actor->unk06E < D_802004E0) {
+        if (actor->unk6E < D_802004E0) {
             func_8017D7B8(actor);
         }
-        for (i = 0; i < actor->unk148->unk0C->unk14->unk00; i++) {
-            dist = func_8015B878(arg0, &actor->unk160[i], (f32 *)&sp20, best);
+        for (i = 0; i < actor->act.unkC8->unk0C->unk14->unk00; i++) {
+            dist = func_8015B878(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);
             if (dist != D_80107170) {
                 best = dist;
-                *arg1 = &actor->unk160[i];
+                *arg1 = &actor->act.unkE0[i];
                 *arg2 = actor;
             }
         }

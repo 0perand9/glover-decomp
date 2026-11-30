@@ -166,26 +166,9 @@ typedef struct Poly {
     /* 0x75 */ u8 unk75[0x3];
 } Poly;
 
-/* A node of the registry at 0x802904D0 (src/code_80179810.c's NodeS and Obj:
- * the count comes first there, the sentinel at +4), which carries an actor at
- * +0x80. */
-typedef struct NodeS {
-    /* 0x00 */ struct NodeS *prev;
-    /* 0x04 */ struct NodeS *next;
-    /* 0x08 */ u8 unk08[0xC];
-    /* 0x14 */ u32 unk14;
-    /* 0x18 */ u8 unk18[0x44];
-    /* 0x5C */ f32 unk5C;
-    /* 0x60 */ u8 unk60[0x4];
-    /* 0x64 */ f32 unk64;
-    /* 0x68 */ f32 unk68;
-    /* 0x6C */ u8 unk6C[0x14];
-    /* 0x80 */ Actor actor;
-} NodeS;
-
 typedef struct ListS {
     /* 0x00 */ s32 count;
-    /* 0x04 */ NodeS sentinel;
+    /* 0x04 */ Plat sentinel;
 } ListS;
 
 /* One of the 120 records at 0x802A2000, 0x120 bytes each, which open with an
@@ -424,7 +407,7 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
  * reads as func_801B48DC's last "double" (see symbol_addrs.txt). */
 void func_801B4BBC(void) {
     Actor *a;
-    NodeS *o;
+    Plat *o;
     s32 i;
 
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
@@ -441,11 +424,11 @@ void func_801B4BBC(void) {
             func_80144F0C(a->unkC8->unk0C);
         }
     }
-    for (o = D_802904D0.sentinel.prev; o != &D_802904D0.sentinel; o = o->prev) {
+    for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
         if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
-            if (D_802004E0 < 12 || o->actor.unkC8->unk0C->unk00 < D_802004E0) {
-                func_80144AF8(&o->actor, -o->unk64, -o->unk5C);
-                o->actor.unkC8->unk0C->unk00 = D_802004E0;
+            if (D_802004E0 < 12 || o->act.unkC8->unk0C->unk00 < D_802004E0) {
+                func_80144AF8(&o->act, -o->unk5C.z, -o->unk5C.x);
+                o->act.unkC8->unk0C->unk00 = D_802004E0;
             }
         }
     }
