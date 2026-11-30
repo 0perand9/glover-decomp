@@ -237,7 +237,7 @@ void func_801B2B58(Actor *a, f32 b, f32 c);
 s32 func_80148F10(Box *b, Vec3f *p);
 s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
-s32 func_80193FC8(Unk300 *o, u32 flags);
+s32 func_80193FC8(Unk300 *o, s32 flags);
 s32 func_80193298(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
 s32 func_80193B14(Unk300 *o, Vec3f *pos);
 s32 func_801936CC(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
