@@ -17,7 +17,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_80128F74 | 738 | C, 738/738 (the ending) |
 | func_80129AFC | 783 | C, 783/783 (the hub's cutscene) |
 | func_80125794 | 810 | C, 810/810 (the hub's per-frame update) |
-| func_80121FF4 | 889 | assembly |
+| func_80121FF4 | 861 | C, 861/861 (the end-of-world screen); has an unused 8-byte local the frame requires, see below |
 | func_8011EAB8 | 1000 | assembly |
 | func_80123514 | 1161 | assembly |
 | func_80120D18 | 1245 | assembly |
@@ -131,6 +131,35 @@ four bytes, 689 differing ranges). Verified from a clean split.
   `Orbit98.unk3C` (f32), `ActCol.unk00` (s32), `.unk74` (f32), `.unk188`
   (u8), `Unk5AC.unk23` (u8), `Unk164.unk16` (s16).
 
+* **func_80133998's fifth parameter is `f32`** (func_80121FF4 passes 0.8f,
+  `swc1 $f0,0x10($sp)` at 0x80122394); this file had it `s32` with every
+  call passing 0. Three other files already declare it `f32`.
+* **`World.unk08`** is the world's bitmap name (`char[0x10]`, handed to
+  func_80139CA0 at 0x80122238).
+* **On main @ f976670's headers** (second header round): the shared
+  `Pad190`, `Camera` and vector macros replace this file's copies;
+  `Actor.unk78` is a `Vec3f` (`unk78[1]` in the comments written before the
+  merge is `.y`).
+
+## func_80121FF4's unused local (landed under the brief's ruling on locals
+## the frame requires)
+
+The frame is 0xB8; 0x30..0x6F (0x40 bytes) are never touched. cc1 itself
+accounts for 0x38: seven pseudos get no register and a slot each that
+reload never uses. They can be read off the dumps (`.greg`: the seven
+"regs to allocate" with no disposition; `.lreg`: each "ST_REGS or none"
+and referenced only by a `(use (reg N))`). combine leaves such a `use` at a
+label when a combination drops a register whose death note it cannot place
+(combine.c, distribute_notes, the REG_DEAD case). The seven here: the
+three loop entry tests that become `blez` (`(lt i n)` with `i` known zero),
+the `D_801EAC38 + lang * 4` address whose `la` stays behind its folded
+first use (0x80122864 / 0x80122874), and the three bounce counters' sign
+extensions. Each is visible in the ROM's code, and the ROM has no eighth
+site of any of the three kinds. `u8 sp30[8]` supplies the last 8 bytes.
+What was built without it, all still 0xB0: the name's width in a local of
+its own (s16, s32, f32) and in `k`; the unsigned result as s16, u16, s32;
+the bank as a conditional expression; `i = 0` in three places.
+
 ## What is `__inline` here
 
 Non-static, so both copies exist. In all three the open-coded copy is
@@ -179,3 +208,11 @@ are what the source has now.
   `(A * 3 - K + f()) / 2` keeps `f() - K` and `A * 3` apart as the ROM has
   them; with the call first or the constant last the constant moves onto
   `A * 3`.
+* **A value in an argument register with no call to explain it was held in
+  a variable that lives there elsewhere** (func_80121FF4): the name's width
+  is in `$a0` because it was assigned to the copy loop's counter, which is
+  in `$a0` in that loop.
+* **Where cc1's untouched frame bytes come from**: unallocated pseudos that
+  combine leaves in a `(use)` at a label (see the section on func_80121FF4's
+  local). They can be counted from the `-da` dumps, which is what separates
+  them from a declared local.

@@ -237,7 +237,8 @@ typedef struct World {
     /* 0x02 */ s8 lo;
     /* 0x03 */ u8 pad03;
     /* 0x04 */ s8 hi;
-    /* 0x05 */ u8 pad05[0x13];
+    /* 0x05 */ u8 pad05[3];
+    /* 0x08 */ char unk08[0x10];    /* a bitmap name: func_80121FF4 hands it to func_80139CA0 (0x80122238) */
 } World; /* 0x18 */
 
 extern World D_801E7390[];
@@ -715,7 +716,7 @@ extern Asset *D_802988BC;
 
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
-void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
 
@@ -2432,7 +2433,276 @@ void func_80121FCC(void) {
     func_8011FF40(D_801E7530[0].unk01);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80121FF4.s")
+
+/* The foreground actors and the backdrop node, as src/code_8010E0D0.c
+ * declares them (func_8010EEF8 there appends to D_80269F40 and counts in
+ * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
+ * base + i * 0x74 to func_8014AAB8 (0x80128C88..0x80128CA4). */
+extern Actor *D_80269F40[];
+extern ObjC  *D_801F6098;
+extern ObjB   D_801F9370[];
+/* The language screen's own state: its tick counter (1000 once a choice is
+ * made), the stick's repeat delay, and the period and divisor of the selected
+ * flag's swing. Each is reached only by func_8012860C, fully symbolically. */
+extern s32    D_801E7678;
+extern u8     D_801E7674;
+extern f32    D_801E766C;
+extern f32    D_801E7670;
+/* u8 in src/code_80133E60.c, which owns it. */
+extern u8     D_801EC749;
+/* "Backdrop". One copy, pooled by func_80120D18, the first function in text
+ * order that names it (still assembly, carrying the bytes as a function_owner
+ * unit); a literal here would be a second copy. */
+extern char   D_8010127C[];
+void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
+void func_8014AA20(ObjC *node);
+void func_8012BEE0(void);
+
+/* What func_80121FF4 (the end-of-world screen) keeps: its tick counter and
+ * hold-off timer; two (position, speed, bounce count) triples for the
+ * headings and the trophy and a hundred of the same for the letters, each as
+ * the ROM addresses them (fully symbolic, or three walking pointers); the
+ * world's name one character to a two-byte string; the three sine
+ * parameters of the letters' wave; and the text tables by language.
+ * D_801012B0 / D_801012C0 ("titleboxb.ndo", "titleboxbf.ndo") are
+ * func_80120D18's strings, as D_8010127C. Node is src/code_80188F90.c's
+ * 0x58-byte light node. */
+typedef struct Node {
+    /* 0x00 */ struct Node *next;
+    /* 0x04 */ u8 pad04[0x54];
+} Node; /* 0x58 */
+
+extern s32    D_801E7474;
+extern s16    D_801E75F4;
+extern f32    D_801E75F8;
+extern f32    D_801E75FC;
+extern s16    D_801E7600;
+extern f32    D_801E7604;
+extern f32    D_801E7608;
+extern s16    D_801E760C;
+extern f32    D_801E75D0;
+extern f32    D_801E75D4;
+extern f32    D_801E75D8;
+extern s32    D_801E75DC[];
+extern s32    D_801E75E8[];
+extern f32    D_801F7F88[100];
+extern f32    D_801F8118[100];
+extern s16    D_801F8310[100];
+extern char   D_801F82A8[];
+extern u8     D_801F830C;
+extern ObjC  *D_801F83D8;
+extern Node   D_801F91B0;
+extern char  *D_801EAB9C[][3];
+extern char  *D_801EAC2C[];
+extern char  *D_801EAC38[];
+extern char  *D_801EAC50[];
+extern char   D_801012B0[];
+extern char   D_801012C0[];
+u32  strlen(const char *s);
+s16  func_80145928(u8 *str, f32 sx, f32 sy);
+void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(Node *n);
+void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
+s32  func_8012801C(void);
+
+/* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
+ * world's name split into letters, the backdrop, the two title boxes and the
+ * trophy); every tick the two headings slide in from the sides, the letters
+ * drop in one after another on a sine wave and bounce (twice, half as high
+ * each time), stars are thrown from tick 0x47 on, and a press or 500 ticks
+ * starts the fade to the next level.
+ *
+ * What the ROM decided:
+ *  - the width of the name goes into `k`, the copy loop's counter:
+ *    `sra $a0,$v0,16` / `mtc1 $a0` at 0x801226A4, and `k` is in $a0 in that
+ *    loop (0x80122144). In an expression, or in a local of its own (s16,
+ *    s32, f32 were built), it is in $v0 (823/861).
+ *  - `t` is a float local assigned `(s32)(... * 40.0f)`: the ROM converts
+ *    back to float ahead of the two func_80147000 calls and adds the 160.0f
+ *    behind them, in place ($f20, 0x801224D8 and 0x801224FC). Written inside
+ *    the argument the whole sum is evaluated first (862 words, 853/861 LCS).
+ *  - the texture bank is an if/else with the call in each arm: as
+ *    `func_8014F510(c ? 1 : 0xE)` the two reads of unk04 on either side
+ *    share an address register (821/861 LCS).
+ *  - the name is copied with a read index and a write index stepping by two
+ *    (`i` in $s1, zeroed in strlen's slot); `[i++]` twice becomes a walking
+ *    pointer (860 words).
+ *  - each bounce is `if (n < 2) { n++; v *= -0.5; } else { v *= 0.0f; }`
+ *    with the gravity a double (1.3; 1.1 for the trophy).
+ *  - `x` is unsigned: the conversion from double is the 2147483648.0 kind.
+ *
+ * AN UNUSED LOCAL THE FRAME REQUIRES: `sp30`. The frame is 0xB8. The code
+ * touches 0x10..0x2B($sp) (outgoing arguments) and the saved registers from
+ * 0x70($sp) up; 0x30..0x6F, 0x40 bytes, are never read or written. cc1
+ * accounts for 0x38 of them by itself: seven pseudos end up without a
+ * register and are given a slot each that reload then never uses (the -da
+ * dumps show them: each is left behind by combine as a `(use)` at a label --
+ * the three loop entry tests that become `blez`, the D_801EAC38 address
+ * whose `la` stays behind its folded first use, and the three bounce
+ * counters' sign extensions). Without a declaration the function is 859/861:
+ * `addiu $sp,-0xB0`. An 8-byte aggregate makes it 0xB8 and every word match;
+ * its type and what it was for the ROM cannot show. Built without it and
+ * still 0xB0: the width in a local of each type, the unsigned result as
+ * s16/u16/s32, the conditional-expression form of the bank, three places for
+ * `i = 0`.
+ *
+ * func_80147000: two calls, integer constants. */
+void func_80121FF4(void) {
+    u8 sp30[8];
+    s32 i;
+    s32 j;
+    s32 k;
+    u32 x;
+    f32 t;
+
+    D_801E7474++;
+    if (D_801E7474 == 1) {
+        func_80155A44("eowscn");
+        D_801E75F4 = 0;
+        func_8012801C();
+        D_801E7604 = 200.0f;
+        D_801E7608 = -1.0f;
+        D_801E760C = 0;
+        for (i = 0; i < 100; i++) {
+            D_801F7F88[i] = i * 10 + 200;
+            D_801F8118[i] = -1.0f;
+            D_801F8310[i] = 0;
+        }
+        i = 0;
+        D_801F830C = strlen(D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56]);
+        for (k = 0; k < D_801F830C; k++) {
+            D_801F82A8[i] = D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56][k];
+            D_801F82A8[i + 1] = 0;
+            i += 2;
+        }
+        D_801ED400.r = 0;
+        D_801ED400.b = 0;
+        D_801ED400.g = 0;
+        D_802978E8.unk00.x = 5000.0f;
+        if (D_801E7530[0].unk04 < 4) {
+            func_8014F510(1);
+        } else {
+            func_8014F510(0xE);
+        }
+        func_80150EA4(0x46);
+        D_801F83D8 = func_8013FCDC(0x70, 1, D_8010127C);
+        func_8014AA20(D_801F83D8);
+        func_8014FCF8(&D_801F83D8->unk48, func_80139CA0(D_801E7390[D_801E7530[0].unk04].unk08), 1);
+        D_801F83D8->unk6C = D_801F83D8->unk6D = D_801F83D8->unk6E = D_801F83D8->unk6F = 0xFF;
+        D_801F83D8->unk58 = 0x400;
+        D_801F83D8->unk5A = 0x400;
+        func_8010EEF8(D_801012B0, 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
+        func_8010EEF8(D_801012C0, 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
+        func_8010EEF8("newwave.ndo", 0.0f, 87.0f, 500.0f, 0.0f, 0.0f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        func_80142700(D_80269F40[2], 4);
+        func_80133998(D_80269F40[2], 0, 1, 1, 0.8f);
+        D_80269F40[2]->unkBC.x = 2.0f;
+        D_80269F40[2]->unkBC.y = 1.5f;
+        D_801EC7DA = 10000;
+        func_801890EC(&D_801F91B0, 0xFF, 0x82, 0xFF, 0xFF, 0x82, 0xFF, 4.0f, 1.0f, 0.0f);
+        D_801F91B0.next = NULL;
+        func_80188FD8(&D_801F91B0);
+        func_801891E4(&D_802991A0, 100, 0x50, 0x50);
+        func_8012A738(0, 0, 0);
+        func_8014E760();
+        func_80177A14(0x3B);
+        D_801EFC92 = 2;
+        D_801E7530[0].unk54 &= ~1;
+        func_8014D548();
+        func_80155AE4("eowscn");
+    }
+    func_8012643C();
+    if (D_801E7474 >= 0x47 && (D_801E7474 & 1)) {
+        t = (s32)(func_80149724(5.0f, D_801E7474, 0) * 40.0f);
+        func_8014E8B4(t + 160.0f, func_80147000(11) + 0x41, func_80147000(3) + 3, 6);
+    }
+    func_8014ED2C();
+    if (D_801E7474 < 20) {
+        D_801E75F8 = 200.0f;
+        D_801E75FC = -1.0f;
+        D_801E7600 = 0;
+    }
+    func_801469E4((s16)(D_801E75DC[D_801E7530[0].unk56] - D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
+                  D_801EAC2C[D_801E7530[0].unk56], 1);
+    func_801469E4((s16)(D_801E75E8[D_801E7530[0].unk56] + D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
+                  D_801EAC50[D_801E7530[0].unk56], 1);
+    k = func_80145928(D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56], 1.0f, 1.0f);
+    x = 160.0 - (f32)k / 2.0;
+    for (i = 0; i < D_801F830C; i++) {
+        func_801469E4(x, (s16)(D_801F7F88[i] + 130.0f + sinf(D_801E7474 / D_801E75D0 + i / D_801E75D4) * D_801E75D8),
+                      0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, &D_801F82A8[i * 2], 0);
+        x += func_80145928(&D_801F82A8[i * 2], 1.0f, 1.0f) - 3;
+    }
+    func_801469E4((s16)(160.0f - D_801F7F88[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+                  D_801EAC38[D_801E7530[0].unk56], 1);
+    if (func_80128D34() != 0) {
+        func_801469E4((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
+                      D_801EAC38[D_801E7530[0].unk56 + 3], 1);
+    } else {
+        func_80145680(1);
+        func_801469E4((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
+                      D_801EAC38[D_801E7530[0].unk56 + 9], 1);
+        func_80145680(0);
+    }
+    D_80269F40[2]->unk34.y = D_801E7604 * 1.7 + 87.0;
+    D_80269F40[2]->unk78.x = D_801E7604 * 6.28 / 200.0;
+    for (i = 0; i < 100; i++) {
+        D_801F7F88[i] += D_801F8118[i];
+        D_801F8118[i] -= 1.3;
+        if (D_801F7F88[i] <= 0.0f) {
+            D_801F7F88[i] = 0.0f;
+            if (D_801F8310[i] < 2) {
+                D_801F8310[i]++;
+                D_801F8118[i] *= -0.5;
+            } else {
+                D_801F8118[i] *= 0.0f;
+            }
+        }
+    }
+    D_801E75F8 += D_801E75FC;
+    D_801E75FC -= 1.3;
+    D_801E7604 += D_801E7608;
+    D_801E7608 -= 1.1;
+    if (D_801E75F8 <= 0.0f) {
+        D_801E75F8 = 0.0f;
+        if (D_801E7600 < 2) {
+            D_801E7600++;
+            D_801E75FC *= -0.5;
+        } else {
+            D_801E75FC *= 0.0f;
+        }
+    }
+    if (D_801E7604 <= 0.0f) {
+        D_801E7604 = 0.0f;
+        if (D_801E760C < 2) {
+            D_801E760C++;
+            D_801E7608 *= -0.5;
+        } else {
+            D_801E7608 *= 0.0f;
+        }
+    }
+    for (j = 0; j < D_801EC860; j++) {
+        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+    }
+    if (D_801E75F4 == 0 && D_801E7474 > 500) {
+        D_801E75F4 = 200;
+        func_8014D4D0();
+        D_801EC7D2 = 1;
+    }
+    if (D_801E75F4 == 0 && func_801399EC(D_80202218) != 0) {
+        D_801E75F4 = 200;
+        func_8014D4D0();
+        D_801EC7D2 = 1;
+    }
+    if (func_8014D5E0() != 0) {
+        D_801EFC92 = 3;
+        func_8010F94C();
+        func_8011CAF8();
+        func_8011FF40(D_801E7530[0].unk01);
+        D_801E7474 = 0;
+        D_801E75F4 = 0;
+    }
+}
 
 /* Byte-for-byte the same body as func_80121FCC above; two distinct entry
  * points onto the same one-line call exist in the ROM. */
@@ -3342,29 +3612,6 @@ void func_801282BC(void) {
 }
 
 
-/* The foreground actors and the backdrop node, as src/code_8010E0D0.c
- * declares them (func_8010EEF8 there appends to D_80269F40 and counts in
- * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
- * base + i * 0x74 to func_8014AAB8 (0x80128C88..0x80128CA4). */
-extern Actor *D_80269F40[];
-extern ObjC  *D_801F6098;
-extern ObjB   D_801F9370[];
-/* The language screen's own state: its tick counter (1000 once a choice is
- * made), the stick's repeat delay, and the period and divisor of the selected
- * flag's swing. Each is reached only by func_8012860C, fully symbolically. */
-extern s32    D_801E7678;
-extern u8     D_801E7674;
-extern f32    D_801E766C;
-extern f32    D_801E7670;
-/* u8 in src/code_80133E60.c, which owns it. */
-extern u8     D_801EC749;
-/* "Backdrop". One copy, pooled by func_80120D18, the first function in text
- * order that names it (still assembly, carrying the bytes as a function_owner
- * unit); a literal here would be a second copy. */
-extern char   D_8010127C[];
-void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
-void func_8014AA20(ObjC *node);
-void func_8012BEE0(void);
 
 /* The language select screen (three flags; D_801E7530[0].unk56 is the
  * language). With osTvType non-zero it picks language 0 and leaves at once.
