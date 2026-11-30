@@ -11,7 +11,7 @@ level start and teardown, the per-frame game-state handlers).
 |---|---|---|
 | func_8012860C | 458 | C, 458/458 (the language select screen) |
 | func_8011D88C | 437 | C, 437/437 (loads a level) |
-| func_801246AC | 550 | assembly |
+| func_801246AC | 544 | C, 544/544 (a level exit's per-frame check) |
 | func_8011CD50 | 720 | assembly |
 | func_8011FF40 | 760 | assembly |
 | func_80128F74 | 761 | assembly |
@@ -57,3 +57,20 @@ shares is still assembly names that string as an extern (`D_8010127C`,
   byte-identical respelled.
 * **`Level.unk28`** (s32, an object bank id) is named out of the name's
   ceiling: `lw` of `D_801E6910 + i * 0x38 + 0x28` at 0x8011DE10.
+* **Seven globals this file declared as symbols of their own are members**
+  of `Camera D_8028F9C8` (`unk004`, `unk100`, `unk12C`, `unk15C`; were
+  `D_8028F9CC`, `D_8028FAC8`, `D_8028FAF4`, `D_8028FB24`), of `Unk5AC
+  D_8028FBD8` (`unk20`, `unk574`; were `D_8028FBF8`, `D_8029014C`), of
+  `Unk164 D_8029F468` (`unk124`; was `D_8029F58C`) and of `D_80290188[]`
+  (`[22]`; was `D_802901E0`). All matched functions are byte-identical
+  respelled except func_8011FB8C, whose last statements had been ordered to
+  suit the scalar spelling: with the members the order is the one
+  func_8011F9F4 has (120 orders built, two give the ROM).
+  `src/code_8010E0D0.c` and `src/code_80139D70.c` still declare
+  `D_8028FAF4` / `D_8028F9CC` / `D_8028FAC8` on their own.
+* **`Plat` carries the shared `Actor` at +0x80** (as `src/code_80179810.c`'s
+  `Obj`); `unk18` is the exit kind, `unk38` a record with an s16 at +0x50.
+* **`Unk801E7530.unk58`** (`void *`, structs.h, commit `4b7003e`): the exit
+  object func_801246AC last triggered.
+* **`ActCol.unk178`** is a `Plat *` here (compared with the object at
+  0x80124984), one of the four `Obj *` `src/code_80179810.c` has there.

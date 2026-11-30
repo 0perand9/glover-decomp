@@ -1876,7 +1876,172 @@ void func_801230A8(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80123514.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_801246AC.s")
+
+/* The collision sub-object ("ActCol", 0x18C bytes): only the object the
+ * actor stands on, +0x178, is reached from here (src/code_80179810.c has
+ * four `Obj *` there). */
+typedef struct ActCol {
+    /* 0x000 */ u8    pad000[0x178];
+    /* 0x178 */ Plat *unk178;
+} ActCol;
+
+/* func_801246AC's own timers (the warp lock, the hub exit's repeat delay,
+ * the goal's) and the angle and step of its sparks; D_801E7460 is s16 in
+ * src/code_80165340.c too. */
+extern s16 D_801E7460;
+extern s16 D_801E7466;
+extern s16 D_801E7620;
+extern f32 D_801E7624;
+extern f32 D_801E7628;
+void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+void func_801492FC(Vec3f *v);
+void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
+void func_80173CE8(s32 arg0);
+void func_80167604(s32 arg0);
+void func_8018D39C(s32 arg0);
+void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+
+/* A level exit, called every frame for a moving object whose unk18 (its
+ * kind) is non-zero. In game mode 4 only: on odd frames kinds 1 and 3 (and
+ * anything on level 9) throw two sparks off a point circling the object;
+ * `pos` is the player's position or the ball's, by kind and level; then, by
+ * kind: 3 is the ball's goal (the ball has to be resting on the object),
+ * 6..12 and the hub levels end the level when `pos` is within act.unk30 of
+ * the object, the rest start the warp (a ten-thousand-tick lock, the player
+ * turned to face away from the camera). The tail drops the ball out of the
+ * world (y = -5000) when it reaches an exit of kind 6..12 without the
+ * player.
+ *
+ * What the ROM decided:
+ *  - D_801EFD00's value is an if/else with a store in each arm (bne with
+ *    `addiu $v0,$a0,0x24` in the slot, then `li $v0,8`, 0x80124EE4). As a
+ *    conditional expression, either way round, the two constants swap and
+ *    the value is in $v1 (540/544).
+ *  - the order of the terms in each `||` chain is the order fold pairs them
+ *    in: (0xC, 0x15) (6, 8) (7, 9) (10, 11) at 0x801248A4, and (0xC, 6)
+ *    (7, 8) (9, 10) 11 at 0x80124AC8 and 0x80124E08.
+ *  - the two slot bytes are compared `unk12 != unk13` at 0x80124854 and
+ *    `unk13 == unk12` at 0x80124C3C (the order of the two lbu).
+ *  - the branches into the tail at 0x80124DF4, past its first test, are jump
+ *    threading: `... || D_8029F978.unk2C == &D_802902D8` failing is the
+ *    tail's own first condition already decided.
+ *  - 0x801E7530 + kind (the lb at 0x80124894, formed off &unk03) is
+ *    unk05[kind - 5].
+ * Not decided: the kind-0xD term of the warp test is byte-identical as
+ * `k == 0xD ? (a || b) : (c || d)`. */
+void func_801246AC(Plat *o) {
+    Vec3f sp18;
+    Vec3f sp28;
+    Vec3f *pos;
+
+    if (D_801E7530[0].unk00 != 4) {
+        return;
+    }
+    if (D_802004E0 & 1) {
+        if (o->unk18 == 1 || o->unk18 == 3 || D_801E7530[0].unk01 == 9) {
+            sp18.x = 2.0f;
+            sp18.y = 12.0f;
+            sp18.z = 0.0f;
+            func_801490AC(&sp18, &sp18, D_801E7628);
+            D_801E7628 += D_801E7624;
+            func_80148D80(&sp28, &o->act.unk34, &sp18, 9.0f);
+            sp28.y = o->act.unk34.y + 4.0f;
+            func_801BB5C4(&sp28, &sp18, 1.0f);
+            func_801492FC(&sp18);
+            func_80148D80(&sp28, &o->act.unk34, &sp18, 9.0f);
+            sp28.y = o->act.unk34.y + 4.0f;
+            func_801BB5C4(&sp28, &sp18, 1.0f);
+        }
+    }
+    if (D_801EFCFC == 0 && D_801E7530[0].unk03 == 0 && D_801E7530[0].unk01 != 8 && D_801E7530[0].unk01 != 9 &&
+        D_801EAA44[D_801EAB24].unk12 != D_801EAA44[D_801EAB24].unk13 && o->unk18 != 0xC && o->unk18 != 0x15 &&
+        D_801E7530[0].unk05[o->unk18 - 5] == 0) {
+        return;
+    }
+    if (o->unk18 == 0xC || o->unk18 == 0x15 || o->unk18 == 6 || o->unk18 == 8 || o->unk18 == 7 ||
+        o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
+        (o->unk18 == 0xD && D_801E7530[0].unk01 != 9) || D_801E7530[0].unk01 == 0x2A ||
+        D_801E7530[0].unk01 == 0xE || D_801E7530[0].unk01 == 0xC || D_801E7530[0].unk01 == 0xF) {
+        pos = &D_802902D8.unk34;
+    } else {
+        pos = &D_8029F978.unk34;
+    }
+    if (o->unk18 == 3) {
+        if (D_8029F978.unkD8->unk178 == o && func_8015C4C8() != 0) {
+            func_80173CE8(500);
+            D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+            if (D_801E7620 == 0 && (D_801E7530[0].unk54 & 1) == 0) {
+                if (D_802902D8.unkD4->unk04 != 3) {
+                    func_80167604(3);
+                    D_8029F468.unk160 = 0;
+                }
+                D_8028F9C8.unk130 = 1;
+                D_8028F9C8.unk134 = D_8028F8E0.unk34;
+                D_801E7620 = 60;
+                o->unk38->unk50 = 30;
+                func_80178134(func_80147000(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                func_80178134(0x14E, &D_802902D8.unk34, 100, 0x82);
+                D_801E7530[0].unk58 = o;
+            }
+        }
+    } else if (D_801E7530[0].unk01 == 0x2A || D_801E7530[0].unk01 == 8 || o->unk18 == 0xC || o->unk18 == 6 ||
+               o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
+               D_801E7530[0].unk01 == 0xC || D_801E7530[0].unk01 == 0xF) {
+        if ((D_801E7530[0].unk54 & 1) == 0 && func_80148E48(pos, &o->act.unk34) < o->act.unk30) {
+            if (D_801E7530[0].unk01 == 0xC || D_801E7530[0].unk01 == 0xF) {
+                if (D_801E7466 == 0) {
+                    D_801E7466 = 50;
+                    func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
+                    D_801E7530[0].unk11 = o->unk18;
+                }
+            } else {
+                func_80128DF8(o->unk18, 1, 1);
+            }
+        }
+    } else if (D_801E7460 == 0 && (D_801E7530[0].unk54 & 1) == 0 &&
+               func_80148E48(pos, &o->act.unk34) < o->act.unk30) {
+        if (o->unk18 == 0x15 || D_801E7530[0].unk01 == 0x2A || D_801E7530[0].unk01 == 0xE ||
+            (o->unk18 == 0xD && (D_801EAA44[D_801EAB24].unk13 == D_801EAA44[D_801EAB24].unk12 || D_801EFCFC != 0)) ||
+            (o->unk18 != 0xD && (func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8))) {
+            if ((o->unk18 == 1 || D_801E7530[0].unk01 == 9) && D_801E7530[0].unk01 != 0x26 &&
+                D_801E7530[0].unk01 != 0xC && D_801E7530[0].unk01 != 0xF) {
+                if (D_801E7530[0].unk01 != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
+                    func_80178134(func_80147000(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                    D_801E7460 = 10000;
+                    func_8018D39C(4);
+                    D_801E7530[0].unk58 = o;
+                    func_80173CE8(10000);
+                    D_8028FBD8.unk00 = 10000;
+                    func_80167604(0x2B);
+                    D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78[1] + 3.141592654);
+                    D_8029F978.unk28 &= ~0x18;
+                    D_801E7530[0].unk11 = o->unk18;
+                }
+            } else {
+                func_80128DF8(o->unk18, 1, 1);
+            }
+        }
+    }
+    if (D_8029F978.unk2C != &D_802902D8 && func_8015C4C8() == 0) {
+        if ((o->unk18 == 0xC || o->unk18 == 6 || o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 ||
+             o->unk18 == 10 || o->unk18 == 11) &&
+            (D_801E7530[0].unk54 & 1) == 0 && D_801EFCFC != 2 &&
+            func_80148E48(&D_8029F978.unk34, &o->act.unk34) < o->act.unk30) {
+            func_801B66D4(0xF, &D_8029F978.unk34, &D_801ED3C4, 0, 0);
+            func_801B7764(&D_8029F978.unk34, 5, 0x13);
+            D_8029F978.unk34.x = 0.0f;
+            D_8029F978.unk34.y = -5000.0f;
+            D_8029F978.unk34.z = 0.0f;
+            D_801EFCFC = 2;
+            if (o->unk18 == 0xC) {
+                D_801EFD00 = 8;
+            } else {
+                D_801EFD00 = o->unk18 + 0x24;
+            }
+        }
+    }
+}
 
 /* Maps a level index onto its world. The parameter is s8, which is what
  * produces the ROM's two different extensions of $a0: fold's
