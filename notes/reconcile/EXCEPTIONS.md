@@ -68,18 +68,24 @@ Sites where a vector member is read through a pointer to it, because the
 ROM's addressing is what an access through a pointer gives and not what
 direct members give (`notes/func_8016A058/HANDOFF.md`, "The vector-access
 mechanism"). That a pointer is involved is the ROM's; its spelling is ours.
-Kept together so they can be revisited together: a macro taking addresses,
-`VSUB(&dst, &a, &b)`, is the candidate for what the original had at all of
-them (measured by the code_80162BE0.c agent: 261/261 at `func_8014CF98` in a
-scratch copy, against 211 for the block-local pointer and 207 for direct
-members).
 
-| site | file | spelling in the tree | measured |
+**The shared macro `VSUB(d, a, b)`** (`include/structs.h`, every operand an
+address) is now the spelling at three sites, each byte-identical through
+`make objcheck` and a linked `make verify`:
+
+| site | file | was | with `VSUB` |
 |---|---|---|---|
-| `func_8014CF98`, the actor position read in a loop with a call | code_8014A5C0.c | block-local `Vec3f *pos = &D_8028F8E0.unk34;` | direct members: `.text` one word longer (0/4/8 off one register where the ROM has three absolute loads). Ruling: stays until the camera object is shared, then the macro is tried |
-| `func_8016A058`, cases 34, 35 and 44 | code_80165340.c (held) | block-local `Vec3f *vp` / `vq` | that function's oddity 5: direct members measured at all four sites, none matches |
-| `func_8016A058`, case 42 | code_80165340.c (held) | the `VSUB42` macro wrapping a pointer | same |
-| `func_801B4D90` | code_801B4010.c | block-local `Vec3f *eye` | reported by that file's agent as the same class; not measured here |
+| `func_8014CF98`, camera position minus the actor's, in a loop with a call | code_8014A5C0.c | a block-local `Vec3f *pos` for the actor's position and three free-standing floats for the camera's | `VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);` identical. No pointer variable left |
+| `func_8015C924` | code_8015C350.c | its own `VEC3F_SUB`, the same body as a comma expression | identical with the brace form |
+| `func_80162FF8` (near-miss, not landed) | code_80162BE0.c | - | measured by that file's agent, 1280-row neutral |
+
+Still on a pointer variable, to be tried with the macro:
+
+| site | file | spelling in the tree | state |
+|---|---|---|---|
+| `func_8016A058`, cases 34, 35 and 44 | code_80165340.c (HELD) | block-local `Vec3f *vp` / `vq` | that function's oddity 5: direct members measured at all four sites, none matches. Not measured with `VSUB` yet |
+| `func_8016A058`, case 42 | code_80165340.c (HELD) | the `VSUB42` macro wrapping a pointer | same |
+| `func_801B4D90` | code_801B4010.c | block-local `Vec3f *eye` | not measured yet |
 
 ## Types the ROM has not decided
 

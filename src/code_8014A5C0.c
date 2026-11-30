@@ -375,9 +375,7 @@ extern s16 D_8020227C;
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
 extern f32 D_8028F958[];
-extern f32 D_8028FA00;
-extern f32 D_8028FA04;
-extern f32 D_8028FA08;
+extern Camera D_8028F9C8;
 extern Entry *D_801ED62C;
 extern Entry *D_801ED630;
 extern Entry *D_801ED634;
@@ -1635,26 +1633,12 @@ void func_8014CF98(void) {
 
     for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
         if (n->unk62 != 0) {
-            /* The actor's position is read through a pointer, and that is
-             * the ROM's: all three loads are absolute (lui/lwc1 %lo) inside
-             * this loop, which has a call in it. Measured: the three direct
+            /* VSUB (include/structs.h): every operand an address. All three
+             * loads of the actor's position are absolute (lui/lwc1 %lo) in
+             * the ROM, inside this loop, which has a call in it; the direct
              * members `D_8028F8E0.unk34.x/.y/.z` give 0/4/8 off one register
-             * and the function is a word longer; this gives the ROM's bytes
-             * (notes/func_8016A058/HANDOFF.md, "The vector-access
-             * mechanism": a pointer whose value cse knows is folded to a
-             * constant address, a member address is not). The file used to
-             * declare .y and .z as globals of their own, D_8028F918 and
-             * D_8028F91C, which also matches and is not what a member is.
-             * What is NOT the ROM's is the spelling: a block-local pointer,
-             * or an inline or macro taking `Vec3f *`, cannot be told apart.
-             * The left operands are the camera object's position, still
-             * three scalars here; reading them through a pointer as well is
-             * byte-identical too (measured) and waits for that object. */
-            Vec3f *pos = &D_8028F8E0.unk34;
-
-            sp90.x = D_8028FA00 - pos->x;
-            sp90.y = D_8028FA04 - pos->y;
-            sp90.z = D_8028FA08 - pos->z;
+             * and a function a word longer. */
+            VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);
             func_80149568(&sp90);
             hw = (n->unk48->unk0C * n->unk58) >> 9;
             hh = (n->unk48->unk0E * n->unk5A) >> 9;

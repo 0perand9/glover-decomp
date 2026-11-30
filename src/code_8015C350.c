@@ -396,10 +396,8 @@ void func_8015C840(Actor *arg0) {
  * The subtraction goes through pointers to the two vectors, which is what the
  * ROM's operand order says: `&spheres[i].pos` is pointer arithmetic, so the
  * scaled index comes first in the address add (addu $v0,$s1,$v0), where a
- * plain spheres[i].pos.y puts the base first as the flag test above does. */
-#define VEC3F_SUB(d, a, b) \
-    ((d)->x = (a)->x - (b)->x, (d)->y = (a)->y - (b)->y, (d)->z = (a)->z - (b)->z)
-
+ * plain spheres[i].pos.y puts the base first as the flag test above does.
+ * The macro is VSUB, include/structs.h. */
 void func_8015C924(Actor *arg0) {
     Vec3f d;
     f32 max;
@@ -409,7 +407,7 @@ void func_8015C924(Actor *arg0) {
     max = 0.0f;
     for (i = 0; i < arg0->unkD8->unk18B; i++) {
         if (arg0->unkD8->unk58[i].unk22 & 0x10) {
-            VEC3F_SUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
+            VSUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
             r = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
         } else {
             r = sqrtf(arg0->unkD8->unk58[i].unk00.x * arg0->unkD8->unk58[i].unk00.x +

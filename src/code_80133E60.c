@@ -387,42 +387,6 @@ void func_80167604(s32 a);
 void func_8013407C(s32 pad);
 void func_80139ACC(Actor *a, f32 arg1, f32 arg2);
 
-/* Vector operations over a `Vec3f *`.
- *
- * WHERE THE ROM REQUIRES THEM: func_80139ACC, three uses. At each of the
- * twelve component accesses they make to the velocity of the actor it is
- * handed, the ROM reloads the pointer and forms a + 0x58 in a register
- * (`lw` / `addiu 0x58`, at the addresses below), then loads or stores
- * 0x0 / 0x8 off it:
- *   VEC_LEN_XZ    0x80139AE8, 0x80139AF0 (x * x), 0x80139B04, 0x80139B0C
- *                 (z * z)
- *   VEC_SCALE_XZ  0x80139B64, 0x80139B6C (x: for the store, for the load)
- *                 and 0x80139B8C, 0x80139B94 (z) in one arm; 0x80139BBC,
- *                 0x80139BC4 and 0x80139BEC, 0x80139BF4 in the other
- * `a->unk58.x` does not do that (the offset folds into the load: 78
- * instructions for the ROM's 90, measured); a pointer expression does, and
- * at -O0 an inline function would be a call, so the pointer came from a
- * macro. What the ROM fixes is the order inside each: x * x before z * z,
- * each factor loaded through an address of its own; x scaled before z, the
- * factor evaluated again for z, the product taken vector first.
- * What it does not fix: whether the scale was `*=` or written out (both
- * re-form the address at -O0 and are byte-identical, measured), and whether
- * the macro was the operation or only the `&a->unk58` inside it.
- *
- * WHERE THEY ARE A CHOICE: func_801366E8, thirteen sites (nine VEC_LEN_XZ,
- * three VEC_LEN, one VEC_SCALE_XZ). Every vector there is a global's member
- * or a local, whose address is a constant or folds away, so the macro and
- * the plain members `v.x * v.x + v.z * v.z` are byte-identical (measured
- * both ways, 3209/3209). They use the macro so the file has one spelling:
- * func_80139ACC shows it existed in this source file. VEC_LEN is the same
- * expression with the y term between; no site in the ROM requires it.
- * notes/code_80133E60_NOTES.md has the table of every vector operation in
- * the object. */
-#define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
-#define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
-#define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
-
-
 /* Controller start-up: the SI message queue and its event, osContInit, a
  * second queue (the one the EEPROM layer in src/code_80132940.c uses), then
  * the per-port state. Every port's fourteen counters at +0xE0 start at

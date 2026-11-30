@@ -48,6 +48,62 @@ typedef struct Vec3f {
     /* 0x8 */ f32 z;
 } Vec3f; /* 0xC */
 
+/* Vector arithmetic written out per component, with EVERY OPERAND AN
+ * ADDRESS. These are macros because the ROM says so: `(&obj.member)->x` and
+ * `obj.member.x` are the same C and different code under this cc1. A member
+ * address that reaches expand through a pointer dereference is a value cse
+ * knows, and is folded to a constant address; a direct member access is a
+ * register plus an offset and is not (notes/func_8016A058/HANDOFF.md, "The
+ * vector-access mechanism"; notes/code_80162BE0/README.md, section 1). At
+ * the sites below the ROM has the folded form, which direct members do not
+ * give, and which a function taking pointers could not give either (no call).
+ *
+ * VSUB: func_80162FF8 (code_80162BE0.c), func_8014CF98 (code_8014A5C0.c: the
+ * ROM's three absolute loads in a loop with a call; direct members are a
+ * word longer), func_8015C924 (code_8015C350.c: `&spheres[i].pos` puts the
+ * scaled index first in the address add, addu $v0,$s1,$v0, where a direct
+ * member puts the base first).
+ * What is ours: the name, and whether the original had one macro or several
+ * with this body. */
+#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
+
+/* The same idea for a length and a scale. From code_80133E60.c, whose
+ * comment this is ("this file" is that file): */
+/* Vector operations over a `Vec3f *`.
+ *
+ * WHERE THE ROM REQUIRES THEM: func_80139ACC, three uses. At each of the
+ * twelve component accesses they make to the velocity of the actor it is
+ * handed, the ROM reloads the pointer and forms a + 0x58 in a register
+ * (`lw` / `addiu 0x58`, at the addresses below), then loads or stores
+ * 0x0 / 0x8 off it:
+ *   VEC_LEN_XZ    0x80139AE8, 0x80139AF0 (x * x), 0x80139B04, 0x80139B0C
+ *                 (z * z)
+ *   VEC_SCALE_XZ  0x80139B64, 0x80139B6C (x: for the store, for the load)
+ *                 and 0x80139B8C, 0x80139B94 (z) in one arm; 0x80139BBC,
+ *                 0x80139BC4 and 0x80139BEC, 0x80139BF4 in the other
+ * `a->unk58.x` does not do that (the offset folds into the load: 78
+ * instructions for the ROM's 90, measured); a pointer expression does, and
+ * at -O0 an inline function would be a call, so the pointer came from a
+ * macro. What the ROM fixes is the order inside each: x * x before z * z,
+ * each factor loaded through an address of its own; x scaled before z, the
+ * factor evaluated again for z, the product taken vector first.
+ * What it does not fix: whether the scale was `*=` or written out (both
+ * re-form the address at -O0 and are byte-identical, measured), and whether
+ * the macro was the operation or only the `&a->unk58` inside it.
+ *
+ * WHERE THEY ARE A CHOICE: func_801366E8, thirteen sites (nine VEC_LEN_XZ,
+ * three VEC_LEN, one VEC_SCALE_XZ). Every vector there is a global's member
+ * or a local, whose address is a constant or folds away, so the macro and
+ * the plain members `v.x * v.x + v.z * v.z` are byte-identical (measured
+ * both ways, 3209/3209). They use the macro so the file has one spelling:
+ * func_80139ACC shows it existed in this source file. VEC_LEN is the same
+ * expression with the y term between; no site in the ROM requires it.
+ * notes/code_80133E60_NOTES.md has the table of every vector operation in
+ * the object. */
+#define VEC_LEN_XZ(v) sqrtf((v)->x * (v)->x + (v)->z * (v)->z)
+#define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
+#define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
+
 /* A quaternion, (x, y, z) the vector part and w the scalar part: what
  * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
  * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
