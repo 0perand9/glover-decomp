@@ -451,7 +451,6 @@ extern Rec D_802996E8[];
 
 extern u32 D_80297BEC;
 extern s32 D_801EFCF8;
-extern f32 D_801EEC40;
 
 extern ListI D_8029F170;
 extern Actor D_8026A148;      /* sentinel of the list of all actors */
