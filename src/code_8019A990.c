@@ -968,7 +968,186 @@ void func_8019DEE8(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A1558.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A21B8.s")
+extern f32 D_801F01EC;
+void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
+void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
+void func_80133B9C(Unk300 *o);
+void func_80160B6C(Actor *o, Actor *arg1, f32 arg2, f32 arg3);
+void func_801982F0(Unk300 *o);
+void func_8014932C(Vec3f *a, Vec3f *b);
+void func_801971A8(Vec3f *a);
+void func_801B0DDC(void);
+
+/* The frame of one of a pair of enemies (records 1 and 2 of D_802996E8; the
+ * other of the pair is record 3 - unkD4->unk02).  Whichever of them the ball
+ * (D_8029F978.unk2C) is with runs its normal program from step 1 and hands
+ * over after a while; the other chases the ball (func_801936CC), and when its
+ * animation 10 ends it sends its partner off on step 4.  Flag 8 of unk198
+ * knocks the holder down (the ball is thrown, func_80160B6C) or stuns the
+ * other; animation 6 is the stunned state with stars over the head
+ * (func_801971A8) and a countdown in unk18C.
+ *
+ * What the ROM decided:
+ *  - &D_802996E8[i].ai.normal at 0x801A23BC is (D_802996E8 + i*0x300) +
+ *    0x130, which is what decided NmeAi's nesting (see the type): 443/445
+ *    with the table a direct member of the record.
+ *  - The partner's index is assigned in two statements in all three blocks:
+ *    the byte is loaded into the variable's own register ($v1) and then
+ *    subtracted from 3 (lb $v1 / li $v0,3 / subu $v1,$v0,$v1).  Written
+ *    `i = 3 - o->actor.unkD4->unk02` the 3 takes $v1 and the byte $v0
+ *    (429/445 aligned, one word short).
+ *  - The partner is D_802996E8[i] at every use; the record's address goes
+ *    into a register only for the comparison and the calls.
+ *  - 0x801A2648 passes the ball as `&D_8029F978`, formed from the member
+ *    address cse already holds (addiu $a1,$s2,-0x2C). */
+void func_801A21B8(Unk300 *o) {
+    Vec3f sp18;
+
+    if (D_802004E0 == 1) {
+        o->ai.unk1D0[2] = 10000;
+        o->ai.unk188 = o->actor.unkD4->unk02;
+    }
+    if (o->ai.unk1D0[2] != 0) {
+        return;
+    }
+    if (D_802004E0 < 500) {
+        if (o->ai.instr.unk00 == 9) {
+            o->ai.unk196 = 1;
+        }
+    }
+    if (D_802004E0 % 50 == 0) {
+        if (func_80147000(20) < 5) {
+            func_80178134((s16)(func_80147000(2) + 0x4E), &o->actor.unk34, 0x64, 0x80);
+        }
+    }
+    if (o->ai.unk174 != 0 && o->ai.instr.unk00 == 7 && o->ai.unk196 == -1 && o->actor.unkDC->unk08 != 0) {
+        o->actor.unkDC->unk08 = 0;
+        if (o->actor.unkDC->unk44 == 0) {
+            func_80133998(o, 9, 1, 1, 0.0f);
+        }
+    }
+    if (o->ai.unk164 < 2) {
+        if (func_8015C4C8()) {
+            o->ai.unk164 = 2;
+        }
+    }
+    if (o->actor.unkDC->unk02 == 10) {
+        if (D_8029F978.unk2C != &o->actor) {
+            if ((o->actor.unkDC->unk0C + 75.0f) >= o->actor.unkDC->unk4C) {
+                s32 i = o->actor.unkD4->unk02;
+                i = 3 - i;
+                D_802996E8[i].ai.unk188 = 1;
+                D_802996E8[i].ai.unk164 = 0x46;
+                if (&D_802996E8[i].actor == D_8029F978.unk2C) {
+                    D_802996E8[i].ai.unk16C = D_802996E8[i].ai.normal;
+                    func_80197794(&D_802996E8[i], 4, 1);
+                }
+                func_80194D30(o, &D_801ED3C4, 2, 0x20080);
+            }
+        }
+        func_8016049C(&o->actor, o->actor.unkD0->unk04, o->actor.unkD0->unk0C);
+        o->actor.unkD8->unk98 = 0.0f;
+    } else {
+        o->actor.unkD8->unk98 = 15.0f;
+    }
+    if (D_8029F978.unk2C == &o->actor) {
+        if (o->ai.unk164 == 0x10) {
+            o->ai.unk16C = o->ai.normal;
+            func_80197794(o, 1, 1);
+        } else {
+            if ((f32)o->ai.unk178 >= D_801F01EC) {
+                if (func_80147000(5) == 0) {
+                    o->actor.unkDC->unk08 = 0;
+                    func_80133B9C(o);
+                    o->ai.unk194 = 0x50;
+                    func_80133998(o, 0xC, 0, 1, 0.0f);
+                    func_80133998(o, 0, 0, 1, 0.0f);
+                    func_80133998(o, 9, 1, 1, 0.0f);
+                    {
+                        s32 i = o->actor.unkD4->unk02;
+                        i = 3 - i;
+                        o->ai.unk188 = 0;
+                        D_802996E8[i].ai.unk188 = 0;
+                    }
+                    o->ai.unk16C = o->ai.normal;
+                    func_80197794(o, 1, 1);
+                    o->ai.unk164 = 0x46;
+                    o->ai.unk194 = 2;
+                }
+            }
+        }
+    } else {
+        if (o->ai.unk188 == 1) {
+            if (o->ai.unk194 == 0) {
+                func_801936CC(o, &D_8029F978.unk34, 0, 1);
+            }
+        } else if (o->ai.instr.unk00 == 4) {
+            o->ai.unk16C = o->ai.normal;
+            func_80197794(o, 1, 1);
+        }
+    }
+    if ((o->ai.unk198 & 8) && o->actor.unkDC->unk02 != 6 && o->actor.unkDC->unk02 != 4) {
+        if (D_8029F978.unk2C == &o->actor) {
+            s32 i = o->actor.unkD4->unk02;
+            i = 3 - i;
+            o->ai.unk188 = 0;
+            D_802996E8[i].ai.unk188 = 0;
+            func_801963AC();
+            if (D_802996E8[i].ai.unk174 == 0) {
+                func_80197794(&D_802996E8[i], 1, 1);
+            }
+            D_8029F978.unk58.y = 7.0f;
+            func_80160B6C(&o->actor, &D_8029F978, -3.0f, 30.0f);
+        } else {
+            o->ai.unk164 = 0xAA;
+            func_80133B9C(o);
+            o->actor.unkDC->unk08 = 0;
+            func_80133998(o, 0xB, 0, 0, 0.0f);
+            func_80133998(o, 6, 1, 1, 0.0f);
+            func_80133998(o, 1, 0, 1, 0.0f);
+            o->ai.unk18C = 100.0f;
+        }
+    }
+    if (o->actor.unkDC->unk02 == 0xB || o->actor.unkDC->unk02 == 1 || o->actor.unkDC->unk02 == 6) {
+        if (o->actor.unkDC->unk04 == 2) {
+            func_80133998(o, 9, 1, 0, 0.0f);
+        }
+        o->ai.unk194 = 2;
+    } else if (o->actor.unkDC->unk02 == 0xC) {
+        if (o->actor.unkDC->unk4C > 88.0f) {
+            if (D_8029F468.unk1E != 2) {
+                D_8029F978.unk2C = 0;
+                D_8029F468.unk04 = 0;
+                func_80178134(0x51, &o->actor.unk34, 0x96, 0x80);
+                func_801B0DDC();
+            }
+        }
+    }
+    if (o->actor.unkDC->unk02 == 6) {
+        sp18.x = 0.0f;
+        sp18.z = -12.0f;
+        func_801490AC(&sp18, &sp18, o->actor.unk78[1]);
+        func_8014932C(&sp18, &o->actor.unk34);
+        sp18.y = o->actor.unk34.y + 5.0f;
+        func_801971A8(&sp18);
+        if (o->ai.unk18C != 0.0f) {
+            o->ai.unk18C = o->ai.unk18C - 1.0f;
+            if (o->ai.unk18C == 0.0f) {
+                o->actor.unkDC->unk08 = 0;
+            }
+        }
+        if (o->ai.unk198 & 8) {
+            if (o->ai.unk174 != 0) {
+                func_801982F0(o);
+                func_80197794(o, o->ai.unk170, 0);
+            }
+            func_80133998(o, 4, 0, 0, 0.0f);
+            func_80133998(o, 6, 1, 1, 0.0f);
+            func_80133998(o, 1, 0, 1, 0.0f);
+            o->ai.unk18C = 200.0f;
+        }
+    }
+}
 
 /* Two givs, and they are what the source shape has to produce: the field
  * accesses go through the symbol indexed by i*0x300 ($s0), while &arr[i] gets
