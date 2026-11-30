@@ -201,6 +201,7 @@ One definition in `structs.h` (0x90 bytes, the size the ROM allocates under
 | `NodeI` (code_80179810.c, code_801A6820.c) | `Ptcl` |
 | `ListI` (the same two files) | `PtclList` |
 | `Ptcl.unk0C` as `s32` (code_801B4010.c, which only stores zero in it) | `struct Plat *` |
+| `ObjL` (code_801A6820.c, func_801A6FC0's argument) | `Ptcl`; its byte at +0x8B is `Ptcl.unk8B` |
 
 `D_8029F170` is NOT in `variables.h`: code_8011C7F0.c (held) declares it as
 a 4-byte `Link`. The two free files declare it `extern PtclList` themselves.

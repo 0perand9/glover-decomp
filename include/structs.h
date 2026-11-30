@@ -807,9 +807,10 @@ typedef struct PlatList {
  * copies it out as one aggregate and adjusts its y.
  * Unmatched func_801A69F8 also compares the word at +8 and reads +0x31 and
  * +0x42; they are not named until matched code reaches them.
- * code_801A6820.c's `ObjL` (func_801A6FC0 stores bytes at +0x2F and +0x8B)
- * is probably this record too; nothing in C calls that function, so it is
- * left as that file has it. */
+ * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8, still assembly,
+ * walks this list and calls it with the node it picked (the node goes to $a0
+ * at 0x801A6AC4, the call is at 0x801A6AD4). That file had the argument as a
+ * type of its own, `ObjL`. */
 typedef struct Ptcl {
     /* 0x00 */ struct Ptcl *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
@@ -834,7 +835,8 @@ typedef struct Ptcl {
     /* 0x3C */ f32    unk3C;         /* 80165340: lwc1 at 0x80176F80 (func_80176E9C) */
     /* 0x40 */ u8     pad40[0x4A];
     /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
-    /* 0x8B */ u8     pad8B[5];
+    /* 0x8B */ u8     unk8B;         /* 801A6820: sb at 0x801A6FCC (func_801A6FC0). Stored only */
+    /* 0x8C */ u8     pad8C[4];
 } Ptcl; /* 0x90 */
 
 /* The list of them at 0x8029F170: a sentinel, then the number linked.

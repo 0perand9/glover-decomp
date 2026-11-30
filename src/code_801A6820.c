@@ -48,13 +48,6 @@
  * own, so include/variables.h cannot carry it yet. */
 extern PtclList D_8029F170;
 
-typedef struct ObjL {
-    /* 0x00 */ u8 unk00[0x2F];
-    /* 0x2F */ u8 unk2F;
-    /* 0x30 */ u8 unk30[0x5B];
-    /* 0x8B */ u8 unk8B;
-} ObjL;
-
 /* The chained assignment with `next` inner is required. The value
  * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
  * the base for the offset-0 store; the offset-4 store is a separate lui/%lo
@@ -96,7 +89,7 @@ void func_801A6820(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6C24.s")
 
-void func_801A6FC0(ObjL *o) {
+void func_801A6FC0(Ptcl *o) {
     o->unk2F = 0;
     o->unk8B = 5;
 }
