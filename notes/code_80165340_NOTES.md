@@ -18,6 +18,8 @@ per-frame state machine (`func_8016A058`, landed earlier; its history is in
 | func_8017541C | 41 | C, 41/41 |
 | func_801754C0 | 40 | C, 40/40 |
 | func_80173F6C | 59 | C, 59/59 |
+| func_8017479C | 77 | C, 77/77 |
+| func_80176AFC | 80 | C, 80/80 |
 
 ## Tools
 

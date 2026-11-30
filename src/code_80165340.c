@@ -581,6 +581,8 @@ extern f32      D_801EF458;
 extern s32      D_801EF45C;
 extern f32      D_801EF460;
 extern Pad190   D_801FAA90[];
+extern f32      D_8028F714;
+extern f32      D_8028F718;
 extern f32      D_8028FBC4;
 extern Vec3f     D_802901F0;
 extern s32      D_802901FC;
@@ -592,7 +594,11 @@ extern ONode    D_802993A0;
 extern Rec      D_802996E8[];
 extern Vec3f     D_8029F398[];
 
+s32 func_80128F0C(void);
+void func_80133900(Actor *a);
 void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
+void func_801364D0(void);
+s32 func_80139CA0(char *name);
 void func_80133B90(Actor *a, f32 b);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 func_80147460(f32 a, f32 b);
@@ -601,6 +607,10 @@ void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 void func_8015F910(Vec3f *a, Vec3f *b, Vec3f *c, void *arg3, void *arg4, void *arg5, u8 arg6, s32 arg7, void *i, void *j);
 void func_8014AC1C(void *node, void *after);
+void *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
+void func_8015C840(Actor *a);
+void func_8015CB44(Actor *a);
 void func_8014ACB4(void *node);
 void func_80160228(Actor *a, s32 b);
 void func_8016049C(Actor *a, f32 b, f32 c);
@@ -614,6 +624,7 @@ void func_80175388(f32 *a, f32 b);
 void func_8017541C(Actor *a);
 void func_801754C0(Actor *a);
 void func_80175560(void);
+void func_801758D0(s32 arg0);
 void func_80175EC0(void);
 void func_801764A8(void);
 void func_801766C0(void);
@@ -624,6 +635,7 @@ void func_8017797C(void);
 void func_801785E0(void *a, s16 arg1, s16 arg2, Vec3f *d, s16 arg4);
 void func_80178704(SfxSlot *a);
 void func_8018DF4C(void);
+void func_80191548(Actor *o, s32 idx);
 void func_80195D50(Rec *a);
 s32 func_801A2944(f32 a, Actor *b);
 void func_801A9054(Actor *a, s32 b, s32 c);
@@ -2965,7 +2977,38 @@ void func_80173F6C(s16 arg0) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801743A8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_8017479C.s")
+/* The "continue" screen's frame.  func_80128F0C() answers whether the game
+ * is over (then D_80290188[3] = 3 and the menu is opened); otherwise the
+ * countdown in D_80290188[2] is drawn and stepped, and at -1 the level is
+ * left.  The player's animation is held at 0x41 meanwhile.
+ * The decrement and its test are two statements: the ROM forms &D_80290188[2]
+ * once for the pair (0x8017481C) and reads the element again, absolutely,
+ * for the test behind the join (0x80174850).  `if (--D_80290188[2] == -1)`
+ * is one word short (76 for 77). */
+void func_8017479C(void) {
+    if (func_80128F0C() != 0) {
+        D_80290188[3] = 3;
+        func_80128DF8(5, 1, 0);
+        return;
+    }
+    if (!(D_80297BEC & 8)) {
+        func_8014E9F4(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
+        D_80290188[2]--;
+        if (D_80290188[2] == -1) {
+            D_801E7470 = 1;
+            D_801EC7D2 = 1;
+        }
+    }
+    if (D_80290188[2] != -1) {
+        D_80290188[3] = 3;
+    }
+    if (D_801E7530[0].unk01 != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 == 0) {
+        D_8028FBD8.unk508->unk54->unk02 = 0x41;
+    }
+    if (D_801EC740 == 0) {
+        func_801364D0();
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_801748D0.s")
 
@@ -3049,7 +3092,37 @@ void func_801766C0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176758.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80165340/func_80176AFC.s")
+/* Puts the player back into the plain glove: flag 0x100000 off, the actor
+ * unlinked and its model slot 0x3A released, "goodglov.ndo" loaded in its
+ * place, the object at D_8028FBD8 reset (func_801758D0), scale zeroed, state
+ * 2.  Every enemy record loses flag 0x400 and goes from kind 10 back to 1,
+ * and whatever D_8029020C pointed at is released.
+ * The scale is one chained assignment: z is stored first and one zero serves
+ * all three. */
+void func_80176AFC(void) {
+    s32 i;
+
+    D_80297BEC &= ~0x100000;
+    func_8015CB44(&D_802902D8);
+    func_80191548(&D_802902D8, 0x3A);
+    func_80151FD0(&D_802902D8.unkC8, func_80139CA0("goodglov.ndo"), "goodglov.ndo", 1);
+    D_8028FBD8.unk546 = 0;
+    func_801758D0(0);
+    func_80133900(&D_802902D8);
+    func_8015C840(&D_802902D8);
+    D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
+    func_8017797C();
+    for (i = 0; i < D_801F0198; i++) {
+        D_802996E8[i].unk27C &= ~0x400;
+        if (D_802996E8[i].unk000.unk22 == 10) {
+            D_802996E8[i].unk000.unk22 = 1;
+        }
+    }
+    if (D_8029020C != NULL) {
+        D_8029020C->unk02C = 1;
+        D_8029020C = NULL;
+    }
+}
 
 /* The `&&` is the ROM's own shape, not a stylistic choice: the "false" value
  * is materialised in the `beqz` delay slot, which is what short-circuit
