@@ -205,7 +205,6 @@ void func_80178704(SfxSlot *s);
 void func_80195D50(Unk300 *o);
 s32 func_801A2944(f32 x, Actor *a);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
@@ -230,7 +229,6 @@ s32 func_801948C8(Unk300 *o);
 void func_80194754(Unk300 *o);
 void func_8019321C(Unk300 *o);
 void func_80194548(Unk300 *o);
-void func_80133B9C(Unk300 *o);
 void func_80173F6C(s32 arg0);
 void func_80194CC8(Unk300 *o);
 
@@ -1445,11 +1443,11 @@ void func_8019993C(Unk300 *o) {
     f64 d;
 
     if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
-        if (o->actor.unk68 < -5.0f) {
+        if (o->actor.unk64.y < -5.0f) {
             func_80178134(0x14, &o->actor.unk34, 0x64, 0x80);
         }
         func_80133998(o, 5, 1, 0, 0.0f);
-        if (o->actor.unk68 < -5.0f) {
+        if (o->actor.unk64.y < -5.0f) {
             func_801B70F8(&o->actor.unk34, 4, 0.0f, 2.0f);
         }
         dir = o->actor.unk58;
@@ -1537,9 +1535,9 @@ void func_80199A9C(Unk300 *o) {
                 d.y = 0.0f;
                 d.z = 1.0f;
                 func_801499A0(&d, &d, &o->actor.unk9C);
-                axis.x = 0.0f;
-                axis.y = 1.0f;
-                axis.z = 0.0f;
+                axis.xyz.x = 0.0f;
+                axis.xyz.y = 1.0f;
+                axis.xyz.z = 0.0f;
                 axis.w = func_80147460(d.x, d.z);
                 func_80148C3C(&q, &axis);
                 func_80147B10(&o->actor.unk9C, &q, 0.5f, &o->actor.unk9C);
@@ -1559,10 +1557,10 @@ void func_80199A9C(Unk300 *o) {
         d.x *= 0.05;
         d.y *= 0.05;
         d.z *= 0.05;
-        o->actor.unkAC.x += d.x;
-        o->actor.unkAC.y += d.y;
-        o->actor.unkAC.z += d.z;
-        func_80149568((Vec3f *)&o->actor.unkAC);
+        o->actor.unkAC.xyz.x += d.x;
+        o->actor.unkAC.xyz.y += d.y;
+        o->actor.unkAC.xyz.z += d.z;
+        func_80149568(&o->actor.unkAC.xyz);
         o->actor.unkAC.w = 0.035f;
         if (D_8029F978.unk2C == &o->actor) {
             if (sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x +

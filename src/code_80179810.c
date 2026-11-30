@@ -226,7 +226,7 @@ typedef struct Chunk {
  * points at an array of them): plane normal and distance, then the three
  * corners.  src/code_80155B90.c, which owns func_8015BA6C and func_8015BE58,
  * declares the same 0x78 bytes as `Poly` with scalar members. */
-typedef struct Poly {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;
     /* 0x0C */ f32   d;
     /* 0x10 */ Vec3f v[3];
@@ -1766,7 +1766,7 @@ void func_8017D558(Plat *o, f32 arg1) {
     o->unk6E = D_802004E0;
     func_801484F0(&o->act.unk9C, m);
     for (i = 0; i < mesh->count; i++) {
-        p = &((Poly *)o->act.unkE0)[i];
+        p = &o->act.unkE0[i];
         for (j = 0; j < 3; j++) {
             x = o->act.unkBC.x * mesh->verts[mesh->tris[i].v[j]].x;
             y = o->act.unkBC.y * mesh->verts[mesh->tris[i].v[j]].y + arg1;
@@ -1822,7 +1822,7 @@ void func_8017D7B8(Plat *o) {
     o->unk6E = D_802004E0;
     if (o->unk2C == NULL && o->act.unk9C.w == 1.0f) {
         for (i = 0; i < mesh->count; i++) {
-            p = &((Poly *)o->act.unkE0)[i];
+            p = &o->act.unkE0[i];
             for (j = 0; j < 3; j++) {
                 p->v[j].x = mesh->verts[mesh->tris[i].v[j]].x;
                 p->v[j].y = mesh->verts[mesh->tris[i].v[j]].y;
@@ -1839,7 +1839,7 @@ void func_8017D7B8(Plat *o) {
     } else {
         func_801484F0(&o->act.unk9C, m);
         for (i = 0; i < mesh->count; i++) {
-            p = &((Poly *)o->act.unkE0)[i];
+            p = &o->act.unkE0[i];
             for (j = 0; j < 3; j++) {
                 x = o->act.unkBC.x * mesh->verts[mesh->tris[i].v[j]].x;
                 y = o->act.unkBC.y * mesh->verts[mesh->tris[i].v[j]].y;

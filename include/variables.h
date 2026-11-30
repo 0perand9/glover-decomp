@@ -105,7 +105,7 @@ extern u8 D_801EAB29;
 extern s32 D_801EC740;
 extern u8 D_801EC748;
 extern u8 D_801EC749;
-extern u16 *D_801EC768;
+extern s16 *D_801EC768;
 extern u8 D_801EC7A5;
 extern u8 D_801EC7A6;
 extern u8 D_801EC7A7;
@@ -135,6 +135,9 @@ extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern f32 D_801ED3BC;
 extern Quat D_801ED3D0;
+/* An axis and an angle: its vector part is copied whole and passed on its own
+ * (see Quat in include/structs.h). Five files. */
+extern Quat D_801ED3E0;
 extern s32 D_801ED670;
 extern f32 D_801ED680;
 extern u8 D_801EEB60;
@@ -174,7 +177,7 @@ extern f32 D_801FAA1C;
 extern OSMesg D_801FAA20[8];
 extern u8 D_801FAA40[0x50];
 extern Pad190 D_801FAA90[5];
-extern u16 *D_801FB260;
+extern s16 *D_801FB260;
 extern OSMesg D_801FB264[1];
 extern OSMesgQueue D_801FB268;
 extern OSContPad D_801FB280[4];

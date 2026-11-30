@@ -85,28 +85,28 @@ need. All convertible now.
 
 In the owner's order:
 
-1. `Actor` +0x64 as a `Vec3f` (two files agree; a cast in code_80165340.c).
-2. `ActShad.unk04` (`struct ObjPlane *`) and code_80165340.c's `Plane`: one
-   record, casts go.
-3. `func_80133B9C`'s parameter (`Actor *`); `func_801B39DC`'s third and
-   `func_80133998`'s fifth are `f32`.
-4. `Quat`: an axis `Vec3f` plus an angle? (`D_801ED3E0`, three files cast.)
-5. `Unk300`/`NmeAi`/`Instr`, `Hit`, `Pcl` (the 0x120 records at D_802A2000:
+1. (done) `Actor.unk64` is a `Vec3f`; the collision plane has one tag,
+   `struct ObjPlane`; `func_80133998`, `func_80133B9C` and `func_801B39DC`
+   have prototypes read off their bodies; `Quat` is `{ Vec3f xyz; f32 w; }`;
+   the demo cursor is `s16 *`. Left from these: call sites that pass an
+   `Unk300 *` where the prototype says `Actor *` (they go with the `Unk300`
+   merge, as `&o->actor`).
+2. `Unk300`/`NmeAi`/`Instr`, `Hit`, `Pcl` (the 0x120 records at D_802A2000:
    `Rec120`, `Obj120`, code_801425D0.c's `Obj`), `Meter`, `NodeK`, `Level`.
-6. The platform block definitions (`PlatSpin` seven files, `PlatPath` six,
+3. The platform block definitions (`PlatSpin` seven files, `PlatPath` six,
    ...); `ActSkel` and the mesh node; `ActCol`.
-7. List heads into `variables.h`: `D_8029F170` (`PtclList`; code_8011C7F0.c
+4. List heads into `variables.h`: `D_8029F170` (`PtclList`; code_8011C7F0.c
    has a 4-byte `Link`), 0x802991A0/0x802991A8 (one object), `D_801F9628`.
-8. `D_8028F780`'s element type; `func_80147000` (fifteen unsigned sites to
+5. `D_8028F780`'s element type; `func_80147000` (fifteen unsigned sites to
    four signed); `VCOPY`/`VZERO`/`VEC_ZERO` into the macro family.
-9. SDK: `osViSetMode`, `osPiStartDma`, the `osSpTask` functions, `sprintf`
+6. SDK: `osViSetMode`, `osPiStartDma`, the `osSpTask` functions, `sprintf`
    (no held file blocks it now), `sinf`/`cosf`, the `sp` functions, the
    thread objects. `memcpy` and `strlen` must NOT take the libc prototype.
-10. The `$Revision` pair as `#ident` in the fourteen files that still have
-    assembly functions, as each is completed.
-11. Functions still in assembly declared differently by their callers; the
-    other struct names defined more than once (`inventory_classes.md`, 84
-    groups).
+7. The `$Revision` pair as `#ident` in the fourteen files that still have
+   assembly functions, as each is completed.
+8. Functions still in assembly declared differently by their callers; the
+   other struct names defined more than once (`inventory_classes.md`, 84
+   groups).
 
 Open questions about what is already shared are in `EXCEPTIONS.md`.
 

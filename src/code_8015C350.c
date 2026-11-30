@@ -155,7 +155,6 @@ typedef struct SurfType {
 
 extern Vec3f D_801ED3C4;
 extern SurfType D_801ED74C[];
-extern Quat D_801ED3E0;
 
 extern void func_8014AC1C(Spr *arg0, void *after);
 extern void  func_8014ACB4(Spr *arg0);
@@ -203,19 +202,19 @@ void func_8015C350(Quat *arg0, f32 *arg1) {
         if (arg1[D_801EFC80[i]] != 0.0f) {
             switch (D_801EFC80[i]) {
             case 0:
-                sp10.x = 1.0f;
-                sp10.y = 0.0f;
-                sp10.z = 0.0f;
+                sp10.xyz.x = 1.0f;
+                sp10.xyz.y = 0.0f;
+                sp10.xyz.z = 0.0f;
                 break;
             case 1:
-                sp10.x = 0.0f;
-                sp10.y = 1.0f;
-                sp10.z = 0.0f;
+                sp10.xyz.x = 0.0f;
+                sp10.xyz.y = 1.0f;
+                sp10.xyz.z = 0.0f;
                 break;
             case 2:
-                sp10.x = 0.0f;
-                sp10.y = 0.0f;
-                sp10.z = 1.0f;
+                sp10.xyz.x = 0.0f;
+                sp10.xyz.y = 0.0f;
+                sp10.xyz.z = 1.0f;
                 break;
             }
             sp10.w = arg1[D_801EFC80[i]];
@@ -1098,9 +1097,9 @@ void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 a
     if (arg1->y == -1.0f) {
         D_801ED3E0.w = func_801496C8(6.283185308 - arg4);
         ax.w = 3.1415927f;
-        ax.x = 1.0f;
-        ax.y = 0.0f;
-        ax.z = 0.0f;
+        ax.xyz.x = 1.0f;
+        ax.xyz.y = 0.0f;
+        ax.xyz.z = 0.0f;
     } else {
         D_801ED3E0.w = arg4;
         func_801470F8((Vec3f *)&ax, arg1);
@@ -1122,9 +1121,9 @@ void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32
     q = *arg4;
     if (arg1->y == -1.0f) {
         ax.w = 3.1415927f;
-        ax.x = 1.0f;
-        ax.y = 0.0f;
-        ax.z = 0.0f;
+        ax.xyz.x = 1.0f;
+        ax.xyz.y = 0.0f;
+        ax.xyz.z = 0.0f;
     } else {
         func_801470F8((Vec3f *)&ax, arg1);
         func_80149604((Vec3f *)&ax);
@@ -1138,9 +1137,9 @@ void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32
 /* Give the actor a random unit spin axis: three components in -10..10,
  * normalised by func_80149568. */
 void func_80162B60(Actor *arg0) {
-    arg0->unkAC.x = func_80147000(21) - 10;
-    arg0->unkAC.y = func_80147000(21) - 10;
-    arg0->unkAC.z = func_80147000(21) - 10;
-    func_80149568((Vec3f *)&arg0->unkAC);
+    arg0->unkAC.xyz.x = func_80147000(21) - 10;
+    arg0->unkAC.xyz.y = func_80147000(21) - 10;
+    arg0->unkAC.xyz.z = func_80147000(21) - 10;
+    func_80149568(&arg0->unkAC.xyz);
 }
 

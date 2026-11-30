@@ -409,7 +409,6 @@ void func_80167604(s32 a);
 void func_8019321C(Unk300 *o);
 void func_80197794(Unk300 *o, s16 i, s32 arg2);
 void func_801982F0(Unk300 *o);
-void func_80133998(void *o, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
@@ -830,9 +829,9 @@ void func_8012D478(void) {
         }
         if (a->unkDC->unk4C >= 51.0f && a->unkDC->unk4C < a->unkDC->unk0C + 51.0f) {
             c = func_801A9054(o, 0x10, 0);
-            c->act.unkAC.x = 1.0f;
-            c->act.unkAC.y = 0.0f;
-            c->act.unkAC.z = 0.0f;
+            c->act.unkAC.xyz.x = 1.0f;
+            c->act.unkAC.xyz.y = 0.0f;
+            c->act.unkAC.xyz.z = 0.0f;
             c->act.unkAC.w = 0.3f;
             c->act.unkD0->unk1C = 1.0f;
             sp18.y = 0.0f;

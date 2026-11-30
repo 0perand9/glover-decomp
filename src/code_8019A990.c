@@ -267,7 +267,6 @@ extern f32  func_80147460(f32 y, f32 x);
  * to memory with `sw $0`.  src/code_80182090.c, src/code_80191120.c and
  * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
  * call sites pass 0; they should adopt f32. */
-extern void func_80133998(void *o, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 extern void func_8019321C(Unk300 *o);
 extern void func_80197794(Unk300 *o, s32 arg1, s32 arg2);
 
@@ -359,7 +358,6 @@ extern Effect *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
  * have them. */
 extern f32 D_801F01EC;
 void func_80194D30(Unk300 *o, Vec3f *v, s32 arg2, u32 flags);
-void func_80133B9C(Unk300 *o);
 void func_80133BD0(Unk300 *o);
 void func_80160B6C(Actor *o, Actor *arg1, f32 arg2, f32 arg3);
 void func_801982F0(Unk300 *o);
@@ -379,7 +377,6 @@ void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data. */
 extern Vec3f D_801ED3C4;
-extern Quat  D_801ED3E0;
 
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
@@ -526,9 +523,9 @@ void func_8019A990(Unk300 *o) {
         }
 
         func_80149568(&o->actor.unk58);
-        o->actor.unk58.x = o->actor.unk58.x * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
-        o->actor.unk58.y = o->actor.unk58.y * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
-        o->actor.unk58.z = o->actor.unk58.z * sqrtf(o->actor.unk64 * o->actor.unk64 + o->actor.unk68 * o->actor.unk68 + o->actor.unk6C * o->actor.unk6C);
+        o->actor.unk58.x = o->actor.unk58.x * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
+        o->actor.unk58.y = o->actor.unk58.y * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
+        o->actor.unk58.z = o->actor.unk58.z * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
     }
 
     if (o->actor.unkDC->unk02 == 14) {
@@ -573,9 +570,9 @@ void func_8019A990(Unk300 *o) {
  * twice in func_8019B3DC (0x8019B500 and 0x8019B570, each with its own pooled
  * 1.0f). */
 __inline void func_8019B02C(Unk300 *o, f32 v) {
-    o->actor.unkAC.x = 0.0f;
-    o->actor.unkAC.z = 0.0f;
-    o->actor.unkAC.y = 1.0f;
+    o->actor.unkAC.xyz.x = 0.0f;
+    o->actor.unkAC.xyz.z = 0.0f;
+    o->actor.unkAC.xyz.y = 1.0f;
     if (D_802004E0 & 1) {
         o->actor.unkAC.w = v;
     } else {
@@ -2450,7 +2447,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
         p->unk38 = 0.0f;
         p->unk30 = 0;
         p->unk8A = p->unk2F / (f32)n;
-        p->unk20 = *(Vec3f *)&D_801ED3E0;
+        p->unk20 = D_801ED3E0.xyz;
         p->unk34 = b;
         func_801A69F8(p);
     }

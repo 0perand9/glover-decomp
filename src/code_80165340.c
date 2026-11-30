@@ -145,7 +145,7 @@ typedef struct Prop {                      /* the two D_80290140 entries */
 /* A surface the object is in contact with: a plane (normal, then the
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
  * func_80149318 copies its first three floats as a Vec3f. */
-typedef struct Plane {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;     /* lwc1 0x0($v1) at 0x8016EBC8 */
     /* 0x0C */ f32  unk0C;
     /* 0x10 */ Vec3f unk10[3];  /* its corners: func_80173D28 walks them with a
@@ -393,7 +393,6 @@ typedef struct Quake {
     /* 0x10 */ s32 unk10;
 } Quake;
 extern Quake    D_802AA708;
-extern Quat     D_801ED3E0;
 extern SurfType D_801ED74C[];
 extern ActBeh   D_801EE4D0;
 extern NodeQ    *D_801EEBD0;
@@ -452,7 +451,6 @@ extern Vec3f     D_8029F398[];
 
 s32 func_80128F0C(void);
 void func_80133900(Actor *a);
-void func_80133998(void *a, s32 b, s32 c, s32 d, f32 e);
 s32 func_80133E24(Actor *a, f32 frame);
 s32 func_80139CA0(char *name);
 void func_80133B90(Actor *a, f32 b);
@@ -521,7 +519,6 @@ s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void func_8015C1D4(Actor *a);
 void func_80157708(Actor *a);
-void func_80133B9C(void *o);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 func_801B1498(void);
 void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
@@ -1029,9 +1026,9 @@ s32 func_8016536C(s32 state) {
                 if (D_802902D8.unkCC->unk04 == NULL) {
                     break;
                 }
-                if (((Plane *)D_802902D8.unkCC->unk04)->unk00.y > 0.92) {
+                if (D_802902D8.unkCC->unk04->unk00.y > 0.92) {
                     if (d - D_802902D8.unkCC->unk00 > 30.0f || d < 0.0f) {
-                        if (func_80173D28(&D_8028FBD8.unk030, (Plane *)D_802902D8.unkCC->unk04) != 0) {
+                        if (func_80173D28(&D_8028FBD8.unk030, D_802902D8.unkCC->unk04) != 0) {
                             D_802902D8.unk84.y = D_802902D8.unk78.y = func_801496C8(D_802902D8.unk78.y + 3.141592654);
                             D_8028FBD8.unk4BC = D_802902D8.unkD8->unk178[0];
                             D_8028FBD8.unk4D4 = (f32 *)D_802902D8.unkCC->unk04;
@@ -1464,7 +1461,7 @@ void func_80167604(s32 state) {
         func_80133B9C(&D_802902D8);
         func_80133998(&D_802902D8, 0x2C, 0, 0, 0.0f);
         if (D_8029F978.unkD0->unk30 != 0.0f && D_802902D8.unkD4->unk06 == 0x12 && D_802902D8.unkD8->unk188 == 0) {
-            func_801B10B8(&D_8029F978, (Vec3f *)&D_801ED3E0, 10.0f, D_8029F978.unkD0->unk30);
+            func_801B10B8(&D_8029F978, &D_801ED3E0.xyz, 10.0f, D_8029F978.unkD0->unk30);
             D_802902D8.unk58.y = D_801EEC40 * 15.0 / 0.05;
             func_80178134(0x13, &D_8029F978.unk34, 0x64, 0x80);
         } else {
@@ -1493,9 +1490,8 @@ void func_80167604(s32 state) {
         D_801EFCF8 = 1;
         if (D_802902D8.unkD4->unk06 != 0xC && D_802902D8.unkD4->unk06 != 0xF) {
             /* Actor +0x64 is copied whole (three lw/sw, 0x80167D5C..0x80167D74):
-             * a Vec3f.  structs.h has three floats there (unk64, unk68, unk6C),
-             * hence the cast. */
-            D_8029F978.unk58 = *(Vec3f *)&D_8029F978.unk64;
+             * it is a Vec3f, and structs.h has it as one since this copy. */
+            D_8029F978.unk58 = D_8029F978.unk64;
             func_801B182C();
             if (D_80290188[18] != 0 && D_8029F468.unk1A >= 0x32) {
                 VSCALE(&D_8029F978.unk58, 0.35);
@@ -1691,7 +1687,7 @@ void func_80167604(s32 state) {
         break;
     case 17:
         /* Two calls, as the ROM has them (0x80168A10, 0x80168A20). */
-        if (func_80176C3C() != 0 || (func_80176C3C() != 0 && D_802902D8.unk68 < -12.0)) {
+        if (func_80176C3C() != 0 || (func_80176C3C() != 0 && D_802902D8.unk64.y < -12.0)) {
             func_80167604(2);
             break;
         }
@@ -1744,8 +1740,8 @@ void func_80167604(s32 state) {
         kick = ABS(D_802902D8.unk58.y / 25.0f);
         if (D_8029F978.unkD0->unk30 != 0.0f) {
             func_80178134(0x13, &D_8029F978.unk34,
-                          (-D_802902D8.unk68 * 2.0f < 50.0f) ? 100 : -D_802902D8.unk68 * 2.0f + 50.0f, 0x80);
-            func_801B10B8(&D_8029F978, (Vec3f *)&D_801ED3E0, kick, D_8029F978.unkD0->unk30);
+                          (-D_802902D8.unk64.y * 2.0f < 50.0f) ? 100 : -D_802902D8.unk64.y * 2.0f + 50.0f, 0x80);
+            func_801B10B8(&D_8029F978, &D_801ED3E0.xyz, kick, D_8029F978.unkD0->unk30);
         }
         if (D_802902D8.unkD4->unk06 != 0x13) {
             func_80133998(&D_802902D8, 0x2D, 0, 0, 0.0f);
@@ -2808,7 +2804,7 @@ void func_8016A058(void) {
                         D_8029F978.unk58.y = (f32)(D_801EEC40 * (-15.0f) / 0.05);
                     }
                     D_8028FBD8.unk08 = 0;
-                    D_8029F978.unk68 = D_8029F978.unk58.y;
+                    D_8029F978.unk64.y = D_8029F978.unk58.y;
                     if (D_8028FBD8.unk10 == 0xE) {
                         if (3.0e1f < D_8029F978.unkCC->unk00) {
                             func_80133998(&D_802902D8, 0x1B, 0, 0, 1.2f);
@@ -4125,8 +4121,8 @@ void func_8016A058(void) {
                 sp38.z = 0.0f;
                 func_8015C350(&spD8, &sp38.x);
             } else {
-                q48.x = 1.0f;
-                q48.z = q48.y = 0.0f;
+                q48.xyz.x = 1.0f;
+                q48.xyz.z = q48.xyz.y = 0.0f;
                 if (sp28.y > 0.0f) {
                     q48.w = (-1.5707964f);
                 } else {
@@ -4244,7 +4240,7 @@ void func_8016A058(void) {
             /* pool doubles: -14.25 here (0x801081AC); -7.0 (0x801081B4) and
              * -15.0 (0x801081BC) below are two distinct doubles, so the ==
              * test reloads; 0.8 (0x801081D0) at the end */
-            D_8029F978.unkD8->unk18A != 8 && D_8029F978.unk68 < -14.25) {
+            D_8029F978.unkD8->unk18A != 8 && D_8029F978.unk64.y < -14.25) {
             D_8029F468.unk00 = 0x1E;
             D_8029F468.unk1E = 2;
             func_801785E0(D_8028FBD8.unk574, 0x114, 0x64, &D_802902D8.unk34, 0x8C);
@@ -4257,7 +4253,7 @@ void func_8016A058(void) {
     }
     if (D_802902D8.unkD8->unk188 == 1 && D_8028FBD8.unk18 == 0 &&
         func_8015C4C8() == 0 && D_8028FBD8.unk546 == 0) {
-        if (D_802902D8.unk68 < -7.0) {
+        if (D_802902D8.unk64.y < -7.0) {
             if (D_802902D8.unk58.y == -15.0) {
                 func_80133998(&D_802902D8, 0x50, 0, 0, 0.0f);
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
@@ -4273,13 +4269,13 @@ void func_8016A058(void) {
          * tests -- t<0 (bc1tl, 0), t<128 (bc1fl, 0x80), t<0 again (bc1t, 0) --
          * then the conversion, with 0.0 materialised once in $f4. */
         func_80178134(0x9A, &D_802902D8.unk34,
-                      (s16)MIN(MAX(0.0f, -D_802902D8.unk68 * 15.0f), 128.0f), 0x80);
+                      (s16)MIN(MAX(0.0f, -D_802902D8.unk64.y * 15.0f), 128.0f), 0x80);
     }
     if (D_8029F978.unkD8->unk188 == 1 && D_8029F468.unk1C == 0 &&
         D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk000[0]->unk74 != 5) {
         sp28 = D_8029F978.unk34;
         sp28.y = sp28.y - D_8029F978.unkD8->unk058[0].unk18 * 0.8;
-        if (D_8029F978.unk68 < (-1.0e1f)) {
+        if (D_8029F978.unk64.y < (-1.0e1f)) {
             func_801B66D4(0, &sp28, &D_801ED3C4, 0, 0);
         }
     }
@@ -4341,9 +4337,9 @@ void func_8016A058(void) {
  *    which is jump threading through the second.
  *  - D_801EEC14 is an array (indexed by unk510 at 0x8017204C); func_8016A058
  *    reads its [0].
- *  - ActShad.unk04 (`struct ObjPlane *` in structs.h) is assigned to sp48,
- *    compared with the ActCol plane pointers and passed to func_8017574C:
- *    the same record as this file's `Plane`, hence the casts.
+ *  - ActShad.unk04 is assigned to sp48, compared with the ActCol plane
+ *    pointers and passed to func_8017574C: the same record as this file's
+ *    `Plane`, which completes `struct ObjPlane` since that was seen.
  *  - func_801A9054 returns what it makes (0x80171E8C), the 8-byte-header
  *    record of D_8029020C.
  *  - func_80147000 is called once, with an integer (0x23).
@@ -4390,7 +4386,7 @@ void func_80171924(void) {
         func_80160228(&D_802902D8, 2);
         D_802902D8.unkD0->unk24[2] = 0;
     }
-    if (((D_802902D8.unk28 & 0x8000) && D_802902D8.unk68 < -10.5) || D_802902D8.unk68 < -14.25) {
+    if (((D_802902D8.unk28 & 0x8000) && D_802902D8.unk64.y < -10.5) || D_802902D8.unk64.y < -14.25) {
         if (D_802902D8.unkD8->unk18A != 0 && D_802902D8.unkD8->unk18A != 8) {
             if (D_8028FBD8.unk28 > 0x10) {
                 if (func_80176C3C() == 0) {
@@ -4703,13 +4699,13 @@ void func_80171924(void) {
     } else if (D_802902D8.unkD4->unk04 != 0x21 && D_8028FBD8.unk546 == 0 && D_802902D8.unkD4->unk09 == 0 &&
                func_8015C4C8() == 0 && func_8016536C(3) == 0 &&
                (D_8029F978.unk2C != &D_802902D8 || D_8028FBD8.unk23 != 0) && D_802902D8.unkD8->unk000[0] != NULL) {
-        if (D_802902D8.unkCC->unk04 != NULL && ((Plane *)D_802902D8.unkCC->unk04)->unk00.y > 0.0f) {
+        if (D_802902D8.unkCC->unk04 != NULL && D_802902D8.unkCC->unk04->unk00.y > 0.0f) {
             found = 0;
-            sp48 = (Plane *)D_802902D8.unkCC->unk04;
+            sp48 = D_802902D8.unkCC->unk04;
             for (i = 0; i < 4; i++) {
                 if (D_802902D8.unkD8->unk000[i] == sp48 ||
                     (D_802902D8.unkD8->unk000[i] != NULL &&
-                     VDOT(&((Plane *)D_802902D8.unkCC->unk04)->unk00, &D_802902D8.unkD8->unk000[i]->unk00) > 0.95)) {
+                     VDOT(&D_802902D8.unkCC->unk04->unk00, &D_802902D8.unkD8->unk000[i]->unk00) > 0.95)) {
                     found = 1;
                     break;
                 }
@@ -5439,9 +5435,9 @@ void func_80174D4C(void) {
         func_801490AC(&sp40, &sp40, t->unk78.y);
         func_80148CC8(&D_8028FBD8.unk3C0.unk34, &t->unk34, &sp40, -22.0f);
         D_8028FBD8.unk3C0.unk78.y = func_801496C8(D_8028FBD8.unk3C0.unk78.y - D_8028FBD8.unk50C);
-        sp10.x = 1.0f;
-        sp10.y = 0.0f;
-        sp10.z = 0.0f;
+        sp10.xyz.x = 1.0f;
+        sp10.xyz.y = 0.0f;
+        sp10.xyz.z = 0.0f;
         if (t == &D_802902D8) {
             sp10.w = D_802902D8.unk78.x + 3.141592654;
         } else {
@@ -5456,9 +5452,9 @@ void func_80174D4C(void) {
         sp40.y = 1.0f;
         func_8014915C(&sp40, &sp40, t->unk78.x, 0);
         func_801490AC(&sp40, &sp40, t->unk78.y);
-        sp10.x = sp40.x;
-        sp10.y = sp40.y;
-        sp10.z = sp40.z;
+        sp10.xyz.x = sp40.x;
+        sp10.xyz.y = sp40.y;
+        sp10.xyz.z = sp40.z;
         sp10.w = D_8028FBD8.unk3C0.unk78.y - t->unk78.y;
         func_80148C3C(&sp20, &sp10);
         func_801488C0(&D_8028FBD8.unk3C0.unk9C, &sp20, &sp30);

@@ -127,19 +127,33 @@ typedef struct Vec3f {
 #define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
 #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
-/* A quaternion, (x, y, z) the vector part and w the scalar part: what
+/* A quaternion, xyz the vector part and w the scalar part: what
  * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
  * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
- * an axis-angle through it (axis in x/y/z, angle in w). Every actor record
- * has two, at +0x9C and +0xAC.
+ * an axis-angle through it (axis in xyz, angle in w). Every actor record has
+ * two, at +0x9C and +0xAC.
  * CHOICE of name: nine files called it Quat and five Vec4f; Quat is the maths
- * file's. Four of the nine named the members unk00..unk0C; x/y/z/w are the
- * maths file's, whose code is the only code that tells them apart. */
+ * file's.
+ *
+ * THE VECTOR PART IS A Vec3f OF ITS OWN (it was four floats x, y, z, w until
+ * notes/reconcile/RENAMES.md). What the ROM shows: the first three words are
+ * moved as one aggregate (func_801B3CA8 copies D_801ED3E0's into an actor's
+ * unkAC, three lw/sw, and stores w separately; func_801A02A0 copies them into
+ * a Ptcl), and the vector part alone is handed to functions and macros that
+ * take a Vec3f (func_80149568 normalises an actor's unkAC axis in two files;
+ * func_801B10B8 is given D_801ED3E0's; func_80128F74 runs VSUB, VEC_LEN,
+ * VSCALE and VADD over a local one and then sets its w). On four floats that
+ * took six casts in five files, a Quat * passed where a Vec3f * was wanted
+ * in a sixth, and a private { Vec3f xyz; f32 w; } in code_801AE510.c. With
+ * this shape none of it is needed, and every object in the tree is
+ * byte-identical (72 component accesses respelled, 33 of them in the maths
+ * file).
+ * What is ours: that the original had this shape and not the casts (both
+ * give the same code), and the member's name, which is the one
+ * code_801AE510.c used. */
 typedef struct Quat {
-    /* 0x0 */ f32 x;
-    /* 0x4 */ f32 y;
-    /* 0x8 */ f32 z;
-    /* 0xC */ f32 w;
+    /* 0x0 */ Vec3f xyz;
+    /* 0xC */ f32   w;
 } Quat; /* 0x10 */
 
 /* A 4x4 float matrix as an assignable struct. The matrix stack in
@@ -294,7 +308,15 @@ typedef struct ActAnim {
 /* +0xE0: the actor's collision planes, an array. The ROM names it too:
  * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it
  * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
- * like the six above, and for the same reason. */
+ * like the six above, and for the same reason.
+ *
+ * ONE RECORD, ONE TAG: it is also what ActShad.unk04 and Unk5AC.unk4E4 point
+ * at and what ActCol names in its first four words (the planes an actor
+ * touches). Until notes/reconcile/RENAMES.md four files completed a second
+ * tag, `struct Plane`, for those uses; func_80171924 (code_80165340.c)
+ * assigns ActShad.unk04 to one, compares it with the ActCol pointers
+ * (0x80172EB0) and passes it to func_8017574C, and code_8019A990.c and
+ * code_80191120.c had the same ActCol member under the two tags. */
 struct ObjPlane;
 
 /* One actor: the player, the ball, the camera's and the scene's own records,
@@ -387,9 +409,11 @@ typedef struct Actor {
     /* 0x40 */ Vec3f unk40;              /* 8015C350, 80165340, 80180A80, 8019A990 */
     /* 0x4C */ Vec3f unk4C;              /* 80179810: func_8017AE0C copies unk34 here whole (lw/sw x3, 0x8017AE34) */
     /* 0x58 */ Vec3f unk58;              /* velocity. nine files */
-    /* 0x64 */ f32   unk64;              /* 8019A990 */
-    /* 0x68 */ f32   unk68;              /* 80165340, 8019A990 */
-    /* 0x6C */ f32   unk6C;              /* 8019A990 */
+    /* 0x64 */ Vec3f unk64;              /* A Vec3f: func_80167604 copies it whole into unk58 (lw/sw x3,
+                                          * 0x80167D5C..0x80167D74), and code_80139D70.c assigns the
+                                          * player's whole (it had it as a Vec3f global of its own,
+                                          * D_8029F9DC). It was three floats, unk64/unk68/unk6C, from
+                                          * 8019A990 and 80165340, which read them one at a time */
     /* 0x70 */ f32   unk70;              /* 8015C350, 80165340, 8019A990 */
     /* 0x74 */ f32   unk74;              /* 8015C350, 80165340 */
     /* 0x78 */ Vec3f unk78;              /* angles. fifteen files; copied whole at 0x80194EF8 */
@@ -862,7 +886,6 @@ typedef struct PtclList {
 struct Pcl;             /* Unk5AC.unk518: what func_801B66D4 returns; opens with an Actor
                          * (code_80165340.c: { Actor; u8[4]; sprite }, 0x120 bytes) */
 struct Prop;            /* Unk5AC.unk568[], code_80165340.c */
-struct Plane;            /* Unk5AC.unk4E4: a surface an actor touches; several files */
 struct Unk300;          /* Unk164.unk04: the 0x300-byte record that opens with an Actor; six files */
 
 /* The 0x5AC-byte object at 0x8028FBD8.  Base and size are the ROM's own:
@@ -963,7 +986,7 @@ typedef struct Unk5AC {
                                     * definition) */
     /* 0x4D4 */ f32   *unk4D4;
     /* 0x4D8 */ u8     unk4D8[0xC];
-    /* 0x4E4 */ struct Plane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
+    /* 0x4E4 */ struct ObjPlane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
                                     * passed on as a plane at 0x80138698 */
     /* 0x4E8 */ s32    unk4E8;     /* 80165340 (func_80171924): lw / addiu 1 / sw at 0x80172C60,
                                     * `sw $zero` at 0x80172C7C; frames the plane in unk4E4 has

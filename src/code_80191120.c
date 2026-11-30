@@ -145,7 +145,7 @@ typedef struct NmeAi {
 
 /* A surface an actor is touching: its normal first (src/code_80165340.c
  * has more of it). */
-typedef struct Plane {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 } Plane;
 
@@ -175,7 +175,7 @@ typedef struct Hit {
 } Hit; /* 0x24 */
 
 typedef struct ActCol {
-    /* 0x000 */ struct Plane *unk000[4];   /* as in src/code_80165340.c's view */
+    /* 0x000 */ struct ObjPlane *unk000[4];   /* as in src/code_80165340.c's view */
     /* 0x010 */ u8  pad010[0x48];
     /* 0x058 */ Hit unk058[8];
     /* 0x178 */ u8  pad178[0x10];
@@ -300,7 +300,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * pooled float constant there.  Every call in this file passes zero, and
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
-extern void func_80133998(void *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern f32   D_801F01A0;

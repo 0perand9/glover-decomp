@@ -23,6 +23,14 @@
 #include "common.h"
 #include "structs.h"
 
+/* not defined in C */
+/* Still assembly (asm/main2z.s); read off its body. An actor: unkDC is loaded off arg0 (lw 0xDC, 0x801339B4). arg2 and arg3 are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). arg4 is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
+void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
+/* Still assembly; an actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
+void func_80133B9C(Actor *o);
+/* Still assembly (code_801AE510.c). f32: the body moves $a2 to $f14 (0x801B3A28). s8, s8: func_801B3BB8, in the same file, narrows its first argument at the call (sll/sra 24 at 0x801B3C68); with s32 there that caller's object is four bytes short. One file had (s8, s8, s32), the other (s32, s32, f32). */
+void func_801B39DC(s8 arg0, s8 arg1, f32 arg2);
+
 /* src/code_8010E0D0.c */
 void func_8010E6AC(void);
 void func_8010F94C(void);

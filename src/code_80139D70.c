@@ -154,7 +154,6 @@ extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
 extern s16 D_8029010A;
-extern Vec3f  D_8029F9DC;
 extern Vec3f  D_8025D678;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
@@ -1495,7 +1494,7 @@ void func_8013F358(void) {
         D_8029F978.unk28 &= ~0x40000000;
         func_8015D020(&D_802902D8);
         func_8015D020(&D_8029F978);
-        D_8029F9DC = sp10;
+        D_8029F978.unk64 = sp10;
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {

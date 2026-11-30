@@ -90,27 +90,12 @@ object links to the same bytes (`notes/reconcile/member.py`):
   `s8 D_801E7530[]` indexed [1] and [4]): the real member carries the same
   flag and every one of those files is byte-identical with it.
 
-**A caution about the absence of exceptions.** It is a result about the
-objects tried, which are the two whose layout was already agreed. A
-conversion is only attempted where the symbol's declared type is the member's
-type; the ones below were NOT attempted, and some of them may well turn out
-to be exceptions.
-
-Not attempted, inside the actor records:
-
-| symbol | file | why not |
-|---|---|---|
-| `u8 D_8028F914[]`, `u8 D_80290374[]` | code_801425D0.c | opaque byte arrays where the record has a Vec3f and a Quat; needs the call sites read |
-| `f32 D_8028F958[]` | code_8014A5C0.c | indexed [0] and [1]: it is `unk78[]` of the record, the tool does not map an array onto an array |
-| `Vec3f D_8029F9DC`, `Vec3f D_80290350` | code_80139D70.c | a vector where the shared struct has `unk64/68/6C` and `unk78[3]`; one of the two spellings is wrong and that file's use has to say which |
-| `Blk D_80290300` | code_8019A990.c, code_801A8E30.c, code_801AE510.c | a second struct laid over the record at 0x802902D8 from +0x28; `Blk`'s members have to be mapped onto `Actor`'s |
-| `Quat D_8029FA14`, `World D_8029F978` | code_801AE510.c | its `World` has a Vec3f + f32 at +0xAC where the shared struct has a Quat (an axis and an angle: both readings are of the same four floats) |
-| `D_802903AC`, `D_8029F9AC` and the file's `Unk300` | code_80191120.c | held by another agent |
-
-Not attempted, other objects (`inventory_globals.md` lists every address):
-everything inside `D_8028FBD8` (0x5AC), `D_80290188`, `D_8029F468`, the
-camera object, and the three actor-list sentinels at 0x80269F70, 0x8026A058
-and 0x8026A148.
+**What has not been converted** is listed, per file and symbol, in
+`BLOCKERS.md`, which is generated from the tree; the hand-kept tables that
+stood here were out of date. A row there whose member column says "no member
+of that type there" is a symbol whose declared type disagrees with the
+shared struct at that offset: one of the two is wrong, and that is where the
+next exception, if there is one, will come from.
 
 ## Read through a pointer because direct members do not match
 
@@ -157,6 +142,20 @@ object is byte-identical with the shared spelling and no matched code tells
 the two apart. "Would decide it" is the kind of instruction to look for when
 new code lands in these structs.
 
+**Two checks before a row goes here.** Both have removed a row that I had
+put in:
+
+1. *Is the odd-width access an argument?* A parameter narrower than the
+   member makes cc1 load only the part it needs: `func_80182F0C(actor,
+   actor->unk24)` with a `u8` parameter is the ROM's `lbu 0x25` of an s16 at
+   +0x24, and `func_801A7AC4(q->unk26)` the same at +0x27. A byte read
+   inside a halfword member is first of all a missing prototype.
+2. *Does the load's sign say anything?* A 16-bit value copied to a 16-bit
+   place is loaded with `lhu` whatever its sign (measured: the demo cursor's
+   three reads are byte-identical through `s16 *` and through `u16 *`). Only
+   a load whose value is then used wider (extended, compared, added) shows
+   the member's sign.
+
 | member | shared | the other spelling | why undecided | would decide it |
 |---|---|---|---|---|
 | `ActBeh` +0x24, +0x25 | `s8 unk24[3]` (code_8015C350.c indexes it with a variable) | `u8 unk24; s8 unk25;` (code_80133E60.c, code_80162BE0.c) | +0x25 is read with `lb` (0x80136950), which agrees with s8. +0x24 is only ever stored | a LOAD of +0x24: `lbu` would make element 0 unsigned and the member not one `s8[3]` |
@@ -164,19 +163,26 @@ new code lands in these structs.
 | `ActBeh.unk44` | `u32` (code_801AE510.c) | `s32` (code_80191120.c) | no signed or unsigned compare, shift or conversion of it in matched code | `slt` against `sltu`, `sra` against `srl`, or a conversion to float |
 | `ActStats.unk03` | `s8` (code_8015C350.c) | `u8` (code_80133E60.c, which never reaches it) | one file reads it | a second file loading it: `lb` or `lbu` |
 | `Actor.unk28` | `u32` | `s32` in five files | only masked and tested for zero | as `ActBeh.unk44` |
-| `Actor.unk22` | `s8` (`lb 0x22($v0)` in func_8016A058) | `u8` in code_801425D0.c and code_80191120.c, which only store | decided for now by the one load | an `lbu` of it elsewhere would be a contradiction, not a choice |
+| `Actor.unk22` | `s8` (`lb 0x22($v0)` in func_8016A058; since then compared with a constant, through the shared member, in matched code of code_8012C5E0.c, code_80197360.c, code_8019A990.c and code_801B7B40.c: none is an argument) | `u8` in code_801425D0.c and code_80191120.c, which only store | no longer open in practice: five files load it signed | an `lbu` of it elsewhere would be a contradiction, not a choice |
 | `Unk801E7530.unk04`, `.unk05[]` | `s8` (code_80182090.c and func_8016A058 read with `lb`) | `u8` in code_8011C7F0.c, which only stores | as `Actor.unk22` | an `lbu` |
 | `func_80147000`'s parameter | `s32` | `u32` | a float argument is converted unsigned in two files and signed in two; one side carries an explicit cast whichever it is | nothing in a caller can; only a caller passing a value whose promotion differs |
 | `Actor.unk90` | `f32[3]` (code_8015C350.c indexes it with a variable) | `Vec3f`, like `unk78` and `unk84` beside it | nothing copies it whole | an aggregate copy (three consecutive lw/sw or lwc1/swc1 of +0x90/94/98) |
 | `Plat.unk14` | `u32` (code_80179810.c, code_8011AB30.c, code_8012C5E0.c, code_80180A80.c, code_801B4010.c, code_80165340.c) | `s32` (code_8011C7F0.c, code_80155B90.c, code_8015C350.c, code_80182090.c) | flag bits: only masked, or-ed and tested (`lw 0x14` / `andi`), in all nine | as `ActBeh.unk44` |
 | `Plat.unk74`, `unk75`, `unk76` | `u8` (code_80182090.c) | `s8` | stored only (`sb` at 0x80182EDC, 0x80187264, 0x80187278) | a load: `lb` or `lbu` |
-| the demo cursor's pointee (`D_801FB260`, `D_801EC768`) | `u16 *` (code_80133E60.c defines both; it reads through the cursor with `lhu`: 0x801355E4, 0x801357A8, 0x801357D4) | `s16 *` | code_80180A80.c stores the end marker -1 through it with `li $v0,-1` / `sh` (0x80181858, 0x8018185C); through `u16 *` cc1 loads the constant as `li $v0,0xFFFF` (measured, one word), so that store carries a `(s16 *)` cast. With an `s16` pointee the three reads would need a cast to give `lhu`. Decided only up to "one of the two files carries a cast" | a second signed or unsigned use on either side: another constant stored through it, or a load in a file that does not also define it |
 
 `ActStats.unk00` (beside `unk03` above) was never on this list, because only
 one file used it; it is DECIDED all the same: `s8`, by the branch
 feat/tu-8012C5E0 on the owner's instruction, from seventeen `lb` loads in
 func_801308A4 and func_8012D478 (code_8012C5E0.c). The addresses are at the
 member in `include/structs.h` and the row is in `RENAMES.md`.
+
+The demo cursor's pointee (`D_801FB260`, `D_801EC768`) was on this list and
+is DECIDED: `s16 *`. code_80180A80.c stores the end marker -1 through it with
+`li $v0,-1` (0x80181858), which a `u16` pointee does not give. I had read
+code_80133E60.c's three `lhu` loads through it as evidence for `u16`; they
+are not (check 2 above: each is stored straight to a 16-bit global), and
+that file's own comment had said so. With `s16 *` every object is identical
+and no file casts.
 
 `Actor` +0x24 / +0x25 was on this list for one round and is DECIDED: the one
 byte read of +0x25 in the ROM (`lbu` at 0x80182B7C) is `Actor.unk24`, an

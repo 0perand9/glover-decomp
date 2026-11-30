@@ -668,7 +668,6 @@ extern Asset *D_802988BC;
 
 void func_801758D0(s32 arg0);
 void func_801AE510(void);
-void func_80133998(void *arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4);
 void func_801A7360(void);
 s32  func_80139CA0(char *name);
 
@@ -2395,8 +2394,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 
 extern Meter  D_80284DC0[];
-extern u16   *D_801EC768;
-extern u16   *D_801FB260;
 extern s32    D_801EF480;
 extern s32    D_801EF484;
 extern s32    D_801EFDC0;
@@ -2470,7 +2467,7 @@ void func_8011FF40(s32 level) {
         D_801EC768 = func_8013FCDC(0x2800, 0, "reckey");
         D_801FB260 = D_801EC768 + 2;
     } else if (D_801EC7F0 == 2) {
-        D_801EC768 = (u16 *)func_801526C4(level);
+        D_801EC768 = (s16 *)func_801526C4(level);
     }
     func_8011C870();
     func_8011FD64();
@@ -4166,7 +4163,6 @@ extern Vec3f   D_801EFCCC;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
 void func_801B392C(s32 arg0);
-void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
 f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_8018C700(s16 arg0, s32 arg1);
@@ -5391,21 +5387,21 @@ void func_80128F74(void) {
         D_801F846C = D_801F8468->unk3C;
     }
     if (D_801F8468 != NULL) {
-        VSUB(&sp28, &D_801E76B0[0].unk00, &D_801F846C);
-        if (VEC_LEN(&sp28) < D_801E7684) {
+        VSUB(&sp28.xyz, &D_801E76B0[0].unk00, &D_801F846C);
+        if (VEC_LEN(&sp28.xyz) < D_801E7684) {
             func_801B66D4(0xF, &D_801F8468->unk3C, &D_801ED3C4, 0, 0);
             func_801B7764(&D_801F8468->unk3C, 5, 0x13);
             func_801A8EF8(D_801F8468);
             D_801F8468 = NULL;
         } else {
-            func_80149568(&sp28);
+            func_80149568(&sp28.xyz);
             sp28.w = D_802004E0 / D_801E7680;
             sp18.x = 6.0f;
             sp18.y = 0.0f;
             sp18.z = 0.0f;
             func_801499EC(&sp18, &sp18, &sp28);
-            VSCALE(&sp28, D_801E7684);
-            VADD(&D_801F846C, &D_801F846C, &sp28);
+            VSCALE(&sp28.xyz, D_801E7684);
+            VADD(&D_801F846C, &D_801F846C, &sp28.xyz);
             VADD(&D_801F8468->unk3C, &D_801F846C, &sp18);
         }
     }
