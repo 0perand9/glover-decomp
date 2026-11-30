@@ -247,7 +247,6 @@ extern s32 D_802901B8[];
 extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern s32 D_802901B0;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
 extern f32 D_8010B8B4;
@@ -383,7 +382,7 @@ f32 func_801B1498(void) {
 }
 
 f32 func_801B150C(void) {
-    if (D_802901B0 != 0) {
+    if (D_80290188[10] != 0) {
         return D_8010B8AC;
     }
     switch (D_8029F46C.mode) {
