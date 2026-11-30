@@ -118,7 +118,7 @@ extern void func_8013407C(s32 arg0);
 
 extern u8    D_801EC7A4;
 extern Obj  *D_8026A148;
-extern Vec3f D_8028FA00;
+extern Camera D_8028F9C8;
 extern Vec3f D_8028FA0C;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
@@ -1238,13 +1238,13 @@ void func_8013E1B0(s32 arg0) {
             if (D_801E7530[0].unk01 >= 0x2E) {
                 if (D_8026A148->unkDC == NULL || D_8026A148->unkDC->unk4 == 0) {
                     D_8028F8E0.unk34 = D_801F95C8;
-                    D_8028FA00 = D_801F95F0;
+                    D_8028F9C8.unk004.unk34 = D_801F95F0;
                 }
                 D_802902D8.unk26 = 0;
                 D_8029F978.unk26 = 0;
             }
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
-            D_802586F8[D_801EC7F4] = D_8028FA00;
+            D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
             func_80165230();
             if (D_801E7530[0].unk00 != 1 && D_801E7530[0].unk00 != 2 && D_802004E0 >= 0xB && D_801E7530[0].unk01 >= 0x2E) {
                 if (D_801E7530[0].unk01 == 0x28) {
@@ -1255,9 +1255,9 @@ void func_8013E1B0(s32 arg0) {
                 if (func_8014944C(D_8028F8E0.unk78.x, D_8028FB84) > D_80105CE0 ||
                     func_8014944C(D_8028F8E0.unk78.y, D_8028FB88) > D_80105CE8 ||
                     (func_80148EBC(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
-                     (sp18 = (func_80148EBC(&D_8028FA00, &D_8028FA0C) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
+                     (sp18 = (func_80148EBC(&D_8028F9C8.unk004.unk34, &D_8028FA0C) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
                     D_8028F8E0.unk40 = D_8028F8E0.unk34;
-                    D_8028FA0C = D_8028FA00;
+                    D_8028FA0C = D_8028F9C8.unk004.unk34;
                     func_8013A284();
                 }
             }
