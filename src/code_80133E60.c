@@ -67,11 +67,23 @@
  * literals and must stay in text order.
  */
 
-/* The head of the run: the unreferenced "$Revision:" pair every source file
- * in this ROM emits. Nothing points at it, so splat cannot place it by
- * migration; it has to lead the file's rodata by hand or every later literal
- * in the run is emitted 0x24 bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80133E60/D_80105940.s")
+/* The head of the run: the "$Revision:" pair every source file in this ROM
+ * emits, 0x24 bytes at 0x80105940 that nothing references. They are two
+ * `#ident` directives. Measured: for
+ *     #ident "$Revision: 1.17 $"
+ *     #ident "$Revision: 1.49 $"
+ * this cc1 writes `.rdata` and two `.ascii` lines at the head of its output,
+ * with no label and no alignment between them or behind them: two 18-byte
+ * strings 0x12 apart, which no pair of char arrays gives (cc1 word-aligns an
+ * array, so a second one would sit at +0x14). The next thing in .rdata is the
+ * first function's pool behind its own `.align 2`, at pair + 0x24, where the
+ * ROM has it.
+ * In the original they came from two headers every file includes (the same
+ * two revisions appear in libultra's own objects: notes/SDK_REFERENCES.md);
+ * which headers is not known, and include/ is not this file's to edit, so
+ * they stand here. This file has no GLOBAL_ASM pragma left. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The actor sub-objects this file reaches (tags from include/structs.h). Each
  * is the union of what src/code_80165340.c and src/code_80162BE0.c name in
