@@ -1395,14 +1395,29 @@ D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
 D_80101E78 = 0x80101E78; // type:asciz size:0x10 function_owner:func_80131424
 
 // src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
-// entries pin nothing: splat does not write a symbol_addrs line into the link,
-// and none of these names is in undefined_syms_auto.txt. They are here for
-// splat's DISASSEMBLY of the other files, and each can go when the assembly
-// that needs it is C.
+// four entries pin nothing: splat does not write a symbol_addrs line into the
+// link. They are here to shape what splat's DISASSEMBLY writes, and the shift
+// test in that note is what shows none of these names is tied to a number.
 //
-// The size on the pad array is what makes a function still in assembly refer
-// to a member as `D_801FAA90 + 0x36` and not as a symbol of its own
+// D_801FAA90's size makes a function still in assembly refer to a member of
+// the pad array as `D_801FAA90 + 0x36` and not as a symbol of its own
 // (D_801FAAC6), which nothing would define now that the array is one C
-// object: 122 references from 46 functions in twelve objects. Without it the
-// link stops on 21 undefined names.
+// object: 122 references from functions in twelve objects, 21 names. Without
+// it the link stops on those names. It can go when those functions are C.
 D_801FAA90 = 0x801FAA90; // size:0x7D0
+// The other three keep four PINS out of undefined_syms_auto.txt. splat
+// disassembles every function from the ROM whether or not it is C, and a
+// reference to an address inside .data that is not a multiple of four is to
+// it a symbol nobody defines (its scan of a `.data` range only makes symbols
+// on word boundaries), so it writes `D_801EC749 = 0x801EC749;` into the file
+// the link reads -- which silently overrides the C definition with the
+// number. That is how two of this object's variables stayed pinned after
+// they were defined (twelve references that did not move in the shift test).
+// `defined:True` says the name has a definition; the size on the mask array
+// turns D_801EC74E and D_801EC752 (elements 1 and 3, pinned although no
+// object names them) into offsets. These do NOT go away when other files
+// become C: they are needed for as long as undefined_syms_auto.txt is
+// generated and linked.
+D_801EC749 = 0x801EC749; // defined:True
+D_801EC74C = 0x801EC74C; // size:0x1C
+D_801EC772 = 0x801EC772; // defined:True
