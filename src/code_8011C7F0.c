@@ -166,7 +166,6 @@ extern ListB D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
-extern u8 D_8028F9CC[];
 
 void func_80162694(void *arg0);
 extern Fog   D_801ED400;
@@ -338,28 +337,78 @@ typedef struct Wave {
     /* 0x18 */ SfxSlot sfx;
 } Wave;
 
-/* A subset of the Plat layout src/code_80182090.c recovered, at its offsets.
- * unk00, unk14, unk28 (Orbit *), unk2C (Orbit98 *) and the three floats at
- * 0xB4 are that file's own names; 0xA6 is named inside its padA2[6], and the
- * SfxSlot at 0x164 is its pad164[0x1C] -- 0x164 + 0x1C is exactly the 0x180
- * size, so the slot is the struct's tail. unk3C is an s32 there because that
- * file only stores to it; this object dereferences it, so it is a pointer. */
+/* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
+ * (and src/code_80182090.c's `Plat`), with the members this object reaches.
+ * It carries an actor at +0x80, so what this file used to name unkA6 and
+ * unkB4[3] are act.unk26 and act.unk34; the SfxSlot at 0x164 starts on the
+ * byte the actor ends and is the struct's tail. unk18 is the kind
+ * func_801246AC switches on (`lw 0x18($s2)`), unk38 a record whose s16 at
+ * +0x50 that function sets (0x80124A58). */
+typedef struct Path {
+    /* 0x00 */ u8  pad00[0x50];
+    /* 0x50 */ s16 unk50;
+} Path;
+
 typedef struct Plat {
     /* 0x000 */ struct Plat *unk00;
     /* 0x004 */ u8       pad04[0x10];
     /* 0x014 */ s32      unk14;
-    /* 0x018 */ u8       pad18[0x10];
+    /* 0x018 */ s32      unk18;
+    /* 0x01C */ u8       pad1C[0xC];
     /* 0x028 */ Orbit   *unk28;
     /* 0x02C */ Orbit98 *unk2C;
-    /* 0x030 */ u8       pad30[0xC];
+    /* 0x030 */ u8       pad30[8];
+    /* 0x038 */ Path    *unk38;
     /* 0x03C */ Wave    *unk3C;
-    /* 0x040 */ u8       pad40[0x66];
-    /* 0x0A6 */ s16      unkA6;
-    /* 0x0A8 */ u8       padA8[0xC];
-    /* 0x0B4 */ f32      unkB4[3];
-    /* 0x0C0 */ u8       padC0[0xA4];
+    /* 0x040 */ u8       pad40[0x40];
+    /* 0x080 */ Actor    act;
     /* 0x164 */ SfxSlot  sfx;
 } Plat; /* 0x180 */
+
+/* Reduced copies of three objects other files establish whole, with the
+ * members this object reaches, under those files' names.
+ *
+ * The camera object at 0x8028F9C8 (src/code_80162BE0.c's `Camera`): its own
+ * actor at +4, the position it follows at +0x100, and the fixed-shot members
+ * func_801246AC sets. This file used to declare unk004, unk100, unk12C and
+ * unk15C as symbols of their own (D_8028F9CC, D_8028FAC8, D_8028FAF4,
+ * D_8028FB24); every function matched that way is byte-identical with the
+ * members.
+ *
+ * The 0x5AC-byte object at 0x8028FBD8 and the 0x164-byte one at 0x8029F468
+ * (src/code_80165340.c's `Unk5AC` and `Unk164`): unk20 was this file's
+ * D_8028FBF8, unk574 its D_8029014C, unk124 its D_8029F58C. */
+typedef struct Camera {
+    /* 0x000 */ f32    unk000;
+    /* 0x004 */ Actor  unk004;
+    /* 0x0E8 */ u8     pad0E8[0x18];
+    /* 0x100 */ Vec3f *unk100;
+    /* 0x104 */ u8     pad104[0x28];
+    /* 0x12C */ s32    unk12C;
+    /* 0x130 */ s32    unk130;
+    /* 0x134 */ Vec3f  unk134;
+    /* 0x140 */ u8     pad140[0x1C];
+    /* 0x15C */ f32    unk15C;
+} Camera;
+
+typedef struct Unk5AC {
+    /* 0x000 */ s16     unk00;
+    /* 0x002 */ u8      pad002[0x1E];
+    /* 0x020 */ s16     unk20;
+    /* 0x022 */ u8      pad022[0x552];
+    /* 0x574 */ SfxSlot unk574[2];
+} Unk5AC; /* 0x5AC */
+
+typedef struct Unk164 {
+    /* 0x000 */ u8      pad000[0x124];
+    /* 0x124 */ SfxSlot unk124[2];
+    /* 0x15C */ u8      pad15C[4];
+    /* 0x160 */ s8      unk160;
+} Unk164;
+
+extern Camera D_8028F9C8;
+extern Unk5AC D_8028FBD8;
+extern Unk164 D_8029F468;
 
 /* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
  * padding past what that file needed spelled out: its
@@ -430,8 +479,6 @@ extern Plat    D_802904D4;
 extern ListN   D_802AAF60;
 extern ListM   D_8029F210;
 extern Unk300  D_802996E8[];
-extern SfxSlot D_8029014C[2];
-extern SfxSlot D_8029F58C[2];
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
@@ -470,8 +517,6 @@ extern Vec3f D_801ED3C4;
 extern s32   D_801E65C0;
 extern s32   D_801E65C4;
 extern f32   D_801E762C;
-extern void *D_8028FAC8;
-extern f32   D_8028FB24;
 
 f32  sinf(f32 x);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
@@ -620,14 +665,13 @@ extern char D_801010E8[];
  * (they sit right after func_8011DF60's own D_801F7D90 handles, at [14] and
  * [15], but nothing in the code proves one aggregate). D_802846F8 is the
  * text buffer src/code_80180A80.c also sprintf()s into, declared the same
- * way; D_8028FAF4 is an s32 flag as in src/code_80139D70.c. */
+ * way. */
 extern s32  D_801E75A0;
 extern s32  D_801E75A4;
 extern s32  D_801E75A8;
 extern s32  D_801F7DC8;
 extern s32  D_801F7DCC[];
 extern char D_802846F8[];
-extern s32  D_8028FAF4;
 /* Called only from func_8011E51C here; both still ship as assembly
  * elsewhere, so the prototypes are the call sites' own shapes: two
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
@@ -697,11 +741,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
  * argument and ignores the result. */
 void func_8012ACC0(void);
 
-/* Widths read off the opcodes at every reference in the ROM, not guessed:
- * D_8028FBF8 is only ever reached by `lh`/`sh` (6 stores, 2 loads) and
- * D_802901E0 only by `lw`/`sw` (7 references). */
-extern s16 D_8028FBF8;
-extern s32 D_802901E0;
 
 
 
@@ -832,7 +871,7 @@ void func_8011C870(void) {
  * it owns four strings and the -5000.0f in the pool, and could not have been
  * written while the run sat in main_rdata.
  *
- * `p->unkB4[1]` is 0xB8, inside the three floats src/code_80182090.c already
+ * `p->act.unk34.y` is 0xB8, the y of the position of the actor at +0x80
  * recovered at 0xB4 -- no new member is needed for it. The shared
  * `addiu $a1,$zero,0x2A` in the `beq`'s delay slot is reorg hoisting the
  * argument both calls to func_80133998 need; it is not a source-level
@@ -852,8 +891,8 @@ void func_8011C8F4(s32 level) {
     if (level == 8) {
         for (i = D_801EAA44[D_801EAB24].unk13 + 1; i < 8; i++) {
             p = func_8017DBA0(i);
-            p->unkA6 = 0;
-            p->unkB4[1] = -5000.0f;
+            p->act.unk26 = 0;
+            p->act.unk34.y = -5000.0f;
             p->unk14 &= 0xFFFDFFFF;
         }
     }
@@ -913,7 +952,7 @@ void func_8011CAF8(void) {
     drainSceneList();
     func_801456DC();
     func_801627AC(&D_8028F8E0);
-    func_801627AC(D_8028F9CC);
+    func_801627AC(&D_8028F9C8.unk004);
     func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
     func_80162BE0();
@@ -1126,7 +1165,7 @@ void func_8011DF60(void) {
         D_801E7598 = 0;
         D_801E7599 = 0;
         func_8011FD80();
-        D_8028FAC8 = &D_801ED3C4;
+        D_8028F9C8.unk100 = &D_801ED3C4;
         func_8011D88C(7);
         D_801ED400.enable = 0;
         func_8014D548();
@@ -1401,7 +1440,7 @@ void func_8011E51C(void) {
     }
     if (func_8014D5E0() != 0) {                         /* 0x8011E9C0: confirm */
         D_801E75A8 = 0;
-        D_8028FAF4 = 0;
+        D_8028F9C8.unk12C = 0;
         func_8011C810();
         D_80201004 = 0;
         D_802004E0 = 0;
@@ -1461,14 +1500,14 @@ void func_8011F9F4(void) {
     D_801E7530[0].unk04 = 0;
     D_801E7530[0].unk03 = 0;
     D_801E7530[0].unk54 = 0;
-    D_8028FBF8 = 0;
+    D_8028FBD8.unk20 = 0;
     func_8013FBC0(D_80290188, 100);
     D_801EAA44[D_801EAB24].unk10 = D_80290188[2] =
         D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = &D_802902D8.unk34;
-    D_8028FB24 = 180.0f;
+    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    D_8028F9C8.unk15C = 180.0f;
 }
 
 /* Reloads a run from the save slot. Two levers, both with the alternative
@@ -1489,7 +1528,16 @@ void func_8011F9F4(void) {
  * disjoint -- through a pointer, or into the same object. Same reason the
  * `?:` for D_80290188[2] has to precede the `[3]` store: written the other
  * way round the store is emitted ahead of the branch and in symbolic form,
- * 55/118. */
+ * 55/118.
+ *
+ * The camera's two members (0x8028FAC8, 0x8028FB24) are written after
+ * `D_80290188[0] = ...unk0C`, as func_8011F9F4 has them behind its own
+ * D_80290188 stores. While this file declared them as two scalars the
+ * function matched with the camera pointer written ahead of that statement
+ * (a scalar store floats past the varying load; a member's does not): with
+ * the members, all 120 orders of the five statements from `[3] = 3` were
+ * built and only this one and the one with the last two swapped are the
+ * ROM's (107/118 for the old order). */
 void func_8011FB8C(void) {
     s32 i;
 
@@ -1508,16 +1556,16 @@ void func_8011FB8C(void) {
     D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
     D_801E7530[0].unk54 = 0;
     D_801EFD00 = -1;
-    D_8028FBF8 = 0;
+    D_8028FBD8.unk20 = 0;
     func_8013FBC0(D_80290188, 100);
     D_80290188[2] = (D_801EAA44[D_801EAB24].unk10 < 3)
                         ? 3
                         : D_801EAA44[D_801EAB24].unk10;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_8028FAC8 = &D_802902D8.unk34;
     D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
-    D_8028FB24 = 180.0f;
+    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    D_8028F9C8.unk15C = 180.0f;
     D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
     D_801FA9A8[1] = D_801EAA44[D_801EAB24].unk01;
     D_801FA9A8[2] = D_801EAA44[D_801EAB24].unk02;
@@ -1527,8 +1575,8 @@ void func_8011FB8C(void) {
  * pending read and write with no aliasing test, so stores never reorder among
  * themselves and the emitted `sh` before `sw` is the original's order. */
 void func_8011FD64(void) {
-    D_8028FBF8 = 0;
-    D_802901E0 = 15;
+    D_8028FBD8.unk20 = 0;
+    D_80290188[22] = 15;
 }
 
 /* The same 21-call init run as func_8011FE48 below, with one extra call at
@@ -2132,7 +2180,7 @@ void func_801282BC(void) {
         func_801B7B40();
         func_801779F0();
         func_8014A9FC();
-        D_8028FAC8 = &D_801ED3C4;
+        D_8028F9C8.unk100 = &D_801ED3C4;
         func_8011D88C(1);
         D_801ED400.enable = 0;
         func_8014D548();
@@ -2549,8 +2597,8 @@ void func_8012A850(void) {
         RESCALE_SFX(m->sfx);
     }
     for (i = 0; i < 2; i++) {
-        RESCALE_SFX(D_8029014C[i]);
-        RESCALE_SFX(D_8029F58C[i]);
+        RESCALE_SFX(D_8028FBD8.unk574[i]);
+        RESCALE_SFX(D_8029F468.unk124[i]);
     }
 }
 
