@@ -1067,15 +1067,58 @@ void func_801A40F4(Unk300 *o) {
     o->unkCC->unk08 = o->unkD8->unk70 * 0.8;
 }
 
-/* func_801A41B4: byte-exact in .text (174/174) but BLOCKED on run-43 rodata
- * ownership -- it compiler-pools four fixunssfsi 2^31 constants
- * (D_8010AF00..D_8010AF0C), which live in this TU's verbatim-linked run 43.
- * Since no currently-matched function in this TU emits any compiler .rodata,
- * emitting these would duplicate the ROM's bytes and shift the image.  It can
- * only land once run 43 is carved as a ".rodata, code_8019A990" subsegment,
- * which requires the whole TU decompiled so the pools tile the run exactly.
- * Candidate + diagnosis queued in notes/nearmiss/func_801A41B4_174of174_rodata_blocked.c. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A41B4.s")
+/* The node func_801AA5BC hands out (src/code_801A8E30.c's Obj: list links at
+ * 0x0/0x4, the body behind them), as far as func_801A41B4 touches it. */
+typedef struct Effect {
+    /* 0x000 */ u8  pad000[0x3C];
+    /* 0x03C */ Vec3f pos;
+    /* 0x048 */ u8  pad048[0x18];
+    /* 0x060 */ Vec3f vel;
+    /* 0x06C */ u8  pad06C[0x98];
+    /* 0x104 */ s16 unk104;
+    /* 0x106 */ s16 unk106;
+    /* 0x108 */ u8  pad108[0x10];
+    /* 0x118 */ u16 unk118;
+    /* 0x11A */ u16 unk11A;
+    /* 0x11C */ u8  pad11C[0x20];
+    /* 0x13C */ s16 unk13C;
+    /* 0x13E */ s16 unk13E;
+    /* 0x140 */ u8  pad140[0x10];
+    /* 0x150 */ u16 unk150;
+    /* 0x152 */ u16 unk152;
+} Effect;
+
+extern Effect *func_801AA5BC(s32 arg0);
+extern void func_801A96A8(Effect *o, s32 arg1, s32 arg2);
+extern void func_801A8E54(Effect *o);
+
+/* Spawns one effect node of kind arg2 at *arg0 (jittered by -10..10 on each
+ * axis) moving with *arg1, and scales its two size pairs: 0x118/0x150 and the
+ * four signed halfwords by arg3, 0x11A/0x152 by arg4.
+ *
+ * The four unsigned halfwords go through cc1's float -> unsigned expansion,
+ * which is what pools 2147483648.0f four times (0x8010AF00..0x8010AF0C): the
+ * signed four are a bare trunc.w.s.  That pool is why the function waited for
+ * the object to own its rodata run. */
+void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
+    Effect *e = func_801AA5BC(arg2);
+
+    e->pos = *arg0;
+    e->pos.x = e->pos.x + (f32)(func_80147000(0x15) - 0xA);
+    e->pos.z = e->pos.z + (f32)(func_80147000(0x15) - 0xA);
+    e->pos.y = e->pos.y + (f32)(func_80147000(0x15) - 0xA);
+    e->vel = *arg1;
+    func_801A96A8(e, 0, 0);
+    e->unk118 = e->unk118 * arg3;
+    e->unk150 = e->unk150 * arg3;
+    e->unk11A = e->unk11A * arg4;
+    e->unk152 = e->unk152 * arg4;
+    e->unk104 = e->unk104 * arg3;
+    e->unk106 = e->unk106 * arg3;
+    e->unk13C = e->unk13C * arg3;
+    e->unk13E = e->unk13E * arg3;
+    func_801A8E54(e);
+}
 
 void func_801A446C(Unk300 *o) {
     if (D_802004E0 % 20 == o->unkD4->unk02) {
