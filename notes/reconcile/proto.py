@@ -283,8 +283,9 @@ def apply(name, proto=None, keep=(), why=""):
             if not marked:
                 lines[first:first] = marker(name, canon, section, why if isinstance(why, str) else why.get(f, ""))
             # the macro has to be seen before functions.h is
-            inc = next(i for i, l in enumerate(lines) if l.startswith('#include "functions.h"'))
-            lines[inc:inc] = ["#define LOCAL_PROTOTYPE_%s" % name]
+            if ("#define LOCAL_PROTOTYPE_%s" % name) not in lines:
+                inc = next(i for i, l in enumerate(lines) if l.startswith('#include "functions.h"'))
+                lines[inc:inc] = ["#define LOCAL_PROTOTYPE_%s" % name]
             desc.append("  kept   %s: %s" % (f, dd[0][2]))
         else:
             for (a, b, text, trailing) in reversed(dd):
@@ -484,6 +485,36 @@ def cmd_show(name):
         print("declared %s:%d  %s%s" % (f, x[0] + 1, x[2], ("   " + x[3]) if x[3] else ""))
 
 
+def confirm_differs(log):
+    """An object that differs is measured a SECOND time from nothing before it
+    is believed: every intermediate of that source is deleted and the object
+    rebuilt. -> (rc, log) of the second measurement.
+
+    Why: a batch once reported a difference that a re-run did not show
+    (D_8029011C in code_8011AB30.c; cause not found, the compiler is
+    deterministic when measured alone). A marker written on one measurement
+    put a false entry on the exceptions list. Disagreements between the two
+    measurements are appended to build/remeasured.log."""
+    objs = differing(log)
+    for o in objs:
+        stem = os.path.join(ROOT, o[:-len(".c.o")])
+        for ext in (".c.o", ".i", ".raw.s", ".fixed.s", ".s", ".stripped.c", ".d"):
+            try:
+                os.remove(stem + ext)
+            except OSError:
+                pass
+    rc2, log2 = make("objcheck")
+    still = set(differing(log2))
+    gone = [o for o in objs if o not in still]
+    if gone:
+        with open(os.path.join(ROOT, "build", "remeasured.log"), "a") as f:
+            for o in gone:
+                f.write("first measurement differed, second (clean object) did not: %s\n" % o)
+        print("  NOTE: %s differed on the first measurement and NOT on the second, from a clean object;"
+              " the second is taken" % ", ".join(gone))
+    return rc2, log2
+
+
 def compile_errors(log):
     return [l for l in log.split("\n") if re.search(r"\.[ch]:\d+: (?!warning)", l) and "previous declaration" not in l][:12]
 
@@ -496,6 +527,8 @@ def cmd_try(name, proto, keep, why, land):
     canon, section, desc, touched = apply(name, proto, keep, why)
     rc, log = make("objcheck")
     auto_kept = {}
+    if rc != 0 and differing(log) and not compile_errors(log):
+        rc, log = confirm_differs(log)
     if rc != 0 and differing(log) and not compile_errors(log):
         # some callers are byte-exact only with their own declaration: keep those
         auto_kept = measured(log, canon)
@@ -646,6 +679,8 @@ def cmd_align(name):
         return 0
     rc, log = make("objcheck")
     kept = {}
+    if rc != 0 and differing(log) and not compile_errors(log):
+        rc, log = confirm_differs(log)
     if rc != 0 and differing(log) and not compile_errors(log):
         kept = measured(log, canon)
         undo(touched)

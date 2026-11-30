@@ -1155,7 +1155,7 @@ def report_functions(tus, sdk_tus):
                       if not o.origin.startswith("include/") and o.tu != game_defs[n].tu)
     marks = 0
     for tu in tus:
-        marks += open(os.path.join(ROOT, tu.path)).read().count("PROTOTYPE EXCEPTION (")
+        marks += open(os.path.join(ROOT, tu.path)).read().count("/* PROTOTYPE EXCEPTION")
     stats = [
         ("prototypes in include/functions.h", in_header),
         ("declarations of C-defined functions still written in a caller's .c", local_decls),

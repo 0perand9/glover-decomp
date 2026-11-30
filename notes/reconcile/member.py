@@ -169,6 +169,8 @@ def finish(f, tu, d, sym, cont, path, mt, add_decl, dry):
             open(full, "w").write(text)
             return "skip", str(e)
     rc, log = P.make("objcheck")
+    if rc != 0 and P.differing(log) and not P.compile_errors(log):
+        rc, log = P.confirm_differs(log)        # measured twice, the second from a clean object
     if rc == 0:
         return "done", "%d use(s)%s" % (n, " (was the array spelling [0])" if array0 else "")
     errs = P.compile_errors(log)
@@ -178,7 +180,7 @@ def finish(f, tu, d, sym, cont, path, mt, add_decl, dry):
         return "skip", "does not compile as a member: " + errs[0].split(": ", 1)[-1]
     key = f.replace(".c", ".c")
     msg = detail.get(f, "the object differs")
-    msg = msg.replace("with that prototype in scope ", "as %s " % expr)
+    msg = msg.replace("with that prototype in scope ", "as %s " % expr).replace("Measured:", "Measured twice, the second time from a clean object:")
     return "differs", msg
 
 
