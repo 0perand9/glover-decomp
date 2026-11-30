@@ -491,7 +491,6 @@ void func_80173CE8(s32 arg0);
 void func_801758D0(s32 arg0);
 void func_8018D39C(s32 arg0);
 void func_80191794(Rec *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
-void func_801AE244(void);
 void func_801AE510(void);
 void func_801B101C(s32 arg0);
 Chunk *func_801AA5BC(s32 arg0);
