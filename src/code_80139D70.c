@@ -183,7 +183,6 @@ extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
-extern s32 D_8028FB94;
 extern s16 D_8029010A;
 extern Vec3f  D_8029F9DC;
 extern Vec3f  D_8025D678;
@@ -1521,7 +1520,7 @@ void func_8013F358(void) {
     }
     if (D_801EC7D2 == 0) {
         func_801804A0(0, &D_80105D14);
-        if (D_8028F9C8.unk12C == 0 || (D_8028FB94 & 4) == 0) {
+        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 4) == 0) {
             func_80194FE8();
         }
         func_80180534(0);
@@ -1544,7 +1543,7 @@ void func_8013F358(void) {
         }
         func_8015D020(&D_8028F8E0);
         D_80290134 &= ~1;
-        if (D_8028F9C8.unk12C == 0 || (D_8028FB94 & 2) == 0) {
+        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
             func_801ACDFC();
         }
     }
@@ -1569,7 +1568,7 @@ void func_8013F358(void) {
         func_801648E0();
         func_801A8528();
         func_8018978C();
-        if (D_8028F9C8.unk12C == 0 || (D_8028FB94 & 2) == 0) {
+        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
             func_801B91D0();
         }
         func_801B9C44();
