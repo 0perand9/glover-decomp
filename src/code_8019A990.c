@@ -274,7 +274,9 @@ typedef struct Effect {
 /* What func_801B66D4 returns: a particle (src/code_80191120.c's Pcl, the
  * members this file touches). */
 typedef struct Pcl {
-    /* 0x000 */ u8    pad000[0x100];
+    /* 0x000 */ u8    pad000[0x28];
+    /* 0x028 */ s32   unk28;
+    /* 0x02C */ u8    pad02C[0xD4];
     /* 0x100 */ s16   unk100;
     /* 0x102 */ s16   unk102;
     /* 0x104 */ u8    pad104[0x5];
@@ -2006,7 +2008,53 @@ void func_801A446C(Unk300 *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A44F8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/func_801A5EDC.s")
+extern f32 D_801F01FC;
+extern f32 D_801F0200;
+
+/* Two particles of kind 12 with velocity `vel`, one from each side of the
+ * enemy: the offset (+-D_801F01FC, D_801F0200, 4) turned by its orientation.
+ * Each has flag 0x800000 cleared and its three sizes jittered by the same
+ * -55..54.
+ *
+ * The jitter is a float variable ($f6, converted once and added three
+ * times); the first two sizes are signed (a bare trunc.w.s), the third
+ * unsigned (cc1's compare against 2147483648.0f, pooled once per block). */
+void func_801A5EDC(Unk300 *o, Vec3f *vel) {
+    Vec3f sp18;
+    Pcl *p;
+    f32 r;
+
+    sp18.x = D_801F01FC;
+    sp18.y = D_801F0200;
+    sp18.z = 4.0f;
+    func_801499A0(&sp18, &sp18, &o->actor.unk9C);
+    sp18.x += o->actor.unk34.x;
+    sp18.y += o->actor.unk34.y;
+    sp18.z += o->actor.unk34.z;
+    p = func_801B66D4(0xC, &sp18, vel, 0, 0);
+    if (p != NULL) {
+        p->unk28 &= ~0x800000;
+        r = func_80147000(0x6E) - 0x37;
+        p->unk100 = p->unk100 + r;
+        p->unk102 = p->unk102 + r;
+        p->unk114 = p->unk114 + r;
+    }
+    sp18.x = -D_801F01FC;
+    sp18.y = D_801F0200;
+    sp18.z = 4.0f;
+    func_801499A0(&sp18, &sp18, &o->actor.unk9C);
+    sp18.x += o->actor.unk34.x;
+    sp18.y += o->actor.unk34.y;
+    sp18.z += o->actor.unk34.z;
+    p = func_801B66D4(0xC, &sp18, vel, 0, 0);
+    if (p != NULL) {
+        p->unk28 &= ~0x800000;
+        r = func_80147000(0x6E) - 0x37;
+        p->unk100 = p->unk100 + r;
+        p->unk102 = p->unk102 + r;
+        p->unk114 = p->unk114 + r;
+    }
+}
 
 /*
  * func_801A6170 - FULL MATCH (413/413 words, modulo relocs), last function of
