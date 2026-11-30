@@ -121,10 +121,11 @@ typedef struct NmeAi {
     /* 0x178 [0x25C] */ s32   unk178;
     /* 0x17C [0x260] */ Vec3f unk17C;
     /* 0x188 [0x26C] */ s32   unk188;
-    /* 0x18C [0x270] */ u8    pad18C[0x8];
+    /* 0x18C [0x270] */ f32   unk18C;
+    /* 0x190 [0x274] */ f32   unk190;
     /* 0x194 [0x278] */ s16   unk194;   /* typed at func_801963AC's demand
                                            (sh $v0,0x278) */
-    /* 0x196 [0x27A] */ u8    pad196[0x2];
+    /* 0x196 [0x27A] */ s16   unk196;
     /* 0x198 [0x27C] */ s32   unk198;
     /* 0x19C [0x280] */ s16   unk19C;
     /* 0x19E [0x282] */ u8    pad19E[0xA];
@@ -1043,7 +1044,115 @@ void func_80194754(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801948C8.s")
+/* The circling instruction: the enemy's target (unk17C) is a point at the
+ * instruction's radius (operand +0x1C) from its centre (+4..+0xC), carried
+ * round by the angle unk18C about the axis flags 8 / 0x10 / 0x20 choose, and
+ * it flies or walks after it.  While it keeps within 20 units of the point
+ * the angle advances by speed * k / radius a frame (backwards with flag
+ * 0x400), and unk084 / unk078 are set so that it faces along the circle;
+ * when it has fallen behind, it stops banking and makes straight for the
+ * point (flags 0x200 and 0x1000 are dropped for that frame).
+ *
+ * `ai` and `in` are both o+0xE4, as in func_80194548: $s1 for the state
+ * (unk178 after the first test, unk17C, the two angles, unk196 and, once,
+ * the instruction's flags), its copy $s2 for the operands.  The first-frame
+ * block is written through `o`; that is where the ROM has 0x25C($s0),
+ * 0x10C($s0) and 0x270/0x274($s0).  The three 1.0f are three literals: the
+ * pool has three (0x8010A2B0..B8). */
+s32 func_801948C8(Unk300 *o) {
+    f32 k = 1.12f;
+    s32 axis = 1;
+    NmeAi *ai = &o->unkE4;
+    Instr *in = &o->unkE4.instr;
+    Vec3f v;
+    s32 flags;
+
+    if (o->unk020 == 0x18) {
+        k = 0.7f;
+    }
+    if (o->unkE4.unk178 == 0) {
+        if (o->unkE4.instr.unk28 & 0x400) {
+            o->unkE4.unk18C = o->unkE4.unk190 = 3.141592654f;
+        } else {
+            o->unkE4.unk18C = o->unkE4.unk190 = 0.0f;
+        }
+    }
+    flags = in->unk28;
+    if (func_80148EBC(&ai->unk17C, &o->unk034) < 400.0f) {
+        o->unk058.x = o->unk058.x * 0.9;
+        o->unk058.y = o->unk058.y * 0.9;
+        o->unk058.z = o->unk058.z * 0.9;
+        if (ai->unk178 > 0) {
+            if (ai->instr.unk28 & 0x400) {
+                ai->unk18C = func_801496C8(ai->unk18C - o->unkD0->unk0C * k / in->unk1C.f);
+            } else {
+                ai->unk18C = func_801496C8(ai->unk18C + o->unkD0->unk0C * k / in->unk1C.f);
+            }
+            ai->unk190 = func_801496C8(ai->unk190 + o->unkD0->unk0C * k / in->unk1C.f);
+        }
+        if (in->unk28 & 0x20) {
+            if (in->unk28 & 0x400) {
+                o->unk084.y = 4.712388981f;
+                o->unk078.x = func_801496C8(ai->unk190 + 3.141592654);
+            } else {
+                o->unk084.y = 1.570796327f;
+                o->unk078.x = func_801496C8(ai->unk18C + 3.141592654);
+            }
+        } else if (in->unk28 & 8) {
+            if (in->unk28 & 0x400) {
+                o->unk084.y = 0.0f;
+                o->unk084.x = func_801496C8(ai->unk190 + 3.141592654);
+            } else {
+                o->unk084.y = 3.141592654f;
+                o->unk084.x = func_801496C8(ai->unk18C + 3.141592654);
+            }
+        }
+    } else {
+        o->unk084.x = 0.0f;
+        if (ai->unk196 > 0) {
+            ai->unk196++;
+        }
+        if (flags & 0x200) {
+            flags &= ~0x200;
+        }
+        if (flags & 0x1000) {
+            flags &= ~0x1000;
+        }
+    }
+    if (!(flags & 0x1000)) {
+        if (flags & 0x10) {
+            func_80149428(&v, &ai->unk17C, &o->unk034);
+            func_80149604(&v);
+            o->unk084.y = func_801496C8(func_80147460(v.x, v.z));
+        }
+    }
+    v.x = v.y = v.z = 0.0f;
+    if (in->unk28 & 8) {
+        v.y = 1.0f;
+        axis = 0;
+    }
+    if (in->unk28 & 0x10) {
+        v.x = 1.0f;
+        axis = 1;
+    }
+    if (in->unk28 & 0x20) {
+        v.y = 1.0f;
+        axis = 2;
+    }
+    func_8014915C(&v, &v, ai->unk18C, axis);
+    v.x *= in->unk1C.f;
+    v.y *= in->unk1C.f;
+    v.z *= in->unk1C.f;
+    ai->unk17C.x = v.x + in->unk04.ofs.x;
+    ai->unk17C.y = v.y + in->unk04.ofs.y;
+    ai->unk17C.z = v.z + in->unk04.ofs.z;
+    if (o->unkD4->unk08 == 1) {
+        func_80193298(o, &ai->unk17C, -1.0f, flags);
+    } else {
+        func_801936CC(o, &ai->unk17C, -1.0f, flags);
+    }
+    return 0;
+}
 
 /* NOT a switch, and that is proved rather than guessed.  The ROM dispatches
  * "beq x,25" / "slti x,26 + bnez" / "bne x,26", i.e. an equality test against
