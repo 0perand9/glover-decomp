@@ -337,7 +337,6 @@ extern char D_80109D04[];
 extern char D_80109D0C[];
 
 extern s32   func_80148F10(Spread *box, Vec3f *p);
-extern s32   func_80160E80(Unk300 *o, Vec3f *pos, f32 arg2);
 extern s32   func_80193298(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern s32   func_801936CC(Unk300 *o, Vec3f *pos, f32 arg2, s32 flags);
 extern f32   sqrtf(f32 x);
