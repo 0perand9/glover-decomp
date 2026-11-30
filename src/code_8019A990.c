@@ -310,7 +310,7 @@ extern f32  D_8010AA2C;
  * swc1 0x10($sp) proves it, exactly as the func_80133998 note above).  The
  * already-landed caller passing 0 is unaffected: gcc 2.7's movsf stores the
  * CONST_DOUBLE 0.0 with `sw $zero` like an integer 0. */
-extern void func_80193298(Unk300 *o, Vec3f *v, f32 f, s32 flags);
+extern s32 func_80193298(Unk300 *o, Vec3f *v, f32 dist, s32 flags);
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
 /* func_8019DEE8's callees and run-43 pool literals (all single-lwc1 -> f32). */
