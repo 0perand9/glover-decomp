@@ -14,7 +14,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_801246AC | 544 | C, 544/544 (a level exit's per-frame check) |
 | func_8011CD50 | 719 | C, 719/719 (frees a level) |
 | func_8011FF40 | 724 | C, 724/724 (starts a level) |
-| func_80128F74 | 761 | assembly |
+| func_80128F74 | 738 | C, 738/738 (the ending) |
 | func_80129AFC | 806 | assembly |
 | func_80125794 | 830 | assembly |
 | func_80121FF4 | 889 | assembly |
@@ -94,6 +94,15 @@ shares is still assembly names that string as an extern (`D_8010127C`,
   0x802AA918, 0x8029948C, 0x80299290, 0x80299250 with its count at +0x3C,
   0x802991A8, 0x802892D8).
 
+* **`D_801E76B0`** points to 0x24-byte records opening with two `Vec3f`
+  (`Joint` here); func_8011CD50 frees it, func_80128F74 reads records 0..8.
+* **What func_801B66D4 returns** is one of the 0x120-byte records at
+  0x802A2000 (`Rec120` here: an `Actor`, then `f32` at +0xF8, `s16` at
+  +0x100/+0x102, bytes at +0x105..+0x108 and +0x112/+0x113, `u16` at
+  +0x114/+0x116; func_80128F74 writes all of them through the result).
+* **`NodeM`** gains `Vec3f unk60` and the bytes at +0x109..+0x10B;
+  **`ObjA.unk10`** is an `f32`.
+
 ## What is `__inline` here
 
 Non-static, so both copies exist. In all three the open-coded copy is
@@ -128,3 +137,6 @@ are what the source has now.
 * **`D = (a || b || c);` is not `if (a || b || c) D = 1; else D = 0;`**
   (func_8011FF40): the first zeroes a register ahead of the tests and stores
   once; the second stores in both arms and is three words longer.
+* **The vector macros are neutral in func_80128F74**: seven sites
+  (VSUB x3, VADD x3, VSCALE x2, VEC_LEN) are byte-identical written on the
+  members directly.

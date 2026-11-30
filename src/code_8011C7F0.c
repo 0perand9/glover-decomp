@@ -470,9 +470,15 @@ typedef struct NodeM {
     /* 0x02C */ s16     unk2C;
     /* 0x02E */ u8      pad02E[0xE];
     /* 0x03C */ Vec3f   unk3C;
-    /* 0x048 */ u8      pad048[0x5C];
+    /* 0x048 */ u8      pad048[0x18];
+    /* 0x060 */ Vec3f   unk60;
+    /* 0x06C */ u8      pad06C[0x38];
     /* 0x0A4 */ Quat   unkA4;
-    /* 0x0B4 */ u8      pad0B4[0xB4];
+    /* 0x0B4 */ u8      pad0B4[0x55];
+    /* 0x109 */ u8      unk109;
+    /* 0x10A */ u8      unk10A;
+    /* 0x10B */ u8      unk10B;
+    /* 0x10C */ u8      pad10C[0x5C];
     /* 0x168 */ SfxSlot sfx;
 } NodeM; /* 0x184 */
 
@@ -1120,13 +1126,38 @@ typedef struct NodeF {
 
 /* The 0x120-byte records at 0x802A2000, each opening with an actor. */
 typedef struct Rec120 {
-    /* 0x00 */ Actor act;
-    /* 0xE4 */ u8    padE4[0x3C];
+    /* 0x000 */ Actor act;
+    /* 0x0E4 */ u8    padE4[0x14];
+    /* 0x0F8 */ f32   unkF8;
+    /* 0x0FC */ u8    padFC[4];
+    /* 0x100 */ s16   unk100;
+    /* 0x102 */ s16   unk102;
+    /* 0x104 */ u8    pad104;
+    /* 0x105 */ u8    unk105;
+    /* 0x106 */ u8    unk106;
+    /* 0x107 */ u8    unk107;
+    /* 0x108 */ u8    unk108;
+    /* 0x109 */ u8    pad109[9];
+    /* 0x112 */ u8    unk112;
+    /* 0x113 */ u8    unk113;
+    /* 0x114 */ u16   unk114;
+    /* 0x116 */ u16   unk116;
+    /* 0x118 */ u8    pad118[8];
 } Rec120; /* 0x120 */
+
+/* What D_801E76B0 points to: 0x24-byte records opening with two vectors
+ * (func_80128F74 reads the first of records 0..8 and both of record 0). */
+typedef struct Joint {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ u8    pad18[0xC];
+} Joint; /* 0x24 */
 
 typedef struct ObjA {
     /* 0x00 */ struct ObjA *next;
-    /* 0x04 */ u8 pad04[0x34];
+    /* 0x04 */ u8  pad04[0xC];
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ u8  pad14[0x24];
 } ObjA; /* 0x38 */
 
 typedef struct ListA {
@@ -1150,7 +1181,7 @@ extern ListA   D_802892D8;
 extern ActorList D_8026A148;
 extern Rec120  D_802A2000[];
 extern Actor   D_8029F5D8[];
-extern void   *D_801E76B0;
+extern Joint  *D_801E76B0;
 extern s32    *D_8028DA38;
 extern s32     D_80284E98;
 extern s32     D_80289398;
@@ -2583,7 +2614,7 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale);
 void func_80173CE8(s32 arg0);
 void func_80167604(s32 arg0);
 void func_8018D39C(s32 arg0);
-void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+Rec120 *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A level exit, called every frame for a moving object whose unk18 (its
@@ -3309,7 +3340,209 @@ s32 func_80128F0C(void) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80128F74.s")
+
+/* The vector macros, every operand a pointer, as src/code_80162BE0.c and
+ * src/code_80133E60.c have them. In func_80128F74 the same statements written
+ * on the members directly are byte-identical, so nothing in this file
+ * requires them yet. */
+#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
+#define VADD(d, a, b) { (d)->x = (a)->x + (b)->x; (d)->y = (a)->y + (b)->y; (d)->z = (a)->z + (b)->z; }
+#define VSCALE(v, s) { (v)->x *= (s); (v)->y *= (s); (v)->z *= (s); }
+#define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
+
+/* The ending's own state: the wizard's fireball (a NodeM from
+ * func_801AA5BC) and where it circles, the backdrop it fades to, the fade
+ * counter, the frame of the throw and the fireball's speeds. All reached
+ * only by func_80128F74. D_8028D7E0 is the level's own fog
+ * (src/code_801B4010.c). */
+extern NodeM *D_801F8468;
+extern Vec3f  D_801F846C;
+extern ObjC  *D_801F8478;
+extern Fog    D_8028D7E0;
+extern s16    D_801E767C;
+extern f32    D_801E7680;
+extern f32    D_801E7684;
+extern f32    D_801E7688;
+extern s32    D_801E768C;
+f32  sqrtf(f32 x);
+void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
+void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
+void func_801AE348(Vec3f *pos);
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
+
+/* The ending, one call a frame, keyed on the animation time `t` of the first
+ * actor in the list (its ActAnim.unk4C). When that animation reports done
+ * the screen whites out over three calls, every actor but the scene's is
+ * dropped to y = -8000, the "wizend2" backdrop replaces the scene and fades
+ * in; when it is opaque D_801E7468 hands over to the summary screen
+ * (func_801230A8). Before that: sparks along the staff (t in 200..260,
+ * 450..500 and below 200), a flash at 428, the fireball thrown at frame
+ * D_801E767C and steered round D_801E76B0's first joint until it comes
+ * within D_801E7684, and smoke shrunk by 0.6 from 520 to 570.
+ *
+ * Matched at the first build. What the ROM shows that the source follows:
+ *  - `t` is a local: $f22 across every call from 0x80129204.
+ *  - the three range tests on constants are `a && b` (two flags and an
+ *    `and`, 0x80129208..0x80129238); the one against the s16 D_801E767C is
+ *    two branches by itself (0x80129418, 0x80129430).
+ *  - the alpha is `MIN(n * 30, 0xFF)` (beql with the 0xFF in the slot).
+ *  - `(f32)p->unk114 * 0.6` with the cast: cvt.s.w then cvt.d.s; the u16
+ *    targets take the unsigned conversion (the 2147483648.0 at 0x80101800
+ *    and 0x80101810), the s16 ones a bare trunc.w.d.
+ *  - the scene list's drain is drainSceneList(): the four-word head at
+ *    0x801290E4 and the slot at 0x38($sp).
+ *  - sp28 is a Quat: its w (0x34($sp)) is the angle func_801499EC turns
+ *    sp18 by.
+ * The read of D_8026A148.head.unk00->unkDC at 0x801291F8 is reached with a
+ * null head when the list is empty; the test above it guards only the
+ * white-out (the ROM: `beqz $v0` at 0x80129194 lands on the `lw 0xDC($v0)`).
+ *
+ * func_80147000: seven calls, all with integer constants (30, 9, 19). */
+void func_80128F74(void) {
+    Vec3f sp18;
+    Quat sp28;
+    Actor *a;
+    Rec120 *pcl;
+    f32 t;
+    s32 i;
+
+    if (D_801E7468 != 0) {
+        func_801230A8();
+        return;
+    }
+    if (D_802004E0 == 1) {
+        D_801F8468 = NULL;
+        D_801E768C = 0;
+    }
+    if (D_801E768C != 0) {
+        D_801E768C++;
+        if (D_801E768C < 4) {
+            D_801ED400.r = D_801ED400.g = D_801ED400.b = 0xFF;
+            D_8028D7E0.r = D_8028D7E0.g = D_8028D7E0.b = 0xFF;
+            for (a = D_8026A148.head.unk00; a != &D_8026A148.head; a = a->unk00) {
+                if (a != &D_8028F8E0) {
+                    a->unk34.y = -8000.0f;
+                }
+            }
+            D_802892D8.head.next->unk10 = -8000.0f;
+            D_801F8478 = func_8013FCDC(0x70, 1, D_8010127C);
+            func_8014FCF8(&D_801F8478->unk48, func_80139CA0("wizend2.bmp"), 1);
+            D_801F8478->unk6C = D_801F8478->unk6D = D_801F8478->unk6E = 0xFF;
+            D_801F8478->unk58 = 0x400;
+            D_801F8478->unk5A = 0x400;
+            drainSceneList();
+            func_8014AA20(D_801F8478);
+        }
+        D_801F8478->unk6F = MIN(D_801E768C * 30, 0xFF);
+        if (D_801F8478->unk6F == 0xFF) {
+            D_801E7468 = 1;
+            D_801E768C = 0;
+        }
+        return;
+    }
+    if (D_8026A148.head.unk00 != NULL && D_8026A148.head.unk00->unkDC != NULL &&
+        D_8026A148.head.unk00->unkDC->unk04 != 0) {
+        D_801E768C = 1;
+        D_801ED400.r = D_801ED400.g = D_801ED400.b = 0xFF;
+        D_8028D7E0.r = D_8028D7E0.g = D_8028D7E0.b = 0xFF;
+    }
+    t = D_8026A148.head.unk00->unkDC->unk4C;
+    if (t > 200.0f && t < 260.0f) {
+        VSUB(&sp18, &D_801E76B0[0].unk0C, &D_801E76B0[0].unk00);
+        if (func_80147000(30) < 20) {
+            func_801A41B4(&D_801E76B0[0].unk00, &sp18, 6, 3.0f, 2.0f);
+        } else {
+            func_801A41B4(&D_801E76B0[0].unk00, &sp18, 0x11, 2.0f, 1.5f);
+        }
+    }
+    if (t >= 428.0f && t < 429.0f) {
+        func_801B70F8(&D_801E76B0[0].unk00, 4, 0.0f, 2.0f);
+    }
+    if (t > 450.0f && t < 500.0f) {
+        if (D_802004E0 & 1) {
+            sp18 = D_801E76B0[0].unk00;
+            sp18.y -= 14.0f;
+            sp18.x += func_80147000(9) - 4;
+            sp18.z += func_80147000(9) - 4;
+            func_801B66D4(0, &sp18, &D_801ED3C4, 0, 0);
+        }
+    }
+    if (t >= D_801E767C && t < D_801E767C + 1) {
+        func_8014D61C(0xFF, 0xFF, 0, 0xFF, -30);
+        D_801F8468 = func_801AA5BC(7);
+        D_801F8468->unk3C = D_801E76B0[1].unk00;
+        VSUB(&D_801F8468->unk60, &D_801E76B0[0].unk00, &D_801F8468->unk3C);
+        func_80149568(&D_801F8468->unk60);
+        VSCALE(&D_801F8468->unk60, 7.0f);
+        func_801A96A8(D_801F8468, 0, 0);
+        D_801F8468->unk109 = 0xFF;
+        D_801F8468->unk10A = 0x32;
+        D_801F8468->unk10B = 0x32;
+        func_801A8E54(D_801F8468);
+        VADD(&sp18, &D_801F8468->unk3C, &D_801F8468->unk60);
+        func_801AE348(&sp18);
+        D_801F8468->unk60.x = D_801F8468->unk60.y = D_801F8468->unk60.z = 0.0f;
+        D_801F846C = D_801F8468->unk3C;
+    }
+    if (D_801F8468 != NULL) {
+        VSUB(&sp28, &D_801E76B0[0].unk00, &D_801F846C);
+        if (VEC_LEN(&sp28) < D_801E7684) {
+            func_801B66D4(0xF, &D_801F8468->unk3C, &D_801ED3C4, 0, 0);
+            func_801B7764(&D_801F8468->unk3C, 5, 0x13);
+            func_801A8EF8(D_801F8468);
+            D_801F8468 = NULL;
+        } else {
+            func_80149568(&sp28);
+            sp28.w = D_802004E0 / D_801E7680;
+            sp18.x = 6.0f;
+            sp18.y = 0.0f;
+            sp18.z = 0.0f;
+            func_801499EC(&sp18, &sp18, &sp28);
+            VSCALE(&sp28, D_801E7684);
+            VADD(&D_801F846C, &D_801F846C, &sp28);
+            VADD(&D_801F8468->unk3C, &D_801F846C, &sp18);
+        }
+    }
+    if (t > 520.0f && t < 570.0f) {
+        if ((D_802004E0 & 1) == 0) {
+            if (t < 555.0f) {
+                sp18.x = (func_80147000(9) - 4) / 5.0f;
+                sp18.y = 2.0f;
+                sp18.z = (func_80147000(9) - 4) / 5.0f;
+            } else {
+                sp18.x = -1.5f;
+                sp18.y = 0.2f;
+                sp18.z = (func_80147000(9) - 4) / 7.0f;
+            }
+            pcl = func_801B66D4(1, &D_801E76B0[1].unk00, &sp18, 0, 0);
+            if (pcl != NULL) {
+                pcl->act.unk34.y += D_801E7688;
+                pcl->unkF8 += D_801E7688;
+                pcl->unk114 = (f32)pcl->unk114 * 0.6;
+                pcl->unk116 = (f32)pcl->unk116 * 0.6;
+                pcl->unk100 = (f32)pcl->unk100 * 0.6;
+                pcl->unk102 = (f32)pcl->unk102 * 0.6;
+                pcl->unk105 = 0xFF;
+                pcl->unk106 = 0xFF;
+                pcl->unk107 = 0xFF;
+                pcl->unk108 = 0xFF;
+                pcl->unk112 = 0xFF;
+                pcl->unk113 = 0x40;
+            }
+        }
+    }
+    if (t < 200.0f) {
+        for (i = 2; i < 9; i++) {
+            if (D_802004E0 & 1) {
+                sp18.x = D_801E76B0[i].unk00.x + func_80147000(19) - 9.0f;
+                sp18.y = D_801E76B0[i].unk00.y + func_80147000(19) - 9.0f;
+                sp18.z = D_801E76B0[i].unk00.z + func_80147000(19) - 9.0f;
+                func_801B66D4(10, &sp18, &D_801ED3C4, 0, 0);
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80129AFC.s")
 
