@@ -47,8 +47,12 @@ typedef struct Spin {
     /* 0x28 */ f32   unk28;
 } Spin;
 
+typedef struct Stop {
+    /* 0x00 */ Vec3f pos;
+} Stop;
+
 typedef struct Path {
-    /* 0x00 */ u8    pad00[0x50];
+    /* 0x00 */ Stop *stops[20];
     /* 0x50 */ s16   unk50;
     /* 0x52 */ u8    pad52[2];
     /* 0x54 */ s8    unk54;
@@ -76,7 +80,10 @@ typedef struct Obj {
 typedef struct Camera {
     /* 0x000 */ f32   unk000;
     /* 0x004 */ Actor unk004;
-    /* 0x0E8 */ u8    pad0E8[0x78];
+    /* 0x0E8 */ u8    pad0E8[0x48];
+    /* 0x130 */ s32   unk130;
+    /* 0x134 */ Vec3f unk134;
+    /* 0x140 */ u8    pad140[0x20];
     /* 0x160 */ f32   unk160;
 } Camera;
 extern Camera D_8028F9C8;
@@ -116,10 +123,25 @@ extern SaveSlot D_801EAA44[];
 
 /* An enemy's own state, the 0x1E4 bytes behind its actor record
  * (src/code_80191120.c's NmeAi, src/code_80197360.c's NmeCfg). */
+typedef struct Instr {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ u8  pad02[0x46];
+} Instr; /* 0x48 */
+
 typedef struct NmeAi {
-    /* 0x000 [0x0E4] */ u8    pad000[0x188];
+    /* 0x000 [0x0E4] */ Instr instr;
+    /* 0x048 [0x12C] */ u8    pad048[0x11C];
+    /* 0x164 [0x248] */ s16   unk164;
+    /* 0x166 [0x24A] */ u8    pad166[0xA];
+    /* 0x170 [0x254] */ u8    unk170;
+    /* 0x171 [0x255] */ u8    pad171[3];
+    /* 0x174 [0x258] */ s32   unk174;
+    /* 0x178 [0x25C] */ u8    pad178[0x10];
     /* 0x188 [0x26C] */ s32   unk188;
-    /* 0x18C [0x270] */ u8    pad18C[0x58];
+    /* 0x18C [0x270] */ u8    pad18C[8];
+    /* 0x194 [0x278] */ s16   unk194;
+    /* 0x196 [0x27A] */ s16   unk196;
+    /* 0x198 [0x27C] */ u8    pad198[0x4C];
 } NmeAi; /* 0x1E4 */
 
 /* One enemy: the 0x300-byte records at 0x802996E8. */
@@ -131,6 +153,67 @@ typedef struct Unk300 {
 extern Unk300 D_802996E8[];
 
 extern Quat D_801E76E0;
+
+/* One of an actor's collision records (ActCol+0x58, 0x24 bytes each;
+ * src/code_80191120.c's Hit): a position, a radius and flags. */
+typedef struct Hit {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ u8    pad20[2];
+    /* 0x22 */ u16   flags;
+} Hit; /* 0x24 */
+
+typedef struct ActCol {
+    /* 0x000 */ u8  pad000[0x58];
+    /* 0x058 */ Hit unk058[8];
+    /* 0x178 */ u8  pad178[0x14];
+} ActCol; /* 0x18C */
+
+/* What func_801AA5BC and func_801A9054 hand out (src/code_801A8E30.c's Obj):
+ * a list node carrying an actor record and two 0x38-byte sub-records. */
+typedef struct ChunkSub {
+    /* 0x00 */ u8  pad00[0x18];
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+    /* 0x1C */ u8  pad1C[0x10];
+    /* 0x2C */ s16 unk2C;
+    /* 0x2E */ s16 unk2E;
+    /* 0x30 */ u8  pad30[8];
+} ChunkSub; /* 0x38 */
+
+typedef struct Chunk {
+    /* 0x000 */ struct Chunk *prev;
+    /* 0x004 */ struct Chunk *next;
+    /* 0x008 */ Actor    act;
+    /* 0x0EC */ ChunkSub sub[2];
+} Chunk;
+
+typedef struct Box {
+    /* 0x00 */ Vec3f min;
+    /* 0x0C */ Vec3f max;
+} Box;
+
+typedef struct Cut {
+    /* 0x00 */ u8  pad00[8];
+    /* 0x08 */ s32 unk08;
+} Cut;
+extern Cut *D_801F9628;
+
+/* The 0x5AC-byte object at 0x8028FBD8 (src/code_80165340.c's Unk5AC) and the
+ * 25 words behind it. */
+typedef struct Unk5AC {
+    /* 0x000 */ u8  pad000[0x1E];
+    /* 0x01E */ s16 unk1E;
+    /* 0x020 */ u8  pad020[0x58C];
+} Unk5AC;
+extern Unk5AC D_8028FBD8;
+extern s32 D_80290188[25];
+extern s32 D_8029F460;
+extern Vec3f D_801ED3C4;
+
+#define VSUB(d, a, b) { (d)->x = (a)->x - (b)->x; (d)->y = (a)->y - (b)->y; (d)->z = (a)->z - (b)->z; }
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
  * eight bytes func_801320E8 copies to D_801F2198 beside it. */
@@ -184,6 +267,23 @@ extern Vec3f D_801EE8E4;
 extern u8 D_801EC748;
 
 f32 sqrtf(f32 x);
+s32 func_80148F10(Box *b, Vec3f *p);
+void func_80167604(s32 a);
+void func_8019321C(Unk300 *o);
+void func_80197794(Unk300 *o, s16 i, s32 arg2);
+void func_801982F0(Unk300 *o);
+void func_80133998(void *o, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
+void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_8018D39C(s32 arg0);
+void func_801B760C(Vec3f *v);
+f32 func_80147460(f32 y, f32 x);
+Chunk *func_801A9054(void *arg0, s32 arg1, s32 arg2);
+Chunk *func_801AA5BC(s32 arg0);
+void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
+void func_801A8E54(Chunk *c);
+void func_801785E0(SfxSlot *slot, s16 arg1, s16 arg2, Vec3f *pos, s16 arg4);
+s32 func_80133E24(Unk300 *o, f32 arg1);
+void func_80178704(SfxSlot *s);
 void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32 func_801399EC(u8 pad);
