@@ -59,6 +59,13 @@ typedef struct SfxSlot {
     /* 0x18 */ f32   unk18;
 } SfxSlot; /* 0x1C */
 
+/* An axis-aligned box, min corner plus extents: what func_80148F10 tests a
+ * point against (src/code_80147000.c's Box). */
+typedef struct Box {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f size;
+} Box;
+
 /* One enemy-AI instruction: 0x48 bytes, allocated under the name "Instruct"
  * and filled from the level stream by func_80197360, which is what gives the
  * extents of the members (it reads +0x04 as 4 or 12 bytes by opcode, +0x10 as
@@ -75,9 +82,9 @@ typedef struct Instr {
     /* 0x28 */ u32 unk28;  /* flags */
     /* 0x2C */ s16 unk2C;
     /* 0x2E */ u8  pad2E[0x2];
-    /* 0x30 */ s32 unk30;
+    /* 0x30 */ f32 unk30;
     /* 0x34 */ u8  pad34[0x8];
-    /* 0x3C */ s32 unk3C;
+    /* 0x3C */ f32 unk3C;
     /* 0x40 */ u8  pad40[0x8];
 } Instr; /* 0x48, align 4 */
 
@@ -115,7 +122,9 @@ typedef struct NmeCfg {
     /* 0x18C */ u8     pad18C[0x194 - 0x18C];
     /* 0x194 */ s16    unk194;  /* pause: counts down; negative waits for the animation */
     /* 0x196 */ s16    unk196;  /* mirror of current instr operand     */
-    /* 0x198 */ u8     pad198[0x1E4 - 0x198];
+    /* 0x198 */ u8     pad198[0x1AC - 0x198];
+    /* 0x1AC */ Box    unk1AC;
+    /* 0x1C4 */ u8     pad1C4[0x1E4 - 0x1C4];
     /* 0x1E4 */ SfxSlot unk1E4;
     /* 0x200 */ u8     pad200[0x21C - 0x200];
 } NmeCfg; /* 0x21C */
@@ -150,13 +159,21 @@ struct ActCol {
     /* 0x189 */ u8  unk189;
 };
 
+/* One entry of an animation's clip table (12 bytes; only the first frame is
+ * read here). */
+struct AnimClip {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ u8  pad02[0xA];
+};
+
 struct ActAnim {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
     /* 0x04 */ s32 unk04;
     /* 0x08 */ s32 unk08;
     /* 0x0C */ f32 unk0C;
-    /* 0x10 */ u8  pad10[0x3C];
+    /* 0x10 */ u8  pad10[0x38];
+    /* 0x48 */ struct AnimClip *unk48;
     /* 0x4C */ f32 unk4C;
 };
 
@@ -181,11 +198,22 @@ extern Actor  D_8029F978;
 /* The object at 0x8029F468, as far as this file reads it; the layout and the
  * evidence for its extent are at src/code_80165340.c's Unk164. */
 typedef struct Unk164 {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u8  pad04[0x1B];
-    /* 0x1F */ s8  unk1F;
+    /* 0x000 */ s32 unk00;
+    /* 0x004 */ struct Unk300 *unk04;
+    /* 0x008 */ u8  pad08[0x17];
+    /* 0x01F */ s8  unk1F;
+    /* 0x020 */ u8  pad020[0xE4];
+    /* 0x104 */ s32 unk104;
 } Unk164;
 extern Unk164 D_8029F468;
+/* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
+typedef struct Unk5AC {
+    /* 0x000 */ u8  pad000[0x1E];
+    /* 0x01E */ s16 unk1E;
+    /* 0x020 */ u8  pad020[0x4D0];
+    /* 0x4F0 */ Actor *unk4F0;
+} Unk5AC;
+extern Unk5AC D_8028FBD8;
 extern Vec3f  D_802978F4;
 extern Vec3f  D_801ED3C4;
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
@@ -204,10 +232,7 @@ extern Quake  D_802AA708;
 extern s32    D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 void func_801831FC(void *dst, u8 **pp, s32 n);
-/* Tests one program step against the enemy's current state and returns zero
- * while the step is not yet reached; func_80197794 spins over it to skip
- * already-satisfied steps. */
-extern s32    func_80198310(Unk300 *o, Instr *instr);
+s32 func_80198310(Unk300 *o, Instr *in);
 void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
@@ -223,6 +248,8 @@ f32 func_80147460(f32 y, f32 x);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 void func_801B2B58(Actor *a, f32 b, f32 c);
+s32 func_80148F10(Box *b, Vec3f *p);
+s32 func_80160E00(Actor *a, Actor *b, f32 c);
 s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
 void func_80193FC8(Unk300 *o, u32 flags);
