@@ -58,31 +58,6 @@ typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 } Plane;
 
-/* "ActCol": the four surfaces touched, then eight 0x24-byte collision
- * records and a count of the ones in use at 0x18B.  The records are
- * src/code_80165340.c's `Hit` and start at 0x58 with a position:
- * func_80195224 copies record 1's whole (three words from +0x7C), and the
- * giv func_8019655C walks them with steps 0x24.  Eight is what fits below
- * the next named member; the ROM does not state the number.
- *
- * `flags` is SIGNED.  func_801919F4 clears bit 0x20 of it in thirteen places
- * and the four cases that do it more than once keep the mask in a register
- * (`addiu $a0,$zero,-0x21` at 0x80191C10, then `and $v0,$v0,$a0` at
- * 0x80191C14 and 0x80191C34).  That is a short's `&= ~0x20`: the AND is
- * widened with the constant -33 and cse shares it; where there is one use
- * combine narrows it to `andi 0xFFDF` (0x80191C68).  As a u16 the tree is
- * already `& 0xFFDF` and every site is an andi (that function is then 1376
- * words for 1380).  Loads are `lhu` either way. */
-typedef struct Hit {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    unk20;
-    /* 0x21 */ u8    unk21;
-    /* 0x22 */ s16   flags;
-} Hit; /* 0x24 */
-
 typedef struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];   /* as in src/code_80165340.c's view */
     /* 0x010 */ u8  pad010[0x48];

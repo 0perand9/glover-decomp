@@ -296,3 +296,12 @@ views; all are deleted and every object is byte-identical.
 | `Instr.unk10` (code_80197360.c, code_8019A990.c) | `.unk04.box.size` |
 | `Instr.unk1C` as a plain `s32` (code_8012C5E0.c) | `.unk1C.i` |
 | a `Unk300 *` passed where the prototype says `Actor *` (`func_80133998(o, ...)` and nine more functions, 133 calls in four files) | `&o->actor` |
+
+## Hit
+
+`Hit` (0x24, an actor's collision sphere) is in `structs.h`.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Hit` (code_8012C5E0.c, code_80165340.c, code_80191120.c, code_8019A990.c) | delete it |
+| `u16 flags` (code_8012C5E0.c, code_8019A990.c), `u16 unk22` (code_80165340.c) | `s16 flags`: the ROM decides the sign (see the type) |

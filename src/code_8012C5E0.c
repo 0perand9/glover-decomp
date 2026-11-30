@@ -236,17 +236,6 @@ extern u8 D_801F92F8[];
 extern char *D_801EAEF4[];
 extern char *D_801EAB9C[];
 
-/* One of an actor's collision records (ActCol+0x58, 0x24 bytes each;
- * src/code_80191120.c's Hit): a position, a radius and flags. */
-typedef struct Hit {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    pad20[2];
-    /* 0x22 */ u16   flags;
-} Hit; /* 0x24 */
-
 typedef struct ActCol {
     /* 0x000 */ u8  pad000[0x58];
     /* 0x058 */ Hit unk058[8];

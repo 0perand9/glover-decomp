@@ -157,23 +157,6 @@ typedef struct ObjPlane {
     /* 0x74 */ u8   unk74;
 } Plane;
 
-/* The 0x24-byte records at Ctl+0x58.  Case 40 indexes them with a variable
- * (0x8016FCB4: `D_802900D8 * 0x24`, then three words copied from +0x58 off
- * the sum), which gives the base, the stride and the Vec3f at +0.  The
- * constant offsets this function uses all land on that grid: +0x70 and +0x74
- * are [0]+0x18 and +0x1C, +0x7C is [1]+0 (a Vec3f) and +0x94 is [1]+0x18.
- * Eight of them end exactly at the next named member, +0x178; that count is
- * the fit, not something the ROM states. */
-typedef struct Hit {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8   unk0C[0xC];
-    /* 0x18 */ f32  unk18;
-    /* 0x1C */ f32  unk1C;
-    /* 0x20 */ u8   unk20[2];
-    /* 0x22 */ u16  unk22;     /* func_801758D0: sh 0x9E($v0) at 0x80175D34, record 1;
-                                * `flags` in src/code_80191120.c */
-} Hit;                                     /* 0x24 */
-
 typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 */
     /* 0x000 */ Plane *unk000[4];          /* four words: cases 1 and 34 run
                                             * i = 0..3 over them, and
@@ -1874,7 +1857,7 @@ void func_80167604(s32 state) {
         break;
     case 33:
         func_80133998(&D_802902D8, 0x44, 0, 0, 2.0f);
-        D_802902D8.unkD8->unk058[0].unk22 &= ~0x20;
+        D_802902D8.unkD8->unk058[0].flags &= ~0x20;
         D_802902D8.unkD8->unk058[0].unk00.y = -9.0f;
         D_802902D8.unk78.x = D_802902D8.unk84.x = 3.141592654f;
         D_802902D8.unk34.y -= 9.0f;
@@ -5624,13 +5607,13 @@ void func_801758D0(s32 arg0) {
             D_802902D8.unk70 = 0.92f;
             D_802902D8.unkD0->unk18 = 0.92f;
             func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_foot_R"))->unk3C = &D_802902D8.unkD8->unk058[1];
-            D_802902D8.unkD8->unk058[1].unk22 = 0x1F;
+            D_802902D8.unkD8->unk058[1].flags = 0x1F;
             func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_foot_L"))->unk3C = &D_802902D8.unkD8->unk058[2];
-            D_802902D8.unkD8->unk058[2].unk22 = 0x1F;
+            D_802902D8.unkD8->unk058[2].flags = 0x1F;
             func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_sac01"))->unk3C = &D_802902D8.unkD8->unk058[3];
-            D_802902D8.unkD8->unk058[3].unk22 = 0x1F;
+            D_802902D8.unkD8->unk058[3].flags = 0x1F;
             func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_UFO"))->unk3C = &D_802902D8.unkD8->unk058[4];
-            D_802902D8.unkD8->unk058[4].unk22 = 0x1F;
+            D_802902D8.unkD8->unk058[4].flags = 0x1F;
             func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_light"))->unk32 |= 0x40;
             D_802902D8.unk28 = 0x4000;
             D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
