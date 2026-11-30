@@ -251,7 +251,6 @@ extern s16 D_802900DC;
 extern s16 D_8028FBD8;
 extern u8 D_8028FBFB;
 extern void *D_802900C8;
-extern f32 D_8028FBCC;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
 extern f32 D_8010B8B4;
