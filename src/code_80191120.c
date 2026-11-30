@@ -246,6 +246,7 @@ typedef struct MeshNode {
 typedef struct ActShad {
     /* 0x00 */ f32   unk00;
     /* 0x04 */ void *unk04;
+    /* 0x08 */ f32   unk08;
 } UnkCC;
 
 typedef struct ActSkel {
@@ -518,7 +519,7 @@ void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 extern void func_801AE0CC(Unk300 *o, s16 arg1);
 extern void func_80198C20(Unk300 *o);
-extern void func_801966D8(Unk300 *o);
+void func_801966D8(Unk300 *o);
 void func_801971A8(Vec3f *pos);
 void func_80196610(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
@@ -1944,7 +1945,133 @@ void func_80196610(Unk300 *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_801966D8.s")
+/* The colour, two more bytes and two floats func_801966D8 gives every bolt,
+ * and the spread it randomises the colour by.  Eight separate symbols
+ * because that is all the ROM shows: each is read on its own, absolutely,
+ * once per block, and nothing else in .text references any of them (they
+ * are initialised data between D_801EFDD0 and D_801EFDE8).  They look like
+ * one record; no instruction relates two of them. */
+extern u8  D_801EFDD4;
+extern u8  D_801EFDD5;
+extern u8  D_801EFDD6;
+extern u8  D_801EFDD7;
+extern u8  D_801EFDD8;
+extern u8  D_801EFDD9;
+extern f32 D_801EFDDC;
+extern f32 D_801EFDE0;
+
+/* One bolt between two points, in the base colour with each channel moved
+ * by a random amount within +-D_801EFDD9 and clamped to a byte.  The ROM has
+ * this six times over, open-coded, with the three channels in the same three
+ * registers every time ($s1, $s0, $t1); whether the original pasted it or
+ * had a macro the bytes cannot say.  It is not an inline function's
+ * expansion in any case that can be shown: nothing else in the game reads
+ * these globals. */
+#define BOLT(from, to)                                                                        \
+    r = D_801EFDD4 + func_80147000(D_801EFDD9 * 2 + 1) - D_801EFDD9;                          \
+    g = D_801EFDD5 + func_80147000(D_801EFDD9 * 2 + 1) - D_801EFDD9;                          \
+    b = D_801EFDD6 + func_80147000(D_801EFDD9 * 2 + 1) - D_801EFDD9;                          \
+    if (r < 0) {                                                                              \
+        r = 0;                                                                                \
+    }                                                                                         \
+    if (r > 0xFF) {                                                                           \
+        r = 0xFF;                                                                             \
+    }                                                                                         \
+    if (g < 0) {                                                                              \
+        g = 0;                                                                                \
+    }                                                                                         \
+    if (g > 0xFF) {                                                                           \
+        g = 0xFF;                                                                             \
+    }                                                                                         \
+    if (b < 0) {                                                                              \
+        b = 0;                                                                                \
+    }                                                                                         \
+    if (b > 0xFF) {                                                                           \
+        b = 0xFF;                                                                             \
+    }                                                                                         \
+    func_80189E78(from, to, r, g, b, D_801EFDD7, D_801EFDD8, 6, D_801EFDDC, D_801EFDE0)
+
+/* A frame of unk1D0[1]'s countdown: the enemy shrinks by 0.94 (its shadow
+ * with it, and its collision records' unk1C by 0.96) while bolts run round
+ * it -- three spokes, each from a point one unit out to a point 1.5 times
+ * the enemy's unk030 out, the first turning about y, the second about x and
+ * the third about z at different rates, and three more joining the outer
+ * ends.
+ *
+ * The six points are one array: the ROM has them 12 bytes apart from
+ * 0x28($sp), which six separate Vec3f (16 bytes each on this compiler's
+ * frame) would not be.  1.0f and 1.5 stay in $f22 and $f20 across the calls
+ * without being variables; -fcse-skip-blocks carries them over the clamps'
+ * one-instruction arms. */
+void func_801966D8(Unk300 *o) {
+    Vec3f p[6];
+    s32 i;
+    s32 r;
+    s32 g;
+    s32 b;
+
+    o->unkBC = o->unkBC * 0.94;
+    o->unkC0 = o->unkC0 * 0.94;
+    o->unkC4 = o->unkC4 * 0.94;
+    if (o->unkCC != NULL) {
+        o->unkCC->unk08 = o->unkCC->unk08 * 0.94;
+    }
+    for (i = 0; i < o->unkD8->count; i++) {
+        o->unkD8->unk058[i].unk1C = o->unkD8->unk058[i].unk1C * 0.96;
+    }
+
+    p[0].x = 0.0f;
+    p[0].y = 0.0f;
+    p[0].z = 1.0f;
+    func_801490AC(&p[0], &p[0], (f32)D_802004E0 / 6.0);
+    p[1] = p[0];
+    p[0].x += o->unk034.x;
+    p[0].y += o->unk034.y;
+    p[0].z += o->unk034.z;
+    p[1].x *= o->unk030 * 1.5;
+    p[1].y *= o->unk030 * 1.5;
+    p[1].z *= o->unk030 * 1.5;
+    p[1].x += o->unk034.x;
+    p[1].y += o->unk034.y;
+    p[1].z += o->unk034.z;
+    BOLT(&p[1], &p[0]);
+
+    p[2].x = 0.0f;
+    p[2].y = 1.0f;
+    p[2].z = 0.0f;
+    func_8014915C(&p[2], &p[2], (f32)D_802004E0 / 4.0, 0);
+    p[3] = p[2];
+    p[2].x += o->unk034.x;
+    p[2].y += o->unk034.y;
+    p[2].z += o->unk034.z;
+    p[3].x *= o->unk030 * 1.5;
+    p[3].y *= o->unk030 * 1.5;
+    p[3].z *= o->unk030 * 1.5;
+    p[3].x += o->unk034.x;
+    p[3].y += o->unk034.y;
+    p[3].z += o->unk034.z;
+    BOLT(&p[3], &p[2]);
+
+    p[4].x = 1.0f;
+    p[4].y = 0.0f;
+    p[4].z = 0.0f;
+    func_8014915C(&p[4], &p[4], (f32)D_802004E0 / 5.0, 2);
+    p[5] = p[4];
+    p[4].x += o->unk034.x;
+    p[4].y += o->unk034.y;
+    p[4].z += o->unk034.z;
+    p[5].x *= o->unk030 * 1.5;
+    p[5].y *= o->unk030 * 1.5;
+    p[5].z *= o->unk030 * 1.5;
+    p[5].x += o->unk034.x;
+    p[5].y += o->unk034.y;
+    p[5].z += o->unk034.z;
+    BOLT(&p[5], &p[4]);
+
+    BOLT(&p[5], &p[3]);
+    BOLT(&p[3], &p[1]);
+    BOLT(&p[5], &p[1]);
+}
 
 /* Two particles of kind 0x13 either side of `pos`, 15 units out, the pair
  * turning with the frame counter (a third of a radian a frame) and bobbing
