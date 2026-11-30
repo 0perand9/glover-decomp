@@ -4,6 +4,21 @@
 #include "variables.h"
 
 /* RUN 17'S OBJECT: vram [0x80133E60, 0x80139C34), 9 functions, 24020 bytes.
+ * All nine are C.
+ *
+ * Shape: the controller layer and what the player does with it.
+ * func_80133E60 starts the controllers up; func_80135568 is the per-frame
+ * update of one port, which is func_8013407C (the read-back turned into the
+ * game's Pad190: stick, dead zone, button edges and timers, and the demo
+ * recorder) or, during a demo, the playback of a recorded button stream.
+ * func_801366E8 is the player's controls for a frame, with the look-around
+ * view (func_8013640C enters it, func_801364D0 leaves it) and the speed cap
+ * func_80139ACC; func_8013990C / func_801399EC ask whether one of three
+ * buttons is down / was just pressed. src/code_80139D70.c's main loop calls
+ * the first, the per-frame pair and func_801366E8.
+ *
+ * notes/code_80133E60_NOTES.md has the frame tables, the Pad190 evidence
+ * table and what -O0 does and does not let the ROM say about the source.
  *
  * This is one of the two seams notes/MAIN_CARVE.md investigated and DECLINED,
  * on the ground that "the two internal seams have NO fill at all" and each was
