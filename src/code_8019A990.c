@@ -408,11 +408,23 @@ extern s32   D_8029F160;
 extern s32   D_8029F158;
 extern SpanList *D_8029F15C;
 extern s16   D_801F0228[];
-extern u8    D_801FAAC7[];
-extern u8    D_801FAAAB[];
-extern u8    D_801FAAF1[];
-extern u8    D_801FAB74[];
-extern s32   D_80284DF0;
+/* The controller state, one record a port (defined in src/code_80133E60.c;
+ * the header leaves it to each file, see variables.h on the .bss rule). */
+extern Pad190 D_801FAA90[];
+/* The HUD's meters (src/code_8011C7F0.c's and src/code_8014A5C0.c's 0x18-byte
+ * record).  func_801A6170 sets the first word of the third; that the word is
+ * an element of the array is that function's: its store stays behind the
+ * controller record's (0x801A65C4), which a global of its own does not once
+ * that record is a struct (409/413). */
+typedef struct Meter {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ void *unk14;
+} Meter; /* 0x18 */
+extern Meter D_80284DC0[];
 extern Row44 D_801F21DC[];
 extern PairAC D_801F21AC[];
 
@@ -3320,9 +3332,9 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
  *  - `D_802004E0 % 20 == o->unkD4->unk02` keeps the remainder form (the %
  *    feeds a sltiu/div sequence; see the sibling func_801A297C note for the
  *    ==0 variant that folds).
- *  - The four 400-stride byte writes at the end are u8[] views; the last one
- *    stores the 5-byte constant 0xF423F through a *(s32 *) cast, matching the
- *    ROM's single sw.
+ *  - The four stores at the end are to the current port's controller
+ *    record: button 1 is made to read as not pressed, not down, to be
+ *    ignored until let go, and last pressed 999999 frames ago.
  */
 void func_801A6170(Unk300 *o) {
     char sp18[16];
@@ -3361,7 +3373,7 @@ void func_801A6170(Unk300 *o) {
     }
 
     if (o->ai.unk188 == 0) {
-        if (D_801FAAC7[D_80202218 * 400] != 0) {
+        if (D_801FAA90[D_80202218].unk036[1] != 0) {
             if (func_80148EBC(&D_802902D8.unk34, &o->actor.unkD8->unk58[0].unk00) < 6400.0f) {
                 o->ai.unk188 = 1;
                 switch (D_801E7530[0].unk01) {
@@ -3384,12 +3396,12 @@ void func_801A6170(Unk300 *o) {
                              o->ai.unk18C == 5.0f);
                     break;
                 }
-                D_801FAAC7[D_80202218 * 400] = 0;
-                D_801FAAAB[D_80202218 * 400] = 0;
-                D_801FAAF1[D_80202218 * 400] = 1;
-                *(s32 *) &D_801FAB74[D_80202218 * 400] = 0xF423F;
+                D_801FAA90[D_80202218].unk036[1] = 0;
+                D_801FAA90[D_80202218].unk01A[1] = 0;
+                D_801FAA90[D_80202218].unk060[1] = 1;
+                D_801FAA90[D_80202218].unk0E0[1] = 0xF423F;
                 D_80290188[3] = 3;
-                D_80284DF0 = 0x800;
+                D_80284DC0[2].unk00 = 0x800;
             }
         }
     }
