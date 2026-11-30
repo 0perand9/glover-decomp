@@ -221,25 +221,6 @@ typedef struct ActCol {
     /* 0x18B */ u8  count;
 } ActCol; /* 0x18C */
 
-/* What func_801AA5BC and func_801A9054 hand out (src/code_801A8E30.c's Obj):
- * a list node carrying an actor record and two 0x38-byte sub-records. */
-typedef struct ChunkSub {
-    /* 0x00 */ u8  pad00[0x18];
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u8  pad1C[0x10];
-    /* 0x2C */ s16 unk2C;
-    /* 0x2E */ s16 unk2E;
-    /* 0x30 */ u8  pad30[8];
-} ChunkSub; /* 0x38 */
-
-typedef struct Chunk {
-    /* 0x000 */ struct Chunk *prev;
-    /* 0x004 */ struct Chunk *next;
-    /* 0x008 */ Actor    act;
-    /* 0x0EC */ ChunkSub sub[2];
-} Chunk;
-
 typedef struct Cut {
     /* 0x00 */ u8  pad00[8];
     /* 0x08 */ s32 unk08;
@@ -310,10 +291,10 @@ void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 func_80147460(f32 y, f32 x);
-Chunk *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-Chunk *func_801AA5BC(s32 arg0);
-void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
-void func_801A8E54(Chunk *c);
+Bullet *func_801A9054(void *arg0, s32 arg1, s32 arg2);
+Bullet *func_801AA5BC(s32 arg0);
+void func_801A96A8(Bullet *c, s32 arg1, s32 arg2);
+void func_801A8E54(Bullet *c);
 s32 func_80133E24(Actor *a, f32 arg1);
 void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -653,7 +634,7 @@ void func_8012D478(void) {
     NmeAi *ai = &o->ai;
     Actor *a = &o->actor;
     Plat *p;
-    Chunk *c;
+    Bullet *c;
     Vec3f sp18;
     Vec3f sp28;
 
@@ -1497,7 +1478,7 @@ void func_8013072C(void) {
  * func_80147000 is called 24 times, always with an integer constant. */
 void func_801308A4(void) {
     Unk300 *o = &D_802996E8[0];
-    Chunk *c;
+    Bullet *c;
     Plat *p;
     s32 i;
     Box box;
@@ -1633,8 +1614,8 @@ void func_801308A4(void) {
         func_801A96A8(c, 0, 0);
         func_801A8E54(c);
         c->sub[0].unk18 = c->sub[0].unk1A = func_80147000(0x38) + 0x100;
-        c->sub[0].unk2C = func_80147000(0x38) + 0x100;
-        c->sub[0].unk2E = func_80147000(0x38) + 0x100;
+        c->sub[0].unk24.unk08 = func_80147000(0x38) + 0x100;
+        c->sub[0].unk24.unk0A = func_80147000(0x38) + 0x100;
         if (func_80133E24(&o->actor, 207.0f) != 0) {
             func_80178704(&o->unk2C8[0]);
             func_80178134(0x6A, &o->actor.unk34, 0x82, 0x80);
@@ -1652,10 +1633,10 @@ void func_801308A4(void) {
                 c->act.unk58.z = func_80147000(0x28) - 0x14;
                 func_801A96A8(c, 0, 0);
                 func_801A8E54(c);
-                c->sub[0].unk2C = func_80147000(0x100) + 0xD4;
-                c->sub[0].unk2E = func_80147000(0x38) + 0x100;
-                c->sub[1].unk2C = func_80147000(0x100) + 0xD4;
-                c->sub[1].unk2E = func_80147000(0x38) + 0x100;
+                c->sub[0].unk24.unk08 = func_80147000(0x100) + 0xD4;
+                c->sub[0].unk24.unk0A = func_80147000(0x38) + 0x100;
+                c->sub[1].unk24.unk08 = func_80147000(0x100) + 0xD4;
+                c->sub[1].unk24.unk0A = func_80147000(0x38) + 0x100;
             }
         }
     }

@@ -360,3 +360,12 @@ Published on `main` and changed with it:
 | was | now |
 |---|---|
 | `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)` | `Vec3f *arg2`: it is the velocity it hands to func_801B66D4, which copies it whole to +0x58 |
+
+## Bullet, BulletList
+
+`Bullet` (0x184, allocated under that name: two links, an actor at +8, two
+sprites at +0xEC) and the list of them at 0x8029F210 are in `structs.h`.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Chunk` and `ChunkSub` (code_8012C5E0.c); `.sub[n].unk2C`, `.unk2E`, `s16` | `Bullet`, `Spr`; `.sub[n].unk24.unk08`, `.unk24.unk0A`, `u16` (stores only, same code) |
