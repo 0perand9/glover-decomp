@@ -194,7 +194,6 @@ typedef struct ListJ {
     /* 0x3C */ s32 count;
 } ListJ;
 
-extern BulletList D_8029F210;
 extern ListJ D_80299250;
 extern Blk D_80290300;
 extern Kind D_801F03B8[];

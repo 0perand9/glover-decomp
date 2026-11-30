@@ -177,7 +177,6 @@ extern f32    D_801F7D78;
  * matters here too -- as a non-struct scalar the load floats above the three
  * varying struct stores into cam->unk0B4 and reorg then steals the third one
  * into the `beqz` delay slot, where the ROM has a nop. MEM_IN_STRUCT_P. */
-extern BulletList D_8029F210;
 extern s32    D_801E6744;
 extern s32    D_801E6748;
 extern s16    D_801E6752;

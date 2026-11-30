@@ -190,7 +190,6 @@ extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;
 extern Gfx    *D_80202240;
-extern BulletList D_8029F210;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
 extern Vec3fG  D_80263AB0;

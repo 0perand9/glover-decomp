@@ -311,6 +311,10 @@ extern s32 D_80299398;
  * 0x802993A0. */
 extern Unk300 D_802996E8[];
 
+/* The list of bullets (BulletList, include/structs.h); 0x8029F394 is its
+ * count. Five files. */
+extern BulletList D_8029F210;
+
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
 

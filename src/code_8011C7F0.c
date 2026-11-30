@@ -417,7 +417,6 @@ typedef struct ListN {
 
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
-extern BulletList D_8029F210;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 

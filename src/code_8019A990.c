@@ -160,7 +160,6 @@ extern f32  func_80147460(f32 y, f32 x);
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
 
-extern BulletList D_8029F210;
 
 extern Bullet *func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 
