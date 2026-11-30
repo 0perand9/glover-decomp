@@ -169,36 +169,34 @@ typedef struct ActStats {
     /* 0x30 */ s16 unk30;
 } UnkD4;
 
-/* UnkD8 carries a counted array of 0x24-byte elements at 0x5C and its u8
- * count at 0x18B.  The element stride is the ROM's (the giv steps 0x24) and
- * the three field offsets are its load displacements; the array's LENGTH is
- * not recoverable -- anything from 2 up to 0x12F/0x24 = 5 would place the
- * count where it is, and the codegen does not discriminate, so arr[8] here is
- * only "enough to reach 0x17C" and is not a recovered figure. */
 /* A surface an actor is touching: its normal first (src/code_80165340.c
  * has more of it). */
 typedef struct Plane {
     /* 0x00 */ Vec3f unk00;
 } Plane;
 
-typedef struct UnkD8Elem {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8  pad04[0x14];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ u8  pad1C[0x2];
-    /* 0x1E */ u16 flags;
-    /* 0x20 */ u8  pad20[0x4];
-} UnkD8Elem;
+/* "ActCol": the four surfaces touched, then eight 0x24-byte collision
+ * records and a count of the ones in use at 0x18B.  The records are
+ * src/code_80165340.c's `Hit` and start at 0x58 with a position:
+ * func_80195224 copies record 1's whole (three words from +0x7C), and the
+ * giv func_8019655C walks them with steps 0x24.  Eight is what fits below
+ * the next named member; the ROM does not state the number. */
+typedef struct Hit {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u8    pad0C[0x10];
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ u8    pad20[0x2];
+    /* 0x22 */ u16   flags;
+} Hit; /* 0x24 */
 
 typedef struct ActCol {
-    /* 0x000 */ struct Plane *unk000[4];   /* the surfaces touched, as in
-                                              src/code_80165340.c's view */
-    /* 0x010 */ u8 pad010[0x4C];
-    /* 0x05C */ UnkD8Elem arr[8];
-    /* 0x17C */ u8 pad17C[0xC];
-    /* 0x188 */ u8 unk188;
-    /* 0x189 */ u8 pad189[0x2];
-    /* 0x18B */ u8 count;
+    /* 0x000 */ struct Plane *unk000[4];   /* as in src/code_80165340.c's view */
+    /* 0x010 */ u8  pad010[0x48];
+    /* 0x058 */ Hit unk058[8];
+    /* 0x178 */ u8  pad178[0x10];
+    /* 0x188 */ u8  unk188;
+    /* 0x189 */ u8  pad189[0x2];
+    /* 0x18B */ u8  count;
 } UnkD8;
 
 /* The record an enemy's unkDC points to; only its
@@ -267,7 +265,8 @@ typedef struct Unk300 {
     /* 0x022 */ s8   unk022;
     /* 0x023 */ u8   pad023[0x5];
     /* 0x028 */ u32  unk028;
-    /* 0x02C */ u8   pad02C[0x8];
+    /* 0x02C */ u8   pad02C[0x4];
+    /* 0x030 */ f32  unk030;
     /* 0x034 */ Vec3f unk034;
     /* 0x040 */ u8   pad040[0x18];
     /* 0x058 */ Vec3f unk058;   /* velocity; func_80192F84 copies it whole */
@@ -278,7 +277,7 @@ typedef struct Unk300 {
     /* 0x084 */ Vec3f unk084;
     /* 0x090 */ f32  unk090[0x3];
     /* 0x09C */ Quat unk09C;
-    /* 0x0AC */ u8   pad0AC[0x10];
+    /* 0x0AC */ Quat unk0AC;
     /* 0x0BC */ f32  unkBC;
     /* 0x0C0 */ f32  unkC0;
     /* 0x0C4 */ f32  unkC4;
@@ -316,7 +315,9 @@ typedef struct Unk5AC {
     /* 0x4F4 */ Vec3f  unk4F4;
     /* 0x500 */ s16    unk500;
     /* 0x502 */ s16    unk502;
-    /* 0x504 */ u8     pad504[0xA8];
+    /* 0x504 */ u8     pad504[0x42];
+    /* 0x546 */ s16    unk546;
+    /* 0x548 */ u8     pad548[0x64];
 } Unk5AC;
 
 /* The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
@@ -348,7 +349,8 @@ typedef struct Unk164 {
     /* 0x016 */ s16   unk16;
     /* 0x018 */ u8    pad018[0x6];
     /* 0x01E */ s8    unk1E;
-    /* 0x01F */ u8    pad01F[0xF1];
+    /* 0x01F */ s8    unk1F;
+    /* 0x020 */ u8    pad020[0xF0];
     /* 0x110 */ Vec3f unk110;
     /* 0x11C */ u8    pad11C[0x48];
 } Unk164;
@@ -408,7 +410,16 @@ extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
  * (func_80191794: `lwc1 %lo(D_801EFDE8)` off type*12).  Vec3f is the
  * stride's natural reading and nothing reads the other two words here. */
 extern Vec3f D_801EFDE8[];
-extern void func_80195224(s32 idx);
+void func_80195224(s32 idx);
+extern void func_8015D020(Unk300 *o);
+extern void func_801AE0CC(Unk300 *o, s16 arg1);
+extern void func_80198C20(Unk300 *o);
+extern void func_801966D8(Unk300 *o);
+void func_801971A8(Vec3f *pos);
+void func_80196610(Unk300 *o);
+/* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
+ * that). */
+extern s32 D_80290188[25];
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 extern void func_80195D50(Unk300 *o);
 
@@ -1318,7 +1329,109 @@ void func_80194FE8(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80195224.s")
+/* Runs enemy `idx` for a frame.  A live one (unk022, and not held off by
+ * flag 0x100): a type 8 that has come upright restarts its program; the
+ * three countdowns in unk1D0 tick and report to func_801AE0CC when they
+ * reach zero; func_8015D020 moves it; it is told when the ball hits it
+ * (func_80196610); then whichever of the countdowns is running decides what
+ * it does -- func_801966D8, the 0x3A change (func_80195794), a pair of
+ * sparkles over its head, or, with none running, its program
+ * (func_80198C20).  A type 0x1D close under the player picks him up.  A
+ * dead one only counts unkD4->unk30 down.
+ *
+ * Written off D_802996E8[idx] throughout, like func_80194FE8: the ROM
+ * recomputes idx * 0x300 after every call and adds it to the member's own
+ * address.  Where it wants the record's address it forms it from whichever
+ * member address it already has in the block (&...unkE4 - 0xE4 at
+ * 0x801952E4, &...unk1D0 - 0x2B4 at 0x80195324, &...unk034 - 0x34 at
+ * 0x801956EC), which is cse relating addresses inside one symbol.
+ *
+ * The three float tests at the end are three nested `if`s: joined with &&
+ * the first two are folded into one flag computation (345/348).  The
+ * integer tests ahead of them compile the same joined or nested. */
+void func_80195224(s32 idx) {
+    s32 i;
+    Vec3f v;
+    f32 d;
+    f32 dy;
+
+    if (D_802996E8[idx].unk022 != 0 && !(D_802996E8[idx].unkE4.unk198 & 0x100)) {
+        if (D_802996E8[idx].unk020 == 8) {
+            if (((D_802996E8[idx].unk0AC.w > 0.0f) ? D_802996E8[idx].unk0AC.w : -D_802996E8[idx].unk0AC.w) <= 0.05) {
+                D_802996E8[idx].unkE4.unk1D0[0] = 1;
+                D_802996E8[idx].unkE4.unk16C = D_802996E8[idx].unkE4.unk4C;
+                func_80197794(&D_802996E8[idx], 0, 1);
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (D_802996E8[idx].unkE4.unk1D0[i] > 0) {
+                D_802996E8[idx].unkE4.unk1D0[i]--;
+                if (D_802996E8[idx].unkE4.unk1D0[i] == 0) {
+                    func_801AE0CC(&D_802996E8[idx], i);
+                }
+            }
+        }
+        if (D_8029F468.unk04 == &D_802996E8[idx]) {
+            D_8029F468.unk110 = D_802996E8[idx].unk078;
+        }
+        func_8015D020(&D_802996E8[idx]);
+        if ((D_802996E8[idx].unkE4.unk198 & 0x200) && (D_802996E8[idx].unk028 & 0x4000000)) {
+            if (D_8029F468.unk1F == 1) {
+                if (D_8029F978.unk74 > 5.0f) {
+                    if (D_8029F978.unk2C == NULL || (D_8028FBD8.unk23 != 0 && D_80290188[21] == 0)) {
+                        func_80196610(&D_802996E8[idx]);
+                    }
+                }
+            }
+        }
+        if (D_802996E8[idx].unk022 != 0) {
+            if (D_802996E8[idx].unkE4.unk1D0[1] != 0) {
+                func_801966D8(&D_802996E8[idx]);
+            } else if (D_802996E8[idx].unkE4.unk1D0[0] == 0) {
+                if (D_802996E8[idx].unkE4.unk1D0[2] == 0) {
+                    func_80198C20(&D_802996E8[idx]);
+                } else {
+                    func_80195794(&D_802996E8[idx]);
+                }
+            } else {
+                func_80149318(&v, &D_802996E8[idx].unk034);
+                v.y = D_802996E8[idx].unk034.y + D_802996E8[idx].unk030;
+                if (D_802996E8[idx].unk020 == 0x20) {
+                    v = D_802996E8[idx].unkD8->unk058[1].unk00;
+                    v.y += 20.0f;
+                }
+                func_801971A8(&v);
+            }
+        } else {
+            if (D_802996E8[idx].unk2C8[0].handle != 0) {
+                func_80178704(&D_802996E8[idx].unk2C8[0]);
+            }
+            if (D_802996E8[idx].unk2C8[1].handle != 0) {
+                func_80178704(&D_802996E8[idx].unk2C8[1]);
+            }
+        }
+        if (D_802996E8[idx].unk020 == 0x1D && D_802902D8.unkD4->unk04 != 0x2A && !func_8015C4C8() &&
+            D_802902D8.unkD4->unk04 != 0x24 && D_802902D8.unkD4->unk04 != 9 &&
+            D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 0x12 && D_8028FBD8.unk546 == 0) {
+            d = func_80148DB0(&D_802902D8.unk34, &D_802996E8[idx].unk034);
+            dy = D_802902D8.unk34.y - D_802996E8[idx].unk034.y;
+            if (dy > 0.0f) {
+                if (dy < 40.0f) {
+                    if (d < 20.0f) {
+                        D_802902D8.unk2C = (Actor *)&D_802996E8[idx];
+                        D_8028FBD8.unk502 = 0;
+                        D_8028FBD8.unk23 = 0;
+                        func_80167604(0x24);
+                        func_80133998(&D_802996E8[idx], 5, 1, 0, 0.0f);
+                        D_802996E8[idx].unkE4.unk1D0[0] = 0;
+                    }
+                }
+            }
+        }
+    } else if (D_802996E8[idx].unkD4->unk30 != 0) {
+        D_802996E8[idx].unkD4->unk30--;
+    }
+}
 
 /* Turns an enemy into a type 0x3A and back (flag 0x10 of unk198 says which
  * it is now; unk1D0[2] at 0x32 or more asks for a change).  Either way the
@@ -1506,18 +1619,18 @@ f32 func_8019655C(Unk300 *o) {
 
     best = 0.0f;
     for (i = 0; i < o->unkD8->count; i++) {
-        if (o->unkD8->arr[i].flags & 0x20) {
-            v = o->unkD8->arr[i].unk18;
+        if (o->unkD8->unk058[i].flags & 0x20) {
+            v = o->unkD8->unk058[i].unk1C;
             if (best < v) {
                 best = v;
             }
-        } else if (o->unkD8->arr[i].flags & 0x10) {
-            v = o->unk034.y - o->unkD8->arr[i].unk00 + o->unkD8->arr[i].unk18;
+        } else if (o->unkD8->unk058[i].flags & 0x10) {
+            v = o->unk034.y - o->unkD8->unk058[i].unk00.y + o->unkD8->unk058[i].unk1C;
             if (best < v) {
                 best = v;
             }
         } else {
-            w = o->unkD8->arr[i].unk18 - o->unkD8->arr[i].unk00;
+            w = o->unkD8->unk058[i].unk1C - o->unkD8->unk058[i].unk00.y;
             if (best < w) {
                 best = w;
             }
