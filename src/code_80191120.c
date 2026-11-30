@@ -508,7 +508,6 @@ extern void func_80191284(Unk300 *o, s32 idx);
 void func_801919F4(Unk300 *o, s32 type);
 extern MeshNode *func_80152220(MeshNode *arg0, s32 arg1);
 extern void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-extern s32  func_801A67E4(void);
 extern WidgetDesc D_801F02C0;
 void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 

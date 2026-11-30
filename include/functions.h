@@ -278,6 +278,9 @@ void func_801975A8(void *stream);
 void func_8019764C(void *stream);
 void func_801976F0(void *stream);
 
+/* src/code_8019A990.c */
+s32 func_801A67E4(void);
+
 /* src/code_801A6820.c */
 void func_801A6820(void);
 void func_801A8794(void);
