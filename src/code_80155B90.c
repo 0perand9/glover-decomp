@@ -119,12 +119,6 @@ typedef struct {
 } Obj;
 
 
-typedef struct Vec3 {
-    /* 0x00 */ s32  unk00;
-    /* 0x04 */ s32  unk04;
-    /* 0x08 */ s32  unk08;
-} Vec3;
-
 typedef struct Elem {
     /* 0x00 */ Src *unk00;
     /* 0x04 */ Spr *unk04;
@@ -145,7 +139,7 @@ typedef struct Holder {
 
 
 extern u8   D_801071E8[];
-extern Vec3 D_801ED3C4;
+extern Vec3f D_801ED3C4;
 
 extern const f32 D_80107160;
 extern const f64 D_80107164;
