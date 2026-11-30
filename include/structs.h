@@ -138,7 +138,7 @@ typedef struct Actor {
     /* 0x1C */ s32   unk1C;              /* 801425D0; a pointer in 8015C350 */
     /* 0x20 */ s16   unk20;              /* 8015C350, 80165340, 80182090, 80191120 */
     /* 0x22 */ s8    unk22;              /* 801425D0, 80165340, 80191120, 8019A990, 801B7B40 */
-    /* 0x23 */ u8    pad23;
+    /* 0x23 */ u8    unk23;              /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80 */
     /* 0x24 */ s16   unk24;              /* 80165340 */
     /* 0x26 */ s16   unk26;              /* 8010E0D0, 8011AB30, 8011C7F0, 801425D0, 8015C350 */
     /* 0x28 */ u32   unk28;              /* flags. ten files */
@@ -146,7 +146,7 @@ typedef struct Actor {
     /* 0x30 */ f32   unk30;              /* nine files */
     /* 0x34 */ Vec3f unk34;              /* position. fourteen files */
     /* 0x40 */ Vec3f unk40;              /* 8015C350, 80165340, 80180A80, 8019A990 */
-    /* 0x4C */ u8    pad4C[0xC];
+    /* 0x4C */ Vec3f unk4C;              /* 80179810: func_8017AE0C copies unk34 here whole (lw/sw x3, 0x8017AE34) */
     /* 0x58 */ Vec3f unk58;              /* velocity. nine files */
     /* 0x64 */ f32   unk64;              /* 8019A990 */
     /* 0x68 */ f32   unk68;              /* 80165340, 8019A990 */
