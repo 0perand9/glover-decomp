@@ -431,7 +431,6 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_80290188;
 extern s32   D_8029018C;
 extern s32   D_80290190;
 extern s32   D_80290194;
@@ -1960,7 +1959,7 @@ void func_8014D66C(void) {
         }
     }
 
-    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188);
+    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {

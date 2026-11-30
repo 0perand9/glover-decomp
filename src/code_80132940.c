@@ -86,7 +86,6 @@ extern u8 D_801FB268[];
  * here; these are spelled as scalars because nothing in this object shows a
  * stride. */
 extern u8 D_801FA9A8;
-extern s32 D_80290188;
 extern s32 D_8029018C;
 extern u8 D_80290193;
 
@@ -331,7 +330,7 @@ void func_801335A8(u8 arg0) {
     D_801EAA44[D_801EAB24].unk00 = D_801FA9A8;
     D_801EAA44[D_801EAB24].unk01 = D_801FA9A9;
     D_801EAA44[D_801EAB24].unk02 = D_801FA9AA;
-    D_801EAA44[D_801EAB24].unk0C = D_80290188 + D_8029018C * 10;
+    D_801EAA44[D_801EAB24].unk0C = D_80290188[0] + D_8029018C * 10;
     D_801EAA44[D_801EAB24].unk10 = D_80290193;
     func_80132CAC();
     func_80132DA8();

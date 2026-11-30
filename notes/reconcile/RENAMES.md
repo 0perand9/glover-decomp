@@ -31,6 +31,8 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActorList` | struct, 0xE8 | 3044a0e |
 | `struct ObjPlane` | tag | 3044a0e |
 | `Camera` | struct, 0x1D0 shown (code_80162BE0.c's, moved) | 83f15db |
+| `Unk5AC`, `Unk164` | structs (code_80165340.c's, moved) | U5AC |
+| `struct Ply`, `struct Prop`, `struct Plane`, `struct Unk300` | tags | U5AC |
 | `Pad190` | struct, 0x190 (code_80133E60.c's, moved) | ce26958 |
 | `VSUB`, `VADD`, `VDOT`, `VSCALE`, `VEC_LEN_XZ`, `VEC_LEN`, `VEC_SCALE_XZ` | macros | bab4c33, 5260fb1 |
 | `MtxF` | struct `{ f32 m[4][4]; }` | a2a3a4a |
@@ -76,4 +78,26 @@ fourteen. Private views a branch may still carry, and what each becomes
 | `Stats D_801FAA90[]` (code_8014A5C0.c): `unk1A[]`, `unkE0[]` | `Pad190`: `unk01A[]`, `unk0E0[]` |
 | `Pad190 D_801FAA92[]`, the array based two bytes in (code_8010E0D0.c; still in the held code_8011C7F0.c): `stick`, `unk34`..`unk37` | `Pad190 D_801FAA90[]`: `stickY`, `unk036[0]`..`[3]` (`FIT_BIAS=2`) |
 | `Pad190` defined in the held code_80165340.c and code_8011C7F0.c | renamed `Pad190Priv` there, same layout as before, so that the files compile next to the shared type. That rename is the only edit made to those two files for this |
+
+## Unk5AC, Unk164, D_80290188 (U5AC)
+
+The two state objects moved from code_80165340.c to structs.h with their
+evidence; `D_8028FBD8`, `D_80290188[25]` and `D_8029F468` are in
+variables.h. Six files had reduced copies under the same names; all are
+deleted and every file links to the same bytes on the shared definitions.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `typedef struct Unk5AC { ... } Unk5AC;` or `Unk164` | delete it (`retype.py fit FILE Unk5AC Unk5AC`). A member the shared struct lacks is added to the shared struct, with its instruction |
+| `extern s32 D_8029F468;` (code_8011AB30.c, code_801AE510.c) | `D_8029F468.unk00` |
+| `extern s16 D_8028FBD8;` (code_801AE510.c) | `D_8028FBD8.unk00` |
+| `extern s32 D_80290188;` (code_8014A5C0.c, code_80132940.c) | `D_80290188[0]` |
+| `Unk164.unk04` as `Rec *` (code_80165340.c) | `struct Unk300 *`; that file's `Rec` now carries the tag `Unk300` |
+| `Unk5AC.unk508` as `Obj *` (code_80179810.c, code_8012C5E0.c) | `struct Ply *`; those files' `Obj` now carries the tag `Ply` |
+
+Edits this made in HELD files, all forced by the shared names:
+code_80165340.c (the three definitions and their comments moved out; `Rec`
+retagged), code_80133E60.c (its `Unk5AC` deleted), code_8019A990.c (its
+`Unk5AC` and `Unk164` deleted), code_8012C5E0.c (its `Unk5AC` deleted, its
+`Obj` retagged `Ply`). code_8011C7F0.c: none.
 

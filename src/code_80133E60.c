@@ -113,68 +113,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
  *                   u8 unk4D8[0x18])
  *   +0x570  s16     lh at 0x80137F4C      (there: u8 unk570[4]) */
 
-typedef struct Unk5AC {
-    /* 0x000 */ s16    unk00;
-    /* 0x002 */ s16    unk02;
-    /* 0x004 */ s16    unk04;
-    /* 0x006 */ u8     unk06[2];
-    /* 0x008 */ s32    unk08;
-    /* 0x00C */ s32    unk0C;
-    /* 0x010 */ s16    unk10;
-    /* 0x012 */ s16    unk12;
-    /* 0x014 */ s8     unk14;
-    /* 0x015 */ u8     unk15;
-    /* 0x016 */ s16    unk16;
-    /* 0x018 */ s32    unk18;
-    /* 0x01C */ s16    unk1C;
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ s16    unk20;
-    /* 0x022 */ u8     unk22;
-    /* 0x023 */ u8     unk23;
-    /* 0x024 */ u8     unk24[2];
-    /* 0x026 */ s16    unk26;
-    /* 0x028 */ u8     unk28[4];
-    /* 0x02C */ s32    unk2C;
-    /* 0x030 */ Actor  unk030;
-    /* 0x114 */ Actor  unk114;
-    /* 0x1F8 */ u8     unk1F8[0x2AC];
-    /* 0x4A4 */ f32    unk4A4;
-    /* 0x4A8 */ Vec3f  unk4A8;     /* swc1 x3 at 0x80136E60; copied whole at 0x80138950 */
-    /* 0x4B4 */ u8     unk4B4[8];
-    /* 0x4BC */ void  *unk4BC;
-    /* 0x4C0 */ u8     unk4C0[0x10];
-    /* 0x4D0 */ void  *unk4D0;
-    /* 0x4D4 */ f32   *unk4D4;
-    /* 0x4D8 */ u8     unk4D8[0xC];
-    /* 0x4E4 */ Plane *unk4E4;
-    /* 0x4E8 */ u8     unk4E8[8];
-    /* 0x4F0 */ Actor *unk4F0;     /* lw at 0x801383F8, then Actor members off it */
-    /* 0x4F4 */ Vec3f  unk4F4;
-    /* 0x500 */ s16    unk500;
-    /* 0x502 */ u8     unk502[2];
-    /* 0x504 */ s16    unk504;
-    /* 0x506 */ u8     unk506[2];
-    /* 0x508 */ struct Ply *unk508;
-    /* 0x50C */ f32    unk50C;     /* lwc1 at 0x80138184 */
-    /* 0x510 */ u8     unk510[8];
-    /* 0x518 */ void  *unk518;
-    /* 0x51C */ s16    unk51C;
-    /* 0x51E */ u8     unk51E[0x12];
-    /* 0x530 */ s16    unk530;     /* lh at 0x80137F3C */
-    /* 0x532 */ u8     unk532[0x14];
-    /* 0x546 */ s16    unk546;
-    /* 0x548 */ u8     unk548[0xE];
-    /* 0x556 */ s16    unk556;
-    /* 0x558 */ u8     unk558[4];
-    /* 0x55C */ s32    unk55C;
-    /* 0x560 */ u8     unk560[4];
-    /* 0x564 */ s32    unk564;
-    /* 0x568 */ struct Prop *unk568[2];
-    /* 0x570 */ s16    unk570;
-    /* 0x572 */ u8     unk572[2];
-    /* 0x574 */ SfxSlot unk574[2];
-} Unk5AC; /* 0x5AC */
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C (the ROM
  * indexes it as ((i << 3) - i) << 2), as src/code_8015C350.c declares it. */
 typedef struct SurfType {

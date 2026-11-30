@@ -254,7 +254,6 @@ extern f32    D_801E674C;
 extern f32    D_801EE1F8;
 extern f32    D_801EE248;
 extern f32    D_801EE298;
-extern s32    D_8029F468;
 extern s16    D_8028FBF4;
 extern u8     D_802999E8[];
 extern f32    D_80299A40[];
@@ -567,7 +566,7 @@ void func_8011AB30(void) {
 void func_8011BB3C(void) {
     D_8028F9C8.unk1B4 = 0;
     func_8011BCB8();
-    if (D_8029F468 != 0) {
+    if (D_8029F468.unk00 != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
@@ -580,7 +579,7 @@ void func_8011BB3C(void) {
 /* The 5.8 is a bare double: the ROM has cvt.d.s / add.d / cvt.s.d around it,
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
-    if (D_8029F468 != 0) {
+    if (D_8029F468.unk00 != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
@@ -588,7 +587,7 @@ void func_8011BBD0(void) {
             }
         }
     }
-    if (D_8029F468 != 0) {
+    if (D_8029F468.unk00 != 0) {
         D_8028F8E0.unk34.z = D_8028F8E0.unk34.z + 5.8;
     }
     func_8011BCB8();

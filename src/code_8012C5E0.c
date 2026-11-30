@@ -64,9 +64,9 @@ typedef struct Path {
 
 /* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
  * Obj, 0x180 bytes there; it carries an actor at +0x80). */
-typedef struct Obj {
-    /* 0x000 */ struct Obj *prev;
-    /* 0x004 */ struct Obj *next;
+typedef struct Ply {
+    /* 0x000 */ struct Ply *prev;
+    /* 0x004 */ struct Ply *next;
     /* 0x008 */ u8    pad008[0x24];
     /* 0x02C */ Spin *unk2C;
     /* 0x030 */ u8    pad030[8];
@@ -295,13 +295,6 @@ extern Cut *D_801F9628;
 
 /* The 0x5AC-byte object at 0x8028FBD8 (src/code_80165340.c's Unk5AC) and the
  * 25 words behind it. */
-typedef struct Unk5AC {
-    /* 0x000 */ u8  pad000[0x1E];
-    /* 0x01E */ s16 unk1E;
-    /* 0x020 */ u8  pad020[0x4E8];
-    /* 0x508 */ Obj *unk508;
-    /* 0x50C */ u8  pad50C[0xA0];
-} Unk5AC;
 extern Unk5AC D_8028FBD8;
 extern s32 D_80290188[25];
 extern s32 D_8029F460;

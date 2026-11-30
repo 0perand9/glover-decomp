@@ -267,4 +267,23 @@ extern u8 D_B04D5890[];
 extern u8 D_B077BBE0[];
 extern u8 D_B077DE20[];
 
+/* See Unk5AC in include/structs.h for the evidence that 0x8028FBD8..0x80290184
+ * is one object. */
+extern Unk5AC D_8028FBD8;
+
+/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
+ * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
+ * func_8013FBC0(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
+ * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
+ * word, so twenty-five s32; an array, as that file declares it -- a struct of
+ * words would assemble identically.  [18] is shown to be an element here
+ * too: its load keeps its place after case 30's D_801FAA90[i].unk0E8 store
+ * (a varying in-struct store may alias an in-struct load, not a scalar),
+ * landing in $v1 just ahead of the test, so case 6's tail cross-jumps to
+ * 0x8016D88C. */
+extern s32 D_80290188[25];
+
+/* See Unk164 in include/structs.h. */
+extern Unk164 D_8029F468;
+
 #endif /* VARIABLES_H */
