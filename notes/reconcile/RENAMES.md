@@ -31,3 +31,16 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
 | `SfxSlot` | struct, 0x1C. `src/code_80179810.c` and `src/code_80197360.c`, both held when it was introduced, define it locally and must drop their definition when they meet the header | the commit that adds this row |
 
+## Spellings the merge of main @ 5e866fe changed in files that landed there
+
+Not renames of anything in the headers, but spellings other branches forked
+from main @ 5e866fe will still have. All in commit 04a2b91.
+
+| file | old | new | why |
+|---|---|---|---|
+| any file that completes `struct ActShad` / `ActBeh` / `ActStats` / `ActAnim` or defines `SfxSlot` itself | the local definition | deleted; the type is the shared one, under the shared name (`Beh` -> `ActBeh`, `Stats` -> `ActStats`, `Shad` -> `ActShad`, `UnkD0`/`UnkD4`/`UnkDC`/`UnkCC` likewise) | the header defines them (rows above) |
+| code_80133E60.c, code_80162BE0.c | `ActBeh.unk24` (u8) and `.unk25` (s8) as two members | `unk24[0]`, `unk24[1]` | the shared struct has `s8 unk24[3]`: code_8015C350.c indexes it with a variable |
+| code_80191120.c | `ActStats.unk18` as an f32 | `unk18.f` | the shared struct has `union { s32 i; f32 f; }` there (code_801425D0.c stores an integer zero and reads a float) |
+| code_80197360.c | `struct AnimClip` | `struct AnimSeg` | the 12-byte entries `ActAnim.unk48` points to; the header's tag |
+| code_80191120.c | `extern void func_80160728(Unk300 *o, f32);`, `extern void func_8015CB44(Unk300 *o);` | removed | functions.h declares both with `Actor *`; a second, different declaration does not compile |
+
