@@ -154,6 +154,38 @@ extern Unk300 D_802996E8[];
 
 extern Quat D_801E76E0;
 
+/* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
+ * Level): its name, an index into D_801E6790 and its time limit. */
+typedef struct Level {
+    /* 0x00 */ char name[0x2C];
+    /* 0x2C */ s32  unk2C;
+    /* 0x30 */ u8   pad30[6];
+    /* 0x36 */ u16  unk36;
+} Level; /* 0x38 */
+extern Level D_801E6910[];
+
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+extern LevelBest D_801E6790[];
+
+extern f32 D_801E76D0;
+extern s16 D_801E76D4;
+extern s16 D_801E76D6;
+extern s16 D_801E76D8;
+extern s16 D_801E76DA;
+extern s16 D_801E76DC;
+extern s16 D_801FA6A0;
+extern s16 D_801FA754;
+extern s16 D_801E7460;
+extern s16 D_801E7620;
+extern s32 D_801F7D84;
+extern s32 D_801F7D88;
+extern u8 D_801F92F8[];
+extern char *D_801EAEF4[];
+extern char *D_801EAB9C[];
+
 /* One of an actor's collision records (ActCol+0x58, 0x24 bytes each;
  * src/code_80191120.c's Hit): a position, a radius and flags. */
 typedef struct Hit {
@@ -267,6 +299,24 @@ extern Vec3f D_801EE8E4;
 extern u8 D_801EC748;
 
 f32 sqrtf(f32 x);
+s32 sprintf(char *s, const char *fmt, ...);
+void func_8011C36C(void);
+void func_8011BDE0(void);
+void func_8011AB30(void);
+void func_8011BBD0(void);
+void func_8011BB3C(void);
+void func_8012BD44(void);
+void func_8012C124(void);
+void func_8012D22C(void);
+void func_8012D478(void);
+void func_8012EFD0(void);
+void func_801308A4(void);
+void func_8013067C(void);
+void func_8013072C(void);
+void func_80131424(void);
+void func_801320E8(void);
+void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_80173CE8(s32 arg0);
 s32 func_80148F10(Box *b, Vec3f *p);
 void func_80167604(s32 a);
 void func_8019321C(Unk300 *o);
@@ -301,7 +351,187 @@ void func_80130620(Obj *o, s32 stop);
  * into a function and it leads the file by hand. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/D_801019D0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012C5E0/func_8012C5E0.s")
+/* The per-level frame: unless the level is over (D_801EC7D2), the level's own
+ * frame function; then the level's clock. The clock starts D_801E76D4 seconds
+ * in (a "second" is D_801FA6A0 frames, 20 or 17 by osTvType), counts
+ * D_801FA754 down from the level table's limit with a tick sound, pulses the
+ * digits for ten frames after each tick (D_801E76D0), and at zero ends the
+ * level: D_801EC7D2 is set, "time up" grows in over ten frames and
+ * func_80128DF8 is called when D_801E76DC has run down. A limit of -1 is no
+ * clock, except that with save flag unk11 == 2 the level gets one anyway
+ * (4 at frame 0, then the best time on record).
+ *
+ * What the ROM decided:
+ *  - `case 0xD: break;` exists: the table's first entry is level 0xD
+ *    (addiu -0xD, sltiu 0x21) and it leads to the default. Without it the
+ *    table starts at 0xE. Where it stood among the cases is not shown.
+ *  - D_801FA6A0 is set by if/else, not ?:. The ROM reloads the level and
+ *    D_801FA754 behind it (0x8012C7F0, 0x8012C840): two stores in two arms
+ *    end cse's block where a conditional expression does not (the ?: also
+ *    comes out with the arms the other way round).
+ *  - `D_801E76DA + 1 - D_801E76DC`: fold makes `a - (b - 1)` of it, which is
+ *    what the ROM computes (addiu -1 on DC, then subu), and makes
+ *    `(a + 1) - b` of `a - (b - 1)` written out.
+ *  - the second "%d:%02d" passes s16 values (sll/sra 16 on quotient and
+ *    remainder, 0x8012CF74, 0x8012CF8C); the first passes ints.
+ *  - func_80128DF8 is called in both arms: with ?: in the argument the
+ *    zero for $a1 is scheduled ahead of the test and fills the slot at
+ *    0x8012D1D8, which the ROM leaves empty.
+ *  - sp30 is eight bytes or fewer: the frame has 16 bytes of locals, and 8
+ *    of them are a slot the compiler makes for itself. char[4], [6], [7]
+ *    and [8] are byte-identical; [9] grows the frame by 8. CHOICE of 8.
+ *  - the scalars at 0x801E76D0..DC, 0x801FA6A0 and 0x801FA754 are reached
+ *    by absolute address at every reference, also where one is read and
+ *    written back in a block (0x8012CEF4, 0x8012D1B4, 0x8012CB28).
+ *
+ * func_801469E4's alpha takes a float: the conversion is the unsigned kind
+ * (the compare against 2^31 at 0x8012CC28, 0x8012CD84, 0x8012CE60). */
+void func_8012C5E0(void) {
+    char sp30[8];
+
+    if (D_801EC7D2 == 0) {
+        switch (D_801E7530[0].unk01) {
+        case 0xD:
+            break;
+        case 0x27:
+            func_8011C36C();
+            break;
+        case 0x12:
+            func_8012D478();
+            break;
+        case 0x17:
+            func_8012D22C();
+            break;
+        case 0x21:
+            func_8012EFD0();
+            break;
+        case 0x1C:
+            func_801308A4();
+            break;
+        case 0x28:
+            func_80131424();
+            break;
+        case 0xE:
+            func_8011BDE0();
+            break;
+        case 0x13:
+            func_8011AB30();
+            break;
+        case 0x1D:
+            func_8011BBD0();
+            break;
+        case 0x22:
+            func_8011BB3C();
+            break;
+        case 0x18:
+            func_8013067C();
+            break;
+        case 0x2A:
+            func_8013072C();
+            break;
+        case 0x2B:
+            func_8012BD44();
+            break;
+        case 0x2C:
+            func_8012C124();
+            break;
+        case 0x2D:
+            func_801320E8();
+            break;
+        }
+    }
+    func_80145680(0);
+    if (D_801E7530[0].unk01 == 0x13) {
+        sprintf(sp30, "%d/%d", D_801F7D88, D_801F7D84);
+        func_801469E4(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
+    }
+    if (D_802004E0 == 0) {
+        D_801E76DC = 0;
+        D_801FA754 = D_801E6910[D_801E7530[0].unk01].unk36;
+        if (D_80000300 == 0) {
+            D_801FA6A0 = 17;
+        } else {
+            D_801FA6A0 = 20;
+        }
+        if (D_801FA754 == -1 && D_801EAA44[D_801EAB24].unk11 == 2 && D_801E7530[0].unk03 != 0 && D_801E7530[0].unk01 < 0x2E && D_801E7530[0].unk01 != 0x2A && D_801EC7F0 == 0) {
+            D_801FA754 = D_801E76D4 = 4;
+        } else if (D_801FA754 != -1) {
+            D_801E76D4 = 0;
+        }
+    }
+    if (D_802004E0 == D_801E76D4 * D_801FA6A0) {
+        D_801FA754 = D_801E6910[D_801E7530[0].unk01].unk36;
+        if (D_801FA754 == -1 && D_801EAA44[D_801EAB24].unk11 == 2 && D_801E7530[0].unk03 != 0 && D_801E7530[0].unk01 < 0x2E && D_801E7530[0].unk01 != 0x2A && D_801EC7F0 == 0) {
+            D_801FA754 = D_801E6790[D_801E6910[D_801E7530[0].unk01].unk2C].score;
+        }
+        if (D_801FA754 == -1) {
+            return;
+        }
+        func_8014A50C(&D_801F92F8, "clock.bmp", 0xA0, 0x1E, 2, 1);
+    }
+    if (D_801FA754 == -1) {
+        return;
+    }
+    if (D_801E7530[0].unk54 & 1) {
+        return;
+    }
+    if (D_801EC7D2 == 0 && D_802004E0 % D_801FA6A0 == 0 && D_802004E0 != 0 && D_801E7460 == 0 && D_801E7620 == 0 && D_801FA754 > 0) {
+        if (D_801E76D4 != 0 && D_801E76D4 * D_801FA6A0 >= D_802004E0) {
+            func_801793DC(D_801E76D6, 0xC8, 0x80, 0x80);
+        } else if (D_802004E0 % (D_801FA6A0 * 2) != 0) {
+            func_801793DC(D_801E76D8, 0x8C, 0x80, 0x82);
+        } else {
+            func_801793DC(D_801E76D8, 0x8C, 0x80, 0x6E);
+        }
+        D_801FA754--;
+        D_801E76D0 = 10.0f;
+        if (D_801FA754 == 0 && D_802004E0 >= D_801E76D4 * D_801FA6A0) {
+            D_801EC7D2 = 1;
+            D_801E76DC = D_801E76DA;
+        }
+    }
+    if (D_801E76D0 != 0.0f) {
+        if (D_802004E0 >= D_801E76D4 * D_801FA6A0 - 1) {
+            if (D_801E76D4 != 0 && D_801E76D4 * D_801FA6A0 + 15 >= D_802004E0) {
+                func_801469E4(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - D_801E76D0) * 25.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, 1, D_801EAEF4[D_801E7530[0].unk56], 1);
+            }
+            sprintf(sp30, "%d:%02d", (D_801FA754 + 1) / 60, (D_801FA754 + 1) % 60);
+            func_801469E4(0xA0, 50.0f - (10.0f - D_801E76D0) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - D_801E76D0) * 25.0f, (10.0f - D_801E76D0) / 10.0f + 0.8, (10.0f - D_801E76D0) / 10.0f + 0.8, 1, sp30, 1);
+        } else {
+            sprintf(sp30, "%d", D_801FA754);
+            func_801469E4(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - D_801E76D0) * 25.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, ((10.0f - D_801E76D0) / 10.0f + 1.0f) * 2.0f, 1, sp30, 1);
+        }
+        D_801E76D0 -= 1.0f;
+    }
+    if (D_802004E0 >= D_801E76D4 * D_801FA6A0) {
+        sprintf(sp30, "%d:%02d", (s16)(D_801FA754 / 60), (s16)(D_801FA754 % 60));
+        func_801469E4(0xA0, 0x32, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
+    } else {
+        func_80173CE8(2);
+        if (D_801FA754 == 1) {
+            sprintf(sp30, D_801EAEF4[D_801E7530[0].unk56]);
+        } else {
+            sprintf(sp30, "%d", D_801FA754 - 1);
+        }
+        func_801469E4(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 0xFF, 2.0f, 2.0f, 1, sp30, 1);
+    }
+    if (D_801FA754 == 0 && D_802004E0 >= D_801E76D4 * D_801FA6A0) {
+        if (D_80290428 != D_801E7530[0].unk03 * 4 + 0x1E) {
+            func_80177A14(D_801E7530[0].unk03 * 4 + 0x1E);
+        }
+        func_801469E4(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(D_801E76DA + 1 - D_801E76DC) / 10.0, 1.0), MIN((f32)(D_801E76DA + 1 - D_801E76DC) / 10.0, 1.0), 1, D_801EAB9C[D_801E7530[0].unk56], 1);
+    }
+    if (D_801E76DC != 0) {
+        D_801E76DC--;
+        if (D_801E76DC == 0) {
+            if (D_801EAA44[D_801EAB24].unk11 == 2) {
+                func_80128DF8(0x17, 0, 0);
+            } else {
+                func_80128DF8(5, 0, 0);
+            }
+        }
+    }
+}
 
 /* Keep the player and the ball inside a circle of radius 1100 about the
  * origin (their positions are normalised and scaled back out to it), and
