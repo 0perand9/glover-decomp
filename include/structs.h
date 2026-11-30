@@ -726,7 +726,8 @@ typedef struct Unk5AC {
     /* 0x010 */ s16    unk10;
     /* 0x012 */ s16    unk12;
     /* 0x014 */ s8     unk14;      /* la + lb 0x0($s1), 0x8016CD18 */
-    /* 0x015 */ u8     unk15;
+    /* 0x015 */ s8     unk15;      /* signed: lb at 0x80165D28 (func_8016536C, `== 2`); its one
+                                    * store copies the s8 unk14 (func_80171924) */
     /* 0x016 */ s16    unk16;
     /* 0x018 */ s32    unk18;
     /* 0x01C */ s16    unk1C;      /* 80133E60 (lh at 0x801367B8), 80179810, 8011C7F0; func_80173CE8:
@@ -749,7 +750,10 @@ typedef struct Unk5AC {
     /* 0x3C0 */ Actor  unk3C0;     /* base register each */
     /* 0x4A4 */ f32    unk4A4;
     /* 0x4A8 */ Vec3f   unk4A8;
-    /* 0x4B4 */ u8     unk4B4[4];
+    /* 0x4B4 */ s16    unk4B4;     /* 80165340 (func_8016536C): lhu / addiu 1 / sh 0($a1) at
+                                    * 0x80167138..0x80167150, the old value sign-extended and
+                                    * compared (`slti 3`); `sh $zero` at 0x801671D0 */
+    /* 0x4B6 */ u8     unk4B6[2];
     /* 0x4B8 */ struct Plat *unk4B8; /* the catapult at work (func_801735E8) */
     /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
                                     * (0x8016D124..30): a member is reloaded
@@ -788,7 +792,9 @@ typedef struct Unk5AC {
     /* 0x52C */ s32    unk52C;     /* 80165340 (func_80171924): lw at 0x80172F68 (`slti 3`),
                                     * lw / addiu 1 / sw at 0x80173284, `sw $zero` at 0x801732A0 */
     /* 0x530 */ s16    unk530;
-    /* 0x532 */ u8     unk532[0xE];
+    /* 0x532 */ s16    unk532;     /* 80165340 (func_8016536C): lh at 0x80165A58, tested for zero.
+                                    * 80139D70 has it as a global of its own, D_8029010A */
+    /* 0x534 */ u8     unk534[0xC];
     /* 0x540 */ s16    unk540[3];  /* AN ARRAY OF THREE, and that is the ROM's: two loops run a
                                     * variable index over it with the bound `slti 3`
                                     * (func_80171924: base formed at 0x80172474, index scaled
