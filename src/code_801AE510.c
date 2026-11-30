@@ -246,7 +246,6 @@ extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
 extern s32 D_802901B0;
-extern void *D_802900C8;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
 extern f32 D_8010B8B4;
@@ -315,7 +314,7 @@ void func_801B101C(s32 arg0) {
     if (D_8029F46C.unk00 != 0) {
         func_801963AC();
     }
-    if (D_802900C8 != NULL) {
+    if (D_8028FBD8.unk4F0 != NULL) {
         func_801964B0();
     }
 }

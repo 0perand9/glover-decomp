@@ -287,7 +287,6 @@ extern Kind D_801F03B8[];
 
 extern KindCount D_801F0344[];
 extern Stage D_802996E8[];
-extern Body *D_802900C8;
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
@@ -548,7 +547,7 @@ void func_801AAC00(Body *b) {
 void func_801AAC30(Body *b) {
     Blk *blk;
 
-    if (D_802900C8 == b) {
+    if (D_8028FBD8.unk4F0 == b) {
         func_80173F6C(1);
         blk = &D_80290300;
         D_8028F9C8.unk100 = (u8 *)&blk->unk00C;
