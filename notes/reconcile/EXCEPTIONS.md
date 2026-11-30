@@ -51,9 +51,9 @@ equal in place to the ROM's (60 words, linked, relocations applied):
 |---|---|---|
 | `s8 D_8029F487`, a global of its own (in the tree) | 60/60 | |
 | `D_8029F468.unk1F` | 52/60 | words 42..49 |
-| `(&D_8029F468)->unk1F` | 52/60 | byte-identical to the line above: cc1 folds `(&x)->m` to `x.m` before anything can tell them apart. The form that made the vector sites come out absolute does nothing here |
+| `(&D_8029F468)->unk1F` | 52/60 | byte-identical to the line above (the two objects compared). The form that made the vector sites come out absolute does nothing here |
 | read into the `s32` local once at the top, compared from the local, written back once (`old = D_8029F468.unk1F; ... D_8029F468.unk1F = arg0;`) | 33/60 | the ROM re-reads the byte for each of the two tests and again after the loop; one read cannot give three loads |
-| `s8 *m = &D_8029F468.unk1F;` and `*m` throughout | 12/60 | the address is kept in a register across the calls |
+| `s8 *m = &D_8029F468.unk1F;` and `*m` throughout | 12/60 | not looked into further |
 
 So the two forms asked for do not close it, and the one that reads the byte
 once is further away: the ROM's four accesses are four accesses.
