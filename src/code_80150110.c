@@ -302,7 +302,6 @@ extern u8 D_80106864[];
 
 typedef union { u32 v; u64 align; } DmaWord;
 
-extern u8 D_80201008[];
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
@@ -971,8 +970,8 @@ s32 func_80152498(s32 count) {
     for (i = 0; i < count; i++) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
-        func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-        osRecvMesg(D_80201008, 0, 1);
+        func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
+        osRecvMesg(&D_80201008, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
             func_80155A44(D_80106DE4);
@@ -983,8 +982,8 @@ s32 func_80152498(s32 count) {
     }
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
-    func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-    osRecvMesg(D_80201008, 0, 1);
+    func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
+    osRecvMesg(&D_80201008, 0, 1);
     ret = func_8013FCDC(func_80141C2C(p, p + size.v), 1, D_80106E14);
     func_80141DD8(ret, p, p + size.v);
     return ret;
@@ -1002,8 +1001,8 @@ s32 func_801526C4(s32 count) {
     for (i = 0; i < count; i++) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
-        func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-        osRecvMesg(D_80201008, 0, 1);
+        func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
+        osRecvMesg(&D_80201008, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
             func_80155A44(D_80106E20);
@@ -1014,8 +1013,8 @@ s32 func_801526C4(s32 count) {
     }
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
-    func_801D1C50(D_8025D558, 0, 0, p, &size, 4, D_80201008);
-    osRecvMesg(D_80201008, 0, 1);
+    func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
+    osRecvMesg(&D_80201008, 0, 1);
     p = p + 4;
     ret = func_8013FCDC(size.v, 1, D_80106E4C);
     func_80141DD8(ret, p, p + size.v);

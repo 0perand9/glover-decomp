@@ -43,7 +43,6 @@ typedef struct {
 } IoMesg; /* 0x18 */
 
 /* The message queue the transfers are issued on and waited for. */
-extern u8 D_80201008[];
 
 extern void osInvalDCache(void *vaddr, s32 nbytes);
 
@@ -69,8 +68,8 @@ void func_80132880(u32 devAddr, void *vAddr, s32 len) {
             chunk = len;
         }
         osInvalDCache(vAddr, chunk);
-        func_801D1C50(&mb, 0, 0, devAddr, vAddr, chunk, D_80201008);
-        osRecvMesg(D_80201008, &msg, 1);
+        func_801D1C50(&mb, 0, 0, devAddr, vAddr, chunk, &D_80201008);
+        osRecvMesg(&D_80201008, &msg, 1);
         devAddr += chunk;
         len -= chunk;
         vAddr = (u8 *)vAddr + chunk;

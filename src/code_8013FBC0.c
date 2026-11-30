@@ -111,7 +111,6 @@ extern Jalloc D_8025D690;
 /* The PI I/O message and the message queue its completion is posted to,
  * shared with every other file that reads the ROM (code_8014F400.c and
  * code_80150110.c declare both the same way). */
-extern u8 D_80201008[];
 
 /* The controller read-back and the active controller's index, for
  * func_801420E0's wait-for-A. D_801FB280 is the array code_80139D70.c hands
@@ -609,8 +608,8 @@ s32 func_80141C2C(u8 *start, u8 *end) {
 
     osInvalDCache(hdr, 8);
     osWritebackDCache(hdr, 8);
-    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, D_80201008);
-    osRecvMesg(D_80201008, NULL, 1);
+    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, &D_80201008);
+    osRecvMesg(&D_80201008, NULL, 1);
     if (hdr[0] == 0x464C4132) {
         func_80139D70(sprintf(D_8025D578, "Compressed file found"));
         p++;
@@ -639,8 +638,8 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
 
     osInvalDCache(hdr, 8);
     osWritebackDCache(hdr, 8);
-    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, D_80201008);
-    osRecvMesg(D_80201008, NULL, 1);
+    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, &D_80201008);
+    osRecvMesg(&D_80201008, NULL, 1);
     if (hdr[0] == 0x464C4132) {
         func_80139D70(sprintf(D_8025D578, "Compressed file found"));
         p++;
@@ -652,8 +651,8 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
         tmp = func_8013FCDC(size, 1, "tempdecomp");
         osInvalDCache(tmp, size);
         osWritebackDCache(tmp, size);
-        osPiStartDma(D_8025D558, 0, 0, (u32)start, tmp, size, D_80201008);
-        osRecvMesg(D_80201008, NULL, 1);
+        osPiStartDma(D_8025D558, 0, 0, (u32)start, tmp, size, &D_80201008);
+        osRecvMesg(&D_80201008, NULL, 1);
         osInvalDCache(dst, out);
         osWritebackDCache(dst, out);
         func_8012C3BC(tmp + 8, dst);
@@ -662,8 +661,8 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
     } else {
         osInvalDCache(dst, size);
         osWritebackDCache(dst, size);
-        osPiStartDma(D_8025D558, 0, 0, (u32)start, dst, size, D_80201008);
-        osRecvMesg(D_80201008, NULL, 1);
+        osPiStartDma(D_8025D558, 0, 0, (u32)start, dst, size, &D_80201008);
+        osRecvMesg(&D_80201008, NULL, 1);
         func_80139D70(sprintf(D_8025D578, "DMAMemory:%d\n", size));
     }
 }

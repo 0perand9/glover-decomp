@@ -182,6 +182,10 @@ extern OSContPad D_801FB280[4];
 extern s32 D_802004E0;
 
 extern s32 D_80201004;
+/* The queue the game's PI reads wait on: osCreateMesgQueue(&D_80201008,
+ * &D_802586EC, 1) in src/code_80139D70.c. Five files; four had it as bytes. */
+extern OSMesgQueue D_80201008;
+
 extern u8 D_80202060[];
 
 /* u8 in src/code_80139D70.c. (code_8011C7F0.c) */

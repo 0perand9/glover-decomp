@@ -139,6 +139,8 @@ known); a prototype names it `struct OSThread_s *`.
 | a local opaque `OSMesgQueue` (`u8[0x18]`) or `OSTimer` (`u8[0x20]`) (code_8017F25C.c) | delete it; the SDK's has the same size |
 | `u8 D_801FA9F0[0x18]`, `u8 D_801FB268[0x18]` (code_80133E60.c defines them; `variables.h`) | `OSMesgQueue D_801FA9F0`, `D_801FB268`; a use that let the array decay is `&D_801FB268` |
 | `void *D_801FAA20[8]`, `void *D_801FB264[1]` | `OSMesg ...` (the same type) |
+| `extern u8 D_80201008[];` (code_801326F0.c, code_8013FBC0.c, code_8014F400.c, code_80150110.c) or `extern u8 D_80201008;` (code_80139D70.c) | `OSMesgQueue D_80201008` in `variables.h`; a use that let the array decay is `&D_80201008` |
+| a hand-written declaration of an SDK function (`void osRecvMesg(void *, void *, s32);` and 22 more names, eight files) | delete it: the prototype is in `PR/os_thread.h`, `os_message.h`, `os_time.h`, `os_cont.h` or `os_vi.h`, which every game file sees through `structs.h`. A different local declaration no longer compiles |
 
 ## Plat, the platform record
 
