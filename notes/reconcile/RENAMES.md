@@ -185,7 +185,7 @@ One definition in `structs.h` (0x90 bytes, the size the ROM allocates under
 | a local `Ptcl` (code_80165340.c, code_8019A990.c, code_801B4010.c) | delete it; the member names are the same |
 | `NodeI` (code_80179810.c, code_801A6820.c) | `Ptcl` |
 | `ListI` (the same two files) | `PtclList` |
-| `Ptcl.unk0C` as `s32` (code_801B4010.c, which does not reach it) | `struct Plat *` |
+| `Ptcl.unk0C` as `s32` (code_801B4010.c, which only stores zero in it) | `struct Plat *` |
 
 `D_8029F170` is NOT in `variables.h`: code_8011C7F0.c (held) declares it as
 a 4-byte `Link`. The two free files declare it `extern PtclList` themselves.

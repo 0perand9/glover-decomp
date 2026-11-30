@@ -812,7 +812,8 @@ typedef struct Ptcl {
                                       * is to the sentinel's, by absolute address */
     /* 0x08 */ u8     pad08[4];
     /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
-                                      * in 801B4010, which does not reach it */
+                                      * in 801B4010, which only stores zero (0x801B535C,
+                                      * 0x801B6234) */
     /* 0x10 */ Vec3f *unk10;         /* 80179810: lw at 0x8017A080, sw at 0x8017A0A8 */
     /* 0x14 */ Vec3f  unk14;         /* copied whole by func_80176C70 (lw at 0x80176E0C, 10, 14) */
     /* 0x20 */ Vec3f  unk20;         /* 80179810, 8019A990 (assigned whole, func_801A02A0:
