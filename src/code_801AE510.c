@@ -155,11 +155,6 @@ typedef struct Grid {
     /* 0x1C */ u8 *cells;
 } Grid;
 
-typedef struct Vec4 {
-    /* 0x00 */ Vec3f xyz;
-    /* 0x0C */ f32 w;
-} Vec4;
-
 
 typedef struct ActCol {
     /* 0x000 */ u8 unk000[0x70];
@@ -213,7 +208,6 @@ extern Vec3f D_801ED3C4;
 extern Blk D_80290300;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
-extern Vec4 D_801ED3E0;
 extern Quat D_8029FA14;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `Spawn *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
@@ -434,7 +428,7 @@ void func_801B1E48(void) {
  * in the cosf call's delay slot, before cosf has returned, so it cannot be
  * later than the x store. */
 void func_801B2A1C(void) {
-    Vec4 sp10;
+    Quat sp10;
     Quat sp20;
 
     D_801ED3E0.w = D_80290300.unk054 - D_802900FC;
@@ -574,14 +568,10 @@ void func_801B3CA8(void) {
     D_8029F5C4.unk00 = 0;
     func_8018C700(D_801F1A98[D_8029F468.unk1F], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
-     * stores the fourth separately. Actor.unkAC is a Quat, which has no
-     * three-float member to assign, hence the cast; this file used to have a
-     * Vec3f and an f32 at that offset instead. Both readings are of the same
-     * four floats, an axis and an angle (func_80148C3C takes them as such),
-     * and code_8015C350.c needs the mirror-image cast,
-     * `(Vec3f *)&arg0->unkAC`, to normalise the axis. A type shaped
-     * { Vec3f; f32 } would need neither. See Actor in include/structs.h. */
-    *(Vec3f *)&D_8029F978.unkAC = D_801ED3E0.xyz;
+     * stores the fourth separately: an axis and an angle (func_80148C3C
+     * takes them as such). This is one of the sites that gave Quat its
+     * Vec3f first member (include/structs.h). */
+    D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
     D_8029F5C4.unk04 = -20;
     D_8029F978.unkAC.w = D_8010BAA8;
     func_801B7764(&D_8029F978.unk34, 5, 0x13);

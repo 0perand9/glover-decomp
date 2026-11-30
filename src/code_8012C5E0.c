@@ -829,9 +829,9 @@ void func_8012D478(void) {
         }
         if (a->unkDC->unk4C >= 51.0f && a->unkDC->unk4C < a->unkDC->unk0C + 51.0f) {
             c = func_801A9054(o, 0x10, 0);
-            c->act.unkAC.x = 1.0f;
-            c->act.unkAC.y = 0.0f;
-            c->act.unkAC.z = 0.0f;
+            c->act.unkAC.xyz.x = 1.0f;
+            c->act.unkAC.xyz.y = 0.0f;
+            c->act.unkAC.xyz.z = 0.0f;
             c->act.unkAC.w = 0.3f;
             c->act.unkD0->unk1C = 1.0f;
             sp18.y = 0.0f;

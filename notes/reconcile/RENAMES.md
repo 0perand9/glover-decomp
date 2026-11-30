@@ -247,3 +247,15 @@ gone: the record is the 0x78-byte triangle `struct ObjPlane` already named
 | `typedef struct Plane { ... } Plane;` (code_80133E60.c, code_80162BE0.c, code_80165340.c, code_80191120.c) | `typedef struct ObjPlane { ... } Plane;` (the typedef name is the file's) |
 | `Unk5AC.unk4E4` as `struct Plane *` | `struct ObjPlane *` |
 | `(Plane *)a.unkCC->unk04`, `((Poly *)a->unkE0)` | no cast: the file's type completes the tag (code_80179810.c and code_801B4010.c tagged their `Poly`) |
+
+## Quat is { Vec3f xyz; f32 w; }
+
+It was `{ f32 x, y, z, w; }`. The vector part is moved whole and passed on
+its own in six files; see the comment at `Quat` in `structs.h`.
+
+| private spelling | shared spelling |
+|---|---|
+| `q.x`, `q.y`, `q.z` (code_80147000.c, code_8015C350.c, code_80165340.c, code_80197360.c, code_8012C5E0.c, code_8019A990.c: 72 accesses) | `q.xyz.x`, `q.xyz.y`, `q.xyz.z`; `q.w` is unchanged |
+| `(Vec3f *)&q`, `*(Vec3f *)&q` | `&q.xyz`, `q.xyz` |
+| `Vec4` with `.xyz` and `.w` (code_801AE510.c) | `Quat` |
+| `extern Quat D_801ED3E0;` in five files (`Vec4` in one) | `variables.h` |

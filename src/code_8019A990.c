@@ -377,7 +377,6 @@ void func_801A02A0(Vec3f *p, s32 a, f32 b, f32 c);
 
 /* func_8019D294's data. */
 extern Vec3f D_801ED3C4;
-extern Quat  D_801ED3E0;
 
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
@@ -571,9 +570,9 @@ void func_8019A990(Unk300 *o) {
  * twice in func_8019B3DC (0x8019B500 and 0x8019B570, each with its own pooled
  * 1.0f). */
 __inline void func_8019B02C(Unk300 *o, f32 v) {
-    o->actor.unkAC.x = 0.0f;
-    o->actor.unkAC.z = 0.0f;
-    o->actor.unkAC.y = 1.0f;
+    o->actor.unkAC.xyz.x = 0.0f;
+    o->actor.unkAC.xyz.z = 0.0f;
+    o->actor.unkAC.xyz.y = 1.0f;
     if (D_802004E0 & 1) {
         o->actor.unkAC.w = v;
     } else {
@@ -2448,7 +2447,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
         p->unk38 = 0.0f;
         p->unk30 = 0;
         p->unk8A = p->unk2F / (f32)n;
-        p->unk20 = *(Vec3f *)&D_801ED3E0;
+        p->unk20 = D_801ED3E0.xyz;
         p->unk34 = b;
         func_801A69F8(p);
     }

@@ -5389,21 +5389,21 @@ void func_80128F74(void) {
         D_801F846C = D_801F8468->unk3C;
     }
     if (D_801F8468 != NULL) {
-        VSUB(&sp28, &D_801E76B0[0].unk00, &D_801F846C);
-        if (VEC_LEN(&sp28) < D_801E7684) {
+        VSUB(&sp28.xyz, &D_801E76B0[0].unk00, &D_801F846C);
+        if (VEC_LEN(&sp28.xyz) < D_801E7684) {
             func_801B66D4(0xF, &D_801F8468->unk3C, &D_801ED3C4, 0, 0);
             func_801B7764(&D_801F8468->unk3C, 5, 0x13);
             func_801A8EF8(D_801F8468);
             D_801F8468 = NULL;
         } else {
-            func_80149568(&sp28);
+            func_80149568(&sp28.xyz);
             sp28.w = D_802004E0 / D_801E7680;
             sp18.x = 6.0f;
             sp18.y = 0.0f;
             sp18.z = 0.0f;
             func_801499EC(&sp18, &sp18, &sp28);
-            VSCALE(&sp28, D_801E7684);
-            VADD(&D_801F846C, &D_801F846C, &sp28);
+            VSCALE(&sp28.xyz, D_801E7684);
+            VADD(&D_801F846C, &D_801F846C, &sp28.xyz);
             VADD(&D_801F8468->unk3C, &D_801F846C, &sp18);
         }
     }

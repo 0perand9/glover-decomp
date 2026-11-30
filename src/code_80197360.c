@@ -1535,9 +1535,9 @@ void func_80199A9C(Unk300 *o) {
                 d.y = 0.0f;
                 d.z = 1.0f;
                 func_801499A0(&d, &d, &o->actor.unk9C);
-                axis.x = 0.0f;
-                axis.y = 1.0f;
-                axis.z = 0.0f;
+                axis.xyz.x = 0.0f;
+                axis.xyz.y = 1.0f;
+                axis.xyz.z = 0.0f;
                 axis.w = func_80147460(d.x, d.z);
                 func_80148C3C(&q, &axis);
                 func_80147B10(&o->actor.unk9C, &q, 0.5f, &o->actor.unk9C);
@@ -1557,10 +1557,10 @@ void func_80199A9C(Unk300 *o) {
         d.x *= 0.05;
         d.y *= 0.05;
         d.z *= 0.05;
-        o->actor.unkAC.x += d.x;
-        o->actor.unkAC.y += d.y;
-        o->actor.unkAC.z += d.z;
-        func_80149568((Vec3f *)&o->actor.unkAC);
+        o->actor.unkAC.xyz.x += d.x;
+        o->actor.unkAC.xyz.y += d.y;
+        o->actor.unkAC.xyz.z += d.z;
+        func_80149568(&o->actor.unkAC.xyz);
         o->actor.unkAC.w = 0.035f;
         if (D_8029F978.unk2C == &o->actor) {
             if (sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x +

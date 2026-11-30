@@ -618,10 +618,10 @@ f32 func_801473F8(f32 x) {
 void func_801488C0(Quat *dst, Quat *a, Quat *b) {
     Quat t;
 
-    t.w = a->w * b->w - (a->x * b->x + a->y * b->y + a->z * b->z);
-    t.x = a->w * b->x + b->w * a->x + a->y * b->z - a->z * b->y;
-    t.y = a->w * b->y + b->w * a->y + a->z * b->x - a->x * b->z;
-    t.z = a->w * b->z + b->w * a->z + a->x * b->y - a->y * b->x;
+    t.w = a->w * b->w - (a->xyz.x * b->xyz.x + a->xyz.y * b->xyz.y + a->xyz.z * b->xyz.z);
+    t.xyz.x = a->w * b->xyz.x + b->w * a->xyz.x + a->xyz.y * b->xyz.z - a->xyz.z * b->xyz.y;
+    t.xyz.y = a->w * b->xyz.y + b->w * a->xyz.y + a->xyz.z * b->xyz.x - a->xyz.x * b->xyz.z;
+    t.xyz.z = a->w * b->xyz.z + b->w * a->xyz.z + a->xyz.x * b->xyz.y - a->xyz.y * b->xyz.x;
     *dst = t;
 }
 
@@ -661,9 +661,9 @@ void func_80148C3C(Quat *dst, Quat *src) {
     f32 s = sinf(half);
 
     dst->w = cosf(half);
-    dst->x = s * src->x;
-    dst->y = s * src->y;
-    dst->z = s * src->z;
+    dst->xyz.x = s * src->xyz.x;
+    dst->xyz.y = s * src->xyz.y;
+    dst->xyz.z = s * src->xyz.z;
 }
 
 void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {

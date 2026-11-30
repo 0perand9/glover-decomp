@@ -393,7 +393,6 @@ typedef struct Quake {
     /* 0x10 */ s32 unk10;
 } Quake;
 extern Quake    D_802AA708;
-extern Quat     D_801ED3E0;
 extern SurfType D_801ED74C[];
 extern ActBeh   D_801EE4D0;
 extern NodeQ    *D_801EEBD0;
@@ -1462,7 +1461,7 @@ void func_80167604(s32 state) {
         func_80133B9C(&D_802902D8);
         func_80133998(&D_802902D8, 0x2C, 0, 0, 0.0f);
         if (D_8029F978.unkD0->unk30 != 0.0f && D_802902D8.unkD4->unk06 == 0x12 && D_802902D8.unkD8->unk188 == 0) {
-            func_801B10B8(&D_8029F978, (Vec3f *)&D_801ED3E0, 10.0f, D_8029F978.unkD0->unk30);
+            func_801B10B8(&D_8029F978, &D_801ED3E0.xyz, 10.0f, D_8029F978.unkD0->unk30);
             D_802902D8.unk58.y = D_801EEC40 * 15.0 / 0.05;
             func_80178134(0x13, &D_8029F978.unk34, 0x64, 0x80);
         } else {
@@ -1742,7 +1741,7 @@ void func_80167604(s32 state) {
         if (D_8029F978.unkD0->unk30 != 0.0f) {
             func_80178134(0x13, &D_8029F978.unk34,
                           (-D_802902D8.unk64.y * 2.0f < 50.0f) ? 100 : -D_802902D8.unk64.y * 2.0f + 50.0f, 0x80);
-            func_801B10B8(&D_8029F978, (Vec3f *)&D_801ED3E0, kick, D_8029F978.unkD0->unk30);
+            func_801B10B8(&D_8029F978, &D_801ED3E0.xyz, kick, D_8029F978.unkD0->unk30);
         }
         if (D_802902D8.unkD4->unk06 != 0x13) {
             func_80133998(&D_802902D8, 0x2D, 0, 0, 0.0f);
@@ -4122,8 +4121,8 @@ void func_8016A058(void) {
                 sp38.z = 0.0f;
                 func_8015C350(&spD8, &sp38.x);
             } else {
-                q48.x = 1.0f;
-                q48.z = q48.y = 0.0f;
+                q48.xyz.x = 1.0f;
+                q48.xyz.z = q48.xyz.y = 0.0f;
                 if (sp28.y > 0.0f) {
                     q48.w = (-1.5707964f);
                 } else {
@@ -5436,9 +5435,9 @@ void func_80174D4C(void) {
         func_801490AC(&sp40, &sp40, t->unk78.y);
         func_80148CC8(&D_8028FBD8.unk3C0.unk34, &t->unk34, &sp40, -22.0f);
         D_8028FBD8.unk3C0.unk78.y = func_801496C8(D_8028FBD8.unk3C0.unk78.y - D_8028FBD8.unk50C);
-        sp10.x = 1.0f;
-        sp10.y = 0.0f;
-        sp10.z = 0.0f;
+        sp10.xyz.x = 1.0f;
+        sp10.xyz.y = 0.0f;
+        sp10.xyz.z = 0.0f;
         if (t == &D_802902D8) {
             sp10.w = D_802902D8.unk78.x + 3.141592654;
         } else {
@@ -5453,9 +5452,9 @@ void func_80174D4C(void) {
         sp40.y = 1.0f;
         func_8014915C(&sp40, &sp40, t->unk78.x, 0);
         func_801490AC(&sp40, &sp40, t->unk78.y);
-        sp10.x = sp40.x;
-        sp10.y = sp40.y;
-        sp10.z = sp40.z;
+        sp10.xyz.x = sp40.x;
+        sp10.xyz.y = sp40.y;
+        sp10.xyz.z = sp40.z;
         sp10.w = D_8028FBD8.unk3C0.unk78.y - t->unk78.y;
         func_80148C3C(&sp20, &sp10);
         func_801488C0(&D_8028FBD8.unk3C0.unk9C, &sp20, &sp30);

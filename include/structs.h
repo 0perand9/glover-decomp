@@ -127,19 +127,33 @@ typedef struct Vec3f {
 #define VEC_LEN(v) sqrtf((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z)
 #define VEC_SCALE_XZ(v, s) { (v)->x *= (s); (v)->z *= (s); }
 
-/* A quaternion, (x, y, z) the vector part and w the scalar part: what
+/* A quaternion, xyz the vector part and w the scalar part: what
  * func_801488C0 multiplies, func_801499A0 rotates a Vec3f by and
  * func_8015C350 / func_801484F0 turn into a matrix. func_80148C3C also reads
- * an axis-angle through it (axis in x/y/z, angle in w). Every actor record
- * has two, at +0x9C and +0xAC.
+ * an axis-angle through it (axis in xyz, angle in w). Every actor record has
+ * two, at +0x9C and +0xAC.
  * CHOICE of name: nine files called it Quat and five Vec4f; Quat is the maths
- * file's. Four of the nine named the members unk00..unk0C; x/y/z/w are the
- * maths file's, whose code is the only code that tells them apart. */
+ * file's.
+ *
+ * THE VECTOR PART IS A Vec3f OF ITS OWN (it was four floats x, y, z, w until
+ * notes/reconcile/RENAMES.md). What the ROM shows: the first three words are
+ * moved as one aggregate (func_801B3CA8 copies D_801ED3E0's into an actor's
+ * unkAC, three lw/sw, and stores w separately; func_801A02A0 copies them into
+ * a Ptcl), and the vector part alone is handed to functions and macros that
+ * take a Vec3f (func_80149568 normalises an actor's unkAC axis in two files;
+ * func_801B10B8 is given D_801ED3E0's; func_80128F74 runs VSUB, VEC_LEN,
+ * VSCALE and VADD over a local one and then sets its w). On four floats that
+ * took six casts in five files, a Quat * passed where a Vec3f * was wanted
+ * in a sixth, and a private { Vec3f xyz; f32 w; } in code_801AE510.c. With
+ * this shape none of it is needed, and every object in the tree is
+ * byte-identical (72 component accesses respelled, 33 of them in the maths
+ * file).
+ * What is ours: that the original had this shape and not the casts (both
+ * give the same code), and the member's name, which is the one
+ * code_801AE510.c used. */
 typedef struct Quat {
-    /* 0x0 */ f32 x;
-    /* 0x4 */ f32 y;
-    /* 0x8 */ f32 z;
-    /* 0xC */ f32 w;
+    /* 0x0 */ Vec3f xyz;
+    /* 0xC */ f32   w;
 } Quat; /* 0x10 */
 
 /* A 4x4 float matrix as an assignable struct. The matrix stack in

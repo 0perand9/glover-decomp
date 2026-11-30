@@ -135,6 +135,9 @@ extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern f32 D_801ED3BC;
 extern Quat D_801ED3D0;
+/* An axis and an angle: its vector part is copied whole and passed on its own
+ * (see Quat in include/structs.h). Five files. */
+extern Quat D_801ED3E0;
 extern s32 D_801ED670;
 extern f32 D_801ED680;
 extern u8 D_801EEB60;

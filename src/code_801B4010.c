@@ -231,7 +231,6 @@ extern s32 D_801F1B04;
 extern f32 D_801F1B08;
 extern Vec3f D_801ED3C4;
 extern f32 D_801F1B00;
-extern Quat D_801ED3E0;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
 extern f32 D_801EC7A0;
