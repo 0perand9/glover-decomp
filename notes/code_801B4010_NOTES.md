@@ -1,6 +1,6 @@
 # code_801B4010 -- state and findings
 
-Run 47's object, vram `[0x801B4010, 0x801B6370)`, 11 functions: the registry
+Run 47's object, vram `[0x801B4010, 0x801B6370)`, 12 functions: the registry
 of water surfaces at `D_80299250` (boxes with a level inside), what an actor
 does to one (splash, ripple, wake) and the "Footprint" particles those are
 made of.
@@ -101,10 +101,11 @@ fill bytes at the end.
 
 Nothing found for or against it. What was looked for:
 
-* a literal shared with the object below: none. The five functions landed
-  here reference only `0x8010BBAC..0x8010BCB8` and the "Footprint" string,
-  all inside run 47; no function of this object references anything below
-  `0x8010BAE4`.
+* a literal shared with the object below: none. With eleven functions in C
+  and the twelfth decoded, every literal, the string and the jump table this
+  object uses lie in `0x8010BAE4..0x8010BCBC`, and `0x8010BAE4`, the first
+  literal of func_801B4078, is exactly the run's pair + 0x24. No function
+  here references anything below it.
 * the last entry of `hardcoded_syms.txt` before this round, `D_8010BAAC`, is
   func_801B3EF4's double in run 46 (`0x8010BAA8`), i.e. the object below
   keeps to its own run as well.
@@ -115,6 +116,13 @@ Nothing found for or against it. What was looked for:
   src/code_801A8E30.c (func_801AC2F4) and src/code_80179810.c
   (func_8017D0FC) walk the same sentinel from other objects, so a `.bss`
   object crossing the seam still proves nothing.
+
+* what the object is about, now that it can be read: eight of the ten
+  functions above 0x801B4078 walk or are handed a node of the registry at
+  `D_80299250` (the other two make its particles and the empty one does
+  nothing), and func_801B4010 / func_801B4030 are that registry's init and
+  insert. That agrees with the header's argument from structure and adds no
+  new kind of evidence.
 
 ## What the functions decided (reusable)
 
