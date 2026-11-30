@@ -128,7 +128,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 extern f32   D_801F01A0;
-extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
@@ -183,15 +182,6 @@ typedef struct GaribGp {
     /* 0xD2 */ u8    padD2[0x6];
 } GaribGp; /* 0xD8 */
 
-/* What func_801AA5BC returns (src/code_8011C7F0.c's NodeM). */
-typedef struct NodeM {
-    /* 0x00 */ u8    pad00[0x2C];
-    /* 0x2C */ s16   unk2C;
-    /* 0x2E */ u8    pad2E[0xE];
-    /* 0x3C */ Vec3f unk3C;
-    /* 0x48 */ u8    pad48[0x5C];
-    /* 0xA4 */ Quat  unkA4;
-} NodeM;
 
 extern GaribGp *D_801EFDD0;
 extern s32 D_80297BEC;
@@ -199,11 +189,8 @@ extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
 extern void func_8018B48C(GaribGp *gp, Garib *g);
-extern NodeM *func_801AA5BC(s32 arg0);
-extern void func_801A8E54(NodeM *n);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
-extern void func_801AE0CC(Unk300 *o, s16 arg1);
 void func_801966D8(Unk300 *o);
 /* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
  * that). */
@@ -1870,7 +1857,7 @@ void func_80194CC8(Unk300 *o) {
             }
         }
     } else {
-        func_801A9054(o, 3, 0);
+        func_801A9054(&o->actor, 3, 0);
     }
 }
 
@@ -2241,7 +2228,7 @@ void func_80195D50(Unk300 *o) {
     s32 i;
     Garib *g;
     Pcl *pc;
-    NodeM *n;
+    Bullet *n;
 
     func_8018E260(D_801EFDE4[o->actor.unk20].unk08);
     o->ai.unk198 &= ~0x400;
@@ -2303,9 +2290,9 @@ void func_80195D50(Unk300 *o) {
         func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
         func_8010F94C();
         n = func_801AA5BC(0xF);
-        n->unk3C = o->actor.unk34;
-        n->unkA4 = D_801ED3D0;
-        n->unk2C = D_801F1A6C;
+        n->act.unk34 = o->actor.unk34;
+        n->act.unk9C = D_801ED3D0;
+        n->act.unk24 = D_801F1A6C;
         func_801A8E54(n);
         break;
     case 0x28:

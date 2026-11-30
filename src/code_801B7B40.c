@@ -326,34 +326,6 @@ typedef struct Weather {
 
 extern Weather D_802AAFD8;
 
-/* A projectile, src/code_801A8E30.c's Obj (0x184 bytes; src/code_8011C7F0.c
- * calls it NodeM): position, velocity, the two 0x38-byte sub-records at 0xEC
- * and two bytes. Of the four sub-record members func_801B922C doubles, the
- * first pair is read with lh and the second with lhu. */
-typedef struct Sub2 {
-    /* 0x00 */ u8 unk00[0x18];
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u8 unk1C[0x10];
-    /* 0x2C */ u16 unk2C;
-    /* 0x2E */ u16 unk2E;
-    /* 0x30 */ u8 unk30[8];
-} Sub2; /* 0x38 */
-
-typedef struct NodeM {
-    /* 0x000 */ struct NodeM *prev;
-    /* 0x004 */ struct NodeM *next;
-    /* 0x008 */ u8 pad008[0x34];
-    /* 0x03C */ Vec3f unk3C;
-    /* 0x048 */ u8 pad048[0x18];
-    /* 0x060 */ Vec3f unk60;
-    /* 0x06C */ u8 pad06C[0x80];
-    /* 0x0EC */ Sub2 sub[2];
-    /* 0x15C */ u8 pad15C[6];
-    /* 0x162 */ u8 unk162;
-    /* 0x163 */ u8 unk163;
-} NodeM;
-
 
 extern u8 D_801F20F4[][3];
 
@@ -384,9 +356,6 @@ f32 sqrtf(f32);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
-void func_801A8E54(NodeM *b);
-void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
-NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
 void func_801B0DDC(void);
 void func_801B80A4(Tip *p);
@@ -906,7 +875,7 @@ void func_801B91D0(void) {
 void func_801B922C(NodeN *n) {
     Vec3f dir;
     Vec3f pos;
-    NodeM *b;
+    Bullet *b;
     Pcl *p;
     s32 i;
 
@@ -946,39 +915,39 @@ void func_801B922C(NodeN *n) {
         } else {
             b = func_801AA5BC(n->unk0C);
             if (n->unk44 != NULL) {
-                func_801499A0(&b->unk60, &n->unk2C, &n->unk44->act.unk9C);
-                func_801499A0(&b->unk3C, &n->unk38, &n->unk44->act.unk9C);
-                b->unk60.x += n->unk44->act.unk58.x;
-                b->unk60.y += n->unk44->act.unk58.y;
-                b->unk60.z += n->unk44->act.unk58.z;
-                b->unk3C.x += n->unk44->act.unk34.x;
-                b->unk3C.y += n->unk44->act.unk34.y;
-                b->unk3C.z += n->unk44->act.unk34.z;
+                func_801499A0(&b->act.unk58, &n->unk2C, &n->unk44->act.unk9C);
+                func_801499A0(&b->act.unk34, &n->unk38, &n->unk44->act.unk9C);
+                b->act.unk58.x += n->unk44->act.unk58.x;
+                b->act.unk58.y += n->unk44->act.unk58.y;
+                b->act.unk58.z += n->unk44->act.unk58.z;
+                b->act.unk34.x += n->unk44->act.unk34.x;
+                b->act.unk34.y += n->unk44->act.unk34.y;
+                b->act.unk34.z += n->unk44->act.unk34.z;
             } else {
-                b->unk3C = n->unk38;
-                b->unk60 = n->unk2C;
+                b->act.unk34 = n->unk38;
+                b->act.unk58 = n->unk2C;
             }
             if (n->unk0C != 0x12) {
-                b->unk60.x += (func_80147000(11) - 5) / 20.0f;
-                b->unk60.y += (func_80147000(11) - 5) / 20.0f;
-                b->unk60.z += (func_80147000(11) - 5) / 20.0f;
+                b->act.unk58.x += (func_80147000(11) - 5) / 20.0f;
+                b->act.unk58.y += (func_80147000(11) - 5) / 20.0f;
+                b->act.unk58.z += (func_80147000(11) - 5) / 20.0f;
             }
             func_801A96A8(b, 0, 0);
             if (n->unk0C == 4 && D_801E7530[0].unk01 == 0xF) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].unk18 *= 2;
                     b->sub[i].unk1A *= 2;
-                    b->sub[i].unk2C *= 2;
-                    b->sub[i].unk2E *= 2;
+                    b->sub[i].unk24.unk08 *= 2;
+                    b->sub[i].unk24.unk0A *= 2;
                 }
             } else if (n->unk0C == 0x18) {
-                func_80178134(0x1B, &b->unk3C, 0x64, 0x64);
-                func_801B66D4(0xF, &b->unk3C, &D_801ED3C4, 0, 0);
+                func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
+                func_801B66D4(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
-                    dir.x = b->unk60.x / 2.0f + func_80147000(7) - 3.0f;
-                    dir.y = b->unk60.y / 2.0f + func_80147000(7) - 3.0f;
-                    dir.z = b->unk60.z / 2.0f + func_80147000(7) - 3.0f;
-                    p = func_801B66D4(0x10, &b->unk3C, &dir, 0, 0);
+                    dir.x = b->act.unk58.x / 2.0f + func_80147000(7) - 3.0f;
+                    dir.y = b->act.unk58.y / 2.0f + func_80147000(7) - 3.0f;
+                    dir.z = b->act.unk58.z / 2.0f + func_80147000(7) - 3.0f;
+                    p = func_801B66D4(0x10, &b->act.unk34, &dir, 0, 0);
                     if (p != NULL) {
                         p->act.unk24 = 5;
                         p->act.unkD0->unk18 = 0.6f;
@@ -987,7 +956,7 @@ void func_801B922C(NodeN *n) {
                 }
             }
             func_801A8E54(b);
-            n->unk64 = b->unk3C;
+            n->unk64 = b->act.unk34;
             b->unk163 = 0xF;
             b->unk162 = 0xF;
         }

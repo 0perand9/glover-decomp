@@ -119,15 +119,6 @@ typedef struct Slot {
     /* 0x16 */ u8    pad16[0xAA];
 } Slot;
 
-/* A node of the render list at 0x8029F210: a link, a word and an actor. */
-typedef struct Wrap {
-    /* 0x00 */ struct Wrap *unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Actor unk08;
-} Wrap;
-
-typedef struct ListW { struct Wrap *next; } ListW;
-
 typedef struct Elem {
     /* 0x000 */ s16 unk00;
     /* 0x002 */ u8  pad02[0x2FE];
@@ -199,7 +190,6 @@ extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;
 extern Gfx    *D_80202240;
-extern ListW   D_8029F210;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
 extern Vec3fG  D_80263AB0;
@@ -646,12 +636,12 @@ void func_80142A10(void) {
 void func_801431AC(void) {
     Actor *q;
     Actor *p;
-    Wrap *w;
+    Bullet *w;
     Gfx *g;
     Gfx *g2;
     Gfx *g3;
     ActorList *l2;
-    ListW *lw;
+    BulletList *lw;
     Mdl *m;
     u16 fl;
     void *sp;
@@ -706,10 +696,10 @@ void func_801431AC(void) {
         }
     }
     lw = &D_8029F210;
-    for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
-        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) == 0) {
-            func_80189224(&w->unk08);
-            func_801437E4(&w->unk08);
+    for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
+        if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) == 0) {
+            func_80189224(&w->act);
+            func_801437E4(&w->act);
         }
     }
     if (D_80289310 != 0) {
@@ -733,10 +723,10 @@ void func_801431AC(void) {
         }
     }
     lw = &D_8029F210;
-    for (w = lw->next; w != (Wrap *)&D_8029F210; w = w->unk00) {
-        if (w->unk08.unkC8 != 0 && (w->unk08.unkC8->unk0C->flags.h.h32 & 2) != 0) {
-            func_80189224(&w->unk08);
-            func_801437E4(&w->unk08);
+    for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
+        if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) != 0) {
+            func_80189224(&w->act);
+            func_801437E4(&w->act);
         }
     }
     if (D_80289310 != 0) {

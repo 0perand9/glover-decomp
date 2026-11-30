@@ -77,12 +77,6 @@ struct AnimSeg {
     /* 0x02 */ u8  pad02[0xA];
 };
 
-/* What func_801A9054 hands back (src/code_8011AB30.c's Part). */
-typedef struct Part {
-    /* 0x00 */ u8    pad00[0x60];
-    /* 0x60 */ Vec3f unk60;
-} Part;
-
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. */
 extern Vec3f  D_802978F4;
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
@@ -101,7 +95,6 @@ extern Quake  D_802AA708;
 extern s32    D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
-Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 func_80147460(f32 y, f32 x);
@@ -1084,12 +1077,12 @@ void func_80198F60(Unk300 *o) {
  * (cvt.s.w, cvt.d.s) and the quotient is narrowed again before the add
  * (add.s), which is the two casts. */
 void func_80199008(Unk300 *o) {
-    Part *p;
+    Bullet *p;
 
     if (o->actor.unkDC->unk02 == 0 && o->ai.unk178 >= 0x1A && D_802004E0 % 10 == 0) {
         func_80178134(0x54, &o->actor.unk34, 0x3C, 0x80);
-        p = func_801A9054(o, 8, 0);
-        p->unk60.y += (f32)((f32)(o->ai.unk178 - 0x19) / 2.5);
+        p = func_801A9054(&o->actor, 8, 0);
+        p->act.unk58.y += (f32)((f32)(o->ai.unk178 - 0x19) / 2.5);
     }
 }
 

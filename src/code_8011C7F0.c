@@ -379,8 +379,8 @@ extern Unk164 D_8029F468;
 /* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
  * padding past what that file needed spelled out: its
  * `ListO { NodeO sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
- * bytes as a 0x80 NodeO followed by the count, and likewise ListN. NodeM is
- * src/code_801A8E30.c's 0x184. All three are walked backwards through
+ * bytes as a 0x80 NodeO followed by the count, and likewise ListN. These two
+ * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 typedef struct NodeO {
     /* 0x00 */ struct NodeO *prev;
@@ -415,42 +415,8 @@ typedef struct ListN {
     /* 0x70 */ s32   count;
 } ListN;
 
-typedef struct NodeM {
-    /* 0x000 */ struct NodeM *prev;
-    /* 0x004 */ struct NodeM *next;
-    /* 0x008 */ u8      pad008[0x24];
-    /* 0x02C */ s16     unk2C;
-    /* 0x02E */ u8      pad02E[0xE];
-    /* 0x03C */ Vec3f   unk3C;
-    /* 0x048 */ u8      pad048[0x18];
-    /* 0x060 */ Vec3f   unk60;
-    /* 0x06C */ u8      pad06C[0x38];
-    /* 0x0A4 */ Quat   unkA4;
-    /* 0x0B4 */ u8      pad0B4[0x55];
-    /* 0x109 */ u8      unk109;
-    /* 0x10A */ u8      unk10A;
-    /* 0x10B */ u8      unk10B;
-    /* 0x10C */ u8      pad10C[0xC];
-    /* 0x118 */ s16     unk118;
-    /* 0x11A */ s16     unk11A;
-    /* 0x11C */ u8      pad11C[0x34];
-    /* 0x150 */ s16     unk150;
-    /* 0x152 */ s16     unk152;
-    /* 0x154 */ u8      pad154[0xE];
-    /* 0x162 */ s8      unk162;
-    /* 0x163 */ s8      unk163;
-    /* 0x164 */ u8      pad164[4];
-    /* 0x168 */ SfxSlot sfx;
-} NodeM; /* 0x184 */
-
-typedef struct ListM {
-    /* 0x000 */ NodeM sentinel;
-    /* 0x184 */ s32   count;
-} ListM;
-
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
-extern ListM   D_8029F210;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
@@ -573,9 +539,6 @@ extern char  *D_801EAB78[];
 extern char  *D_801EAB84[];
 
 void   func_8012AD30(s32 arg0);
-/* as src/code_8014A5C0.c */
-NodeM *func_801AA5BC(s32 arg0);
-void func_801A8E54(NodeM *node);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
 extern u8   D_801E7598;
 extern u8   D_801E7599;
@@ -915,7 +878,7 @@ void func_8011C8F4(s32 level);
 
 /* The lists func_8011CD50 empties. Each is declared with the node type of
  * the file that owns it where this file already had one (ListB, ListC,
- * ListM, ListN, ListO, Plat); for the rest only the links and the members the
+ * BulletList, ListN, ListO, Plat); for the rest only the links and the members the
  * teardown frees are named.
  *
  * Link: a node of which only the link at +0 is reached. The sentinels at
@@ -1052,7 +1015,6 @@ extern ObjB    D_8028DA40[];
 extern ObjB    D_8028F3D0[];
 extern ObjB    D_802AA8A0;
 extern ObjB    D_801F92F8;
-void func_801A8EF8(NodeM *n);
 void func_8011FF08(ObjB *node);
 void func_8011FE48(void);
 
@@ -1118,8 +1080,8 @@ void func_8011CD50(s32 arg0) {
     NodeN *nnext;
     Actor *act;
     Actor *actnext;
-    NodeM *m;
-    NodeM *mnext;
+    Bullet *m;
+    Bullet *mnext;
     Plat *plat;
     Plat *platnext;
     Spr *oa;
@@ -3935,7 +3897,7 @@ void func_8012519C(void) {
  * sits at 0x801015E4, 4 mod 8, because this cc1 does not 8-align its pooled
  * doubles. */
 void func_80125294(void) {
-    NodeM *node;
+    Bullet *node;
     f32 v;
 
     if (D_801E7530[0].unk01 == 40) {
@@ -3954,9 +3916,9 @@ void func_80125294(void) {
         } else if (D_801E7470 == 20) {
             D_802902D8.unk26 = 0;
             node = func_801AA5BC(15);
-            node->unk3C = D_802902D8.unk34;
-            node->unkA4 = D_801ED3D0;
-            node->unk2C = D_801F1A6C;
+            node->act.unk34 = D_802902D8.unk34;
+            node->act.unk9C = D_801ED3D0;
+            node->act.unk24 = D_801F1A6C;
             func_801A8E54(node);
         } else if (D_801E7470 < 40) {
             D_801E7470++;
@@ -5126,12 +5088,12 @@ s32 func_80128F0C(void) {
 
 
 
-/* The ending's own state: the wizard's fireball (a NodeM from
+/* The ending's own state: the wizard's fireball (a Bullet from
  * func_801AA5BC) and where it circles, the backdrop it fades to, the fade
  * counter, the frame of the throw and the fireball's speeds. All reached
  * only by func_80128F74. D_8028D7E0 is the level's own fog
  * (src/code_801B4010.c). */
-extern NodeM *D_801F8468;
+extern Bullet *D_801F8468;
 extern Vec3f  D_801F846C;
 extern ObjC  *D_801F8478;
 extern Fog    D_8028D7E0;
@@ -5141,7 +5103,6 @@ extern f32    D_801E7684;
 extern f32    D_801E7688;
 extern s32    D_801E768C;
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void func_801A96A8(NodeM *b, s32 arg1, s32 arg2);
 void func_801AE348(Vec3f *pos);
 void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 
@@ -5245,25 +5206,25 @@ void func_80128F74(void) {
     if (t >= D_801E767C && t < D_801E767C + 1) {
         func_8014D61C(0xFF, 0xFF, 0, 0xFF, -30);
         D_801F8468 = func_801AA5BC(7);
-        D_801F8468->unk3C = D_801E76B0[1].unk00;
-        VSUB(&D_801F8468->unk60, &D_801E76B0[0].unk00, &D_801F8468->unk3C);
-        func_80149568(&D_801F8468->unk60);
-        VSCALE(&D_801F8468->unk60, 7.0f);
+        D_801F8468->act.unk34 = D_801E76B0[1].unk00;
+        VSUB(&D_801F8468->act.unk58, &D_801E76B0[0].unk00, &D_801F8468->act.unk34);
+        func_80149568(&D_801F8468->act.unk58);
+        VSCALE(&D_801F8468->act.unk58, 7.0f);
         func_801A96A8(D_801F8468, 0, 0);
-        D_801F8468->unk109 = 0xFF;
-        D_801F8468->unk10A = 0x32;
-        D_801F8468->unk10B = 0x32;
+        D_801F8468->sub[0].unk1D = 0xFF;
+        D_801F8468->sub[0].unk1E = 0x32;
+        D_801F8468->sub[0].unk1F = 0x32;
         func_801A8E54(D_801F8468);
-        VADD(&sp18, &D_801F8468->unk3C, &D_801F8468->unk60);
+        VADD(&sp18, &D_801F8468->act.unk34, &D_801F8468->act.unk58);
         func_801AE348(&sp18);
-        D_801F8468->unk60.x = D_801F8468->unk60.y = D_801F8468->unk60.z = 0.0f;
-        D_801F846C = D_801F8468->unk3C;
+        D_801F8468->act.unk58.x = D_801F8468->act.unk58.y = D_801F8468->act.unk58.z = 0.0f;
+        D_801F846C = D_801F8468->act.unk34;
     }
     if (D_801F8468 != NULL) {
         VSUB(&sp28.xyz, &D_801E76B0[0].unk00, &D_801F846C);
         if (VEC_LEN(&sp28.xyz) < D_801E7684) {
-            func_801B66D4(0xF, &D_801F8468->unk3C, &D_801ED3C4, 0, 0);
-            func_801B7764(&D_801F8468->unk3C, 5, 0x13);
+            func_801B66D4(0xF, &D_801F8468->act.unk34, &D_801ED3C4, 0, 0);
+            func_801B7764(&D_801F8468->act.unk34, 5, 0x13);
             func_801A8EF8(D_801F8468);
             D_801F8468 = NULL;
         } else {
@@ -5275,7 +5236,7 @@ void func_80128F74(void) {
             func_801499EC(&sp18, &sp18, &sp28);
             VSCALE(&sp28.xyz, D_801E7684);
             VADD(&D_801F846C, &D_801F846C, &sp28.xyz);
-            VADD(&D_801F8468->unk3C, &D_801F846C, &sp18);
+            VADD(&D_801F8468->act.unk34, &D_801F846C, &sp18);
         }
     }
     if (t > 520.0f && t < 570.0f) {
@@ -5338,7 +5299,7 @@ typedef struct Rgb {
 extern Caption D_801E743C[];
 extern char   *D_801EAC68[][3];
 extern Entry  *D_801F847C;
-extern NodeM  *D_801F8480[3];
+extern Bullet  *D_801F8480[3];
 extern s32     D_801F848C;
 extern s16     D_801E76A4;
 extern Rgb     D_801E76A0;
@@ -5387,7 +5348,7 @@ void func_801B7344(Vec3f *a, s32 b, f32 c);
 void func_80129AFC(void) {
     Vec3f sp30;
     Actor *a = D_8026A148.sentinel.unk00;
-    NodeM *m;
+    Bullet *m;
     NodeU *n;
     Pcl *pcl;
     s32 i;
@@ -5437,26 +5398,26 @@ void func_80129AFC(void) {
             sp30.x = 0.707f;
             sp30.y = -0.707f;
             sp30.z = 0.0f;
-            func_80148CC8(&D_801F8480[0]->unk3C, &D_801E76B0[2].unk00, &sp30, (0x36B - D_802004E0) * 4);
+            func_80148CC8(&D_801F8480[0]->act.unk34, &D_801E76B0[2].unk00, &sp30, (0x36B - D_802004E0) * 4);
         }
     }
     if (D_802004E0 >= 0x152 && D_802004E0 <= 0x1A4) {
         if ((D_802004E0 & 1) == 0) {
             m = func_801AA5BC(0x11);
-            m->unk3C.x = -25.0f;
-            m->unk3C.y = -40.0f;
-            m->unk3C.z = 0.0f;
-            m->unk3C.x += func_80147000(0x19) - 12;
-            m->unk3C.z += func_80147000(0x19) - 12;
-            m->unk60.x = 0.0f;
-            m->unk60.y = func_80147000(4) + 4;
-            m->unk60.z = 0.0f;
+            m->act.unk34.x = -25.0f;
+            m->act.unk34.y = -40.0f;
+            m->act.unk34.z = 0.0f;
+            m->act.unk34.x += func_80147000(0x19) - 12;
+            m->act.unk34.z += func_80147000(0x19) - 12;
+            m->act.unk58.x = 0.0f;
+            m->act.unk58.y = func_80147000(4) + 4;
+            m->act.unk58.z = 0.0f;
             func_801A96A8(m, 0, 0);
-            m->unk118 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
-            m->unk11A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
-            m->unk109 = D_801E76A0.r + func_80147000(0x28);
-            m->unk10A = D_801E76A0.g;
-            m->unk10B = D_801E76A0.b + func_80147000(0x28);
+            m->sub[0].unk24.unk08 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
+            m->sub[0].unk24.unk0A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
+            m->sub[0].unk1D = D_801E76A0.r + func_80147000(0x28);
+            m->sub[0].unk1E = D_801E76A0.g;
+            m->sub[0].unk1F = D_801E76A0.b + func_80147000(0x28);
             func_801A8E54(m);
         }
     }
@@ -5470,17 +5431,17 @@ void func_80129AFC(void) {
         func_8014D61C(0xFF, 0x80, 0, 0xC8, 0);
         for (i = 0; i < 12; i++) {
             m = func_801AA5BC(4);
-            m->unk3C.x = -25.0f;
-            m->unk3C.y = -40.0f;
-            m->unk3C.z = 0.0f;
-            m->unk60.x = func_80147000(10) - 5;
-            m->unk60.y = func_80147000(4) + 7;
-            m->unk60.z = func_80147000(10) - 5;
+            m->act.unk34.x = -25.0f;
+            m->act.unk34.y = -40.0f;
+            m->act.unk34.z = 0.0f;
+            m->act.unk58.x = func_80147000(10) - 5;
+            m->act.unk58.y = func_80147000(4) + 7;
+            m->act.unk58.z = func_80147000(10) - 5;
             func_801A96A8(m, 0, 0);
-            m->unk118 = (func_80147000(0x100) + 0xD4) / 3;
-            m->unk11A = (func_80147000(0x38) + 0x100) / 3;
-            m->unk150 = (func_80147000(0x100) + 0xD4) / 3;
-            m->unk152 = (func_80147000(0x38) + 0x100) / 3;
+            m->sub[0].unk24.unk08 = (func_80147000(0x100) + 0xD4) / 3;
+            m->sub[0].unk24.unk0A = (func_80147000(0x38) + 0x100) / 3;
+            m->sub[1].unk24.unk08 = (func_80147000(0x100) + 0xD4) / 3;
+            m->sub[1].unk24.unk0A = (func_80147000(0x38) + 0x100) / 3;
             func_801A8E54(m);
         }
     }
@@ -5511,14 +5472,14 @@ void func_80129AFC(void) {
         D_801F8480[D_801F848C] = func_801AA5BC(0);
         D_801F8480[D_801F848C]->unk162 = -1;
         D_801F8480[D_801F848C]->unk163 = -1;
-        D_801F8480[D_801F848C]->unk3C = D_801E76B0[0].unk00;
-        VSUB(&D_801F8480[D_801F848C]->unk60, &D_801E76B0[0].unk00, &D_801E76B0[1].unk00);
-        VADD(&D_801F8480[D_801F848C]->unk3C, &D_801F8480[D_801F848C]->unk3C, &D_801F8480[D_801F848C]->unk60);
-        func_801AE348(&D_801F8480[D_801F848C]->unk3C);
+        D_801F8480[D_801F848C]->act.unk34 = D_801E76B0[0].unk00;
+        VSUB(&D_801F8480[D_801F848C]->act.unk58, &D_801E76B0[0].unk00, &D_801E76B0[1].unk00);
+        VADD(&D_801F8480[D_801F848C]->act.unk34, &D_801F8480[D_801F848C]->act.unk34, &D_801F8480[D_801F848C]->act.unk58);
+        func_801AE348(&D_801F8480[D_801F848C]->act.unk34);
         func_801A96A8(D_801F8480[D_801F848C], 0, 0);
-        D_801F8480[D_801F848C]->unk109 = D_801F19C0[0].r;
-        D_801F8480[D_801F848C]->unk10A = D_801F19C0[0].g;
-        D_801F8480[D_801F848C]->unk10B = D_801F19C0[0].b;
+        D_801F8480[D_801F848C]->sub[0].unk1D = D_801F19C0[0].r;
+        D_801F8480[D_801F848C]->sub[0].unk1E = D_801F19C0[0].g;
+        D_801F8480[D_801F848C]->sub[0].unk1F = D_801F19C0[0].b;
         func_801A8E54(D_801F8480[D_801F848C]);
         D_801F848C++;
     }
@@ -5619,7 +5580,7 @@ void func_8012A77C(s32 score) {
 void func_8012A850(void) {
     NodeO *o;
     NodeN *n;
-    NodeM *m;
+    Bullet *m;
     Plat *plat;
     s32 i;
     s32 j;

@@ -360,3 +360,27 @@ Published on `main` and changed with it:
 | was | now |
 |---|---|
 | `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)` | `Vec3f *arg2`: it is the velocity it hands to func_801B66D4, which copies it whole to +0x58 |
+
+## Bullet, BulletList
+
+`Bullet` (0x184, allocated under that name: two links, an actor at +8, two
+sprites at +0xEC) and the list of them at 0x8029F210 are in `structs.h`.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Chunk` and `ChunkSub` (code_8012C5E0.c); `.sub[n].unk2C`, `.unk2E`, `s16` | `Bullet`, `Spr`; `.sub[n].unk24.unk08`, `.unk24.unk0A`, `u16` (stores only, same code) |
+| a local `Chunk` (code_80179810.c); `.unk3C`, `.unk60`, `.unk118`, `.unk11A`, `.unk150`, `.unk152` (the last four `s16`) | `Bullet`; `.act.unk34`, `.act.unk58`, `.sub[0].unk24.unk08`, `.sub[0].unk24.unk0A`, `.sub[1].unk24.unk08`, `.sub[1].unk24.unk0A` (`u16`; stores only) |
+| a local `NodeM` (code_80191120.c); `.unk2C`, `.unk3C`, `.unkA4` | `Bullet`; `.act.unk24`, `.act.unk34`, `.act.unk9C` |
+| a local `NodeM` and `Sub2` (code_801B7B40.c); `.unk3C`, `.unk60`, `.sub[n].unk2C`, `.unk2E`; `u8 unk162`, `unk163` | `Bullet`, `Spr`; `.act.unk34`, `.act.unk58`, `.sub[n].unk24.unk08`, `.unk24.unk0A`; `s8` (the ROM reads them with `lb`; this file only stores) |
+| a local `NodeM` and `ListM` (code_8011C7F0.c); `.unk2C`, `.unk3C`, `.unk60`, `.unkA4`, `.unk109` ... `.unk10B`, `.unk118`, `.unk11A`, `.unk150`, `.unk152` (`s16`) | `Bullet`, `BulletList`; `.act.unk24`, `.act.unk34`, `.act.unk58`, `.act.unk9C`, `.sub[0].unk1D` ... `.unk1F`, `.sub[0].unk24.unk08`, `.unk0A`, `.sub[1].unk24.unk08`, `.unk0A` (`u16`; stores only) |
+| a local `Effect` and `ListM` (code_8019A990.c); `.unk00`, `.actor`, `.unk104`, `.unk106`, `.unk118`, `.unk11A`, `.unk11E`, `.unk120`, `.unk13C`, `.unk13E`, `.unk150`, `.unk152`; `u8 unk162`, `unk163` | `Bullet`, `BulletList`; `.prev`, `.act`, `.sub[0].unk18`, `.unk1A`, `.sub[0].unk24.unk08`, `.unk0A`, `.unk0E`, `.sub[0].unk34`, `.sub[1].unk18`, `.unk1A`, `.sub[1].unk24.unk08`, `.unk0A`; `s8` (stores only here) |
+| a local `ListM` with `u8 sentinel[0x184]` (code_8011AB30.c) | `BulletList` |
+| a local `Unk8029020C` (code_80165340.c); `.unk000` (`s32`), `.unk02C`, `.unk03C`, `.unk060`, `.unk0E0`, `.unk0EC`, `s32 unk164` | `Bullet`; `.prev`, `.act.unk24`, `.act.unk34`, `.act.unk58`, `.act.unkD8`, `.sub[0]`, `Actor *unk164` (tested and cleared only) |
+| a local `Obj` (two links and a `Body`), `Body` (0x17C) and `ListM` (code_801A8E30.c) | `Bullet`, its `Actor`, `BulletList` |
+| `Body *b` in the slot-0 handlers (code_801A8E30.c); `b->pos`, `b->unk040`, `*(s32 *) b->unk02C` | `Actor *b`; `b->unk34`, `b->unk40`, `(Unk300 *) b->unk2C` |
+| `o->body.pos`, `.vel`, `.flags`, `.radius`, `.unk024`, `.unk068`, `.unk0D8` (`struct Owner *`), `.unk0D4` (`s8 *`) | `o->act.unk34`, `.unk58`, `.unk28`, `.unk30`, `.unk24`, `.unk64.y`, `.unkD8` (`struct ActCol *`, completed in the file), `.unkD4` (`ActStats *`, its `unk00`) |
+| `o->body.kind`, `.sub`, `.unk154`, `.unk15C` (`void *`), `.unk160` (`u8[4]`, passed to func_80178704), `.unk164` (`s32`) | `o->kind`, `.sub`, `.unk15C`, `.unk164` (`Actor *`), `&o->sfx`, `.sfx.unk04` |
+| `func_801AE0CC(Obj *o, s16)` reading `o->body.ctl->unk02` through a local `Ctl` (code_801A8E30.c) | `func_801AE0CC(Unk300 *o, s16)`, `o->actor.unkD4->unk02`: its one caller passes an enemy, and +0xD4 of an actor is its `ActStats` |
+| a local `Part` (code_8011AB30.c: what func_801A9054 returns); `.unk038`, `.unk03C`, `.unk060`, `.unk0C0`, `.unk0D0` (`Skel *`), `.unk0E0` (`Mat *`, its `unk70`) | `Bullet`; `.act.unk30`, `.act.unk34`, `.act.unk58`, `.act.unkAC.w`, `.act.unkC8` (`struct ActSkel *`), `.act.unkD8` (`struct ActCol *`, its `unk058[0].unk18`: the first sphere) |
+| a local `Part` (code_80197360.c); `.unk60` | `Bullet`; `.act.unk58` |
+| a local `Wrap` (a link, a word, an `Actor`) and `ListW` (code_801425D0.c); `lw->next`, `w->unk00`, `w->unk08`, `(Wrap *)&D_8029F210` | `Bullet`, `BulletList`; `lw->sentinel.prev`, `w->prev`, `w->act`, `&D_8029F210.sentinel` |

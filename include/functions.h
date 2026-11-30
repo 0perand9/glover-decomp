@@ -28,6 +28,13 @@
 void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 /* Still assembly; an actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
 void func_80133B9C(Actor *o);
+/* Still assembly (code_801A8E30.c). Read off the body: $a0 is an actor, read only below 0xE4 and at an actor's offsets (position 0x34..0x3C, velocity 0x58..0x60, 0xBC, 0xD4, 0xD8 off $s1). $a1 and $a2 are s16: both are homed as halfwords (sh 0x26($sp), sh 0x2E($sp) at 0x801A9060, 0x801A90AC) and $a1 is sign-extended before use (0x801A9064). It calls func_801AA5BC (0x801A91EC), links the node itself (0x801A95B8..CC) and returns it. Six files declared it: void *, Actor * or Unk300 * first, s32 for the other two, and one as returning void. */
+Bullet *func_801A9054(Actor *arg0, s16 arg1, s16 arg2);
+/* Still assembly (code_801A8E30.c). $a0 is a bullet (lbu 0x161 at 0x801A96E0, addiu 0x168 for its sound slot at 0x801A973C). The other two are read off its one caller in assembly, func_801A9054, which passes its own first argument, an actor, and a narrowed int (addu $a1,$s1 / sll 16 / sra 16 on $a2 at 0x801A9504..10): Actor *, s16. The body agrees on the first: it copies three words at +0xBC of $a1 to the bullet's actor's scale (0x801A975C..70). Further down the same register is read up to +0x10F, so for some kinds that actor is the head of a larger record; which one is not shown. Six files declared (Bullet *, s32, s32); every call in C passes 0, 0. */
+void func_801A96A8(Bullet *b, Actor *arg1, s16 arg2);
+/* as src/code_8014A5C0.c (code_8011C7F0.c) */
+/* Still assembly (code_801A8E30.c). Read off the body: it allocates 0x184 bytes as "Bullet" (0x801AA61C) and returns them. s16: it sign-extends $a0 itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0), and stores the low byte as the bullet's kind (0x801AA698). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
+Bullet *func_801AA5BC(s16 arg0);
 /* Still assembly (code_801AE510.c). f32: the body moves $a2 to $f14 (0x801B3A28). s8, s8: func_801B3BB8, in the same file, narrows its first argument at the call (sll/sra 24 at 0x801B3C68); with s32 there that caller's object is four bytes short. One file had (s8, s8, s32), the other (s32, s32, f32). */
 void func_801B39DC(s8 arg0, s8 arg1, f32 arg2);
 /* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
@@ -455,6 +462,9 @@ void func_801A8794(void);
 
 /* src/code_801A8E30.c */
 void func_801A8E30(void);
+void func_801A8E54(Bullet *n);
+void func_801A8EF8(Bullet *n);
+void func_801AE0CC(Unk300 *o, s16 arg1);
 void func_801AE204(s16 arg0);
 void func_801AE244(void);
 #ifndef LOCAL_PROTOTYPE_func_801AE2E8
