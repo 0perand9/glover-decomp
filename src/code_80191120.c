@@ -81,14 +81,9 @@ typedef struct ActCol {
  * The 4-byte padding member is what keeps Prim word-ALIGNED -- declared as a
  * bare u8[0x18] the struct's alignment is 1 and cc1 copies it with
  * lwl/lwr/swl/swr pairs, twelve instructions too many. */
-typedef struct PrimObj {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ Vec3f unk0C;
-} PrimObj;
-
 typedef struct Prim {
     /* 0x00 */ u8   pad00[0x4];
-    /* 0x04 */ PrimObj *unk04;
+    /* 0x04 */ Spr  *unk04;      /* its sprite: func_8014B7F0 is given it */
     /* 0x08 */ u8   pad08[0x10];
 } Prim;
 

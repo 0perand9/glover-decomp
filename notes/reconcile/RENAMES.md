@@ -352,6 +352,8 @@ Private spellings:
 | a local `Sub2` (code_801A8E30.c); `.unk2C`, `.unk2E` | `Spr`; `.unk24.unk08`, `.unk24.unk0A` |
 | `Actor *` for func_801B66D4's result (code_80179810.c) | `Pcl *`, members through `.act` |
 | `Garib.unk18[8]`, `.unk20`, `.unk24`, `.unk35` ... `.unk37`, `.unk39`, `.unk3A`, `.unk3B` (code_80182090.c, code_80191120.c: the sprite at +0x18, flattened) | `Spr unk18`: `&g->unk18`, `.unk18.unk08`, `.unk18.unk0C`, `.unk18.unk1D` ... `.unk1F`, `.unk18.unk21`, `.unk18.unk22`, `.unk18.unk23` |
+| a local `PrimObj` (code_80191120.c: `Prim.unk04`, handed to func_8014B7F0) | `Spr` |
+| `extern u8 D_801F0320[]` (code_8012C5E0.c: the second argument of func_8014B7F0) | `extern WidgetDesc D_801F0320` |
 
 Published on `main` and changed with it:
 

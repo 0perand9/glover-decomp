@@ -138,7 +138,7 @@ typedef struct Quake {
 } Quake;
 extern Quake D_802AA708;
 
-extern u8 D_801F0320[];
+extern WidgetDesc D_801F0320;
 extern f32 D_801E772C;
 extern f32 D_801E7730;
 extern f32 D_801E7734;
