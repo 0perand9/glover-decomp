@@ -178,7 +178,6 @@ typedef struct SurfType {
 } SurfType;
 
 extern Vec3f D_801ED3C4;
-extern u8   D_8028FBFB;
 extern s32  D_802901DC;
 extern SurfType D_801ED74C[];
 extern s16  D_802900DC;
@@ -261,7 +260,7 @@ void func_8015C350(Quat *arg0, f32 *arg1) {
 __inline s32 func_8015C4C8(void) {
     s16 var;
 
-    if (D_8028FBFB == 0 && D_8029F978.unk2C == &D_802902D8) {
+    if (D_8028FBD8.unk23 == 0 && D_8029F978.unk2C == &D_802902D8) {
         var = D_802902D8.unkD4->unk04;
         if (var == 3 || var == 5) {
             return 1;

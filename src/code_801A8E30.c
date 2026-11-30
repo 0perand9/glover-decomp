@@ -292,7 +292,6 @@ extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
 extern s32 D_802900E8;
-extern u8 D_8028FBFB;
 extern Camera D_8028F9C8;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -808,7 +807,7 @@ void func_801ADFC8(s16 arg0) {
     if (arg0 == 2) {
         if (D_8029F978.unk2C == &D_802902D8) {
             func_80167604(9);
-            D_8028FBFB = 0;
+            D_8028FBD8.unk23 = 0;
             D_8029F978.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {

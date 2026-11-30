@@ -247,7 +247,6 @@ extern f32 D_802900F8;
 extern f32 D_802900FC;
 extern s32 D_802901B0;
 extern s16 D_802900DC;
-extern u8 D_8028FBFB;
 extern void *D_802900C8;
 extern f32 D_8010B8AC;
 extern f32 D_8010B8B0;
@@ -339,7 +338,7 @@ void func_801B13CC(void) {
     D_8029F978.unkCC->unk0D = 0xFF;
     D_8029F978.unkCC->unk0E = 30;
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
-    D_8028FBFB = 7;
+    D_8028FBD8.unk23 = 7;
     if (D_8028F9C8.unk100 == (u8 *)&D_8029F978.unk34) {
         D_8028F9C8.unk100 = D_80290300.unk00C;
         D_8028F9C8.unk108 = D_80290300.unk030;
