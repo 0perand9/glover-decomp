@@ -9,30 +9,33 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**18.81% of code decompiled to C**, byte-for-byte identical to the original ROM.
+**58.68% of code decompiled to C**, byte-for-byte identical to the original ROM
+(as of 2026-11-30, `a50b1d3`).
 
 ```
-decompiled (C)    189,064 B   18.81%
-remaining (asm)   816,184 B   81.19%
-code total      1,005,248 B
-                                    (+ 7,383,360 B of raw assets, excluded below)
+decompiled (C)    589,919 B   58.68%
+remaining (asm)   415,316 B   41.32%
+code total      1,005,235 B
+                                    (+ 7,383,373 B of raw assets, excluded below)
 ```
+
+| | game | SDK libraries | total |
+|---|---|---|---|
+| source files | 49 | 119 | 168 |
+| of those, complete (no assembly left) | 18 | 112 | 130 |
+| functions still in assembly (`GLOBAL_ASM`) | 165 | 3 | 168 |
 
 | | |
 |---|---|
-| source files | 158 |
-| of those, complete (no assembly left) | 102 |
-| functions still in assembly | 504 |
-| object boundaries proved | 138 |
-| preserved near-miss candidates | 58 |
+| object boundaries proved | 145 (plus 41 bets, 0 unaligned) |
+| preserved near-miss candidates | 52 |
 
 Run `make progress` for live numbers.
 
-Note that the function count *rises* as work proceeds: carving a blob into
-translation units converts opaque assembly into individually addressable
-functions, each of which then shows up as an outstanding `GLOBAL_ASM` pragma.
-Uncarved assembly has gone from 622 KB to well under a quarter of that, which is
-the number that reflects progress on structure.
+The SDK half is essentially finished; what remains is Glover's own code. During
+the carving phase the outstanding function count *rose*, because splitting a blob into translation units turns opaque assembly into
+individually addressable functions, each of which shows up as a pragma. With
+every CPU blob now carved, the count only falls.
 
 The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
 work. It links verbatim in any matching decomp, so the percentages above are
@@ -55,11 +58,11 @@ Two rules govern every change, and the second is the one people underestimate.
 **2. Byte-exactness is necessary but not sufficient.** The C must be plausible
 recovered source: something a 1997 programmer could have written without knowing
 what the compiler would do with it. Constructs that exist only to steer code
-generation are rejected *even when the output is byte-identical* — uninitialised
-reads, dead branches, no-op statements that nudge the register allocator,
-declaring a scalar as a one-element array to flip an aliasing flag, declaring one
-struct field as a separate global, inventing an aggregate to host a member whose
-base the ROM does not reveal.
+generation are rejected *even when the output is byte-identical* — dead branches,
+no-op statements that nudge the register allocator, declaring a scalar as a
+one-element array to flip an aliasing flag, declaring one struct field as a
+separate global, inventing an aggregate to host a member whose base the ROM does
+not reveal.
 
 **Eleven byte-exact candidates have been rejected under rule 2**, and two already-landed constructs were later found in violation and removed. The ruling test is
 whether the ROM's code generation *requires* the construct, shown by excluding
@@ -68,6 +71,26 @@ candidate is preserved with its diagnosis rather than deleted.
 
 A corollary that has earned its keep: a spelling contradicted by already-matching
 code is wrong regardless of its score.
+
+Where the test cannot settle a case, the candidate is held as a pragma with a
+`_NEEDS_RULING.c` body in `notes/nearmiss/` and the project owner decides. The
+standing decisions so far:
+
+- **A read of an unassigned local is recovered source when the ROM itself
+  performs it** — the register is read on a path where nothing wrote it, so
+  the original had the same latent bug. Each such site carries the path and
+  addresses in a comment.
+- **An unused aggregate the stack frame requires is declared**, with the frame
+  evidence at the site.
+- **A local holding a literal is admissible when the ROM shows the variable**
+  (e.g. loaded once in the entry block, far from its single use), not when it
+  merely scores better.
+- **`func_8016A058`**, the largest function in the ROM, landed with tagged
+  `ODDITY:` constructs under a one-off ruling; it is not a precedent for any
+  other function.
+
+An uninitialised read added to *steer* code generation, rather than one the ROM
+performs, is still rejected.
 
 ## Layout
 
@@ -185,6 +208,8 @@ nix-shell            # mips binutils + make
 make split           # disassemble baserom.z64 -> asm/ + assets/   (once)
 make                 # assemble + link -> build/glover.z64
 make verify          # prove build/glover.z64 == baserom.z64
+make verify-quick    # hash only, no diff attribution
+make objcheck        # rebuild C objects, compare each with a verified baseline
 make progress        # how much is decompiled to C
 ```
 
@@ -219,6 +244,27 @@ letter and defeated in substance: four candidates were "preserved" as a filename
 a score and a diagnosis with **no C body**, and three functions had to be rebuilt
 from the ROM as a result. A score in a filename with nothing behind it reads as
 preserved work and is not.
+
+### Shared declarations
+
+The game's files were matched one at a time, each with its own private copies of
+structs, externs and prototypes. These are being reconciled into
+`include/structs.h`, `include/functions.h` and `include/variables.h` without
+moving a byte: `make objcheck` compares every rebuilt C object against
+`notes/reconcile/objcheck.baseline`, and the tools in `notes/reconcile/` undo
+their own change when any object differs. Where the ROM does not decide a type,
+the choice is marked `CHOICE` at the member and listed in
+`notes/reconcile/EXCEPTIONS.md`. Progress and the remaining order of work are in
+`notes/reconcile/STATUS.md`.
+
+### Globals defined in C
+
+Until recently no game `.c` defined a variable; every global sat at a
+hand-held address. `src/code_80133E60.c` now defines all 34 globals it owns,
+and a shift test shows all 667 references follow when its `.data`/`.bss` move.
+The recipe, and the four limits on it (GNU ld's common ordering, header
+declaration order, splat's address pins, inferred boundaries), are in
+`notes/STITCH_FREE.md`.
 
 ## Finding translation-unit boundaries
 
