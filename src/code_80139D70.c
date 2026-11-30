@@ -188,7 +188,6 @@ extern s16 D_8029010A;
 extern Vec3f  D_8029F9DC;
 extern Vec3f  D_8025D678;
 extern s32 D_8029F574;
-extern f32 D_8028FB88;
 extern s32 D_80290134;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
@@ -1249,7 +1248,7 @@ void func_8013E1B0(s32 arg0) {
                     sp1C = D_80105CDC;
                 }
                 if (func_8014944C(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
-                    func_8014944C(D_8028F8E0.unk78.y, D_8028FB88) > D_80105CE8 ||
+                    func_8014944C(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
                     (func_80148EBC(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
                      (sp18 = (func_80148EBC(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
                     D_8028F8E0.unk40 = D_8028F8E0.unk34;
@@ -1541,7 +1540,7 @@ void func_8013F358(void) {
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {
-            D_8028FB88 = D_8028F8E0.unk78.y;
+            D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
         }
         func_8015D020(&D_8028F8E0);
         D_80290134 &= ~1;
