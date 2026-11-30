@@ -325,25 +325,25 @@ void func_8015C580(SceneObj *arg0) {
 
 void func_8015C758(void) {
     D_8026A148.count = 0;
-    D_8026A148.head.unk00 = D_8026A148.head.unk04 = &D_8026A148.head;
+    D_8026A148.sentinel.unk00 = D_8026A148.sentinel.unk04 = &D_8026A148.sentinel;
     D_8026A058.count = 0;
-    D_8026A058.head.unk08 = D_8026A058.head.unk0C = &D_8026A058.head;
+    D_8026A058.sentinel.unk08 = D_8026A058.sentinel.unk0C = &D_8026A058.sentinel;
     D_80269F70.count = 0;
-    D_80269F70.head.unk10 = D_80269F70.head.unk14 = &D_80269F70.head;
-    D_80269F70.head.unk18 = 0.0f;
+    D_80269F70.sentinel.unk10 = D_80269F70.sentinel.unk14 = &D_80269F70.sentinel;
+    D_80269F70.sentinel.unk18 = 0.0f;
 }
 
 void func_8015C7C4(Actor *arg0) {
     Actor *p;
 
     if (D_80269F70.count != 0) {
-        for (p = &D_80269F70.head; p != D_80269F70.head.unk14; p = p->unk10) {
+        for (p = &D_80269F70.sentinel; p != D_80269F70.sentinel.unk14; p = p->unk10) {
             if (arg0->unk18 < p->unk18) {
                 break;
             }
         }
     } else {
-        p = &D_80269F70.head;
+        p = &D_80269F70.sentinel;
     }
     D_80269F70.count += 1;
     arg0->unk10 = p;
@@ -357,10 +357,10 @@ void func_8015C840(Actor *arg0) {
     Actor *q;
     SceneObj *o;
 
-    p = D_8026A148.head.unk00;
+    p = D_8026A148.sentinel.unk00;
     if (arg0->unk00 == 0) {
         if ((arg0->unk28 & 4) == 0) {
-            q = D_8026A058.head.unk08;
+            q = D_8026A058.sentinel.unk08;
             D_8026A058.count += 1;
             arg0->unk08 = q;
             arg0->unk0C = q->unk0C;
@@ -370,7 +370,7 @@ void func_8015C840(Actor *arg0) {
         if (arg0->unkC8 != 0) {
             o = arg0->unkC8->unk0C;
             if ((o->unk32 & 2) != 0) {
-                p = &D_8026A148.head;
+                p = &D_8026A148.sentinel;
             }
             if (o != 0) {
                 func_8015C580(o);

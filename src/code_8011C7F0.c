@@ -1485,7 +1485,7 @@ void func_8011CD50(s32 arg0) {
     func_801627AC(&D_8029F978);
     func_801627AC(&D_8028FBD8.unk030);
     func_801627AC(&D_8028FBD8.unk114);
-    for (act = D_8026A148.head.unk00; act != &D_8026A148.head; act = actnext) {
+    for (act = D_8026A148.sentinel.unk00; act != &D_8026A148.sentinel; act = actnext) {
         actnext = act->unk00;
         func_80191548(act, act->unk20);
         func_801627AC(act);
@@ -3880,7 +3880,7 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *    0x801290E4 and the slot at 0x38($sp).
  *  - sp28 is a Quat: its w (0x34($sp)) is the angle func_801499EC turns
  *    sp18 by.
- * The read of D_8026A148.head.unk00->unkDC at 0x801291F8 is reached with a
+ * The read of D_8026A148.sentinel.unk00->unkDC at 0x801291F8 is reached with a
  * null head when the list is empty; the test above it guards only the
  * white-out (the ROM: `beqz $v0` at 0x80129194 lands on the `lw 0xDC($v0)`).
  *
@@ -3906,7 +3906,7 @@ void func_80128F74(void) {
         if (D_801E768C < 4) {
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0xFF;
             D_8028D7E0.r = D_8028D7E0.g = D_8028D7E0.b = 0xFF;
-            for (a = D_8026A148.head.unk00; a != &D_8026A148.head; a = a->unk00) {
+            for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
                 if (a != &D_8028F8E0) {
                     a->unk34.y = -8000.0f;
                 }
@@ -3927,13 +3927,13 @@ void func_80128F74(void) {
         }
         return;
     }
-    if (D_8026A148.head.unk00 != NULL && D_8026A148.head.unk00->unkDC != NULL &&
-        D_8026A148.head.unk00->unkDC->unk04 != 0) {
+    if (D_8026A148.sentinel.unk00 != NULL && D_8026A148.sentinel.unk00->unkDC != NULL &&
+        D_8026A148.sentinel.unk00->unkDC->unk04 != 0) {
         D_801E768C = 1;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0xFF;
         D_8028D7E0.r = D_8028D7E0.g = D_8028D7E0.b = 0xFF;
     }
-    t = D_8026A148.head.unk00->unkDC->unk4C;
+    t = D_8026A148.sentinel.unk00->unkDC->unk4C;
     if (t > 200.0f && t < 260.0f) {
         VSUB(&sp18, &D_801E76B0[0].unk0C, &D_801E76B0[0].unk00);
         if (func_80147000(30) < 20) {
@@ -4099,7 +4099,7 @@ void func_801B7344(Vec3f *a, s32 b, f32 c);
  * func_80147000: twenty calls, all with integer constants. */
 void func_80129AFC(void) {
     Vec3f sp30;
-    Actor *a = D_8026A148.head.unk00;
+    Actor *a = D_8026A148.sentinel.unk00;
     NodeM *m;
     NodeU *n;
     Rec120 *pcl;

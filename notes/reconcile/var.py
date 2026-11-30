@@ -106,7 +106,7 @@ def insert_header(name, decl, note, moved=()):
                 continue
             m = m2
         if m.group(1) == name:
-            raise SystemExit("%s is already in %s" % (name, HEADER))
+            return          # already declared here: the callers' copies were what had to go
         if addr_key(m.group(1)) > addr_key(name):
             pos = i
             # a comment block directly above belongs to that line
