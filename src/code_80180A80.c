@@ -91,8 +91,6 @@ extern s32 D_801EFCBC;
  * the arms: cc1 emits lui 0xFF / and / beql for (x & 0x00FF0000), never the
  * ROM's lbu at +1. So these are two u8 objects and the guard is a deliberate
  * word read of the pair. */
-extern Pad190 D_801FAA90[];
-extern u16 *D_801FB260;
 
 extern ObjList D_802904D4;
 extern Obj *D_801EFCB4;
@@ -107,7 +105,6 @@ extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
 extern u16 *D_801EC768;
-extern s32 D_801FAA18;
 
 extern u32 strlen(const char *s);
 extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);

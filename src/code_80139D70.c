@@ -109,7 +109,6 @@ extern s32 D_80296C30;
  * The second keeps the wrong type until the game files can name OSContPad
  * (notes/reconcile/STATUS.md, the SDK types). */
 extern u8 D_801FB268[0x18];
-extern s32 D_801FB280;
 extern u8  D_801FA9B0;
 extern s32  osGetCount(void);
 extern void func_80180370(void);

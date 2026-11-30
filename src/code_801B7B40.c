@@ -225,7 +225,6 @@ extern Cue D_801EBB30[];
 extern Cue D_801EC130[];
 extern Cue *D_802AA9D8;
 
-extern Pad190 D_801FAA90[];
 
 /* The head of src/code_8014A5C0.c's ObjB, the 0x74-byte screen sprite, at its
  * offsets and with its names. The hint panel is three of them. */

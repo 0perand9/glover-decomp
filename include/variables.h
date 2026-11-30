@@ -163,6 +163,20 @@ extern u64 D_801F43D0;
 
 extern u8 D_801FA9A9;
 extern u8 D_801FA9AA;
+extern s32 D_801FA9E0;
+extern u16 D_801FA9E4;
+extern s32 D_801FA9E8;
+extern u8 D_801FA9F0[0x18];
+extern OSContStatus D_801FAA08[4];
+extern s32 D_801FAA18;
+extern f32 D_801FAA1C;
+extern void *D_801FAA20[8];
+extern u8 D_801FAA40[0x50];
+extern Pad190 D_801FAA90[5];
+extern u16 *D_801FB260;
+extern void *D_801FB264[1];
+extern u8 D_801FB268[0x18];
+extern OSContPad D_801FB280[4];
 extern s32 D_802004E0;
 
 extern s32 D_80201004;

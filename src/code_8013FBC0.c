@@ -118,7 +118,6 @@ extern u8 D_80201008[];
  * to osContGetReadData, so this is the SDK's OSContPad (include/PR/os_cont.h);
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */
-extern OSContPad D_801FB280[];
 
 extern void func_801C066C(s32 arg0, s32 arg1);
 extern s32 sprintf(char *s, const char *fmt, ...);

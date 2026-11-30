@@ -222,7 +222,6 @@ extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
 extern Vec3f   D_801F7D58;
 extern Vec3f   D_801F7D64;
-extern Pad190 D_801FAA90[];
 extern Cut   *D_801F9628;
 extern u8    *D_801F0118[];
 extern s32    D_801F7D70;
