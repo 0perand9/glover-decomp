@@ -1374,7 +1374,8 @@ D_80105940 = 0x80105940; // force_not_migration:True
 // function_owner. Each size runs to the next literal, so the alignment bytes
 // behind a string ride with it while its function is assembly (cc1's own
 // .align supplies them once it is C). An entry goes when its function
-// becomes C (func_8012C5E0's four and func_80131424's one are gone) and has to come back if the
+// becomes C (func_8012C5E0's four, func_80131424's one and func_8012D478's four are gone;
+// func_8012EFD0's two are all that is left) and has to come back if the
 // function is ever returned to a pragma.
 //
 // The run's last literal, "setflythr2" at 0x80101F58, has no entry: its
@@ -1382,10 +1383,6 @@ D_80105940 = 0x80105940; // force_not_migration:True
 // pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
 // the comment there.
 D_801019D0 = 0x801019D0; // force_not_migration:True
-D_80101B54 = 0x80101B54; // type:asciz size:0xC function_owner:func_8012D478
-D_80101B60 = 0x80101B60; // type:asciz size:0xC function_owner:func_8012D478
-D_80101B6C = 0x80101B6C; // type:asciz size:0xC function_owner:func_8012D478
-D_80101B78 = 0x80101B78; // type:asciz size:0x8 function_owner:func_8012D478
 D_80101D2C = 0x80101D2C; // type:asciz size:0x10 function_owner:func_8012EFD0
 D_80101D3C = 0x80101D3C; // type:asciz size:0x10 function_owner:func_8012EFD0
 
