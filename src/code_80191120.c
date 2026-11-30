@@ -346,7 +346,6 @@ extern u8   *D_801F00A8[];
 extern Actor D_802902D8;
 extern Actor D_8029F978;
 
-extern void  func_8016049C(Unk300 *o, f32 a, f32 b);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 /* arg4 is an f32; src/code_8019A990.c's func_8019B658 proves it by passing a

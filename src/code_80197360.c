@@ -220,7 +220,6 @@ extern Quake  D_802AA708;
 extern s32    D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
-void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
 void func_80178704(SfxSlot *s);
 void func_80195D50(Unk300 *o);
