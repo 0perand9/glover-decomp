@@ -100,12 +100,16 @@ struct ActCol;
 /* Types the four structs below point to that only one file describes. By tag
  * only, completed in that file; the tag names are ours. */
 struct StatsTrig;       /* ActStats.unk0C, code_8015C350.c's `Trig` */
-struct AnimSeg;         /* ActAnim.unk48, an array; code_80165340.c's `Seg`, 0xC bytes */
+struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_80165340.c's `Seg`,
+                         * code_80197360.c's `AnimClip` (both: s16 at +0) */
 
-/* Actor.unkCC, "Act_Shad". */
+/* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
+ * arrives at the same size independently. */
 typedef struct ActShad {
-    /* 0x00 */ f32  unk00;          /* 80165340 */
-    /* 0x04 */ u8   pad04[0x8];
+    /* 0x00 */ f32  unk00;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
+                                     * a height, func_8015B524's result */
+    /* 0x04 */ void *unk04;         /* 80191120: the surface that function found */
+    /* 0x08 */ f32  unk08;          /* 80179810 (func_8017E49C writes it), 80191120 */
     /* 0x0C */ u8   unk0C;          /* 801425D0 */
     /* 0x0D */ u8   unk0D;          /* 801425D0, 801AE510 */
     /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
@@ -114,24 +118,30 @@ typedef struct ActShad {
     /* 0x50 */ u8   pad50[0x8];
 } ActShad; /* 0x58 */
 
-/* Actor.unkD0, "ActBeh%d". */
+/* Actor.unkD0, "ActBeh%d". 0x50 bytes by the allocator call, and again by
+ * func_80195CD4 (code_80191120.c), which points unkD0 at &D_801ED8F0[i] with
+ * the index scaled i*5*16. */
 typedef struct ActBeh {
-    /* 0x00 */ f32 unk00;           /* 80165340, 801B7B40 */
-    /* 0x04 */ f32 unk04;           /* 80165340, 80180A80 */
-    /* 0x08 */ f32 unk08;           /* 80165340 */
-    /* 0x0C */ f32 unk0C;           /* 80165340 */
+    /* 0x00 */ f32 unk00;           /* 80165340, 801B7B40, 80133E60 (lwc1 at 0x80137DCC), 801B4010 */
+    /* 0x04 */ f32 unk04;           /* 80165340, 80180A80, 80133E60 (lwc1 at 0x80137DB4), 80191120, 80197360 */
+    /* 0x08 */ f32 unk08;           /* 80165340, 80162BE0, 80197360, 80133E60 (passed as a float
+                                     * argument, lw $a1,0x8($v0) at 0x80139798) */
+    /* 0x0C */ f32 unk0C;           /* 80165340, 80191120, 80197360, 80133E60 (lwc1 at 0x80138368) */
     /* 0x10 */ u8  pad10[0x8];
-    /* 0x18 */ f32 unk18;           /* 8015C350 */
-    /* 0x1C */ f32 unk1C;           /* 8015C350 */
-    /* 0x20 */ u8  pad20[0x4];
-    /* 0x24 */ s8  unk24[3];        /* 8015C350 */
+    /* 0x18 */ f32 unk18;           /* 8015C350, 80133E60, 80162BE0, 80197360 */
+    /* 0x1C */ f32 unk1C;           /* 8015C350, 80133E60, 80162BE0 */
+    /* 0x20 */ f32 unk20;           /* 80133E60, 80162BE0 */
+    /* 0x24 */ s8  unk24[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
+                                     * [0] and [1] as members of their own (unk24, unk25): [1] is read
+                                     * with `lb 0x25($v0)` at 0x80136950 and stored at 0x80136474 */
     /* 0x27 */ u8  pad27;
-    /* 0x28 */ f32 unk28;           /* 8015C350, 80165340 */
-    /* 0x2C */ f32 unk2C;           /* 801425D0 */
-    /* 0x30 */ u8  pad30[0x14];
-    /* 0x44 */ u32 unk44;           /* 801AE510 */
-    /* 0x48 */ u8  pad48[0x4];
-    /* 0x4C */ f32 unk4C;           /* 80165340 */
+    /* 0x28 */ f32 unk28;           /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
+    /* 0x2C */ f32 unk2C;           /* 801425D0, 801B4010 */
+    /* 0x30 */ f32 unk30;           /* 80197360 */
+    /* 0x34 */ u8  pad34[0x10];
+    /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
+    /* 0x48 */ f32 unk48;           /* 80191120 */
+    /* 0x4C */ f32 unk4C;           /* 80165340, 80133E60 */
 } ActBeh; /* 0x50 */
 
 /* Actor.unkD4, "Act_Stats".
@@ -140,36 +150,41 @@ typedef struct ActBeh {
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
-    /* 0x00 */ u8  pad00[0x2];
-    /* 0x02 */ s8  unk02;           /* 801425D0, 80165340 */
+    /* 0x00 */ u8  unk00;           /* 80191120 */
+    /* 0x01 */ u8  pad01;
+    /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
     /* 0x03 */ s8  unk03;           /* 8015C350 */
-    /* 0x04 */ s16 unk04;           /* 8011AB30, 8015C350, 80165340, 80180A80, 8019A990, 801B7B40 */
+    /* 0x04 */ s16 unk04;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
+                                     * 801B7B40, 80191120, 801B4010, 80133E60 (lh 0x4($v0) at 0x80136424) */
     /* 0x06 */ s16 unk06;           /* 80165340 */
-    /* 0x08 */ u8  pad08;
-    /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0 */
-    /* 0x0A */ u8  pad0A[0x2];
+    /* 0x08 */ u8  unk08;           /* 80191120, 80133E60 */
+    /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
+                                     * 0x801368C0), 801B4010: where the actor is against the surface, 1..4 */
+    /* 0x0A */ u8  unk0A;           /* 801B4010 */
+    /* 0x0B */ u8  pad0B;
     /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
     /* 0x10 */ f32 unk10;           /* 801425D0 */
     /* 0x14 */ f32 unk14;           /* 801425D0 */
-    /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0 */
+    /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0; 80191120 reads the float */
     /* 0x1C */ u8  pad1C[0x4];
     /* 0x20 */ Quat unk20;          /* 801425D0 */
-    /* 0x30 */ u8  pad30[0x4];
+    /* 0x30 */ s16 unk30;           /* 80191120 */
+    /* 0x32 */ u8  pad32[0x2];
 } ActStats; /* 0x34 */
 
 /* Actor.unkDC, "Act_Anim".
  * unk48 was an s32 in code_801425D0.c, which only tests it against zero, and
  * is a pointer because func_8016A058 indexes it (`unk48[8].unk00`). */
 typedef struct ActAnim {
-    /* 0x00 */ u8  pad00[0x2];
-    /* 0x02 */ s16 unk02;           /* 80165340 */
-    /* 0x04 */ s32 unk04;           /* 80165340 */
-    /* 0x08 */ s32 unk08;           /* 80165340 */
-    /* 0x0C */ f32 unk0C;           /* 80165340 */
+    /* 0x00 */ s16 unk00;           /* 80197360 */
+    /* 0x02 */ s16 unk02;           /* 80165340, 80191120, 80197360 */
+    /* 0x04 */ s32 unk04;           /* 80165340, 80197360 */
+    /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
+    /* 0x0C */ f32 unk0C;           /* 80165340, 80197360 */
     /* 0x10 */ s16 unk10;           /* 80165340 */
     /* 0x12 */ u8  pad12[0x36];
-    /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340 */
-    /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340 */
+    /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
+    /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
 } ActAnim; /* 0x50 */
 
 /* +0xE0: the actor's collision planes, an array. The ROM names it too:
@@ -243,7 +258,9 @@ typedef struct Actor {
     /* 0x1C */ s32   unk1C;              /* 801425D0; a pointer in 8015C350 */
     /* 0x20 */ s16   unk20;              /* 8015C350, 80165340, 80182090, 80191120 */
     /* 0x22 */ s8    unk22;              /* 801425D0, 80165340, 80191120, 8019A990, 801B7B40 */
-    /* 0x23 */ u8    pad23;
+    /* 0x23 */ u8    unk23;              /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80.
+                                          * 801B4010: `lbu $v1,0x23($s1)` at 0x801B4E18, a period in frames
+                                          * (func_801B4D90 divides D_802004E0 by it) */
     /* 0x24 */ s16   unk24;              /* 80165340 */
     /* 0x26 */ s16   unk26;              /* 8010E0D0, 8011AB30, 8011C7F0, 801425D0, 8015C350 */
     /* 0x28 */ u32   unk28;              /* flags. ten files */
@@ -251,7 +268,7 @@ typedef struct Actor {
     /* 0x30 */ f32   unk30;              /* nine files */
     /* 0x34 */ Vec3f unk34;              /* position. fourteen files */
     /* 0x40 */ Vec3f unk40;              /* 8015C350, 80165340, 80180A80, 8019A990 */
-    /* 0x4C */ u8    pad4C[0xC];
+    /* 0x4C */ Vec3f unk4C;              /* 80179810: func_8017AE0C copies unk34 here whole (lw/sw x3, 0x8017AE34) */
     /* 0x58 */ Vec3f unk58;              /* velocity. nine files */
     /* 0x64 */ f32   unk64;              /* 8019A990 */
     /* 0x68 */ f32   unk68;              /* 80165340, 8019A990 */
