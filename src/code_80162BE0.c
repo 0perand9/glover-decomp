@@ -12,7 +12,7 @@ typedef struct Camera {
     /* 0x0EC */ f32   unk0EC;
     /* 0x0F0 */ f32   unk0F0;
     /* 0x0F4 */ f32   unk0F4;
-    /* 0x0F8 */ s32   unk0F8;
+    /* 0x0F8 */ f32   unk0F8;
     /* 0x0FC */ s32   unk0FC;
     /* 0x100 */ Vec3f *unk100;
     /* 0x104 */ Vec3f *unk104;
@@ -31,9 +31,9 @@ typedef struct Camera {
     /* 0x158 */ f32   unk158;
     /* 0x15C */ f32   unk15C;
     /* 0x160 */ f32   unk160;
-    /* 0x164 */ f32   unk164;
-    /* 0x168 */ f32   unk168;
-    /* 0x16C */ f32   unk16C;
+    /* 0x164 */ s32   unk164;
+    /* 0x168 */ s32   unk168;
+    /* 0x16C */ s16   unk16C;
     /* 0x170 */ f32   unk170;
     /* 0x174 */ f32   unk174;
     /* 0x178 */ u8    unk178[0x10];
@@ -76,7 +76,9 @@ typedef struct Plane {
 
 typedef struct ActCol {                        /* Actor.unkD8 */
     /* 0x000 */ Plane *unk000[4];
-    /* 0x010 */ u8  pad010[0x60];
+    /* 0x010 */ u8  pad010[0x34];
+    /* 0x044 */ s32 unk044;
+    /* 0x048 */ u8  pad048[0x28];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8  pad078[0x113];
@@ -201,7 +203,7 @@ void func_80162D18(void) {
     D_8028F8E0.unkD0->unk24 = 1;
     D_8028F8E0.unk22 = 1;
     D_8028F9C8.unk000 = 250.0f;
-    D_8028F9C8.unk0F8 = 0;
+    D_8028F9C8.unk0F8 = 0.0f;
     D_8028F9C8.unk1AC = 0;
     D_8028F9C8.unk174 = 2.0f;
     D_8028F9C8.unk1A4 = 1;
