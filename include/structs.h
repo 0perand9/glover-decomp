@@ -368,6 +368,17 @@ typedef struct Actor {
     /* 0x74 */ f32   unk74;              /* 8015C350, 80165340 */
     /* 0x78 */ Vec3f unk78;              /* angles. fifteen files; copied whole at 0x80194EF8 */
     /* 0x84 */ Vec3f unk84;              /* target angles. 8015C350, 80165340, 8019A990, 801B7B40 */
+    /* OPEN, not closed: unk78 and unk84 are INDEXED WITH A VARIABLE by
+     * func_80160228 (the axis is its second argument: lwc1/swc1 0x78($s1) and
+     * 0x84($s1) with $s1 = actor + axis * 4, 0x80160288..0x801602CC) and
+     * unk78 by func_8015EE6C's loop over the three axes (0x78($s0) and
+     * 0x90($s0) with $s0 stepping by 4, 0x8015F014..0x8015F04C). On a Vec3f
+     * that is written `(&p->unk78.x)[i]`, which matches and which nobody
+     * would write by choice. The original may have had a union, or an array
+     * of three with a struct view for the whole copies; the ROM shows a
+     * struct copy and a variable index and nothing about how the source
+     * spelled a member that allows both. Whoever names these should weigh
+     * that. */
     /* 0x90 */ f32   unk90[3];           /* 8015C350 */
     /* 0x9C */ Quat  unk9C;              /* nine files */
     /* 0xAC */ Quat  unkAC;              /* 8015C350, 8019A990, 801AE510 */
@@ -405,7 +416,9 @@ typedef struct Actor {
  * func_80142A10), so that type was a sentinel's, and Actor is not grown to
  * hold the count. */
 typedef struct ActorList {
-    /* 0x00 */ Actor head;
+    /* 0x00 */ Actor sentinel;   /* `head` until notes/reconcile/RENAMES.md: `sentinel` is what the
+                                  * tree calls this member of its other lists (21 declarations
+                                  * in 13 files against 9 of `head`); the ROM names neither */
     /* 0xE4 */ s32   count;
 } ActorList; /* 0xE8 */
 
