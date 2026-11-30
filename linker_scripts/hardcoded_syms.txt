@@ -199,19 +199,12 @@ D_801EEBC9 = 0x801EEBC9;
  * name the address it had. It can go when the seam is carried as data. */
 .L80133F14 = 0x80133F14;
 
-/* MEMBERS OF D_801FAA90 THAT THREE C FILES DECLARE AS GLOBALS OF THEIR OWN.
- * src/code_80133E60.c defines the array (Pad190 D_801FAA90[5], its .bss);
- * these 25 names are addresses inside it, declared `extern` by
- * src/code_8019A990.c (four of the per-button arrays of record 0). Two more
- * files had such names and spell the members now, so their lines are gone:
- * src/code_8011C7F0.c (the array based two bytes in) and src/code_80180A80.c
- * (one array of record 0 and nineteen members of record 4). While the array was
- * a run of labels in the bss blob, splat's label at each address defined
- * them. Now each is given as an OFFSET FROM THE ARRAY, not as a number, so
- * it moves with the definition (measured: notes/STITCH_FREE.md, the shift
- * test). Each line goes when its file spells the access as a member of
- * D_801FAA90; none is needed by this object. */
-D_801FAAAB = D_801FAA90 + 0x01B;    /* src/code_8019A990.c, u8[] indexed by port * 400: .unk01A[1] */
-D_801FAAC7 = D_801FAA90 + 0x037;    /* the same: .unk036[1] */
-D_801FAAF1 = D_801FAA90 + 0x061;    /* src/code_8019A990.c: .unk060[1] */
-D_801FAB74 = D_801FAA90 + 0x0E4;    /* src/code_8019A990.c: .unk0E0[1], through an s32 cast */
+/* MEMBERS OF D_801FAA90: NONE LEFT HERE. src/code_80133E60.c defines the
+ * array (Pad190 D_801FAA90[5], its .bss). Twenty-five names inside it that
+ * three C files declared as globals of their own were kept linkable by lines
+ * of the form `NAME = D_801FAA90 + offset;` in this place. Every one of those
+ * files spells the members now (src/code_8011C7F0.c, src/code_8019A990.c,
+ * src/code_80180A80.c), so the lines are gone. If a name inside a C-defined
+ * object ever has to be kept for a while again, that form is the one to use:
+ * an offset from the object, not a number, so it moves with the definition
+ * (measured: notes/STITCH_FREE.md, the shift test). */
