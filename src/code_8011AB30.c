@@ -129,9 +129,18 @@ typedef struct PlatPush {
     /* 0x04 */ f32 unk04;
 } Node;
 
+/* One stop of a path, as far as this file reads it: the float at +4, which
+ * func_8011BDE0 sets to the platform's y (src/code_80179810.c and
+ * src/code_80182090.c have the stop whole; +4 is the y of its position).
+ * This file had used `Node`, its view of the "Plat_Push" block, for both. */
+typedef struct Stop {
+    /* 0x00 */ u8  unk00[4];
+    /* 0x04 */ f32 unk04;
+} Stop;
+
 typedef struct PlatPath {
-    /* 0x00 */ Node *unk00;
-    /* 0x04 */ Node *unk04;
+    /* 0x00 */ Stop *unk00;
+    /* 0x04 */ Stop *unk04;
     /* 0x08 */ u8    unk08[0x48];
     /* 0x50 */ s16   unk50;
     /* 0x52 */ u8    unk52[4];
