@@ -19,7 +19,7 @@ level start and teardown, the per-frame game-state handlers).
 | func_80125794 | 810 | C, 810/810 (the hub's per-frame update) |
 | func_80121FF4 | 861 | C, 861/861 (the end-of-world screen); has an unused 8-byte local the frame requires, see below |
 | func_8011EAB8 | 975 | C, 975/975 (the time-trial screen) |
-| func_80123514 | 1161 | assembly |
+| func_80123514 | 1126 | assembly; **byte-exact body held back**, `notes/nearmiss/func_80123514_1126of1126_NEEDS_HEADER_AND_TOOL.c`: needs `Unk801E7530.unk11` as `s8` (four `lb`) and `fixup_asm.py`'s SYMBASE to accept a negative offset (three words at 0x80123B68) |
 | func_80120D18 | 1245 | assembly |
 | func_8012643C | 1828 | assembly |
 
@@ -196,6 +196,18 @@ at 0x8011D6FC; `Unk164.unk16` s16 `sh` 0x80125C8C; `.unk161` u8 `sb`
 0x8011CE80; `.unk160` s8 `sb` 0x80124A00; `.unk124` SfxSlot[2]
 0x8011CDC0).
 
+* **`World.unk02[5]`** (s8): the world's level indices. `lo` / `hi` were
+  `[0]` / `[2]`; func_80123514 reads `[unk11 - 16]` and `[4]`. The data at
+  0x801E73A8 agrees (0C 03, then 0A 0B 0C 0D 0E).
+* **`D_80290198` is `D_80290188[4]`**: func_80123514 increments it through
+  one register (`la $v1` + `lw`/`sw 0($v1)` at 0x80123934). The three
+  matched uses are byte-identical respelled.
+* **`Unk801E7530.unk11` is read with `lb`** (0x80123588, 0x801237F4,
+  0x80123B48, 0x801244C8) and switched on sign-extended: `s8`, where
+  structs.h has `u8` (named by this file from two stores). NOT changed on
+  this branch (a retype is not the padding rule); it is one of the two
+  things func_80123514 waits for.
+
 ## What is `__inline` here
 
 Non-static, so both copies exist. In all three the open-coded copy is
@@ -261,3 +273,20 @@ not, in any of the three):
   combine leaves in a `(use)` at a label (see the section on func_80121FF4's
   local). They can be counted from the `-da` dumps, which is what separates
   them from a declared local.
+* **The anchor names the first statement** (func_80123514's switch arms):
+  within one extended block cse1 expresses every member address of an
+  object as an offset from the FIRST such address it meets; cse2 folds the
+  others back to constants; the anchor itself stays a register if it has two
+  uses. So when a run of member stores and loads is all symbolic, the first
+  statement touched a member used once in the block, and when one member is
+  reached as `0($reg)` twice, that member was touched first. Seven arms were
+  ordered from this alone (1073 -> 1126).
+* **`m = c ? K : x` against if/else on a member**: the conditional
+  expression forms the member's address ahead of the test and stores in both
+  arms; if/else stores are merged behind the join by cross-jumping, with the
+  constant in the branch's delay slot.
+* **A tool gap: `sym-N($reg)`.** `tools/fixup_asm.py`'s SYMBASE rule only
+  recognises a positive offset, so `lbu $3,D_801E7390-14($2)` is left to GNU
+  as, which uses the destination as scratch where the ROM (0x80123B68) has
+  `$at`. One-character patch in the near-miss file; it changes no `.fixed.s`
+  in the tree as it stands.

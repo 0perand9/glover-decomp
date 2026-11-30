@@ -234,10 +234,9 @@ extern s32 D_80297BEC;
 typedef struct World {
     /* 0x00 */ s8 unk00;
     /* 0x01 */ s8 unk01;
-    /* 0x02 */ s8 lo;
-    /* 0x03 */ u8 pad03;
-    /* 0x04 */ s8 hi;
-    /* 0x05 */ u8 pad05[3];
+    /* 0x02 */ s8 unk02[5];         /* levels: [0] the first and [2] the last of the world's own;
+                                     * func_80123514 picks [unk11 - 16] and [4] as the next level */
+    /* 0x07 */ u8 pad07;
     /* 0x08 */ char unk08[0x10];    /* a bitmap name: func_80121FF4 hands it to func_80139CA0 (0x80122238) */
 } World; /* 0x18 */
 
@@ -600,7 +599,6 @@ extern Vec3f D_801F83FC;
 extern Vec3f D_801F8408;
 extern s32   D_801E746C;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
-extern s32   D_80290198;
 
 
 /* The controller table, 0x190 bytes per port: Pad190 (structs.h), as
@@ -1621,7 +1619,7 @@ void func_8011D88C(s32 level) {
     func_8011C8F4(level);
     D_801EC7CC = 0;
     if (D_801E7530[0].unk01 == 0x2A) {
-        func_80177A14(D_801E6910[D_801E7390[D_801E7530[0].unk03].lo].unk35);
+        func_80177A14(D_801E6910[D_801E7390[D_801E7530[0].unk03].unk02[0]].unk35);
     } else if (D_801EC7F0 != 2 || D_801E7530[0].unk01 == 0x27) {
         if (D_801E7530[0].unk00 == 0xF) {
             func_80177A14(0x19);
@@ -2602,7 +2600,7 @@ void func_8011FF40(s32 level) {
     D_80284DC0[1].unk14 = func_801469E4(0xB4, 0x12, 0xFF, 0xFF, 0xFF, D_80284DC0[1].unk08, 1.0f, 1.0f, 0, "", 0);
     D_80284DC0[3].unk14 = func_801469E4(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].unk08, 1.0f, 1.0f, 0, "", 0);
     D_80284DC0[0].unk14 = func_801469E4(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
-    D_80290198 = 0;
+    D_80290188[4] = 0;
     if (D_801E7530[0].unk00 != 0xD) {
         if (D_801E7530[0].unk01 < 0x2E) {
             D_801E7530[0].unk00 = 4;
@@ -3125,6 +3123,7 @@ void func_801230A8(void) {
         func_80132648();
     }
 }
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8011C7F0/func_80123514.s")
 
@@ -4055,9 +4054,9 @@ void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
         }
         D_801E746C = 0;
         if (D_80000300 == 0) {
-            D_801F94CC = (f32)D_80290198 / 16.666666666666668;
+            D_801F94CC = (f32)D_80290188[4] / 16.666666666666668;
         } else {
-            D_801F94CC = (f32)D_80290198 / 20.0f;
+            D_801F94CC = (f32)D_80290188[4] / 20.0f;
         }
         if (arg1 != 0) {
             D_801EC7D2 = 1;
@@ -4624,7 +4623,7 @@ s32 func_8012ABFC(s32 v) {
     s32 i;
 
     for (i = 1; i < 7; i++) {
-        if (v >= D_801E7390[i].lo && v <= D_801E7390[i].hi) {
+        if (v >= D_801E7390[i].unk02[0] && v <= D_801E7390[i].unk02[2]) {
             return 1;
         }
     }
