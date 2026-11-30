@@ -2184,13 +2184,6 @@ void func_801282BC(void) {
 }
 
 
-/* The actor's animation sub-object ("Act_Anim", 0x50 bytes); only the float
- * func_8012860C stores at +0x4C is reached from this object. */
-typedef struct ActAnim {
-    /* 0x00 */ u8  pad00[0x4C];
-    /* 0x4C */ f32 unk4C;
-} Anim;
-
 /* The foreground actors and the backdrop node, as src/code_8010E0D0.c
  * declares them (func_8010EEF8 there appends to D_80269F40 and counts in
  * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
