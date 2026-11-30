@@ -63,12 +63,13 @@ order with no alignment. No strings, no jump table.
   `D_80108950` is cut at four bytes and `D_80108954 // size:0xC` is declared
   so that nothing carries them; `FIXUPFLAGS := --pad-rodata16` in the
   `Makefile` makes the object's own trailing `.align` write them. Without the
-  cut they would ride into func_8017E49C's `.s` and vanish the day that
-  function becomes C.
+  cut they would have ridden into func_8017E49C's `.s` and vanished the day
+  that function became C; it is C now and the tail is byte-exact.
 * func_8017A38C used to name its 0.0001 as `extern f64 D_801087C0`; it is a
   literal now and that declaration is gone.
-* Which function owns which literal (`/tmp`-free way to recompute: every
-  `%lo(D_801087xx/88xx/89xx)` in `asm/nonmatchings/code_80179810/*.s`):
+* Which function owns which literal (taken from every `%lo(D_801087xx/
+  88xx/89xx)` in the split's `.s` files while the functions were still
+  assembly):
   func_80179810 `87A4..87BF`, func_8017A38C `87C0`, func_8017B178
   `87C8..87DF`, func_8017B780 `87E0..87EF`, func_8017BDD0 `87F0..880B`,
   func_8017C17C `880C..8883`, func_8017CF00 `8884..888B`, func_8017D7B8
