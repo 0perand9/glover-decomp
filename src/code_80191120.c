@@ -252,7 +252,8 @@ typedef struct Unk300 {
     /* 0x058 */ f32  unk058;
     /* 0x05C */ f32  unk05C;
     /* 0x060 */ f32  unk060;
-    /* 0x064 */ u8   pad064[0x14];
+    /* 0x064 */ u8   pad064[0x10];
+    /* 0x074 */ f32  unk074;
     /* 0x078 */ f32  unk078[0x9];
     /* 0x09C */ Quat unk09C;
     /* 0x0AC */ u8   pad0AC[0x10];
@@ -743,8 +744,13 @@ __inline s32 func_80193B14(Unk300 *o, Vec3f *pos) {
  *
  * `p` is declared before `s` because the ROM puts it at frame-vars offset 0:
  * a 12-byte Vec3f rounded to 16 at 0x10, then the 24-byte Spread at 0x20, over
- * a 16-byte argument area. */
-void func_80193C2C(Unk300 *o) {
+ * a 16-byte argument area.
+ *
+ * `__inline` without `static`: nothing calls this copy, and the ROM has the
+ * whole body open-coded in func_80193D60 at 0x80193E78..0x80193F74 (there
+ * the two locals sit at 0x18 and 0x28, over that function's 24-byte argument
+ * area).  This copy is 77/77 with or without the keyword. */
+__inline void func_80193C2C(Unk300 *o) {
     Vec3f p;
     Spread s;
     f32 r;
@@ -763,201 +769,35 @@ void func_80193C2C(Unk300 *o) {
     o->unkE4.unk17C = p;
 }
 
+/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
+ * that never wrote it, so the C reads `r` unassigned there.  Body,
+ * evidence and the alternatives built:
+ * notes/nearmiss/func_80193D60_154of154_NEEDS_RULING.c */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193D60.s")
 
-/* NME_FACEPLAYER: func_80193B14 with the position of the player (flag
- * 0x40), of the ball (0x80), or of whichever of the two is nearer (0x100).
- * With none of the three it reports the error and goes on to turn towards
- * `target` all the same, unassigned: the ROM's error path at 0x80194064
- * falls into the turn with nothing having written $s1. */
-s32 func_80193FC8(Unk300 *o, s32 flags) {
-    Vec3f *target;
+/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
+ * that never wrote it, so the C reads `target` unassigned there.  Body,
+ * evidence and the alternatives built:
+ * notes/nearmiss/func_80193FC8_113of113_NEEDS_RULING.c */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80193FC8.s")
 
-    if (flags & 0x40) {
-        target = &D_802902D8.unk34;
-    } else if (flags & 0x80) {
-        target = &D_8029F978.unk34;
-    } else if (flags & 0x100) {
-        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
-            target = &D_802902D8.unk34;
-        } else {
-            target = &D_8029F978.unk34;
-        }
-    } else {
-        func_80139D70(sprintf(D_8025D578, "NME_FACEPLAYER:error no player specified\n"));
-    }
-    return func_80193B14(o, target);
-}
+/* Byte-exact in C and held back for a ruling: the ROM reads $s0 on a path
+ * that never wrote it, so the C reads `target` unassigned there.  Body,
+ * evidence and the alternatives built:
+ * notes/nearmiss/func_8019418C_114of114_NEEDS_RULING.c */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_8019418C.s")
 
-/* NME_FOLLOWPLAYER: walk (func_801936CC) or, for an enemy whose unkD4->unk08
- * is 1, fly (func_80193298) to the target's position plus the instruction's
- * offset.  The target is the player (flag 0x40), the ball (0x80) or the
- * nearer of the two (0x100); it gives up, returning 0, while the player or
- * the ball is in a state that cannot be followed, and when the enemy has a
- * home box (unk1AC, a size above zero) that the target is outside.
- *
- * Three things here are the ROM's and one is not:
- *  - `in` is a variable.  The ROM keeps o+0xE4 in $s2 from the top and reads
- *    the operands off it; with o->unkE4.instr written out at each use the
- *    function is 111 words for 114 (97/114 LCS).
- *  - The two "cannot be followed" tests are written in both places they
- *    apply; cross-jumping merges them, as it does the stores to `target`.
- *  - With no flag set `target` is used unassigned after the error message:
- *    0x80194274 falls into 0x80194294 with nothing having written $s0.  Same
- *    as func_80193FC8, whose comment has the alternatives that were built.
- *  - NOT decided: `r`.  "if (..) return f(); else return g();" in the form
- *    "if (!=) return g(); return f();" is byte-identical; the plain
- *    "if (==) return f(); return g();" puts the calls the other way round
- *    (111/114).  The result variable keeps the if/else its two siblings have. */
-s32 func_8019418C(Unk300 *o) {
-    s32 r;
-    Instr *in = &o->unkE4.instr;
-    Vec3f *target;
-    Vec3f v;
+/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
+ * that never wrote it, so the C reads `target` unassigned there.  Body,
+ * evidence and the alternatives built:
+ * notes/nearmiss/func_80194354_125of125_NEEDS_RULING.c */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194354.s")
 
-    if (in->unk28 & 0x40) {
-        if (D_8028FBD8.unk1E != 0) {
-            return 0;
-        }
-        if (D_802902D8.unkD4->unk04 == 0x1C) {
-            return 0;
-        }
-        target = &D_802902D8.unk34;
-    } else if (in->unk28 & 0x80) {
-        if (D_8029F468.unk1E == 2) {
-            return 0;
-        }
-        target = &D_8029F978.unk34;
-    } else if (in->unk28 & 0x100) {
-        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
-            if (D_8028FBD8.unk1E != 0) {
-                return 0;
-            }
-            if (D_802902D8.unkD4->unk04 == 0x1C) {
-                return 0;
-            }
-            target = &D_802902D8.unk34;
-        } else {
-            if (D_8029F468.unk1E == 2) {
-                return 0;
-            }
-            target = &D_8029F978.unk34;
-        }
-    } else {
-        func_80139D70(sprintf(D_8025D578, "NME_FOLLOWPLAYER:error no player specified\n"));
-    }
-    if (o->unkE4.unk1AC.range.x > 0.0f) {
-        if (!func_80148F10(&o->unkE4.unk1AC, target)) {
-            return 0;
-        }
-    }
-    v.x = target->x + in->unk04.ofs.x;
-    v.y = target->y + in->unk04.ofs.y;
-    v.z = target->z + in->unk04.ofs.z;
-    if (o->unkD4->unk08 == 1) {
-        r = func_80193298(o, &v, in->unk1C.f, in->unk28);
-    } else {
-        r = func_801936CC(o, &v, in->unk1C.f, in->unk28);
-    }
-    return r;
-}
-
-/* NME_FLEEPLAYER: head for a point 256 times as far from the target as the
- * enemy is now, on the far side, until the horizontal distance exceeds the
- * instruction's first operand (an int here); returns 1 once it does.
- * `in` is required as in func_8019418C (122 words for 125 without). */
-s32 func_80194354(Unk300 *o) {
-    Instr *in = &o->unkE4.instr;
-    Vec3f *target;
-    Vec3f v;
-
-    if (in->unk28 & 0x40) {
-        target = &D_802902D8.unk34;
-    } else if (in->unk28 & 0x80) {
-        target = &D_8029F978.unk34;
-    } else if (in->unk28 & 0x100) {
-        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
-            target = &D_802902D8.unk34;
-        } else {
-            target = &D_8029F978.unk34;
-        }
-    } else {
-        func_80139D70(sprintf(D_8025D578, "NME_FLEEPLAYER:error no player specified\n"));
-    }
-    v.x = o->unk034.x - target->x;
-    v.y = o->unk034.y - target->y;
-    v.z = o->unk034.z - target->z;
-    if (sqrtf(v.x * v.x + v.z * v.z) > in->unk04.flags) {
-        return 1;
-    }
-    v.x *= 256.0f;
-    v.y *= 256.0f;
-    v.z *= 256.0f;
-    v.x = o->unk034.x + v.x;
-    v.y = o->unk034.y + v.y;
-    v.z = o->unk034.z + v.z;
-    if (o->unkD4->unk08 == 1) {
-        func_80193298(o, &v, 2.0f, in->unk28);
-    } else {
-        func_801936CC(o, &v, 2.0f, in->unk28);
-    }
-    return 0;
-}
-
-/* NME_CHARGE: on the instruction's first frame, and again whenever
- * func_80160E80 says the way to the target is not clear, aim at a point far
- * beyond the target (unk17C) and keep heading for it; once the way is clear
- * on a later frame the aim is frozen (unk188).
- *
- * Two pointers to one address, and the ROM has both: `addiu $s5,$s2,0xE4`
- * and `addu $s3,$s5,$zero`, with the instruction's flags read off $s5 and
- * unk178 / unk17C / unk188 off $s3.  One pointer for both is 128 words for
- * 131 whichever it is, and neither is 125.  That $s3 reaches +0x178 from
- * o+0xE4 is what shows the enemy's state to be one object based there. */
-void func_80194548(Unk300 *o) {
-    Instr *in = &o->unkE4.instr;
-    NmeAi *ai = &o->unkE4;
-    Vec3f *target;
-    Vec3f v;
-
-    if (in->unk28 & 0x40) {
-        target = &D_802902D8.unk34;
-    } else if (in->unk28 & 0x80) {
-        target = &D_8029F978.unk34;
-    } else if (in->unk28 & 0x100) {
-        if (func_80148EBC(&D_802902D8.unk34, &o->unk034) < func_80148EBC(&D_8029F978.unk34, &o->unk034)) {
-            target = &D_802902D8.unk34;
-        } else {
-            target = &D_8029F978.unk34;
-        }
-    } else {
-        func_80139D70(sprintf(D_8025D578, "NME_CHARGE:error no player specified\n"));
-    }
-    if (ai->unk178 == 0) {
-        ai->unk188 = 0;
-    }
-    if (ai->unk188 == 0) {
-        if (!func_80160E80(o, target, 1.0f) || ai->unk178 == 0) {
-            v.x = o->unk034.x - target->x;
-            v.y = o->unk034.y - target->y;
-            v.z = o->unk034.z - target->z;
-            v.x *= 256.0f;
-            v.y *= 256.0f;
-            v.z *= 256.0f;
-            v.x = o->unk034.x - v.x;
-            v.y = o->unk034.y - v.y;
-            v.z = o->unk034.z - v.z;
-            ai->unk17C = v;
-        } else {
-            ai->unk188 = 1;
-        }
-    }
-    if (o->unkD4->unk08 == 1) {
-        func_80193298(o, &ai->unk17C, 2.0f, in->unk28);
-    } else {
-        func_801936CC(o, &ai->unk17C, 2.0f, in->unk28);
-    }
-}
+/* Byte-exact in C and held back for a ruling: the ROM reads $s1 on a path
+ * that never wrote it, so the C reads `target` unassigned there.  Body,
+ * evidence and the alternatives built:
+ * notes/nearmiss/func_80194548_131of131_NEEDS_RULING.c */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80194548.s")
 
 /* The three-store block at the bottom is in source order 058, 060, 05C even
  * though the ROM EMITS 05C, 058, 060.  sched1 reordered the stores: gcc 2.7's
