@@ -206,6 +206,9 @@ void func_801627AC(Actor *arg0);
 void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
 void func_80162B60(Actor *arg0);
 
+/* src/code_80162BE0.c */
+void func_80162BE0(void);
+
 /* src/code_801779C0.c */
 void func_801779F0(void);
 void func_80177A14(u8 arg0);

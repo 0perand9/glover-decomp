@@ -251,7 +251,6 @@ extern void func_8017F25C(void *arg0, u8 arg1, u8 arg2);
 extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
 extern void osViSetSpecialFeatures(s32 arg0);
 extern void func_80139C40(void);
-extern void func_80162BE0(void);
 extern void func_801326F0(void);
 extern u8    D_801FFE60[];
 extern u8    D_801ED400;
