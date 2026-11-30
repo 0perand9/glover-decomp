@@ -104,7 +104,6 @@ extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 func_80147460(f32 y, f32 x);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);

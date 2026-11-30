@@ -30,6 +30,7 @@ void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
 void func_80133B9C(Actor *o);
 /* Still assembly (code_801AE510.c). f32: the body moves $a2 to $f14 (0x801B3A28). s8, s8: func_801B3BB8, in the same file, narrows its first argument at the call (sll/sra 24 at 0x801B3C68); with s32 there that caller's object is four bytes short. One file had (s8, s8, s32), the other (s32, s32, f32). */
 void func_801B39DC(s8 arg0, s8 arg1, f32 arg2);
+Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 /* src/code_8010E0D0.c */
 void func_8010E6AC(void);

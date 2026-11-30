@@ -224,7 +224,6 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
 void func_801B5490(void);
-Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B6A78(Pcl *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
 void func_801C0C70(s32 arg0, s32 arg1);

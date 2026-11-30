@@ -142,7 +142,6 @@ extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   func_80147460(f32 y, f32 x);
 extern void  func_8018D39C(s32 arg0);
-extern void *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern s32   sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,

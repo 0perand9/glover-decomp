@@ -132,7 +132,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-extern struct Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern f32   D_801F01A0;
 extern Vec3f D_801ED3C4;
 extern void func_801A9054(Unk300 *o, s32 arg1, s32 arg2);

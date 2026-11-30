@@ -329,7 +329,6 @@ void func_801AE510(void);
 Chunk *func_801AA5BC(s32 arg0);
 void func_801A96A8(Chunk *c, s32 arg1, s32 arg2);
 void func_801A8E54(Chunk *c);
-Pcl *func_801B66D4(s32 arg0, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
 void func_801A6AEC(Ptcl *n);

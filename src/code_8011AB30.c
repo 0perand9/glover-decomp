@@ -236,7 +236,6 @@ extern f32    D_801E675C;
 s32   func_80139CA0(u8 *arg0);
 void  func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
 Part *func_801A9054(void *arg0, s32 arg1, s32 arg2);
-Pcl  *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 void func_8011AB30(void) {
     Plat *cam;

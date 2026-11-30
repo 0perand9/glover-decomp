@@ -3670,7 +3670,6 @@ typedef struct ActCol {
 } ActCol;
 
 void func_8018D39C(s32 arg0);
-Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A level exit, called every frame for a moving object whose unk18 (its

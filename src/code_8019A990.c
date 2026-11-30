@@ -213,7 +213,6 @@ void func_801B0DDC(void);
 extern f32 D_801F0DA0;
 
 /* func_8019DEE8's callees. */
-extern Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 extern void func_801B7984(Vec3f *p, f32 a);
 
 /* func_8019D294's data. */

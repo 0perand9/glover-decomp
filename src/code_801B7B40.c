@@ -391,7 +391,6 @@ NodeM *func_801AA5BC(s32 arg0);
 f32 func_80147460(f32 y, f32 x);
 void func_801B0DDC(void);
 void func_801B80A4(Tip *p);
-Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 void func_801B889C(NodeO *n);
 s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1);
