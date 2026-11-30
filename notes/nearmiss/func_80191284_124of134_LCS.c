@@ -97,6 +97,36 @@
  *     allocation as an argument, either parameter order,
  *     MEM or variable argument                          114..124 / 132-133
  *
+ * SECOND ROUND (the inlined-helper idea), all measured the same way:
+ *   No out-of-line copy of either half exists.  The only `jal func_8013FCDC`
+ *   with 0x1C in $a0 in the game's .text is this function's; "UniqObjC" has
+ *   one reference; the 0x40 / 0x18 allocations with these tags are this
+ *   function's and func_80191120's.  So any helper below would be an
+ *   invented function, and none reproduces the ROM anyway:
+ *     static __inline void dupMesh(UnkC8 *s) { s->unk0C = f(s->unk0C); }   111 / 131
+ *     static __inline MeshNode *dupMesh(MeshNode *n) { return f(n); }      124 / 132
+ *     static __inline void dupMesh(MeshNode **pp) { *pp = f(*pp); }        110 / 132
+ *     static __inline void dupSkel(Unk300 *o) { the three statements }     124 / 132
+ *     the same helper holding the mesh call as well                        124 / 132
+ *     static __inline UnkC8 *dupSkel(UnkC8 *old), `o->unkC8 = dupSkel()`   105 / 131
+ *     the same, with the mesh call inside it                               109 / 133
+ *   An inline expansion leaves no scheduling barrier: its body is bracketed
+ *   by NOTE_INSN_BLOCK_BEG/END, which sched.c ignores.  What sched.c does
+ *   treat as a barrier, besides a label, is NOTE_INSN_LOOP_BEG / LOOP_END
+ *   (sched_analyze makes the next insn depend on everything), and
+ *   local-alloc's optimize_reg_copy_1 stops at the same notes.  So (A) says
+ *   a LOOP note or a label stood ahead of 0x80191310 when sched1 ran.
+ *
+ *   On (B): the chain as the ROM has it is what local-alloc's
+ *   optimize_reg_copy_1 leaves when each of X, T and S is copied onward and
+ *   then dies inside the block -- it rewrites the later uses of a copy's
+ *   source to the destination and moves the death up, which is also what
+ *   turns `final = S + 0x40` into `final = A + 0x40`.  In every spelling
+ *   built, cse has already folded the chain to one copy before local-alloc
+ *   sees it (the .cse dump shows `S = n`, `A = n`, `final = n + 64`), so the
+ *   cascade has nothing to work on.  Whatever the original was, T was still
+ *   referenced after cse.
+ *
  * PROBE, NOT ADMISSIBLE SOURCE.  Wrapping the mesh-copy statement, or the
  * three skeleton statements, in `do { ... } while (0)` gives 130/134 (132
  * built): everything in (A) comes right and only (B) is left.  It is recorded
@@ -104,7 +134,10 @@
  * with the label gone, sched1 still sees two blocks -- and for no other
  * reason.  A `do {} while (0)` with nothing to justify it is a construct that
  * steers the optimiser; it must not be landed.  Inside func_80191120 the same
- * wrapper breaks the out-of-line copy (72/80).
+ * wrapper breaks the out-of-line copy (72/80).  The probe was also combined
+ * with each call spelling above (`n = f(n)` inside it, outside it, with the
+ * load ahead of it): 130 every time but one (122), and never the three
+ * registers.
  */
 #include "common.h"
 #include "structs.h"
