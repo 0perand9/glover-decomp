@@ -485,7 +485,6 @@ void func_801489F0(Quat *dst, Quat *src);
 void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
-void func_80162B60(Actor *a);
 void func_80162FF8(void);
 void func_80167604(s32 arg0);
 void func_80173CE8(s32 arg0);

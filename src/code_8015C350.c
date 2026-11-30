@@ -218,7 +218,6 @@ s32 func_8016225C(Actor *arg0, Surf *arg1);
 void func_80162694(SceneObj *arg0);
 __inline void func_801626EC(SceneObj *arg0);
 void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
-void func_80162B60(Actor *arg0);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
  * the unreferenced "$Revision:" pair every source file in this ROM emits.
