@@ -142,7 +142,31 @@ s32 func_801BB710(void) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB8D4.s")
+/* Which of the four C buttons went down, as the 0..3 digit func_801BB710
+ * stores (it calls this only when one of unk036[10..13] is set).
+ *
+ * The [13] test is dead as compiled: both outcomes return 0, so jump.c drops
+ * its branch and its load (the ROM never reads +0x43 here, though
+ * func_801BB710 does). It is the fourth arm of the four-button mapping.
+ * What the ROM shows is that `return 0` is reached from two places: its tail
+ * is `bnez / li $v0,1` then `move $v0,$zero` (0x801BB924..0x801BB92C).
+ * Without the fourth test jump.c folds the third into a store-flag sltu
+ * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
+s32 func_801BB8D4(void) {
+    if (D_801FAA90[D_80202218].unk036[10]) {
+        return 2;
+    }
+    if (D_801FAA90[D_80202218].unk036[11]) {
+        return 3;
+    }
+    if (D_801FAA90[D_80202218].unk036[12]) {
+        return 1;
+    }
+    if (D_801FAA90[D_80202218].unk036[13]) {
+        return 0;
+    }
+    return 0;
+}
 
 s8 func_801BB938(void) {
     s32 i;
