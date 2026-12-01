@@ -271,6 +271,43 @@ extern const f32 D_801063E8;
 extern const f32 D_801063EC;
 extern const f32 D_801063F0;
 
+/* func_80147B10's and func_80148000's literals, run 22: each function has
+ * three written-out acos lookups, and each lookup its own five entries --
+ * f64 1.000001, f64 -1.000001, f64 1.0 (all 4 mod 8, named in
+ * linker_scripts/hardcoded_syms.txt), f32 10000.0, f32 20000.0:
+ *   func_80147B10  D_8010622C..48, D_8010624C..68, D_8010626C..88
+ *   func_80148000  D_8010628C..A8, D_801062AC..C8, D_801062CC..E8 */
+extern const f64 D_8010622C;
+extern const f64 D_80106234;
+extern const f64 D_8010623C;
+extern const f32 D_80106244;
+extern const f32 D_80106248;
+extern const f64 D_8010624C;
+extern const f64 D_80106254;
+extern const f64 D_8010625C;
+extern const f32 D_80106264;
+extern const f32 D_80106268;
+extern const f64 D_8010626C;
+extern const f64 D_80106274;
+extern const f64 D_8010627C;
+extern const f32 D_80106284;
+extern const f32 D_80106288;
+extern const f64 D_8010628C;
+extern const f64 D_80106294;
+extern const f64 D_8010629C;
+extern const f32 D_801062A4;
+extern const f32 D_801062A8;
+extern const f64 D_801062AC;
+extern const f64 D_801062B4;
+extern const f64 D_801062BC;
+extern const f32 D_801062C4;
+extern const f32 D_801062C8;
+extern const f64 D_801062CC;
+extern const f64 D_801062D4;
+extern const f64 D_801062DC;
+extern const f32 D_801062E4;
+extern const f32 D_801062E8;
+
 /* func_80147114's data. D_801D41D0 is the arc-cosine table in .data
  * (asm/data/main_data.data.s; 0xF56F = pi*20000 at its head, ~pi/2*20000 at
  * D_801D8FF0, its middle), u16 because every read is lhu. D_80106194 /
@@ -299,6 +336,7 @@ void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Still-asm functions of this file that the C here calls. */
+void func_80147704(Quat *from, Quat *to, f32 t, Quat *res);
 void func_801489F0(Quat *dst, Quat *src);
 
 /* The XZ-only variants below (no y component) are not truncated
@@ -717,9 +755,202 @@ f32 func_80147460(f32 y, f32 x) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147704.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147B10.s")
+/* Turn `from` toward `to` by at most `max`: if the angle between them is
+ * larger, res = func_80147704(from, to, max / angle) (slerp) and 0 is
+ * returned; otherwise res = *to and 1 (arrived). The angle is
+ * |acos(cos)| with cos the 4D dot product taken positive -- the two
+ * squared distances |from - to|^2 and |from + to|^2 pick the hemisphere, as
+ * in func_80147704 -- and acos is func_80147114's table lookup. Callers:
+ * src/code_80165340.c and code_80197360.c, `func_80147B10(&actor->unk9C,
+ * &q, 0.15f, &actor->unk9C)`.
+ *
+ * ROM, 316 words:
+ *   80147B58 all eight components loaded and kept ($f26/$f20, $f24/$f18,
+ *            $f14/$f10, $f16/$f12): |from - to|^2 into $f22, then
+ *            |from + to|^2, c.lt.s
+ *   80147BE0 the dot product from the same registers, negated on the far
+ *            side; into $f22 again
+ *   80147C30 acos #1 (D_8010622C..48), its result in $f0
+ *   80147D40 0.0f < it ? acos #2 (D_8010624C..68) : -acos #3 (D_8010626C..88)
+ *   80147F64 mov.s $f22,$f0 -- the angle, into $f22 a third time
+ *   80147F68 max < angle ? (div.s in the bc1tl slot) slerp, 0 : *res = *to, 1
+ *
+ * WHY THIS SOURCE:
+ * - ONE SCALAR f carries the squared distance, then the cosine, then the
+ *   angle (the ROM's $f22 all three times; the same habit as
+ *   func_801499EC's f). Assigning the distance to f FIRST is what orders
+ *   the schedule: written inside the comparison the two sums interleave
+ *   and the components die early (312 words). The angle goes back into f:
+ *   comparing a directly loses the mov.s (315 words, 254/316).
+ * - THE THREE ACOS LOOKUPS ARE WRITTEN OUT, as in func_80147460: each reads
+ *   its own five pool entries. The original is evidently |acos(f)| through
+ *   a macro of the `x > 0 ? x : -x` kind with an inline acos, expanded
+ *   three times; with this file's extern literals each copy has to name its
+ *   own entries. Each copy is func_80147114's text on f, sharing t and a.
+ * - the literals are `extern const`, as everywhere a literal is reused
+ *   across a call in this file.
+ * Scored 316/316 FULL MATCH. */
+s32 func_80147B10(Quat *from, Quat *to, f32 max, Quat *res) {
+    f32 f;
+    f32 a;
+    u16 *t;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148000.s")
+    f = (from->xyz.x - to->xyz.x) * (from->xyz.x - to->xyz.x)
+      + (from->xyz.y - to->xyz.y) * (from->xyz.y - to->xyz.y)
+      + (from->xyz.z - to->xyz.z) * (from->xyz.z - to->xyz.z)
+      + (from->w - to->w) * (from->w - to->w);
+    if (f < (from->xyz.x + to->xyz.x) * (from->xyz.x + to->xyz.x)
+          + (from->xyz.y + to->xyz.y) * (from->xyz.y + to->xyz.y)
+          + (from->xyz.z + to->xyz.z) * (from->xyz.z + to->xyz.z)
+          + (from->w + to->w) * (from->w + to->w)) {
+        f = from->xyz.x * to->xyz.x + from->xyz.y * to->xyz.y + from->xyz.z * to->xyz.z + from->w * to->w;
+    } else {
+        f = -(from->xyz.x * to->xyz.x + from->xyz.y * to->xyz.y + from->xyz.z * to->xyz.z + from->w * to->w);
+    }
+    t = D_801D41D0;
+    if (f > D_8010622C) {
+        func_80139D70(sprintf(D_8025D578, D_80106184, f));
+        func_80139D94(D_8010618C);
+    }
+    if (f < D_80106234) {
+        func_80139D70(sprintf(D_8025D578, D_80106184, f));
+        func_80139D94(D_8010618C);
+    }
+    if (f == D_8010623C) {
+        a = 0.0f;
+    } else {
+        t += (s32)(f * D_80106244) + 10000;
+        a = *t / D_80106248;
+    }
+    if (a > 0.0f) {
+        t = D_801D41D0;
+        if (f > D_8010624C) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f < D_80106254) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f == D_8010625C) {
+            a = 0.0f;
+        } else {
+            t += (s32)(f * D_80106264) + 10000;
+            a = *t / D_80106268;
+        }
+    } else {
+        t = D_801D41D0;
+        if (f > D_8010626C) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f < D_80106274) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f == D_8010627C) {
+            a = 0.0f;
+        } else {
+            t += (s32)(f * D_80106284) + 10000;
+            a = *t / D_80106288;
+        }
+        a = -a;
+    }
+    f = a;
+    if (max < f) {
+        func_80147704(from, to, max / f, res);
+        return 0;
+    }
+    *res = *to;
+    return 1;
+}
+
+/* func_80147B10 with the hemisphere test the other way round: the dot
+ * product is used as is when |from - to|^2 > |from + to|^2 and negated
+ * otherwise, so the angle measured and stepped is the long way round.
+ * src/code_80165340.c calls it `func_80148000(&actor->unk9C, &target,
+ * speed * 1.5, &actor->unk9C)`.
+ *
+ * ROM, 316 words: func_80147B10's code word for word except c.lt.s
+ * $f0,$f22 (sum < distance) at 801480C0 and the pool entries
+ * (D_8010628C..A8, D_801062AC..C8, D_801062CC..E8).
+ *
+ * WHY THIS SOURCE: func_80147B10's, with `f > ...` for `f < ...`; see the
+ * notes there. Scored 316/316 FULL MATCH. */
+s32 func_80148000(Quat *from, Quat *to, f32 max, Quat *res) {
+    f32 f;
+    f32 a;
+    u16 *t;
+
+    f = (from->xyz.x - to->xyz.x) * (from->xyz.x - to->xyz.x)
+      + (from->xyz.y - to->xyz.y) * (from->xyz.y - to->xyz.y)
+      + (from->xyz.z - to->xyz.z) * (from->xyz.z - to->xyz.z)
+      + (from->w - to->w) * (from->w - to->w);
+    if (f > (from->xyz.x + to->xyz.x) * (from->xyz.x + to->xyz.x)
+          + (from->xyz.y + to->xyz.y) * (from->xyz.y + to->xyz.y)
+          + (from->xyz.z + to->xyz.z) * (from->xyz.z + to->xyz.z)
+          + (from->w + to->w) * (from->w + to->w)) {
+        f = from->xyz.x * to->xyz.x + from->xyz.y * to->xyz.y + from->xyz.z * to->xyz.z + from->w * to->w;
+    } else {
+        f = -(from->xyz.x * to->xyz.x + from->xyz.y * to->xyz.y + from->xyz.z * to->xyz.z + from->w * to->w);
+    }
+    t = D_801D41D0;
+    if (f > D_8010628C) {
+        func_80139D70(sprintf(D_8025D578, D_80106184, f));
+        func_80139D94(D_8010618C);
+    }
+    if (f < D_80106294) {
+        func_80139D70(sprintf(D_8025D578, D_80106184, f));
+        func_80139D94(D_8010618C);
+    }
+    if (f == D_8010629C) {
+        a = 0.0f;
+    } else {
+        t += (s32)(f * D_801062A4) + 10000;
+        a = *t / D_801062A8;
+    }
+    if (a > 0.0f) {
+        t = D_801D41D0;
+        if (f > D_801062AC) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f < D_801062B4) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f == D_801062BC) {
+            a = 0.0f;
+        } else {
+            t += (s32)(f * D_801062C4) + 10000;
+            a = *t / D_801062C8;
+        }
+    } else {
+        t = D_801D41D0;
+        if (f > D_801062CC) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f < D_801062D4) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, f));
+            func_80139D94(D_8010618C);
+        }
+        if (f == D_801062DC) {
+            a = 0.0f;
+        } else {
+            t += (s32)(f * D_801062E4) + 10000;
+            a = *t / D_801062E8;
+        }
+        a = -a;
+    }
+    f = a;
+    if (max < f) {
+        func_80147704(from, to, max / f, res);
+        return 0;
+    }
+    *res = *to;
+    return 1;
+}
 
 /* Quaternion to rotation matrix (Shoemake's form, normalising by
  * s = 2 / |q|^2 so q need not be unit length); the bottom row and right
