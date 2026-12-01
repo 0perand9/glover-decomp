@@ -83,3 +83,4 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
             }
         }
     }
+}
