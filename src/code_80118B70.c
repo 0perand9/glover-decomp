@@ -76,11 +76,17 @@ extern LevelBest D_801E6790[];
 extern u8        D_801E6700[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
+extern s32 D_801E5894;
+extern s32 D_801E6720;
+/* The live name: three bytes, copied into the current save slot. */
+extern u8  D_801FA9A8[];
 
 void func_8010E558(void);
+void func_8010EBE8(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
 void func_8010F23C(s32 arg0);
+void func_801190BC(s32 arg0, s32 arg1);
 void func_801198D0(s32 arg0, s32 arg1);
 /* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
  * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
@@ -107,7 +113,18 @@ s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118FE4.s")
+/* Copies the three name bytes at D_801E6700 into D_801FA9A8 and into the
+ * current save slot, then func_801335A8(0) and level 0x2E. */
+void func_80118FE4(void) {
+    func_8010EBE8();
+    func_80155A44("actstng");
+    func_8011F9F4();
+    D_801EAA44[D_801EAB24].unk00 = D_801FA9A8[0] = D_801E6700[0];
+    D_801EAA44[D_801EAB24].unk01 = D_801FA9A8[1] = D_801E6700[1];
+    D_801EAA44[D_801EAB24].unk02 = D_801FA9A8[2] = D_801E6700[2];
+    func_801335A8(0);
+    func_8011FF40(0x2E);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801190BC.s")
 
@@ -169,4 +186,34 @@ s32 func_8011A900(void) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_8011A99C.s")
+/* With D_801E64C8 set and D_801E6720 set, resets the fade and both frame
+ * buffers as func_8011A900 does and then does what func_80118FE4 does,
+ * spelled out again: gcc 2.7 at -O2 does not inline a call to it. */
+s32 func_8011A99C(s32 arg0, s32 arg1) {
+    if (D_801E64C8 == 0) {
+        func_801190BC(arg0, arg1);
+        func_8010F23C(2);
+        if (D_801E6720 != 0) {
+            D_801E5894 = 1;
+        }
+        return 0;
+    }
+    func_8010F94C();
+    if (D_801E6720 != 0) {
+        func_8012A738(0, 0, 0);
+        D_801E7530[0].unk0C = 300;
+        D_801E7530[0].unk0E = 300;
+        func_80122F9C();
+        func_8012C2B0(D_80092030, 0, 0x25800);
+        func_8012C2B0(D_800B7830, 0, 0x25800);
+        func_8010EBE8();
+        func_80155A44("actstng");
+        func_8011F9F4();
+        D_801EAA44[D_801EAB24].unk00 = D_801FA9A8[0] = D_801E6700[0];
+        D_801EAA44[D_801EAB24].unk01 = D_801FA9A8[1] = D_801E6700[1];
+        D_801EAA44[D_801EAB24].unk02 = D_801FA9A8[2] = D_801E6700[2];
+        func_801335A8(0);
+        func_8011FF40(0x2E);
+    }
+    return 1;
+}
