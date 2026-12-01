@@ -512,12 +512,12 @@ segments:
       #
       # notes/MAIN1F_CARVE.md assigns rcsid runs 37..50 to the fourteen objects
       # carved out of main1f, one run each, by reference closure in both
-      # directions. Thirteen of the fourteen are declared below as .rodata
-      # subsegments so their objects own them (runs 41 and 43 were carved
-      # later than the rest, each by the agent that owned its .c, because
-      # carving a run means editing its .c to place the head pragma). Run 50
-      # is left alone because its UPPER end is not a pair: it runs
-      # into the library rodata and the seam has not been established.
+      # directions. All fourteen are declared below as .rodata subsegments so
+      # their objects own them (runs 41 and 43 were carved later than the
+      # rest, each by the agent that owned its .c, because carving a run
+      # means editing its .c to place the head pragma; run 50 was carved
+      # last, because its UPPER end is not a pair: it runs into the library
+      # rodata, and it is cut at its last referenced literal).
       #
       # Every run is cut AT ITS PAIR, which is 16-aligned. The twelve bytes
       # below a pair are never a build stamp in this region -- run 45's are
@@ -575,12 +575,26 @@ segments:
       - [0xCAC0, .rodata, code_801B4010]
       - [0xCCC0, .rodata, code_801B6370]
       - [0xCDB0, .rodata, code_801B7B40]
-      # Run 50 (code_801BB710's, head 0xCF40) plus everything up to the first
-      # gu/ run. Left uncarved: run 50's lower end is a pair but its UPPER end
-      # is not, and the material above 0x8010C060 -- a 0x100-byte 0..8 lookup
-      # table and then atan/log series coefficients -- is library data, so the
-      # seam has to be established before the run can be closed.
-      - [0xCF40, rodata, main_rdata2c2f]
+      # Run 50 -- src/code_801BB710.c (ROM 0xCF40..0xD064, vram
+      # 0x8010BF40..0x8010C064), cut AT the "$Revision:" pair, which is
+      # 16-aligned. The upper end is not a pair; it is the end of the last
+      # literal any function of the object references, func_801BC5E4's
+      # 19-entry jump table jtbl_8010C018. Closed in both directions: every
+      # %hi/%lo into [0x8010BF64, 0x8010C064) comes from one of the four
+      # functions func_801BB9AC (0x8010BF64..0x8010C00C: three strings, two
+      # jump tables, the assembler's pool), func_801BC240 (0x8010C010),
+      # func_801BC43C (0x8010C014) and func_801BC5E4 (0x8010C018..), and no
+      # function of [0x801BB710, 0x801BC710) references rodata outside it.
+      # The pair is two `#ident` lines at the top of the .c. The entries that
+      # make the asm function's literals migrate into its .s are in
+      # symbol_addrs.txt.
+      - [0xCF40, .rodata, code_801BB710]
+      # The rest, up to the first gu/ run: an unreferenced 12-byte
+      # "XXZP6AXXZ@Z" at 0x8010C064 and then, from 0x8010C070, a 0x100-byte
+      # 0..8 lookup table and atan/log series coefficients -- library data
+      # whose seam has not been established. No .align 3 in it, so starting
+      # at 4 mod 8 is harmless.
+      - [0xD064, rodata, main_rdata2c2f]
       # --- gu/ rodata, 0xD210..0xD368 -------------------------------------
       # Three of the gu objects own .rodata and the runs are assigned by
       # ordering: each run is 16-aligned, and their order (cosf, libm_vals,
