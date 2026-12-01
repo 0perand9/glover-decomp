@@ -181,6 +181,16 @@ extern MtxStack D_80284870;
  * compares/adds in double (unsuffixed literals in the original source).
  * Values from the .rodata dump:
  *   D_801061D8 f32 40000.0             func_801473F8's divisor
+ *   D_801061DC f32 40000.0             func_80147460, first quadrant
+ *   D_801061E0 f32 40000.0             func_80147460, fourth quadrant
+ *   D_801061E4 f32 40000.0             func_80147460, second quadrant
+ *   D_801061E8 f64 1.570796327         func_80147460, second quadrant
+ *   D_801061F0 f32 40000.0             func_80147460, third quadrant
+ *   D_801061F4 f64 -1.570796327        func_80147460, third quadrant (4 mod 8;
+ *                                      linker_scripts/hardcoded_syms.txt)
+ *   D_801061FC f32 3.1415927           func_80147460, the negative x axis
+ *   D_80106200 f32 1.5707964           func_80147460, the positive y axis
+ *   D_80106204 f32 -1.5707964          func_80147460, the negative y axis
  *   D_801062EC f32 2.0                 func_801484F0's 2 / |q|^2
  *   D_801062F0 f32 1.0                 func_801484F0's diagonal
  *   D_801062F4 f32 1.0   (const)       func_80148654, trace arm
@@ -204,6 +214,15 @@ extern MtxStack D_80284870;
  * Equal values are separate entries because each use of a literal got its
  * own pool slot in the original object. */
 extern f32 D_801061D8;
+extern f32 D_801061DC;
+extern f32 D_801061E0;
+extern f32 D_801061E4;
+extern f64 D_801061E8;
+extern f32 D_801061F0;
+extern f64 D_801061F4;
+extern f32 D_801061FC;
+extern f32 D_80106200;
+extern f32 D_80106204;
 extern f32 D_801062EC;
 extern f32 D_801062F0;
 extern const f32 D_801062F4;
@@ -577,7 +596,97 @@ f32 func_801473F8(f32 x) {
     return *t / D_801061D8;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147460.s")
+/* atan2f by table: the angle of (x, y) in (-pi, pi], 0 for the origin.
+ * Each quadrant reduces to a ratio in [0, inf) and looks it up exactly as
+ * func_801473F8 above does -- clamp to D_80284DB6, scale by D_80284DB4,
+ * index the u16 table body at D_801DDE20 + 4, divide by 40000.0f -- then
+ * offsets the result by +-pi/2 (doubles) or negates it. The axes return
+ * constants. Callers pass (y, x) in that order, e.g. func_80147460(d.x, d.z)
+ * for a heading.
+ *
+ * ROM, 169 words:
+ *   80147460 (x == 0) & (y == 0), two setcc's anded; bnez to the jr with
+ *            $f0 still holding the 0.0f it was compared against
+ *   80147498 x > 0:  y > 0 -> y/x,  first-quadrant lookup, / D_801061DC
+ *                    else  -> -y/x, lookup, -(... / D_801061E0)
+ *   80147594 x < 0:  y > 0 -> -x/y, lookup / D_801061E4 + D_801061E8 (l.d,
+ *                    add.d: a double pi/2)
+ *            y < 0 -> x/y,  D_801061F4 (l.d, 4 mod 8) - lookup / D_801061F0
+ *            else  -> D_801061FC (pi)
+ *   801476E0 x == 0: lwc1 D_80106200 into $f0, bc1t on 0 < y past the
+ *            second lwc1 of D_80106204 into $f0
+ *
+ * WHY THIS SOURCE:
+ * - THE FOUR LOOKUPS ARE WRITTEN OUT, not calls of func_801473F8. The ROM
+ *   has its body four times, but each copy divides by its own pool entry
+ *   (D_801061DC, E0, E4, F0 -- all 40000.0f, the original's literal pooled
+ *   per use), and in this TU the run-22 literals are externs (see the
+ *   RODATA note at the top), so an inline func_801473F8 would point all four
+ *   at its own D_801061D8. Each copy is func_801473F8's text with its
+ *   argument in y: `t = &D_801DDE20;` before the clamp, then `t += ... + 2;`
+ *   (see that function for why).
+ * - x == 0: `r = D_80106200; if (!(y > 0.0f)) r = D_80106204;` is the
+ *   ROM's order (first constant loaded unconditionally, then overwritten).
+ *   Measured: `if (y > 0.0f) return A; else return B;`, the ternary, and an
+ *   if/else into r all give 160/169 (length 172: two loads on two
+ *   branches); `y <= 0.0f` in place of `!(y > 0.0f)` 167/169 (the NaN-
+ *   correct sense differs: c.le.s); `r = B; if (y > 0.0f) r = A;` 168/169.
+ * - `x == 0.0f && y == 0.0f`: cc1 turns the && of two float compares into
+ *   the and of two setcc's; x is tested first in the ROM.
+ * Scored 169/169 FULL MATCH. */
+f32 func_80147460(f32 y, f32 x) {
+    u16 *t;
+
+    if (x == 0.0f && y == 0.0f) {
+        return 0.0f;
+    }
+    if (x > 0.0f) {
+        if (y > 0.0f) {
+            y = y / x;
+            t = &D_801DDE20;
+            if (y > D_80284DB6) {
+                y = D_80284DB6;
+            }
+            t += (s32)(y * D_80284DB4) + 2;
+            return *t / D_801061DC;
+        } else {
+            y = -y / x;
+            t = &D_801DDE20;
+            if (y > D_80284DB6) {
+                y = D_80284DB6;
+            }
+            t += (s32)(y * D_80284DB4) + 2;
+            return -(*t / D_801061E0);
+        }
+    } else if (x < 0.0f) {
+        if (y > 0.0f) {
+            y = -x / y;
+            t = &D_801DDE20;
+            if (y > D_80284DB6) {
+                y = D_80284DB6;
+            }
+            t += (s32)(y * D_80284DB4) + 2;
+            return *t / D_801061E4 + D_801061E8;
+        } else if (y < 0.0f) {
+            y = x / y;
+            t = &D_801DDE20;
+            if (y > D_80284DB6) {
+                y = D_80284DB6;
+            }
+            t += (s32)(y * D_80284DB4) + 2;
+            return D_801061F4 - *t / D_801061F0;
+        } else {
+            return D_801061FC;
+        }
+    } else {
+        f32 r = D_80106200;
+
+        if (!(y > 0.0f)) {
+            r = D_80106204;
+        }
+        return r;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147704.s")
 
