@@ -51,6 +51,7 @@
 void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
+void func_8018E260(s32 points);
 s32  func_80139CA0(u8 *name);
 void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
@@ -426,7 +427,33 @@ __inline void func_8018DF4C(void) {
     func_801793DC(0x10D, 100, 0x80, 0x80);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DFAC.s")
+void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
+    func_80178134(arg2, pos, 100, arg1);
+    if (++D_80290188[1] % 10 == 0 && D_80290188[3] < 3) {
+        D_80290188[3]++;
+        D_80284DC0[2].unk00 = 0x800;
+    }
+    if (D_80290188[1] % D_801E7500[D_801EAA44[D_801EAB24].unk11].unk01 == 0) {
+        func_8018DF4C();
+    }
+    D_80284DC0[0].unk00 = 0x800;
+    if (D_80290188[1] == D_80299398) {
+        func_8018E260(5000);
+        func_80178134(0x110, &D_802902D8.unk34, 100, 0x80);
+        if (D_8028FBD8.unk546 == 0 && D_801E7530[0].unk01 != 0x13
+            && D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 0x21
+            && func_8015C4C8() == 0 && D_802902D8.unk2C == NULL) {
+            func_80133998(&D_802902D8, 0xD, 0, 0, 0.0f);
+            D_802902D8.unk84.y = D_8028F8E0.unk78.y;
+            D_802902D8.unkD4->unk04 = 0x29;
+            D_8028FBD8.unk00 = 0x3F5;
+            func_80173CE8(0x14);
+            D_802902D8.unk58.x *= 0.5;
+            D_802902D8.unk58.y *= 0.5;
+            D_802902D8.unk58.z *= 0.5;
+        }
+    }
+}
 
 /* Adds to the score and awards a life each time it crosses a multiple of the
  * difficulty's interval. */
