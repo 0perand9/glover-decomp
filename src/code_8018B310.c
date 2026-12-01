@@ -52,6 +52,46 @@ void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
 
+/* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
+ * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
+ * is the score per extra life. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
+typedef struct Difficulty {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ s16 unk02;
+} Difficulty; /* 0x04 */
+
+/* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. */
+typedef struct Meter {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ struct Entry *unk14;
+} Meter; /* 0x18 */
+
+extern SaveSlot   D_801EAA44[];
+extern Difficulty D_801E7500[];
+extern Meter      D_80284DC0[];
+
 /* Three separate registries live in this object, all the same circular
  * doubly-linked shape code_80188F90 and code_8018A9D0 recovered byte-exact:
  * the List's own first two words are the sentinel's links, so (Node *)&list
@@ -253,8 +293,29 @@ void func_8018DD18(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DD54.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DF4C.s")
+/* Extra life: lives up, flash the lives meter, two jingles. Non-static
+ * __inline: func_8018E260 open-codes it (with the lives address as a plain
+ * %hi/%lo rather than the base register used here), and func_8016A058 calls
+ * this copy. */
+__inline void func_8018DF4C(void) {
+    D_80290188[2]++;
+    D_80284DC0[3].unk00 = 0x800;
+    func_801793DC(0x8F, 100, 0x80, 0x80);
+    func_801793DC(0x10D, 100, 0x80, 0x80);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DFAC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018E260.s")
+/* Adds to the score and awards a life each time it crosses a multiple of the
+ * difficulty's interval. */
+void func_8018E260(s32 points) {
+    s32 interval;
+    s32 score;
+
+    interval = D_801E7500[D_801EAA44[D_801EAB24].unk11].unk02;
+    score = D_80290188[0] + points;
+    if (score / interval > D_80290188[0] / interval) {
+        func_8018DF4C();
+    }
+    D_80290188[0] = score;
+}
