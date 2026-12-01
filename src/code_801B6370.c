@@ -99,11 +99,92 @@ void func_801B6A78(Pcl *p) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6B3C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B70F8.s")
+void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
+    Vec3f v;
+    f32 step;
+    f32 ang;
+    s32 i;
+    f32 r;
+    Pcl *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7344.s")
+    step = 6.283185308 / n;
+    ang = func_80147000(6);
+    /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD44, before blez $s2 at 0x801B718C)
+     * BEFORE the duplicated loop-entry test, where loop.c never hoists a
+     * literal.  Landed by owner ruling 2026-12-01. */
+    r = 4.0f;
+    for (i = 0; i < n; i++) {
+        v = D_801ED3C4;
+        v.x = r * scale;
+        func_801490AC(&v, &v, ang);
+        v.y = y;
+        ang = func_801496C8(ang + step);
+        p = func_801B66D4(0, pos, &v, 0, 0);
+        if (p != NULL) {
+            if (i & 1) {
+                p->unkE8.unk21 |= 4;
+            }
+            p->unkE8.unk18 *= scale;
+            p->unkE8.unk1A *= scale;
+            p->unkE8.unk24.unk0A *= scale;
+            p->unkE8.unk24.unk08 *= scale;
+        }
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7494.s")
+void func_801B7344(Vec3f *pos, s32 n, f32 y) {
+    Vec3f v;
+    f32 step;
+    f32 ang;
+    s32 i;
+    f32 r;
+    Pcl *p;
+
+    step = 6.283185308 / n;
+    ang = func_80147000(6);
+    /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD54, before blez $s2 at 0x801B73C0)
+     * BEFORE the duplicated loop-entry test, where loop.c never hoists a
+     * literal.  Landed by owner ruling 2026-12-01. */
+    r = 4.0f;
+    for (i = 0; i < n; i++) {
+        v = D_801ED3C4;
+        v.x = r;
+        func_801490AC(&v, &v, ang);
+        v.y = y;
+        ang = func_801496C8(ang + step);
+        p = func_801B66D4(0, pos, &v, 0, 0);
+        if (p != NULL && (i & 1)) {
+            p->unkE8.unk21 |= 4;
+        }
+    }
+}
+
+void func_801B7494(Vec3f *pos, s32 n, f32 y) {
+    Vec3f v;
+    f32 step;
+    f32 ang;
+    s32 i;
+    f32 r;
+    Pcl *p;
+
+    step = 6.283185308 / n;
+    ang = func_80147000(6);
+    /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD60, before blez $s2 at 0x801B7510)
+     * BEFORE the duplicated loop-entry test, where loop.c never hoists a
+     * literal.  Landed by owner ruling 2026-12-01. */
+    r = 4.0f;
+    for (i = 0; i < n; i++) {
+        v = D_801ED3C4;
+        v.x = r + func_80147000(3);
+        func_801490AC(&v, &v, ang);
+        v.y = y + func_80147000(9);
+        ang = func_801496C8(ang + step);
+        p = func_801B66D4(3, pos, &v, 0, 0);
+        if ((i & 1) && p != NULL) {
+            p->unkE8.unk21 |= 2;
+        }
+    }
+}
 
 void func_801B760C(Vec3f *pos) {
     Vec3f v;
@@ -129,7 +210,41 @@ void func_801B760C(Vec3f *pos) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7764.s")
+void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
+    Vec3f v;
+    f32 step;
+    f32 ang;
+    s32 i;
+    f32 r;
+    Pcl *p;
+
+    step = 6.283185308 / n;
+    ang = (f32)func_80147000(0x3E) / 10.0;
+    /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD80, before blez $s3 at 0x801B77FC)
+     * BEFORE the duplicated loop-entry test, where loop.c never hoists a
+     * literal.  Landed by owner ruling 2026-12-01. */
+    r = 4.0f;
+    for (i = 0; i < n; i++) {
+        v = D_801ED3C4;
+        v.x = r;
+        func_801490AC(&v, &v, ang);
+        v.y = (func_80147000(10) / 40.0f + 1.0f) * 10.0f;
+        ang += step;
+        p = func_801B66D4(kind, pos, &v, 0, 0);
+        if (kind == 0x13 && p != NULL) {
+            p->act.unk28 &= ~0x800000;
+            p->act.unk70 = 0.9f;
+            p->act.unkD0->unk18 = 0.9f;
+            p->act.unk58.y = 8.0f;
+            p->act.unk58.x *= 2;
+            p->act.unk58.z *= 2;
+            p->unkE8.unk24.unk08 *= 2;
+            p->unkE8.unk24.unk0A *= 2;
+            p->unkE8.unk18 *= 2;
+            p->unkE8.unk1A *= 2;
+        }
+    }
+}
 
 void func_801B7984(Vec3f *pos, f32 y) {
     Vec3f v;

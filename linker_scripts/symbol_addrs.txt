@@ -1443,6 +1443,12 @@ D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
 // day func_801B7984 became C; cut apart, the float migrates into its function
 // and the fill stays a unit of its own (the last pragma of
 // src/code_801B6370.c).
+// Two more "doubles" in the same run straddle function pools: 0x8010BD38 is
+// func_801B6B3C's 0.7f plus the high word of func_801B70F8's 4-aligned 2pi, and
+// 0x8010BD48 is func_801B70F8's 2^31 float plus func_801B7344's 2pi high word.
+// Uncut, each word is emitted twice once both owners are C (+16 bytes).
+D_8010BD3C = 0x8010BD3C; // type:f32 size:0x4 function_owner:func_801B70F8
+D_8010BD4C = 0x8010BD4C; // type:f32 size:0x4 function_owner:func_801B7344
 D_8010BDA4 = 0x8010BDA4; // type:f32 size:0x4 function_owner:func_801B7984
 D_8010BDA8 = 0x8010BDA8; // type:u32 size:0x8 force_not_migration:True
 
