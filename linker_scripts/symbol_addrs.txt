@@ -108,6 +108,13 @@ D_80106594 = 0x80106594; // type:f32 size:0x4 function_owner:func_8014E8B4
 D_801065E0 = 0x801065E0; // type:f32 size:0x4 function_owner:func_8014ED9C
 D_801065E4 = 0x801065E4; // type:f32 size:0x4 function_owner:func_8014ED9C
 D_801065E8 = 0x801065E8; // type:f32 size:0x4 function_owner:func_8014ED9C
+
+// code_8018B310's pool: func_8018BFA4's 14.0f at 0x801096A0 is followed by
+// func_8018C584's two 4-aligned copies of 3.141592654 (assembler-pooled C
+// literals), and spimdisasm had read the float and the first double's high
+// word as one .double.
+D_801096A0 = 0x801096A0; // type:f32 size:0x4
+D_801096A4 = 0x801096A4; // type:f64 size:0x8 function_owner:func_8018C584
 D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
 
 // code_8014A5C0 owns ROM 0x7434..0x75F4 of .rodata (see glover.yaml for why).

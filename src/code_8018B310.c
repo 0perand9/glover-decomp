@@ -51,6 +51,10 @@
 void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
+s32  func_80139CA0(u8 *name);
+void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
+
+extern u8 *D_801EFD08[];
 
 /* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
@@ -335,7 +339,29 @@ void func_8018C55C(void) {
     func_8018BFA4();
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018C584.s")
+/* Shape of func_80142928 (code_801425D0.c). The second actor tested is
+ * D_8029F468.unk020, which mirrors the player's D_8028FBD8.unk1F8: the one
+ * loaded second is turned to face away from the other. The three unkBC
+ * stores are separate statements: the ROM stores BC, C0, C4, and the chained
+ * form gives C4, C0, BC. */
+void func_8018C584(Actor *a, s32 idx, f32 scale) {
+    if (a->unkC8 == NULL) {
+        func_80151FD0(&a->unkC8, func_80139CA0(D_801EFD08[idx]), D_801EFD08[idx], 1);
+        func_80142700(a, 0);
+        a->unk28 = 0x10004;
+        a->unk20 = idx + 1000;
+        a->unk9C = D_801ED3D0;
+        a->unkBC.x = scale;
+        a->unkBC.y = scale;
+        a->unkBC.z = scale;
+        if (a == &D_8028FBD8.unk1F8 && D_8029F468.unk020.unkC8 != NULL) {
+            D_8028FBD8.unk1F8.unk78.y = func_801496C8(D_8029F468.unk020.unk78.y + 3.141592654);
+        } else if (a == &D_8029F468.unk020 && D_8028FBD8.unk1F8.unkC8 != NULL) {
+            D_8029F468.unk020.unk78.y = func_801496C8(D_8028FBD8.unk1F8.unk78.y + 3.141592654);
+        }
+        func_8015C840(a);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018C700.s")
 

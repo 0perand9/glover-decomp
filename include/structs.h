@@ -1441,9 +1441,11 @@ typedef struct Unk5AC {
  * the alternative is an aggregate of one s32.  The end is likewise the last
  * related address rounded up, 0x8029F5CC, not a size the ROM states.
  *
- * +0x20..+0x103 has an actor record's member offsets taken off it in
- * func_801AEE04 (+0x34, +0x78, +0x7C, +0x9C from 0x8029F504) and its +0xC8
- * from 0x8029F487; nothing here touches it and it is left as bytes.
+ * +0x20..+0x103 is an actor record (unk020): func_8018C584 (code_8018B310.c)
+ * tests its unkC8 (0x8029F550) and writes its unk78.y (0x8029F504) exactly as
+ * it does the player's second actor D_8028FBD8.unk1F8, and func_801AEE04
+ * takes an actor's member offsets off it (+0x34, +0x78, +0x7C, +0x9C from
+ * 0x8029F504) and its +0xC8 from 0x8029F487. 0xE4 bytes, sizeof(Actor).
  * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
  * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
 typedef struct Unk164 {
@@ -1459,7 +1461,7 @@ typedef struct Unk164 {
     /* 0x01D */ u8    unk1D;
     /* 0x01E */ s8    unk1E;
     /* 0x01F */ s8    unk1F;
-    /* 0x020 */ u8    unk020[0xE4];
+    /* 0x020 */ Actor unk020;     /* see above */
     /* 0x104 */ s32   unk104;
     /* 0x108 */ u8    unk108[4];
     /* 0x10C */ s32   unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
