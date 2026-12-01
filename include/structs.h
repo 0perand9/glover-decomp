@@ -268,7 +268,7 @@ typedef struct ActBeh {
 typedef struct ActStats {
     /* 0x00 */ s8  unk00;           /* SIGNED: code_8012C5E0.c reads it with `lb` -- func_801308A4 at
                                      * 0x80130A74, 0x80130C70, 0x80130EFC, 0x80131000, 0x80131054 and
-                                     * 0x80131124, and func_8012D478 (still assembly) at eleven more sites,
+                                     * 0x80131124, and func_8012D478 at eleven more sites,
                                      * 0x8012D4F4 the first. It was u8 from 80191120, whose only use is
                                      * `unk00--` (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50): that is
                                      * lbu / addiu -1 / sb under either type, as is the same decrement in
@@ -846,7 +846,8 @@ typedef struct PlatList {
  * copies it out as one aggregate and adjusts its y.
  * func_801A69F8 compares the word at +8 and reads +0x31 and +0x42;
  * func_801A6844 writes +0x08, +0x31, +0x40, +0x42 and +0x88.
- * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8 walks this list and calls it with the node it picked (the node goes to $a0
+ * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8 walks this
+ * list and calls it with the node it picked (the node goes to $a0
  * at 0x801A6AC4, the call is at 0x801A6AD4). That file had the argument as a
  * type of its own, `ObjL`. */
 typedef struct Ptcl {
@@ -1200,7 +1201,7 @@ typedef struct Pcl {
 } Pcl; /* 0x120 */
 
 /* A bullet: 0x184 bytes, and both the size and the name are the ROM's.
- * func_801AA5BC (still assembly) makes one with
+ * func_801AA5BC (code_801A8E30.c) makes one with
  * func_8013FCDC(0x184, 1, "Bullet") (`addiu $a0,$zero,0x184` at 0x801AA61C,
  * the string at 0x8010B364) and hands the address 8 bytes in to
  * func_80142700, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
