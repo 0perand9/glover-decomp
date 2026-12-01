@@ -32,7 +32,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Eight of the sixteen functions are C.  The rest are still GLOBAL_ASM.
+ * Nine of the sixteen functions are C.  The rest are still GLOBAL_ASM.
  */
 
 #include "common.h"
@@ -61,8 +61,43 @@ typedef struct Fog {
     /* 0x06 */ s16 max;
 } Fog;
 
+/* Actor.unkD8: only its hit spheres, which func_801A8528 indexes 1-based by
+ * the shadow's unk50 (0x34 + i*0x24 off the record). */
+struct ActCol {
+    /* 0x000 */ u8  pad000[0x58];
+    /* 0x058 */ Hit unk058[8];
+};
+
+/* The nested list at D_802993A0, as src/code_80182090.c walks it (`Group`,
+ * `Node2`): an outer list whose nodes carry an inner list, sentinel at +8. */
+typedef struct Node2 {
+    /* 0x00 */ struct Node2 *prev;
+    /* 0x04 */ struct Node2 *next;
+    /* 0x08 */ u8    pad08[5];
+    /* 0x0D */ s8    unk0D;
+    /* 0x0E */ u8    pad0E;
+    /* 0x0F */ u8    unk0F;
+    /* 0x10 */ u8    pad10[0x14];
+    /* 0x24 */ Vec3f unk24;
+    /* 0x30 */ u8    pad30[0x20];
+    /* 0x50 */ f32   unk50;
+    /* 0x54 */ struct ObjPlane *unk54;
+    /* 0x58 */ u8    pad58[0x50];
+    /* 0xA8 */ f32   unkA8;
+} Node2;
+
+typedef struct Group {
+    /* 0x00 */ struct Group *prev;
+    /* 0x04 */ struct Group *next;
+    /* 0x08 */ Node2 *unk08;
+    /* 0x0C */ Node2 *unk0C;
+} Group;
+
 extern Gfx *D_80202240;
 extern Fog  D_801ED400;
+extern Group D_802993A0;
+
+f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
 /* The display-list macros func_801A7AC4 uses, in the shape of
  * src/code_8014A5C0.c's: each declares its own block-local Gfx pointer, which
@@ -276,7 +311,47 @@ void func_801A7AC4(u8 alpha) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A7B8C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A8528.s")
+/* Re-probes the ground under everything near enough to matter (360000 is
+ * 600 squared): bullets, actors (the two players always), the blob nodes, and
+ * the actor at D_8028FBD8.unk518. Skipped from level 0x2E on. */
+void func_801A8528(void) {
+    Bullet *b;
+    Actor *a;
+    Group *g;
+    Node2 *n;
+    void *plat;
+
+    if (D_801E7530[0].unk01 >= 0x2E) {
+        return;
+    }
+    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
+        if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
+            b->act.unkCC->unk00 = func_8015B524(&b->act.unk34, &b->act.unkCC->unk04, &plat, NULL);
+        }
+    }
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
+            (a->unk18 < 360000.0f || a == &D_802902D8 || a == &D_8029F978)) {
+            if (a->unkCC->unk50 == 0) {
+                a->unkCC->unk00 = func_8015B524(&a->unk34, &a->unkCC->unk04, &plat, a->unkD8);
+            } else {
+                a->unkCC->unk00 = func_8015B524(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk00,
+                                                &a->unkCC->unk04, &plat, a->unkD8);
+            }
+        }
+    }
+    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
+        for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
+            if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
+                n->unk50 = func_8015B524(&n->unk24, &n->unk54, &plat, NULL);
+            }
+        }
+    }
+    if (D_8028FBD8.unk518 != NULL) {
+        D_8028FBD8.unk518->act.unkCC->unk00 =
+            func_8015B524(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04, &plat, NULL);
+    }
+}
 
 void func_801A8794(void) {
     func_8013CEEC();
