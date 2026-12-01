@@ -350,6 +350,7 @@ extern s32 *D_8029FA5C;
  * code_80179810.c and code_801B4010.c, whose loops stop at 120. Four files. */
 extern Pcl D_802A2000[120];
 
+extern u8 D_802AAFF0[];
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];

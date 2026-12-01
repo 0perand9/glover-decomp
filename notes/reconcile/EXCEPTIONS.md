@@ -171,6 +171,9 @@ put in:
 | `NmeAi.unk198` | `s32` (code_80191120.c, code_8019A990.c, code_80182090.c) | `u32` (code_80165340.c) | flag bits: masked, or-ed and tested | as `ActBeh.unk44` |
 | `Plat.unk14` | `u32` (code_80179810.c, code_8011AB30.c, code_8012C5E0.c, code_80180A80.c, code_801B4010.c, code_80165340.c) | `s32` (code_8011C7F0.c, code_80155B90.c, code_8015C350.c, code_80182090.c) | flag bits: only masked, or-ed and tested (`lw 0x14` / `andi`), in all nine | as `ActBeh.unk44` |
 | `Plat.unk74`, `unk75`, `unk76` | `u8` (code_80182090.c) | `s8` | stored only (`sb` at 0x80182EDC, 0x80187264, 0x80187278) | a load: `lb` or `lbu` |
+| `Ptcl.unk08` | `s32` (func_801A6844 stores an `s32` argument to it) | a pointer: no other spelling existed, the member was padding | stored (`sw` at 0x801A688C) and compared for equality between two nodes (0x801A6A1C); both functions are byte-identical with `void *` | a load used as an address, or arithmetic on it |
+| `Ptcl.unk31` | `u8` | `s8` | flag bits, only masked (`lbu`/`andi`); func_801A6844 and func_801A69F8 are byte-identical with `s8` | a load used wider than a mask: compared, extended or added |
+| `Ptcl.unk88` | `s16` | `u16` | stored only (`sh` at 0x801A6888); func_801A6844 is byte-identical with `u16` | a load: `lh` or `lhu` used wider |
 
 `ActStats.unk00` (beside `unk03` above) was never on this list, because only
 one file used it; it is DECIDED all the same: `s8`, by the branch

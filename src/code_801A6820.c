@@ -130,9 +130,88 @@ void func_801A6820(void) {
  * is the order of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/D_8010B0E0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6844.s")
+s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s32 arg7) {
+    Quat q;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A69F8.s")
+    if (p->unk0C != NULL && vel == NULL) {
+        return 0;
+    }
+    p->unk88 = arg7;
+    p->unk08 = arg5;
+    p->unk38 = arg3;
+    p->unk3C = arg3;
+    p->unk34 = 0.2f;
+    p->unk14 = *pos;
+    if (vel != NULL) {
+        p->unk20 = *vel;
+    } else {
+        p->unk20.x = 0;
+        p->unk20.y = 1.0f;
+        p->unk20.z = 0;
+    }
+    p->unk31 = arg6;
+    p->unk40 = arg4;
+    p->unk42 = 0;
+    p->unk8A = 5;
+    if (p->unk31 & 4) {
+        p->unk30 = 80;
+    } else {
+        p->unk30 = 250;
+    }
+    if (p->unk31 & 0x10) {
+        p->unk2F = 0;
+    } else {
+        p->unk2F = p->unk30;
+    }
+    p->unk2C = 255;
+    p->unk2D = 255;
+    p->unk2E = 255;
+    if (p->unk0C != NULL) {
+        p->unk14.x -= p->unk0C->act.unk34.x;
+        p->unk14.y -= p->unk0C->act.unk34.y;
+        p->unk14.z -= p->unk0C->act.unk34.z;
+        p->unk10 = vel;
+        q.w = p->unk0C->act.unk9C.w;
+        q.xyz.x = -p->unk0C->act.unk9C.xyz.x;
+        q.xyz.y = -p->unk0C->act.unk9C.xyz.y;
+        q.xyz.z = -p->unk0C->act.unk9C.xyz.z;
+        func_801499A0(&p->unk14, &p->unk14, &q);
+    }
+    return 1;
+}
+
+void func_801A6FC0(Ptcl *o);
+
+void func_801A69F8(Ptcl *p) {
+    Ptcl *it;
+    s32 best;
+
+    best = 0;
+    for (it = D_8029F170.sentinel.prev; it != &D_8029F170.sentinel; it = it->prev) {
+        if (it->unk08 == p->unk08) {
+            break;
+        }
+    }
+    if (it == &D_8029F170.sentinel) {
+        it = D_8029F170.sentinel.prev;
+    }
+    if (p->prev == NULL) {
+        D_8029F170.count++;
+        p->prev = it;
+        p->next = it->next;
+        it->next->prev = p;
+        it->next = p;
+        if (D_8029F170.count > 40) {
+            for (it = D_8029F170.sentinel.prev; it != &D_8029F170.sentinel; it = it->prev) {
+                if ((it->unk31 & 2) && best < it->unk42) {
+                    best = it->unk42;
+                    p = it;
+                }
+            }
+            func_801A6FC0(p);
+        }
+    }
+}
 
 /* Unlinks a record and frees it. `inline`: func_801A6B5C carries a full copy
  * of this body, down to `p` being stored to a fresh stack slot (0x801A6BAC) so

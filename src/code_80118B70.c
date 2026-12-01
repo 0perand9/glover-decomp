@@ -114,8 +114,10 @@ s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
 }
 
 /* Copies the three name bytes at D_801E6700 into D_801FA9A8 and into the
- * current save slot, then func_801335A8(0) and level 0x2E. */
-void func_80118FE4(void) {
+ * current save slot, then func_801335A8(0) and level 0x2E. __inline and not
+ * static: the ROM has this body out of line here and again inside
+ * func_8011A99C, and -O2 does not inline on its own. */
+__inline void func_80118FE4(void) {
     func_8010EBE8();
     func_80155A44("actstng");
     func_8011F9F4();
@@ -187,8 +189,7 @@ s32 func_8011A900(void) {
 }
 
 /* With D_801E64C8 set and D_801E6720 set, resets the fade and both frame
- * buffers as func_8011A900 does and then does what func_80118FE4 does,
- * spelled out again: gcc 2.7 at -O2 does not inline a call to it. */
+ * buffers as func_8011A900 does and then calls func_80118FE4 (inlined). */
 s32 func_8011A99C(s32 arg0, s32 arg1) {
     if (D_801E64C8 == 0) {
         func_801190BC(arg0, arg1);
@@ -206,14 +207,7 @@ s32 func_8011A99C(s32 arg0, s32 arg1) {
         func_80122F9C();
         func_8012C2B0(D_80092030, 0, 0x25800);
         func_8012C2B0(D_800B7830, 0, 0x25800);
-        func_8010EBE8();
-        func_80155A44("actstng");
-        func_8011F9F4();
-        D_801EAA44[D_801EAB24].unk00 = D_801FA9A8[0] = D_801E6700[0];
-        D_801EAA44[D_801EAB24].unk01 = D_801FA9A8[1] = D_801E6700[1];
-        D_801EAA44[D_801EAB24].unk02 = D_801FA9A8[2] = D_801E6700[2];
-        func_801335A8(0);
-        func_8011FF40(0x2E);
+        func_80118FE4();
     }
     return 1;
 }

@@ -96,7 +96,6 @@ typedef struct Entry {
 /* D_802AAFF0 is the entered code as glyphs (0xAA..0xAD the four C-button
  * arrows), D_802AB000 the copy func_801BC240 scrolls in D_801F21A4, and
  * D_801F21A8 the frames it has been scrolling. */
-extern u8     D_802AAFF0[];
 extern u8     D_802AB000[];
 extern Entry *D_801F21A4;
 extern s32    D_801F21A8;

@@ -268,7 +268,7 @@ typedef struct ActBeh {
 typedef struct ActStats {
     /* 0x00 */ s8  unk00;           /* SIGNED: code_8012C5E0.c reads it with `lb` -- func_801308A4 at
                                      * 0x80130A74, 0x80130C70, 0x80130EFC, 0x80131000, 0x80131054 and
-                                     * 0x80131124, and func_8012D478 (still assembly) at eleven more sites,
+                                     * 0x80131124, and func_8012D478 at eleven more sites,
                                      * 0x8012D4F4 the first. It was u8 from 80191120, whose only use is
                                      * `unk00--` (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50): that is
                                      * lbu / addiu -1 / sb under either type, as is the same decrement in
@@ -844,10 +844,10 @@ typedef struct PlatList {
  * code_8019A990.c reads it as a ground particle (where it is, how long it has
  * left and how big); the position at +0x14 is from func_80176C70, which
  * copies it out as one aggregate and adjusts its y.
- * Unmatched func_801A69F8 also compares the word at +8 and reads +0x31 and
- * +0x42; they are not named until matched code reaches them.
- * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8, still assembly,
- * walks this list and calls it with the node it picked (the node goes to $a0
+ * func_801A69F8 compares the word at +8 and reads +0x31 and +0x42;
+ * func_801A6844 writes +0x08, +0x31, +0x40, +0x42 and +0x88.
+ * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8 walks this
+ * list and calls it with the node it picked (the node goes to $a0
  * at 0x801A6AC4, the call is at 0x801A6AD4). That file had the argument as a
  * type of its own, `ObjL`. */
 typedef struct Ptcl {
@@ -855,7 +855,10 @@ typedef struct Ptcl {
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
     /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
                                       * is to the sentinel's, by absolute address */
-    /* 0x08 */ u8     pad08[4];
+    /* 0x08 */ void  *unk08;         /* 801A6820: sw at 0x801A688C from an s32 argument; lw at
+                                      * 0x801A6A14/0x801A6A1C, compared for equality with another node's.
+                                      * CHOICE of type (EXCEPTIONS.md): only stored and
+                                      * compared, so it could be a pointer */
     /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
                                       * in 801B4010, which only stores zero (0x801B535C,
                                       * 0x801B6234) */
@@ -868,11 +871,19 @@ typedef struct Ptcl {
     /* 0x2E */ u8     unk2E;         /* spelling (three agree) */
     /* 0x2F */ u8     unk2F;         /* lbu at 0x801A0088, 0x80176D60 */
     /* 0x30 */ u8     unk30;         /* sb at 0x80176D88, 0x801A03C0, 0x801B53D4 */
-    /* 0x31 */ u8     pad31[3];
+    /* 0x31 */ u8     unk31;         /* flag bits: 801A6820 tests 0x2, 0x4 and 0x10 (lbu/andi at
+                                      * 0x801A6908, 0x801A6928, 0x801A6AA0); sb at 0x801A68D8.
+                                      * Only masked: the sign is CHOICE (EXCEPTIONS.md) */
+    /* 0x32 */ u8     pad32[2];
     /* 0x34 */ f32    unk34;         /* 8019A990: lwc1 at 0x8019B224 */
     /* 0x38 */ f32    unk38;         /* lwc1 at 0x801A0128, 0x80174990; swc1 at 0x801B62F8 */
     /* 0x3C */ f32    unk3C;         /* 80165340: lwc1 at 0x80176F80 (func_80176E9C) */
-    /* 0x40 */ u8     pad40[0x4A];
+    /* 0x40 */ s16    unk40;         /* 801A6820: sh at 0x801A68FC of a bare trunc.w.s of an f32;
+                                      * signed by the ROM (as u16 func_801A6844 is 41/109) */
+    /* 0x42 */ s16    unk42;         /* signed by the ROM: lh at 0x801A6AB0, slt against an s32 */
+    /* 0x44 */ u8     pad44[0x44];
+    /* 0x88 */ s16    unk88;         /* 801A6820: sh at 0x801A6888 from an int argument. Stored
+                                      * only: the sign is CHOICE (EXCEPTIONS.md) */
     /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
     /* 0x8B */ u8     unk8B;         /* 801A6820: sb at 0x801A6FCC (func_801A6FC0). Stored only */
     /* 0x8C */ u8     pad8C[4];
@@ -1190,7 +1201,7 @@ typedef struct Pcl {
 } Pcl; /* 0x120 */
 
 /* A bullet: 0x184 bytes, and both the size and the name are the ROM's.
- * func_801AA5BC (still assembly) makes one with
+ * func_801AA5BC (code_801A8E30.c) makes one with
  * func_8013FCDC(0x184, 1, "Bullet") (`addiu $a0,$zero,0x184` at 0x801AA61C,
  * the string at 0x8010B364) and hands the address 8 bytes in to
  * func_80142700, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
@@ -1291,7 +1302,7 @@ typedef struct Unk5AC {
     /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
                                     * where a plain scalar folds both */
     /* 0x006 */ u8     unk06[2];
-    /* 0x008 */ s32    unk08;
+    /* 0x008 */ void  *unk08;
     /* 0x00C */ s32    unk0C;
     /* 0x010 */ s16    unk10;
     /* 0x012 */ s16    unk12;
@@ -1431,9 +1442,11 @@ typedef struct Unk5AC {
  * the alternative is an aggregate of one s32.  The end is likewise the last
  * related address rounded up, 0x8029F5CC, not a size the ROM states.
  *
- * +0x20..+0x103 has an actor record's member offsets taken off it in
- * func_801AEE04 (+0x34, +0x78, +0x7C, +0x9C from 0x8029F504) and its +0xC8
- * from 0x8029F487; nothing here touches it and it is left as bytes.
+ * +0x20..+0x103 is an actor record (unk020): func_8018C584 (code_8018B310.c)
+ * tests its unkC8 (0x8029F550) and writes its unk78.y (0x8029F504) exactly as
+ * it does the player's second actor D_8028FBD8.unk1F8, and func_801AEE04
+ * takes an actor's member offsets off it (+0x34, +0x78, +0x7C, +0x9C from
+ * 0x8029F504) and its +0xC8 from 0x8029F487. 0xE4 bytes, sizeof(Actor).
  * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
  * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
 typedef struct Unk164 {
@@ -1449,7 +1462,7 @@ typedef struct Unk164 {
     /* 0x01D */ u8    unk1D;
     /* 0x01E */ s8    unk1E;
     /* 0x01F */ s8    unk1F;
-    /* 0x020 */ u8    unk020[0xE4];
+    /* 0x020 */ Actor unk020;     /* see above */
     /* 0x104 */ s32   unk104;
     /* 0x108 */ u8    unk108[4];
     /* 0x10C */ s32   unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
@@ -1465,7 +1478,8 @@ typedef struct Unk164 {
     /* 0x161 */ u8    unk161;     /* 8011C7F0; sb at 0x8011CE84, lbu at 0x801431D8 (801425D0 has
                                    * it as a global of its own, D_8029F5C9), 0x801AECF0 */
     /* 0x162 */ u8    unk162;     /* 8019A990: `lbu $v0,%lo(D_8029F5CA)` at 0x8019CD0C (func_8019C52C) */
-    /* 0x163 */ u8    pad163;
+    /* 0x163 */ u8    unk163;     /* 801AE510: `lbu %lo(D_8029F5CB)` at 0x801AECF8, compared with
+                                   * unk161 (func_801AEC14) */
 } Unk164;
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */

@@ -153,6 +153,7 @@ typedef struct Timers {
 typedef struct Grid {
     /* 0x00 */ u8 unk00[0x1C];
     /* 0x1C */ u8 *cells;
+    /* 0x20 */ u16 *unk20;
 } Grid;
 
 
@@ -285,6 +286,8 @@ void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
+void func_801B0DDC(void);
+void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
@@ -314,7 +317,33 @@ void func_801AEB0C(void *arg0) {
     *D_8029F5D0 = D_80297900->unk20;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEC14.s")
+/* The timer test and the distance test are one `&&`: when the distance test
+ * fails the ROM falls into the mode block (bc1f to 0x801AECC4), and that block
+ * tests the timer again (0x801AED1C), which an if/else on the timer would make
+ * dead. */
+void func_801AEC14(void) {
+    if (D_8029F468.unk162 == 0) {
+        if (D_8029F468.unk15C != 0.0f
+            && D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+            func_801B3EF4(1.0f, 3.0f, 1.5f);
+        } else if (D_8029F468.unk1F != 1 && D_8029F468.unk1F != 3) {
+            if (D_8029F468.unk161 == D_8029F468.unk163 || D_8029F468.unk1F == 6) {
+                func_801B0DDC();
+            } else {
+                if (D_8029F468.unk15C != 0.0f) {
+                    func_801B3EF4(1.0f, 3.0f, 1.5f);
+                }
+                func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
+                func_8015C840(&D_8029F5D8[D_8029F468.unk161++]);
+                D_8029F468.unk162 = 60;
+                if (func_8015C4C8() != 0) {
+                    func_80167604(9);
+                }
+                func_801785E0(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEE04.s")
 
@@ -651,7 +680,36 @@ void func_801B392C(s32 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B39DC.s")
+/* The arguments are ints: neither index is extended before it is scaled
+ * (0x801B3A08, 0x801B3A10), where s8 parameters are re-extended at every use.
+ * The 0.99 test branches straight to the blend loop and the 2.0 test guards
+ * only the copy loop. The blend is assigned back into `c0`: the ROM keeps the
+ * result in the register that held the first pixel. */
+void func_801B39DC(s32 arg0, s32 arg1, f32 arg2) {
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < 16; i++) {
+        if (arg2 >= 0.99) {
+            if (arg2 <= 2.0f) {
+                for (j = 1; j < 16; j++) {
+                    D_8029F440[arg0]->unk20[j * 16 + i] = D_8029F440[arg0]->unk20[i];
+                }
+            }
+        } else {
+            for (j = 1; j < 16; j++) {
+                u16 c0 = D_8029F440[arg0]->unk20[i];
+                u16 c1 = D_8029F440[arg1]->unk20[j - 1];
+                f32 r = (c0 >> 11) * arg2 + (c1 >> 11) * (1.0f - arg2);
+                f32 g = ((c0 & 0x7C0) >> 6) * arg2 + ((c1 & 0x7C0) >> 6) * (1.0f - arg2);
+                f32 b = ((c0 & 0x3E) >> 1) * arg2 + ((c1 & 0x3E) >> 1) * (1.0f - arg2);
+
+                c0 = (((s32)r << 11) + ((s32)g << 6) + ((s32)b << 1)) | 1;
+                D_8029F440[arg0]->unk20[j * 16 + i] = c0;
+            }
+        }
+    }
+}
 
 /* The tail of run 46.  D_8010BAA8 is func_801B3CA8's pooled entry (that
  * function is C, so migration is blocked in symbol_addrs.txt); D_8010BAB0
@@ -673,7 +731,11 @@ void func_801B392C(s32 arg0) {
  * D_8029F5CC is genuinely a bare scalar, and here that is measurable rather
  * than assumed: it is read and written in one basic block, and the ROM keeps
  * the folded lui/lw and lui/sw form instead of materialising the address. It
- * is 8 bytes above D_8029F5C4, so this is what bounds the Timers object. */
+ * is 8 bytes above D_8029F5C4, so this is what bounds the Timers object.
+ *
+ * The new mode goes to func_801B39DC as D_8029F487, read back after the
+ * store, as func_801AEE04 passes it at both its calls: the ROM narrows it at
+ * the call (sll/sra 24 at 0x801B3C68), and func_801B39DC takes ints. */
 void func_801B3BB8(s32 arg0) {
     s32 i;
     s32 old;
@@ -695,7 +757,7 @@ void func_801B3BB8(s32 arg0) {
     D_8029F584 = 0;
     D_8029F487 = arg0;
     D_8029F588 = old;
-    func_801B39DC(arg0, old, 0);
+    func_801B39DC(D_8029F487, old, 0);
 }
 
 /* The two Timers stores being members of one object is what puts the
