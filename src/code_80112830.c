@@ -24,13 +24,21 @@
 #include "functions.h"
 #include "variables.h"
 
+extern s32 D_801E6608;
+
+s32 func_80112F80(void *arg0, void *arg1);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_80112830.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_801128C8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_80112E18.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_80112F58.s")
+s32 func_80112F58(void *arg0, void *arg1) {
+    func_80112F80(arg0, arg1);
+    D_801E6608 = 0;
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_80112F80.s")
 
