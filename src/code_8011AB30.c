@@ -156,16 +156,10 @@ typedef struct ActCol {
     /* 0x178 */ Plat *unk178;
 } Ctl;
 
-typedef struct Cut {
-    /* 0x00 */ u8  unk00[8];
-    /* 0x08 */ s32 unk08;
-} Cut;
-
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
 extern Vec3f   D_801F7D58;
 extern Vec3f   D_801F7D64;
-extern Cut   *D_801F9628;
 extern u8    *D_801F0118[];
 extern s32    D_801F7D70;
 extern s32    D_801F7D74;
@@ -279,7 +273,7 @@ void func_8011AB30(void) {
     cam->unk2C->unk48 = cam->unk2C->unk3C;
     cam->unk2C->unk44 = cam->unk2C->unk38;
     if (D_801EC7D2 == 0) {
-        if (D_801F9628 == NULL || D_801F9628->unk08 == 0) {
+        if (D_801F9628.head.next == NULL || D_801F9628.head.next->unk08 == 0) {
             cam->unk2C->unk3C = func_801496C8(
                 cam->unk2C->unk3C -
                 (f32)D_801FAA90[D_80202218].stickX / D_801E6730);
@@ -342,7 +336,7 @@ void func_8011AB30(void) {
     D_802902D8.unk34.x = D_801F7D64.x + cam->act.unk34.x;
     D_802902D8.unk34.y = D_801F7D64.y + cam->act.unk34.y;
     D_802902D8.unk34.z = D_801F7D64.z + cam->act.unk34.z;
-    if (D_801F9628->unk08 != 0) {
+    if (D_801F9628.head.next->unk08 != 0) {
         return;
     }
     D_801F7D40.x = D_801F7D40.y = 0.0f;
@@ -362,7 +356,7 @@ void func_8011AB30(void) {
     if (D_801EC7D2 != 0) {
         return;
     }
-    if (D_801F9628 != NULL && D_801F9628->unk08 != 0) {
+    if (D_801F9628.head.next != NULL && D_801F9628.head.next->unk08 != 0) {
         return;
     }
     if (D_801F7D70 != 0) {

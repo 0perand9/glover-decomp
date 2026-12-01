@@ -926,14 +926,6 @@ typedef struct NodeR {
     /* 0x08 */ SfxSlot sfx;
 } NodeR;
 
-/* 0x801F9628: a count at +0xC and that many allocations from +0x10. */
-typedef struct NodeK {
-    /* 0x00 */ struct NodeK *next;
-    /* 0x04 */ u8    pad04[8];
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ void *unk10[1];
-} NodeK;
-
 /* 0x802994B0 (src/code_8018E660.c's ListH, linked at +4): each node heads
  * two lists of its own, at +0x08 and +0x20, whose nodes are linked at +4 and
  * own an allocation at +0xC and +0x24. */
@@ -993,7 +985,6 @@ extern Link    D_8029F170;
 extern NodeR   D_802903C0;
 extern Link    D_802AA9E0;
 extern Link    D_802AA918;
-extern NodeK   D_801F9628;
 extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
@@ -1062,8 +1053,8 @@ void func_8011CD50(s32 arg0) {
     Link *p;
     NodeO *o;
     NodeO *onext;
-    NodeK *k;
-    NodeK *knext;
+    Seq *k;
+    Seq *knext;
     ObjB *ob;
     ObjB *obnext;
     Link *l2;
@@ -1228,7 +1219,7 @@ void func_8011CD50(s32 arg0) {
         onext = o->prev;
         func_80141720(&o);
     }
-    for (k = D_801F9628.next; k != &D_801F9628; k = knext) {
+    for (k = D_801F9628.head.next; k != &D_801F9628.head; k = knext) {
         knext = k->next;
         for (i = 0; i < k->unk0C; i++) {
             func_80141720(&k->unk10[i]);

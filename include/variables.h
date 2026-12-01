@@ -173,6 +173,11 @@ extern u8 D_801F20F0;
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
 extern u64 D_801F43D0;
 
+/* The sequence list and its count: see SeqList. (code_8011AB30.c,
+ * code_8011C7F0.c, code_8012ACC0.c, code_8012C5E0.c, code_80139D70.c,
+ * code_8019A990.c) */
+extern SeqList D_801F9628;
+
 extern u8 D_801FA9A9;
 extern u8 D_801FA9AA;
 /* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
