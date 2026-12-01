@@ -120,9 +120,13 @@
  * and from func_80148EBC's own body, not from a score. */
 
 /* What an actor's unkD8 points at, as far as this file reads it: the two
- * bytes func_801AB0AC tests. */
+ * floats func_801AC398 scales by (named as code_80133E60.c and
+ * code_801AE510.c name them) and the two bytes func_801AB0AC tests. */
 struct ActCol {
-    /* 0x000 */ u8 unk000[0x188];
+    /* 0x000 */ u8 unk000[0x70];
+    /* 0x070 */ f32 unk070;
+    /* 0x074 */ f32 unk074;
+    /* 0x078 */ u8 unk078[0x110];
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189;
 };
@@ -215,6 +219,7 @@ extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
 extern f32 D_801F1A78;
+extern f32 D_801F1A7C;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
 extern f32 D_8010B38C;
@@ -708,7 +713,25 @@ s32 func_801AC2F4(Bullet *o) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC398.s")
+s32 func_801AC398(Bullet *b) {
+    f32 bob;
+    f32 s;
+
+    bob = func_80149724(12.0f, 0.0f, D_802004E0) / 20.0f;
+    if (bob > 0.0f) {
+        bob = bob * 1.2;
+    }
+    b->act.unk58.y += bob;
+    func_801490AC(&b->act.unk58, &b->act.unk58, (f32)(func_80147000(21) - 10) / 100.0f);
+    b->act.unk58.x *= D_801F03B8[b->kind].unk00 + 1.0f;
+    b->act.unk58.z *= D_801F03B8[b->kind].unk00 + 1.0f;
+    if (b->act.unkBC.x != D_801F1A7C) {
+        s = b->act.unkD8->unk070 * D_801F1A7C / b->act.unkD8->unk074;
+        b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
+        b->act.unkCC->unk08 = b->act.unk30 * 0.85;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC518.s")
 
