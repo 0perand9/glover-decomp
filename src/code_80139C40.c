@@ -2,6 +2,9 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "string.h"
+
+extern u32 D_801FB2A0[256];
 
 /* A THREE-FUNCTION OBJECT THAT EMITS NO rcsid PAIR:
  * vram [0x80139C40, 0x80139D70), 304 bytes, -O2.
@@ -61,8 +64,44 @@
  */
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80139C40/func_80139C40.s")
+void func_80139C40(void) {
+    s32 i;
+    s32 j;
+    u32 c;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80139C40/func_80139CA0.s")
+    for (i = 0; i < 256; i++) {
+        c = i << 24;
+        for (j = 7; j >= 0; j--) {
+            if (c & 0x80000000) {
+                c = (c << 1) ^ 0x04C11DB7;
+            } else {
+                c <<= 1;
+            }
+        }
+        D_801FB2A0[i] = c;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80139C40/func_80139D14.s")
+s32 func_80139CA0(u8 *name) {
+    s32 i;
+    s32 len;
+    u32 crc;
+
+    len = strlen(name);
+    crc = 0;
+    for (i = 0; i < len; i++) {
+        crc = (crc << 8) ^ D_801FB2A0[(crc >> 24) ^ *name++];
+    }
+    return crc;
+}
+
+s32 func_80139D14(u8 *data, s32 len) {
+    s32 i;
+    u32 crc;
+
+    crc = 0;
+    for (i = 0; i < len; i++) {
+        crc = (crc << 8) ^ D_801FB2A0[(crc >> 24) ^ *data++];
+    }
+    return crc;
+}
