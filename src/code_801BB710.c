@@ -72,6 +72,36 @@ extern PairAC D_801F21AC[];
 extern s32    D_801F2190;
 extern s32    D_802AAFFC;
 
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* A queued text entry (src/code_80145680.c's view). */
+typedef struct Entry {
+    struct Entry *next;   /* 0x00 */
+    struct Entry *prev;   /* 0x04 */
+    u8   text[0x40];      /* 0x08 */
+    s32  x;               /* 0x48 */
+    s32  y;               /* 0x4C */
+    f32  scaleX;          /* 0x50 */
+    f32  scaleY;          /* 0x54 */
+    u8   r;               /* 0x58 */
+    u8   g;               /* 0x59 */
+    u8   b;               /* 0x5A */
+    u8   a;               /* 0x5B */
+    s32  state;           /* 0x5C */
+    s32  unk60;           /* 0x60 */
+} Entry;
+
+/* D_802AAFF0 is the entered code as glyphs (0xAA..0xAD the four C-button
+ * arrows), D_802AB000 the copy func_801BC240 scrolls in D_801F21A4, and
+ * D_801F21A8 the frames it has been scrolling. */
+extern u8     D_802AAFF0[];
+extern u8     D_802AB000[];
+extern Entry *D_801F21A4;
+extern s32    D_801F21A8;
+extern s32    D_801F2638;
+extern s32    D_801F2194;
+
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see
  * src/code_8011C7F0.c and notes/STITCH_FREE.md). */
@@ -82,6 +112,8 @@ void func_801C0B70(s32 arg0, s32 arg1);
 s32  func_801BB8D4(void);
 s8   func_801BB938(void);
 void func_801BB9AC(u8 arg0, s32 arg1);
+Entry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void func_80145CEC(Entry *entry);
 
 s32 func_801BB710(void) {
     s8 code;
@@ -133,7 +165,29 @@ s8 func_801BB938(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB9AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BC240.s")
+void func_801BC240(void) {
+    s32 x;
+
+    func_80145680(0);
+    x = D_801F21A4->x + func_80145928(D_801F21A4->text, D_801F21A4->scaleX, D_801F21A4->scaleY) / 2;
+    if (x > 160) {
+        D_801F21A4->x -= MIN(MAX(1, (x - 160) / 2), 50);
+    } else {
+        if (D_801F21A8++ > D_801F2638) {
+            D_801F21A4->x -= (D_801F21A8 - D_801F2638) * 3;
+        }
+        if (D_801F21A4->x < -480) {
+            func_80145CEC(D_801F21A4);
+            D_801F21A4 = NULL;
+        }
+    }
+    func_80145680(1);
+    func_801469E4(0x70, 200 - D_801F21A8 * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - D_801F21A8 * D_801F2194, 255), 1.0f, 1.0f, 1,
+                  D_802AB000, 0);
+    if ((D_802004E0 & 1) && D_801F21A8 >= 3) {
+        func_8014E8B4(func_80147000(60) + 130, 200 - D_801F21A8 * 2, 2, 0);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BC43C.s")
 
