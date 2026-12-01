@@ -156,13 +156,38 @@ typedef struct Grid {
 } Grid;
 
 
+/* The surface an actor stands on, as src/code_80133E60.c has it: a material
+ * byte at +0x74 indexing D_801ED74C. */
+typedef struct ObjPlane {
+    /* 0x00 */ u8 pad00[0x74];
+    /* 0x74 */ u8 unk74;
+} Plane;
+
+/* unk000 and unk178 as src/code_80133E60.c and src/code_8015C350.c name them
+ * (the touched surfaces, and the platform ridden). */
 typedef struct ActCol {
-    /* 0x000 */ u8 unk000[0x70];
+    /* 0x000 */ Plane *unk000[4];
+    /* 0x010 */ u8 unk010[0x60];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0x113];
+    /* 0x078 */ u8 unk078[0x100];
+    /* 0x178 */ Plat *unk178;
+    /* 0x17C */ u8 unk17C[0xF];
     /* 0x18B */ u8 unk18B;
 } Spawn;
+
+/* Plat.unk2C, "Plat_Spin"; +0x3C is its angle, as src/code_8011C7F0.c has it. */
+typedef struct PlatSpin {
+    /* 0x00 */ u8 pad00[0x3C];
+    /* 0x3C */ f32 unk3C;
+} PlatSpin;
+
+/* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
+ * src/code_80133E60.c declares it (only unk00 is read here). */
+typedef struct SurfType {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ u8 unk04[0x18];
+} SurfType;
 
 /* D_801ED938 is an array of fixed 0x50-byte records; only the f32 at offset 0
  * is read here (the per-mode threshold distance).  The stride is a recovery:
@@ -246,6 +271,7 @@ extern s32 D_8029F460;
 extern f64 D_8010BAAC;
 extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
+extern SurfType D_801ED74C[];
 
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
@@ -254,6 +280,7 @@ void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
+void func_801B2B58(Actor *a, f32 b, f32 c);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
@@ -454,7 +481,52 @@ s32 func_801B2AF0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B2B58.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B31A8.s")
+/* Pushes the actor by the platform it rides (the platform's velocity, rotated
+ * by a spinning platform's angle) less its own last move, scaled down on soft
+ * surfaces.  The divisor is clamped to at least 1 per use: the ROM tests
+ * f < 1.0 twice and divides on the false arm each time. */
+void func_801B31A8(Actor *a) {
+    Plat *p = a->unkD8->unk178;
+    f32 x;
+    f32 z;
+    f32 ang;
+    f32 vx;
+    f32 vz;
+
+    if ((a->unk28 & 0x4000) && a->unkD8->unk000[0] != NULL) {
+        func_801B2B58(a, 0.0f, 0.0f);
+        return;
+    }
+    if (p != NULL && (p->unk14 & 0x200) && p->unk68 == 0.0f) {
+        if (p->unk2C != NULL) {
+            ang = -p->unk2C->unk3C;
+            vx = -p->unk5C.x;
+            vz = -p->unk5C.z;
+            x = cosf(ang) * vx - sinf(ang) * vz;
+            z = cosf(ang) * vz + sinf(ang) * vx;
+        } else {
+            x = -p->unk5C.x;
+            z = -p->unk5C.z;
+        }
+        x -= a->unk40.x - a->unk34.x;
+        z -= a->unk40.z - a->unk34.z;
+    } else {
+        x = a->unk34.x - a->unk40.x;
+        z = a->unk34.z - a->unk40.z;
+    }
+    if (a->unkD8->unk000[0] != NULL && D_801ED74C[a->unkD8->unk000[0]->unk74].unk00 > 1.0f) {
+        f32 f = D_801ED74C[a->unkD8->unk000[0]->unk74].unk00 / 2.0f;
+
+        x /= (f < 1.0f) ? 1.0f : f;
+        z /= (f < 1.0f) ? 1.0f : f;
+    }
+    func_801B2B58(a, x, z);
+}
+
+/* Not func_801B31A8's: the high word of the double at 0x8010BA74 (4 mod 8)
+ * that func_801B362C loads.  spimdisasm read it as the tail of an f64 at
+ * 0x8010BA70, so it has to be carried here now that func_801B31A8 is C. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BA74.s")
 
 /* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
  * lwc1 come out in the other order and the fcmp operands swap, 23/26. */

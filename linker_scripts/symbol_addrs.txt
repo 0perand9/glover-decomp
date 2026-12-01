@@ -877,6 +877,12 @@ D_8010B8AC = 0x8010B8AC; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B0 = 0x8010B8B0; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B4 = 0x8010B8B4; // type:f32 size:0x4 force_not_migration:True
 D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
+// Not a literal of a decompiled function but the high word of the double at
+// 0x8010BA74 (4 mod 8) that func_801B362C loads: spimdisasm folded it into
+// func_801B31A8's 2.0f as one f64, so once func_801B31A8 is C it has to be
+// carried on its own (pragma'd in src/code_801AE510.c after func_801B31A8).
+D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
+D_8010BA74 = 0x8010BA74; // type:f32 size:0x4 force_not_migration:True
 
 // NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- func_801B1498 is C and cc1
 // emits its own table -- but the trap it hit is worth recording here, because
