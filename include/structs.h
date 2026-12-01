@@ -1560,4 +1560,48 @@ typedef struct Unk801E7530 {
     /* 0x5E */ s16 unk5E;       /* 8014A5C0 */
 } Unk801E7530; /* 0x60 */
 
+/* D_80290418, the audio bank func_801326F0 (code_801326F0.c) loads from ROM
+ * and code_801779C0.c hands to func_801C0EE0. One member, because the ROM
+ * builds `la $s2, 0x80290418` and reaches 0($s2) for a store and two loads
+ * (func_801326F0), the shape cc1 gives only to a member of an aggregate; as a
+ * bare pointer that function is 16/100. Its .bss slot is 8 bytes; what the
+ * other word is, nothing matched shows. */
+typedef struct PtrBank {
+    /* 0x00 */ void *bank;      /* 801326F0, 801779C0 */
+} PtrBank;
+
+/* The list at 0x801F9628 and its count. Compared field by field: code_8012ACC0.c
+ * (Seq/SeqStep, which links, arms and runs it), code_8011C7F0.c and
+ * code_8019A990.c (NodeK: frees it; reads the first node's steps) and
+ * code_8011AB30.c / code_8012C5E0.c (`Cut *`: the first node's unk08).
+ * A node is armed through unk08 and holds unk0C steps from +0x10.
+ *
+ * ONE RECORD, HEAD AND COUNT (owner ruling 2026-12-01). The count is the word
+ * 0x60 behind the head in .bss, the shape of code_8011C7F0.c's LinkJ. The ROM
+ * shows it is a member: func_8012ACE4 keeps the count's lw/addiu/sw behind
+ * the `seq->next->prev = seq` store, which sched1 moves above it for a
+ * fixed-address scalar (12/19) and not for a member of the object the node
+ * store may alias (19/19). Nothing matched touches +0x14..+0x5F. */
+typedef struct SeqStep {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;       /* 8012ACC0, 8019A990 */
+    /* 0x04 */ s16 unk04;       /* 8012ACC0 */
+    /* 0x06 */ s16 unk06;       /* 8012ACC0 */
+    /* 0x08 */ s16 unk08;       /* 8012ACC0, 8019A990 */
+} SeqStep;
+
+typedef struct Seq {
+    /* 0x00 */ struct Seq *next;
+    /* 0x04 */ struct Seq *prev;    /* 8012ACC0 */
+    /* 0x08 */ s32 unk08;           /* 8012ACC0, 8011AB30, 8012C5E0 */
+    /* 0x0C */ s32 unk0C;           /* 8012ACC0, 8011C7F0 */
+    /* 0x10 */ SeqStep *unk10[1];   /* unk0C of them. 8012ACC0, 8011C7F0, 8019A990 */
+} Seq;
+
+typedef struct SeqList {
+    /* 0x00 */ Seq head;
+    /* 0x14 */ u8  pad14[0x4C];
+    /* 0x60 */ s32 count;           /* 8012ACC0, 80139D70 */
+} SeqList;
+
 #endif /* STRUCTS_H */

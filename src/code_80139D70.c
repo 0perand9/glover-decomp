@@ -150,7 +150,6 @@ extern s16 D_8029010A;
 extern Vec3f  D_8025D678;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
-extern s32 D_801F9688;
 
 extern u8 D_801ED403;
 extern u8 D_801EC7E2;
@@ -1527,7 +1526,7 @@ void func_8013F358(void) {
         func_801BB128();
     }
     func_8012C5E0();
-    if (D_801F9688 != 0 && D_801EC7D2 == 0) {
+    if (D_801F9628.count != 0 && D_801EC7D2 == 0) {
         func_8012AE00();
     }
     func_80180534(0);

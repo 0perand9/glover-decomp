@@ -53,7 +53,71 @@ extern void osInvalDCache(void *vaddr, s32 nbytes);
 extern s32 func_801D1C50(IoMesg *mb, s32 pri, s32 dir, u32 devAddr,
                          void *vAddr, u32 nbytes, void *mq);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801326F0/func_801326F0.s")
+/* The configuration block func_801C0300 is handed and whose result lands in
+ * D_801E7750. Only the members this function writes are named by what they
+ * hold; 0x28/0x2C are never written here. */
+typedef struct {
+    /* 0x00 */ s32   unk00;
+    /* 0x04 */ s32   unk04;
+    /* 0x08 */ void *unk08;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ u8   *heap;
+    /* 0x14 */ s32   heapSize;
+    /* 0x18 */ u8   *unk18;
+    /* 0x1C */ u8   *unk1C;
+    /* 0x20 */ void *unk20;
+    /* 0x24 */ void *unk24;
+    /* 0x28 */ s32   unk28;
+    /* 0x2C */ s32   unk2C;
+    /* 0x30 */ s32   unk30;
+    /* 0x34 */ s32   outputRate;
+    /* 0x38 */ s32   unk38;
+    /* 0x3C */ s32   unk3C;
+    /* 0x40 */ s32   unk40;
+    /* 0x44 */ s32   unk44;
+} AudioConfig; /* 0x48 */
+
+extern u8 D_80077070[];
+extern u8 D_B04D58A0[], D_B04DA9A0[], D_B04E3EE0[], D_B0607280[];
+/* Two names for each of two addresses: see linker_scripts/hardcoded_syms.txt.
+ * cse merges a repeated symbol in this branch-free function, and the ROM
+ * rebuilds 0xB04DA9A0 for the second call and 0xB04E3EE0 for the third, so
+ * each is a second symbol. Landed by owner ruling 2026-12-01. */
+extern u8 _B04D58A0SegmentRomEnd[], _B04E3EE0SegmentRomStart[];
+extern u8 *D_80290410;
+extern u8 D_801EC7AB;
+extern u8 D_801FFE60[];
+extern u8 D_8002DC90[];
+extern u8 D_801E9CB4[], D_801EA344[];
+extern AudioConfig D_801FA940;
+extern s32 D_801E7750;
+extern s32 func_801C0300(AudioConfig *config);
+extern void func_801C0EC0(void *bank, u8 *romAddr);
+
+void func_801326F0(void) {
+    D_80290418.bank = D_80077070;
+    func_80141DD8(D_80290418.bank, D_B04D58A0, _B04D58A0SegmentRomEnd);
+    D_80290410 = (u8 *)D_80290418.bank - (D_B04D58A0 - _B04D58A0SegmentRomEnd);
+    func_80141DD8(D_80290410, D_B04DA9A0, D_B04E3EE0);
+    D_801FA940.unk00 = 0;
+    D_801FA940.unk04 = 24;
+    D_801FA940.unk08 = D_801FFE60;
+    D_801FA940.unk0C = D_801EC7AB;
+    D_801FA940.heap = D_8002DC90;
+    D_801FA940.heapSize = 300000;
+    D_801FA940.unk18 = D_80290410;
+    D_801FA940.unk1C = D_B0607280;
+    D_801FA940.unk20 = D_801E9CB4;
+    D_801FA940.unk24 = D_801EA344;
+    D_801FA940.outputRate = 22050;
+    D_801FA940.unk30 = 0x400;
+    D_801FA940.unk38 = 0x2000;
+    D_801FA940.unk3C = 3;
+    D_801FA940.unk40 = 40;
+    D_801FA940.unk44 = 0x600;
+    D_801E7750 = func_801C0300(&D_801FA940);
+    func_801C0EC0(D_80290418.bank, _B04E3EE0SegmentRomStart);
+}
 
 /* Blocking cartridge read, split into 0x4000-byte transfers. */
 void func_80132880(u32 devAddr, void *vAddr, s32 len) {

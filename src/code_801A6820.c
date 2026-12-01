@@ -32,7 +32,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nine of the sixteen functions are C.  The rest are still GLOBAL_ASM.
+ * Ten of the sixteen functions are C.  The rest are still GLOBAL_ASM.
  */
 
 #include "common.h"
@@ -131,6 +131,38 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
     _g->w1 = (((r) & 0xFF) << 24) | (((g) & 0xFF) << 16) |                  \
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
+
+/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape (only
+ * cn[3], the alpha, is reached) and Mtx the RSP fixed-point matrix of
+ * include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
+ * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
+ * D_801F0238 is declared MtxF as code_801425D0.c does (it copies it, 0x40
+ * bytes, into ActShad.unk10); the bytes are four Vtx-shaped records, and the
+ * only use here is the address. */
+typedef struct Vtx {
+    /* 0x00 */ s16 ob[3];
+    /* 0x06 */ u16 flag;
+    /* 0x08 */ s16 tc[2];
+    /* 0x0C */ u8  cn[4];
+} Vtx;
+
+typedef union {
+    s32 m[4][4];
+    s16 i[16];
+} Mtx;
+
+extern MtxF D_801F0238;
+extern s32 D_801EC86C;
+
+f32 sqrtf(f32 x);
+void func_80149C4C(Quat *q, Vec3f *dir);
+void func_801484F0(Quat *q, MtxF *m);
+void guTranslateF(f32 mf[4][4], f32 x, f32 y, f32 z);
+void guScaleF(f32 mf[4][4], f32 x, f32 y, f32 z);
+void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
+void guMtxF2L(f32 mf[4][4], Mtx *m);
+
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 /* The chained assignment with `next` inner is required. The value
  * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
@@ -293,7 +325,55 @@ void func_801A6FC0(Ptcl *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A76CC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A77D8.s")
+void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
+    Quat q;
+    MtxF rot;
+    MtxF scale;
+    MtxF trans;
+    MtxF m;
+    Vec3f p;
+    f32 s;
+    s32 i;
+
+    if (dir == NULL || dist <= 0.0f) {
+        return;
+    }
+    s = (MIN(size * sqrtf(size / dist), size) * 7.0f + size) / 8.0f;
+    gDPSetPrimColor(D_80202240++, 0, 0, 0, 0, 0, alpha);
+    if (vtx != (Vtx *)&D_801F0238) {
+        for (i = 0; i < 4; i++) {
+            vtx[i].cn[3] = alpha;
+        }
+    }
+    func_80149C4C(&q, dir);
+    func_801484F0(&q, &rot);
+    func_80148CC8(&p, pos, off, 1.5 - dist);
+    guTranslateF(trans.m, p.x, p.y, p.z);
+    guScaleF(scale.m, s, 1.0f, s);
+    guMtxCatF(rot.m, trans.m, m.m);
+    guMtxCatF(scale.m, m.m, m.m);
+    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0x01040040;
+        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0x0400103F;
+        _g->w1 = (u32)vtx;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB1040002;
+        _g->w1 = 0x00060004;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xBD000000;
+        _g->w1 = 0;
+    }
+}
 
 /* No andi on `alpha`: the parameter is a u8, which the callers have already
  * narrowed (an s16 member reaches it as `lbu` of its low byte). */

@@ -27,32 +27,12 @@
 #include "functions.h"
 #include "variables.h"
 
-/* The list headed at 0x801F9628 (code_8011C7F0.c's NodeK): a node is armed
- * through unk08, and holds unk0C steps from +0x10. */
-typedef struct SeqStep {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s16 unk08;
-} SeqStep;
-
-typedef struct Seq {
-    /* 0x00 */ struct Seq *next;
-    /* 0x04 */ struct Seq *prev;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ SeqStep *unk10[1];
-} Seq;
-
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see
  * src/code_8011C7F0.c and notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-extern Seq D_801F9628;
-extern s32 D_801F9688;
 extern Vec3f D_801EE8E4;
 extern struct ObjB D_801F92F8;
 /* Two text tables: a line per language at 0x801EAB30, and a three-line
@@ -78,11 +58,23 @@ void func_8012AE8C(Seq *seq);
 void func_8012B048(Seq *seq, SeqStep *step);
 
 void func_8012ACC0(void) {
-    D_801F9628.next = D_801F9628.prev = &D_801F9628;
-    D_801F9688 = 0;
+    D_801F9628.head.next = D_801F9628.head.prev = &D_801F9628.head;
+    D_801F9628.count = 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012ACE4.s")
+/* The count is a member of the list's record (SeqList, include/structs.h):
+ * the ROM keeps its lw/addiu/sw behind the `seq->next->prev = seq` store,
+ * which sched1 hoists above that store for a scalar of its own (12/19).
+ * Landed by owner ruling 2026-12-01. */
+void func_8012ACE4(Seq *seq) {
+    if (seq->next == NULL) {
+        seq->next = &D_801F9628.head;
+        seq->prev = D_801F9628.head.prev;
+        seq->prev->next = seq;
+        seq->next->prev = seq;
+        D_801F9628.count++;
+    }
+}
 
 void func_8012AD30(s32 arg0) {
     Seq *seq;
@@ -94,7 +86,7 @@ void func_8012AD30(s32 arg0) {
     if (D_801EC740 == 0) {
         func_801364D0();
     }
-    seq = D_801F9628.next;
+    seq = D_801F9628.head.next;
     for (i = 0; i < arg0; i++) {
         seq = seq->next;
     }
@@ -112,7 +104,7 @@ void func_8012AE00(void) {
     s32 n;
 
     n = 0;
-    for (seq = D_801F9628.next; seq != &D_801F9628; seq = seq->next) {
+    for (seq = D_801F9628.head.next; seq != &D_801F9628.head; seq = seq->next) {
         if (seq->unk08 != 0) {
             func_8012AE8C(seq);
             n++;

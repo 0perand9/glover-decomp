@@ -183,16 +183,21 @@ towards the distance as pass 1 has always assumed. **If you are one word short
 around an FP compare and the missing word is a nop in front of a multiply,
 this is the layer, not the C.**
 
-**The rule as implemented reaches 3 of the 14** -- the non-likely ones, at
+**The rule as implemented reaches 5 of the 14** -- the non-likely ones, at
 0x80165AE8 (`func_8016536C`), 0x801B10FC (`func_801B10B8`) and 0x801B9A7C
-(`func_801B9974`, landed with it). The other eleven are **likely** FP
-branches (`bc1tl`/`bc1fl`), and pass 0 does not hoist out of their slots, on
-the reasoning that an annulled slot's instruction must not run on the
-fall-through path. The ROM says the assembler hoisted those too. For
-`bc1tl`/`bc1fl` this is still **not implemented**, because nothing in the tree
-exercises it; whoever reaches one of these functions starts here, and with
-`notes/fixup_asm-likely-fp-branch-pads.patch` (unmeasured). The INTEGER likely
-branches are implemented: see "The multiply in a likely branch's slot" below.
+(`func_801B9974`, landed with it), and the two `bc1tl` sites of
+`func_801A77D8` below. The other eleven are **likely** FP branches
+(`bc1tl`/`bc1fl`); the ROM says the assembler hoisted out of all of them.
+**Part 1 is implemented and measured** (owner-approved 2026-12-01): pass 0b
+hoists out of `bc1tl`/`bc1fl` as it does out of an integer likely branch, and
+pass 0a's compare pad then fires for them. That is the shape of the two
+`func_801A77D8` sites, which landed with it: 187 of 187 words with the rule,
+185 without, and 168 of 168 `.raw.s`, `.fixed.s` and C objects of a
+from-scratch build identical to the verified build before it. **Part 2 is not
+implemented**: the nine sites below, with a second multiply behind the slot,
+also need a mul->mul pad behind the emptied slot, and pass 0b refuses to hoist
+there, so they keep cc1's order. Whoever reaches one of those starts here and
+with `notes/fixup_asm-likely-fp-branch-pads.patch` (unmeasured).
 
 *Nine sites* -- `func_80112F80` (0x801137D4, 0x801139B4, 0x80113B98,
 0x80113D7C), `func_801170DC` (0x80117A44, 0x80117C04, 0x80117DC8, 0x801180B8)
@@ -246,9 +251,9 @@ NaN check with a multiply as the first instruction after it:
     801A7870  ...
 
 One nop after the branch, because the slot multiply was followed by a `jal`
-and not by another multiply. These need (1) and (2) only. Here too the hoisted
-multiply's result is dead on the fall-through path (the call's return value
-replaces it).
+and not by another multiply. These need (1) and (2) only -- part 1, which is
+implemented; `func_801A77D8` is C. Here too the hoisted multiply's result is
+dead on the fall-through path (the call's return value replaces it).
 
 One more count, unexamined, that looks like the same pre-hoist mul->mul pad on
 unconditional jumps: `mul / j / nop / nop / mul` occurs 10 times in the game's
@@ -256,7 +261,7 @@ unconditional jumps: `mul / j / nop / nop / mul` occurs 10 times in the game's
 `func_801AEE04` x3), all in functions still in assembly. Whether the tool
 already reproduces those has not been tested.
 
-### The multiply in a likely branch's slot: hoisted too (pass 0b, integer branches only)
+### The multiply in a likely branch's slot: hoisted too (pass 0b)
 
 A likely branch's slot is annulled when the branch is not taken, so pass 0
 used to leave a multiply there alone. The period assembler did not:
@@ -286,12 +291,13 @@ afterwards; all fourteen have a multiply in front. Three are integer branches
 are the `bc1tl`/`bc1fl` sites of the section above. None of the fourteen was
 in a matching C function when the rule went in.
 
-**Pass 0b reaches the three integer sites and nothing else.** It hoists, and
-leaves a nop in the slot. It does not fire for `bc1tl`/`bc1fl` (those need the
-compare pad and, nine of them, a mul->mul pad behind the slot: hoisting alone
-would give a third shape that is neither cc1's nor the ROM's), and it does not
-fire when the instruction behind the slot is itself a multiply (no integer
-site in the ROM has one, so whether a pad would stand there is unknown).
+**Pass 0b reaches the three integer sites and the two `bc1tl` sites of
+`func_801A77D8`, and nothing else.** It hoists, and leaves a nop in the slot;
+at an FP branch pass 0a adds the compare pad. It does not fire when the
+instruction behind the slot is itself a multiply: no integer site in the ROM
+has one, so whether a pad would stand there is unknown, and the nine FP sites
+that do need a mul->mul pad behind the slot that is not implemented (hoisting
+alone would give a third shape that is neither cc1's nor the ROM's).
 
 **It is not behaviour-preserving in general.** In front of the branch the
 multiply also runs when the branch is not taken. At all three integer sites
@@ -301,11 +307,12 @@ across a call at 0x801B2BBC, and at 0x801B72E4 the fall-through is the
 epilogue. Whether the assembler checked for that or hoisted blind is not
 known. The rule models what the ROM shows.
 
-**If you are one word short at a `beql`/`bnel` and cc1's `.s` has a `mul.s` in
-the slot, this is the layer** -- and if the branch is `bc1tl`/`bc1fl`, it is
-the part that is not implemented yet. When the rule went in, 168 of 168
-`.raw.s`, `.fixed.s` and C objects of a from-scratch build were identical to
-the verified build before it.
+**If you are one word short at a `beql`/`bnel`/`bc1tl`/`bc1fl` and cc1's `.s`
+has a `mul.s` in the slot, this is the layer** -- and if a second multiply
+stands behind the slot, it is the part that is not implemented yet. When the
+integer rule went in, and again when it was extended to `bc1tl`/`bc1fl`, 168
+of 168 `.raw.s`, `.fixed.s` and C objects of a from-scratch build were
+identical to the verified build before it.
 
 ### The pool entry behind an `mfhi`: our own section switch made the assembler pad
 

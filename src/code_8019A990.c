@@ -2976,27 +2976,9 @@ void func_801A297C(Unk300 *o) {
     }
 }
 
-/* The list at 0x801F9628 (src/code_8011C7F0.c's NodeK, which frees it: a
- * sentinel, each node a count at +0xC and that many allocations from +0x10).
- * func_801A29F0 reads three of the first node's allocations, halfwords at +2
- * and +8.  src/code_8011AB30.c and src/code_8012C5E0.c declare the same word
- * `Cut *D_801F9628` and read the first node's +8; func_801A29F0 is
- * byte-identical with it a pointer of its own (CHOICE: the sentinel is the
- * declaration that serves all four files). */
-typedef struct NodeKItem {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ u8  pad04[0x4];
-    /* 0x08 */ s16 unk08;
-} NodeKItem;
-
-typedef struct NodeK {
-    /* 0x00 */ struct NodeK *next;
-    /* 0x04 */ u8    pad04[0x8];
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ NodeKItem *unk10[10];
-} NodeK;
-extern NodeK D_801F9628;
+/* func_801A29F0 reads three of the first step records of the first node of
+ * the list at 0x801F9628 (SeqList, include/structs.h), halfwords at +2 and
+ * +8. */
 
 /* func_801A29F0's own state.  Each is reached absolutely at every site, two
  * and three times in one block (lw / addiu / sw of 0x8029F13C at 0x801A2EC0),
@@ -3136,10 +3118,10 @@ void func_801A29F0(Unk300 *o) {
         D_8029F124[D_801F0208] = o->actor.unk34;
         D_8028F9C8.unk1B4 = 0;
         D_801F0208 = 1 - D_801F0208;
-        if (D_801F9628.next->unk10[0]->unk08 != 0) {
+        if (D_801F9628.head.next->unk10[0]->unk08 != 0) {
             D_8029F118 = 0;
         }
-        if (D_801F9628.next->unk10[4]->unk02 > 0) {
+        if (D_801F9628.head.next->unk10[4]->unk02 > 0) {
             D_8029F118 = 1;
         }
         if (D_8029F118 == 0) {
@@ -3166,7 +3148,7 @@ void func_801A29F0(Unk300 *o) {
             o->actor.unk28 &= ~0x4000;
         }
         if (D_801E7530[0].unk12 != 0) {
-            if (D_801F9628.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
+            if (D_801F9628.head.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
                 func_80178704(&o->unk2C8[0]);
                 D_8029F13C = 0x4E;
             }

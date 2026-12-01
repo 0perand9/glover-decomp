@@ -221,11 +221,6 @@ typedef struct ActCol {
     /* 0x18B */ u8  count;
 } ActCol; /* 0x18C */
 
-typedef struct Cut {
-    /* 0x00 */ u8  pad00[8];
-    /* 0x08 */ s32 unk08;
-} Cut;
-extern Cut *D_801F9628;
 
 extern s32 D_8029F460;
 
@@ -674,7 +669,7 @@ void func_8012D478(void) {
         VEC_SCALE_XZ(&sp28, VEC_LEN_XZ(&D_8029F978.unk34) / 300.0f);
         func_8015CC70(&D_8029F978.unk58, &sp28);
     }
-    if (D_801F9628->unk08 == 0) {
+    if (D_801F9628.head.next->unk08 == 0) {
         D_801FA930 = D_802902D8.unk34;
         VSCALE(&D_801FA930, 0.5);
         D_801FA930.y += VEC_LEN_XZ(&D_802902D8.unk34) / 6.0f;
@@ -1036,7 +1031,7 @@ void func_8012EFD0(void) {
         func_8019321C(o);
         D_802996E8[0].ai.unk170 = 2;
     }
-    if (D_801F9628->unk08 == 0) {
+    if (D_801F9628.head.next->unk08 == 0) {
         D_8028F9C8.unk100 = &D_801FA930;
         D_801FA930.x = D_802902D8.unk34.x / 5.0f;
         D_801FA930.y = D_802902D8.unk34.y;
@@ -1479,7 +1474,7 @@ void func_801308A4(void) {
     Box box;
     Vec3f sp30;
 
-    if (D_801F9628->unk08 != 0) {
+    if (D_801F9628.head.next->unk08 != 0) {
         return;
     }
     D_8028F9C8.unk130 = 1;
