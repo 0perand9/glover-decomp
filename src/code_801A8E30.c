@@ -792,4 +792,38 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE348.s")
+void func_801AE348(Vec3f *pos) {
+    Pcl *p;
+
+    p = func_801B66D4(9, pos, &D_801ED3C4, 0, 0);
+    if (p != NULL) {
+        p->unkE8.unk1D = 0;
+        p->unkE8.unk1E = 0xA0;
+        p->unkE8.unk1F = 0xFF;
+        p->unkE8.unk18 = p->unkE8.unk18 * 4;
+        p->unkE8.unk1A = p->unkE8.unk1A * 4;
+        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 0.5;
+        p->unkE8.unk24.unk05 = 5;
+        p->act.unk24 = 12;
+        p->unkE6 = 12;
+        p->unkE8.unk34 = 6;
+        p->unkE8.unk24.unk0E = 6;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
+    }
+    p = func_801B66D4(0xB, pos, &D_801ED3C4, (s32)&p->unkE8, 0);
+    if (p != NULL) {
+        p->unkE8.unk18 = p->unkE8.unk18 * 4;
+        p->unkE8.unk1A = p->unkE8.unk1A * 4;
+        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 0.5;
+        p->unkE8.unk24.unk05 = 5;
+        p->act.unk24 = 12;
+        p->unkE6 = 12;
+        p->unkE8.unk34 = 6;
+        p->unkE8.unk24.unk0E = 6;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
+    }
+}
+
+/* The last eight bytes of the run, after func_801AE348's pool: nothing in
+ * .text names them, so they are carried by hand like D_8010B4EC. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B568.s")
