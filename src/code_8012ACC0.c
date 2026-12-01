@@ -5,12 +5,13 @@
  * had no translation unit at all. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
- * rodata run 10: 0x80101890-0x801019A0. First literal 0x801018B8 (= pair +
- * 0x24), last one referenced from this text range 0x80101994. Nothing
- * outside 0x8012ACC0-0x8012C2B0 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * rodata run 10: 0x80101890-0x80101998, owned (glover.yaml,
+ * `[0x2890, .rodata, code_8012ACC0]`). First literal 0x801018B8 (= pair +
+ * 0x28: the jump table is 8-aligned behind a zero word), last one
+ * referenced from this text range 0x80101994. Nothing outside
+ * 0x8012ACC0-0x8012C2B0 references into the run, and no function in this
+ * object references outside it. The eight bytes from 0x80101998 to the next
+ * object's pair are not this object's; they stay in main_rdata1b.
  *
  * LOWER boundary 0x8012ACC0 -- FILL, the "INK 4.20" banner described as code_8011C7F0.c's upper seam.
  *
@@ -43,6 +44,12 @@ typedef struct Seq {
     /* 0x0C */ s32 unk0C;
     /* 0x10 */ SeqStep *unk10[1];
 } Seq;
+
+/* The head of this object's .rodata run: the unreferenced 0x24-byte
+ * "$Revision:" pair, written as the two `#ident` lines it came from (see
+ * src/code_8011C7F0.c and notes/STITCH_FREE.md). */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 extern Seq D_801F9628;
 extern s32 D_801F9688;

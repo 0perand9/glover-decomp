@@ -1332,6 +1332,34 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 // pragma, the bin subsegment at 0x2F63 in glover.yaml has to go as well; see
 // the comment there.
 
+// code_8012ACC0 owns rodata run 10, ROM 0x2890..0x2998 (vram 0x80101890..
+// 0x80101998). The pair at its head is two `#ident` lines in the .c.
+//
+// Both of func_8012B048's jump tables are 8-aligned behind a zero word
+// (0x801018B4, 0x801018DC); align:8 makes spimdisasm write the .align 3 that
+// supplies it. The first has seven entries (sltiu 7), not the six spimdisasm
+// guesses: its last word, 0x8012B098, is what it took for the high half of a
+// double at 0x801018D0.
+jtbl_801018B8 = 0x801018B8; // size:0x1C align:8
+jtbl_801018E0 = 0x801018E0; // size:0x20 align:8
+//
+// The period assembler pooled the doubles pi/2 (0x801018D4), 0.5
+// (0x80101944) and 0.2 (0x8010198C) at 4 mod 8; spimdisasm force-8-aligns a
+// double and so invented D_801018D0, D_80101940 and D_80101988 straddling a
+// real constant. Typing the halves as f32 words stops it forming a double and
+// writing the .align 3 (the run 9 remedy, see D_80101780 above).
+D_801018D4 = 0x801018D4; // type:f32 size:4
+D_801018D8 = 0x801018D8; // type:f32 size:4
+D_80101944 = 0x80101944; // type:f32 size:4
+D_80101948 = 0x80101948; // type:f32 size:4
+D_80101988 = 0x80101988; // type:f32 size:4
+D_8010198C = 0x8010198C; // type:f32 size:4
+D_80101990 = 0x80101990; // type:f32 size:4
+//
+// func_8012BCA8's "setpresent"; spimdisasm read its tail as part of the
+// invented double at 0x80101940.
+D_80101938 = 0x80101938; // type:asciz size:0xC function_owner:func_8012BCA8
+
 // src/code_80133E60.c DEFINES its globals (notes/STITCH_FREE.md). These
 // four entries pin nothing: splat does not write a symbol_addrs line into the
 // link. They are here to shape what splat's DISASSEMBLY writes, and the shift

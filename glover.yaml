@@ -142,7 +142,20 @@ segments:
       - [0x1C30, rodata, main_rdata_r8pre]
       - [0x1C54, .rodata, code_8011AB30]
       - [0x1DC0, .rodata, code_8011C7F0]
-      - [0x2890, rodata, main_rdata1b]
+      # Run 10 -- src/code_8012ACC0.c (ROM 0x2890..0x2998, vram
+      # 0x80101890..0x80101998), cut AT the "$Revision:" pair, which is
+      # 16-aligned and directly follows run 9 (no stamp in front of it, as for
+      # run 9). The run is closed: every literal in [0x801018B8, 0x80101998)
+      # is referenced from exactly one function of [0x8012ACC0, 0x8012C2B0)
+      # -- func_8012B048 0x801018B8..0x80101934 (two jump tables, doubles),
+      # func_8012BCA8 0x80101938, func_8012BD44 0x80101940, func_8012BEE0
+      # 0x80101954, func_8012C124 0x80101978..0x80101994 -- and no function
+      # there references rodata outside it. The pair is two `#ident` lines at
+      # the top of the .c. The eight bytes from 0x80101998 (a zero word and
+      # 0x0A000102) belong to no symbol and stay at the head of main_rdata1b
+      # with run 11's pair.
+      - [0x2890, .rodata, code_8012ACC0]
+      - [0x2998, rodata, main_rdata1b]
       # Run 12 -- src/code_8012C5E0.c (ROM 0x29D0..0x2F70, vram
       # 0x801019D0..0x80101F70), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it stay at the tail of
