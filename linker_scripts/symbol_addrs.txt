@@ -1343,15 +1343,13 @@ D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
 jtbl_801018B8 = 0x801018B8; // size:0x1C align:8
 jtbl_801018E0 = 0x801018E0; // size:0x20 align:8
 //
-// The period assembler pooled the doubles pi/2 (0x801018D4), 0.5
-// (0x80101944) and 0.2 (0x8010198C) at 4 mod 8; spimdisasm force-8-aligns a
-// double and so invented D_801018D0, D_80101940 and D_80101988 straddling a
-// real constant. Typing the halves as f32 words stops it forming a double and
-// writing the .align 3 (the run 9 remedy, see D_80101780 above).
+// The period assembler pooled the doubles pi/2 (0x801018D4) and 0.2
+// (0x8010198C) at 4 mod 8; spimdisasm force-8-aligns a double and so
+// invented D_801018D0 and D_80101988 straddling a real constant. Typing the
+// halves as f32 words stops it forming a double and writing the .align 3
+// (the run 9 remedy, see D_80101780 above).
 D_801018D4 = 0x801018D4; // type:f32 size:4
 D_801018D8 = 0x801018D8; // type:f32 size:4
-D_80101944 = 0x80101944; // type:f32 size:4
-D_80101948 = 0x80101948; // type:f32 size:4
 D_80101988 = 0x80101988; // type:f32 size:4
 D_8010198C = 0x8010198C; // type:f32 size:4
 D_80101990 = 0x80101990; // type:f32 size:4

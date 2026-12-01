@@ -54,6 +54,15 @@ typedef struct Seq {
 extern Seq D_801F9628;
 extern s32 D_801F9688;
 
+/* The collision sub-object at Actor+0xD8 (src/code_8011C7F0.c's ActCol). */
+typedef struct ActCol {
+    /* 0x000 */ u8  pad000[0x74];
+    /* 0x074 */ f32 unk74;
+} ActCol;
+
+void func_8018C700(s16 arg0, s32 arg1);
+void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+
 void func_8012AE8C(Seq *seq);
 void func_8012B048(Seq *seq, SeqStep *step);
 
@@ -164,7 +173,30 @@ s32 func_8012BCA8(void) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012BD44.s")
+void func_8012BD44(void) {
+    D_8028F9C8.unk1B4 = 0;
+    if (D_802902D8.unkD4 != NULL) {
+        if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
+            D_801EFCFC = 0;
+            D_8029F978.unk34.x = D_802902D8.unk34.x;
+            D_8029F978.unk34.y = D_802902D8.unk34.y - 0.5;
+            D_8029F978.unk34.z = D_802902D8.unk34.z;
+            D_8029F978.unk28 |= 0x19;
+            func_80167604(0x14);
+            func_801B7764(&D_802902D8.unk34, 6, 0x13);
+            func_801B7764(&D_8029F978.unk34, 8, 0x15);
+        } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
+            func_8018C700(-1, -1);
+            D_8029F978.unkD8->unk74 = 15.0f;
+        }
+    }
+    if (D_802004E0 == 199) {
+        func_80149318(&D_802902D8.unk34, &D_8028F8E0.unk34);
+    } else if (D_802004E0 == 100) {
+        func_8018C700(7, -1);
+        D_8029F978.unkD8->unk74 = 15.0f;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012BEE0.s")
 
