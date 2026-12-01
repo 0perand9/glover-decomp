@@ -34,25 +34,73 @@ typedef struct Unk801EAF00 {
     /* 0x04 */ u8 *unk04;
 } Unk801EAF00;
 
+extern s32         D_801E5898;
 extern s32         D_801E64C8;
+extern s32         D_801E6680;
+extern s32         D_801E668C;
 extern Unk801EAF00 D_801EAF00[];
+extern s32         D_801F6528;
+extern u8          D_801F652B;
+extern s32         D_801F6C9C;
+extern s16         D_801F6CA0;
+extern s32         D_801F6CB0;
+extern f32         D_801F6CB4;
+extern f32         D_801F6CB8;
 extern ObjB        D_801F6CC8[];
 
 void func_8010E558(void);
+void func_8010E560(void);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
 void func_80115CE4(s32 arg0, s32 arg1);
 void func_80146CC8(u8 *str);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114740.s")
+void func_80114740(void) {
+    D_801F6CB0 = 1;
+    D_801F6C9C = 0;
+    D_801F6CA0 = 0;
+    D_801F6CB4 = -300.0f;
+    D_801F6CB8 = 300.0f;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114784.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114C5C.s")
+s32 func_80114C5C(void) {
+    D_801E6680 = 0;
+    D_801EFC92 = 3;
+    D_801ED3BC = 1.0f;
+    func_80145680(1);
+    D_801E5898 = 1;
+    func_8010E560();
+    D_801F6528 = 0xFF;
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114CC0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114F64.s")
+/* Scrolls the D_801EAF00 records up the screen, D_801E668C pixels apart,
+ * drawing each one that is on screen as two lines of text. */
+s32 func_80114F64(void) {
+    s32 i;
+    s32 y;
+
+    D_801E6680++;
+    if (D_801E64C8 == 0) {
+        func_8010E558();
+        for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
+            y = i * D_801E668C - D_801E6680 + 260;
+            if (y > -20 && y < 260) {
+                func_801469E4(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
+                func_801469E4(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
+            }
+        }
+        return 0;
+    }
+    D_801EFC92 = 2;
+    D_801ED3BC = 1.0f;
+    return 1;
+}
 
 s32 func_80115144(s32 arg0, s32 arg1) {
     s32 ret;
