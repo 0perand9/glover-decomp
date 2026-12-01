@@ -1099,6 +1099,28 @@ D_8010BE94 = 0x8010BE94; // type:f32 size:0x4 function_owner:func_801B9894
 D_8010BEAC = 0x8010BEAC; // type:f32 size:0x4 function_owner:func_801B9974
 D_8010BEE4 = 0x8010BEE4; // type:f32 size:0x4 function_owner:func_801B9C44
 
+// code_801BB710 owns rcsid run 50, ROM 0xCF40..0xD064 (vram 0x8010BF40..
+// 0x8010C064). The pair at its head is two `#ident` lines in the .c.
+//
+// func_801BB9AC's second jump table is 8-aligned behind a zero word
+// (0x8010BFCC) and has seven entries (sltiu 7), not the six spimdisasm
+// guesses: its last word, 0x801BBB80, is what it took for the high half of a
+// double at 0x8010BFE8. The first has nineteen (sltiu 0x13).
+jtbl_8010BF80 = 0x8010BF80; // size:0x4C
+jtbl_8010BFD0 = 0x8010BFD0; // size:0x1C align:8
+//
+// The period assembler pooled func_801BB9AC's 0.05 (0x8010BFEC) and 9.0
+// (0x8010BFF4) at 4 mod 8; typing the halves as f32 words stops spimdisasm
+// forming 8-aligned doubles across them and writing an .align 3.
+D_8010BFEC = 0x8010BFEC; // type:f32 size:4
+D_8010BFF0 = 0x8010BFF0; // type:f32 size:4
+D_8010BFF4 = 0x8010BFF4; // type:f32 size:4
+D_8010BFF8 = 0x8010BFF8; // type:f32 size:4
+//
+// func_801BC5E4's jump table, nineteen entries (sltiu 0x13). The run ends
+// with it; the twelve bytes from 0x8010C064 stay in main_rdata2c2f.
+jtbl_8010C018 = 0x8010C018; // size:0x4C
+
 // code_80197360 owns rcsid run 42, ROM 0xB480..0xB830 (vram 0x8010A480..
 // 0x8010A830). Its pool was built by the period assembler with no alignment,
 // so three function-to-function boundaries fall at 4 mod 8, inside what

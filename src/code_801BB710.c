@@ -5,8 +5,8 @@
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
  * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
  *
- * RODATA.  This object owns rcsid run 50, ROM 0xCF40..0xD020
- * (vram 0x8010BF40..0x8010C020).  notes/TU_MAP.md's stamp oracle says a
+ * RODATA.  This object owns rcsid run 50, ROM 0xCF40..0xD064
+ * (vram 0x8010BF40..0x8010C064).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
  * 0x8010BF64 is referenced by func_801BB9AC -- the first
  * rodata-referencing function of this text range.  Reference closure over the
@@ -38,10 +38,10 @@
  * uncarved blob cannot be worked at all, because its object's rodata
  * ownership and its neighbours are unknown.
  *
- * The .rodata half is NOT carved yet: run 50 still sits in main_rdata2c2f
- * (glover.yaml), so a function that emits rodata -- func_801BC5E4's jump
- * table jtbl_8010C018, func_801BC43C's float D_8010C014 -- cannot be C until
- * it is.  notes/nearmiss/func_801BC5E4_74of74_RODATA_BLOCKED.c has the C.
+ * The .rodata half is owned (glover.yaml, `[0xCF40, .rodata, code_801BB710]`),
+ * cut at the pair and ending at 0x8010C064, the end of func_801BC5E4's jump
+ * table jtbl_8010C018 -- the last literal anything here references.  The
+ * twelve bytes above it stay in main_rdata2c2f with the library data.
  */
 
 #include "common.h"
@@ -71,6 +71,12 @@ extern Row44  D_801F21DC[];
 extern PairAC D_801F21AC[];
 extern s32    D_801F2190;
 extern s32    D_802AAFFC;
+
+/* The head of this object's .rodata run: the unreferenced 0x24-byte
+ * "$Revision:" pair, written as the two `#ident` lines it came from (see
+ * src/code_8011C7F0.c and notes/STITCH_FREE.md). */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_801C0B70(s32 arg0, s32 arg1);
 s32  func_801BB8D4(void);
