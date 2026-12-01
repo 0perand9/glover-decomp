@@ -2,8 +2,8 @@
  * vram 0x80110520-0x80112830 (0x2310 bytes, 5 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
+ * had no translation unit at all. Only the functions that need no literal from
+ * the unclaimed rodata run below are C so far. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
  * rodata run 3: 0x80100220-0x80100400. First literal 0x80100244 (= pair +
@@ -28,7 +28,38 @@
 #include "functions.h"
 #include "variables.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80110520.s")
+/* src/code_8011C7F0.c's save slot. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
+extern s32      D_801E65A0;
+extern s32      D_801E65A4;
+extern s16      D_801F6864;
+extern SaveSlot D_801EAA44[];
+
+void func_80110520(void) {
+    if (D_801E65A0 == 0) {
+        D_801F6864 = D_801EAB24;
+    } else if (D_801EAB24 != D_801F6864) {
+        D_801E65A4 = 1;
+    }
+    D_801E65A0 = D_801E65A0 == 0;
+    D_801E58A8--;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80110598.s")
 
@@ -36,4 +67,6 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_801126C4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80112808.s")
+s32 func_80112808(s32 slot) {
+    return D_801EAA44[slot].unk00 == 0xD;
+}
