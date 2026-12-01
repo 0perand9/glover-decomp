@@ -476,6 +476,12 @@ build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # that function was assembly; now that it is C the section's own trailing
 # .align emits them (as for code_801779C0 below).
 build/src/code_8011C7F0.c.o: FIXUPFLAGS := --pad-rodata16
+# code_8012ACC0 (10 functions). -O2 per its header. The assembler must stay at
+# -O1, measured: func_8012ACC0 ends with the store to D_801F9688 before an
+# unfilled `jr $ra` delay slot, which gas -O2 fills (8 words and a length
+# mismatch at gas -O2, 9/9 at -O1).
+build/src/code_8012ACC0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8012ACC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
 # "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
 # part of what proves that boundary), values live in $s0-$s7 across calls and
