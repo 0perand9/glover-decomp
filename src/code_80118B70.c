@@ -10,8 +10,8 @@
  * 0x24), last one referenced from this text range 0x80100C20. Nothing
  * outside 0x80118B70-0x8011AB30 references into the run, and no function in
  * this object references outside it. Claimed in glover.yaml as
- * [0x80100A94, 0x80100C24): the pair is an asm subsegment in front of it and the
- * non-zero debris after the last literal one behind it.
+ * [0x80100A70, 0x80100C24): the pair is the D_80100A70 pragma below, and the
+ * non-zero debris from 0x80100C24 to the next pair is an asm subsegment.
  *
  * LOWER boundary 0x80118B70 -- FILL, the "tcstok._" words described as code_80117020.c's upper seam.
  *
@@ -23,6 +23,16 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+
+/* The head of this object's .rodata run: the unreferenced "$Revision:"
+ * pair every source file in this ROM emits. Nothing points at it, so splat
+ * cannot place it by migration; it has to lead the file's rodata by hand or
+ * every later literal in the run is emitted 0x24 bytes early. It is a
+ * pragma, as in src/code_8015C350.c, and not the two `#ident` lines
+ * src/code_8010E0D0.c uses, because the first function here is still
+ * assembly: measured, cc1 then writes the pair behind func_80118B70's
+ * strings. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/D_80100A70.s")
 
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */

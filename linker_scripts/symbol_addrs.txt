@@ -1030,16 +1030,20 @@ D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
 // which func_801198D0 reads a byte of.
 D_801006F0 = 0x801006F0; // type:asciz size:0x4 function_owner:func_8011541C
 D_801006F4 = 0x801006F4; // type:asciz size:0x4 function_owner:func_8011541C
+// D_80100A70 is run 7's "$Revision:" pair, the pragma leading
+// src/code_80118B70.c (see the comment there).
+D_80100A70 = 0x80100A70; // force_not_migration:True
 D_80100AF4 = 0x80100AF4; // type:asciz size:0x8 function_owner:func_80118FE4
 D_80100BA0 = 0x80100BA0; // type:asciz size:0x4 function_owner:func_801198D0
 D_80100BA4 = 0x80100BA4; // type:asciz size:0x4 function_owner:func_801198D0
 //
-// Every subsegment of runs 3, 4, 5 and 7 starts at pair + 0x24, 4 mod 8, and
-// GNU as auto-aligns a .double to 8 against the section start, so each
-// .double spimdisasm writes pads 4 bytes and shifts the run. Some of the
-// pools are also the period assembler's, with doubles at 4 mod 8 in absolute
-// terms (0x80100744, 0x80100B6C ...), which spimdisasm cuts at the wrong
-// word. Every 8-byte constant in the four runs is typed as an f32 pair.
+// Every 8-byte constant in runs 3, 4, 5 and 7 is typed as an f32 pair. Some
+// of the pools are the period assembler's, with doubles at 4 mod 8
+// (0x80100744, 0x80100B6C ...) that spimdisasm cuts one word off, and GNU as
+// auto-aligns a .double to 8 against the section start. The pairs were
+// needed while the four subsegments started at pair + 0x24 (measured: 4
+// bytes of pad per object); they now start at the pair, 16-aligned, and the
+// entries are kept so that no .double is emitted into these runs at all.
 D_80100278 = 0x80100278; // type:f32 size:0x4
 D_8010027C = 0x8010027C; // type:f32 size:0x4
 D_801002A8 = 0x801002A8; // type:f32 size:0x4

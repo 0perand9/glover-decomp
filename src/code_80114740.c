@@ -10,8 +10,8 @@
  * 0x24), last one referenced from this text range 0x80100834. Nothing
  * outside 0x80114740-0x80117020 references into the run, and no function in
  * this object references outside it. Claimed in glover.yaml as
- * [0x80100624, 0x80100838): the pair is an asm subsegment in front of it and the
- * non-zero debris after the last literal one behind it.
+ * [0x80100600, 0x80100838): the pair is the `#ident` lines below, and the
+ * non-zero debris from 0x80100838 to the next pair is an asm subsegment.
  *
  * LOWER boundary 0x80114740 -- FILL, the "ength.__" words described as code_80112830.c's upper seam.
  *
@@ -22,6 +22,13 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+
+/* The head of this object's .rodata run: the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, as the two `#ident` lines it
+ * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 typedef struct ObjB {
     /* 0x00 */ u8 pad00[0x74];

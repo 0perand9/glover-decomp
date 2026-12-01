@@ -10,8 +10,8 @@
  * 0x24), last one referenced from this text range 0x801003F0. Nothing
  * outside 0x80110520-0x80112830 references into the run, and no function in
  * this object references outside it. Claimed in glover.yaml as
- * [0x80100244, 0x801003FC): the pair is an asm subsegment in front of it and the
- * non-zero debris after the last literal one behind it.
+ * [0x80100220, 0x801003FC): the pair is the `#ident` lines below, and the
+ * non-zero debris from 0x801003FC to the next pair is an asm subsegment.
  *
  * LOWER boundary 0x80110520 -- FILL. jr $ra at 0x80110510, delay slot 0x80110514, then two words of
  * non-zero fill 0x80110518..0x80110520 reading "len\0__im" -- _tcslen next
@@ -27,6 +27,13 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+
+/* The head of this object's .rodata run: the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, as the two `#ident` lines it
+ * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* src/code_8011C7F0.c's save slot. */
 typedef struct SaveSlot {
