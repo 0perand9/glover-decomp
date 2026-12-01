@@ -119,11 +119,13 @@
  * pointers and the offsets just shift -- so this is recovered from the table
  * and from func_80148EBC's own body, not from a score. */
 
-/* What an actor's unkD8 points at, as far as this file reads it: the two
- * floats func_801AC398 scales by (named as code_80133E60.c and
- * code_801AE510.c name them) and the two bytes func_801AB0AC tests. */
+/* What an actor's unkD8 points at, as far as this file reads it: the four
+ * plane pointers (func_801ACBD0 tests the first), the two floats func_801AC398
+ * scales by (named as code_80133E60.c and code_801AE510.c name them) and the
+ * two bytes func_801AB0AC tests. */
 struct ActCol {
-    /* 0x000 */ u8 unk000[0x70];
+    /* 0x000 */ struct ObjPlane *unk000[4];
+    /* 0x010 */ u8 unk010[0x60];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8 unk078[0x110];
@@ -735,14 +737,47 @@ s32 func_801AC398(Bullet *b) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC518.s")
 
-/* Twelve bytes at 0x8010B4EC that no %hi/%lo pair in .text names: the low half
- * of the 1.5 double this pool put at 0x8010B4E4 (4 mod 8, so spimdisasm
- * attributes only its high word to the function that loads it) followed by the
- * 8.0 double at 0x8010B4F0.  Unreferenced pool entries have to be carried by
- * hand or the run comes out short. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B4EC.s")
+/* vel's initializer is the twelve bytes at 0x8010B4EC: cc1 puts it in this
+ * function's .rdata chunk, ahead of its float pool, and copies it with three
+ * lw/sw. While the function was assembly they needed a standalone pragma. */
+s32 func_801ACBD0(Bullet *b) {
+    Vec3f vel = { 0.0f, 4.0f, 0.0f };
+    Vec3f pos;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACBD0.s")
+    if (b->act.unkD8->unk000[0] != NULL) {
+        b->act.unk58.x = b->act.unk58.y = b->act.unk58.z = 0.0f;
+        if (!(b->act.unk28 & 0x1000000)) {
+            b->act.unkD0->unk1C = 1.06f;
+            b->act.unk24 = 20;
+            b->act.unk28 |= 0x1000000;
+            b->act.unkAC.xyz.x = func_80147000(21) - 10;
+            b->act.unkAC.xyz.y = func_80147000(21) - 10;
+            b->act.unkAC.xyz.z = func_80147000(21) - 10;
+            func_80149568(&b->act.unkAC.xyz);
+            b->act.unkAC.w = 0.2f;
+        } else {
+            b->act.unkAC.w = -b->act.unkAC.w;
+        }
+        vel.x = func_80147000(5) - 2;
+        vel.z = func_80147000(5) - 2;
+        vel.y = 6.0f;
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        pos.z = 9.0f;
+        func_801499A0(&pos, &pos, &b->act.unk9C);
+        pos.x += b->act.unk34.x;
+        pos.y += b->act.unk34.y;
+        pos.z += b->act.unk34.z;
+        func_801B66D4(1, &pos, &vel, 0, 0);
+    } else {
+        vel = b->act.unk58;
+        vel.x = vel.x * 0.7;
+        vel.y = vel.y * 0.7;
+        vel.z = vel.z * 0.7;
+        func_801B66D4(1, &b->act.unk34, &vel, 0, 0);
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACDFC.s")
 
@@ -904,5 +939,5 @@ void func_801AE348(Vec3f *pos) {
 }
 
 /* The last eight bytes of the run, after func_801AE348's pool: nothing in
- * .text names them, so they are carried by hand like D_8010B4EC. */
+ * .text names them, so they are carried by hand. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B568.s")
