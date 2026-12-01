@@ -427,7 +427,11 @@ build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's
 # epilogue is "addiu $sp / jr $ra / nop" in the ROM, i.e. the delay slot is
 # left empty, and gas -O2 fills it. Measured, not assumed -- the same C is
-# 42/45 at gas -O2 and 45/45 at gas -O1.
+# 42/45 at gas -O2 and 45/45 at gas -O1. And cc1 at -G0: func_801326F0 keeps
+# global addresses in $s registers across calls, which cc1 does only when it
+# cannot reach them $gp-relative -- 16/100 without -G0, 100/100 with it;
+# func_80132880 is 45/45 either way.
+build/src/code_801326F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_8011AB30. -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s3/$f20-$f23 across calls and delay slots are filled. The

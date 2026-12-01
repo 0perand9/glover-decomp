@@ -1560,4 +1560,14 @@ typedef struct Unk801E7530 {
     /* 0x5E */ s16 unk5E;       /* 8014A5C0 */
 } Unk801E7530; /* 0x60 */
 
+/* D_80290418, the audio bank func_801326F0 (code_801326F0.c) loads from ROM
+ * and code_801779C0.c hands to func_801C0EE0. One member, because the ROM
+ * builds `la $s2, 0x80290418` and reaches 0($s2) for a store and two loads
+ * (func_801326F0), the shape cc1 gives only to a member of an aggregate; as a
+ * bare pointer that function is 16/100. Its .bss slot is 8 bytes; what the
+ * other word is, nothing matched shows. */
+typedef struct PtrBank {
+    /* 0x00 */ void *bank;      /* 801326F0, 801779C0 */
+} PtrBank;
+
 #endif /* STRUCTS_H */

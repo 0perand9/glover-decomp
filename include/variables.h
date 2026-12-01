@@ -281,6 +281,9 @@ extern s32 *D_802902D4;
  * is from its being passed where an actor is expected. */
 extern Actor D_802902D8;
 
+/* (code_801326F0.c, code_801779C0.c) */
+extern PtrBank D_80290418;
+
 extern s32 D_80290428;
 
 /* The list of platforms: see PlatList in include/structs.h for why the count

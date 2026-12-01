@@ -146,7 +146,6 @@ typedef struct Song {
 } Song;
 
 extern u8   *D_80290410;
-extern void *D_80290418;
 extern Song  D_80290420;
 
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;
@@ -448,7 +447,7 @@ void func_80177A14(u8 arg0) {
     }
     D_80290420.data = D_80290410 + (D_B04E3EE0 - D_B04DA9A0);
     func_80141DD8((s32)D_80290420.data, start, end);
-    D_80290420.handle = func_801C0EE0(D_80290418, D_80290420.data);
+    D_80290420.handle = func_801C0EE0(D_80290418.bank, D_80290420.data);
     while (!func_801C0C1C(D_80290420.handle)) {
     }
     func_801C0C70(D_80290420.handle, 0x50);
