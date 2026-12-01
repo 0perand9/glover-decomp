@@ -131,6 +131,40 @@ void func_801B760C(Vec3f *pos) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7764.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7984.s")
+void func_801B7984(Vec3f *pos, f32 y) {
+    Vec3f v;
+    Vec3f dir;
+    f32 step;
+    f32 ang;
+    s32 i;
+    Pcl *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BDA4.s")
+    step = 6.283185308 / 5;
+    ang = func_80147000(6);
+    for (i = 0; i < 5; i++) {
+        v.x = 16.0f;
+        v.z = 0.0f;
+        func_801490AC(&v, &v, ang);
+        v.y = y;
+        func_80149318(&dir, &v);
+        dir.x *= 0.2;
+        dir.y = 0.0f;
+        dir.z *= 0.2;
+        v.x += pos->x;
+        v.y += pos->y;
+        v.z += pos->z;
+        ang += step;
+        p = func_801B66D4(0, &v, &dir, 0, 0);
+        if (p != NULL) {
+            if (i & 1) {
+                p->unkE8.unk21 |= 2;
+            }
+            p->unkE8.unk18 *= 2;
+            p->unkE8.unk1A *= 2;
+            p->unkE8.unk24.unk0A *= 2;
+            p->unkE8.unk24.unk08 *= 2;
+        }
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BDA8.s")
