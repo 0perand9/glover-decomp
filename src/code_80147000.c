@@ -183,6 +183,10 @@ extern MtxStack D_80284870;
  *   D_801061D8 f32 40000.0             func_801473F8's divisor
  *   D_801062EC f32 2.0                 func_801484F0's 2 / |q|^2
  *   D_801062F0 f32 1.0                 func_801484F0's diagonal
+ *   D_801062F4 f32 1.0   (const)       func_80148654, trace arm
+ *   D_801062F8 f32 0.5   (const)       func_80148654, trace arm
+ *   D_801062FC f32 1.0   (const)       func_80148654, diagonal arm
+ *   D_80106300 f32 0.5   (const)       func_80148654, diagonal arm
  *   D_80106324 f32 2.0                 func_80148C3C's half-angle
  *   D_80106328 f64 3.141592654         func_8014944C
  *   D_80106330 f64 6.283185308         func_8014944C
@@ -202,6 +206,10 @@ extern MtxStack D_80284870;
 extern f32 D_801061D8;
 extern f32 D_801062EC;
 extern f32 D_801062F0;
+extern const f32 D_801062F4;
+extern const f32 D_801062F8;
+extern const f32 D_801062FC;
+extern const f32 D_80106300;
 extern f32 D_80106324;
 extern f64 D_80106328;
 extern f64 D_80106330;
@@ -637,7 +645,93 @@ void func_801484F0(Quat *q, MtxF *m) {
     m->m[3][3] = D_801062F0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148654.s")
+/* Rotation matrix to quaternion, Shoemake's method: from the trace when it
+ * is positive, otherwise from the largest diagonal element i with j, k the
+ * next two axes cyclically. The inverse of func_801484F0 above.
+ * src/code_801425D0.c declares it `func_80148654(f32 *m, u8 *name)` and
+ * passes an f32[16] and the quaternion's address.
+ *
+ * ROM, 155 words:
+ *   80148684 m00 + m11 + m22 ; c.lt.s 0,tr          trace > 0 ?
+ *   801486AC sqrtf(tr + 1.0f) ; *0.5f, 0.5f / s       one load of 0.5f
+ *   801486EC w first, then x, y, z
+ *   80148730 the three-way choice of i, each arm setting i/j/k ($a1/$v1/$a0)
+ *            and &q[i]/&q[j]/&q[k] ($fp/$s3/$a2); the two i = 2 arms are
+ *            cross-jumped into one (8014877C)
+ *   801487AC row pointers m[i]/m[j]/m[k] and column offsets i*4/j*4/k*4
+ *   801487FC sqrtf(m[i][i] - (m[j][j] + m[k][k]) + 1.0f), then q[i], w, q[j],
+ *            q[k]
+ *
+ * WHY THIS SOURCE:
+ * - THE COMPONENT POINTERS ARE SOURCE VARIABLES. The ROM materialises
+ *   &q[i], &q[j], &q[k] as constants inside each arm while i/j/k survive
+ *   the join for the matrix indexing, so the original set both; an index
+ *   into the quaternion after the join would compute the addresses there.
+ * - each arm assigns the pointer before its index (qi, i, qj, j, qk, k);
+ *   the index-first order gives 95/155.
+ * - THE FOUR LITERALS ARE `extern const` (run 22 .rodata, not owned by this
+ *   file; see the RODATA note at the top). Each 0.5f is loaded once and
+ *   used for both s * 0.5f and 0.5f / s, across the store of q->w / *qi; a
+ *   plain extern is reloaded after that store (length 157, 112/155), and
+ *   const (RTX_UNCHANGING, the same spelling code_80155B90.c uses) is what
+ *   a literal would have given. The two 1.0f are indifferent; they are const
+ *   for consistency with their 0.5f. The same text with real literals is
+ *   also 155/155, so nothing else depends on the spelling.
+ * Scored 155/155 FULL MATCH. */
+void func_80148654(MtxF *m, Quat *q) {
+    f32 tr;
+    f32 s;
+    s32 i, j, k;
+    f32 *qi, *qj, *qk;
+
+    tr = m->m[0][0] + m->m[1][1] + m->m[2][2];
+    if (tr > 0.0f) {
+        s = sqrtf(tr + D_801062F4);
+        q->w = s * D_801062F8;
+        s = D_801062F8 / s;
+        q->xyz.x = (m->m[1][2] - m->m[2][1]) * s;
+        q->xyz.y = (m->m[2][0] - m->m[0][2]) * s;
+        q->xyz.z = (m->m[0][1] - m->m[1][0]) * s;
+    } else {
+        if (m->m[0][0] < m->m[1][1]) {
+            if (m->m[1][1] < m->m[2][2]) {
+                qi = &q->xyz.z;
+                i = 2;
+                qj = &q->xyz.x;
+                j = 0;
+                qk = &q->xyz.y;
+                k = 1;
+            } else {
+                qi = &q->xyz.y;
+                i = 1;
+                qj = &q->xyz.z;
+                j = 2;
+                qk = &q->xyz.x;
+                k = 0;
+            }
+        } else if (m->m[0][0] < m->m[2][2]) {
+            qi = &q->xyz.z;
+            i = 2;
+            qj = &q->xyz.x;
+            j = 0;
+            qk = &q->xyz.y;
+            k = 1;
+        } else {
+            qi = &q->xyz.x;
+            i = 0;
+            qj = &q->xyz.y;
+            j = 1;
+            qk = &q->xyz.z;
+            k = 2;
+        }
+        s = sqrtf(m->m[i][i] - (m->m[j][j] + m->m[k][k]) + D_801062FC);
+        *qi = s * D_80106300;
+        s = D_80106300 / s;
+        q->w = (m->m[j][k] - m->m[k][j]) * s;
+        *qj = (m->m[i][j] + m->m[j][i]) * s;
+        *qk = (m->m[i][k] + m->m[k][i]) * s;
+    }
+}
 
 /* Quaternion product dst = a * b (Hamilton, w the scalar part), built in a
  * stack Quat and copied out so dst may alias a or b. src/code_80155B90.c
