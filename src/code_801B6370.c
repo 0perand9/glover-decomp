@@ -40,6 +40,22 @@
 #include "functions.h"
 #include "variables.h"
 
+/* The particle kinds, 0x14 bytes each, indexed by Pcl.unkE5 (func_801B66D4
+ * stores its first argument there, clamped to 0x17). func_801B66D4 reads the
+ * first five members: +0x00 into act.unk28, +0x04 plus a func_80147000 roll
+ * of +0x06 into unkE6, +0x08 into act.unk30, +0x0C into the scale. +0x10 is
+ * the kind a dying particle is replaced by (func_801B6A78); 0x18 means none. */
+typedef struct PclKind {
+    /* 0x00 */ u32 unk00;
+    /* 0x04 */ u16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} PclKind; /* 0x14 */
+
+extern PclKind D_801F1F04[];
+
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
  * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
@@ -65,7 +81,21 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B66D4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6A78.s")
+void func_801B6A78(Pcl *p) {
+    if (D_801F1F04[p->unkE5].unk10 != 0x18) {
+        p->unkE4 = 0;
+        func_8014ACB4(&p->unkE8);
+        func_801B66D4(D_801F1F04[p->unkE5].unk10, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
+    } else {
+        func_8014ACB4(&p->unkE8);
+        func_8015CB44(&p->act);
+        p->unkE4 = 0;
+        if (p == D_8028FBD8.unk518) {
+            D_8028FBD8.unk518 = NULL;
+        }
+        func_801625F0(&p->act, 0x1E);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6B3C.s")
 
