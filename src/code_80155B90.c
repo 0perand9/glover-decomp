@@ -157,6 +157,7 @@ extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
 extern const f32 D_801071E4;
+extern const f32 D_80107028;
 
 
 
@@ -188,6 +189,8 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8015C1D4(Obj *obj);
+void func_80158D44(Vec3f *arg0, Vec3f *arg1);
+f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80155B90.s")
@@ -200,9 +203,42 @@ void func_8015C1D4(Obj *obj);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80157708.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158D44.s")
+void func_80158D44(Vec3f *arg0, Vec3f *arg1) {
+    f32 d;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158DC4.s")
+    func_80149568(arg0);
+    d = -(arg0->x * arg1->x + arg0->y * arg1->y + arg0->z * arg1->z);
+    func_80148D0C(arg0, arg1, d + d);
+    func_80149568(arg0);
+}
+
+f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
+    Vec3f d;
+    f32 t;
+    f32 dist;
+    s16 i;
+
+    for (i = 0; i < 3; i++) {
+        if (*(arg1->unk10 + i + 18) == D_80107028) {
+            continue;
+        }
+        t = *(arg1->unk10 + i * 3 + 9) * arg0->x + *(arg1->unk10 + i * 3 + 10) * arg0->y + *(arg1->unk10 + i * 3 + 11) * arg0->z -
+            (*(arg1->unk10 + i * 3) * *(arg1->unk10 + i * 3 + 9) + *(arg1->unk10 + i * 3 + 1) * *(arg1->unk10 + i * 3 + 10) +
+             *(arg1->unk10 + i * 3 + 2) * *(arg1->unk10 + i * 3 + 11));
+        if (t < 0.0f || t > *(arg1->unk10 + i + 18)) {
+            continue;
+        }
+        func_80148CC8(arg3, (Vec3f *)&arg1->unk10[i * 3], (Vec3f *)&arg1->unk10[i * 3 + 9], t);
+        d.x = arg0->x - arg3->x;
+        d.y = arg0->y - arg3->y;
+        d.z = arg0->z - arg3->z;
+        dist = d.x * d.x + d.y * d.y + d.z * d.z;
+        if (dist < arg2 * arg2) {
+            return sqrtf(dist);
+        }
+    }
+    return 0.0f;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158F84.s")
 
