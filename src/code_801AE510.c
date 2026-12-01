@@ -218,14 +218,6 @@ typedef struct ObjB {
     /* 0x0D8 */ Cand **unk0D8;
 } ObjB;
 
-/* 16 bytes of output buffer; the type func_801B1B4C fills it with is not
- * recovered, only its size and 4-byte alignment, which is all the frame
- * layout depends on. */
-typedef struct OutQ {
-    /* 0x00 */ u8 unk00[0x10];
-} OutQ;
-
-extern u8 D_8029030C[];
 extern Blk D_80290300;
 extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
@@ -276,8 +268,10 @@ extern f64 D_8010BAAC;
 extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
 extern SurfType D_801ED74C[];
+extern f32 D_801F1AE8;
+extern f32 D_801F1AEC;
 
-void func_801B1B4C(u8 *arg0, OutQ *arg1);
+s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 void func_8018C700(s16 arg0, s32 arg1);
@@ -595,14 +589,82 @@ s32 func_801B1580(void) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B182C.s")
+/* Eases D_802902D8 toward the position func_801B1B4C proposes (`a`) by a
+ * factor kept in D_801F1AE8, which itself chases D_801F1AEC: 1 when the
+ * other point (`b`) passes a test against D_8029F978's horizontal velocity
+ * whose sense func_801B1B4C's result selects, else the stick length / 200,
+ * at most 1.
+ *
+ * func_801B1B4C returns that flag in $v0 (`addu $a1,$v0,$zero` at
+ * 0x801B1858), and both of its arguments are Vec3f: here the first is
+ * copied 12 bytes into D_802902D8.unk34 and the second read as x/y/z, and
+ * func_801B1E48 below passes D_802902D8.unk34 itself.
+ *
+ * The dot product is a local assigned in each arm, not the bare expression
+ * in the comparison: written inline, the comparand's load outranks the sum
+ * in local-alloc and the two trade $f0/$f2 (194/200). */
+void func_801B182C(void) {
+    Vec3f d;
+    Vec3f a;
+    Vec3f b;
+    Vec3f c;
+    s32 v;
+    s32 hit;
+    f32 t;
+    f32 dot;
+
+    hit = 0;
+    v = func_801B1B4C(&a, &b);
+    D_802902D8.unk58.y = 0.0f;
+    if ((D_80290300.flags & 0x2000) || D_8028FBD8.unk4B8 != NULL) {
+        D_802902D8.unk34 = a;
+        return;
+    }
+    c.x = b.x - D_802902D8.unk34.x;
+    c.y = b.y - D_802902D8.unk34.y;
+    c.z = b.z - D_802902D8.unk34.z;
+    if (v != 0) {
+        dot = c.x * D_8029F978.unk58.x + c.z * D_8029F978.unk58.z;
+        if (dot < D_802902D8.unk58.y) {
+            hit = 1;
+            D_801F1AEC = 1.0f;
+        }
+    } else {
+        dot = c.x * D_8029F978.unk58.x + c.z * D_8029F978.unk58.z;
+        if (dot > D_802902D8.unk58.y) {
+            hit = 1;
+            D_801F1AEC = 1.0f;
+        }
+    }
+    if (hit == 0) {
+        D_801F1AEC = MIN(D_801FAA90[D_80202218].unk004 / 100.0f / 2.0f, 1.0f);
+    }
+    D_801F1AE8 += (D_801F1AEC - D_801F1AE8) / 4.0f;
+    t = D_801F1AE8 < 0.3 ? 0.3f : D_801F1AE8;
+    if (D_801FAA90[D_80202218].unk004 != 0.0f) {
+        D_801F1AEC = t = D_801F1AE8 = 1.0f;
+    }
+    d.x = a.x - D_802902D8.unk34.x;
+    d.y = a.y - D_802902D8.unk34.y;
+    d.z = a.z - D_802902D8.unk34.z;
+    d.x *= t;
+    d.y *= t;
+    d.z *= t;
+    D_802902D8.unk34.x += d.x;
+    D_802902D8.unk34.y += d.y;
+    D_802902D8.unk34.z += d.z;
+    if (D_802902D8.unkD4->unk04 == 3 && D_8029F978.unkD8->unk188 == 0
+        && D_802902D8.unk34.y < D_8029F978.unk34.y && D_8029F468.unk1F != 4) {
+        D_802902D8.unk34.y = D_8029F978.unk34.y;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1B4C.s")
 
 void func_801B1E48(void) {
-    OutQ sp10;
+    Vec3f sp10;
 
-    func_801B1B4C(D_8029030C, &sp10);
+    func_801B1B4C(&D_802902D8.unk34, &sp10);
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1E70.s")

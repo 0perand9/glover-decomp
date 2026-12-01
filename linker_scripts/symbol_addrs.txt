@@ -910,6 +910,12 @@ D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
 D_8010B848 = 0x8010B848; // type:f32 size:0x4
 D_8010B84C = 0x8010B84C; // type:f32 size:0x4
 D_8010BA74 = 0x8010BA74; // type:f32 size:0x4
+// func_801B182C's last 1.0f.  The same fold: spimdisasm read it as an f64
+// with the high word of func_801B1B4C's double at 0x8010B8F4 (4 mod 8),
+// which has to stay in func_801B1B4C.s now that func_801B182C's C pool
+// emits the 1.0f.
+D_8010B8F0 = 0x8010B8F0; // type:f32 size:0x4
+D_8010B8F4 = 0x8010B8F4; // type:f32 size:0x4
 // func_801AE510's -1.0f.  The same fold: spimdisasm read it as an f64 with
 // the high word of func_801AEC14's 0.7 double (0x8010B664, 4 mod 8), which
 // that function's C pool now emits; the head of the double is named so that
