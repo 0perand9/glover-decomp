@@ -133,25 +133,30 @@ struct ActCol {
     /* 0x189 */ u8 unk189;
 };
 
-/* One field of a 0xC0-byte per-kind record indexed by a bullet's kind: the ROM's
- * index is kind * 0xC0 (sll 1 / addu / sll 6). Spelling it as
- * "extern f32 D_801F03B8[]" indexed [kind * 48] gives the same three
- * instructions but allocates 8 bytes of frame vars nothing reads, which is
- * 8 bytes more than func_801AAFC8's frame. */
+/* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
+ * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(D_801F0330)) and
+ * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
+ * same thirty records from the same base (its `Slot`, which names +0x14 as
+ * the s16 it tests).  func_801A8EF8 reads that s16 as the bullet's sprite
+ * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88. */
 typedef struct Kind {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8 unk04[0xBC];
+    /* 0x00 */ u8  unk00[0x14];
+    /* 0x14 */ s16 count;
+    /* 0x16 */ u8  pad16[0x72];
+    /* 0x88 */ f32 unk88;
+    /* 0x8C */ u8  pad8C[8];
+    /* 0x94 */ f32 unk94;
+    /* 0x98 */ u8  pad98[4];
+    /* 0x9C */ u16 unk9C;
+    /* 0x9E */ u8  pad9E[2];
+    /* 0xA0 */ u8  unkA0;
+    /* 0xA1 */ u8  padA1[3];
+    /* 0xA4 */ u32 flags;
+    /* 0xA8 */ f32 unkA8;
+    /* 0xAC */ f32 unkAC;
+    /* 0xB0 */ f32 unkB0;
+    /* 0xB4 */ u8  padB4[0xC];
 } Kind;
-
-/* The SAME 0xC0-byte per-kind record as Kind, but named off its true base
- * D_801F0344 so the s16 count at the record's offset 0 can be read.  The f32
- * the other functions reach through D_801F03B8 is this record at +0x74
- * (0x801F03B8 - 0x801F0344 = 0x74).  func_801A8EF8 indexes it by
- * kind * 0xC0 (sll 1 / addu / sll 6) exactly as Kind is indexed. */
-typedef struct KindCount {
-    /* 0x00 */ s16 count;
-    /* 0x02 */ u8 pad[0xBE];
-} KindCount;
 
 /* The block whose base address func_801AAC30 keeps in one register.  Its
  * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
@@ -211,9 +216,8 @@ typedef struct Group {
 extern ListJ D_80299250;
 extern Group D_802993A0;
 extern Blk D_80290300;
-extern Kind D_801F03B8[];
+extern Kind D_801F0330[];
 
-extern KindCount D_801F0344[];
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
@@ -303,7 +307,7 @@ __inline void func_801A8E54(Bullet *n) {
  *     materialises the address once (`la $a0,%lo(D_8029F394)`) and does lw/sw
  *     off it -- the "two or more refs to one member address" row of the
  *     addressing table.  A bare scalar would emit lui/%hi twice.
- *   - The loop bound D_801F0344[n->kind].count is re-read every iteration
+ *   - The loop bound D_801F0330[n->kind].count is re-read every iteration
  *     (the ROM reloads n, re-reads kind, recomputes the kind*0xC0 index and
  *     the lh each pass), which is a `for (i=0; i<...count; i++)` with the count
  *     expression in the condition, not hoisted.
@@ -324,7 +328,7 @@ void func_801A8EF8(Bullet *n) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
         D_8029F210.count--;
-        for (i = 0; i < D_801F0344[n->kind].count; i++) {
+        for (i = 0; i < D_801F0330[n->kind].count; i++) {
             func_8014ACB4(&n->sub[i]);
         }
         func_80178704(&n->sfx);
@@ -338,14 +342,44 @@ void func_801A8EF8(Bullet *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A96A8.s")
 
-/* "Bullet\0\0" at 0x8010B364 plus the first half of the 0.7 double at
- * 0x8010B36C.  Nothing in .text references either -- the name is reached
- * through the per-kind record table in .data -- so both are standalone. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B364.s")
+Bullet *func_801AA5BC(s16 kind) {
+    Kind *k = &D_801F0330[kind];
+    s32 flags;
+    Bullet *b;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B368.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA5BC.s")
+    flags = 0x11;
+    if (k->flags & 0x18) {
+        flags |= 0x2;
+    }
+    if (k->flags & 0x100) {
+        flags |= 0x8;
+    }
+    b = func_8013FCDC(0x184, 1, "Bullet");
+    func_80142700(&b->act, flags);
+    if (k->flags & 0x100) {
+        b->act.unkCC->unk08 = k->unkB0 * 0.7;
+        b->act.unkCC->unk0C = 0;
+        b->act.unkCC->unk0D = 0xFF;
+        b->act.unkCC->unk0E = 0x28;
+    }
+    b->unk15C = 0;
+    b->kind = kind;
+    b->act.unk24 = k->unk9C;
+    b->act.unkD0->unk00 = k->unk94;
+    b->act.unk20 = 4;
+    b->act.unk28 = k->flags;
+    b->unk160 = k->unkA0;
+    b->act.unkD0->unk08 = k->unkA8;
+    if (b->act.unkD8 != NULL) {
+        b->act.unkD8->unk070 = b->act.unkD8->unk074 = b->act.unk30 = k->unkB0;
+    }
+    b->act.unk70 = k->unkAC;
+    b->act.unkD0->unk18 = k->unkAC;
+    b->act.unkD0->unk20 = 1.0f;
+    b->act.unkD4->unk02 = -1;
+    b->act.unk22 = 1;
+    return b;
+}
 
 /* THE FIRST FUNCTION HERE TO USE THE OWNED RODATA RUN, and the proof that the
  * carve works.  Its four literals are written as ordinary C -- 40.0f, the
@@ -567,9 +601,9 @@ s32 func_801AAFC8(Bullet *o) {
                     o->act.unk58.z * o->act.unk58.z);
         if (len != 0.0f) {
             o->act.unk58.x = o->act.unk58.x *
-                ((len + D_801F03B8[o->kind].unk00) / len);
+                ((len + D_801F0330[o->kind].unk88) / len);
             o->act.unk58.z = o->act.unk58.z *
-                ((len + D_801F03B8[o->kind].unk00) / len);
+                ((len + D_801F0330[o->kind].unk88) / len);
         }
     }
     return 0;
@@ -725,8 +759,8 @@ s32 func_801AC398(Bullet *b) {
     }
     b->act.unk58.y += bob;
     func_801490AC(&b->act.unk58, &b->act.unk58, (f32)(func_80147000(21) - 10) / 100.0f);
-    b->act.unk58.x *= D_801F03B8[b->kind].unk00 + 1.0f;
-    b->act.unk58.z *= D_801F03B8[b->kind].unk00 + 1.0f;
+    b->act.unk58.x *= D_801F0330[b->kind].unk88 + 1.0f;
+    b->act.unk58.z *= D_801F0330[b->kind].unk88 + 1.0f;
     if (b->act.unkBC.x != D_801F1A7C) {
         s = b->act.unkD8->unk070 * D_801F1A7C / b->act.unkD8->unk074;
         b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
