@@ -229,4 +229,31 @@ void func_801BC43C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BC5E4.s")
+s32 func_801BC5E4(s32 arg0) {
+    switch (arg0) {
+    case 1:
+        if (D_801E7530[0].unk01 == 8) {
+            return 0;
+        }
+        break;
+    case 5:
+        if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || D_801E7530[0].unk01 == 8 || D_801EFCFC != 0) {
+            return 0;
+        }
+        break;
+    case 18:
+    case 19:
+        if (D_801EFCFC != 0 || D_801EC740 == 2) {
+            return 0;
+        }
+        break;
+    case 14:
+    case 15:
+        if (D_801E7530[0].unk01 == 13 || D_801E7530[0].unk01 == 18 || D_801E7530[0].unk01 == 23 || D_801E7530[0].unk01 == 28 || D_801E7530[0].unk01 == 33 || D_801E7530[0].unk01 == 38 ||
+            D_801E7530[0].unk01 == 40) {
+            return 0;
+        }
+        break;
+    }
+    return 1;
+}
