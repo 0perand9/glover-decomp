@@ -181,6 +181,12 @@ extern MtxStack D_80284870;
  * compares/adds in double (unsuffixed literals in the original source).
  * Values from the .rodata dump:
  *   D_801061D8 f32 40000.0             func_801473F8's divisor
+ *   D_801062EC f32 2.0                 func_801484F0's 2 / |q|^2
+ *   D_801062F0 f32 1.0                 func_801484F0's diagonal
+ *   D_801062F4 f32 1.0   (const)       func_80148654, trace arm
+ *   D_801062F8 f32 0.5   (const)       func_80148654, trace arm
+ *   D_801062FC f32 1.0   (const)       func_80148654, diagonal arm
+ *   D_80106300 f32 0.5   (const)       func_80148654, diagonal arm
  *   D_80106324 f32 2.0                 func_80148C3C's half-angle
  *   D_80106328 f64 3.141592654         func_8014944C
  *   D_80106330 f64 6.283185308         func_8014944C
@@ -198,6 +204,12 @@ extern MtxStack D_80284870;
  * Equal values are separate entries because each use of a literal got its
  * own pool slot in the original object. */
 extern f32 D_801061D8;
+extern f32 D_801062EC;
+extern f32 D_801062F0;
+extern const f32 D_801062F4;
+extern const f32 D_801062F8;
+extern const f32 D_801062FC;
+extern const f32 D_80106300;
 extern f32 D_80106324;
 extern f64 D_80106328;
 extern f64 D_80106330;
@@ -236,12 +248,12 @@ f32  func_80148E0C(Vec3f *a, Vec3f *b);
 void func_80149688(f32 *p);
 void func_801497D4(MtxF *m);
 void func_80149940(void);
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Still-asm functions of this file that the C here calls. */
 void func_801489F0(Quat *dst, Quat *src);
-void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* The XZ-only variants below (no y component) are not truncated
  * decompilations: the ROM touches offsets 0x0 and 0x8 and not 0x4. They are
@@ -573,9 +585,153 @@ f32 func_801473F8(f32 x) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148000.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801484F0.s")
+/* Quaternion to rotation matrix (Shoemake's form, normalising by
+ * s = 2 / |q|^2 so q need not be unit length); the bottom row and right
+ * column are 0 with 1 in the corner. src/code_801425D0.c declares it
+ * `func_801484F0(Quat *q, f32 *m)` and passes an f32[16].
+ *
+ * ROM, 89 words: leaf, $f20-$f29 saved; 2.0f (D_801062EC) / |q|^2 by
+ * div.s, the twelve products, then 1.0f (D_801062F0) loaded ONCE and used
+ * by all four diagonal terms; six `sw $zero` for the zero elements.
+ *
+ * WHY THIS SOURCE:
+ * - the matrix is an MtxF *, written through its member array. With
+ *   `f32 m[4][4]` the stores do not carry MEM_IN_STRUCT_P, so each store
+ *   may alias the 1.0f extern and cc1 reloads it after the first stores
+ *   (87 words, 10/89). Through the struct member it is loaded once, as
+ *   in the ROM. MtxF * is also how func_801497D4 / func_80149834 take a
+ *   matrix in this file.
+ * - the products are the textbook xs/ys/zs, wx/wy/wz, xx/xy/xz, yy/yz/zz
+ *   with the quaternion's member first, which is the ROM's mul.s operand
+ *   order.
+ * - 2.0f and 1.0f are run-22 externs like the rest of this file's
+ *   literals (see the RODATA note at the top).
+ * Scored 89/89 FULL MATCH. */
+void func_801484F0(Quat *q, MtxF *m) {
+    f32 s;
+    f32 xs, ys, zs;
+    f32 wx, wy, wz;
+    f32 xx, xy, xz;
+    f32 yy, yz, zz;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148654.s")
+    s = D_801062EC / (q->xyz.x * q->xyz.x + q->xyz.y * q->xyz.y + q->xyz.z * q->xyz.z + q->w * q->w);
+    xs = q->xyz.x * s;
+    ys = q->xyz.y * s;
+    zs = q->xyz.z * s;
+    wx = q->w * xs;
+    wy = q->w * ys;
+    wz = q->w * zs;
+    xx = q->xyz.x * xs;
+    xy = q->xyz.x * ys;
+    xz = q->xyz.x * zs;
+    yy = q->xyz.y * ys;
+    yz = q->xyz.y * zs;
+    zz = q->xyz.z * zs;
+    m->m[0][0] = D_801062F0 - (yy + zz);
+    m->m[0][1] = xy + wz;
+    m->m[0][2] = xz - wy;
+    m->m[0][3] = 0.0f;
+    m->m[1][0] = xy - wz;
+    m->m[1][1] = D_801062F0 - (xx + zz);
+    m->m[1][2] = yz + wx;
+    m->m[1][3] = 0.0f;
+    m->m[2][0] = xz + wy;
+    m->m[2][1] = yz - wx;
+    m->m[2][2] = D_801062F0 - (xx + yy);
+    m->m[2][3] = 0.0f;
+    m->m[3][0] = 0.0f;
+    m->m[3][1] = 0.0f;
+    m->m[3][2] = 0.0f;
+    m->m[3][3] = D_801062F0;
+}
+
+/* Rotation matrix to quaternion, Shoemake's method: from the trace when it
+ * is positive, otherwise from the largest diagonal element i with j, k the
+ * next two axes cyclically. The inverse of func_801484F0 above.
+ * src/code_801425D0.c declares it `func_80148654(f32 *m, u8 *name)` and
+ * passes an f32[16] and the quaternion's address.
+ *
+ * ROM, 155 words:
+ *   80148684 m00 + m11 + m22 ; c.lt.s 0,tr          trace > 0 ?
+ *   801486AC sqrtf(tr + 1.0f) ; *0.5f, 0.5f / s       one load of 0.5f
+ *   801486EC w first, then x, y, z
+ *   80148730 the three-way choice of i, each arm setting i/j/k ($a1/$v1/$a0)
+ *            and &q[i]/&q[j]/&q[k] ($fp/$s3/$a2); the two i = 2 arms are
+ *            cross-jumped into one (8014877C)
+ *   801487AC row pointers m[i]/m[j]/m[k] and column offsets i*4/j*4/k*4
+ *   801487FC sqrtf(m[i][i] - (m[j][j] + m[k][k]) + 1.0f), then q[i], w, q[j],
+ *            q[k]
+ *
+ * WHY THIS SOURCE:
+ * - THE COMPONENT POINTERS ARE SOURCE VARIABLES. The ROM materialises
+ *   &q[i], &q[j], &q[k] as constants inside each arm while i/j/k survive
+ *   the join for the matrix indexing, so the original set both; an index
+ *   into the quaternion after the join would compute the addresses there.
+ * - each arm assigns the pointer before its index (qi, i, qj, j, qk, k);
+ *   the index-first order gives 95/155.
+ * - THE FOUR LITERALS ARE `extern const` (run 22 .rodata, not owned by this
+ *   file; see the RODATA note at the top). Each 0.5f is loaded once and
+ *   used for both s * 0.5f and 0.5f / s, across the store of q->w / *qi; a
+ *   plain extern is reloaded after that store (length 157, 112/155), and
+ *   const (RTX_UNCHANGING, the same spelling code_80155B90.c uses) is what
+ *   a literal would have given. The two 1.0f are indifferent; they are const
+ *   for consistency with their 0.5f. The same text with real literals is
+ *   also 155/155, so nothing else depends on the spelling.
+ * Scored 155/155 FULL MATCH. */
+void func_80148654(MtxF *m, Quat *q) {
+    f32 tr;
+    f32 s;
+    s32 i, j, k;
+    f32 *qi, *qj, *qk;
+
+    tr = m->m[0][0] + m->m[1][1] + m->m[2][2];
+    if (tr > 0.0f) {
+        s = sqrtf(tr + D_801062F4);
+        q->w = s * D_801062F8;
+        s = D_801062F8 / s;
+        q->xyz.x = (m->m[1][2] - m->m[2][1]) * s;
+        q->xyz.y = (m->m[2][0] - m->m[0][2]) * s;
+        q->xyz.z = (m->m[0][1] - m->m[1][0]) * s;
+    } else {
+        if (m->m[0][0] < m->m[1][1]) {
+            if (m->m[1][1] < m->m[2][2]) {
+                qi = &q->xyz.z;
+                i = 2;
+                qj = &q->xyz.x;
+                j = 0;
+                qk = &q->xyz.y;
+                k = 1;
+            } else {
+                qi = &q->xyz.y;
+                i = 1;
+                qj = &q->xyz.z;
+                j = 2;
+                qk = &q->xyz.x;
+                k = 0;
+            }
+        } else if (m->m[0][0] < m->m[2][2]) {
+            qi = &q->xyz.z;
+            i = 2;
+            qj = &q->xyz.x;
+            j = 0;
+            qk = &q->xyz.y;
+            k = 1;
+        } else {
+            qi = &q->xyz.x;
+            i = 0;
+            qj = &q->xyz.y;
+            j = 1;
+            qk = &q->xyz.z;
+            k = 2;
+        }
+        s = sqrtf(m->m[i][i] - (m->m[j][j] + m->m[k][k]) + D_801062FC);
+        *qi = s * D_80106300;
+        s = D_80106300 / s;
+        q->w = (m->m[j][k] - m->m[k][j]) * s;
+        *qj = (m->m[i][j] + m->m[j][i]) * s;
+        *qk = (m->m[i][k] + m->m[k][i]) * s;
+    }
+}
 
 /* Quaternion product dst = a * b (Hamilton, w the scalar part), built in a
  * stack Quat and copied out so dst may alias a or b. src/code_80155B90.c
@@ -1351,7 +1507,7 @@ void func_80149940(void) {
 }
 
 /* Rotate src by quaternion q into dst: func_801489F0 (still asm) converts q
- * into a 16-byte stack temporary, which func_801499EC (still asm) then
+ * into a 16-byte stack temporary, which func_801499EC (below) then
  * applies to src. src/code_8011AB30.c declares it
  * `func_801499A0(Vec3 *dst, Vec3 *src, Quat *q)` (code_80155B90.c's
  * `(Vec3f *, Unk58 *, f32 *)` is the same call with looser types).
@@ -1373,7 +1529,67 @@ void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q) {
     func_801499EC(dst, src, &t);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801499EC.s")
+/* Rotate src about the unit axis q->xyz by the angle q->w into dst
+ * (Rodrigues by decomposition): par is src's projection on the axis, perp
+ * the remainder, cr = axis x perp rescaled to |perp|; then
+ * dst = par + cos(w) * perp + sin(w) * cr. A src on the axis (|perp| == 0)
+ * is copied straight through. func_801499A0 above calls it with the
+ * axis-angle func_801489F0 builds.
+ *
+ * ROM, 152 words: frame 0x60 with par/perp/cr at sp+0x10/0x20/0x30; $s2 =
+ * dst, $s1 = src, $s0 = q; the two sqrtf are inline sqrt.s with the library
+ * call on the NaN path; cosf before sinf.
+ *
+ * WHY THIS SOURCE:
+ * - ONE SCALAR f carries the dot product, then |perp|, then |perp| / |cr|:
+ *   the ROM keeps all three in $f20, down to the dot product's partial
+ *   sums (add.s $f20,$f20,...). The dot product is accumulated with +=;
+ *   the single-expression sum puts the partials in a scratch register and
+ *   the sqrt result in $f10 rather than $f14 -- measured 140/152 -- and a
+ *   separate d for the dot product changes the length (151 words).
+ * - cr is computed BEFORE |perp|: its three stores precede the first
+ *   sqrtf's NaN-path call, which is why cr is reloaded from the stack
+ *   afterwards. With |perp| first cse keeps cr in registers (76/152).
+ * Scored 152/152 FULL MATCH. */
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q) {
+    Vec3f par;
+    Vec3f perp;
+    Vec3f cr;
+    f32 f;
+    f32 m;
+    f32 c;
+    f32 s;
+
+    f = src->x * q->xyz.x;
+    f += src->y * q->xyz.y;
+    f += src->z * q->xyz.z;
+    par.x = f * q->xyz.x;
+    par.y = f * q->xyz.y;
+    par.z = f * q->xyz.z;
+    perp.x = src->x - par.x;
+    perp.y = src->y - par.y;
+    perp.z = src->z - par.z;
+    cr.x = q->xyz.y * perp.z - q->xyz.z * perp.y;
+    cr.y = q->xyz.z * perp.x - q->xyz.x * perp.z;
+    cr.z = q->xyz.x * perp.y - q->xyz.y * perp.x;
+    f = sqrtf(perp.x * perp.x + perp.y * perp.y + perp.z * perp.z);
+    if (f == 0.0f) {
+        *dst = *src;
+        return;
+    }
+    m = sqrtf(cr.x * cr.x + cr.y * cr.y + cr.z * cr.z);
+    if (m != 0.0f) {
+        f /= m;
+        cr.x *= f;
+        cr.y *= f;
+        cr.z *= f;
+    }
+    c = cosf(q->w);
+    s = sinf(q->w);
+    dst->x = par.x + c * perp.x + s * cr.x;
+    dst->y = par.y + c * perp.y + s * cr.y;
+    dst->z = par.z + c * perp.z + s * cr.z;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149C4C.s")
 
