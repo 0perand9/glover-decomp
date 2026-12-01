@@ -238,7 +238,6 @@ typedef struct Unk801F21BC {
 } Unk801F21BC; /* 0x2C */
 extern Unk801F21BC D_801F21BC[];
 extern u8 D_801F2198[];
-extern u8 D_802AAFF0[];
 
 /* 8-byte records whose first word points to text. */
 typedef struct Unk801EAF00 {
