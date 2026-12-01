@@ -35,9 +35,9 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * The point of the carve is that these can be decompiled: a function in an
+ * uncarved blob cannot be worked at all, because its object's rodata
+ * ownership and its neighbours are unknown.
  */
 
 #include "common.h"
@@ -75,6 +75,31 @@ typedef struct List {
 } List;
 
 extern List D_80299210;
+
+/* The object's own rotation (Plat+0x2C; src/code_80179810.c's Spin): the
+ * angles this frame and last. */
+typedef struct PlatSpin {
+    /* 0x00 */ u8    pad00[0x38];
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Vec3f unk44;
+} PlatSpin;
+
+/* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
+ * an on flag, a strength (its sign picks which actors it moves, by flag
+ * 0x800 or 0x400) and three factors func_8018AA60 reads. */
+typedef struct PlatFan {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+} PlatFan; /* 0x20 */
+
+f32 sqrtf(f32 x);
+
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 
 void func_8018A9D0(void) {
@@ -115,7 +140,75 @@ void func_8018A9F8(Node *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/D_801095B0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AA60.s")
+void func_8018AA60(Plat *o) {
+    PlatFan *fan;
+    PlatSpin *spin;
+    Actor *a;
+    Vec3f push;
+    Vec3f d;
+    Vec3f axis;
+    f32 ang;
+    f32 dot;
+    f32 lim;
+    f32 distSq;
+    f32 dist;
+    f32 f;
+    f32 mass;
+    f32 vy;
+
+    if (o->unk48 == NULL) {
+        return;
+    }
+    fan = o->unk48;
+    spin = o->unk2C;
+    if (spin != NULL) {
+        if ((ang = spin->unk38.y - spin->unk44.y) != 0.0f) {
+            func_801490AC(&fan->unk00, &fan->unk00, ang);
+        } else if ((ang = spin->unk38.x - spin->unk44.x) != 0.0f) {
+            func_8014915C(&fan->unk00, &fan->unk00, ang, 0);
+        } else if ((ang = spin->unk38.z - spin->unk44.z) != 0.0f) {
+            func_8014915C(&fan->unk00, &fan->unk00, ang, 2);
+        }
+    }
+    if (fan->unk0C != 1) {
+        return;
+    }
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        if ((fan->unk10 > 0.0f && (a->unk28 & 0x800)) || (fan->unk10 < 0.0f && (a->unk28 & 0x400))) {
+            d.x = a->unk34.x - o->act.unk34.x;
+            d.y = a->unk34.y - o->act.unk34.y;
+            d.z = a->unk34.z - o->act.unk34.z;
+            dot = d.x * fan->unk00.x + d.y * fan->unk00.y + d.z * fan->unk00.z;
+            if (dot <= 0.0f) {
+                continue;
+            }
+            func_80148CC8(&axis, &d, &fan->unk00, fan->unk1C);
+            func_80149568(&axis);
+            lim = axis.x * fan->unk00.x + axis.y * fan->unk00.y + axis.z * fan->unk00.z;
+            if (fan->unk14 < lim) {
+                distSq = d.x * d.x + d.y * d.y + d.z * d.z;
+                dist = sqrtf(distSq);
+                dot /= dist;
+                if (dot <= 0.1 || distSq < a->unk30 * a->unk30) {
+                    continue;
+                }
+                f = fan->unk10 * (lim - fan->unk14) / (distSq * dot * dot * (1.0f - fan->unk14));
+                mass = a->unkD0->unk00 > 0.1 ? a->unkD0->unk00 : 0.1f;
+                f *= 10.0f / mass;
+                if (ABS(f * (fan->unk18 + 1.0f)) > 0.01) {
+                    func_80149398(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
+                    func_80148CC8(&a->unk58, &a->unk58, &push, f);
+                    vy = a->unk58.y;
+                    if (vy > 15.0) {
+                        vy = 15.0f;
+                    }
+                    a->unk58.y = vy;
+                    a->unk28 |= 0x1000;
+                }
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AE5C.s")
 

@@ -125,6 +125,16 @@ D_801097F4 = 0x801097F4; // type:f32 size:0x4
 // The run's trailing zero word, after the 4.0's low word: no C emits it, so it
 // is carried on its own (pragma'd in src/code_8018E380.c after func_8018E380).
 D_8010980C = 0x8010980C; // type:f32 size:0x4 force_not_migration:True
+
+// code_8018A9D0's pool (run 37): the word at 0x801095B0 is the tail of the
+// run's "$Revision:" pair and func_8018AA60's 0.1 double follows it at 4 mod
+// 8; func_8018AE5C's 12.0f at 0x801095E0 is followed by its own 0.1 double at
+// 4 mod 8 (assembler-pooled C literals).  spimdisasm had read each pair of
+// words as one .double.
+D_801095B0 = 0x801095B0; // type:f32 size:0x4
+D_801095B4 = 0x801095B4; // type:f32 size:0x4
+D_801095E0 = 0x801095E0; // type:f32 size:0x4
+D_801095E4 = 0x801095E4; // type:f32 size:0x4
 D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
 
 // code_8014A5C0 owns ROM 0x7434..0x75F4 of .rodata (see glover.yaml for why).
