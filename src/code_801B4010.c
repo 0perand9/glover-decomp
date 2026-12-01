@@ -216,7 +216,6 @@ extern f32 D_801EC7A0;
 
 f32 sqrtf(f32 x);
 void func_80144F0C(Mdl *m);
-void func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);

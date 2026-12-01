@@ -2196,7 +2196,6 @@ void func_801A0064(Ptcl *p) {
 }
 
 extern s32 D_80297910;
-s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s16 arg7);
 void func_801A69F8(Ptcl *p);
 
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size

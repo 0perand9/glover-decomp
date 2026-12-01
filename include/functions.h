@@ -458,6 +458,7 @@ s32 func_801A67E4(void);
 
 /* src/code_801A6820.c */
 void func_801A6820(void);
+s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s32 arg7);
 void func_801A8794(void);
 
 /* src/code_801A8E30.c */
