@@ -48,6 +48,7 @@ extern Seq D_801F9628;
 extern s32 D_801F9688;
 
 void func_8012AE8C(Seq *seq);
+void func_8012B048(Seq *seq, SeqStep *step);
 
 void func_8012ACC0(void) {
     D_801F9628.next = D_801F9628.prev = &D_801F9628;
@@ -97,7 +98,44 @@ void func_8012AE00(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012AE8C.s")
+void func_8012AE8C(Seq *seq) {
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 n;
+
+    n = 0;
+    for (i = 0; i < seq->unk0C; i++) {
+        seq->unk10[i]->unk08 = 0;
+        if (seq->unk10[i]->unk02 != 0) {
+            func_8012B048(seq, seq->unk10[i]);
+            if (seq->unk10[i]->unk08 == 0) {
+                n++;
+            } else if (D_801E7530[0].unk01 != 0x28) {
+                for (j = 0; j < seq->unk0C; j++) {
+                    k = seq->unk10[j]->unk06;
+                    if ((k < -1 && k == -seq->unk08) || (k >= 0 && seq->unk10[k]->unk08 != 0)) {
+                        seq->unk10[j]->unk02 = 1;
+                        n++;
+                    }
+                }
+            }
+        }
+    }
+    for (j = 0; j < seq->unk0C; j++) {
+        k = seq->unk10[j]->unk06;
+        if ((k < -1 && k == -seq->unk08) || (k >= 0 && seq->unk10[k]->unk08 != 0)) {
+            seq->unk10[j]->unk02 = 1;
+            n++;
+        }
+    }
+    if (n == 0) {
+        seq->unk08 = 0;
+    } else {
+        seq->unk08++;
+        func_80173CE8(2);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012B048.s")
 
