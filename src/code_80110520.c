@@ -53,10 +53,43 @@ typedef struct SaveSlot {
     /* 0x1A */ s16 unk1A;
 } SaveSlot; /* 0x1C */
 
+/* The front-end state record and its menu items, as src/code_8010E0D0.c
+ * recovered them. An item's unk0C is called when the state is left. */
+typedef struct MenuItem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ void (*unk0C)(void);
+    /* 0x10 */ s32 unk10;
+} MenuItem; /* 0x14 */
+
+typedef struct State {
+    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x1C */ u32 cur;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ MenuItem items[10];
+} State; /* 0xEC */
+
+typedef struct ObjB {
+    /* 0x00 */ u8 pad00[0x74];
+} ObjB; /* 0x74 */
+
+extern s32      D_801E58A4;
+extern s32      D_801E64C8;
 extern s32      D_801E65A0;
 extern s32      D_801E65A4;
+extern s32      D_801E65AC;
+extern s32      D_801E65B0;
+extern u8       D_801EC7A7;
+extern ObjB     D_801F65A8[];
+extern s32      D_801F6C88;
 extern s16      D_801F6864;
 extern SaveSlot D_801EAA44[];
+
+void func_8010E558(void);
+void func_8010F23C(s32 n);
+void func_8011FF08(ObjB *node);
+s32  func_80110598(s32 *arg0, State *arg1);
 
 void func_80110520(void) {
     if (D_801E65A0 == 0) {
@@ -72,7 +105,37 @@ void func_80110520(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80112338.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_801126C4.s")
+s32 func_801126C4(s32 *arg0, State *arg1) {
+    if (D_801E64C8 == 0) {
+        func_80110598(arg0, arg1);
+        func_8010F23C(3);
+        func_8010E558();
+        return 0;
+    }
+    if (D_801E58A4 != 8) {
+        D_801EC7A7 = 1;
+    }
+    func_80155A44("slotseldone");
+    func_8011FF08(&D_801F65A8[0]);
+    func_8011FF08(&D_801F65A8[1]);
+    func_8011FF08(&D_801F65A8[2]);
+    func_8011FF08(&D_801F65A8[3]);
+    func_8011FF08(&D_801F65A8[4]);
+    func_8011FF08(&D_801F65A8[5]);
+    D_801E65A4 = 0;
+    func_8010F94C();
+    if (D_801E65AC == 0) {
+        if (arg1->items[arg1->cur].unk0C != NULL) {
+            D_801F6C88 = 1;
+            arg1->items[arg1->cur].unk0C();
+            return 0;
+        }
+    } else {
+        D_801E65AC = 0;
+    }
+    D_801E65B0 = 0;
+    return 1;
+}
 
 s32 func_80112808(s32 slot) {
     return D_801EAA44[slot].unk00 == 0xD;
