@@ -53,6 +53,7 @@ typedef struct Seq {
 
 extern Seq D_801F9628;
 extern s32 D_801F9688;
+extern Vec3f D_801EE8E4;
 
 /* The collision sub-object at Actor+0xD8 (src/code_8011C7F0.c's ActCol). */
 typedef struct ActCol {
@@ -200,4 +201,20 @@ void func_8012BD44(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012BEE0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012C124.s")
+void func_8012C124(void) {
+    D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
+    if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
+        D_802996E8[0].actor.unk58.y += 0.75;
+    }
+    if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
+        D_802996E8[0].actor.unk58.y -= 0.2;
+    }
+    if (D_801EC749 != 0) {
+        if ((func_801399EC(D_80202218) != 0 && D_801E7530[0].unk5C == 0 && D_801E7530[0].unk0C == 0) || D_802004E0 == 0x929) {
+            func_801793DC(0x3B, 100, 0x80, 0xBE);
+            D_801EE8E4.x /= 2.0f;
+            D_801EE8E4.z /= 2.0f;
+            func_80128DF8(0xF, 1, 1);
+        }
+    }
+}
