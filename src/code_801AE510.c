@@ -172,7 +172,9 @@ typedef struct ActCol {
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8 unk078[0x100];
     /* 0x178 */ Plat *unk178;
-    /* 0x17C */ u8 unk17C[0xF];
+    /* 0x17C */ u8 unk17C[0xC];
+    /* 0x188 */ u8 unk188;
+    /* 0x189 */ u8 unk189[2];
     /* 0x18B */ u8 unk18B;
 } Spawn;
 
@@ -268,6 +270,7 @@ extern f32 D_8010B8B4;
 extern f32 D_8010BAA8;
 extern Rank D_801ED938[];
 extern s32 D_8029F460;
+extern s32 D_8029FA60;
 extern f64 D_8010BAAC;
 extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
@@ -318,8 +321,14 @@ void func_801AEB0C(void *arg0) {
 
 /* arg0 is s32, not s16: the ROM stores $a0 straight into the s16 at
  * D_802900DC and into the s32 at D_8029F468 with no sign extension between
- * them, and an s16 parameter assigned to an s32 costs the sll/sra pair. */
-void func_801B101C(s32 arg0) {
+ * them, and an s16 parameter assigned to an s32 costs the sll/sra pair.
+ *
+ * `__inline`, not static (the src/code_8010E0D0.c and src/code_8011C7F0.c
+ * pattern): func_801B0DDC above reaches it by `jal`, and func_801B3408 below
+ * has this whole body open-coded with 30 for arg0 -- the s16 and the s32
+ * store share one register, which two separate stores of the constant do not
+ * give (the second reloads it, 137 -> 138 words). */
+__inline void func_801B101C(s32 arg0) {
     D_8028FBD8.unk504 = arg0;
     D_8029F468.unk00 = arg0;
     if (func_8015C4C8() == 1) {
@@ -547,7 +556,39 @@ void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3408.s")
+/* The cases are in the ROM's body order (6, 1, 3), which is source order;
+ * the zeroing chains store innermost first, as the ROM does (unk074 before
+ * unk070, z before y before x). */
+void func_801B3408(void) {
+    s32 i;
+
+    D_8029F978.unkD8->unk070 = D_8029F978.unkD8->unk074 = 0.0f;
+    D_8029F978.unk26 = 0;
+    D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
+    switch (D_8029F468.unk1F) {
+    case 6:
+        func_80178134(0x8A, &D_8029F978.unk34, 100, 128);
+        func_801B362C(&D_8029F978, D_8029FA60, 10, 1.0f);
+        break;
+    case 1:
+        func_80178134(0x13A, &D_8029F978.unk34, 100, 128);
+        func_801B362C(&D_8029F978, D_8029FA60, 10, 1.2f);
+        break;
+    case 3:
+        func_80178134(0x8A, &D_8029F978.unk34, 100, 150);
+        func_801B362C(&D_8029F978, D_8029FA60, 8, 0.8f);
+        break;
+    }
+    func_801B101C(30);
+    D_8029F978.unk28 &= ~0x10;
+    for (i = 0; i < 4; i++) {
+        D_8029F978.unkD8->unk000[i] = NULL;
+    }
+    D_8029F978.unkD8->unk188 = 0;
+    D_8029F468.unk1E = 2;
+    D_8029F468.unk160 = 0;
+    func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B362C.s")
 
