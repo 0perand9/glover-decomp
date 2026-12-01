@@ -2,8 +2,7 @@
  * vram 0x8012ACC0-0x8012C2B0 (0x15F0 bytes, 10 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
+ * had no translation unit at all. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
  * rodata run 10: 0x80101890-0x801019A0. First literal 0x801018B8 (= pair +
@@ -27,13 +26,76 @@
 #include "functions.h"
 #include "variables.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012ACC0.s")
+/* The list headed at 0x801F9628 (code_8011C7F0.c's NodeK): a node is armed
+ * through unk08, and holds unk0C steps from +0x10. */
+typedef struct SeqStep {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s16 unk08;
+} SeqStep;
+
+typedef struct Seq {
+    /* 0x00 */ struct Seq *next;
+    /* 0x04 */ struct Seq *prev;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ SeqStep *unk10[1];
+} Seq;
+
+extern Seq D_801F9628;
+extern s32 D_801F9688;
+
+void func_8012AE8C(Seq *seq);
+
+void func_8012ACC0(void) {
+    D_801F9628.next = D_801F9628.prev = &D_801F9628;
+    D_801F9688 = 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012ACE4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012AD30.s")
+void func_8012AD30(s32 arg0) {
+    Seq *seq;
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012AE00.s")
+    if (D_801E7530[0].unk01 == 0 && (D_801E7530[0].unk02 == 8 || D_801E7530[0].unk02 == 9)) {
+        return;
+    }
+    if (D_801EC740 == 0) {
+        func_801364D0();
+    }
+    seq = D_801F9628.next;
+    for (i = 0; i < arg0; i++) {
+        seq = seq->next;
+    }
+    seq->unk08 = 1;
+    for (i = 0; i < seq->unk0C; i++) {
+        seq->unk10[i]->unk02 = 0;
+        if (seq->unk10[i]->unk06 == -1) {
+            seq->unk10[i]->unk02 = 1;
+        }
+    }
+}
+
+void func_8012AE00(void) {
+    Seq *seq;
+    s32 n;
+
+    n = 0;
+    for (seq = D_801F9628.next; seq != &D_801F9628; seq = seq->next) {
+        if (seq->unk08 != 0) {
+            func_8012AE8C(seq);
+            n++;
+        }
+    }
+    if (n != 0) {
+        D_801E7530[0].unk12 = 1;
+    } else {
+        D_801E7530[0].unk12 = 0;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012AE8C.s")
 
