@@ -236,12 +236,12 @@ f32  func_80148E0C(Vec3f *a, Vec3f *b);
 void func_80149688(f32 *p);
 void func_801497D4(MtxF *m);
 void func_80149940(void);
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Still-asm functions of this file that the C here calls. */
 void func_801489F0(Quat *dst, Quat *src);
-void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* The XZ-only variants below (no y component) are not truncated
  * decompilations: the ROM touches offsets 0x0 and 0x8 and not 0x4. They are
@@ -1351,7 +1351,7 @@ void func_80149940(void) {
 }
 
 /* Rotate src by quaternion q into dst: func_801489F0 (still asm) converts q
- * into a 16-byte stack temporary, which func_801499EC (still asm) then
+ * into a 16-byte stack temporary, which func_801499EC (below) then
  * applies to src. src/code_8011AB30.c declares it
  * `func_801499A0(Vec3 *dst, Vec3 *src, Quat *q)` (code_80155B90.c's
  * `(Vec3f *, Unk58 *, f32 *)` is the same call with looser types).
@@ -1373,7 +1373,67 @@ void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q) {
     func_801499EC(dst, src, &t);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801499EC.s")
+/* Rotate src about the unit axis q->xyz by the angle q->w into dst
+ * (Rodrigues by decomposition): par is src's projection on the axis, perp
+ * the remainder, cr = axis x perp rescaled to |perp|; then
+ * dst = par + cos(w) * perp + sin(w) * cr. A src on the axis (|perp| == 0)
+ * is copied straight through. func_801499A0 above calls it with the
+ * axis-angle func_801489F0 builds.
+ *
+ * ROM, 152 words: frame 0x60 with par/perp/cr at sp+0x10/0x20/0x30; $s2 =
+ * dst, $s1 = src, $s0 = q; the two sqrtf are inline sqrt.s with the library
+ * call on the NaN path; cosf before sinf.
+ *
+ * WHY THIS SOURCE:
+ * - ONE SCALAR f carries the dot product, then |perp|, then |perp| / |cr|:
+ *   the ROM keeps all three in $f20, down to the dot product's partial
+ *   sums (add.s $f20,$f20,...). The dot product is accumulated with +=;
+ *   the single-expression sum puts the partials in a scratch register and
+ *   the sqrt result in $f10 rather than $f14 -- measured 140/152 -- and a
+ *   separate d for the dot product changes the length (151 words).
+ * - cr is computed BEFORE |perp|: its three stores precede the first
+ *   sqrtf's NaN-path call, which is why cr is reloaded from the stack
+ *   afterwards. With |perp| first cse keeps cr in registers (76/152).
+ * Scored 152/152 FULL MATCH. */
+void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q) {
+    Vec3f par;
+    Vec3f perp;
+    Vec3f cr;
+    f32 f;
+    f32 m;
+    f32 c;
+    f32 s;
+
+    f = src->x * q->xyz.x;
+    f += src->y * q->xyz.y;
+    f += src->z * q->xyz.z;
+    par.x = f * q->xyz.x;
+    par.y = f * q->xyz.y;
+    par.z = f * q->xyz.z;
+    perp.x = src->x - par.x;
+    perp.y = src->y - par.y;
+    perp.z = src->z - par.z;
+    cr.x = q->xyz.y * perp.z - q->xyz.z * perp.y;
+    cr.y = q->xyz.z * perp.x - q->xyz.x * perp.z;
+    cr.z = q->xyz.x * perp.y - q->xyz.y * perp.x;
+    f = sqrtf(perp.x * perp.x + perp.y * perp.y + perp.z * perp.z);
+    if (f == 0.0f) {
+        *dst = *src;
+        return;
+    }
+    m = sqrtf(cr.x * cr.x + cr.y * cr.y + cr.z * cr.z);
+    if (m != 0.0f) {
+        f /= m;
+        cr.x *= f;
+        cr.y *= f;
+        cr.z *= f;
+    }
+    c = cosf(q->w);
+    s = sinf(q->w);
+    dst->x = par.x + c * perp.x + s * cr.x;
+    dst->y = par.y + c * perp.y + s * cr.y;
+    dst->z = par.z + c * perp.z + s * cr.z;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149C4C.s")
 
