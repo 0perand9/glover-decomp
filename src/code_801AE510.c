@@ -244,6 +244,8 @@ extern f32 D_8010BAA8;
 extern Rank D_801ED938[];
 extern s32 D_8029F460;
 extern f64 D_8010BAAC;
+extern Actor D_8029F5D8[];
+extern f32 D_801F1A90;
 
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
@@ -568,7 +570,19 @@ void func_801B3CA8(void) {
     func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3D60.s")
+void func_801B3D60(void) {
+    s32 i;
+
+    for (i = 0; i < D_8029F468.unk161; i++) {
+        D_8029F5D8[i].unk34 = D_8029F978.unk34;
+        D_8029F5D8[i].unkBC = D_8029F978.unkBC;
+        D_8029F5D8[i].unkBC.x += D_801F1A90;
+        D_8029F5D8[i].unkBC.y += D_801F1A90;
+        D_8029F5D8[i].unkBC.z += D_801F1A90;
+        func_801488C0(&D_8029F5D8[i].unk9C, &D_8029F978.unk9C, &D_8029F5D8[i].unkAC);
+        *D_8029F5D8[i].unkD4 = *D_8029F978.unkD4;
+    }
+}
 
 /* Advances the spawn cursor (Actor.unk0D8) toward the per-mode target distance
  * and fires two one-shot events.
