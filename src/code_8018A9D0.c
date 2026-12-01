@@ -51,9 +51,12 @@
  * (Node *)&list, so &list must be 0x34 bytes BELOW the head pointer. That is
  * exactly the "-0x3C" in func_8018A9D0 and func_8018A9F8. */
 typedef struct Node {
-    /* 0x00 */ u8 unk00[0x18];
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ f32 unk0C[3];
     /* 0x18 */ Vec3f dir;
-    /* 0x24 */ u8 unk24[0xC];
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ f32 unk28;
+    /* 0x2C */ f32 unk2C;
     /* 0x30 */ s32 id;
     /* 0x34 */ struct Node *prev;
     /* 0x38 */ struct Node *next;
@@ -210,7 +213,110 @@ void func_8018AA60(Plat *o) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AE5C.s")
+/* Each frame, every registry entry with unk24 == 1 does two things: every
+ * other frame it emits particles along dir from its box (corner unk00,
+ * size unk0C), and it pushes every actor with flag 0x800
+ * along dir -- in full inside the box, falling off over unk2C outside it.
+ *
+ * `act` is the ROM's, not a lever: 0x8018B09C copies the walk pointer
+ * ($s1) into a second callee-saved register ($s0), and everything after the
+ * flag test but the box loop uses the copy. One pointer for both, the copy
+ * at the top of the body or before the test, and the push as an inline
+ * helper were each built and do not match; the helper also cannot share
+ * the box loop's counter with the emitter's, which the ROM does ($s3). */
+void func_8018AE5C(void) {
+    Node *n;
+    Actor *a;
+    Actor *act;
+    Pcl *p;
+    s8 side[3];
+    f32 d[3];
+    Vec3f pos;
+    s32 i;
+    s32 j;
+    s32 life;
+    s32 out;
+    f32 f;
+    f32 mass;
+
+    for (n = D_80299210.sentinel.prev; n != &D_80299210.sentinel; n = n->prev) {
+        if (n->unk24 != 1) {
+            continue;
+        }
+        if (D_802004E0 & 1) {
+            for (i = 0; i < n->unk28; i++) {
+                f = n->unk28 * (func_80147000(10) / 4.0f + 12.0f);
+                life = 0;
+                for (j = 0; j < 3; j++) {
+                    if ((&n->dir.x)[j] == 0.0f) {
+                        (&pos.x)[j] = func_80147000(n->unk0C[j]);
+                    } else {
+                        if (life < n->unk0C[j] / f) {
+                            life = n->unk0C[j] / f;
+                        }
+                        if ((&n->dir.x)[j] < 0.0f) {
+                            (&pos.x)[j] = n->unk0C[j];
+                        } else {
+                            (&pos.x)[j] = 0.0f;
+                        }
+                    }
+                    (&pos.x)[j] += n->unk00[j];
+                }
+                p = func_801B66D4(0x10, &pos, &n->dir, 0, 0);
+                if (p != NULL) {
+                    p->act.unk58.x *= f;
+                    p->act.unk58.y *= f;
+                    p->act.unk58.z *= f;
+                    p->act.unk24 = life;
+                    if (func_80147000(2) == 0) {
+                        p->unkE8.unk21 |= 2;
+                    }
+                }
+            }
+        }
+        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+            if (!(a->unk28 & 0x800)) {
+                continue;
+            }
+            act = a;
+            out = 3;
+            mass = act->unkD0->unk00 > 0.1 ? act->unkD0->unk00 : 0.1f;
+            for (i = 0; i < 3; i++) {
+                if ((&act->unk34.x)[i] < n->unk00[i]) {
+                    side[i] = -1;
+                    out--;
+                } else if (n->unk00[i] + n->unk0C[i] < (&act->unk34.x)[i]) {
+                    side[i] = 1;
+                    out--;
+                } else {
+                    side[i] = 0;
+                }
+            }
+            if (out == 3) {
+                func_80148CC8(&act->unk58, &act->unk58, &n->dir, n->unk28 * 10.0f / mass);
+                act->unk28 |= 0x1000;
+            } else if (out != 0) {
+                for (j = 0; j < 3; j++) {
+                    if (side[j] == 1) {
+                        d[j] = (&act->unk34.x)[j] - n->unk00[j] - n->unk0C[j];
+                    } else if (side[j] == -1) {
+                        d[j] = n->unk00[j] - (&act->unk34.x)[j];
+                    } else {
+                        d[j] = 0.0f;
+                    }
+                }
+                f = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+                if (f < n->unk2C) {
+                    f = n->unk28 * (n->unk2C - f) * 10.0f / (n->unk2C * mass);
+                    if (f > 0.01) {
+                        func_80148CC8(&act->unk58, &act->unk58, &n->dir, f);
+                        act->unk28 |= 0x1000;
+                    }
+                }
+            }
+        }
+    }
+}
 
 /* Walks the registry backwards from n->prev looking for a node whose id
  * matches. The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
