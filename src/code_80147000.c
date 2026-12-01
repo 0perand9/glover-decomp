@@ -181,6 +181,8 @@ extern MtxStack D_80284870;
  * compares/adds in double (unsuffixed literals in the original source).
  * Values from the .rodata dump:
  *   D_801061D8 f32 40000.0             func_801473F8's divisor
+ *   D_801062EC f32 2.0                 func_801484F0's 2 / |q|^2
+ *   D_801062F0 f32 1.0                 func_801484F0's diagonal
  *   D_80106324 f32 2.0                 func_80148C3C's half-angle
  *   D_80106328 f64 3.141592654         func_8014944C
  *   D_80106330 f64 6.283185308         func_8014944C
@@ -198,6 +200,8 @@ extern MtxStack D_80284870;
  * Equal values are separate entries because each use of a literal got its
  * own pool slot in the original object. */
 extern f32 D_801061D8;
+extern f32 D_801062EC;
+extern f32 D_801062F0;
 extern f32 D_80106324;
 extern f64 D_80106328;
 extern f64 D_80106330;
@@ -573,7 +577,65 @@ f32 func_801473F8(f32 x) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148000.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801484F0.s")
+/* Quaternion to rotation matrix (Shoemake's form, normalising by
+ * s = 2 / |q|^2 so q need not be unit length); the bottom row and right
+ * column are 0 with 1 in the corner. src/code_801425D0.c declares it
+ * `func_801484F0(Quat *q, f32 *m)` and passes an f32[16].
+ *
+ * ROM, 89 words: leaf, $f20-$f29 saved; 2.0f (D_801062EC) / |q|^2 by
+ * div.s, the twelve products, then 1.0f (D_801062F0) loaded ONCE and used
+ * by all four diagonal terms; six `sw $zero` for the zero elements.
+ *
+ * WHY THIS SOURCE:
+ * - the matrix is an MtxF *, written through its member array. With
+ *   `f32 m[4][4]` the stores do not carry MEM_IN_STRUCT_P, so each store
+ *   may alias the 1.0f extern and cc1 reloads it after the first stores
+ *   (87 words, 10/89). Through the struct member it is loaded once, as
+ *   in the ROM. MtxF * is also how func_801497D4 / func_80149834 take a
+ *   matrix in this file.
+ * - the products are the textbook xs/ys/zs, wx/wy/wz, xx/xy/xz, yy/yz/zz
+ *   with the quaternion's member first, which is the ROM's mul.s operand
+ *   order.
+ * - 2.0f and 1.0f are run-22 externs like the rest of this file's
+ *   literals (see the RODATA note at the top).
+ * Scored 89/89 FULL MATCH. */
+void func_801484F0(Quat *q, MtxF *m) {
+    f32 s;
+    f32 xs, ys, zs;
+    f32 wx, wy, wz;
+    f32 xx, xy, xz;
+    f32 yy, yz, zz;
+
+    s = D_801062EC / (q->xyz.x * q->xyz.x + q->xyz.y * q->xyz.y + q->xyz.z * q->xyz.z + q->w * q->w);
+    xs = q->xyz.x * s;
+    ys = q->xyz.y * s;
+    zs = q->xyz.z * s;
+    wx = q->w * xs;
+    wy = q->w * ys;
+    wz = q->w * zs;
+    xx = q->xyz.x * xs;
+    xy = q->xyz.x * ys;
+    xz = q->xyz.x * zs;
+    yy = q->xyz.y * ys;
+    yz = q->xyz.y * zs;
+    zz = q->xyz.z * zs;
+    m->m[0][0] = D_801062F0 - (yy + zz);
+    m->m[0][1] = xy + wz;
+    m->m[0][2] = xz - wy;
+    m->m[0][3] = 0.0f;
+    m->m[1][0] = xy - wz;
+    m->m[1][1] = D_801062F0 - (xx + zz);
+    m->m[1][2] = yz + wx;
+    m->m[1][3] = 0.0f;
+    m->m[2][0] = xz + wy;
+    m->m[2][1] = yz - wx;
+    m->m[2][2] = D_801062F0 - (xx + yy);
+    m->m[2][3] = 0.0f;
+    m->m[3][0] = 0.0f;
+    m->m[3][1] = 0.0f;
+    m->m[3][2] = 0.0f;
+    m->m[3][3] = D_801062F0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80148654.s")
 
