@@ -156,13 +156,40 @@ typedef struct Grid {
 } Grid;
 
 
+/* The surface an actor stands on, as src/code_80133E60.c has it: a material
+ * byte at +0x74 indexing D_801ED74C. */
+typedef struct ObjPlane {
+    /* 0x00 */ u8 pad00[0x74];
+    /* 0x74 */ u8 unk74;
+} Plane;
+
+/* unk000 and unk178 as src/code_80133E60.c and src/code_8015C350.c name them
+ * (the touched surfaces, and the platform ridden). */
 typedef struct ActCol {
-    /* 0x000 */ u8 unk000[0x70];
+    /* 0x000 */ Plane *unk000[4];
+    /* 0x010 */ u8 unk010[0x60];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0x113];
+    /* 0x078 */ u8 unk078[0x100];
+    /* 0x178 */ Plat *unk178;
+    /* 0x17C */ u8 unk17C[0xC];
+    /* 0x188 */ u8 unk188;
+    /* 0x189 */ u8 unk189[2];
     /* 0x18B */ u8 unk18B;
 } Spawn;
+
+/* Plat.unk2C, "Plat_Spin"; +0x3C is its angle, as src/code_8011C7F0.c has it. */
+typedef struct PlatSpin {
+    /* 0x00 */ u8 pad00[0x3C];
+    /* 0x3C */ f32 unk3C;
+} PlatSpin;
+
+/* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
+ * src/code_80133E60.c declares it (only unk00 is read here). */
+typedef struct SurfType {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ u8 unk04[0x18];
+} SurfType;
 
 /* D_801ED938 is an array of fixed 0x50-byte records; only the f32 at offset 0
  * is read here (the per-mode threshold distance).  The stride is a recovery:
@@ -243,7 +270,11 @@ extern f32 D_8010B8B4;
 extern f32 D_8010BAA8;
 extern Rank D_801ED938[];
 extern s32 D_8029F460;
+extern s32 D_8029FA60;
 extern f64 D_8010BAAC;
+extern Actor D_8029F5D8[];
+extern f32 D_801F1A90;
+extern SurfType D_801ED74C[];
 
 void func_801B1B4C(u8 *arg0, OutQ *arg1);
 f32 sinf(f32 x);
@@ -252,6 +283,8 @@ void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
+void func_801B2B58(Actor *a, f32 b, f32 c);
+void func_801B3408(void);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
@@ -285,12 +318,51 @@ void func_801AEB0C(void *arg0) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEE04.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B0DDC.s")
+/* The timer at 0x8029F5C4 is read here as the float it is,
+ * D_8029F468.unk15C (lwc1, c.eq.s against zero); this file's `Timers` view of
+ * the same word only ever stores zero through it.  0.7, 0.5 and 0.4 are double
+ * literals (cvt.d.s, add.d/mul.d, cvt.s.d) pooled at 0x8010B84C, 4 mod 8.
+ * func_801B101C is defined below this function, so its call stays a `jal`. */
+void func_801B0DDC(void) {
+    if (D_8029F468.unk1E != 2) {
+        if (D_8029F468.unk15C != 0.0f) {
+            if (D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+                func_801B362C(&D_8029F978, D_8029F460, 8, 1.0f);
+            }
+            func_8018D39C(0xB);
+        }
+        if (D_8029F468.unk1F == 6 || D_8029F468.unk1F == 1 || D_8029F468.unk1F == 3) {
+            func_801B3408();
+        } else {
+            D_8029F468.unk1E = 2;
+            D_8029F978.unk28 &= ~8;
+            D_8029F978.unk58.y += 0.5;
+            func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
+            func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
+            func_801B101C(60);
+            D_8028FBD8.unk564 = 0;
+            if (D_8028FBD8.unk1E == 0 && D_801EC740 != 2) {
+                func_80167604(0x2A);
+            }
+            D_802902D8.unk58.x *= 0.4;
+            D_802902D8.unk58.y *= 0.4;
+            D_802902D8.unk58.z *= 0.4;
+            D_8029F468.unk162 = 60;
+            func_801785E0(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
+        }
+    }
+}
 
 /* arg0 is s32, not s16: the ROM stores $a0 straight into the s16 at
  * D_802900DC and into the s32 at D_8029F468 with no sign extension between
- * them, and an s16 parameter assigned to an s32 costs the sll/sra pair. */
-void func_801B101C(s32 arg0) {
+ * them, and an s16 parameter assigned to an s32 costs the sll/sra pair.
+ *
+ * `__inline`, not static (the src/code_8010E0D0.c and src/code_8011C7F0.c
+ * pattern): func_801B0DDC above reaches it by `jal`, and func_801B3408 below
+ * has this whole body open-coded with 30 for arg0 -- the s16 and the s32
+ * store share one register, which two separate stores of the constant do not
+ * give (the second reloads it, 137 -> 138 words). */
+__inline void func_801B101C(s32 arg0) {
     D_8028FBD8.unk504 = arg0;
     D_8029F468.unk00 = arg0;
     if (func_8015C4C8() == 1) {
@@ -452,7 +524,52 @@ s32 func_801B2AF0(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B2B58.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B31A8.s")
+/* Pushes the actor by the platform it rides (the platform's velocity, rotated
+ * by a spinning platform's angle) less its own last move, scaled down on soft
+ * surfaces.  The divisor is clamped to at least 1 per use: the ROM tests
+ * f < 1.0 twice and divides on the false arm each time. */
+void func_801B31A8(Actor *a) {
+    Plat *p = a->unkD8->unk178;
+    f32 x;
+    f32 z;
+    f32 ang;
+    f32 vx;
+    f32 vz;
+
+    if ((a->unk28 & 0x4000) && a->unkD8->unk000[0] != NULL) {
+        func_801B2B58(a, 0.0f, 0.0f);
+        return;
+    }
+    if (p != NULL && (p->unk14 & 0x200) && p->unk68 == 0.0f) {
+        if (p->unk2C != NULL) {
+            ang = -p->unk2C->unk3C;
+            vx = -p->unk5C.x;
+            vz = -p->unk5C.z;
+            x = cosf(ang) * vx - sinf(ang) * vz;
+            z = cosf(ang) * vz + sinf(ang) * vx;
+        } else {
+            x = -p->unk5C.x;
+            z = -p->unk5C.z;
+        }
+        x -= a->unk40.x - a->unk34.x;
+        z -= a->unk40.z - a->unk34.z;
+    } else {
+        x = a->unk34.x - a->unk40.x;
+        z = a->unk34.z - a->unk40.z;
+    }
+    if (a->unkD8->unk000[0] != NULL && D_801ED74C[a->unkD8->unk000[0]->unk74].unk00 > 1.0f) {
+        f32 f = D_801ED74C[a->unkD8->unk000[0]->unk74].unk00 / 2.0f;
+
+        x /= (f < 1.0f) ? 1.0f : f;
+        z /= (f < 1.0f) ? 1.0f : f;
+    }
+    func_801B2B58(a, x, z);
+}
+
+/* Not func_801B31A8's: the high word of the double at 0x8010BA74 (4 mod 8)
+ * that func_801B362C loads.  spimdisasm read it as the tail of an f64 at
+ * 0x8010BA70, so it has to be carried here now that func_801B31A8 is C. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BA74.s")
 
 /* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
  * lwc1 come out in the other order and the fcmp operands swap, 23/26. */
@@ -473,7 +590,39 @@ void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3408.s")
+/* The cases are in the ROM's body order (6, 1, 3), which is source order;
+ * the zeroing chains store innermost first, as the ROM does (unk074 before
+ * unk070, z before y before x). */
+void func_801B3408(void) {
+    s32 i;
+
+    D_8029F978.unkD8->unk070 = D_8029F978.unkD8->unk074 = 0.0f;
+    D_8029F978.unk26 = 0;
+    D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
+    switch (D_8029F468.unk1F) {
+    case 6:
+        func_80178134(0x8A, &D_8029F978.unk34, 100, 128);
+        func_801B362C(&D_8029F978, D_8029FA60, 10, 1.0f);
+        break;
+    case 1:
+        func_80178134(0x13A, &D_8029F978.unk34, 100, 128);
+        func_801B362C(&D_8029F978, D_8029FA60, 10, 1.2f);
+        break;
+    case 3:
+        func_80178134(0x8A, &D_8029F978.unk34, 100, 150);
+        func_801B362C(&D_8029F978, D_8029FA60, 8, 0.8f);
+        break;
+    }
+    func_801B101C(30);
+    D_8029F978.unk28 &= ~0x10;
+    for (i = 0; i < 4; i++) {
+        D_8029F978.unkD8->unk000[i] = NULL;
+    }
+    D_8029F978.unkD8->unk188 = 0;
+    D_8029F468.unk1E = 2;
+    D_8029F468.unk160 = 0;
+    func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B362C.s")
 
@@ -568,7 +717,19 @@ void func_801B3CA8(void) {
     func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B3D60.s")
+void func_801B3D60(void) {
+    s32 i;
+
+    for (i = 0; i < D_8029F468.unk161; i++) {
+        D_8029F5D8[i].unk34 = D_8029F978.unk34;
+        D_8029F5D8[i].unkBC = D_8029F978.unkBC;
+        D_8029F5D8[i].unkBC.x += D_801F1A90;
+        D_8029F5D8[i].unkBC.y += D_801F1A90;
+        D_8029F5D8[i].unkBC.z += D_801F1A90;
+        func_801488C0(&D_8029F5D8[i].unk9C, &D_8029F978.unk9C, &D_8029F5D8[i].unkAC);
+        *D_8029F5D8[i].unkD4 = *D_8029F978.unkD4;
+    }
+}
 
 /* Advances the spawn cursor (Actor.unk0D8) toward the per-mode target distance
  * and fires two one-shot events.
