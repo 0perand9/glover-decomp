@@ -32,9 +32,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * Eight of the sixteen functions are C.  The rest are still GLOBAL_ASM.
  */
 
 #include "common.h"
