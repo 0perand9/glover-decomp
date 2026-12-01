@@ -541,9 +541,10 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # is NOT semantics-preserving in general.
     # [The ROM has no game multiply in a likely slot either, and that is
     # because the assembler hoisted those as well: 14 sites.  The three behind
-    # an INTEGER likely branch are handled by pass 0b below; the eleven behind
-    # bc1tl/bc1fl are still left alone, see "the eleven likely branches" under
-    # pass 0a.]
+    # an INTEGER likely branch and the two behind a bc1tl with an ordinary
+    # instruction behind the slot are handled by pass 0b below; the nine
+    # bc1tl/bc1fl sites with a second multiply behind the slot are still left
+    # alone, see "the eleven likely branches" under pass 0a.]
     #
     # It runs FIRST so passes 1/1b see the hoisted order: a hoisted multiply
     # that now sits right after another multiply gets its mul->mul nop.
@@ -595,26 +596,29 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # mtc1 x2, la x9, ...) carry no nop.  It is specific to the hoisted
     # multiply.
     #
-    # WHAT THIS RULE REACHES: the three non-likely sites, and nothing else.
-    # (The note this rule was proposed with said two of the fourteen were
-    # likely branches.  That was a miscount from reading two dumps; it is
-    # eleven.)
+    # WHAT THIS RULE REACHES: the three non-likely sites, and the two
+    # bc1tl sites pass 0b hoists (below).  (The note this rule was proposed
+    # with said two of the fourteen were likely branches.  That was a
+    # miscount from reading two dumps; it is eleven.)
     #
-    # THE ELEVEN LIKELY BRANCHES are not reached, because the hoist above
-    # skips a likely branch and this nop is only emitted as part of a hoist.
-    # They are NOT implemented here, deliberately -- nothing in the tree can
-    # exercise them yet -- but the ROM is unambiguous about what happened:
-    # the assembler hoisted the multiply out of the ANNULLED slot too.
+    # THE ELEVEN LIKELY BRANCHES.  The ROM is unambiguous about what
+    # happened: the assembler hoisted the multiply out of the ANNULLED slot
+    # too.
+    #   - two (func_801A77D8, both sqrtf() NaN checks) read
+    #         c.eq.s / nop / mul / bc1tl / nop / jal sqrtf / mov.s / mul
+    #     with the branch targeting the instruction after the second multiply.
+    #     Pass 0b hoists these and this pad then fires for them, since FPBR
+    #     matches the likely forms; measured, see pass 0b.
     #   - nine (func_80112F80 x4, func_801170DC x4, func_801B1B4C) read
     #         c.cond / nop / mul A / bc1xl / nop / nop / mul B
     #     two nops after the branch: the emptied slot, and the mul->mul pad of
     #     pass 1b between A and B, decided while A still sat in the slot
-    #     directly ahead of B;
-    #   - two (func_801A77D8, both sqrtf() NaN checks) read
-    #         c.eq.s / nop / mul / bc1tl / nop / jal sqrtf / mov.s / mul
-    #     with the branch targeting the instruction after the second multiply.
-    # tools/MATCHING_GUIDE.md, "Assembler-expansion rules", has the two sites
-    # in full and what a rule for them would need.
+    #     directly ahead of B.  NOT implemented, deliberately -- nothing in
+    #     the tree exercises them yet; pass 0b refuses to hoist when a
+    #     multiply stands behind the slot, so these keep cc1's order.
+    #     notes/fixup_asm-likely-fp-branch-pads.patch is the unmeasured rule.
+    # tools/MATCHING_GUIDE.md, "Assembler-expansion rules", has the sites in
+    # full.
     #
     # SAFE: the output for every .raw.s of the build this was added to (168
     # files) is byte-identical with and without it -- no matched function
@@ -657,17 +661,28 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # None of the fourteen was in a matching C function when this went in, so
     # no landed code was a test of it either way; func_80175EC0 is the first.
     #
-    # WHAT THIS RULE REACHES: the three integer sites, and only those.  At all
-    # three the word behind the emptied slot is an ordinary instruction.  It
-    # does NOT fire
-    #   - for bc1tl/bc1fl.  Those need pass 0a's compare pad as well, and nine
-    #     of the eleven a mul->mul pad behind the slot that was decided before
-    #     the hoist; hoisting alone would give them a third shape that is
-    #     neither cc1's nor the ROM's.  No function in the tree exercises them.
-    #     notes/fixup_asm-likely-fp-branch-pads.patch is the unmeasured rest;
+    # WHAT THIS RULE REACHES: the three integer sites, and the two bc1tl
+    # sites of func_801A77D8 (0x801A7850, 0x801A7884).  At all five the word
+    # behind the emptied slot is an ordinary instruction.  It does NOT fire
     #   - when the instruction behind the slot is itself an FP multiply.  The
     #     ROM has no integer site of that kind, so whether a mul->mul pad would
-    #     stand there (as at the nine FP sites) is not known.
+    #     stand there is not known; the nine FP sites of that kind need a
+    #     mul->mul pad behind the slot that was decided before the hoist, and
+    #     hoisting alone would give them a third shape that is neither cc1's
+    #     nor the ROM's.  notes/fixup_asm-likely-fp-branch-pads.patch is that
+    #     unmeasured rest.
+    #   - for bltzall/bgezall, which cc1 does not write.
+    #
+    # bc1tl/bc1fl (owner-approved 2026-12-01).  The same hoist, with pass 0a's
+    # compare pad, at the two sites of the eleven whose slot has an ordinary
+    # instruction behind it: c.eq.s / nop / mul / bc1tl / nop.  Of the 500 FP
+    # likely branches in the game's .text none has a multiply in its slot and
+    # eleven have a nop there with a multiply directly in front (the count
+    # above); these are the two of the eleven this shape covers.  CORRECT at
+    # both: func_801A77D8 (src/code_801A6820.c) links byte-exact with it and
+    # is two words short without (185 for 187, cc1's bc1tl with mul.s in the
+    # slot).  SAFE: with it in, `rm -rf build && make verify` gives 168 of 168
+    # .raw.s, .fixed.s and C objects identical to the verified build before it.
     #
     # NOT SEMANTICS-PRESERVING IN GENERAL.  The slot of a likely branch is
     # annulled when the branch is not taken; in front of the branch the
@@ -687,7 +702,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # (each under the flags it is really built with).
     INT_LIKELY = re.compile(
         r'^\s*(beql|bnel|beqzl|bnezl|blezl|bgtzl|bltzl|bgezl)\s')
-    FP_LIKELY = re.compile(r'^\s*(bc1tl|bc1fl|bltzall|bgezall)\s')
+    FP_LIKELY = re.compile(r'^\s*(bc1tl|bc1fl)\s')
+    LINK_LIKELY = re.compile(r'^\s*(bltzall|bgezall)\s')
     if not sdk:
         hoisted = []
         i = 0
@@ -705,20 +721,21 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             elif re.match(r'^\s*\.set\s+reorder\s*$', line):
                 noreorder = False
             # Likely branches are named explicitly: a generic "ends in l"
-            # test would also catch jal.  FP likely branches (and the linking
-            # ones, which cc1 does not write) are left alone; an integer
-            # likely branch is handled by pass 0b.
+            # test would also catch jal.  The linking ones, which cc1 does
+            # not write, are left alone; an integer or FP likely branch is
+            # handled by pass 0b.
             if (noreorder and BRANCH.match(line)
-                    and not FP_LIKELY.match(line)):
+                    and not LINK_LIKELY.match(line)):
                 # cc1 brackets a filled slot in .set noreorder; the slot is the
                 # very next byte-carrying line (directives/comments skipped).
                 k = i + 1
                 while k < len(lines) and SKIPPABLE.match(lines[k]):
                     k += 1
                 ok = k < len(lines) and FPMUL.match(lines[k])
-                if ok and INT_LIKELY.match(line):
+                if ok and (INT_LIKELY.match(line) or FP_LIKELY.match(line)):
                     # Pass 0b: not when another multiply stands directly
-                    # behind the slot (no such site in the ROM; see above).
+                    # behind the slot (no integer site in the ROM; the nine
+                    # FP ones need a pad that is not implemented; see above).
                     m = k + 1
                     while m < len(lines) and (SKIPPABLE.match(lines[m])
                                               or LABEL.match(lines[m])):
