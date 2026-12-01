@@ -125,7 +125,9 @@
  * two bytes func_801AB0AC tests. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];
-    /* 0x010 */ u8 unk010[0x60];
+    /* 0x010 */ u8 unk010[0x44];
+    /* 0x054 */ u8 unk054;
+    /* 0x055 */ u8 unk055[0x1B];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8 unk078[0x110];
@@ -155,7 +157,9 @@ typedef struct Kind {
     /* 0xA8 */ f32 unkA8;
     /* 0xAC */ f32 unkAC;
     /* 0xB0 */ f32 unkB0;
-    /* 0xB4 */ u8  padB4[0xC];
+    /* 0xB4 */ u8  padB4[4];
+    /* 0xB8 */ void (*unkB8)(Actor *);
+    /* 0xBC */ u8  padBC[4];
 } Kind;
 
 /* The block whose base address func_801AAC30 keeps in one register.  Its
@@ -256,6 +260,21 @@ void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 void func_801AA8D4(Actor *b);
+void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
+void func_801ADFC8(s16 arg0);
+void func_801B0DDC(void);
+void func_801AEC14(void);
+extern s32 D_801FA750;
+extern s16 D_801F18CE;
+extern f32 D_801F1A58;
+extern f32 D_801F1A5C;
+extern f32 D_801F1A60;
+f32 func_80147460(f32 y, f32 x);
+void func_801C0D40(s32 arg0, f32 arg1);
+
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+extern s32 D_80297910;
 
 /* Same forced chained assignment as func_801A6820; see the note there. */
 void func_801A8E30(void) {
@@ -797,7 +816,53 @@ s32 func_801AB58C(Bullet *o) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB88C.s")
+s32 func_801AB88C(Bullet *b) {
+    Vec3f dir;
+    f32 speed;
+    Bullet *o;
+
+    if (b->act.unkD8->unk000[0] != NULL && b->act.unkD8->unk054 == 0) {
+        func_80178134(0xBE, &b->act.unk34, MIN(ABS(b->act.unk64.y * 8.0f), 100),
+                      func_80147000(60) + 50);
+    }
+    if (b->act.unkDC->unk0C == 0.0f) {
+        func_80149428(&dir, &b->act.unk34, &D_802902D8.unk34);
+        func_80149604(&dir);
+        D_801ED3E0.w = func_801496C8(func_80147460(dir.x, dir.z) + 1.570796327);
+        func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+        if (-D_801F18CE < b->unk15C) {
+            func_80133998(&b->act, 0, 1, 0, 0.0f);
+            func_801785E0(&b->sfx, 0x2B, 0x14, &b->act.unk34, 0xF0);
+        }
+    } else {
+        speed = sqrtf(b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z);
+        b->act.unkDC->unk0C = speed / D_801F1A58;
+        func_801C0D40(b->sfx.handle, speed * D_801F1A5C < 159.0f ?
+                                         (speed * D_801F1A5C - 32.0f) / 10.0 : 12.7f);
+        b->sfx.unk04 = MIN(speed * D_801F1A60 + 20.0f, 60);
+    }
+    if (b->act.unkD4->unk00 < 2) {
+        if (b->act.unkD4->unk00 == 0 || func_80147000(20) < 7) {
+            o = func_801AA5BC(0x11);
+            o->act.unk34 = b->act.unk34;
+            o->act.unk34.y += 25.0f;
+            o->act.unk58.x = b->act.unk58.x + (func_80147000(4) - 2);
+            o->act.unk58.z = b->act.unk58.z + (func_80147000(4) - 2);
+            o->act.unk58.y = b->act.unk58.y + 7.0f;
+            func_801A96A8(o, 0, 0);
+            o->sub[0].unk18 = o->sub[0].unk1A = o->sub[0].unk24.unk08 = o->sub[0].unk24.unk0A =
+                func_80147000(0x38) + 0x9C;
+            o->sub[0].unk24.unk04 = 0x20;
+            func_801A8E54(o);
+        }
+    }
+    if (func_80148DB0(&b->act.unk34, &D_802902D8.unk34) < D_802902D8.unk30) {
+        func_801B9894(10, 50, 25, 1, 2);
+        func_801743A8(0, 1);
+        return 1;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ABD38.s")
 
@@ -883,7 +948,88 @@ s32 func_801ACBD0(Bullet *b) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACDFC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AD764.s")
+/* A bullet hitting t.  The footprint's unk8A is computed AFTER the unk0C,
+ * unk38 and unk30 stores: each is a store through a varying struct address,
+ * which makes cse forget the 150 just stored to unk2F, so the ROM re-reads it
+ * (sb/lbu 0x2F at 0x801AD858) instead of folding the division to 18.
+ * D_801F19B4 is an s32 (func_801ADFC8 reads it with lw); passing it to
+ * func_801ADDC4's s16 parameter is what narrows the load to `lh` of its low
+ * half, 0x801F19B6.  func_801ADDC4 sign-extends that argument itself. */
+void func_801AD764(Bullet *b, Actor *t) {
+    Ptcl *p;
+
+    if (t == &D_802902D8) {
+        if (b->act.unk28 & 0x20000) {
+            if (b->kind == 0x1A) {
+                b->act.unk24 = 1;
+                func_801B9894(10, 50, 25, 1, 2);
+            } else if (b->kind == 0x1B) {
+                if (D_801FA750 != 0) {
+                    func_80178134(0x58, &b->act.unk34, 70, 250);
+                    func_801492D4(&b->act.unk58);
+                    b->unk164 = NULL;
+                    p = func_8013FCDC(0x90, 1, "Footprint");
+                    func_801A6844(p, &b->act.unk34, NULL, 5.0f, 8.0f, D_80297910, 5, 0x800);
+                    p->unk2F = 150;
+                    p->unk0C = NULL;
+                    p->unk38 = 0.0f;
+                    p->unk30 = 0;
+                    p->unk8A = (f32)p->unk2F / 8.0;
+                    p->unk20.x = 0.0f;
+                    p->unk20.y = 0.0f;
+                    p->unk20.z = -1.0f;
+                    func_801499A0(&p->unk20, &p->unk20, &D_802902D8.unk9C);
+                    func_801A69F8(p);
+                    if (D_80269F40[0] != NULL) {
+                        D_80269F40[0]->unk26 = 200;
+                    }
+                    return;
+                } else {
+                    b->act.unk24 = 1;
+                    b->act.unk58.x = b->act.unk58.y = b->act.unk58.z = 0.0f;
+                    func_801B9894(10, 50, 25, 1, 2);
+                }
+            }
+            func_801743A8(0, 1);
+        }
+    } else if (t == &D_8029F978) {
+        if (b->act.unk28 & 0x100000) {
+            func_801B0DDC();
+        } else if (b->act.unk28 & 0x40000) {
+            func_801AEC14();
+        }
+    }
+    if (D_801F0330[b->kind].unkB8 != NULL) {
+        D_801F0330[b->kind].unkB8(&b->act);
+    }
+    switch (b->unk162) {
+    case 1:
+        if (t->unkD4 != NULL && t->unkD4->unk02 != -1) {
+            func_801ADDC4(t, 1, 50);
+        } else if (t == &D_802902D8) {
+            func_801ADFC8(b->unk162);
+        }
+        break;
+    case 0:
+    case 2:
+        if (t->unkD4 != NULL && t->unkD4->unk02 != -1) {
+            func_801ADDC4(t, b->unk162, D_801F19B4);
+        } else if (t == &D_802902D8) {
+            func_801ADFC8(b->unk162);
+        }
+        break;
+    case 15:
+        break;
+    default:
+        if (t != &D_8029F978 || D_801EFCFC == 0) {
+            func_8018C700(b->unk162, b->unk15E);
+        }
+        break;
+    }
+    if (b->kind != 0xB) {
+        func_801A8EF8(b);
+    }
+}
 
 /* Picks the bullet's target. For a kind-0x1D bullet unk164 ends up holding a
  * POSITION, not an actor: the nearest enemy's is turned into &actor->unk34
