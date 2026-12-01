@@ -2,15 +2,14 @@
  * vram 0x80118B70-0x8011AB30 (0x1FC0 bytes, 10 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
+ * had no translation unit at all. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
  * rodata run 7: 0x80100A70-0x80100C30. First literal 0x80100A94 (= pair +
  * 0x24), last one referenced from this text range 0x80100C20. Nothing
  * outside 0x80118B70-0x8011AB30 references into the run, and no function in
  * this object references outside it. Claimed in glover.yaml as
- * [0x80100A70, 0x80100C24): the pair is the D_80100A70 pragma below, and the
+ * [0x80100A70, 0x80100C24): the pair is the `#ident` lines below, and the
  * non-zero debris from 0x80100C24 to the next pair is an asm subsegment.
  *
  * LOWER boundary 0x80118B70 -- FILL, the "tcstok._" words described as code_80117020.c's upper seam.
@@ -23,16 +22,14 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "string.h"
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
- * pair every source file in this ROM emits. Nothing points at it, so splat
- * cannot place it by migration; it has to lead the file's rodata by hand or
- * every later literal in the run is emitted 0x24 bytes early. It is a
- * pragma, as in src/code_8015C350.c, and not the two `#ident` lines
- * src/code_8010E0D0.c uses, because the first function here is still
- * assembly: measured, cc1 then writes the pair behind func_80118B70's
- * strings. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/D_80100A70.s")
+ * pair every source file in this ROM emits, as the two `#ident` lines it
+ * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */
@@ -78,10 +75,18 @@ extern u8  D_80092030[];
 extern u8  D_800B7830[];
 extern s32 D_801E5894;
 extern s32 D_801E6720;
+extern s32 D_801E65B0;
+extern s32 D_801E6704;
+extern s32 D_801E6708;
+extern s32 D_801E6724;
+extern s32 D_801F7D34;
+extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
 extern u8  D_801FA9A8[];
 
 void func_8010E558(void);
+void func_8010E560(void);
+void func_8010F0B8(s32 n);
 void func_8010EBE8(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
@@ -93,7 +98,21 @@ void func_801198D0(s32 arg0, s32 arg1);
  * object saw no prototype for it. */
 s32  func_8010E0D8();
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118B70.s")
+s32 func_80118B70(s32 arg0, s32 arg1) {
+    D_801E65B0 = 1;
+    func_8010E560();
+    func_80145680(0);
+    D_801F7D34 = strlen(D_801E66C0) / D_801E6708;
+    D_801E6704 = 0;
+    D_801E6724 = 0;
+    func_8010EEF8("titleboxb.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 0xFF);
+    func_8010EEF8("titleboxbf.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 100);
+    func_8010F0B8(2);
+    func_8012C2B0(D_801E6700, 0, 4);
+    func_80155AE4("initnamescr");
+    func_801198D0(arg0, arg1);
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118D54.s")
 

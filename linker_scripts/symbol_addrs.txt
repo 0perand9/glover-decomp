@@ -1059,9 +1059,6 @@ D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
 // which func_801198D0 reads a byte of.
 D_801006F0 = 0x801006F0; // type:asciz size:0x4 function_owner:func_8011541C
 D_801006F4 = 0x801006F4; // type:asciz size:0x4 function_owner:func_8011541C
-// D_80100A70 is run 7's "$Revision:" pair, the pragma leading
-// src/code_80118B70.c (see the comment there).
-D_80100A70 = 0x80100A70; // force_not_migration:True
 D_80100AF4 = 0x80100AF4; // type:asciz size:0x8 function_owner:func_80118FE4
 D_80100BA0 = 0x80100BA0; // type:asciz size:0x4 function_owner:func_801198D0
 D_80100BA4 = 0x80100BA4; // type:asciz size:0x4 function_owner:func_801198D0
