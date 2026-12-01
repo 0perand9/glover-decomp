@@ -54,10 +54,55 @@
  * (src/code_8019A990.c has the same view). */
 typedef struct Row44 { u8 unk[44]; } Row44;
 
-extern u8    D_801F2198[8];
-extern Row44 D_801F21DC[];
+/* The note each button of a code plays, indexed by func_801BB8D4's 0..3
+ * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
+ * is why the ROM reads only its low byte (lbu at +3). */
+typedef struct PairAC {
+    /* 0x00 */ s16 unkAC;
+    /* 0x02 */ s16 unkAE;
+} PairAC;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB710.s")
+/* D_801F2198 is the code entered so far, D_801F21A1 how many buttons of it;
+ * D_801F2190 is the playing note's sound handle and D_802AAFFC the frames
+ * until it is stopped. */
+extern u8     D_801F2198[8];
+extern u8     D_801F21A1;
+extern Row44  D_801F21DC[];
+extern PairAC D_801F21AC[];
+extern s32    D_801F2190;
+extern s32    D_802AAFFC;
+
+void func_801C0B70(s32 arg0, s32 arg1);
+s32  func_801BB8D4(void);
+s8   func_801BB938(void);
+void func_801BB9AC(u8 arg0, s32 arg1);
+
+s32 func_801BB710(void) {
+    s8 code;
+
+    if (D_802AAFFC != 0) {
+        if (--D_802AAFFC == 0) {
+            func_801C0B70(D_801F2190, 0);
+        }
+    }
+    if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
+        D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
+        D_801F2198[D_801F21A1++] = func_801BB8D4();
+        D_801F2190 = func_801793DC(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
+                                   D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAE);
+        D_802AAFFC = 12;
+        code = func_801BB938();
+        if (code != -1) {
+            func_801BB9AC(code, 1);
+            return 1;
+        }
+    }
+    if (D_801F21A1 == 8 || D_801FAA90[D_80202218].unk036[2]) {
+        D_801F21A1 = 0;
+        func_8012C2B0(D_801F2198, 0xFF, 8);
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB8D4.s")
 
