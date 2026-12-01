@@ -35,9 +35,9 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * The point of the carve is that these can be decompiled: a function in an
+ * uncarved blob cannot be worked at all, because its object's rodata
+ * ownership and its neighbours are unknown.
  */
 
 #include "common.h"
@@ -51,9 +51,12 @@
  * (Node *)&list, so &list must be 0x34 bytes BELOW the head pointer. That is
  * exactly the "-0x3C" in func_8018A9D0 and func_8018A9F8. */
 typedef struct Node {
-    /* 0x00 */ u8 unk00[0x18];
+    /* 0x00 */ f32 unk00[3];
+    /* 0x0C */ f32 unk0C[3];
     /* 0x18 */ Vec3f dir;
-    /* 0x24 */ u8 unk24[0xC];
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ f32 unk28;
+    /* 0x2C */ f32 unk2C;
     /* 0x30 */ s32 id;
     /* 0x34 */ struct Node *prev;
     /* 0x38 */ struct Node *next;
@@ -75,6 +78,31 @@ typedef struct List {
 } List;
 
 extern List D_80299210;
+
+/* The object's own rotation (Plat+0x2C; src/code_80179810.c's Spin): the
+ * angles this frame and last. */
+typedef struct PlatSpin {
+    /* 0x00 */ u8    pad00[0x38];
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Vec3f unk44;
+} PlatSpin;
+
+/* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
+ * an on flag, a strength (its sign picks which actors it moves, by flag
+ * 0x800 or 0x400) and three factors func_8018AA60 reads. */
+typedef struct PlatFan {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+} PlatFan; /* 0x20 */
+
+f32 sqrtf(f32 x);
+
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 
 void func_8018A9D0(void) {
@@ -115,9 +143,180 @@ void func_8018A9F8(Node *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/D_801095B0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AA60.s")
+void func_8018AA60(Plat *o) {
+    PlatFan *fan;
+    PlatSpin *spin;
+    Actor *a;
+    Vec3f push;
+    Vec3f d;
+    Vec3f axis;
+    f32 ang;
+    f32 dot;
+    f32 lim;
+    f32 distSq;
+    f32 dist;
+    f32 f;
+    f32 mass;
+    f32 vy;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018A9D0/func_8018AE5C.s")
+    if (o->unk48 == NULL) {
+        return;
+    }
+    fan = o->unk48;
+    spin = o->unk2C;
+    if (spin != NULL) {
+        if ((ang = spin->unk38.y - spin->unk44.y) != 0.0f) {
+            func_801490AC(&fan->unk00, &fan->unk00, ang);
+        } else if ((ang = spin->unk38.x - spin->unk44.x) != 0.0f) {
+            func_8014915C(&fan->unk00, &fan->unk00, ang, 0);
+        } else if ((ang = spin->unk38.z - spin->unk44.z) != 0.0f) {
+            func_8014915C(&fan->unk00, &fan->unk00, ang, 2);
+        }
+    }
+    if (fan->unk0C != 1) {
+        return;
+    }
+    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        if ((fan->unk10 > 0.0f && (a->unk28 & 0x800)) || (fan->unk10 < 0.0f && (a->unk28 & 0x400))) {
+            d.x = a->unk34.x - o->act.unk34.x;
+            d.y = a->unk34.y - o->act.unk34.y;
+            d.z = a->unk34.z - o->act.unk34.z;
+            dot = d.x * fan->unk00.x + d.y * fan->unk00.y + d.z * fan->unk00.z;
+            if (dot <= 0.0f) {
+                continue;
+            }
+            func_80148CC8(&axis, &d, &fan->unk00, fan->unk1C);
+            func_80149568(&axis);
+            lim = axis.x * fan->unk00.x + axis.y * fan->unk00.y + axis.z * fan->unk00.z;
+            if (fan->unk14 < lim) {
+                distSq = d.x * d.x + d.y * d.y + d.z * d.z;
+                dist = sqrtf(distSq);
+                dot /= dist;
+                if (dot <= 0.1 || distSq < a->unk30 * a->unk30) {
+                    continue;
+                }
+                f = fan->unk10 * (lim - fan->unk14) / (distSq * dot * dot * (1.0f - fan->unk14));
+                mass = a->unkD0->unk00 > 0.1 ? a->unkD0->unk00 : 0.1f;
+                f *= 10.0f / mass;
+                if (ABS(f * (fan->unk18 + 1.0f)) > 0.01) {
+                    func_80149398(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
+                    func_80148CC8(&a->unk58, &a->unk58, &push, f);
+                    vy = a->unk58.y;
+                    if (vy > 15.0) {
+                        vy = 15.0f;
+                    }
+                    a->unk58.y = vy;
+                    a->unk28 |= 0x1000;
+                }
+            }
+        }
+    }
+}
+
+/* Each frame, every registry entry with unk24 == 1 does two things: every
+ * other frame it emits particles along dir from its box (corner unk00,
+ * size unk0C), and it pushes every actor with flag 0x800
+ * along dir -- in full inside the box, falling off over unk2C outside it.
+ *
+ * `act` is the ROM's, not a lever: 0x8018B09C copies the walk pointer
+ * ($s1) into a second callee-saved register ($s0), and everything after the
+ * flag test but the box loop uses the copy. One pointer for both, the copy
+ * at the top of the body or before the test, and the push as an inline
+ * helper were each built and do not match; the helper also cannot share
+ * the box loop's counter with the emitter's, which the ROM does ($s3). */
+void func_8018AE5C(void) {
+    Node *n;
+    Actor *a;
+    Actor *act;
+    Pcl *p;
+    s8 side[3];
+    f32 d[3];
+    Vec3f pos;
+    s32 i;
+    s32 j;
+    s32 life;
+    s32 out;
+    f32 f;
+    f32 mass;
+
+    for (n = D_80299210.sentinel.prev; n != &D_80299210.sentinel; n = n->prev) {
+        if (n->unk24 != 1) {
+            continue;
+        }
+        if (D_802004E0 & 1) {
+            for (i = 0; i < n->unk28; i++) {
+                f = n->unk28 * (func_80147000(10) / 4.0f + 12.0f);
+                life = 0;
+                for (j = 0; j < 3; j++) {
+                    if ((&n->dir.x)[j] == 0.0f) {
+                        (&pos.x)[j] = func_80147000(n->unk0C[j]);
+                    } else {
+                        if (life < n->unk0C[j] / f) {
+                            life = n->unk0C[j] / f;
+                        }
+                        if ((&n->dir.x)[j] < 0.0f) {
+                            (&pos.x)[j] = n->unk0C[j];
+                        } else {
+                            (&pos.x)[j] = 0.0f;
+                        }
+                    }
+                    (&pos.x)[j] += n->unk00[j];
+                }
+                p = func_801B66D4(0x10, &pos, &n->dir, 0, 0);
+                if (p != NULL) {
+                    p->act.unk58.x *= f;
+                    p->act.unk58.y *= f;
+                    p->act.unk58.z *= f;
+                    p->act.unk24 = life;
+                    if (func_80147000(2) == 0) {
+                        p->unkE8.unk21 |= 2;
+                    }
+                }
+            }
+        }
+        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+            if (!(a->unk28 & 0x800)) {
+                continue;
+            }
+            act = a;
+            out = 3;
+            mass = act->unkD0->unk00 > 0.1 ? act->unkD0->unk00 : 0.1f;
+            for (i = 0; i < 3; i++) {
+                if ((&act->unk34.x)[i] < n->unk00[i]) {
+                    side[i] = -1;
+                    out--;
+                } else if (n->unk00[i] + n->unk0C[i] < (&act->unk34.x)[i]) {
+                    side[i] = 1;
+                    out--;
+                } else {
+                    side[i] = 0;
+                }
+            }
+            if (out == 3) {
+                func_80148CC8(&act->unk58, &act->unk58, &n->dir, n->unk28 * 10.0f / mass);
+                act->unk28 |= 0x1000;
+            } else if (out != 0) {
+                for (j = 0; j < 3; j++) {
+                    if (side[j] == 1) {
+                        d[j] = (&act->unk34.x)[j] - n->unk00[j] - n->unk0C[j];
+                    } else if (side[j] == -1) {
+                        d[j] = n->unk00[j] - (&act->unk34.x)[j];
+                    } else {
+                        d[j] = 0.0f;
+                    }
+                }
+                f = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+                if (f < n->unk2C) {
+                    f = n->unk28 * (n->unk2C - f) * 10.0f / (n->unk2C * mass);
+                    if (f > 0.01) {
+                        func_80148CC8(&act->unk58, &act->unk58, &n->dir, f);
+                        act->unk28 |= 0x1000;
+                    }
+                }
+            }
+        }
+    }
+}
 
 /* Walks the registry backwards from n->prev looking for a node whose id
  * matches. The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
