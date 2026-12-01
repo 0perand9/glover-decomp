@@ -167,6 +167,13 @@ D_801061A4 = 0x801061A4;
  * splat's two 8-aligned neighbours. */
 D_801061F4 = 0x801061F4;
 
+/* func_80149C4C's three acos range doubles (src/code_80147000.c), run 22,
+ * 4 mod 8: 1.000001, -1.000001, 1.0. The ROM reaches them as
+ * "D_801063A0 + 0x4", "D_801063A8 + 0x4", "D_801063B0 + 0x4". */
+D_801063A4 = 0x801063A4;
+D_801063AC = 0x801063AC;
+D_801063B4 = 0x801063B4;
+
 /* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
  * data pragmas; this names the double's own head so func_801B3EF4 can reach it

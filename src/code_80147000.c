@@ -244,6 +244,33 @@ extern f32 D_80106378;
 extern char D_8010637C[];
 extern char D_80106394[];
 
+/* func_80149C4C's literals, run 22 (values from the .rodata dump):
+ *   D_801063A0 f32 1.0                 the 1 / (z^2/x^2 + 1) arm
+ *   D_801063A4 f64 1.000001 }          first written-out acos, range checks;
+ *   D_801063AC f64 -1.000001}          4 mod 8, named in
+ *   D_801063B4 f64 1.0      }          linker_scripts/hardcoded_syms.txt
+ *   D_801063BC f32 10000.0, D_801063C0 f32 20000.0, D_801063C4 f32 2.0
+ *   D_801063C8 / D_801063D0 / D_801063D8 f64 1.000001 / -1.000001 / 1.0,
+ *   D_801063E0 f32 10000.0, D_801063E4 f32 20000.0, D_801063E8 f32 2.0
+ *                                      the second copy
+ *   D_801063EC f32 1.0, D_801063F0 f32 -1.0   the vertical cases
+ * All `const`: see that function's comment. */
+extern const f32 D_801063A0;
+extern const f64 D_801063A4;
+extern const f64 D_801063AC;
+extern const f64 D_801063B4;
+extern const f32 D_801063BC;
+extern const f32 D_801063C0;
+extern const f32 D_801063C4;
+extern const f64 D_801063C8;
+extern const f64 D_801063D0;
+extern const f64 D_801063D8;
+extern const f32 D_801063E0;
+extern const f32 D_801063E4;
+extern const f32 D_801063E8;
+extern const f32 D_801063EC;
+extern const f32 D_801063F0;
+
 /* func_80147114's data. D_801D41D0 is the arc-cosine table in .data
  * (asm/data/main_data.data.s; 0xF56F = pi*20000 at its head, ~pi/2*20000 at
  * D_801D8FF0, its middle), u16 because every read is lhu. D_80106194 /
@@ -1700,7 +1727,117 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q) {
     dst->z = par.z + c * perp.z + s * cr.z;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80149C4C.s")
+/* The rotation quaternion taking +Y onto the unit vector dir: axis
+ * Y x dir = (dir.z, 0, -dir.x) normalised, angle acos(dir.y). The axis is
+ * built without a square root of x^2 + z^2: its z is +-sqrt(1 / (z^2/x^2 +
+ * 1)) (negative when dir.x > 0), its x is -dir.z * az / dir.x. When dir.x is
+ * 0 the axis is +-X by the sign of dir.z; when dir is vertical the result is
+ * the identity (dir.y > 0) or a half turn about Z. q->y is always 0.
+ * notes/nearmiss/func_801A77D8_185of187.c calls it `func_80149C4C(&q, dir)`.
+ *
+ * ROM, 253 words:
+ *   80149C4C frame 0x38; $s0 = q, $s1 = dir; 0.0f made once in $f22
+ *   80149C94 z^2/x^2 + 1.0f, 1.0f / that, sqrt.s (NaN path to sqrtf) -> q->z,
+ *            one load of D_801063A0 for both 1.0s
+ *   80149D10 func_80147114's body (acosf by table) on dir->y in $f24, table
+ *            base in $s1 (dir is dead by then); the range doubles are 4 mod 8
+ *   80149E18 / 2.0f -> q->w ; q->x *= sinf(q->w) ; q->z *= sinf(q->w) ;
+ *            q->w = cosf(q->w), the cosf call shared with the next arm
+ *   80149E54 dir->z != 0: q->z = 0, the acos body again (base in $s2, dir
+ *            still live), q->x = +-sinf, q->w = cosf
+ *   80149FD0 vertical: q->x = 0 in the bc1f slot, then (0, 1) or (-1, 0)
+ *   8014A008 q->y = 0, the tail every arm cross-jumps to
+ *
+ * WHY THIS SOURCE:
+ * - THE TWO ACOS LOOKUPS ARE WRITTEN OUT, as in func_80147460: each copy
+ *   reads its own pool entries (D_801063A4..C0, D_801063C8..E4), so an
+ *   inline func_80147114 would point both at that function's externs. Each
+ *   copy is func_80147114's text with its argument in y.
+ * - y / t / a ARE DECLARED PER ARM, as an inlined callee's locals would be.
+ *   One function-level set gives the table base a single register ($s2 in
+ *   both copies, the ROM has $s1 then $s2) and raises y's priority over the
+ *   0.0f, swapping $f22/$f24 throughout: 250/253.
+ * - THE VERTICAL CASE SETS q->x IN EACH ARM, and the literals are `extern
+ *   const` (RTX_UNCHANGING, what the original's pooled literals were; the
+ *   same spelling func_80148654 uses). With both, reorg fills the bc1f slot
+ *   with the q->x store common to both arms. A single `q->x = 0.0f` before
+ *   the test puts that store in the bc1t slot of the dir->z test instead
+ *   (250/253 plain, 233 const); the per-arm stores with plain externs give
+ *   230-232. Of the 36 orders of the three stores per
+ *   arm, nine match; x, z, w in both arms is one of them.
+ * - q->y = 0.0f is written once after the chain: every arm ends in it.
+ * Scored 253/253 FULL MATCH. */
+void func_80149C4C(Quat *q, Vec3f *dir) {
+    if (dir->x != 0.0f) {
+        f32 y;
+        u16 *t;
+        f32 a;
+
+        q->xyz.z = sqrtf(D_801063A0 / (dir->z * dir->z / (dir->x * dir->x) + D_801063A0));
+        if (dir->x > 0.0f) {
+            q->xyz.z = -q->xyz.z;
+        }
+        q->xyz.x = -(dir->z * q->xyz.z) / dir->x;
+        y = dir->y;
+        t = D_801D41D0;
+        if (y > D_801063A4) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, y));
+            func_80139D94(D_8010618C);
+        }
+        if (y < D_801063AC) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, y));
+            func_80139D94(D_8010618C);
+        }
+        if (y == D_801063B4) {
+            a = 0.0f;
+        } else {
+            t += (s32)(y * D_801063BC) + 10000;
+            a = *t / D_801063C0;
+        }
+        q->w = a / D_801063C4;
+        q->xyz.x *= sinf(q->w);
+        q->xyz.z *= sinf(q->w);
+        q->w = cosf(q->w);
+    } else if (dir->z != 0.0f) {
+        f32 y;
+        u16 *t;
+        f32 a;
+
+        q->xyz.z = 0.0f;
+        y = dir->y;
+        t = D_801D41D0;
+        if (y > D_801063C8) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, y));
+            func_80139D94(D_8010618C);
+        }
+        if (y < D_801063D0) {
+            func_80139D70(sprintf(D_8025D578, D_80106184, y));
+            func_80139D94(D_8010618C);
+        }
+        if (y == D_801063D8) {
+            a = 0.0f;
+        } else {
+            t += (s32)(y * D_801063E0) + 10000;
+            a = *t / D_801063E4;
+        }
+        q->w = a / D_801063E8;
+        if (dir->z > 0.0f) {
+            q->xyz.x = sinf(q->w);
+        } else {
+            q->xyz.x = -sinf(q->w);
+        }
+        q->w = cosf(q->w);
+    } else if (dir->y > 0.0f) {
+        q->xyz.x = 0.0f;
+        q->xyz.z = 0.0f;
+        q->w = D_801063EC;
+    } else {
+        q->xyz.x = 0.0f;
+        q->xyz.z = D_801063F0;
+        q->w = 0.0f;
+    }
+    q->xyz.y = 0.0f;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014A040.s")
 
