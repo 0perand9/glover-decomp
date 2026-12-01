@@ -691,11 +691,6 @@ void func_801B31A8(Actor *a) {
     func_801B2B58(a, x, z);
 }
 
-/* Not func_801B31A8's: the high word of the double at 0x8010BA74 (4 mod 8)
- * that func_801B362C loads.  spimdisasm read it as the tail of an f64 at
- * 0x8010BA70, so it has to be carried here now that func_801B31A8 is C. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BA74.s")
-
 /* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
  * lwc1 come out in the other order and the fcmp operands swap, 23/26. */
 void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
@@ -749,7 +744,61 @@ void func_801B3408(void) {
     func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B362C.s")
+/* Throws n particles out of the actor in a ring: each one starts at the
+ * actor, flies up and out at a random height, turned about y by a step of
+ * 2pi/n from pi with a little jitter, and is scaled by `speed`.  The mode-6
+ * test is inverted against intuition but is the ROM's: the non-player case
+ * and mode 6 both get 100. */
+void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_8018D39C(s32 arg0);
+void func_801B2B58(Actor *a, f32 b, f32 c);
+void func_801B3408(void);
+void func_801B0DDC(void);
+void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
+
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+void func_801B362C(Actor *a, s32 arg1, s32 n, f32 speed) {
+    s32 i;
+    f32 step;
+    f32 ang;
+    Pcl *p;
+    Vec3f dir;
+    Vec3f pos;
+
+    step = 6.283185308 / n;
+    ang = 3.1415927f;
+    for (i = 0; i < n; i++) {
+        pos = a->unk34;
+        dir.x = 0.0f;
+        dir.y = func_80147000(8) + 10;
+        dir.z = func_80147000(6) + 5;
+        dir.x *= 0.7;
+        dir.y *= 0.7;
+        dir.z *= 0.7;
+        func_801490AC(&dir, &dir, ang + (func_80147000(11) - 5) / 20.0f);
+        ang += step;
+        p = func_801B66D4(4, &pos, &dir, 0, 0);
+        if (p != NULL) {
+            p->act.unkC8 = (struct ActSkel *)arg1;
+            p->act.unk24 = p->unkE6 -= 4;
+            p->act.unk70 = 0.92f;
+            p->act.unk28 = (p->act.unk28 | 0x12000) & ~0x10;
+            p->act.unkBC.x *= (func_80147000(6) + 6) / 35.0f * speed;
+            p->act.unkBC.y *= (func_80147000(6) + 6) / 35.0f * speed;
+            p->act.unkBC.z *= (func_80147000(6) + 6) / 35.0f * speed;
+            if (a == &D_8029F978 && D_8029F468.unk1F != 6) {
+                p->act.unk26 = 0xFF;
+            } else {
+                p->act.unk26 = 100;
+            }
+            p->act.unk90[0] = func_80147000(10) / 5.0f;
+            p->act.unk90[1] = func_80147000(10) / 5.0f;
+        }
+    }
+}
 
 /* The clamp is a ternary INSIDE the assignment, not "if (v >= 16) v = 15;"
  * before it.  The ROM fills the clamp branch's delay slot with the third

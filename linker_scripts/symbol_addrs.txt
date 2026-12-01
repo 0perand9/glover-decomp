@@ -898,10 +898,10 @@ D_8010B8AC = 0x8010B8AC; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B0 = 0x8010B8B0; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B4 = 0x8010B8B4; // type:f32 size:0x4 force_not_migration:True
 D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
-// Not a literal of a decompiled function but the high word of the double at
-// 0x8010BA74 (4 mod 8) that func_801B362C loads: spimdisasm folded it into
-// func_801B31A8's 2.0f as one f64, so once func_801B31A8 is C it has to be
-// carried on its own (pragma'd in src/code_801AE510.c after func_801B31A8).
+// func_801B31A8's 2.0f.  spimdisasm folded it with the high word of
+// func_801B362C's 2pi double (0x8010BA74, 4 mod 8) into one f64; both
+// functions are C and their pools emit the two.  The head of the double is
+// named too, as for D_8010B84C below.
 D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
 // func_801AEE04's 50.0f.  spimdisasm typed it f64 from func_801B0DDC's
 // %lo(D_8010B848 + 0x4) pair, swallowing the high word of that function's 0.7
@@ -909,7 +909,7 @@ D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
 // of that double is named too, or spimdisasm keeps the word in func_801AEE04.s.
 D_8010B848 = 0x8010B848; // type:f32 size:0x4
 D_8010B84C = 0x8010B84C; // type:f32 size:0x4
-D_8010BA74 = 0x8010BA74; // type:f32 size:0x4 force_not_migration:True
+D_8010BA74 = 0x8010BA74; // type:f32 size:0x4
 // func_801AE510's -1.0f.  The same fold: spimdisasm read it as an f64 with
 // the high word of func_801AEC14's 0.7 double (0x8010B664, 4 mod 8), which
 // that function's C pool now emits; the head of the double is named so that
