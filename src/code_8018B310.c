@@ -51,6 +51,7 @@
 void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
+void func_8018E260(s32 points);
 s32  func_80139CA0(u8 *name);
 void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
@@ -112,10 +113,17 @@ extern Meter      D_80284DC0[];
 typedef struct NodeB {
     /* 0x000 */ struct NodeB *prev;
     /* 0x004 */ struct NodeB *next;
-    /* 0x008 */ u8 unk008[0xC];
-    /* 0x014 */ u8 payload[0xEC];   /* type not recovered; 0xEC bytes, and
-                                     * func_801627AC is its destructor */
-} NodeB;
+    /* 0x008 */ f32 unk08;
+    /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
+    /* 0x00D */ u8  unk0D;
+    /* 0x00E */ s16 unk0E;
+    /* 0x010 */ u8  pad10[2];
+    /* 0x012 */ s16 unk12;
+    /* 0x014 */ Actor act;          /* func_801627AC is its destructor */
+    /* 0x0F8 */ f32 unkF8;
+    /* 0x0FC */ s16 unkFC;
+    /* 0x0FE */ u8  padFE[2];
+} NodeB; /* 0x100: the func_8013FCDC size, func_8018DD54 */
 
 typedef struct ListB {
     /* 0x000 */ NodeB sentinel;
@@ -188,8 +196,10 @@ typedef struct Owner {
 /* Appends at the tail. These two are the functions spimdisasm could not find:
  * the four bytes of linker fill ahead of func_8018B310 are not an instruction,
  * so it gave up on the whole stretch and emitted 0x8018B30C..0x8018B3B8 as one
- * data blob. They are declared in linker_scripts/symbol_addrs.txt. */
-void func_8018B310(NodeB *n) {
+ * data blob. They are declared in linker_scripts/symbol_addrs.txt.
+ * func_8018B310 is non-static __inline: func_8018DD54 ends with an open-coded
+ * copy of its body (0x8018DED8..0x8018DF24). */
+__inline void func_8018B310(NodeB *n) {
     if (n->prev == NULL) {
         D_80299290.count++;
         n->next = &D_80299290.sentinel;
@@ -208,7 +218,7 @@ void func_8018B358(NodeB *n) {
         D_80299290.count--;
         n->prev->next = n->next;
         n->next->prev = n->prev;
-        func_801627AC(n->payload);
+        func_801627AC(&n->act);
         func_80141720(&n);
     }
 }
@@ -375,7 +385,36 @@ void func_8018DD18(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DD54.s")
+NodeB *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
+    NodeB *n;
+    void *plat;
+
+    n = func_8013FCDC(0x100, 1, "Collect");
+    n->unk0C = type;
+    n->act.unk34 = *pos;
+    n->unk12 = arg2;
+    n->unk0E = arg3;
+    func_80151FD0(&n->act.unkC8, func_80139CA0(D_801EFD08[n->unk0C]), NULL, 1);
+    func_80142700(&n->act, 0xC);
+    func_80133998(&n->act, 0, 1, 0, 0.0f);
+    n->unkF8 = 0.4f;
+    n->act.unkBC.x = n->unkF8;
+    n->act.unkBC.y = n->unkF8;
+    n->act.unkBC.z = n->unkF8;
+    n->unkFC = 0x65;
+    n->act.unk20 = 0x3D;
+    n->act.unk9C = D_801ED3D0;
+    n->unk08 = 400.0f;
+    n->unk0D = 1;
+    n->act.unk28 = 0x10104;
+    n->act.unkCC->unk00 = func_8015B524(&n->act.unk34, &n->act.unkCC->unk04, &plat, 0);
+    n->act.unkCC->unk08 = 10.0f;
+    n->act.unkCC->unk0D = 0xFF;
+    n->act.unkCC->unk0E = 0x1E;
+    func_8015C840(&n->act);
+    func_8018B310(n);
+    return n;
+}
 
 /* Extra life: lives up, flash the lives meter, two jingles. Non-static
  * __inline: func_8018E260 open-codes it (with the lives address as a plain
@@ -388,7 +427,33 @@ __inline void func_8018DF4C(void) {
     func_801793DC(0x10D, 100, 0x80, 0x80);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DFAC.s")
+void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
+    func_80178134(arg2, pos, 100, arg1);
+    if (++D_80290188[1] % 10 == 0 && D_80290188[3] < 3) {
+        D_80290188[3]++;
+        D_80284DC0[2].unk00 = 0x800;
+    }
+    if (D_80290188[1] % D_801E7500[D_801EAA44[D_801EAB24].unk11].unk01 == 0) {
+        func_8018DF4C();
+    }
+    D_80284DC0[0].unk00 = 0x800;
+    if (D_80290188[1] == D_80299398) {
+        func_8018E260(5000);
+        func_80178134(0x110, &D_802902D8.unk34, 100, 0x80);
+        if (D_8028FBD8.unk546 == 0 && D_801E7530[0].unk01 != 0x13
+            && D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 0x21
+            && func_8015C4C8() == 0 && D_802902D8.unk2C == NULL) {
+            func_80133998(&D_802902D8, 0xD, 0, 0, 0.0f);
+            D_802902D8.unk84.y = D_8028F8E0.unk78.y;
+            D_802902D8.unkD4->unk04 = 0x29;
+            D_8028FBD8.unk00 = 0x3F5;
+            func_80173CE8(0x14);
+            D_802902D8.unk58.x *= 0.5;
+            D_802902D8.unk58.y *= 0.5;
+            D_802902D8.unk58.z *= 0.5;
+        }
+    }
+}
 
 /* Adds to the score and awards a life each time it crosses a multiple of the
  * difficulty's interval. */

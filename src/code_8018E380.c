@@ -47,7 +47,8 @@
 typedef struct NodeE {
     /* 0x00 */ struct NodeE *prev;
     /* 0x04 */ struct NodeE *next;
-} NodeE;
+    /* 0x08 */ Plat *unk08;         /* func_80188A5C (code_80182090.c), opcode 0x82 */
+} NodeE; /* 0xC: the func_8013FCDC size */
 
 typedef struct ListE {
     /* 0x00 */ s32 count;
@@ -55,6 +56,17 @@ typedef struct ListE {
 } ListE;
 
 extern ListE D_80299488;
+
+typedef struct ActCol {
+    /* 0x000 */ u8  pad000[0x70];
+    /* 0x070 */ f32 unk070;
+    /* 0x074 */ u8  pad074[0x114];
+    /* 0x188 */ u8  unk188;
+} ActCol;
+
+extern s32 D_801EFDC0;
+void func_801B0DDC(void);
+f32 sqrtf(f32 x);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 39, ROM 0xA7D0..0xA810,
  * declared as a ".rodata, code_8018E380" subsegment in glover.yaml.  So a
@@ -77,7 +89,38 @@ extern ListE D_80299488;
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/D_801097F0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/func_8018E380.s")
+void func_8018E380(void) {
+    NodeE *n;
+    Actor *a;
+    Vec3f pos;
+
+    for (n = D_80299488.sentinel.prev; n != &D_80299488.sentinel; n = n->prev) {
+        pos = n->unk08->act.unk34;
+        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+            if (a == &D_802902D8) {
+                if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6
+                    || D_802902D8.unkD8->unk188 == 0) {
+                    if (func_80148E48(&a->unk34, &pos) < D_802902D8.unkD8->unk070 + 1.0 + D_801EFDC0) {
+                        func_801743A8(0, 1);
+                    }
+                }
+            } else if (a == &D_8029F978) {
+                if (D_8029F468.unk1E != 2) {
+                    if (func_80148E48(&a->unk34, &pos) < D_8029F978.unk30 + 1.0 + D_801EFDC0) {
+                        func_801B0DDC();
+                    }
+                }
+            } else if (a->unk20 == 0x1C) {
+                if (func_80148E48(&a->unk34, &pos) < a->unkD8->unk070 + 4.0 + D_801EFDC0) {
+                    func_80195D50(&D_802996E8[a->unkD4->unk02]);
+                }
+            }
+        }
+    }
+}
+
+/* Not a literal: the zero word that pads run 39 out to 0x80109810. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/D_8010980C.s")
 
 void func_8018E5F0(void) {
     D_80299488.count = 0;
