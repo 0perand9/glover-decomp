@@ -84,7 +84,33 @@ standing decisions so far:
   evidence at the site.
 - **A local holding a literal is admissible when the ROM shows the variable**
   (e.g. loaded once in the entry block, far from its single use), not when it
-  merely scores better.
+  merely scores better. In particular (2026-12-01): a single-use literal
+  local is admissible when the ROM loads the constant **before a loop's
+  duplicated entry test**, where loop.c never hoists a literal
+  (`func_801B70F8`, `func_801B7344`, `func_801B7494`, `func_801B7764`). A load
+  after the test is where a hoisted literal would be, and shows nothing.
+- **Two linker symbols at one ROM address** are admissible when the address
+  is the boundary of two back-to-back ROM files (end of A, start of B) and the
+  ROM rebuilds it where cse would have merged one symbol (`func_801326F0`,
+  2026-12-01). The names are neutral segment-style placeholders in
+  `linker_scripts/hardcoded_syms.txt`.
+- **A declaration without a prototype** is admissible when the ROM passes
+  arguments that the callee's definition does not take (`func_8011A6EC`
+  calling `func_8010E0D8`, 2026-12-01).
+- **A list head and its count as one record** are admissible when the count
+  sits directly behind the head in .bss and a function's code needs it to be a
+  member, as shown by the scheduling against a store the object may alias
+  (`SeqList`, `func_8012ACE4`, 2026-12-01). The record is declared once in
+  `include/structs.h` and every user is respelled to it, each byte-neutral.
+- **A test that is dead as compiled** is admissible when it is the missing arm
+  of an enumeration whose other arms are in the ROM, and the ROM shows the
+  control flow that the arm produces (`func_801BB8D4`'s fourth button,
+  2026-12-01). The evidence is written at the site.
+- **An assembler rule enters `tools/fixup_asm.py` only when it is measured**:
+  a ROM count justifies it, 0 of 168 objects of a from-scratch build change,
+  and the function it lands is exact with it and short without. On that basis
+  the hoist out of `bc1tl`/`bc1fl` is in (2026-12-01); the second pad behind
+  the slot is not, because it has not been measured.
 - **`func_8016A058`**, the largest function in the ROM, landed with tagged
   `ODDITY:` constructs under a one-off ruling; it is not a precedent for any
   other function.

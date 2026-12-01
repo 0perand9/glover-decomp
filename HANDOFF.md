@@ -84,6 +84,42 @@ authority. Two rules govern what may land:
      requirement in the ROM, a statement that reads as ordinary bookkeeping,
      and the owner's eye on the code. A dead statement that is only a lever
      is still rejected.
+   - **Owner rulings of 2026-12-01, each scoped to what the ROM had to show.**
+     All six were byte-exact candidates held as pragmas. The owner approved
+     them, and each landed with its evidence at the site.
+     - *A literal held in a local before a loop* (`func_801B70F8`,
+       `func_801B7344`, `func_801B7494`, `func_801B7764`): the ROM loads the
+       4.0f **before** the duplicated loop-entry `blez`. loop.c hoists a
+       literal only to after that test, as the same functions' genuine
+       in-loop literals show. Not admissible when the load sits where a
+       hoisted literal would.
+     - *Two linker symbols at one ROM address* (`func_801326F0`): back-to-back
+       ROM files, with end of A and start of B at the same address, and the
+       ROM rebuilds each address in a branch-free function where cse would
+       merge one symbol. The second names are neutral placeholders in
+       `hardcoded_syms.txt` (`_B04D58A0SegmentRomEnd`,
+       `_B04E3EE0SegmentRomStart`). Not a licence to alias other addresses.
+     - *An unprototyped declaration* (`func_8011A6EC`'s
+       `s32 func_8010E0D8();`): the ROM passes two arguments to a function
+       whose matched definition takes none.
+     - *A list head and count as one record* (`SeqList`, `func_8012ACE4`):
+       the count sits directly after the 0x60-byte head in .bss, and the ROM
+       keeps its load/store behind a node store that a scalar's would be
+       scheduled above (12/19 against 19/19). It is declared once in
+       `include/structs.h`, and every matched user is respelled to it,
+       byte-neutral by objcheck. It is not LinkJ: that one's count is at +0x3C.
+       Not a licence to invent an aggregate where the ROM shows neither the
+       layout nor member codegen.
+     - *The fourth button test* (`func_801BB8D4`): dead as compiled, but it is
+       the fourth arm of a four-button mapping whose other three arms are in
+       the ROM. The ROM's tail (`bnez / li $v0,1 / move $v0,$zero`) needs
+       `return 0` to be reached from two places. Same treatment as `i += nv;`
+       above: a dead test that is only a lever is still rejected.
+     - *fixup_asm hoists an FP multiply out of `bc1tl`/`bc1fl`* (pass 0b, part
+       1 only). Measured: 0 of 168 objects changed, and `func_801A77D8` is 187
+       of 187 words with the rule and 185 without. The second nop behind the
+       slot (nine sites) is still unmeasured and stays in
+       `notes/fixup_asm-likely-fp-branch-pads.patch`.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
