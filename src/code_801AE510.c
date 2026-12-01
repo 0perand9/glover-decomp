@@ -285,6 +285,8 @@ void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
+void func_801B0DDC(void);
+void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
@@ -314,7 +316,33 @@ void func_801AEB0C(void *arg0) {
     *D_8029F5D0 = D_80297900->unk20;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEC14.s")
+/* The timer test and the distance test are one `&&`: when the distance test
+ * fails the ROM falls into the mode block (bc1f to 0x801AECC4), and that block
+ * tests the timer again (0x801AED1C), which an if/else on the timer would make
+ * dead. */
+void func_801AEC14(void) {
+    if (D_8029F468.unk162 == 0) {
+        if (D_8029F468.unk15C != 0.0f
+            && D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+            func_801B3EF4(1.0f, 3.0f, 1.5f);
+        } else if (D_8029F468.unk1F != 1 && D_8029F468.unk1F != 3) {
+            if (D_8029F468.unk161 == D_8029F468.unk163 || D_8029F468.unk1F == 6) {
+                func_801B0DDC();
+            } else {
+                if (D_8029F468.unk15C != 0.0f) {
+                    func_801B3EF4(1.0f, 3.0f, 1.5f);
+                }
+                func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
+                func_8015C840(&D_8029F5D8[D_8029F468.unk161++]);
+                D_8029F468.unk162 = 60;
+                if (func_8015C4C8() != 0) {
+                    func_80167604(9);
+                }
+                func_801785E0(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEE04.s")
 

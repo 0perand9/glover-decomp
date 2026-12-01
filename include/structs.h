@@ -1477,7 +1477,8 @@ typedef struct Unk164 {
     /* 0x161 */ u8    unk161;     /* 8011C7F0; sb at 0x8011CE84, lbu at 0x801431D8 (801425D0 has
                                    * it as a global of its own, D_8029F5C9), 0x801AECF0 */
     /* 0x162 */ u8    unk162;     /* 8019A990: `lbu $v0,%lo(D_8029F5CA)` at 0x8019CD0C (func_8019C52C) */
-    /* 0x163 */ u8    pad163;
+    /* 0x163 */ u8    unk163;     /* 801AE510: `lbu %lo(D_8029F5CB)` at 0x801AECF8, compared with
+                                   * unk161 (func_801AEC14) */
 } Unk164;
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
