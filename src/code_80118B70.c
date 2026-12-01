@@ -31,6 +31,35 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* An actor's graphics chain as src/code_8010E0D0.c spells it, down to the
+ * flags func_8010EEF8 sets for a translucent model. */
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x32];
+    /* 0x32 */ u16   unk32;
+} GfxB;
+
+typedef struct ActSkel {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ GfxB *unk0C;
+} GfxA;
+
+/* The front-end state record and its menu items, as src/code_8010E0D0.c
+ * recovered them. An item's unk0C is called when the state is left. */
+typedef struct MenuItem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ void (*unk0C)(void);
+    /* 0x10 */ s32 unk10;
+} MenuItem; /* 0x14 */
+
+typedef struct State {
+    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x1C */ u32 cur;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ MenuItem items[10];
+} State; /* 0xEC */
+
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */
 typedef struct SaveSlot {
@@ -79,6 +108,11 @@ extern s32 D_801E65B0;
 extern s32 D_801E6704;
 extern s32 D_801E6708;
 extern s32 D_801E6724;
+extern s32 D_801E5898;
+extern s32 D_801E650C[];
+/* Four per-item floats, an array: func_80110598 and func_80112F80 store
+ * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
+extern f32 D_801E6614[4];
 extern s32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
@@ -91,14 +125,14 @@ void func_8010EBE8(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
 void func_8010F23C(s32 arg0);
-void func_801190BC(s32 arg0, s32 arg1);
-void func_801198D0(s32 arg0, s32 arg1);
+void func_801190BC(s32 *arg0, State *arg1);
+void func_801198D0(s32 *arg0, State *arg1);
 /* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
  * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
  * object saw no prototype for it. */
 s32  func_8010E0D8();
 
-s32 func_80118B70(s32 arg0, s32 arg1) {
+s32 func_80118B70(s32 *arg0, State *arg1) {
     D_801E65B0 = 1;
     func_8010E560();
     func_80145680(0);
@@ -114,7 +148,40 @@ s32 func_80118B70(s32 arg0, s32 arg1) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118D54.s")
+/* Resets the four floats and puts up the two "newwave" actors, then goes on
+ * as func_801190BC in state 6. The ROM reads D_801E6614[0] back once, just
+ * after zeroing it, and keeps it in $f22 across both func_8010EEF8 calls,
+ * so it is a local. */
+s32 func_80118D54(s32 *arg0, State *arg1) {
+    f32 x;
+
+    D_801E5898 = 0;
+    func_8010E560();
+    func_80145680(0);
+    D_801E6614[0] = 0.0f;
+    D_801E6614[1] = 0.0f;
+    D_801E6614[2] = 0.0f;
+    D_801E6614[3] = 0.0f;
+    x = D_801E6614[0];
+    func_8010EEF8("newwave.ndo", x, -30.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
+    func_80142700(D_80269F40[0], 4);
+    func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
+    D_80269F40[0]->unkC8->unk0C->unk32 |= 2;
+    func_8010EEF8("newwave.ndo", x, 25.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
+    func_80142700(D_80269F40[1], 4);
+    func_80133998(D_80269F40[1], 0, 1, 1, 0.9f);
+    D_80269F40[1]->unkC8->unk0C->unk32 |= 2;
+    D_801E6720 = 0;
+    arg1->cur = 1;
+    func_8010F0B8(2);
+    D_801E650C[0] = 1;
+    D_801E650C[1] = 3;
+    D_801E650C[2] = 0;
+    D_801E650C[3] = 2;
+    *arg0 = 6;
+    func_801190BC(arg0, arg1);
+    return 1;
+}
 
 /* strncmp reduced to equal / not equal: 1 at the first differing byte, 0 if
  * the strings agree up to a terminator or for n bytes. */
@@ -154,7 +221,7 @@ __inline void func_80118FE4(void) {
 /* On leaving the fade with D_801E64C8 set, a save slot in state 2 writes the
  * name into the current level's best-time record and saves before going on
  * as func_8010E0D8. */
-s32 func_8011A6EC(s32 arg0, s32 arg1) {
+s32 func_8011A6EC(s32 *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_8010F23C(2);
         func_801198D0(arg0, arg1);
@@ -209,7 +276,7 @@ s32 func_8011A900(void) {
 
 /* With D_801E64C8 set and D_801E6720 set, resets the fade and both frame
  * buffers as func_8011A900 does and then calls func_80118FE4 (inlined). */
-s32 func_8011A99C(s32 arg0, s32 arg1) {
+s32 func_8011A99C(s32 *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_801190BC(arg0, arg1);
         func_8010F23C(2);
