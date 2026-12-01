@@ -7,11 +7,11 @@
  * notes/MAIN_CARVE.md.
  *
  * rodata run 7: 0x80100A70-0x80100C30. First literal 0x80100A94 (= pair +
- * 0x24), last one referenced from this text range 0x80100C24. Nothing
+ * 0x24), last one referenced from this text range 0x80100C20. Nothing
  * outside 0x80118B70-0x8011AB30 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * this object references outside it. Claimed in glover.yaml as
+ * [0x80100A94, 0x80100C24): the pair is an asm subsegment in front of it and the
+ * non-zero debris after the last literal one behind it.
  *
  * LOWER boundary 0x80118B70 -- FILL, the "tcstok._" words described as code_80117020.c's upper seam.
  *

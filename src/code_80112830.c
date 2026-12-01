@@ -9,9 +9,9 @@
  * rodata run 4: 0x80100400-0x80100600. First literal 0x80100424 (= pair +
  * 0x24), last one referenced from this text range 0x801005DC. Nothing
  * outside 0x80112830-0x80114740 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * this object references outside it. Claimed in glover.yaml as
+ * [0x80100424, 0x801005F8): the pair is an asm subsegment in front of it and the
+ * non-zero debris after the last literal one behind it.
  *
  * LOWER boundary 0x80112830 -- FILL, the 0x0A00CCA8 word described as code_80110520.c's upper seam.
  *

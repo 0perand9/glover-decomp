@@ -451,6 +451,10 @@ build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # func_80115144 is 33/33 at -O1 against 30/33 at -O2.
 build/src/code_80114740.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80114740.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_80112830, the same flags as the other objects carved out of `main`;
+# its one C function, func_80112F58, is byte-exact under them.
+build/src/code_80112830.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80112830.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_80118B70, code_8011AB30's lower neighbour. -O2, and the assembler at -O1, measured:
 # func_8011A85C and func_8011A900 leave the delay slot of every jal before the
 # epilogue unfilled; at gas -O2 the store of the fade pair moves into one and

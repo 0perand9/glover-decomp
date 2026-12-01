@@ -7,11 +7,11 @@
  * notes/MAIN_CARVE.md.
  *
  * rodata run 5: 0x80100600-0x80100840. First literal 0x80100624 (= pair +
- * 0x24), last one referenced from this text range 0x80100714. Nothing
+ * 0x24), last one referenced from this text range 0x80100834. Nothing
  * outside 0x80114740-0x80117020 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * this object references outside it. Claimed in glover.yaml as
+ * [0x80100624, 0x80100838): the pair is an asm subsegment in front of it and the
+ * non-zero debris after the last literal one behind it.
  *
  * LOWER boundary 0x80114740 -- FILL, the "ength.__" words described as code_80112830.c's upper seam.
  *
