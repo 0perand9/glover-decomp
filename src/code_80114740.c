@@ -23,6 +23,27 @@
 #include "functions.h"
 #include "variables.h"
 
+typedef struct ObjB {
+    /* 0x00 */ u8 pad00[0x74];
+} ObjB; /* 0x74 */
+
+/* 8-byte records holding two text pointers; a record whose second string
+ * starts with three spaces ends the table. */
+typedef struct Unk801EAF00 {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ u8 *unk04;
+} Unk801EAF00;
+
+extern s32         D_801E64C8;
+extern Unk801EAF00 D_801EAF00[];
+extern ObjB        D_801F6CC8[];
+
+void func_8010E558(void);
+void func_8010F23C(s32 n);
+void func_8011FF08(ObjB *node);
+void func_80115CE4(s32 arg0, s32 arg1);
+void func_80146CC8(u8 *str);
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114740.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114784.s")
@@ -33,7 +54,22 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114F64.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80115144.s")
+s32 func_80115144(s32 arg0, s32 arg1) {
+    s32 ret;
+
+    if (D_801E64C8 != 0) {
+        func_8011FF08(&D_801F6CC8[0]);
+        func_8011FF08(&D_801F6CC8[1]);
+        func_8010F94C();
+        ret = 1;
+    } else {
+        func_8010F23C(2);
+        func_80115CE4(arg0, arg1);
+        func_8010E558();
+        ret = 0;
+    }
+    return ret;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_801151C8.s")
 
@@ -41,4 +77,13 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80115CE4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80116F4C.s")
+/* Converts both strings of every D_801EAF00 record to the large font's glyph
+ * encoding. */
+void func_80116F4C(void) {
+    s16 i;
+
+    for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
+        func_80146CC8(D_801EAF00[i].unk00);
+        func_80146CC8(D_801EAF00[i].unk04);
+    }
+}
