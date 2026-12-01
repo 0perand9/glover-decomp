@@ -228,6 +228,9 @@ extern f32 D_801F1A78;
 extern f32 D_801F1A7C;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
+extern s16 D_801F19B0;
+extern f32 D_801F1998;
+extern f32 D_801EEC14[];
 extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
@@ -817,7 +820,62 @@ s32 func_801ACBD0(Bullet *b) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AD764.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADAF8.s")
+/* Picks the bullet's target. For a kind-0x1D bullet unk164 ends up holding a
+ * POSITION, not an actor: the nearest enemy's is turned into &actor->unk34
+ * (`addiu 0x34` on the stored pointer at 0x801ADCDC) and a group element's
+ * &spr.unk0C is stored as is (0x801ADD44). */
+void func_801ADAF8(Bullet *b) {
+    f32 best;
+    f32 d;
+    s32 i;
+    Group *g;
+    GrpNode *p;
+
+    if (b->unk160 & 1) {
+        b->unk164 = &D_8029F978;
+    } else if (b->unk160 & 2) {
+        if (b->kind != 0x1A || b->unk15C == 0) {
+            b->unk164 = &D_802902D8;
+        }
+    } else if (b->unk160 & 4) {
+        best = 1000000000.0f;
+        b->unk164 = NULL;
+        for (i = 0; i < D_801F0198; i++) {
+            if ((D_802996E8[i].actor.unk20 < 0x2C && b->kind != 0x1D) ||
+                (b->kind == 0x1D && D_802996E8[i].actor.unk30 <= D_801EEC14[0])) {
+                if (D_802996E8[i].actor.unk22 != 0 && D_802996E8[i].actor.unk22 != 2 &&
+                    D_802996E8[i].ai.unk1D0[0] == 0 && D_802996E8[i].ai.unk1D0[2] == 0) {
+                    d = func_80148EBC(&D_802996E8[i].actor.unk34, &D_802902D8.unk34);
+                    if (d < best) {
+                        best = d;
+                        b->unk164 = &D_802996E8[i].actor;
+                    }
+                }
+            }
+        }
+        if (b->kind == 0x1D) {
+            if ((D_801F19B0 * D_801F1998) * (D_801F19B0 * D_801F1998) < best) {
+                b->unk164 = NULL;
+            } else {
+                b->unk164 = (Actor *)&b->unk164->unk34;
+            }
+            for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
+                for (p = g->first; p != (GrpNode *)&g->last; p = p->next) {
+                    if (p->unk0D != 0) {
+                        d = func_80148EBC(&p->spr.unk0C, &D_802902D8.unk34);
+                        if (d < best) {
+                            best = d;
+                            b->unk164 = (Actor *)&p->spr.unk0C;
+                        }
+                    }
+                }
+            }
+            if ((D_801F19B0 * D_801F1998) * (D_801F19B0 * D_801F1998) < best) {
+                b->unk164 = NULL;
+            }
+        }
+    }
+}
 
 /* func_801AE2E8's own pooled literal -- same case as D_8010B38C above: the
  * function is C, so migration has nowhere to put the bytes. */
