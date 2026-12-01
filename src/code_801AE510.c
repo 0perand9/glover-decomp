@@ -537,7 +537,63 @@ f32 func_801B150C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1580.s")
+/* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
+ * func_80148DB0 between them under 0.8 of the collision unk070, and the
+ * height difference under unk30 + unk070 + 5 (+3 more when unk09 is set). */
+s32 func_801B1580(void) {
+    f32 r;
+    f32 dy;
+
+    if (D_8029F468.unk15C != 0.0f && D_802902D8.unkD4->unk04 == 0x12) {
+        return 0;
+    }
+    if (D_801EFCFC != 0) {
+        return 0;
+    }
+    if (!(D_8029F978.unk28 & 8)) {
+        return 0;
+    }
+    if (D_8029F978.unk34.y + D_8029F978.unkD8->unk070 + D_802902D8.unk58.y > D_802902D8.unk34.y) {
+        return 0;
+    }
+    if (D_80290188[19] != 0) {
+        return 0;
+    }
+    if (D_8028FBD8.unk12 < 2) {
+        return 0;
+    }
+    if (D_8029F978.unkD4->unk0C != NULL) {
+        return 0;
+    }
+    if (D_802902D8.unkD4->unk0C != NULL) {
+        return 0;
+    }
+    if (D_8029F468.unk1E == 1 || D_8029F468.unk1E == 5) {
+        return 0;
+    }
+    if (D_802902D8.unk58.y > 0.0f && D_802902D8.unkD4->unk04 != 0x13 && D_8028FBD8.unk532 == 0) {
+        return 0;
+    }
+    if (D_8029F978.unkD8->unk188 == 0 && D_8029F978.unkD4->unk09 == 0) {
+        return 0;
+    }
+    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk070 * 0.8)) {
+        return 0;
+    }
+    if (D_8028FBD8.unk532 != 0
+        && D_802902D8.unk34.y - D_802902D8.unk30 - D_802902D8.unk58.y > D_8029F978.unk34.y) {
+        return 1;
+    }
+    r = D_802902D8.unk30 + D_8029F978.unkD8->unk070 + 5.0;
+    dy = D_802902D8.unk34.y - D_8029F978.unk34.y;
+    if (D_8029F978.unkD4->unk09 != 0) {
+        r += 3.0;
+    }
+    if (ABS(dy) < r) {
+        return 1;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B182C.s")
 
