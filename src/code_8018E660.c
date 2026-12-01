@@ -30,9 +30,10 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * Everything but func_8018E9AC and func_8018FF50 is decompiled.  The point of
+ * the carve was that it could be: a function in an uncarved blob cannot be
+ * worked at all, because its object's rodata ownership and its neighbours are
+ * unknown.
  */
 
 #include "common.h"
@@ -61,14 +62,30 @@ typedef struct ListG {
     /* 0x00 */ NodeF sentinel;
     /* 0x08 */ u8 unk08[0x20];
     /* 0x28 */ s32 count;
+    /* 0x2C */ s32 unk2C;
 } ListG;
 
+/* What a ListG holds, as far as func_8018E888 and func_8018E914 read it: a
+ * countdown at +0x08, reloaded from +0x0A (plus a random 0..5 step when flag
+ * 0x200 is set) and fired through func_8018E9AC when it reaches zero; -1 is
+ * idle. */
+typedef struct NodeG {
+    /* 0x00 */ NodeF links;
+    /* 0x08 */ s16 unk08;
+    /* 0x0A */ s16 unk0A;
+    /* 0x0C */ u8 unk0C[0x14];
+    /* 0x20 */ s32 unk20;
+} NodeG;
+
 /* A third registry, a file-scope one this time: node 0x50 bytes, count at
- * +0x50, plus the 100-entry table func_8018E6F8 clears alongside it. */
+ * +0x50, plus the 100-entry table func_8018E6F8 clears alongside it.  Each
+ * node is func_8018E738's "Puzzle" allocation and embeds one list of each
+ * kind, initialised there exactly as func_8018E6D0 and func_8018E6E8 do. */
 typedef struct NodeH {
     /* 0x00 */ struct NodeH *prev;
     /* 0x04 */ struct NodeH *next;
-    /* 0x08 */ u8 unk08[0x48];
+    /* 0x08 */ ListF unk08;
+    /* 0x20 */ ListG unk20;
 } NodeH;
 
 typedef struct ListH {
@@ -78,6 +95,14 @@ typedef struct ListH {
 
 extern ListH D_802994B0;
 extern s32 D_80299508[100];
+extern u8 D_801EEBAC;
+
+void func_8018E7A4(NodeH *n);
+void func_8018E888(ListG *l);
+void func_8018E914(ListG *l);
+void func_8018E9AC(NodeG *n);
+s32 func_8018FE98(ListF *l);
+s32 func_8018FF50(NodeF *n);
 
 /* Inserts at the head of the caller's list. */
 void func_8018E660(NodeF *n, ListF *l) {
@@ -160,7 +185,19 @@ void func_8018E6F8(void) {
  * is the order of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/D_80109810.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E738.s")
+NodeH *func_8018E738(void) {
+    NodeH *n = func_8013FCDC(0x50, 1, "Puzzle");
+
+    func_8018E7A4(n);
+    n->unk08.count = 0;
+    n->unk08.sentinel.prev = &n->unk08.sentinel;
+    n->unk08.sentinel.next = &n->unk08.sentinel;
+    n->unk08.unk16 = -1;
+    n->unk20.count = 0;
+    n->unk20.sentinel.prev = &n->unk20.sentinel;
+    n->unk20.sentinel.next = &n->unk20.sentinel;
+    return n;
+}
 
 /* Inserts at the head of the file-scope registry func_8018E6F8 initialises. */
 void func_8018E7A4(NodeH *n) {
@@ -173,18 +210,99 @@ void func_8018E7A4(NodeH *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E7F4.s")
+void func_8018E7F4(void) {
+    NodeH *n;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E888.s")
+    D_801EEBAC = 0;
+    for (n = D_802994B0.sentinel.next; n != &D_802994B0.sentinel; n = n->next) {
+        if (n->unk08.unk16 != 0 && func_8018FE98(&n->unk08)) {
+            n->unk08.unk16--;
+            func_8018E914(&n->unk20);
+        }
+        if (n->unk20.unk2C) {
+            func_8018E888(&n->unk20);
+        }
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E914.s")
+void func_8018E888(ListG *l) {
+    NodeG *n;
+    s32 done = 0;
+
+    for (n = (NodeG *)l->sentinel.next; n != (NodeG *)&l->sentinel; n = (NodeG *)n->links.next) {
+        if (n->unk08 != -1) {
+            if (n->unk08 == 0) {
+                func_8018E9AC(n);
+            }
+            n->unk08--;
+        } else {
+            done++;
+        }
+    }
+    if (done == l->count) {
+        l->unk2C = 0;
+    }
+}
+
+void func_8018E914(ListG *l) {
+    NodeG *n;
+
+    l->unk2C = 1;
+    for (n = (NodeG *)l->sentinel.next; n != (NodeG *)&l->sentinel; n = (NodeG *)n->links.next) {
+        if (n->unk08 == -1) {
+            if (n->unk20 & 0x200) {
+                n->unk08 = n->unk0A + func_80147000(6) * 5;
+            } else {
+                n->unk08 = n->unk0A;
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018E9AC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018FE98.s")
+s32 func_8018FE98(ListF *l) {
+    NodeF *n;
+    s32 i;
+
+    if (l->unk14 == 0) {
+        for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
+            if (!func_8018FF50(n)) {
+                return 0;
+            }
+        }
+        return 1;
+    }
+    i = 0;
+    for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
+        if (func_8018FF50(n) == 1) {
+            i++;
+            if (i == l->unk14) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_8018FF50.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_80191024.s")
+s32 func_80191024(s16 a) {
+    s32 r = 0;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E660/func_801910AC.s")
+    if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
+        a == 31 || a == 32 || a == 41 || a == 39 || a == 40) {
+        r = 1;
+    }
+    return r;
+}
+
+s32 func_801910AC(s16 a) {
+    s32 r = 0;
+
+    if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
+        a == 31 || a == 32) {
+        r = 1;
+    }
+    return r;
+}
