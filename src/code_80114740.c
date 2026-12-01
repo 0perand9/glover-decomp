@@ -59,6 +59,23 @@ typedef struct ObjB {
     /* 0x70 */ void  *unk70;
 } ObjB; /* 0x74 */
 
+/* The front-end state record and its menu items, as src/code_8010E0D0.c
+ * recovered them. An item's unk0C is called when the state is left. */
+typedef struct MenuItem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ void (*unk0C)(void);
+    /* 0x10 */ s32 unk10;
+} MenuItem; /* 0x14 */
+
+typedef struct State {
+    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x1C */ u32 cur;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ MenuItem items[10];
+} State; /* 0xEC */
+
 /* 8-byte records holding two text pointers; a record whose second string
  * starts with three spaces ends the table. */
 typedef struct Unk801EAF00 {
@@ -67,6 +84,8 @@ typedef struct Unk801EAF00 {
 } Unk801EAF00;
 
 extern s32         D_801E5898;
+extern s32         D_801E58A4;
+extern s32         D_801E64C0;
 extern f32         D_801E6638;
 extern f32         D_801E663C;
 extern s32         D_801E6644;
@@ -95,13 +114,18 @@ extern s32         D_801F6CB0;
 extern f32         D_801F6CB4;
 extern f32         D_801F6CB8;
 extern ObjB        D_801F6CC8[];
+/* The menu cursor sprite. */
+extern ObjB        D_801F9208;
 
+void func_8010E400(void);
 void func_8010E558(void);
 void func_8010E560(void);
 void func_8010F0B8(s32 n);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
 void func_80115CE4(s32 arg0, s32 arg1);
+void func_8012519C(void);
+s32  func_801100B8(s32 *input, State *state);
 void func_80146CC8(u8 *str);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -127,7 +151,34 @@ s32 func_80114C5C(void) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114CC0.s")
+s32 func_80114CC0(s32 *arg0, State *arg1) {
+    s32 i;
+    s32 y;
+
+    D_801F9208.unk0C -= (D_801F9208.unk0C + 32.0f) / 4.0f;
+    D_801E6680++;
+    for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
+        y = i * D_801E668C - D_801E6680 + 260;
+        if (y > -20 && y < 260) {
+            func_801469E4(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
+            func_801469E4(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
+        } else if (y < -19 && i > 0 && D_801EAF00[i + 1].unk04[0] == ' ' && D_801EAF00[i + 1].unk04[1] == ' ' && D_801EAF00[i + 1].unk04[2] == ' ') {
+            D_801E58A4 = 1;
+            func_8010E400();
+            return 1;
+        }
+    }
+    func_8012519C();
+    func_801100B8(arg0, arg1);
+    if (*arg0 == 4 || *arg0 == 5) {
+        if (D_801E64C0 != 1 || D_801E64C8 != 0) {
+            func_8010E400();
+            D_801E58A4 = 3;
+            return 1;
+        }
+    }
+    return 0;
+}
 
 /* Scrolls the D_801EAF00 records up the screen, D_801E668C pixels apart,
  * drawing each one that is on screen as two lines of text. */
