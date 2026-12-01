@@ -231,6 +231,7 @@ extern f32 D_801F1A54;
 extern s16 D_801F19B0;
 extern f32 D_801F1998;
 extern f32 D_801EEC14[];
+extern s32 D_80297BEC;
 extern f32 D_8010B38C;
 extern f32 D_8010B3A8;
 extern f32 D_8010B544;
@@ -240,6 +241,7 @@ void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 s32 func_801B5F74(Actor *arg0, NodeJ *arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
+void func_8018C700(s16 arg0, s32 arg1);
 void func_8018E260(s32 arg0);
 void func_8018DF4C(void);
 void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
@@ -730,7 +732,70 @@ s32 func_801AB404(Bullet *self) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB58C.s")
+s32 func_801AB58C(Bullet *o) {
+    if (o->act.unkD8->unk188 != 0) {
+        s32 hot = o->sfx.unk04 + 40;
+
+        if (hot > 120) {
+            hot = 120;
+        }
+        o->sfx.unk04 = hot;
+    } else {
+        s32 cool = o->sfx.unk04 - 10;
+
+        if (cool < 0) {
+            cool = 0;
+        }
+        o->sfx.unk04 = cool;
+    }
+    if (D_8028FBD8.unk4F0 != &o->act && (o->act.unk28 & 0x4000000)) {
+        if (D_8029F978.unk2C == &D_802902D8 && func_80147000(100) < 50) {
+            o->act.unk28 |= 0x40000000;
+            func_801B13CC();
+        } else {
+            if (D_8029F468.unk15C == 0.0f && !(D_80297BEC & 0x80) &&
+                D_8029F468.unk1F != 6) {
+                func_8018C700(0xB, 1);
+            }
+            D_8029F978.unkD8->unk074 = (D_8029F978.unkD8->unk074 + 3.0f < 18.0f)
+                                           ? D_8029F978.unkD8->unk074 + 3.0f : 18.0f;
+            D_8029F978.unk64.x = D_8029F978.unk64.y = D_8029F978.unk64.z =
+                D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+            return 1;
+        }
+    }
+    if (D_8028FBD8.unk4F0 == NULL && (o->act.unk28 & 0x40000000)) {
+        D_8028FBD8.unk4F4.x = 0.0f;
+        D_8028FBD8.unk4F4.y = 0.0f;
+        D_8028FBD8.unk4F4.z = 13.0f;
+        D_802902D8.unk2C = &o->act;
+        D_8028FBD8.unk16 = 3;
+        D_8028FBD8.unk502 = 0;
+        D_8028FBD8.unk23 = 0;
+        D_8028FBD8.unk500 = -1;
+        D_8028FBD8.unk4F0 = &o->act;
+        func_80133998(&D_802902D8, 0x2C, 0, 0, 0);
+        D_8028F9C8.unk100 = &o->act.unk34;
+        D_8028F9C8.unk108 = &o->act.unk58;
+    }
+    if (D_8028FBD8.unk4F0 == &o->act) {
+        D_802902D8.unkD4->unk04 = 0x29;
+        D_802902D8.unkDC->unk02 = 0x2C;
+        D_802902D8.unkDC->unk08 = 0;
+        D_802902D8.unk9C = o->act.unk9C;
+        D_802902D8.unk28 = (D_802902D8.unk28 | 0x4000) & ~0x10;
+    }
+    if (o->unk15C >= 21) {
+        if (o->act.unkD8->unk188 != 0) {
+            if (o->act.unkD8->unk189 == 0) {
+                if (o->act.unk64.y <= -8.0f) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB88C.s")
 
