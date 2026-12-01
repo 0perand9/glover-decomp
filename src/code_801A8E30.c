@@ -125,7 +125,9 @@
  * two bytes func_801AB0AC tests. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];
-    /* 0x010 */ u8 unk010[0x60];
+    /* 0x010 */ u8 unk010[0x44];
+    /* 0x054 */ u8 unk054;
+    /* 0x055 */ u8 unk055[0x1B];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8 unk078[0x110];
@@ -263,6 +265,15 @@ void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
 void func_801AEC14(void);
 extern s32 D_801FA750;
+extern s16 D_801F18CE;
+extern f32 D_801F1A58;
+extern f32 D_801F1A5C;
+extern f32 D_801F1A60;
+f32 func_80147460(f32 y, f32 x);
+void func_801C0D40(s32 arg0, f32 arg1);
+
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 extern s32 D_80297910;
 
 /* Same forced chained assignment as func_801A6820; see the note there. */
@@ -805,7 +816,53 @@ s32 func_801AB58C(Bullet *o) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB88C.s")
+s32 func_801AB88C(Bullet *b) {
+    Vec3f dir;
+    f32 speed;
+    Bullet *o;
+
+    if (b->act.unkD8->unk000[0] != NULL && b->act.unkD8->unk054 == 0) {
+        func_80178134(0xBE, &b->act.unk34, MIN(ABS(b->act.unk64.y * 8.0f), 100),
+                      func_80147000(60) + 50);
+    }
+    if (b->act.unkDC->unk0C == 0.0f) {
+        func_80149428(&dir, &b->act.unk34, &D_802902D8.unk34);
+        func_80149604(&dir);
+        D_801ED3E0.w = func_801496C8(func_80147460(dir.x, dir.z) + 1.570796327);
+        func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+        if (-D_801F18CE < b->unk15C) {
+            func_80133998(&b->act, 0, 1, 0, 0.0f);
+            func_801785E0(&b->sfx, 0x2B, 0x14, &b->act.unk34, 0xF0);
+        }
+    } else {
+        speed = sqrtf(b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z);
+        b->act.unkDC->unk0C = speed / D_801F1A58;
+        func_801C0D40(b->sfx.handle, speed * D_801F1A5C < 159.0f ?
+                                         (speed * D_801F1A5C - 32.0f) / 10.0 : 12.7f);
+        b->sfx.unk04 = MIN(speed * D_801F1A60 + 20.0f, 60);
+    }
+    if (b->act.unkD4->unk00 < 2) {
+        if (b->act.unkD4->unk00 == 0 || func_80147000(20) < 7) {
+            o = func_801AA5BC(0x11);
+            o->act.unk34 = b->act.unk34;
+            o->act.unk34.y += 25.0f;
+            o->act.unk58.x = b->act.unk58.x + (func_80147000(4) - 2);
+            o->act.unk58.z = b->act.unk58.z + (func_80147000(4) - 2);
+            o->act.unk58.y = b->act.unk58.y + 7.0f;
+            func_801A96A8(o, 0, 0);
+            o->sub[0].unk18 = o->sub[0].unk1A = o->sub[0].unk24.unk08 = o->sub[0].unk24.unk0A =
+                func_80147000(0x38) + 0x9C;
+            o->sub[0].unk24.unk04 = 0x20;
+            func_801A8E54(o);
+        }
+    }
+    if (func_80148DB0(&b->act.unk34, &D_802902D8.unk34) < D_802902D8.unk30) {
+        func_801B9894(10, 50, 25, 1, 2);
+        func_801743A8(0, 1);
+        return 1;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ABD38.s")
 
