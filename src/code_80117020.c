@@ -2,8 +2,8 @@
  * vram 0x80117020-0x80118B70 (0x1B50 bytes, 4 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
+ * had no translation unit at all. Only the functions that need no literal from
+ * the unclaimed rodata run below are C so far. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
  * rodata run 6: 0x80100840-0x80100A70. First literal 0x80100864 (= pair +
@@ -30,10 +30,69 @@
 #include "functions.h"
 #include "variables.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80117020/func_80117020.s")
+/* src/code_8011C7F0.c's sprite node. */
+typedef struct Tile Tile;
+
+typedef struct Sprite {
+    /* 0x00 */ u8    pad00[0x34];
+    /* 0x34 */ Tile *unk34;
+    /* 0x38 */ u8    pad38[0xC];
+} Sprite; /* 0x44 */
+
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ u8     pad04[8];
+    /* 0x0C */ f32    unk0C;
+    /* 0x10 */ f32    unk10;
+    /* 0x14 */ u8     pad14[4];
+    /* 0x18 */ s32    unk18;
+    /* 0x1C */ s32    unk1C;
+    /* 0x20 */ u8     unk20;
+    /* 0x21 */ u8     unk21;
+    /* 0x22 */ u8     unk22;
+    /* 0x23 */ u8     unk23;
+    /* 0x24 */ Tile  *unk24;
+    /* 0x28 */ Sprite unk28;
+    /* 0x6C */ s32    unk6C;
+    /* 0x70 */ void  *unk70;
+} ObjB; /* 0x74 */
+
+extern s32  D_801E64C8;
+extern s32  D_801E6608;
+extern ObjB D_801F6DC0;
+extern ObjB D_801F6E38[];
+extern ObjB D_801F7578[];
+extern ObjB D_801F7CB8;
+
+void func_8011FF08(ObjB *node);
+void func_8010F23C(s32 n);
+void func_8010E558(void);
+void func_801170DC(void);
+
+s32 func_80117020(void) {
+    s32 i;
+
+    if (D_801E64C8 == 0) {
+        func_801170DC();
+        func_8010F23C(4);
+        func_8010E558();
+        return 0;
+    }
+    func_8010F94C();
+    for (i = 0; i < 16; i++) {
+        func_8011FF08(&D_801F6E38[i]);
+        func_8011FF08(&D_801F7578[i]);
+    }
+    func_8011FF08(&D_801F6DC0);
+    func_8011FF08(&D_801F7CB8);
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80117020/func_801170DC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80117020/func_80118580.s")
+s32 func_80118580(void) {
+    D_801E6608 = 0;
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80117020/func_80118590.s")

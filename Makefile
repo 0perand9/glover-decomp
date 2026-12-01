@@ -437,6 +437,30 @@ build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # reads 39/42 at gas -O2 and is byte-exact at -O1.
 build/src/code_8011AB30.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_80110520 and code_80117020, two more objects of the carved `main` blob.
+# -O2 (as recorded in their headers: no $fp frame, values in $s0-$s2 across
+# calls, delay slots filled). Assembler at -O1 like the rest of the blob, and
+# -G0 so their globals are lui-addressed as in the ROM.
+build/src/code_80110520.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80110520.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80117020.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_80114740. -O2 with gas at -O1, measured: func_80116F4C is byte-exact
+# at gas -O1 and 21/51 with a length mismatch at -O2 (gas splits the lui/lw
+# of a global load into the jal delay slots the ROM leaves unfilled), and
+# func_80115144 is 33/33 at -O1 against 30/33 at -O2.
+build/src/code_80114740.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80114740.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_80112830, the same flags as the other objects carved out of `main`;
+# its one C function, func_80112F58, is byte-exact under them.
+build/src/code_80112830.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80112830.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_80118B70, code_8011AB30's lower neighbour. -O2, and the assembler at -O1, measured:
+# func_8011A85C and func_8011A900 leave the delay slot of every jal before the
+# epilogue unfilled; at gas -O2 the store of the fade pair moves into one and
+# func_8011A900 comes out 37 words against 39, at -O1 both are byte-exact.
+build/src/code_80118B70.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
 # 48 functions). -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s7 across calls, loops are strength-reduced and delay slots are

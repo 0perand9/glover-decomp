@@ -106,8 +106,44 @@ segments:
       # (it was a hand-placed D_801000A0 pragma): no byte of the run comes
       # from asm.
       - [0x10A0, .rodata, code_8010E0D0]
-      # Runs 3..7 (code_80110520 .. code_80118B70), still verbatim.
-      - [0x1220, rodata, main_rdata_r3]
+      # Runs 3, 4, 5 and 7 -- src/code_80110520.c, code_80112830.c,
+      # code_80114740.c and code_80118B70.c, vram 0x80100220..0x80100C30. Each
+      # is cut the way run 2 above is, AT the 16-aligned "$Revision:" pair,
+      # and the pair is the two `#ident` lines at the top of each .c. Cutting
+      # at pair + 0x24 instead (run 8's way) starts the section 4 mod 8, and
+      # GNU as resolves the .align 3 cc1 writes before a jump table, and the
+      # one it implies for a .double, against the section start: measured,
+      # func_801145A4's jump table at 0x801005E0 came out 4 bytes late.
+      # Each object's subsegment ENDS at its last literal, not at the next
+      # pair: every run is followed by non-zero debris up to the next
+      # 16-byte boundary (run 3: 0C040100 at 0x801003FC; run 4: 39190867
+      # 65745F64 at 0x801005F8; run 5: "char_tra" at 0x80100838; run 7:
+      # 96000402 06047400 03000000 at 0x80100C24) that no .align can supply.
+      # Left inside the object's subsegment it would ride on the last
+      # literal's symbol into that function's .s and vanish the day the
+      # function becomes C, as at runs 17 and 31, so each debris block is an
+      # asm subsegment of its own. Every literal end is 4-aligned, so
+      # spimdisasm can start the subsegment there.
+      # Extents and closure, re-derived from every %hi/%lo and jump table in
+      # the split: run 3 [0x80100244, 0x801003FC) is referenced only from
+      # text 0x80110520..0x80112830, run 4 [0x80100424, 0x801005F8) only from
+      # 0x80112830..0x80114740 (its last item is func_801145A4's six-entry
+      # jump table at 0x801005E0), run 5 [0x80100624, 0x80100838) only from
+      # 0x80114740..0x80117020 (the last items are func_80115CE4's two jump
+      # tables and a 53.0f at 0x80100834), run 7 [0x80100A94, 0x80100C24)
+      # only from 0x80118B70..0x8011AB30; none of the four objects references
+      # rodata outside its own run.
+      # Run 6 (code_80117020) has no function waiting on a literal and stays
+      # verbatim, pair included, in main_rdata_r6 after run 5's debris.
+      - [0x1220, .rodata, code_80110520]
+      - [0x13FC, rodata, main_rdata_r3z]
+      - [0x1400, .rodata, code_80112830]
+      - [0x15F8, rodata, main_rdata_r4z]
+      - [0x1600, .rodata, code_80114740]
+      - [0x1838, rodata, main_rdata_r6]
+      - [0x1A70, .rodata, code_80118B70]
+      # Run 7's debris, by itself: run 8's pair is main_rdata_r8pre.
+      - [0x1C24, rodata, main_rdata_r7z]
       # code_8011C7F0's read-only data -- rodata run 9, vram
       # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
       # The cut is at the $Revision: pair, not at pair - 0xC: the twelve bytes

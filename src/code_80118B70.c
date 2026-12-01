@@ -7,11 +7,11 @@
  * notes/MAIN_CARVE.md.
  *
  * rodata run 7: 0x80100A70-0x80100C30. First literal 0x80100A94 (= pair +
- * 0x24), last one referenced from this text range 0x80100C24. Nothing
+ * 0x24), last one referenced from this text range 0x80100C20. Nothing
  * outside 0x80118B70-0x8011AB30 references into the run, and no function in
- * this object references outside it. NOT claimed in glover.yaml yet:
- * the run still sits in main_rdata, and the first function matched
- * here that needs a literal will have to split it out.
+ * this object references outside it. Claimed in glover.yaml as
+ * [0x80100A70, 0x80100C24): the pair is the D_80100A70 pragma below, and the
+ * non-zero debris from 0x80100C24 to the next pair is an asm subsegment.
  *
  * LOWER boundary 0x80118B70 -- FILL, the "tcstok._" words described as code_80117020.c's upper seam.
  *
@@ -24,22 +24,196 @@
 #include "functions.h"
 #include "variables.h"
 
+/* The head of this object's .rodata run: the unreferenced "$Revision:"
+ * pair every source file in this ROM emits. Nothing points at it, so splat
+ * cannot place it by migration; it has to lead the file's rodata by hand or
+ * every later literal in the run is emitted 0x24 bytes early. It is a
+ * pragma, as in src/code_8015C350.c, and not the two `#ident` lines
+ * src/code_8010E0D0.c uses, because the first function here is still
+ * assembly: measured, cc1 then writes the pair behind func_80118B70's
+ * strings. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/D_80100A70.s")
+
+/* The save slot, level record and level best-time record as
+ * src/code_8011C7F0.c recovered them; see the comments there. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
+typedef struct Level {
+    /* 0x00 */ char name[0x28];
+    /* 0x28 */ s32  unk28;
+    /* 0x2C */ s32  unk2C;
+    /* 0x30 */ s32  unk30;
+    /* 0x34 */ u8   pad34;
+    /* 0x35 */ u8   unk35;
+    /* 0x36 */ u8   pad36[2];
+} Level; /* 0x38 */
+
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+
+extern s32       D_801E64C8;
+extern SaveSlot  D_801EAA44[];
+extern Level     D_801E6910[];
+extern LevelBest D_801E6790[];
+/* Three name bytes copied into a best-time record, read with lbu. */
+extern u8        D_801E6700[];
+extern u8  D_80092030[];
+extern u8  D_800B7830[];
+extern s32 D_801E5894;
+extern s32 D_801E6720;
+/* The live name: three bytes, copied into the current save slot. */
+extern u8  D_801FA9A8[];
+
+void func_8010E558(void);
+void func_8010EBE8(void);
+void func_8010FB30(void);
+void func_8010FB80(s32 arg0);
+void func_8010F23C(s32 arg0);
+void func_801190BC(s32 arg0, s32 arg1);
+void func_801198D0(s32 arg0, s32 arg1);
+/* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
+ * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
+ * object saw no prototype for it. */
+s32  func_8010E0D8();
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118B70.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118D54.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118FA4.s")
+/* strncmp reduced to equal / not equal: 1 at the first differing byte, 0 if
+ * the strings agree up to a terminator or for n bytes. */
+s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_80118FE4.s")
+    for (i = 0; i < n; i++) {
+        if (a[i] != b[i]) {
+            return 1;
+        }
+        if (a[i] == 0) {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+/* Copies the three name bytes at D_801E6700 into D_801FA9A8 and into the
+ * current save slot, then func_801335A8(0) and level 0x2E. */
+void func_80118FE4(void) {
+    func_8010EBE8();
+    func_80155A44("actstng");
+    func_8011F9F4();
+    D_801EAA44[D_801EAB24].unk00 = D_801FA9A8[0] = D_801E6700[0];
+    D_801EAA44[D_801EAB24].unk01 = D_801FA9A8[1] = D_801E6700[1];
+    D_801EAA44[D_801EAB24].unk02 = D_801FA9A8[2] = D_801E6700[2];
+    func_801335A8(0);
+    func_8011FF40(0x2E);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801190BC.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801198D0.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_8011A6EC.s")
+/* On leaving the fade with D_801E64C8 set, a save slot in state 2 writes the
+ * name into the current level's best-time record and saves before going on
+ * as func_8010E0D8. */
+s32 func_8011A6EC(s32 arg0, s32 arg1) {
+    if (D_801E64C8 == 0) {
+        func_8010F23C(2);
+        func_801198D0(arg0, arg1);
+        func_8010E558();
+        return 0;
+    }
+    func_8010F94C();
+    if (D_801EAA44[D_801EAB24].unk11 == 2) {
+        D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[0] = D_801E6700[0];
+        D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[1] = D_801E6700[1];
+        D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[2] = D_801E6700[2];
+        func_80132C04();
+        func_80132DA8();
+        func_8010E0D8(arg0, arg1);
+    }
+    return 1;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_8011A85C.s")
+/* As func_8010E0D8 (code_8010E0D0.c), clearing D_801EC7A7 first and going
+ * on through func_8010FB30. */
+s32 func_8011A85C(void) {
+    if (D_801E64C8 == 0) {
+        func_8010E558();
+        return 0;
+    }
+    D_801EC7A7 = 0;
+    func_8012A738(0, 0, 0);
+    D_801E7530[0].unk0C = 300;
+    D_801E7530[0].unk0E = 300;
+    func_80122F9C();
+    func_8012C2B0(D_80092030, 0, 0x25800);
+    func_8012C2B0(D_800B7830, 0, 0x25800);
+    func_8010FB30();
+    return 1;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_8011A900.s")
+/* As func_8010E0D8 (code_8010E0D0.c), into game mode 2. */
+s32 func_8011A900(void) {
+    if (D_801E64C8 == 0) {
+        func_8010E558();
+        return 0;
+    }
+    func_8012A738(0, 0, 0);
+    D_801E7530[0].unk0C = 300;
+    D_801E7530[0].unk0E = 300;
+    func_80122F9C();
+    func_8012C2B0(D_80092030, 0, 0x25800);
+    func_8012C2B0(D_800B7830, 0, 0x25800);
+    func_8010FB80(2);
+    return 1;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_8011A99C.s")
+/* With D_801E64C8 set and D_801E6720 set, resets the fade and both frame
+ * buffers as func_8011A900 does and then does what func_80118FE4 does,
+ * spelled out again: gcc 2.7 at -O2 does not inline a call to it. */
+s32 func_8011A99C(s32 arg0, s32 arg1) {
+    if (D_801E64C8 == 0) {
+        func_801190BC(arg0, arg1);
+        func_8010F23C(2);
+        if (D_801E6720 != 0) {
+            D_801E5894 = 1;
+        }
+        return 0;
+    }
+    func_8010F94C();
+    if (D_801E6720 != 0) {
+        func_8012A738(0, 0, 0);
+        D_801E7530[0].unk0C = 300;
+        D_801E7530[0].unk0E = 300;
+        func_80122F9C();
+        func_8012C2B0(D_80092030, 0, 0x25800);
+        func_8012C2B0(D_800B7830, 0, 0x25800);
+        func_8010EBE8();
+        func_80155A44("actstng");
+        func_8011F9F4();
+        D_801EAA44[D_801EAB24].unk00 = D_801FA9A8[0] = D_801E6700[0];
+        D_801EAA44[D_801EAB24].unk01 = D_801FA9A8[1] = D_801E6700[1];
+        D_801EAA44[D_801EAB24].unk02 = D_801FA9A8[2] = D_801E6700[2];
+        func_801335A8(0);
+        func_8011FF40(0x2E);
+    }
+    return 1;
+}

@@ -1020,6 +1020,119 @@ D_801001D0 = 0x801001D0; // type:asciz size:0x8 function_owner:func_8010FC84
 D_801001E8 = 0x801001E8; // type:f32 size:0x4 function_owner:func_8010FC84
 D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
 
+// code_80114740 owns rcsid run 5 (ROM 0x1624..0x1838) and code_80118B70 run 7
+// (ROM 0x1A94..0x1C24). With `compiler: IDO` spimdisasm does not migrate
+// these strings on their references alone, so the owner is named; each lies
+// in its owner's chunk between the pools of the functions on either side.
+// "%6s" and "%3s" are func_8011541C's, five references each. "actstng" is
+// named by func_80118FE4 and func_8011A99C; cc1 emits one copy, with the
+// first function to use it. 0x80100BA0 and 0x80100BA4 are "M" and " ",
+// which func_801198D0 reads a byte of.
+D_801006F0 = 0x801006F0; // type:asciz size:0x4 function_owner:func_8011541C
+D_801006F4 = 0x801006F4; // type:asciz size:0x4 function_owner:func_8011541C
+// D_80100A70 is run 7's "$Revision:" pair, the pragma leading
+// src/code_80118B70.c (see the comment there).
+D_80100A70 = 0x80100A70; // force_not_migration:True
+D_80100AF4 = 0x80100AF4; // type:asciz size:0x8 function_owner:func_80118FE4
+D_80100BA0 = 0x80100BA0; // type:asciz size:0x4 function_owner:func_801198D0
+D_80100BA4 = 0x80100BA4; // type:asciz size:0x4 function_owner:func_801198D0
+//
+// Every 8-byte constant in runs 3, 4, 5 and 7 is typed as an f32 pair. Some
+// of the pools are the period assembler's, with doubles at 4 mod 8
+// (0x80100744, 0x80100B6C ...) that spimdisasm cuts one word off, and GNU as
+// auto-aligns a .double to 8 against the section start. The pairs were
+// needed while the four subsegments started at pair + 0x24 (measured: 4
+// bytes of pad per object); they now start at the pair, 16-aligned, and the
+// entries are kept so that no .double is emitted into these runs at all.
+D_80100278 = 0x80100278; // type:f32 size:0x4
+D_8010027C = 0x8010027C; // type:f32 size:0x4
+D_801002A8 = 0x801002A8; // type:f32 size:0x4
+D_801002AC = 0x801002AC; // type:f32 size:0x4
+D_801002B0 = 0x801002B0; // type:f32 size:0x4
+D_801002B4 = 0x801002B4; // type:f32 size:0x4
+D_801002C0 = 0x801002C0; // type:f32 size:0x4
+D_801002C4 = 0x801002C4; // type:f32 size:0x4
+D_801002C8 = 0x801002C8; // type:f32 size:0x4
+D_801002CC = 0x801002CC; // type:f32 size:0x4
+D_801002D0 = 0x801002D0; // type:f32 size:0x4
+D_801002D4 = 0x801002D4; // type:f32 size:0x4
+D_801002D8 = 0x801002D8; // type:f32 size:0x4
+D_801002DC = 0x801002DC; // type:f32 size:0x4
+D_80100390 = 0x80100390; // type:f32 size:0x4
+D_80100394 = 0x80100394; // type:f32 size:0x4
+D_801004B0 = 0x801004B0; // type:f32 size:0x4
+D_801004B4 = 0x801004B4; // type:f32 size:0x4
+D_801004C0 = 0x801004C0; // type:f32 size:0x4
+D_801004C4 = 0x801004C4; // type:f32 size:0x4
+D_801004C8 = 0x801004C8; // type:f32 size:0x4
+D_801004CC = 0x801004CC; // type:f32 size:0x4
+D_801004D0 = 0x801004D0; // type:f32 size:0x4
+D_801004D4 = 0x801004D4; // type:f32 size:0x4
+D_801004D8 = 0x801004D8; // type:f32 size:0x4
+D_801004DC = 0x801004DC; // type:f32 size:0x4
+D_80100510 = 0x80100510; // type:f32 size:0x4
+D_80100514 = 0x80100514; // type:f32 size:0x4
+D_80100530 = 0x80100530; // type:f32 size:0x4
+D_80100534 = 0x80100534; // type:f32 size:0x4
+D_80100550 = 0x80100550; // type:f32 size:0x4
+D_80100554 = 0x80100554; // type:f32 size:0x4
+D_80100570 = 0x80100570; // type:f32 size:0x4
+D_80100574 = 0x80100574; // type:f32 size:0x4
+D_80100590 = 0x80100590; // type:f32 size:0x4
+D_80100594 = 0x80100594; // type:f32 size:0x4
+D_80100598 = 0x80100598; // type:f32 size:0x4
+D_8010059C = 0x8010059C; // type:f32 size:0x4
+D_801005A0 = 0x801005A0; // type:f32 size:0x4
+D_801005A4 = 0x801005A4; // type:f32 size:0x4
+D_801005A8 = 0x801005A8; // type:f32 size:0x4
+D_801005AC = 0x801005AC; // type:f32 size:0x4
+D_801005B0 = 0x801005B0; // type:f32 size:0x4
+D_801005B4 = 0x801005B4; // type:f32 size:0x4
+D_801005B8 = 0x801005B8; // type:f32 size:0x4
+D_801005BC = 0x801005BC; // type:f32 size:0x4
+D_801005C8 = 0x801005C8; // type:f32 size:0x4
+D_801005CC = 0x801005CC; // type:f32 size:0x4
+D_80100740 = 0x80100740; // type:f32 size:0x4
+D_80100744 = 0x80100744; // type:f32 size:0x4
+D_80100748 = 0x80100748; // type:f32 size:0x4
+D_8010074C = 0x8010074C; // type:f32 size:0x4
+D_80100770 = 0x80100770; // type:f32 size:0x4
+D_80100774 = 0x80100774; // type:f32 size:0x4
+D_80100778 = 0x80100778; // type:f32 size:0x4
+D_8010077C = 0x8010077C; // type:f32 size:0x4
+D_801007A0 = 0x801007A0; // type:f32 size:0x4
+D_801007A4 = 0x801007A4; // type:f32 size:0x4
+D_801007A8 = 0x801007A8; // type:f32 size:0x4
+D_801007AC = 0x801007AC; // type:f32 size:0x4
+D_801007C0 = 0x801007C0; // type:f32 size:0x4
+D_801007C4 = 0x801007C4; // type:f32 size:0x4
+D_80100B10 = 0x80100B10; // type:f32 size:0x4
+D_80100B14 = 0x80100B14; // type:f32 size:0x4
+D_80100B40 = 0x80100B40; // type:f32 size:0x4
+D_80100B44 = 0x80100B44; // type:f32 size:0x4
+D_80100B68 = 0x80100B68; // type:f32 size:0x4
+D_80100B6C = 0x80100B6C; // type:f32 size:0x4
+D_80100B70 = 0x80100B70; // type:f32 size:0x4
+D_80100B74 = 0x80100B74; // type:f32 size:0x4
+D_80100B78 = 0x80100B78; // type:f32 size:0x4
+D_80100B7C = 0x80100B7C; // type:f32 size:0x4
+D_80100B80 = 0x80100B80; // type:f32 size:0x4
+D_80100B84 = 0x80100B84; // type:f32 size:0x4
+D_80100B88 = 0x80100B88; // type:f32 size:0x4
+D_80100B8C = 0x80100B8C; // type:f32 size:0x4
+D_80100B98 = 0x80100B98; // type:f32 size:0x4
+D_80100B9C = 0x80100B9C; // type:f32 size:0x4
+D_80100BB8 = 0x80100BB8; // type:f32 size:0x4
+D_80100BBC = 0x80100BBC; // type:f32 size:0x4
+D_80100BC0 = 0x80100BC0; // type:f32 size:0x4
+D_80100BC4 = 0x80100BC4; // type:f32 size:0x4
+D_80100BE8 = 0x80100BE8; // type:f32 size:0x4
+D_80100BEC = 0x80100BEC; // type:f32 size:0x4
+D_80100BF8 = 0x80100BF8; // type:f32 size:0x4
+D_80100BFC = 0x80100BFC; // type:f32 size:0x4
+D_80100C00 = 0x80100C00; // type:f32 size:0x4
+D_80100C04 = 0x80100C04; // type:f32 size:0x4
+
 // code_8015C350 owns rcsid run 27, ROM 0x81C0..0x8498 (vram 0x801071C0..
 // 0x80107498). Three entries, each undoing one thing that stops spimdisasm
 // from migrating a literal into the function that owns it.
