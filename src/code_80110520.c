@@ -80,13 +80,19 @@ extern s32      D_801E65A0;
 extern s32      D_801E65A4;
 extern s32      D_801E65AC;
 extern s32      D_801E65B0;
+extern s32      D_801E65B4;
 extern u8       D_801EC7A7;
 extern ObjB     D_801F65A8[];
 extern s32      D_801F6C88;
 extern s16      D_801F6864;
 extern SaveSlot D_801EAA44[];
+/* The four swing slots' kinds, src/code_8010E0D0.c's array. */
+extern s32      D_801E650C[];
 
 void func_8010E558(void);
+void func_8010E560(void);
+void func_8010F0B8(s32 n);
+void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
 s32  func_80110598(s32 *arg0, State *arg1);
@@ -103,7 +109,37 @@ void func_80110520(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80110598.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80112338.s")
+s32 func_80112338(s32 *arg0, State *arg1) {
+    func_8010E560();
+    D_801EAB24 = 0;
+    arg1->cur = 1;
+    func_8010EEF8("newwave.ndo", 0.0f, -125.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.3f, 1.2f, 1.0f, 255);
+    func_80142700(D_80269F40[0], 4);
+    func_80133998(D_80269F40[0], 0, 1, 1, 0.8f);
+    D_80269F40[0]->unkBC.x = 1.5f;
+    func_8010EEF8("newwave.ndo", 0.0f, -70.0f, 500.0f, 3.14f, 0.0f, 3.14f, 3.3f, 1.2f, 1.0f, 255);
+    func_80142700(D_80269F40[1], 4);
+    func_80133998(D_80269F40[1], 0, 1, 1, 1.1f);
+    D_80269F40[1]->unkBC.x = 1.5f;
+    func_8010EEF8("newwave.ndo", 0.0f, -15.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.6f, 1.2f, 1.0f, 255);
+    func_80142700(D_80269F40[2], 4);
+    func_80133998(D_80269F40[2], 0, 1, 1, 1.0f);
+    D_80269F40[2]->unkBC.x = 1.5f;
+    func_8014A50C(&D_801F65A8[0], "saveslot.bmp", 0x3C, D_801E65B4 + 5, 0, 1);
+    func_8014A50C(&D_801F65A8[1], "saveslot.bmp", 0x64, D_801E65B4 + 5, 0, 1);
+    func_8014A50C(&D_801F65A8[2], "saveslot.bmp", 0x8C, D_801E65B4 + 5, 0, 1);
+    func_8014A50C(&D_801F65A8[3], "saveslot.bmp", 0xB4, D_801E65B4 + 5, 0, 1);
+    func_8014A50C(&D_801F65A8[4], "saveslot.bmp", 0xDC, D_801E65B4 + 5, 0, 1);
+    func_8014A50C(&D_801F65A8[5], "saveslot.bmp", 0x104, D_801E65B4 + 5, 0, 1);
+    func_8010F0B8(3);
+    D_801E650C[0] = 1;
+    D_801E650C[1] = 2;
+    D_801E650C[2] = 3;
+    D_801E650C[3] = 0;
+    func_80110598(arg0, arg1);
+    D_801E65AC = 0;
+    return 1;
+}
 
 s32 func_801126C4(s32 *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
