@@ -181,7 +181,29 @@ typedef struct ListJ {
     /* 0x3C */ s32 count;
 } ListJ;
 
+/* The nested list at 0x802993A0 func_801AB404 walks: each group heads a list
+ * of its own at +8 (sentinel prev/next at +8/+0xC), as code_80165340.c and
+ * code_80182090.c have it.  An element's sprite is at +0x18 and the position
+ * tested is the sprite's own. */
+typedef struct GrpNode {
+    /* 0x00 */ struct GrpNode *prev;
+    /* 0x04 */ struct GrpNode *next;
+    /* 0x08 */ u8  unk08[5];
+    /* 0x0D */ s8  unk0D;
+    /* 0x0E */ u8  unk0E;
+    /* 0x0F */ u8  unk0F[9];
+    /* 0x18 */ Spr spr;
+} GrpNode;
+
+typedef struct Group {
+    /* 0x00 */ struct Group *prev;
+    /* 0x04 */ struct Group *next;
+    /* 0x08 */ GrpNode *last;
+    /* 0x0C */ GrpNode *first;
+} Group;
+
 extern ListJ D_80299250;
+extern Group D_802993A0;
 extern Blk D_80290300;
 extern Kind D_801F03B8[];
 
@@ -205,6 +227,8 @@ void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 s32 func_801B5F74(Actor *arg0, NodeJ *arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
+void func_8018DF4C(void);
+void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -628,7 +652,39 @@ s32 func_801AB2F0(Bullet *self) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB404.s")
+s32 func_801AB404(Bullet *self) {
+    Group *g;
+    GrpNode *p;
+
+    if (self->act.unk34.y < -80.0f) {
+        return 1;
+    }
+    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
+        for (p = g->first; p != (GrpNode *)&g->last; p = p->next) {
+            if (p->unk0D != 0) {
+                if (func_80148EBC(&self->act.unk34, &p->spr.unk0C) <
+                    (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
+                    if (p->unk0E == 2) {
+                        func_8018DF4C();
+                        func_8018E260(500);
+                        p->unk0D = 0;
+                        func_8014ACB4(&p->spr);
+                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x1B, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                    } else {
+                        func_8018DFAC(&p->spr.unk0C, 0x80, 0x8C);
+                        func_8018E260(10);
+                        p->unk0D = 0;
+                        func_8014ACB4(&p->spr);
+                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x17, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB58C.s")
 
