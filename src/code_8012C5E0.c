@@ -238,7 +238,7 @@ typedef struct Unk801F21BC {
 } Unk801F21BC; /* 0x2C */
 extern Unk801F21BC D_801F21BC[];
 extern u8 D_801F2198[];
-extern u8 D_802AAFF0;
+extern u8 D_802AAFF0[];
 
 /* 8-byte records whose first word points to text. */
 typedef struct Unk801EAF00 {
@@ -1867,7 +1867,7 @@ void func_801320E8(void) {
             func_801BC43C();
             func_8012C2B0(D_801F2198, 0xFF, 8);
             func_80145680(1);
-            func_801469E4(D_801FA748 + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, &D_802AAFF0, 1);
+            func_801469E4(D_801FA748 + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, D_802AAFF0, 1);
             func_80145680(0);
             func_801469E4(160.0f - D_801FA748, 0x87, 0xFF, 0xFF, 0xFF, D_801FA744, 1.0f, 1.0f, 1, D_801F21BC[D_801FA740].unk00, 1);
         }
