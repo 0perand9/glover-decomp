@@ -382,7 +382,6 @@ void func_8017797C(void);
 void func_8018D39C(s32 arg0);
 void func_8018DF4C(void);
 void func_80191284(Actor *o, s32 idx);
-void func_801A69F8(Ptcl *p);
 void func_801A87CC(s32 a);
 s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);

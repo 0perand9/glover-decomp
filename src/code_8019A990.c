@@ -2196,7 +2196,6 @@ void func_801A0064(Ptcl *p) {
 }
 
 extern s32 D_80297910;
-void func_801A69F8(Ptcl *p);
 
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
  * `b`.  On level 13 it is kept at least 0.5 up.
