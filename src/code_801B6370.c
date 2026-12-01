@@ -40,6 +40,22 @@
 #include "functions.h"
 #include "variables.h"
 
+/* The particle kinds, 0x14 bytes each, indexed by Pcl.unkE5 (func_801B66D4
+ * stores its first argument there, clamped to 0x17). func_801B66D4 reads the
+ * first five members: +0x00 into act.unk28, +0x04 plus a func_80147000 roll
+ * of +0x06 into unkE6, +0x08 into act.unk30, +0x0C into the scale. +0x10 is
+ * the kind a dying particle is replaced by (func_801B6A78); 0x18 means none. */
+typedef struct PclKind {
+    /* 0x00 */ u32 unk00;
+    /* 0x04 */ u16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} PclKind; /* 0x14 */
+
+extern PclKind D_801F1F04[];
+
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
  * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
@@ -65,7 +81,21 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B66D4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6A78.s")
+void func_801B6A78(Pcl *p) {
+    if (D_801F1F04[p->unkE5].unk10 != 0x18) {
+        p->unkE4 = 0;
+        func_8014ACB4(&p->unkE8);
+        func_801B66D4(D_801F1F04[p->unkE5].unk10, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
+    } else {
+        func_8014ACB4(&p->unkE8);
+        func_8015CB44(&p->act);
+        p->unkE4 = 0;
+        if (p == D_8028FBD8.unk518) {
+            D_8028FBD8.unk518 = NULL;
+        }
+        func_801625F0(&p->act, 0x1E);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6B3C.s")
 
@@ -75,10 +105,66 @@
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7494.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B760C.s")
+void func_801B760C(Vec3f *pos) {
+    Vec3f v;
+    Vec3f d;
+    s32 i;
+
+    d.x = D_8028F8E0.unk34.x - pos->x;
+    d.y = D_8028F8E0.unk34.y - pos->y;
+    d.z = D_8028F8E0.unk34.z - pos->z;
+    func_80149568(&d);
+    d.x *= 5.0f;
+    d.y *= 5.0f;
+    d.z *= 5.0f;
+    d.x += pos->x;
+    d.y += pos->y;
+    d.z += pos->z;
+    for (i = 0; i < 6; i++) {
+        v = D_801ED3C4;
+        v.x = 6.0f;
+        v.y = 3.0f;
+        func_801490AC(&v, &v, i);
+        func_801BB5C4(&d, &v, 4.0f);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7764.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B7984.s")
+void func_801B7984(Vec3f *pos, f32 y) {
+    Vec3f v;
+    Vec3f dir;
+    f32 step;
+    f32 ang;
+    s32 i;
+    Pcl *p;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BDA4.s")
+    step = 6.283185308 / 5;
+    ang = func_80147000(6);
+    for (i = 0; i < 5; i++) {
+        v.x = 16.0f;
+        v.z = 0.0f;
+        func_801490AC(&v, &v, ang);
+        v.y = y;
+        func_80149318(&dir, &v);
+        dir.x *= 0.2;
+        dir.y = 0.0f;
+        dir.z *= 0.2;
+        v.x += pos->x;
+        v.y += pos->y;
+        v.z += pos->z;
+        ang += step;
+        p = func_801B66D4(0, &v, &dir, 0, 0);
+        if (p != NULL) {
+            if (i & 1) {
+                p->unkE8.unk21 |= 2;
+            }
+            p->unkE8.unk18 *= 2;
+            p->unkE8.unk1A *= 2;
+            p->unkE8.unk24.unk0A *= 2;
+            p->unkE8.unk24.unk08 *= 2;
+        }
+    }
+}
+
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BDA8.s")
