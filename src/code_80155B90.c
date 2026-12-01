@@ -75,8 +75,15 @@ typedef struct ObjPlane {
     /* 0x77 */ u8  unk77;
 } Poly;
 
+typedef struct Tri {
+    /* 0x00 */ s16 v[3];
+} Tri; /* 0x6 */
+
 typedef struct MeshC {
-    /* 0x00 */ s16 unk00;
+    /* 0x00 */ s16    unk00;
+    /* 0x02 */ u8     pad02[2];
+    /* 0x04 */ Vec3f *unk04;
+    /* 0x08 */ Tri   *unk08;
 } MeshC;
 
 typedef struct MeshB {
@@ -199,6 +206,9 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2);
 void func_80158D44(Vec3f *arg0, Vec3f *arg1);
 f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
+extern void func_801484F0(Quat *q, f32 *m);
+void func_8015739C(s16 n, Poly *polys, s32 i);
+
 
 void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
     Vec3f d;
@@ -232,7 +242,64 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80155D54.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_801570AC.s")
+/* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
+ * largest corner distance. With arg5 set, also take each normal, move it to pos
+ * and finish it, as code_80179810.c's func_8017D558 does for a platform. */
+f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
+    Vec3f sp10;
+    Vec3f sp20;
+    f32 m[16];
+    Poly *p;
+    s32 i;
+    s32 j;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 len;
+    f32 max;
+
+    func_801484F0(rot, m);
+    max = 0.0f;
+    for (i = 0; i < mesh->unk00; i++) {
+        p = &polys[i];
+        for (j = 0; j < 3; j++) {
+            x = scale->x * mesh->unk04[mesh->unk08[i].v[j]].x;
+            y = scale->y * mesh->unk04[mesh->unk08[i].v[j]].y;
+            z = scale->z * mesh->unk04[mesh->unk08[i].v[j]].z;
+            *(p->unk10 + j * 3) = m[0] * x + m[4] * y + m[8] * z;
+            *(p->unk10 + j * 3 + 1) = m[1] * x + m[5] * y + m[9] * z;
+            *(p->unk10 + j * 3 + 2) = m[2] * x + m[6] * y + m[10] * z;
+            len = sqrtf(*(p->unk10 + j * 3) * *(p->unk10 + j * 3) +
+                        *(p->unk10 + j * 3 + 1) * *(p->unk10 + j * 3 + 1) +
+                        *(p->unk10 + j * 3 + 2) * *(p->unk10 + j * 3 + 2));
+            if (max < len) {
+                max = len;
+            }
+        }
+        if (arg5 != 0) {
+            sp10.x = *(p->unk10 + 3) - *(p->unk10 + 0);
+            sp10.y = *(p->unk10 + 4) - *(p->unk10 + 1);
+            sp10.z = *(p->unk10 + 5) - *(p->unk10 + 2);
+            sp20.x = *(p->unk10 + 6) - *(p->unk10 + 0);
+            sp20.y = *(p->unk10 + 7) - *(p->unk10 + 1);
+            sp20.z = *(p->unk10 + 8) - *(p->unk10 + 2);
+            func_80147094((Vec3f *)&p->unk00, &sp10, &sp20);
+            func_80149568((Vec3f *)&p->unk00);
+            for (j = 0; j < 3; j++) {
+                *(p->unk10 + j * 3) += pos->x;
+                *(p->unk10 + j * 3 + 1) += pos->y;
+                *(p->unk10 + j * 3 + 2) += pos->z;
+            }
+            func_8015BA6C(p);
+        }
+    }
+    if (arg5 != 0) {
+        for (i = 0; i < mesh->unk00; i++) {
+            func_8015739C(mesh->unk00, polys, i);
+        }
+    }
+    return max;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_8015739C.s")
 
