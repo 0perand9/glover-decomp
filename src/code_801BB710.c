@@ -34,9 +34,14 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * The point of the carve is that this can be decompiled: a function in an
+ * uncarved blob cannot be worked at all, because its object's rodata
+ * ownership and its neighbours are unknown.
+ *
+ * The .rodata half is NOT carved yet: run 50 still sits in main_rdata2c2f
+ * (glover.yaml), so a function that emits rodata -- func_801BC5E4's jump
+ * table jtbl_8010C018, func_801BC43C's float D_8010C014 -- cannot be C until
+ * it is.  notes/nearmiss/func_801BC5E4_74of74_RODATA_BLOCKED.c has the C.
  */
 
 #include "common.h"
@@ -44,11 +49,36 @@
 #include "functions.h"
 #include "variables.h"
 
+/* The cheat-code table: 26 rows of 44 bytes, the first eight of each the
+ * button sequence func_801BB938 compares D_801F2198 against
+ * (src/code_8019A990.c has the same view). */
+typedef struct Row44 { u8 unk[44]; } Row44;
+
+extern u8    D_801F2198[8];
+extern Row44 D_801F21DC[];
+
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB710.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB8D4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB938.s")
+s8 func_801BB938(void) {
+    s32 i;
+    s32 j;
+    u8 n;
+
+    for (i = 0; i < 26; i++) {
+        n = 0;
+        for (j = 0; j < 8; j++) {
+            if (D_801F2198[j] == D_801F21DC[i].unk[j]) {
+                n++;
+            }
+        }
+        if (n == 8) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BB9AC.s")
 
