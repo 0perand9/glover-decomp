@@ -48,6 +48,57 @@
  * own, so include/variables.h cannot carry it yet. */
 extern PtclList D_8029F170;
 
+typedef struct Gfx {
+    /* 0x00 */ u32 w0;
+    /* 0x04 */ u32 w1;
+} Gfx;
+
+/* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+extern Gfx *D_80202240;
+extern Fog  D_801ED400;
+
+/* The display-list macros func_801A7AC4 uses, in the shape of
+ * src/code_8014A5C0.c's: each declares its own block-local Gfx pointer, which
+ * is what lets every command be addressed off the first one and the two arms
+ * of the fog test be cross-jumped into one tail. */
+#define gDPPipeSync(pkt)                                                    \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xE7000000;                                                    \
+    _g->w1 = 0;                                                             \
+}
+
+#define gDPSetRenderMode(pkt, mode)                                         \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xB900031D;                                                    \
+    _g->w1 = (u32)(mode);                                                   \
+}
+
+#define gDPSetCombine(pkt, muxs0, muxs1)                                    \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xFC000000 | ((muxs0) & 0xFFFFFF);                             \
+    _g->w1 = (u32)(muxs1);                                                  \
+}
+
+#define gDPSetPrimColor(pkt, m, l, r, g, b, a)                              \
+{                                                                           \
+    Gfx *_g = (Gfx *)(pkt);                                                 \
+    _g->w0 = 0xFA000000 | (((m) & 0xFF) << 8) | ((l) & 0xFF);               \
+    _g->w1 = (((r) & 0xFF) << 24) | (((g) & 0xFF) << 16) |                  \
+             (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
+}
+
 /* The chained assignment with `next` inner is required. The value
  * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
  * the base for the offset-0 store; the offset-4 store is a separate lui/%lo
@@ -83,9 +134,37 @@ void func_801A6820(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A69F8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6AEC.s")
+/* Unlinks a record and frees it. `inline`: func_801A6B5C carries a full copy
+ * of this body, down to `p` being stored to a fresh stack slot (0x801A6BAC) so
+ * that its address can go to func_80141720, and -O2 does not inline on its
+ * own. */
+inline void func_801A6AEC(Ptcl *p) {
+    if (p->prev != NULL) {
+        p->next->prev = p->prev;
+        p->prev->next = p->next;
+        D_8029F170.count--;
+        p->prev = NULL;
+    }
+    if (p == D_8028FBD8.unk558) {
+        D_8028FBD8.unk558 = NULL;
+    }
+    func_80141720(&p);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6B5C.s")
+/* Counts down every record's +0x8B and frees the ones that reach zero. */
+void func_801A6B5C(void) {
+    Ptcl *p;
+    Ptcl *next;
+
+    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+        next = p->prev;
+        if (p->unk8B != 0) {
+            if (--p->unk8B == 0) {
+                func_801A6AEC(p);
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6C24.s")
 
@@ -104,7 +183,19 @@ void func_801A6FC0(Ptcl *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A77D8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A7AC4.s")
+/* No andi on `alpha`: the parameter is a u8, which the callers have already
+ * narrowed (an s16 member reaches it as `lbu` of its low byte). */
+void func_801A7AC4(u8 alpha) {
+    gDPPipeSync(D_80202240++);
+    if (D_801ED400.enable) {
+        gDPSetRenderMode(D_80202240++, 0xC8104B50);
+        gDPSetCombine(D_80202240++, 0x1317FF, 0xFFFE7E38);
+    } else {
+        gDPSetRenderMode(D_80202240++, 0x00504B50);
+        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
+    }
+    gDPSetPrimColor(D_80202240++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A7B8C.s")
 
