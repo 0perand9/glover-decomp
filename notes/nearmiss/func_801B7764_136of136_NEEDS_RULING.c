@@ -23,8 +23,9 @@
  *  - `kind == 0x13 && p != NULL` is computed as an and of two setcc's, the
  *    hoisted (kind == 0x13) in $s4 first: `and $v0,$s4,$v0`.  The other
  *    operand order gives `and $v0,$v0,$s4`.
- *  - the order of the six doublings is the one (of 48 orders x 2 condition
- *    spellings tried) that reproduces the ROM's scheduling.
+ *  - the order of the six doublings came from a search over orders (the
+ *    four halfwords permuted, the two floats placed as a pair); this was the
+ *    first one that reproduces the ROM's scheduling, so others may too.
  */
 
 void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
