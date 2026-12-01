@@ -146,7 +146,23 @@ void func_8012AE8C(Seq *seq) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012B048.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012BCA8.s")
+s32 func_8012BCA8(void) {
+    func_80155A44("setpresent");
+    func_80145680(0);
+    D_801E7530[0].unk54 = 0;
+    D_80201004 = 0;
+    D_802004E0 = 0;
+    func_8011FD80();
+    D_801EAB24 = 6;
+    func_8011F9F4();
+    D_801EC7F0 = 2;
+    func_8011FF40(0x2B);
+    func_80177A14(0x3B);
+    func_8014D548();
+    D_801EC748 = 1;
+    D_8028F9C8.unk1B4 = 0;
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012BD44.s")
 
