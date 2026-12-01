@@ -48,6 +48,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "string.h"
 
 /* The cheat-code table: 26 rows of 44 bytes, the first eight of each the
  * button sequence func_801BB938 compares D_801F2198 against
@@ -189,6 +190,43 @@ void func_801BC240(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BC43C.s")
+void func_801BC43C(void) {
+    s32 i = 0;
+
+    if (D_801EC7D2 != 0 || D_801E7530[0].unk01 == 45) {
+        for (; i < 8; i++) {
+            switch (D_801F2198[i]) {
+            case 2:
+                D_802AAFF0[i] = 0xAA;
+                break;
+            case 3:
+                D_802AAFF0[i] = 0xAB;
+                break;
+            case 1:
+                D_802AAFF0[i] = 0xAC;
+                break;
+            case 0:
+                D_802AAFF0[i] = 0xAD;
+                break;
+            default:
+                D_802AAFF0[i] = ' ';
+                break;
+            }
+        }
+        D_802AAFF0[i] = '\0';
+        if (D_801E7530[0].unk01 == 45) {
+            return;
+        }
+    }
+    if (D_801EC7D2 != 0) {
+        func_80145680(1);
+        func_801469E4(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_802AAFF0, 0);
+    }
+    if (D_801F21A8 == 0 && D_801F21A1 != 0) {
+        D_801F21A1 = 0;
+        memcpy(D_802AB000, D_802AAFF0, 8);
+        func_8012C2B0(D_801F2198, 0xFF, 8);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BB710/func_801BC5E4.s")
