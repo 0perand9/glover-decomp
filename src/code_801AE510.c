@@ -284,6 +284,7 @@ void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
+void func_801B3408(void);
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
@@ -317,7 +318,40 @@ void func_801AEB0C(void *arg0) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEE04.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B0DDC.s")
+/* The timer at 0x8029F5C4 is read here as the float it is,
+ * D_8029F468.unk15C (lwc1, c.eq.s against zero); this file's `Timers` view of
+ * the same word only ever stores zero through it.  0.7, 0.5 and 0.4 are double
+ * literals (cvt.d.s, add.d/mul.d, cvt.s.d) pooled at 0x8010B84C, 4 mod 8.
+ * func_801B101C is defined below this function, so its call stays a `jal`. */
+void func_801B0DDC(void) {
+    if (D_8029F468.unk1E != 2) {
+        if (D_8029F468.unk15C != 0.0f) {
+            if (D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+                func_801B362C(&D_8029F978, D_8029F460, 8, 1.0f);
+            }
+            func_8018D39C(0xB);
+        }
+        if (D_8029F468.unk1F == 6 || D_8029F468.unk1F == 1 || D_8029F468.unk1F == 3) {
+            func_801B3408();
+        } else {
+            D_8029F468.unk1E = 2;
+            D_8029F978.unk28 &= ~8;
+            D_8029F978.unk58.y += 0.5;
+            func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
+            func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
+            func_801B101C(60);
+            D_8028FBD8.unk564 = 0;
+            if (D_8028FBD8.unk1E == 0 && D_801EC740 != 2) {
+                func_80167604(0x2A);
+            }
+            D_802902D8.unk58.x *= 0.4;
+            D_802902D8.unk58.y *= 0.4;
+            D_802902D8.unk58.z *= 0.4;
+            D_8029F468.unk162 = 60;
+            func_801785E0(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
+        }
+    }
+}
 
 /* arg0 is s32, not s16: the ROM stores $a0 straight into the s16 at
  * D_802900DC and into the s32 at D_8029F468 with no sign extension between

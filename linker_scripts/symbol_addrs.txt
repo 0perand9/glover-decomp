@@ -882,6 +882,12 @@ D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
 // func_801B31A8's 2.0f as one f64, so once func_801B31A8 is C it has to be
 // carried on its own (pragma'd in src/code_801AE510.c after func_801B31A8).
 D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
+// func_801AEE04's 50.0f.  spimdisasm typed it f64 from func_801B0DDC's
+// %lo(D_8010B848 + 0x4) pair, swallowing the high word of that function's 0.7
+// double (0x8010B84C, 4 mod 8), which its own C pool now emits.  The head
+// of that double is named too, or spimdisasm keeps the word in func_801AEE04.s.
+D_8010B848 = 0x8010B848; // type:f32 size:0x4
+D_8010B84C = 0x8010B84C; // type:f32 size:0x4
 D_8010BA74 = 0x8010BA74; // type:f32 size:0x4 force_not_migration:True
 
 // NO ENTRY IS NEEDED FOR jtbl_8010B880 any more -- func_801B1498 is C and cc1
