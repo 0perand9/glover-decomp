@@ -54,6 +54,14 @@ typedef struct Seq {
 extern Seq D_801F9628;
 extern s32 D_801F9688;
 extern Vec3f D_801EE8E4;
+extern struct ObjB D_801F92F8;
+/* Two text tables: a line per language at 0x801EAB30, and a three-line
+ * message at 0x801EAB3C (D_801EAB48, src/code_8011C7F0.c, follows it). */
+extern char *D_801EAB30[];
+extern char *D_801EAB3C[];
+extern void *D_801ED62C;
+extern void *D_801ED630;
+extern void *D_801ED634;
 
 /* The collision sub-object at Actor+0xD8 (src/code_8011C7F0.c's ActCol). */
 typedef struct ActCol {
@@ -63,6 +71,8 @@ typedef struct ActCol {
 
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_8012AE8C(Seq *seq);
 void func_8012B048(Seq *seq, SeqStep *step);
@@ -199,7 +209,30 @@ void func_8012BD44(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8012ACC0/func_8012BEE0.s")
+void func_8012BEE0(void) {
+    func_80155A44("setflythru");
+    func_80145680(0);
+    D_801E7530[0].unk54 = 0;
+    D_80201004 = 0;
+    D_802004E0 = 0;
+    func_8011FD80();
+    D_801EE8E4.x *= 2.0f;
+    D_801EE8E4.z *= 2.0f;
+    D_801EAB24 = 6;
+    func_8011FF40(0x2C);
+    func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
+    if (D_801EC749 == 1) {
+        D_801ED62C = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[D_801E7530[0].unk56], 1);
+    } else {
+        D_801ED62C = func_801469E4(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
+        if (D_80000300 == 0) {
+            D_801ED630 = func_801469E4(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[1], 1);
+            D_801ED634 = func_801469E4(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
+        }
+    }
+    func_8014D548();
+    D_801EC748 = 1;
+}
 
 void func_8012C124(void) {
     D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
