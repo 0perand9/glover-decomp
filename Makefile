@@ -451,6 +451,12 @@ build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # func_80115144 is 33/33 at -O1 against 30/33 at -O2.
 build/src/code_80114740.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80114740.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# code_80118B70, code_8011AB30's lower neighbour. -O2, and the assembler at -O1, measured:
+# func_8011A85C and func_8011A900 leave the delay slot of every jal before the
+# epilogue unfilled; at gas -O2 the store of the fade pair moves into one and
+# func_8011A900 comes out 37 words against 39, at -O1 both are byte-exact.
+build/src/code_80118B70.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
 # 48 functions). -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s7 across calls, loops are strength-reduced and delay slots are
