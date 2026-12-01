@@ -106,14 +106,19 @@ typedef struct {
 typedef struct {
     /* 0x000 */ u8    pad000[0x58];
     /* 0x058 */ Unk58 unk58[8];
-    /* 0x178 */ u8    pad178[0x13];
+    /* 0x178 */ u8    pad178[0x10];
+    /* 0x188 */ u8    unk188;
+    /* 0x189 */ u8    pad189[2];
     /* 0x18B */ u8    unk18B;
 } UnkD8;
 
 typedef struct {
-    /* 0x00 */ u8     pad00[0x34];
+    /* 0x00 */ u8     pad00[0x30];
+    /* 0x30 */ f32    unk30;
     /* 0x34 */ Vec3f  unk34;
-    /* 0x40 */ u8     pad40[0x5C];
+    /* 0x40 */ u8     pad40[0x18];
+    /* 0x58 */ Vec3f  unk58;
+    /* 0x64 */ u8     pad64[0x38];
     /* 0x9C */ f32    unk9C[15];
     /* 0xD8 */ UnkD8 *unkD8;
 } Obj;
@@ -157,6 +162,8 @@ extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
 extern const f32 D_801071E4;
+extern const f32 D_80107028;
+extern const f32 D_80106EC4;
 
 
 
@@ -188,9 +195,40 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8015C1D4(Obj *obj);
+void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2);
+void func_80158D44(Vec3f *arg0, Vec3f *arg1);
+f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80155B90.s")
+void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
+    Vec3f d;
+    f32 dist;
+    f32 s;
+    f32 dot;
+
+    d.x = arg1->x - obj->unk34.x;
+    d.y = arg1->y - obj->unk34.y;
+    d.z = arg1->z - obj->unk34.z;
+    dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    if (dist == 0.0f) {
+        return;
+    }
+    s = D_80106EC4 / dist;
+    d.x *= s;
+    d.y *= s;
+    d.z *= s;
+    if (arg2 - obj->unk30 < dist) {
+        if (obj->unk34.y < arg1->y) {
+            obj->unkD8->unk188 = 1;
+        }
+        func_80148D0C(&obj->unk34, &d, dist + obj->unk30 - arg2);
+        dot = obj->unk58.x * d.x + obj->unk58.y * d.y + obj->unk58.z * d.z;
+        if (dot < 0.0f) {
+            func_80148D0C(&obj->unk58, &d, -dot);
+        }
+        func_80148D0C(&obj->unk58, &d, dist + obj->unk30 - arg2);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80155D54.s")
 
@@ -200,9 +238,42 @@ void func_8015C1D4(Obj *obj);
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80157708.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158D44.s")
+void func_80158D44(Vec3f *arg0, Vec3f *arg1) {
+    f32 d;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158DC4.s")
+    func_80149568(arg0);
+    d = -(arg0->x * arg1->x + arg0->y * arg1->y + arg0->z * arg1->z);
+    func_80148D0C(arg0, arg1, d + d);
+    func_80149568(arg0);
+}
+
+f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
+    Vec3f d;
+    f32 t;
+    f32 dist;
+    s16 i;
+
+    for (i = 0; i < 3; i++) {
+        if (*(arg1->unk10 + i + 18) == D_80107028) {
+            continue;
+        }
+        t = *(arg1->unk10 + i * 3 + 9) * arg0->x + *(arg1->unk10 + i * 3 + 10) * arg0->y + *(arg1->unk10 + i * 3 + 11) * arg0->z -
+            (*(arg1->unk10 + i * 3) * *(arg1->unk10 + i * 3 + 9) + *(arg1->unk10 + i * 3 + 1) * *(arg1->unk10 + i * 3 + 10) +
+             *(arg1->unk10 + i * 3 + 2) * *(arg1->unk10 + i * 3 + 11));
+        if (t < 0.0f || t > *(arg1->unk10 + i + 18)) {
+            continue;
+        }
+        func_80148CC8(arg3, (Vec3f *)&arg1->unk10[i * 3], (Vec3f *)&arg1->unk10[i * 3 + 9], t);
+        d.x = arg0->x - arg3->x;
+        d.y = arg0->y - arg3->y;
+        d.z = arg0->z - arg3->z;
+        dist = d.x * d.x + d.y * d.y + d.z * d.z;
+        if (dist < arg2 * arg2) {
+            return sqrtf(dist);
+        }
+    }
+    return 0.0f;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158F84.s")
 

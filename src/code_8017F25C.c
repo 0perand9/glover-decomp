@@ -150,6 +150,7 @@ extern char D_80108998[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
+void func_8017F200(GameCtx *ctx, u8 arg1);
 void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
 void *func_8017F660(void *arg0);
 void func_8017F6D0(void *arg0);
@@ -168,9 +169,10 @@ void func_80180024(Obj_80180024 *arg0);
  * function ending at 0x8017F1F8 below it does not, holding $s0-$s3 and
  * $f20/$f21 across calls instead.  0x03A0F021 occurs 12 times in this object
  * and not once in 0x8015C350-0x8017F200.  See glover.yaml and
- * notes/MAIN1D_CARVE.md.  Pragma hand-written because splat never rewrites
- * an existing .c. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8017F25C/func_8017F200.s")
+ * notes/MAIN1D_CARVE.md. */
+void func_8017F200(GameCtx *ctx, u8 arg1) {
+    osViSetEvent(ctx->unk074, 0x29A, arg1);
+}
 
 void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     ModeInfo sp20;
