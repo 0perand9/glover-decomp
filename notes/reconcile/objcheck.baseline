@@ -1518,10 +1518,7 @@
 "build/src/code_801A6820.c.o": {
 "functions": {
 "func_801A6820": "4d9fb3b38c342a6c",
-"func_801A6844": "a3acbc31fdcc4aba",
-"func_801A68F0": "b30f9c4411fcc1cd",
-"func_801A6920": "747658932d621518",
-"func_801A6944": "c3dab5e9d2e75bec",
+"func_801A6844": "548b8b771c5ea29d",
 "func_801A69F8": "f9bb29cb90d77165",
 "func_801A6AEC": "e882ee010d11cdff",
 "func_801A6B5C": "0763205f8b710037",
@@ -1573,7 +1570,7 @@
 ".rodata": "1 2 120 16 8daabf8fcc68d929",
 ".text": "1 6 2608 16 e1d53cf1db48523f"
 },
-"symbols": "153 fc2869dcb8a8e3f8"
+"symbols": "144 e5e0c8c2cba6e0d1"
 },
 "build/src/code_801A8E30.c.o": {
 "functions": {
