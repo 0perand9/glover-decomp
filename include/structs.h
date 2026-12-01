@@ -1229,7 +1229,7 @@ typedef struct Bullet {
     /* 0x0EC */ Spr   sub[2];        /* addiu 0xEC at 0x80169F94; [0].unk18 is lh 0x104 at
                                       * 0x801A43C4, [1].unk18 lh 0x13C at 0x801A43E4 */
     /* 0x15C */ s16   unk15C;        /* sh at 0x801AA694; lh at 0x801AB0F0 */
-    /* 0x15E */ u8    pad15E[2];
+    /* 0x15E */ s16   unk15E;        /* lh at 0x801ADABC (func_801AD764) */
     /* 0x160 */ u8    unk160;        /* sb at 0x801AA6C4; lbu at 0x801AC7F4 */
     /* 0x161 */ u8    kind;          /* func_801AA5BC's argument: sb at 0x801AA698. lbu at
                                       * 0x801A8E88; it indexes the 0xC0-byte records at 0x801F0330 */
