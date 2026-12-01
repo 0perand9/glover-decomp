@@ -30,8 +30,33 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* Sprite and ObjB as src/code_8014A5C0.c recovered them. */
+typedef struct Tile Tile;
+
+typedef struct Sprite {
+    /* 0x00 */ u8    pad00[0x34];
+    /* 0x34 */ Tile *unk34;
+    /* 0x38 */ u8    pad38[0xC];
+} Sprite; /* 0x44 */
+
 typedef struct ObjB {
-    /* 0x00 */ u8 pad00[0x74];
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ struct ObjB *prev;
+    /* 0x08 */ void  *unk08;
+    /* 0x0C */ f32    unk0C;
+    /* 0x10 */ f32    unk10;
+    /* 0x14 */ s16    unk14;
+    /* 0x16 */ s16    unk16;
+    /* 0x18 */ s32    unk18;
+    /* 0x1C */ s32    unk1C;
+    /* 0x20 */ u8     unk20;
+    /* 0x21 */ u8     unk21;
+    /* 0x22 */ u8     unk22;
+    /* 0x23 */ u8     unk23;
+    /* 0x24 */ Tile  *unk24;
+    /* 0x28 */ Sprite unk28;
+    /* 0x6C */ s32    unk6C;
+    /* 0x70 */ void  *unk70;
 } ObjB; /* 0x74 */
 
 /* 8-byte records holding two text pointers; a record whose second string
@@ -42,6 +67,22 @@ typedef struct Unk801EAF00 {
 } Unk801EAF00;
 
 extern s32         D_801E5898;
+extern f32         D_801E6638;
+extern f32         D_801E663C;
+extern s32         D_801E6644;
+extern s32         D_801E6648;
+extern s32         D_801E6690;
+extern s32         D_801E6694;
+extern f32         D_801E6698;
+extern s32         D_801E669C;
+extern s32         D_801F6C90;
+extern s32         D_801F6C94;
+extern s32         D_801F6CA4;
+extern s32         D_801F6CA8;
+extern s32         D_801F6CAC;
+extern s32         D_801F6CC0;
+extern s32         D_801F6CC4;
+extern s32         D_801F6DB0;
 extern s32         D_801E64C8;
 extern s32         D_801E6680;
 extern s32         D_801E668C;
@@ -57,10 +98,12 @@ extern ObjB        D_801F6CC8[];
 
 void func_8010E558(void);
 void func_8010E560(void);
+void func_8010F0B8(s32 n);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
 void func_80115CE4(s32 arg0, s32 arg1);
 void func_80146CC8(u8 *str);
+void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_80114740(void) {
@@ -126,7 +169,33 @@ s32 func_80115144(s32 arg0, s32 arg1) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_801151C8.s")
+s32 func_801151C8(s32 arg0, s32 arg1) {
+    D_801F6C90 = 0xFF;
+    D_801F6C94 = 0;
+    D_801F6CA8 = 0xFF;
+    D_801F6CAC = 0;
+    D_801F6CC0 = 0;
+    D_801F6CC4 = 0xFF;
+    D_801F6DB0 = 0;
+    D_801E6694 = 0;
+    D_801E669C = 0;
+    func_8010EEF8("titleboxb.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 0xFF);
+    func_8010EEF8("titleboxbf.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 100);
+    func_8014A50C(&D_801F6CC8[0], "arrow.bmp", 0xCD, 0xD2, 4, 1);
+    func_8014A50C(&D_801F6CC8[1], "arrowrev.bmp", 0x7D, 0xD2, 4, 1);
+    D_801F6CC8[1].unk23 = 0;
+    D_801E6690 = 0;
+    D_801E6644 = -1;
+    D_801E6648 = -1;
+    D_801E6638 = 1.0f;
+    D_801E663C = 1.0f;
+    func_8010E560();
+    func_8010F0B8(2);
+    D_801F6CA4 = 0;
+    D_801E6698 = 250.0f;
+    func_80115CE4(arg0, arg1);
+    return 1;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_8011541C.s")
 
