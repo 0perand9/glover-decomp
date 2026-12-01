@@ -119,33 +119,44 @@
  * pointers and the offsets just shift -- so this is recovered from the table
  * and from func_80148EBC's own body, not from a score. */
 
-/* What an actor's unkD8 points at, as far as this file reads it: the two
- * bytes func_801AB0AC tests. */
+/* What an actor's unkD8 points at, as far as this file reads it: the four
+ * plane pointers (func_801ACBD0 tests the first), the two floats func_801AC398
+ * scales by (named as code_80133E60.c and code_801AE510.c name them) and the
+ * two bytes func_801AB0AC tests. */
 struct ActCol {
-    /* 0x000 */ u8 unk000[0x188];
+    /* 0x000 */ struct ObjPlane *unk000[4];
+    /* 0x010 */ u8 unk010[0x60];
+    /* 0x070 */ f32 unk070;
+    /* 0x074 */ f32 unk074;
+    /* 0x078 */ u8 unk078[0x110];
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189;
 };
 
-/* One field of a 0xC0-byte per-kind record indexed by a bullet's kind: the ROM's
- * index is kind * 0xC0 (sll 1 / addu / sll 6). Spelling it as
- * "extern f32 D_801F03B8[]" indexed [kind * 48] gives the same three
- * instructions but allocates 8 bytes of frame vars nothing reads, which is
- * 8 bytes more than func_801AAFC8's frame. */
+/* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
+ * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(D_801F0330)) and
+ * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
+ * same thirty records from the same base (its `Slot`, which names +0x14 as
+ * the s16 it tests).  func_801A8EF8 reads that s16 as the bullet's sprite
+ * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88. */
 typedef struct Kind {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8 unk04[0xBC];
+    /* 0x00 */ u8  unk00[0x14];
+    /* 0x14 */ s16 count;
+    /* 0x16 */ u8  pad16[0x72];
+    /* 0x88 */ f32 unk88;
+    /* 0x8C */ u8  pad8C[8];
+    /* 0x94 */ f32 unk94;
+    /* 0x98 */ u8  pad98[4];
+    /* 0x9C */ u16 unk9C;
+    /* 0x9E */ u8  pad9E[2];
+    /* 0xA0 */ u8  unkA0;
+    /* 0xA1 */ u8  padA1[3];
+    /* 0xA4 */ u32 flags;
+    /* 0xA8 */ f32 unkA8;
+    /* 0xAC */ f32 unkAC;
+    /* 0xB0 */ f32 unkB0;
+    /* 0xB4 */ u8  padB4[0xC];
 } Kind;
-
-/* The SAME 0xC0-byte per-kind record as Kind, but named off its true base
- * D_801F0344 so the s16 count at the record's offset 0 can be read.  The f32
- * the other functions reach through D_801F03B8 is this record at +0x74
- * (0x801F03B8 - 0x801F0344 = 0x74).  func_801A8EF8 indexes it by
- * kind * 0xC0 (sll 1 / addu / sll 6) exactly as Kind is indexed. */
-typedef struct KindCount {
-    /* 0x00 */ s16 count;
-    /* 0x02 */ u8 pad[0xBE];
-} KindCount;
 
 /* The block whose base address func_801AAC30 keeps in one register.  Its
  * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
@@ -181,11 +192,32 @@ typedef struct ListJ {
     /* 0x3C */ s32 count;
 } ListJ;
 
-extern ListJ D_80299250;
-extern Blk D_80290300;
-extern Kind D_801F03B8[];
+/* The nested list at 0x802993A0 func_801AB404 walks: each group heads a list
+ * of its own at +8 (sentinel prev/next at +8/+0xC), as code_80165340.c and
+ * code_80182090.c have it.  An element's sprite is at +0x18 and the position
+ * tested is the sprite's own. */
+typedef struct GrpNode {
+    /* 0x00 */ struct GrpNode *prev;
+    /* 0x04 */ struct GrpNode *next;
+    /* 0x08 */ u8  unk08[5];
+    /* 0x0D */ s8  unk0D;
+    /* 0x0E */ u8  unk0E;
+    /* 0x0F */ u8  unk0F[9];
+    /* 0x18 */ Spr spr;
+} GrpNode;
 
-extern KindCount D_801F0344[];
+typedef struct Group {
+    /* 0x00 */ struct Group *prev;
+    /* 0x04 */ struct Group *next;
+    /* 0x08 */ GrpNode *last;
+    /* 0x0C */ GrpNode *first;
+} Group;
+
+extern ListJ D_80299250;
+extern Group D_802993A0;
+extern Blk D_80290300;
+extern Kind D_801F0330[];
+
 extern u16 D_80290118[];
 extern s32 D_8029019C[];
 extern s32 D_801F19B4;
@@ -193,6 +225,7 @@ extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
 extern f32 D_801F1A78;
+extern f32 D_801F1A7C;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
 extern f32 D_8010B38C;
@@ -205,6 +238,8 @@ void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
 s32 func_801B5F74(Actor *arg0, NodeJ *arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 arg0);
+void func_8018DF4C(void);
+void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
 f32 sqrtf(f32 x);
 
 /* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
@@ -272,7 +307,7 @@ __inline void func_801A8E54(Bullet *n) {
  *     materialises the address once (`la $a0,%lo(D_8029F394)`) and does lw/sw
  *     off it -- the "two or more refs to one member address" row of the
  *     addressing table.  A bare scalar would emit lui/%hi twice.
- *   - The loop bound D_801F0344[n->kind].count is re-read every iteration
+ *   - The loop bound D_801F0330[n->kind].count is re-read every iteration
  *     (the ROM reloads n, re-reads kind, recomputes the kind*0xC0 index and
  *     the lh each pass), which is a `for (i=0; i<...count; i++)` with the count
  *     expression in the condition, not hoisted.
@@ -293,7 +328,7 @@ void func_801A8EF8(Bullet *n) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
         D_8029F210.count--;
-        for (i = 0; i < D_801F0344[n->kind].count; i++) {
+        for (i = 0; i < D_801F0330[n->kind].count; i++) {
             func_8014ACB4(&n->sub[i]);
         }
         func_80178704(&n->sfx);
@@ -307,14 +342,44 @@ void func_801A8EF8(Bullet *n) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A96A8.s")
 
-/* "Bullet\0\0" at 0x8010B364 plus the first half of the 0.7 double at
- * 0x8010B36C.  Nothing in .text references either -- the name is reached
- * through the per-kind record table in .data -- so both are standalone. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B364.s")
+Bullet *func_801AA5BC(s16 kind) {
+    Kind *k = &D_801F0330[kind];
+    s32 flags;
+    Bullet *b;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B368.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AA5BC.s")
+    flags = 0x11;
+    if (k->flags & 0x18) {
+        flags |= 0x2;
+    }
+    if (k->flags & 0x100) {
+        flags |= 0x8;
+    }
+    b = func_8013FCDC(0x184, 1, "Bullet");
+    func_80142700(&b->act, flags);
+    if (k->flags & 0x100) {
+        b->act.unkCC->unk08 = k->unkB0 * 0.7;
+        b->act.unkCC->unk0C = 0;
+        b->act.unkCC->unk0D = 0xFF;
+        b->act.unkCC->unk0E = 0x28;
+    }
+    b->unk15C = 0;
+    b->kind = kind;
+    b->act.unk24 = k->unk9C;
+    b->act.unkD0->unk00 = k->unk94;
+    b->act.unk20 = 4;
+    b->act.unk28 = k->flags;
+    b->unk160 = k->unkA0;
+    b->act.unkD0->unk08 = k->unkA8;
+    if (b->act.unkD8 != NULL) {
+        b->act.unkD8->unk070 = b->act.unkD8->unk074 = b->act.unk30 = k->unkB0;
+    }
+    b->act.unk70 = k->unkAC;
+    b->act.unkD0->unk18 = k->unkAC;
+    b->act.unkD0->unk20 = 1.0f;
+    b->act.unkD4->unk02 = -1;
+    b->act.unk22 = 1;
+    return b;
+}
 
 /* THE FIRST FUNCTION HERE TO USE THE OWNED RODATA RUN, and the proof that the
  * carve works.  Its four literals are written as ordinary C -- 40.0f, the
@@ -536,9 +601,9 @@ s32 func_801AAFC8(Bullet *o) {
                     o->act.unk58.z * o->act.unk58.z);
         if (len != 0.0f) {
             o->act.unk58.x = o->act.unk58.x *
-                ((len + D_801F03B8[o->kind].unk00) / len);
+                ((len + D_801F0330[o->kind].unk88) / len);
             o->act.unk58.z = o->act.unk58.z *
-                ((len + D_801F03B8[o->kind].unk00) / len);
+                ((len + D_801F0330[o->kind].unk88) / len);
         }
     }
     return 0;
@@ -628,7 +693,39 @@ s32 func_801AB2F0(Bullet *self) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB404.s")
+s32 func_801AB404(Bullet *self) {
+    Group *g;
+    GrpNode *p;
+
+    if (self->act.unk34.y < -80.0f) {
+        return 1;
+    }
+    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
+        for (p = g->first; p != (GrpNode *)&g->last; p = p->next) {
+            if (p->unk0D != 0) {
+                if (func_80148EBC(&self->act.unk34, &p->spr.unk0C) <
+                    (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
+                    if (p->unk0E == 2) {
+                        func_8018DF4C();
+                        func_8018E260(500);
+                        p->unk0D = 0;
+                        func_8014ACB4(&p->spr);
+                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x1B, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                    } else {
+                        func_8018DFAC(&p->spr.unk0C, 0x80, 0x8C);
+                        func_8018E260(10);
+                        p->unk0D = 0;
+                        func_8014ACB4(&p->spr);
+                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x17, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB58C.s")
 
@@ -652,18 +749,69 @@ s32 func_801AC2F4(Bullet *o) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC398.s")
+s32 func_801AC398(Bullet *b) {
+    f32 bob;
+    f32 s;
+
+    bob = func_80149724(12.0f, 0.0f, D_802004E0) / 20.0f;
+    if (bob > 0.0f) {
+        bob = bob * 1.2;
+    }
+    b->act.unk58.y += bob;
+    func_801490AC(&b->act.unk58, &b->act.unk58, (f32)(func_80147000(21) - 10) / 100.0f);
+    b->act.unk58.x *= D_801F0330[b->kind].unk88 + 1.0f;
+    b->act.unk58.z *= D_801F0330[b->kind].unk88 + 1.0f;
+    if (b->act.unkBC.x != D_801F1A7C) {
+        s = b->act.unkD8->unk070 * D_801F1A7C / b->act.unkD8->unk074;
+        b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
+        b->act.unkCC->unk08 = b->act.unk30 * 0.85;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC518.s")
 
-/* Twelve bytes at 0x8010B4EC that no %hi/%lo pair in .text names: the low half
- * of the 1.5 double this pool put at 0x8010B4E4 (4 mod 8, so spimdisasm
- * attributes only its high word to the function that loads it) followed by the
- * 8.0 double at 0x8010B4F0.  Unreferenced pool entries have to be carried by
- * hand or the run comes out short. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B4EC.s")
+/* vel's initializer is the twelve bytes at 0x8010B4EC: cc1 puts it in this
+ * function's .rdata chunk, ahead of its float pool, and copies it with three
+ * lw/sw. While the function was assembly they needed a standalone pragma. */
+s32 func_801ACBD0(Bullet *b) {
+    Vec3f vel = { 0.0f, 4.0f, 0.0f };
+    Vec3f pos;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACBD0.s")
+    if (b->act.unkD8->unk000[0] != NULL) {
+        b->act.unk58.x = b->act.unk58.y = b->act.unk58.z = 0.0f;
+        if (!(b->act.unk28 & 0x1000000)) {
+            b->act.unkD0->unk1C = 1.06f;
+            b->act.unk24 = 20;
+            b->act.unk28 |= 0x1000000;
+            b->act.unkAC.xyz.x = func_80147000(21) - 10;
+            b->act.unkAC.xyz.y = func_80147000(21) - 10;
+            b->act.unkAC.xyz.z = func_80147000(21) - 10;
+            func_80149568(&b->act.unkAC.xyz);
+            b->act.unkAC.w = 0.2f;
+        } else {
+            b->act.unkAC.w = -b->act.unkAC.w;
+        }
+        vel.x = func_80147000(5) - 2;
+        vel.z = func_80147000(5) - 2;
+        vel.y = 6.0f;
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        pos.z = 9.0f;
+        func_801499A0(&pos, &pos, &b->act.unk9C);
+        pos.x += b->act.unk34.x;
+        pos.y += b->act.unk34.y;
+        pos.z += b->act.unk34.z;
+        func_801B66D4(1, &pos, &vel, 0, 0);
+    } else {
+        vel = b->act.unk58;
+        vel.x = vel.x * 0.7;
+        vel.y = vel.y * 0.7;
+        vel.z = vel.z * 0.7;
+        func_801B66D4(1, &b->act.unk34, &vel, 0, 0);
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACDFC.s")
 
@@ -792,4 +940,38 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AE348.s")
+void func_801AE348(Vec3f *pos) {
+    Pcl *p;
+
+    p = func_801B66D4(9, pos, &D_801ED3C4, 0, 0);
+    if (p != NULL) {
+        p->unkE8.unk1D = 0;
+        p->unkE8.unk1E = 0xA0;
+        p->unkE8.unk1F = 0xFF;
+        p->unkE8.unk18 = p->unkE8.unk18 * 4;
+        p->unkE8.unk1A = p->unkE8.unk1A * 4;
+        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 0.5;
+        p->unkE8.unk24.unk05 = 5;
+        p->act.unk24 = 12;
+        p->unkE6 = 12;
+        p->unkE8.unk34 = 6;
+        p->unkE8.unk24.unk0E = 6;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
+    }
+    p = func_801B66D4(0xB, pos, &D_801ED3C4, (s32)&p->unkE8, 0);
+    if (p != NULL) {
+        p->unkE8.unk18 = p->unkE8.unk18 * 4;
+        p->unkE8.unk1A = p->unkE8.unk1A * 4;
+        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 0.5;
+        p->unkE8.unk24.unk05 = 5;
+        p->act.unk24 = 12;
+        p->unkE6 = 12;
+        p->unkE8.unk34 = 6;
+        p->unkE8.unk24.unk0E = 6;
+        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
+    }
+}
+
+/* The last eight bytes of the run, after func_801AE348's pool: nothing in
+ * .text names them, so they are carried by hand. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B568.s")

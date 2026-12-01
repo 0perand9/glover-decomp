@@ -873,6 +873,10 @@ func_80139ACC = 0x80139ACC; // type:func size:0x168
 D_8010B38C = 0x8010B38C; // type:f32 size:0x4 force_not_migration:True
 D_8010B3A8 = 0x8010B3A8; // type:f32 size:0x4 force_not_migration:True
 D_8010B544 = 0x8010B544; // type:f32 size:0x4 force_not_migration:True
+// The run's last eight bytes, after func_801AE348's pool; nothing in .text
+// names them. Split off the 2^31 double they were read into so that the
+// function can be C and they keep their own .s.
+D_8010B568 = 0x8010B568; // type:u32 size:0x8
 D_8010B8AC = 0x8010B8AC; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B0 = 0x8010B8B0; // type:f32 size:0x4 force_not_migration:True
 D_8010B8B4 = 0x8010B8B4; // type:f32 size:0x4 force_not_migration:True
