@@ -253,7 +253,10 @@ typedef struct ActBeh {
     /* 0x2C */ f32 unk2C;           /* 801425D0, 801B4010 */
     /* 0x30 */ f32 unk30;           /* 80197360: passed on as a float argument,
                                      * lw $a3,0x30($v0) at 0x80199A38 (func_8019993C) */
-    /* 0x34 */ u8  pad34[0x10];
+    /* 0x34 */ f32 unk34;           /* 801AE510: lwc1 0x34($v0) at 0x801B10F8 (func_801B10B8) */
+    /* 0x38 */ u8  pad38[0x4];
+    /* 0x3C */ f32 unk3C;           /* 801AE510: lwc1 0x3C($v0) at 0x801B2284 (func_801B10B8) */
+    /* 0x40 */ u8  pad40[0x4];
     /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
     /* 0x48 */ f32 unk48;           /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
                                      * func_801A40F4). 80191120 names it too; no instruction of its own */
@@ -291,7 +294,8 @@ typedef struct ActStats {
     /* 0x10 */ f32 unk10;           /* 801425D0 */
     /* 0x14 */ f32 unk14;           /* 801425D0 */
     /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0; 80191120 reads the float */
-    /* 0x1C */ u8  pad1C[0x4];
+    /* 0x1C */ s16 unk1C;           /* 801AE510: lh 0x1C($v1) at 0x801B1110, sh at 0x801B22C4 (func_801B10B8) */
+    /* 0x1E */ u8  pad1E[0x2];
     /* 0x20 */ Quat unk20;          /* 801425D0 */
     /* 0x30 */ s16 unk30;           /* 80191120 (lh/sh 0x30($a0) at 0x80195754/64, func_80195224;
                                      * sh at 0x801961FC, func_80195D50) */

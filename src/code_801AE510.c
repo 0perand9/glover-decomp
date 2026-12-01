@@ -289,6 +289,10 @@ void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
 
+#define ABS(x) ((x) > 0.0f ? (x) : -(x))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
  * points at it, so rodata migration cannot place it and splat drops it
@@ -408,7 +412,43 @@ __inline void func_801B101C(s32 arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B10B8.s")
+/* Turns the actor toward `dir` at `speed`, clamped to `max` (a negative speed
+ * sets the turn directly). When the actor is the one D_8029F978 is tied to
+ * and is of kind 0x1C, D_8029F978 is also pushed along `dir`, upward by at
+ * least 2. */
+void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max) {
+    Quat q;
+
+    if (speed >= 0.0f) {
+        speed *= a->unkD0->unk34;
+        if (a->unkD4->unk18.f == 0.0f || a->unkD4->unk1C >= 4) {
+            if (D_8029F978.unk2C == a && a->unk20 == 0x1C && D_8029F468.unk1F != 1) {
+                D_8029F978.unk58.x += speed * dir->x * 8.0f;
+                D_8029F978.unk58.y += MAX(2.0f, ABS(speed * dir->y * 8.0f));
+                D_8029F978.unk58.z += speed * dir->z * 8.0f;
+            }
+        }
+        speed = MIN(speed, max);
+        if (speed < ABS(a->unkD4->unk18.f)) {
+            return;
+        }
+        if (a->unkD0->unk3C > 0.0f) {
+            a->unkD4->unk10 = speed + 1.0f;
+            a->unkD4->unk14 = 1.0f - speed;
+        }
+        a->unkD4->unk1C = 0;
+    } else {
+        a->unkD4->unk10 = max;
+        speed = -speed;
+        a->unkD4->unk14 = speed;
+        a->unkD4->unk1C = -1;
+    }
+    func_801470F8(&q.xyz, dir);
+    q.w = func_80147114(dir->y);
+    func_80149568(&q.xyz);
+    func_80148C3C(&a->unkD4->unk20, &q);
+    a->unkD4->unk18.f = speed;
+}
 
 void func_801B1344(s16 arg0) {
     D_8029F978.unk58 = D_801ED3C4;
@@ -497,7 +537,63 @@ f32 func_801B150C(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1580.s")
+/* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
+ * func_80148DB0 between them under 0.8 of the collision unk070, and the
+ * height difference under unk30 + unk070 + 5 (+3 more when unk09 is set). */
+s32 func_801B1580(void) {
+    f32 r;
+    f32 dy;
+
+    if (D_8029F468.unk15C != 0.0f && D_802902D8.unkD4->unk04 == 0x12) {
+        return 0;
+    }
+    if (D_801EFCFC != 0) {
+        return 0;
+    }
+    if (!(D_8029F978.unk28 & 8)) {
+        return 0;
+    }
+    if (D_8029F978.unk34.y + D_8029F978.unkD8->unk070 + D_802902D8.unk58.y > D_802902D8.unk34.y) {
+        return 0;
+    }
+    if (D_80290188[19] != 0) {
+        return 0;
+    }
+    if (D_8028FBD8.unk12 < 2) {
+        return 0;
+    }
+    if (D_8029F978.unkD4->unk0C != NULL) {
+        return 0;
+    }
+    if (D_802902D8.unkD4->unk0C != NULL) {
+        return 0;
+    }
+    if (D_8029F468.unk1E == 1 || D_8029F468.unk1E == 5) {
+        return 0;
+    }
+    if (D_802902D8.unk58.y > 0.0f && D_802902D8.unkD4->unk04 != 0x13 && D_8028FBD8.unk532 == 0) {
+        return 0;
+    }
+    if (D_8029F978.unkD8->unk188 == 0 && D_8029F978.unkD4->unk09 == 0) {
+        return 0;
+    }
+    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk070 * 0.8)) {
+        return 0;
+    }
+    if (D_8028FBD8.unk532 != 0
+        && D_802902D8.unk34.y - D_802902D8.unk30 - D_802902D8.unk58.y > D_8029F978.unk34.y) {
+        return 1;
+    }
+    r = D_802902D8.unk30 + D_8029F978.unkD8->unk070 + 5.0;
+    dy = D_802902D8.unk34.y - D_8029F978.unk34.y;
+    if (D_8029F978.unkD4->unk09 != 0) {
+        r += 3.0;
+    }
+    if (ABS(dy) < r) {
+        return 1;
+    }
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B182C.s")
 
