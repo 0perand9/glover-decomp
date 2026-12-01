@@ -129,7 +129,8 @@ void func_801190BC(s32 *arg0, State *arg1);
 void func_801198D0(s32 *arg0, State *arg1);
 /* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
  * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
- * object saw no prototype for it. */
+ * object saw no prototype for it. Admissible by owner ruling 2026-12-01: the
+ * ROM passes arguments that the definition does not take. */
 s32  func_8010E0D8();
 
 s32 func_80118B70(s32 *arg0, State *arg1) {
