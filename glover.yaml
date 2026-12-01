@@ -1143,6 +1143,10 @@ segments:
       # so it need not include the header that carries the pair -- the same
       # reason MAIN_CARVE gives for the SN host-comms layer lower down.
       - [0x3AC40, c, code_80139C40]
+      # code_80139C40's one word of .text alignment padding at 0x80139D6C,
+      # after func_80139D14's delay slot. SUBALIGN(1): nothing emits it once
+      # func_80139D14 is C. Same rule as main1b2 at 0x046674.
+      - [0x03AD6C, asm, main2z_pad]
       # A contiguous run of 24 functions (vram 0x80145680-0x80146FF4) taken as a
       # single translation unit. Undecompiled members stay as GLOBAL_ASM pragmas
       # inside the .c, so functions convert one at a time without new files.

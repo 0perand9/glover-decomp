@@ -52,6 +52,46 @@ void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
 
+/* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
+ * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
+ * is the score per extra life. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
+typedef struct Difficulty {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ s16 unk02;
+} Difficulty; /* 0x04 */
+
+/* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. */
+typedef struct Meter {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ struct Entry *unk14;
+} Meter; /* 0x18 */
+
+extern SaveSlot   D_801EAA44[];
+extern Difficulty D_801E7500[];
+extern Meter      D_80284DC0[];
+
 /* Three separate registries live in this object, all the same circular
  * doubly-linked shape code_80188F90 and code_8018A9D0 recovered byte-exact:
  * the List's own first two words are the sentinel's links, so (Node *)&list
@@ -81,10 +121,37 @@ typedef struct ListB {
 extern ListB D_80299290;
 
 /* --- registry C: node 0xD8 bytes, count at +0xD8 ------------------------- */
+/* The groups src/code_80182090.c (Group/Node2) and src/code_80165340.c
+ * (ONode/INode) walk: each carries an inner list whose sentinel is the two
+ * words at +8, and every inner element holds a sprite whose position is the
+ * element's position (+0x24 = unk18.unk0C). */
+typedef struct NodeCSub {
+    /* 0x00 */ struct NodeCSub *prev;
+    /* 0x04 */ struct NodeCSub *next;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ u8  pad0C;
+    /* 0x0D */ s8  unk0D;
+    /* 0x0E */ u8  unk0E;
+    /* 0x0F */ u8  unk0F;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ f32 unk14;
+    /* 0x18 */ Spr unk18;
+    /* 0x50 */ f32 unk50;
+    /* 0x54 */ u8  unk54[0x24];
+} NodeCSub;
+
 typedef struct NodeC {
     /* 0x00 */ struct NodeC *prev;
     /* 0x04 */ struct NodeC *next;
-    /* 0x08 */ u8 unk08[0xD0];
+    /* 0x08 */ NodeCSub *unk08;
+    /* 0x0C */ NodeCSub *unk0C;
+    /* 0x10 */ u8  pad10[0xB0];
+    /* 0xC0 */ Vec3f unkC0;
+    /* 0xCC */ f32 unkCC;
+    /* 0xD0 */ u8  unkD0;
+    /* 0xD1 */ u8  padD1;
+    /* 0xD2 */ s16 unkD2;
+    /* 0xD4 */ u8  padD4[4];
 } NodeC;
 
 typedef struct ListC {
@@ -93,6 +160,8 @@ typedef struct ListC {
 } ListC;
 
 extern ListC D_802993A0;
+extern WidgetDesc D_801EFD64[];
+extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 
 /* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */
 typedef struct NodeD {
@@ -226,7 +295,36 @@ void func_8018B48C(Owner *o, NodeD *n) {
  * is the order of the bytes. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/D_80109600.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018B4C4.s")
+void func_8018B4C4(s16 id, f32 height) {
+    NodeC *n;
+    NodeCSub *s;
+    void *plat;
+
+    for (n = D_802993A0.sentinel.next; n != &D_802993A0.sentinel; n = n->next) {
+        if (n->unkD2 == id && (height != 0.0f || n->unkD0 == 1)) {
+            if (height != 0.0f) {
+                n->unkC0.y = height;
+            }
+            n->unkD0 = 0;
+            for (s = n->unk0C; s != (NodeCSub *)&n->unk08; s = s->next) {
+                if (s->unk0D == 0) {
+                    s->unk10 = 1.0f;
+                    s->unk14 = 1.0f;
+                    s->unk08 = 0;
+                    func_8014B7F0(&s->unk18, &D_801EFD64[s->unk0E], 0);
+                    func_8014AC1C(&s->unk18, NULL);
+                    if (height != 0.0f) {
+                        s->unk18.unk0C.y = height;
+                    }
+                    s->unk0D = 1;
+                    if (s->unk0F == 0) {
+                        s->unk50 = func_8015B524(&s->unk18.unk0C, s->unk54, &plat, 0);
+                    }
+                }
+            }
+        }
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018B650.s")
 
@@ -253,8 +351,29 @@ void func_8018DD18(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DD54.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DF4C.s")
+/* Extra life: lives up, flash the lives meter, two jingles. Non-static
+ * __inline: func_8018E260 open-codes it (with the lives address as a plain
+ * %hi/%lo rather than the base register used here), and func_8016A058 calls
+ * this copy. */
+__inline void func_8018DF4C(void) {
+    D_80290188[2]++;
+    D_80284DC0[3].unk00 = 0x800;
+    func_801793DC(0x8F, 100, 0x80, 0x80);
+    func_801793DC(0x10D, 100, 0x80, 0x80);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018DFAC.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018E260.s")
+/* Adds to the score and awards a life each time it crosses a multiple of the
+ * difficulty's interval. */
+void func_8018E260(s32 points) {
+    s32 interval;
+    s32 score;
+
+    interval = D_801E7500[D_801EAA44[D_801EAB24].unk11].unk02;
+    score = D_80290188[0] + points;
+    if (score / interval > D_80290188[0] / interval) {
+        func_8018DF4C();
+    }
+    D_80290188[0] = score;
+}
