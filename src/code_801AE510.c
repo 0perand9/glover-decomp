@@ -159,7 +159,9 @@ typedef struct Grid {
 /* The surface an actor stands on, as src/code_80133E60.c has it: a material
  * byte at +0x74 indexing D_801ED74C. */
 typedef struct ObjPlane {
-    /* 0x00 */ u8 pad00[0x74];
+    /* 0x00 */ Vec3f n;             /* the plane's normal (src/code_80179810.c): func_801B33A0
+                                     * compares .y, lwc1 0x4 at 0x801B33D0 */
+    /* 0x0C */ u8 pad0C[0x68];
     /* 0x74 */ u8 unk74;
 } Plane;
 
@@ -167,15 +169,20 @@ typedef struct ObjPlane {
  * (the touched surfaces, and the platform ridden). */
 typedef struct ActCol {
     /* 0x000 */ Plane *unk000[4];
-    /* 0x010 */ u8 unk010[0x60];
+    /* 0x010 */ u8 unk010[0x44];
+    /* 0x054 */ u8 unk054[4];       /* one per plane of unk000: func_801B2B58 (still
+                                     * assembly) indexes it, lbu 0x54 at 0x801B2C44 */
+    /* 0x058 */ u8 unk058[0x18];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
     /* 0x078 */ u8 unk078[4];
     /* 0x07C */ Hit unk07C[7];      /* spheres 1..7 of the eight at +0x58 (sphere 0's radii
                                      * are unk070 and unk074 above). func_801AE510 sets the
                                      * first three up: +0x7C..0x98, +0xA0..0xBC, +0xC4..0xE0 */
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ u8 unk17C[0xC];
+    /* 0x178 */ Plat *unk178[4];    /* four, as src/code_80165340.c and src/code_80179810.c
+                                     * have them: func_801B2B58 reads [0], [1] and [2]
+                                     * (lw 0x178, 0x17C, 0x180 at 0x801B2C5C, 0x801B2CA4,
+                                     * 0x801B2C50) */
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189[2];
     /* 0x18B */ u8 unk18B;
@@ -208,17 +215,6 @@ typedef struct Mode {
     /* 0x00 */ u8 unk00[4];
     /* 0x04 */ s16 unk04;
 } Mode;
-
-/* One of the four candidates func_801B33A0 picks the largest unk04 from. */
-typedef struct Cand {
-    /* 0x00 */ u8 unk00[4];
-    /* 0x04 */ f32 unk04;
-} Cand;
-
-typedef struct ObjB {
-    /* 0x000 */ u8 unk000[0xD8];
-    /* 0x0D8 */ Cand **unk0D8;
-} ObjB;
 
 extern Blk D_80290300;
 extern Timers D_8029F5C4;
@@ -837,7 +833,7 @@ s32 func_801B2AF0(void) {
  * surfaces.  The divisor is clamped to at least 1 per use: the ROM tests
  * f < 1.0 twice and divides on the false arm each time. */
 void func_801B31A8(Actor *a) {
-    Plat *p = a->unkD8->unk178;
+    Plat *p = a->unkD8->unk178[0];
     f32 x;
     f32 z;
     f32 ang;
@@ -874,18 +870,22 @@ void func_801B31A8(Actor *a) {
     func_801B2B58(a, x, z);
 }
 
-/* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
- * lwc1 come out in the other order and the fcmp operands swap, 23/26. */
-void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
+/* Picks, of the (up to) four planes the actor touches, the one whose normal
+ * points most upward, and says which.
+ * The comparison is spelled c-first: with "(*best)->n.y < c->n.y" the two
+ * lwc1 come out in the other order and the fcmp operands swap, 23/26.
+ * It used to take views of its own (`ObjB`, `Cand`) of the actor and the
+ * plane; the same bytes off Actor.unkD8 and the plane's normal. */
+void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx) {
     s32 i;
 
-    *best = o->unk0D8[0];
+    *best = o->unkD8->unk000[0];
     *bestIdx = 0;
     for (i = 1; i < 4; i++) {
-        Cand *c = o->unk0D8[i];
+        Plane *c = o->unkD8->unk000[i];
 
         if (c != NULL) {
-            if (c->unk04 > (*best)->unk04) {
+            if (c->n.y > (*best)->n.y) {
                 *best = c;
                 *bestIdx = i;
             }
