@@ -254,9 +254,9 @@ typedef struct ActBeh {
     /* 0x30 */ f32 unk30;           /* 80197360: passed on as a float argument,
                                      * lw $a3,0x30($v0) at 0x80199A38 (func_8019993C) */
     /* 0x34 */ f32 unk34;           /* 801AE510: lwc1 0x34($v0) at 0x801B10F8 (func_801B10B8) */
-    /* 0x38 */ u8  pad38[0x4];
+    /* 0x38 */ f32 unk38;           /* 8015C350: lwc1 0x38($v0) at 0x8015D2FC (func_8015D020) */
     /* 0x3C */ f32 unk3C;           /* 801AE510: lwc1 0x3C($v0) at 0x801B2284 (func_801B10B8) */
-    /* 0x40 */ u8  pad40[0x4];
+    /* 0x40 */ f32 unk40;           /* 8015C350: lwc1 0x40($v0) at 0x8015D2C4 (func_8015D020) */
     /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
     /* 0x48 */ f32 unk48;           /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
                                      * func_801A40F4). 80191120 names it too; no instruction of its own */

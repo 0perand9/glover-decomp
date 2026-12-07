@@ -252,7 +252,6 @@ void func_8015C840(Actor *arg0);
 void func_8015C924(Actor *arg0);
 void func_8015CB44(Actor *arg0);
 void func_8015CC70(f32 *arg0, f32 *arg1);
-void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void func_80160228(Actor *arg0, s32 arg1);
 void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 void func_80160610(Actor *arg0, f32 arg1, f32 arg2);
