@@ -250,7 +250,6 @@ extern f32 D_801F1A80;
 extern f32 D_801F1A84;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
-extern s16 D_801F19B0;
 extern f32 D_801F1998;
 extern s32 D_80297BEC;
 
