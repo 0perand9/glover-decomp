@@ -63,7 +63,6 @@ extern Plat *D_801EFCB4;
 
 extern Rec D_801EAA48[];
 extern Vec3f D_802978E8;
-extern Vec3f D_802978F4;
 extern Group D_802991A0;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
