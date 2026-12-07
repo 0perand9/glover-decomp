@@ -319,11 +319,6 @@ extern Unk164 D_8029F468;
  * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
-    /* 0x80 */ s32   count;
-} ListO;
-
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
 

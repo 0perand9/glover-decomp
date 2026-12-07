@@ -76,11 +76,6 @@ extern f32 D_801F211C;
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
 
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
-    /* 0x80 */ s32 count;
-} ListO;
-
 extern ListO D_802AA7A0;
 extern s32 D_802AA794;
 

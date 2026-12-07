@@ -2066,4 +2066,10 @@ typedef struct ListN {
     /* 0x70 */ s32 count;
 } ListN;
 
+/* ListO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct ListO {
+    /* 0x00 */ NodeO sentinel;
+    /* 0x80 */ s32 count;
+} ListO;
+
 #endif /* STRUCTS_H */
