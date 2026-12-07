@@ -2017,4 +2017,7 @@ typedef struct Unk8028F7DC {
     /* 0x04 */ u8    pad04[8];
 } Unk8028F7DC; /* 0xC */
 
+/* Uv: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct { u16 u, v; } Uv;
+
 #endif /* STRUCTS_H */

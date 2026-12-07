@@ -114,8 +114,6 @@ typedef struct {
 
 typedef struct { s16 unk00, unk02, unk04; } Tri;
 
-typedef struct { u16 u, v; } Uv;
-
 typedef struct {
     s16 x;
     s16 y;
