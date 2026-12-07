@@ -10,19 +10,19 @@ An address that lies inside the extent of an object some file declares whole, an
 ### object at `0x801E76A0`
 
 declared whole as:
-- `Rgb D_801E76A0` (0x8 bytes, to 0x801E76A8) at `src/code_8011C7F0.c:5296`
+- `Rgb D_801E76A0` (0x8 bytes, to 0x801E76A8) at `src/code_8011C7F0.c:5159`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x801E76A4` | +0x4 | `s16 D_801E76A4` | `src/code_8011C7F0.c:5295` | 5 | `.pad03[1]`: `u8` **type differs** |
+| `0x801E76A4` | +0x4 | `s16 D_801E76A4` | `src/code_8011C7F0.c:5158` | 5 | `.r2`: `u8` **type differs** |
 
 ### object at `0x801ED34C`
 
 declared whole as:
 - `TextCtx D_801ED34C` (0x40 bytes, to 0x801ED38C) at `src/code_80145680.c:95`
-- `Sprite D_801ED34C` (0x44 bytes, to 0x801ED390) at `src/code_8014A5C0.c:264`
+- `Sprite D_801ED34C` (0x44 bytes, to 0x801ED390) at `src/code_8014A5C0.c:234`
 
 addresses inside it that are also declared as symbols of their own:
 
@@ -34,50 +34,50 @@ addresses inside it that are also declared as symbols of their own:
 ### object at `0x801ED400`
 
 declared whole as:
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8010E0D0.c:328`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8011C7F0.c:190`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_801425D0.c:209`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8014A5C0.c:272`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_80182090.c:1112`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_80188F90.c:160`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8018E660.c:389`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_801A6820.c:142`
-- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_801B4010.c:193`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8010E0D0.c:249`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8011C7F0.c:156`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_801425D0.c:196`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8014A5C0.c:242`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_80182090.c:1046`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_80188F90.c:148`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_8018E660.c:307`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_801A6820.c:119`
+- `Fog D_801ED400` (0x8 bytes, to 0x801ED408) at `src/code_801B4010.c:165`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x801ED401` | +0x1 | `u8 D_801ED401` | `src/code_80139D70.c:179` | 0 | `.g`: `u8` |
-| `0x801ED401` | +0x1 | `u8 D_801ED401` | `src/code_80139D70.c:214` | 3 | `.g`: `u8` |
-| `0x801ED402` | +0x2 | `u8 D_801ED402` | `src/code_80139D70.c:180` | 0 | `.b`: `u8` |
-| `0x801ED402` | +0x2 | `u8 D_801ED402` | `src/code_80139D70.c:215` | 3 | `.b`: `u8` |
-| `0x801ED403` | +0x3 | `u8 D_801ED403` | `src/code_80139D70.c:154` | 1 | `.enable`: `u8` |
-| `0x801ED403` | +0x3 | `u8 D_801ED403` | `src/code_8014A5C0.c:266` | 8 | `.enable`: `u8` |
-| `0x801ED404` | +0x4 | `s16 D_801ED404[]` | `src/code_8014A5C0.c:267` | 4 | `.min`: `s16` **type differs** |
+| `0x801ED401` | +0x1 | `u8 D_801ED401` | `src/code_80139D70.c:178` | 0 | `.g`: `u8` |
+| `0x801ED401` | +0x1 | `u8 D_801ED401` | `src/code_80139D70.c:213` | 3 | `.g`: `u8` |
+| `0x801ED402` | +0x2 | `u8 D_801ED402` | `src/code_80139D70.c:179` | 0 | `.b`: `u8` |
+| `0x801ED402` | +0x2 | `u8 D_801ED402` | `src/code_80139D70.c:214` | 3 | `.b`: `u8` |
+| `0x801ED403` | +0x3 | `u8 D_801ED403` | `src/code_80139D70.c:153` | 1 | `.enable`: `u8` |
+| `0x801ED403` | +0x3 | `u8 D_801ED403` | `src/code_8014A5C0.c:236` | 8 | `.enable`: `u8` |
+| `0x801ED404` | +0x4 | `s16 D_801ED404[]` | `src/code_8014A5C0.c:237` | 4 | `.min`: `s16` **type differs** |
 
 ### object at `0x801EEB10`
 
 declared whole as:
-- `ActBeh D_801EEB10` (0x50 bytes, to 0x801EEB60) at `src/code_80165340.c:305`
+- `ActBeh D_801EEB10` (0x50 bytes, to 0x801EEB60) at `src/code_80165340.c:268`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x801EEB58` | +0x48 | `f32 D_801EEB58` | `src/code_80191120.c:134` | 1 | `.unk48`: `f32` |
+| `0x801EEB58` | +0x48 | `f32 D_801EEB58` | `src/code_80191120.c:129` | 1 | `.unk48`: `f32` |
 
 ### object at `0x801F00A8`
 
 declared whole as:
-- `u8 *D_801F00A8[0x3B]` (0xEC bytes, to 0x801F0194) at `src/code_80191120.c:239`
+- `u8 *D_801F00A8[0x3B]` (0xEC bytes, to 0x801F0194) at `src/code_80191120.c:229`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x801F0118` | +0x70 | `u8 *D_801F0118[]` | `src/code_8011AB30.c:163` | 6 | `[28]`: `u8 *` **type differs** |
-| `0x801F0124` | +0x7C | `char *D_801F0124` | `src/code_8011C7F0.c:860` | 1 | `[31]`: `u8 *` |
+| `0x801F0118` | +0x70 | `u8 *D_801F0118[]` | `src/code_8011AB30.c:159` | 6 | `[28]`: `u8 *` **type differs** |
+| `0x801F0124` | +0x7C | `char *D_801F0124` | `src/code_8011C7F0.c:742` | 1 | `[31]`: `u8 *` |
 
 ### object at `0x801FFE60`
 
@@ -93,29 +93,29 @@ addresses inside it that are also declared as symbols of their own:
 ### object at `0x80202270`
 
 declared whole as:
-- `s16 D_80202270[8]` (0x10 bytes, to 0x80202280) at `src/code_80139D70.c:177`
+- `s16 D_80202270[8]` (0x10 bytes, to 0x80202280) at `src/code_80139D70.c:176`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80202272` | +0x2 | `s16 D_80202272` | `src/code_8014A5C0.c:275` | 1 | `[1]`: `s16` |
-| `0x80202274` | +0x4 | `s16 D_80202274` | `src/code_8014A5C0.c:276` | 1 | `[2]`: `s16` |
-| `0x80202278` | +0x8 | `s16 D_80202278` | `src/code_8014A5C0.c:277` | 1 | `[4]`: `s16` |
-| `0x8020227A` | +0xA | `s16 D_8020227A` | `src/code_8014A5C0.c:278` | 1 | `[5]`: `s16` |
-| `0x8020227C` | +0xC | `s16 D_8020227C` | `src/code_8014A5C0.c:279` | 1 | `[6]`: `s16` |
+| `0x80202272` | +0x2 | `s16 D_80202272` | `src/code_8014A5C0.c:245` | 1 | `[1]`: `s16` |
+| `0x80202274` | +0x4 | `s16 D_80202274` | `src/code_8014A5C0.c:246` | 1 | `[2]`: `s16` |
+| `0x80202278` | +0x8 | `s16 D_80202278` | `src/code_8014A5C0.c:247` | 1 | `[4]`: `s16` |
+| `0x8020227A` | +0xA | `s16 D_8020227A` | `src/code_8014A5C0.c:248` | 1 | `[5]`: `s16` |
+| `0x8020227C` | +0xC | `s16 D_8020227C` | `src/code_8014A5C0.c:249` | 1 | `[6]`: `s16` |
 
 ### object at `0x80284870`
 
 declared whole as:
-- `MtxStack D_80284870` (0x544 bytes, to 0x80284DB4) at `src/code_801425D0.c:609`
-- `MtxStack D_80284870` (0x544 bytes, to 0x80284DB4) at `src/code_80147000.c:209`
+- `MtxStack D_80284870` (0x544 bytes, to 0x80284DB4) at `src/code_801425D0.c:591`
+- `MtxStack D_80284870` (0x544 bytes, to 0x80284DB4) at `src/code_80147000.c:202`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80284D74` | +0x504 | `MtxF D_80284D74` | `src/code_801425D0.c:969` | 4 | `.cur`: `MtxF` |
+| `0x80284D74` | +0x504 | `MtxF D_80284D74` | `src/code_801425D0.c:951` | 4 | `.cur`: `MtxF` |
 
 ### object at `0x802892D8`
 
@@ -126,7 +126,7 @@ addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80289310` | +0x38 | `s32 D_80289310` | `src/code_801425D0.c:211` | 2 | `.count`: `s32` |
+| `0x80289310` | +0x38 | `s32 D_80289310` | `src/code_801425D0.c:198` | 2 | `.count`: `s32` |
 
 ### object at `0x8028D7E8`
 
@@ -137,50 +137,50 @@ addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8028D8A4` | +0xBC | `f32 D_8028D8A4` | `src/code_80139D70.c:139` | 2 | `.unkBC`: `Vec3f` **type differs** |
-| `0x8028D8A8` | +0xC0 | `f32 D_8028D8A8` | `src/code_80139D70.c:140` | 2 | `.unkBC.y`: `f32` |
-| `0x8028D8AC` | +0xC4 | `f32 D_8028D8AC` | `src/code_80139D70.c:141` | 2 | `.unkBC.z`: `f32` |
+| `0x8028D8A4` | +0xBC | `f32 D_8028D8A4` | `src/code_80139D70.c:138` | 2 | `.unkBC`: `Vec3f` **type differs** |
+| `0x8028D8A8` | +0xC0 | `f32 D_8028D8A8` | `src/code_80139D70.c:139` | 2 | `.unkBC.y`: `f32` |
+| `0x8028D8AC` | +0xC4 | `f32 D_8028D8AC` | `src/code_80139D70.c:140` | 2 | `.unkBC.z`: `f32` |
 
 ### object at `0x8028D9C0`
 
 declared whole as:
-- `ListB D_8028D9C0` (0x78 bytes, to 0x8028DA38) at `src/code_8010E0D0.c:330`
-- `ListB D_8028D9C0` (0x78 bytes, to 0x8028DA38) at `src/code_8011C7F0.c:184`
-- `ListB D_8028D9C0` (0x7C bytes, to 0x8028DA3C) at `src/code_8014A5C0.c:259`
+- `ListB D_8028D9C0` (0x78 bytes, to 0x8028DA38) at `src/code_8010E0D0.c:251`
+- `ListB D_8028D9C0` (0x78 bytes, to 0x8028DA38) at `src/code_8011C7F0.c:150`
+- `ListB D_8028D9C0` (0x7C bytes, to 0x8028DA3C) at `src/code_8014A5C0.c:229`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8028DA38` | +0x78 | `s32 *D_8028DA38` | `src/code_8011C7F0.c:996` | 2 | `.unk78`: `Gfx *` |
-| `0x8028DA38` | +0x78 | `s32 *D_8028DA38` | `src/code_80139D70.c:101` | 2 | `.unk78`: `Gfx *` |
+| `0x8028DA38` | +0x78 | `s32 *D_8028DA38` | `src/code_8011C7F0.c:873` | 2 | `.unk78`: `Gfx *` |
+| `0x8028DA38` | +0x78 | `s32 *D_8028DA38` | `src/code_80139D70.c:100` | 2 | `.unk78`: `Gfx *` |
 | `0x8028DA38` | +0x78 | `u32 D_8028DA38` | `src/code_80145680.c:99` | 4 | `.unk78`: `Gfx *` **type differs** |
 
 ### object at `0x8028F708`
 
 declared whole as:
-- `ObjB D_8028F708` (0x74 bytes, to 0x8028F77C) at `src/code_8011C7F0.c:1004`
-- `ObjB D_8028F708` (0x74 bytes, to 0x8028F77C) at `src/code_8014A5C0.c:343`
+- `ObjB D_8028F708` (0x74 bytes, to 0x8028F77C) at `src/code_8011C7F0.c:881`
+- `ObjB D_8028F708` (0x74 bytes, to 0x8028F77C) at `src/code_8014A5C0.c:313`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8028F714` | +0xC | `f32 D_8028F714` | `src/code_80165340.c:329` | 1 | `.unk0C`: `f32` |
-| `0x8028F718` | +0x10 | `f32 D_8028F718` | `src/code_80165340.c:330` | 1 | `.unk10`: `f32` |
+| `0x8028F714` | +0xC | `f32 D_8028F714` | `src/code_80165340.c:292` | 1 | `.unk0C`: `f32` |
+| `0x8028F718` | +0x10 | `f32 D_8028F718` | `src/code_80165340.c:293` | 1 | `.unk10`: `f32` |
 
 ### object at `0x8028F7D8`
 
 declared whole as:
-- `Unk8028F7D8 D_8028F7D8[5]` (0x3C bytes, to 0x8028F814) at `src/code_8014F400.c:416`
-- `Unk8028F7D8 D_8028F7D8[5]` (0x3C bytes, to 0x8028F814) at `src/code_80150110.c:319`
+- `Unk8028F7D8 D_8028F7D8[5]` (0x3C bytes, to 0x8028F814) at `src/code_8014F400.c:318`
+- `Unk8028F7D8 D_8028F7D8[5]` (0x3C bytes, to 0x8028F814) at `src/code_80150110.c:221`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8028F7DC` | +0x4 | `Unk8028F7DC D_8028F7DC[]` | `src/code_8010E0D0.c:332` | 2 | `[0].unk04`: `s32` **type differs** |
-| `0x8028F7DC` | +0x4 | `Unk8028F7DC D_8028F7DC[]` | `src/code_8011C7F0.c:186` | 2 | `[0].unk04`: `s32` **type differs** |
+| `0x8028F7DC` | +0x4 | `Unk8028F7DC D_8028F7DC[]` | `src/code_8010E0D0.c:253` | 2 | `[0].unk04`: `s32` **type differs** |
+| `0x8028F7DC` | +0x4 | `Unk8028F7DC D_8028F7DC[]` | `src/code_8011C7F0.c:152` | 2 | `[0].unk04`: `s32` **type differs** |
 
 ### object at `0x8028F8E0`
 
@@ -191,101 +191,101 @@ addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8028F914` | +0x34 | `u8 D_8028F914[]` | `src/code_801425D0.c:198` | 1 | `.unk34`: `Vec3f` **type differs** |
+| `0x8028F914` | +0x34 | `u8 D_8028F914[]` | `src/code_801425D0.c:185` | 1 | `.unk34`: `Vec3f` **type differs** |
 
 ### object at `0x8028FBC0`
 
 declared whole as:
-- `Vec3f D_8028FBC0` (0xC bytes, to 0x8028FBCC) at `src/code_80165340.c:273`
+- `Vec3f D_8028FBC0` (0xC bytes, to 0x8028FBCC) at `src/code_80165340.c:244`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8028FBC4` | +0x4 | `f32 D_8028FBC4` | `src/code_80165340.c:332` | 1 | `.y`: `f32` |
+| `0x8028FBC4` | +0x4 | `f32 D_8028FBC4` | `src/code_80165340.c:295` | 1 | `.y`: `f32` |
 
 ### object at `0x8028FBD8`
 
 declared whole as:
 - `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `include/variables.h:301`
 - `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `include/variables.h:469`
-- `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `src/code_8011C7F0.c:376`
-- `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `src/code_80133E60.c:313`
-- `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `src/code_8019A990.c:186`
+- `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `src/code_8011C7F0.c:303`
+- `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `src/code_80133E60.c:288`
+- `Unk5AC D_8028FBD8` (0x5AC bytes, to 0x80290184) at `src/code_8019A990.c:177`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x802900E0` | +0x508 | `CurPlat D_802900E0` | `src/code_80182090.c:492` | 1 | `.unk508`: `Plat *` **type differs** |
-| `0x802900F0` | +0x518 | `Actor *D_802900F0` | `src/code_801B4010.c:205` | 2 | `.unk518`: `Pcl *` |
-| `0x802900F8` | +0x520 | `Vec3f D_802900F8` | `src/code_80139D70.c:151` | 1 | `.unk51E[2]`: `u8` **type differs** |
-| `0x802900F8` | +0x520 | `f32 D_802900F8` | `src/code_801AE510.c:253` | 1 | `.unk51E[2]`: `u8` **type differs** |
-| `0x802900FC` | +0x524 | `f32 D_802900FC` | `src/code_801AE510.c:254` | 1 | `.unk51E[6]`: `u8` **type differs** |
-| `0x8029010A` | +0x532 | `s16 D_8029010A` | `src/code_80139D70.c:149` | 1 | `.unk532`: `s16` |
-| `0x80290118` | +0x540 | `u16 D_80290118[]` | `src/code_801A8E30.c:263` | 2 | `.unk540`: `s16 [3]` **type differs** |
+| `0x802900E0` | +0x508 | `CurPlat D_802900E0` | `src/code_80182090.c:456` | 1 | `.unk508`: `Plat *` **type differs** |
+| `0x802900F0` | +0x518 | `Actor *D_802900F0` | `src/code_801B4010.c:177` | 2 | `.unk518`: `Pcl *` |
+| `0x802900F8` | +0x520 | `Vec3f D_802900F8` | `src/code_80139D70.c:150` | 1 | `.unk51E[2]`: `u8` **type differs** |
+| `0x802900F8` | +0x520 | `f32 D_802900F8` | `src/code_801AE510.c:249` | 1 | `.unk51E[2]`: `u8` **type differs** |
+| `0x802900FC` | +0x524 | `f32 D_802900FC` | `src/code_801AE510.c:250` | 1 | `.unk51E[6]`: `u8` **type differs** |
+| `0x8029010A` | +0x532 | `s16 D_8029010A` | `src/code_80139D70.c:148` | 1 | `.unk532`: `s16` |
+| `0x80290118` | +0x540 | `u16 D_80290118[]` | `src/code_801A8E30.c:241` | 2 | `.unk540`: `s16 [3]` **type differs** |
 
 ### object at `0x802900F8`
 
 declared whole as:
-- `Vec3f D_802900F8` (0xC bytes, to 0x80290104) at `src/code_80139D70.c:151`
+- `Vec3f D_802900F8` (0xC bytes, to 0x80290104) at `src/code_80139D70.c:150`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x802900FC` | +0x4 | `f32 D_802900FC` | `src/code_801AE510.c:254` | 1 | `.y`: `f32` |
+| `0x802900FC` | +0x4 | `f32 D_802900FC` | `src/code_801AE510.c:250` | 1 | `.y`: `f32` |
 
 ### object at `0x80290188`
 
 declared whole as:
 - `s32 D_80290188[0x19]` (0x64 bytes, to 0x802901EC) at `include/variables.h:305`
 - `s32 D_80290188[0x19]` (0x64 bytes, to 0x802901EC) at `include/variables.h:481`
-- `s32 D_80290188[0x19]` (0x64 bytes, to 0x802901EC) at `src/code_80133E60.c:316`
-- `s32 D_80290188[0x19]` (0x64 bytes, to 0x802901EC) at `src/code_8019A990.c:187`
+- `s32 D_80290188[0x19]` (0x64 bytes, to 0x802901EC) at `src/code_80133E60.c:291`
+- `s32 D_80290188[0x19]` (0x64 bytes, to 0x802901EC) at `src/code_8019A990.c:178`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80290193` | +0xB | `u8 D_80290193` | `src/code_80132940.c:88` | 1 | `[2]+0x3` (no member starts there) |
-| `0x8029019C` | +0x14 | `s32 D_8029019C[]` | `src/code_8014A5C0.c:344` | 9 | `[5]`: `s32` **type differs** |
-| `0x8029019C` | +0x14 | `s32 D_8029019C[]` | `src/code_801A8E30.c:264` | 2 | `[5]`: `s32` **type differs** |
-| `0x802901B8` | +0x30 | `s32 D_802901B8[]` | `src/code_801AE510.c:251` | 1 | `[12]`: `s32` **type differs** |
+| `0x80290193` | +0xB | `u8 D_80290193` | `src/code_80132940.c:79` | 1 | `[2]+0x3` (no member starts there) |
+| `0x8029019C` | +0x14 | `s32 D_8029019C[]` | `src/code_8014A5C0.c:314` | 9 | `[5]`: `s32` **type differs** |
+| `0x8029019C` | +0x14 | `s32 D_8029019C[]` | `src/code_801A8E30.c:242` | 2 | `[5]`: `s32` **type differs** |
+| `0x802901B8` | +0x30 | `s32 D_802901B8[]` | `src/code_801AE510.c:247` | 1 | `[12]`: `s32` **type differs** |
 
 ### object at `0x802902D8`
 
 declared whole as:
 - `Actor D_802902D8` (0xE4 bytes, to 0x802903BC) at `include/variables.h:330`
-- `Actor D_802902D8` (0xE4 bytes, to 0x802903BC) at `src/code_80133E60.c:317`
+- `Actor D_802902D8` (0xE4 bytes, to 0x802903BC) at `src/code_80133E60.c:292`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80290300` | +0x28 | `Blk D_80290300` | `src/code_801A8E30.c:260` | 2 | `.unk28`: `u32` **type differs** |
-| `0x80290300` | +0x28 | `Blk D_80290300` | `src/code_801AE510.c:216` | 14 | `.unk28`: `u32` **type differs** |
-| `0x80290350` | +0x78 | `Vec3f D_80290350` | `src/code_80139D70.c:152` | 1 | `.unk78`: `Vec3f` |
-| `0x80290374` | +0x9C | `u8 D_80290374[]` | `src/code_801425D0.c:220` | 1 | `.unk9C`: `Quat` **type differs** |
+| `0x80290300` | +0x28 | `Blk D_80290300` | `src/code_801A8E30.c:238` | 2 | `.unk28`: `u32` **type differs** |
+| `0x80290300` | +0x28 | `Blk D_80290300` | `src/code_801AE510.c:212` | 14 | `.unk28`: `u32` **type differs** |
+| `0x80290350` | +0x78 | `Vec3f D_80290350` | `src/code_80139D70.c:151` | 1 | `.unk78`: `Vec3f` |
+| `0x80290374` | +0x9C | `u8 D_80290374[]` | `src/code_801425D0.c:207` | 1 | `.unk9C`: `Quat` **type differs** |
 
 ### object at `0x80290300`
 
 declared whole as:
-- `Blk D_80290300` (0xB4 bytes, to 0x802903B4) at `src/code_801A8E30.c:260`
-- `Blk D_80290300` (0xB4 bytes, to 0x802903B4) at `src/code_801AE510.c:216`
+- `Blk D_80290300` (0xB4 bytes, to 0x802903B4) at `src/code_801A8E30.c:238`
+- `Blk D_80290300` (0xB4 bytes, to 0x802903B4) at `src/code_801AE510.c:212`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80290350` | +0x50 | `Vec3f D_80290350` | `src/code_80139D70.c:152` | 1 | `.unk050`: `f32` **type differs** |
-| `0x80290374` | +0x74 | `u8 D_80290374[]` | `src/code_801425D0.c:220` | 1 | `.unk058[28]`: `u8` **type differs** |
+| `0x80290350` | +0x50 | `Vec3f D_80290350` | `src/code_80139D70.c:151` | 1 | `.unk050`: `f32` **type differs** |
+| `0x80290374` | +0x74 | `u8 D_80290374[]` | `src/code_801425D0.c:207` | 1 | `.unk058[28]`: `u8` **type differs** |
 
 ### object at `0x80290420`
 
 declared whole as:
-- `Song D_80290420` (0x8 bytes, to 0x80290428) at `src/code_801779C0.c:149`
-- `Song D_80290420` (0x8 bytes, to 0x80290428) at `src/code_801B4010.c:199`
+- `Song D_80290420` (0x8 bytes, to 0x80290428) at `src/code_801779C0.c:127`
+- `Song D_80290420` (0x8 bytes, to 0x80290428) at `src/code_801B4010.c:171`
 
 addresses inside it that are also declared as symbols of their own:
 
@@ -302,12 +302,12 @@ addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x802904D4` | +0x4 | `Plat D_802904D4` | `src/code_80165340.c:338` | 4 | `.sentinel`: `Plat` |
+| `0x802904D4` | +0x4 | `Plat D_802904D4` | `src/code_80165340.c:301` | 4 | `.sentinel`: `Plat` |
 
 ### object at `0x802978E8`
 
 declared whole as:
-- `Cam D_802978E8` (0x18 bytes, to 0x80297900) at `src/code_8011C7F0.c:465`
+- `Cam D_802978E8` (0x18 bytes, to 0x80297900) at `src/code_8011C7F0.c:355`
 - `Vec3f D_802978E8` (0xC bytes, to 0x802978F4) at `src/code_80180A80.c:66`
 
 addresses inside it that are also declared as symbols of their own:
@@ -320,47 +320,47 @@ addresses inside it that are also declared as symbols of their own:
 ### object at `0x802991A0`
 
 declared whole as:
-- `Lights D_802991A0` (0xC bytes, to 0x802991AC) at `src/code_8011C7F0.c:993`
-- `Ambient D_802991A0` (0x8 bytes, to 0x802991A8) at `src/code_80188F90.c:157`
-- `Ambient D_802991A0` (0x8 bytes, to 0x802991A8) at `src/code_801B4010.c:202`
+- `Lights D_802991A0` (0xC bytes, to 0x802991AC) at `src/code_8011C7F0.c:870`
+- `Ambient D_802991A0` (0x8 bytes, to 0x802991A8) at `src/code_80188F90.c:145`
+- `Ambient D_802991A0` (0x8 bytes, to 0x802991A8) at `src/code_801B4010.c:174`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x802991A8` | +0x8 | `List D_802991A8` | `src/code_80188F90.c:143` | 22 | `.list`: `Link` **type differs** |
-| `0x802991A8` | +0x8 | `NodeU D_802991A8` | `src/code_801B4010.c:203` | 4 | `.list`: `Link` **type differs** |
+| `0x802991A8` | +0x8 | `List D_802991A8` | `src/code_80188F90.c:131` | 22 | `.list`: `Link` **type differs** |
+| `0x802991A8` | +0x8 | `NodeU D_802991A8` | `src/code_801B4010.c:175` | 4 | `.list`: `Link` **type differs** |
 
 ### object at `0x80299210`
 
 declared whole as:
-- `NodeF D_80299210` (0x38 bytes, to 0x80299248) at `src/code_8011C7F0.c:992`
+- `NodeF D_80299210` (0x38 bytes, to 0x80299248) at `src/code_8011C7F0.c:869`
 - `List D_80299210` (0x40 bytes, to 0x80299250) at `src/code_8018A9D0.c:80`
-- `List D_80299210` (0x40 bytes, to 0x80299250) at `src/code_8018E660.c:387`
+- `List D_80299210` (0x40 bytes, to 0x80299250) at `src/code_8018E660.c:305`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80299244` | +0x34 | `Unk80299244 *D_80299244` | `src/code_8012C5E0.c:95` | 2 | `.sentinel.prev`: `Node *` |
+| `0x80299244` | +0x34 | `Unk80299244 *D_80299244` | `src/code_8012C5E0.c:87` | 2 | `.sentinel.prev`: `Node *` |
 
 ### object at `0x802993A0`
 
 declared whole as:
-- `NodeG D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_8011C7F0.c:991`
-- `ONode D_802993A0` (0xD0 bytes, to 0x80299470) at `src/code_80165340.c:341`
-- `Group D_802993A0` (0xD0 bytes, to 0x80299470) at `src/code_80182090.c:423`
-- `ListC D_802993A0` (0xDC bytes, to 0x8029947C) at `src/code_8018B310.c:216`
-- `GaribList D_802993A0` (0xDC bytes, to 0x8029947C) at `src/code_8018E660.c:230`
-- `Group D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_801A6820.c:143`
-- `Group D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_801A8E30.c:259`
-- `CGroup D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_801BB710.c:160`
+- `NodeG D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_8011C7F0.c:868`
+- `ONode D_802993A0` (0xD0 bytes, to 0x80299470) at `src/code_80165340.c:304`
+- `Group D_802993A0` (0xD0 bytes, to 0x80299470) at `src/code_80182090.c:387`
+- `ListC D_802993A0` (0xDC bytes, to 0x8029947C) at `src/code_8018B310.c:194`
+- `GaribList D_802993A0` (0xDC bytes, to 0x8029947C) at `src/code_8018E660.c:226`
+- `Group D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_801A6820.c:120`
+- `Group D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_801A8E30.c:237`
+- `CGroup D_802993A0` (0x10 bytes, to 0x802993B0) at `src/code_801BB710.c:156`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x80299478` | +0xD8 | `s32 D_80299478` | `src/code_80182090.c:1767` | 1 | `.count`: `s32` |
+| `0x80299478` | +0xD8 | `s32 D_80299478` | `src/code_80182090.c:1701` | 1 | `.count`: `s32` |
 
 ### object at `0x80299488`
 
@@ -371,476 +371,476 @@ addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8029948C` | +0x4 | `Link D_8029948C` | `src/code_8011C7F0.c:988` | 2 | `.sentinel`: `NodeE` **type differs** |
+| `0x8029948C` | +0x4 | `Link D_8029948C` | `src/code_8011C7F0.c:865` | 2 | `.sentinel`: `NodeE` **type differs** |
 
 ### object at `0x8029F468`
 
 declared whole as:
 - `Unk164 D_8029F468` (0x164 bytes, to 0x8029F5CC) at `include/variables.h:381`
 - `Unk164 D_8029F468` (0x164 bytes, to 0x8029F5CC) at `include/variables.h:484`
-- `Unk164 D_8029F468` (0x164 bytes, to 0x8029F5CC) at `src/code_8011C7F0.c:377`
-- `Unk164 D_8029F468` (0x164 bytes, to 0x8029F5CC) at `src/code_8019A990.c:195`
+- `Unk164 D_8029F468` (0x164 bytes, to 0x8029F5CC) at `src/code_8011C7F0.c:304`
+- `Unk164 D_8029F468` (0x164 bytes, to 0x8029F5CC) at `src/code_8019A990.c:186`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8029F487` | +0x1F | `s8 D_8029F487` | `src/code_801AE510.c:247` | 6 | `.unk1F`: `s8` |
-| `0x8029F570` | +0x108 | `s32 D_8029F570` | `src/code_801AE510.c:252` | 1 | `.unk108`: `f32` **type differs** |
-| `0x8029F584` | +0x11C | `s32 D_8029F584` | `src/code_801AE510.c:249` | 1 | `.unk11C`: `s32` |
-| `0x8029F588` | +0x120 | `s32 D_8029F588` | `src/code_801AE510.c:250` | 1 | `.unk120`: `s32` |
-| `0x8029F5C4` | +0x15C | `Timers D_8029F5C4` | `src/code_801AE510.c:217` | 4 | `.unk15C`: `f32` **type differs** |
-| `0x8029F5C9` | +0x161 | `u8 D_8029F5C9` | `src/code_801425D0.c:199` | 1 | `.unk161`: `u8` |
+| `0x8029F487` | +0x1F | `s8 D_8029F487` | `src/code_801AE510.c:243` | 6 | `.unk1F`: `s8` |
+| `0x8029F570` | +0x108 | `s32 D_8029F570` | `src/code_801AE510.c:248` | 1 | `.unk108`: `f32` **type differs** |
+| `0x8029F584` | +0x11C | `s32 D_8029F584` | `src/code_801AE510.c:245` | 1 | `.unk11C`: `s32` |
+| `0x8029F588` | +0x120 | `s32 D_8029F588` | `src/code_801AE510.c:246` | 1 | `.unk120`: `s32` |
+| `0x8029F5C4` | +0x15C | `Timers D_8029F5C4` | `src/code_801AE510.c:213` | 4 | `.unk15C`: `f32` **type differs** |
+| `0x8029F5C9` | +0x161 | `u8 D_8029F5C9` | `src/code_801425D0.c:186` | 1 | `.unk161`: `u8` |
 
 ### object at `0x8029F5C4`
 
 declared whole as:
-- `Timers D_8029F5C4` (0x8 bytes, to 0x8029F5CC) at `src/code_801AE510.c:217`
+- `Timers D_8029F5C4` (0x8 bytes, to 0x8029F5CC) at `src/code_801AE510.c:213`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8029F5C9` | +0x5 | `u8 D_8029F5C9` | `src/code_801425D0.c:199` | 1 | `+0x5 (no member)` (no member starts there) |
+| `0x8029F5C9` | +0x5 | `u8 D_8029F5C9` | `src/code_801425D0.c:186` | 1 | `+0x5 (no member)` (no member starts there) |
 
 ### object at `0x8029F978`
 
 declared whole as:
 - `Actor D_8029F978` (0xE4 bytes, to 0x8029FA5C) at `include/variables.h:396`
-- `Actor D_8029F978` (0xE4 bytes, to 0x8029FA5C) at `src/code_80133E60.c:318`
+- `Actor D_8029F978` (0xE4 bytes, to 0x8029FA5C) at `src/code_80133E60.c:293`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x8029FA14` | +0x9C | `Quat D_8029FA14` | `src/code_801AE510.c:219` | 4 | `.unk9C`: `Quat` |
+| `0x8029FA14` | +0x9C | `Quat D_8029FA14` | `src/code_801AE510.c:215` | 4 | `.unk9C`: `Quat` |
 
 ### object at `0x802AAFD8`
 
 declared whole as:
-- `Weather D_802AAFD8` (0x14 bytes, to 0x802AAFEC) at `src/code_8012ACC0.c:69`
-- `Weather D_802AAFD8` (0x14 bytes, to 0x802AAFEC) at `src/code_801B7B40.c:327`
+- `Weather D_802AAFD8` (0x14 bytes, to 0x802AAFEC) at `src/code_8012ACC0.c:55`
+- `Weather D_802AAFD8` (0x14 bytes, to 0x802AAFEC) at `src/code_801B7B40.c:240`
 
 addresses inside it that are also declared as symbols of their own:
 
 | address | offset | free-standing declaration | at | uses | member there, per the widest whole declaration |
 |---|---|---|---|---|---|
-| `0x802AAFDC` | +0x4 | `s16 D_802AAFDC` | `src/code_8011C7F0.c:2242` | 1 | `.unk04`: `s16` |
-| `0x802AAFE0` | +0x8 | `Env D_802AAFE0` | `src/code_8014A5C0.c:2366` | 3 | `.unk08`: `s32` **type differs** |
+| `0x802AAFDC` | +0x4 | `s16 D_802AAFDC` | `src/code_8011C7F0.c:2119` | 1 | `.unk04`: `s16` |
+| `0x802AAFE0` | +0x8 | `Env D_802AAFE0` | `src/code_8014A5C0.c:2336` | 3 | `.unk08`: `s32` **type differs** |
 
 ## Same address, types differ
 
 ### `0x80092030`  -- **TYPE**
 
-- `u8 D_80092030[]` -- `src/code_8010E0D0.c:346` (3 uses), `src/code_80112830.c:108` (2 uses), `src/code_80118B70.c:111` (3 uses)
-- `u8 D_80092030` (0x1 bytes) -- `src/code_80139D70.c:230` (1 use)
+- `u8 D_80092030[]` -- `src/code_8010E0D0.c:267` (3 uses), `src/code_80112830.c:74` (2 uses), `src/code_80118B70.c:62` (3 uses)
+- `u8 D_80092030` (0x1 bytes) -- `src/code_80139D70.c:229` (1 use)
 - `u16 D_80092030[]` -- `src/code_80180A80.c:50` (1 use)
 
 ### `0x800B7830`  -- **TYPE**
 
-- `u8 D_800B7830[]` -- `src/code_8010E0D0.c:347` (3 uses), `src/code_80112830.c:109` (2 uses), `src/code_80118B70.c:112` (3 uses)
-- `u8 D_800B7830` (0x1 bytes) -- `src/code_80139D70.c:231` (1 use)
+- `u8 D_800B7830[]` -- `src/code_8010E0D0.c:268` (3 uses), `src/code_80112830.c:75` (2 uses), `src/code_80118B70.c:63` (3 uses)
+- `u8 D_800B7830` (0x1 bytes) -- `src/code_80139D70.c:230` (1 use)
 
 ### `0x801E6790`  -- **TYPE**
 
-- `LevelBest D_801E6790[]` -- `src/code_80114740.c:92` (21 uses), `src/code_80118B70.c:108` (3 uses), `src/code_8011C7F0.c:629` (15 uses), `src/code_8012C5E0.c:196` (1 use)
-- `u8 D_801E6790[]` -- `src/code_80132940.c:73` (10 uses), `src/code_80139D70.c:67` (1 use)
+- `LevelBest D_801E6790[]` -- `src/code_80114740.c:70` (21 uses), `src/code_80118B70.c:59` (3 uses), `src/code_8011C7F0.c:511` (15 uses), `src/code_8012C5E0.c:163` (1 use)
+- `u8 D_801E6790[]` -- `src/code_80132940.c:64` (10 uses), `src/code_80139D70.c:66` (1 use)
 
 ### `0x801E6910`  -- **TYPE**
 
-- `Level D_801E6910[]` -- `src/code_80118B70.c:107` (3 uses), `src/code_8011C7F0.c:272` (28 uses), `src/code_8012C5E0.c:190` (3 uses)
+- `Level D_801E6910[]` -- `src/code_80118B70.c:58` (3 uses), `src/code_8011C7F0.c:213` (28 uses), `src/code_8012C5E0.c:161` (3 uses)
 - `Ent D_801E6910[]` -- `src/code_80180A80.c:71` (1 use)
 
 ### `0x801EA9E4`  -- **TYPE**
 
-- `HiScore D_801EA9E4[]` -- `src/code_80114740.c:99` (4 uses), `src/code_8011C7F0.c:599` (5 uses)
-- `u8 D_801EA9E4[]` -- `src/code_80132940.c:70` (5 uses), `src/code_80139D70.c:66` (1 use)
+- `HiScore D_801EA9E4[]` -- `src/code_80114740.c:73` (4 uses), `src/code_8011C7F0.c:485` (5 uses)
+- `u8 D_801EA9E4[]` -- `src/code_80132940.c:61` (5 uses), `src/code_80139D70.c:65` (1 use)
 
 ### `0x801EAB9C`  -- **TYPE**
 
-- `char *D_801EAB9C[][3]` -- `src/code_8011C7F0.c:2857` (3 uses)
-- `char *D_801EAB9C[]` -- `src/code_8012C5E0.c:212` (1 use)
+- `char *D_801EAB9C[][3]` -- `src/code_8011C7F0.c:2734` (3 uses)
+- `char *D_801EAB9C[]` -- `src/code_8012C5E0.c:179` (1 use)
 
 ### `0x801EC7BC`  -- **TYPE**
 
-- `Vec3f D_801EC7BC` (0xC bytes) -- `src/code_8011C7F0.c:1000` (3 uses), `src/code_801B4010.c:201` (4 uses), `src/code_801B7B40.c:94` (1 use)
-- `s32 D_801EC7BC` (0x4 bytes) -- `src/code_80139D70.c:169` (1 use)
+- `Vec3f D_801EC7BC` (0xC bytes) -- `src/code_8011C7F0.c:877` (3 uses), `src/code_801B4010.c:173` (4 uses), `src/code_801B7B40.c:71` (1 use)
+- `s32 D_801EC7BC` (0x4 bytes) -- `src/code_80139D70.c:168` (1 use)
 
 ### `0x801EC878`  -- **TYPE**
 
-- `u16 D_801EC878` (0x2 bytes) -- `src/code_80139D70.c:158` (2 uses)
-- `s16 D_801EC878` (0x2 bytes) -- `src/code_801425D0.c:966` (2 uses)
+- `u16 D_801EC878` (0x2 bytes) -- `src/code_80139D70.c:157` (2 uses)
+- `s16 D_801EC878` (0x2 bytes) -- `src/code_801425D0.c:948` (2 uses)
 
 ### `0x801ED34C`  -- **TYPE**
 
 - `TextCtx D_801ED34C` (0x40 bytes) -- `src/code_80145680.c:95` (3 uses)
-- `Sprite D_801ED34C` (0x44 bytes) -- `src/code_8014A5C0.c:264` (1 use)
+- `Sprite D_801ED34C` (0x44 bytes) -- `src/code_8014A5C0.c:234` (1 use)
 
 ### `0x801ED400`  -- **TYPE**
 
-- `Fog D_801ED400` (0x8 bytes) -- `src/code_8010E0D0.c:328` (16 uses), `src/code_8011C7F0.c:190` (57 uses), `src/code_801425D0.c:209` (7 uses), `src/code_8014A5C0.c:272` (3 uses), `src/code_80182090.c:1112` (9 uses), `src/code_80188F90.c:160` (1 use), `src/code_8018E660.c:389` (5 uses), `src/code_801A6820.c:142` (3 uses), `src/code_801B4010.c:193` (12 uses)
-- `u8 D_801ED400` (0x1 bytes) -- `src/code_80139D70.c:178` (0 uses), `src/code_80139D70.c:213` (3 uses)
+- `Fog D_801ED400` (0x8 bytes) -- `src/code_8010E0D0.c:249` (16 uses), `src/code_8011C7F0.c:156` (57 uses), `src/code_801425D0.c:196` (7 uses), `src/code_8014A5C0.c:242` (3 uses), `src/code_80182090.c:1046` (9 uses), `src/code_80188F90.c:148` (1 use), `src/code_8018E660.c:307` (5 uses), `src/code_801A6820.c:119` (3 uses), `src/code_801B4010.c:165` (12 uses)
+- `u8 D_801ED400` (0x1 bytes) -- `src/code_80139D70.c:177` (0 uses), `src/code_80139D70.c:212` (3 uses)
 
 ### `0x801ED8D4`  -- **TYPE**
 
-- `u32 D_801ED8D4` (0x4 bytes) -- `src/code_80155B90.c:815` (21 uses)
-- `s32 D_801ED8D4` (0x4 bytes) -- `src/code_80165340.c:263` (4 uses)
+- `u32 D_801ED8D4` (0x4 bytes) -- `src/code_80155B90.c:809` (21 uses)
+- `s32 D_801ED8D4` (0x4 bytes) -- `src/code_80165340.c:234` (4 uses)
 
 ### `0x801ED934`  -- **TYPE**
 
 - `Slot D_801ED934[]` -- `src/code_80180A80.c:69` (1 use)
-- `BallKind D_801ED934[]` -- `src/code_801BB710.c:159` (5 uses)
+- `BallKind D_801ED934[]` -- `src/code_801BB710.c:155` (5 uses)
 
 ### `0x801EEB7C`  -- **TYPE**
 
-- `f32 D_801EEB7C` (0x4 bytes) -- `src/code_80139D70.c:142` (1 use)
+- `f32 D_801EEB7C` (0x4 bytes) -- `src/code_80139D70.c:141` (1 use)
 - `f32 D_801EEB7C[]` -- `src/code_80162BE0.c:36` (3 uses)
 
 ### `0x801EF494`  -- **TYPE**
 
-- `u8 D_801EF494[]` -- `src/code_8011C7F0.c:872` (1 use)
-- `Cue D_801EF494[]` -- `src/code_801779C0.c:93` (1 use)
+- `u8 D_801EF494[]` -- `src/code_8011C7F0.c:754` (1 use)
+- `Cue D_801EF494[]` -- `src/code_801779C0.c:75` (1 use)
 
 ### `0x801EFDD0`  -- **TYPE**
 
-- `s32 D_801EFDD0` (0x4 bytes) -- `src/code_80182090.c:418` (1 use)
-- `GaribGp *D_801EFDD0` (0x4 bytes) -- `src/code_80191120.c:185` (9 uses)
+- `s32 D_801EFDD0` (0x4 bytes) -- `src/code_80182090.c:382` (1 use)
+- `GaribGp *D_801EFDD0` (0x4 bytes) -- `src/code_80191120.c:175` (9 uses)
 
 ### `0x801EFDE4`  -- **TYPE**
 
-- `NmeType D_801EFDE4[]` -- `src/code_8018E660.c:391` (1 use), `src/code_80191120.c:152` (7 uses), `src/code_8019A990.c:152` (18 uses)
-- `Unk12 D_801EFDE4[]` -- `src/code_80182090.c:421` (1 use)
+- `NmeType D_801EFDE4[]` -- `src/code_8018E660.c:309` (1 use), `src/code_80191120.c:142` (7 uses), `src/code_8019A990.c:143` (18 uses)
+- `Unk12 D_801EFDE4[]` -- `src/code_80182090.c:385` (1 use)
 
 ### `0x801F0330`  -- **TYPE**
 
-- `Slot D_801F0330[]` -- `src/code_801425D0.c:232` (4 uses)
-- `Kind D_801F0330[]` -- `src/code_801A8E30.c:261` (43 uses)
+- `Slot D_801F0330[]` -- `src/code_801425D0.c:219` (4 uses)
+- `Kind D_801F0330[]` -- `src/code_801A8E30.c:239` (43 uses)
 
 ### `0x801F1B24`  -- **TYPE**
 
-- `Unk801F1B24 D_801F1B24[]` -- `src/code_8010E0D0.c:333` (2 uses), `src/code_80117020.c:94` (2 uses), `src/code_8011C7F0.c:187` (2 uses)
+- `Unk801F1B24 D_801F1B24[]` -- `src/code_8010E0D0.c:254` (2 uses), `src/code_80117020.c:76` (2 uses), `src/code_8011C7F0.c:153` (2 uses)
 - `PclTex D_801F1B24[]` -- `src/code_801B6370.c:104` (12 uses)
 
 ### `0x801F21A4`  -- **TYPE**
 
-- `s32 D_801F21A4` (0x4 bytes) -- `src/code_80139D70.c:125` (1 use)
-- `Entry *D_801F21A4` (0x4 bytes) -- `src/code_801BB710.c:113` (13 uses)
+- `s32 D_801F21A4` (0x4 bytes) -- `src/code_80139D70.c:124` (1 use)
+- `Entry *D_801F21A4` (0x4 bytes) -- `src/code_801BB710.c:109` (13 uses)
 
 ### `0x801F21BC`  -- **TYPE**
 
-- `Unk801F21BC D_801F21BC[]` -- `src/code_8012C5E0.c:234` (2 uses)
-- `Cheat D_801F21BC[]` -- `src/code_801BB710.c:84` (7 uses)
+- `Unk801F21BC D_801F21BC[]` -- `src/code_8012C5E0.c:201` (2 uses)
+- `Cheat D_801F21BC[]` -- `src/code_801BB710.c:80` (7 uses)
 
 ### `0x801F92F8`  -- **TYPE**
 
-- `ObjB D_801F92F8` (0x74 bytes) -- `src/code_8011C7F0.c:1008` (5 uses)
+- `ObjB D_801F92F8` (0x74 bytes) -- `src/code_8011C7F0.c:885` (5 uses)
 - `struct ObjB D_801F92F8` -- `src/code_8012ACC0.c:37` (1 use)
-- `u8 D_801F92F8[]` -- `src/code_8012C5E0.c:210` (1 use)
+- `u8 D_801F92F8[]` -- `src/code_8012C5E0.c:177` (1 use)
 
 ### `0x801F95C8`  -- **TYPE**
 
-- `Vec3f D_801F95C8` (0xC bytes) -- `src/code_80139D70.c:97` (1 use)
-- `Joint D_801F95C8` (0x24 bytes) -- `src/code_80182090.c:1115` (4 uses)
+- `Vec3f D_801F95C8` (0xC bytes) -- `src/code_80139D70.c:96` (1 use)
+- `Joint D_801F95C8` (0x24 bytes) -- `src/code_80182090.c:1049` (4 uses)
 
 ### `0x801F95F0`  -- **TYPE**
 
-- `Vec3f D_801F95F0` (0xC bytes) -- `src/code_80139D70.c:98` (1 use)
-- `Joint D_801F95F0` (0x24 bytes) -- `src/code_80182090.c:1116` (1 use)
+- `Vec3f D_801F95F0` (0xC bytes) -- `src/code_80139D70.c:97` (1 use)
+- `Joint D_801F95F0` (0x24 bytes) -- `src/code_80182090.c:1050` (1 use)
 
 ### `0x801FA9A8`  -- **TYPE**
 
-- `u8 D_801FA9A8[]` -- `src/code_80118B70.c:139` (3 uses), `src/code_8011C7F0.c:605` (7 uses)
-- `u8 D_801FA9A8` (0x1 bytes) -- `src/code_80132940.c:87` (1 use), `src/code_80139D70.c:81` (1 use)
+- `u8 D_801FA9A8[]` -- `src/code_80118B70.c:90` (3 uses), `src/code_8011C7F0.c:491` (7 uses)
+- `u8 D_801FA9A8` (0x1 bytes) -- `src/code_80132940.c:78` (1 use), `src/code_80139D70.c:80` (1 use)
 
 ### `0x801FA9B0`  -- **TYPE**
 
-- `u8 D_801FA9B0[]` -- `src/code_80132940.c:59` (15 uses)
-- `u8 D_801FA9B0` (0x1 bytes) -- `src/code_80139D70.c:90` (2 uses)
+- `u8 D_801FA9B0[]` -- `src/code_80132940.c:50` (15 uses)
+- `u8 D_801FA9B0` (0x1 bytes) -- `src/code_80139D70.c:89` (2 uses)
 
 ### `0x801FFC98`  -- **TYPE**
 
-- `u8 D_801FFC98` (0x1 bytes) -- `src/code_80139D70.c:197` (3 uses)
+- `u8 D_801FFC98` (0x1 bytes) -- `src/code_80139D70.c:196` (3 uses)
 - `u8 D_801FFC98[]` -- `src/code_8017F25C.c:131` (1 use)
 
 ### `0x801FFE60`  -- **TYPE**
 
-- `u8 D_801FFE60[]` -- `src/code_801326F0.c:89` (1 use), `src/code_80139D70.c:212` (6 uses)
+- `u8 D_801FFE60[]` -- `src/code_801326F0.c:89` (1 use), `src/code_80139D70.c:211` (6 uses)
 - `Obj_80180024 D_801FFE60` (0x66C bytes) -- `src/code_8017F25C.c:110` (1 use)
 
 ### `0x80202270`  -- **TYPE**
 
-- `s16 D_80202270[8]` (0x10 bytes) -- `src/code_80139D70.c:177` (9 uses)
-- `s16 D_80202270` (0x2 bytes) -- `src/code_8014A5C0.c:274` (1 use)
+- `s16 D_80202270[8]` (0x10 bytes) -- `src/code_80139D70.c:176` (9 uses)
+- `s16 D_80202270` (0x2 bytes) -- `src/code_8014A5C0.c:244` (1 use)
 
 ### `0x802586E8`  -- **TYPE**
 
-- `s32 D_802586E8` (0x4 bytes) -- `src/code_80139D70.c:56` (1 use)
-- `u32 D_802586E8` (0x4 bytes) -- `src/code_801802E0.c:39` (6 uses)
+- `s32 D_802586E8` (0x4 bytes) -- `src/code_80139D70.c:55` (1 use)
+- `u32 D_802586E8` (0x4 bytes) -- `src/code_801802E0.c:35` (6 uses)
 
 ### `0x802846F8`  -- **TYPE**
 
-- `char D_802846F8[]` -- `src/code_8011C7F0.c:563` (15 uses), `src/code_80180A80.c:70` (5 uses)
-- `u8 D_802846F8[]` -- `src/code_8014F400.c:358` (21 uses), `src/code_80150110.c:260` (58 uses)
+- `char D_802846F8[]` -- `src/code_8011C7F0.c:453` (15 uses), `src/code_80180A80.c:70` (5 uses)
+- `u8 D_802846F8[]` -- `src/code_8014F400.c:262` (21 uses), `src/code_80150110.c:164` (58 uses)
 
 ### `0x80289320`  -- **TYPE**
 
-- `ObjB D_80289320` (0x74 bytes) -- `src/code_8011C7F0.c:1001` (3 uses), `src/code_8014A5C0.c:338` (4 uses)
+- `ObjB D_80289320` (0x74 bytes) -- `src/code_8011C7F0.c:878` (3 uses), `src/code_8014A5C0.c:308` (4 uses)
 - `Spr D_80289320` (0x38 bytes) -- `src/code_8018B310.c:67` (4 uses)
 
 ### `0x8028DA38`  -- **TYPE**
 
-- `s32 *D_8028DA38` (0x4 bytes) -- `src/code_8011C7F0.c:996` (2 uses), `src/code_80139D70.c:101` (2 uses)
+- `s32 *D_8028DA38` (0x4 bytes) -- `src/code_8011C7F0.c:873` (2 uses), `src/code_80139D70.c:100` (2 uses)
 - `u32 D_8028DA38` (0x4 bytes) -- `src/code_80145680.c:99` (4 uses)
 
 ### `0x802900F8`  -- **TYPE**
 
-- `Vec3f D_802900F8` (0xC bytes) -- `src/code_80139D70.c:151` (1 use)
-- `f32 D_802900F8` (0x4 bytes) -- `src/code_801AE510.c:253` (1 use)
+- `Vec3f D_802900F8` (0xC bytes) -- `src/code_80139D70.c:150` (1 use)
+- `f32 D_802900F8` (0x4 bytes) -- `src/code_801AE510.c:249` (1 use)
 
 ### `0x802903C0`  -- **TYPE**
 
-- `ListR D_802903C0` (0x50 bytes) -- `src/code_801779C0.c:73` (15 uses), `src/code_8018E660.c:386` (1 use)
-- `NodeR D_802903C0` (0x24 bytes) -- `src/code_8011C7F0.c:985` (2 uses)
-- `NodeP D_802903C0` (0x4C bytes) -- `src/code_801B7B40.c:240` (1 use)
+- `ListR D_802903C0` (0x50 bytes) -- `src/code_801779C0.c:55` (15 uses), `src/code_8018E660.c:304` (1 use)
+- `NodeR D_802903C0` (0x24 bytes) -- `src/code_8011C7F0.c:862` (2 uses)
+- `NodeP D_802903C0` (0x4C bytes) -- `src/code_801B7B40.c:172` (1 use)
 
 ### `0x80296C30`  -- **TYPE**
 
-- `s32 D_80296C30` (0x4 bytes) -- `src/code_80139D70.c:89` (1 use)
+- `s32 D_80296C30` (0x4 bytes) -- `src/code_80139D70.c:88` (1 use)
 - `u8 D_80296C30[]` -- `src/code_8017F25C.c:117` (1 use)
-- `u32 D_80296C30` (0x4 bytes) -- `src/code_801802E0.c:38` (1 use)
+- `u32 D_80296C30` (0x4 bytes) -- `src/code_801802E0.c:34` (1 use)
 
 ### `0x802978E8`  -- **TYPE**
 
-- `Cam D_802978E8` (0x18 bytes) -- `src/code_8011C7F0.c:465` (7 uses)
+- `Cam D_802978E8` (0x18 bytes) -- `src/code_8011C7F0.c:355` (7 uses)
 - `Vec3f D_802978E8` (0xC bytes) -- `src/code_80180A80.c:66` (6 uses)
 
 ### `0x8029790C`  -- **TYPE**
 
-- `Asset *D_8029790C` (0x4 bytes) -- `src/code_8011C7F0.c:868` (1 use)
-- `s32 D_8029790C` (0x4 bytes) -- `src/code_801B4010.c:210` (1 use)
+- `Asset *D_8029790C` (0x4 bytes) -- `src/code_8011C7F0.c:750` (1 use)
+- `s32 D_8029790C` (0x4 bytes) -- `src/code_801B4010.c:182` (1 use)
 
 ### `0x80297910`  -- **TYPE**
 
-- `s32 D_80297910` (0x4 bytes) -- `src/code_80155B90.c:1268` (2 uses), `src/code_80165340.c:339` (1 use), `src/code_8019A990.c:2198` (1 use), `src/code_801A8E30.c:323` (1 use)
-- `Asset *D_80297910` (0x4 bytes) -- `src/code_8011C7F0.c:869` (1 use)
-- `void *D_80297910` (0x4 bytes) -- `src/code_801A6820.c:134` (1 use)
+- `s32 D_80297910` (0x4 bytes) -- `src/code_80155B90.c:1253` (2 uses), `src/code_80165340.c:302` (1 use), `src/code_8019A990.c:2181` (1 use), `src/code_801A8E30.c:301` (1 use)
+- `Asset *D_80297910` (0x4 bytes) -- `src/code_8011C7F0.c:751` (1 use)
+- `void *D_80297910` (0x4 bytes) -- `src/code_801A6820.c:111` (1 use)
 
 ### `0x80297BEC`  -- **TYPE**
 
-- `s32 D_80297BEC` (0x4 bytes) -- `src/code_80112830.c:329` (1 use), `src/code_8011C7F0.c:232` (10 uses), `src/code_80139D70.c:80` (1 use), `src/code_80180A80.c:51` (2 uses), `src/code_80182090.c:1768` (1 use), `src/code_8018B310.c:94` (7 uses), `src/code_80191120.c:186` (1 use), `src/code_801A8E30.c:278` (1 use), `src/code_801B4010.c:200` (2 uses)
-- `u32 D_80297BEC` (0x4 bytes) -- `src/code_80165340.c:340` (8 uses), `src/code_80179810.c:284` (1 use), `src/code_801AE510.c:499` (4 uses), `src/code_801BB710.c:171` (5 uses)
+- `s32 D_80297BEC` (0x4 bytes) -- `src/code_80112830.c:295` (1 use), `src/code_8011C7F0.c:182` (10 uses), `src/code_80139D70.c:79` (1 use), `src/code_80180A80.c:51` (2 uses), `src/code_80182090.c:1702` (1 use), `src/code_8018B310.c:94` (7 uses), `src/code_80191120.c:176` (1 use), `src/code_801A8E30.c:256` (1 use), `src/code_801B4010.c:172` (2 uses)
+- `u32 D_80297BEC` (0x4 bytes) -- `src/code_80165340.c:303` (8 uses), `src/code_80179810.c:262` (1 use), `src/code_801AE510.c:479` (4 uses), `src/code_801BB710.c:167` (5 uses)
 
 ### `0x80297BF0`  -- **TYPE**
 
-- `Asset *D_80297BF0` (0x4 bytes) -- `src/code_8011C7F0.c:871` (1 use)
-- `s32 D_80297BF0` (0x4 bytes) -- `src/code_801B4010.c:209` (5 uses)
+- `Asset *D_80297BF0` (0x4 bytes) -- `src/code_8011C7F0.c:753` (1 use)
+- `s32 D_80297BF0` (0x4 bytes) -- `src/code_801B4010.c:181` (5 uses)
 
 ### `0x802991A0`  -- **TYPE**
 
-- `Ambient D_802991A0` -- `src/code_8010E0D0.c:335` (1 use), `src/code_80188F90.c:157` (1 use), `src/code_801B4010.c:202` (15 uses)
-- `Lights D_802991A0` (0xC bytes) -- `src/code_8011C7F0.c:993` (22 uses), `src/code_80182090.c:1110` (1 use)
+- `Ambient D_802991A0` -- `src/code_8010E0D0.c:256` (1 use), `src/code_80188F90.c:145` (1 use), `src/code_801B4010.c:174` (15 uses)
+- `Lights D_802991A0` (0xC bytes) -- `src/code_8011C7F0.c:870` (22 uses), `src/code_80182090.c:1044` (1 use)
 - `Group D_802991A0` (0x4 bytes) -- `src/code_80180A80.c:68` (4 uses)
 
 ### `0x802991A8`  -- **TYPE**
 
-- `List D_802991A8` (0x5C bytes) -- `src/code_80188F90.c:143` (22 uses)
-- `NodeU D_802991A8` (0x54 bytes) -- `src/code_801B4010.c:203` (4 uses)
+- `List D_802991A8` (0x5C bytes) -- `src/code_80188F90.c:131` (22 uses)
+- `NodeU D_802991A8` (0x54 bytes) -- `src/code_801B4010.c:175` (4 uses)
 
 ### `0x80299210`  -- **TYPE**
 
-- `List D_80299210` (0x40 bytes) -- `src/code_8018A9D0.c:80` (13 uses), `src/code_8018E660.c:387` (1 use)
-- `NodeF D_80299210` (0x38 bytes) -- `src/code_8011C7F0.c:992` (2 uses)
+- `List D_80299210` (0x40 bytes) -- `src/code_8018A9D0.c:80` (13 uses), `src/code_8018E660.c:305` (1 use)
+- `NodeF D_80299210` (0x38 bytes) -- `src/code_8011C7F0.c:869` (2 uses)
 
 ### `0x80299250`  -- **TYPE**
 
-- `ListJ D_80299250` (0x40 bytes) -- `src/code_801A8E30.c:258` (4 uses), `src/code_801B4010.c:104` (16 uses)
-- `LinkJ D_80299250` (0x40 bytes) -- `src/code_8011C7F0.c:990` (3 uses)
-- `ColNode D_80299250` (0x24 bytes) -- `src/code_80179810.c:287` (2 uses)
+- `ListJ D_80299250` (0x40 bytes) -- `src/code_801A8E30.c:236` (4 uses), `src/code_801B4010.c:88` (16 uses)
+- `LinkJ D_80299250` (0x40 bytes) -- `src/code_8011C7F0.c:867` (3 uses)
+- `ColNode D_80299250` (0x24 bytes) -- `src/code_80179810.c:265` (2 uses)
 
 ### `0x80299290`  -- **TYPE**
 
-- `Link D_80299290` (0x4 bytes) -- `src/code_8011C7F0.c:989` (2 uses)
-- `Shadow D_80299290` (0xE4 bytes) -- `src/code_80182090.c:422` (2 uses)
-- `ListB D_80299290` (0x104 bytes) -- `src/code_8018B310.c:174` (17 uses)
-- `PickupList D_80299290` (0x104 bytes) -- `src/code_8018E660.c:229` (4 uses)
+- `Link D_80299290` (0x4 bytes) -- `src/code_8011C7F0.c:866` (2 uses)
+- `Shadow D_80299290` (0xE4 bytes) -- `src/code_80182090.c:386` (2 uses)
+- `ListB D_80299290` (0x104 bytes) -- `src/code_8018B310.c:152` (17 uses)
+- `PickupList D_80299290` (0x104 bytes) -- `src/code_8018E660.c:225` (4 uses)
 
 ### `0x802993A0`  -- **TYPE**
 
-- `Group D_802993A0` (0xD0 bytes) -- `src/code_80182090.c:423` (2 uses), `src/code_801A6820.c:143` (4 uses), `src/code_801A8E30.c:259` (4 uses)
-- `NodeG D_802993A0` (0x10 bytes) -- `src/code_8011C7F0.c:991` (2 uses)
-- `ONode D_802993A0` (0xD0 bytes) -- `src/code_80165340.c:341` (4 uses)
-- `ListC D_802993A0` (0xDC bytes) -- `src/code_8018B310.c:216` (14 uses)
-- `GaribList D_802993A0` (0xDC bytes) -- `src/code_8018E660.c:230` (4 uses)
-- `CGroup D_802993A0` (0x10 bytes) -- `src/code_801BB710.c:160` (2 uses)
+- `Group D_802993A0` (0xD0 bytes) -- `src/code_80182090.c:387` (2 uses), `src/code_801A6820.c:120` (4 uses), `src/code_801A8E30.c:237` (4 uses)
+- `NodeG D_802993A0` (0x10 bytes) -- `src/code_8011C7F0.c:868` (2 uses)
+- `ONode D_802993A0` (0xD0 bytes) -- `src/code_80165340.c:304` (4 uses)
+- `ListC D_802993A0` (0xDC bytes) -- `src/code_8018B310.c:194` (14 uses)
+- `GaribList D_802993A0` (0xDC bytes) -- `src/code_8018E660.c:226` (4 uses)
+- `CGroup D_802993A0` (0x10 bytes) -- `src/code_801BB710.c:156` (2 uses)
 
 ### `0x802994B0`  -- **TYPE**
 
-- `NodeH D_802994B0` (0x28 bytes) -- `src/code_8011C7F0.c:983` (2 uses)
-- `ListH D_802994B0` (0x54 bytes) -- `src/code_8018E660.c:254` (11 uses)
+- `NodeH D_802994B0` (0x28 bytes) -- `src/code_8011C7F0.c:860` (2 uses)
+- `ListH D_802994B0` (0x54 bytes) -- `src/code_8018E660.c:250` (11 uses)
 
 ### `0x8029F170`  -- **TYPE**
 
-- `PtclList D_8029F170` (0x94 bytes) -- `src/code_80179810.c:269` (2 uses), `src/code_801A6820.c:48` (19 uses)
-- `Link D_8029F170` (0x4 bytes) -- `src/code_8011C7F0.c:984` (2 uses)
+- `PtclList D_8029F170` (0x94 bytes) -- `src/code_80179810.c:247` (2 uses), `src/code_801A6820.c:49` (19 uses)
+- `Link D_8029F170` (0x4 bytes) -- `src/code_8011C7F0.c:861` (2 uses)
 
 ### `0x8029F43C`  -- **TYPE**
 
-- `Skel *D_8029F43C` (0x4 bytes) -- `src/code_801425D0.c:236` (1 use)
-- `s32 D_8029F43C` (0x4 bytes) -- `src/code_801A8E30.c:267` (2 uses)
+- `Skel *D_8029F43C` (0x4 bytes) -- `src/code_801425D0.c:223` (1 use)
+- `s32 D_8029F43C` (0x4 bytes) -- `src/code_801A8E30.c:245` (2 uses)
 
 ### `0x8029F460`  -- **TYPE**
 
-- `s32 D_8029F460` (0x4 bytes) -- `src/code_8012C5E0.c:225` (1 use), `src/code_8018B310.c:95` (1 use), `src/code_801A8E30.c:268` (1 use), `src/code_801AE510.c:278` (3 uses)
-- `Skel *D_8029F460` (0x4 bytes) -- `src/code_801425D0.c:235` (1 use)
+- `s32 D_8029F460` (0x4 bytes) -- `src/code_8012C5E0.c:192` (1 use), `src/code_8018B310.c:95` (1 use), `src/code_801A8E30.c:246` (1 use), `src/code_801AE510.c:258` (3 uses)
+- `Skel *D_8029F460` (0x4 bytes) -- `src/code_801425D0.c:222` (1 use)
 
 ### `0x8029F5CC`  -- **TYPE**
 
-- `Skel *D_8029F5CC` (0x4 bytes) -- `src/code_801425D0.c:233` (1 use)
-- `s32 D_8029F5CC` (0x4 bytes) -- `src/code_801AE510.c:248` (2 uses)
+- `Skel *D_8029F5CC` (0x4 bytes) -- `src/code_801425D0.c:220` (1 use)
+- `s32 D_8029F5CC` (0x4 bytes) -- `src/code_801AE510.c:244` (2 uses)
 
 ### `0x8029F970`  -- **TYPE**
 
-- `Skel *D_8029F970` (0x4 bytes) -- `src/code_801425D0.c:237` (1 use)
-- `s32 D_8029F970` (0x4 bytes) -- `src/code_801A8E30.c:266` (1 use)
+- `Skel *D_8029F970` (0x4 bytes) -- `src/code_801425D0.c:224` (1 use)
+- `s32 D_8029F970` (0x4 bytes) -- `src/code_801A8E30.c:244` (1 use)
 
 ### `0x8029FA60`  -- **TYPE**
 
-- `Skel *D_8029FA60` (0x4 bytes) -- `src/code_801425D0.c:234` (1 use)
-- `s32 D_8029FA60` (0x4 bytes) -- `src/code_801AE510.c:279` (3 uses)
+- `Skel *D_8029FA60` (0x4 bytes) -- `src/code_801425D0.c:221` (1 use)
+- `s32 D_8029FA60` (0x4 bytes) -- `src/code_801AE510.c:259` (3 uses)
 
 ### `0x802AA918`  -- **TYPE**
 
-- `Link D_802AA918` (0x4 bytes) -- `src/code_8011C7F0.c:987` (2 uses)
-- `Decal D_802AA918` (0x30 bytes) -- `src/code_80182090.c:424` (2 uses)
-- `Tip D_802AA918` (0x30 bytes) -- `src/code_801A6820.c:699` (2 uses)
-- `ListP D_802AA918` (0xBC bytes) -- `src/code_801B7B40.c:191` (8 uses)
+- `Link D_802AA918` (0x4 bytes) -- `src/code_8011C7F0.c:864` (2 uses)
+- `Decal D_802AA918` (0x30 bytes) -- `src/code_80182090.c:388` (2 uses)
+- `Tip D_802AA918` (0x30 bytes) -- `src/code_801A6820.c:676` (2 uses)
+- `ListP D_802AA918` (0xBC bytes) -- `src/code_801B7B40.c:123` (8 uses)
 
 ### `0x802AA9E0`  -- **TYPE**
 
-- `Link D_802AA9E0` (0x4 bytes) -- `src/code_8011C7F0.c:986` (2 uses)
-- `ListQ D_802AA9E0` (0x580 bytes) -- `src/code_801B7B40.c:303` (13 uses)
+- `Link D_802AA9E0` (0x4 bytes) -- `src/code_8011C7F0.c:863` (2 uses)
+- `ListQ D_802AA9E0` (0x580 bytes) -- `src/code_801B7B40.c:230` (13 uses)
 
 ## Same address, same layout, different spelling (struct or typedef names, or the symbol's name)
 
 ### `0x801ED62C`  -- **NAMES**
 
 - `void *D_801ED62C` (0x4 bytes) -- `src/code_8012ACC0.c:42` (2 uses)
-- `Entry *D_801ED62C` (0x4 bytes) -- `src/code_8014A5C0.c:284` (2 uses)
+- `Entry *D_801ED62C` (0x4 bytes) -- `src/code_8014A5C0.c:254` (2 uses)
 
 ### `0x801ED630`  -- **NAMES**
 
 - `void *D_801ED630` (0x4 bytes) -- `src/code_8012ACC0.c:43` (1 use)
-- `Entry *D_801ED630` (0x4 bytes) -- `src/code_8014A5C0.c:285` (2 uses)
+- `Entry *D_801ED630` (0x4 bytes) -- `src/code_8014A5C0.c:255` (2 uses)
 
 ### `0x801ED634`  -- **NAMES**
 
 - `void *D_801ED634` (0x4 bytes) -- `src/code_8012ACC0.c:44` (1 use)
-- `Entry *D_801ED634` (0x4 bytes) -- `src/code_8014A5C0.c:286` (2 uses)
+- `Entry *D_801ED634` (0x4 bytes) -- `src/code_8014A5C0.c:256` (2 uses)
 
 ### `0x801EFD08`  -- **BOUND**
 
-- `u8 *D_801EFD08[0xF]` (0x3C bytes) -- `src/code_80182090.c:516` (0 uses)
+- `u8 *D_801EFD08[0xF]` (0x3C bytes) -- `src/code_80182090.c:480` (0 uses)
 - `u8 *D_801EFD08[]` -- `src/code_8018B310.c:58` (3 uses)
 
 ### `0x801F00A8`  -- **BOUND**
 
-- `u8 *D_801F00A8[]` -- `src/code_8015C350.c:173` (2 uses), `src/code_801BB710.c:164` (2 uses)
-- `u8 *D_801F00A8[0x3B]` (0xEC bytes) -- `src/code_80191120.c:239` (3 uses)
+- `u8 *D_801F00A8[]` -- `src/code_8015C350.c:156` (2 uses), `src/code_801BB710.c:160` (2 uses)
+- `u8 *D_801F00A8[0x3B]` (0xEC bytes) -- `src/code_80191120.c:229` (3 uses)
 
 ### `0x801F2198`  -- **BOUND**
 
-- `u8 D_801F2198[]` -- `src/code_8011C7F0.c:4266` (2 uses), `src/code_8012C5E0.c:235` (2 uses)
-- `u8 D_801F2198[8]` (0x8 bytes) -- `src/code_801BB710.c:82` (7 uses)
+- `u8 D_801F2198[]` -- `src/code_8011C7F0.c:4136` (2 uses), `src/code_8012C5E0.c:202` (2 uses)
+- `u8 D_801F2198[8]` (0x8 bytes) -- `src/code_801BB710.c:78` (7 uses)
 
 ### `0x801FAA90`  -- **BOUND**
 
-- `Pad190 D_801FAA90[]` -- `src/code_8011C7F0.c:490` (38 uses), `src/code_8012C5E0.c:134` (4 uses), `src/code_80165340.c:326` (108 uses), `src/code_8019A990.c:215` (5 uses)
-- `Pad190 D_801FAA90[5]` (0x7D0 bytes) -- `include/variables.h:210` (7 uses), `src/code_80133E60.c:296` (185 uses)
+- `Pad190 D_801FAA90[]` -- `src/code_8011C7F0.c:380` (38 uses), `src/code_8012C5E0.c:114` (4 uses), `src/code_80165340.c:289` (108 uses), `src/code_8019A990.c:198` (5 uses)
+- `Pad190 D_801FAA90[5]` (0x7D0 bytes) -- `include/variables.h:210` (7 uses), `src/code_80133E60.c:271` (185 uses)
 
 ### `0x801FB280`  -- **BOUND**
 
-- `OSContPad D_801FB280[4]` (0x18 bytes) -- `include/variables.h:214` (0 uses), `src/code_80133E60.c:304` (12 uses)
-- `OSContPad D_801FB280[]` -- `src/code_8012C5E0.c:245` (2 uses)
+- `OSContPad D_801FB280[4]` (0x18 bytes) -- `include/variables.h:214` (0 uses), `src/code_80133E60.c:279` (12 uses)
+- `OSContPad D_801FB280[]` -- `src/code_8012C5E0.c:208` (2 uses)
 
 ### `0x80202240`  -- **NAMES**
 
-- `Gfx *D_80202240` (0x4 bytes) -- `src/code_80139D70.c:176` (0 uses), `src/code_80139D70.c:191` (173 uses), `src/code_801425D0.c:210` (14 uses), `src/code_8014A5C0.c:262` (53 uses), `src/code_8014F400.c:395` (0 uses), `src/code_80150110.c:297` (73 uses), `src/code_801802E0.c:41` (19 uses), `src/code_80188F90.c:153` (18 uses), `src/code_801A6820.c:141` (35 uses), `src/code_801B7B40.c:305` (5 uses)
+- `Gfx *D_80202240` (0x4 bytes) -- `src/code_80139D70.c:175` (0 uses), `src/code_80139D70.c:190` (173 uses), `src/code_801425D0.c:197` (14 uses), `src/code_8014A5C0.c:232` (53 uses), `src/code_8014F400.c:299` (0 uses), `src/code_80150110.c:201` (73 uses), `src/code_801802E0.c:37` (19 uses), `src/code_80188F90.c:141` (18 uses), `src/code_801A6820.c:118` (35 uses), `src/code_801B7B40.c:232` (5 uses)
 - `u8 *D_80202240` (0x4 bytes) -- `src/code_80145680.c:73` (3 uses)
 
 ### `0x80269F3C`  -- **NAMES**
 
-- `Vtx *D_80269F3C` (0x4 bytes) -- `src/code_8014F400.c:389` (0 uses), `src/code_80150110.c:291` (132 uses), `src/code_80188F90.c:149` (22 uses)
-- `u8 *D_80269F3C` (0x4 bytes) -- `src/code_801425D0.c:208` (1 use), `src/code_8014A5C0.c:270` (1 use)
+- `Vtx *D_80269F3C` (0x4 bytes) -- `src/code_8014F400.c:293` (0 uses), `src/code_80150110.c:195` (132 uses), `src/code_80188F90.c:137` (22 uses)
+- `u8 *D_80269F3C` (0x4 bytes) -- `src/code_801425D0.c:195` (1 use), `src/code_8014A5C0.c:240` (1 use)
 
 ### `0x8028FBB8`  -- **NAMES**
 
-- `void *D_8028FBB8[2]` (0x8 bytes) -- `src/code_80165340.c:331` (2 uses)
+- `void *D_8028FBB8[2]` (0x8 bytes) -- `src/code_80165340.c:294` (2 uses)
 - `Pal *D_8028FBB8[2]` (0x8 bytes) -- `src/code_8018B310.c:91` (8 uses)
 
 ### `0x80290188`  -- **BOUND**
 
-- `s32 D_80290188[0x19]` (0x64 bytes) -- `include/variables.h:305` (0 uses), `include/variables.h:481` (0 uses), `src/code_80133E60.c:316` (1 use), `src/code_8019A990.c:187` (3 uses)
-- `s32 D_80290188[]` -- `src/code_8011C7F0.c:651` (35 uses)
+- `s32 D_80290188[0x19]` (0x64 bytes) -- `include/variables.h:305` (0 uses), `include/variables.h:481` (0 uses), `src/code_80133E60.c:291` (1 use), `src/code_8019A990.c:178` (3 uses)
+- `s32 D_80290188[]` -- `src/code_8011C7F0.c:533` (35 uses)
 
 ### `0x80290430`  -- **BOUND**
 
-- `Chain D_80290430[0xA]` (0xA0 bytes) -- `src/code_80179810.c:282` (35 uses)
-- `PlatRec D_80290430[]` -- `src/code_80182090.c:420` (9 uses)
+- `Chain D_80290430[0xA]` (0xA0 bytes) -- `src/code_80179810.c:260` (35 uses)
+- `PlatRec D_80290430[]` -- `src/code_80182090.c:384` (9 uses)
 
 ### `0x80297900`  -- **NAMES**
 
-- `Asset *D_80297900` (0x4 bytes) -- `src/code_8011C7F0.c:578` (4 uses)
-- `Thing *D_80297900` (0x4 bytes) -- `src/code_80139D70.c:147` (3 uses)
-- `Src *D_80297900` (0x4 bytes) -- `src/code_801AE510.c:229` (6 uses)
+- `Asset *D_80297900` (0x4 bytes) -- `src/code_8011C7F0.c:468` (4 uses)
+- `Thing *D_80297900` (0x4 bytes) -- `src/code_80139D70.c:146` (3 uses)
+- `Src *D_80297900` (0x4 bytes) -- `src/code_801AE510.c:225` (6 uses)
 
 ### `0x80297904`  -- **NAMES**
 
-- `Asset *D_80297904` (0x4 bytes) -- `src/code_8011C7F0.c:579` (1 use)
-- `Thing *D_80297904` (0x4 bytes) -- `src/code_80139D70.c:148` (3 uses)
+- `Asset *D_80297904` (0x4 bytes) -- `src/code_8011C7F0.c:469` (1 use)
+- `Thing *D_80297904` (0x4 bytes) -- `src/code_80139D70.c:147` (3 uses)
 
 ### `0x80297908`  -- **NAMES**
 
-- `Asset *D_80297908` (0x4 bytes) -- `src/code_8011C7F0.c:867` (1 use)
-- `void *D_80297908` (0x4 bytes) -- `src/code_801A6820.c:133` (17 uses)
+- `Asset *D_80297908` (0x4 bytes) -- `src/code_8011C7F0.c:749` (1 use)
+- `void *D_80297908` (0x4 bytes) -- `src/code_801A6820.c:110` (17 uses)
 
 ### `0x8029793C`  -- **NAMES**
 
-- `Asset *D_8029793C` (0x4 bytes) -- `src/code_8011C7F0.c:870` (1 use)
-- `void *D_8029793C` (0x4 bytes) -- `src/code_801A6820.c:135` (1 use)
+- `Asset *D_8029793C` (0x4 bytes) -- `src/code_8011C7F0.c:752` (1 use)
+- `void *D_8029793C` (0x4 bytes) -- `src/code_801A6820.c:112` (1 use)
 
 ### `0x802988BC`  -- **NAMES**
 
-- `Asset *D_802988BC` (0x4 bytes) -- `src/code_8011C7F0.c:580` (1 use)
-- `Unk80154300 *D_802988BC` (0x4 bytes) -- `src/code_80188F90.c:161` (1 use)
+- `Asset *D_802988BC` (0x4 bytes) -- `src/code_8011C7F0.c:470` (1 use)
+- `Unk80154300 *D_802988BC` (0x4 bytes) -- `src/code_80188F90.c:149` (1 use)
 
 ### `0x802996E4`  -- **NAMES**
 
-- `Skel *D_802996E4` (0x4 bytes) -- `src/code_801425D0.c:239` (1 use), `src/code_80165340.c:342` (1 use)
-- `UnkC8 *D_802996E4` (0x4 bytes) -- `src/code_80191120.c:136` (1 use)
+- `Skel *D_802996E4` (0x4 bytes) -- `src/code_801425D0.c:226` (1 use), `src/code_80165340.c:305` (1 use)
+- `UnkC8 *D_802996E4` (0x4 bytes) -- `src/code_80191120.c:131` (1 use)
 
 ### `0x8029F0F0`  -- **NAMES**
 
-- `Skel *D_8029F0F0` (0x4 bytes) -- `src/code_801425D0.c:238` (1 use)
-- `struct ActSkel *D_8029F0F0` (0x4 bytes) -- `src/code_801A8E30.c:1381` (1 use)
+- `Skel *D_8029F0F0` (0x4 bytes) -- `src/code_801425D0.c:225` (1 use)
+- `struct ActSkel *D_8029F0F0` (0x4 bytes) -- `src/code_801A8E30.c:1359` (1 use)
 
 ### `0x8029F440`  -- **NAMES**
 
 - `Pal *D_8029F440[]` -- `src/code_8018B310.c:90` (24 uses)
-- `Grid *D_8029F440[]` -- `src/code_801AE510.c:218` (23 uses)
+- `Grid *D_8029F440[]` -- `src/code_801AE510.c:214` (23 uses)
 
 ### `0x802AA798`  -- **NAMES**
 
-- `void *D_802AA798[2]` (0x8 bytes) -- `src/code_8011C7F0.c:866` (2 uses), `src/code_801B7B40.c:235` (3 uses)
-- `Src *D_802AA798[2]` (0x8 bytes) -- `src/code_80182090.c:1109` (1 use)
+- `void *D_802AA798[2]` (0x8 bytes) -- `src/code_8011C7F0.c:748` (2 uses), `src/code_801B7B40.c:167` (3 uses)
+- `Src *D_802AA798[2]` (0x8 bytes) -- `src/code_80182090.c:1043` (1 use)
 
 ### `0xB04DA9A0`  -- **NAMES**
 
-- `u8 D_B04DA9A0[]` -- `src/code_801326F0.c:81` (1 use), `src/code_801779C0.c:154` (1 use)
+- `u8 D_B04DA9A0[]` -- `src/code_801326F0.c:81` (1 use), `src/code_801779C0.c:132` (1 use)
 - `u8 _B04D58A0SegmentRomEnd[]` -- `src/code_801326F0.c:86` (2 uses)
 
 ### `0xB04E3EE0`  -- **NAMES**
 
-- `u8 D_B04E3EE0[]` -- `src/code_801326F0.c:81` (1 use), `src/code_801779C0.c:154` (1 use)
+- `u8 D_B04E3EE0[]` -- `src/code_801326F0.c:81` (1 use), `src/code_801779C0.c:132` (1 use)
 - `u8 _B04E3EE0SegmentRomStart[]` -- `src/code_801326F0.c:86` (1 use)
 
 ## Same address, same declaration, repeated
