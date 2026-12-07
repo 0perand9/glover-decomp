@@ -664,7 +664,48 @@ s32 func_801AB0AC(Bullet *o) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB140.s")
+/* Slot-1 handler of kind 5: on every other frame (D_802004E0 is the frame
+ * counter func_801AC398 also reads) it drops a kind-6 bullet at its own
+ * position, falling with a random sideways drift, and makes the sound 0xC6
+ * while it rests on something.
+ *
+ * The append is func_801A8E54 inlined, as in func_801AA8D4. The tail is the
+ * three-deep test func_801AB0AC and func_801AB58C end with, minus their
+ * velocity test, and it has to be spelled their way: `if (...) return 1;
+ * return 0;`. jump.c (2.7.2, line 699) turns `if (tests) x = 1; else x = 0;` into
+ * `x = 0; if (tests) x = 1;` only when the then-arm is a single insn, which
+ * puts the ROM's `addu $v0,$zero,$zero` ahead of the first test (reorg then
+ * takes it for that branch's delay slot) and so keeps the tests' temporaries
+ * out of $v0. Written `return o->act.unkD8->unk189 == 0;` behind two early
+ * returns the 0 is loaded once per early return: same length, 102/108. */
+s32 func_801AB140(Bullet *o) {
+    if (!(D_802004E0 & 1)) {
+        Bullet *n = func_801AA5BC(6);
+
+        n->act.unk34 = o->act.unk34;
+        func_801A96A8(n, 0, 0);
+        func_801A8E54(n);
+        n->act.unk58.x = func_80147000(10) - 5.0f;
+        n->act.unk58.y = -1.0f;
+        n->act.unk58.z = 0.0f;
+        n->sub[0].unk24.unk08 = n->sub[0].unk24.unk08 * 7;
+        n->sub[1].unk24.unk08 = n->sub[1].unk24.unk08 * 7;
+    }
+    if (o->act.unkD8->unk188 != 0) {
+        if (o->act.unkD8->unk189 == 0) {
+            func_80178134(0xC6, &o->act.unk34, 0x64, 0x80);
+        }
+    }
+    if (o->unk15C >= 21) {
+        if (o->act.unkD8->unk188 != 0) {
+            if (o->act.unkD8->unk189 == 0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 
 /* The reach is squared INLINE rather than through a local. A local holding
  * "self radius + n radius" is live across the func_80148EBC call, so it takes
