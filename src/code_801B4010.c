@@ -262,7 +262,15 @@ void func_801B4030(NodeJ *n) {
  * Every standalone D_* pragma in this file is an unreferenced or shared pool
  * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
  * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
+ * is the order of the bytes.
+ *
+ * The pair cannot be the two `#ident` lines of the other files yet. Tried
+ * (2026-12-07): the object's .rodata comes out 520 bytes for 512 and opens
+ * with func_801B4078's literals (BF800000 40000000 ...) instead of the pair.
+ * asm_processor splices a pragma's .s in ahead of everything cc1 wrote, and
+ * the first rodata-carrying unit here, func_801B4078, is a pragma; the pair
+ * lands behind its pool, where the 4-aligned doubles that follow cost eight
+ * bytes of padding. It becomes `#ident` on the day func_801B4078 is C. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B4010/D_8010BAC0.s")
 
 /* What a surface does to an actor inside its box. Still assembly: the body in
