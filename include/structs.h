@@ -800,9 +800,10 @@ typedef struct Plat {
                                       * have nearly every use; unk06C in 8011AB30 */
     /* 0x06E */ u16   unk6E;         /* lhu at 0x8017D040, 0x8015B778 */
     /* 0x070 */ f32   unk70;         /* swc1 at 0x80187D84; lwc1 at 0x80176C50 */
-    /* 0x074 */ u8    unk74;         /* 80182090: sb at 0x80182EDC. Stored only, so the sign of */
-    /* 0x075 */ u8    unk75;         /* these three is one file's spelling. sb at 0x80187264 */
-    /* 0x076 */ u8    unk76;         /* sb at 0x80187278 */
+    /* 0x074 */ u8    unk74[3];      /* one byte per axis: func_80158F84 (80155B90) indexes it with
+                                      * a variable, base first (addu $v0,$s5,$s0 at 0x80159E3C);
+                                      * 80182090 stores [0], [1], [2] (sb at 0x80182EDC,
+                                      * 0x80187264, 0x80187278) */
     /* 0x077 */ u8    pad77;
     /* 0x078 */ u16   unk78;         /* lhu at 0x8017AAF8, 0x80174A18 */
     /* 0x07A */ u16   unk7A;         /* lhu at 0x8017B480 */

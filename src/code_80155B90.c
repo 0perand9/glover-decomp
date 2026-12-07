@@ -888,21 +888,6 @@ struct PlatPush {
     /* 0x04 */ f32 unk04;
 };
 
-/* TO RESOLVE AT MERGE: Plat.unk74, unk75 and unk76 are ONE member, an array
- * of three bytes, one per axis.  func_80158F84 indexes them with a variable,
- * and the address is formed base first (`addu $v0,$s5,$s0` at 0x80159E3C),
- * which is an array member's; `(&plat->unk74)[k]` and `*(&plat->unk74 + k)`
- * on the single byte structs.h declares give `addu $v0,$s0,$s5`, 2406 of
- * 2408 words.  structs.h has three members because code_80182090.c, which
- * only stores them, named three; that file is another branch's, so the
- * header is not changed here and this view stands in for it.  With
- * `u8 unk74[3]` in Plat (and unk74[0..2] at code_80182090.c's three stores)
- * the cast in func_80158F84 becomes plat->unk74[k] and this type goes. */
-typedef struct PlatAxes {
-    /* 0x00 */ u8 pad00[0x74];
-    /* 0x74 */ u8 unk74[3];
-} PlatAxes;
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 typedef struct SurfType {
@@ -1244,7 +1229,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                             func_8015CE38(&D_8028F8C8, plat, &a->unk34, 0);
                         }
                         for (k = 0; k < 3; k++) {
-                            if (((PlatAxes *)plat)->unk74[k] != 0) {
+                            if (plat->unk74[k] != 0) {
                                 Vec3f *rv;
 
                                 func_80178134(0x12, &a->unk34, 100, func_80147000(0x32) + 100);

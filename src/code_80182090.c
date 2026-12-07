@@ -2119,13 +2119,13 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
-            arg2->unk74 = 1;
+            arg2->unk74[0] = 1;
         }
         if (sp18[0] & 2) {
-            arg2->unk75 = 1;
+            arg2->unk74[1] = 1;
         }
         if (sp18[0] & 4) {
-            arg2->unk76 = 1;
+            arg2->unk74[2] = 1;
         }
         memcpy(&arg2->unk70, *arg1, 4);
         *arg1 += 4;
