@@ -126,7 +126,7 @@ void func_801779F0(void) {
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;
  * each ends where the next begins.  D_B04DA9A0..D_B04E3EE0 is the sample
  * bank, whose length is the offset of the song area in the heap. */
-extern u8 D_B04E3EE0[], D_B06F8720[], D_B06FB420[];
+extern u8 D_B06F8720[], D_B06FB420[];
 extern u8 D_B06FE820[], D_B0701460[], D_B0706220[], D_B070C5E0[];
 extern u8 D_B07126C0[], D_B07187E0[], D_B071D800[], D_B07245A0[];
 extern u8 D_B07282E0[], D_B072DDC0[], D_B07318E0[], D_B07356A0[];
