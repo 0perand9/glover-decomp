@@ -3111,7 +3111,6 @@ void func_801230A8(void) {
 }
 
 
-extern s32 D_801E58B8;
 extern s16 D_801E76D4;
 void func_8010D5FC(s32 fd);
 void func_80125794(void);
