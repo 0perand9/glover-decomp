@@ -151,7 +151,6 @@ typedef struct Holder {
 
 
 
-extern Vec3f D_801ED6EC[];
 
 
 
