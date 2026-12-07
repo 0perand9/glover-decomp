@@ -4,7 +4,13 @@
  * pull back to the player, and the pop.
  *
  * SCORE: 1996/2038 LCS under try_match (-O2 -G0), built 2034 instructions for
- * 2038. Everything outside ONE block is the ROM's, word for word (ldiff over
+ * 2038; with the pending assembler rule notes/fixup_asm-mul-behind-hoisted-j.patch
+ * (integration branch; not in tools/fixup_asm.py) applied to a scratch copy
+ * of the tool, 1999/2038 and 2037 built: three of the missing words are that
+ * rule's second nop at 0x801B0930, 0x801B097C and 0x801B09C8 (`mul.d / j /
+ * nop / nop / mul.d`, three of the ten sites ROM-wide). The object is
+ * byte-identical at -O3 with its `inline` keywords deleted, and this body
+ * scores the same at -O3. Everything outside ONE block is the ROM's, word for word (ldiff over
  * the whole function shows no other difference). The block is the speed
  * clamp at 0x801B08E4..0x801B09D4 (42 words).
  *
