@@ -119,8 +119,9 @@
 
 /* What an actor's unkD8 points at, as far as this file reads it: the four
  * plane pointers (func_801ACBD0 tests the first), the two floats func_801AC398
- * scales by (named as code_80133E60.c and code_801AE510.c name them) and the
- * two bytes func_801AB0AC tests. */
+ * scales by (named as code_80133E60.c and code_801AE510.c name them), the
+ * float func_801ADDC4 stores (swc1 0x170 at 0x801ADE84) and the two bytes
+ * func_801AB0AC tests. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];
     /* 0x010 */ u8 unk010[0x44];
@@ -128,7 +129,9 @@ struct ActCol {
     /* 0x055 */ u8 unk055[0x1B];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0x110];
+    /* 0x078 */ u8 unk078[0xF8];
+    /* 0x170 */ f32 unk170;
+    /* 0x174 */ u8 unk174[0x14];
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189;
 };
@@ -1117,7 +1120,68 @@ void func_801ADAF8(Bullet *b) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADDC4.s")
+/* A hit of kind idx on the enemy whose actor is t: adds delta to that enemy's
+ * tally and acts on it.  Kind 0 stops its two sounds.  Kind 2 copies the
+ * unk48 of the actor's behaviour record into its collision record (unk074
+ * for actor kinds 0x21 and 0x26; unk170 in level 0x17) and clears the tally
+ * -- except that in level 0x17 an actor that is not kind 0x28 stands for
+ * enemy 0: it gets the copy only once enemies 1 and 2 have a zero tally, and
+ * until then its own tally is pinned at 50.
+ *
+ * 0x8029999C, which the ROM forms once and keeps in $a1, is
+ * &D_802996E8[0].ai.unk1D0; the loop's 0x802999B0 is &D_802996E8[0].unk2C8,
+ * which cse derives from it (`addiu $s3,$a1,0x14`).  The loop is
+ * func_801AE0CC's, member for member.
+ *
+ * The clearing store is written in both arms that reach it, and with [idx],
+ * not [2].  The ROM's `addu $v0,$v0,$a1 / sh $zero,0x4($v0)` reuses the base
+ * register of the += at the top, which cse can only do along a path it
+ * follows from there: one shared statement behind the if/else sits after a
+ * label with two predecessors, starts a new cse block and forms its address
+ * afresh (122/129).  Along that path cse also knows idx == 2 from the
+ * switch's own `bne`, so the index folds to the displacement 4.  The store
+ * of 50 has the same spelling and comes out with the full index arithmetic
+ * (`sll 16 / sra 15`) because its block is entered from two tests.  jump2
+ * then merges the two identical tails.
+ *
+ * `case 1: break;` is the middle node of the three-node tree the ROM tests
+ * (`beq 1`, `slti 2`, then 2 and 0), as in func_801AE0CC below -- here all
+ * three values are the ROM's. */
+void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
+    s32 i;
+
+    if (t->unk20 != 0x1F) {
+        D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] += delta;
+        switch (idx) {
+        case 2:
+            if (D_801E7530[0].unk01 == 0x17) {
+                if (t->unk20 == 0x28) {
+                    t->unkD8->unk170 = t->unkD0->unk48;
+                    D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
+                } else if (D_802996E8[1].ai.unk1D0[2] == 0 && D_802996E8[2].ai.unk1D0[2] == 0) {
+                    D_802996E8[0].actor.unkD8->unk170 = D_802996E8[0].actor.unkD0->unk48;
+                    D_802996E8[0].ai.unk1D0[2] = 0;
+                } else {
+                    D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 50;
+                }
+            } else if (t->unk20 == 0x21 || t->unk20 == 0x26) {
+                t->unkD8->unk074 = t->unkD0->unk48;
+                D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
+            }
+            break;
+        case 0:
+            for (i = 0; i < 2; i++) {
+                if (D_802996E8[t->unkD4->unk02].unk2C8[i].handle != 0) {
+                    func_80178704(&D_802996E8[t->unkD4->unk02].unk2C8[i]);
+                }
+            }
+            break;
+        case 1:
+            break;
+        }
+    }
+}
+
 
 /* The i == 4 test is spelled inverted -- `if (i != 4) { table } else { call }`
  * -- because the ROM reaches the call arm by a TAKEN branch and falls through
