@@ -227,7 +227,6 @@ typedef struct NodeQ {
 
 extern s16      D_801E7462;
 extern s32      D_801ED8D4;
-extern f32      D_801EEB68;
 extern f32      D_801EEBF8;
 extern f32      D_801EEBFC;
 extern u16      D_801EEC12;
