@@ -472,9 +472,7 @@ Bullet *func_801AA5BC(s16 kind);
 void func_801AE0CC(Unk300 *o, s16 arg1);
 void func_801AE204(s16 arg0);
 void func_801AE244(void);
-#ifndef LOCAL_PROTOTYPE_func_801AE2E8
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
-#endif
 
 /* src/code_801AE510.c */
 void func_801AEB0C(void *arg0);

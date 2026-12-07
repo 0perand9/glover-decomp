@@ -2119,9 +2119,9 @@ void func_801AE244(void) {
  * and it is a parameter all the same: all four callers in the ROM load $a3
  * for it (func_801ACDFC here, lb at 0x801AD2F8; func_80174D4C twice and
  * func_801AEE04 with `addiu $a3,$a3,-0x3E8` ahead of the jal).  s32 is the
- * type notes/reconcile/EXCEPTIONS.md measured func_80174D4C's calls with;
- * code_80165340.c still keeps the unprototyped declaration it needed while
- * this one had three parameters. */
+ * type func_80174D4C's calls were measured with: code_80165340.c is
+ * byte-identical with this prototype in scope and with the unprototyped
+ * declaration it kept while this one had three parameters. */
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
     Pcl *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 

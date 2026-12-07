@@ -1,6 +1,5 @@
 #include "common.h"
 #include "structs.h"
-#define LOCAL_PROTOTYPE_func_801AE2E8
 #include "functions.h"
 #include "variables.h"
 
@@ -404,16 +403,6 @@ typedef struct Light {
 void func_801890EC(Light *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Light *n);
 void func_801B2B58(Actor *a, f32 b, f32 c);
-/* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
- * `void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2)`, three parameters,
- * and that definition is matched.  func_80174D4C calls it with FOUR
- * arguments: `addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of
- * the `jal`s at 0x80174FC0 and 0x80175184.  With the definition's prototype
- * in scope the calls do not compile.  Measured: this unprototyped declaration
- * and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same
- * bytes; the unprototyped one is kept, being the smaller claim (no prototype
- * was in scope here; not that a wrong one was). */
-void func_801AE2E8();
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
@@ -5236,9 +5225,8 @@ s32 func_80174B58(void) {
  *    compare with each arm narrowed by itself (c.lt.d against two mtc1
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
- *    (unk20 - 1000) at 0x80174FB4 and 0x80175178.  Its definition in
- *    src/code_801A8E30.c takes three and is matched, so no prototype of it
- *    was in scope here (the PROTOTYPE EXCEPTION at this file's declaration);
+ *    (unk20 - 1000) at 0x80174FB4 and 0x80175178, as its definition in
+ *    src/code_801A8E30.c declares (functions.h);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void func_80174D4C(void) {

@@ -9,19 +9,22 @@ fact: it says the caller saw another declaration, or none.
 
 ## Prototypes
 
-Two.
+None.
 
-| function | definition | caller | what it declares | measured |
-|---|---|---|---|---|
-| `func_801AE2E8` | `void func_801AE2E8(s16 arg0, Vec3f *arg1, u8 *arg2)` in code_801A8E30.c, matched | `func_80174D4C` in code_80165340.c | `void func_801AE2E8();`, unprototyped | The caller passes FOUR arguments at two sites (`addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of the `jal`s). With the three-parameter prototype in scope the calls do not compile. Unprototyped and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same bytes; unprototyped is kept as the smaller claim (no prototype was in scope there, not that a wrong one was). Found and measured by the agent on code_80165340.c |
+`func_801AE2E8` was the one: `func_80174D4C` (code_80165340.c) passes it four
+arguments, and its definition in code_801A8E30.c had three parameters, so the
+caller kept an unprototyped `void func_801AE2E8();`. The definition has since
+been given its fourth parameter (`s32 arg3`, unread; all four callers in the
+ROM load `$a3`), and code_80165340.c.o is byte-identical with that prototype
+in scope (objcheck, 170 of 170), so the exception is gone.
 
-**The mechanism**, for this and any later one: the caller has
+**The mechanism**, for any later one: the caller has
 `#define LOCAL_PROTOTYPE_<name>` ahead of `#include "functions.h"` and keeps
 its own declaration under a comment that starts `/* PROTOTYPE EXCEPTION`;
 `functions.h` wraps the definition's prototype in
 `#ifndef LOCAL_PROTOTYPE_<name>`. `proto.py` recognises the marked
-declaration, leaves it, and writes the guard; `func_801AE2E8` was moved to
-`functions.h` that way. Every other file sees the definition's prototype.
+declaration, leaves it, and writes the guard. Every other file sees the
+definition's prototype.
 
 For all the others:
 
