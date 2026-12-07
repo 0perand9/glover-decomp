@@ -274,6 +274,8 @@ def add_to_header(name, text, files, base):
 
 
 def revert(files):
+    if os.environ.get("UNIFY_KEEP"):      # debugging: leave the failed attempt in the tree
+        return
     sh(["git", "checkout", "--", HDR] + files)
     # the objects on disk are the failed attempt's; the checkout gave the
     # sources new mtimes, so the next `make` rebuilds them
