@@ -86,7 +86,6 @@ extern s32         D_801F6128[];
 extern f32         D_801F6CBC;
 /* The five rank labels, one pointer per language. */
 extern char       *D_801EABF0[][3];
-extern s32         D_801E58A4;
 extern s32         D_801E64C0;
 extern f32         D_801E6638;
 extern f32         D_801E663C;

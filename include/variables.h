@@ -80,6 +80,7 @@ extern s32 D_801E5894;
 extern s32 D_801E5898;
 extern s32 D_801E589C;
 extern f32 D_801E58A0;
+extern s32 D_801E58A4;
 extern s32 D_801E58A8;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).

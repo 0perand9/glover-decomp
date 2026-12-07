@@ -73,7 +73,6 @@ typedef struct ObjB {
 
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
-extern s32      D_801E58A4;
 extern s32      D_801E64C8;
 extern s32      D_801E65B0;
 extern s32      D_801E650C[];
