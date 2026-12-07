@@ -956,15 +956,55 @@ Concrete finding in segments 6-10 — the log/assert region that calls
   only when both MEMs carry `MEM_IN_STRUCT_P`. A byte-exact candidate exists
   and is **rejected** — `func_80186420_1033of1033_INADMISSIBLE.c`, kept as
   documentation of the mechanism. Do not merge it.
-- **`func_80143AFC`** — best candidate `func_80143AFC_693of1023.c`:
-  **693/1023 flat, 958/1023 LCS**, up from 611/865. Everything outside
-  segments 13/14/15 is now exact except one FP register swap, and that swap is
-  **coupled to the closed deficit** rather than independent — it needs
-  `Lsx >= 531` against 508, and the live range that would supply it is exactly
-  the display-list region whose 14 instructions are proven unreachable from
-  `cse.c`. Recovering the deficit alone takes `Lsx` to only ~522. So this
-  function is at its admissible ceiling unless someone overturns the `cse.c`
-  result; do not attack the swap separately.
+- **`func_80143AFC`** — **LANDED, 1023/1023** by a linked `make verify`
+  (`src/code_801425D0.c`). The four `func_80143AFC_*.c` files here are
+  historical; `func_80143AFC_693of1023.c` is the body that landed, bar the
+  change below. It was recorded here as closed ("14 instructions proven
+  unreachable from `cse.c`"). The `cse.c` reading was right and the conclusion
+  was wrong, because the premise about the SOURCE was wrong:
+
+  * What `cse.c` says, and it holds: a cached `D_80202240` survives every
+    store in the matrix-load block, and only a `CODE_LABEL` ends a cse block
+    in both passes. The old note then looked for that label in the ROM's
+    instruction stream between 0x80144614 and 0x80144660, found none, and
+    stopped.
+  * The label is not in the ROM because **jump2 deleted it**. The matrix load
+    (`g = D_80202240++; w0 = 0x01040040; w1 = &mtx[D_801EC86C++]`) and the
+    `D_801EC870++` behind it are written at the end of BOTH arms of the
+    `if (D_801EC87C == 1 || D_8026A144 == 0) { ... } else { ... }` in front of
+    them. So through cse1, loop, cse2, flow and both scheduling passes there
+    are two copies, each ending at the join label of the if/else, and the
+    `m->unk18` test and everything behind it start a new cse block with an
+    empty table. After reload, cross-jumping finds the two tails identical,
+    keeps one and moves the label up to its head (0x801445F8); the old join
+    label loses its last use and goes.
+  * Dump evidence, counting `(mem:SI (symbol_ref "D_80202240"))` loads in
+    this function: written once, `.rtl` 8 and `.cse` 3 (five deleted, 14
+    words); written in both arms, 9 in every dump from `.rtl` to `.sched2`
+    and 8 in `.jump2` -- the ROM's eight.
+  * The FP register swap went with it, as the old note predicted it would:
+    `.lreg` now has sx at 7 refs / 532 insns against the 531 the formula
+    asked for, and `.greg` gives `80 in 56` (pz, $f24), `81 in 58` (sx, $f26).
+  * The tails have to be identical to the end of the block. Measured, each
+    against 1023: `D_801EC870++` once after the join 993; `D_801EC86C++` as
+    its own statement in both arms 993 (it is inside the `w1` expression, as
+    in the byte-exact `func_801A6FD0`); only the Gfx block in both arms and
+    both counters after the join 695 flat, two instructions long. `-O3`
+    gives the same 1023 as `-O2`.
+  * Two smaller things came out once the length was right: the geometry-mode
+    arms are `if ((flags & 8) == 0) clear else set` (the ROM's `bnez` with
+    the 0xB700 arm falling through), and the `m->unk18` display-list command
+    is the ordinary `g = D_80202240++` form -- the interleaved spelling in the
+    693 file was fitted to a block that was not yet the right block.
+
+  **The lesson, which is general:** when a load "should have been CSE'd" and
+  no store or label in the ROM explains why it was not, look at what
+  PRECEDES the block for an if/else whose arms could both have ended in the
+  same statements. Cross-jumping runs after both cse passes and both
+  scheduling passes and leaves one copy and no label. Nothing in the ROM's
+  instruction stream distinguishes the merged copy from a single one (reorg
+  treats both alike), so the place to see it is the dumps: one more load in
+  `.sched2` than in `.jump2`.
 - **`func_80144AF8_decode.c`** — historical. That function matched 261/261.
 
 - **`func_801CD578`** (`sprite.c`, the SDK sprite library's sprite-draw entry)

@@ -1,3 +1,12 @@
+/* HISTORICAL, AND ITS HEADLINE CONCLUSION IS OVERTURNED. func_80143AFC
+ * landed 1023/1023 (src/code_801425D0.c). The cse.c analysis below is
+ * correct -- only a CODE_LABEL ends a cse block in both passes -- but "the
+ * ROM's instruction stream has no branch that could create one" does not
+ * follow: the label was the join of the preceding if/else, whose two arms
+ * both ended in the matrix-load command, and jump2's cross-jumping deleted
+ * it when it merged the two tails. See notes/nearmiss/README.md.
+ */
+
 /* func_80143AFC -- 612/1023, built 1015 insn vs target 1023 (8 SHORT).
  * Supersedes notes/nearmiss/func_80143AFC_decode.c (125/1023).  Everything in
  * that file's header still holds; this header records only what changed and

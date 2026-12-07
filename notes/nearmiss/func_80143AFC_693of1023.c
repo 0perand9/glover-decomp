@@ -1,3 +1,12 @@
+/* HISTORICAL. func_80143AFC LANDED 1023/1023 (src/code_801425D0.c). This is
+ * the body that landed, with one structural change: the matrix-load command
+ * and the two counters behind it are written at the end of BOTH arms of the
+ * if/else in front of them (jump2's cross-jumping merges the two copies), not
+ * once after it. That is the whole "closed cse deficit" of segments 14/15
+ * and the sx/pz swap with it; see the entry in notes/nearmiss/README.md.
+ * Everything below is as it was written at 693/1023.
+ */
+
 /* SESSION 4 BASE -- func_80143AFC, 693/1023 whole-function, 925/1023
  * segment-aligned (session 3 left 611 / 786).  Per-site block-scoped `Gfx *`
  * locals, i.e. the session-3 "blockscoped" shape, which is the length-correct
