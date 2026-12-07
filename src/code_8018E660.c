@@ -286,16 +286,6 @@ struct PlatCat {
     /* 0x14 */ s16   unk14;
 };
 
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
-    /* 0x08 */ u8 pad08[5];
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 pad0E[0x3A];
-    /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ Vec3f unk64;
-} NodeN; /* 0x70 */
-
 typedef struct ListN {
     /* 0x00 */ NodeN sentinel;
     /* 0x70 */ s32 count;

@@ -1797,4 +1797,25 @@ typedef struct NmeType {
     /* 0x08 */ s32 unk08;
 } NmeType;
 
+/* NodeN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct NodeN {
+    /* 0x00 */ struct NodeN *prev;
+    /* 0x04 */ struct NodeN *next;
+    /* 0x08 */ s16 unk08;
+    /* 0x0A */ s16 id;
+    /* 0x0C */ u8 unk0C;
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ u8 unk0E;
+    /* 0x0F */ u8 unk0F;
+    /* 0x10 */ u16 unk10[6];
+    /* 0x1C */ u16 unk1C[6];
+    /* 0x28 */ s16 unk28;
+    /* 0x2A */ s16 unk2A;
+    /* 0x2C */ Vec3f unk2C;
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Plat *unk44;
+    /* 0x48 */ SfxSlot sfx;
+    /* 0x64 */ Vec3f unk64;
+} NodeN; /* 0x70 */
+
 #endif /* STRUCTS_H */
