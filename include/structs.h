@@ -2011,4 +2011,10 @@ typedef struct {
     /* 0x8 */ s32 unk08;
 } Unk8028F7D8;
 
+/* Unk8028F7DC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8010E0D0.c's. */
+typedef struct Unk8028F7DC {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[8];
+} Unk8028F7DC; /* 0xC */
+
 #endif /* STRUCTS_H */

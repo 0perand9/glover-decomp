@@ -152,10 +152,6 @@ typedef struct Unk8028F82C {
 /* Two further arrays of records whose first member is the allocation
  * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
  * 0x10; nothing else about either record is reached from here. */
-typedef struct Unk8028F7DC {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[8];
-} Unk8028F7DC; /* 0xC */
 
 extern ListC D_8028F350;
 extern ListB D_8028D9C0;
