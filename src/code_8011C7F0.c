@@ -735,7 +735,6 @@ extern s16    D_801EEB78;
 extern u8     D_801ED408;
 extern char  *D_801F0124;
 extern s32    D_801E7590;
-extern f32    D_801EC7A0;
 extern ObjB   D_801F8BD0[];
 extern ObjB   D_802AA720;
 extern ObjB   D_802AA828;

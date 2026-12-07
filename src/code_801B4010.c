@@ -180,7 +180,6 @@ extern f32 D_801F1B08;
 extern f32 D_801F1B00;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
-extern f32 D_801EC7A0;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
