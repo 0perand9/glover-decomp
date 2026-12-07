@@ -56,6 +56,9 @@ s32  func_80139CA0(u8 *name);
 void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
 extern u8 *D_801EFD08[];
+extern s16 D_801EFD60;
+void func_8018C700(s16 arg0, s32 arg1);
+void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
@@ -117,7 +120,7 @@ typedef struct NodeB {
     /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
     /* 0x00D */ u8  unk0D;
     /* 0x00E */ s16 unk0E;
-    /* 0x010 */ u8  pad10[2];
+    /* 0x010 */ s16 unk10;          /* collect/respawn timer, func_8018BFA4 */
     /* 0x012 */ s16 unk12;
     /* 0x014 */ Actor act;          /* func_801627AC is its destructor */
     /* 0x0F8 */ f32 unkF8;
@@ -209,11 +212,13 @@ __inline void func_8018B310(NodeB *n) {
     }
 }
 
-/* Unlinks, destroys the payload and frees the node. func_80141720 takes the
+/* Unlinks, destroys the payload and frees the node. Non-static __inline:
+ * func_8018BFA4 has an open-coded copy of the body (0x8018C0DC..0x8018C120).
+ * func_80141720 takes the
  * ADDRESS of the caller's pointer -- which is why the parameter is spilled to
  * 0x18($sp) in the branch's delay slot at 0x8018B368 -- and is the same
  * free-and-clear helper code_80188F90 calls the same way. */
-void func_8018B358(NodeB *n) {
+__inline void func_8018B358(NodeB *n) {
     if (n->prev != NULL) {
         D_80299290.count--;
         n->prev->next = n->next;
@@ -343,7 +348,163 @@ void func_8018B4C4(s16 id, f32 height) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018B650.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018BFA4.s")
+/* The pickups' frame update, three passes.
+ *
+ * 1. Every pickup spins. unk10 is its timer: positive while it is being
+ *    collected (it shrinks over ten frames, bursts, scores 300 and is freed,
+ *    or, with a respawn time in unk12, starts counting up from -unk12), and
+ *    negative while it is away (it grows back over the last ten frames and
+ *    becomes collectable at zero; a pickup with no target size holds one
+ *    frame short of that). A collectable one eases its size towards unkF8 and
+ *    act.unk26 towards unkFC, by half the difference and at most 15 a frame,
+ *    and sheds a particle a frame circling it.
+ * 2. Every collectable pickup within its radius of the player is taken:
+ *    func_8018C700 applies it at once when one of six conditions holds,
+ *    otherwise the player goes to state 0x20 with the pickup's unk0E parked
+ *    in D_8028FBD8.unk556.
+ * 3. The fifteen power-up timers at D_80290188[5..19] run down, and
+ *    func_8018D39C ends an effect when its timer reaches 1.
+ *
+ * What the ROM fixes that is not obvious:
+ *  - func_8018B358 is open-coded at 0x8018C0DC..0x8018C120, its parameter
+ *    spilled to 0x28($sp) for func_80141720 as in the out-of-line copy, so it
+ *    is `__inline` (not static) above, like func_8018B310.
+ *  - `f` is one float scratch for all three size computations and the
+ *    brightness step. It is a single pseudo, so it gets the one register free
+ *    at all its sites: the eased size is built in it from a load
+ *    (0x8018C1C4, $f2, with the quotient in $f0), and that is why the two
+ *    timer-driven sizes convert into $f2 as well (cvt.s.d $f2,$f0 at
+ *    0x8018C0A4 and 0x8018C18C). With the eased size written as one
+ *    expression of n->act.unkBC.x, or chained into the three members, the
+ *    timer sizes convert into $f0 (354/366 and 358/366).
+ *  - the act.unk26 step is converted to float in a statement of its own:
+ *    0x8018C214 converts the step before 0x8018C21C converts act.unk26, and
+ *    in one expression (`unk26 = (f32)unk26 - (f32)d`, or `-= (f32)d`) the
+ *    left operand goes first (353/366 against 358). Which float it was held
+ *    in the ROM does not say; reusing `f` and a variable of its own are
+ *    byte-identical.
+ *  - in the second pass the player's position is read through a pointer set
+ *    at the top of the loop body. The ROM holds &D_802902D8.unk34 in $s3,
+ *    loaded ahead of the loop (0x8018C358), reads x through it (0x8018C398)
+ *    and reads y and z by their own addresses (0x8018C3A4, 0x8018C3BC): that
+ *    is cse folding `reg + 4` and `reg + 8` back to symbols while it knows
+ *    what the register holds, which it can only do for a pointer set in the
+ *    same block, and loop.c then moves the set out, which it only does for
+ *    one outside the if. Spelled D_802902D8.unk34.x/.y/.z all three go
+ *    through the register (335/366); with the pointer set inside the if the
+ *    set stays in the loop (328/366).
+ *  - the three position components are stored to `v` although nothing reads
+ *    them back (0x8018C3AC, C4, DC): the body of func_80148EBC, written out. */
+void func_8018BFA4(void) {
+    NodeB *n;
+    NodeB *next;
+    Vec3f v;
+    Pcl *p;
+    f32 f;
+    s32 d;
+    s32 i;
+
+    for (n = D_80299290.sentinel.prev; n != &D_80299290.sentinel; n = next) {
+        next = n->prev;
+        n->act.unk78.y = func_801496C8(n->act.unk78.y - 0.2);
+        func_8015C350(&n->act.unk9C, &n->act.unk78.x);
+        if (n->unk10 > 0) {
+            n->act.unkCC->unk0D = 0;
+            n->unk10--;
+            f = (f32)n->unk10 * 0.7 / 10.0;
+            n->act.unkBC.x = f;
+            n->act.unkBC.y = f;
+            n->act.unkBC.z = f;
+            if (n->unk10 == 0) {
+                func_801B7764(&n->act.unk34, 6, 0x13);
+                func_8018E260(300);
+                if (n->unk12 == 0) {
+                    func_8018B358(n);
+                } else {
+                    n->unk10 = -n->unk12;
+                }
+            }
+        } else if (n->unk10 < 0) {
+            n->unk10++;
+            if (-n->unk10 < 10) {
+                if (n->unkF8 == 0.0f) {
+                    n->unk10--;
+                } else {
+                    f = (f32)(n->unk10 + 10) * 0.7 / 10.0;
+                    n->act.unkBC.x = f;
+                    n->act.unkBC.y = f;
+                    n->act.unkBC.z = f;
+                }
+            }
+            if (n->unk10 == 0) {
+                n->unk0D = 1;
+                n->act.unkCC->unk0D = 0xFF;
+            }
+        }
+        if (n->unk0D != 0) {
+            f = n->act.unkBC.x;
+            f -= (f - n->unkF8) / 2.0f;
+            n->act.unkBC.x = f;
+            n->act.unkBC.y = f;
+            n->act.unkBC.z = f;
+            d = (n->act.unk26 - n->unkFC) / 2;
+            if (d < -15) {
+                d = -15;
+            }
+            if (d > 15) {
+                d = 15;
+            }
+            f = d;
+            n->act.unk26 -= f;
+            if (n->unkFC > 0) {
+                v.x = 0.0f;
+                v.y = func_80149724(5.0f, 0.0f, D_802004E0) * 5.0f + func_80147000(5) - 2.0f;
+                v.z = 14.0f;
+                func_801490AC(&v, &v, (f32)D_802004E0 / 3.0);
+                v.x += n->act.unk34.x;
+                v.y += n->act.unk34.y;
+                v.z += n->act.unk34.z;
+                p = func_801B66D4(D_801EFD60, &v, &D_801ED3C4, 0, 0);
+                if (p != NULL) {
+                    p->act.unk24 = p->unkE6 = p->unkE8.unk24.unk0E = p->unkE8.unk34 = 10;
+                }
+            }
+        }
+    }
+    for (n = D_80299290.sentinel.prev; n != &D_80299290.sentinel; n = n->prev) {
+        Vec3f *pos = &D_802902D8.unk34;
+
+        if (n->unk0D == 1 && n->unkF8 != 0.0f && n->unkFC > 0) {
+            v.x = pos->x - n->act.unk34.x;
+            v.y = pos->y - n->act.unk34.y;
+            v.z = pos->z - n->act.unk34.z;
+            if (v.x * v.x + v.y * v.y + v.z * v.z < n->unk08) {
+                n->unk0D = 0;
+                n->unk10 = 10;
+                n->act.unkCC->unk0D = 0;
+                func_80178134(0x93, &n->act.unk34, 100, 0x80);
+                D_80290188[23] = n->unk0C;
+                D_80290188[24] = n->unk0C;
+                if (D_8028FBD8.unk546 != 0 || D_802902D8.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &D_802902D8 ||
+                    D_801E7530[0].unk01 == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
+                    func_8018C700(n->unk0C, n->unk0E);
+                } else {
+                    func_80167604(0x20);
+                    D_8028FBD8.unk556 = n->unk0E;
+                }
+            }
+        }
+    }
+    for (i = 0; i < 15; i++) {
+        if (D_80290188[5 + i] > 0) {
+            if (D_80290188[5 + i] >= 2) {
+                D_80290188[5 + i]--;
+            } else {
+                func_8018D39C(i);
+            }
+        }
+    }
+}
 
 void func_8018C55C(void) {
     func_8018B650();

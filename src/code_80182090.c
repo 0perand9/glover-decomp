@@ -514,7 +514,7 @@ extern CurPlat D_802900E0;
  * (measured: a five-entry table gave $LC3, $LC2, $LC1, $LC0). Until this was
  * done the pair and the names were one GLOBAL_ASM pragma, D_80108BA0, and the
  * table was bytes in the main_data_r18 blob. */
-char *D_801EFD08[15] = {
+u8 *D_801EFD08[15] = {
     "rblades.ndo", "death.ndo", "frogspell.ndo",
     "sticky.ndo", "hercules.ndo", "fast.ndo",
     "blades.ndo", "bowling.ndo", "power.ndo",
