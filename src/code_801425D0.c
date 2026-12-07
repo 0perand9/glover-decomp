@@ -211,7 +211,6 @@ extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
-extern MtxF    D_801F0238;
 /* func_80142A10's globals. The model handles are Skel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
 extern Actor   D_8029F5D8[];

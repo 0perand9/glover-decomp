@@ -172,7 +172,6 @@ typedef union {
  * this halfword is ever touched: func_801A6FD0 stores the picture's unk18
  * in it. Then the quad D_801F0238. */
 extern s16 D_801F0232;
-extern MtxF D_801F0238;
 
 f32 sqrtf(f32 x);
 void func_80149C4C(Quat *q, Vec3f *dir);
