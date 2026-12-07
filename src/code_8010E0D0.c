@@ -254,7 +254,6 @@ extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
 extern s32    D_801E58B8;
-extern s32    D_801E5898;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
 /* The cursor's target scale and x offset, and the integer position it is

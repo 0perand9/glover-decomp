@@ -77,7 +77,6 @@ extern char D_801E66FC[];
 extern char *D_801EAD44[];
 extern char *D_801EAD98[];
 extern ObjB D_801F9208;
-extern s32 D_801E5898;
 extern s32 D_801E650C[];
 extern s32 D_801F6128[];
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
