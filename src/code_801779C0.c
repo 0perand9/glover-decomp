@@ -433,7 +433,6 @@ void func_80177A14(u8 arg0) {
     }
 }
 
-extern s32   D_801EF484;
 
 f32  sqrtf(f32 x);
 f32  func_80147460(f32 y, f32 x);
