@@ -154,6 +154,11 @@ extern MtxF D_801F0238;
 extern s16 D_801F19B0;
 extern Rgb D_801F19C0[];
 extern f32 D_801F1A94;
+
+/* The model the "big ball" switch gives the ball, an index into the names
+ * D_801F00A8 and the scales D_801EFDE8. (code_801BB710.c) */
+extern u8 D_801F21A0;
+
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

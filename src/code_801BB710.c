@@ -154,9 +154,6 @@ typedef struct CGroup {
 
 extern BallKind D_801ED934[];
 extern CGroup D_802993A0;
-/* The model the "big ball" switch gives the ball, an index into the names
- * D_801F00A8 and the scales D_801EFDE8. */
-extern u8     D_801F21A0;
 /* The switches that are on, bit n for record n. UNSIGNED, and the ROM
  * decides it: func_801BB9AC tests `D_80297BEC & (1 << n)` by building the
  * mask (`sllv` / `and`, 0x801BBA20 and 0x801BC078). On an s32 fold rewrites
