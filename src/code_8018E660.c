@@ -291,17 +291,6 @@ typedef struct ListN {
     /* 0x70 */ s32 count;
 } ListN;
 
-typedef struct NodeO {
-    /* 0x00 */ struct NodeO *prev;
-    /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ u8 pad08[0x28];
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31;
-    /* 0x32 */ u8 pad32[0x26];
-    /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ Vec3f unk74;
-} NodeO; /* 0x80 */
-
 typedef struct ListO {
     /* 0x00 */ NodeO sentinel;
     /* 0x80 */ s32 count;

@@ -1818,4 +1818,31 @@ typedef struct NodeN {
     /* 0x64 */ Vec3f unk64;
 } NodeN; /* 0x70 */
 
+/* NodeO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct NodeO {
+    /* 0x00 */ struct NodeO *prev;
+    /* 0x04 */ struct NodeO *next;
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ Vec3f unk14;
+    /* 0x20 */ Plat *unk20;
+    /* 0x24 */ Plat *unk24;
+    /* 0x28 */ s16 unk28;
+    /* 0x2A */ s16 id;
+    /* 0x2C */ u8 unk2C;
+    /* 0x2D */ u8 unk2D;
+    /* 0x2E */ u8 unk2E;
+    /* 0x2F */ u8 unk2F;
+    /* 0x30 */ u8 unk30;
+    /* 0x31 */ u8 unk31;
+    /* 0x32 */ s16 unk32;
+    /* 0x34 */ u16 unk34[6];
+    /* 0x40 */ u16 unk40[6];
+    /* 0x4C */ s16 unk4C;
+    /* 0x4E */ s16 unk4E;
+    /* 0x50 */ f32 unk50;
+    /* 0x54 */ f32 unk54;
+    /* 0x58 */ SfxSlot sfx;
+    /* 0x74 */ Vec3f unk74;
+} NodeO; /* 0x80 */
+
 #endif /* STRUCTS_H */
