@@ -4926,7 +4926,6 @@ s32 func_80128F0C(void) {
 extern Bullet *D_801F8468;
 extern Vec3f  D_801F846C;
 extern ObjC  *D_801F8478;
-extern Fog    D_8028D7E0;
 extern s16    D_801E767C;
 extern f32    D_801E7680;
 extern f32    D_801E7684;

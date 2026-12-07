@@ -1042,7 +1042,6 @@ extern Src   *D_802AA798[2];
 extern Lights D_802991A0;
 extern Vec3f  D_801EFCC0;
 extern Fog    D_801ED400;
-extern Fog    D_8028D7E0;
 extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;
 extern Joint  D_801F95F0;
