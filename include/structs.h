@@ -1886,4 +1886,7 @@ typedef struct Difficulty {
     /* 0x02 */ s16 unk02;
 } Difficulty; /* 0x04 */
 
+/* DmaWord: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef union { u32 v; u64 align; } DmaWord;
+
 #endif /* STRUCTS_H */
