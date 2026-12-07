@@ -1429,6 +1429,24 @@ D_801074A0 = 0x801074A0; // force_not_migration:True
 D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
 D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
 
+// code_801A6820 owns rcsid run 44 (ROM 0xC0E0..0xC200). Three of its
+// "doubles" are spimdisasm's, not the ROM's:
+// 0x8010B130 is func_801A7360's last literal (1.0f) plus the high word of
+// func_801A76CC's 4-aligned 1.5 -- uncut, that word is emitted twice once
+// func_801A76CC is C; 0x8010B140 is func_801A76CC's 3.0f plus the high word
+// of its 4-aligned 0.5.
+// The tail is the same problem as the other runs': func_801A87CC's last
+// literal is the 1.0f at 0x8010B1F0, and the twelve bytes behind it, 0001403A
+// 00013D22 00013A10, are linker fill up to 0x8010B200. Cut apart, the float
+// migrates into its function and the fill stays a unit of its own (the last
+// pragma of src/code_801A6820.c).
+D_8010B130 = 0x8010B130; // type:f32 size:0x4 function_owner:func_801A7360
+D_8010B134 = 0x8010B134; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B138 = 0x8010B138; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B140 = 0x8010B140; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B144 = 0x8010B144; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B148 = 0x8010B148; // type:f32 size:0x4 function_owner:func_801A76CC
+
 // code_801B4010 owns rcsid run 47 (ROM 0xCAC0..0xCCC0). Like run 49 above it,
 // its pool was built by the period assembler with no alignment, and two
 // function-to-function boundaries fall at 4 mod 8, inside what spimdisasm cuts

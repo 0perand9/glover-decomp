@@ -93,6 +93,31 @@ typedef struct Group {
     /* 0x0C */ Node2 *unk0C;
 } Group;
 
+/* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
+ * src/code_80179810.c have it, plus the two members func_801A76CC reads: the
+ * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
+ * 0x801A776C). */
+struct PlatRest {
+    /* 0x00 */ u8    pad00[2];
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ Vec3f unk04;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ u8    pad16;
+    /* 0x17 */ u8    unk17;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+}; /* 0x20 */
+
+/* One collision triangle, what func_8015B524 hands back: the plane's normal
+ * first (src/code_80179810.c's Poly). */
+struct ObjPlane {
+    /* 0x00 */ Vec3f n;
+    /* 0x0C */ f32   d;
+    /* 0x10 */ Vec3f v[3];
+    /* 0x34 */ u8    pad34[0x44];
+}; /* 0x78 */
+
 extern Gfx *D_80202240;
 extern Fog  D_801ED400;
 extern Group D_802993A0;
@@ -163,6 +188,7 @@ void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 void guMtxF2L(f32 mf[4][4], Mtx *m);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* The chained assignment with `next` inner is required. The value
  * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
@@ -323,7 +349,35 @@ void func_801A6FC0(Ptcl *o) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A7360.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A76CC.s")
+/* Sizes the shadow of a record that rides a platform (unk0C): 3 * (150 - h)
+ * / 150 of the platform's scale, at least half, where h is the height above
+ * the ground -- probed now, with the record moved down onto the ground and
+ * turned to its normal, when the platform's rest block says so (+0x17), and
+ * the rest block's stored one (+0x10) otherwise.
+ * The clamp is MAX() with the expression as an argument, so written twice:
+ * the ROM keeps the quotient in $f2 from the divide through the compare and
+ * on to the multiply while the 0.5 it is compared with goes to $f4, which is
+ * a block-local quotient copied into `s` behind the compare -- what cse
+ * leaves of the macro's second copy. With the quotient assigned to `s` and
+ * clamped by an `if`, or by MAX(0.5, s), `s` is one pseudo across the branch
+ * and lands in $f6 (59 and 58 of the 67 words). */
+void func_801A76CC(Ptcl *p) {
+    struct ObjPlane *poly;
+    void *plat;
+    f32 h;
+    f32 s;
+
+    if (p->unk0C->unk54->unk17) {
+        h = func_8015B524(&p->unk0C->act.unk34, &poly, &plat, NULL);
+        p->unk14 = p->unk0C->act.unk34;
+        p->unk14.y -= h - 1.5;
+        p->unk20 = poly->n;
+    } else {
+        h = p->unk0C->unk54->unk10;
+    }
+    s = MAX(0.5, (150.0f - h) * 3.0f / 150.0f);
+    p->unk38 = p->unk0C->act.unkBC.x * s;
+}
 
 void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
     Quat q;
