@@ -78,6 +78,21 @@ def local_named(tu):
     return [r for r in tu.recs if r.fields is not None and r.names and not r.origin.startswith("include/")]
 
 
+def local_tagged(tu):
+    return [r for r in tu.recs if r.fields is not None and r.tag and not r.origin.startswith("include/")]
+
+
+def drop_tag_def(path, tag):
+    """Delete `struct TAG { ... };` (no typedef), which retype.py does not."""
+    p = os.path.join(ROOT, path)
+    src = open(p).read()
+    m = re.search(r"^(struct|union)\s+%s\s*\{.*?^\}\s*;[^\n]*\n" % re.escape(tag), src, re.S | re.M)
+    if not m:
+        return False
+    open(p, "w").write(src[:m.start()] + src[m.end():])
+    return True
+
+
 def reached(rec):
     lay = I.layout(rec)
     return [(o, s, n, t) for o, s, n, t in lay[2] if n in rec.used] if lay else None
@@ -141,8 +156,8 @@ def analyse(tus, merge=False):
     for tu in tus:
         for r in local_named(tu):
             by_name[r.names[0]].append((tu.path, r))
-            if r.tag:
-                by_tag[r.tag].append((tu.path, r))
+        for r in local_tagged(tu):
+            by_tag[r.tag].append((tu.path, r))
     ready, skipped = [], {}
     for name, same in sorted(by_name.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         defs = list(same)
@@ -168,7 +183,8 @@ def analyse(tus, merge=False):
             if all(serves(cand[1], o[1]) for o in defs if o is not cand):
                 base = cand
                 break
-        members = [(d[0], d[1].names[0]) for d in defs]
+        # (file, the file's name for it, True when it is a bare `struct TAG {...};`)
+        members = [(d[0], d[1].names[0] if d[1].names else d[1].tag, not d[1].names) for d in defs]
         if base is None:
             hard = any(conflict_hard(a[1], b[1]) for i, a in enumerate(defs) for b in defs[i + 1:])
             if hard:
@@ -276,8 +292,12 @@ def attempt(c, log):
     if text is None:
         return fail(c, log, "cannot find the definition's text in %s" % c["base"])
     add_to_header(name, text, files, c["base"])
-    for f, local in members:
-        rc, out = sh([PY, "notes/reconcile/retype.py", "fit", f, local, name])
+    for f, local, bare in members:
+        # a bare tag keeps its spelling (`struct TAG *`): fit it to the shared
+        # definition by that tag, then delete the local body
+        rc, out = sh([PY, "notes/reconcile/retype.py", "fit", f, local, local if bare else name])
+        if rc == 0 and bare and not drop_tag_def(f, local):
+            rc, out = 1, "cannot find `struct %s {...};` to delete" % local
         if rc != 0:
             revert(files)
             return fail(c, log, "retype fit %s %s: %s" % (f, local, " | ".join(l.strip() for l in out.strip().split("\n")[-4:])))
@@ -299,7 +319,7 @@ def attempt(c, log):
         fn = [l.strip() for l in out.split("\n") if "functions whose" in l][:2]
         revert(files)
         return fail(c, log, "objects differ: %s %s" % (", ".join(bad), " | ".join(fn)[:300]))
-    other = sorted({m[1] for m in members if m[1] != name})
+    other = sorted({("struct " if m[2] else "") + m[1] for m in members if m[1] != name})
     sh(["git", "add", HDR] + files)
     rc, out = sh(["git", "commit", "-q", "-m", "structs.h: one definition of %s (%d files: %s)\n\n%s%s\nEvery game object links to the same bytes (objcheck)." % (
         name, len(files), ", ".join(R_short(f) for f in files),
