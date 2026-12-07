@@ -45,6 +45,43 @@
  *      the double 0.6 and fold pushes the float conversion into the arms, which
  *      is where the single 0.6f at 0x8010B458 comes from.
  *
+ * 4. EXCLUSION EVIDENCE FOR ITEM 1, added 2026-12-07 (agent allc-155-1a8;
+ *    every row scored against the ROM with the whole of code_801A8E30.c
+ *    compiled around it and the s16 prototype of item 2 in scope):
+ *
+ *      spelling of the red channel                              words
+ *      `r = 0xFF;` ahead of the inner if (the body below)       367/367
+ *      `r = 0xFF;` as the first statement of BOTH arms, i.e.
+ *        { r = 0xFF; g = 0xFF; bl = 0xFF; } else
+ *        { r = 0xFF; g = ...;  bl = ...;  }                     367/367
+ *      literal 0xFF at the one call, g and bl variables         336/367
+ *      the call written in each arm, g/bl variables,
+ *        literal 0xFF in both calls                             331/367 LCS
+ *      the call written in each arm, every argument an
+ *        expression (no locals at all)                          331/367 LCS
+ *      one call, literal 0xFF, g and bl as two ?: on the test   337/367 LCS
+ *
+ *    What the ROM shows: $a0 is loaded BEFORE the merge label func_801ABEA8
+ *    (0x801ABE4C, the slot of the bc1f that picks g/bl), and the merged tail
+ *    sign-extends $a1 and $a2 (sll/sra 16 at 0x801ABEC8..D4), so g and bl are
+ *    s16 variables converted at one call.  A literal argument of that one
+ *    call is loaded where the call is expanded, behind the label: no pass
+ *    moves it up (the label has two predecessors, so it starts a block for
+ *    cse and sched alike, and reorg's thread for the bc1f ends at it).  With
+ *    the call duplicated into the arms the then-arm's constants need no
+ *    sign-extension, so jump2 has no common tail that contains them.  The
+ *    0xFF in $a0 ahead of the merge is therefore a pseudo that is live
+ *    across it: a variable.  WHERE it was assigned is not recovered -- once
+ *    ahead of the if, or in each arm with g and bl, give the same bytes
+ *    (in the second form reorg fills the slot from the else arm and
+ *    try_merge_delay_insns deletes the then-arm's copy).  The second form
+ *    is the plainer source, a colour triple set per arm, and holds no
+ *    literal "pre-loaded ahead of a branch"; the ruling can take either.
+ *
+ *    On item 2: no prototype at all gives the same bytes as the s16 one if
+ *    the fourth argument is an s16 too (a local or a cast) -- both come to
+ *    "this file did not see (u8, u8, u8, s16, s16)".  Not measured here.
+ *
  * TU additions it needs besides item 2 (externs, read off the ROM):
  *    extern f32 D_801F1A64; extern f32 D_801F1A68; extern f32 D_801F1A70;
  *    extern f32 D_801F1A74; extern s16 D_801F0F0C;
