@@ -296,11 +296,19 @@ build/src/code_80139C40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_8013FBC0.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8013FBC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 22's object, [0x80147000, 0x8014A5C0) -- the vector/matrix/quaternion
-# maths layer. -O2, measured for this object rather than inherited: there is
-# not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) anywhere
-# in the range, against 13 of them in code_801425D0's object two objects
-# below. Assembler at -O1 as for every game TU.
-build/src/code_80147000.c.o: CC1FLAGS  := -O2 -G0 -quiet
+# maths layer. Optimised, measured for this object rather than inherited:
+# there is not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup)
+# anywhere in the range, against 13 of them in code_801425D0's object two
+# objects below. Assembler at -O1 as for every game TU.
+# -O3 and not -O2: -O3 is -O2 plus -finline-functions, and this object is the
+# one place in the game's code so far where the ROM shows the compiler
+# inlining on its own. Every use of a function defined earlier in the file and
+# under cc1's size limit is an expansion in place (nine callees, twenty-two
+# sites); the six `jal`s the object makes into itself all go to a function
+# defined LATER than the caller or over the limit. With -O3 and no `inline`
+# keyword anywhere all 57 functions are byte-identical; with -O2 the same
+# source differs in seven of them. The .c's header has the list.
+build/src/code_80147000.c.o: CC1FLAGS  := -O3 -G0 -quiet
 build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop

@@ -333,6 +333,19 @@ segments:
       # 0x70F0 is its 16-aligned "$Revision:" rcsid pair.
       - [0x70E4, rodata, main_rdata2a1pre]
       - [0x70F0, rodata, main_rdata2a1]
+      # Run 22 -- src/code_80147000.c (ROM 0x7160..0x7434, vram
+      # 0x80106160..0x80106434), the vector/quaternion maths object, cut AT its
+      # "$Revision:" pair (two `#ident` lines in the .c). Closed both ways:
+      # every %hi/%lo into the range comes from [0x80147000, 0x8014A5C0) and
+      # that text references no other run (the count is in the `c` segment's
+      # comment below). The run is function-ordered from end to end -- strings
+      # and the period assembler's undeduplicated li.s/li.d pool, doubles at
+      # 4 mod 8 included -- so the C writes every constant as a literal and
+      # the functions still in assembly carry theirs in their own .s.
+      # The upper cut is 0x7434: the twelve bytes there are code_8014A5C0's
+      # build stamp, not the compiler's, in a blob of their own.
+      - [0x7160, .rodata, code_80147000]
+      - [0x7434, rodata, main_rdata2a1c]
       # code_8014A5C0 (the HUD/sprite cluster) owns 0x7440..0x75F4 (0x7434 before
       # its "$Revision:" pair became `#ident` lines, see the cut below), the run the
       # `c` segment comment below already derives from the rcsid markers. It was
@@ -354,7 +367,7 @@ segments:
       # symbol_addrs.txt to stop spimdisasm emitting one.
       # The cut is AT the "$Revision:" pair (0x7440), which the .c emits from two
       # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
-      # the compiler's and rides at the end of main_rdata2a1.
+      # the compiler's and is the blob main_rdata2a1c.
       - [0x7440, .rodata, code_8014A5C0]
       # 0x75F4 is the next object's unreferenced 12-byte build stamp followed by
       # its "$Revision:" rcsid pair, the same 0x30-byte header every source file

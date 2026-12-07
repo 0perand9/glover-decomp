@@ -64,62 +64,72 @@ declared in `include/structs.h`.
 
 `notes/nearmiss/func_8014308C_premises_tested.c`.
 
-## 6. code_80147000.c: the four pragmas are one problem, and it is rodata ownership
+## 6. code_80147000.c: DONE -- the object owns its rodata, is built -O3, and has no pragma
 
-Not attempted this session; this is the plan, with the evidence that it is
-the right one. `src/code_80147000.c` does not own its rodata (run 22, ROM
-0x7160..0x7434): every constant is an `extern` into `main_rdata2a1`. Its four
-remaining functions (`func_80147260` 85/87, `func_80147704` 180/259,
-`func_801489F0` 66/147, `func_8014A040` 257/264) all stall on FP register
-allocation, and all four near-miss files write inlined helpers out by hand
-against per-instance externs. The ROM says the original did neither:
+The plan that stood here was executed (commits `2534e84` and the one after
+it). What it turned out to be, in the order it was found:
 
-* **The helpers were real inline functions.** `func_80147114`'s five-entry
-  pool (1.000001, -1.000001, 1.0 as doubles, then 10000.0f, 20000.0f) appears
-  seven times in the run: once for the function itself (0x80106194) and once
-  per expansion at 0x8010622C, 0x8010624C, 0x8010626C (`func_80147B10`),
-  0x8010628C, 0x801062AC, 0x801062CC (`func_80148000`). `"ACOSBETTER"` at
-  0x801061B4 is referenced by `func_80147260`, `func_80147704` and
-  `func_801489F0`: one string, one copy, three users, which is
-  `func_80147260`'s diagnostic expanded into the other two. (`"\n%f\n"` and
-  `"ACOS"` the same way for `func_80147114`, five users.)
-* **The constants were literals.** Inside `func_80147704` the expanded copy
-  of `func_80147260` tests its argument against 1.0 with `c.lt.s $f22,$f20`
-  at 0x80147884, and `$f22` is the 1.0 the CALLER loaded at 0x8014784C for
-  `1.0f + cosom` (D_80106208). An inline's `x > 1.0f` and the caller's
-  `1.0f + cosom` are one CONST_DOUBLE to cse; two externs are two loads. So
-  the pool entries are the assembler's, one per `li.s` that survived cse,
-  which is also why they are not deduplicated.
+* **Ownership cost nothing.** All 53 matched functions are byte-identical with
+  their 82 `extern` constants written as literals, bar `func_801496C8` (below).
+  The pool is the period assembler's, function-ordered, and fixup_asm's
+  `li.s`/`li.d` pooling reproduces it, 4-mod-8 doubles included.
+* **The object is `-O3`, not `-O2`.** The four stuck functions were all
+  hand-expanded copies of earlier functions. Written as plain calls and
+  compiled `-O3` (`-finline-functions`) the compiler expands them itself and
+  every register is the ROM's. The evidence that it is the flag and not nine
+  `inline` keywords is in the file's header: the ROM's six intra-object
+  `jal`s all go to a function defined *after* its caller or over cc1's size
+  limit, and every earlier, smaller function is expanded at every use (nine
+  callees, twenty-two sites). **Worth checking in every other `-O2` game
+  object**: an intra-object `jal` to a small function defined earlier in the
+  same file says `-O2`; none at all, with bodies repeated, says `-O3`.
+* **A hand-expanded copy is not the same RTL as an expansion.** The inliner
+  gives every parameter and return value a pseudo of its own. That was the
+  whole residual of `func_8014A040` (257/264 -> 264/264) and
+  `func_801489F0` (66/147 -> 147/147).
+* **A value read through two externs can hide a wrong statement.**
+  `func_801496C8` was 23/23 as `if (a > 2pi) a -= 2pi; ...` only because the
+  two 2pi's were two symbols; as one literal cse shares them (20 words). The
+  ROM's two loads need the first step to be a conditional expression.
+* **`func_80147260`'s two words were a spelling, not the allocator.** The
+  note on record had a byte-exact body that needed a `do { } while (0)` to
+  weight a reference count, correctly withheld. The second table lookup
+  re-seats the pointer (`t = D_801D41D0; t += i + 10000; b = *t;`), the first
+  lookup's own statements, and the registers fall out. And the fraction is a
+  variable of its own, which only the expansion inside `func_80147704` shows.
+* **`func_80147704`'s first block** (stuck on eight FP saves for twelve) is
+  four variables each assigned twice. A value in a callee-saved register that
+  is not tied to its own square is a multi-set pseudo.
 
-A hand-expanded body differs from an expanded inline in exactly the things
-these four are stuck on: `expand_inline_function` gives every parameter and
-the return value a pseudo of its own, which changes reference counts and
-live ranges for local-alloc and global-alloc. And a literal is a
-CONST_DOUBLE where an extern is a MEM (the `func_8014E8B4` precedent in
-glover.yaml: 76/80 with `extern const`, 80/80 with literals).
+## 7. `-O3` is probably the flag of every optimised game object, not of one file
 
-**Ownership can be taken in stages, in address order.** An object has one
-contiguous `.rodata`, emitted in function order; functions that still use
-externs emit nothing. So `[0x7160, .rodata, code_80147000]` can end at any
-function boundary of the pool, with the rest left as a `rodata` blob:
+Measured after section 6, on the three other game files in this branch's
+scope, as they stand on this branch (each still has pragmas; the C functions
+are what is compared, function by function at its ROM address, plus the
+object's `.text` size):
 
-    0x80106160  the "$Revision:" pair                       (two #ident lines)
-    0x80106184  func_80147114   "\n%f\n" "ACOS", then its five constants
-    0x801061B4  func_80147260   "ACOSBETTER", 1.0f -1.0f 10000.0 10000.0f 20000.0f
-    0x801061D8  func_801473F8   40000.0f
-    0x801061DC  func_80147460   ... 0x80106204
-    0x80106208  func_80147704   ... 0x8010622C
-    0x8010622C  func_80147B10   (three expansions of func_80147114) ...
+| file | `-O2`, as committed | `-O3`, as committed | `-O3`, every `__inline` / `static __inline` keyword deleted |
+|---|---|---|---|
+| `code_8015C350.c` (7 keywords) | identical | identical | **identical**, `.text` 11872 both |
+| `code_801425D0.c` (1, `static`) | identical | identical | **identical**, `.text` 8072 both |
+| `code_8014A5C0.c` (3, one `static`) | identical | identical | **identical**, `.text` 19356 both |
+| `code_80162BE0.c` (none) | identical | identical | -- |
 
-Stage 1 is the first four rows plus `func_80147460`: three matched functions
-respelled with literals, `func_80147260` either landed or kept as a pragma
-whose literals splat migrates (it is their only referent bar the shared
-string, which needs a `function_owner`). That is enough to try
-`func_80147704` as `func_80147260` expanded inline, which no earlier attempt
-could build. The doubles at 4 mod 8 (0x80106194 and friends) are the period
-assembler's pool, which fixup_asm reproduces for `li.d`; type any that stay
-in a pragma's `.s` as f32 pairs so spimdisasm writes no `.align 3`.
+So every `inline` keyword in those files is doing by hand what
+`-finline-functions` does unasked, and placing it exactly where the
+compiler's own rule (defined earlier in the file, under the size limit, not
+the function itself) would. `notes/code_80147000/intra_object_calls.py LO HI`
+lists an object's calls into itself with the callee's size and whether it is
+defined ahead of the caller; in `code_8015C350` the five calls to a small
+earlier function are to `func_8015CA7C` and `func_801626EC` (both call
+themselves) and `func_8015CD4C`, and `-O3` leaves all five as calls.
 
-One measurement already made toward it: declaring `func_80147260` `__inline`
-does not change its own out-of-line code (85/87 either way), so its two
-words are not explained by the inlining alone.
+What this is and is not: it is **not** a proof for those three files (both
+flag settings give the same bytes for what is matched so far), and nothing
+in them was changed. It is a strong prior for whoever writes their remaining
+functions: **a body of an earlier function repeated inside a later one is a
+plain call in the source**, and a hand-expanded copy will sit a few words
+off for the reason `func_8014A040` did. If the owner takes `-O3` as the
+project's flag, the keywords can go (measured byte-neutral above) and the
+"non-static `__inline` gives you both copies" entry in MATCHING_GUIDE.md
+becomes "the compiler did it".

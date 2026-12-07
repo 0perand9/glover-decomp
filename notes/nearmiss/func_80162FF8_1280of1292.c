@@ -128,6 +128,33 @@
  * Actor.unkCC and its first is a float, compared with -1.0f at 0x80164218,
  * so the normal is not an element of a pointer array to be looped over.)
  *
+ * A SEVENTH FAMILY, 2026-12-07: THE COMPILER'S OWN INLINING.  src/
+ * code_80147000.c turned out to be built -O3 (-finline-functions), and this
+ * file is byte-identical under -O3 as it stands (notes/ALLC_MID_NOTES.md
+ * section 7), so a `static` helper defined above this function would be
+ * expanded here and leave no copy of itself.  An expansion gives each
+ * parameter a pseudo of its own, copied where the call stands: exactly "a
+ * second pseudo, copied from the tested value behind the unk044 >= 2
+ * branch".  Three shapes were built under -O3 (this body carried into the
+ * current tree first: 1292 built, 1280 in place, the same twelve rows):
+ *   static void slope(Actor *who, Vec3f *n) { the body, its own sp30/sp40/d }
+ *                                                     1290     --
+ *       the expansion substitutes the constant &eye.unk34 into both calls
+ *       (two `lui $a1` pairs, no $s1), which the ROM does not have: the body
+ *       is NOT an expanded function.
+ *   static Vec3f *ground(Actor *who) { A && N ? unk04 : NULL }, n = ground(who)
+ *                                                     1294     --
+ *   static s32 grounded(...) { return unk044 >= 2; } for C, in five spellings
+ *       (if/return 1/return 0, the reverse, the comparison returned, ?:, and
+ *       taking the Col *), at the first site and at both
+ *                                                     1293 / 1294  --
+ *       jump1 turns the two returns into a store-flag, so there is no label
+ *       and the flag is materialised (slti / xori / beqz).
+ * Not tried: a helper that takes n and does nothing the ROM shows (a
+ * compiled-out check), which is the one shape left that both copies the
+ * parameter at that spot and leaves a multiply-reached return label there.
+ * The cse rule to beat is unchanged: the copy must not be merged back.
+ *
  * WHAT THE ROM DECIDED, measured on the way here:
  *  - THE VECTOR MACRO.  The eye's position is read `0($s0)` for x and
  *    absolutely for y and z at 0x801635F0, 0x80163680, 0x80163768/94 and

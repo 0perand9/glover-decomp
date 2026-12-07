@@ -1142,7 +1142,8 @@ typedef struct WidgetDesc {
     /* 0x0A */ u16 unk0A;            /* lhu at 0x8019C7AC, 0x801962E0 */
     /* 0x0C */ u16 unk0C;            /* 8014A5C0 (func_8014B7F0); named by it, the search found
                                       * no instruction of its own */
-    /* 0x0E */ s16 unk0E;            /* sh at 0x8019C808, 0x801962CC */
+    /* 0x0E */ u16 unk0E;            /* unsigned: lhu at 0x8014B8FC and 0x8014B954 (func_8014B8F8
+                                      * tests it and divides by it). sh at 0x8019C808, 0x801962CC */
 } WidgetDesc; /* 0x10 */
 
 /* A sprite: 0x38 bytes, and the size is the ROM's. It is allocated as
@@ -1175,7 +1176,10 @@ typedef struct Spr {
     /* 0x22 */ s8    unk22;          /* signed: lb at 0x8014C330. func_80177390 stores -width/2 */
     /* 0x23 */ s8    unk23;          /* lb at 0x8014C3C0 */
     /* 0x24 */ WidgetDesc unk24;     /* a whole struct: func_8014B7F0 assigns it from *desc */
-    /* 0x34 */ s16   unk34;          /* sh at 0x8014B8A4, 0x8019C804 */
+    /* 0x34 */ u16   unk34;          /* unsigned: func_8014B8F8 counts it down and tests the
+                                      * stored value with `andi 0xFFFF` (0x8014B918), and
+                                      * multiplies by it off `lhu` (0x8014B960). sh at
+                                      * 0x8014B8A4, 0x8019C804 */
     /* 0x36 */ u8    unk36;          /* the frame index. sb at 0x8014B874 */
     /* 0x37 */ u8    unk37;          /* sb at 0x8014B838 */
 } Spr; /* 0x38 */

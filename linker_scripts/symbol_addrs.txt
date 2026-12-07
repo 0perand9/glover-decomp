@@ -1598,3 +1598,12 @@ D_80106FC4 = 0x80106FC4; // type:f32 size:0x4
 // all words). The ROM reaches it only through its low half, `lh` of
 // 0x801E6716 for an s16 argument (0x80119F50), so splat names that half.
 D_801E6714 = 0x801E6714; // size:0x4
+
+// code_80147000 owns rcsid run 22, ROM 0x7160..0x7434 (vram 0x80106160..
+// 0x80106434). All 57 of its functions are C and write their constants as
+// literals, so the run needs no entry here. (While four of them were still
+// assembly it needed eight: an owner for the shared "ACOSBETTER" string and
+// f32 typing where the period assembler had pooled a double 4 mod 8 behind a
+// float -- 0x80106210, 0x80106228/2C, 0x80106308. They have to come back if
+// any of func_80147260, func_80147704, func_801489F0 is returned to a
+// pragma.)
