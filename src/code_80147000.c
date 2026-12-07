@@ -38,13 +38,37 @@
  *    is `addiu $sp,$sp,-0x30` with no fill between. Nothing new is claimed
  *    at that end.
  *
- * OPT LEVEL: -O2, measured for this object and not inherited from a
- * neighbour (notes/TU_MAP.md records that inferring it has been wrong twice).
- * There is not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame
- * setup) anywhere in [0x80147000, 0x8014A5C0), against 13 of them in
- * code_801425D0's object two objects below. The assembler stays at -O1.
+ * OPT LEVEL: -O3, i.e. -O2 plus -finline-functions, measured for this object
+ * and not inherited from a neighbour (notes/TU_MAP.md records that inferring
+ * it has been wrong twice). Optimised: there is not one `addu $fp,$sp,$zero`
+ * (0x03A0F021, SN cc1's -O0 frame setup) anywhere in [0x80147000,
+ * 0x8014A5C0), against 13 of them in code_801425D0's object two objects
+ * below. And -O3, not -O2, because the compiler inlined on its own:
  *
- * NO SPLAT MIS-SPLIT, checked rather than assumed. Because the object is -O2
+ *   - the ROM has six `jal`s from this object into itself, and every one is
+ *     to a function the compiler could not expand: func_80149428 (9 words)
+ *     twice, from callers DEFINED AHEAD of it, func_801499EC from one caller
+ *     ahead of it, and func_80147704 (259 words, twice) and func_801489F0
+ *     (147 words), which are over the size limit;
+ *   - every other use of an earlier function is an expansion of its body in
+ *     place, each with its own pool entries: func_80147114 nine times
+ *     (three each in func_80147B10 and func_80148000, two in
+ *     func_80149C4C, one in func_8014A040), func_801473F8 four times,
+ *     func_80147260 twice, and in func_8014A040 func_801496C8,
+ *     func_80149318, func_80149604, func_801470F8 and func_801488C0 once
+ *     and func_80148C3C twice: nine callees, twenty-two sites.
+ *
+ *   No function in this file is declared inline. With -O3 on the command
+ *   line and plain calls in the source all 57 functions are byte-identical,
+ *   the size limit falling where the ROM has it (func_80147260, 87 words, is
+ *   expanded; func_801489F0, which contains that expansion, is called). With
+ *   -O2 the same source calls where the ROM expands (seven functions
+ *   differ). The same bytes can be had at -O2 by marking those nine callees
+ *   `__inline`; that asks for nine keywords placed exactly where the
+ *   compiler's own rule would have put them. The assembler stays at -O1.
+ *
+ * NO SPLAT MIS-SPLIT, checked rather than assumed. Because the object is
+ * optimised
  * the -O0 loop-epilogue trap does not apply, and all 57 labels spimdisasm
  * emits are real function starts: every one is preceded by jr $ra + delay
  * slot, and every one whose first basic block contains no jr $ra (because the
@@ -399,15 +423,13 @@ void func_801470F8(Vec3f *dst, Vec3f *src) {
  *   0x801061A4): the period assembler pooled each li.d where it met it, on
  *   a 4-byte boundary, behind the two strings. fixup_asm's pooling does the
  *   same, so they are plain literals here.
- * - IT IS `__inline`, NOT STATIC: the ROM has this body at its own address
- *   (other objects call it) and seven more times inside func_80147B10,
- *   func_80148000 and func_80149C4C, each copy with its own five pool
- *   entries and all eight sharing the two strings. What says the copies are
- *   expansions of a function and were not written out is func_80147B10:
- *   see the note there. Declaring it inline leaves these 83 words as they
- *   are.
+ * - the ROM has this body at its own address (other objects call it) and
+ *   nine more times inside func_80147B10, func_80148000, func_80149C4C and
+ *   func_8014A040, each copy with its own five pool entries and all ten
+ *   sharing the two strings: the compiler's own expansions of calls (OPT LEVEL note at the
+ *   top; func_80147B10 has the sharpest evidence).
  * Scored 83/83 FULL MATCH. */
-__inline f32 func_80147114(f32 x) {
+f32 func_80147114(f32 x) {
     u16 *t = D_801D41D0;
 
     if (x > 1.000001) {
@@ -425,7 +447,79 @@ __inline f32 func_80147114(f32 x) {
     return *t / 20000.0f;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147260.s")
+/* Arc cosine by table WITH linear interpolation between neighbouring
+ * entries: func_80147114's companion over the same u16 table (entries are
+ * acos * 20000, index (x + 1) * 10000). Its diagnostic is "ACOSBETTER".
+ * func_80147704 and func_801489F0 contain an expansion of it each.
+ *
+ * ROM, 87 words:
+ *   8014726C li.s  $f22 = 1.0f, once, kept across the call
+ *   8014728C (x > 1.0f) | (x < -1.0f): both flags materialised and or'ed
+ *   801472D8 i = (s32)(x * 10000.0) in DOUBLE; i == 10000 returns 0.0f
+ *   8014730C f = x * 10000.0f in single; a = table[i + 10000] / 20000.0f
+ *   80147334 f > (f32)i ? g = f - (f32)i, i++
+ *   80147354   i == 10000: a *= 1.0f - g
+ *   80147364   else b = table[i + 10000] / 20000.0f (addressed off the
+ *              symbol), a = a * (1.0f - g) + b * g
+ *   80147394 mov.s $f0,$f4, the one return of a
+ *
+ * WHY THIS SOURCE:
+ * - the range test is the BITWISE `|` of the two compares; `||` branches.
+ * - `a = *t; a /= 20000.0f;` in two statements puts the converted u16
+ *   straight into a's register (72 -> 78 words right when it was found).
+ * - THE SECOND LOOKUP RE-SEATS t AND READS THROUGH IT, the first lookup's
+ *   own three statements over again: `t = D_801D41D0; t += i + 10000;
+ *   b = *t; b /= 20000.0f;`. The address still folds to the ROM's
+ *   symbol-plus-index form, but the two FP temporaries of the last
+ *   statement then get the ROM's registers (the table value in $f0, 1 - g
+ *   in $f2). Indexed, `b = D_801D41D0[i + 10000] / 20000.0f`, they come
+ *   out exchanged and 20000.0f moves to $f6: 78/87, the residual this
+ *   function was parked on (as 85/87 in another arrangement) for a long
+ *   time. `t = D_801D41D0 + i + 10000;` and `t = &D_801D41D0[i + 10000];`
+ *   are 78 as well; `b = *t / 20000.0f;` behind the re-seating is 87.
+ * - THE FRACTION IS ITS OWN VARIABLE g, not `f -= i`. Here the two spellings
+ *   are the same 87 words (f and g land in $f12 both). They are told apart
+ *   in func_80147704, where the expansion has the scaled value in $f2 and
+ *   the fraction in $f4 -- two registers, so two variables: 259/259 with g,
+ *   253 with `f -= i`.
+ * - the last arm is one expression, `a * (1.0f - g) + b * g` (the product
+ *   in a fresh register, then add.s into a's), and the i == 10000 arm
+ *   multiplies in place.
+ * Scored 87/87 FULL MATCH. */
+f32 func_80147260(f32 x) {
+    u16 *t = D_801D41D0;
+    s32 i;
+    f32 f;
+    f32 a;
+    f32 b;
+    f32 g;
+
+    if ((x > 1.0f) | (x < -1.0f)) {
+        func_80139D94("ACOSBETTER");
+    }
+    i = x * 10000.0;
+    if (i == 10000) {
+        return 0.0f;
+    }
+    f = x * 10000.0f;
+    t += i + 10000;
+    a = *t;
+    a /= 20000.0f;
+    if (f > i) {
+        g = f - i;
+        i++;
+        if (i == 10000) {
+            a *= 1.0f - g;
+        } else {
+            t = D_801D41D0;
+            t += i + 10000;
+            b = *t;
+            b /= 20000.0f;
+            a = a * (1.0f - g) + b * g;
+        }
+    }
+    return a;
+}
 
 /* Initialise the two u16 cells func_801473F8 consumes from the header of
  * the u16 table at D_801DDE20: D_80284DB4 = header[1] (0x7D in the ROM
@@ -542,15 +636,12 @@ f32 func_801473F8(f32 x) {
  *            second lwc1 of D_80106204 into $f0
  *
  * WHY THIS SOURCE:
- * - THE FOUR LOOKUPS ARE WRITTEN OUT here, each func_801473F8's text with
- *   its argument in y: `t = &D_801DDE20;` before the clamp, then
- *   `t += ... + 2;` (see that function for why). The ROM has that body four
- *   times, each copy dividing by its own pool entry (0x801061DC, E0, E4, F0,
- *   all 40000.0f), which is what four expansions of one literal give. That
- *   is also what an inline func_801473F8 called four times would give; this
- *   function was matched while the file's literals were externs, when only
- *   the written-out form could name four entries, and has been left as it
- *   matched.
+ * - THE FOUR LOOKUPS ARE CALLS OF func_801473F8, which the compiler
+ *   expands (OPT LEVEL note at the top): the ROM has that body four times,
+ *   each copy dividing by its own pool entry (0x801061DC, E0, E4, F0, all
+ *   40000.0f). (While this file's literals were externs the four copies
+ *   were written out by hand, each naming its own entry; the same 78
+ *   words.)
  * - x == 0: `r = D_80106200; if (!(y > 0.0f)) r = D_80106204;` is the
  *   ROM's order (first constant loaded unconditionally, then overwritten).
  *   Measured: `if (y > 0.0f) return A; else return B;`, the ternary, and an
@@ -561,46 +652,20 @@ f32 func_801473F8(f32 x) {
  *   the and of two setcc's; x is tested first in the ROM.
  * Scored 169/169 FULL MATCH. */
 f32 func_80147460(f32 y, f32 x) {
-    u16 *t;
-
     if (x == 0.0f && y == 0.0f) {
         return 0.0f;
     }
     if (x > 0.0f) {
         if (y > 0.0f) {
-            y = y / x;
-            t = &D_801DDE20;
-            if (y > D_80284DB6) {
-                y = D_80284DB6;
-            }
-            t += (s32)(y * D_80284DB4) + 2;
-            return *t / 40000.0f;
+            return func_801473F8(y / x);
         } else {
-            y = -y / x;
-            t = &D_801DDE20;
-            if (y > D_80284DB6) {
-                y = D_80284DB6;
-            }
-            t += (s32)(y * D_80284DB4) + 2;
-            return -(*t / 40000.0f);
+            return -(func_801473F8(-y / x));
         }
     } else if (x < 0.0f) {
         if (y > 0.0f) {
-            y = -x / y;
-            t = &D_801DDE20;
-            if (y > D_80284DB6) {
-                y = D_80284DB6;
-            }
-            t += (s32)(y * D_80284DB4) + 2;
-            return *t / 40000.0f + 1.570796327;
+            return func_801473F8(-x / y) + 1.570796327;
         } else if (y < 0.0f) {
-            y = x / y;
-            t = &D_801DDE20;
-            if (y > D_80284DB6) {
-                y = D_80284DB6;
-            }
-            t += (s32)(y * D_80284DB4) + 2;
-            return -1.570796327 - *t / 40000.0f;
+            return -1.570796327 - func_801473F8(x / y);
         } else {
             return 3.1415927f;
         }
@@ -614,7 +679,105 @@ f32 func_80147460(f32 y, f32 x) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_80147704.s")
+/* Quaternion slerp: res = slerp(from, to, t), by the textbook routine.
+ * The nearer of to / -to is taken (|from - to|^2 against |from + to|^2; the
+ * negated copy is a stack Quat); cosom is the 4D dot product. If 1 + cosom
+ * is not tiny: omega = acos(cosom) through func_80147260, and the weights
+ * are sin((1 - t) omega) / sin(omega) and sin(t omega) / sin(omega), or
+ * plain 1 - t and t when 1 - cosom is tiny. Otherwise (opposite
+ * quaternions) res is the perpendicular (-y, x, -w, z) and its xyz part is
+ * blended with sin((1 - t) pi/2), sin(t pi/2). Callers: code_801425D0.c,
+ * code_80165340.c, and func_80147B10 / func_80148000 below.
+ *
+ * ROM, 259 words:
+ *   80147750 the four differences, each squared into a register of its own,
+ *            then the four sums; the eight components stay loaded
+ *            throughout, so the block needs fifteen FP registers
+ *   801477E0 tmp = -to (to->x from its register, the rest reloaded)
+ *   80147810 cosom into $f20
+ *   80147884 func_80147260's body on cosom (pool 0x80106210..20)
+ *   80147994 sinf x3, the weights
+ *   801479CC res = sclp * from + sclq * q
+ *   80147A34 the opposite case
+ *
+ * WHY THIS SOURCE:
+ * - THE DIFFERENCES AND THE SUMS GO THROUGH FOUR VARIABLES ASSIGNED TWICE.
+ *   The ROM holds each difference in $f22 / $f24 / $f26 and squares it into
+ *   another register, and then holds each sum in those same registers: a
+ *   value that is not tied to its own square and sits in a callee-saved
+ *   register is a pseudo local-alloc would not take, i.e. one that is set
+ *   more than once. Written inside the comparison (the form that suits
+ *   func_80147B10, where the components are needed again afterwards) each
+ *   difference is squared in place, the sums overwrite the components, and
+ *   the function is 251 words with eight FP saves for the ROM's twelve.
+ *   Eight variables, four for the differences and four for the sums, are
+ *   251 words as well: it has to be the same four.
+ * - the first length is assigned (dm) and the second compared in place;
+ *   assigning both is the same 259 words.
+ * - `omega = func_80147260(cosom)` is a call the compiler expands (OPT LEVEL
+ *   note at the top). The expansion shares the caller's 1.0f: the range
+ *   test at 80147884 reads $f22, loaded at 8014784C for `1.0f + cosom`,
+ *   which is one literal in two places meeting in cse. A hand-written copy
+ *   of the body was the previous attempt and stopped at 180/259.
+ * - four more 1.0f / 0.00001f / pi/2 literals: each its own pool entry
+ *   where no cse path joins them (0x80106208, 0C, 24, 28).
+ * Scored 259/259 FULL MATCH. */
+void func_80147704(Quat *from, Quat *to, f32 t, Quat *res) {
+    Quat tmp;
+    f32 dx, dy, dz, dw;
+    f32 dm;
+    Quat *q;
+    f32 cosom;
+    f32 omega;
+    f32 sinom;
+    f32 sclp;
+    f32 sclq;
+
+    dx = from->xyz.x - to->xyz.x;
+    dy = from->xyz.y - to->xyz.y;
+    dz = from->xyz.z - to->xyz.z;
+    dw = from->w - to->w;
+    dm = dx * dx + dy * dy + dz * dz + dw * dw;
+    dx = from->xyz.x + to->xyz.x;
+    dy = from->xyz.y + to->xyz.y;
+    dz = from->xyz.z + to->xyz.z;
+    dw = from->w + to->w;
+    if (dm < dx * dx + dy * dy + dz * dz + dw * dw) {
+        q = to;
+    } else {
+        tmp.xyz.x = -to->xyz.x;
+        tmp.xyz.y = -to->xyz.y;
+        tmp.xyz.z = -to->xyz.z;
+        tmp.w = -to->w;
+        q = &tmp;
+    }
+    cosom = from->xyz.x * q->xyz.x + from->xyz.y * q->xyz.y + from->xyz.z * q->xyz.z + from->w * q->w;
+    if (1.0f + cosom > 0.00001f) {
+        if (1.0f - cosom > 0.00001f) {
+            omega = func_80147260(cosom);
+            sinom = sinf(omega);
+            sclp = sinf((1.0f - t) * omega) / sinom;
+            sclq = sinf(t * omega) / sinom;
+        } else {
+            sclp = 1.0f - t;
+            sclq = t;
+        }
+        res->xyz.x = sclp * from->xyz.x + sclq * q->xyz.x;
+        res->xyz.y = sclp * from->xyz.y + sclq * q->xyz.y;
+        res->xyz.z = sclp * from->xyz.z + sclq * q->xyz.z;
+        res->w = sclp * from->w + sclq * q->w;
+    } else {
+        res->xyz.x = -from->xyz.y;
+        res->xyz.y = from->xyz.x;
+        res->xyz.z = -from->w;
+        res->w = from->xyz.z;
+        sclp = sinf((1.0f - t) * 1.5707964f);
+        sclq = sinf(t * 1.5707964f);
+        res->xyz.x = sclp * from->xyz.x + sclq * res->xyz.x;
+        res->xyz.y = sclp * from->xyz.y + sclq * res->xyz.y;
+        res->xyz.z = sclp * from->xyz.z + sclq * res->xyz.z;
+    }
+}
 
 /* |x| the way this file writes it everywhere (func_8014944C, func_80149688):
  * a conditional expression, so the argument is evaluated twice on either
@@ -654,12 +817,12 @@ f32 func_80147460(f32 y, f32 x) {
  *   to test `> 0.0f`, then once in each arm, the second negated -- each
  *   with its own five pool entries (0x8010622C, 0x8010624C, 0x8010626C).
  *   Nobody computes one table lookup three times by hand; that is a macro
- *   that names its argument three times, handed a call that expands in
- *   place. So the lookup is an inline function and the absolute value a
- *   macro, and that one line compiles to the ROM's 316 words. (Until this
- *   file took its literals the three copies were written out, each naming
- *   its own externs: the same 316 words. The hand-written form is not
- *   excluded by the bytes, only by what it says the author did.)
+ *   that names its argument three times, handed a call the compiler expands
+ *   in place (OPT LEVEL note at the top). That one line compiles to the
+ *   ROM's 316 words. (Until this file took its literals the three copies
+ *   were written out, each naming its own externs: the same 316 words. The
+ *   hand-written form is not excluded by the bytes, only by what it says
+ *   the author did.)
  * Scored 316/316 FULL MATCH. */
 s32 func_80147B10(Quat *from, Quat *to, f32 max, Quat *res) {
     f32 f;
@@ -897,7 +1060,55 @@ void func_801488C0(Quat *dst, Quat *a, Quat *b) {
     *dst = t;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_801489F0.s")
+/* Quaternion to axis-angle: dst->w = 2 * acos(src->w) (the interpolating
+ * table lookup), and dst->xyz = src->xyz / sin(dst->w / 2) normalised, or
+ * (0, 1, 0) when that sine is zero. func_801499A0 calls it.
+ *
+ * ROM, 147 words:
+ *   80148A28 func_80147260's body on src->w (pool 0x80106304..18); its
+ *            result joins in $f2 and is doubled into $f20 (add.s
+ *            $f20,$f2,$f2)
+ *   80148B38 sinf(angle / 2.0f); dst->w = angle in the bc1t slot
+ *   80148B50 the three divides, then the normalise with the inline sqrt
+ *   80148C1C (0, 1, 0)
+ *
+ * WHY THIS SOURCE:
+ * - `func_80147260(src->w) * 2.0f` with the call expanded by the compiler
+ *   (OPT LEVEL note at the top). The expansion's return value is a pseudo
+ *   of its own, which is the ROM's `mov.s $f2,$f20` / `add.s $f20,$f2,$f2`:
+ *   the lookup's result and the angle are two values. Written out by hand
+ *   the two are one register and the function is a word short; that copy
+ *   stopped at 66/147.
+ * - `* 2.0f` is the add.s (x * 2 is x + x to this compiler), and the
+ *   `/ 2.0f` under sinf is a real div.s against the pool's 2.0f.
+ * - the normalise is written out: func_80149568 is defined further down
+ *   the file, where the compiler cannot expand it from here, and the ROM
+ *   has no call.
+ * Scored 147/147 FULL MATCH. */
+void func_801489F0(Quat *dst, Quat *src) {
+    f32 angle;
+    f32 s;
+    f32 len;
+
+    angle = func_80147260(src->w) * 2.0f;
+    s = sinf(angle / 2.0f);
+    dst->w = angle;
+    if (s != 0.0f) {
+        dst->xyz.x = src->xyz.x / s;
+        dst->xyz.y = src->xyz.y / s;
+        dst->xyz.z = src->xyz.z / s;
+        len = sqrtf(dst->xyz.x * dst->xyz.x + dst->xyz.y * dst->xyz.y + dst->xyz.z * dst->xyz.z);
+        if (len != 0.0f) {
+            dst->xyz.x /= len;
+            dst->xyz.y /= len;
+            dst->xyz.z /= len;
+        }
+    } else {
+        dst->xyz.x = 0.0f;
+        dst->xyz.y = 1.0f;
+        dst->xyz.z = 0.0f;
+    }
+}
 
 /* Axis-angle to quaternion: dst = (axis * sin(w/2), cos(w/2)), where src
  * holds the axis in x/y/z and the angle in w. src/code_80155B90.c already
@@ -1398,27 +1609,31 @@ void func_80149688(f32 *p) {
  *                                               negative: return a + 2pi
  *   8014971C jr ; nop
  *
- * WHY THIS SOURCE: BOTH steps are conditional expressions, and the first
- * goes into a second variable. The ROM loads 2pi twice (0x80106368 for the
- * compare and the subtraction, 0x80106370 for the addition), and that is
- * the whole evidence, because the three literals are one constant:
- * - `if (a > 2pi) a -= 2pi; return (a < 0.0f) ? a + 2pi : a;` -- the
- *   spelling this function carried while the two entries were two externs
- *   -- is 20 words with literals: all three uses sit in one cse path and
- *   share one li.d.
- * - with the first step a conditional expression (`r = (a > 2pi) ? a - 2pi
- *   : a;`, or the same as an if/else assigning r in both arms) the addition
- *   is behind a join that cse does not carry the constant across, the
- *   second li.d appears and the function is 23/23.
+ * WHY THIS SOURCE: BOTH steps are conditional expressions, the first
+ * assigned back to a. Two things in the ROM decide it.
+ * - The ROM loads 2pi twice (0x80106368 for the compare and the
+ *   subtraction, 0x80106370 for the addition), and the three literals are
+ *   one constant. `if (a > 2pi) a -= 2pi;` for the first step -- what this
+ *   function carried while the two entries were two externs -- is 20 words
+ *   with literals: all three uses sit on one cse path and share one li.d.
+ *   As a conditional expression the first step ends in a join cse does not
+ *   carry the constant across, and the second li.d appears.
+ * - func_8014A040 has an expansion of this function, and there the
+ *   argument, the wrapped value and the result are three registers
+ *   ($f4, $f2, $f4 again: `mov.s $f2,$f4` in the bc1fl slot, `mov.s
+ *   $f4,$f2` ahead of the `< 0` test). Assigning the first step to a
+ *   second local (`r = (a > 2pi) ? a - 2pi : a;`) is the same 23 words
+ *   HERE and one word short THERE, as is every arrangement with a second
+ *   variable that was tried (seven first steps by eight second steps, with
+ *   the argument passed directly and through a local). Assigned back to
+ *   the parameter both come out.
  * - the second step is the RETURNED conditional expression: the result goes
  *   straight to $f0 on both arms (mov.s in the likely slot, cvt.s.d into
- *   $f0). The statement form `if (r < 0.0f) r += 2pi; return r;` is 19/23.
+ *   $f0). The statement form `if (a < 0.0f) a += 2pi; return a;` is 19/23.
  * Scored 23/23 FULL MATCH. */
 f32 func_801496C8(f32 a) {
-    f32 r;
-
-    r = (a > 6.283185308) ? a - 6.283185308 : a;
-    return (r < 0.0f) ? r + 6.283185308 : r;
+    a = (a > 6.283185308) ? a - 6.283185308 : a;
+    return (a < 0.0f) ? a + 6.283185308 : a;
 }
 
 /* sinf((t + offset) / period): one sample of a sine wave of the given
@@ -1741,7 +1956,8 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q) {
  *   8014A008 q->y = 0, the tail every arm cross-jumps to
  *
  * WHY THIS SOURCE:
- * - THE TWO ACOS LOOKUPS ARE CALLS OF THE INLINE func_80147114, each
+ * - THE TWO ACOS LOOKUPS ARE CALLS OF func_80147114, which the compiler
+ *   expands (OPT LEVEL note at the top), each
  *   expansion with its own pool entries (0x801063A4..C0, 0x801063C8..E4).
  *   The expansion gives each copy its own locals, which is what the ROM
  *   shows: the table base is in $s1 in the first copy and $s2 in the
@@ -1787,7 +2003,59 @@ void func_80149C4C(Quat *q, Vec3f *dir) {
     q->xyz.y = 0.0f;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80147000/func_8014A040.s")
+/* The orientation of an actor standing on a surface with normal n: its yaw
+ * about +Y (taken from the global axis-angle D_801ED3E0, whose angle is set
+ * here from a->unk78.y) followed by the tilt that takes +Y onto n. The tilt
+ * axis is the horizontal perpendicular of n, normalised, and its angle
+ * acos(n->y); a normal pointing straight down has no such axis, so that
+ * case turns half a circle about +X and mirrors the yaw (2pi - yaw,
+ * wrapped). src/code_80165340.c calls it with (Actor *, Quat *, Plane *);
+ * the normal is the plane's first member.
+ *
+ * This is src/code_8015C350.c's func_801628F4 over again (that one takes
+ * the perpendicular of the normal as it is; this one first copies the
+ * normal's XZ part into a vector of its own). There the helpers are CALLED
+ * -- func_801496C8, func_801470F8, func_80149604, func_80147114,
+ * func_80148C3C, func_801488C0 -- being in another object. Here, with all
+ * of them defined above, the compiler expands every one (OPT LEVEL note at
+ * the top). That is the whole function: eight expansions, 264 words.
+ *
+ * WHY THIS SOURCE:
+ * - with the calls written as calls every register is the ROM's at the
+ *   first writing. The previous attempt had the bodies that own literals
+ *   copied in by hand and stopped at 257/264 after forty spellings of the
+ *   wrap alone:
+ *   an expansion gives each parameter and each return value a pseudo of
+ *   its own, which is what the ROM's registers show and what copied text
+ *   does not have. (func_801496C8 had to be right first; see there.)
+ * - `v.y = 0.0f` between the XZ copy and the normalise is the ROM's
+ *   `sw $zero,0x34($sp)` at 8014A148; without it that word is a nop.
+ *   func_80149318 copies x and z only and func_801470F8 reads x and z
+ *   only, so nothing reads the store.
+ * Scored 264/264 FULL MATCH. */
+void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
+    Quat ax;
+    Quat r;
+    Vec3f v;
+
+    if (n->y == -1.0f) {
+        D_801ED3E0.w = func_801496C8(6.283185308 - a->unk78.y);
+        ax.w = 3.1415927f;
+        ax.xyz.x = 1.0f;
+        ax.xyz.y = 0.0f;
+        ax.xyz.z = 0.0f;
+    } else {
+        D_801ED3E0.w = a->unk78.y;
+        func_80149318(&v, n);
+        v.y = 0.0f;
+        func_80149604(&v);
+        func_801470F8(&ax.xyz, &v);
+        ax.w = func_80147114(n->y);
+    }
+    func_80148C3C(out, &D_801ED3E0);
+    func_80148C3C(&r, &ax);
+    func_801488C0(out, &r, out);
+}
 
 /* Initialise a sprite object (ObjB, the 0x74-byte record of
  * src/code_8014A5C0.c): bind the named image, place it at (x, y) with depth

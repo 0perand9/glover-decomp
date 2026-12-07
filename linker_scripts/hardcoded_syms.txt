@@ -158,13 +158,6 @@ D_8011C7F0 = 0x8011C7F0;
  * 0x802994B4. */
 D_802994B0 = 0x802994B0;
 
-/* "\n%f\n" and "ACOS" in src/code_80147000.c's own .rodata (run 22). The C
- * emits them as literals of func_80147114, so no object labels them, and
- * func_8014A040 -- still assembly, with an expanded copy of func_80147114 in
- * it -- refers to them by these names. Both go when func_8014A040 is C. */
-D_80106184 = 0x80106184;
-D_8010618C = 0x8010618C;
-
 /* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
  * data pragmas; this names the double's own head so func_801B3EF4 can reach it
