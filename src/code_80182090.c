@@ -259,8 +259,6 @@ typedef struct Buzzer {
     /* 0x74 */ Vec3f unk74;
 } Buzzer;
 
-
-
 typedef struct Cameo {
     /* 0x00 */ u8  pad00[0xC];
     /* 0x0C */ s32 count;
@@ -270,9 +268,6 @@ typedef struct Cameo {
 extern Cameo *D_801EFCEC;
 extern void func_8012ACE4(Cameo *c);
 
-extern char D_80109040[];
-extern char D_8010904C[];
-extern char D_80109080[];
 extern char D_801090B8[];
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
@@ -310,8 +305,6 @@ typedef struct Unk82 {
 } Unk82;
 
 
-extern char D_80109420[];
-extern char D_80109454[];
 extern f32 D_801EFCF4;
 
 extern void func_80133900(void *arg0);
@@ -355,36 +348,16 @@ extern s16 D_80297C10;
 extern s16 D_801EFD44;
 extern Vent *D_801EFCE8;
 extern UnkFCF0 *D_801EFCF0;
-extern u8 D_80109488[];
-extern u8 D_80109494[];
-extern u8 D_801094A0[];
-extern u8 D_801094A8[];
-extern u8 D_801094DC[];
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern char D_80108D34[];
-extern char D_80108D40[];
-extern char D_80108D4C[];
-extern char D_80108D8C[];
 extern void *memcpy(void *dst, void *src, s32 n);
 extern void func_80151FD0(Holder **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];
-extern f32 D_80108DB8;
 extern u8  D_80109100[];
-extern u8  D_80109234[];
-extern u8  D_80109278[];
-extern u8  D_801092C0[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
 extern void  func_801BAF8C(Blur *blur);
 extern void func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
-
-
-
-
-
-
-
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -840,12 +813,12 @@ void func_80182F0C(Actor *actor, u8 arg1) {
 
 void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
     if (plat->unk38 == NULL) {
-        plat->unk38 = func_8013FCDC(0x5C, 1, D_80108D34);
+        plat->unk38 = func_8013FCDC(0x5C, 1, "Plat_Path");
     }
     if (plat->unk38->numPoints < 20) {
         plat->unk38->unk54 = 1;
         if (plat->unk28 == 0) {
-            plat->unk38->points[plat->unk38->numPoints] = func_8013FCDC(0x18, 1, D_80108D40);
+            plat->unk38->points[plat->unk38->numPoints] = func_8013FCDC(0x18, 1, "Path_Point");
             if (arg4 == 0) {
                 plat->unk38->points[plat->unk38->numPoints]->unk0C = 1;
             } else {
@@ -863,10 +836,10 @@ void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
                 }
             }
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80108D4C, D_802904D0.count));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot follow path - it is an orbiter\n", D_802904D0.count));
         }
     } else {
-        func_80139D70(sprintf(D_8025D578, D_80108D8C, D_802904D0.count));
+        func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d has too many POINTS!\n", D_802904D0.count));
     }
 }
 
@@ -899,7 +872,7 @@ void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
         actor->unk34.x = x;
         actor->unk34.y = y;
         actor->unk34.z = z;
-        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80108DB8;
+        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
         actor->unk9C = D_801ED3D0;
         if (!(actor->unk28 & 4)) {
             if (actor->unkC8->unk0C->unk14->numPolys == 0) {
@@ -908,16 +881,6 @@ void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
         }
     }
 }
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108D34.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108D40.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108D4C.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108D8C.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108DB8.s")
 
 /* The case bodies come out in source order while the jump table is indexed by
  * case number, so the ROM's layout -- 0, 1, 5, 2, 3, 4, 6 -- is the order the
@@ -1396,7 +1359,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
 
     if (arg0 == 0x58) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk14, *arg1, 2);
         *arg1 += 2;
@@ -1406,7 +1369,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x59) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk24, *arg1, 2);
         *arg1 += 2;
@@ -1418,7 +1381,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x5A) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk1C, *arg1, 2);
         *arg1 += 2;
@@ -1433,17 +1396,17 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
                 arg2->unk20 = func_8017DBA0(sp18[0]);
                 if (arg2->unk20 == NULL) {
-                    func_80139D70(sprintf(D_8025D578, D_8010904C, sp18[0], D_802904D0.count));
+                    func_80139D70(sprintf(D_8025D578, "WARNING!! No such parent tag %d for platform %d\n", sp18[0], D_802904D0.count));
                 }
             } else {
-                func_80139D70(sprintf(D_8025D578, D_80109080, D_802904D0.count));
+                func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d has parenttag after first point\n", D_802904D0.count));
             }
         }
         return 1;
     }
     if (arg0 == 0x73) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk0C, *arg1, 2);
         *arg1 += 2;
@@ -1453,7 +1416,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x74) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, D_80109040);
+            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk34[0], *arg1, 0xC);
         *arg1 += 0xC;
@@ -1509,12 +1472,12 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109040.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_8010904C.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109080.s")
-
+/* "Plat_Spin", func_801852EC's last string. It is still a pragma, and
+ * func_801852EC and seven later functions still name it as an extern, because
+ * func_801857D4's assembly references the symbol; it becomes a literal at its
+ * first use in func_801852EC when that function lands (so do D_801090D0 and
+ * D_80109100, which func_801857D4's own .s defines and later C functions
+ * share). */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801090B8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_801857D4.s")
@@ -1969,7 +1932,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80109234, D_802904D0.count));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot orbit - more than one point specified\n", D_802904D0.count));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
@@ -1993,7 +1956,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
 
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80109278, D_802904D0.count));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot ORBITPAUSE - ORBITFLIP already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2004,18 +1967,12 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk28->unk10, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801092C0, D_802904D0.count));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot ORBITFLIP - ORBITPAUSE already specified\n", D_802904D0.count));
         }
         return 1;
     }
     return 0;
 }
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109234.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109278.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801092C0.s")
 
 s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 sp20[9];
@@ -2286,11 +2243,6 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109420.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109454.s")
-
 s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     u16 sp18[8];
     f32 sp28[6];
@@ -2333,7 +2285,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80109420));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
         }
         return 1;
     }
@@ -2364,7 +2316,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
                 func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
                                             arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
         } else {
-            func_80139D70(sprintf(D_8025D578, D_80109454));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
         }
         return 1;
     }
@@ -2408,7 +2360,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     }
     if (arg0 == 0x6D) {
         if (arg2->unk38 == NULL) {
-            arg2->unk38 = func_8013FCDC(0x5C, 1, D_80108D34);
+            arg2->unk38 = func_8013FCDC(0x5C, 1, "Plat_Path");
         }
         memcpy(&arg2->unk38->unk58, *arg1, 4);
         *arg1 += 4;
@@ -2416,16 +2368,6 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     }
     return 0;
 }
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109488.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80109494.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801094A0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801094A8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801094DC.s")
 
 s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp18[8];
@@ -2437,7 +2379,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC0) {
         if (arg2->act.unkC8 != NULL) {
             if (arg2->act.unkC8->unk18 != NULL) {
-                arg2->act.unkDC = func_8013FCDC(0x50, 1, D_80109488);
+                arg2->act.unkDC = func_8013FCDC(0x50, 1, "PlatAnim");
                 func_80133900(&arg2->act);
             }
         }
@@ -2467,7 +2409,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x65) {
-        arg2->unk24 = func_8013FCDC(0x10, 1, D_80109494);
+        arg2->unk24 = func_8013FCDC(0x10, 1, "Plat_Dest");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
@@ -2527,7 +2469,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x82) {
-        p = func_8013FCDC(0xC, 1, D_801094A0);
+        p = func_8013FCDC(0xC, 1, "spike");
         p->unk08 = arg2;
         arg2->unk14 |= 4;
         p->unk00 = 0;
@@ -2539,12 +2481,12 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->act.unkBC, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801094A8, D_802904D0.count));
+            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d has scale after first point\n", D_802904D0.count));
         }
         return 1;
     }
     if (arg0 == 0x7A) {
-        arg2->unk30 = func_8013FCDC(0x28, 1, D_801094DC);
+        arg2->unk30 = func_8013FCDC(0x28, 1, "Plat_Str");
         memcpy(arg2->unk30->unk0C, *arg1, 0xC);
         *arg1 += 0xC;
         memcpy(&arg2->unk30->unk18, *arg1, 2);

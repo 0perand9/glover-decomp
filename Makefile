@@ -357,6 +357,12 @@ build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80180A80.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80182090.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x9BA0..0xA4F0 and its last literal,
+# func_80188A5C's "Plat_Str", ends at 0xA4E8; the eight zero bytes up to
+# code_80188F90's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for code_801779C0 above). They rode in the D_801094DC
+# pragma while that string was assembly.
+build/src/code_80182090.c.o: FIXUPFLAGS := --pad-rodata16
 # vram 0x80188F90-0x8018A9C8, between the "_imp_??_" and "@streamb" object-seam
 # records. -O2, checked directly: no $fp frame anywhere in the range, delay
 # slots carry real instructions, and loop values live in $s0-$s7/$fp across
