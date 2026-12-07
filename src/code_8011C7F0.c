@@ -1653,7 +1653,6 @@ extern s32   D_801E75AC;
 extern s32   D_801E75B0;
 extern s32   D_801E75B4;
 extern char *D_801EADA4[];
-extern char *D_801EADC8[];
 extern char *D_801EAE70[];
 extern char *D_801EAEAC[][3];
 void func_8011CD50(s32 arg0);
