@@ -178,11 +178,11 @@ def analyse(tus, merge=False):
             skipped[name] = "%s is another type's name in %s" % (name, ", ".join(R_short(c) for c in clash))
             continue
         order = sorted(same, key=lambda d: (-(I.layout(d[1]) or (0,))[0], -len(reached(d[1]) or []), d[0]))
-        base = None
-        for cand in order:
-            if all(serves(cand[1], o[1]) for o in defs if o is not cand):
-                base = cand
-                break
+        # every definition that serves the rest, best first: when one file's
+        # accesses cannot be respelled (a member named through a macro
+        # argument), its own definition is tried as the text instead
+        alts = [cand for cand in order if all(serves(cand[1], o[1]) for o in defs if o is not cand)]
+        base = alts[0] if alts else None
         # (file, the file's name for it, True when it is a bare `struct TAG {...};`)
         members = [(d[0], d[1].names[0] if d[1].names else d[1].tag, not d[1].names) for d in defs]
         if base is None:
@@ -209,7 +209,7 @@ def analyse(tus, merge=False):
         if deps:
             skipped[name] = "its definition (%s) names types only that file has: %s" % (base[0], ", ".join(sorted(deps)))
             continue
-        ready.append(dict(name=name, base=base[0], members=members, text=None))
+        ready.append(dict(name=name, base=base[0], members=members, text=None, alts=[x[0] for x in alts]))
     return ready, skipped
 
 
@@ -404,7 +404,12 @@ def main():
         landed = 0
         for c in ready:
             tried.add(c["name"])
-            if attempt(c, log):
+            ok = attempt(c, log)
+            for alt in (c.get("alts") or [])[1:4]:
+                if ok:
+                    break
+                ok = attempt(dict(c, base=alt), log)
+            if ok:
                 landed += 1
         write_log(log, {n: w for n, w in skipped.items() if n not in tried}, rounds)
         if not landed:
