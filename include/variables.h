@@ -102,6 +102,7 @@ extern Difficulty D_801E7500[];
 extern s16 D_801E7620;
 extern s16 D_801E7658;
 extern Joint *D_801E76B0;
+extern s16 D_801E76D4;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

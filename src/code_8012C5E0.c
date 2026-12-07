@@ -163,7 +163,6 @@ extern Level D_801E6910[];
 extern LevelBest D_801E6790[];
 
 extern f32 D_801E76D0;
-extern s16 D_801E76D4;
 extern s16 D_801E76D6;
 extern s16 D_801E76D8;
 extern s16 D_801E76DA;
