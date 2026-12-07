@@ -858,7 +858,7 @@ D_8010B544 = 0x8010B544; // type:f32 size:0x4 force_not_migration:True
 D_8010B568 = 0x8010B568; // type:u32 size:0x8
 // The tail of run 46: the twelve bytes of linker fill behind
 // func_801B3EF4's 4-aligned 0.7 double (0x8010BAAC), a unit of its own, the
-// last pragma of src/code_801AE510.c. The floats that used to be pinned here
+// `rodata` filler main_rdata2c_r46z in glover.yaml. The floats that used to be pinned here
 // (D_8010B8AC/B0/B4, D_8010BAA8) are literals in C now.
 D_8010BAB4 = 0x8010BAB4; // type:u32 size:0xC force_not_migration:True
 // func_801B31A8's 2.0f.  spimdisasm folded it with the high word of
@@ -1139,24 +1139,21 @@ D_80100C00 = 0x80100C00; // type:f32 size:0x4
 D_80100C04 = 0x80100C04; // type:f32 size:0x4
 
 // code_8015C350 owns rcsid run 27, ROM 0x81C0..0x8498 (vram 0x801071C0..
-// 0x80107498). Three entries, each undoing one thing that stops spimdisasm
-// from migrating a literal into the function that owns it.
+// 0x80107498). One entry, undoing the thing that stops spimdisasm from
+// migrating a literal into the function that owns it.
 //
 // The "$Revision:" pair at the head needs no entry and no pragma any more:
 // the .c emits it from two `#ident` lines.
-//
-// 0x801072D4: the period assembler pooled this object's li.d constants with
-// no alignment, so func_8015F098's first double (0.05) sits 4 mod 8, directly
-// behind func_8015EE6C's last float (4.0f at 0x801072D0). spimdisasm cuts at
-// the 8-aligned address and makes one "double" of the two; declaring the
-// upper word as its own f32 puts the cut on the function boundary.
 //
 // 0x8010745C: "Freeing sprite %d from %s\n". With `compiler: IDO` a string is
 // not migrated on a reference alone, and this one has two referencing
 // functions besides: func_801626EC and the copy of it inlined into
 // func_801627AC. The out-of-line function owns it, as in the ROM, where it
 // precedes func_801628F4's pool.
-D_801072D4 = 0x801072D4; // type:f32 size:0x4 function_owner:func_8015F098
+//
+// (0x801072D4, func_8015F098's first double sitting 4 mod 8 behind
+// func_8015EE6C's last float, had an f32 entry here while that function was
+// assembly. It is C now.)
 D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
 
 // code_801779C0 owns rcsid run 30, ROM 0x9570..0x9780 (vram 0x80108570..
@@ -1389,8 +1386,8 @@ D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
 // The tail is the same problem as the other runs': func_801A87CC's last
 // literal is the 1.0f at 0x8010B1F0, and the twelve bytes behind it, 0001403A
 // 00013D22 00013A10, are linker fill up to 0x8010B200. Cut apart, the float
-// migrates into its function and the fill stays a unit of its own (the last
-// pragma of src/code_801A6820.c).
+// migrates into its function and the fill stays a unit of its own (the
+// `rodata` filler main_rdata2c_r44z in glover.yaml).
 D_8010B130 = 0x8010B130; // type:f32 size:0x4 function_owner:func_801A7360
 D_8010B134 = 0x8010B134; // type:f32 size:0x4 function_owner:func_801A76CC
 D_8010B138 = 0x8010B138; // type:f32 size:0x4 function_owner:func_801A76CC
@@ -1415,7 +1412,7 @@ D_8010B1F4 = 0x8010B1F4; // type:u32 size:0xC force_not_migration:True
 // ("Z\0??"), is linker fill up to code_801B6370's pair at 0x8010BCC0, not a
 // literal. spimdisasm made one "double" of the two and left it standalone;
 // cut apart, the float migrates into its function and the fill stays a unit
-// of its own (the last pragma of src/code_801B4010.c), so it does not vanish
+// of its own (the `rodata` filler main_rdata2c_r47z in glover.yaml), so it does not vanish
 // on the day func_801B614C becomes C.
 D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:func_801B4BBC
 D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:func_801B614C
@@ -1428,8 +1425,8 @@ D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
 // are linker fill up to 0x8010BDB0, not literals. spimdisasm made one unit of
 // the three words and left it standalone, so it would double the 16.0f the
 // day func_801B7984 became C; cut apart, the float migrates into its function
-// and the fill stays a unit of its own (the last pragma of
-// src/code_801B6370.c).
+// and the fill stays a unit of its own (the `rodata` filler
+// main_rdata2c_r48z in glover.yaml).
 // Two more "doubles" in the same run straddle function pools: 0x8010BD38 is
 // func_801B6B3C's 0.7f plus the high word of func_801B70F8's 4-aligned 2pi, and
 // 0x8010BD48 is func_801B70F8's 2^31 float plus func_801B7344's 2pi high word.

@@ -7,9 +7,8 @@
  * actor layer -- list membership, motion, platform carrying, triggers and
  * teardown.  It owns rodata run 27 (ROM 0x81C0..0x8498), so every literal
  * below is written as a literal; the pool is the period assembler's, in
- * li.s/li.d order.  32 of its 36 functions are C.  Still assembly:
- * func_8015D020, func_8015E0A0 and func_80160EFC (not attempted) and
- * func_8015F098 (notes/nearmiss/func_8015F098_515of542_LCS.c).
+ * li.s/li.d order.  33 of its 36 functions are C.  Still assembly:
+ * func_8015D020, func_8015E0A0 and func_80160EFC.
  *
  * Seven functions here are `__inline` without `static` -- func_8015C4C8,
  * func_8015CA7C, func_8015CC70, func_80160728, func_80160830, func_801625F0
@@ -542,7 +541,174 @@ void func_8015EE6C(Actor *arg0) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/func_8015F098.s")
+/* An actor standing on an armed trigger (stats->unk0C) is teleported.
+ * stats->unk03 counts the shrink down; at zero the actor is moved -- onto
+ * the trigger's platform, swapped with the other of Glover and the ball, or
+ * to the trigger's own point -- and the camera, if it follows this actor, is
+ * dragged along by the same step; then unk03 counts the grow back up.
+ * unkBC is the actor's scale; the ball's is derived from its first
+ * collision sphere's radius, in double. Returns 1 while shrinking.
+ *
+ * WHY THIS SOURCE:
+ * - THE SPARK LOOP IS A LOOP THAT RUNS ONCE, `for (i = 0; i < 1; i++)`: the
+ *   ROM keeps its counter in $s1 (`addu $s1,$zero,$zero` at 8015F0C4,
+ *   `addiu $s1,$s1,1` at 8015F120) and hoists &sp18 into $s2 ahead of it.
+ * - THE THREE RANDOM OFFSETS GO THROUGH ONE VARIABLE, r. At the third the
+ *   ROM has `addiu $v0,$v0,-15` AHEAD of the `lwc1` of sp18.z and of the
+ *   next call's `li $a0,5` (8015F130..38), where the first two have
+ *   lwc1-then-addiu. sched1 puts an insn directly in front of its consumer
+ *   when it is the one assignment of its pseudo (x.i.sched: priority
+ *   7f000001); at the third site the subtraction then lands behind the
+ *   `li`, which has the same priority and the later position. With r set
+ *   three times the subtraction is not promoted and the tie goes the ROM's
+ *   way. Written in the expression (`sp18.z += func_80147000(31) - 15`),
+ *   through three variables, or through a variable at the third site only,
+ *   those two words are exchanged: 540/542 each.
+ * - the camera block uses the shared objects' members (D_8028F9C8.unk100 is
+ *   the point the camera follows, .unk004.unk34 its own position;
+ *   D_8028F8E0.unk34 the eye's): the eye's x keeps a register, everything of
+ *   the camera's is absolute. With the camera's position at offset 0 of an
+ *   object of its own, as an earlier layout had it, this block is eight
+ *   words short.
+ * - the chained scale assignments store z, y, x off one value.
+ * Scored 542/542 FULL MATCH. */
+s32 func_8015F098(Actor *arg0) {
+    Vec3f sp18;
+    Trig *t;
+    s32 i;
+    s32 r;
+
+    if (arg0->unkD4 == 0) {
+        return 0;
+    }
+    if (arg0->unkD4->unk0C != 0) {
+        for (i = 0; i < 1; i++) {
+            sp18 = arg0->unk34;
+            r = func_80147000(31) - 15;
+            sp18.x += r;
+            r = func_80147000(31) - 15;
+            sp18.y += r;
+            r = func_80147000(31) - 15;
+            sp18.z += r;
+            func_801B66D4(5, &sp18, &D_801ED3C4, 0, 0);
+        }
+        if (arg0->unkD4->unk03 == 0) {
+            t = arg0->unkD4->unk0C;
+            arg0->unkD4->unk03 = -t->unk12;
+            if (arg0->unkD4->unk03 == 0) {
+                if (arg0 == &D_8029F978) {
+                    D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
+                        D_8029F978.unkD8->unk58[0].unk18 * 0.05 / 9.0;
+                } else {
+                    arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z = 0.05f;
+                }
+                arg0->unkD4->unk0C = 0;
+            }
+            if (t->unk14 != 0) {
+                if (t->unk14->unk2C != 0) {
+                    if (t->unk14->unk2C->unk38[1] != 0.0f) {
+                        func_801490AC(&sp18, &t->unk00, t->unk14->unk2C->unk38[1]);
+                    } else if (t->unk14->unk2C->unk38[0] != 0.0f) {
+                        func_8014915C(&sp18, &t->unk00, t->unk14->unk2C->unk38[0], 0);
+                    } else if (t->unk14->unk2C->unk38[2] != 0.0f) {
+                        func_8014915C(&sp18, &t->unk00, t->unk14->unk2C->unk38[2], 2);
+                    }
+                    arg0->unk34.x = sp18.x + t->unk14->act.unk34.x;
+                    arg0->unk34.y = sp18.y + t->unk14->act.unk34.y;
+                    arg0->unk34.z = sp18.z + t->unk14->act.unk34.z;
+                } else {
+                    arg0->unk34.x = t->unk00.x + t->unk14->act.unk34.x;
+                    arg0->unk34.y = t->unk00.y + t->unk14->act.unk34.y;
+                    arg0->unk34.z = t->unk00.z + t->unk14->act.unk34.z;
+                }
+                if (t->unk0C & 0x20) {
+                    arg0->unkD8->unk17C = arg0->unkD8->unk178 = t->unk14;
+                    if (t->unk14->unk30 != 0) {
+                        arg0->unk34.y = t->unk14->act.unk34.y +
+                                        t->unk14->unk08.y * t->unk14->act.unkBC.y / t->unk14->unk30->unk04;
+                    } else {
+                        arg0->unk34.y = t->unk14->act.unk34.y + t->unk14->unk08.y;
+                    }
+                }
+            } else if (t->unk0C & 0x40) {
+                if (arg0 == &D_802902D8) {
+                    sp18 = D_8029F978.unk34;
+                    D_8029F978.unk34 = D_802902D8.unk34;
+                    D_802902D8.unk34 = sp18;
+                    D_8029F978.unkD4->unk03 = -t->unk12;
+                    D_8029F978.unkD4->unk0C = t;
+                    D_8029F978.unkD8->unk58[0].unk18 = D_8029F978.unkD8->unk58[0].unk1C = 0.0f;
+                } else if (arg0 == &D_8029F978) {
+                    sp18 = D_8029F978.unk34;
+                    D_8029F978.unk34 = D_802902D8.unk34;
+                    D_802902D8.unk34 = sp18;
+                    D_802902D8.unkD4->unk03 = -t->unk12;
+                    D_802902D8.unkD4->unk0C = t;
+                    D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
+                }
+            } else {
+                arg0->unk34 = t->unk00;
+            }
+            if (D_8028F9C8.unk100 == &arg0->unk34) {
+                D_8028F8E0.unk34.x += arg0->unk34.x;
+                D_8028F8E0.unk34.y += arg0->unk34.y;
+                D_8028F8E0.unk34.z += arg0->unk34.z;
+                D_8028F8E0.unk34.x -= arg0->unk40.x;
+                D_8028F8E0.unk34.y -= arg0->unk40.y;
+                D_8028F8E0.unk34.z -= arg0->unk40.z;
+                D_8028F9C8.unk004.unk34.x += arg0->unk34.x;
+                D_8028F9C8.unk004.unk34.y += arg0->unk34.y;
+                D_8028F9C8.unk004.unk34.z += arg0->unk34.z;
+                D_8028F9C8.unk004.unk34.x -= arg0->unk40.x;
+                D_8028F9C8.unk004.unk34.y -= arg0->unk40.y;
+                D_8028F9C8.unk004.unk34.z -= arg0->unk40.z;
+            }
+            if (t->unk0C & 0x10) {
+                arg0->unk58.x = arg0->unk58.y = arg0->unk58.z = 0.0f;
+            }
+            arg0->unk34.y += arg0->unk30;
+            arg0->unk40 = arg0->unk34;
+            func_80178134(0x13E, &arg0->unk34, 100, 0x80);
+            if (arg0 == &D_802902D8) {
+                func_8018D39C(3);
+            }
+            return 0;
+        }
+        if (arg0->unkD4->unk03 > 0) {
+            arg0->unkD4->unk03--;
+            if (arg0 == &D_8029F978) {
+                D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
+                    (f32)(D_8029F978.unkD4->unk03 * 0.05 * D_8029F978.unkD8->unk58[0].unk18) /
+                    (D_8029F978.unkD4->unk0C->unk10 * 9.0);
+            } else {
+                arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z =
+                    (f32)(arg0->unkD4->unk03 * 0.05) / arg0->unkD4->unk0C->unk10;
+            }
+            return 1;
+        }
+        arg0->unkD4->unk03++;
+        if (arg0 == &D_8029F978) {
+            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
+                (f32)((D_8029F978.unkD4->unk0C->unk12 + D_8029F978.unkD4->unk03) * 0.05 *
+                      D_8029F978.unkD8->unk58[0].unk18) /
+                (D_8029F978.unkD4->unk0C->unk12 * 9.0);
+        } else {
+            arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z =
+                (f32)(arg0->unkD4->unk0C->unk12 + arg0->unkD4->unk03) * 0.05 / arg0->unkD4->unk0C->unk12;
+        }
+        if (arg0->unkD4->unk03 == 0) {
+            if (arg0 == &D_8029F978) {
+                D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
+                    D_8029F978.unkD8->unk58[0].unk18 * 0.05 / 9.0;
+            } else {
+                arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z = 0.05f;
+            }
+            arg0->unkD4->unk0C = 0;
+        }
+    }
+    return 0;
+}
+
 /* Carry something along with the platform it stands on (arg8) or hangs from
  * (arg9): add the platform's pull (func_8015CE38), then its own movement
  * since last frame and that of every parent, then turn the position -- and

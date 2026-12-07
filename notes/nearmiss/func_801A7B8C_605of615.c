@@ -55,9 +55,46 @@
  *        in the loop -- but the materialised 0/1 survives into the output
  *        (`bc1t / li 1 / move 0 / beqz`), so that is not it either;
  *      - `(s + c < t) ? c + s : t` for the fade's second arm: 59.
- *    Not tried: any combination of the above with the integer predicate, or
- *    a different statement structure for the fade. The count is read off the
- *    `.loop` dump ("Loop from 440 to 633: 59 real insns.").
+ *    The count is read off the `.loop` dump ("Loop from 440 to 633: 59 real
+ *    insns."); it is count_loop_regs_set's, i.e. every INSN, JUMP_INSN and
+ *    CALL_INSN between the loop notes at the time loop.c runs (after cse1,
+ *    its dead-insn sweep and jump).
+ *
+ *    SECOND ROUND (2026-12-07), each measured the same way:
+ *      - the height read into a local first (`h = sh->unk00; if (h != -1)`
+ *        and `h` passed on): still 59, and six words worse (599 LCS);
+ *      - the list walked with a saved link (`nb = b->prev` at the top,
+ *        `b = nb`): 60, and the link moves to the loop top (575 LCS);
+ *      - both: 60 (570).
+ *    THE OTHER WAY loop.c LEAVES A CONSTANT IN A LOOP IS EXCLUDED: a movable
+ *    whose register is also used outside the loop is not moved when its set
+ *    is conditional (scan_loop, the `maybe_never` test). That would explain
+ *    the 360000.0f alone, but it does not decrement the threshold, so the
+ *    next movable, the -1.0f, would then be hoisted at 61 >= 59 -- and the
+ *    ROM rebuilds the -1.0f and &D_801ED3E0 inside the loop as well
+ *    (0x801A7F1C, 0x801A7F44). All three staying in means the count itself
+ *    was at least 62.
+ *    WHAT KIND OF INSN IS MISSING. It must be live when loop.c runs and
+ *    leave no instruction: a copy that combine or local-alloc's tying
+ *    removes (a source temporary, or the parameter and return copies of an
+ *    inlined function), not dead code (cse's sweep has already run) and not
+ *    a statement (the 615 words are accounted for). Three such copies in a
+ *    17-statement loop is what an inlined accessor would leave; nothing in
+ *    the ROM names one, and none was found that keeps the three reloads of
+ *    the shadow pointer the ROM makes (0x801A7EB8, 0x801A7F18, 0x801A7F40).
+ *    -O3 (2026-12-07). src/code_801A6820.c is byte-identical at -O3 with its
+ *    `inline` keywords deleted, so a small static function defined earlier
+ *    and expanded here by -finline-functions is a real possibility, and it
+ *    would leave exactly such copies. Measured at -O3: this body unchanged
+ *    scores the same; a static wrapper for the draw taking (actor, position,
+ *    offset), used in the bullet loop alone or in the actor loop's two plain
+ *    arms as well, still gives 59 insns in the bullet loop and is eight words
+ *    worse (597 LCS). No earlier function of the file (func_801A6820 ..
+ *    func_801A7AC4) has a body that appears in this one.
+ *    The inline `isPl(a)` of section 2 has no independent trace either (no
+ *    out-of-line copy, no second open-coded copy), so by the owner's test it
+ *    is not admissible and the plain spelling is the one that is 9 words
+ *    off there.
  *
  * 2. THE CONSTRUCT THAT NEEDS A RULING: `isPl(a)`.
  *

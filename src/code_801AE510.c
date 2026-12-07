@@ -1294,11 +1294,3 @@ void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
         func_8018D39C(0xB);
     }
 }
-
-/* The last pragma of this file, and it stays one: the twelve bytes behind
- * func_801B3EF4's 0.7, 3F3F305F 5F6E6F6E 5F727474 ("??0__non_rtt"), are not
- * data of this object. They are what the period linker left in its buffer
- * when it padded the run up to the next object's 16-byte boundary
- * (0x8010BAC0), the same fill as the pad_* units in .text; no C produces
- * them. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB4.s")
