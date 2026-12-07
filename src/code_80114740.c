@@ -138,7 +138,59 @@ void func_80114740(void) {
     D_801F6CB8 = 300.0f;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80114784.s")
+#define ABS(x) ((x) > 0 ? (x) : -(x))
+
+/* Draws the story text one page at a time: record D_801F6CA0's second string
+ * slides across the middle of the screen (x offset D_801F6CB4) while record
+ * D_801F6CB0's first string rises underneath it (y offset D_801F6CB8), each
+ * fading with its distance from rest. D_801F6C9C counts the frames a page
+ * has been at rest; after 50 both lines move on, and once the line is 500
+ * off screen the next record is taken.
+ *
+ * The two eased steps and the two alphas are each one expression per
+ * variable: the ROM stores each eased value once behind the merge, and
+ * computes 255 - |x| as `255 - x` in one arm and `x + 255` in the other,
+ * which is the subtraction distributed over ABS's two arms. */
+void func_80114784(void) {
+    s32 alpha;
+    s32 alpha2;
+
+    if (D_801F6CB4 > 500.0f) {
+        D_801F6C9C = 0;
+        D_801F6CB0++;
+        D_801F6CB4 = -300.0f;
+        D_801F6CB8 = 300.0f;
+        if (D_801EAF00[D_801F6CB0].unk00[0] == 0) {
+            D_801F6CA0 = D_801F6CB0;
+            if (D_801EAF00[D_801F6CB0].unk04[0] != 0) {
+                D_801F6CB0++;
+            }
+        }
+    }
+    if (D_801F6CB4 < -1.0f) {
+        D_801F6CB8 += D_801F6CB4 / 3.0f;
+        D_801F6CB4 -= D_801F6CB4 / 3.0f;
+        if (D_801F6CB4 > -1.0f) {
+            D_801F6CB4 = 0;
+        }
+    } else {
+        D_801F6C9C++;
+        if (D_801F6C9C > 50) {
+            D_801F6CB8 += (D_801F6CB4 / 2.0f < 1.0f) ? 1.0f : D_801F6CB4 / 3.0f;
+            D_801F6CB4 += (D_801F6CB4 / 2.0f < 1.0f) ? 1.0f : D_801F6CB4 / 3.0f;
+        }
+    }
+    alpha = (255.0f - ABS(D_801F6CB4) < 0) ? 0 : 255.0f - ABS(D_801F6CB4);
+    alpha2 = (255.0f - ABS(D_801F6CB4 * 2) < 0) ? 0 : 255.0f - ABS(D_801F6CB4 * 2);
+    func_80145680(1);
+    if ((D_801F6CA0 == D_801F6CB0 - 1 && D_801F6C9C < 51) || (D_801EAF00[D_801F6CB0 + 1].unk00[0] == 0 && D_801F6C9C > 50)) {
+        func_801469E4((s32)D_801F6CB4 + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
+    } else {
+        func_801469E4(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
+    }
+    func_801469E4(160, (s32)D_801F6CB8 / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CB0].unk00, 1);
+    func_80145680(0);
+}
 
 s32 func_80114C5C(void) {
     D_801E6680 = 0;
