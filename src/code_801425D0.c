@@ -971,7 +971,6 @@ extern MtxF    D_80284D74;
 extern void func_80149940(void);
 extern void func_80153588(Mdl *m);
 extern void func_801528E0(Mdl *m);
-extern void guMtxF2L(f32 mf[4][4], Mtx *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
 /* Draws one node of an actor's model and recurses into its child (unk34) and
