@@ -148,7 +148,20 @@ void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
 s32  func_80110598(MenuInput *arg0, State *arg1);
 
-void func_80110520(void) {
+/* Starts or ends a slot copy: the first press remembers the slot under the
+ * cursor as the source, the second asks to overwrite if the cursor has moved.
+ * It is a menu item's callback (D_801E58BC[2].items[3].unk0C, the word at
+ * 0x801E5B00), and func_80110598's case 3 calls it: its body is in the ROM there, statement
+ * for statement (0x801120D0), and nothing in the ROM jumps to it.
+ *
+ * `__inline`, without `static`, gives both copies with the object compiled
+ * -O2 as the Makefile has it; without the keyword the call is a jal (1867 of
+ * func_80110598's 1896 words). Compiled -O3 no keyword is needed: all five
+ * functions are byte-identical with it and without it, and the object's
+ * three other calls into itself are the ones -finline-functions leaves alone
+ * (func_80112808, defined after its caller; func_80110598, 1896 words). So
+ * the bytes do not say which of the two the original had. */
+__inline void func_80110520(void) {
     if (D_801E65A0 == 0) {
         D_801F6864 = D_801EAB24;
     } else if (D_801EAB24 != D_801F6864) {
@@ -213,10 +226,8 @@ void func_80110520(void) {
  *  - the three `arg1->cur = 0; D_801F6860 = k; D_801E65A8 = 1;` tails are
  *    in that order (six orders measured; the others leave a store in the
  *    wrong place or the first tail merged into the other two).
- *  - case 3's toggle is func_80110520's body, statement for statement, and
- *    it is written out here because this object is compiled -O2: a plain
- *    `func_80110520();` is a jal (1867). Compiled -O3 the call is expanded
- *    to these same bytes, and the other four functions do not change.
+ *  - case 3's toggle is a call of func_80110520, expanded in place (see
+ *    there). Written out statement by statement it is the same bytes.
  *  - `(s32)arg1->cur` is tested signed throughout (bgtz/blez/slti at
  *    0x80111114, 0x80111138, 0x80111B4C, 0x80111D4C). */
 
@@ -552,13 +563,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                         break;
                     }
                 }
-                if (D_801E65A0 == 0) {
-                    D_801F6864 = D_801EAB24;
-                } else if (D_801EAB24 != D_801F6864) {
-                    D_801E65A4 = 1;
-                }
-                D_801E65A0 = D_801E65A0 == 0;
-                D_801E58A8--;
+                func_80110520();
                 if (D_801E65A0 == 0) {
                     D_801E65A8 = 0;
                     arg1->cur = 3;
