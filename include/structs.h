@@ -289,7 +289,7 @@ typedef struct ActStats {
     /* 0x0A */ u8  unk0A;           /* named by 801B4010 ("it has been under one"). 80165340 clears the
                                      * ball's: `sb $zero,0xA($v0)` at 0x80168950 and `sb $zero,0xA($t0)` at
                                      * 0x80169488 (func_80167604) */
-    /* 0x0B */ u8  pad0B;
+    /* 0x0B */ u8  unk0B;           /* 80155B90: sb 0xB($v1) at 0x8015A6D8 (func_80158F84) */
     /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
     /* 0x10 */ f32 unk10;           /* 801425D0 */
     /* 0x14 */ f32 unk14;           /* 801425D0 */
