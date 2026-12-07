@@ -224,7 +224,6 @@ extern f32    D_801F6430[];
 extern s32    D_801F6128[];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
-extern s32    D_801E650C[];
 extern s32    D_801E64FC[];
 extern f32    D_801E64E8[];
 extern f32    D_801E658C;

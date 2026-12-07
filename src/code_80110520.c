@@ -93,8 +93,6 @@ extern char    *D_801EAD5C[];
  * register holding &[12] (0x80110938) and [8][lang] as +0x18 off &[6]
  * (0x80111B14). */
 extern char    *D_801EADF8[][3];
-/* The four swing slots' kinds, src/code_8010E0D0.c's array. */
-extern s32      D_801E650C[];
 
 int  abs(int x);
 s32  sprintf(char *s, const char *fmt, ...);
