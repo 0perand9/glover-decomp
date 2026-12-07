@@ -745,6 +745,10 @@ SDK_LIBAUDIO_TUS := \
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+# drvrnew.c owns a .rodata run (two per-function pools and alFxNew's jump
+# table) that ends eight bytes short of env.c's 16-byte line; the trailing
+# .align 4 supplies them. Must follow the SDK_LIBAUDIO_TUS line it overrides.
+build/src/libaudio/drvrnew.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The assert handler at 0x801CA030, which every asserting SDK object calls. It
 # is two words and holds no constants, so it needs the --sdk assembler regime
 # but not --no-construct-floats.

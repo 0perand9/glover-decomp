@@ -655,6 +655,16 @@ segments:
       # stay in the asm run below.
       - [0xD310, .rodata, libultra/gu/sinf]
       - [0xD368, rodata, main_rdata2c2gu2]
+      # libaudio/drvrnew.c's .rodata: ROM 0xD440..0xD480, vram
+      # 0x8010C440..0x8010C480. One pool per function, both cc1's own:
+      # _init_lpfilter's f64 16384.0 at 0xD440, then alFxNew's six-entry jump
+      # table at 0xD448 and its three doubles (16384.0 again for the inlined
+      # copy of _init_lpfilter, 173123.4, 2^32) at 0xD460. cc1's 0x38 bytes
+      # end at 0xD478; the eight zero bytes up to env.c's run are the original
+      # linker's alignment and come from this object's trailing .align 4
+      # (--pad-rodata16 in the Makefile). Nothing outside the object references
+      # the range.
+      - [0xD440, .rodata, libaudio/drvrnew]
       # env.c's own .rodata run: ROM 0xD480..0xD4F0, vram
       # 0x8010C480..0x8010C4F0. Sixteen bytes of assert pair ("EX" and
       # "env.c"), then alEnvmixerPull's seventeen-entry jump table at 0xD490,
@@ -2011,16 +2021,15 @@ segments:
       # instruction. The upper seam at 0x801C86E0 is PAD-proved (one zero word
       # at 0x801C86DC over alSaveNew's FILLED "addiu $sp, $sp, 0x18").
       #
-      # Six of the eight are C. _init_lpfilter and alFxNew keep their pragmas
-      # for one compiler-layer word each -- cc1 lowers the signed 16-bit
-      # "lp->fc >> 1" as lhu/sll 16/sra 17 where the ROM has lh/sra 1 -- see
-      # src/libaudio/drvrnew.c and notes/LIBAUDIO.md.
+      # All eight are C. _init_lpfilter and alFxNew were held back for one
+      # word each, "lh / sra 1" in the ROM against cc1's "lhu / sll 16 /
+      # sra 17" for `lp->fc >> 1`, long recorded as a compiler difference. It
+      # is a source spelling: `(lp->fc * SCALE) >> 15` gives the ROM's two
+      # instructions under cc1-sn0001 (src/libaudio/drvrnew.c).
       #
-      # Because those two are still assembly, this object's .rodata
-      # (0x8010C440-0x8010C478) and its .data run (0x801F4420-0x801F45B0) are
-      # referenced ONLY from their .s files and stay in the data splat; they
-      # become this file's own when the last two functions do. That is why
-      # there is no `.rodata, libaudio/drvrnew` subsegment here yet.
+      # The object owns its .rodata (0x8010C440-0x8010C480, the `.rodata,
+      # libaudio/drvrnew` subsegment above) and its .data (0x801F4420-
+      # 0x801F45B0, the six effect parameter tables, cut out of main_data_a).
       - [0x0C8EB0, c, libaudio/drvrnew]
       - [0xC96DC, asm, pad_801C86DC]
       # libaudio's load.c: the wave loader every physical voice begins with,
@@ -2976,6 +2985,18 @@ segments:
       # boundary at 0x801F43E0, where the rest of the run continues.
       - [0xF53D0, .data, libultra/os/initialize]
       - [0xF53E0, data, main_data_a]
+      # libaudio/drvrnew.c's .data: ROM 0xF5420..0xF55B0, vram
+      # 0x801F4420..0x801F45B0. The six effect parameter tables alFxNew's
+      # switch selects between (small room, big room, echo, chorus, flange and
+      # the empty one), 0x68 + 0x88 + 4 * 0x28 = 0x190 bytes of s32 in
+      # declaration order, flush on both ends: nothing pads. The chain is the
+      # one the objects around it use: this sibling is emitted at drvrnew's
+      # TEXT position (0x801C7EB0, between os/initialize and io/aisetnextbuf,
+      # as its data is between theirs), and main_data_a2 -- the rest of the
+      # old main_data_a, env.c's eqpower table onwards -- is hoisted in front
+      # of the next sibling.
+      - [0xF5420, .data, libaudio/drvrnew]
+      - [0xF55B0, data, main_data_a2]
       # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
       # 0x801F46F0, which the function reads and writes as its hardware-fixup
       # flag. It is .data and not .bss even though it initialises to zero --

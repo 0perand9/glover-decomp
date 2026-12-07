@@ -1,5 +1,5 @@
 /* drvrnew.c -- the constructors for every stage of libaudio's synthesis graph.
- * vram 0x801C7EB0-0x801C86DC, eight functions, six of them C here.
+ * vram 0x801C7EB0-0x801C86DC, eight functions, all C: 523 of 523 words.
  *
  * Boundary evidence. The run is unpadded from end to end: every one of the
  * seven internal seams is a jr $ra delay slot immediately followed by the next
@@ -8,27 +8,11 @@
  * FILLED delay slot ("addiu $sp, $sp, 0x18"), so they cannot be a delay-slot
  * artefact, and alAdpcmPull begins the next object at 0x801C86E0.
  *
- * The whole object HAS been recovered as C: the all-C version builds 523 out
- * of 523 words of this run, byte for byte, once one three-instruction sequence
- * cc1 emits twice is rewritten to the two instructions the ROM has (see
- * below). The two functions that contain that sequence are left as pragmas
- * here so this file can land as it stands; their C is kept beside this one.
- *
- *   0x801C7EC8 (in _init_lpfilter)  and  0x801C831C (in alFxNew's inlined copy
- *   of it) are `lp->fc >> 1` -- a signed 16-bit field shifted right by one.
- *   The ROM lowers it as "lh $v1, 0x0($a0)" / "sra $v1, $v1, 1". Every gcc in
- *   tools/ -- sn272 cc1-sn0001 and cc1-sn0006, gcc272, gcc272kmc, gcc281pm,
- *   sn64gcc -- lowers it as "lhu" / "sll 16" / "sra 17" instead, for all six
- *   source spellings tried, because combine's simplify_shift_const folds the
- *   sign extension into the shift. Nothing about the C chooses between the
- *   two, and the merged form appears NOWHERE in this ROM: over the whole 2 MB
- *   there are zero "sra r,r,17"-style merged right shifts and exactly two
- *   "lh -> sra r,r,1" pairs, which are these two sites.
- *
  * This object owns the .data run 0x801F4420-0x801F45B0: the six effect
  * parameter tables alFxNew's switch selects between. They are .data and not
- * .rodata, so they are non-const in the source, and they belong to alFxNew --
- * they stay splats while it does. The slot order inside a section is fixed
+ * .rodata, so they are non-const in the source; they are defined below, ahead
+ * of alFxNew, and the run ends flush on eqpower (env.c's) at 0x801F45B0. The
+ * slot order inside a section is fixed
  * independently by reverb.c: alFxParamHdl splits its parameter id as
  * (id-2)%8 / (id-2)/8 and dispatches 0..7 as input, output, fbcoef, ffcoef,
  * gain, chorus rate, chorus depth, lowpass cutoff -- exactly the order alFxNew
@@ -39,6 +23,9 @@
  * and then alFxNew's own 16384.0, 173123.4 and 2^32. The same 16384.0 appears
  * twice in that run because cc1 pools constants per FUNCTION -- one entry for
  * the out-of-line _init_lpfilter and one for the copy inlined into alFxNew.
+ * The eight zero bytes from 0x8010C478 to env.c's run at 0x8010C480 are the
+ * original linker's alignment, this object's trailing .align 4
+ * (--pad-rodata16 in the Makefile).
  *
  * What the ROM proved here that was not already known:
  *
@@ -70,8 +57,184 @@
  */
 #include "synthInternals.h"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/drvrnew/_init_lpfilter.s")
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/drvrnew/alFxNew.s")
+/* The chorus modulator's range and the hundredths-of-a-cent-to-log-ratio
+ * constant, the same two reverb.c uses: 2.0 becomes the "add.d $f0,$f0,$f0" at
+ * 0x801C81A4 and 173123.4 is the pooled divisor at 0x8010C468. */
+#define RANGE   2.0
+#define CONVERT 173123.404906676
+
+s32 SMALLROOM_PARAMS[] = {
+    3, 4000,
+       0, 2160,  9830, -9830,     0,    0,   0,     0,
+     760, 1520,  3276, -3276, 16383,    0,   0,     0,
+       0, 2400,  5000,     0,     0,    0,   0, 20480,
+};
+
+s32 BIGROOM_PARAMS[] = {
+    4, 4000,
+       0, 2640,  9830, -9830,     0,    0,   0,     0,
+     880, 2160,  3276, -3276, 16383,    0,   0,     0,
+    2640, 3640,  3276, -3276, 16383,    0,   0,     0,
+       0, 3760,  8000,     0,     0,    0,   0, 20480,
+};
+
+s32 ECHO_PARAMS[] = {
+    1, 8000,
+       0, 7160, 12000,     0, 32767,    0,   0,     0,
+};
+
+s32 CHORUS_PARAMS[] = {
+    1, 800,
+       0,  200, 16384,     0, 32767, 7600, 700,     0,
+};
+
+s32 FLANGE_PARAMS[] = {
+    1, 800,
+       0,  200,     0, 24575, 32767,  380, 500,     0,
+};
+
+s32 NULL_PARAMS[] = {
+    0, 0,
+       0,    0,     0,     0,     0,    0,   0,     0,
+};
+
+/* Fixed-point one: the lowpass coefficients are Q14. */
+#define SCALE 16384
+
+/* Build the one-pole lowpass coefficient vector from its cutoff.
+ *
+ * fgain normalises the pole so the filter has unity gain at DC; fccoef[0..7]
+ * are the ucode's own scratch and start cleared; fccoef[8..15] are the powers
+ * of the pole, each the previous times fc/2/16384, which is why one
+ * accumulator and one loop-invariant copy of the ratio ("mov.d $f6, $f4" at
+ * 0x801C7F18) is all the ROM carries.
+ *
+ * The pole is the cutoff scaled by one (Q14) and taken back down as a Q15
+ * product: `(lp->fc * SCALE) >> 15`. Arithmetically that is `lp->fc >> 1`,
+ * and the ROM's "lh $v1, 0x0($a0)" / "sra $v1, $v1, 1" reads like it, but the
+ * two spellings do not compile alike and the ROM is the long one. Written
+ * `lp->fc >> 1` the result is narrowed straight into the s16 and combine
+ * folds that sign extension into the shift: "lhu" / "sll 16" / "sra 17",
+ * three instructions, in every form tried (cast, temp, `>>=`). Written as the
+ * multiply and the shift, combine cancels the left shift against the right
+ * one while the operand is still the sign-extended load, and "lh" / "sra 1"
+ * is what is left. This was recorded for a while as a difference between
+ * cc1-sn0001 and whatever built the SDK; it is not one.
+ *
+ * The counted-down first loop is the ROM's: the guard at 0x801C7EE0 is a
+ * "bgez $a1" on a counter walking 7 to -1 while the store address walks
+ * DOWNWARD from fccoef[7], which an ascending loop does not produce. */
+inline void _init_lpfilter(ALLowPass *lp)
+{
+    s32 i;
+    s16 fc2;
+    f64 pole, val;
+
+    fc2 = (lp->fc * SCALE) >> 15;
+    lp->first = 1;
+    lp->fgain = SCALE - fc2;
+
+    for (i = 7; i >= 0; i--)
+        lp->fcvec.fccoef[i] = 0;
+
+    lp->fcvec.fccoef[8] = fc2;
+    pole = (f64)fc2 / SCALE;
+    val  = pole;
+
+    for (i = 9; i < 16; i++) {
+        val *= pole;
+        lp->fcvec.fccoef[i] = val * SCALE;
+    }
+}
+
+/* The effects filter: a DRAM delay line plus one ALDelay per tap.
+ *
+ * alFilterNew is handed a NULL command handler and alFxParam as the parameter
+ * entry point, and the real puller is stored over the top of it afterwards
+ * (0x801C7FA8); alFxParamHdl goes into the filter's own second parameter slot
+ * at +0x28. That is the ROM's order and not a simplification of it -- $a1 is
+ * "addu $a1, $zero, $zero" at 0x801C7F70.
+ *
+ * Both loop counters are u16: every use of either is masked with
+ * "andi $v0, r, 0xFFFF" and both loop tests are unsigned (sltu at 0x801C80B0
+ * and 0x801C83B0), so neither can be a signed type.
+ *
+ * The declaration order below is load-bearing. The delay-line clearing loop
+ * needs its own counter: with one variable shared between the two loops it
+ * lives across the alHeapAlloc calls inside the section loop and gcc gives it
+ * a NINTH callee-saved register, which the ROM does not have -- the ROM's
+ * clearing index is $a0 and its section index is $s4. */
+void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *hp)
+{
+    u16      i;
+    u16      j;
+    u16      s;
+    s32     *params;
+    ALDelay *d;
+
+    alFilterNew(&r->filter, 0, alFxParam, AL_FX);
+    r->filter.handler = alFxPull;
+    r->paramHdl       = alFxParamHdl;
+
+    switch (c->fxType) {
+        case AL_FX_SMALLROOM: params = SMALLROOM_PARAMS; break;
+        case AL_FX_BIGROOM:   params = BIGROOM_PARAMS;   break;
+        case AL_FX_ECHO:      params = ECHO_PARAMS;      break;
+        case AL_FX_CHORUS:    params = CHORUS_PARAMS;    break;
+        case AL_FX_FLANGE:    params = FLANGE_PARAMS;    break;
+        case AL_FX_CUSTOM:    params = c->params;        break;
+        default:              params = NULL_PARAMS;      break;
+    }
+
+    j = 0;
+    r->section_count = params[j++];
+    r->length        = params[j++];
+
+    r->delay = alHeapAlloc(hp, r->section_count, sizeof(ALDelay));
+    r->base  = alHeapAlloc(hp, r->length, sizeof(s16));
+    r->input = r->base;
+
+    for (i = 0; i < r->length; i++)
+        r->base[i] = 0;
+
+    for (s = 0; s < r->section_count; s++) {
+        d = &r->delay[s];
+
+        d->input  = params[j++];
+        d->output = params[j++];
+        d->fbcoef = params[j++];
+        d->ffcoef = params[j++];
+        d->gain   = params[j++];
+
+        /* A tap with a zero chorus rate is not modulated and gets no
+         * resampler; its two modulation parameters are skipped rather than
+         * read, which is the "addiu $s1, $a1, 0x6" at 0x801C8288. */
+        if (params[j]) {
+            d->rsinc   = ((((f32)params[j++]) / 1000) * RANGE) / c->outputRate;
+            d->rsgain  = (((f32)params[j++]) / CONVERT) *
+                         (d->output - d->input);
+            d->rsval   = 1.0;
+            d->rsdelta = 0;
+            d->rs = alHeapAlloc(hp, 1, sizeof(ALResampler));
+            d->rs->state = alHeapAlloc(hp, 1, sizeof(RESAMPLE_STATE));
+            d->rs->delta = 0;
+            d->rs->first = 1;
+        } else {
+            d->rs = 0;
+            j += 2;
+        }
+
+        if (params[j]) {
+            d->lp = alHeapAlloc(hp, 1, sizeof(ALLowPass));
+            d->lp->fstate = alHeapAlloc(hp, 1, sizeof(POLEF_STATE));
+            d->lp->fc = params[j++];
+            _init_lpfilter(d->lp);
+        } else {
+            d->lp = 0;
+            j++;
+        }
+    }
+}
 
 /* The envelope mixer. Every field is given a starting value except rratm and
  * rratl -- see the note at the head of the file about the duplicated lratm /

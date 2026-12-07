@@ -702,6 +702,27 @@ them they turn four more functions into C: `_ldexpf`, `_getRate` and `_getVol`
 
 ### drvrnew.c: six of eight, and a fifth gap that is NOT an assembler gap
 
+> **SUPERSEDED 2026-12-07: all eight are C and the object is 523/523 under
+> `cc1-sn0001`. There is no compiler gap here.** The section below diagnosed
+> the one word as `lp->fc >> 1` meeting a `simplify_shift_const` that differs
+> between this cc1 and the SDK's. The premise that was wrong is the *source
+> expression*, which had been read back off the ROM's `lh` / `sra 1` as a
+> shift by one. The cutoff is scaled by the Q14 one and taken back down as a
+> Q15 product, `(lp->fc * SCALE) >> 15` with `SCALE` 16384 -- the same
+> constant the next two statements use. Written that way combine cancels the
+> left shift against the right one while the operand is still the
+> sign-extended load and emits exactly `lh` / `sra 1`; written `>> 1` the
+> narrowing into the `s16` is folded into the shift and gives the three
+> instructions every compiler in `tools/` gave. One edit, measured on the
+> whole object: 525 words before, 523/523 after, no other word moved.
+> `notes/REJECTED-fixup_asm-sdk-narrow-shift.patch` is therefore moot (the
+> rule it proposed would have hidden a wrong source line), and the statement
+> in `tools/MATCHING_GUIDE.md` that "`cc1-sn0001` is not exactly the compiler
+> that built those objects" has lost its only evidence. The yaml surgery the
+> section calls trap-rich (a `.rodata` run at 0xD440 with `--pad-rodata16`,
+> a `.data` run at 0xF5420 cut out of `main_data_a`) was done and verified
+> from a clean split. What follows is kept as the record of the dead end.
+
 `src/libaudio/drvrnew.c` is carved, which completes the libaudio tail -- every
 object in 0x801C7EB0-0x801CBF70 is now a source file. Six constructors are
 byte-exact in the tree: `alEnvmixerNew` 46/46, `alLoadNew` 44/44,
