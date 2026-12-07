@@ -30,9 +30,8 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * This is the particle system: func_801B6370 sets it up, func_801B66D4 makes
+ * a particle, and the functions behind them throw rings and bursts of them.
  */
 
 #include "common.h"
@@ -56,7 +55,7 @@ typedef struct PclKind {
 
 extern PclKind D_801F1F04[];
 
-/* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
+/* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
  * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
@@ -65,19 +64,111 @@ extern PclKind D_801F1F04[];
  * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
  * the rodata runs", has the mechanism.
  *
- * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
- * head of the run.  Nothing points at it, so rodata migration cannot place it
- * and splat drops it wherever its own ordering falls; it has to lead the
- * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * Every standalone D_* pragma in this file is an unreferenced or shared pool
- * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
- * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BCC0.s")
+ * Inside an owned block the order of the units in this .c is the order of
+ * the bytes: the functions and the remaining pragmas are listed ASCENDING BY
+ * RODATA ADDRESS.
+ *
+ * The head of the run is the unreferenced "$Revision:" pair every source file
+ * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
+ * them at the head of .rdata, unlabelled and unaligned, 0x24 bytes
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BCE4.s")
+/* One animated texture of the particle system: a base name, the number of
+ * frames and the frames' pictures. 0x10 bytes, 38 of them at 0x801F1B24
+ * (`slti $v0,$s5,0x26` at 0x801B6534). Two other files step over the table by
+ * the same stride and hand &unk00 to func_80141720 (their Unk801F1B24 names
+ * only that member). */
+typedef struct PclTex {
+    /* 0x00 */ s32 *unk00;          /* the frames: sw at 0x801B6470; indexed at 0x801B6508 */
+    /* 0x04 */ s16  unk04;          /* how many: lh at 0x801B63D4, sh at 0x801B6438 */
+    /* 0x06 */ s16  unk06;          /* set when unk04 is given and not to be counted: lh at 0x801B63C8 */
+    /* 0x08 */ char unk08[8];       /* the base name, sprintf's %s: 0x801B63F8 */
+} PclTex; /* 0x10 */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6370.s")
+extern PclTex D_801F1B24[];
+/* The particles' ActBeh records, one each: 120 * 0x50 bytes end where the
+ * pool D_802A2000 begins. */
+extern ActBeh D_8029FA80[];
+
+s32 func_80139CA0(char *name);
+int sprintf(char *dst, const char *fmt, ...);
+
+/* Sets the particle system up. Counts the frames of every texture whose
+ * count is not given, by asking for "<name>01.bmp", "<name>02.bmp", ... until
+ * one is missing; allocates one array for all the frames ("SFL_Tex") and
+ * shares it out, binding each frame; then clears the 120 particles and gives
+ * each its ActBeh.
+ * `while (more == 1)`, not do-while: the 1 it is compared with is loaded in
+ * the else arm (0x801B63E8), which is where loop.c leaves the invariant of a
+ * loop entered at its test; a do-while's is hoisted to the top of the
+ * function. The last loop counts in `n`: its counter is in $s1 like the two
+ * frame counters, not in $s5 like `i`. */
+void func_801B6370(void) {
+    char name[0x100];
+    s32 pic;
+    s32 i;
+    s32 n;
+    s32 total;
+    s32 more;
+
+    total = 0;
+    for (i = 0; i < 0x26; i++) {
+        more = 1;
+        if (D_801F1B24[i].unk06 != 0) {
+            total += D_801F1B24[i].unk04;
+        } else {
+            n = 0;
+            while (more == 1) {
+                sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
+                func_8014FCF8((void **)&pic, func_80139CA0(name), 0);
+                if (pic == 0) {
+                    more = 0;
+                } else {
+                    n++;
+                }
+            }
+            D_801F1B24[i].unk04 = n;
+            total += n;
+        }
+    }
+    D_801F1B24[0].unk00 = func_8013FCDC(total * 4, 0, "SFL_Tex");
+    for (i = 0; i < 0x26; i++) {
+        if (i != 0) {
+            D_801F1B24[i].unk00 = D_801F1B24[i - 1].unk00 + D_801F1B24[i - 1].unk04;
+        }
+        if (D_801F1B24[i].unk04 != 0) {
+            for (n = 0; n < D_801F1B24[i].unk04; n++) {
+                sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
+                func_8014FCF8((void **)&pic, func_80139CA0(name), 1);
+                D_801F1B24[i].unk00[n] = pic;
+            }
+        }
+    }
+    for (n = 0; n < 120; n++) {
+        D_802A2000[n].unkE4 = 0;
+        func_8013FBC0((u8 *)&D_802A2000[n].act, 0xE4);
+        D_802A2000[n].act.unkD0 = &D_8029FA80[n];
+        D_802A2000[n].act.unk20 = 3;
+        D_802A2000[n].act.unk70 = 0.7f;
+        D_802A2000[n].act.unkD0->unk1C = 1.0f;
+        D_802A2000[n].act.unk28 = 5;
+        D_802A2000[n].act.unkD0->unk00 = 0.0f;
+        D_802A2000[n].act.unkD0->unk08 = 10.0f;
+        D_802A2000[n].act.unkD0->unk20 = 0.9f;
+        D_802A2000[n].act.unkD0->unk10 = 0.2f;
+        D_802A2000[n].act.unkD0->unk14 = 0.1f;
+        D_802A2000[n].act.unkD0->unk18 = D_802A2000[n].act.unk70;
+        D_802A2000[n].act.unkD0->unk30 = 0.0f;
+        D_802A2000[n].act.unk9C = D_801ED3D0;
+        D_802A2000[n].act.unkBC.x = 1.0f;
+        D_802A2000[n].act.unkBC.y = 1.0f;
+        D_802A2000[n].act.unkBC.z = 1.0f;
+        D_802A2000[n].unkE8.next = NULL;
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B66D4.s")
 
