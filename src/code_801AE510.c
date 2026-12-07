@@ -776,7 +776,61 @@ void func_801B182C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1B4C.s")
+/* ASSEMBLER RULE: byte-exact only with tools/fixup_asm.py's pass 0c (the pad
+ * behind an emptied `bc1fl` slot).  The one site, the MIN of the last factor
+ * (0x801B1C0C):
+ *     ROM   c.lt.d $f4,$f0 / nop / mul.d $f0,$f2,$f0 / bc1fl +3 / nop / nop / mul.d $f0,$f2,$f4
+ *     cc1   c.lt.d $f4,$f0 / bc1fl L / mul.d $f0,$f2,$f0 (annulled slot) / mul.d $f0,$f2,$f4
+ * Without the rule the function is one word short (190 for 191).
+ *
+ * Two things the ROM said that a first reading gets wrong:
+ *  - the divisor is `(0.05 * 0.05)`, not 0.0025. The pool holds
+ *    3F647AE1 47AE147C (0.0025000000000000005, one ulp above the literal's
+ *    ...7B) and the folded -5.0 / that, C09F3FFF FFFFFFFE; cc1 folds
+ *    0.05 * 0.05 to exactly those bits.
+ *  - the result is one `if (A || B) return 1; return 0;`: both exits to 1
+ *    share the epilogue with `li $v0,1` in the branch's delay slot. Two
+ *    `if (...) return 1;` statements give `beqz / nop / j`.
+ * The first operand of the product is MAX(-5.0, h - 9.0) / (0.05 * 0.05) *
+ * D_801EEC40: fold distributes the divide and the multiply over the MAX's
+ * two arms, which is the ROM's "one load of D_801EEC40 ahead of the branch,
+ * the multiply in both arms". */
+f32 func_80147460(f32 x, f32 z);
+
+s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
+    Vec3f v;
+    Vec3f w;
+    f32 dx;
+    f32 dz;
+    f32 ang;
+
+    v.x = 0.0f;
+    v.y = 0.0f;
+    v.z = MAX(-5.0, D_8029F978.unkD8->unk070 - 9.0) / (0.05 * 0.05) * D_801EEC40 * MIN(0.05, D_802902D8.unkBC.x);
+    if (D_80290188[9] != 0) {
+        if (D_8029F978.unkD8->unk070 < 9.0) {
+            v.y = 9.0 - D_8029F978.unkD8->unk070;
+        }
+        v.z -= 2.0f;
+    }
+    func_8014915C(&v, &v, -D_802902D8.unk78.x, 0);
+    w = v;
+    func_801490AC(&v, &v, func_801496C8(D_802902D8.unk78.y + 3.141592654));
+    arg0->x = D_8029F978.unk34.x + v.x;
+    arg0->y = D_8029F978.unk34.y + v.y;
+    arg0->z = D_8029F978.unk34.z + v.z;
+    dx = D_8029F978.unk34.x - D_8029F978.unk40.x;
+    dz = D_8029F978.unk34.z - D_8029F978.unk40.z;
+    ang = func_801496C8(func_80147460(dx, dz));
+    func_801490AC(&w, &w, ang);
+    arg1->x = D_8029F978.unk34.x + w.x;
+    arg1->y = D_8029F978.unk34.y + w.y;
+    arg1->z = D_8029F978.unk34.z + w.z;
+    if ((dx == 0.0f && dz == 0.0f) || func_8014944C(ang, D_802902D8.unk78.y) < 1.0f) {
+        return 1;
+    }
+    return 0;
+}
 
 void func_801B1E48(void) {
     Vec3f sp10;
