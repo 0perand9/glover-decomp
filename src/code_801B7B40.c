@@ -250,20 +250,6 @@ extern Gfx D_801F2130[];
 /* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
  * these members off a single hoisted register (0x802AAFE8, offsets -0xE..+2). */
-typedef struct Weather {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-    /* 0x0F */ u8 unk0F;
-    /* 0x10 */ s8 unk10;
-    /* 0x11 */ s8 unk11;
-    /* 0x12 */ u8 unk12;
-} Weather;
 
 extern Weather D_802AAFD8;
 
