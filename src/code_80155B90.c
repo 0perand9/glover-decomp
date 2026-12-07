@@ -242,7 +242,11 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
  * the sphere count.  func_80155B90 and func_8015C1D4 below still use this
  * file's older view of the same record (UnkD8). */
 struct ActCol {
-    /* 0x000 */ u8  pad000[0x58];
+    /* 0x000 */ struct ObjPlane *unk000[4];
+    /* 0x010 */ u8  pad010[0x30];
+    /* 0x040 */ u8  unk040[4];
+    /* 0x044 */ s32 unk044[4];
+    /* 0x054 */ u8  pad054[4];
     /* 0x058 */ Hit unk058[8];
     /* 0x178 */ u8  pad178[0x10];
     /* 0x188 */ u8  unk188;
