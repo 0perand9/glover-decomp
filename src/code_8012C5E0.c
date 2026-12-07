@@ -166,7 +166,6 @@ extern f32 D_801E76D0;
 extern s16 D_801E76D6;
 extern s16 D_801E76D8;
 extern s16 D_801E76DA;
-extern s16 D_801E76DC;
 extern s16 D_801FA6A0;
 extern s16 D_801FA754;
 extern s32 D_801F7D84;

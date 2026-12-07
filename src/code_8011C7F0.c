@@ -4110,7 +4110,6 @@ extern Slot  *D_801E7650;
 extern Slot  *D_801E7654;
 extern s32    D_801E765C;
 extern f32    D_801E7660;
-extern s16    D_801E76DC;
 extern s16    D_801FA754;
 extern s32    D_801F8448;
 extern s32    D_801F844C;
