@@ -681,20 +681,7 @@
 "func_80155D54": "a0fb71d58dd5173c",
 "func_801570AC": "b7267d5cfceea45b",
 "func_8015739C": "c3e51f25a11754af",
-"func_80157708": "1982bc3eb124bb2e",
-"func_80157874": "8693bf78364c6406",
-"func_80157BBC": "6b4d2516f340047d",
-"func_80157CA8": "ba5a87ac9bb04bef",
-"func_80157D14": "a6a918494cf54cde",
-"func_80157D18": "96c8b4e2333ae3d5",
-"func_80157F04": "49c836c1d16e3c92",
-"func_801580A8": "e5cb0ba741938790",
-"func_801581F0": "1be7b3f57a2be689",
-"func_8015832C": "01ba781977646292",
-"func_80158A78": "e973040c837b0c94",
-"func_80158AE0": "590e43cd71e25669",
-"func_80158B4C": "58e9af4c2430711e",
-"func_80158C34": "0fed32de26052dc6",
+"func_80157708": "6c1be6e6140bb796",
 "func_80158D44": "2096c2609a4e4874",
 "func_80158DC4": "7a277ba402229aa5",
 "func_80158F84": "44d9968f369a0bff",
@@ -708,9 +695,9 @@
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".rodata": "1 2 314 16 3ac07feb44bd1ec0",
-".text": "1 6 67bc 16 b9ec2e70ad1b2b95"
+".text": "1 6 67bc 16 fe7c82097b5b52fe"
 },
-"symbols": "81 dc2fc828d22e88f8"
+"symbols": "13 fdf842f43e529bd8"
 },
 "build/src/code_8015C350.c.o": {
 "functions": {
