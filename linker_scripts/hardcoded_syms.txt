@@ -26,11 +26,6 @@ D_80105CF4 = 0x80105CF4;
 D_80105CFC = 0x80105CFC;
 D_80105D04 = 0x80105D04;
 
-/* double 0.95 in func_8015B524's pool. splat labelled the f32 at 0x80107160
- * and the next entry at 0x80107168, but not this one, which the ROM reaches
- * only as "D_80107160 + 0x4". */
-D_80107164 = 0x80107164;
-
 /* Sentinel node heading the third of the three intrusive lists that
  * func_8015C758 self-links. Unlike its two siblings (D_8026A058, D_8026A148)
  * splat never saw a reference to its base address, only to interior fields. */
