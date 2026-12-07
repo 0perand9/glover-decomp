@@ -1960,4 +1960,11 @@ typedef struct S2 {
     s8  pad04[0x14];
 } S2;
 
+/* S3: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct S3 {
+    s8  pad00[0x1C];
+    s32 unk1C;
+    s32 unk20;
+} S3;
+
 #endif /* STRUCTS_H */

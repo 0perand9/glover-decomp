@@ -108,12 +108,6 @@ typedef struct Obj {
     struct Obj *unk38;
 } Obj;
 
-typedef struct S3 {
-    s8  pad00[0x1C];
-    s32 unk1C;
-    s32 unk20;
-} S3;
-
 
 typedef struct {
     /* 0x00 */ s32   unk0;
