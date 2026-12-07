@@ -97,13 +97,6 @@ extern s32 D_802AA794;
 
 extern Quake D_802AA708;
 
-typedef struct NodeP {
-    /* 0x00 */ struct NodeP *prev;
-    /* 0x04 */ struct NodeP *next;
-    /* 0x08 */ u8 unk08[0x42];
-    /* 0x4A */ s16 id;
-} NodeP;
-
 /* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
  * the player talks to it. src/code_80182090.c walks the same list as `Decal`
  * and names 0x08, 0x20 (an f32) and 0x24. It is NOT a NodeP, which the carve
@@ -936,7 +929,7 @@ NodeP *func_801B9824(NodeP *n, s32 id) {
     NodeP *p;
 
     for (p = n->prev; p != &D_802903C0; p = p->prev) {
-        if (p->id == id) {
+        if (p->unk4A == id) {
             return p;
         }
     }

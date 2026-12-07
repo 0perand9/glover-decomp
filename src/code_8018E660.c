@@ -296,13 +296,6 @@ typedef struct ListO {
     /* 0x80 */ s32 count;
 } ListO;
 
-typedef struct NodeP {
-    /* 0x00 */ struct NodeP *prev;
-    /* 0x04 */ struct NodeP *next;
-    /* 0x08 */ SfxSlot slot;
-    /* 0x24 */ u8 pad24[0x28];
-} NodeP; /* 0x4C */
-
 typedef struct ListR {
     /* 0x00 */ NodeP sentinel;
     /* 0x4C */ s32   count;

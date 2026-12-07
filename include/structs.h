@@ -1845,4 +1845,20 @@ typedef struct NodeO {
     /* 0x74 */ Vec3f unk74;
 } NodeO; /* 0x80 */
 
+/* NodeP: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
+typedef struct NodeP {
+    /* 0x00 */ struct NodeP *prev;
+    /* 0x04 */ struct NodeP *next;
+    /* 0x08 */ SfxSlot slot;
+    /* 0x24 */ Vec3f unk24;
+    /* 0x30 */ Vec3f unk30;
+    /* 0x3C */ Plat *unk3C;
+    /* 0x40 */ s16  unk40;
+    /* 0x42 */ s16  unk42;
+    /* 0x44 */ s16  unk44;
+    /* 0x46 */ s16  unk46;
+    /* 0x48 */ s16  unk48;
+    /* 0x4A */ s16  unk4A;
+} NodeP; /* 0x4C */
+
 #endif /* STRUCTS_H */
