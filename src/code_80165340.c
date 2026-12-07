@@ -1267,7 +1267,7 @@ void func_80167604(s32 state) {
         } else if (D_802902D8.unkD4->unk06 == 0x1D) {
             func_80133998(&D_802902D8, 0x34, 0, 0, 0.0f);
             func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
-        } else if (D_802902D8.unkDC->unk10 != 0x2A) {
+        } else if (D_802902D8.unkDC->unk10[0] != 0x2A) {
             if (D_802902D8.unkDC->unk02 == 7) {
                 func_80133B9C(&D_802902D8);
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
@@ -2332,7 +2332,7 @@ void func_8016A058(void) {
         /* Two separate tests, not one || chain: 0x8016B008 branches to .L8016B024
          * (skipping the unk04 check) while 0x8016B01C returns, and the
          * D_8028FBEC read sits BETWEEN them at 0x8016B028. */
-        if (D_802902D8.unkDC->unk10 != -1) {
+        if (D_802902D8.unkDC->unk10[0] != -1) {
             if (D_802902D8.unkD4->unk04 == 1) {
                 break;
             }
@@ -2446,7 +2446,7 @@ void func_8016A058(void) {
                 }
             }
         } else {
-            if (prev != D_8028FBD8.unk14 && D_802902D8.unkDC->unk10 == -1) {
+            if (prev != D_8028FBD8.unk14 && D_802902D8.unkDC->unk10[0] == -1) {
                 switch (D_8028FBD8.unk14) {
                 case 0:
                     func_80133998(&D_802902D8, 0x18, 1, 0, 0.0f);
@@ -3592,7 +3592,7 @@ void func_8016A058(void) {
             if (D_802902D8.unkD8->unk000[0] == NULL) { break; }
             if (!(0.0f < D_802902D8.unkD8->unk000[0]->unk00.y)) { break; }
         }
-        if (D_802902D8.unkDC->unk10 != -1) { break; }
+        if (D_802902D8.unkDC->unk10[0] != -1) { break; }
         if (D_802902D8.unkDC->unk02 != 7) { break; }
         if (!((f32)(D_802902D8.unkDC->unk48[7].unk00 + 5) <
               D_802902D8.unkDC->unk4C)) { break; }
@@ -5722,7 +5722,7 @@ void func_801764A8(void) {
         if (D_8028FBD8.unk4F0->unkDC->unk02 == 0xF) {
             D_8028FBD8.unk4F0->unkDC->unk0C = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
         } else {
-            D_8028FBD8.unk4F0->unkDC->unk30 = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
+            D_8028FBD8.unk4F0->unkDC->unk30[0] = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
         }
     } else if (D_8028FBD8.unk4F0->unk20 == 0x1D) {
         func_80133998(D_8028FBD8.unk4F0, 5, 1, 0, 0.0f);

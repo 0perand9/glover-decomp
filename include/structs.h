@@ -315,12 +315,17 @@ typedef struct ActAnim {
     /* 0x04 */ s32 unk04;           /* 80165340, 80197360 */
     /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
     /* 0x0C */ f32 unk0C;           /* 80165340, 80197360 */
-    /* 0x10 */ s16 unk10;           /* 80165340 */
-    /* 0x12 */ u8  pad12[0x1E];
-    /* 0x30 */ f32 unk30;           /* 80165340: func_801764A8 stores a segment's unk04 here,
-                                     * `swc1 $f0,0x30($a0)` at 0x801765B0 */
-    /* 0x34 */ u8  pad34[0x10];
-    /* 0x44 */ s16 unk44;           /* 8019A990: `lh $v0,0x44($v0)` at 0x801A22D8 (func_801A21B8) */
+    /* 0x10 */ s16 unk10[5];        /* the queue, five entries: segments (80133900 writes all five
+                                     * out, `sh` at 0x80133954..0x80133974, and shifts them down in
+                                     * func_80133BD0; 80165340 reads [0]), */
+    /* 0x1A */ u8  pad1A[0x2];
+    /* 0x1C */ s32 unk1C[5];        /* their loop flags (80133900: sw at 0x80133B70), */
+    /* 0x30 */ f32 unk30[5];        /* and speeds (80133900: swc1 at 0x80133B78, and the -1.0f
+                                     * stored to [4] at 0x80133DA0; 80165340: func_801764A8 stores
+                                     * a segment's unk04 to [0], `swc1 $f0,0x30($a0)` at
+                                     * 0x801765B0) */
+    /* 0x44 */ s16 unk44;           /* entries queued. 8019A990: `lh $v0,0x44($v0)` at 0x801A22D8
+                                     * (func_801A21B8) */
     /* 0x46 */ u8  pad46[0x2];
     /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
     /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */

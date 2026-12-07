@@ -309,6 +309,23 @@
 },
 "symbols": "28 56276684e9da2c0d"
 },
+"build/src/code_80133900.c.o": {
+"functions": {
+"func_80133900": "6115725a8fe61546",
+"func_80133998": "1fd91f137867ff92",
+"func_80133B90": "ebc1649b08b4426b",
+"func_80133B9C": "d8c572bbe006e186",
+"func_80133BD0": "29e30d48c10dff6f",
+"func_80133E24": "0fc518f7a9550cca"
+},
+"sections": {
+".bss": "8 3 0 16 da39a3ee5e6b4b0d",
+".data": "1 3 0 16 da39a3ee5e6b4b0d",
+".rodata": "1 2 28 16 8ef1e3f7bbe13af7",
+".text": "1 6 560 16 1a312c02b9b185d1"
+},
+"symbols": "6 48289d4f2955d528"
+},
 "build/src/code_80133E60.c.o": {
 "functions": {
 "func_80133E60": "2f57af73bdb572b5",

@@ -286,7 +286,7 @@ void func_8019A990(Unk300 *o) {
         break;
     }
 
-    if (o->actor.unkDC->unk02 == 3 || o->actor.unkDC->unk10 == 3) {
+    if (o->actor.unkDC->unk02 == 3 || o->actor.unkDC->unk10[0] == 3) {
         o->actor.unk84.y = func_801496C8(func_80147460(o->actor.unk58.x, o->actor.unk58.z));
 
         if (((o->actor.unkDC->unk4C >= 75.0f) & (o->actor.unkDC->unk4C <= 80.0f)) ||
@@ -3889,7 +3889,7 @@ void func_801A44F8(Unk300 *o) {
             func_801A9054(&o->actor, 0x1B, 0);
             func_80178134(0x54, &o->actor.unk34, 0x8C, 0x32);
         }
-        if (o->actor.unkDC->unk10 == -1) {
+        if (o->actor.unkDC->unk10[0] == -1) {
             if (o->actor.unkDC->unk04 == 0xD || 175.5 <= o->actor.unkDC->unk4C) {
                 o->actor.unkDC->unk02 = 5;
                 o->actor.unkDC->unk0C = 0.0f;

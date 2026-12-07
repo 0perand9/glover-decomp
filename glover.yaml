@@ -236,14 +236,26 @@ segments:
       - [0x29D0, .rodata, code_8012C5E0]
       - {start: 0x2F63, type: bin, name: main_rdata1b_r12z, linker_section_order: .rodata}
       # Run 13's "$Revision:" pair (code_801326F0, which references nothing
-      # else) and everything up to run 17.
+      # else) and everything up to run 16: run 14's pair and run 15, the
+      # 0x3940 bytes of message strings no instruction references.
       - [0x2F70, rodata, main_rdata1b_r13]
+      # Run 16 -- src/code_80133900.c (ROM 0x6910..0x6938, vram
+      # 0x80105910..0x80105938), cut AT the "$Revision:" pair, which is
+      # 16-aligned: the pair (two `#ident` lines) and ONE literal, the -1.0f
+      # func_80133BD0 loads at 0x80133D9C, which the assembler pools. That the
+      # run is this object's does not depend on the undecided seam (see the
+      # `c` segment): whichever reading holds, run 16 belongs to the object
+      # func_80133BD0 is in, and in the staged reading that is code_80133900.
+      - [0x6910, .rodata, code_80133900]
+      # The eight bytes behind the literal, 00000000 06000102: fill up to run
+      # 17's 16-aligned pair, not zero, so no .align can supply them. They
+      # belong to neither object.
+      - [0x6938, rodata, main_rdata1b_r16z]
       # Run 17 -- src/code_80133E60.c (ROM 0x6940..0x6B9C, vram
       # 0x80105940..0x80105B9C), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it (ROM 0x6934) are not a
       # stamp this object can own: the first word is run 16's -1.0f, loaded at
-      # 0x80133D9C below the seam, so they stay at the tail of main_rdata1b
-      # inside D_80105934.
+      # 0x80133D9C below the seam, and the other two are the fill unit above.
       #
       # The run is closed and it is the period assembler's li.s/li.d pool and
       # nothing else: no string, no jump table, no alignment (the first
@@ -1172,36 +1184,72 @@ segments:
       - [0x33940, c, code_80132940]
       # "D.dll/  " -- a DLL filename fragment from the import table.
       - [0x348F8, asm, main_seam_801338F8]
-      # WHAT IS LEFT OF main2z: [0x80133900, 0x80133E60), 1376 bytes, SIX
-      # functions, all -O2. This is runs 15 and 16, and the ONE seam between
-      # them is the only boundary in this region still undeclared. It is
-      # DECLINED, not overlooked:
+      # [0x80133900, 0x80133E60), 1376 bytes, SIX functions, all -O2: the
+      # actor animation player, the last of the old main2z blob, now C
+      # (src/code_80133900.c).
+      #
+      # THIS BOUNDARY IS NOT PROVED. That the six functions are ONE object is
+      # a reading, staged so that the C can be linked; it is not a carve the
+      # oracles support, and nothing below should be cited as if it were.
+      #
+      # What IS proved: the head 0x80133900 (FILL, "D.dll/  " in the seam
+      # segment above) and the end 0x80133E60 (optimisation level, see
+      # code_80133E60 below). What is not: whether a second object starts
+      # between them. Rodata says two "$Revision:" runs sit here:
       #
       #   * run 15 is the 0x3940-byte localised UI string table and NO %hi/%lo
-      #     anywhere in the ROM references it -- it is reached through a
-      #     pointer array -- so the reference oracle cannot see its object at
-      #     all;
+      #     anywhere in the ROM references it -- it is reached through pointer
+      #     arrays in .data -- so the reference oracle cannot see its object
+      #     at all;
       #   * run 16 holds exactly one literal, -1.0f at 0x80105934, referenced
-      #     exactly once, from 0x80133D9C inside func_80133BD0. So the seam
-      #     lies in (0x80133900, 0x80133D9C] and the only 16-aligned function
-      #     starts in it are 0x80133B90 and 0x80133BD0. (0x80133B9C is 12 mod
-      #     16 and excluded.)
-      #   * BOTH are FLUSH -- a ~78% bet each -- and all three other oracles
-      #     are silent. Optimisation level cannot help: all six functions here
-      #     are -O2, not one builds an $fp frame. Reference closure over
-      #     globals cannot help either, and this was measured rather than
-      #     assumed: NO global straddles either candidate, because none of the
-      #     six functions reaches a global through a %hi/%lo pair at all --
-      #     they are struct accessors on pointer arguments. Zero straddle at
-      #     0x80133B90 and zero at 0x80133BD0 does not discriminate.
+      #     exactly once, from 0x80133D9C inside func_80133BD0. So a seam, if
+      #     there is one, lies in (0x80133900, 0x80133D9C], and the only
+      #     16-aligned function starts in it are 0x80133B90 and 0x80133BD0.
+      #     (0x80133B9C is 12 mod 16 and excluded.)
       #
-      # So the seam is a coin-flip between two FLUSH candidates and is left
-      # undeclared. One soft observation for whoever returns to it, offered as
-      # a hint and not as evidence: func_80133B90 and func_80133B9C are a pair
-      # of three-instruction accessors that both load offset 0xDC of their
-      # pointer argument, so they are almost certainly the same object as each
-      # other, which means the seam is at one end of the pair, not inside it.
-      - [0x34900, asm, main2z]
+      # THE THREE READINGS:
+      #
+      #   1. seam at 0x80133B90: run 15's file holds func_80133900 and
+      #      func_80133998; the other four are run 16's object.
+      #   2. seam at 0x80133BD0: run 15's file holds the first four;
+      #      func_80133BD0 and func_80133E24 are run 16's object.
+      #   3. no seam: run 15's file is the string table and its pointer
+      #      arrays and has NO text; all six functions are run 16's object.
+      #      THIS IS THE ONE STAGED HERE.
+      #
+      # Both seam candidates are FLUSH -- a ~78% bet each -- and every other
+      # oracle is measured silent: all six functions are -O2, not one builds
+      # an $fp frame; NO global straddles either candidate, because none of
+      # the six reaches a global through a %hi/%lo pair at all (they are
+      # struct accessors on pointer arguments); every FP constant below
+      # 0x80133BD0 is 0.0f (mtc1 $zero), so run 16's pool order says nothing
+      # about what precedes func_80133BD0 in its object; and the one call
+      # inside the range (func_80133998 -> func_80133B9C) compiles the same
+      # with the callee in the same file or another.
+      #
+      # For reading 3 speaks coherence and no measurement: the six are one
+      # module by any reading (init / play / set speed / clear queue / tick /
+      # query, all on Actor.unkDC), neither seam leaves the string table in a
+      # file with code that names a string, and notes/code_80133E60_GLOBALS.md
+      # arrived independently at "an object with no text" for run 15 from the
+      # .data side (the three string-pointer tables D_801EB538, D_801EBB30,
+      # D_801EC130 sit in .data where an object linked below 0x80133900 would
+      # put them). Against it: it is an inference about an object nobody can
+      # see, the same kind of bet as the other two.
+      #
+      # THE C IS THE SAME UNDER ALL THREE. Taking reading 1 or 2 instead means
+      # moving two or four functions into a second file and giving run 16's
+      # .rodata subsegment to the upper one; no byte changes.
+      #
+      # WHAT WOULD DECIDE IT (none of it is in hand):
+      #   * another build of the game (a different region or revision) in
+      #     which the text below has shifted: objects start 16-aligned, so a
+      #     counterpart of 0x80133B90 or 0x80133BD0 that is not 16-aligned
+      #     rules that seam out, and fill in front of one rules it in;
+      #   * a linker map, symbol file or debug record of any build;
+      #   * any %hi/%lo reference from one of the first four functions into
+      #     run 15, or any other sign that run 15's object emitted text.
+      - [0x34900, c, code_80133900]
       # RUN 17'S OBJECT: [0x80133E60, 0x80139C34), NINE functions, 24020 bytes.
       # One of the two "no fill at all" seams notes/MAIN_CARVE.md declined.
       #

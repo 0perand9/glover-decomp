@@ -24,10 +24,6 @@
 #include "structs.h"
 
 /* not defined in C */
-/* Still assembly (asm/main2z.s); read off its body. An actor: unkDC is loaded off arg0 (lw 0xDC, 0x801339B4). arg2 and arg3 are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). arg4 is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
-void func_80133998(Actor *arg0, s32 arg1, u8 arg2, u8 arg3, f32 arg4);
-/* Still assembly; an actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
-void func_80133B9C(Actor *o);
 /* as src/code_8014A5C0.c (code_8011C7F0.c) */
 /* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
@@ -114,6 +110,12 @@ void func_801333D0(void);
 void func_801334F0(void);
 void func_801335A8(u8 arg0);
 void func_801336E8(void);
+
+/* src/code_80133900.c */
+/* An actor: unkDC is loaded off it (lw 0xDC, 0x801339B4). loop and queue are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). speed is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
+void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
+/* An actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
+void func_80133B9C(Actor *actor);
 
 /* src/code_80133E60.c */
 s32 func_80133E60(void);

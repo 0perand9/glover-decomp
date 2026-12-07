@@ -262,6 +262,16 @@ build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # no `addu $fp,$sp,$zero` anywhere in the range.
 build/src/code_8010E0D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 16's object in the staged reading, [0x80133900, 0x80133E60) -- the six
+# animation functions that were asm/main2z.s. -O2, measured for this range:
+# `addu $fp,$sp,$zero` (0x03A0F021) does not occur once in it (the nine in
+# the object above are that object's lower boundary proof), func_80133900's
+# first instruction is `addu $a3,$a0,$zero` with no frame at all, and
+# func_80133B90 is three instructions. The assembler at -O1 like every game
+# object. That the six are ONE object is not proved (glover.yaml); the flags
+# are the same under any of the three readings.
+build/src/code_80133900.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80133900.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 17's object, [0x80133E60, 0x80139C34) -- the -O0 middle of the old
 # main2z. -O0, measured, and the measurement is also this object's lower
 # boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
