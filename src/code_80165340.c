@@ -226,7 +226,6 @@ typedef struct NodeQ {
 /* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
 
 extern s16      D_801E7462;
-extern Vec3f    D_801ED68C[];
 extern Vec3f    D_801ED6EC[];
 extern s32      D_801ED8D4;
 extern f32      D_801EEB68;
