@@ -374,11 +374,6 @@ void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 sta
  * Only unk00 is reached from here, by an `lbu` at index * 4. A plain
  * `u8 D_801E7500[][4]` is byte-identical, so the struct is the data's shape
  * rather than something the codegen proves. */
-typedef struct Difficulty {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ s16 unk02;
-} Difficulty; /* 0x04 */
 
 extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */

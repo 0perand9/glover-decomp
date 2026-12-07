@@ -102,12 +102,6 @@ void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
  * is the score per extra life. */
 
-typedef struct Difficulty {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ s16 unk02;
-} Difficulty; /* 0x04 */
-
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. */
 typedef struct Meter {
     /* 0x00 */ s32 unk00;

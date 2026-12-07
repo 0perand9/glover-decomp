@@ -1879,4 +1879,11 @@ typedef struct Unk801F1B24 {
     /* 0x04 */ u8    pad04[0xC];
 } Unk801F1B24; /* 0x10 */
 
+/* Difficulty: one definition for 2 files (8011C7F0, 8018B310). The text is src/code_8018B310.c's. */
+typedef struct Difficulty {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ s16 unk02;
+} Difficulty; /* 0x04 */
+
 #endif /* STRUCTS_H */
