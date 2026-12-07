@@ -193,11 +193,14 @@ hoists out of `bc1tl`/`bc1fl` as it does out of an integer likely branch, and
 pass 0a's compare pad then fires for them. That is the shape of the two
 `func_801A77D8` sites, which landed with it: 187 of 187 words with the rule,
 185 without, and 168 of 168 `.raw.s`, `.fixed.s` and C objects of a
-from-scratch build identical to the verified build before it. **Part 2 is not
-implemented**: the nine sites below, with a second multiply behind the slot,
-also need a mul->mul pad behind the emptied slot, and pass 0b refuses to hoist
-there, so they keep cc1's order. Whoever reaches one of those starts here and
-with `notes/fixup_asm-likely-fp-branch-pads.patch` (unmeasured).
+from-scratch build identical to the verified build before it. **Part 2 is
+implemented as pass 0c** (2026-12-07): the nine sites below, with a second
+multiply behind the slot, also get a mul->mul pad behind the emptied slot.
+9 of 9 ROM sites are padded; `func_801170DC` is 1321 with it and 1317 without,
+`func_801B1B4C` 191 and 190. Its companion, pass 0d, is the nop behind a
+multiply hoisted out of the slot of a `j` (`mul / j / nop / nop / mul`, 10 of
+10 ROM sites, all ten now exercised by linked C). Both were measured to change
+no other object, alone and together; the counts are in the tool's comments.
 
 *Nine sites* -- `func_80112F80` (0x801137D4, 0x801139B4, 0x80113B98,
 0x80113D7C), `func_801170DC` (0x80117A44, 0x80117C04, 0x80117DC8, 0x801180B8)
@@ -551,12 +554,17 @@ byte-exact when the C does not compile to the ROM under the real toolchain --
 only under our patched fixup. The number would stop meaning what every other
 number in this project means, which is worse than a pragma.
 
-See `notes/REJECTED-fixup_asm-sdk-narrow-shift.patch`. Its real value is as
-evidence that `cc1-sn0001` is not exactly the compiler that built those
-objects -- the other six functions in the same object are byte-exact under it,
-so the gap is narrow, and a `simplify_shift_const` change between 2.7.2 point
-releases is the obvious candidate. If the right cc1 appears, those functions
-fall with no tool change.
+See `notes/REJECTED-fixup_asm-sdk-narrow-shift.patch`.
+
+**RETRACTED (2026-12-07): this paragraph used to say the patch was evidence
+that `cc1-sn0001` is not exactly the compiler that built the SDK objects.** It
+is not. The two functions (`_init_lpfilter`, `alFxNew`) are byte-exact under
+`cc1-sn0001` once the source is right: the pole is `(lp->fc * SCALE) >> 15`,
+and the ROM's `lh` / `sra 1` is what combine leaves of a multiply by 2^14 and a
+shift by 15. The expression had been read back off the two instructions and
+then six spellings of THAT expression were tried under six compilers. The
+refusal of the rule was right for the reason given above, and it is also what
+kept the question open long enough to be answered.
 
 ## Types come from opcodes
 
@@ -862,6 +870,10 @@ own symbol keeps them distinct. **`try_match` cannot see this** — it was caugh
 only by a linked `make verify`.
 
 ### Inlining and calls
+
+*(2026-12-07: read "Inline expansion" in the closing section first. At `-O3`
+the compiler does this unasked for every small function defined earlier in the
+file, and for every object checked the two spellings give the same bytes.)*
 
 **Non-static `__inline` gives you both copies.** `func_80189040` is open-coded
 inside `func_8018978C` *and* exists out-of-line at its own address;
@@ -1779,3 +1791,77 @@ not use, and both needed an alias in linker_scripts/hardcoded_syms.txt.
 If your C uses sqrtf, fmodf, or 64-bit division or modulo, say so explicitly
 when reporting. The only authority on correctness is `make verify` reporting
 byte-for-byte against the base ROM.
+
+
+## What closed the "unreachable" functions (2026-12-07)
+
+Sixty-one of the 62 functions that were still pragmas landed in one session,
+and twelve more that had no source file, among them every function this
+project had recorded as out of reach of C. None needed a new fact about the
+compiler that was not already in gcc 2.7.2.3's source; each needed a different
+SOURCE from the one the candidate assumed. The mechanisms, with the site whose
+comment has the measurement:
+
+- **Inline expansion: a body of an earlier function repeated inside a later one
+  is a plain call in the source.** `src/code_80147000.c` is built `-O3`
+  (`-finline-functions`): every small function defined earlier in the file is
+  expanded at each use, and the object's only real `jal`s into itself go to
+  functions defined after their caller or over the size limit. Four near-misses
+  there, and `func_801835F4` (61 hand-written stream reads and a re-invented
+  model set-up, 1131 -> 1153 of 1160 from that alone), were hand-expanded copies.
+  An expansion brings its own pseudos and statement order, so a hand copy sits
+  a few words off in register names. A dead-looking store in the ROM (three
+  components written to a vector nothing reads, `func_8018BFA4`) is the trace
+  of one. `notes/code_80147000/intra_object_calls.py` lists an object's calls
+  into itself; `notes/allc-8018_o3check.py` compares an object at `-O2` and
+  `-O3`.
+- **A block at the end of BOTH arms of an if/else, not once behind it.**
+  `func_80143AFC`'s "14 instructions unreachable from cse.c" were a display-list
+  command written in both arms. Through cse, loop and sched there are two
+  copies, each ending at the join label, so everything behind starts with an
+  empty cse table; cross-jumping merges the identical tails after reload and
+  the label goes with them, which is why the ROM shows no trace of it. Count
+  the loads in the `.rtl` and `.jump2` dumps, not in the ROM.
+- **Where the unconditional jumps are.** `func_8014308C`'s `beql` (the old "one
+  bit"): reorg's `mark_target_live_regs` is overruled only by an unconditional
+  jump on the path, so an else arm that leaves with `continue`, with the work
+  standing BEHIND the if/else, gives `beql` where the work inside the arm gives
+  `beqz`. `func_801857D4` and `func_801835F4`: one `return` behind an `if`
+  block, not an early `return`, changes which return tail jump2 picks and with
+  it the annul bit of far branches. `notes/ALLC_MID2_NOTES.md`,
+  `notes/allc-8018_NOTES.md`.
+- **`fold` runs before any RTL exists.** `func_80110598`: `fold` distributes `+`
+  over a conditional operand through a `SAVE_EXPR`, so
+  `a + 2 + (a ? (b == c) : 0)` gives a multiply in each arm on different
+  registers and a value held across the test, and `&&` does not. Where a note
+  says "cse cannot produce this", look at the first insns of the `.rtl` dump.
+- **Macros evaluate their argument in each arm, and `&obj.member` is a sum.**
+  Clamps closed as `MIN()`/`MAX()` written inside the expression
+  (`func_801857D4`, `func_801A76CC`, `func_801ACDFC`, `func_80133BD0`). In this
+  front end `&obj.member` is a PLUS_EXPR, so `(&obj.vec)->y` is not folded back
+  to the member: a macro taking a vector's address (`VSCALE`, `VSUB`, `VADD`,
+  `VCOPY` in `include/structs.h`) forms that address once per statement, stores
+  through it and loads symbolically (`func_801AEE04`'s speed clamp);
+  `(&a->b[i])->x` likewise puts the scaled index first where `a->b[i].x` puts
+  the base first (`func_8015E0A0`).
+- **What a store goes through decides what sched may lift over it.** A load
+  pinned behind `*arg0 = 6` through `s32 *` is free when the store is a member
+  store through a record pointer (`MenuInput`, proved by respelling every other
+  handler byte-neutrally). The same family: two adjacent pointers that behave
+  as an array of two (`D_8028FBB0`, `D_802902D0`).
+- **cse's `make_regs_eqv` has a clause the earlier notes left out.** A copy
+  survives when the new register's FIRST reference lies before the path being
+  scanned (`func_80162FF8`, `Plane *p = NULL;`). Register-name residues with
+  everything else exact are worth reading against that rule.
+- **loop.c's `move_movables` takes 3 off its threshold per invariant it moves.**
+  So whether a constant is hoisted depends on what was moved ahead of it, not
+  only on the loop's size; an invariant moved and then deleted by flow still
+  cost its 3 (`func_801A7B8C`, `func_8014308C`, `func_801ACDFC`).
+- **Rodata ownership first.** `func_8015739C` and the four of `code_80147000`
+  could not match while their object's literals came from a pragma's `.s`;
+  with the run owned, plain literals at the use sites gave the ROM's pool.
+- **The assembler layer was three nops and a label.** `func_8014B8F8`'s two
+  bytes and the nops of six functions were the period assembler, not cc1:
+  passes 0c and 0d and rule 10 of `tools/fixup_asm.py`.
+- **A wrong expression read back off two instructions** produced the "SDK
+  compiler gap" (above, retracted).

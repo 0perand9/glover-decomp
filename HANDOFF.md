@@ -1,6 +1,11 @@
 # Handoff — Glover (USA) matching decompilation
 
-State as of `7d4b41b`. Written for whoever picks this up next.
+State as of 2026-12-07. Written for whoever picks this up next.
+
+**Read "Where it stands" and "Do these next" first: both were rewritten on
+2026-12-07.** The rest of this file is the accumulated method and its traps,
+and stays true, but any COUNT further down (functions left, pragmas, coverage)
+is from the round it was written in and is stale.
 
 ## The contract
 
@@ -118,8 +123,8 @@ authority. Two rules govern what may land:
      - *fixup_asm hoists an FP multiply out of `bc1tl`/`bc1fl`* (pass 0b, part
        1 only). Measured: 0 of 168 objects changed, and `func_801A77D8` is 187
        of 187 words with the rule and 185 without. The second nop behind the
-       slot (nine sites) is still unmeasured and stays in
-       `notes/fixup_asm-likely-fp-branch-pads.patch`.
+       slot (nine sites) has since been measured and is in the tool as pass 0c
+       (2026-12-07; see "Landed on a blanket instruction" in README.md).
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
@@ -159,38 +164,48 @@ authority. Two rules govern what may land:
 
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
-coverage 14.17% of code (assets excluded), as `make verify` reports it
-pragmas  101 GLOBAL_ASM pragmas, of which 57 are data (D_*/jtbl_*/pad_*)
-         -> 44 function pragmas, 1 of them permanent (ASCII data)
-TUs      124 source files
-         counted as: grep -rho 'GLOBAL_ASM("[^"]*"' src/ | sed 's|.*/||' | sort
+coverage 80.52% of the code segment is built from C (809,368 of 1,005,228 B)
+pragmas  1 GLOBAL_ASM pragma: func_80191284 (src/code_80191120.c). No data pragmas.
+TUs      171 source files, 170 with no assembly in them
+bounds   147 pad-proved, 42 flush bets, 0 unaligned (tools/check_boundaries.py)
 ```
 
-The tree is now split between **Glover's own code** and **prebuilt N64 SDK
-library objects**, which are not the same job and should not be worked the same
-way:
+On 2026-12-07 one session took the tree from 62 function pragmas and 86 data
+pragmas to this. What is NOT C yet, from the linker map:
+
+| bytes | what |
+|---|---|
+| 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (~135 KB) and the `.rodata` no C file owns yet, chiefly run 15's 14.7 KB string table. **This is the work that is left.** |
+| 31,012 | RSP microcode (`main1f2`). Not decompilation work. |
+| 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. |
+| 4,448 | libultra's hand-written `.s` objects. Assembly in the original. |
+| 1,012 | linker fill and seam records. |
+| 536 | `func_80191284`. |
+
+The tree is split between **Glover's own code** and **prebuilt N64 SDK library
+objects**, which were not the same job:
 
 | | |
 |---|---|
-| `src/code_*.c`, `copy.c`, `flags.c` | the game. Reverse-engineered from the ROM; no reference exists. |
-| `src/libultra/io/`, `src/libaudio/`, `src/sp/` | SDK library objects. **Matching decompilations of these exist publicly** — see `notes/SDK_REFERENCES.md`. Transcribe, do not reverse-engineer. |
+| `src/code_*.c`, `copy.c` | the game. Reverse-engineered from the ROM; no reference exists. |
+| `src/libultra/`, `src/libaudio/`, `src/sp/`, `src/libgcc/` | SDK and compiler-runtime objects. Public decompilations exist and were used as a fact-checking oracle -- see `notes/SDK_REFERENCES.md`. |
 
 ### The game's own code
 
-| file | remaining | notes |
-|---|---|---|
-| `code_8014A5C0.c` | 8 | HUD/sprite. Was split at `0x8014E760` and **reunited** — that split was wrong. |
-| `code_80188F90.c` | 4 | 12 of 17 matched |
-| `code_80182090.c` | 4 | level/object script parser, upper object |
-| `code_80180A80.c` | 3 | same parser, lower object |
-| `code_801425D0.c` | 3 | model/actor loading; 2 of the 3 are permanent near-misses |
-| `code_8017F25C.c` | 1 | `func_801802D8` is ASCII data — **permanent** |
+One function is left: **`func_80191284`** (`src/code_80191120.c`), which builds
+132 words for the ROM's 134 after four rounds.
+`notes/nearmiss/func_80191284_124of134_LCS.c` has every measurement. What is
+known: `-O3` with a plain call builds the same 132 words as `-O2` with
+`__inline`; the ROM's `addiu $t0,$a2,0x40` shows cse never rewrote the block
+move's end pointer, so the mesh copy was not in the same cse block as what
+precedes it. Read "Closed questions" below before believing that it cannot be
+done: every function that had such a verdict has since landed.
 
-### The SDK libraries — the bulk of what is left
+### The SDK libraries — complete
 
-**354 functions in `0x801BB6A0`–`0x801D4200` are still in raw assembly**
-against 16 carved. This is the largest tractable block in the project and the
-cheapest, because the reference decompilations give you the source.
+**Every SDK and libgcc object is C.** What follows is how they were done; keep
+it for the references and the assembler facts, which still govern any edit to
+those files.
 
 Read `notes/SDK_REFERENCES.md` before touching any of it. The essentials:
 
@@ -422,6 +437,42 @@ The method generalises to `main1d` and `main1f` and is written up in
 
 ## Do these next, in this order
 
+### As of 2026-12-07
+
+1. **The data.** 152 KB of the image still comes from `asm/data/*.s`: the
+   game's `.data` and the `.rodata` runs no C file owns. `src/code_80133E60.c`
+   defines all 34 of its globals in C and `src/code_80182090.c` /
+   `src/code_80191120.c` define their model-name tables; `notes/STITCH_FREE.md`
+   has the recipe and its four limits. This is now the bulk of what stands
+   between the tree and "all source".
+2. **`func_80191284`**, the last function (above).
+3. **Revisit what was landed on the blanket instruction.** README.md, "Landed on
+   a blanket instruction", lists thirteen items that were byte-exact and held
+   for the owner, and were merged on "its okay if some results are weird. those
+   will be fixed later". Each has its measured alternatives in a comment at the
+   site. The ones most worth a second look: the unproved run 15/16 seam
+   (`src/code_80133900.c`), the label rule in `tools/fixup_asm.py` (two sites,
+   both in the function it lands), and `pl = &D_802902D8;` in `func_801A7B8C`.
+4. **`-O2` + `inline` versus `-O3`.** `src/code_80147000.c` is proved `-O3`.
+   Every other object checked (the eleven of 0x8018xxxx, the five of
+   0x801A6820..0x801BB710, `code_8015C350`, `code_8014A5C0`, `code_801425D0`,
+   `code_80162BE0`, `code_80165340`, `code_80110520`) is byte-identical both
+   ways. If the project takes `-O3`, the `inline` keywords can go;
+   `notes/allc-8018_o3check.py` and `notes/code_80147000/intra_object_calls.py`
+   are the checks.
+5. **Declarations left inconsistent by the merge**, each harmless to the bytes:
+   `D_801EC878` is `s16` in `code_801425D0.c` and `u16` in `code_80139D70.c`;
+   `D_801EAE70` (`code_80118B70.c`) is `D_801EADF8[10]`; `State.cur` is tested
+   signed in the menu screens and is `u32` in `code_8010E0D0.c`; `func_8014D61C`
+   takes `s16` where the ROM cannot tell `s16` from `s32`; four of
+   `code_80133900.c`'s functions are still declared locally by their callers.
+6. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
+   found this round; the per-agent notes (`notes/ALLC_MID_NOTES.md`,
+   `notes/ALLC_MID2_NOTES.md`, `notes/allc-8018_NOTES.md`,
+   `notes/ALLC_LOW_REPORT.md`) have the detail and have not been folded in.
+
+### Earlier list (historical; every count in it is stale)
+
 Four agents are in flight as of this update: the parser near-miss
 (`func_801835F4` + rebuilding `func_801857D4`), the libaudio tail (~22
 functions in `drvrnew.c`, `load.c`, `cents2ratio.c`, `resample.c`,
@@ -514,6 +565,19 @@ library region are RSP microcode, not CPU code, and are not decompilation work.
 
 ## Closed questions — do not re-litigate
 
+**READ THIS FIRST (2026-12-07).** This section used to be a list of functions
+proved unreachable from C. Every one that was re-examined has landed
+byte-exact: `func_8014308C`, `func_801857D4`, `func_8014B8F8`, `func_80143AFC`,
+`func_801835F4`, and before them `func_80142A10`, `func_80186420` and
+`func_801877C0`. In each case the compiler analysis in the old entry was
+largely right and the conclusion was wrong, because it assumed the wrong
+SOURCE: a block written once that the original wrote in both arms, a body
+written out that the original called, an early `return` that the original had
+as an `if` block, a `&&` that was a `?:`. **A verdict here is a hypothesis about
+the source, not a fact about the compiler.** The entries are kept for their
+measurements. `tools/MATCHING_GUIDE.md`, "What closed the 'unreachable'
+functions", has the mechanisms.
+
 - **`func_8014308C`** — REOPENED AND LANDED (2026-12-07, 72/72). This entry
   said "71/72, one bit: ROM has `beql`, cc1 emits `beqz`. Proven unreachable
   from C". It was a fact about the source: the else arm leaves with
@@ -524,8 +588,11 @@ library region are RSP microcode, not CPU code, and are not decompilation work.
   then matched 825/825. Its constants were its own compiler pool. This is the
   pattern: if the remaining diff is register *names* around FP constants,
   suspect pool ownership rather than grinding on source shape.
-- **`func_801857D4`** — 754/787. The C cannot reach both the hoisted load and
-  the unfilled delay slot; the instruction multiset is right either way.
+- **`func_801857D4`** — LANDED 787/787 (2026-12-07). This entry said "754/787.
+  The C cannot reach both the hoisted load and the unfilled delay slot". The
+  "hoisted load" was two clamps written as `MIN()` macros inside their
+  expressions; the "unfilled delay slot" was an `if` block with `return 0`
+  behind it where the candidate had an early return.
 - **`func_80142A10`** — 412/415. The three pooled constants are in the *right*
   registers; only the emission order of their three `lwc1`s differs, and that
   is sched1 ranking a load by the length of its dependency path to the end of
@@ -544,8 +611,12 @@ library region are RSP microcode, not CPU code, and are not decompilation work.
   it. Established from gcc 2.7.2.3's `reorg.c` and `mips.md` plus a survey of
   all 26 instances of the idiom in the ROM. `volatile` would change it and is
   not admissible as a codegen device.
-- **`func_8014B8F8`** (HUD, `code_8014A5C0`) — a `try_match.sh` **FULL MATCH is
-  a trap here**. The candidate in the 05:xx scratchpad
+- **`func_8014B8F8`** (HUD, `code_8014A5C0`) — LANDED (2026-12-07). The two
+  bytes were not a cc1 decision at all: the period assembler leaves a
+  branch-target label in front of its HI/LO hazard nop and GNU as moves it
+  behind, which `tools/fixup_asm.py` rule 10 now reproduces. What follows is the
+  old entry; its warning about `try_match.sh` stands. A `try_match.sh` **FULL
+  MATCH is a trap here**. The candidate in the 05:xx scratchpad
   (`func_8014B8F8_final.c`, -O2) assembles to 166/166 modulo relocs, and its C
   is clean, plausible source — a `WidgetAnim` at Widget+0x24 plus two
   `step8`/`step16` inlines. Integrated into the TU (adopting `WidgetAnim`,
@@ -630,34 +701,15 @@ tiebreakers, in order of reliability:
 
 ## Unmerged branches
 
-**None. `main` is the only branch.** Five branches were merged in the last
-round (`feat/io-rest`, `feat/gu`, `feat/game-untouched`, `feat/audio-region`,
-`feat/libaudio-rest`) and the 23 merged `feat/*` plus 20 `worktree-agent-*`
-branches were deleted with them.
+**None that hold work.** Everything from the 2026-12-07 session is on `main`.
+Its branches (`feat/allc-*`, `integ/allc`, `held/allc-staged`) and their
+worktrees under `.claude/worktrees/` are fully merged and can be deleted; so
+can `feat/tu-801B4010`, which has no commit of its own. `feat/reconcile` is
+BEHIND `main` with nothing ahead.
 
-`feat/parser-nearmiss` was deleted too, but NOT as merged debris — it was
-written against `src/code_80181A40.c`, which no longer exists after that TU was
-re-carved into `code_80182090.c`, so it could never be merged as-is. One of its
-two functions, `func_80184FC0`, is still a pragma on `main`, so its body was
-salvaged first to
-`notes/nearmiss/func_80184FC0_from_abandoned_branch.c`, labelled NOT VERIFIED
-because it has never been scored against the current carve. Re-score before
-trusting it.
-- `feat/model-load-rest` — 1 commit, documentation only (`9774426`), recording
-  that the cluster owns a rodata block. Worth merging with item 2 above.
-Near-misses now live in `notes/nearmiss/` **on `main`**, not on a side branch.
-The old `feat/nearmiss-candidates` branch has been folded in and deleted: its
-`func_80144F0C` candidates were superseded when that function matched 211/211,
-its `func_8014ED9C` 303/380 was superseded by the 341/380 on main, and its one
-still-live file, `func_80142A10_412of415.c`, is now on `main` (re-verified at
-412/415 when it was moved). Keeping a live near-miss on a branch nobody
-remembers is a worse failure mode than the `/tmp` loss it was invented to
-prevent.
-
-Everything else is fully merged. Merged `feat/*` and `worktree-agent-*`
-branches are artifacts — delete them as you go rather than at the end; this
-session let 18 branches and 20 worktrees pile up, which made a fully-merged
-tree look like nothing had landed.
+Near-misses live in `notes/nearmiss/` on `main`. Most of what is there now is
+historical: a file for a function that has landed is kept only where its
+measurements say something the site comment does not.
 
 ---
 
