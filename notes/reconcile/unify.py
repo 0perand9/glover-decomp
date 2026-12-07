@@ -291,6 +291,19 @@ def attempt(c, log):
     text = c["text"] or def_text(c["base"], name)
     if text is None:
         return fail(c, log, "cannot find the definition's text in %s" % c["base"])
+    # the bare `struct TAG` definitions are completed by the shared one, so it
+    # has to carry that tag
+    tags = sorted({m[1] for m in members if m[2]})
+    if len(tags) > 1:
+        return fail(c, log, "its files complete more than one bare tag: %s" % ", ".join(tags))
+    if tags:
+        m = re.match(r"(\s*typedef\s+(?:struct|union))(\s+\w+)?(\s*\{)", text)
+        if not m:
+            return fail(c, log, "cannot give the definition the tag %s" % tags[0])
+        old = (m.group(2) or "").strip()
+        text = m.group(1) + " " + tags[0] + m.group(3) + text[m.end():]
+        if old and old != tags[0]:
+            text = re.sub(r"\b(struct|union)\s+%s\b" % re.escape(old), r"\1 " + tags[0], text)
     add_to_header(name, text, files, c["base"])
     for f, local, bare in members:
         # a bare tag keeps its spelling (`struct TAG *`): fit it to the shared
@@ -300,7 +313,8 @@ def attempt(c, log):
             rc, out = 1, "cannot find `struct %s {...};` to delete" % local
         if rc != 0:
             revert(files)
-            return fail(c, log, "retype fit %s %s: %s" % (f, local, " | ".join(l.strip() for l in out.strip().split("\n")[-4:])))
+            tail = [l.strip() for l in out.strip().split("\n") if l.strip()]
+            return fail(c, log, "retype fit %s %s: %s" % (f, local, " | ".join(tail[-2:])[-260:]))
     objs = all_objects()
     rc, out = sh(["make", "-k"] + objs)
     if rc != 0:
