@@ -2096,7 +2096,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 
 extern Meter  D_80284DC0[];
-extern s32    D_801EF480;
 extern s32    D_801EF484;
 extern s32    D_801EFDC0;
 extern s16    D_802AAFDC;

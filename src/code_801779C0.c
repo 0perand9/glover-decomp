@@ -53,7 +53,6 @@
  * notes/TU_MAP.md under code_8014A5C0. */
 
 extern ListR D_802903C0;
-extern s32   D_801EF480;
 extern s32   D_801EF488;
 extern u16   D_801EF48C;
 

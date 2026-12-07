@@ -142,6 +142,7 @@ extern s16 D_801EEB78;
 extern u8 D_801EEBAC;
 extern f32 D_801EEC14[];
 extern f32 D_801EF474;
+extern s32 D_801EF480;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
