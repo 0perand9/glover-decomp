@@ -1,10 +1,103 @@
 /*
- * func_801AEE04 (src/code_801AE510.c) -- WORK IN PROGRESS, first full transcription.
- * 1996/2038 LCS under try_match (-O2 -G0), built 2034 insns for 2038; only the speed clamp at 0x801B08E4..0x801B09D4 is left.
- * Scored against a prefix of src/code_801AE510.c (everything above the #ident
- * pair) with ActCol.unk058 as Hit[8], and a copy of include/structs.h in which
- * Unk164.unk108 is f32 and unk11C is two s32 (unk11C, unk120).
- * The remaining diff and the diagnosis are added as the segments are closed.
+ * func_801AEE04 (src/code_801AE510.c) -- the ball's frame: sounds, the fire
+ * and bowling trails, growth, the hands' spheres, the carried power-up, the
+ * pull back to the player, and the pop.
+ *
+ * SCORE: 1996/2038 LCS under try_match (-O2 -G0), built 2034 instructions for
+ * 2038; with the pending assembler rule notes/fixup_asm-mul-behind-hoisted-j.patch
+ * (integration branch; not in tools/fixup_asm.py) applied to a scratch copy
+ * of the tool, 1999/2038 and 2037 built: three of the missing words are that
+ * rule's second nop at 0x801B0930, 0x801B097C and 0x801B09C8 (`mul.d / j /
+ * nop / nop / mul.d`, three of the ten sites ROM-wide). The object is
+ * byte-identical at -O3 with its `inline` keywords deleted, and this body
+ * scores the same at -O3. Everything outside ONE block is the ROM's, word for word (ldiff over
+ * the whole function shows no other difference). The block is the speed
+ * clamp at 0x801B08E4..0x801B09D4 (42 words).
+ *
+ * HOW TO SCORE IT. The body is written against:
+ *  - src/code_801AE510.c's head (everything above the #ident pair), with its
+ *    ActCol given the full sphere array (`Hit unk058[8]` at +0x58 in place of
+ *    unk058 pad / unk070 / unk074 / unk078 / unk07C[7]) and
+ *    `#define LOCAL_PROTOTYPE_func_801AE2E8` ahead of the includes;
+ *  - a copy of include/structs.h in which Unk164 has `f32 unk108;` (it is
+ *    `u8 unk108[4]`) and `s32 unk11C; s32 unk120;` (it is `u8 unk11C[8]`).
+ *    These are the member spellings notes/reconcile/BLOCKERS.md asks for at
+ *    0x8029F570, 0x8029F584 and 0x8029F588; they are NOT in the tree yet.
+ *    unk108 is read as a float here (lwc1 4($v1) at 0x801AFFA0) and
+ *    func_801AEB0C stores an integer zero in it.
+ * Prepend that head, put the patched structs.h beside the file, and run
+ * tools/try_match.sh.
+ *
+ * ---------------------------------------------------------------------------
+ * THE REMAINING DIFF (0x801B08E4..0x801B09D4), exactly:
+ *
+ *   ROM, per component (y shown, 0x801B0938..0x801B0998):
+ *       div.s  $f0,$f8,$f6            0.6f / speed; 0.6f stays in $f8, speed in $f6
+ *       lwc1   $f5/$f4, 0.9
+ *       lwc1   $f2, %lo(D_8029F9D4)   the component, ABSOLUTE
+ *       cvt.d.s $f0,$f0 / c.lt.d $f0,$f4
+ *       la     $v0, D_8029F9D0        the address of the WHOLE velocity
+ *       bc1f / cvt.d.s $f2,$f2 / mul.d $f2,$f2,$f4 | mul.d $f2,$f2,$f0
+ *       cvt.s.d $f2,$f2 / swc1 $f2,4($v0)       stored at base + 4
+ *   here:
+ *       la $v1, D_8029F9D4 / lwc1 $f2,0($v1) ... swc1 $f0,0($v1)
+ *       (the member's own address, shared by the load and the store), the
+ *       0.9 in $f6, the product in a register of its own, 0.6f in $f12 and
+ *       the speed copied to $f8 (`mov.s $f8,$f6`).
+ *
+ *   Two things, and the second follows from the first:
+ *   (1) The ROM's three stores go through a register that holds
+ *       &D_8029F978.unk58 -- $s1 for x (formed BEFORE the sqrtf NaN call, in
+ *       the bc1t's slot at 0x801B08D4, as $s0 + 0x30), a fresh `la $v0` for
+ *       y and for z -- while the three loads are symbolic. `unk58.y *= ...`
+ *       and `unk58.y = unk58.y * ...` both stabilise the MEMBER's address and
+ *       use it for load and store (measured: 1996 both). A pointer local
+ *       `Vec3f *vel = &D_8029F978.unk58` keeps one register for all three
+ *       stores and the loads (1986); three inline helpers taking the vector
+ *       are worse (1978). What gives "load folded, store through a base
+ *       register rebuilt per statement" was not found.
+ *   (2) Because the stores here use member addresses, local-alloc has one
+ *       more block-local pseudo per statement and takes $f6; the two values
+ *       that cross the joins (speed, and 0.6f) are then pushed to $f8/$f12.
+ *       In the ROM the block-locals fit in $f0/$f2/$f4 and the two globals
+ *       get $f6/$f8.
+ *   That 0.6f is a VARIABLE is settled: the ROM loads it once (0x801B08E8)
+ *   and divides by it at three places behind if/else joins, where cse
+ *   cannot carry a constant; written as a literal it is loaded three times
+ *   and the pool grows by two entries (measured: 2038 instructions by
+ *   coincidence, 2000 LCS, and the wrong pool).
+ *
+ * ---------------------------------------------------------------------------
+ * WHAT THE ROM DECIDED ELSEWHERE (all in the body below):
+ *
+ *  - D_801F1AD8 is an array of three (the periods of the three colour
+ *    channels): with three scalars the loads for the first call are
+ *    scheduled above the four `sh` stores through the particle and the last
+ *    store lands in the call's delay slot; as members of one array they
+ *    stay behind the stores, as in the ROM (0x801AF4B8..0x801AF4E4).
+ *  - D_80297BEC is u32 (as src/code_801BB710.c found).
+ *  - the trail's index is a local of its own (`n`), not the loop counter:
+ *    the ROM keeps n * 0xE4 in $s3 across four calls and the clamped index
+ *    itself in a scratch register.
+ *  - `unkD4->unk18.i = unkD4->unk1C = 0` is one chain: the pointer is loaded
+ *    once (0x801AF770); as two statements it is reloaded behind the first
+ *    store.
+ *  - unk15C is `MAX(0.01, ...)` assigned straight to the member and passed
+ *    on from it: one store, in the call's delay slot, of the argument
+ *    register (`sw $a2,0($a3)` at 0x801AF9BC).
+ *  - the hands' positions are written through a pointer to the hand's
+ *    position (`d`): the ROM forms that address once (0x801B01EC) and stores
+ *    0/4/8 off it. The spheres' radii index `unk058[i + 1]`, their positions
+ *    `(&unk058[1])[i]`: the ROM scales i + 1 for the first (0x801B0094) and
+ *    i for the second (0x801B00D8).
+ *  - func_801AE2E8 is called with four arguments (0x801B061C), as in
+ *    src/code_80165340.c; hence the unprototyped declaration.
+ *  - func_80147000's argument at 0x801B0C08.. is converted float -> UNSIGNED
+ *    (the 2^31 compare); written here as a cast, it more likely means the
+ *    parameter is unsigned.
+ *  - the frame has 0x40 bytes between `w` and the saved registers that no
+ *    instruction touches; the body's locals give the ROM's frame as they
+ *    are (0xB0), so nothing is declared for them.
  */
 
 void func_801AE2E8();

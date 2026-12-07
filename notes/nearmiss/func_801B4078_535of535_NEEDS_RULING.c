@@ -103,6 +103,49 @@
  * The `st` row is the only one that reads like ordinary code and it is two
  * words off. Nothing in the ROM shows an out-of-line `isBall`.
  *
+ * ---------------------------------------------------------------------------
+ * RE-MEASURED 2026-12-07 (feat/allc-high), independently of the table above.
+ * Each row is the whole function under tools/try_match.sh (SN cc1 build 0001,
+ * -G0, the flags given), scored LCS against the ROM's 535 words; the body is
+ * BODY B with only the two tests of the "ball or type 4" block respelled.
+ *
+ *   spelling of the two tests                                   flags   LCS
+ *   ----------------------------------------------------------  -----  -------
+ *   BODY B: `a == &D_8029F978` twice (the plain spelling)        -O2    531/535
+ *   the same                                                     -O3    531/535
+ *   second test with the operands swapped (`&D_8029F978 == a`)   -O2    531/535
+ *   one flag local, `isBall = (a == &D_8029F978)`, read twice    -O2    531/535
+ *   a static `isBall(a)` called at both, no `inline` keyword     -O2    518/535  (two jals)
+ *   the same, expanded by -O3's -finline-functions               -O3    531/535
+ *   the second test repeated, `a == ball && a == ball && mode`   -O2    531/535
+ *      (what func_801B2B58 in src/code_801AE510.c needs for ITS
+ *      doubled branch; it is not the mechanism here)
+ *   the second test by type, `a->unk20 != 4 && mode == 0xE`      -O2    523/535
+ *   the outer test the other way round, type first               -O2    522/535
+ *   the inner if/else negated (`a != ball || mode != 0xE`)       -O2    524/535
+ *   the inner block nested on `a == ball`, its else arm twice    -O2    513/535
+ *   BODY A: `Actor *g = &D_802902D8`, read by the first mode
+ *      test only                                                 -O2    535/535
+ *   block-local `Actor *ball = &D_8029F978`, read by the second
+ *      compare only (the first compare keeps the literal)        -O2    535/535
+ *
+ * RESULT. No plain spelling is byte-exact, at -O2 or at -O3 (this object is
+ * byte-identical at -O3 with its `inline` keywords deleted, so -O3 is a real
+ * candidate for its flags; it changes nothing in this function, because the
+ * object has no earlier function this one could have had expanded into it:
+ * only func_801B4010 and func_801B4030 stand above it). Every plain row is
+ * the same four words: `j` for the ROM's `bne $s0,$a1` at 0x801B47EC, and
+ * the ball's address in $v0 for $a1 at 0x801B47D0..D8.
+ * WHAT THE ROM REQUIRES, AND WHAT IT DOES NOT. Required, by the exclusion in
+ * the section above and by these rows: the two tests of `a == ball` did not
+ * expand to the same insn sequence. Not required: any particular statement.
+ * The two byte-exact rows put a different single-use address local in a
+ * different place and give the same bytes, and neither local leaves an
+ * instruction, a register or a frame slot behind that the ROM could show.
+ * So the ROM demonstrates a difference in kind between the two tests and
+ * cannot identify the construct -- the same situation as `i += nv;` in
+ * func_801BA84C, without that statement's resemblance to a neighbour.
+ *
  * WHAT ELSE THE ROM DECIDED (both bodies)
  *
  *  - `t` for the lift is not `lo`: reusing `lo` moves the sum into $f20 and

@@ -643,6 +643,15 @@ segments:
       # D_8010B0DC pragma at the end of src/code_8019A990.c).
       - [0xC0DC, rodata, main_rdata2c_r43z]
       - [0xC0E0, .rodata, code_801A6820]
+      # The tails of runs 44, 46, 47 and 48 (0x8010B1F4, 12 bytes; 0x8010BAB4,
+      # 12; 0x8010BCBC, 4; 0x8010BDA8, 8): what the period linker left in its
+      # buffer when it padded each run up to the next object's 16-byte
+      # boundary. They are no object's data, so each is a `rodata` filler of
+      # its own, flushed ahead of the next .rodata-owning object like
+      # main_rdata_r3z above (they were the last pragma of
+      # src/code_801A6820.c, code_801AE510.c, code_801B4010.c and
+      # code_801B6370.c).
+      - [0xC1F4, rodata, main_rdata2c_r44z]
       - [0xC200, .rodata, code_801A8E30]
       # The eight bytes between run 45's last literal (func_801AE348's pool
       # ends at 0xC568) and run 46's 16-aligned pair: 000A92B6 000A8FB0.
@@ -654,8 +663,11 @@ segments:
       # where they are. Word-aligned start, two whole words.
       - [0xC568, rodata, main_rdata2c_r46]
       - [0xC570, .rodata, code_801AE510]
+      - [0xCAB4, rodata, main_rdata2c_r46z]
       - [0xCAC0, .rodata, code_801B4010]
+      - [0xCCBC, rodata, main_rdata2c_r47z]
       - [0xCCC0, .rodata, code_801B6370]
+      - [0xCDA8, rodata, main_rdata2c_r48z]
       - [0xCDB0, .rodata, code_801B7B40]
       # Run 50 -- src/code_801BB710.c (ROM 0xCF40..0xD064, vram
       # 0x8010BF40..0x8010C064), cut AT the "$Revision:" pair, which is
