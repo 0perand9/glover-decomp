@@ -897,7 +897,7 @@ s32 func_8016536C(s32 state) {
                         if (func_80173D28(&D_8028FBD8.unk030, D_802902D8.unkCC->unk04) != 0) {
                             D_802902D8.unk84.y = D_802902D8.unk78.y = func_801496C8(D_802902D8.unk78.y + 3.141592654);
                             D_8028FBD8.unk4BC = D_802902D8.unkD8->unk178[0];
-                            D_8028FBD8.unk4D4 = (f32 *)D_802902D8.unkCC->unk04;
+                            D_8028FBD8.unk4D4[0] = D_802902D8.unkCC->unk04;
                             return 1;
                         }
                     }
@@ -2912,7 +2912,7 @@ void func_8016A058(void) {
             func_80147000(200) < 10) {
             func_80133998(&D_802902D8, 0x12, 0, 0, 0.0f);
         }
-        if (D_8028FBD8.unk4D4[1] <= 0.92) { func_80167604(0x1B); }
+        if (D_8028FBD8.unk4D4[0]->unk00.y <= 0.92) { func_80167604(0x1B); }
         D_802902D8.unkD8->unk188 = 1;
         break;
     case 26:    /* 0x8016D224 */

@@ -567,7 +567,7 @@ typedef struct ActorList {
 typedef struct Camera {
     /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
     /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
-    /* 0x0E8 */ u8    pad0E8[4];
+    /* 0x0E8 */ f32   unk0E8;       /* how far above the followed position it looks: lwc1 at 0x80161CD0 */
     /* 0x0EC */ f32   unk0EC;
     /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
     /* 0x0F4 */ u8    pad0F4[4];
@@ -601,7 +601,7 @@ typedef struct Camera {
     /* 0x17C */ f32   unk17C;       /* 80179810 (swc1 at 0x8017EA94); lwc1 at 0x80162030 and 0x801620D8,
                                      * swc1 at 0x801620FC. 80133E60 had it s32 from `sw $zero` at
                                      * 0x80136684, which is how this cc1 stores a float zero */
-    /* 0x180 */ u8    pad180[4];
+    /* 0x180 */ f32   unk180;       /* the sideways lead unk17C eases toward: swc1 at 0x80161FE0 */
     /* 0x184 */ f32   unk184;       /* 80179810 (swc1 at 0x8017EA8C); swc1 at 0x80159760 */
     /* 0x188 */ f32   unk188[4];    /* depth in each of the eye's four contact planes */
     /* 0x198 */ f32   unk198;
@@ -1360,8 +1360,8 @@ typedef struct Unk5AC {
                                     * void * from code_80165340.c, which only passes it on, twice, as the
                                     * last two arguments of func_8015F910 (`Plat *` in that function's
                                     * definition) */
-    /* 0x4D4 */ f32   *unk4D4;
-    /* 0x4D8 */ u8     unk4D8[0xC];
+    /* 0x4D4 */ struct ObjPlane *unk4D4[4]; /* Glover's four contact planes, copied one word at a time
+                                    * (func_80160EFC, sw 0x0($a1) at 0x80161084) */
     /* 0x4E4 */ struct ObjPlane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
                                     * passed on as a plane at 0x80138698 */
     /* 0x4E8 */ s32    unk4E8;     /* 80165340 (func_80171924): lw / addiu 1 / sw at 0x80172C60,
