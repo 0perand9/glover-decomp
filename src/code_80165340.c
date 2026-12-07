@@ -276,7 +276,6 @@ extern u8       D_801EF471;
 extern f32      D_801EF478;
 extern Pad190   D_801FAA90[];
 extern s32      D_80284DF0;
-extern s32      D_8028F1FC[];
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern void    *D_8028FBB8[2];
