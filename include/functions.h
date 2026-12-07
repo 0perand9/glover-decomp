@@ -210,9 +210,12 @@ void func_8014ACB4(Spr *node);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);
-#ifndef LOCAL_PROTOTYPE_func_8014B7F0
-void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2);
-#endif
+/* The third argument is UNSIGNED, on two callers' evidence: func_801B66D4
+ * loads it from an s16 member with `lhu $a2,0xE6($s0)` (0x801B6948) and
+ * func_801A96A8 with `lhu` at 0x801AA464; for an s16 parameter both loads
+ * are `lh`. Every other caller passes a literal 0. The definition only
+ * stores it (sh), so its own code is the same either way. */
+void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
 Spr *func_8014BB90(void);
 void func_8014BE1C(Spr *arg0);
 void func_8014CF98(void);

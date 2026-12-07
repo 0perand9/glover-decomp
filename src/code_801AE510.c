@@ -39,10 +39,9 @@
  * moves it to a different callee-saved FP register.  func_801B1498's jump
  * table, jtbl_8010B880, is likewise inside the run and now nameable.
  *
- * The functions decompiled before the carve still name their pooled f32s as
- * externs (D_8010B8AC/B0/B4, D_8010BAA8).  That links and is byte-exact, but
- * it is not what the original source said, and each one costs a standalone
- * pragma plus a force_not_migration:True entry to keep its bytes in the run.
+ * (The functions decompiled before the carve used to name their pooled f32s
+ * as externs -- D_8010B8AC/B0/B4, D_8010BAA8, the 0.7 double at 0x8010BAAC --
+ * each at the cost of a standalone pragma.  They are literals now.)
  *
  * The pre-carve note in this header said a pooled double "cannot be referenced
  * at all: every one of them sits at an address 4 mod 8 ... 113 distinct pooled
@@ -160,7 +159,9 @@ typedef struct Grid {
 /* The surface an actor stands on, as src/code_80133E60.c has it: a material
  * byte at +0x74 indexing D_801ED74C. */
 typedef struct ObjPlane {
-    /* 0x00 */ u8 pad00[0x74];
+    /* 0x00 */ Vec3f n;             /* the plane's normal (src/code_80179810.c): func_801B33A0
+                                     * compares .y, lwc1 0x4 at 0x801B33D0 */
+    /* 0x0C */ u8 pad0C[0x68];
     /* 0x74 */ u8 unk74;
 } Plane;
 
@@ -168,12 +169,20 @@ typedef struct ObjPlane {
  * (the touched surfaces, and the platform ridden). */
 typedef struct ActCol {
     /* 0x000 */ Plane *unk000[4];
-    /* 0x010 */ u8 unk010[0x60];
+    /* 0x010 */ u8 unk010[0x44];
+    /* 0x054 */ u8 unk054[4];       /* one per plane of unk000: func_801B2B58 (still
+                                     * assembly) indexes it, lbu 0x54 at 0x801B2C44 */
+    /* 0x058 */ u8 unk058[0x18];
     /* 0x070 */ f32 unk070;
     /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0x100];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ u8 unk17C[0xC];
+    /* 0x078 */ u8 unk078[4];
+    /* 0x07C */ Hit unk07C[7];      /* spheres 1..7 of the eight at +0x58 (sphere 0's radii
+                                     * are unk070 and unk074 above). func_801AE510 sets the
+                                     * first three up: +0x7C..0x98, +0xA0..0xBC, +0xC4..0xE0 */
+    /* 0x178 */ Plat *unk178[4];    /* four, as src/code_80165340.c and src/code_80179810.c
+                                     * have them: func_801B2B58 reads [0], [1] and [2]
+                                     * (lw 0x178, 0x17C, 0x180 at 0x801B2C5C, 0x801B2CA4,
+                                     * 0x801B2C50) */
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189[2];
     /* 0x18B */ u8 unk18B;
@@ -206,17 +215,6 @@ typedef struct Mode {
     /* 0x00 */ u8 unk00[4];
     /* 0x04 */ s16 unk04;
 } Mode;
-
-/* One of the four candidates func_801B33A0 picks the largest unk04 from. */
-typedef struct Cand {
-    /* 0x00 */ u8 unk00[4];
-    /* 0x04 */ f32 unk04;
-} Cand;
-
-typedef struct ObjB {
-    /* 0x000 */ u8 unk000[0xD8];
-    /* 0x0D8 */ Cand **unk0D8;
-} ObjB;
 
 extern Blk D_80290300;
 extern Timers D_8029F5C4;
@@ -257,14 +255,31 @@ extern s32 D_802901B8[];
 extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern f32 D_8010B8AC;
-extern f32 D_8010B8B0;
-extern f32 D_8010B8B4;
-extern f32 D_8010BAA8;
 extern Rank D_801ED938[];
+/* The ball's ActBeh (src/code_80191120.c points other actors at elements of
+ * the same array). */
+extern ActBeh D_801ED8F0[];
+/* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
+ * file reads the byte at +0x11 of the one in use. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;           /* lbu at 0x801AE560 */
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+extern SaveSlot D_801EAA44[];
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
-extern f64 D_8010BAAC;
 extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
 extern SurfType D_801ED74C[];
@@ -282,21 +297,133 @@ void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
+int sprintf(char *dst, const char *fmt, ...);
+s32 func_80139CA0(char *name);
+void func_801489F0(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
- * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
- * points at it, so rodata migration cannot place it and splat drops it
- * wherever its own ordering falls; it has to lead the file's rodata by hand or
- * every later literal lands 0x24 bytes early.  Everything below is in
- * ascending rodata order -- within an owned block the order of the units in
- * this .c IS the order of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B570.s")
+ * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair every source
+ * file in this ROM emits, written as the two `#ident` lines it came from. cc1
+ * puts them at the head of .rdata, unlabelled and unaligned
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe);
+ * they have to stay ahead of everything in this file that emits rodata, and
+ * the first unit that does must be C: asm_processor splices a pragma's .s in
+ * AHEAD of what cc1 wrote, so with func_801AE510 still a pragma the pair
+ * landed behind its strings and the object came out 8 bytes long (tried).
+ * Everything below is in ascending rodata order -- within an owned block the
+ * order of the units in this .c IS the order of the bytes. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
+/* Sets the ball up for a level: its kind from the save slot's difficulty
+ * byte, the four trail actors unlinked and given their starting
+ * orientations (each an axis and an angle, normalised and turned into a
+ * quaternion), the seven ball textures bound, then the ball's actor itself
+ * -- behaviour, radius 180 * D_801EEC40, the three extra collision spheres
+ * with the positions the hands' actors start from, shadow size 0.85 of the
+ * radius -- and the ball state cleared. From level 0x2E on the ball has no
+ * flags.
+ * The first five member stores are in the one order of the 120 that gives
+ * the ROM's registers (unkD8 in $v1 and the flag word in $a1): cse and the
+ * scheduler leave the stores to distinct members free to move, so the ROM's
+ * order (unk70, unk34.x, unk20, unk28) is not the source's; unk20 comes
+ * second, unk34.x and unk28 after it in either order (measured over all the
+ * permutations). The spheres' paired radii are chained assignments (the
+ * +0x1C store first). */
+void func_801AE510(void) {
+    char name[0x20];
+    Quat q;
+    s32 i;
+
+    if (D_801EAA44[D_801EAB24].unk11 == 0) {
+        D_8029F468.unk163 = 4;
+    } else if (D_801EAA44[D_801EAB24].unk11 == 1) {
+        D_8029F468.unk163 = 3;
+    } else {
+        D_8029F468.unk163 = 2;
+    }
+    for (i = 0; i < 4; i++) {
+        func_8015CB44(&D_8029F5D8[i]);
+    }
+    D_8029F468.unk161 = 0;
+    D_8029F5D8[0].unkAC.xyz.x = 0.201828f;
+    D_8029F5D8[0].unkAC.xyz.y = -0.235466f;
+    D_8029F5D8[0].unkAC.xyz.z = -0.235466f;
+    D_8029F5D8[0].unkAC.w = 0.921074f;
+    D_8029F5D8[1].unkAC.xyz.x = -0.409999f;
+    D_8029F5D8[1].unkAC.xyz.y = 0.0585713f;
+    D_8029F5D8[1].unkAC.xyz.z = -0.585713f;
+    D_8029F5D8[1].unkAC.w = 0.696714f;
+    D_8029F5D8[2].unkAC.xyz.x = 0.412968f;
+    D_8029F5D8[2].unkAC.xyz.y = 0.132924f;
+    D_8029F5D8[2].unkAC.xyz.z = 0.825935f;
+    D_8029F5D8[2].unkAC.w = 0.360027f;
+    D_8029F5D8[3].unkAC.xyz.x = -0.308204f;
+    D_8029F5D8[3].unkAC.xyz.y = 0.0f;
+    D_8029F5D8[3].unkAC.xyz.z = 0.308204f;
+    D_8029F5D8[3].unkAC.w = 0.900012f;
+    for (i = 0; i < 4; i++) {
+        func_801489F0(&q, &D_8029F5D8[i].unkAC);
+        func_80149568(&q.xyz);
+        func_80148C3C(&D_8029F5D8[i].unkAC, &q);
+    }
+    sprintf(name, "newball2.bmp");
+    func_8014FCF8((void **)&D_8029F440[0], func_80139CA0(name), 1);
+    sprintf(name, "bowling.bmp");
+    func_8014FCF8((void **)&D_8029F440[1], func_80139CA0(name), 1);
+    sprintf(name, "power.bmp");
+    func_8014FCF8((void **)&D_8029F440[2], func_80139CA0(name), 1);
+    sprintf(name, "beach.bmp");
+    func_8014FCF8((void **)&D_8029F440[4], func_80139CA0(name), 1);
+    sprintf(name, "bearing.bmp");
+    func_8014FCF8((void **)&D_8029F440[3], func_80139CA0(name), 1);
+    sprintf(name, "snow2.bmp");
+    func_8014FCF8((void **)&D_8029F440[5], func_80139CA0(name), 1);
+    sprintf(name, "cball.bmp");
+    func_8014FCF8((void **)&D_8029F440[6], func_80139CA0(name), 1);
+    D_8029F978.unkD0 = D_801ED8F0;
+    D_8029F978.unk70 = D_8029F978.unkD0->unk18;
+    D_8029F978.unk20 = 2;
+    D_8029F978.unk28 = 0x60493D;
+    D_8029F978.unk34.x = 10.0f;
+    D_8029F978.unkD8->unk070 = D_8029F978.unkD8->unk074 = D_801EEC40 * 9.0 / 0.05;
+    D_8029F978.unkD8->unk07C[0].unk18 = D_8029F978.unkD8->unk07C[0].unk1C = 4.0f;
+    D_8029F978.unkD8->unk07C[0].unk00.y = 7.5f;
+    D_8029F978.unkD8->unk07C[0].unk1C = 5.6f;
+    D_80297940[0].unk58 = D_8029F978.unkD8->unk07C[0].unk00;
+    D_8029F978.unkD8->unk07C[1].unk18 = D_8029F978.unkD8->unk07C[1].unk1C = 4.0f;
+    D_8029F978.unkD8->unk07C[1].unk00.x = 4.0f;
+    D_8029F978.unkD8->unk07C[1].unk00.y = -2.0f;
+    D_8029F978.unkD8->unk07C[1].unk00.z = 3.0f;
+    D_8029F978.unkD8->unk07C[1].unk1C = 5.7f;
+    D_80297940[1].unk58 = D_8029F978.unkD8->unk07C[1].unk00;
+    D_8029F978.unkD8->unk07C[2].unk18 = D_8029F978.unkD8->unk07C[2].unk1C = 4.0f;
+    D_8029F978.unkD8->unk07C[2].unk00.x = -2.0f;
+    D_8029F978.unkD8->unk07C[2].unk00.y = 0.0f;
+    D_8029F978.unkD8->unk07C[2].unk00.z = -5.5f;
+    D_8029F978.unkD8->unk07C[2].unk1C = 6.5f;
+    D_80297940[2].unk58 = D_8029F978.unkD8->unk07C[2].unk00;
+    D_8029F978.unkD8->unk18B = 1;
+    D_8029F978.unkCC->unk08 = D_8029F978.unkD8->unk070 * 0.85;
+    D_8029F978.unkCC->unk00 = -1.0f;
+    D_8029F978.unk22 = 1;
+    D_8029F468.unk1E = 0;
+    D_8029F468.unk04 = 0;
+    D_8029F468.unk15C = 0.0f;
+    D_8029F468.unk104 = 0;
+    D_8029F468.unk160 = 0;
+    func_8015C924(&D_8029F978);
+    D_8029F978.unk26 = 100;
+    D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+    if (D_801E7530[0].unk01 >= 0x2E) {
+        D_8029F978.unk28 = 0;
+    }
+    D_8029F978.unk2C = NULL;
+}
 
 void func_801AEB0C(void *arg0) {
     s32 i;
@@ -505,7 +632,7 @@ f32 func_801B1498(void) {
 
 f32 func_801B150C(void) {
     if (D_80290188[10] != 0) {
-        return D_8010B8AC;
+        return 14.0f;
     }
     switch (D_8029F468.unk1F) {
     case 0:
@@ -514,22 +641,12 @@ f32 func_801B150C(void) {
     case 3:
     case 4:
     case 5:
-        return D_8010B8B0;
+        return 7.0f;
     case 6:
-        return D_8010B8B4;
+        return 8.4f;
     }
     return 0.0f;
 }
-
-/* func_801B150C's three pooled floats, the ones the function just above reads
- * as externs.  It is already C, so there is no .s for them to ride along in
- * and migration would drop them; symbol_addrs.txt blocks migration and they
- * come in here, at the addresses they occupy in the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8AC.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
 
 /* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
  * func_80148DB0 between them under 0.8 of the collision unk070, and the
@@ -716,7 +833,7 @@ s32 func_801B2AF0(void) {
  * surfaces.  The divisor is clamped to at least 1 per use: the ROM tests
  * f < 1.0 twice and divides on the false arm each time. */
 void func_801B31A8(Actor *a) {
-    Plat *p = a->unkD8->unk178;
+    Plat *p = a->unkD8->unk178[0];
     f32 x;
     f32 z;
     f32 ang;
@@ -753,18 +870,22 @@ void func_801B31A8(Actor *a) {
     func_801B2B58(a, x, z);
 }
 
-/* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
- * lwc1 come out in the other order and the fcmp operands swap, 23/26. */
-void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
+/* Picks, of the (up to) four planes the actor touches, the one whose normal
+ * points most upward, and says which.
+ * The comparison is spelled c-first: with "(*best)->n.y < c->n.y" the two
+ * lwc1 come out in the other order and the fcmp operands swap, 23/26.
+ * It used to take views of its own (`ObjB`, `Cand`) of the actor and the
+ * plane; the same bytes off Actor.unkD8 and the plane's normal. */
+void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx) {
     s32 i;
 
-    *best = o->unk0D8[0];
+    *best = o->unkD8->unk000[0];
     *bestIdx = 0;
     for (i = 1; i < 4; i++) {
-        Cand *c = o->unk0D8[i];
+        Plane *c = o->unkD8->unk000[i];
 
         if (c != NULL) {
-            if (c->unk04 > (*best)->unk04) {
+            if (c->n.y > (*best)->n.y) {
                 *best = c;
                 *bestIdx = i;
             }
@@ -817,6 +938,9 @@ void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
+int sprintf(char *dst, const char *fmt, ...);
+s32 func_80139CA0(char *name);
+void func_801489F0(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -918,18 +1042,6 @@ void func_801B39DC(s32 arg0, s32 arg1, f32 arg2) {
     }
 }
 
-/* The tail of run 46.  D_8010BAA8 is func_801B3CA8's pooled entry (that
- * function is C, so migration is blocked in symbol_addrs.txt); D_8010BAB0
- * carries the low half of the 0.7 double at 0x8010BAAC -- 4 mod 8, so
- * spimdisasm can only attribute its high word -- followed by the twelve bytes
- * of linker debris ("?\?0__non_rtt") that pad the object up to the next run's
- * 16-byte line.  Those twelve bytes are NOT this object's data; they are the
- * fill between sections and are carried here only because a run has to be
- * emitted whole. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAA8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB0.s")
-
 /* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result
  * straight into the s32 at 0x8029F588, whereas an s8 local costs an lbu plus
@@ -982,7 +1094,7 @@ void func_801B3CA8(void) {
      * Vec3f first member (include/structs.h). */
     D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
     D_8029F5C4.unk04 = -20;
-    D_8029F978.unkAC.w = D_8010BAA8;
+    D_8029F978.unkAC.w = 2.0f;
     func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }
 
@@ -1022,15 +1134,14 @@ void func_801B3D60(void) {
  *
  * THE 0.7 IS A DOUBLE.  The first comparison is done in double precision: the
  * ROM cvt.d.s both sides and adds the double literal 0.7 (0x3FE666666666666...,
- * pooled at 0x8010BAAC, 4 mod 8).  Writing 0.7 as an ordinary double literal is
- * the honest spelling; because that address is 4 mod 8 the constant is carried
- * by the D_8010BAA8/D_8010BAB0 data pragmas and reached through the extern
- * double D_8010BAAC rather than re-pooled, which keeps run 46 byte-identical.
+ * pooled at 0x8010BAAC, 4 mod 8), written as the ordinary double literal it
+ * was: fixup_asm pools it unaligned behind func_801B3CA8's 2.0f, where the
+ * ROM has it.
  *
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk074 with no conversion. */
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + D_8010BAAC) {
+    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
         func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
     }
     D_8029F978.unkD8->unk074 -= arg1;
@@ -1039,3 +1150,11 @@ void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
         func_8018D39C(0xB);
     }
 }
+
+/* The last pragma of this file, and it stays one: the twelve bytes behind
+ * func_801B3EF4's 0.7, 3F3F305F 5F6E6F6E 5F727474 ("??0__non_rtt"), are not
+ * data of this object. They are what the period linker left in its buffer
+ * when it padded the run up to the next object's 16-byte boundary
+ * (0x8010BAC0), the same fill as the pad_* units in .text; no C produces
+ * them. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB4.s")

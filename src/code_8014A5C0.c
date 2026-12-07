@@ -906,7 +906,7 @@ void func_8014B4A4(ObjC *n) {
     }
 }
 
-void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2) {
+void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
     self->unk24 = *desc;
     self->unk21 = self->unk24.unk0C;
     self->unk37 = 0;

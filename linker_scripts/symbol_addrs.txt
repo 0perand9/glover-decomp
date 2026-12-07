@@ -856,10 +856,11 @@ D_8010B544 = 0x8010B544; // type:f32 size:0x4 force_not_migration:True
 // names them. Split off the 2^31 double they were read into so that the
 // function can be C and they keep their own .s.
 D_8010B568 = 0x8010B568; // type:u32 size:0x8
-D_8010B8AC = 0x8010B8AC; // type:f32 size:0x4 force_not_migration:True
-D_8010B8B0 = 0x8010B8B0; // type:f32 size:0x4 force_not_migration:True
-D_8010B8B4 = 0x8010B8B4; // type:f32 size:0x4 force_not_migration:True
-D_8010BAA8 = 0x8010BAA8; // type:f64 size:0x8 force_not_migration:True
+// The tail of run 46: the twelve bytes of linker fill behind
+// func_801B3EF4's 4-aligned 0.7 double (0x8010BAAC), a unit of its own, the
+// last pragma of src/code_801AE510.c. The floats that used to be pinned here
+// (D_8010B8AC/B0/B4, D_8010BAA8) are literals in C now.
+D_8010BAB4 = 0x8010BAB4; // type:u32 size:0xC force_not_migration:True
 // func_801B31A8's 2.0f.  spimdisasm folded it with the high word of
 // func_801B362C's 2pi double (0x8010BA74, 4 mod 8) into one f64; both
 // functions are C and their pools emit the two.  The head of the double is
@@ -1379,6 +1380,26 @@ D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
 D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
 
+// code_801A6820 owns rcsid run 44 (ROM 0xC0E0..0xC200). Three of its
+// "doubles" are spimdisasm's, not the ROM's:
+// 0x8010B130 is func_801A7360's last literal (1.0f) plus the high word of
+// func_801A76CC's 4-aligned 1.5 -- uncut, that word is emitted twice once
+// func_801A76CC is C; 0x8010B140 is func_801A76CC's 3.0f plus the high word
+// of its 4-aligned 0.5.
+// The tail is the same problem as the other runs': func_801A87CC's last
+// literal is the 1.0f at 0x8010B1F0, and the twelve bytes behind it, 0001403A
+// 00013D22 00013A10, are linker fill up to 0x8010B200. Cut apart, the float
+// migrates into its function and the fill stays a unit of its own (the last
+// pragma of src/code_801A6820.c).
+D_8010B130 = 0x8010B130; // type:f32 size:0x4 function_owner:func_801A7360
+D_8010B134 = 0x8010B134; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B138 = 0x8010B138; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B140 = 0x8010B140; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B144 = 0x8010B144; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B148 = 0x8010B148; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B1F0 = 0x8010B1F0; // type:f32 size:0x4 function_owner:func_801A87CC
+D_8010B1F4 = 0x8010B1F4; // type:u32 size:0xC force_not_migration:True
+
 // code_801B4010 owns rcsid run 47 (ROM 0xCAC0..0xCCC0). Like run 49 above it,
 // its pool was built by the period assembler with no alignment, and two
 // function-to-function boundaries fall at 4 mod 8, inside what spimdisasm cuts
@@ -1413,6 +1434,11 @@ D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
 // func_801B6B3C's 0.7f plus the high word of func_801B70F8's 4-aligned 2pi, and
 // 0x8010BD48 is func_801B70F8's 2^31 float plus func_801B7344's 2pi high word.
 // Uncut, each word is emitted twice once both owners are C (+16 bytes).
+D_8010BD18 = 0x8010BD18; // type:f32 size:0x4
+D_8010BD1C = 0x8010BD1C; // type:f32 size:0x4 function_owner:func_801B6B3C
+D_8010BD20 = 0x8010BD20; // type:f32 size:0x4 function_owner:func_801B6B3C
+D_8010BD24 = 0x8010BD24; // type:f32 size:0x4 function_owner:func_801B6B3C
+D_8010BD28 = 0x8010BD28; // type:f32 size:0x4 function_owner:func_801B6B3C
 D_8010BD3C = 0x8010BD3C; // type:f32 size:0x4 function_owner:func_801B70F8
 D_8010BD4C = 0x8010BD4C; // type:f32 size:0x4 function_owner:func_801B7344
 D_8010BDA4 = 0x8010BDA4; // type:f32 size:0x4 function_owner:func_801B7984

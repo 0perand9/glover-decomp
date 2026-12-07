@@ -71,8 +71,6 @@
  * notes/MAIN1F_CARVE.md has the mechanism and the traps.
  */
 
-#define LOCAL_PROTOTYPE_func_8014B7F0
-
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -302,15 +300,6 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
  * Glover's actor. */
 void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
-/* PROTOTYPE EXCEPTION: func_8014B7F0 is defined in src/code_8014A5C0.c as
- * `void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2)`.  func_801A96A8
- * here passes a bullet's unk24, an s16 member, and the ROM loads it with
- * `lhu` (0x801AA464): the caller saw an unsigned parameter.  With the s16
- * prototype that load is `lh`, 964 of 965 words.  The definition itself is
- * 66/66 with either type (it only stores the value to two 16-bit members),
- * so its type is open and this caller is the one that decides it; every
- * other caller passes 0.  Changing the definition to u16 retires this. */
-void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);
 void func_801AD764(Bullet *b, Actor *t);

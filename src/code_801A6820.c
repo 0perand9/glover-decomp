@@ -32,7 +32,8 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Ten of the sixteen functions are C.  The rest are still GLOBAL_ASM.
+ * Fifteen of the sixteen functions are C.  func_801A7B8C is still
+ * GLOBAL_ASM.
  */
 
 #include "common.h"
@@ -61,11 +62,14 @@ typedef struct Fog {
     /* 0x06 */ s16 max;
 } Fog;
 
-/* Actor.unkD8: only its hit spheres, which func_801A8528 indexes 1-based by
- * the shadow's unk50 (0x34 + i*0x24 off the record). */
+/* Actor.unkD8: its hit spheres, which func_801A8528 indexes 1-based by the
+ * shadow's unk50 (0x34 + i*0x24 off the record), and the two ends
+ * func_801A87CC reads (src/code_80165340.c's view has all four). */
 struct ActCol {
-    /* 0x000 */ u8  pad000[0x58];
+    /* 0x000 */ struct ObjPlane *unk000[4]; /* what it touches; [0] is read at 0x801A8A10 */
+    /* 0x010 */ u8  pad010[0x48];
     /* 0x058 */ Hit unk058[8];
+    /* 0x178 */ Plat *unk178[4];            /* what it stands on; [0]: lw 0x178 at 0x801A8A98 */
 };
 
 /* The nested list at D_802993A0, as src/code_80182090.c walks it (`Group`,
@@ -92,6 +96,42 @@ typedef struct Group {
     /* 0x08 */ Node2 *unk08;
     /* 0x0C */ Node2 *unk0C;
 } Group;
+
+/* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
+ * src/code_80179810.c have it, plus the two members func_801A76CC reads: the
+ * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
+ * 0x801A776C). */
+struct PlatRest {
+    /* 0x00 */ u8    pad00[2];
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ Vec3f unk04;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ u8    pad16;
+    /* 0x17 */ u8    unk17;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+}; /* 0x20 */
+
+/* One collision triangle, what func_8015B524 hands back: the plane's normal
+ * first (src/code_80179810.c's Poly). */
+struct ObjPlane {
+    /* 0x00 */ Vec3f n;
+    /* 0x0C */ f32   d;
+    /* 0x10 */ Vec3f v[3];
+    /* 0x34 */ u8    pad34[0x40];
+    /* 0x74 */ u8    unk74;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
+}; /* 0x78 */
+
+/* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
+ * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
+extern void *D_80297908;
+extern void *D_80297910;
+extern void *D_8029793C;
+/* A footprint's opacity on the surfaces that take a full one, and the grey
+ * it is drawn in there. */
+extern u8 D_801F0278;
+extern u8 D_801F0279;
 
 extern Gfx *D_80202240;
 extern Fog  D_801ED400;
@@ -132,25 +172,24 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
 
-/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape (only
- * cn[3], the alpha, is reached) and Mtx the RSP fixed-point matrix of
- * include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
+/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape, the
+ * type of the four a Ptcl carries (include/structs.h), and Mtx the RSP
+ * fixed-point matrix of include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
  * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
  * D_801F0238 is declared MtxF as code_801425D0.c does (it copies it, 0x40
  * bytes, into ActShad.unk10); the bytes are four Vtx-shaped records, and the
  * only use here is the address. */
-typedef struct Vtx {
-    /* 0x00 */ s16 ob[3];
-    /* 0x06 */ u16 flag;
-    /* 0x08 */ s16 tc[2];
-    /* 0x0C */ u8  cn[4];
-} Vtx;
+typedef PtclVtx Vtx;
 
 typedef union {
     s32 m[4][4];
     s16 i[16];
 } Mtx;
 
+/* This object's .data begins at 0x801F0230 with eight bytes of which only
+ * this halfword is ever touched: func_801A6FD0 stores the picture's unk18
+ * in it. Then the quad D_801F0238. */
+extern s16 D_801F0232;
 extern MtxF D_801F0238;
 extern s32 D_801EC86C;
 
@@ -163,6 +202,7 @@ void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 void guMtxF2L(f32 mf[4][4], Mtx *m);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* The chained assignment with `next` inner is required. The value
  * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
@@ -176,7 +216,7 @@ void func_801A6820(void) {
     D_8029F170.count = 0;
 }
 
-/* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 44, ROM 0xC0E0..0xC200,
+/* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 44, ROM 0xC0E0..0xC200,
  * declared as a ".rodata, code_801A6820" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
@@ -185,17 +225,22 @@ void func_801A6820(void) {
  * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
  * the rodata runs", has the mechanism.
  *
- * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
- * head of the run.  Nothing points at it, so rodata migration cannot place it
- * and splat drops it wherever its own ordering falls; it has to lead the
- * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * Every standalone D_* pragma in this file is an unreferenced or shared pool
- * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
- * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/D_8010B0E0.s")
+ * Inside an owned block the order of the units in this .c is the order of
+ * the bytes: the functions and the two pragmas left are listed ASCENDING BY
+ * RODATA ADDRESS.
+ *
+ * The head of the run is the unreferenced "$Revision:" pair every source file
+ * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
+ * them at the head of .rdata, unlabelled and unaligned, 0x24 bytes
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
-s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s32 arg7) {
+/* Fills a record in. `inline`, like func_801A6AEC below: func_801A7360 and
+ * func_801A87CC each carry this whole body, the Quat on their own frames
+ * (0x28($sp) and 0x38($sp)), and neither calls it. */
+inline s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s32 arg7) {
     Quat q;
 
     if (p->unk0C != NULL && vel == NULL) {
@@ -247,7 +292,11 @@ s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5,
 
 void func_801A6FC0(Ptcl *o);
 
-void func_801A69F8(Ptcl *p) {
+/* Links a record in behind the last one that draws the same picture, and
+ * retires the oldest fading one when there are more than 40. `inline` for
+ * the same reason: both functions that make a footprint have this body
+ * open-coded (0x801A75B0 and 0x801A8D18). */
+inline void func_801A69F8(Ptcl *p) {
     Ptcl *it;
     s32 best;
 
@@ -310,20 +359,251 @@ void func_801A6B5C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6C24.s")
+void func_801A6FD0(Ptcl *p);
+void func_801A76CC(Ptcl *p);
+
+/* The records' frame: draws them, then ages them.
+ * Drawing sets the render state once (with or without fog) and walks the
+ * list, loading a picture (func_80154300) only when it differs from the one
+ * before -- which is why func_801A69F8 keeps records of one picture
+ * together.
+ * Ageing, per record: counts unk42 up; retires one that has faded out;
+ * counts the lifetime unk40 down and at zero starts the fade (flag 8) or
+ * retires it; steps the alpha unk2F towards unk30 by unk8A; sizes it --
+ * func_801A76CC for one on a platform with a rest block, otherwise towards
+ * unk3C by the fraction unk34, or (unk34 not positive) by a clamped step;
+ * and hands a flat blast ring that is not the player's to func_801A0064
+ * (not in level 0x28).
+ * `last` is initialised where it is declared: the ROM clears it ahead of the
+ * fog test (the `beqz`'s delay slot at 0x801A6C88), not at the loop. */
+void func_801A6C24(void) {
+    Ptcl *p;
+    Ptcl *next;
+    void *last = NULL;
+
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB6000000;
+        _g->w1 = 0x00020000;
+    }
+    gDPPipeSync(D_80202240++);
+    if (D_801ED400.enable) {
+        gDPSetRenderMode(D_80202240++, 0xC8104B50);
+        gDPSetCombine(D_80202240++, 0x1197FF, 0xFFFFFE38);
+    } else {
+        gDPSetRenderMode(D_80202240++, 0x00504B50);
+        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
+    }
+    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = p->prev) {
+        if (p->unk08 != NULL && p->unk8B == 0 && p->unk2F != 0) {
+            if (p->unk08 != last) {
+                func_80154300(p->unk08);
+            }
+            last = p->unk08;
+            func_801A6FD0(p);
+        }
+    }
+    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+        next = p->prev;
+        p->unk42++;
+        if (p->unk30 == 0 && p->unk2F == 0 && p->unk8B == 0) {
+            func_801A6FC0(p);
+        }
+        if (p->unk40 > 0) {
+            p->unk40--;
+            if (p->unk40 == 0) {
+                if (p->unk31 & 8) {
+                    p->unk30 = 0;
+                } else {
+                    func_801A6FC0(p);
+                }
+            }
+        }
+        if (p->unk2F < p->unk30) {
+            p->unk2F += p->unk8A;
+        } else if (p->unk2F > p->unk30) {
+            p->unk2F -= p->unk8A;
+        }
+        if (p->unk0C != NULL && p->unk0C->unk54 != NULL) {
+            func_801A76CC(p);
+        } else if (p->unk34 > 0.0f) {
+            p->unk38 += (p->unk3C - p->unk38) * p->unk34;
+        } else {
+            p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
+        }
+        if (D_801E7530[0].unk01 != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+            func_801A0064(p);
+        }
+    }
+}
 
 void func_801A6FC0(Ptcl *o) {
     o->unk2F = 0;
     o->unk8B = 5;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6FD0.s")
+/* Draws a record: a textured quad of half-size 10 lying in the plane of its
+ * normal, scaled by unk38, tinted by its colour and alpha. One riding a
+ * platform that has no rest block is carried by it (its offset turned by
+ * the platform's rotation and added to its position, and the stored normal
+ * pointer used); the platform's collision is rebuilt first if it is stale.
+ * The four vertices are the record's own and are filled in here every time,
+ * in the order written: with more than 32 stores pending sched1 gives up
+ * tracking them, which is what scatters the ROM's order (0x801A71F0..
+ * 0x801A72D0). unk88 is the texture's extent in s and t. The second triangle
+ * is drawn only for flag 0x20. */
+void func_801A6FD0(Ptcl *p) {
+    Quat q;
+    MtxF rot;
+    MtxF scale;
+    MtxF trans;
+    MtxF m;
+    Vec3f pos;
+    Vec3f *dir;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/D_8010B114.s")
+    D_801F0232 = ((Src *)p->unk08)->unk18;
+    gDPSetPrimColor(D_80202240++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
+    dir = &p->unk20;
+    if (p->unk0C != NULL && p->unk0C->unk54 == NULL) {
+        func_801499A0(&pos, &p->unk14, &p->unk0C->act.unk9C);
+        pos.x += p->unk0C->act.unk34.x;
+        pos.y += p->unk0C->act.unk34.y;
+        pos.z += p->unk0C->act.unk34.z;
+        if (p->unk0C->unk6E < D_802004E0) {
+            func_8017D7B8(p->unk0C);
+        }
+        dir = p->unk10;
+    } else {
+        pos = p->unk14;
+    }
+    func_80149C4C(&q, dir);
+    func_801484F0(&q, &rot);
+    guTranslateF(trans.m, pos.x, pos.y, pos.z);
+    guScaleF(scale.m, p->unk38, 1.0f, p->unk38);
+    guMtxCatF(rot.m, trans.m, m.m);
+    guMtxCatF(scale.m, m.m, m.m);
+    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0x01040040;
+        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+    }
+    p->unk48[0].ob[0] = 10;
+    p->unk48[0].ob[1] = 0;
+    p->unk48[0].ob[2] = 10;
+    p->unk48[0].flag = 0;
+    p->unk48[0].tc[0] = 0;
+    p->unk48[0].tc[1] = 0;
+    p->unk48[0].cn[0] = 0xFF;
+    p->unk48[0].cn[1] = 0xFF;
+    p->unk48[0].cn[2] = 0xFF;
+    p->unk48[0].cn[3] = p->unk2F;
+    p->unk48[1].ob[0] = 10;
+    p->unk48[1].ob[1] = 0;
+    p->unk48[1].ob[2] = -10;
+    p->unk48[1].flag = 0;
+    p->unk48[1].tc[0] = 0;
+    p->unk48[1].tc[1] = p->unk88;
+    p->unk48[1].cn[0] = 0xFF;
+    p->unk48[1].cn[1] = 0xFF;
+    p->unk48[1].cn[2] = 0xFF;
+    p->unk48[1].cn[3] = p->unk2F;
+    p->unk48[2].ob[0] = -10;
+    p->unk48[2].ob[1] = 0;
+    p->unk48[2].ob[2] = -10;
+    p->unk48[2].flag = 0;
+    p->unk48[2].tc[0] = p->unk88;
+    p->unk48[2].tc[1] = p->unk88;
+    p->unk48[2].cn[0] = 0xFF;
+    p->unk48[2].cn[1] = 0xFF;
+    p->unk48[2].cn[2] = 0xFF;
+    p->unk48[2].cn[3] = p->unk2F;
+    p->unk48[3].ob[0] = -10;
+    p->unk48[3].ob[1] = 0;
+    p->unk48[3].ob[2] = 10;
+    p->unk48[3].flag = 0;
+    p->unk48[3].tc[0] = p->unk88;
+    p->unk48[3].tc[1] = 0;
+    p->unk48[3].cn[0] = 0xFF;
+    p->unk48[3].cn[1] = 0xFF;
+    p->unk48[3].cn[2] = 0xFF;
+    p->unk48[3].cn[3] = p->unk2F;
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0x0400103F;
+        _g->w1 = (u32)p->unk48;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB1040002;
+        _g->w1 = 0x00060004;
+    }
+    if (p->unk31 & 0x20) {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB1000402;
+        _g->w1 = 0x00040006;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xBD000000;
+        _g->w1 = 0;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A7360.s")
+/* Gives every platform that has a rest block a shadow: a "Footprint" record
+ * on the ground below it (the name is the ROM's, and it is one string for
+ * this function and func_801A87CC), black, riding the platform.
+ * func_801A6844 and func_801A69F8 are open-coded here. */
+void func_801A7360(void) {
+    Vec3f pos;
+    struct ObjPlane *poly;
+    void *plat;
+    Plat *p;
+    Ptcl *q;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A76CC.s")
+    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+        if (p->unk54 != NULL) {
+            pos = p->act.unk34;
+            pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
+            q = func_8013FCDC(0x90, 1, "Footprint");
+            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, (s32)D_80297908, 5, 0x400);
+            q->unk0C = p;
+            q->unk2F = q->unk30 = 200;
+            q->unk2C = q->unk2D = q->unk2E = 0;
+            func_801A69F8(q);
+        }
+    }
+}
+
+/* Sizes the shadow of a record that rides a platform (unk0C): 3 * (150 - h)
+ * / 150 of the platform's scale, at least half, where h is the height above
+ * the ground -- probed now, with the record moved down onto the ground and
+ * turned to its normal, when the platform's rest block says so (+0x17), and
+ * the rest block's stored one (+0x10) otherwise.
+ * The clamp is MAX() with the expression as an argument, so written twice:
+ * the ROM keeps the quotient in $f2 from the divide through the compare and
+ * on to the multiply while the 0.5 it is compared with goes to $f4, which is
+ * a block-local quotient copied into `s` behind the compare -- what cse
+ * leaves of the macro's second copy. With the quotient assigned to `s` and
+ * clamped by an `if`, or by MAX(0.5, s), `s` is one pseudo across the branch
+ * and lands in $f6 (59 and 58 of the 67 words). */
+void func_801A76CC(Ptcl *p) {
+    struct ObjPlane *poly;
+    void *plat;
+    f32 h;
+    f32 s;
+
+    if (p->unk0C->unk54->unk17) {
+        h = func_8015B524(&p->unk0C->act.unk34, &poly, &plat, NULL);
+        p->unk14 = p->unk0C->act.unk34;
+        p->unk14.y -= h - 1.5;
+        p->unk20 = poly->n;
+    } else {
+        h = p->unk0C->unk54->unk10;
+    }
+    s = MAX(0.5, (150.0f - h) * 3.0f / 150.0f);
+    p->unk38 = p->unk0C->act.unkBC.x * s;
+}
 
 void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
     Quat q;
@@ -440,6 +720,86 @@ void func_801A8794(void) {
     func_8013A1F4();
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A87CC.s")
+/* The player's step, `arg0` to the side of it. In water (ActStats.unk09 1
+ * or 2) it throws a kind 3 particle, half size, up and along the player's
+ * velocity. On the ground (0) it leaves a footprint: as dark as
+ * D_8028FBD8.unk572 says, up to 40, or D_801F0278 on surface kinds 10 and 11
+ * and none elsewhere; never on kind 5.
+ * The record's colour is set before its unk8A (the ROM reads D_801F0279
+ * ahead of the `sb` at 0x801A8D00, and a byte store through a pointer pins
+ * every later load behind it). */
+void func_801A87CC(s16 arg0) {
+    Vec3f v;
+    Vec3f w;
+    Pcl *q;
+    Ptcl *f;
+    s16 alpha;
+    f32 size;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/D_8010B1F0.s")
+    if (D_802902D8.unkD4->unk09 == 1 || D_802902D8.unkD4->unk09 == 2) {
+        v.x = arg0;
+        v.y = 0.0f;
+        v.z = 0.0f;
+        func_801490AC(&v, &v, D_802902D8.unk78.y);
+        v.x += D_802902D8.unk34.x;
+        v.y += D_802902D8.unk34.y;
+        v.z += D_802902D8.unk34.z;
+        v.y += 3.0f;
+        w.x = D_802902D8.unk58.x / 1.5;
+        w.y = MIN(D_802902D8.unk74 * 2, 6.0f);
+        w.z = D_802902D8.unk58.z / 1.5;
+        q = func_801B66D4(3, &v, &w, 0, 0);
+        if (q != NULL) {
+            q->unkE8.unk24.unk08 *= 0.5;
+            q->unkE8.unk24.unk0A *= 0.5;
+            if (func_80147000(10) < 5) {
+                q->unkE8.unk21 |= 2;
+            }
+        }
+    } else if (D_802902D8.unkD4->unk09 == 0) {
+        if (D_8028FBD8.unk572 == 0) {
+            if (D_802902D8.unkD8->unk000[0] == NULL) {
+                return;
+            }
+            if (D_802902D8.unkD8->unk000[0]->unk74 != 10 && D_802902D8.unkD8->unk000[0]->unk74 != 11) {
+                return;
+            }
+            alpha = D_801F0278;
+        } else {
+            alpha = MIN(D_8028FBD8.unk572, 40);
+        }
+        if (D_802902D8.unkD8->unk000[0] != NULL && D_802902D8.unkD8->unk000[0]->unk74 == 5) {
+            return;
+        }
+        f = func_8013FCDC(0x90, 1, "Footprint");
+        f->unk0C = D_802902D8.unkD8->unk178[0];
+        v.x = arg0;
+        v.y = -(D_802902D8.unk30 - 2.0f);
+        v.z = 0.0f;
+        func_801490AC(&v, &v, D_802902D8.unk78.y);
+        v.x = D_802902D8.unk34.x + v.x;
+        v.y = D_802902D8.unk34.y + v.y;
+        v.z = D_802902D8.unk34.z + v.z;
+        size = 0.3f;
+        if (arg0 == 0) {
+            size = 0.6f;
+        }
+        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, (s32)D_8029793C, 0xE, 0x200)) {
+            f->unk2F = f->unk30 = alpha;
+            if (alpha == D_801F0278) {
+                f->unk2C = f->unk2D = f->unk2E = D_801F0279;
+                f->unk8A = 2;
+            } else {
+                f->unk8A = 1;
+            }
+            func_801A69F8(f);
+        }
+    }
+}
+
+/* The last pragma of this file, and it stays one: the twelve bytes behind
+ * func_801A87CC's last literal, 0001403A 00013D22 00013A10, are not data of
+ * this object. They are what the period linker left in its buffer when it
+ * padded the run up to the next object's 16-byte boundary (0x8010B200), the
+ * same fill as the pad_* units in .text; no C produces them. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/D_8010B1F4.s")

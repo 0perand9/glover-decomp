@@ -1064,3 +1064,14 @@ And one thing it recorded that was a real integration detail: each candidate
 carried its own copy of `typedef struct OSPiHandle_s`, byte-identical to
 `piint.h`'s, which is a redefinition error once compiled in-tree. The landed
 files use `piint.h`'s.
+
+### Round of 2026-12-07 (`feat/allc-high`): three candidates, none landable as it stands
+
+| function | TU | score | what holds it |
+|---|---|---|---|
+| `func_801B1B4C` | `code_801AE510.c` | 190 built / 191 with the tool as it is; **191/191 and a byte-exact linked ROM** with `notes/fixup_asm-likely-fp-branch-pads.patch` | nothing in the C. One site of the parked second-pad rule (0x801B1C0C). Measured: 0 of 168 objects change with the patch (`notes/fixup_asm-likely-fp-branch-pads.MEASURED.md`). File: `func_801B1B4C_191of191_NEEDS_FIXUP_RULE.c` |
+| `func_801B2B58` | `code_801AE510.c` | **404/404, byte-exact through the link** | a ruling: one repeated test, `if (k >= 0.0f) { if (k >= 0.0f) return; }`. The ROM has two conditional branches on one compare there (the only such place in the ROM); a single test is 402 instructions, all of them the ROM's. File: `func_801B2B58_404of404_NEEDS_RULING.c` |
+| `func_801A7B8C` | `code_801A6820.c` | 605/615 LCS, 618 built for 615 | loop.c hoists the bullet loop's 360000.0f because the loop is 59 insns after cse1 and the ROM's had at least 62 (threshold arithmetic in the file); and the body contains an inline `isPl(a)` that would need a ruling. File: `func_801A7B8C_605of615.c` |
+
+`func_801A76CC_59of67.c` is gone: the function landed (the clamp is `MAX()`
+over the whole expression).
