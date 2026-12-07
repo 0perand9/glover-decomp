@@ -120,10 +120,6 @@ typedef struct SpanList {
 
 /* 4-byte element of D_801F21AC, indexed by the stage number for the
  * func_801785E0 call (func_801A6170). */
-typedef struct PairAC {
-    /* 0x00 */ s16 unkAC;
-    /* 0x02 */ s16 unkAE;
-} PairAC;
 
 typedef struct Row44 { u8 unk[44]; } Row44;
 

@@ -71,10 +71,6 @@ typedef struct Cheat {
 /* The note each button of a code plays, indexed by func_801BB8D4's 0..3
  * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
-typedef struct PairAC {
-    /* 0x00 */ s16 unkAC;
-    /* 0x02 */ s16 unkAE;
-} PairAC;
 
 /* D_801F2198 is the code entered so far, D_801F21A1 how many buttons of it;
  * D_801F2190 is the playing note's sound handle and D_802AAFFC the frames

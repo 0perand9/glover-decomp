@@ -1924,4 +1924,10 @@ typedef struct {
     /* 0x20 */ u16 *unk20;
 } Obj_8014FE88;
 
+/* PairAC: one definition for 2 files (8019A990, 801BB710). The text is src/code_8019A990.c's. */
+typedef struct PairAC {
+    /* 0x00 */ s16 unkAC;
+    /* 0x02 */ s16 unkAE;
+} PairAC;
+
 #endif /* STRUCTS_H */
