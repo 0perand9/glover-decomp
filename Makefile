@@ -717,7 +717,10 @@ build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 --no-con
 build/src/libaudio/save.c.o:        FIXUPFLAGS := --sdk
 build/src/libaudio/synthesizer.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
+# --pad-rodata16: cc1's pool is 0x32 bytes and the original object's run is
+# 0x40, fourteen zero bytes of padding to the 16-byte line (was a GLOBAL_ASM
+# blob in the .c).
+build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The rest of libaudio, carved out of 0x801C7EB0-0x801CBF70. Identical regime
 # to the four above; listed as a variable because there are a dozen of them.
 SDK_LIBAUDIO_TUS := \

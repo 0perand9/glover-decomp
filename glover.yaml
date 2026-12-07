@@ -712,24 +712,28 @@ segments:
       #
       # cc1's pool is 11 bytes -- 4 for "EX\0" rounded up to the next word,
       # then 7 for "save.c\0" -- one short of 0xD61C. The pad byte and the four
-      # bytes at 0xD61C are not this object's data: they are uninitialised text
-      # ("lein") the original linker left in its buffer, the rodata analogue of
-      # the SN object-seam records lower down. They are nevertheless carried
-      # INSIDE this subsegment, exactly as sirawwrite.c carries its own tail,
-      # because the ".align 2" spimdisasm writes ahead of D_8010C61C is the
-      # only thing that can supply the pad byte -- an .align in a subsegment of
-      # its own is relative to that object's section start and emits nothing,
-      # which costs .rodata one byte and knocks every .text address after it
-      # off its 4-byte alignment.
+      # bytes at 0xD61C are not this object's data: the byte is the original
+      # linker's alignment and the word is uninitialised text ("lein") it left
+      # in its buffer, the rodata analogue of the SN object-seam records lower
+      # down. Neither is in the .c. The byte is a `pad` subsegment, which splat
+      # writes into the linker script as ". += 1" directly behind this
+      # object's .rodata (zero-filled like every gap in the image), and the
+      # word is a `rodata` blob of its own, which can be one now that it starts
+      # on a word. The .c used to carry both through a GLOBAL_ASM pragma for
+      # D_8010C61C, because the ".align 2" spimdisasm wrote ahead of that
+      # symbol was the only source of the pad byte anyone had found; `pad` is
+      # the other source, and it needs no bytes from the object.
       - [0xD610, .rodata, libaudio/save]
+      - [0xD61B, pad, pad_rodata_D61B]
+      - [0xD61C, rodata, main_rdata2c2_savez]
       # synthesizer.c's own .rodata run: ROM 0xD620..0xD660, three per-function
       # pools in function order -- 1e6/0.5 for _timeToSamplesNoRound, the same
       # pair again for _timeToSamples, then "EX"+"synthesizer.c" for
       # __nextSampleTime. All three now come from the source. cc1's pool is
-      # 0x32 bytes and the original object contributed 0x40, so the trailing
-      # zero padding is carried here too, as a standalone splat symbol the .c
-      # pulls in with a GLOBAL_ASM pragma -- the same arrangement save.c and
-      # sirawwrite.c use, and for the same reason.
+      # 0x32 bytes and the original object contributed 0x40: fourteen zero
+      # bytes of padding up to the 16-byte line. They are this object's own
+      # trailing ".align 4" (--pad-rodata16 in the Makefile, as for
+      # io/sprawdma.c and io/sirawdma.c), not a blob in the .c.
       - [0xD620, .rodata, libaudio/synthesizer]
       # sprite.c's own .rodata run: ROM 0xD660..0xD670, vram
       # 0x8010C660..0x8010C670. Sixteen bytes, both ends 16-aligned, holding
@@ -780,13 +784,18 @@ segments:
       # subsegment: it works in whole words, so a section starting at an
       # address that is not 4-aligned silently loses the remainder (a section
       # at 0x8010C6C1 came out three bytes short). The padding therefore comes
-      # from the .align that spimdisasm writes ahead of the first symbol
-      # AFTER the pool, which means that symbol lives inside the owning file's
-      # own subsegment, marked force_not_migration in symbol_addrs.txt so it
-      # is emitted as a standalone .s the .c pulls in with a GLOBAL_ASM
-      # pragma. Two of the four need this, and in both cases the bytes so
-      # carried are not the object's own -- they are documented as such in the
-      # .c and in symbol_addrs.txt.
+      # from somewhere else. Two things supply it without putting foreign
+      # bytes in a .c: where the filler is zeros up to the 16-byte line, the
+      # object's own trailing ".align 4" (fixup_asm --pad-rodata16, per TU in
+      # the Makefile); where the filler is 1-3 zero bytes followed by stale
+      # linker-buffer text, a splat `pad` subsegment for the zero bytes
+      # (". += N" in the linker script, placed directly behind the object's
+      # .rodata) and a word-aligned `rodata` blob for the text. Until
+      # 2026-12-07 the second case was done with the .align that spimdisasm
+      # writes ahead of the first symbol AFTER the pool, which meant that
+      # symbol lived inside the owning file's subsegment and the .c pulled it
+      # in with a GLOBAL_ASM pragma; save.c, sirawwrite.c and epirawread.c
+      # were converted then.
       # io/aisetfreq.c: pool 0xD670..0xD678, the 8-byte 0x41F0000000000000
       # (2^32) its unsigned-int-to-float conversion asks the assembler for as
       # "li.d". Not an assert pair and not a program constant -- the region map
@@ -812,12 +821,16 @@ segments:
       # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
       # bytes, so it reaches the next boundary on its own and needs no filler.
       - [0xD6A0, .rodata, libultra/io/sirawread]
-      # si/sirawwrite.c: pool 0xD6B0..0xD6C1 ("EX" + "sirawwrite.c"). Carries
-      # the three zero padding bytes at 0xD6C1 and the twelve bytes of
-      # uninitialised text ("_p__winminor") the original linker left in its
-      # own buffer at 0xD6C4 -- the rodata analogue of the SN object records
-      # that mark seams in .text lower down.
+      # si/sirawwrite.c: pool 0xD6B0..0xD6C1 ("EX" + "sirawwrite.c"), seventeen
+      # bytes. The three zero padding bytes at 0xD6C1 are a `pad` subsegment
+      # (". += 3" in the linker script) and the twelve bytes of uninitialised
+      # text ("_p__winminor") the original linker left in its own buffer at
+      # 0xD6C4 -- the rodata analogue of the SN object records that mark seams
+      # in .text lower down -- are a `rodata` blob of their own. See save.c's
+      # run above for why this replaced the blob the .c used to carry.
       - [0xD6B0, .rodata, libultra/io/sirawwrite]
+      - [0xD6C1, pad, pad_rodata_D6C1]
+      - [0xD6C4, rodata, main_rdata2c2_sirawwritez]
       # si/sirawdma.c: pool 0xD6D0..0xD6DF ("EX" + "sirawdma.c"), fifteen bytes,
       # plus the one padding byte at 0xD6DF that takes the run to 0xD6E0.
       # That byte is why this object and pirawread.c were mutually exclusive
@@ -843,16 +856,16 @@ segments:
       # pool is 0xD710..0xD721 ("EX\0" rounded to 4, then "epirawread.c\0"),
       # seventeen bytes. The three bytes at 0xD721 are zero padding and the
       # twelve at 0xD724 are uninitialised text out of the original linker's
-      # own buffer, so the subsegment runs to xprintf.c's boundary at 0xD730
-      # and the .c carries the twelve bytes as an unreferenced GLOBAL_ASM
-      # blob -- exactly io/sirawwrite.c's arrangement, and for the same reason:
-      # spimdisasm's ".align 2" ahead of that blob is the only place the three
-      # pad bytes can come from. Declaring 0xD710..0xD724 for the object and
-      # 0xD724 as a separate `rodata` subsegment does NOT work: the object then
-      # contributes seventeen bytes where twenty were reserved and the whole
-      # .text lands three bytes low, which surfaces as thousands of "jump to a
-      # non-instruction-aligned address" errors in unrelated files.
+      # own buffer. Exactly io/sirawwrite.c's arrangement: a three-byte `pad`
+      # subsegment and a twelve-byte `rodata` blob. Declaring 0xD710..0xD724
+      # for the object and 0xD724 as a separate `rodata` subsegment WITHOUT the
+      # pad does NOT work: the object then contributes seventeen bytes where
+      # twenty were reserved and the whole .text lands three bytes low, which
+      # surfaces as thousands of "jump to a non-instruction-aligned address"
+      # errors in unrelated files.
       - [0xD710, .rodata, libultra/io/epirawread]
+      - [0xD721, pad, pad_rodata_D721]
+      - [0xD724, rodata, main_rdata2c2_epirawreadz]
       # libc/xprintf.c's .rodata, ROM 0xD730..0xD8B0, vram
       # 0x8010C730..0x8010C8B0. Four pieces: _Printf's " +-#0" flag string, the
       # {1,2,4,8,0x10,0} bit table it indexes with the offset strchr returns
@@ -867,8 +880,10 @@ segments:
       # The eight bytes at 0x8010C8A8 close the run: they are the original
       # linker's inter-section padding up to xldtob.c's 16-byte boundary and
       # hold stale buffer text rather than zeros, so they cannot come from an
-      # .align directive and are carried by a GLOBAL_ASM pragma in the .c.
+      # .align directive. cc1's run ends exactly on 0xD8A8, a word boundary,
+      # so they are a `rodata` blob of their own and nothing pads.
       - [0xD730, .rodata, libultra/libc/xprintf]
+      - [0xD8A8, rodata, main_rdata2c2_xprintfz]
       # libc/xldtob.c's .rodata since 2026-10-30: the powers-of-ten ladder at
       # 0x8010C8B0, "NaN"/"Inf" at 0x8010C8F8/0x8010C8FC (file-scope statics,
       # in declaration order), then _Ldtob's pooled 1.0 and 1e8 at C900/C908.

@@ -24,8 +24,10 @@
  * directive inside the body rather than at file scope, as io/sirawread.c.
  *
  * cc1's pool is 0x8010C710..0x8010C721, seventeen bytes: "EX\0" rounded up to
- * four, then "epirawread.c\0". See the note on the blob at the bottom of the
- * file for the fifteen bytes above it.
+ * four, then "epirawread.c\0". The fifteen bytes above it, up to xprintf.c's
+ * boundary at 0x8010C730, are not this object's (three bytes of the original
+ * linker's alignment and twelve of stale text out of its buffer) and are in
+ * glover.yaml as a pad and a `rodata` blob of their own.
  *
  * Boundaries: 8-byte pad below at 0x801D1878, FLUSH above at 0x801D1A10 (see
  * epirawwrite.c).
@@ -83,12 +85,3 @@ s32 __osEPiRawReadIo(OSPiHandle *pihandle, u32 devAddr, u32 *data) {
     *data = IO_READ(pihandle->baseAddress | devAddr);
     return 0;
 }
-
-/* Not this object's bytes. cc1's constant pool ends at 0x8010C721 and the
- * original linker padded from there to libc/xprintf.c's 16-byte boundary,
- * leaving three zero bytes and then twelve bytes of uninitialised text out of
- * its own buffer -- the rodata analogue of the SN object records that mark
- * seams in .text lower down. It has to be emitted from inside this file's
- * subsegment because that is the only place the ".align 2" supplying the three
- * pad bytes can come from. Same arrangement as io/sirawwrite.c. */
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/io/epirawread/D_8010C724.s")

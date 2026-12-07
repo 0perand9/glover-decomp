@@ -40,7 +40,8 @@
  * The eight bytes at 0x8010C8A8 are the linker's inter-section padding up to
  * xldtob.c's 16-byte boundary and hold stale buffer text ("\0__alloc") rather
  * than zeros -- the same oracle sirawwrite.c documents -- so they cannot come
- * from an .align and are carved as their own `rodata` subsegment.
+ * from an .align and are carved as their own `rodata` subsegment
+ * (main_rdata2c2_xprintfz in glover.yaml).
  *
  * The .data at 0x801F5600-0x801F5650 is this object's too: thirty-two spaces
  * and thirty-two zeros, the chunks _Printf writes a field's width and zero
@@ -57,11 +58,7 @@
 #include <string.h>
 #include "xstdio.h"
 
-/* _Printf and the first three pieces of the run. splat migrates only the
- * first rodata symbol a pragma'd function references into that function's .s
- * -- D_8010C730, the " +-#0" string -- so the bit table and "hlL" need units
- * of their own, named here in ascending rodata address so they land between
- * the string and _Putfld's jump table. */
+/* _Printf's macros. */
 #define isdigit(x) ((x >= '0' && x <= '9'))
 
 #define ATOI(dst, src)                   \
@@ -309,8 +306,3 @@ void _Putfld(_Pfd *px, va_list *pap, char code, char *p) {
         break;
     }
 }
-
-/* The eight bytes of inter-section padding at the top of this object's rodata
- * run. No C in this file emits them, and they are not zeros, so they need a
- * unit of their own; see the header comment. */
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/libc/xprintf/D_8010C8A8.s")
