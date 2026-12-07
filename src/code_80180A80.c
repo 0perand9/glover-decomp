@@ -632,7 +632,12 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
     *arg2 = b;                     /* 0x80181FC0 sb $v1 in jr's delay slot */
 }
 
-void func_80181FC4(PathNode *node) {
+/* `inline`: func_80182018 below holds one expansion of this (the flag set
+ * and the two tests, 0x80182040 on, with the recursion still by `jal`).
+ * It was written out by hand there; as the call it is, the object is also
+ * the same bytes at -O3 with the keyword deleted, which the hand-written
+ * copy was not (-O3 expanded each of its two calls once more). */
+inline void func_80181FC4(PathNode *node) {
     node->flags |= 2;
     if (node->unk34 != NULL) {
         func_80181FC4(node->unk34);
@@ -643,18 +648,9 @@ void func_80181FC4(PathNode *node) {
 }
 
 void func_80182018(Actor *actor) {
-    PathNode *node;
-
     func_8015CB44(actor);
     if (actor->unkC8 != NULL) {
-        node = actor->unkC8->unk0C;
-        node->flags |= 2;
-        if (node->unk34 != NULL) {
-            func_80181FC4(node->unk34);
-        }
-        if (node->unk38 != NULL) {
-            func_80181FC4(node->unk38);
-        }
+        func_80181FC4(actor->unkC8->unk0C);
     }
     func_8015C840(actor);
 }

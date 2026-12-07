@@ -19,6 +19,7 @@ typedef struct Mesh {
     /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
     /* 0x34 */ struct Mesh *unk34;
     /* 0x38 */ struct Mesh *unk38;
+    /* 0x3C */ struct Joint *unk3C;
 } Mesh;
 
 typedef struct ActSkel {
@@ -287,16 +288,6 @@ typedef struct PlatStr {
     /* 0x1E */ u8 pad1E[0xA];
 } Unk30;
 
-typedef struct UnkFCF0 {
-    /* 0x00 */ u8     pad00[0x23];
-    /* 0x23 */ u8     unk23;      /* func_80186420 op 0xB4 */
-    /* 0x24 */ u16    unk24;
-    /* 0x26 */ u8     pad26[2];
-    /* 0x28 */ s32    unk28;      /* func_80186420 op 0xB9 */
-    /* 0x2C */ u8     pad2C[0x9C];
-    /* 0xC8 */ Holder *unkC8;      /* func_80186420 op 0xB3 */
-} UnkFCF0;
-
 typedef struct Unk82 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8 pad04[0x4];
@@ -346,7 +337,7 @@ typedef struct Vent {
 extern s16 D_80297C10;
 extern s16 D_801EFD44;
 extern Vent *D_801EFCE8;
-extern UnkFCF0 *D_801EFCF0;
+extern Actor *D_801EFCF0;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
@@ -886,13 +877,18 @@ void func_8018315C(Plat *actor, Vec3f *pos, f32 arg2) {
  * function): func_80184FC0 below calls it for every stream read, and only the
  * inlined expansion reproduces that function's ROM shape -- inlining passes
  * the destination as an EXPAND_SUM sum straight into $a0 instead of through a
- * cse-shareable pseudo (see the comment at func_80184FC0). */
+ * cse-shareable pseudo (see the comment at func_80184FC0).  func_801835F4
+ * below is the same: sixty-one reads, every one a call of this. */
 inline void func_801831FC(void *dst, u8 **pp, s32 n) {
     memcpy(dst, *pp, n);
     *pp = *pp + n;
 }
 
-void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
+/* `inline` for the same reason as func_801831FC above, and the ROM shows it
+ * without help: nothing in the game calls this (there is no `jal` to
+ * 0x80183240), and its body stands three times in func_801835F4 below, the
+ * only function that uses it. */
+inline void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
     func_80151FD0(&actor->unkC8, arg1, D_80297C18, 1);
     if (actor->unkC8 != NULL) {
         func_80142700(actor, arg5);
@@ -987,7 +983,473 @@ s32 func_80183340(s16 arg0, u8 **pp) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_801835F4.s")
+/* What func_801835F4 builds or fills in, each as far as it does. */
+
+/* A hint-giver, "tip": src/code_801B7B40.c's Tip (the registry at
+ * 0x802AA918, which this file walks as Decal). Its last 0x38 bytes are a
+ * sprite. */
+typedef struct Tip {
+    /* 0x00 */ u8    pad00[0x8];
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ u8    unk14;
+    /* 0x15 */ u8    pad15[0x3];
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ u8    pad1A[0x12];
+    /* 0x2C */ u8    unk2C;
+    /* 0x2D */ u8    pad2D[0x4B];
+    /* 0x78 */ Spr   unk78;
+    /* 0xB0 */ s16   unkB0;
+    /* 0xB2 */ u8    padB2[0x6];
+} Tip; /* 0xB8 */
+
+/* src/code_80188F90.c's Node, a light. */
+typedef struct Light {
+    /* 0x00 */ u8  pad00[0x9];
+    /* 0x09 */ u8  unk09;
+    /* 0x0A */ s16 unk0A;
+    /* 0x0C */ u8  pad0C[0x48];
+    /* 0x54 */ f32 unk54;
+} Light; /* 0x58 */
+
+/* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
+ * unk3C: a camera collision sphere. */
+typedef struct Joint {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x18 */ s32   unk18;
+    /* 0x1C */ u8    pad1C[0x6];
+    /* 0x22 */ s16   unk22;
+} Joint; /* 0x24 */
+
+/* src/code_8018A9D0.c's Node, a wind volume. */
+typedef struct Wind {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ Vec3f unk18;
+    /* 0x24 */ f32   unk24;
+    /* 0x28 */ f32   unk28;
+    /* 0x2C */ f32   unk2C;
+    /* 0x30 */ f32   unk30;
+    /* 0x34 */ u8    pad34[0x8];
+} Wind; /* 0x3C */
+
+/* src/code_801B4010.c's NodeJ, a body of water. */
+typedef struct Water {
+    /* 0x00 */ u8     pad00[0x8];
+    /* 0x08 */ Actor *unk08;
+    /* 0x0C */ Box    box;
+    /* 0x24 */ Vec3f  unk24;
+    /* 0x30 */ f32    unk30;
+    /* 0x34 */ f32    unk34;
+    /* 0x38 */ s16    unk38;
+    /* 0x3A */ u8     pad3A[0x2];
+} Water; /* 0x3C */
+
+/* src/code_8014A5C0.c's ObjC, a backdrop layer. */
+typedef struct ObjC {
+    /* 0x00 */ struct ObjC *next;
+    /* 0x04 */ struct ObjC *prev;
+    /* 0x08 */ struct ObjC *unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ u8  pad14[0x34];
+    /* 0x48 */ Src *unk48;
+    /* 0x4C */ u8  pad4C[0x8];
+    /* 0x54 */ s32 unk54;
+    /* 0x58 */ s16 unk58;
+    /* 0x5A */ s16 unk5A;
+    /* 0x5C */ s16 unk5C;
+    /* 0x5E */ s16 unk5E;
+    /* 0x60 */ u8  pad60[0x2];
+    /* 0x62 */ s16 unk62;
+    /* 0x64 */ s16 unk64;
+    /* 0x66 */ s16 unk66;
+    /* 0x68 */ u8  pad68[0x4];
+    /* 0x6C */ u8  unk6C;
+    /* 0x6D */ u8  unk6D;
+    /* 0x6E */ u8  unk6E;
+    /* 0x6F */ u8  unk6F;
+} ObjC; /* 0x70 */
+
+typedef struct ListC {
+    /* 0x00 */ ObjC head;
+    /* 0x70 */ s32  count;
+} ListC;
+
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+/* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ u8  pad14[0x8];
+} SaveSlot; /* 0x1C */
+
+typedef struct Lights {
+    /* 0x00 */ u8 col[3];
+} Lights;
+
+extern SaveSlot D_801EAA44[];
+extern Src   *D_802AA798[2];
+extern Lights D_802991A0;
+extern Vec3f  D_801EFCC0;
+extern Fog    D_801ED400;
+extern Fog    D_8028D7E0;
+extern u8     D_801ED40C[][4];
+extern Joint  D_801F95C8;
+extern Joint  D_801F95F0;
+extern Joint *D_801E76B0;
+extern s16    D_80297C20;
+extern ListC  D_8028F350;
+
+extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
+                          s16 arg8, f32 arg9);
+extern void func_801B7BD0(Tip *tip);
+extern void func_801890EC(Light *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+extern void func_80188FD8(Light *l);
+extern void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
+extern Mesh *func_80152220(Mesh *arg0, s32 arg1);
+extern void func_8018A9F8(Wind *w);
+extern void func_801B4030(Water *w);
+extern void func_8014AA20(ObjC *node);
+extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
+
+/* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
+ * fade distance (0xA9), a hint-giver (0xBB), lights (0x97, 0x98), the
+ * player's, ball's and camera's starts (1, 2, 3), fog (0xA5), camera
+ * collision spheres (0xBF), background and land actors (0x91, 0x92, 0xBC)
+ * with their orientation (0x93) and scale (0x94), wind (0x8C), water (0xA0)
+ * and a backdrop layer (0x99).
+ *
+ * WHAT CLOSED IT. For three sessions this stood at 1131/1160 with four sites
+ * recorded as out of reach of C (notes/nearmiss had the candidate): the ROM
+ * forms `&sp38`, `&D_801EFCC0` and `&D_801ED400` afresh at each use where a
+ * hand-written `memcpy(dst, *pp, n); *pp += n;` shares one pseudo across
+ * the call. Every stream read here is a call of func_801831FC, the file's
+ * own read-and-advance function defined above, and the three model set-ups
+ * are calls of func_80183240, also defined above; both are expanded in
+ * line. Expansion hands the destination to memcpy as a constant sum and not
+ * through a pseudo, so there is nothing for cse to share -- the mechanism
+ * func_80184FC0's note describes. func_80183240 has no caller left in the
+ * ROM (no `jal` to it anywhere), its body stands three times in this
+ * function with a 1.0f pool entry each (D_80108E50, D_80108E5C,
+ * D_80108E64), and its float arguments are loaded ahead of func_80151FD0
+ * (0x80184004, 0x8018410C, 0x801844DC), which only an expanded parameter
+ * can be. With the calls written as calls the candidate went from 1131 to
+ * 1153, and the locals it carried to steer the allocator (a held 0xFF, two
+ * copies of a halfword, a pointer to sp28, a `Fog *`) all come out again:
+ * the function is exact without any of them. By hand, case 0xBE's two reads
+ * alone cost four words (1156, 1161 built).
+ *
+ * The last seven words were case 0xBB's end. The sprite set-up is under
+ * the test, with one `return 1` behind it; written as an early `return 1`
+ * the block is a second return-1 tail, jump2's cross-jumping folds it into
+ * the tail behind func_8014AC1C, and that tail and not case 0x98's becomes
+ * the one the two far branches reach (0x801836F0 and 0x801847A8 go to
+ * 0x80183A54 in the ROM) -- and the test's own branch comes out `beql`
+ * with an empty slot ahead of it (1147, 1162 words built).
+ *
+ * Read off the ROM, not chosen:
+ *  - case 0xBB tests the kind it has just stored (`lhu` into $a0, `sh`,
+ *    then `sll`/`sra` of $a0 at 0x80183824), so the test reads tip->unk18;
+ *    testing sp28[0] again loads it twice (1150, 1159 words built).
+ *  - case 0xBF's counter is indexed and incremented in one expression
+ *    (`lhu`, `sll`/`sra`, `addiu $a1,$a1,1` at 0x80183E90); indexing and
+ *    then `D_80297C20++` is 1116.
+ *  - case 0x99's level test is a range (`lbu`, `sltiu` at 0x80184718, where
+ *    every other read of the level here is `lb`); `< 8` alone is 1149.
+ *  - case 0x99 counts in sp58, the word the model key is read into in the
+ *    actor cases (0x58($sp) at 0x801847AC..0x801847C8); a counter of its
+ *    own is 1121.
+ *  - `else if (arg0 == 0x92)` tests again (0x80183F24); a plain else is
+ *    1107.
+ * The function builds the same 1160 words at -O3 with the two `inline`
+ * keywords deleted. */
+s32 func_801835F4(s16 arg0, u8 **pp) {
+    s16 sp28[8];
+    Vec3f sp38;
+    f32 sp48;
+    f32 sp4C;
+    f32 sp50;
+    s32 sp54;
+    s32 sp58;
+    Tip *tip;
+    Light *light;
+    Mesh *mesh;
+    Actor *act;
+    Wind *wind;
+    Water *water;
+    ObjC *bd;
+
+    if (arg0 == 0xBD) {
+        func_801831FC(sp28, pp, 6);
+        if (D_801E7530[0].unk00 != 0xF) {
+            func_80178A58(sp28[0], sp28[1], sp28[2]);
+        }
+        return 1;
+    }
+    if (arg0 == 0xBE) {
+        func_801831FC(sp28, pp, 0x10);
+        func_801831FC(&sp38, pp, 0xC);
+        func_801831FC(&sp48, pp, 4);
+        if (D_801E7530[0].unk00 != 0xF) {
+            func_80178B6C(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
+        }
+        return 1;
+    }
+    if (arg0 == 0xA9) {
+        func_801831FC(&D_801ED680, pp, 4);
+        return 1;
+    }
+    if (arg0 == 0xBB) {
+        func_801831FC(&sp48, pp, 4);
+        func_801831FC(&sp4C, pp, 4);
+        func_801831FC(&sp50, pp, 4);
+        func_801831FC(sp28, pp, 2);
+        tip = func_8013FCDC(sizeof(Tip), 1, "tip");
+        tip->unk14 = 0;
+        tip->unk18 = sp28[0];
+        if (D_801EAA44[D_801EAB24].unk11 == 0 && tip->unk18 == 0xE) {
+            tip->unk18 = 0x20;
+        }
+        tip->unk08.x = sp48;
+        tip->unk08.y = sp4C;
+        tip->unk08.z = sp50;
+        tip->unkB0 = func_80147000(100);
+        tip->unk78.unk21 |= 1;
+        tip->unk2C = 0xFF;
+        if (D_801EAA44[D_801EAB24].unk11 != 0 || tip->unk18 != 0x1F) {
+            func_801B7BD0(tip);
+            tip->unk78.unk08 = D_802AA798[0];
+            tip->unk78.unk0C = tip->unk08;
+            tip->unk78.unk18 = tip->unk78.unk1A = 0x2C;
+            tip->unk78.unk1D = tip->unk78.unk1E = tip->unk78.unk1F = tip->unk78.unk20 = 0xFF;
+            tip->unk78.unk22 = -tip->unk78.unk08->unk0C / 2;
+            tip->unk78.unk23 = -tip->unk78.unk08->unk0E / 2;
+            func_8014AC1C(&tip->unk78, 0);
+        }
+        return 1;
+    }
+    if (arg0 == 0x97) {
+        func_801831FC(sp28, pp, 6);
+        func_801831FC(&sp48, pp, 4);
+        func_801831FC(&sp4C, pp, 4);
+        light = func_8013FCDC(sizeof(Light), 1, "Light");
+        func_801890EC(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
+        func_80188FD8(light);
+        light->unk0A = -1;
+        light->unk09 = 0;
+        light->unk54 = 0.2f;
+        return 1;
+    }
+    if (arg0 == 0x98) {
+        func_801831FC(sp28, pp, 6);
+        func_801891E4(&D_802991A0, sp28[0], sp28[1], sp28[2]);
+        return 1;
+    }
+    if (arg0 == 1) {
+        func_801831FC(&D_801EFCC0, pp, 0xC);
+        D_802902D8.unk34 = D_801EFCC0;
+        return 1;
+    }
+    if (arg0 == 2) {
+        func_801831FC(sp28, pp, 2);
+        if (D_801EFD00 != D_801E7530[0].unk01) {
+            if (sp28[0] != 2 || D_801EAA44[D_801EAB24].unk12 == D_801EAA44[D_801EAB24].unk13) {
+                func_801831FC(&D_801EFCCC, pp, 0xC);
+                if (sp28[0] == 3 || (D_801EFD00 != -1 && D_801EFD00 != D_801E7530[0].unk01)) {
+                    D_801EFCFC = 2;
+                } else {
+                    D_801EFCFC = sp28[0];
+                }
+                D_8029F978.unk34 = D_801EFCCC;
+                D_801EFCF8 = 0;
+                D_8029F978.unk2C = NULL;
+            }
+        }
+        if (D_801E7530[0].unk01 == 0x2A && D_801EFCFC == 0) {
+            D_801EFCF8 = 1;
+        }
+        return 1;
+    }
+    if (arg0 == 3) {
+        func_801831FC(&D_8028F8E0.unk34, pp, 0xC);
+        func_801831FC(&D_8028F8E0.unk78, pp, 8);
+        D_8028F9C8.unk004.unk34 = D_802902D8.unk34;
+        return 1;
+    }
+    if (arg0 == 0xA5) {
+        func_801831FC(&D_801ED400.enable, pp, 1);
+        func_801831FC(&D_801ED400.r, pp, 1);
+        func_801831FC(&D_801ED400.g, pp, 1);
+        func_801831FC(&D_801ED400.b, pp, 1);
+        func_801831FC(&D_801ED400.min, pp, 2);
+        func_801831FC(&D_801EC7DA, pp, 2);
+        func_80181DC8(&D_801ED400.r, &D_801ED400.g, &D_801ED400.b);
+        D_8028D7E0 = D_801ED400;
+        return 1;
+    }
+    if (arg0 == 0xBF) {
+        func_801831FC(sp28, pp, 2);
+        func_801831FC(&sp54, pp, 4);
+        mesh = func_80152220(D_801EFCF0->unkC8->unk0C, sp54);
+        if (sp28[0] == 0) {
+            D_801E76B0 = func_8013FCDC(10 * sizeof(Joint), 1, "CamColSph");
+            D_80297C20 = 0;
+            mesh->unk3C = &D_801F95C8;
+            D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
+        } else if (sp28[0] == 1) {
+            mesh->unk3C = &D_801F95F0;
+            mesh->unk3C->unk00.x = 0.0f;
+            mesh->unk3C->unk00.y = 0.0f;
+            mesh->unk3C->unk00.z = 100.0f;
+        } else {
+            mesh->unk3C = &D_801E76B0[D_80297C20++];
+            mesh->unk3C->unk00.x = 0.0f;
+            mesh->unk3C->unk00.y = 0.0f;
+            mesh->unk3C->unk00.z = 0.0f;
+        }
+        mesh->unk3C->unk22 = 0x10;
+        mesh->unk3C->unk18 = 0;
+    }
+    if (arg0 == 0x91 || arg0 == 0x92 || arg0 == 0xBC) {
+        if (arg0 == 0x91 || arg0 == 0xBC) {
+            act = func_8013FCDC(sizeof(Actor), 1, "Bkg_Actor");
+            act->unk28 = 0x10004;
+            D_801EFD44 = arg0;
+            D_801EFCF0 = act;
+        } else if (arg0 == 0x92) {
+            act = func_8013FCDC(sizeof(Actor), 1, "Land_Actor");
+            act->unk28 = 0x10000;
+            D_801EFD44 = 0x92;
+            D_801EFCF0 = act;
+        }
+        func_801831FC(&sp58, pp, 4);
+        func_801831FC(D_80297C18, pp, 8);
+        func_801831FC(&sp48, pp, 4);
+        func_801831FC(&sp4C, pp, 4);
+        func_801831FC(&sp50, pp, 4);
+        if (arg0 == 0xBC) {
+            act->unk20 = 0x3F;
+            func_80183240(act, sp58, sp48, sp4C, sp50, 4);
+            if (D_801E7530[0].unk01 < 0x2E && D_801E7530[0].unk01 != 0x12) {
+                func_80133998(act, 0, 1, 0, 1.0f);
+            } else {
+                func_80133998(act, 0, 0, 0, 1.0f);
+            }
+        } else {
+            act->unk20 = 0x3C;
+            func_80183240(act, sp58, sp48, sp4C, sp50, 0);
+        }
+        func_8015C840(act);
+        return 1;
+    }
+    if (arg0 == 0x93) {
+        func_801831FC(&sp38, pp, 0xC);
+        func_8015C350(&D_801EFCF0->unk9C, &sp38.x);
+        return 1;
+    }
+    if (arg0 == 0x94) {
+        func_801831FC(&D_801EFCF0->unkBC, pp, 0xC);
+        return 1;
+    }
+    if (arg0 == 0x8C) {
+        wind = func_8013FCDC(sizeof(Wind), 1, "Wind");
+        func_801831FC(&wind->unk00, pp, 0xC);
+        func_801831FC(&wind->unk0C, pp, 0xC);
+        func_801831FC(&wind->unk18, pp, 0xC);
+        func_801831FC(&wind->unk28, pp, 4);
+        func_801831FC(&wind->unk2C, pp, 4);
+        func_801831FC(&wind->unk24, pp, 4);
+        func_801831FC(&wind->unk30, pp, 4);
+        func_8018A9F8(wind);
+        return 1;
+    }
+    if (arg0 == 0xA0) {
+        water = func_8013FCDC(sizeof(Water), 1, "Water");
+        func_801831FC(&water->box.pos, pp, 0xC);
+        func_801831FC(&water->box.size, pp, 0xC);
+        func_801831FC(&water->unk30, pp, 4);
+        func_801831FC(&water->unk24.x, pp, 4);
+        func_801831FC(&water->unk24.z, pp, 4);
+        func_801831FC(&water->unk38, pp, 2);
+        func_801B4030(water);
+        water->unk34 = water->unk30;
+        if (water->unk30 - 25.0f < water->box.pos.y) {
+            water->box.pos.y = water->unk30 - 25.0f;
+        }
+        if (water->box.size.y < (water->unk30 + 25.0f) - water->box.pos.y) {
+            water->box.size.y = (water->unk30 + 25.0f) - water->box.pos.y;
+        }
+        act = func_8013FCDC(sizeof(Actor), 1, "Wtr_Actor");
+        act->unk20 = 0x3E;
+        act->unk28 |= 0x10004;
+        func_801831FC(&sp58, pp, 4);
+        func_801831FC(D_80297C18, pp, 8);
+        func_801831FC(&sp48, pp, 4);
+        func_801831FC(&sp4C, pp, 4);
+        func_801831FC(&sp50, pp, 4);
+        func_80183240(act, sp58, sp48, sp4C, sp50, 0);
+        func_8015C840(act);
+        water->unk08 = act;
+        act->unkC8->unk0C->unk32 |= 0x20;
+        return 1;
+    }
+    if (arg0 == 0x99) {
+        bd = func_8013FCDC(sizeof(ObjC), 1, "Backdrop");
+        func_8014AA20(bd);
+        func_801831FC(&sp54, pp, 4);
+        func_8014FCF8((void **)&bd->unk48, sp54, 1);
+        bd->unk48->unk0E--;
+        func_801831FC(sp28, pp, 6);
+        bd->unk0C = sp28[0];
+        bd->unk10 = sp28[1];
+        bd->unk54 = sp28[2];
+        func_801831FC(&bd->unk66, pp, 2);
+        func_801831FC(&bd->unk58, pp, 2);
+        func_801831FC(&bd->unk5A, pp, 2);
+        func_801831FC(&bd->unk5C, pp, 2);
+        func_801831FC(&bd->unk5E, pp, 2);
+        func_801831FC(&bd->unk62, pp, 2);
+        func_801831FC(&bd->unk64, pp, 2);
+        func_801831FC(sp28, pp, 2);
+        if (D_801E7530[0].unk01 >= 0 && D_801E7530[0].unk01 < 8) {
+            bd->unk6C = D_801ED40C[D_801E7530[0].unk01][0];
+            bd->unk6D = D_801ED40C[D_801E7530[0].unk01][1];
+            bd->unk6E = D_801ED40C[D_801E7530[0].unk01][2];
+            bd->unk6F = 0xFF;
+        } else {
+            bd->unk6C = 0xFF;
+            bd->unk6D = 0xFF;
+            bd->unk6E = 0xFF;
+            bd->unk6F = 0xFF;
+        }
+        if (sp28[0] != 0) {
+            bd->unk08 = &D_8028F350.head;
+            for (sp58 = 0; sp58 < sp28[0]; sp58++) {
+                bd->unk08 = bd->unk08->next;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
 
 typedef struct CamCond {
     /* 0x00 */ f32 unk00[3];
