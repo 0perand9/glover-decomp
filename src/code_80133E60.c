@@ -221,7 +221,6 @@ f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
 extern f32 D_801EEB84;
-extern f32 D_801EF474;
 extern f32 D_801F1A94;
 extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
