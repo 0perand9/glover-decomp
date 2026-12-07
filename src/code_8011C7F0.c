@@ -2089,7 +2089,6 @@ void func_8011FF08(ObjB *node) {
  * goal's; func_8011FF40 clears the first and the last) and the angle and step of its sparks; D_801E7460 is s16 in
  * src/code_80165340.c too. */
 extern s16 D_801E7466;
-extern s16 D_801E7620;
 extern f32 D_801E7624;
 extern f32 D_801E7628;
 

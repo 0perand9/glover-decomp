@@ -1249,7 +1249,6 @@ struct PlatPush {
  * code_8015C350.c has it. */
 
 extern SurfType D_801ED74C[];
-extern s16 D_801E7620;
 extern s32 D_80297910;
 
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
