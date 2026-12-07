@@ -92,7 +92,6 @@ extern void func_80180370(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
-extern u8    D_801EC7A4;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
 extern s32   D_80284E98;
