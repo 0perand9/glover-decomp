@@ -77,7 +77,6 @@ typedef struct Cheat {
  * until it is stopped. */
 extern u8     D_801F2198[8];
 extern Cheat  D_801F21BC[];
-extern PairAC D_801F21AC[];
 extern s32    D_801F2190;
 extern s32    D_802AAFFC;
 

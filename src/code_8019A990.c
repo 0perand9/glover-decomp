@@ -211,7 +211,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 extern Meter D_80284DC0[];
 extern Row44 D_801F21DC[];
-extern PairAC D_801F21AC[];
 
 
 extern s32  sprintf(void *buf, void *fmt, ...);
