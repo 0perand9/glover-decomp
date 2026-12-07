@@ -90,7 +90,7 @@ typedef struct Unk58 {
 } Unk58;
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
-typedef struct Floor {
+typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
     /* 0x0C */ f32 unk0C;
     /* 0x10 */ u8 pad10[0x64];
@@ -152,6 +152,7 @@ extern Vec3f D_801ED68C[];
 extern s32   D_801EEB64;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define VCOPY(d, s) { *(d) = *(s); }
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
@@ -171,6 +172,11 @@ extern s32   func_80139CA0(u8 *name);
 extern void  func_80151FD0(Holder **dst, s32 handle, u8 *name, s32 arg3);
 extern void  func_80195CD4(Unk300 *o, s32 idx);
 extern u8   *D_801F00A8[];
+extern f32   D_801EEB68;
+extern void  func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
+extern void  func_801B182C(void);
+extern void  func_801B1E70(void);
+extern s32   func_801B2AF0(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
