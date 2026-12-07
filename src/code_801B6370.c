@@ -78,8 +78,8 @@ struct ActCol {
  * the rodata runs", has the mechanism.
  *
  * Inside an owned block the order of the units in this .c is the order of
- * the bytes: the functions and the remaining pragmas are listed ASCENDING BY
- * RODATA ADDRESS.
+ * the bytes: the functions, and the one pragma left at the end of the file,
+ * are listed ASCENDING BY RODATA ADDRESS.
  *
  * The head of the run is the unreferenced "$Revision:" pair every source file
  * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
@@ -266,7 +266,12 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     return p;
 }
 
-void func_801B6A78(Pcl *p) {
+/* Retires a particle: replaces it by its kind's successor (PclKind.unk10),
+ * or frees it when there is none (0x18).
+ * `__inline` without `static`: func_801B6B3C below has this body open-coded
+ * twice (0x801B6C6C and 0x801B7000) and the ROM has the function itself here
+ * as well. */
+__inline void func_801B6A78(Pcl *p) {
     if (D_801F1F04[p->unkE5].unk10 != 0x18) {
         p->unkE4 = 0;
         func_8014ACB4(&p->unkE8);
@@ -282,7 +287,95 @@ void func_801B6A78(Pcl *p) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6B3C.s")
+void func_801B7344(Vec3f *pos, s32 n, f32 y);
+void func_8015D020(Actor *a);
+
+/* The particles' frame. For each one in use: a kind 0xD particle sheds a
+ * kind 0x16 one of its own colour; a particle whose kind has frames but
+ * which has no picture is retired at once; otherwise kind 4 shrinks, the
+ * sprite follows the actor, the actor is moved (func_8015D020) unless flag
+ * 0x800000 says not to, kind 0x14 pulses its size and wanders, and the
+ * lifetime in act.unk24 counts down -- at zero kind 4 bursts (one kind 0
+ * particle, or a ring of three and a double-size one) and the particle is
+ * retired.
+ * Retiring is func_801B6A78, open-coded at both places: it is `__inline`
+ * above, and its out-of-line copy is still in the ROM for other files. */
+void func_801B6B3C(void) {
+    Vec3f v;
+    Pcl *q;
+    s32 i;
+    f32 f;
+    Vec3f *s;
+
+    for (i = 0; i < 120; i++) {
+        if (D_802A2000[i].unkE4) {
+            if (D_802A2000[i].unkE5 == 0xD) {
+                q = func_801B66D4(0x16, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                if (q != NULL) {
+                    q->unkE8.unk1D = D_802A2000[i].unkE8.unk1D;
+                    q->unkE8.unk1E = D_802A2000[i].unkE8.unk1E;
+                    q->unkE8.unk1F = D_802A2000[i].unkE8.unk1F;
+                }
+            }
+            if (D_801F1D84[D_802A2000[i].unkE5].unk00 != NULL && D_801F1D84[D_802A2000[i].unkE5].unk00->unk00 != NULL &&
+                D_802A2000[i].unkE8.unk08 == NULL) {
+                func_801B6A78(&D_802A2000[i]);
+            } else {
+                if (D_802A2000[i].unkE5 == 4) {
+                    /* Through a pointer: the ROM forms the scale's address once
+                     * (lui/addiu/addu $v0 at 0x801B6D24) and reads and writes
+                     * 0/4/8 off it. Spelled D_802A2000[i].act.unkBC.x like the
+                     * velocity below, each of the six accesses is its own
+                     * symbol-plus-index, nine words longer. */
+                    s = &D_802A2000[i].act.unkBC;
+                    s->x *= 0.94;
+                    s->y *= 0.94;
+                    s->z *= 0.94;
+                }
+                if (D_802A2000[i].unkE8.unk08 != NULL) {
+                    D_802A2000[i].unkE8.unk0C = D_802A2000[i].act.unk34;
+                }
+                if (!(D_802A2000[i].act.unk28 & 0x800000)) {
+                    func_8015D020(&D_802A2000[i].act);
+                }
+                if (D_802A2000[i].unkE5 == 0x14) {
+                    f = func_80149724(10.0f, D_802A2000[i].act.unk24 * 6, 0) * 7.0f;
+                    D_802A2000[i].unkE8.unk18 = f + 32.0f;
+                    D_802A2000[i].unkE8.unk1A = 32.0f - f;
+                    if (func_80147000(3) == 1) {
+                        v.x = 0.7f;
+                        v.z = 0.0f;
+                        func_801490AC(&v, &v, D_802004E0);
+                        D_802A2000[i].act.unk58.x *= 0.5;
+                        D_802A2000[i].act.unk58.z *= 0.5;
+                        D_802A2000[i].act.unk58.x += v.x;
+                        D_802A2000[i].act.unk58.z += v.z;
+                    }
+                }
+                if (D_802A2000[i].act.unk24 > 0) {
+                    D_802A2000[i].act.unk24--;
+                    if (D_802A2000[i].act.unk24 == 0) {
+                        if (D_802A2000[i].unkE5 == 4) {
+                            if (D_802A2000[i].act.unk28 & 0x2000) {
+                                func_801B66D4(0, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                            } else {
+                                func_801B7344(&D_802A2000[i].act.unk34, 3, 5.0f);
+                                q = func_801B66D4(0, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                                if (q != NULL) {
+                                    q->unkE8.unk18 *= 2;
+                                    q->unkE8.unk1A *= 2;
+                                    q->unkE8.unk24.unk08 *= 2;
+                                    q->unkE8.unk24.unk0A *= 2;
+                                }
+                            }
+                        }
+                        func_801B6A78(&D_802A2000[i]);
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
     Vec3f v;
@@ -467,4 +560,10 @@ void func_801B7984(Vec3f *pos, f32 y) {
     }
 }
 
+/* The last pragma of this file, and it stays one: the eight bytes behind
+ * func_801B7984's last literal, 50415849 405A003F ("PAXI@Z\0?"), are not
+ * data of this object. They are what the period linker left in its buffer
+ * when it padded the run up to the next object's 16-byte boundary
+ * (0x8010BDB0), the same fill as the pad_* units in .text; no C produces
+ * them. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BDA8.s")
