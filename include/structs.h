@@ -2078,4 +2078,10 @@ typedef struct ListJ {
     /* 0x3C */ s32 count;
 } ListJ;
 
+/* ListR: one definition for 2 files (801779C0, 8018E660). The text is src/code_801779C0.c's. */
+typedef struct ListR {
+    /* 0x00 */ NodeP sentinel;
+    /* 0x4C */ s32   count;
+} ListR;
+
 #endif /* STRUCTS_H */

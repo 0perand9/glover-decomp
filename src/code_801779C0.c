@@ -51,10 +51,6 @@
  * a different five instructions (two lui/%lo macro pairs instead of one
  * address computation).  The measured cc1 rule is tabulated in
  * notes/TU_MAP.md under code_8014A5C0. */
-typedef struct ListR {
-    /* 0x00 */ NodeP sentinel;
-    /* 0x4C */ s32   count;
-} ListR;
 
 extern ListR D_802903C0;
 extern s32   D_801EF480;
