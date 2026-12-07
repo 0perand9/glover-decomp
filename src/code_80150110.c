@@ -193,7 +193,6 @@ extern u8 D_802846F8[];
     D_80269F3C[vi].a = D_801EC879;
 
 extern Vtx *D_80269F3C;
-extern u8 D_801EC879;
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
