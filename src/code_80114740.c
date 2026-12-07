@@ -83,6 +83,15 @@ typedef struct Unk801EAF00 {
     /* 0x04 */ u8 *unk04;
 } Unk801EAF00;
 
+/* A level's best-time record, as src/code_8011C7F0.c recovered it. */
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+
+extern LevelBest   D_801E6790[];
+/* The five rank labels, one pointer per language. */
+extern char       *D_801EABF0[][3];
 extern s32         D_801E5898;
 extern s32         D_801E58A4;
 extern s32         D_801E64C0;
@@ -117,6 +126,7 @@ extern ObjB        D_801F6CC8[];
 /* The menu cursor sprite. */
 extern ObjB        D_801F9208;
 
+extern s32 sprintf(void *buf, void *fmt, ...);
 void func_8010E400(void);
 void func_8010E558(void);
 void func_8010E560(void);
@@ -300,7 +310,51 @@ s32 func_801151C8(s32 arg0, s32 arg1) {
     return 1;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_8011541C.s")
+/* Draws one best-times table: the title, then five rows of rank label, name
+ * and m:ss time for records first..first+4, the rows sliding in from
+ * alternate sides by D_801E6698. Five rows written out, not a loop: the ROM
+ * has fifteen separate call sequences.
+ *
+ * buf's size is recovered only as 49..56 bytes (a BLK local rounds up to
+ * 8): with 56 the frame is the ROM's 0xD0, the other 32 bytes of locals
+ * being slots reload hands to pseudos that lose out once all nine
+ * callee-saved registers are taken. */
+void func_8011541C(char *title, s32 first) {
+    char buf[56];
+
+    func_801469E4(40.0f - D_801E6698, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
+    func_80145680(1);
+    sprintf(buf, "%6s", D_801EABF0[0][D_801E7530[0].unk56]);
+    func_801469E4(D_801E6698 + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%3s", D_801E6790[first].name);
+    func_801469E4(D_801E6698 + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first].score / 60), (s16)(D_801E6790[first].score % 60));
+    func_801469E4(D_801E6698 + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABF0[1][D_801E7530[0].unk56]);
+    func_801469E4(55.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%3s", D_801E6790[first + 1].name);
+    func_801469E4(170.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 1].score / 60), (s16)(D_801E6790[first + 1].score % 60));
+    func_801469E4(235.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABF0[2][D_801E7530[0].unk56]);
+    func_801469E4(D_801E6698 + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%3s", D_801E6790[first + 2].name);
+    func_801469E4(D_801E6698 + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 2].score / 60), (s16)(D_801E6790[first + 2].score % 60));
+    func_801469E4(D_801E6698 + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABF0[3][D_801E7530[0].unk56]);
+    func_801469E4(55.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%3s", D_801E6790[first + 3].name);
+    func_801469E4(170.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 3].score / 60), (s16)(D_801E6790[first + 3].score % 60));
+    func_801469E4(235.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABF0[4][D_801E7530[0].unk56]);
+    func_801469E4(D_801E6698 + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%3s", D_801E6790[first + 4].name);
+    func_801469E4(D_801E6698 + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 4].score / 60), (s16)(D_801E6790[first + 4].score % 60));
+    func_801469E4(D_801E6698 + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80114740/func_80115CE4.s")
 

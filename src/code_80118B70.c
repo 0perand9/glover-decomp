@@ -243,8 +243,10 @@ __inline void func_80118FE4(void) {
  * `buf` is never used. The frame says it was declared: 0x30..0x38($sp), the
  * eight bytes between the outgoing arguments and the saved registers, belong
  * to nothing else, and func_801198D0 in this file has a two-character
- * buffer in the same place (sb 0x30/0x31($sp)). Its size is not recoverable
- * beyond "eight bytes or fewer".
+ * buffer in the same place (sb 0x30/0x31($sp)). It is not a dead spill slot
+ * of reload's, the other thing that pads a frame: $s6, $s7 and $fp are free
+ * here, so nothing was spilled. Its size is not recoverable beyond "eight
+ * bytes or fewer".
  *
  * The switch is on a signed value and has a third case: the ROM tests
  * `cur == 1`, then `cur < 2` (slti) to leave, then `cur != 0`. That is the
