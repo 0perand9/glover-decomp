@@ -226,8 +226,8 @@ void func_801A6820(void) {
  * the rodata runs", has the mechanism.
  *
  * Inside an owned block the order of the units in this .c is the order of
- * the bytes: the functions and the two pragmas left are listed ASCENDING BY
- * RODATA ADDRESS.
+ * the bytes: the functions and the one pragma left (func_801A7B8C) are
+ * listed ASCENDING BY RODATA ADDRESS.
  *
  * The head of the run is the unreferenced "$Revision:" pair every source file
  * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
@@ -796,10 +796,3 @@ void func_801A87CC(s16 arg0) {
         }
     }
 }
-
-/* The last pragma of this file, and it stays one: the twelve bytes behind
- * func_801A87CC's last literal, 0001403A 00013D22 00013A10, are not data of
- * this object. They are what the period linker left in its buffer when it
- * padded the run up to the next object's 16-byte boundary (0x8010B200), the
- * same fill as the pad_* units in .text; no C produces them. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/D_8010B1F4.s")
