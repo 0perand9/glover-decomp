@@ -249,7 +249,6 @@ typedef union Vec3fA {
 
 extern ListH D_802994B0;
 extern s32 D_80299508[100];
-extern u8 D_801EEBAC;
 
 void func_8018E7A4(NodeH *n);
 void func_8018E888(ListG *l);

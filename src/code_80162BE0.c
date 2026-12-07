@@ -148,7 +148,6 @@ void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 a
     }
 }
 
-extern u8  D_801EEBAC;
 extern f32 D_801EEBB4;
 extern f32 D_801EEBB8;
 extern f32 D_801EEBBC;
