@@ -67,7 +67,6 @@ typedef struct ObjB {
 
 /* The sprite animation records, src/code_8010E0D0.c's table. */
 
-extern s32  D_801E64C8;
 extern s32  D_801E6608;
 extern s32  D_801E650C[];
 extern s32  D_801E65C0;

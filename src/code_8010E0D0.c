@@ -196,7 +196,6 @@ extern s32    D_801F6528;
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
 extern f32    D_801E64C4;
-extern s32    D_801E64C8;
 extern s32    D_801E64CC;
 extern State  D_801E58BC[];
 extern s32    D_801F613C;

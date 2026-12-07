@@ -102,7 +102,6 @@ extern s32         D_801F6CAC;
 extern s32         D_801F6CC0;
 extern s32         D_801F6CC4;
 extern s32         D_801F6DB0;
-extern s32         D_801E64C8;
 extern s32         D_801E6680;
 extern s32         D_801E668C;
 extern Unk801EAF00 D_801EAF00[];
