@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* RUN 24'S OBJECT, WHOLE: vram [0x8014F400, 0x80150110), 4 functions --
  * func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
@@ -123,11 +124,6 @@ typedef struct {
 } Node;
 
 
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
 
 typedef struct {
     s8 unk00[0xC];

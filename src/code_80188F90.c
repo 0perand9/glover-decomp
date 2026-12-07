@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* One entry of either registry. The list links are the first two words, so
  * (Node *)&list is itself a usable sentinel node. */
@@ -102,11 +103,6 @@ typedef union {
     Ambient_t l;
     s32 force_structure_alignment[2];
 } Ambient;
-
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
 
 /* One RSP vertex as func_8018A050 fills it (gbi Vtx_t: ob[3], flag, tc[2],
  * cn[4]); same layout as the Vtx in code_8014F400.c / code_80150110.c. */

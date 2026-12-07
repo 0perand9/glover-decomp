@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -13,8 +14,6 @@ extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 D_80000430[];
 extern u8 D_801EC7E8;
 extern u8 D_801EC7E9;
-
-typedef struct { u32 w0; u32 w1; } Gfx;
 
 /* Graphics task wrapper: ten per buffer, two buffers, built by func_8013EB18.
  * Offsets confirmed against the disassembly. */

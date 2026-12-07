@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* The frame profiler: ten timers, each with up to ten start/stop samples per
  * frame, and an on-screen bar chart of the frame before. The main loop
@@ -17,11 +18,6 @@
  * with no strings, floats or switch tables has; the two tables below are
  * referenced by these five functions and by nothing else in the ROM; and all
  * five are -O2. */
-
-typedef struct Gfx {
-    u32 w0;
-    u32 w1;
-} Gfx;
 
 typedef struct ProfTimer {
     /* 0x00 */ s32  running;     /* set by start, cleared by stop */

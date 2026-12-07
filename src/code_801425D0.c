@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.
@@ -42,11 +43,6 @@
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
-
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
 
 /* One triangle of the deform mesh. The outer-loop giv advances by 6 bytes,
  * so the row is an object of its own rather than a flat s16 array; spelling

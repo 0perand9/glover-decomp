@@ -2,11 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
-
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
+#include "PR/gbi.h"
 
 /* One entry of the tile list func_8014A760 builds: source rect plus a pointer
  * into the image data. */

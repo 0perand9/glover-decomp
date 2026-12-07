@@ -43,6 +43,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* Four registries, all the circular-doubly-linked-with-embedded-sentinel shape
  * this whole region is built out of. They differ in the node's size and in
@@ -169,11 +170,6 @@ extern s16 D_802AA700;
 /* A fourth sentinel of the same node type, this one not adjacent to a count
  * that any function here touches. */
 extern NodeP D_802903C0;
-
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
 
 /* gbi.h's vertex, union and all. The alignment member is not decoration here:
  * every copy of one in this file is four word moves, which move_by_pieces
