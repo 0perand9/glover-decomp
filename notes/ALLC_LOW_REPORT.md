@@ -30,9 +30,28 @@ code_80114740.c, code_80118B70.c and code_8012ACC0.c have no pragma left.
   the slot of a `j`, not directly behind the branch), and its header has the
   measurement: 168 of 168 objects' fixup output unchanged, the function exact
   with it and short without. The tool is not this branch's to change.
-- `func_80112F80` (code_80112830.c, 1496): not attempted beyond reading it.
-  It has four of the same `bc1fl` sites, so it waits on the same rule.
-- `func_80110598` (code_80110520.c, 1988): not attempted beyond reading it.
+- `func_80112F80` (code_80112830.c, 1417 instructions): **complete in C, held
+  by the assembler layer.** notes/nearmiss/func_80112F80_1417of1417_NEEDS_FIXUP_RULE.c.
+  1409 instructions with the tool as it stands, 1413 with the pending rule
+  above, 1417/1417 with that and a SECOND rule,
+  notes/fixup_asm-jump-slot-mul-pad.patch (stacked on the first): the
+  mul->mul pad at the head of the block behind a `j` whose slot held a
+  multiply. It is the count the guide left unexamined (`mul / j / nop / nop /
+  mul`, ten sites in the ROM, none without the second nop;
+  notes/code_80112830/scan_mul_jump_slot.py). Measured the same way as the
+  first: 168 of 168 objects' fixup output unchanged, and with both rules, the
+  function in the source and `D_801F69D0` in symbol_addrs.txt a from-scratch
+  split and `make verify` report the ROM identical. Nothing of that is
+  committed: the pragma stands.
+- `func_80110598` (code_80110520.c, 1896 instructions): **near-miss, two
+  sites.** notes/nearmiss/func_80110598_1877of1896.c (1894 instructions
+  built, LCS 1877/1896, not linked). (A) the third button's text row,
+  fifteen instructions: the ROM multiplies by three in both arms of the
+  condition and reuses the flag it tested in the false arm; no spelling
+  found. (B) one load of D_801F6860 that the ROM schedules ahead of a store
+  through `arg0`: exact when that store is a member store through a struct
+  pointer, which would make the handlers' first argument a record -- a
+  question for the owner, not for one function.
 
 ## main2z
 
