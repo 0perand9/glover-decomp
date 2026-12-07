@@ -431,7 +431,6 @@ extern u8   D_801E7599;
 extern s32  D_801E7594;
 extern s32  D_801F7D90[];
 extern char *D_801EACE0;
-extern char *D_801EAD20[][3];
 /* func_8011E51C (the level-select screen). The cursor, the cursor value the
  * list was last built for (999 forces a rebuild) and the stick repeat delay:
  * all `lw`/`sw` words. D_801F7DC8 is the number of levels (42) and

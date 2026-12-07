@@ -274,7 +274,6 @@ extern u8       D_801E6624;
 extern u8       D_801E6625;
 extern u8       D_801E6626;
 extern s32      D_801E6628;
-extern char    *D_801EAD20[][3];
 extern char    *D_801EADC8[];
 extern f32      D_801F60A0[];
 extern s32      D_801F63FC;
