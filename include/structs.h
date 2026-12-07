@@ -575,7 +575,8 @@ typedef struct ActorList {
 typedef struct Camera {
     /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
     /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
-    /* 0x0E8 */ f32   unk0E8;       /* 8012ACC0 (func_8012B048): lwc1 at 0x8012B954 */
+    /* 0x0E8 */ f32   unk0E8;       /* how far above the followed position it looks: lwc1 at 0x80161CD0
+                                     * (func_80160EFC) and at 0x8012B954 (func_8012B048, 8012ACC0) */
     /* 0x0EC */ f32   unk0EC;
     /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
     /* 0x0F4 */ u8    pad0F4[4];
@@ -609,7 +610,7 @@ typedef struct Camera {
     /* 0x17C */ f32   unk17C;       /* 80179810 (swc1 at 0x8017EA94); lwc1 at 0x80162030 and 0x801620D8,
                                      * swc1 at 0x801620FC. 80133E60 had it s32 from `sw $zero` at
                                      * 0x80136684, which is how this cc1 stores a float zero */
-    /* 0x180 */ u8    pad180[4];
+    /* 0x180 */ f32   unk180;       /* the sideways lead unk17C eases toward: swc1 at 0x80161FE0 */
     /* 0x184 */ f32   unk184;       /* 80179810 (swc1 at 0x8017EA8C); swc1 at 0x80159760 */
     /* 0x188 */ f32   unk188[4];    /* depth in each of the eye's four contact planes */
     /* 0x198 */ f32   unk198;
@@ -1394,8 +1395,8 @@ typedef struct Unk5AC {
                                     * void * from code_80165340.c, which only passes it on, twice, as the
                                     * last two arguments of func_8015F910 (`Plat *` in that function's
                                     * definition) */
-    /* 0x4D4 */ f32   *unk4D4;
-    /* 0x4D8 */ u8     unk4D8[0xC];
+    /* 0x4D4 */ struct ObjPlane *unk4D4[4]; /* Glover's four contact planes, copied one word at a time
+                                    * (func_80160EFC, sw 0x0($a1) at 0x80161084) */
     /* 0x4E4 */ struct ObjPlane *unk4E4; /* 80133E60: lw at 0x801367E8, lwc1 0x4 off it at 0x801367FC,
                                     * passed on as a plane at 0x80138698 */
     /* 0x4E8 */ s32    unk4E8;     /* 80165340 (func_80171924): lw / addiu 1 / sw at 0x80172C60,
@@ -1506,10 +1507,14 @@ typedef struct Unk164 {
     /* 0x01F */ s8    unk1F;
     /* 0x020 */ Actor unk020;     /* see above */
     /* 0x104 */ s32   unk104;
-    /* 0x108 */ u8    unk108[4];
+    /* 0x108 */ f32   unk108;     /* 801AE510: lwc1 at 0x801AFFA0 and 0x801AFFE8 (as +4 off a
+                                   * register holding &unk104), swc1 at 0x801AFFD8; func_801AEE04
+                                   * eases it between 0 and 1 while unk104 counts down */
     /* 0x10C */ s32   unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
     /* 0x110 */ Vec3f unk110;     /* 80191120: an actor's unk78 copied here whole (0x80194EF8) */
-    /* 0x11C */ u8    unk11C[8];
+    /* 0x11C */ s32   unk11C;     /* 801AE510: a frame count; lwc1 / cvt.s.w at 0x801AF6CC, lw /
+                                   * addiu 1 / sw at 0x801AF70C..20 */
+    /* 0x120 */ s32   unk120;     /* 801AE510: lw into $a1 for func_801B39DC at 0x801AF6F4 */
     /* 0x124 */ SfxSlot unk124[2]; /* 8011C7F0 (it was D_8029F58C there): addiu at 0x8011CDC4, lw at
                                    * 0x8011CDF4 and 0x8012AB8C; handles tested, slots passed to
                                    * func_80178704 */

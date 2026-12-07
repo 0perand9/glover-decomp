@@ -26,6 +26,7 @@ score is only a lower bound.
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
 | `func_8014B8F8` | `code_8014A5C0.c` | 166/166 | **166/166** | 0 (2 bytes linked) | exact | NOT a cc1 question: the residual is where the assembler puts a HI/LO nop relative to a label. Byte-exact linked with `notes/fixup_asm-hilo-label.patch`; see `func_8014B8F8_166of166_NEEDS_fixup_hilo_label.c` |
+| `func_80160EFC` | `code_8015C350.c` | 794/1240 | **1238/1240** | 2 | -2 | NOT a cc1 question: the two words are assembler nops at `mul / j / nop / nop / mul` sites (0x80161B14, 0x80161B6C). 1240/1240 and `make verify` OK with `notes/fixup_asm-mul-behind-hoisted-j.patch` (pending); see `func_80160EFC_1240of1240_NEEDS_FIXUP_RULE.c` |
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
 | `func_801963AC` | `code_80191120.c` | 6/65 | **62/65** | 3 | -2 | residual is ONE duplicated global load; see the file header |
 | `func_801A02A0` | `code_8019A990.c` | 89/105 | **101/105** | 4 | exact | residual is ONE basic block's schedule; multiset and length correct |
@@ -1080,7 +1081,9 @@ Second pass of the same round:
 
 | function | TU | score | what holds it |
 |---|---|---|---|
-| `func_801AEE04` | `code_801AE510.c` | 1996/2038 LCS (2034 built); **1999/2038 (2037 built)** with the pending `fixup_asm-mul-behind-hoisted-j.patch` | one block, the speed clamp at 0x801B08E4..0x801B09D4: the ROM stores the three components through a register holding `&unk58` (rebuilt per statement) while loading them symbolically; no spelling found gives that. Needs `Unk164.unk108` as f32 and `unk11C` as two s32 in `include/structs.h`. File: `func_801AEE04_1996of2038.c` |
+| `func_801AEE04` | `code_801AE510.c` | **2038/2038 and a byte-exact linked ROM** with the pending `fixup_asm-mul-behind-hoisted-j.patch`; 2035 built / 2032 LCS with the tool as it is | nothing in the C. Three sites of the pending `mul / j / nop / nop / mul` rule (0x801B0930, 0x801B097C, 0x801B09C8). The speed clamp closed as `VSCALE(&D_8029F978.unk58, MAX(0.9, lim / spd))`: `&obj.member` is a PLUS_EXPR in this front end, so `(&obj.vec)->y` is not folded back to the member and the vector's address goes into a register per statement (round 3, 2026-12-07). File: `func_801AEE04_2038of2038_NEEDS_FIXUP_RULE.c`; to land: `func_801AEE04_integration.patch` (it also turns ActCol's spheres into `Hit unk058[8]`) |
 | `func_801B4078` | `code_801B4010.c` | plain spelling 531/535 at -O2 and -O3; 535/535 only with a single-use address local | re-measured, thirteen spellings: table in `func_801B4078_535of535_NEEDS_RULING.c` |
 
 `func_801B1E70` landed. `func_801A7B8C` has a second round of measurements in its file (still 605/615).
+
+Round 3 (`feat/allc-high2`, 2026-12-07): `func_801AEE04` is exact under the pending rule (row above).

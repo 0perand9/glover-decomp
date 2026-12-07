@@ -133,3 +133,56 @@ off for the reason `func_8014A040` did. If the owner takes `-O3` as the
 project's flag, the keywords can go (measured byte-neutral above) and the
 "non-static `__inline` gives you both copies" entry in MATCHING_GUIDE.md
 becomes "the compiler did it".
+
+## 8. code_8015C350.c: three more functions, and what closed each
+
+`func_8015F098`, `func_8015E0A0` (883) and `func_8015D020` (1056) are C;
+`func_80160EFC` (1240) is exact with the pending multiply rule and is kept as
+`notes/nearmiss/func_80160EFC_1240of1240_NEEDS_FIXUP_RULE.c`.  All four were
+written from m2c output and closed with an aligned (LCS) diff against the
+ROM; the residues were all source spellings, none was the allocator:
+
+* **`&array[i]` is pointer arithmetic and the member access is not.**
+  `a->b[i].x` puts the base first in the address add; `(&a->b[i])->x` -- any
+  macro that takes addresses: VSUB, VADD, VCOPY -- puts the scaled index
+  first (c-typeck turns `&x[y]` into `x + y`).  Three sites in func_8015E0A0,
+  two in func_80160EFC.
+* **A variable is visible as a register that survives where an expression
+  would have been folded away.**  func_8015E0A0's `d` is the argument of
+  func_80155B90, the clamped fall speed and the plane distance, all $f6; the
+  argument is built in two statements (`d = a - 3.5; d -= b * 16.0f;`), which
+  is the only spelling that leaves `d` set at that site -- written as one
+  expression cse forwards the temporary into the argument and `d` is gone.
+  func_8015D020's `len` first holds the pulse's sine; func_80160EFC has two
+  scratch floats and the ROM shows which statement used which.
+* **flow deletes the first of two stores to one address when no load stands
+  between them** (`last_mem_set`).  The ROM's `ori / sw / and / sw` on the
+  ball's flags in func_80160EFC therefore has a statement that reads memory
+  between `|= 1` and `&= ~0x18`.
+* **cse stops at a label reached from two jumps.**  func_8015D020's ground
+  scan computes `(floor != NULL) & (i < 4)` with i == 0 because `i = 0`
+  stands before the `if` whose two arms both reach the loop; func_8015E0A0's
+  `ok` keeps the floor pointer in a register through the Glover test only
+  when the first three terms are one `||` (the jump on true goes straight
+  to the shared label; as `else if` arms the third term's label is reached
+  twice and everything is reloaded).
+* **`!` over `(a == x) | (a == y)` becomes `(a != x) & (a != y)`**
+  (invert_truthvalue through TRUTH_OR_EXPR): sltu/and/bnez for the ROM's
+  sltiu/or/beqz.  The ROM's form is the positive test, with the work in the
+  `else`.
+* **ABS() of an expression writes its target in place; ABS() of the target
+  itself does not.**  `d = ABS(d)` cannot use `d` as the ?:'s target (the
+  condition reads it) and goes through a temporary; `d = ABS(expr)` stores
+  expr in `d`, tests the re-evaluated expr (cse makes it `d`) and negates in
+  place.
+* **A call made before the callee is declared passes a narrow argument as it
+  was read.**  func_8015D020 passes `unkD0->unk24[1]` (s8, `lb`) to
+  func_8015F910, whose parameter is u8; with the prototype in scope the
+  argument is converted and the load is `lbu`.  The prototype is therefore
+  out of include/functions.h (code_80165340.c carries its own).
+* **func_8015C350 is open-coded at the end of func_8015D020**, so it is the
+  eighth `__inline` of the file under -O2 -- or nothing at all under -O3: the
+  whole object is still byte-identical at `-O3 -G0` with every `__inline`
+  deleted (measured after each landing, and with func_80160EFC's body in
+  place and the rule applied).
+
