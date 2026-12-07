@@ -112,7 +112,7 @@ void func_8010E558(void);
 void func_8010E560(void);
 void func_8010F0B8(s32 n);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  func_801170DC(s32 *arg0, State *arg1);
+s32  func_801170DC(MenuInput *arg0, State *arg1);
 void func_8010E400(void);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
@@ -184,7 +184,7 @@ s32 func_80117020(MenuInput *arg0, State *arg1) {
         : 0x7F)
 #define PULSE(k) (sinf(D_801E58A0 * (k)) * 90.0f + 128.0f + 38.0f)
 
-s32 func_801170DC(s32 *arg0, State *arg1) {
+s32 func_801170DC(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 j;
 
@@ -274,15 +274,15 @@ s32 func_801170DC(s32 *arg0, State *arg1) {
     func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD38[D_801E7530[0].unk56], 1);
     func_8012519C();
     func_801100B8(arg0, arg1);
-    if (*arg0 == 0 || *arg0 == 1) {
+    if (arg0->code == 0 || arg0->code == 1) {
         D_801E6614[arg1->cur] = 6.28f;
     }
     D_801E6614[0] *= 0.9;
     D_801E6614[1] *= 0.9;
     D_801E6614[2] *= 0.9;
     D_801E6614[3] *= 0.9;
-    if (*arg0 == 4 || *arg0 == 5) {
-        if ((s32)arg1->cur >= 2 || *arg0 == 5) {
+    if (arg0->code == 4 || arg0->code == 5) {
+        if ((s32)arg1->cur >= 2 || arg0->code == 5) {
             if (D_801E64C0 == 1 && D_801E64C8 == 0) {
                 return 0;
             }
