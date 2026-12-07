@@ -100,3 +100,36 @@ it). What it turned out to be, in the order it was found:
 * **`func_80147704`'s first block** (stuck on eight FP saves for twelve) is
   four variables each assigned twice. A value in a callee-saved register that
   is not tied to its own square is a multi-set pseudo.
+
+## 7. `-O3` is probably the flag of every optimised game object, not of one file
+
+Measured after section 6, on the three other game files in this branch's
+scope, as they stand on this branch (each still has pragmas; the C functions
+are what is compared, function by function at its ROM address, plus the
+object's `.text` size):
+
+| file | `-O2`, as committed | `-O3`, as committed | `-O3`, every `__inline` / `static __inline` keyword deleted |
+|---|---|---|---|
+| `code_8015C350.c` (7 keywords) | identical | identical | **identical**, `.text` 11872 both |
+| `code_801425D0.c` (1, `static`) | identical | identical | **identical**, `.text` 8072 both |
+| `code_8014A5C0.c` (3, one `static`) | identical | identical | **identical**, `.text` 19356 both |
+| `code_80162BE0.c` (none) | identical | identical | -- |
+
+So every `inline` keyword in those files is doing by hand what
+`-finline-functions` does unasked, and placing it exactly where the
+compiler's own rule (defined earlier in the file, under the size limit, not
+the function itself) would. `notes/code_80147000/intra_object_calls.py LO HI`
+lists an object's calls into itself with the callee's size and whether it is
+defined ahead of the caller; in `code_8015C350` the five calls to a small
+earlier function are to `func_8015CA7C` and `func_801626EC` (both call
+themselves) and `func_8015CD4C`, and `-O3` leaves all five as calls.
+
+What this is and is not: it is **not** a proof for those three files (both
+flag settings give the same bytes for what is matched so far), and nothing
+in them was changed. It is a strong prior for whoever writes their remaining
+functions: **a body of an earlier function repeated inside a later one is a
+plain call in the source**, and a hand-expanded copy will sit a few words
+off for the reason `func_8014A040` did. If the owner takes `-O3` as the
+project's flag, the keywords can go (measured byte-neutral above) and the
+"non-static `__inline` gives you both copies" entry in MATCHING_GUIDE.md
+becomes "the compiler did it".
