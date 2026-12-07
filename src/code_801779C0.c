@@ -126,10 +126,6 @@ void func_801779F0(void) {
  * the object is this pair and nothing wider is claimed for it.
  * src/code_8017F25C.c declares 0x80290424 as `extern void *D_80290424;`;
  * its one reference cannot tell the two forms apart. */
-typedef struct Song {
-    /* 0x00 */ u8 *data;
-    /* 0x04 */ s32 handle;
-} Song;
 
 extern u8   *D_80290410;
 extern Song  D_80290420;

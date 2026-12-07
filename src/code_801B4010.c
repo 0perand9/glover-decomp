@@ -166,10 +166,6 @@ typedef struct ListC {
 } ListC;
 
 /* The music player's song (src/code_801779C0.c's Song). */
-typedef struct Song {
-    /* 0x00 */ u8 *data;
-    /* 0x04 */ s32 handle;
-} Song;
 
 extern Fog D_801ED400;
 extern Fog D_8028D7E0;

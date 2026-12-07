@@ -1967,4 +1967,10 @@ typedef struct S3 {
     s32 unk20;
 } S3;
 
+/* Song: one definition for 2 files (801779C0, 801B4010). The text is src/code_801779C0.c's. */
+typedef struct Song {
+    /* 0x00 */ u8 *data;
+    /* 0x04 */ s32 handle;
+} Song;
+
 #endif /* STRUCTS_H */
