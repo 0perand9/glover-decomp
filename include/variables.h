@@ -78,7 +78,18 @@ extern u8 D_80106E54[];
 extern u8 D_80106E78[];
 extern char D_801090D0[];
 extern s32 D_801E58A8;
-extern u8 D_801E6850[];
+/* The default best times, D_801E6790's backup: six-byte records at alignment
+ * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
+ * A complete type and not `u8[]`, because code decides it: func_80115CE4
+ * (code_80114740.c, -O2) copies five records at a time with inline
+ * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
+ * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
+ * cast does not carry alignment into memcpy and an incomplete tag fixes the
+ * declaration's at 1 (both measured: lb/sb tails). Spelled inline, without
+ * a tag, until LevelBest moves to structs.h: a named type here would
+ * collide with those files' own typedefs. The two -O0 objects that pass it to
+ * memcpy as bytes (code_80132940.c, code_80139D70.c) emit calls either way. */
+extern struct { s16 score; char name[4]; } D_801E6850[];
 extern s32 D_801E7470;
 extern s32 D_801E747C;
 
@@ -94,7 +105,11 @@ extern u8 D_801E7544[];
  * constant -- it drives a real `mult`. (code_8011C7F0.c) */
 extern s16 D_801E765A;
 
-extern u8 D_801EAA14[];
+/* The default high-score table, D_801EA9E4's backup: six 8-byte records,
+ * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
+ * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
+ * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
+extern struct { s32 score; char name[4]; } D_801EAA14[];
 
 /* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
 extern s16 D_801EAB24;

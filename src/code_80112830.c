@@ -2,8 +2,7 @@
  * vram 0x80112830-0x80114740 (0x1F10 bytes, 6 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
+ * had no translation unit at all. func_80112F80 is the one function still in assembly. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
  * rodata run 4: 0x80100400-0x80100600. First literal 0x80100424 (= pair +
