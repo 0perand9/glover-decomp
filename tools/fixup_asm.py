@@ -732,6 +732,102 @@ def hilo_pass(lines):
 
 
 
+# 10. (game assembler only, NOT --sdk) a HI/LO hazard nop at a label stands
+#     BEHIND the label.
+#
+#     mult/multu/div/divu within two instructions of an mfhi/mflo is padded
+#     with nops by the game's assembler and by GNU as -march=vr4300 alike.
+#     They differ in where a label at that spot ends up.  GNU as emits the
+#     nops and then moves every label defined there past them (tc-mips.c:
+#     mips_emit_delays / append_insn -> mips_move_text_labels), so a branch
+#     to the label lands on the writer.  The period assembler padded when it
+#     reached the writer, with the label already bound: the branch lands on
+#     the nop.
+#
+#         cc1 (func_8014B8F8)          ROM                     GNU as, unaided
+#         mflo  $2                     mflo  $v0               mflo  $v0
+#         addu  $4,$4,-1               addiu $a0,$a0,-1        addiu $a0,$a0,-1
+#       $L36:                        L: nop        <- j L      nop
+#         div   $2,$2,$4               div   $zero,$v0,$a0  L: div ...  <- j L
+#
+#     Every instruction is the same; only the 26-bit target of the jumps
+#     into the block differs, which no unlinked comparison can see.
+#
+#     THE ROM (notes/code_8014A5C0/scan_hilo_label.py, the game's .text
+#     0x8010C920..0x801BB6A0), AND HOW LITTLE OF IT THERE IS.  14 HI/LO
+#     writers stand behind a hazard nop with the mfhi/mflo inside the window
+#     on the fall-through path (div 7, divu 2, mult 5; eleven with one nop,
+#     three with two).  That the assembler pads is those fourteen, and GNU as
+#     pads them the same without help.  Where a LABEL stands is shown by the
+#     ones a branch reaches, and there are two:
+#
+#         padded writers reached by a branch or jump       2 of 14
+#           ...the branch lands on the nop                 2
+#           ...the branch lands on the writer              0
+#         unpadded writers that are a branch target
+#           with a reader in the window                    0
+#
+#     The two are 0x8014B99C and 0x8014BA2C, the two inlined copies of one
+#     divide in ONE function, func_8014B8F8, which is also the function the
+#     rule lands: both `div`, both with one nop.  So this is two sites and no
+#     counter-example, not a count like the compare or multiply rules'; the
+#     rule was written from the function it is tested on.  Nothing else in
+#     the game's .text can exercise it either way (the last row is 0), and
+#     for mult, multu, divu and the two-nop window the label's place is not
+#     shown at all: the rule treats them like the div on the mechanism alone.
+#     The SDK assembler has the same convention at its own seven sites
+#     (section 9, "the ROM's branch targets are the nop").
+#
+#     The rule: a HI/LO writer directly at a cc1 label ($Lnn:), with an
+#     mfhi/mflo among the two instructions in front of the label and no
+#     branch, jump or other label in between, gets its nops written out
+#     behind the label, in reorder mode.  GNU as then sees the window closed
+#     and adds none of its own (an explicit nop writes neither HI nor LO, so
+#     it draws no padding itself and the label stays in front of it).
+#
+#     MEASURED when it went in (2026-12-07, on top of passes 0c and 0d, no
+#     new C): from an empty build/, 0 of 170 .raw.s, 0 of 170 .fixed.s and
+#     0 of 403 objects differ from the verified build before it; make verify
+#     OK byte-for-byte.  The function it lands: func_8014B8F8 links
+#     byte-for-byte with it; without it the same C gives 2 differing bytes
+#     (0x04C96F and 0x04C9FF, the low byte of the two jumps' targets).
+HILO_LABEL_FLOW = re.compile(r'^\s*(j|jal|jr|jalr|b[a-z0-9]*)\s')
+
+
+def hilo_label_pass(lines):
+    want = {}
+    for i, line in enumerate(lines):
+        if not HILO_WRITE.match(line):
+            continue
+        j = i - 1
+        while j >= 0 and HILO_SKIPPABLE.match(lines[j]) and not HILO_ANY_LABEL.match(lines[j]):
+            j -= 1
+        if j < 0 or not HILO_CC1_LABEL.match(lines[j]):
+            continue
+        label = j
+        k, gap = label - 1, 0
+        while k >= 0 and gap < 2:
+            s = lines[k]
+            if HILO_ANY_LABEL.match(s) or HILO_LABEL_FLOW.match(s):
+                break
+            if HILO_SKIPPABLE.match(s):
+                k -= 1
+                continue
+            if HILO_READ.match(s):
+                want[label] = 2 - gap
+                break
+            gap += 1
+            k -= 1
+    if not want:
+        return lines
+    out = []
+    for i, line in enumerate(lines):
+        out.append(line)
+        if i in want:
+            out += ["\tnop\n"] * want[i]
+    return out
+
+
 def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
           pool_doubles=True, hilo_pad=False):
     out = []
@@ -1556,6 +1652,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # the gap.
     if sdk:
         out = _old_gas_no_swap_after_noreorder(out)
+    else:
+        out = hilo_label_pass(out)
     if hilo_pad:
         # after every other pass, so the div expansion's mflo is visible
         # (see section 9 above hilo_pass for the evidence and the window rule)
