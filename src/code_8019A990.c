@@ -1821,7 +1821,6 @@ void func_8019E7E8(Unk300 *o) {
 }
 
 extern f32 D_8028FBCC;
-extern s32 D_801EEB70;
 
 /* The frame of the second rider on enemy record 0 (func_8019F9F4 is the
  * first): until it is let go it sits on that record's second sphere.  It

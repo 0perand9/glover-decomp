@@ -30,7 +30,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-extern s32    D_801EEB70;
 extern s32    D_801EEB74;
 extern s16    D_801EEB78;
 extern f32    D_801EEB7C[];
