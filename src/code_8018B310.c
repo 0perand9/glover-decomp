@@ -113,7 +113,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 
 extern SaveSlot   D_801EAA44[];
-extern Difficulty D_801E7500[];
 extern Meter      D_80284DC0[];
 
 /* Three separate registries live in this object, all the same circular

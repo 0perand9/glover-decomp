@@ -331,7 +331,6 @@ void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 sta
  * `u8 D_801E7500[][4]` is byte-identical, so the struct is the data's shape
  * rather than something the codegen proves. */
 
-extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
