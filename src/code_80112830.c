@@ -274,7 +274,6 @@ s32 func_80112F58(void *arg0, void *arg1) {
  *    func_801100B8 (src/code_8010E0D0.c) written out again.
  *  - D_801E7584 is D_801E7530[0].unk54 and D_801FB108 is
  *    D_801FAA90[4].unk036[2] (notes/reconcile/BLOCKERS.md). */
-extern s32      D_801E589C;
 extern f32      D_801E58A0;
 extern s32      D_801E64C0;
 extern s32      D_801E65C8[4];
