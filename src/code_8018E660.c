@@ -141,10 +141,6 @@ typedef struct CondCyl {
 
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
-typedef struct Stop {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ s16   unk0C;
-} Stop;
 
 struct PlatPath {
     /* 0x00 */ Stop *stops[20];

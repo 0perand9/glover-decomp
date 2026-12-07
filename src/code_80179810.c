@@ -107,14 +107,6 @@ typedef struct PlatSpin {
 } Spin; /* 0x98 */
 
 /* One stop on an object's path. */
-typedef struct Stop {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[4];
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
-} Stop;
 
 /* The path an object moves along (Plat+0x38): up to twenty stops, a
  * countdown, the direction of travel, how many stops there are, the one

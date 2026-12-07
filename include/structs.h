@@ -1751,4 +1751,14 @@ typedef struct NodeJ {
     /* 0x3A */ s16 unk3A;
 } NodeJ;
 
+/* Stop: one definition for 4 files (8011AB30, 8012C5E0, 80179810, 8018E660). The text is src/code_80179810.c's. */
+typedef struct Stop {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[4];
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ s16   unk16;
+} Stop;
+
 #endif /* STRUCTS_H */

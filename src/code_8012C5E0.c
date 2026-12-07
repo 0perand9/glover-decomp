@@ -58,10 +58,6 @@ typedef struct PlatSpin {
     /* 0x6C */ f32   unk6C;
 } Spin;
 
-typedef struct Stop {
-    /* 0x00 */ Vec3f pos;
-} Stop;
-
 typedef struct PlatPath {
     /* 0x00 */ Stop *stops[20];
     /* 0x50 */ s16   unk50;
