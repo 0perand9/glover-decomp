@@ -20,12 +20,19 @@ code_80114740.c, code_80118B70.c and code_8012ACC0.c have no pragma left.
 
 ## Not landed
 
-- `func_801170DC` (code_80117020.c) and `func_80112F80` (code_80112830.c):
-  both contain the `c.cond / bc1fl / mul A (annulled slot) / mul B` shape
-  that tools/fixup_asm.py does not reproduce yet (tools/MATCHING_GUIDE.md,
-  "The hoisted multiply": part 2, nine sites in the ROM, four in each of
-  these two). The tool is not mine to change; see the state of each below.
-- `func_80110598` (code_80110520.c), 1988 instructions: see below.
+- `func_801170DC` (code_80117020.c, 1321): **complete in C, held by the
+  assembler layer.** notes/nearmiss/func_801170DC_1321of1321_NEEDS_FIXUP_RULE.c.
+  With tools/fixup_asm.py as it stands it is one `nop` short at each of four
+  `bc1fl` sites (1317 instructions, LCS 1305/1321, nothing else differs).
+  With notes/fixup_asm-likely-fp-branch-pads-jump.patch it is 1321/1321 and a
+  linked `make verify` reports the ROM identical; the patch is the earlier
+  unmeasured one plus the arm that makes it fire (the second multiply sits in
+  the slot of a `j`, not directly behind the branch), and its header has the
+  measurement: 168 of 168 objects' fixup output unchanged, the function exact
+  with it and short without. The tool is not this branch's to change.
+- `func_80112F80` (code_80112830.c, 1496): not attempted beyond reading it.
+  It has four of the same `bc1fl` sites, so it waits on the same rule.
+- `func_80110598` (code_80110520.c, 1988): not attempted beyond reading it.
 
 ## main2z
 
