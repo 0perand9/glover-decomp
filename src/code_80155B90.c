@@ -243,12 +243,15 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
  * file's older view of the same record (UnkD8). */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];
-    /* 0x010 */ u8  pad010[0x30];
+    /* 0x010 */ Vec3f unk010[4];
     /* 0x040 */ u8  unk040[4];
     /* 0x044 */ s32 unk044[4];
-    /* 0x054 */ u8  pad054[4];
+    /* 0x054 */ u8  unk054[4];
     /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ u8  pad178[0x10];
+    /* 0x178 */ Plat *unk178;
+    /* 0x17C */ Plat *unk17C;
+    /* 0x180 */ Plat *unk180;
+    /* 0x184 */ Plat *unk184;
     /* 0x188 */ u8  unk188;
     /* 0x189 */ u8  unk189;
     /* 0x18A */ u8  unk18A;
