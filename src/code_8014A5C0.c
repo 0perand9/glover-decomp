@@ -300,7 +300,6 @@ extern s16   D_801ED650;
 extern f32   D_801ED654;
 extern s16   D_801ED658;
 extern s16   D_801ED65A;
-extern Rgb   D_801F19C0[];
 extern ObjB  D_801F8BD0[];
 extern Meter D_80284DC0[];
 extern ObjB  D_80289320;

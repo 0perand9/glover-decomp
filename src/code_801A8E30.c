@@ -232,7 +232,6 @@ typedef struct Group {
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
-extern Rgb D_801F19C0[];
 extern ListJ D_80299250;
 extern Group D_802993A0;
 extern Blk D_80290300;

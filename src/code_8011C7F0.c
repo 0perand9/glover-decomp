@@ -5136,7 +5136,6 @@ extern f32     D_801E7698;
 extern u8      D_802988B8;
 extern u8      D_802988B9;
 extern u8      D_802988BA;
-extern Rgb     D_801F19C0[];
 void func_801B7344(Vec3f *a, s32 b, f32 c);
 
 /* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a
