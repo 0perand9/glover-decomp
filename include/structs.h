@@ -1998,4 +1998,10 @@ typedef struct Unk80152220 {
     struct Unk80152220 *unk38;
 } Unk80152220;
 
+/* Unk801EAF00: one definition for 2 files (80114740, 8012C5E0). The text is src/code_80114740.c's. */
+typedef struct Unk801EAF00 {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ u8 *unk04;
+} Unk801EAF00;
+
 #endif /* STRUCTS_H */

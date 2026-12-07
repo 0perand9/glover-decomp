@@ -78,10 +78,6 @@ typedef struct State {
 
 /* 8-byte records holding two text pointers; a record whose second string
  * starts with three spaces ends the table. */
-typedef struct Unk801EAF00 {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ u8 *unk04;
-} Unk801EAF00;
 
 /* A level's best-time record, as src/code_8011C7F0.c recovered it. */
 
