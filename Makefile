@@ -421,6 +421,12 @@ build/src/code_8018E380.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_8018E380.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_8018E660.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018E660.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0xA810..0xAA50 and its last literal,
+# func_8018FF50's second jump table, ends at 0xAA48; the two zero words up to
+# code_80191120's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for code_801779C0 above). They rode in that
+# function's migrated .s while it was assembly.
+build/src/code_8018E660.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80191120.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80191120.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80197360.c.o: CC1FLAGS  := -O2 -G0 -quiet
