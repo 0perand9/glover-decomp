@@ -1446,6 +1446,8 @@ D_8010B138 = 0x8010B138; // type:f32 size:0x4 function_owner:func_801A76CC
 D_8010B140 = 0x8010B140; // type:f32 size:0x4 function_owner:func_801A76CC
 D_8010B144 = 0x8010B144; // type:f32 size:0x4 function_owner:func_801A76CC
 D_8010B148 = 0x8010B148; // type:f32 size:0x4 function_owner:func_801A76CC
+D_8010B1F0 = 0x8010B1F0; // type:f32 size:0x4 function_owner:func_801A87CC
+D_8010B1F4 = 0x8010B1F4; // type:u32 size:0xC force_not_migration:True
 
 // code_801B4010 owns rcsid run 47 (ROM 0xCAC0..0xCCC0). Like run 49 above it,
 // its pool was built by the period assembler with no alignment, and two
