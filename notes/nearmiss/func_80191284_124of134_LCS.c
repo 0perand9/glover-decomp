@@ -188,6 +188,13 @@
  * was made behind the allocation call (it has a call-clobbered register)
  * and was still referenced after cse.
  *
+ * (The body at the foot of this file was brought up to include/structs.h as
+ * it now is -- Unk300 is the shared type, so `o->actor.unkC8` -- or it no
+ * longer compiled; the code it builds is the same 132 words.  The 124 of
+ * the file's name is the opcode-and-register LCS the first rounds used;
+ * tools/try_match.sh's SEGSCORE, which compares whole words, says 117/134
+ * for the same build.)
+ *
  * FOURTH ROUND: -O3, and what cse must have seen.
  *   -O3 (-finline-functions) with the `__inline` keyword deleted builds the
  *   same 132 words as -O2 with it, for the plain call and for
@@ -250,12 +257,6 @@ typedef struct ActSkel {
     /* 0x18 */ s32 unk18;
 } UnkC8;
 
-typedef struct Unk300 {
-    /* 0x000 */ u8     pad000[0xC8];
-    /* 0x0C8 */ UnkC8 *unkC8;
-    /* 0x0CC */ u8     pad0CC[0x234];
-} Unk300;
-
 extern u8  D_802996A8[59];
 extern u8 *D_801F00A8[];
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -290,10 +291,10 @@ void func_80191284(Unk300 *o, s32 idx) {
     UnkC8 *old;
 
     if (D_802996A8[idx] != 0) {
-        old = o->unkC8;
-        o->unkC8 = func_8013FCDC(sizeof(UnkC8), 1, "UniqObjC");
-        *o->unkC8 = *old;
-        o->unkC8->unk0C = func_80191120(o->unkC8->unk0C);
+        old = o->actor.unkC8;
+        o->actor.unkC8 = func_8013FCDC(sizeof(UnkC8), 1, "UniqObjC");
+        *o->actor.unkC8 = *old;
+        o->actor.unkC8->unk0C = func_80191120(o->actor.unkC8->unk0C);
         func_80139D70(sprintf(D_8025D578, "Found duplicate enemy %s\n", D_801F00A8[idx]));
     }
     D_802996A8[idx]++;
