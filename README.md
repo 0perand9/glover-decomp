@@ -32,6 +32,12 @@ code segment total    1,005,228 B
 
 Run `make progress` for live numbers.
 
+The last large step was one session on 2026-12-07, which took the tree from
+63.18% with 62 functions and 86 data blobs still pulled in as assembly to the
+figures above, and wrote C for twelve functions that had no source file at all
+(the frame profiler, six animation functions, `__udivmoddi4`, `__umoddi3`).
+Every SDK and compiler-runtime object is now complete.
+
 What the 19.48% is, measured from the linker map:
 
 | bytes | what | is it decompilation work? |
@@ -104,7 +110,9 @@ standing decisions so far:
   `linker_scripts/hardcoded_syms.txt`.
 - **A declaration without a prototype** is admissible when the ROM passes
   arguments that the callee's definition does not take (`func_8011A6EC`
-  calling `func_8010E0D8`, 2026-12-01).
+  calling `func_8010E0D8`, 2026-12-01), or passes one as the type it was read
+  with where the prototype would convert it (`func_8015D020` calling
+  `func_8015F910`: `lb` in the ROM, `lbu` with the `u8` prototype in scope).
 - **A list head and its count as one record** are admissible when the count
   sits directly behind the head in .bss and a function's code needs it to be a
   member, as shown by the scheduling against a store the object may alias
@@ -115,10 +123,14 @@ standing decisions so far:
   control flow that the arm produces (`func_801BB8D4`'s fourth button,
   2026-12-01). The evidence is written at the site.
 - **An assembler rule enters `tools/fixup_asm.py` only when it is measured**:
-  a ROM count justifies it, 0 of 168 objects of a from-scratch build change,
+  a ROM count justifies it, no other object of a from-scratch build changes,
   and the function it lands is exact with it and short without. On that basis
-  the hoist out of `bc1tl`/`bc1fl` is in (2026-12-01); the second pad behind
-  the slot is not, because it has not been measured.
+  the hoist out of `bc1tl`/`bc1fl` is in (2026-12-01). Three more went in on
+  2026-12-07 with the same three measurements, alone and together, but under
+  the blanket instruction below and not a ruling of their own: the second pad
+  behind an emptied `bc1fl` slot (pass 0c), the pad behind a multiply hoisted
+  out of a `j` (pass 0d) and a label kept in front of the HI/LO hazard nop
+  (rule 10).
 - **`func_8016A058`**, the largest function in the ROM, landed with tagged
   `ODDITY:` constructs under a one-off ruling; it is not a precedent for any
   other function.
@@ -187,6 +199,9 @@ is noise, not a lower bound — on one object, 32/813 versus 652/813.
 Note the boundary is `0x801C4030`, not `0x801BF918`: the band between them is the
 audio front end, which is game code. That has caught two separate contributors.
 
+The SDK half is finished: every one of its 121 objects is C, with libultra's
+hand-written `.s` files left as the assembly they always were.
+
 ## Compiler
 
 **SN Systems 2.7.2.SN32.3.7 Build 0001** (compiled 19 Feb 1997), run under Wine.
@@ -234,15 +249,25 @@ the Windows *registry* once per prefix.
 
 ### Optimisation levels are per file
 
-The game was not built with one global `-O` level, and the assembler's level must
-match the compiler's:
+The game was not built with one global `-O` level, and the assembler's level is
+set per object **by measurement**, not derived from the compiler's:
 
-    cc1 -O0  ->  as -O1    unoptimised code: delay slots are unfilled in the ROM,
-                           so branches must NOT be swapped. -O1 additionally drops
-                           the mult/mflo hazard nops GNU as inserts but the period
-                           assembler did not.
-    cc1 -O2  ->  as -O2    optimised code leaves delay slots for the assembler to
-                           fill, so branches must be swapped.
+    cc1    as     objects
+    -O0    -O1      9   game. Delay slots are unfilled in the ROM, so branches
+                        must NOT be swapped. -O1 additionally drops the
+                        mult/mflo hazard nops GNU as inserts but the period
+                        assembler did not.
+    -O2    -O1     43   39 game and 4 SDK. Optimised code whose delay slots the ROM
+                        still leaves empty in places (after bc1t/bc1f, at some
+                        jr $ra): as -O2 would fill them and change the length.
+    -O3    -O1      1   game (below).
+    -O2    -O2    118   117 SDK and src/copy.c. Delay slots are left for the
+                        assembler to fill, so branches must be swapped.
+
+An earlier revision of this section gave `cc1 -O2 -> as -O2` as the rule. It is
+the rule for the SDK objects and for one game file; for the rest of the game it
+was measured wrong function by function, and the `Makefile` comment at each
+per-file line says what was measured.
 
 One object, `src/code_80147000.c`, is built `-O3` (in this compiler: `-O2` plus
 `-finline-functions`), on the ROM's own showing: every small function defined
@@ -268,7 +293,13 @@ epilogue block cannot be decompiled, so those merges are declared explicitly in
 See `tools/MATCHING_GUIDE.md` for the C-level idioms that decide whether an
 individual function matches. It is long because every entry is a measured fact
 with the alternative it excludes; several entries are marked **CORRECTED** or
-**RETRACTED** where a later measurement overturned an earlier one.
+**RETRACTED** where a later measurement overturned an earlier one. Its closing
+section, *What closed the "unreachable" functions*, is the short version: every
+function this project once recorded as out of reach of C has landed, and in
+each case the compiler analysis was sound and the assumed SOURCE was wrong (a
+body written out where the original called an earlier function, a block written
+once where the original had it in both arms of an `if`, an early `return` where
+the original had an `if` block, `&&` where it had `?:`).
 
 ## Workflow
 
@@ -307,6 +338,8 @@ promotion of a region is only accepted if `make verify` still passes.
 | `find_boundaries.py` | proposes *undeclared* object boundaries from alignment fill |
 | `check_candidates.py` | fails if a preserved near-miss carries no actual code |
 | `fixup_asm.py` | bridges GNU `as` to the period assembler; each rewrite is justified by a ROM-wide count in its comment |
+| `notes/reconcile/objcheck.py` | behind `make objcheck`: compares every C object, as the linker will write it, with a verified baseline, and names the function that changed |
+| `notes/code_80147000/intra_object_calls.py`, `notes/allc-8018_o3check.py` | list an object's calls into itself (callee size, defined before or after its caller), and compare an object at `-O2` with its `inline` keywords against `-O3` without them |
 
 `check_candidates.py` exists because the preservation rule was once satisfied in
 letter and defeated in substance: four candidates were "preserved" as a filename,
@@ -328,9 +361,27 @@ the choice is marked `CHOICE` at the member and listed in
 
 ### Globals defined in C
 
-Until recently no game `.c` defined a variable; every global sat at a
-hand-held address. `src/code_80133E60.c` now defines all 34 globals it owns,
-and a shift test shows all 667 references follow when its `.data`/`.bss` move.
+This is the part of the job that is still open. For most of the project no game
+`.c` defined a variable; every global sat at a hand-held address and its
+initialised bytes came from a disassembled blob. That is still true of about
+152 KB: the game's `.data` (about 135 KB under `asm/data/main_data*.s`) and the
+`.rodata` runs no C file owns yet, chiefly the 14.7 KB of message strings in
+rcsid run 15, which no instruction references.
+
+What has been done shows the way:
+
+- `src/code_80133E60.c` defines all 34 globals it owns, and a shift test shows
+  all 667 references follow when its `.data`/`.bss` move.
+- `src/code_80182090.c` and `src/code_80191120.c` define their model-name
+  tables (`D_801EFD08[15]`, `D_801F00A8[59]`), which is what let their strings
+  and `$Revision` pairs come out of C.
+- Wherever a game object owns its rodata run, the unreferenced `$Revision`
+  pair is two `#ident` lines at the head of the file and its pooled constants
+  and strings are literals at their use sites: no `.c` pulls a data blob in
+  through a pragma any more.
+- Seven libultra objects own their `.bss`, and `libgcc/udivmoddi4.c` and
+  `libaudio/drvrnew.c` their `.rodata`/`.data`.
+
 The recipe, and the four limits on it (GNU ld's common ordering, header
 declaration order, splat's address pins, inferred boundaries), are in
 `notes/STITCH_FREE.md`.
@@ -380,6 +431,15 @@ already-spent delay slot **is** a proof. **A one-word zero pad is not a proof.**
 An unaligned declared boundary cannot be an object start, so it is definitely
 wrong. **There are none left** — the last two were resolved by the optimisation
 level and reference-closure oracles respectively.
+
+**One declared object is knowingly unproved.** `src/code_80133900.c` holds six
+animation functions at `0x80133900`–`0x80133E60`. Rodata runs 15 and 16 meet
+somewhere in that range, and nothing found so far says where: both candidate
+seams (`0x80133B90`, `0x80133BD0`) are FLUSH and every other oracle is silent,
+because the six functions touch no global. They were carved as one object on
+the reading that run 15, a pure string table, has no text of its own. The C is
+the same under all three readings and links byte-exact; the `glover.yaml`
+comment on the segment says what would decide it.
 
 ## Matching constraints (do not break these)
 
