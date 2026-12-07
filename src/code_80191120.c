@@ -11,7 +11,7 @@
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
  * strictly monotonic and non-overlapping.  The run opens with the pair and
- * the 55 model file names the .data table D_801F00A8 points at (0x80109A74..
+ * the model file names of this file's table D_801F00A8 (0x80109A74..
  * 0x80109D04, referenced by no code), then holds each function's literals in
  * function order: strings are cc1's (one copy per file, in the chunk of the
  * first function that names it), floats and doubles were pooled by the period
@@ -118,7 +118,6 @@ extern char D_80109D0C[];
 
 extern f32   sqrtf(f32 x);
 
-extern u8   *D_801F00A8[];
 
 
 extern s32  sprintf(void *buf, void *fmt, ...);
@@ -216,11 +215,44 @@ void func_8019149C(MeshNode *n);
 
 /* The head of this object's .rodata run (rcsid run 41, ROM 0xAA50..0xB480):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
- * and behind it the 55 model file names of the table at D_801F00A8, which is
- * this file's initialised data and still lives in the .data blob.  Nothing in
- * .text points at any of it, so splat cannot place it by migration; it has to
- * lead the file's rodata by hand. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/D_80109A50.s")
+ * written as the two `#ident` lines it came from. cc1 puts them at the head
+ * of .rdata, unlabelled and unaligned (src/code_80133E60.c has the
+ * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
+
+/* The enemy model names, indexed by actor kind (func_80191640 and
+ * func_80195794 below read it; kinds 0..6 have no model of their own and
+ * share the placeholder "X"). It is this file's initialised data, the 59
+ * words at 0x801F00A8 (this object's .data subsegment in glover.yaml), and
+ * the ROM says so twice: the 53 distinct strings sit directly behind this
+ * file's rcsid pair, ahead of the first function's literals, which is where
+ * cc1 writes the strings of a file-scope initialiser; and they sit in REVERSE
+ * table order with the seven "X" sharing one copy ("nmefrog.ndo" first at
+ * 0x80109A74, "X" last at 0x80109D00), which is the order cc1 gives the
+ * strings of one initialiser. Until this was done the pair and the names were
+ * one GLOBAL_ASM pragma, D_80109A50, and the table was bytes in the
+ * main_data_r18 blob. code_8011AB30.c and code_8011C7F0.c name elements 28
+ * and 31 as globals of their own (D_801F0118, D_801F0124); those two names
+ * are offsets from this definition in linker_scripts/hardcoded_syms.txt. */
+u8 *D_801F00A8[59] = {
+    "X", "X", "X", "X",
+    "X", "X", "X", "bovva.ndo",
+    "cannon.ndo", "samtex.ndo", "mallet.ndo", "generalw.ndo",
+    "lionfish.ndo", "chester.ndo", "keg.ndo", "reggie.ndo",
+    "swish.ndo", "thrice.ndo", "robes.ndo", "fumble.ndo",
+    "mike.ndo", "raptor.ndo", "crumpet.ndo", "tracey.ndo",
+    "yoofow.ndo", "opec.ndo", "cymon.ndo", "sucker.ndo",
+    "bugle.ndo", "dennis.ndo", "chuck.ndo", "hubchicken1.ndo",
+    "frankie2.ndo", "kloset.ndo", "willy.ndo", "joff.ndo",
+    "cancer.ndo", "kirk.ndo", "robot.ndo", "evilrobot.ndo",
+    "spank.ndo", "babyspk2.ndo", "evilglove.ndo", "dibber.ndo",
+    "brundle.ndo", "malcom.ndo", "spotty.ndo", "gordon.ndo",
+    "sidney.ndo", "weevil.ndo", "chopstik.ndo", "butterfly.ndo",
+    "spider.ndo", "bat.ndo", "frog.ndo", "dragfly.ndo",
+    "boxthing.ndo", "bug.ndo", "nmefrog.ndo"
+};
 
 /* The deep-copy counterpart of func_8019149C below, and it uses the same
  * "pp = dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
@@ -2643,9 +2675,3 @@ void func_801971A8(Vec3f *pos) {
     v.z += pos->z;
     func_801B66D4(0x13, &v, &D_801ED3C4, 0, 0);
 }
-
-/* The last word of the run, 0x00078404 at 0x8010A47C: debris between
- * func_801971A8's last literal and the next object's "$Revision:" pair.  No
- * code reads it and it is not this file's source; it is carried here so the
- * run keeps its length. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/D_8010A47C.s")

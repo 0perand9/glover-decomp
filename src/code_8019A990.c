@@ -4121,9 +4121,3 @@ s32 func_801A67E4(void) {
     }
     return 0;
 }
-
-/* The run's last word, 0x0002178A at 0x8010B0DC: debris between
- * func_801A6170's last 20.0f and the next object's "$Revision:" pair.  Nothing
- * reads it; it has a symbol of its own (linker_scripts/symbol_addrs.txt) so it
- * does not ride on a literal. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8019A990/D_8010B0DC.s")

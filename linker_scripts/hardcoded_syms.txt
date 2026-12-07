@@ -250,3 +250,12 @@ D_801E7667 = 0x801E7667;
  * file's start address. Owner ruling 2026-12-01. */
 _B04D58A0SegmentRomEnd = 0xB04DA9A0;
 _B04E3EE0SegmentRomStart = 0xB04E3EE0;
+
+/* Two names for the inside of D_801F00A8, the enemy model-name table that
+ * src/code_80191120.c defines (its .data): src/code_8011AB30.c declares
+ * elements 28..30 as an array of its own and src/code_8011C7F0.c element 31
+ * as a scalar. Offsets from the definition, not numbers, so they move with
+ * it; each line is a debt of the file named and goes when that file spells
+ * the element. */
+D_801F0118 = D_801F00A8 + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
+D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */

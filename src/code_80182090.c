@@ -495,13 +495,32 @@ extern CurPlat D_802900E0;
 /* This object owns ROM 0x9BA0..0xA4F0 of .rodata (rcsid run 35), so every byte
  * of that run has to be emitted from this file in ascending rodata address
  * order. The run opens with the unreferenced "$Revision:" rcsid pair every
- * source file in this ROM emits, followed by 0x170 bytes of model-name strings
- * that nothing in .text points at either. Nothing references them, so splat
- * cannot place them by migration and only invents a symbol there while
- * creating a .c from scratch -- the pragma has to lead this file's rodata by
- * hand, and has to exist here before the split that generates the .s, or every
- * later literal in the run is emitted 0x194 bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_80108BA0.s")
+ * source file in this ROM emits, written as the two `#ident` lines it came
+ * from: cc1 puts them at the head of .rdata, unlabelled and unaligned
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
+
+/* The power-up model names, indexed by the pickup's kind (code_8018B310's
+ * func_8018C584 and func_8018DD54 read it). It is this file's initialised
+ * data, the fifteen words at 0x801EFD08 (this object's .data subsegment in
+ * glover.yaml), and the ROM says so twice: the fourteen distinct strings sit
+ * directly behind this file's rcsid pair, ahead of the first function's
+ * literals, which is where cc1 writes the strings of a file-scope
+ * initialiser; and they sit in REVERSE table order with the two empty names
+ * sharing one copy ("vanish.ndo" first at 0x80108BC4, "rblades.ndo" last at
+ * 0x80108C60), which is the order cc1 gives the strings of one initialiser
+ * (measured: a five-entry table gave $LC3, $LC2, $LC1, $LC0). Until this was
+ * done the pair and the names were one GLOBAL_ASM pragma, D_80108BA0, and the
+ * table was bytes in the main_data_r18 blob. */
+char *D_801EFD08[15] = {
+    "rblades.ndo", "death.ndo", "frogspell.ndo",
+    "sticky.ndo", "hercules.ndo", "fast.ndo",
+    "blades.ndo", "bowling.ndo", "power.ndo",
+    "bearing.ndo", "beach.ndo", "",
+    "", "boomer.ndo", "vanish.ndo"
+};
 
 void func_80182090(s32 arg0) {
     s16 sp18[2];

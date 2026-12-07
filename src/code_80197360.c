@@ -1637,10 +1637,3 @@ void func_8019A668(Unk300 *o) {
         func_801B9974(&D_802902D8.unk34, 0x32, 700.0f, 350.0f, 1, 2);
     }
 }
-
-
-/* 0x8010A82C, the last word of the run: 00083C44, linker debris between this
- * object's last literal (func_8019A668's 90.0f) and the next object's
- * "$Revision:" pair.  Not this object's data; it is carried here because the
- * object's .rodata subsegment in glover.yaml runs to that pair. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80197360/D_8010A82C.s")
