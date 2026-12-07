@@ -85,11 +85,6 @@
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
  * are at +0x00/+0x04. They are separate record types in separate modules. */
 
-typedef struct ListJ {
-    /* 0x00 */ NodeJ sentinel;
-    /* 0x3C */ s32 count;
-} ListJ;
-
 extern ListJ D_80299250;
 
 typedef struct ActCol {

@@ -208,11 +208,6 @@ typedef struct Blk {
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 
-typedef struct ListJ {
-    /* 0x00 */ NodeJ sentinel;
-    /* 0x3C */ s32 count;
-} ListJ;
-
 /* The nested list at 0x802993A0 func_801AB404 walks: each group heads a list
  * of its own at +8 (sentinel prev/next at +8/+0xC), as code_80165340.c and
  * code_80182090.c have it.  An element's sprite is at +0x18 and the position

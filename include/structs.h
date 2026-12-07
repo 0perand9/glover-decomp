@@ -2072,4 +2072,10 @@ typedef struct ListO {
     /* 0x80 */ s32 count;
 } ListO;
 
+/* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct ListJ {
+    /* 0x00 */ NodeJ sentinel;
+    /* 0x3C */ s32 count;
+} ListJ;
+
 #endif /* STRUCTS_H */
