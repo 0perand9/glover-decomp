@@ -39,10 +39,9 @@
  * moves it to a different callee-saved FP register.  func_801B1498's jump
  * table, jtbl_8010B880, is likewise inside the run and now nameable.
  *
- * The functions decompiled before the carve still name their pooled f32s as
- * externs (D_8010B8AC/B0/B4, D_8010BAA8).  That links and is byte-exact, but
- * it is not what the original source said, and each one costs a standalone
- * pragma plus a force_not_migration:True entry to keep its bytes in the run.
+ * (The functions decompiled before the carve used to name their pooled f32s
+ * as externs -- D_8010B8AC/B0/B4, D_8010BAA8, the 0.7 double at 0x8010BAAC --
+ * each at the cost of a standalone pragma.  They are literals now.)
  *
  * The pre-carve note in this header said a pooled double "cannot be referenced
  * at all: every one of them sits at an address 4 mod 8 ... 113 distinct pooled
@@ -160,7 +159,9 @@ typedef struct Grid {
 /* The surface an actor stands on, as src/code_80133E60.c has it: a material
  * byte at +0x74 indexing D_801ED74C. */
 typedef struct ObjPlane {
-    /* 0x00 */ u8 pad00[0x74];
+    /* 0x00 */ Vec3f n;             /* the plane's normal (src/code_80179810.c): func_801B33A0
+                                     * compares .y, lwc1 0x4 at 0x801B33D0 */
+    /* 0x0C */ u8 pad0C[0x68];
     /* 0x74 */ u8 unk74;
 } Plane;
 
@@ -168,12 +169,17 @@ typedef struct ObjPlane {
  * (the touched surfaces, and the platform ridden). */
 typedef struct ActCol {
     /* 0x000 */ Plane *unk000[4];
-    /* 0x010 */ u8 unk010[0x60];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0x100];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ u8 unk17C[0xC];
+    /* 0x010 */ u8 unk010[0x44];
+    /* 0x054 */ u8 unk054[4];       /* one per plane of unk000: func_801B2B58 indexes it,
+                                     * lbu 0x54 at 0x801B2C44 */
+    /* 0x058 */ Hit unk058[8];      /* the eight spheres. [0] is the ball's own (its radii at
+                                     * +0x70 and +0x74); func_801AE510 sets [1]..[3] up, the
+                                     * hands' (+0x7C..0x98, +0xA0..0xBC, +0xC4..0xE0), and
+                                     * func_801AEE04 indexes them [i + 1] */
+    /* 0x178 */ Plat *unk178[4];    /* four, as src/code_80165340.c and src/code_80179810.c
+                                     * have them: func_801B2B58 reads [0], [1] and [2]
+                                     * (lw 0x178, 0x17C, 0x180 at 0x801B2C5C, 0x801B2CA4,
+                                     * 0x801B2C50) */
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189[2];
     /* 0x18B */ u8 unk18B;
@@ -206,17 +212,6 @@ typedef struct Mode {
     /* 0x00 */ u8 unk00[4];
     /* 0x04 */ s16 unk04;
 } Mode;
-
-/* One of the four candidates func_801B33A0 picks the largest unk04 from. */
-typedef struct Cand {
-    /* 0x00 */ u8 unk00[4];
-    /* 0x04 */ f32 unk04;
-} Cand;
-
-typedef struct ObjB {
-    /* 0x000 */ u8 unk000[0xD8];
-    /* 0x0D8 */ Cand **unk0D8;
-} ObjB;
 
 extern Blk D_80290300;
 extern Timers D_8029F5C4;
@@ -257,14 +252,31 @@ extern s32 D_802901B8[];
 extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern f32 D_8010B8AC;
-extern f32 D_8010B8B0;
-extern f32 D_8010B8B4;
-extern f32 D_8010BAA8;
 extern Rank D_801ED938[];
+/* The ball's ActBeh (src/code_80191120.c points other actors at elements of
+ * the same array). */
+extern ActBeh D_801ED8F0[];
+/* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
+ * file reads the byte at +0x11 of the one in use. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;           /* lbu at 0x801AE560 */
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+extern SaveSlot D_801EAA44[];
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
-extern f64 D_8010BAAC;
 extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
 extern SurfType D_801ED74C[];
@@ -282,21 +294,133 @@ void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
+int sprintf(char *dst, const char *fmt, ...);
+s32 func_80139CA0(char *name);
+void func_801489F0(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 46, ROM
- * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair.  Nothing
- * points at it, so rodata migration cannot place it and splat drops it
- * wherever its own ordering falls; it has to lead the file's rodata by hand or
- * every later literal lands 0x24 bytes early.  Everything below is in
- * ascending rodata order -- within an owned block the order of the units in
- * this .c IS the order of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B570.s")
+ * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair every source
+ * file in this ROM emits, written as the two `#ident` lines it came from. cc1
+ * puts them at the head of .rdata, unlabelled and unaligned
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe);
+ * they have to stay ahead of everything in this file that emits rodata, and
+ * the first unit that does must be C: asm_processor splices a pragma's .s in
+ * AHEAD of what cc1 wrote, so with func_801AE510 still a pragma the pair
+ * landed behind its strings and the object came out 8 bytes long (tried).
+ * Everything below is in ascending rodata order -- within an owned block the
+ * order of the units in this .c IS the order of the bytes. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
+/* Sets the ball up for a level: its kind from the save slot's difficulty
+ * byte, the four trail actors unlinked and given their starting
+ * orientations (each an axis and an angle, normalised and turned into a
+ * quaternion), the seven ball textures bound, then the ball's actor itself
+ * -- behaviour, radius 180 * D_801EEC40, the three extra collision spheres
+ * with the positions the hands' actors start from, shadow size 0.85 of the
+ * radius -- and the ball state cleared. From level 0x2E on the ball has no
+ * flags.
+ * The first five member stores are in the one order of the 120 that gives
+ * the ROM's registers (unkD8 in $v1 and the flag word in $a1): cse and the
+ * scheduler leave the stores to distinct members free to move, so the ROM's
+ * order (unk70, unk34.x, unk20, unk28) is not the source's; unk20 comes
+ * second, unk34.x and unk28 after it in either order (measured over all the
+ * permutations). The spheres' paired radii are chained assignments (the
+ * +0x1C store first). */
+void func_801AE510(void) {
+    char name[0x20];
+    Quat q;
+    s32 i;
+
+    if (D_801EAA44[D_801EAB24].unk11 == 0) {
+        D_8029F468.unk163 = 4;
+    } else if (D_801EAA44[D_801EAB24].unk11 == 1) {
+        D_8029F468.unk163 = 3;
+    } else {
+        D_8029F468.unk163 = 2;
+    }
+    for (i = 0; i < 4; i++) {
+        func_8015CB44(&D_8029F5D8[i]);
+    }
+    D_8029F468.unk161 = 0;
+    D_8029F5D8[0].unkAC.xyz.x = 0.201828f;
+    D_8029F5D8[0].unkAC.xyz.y = -0.235466f;
+    D_8029F5D8[0].unkAC.xyz.z = -0.235466f;
+    D_8029F5D8[0].unkAC.w = 0.921074f;
+    D_8029F5D8[1].unkAC.xyz.x = -0.409999f;
+    D_8029F5D8[1].unkAC.xyz.y = 0.0585713f;
+    D_8029F5D8[1].unkAC.xyz.z = -0.585713f;
+    D_8029F5D8[1].unkAC.w = 0.696714f;
+    D_8029F5D8[2].unkAC.xyz.x = 0.412968f;
+    D_8029F5D8[2].unkAC.xyz.y = 0.132924f;
+    D_8029F5D8[2].unkAC.xyz.z = 0.825935f;
+    D_8029F5D8[2].unkAC.w = 0.360027f;
+    D_8029F5D8[3].unkAC.xyz.x = -0.308204f;
+    D_8029F5D8[3].unkAC.xyz.y = 0.0f;
+    D_8029F5D8[3].unkAC.xyz.z = 0.308204f;
+    D_8029F5D8[3].unkAC.w = 0.900012f;
+    for (i = 0; i < 4; i++) {
+        func_801489F0(&q, &D_8029F5D8[i].unkAC);
+        func_80149568(&q.xyz);
+        func_80148C3C(&D_8029F5D8[i].unkAC, &q);
+    }
+    sprintf(name, "newball2.bmp");
+    func_8014FCF8((void **)&D_8029F440[0], func_80139CA0(name), 1);
+    sprintf(name, "bowling.bmp");
+    func_8014FCF8((void **)&D_8029F440[1], func_80139CA0(name), 1);
+    sprintf(name, "power.bmp");
+    func_8014FCF8((void **)&D_8029F440[2], func_80139CA0(name), 1);
+    sprintf(name, "beach.bmp");
+    func_8014FCF8((void **)&D_8029F440[4], func_80139CA0(name), 1);
+    sprintf(name, "bearing.bmp");
+    func_8014FCF8((void **)&D_8029F440[3], func_80139CA0(name), 1);
+    sprintf(name, "snow2.bmp");
+    func_8014FCF8((void **)&D_8029F440[5], func_80139CA0(name), 1);
+    sprintf(name, "cball.bmp");
+    func_8014FCF8((void **)&D_8029F440[6], func_80139CA0(name), 1);
+    D_8029F978.unkD0 = D_801ED8F0;
+    D_8029F978.unk70 = D_8029F978.unkD0->unk18;
+    D_8029F978.unk20 = 2;
+    D_8029F978.unk28 = 0x60493D;
+    D_8029F978.unk34.x = 10.0f;
+    D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
+    D_8029F978.unkD8->unk058[1].unk18 = D_8029F978.unkD8->unk058[1].unk1C = 4.0f;
+    D_8029F978.unkD8->unk058[1].unk00.y = 7.5f;
+    D_8029F978.unkD8->unk058[1].unk1C = 5.6f;
+    D_80297940[0].unk58 = D_8029F978.unkD8->unk058[1].unk00;
+    D_8029F978.unkD8->unk058[2].unk18 = D_8029F978.unkD8->unk058[2].unk1C = 4.0f;
+    D_8029F978.unkD8->unk058[2].unk00.x = 4.0f;
+    D_8029F978.unkD8->unk058[2].unk00.y = -2.0f;
+    D_8029F978.unkD8->unk058[2].unk00.z = 3.0f;
+    D_8029F978.unkD8->unk058[2].unk1C = 5.7f;
+    D_80297940[1].unk58 = D_8029F978.unkD8->unk058[2].unk00;
+    D_8029F978.unkD8->unk058[3].unk18 = D_8029F978.unkD8->unk058[3].unk1C = 4.0f;
+    D_8029F978.unkD8->unk058[3].unk00.x = -2.0f;
+    D_8029F978.unkD8->unk058[3].unk00.y = 0.0f;
+    D_8029F978.unkD8->unk058[3].unk00.z = -5.5f;
+    D_8029F978.unkD8->unk058[3].unk1C = 6.5f;
+    D_80297940[2].unk58 = D_8029F978.unkD8->unk058[3].unk00;
+    D_8029F978.unkD8->unk18B = 1;
+    D_8029F978.unkCC->unk08 = D_8029F978.unkD8->unk058[0].unk18 * 0.85;
+    D_8029F978.unkCC->unk00 = -1.0f;
+    D_8029F978.unk22 = 1;
+    D_8029F468.unk1E = 0;
+    D_8029F468.unk04 = 0;
+    D_8029F468.unk15C = 0.0f;
+    D_8029F468.unk104 = 0;
+    D_8029F468.unk160 = 0;
+    func_8015C924(&D_8029F978);
+    D_8029F978.unk26 = 100;
+    D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+    if (D_801E7530[0].unk01 >= 0x2E) {
+        D_8029F978.unk28 = 0;
+    }
+    D_8029F978.unk2C = NULL;
+}
 
 void func_801AEB0C(void *arg0) {
     s32 i;
@@ -322,7 +446,7 @@ void func_801AEB0C(void *arg0) {
 void func_801AEC14(void) {
     if (D_8029F468.unk162 == 0) {
         if (D_8029F468.unk15C != 0.0f
-            && D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+            && D_8029F978.unkD8->unk058[0].unk18 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
             func_801B3EF4(1.0f, 3.0f, 1.5f);
         } else if (D_8029F468.unk1F != 1 && D_8029F468.unk1F != 3) {
             if (D_8029F468.unk161 == D_8029F468.unk163 || D_8029F468.unk1F == 6) {
@@ -343,7 +467,475 @@ void func_801AEC14(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AEE04.s")
+void func_8017479C(void);
+f32 sqrtf(f32 x);
+void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
+extern f32 D_801F1A94;
+extern s16 D_801F1AA4;
+extern s16 D_801F1AA8[];
+extern s16 D_801F1AB8[];
+extern f32 D_801F1AC8;
+extern f32 D_801F1ACC;
+extern f32 D_801F1AD0;
+extern f32 D_801F1AD4;
+/* The periods of the three colour channels of the circling particle. An
+ * array of three and not three scalars: with three scalars the loads for
+ * the first func_80149724 are scheduled above the four `sh` stores through
+ * the particle and the last store lands in the call's delay slot; as
+ * elements of one array they stay behind the stores, as in the ROM
+ * (0x801AF4B8..0x801AF4E4).
+ * RULING NEEDED: in form this is the contract's "declaring a scalar as an
+ * array", the same question as D_8028FBB0[2] in include/variables.h.  What
+ * the ROM shows is that the three loads are scheduled as an aggregate's
+ * members are (as three scalars the function is 2032 of 2038 by LCS, the
+ * same length).  What it does not show is the aggregate's extent: that it
+ * is these three floats is read from their use, one per colour channel. */
+extern f32 D_801F1AD8[3];
+extern s32 D_801F1AE4;
+extern Vec3f D_801EFCCC;
+extern s32 D_8028F1FC[];
+extern u8 D_801F21A0;
+extern Vec3f D_801EFDE8[];
+extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
+struct PlatRest {
+    /* 0x00 */ u8  pad00[2];
+    /* 0x02 */ s16 unk02;
+};
+
+#define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
+/* A vector copied through two addresses, as the header's vector macros take
+ * theirs (src/code_8019A990.c and src/code_8012ACC0.c have the same macro).
+ * Required at 0x801B0108: see func_801AEE04. */
+#define VCOPY(d, s) { *(d) = *(s); }
+
+/* The ball's frame, in the order it runs:
+ *  - the squash D_801F1A90 moves a quarter of the way to D_801F1A94;
+ *  - while a trail actor has just been shed (unk162 frames left) the ball
+ *    throws a puff off the last one and is pushed back by it, with sparks on
+ *    a behaviour that has them, and sound slot 1 follows the count;
+ *  - the rolling sound (slot 0): its volume from the speed over gravity and
+ *    its pitch from the ball's kind while the ball is on something, faded
+ *    out by 30 a frame otherwise;
+ *  - unk160 > 0 sheds a circling particle whose colour cycles; a negative
+ *    one counts up to zero;
+ *  - the change of look runs for D_801F1AD0 frames (func_801B39DC), unk11C
+ *    counting them;
+ *  - with D_801EFCFC set the ball is taken out of play and, without
+ *    D_801EFCF8, parked at D_801EFCCC, which ends the frame;
+ *  - on a surface of material 10 or 11, moving faster than 3 across it, the
+ *    ball starts to grow (func_8018C700) or, once growing, its target radius
+ *    rises by D_801F1AC8 a frame to 18 (40 in level 0x1C); while it is grown
+ *    the look and the behaviour follow the radius, and it pops
+ *    (func_801B3EF4) on flag 8 or a hard knock, and in level 0x1C outside
+ *    z < -42 on a knock against a wall, where it is put back above the
+ *    player;
+ *  - its opacity, the timer that drops unk2C, the glow and sparks of kind 6;
+ *  - while unk104 runs, the three spheres of the hands swell or shrink with
+ *    unk108 and the hands' actors are carried on them; at its end the ball's
+ *    textures are put back and the hands linked in;
+ *  - the power-up it carries (unk020) circles it, or the player once the
+ *    ball is gone, spins, shrinks over its last 30 frames and sparkles;
+ *  - the ball's scale and shadow follow its radius;
+ *  - from frame 0x32 of unk1A it is drawn to the player, its speed eased
+ *    towards 0.6 by a tenth a frame at most;
+ *  - bursting (unk1E == 2): the player is sent to state 0x2A, the ball
+ *    scatters pieces every fourth frame of unk00, and func_8017479C ends it.
+ *
+ * What the ROM fixes that is not obvious:
+ *  - THE VECTOR MACROS, at five places, each required. `&obj.member` is a sum
+ *    under this cc1 (c-typeck.c builds base + offset for the address of a
+ *    member), so `(&obj.vec)->y` is not folded back to `obj.vec.y`: the
+ *    vector's address goes into a register and the component is an offset
+ *    from it. That is what the ROM has, and include/structs.h has the
+ *    macros and the other files that need them.
+ *      . The speed clamp, VSCALE(&D_8029F978.unk58, MAX(0.9, lim / spd)),
+ *        0x801B08FC..0x801B09D4. Per component the ROM divides afresh
+ *        (div.s at 0x801B08FC, 0x801B0938, 0x801B0984), loads its own 0.9,
+ *        loads the component by its own address (0x801B0954, 0x801B09A0) and
+ *        stores it 0 / 4 / 8 off a register holding &unk58, which is built
+ *        again for y and for z (la $v0 at 0x801B0960 and 0x801B09AC; for x
+ *        it is the copy at 0x801B08F8 of the $s1 the `+=` above left). The
+ *        macro gives all of it: the argument is expanded three times, the
+ *        address is forced into a register once per statement, cse folds
+ *        the load (it knows what the register holds) and cannot fold the
+ *        store, which stands behind the join of the MAX's two arms. The
+ *        members written out reach y and z by their own addresses (1999 of
+ *        2038 instructions the ROM's); the scale held in a variable is one
+ *        division (1982); a pointer local is one register for everything
+ *        (1986); inline functions taking the vector, 1978.
+ *      . VCOPY, VSCALE and the address handed to func_801499A0 in the hands'
+ *        loop all take &unk058[i + 1].unk00: the address of an element is
+ *        pointer arithmetic, where the front end multiplies the index and
+ *        its constant term apart, so the ROM scales i there (0x801B00D4..DC,
+ *        offsets 0x7C..0x84) while the radius, a member read directly,
+ *        scales i + 1 (0x801B0094..A4, offsets 0x70 and 0x74). With the copy
+ *        a plain assignment 2030 of 2038; with the scaling written on the
+ *        members 2029.
+ *      . VADD into the hand's position forms that address once and stores
+ *        0 / 4 / 8 off it (0x801B01EC..0x801B0214); the members written out
+ *        index each store separately (2042 instructions for 2038).
+ *    VEC_LEN on either side of the clamp is a choice (the sums written out
+ *    are byte-identical); it is the spelling src/code_8011C7F0.c uses for
+ *    the same vector.
+ *  - `lim` is a variable: the ROM loads the 0.6f once (0x801B08E8) and
+ *    divides by it at three places behind joins, where cse cannot carry a
+ *    constant. As a literal it is loaded three times and the pool has two
+ *    more entries (2042 instructions).
+ *  - the trail's index is a local of its own (`n`), not the loop counter:
+ *    the ROM keeps n * 0xE4 in $s3 across four calls and the clamped index
+ *    itself in a scratch register.
+ *  - `unkD4->unk18.i = unkD4->unk1C = 0` is one chain: the pointer is loaded
+ *    once (0x801AF770); as two statements it is reloaded behind the first
+ *    store.
+ *  - unk15C is `MAX(0.01, ...)` assigned straight to the member and passed
+ *    on from it: one store, in the call's delay slot, of the argument
+ *    register (sw $a2,0($a3) at 0x801AF9BC).
+ *  - ActCol's eight spheres are one array at +0x58 (`unk058[i + 1]` above
+ *    needs the index to count from the first).
+ *  - func_80147000's argument at 0x801B0C08 is converted float to UNSIGNED
+ *    (the 2^31 compare). It is a cast here; the parameter being unsigned
+ *    would do the same.
+ *  - the frame has 0x40 bytes between `w` and the saved registers that no
+ *    instruction touches; the locals below give the ROM's frame (0xB0) as
+ *    they are, so nothing is declared for them.
+ *  - THE ASSEMBLER: the three `mul.d / j / nop / nop / mul.d` at 0x801B0924,
+ *    0x801B0970 and 0x801B09BC are tools/fixup_asm.py's rule for a multiply
+ *    behind a multiply hoisted out of a `j`'s slot (three of the ten sites
+ *    in the ROM). */
+void func_801AEE04(void) {
+    Vec3f v;
+    Vec3f w;
+    Pcl *p;
+    s32 i;
+    s32 n;
+    f32 f;
+
+    if (D_801F1A90 != D_801F1A94) {
+        D_801F1A90 += (D_801F1A94 - D_801F1A90) / 4.0f;
+    }
+    if (D_80297BEC & 0x10) {
+        D_801F1AA4 = 8;
+    } else {
+        D_801F1AA4 = -1;
+    }
+    if (D_8029F468.unk162 != 0) {
+        D_8029F468.unk162--;
+        if (D_8029F468.unk00 == 0) {
+            v.x = 0.0f;
+            v.y = -1.0f;
+            v.z = 0.0f;
+            n = MAX(D_8029F468.unk161 - 1, 0);
+            func_801499A0(&v, &v, &D_8029F5D8[n].unk9C);
+            v.x *= 4.0f;
+            v.y *= 4.0f;
+            v.z *= 4.0f;
+            v.x += (f32)(func_80147000(0x65) - 0x32) / 50.0;
+            v.y += (f32)(func_80147000(0x65) - 0x32) / 50.0;
+            v.z += (f32)(func_80147000(0x65) - 0x32) / 50.0;
+            func_80148CC8(&w, &D_8029F5D8[n].unk34, &v, D_8029F978.unk30 / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+            p = func_801B66D4(0x10, &w, &v, 0, 0);
+            if (p != NULL) {
+                p->unkE8.unk20 = p->unkE8.unk24.desc.unk06 = D_8029F468.unk162 * 3 + 0x3C;
+                p->unkE8.unk24.desc.unk07 = 0;
+            }
+            func_80148D0C(&D_8029F978.unk58, &v, -0.05f);
+            if (D_8029F978.unkD0->unk30 != 0.0f && D_802004E0 % 3 == 0 && func_80147000(10) < 7) {
+                func_80149568(&v);
+                func_801B10B8(&D_8029F978, &v, (f32)func_80147000(7) * 0.01 + 0.07, D_8029F978.unkD0->unk30);
+            }
+            D_8029F468.unk124[1].unk04 = D_8029F468.unk162 * 3;
+            D_8029F468.unk124[1].unk10 = D_8029F468.unk162 + 0xA0;
+        } else {
+            D_8029F468.unk124[1].unk04 = D_8029F468.unk162 * 1.6 + 80.0;
+            D_8029F468.unk124[1].unk10 = (D_8029F468.unk162 >> 1) + 0xC8;
+        }
+        func_80178760(&D_8029F468.unk124[1]);
+    } else if (D_8029F468.unk124[1].handle != 0) {
+        func_80178704(&D_8029F468.unk124[1]);
+    }
+    if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk054[0] != 0) {
+        D_8029F468.unk124[0].unk04 = CLAMP((D_8029F978.unk74 - D_801ED680) * 5.0f, 0, 100);
+        if (D_8029F468.unk124[0].unk04 > 0) {
+            D_8029F468.unk124[0].unk04 = MIN(D_8029F468.unk124[0].unk04 * D_801F1AB8[D_8029F468.unk1F] / 256, 100);
+        }
+        D_8029F468.unk124[0].unk10 = CLAMP(D_801F1AA8[D_8029F468.unk1F] + D_8029F978.unk74 * 30.0f, 0, 254);
+        if (D_8029F468.unk124[0].handle == 0) {
+            func_801785E0(&D_8029F468.unk124[0], 0x67, D_8029F468.unk124[0].unk04, &D_8029F978.unk34, D_8029F468.unk124[0].unk10);
+        } else {
+            func_80178760(&D_8029F468.unk124[0]);
+        }
+    } else if (D_8029F468.unk124[0].handle != 0) {
+        D_8029F468.unk124[0].unk04 -= 0x1E;
+        if (D_8029F468.unk124[0].unk04 <= 0) {
+            func_80178704(&D_8029F468.unk124[0]);
+        } else {
+            func_80178760(&D_8029F468.unk124[0]);
+        }
+    }
+    if (D_8029F468.unk160 != 0) {
+        if (D_8029F468.unk160 > 0) {
+            v.x = 0.0f;
+            v.y = func_80149724(5.0f, 0.0f, D_802004E0) * 5.0f;
+            v.z = D_8029F978.unk30 + 4.0f;
+            func_801490AC(&v, &v, D_802004E0 / D_801F1AD4);
+            v.x += D_8029F978.unk34.x;
+            v.y += D_8029F978.unk34.y;
+            v.z += D_8029F978.unk34.z;
+            w.x = 0.0f;
+            w.y = 5.0f;
+            w.z = 0.0f;
+            p = func_801B66D4(0x15, &v, &w, 0, 0);
+            if (p != NULL) {
+                p->unkE8.unk24.unk10 = 0x14;
+                p->unkE8.unk24.desc.unk0E = 0x14;
+                p->unkE6 = 0x14;
+                p->act.unk24 = 0x14;
+                p->unkE8.unk1D = func_80149724(D_801F1AD8[0], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1E = func_80149724(D_801F1AD8[1], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1F = func_80149724(D_801F1AD8[2], D_802004E0, 0) * 26.0f + 230.0f;
+                p->act.unk28 &= ~0x800000;
+                p->act.unk70 = p->act.unkD0->unk18 = 0.8f;
+                p->unkE8.unk24.desc.unk07 = 0;
+                p->unkE8.unk21 |= 1;
+            }
+        }
+        if (D_8029F468.unk160 < 0) {
+            D_8029F468.unk160++;
+        }
+    }
+    if (D_801E7530[0].unk01 == 0x1C) {
+        D_801F1AC8 = 0.2f;
+    } else {
+        D_801F1AC8 = 0.05f;
+    }
+    if (D_8029F468.unk15C == 0.0f && D_8029F468.unk11C <= D_801F1AD0) {
+        func_801B39DC(D_8029F468.unk1F, D_8029F468.unk120, D_8029F468.unk11C / D_801F1AD0);
+    }
+    D_8029F468.unk11C++;
+    if (D_801EFCFC != 0) {
+        D_8029F978.unk28 &= ~0x19;
+        if (D_801EFCF8 == 0) {
+            D_8029F978.unk34 = D_801EFCCC;
+            D_8029F978.unkD4->unk18.i = D_8029F978.unkD4->unk1C = 0;
+            return;
+        }
+    }
+    if (D_801F1AD0 < D_8029F468.unk11C && !(D_80297BEC & 0x80) && D_8029F468.unk160 == 0 && D_8029F468.unk1F != 6 &&
+        D_8029F978.unkD8->unk000[0] != NULL &&
+        (D_8029F978.unkD8->unk000[0]->unk74 == 10 || D_8029F978.unkD8->unk000[0]->unk74 == 11) &&
+        sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.z * D_8029F978.unk58.z) > 3.0f) {
+        if (D_8029F468.unk15C == 0.0f) {
+            func_8018C700(0xB, 1);
+        } else {
+            D_8029F978.unkD8->unk058[0].unk1C =
+                MIN(D_8029F978.unkD8->unk058[0].unk1C + D_801F1AC8, (D_801E7530[0].unk01 == 0x1C) ? 40.0f : 18.0f);
+        }
+    }
+    if (D_8029F468.unk15C != 0.0f) {
+        D_8029F468.unk15C =
+            MAX(0.01, (D_8029F978.unkD8->unk058[0].unk18 - D_801ED938[D_8029F468.unk1F].unk00) / D_801F1ACC);
+        func_801B39DC(5, D_8029F468.unk1F, D_8029F468.unk15C);
+        D_8029F978.unkD0->unk00 = (D_8029F978.unkD8->unk058[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
+        D_8029F978.unkD0->unk04 = 4.5 / D_8029F978.unkD8->unk058[0].unk18;
+        if (D_801E7530[0].unk01 != 0x1C || (D_802902D8.unk34.z < -42.0f && D_8029F978.unk34.z < -42.0f)) {
+            if ((D_8029F468.unk10C & 8) ||
+                (D_8029F978.unkD8->unk000[0] != NULL &&
+                 sqrtf(D_8029F978.unk64.x * D_8029F978.unk64.x + D_8029F978.unk64.y * D_8029F978.unk64.y +
+                       D_8029F978.unk64.z * D_8029F978.unk64.z) > 10.0f)) {
+                func_801B3EF4(1.0f, 3.0f, 1.5f);
+            }
+        } else {
+            if (D_8029F468.unk10C & 8) {
+                func_801B3EF4(1.0f, 3.0f, 1.5f);
+            }
+            if (D_8029F978.unkD8->unk000[0] != NULL) {
+                if (sqrtf(D_8029F978.unk64.x * D_8029F978.unk64.x + D_8029F978.unk64.y * D_8029F978.unk64.y +
+                          D_8029F978.unk64.z * D_8029F978.unk64.z) > 5.0f &&
+                    D_8029F978.unkD8->unk000[0]->n.y < 0.5) {
+                    func_80178134(0xC6, &D_8029F978.unk34, 100, 0x80);
+                    func_801B362C(&D_8029F978, D_8029F460, 8, 5.0f);
+                    func_8018D39C(0xB);
+                    D_8029F978.unk34 = D_802902D8.unk34;
+                    D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+                    D_8029F978.unk34 = D_802902D8.unk34;
+                    D_8029F978.unk34.y += 100.0f;
+                    func_801B760C(&D_8029F978.unk34);
+                }
+            }
+        }
+    }
+    if ((D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 0x14) && D_801FAA90[D_80202218].unk004 == 0.0f) {
+        D_8029F978.unk70 = MAX(0.0f, 1.0f - (1.0f - D_8029F978.unkD0->unk18) * 4.0f);
+    } else {
+        D_8029F978.unk70 = D_8029F978.unkD0->unk18;
+    }
+    if (D_8029F468.unk16 != 0) {
+        D_8029F468.unk16--;
+        if (D_8029F468.unk16 == 0) {
+            D_8029F978.unk2C = NULL;
+        }
+    }
+    if (D_8029F468.unk1F == 6 && D_8029F468.unk00 == 0) {
+        D_8029F978.unk26 = func_80149724(5.0f, 0.0f, D_802004E0) * 30.0f + 110.0f;
+        D_8029F978.unkCC->unk0C = D_8029F978.unkCC->unk0D = (f32)D_8029F978.unk26 * 1.8;
+        if (D_8029F468.unk00 == 0 && D_802004E0 % 3 == 0) {
+            v.x = D_8029F978.unk34.x + func_80147000(0xF) - 7.0f;
+            v.y = D_8029F978.unk34.y + func_80147000(0xF) - 7.0f;
+            v.z = D_8029F978.unk34.z + func_80147000(0xF) - 7.0f;
+            func_80149318(&w, &D_8029F978.unk58);
+            w.y = D_8029F978.unk58.y + D_801ED680;
+            func_801B66D4(10, &v, &w, 0, 0);
+        }
+    }
+    if (D_8029F468.unk104 != 0) {
+        if (D_8029F468.unk104 < 0x28) {
+            D_8029F468.unk108 = MAX(0, D_8029F468.unk108 - 0.025);
+        } else {
+            D_8029F468.unk108 = MIN(D_8029F468.unk108 + 0.05, 1.0);
+        }
+        for (i = 0; i < 3; i++) {
+            D_8029F978.unkD8->unk058[i + 1].unk18 =
+                (D_8029F978.unkD8->unk058[i + 1].unk1C + func_80149724(i / 2 + 3, i, D_802004E0) * 1.2) *
+                D_8029F978.unkBC.x * D_8029F468.unk108 / 0.05;
+            VCOPY(&D_8029F978.unkD8->unk058[i + 1].unk00, &D_80297940[i].unk58);
+            VSCALE(&D_8029F978.unkD8->unk058[i + 1].unk00, D_8029F978.unkBC.x * D_8029F468.unk108 * 1.2 / 0.05);
+            func_801499A0(&v, &D_8029F978.unkD8->unk058[i + 1].unk00, &D_8029F978.unk9C);
+            VADD(&D_80297940[i].unk34, &D_8029F978.unk34, &v);
+            D_80297940[i].unk9C = D_8029F978.unk9C;
+            D_80297940[i].unkBC.x = D_80297940[i].unkBC.y = D_80297940[i].unkBC.z =
+                D_8029F978.unkD8->unk058[i + 1].unk18 * 0.05 / 9.0;
+        }
+        D_8029F468.unk104--;
+        if (D_8029F468.unk104 == 0) {
+            *D_8029F438 = (s32)D_8029F440[D_8029F468.unk1F]->cells;
+            *D_8029F96C = (s32)D_8029F440[D_8029F468.unk1F]->unk20;
+            *D_8029F45C = (s32)D_8029F440[D_8029F468.unk1F]->cells;
+            *D_8029FA5C = (s32)D_8029F440[D_8029F468.unk1F]->unk20;
+            *D_8029F968 = (s32)D_8029F440[D_8029F468.unk1F]->cells;
+            *D_8029F5D0 = (s32)D_8029F440[D_8029F468.unk1F]->unk20;
+            D_8029F978.unkD8->unk18B = 1;
+            for (i = 0; i < 3; i++) {
+                func_8015CB44(&D_80297940[i]);
+            }
+        }
+    }
+    if (D_8029F468.unk020.unkC8 != NULL) {
+        if (D_8029F468.unk020.unk20 - 1000 == 0xE) {
+            v.x = D_802902D8.unk30 + 5.0f;
+        } else {
+            v.x = D_8029F978.unk30 + 6.0f;
+        }
+        v.y = func_80149724(D_801F1AE4, 0.0f, D_802004E0) * 4.0f;
+        v.z = 0.0f;
+        func_801490AC(&v, &v, -D_8029F468.unk020.unk78.y);
+        if (D_8029F468.unk020.unk20 - 1000 == 0xE && D_8029F978.unk30 <= 0.1) {
+            D_8029F468.unk020.unk34.x = D_802902D8.unk34.x + v.x;
+            D_8029F468.unk020.unk34.y = D_802902D8.unk34.y + v.y;
+            D_8029F468.unk020.unk34.z = D_802902D8.unk34.z + v.z;
+        } else {
+            D_8029F468.unk020.unk34.x = D_8029F978.unk34.x + v.x;
+            D_8029F468.unk020.unk34.y = D_8029F978.unk34.y + v.y;
+            D_8029F468.unk020.unk34.z = D_8029F978.unk34.z + v.z;
+        }
+        D_8029F468.unk020.unk78.y = func_801496C8(D_8029F468.unk020.unk78.y + 0.3);
+        func_8015C350(&D_8029F468.unk020.unk9C, &D_8029F468.unk020.unk78.x);
+        if (D_8028F1FC[D_8029F468.unk020.unk20] < 0x1E) {
+            D_8029F468.unk020.unkBC.x -= 0.01;
+            D_8029F468.unk020.unkBC.y -= 0.01;
+            D_8029F468.unk020.unkBC.z -= 0.01;
+        }
+        if (D_8028F1FC[D_8029F468.unk020.unk20] >= 0x10 && !(D_802004E0 & 1)) {
+            v.x = v.z = 0.0f;
+            v.y = 5.0f;
+            func_801AE2E8(6, &D_8029F468.unk020.unk34, &v, D_8029F468.unk020.unk20 - 1000);
+        }
+    }
+    if (D_8029F978.unkD4->unk0C == NULL) {
+        if (D_80297BEC & 0x80) {
+            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
+                D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED938[D_801F21A0].unk00;
+            if (D_8028FBD8.unk508->unk54->unk02 <= 0) {
+                D_8029F978.unkD8->unk058[0].unk1C = D_801ED938[D_801F21A0].unk00;
+            }
+        } else {
+            if ((D_80297BEC & 0x200) && D_8028FBD8.unk508->unk54->unk02 <= 0 && D_80290188[19] == 0) {
+                D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
+            }
+            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
+        }
+    }
+    D_8029F978.unkCC->unk08 = D_8029F978.unkD8->unk058[0].unk18 * 0.85;
+    if (D_8029F468.unk1A > 0) {
+        if (D_8029F468.unk1A >= 0x32) {
+            f32 spd;
+            f32 lim;
+
+            func_801963AC();
+            D_8029F978.unk28 &= ~1;
+            v.x = D_802902D8.unk34.x - D_8029F978.unk34.x;
+            v.y = D_802902D8.unk34.y - D_8029F978.unk34.y;
+            v.z = D_802902D8.unk34.z - D_8029F978.unk34.z;
+            func_80149568(&v);
+            v.x *= 1.5;
+            v.y *= 1.5;
+            v.z *= 1.5;
+            D_8029F978.unk58.x += v.x;
+            D_8029F978.unk58.y += v.y;
+            D_8029F978.unk58.z += v.z;
+            spd = VEC_LEN(&D_8029F978.unk58);
+            lim = 0.6f;
+            if (spd > lim) {
+                VSCALE(&D_8029F978.unk58, MAX(0.9, lim / spd));
+            }
+            D_8029F978.unk74 = VEC_LEN(&D_8029F978.unk58);
+        } else {
+            D_8029F468.unk1A++;
+        }
+    }
+    if (D_8029F468.unk1E == 2) {
+        if (D_8028FBD8.unk1E == 0 && D_801EC740 != 2) {
+            if (D_802902D8.unkD4->unk04 != 0x2A) {
+                func_80167604(0x2A);
+            } else {
+                func_8014B7F0(D_8028FBD8.unk568[1], &D_801EFD64[1], 0);
+                D_8028FBD8.unk564 = 0;
+            }
+        }
+        D_802902D8.unk58.y -= D_801ED680;
+        if (D_8029F468.unk00 <= 0) {
+            return;
+        }
+        D_8029F978.unk28 &= ~9;
+        if (D_8029F978.unkD0->unk30 != 0.0f) {
+            p = func_801B66D4(0x10, &D_8029F978.unk34, &D_8029F978.unk58, 0, 0);
+            if (p != NULL) {
+                p->unkE8.unk24.desc.unk07 = 0;
+                func_801492D4(&p->act.unk58);
+            }
+            if ((D_8029F468.unk00 & 3) == 0) {
+                v.x = func_80147000(10) - 5;
+                v.y = func_80147000(10) - 5;
+                v.z = func_80147000(10) - 5;
+                func_80149568(&v);
+                func_801B10B8(&D_8029F978, &v, (f32)(func_80147000(4) + 4) / 10.0, 10.0f);
+                f = (0x50 - D_8029F468.unk00) * 10;
+                v.x = (func_80147000((u32)f) - f / 2.0f) / 15.0f;
+                v.z = (func_80147000((u32)f) - f / 2.0f) / 15.0f;
+                v.y = func_80147000((u32)f) / 50.0f;
+                D_8029F978.unk58 = v;
+            }
+        } else {
+            D_8029F978.unk34 = D_8029F978.unk40;
+        }
+    }
+    if (D_8029F468.unk00 > 0) {
+        D_8029F468.unk00--;
+        if (D_8029F468.unk00 == 0) {
+            func_8017479C();
+        }
+    }
+}
+
 
 /* The timer at 0x8029F5C4 is read here as the float it is,
  * D_8029F468.unk15C (lwc1, c.eq.s against zero); this file's `Timers` view of
@@ -353,7 +945,7 @@ void func_801AEC14(void) {
 void func_801B0DDC(void) {
     if (D_8029F468.unk1E != 2) {
         if (D_8029F468.unk15C != 0.0f) {
-            if (D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+            if (D_8029F978.unkD8->unk058[0].unk18 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
                 func_801B362C(&D_8029F978, D_8029F460, 8, 1.0f);
             }
             func_8018D39C(0xB);
@@ -505,7 +1097,7 @@ f32 func_801B1498(void) {
 
 f32 func_801B150C(void) {
     if (D_80290188[10] != 0) {
-        return D_8010B8AC;
+        return 14.0f;
     }
     switch (D_8029F468.unk1F) {
     case 0:
@@ -514,26 +1106,16 @@ f32 func_801B150C(void) {
     case 3:
     case 4:
     case 5:
-        return D_8010B8B0;
+        return 7.0f;
     case 6:
-        return D_8010B8B4;
+        return 8.4f;
     }
     return 0.0f;
 }
 
-/* func_801B150C's three pooled floats, the ones the function just above reads
- * as externs.  It is already C, so there is no .s for them to ride along in
- * and migration would drop them; symbol_addrs.txt blocks migration and they
- * come in here, at the addresses they occupy in the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8AC.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
-
 /* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
- * func_80148DB0 between them under 0.8 of the collision unk070, and the
- * height difference under unk30 + unk070 + 5 (+3 more when unk09 is set). */
+ * func_80148DB0 between them under 0.8 of the collision unk058[0].unk18, and the
+ * height difference under unk30 + unk058[0].unk18 + 5 (+3 more when unk09 is set). */
 s32 func_801B1580(void) {
     f32 r;
     f32 dy;
@@ -547,7 +1129,7 @@ s32 func_801B1580(void) {
     if (!(D_8029F978.unk28 & 8)) {
         return 0;
     }
-    if (D_8029F978.unk34.y + D_8029F978.unkD8->unk070 + D_802902D8.unk58.y > D_802902D8.unk34.y) {
+    if (D_8029F978.unk34.y + D_8029F978.unkD8->unk058[0].unk18 + D_802902D8.unk58.y > D_802902D8.unk34.y) {
         return 0;
     }
     if (D_80290188[19] != 0) {
@@ -571,14 +1153,14 @@ s32 func_801B1580(void) {
     if (D_8029F978.unkD8->unk188 == 0 && D_8029F978.unkD4->unk09 == 0) {
         return 0;
     }
-    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk070 * 0.8)) {
+    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk058[0].unk18 * 0.8)) {
         return 0;
     }
     if (D_8028FBD8.unk532 != 0
         && D_802902D8.unk34.y - D_802902D8.unk30 - D_802902D8.unk58.y > D_8029F978.unk34.y) {
         return 1;
     }
-    r = D_802902D8.unk30 + D_8029F978.unkD8->unk070 + 5.0;
+    r = D_802902D8.unk30 + D_8029F978.unkD8->unk058[0].unk18 + 5.0;
     dy = D_802902D8.unk34.y - D_8029F978.unk34.y;
     if (D_8029F978.unkD4->unk09 != 0) {
         r += 3.0;
@@ -659,7 +1241,61 @@ void func_801B182C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1B4C.s")
+/* ASSEMBLER RULE: byte-exact only with tools/fixup_asm.py's pass 0c (the pad
+ * behind an emptied `bc1fl` slot).  The one site, the MIN of the last factor
+ * (0x801B1C0C):
+ *     ROM   c.lt.d $f4,$f0 / nop / mul.d $f0,$f2,$f0 / bc1fl +3 / nop / nop / mul.d $f0,$f2,$f4
+ *     cc1   c.lt.d $f4,$f0 / bc1fl L / mul.d $f0,$f2,$f0 (annulled slot) / mul.d $f0,$f2,$f4
+ * Without the rule the function is one word short (190 for 191).
+ *
+ * Two things the ROM said that a first reading gets wrong:
+ *  - the divisor is `(0.05 * 0.05)`, not 0.0025. The pool holds
+ *    3F647AE1 47AE147C (0.0025000000000000005, one ulp above the literal's
+ *    ...7B) and the folded -5.0 / that, C09F3FFF FFFFFFFE; cc1 folds
+ *    0.05 * 0.05 to exactly those bits.
+ *  - the result is one `if (A || B) return 1; return 0;`: both exits to 1
+ *    share the epilogue with `li $v0,1` in the branch's delay slot. Two
+ *    `if (...) return 1;` statements give `beqz / nop / j`.
+ * The first operand of the product is MAX(-5.0, h - 9.0) / (0.05 * 0.05) *
+ * D_801EEC40: fold distributes the divide and the multiply over the MAX's
+ * two arms, which is the ROM's "one load of D_801EEC40 ahead of the branch,
+ * the multiply in both arms". */
+f32 func_80147460(f32 x, f32 z);
+
+s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
+    Vec3f v;
+    Vec3f w;
+    f32 dx;
+    f32 dz;
+    f32 ang;
+
+    v.x = 0.0f;
+    v.y = 0.0f;
+    v.z = MAX(-5.0, D_8029F978.unkD8->unk058[0].unk18 - 9.0) / (0.05 * 0.05) * D_801EEC40 * MIN(0.05, D_802902D8.unkBC.x);
+    if (D_80290188[9] != 0) {
+        if (D_8029F978.unkD8->unk058[0].unk18 < 9.0) {
+            v.y = 9.0 - D_8029F978.unkD8->unk058[0].unk18;
+        }
+        v.z -= 2.0f;
+    }
+    func_8014915C(&v, &v, -D_802902D8.unk78.x, 0);
+    w = v;
+    func_801490AC(&v, &v, func_801496C8(D_802902D8.unk78.y + 3.141592654));
+    arg0->x = D_8029F978.unk34.x + v.x;
+    arg0->y = D_8029F978.unk34.y + v.y;
+    arg0->z = D_8029F978.unk34.z + v.z;
+    dx = D_8029F978.unk34.x - D_8029F978.unk40.x;
+    dz = D_8029F978.unk34.z - D_8029F978.unk40.z;
+    ang = func_801496C8(func_80147460(dx, dz));
+    func_801490AC(&w, &w, ang);
+    arg1->x = D_8029F978.unk34.x + w.x;
+    arg1->y = D_8029F978.unk34.y + w.y;
+    arg1->z = D_8029F978.unk34.z + w.z;
+    if ((dx == 0.0f && dz == 0.0f) || func_8014944C(ang, D_802902D8.unk78.y) < 1.0f) {
+        return 1;
+    }
+    return 0;
+}
 
 void func_801B1E48(void) {
     Vec3f sp10;
@@ -667,7 +1303,151 @@ void func_801B1E48(void) {
     func_801B1B4C(&D_802902D8.unk34, &sp10);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1E70.s")
+/* How far the ball is held above (or sunk below) the hand, now and where it
+ * is heading; func_80175388 eases the second, and each frame the first
+ * moves half the way to it, at most D_801F1AF4 either way. D_801F1AF0 is
+ * the full hold height, lower with the power-up D_80290188[9]. */
+extern f32 D_8029F430;
+extern f32 D_8029F434;
+extern f32 D_801F1AF0;
+extern f32 D_801F1AF4;
+
+#define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
+
+/* The ball while the player carries it: by the player's animation
+ * (ActAnim.unk02) the hold height is steered -- raised for a throw (0x10,
+ * with the ball's spin damped), dropped for a slam (0x38, 0x40), bounced
+ * (0x41), sunk (3) -- and the ball is then put where the hand is: behind the
+ * player at its radius when the offset is zero, otherwise straight below by
+ * the offset. Cases 0x10 and 0x41 also run func_801B182C when the ball's
+ * radius is not the stock 9, keeping the player's height and vertical speed
+ * across it; then only the ball's height follows.
+ * What the ROM decided:
+ *  - D_801F1AF0 is set by an if/else, a store in each arm: the ROM reads it
+ *    back from memory in every case (0x801B1FEC, 0x801B2540). As
+ *    `D_801F1AF0 = c ? 14.5f : 16.5f` both constants are loaded and the
+ *    value is kept in $f4.
+ *  - the step is `+= CLAMP(...)`, MIN over MAX: fold distributes the sum
+ *    over both conditionals, which is the ROM's three arms (D + t, D - lim,
+ *    D + lim) with the half-difference computed twice.
+ *  - the last test has its short arm first (`bc1t` over a `j`, 0x801B2884):
+ *    `if (D_8029F430 != 0.0f) v.z = 0.0f; else ...`. The ROM compares with
+ *    v.y read back from the frame and stores that register to v.z; that is
+ *    cse (v.y has just been set to the same 0.0f), not a spelling -- written
+ *    `!= v.y` / `v.z = v.y` the bytes are the same.
+ *  - case 0xE leaves v as (1, 0, 0) for the tail; so does the ROM. */
+void func_801B1E70(void) {
+    Vec3f v;
+    s32 moved;
+    f32 y;
+    f32 vy;
+    f32 t;
+
+    moved = 0;
+    v.x = 0.0f;
+    if (D_80290188[9] != 0) {
+        D_801F1AF0 = 14.5f;
+    } else {
+        D_801F1AF0 = 16.5f;
+    }
+    switch (D_802902D8.unkDC->unk02) {
+    case 0x10:
+        D_8029F978.unkAC.w *= 0.8;
+        if (D_802902D8.unkDC->unk0C > 0.0f && func_801A2944(1285.0f, (Unk300 *)&D_802902D8)) {
+            D_8029F430 = 0.0f;
+            func_80175388(&D_8029F434, (D_801F1AF0 - 3.0f) + (D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05) * 0.9);
+        } else if (D_802902D8.unkDC->unk0C < 0.0f && D_802902D8.unkDC->unk4C <= 1286.0f &&
+                   D_802902D8.unkDC->unk0C + 1286.0f < D_802902D8.unkDC->unk4C) {
+            D_8029F434 = 0.0f;
+            func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, D_8029F978.unkD8->unk058[0].unk1C + 0.05);
+        }
+        if (ABS(D_8029F978.unk30 - 9.0) > 0.2) {
+            y = D_802902D8.unk34.y;
+            vy = D_802902D8.unk58.y;
+            func_801B182C();
+            moved = 1;
+            D_802902D8.unk34.y = y;
+            D_802902D8.unk58.y = vy;
+        }
+        D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        break;
+    case 0xE:
+        v.x = 1.0f;
+        v.y = 0.0f;
+        v.z = 0.0f;
+        func_801490AC(&D_8029F978.unkAC.xyz, &v, D_802902D8.unk78.y);
+        D_8029F978.unkAC.w = -4.05 / D_8029F978.unk30;
+        D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        break;
+    case 0x41:
+        D_8029F434 = 0.0f;
+        func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, D_8029F978.unkD8->unk058[0].unk1C + 0.05);
+        if (D_8029F430 != D_8029F434) {
+            D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        }
+        if (ABS(D_8029F978.unk30 - 9.0) > 0.2) {
+            y = D_802902D8.unk34.y;
+            vy = D_802902D8.unk58.y;
+            func_801B182C();
+            moved = 1;
+            D_802902D8.unk34.y = y;
+            D_802902D8.unk58.y = vy;
+        }
+        break;
+    case 0x38:
+        if (D_802902D8.unkDC->unk4C < 413.0f) {
+            D_8029F430 = 0.0f;
+            func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05) * 0.85);
+        } else if (D_8029F430 != D_8029F434) {
+            D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+            D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
+            t = ABS(D_8029F978.unkAC.w);
+            if (t <= 0.01) {
+                func_80178134(0xA8, &D_8029F978.unk34, 100, 0x80);
+            }
+            D_8029F978.unkAC.w = 2.0f;
+        }
+        break;
+    case 0x40:
+        if (D_8029F468.unk160 > 0) {
+            func_801B3CA8();
+        }
+        func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05) * 0.85);
+        if (D_8029F430 != D_8029F434) {
+            D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        }
+        break;
+    case 3:
+        D_8029F430 -= 0.5;
+        break;
+    default:
+        D_8029F430 = 0.0f;
+        break;
+    }
+    v.y = 0.0f;
+    if (D_8029F430 != 0.0f) {
+        v.z = 0.0f;
+    } else {
+        v.z = D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05;
+        if (D_80290188[9] != 0) {
+            v.z -= 2.0f;
+        }
+        func_8014915C(&v, &v, 1.0f - D_802902D8.unk78.x, 0);
+        func_801490AC(&v, &v, func_801496C8(D_802902D8.unk78.y + 3.141592654));
+    }
+    v.y -= D_8029F430;
+    if (moved) {
+        D_8029F978.unk34.y = D_802902D8.unk34.y - v.y;
+    } else {
+        D_8029F978.unk34.x = D_802902D8.unk34.x - v.x;
+        D_8029F978.unk34.y = D_802902D8.unk34.y - v.y;
+        D_8029F978.unk34.z = D_802902D8.unk34.z - v.z;
+    }
+    func_801B2A1C();
+    if (D_802902D8.unkD4->unk04 != 0x2B) {
+        D_8029F978.unkAC.w = 0.0f;
+    }
+}
 
 /* The three reads of D_80290300.unk054 are what puts its address in a
  * callee-saved register; as a bare "extern f32 D_80290354" each read is its own
@@ -709,14 +1489,195 @@ s32 func_801B2AF0(void) {
     return ret;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B2B58.s")
+void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx);
+void func_80147704(Quat *from, Quat *to, f32 t, Quat *res);
+f32 sqrtf(f32 x);
+
+/* The ball's spin from its motion (dx, dz). A rolling ball (flag 0x4000)
+ * touching a surface turns about the axis plane x direction, by distance /
+ * radius, where the distance is its movement relative to the platform it
+ * stands on, with the component along the surface normal taken out and
+ * scaled down on slippery surface kinds; the new rotation is blended into
+ * the old on those. In the air it spins about the horizontal axis across its
+ * path. Without the flag it turns its heading instead.
+ *
+ * RULING NEEDED: the second `if (k >= 0.0f)`, marked below.  It is dead as
+ * compiled: the test directly above it has just succeeded.  THE ROM SHOWS A
+ * SECOND TEST; ITS ORIGINAL SPELLING IS NOT RECOVERED.
+ *
+ * WHAT THE ROM SHOWS (0x801B2C20..0x801B2C38):
+ *
+ *     801B2C20  c.le.s $f26,$f2        0.0f <= k
+ *     801B2C28  bc1f   0x801B2C38      not so: go on
+ *     801B2C30  bc1t   0x801B3168      so: return
+ *     801B2C38  ...
+ *
+ * Two conditional branches on ONE compare, the first to the instruction
+ * behind the second. This is the only place in the whole ROM with that shape
+ * (scanned: bc1f/bc1t +3, nop, the opposite branch, nop -- one hit).
+ *
+ * WHY THAT IS TWO TESTS IN THE SOURCE. A single `if (k >= 0.0f) return;`
+ * expands to "if (!c) goto L; goto RET; L:", which jump.c inverts into one
+ * `bc1t RET` -- measured: that body is 402 instructions, and every one of
+ * them is the ROM's; the only difference is the missing `bc1f` and its nop.
+ * For the first branch to survive, something conditional has to stand
+ * between it and the `goto RET` when jump.c looks, and by the end it has to
+ * be a branch on the same condition code with no compare of its own: a
+ * second test of the same comparison, whose compare cse deletes as a no-op
+ * (the fcc already holds it) but whose jump it cannot fold (on the
+ * fall-through of an FP branch cse records nothing about the fcc).
+ * Measured, all else equal:
+ *
+ *   one test, `if (A) { k = dot; if (k >= 0) return; }`          402 insns, 2 short
+ *   one test, `if (A && dot >= 0) return;` (no variable)          402, and the dot in $f0 for $f2
+ *   the nested pair below                                         404/404
+ *   `if (A && dot >= 0 && dot >= 0) return;` (no variable)        404 insns, 402/404 (dot in $f6)
+ *   the result through a flag, `ok = A && B; if (ok) return;`     404 insns, 386: `bc1tl / li 1 / bnez`
+ *   an inline predicate returning 1 or 0                          the same as the flag
+ *   `while (A && B) return;`                                      387 LCS
+ *
+ * So the ROM requires a repeated test of the one comparison.  What it cannot
+ * show is what the source's second test was, or why it was there: the nested
+ * pair below is the spelling that gives the ROM's bytes, not a recovered
+ * statement.  It reads like a leftover (a second condition that was once
+ * different, or a statement between the two that is gone).  Same class as
+ * func_801BB8D4's fourth button (ruled in 2026-12-01), with less of a story:
+ * there the dead test completed an enumeration, here it repeats its
+ * neighbour.
+ *
+ * WHAT ELSE THE ROM DECIDED (none of it needs a ruling):
+ *
+ *  - the two slowdowns are `m = 1.0f; m /= MAX(1.0f, x);`. The ROM sets m
+ *    to 1.0f ahead of the compare and divides M by x in the not-less arm
+ *    (`mov.s $f20,$f8` / `c.lt.s` / `bc1fl` / `div.s $f20,$f20,$f2`): fold
+ *    distributes the division over the MAX's two arms and drops the
+ *    division by 1.0f. `m = 1.0f / MAX(1.0f, x)` and the if/else forms put
+ *    the constant in the divide (a word long, and dx in $f22 for $f20).
+ *    The first takes its x through `k`, the second has the expression in
+ *    the macro: with `k` there too the product and its copy swap $f0/$f2.
+ *  - `plane` is assigned NULL first (sw $zero,0x60($sp) in the entry block),
+ *    and is the first scalar on the frame;
+ *  - the zeroed rotation is one chain, w = x = y = z (stores z, y, x, w);
+ *  - sqrtf's argument is MAX(0.0f, ...): the clamp's zero lives in $f20
+ *    across the NaN call;
+ *  - `dx == 0.0f && dz == 0.0f` and `unk04 == 0x14 && len != 0.0f` are the
+ *    ROM's two-flags-and-an-`and` (fold makes simple operands
+ *    non-short-circuit);
+ *  - the multiply in the `beql`'s slot at 0x801B2BBC is hoisted by
+ *    fixup_asm's pass 0b (the rule that is in the tool).
+ */
+void func_801B2B58(Actor *a, f32 dx, f32 dz) {
+    Vec3f d;
+    Vec3f t;
+    Quat q;
+    Quat qa;
+    Quat qb;
+    Plane *plane;
+    s32 idx;
+    Plat *plat;
+    f32 len;
+    f32 k;
+    f32 m;
+
+    plane = NULL;
+    if (a->unk30 == 0.0f) {
+        return;
+    }
+    if (a->unk28 & 0x4000) {
+        if (a->unkD8->unk000[0] != NULL) {
+            func_801B33A0(a, &plane, &idx);
+            if (plane->n.y <= 0.0f) {
+                k = a->unk58.x * plane->n.x + a->unk58.y * plane->n.y + a->unk58.z * plane->n.z;
+                if (k >= 0.0f) {
+                    if (k >= 0.0f) {       /* RULING NEEDED: the repeated test, see above */
+                        return;
+                    }
+                }
+            }
+            if (a->unkD8->unk054[idx] == 0) {
+                plat = a->unkD8->unk178[2];
+            } else {
+                plat = a->unkD8->unk178[0];
+            }
+            if (dx == 0.0f && dz == 0.0f) {
+                if (a->unkD8 != NULL && a->unkD8->unk178[1] != NULL && (a->unkD8->unk178[1]->unk14 & 0x200)) {
+                    d.x = a->unk34.x - a->unk4C.x;
+                    d.y = a->unk34.y - a->unk4C.y;
+                    d.z = a->unk34.z - a->unk4C.z;
+                } else {
+                    d.x = a->unk34.x - a->unk40.x;
+                    d.y = a->unk34.y - a->unk40.y;
+                    d.z = a->unk34.z - a->unk40.z;
+                }
+            } else {
+                d.x = dx;
+                d.y = 0.0f;
+                d.z = dz;
+            }
+            if (plat != NULL && (plat->unk14 & 0x200) && plat->unk68 == 0.0f) {
+                if (plat->unk2C != NULL) {
+                    func_801499A0(&t, &plat->unk5C, &plat->act.unk9C);
+                    d.x -= t.x;
+                    d.y -= t.y;
+                    d.z -= t.z;
+                } else {
+                    d.x -= plat->unk5C.x;
+                    d.y -= plat->unk5C.y;
+                    d.z -= plat->unk5C.z;
+                }
+            }
+            k = d.x * plane->n.x + d.y * plane->n.y + d.z * plane->n.z;
+            len = sqrtf(MAX(0.0f, d.x * d.x + d.y * d.y + d.z * d.z - k * k));
+            if (len != 0.0f) {
+                d.x *= 1.0f / len;
+                d.y *= 1.0f / len;
+                d.z *= 1.0f / len;
+                k = D_801ED74C[plane->unk74].unk00 / 3.0f;
+                m = 1.0f;
+                m /= MAX(1.0f, k);
+                len *= m;
+                func_80147094(&q.xyz, &plane->n, &d);
+                q.w = len / a->unk30;
+            } else {
+                q.w = q.xyz.x = q.xyz.y = q.xyz.z = 0.0f;
+            }
+            m = 1.0f;
+            m /= MAX(1.0f, (D_801ED74C[plane->unk74].unk00 - 1.0f) * 3.0f);
+            if (m == 1.0f) {
+                a->unkAC = q;
+                return;
+            }
+            func_80148C3C(&qb, &q);
+            func_80148C3C(&qa, &a->unkAC);
+            func_80147704(&qa, &qb, m, &q);
+            if (len == 0.0f && q.w >= 0.999) {
+                q = D_801ED3D0;
+            }
+            func_801489F0(&a->unkAC, &q);
+        } else {
+            len = sqrtf(dx * dx + dz * dz);
+            a->unkAC.w = len / a->unk30;
+            if (len != 0.0f) {
+                a->unkAC.xyz.x = dz / len;
+                a->unkAC.xyz.y = 0.0f;
+                a->unkAC.xyz.z = -dx / len;
+            }
+        }
+    } else {
+        len = sqrtf(dx * dx + dz * dz);
+        a->unk78.x = func_801496C8(a->unk78.x + len / a->unk30);
+        if (len > 0.1 || (a == &D_8029F978 && D_802902D8.unkD4->unk04 == 0x14 && len != 0.0f)) {
+            a->unk84.y = func_801496C8(func_80147460(dz, -dx) + 4.712388981);
+        }
+    }
+}
 
 /* Pushes the actor by the platform it rides (the platform's velocity, rotated
  * by a spinning platform's angle) less its own last move, scaled down on soft
  * surfaces.  The divisor is clamped to at least 1 per use: the ROM tests
  * f < 1.0 twice and divides on the false arm each time. */
 void func_801B31A8(Actor *a) {
-    Plat *p = a->unkD8->unk178;
+    Plat *p = a->unkD8->unk178[0];
     f32 x;
     f32 z;
     f32 ang;
@@ -753,18 +1714,22 @@ void func_801B31A8(Actor *a) {
     func_801B2B58(a, x, z);
 }
 
-/* The comparison is spelled c-first: with "(*best)->unk04 < c->unk04" the two
- * lwc1 come out in the other order and the fcmp operands swap, 23/26. */
-void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
+/* Picks, of the (up to) four planes the actor touches, the one whose normal
+ * points most upward, and says which.
+ * The comparison is spelled c-first: with "(*best)->n.y < c->n.y" the two
+ * lwc1 come out in the other order and the fcmp operands swap, 23/26.
+ * It used to take views of its own (`ObjB`, `Cand`) of the actor and the
+ * plane; the same bytes off Actor.unkD8 and the plane's normal. */
+void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx) {
     s32 i;
 
-    *best = o->unk0D8[0];
+    *best = o->unkD8->unk000[0];
     *bestIdx = 0;
     for (i = 1; i < 4; i++) {
-        Cand *c = o->unk0D8[i];
+        Plane *c = o->unkD8->unk000[i];
 
         if (c != NULL) {
-            if (c->unk04 > (*best)->unk04) {
+            if (c->n.y > (*best)->n.y) {
                 *best = c;
                 *bestIdx = i;
             }
@@ -773,12 +1738,12 @@ void func_801B33A0(ObjB *o, Cand **best, s32 *bestIdx) {
 }
 
 /* The cases are in the ROM's body order (6, 1, 3), which is source order;
- * the zeroing chains store innermost first, as the ROM does (unk074 before
- * unk070, z before y before x). */
+ * the zeroing chains store innermost first, as the ROM does (unk058[0].unk1C before
+ * unk058[0].unk18, z before y before x). */
 void func_801B3408(void) {
     s32 i;
 
-    D_8029F978.unkD8->unk070 = D_8029F978.unkD8->unk074 = 0.0f;
+    D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
     D_8029F978.unk26 = 0;
     D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
     switch (D_8029F468.unk1F) {
@@ -817,6 +1782,9 @@ void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
+int sprintf(char *dst, const char *fmt, ...);
+s32 func_80139CA0(char *name);
+void func_801489F0(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -918,18 +1886,6 @@ void func_801B39DC(s32 arg0, s32 arg1, f32 arg2) {
     }
 }
 
-/* The tail of run 46.  D_8010BAA8 is func_801B3CA8's pooled entry (that
- * function is C, so migration is blocked in symbol_addrs.txt); D_8010BAB0
- * carries the low half of the 0.7 double at 0x8010BAAC -- 4 mod 8, so
- * spimdisasm can only attribute its high word -- followed by the twelve bytes
- * of linker debris ("?\?0__non_rtt") that pad the object up to the next run's
- * 16-byte line.  Those twelve bytes are NOT this object's data; they are the
- * fill between sections and are carried here only because a run has to be
- * emitted whole. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAA8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB0.s")
-
 /* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result
  * straight into the s32 at 0x8029F588, whereas an s8 local costs an lbu plus
@@ -982,7 +1938,7 @@ void func_801B3CA8(void) {
      * Vec3f first member (include/structs.h). */
     D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
     D_8029F5C4.unk04 = -20;
-    D_8029F978.unkAC.w = D_8010BAA8;
+    D_8029F978.unkAC.w = 2.0f;
     func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }
 
@@ -1010,7 +1966,7 @@ void func_801B3D60(void) {
  *  - the mode is D_8029F468.unk1F, not the bare s8 D_8029F487: the member access
  *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F468+0x1F)
  *    because the two reads straddle the call, which the bare scalar does not do.
- *  - the compare is written cursor-first (unk070 > rank+0.7); the other order
+ *  - the compare is written cursor-first (unk058[0].unk18 > rank+0.7); the other order
  *    swaps the two cvt.d.s operands and the c.lt.d register pair.
  *
  * ARGUMENTS.  (f32 arg0, f32 arg1, f32 arg2): arg0/arg1 arrive in $f12/$f14 as
@@ -1022,20 +1978,19 @@ void func_801B3D60(void) {
  *
  * THE 0.7 IS A DOUBLE.  The first comparison is done in double precision: the
  * ROM cvt.d.s both sides and adds the double literal 0.7 (0x3FE666666666666...,
- * pooled at 0x8010BAAC, 4 mod 8).  Writing 0.7 as an ordinary double literal is
- * the honest spelling; because that address is 4 mod 8 the constant is carried
- * by the D_8010BAA8/D_8010BAB0 data pragmas and reached through the extern
- * double D_8010BAAC rather than re-pooled, which keeps run 46 byte-identical.
+ * pooled at 0x8010BAAC, 4 mod 8), written as the ordinary double literal it
+ * was: fixup_asm pools it unaligned behind func_801B3CA8's 2.0f, where the
+ * ROM has it.
  *
  * The second comparison is single precision (c.le.s): the per-mode threshold is
- * compared against the cursor's own unk074 with no conversion. */
+ * compared against the cursor's own unk058[0].unk1C with no conversion. */
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + D_8010BAAC) {
+    if ((f64) D_8029F978.unkD8->unk058[0].unk18 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
         func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
     }
-    D_8029F978.unkD8->unk074 -= arg1;
-    D_8029F978.unkD8->unk070 -= arg2;
-    if (D_8029F978.unkD8->unk074 <= D_801ED938[D_8029F468.unk1F].unk00) {
+    D_8029F978.unkD8->unk058[0].unk1C -= arg1;
+    D_8029F978.unkD8->unk058[0].unk18 -= arg2;
+    if (D_8029F978.unkD8->unk058[0].unk1C <= D_801ED938[D_8029F468.unk1F].unk00) {
         func_8018D39C(0xB);
     }
 }

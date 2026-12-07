@@ -133,14 +133,21 @@ segments:
       # tables and a 53.0f at 0x80100834), run 7 [0x80100A94, 0x80100C24)
       # only from 0x80118B70..0x8011AB30; none of the four objects references
       # rodata outside its own run.
-      # Run 6 (code_80117020) has no function waiting on a literal and stays
-      # verbatim, pair included, in main_rdata_r6 after run 5's debris.
+      # Run 6 (code_80117020), vram 0x80100840..0x80100A6C, is cut the same
+      # way now that func_80118590 is C and names five strings and pools a
+      # double and ten floats: [0x80100864, 0x80100A6C) is referenced only
+      # from text 0x80117020..0x80118B70 (func_801170DC up to 0x801009EC,
+      # func_80118590 from 0x801009F0), and that object references no rodata
+      # outside it. Run 5's debris ("char_tra", 0x80100838) and run 6's own
+      # (07170C00 at 0x80100A6C) are asm subsegments like the others.
       - [0x1220, .rodata, code_80110520]
       - [0x13FC, rodata, main_rdata_r3z]
       - [0x1400, .rodata, code_80112830]
       - [0x15F8, rodata, main_rdata_r4z]
       - [0x1600, .rodata, code_80114740]
-      - [0x1838, rodata, main_rdata_r6]
+      - [0x1838, rodata, main_rdata_r5z]
+      - [0x1840, .rodata, code_80117020]
+      - [0x1A6C, rodata, main_rdata_r6z]
       - [0x1A70, .rodata, code_80118B70]
       # Run 7's debris, by itself: run 8's pair is main_rdata_r8pre.
       - [0x1C24, rodata, main_rdata_r7z]
@@ -229,14 +236,26 @@ segments:
       - [0x29D0, .rodata, code_8012C5E0]
       - {start: 0x2F63, type: bin, name: main_rdata1b_r12z, linker_section_order: .rodata}
       # Run 13's "$Revision:" pair (code_801326F0, which references nothing
-      # else) and everything up to run 17.
+      # else) and everything up to run 16: run 14's pair and run 15, the
+      # 0x3940 bytes of message strings no instruction references.
       - [0x2F70, rodata, main_rdata1b_r13]
+      # Run 16 -- src/code_80133900.c (ROM 0x6910..0x6938, vram
+      # 0x80105910..0x80105938), cut AT the "$Revision:" pair, which is
+      # 16-aligned: the pair (two `#ident` lines) and ONE literal, the -1.0f
+      # func_80133BD0 loads at 0x80133D9C, which the assembler pools. That the
+      # run is this object's does not depend on the undecided seam (see the
+      # `c` segment): whichever reading holds, run 16 belongs to the object
+      # func_80133BD0 is in, and in the staged reading that is code_80133900.
+      - [0x6910, .rodata, code_80133900]
+      # The eight bytes behind the literal, 00000000 06000102: fill up to run
+      # 17's 16-aligned pair, not zero, so no .align can supply them. They
+      # belong to neither object.
+      - [0x6938, rodata, main_rdata1b_r16z]
       # Run 17 -- src/code_80133E60.c (ROM 0x6940..0x6B9C, vram
       # 0x80105940..0x80105B9C), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it (ROM 0x6934) are not a
       # stamp this object can own: the first word is run 16's -1.0f, loaded at
-      # 0x80133D9C below the seam, so they stay at the tail of main_rdata1b
-      # inside D_80105934.
+      # 0x80133D9C below the seam, and the other two are the fill unit above.
       #
       # The run is closed and it is the period assembler's li.s/li.d pool and
       # nothing else: no string, no jump table, no alignment (the first
@@ -300,12 +319,15 @@ segments:
       # two functions, or by two call sites in one), which one object can
       # only do with one copy of the literal: the bytes have to be cc1's.
       - [0x6D84, .rodata, code_8013FBC0]
-      # 0x6F44 is run 20's unreferenced 12-byte build stamp and its
-      # "$Revision:" pair, 0x30 bytes, all words. It was the tail of
-      # main_rdata2a (inside D_80105F20) until the run above was cut out.
+      # 0x6F44 is run 20's unreferenced 12-byte build stamp, all words. It was
+      # the tail of main_rdata2a (inside D_80105F20) until the run above was
+      # cut out. The "$Revision:" pair behind it (0x6F50, 0x24 bytes) used to
+      # ride here too; it is the head of code_801425D0's run now, emitted by
+      # that file's two `#ident` lines.
       - [0x6F44, rodata, main_rdata2a_r20pre]
-      # code_801425D0's read-only data (ROM 0x6F74..0x70E4, vram
-      # 0x80105F74..0x801060E4). Boundary derived, not guessed: the 12
+      # code_801425D0's read-only data (ROM 0x6F50..0x70E4, vram
+      # 0x80105F50..0x801060E4: the "$Revision:" pair, then the literals from
+      # 0x6F74). Boundary derived, not guessed: the 12
       # functions of that TU reference the unbroken run of labels
       # D_80105F74..D_801060E0 and nothing outside the TU references into the
       # range. The tail from 0x70B4 is an assembler-built li.s/li.d pool
@@ -314,7 +336,7 @@ segments:
       # source. The block starts 4 mod 8, so nothing in it may carry an
       # .align 3 -- the two 8-byte constants are typed as f32 pairs in
       # symbol_addrs.txt to keep spimdisasm from emitting one.
-      - [0x6F74, .rodata, code_801425D0]
+      - [0x6F50, .rodata, code_801425D0]
       # The block ends at 0x70E4, which is 4 mod 16. The remainder of the old
       # main_rdata2a run contains .double entries whose .align 3 GNU as
       # resolves against the section start, so the main piece must start
@@ -323,7 +345,21 @@ segments:
       # 0x70F0 is its 16-aligned "$Revision:" rcsid pair.
       - [0x70E4, rodata, main_rdata2a1pre]
       - [0x70F0, rodata, main_rdata2a1]
-      # code_8014A5C0 (the HUD/sprite cluster) owns 0x7434..0x75F4, the run the
+      # Run 22 -- src/code_80147000.c (ROM 0x7160..0x7434, vram
+      # 0x80106160..0x80106434), the vector/quaternion maths object, cut AT its
+      # "$Revision:" pair (two `#ident` lines in the .c). Closed both ways:
+      # every %hi/%lo into the range comes from [0x80147000, 0x8014A5C0) and
+      # that text references no other run (the count is in the `c` segment's
+      # comment below). The run is function-ordered from end to end -- strings
+      # and the period assembler's undeduplicated li.s/li.d pool, doubles at
+      # 4 mod 8 included -- so the C writes every constant as a literal and
+      # the functions still in assembly carry theirs in their own .s.
+      # The upper cut is 0x7434: the twelve bytes there are code_8014A5C0's
+      # build stamp, not the compiler's, in a blob of their own.
+      - [0x7160, .rodata, code_80147000]
+      - [0x7434, rodata, main_rdata2a1c]
+      # code_8014A5C0 (the HUD/sprite cluster) owns 0x7440..0x75F4 (0x7434 before
+      # its "$Revision:" pair became `#ident` lines, see the cut below), the run the
       # `c` segment comment below already derives from the rcsid markers. It was
       # previously carved WITHOUT a .rodata subsegment on the reasoning that the
       # TU contains no jump table and therefore needs none. That reasoning is
@@ -338,10 +374,13 @@ segments:
       # cc1's: 0x8010659C, 0x801065CC and 0x801065D4 hold doubles at 4-byte
       # alignment, which cc1 never emits (it 8-aligns its own pool) and which
       # fixup_asm's li.d rewrite reproduces exactly.
-      # The block starts 4 mod 8, so as with code_801425D0 nothing inside it may
-      # carry an .align 3 -- every 8-byte constant is typed as an f32 pair in
+      # The pooled doubles sit 4 mod 8, so nothing inside the block may carry an
+      # .align 3 -- every 8-byte constant is typed as an f32 pair in
       # symbol_addrs.txt to stop spimdisasm emitting one.
-      - [0x7434, .rodata, code_8014A5C0]
+      # The cut is AT the "$Revision:" pair (0x7440), which the .c emits from two
+      # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
+      # the compiler's and is the blob main_rdata2a1c.
+      - [0x7440, .rodata, code_8014A5C0]
       # 0x75F4 is the next object's unreferenced 12-byte build stamp followed by
       # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
       # in this ROM emits ahead of its own literals.
@@ -364,6 +403,30 @@ segments:
       # corrected to 0x80150110.
       - [0x7908, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
+      # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
+      # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is
+      # 16-aligned (the twelve bytes below it, 0x7E94, are the tail of run
+      # 25's last string and its pad, not a stamp of this object's).
+      #
+      # The run is closed: parsed from the ROM, every %hi/%lo into
+      # [0x80106EC4, 0x801071B4) comes from a function in
+      # [0x80155B90, 0x8015C34C), and the functions' pools ascend in text
+      # order with no gap: func_80155B90 0x6EC4, func_80155D54 0x6EC8,
+      # func_8015739C 0x6F30 (the initialiser of its local table, then its
+      # pool), func_80157708 0x6F4C (a string, floats, a seven-entry jump
+      # table, the pool), func_80158DC4 0x7028, func_80158F84 0x702C,
+      # func_8015B524 0x7160, func_8015B878 0x717C. It is the period
+      # assembler's li.s/li.d pool: doubles at 4 mod 8 (0x80106ED4,
+      # 0x80106F0C, 0x80106F34 ...) and equal values repeated.
+      #
+      # The upper cut is 0x81B4: the last literal is func_8015B878's
+      # 1000000.0f at 0x81B0, and the twelve bytes after it
+      # (0C040300 1A10176F "pera") are the linker's fill up to run 27's
+      # 16-aligned head. As at run 27's own tail they are a subsegment of
+      # their own, so that they do not ride in a function's .s and vanish
+      # when it becomes C.
+      - [0x7EA0, .rodata, code_80155B90]
+      - [0x81B4, rodata, main_rdata2c_r27]
       # Run 27 -- src/code_8015C350.c (ROM 0x81C0..0x8498, vram
       # 0x801071C0..0x80107498), cut AT the "$Revision:" pair as
       # notes/MAIN1D_CARVE.md prescribes: the pair is 16-aligned, so every
@@ -460,8 +523,15 @@ segments:
       # pooled constant and none of them can be built from C until the object
       # owns the run.
       - [0x9780, .rodata, code_80179810]
-      # Runs 32 and 33 (code_8017F25C, code_801802E0), still verbatim.
+      # Run 32 (code_8017F25C), still verbatim.
       - [0x9960, rodata, main_rdata2c_r32]
+      # Run 33 -- src/code_801802E0.c (ROM 0x99A0..0x99D0, vram
+      # 0x801089A0..0x801089D0): the "$Revision:" pair and nothing else, the
+      # twelve zero bytes behind it being the pad up to run 34's pair. No
+      # text references the range. The pair is two `#ident` lines in the .c
+      # and the pad is the section's trailing .align (--pad-rodata16 in the
+      # Makefile). See the object's text segment for why it is this object's.
+      - [0x99A0, .rodata, code_801802E0]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):
@@ -559,7 +629,18 @@ segments:
       # and is carried as a symbol of its own. Entries in symbol_addrs.txt
       # name the string owners and cut the 4-mod-8 doubles.
       - [0xAA50, .rodata, code_80191120]
+      # Run 41's last word (0x8010A47C, 0x00078404): debris between
+      # func_801971A8's last literal and run 42's pair, the original linker's
+      # unzeroed fill up to the next object's 16-byte boundary. It is nobody's
+      # source, so it is a `rodata` filler of its own, flushed ahead of the
+      # next .rodata-owning object like main_rdata_r3z above (it was a
+      # D_8010A47C pragma at the end of src/code_80191120.c).
+      - [0xB47C, rodata, main_rdata2c_r41z]
       - [0xB480, .rodata, code_80197360]
+      # Run 42's last word (0x8010A82C, 0x00083C44): the same kind of debris,
+      # between func_8019A668's 90.0f and run 43's pair (it was a D_8010A82C
+      # pragma at the end of src/code_80197360.c).
+      - [0xB82C, rodata, main_rdata2c_r42z]
       # Run 43, code_8019A990's (ROM 0xB830..0xC0E0, vram 0x8010A830..
       # 0x8010B0E0), cut pair to pair; both ends 16-aligned. In order: the
       # "$Revision:" pair (unreferenced; two `#ident` lines in the .c), then each
@@ -569,11 +650,36 @@ segments:
       # as a symbol of its own. Entries in symbol_addrs.txt cut the 4-mod-8
       # doubles on function boundaries.
       - [0xB830, .rodata, code_8019A990]
+      # Run 43's last word (0x8010B0DC, 0x0002178A): the same kind of debris,
+      # between func_801A6170's last 20.0f and run 44's pair (it was a
+      # D_8010B0DC pragma at the end of src/code_8019A990.c).
+      - [0xC0DC, rodata, main_rdata2c_r43z]
       - [0xC0E0, .rodata, code_801A6820]
+      # The tails of runs 44, 46, 47 and 48 (0x8010B1F4, 12 bytes; 0x8010BAB4,
+      # 12; 0x8010BCBC, 4; 0x8010BDA8, 8): what the period linker left in its
+      # buffer when it padded each run up to the next object's 16-byte
+      # boundary. They are no object's data, so each is a `rodata` filler of
+      # its own, flushed ahead of the next .rodata-owning object like
+      # main_rdata_r3z above (they were the last pragma of
+      # src/code_801A6820.c, code_801AE510.c, code_801B4010.c and
+      # code_801B6370.c).
+      - [0xC1F4, rodata, main_rdata2c_r44z]
       - [0xC200, .rodata, code_801A8E30]
+      # The eight bytes between run 45's last literal (func_801AE348's pool
+      # ends at 0xC568) and run 46's 16-aligned pair: 000A92B6 000A8FB0.
+      # Nothing in .text names them and they are not a literal of either
+      # object -- the linker's fill, the same debris the note above quotes
+      # below run 45's pair. A subsegment of their own, as at 0x81B4 and
+      # 0x8498, so that no source file has to carry them; standalone, it is
+      # emitted just ahead of the next .rodata-owning object's run, which is
+      # where they are. Word-aligned start, two whole words.
+      - [0xC568, rodata, main_rdata2c_r46]
       - [0xC570, .rodata, code_801AE510]
+      - [0xCAB4, rodata, main_rdata2c_r46z]
       - [0xCAC0, .rodata, code_801B4010]
+      - [0xCCBC, rodata, main_rdata2c_r47z]
       - [0xCCC0, .rodata, code_801B6370]
+      - [0xCDA8, rodata, main_rdata2c_r48z]
       - [0xCDB0, .rodata, code_801B7B40]
       # Run 50 -- src/code_801BB710.c (ROM 0xCF40..0xD064, vram
       # 0x8010BF40..0x8010C064), cut AT the "$Revision:" pair, which is
@@ -595,6 +701,17 @@ segments:
       # whose seam has not been established. No .align 3 in it, so starting
       # at 4 mod 8 is harmless.
       - [0xD064, rodata, main_rdata2c2f]
+      # libgcc's __udivmoddi4 owns the 0x100-byte table: ROM 0xD070..0xD170,
+      # vram 0x8010C070..0x8010C170. It is libgcc2.c's __clz_tab (significant
+      # bits per byte, 0..8), a static of the object that holds the 64-bit
+      # divide worker at 0x801D3B60, and that function is its only reference.
+      # The twelve bytes left in main_rdata2c2f above are stale linker-buffer
+      # text padding this object's .rodata up to its 16-byte line, and the
+      # table ends flush on 0xD170, so cc1's 0x100 bytes are the whole run.
+      # The rest of the old main_rdata2c2f (series coefficients, seam still
+      # not established) continues as main_rdata2c2f2.
+      - [0xD070, .rodata, libgcc/udivmoddi4]
+      - [0xD170, rodata, main_rdata2c2f2]
       # --- gu/ rodata, 0xD210..0xD368 -------------------------------------
       # Three of the gu objects own .rodata and the runs are assigned by
       # ordering: each run is 16-aligned, and their order (cosf, libm_vals,
@@ -637,6 +754,16 @@ segments:
       # stay in the asm run below.
       - [0xD310, .rodata, libultra/gu/sinf]
       - [0xD368, rodata, main_rdata2c2gu2]
+      # libaudio/drvrnew.c's .rodata: ROM 0xD440..0xD480, vram
+      # 0x8010C440..0x8010C480. One pool per function, both cc1's own:
+      # _init_lpfilter's f64 16384.0 at 0xD440, then alFxNew's six-entry jump
+      # table at 0xD448 and its three doubles (16384.0 again for the inlined
+      # copy of _init_lpfilter, 173123.4, 2^32) at 0xD460. cc1's 0x38 bytes
+      # end at 0xD478; the eight zero bytes up to env.c's run are the original
+      # linker's alignment and come from this object's trailing .align 4
+      # (--pad-rodata16 in the Makefile). Nothing outside the object references
+      # the range.
+      - [0xD440, .rodata, libaudio/drvrnew]
       # env.c's own .rodata run: ROM 0xD480..0xD4F0, vram
       # 0x8010C480..0x8010C4F0. Sixteen bytes of assert pair ("EX" and
       # "env.c"), then alEnvmixerPull's seventeen-entry jump table at 0xD490,
@@ -694,24 +821,28 @@ segments:
       #
       # cc1's pool is 11 bytes -- 4 for "EX\0" rounded up to the next word,
       # then 7 for "save.c\0" -- one short of 0xD61C. The pad byte and the four
-      # bytes at 0xD61C are not this object's data: they are uninitialised text
-      # ("lein") the original linker left in its buffer, the rodata analogue of
-      # the SN object-seam records lower down. They are nevertheless carried
-      # INSIDE this subsegment, exactly as sirawwrite.c carries its own tail,
-      # because the ".align 2" spimdisasm writes ahead of D_8010C61C is the
-      # only thing that can supply the pad byte -- an .align in a subsegment of
-      # its own is relative to that object's section start and emits nothing,
-      # which costs .rodata one byte and knocks every .text address after it
-      # off its 4-byte alignment.
+      # bytes at 0xD61C are not this object's data: the byte is the original
+      # linker's alignment and the word is uninitialised text ("lein") it left
+      # in its buffer, the rodata analogue of the SN object-seam records lower
+      # down. Neither is in the .c. The byte is a `pad` subsegment, which splat
+      # writes into the linker script as ". += 1" directly behind this
+      # object's .rodata (zero-filled like every gap in the image), and the
+      # word is a `rodata` blob of its own, which can be one now that it starts
+      # on a word. The .c used to carry both through a GLOBAL_ASM pragma for
+      # D_8010C61C, because the ".align 2" spimdisasm wrote ahead of that
+      # symbol was the only source of the pad byte anyone had found; `pad` is
+      # the other source, and it needs no bytes from the object.
       - [0xD610, .rodata, libaudio/save]
+      - [0xD61B, pad, pad_rodata_D61B]
+      - [0xD61C, rodata, main_rdata2c2_savez]
       # synthesizer.c's own .rodata run: ROM 0xD620..0xD660, three per-function
       # pools in function order -- 1e6/0.5 for _timeToSamplesNoRound, the same
       # pair again for _timeToSamples, then "EX"+"synthesizer.c" for
       # __nextSampleTime. All three now come from the source. cc1's pool is
-      # 0x32 bytes and the original object contributed 0x40, so the trailing
-      # zero padding is carried here too, as a standalone splat symbol the .c
-      # pulls in with a GLOBAL_ASM pragma -- the same arrangement save.c and
-      # sirawwrite.c use, and for the same reason.
+      # 0x32 bytes and the original object contributed 0x40: fourteen zero
+      # bytes of padding up to the 16-byte line. They are this object's own
+      # trailing ".align 4" (--pad-rodata16 in the Makefile, as for
+      # io/sprawdma.c and io/sirawdma.c), not a blob in the .c.
       - [0xD620, .rodata, libaudio/synthesizer]
       # sprite.c's own .rodata run: ROM 0xD660..0xD670, vram
       # 0x8010C660..0x8010C670. Sixteen bytes, both ends 16-aligned, holding
@@ -762,13 +893,18 @@ segments:
       # subsegment: it works in whole words, so a section starting at an
       # address that is not 4-aligned silently loses the remainder (a section
       # at 0x8010C6C1 came out three bytes short). The padding therefore comes
-      # from the .align that spimdisasm writes ahead of the first symbol
-      # AFTER the pool, which means that symbol lives inside the owning file's
-      # own subsegment, marked force_not_migration in symbol_addrs.txt so it
-      # is emitted as a standalone .s the .c pulls in with a GLOBAL_ASM
-      # pragma. Two of the four need this, and in both cases the bytes so
-      # carried are not the object's own -- they are documented as such in the
-      # .c and in symbol_addrs.txt.
+      # from somewhere else. Two things supply it without putting foreign
+      # bytes in a .c: where the filler is zeros up to the 16-byte line, the
+      # object's own trailing ".align 4" (fixup_asm --pad-rodata16, per TU in
+      # the Makefile); where the filler is 1-3 zero bytes followed by stale
+      # linker-buffer text, a splat `pad` subsegment for the zero bytes
+      # (". += N" in the linker script, placed directly behind the object's
+      # .rodata) and a word-aligned `rodata` blob for the text. Until
+      # 2026-12-07 the second case was done with the .align that spimdisasm
+      # writes ahead of the first symbol AFTER the pool, which meant that
+      # symbol lived inside the owning file's subsegment and the .c pulled it
+      # in with a GLOBAL_ASM pragma; save.c, sirawwrite.c and epirawread.c
+      # were converted then.
       # io/aisetfreq.c: pool 0xD670..0xD678, the 8-byte 0x41F0000000000000
       # (2^32) its unsigned-int-to-float conversion asks the assembler for as
       # "li.d". Not an assert pair and not a program constant -- the region map
@@ -794,12 +930,16 @@ segments:
       # si/sirawread.c: pool 0xD6A0..0xD6B0 ("EX" + "sirawread.c"), exactly 16
       # bytes, so it reaches the next boundary on its own and needs no filler.
       - [0xD6A0, .rodata, libultra/io/sirawread]
-      # si/sirawwrite.c: pool 0xD6B0..0xD6C1 ("EX" + "sirawwrite.c"). Carries
-      # the three zero padding bytes at 0xD6C1 and the twelve bytes of
-      # uninitialised text ("_p__winminor") the original linker left in its
-      # own buffer at 0xD6C4 -- the rodata analogue of the SN object records
-      # that mark seams in .text lower down.
+      # si/sirawwrite.c: pool 0xD6B0..0xD6C1 ("EX" + "sirawwrite.c"), seventeen
+      # bytes. The three zero padding bytes at 0xD6C1 are a `pad` subsegment
+      # (". += 3" in the linker script) and the twelve bytes of uninitialised
+      # text ("_p__winminor") the original linker left in its own buffer at
+      # 0xD6C4 -- the rodata analogue of the SN object records that mark seams
+      # in .text lower down -- are a `rodata` blob of their own. See save.c's
+      # run above for why this replaced the blob the .c used to carry.
       - [0xD6B0, .rodata, libultra/io/sirawwrite]
+      - [0xD6C1, pad, pad_rodata_D6C1]
+      - [0xD6C4, rodata, main_rdata2c2_sirawwritez]
       # si/sirawdma.c: pool 0xD6D0..0xD6DF ("EX" + "sirawdma.c"), fifteen bytes,
       # plus the one padding byte at 0xD6DF that takes the run to 0xD6E0.
       # That byte is why this object and pirawread.c were mutually exclusive
@@ -825,16 +965,16 @@ segments:
       # pool is 0xD710..0xD721 ("EX\0" rounded to 4, then "epirawread.c\0"),
       # seventeen bytes. The three bytes at 0xD721 are zero padding and the
       # twelve at 0xD724 are uninitialised text out of the original linker's
-      # own buffer, so the subsegment runs to xprintf.c's boundary at 0xD730
-      # and the .c carries the twelve bytes as an unreferenced GLOBAL_ASM
-      # blob -- exactly io/sirawwrite.c's arrangement, and for the same reason:
-      # spimdisasm's ".align 2" ahead of that blob is the only place the three
-      # pad bytes can come from. Declaring 0xD710..0xD724 for the object and
-      # 0xD724 as a separate `rodata` subsegment does NOT work: the object then
-      # contributes seventeen bytes where twenty were reserved and the whole
-      # .text lands three bytes low, which surfaces as thousands of "jump to a
-      # non-instruction-aligned address" errors in unrelated files.
+      # own buffer. Exactly io/sirawwrite.c's arrangement: a three-byte `pad`
+      # subsegment and a twelve-byte `rodata` blob. Declaring 0xD710..0xD724
+      # for the object and 0xD724 as a separate `rodata` subsegment WITHOUT the
+      # pad does NOT work: the object then contributes seventeen bytes where
+      # twenty were reserved and the whole .text lands three bytes low, which
+      # surfaces as thousands of "jump to a non-instruction-aligned address"
+      # errors in unrelated files.
       - [0xD710, .rodata, libultra/io/epirawread]
+      - [0xD721, pad, pad_rodata_D721]
+      - [0xD724, rodata, main_rdata2c2_epirawreadz]
       # libc/xprintf.c's .rodata, ROM 0xD730..0xD8B0, vram
       # 0x8010C730..0x8010C8B0. Four pieces: _Printf's " +-#0" flag string, the
       # {1,2,4,8,0x10,0} bit table it indexes with the offset strchr returns
@@ -849,8 +989,10 @@ segments:
       # The eight bytes at 0x8010C8A8 close the run: they are the original
       # linker's inter-section padding up to xldtob.c's 16-byte boundary and
       # hold stale buffer text rather than zeros, so they cannot come from an
-      # .align directive and are carried by a GLOBAL_ASM pragma in the .c.
+      # .align directive. cc1's run ends exactly on 0xD8A8, a word boundary,
+      # so they are a `rodata` blob of their own and nothing pads.
       - [0xD730, .rodata, libultra/libc/xprintf]
+      - [0xD8A8, rodata, main_rdata2c2_xprintfz]
       # libc/xldtob.c's .rodata since 2026-10-30: the powers-of-ten ladder at
       # 0x8010C8B0, "NaN"/"Inf" at 0x8010C8F8/0x8010C8FC (file-scope statics,
       # in declaration order), then _Ldtob's pooled 1.0 and 1e8 at C900/C908.
@@ -1042,36 +1184,72 @@ segments:
       - [0x33940, c, code_80132940]
       # "D.dll/  " -- a DLL filename fragment from the import table.
       - [0x348F8, asm, main_seam_801338F8]
-      # WHAT IS LEFT OF main2z: [0x80133900, 0x80133E60), 1376 bytes, SIX
-      # functions, all -O2. This is runs 15 and 16, and the ONE seam between
-      # them is the only boundary in this region still undeclared. It is
-      # DECLINED, not overlooked:
+      # [0x80133900, 0x80133E60), 1376 bytes, SIX functions, all -O2: the
+      # actor animation player, the last of the old main2z blob, now C
+      # (src/code_80133900.c).
+      #
+      # THIS BOUNDARY IS NOT PROVED. That the six functions are ONE object is
+      # a reading, staged so that the C can be linked; it is not a carve the
+      # oracles support, and nothing below should be cited as if it were.
+      #
+      # What IS proved: the head 0x80133900 (FILL, "D.dll/  " in the seam
+      # segment above) and the end 0x80133E60 (optimisation level, see
+      # code_80133E60 below). What is not: whether a second object starts
+      # between them. Rodata says two "$Revision:" runs sit here:
       #
       #   * run 15 is the 0x3940-byte localised UI string table and NO %hi/%lo
-      #     anywhere in the ROM references it -- it is reached through a
-      #     pointer array -- so the reference oracle cannot see its object at
-      #     all;
+      #     anywhere in the ROM references it -- it is reached through pointer
+      #     arrays in .data -- so the reference oracle cannot see its object
+      #     at all;
       #   * run 16 holds exactly one literal, -1.0f at 0x80105934, referenced
-      #     exactly once, from 0x80133D9C inside func_80133BD0. So the seam
-      #     lies in (0x80133900, 0x80133D9C] and the only 16-aligned function
-      #     starts in it are 0x80133B90 and 0x80133BD0. (0x80133B9C is 12 mod
-      #     16 and excluded.)
-      #   * BOTH are FLUSH -- a ~78% bet each -- and all three other oracles
-      #     are silent. Optimisation level cannot help: all six functions here
-      #     are -O2, not one builds an $fp frame. Reference closure over
-      #     globals cannot help either, and this was measured rather than
-      #     assumed: NO global straddles either candidate, because none of the
-      #     six functions reaches a global through a %hi/%lo pair at all --
-      #     they are struct accessors on pointer arguments. Zero straddle at
-      #     0x80133B90 and zero at 0x80133BD0 does not discriminate.
+      #     exactly once, from 0x80133D9C inside func_80133BD0. So a seam, if
+      #     there is one, lies in (0x80133900, 0x80133D9C], and the only
+      #     16-aligned function starts in it are 0x80133B90 and 0x80133BD0.
+      #     (0x80133B9C is 12 mod 16 and excluded.)
       #
-      # So the seam is a coin-flip between two FLUSH candidates and is left
-      # undeclared. One soft observation for whoever returns to it, offered as
-      # a hint and not as evidence: func_80133B90 and func_80133B9C are a pair
-      # of three-instruction accessors that both load offset 0xDC of their
-      # pointer argument, so they are almost certainly the same object as each
-      # other, which means the seam is at one end of the pair, not inside it.
-      - [0x34900, asm, main2z]
+      # THE THREE READINGS:
+      #
+      #   1. seam at 0x80133B90: run 15's file holds func_80133900 and
+      #      func_80133998; the other four are run 16's object.
+      #   2. seam at 0x80133BD0: run 15's file holds the first four;
+      #      func_80133BD0 and func_80133E24 are run 16's object.
+      #   3. no seam: run 15's file is the string table and its pointer
+      #      arrays and has NO text; all six functions are run 16's object.
+      #      THIS IS THE ONE STAGED HERE.
+      #
+      # Both seam candidates are FLUSH -- a ~78% bet each -- and every other
+      # oracle is measured silent: all six functions are -O2, not one builds
+      # an $fp frame; NO global straddles either candidate, because none of
+      # the six reaches a global through a %hi/%lo pair at all (they are
+      # struct accessors on pointer arguments); every FP constant below
+      # 0x80133BD0 is 0.0f (mtc1 $zero), so run 16's pool order says nothing
+      # about what precedes func_80133BD0 in its object; and the one call
+      # inside the range (func_80133998 -> func_80133B9C) compiles the same
+      # with the callee in the same file or another.
+      #
+      # For reading 3 speaks coherence and no measurement: the six are one
+      # module by any reading (init / play / set speed / clear queue / tick /
+      # query, all on Actor.unkDC), neither seam leaves the string table in a
+      # file with code that names a string, and notes/code_80133E60_GLOBALS.md
+      # arrived independently at "an object with no text" for run 15 from the
+      # .data side (the three string-pointer tables D_801EB538, D_801EBB30,
+      # D_801EC130 sit in .data where an object linked below 0x80133900 would
+      # put them). Against it: it is an inference about an object nobody can
+      # see, the same kind of bet as the other two.
+      #
+      # THE C IS THE SAME UNDER ALL THREE. Taking reading 1 or 2 instead means
+      # moving two or four functions into a second file and giving run 16's
+      # .rodata subsegment to the upper one; no byte changes.
+      #
+      # WHAT WOULD DECIDE IT (none of it is in hand):
+      #   * another build of the game (a different region or revision) in
+      #     which the text below has shifted: objects start 16-aligned, so a
+      #     counterpart of 0x80133B90 or 0x80133BD0 that is not 16-aligned
+      #     rules that seam out, and fill in front of one rules it in;
+      #   * a linker map, symbol file or debug record of any build;
+      #   * any %hi/%lo reference from one of the first four functions into
+      #     run 15, or any other sign that run 15's object emitted text.
+      - [0x34900, c, code_80133900]
       # RUN 17'S OBJECT: [0x80133E60, 0x80139C34), NINE functions, 24020 bytes.
       # One of the two "no fill at all" seams notes/MAIN_CARVE.md declined.
       #
@@ -1430,9 +1608,8 @@ segments:
       # anywhere in [0x80155B90, 0x8015C350), no function in the range
       # references a second run, and no label in it lacks a jr $ra.
       #
-      # Its rodata is run 26, ROM 0x7EA0..0x81C0, still left in main_rdata --
-      # not claimed, for the reason notes/MAIN1D_CARVE.md gives: ownership only
-      # pays when a function being matched uses pooled literals.
+      # Its rodata is run 26, ROM 0x7EA0..0x81B4, the ".rodata, code_80155B90"
+      # subsegment above.
       - [0x056B90, c, code_80155B90]
       # The four-byte SN object record at 0x8015C34C (0x00001700), padding this
       # object's .text up to the 16-byte boundary at 0x8015C350. Its own asm
@@ -1561,11 +1738,40 @@ segments:
       # 16-aligned and starts a real prologue, so this is a pad and that
       # boundary is proved rather than a flush bet.
       - [0x0812D8, asm, pad_801802D8]
+      # The object runs to 0x80180A7C: func_801802E0 and the four functions
+      # that used to sit in main1e (func_80180370, func_801804A0,
+      # func_80180534, func_80180644) are one translation unit, the frame
+      # profiler. What that rests on, read from the ROM:
+      #  - both ends are FILL proofs: "    729 " below, and above the "_fin"
+      #    record at 0x80180A7C behind func_80180644's jr $ra and delay slot
+      #    (check_boundaries.py: FILL for 0x801802E0 and for 0x80180A80);
+      #  - the rcsid partition: text below 0x801802D8 references run 32
+      #    (last from 0x8017FE74) and text from 0x80180A80 references run 34,
+      #    and exactly one "$Revision:" pair lies between them, run 33 at
+      #    0x801089A0, with NO literal behind it (twelve zero bytes up to run
+      #    34's pair). So one pair-emitting object owns this text, and it has
+      #    no strings, floats or jump tables: no instruction in
+      #    [0x801802E0, 0x80180A7C) forms a .rodata address;
+      #  - reference closure over .bss: the profiler's two tables,
+      #    0x80296C60..0x802972A0 and 0x802972A0..0x802978E0, are referenced
+      #    by all five of these functions and by no other instruction in the
+      #    ROM (every lui/lo pair in .text, 0x8010C920..0x801D41CC);
+      #  - one optimisation level: no `addu $fp,$sp,$zero` in the range,
+      #    values held in $s0-$s7 across calls ($fp in func_80180644 is a
+      #    ninth callee-saved register, saved at 0x28($sp), not a frame
+      #    pointer);
+      #  - no COP0, no `break`, no $k0/$k1: it is compiled C.
+      # The two interior 16-aligned function starts (0x80180370, 0x801804A0)
+      # are each directly behind a jr $ra and its delay slot, so the fill
+      # oracle is silent there; the pair count and the shared tables are what
+      # exclude a seam at either. find_boundaries.py proposes nothing in the
+      # range.
       - [0x0812E0, c, code_801802E0]
-      # Ends with the 4-byte "_fin" object record at 0x81A7C, which marks the
-      # lower parser object's seam and must stay in an asm segment (splat
-      # silently drops a trailing data symbol at the end of a c segment).
-      - [0x081370, asm, main1e]
+      # The 4-byte "_fin" object record at 0x81A7C, the seam between the
+      # profiler object and the lower parser object. It must stay in an asm
+      # segment (splat silently drops a trailing data symbol at the end of a
+      # c segment).
+      - [0x081A7C, asm, main1e]
       # Level/object script parser, LOWER object: seven functions,
       # vram 0x80180A80..0x80182090, owning rodata run 34 declared above.
       # Its lower seam is the "_fin" record at 0x80180A7C; its upper seam is
@@ -1978,16 +2184,15 @@ segments:
       # instruction. The upper seam at 0x801C86E0 is PAD-proved (one zero word
       # at 0x801C86DC over alSaveNew's FILLED "addiu $sp, $sp, 0x18").
       #
-      # Six of the eight are C. _init_lpfilter and alFxNew keep their pragmas
-      # for one compiler-layer word each -- cc1 lowers the signed 16-bit
-      # "lp->fc >> 1" as lhu/sll 16/sra 17 where the ROM has lh/sra 1 -- see
-      # src/libaudio/drvrnew.c and notes/LIBAUDIO.md.
+      # All eight are C. _init_lpfilter and alFxNew were held back for one
+      # word each, "lh / sra 1" in the ROM against cc1's "lhu / sll 16 /
+      # sra 17" for `lp->fc >> 1`, long recorded as a compiler difference. It
+      # is a source spelling: `(lp->fc * SCALE) >> 15` gives the ROM's two
+      # instructions under cc1-sn0001 (src/libaudio/drvrnew.c).
       #
-      # Because those two are still assembly, this object's .rodata
-      # (0x8010C440-0x8010C478) and its .data run (0x801F4420-0x801F45B0) are
-      # referenced ONLY from their .s files and stay in the data splat; they
-      # become this file's own when the last two functions do. That is why
-      # there is no `.rodata, libaudio/drvrnew` subsegment here yet.
+      # The object owns its .rodata (0x8010C440-0x8010C480, the `.rodata,
+      # libaudio/drvrnew` subsegment above) and its .data (0x801F4420-
+      # 0x801F45B0, the six effect parameter tables, cut out of main_data_a).
       - [0x0C8EB0, c, libaudio/drvrnew]
       - [0xC96DC, asm, pad_801C86DC]
       # libaudio's load.c: the wave loader every physical voice begins with,
@@ -2897,7 +3102,15 @@ segments:
       # leaves the stack adjustment ahead of the jump and a nop in the delay
       # slot, which -O2 would have filled.
       - [0xD4B40, c, libgcc/udivdi3]
-      - [0xD4B60, asm, main_after2h]
+      # libgcc's __udivmoddi4, vram 0x801D3B60-0x801D419C: the shared 64-bit
+      # divide worker, one function, with its table at ROM 0xD070 (above).
+      # Flush against __udivdi3 below; the four bytes at 0x801D419C above are
+      # an SN object record ("$bas") and stay in an asm segment of their own.
+      - [0xD4B60, c, libgcc/udivmoddi4]
+      - [0xD519C, asm, pad_801D419C]
+      # libgcc's __umoddi3, vram 0x801D41A0-0x801D41CC, the last code in the
+      # image. Named by cc1 ("ull % base" in _Litob is a call site).
+      - [0xD51A0, c, libgcc/umoddi3]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.
@@ -2925,6 +3138,32 @@ segments:
       # main_data_r18 is the rest of the old main_data, unattributed as before.
       - [0xED740, .data, code_80133E60]
       - [0xED7A0, data, main_data_r18]
+      # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
+      # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
+      # strings at the head of that object's rodata run (0x80108BC4..
+      # 0x80108C6C). The owner is read off the strings, which sit directly
+      # behind run 35's "$Revision:" pair in reverse table order -- where and
+      # how cc1 writes the strings of a file-scope initialiser -- although the
+      # code that indexes the table is code_8018B310's. Only the table is
+      # claimed: the s16 behind it (0x801EFD44, which this object does use)
+      # ends 2 mod 4 and is followed by the linker's unzeroed fill up to
+      # 0x801EFD50, and a `data` filler cannot start off a word boundary, so
+      # it stays in main_data_r18b with the words below the table that nothing
+      # here defines. The chain works as code_80133E60's does: a `.data`
+      # sibling is emitted at its `c` subsegment's TEXT position and a `data`
+      # filler is hoisted in front of the next sibling, and every object with
+      # text between code_80133E60, code_80182090, code_80191120 and gu/rotate
+      # has an empty .data.
+      - [0xF0D08, .data, code_80182090]
+      - [0xF0D44, data, main_data_r18b]
+      # src/code_80191120.c's enemy model-name table, ROM 0xF10A8..0xF1194,
+      # vram 0x801F00A8..0x801F0194: 59 `u8 *` into the 53 strings at the head
+      # of that object's rodata run (0x80109A74..0x80109D04), again in reverse
+      # table order directly behind the pair. Only the table is claimed; the
+      # word behind it (0x801F0194, &D_802996E8) is referenced by no symbol
+      # and stays in main_data_r18c.
+      - [0xF10A8, .data, code_80191120]
+      - [0xF1194, data, main_data_r18c]
       # gu/rotate.c's only static: the f32 pi/180 at vram 0x801F43A0, word
       # 0x3C8EFA35, whose section --pad-data16 pads to the 16-byte boundary
       # at 0x801F43B0. The run continues to os/initialize.c's block.
@@ -2935,6 +3174,18 @@ segments:
       # boundary at 0x801F43E0, where the rest of the run continues.
       - [0xF53D0, .data, libultra/os/initialize]
       - [0xF53E0, data, main_data_a]
+      # libaudio/drvrnew.c's .data: ROM 0xF5420..0xF55B0, vram
+      # 0x801F4420..0x801F45B0. The six effect parameter tables alFxNew's
+      # switch selects between (small room, big room, echo, chorus, flange and
+      # the empty one), 0x68 + 0x88 + 4 * 0x28 = 0x190 bytes of s32 in
+      # declaration order, flush on both ends: nothing pads. The chain is the
+      # one the objects around it use: this sibling is emitted at drvrnew's
+      # TEXT position (0x801C7EB0, between os/initialize and io/aisetnextbuf,
+      # as its data is between theirs), and main_data_a2 -- the rest of the
+      # old main_data_a, env.c's eqpower table onwards -- is hoisted in front
+      # of the next sibling.
+      - [0xF5420, .data, libaudio/drvrnew]
+      - [0xF55B0, data, main_data_a2]
       # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
       # 0x801F46F0, which the function reads and writes as its hardware-fixup
       # flag. It is .data and not .bss even though it initialises to zero --

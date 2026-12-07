@@ -34,12 +34,3 @@ s32 __osSiRawWriteIo(u32 devAddr, u32 data) {
     IO_WRITE(devAddr, data);
     return 0;
 }
-
-/* Not this object's bytes. cc1's constant pool ends at 0x8010C6C1 and the
- * original linker padded from there to the next object's 16-byte boundary,
- * leaving three zero bytes and then twelve bytes of uninitialised text
- * ("_p__winminor") out of its own buffer -- the rodata analogue of the SN
- * object records that mark seams in .text lower down. It has to be emitted
- * from inside this file's subsegment because that is the only place the
- * ".align 2" supplying the three pad bytes can come from. */
-#pragma GLOBAL_ASM("asm/nonmatchings/libultra/io/sirawwrite/D_8010C6C4.s")

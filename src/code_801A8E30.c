@@ -5,11 +5,12 @@
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
  * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
  *
- * RODATA.  This object owns rcsid run 45, ROM 0xC200..0xC570
- * (vram 0x8010B200..0x8010B570).  notes/TU_MAP.md's stamp oracle says a
- * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010B224 is referenced by func_801A9054 -- the first
- * rodata-referencing function of this text range.  Reference closure over the
+ * RODATA.  This object owns rcsid run 45, ROM 0xC200..0xC568
+ * (vram 0x8010B200..0x8010B568; the eight bytes up to the next run's pair
+ * are linker fill, a subsegment of their own in glover.yaml).
+ * notes/TU_MAP.md's stamp oracle says a file's literals begin at its
+ * "$Revision:" pair + 0x24, and 0x8010B224 is referenced by func_801A9054 --
+ * the first rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
  * strictly monotonic and non-overlapping.
@@ -40,13 +41,11 @@
  * never as a const global: that makes the constant a MEM instead of a
  * CONST_DOUBLE and moves it to a different callee-saved FP register.
  *
- * The five functions decompiled before the carve still name their pooled f32s
- * as externs (D_8010B38C, D_8010B544, ...).  That links and is byte-exact, but
- * it is not what the original source said, and it costs a hand-written
- * standalone pragma plus a force_not_migration:True entry per literal to keep
- * the bytes in the run.  Writing the literal in the function is the better
- * spelling now that it is available; the externs are left alone only because
- * each change has to be re-verified.
+ * The functions decompiled before the carve used to name their pooled f32s
+ * as externs (D_8010B38C, D_8010B3A8, D_8010B544), each with a standalone
+ * pragma to keep its bytes in the run.  They now write the literal -- 1600.0f
+ * in func_801AAA98, -8.0f in func_801AB0AC, 5.0f in func_801AE2E8 -- and the
+ * pool entry falls at the same address by itself.
  *
  * WHAT THE CARVE FIXED, corrected from the pre-carve note in this header.
  * That note said a pooled double "cannot be referenced at all: every one of
@@ -120,19 +119,22 @@
  * and from func_80148EBC's own body, not from a score. */
 
 /* What an actor's unkD8 points at, as far as this file reads it: the four
- * plane pointers (func_801ACBD0 tests the first), the two floats func_801AC398
- * scales by (named as code_80133E60.c and code_801AE510.c name them) and the
- * two bytes func_801AB0AC tests. */
+ * plane pointers (func_801ACBD0 tests the first), the eight collision
+ * spheres (Hit, include/structs.h; func_801A9054 indexes them with a
+ * variable, 0x801A9354) and the two bytes func_801AB0AC tests.  The two
+ * floats func_801AC398 scales by, +0x70 and +0x74, are the first sphere's
+ * unk18 and unk1C, and the +0x170 func_801ADDC4 stores is the last one's
+ * unk1C. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];
     /* 0x010 */ u8 unk010[0x44];
     /* 0x054 */ u8 unk054;
-    /* 0x055 */ u8 unk055[0x1B];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0x110];
+    /* 0x055 */ u8 unk055[3];
+    /* 0x058 */ Hit unk058[8];
+    /* 0x178 */ u8 unk178[0x10];
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189;
+    /* 0x18A */ u8 unk18A;
 };
 
 /* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
@@ -140,26 +142,46 @@ struct ActCol {
  * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
  * same thirty records from the same base (its `Slot`, which names +0x14 as
  * the s16 it tests).  func_801A8EF8 reads that s16 as the bullet's sprite
- * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88. */
+ * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88.
+ * func_801A9054 reads the two tables of four vectors (stride 0xC from +0x28
+ * and +0x58, 0x801A91D8..E0), how many of them count (lbu +0x92) and a
+ * second flag word at +0xB4. */
+/* One of a kind's sprites: what it animates from and its colour. */
+typedef struct KindSpr {
+    /* 0x00 */ WidgetDesc *desc;
+    /* 0x04 */ u8 r;
+    /* 0x05 */ u8 g;
+    /* 0x06 */ u8 b;
+    /* 0x07 */ u8 pad07;
+} KindSpr; /* 0x08 */
+
 typedef struct Kind {
-    /* 0x00 */ u8  unk00[0x14];
+    /* 0x00 */ u8  unk00[0x10];
+    /* 0x10 */ struct ActSkel *unk10;
     /* 0x14 */ s16 count;
-    /* 0x16 */ u8  pad16[0x72];
+    /* 0x16 */ u8  pad16[2];
+    /* 0x18 */ KindSpr unk18[2];
+    /* 0x28 */ Vec3f unk28[4];
+    /* 0x58 */ Vec3f unk58[4];
     /* 0x88 */ f32 unk88;
-    /* 0x8C */ u8  pad8C[8];
+    /* 0x8C */ f32 unk8C;
+    /* 0x90 */ u8  unk90;
+    /* 0x91 */ u8  unk91;
+    /* 0x92 */ u8  unk92;
+    /* 0x93 */ u8  pad93;
     /* 0x94 */ f32 unk94;
     /* 0x98 */ u8  pad98[4];
     /* 0x9C */ u16 unk9C;
-    /* 0x9E */ u8  pad9E[2];
+    /* 0x9E */ s16 unk9E;
     /* 0xA0 */ u8  unkA0;
     /* 0xA1 */ u8  padA1[3];
     /* 0xA4 */ u32 flags;
     /* 0xA8 */ f32 unkA8;
     /* 0xAC */ f32 unkAC;
     /* 0xB0 */ f32 unkB0;
-    /* 0xB4 */ u8  padB4[4];
+    /* 0xB4 */ u32 unkB4;
     /* 0xB8 */ void (*unkB8)(Actor *);
-    /* 0xBC */ u8  padBC[4];
+    /* 0xBC */ s32 (*unkBC)(Bullet *);
 } Kind;
 
 /* The block whose base address func_801AAC30 keeps in one register.  Its
@@ -188,7 +210,9 @@ typedef struct Blk {
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
     /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[0x34];
+    /* 0x08 */ u8 unk08[4];
+    /* 0x0C */ Box unk0C;
+    /* 0x24 */ u8 unk24[0x18];
 } NodeJ;
 
 typedef struct ListJ {
@@ -217,6 +241,20 @@ typedef struct Group {
     /* 0x0C */ GrpNode *first;
 } Group;
 
+/* One colour of the palette at D_801F19C0, 8-byte stride, as
+ * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
+typedef struct Rgb {
+    /* 0x00 */ u8 r;
+    /* 0x01 */ u8 g;
+    /* 0x02 */ u8 b;
+    /* 0x03 */ u8 pad03;
+    /* 0x04 */ u8 r2;
+    /* 0x05 */ u8 g2;
+    /* 0x06 */ u8 b2;
+    /* 0x07 */ u8 pad07;
+} Rgb; /* 0x08 */
+
+extern Rgb D_801F19C0[];
 extern ListJ D_80299250;
 extern Group D_802993A0;
 extern Blk D_80290300;
@@ -230,15 +268,14 @@ extern s32 D_8029F43C;
 extern s32 D_8029F460;
 extern f32 D_801F1A78;
 extern f32 D_801F1A7C;
+extern f32 D_801F1A80;
+extern f32 D_801F1A84;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
 extern s16 D_801F19B0;
 extern f32 D_801F1998;
 extern f32 D_801EEC14[];
 extern s32 D_80297BEC;
-extern f32 D_8010B38C;
-extern f32 D_8010B3A8;
-extern f32 D_8010B544;
 
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
@@ -258,8 +295,17 @@ f32 sqrtf(f32 x);
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+/* Defined in code_80155B90.c on a view of its own; what it is handed here is
+ * Glover's actor. */
+void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
 void func_801AA8D4(Actor *b);
+void func_801ADAF8(Bullet *b, Vec3f *pos);
+void func_801AD764(Bullet *b, Actor *t);
+/* Still assembly (code_8015C350.c); code_80139D70.c hands it the three
+ * actors. */
+void func_8015D020(Actor *a);
 void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
 void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
@@ -308,13 +354,15 @@ __inline void func_801A8E54(Bullet *n) {
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 45, ROM
  * 0xC200..0xC570): the unreferenced 0x24-byte "$Revision:" pair every source
- * file in this ROM emits.  Nothing points at it, so rodata migration cannot
- * place it and splat drops it wherever its own ordering falls.  It has to lead
- * the file's rodata by hand or every later literal in the run is emitted 0x24
- * bytes early.  Everything below is in ascending rodata order for the same
- * reason: within an owned block the order of the units in this .c IS the order
- * of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B200.s")
+ * file in this ROM emits, written as the two `#ident` lines it came from.
+ * cc1 puts them at the head of .rdata, unlabelled and unaligned
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata:
+ * within an owned block the order of the units in this .c IS the order of
+ * the bytes. Until this was done the pair was a GLOBAL_ASM pragma for
+ * D_8010B200. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* Unlinks a node from the D_8029F210 registry: the exact inverse of the inline
  * append func_801A8E54 above, built from the same two-tally kind test.  The
@@ -362,9 +410,438 @@ void func_801A8EF8(Bullet *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A9054.s")
+/* Fires bullets of one kind from src and returns the last one made.  A kind
+ * carries up to four muzzles: unk28[] the velocities, unk58[] the offsets,
+ * unk92 how many.  An enemy (an actor whose unkD4->unk02 names one) fires
+ * all of them at once in mode 2 (ai.unk1A4), otherwise the one ai.unk1A5
+ * counts, which mode 1 steps round the kind's unk92; anything else fires the
+ * first, or every one when the kind is 1.  The second flag word, unkB4, says
+ * how velocity and position are made: 2 turns the velocity by the actor's
+ * heading, 1 by its orientation, 4 scatters it, 8 adds the actor's own; 0x40
+ * puts the bullet on one of the actor's collision spheres (the offset's x is
+ * the sphere's number) instead of scaling the offset by the actor's size.
+ * arg2 puts the muzzle flash, func_801AE348, on the first bullet.  The append
+ * at the end is func_801A8E54 inlined.
+ *
+ * What the ROM decided:
+ *  - `cur` is read ahead of the mode test: lbu 0x289 at 0x801A90E4 stands in
+ *    front of lbu 0x288 and the branch on it, and the value is extended
+ *    there too (andi, in the branch's slot).  With `first = ...unk1A5` in
+ *    the else arm the load is behind the branch (370 of 405, LCS).
+ *  - the count in the first block is D_801F0330[kind].unk92 and not
+ *    k->unk92: the ROM indexes the symbol by kind * 0xC0 (0x801A9100,
+ *    0x801A9154), and where kind is known to be 1 cse folds the whole
+ *    address to 0x801F0482 (k->unk92: 364 of 405, LCS).
+ *  - `first = 0;` is written in both arms of the last else-if.  One
+ *    statement ahead of an if/else on the count leaves a one-insn arm, and
+ *    jump.c then loads the 1 ahead of the test and drops the else
+ *    (jump.c:699; 382 of 405, LCS); the ROM keeps both arms and has the
+ *    zero in the test's delay slot, which is reorg merging the two copies.
+ *  - the sphere is `(unk058 + n)->unk00`: the ROM adds the base to the scaled
+ *    index (addu $v0,$v0,$a0 at 0x801A9360); `unk058[n].unk00` adds them the
+ *    other way round and takes other registers (399/405).
+ *  - func_801ADAF8 is handed the actor's position as a second argument
+ *    (addiu $a1,$s1,0x34 at 0x801A951C), as it is by func_801ACDFC; it does
+ *    not read it. */
+Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2) {
+    Vec3f off;
+    Kind *k = &D_801F0330[kind];
+    Bullet *b;
+    s32 first;
+    s32 count;
+    s32 i;
+    s32 cur;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A96A8.s")
+    if (src->unkD4 != NULL && src->unkD4->unk02 != -1) {
+        cur = D_802996E8[src->unkD4->unk02].ai.unk1A5;
+        if (D_802996E8[src->unkD4->unk02].ai.unk1A4 == 2) {
+            count = D_801F0330[kind].unk92;
+            first = 0;
+        } else {
+            first = cur;
+            count = first + 1;
+            if (D_802996E8[src->unkD4->unk02].ai.unk1A4 == 1) {
+                D_802996E8[src->unkD4->unk02].ai.unk1A5++;
+                if (D_802996E8[src->unkD4->unk02].ai.unk1A5 >= D_801F0330[kind].unk92) {
+                    D_802996E8[src->unkD4->unk02].ai.unk1A5 = 0;
+                }
+            }
+        }
+    } else if (kind == 1) {
+        first = 0;
+        count = D_801F0330[kind].unk92;
+    } else {
+        first = 0;
+        count = 1;
+    }
+    for (i = first; i < count; i++) {
+        b = func_801AA5BC(kind);
+        b->act.unk2C = src;
+        if (src == &D_802902D8) {
+            b->unk162 = D_80290188[23];
+            b->unk163 = D_80290188[24];
+            D_80290188[23] = 0xF;
+            b->unk15E = D_8028FBD8.unk556;
+        } else {
+            b->unk162 = 0xF;
+        }
+        if (k->unkB4 & 2) {
+            func_801490AC(&b->act.unk58, &k->unk28[i], src->unk78.y);
+        } else if (k->unkB4 & 1) {
+            func_801499A0(&b->act.unk58, &k->unk28[i], &src->unk9C);
+        } else {
+            b->act.unk58 = k->unk28[i];
+        }
+        if (k->unkB4 & 4) {
+            b->act.unk58.x += (func_80147000(11) - 5) / 20.0f;
+            b->act.unk58.y += (func_80147000(11) - 5) / 20.0f;
+            b->act.unk58.z += (func_80147000(11) - 5) / 20.0f;
+        }
+        if (k->unkB4 & 0x40) {
+            off.x = 0.0f;
+            off.y = 0.0f;
+            off.z = k->unk58[i].z;
+            func_801499A0(&off, &off, &src->unk9C);
+            b->act.unk34 = (src->unkD8->unk058 + (s32)k->unk58[i].x)->unk00;
+            b->act.unk34.x += off.x;
+            b->act.unk34.y += off.y;
+            b->act.unk34.z += off.z;
+        } else {
+            if (src == &D_802902D8 && D_802902D8.unkD4->unk04 == 0x2A) {
+                off.x = 0.0f;
+                off.y = 2.0f;
+                off.z = 8.0f;
+                func_801499A0(&off, &off, &src->unk9C);
+            } else {
+                func_801499A0(&off, &k->unk58[i], &src->unk9C);
+            }
+            off.x *= src->unkBC.x / 0.05;
+            off.y *= src->unkBC.x / 0.05;
+            off.z *= src->unkBC.x / 0.05;
+            b->act.unk34.x = src->unk34.x + off.x;
+            b->act.unk34.y = src->unk34.y + off.y;
+            b->act.unk34.z = src->unk34.z + off.z;
+        }
+        b->act.unk34.x += b->act.unk58.x;
+        b->act.unk34.y += b->act.unk58.y;
+        b->act.unk34.z += b->act.unk58.z;
+        if (k->unkB4 & 8) {
+            b->act.unk58.x += src->unk58.x;
+            b->act.unk58.y += src->unk58.y;
+            b->act.unk58.z += src->unk58.z;
+        }
+        func_801A96A8(b, src, i);
+        func_801ADAF8(b, &src->unk34);
+        if (src == &D_802902D8 && b->unk163 != 0xF) {
+            b->sub[0].unk1D = D_801F19C0[b->unk163 + 1].r;
+            b->sub[0].unk1E = D_801F19C0[b->unk163 + 1].g;
+            b->sub[0].unk1F = D_801F19C0[b->unk163 + 1].b;
+        }
+        if (arg2 != 0 && i == first) {
+            func_801AE348(&b->act.unk34);
+        }
+        func_801A8E54(b);
+    }
+    return b;
+}
+
+
+/* The object at 0x801EFE48: 0x168 bytes of mixed words up to the next thing
+ * anything names (0x801EFFB0), opening with a float.  Only that float is read
+ * here, and as a member: func_801A96A8 forms the address once and loads
+ * through it three times (lui/addiu at 0x801A9B28, lwc1 0x0($v0) x3), where a
+ * scalar of its own is loaded by name each time. */
+typedef struct Unk801EFE48 {
+    /* 0x000 */ f32 unk00;
+    /* 0x004 */ u8  unk04[0x164];
+} Unk801EFE48; /* 0x168 */
+
+extern Unk801EFE48 D_801EFE48;
+/* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
+ * Kinds 0x16 and 0x19 take a copy of the first. */
+extern ActBeh D_801ED8F0[];
+extern f32 D_801F1760;
+extern f32 D_801F1A4C;
+void func_80133900(Actor *a);
+
+/* Dresses a new bullet.  A kind with no sprites (count 0) is a model: it
+ * gets the kind's skeleton and whatever its kind needs -- size and
+ * orientation from the actor that fired it (src), a spin (unkAC), a
+ * behaviour record, a sound -- and the two flags 0x14000.  A kind with
+ * sprites gets each one bound to the kind's animation and colour, centred on
+ * its picture, placed on the bullet and chained behind the one before.
+ * Kind 0x1A also throws three kind-4 bullets of its own, which is the one
+ * place this calls itself.
+ *
+ * The case order is the ROM's block order, which is the source's (0x1A
+ * first, 0x15 last); 0x19 falls into 0x16, 0x1C into 0xF and 0x12 into 0x13,
+ * each of which then asks which of the two it is.
+ *
+ * What the ROM decided:
+ *  - where one float goes to several members, the stores are separate
+ *    statements when the ROM stores x, y, z and reloads the base in between
+ *    (cases 0x17, 0x13, 0x15, 0xB's unkD0), and a chain when it stores in
+ *    reverse through one base: `unk0C = unk08 = 1000.0f` (0x801A9C94).
+ *  - case 0x16's scale goes through `s`: one computation, three stores in
+ *    x, y, z order.
+ *  - cases 0x17 and 0x13 end in the same four statements, written in both;
+ *    jump2 merges them from the quaternion copy on (0x801AA318), which is
+ *    why 0.43f is in the pool once and 14.0f twice.  Likewise the last
+ *    store of cases 0xF and 0x15 (0x801AA3D4).
+ *  - case 0x1B sets unkD0->unk1C twice, either side of the spin.
+ *  - arg2 is only read by case 0xE (0x801A9EE8), which turns the bullet
+ *    half round when it is 0. */
+void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
+    Vec3f d;
+    Quat q;
+    Quat r;
+    Bullet *o;
+    s32 i;
+    f32 s;
+
+    if (D_801F0330[b->kind].count == 0) {
+        b->act.unkC8 = D_801F0330[b->kind].unk10;
+        switch (b->kind) {
+        case 0x1A:
+            func_801785E0(&b->sfx, 0x24, 0x46, &b->act.unk34, 100);
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 4.0f;
+            b->act.unkBC.y *= 4.0f;
+            b->act.unkBC.z *= 4.0f;
+            func_80149428(&d, &D_802902D8.unk34, &b->act.unk34);
+            if (func_80147000(0x18) < (D_802996E8[0].actor.unkD4->unk00 - 1) * 3) {
+                b->act.unk58.y = -2.0f;
+                if (d.x > 0.0f) {
+                    d.x += 400.0f;
+                } else {
+                    d.x -= 400.0f;
+                }
+                b->unk15C = -1;
+            }
+            func_80149604(&d);
+            D_801ED3E0.w = func_801496C8(func_80147460(d.x, d.z));
+            func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+            D_801ED3E0.w = func_801496C8(D_801ED3E0.w + 3.141592654);
+            func_801490AC(&b->act.unk58, &b->act.unk58, D_801ED3E0.w);
+            b->act.unk30 = D_801F1760;
+            b->act.unkAC.xyz.x = d.x;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = d.z;
+            b->act.unkAC.w = 0.2f;
+            b->act.unkD0->unk1C = 1.0f;
+            for (i = 0; i < 3; i++) {
+                o = func_801AA5BC(4);
+                o->act.unk34 = b->act.unk34;
+                o->act.unk58 = b->act.unk58;
+                o->act.unk58.x += func_80147000(21) - 10;
+                o->act.unk58.y += func_80147000(21) - 10;
+                func_801A96A8(o, 0, 0);
+                func_801A8E54(o);
+                o->sub[0].unk24.desc.unk08 = func_80147000(0x100) + 0x138;
+                o->sub[0].unk24.desc.unk0A = func_80147000(0x38) + 0x164;
+                o->sub[1].unk24.desc.unk08 = func_80147000(0x100) + 0x138;
+                o->sub[1].unk24.desc.unk0A = func_80147000(0x38) + 0x164;
+                o->act.unk28 = o->act.unk28 & ~0x20000;
+            }
+            break;
+        case 0x1B:
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= D_801F1A4C;
+            b->act.unkBC.y *= D_801F1A4C;
+            b->act.unkBC.z *= D_801F1A4C;
+            func_80149428(&d, &b->act.unk34, &D_802902D8.unk34);
+            func_80149604(&d);
+            D_801ED3E0.w = func_801496C8(func_80147460(d.x, d.z));
+            func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+            b->act.unkD0->unk1C = 1.0f;
+            b->act.unkAC.xyz.x = d.x;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = d.z;
+            b->act.unkAC.w = 1.0f;
+            b->act.unkD0->unk1C = 1.0f;
+            break;
+        case 0x18:
+            b->act.unkBC.x = D_801EFE48.unk00;
+            b->act.unkBC.y = D_801EFE48.unk00;
+            b->act.unkBC.z = D_801EFE48.unk00;
+            func_80162B60(&b->act);
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkAC.w = 2.0f;
+            b->act.unkD0->unk1C = D_801ED8F0[0].unk1C;
+            break;
+        case 0x19:
+            func_80178134(0x1B, &b->act.unk34, 0x50, func_80147000(0x18) + 0x74);
+        case 0x16:
+            s = b->act.unkD8->unk058[0].unk18 * 0.05 / 9.0;
+            b->act.unkBC.x = s;
+            b->act.unkBC.y = s;
+            b->act.unkBC.z = s;
+            func_80162B60(&b->act);
+            b->act.unkAC.w = 2.0f;
+            func_80148C3C(&b->act.unk9C, &b->act.unkAC);
+            b->act.unk20 = 2;
+            b->act.unkAC.w = 1.0f;
+            *b->act.unkD0 = D_801ED8F0[0];
+            if (b->kind == 0x16) {
+                b->act.unk70 = b->act.unkD0->unk18;
+            } else {
+                b->act.unkD0->unk0C = b->act.unkD0->unk08 = 1000.0f;
+            }
+            break;
+        case 0x10:
+            b->act.unk9C = src->unk9C;
+            b->act.unkBC = src->unkBC;
+            break;
+        case 0x1C:
+            b->act.unk58.y += (f32)func_80147000(0x18) / 3.0;
+            b->act.unkD4->unk00 = 2;
+            b->unk15C = func_80147000(8) * 3;
+            func_80149428(&d, &b->act.unk34, &D_802902D8.unk34);
+            func_80149604(&d);
+            D_801ED3E0.w = func_801496C8(func_80147460(d.x, d.z) + 1.570796327);
+            func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+        case 0xF:
+            func_80142700(&b->act, 4);
+            func_80133900(&b->act);
+            if (b->kind == 0xF) {
+                func_80133998(&b->act, 0, 1, 0, 0.0f);
+                b->act.unk9C = src->unk9C;
+            } else {
+                b->act.unkDC->unk4C = 1.0f;
+            }
+            b->act.unkD0->unk20 = 0.7f;
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 4.0f;
+            b->act.unkBC.y *= 4.0f;
+            b->act.unkBC.z *= 4.0f;
+            break;
+        case 0xA:
+            b->act.unk9C = src->unk9C;
+            b->act.unkD0->unk20 = 0.0f;
+            b->act.unkBC = src->unkBC;
+            break;
+        case 0xE:
+            b->act.unk9C = src->unk9C;
+            b->act.unkD0->unk20 = 0.0f;
+            b->act.unkBC = src->unkBC;
+            if (arg2 == 0) {
+                q.xyz.x = 0.0f;
+                q.xyz.y = 0.0f;
+                q.xyz.z = 1.0f;
+                q.w = 3.1415927f;
+                func_80148C3C(&r, &q);
+                func_801488C0(&q, &b->act.unk9C, &r);
+                b->act.unk9C = q;
+            }
+            break;
+        case 0xB:
+            b->act.unkD4->unk00 = 3;
+            b->act.unkD0->unk20 = 1.0f;
+            b->act.unkD0->unk30 = 0.3f;
+            b->act.unkD0->unk34 = 3.0f;
+            b->act.unkD0->unk38 = 0.01f;
+            b->act.unkD0->unk3C = -40.0f;
+            b->act.unkD0->unk40 = 0.95f;
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 0.3;
+            b->act.unkBC.y *= 0.3;
+            b->act.unkBC.z *= 0.3;
+            b->act.unk9C = D_801ED3D0;
+            func_801B10B8(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.unkD0->unk30);
+            b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C / 8.0f;
+            b->act.unkD0->unk4C = 0.5f;
+            b->act.unkCC->unk0C = 0;
+            b->act.unkCC->unk0D = 0xB4;
+            b->act.unkD0->unk1C = 1.0f;
+            b->act.unkAC.xyz.x = 1.0f;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = 0.0f;
+            b->act.unkAC.w = 0.1f;
+            b->act.unk2C = &D_802902D8;
+            break;
+        case 0xC:
+            b->act.unkD0->unk20 = 1.0f;
+            b->act.unkD0->unk30 = 0.4f;
+            b->act.unkD0->unk34 = 3.0f;
+            b->act.unkD0->unk38 = 0.01f;
+            b->act.unkD0->unk3C = -40.0f;
+            b->act.unkD0->unk40 = 1.0f;
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 0.3;
+            b->act.unkBC.y *= 0.3;
+            b->act.unkBC.z *= 0.3;
+            b->act.unk9C = D_801ED3D0;
+            d.x = func_80147000(5) + 1;
+            d.y = func_80147000(11) - 5;
+            d.z = func_80147000(11) - 5;
+            func_80149568(&d);
+            func_801B10B8(&b->act, &d, 0.07f, b->act.unkD0->unk30);
+            b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C / 6.0f;
+            b->act.unkD0->unk4C = 0.2f;
+            b->act.unkCC->unk0C = 0;
+            b->act.unkCC->unk0D = 0xB4;
+            b->act.unkD0->unk1C = 1.0f;
+            b->act.unkAC.xyz.x = 1.0f;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = 0.0f;
+            b->act.unkAC.w = 0.1f;
+            break;
+        case 0x17:
+            b->act.unkD0->unk20 = 0.0f;
+            b->act.unkD0->unk14 = 0.99f;
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkBC.x = 0.43f;
+            b->act.unkBC.y = 0.43f;
+            b->act.unkBC.z = 0.43f;
+            b->act.unkCC->unk08 = 14.0f;
+            break;
+        case 0x12:
+            func_801785E0(&b->sfx, 0x67, 0x78, &b->act.unk34, 0x50);
+        case 0x13:
+            if (b->kind == 0x13) {
+                func_801785E0(&b->sfx, 0x4A, 0x78, &b->act.unk34, 0x3C);
+            }
+            b->act.unkD0->unk20 = -1.0f;
+            b->act.unkD0->unk14 = 0.99f;
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkBC.x = 0.43f;
+            b->act.unkBC.y = 0.43f;
+            b->act.unkBC.z = 0.43f;
+            b->act.unkCC->unk08 = 14.0f;
+            break;
+        case 0x14:
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkCC->unk08 = 20.0f;
+            break;
+        case 0x15:
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkBC.x = 0.05f;
+            b->act.unkBC.y = 0.05f;
+            b->act.unkBC.z = 0.05f;
+            break;
+        }
+        b->act.unk28 |= 0x14000;
+    } else {
+        if (b->act.unk28 & 0x200000) {
+            b->act.unkD0->unk2C = 1.5f;
+        }
+        for (i = 0; i < D_801F0330[b->kind].count; i++) {
+            func_8014B7F0(&b->sub[i], D_801F0330[b->kind].unk18[i].desc, b->act.unk24);
+            b->sub[i].unk22 = -b->sub[i].unk08->unk0C / 2;
+            b->sub[i].unk23 = -b->sub[i].unk08->unk0E / 2;
+            b->sub[i].unk0C = b->act.unk34;
+            b->sub[i].unk1D = D_801F0330[b->kind].unk18[i].r;
+            b->sub[i].unk1E = D_801F0330[b->kind].unk18[i].g;
+            b->sub[i].unk1F = D_801F0330[b->kind].unk18[i].b;
+            if (i == 0) {
+                func_8014AC1C(&b->sub[0], NULL);
+            } else {
+                func_8014AC1C(&b->sub[i], &b->sub[i - 1]);
+            }
+        }
+    }
+}
+
 
 Bullet *func_801AA5BC(s16 kind) {
     Kind *k = &D_801F0330[kind];
@@ -395,7 +872,7 @@ Bullet *func_801AA5BC(s16 kind) {
     b->unk160 = k->unkA0;
     b->act.unkD0->unk08 = k->unkA8;
     if (b->act.unkD8 != NULL) {
-        b->act.unkD8->unk070 = b->act.unkD8->unk074 = b->act.unk30 = k->unkB0;
+        b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C = b->act.unk30 = k->unkB0;
     }
     b->act.unk70 = k->unkAC;
     b->act.unkD0->unk18 = k->unkAC;
@@ -465,10 +942,10 @@ void func_801AA8D4(Actor *b) {
         o->act.unk58.z = func_80147000(7) - 3;
         func_801A96A8(o, 0, 0);
         func_801A8E54(o);
-        o->sub[0].unk24.unk08 = func_80147000(0x100) + 0xC4;
-        o->sub[0].unk24.unk0A = func_80147000(0x38) + 0xDC;
-        o->sub[1].unk24.unk08 = func_80147000(0x100) + 0xC4;
-        o->sub[1].unk24.unk0A = func_80147000(0x38) + 0xDC;
+        o->sub[0].unk24.desc.unk08 = func_80147000(0x100) + 0xC4;
+        o->sub[0].unk24.desc.unk0A = func_80147000(0x38) + 0xDC;
+        o->sub[1].unk24.desc.unk08 = func_80147000(0x100) + 0xC4;
+        o->sub[1].unk24.desc.unk0A = func_80147000(0x38) + 0xDC;
         o->act.unk28 = o->act.unk28 & ~0x20000;
     }
 }
@@ -478,7 +955,7 @@ void func_801AAA98(Actor *b) {
 
     func_80178134(0x6A, pos, 100, 128);
     func_801B7344(pos, 5, 1.0f);
-    if (func_80148EBC(&D_80290300.unk00C, pos) < D_8010B38C) {
+    if (func_80148EBC(&D_80290300.unk00C, pos) < 1600.0f) {
         func_801743A8(2, 1);
     }
 }
@@ -546,25 +1023,19 @@ void func_801AAD50(Actor *b) {
     Pcl *p = func_801B66D4(0xB, &b->unk40, &D_801ED3C4, 0, 0);
 
     if (p != NULL) {
-        p->unkE8.unk24.unk05 = 2;
+        p->unkE8.unk24.desc.unk05 = 2;
         p->unkE8.unk18 = p->unkE8.unk18 * 3;
         p->unkE8.unk1A = p->unkE8.unk1A * 3;
         p->act.unk24 = 0;
         p->unkE6 = 0;
-        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 3;
-        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 3;
+        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * 3;
+        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * 3;
     }
 }
 
 void func_801AADDC(Actor *b) {
     func_801AA8D4(b);
 }
-
-/* func_801AAA98's own pooled 0.2f.  That function is already C and names the
- * constant as an extern, so there is no .s for the bytes to ride along in and
- * migration would drop them: linker_scripts/symbol_addrs.txt blocks migration
- * and they come in here, at the address they occupy in the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B38C.s")
 
 /* Spawns a burst of six randomised effects at this body's position, then fires
  * off a fixed sequence of follow-up effects/sounds.
@@ -664,7 +1135,7 @@ s32 func_801AB0AC(Bullet *o) {
     if (o->unk15C >= 21) {
         if (o->act.unkD8->unk188 != 0) {
             if (o->act.unkD8->unk189 == 0) {
-                if (o->act.unk64.y <= D_8010B3A8) {
+                if (o->act.unk64.y <= -8.0f) {
                     return 1;
                 }
             }
@@ -673,10 +1144,48 @@ s32 func_801AB0AC(Bullet *o) {
     return 0;
 }
 
-/* func_801AB0AC's own pooled literal -- same case as D_8010B38C above. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B3A8.s")
+/* Slot-1 handler of kind 5: on every other frame (D_802004E0 is the frame
+ * counter func_801AC398 also reads) it drops a kind-6 bullet at its own
+ * position, falling with a random sideways drift, and makes the sound 0xC6
+ * while it rests on something.
+ *
+ * The append is func_801A8E54 inlined, as in func_801AA8D4. The tail is the
+ * three-deep test func_801AB0AC and func_801AB58C end with, minus their
+ * velocity test, and it has to be spelled their way: `if (...) return 1;
+ * return 0;`. jump.c (2.7.2, line 699) turns `if (tests) x = 1; else x = 0;` into
+ * `x = 0; if (tests) x = 1;` only when the then-arm is a single insn, which
+ * puts the ROM's `addu $v0,$zero,$zero` ahead of the first test (reorg then
+ * takes it for that branch's delay slot) and so keeps the tests' temporaries
+ * out of $v0. Written `return o->act.unkD8->unk189 == 0;` behind two early
+ * returns the 0 is loaded once per early return: same length, 102/108. */
+s32 func_801AB140(Bullet *o) {
+    if (!(D_802004E0 & 1)) {
+        Bullet *n = func_801AA5BC(6);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB140.s")
+        n->act.unk34 = o->act.unk34;
+        func_801A96A8(n, 0, 0);
+        func_801A8E54(n);
+        n->act.unk58.x = func_80147000(10) - 5.0f;
+        n->act.unk58.y = -1.0f;
+        n->act.unk58.z = 0.0f;
+        n->sub[0].unk24.desc.unk08 = n->sub[0].unk24.desc.unk08 * 7;
+        n->sub[1].unk24.desc.unk08 = n->sub[1].unk24.desc.unk08 * 7;
+    }
+    if (o->act.unkD8->unk188 != 0) {
+        if (o->act.unkD8->unk189 == 0) {
+            func_80178134(0xC6, &o->act.unk34, 0x64, 0x80);
+        }
+    }
+    if (o->unk15C >= 21) {
+        if (o->act.unkD8->unk188 != 0) {
+            if (o->act.unkD8->unk189 == 0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 
 /* The reach is squared INLINE rather than through a local. A local holding
  * "self radius + n radius" is live across the func_80148EBC call, so it takes
@@ -776,8 +1285,8 @@ s32 func_801AB58C(Bullet *o) {
                 D_8029F468.unk1F != 6) {
                 func_8018C700(0xB, 1);
             }
-            D_8029F978.unkD8->unk074 = (D_8029F978.unkD8->unk074 + 3.0f < 18.0f)
-                                           ? D_8029F978.unkD8->unk074 + 3.0f : 18.0f;
+            D_8029F978.unkD8->unk058[0].unk1C = (D_8029F978.unkD8->unk058[0].unk1C + 3.0f < 18.0f)
+                                           ? D_8029F978.unkD8->unk058[0].unk1C + 3.0f : 18.0f;
             D_8029F978.unk64.x = D_8029F978.unk64.y = D_8029F978.unk64.z =
                 D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
             return 1;
@@ -850,9 +1359,9 @@ s32 func_801AB88C(Bullet *b) {
             o->act.unk58.z = b->act.unk58.z + (func_80147000(4) - 2);
             o->act.unk58.y = b->act.unk58.y + 7.0f;
             func_801A96A8(o, 0, 0);
-            o->sub[0].unk18 = o->sub[0].unk1A = o->sub[0].unk24.unk08 = o->sub[0].unk24.unk0A =
+            o->sub[0].unk18 = o->sub[0].unk1A = o->sub[0].unk24.desc.unk08 = o->sub[0].unk24.desc.unk0A =
                 func_80147000(0x38) + 0x9C;
-            o->sub[0].unk24.unk04 = 0x20;
+            o->sub[0].unk24.desc.unk04 = 0x20;
             func_801A8E54(o);
         }
     }
@@ -864,7 +1373,132 @@ s32 func_801AB88C(Bullet *b) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ABD38.s")
+extern f32 D_801F1A64;
+extern f32 D_801F1A68;
+extern f32 D_801F1A70;
+extern f32 D_801F1A74;
+extern s16 D_801F0F0C;
+extern struct ActSkel *D_8029F0F0;
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* RULING NEEDED: the red channel is a variable.  `r`, `g` and `bl` are the
+ * colour func_8014D61C is called with, set as a triple in each arm of the
+ * inner if; `r` is 0xFF in both.
+ *
+ * What the ROM shows: $a0 is loaded with 0xFF BEFORE the label the two arms
+ * merge at (`addiu $a0,$zero,0xFF` at 0x801ABE4C, in the delay slot of the
+ * non-likely bc1f that picks g/bl, live on both arms; nothing else sets $a0
+ * before the jal at 0x801ABEEC), and the merged tail sign-extends $a1 and $a2
+ * (sll/sra 16 at 0x801ABEC8..D4), so g and bl are s16 variables converted at
+ * ONE call.  A literal argument of that one call is loaded where the call is
+ * expanded, behind the label, and no pass moves it up (the label has two
+ * predecessors, so it starts a block for cse and sched alike, and reorg's
+ * thread for the bc1f ends at it).  The 0xFF ahead of the merge is therefore
+ * a pseudo live across it: a variable.
+ *
+ * What the ROM does not show: where it was assigned.  Two spellings are
+ * 367/367 -- this one, the whole triple at the head of BOTH arms (reorg
+ * fills the slot from the else arm and try_merge_delay_insns deletes the
+ * then-arm's copy), and a single `r = 0xFF;` ahead of the inner if.  This is
+ * the one that holds no literal pre-loaded ahead of a branch.  Measured
+ * against (words of 367): literal 0xFF at the one call with g and bl
+ * variables 336; the call written in each arm 331 (LCS), with or without
+ * locals; one call with g and bl as two ?: on the test 337 (LCS).  The three
+ * are s16: as s32, $a0 gets a sign-extension the ROM does not have (336).
+ *
+ * func_8014D61C's first three parameters are s16 (code_8014A5C0.c): this is
+ * the one caller in the ROM that passes them variables, and it sign-extends
+ * them where a u8 parameter would be masked with `andi 0xFF`.
+ *
+ * Other recoveries, all measured:
+ *  - `if (D_801E7530[0].unk01 != 40) { ...both pushes... }` and NOT an early
+ *    `return 0`: with the early return, cse's extended block after the MAX
+ *    join is fresh, so the player's unk70 / unk34.y accesses come out as
+ *    absolute addresses (lui pairs) where the ROM has 0x3C($s0)/0x4($s0) off
+ *    &D_802902D8.unk34 (276/367 -> 367/367);
+ *  - the clamp is MAX(5.0f, y): the ROM stores unconditionally after a bc1tl
+ *    that picks 5.0f (an `if` gives a conditional store);
+ *  - unkBC.x += D_801F1A64 * 2 / ... : fold turns *2 into the add.s
+ *    $f2,$f2,$f2 at 0x801ABF24;
+ *  - unk0C's clamp is `x < 0.6 ? 0.6 : x` in double: the compare is against
+ *    the double 0.6 and fold pushes the float conversion into the arms, which
+ *    is where the single 0.6f at 0x8010B458 comes from. */
+s32 func_801ABD38(Bullet *b) {
+    Vec3f d1;
+    Vec3f d2;
+    f32 dist1;
+    f32 dist2;
+    s16 r;
+    s16 g;
+    s16 bl;
+
+    if (b->act.unk24 <= D_801F1A6C) {
+        if (b->act.unk24 == D_801F1A6C) {
+            func_80178134(0x63, &b->act.unk34, 0xFF, 0x80);
+            func_801B9974(&b->act.unk34, 0x32, 3000.0f, 0.0f, 1, 6);
+            b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = 0.0f;
+            b->act.unkC8 = D_8029F0F0;
+            b->act.unk28 &= ~0x19;
+        }
+        if (D_801F1A6C / 2.0f < b->act.unk24) {
+            if (D_801F1A6C * 7.0f / 8.0f < b->act.unk24) {
+                r = 0xFF;
+                g = 0xFF;
+                bl = 0xFF;
+            } else {
+                r = 0xFF;
+                g = b->act.unk24 * 8 / (D_801F1A6C * 7.0f) * 255.0f;
+                bl = (b->act.unk24 - D_801F1A6C / 2.0f) * 16.0f / (D_801F1A6C * 7.0f) * 255.0f;
+            }
+            func_8014D61C(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
+        }
+        if (D_801E7530[0].unk01 == 40) {
+            b->act.unkBC.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.unk24);
+            b->act.unk24--;
+        } else {
+            b->act.unkBC.x += D_801F1A64 / (D_801F1A6C * D_801F1A70 - b->act.unk24);
+        }
+        b->act.unkBC.y = b->act.unkBC.x * 0.9;
+        b->act.unkBC.z = b->act.unkBC.x;
+        b->act.unk26 = b->act.unk24 / D_801F1A6C * 100.0f;
+        b->act.unk78.y = func_801496C8(b->act.unk78.y + 0.2);
+        func_8015C350(&b->act.unk9C, &b->act.unk78.x);
+        if (D_801E7530[0].unk01 != 40) {
+        d1.x = D_802902D8.unk34.x - b->act.unk34.x;
+        d1.y = D_802902D8.unk34.y - b->act.unk34.y;
+        d1.z = D_802902D8.unk34.z - b->act.unk34.z;
+        dist1 = sqrtf(d1.x * d1.x + d1.z * d1.z);
+        d2.x = D_8029F978.unk34.x - b->act.unk34.x;
+        d2.y = D_8029F978.unk34.y - b->act.unk34.y;
+        d2.z = D_8029F978.unk34.z - b->act.unk34.z;
+        dist2 = sqrtf(d2.x * d2.x + d2.z * d2.z);
+        if (D_8028FBD8.unk1E == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
+            if (D_801F1A74 <= b->act.unk26) {
+                func_80174058(0);
+            }
+            func_80148D0C(&D_802902D8.unk58, &d1, 14.0f / dist1);
+            D_802902D8.unk58.y = MAX(5.0f, D_802902D8.unk58.y);
+            D_802902D8.unk28 |= 0x1002010;
+            D_802902D8.unk70 = D_8028FBCC;
+            D_802902D8.unk34.y += 1.0f;
+        }
+        if (dist2 <= b->act.unkBC.x * D_801F1A68) {
+            if (D_801F1A74 <= b->act.unk26) {
+                func_801B0DDC();
+            }
+            func_80148D0C(&D_8029F978.unk58, &d2, 7.0f / dist2);
+            D_8029F978.unk58.y = MAX(5.0f, D_8029F978.unk58.y);
+        }
+        }
+    } else {
+        b->act.unkDC->unk0C = ((D_801F0F0C - b->act.unk24) * 0.03 < 0.6) ?
+                                  0.6 : (D_801F0F0C - b->act.unk24) * 0.03;
+        if (func_801A2944(10.0f, &b->act) != 0) {
+            func_80178134(0xB6, &b->act.unk34, 0xFF, 0x80);
+        }
+    }
+    return 0;
+}
 
 s32 func_801AC2F4(Bullet *o) {
     NodeJ *p;
@@ -895,14 +1529,132 @@ s32 func_801AC398(Bullet *b) {
     b->act.unk58.x *= D_801F0330[b->kind].unk88 + 1.0f;
     b->act.unk58.z *= D_801F0330[b->kind].unk88 + 1.0f;
     if (b->act.unkBC.x != D_801F1A7C) {
-        s = b->act.unkD8->unk070 * D_801F1A7C / b->act.unkD8->unk074;
+        s = b->act.unkD8->unk058[0].unk18 * D_801F1A7C / b->act.unkD8->unk058[0].unk1C;
         b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
         b->act.unkCC->unk08 = b->act.unk30 * 0.85;
     }
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC518.s")
+/* Slot-1 handler of record -7: a drifting sphere bigger than Glover
+ * (D_802902D8), which takes him in.  Bit 0 of D_8028FBD8.unk55C says one of
+ * them holds him.  While that is set the sphere just rises on
+ * func_80149724's wave, wanders and speeds up like func_801AC398's;
+ * otherwise it homes on him (unk164).  Above y = 320 it is done (returns 1).
+ * Then, if it is the bigger of the two and nothing holds him yet:
+ *  - his centre well inside it (closer than its radius less half his): it
+ *    takes him -- sets the bit, mixes the two velocities (func_801493EC),
+ *    pushes him out to its own surface (func_80155B90) and, once he rests on
+ *    something, hands him its own rise.  In his state 0x13 with
+ *    D_8028FBD8.unk12 == 1 he knocks it down instead and costs it one of its
+ *    unkD4->unk00; at none it is marked (unk24 = 1).
+ *  - the two merely touching: they are drawn together, the sphere at 1.5
+ *    along the line to him plus his velocity, he stopped dead on that line
+ *    in state 0x12 and nudged along it otherwise; a ball he is holding is
+ *    let go (func_80167604(9)).
+ *
+ * The radius test is `b > his`: the ROM loads the bullet's first
+ * (0x801AC74C) and compares the other way round. */
+s32 func_801AC518(Bullet *b) {
+    Vec3f d;
+    f32 bob;
+    f32 s;
+    f32 dist;
+
+    b->act.unk26 = 100;
+    if (D_8028FBD8.unk55C & 1) {
+        b->unk164 = NULL;
+        bob = func_80149724(12.0f, 0.0f, D_802004E0) / 10.0f;
+        if (bob > 0.0f) {
+            bob = bob * 2.5;
+        }
+        b->act.unk58.y += bob;
+        if (sqrtf(b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z) == 0.0f) {
+            b->act.unk58.x = 0.1f;
+        }
+        func_801490AC(&b->act.unk58, &b->act.unk58, (f32)(func_80147000(21) - 10) / 100.0f);
+        b->act.unk58.x *= D_801F0330[b->kind].unk88 + 1.0f;
+        b->act.unk58.z *= D_801F0330[b->kind].unk88 + 1.0f;
+    } else {
+        b->unk164 = &D_802902D8;
+    }
+    if (b->act.unk34.y > 320.0f) {
+        return 1;
+    }
+    if (b->act.unkBC.x != D_801F1A84) {
+        s = b->act.unkD8->unk058[0].unk18 * D_801F1A84 / b->act.unkD8->unk058[0].unk1C;
+        b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
+        b->act.unkCC->unk08 = b->act.unk30 * 0.85;
+    }
+    if (b->act.unkD4->unk18.f < D_801F1A80) {
+        b->act.unkD4->unk18.f = D_801F1A80;
+    }
+    if (b->act.unk30 > D_802902D8.unk30 && !(D_8028FBD8.unk55C & 1)) {
+        dist = func_80148E48(&b->act.unk34, &D_802902D8.unk34);
+        if (dist < b->act.unk30 - D_802902D8.unk30 / 2.0f) {
+            b->unk164 = NULL;
+            if (b->act.unkD8->unk18A != 0) {
+                b->act.unk58.y = b->act.unk34.y - b->act.unk40.y;
+            }
+            D_8028FBD8.unk504 = 2;
+            D_8028FBD8.unk55C |= 1;
+            if (b->unk160 & 2) {
+                b->unk160 &= ~2;
+                b->act.unk58.y = 0.0f;
+            }
+            func_801493EC(&b->act.unk58, &b->act.unk58, 0.9f, &D_802902D8.unk58, 0.1f);
+            func_80155B90(&D_802902D8, &b->act.unk34, b->act.unk30);
+            if (D_802902D8.unkD8->unk188 != 0) {
+                func_80149318(&D_802902D8.unk58, &b->act.unk58);
+                D_802902D8.unk58.x *= 0.6;
+                D_802902D8.unk58.z *= 0.6;
+                D_802902D8.unk58.y = b->act.unk58.y;
+            }
+            if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 1) {
+                func_801B10B8(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.unkD0->unk30);
+                b->act.unkD4->unk1C = b->act.unkD0->unk3C * -3.141592654 / 10.0;
+                b->act.unk26 = 200;
+                b->act.unk28 |= 0x1000000;
+                b->act.unk58.y -= 5.0f;
+                if (--b->act.unkD4->unk00 == 0) {
+                    b->act.unk24 = 1;
+                }
+            } else if (!(b->act.unk28 & 0x1000000) || b->act.unk58.y >= -0.5) {
+                b->act.unk28 &= ~0x1000000;
+                bob = func_80149724(12.0f, 0.0f, D_802004E0) / 10.0f;
+                if (bob > 0.0f) {
+                    bob = bob * 2.5;
+                }
+                b->act.unk58.y += bob;
+            }
+        } else if (dist < b->act.unk30 + D_802902D8.unk30) {
+            if (D_802902D8.unkD4->unk04 == 0x12 || D_802902D8.unkD4->unk04 == 0x13) {
+                D_8028FBD8.unk55C |= 1;
+            }
+            if (D_8029F978.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0) {
+                func_80167604(9);
+            }
+            d.x = D_802902D8.unk34.x - b->act.unk34.x;
+            d.y = D_802902D8.unk34.y - b->act.unk34.y;
+            d.z = D_802902D8.unk34.z - b->act.unk34.z;
+            func_80149568(&d);
+            d.x *= 1.5;
+            d.y *= 1.5;
+            d.z *= 1.5;
+            b->act.unk58.x = d.x + D_802902D8.unk58.x;
+            b->act.unk58.y = d.y + D_802902D8.unk58.y;
+            b->act.unk58.z = d.z + D_802902D8.unk58.z;
+            func_801492D4(&d);
+            if (D_802902D8.unkD4->unk04 == 0x12) {
+                D_802902D8.unk58 = d;
+            } else {
+                func_80148D50(&D_802902D8.unk58, &d, 0.2f);
+            }
+        }
+    }
+    return 0;
+}
+
 
 /* vel's initializer is the twelve bytes at 0x8010B4EC: cc1 puts it in this
  * function's .rdata chunk, ahead of its float pool, and copies it with three
@@ -946,7 +1698,239 @@ s32 func_801ACBD0(Bullet *b) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACDFC.s")
+/* The bullets' frame: for every bullet, its sound, its kind's slot-1 handler
+ * (a non-zero return starts its end), the boxes of code_801B4010's registry
+ * it is inside (flag 0x200000, func_801B5F74), its fuse (unk24 counts down
+ * to the slot-0 handler, the kind's end effect unk91 and removal), its move
+ * (func_8015D020), what it touches -- the actor func_8015D020 left in
+ * unk2C, D_802902D8 or D_8029F978 by flags -- its sprites, its trail (the
+ * kind's unk90, tinted by unk162) and finally the steering towards unk164.
+ *
+ * The steering: `d` is the way to the target, which for kind 0x1D is a bare
+ * position (func_801ADAF8 stores one there).  Inside the two radii the
+ * bullet hits (func_801AD764).  Kinds flagged 0x20 are simply pushed along
+ * `d`.  The rest turn their heading towards the target's by at most the
+ * kind's unk8C a frame (times the bullet's age under flag 0x10), keep their
+ * horizontal speed plus the kind's unk88, and climb or dive by unk88 a frame
+ * according to whether the height they would still gain or lose while
+ * braking at that rate, (a + |vy|) * vy / 2a, falls short of the target's.
+ *
+ * What the ROM decided:
+ *  - the three removals and the two hits are written out where they happen;
+ *    jump2 merges them (0x801AD194, 0x801AD440).
+ *  - `if (kind == 0x1A) ... else if (kind == 0x1B) ...` with the same body
+ *    twice: one `||` of the two is folded into a range test, as the ROM has
+ *    for the same shape in func_801AC518 (593 of 602, LCS); here it tests
+ *    26, then 27, and jump2 merges the bodies.
+ *  - the turn is clamped with MIN inside the one argument: fold spreads the
+ *    subtraction over the ?:, so each arm computes its angle straight into
+ *    $f12 and there are two calls for jump2 to merge, not four.  It is also
+ *    what keeps the loop at 576 insns for loop.c: at 582, the four-call
+ *    spelling, &D_8029F978.unk34 is no longer worth a register (measured:
+ *    moved at 577, not at 581), and the ROM has it in $s5.
+ *  - `stop` is the product in one statement: fold spreads `* vy` over the
+ *    ?: of ABS as well, saving vy once ahead of the test, and jump2 merges
+ *    the two multiplies behind the arms.  A local for vy, or the sum in a
+ *    statement of its own, loads or orders them differently.
+ *  - `t` is one variable for sqrtf's argument and for the kind's unk88 at
+ *    the end: the second lives in $f12 (0x801AD66C), the register the first
+ *    is tied to by sqrtf's out-of-line call, where a temporary of its own
+ *    would take $f4.  Likewise `turn` is reused for the climb: it is in $f22
+ *    both times, and a variable of its own takes $f2.
+ *  - d is set x, z, y for kind 2, as func_801AA74C sets its vector: the ROM
+ *    stores z ahead of y and has x in the call's delay slot.  z, x, y and
+ *    z, y, x give the same bytes; the four orders and chains with y ahead
+ *    of z do not (600/602).
+ *  - func_801AE2E8 is handed the bullet's unk163 as a fourth argument
+ *    (lb $a3 at 0x801AD2F8), as every caller in the ROM hands it one; it
+ *    does not read it. */
+void func_801ACDFC(void) {
+    Vec3f d;
+    Bullet *b;
+    Bullet *next;
+    NodeJ *p;
+    Actor *held;
+    Pcl *o;
+    s32 i;
+    f32 turn;
+    f32 speed;
+    f32 want;
+    f32 cur;
+    f32 diff;
+    f32 t;
+    f32 stop;
+
+    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = next) {
+        next = b->prev;
+        if (b->sfx.unk04 != 0) {
+            func_80178760(&b->sfx);
+        }
+        if (D_801F0330[b->kind].unkBC != NULL) {
+            if (D_801F0330[b->kind].unkBC(b) != 0) {
+                b->act.unk24 = 1;
+            }
+        }
+        if (b->act.unk28 & 0x200000) {
+            b->act.unkD4->unk09 = 0;
+            for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
+                if (func_80148F10(&p->unk0C, &b->act.unk34) != 0) {
+                    func_801B5F74(&b->act, p, 1);
+                }
+            }
+        }
+        if (b->act.unk24 > 0) {
+            b->act.unk24--;
+            if (b->act.unk24 <= 0) {
+                if (D_801F0330[b->kind].unkB8 != NULL) {
+                    D_801F0330[b->kind].unkB8(&b->act);
+                }
+                if (D_801F0330[b->kind].unk91 != 0x18) {
+                    func_801B66D4(D_801F0330[b->kind].unk91, &b->act.unk34, &D_801ED3C4, 0, 0);
+                }
+                func_801A8EF8(b);
+                continue;
+            }
+        }
+        if (b->act.unkC8 == NULL && b->sub[0].unk08 == NULL) {
+            if (D_801F0330[b->kind].unkB8 != NULL) {
+                D_801F0330[b->kind].unkB8(&b->act);
+            }
+            func_801A8EF8(b);
+            continue;
+        }
+        held = b->act.unk2C;
+        b->act.unk28 &= ~0x44000000;
+        func_8015D020(&b->act);
+        if (held != b->act.unk2C) {
+            func_801AD764(b, b->act.unk2C);
+            continue;
+        }
+        if (D_801E7530[0].unk01 != 40 && !(b->act.unk28 & 8)) {
+            if (b->act.unk28 & 0x20000) {
+                if (func_80148EBC(&D_802902D8.unk34, &b->act.unk34) <=
+                    (D_802902D8.unk30 + b->act.unk30) * (D_802902D8.unk30 + b->act.unk30)) {
+                    if (b->unk160 & 0x10) {
+                        D_8028FBD8.unk560 = 40;
+                    }
+                    func_801743A8(0, 1);
+                    if (b->kind == 0x1A) {
+                        b->act.unk24 = 1;
+                    }
+                }
+            }
+            if (b->act.unk28 & 0x140000) {
+                if (func_80148EBC(&D_8029F978.unk34, &b->act.unk34) <=
+                    (D_802902D8.unk30 + b->act.unk30) * (D_8029F978.unk30 + b->act.unk30)) {
+                    if (b->act.unk28 & 0x100000) {
+                        func_801B0DDC();
+                    } else {
+                        func_801AEC14();
+                    }
+                }
+            }
+        }
+        for (i = 0; i < D_801F0330[b->kind].count; i++) {
+            b->sub[i].unk0C = b->act.unk34;
+        }
+        if (b->act.unk22 == 0) {
+            func_801A8EF8(b);
+            continue;
+        }
+        b->unk15C++;
+        if (D_801F0330[b->kind].unk90 != 0x18) {
+            o = func_801B66D4(D_801F0330[b->kind].unk90, &b->act.unk40, &D_801ED3C4, 0, 0);
+            if (o != NULL) {
+                o->unkE8.unk1D = D_801F19C0[b->unk162 + 1].r2;
+                o->unkE8.unk1E = D_801F19C0[b->unk162 + 1].g2;
+                o->unkE8.unk1F = D_801F19C0[b->unk162 + 1].b2;
+                if (b->kind == 0x1A) {
+                    o->unkE8.unk18 = o->unkE8.unk18 * 5;
+                    o->unkE8.unk1A = o->unkE8.unk1A * 5;
+                    o->unkE8.unk24.desc.unk08 = o->unkE8.unk24.desc.unk08 * 5;
+                    o->unkE8.unk24.desc.unk0A = o->unkE8.unk24.desc.unk0A * 5;
+                }
+            }
+        }
+        if (b->unk160 & 8) {
+            func_801ADAF8(b, &b->act.unk34);
+        }
+        if (b->kind == 2) {
+            d.x = 4.0f;
+            d.z = 0.0f;
+            d.y = 0.0f;
+            func_801490AC(&d, &d, func_80147000(7));
+            func_801AE2E8(10, &b->act.unk40, &d, b->unk163);
+        }
+        if (b->unk164 == NULL) {
+            continue;
+        }
+        if (b->kind == 0x1D) {
+            d.x = ((Vec3f *)b->unk164)->x - b->act.unk34.x;
+            d.y = ((Vec3f *)b->unk164)->y - b->act.unk34.y;
+            d.z = ((Vec3f *)b->unk164)->z - b->act.unk34.z;
+        } else {
+            d.x = b->unk164->unk34.x - b->act.unk34.x;
+            d.y = b->unk164->unk34.y - b->act.unk34.y;
+            d.z = b->unk164->unk34.z - b->act.unk34.z;
+        }
+        if (b->kind == 0x1A) {
+            d.y += 150.0f;
+        } else if (b->kind == 0x1B) {
+            d.y += 150.0f;
+        }
+        if (!(b->act.unk28 & 8) && b->unk15C > D_801F0330[b->kind].unk9E &&
+            d.x * d.x + d.y * d.y + d.z * d.z <=
+                (b->unk164->unk30 + b->act.unk30) * (b->unk164->unk30 + b->act.unk30)) {
+            func_801AD764(b, b->unk164);
+            continue;
+        }
+        if (b->unk15C < -D_801F0330[b->kind].unk9E) {
+            continue;
+        }
+        if (D_801F0330[b->kind].unkB4 & 0x20) {
+            func_80149568(&d);
+            func_80148D0C(&b->act.unk58, &d, D_801F0330[b->kind].unk88);
+            continue;
+        }
+        if (D_801F0330[b->kind].unkB4 & 0x10) {
+            turn = D_801F0330[b->kind].unk8C * b->unk15C;
+        } else {
+            turn = D_801F0330[b->kind].unk8C;
+        }
+        t = b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z;
+        speed = sqrtf(t);
+        want = func_801496C8(func_80147460(d.x, d.z));
+        if (speed != 0.0f) {
+            b->act.unk58.x *= 1.0f / speed;
+            b->act.unk58.z *= 1.0f / speed;
+            cur = func_801496C8(func_80147460(b->act.unk58.x, b->act.unk58.z));
+        } else {
+            cur = want;
+        }
+        diff = func_801494CC(cur, want);
+        if (diff > 0.0f) {
+            cur = func_801496C8(cur - MIN(turn, diff));
+        } else if (diff < 0.0f) {
+            cur = func_801496C8(cur + MIN(turn, -diff));
+        }
+        b->act.unk58.x = sinf(cur);
+        b->act.unk58.z = cosf(cur);
+        stop = (D_801F0330[b->kind].unk88 + ABS(b->act.unk58.y)) * b->act.unk58.y;
+        t = D_801F0330[b->kind].unk88;
+        stop = stop / (t * 2.0f);
+        if (stop < d.y) {
+            turn = t;
+        } else {
+            turn = -t;
+        }
+        if (b->unk15C >= 0) {
+            b->act.unk58.y += turn;
+            b->act.unk58.x *= speed + D_801F0330[b->kind].unk88;
+            b->act.unk58.z *= speed + D_801F0330[b->kind].unk88;
+        }
+    }
+}
+
 
 /* A bullet hitting t.  The footprint's unk8A is computed AFTER the unk0C,
  * unk38 and unk30 stores: each is a store through a varying struct address,
@@ -1035,7 +2019,7 @@ void func_801AD764(Bullet *b, Actor *t) {
  * POSITION, not an actor: the nearest enemy's is turned into &actor->unk34
  * (`addiu 0x34` on the stored pointer at 0x801ADCDC) and a group element's
  * &spr.unk0C is stored as is (0x801ADD44). */
-void func_801ADAF8(Bullet *b) {
+void func_801ADAF8(Bullet *b, Vec3f *pos) {
     f32 best;
     f32 d;
     s32 i;
@@ -1088,11 +2072,69 @@ void func_801ADAF8(Bullet *b) {
     }
 }
 
-/* func_801AE2E8's own pooled literal -- same case as D_8010B38C above: the
- * function is C, so migration has nowhere to put the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B544.s")
+/* A hit of kind idx on the enemy whose actor is t: adds delta to that enemy's
+ * tally and acts on it.  Kind 0 stops its two sounds.  Kind 2 copies the
+ * unk48 of the actor's behaviour record into the unk1C of one of its
+ * collision spheres (the first for actor kinds 0x21 and 0x26; the last in
+ * level 0x17) and clears the tally
+ * -- except that in level 0x17 an actor that is not kind 0x28 stands for
+ * enemy 0: it gets the copy only once enemies 1 and 2 have a zero tally, and
+ * until then its own tally is pinned at 50.
+ *
+ * 0x8029999C, which the ROM forms once and keeps in $a1, is
+ * &D_802996E8[0].ai.unk1D0; the loop's 0x802999B0 is &D_802996E8[0].unk2C8,
+ * which cse derives from it (`addiu $s3,$a1,0x14`).  The loop is
+ * func_801AE0CC's, member for member.
+ *
+ * The clearing store is written in both arms that reach it, and with [idx],
+ * not [2].  The ROM's `addu $v0,$v0,$a1 / sh $zero,0x4($v0)` reuses the base
+ * register of the += at the top, which cse can only do along a path it
+ * follows from there: one shared statement behind the if/else sits after a
+ * label with two predecessors, starts a new cse block and forms its address
+ * afresh (122/129).  Along that path cse also knows idx == 2 from the
+ * switch's own `bne`, so the index folds to the displacement 4.  The store
+ * of 50 has the same spelling and comes out with the full index arithmetic
+ * (`sll 16 / sra 15`) because its block is entered from two tests.  jump2
+ * then merges the two identical tails.
+ *
+ * `case 1: break;` is the middle node of the three-node tree the ROM tests
+ * (`beq 1`, `slti 2`, then 2 and 0), as in func_801AE0CC below -- here all
+ * three values are the ROM's. */
+void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
+    s32 i;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADDC4.s")
+    if (t->unk20 != 0x1F) {
+        D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] += delta;
+        switch (idx) {
+        case 2:
+            if (D_801E7530[0].unk01 == 0x17) {
+                if (t->unk20 == 0x28) {
+                    t->unkD8->unk058[7].unk1C = t->unkD0->unk48;
+                    D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
+                } else if (D_802996E8[1].ai.unk1D0[2] == 0 && D_802996E8[2].ai.unk1D0[2] == 0) {
+                    D_802996E8[0].actor.unkD8->unk058[7].unk1C = D_802996E8[0].actor.unkD0->unk48;
+                    D_802996E8[0].ai.unk1D0[2] = 0;
+                } else {
+                    D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 50;
+                }
+            } else if (t->unk20 == 0x21 || t->unk20 == 0x26) {
+                t->unkD8->unk058[0].unk1C = t->unkD0->unk48;
+                D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
+            }
+            break;
+        case 0:
+            for (i = 0; i < 2; i++) {
+                if (D_802996E8[t->unkD4->unk02].unk2C8[i].handle != 0) {
+                    func_80178704(&D_802996E8[t->unkD4->unk02].unk2C8[i]);
+                }
+            }
+            break;
+        case 1:
+            break;
+        }
+    }
+}
+
 
 /* The i == 4 test is spelled inverted -- `if (i != 4) { table } else { call }`
  * -- because the ROM reaches the call arm by a TAKEN branch and falls through
@@ -1198,14 +2240,21 @@ void func_801AE244(void) {
     }
 }
 
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2) {
+/* A particle of kind arg0 with a short life, sunk by 5.  arg3 is not read,
+ * and it is a parameter all the same: all four callers in the ROM load $a3
+ * for it (func_801ACDFC here, lb at 0x801AD2F8; func_80174D4C twice and
+ * func_801AEE04 with `addiu $a3,$a3,-0x3E8` ahead of the jal).  s32 is the
+ * type func_80174D4C's calls were measured with: code_80165340.c is
+ * byte-identical with this prototype in scope and with the unprototyped
+ * declaration it kept while this one had three parameters. */
+void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
     Pcl *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {
-        p->unkE8.unk34 = 0xF;
-        p->unkE8.unk24.unk0E = 0xF;
+        p->unkE8.unk24.unk10 = 0xF;
+        p->unkE8.unk24.desc.unk0E = 0xF;
         p->act.unk28 = p->act.unk28 | 1;
-        p->act.unk34.y = p->act.unk34.y - D_8010B544;
+        p->act.unk34.y = p->act.unk34.y - 5.0f;
     }
 }
 
@@ -1219,28 +2268,24 @@ void func_801AE348(Vec3f *pos) {
         p->unkE8.unk1F = 0xFF;
         p->unkE8.unk18 = p->unkE8.unk18 * 4;
         p->unkE8.unk1A = p->unkE8.unk1A * 4;
-        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 0.5;
-        p->unkE8.unk24.unk05 = 5;
+        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * 0.5;
+        p->unkE8.unk24.desc.unk05 = 5;
         p->act.unk24 = 12;
         p->unkE6 = 12;
-        p->unkE8.unk34 = 6;
-        p->unkE8.unk24.unk0E = 6;
-        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
+        p->unkE8.unk24.unk10 = 6;
+        p->unkE8.unk24.desc.unk0E = 6;
+        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * 4;
     }
     p = func_801B66D4(0xB, pos, &D_801ED3C4, (s32)&p->unkE8, 0);
     if (p != NULL) {
         p->unkE8.unk18 = p->unkE8.unk18 * 4;
         p->unkE8.unk1A = p->unkE8.unk1A * 4;
-        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * 0.5;
-        p->unkE8.unk24.unk05 = 5;
+        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * 0.5;
+        p->unkE8.unk24.desc.unk05 = 5;
         p->act.unk24 = 12;
         p->unkE6 = 12;
-        p->unkE8.unk34 = 6;
-        p->unkE8.unk24.unk0E = 6;
-        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
+        p->unkE8.unk24.unk10 = 6;
+        p->unkE8.unk24.desc.unk0E = 6;
+        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * 4;
     }
 }
-
-/* The last eight bytes of the run, after func_801AE348's pool: nothing in
- * .text names them, so they are carried by hand. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B568.s")

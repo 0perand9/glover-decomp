@@ -30,9 +30,8 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Nothing here is decompiled yet.  The point of the carve is that it can be:
- * a function in an uncarved blob cannot be worked at all, because its object's
- * rodata ownership and its neighbours are unknown.
+ * This is the particle system: func_801B6370 sets it up, func_801B66D4 makes
+ * a particle, and the functions behind them throw rings and bursts of them.
  */
 
 #include "common.h"
@@ -55,8 +54,21 @@ typedef struct PclKind {
 } PclKind; /* 0x14 */
 
 extern PclKind D_801F1F04[];
+/* What each kind's sprite animates from, indexed like D_801F1F04
+ * (`sll $v1,$a0,4` at 0x801B6920); it sits directly behind the 38 textures
+ * of D_801F1B24, whose frame arrays its entries point into. */
+extern WidgetDesc D_801F1D84[];
+/* Set to turn particles off: func_801B66D4 makes none. */
+extern s32 D_801F1B20;
 
-/* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
+/* An actor's collision block, as far as this file reaches into it: the
+ * two radii of its first sphere, +0x70 and +0x74 (swc1 at 0x801B6A2C/30). */
+struct ActCol {
+    /* 0x00 */ u8  pad00[0x58];
+    /* 0x58 */ Hit unk58[8];
+};
+
+/* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
  * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
@@ -65,23 +77,201 @@ extern PclKind D_801F1F04[];
  * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
  * the rodata runs", has the mechanism.
  *
- * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
- * head of the run.  Nothing points at it, so rodata migration cannot place it
- * and splat drops it wherever its own ordering falls; it has to lead the
- * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * Every standalone D_* pragma in this file is an unreferenced or shared pool
- * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
- * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BCC0.s")
+ * Inside an owned block the order of the units in this .c is the order of
+ * the bytes: the functions are listed ASCENDING BY RODATA ADDRESS. There
+ * is no GLOBAL_ASM left in this file.
+ *
+ * The head of the run is the unreferenced "$Revision:" pair every source file
+ * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
+ * them at the head of .rdata, unlabelled and unaligned, 0x24 bytes
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BCE4.s")
+/* One animated texture of the particle system: a base name, the number of
+ * frames and the frames' pictures. 0x10 bytes, 38 of them at 0x801F1B24
+ * (`slti $v0,$s5,0x26` at 0x801B6534). Two other files step over the table by
+ * the same stride and hand &unk00 to func_80141720 (their Unk801F1B24 names
+ * only that member). */
+typedef struct PclTex {
+    /* 0x00 */ s32 *unk00;          /* the frames: sw at 0x801B6470; indexed at 0x801B6508 */
+    /* 0x04 */ s16  unk04;          /* how many: lh at 0x801B63D4, sh at 0x801B6438 */
+    /* 0x06 */ s16  unk06;          /* set when unk04 is given and not to be counted: lh at 0x801B63C8 */
+    /* 0x08 */ char unk08[8];       /* the base name, sprintf's %s: 0x801B63F8 */
+} PclTex; /* 0x10 */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6370.s")
+extern PclTex D_801F1B24[];
+/* The particles' ActBeh records, one each: 120 * 0x50 bytes end where the
+ * pool D_802A2000 begins. */
+extern ActBeh D_8029FA80[];
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B66D4.s")
+s32 func_80139CA0(char *name);
+int sprintf(char *dst, const char *fmt, ...);
 
-void func_801B6A78(Pcl *p) {
+/* Sets the particle system up. Counts the frames of every texture whose
+ * count is not given, by asking for "<name>01.bmp", "<name>02.bmp", ... until
+ * one is missing; allocates one array for all the frames ("SFL_Tex") and
+ * shares it out, binding each frame; then clears the 120 particles and gives
+ * each its ActBeh.
+ * `while (more == 1)`, not do-while: the 1 it is compared with is loaded in
+ * the else arm (0x801B63E8), which is where loop.c leaves the invariant of a
+ * loop entered at its test; a do-while's is hoisted to the top of the
+ * function. The last loop counts in `n`: its counter is in $s1 like the two
+ * frame counters, not in $s5 like `i`. */
+void func_801B6370(void) {
+    char name[0x100];
+    s32 pic;
+    s32 i;
+    s32 n;
+    s32 total;
+    s32 more;
+
+    total = 0;
+    for (i = 0; i < 0x26; i++) {
+        more = 1;
+        if (D_801F1B24[i].unk06 != 0) {
+            total += D_801F1B24[i].unk04;
+        } else {
+            n = 0;
+            while (more == 1) {
+                sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
+                func_8014FCF8((void **)&pic, func_80139CA0(name), 0);
+                if (pic == 0) {
+                    more = 0;
+                } else {
+                    n++;
+                }
+            }
+            D_801F1B24[i].unk04 = n;
+            total += n;
+        }
+    }
+    D_801F1B24[0].unk00 = func_8013FCDC(total * 4, 0, "SFL_Tex");
+    for (i = 0; i < 0x26; i++) {
+        if (i != 0) {
+            D_801F1B24[i].unk00 = D_801F1B24[i - 1].unk00 + D_801F1B24[i - 1].unk04;
+        }
+        if (D_801F1B24[i].unk04 != 0) {
+            for (n = 0; n < D_801F1B24[i].unk04; n++) {
+                sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
+                func_8014FCF8((void **)&pic, func_80139CA0(name), 1);
+                D_801F1B24[i].unk00[n] = pic;
+            }
+        }
+    }
+    for (n = 0; n < 120; n++) {
+        D_802A2000[n].unkE4 = 0;
+        func_8013FBC0((u8 *)&D_802A2000[n].act, 0xE4);
+        D_802A2000[n].act.unkD0 = &D_8029FA80[n];
+        D_802A2000[n].act.unk20 = 3;
+        D_802A2000[n].act.unk70 = 0.7f;
+        D_802A2000[n].act.unkD0->unk1C = 1.0f;
+        D_802A2000[n].act.unk28 = 5;
+        D_802A2000[n].act.unkD0->unk00 = 0.0f;
+        D_802A2000[n].act.unkD0->unk08 = 10.0f;
+        D_802A2000[n].act.unkD0->unk20 = 0.9f;
+        D_802A2000[n].act.unkD0->unk10 = 0.2f;
+        D_802A2000[n].act.unkD0->unk14 = 0.1f;
+        D_802A2000[n].act.unkD0->unk18 = D_802A2000[n].act.unk70;
+        D_802A2000[n].act.unkD0->unk30 = 0.0f;
+        D_802A2000[n].act.unk9C = D_801ED3D0;
+        D_802A2000[n].act.unkBC.x = 1.0f;
+        D_802A2000[n].act.unkBC.y = 1.0f;
+        D_802A2000[n].act.unkBC.z = 1.0f;
+        D_802A2000[n].unkE8.next = NULL;
+    }
+}
+
+/* Makes a particle of the given kind at `pos`, moving by `vel`, and returns
+ * it; NULL when particles are off, when the place is too far from the camera
+ * (1500 units, except in level 0x28) or behind it, or when the pool is full.
+ * `arg4` is a particle to reuse instead of taking a free one
+ * (func_801B6A78 passes the dying one); `arg3` is the sprite the new one is
+ * linked behind. Kinds from 0x17 up are kind 0x17 drawn with frame
+ * kind - 0x17.
+ * The four chained assignments are the ROM's store order (right to left):
+ * unkD0->unk18 before unk70, unkE4 before unk22, unkE6 before unk24, and
+ * the collision radii +0x74 before +0x70. */
+Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
+    Pcl *p = (Pcl *)arg4;
+    s32 i;
+
+    if (D_801F1B20 != 0) {
+        return NULL;
+    }
+    if (D_801E7530[0].unk01 != 0x28) {
+        if (func_80148EBC(&D_8028F8E0.unk34, pos) > 2250000.0f) {
+            return NULL;
+        }
+    }
+    if (!func_80160E80(&D_8028F8E0, pos, 3.1415927f)) {
+        return NULL;
+    }
+    if (p == NULL) {
+        i = 0;
+        while (D_802A2000[i].unkE4 != 0) {
+            i++;
+        }
+        if (i >= 0x78) {
+            return NULL;
+        }
+        p = &D_802A2000[i];
+    }
+    p->act.unk58 = *vel;
+    if (kind >= 0x17) {
+        p->unkE5 = 0x17;
+        p->act.unk58.y = 1.0f;
+    } else {
+        p->unkE5 = kind;
+        p->unkE8.unk24.unk12 = 0;
+    }
+    p->act.unkC8 = NULL;
+    p->act.unk78.x = 0.0f;
+    p->act.unk78.y = 0.0f;
+    p->act.unk78.z = 0.0f;
+    p->act.unkBC.x = 1.0f;
+    p->act.unkBC.y = 1.0f;
+    p->act.unkBC.z = 1.0f;
+    p->act.unk30 = D_801F1F04[p->unkE5].unk08;
+    p->act.unk28 = D_801F1F04[p->unkE5].unk00;
+    p->act.unk70 = p->act.unkD0->unk18 = D_801F1F04[p->unkE5].unk0C;
+    p->act.unk34 = *pos;
+    p->act.unk40 = *pos;
+    p->act.unk22 = p->unkE4 = 1;
+    p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + func_80147000(D_801F1F04[p->unkE5].unk06);
+    if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
+        func_8014B7F0(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
+        if (kind >= 0x17) {
+            p->unkE8.unk24.unk12 = kind - 0x17;
+            p->unkE8.unk08 = p->unkE8.unk24.desc.unk00->unk00[p->unkE8.unk24.unk12];
+        }
+        p->unkE8.unk1F = p->unkE8.unk1E = p->unkE8.unk1D = 0xFF;
+        p->unkE8.unk22 = -p->unkE8.unk08->unk0C / 2;
+        p->unkE8.unk23 = -p->unkE8.unk08->unk0E / 2;
+        p->unkE8.unk0C = p->act.unk34;
+        func_8014AC1C(&p->unkE8, (Spr *)arg3);
+    } else {
+        p->unkE8.unk08 = NULL;
+        p->unkE8.unk24.desc.unk05 = 0;
+        p->act.unk26 = 0x64;
+    }
+    if (p->act.unk28 & 0x18) {
+        func_80142700(&p->act, 2);
+        p->act.unkD8->unk58[0].unk18 = p->act.unkD8->unk58[0].unk1C = p->act.unk30;
+    }
+    if (p->unkE5 == 0xD) {
+        func_80142700(&p->act, 0x18);
+    }
+    return p;
+}
+
+/* Retires a particle: replaces it by its kind's successor (PclKind.unk10),
+ * or frees it when there is none (0x18).
+ * `__inline` without `static`: func_801B6B3C below has this body open-coded
+ * twice (0x801B6C6C and 0x801B7000) and the ROM has the function itself here
+ * as well. */
+__inline void func_801B6A78(Pcl *p) {
     if (D_801F1F04[p->unkE5].unk10 != 0x18) {
         p->unkE4 = 0;
         func_8014ACB4(&p->unkE8);
@@ -97,7 +287,95 @@ void func_801B6A78(Pcl *p) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B6B3C.s")
+void func_801B7344(Vec3f *pos, s32 n, f32 y);
+void func_8015D020(Actor *a);
+
+/* The particles' frame. For each one in use: a kind 0xD particle sheds a
+ * kind 0x16 one of its own colour; a particle whose kind has frames but
+ * which has no picture is retired at once; otherwise kind 4 shrinks, the
+ * sprite follows the actor, the actor is moved (func_8015D020) unless flag
+ * 0x800000 says not to, kind 0x14 pulses its size and wanders, and the
+ * lifetime in act.unk24 counts down -- at zero kind 4 bursts (one kind 0
+ * particle, or a ring of three and a double-size one) and the particle is
+ * retired.
+ * Retiring is func_801B6A78, open-coded at both places: it is `__inline`
+ * above, and its out-of-line copy is still in the ROM for other files. */
+void func_801B6B3C(void) {
+    Vec3f v;
+    Pcl *q;
+    s32 i;
+    f32 f;
+    Vec3f *s;
+
+    for (i = 0; i < 120; i++) {
+        if (D_802A2000[i].unkE4) {
+            if (D_802A2000[i].unkE5 == 0xD) {
+                q = func_801B66D4(0x16, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                if (q != NULL) {
+                    q->unkE8.unk1D = D_802A2000[i].unkE8.unk1D;
+                    q->unkE8.unk1E = D_802A2000[i].unkE8.unk1E;
+                    q->unkE8.unk1F = D_802A2000[i].unkE8.unk1F;
+                }
+            }
+            if (D_801F1D84[D_802A2000[i].unkE5].unk00 != NULL && D_801F1D84[D_802A2000[i].unkE5].unk00->unk00 != NULL &&
+                D_802A2000[i].unkE8.unk08 == NULL) {
+                func_801B6A78(&D_802A2000[i]);
+            } else {
+                if (D_802A2000[i].unkE5 == 4) {
+                    /* Through a pointer: the ROM forms the scale's address once
+                     * (lui/addiu/addu $v0 at 0x801B6D24) and reads and writes
+                     * 0/4/8 off it. Spelled D_802A2000[i].act.unkBC.x like the
+                     * velocity below, each of the six accesses is its own
+                     * symbol-plus-index, nine words longer. */
+                    s = &D_802A2000[i].act.unkBC;
+                    s->x *= 0.94;
+                    s->y *= 0.94;
+                    s->z *= 0.94;
+                }
+                if (D_802A2000[i].unkE8.unk08 != NULL) {
+                    D_802A2000[i].unkE8.unk0C = D_802A2000[i].act.unk34;
+                }
+                if (!(D_802A2000[i].act.unk28 & 0x800000)) {
+                    func_8015D020(&D_802A2000[i].act);
+                }
+                if (D_802A2000[i].unkE5 == 0x14) {
+                    f = func_80149724(10.0f, D_802A2000[i].act.unk24 * 6, 0) * 7.0f;
+                    D_802A2000[i].unkE8.unk18 = f + 32.0f;
+                    D_802A2000[i].unkE8.unk1A = 32.0f - f;
+                    if (func_80147000(3) == 1) {
+                        v.x = 0.7f;
+                        v.z = 0.0f;
+                        func_801490AC(&v, &v, D_802004E0);
+                        D_802A2000[i].act.unk58.x *= 0.5;
+                        D_802A2000[i].act.unk58.z *= 0.5;
+                        D_802A2000[i].act.unk58.x += v.x;
+                        D_802A2000[i].act.unk58.z += v.z;
+                    }
+                }
+                if (D_802A2000[i].act.unk24 > 0) {
+                    D_802A2000[i].act.unk24--;
+                    if (D_802A2000[i].act.unk24 == 0) {
+                        if (D_802A2000[i].unkE5 == 4) {
+                            if (D_802A2000[i].act.unk28 & 0x2000) {
+                                func_801B66D4(0, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                            } else {
+                                func_801B7344(&D_802A2000[i].act.unk34, 3, 5.0f);
+                                q = func_801B66D4(0, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                                if (q != NULL) {
+                                    q->unkE8.unk18 *= 2;
+                                    q->unkE8.unk1A *= 2;
+                                    q->unkE8.unk24.desc.unk08 *= 2;
+                                    q->unkE8.unk24.desc.unk0A *= 2;
+                                }
+                            }
+                        }
+                        func_801B6A78(&D_802A2000[i]);
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
     Vec3f v;
@@ -126,8 +404,8 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
             }
             p->unkE8.unk18 *= scale;
             p->unkE8.unk1A *= scale;
-            p->unkE8.unk24.unk0A *= scale;
-            p->unkE8.unk24.unk08 *= scale;
+            p->unkE8.unk24.desc.unk0A *= scale;
+            p->unkE8.unk24.desc.unk08 *= scale;
         }
     }
 }
@@ -238,8 +516,8 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
             p->act.unk58.y = 8.0f;
             p->act.unk58.x *= 2;
             p->act.unk58.z *= 2;
-            p->unkE8.unk24.unk08 *= 2;
-            p->unkE8.unk24.unk0A *= 2;
+            p->unkE8.unk24.desc.unk08 *= 2;
+            p->unkE8.unk24.desc.unk0A *= 2;
             p->unkE8.unk18 *= 2;
             p->unkE8.unk1A *= 2;
         }
@@ -276,10 +554,8 @@ void func_801B7984(Vec3f *pos, f32 y) {
             }
             p->unkE8.unk18 *= 2;
             p->unkE8.unk1A *= 2;
-            p->unkE8.unk24.unk0A *= 2;
-            p->unkE8.unk24.unk08 *= 2;
+            p->unkE8.unk24.desc.unk0A *= 2;
+            p->unkE8.unk24.desc.unk08 *= 2;
         }
     }
 }
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/D_8010BDA8.s")

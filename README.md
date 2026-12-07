@@ -9,33 +9,41 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**58.68% of code decompiled to C**, byte-for-byte identical to the original ROM
-(as of 2026-11-30, `a50b1d3`).
+**80.52% of the code segment is C**, byte-for-byte identical to the original ROM
+(as of 2026-12-07). **One function is still assembly**: `func_80191284`.
 
 ```
-decompiled (C)    589,919 B   58.68%
-remaining (asm)   415,316 B   41.32%
-code total      1,005,235 B
+built from C            809,368 B   80.52%
+built from assembly     195,860 B   19.48%
+code segment total    1,005,228 B
                                     (+ 7,383,373 B of raw assets, excluded below)
 ```
 
 | | game | SDK libraries | total |
 |---|---|---|---|
-| source files | 49 | 119 | 168 |
-| of those, complete (no assembly left) | 18 | 112 | 130 |
-| functions still in assembly (`GLOBAL_ASM`) | 165 | 3 | 168 |
+| source files | 50 | 121 | 171 |
+| of those, complete (no assembly left) | 49 | 121 | 170 |
+| functions still in assembly (`GLOBAL_ASM`) | 1 | 0 | 1 |
+| data still pulled in as assembly (`GLOBAL_ASM`) | 0 | 0 | 0 |
 
 | | |
 |---|---|
-| object boundaries proved | 145 (plus 41 bets, 0 unaligned) |
-| preserved near-miss candidates | 52 |
+| object boundaries proved | 147 (plus 42 bets, 0 unaligned) |
 
 Run `make progress` for live numbers.
 
-The SDK half is essentially finished; what remains is Glover's own code. During
-the carving phase the outstanding function count *rose*, because splitting a blob into translation units turns opaque assembly into
-individually addressable functions, each of which shows up as a pragma. With
-every CPU blob now carved, the count only falls.
+What the 19.48% is, measured from the linker map:
+
+| bytes | what | is it decompilation work? |
+|---|---|---|
+| 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/code_80133E60.c` shows the recipe (`notes/STITCH_FREE.md`) |
+| 31,012 | RSP microcode (`main1f2`) | no |
+| 6,064 | SN's host-comms and exception code (`asm/main.s`) | no -- assembly in the original |
+| 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
+| 1,012 | linker fill and seam records | no |
+| 536 | `func_80191284` | yes |
+
+So the functions are done bar one; the data is the job that is left.
 
 The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
 work. It links verbatim in any matching decomp, so the percentages above are
@@ -115,6 +123,28 @@ standing decisions so far:
   `ODDITY:` constructs under a one-off ruling; it is not a precedent for any
   other function.
 
+**Landed on a blanket instruction, not on individual rulings (2026-12-07).**
+Thirteen byte-exact candidates were being held for the owner, each with its
+measurements. The owner's instruction was to merge all of them: "its okay if
+some results are weird. those will be fixed later". They are therefore in the
+tree **without** having passed the test above one by one, and none of them is a
+precedent. Each carries its evidence in a comment at the site; the list, for
+whoever revisits them:
+
+| what | where |
+|---|---|
+| a variable for the red channel, set in both arms | `func_801ABD38` |
+| a repeated `if (k >= 0.0f)` test (the ROM has two branches on one compare) | `func_801B2B58` |
+| a single-use local holding the ball actor's address | `func_801B4078` |
+| `Plane *p = NULL;`, an initialiser nothing reads | `func_80162FF8` |
+| `pl = &D_802902D8;` at the head of a loop body that does not read it | `func_801A7B8C` |
+| `goto done` out of two nested list walks | `func_80157708` |
+| two left/right pointer pairs declared as arrays of two (`D_8028FBB0`, `D_802902D0`) | `func_8018C700`, `func_8018D39C` |
+| three adjacent floats declared as one array (`D_801F1AD8[3]`) | `func_801AEE04` |
+| the run 15/16 seam: six functions carved as ONE object, `src/code_80133900.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` |
+| `src/code_80147000.c` built `-O3` | `Makefile` |
+| three assembler rules in `tools/fixup_asm.py`, each with its ROM count in its comment: the second nop behind an emptied `bc1fl` slot (9 of 9 sites), the nop behind a multiply hoisted out of a `j` (10 of 10), a label kept in front of the HI/LO hazard nop (2 sites, both in the function it lands -- the thin one) | `func_801170DC`, `func_801B1B4C`, `func_80112F80`, `func_80157708`, `func_80160EFC`, `func_801AEE04`, `func_8014B8F8` |
+
 An uninitialised read added to *steer* code generation, rather than one the ROM
 performs, is still rejected.
 
@@ -181,11 +211,14 @@ source — see its README for the four fixes needed to build a 1997 compiler wit
 modern one), `gcc272kmc/`, `gcc281pm/`, `sn64gcc/`. `tools/try_match.sh` honours a
 `CC1` environment variable so any of them can be swapped in for a single test.
 
-There is evidence the SDK library objects were built by a *slightly* different
-2.7.2 — one object has six functions byte-exact under this compiler and two that
-need a `simplify_shift_const` behaviour it does not have. See
-`notes/REJECTED-fixup_asm-sdk-narrow-shift.patch`, which documents the difference
-and explains why papering over it at the assembler layer was refused.
+An earlier revision of this file said the SDK library objects were built by a
+*slightly* different 2.7.2, on the strength of two functions in `libaudio/drvrnew.c`
+that seemed to need a `simplify_shift_const` behaviour this compiler lacks.
+**That was wrong and is retracted** (2026-12-07): the source expression had been
+misread. The pole is `(lp->fc * SCALE) >> 15`, not `lp->fc >> 1`, and with it
+the whole object is byte-exact under this compiler.
+`notes/REJECTED-fixup_asm-sdk-narrow-shift.patch` is kept as the record of a
+rule that was rightly refused.
 
 ### Running a 1997 Windows compiler under Wine
 
@@ -210,6 +243,16 @@ match the compiler's:
                            assembler did not.
     cc1 -O2  ->  as -O2    optimised code leaves delay slots for the assembler to
                            fill, so branches must be swapped.
+
+One object, `src/code_80147000.c`, is built `-O3` (in this compiler: `-O2` plus
+`-finline-functions`), on the ROM's own showing: every small function defined
+earlier in the file is expanded at each use, and the only calls the object makes
+into itself go to functions defined after their caller or over the size limit.
+Every other game object checked so far builds to the same bytes at `-O2` with
+its `inline` keywords and at `-O3` without them, so **which of the two the game
+really used is an open, project-wide question** and the keywords are still in
+the tree. The working rule it gives is not in doubt: *a body of an earlier
+function repeated inside a later one is a plain call in the source.*
 
 Getting this wrong is silent — it changes a function's length and shifts the ROM.
 It also hides: editing the Makefile does not invalidate existing objects, so a

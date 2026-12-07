@@ -294,14 +294,6 @@ extern u8  D_801ED4C0[];
 extern u8  D_801ED538[];
 extern Mtx4 D_8028DC88;
 
-extern char D_80106464[];
-extern char D_8010646C[];
-extern char D_80106548[];
-extern char D_80106554[];
-extern char D_80106564[];
-extern char D_80106574[];
-extern char D_80106580[];
-extern char D_80106588[];
 
 /* The six texture-bank handles. They are Src * variables, not byte arrays:
  * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
@@ -397,21 +389,21 @@ static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
 }
 
-/* This object owns ROM 0x7434..0x75F4 of .rodata, so every byte of that run has
- * to be emitted from this file, in ascending rodata address order. Three kinds
- * of unit carry bytes: a function pragma carries the literals splat migrated
- * into its .s, a decompiled function carries whatever cc1 pools for it, and a
- * standalone D_*.s pragma carries what neither can. These three are the third
- * kind -- the object's own unreferenced 12-byte build stamp and "$Revision:"
- * rcsid pair that open the run, and the two strings whose only referents
- * (func_8014A5C0 and func_8014AB20) are already C and name them as externs.
- * Note splat only writes a standalone D_*.s if this file already names it in a
- * pragma, so these lines have to exist before the split that produces them. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106434.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106464.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_8010646C.s")
+/* This object owns ROM 0x7440..0x75F4 of .rodata (rcsid run 23), so every
+ * byte of that run has to be emitted from this file, in ascending rodata
+ * address order: a function pragma carries the literals splat migrated into
+ * its .s, a decompiled function carries whatever cc1 pools for it.
+ *
+ * The head of the run is the unreferenced "$Revision:" pair every source file
+ * in this ROM emits, written as the two `#ident` lines it came from. cc1 puts
+ * them at the head of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. The
+ * twelve-byte build stamp under the pair (0x80106434) is not the compiler's
+ * and stays in the blob below this run, as it does for every other file that
+ * spells its pair this way. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_8014A5C0(ObjB *arg0) {
     char sp10[16];
@@ -430,7 +422,7 @@ void func_8014A5C0(ObjB *arg0) {
     }
     n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
 
-    sprintf(sp10, D_80106464, D_801ED628++);
+    sprintf(sp10, "bit-%d", D_801ED628++);
     arg0->unk24 = func_8013FCDC(n << 4, 1, sp10);
     arg0->unk22 = 0xFF;
     arg0->unk21 = 0xFF;
@@ -585,7 +577,7 @@ __inline void func_8014AB20(ObjB *node) {
     p = D_8028D9C0.head.next;
     while (p != &D_8028D9C0.head) {
         if (p == NULL) {
-            func_80139D70(sprintf(D_8025D578, D_8010646C));
+            func_80139D70(sprintf(D_8025D578, "oo la la\n"));
         }
         if (p->unk14 < node->unk14) {
             break;
@@ -628,7 +620,7 @@ void func_8014AC1C(Spr *node, Spr *after) {
 
 void func_8014ACB4(Spr *node) {
     if (node->next != NULL) {
-        node->unk24.unk05 = 0;
+        node->unk24.desc.unk05 = 0;
         node->prev->next = node->next;
         node->next->prev = node->prev;
         if (node->unk1C == 0) {
@@ -914,29 +906,131 @@ void func_8014B4A4(ObjC *n) {
     }
 }
 
-void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2) {
-    self->unk24 = *desc;
-    self->unk21 = self->unk24.unk0C;
-    self->unk37 = 0;
-    self->unk20 = self->unk24.unk06;
-    if (self->unk24.unk05 == 6) {
-        self->unk36 = self->unk24.unk00->unk04 - 1;
-        self->unk18 = self->unk1A = self->unk24.unk0A;
+void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
+    self->unk24.desc = *desc;
+    self->unk21 = self->unk24.desc.unk0C;
+    self->unk24.unk13 = 0;
+    self->unk20 = self->unk24.desc.unk06;
+    if (self->unk24.desc.unk05 == 6) {
+        self->unk24.unk12 = self->unk24.desc.unk00->unk04 - 1;
+        self->unk18 = self->unk1A = self->unk24.desc.unk0A;
         self->unk21 |= 0x10;
     } else {
-        self->unk36 = 0;
-        self->unk18 = self->unk1A = self->unk24.unk08;
+        self->unk24.unk12 = 0;
+        self->unk18 = self->unk1A = self->unk24.desc.unk08;
         self->unk21 &= 0xEF;
     }
-    self->unk34 = self->unk24.unk0E = arg2;
-    if (self->unk24.unk05 == 4) {
-        self->unk36 = func_80147000(self->unk24.unk00->unk04);
-        self->unk24.unk05 = 1;
+    self->unk24.unk10 = self->unk24.desc.unk0E = arg2;
+    if (self->unk24.desc.unk05 == 4) {
+        self->unk24.unk12 = func_80147000(self->unk24.desc.unk00->unk04);
+        self->unk24.desc.unk05 = 1;
     }
-    self->unk08 = desc->unk00->unk00[self->unk36];
+    self->unk08 = desc->unk00->unk00[self->unk24.unk12];
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B8F8.s")
+/* The sprite's per-frame animation step.
+ *
+ * ASSEMBLER RULE: byte-exact in the LINKED ROM only with tools/fixup_asm.py's
+ * rule 10 (a label stays in front of the HI/LO hazard nop).  All 166
+ * instructions are the ROM's with or without it; what differs is the target
+ * of the two `j` into the shared divide of each helper, which land on the
+ * hazard nop in the ROM (0x8014B998, 0x8014BA28) and, with GNU as unaided, on
+ * the `div` behind it: 2 bytes, rom 0x04C96F and 0x04C9FF.  cc1 writes
+ * `mflo $2 / #nop / addu $4,$4,-1 / $L36: / div $2,$2,$4`: the label is on
+ * the div and the nop is the assembler's, so no source shape can move it.
+ * No unlinked comparison sees this (jump targets are relocations there).
+ *
+ * What the body needed, each measured:
+ * - The two interpolations are an inline helper each, with the STORE inside
+ *   and written in BOTH arms. The ROM skips the store when from == to, so
+ *   the helper cannot return the value; and the divide, the add and the store
+ *   are one shared tail that the if-arm jumps into, which is jump2
+ *   cross-jumping two identical tails. Written with `num`/`den` locals and
+ *   one divide after the if/else the multiply is cross-jumped too (164
+ *   instructions), or `den` becomes a pseudo of its own (170).
+ * - `from` is a u8 (u16) PARAMETER and `to` is an int. The ROM masks `from`
+ *   once (`andi $a2,$t1,0xFF`) for the compare and the subtraction and adds
+ *   the raw load at the end; `to` is used straight off its `lbu`. That is a
+ *   promoted-subreg parameter (MATCHING_GUIDE), on one of the two only.
+ * - The helpers take `self` and the anim pointer; with the value returned
+ *   and stored by the caller `self` comes out in $a3 instead of $t0.
+ * - The 8-byte frame with nothing in it is the inliner's (it falls out of
+ *   the two inlined calls; nothing in the source asks for it).
+ * - `a` is the WidgetAnim at +0x24 (include/structs.h): the ROM addresses the
+ *   count, the frame index and the timer off the same base register as the
+ *   WidgetDesc copy (`lhu $v1,0x10($a1)`, `lbu 0x12($a1)`, `lb 0x13($a1)`). */
+static __inline void step8(Spr *self, WidgetAnim *a, u8 from, s32 to) {
+    if (from != to) {
+        if (a->desc.unk0E != 0) {
+            self->unk20 = from + (to - from) * a->unk10 / a->desc.unk0E;
+        } else {
+            self->unk20 = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+        }
+    }
+}
+
+static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
+    if (from != to) {
+        if (a->desc.unk0E != 0) {
+            self->unk18 = self->unk1A = from + (to - from) * a->unk10 / a->desc.unk0E;
+        } else {
+            self->unk18 = self->unk1A = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+        }
+    }
+}
+
+void func_8014B8F8(Spr *self) {
+    WidgetAnim *a = &self->unk24;
+
+    if (self->unk24.desc.unk0E != 0) {
+        self->unk24.unk10--;
+        if (self->unk24.unk10 == 0) {
+            self->unk08 = 0;
+            self->unk24.desc.unk05 = 0;
+            return;
+        }
+    }
+    if (a->desc.unk05 == 7) {
+        return;
+    }
+    step8(self, a, a->desc.unk07, a->desc.unk06);
+    step16(self, a, a->desc.unk0A, a->desc.unk08);
+    if (a->desc.unk05 == 5) {
+        return;
+    }
+    if (a->unk12 >= a->desc.unk00->unk04) {
+        if (a->desc.unk05 == 1) {
+            a->unk12 = 0;
+        } else if (a->desc.unk05 == 2) {
+            self->unk08 = 0;
+            return;
+        }
+    } else if (a->desc.unk05 == 6) {
+        if (a->unk12 == 0) {
+            self->unk08 = 0;
+            return;
+        }
+    }
+    self->unk08 = a->desc.unk00->unk00[a->unk12];
+    if (a->unk13 > 0) {
+        a->unk13 -= 0x20;
+        return;
+    }
+    if (self->unk21 & 0x10) {
+        a->unk12--;
+    } else {
+        a->unk12++;
+    }
+    a->unk13 += a->desc.unk04;
+    if (a->desc.unk05 == 3) {
+        if (a->unk12 >= a->desc.unk00->unk04) {
+            self->unk21 |= 0x10;
+            a->unk12--;
+        } else if (a->unk12 == 0) {
+            self->unk21 &= 0xEF;
+        }
+    }
+}
 
 /* Draws the SprList chain from the head until it reaches a node flagged
  * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
@@ -974,7 +1068,7 @@ Spr *func_8014BB90(void) {
         p = D_802892D8.sentinel.next;
         while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
             func_8014C054(p);
-            if (p->unk24.unk05 != 0) {
+            if (p->unk24.desc.unk05 != 0) {
                 func_8014B8F8(p);
             }
             p = p->next;
@@ -1012,7 +1106,7 @@ void func_8014BE1C(Spr *arg0) {
     } else {
         while (p != &D_802892D8.sentinel) {
             func_8014C054(p);
-            if (p->unk24.unk05 != 0) {
+            if (p->unk24.desc.unk05 != 0) {
                 func_8014B8F8(p);
             }
             p = p->next;
@@ -1511,7 +1605,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
  * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
  *
  * The float constants are written as plain literals because this object owns
- * its own .rodata block (ROM 0x7434..0x75F4); as externs they become MEMs and
+ * its own .rodata block (ROM 0x7440..0x75F4); as externs they become MEMs and
  * the global allocator ranks them differently. 3.141592654 is a double, hence
  * the cvt.d.s / div.d / cvt.s.d around the divide. */
 void func_8014CF98(void) {
@@ -1688,8 +1782,17 @@ s32 func_8014D60C(void) {
  * and at 0x801312D8 (func_801308A4, still assembly) pass -30/-20 and reach the
  * callee as `addiu $v0,$zero,-0x1E`/`-0x14`, which only a signed declaration
  * emits. This function's own bytes do not prove either width (an `sb` stores
- * the low half either way). */
-void func_8014D61C(u8 arg0, u8 arg1, u8 arg2, s16 arg3, s16 arg4) {
+ * the low half either way).
+ *
+ * arg0..arg2 are not u8, which is what they were declared until func_801ABD38
+ * (code_801A8E30.c): the `andi 0xFF` on each here is the conversion to
+ * func_8012A738's u8 parameters, and this function is 20/20 with u8, s16 or
+ * s32.  Every other caller in matched code passes constants and is identical
+ * under all three.  func_801ABD38 passes variables and the ROM sign-extends
+ * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
+ * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
+ * same bytes there too: s16, as the two parameters behind them. */
+void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
     func_8012A738(arg0, arg1, arg2);
     D_801E7530[0].unk0C = arg3;
     D_801E7530[0].unk10 = arg4;
@@ -2091,22 +2194,8 @@ void func_8014D66C(void) {
     }
 }
 
-/* The six texture-bank filenames, sitting in the run between func_8014D66C's
- * literals and func_8014E8B4's. Their only referent is func_8014E760 below,
- * which is already C, so they are standalone pragmas for the same reason as the
- * three at the head of the file. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106548.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106554.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106564.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106574.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106580.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106588.s")
-
+/* Loads the six texture banks. The six filenames are this function's own
+ * literals, in the run between func_8014D66C's and func_8014E8B4's. */
 void func_8014E760(void) {
     Slot *p;
     s32 i;
@@ -2123,12 +2212,12 @@ void func_8014E760(void) {
         p->unk00 = 0;
     }
 
-    func_8014FCF8(&D_8028D8CC, func_80139CA0(D_80106548), 0);
-    func_8014FCF8(&D_80289394, func_80139CA0(D_80106554), 0);
-    func_8014FCF8(&D_8028D7D8, func_80139CA0(D_80106564), 0);
-    func_8014FCF8(&D_8028D8D0, func_80139CA0(D_80106574), 0);
-    func_8014FCF8(&D_8028D8D4, func_80139CA0(D_80106580), 0);
-    func_8014FCF8(&D_8028F3C8, func_80139CA0(D_80106588), 0);
+    func_8014FCF8(&D_8028D8CC, func_80139CA0("sspark1.bmp"), 0);
+    func_8014FCF8(&D_80289394, func_80139CA0("numlives01.bmp"), 0);
+    func_8014FCF8(&D_8028D7D8, func_80139CA0("raindrop.bmp"), 0);
+    func_8014FCF8(&D_8028D8D0, func_80139CA0("ai_snow.bmp"), 0);
+    func_8014FCF8(&D_8028D8D4, func_80139CA0("yes.bmp"), 0);
+    func_8014FCF8(&D_8028F3C8, func_80139CA0("no.bmp"), 0);
 }
 
 /* Spreads `count` debris sprites evenly around a circle, one call to

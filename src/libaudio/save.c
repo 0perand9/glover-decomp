@@ -86,12 +86,3 @@ s32 alSaveParam(void *filter, s32 paramID, void *param)
     }
     return 0;
 }
-
-/* Not this object's bytes. cc1's constant pool ends at 0x8010C61B and the
- * original linker padded from there to the next object's 8-byte boundary,
- * leaving one zero byte and then four bytes of uninitialised text ("lein") out
- * of its own buffer -- the rodata analogue of the SN object records that mark
- * seams in .text lower down. It has to be emitted from inside this file's
- * subsegment because that is the only place the ".align 2" supplying the pad
- * byte can come from. */
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/save/D_8010C61C.s")

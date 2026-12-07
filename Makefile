@@ -262,6 +262,16 @@ build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # no `addu $fp,$sp,$zero` anywhere in the range.
 build/src/code_8010E0D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8010E0D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Run 16's object in the staged reading, [0x80133900, 0x80133E60) -- the six
+# animation functions that were asm/main2z.s. -O2, measured for this range:
+# `addu $fp,$sp,$zero` (0x03A0F021) does not occur once in it (the nine in
+# the object above are that object's lower boundary proof), func_80133900's
+# first instruction is `addu $a3,$a0,$zero` with no frame at all, and
+# func_80133B90 is three instructions. The assembler at -O1 like every game
+# object. That the six are ONE object is not proved (glover.yaml); the flags
+# are the same under any of the three readings.
+build/src/code_80133900.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_80133900.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 17's object, [0x80133E60, 0x80139C34) -- the -O0 middle of the old
 # main2z. -O0, measured, and the measurement is also this object's lower
 # boundary proof: `addu $fp,$sp,$zero` (0x03A0F021) occurs 9 times in the
@@ -296,11 +306,19 @@ build/src/code_80139C40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_8013FBC0.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8013FBC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 22's object, [0x80147000, 0x8014A5C0) -- the vector/matrix/quaternion
-# maths layer. -O2, measured for this object rather than inherited: there is
-# not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup) anywhere
-# in the range, against 13 of them in code_801425D0's object two objects
-# below. Assembler at -O1 as for every game TU.
-build/src/code_80147000.c.o: CC1FLAGS  := -O2 -G0 -quiet
+# maths layer. Optimised, measured for this object rather than inherited:
+# there is not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup)
+# anywhere in the range, against 13 of them in code_801425D0's object two
+# objects below. Assembler at -O1 as for every game TU.
+# -O3 and not -O2: -O3 is -O2 plus -finline-functions, and this object is the
+# one place in the game's code so far where the ROM shows the compiler
+# inlining on its own. Every use of a function defined earlier in the file and
+# under cc1's size limit is an expansion in place (nine callees, twenty-two
+# sites); the six `jal`s the object makes into itself all go to a function
+# defined LATER than the caller or over the limit. With -O3 and no `inline`
+# keyword anywhere all 57 functions are byte-identical; with -O2 the same
+# source differs in seven of them. The .c's header has the list.
+build/src/code_80147000.c.o: CC1FLAGS  := -O3 -G0 -quiet
 build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop
@@ -351,18 +369,42 @@ build/src/code_80179810.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_80179810.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_801802E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801802E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x99A0..0x99D0: the 0x24-byte "$Revision:"
+# pair and twelve zero bytes up to code_80180A80's pair, which belong to no
+# symbol, so the section's own trailing .align emits them (as for
+# code_801779C0 above).
+build/src/code_801802E0.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80180A80.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x99D0..0x9BA0 and its last literal,
+# func_80181DC8's 17-entry pool, ends at 0x9B9C; the zero word up to
+# code_80182090's pair belongs to no symbol, so the section's own trailing
+# .align emits it (as for code_801779C0 above; the two functions behind
+# func_80181DC8 pool nothing, so the end of the section is the end of that
+# pool). Until this line the same .align was an asm() statement in the .c.
+build/src/code_80180A80.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80182090.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x9BA0..0xA4F0 and its last literal,
+# func_80188A5C's "Plat_Str", ends at 0xA4E8; the eight zero bytes up to
+# code_80188F90's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for code_801779C0 above). They rode in the D_801094DC
+# pragma while that string was assembly.
+build/src/code_80182090.c.o: FIXUPFLAGS := --pad-rodata16
 # vram 0x80188F90-0x8018A9C8, between the "_imp_??_" and "@streamb" object-seam
 # records. -O2, checked directly: no $fp frame anywhere in the range, delay
 # slots carry real instructions, and loop values live in $s0-$s7/$fp across
 # calls. Assembler stays at -O1 so gas neither fills nor swaps delay slots.
 build/src/code_80188F90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0xA4F0..0xA590 and its last literal,
+# func_8018A050's 8.0f, ends at 0xA584; the three zero words up to
+# code_8018A9D0's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for code_801779C0 above). Until this line the same
+# .align was an asm() statement at the end of the .c.
+build/src/code_80188F90.c.o: FIXUPFLAGS := --pad-rodata16
 # --- the fourteen objects carved out of main1f, vram 0x8018A9D0-0x801BC710 ---
 # All -O2, and that is measured for the whole subsegment rather than inferred
 # from a neighbour: there is not one "addu $fp, $sp, $zero" anywhere in main1f,
@@ -382,8 +424,19 @@ build/src/code_8018B310.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018B310.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8018E380.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018E380.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0xA7D0..0xA810 and its last literal,
+# func_8018E380's pool, ends at 0xA80C; the zero word up to code_8018E660's
+# pair belongs to no symbol, so the section's own trailing .align emits it
+# (as for code_801779C0 above). It was a GLOBAL_ASM pragma for D_8010980C.
+build/src/code_8018E380.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_8018E660.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018E660.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0xA810..0xAA50 and its last literal,
+# func_8018FF50's second jump table, ends at 0xAA48; the two zero words up to
+# code_80191120's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for code_801779C0 above). They rode in that
+# function's migrated .s while it was assembly.
+build/src/code_8018E660.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80191120.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80191120.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80197360.c.o: CC1FLAGS  := -O2 -G0 -quiet
@@ -678,6 +731,15 @@ build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
 build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
+# __udivmoddi4 and __umoddi3: the same libgcc.a, the same settings. Measured on
+# both: __umoddi3's epilogue has the empty slot -O1 leaves, and __udivmoddi4
+# is 399/399 at -O1.
+build/src/libgcc/udivmoddi4.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/udivmoddi4.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/udivmoddi4.c.o: FIXUPFLAGS := --sdk
+build/src/libgcc/umoddi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/umoddi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/umoddi3.c.o: FIXUPFLAGS := --sdk
 
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
@@ -708,7 +770,10 @@ build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 --no-con
 build/src/libaudio/save.c.o:        FIXUPFLAGS := --sdk
 build/src/libaudio/synthesizer.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
+# --pad-rodata16: cc1's pool is 0x32 bytes and the original object's run is
+# 0x40, fourteen zero bytes of padding to the 16-byte line (was a GLOBAL_ASM
+# blob in the .c).
+build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The rest of libaudio, carved out of 0x801C7EB0-0x801CBF70. Identical regime
 # to the four above; listed as a variable because there are a dozen of them.
 SDK_LIBAUDIO_TUS := \
@@ -733,6 +798,10 @@ SDK_LIBAUDIO_TUS := \
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+# drvrnew.c owns a .rodata run (two per-function pools and alFxNew's jump
+# table) that ends eight bytes short of env.c's 16-byte line; the trailing
+# .align 4 supplies them. Must follow the SDK_LIBAUDIO_TUS line it overrides.
+build/src/libaudio/drvrnew.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The assert handler at 0x801CA030, which every asserting SDK object calls. It
 # is two words and holds no constants, so it needs the --sdk assembler regime
 # but not --no-construct-floats.

@@ -1,3 +1,58 @@
+# `func_801835F4` -- CLOSED, 1160/1160 and linked
+
+> **Landed in `src/code_80182090.c`.** Everything below this box is the
+> record of three sessions at 1118..1131, kept for its measurements; its
+> conclusions about what "cannot be reached from C" are WRONG and are
+> corrected here. The two candidate files that went with it
+> (`func_801835F4_1131of1160.c`, `func_801835F4_1125of1160_aligned.c`) are
+> deleted; the function's own comment in the source has the short form.
+>
+> **What the four "address-hoist" sites were.** Not a declaration question
+> and not a frame question: the candidate wrote each stream read as
+> `memcpy(dst, *pp, n); *pp += n;` by hand. The file has a function for
+> that, `func_801831FC`, defined above this one, and a function for the
+> model set-up, `func_80183240`, also above (the candidate had re-invented
+> it as a `static __inline setupModel`). Both are expanded in line here --
+> which is what `-O3` does to every earlier function of a file without being
+> asked, and what `inline` does at `-O2`. An expanded call passes `&sp38`,
+> `&D_801EFCC0` and `&D_801ED400` to `memcpy` as constant sums straight into
+> `$a0`, with no pseudo for cse to share, so each later use forms the address
+> again: exactly the ROM. With the sixty-one reads written as calls the
+> candidate went from 1131 to 1153 with nothing else changed, and the four
+> locals it carried to steer the allocator (`alpha`, `n`, `m`, `hdr`, plus
+> the `Fog *`) became unnecessary -- the landed body has none of them.
+> `func_80183240` has no `jal` anywhere in the ROM.
+>
+> **What the delay slot at `80183894` and the two cross-jump targets were.**
+> One thing, and a source shape after all: case `0xBB` has ONE `return 1`,
+> with the sprite set-up under `if (slot.unk11 != 0 || tip->unk18 != 0x1F)`.
+> Written as an early `return 1`, the two-insn block `li v0,1; j ret` is a
+> return-1 tail of its own. jump2's cross-jumping walks the return-1 tails
+> from the end of the function backwards, one merge per pass (a tail that
+> has been jumped into has a label in front of its `li v0,1`, and
+> find_cross_jump lets a labelled tail merge into the next one down the
+> `jump_chain` on one matching insn). In the `-da` dump of the early-return
+> build the six labels that walk makes are uids 2679..2684, and the last of
+> them stands in case `0xBB`'s tail with the early return's branch
+> re-pointed at it: the walk has run one tail past case `0x98`'s and taken
+> the early return's block with it. So the representative is case `0xBB`'s
+> tail instead of case `0x98`'s (the two far branches, `801836F0` and
+> `801847A8`), and the test's branch reaches a shared label instead of
+> owning its fall-through, which is where `beql` and the empty slot came
+> from. With one `return 1` the tail behind `func_8014AC1C` has a label
+> from the start, merges away in the first pass, and the walk stops at case
+> `0x98`'s: the ROM. The third session's "it is the `for` loop in case
+> `0x99`" was a perturbation of the same chain (without the loop the walk
+> ends on the early return's own block: the far branch then goes to
+> `801838A8`, measured), not a cause.
+>
+> The codegen facts numbered 1-7 below stand as measured, except 7 (the
+> helper is the file's own `func_80183240`, not a new `static __inline`),
+> and "the first BLK local's address never becomes a pseudo" is true but was
+> not the reason for anything here.
+
+---
+
 # `func_801835F4` — LCS 1131/1160, four cse-merge sites and one delay slot short
 
 > **Renamed since this was written.** The TU was split at `0x80182090`;

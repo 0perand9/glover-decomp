@@ -288,7 +288,7 @@ extern ColNode D_80299250;    /* collision-registry sentinel */
 f32 sqrtf(f32 x);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
-void func_8015739C(s16 n, Poly *polys, s32 i);
+void func_8015739C(s32 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8017D558(Plat *o, f32 arg1);
@@ -388,10 +388,10 @@ void func_80179810(void) {
                         c->act.unk58.z = func_80147000(0x28) - 0x14;
                         func_801A96A8(c, 0, 0);
                         func_801A8E54(c);
-                        c->sub[0].unk24.unk08 = func_80147000(0x100) + 0xD4;
-                        c->sub[0].unk24.unk0A = func_80147000(0x38) + 0x100;
-                        c->sub[1].unk24.unk08 = func_80147000(0x100) + 0xD4;
-                        c->sub[1].unk24.unk0A = func_80147000(0x38) + 0x100;
+                        c->sub[0].unk24.desc.unk08 = func_80147000(0x100) + 0xD4;
+                        c->sub[0].unk24.desc.unk0A = func_80147000(0x38) + 0x100;
+                        c->sub[1].unk24.desc.unk08 = func_80147000(0x100) + 0xD4;
+                        c->sub[1].unk24.desc.unk0A = func_80147000(0x38) + 0x100;
                         func_801793DC(0x63, 0x64, 0x80, 0x80);
                     }
                 }

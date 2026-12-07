@@ -76,9 +76,19 @@ extern u8 D_80106E2C[];
 extern u8 D_80106E4C[];
 extern u8 D_80106E54[];
 extern u8 D_80106E78[];
-extern char D_801090D0[];
 extern s32 D_801E58A8;
-extern u8 D_801E6850[];
+/* The default best times, D_801E6790's backup: six-byte records at alignment
+ * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
+ * A complete type and not `u8[]`, because code decides it: func_80115CE4
+ * (code_80114740.c, -O2) copies five records at a time with inline
+ * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
+ * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
+ * cast does not carry alignment into memcpy and an incomplete tag fixes the
+ * declaration's at 1 (both measured: lb/sb tails). Spelled inline, without
+ * a tag, until LevelBest moves to structs.h: a named type here would
+ * collide with those files' own typedefs. The two -O0 objects that pass it to
+ * memcpy as bytes (code_80132940.c, code_80139D70.c) emit calls either way. */
+extern struct { s16 score; char name[4]; } D_801E6850[];
 extern s32 D_801E7470;
 extern s32 D_801E747C;
 
@@ -94,7 +104,11 @@ extern u8 D_801E7544[];
  * constant -- it drives a real `mult`. (code_8011C7F0.c) */
 extern s16 D_801E765A;
 
-extern u8 D_801EAA14[];
+/* The default high-score table, D_801EA9E4's backup: six 8-byte records,
+ * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
+ * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
+ * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
+extern struct { s32 score; char name[4]; } D_801EAA14[];
 
 /* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
 extern s16 D_801EAB24;
@@ -260,8 +274,25 @@ extern Actor D_8028F8E0;
  * velocity. (code_80191120.c) */
 extern Camera D_8028F9C8;
 
-extern s32 *D_8028FBB0;
-extern s32 *D_8028FBB4;
+/* Where Glover's left and right shin materials keep their palette words:
+ * func_80150110 fills [0] for "GShinL" and [1] for "GShinR", once per
+ * material kind (this pair for one, D_802902D0 below for the other), and
+ * src/code_8018B310.c writes the skin texture's words through them when a
+ * power-up recolours him.
+ * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (func_8018C700, case 3):
+ * the load of [0] at 0x8018C8EC stands BEHIND the store to
+ * D_802902D8.unk28 (0x8018C8E8, through a register). A pointer variable of
+ * its own is a scalar at a fixed address, which sched1 moves above a store
+ * to a structure member; an array element is not, and stays. Measured: two
+ * scalars 801/807 in the best of the 24 orders of that case's four
+ * statements, the array 807/807.
+ * RULING NEEDED (both pairs): in form this is the contract's "declaring a
+ * scalar as an array".  What the ROM shows is that each first pointer is a
+ * member of an aggregate, by codegen two scalars cannot give.  What it does
+ * not show is the aggregate's extent, that it is exactly the pair: that is
+ * read from func_80150110 (left and right of one material) and from
+ * D_8028FBB8[2], the two skin textures these words come from. */
+extern s32 *D_8028FBB0[2];
 extern f32 D_8028FBCC;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
@@ -273,8 +304,20 @@ extern Unk5AC D_8028FBD8;
  * (src/code_8011C7F0.c) zeroes exactly that. (code_80179810.c) */
 extern s32 D_80290188[25];
 
-extern s32 *D_802902D0;
-extern s32 *D_802902D4;
+/* The second pair of shin palette words (see D_8028FBB0 above).
+ * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites
+ * (func_8018D39C 0x8018D698..0x8018D6DC, func_8018C700 0x8018C914..0x8018C958):
+ * `if (p[0] != NULL) *p[0] = v; if (p[1] != NULL) *p[1] = v;` loads [0]
+ * TWICE, once for the test and once for the store, and [1] once. For a
+ * pointer variable of its own both loads are the same (mem (symbol_ref)) and
+ * cse makes them one (measured: 605 instructions for the ROM's 607). For an
+ * element, expand puts the address in a register for the test and not for
+ * the pointer being stored through; cse's find_best_addr folds an address
+ * back only when it is not a bare register, so at offset 0 the two loads
+ * never meet, while at offset 4 the address is a sum, is folded, and they
+ * do. The asymmetry between the two elements is that rule and nothing else
+ * produces it. */
+extern s32 *D_802902D0[2];
 
 /* An actor record: Glover, in code_8015C350.c's reading of func_8016225C
  * (the ROM does not name it). BASE: func_8011C36C (code_8011AB30.c)

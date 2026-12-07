@@ -6,7 +6,7 @@
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.
  *
- * This object owns the .rodata block 0x80105F74-0x801060E3, declared in
+ * This object owns the .rodata block 0x80105F50-0x801060E3, declared in
  * glover.yaml. The ROM shows an assembler-built pool at its tail: 20.0f,
  * 8.0f, 300.0f, 2^31, 20.0f, a double, 25.0f, then 1.0f, 1.0f and the
  * double 0.1 -- the first-use order of func_80144F0C followed by
@@ -27,12 +27,21 @@
  * hoisted above a preceding call however it is spelled, which costs
  * func_80142A10 a 4-word shift at 329/415.
  *
- * Literals belonging to functions that were matched before ownership landed
- * stay externs (their bytes ride as standalone pragmas below, pinned by
- * force_not_migration in symbol_addrs.txt); functions decompiled after it
- * write theirs as plain literals. The block starts at 4 mod 8, so no unit
- * may emit an .align 3 into it -- symbol_addrs.txt types the two 8-byte
- * constants as f32 pairs to keep spimdisasm from doing so. */
+ * Every decompiled function writes its literals as plain literals; the
+ * functions matched before ownership landed referenced theirs as externs
+ * with the bytes in standalone pragmas, and were respelled byte-neutrally.
+ * The first literal is at 4 mod 8 behind the 0x24-byte "$Revision:" pair, so
+ * no unit may emit an .align 3 into the block -- symbol_addrs.txt types the
+ * two 8-byte constants as f32 pairs to keep spimdisasm from doing so. */
+
+/* The head of this object's .rodata run (rcsid run 20, ROM 0x6F50): the
+ * unreferenced "$Revision:" pair every source file in this ROM emits, written
+ * as the two `#ident` lines it came from. cc1 puts them at the head of .rdata,
+ * unlabelled and unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the
+ * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 typedef struct Gfx {
     /* 0x00 */ u32 w0;
@@ -86,10 +95,22 @@ typedef struct Anim {
 } Anim;
 
 typedef struct Mdl {
-    /* 0x00 */ u8    pad00[0x14];
+    /* 0x00 */ u8    pad00[0xD];
+    /* 0x0D */ u8    unk0D;      /* alpha */
+    /* 0x0E */ s16   nScale;     /* key counts of the three tracks */
+    /* 0x10 */ s16   nPos;
+    /* 0x12 */ s16   nRot;
     /* 0x14 */ Mesh *unk14;
-    /* 0x18 */ u8    pad18[0x18];
+    /* 0x18 */ Gfx  *unk18;      /* the node's own display list, if it has one */
+    /* 0x1C */ Key  *scale;
+    /* 0x20 */ Key  *pos;
+    /* 0x24 */ Key  *rot;
+    /* 0x28 */ s32   nSub;
+    /* 0x2C */ struct Sub *sub;
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
+    /* 0x34 */ struct Mdl *unk34;    /* first child */
+    /* 0x38 */ struct Mdl *unk38;    /* next sibling */
+    /* 0x3C */ struct Part *unk3C;
 } Mdl;
 
 typedef struct ActSkel {
@@ -173,10 +194,7 @@ typedef struct Fog {
 
 extern Chunk  *D_80269F68;
 extern Node   *D_8026A140;
-extern f32     D_80105FBC;
-extern f32     D_80106098;
 
-extern u8      D_80106090[];
 extern u8      D_8028F914[];
 extern u8      D_8029F5C9;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
@@ -201,18 +219,10 @@ extern f32     D_801EC8E8;
 extern f32     D_801EC8EC;
 extern u8      D_80290374[];
 extern s32     D_801EC870;
-extern Vec3fG  D_80269EC0;
+extern Vec3fG  D_80269EC0[];
 extern s32     D_801EC868;
 extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
-extern u8      D_80105F74[];
-extern u8      D_80105F80[];
-extern u8      D_80105F8C[];
-extern u8      D_80105F98[];
-extern u8      D_80105FA4[];
-extern f32     D_80105FB0;
-extern f32     D_80105FB4;
-extern f32     D_80105FB8;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
 extern MtxF    D_801F0238;
@@ -255,7 +265,7 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
-void func_80143AFC(void *p, f32 v, s32 c, s32 d);
+void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d);
 void func_80144F0C(Mdl *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
 s32  func_80145258(Actor *a);
@@ -273,29 +283,6 @@ s32  func_80145258(Actor *a);
  * not `f += base`: only that order gives `addu $v0,$v1,$v0`, and with it the
  * ROM's register allocation. Spelled the other way the function scores 49/76.
  */
-/* This object's .rodata starts here (0x80105F74). These literals belong to
- * functions that are already C and reference them as externs, so the bytes
- * come from standalone pragmas (force_not_migration in symbol_addrs.txt),
- * listed in address order ahead of the functions whose migrated chunks
- * follow them. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F74.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F80.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F8C.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F98.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FA4.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB4.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FBC.s")
-
 s32 func_801425D0(Node **pp, s16 arg) {
     Chunk *c;
     s32 size;
@@ -338,14 +325,14 @@ void func_80142700(Actor *actor, s32 flags) {
     char buf[0x18];
     s32 i;
 
-    actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80105FB0;
+    actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
     if (flags & 1) {
-        sprintf(buf, D_80105F74, D_801EC814++);
+        sprintf(buf, "ActBeh%d", D_801EC814++);
         actor->unkD0 = func_8013FCDC(0x50, 1, buf);
-        actor->unkD0->unk2C = D_80105FB4;
+        actor->unkD0->unk2C = 2.5f;
     }
     if (flags & 2) {
-        sprintf(buf, D_80105F80, D_801EC810++);
+        sprintf(buf, "ActCol%d", D_801EC810++);
         actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
         actor->unkD8->unk7A = 0x20;
@@ -356,22 +343,22 @@ void func_80142700(Actor *actor, s32 flags) {
     }
     if (flags & 4) {
         if (actor->unkC8 != 0 && actor->unkC8->unk18 != 0) {
-            actor->unkDC = func_8013FCDC(0x50, 1, D_80105F8C);
+            actor->unkDC = func_8013FCDC(0x50, 1, "Act_Anim");
             func_80133900(actor);
         }
     }
     if (flags & 8) {
-        actor->unkCC = func_8013FCDC(0x58, 1, D_80105F98);
+        actor->unkCC = func_8013FCDC(0x58, 1, "Act_Shad");
         actor->unkCC->unk10 = D_801F0238;
         actor->unkCC->unk0C = actor->unkCC->unk0D = 0xFF;
         actor->unkCC->unk0E = 0xA;
     }
     if (flags & 0x10) {
-        actor->unkD4 = func_8013FCDC(0x34, 1, D_80105FA4);
+        actor->unkD4 = func_8013FCDC(0x34, 1, "Act_Stats");
         actor->unkD4->unk02 = -1;
         actor->unkD4->unk18.i = 0;
-        actor->unkD4->unk10 = D_80105FB8;
-        actor->unkD4->unk14 = D_80105FB8;
+        actor->unkD4->unk10 = 1.0f;
+        actor->unkD4->unk14 = 1.0f;
     }
     actor->unk22 = 1;
     actor->unk26 = 0x64;
@@ -387,7 +374,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
         actor->unk34.x = x;
         actor->unk34.y = y;
         actor->unk34.z = z;
-        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80105FBC;
+        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
         actor->unk9C = D_801ED3D0;
     }
 }
@@ -610,14 +597,91 @@ void func_80142A10(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_8014308C.s")
+/* The matrix stack of src/code_80147000.c (its MtxStack, private to that
+ * file; the layout is argued there). This file needs the current matrix,
+ * the member at +0x504, which the disassembly labels D_80284D74. */
+typedef struct MtxStack {
+    /* 0x000 */ MtxF stack[20];
+    /* 0x500 */ s16  top;
+    /* 0x504 */ MtxF cur;
+} MtxStack; /* 0x544 */
 
-/* "NEAR" and the 1.0f after it are referenced from C below as externs, so
- * their bytes ride as standalone pragmas, kept in the block's address order
- * (after func_8014308C's "statMtx", before func_80143AFC's floats). */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80106090.s")
+extern MtxStack D_80284870;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80106098.s")
+extern void func_80149940(void);
+extern void guMtxF2L(f32 mf[4][4], void *m);
+
+/* Gives every actor of kind 0x3C in the D_8026A148 list a baked matrix:
+ * unk1C is (re)allocated as a 0x40-byte "statMtx" and filled with
+ * translate * rotate * scale, built on the matrix stack and converted to
+ * fixed point. Every other actor's unk1C is cleared. func_801437E4 builds
+ * no transform for an actor that has one (while D_801EC87C is 0).
+ *
+ * The else arm leaves with `continue` and the matrix work stands behind the
+ * if/else, not inside its first arm. The ROM shows which it was, four ways
+ * (the whole body in the first arm is 73 instructions, 61 of them the
+ * ROM's):
+ *  - 0x801430D0 is `beql`. The slot holds the `li $a0,0x40` of the
+ *    allocator call, and reorg annuls it unless it finds $a0 dead on the
+ *    fall-through. Scanning forward from there (reorg.c
+ *    mark_target_live_regs) it counts $a0 live once it reaches the matrix
+ *    work: the `a0 = m2` it has already moved into guTranslateF's delay
+ *    slot leaves a marker that says so. Only an unconditional jump on the
+ *    way overrules that, by what is live at the jump's target. With the
+ *    work inside the arm there is such a jump, the one round the else arm
+ *    to the loop's bottom, where $a0 is dead: `beqz`. Here the only jump is
+ *    the arm's own, onto the work.
+ *  - 0x801430C4 is `bnel` with the clearing store in its slot: the else
+ *    arm is still a block of its own that only this branch reaches, so the
+ *    store is lifted out of it. Written `if (!= 0x3C) { clear; continue; }`
+ *    ahead of everything, the store is the fall-through and the ROM's two
+ *    words become four (`beq`, `nop`, `j`, store: 75 instructions).
+ *  - 0x8014317C forms &D_8026A148 again at the bottom of every pass, while
+ *    0x3C and the two matrix addresses sit in $s3/$s2/$s1. loop.c moves an
+ *    invariant out when threshold * uses * lifetime >= the loop's insn
+ *    count, and takes 3 off the threshold for each one moved: 61, 58, 55,
+ *    then 52 for the address, the fourth. This body's loop is 53 insns,
+ *    one jump more than with the work in the arm, where it is 52 and the
+ *    address goes to a fourth callee-saved register.
+ *  - 0x801430F4: the result is stored before guTranslateF's arguments are
+ *    loaded, which is the order written. With the work in the arm the
+ *    store shares a basic block with those loads, sched1 puts it behind
+ *    them (the loads have to lead the call by their latency) and reorg
+ *    takes it for the call's delay slot; here the join label is between.
+ *
+ * `l` is this file's list walk (func_801431AC has the note): the head is
+ * read through the local, the end is compared with the constant address. */
+void func_8014308C(void) {
+    f32 m0[16];
+    f32 m1[16];
+    f32 m2[16];
+    ActorList *l;
+    Actor *p;
+
+    l = &D_8026A148;
+    for (p = l->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
+        if (p->unk20 == 0x3C) {
+            if (p->unkC8 != NULL) {
+                func_80141720((void **)&p->unk1C);
+            }
+            p->unk1C = (s32)func_8013FCDC(0x40, 1, "statMtx");
+        } else {
+            p->unk1C = 0;
+            continue;
+        }
+        func_801C61A0(m2, p->unk34.x, p->unk34.y, p->unk34.z);
+        func_80149834(m2);
+        func_801484F0(&p->unk9C, m0);
+        func_80149834(m0);
+        func_801C5F20(m1, p->unkBC.x, p->unkBC.y, p->unkBC.z);
+        func_80149834(m1);
+        func_80149940();
+        guMtxF2L(D_80284870.cur.m, (void *)p->unk1C);
+        func_801498CC();
+        func_801498CC();
+        func_801498CC();
+    }
+}
 
 /* The frame's render-pass driver: opaque list, the 120-slot object array and
  * the wrapped list, then the same three again for the translucent pass, then
@@ -648,7 +712,7 @@ void func_801431AC(void) {
     s32 i;
     s32 d;
 
-    func_801804A0(3, D_80106090);
+    func_801804A0(3, "NEAR");
     if (D_8029F5C9 != 0) {
         func_801B3D60();
     }
@@ -665,7 +729,7 @@ void func_801431AC(void) {
     D_801EC7E6 = 1;
     D_801EC866 = 0;
     D_80269F3C = D_80263AC0 + D_801EC7F4 * 12800;
-    func_801804A0(3, D_80106090);
+    func_801804A0(3, "NEAR");
     D_801EC7EB = D_801EC7D1;
     func_8013CEEC();
     func_8013A874();
@@ -841,7 +905,7 @@ void func_801437E4(Actor *a) {
         D_80263AB0.unk00 = a->unkBC.x;
         D_80263AB0.unk04 = a->unkBC.y;
         D_80263AB0.unk08 = a->unkBC.z;
-        D_80269EC0.unk00 = D_80269EC0.unk04 = D_80269EC0.unk08 = D_80106098;
+        D_80269EC0[0].unk00 = D_80269EC0[0].unk04 = D_80269EC0[0].unk08 = 1.0f;
         D_801EC868 = 0;
         val = 0.0f;
         if (a->unkDC != NULL && a->unkDC->unk48 != 0) {
@@ -863,7 +927,427 @@ void func_801437E4(Actor *a) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_80143AFC.s")
+/* What a model node's unk3C and each of its Sub entries point at: a point
+ * that rides the node. `cur` and `unk0C` are its position this frame and
+ * last, unk18/unk1A a size, unk20 an alpha and unk21 flags. Through unk3C,
+ * unk20 and unk21 are platform numbers instead (func_8017DBA0 looks them
+ * up). One type for both because the members used agree; nothing here shows
+ * whether the original had one record or two. */
+typedef struct Part {
+    /* 0x00 */ Vec3f cur;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ u8    pad1C[0x4];
+    /* 0x20 */ u8    unk20;
+    /* 0x21 */ u8    unk21;
+} Part;
+
+typedef struct Sub {
+    /* 0x00 */ u8    pad00[0x4];
+    /* 0x04 */ Part *unk04;
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ u8    pad12[0x6];
+} Sub; /* 0x18 */
+
+/* The SDK's fixed-point matrix, as far as this file needs it: 0x40 bytes
+ * that are copied whole. */
+typedef struct Mtx {
+    /* 0x00 */ s32 m[4][4];
+} Mtx;
+
+extern u8      D_801EC7E2;
+extern u8      D_801EC7E3;
+extern u8      D_801EC8E4;
+extern s16     D_801EC878;
+/* The matrix stack's current matrix: `cur` of the MtxStack that
+ * src/code_80147000.c declares at D_80284870. */
+extern MtxF    D_80284D74;
+
+extern void func_80149940(void);
+extern void func_80153588(Mdl *m);
+extern void func_801528E0(Mdl *m);
+extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
+
+/* Draws one node of an actor's model and recurses into its child (unk34) and
+ * its sibling (unk38). The three key tracks are sampled at `t` -- position,
+ * scale, rotation, each a binary search for the key followed by the linear
+ * scan func_80145298 has on its own -- and composed into
+ * translate * rotate * scale on the matrix stack. Then the render state the
+ * node's flags ask for is brought up to date (or, in the reflection pass
+ * D_801EC7E4, just the node's alpha set as the primitive colour), the matrix
+ * is converted and loaded, and the node's display list or its deform mesh is
+ * drawn. After that the points riding the node (Sub, unk3C) are given their
+ * size, alpha and world position, and the matrix is popped again. With
+ * D_8026A144 set (an actor that carries a ready-made matrix, D_80263ABC) no
+ * matrix is built: that one is copied into the frame's matrix buffer instead.
+ *
+ * The spellings the ROM requires:
+ *
+ * - The matrix load and the two counters behind it are written out in BOTH
+ *   arms of the if/else that fills the matrix, not once after it. The ROM has
+ *   one copy (0x801445F8) because jump2's cross-jumping merged two identical
+ *   block tails, and what gives it away is that every display-list command
+ *   after it loads D_80202240 afresh (0x80144668, 0x801446B4, 0x801446D0,
+ *   0x8014470C, 0x80144728). Written once, the load-and-bump of D_80202240
+ *   shares a cse block with those five sites, cse replaces all five loads
+ *   with the register (as it does for consecutive commands everywhere else,
+ *   func_801431AC above included), and the function is 14 instructions short.
+ *   cse.c ends a block only at a CODE_LABEL, and the label that does it here
+ *   is the join of the two arms, which exists through both cse passes and is
+ *   deleted when the tails are merged. The tails have to match to the end for
+ *   that: with `D_801EC870++` after the join instead, or D_801EC86C bumped in
+ *   a statement of its own, the block comes out in another order (993/1023).
+ * - `abs()` and then a second statement for the division, as func_80145298
+ *   has it: abs is one insn (mips.md's abssi2), an `if` would end the block.
+ * - sx, sy and sz get three assignments, not a chain; with the declaration
+ *   order below that is what puts the six values in the ROM's $f22..$f30 and
+ *   $s1.
+ * - `frac` is the alpha's accumulator too, in two statements: the ROM divides
+ *   and multiplies in one register.
+ * - `pos` is a Vec3f whose members are handed to guMtxXFMF one by one and
+ *   which is then assigned whole (three lw/sw pairs at 0x801448C8).
+ * - The Sub entries' alpha is a variable of its own (`sa`, in $a0 where the
+ *   display list's is in $a2), clamped in a conditional expression so that
+ *   the pointer is fetched ahead of the test, and tested `>= 0xFF` with the
+ *   clearing arm first.
+ * - The guMtxXFMF call in the Sub loop reads `m->sub->unk08`, the first
+ *   entry's, for every entry: the ROM does not add the loop's offset
+ *   (0x80144870). That is how it is.
+ * - D_80263ABC is the s32 func_801437E4 stores from the actor; here it is the
+ *   address of a matrix. */
+void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
+    Quat q;
+    f32 m0[16];
+    f32 m1[16];
+    f32 m2[16];
+    Vec3f pos;
+    f32 px, py, pz;
+    f32 sx, sy, sz;
+    f32 frac;
+    s32 dt;
+    s32 alpha;
+    s32 sa;
+    s32 k;
+    s16 i0, i1;
+    s16 lo, hi;
+    Part *part;
+    Plat *plat;
+
+    i0 = -1;
+    sx = 1.0f;
+    sy = 1.0f;
+    sz = 1.0f;
+    if (D_801EC87C == 1 || D_8026A144 == 0) {
+        i1 = -1;
+        if (m->nPos >= 2) {
+            lo = 0;
+            hi = m->nPos - 1;
+            while (lo <= hi) {
+                k = (lo + hi) >> 1;
+                if ((f32)m->pos[k].t == t) {
+                    break;
+                }
+                if (t < (f32)m->pos[k].t) {
+                    hi = k - 1;
+                } else {
+                    lo = k + 1;
+                }
+            }
+            if (lo > 0) {
+                lo = lo - 1;
+            }
+            for (k = lo; k < m->nPos; k++) {
+                if (t < (f32)m->pos[k].t) {
+                    i0 = k;
+                    i1 = k - 1;
+                    break;
+                }
+            }
+            if (i1 != -1) {
+                dt = m->pos[i0].t - m->pos[i1].t;
+                frac = (f32)abs(dt);
+                frac = (t - (f32)m->pos[i1].t) / frac;
+            } else {
+                i0 = m->nPos - 1;
+                i1 = i0;
+                frac = 1.0f;
+            }
+            pos.x = m->pos[i1].v[0] + (m->pos[i0].v[0] - m->pos[i1].v[0]) * frac;
+            pos.y = m->pos[i1].v[1] + (m->pos[i0].v[1] - m->pos[i1].v[1]) * frac;
+            pos.z = m->pos[i1].v[2] + (m->pos[i0].v[2] - m->pos[i1].v[2]) * frac;
+            px = pos.x;
+            py = pos.y;
+            pz = pos.z;
+        } else {
+            px = m->pos[0].v[0];
+            py = m->pos[0].v[1];
+            pz = m->pos[0].v[2];
+        }
+
+        i0 = -1;
+        if (m->nScale >= 2) {
+            i1 = -1;
+            lo = 0;
+            hi = m->nScale - 1;
+            while (lo <= hi) {
+                k = (lo + hi) >> 1;
+                if ((f32)m->scale[k].t == t) {
+                    break;
+                }
+                if (t < (f32)m->scale[k].t) {
+                    hi = k - 1;
+                } else {
+                    lo = k + 1;
+                }
+            }
+            if (lo > 0) {
+                lo = lo - 1;
+            }
+            for (k = lo; k < m->nScale; k++) {
+                if (t < (f32)m->scale[k].t) {
+                    i0 = k;
+                    i1 = k - 1;
+                    break;
+                }
+            }
+            if (i1 != -1) {
+                dt = m->scale[i0].t - m->scale[i1].t;
+                frac = (f32)abs(dt);
+                frac = (t - (f32)m->scale[i1].t) / frac;
+            } else {
+                i0 = m->nScale - 1;
+                i1 = i0;
+                frac = 1.0f;
+            }
+            pos.x = m->scale[i1].v[0] + (m->scale[i0].v[0] - m->scale[i1].v[0]) * frac;
+            pos.y = m->scale[i1].v[1] + (m->scale[i0].v[1] - m->scale[i1].v[1]) * frac;
+            pos.z = m->scale[i1].v[2] + (m->scale[i0].v[2] - m->scale[i1].v[2]) * frac;
+            sx = pos.x;
+            sy = pos.y;
+            sz = pos.z;
+        } else {
+            sx = m->scale[0].v[0];
+            sy = m->scale[0].v[1];
+            sz = m->scale[0].v[2];
+        }
+
+        if (m->nRot >= 2) {
+            if (m->flags.h.h32 & 0x40) {
+                t = (f32)(D_802004E0 % 40 + 1);
+            }
+            i0 = -1;
+            i1 = -1;
+            lo = 0;
+            hi = m->nRot - 1;
+            while (lo <= hi) {
+                k = (lo + hi) >> 1;
+                if ((f32)m->rot[k].t == t) {
+                    break;
+                }
+                if (t < (f32)m->rot[k].t) {
+                    hi = k - 1;
+                } else {
+                    lo = k + 1;
+                }
+            }
+            if (lo > 0) {
+                lo = lo - 1;
+            }
+            for (k = lo; k < m->nRot; k++) {
+                if (t < (f32)m->rot[k].t) {
+                    i0 = k;
+                    i1 = k - 1;
+                    break;
+                }
+            }
+            if (i1 != -1) {
+                dt = m->rot[i0].t - m->rot[i1].t;
+                frac = (f32)abs(dt);
+                frac = (t - (f32)m->rot[i1].t) / frac;
+            } else {
+                i0 = m->nRot - 1;
+                i1 = i0;
+                frac = 1.0f;
+            }
+            func_80147704(&m->rot[i1], &m->rot[i0], frac, &q);
+            func_801484F0(&q, m0);
+            if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
+                func_801488C0(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, &q);
+            }
+        } else {
+            func_801484F0((Quat *)m->rot, m0);
+            if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
+                func_801488C0(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, (Quat *)m->rot);
+            }
+        }
+
+        func_801C61A0(m2, px * D_80263AB0.unk00 * D_80269EC0[D_801EC868].unk00,
+                          py * D_80263AB0.unk04 * D_80269EC0[D_801EC868].unk04,
+                          pz * D_80263AB0.unk08 * D_80269EC0[D_801EC868].unk08);
+        m0[12] = m2[12];
+        m0[13] = m2[13];
+        m0[14] = m2[14];
+        m0[15] = m2[15];
+        func_80149834(m0);
+        func_801C5F20(m1, sx * D_80263AB0.unk00, sy * D_80263AB0.unk04, sz * D_80263AB0.unk08);
+        func_80149834(m1);
+    }
+
+    D_801EC8E4 = 0;
+    if (D_801EC7E4 == 0) {
+        if (m->flags.h.h32 & 4) {
+            if (D_801EC7E2 == 0) {
+                D_801EC7E2 = 1;
+                D_801EC8E4 = 1;
+            }
+        } else {
+            if (D_801EC7E2 == 1) {
+                D_801EC7E2 = 0;
+                D_801EC8E4 = 1;
+            }
+        }
+        if (m->flags.h.h32 & 2) {
+            if (D_801EC7E3 == 0) {
+                D_801EC7E3 = 1;
+                D_801EC8E4 = 1;
+            }
+            if (m->unk18 == NULL) {
+                D_801EC7E3 = 1;
+            }
+            frac = (f32)D_801EC87A / 100.0f;
+            frac = frac * (f32)m->unk0D;
+            if (255.0f < frac) {
+                frac = 255.0f;
+            }
+            alpha = (s32)frac;
+            if (alpha != D_801EC878) {
+                D_801EC8E4 = 1;
+            }
+            D_801EC878 = alpha;
+        } else {
+            if (D_801EC7E3 == 1) {
+                D_801EC7E3 = 0;
+                D_801EC8E4 = 1;
+            }
+        }
+        if (D_801EC8E4 != 0) {
+            func_8013A874();
+        }
+    } else {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xFA000000;
+        g->w1 = m->unk0D | 0xFFFFFF00;
+    }
+
+    if (D_801EC87C == 1 || D_8026A144 == 0) {
+        func_80149940();
+        guMtxF2L(D_80284D74.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+        if (D_801EC87C == 1 && D_80263ABC != 0) {
+            guMtxF2L(D_80284D74.m, (Mtx *)D_80263ABC);
+        }
+        {
+            Gfx *g = D_80202240++;
+            g->w0 = 0x01040040;
+            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+        }
+        D_801EC870++;
+    } else {
+        ((Mtx *)(D_8025D0C0 + 0x80))[D_801EC86C] = *(Mtx *)D_80263ABC;
+        {
+            Gfx *g = D_80202240++;
+            g->w0 = 0x01040040;
+            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+        }
+        D_801EC870++;
+    }
+
+    if (m->unk18 != NULL) {
+        Gfx *g = D_80202240++;
+        g->w0 = 0x06000000;
+        g->w1 = (u32)m->unk18;
+    } else if (m->unk14->count != 0) {
+        if (m->flags.h.h32 & 1) {
+            if ((m->flags.h.h32 & 8) == 0) {
+                Gfx *g = D_80202240++;
+                g->w0 = 0xB7000000;
+                g->w1 = 0x00020000;
+            } else {
+                Gfx *g = D_80202240++;
+                g->w0 = 0xB6000000;
+                g->w1 = 0x00020000;
+            }
+            func_80153588(m);
+        } else {
+            if ((m->flags.h.h32 & 8) == 0) {
+                Gfx *g = D_80202240++;
+                g->w0 = 0xB7000000;
+                g->w1 = 0x00020000;
+            } else {
+                Gfx *g = D_80202240++;
+                g->w0 = 0xB6000000;
+                g->w1 = 0x00020000;
+            }
+            func_801528E0(m);
+        }
+    }
+
+    if (m->nSub > 0) {
+        for (k = 0; k < m->nSub; k++) {
+            part = m->sub[k].unk04;
+            if (part != NULL) {
+                part->unk18 = (s32)((f32)m->sub[k].unk0E * D_80263AB0.unk00 * sx);
+                m->sub[k].unk04->unk1A = (s32)((f32)m->sub[k].unk10 * D_80263AB0.unk04 * sy);
+                sa = m->unk0D * D_80269F38->unk26 / 100;
+                m->sub[k].unk04->unk20 = (sa < 0x100) ? sa : 0xFF;
+                if (sa >= 0xFF) {
+                    m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 & 0xFE;
+                } else {
+                    m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 | 1;
+                }
+                guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,
+                          &pos.x, &pos.y, &pos.z);
+                part->unk0C = pos;
+            }
+        }
+    }
+
+    if (m->unk3C != NULL) {
+        guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
+        m->unk3C->unk0C = m->unk3C->cur;
+        m->unk3C->cur = pos;
+        if (m->unk3C->unk20 != 0) {
+            plat = func_8017DBA0(m->unk3C->unk20);
+            plat->act.unk34 = pos;
+        }
+    }
+
+    {
+        Gfx *g = D_80202240++;
+        g->w0 = 0xBD000000;
+        g->w1 = 0;
+    }
+    D_801EC870--;
+    if (D_801EC87C == 1 || D_8026A144 == 0) {
+        func_801498CC();
+        if (m->unk34 != NULL) {
+            D_801EC868++;
+            D_80269EC0[D_801EC868].unk00 = sx;
+            D_80269EC0[D_801EC868].unk04 = sy;
+            D_80269EC0[D_801EC868].unk08 = sz;
+            func_80143AFC(m->unk34, t, c, d);
+            D_801EC868--;
+        }
+        func_801498CC();
+        if (m->unk38 != NULL) {
+            func_80143AFC(m->unk38, t, c, d);
+        }
+    }
+}
 
 /* Clamps the deform mesh's wave table back after func_80144F0C has pushed it.
  * For each triangle it measures the widest spread of the three vertices' wave

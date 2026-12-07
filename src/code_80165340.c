@@ -1,6 +1,5 @@
 #include "common.h"
 #include "structs.h"
-#define LOCAL_PROTOTYPE_func_801AE2E8
 #include "functions.h"
 #include "variables.h"
 
@@ -387,6 +386,7 @@ s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void func_8015C1D4(Actor *a);
 void func_80157708(Actor *a);
+void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 s32 func_80176C3C(void);
 void func_80176C70(void);
@@ -404,16 +404,6 @@ typedef struct Light {
 void func_801890EC(Light *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Light *n);
 void func_801B2B58(Actor *a, f32 b, f32 c);
-/* PROTOTYPE EXCEPTION: func_801AE2E8 is defined in src/code_801A8E30.c as
- * `void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2)`, three parameters,
- * and that definition is matched.  func_80174D4C calls it with FOUR
- * arguments: `addiu $a3,$a3,-0x3E8` at 0x80174FB4 and 0x80175178, ahead of
- * the `jal`s at 0x80174FC0 and 0x80175184.  With the definition's prototype
- * in scope the calls do not compile.  Measured: this unprototyped declaration
- * and a four-parameter prototype `(s16, Vec3f *, Vec3f *, s32)` give the same
- * bytes; the unprototyped one is kept, being the smaller claim (no prototype
- * was in scope here; not that a wrong one was). */
-void func_801AE2E8();
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
 void func_801B7344(Vec3f *a, s32 b, f32 c);
@@ -896,7 +886,7 @@ s32 func_8016536C(s32 state) {
                         if (func_80173D28(&D_8028FBD8.unk030, D_802902D8.unkCC->unk04) != 0) {
                             D_802902D8.unk84.y = D_802902D8.unk78.y = func_801496C8(D_802902D8.unk78.y + 3.141592654);
                             D_8028FBD8.unk4BC = D_802902D8.unkD8->unk178[0];
-                            D_8028FBD8.unk4D4 = (f32 *)D_802902D8.unkCC->unk04;
+                            D_8028FBD8.unk4D4[0] = D_802902D8.unkCC->unk04;
                             return 1;
                         }
                     }
@@ -1277,7 +1267,7 @@ void func_80167604(s32 state) {
         } else if (D_802902D8.unkD4->unk06 == 0x1D) {
             func_80133998(&D_802902D8, 0x34, 0, 0, 0.0f);
             func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
-        } else if (D_802902D8.unkDC->unk10 != 0x2A) {
+        } else if (D_802902D8.unkDC->unk10[0] != 0x2A) {
             if (D_802902D8.unkDC->unk02 == 7) {
                 func_80133B9C(&D_802902D8);
                 func_80133998(&D_802902D8, 0x2A, 1, 1, 0.0f);
@@ -1906,8 +1896,8 @@ void func_80167604(s32 state) {
             D_8029020C->sub[0].unk21 = 0;
             D_8029020C->sub[0].unk18 = D_801EEC12;
             D_8029020C->sub[0].unk1A = D_801EEC12;
-            D_8029020C->sub[0].unk24.unk08 = D_801EEC12;
-            D_8029020C->sub[0].unk24.unk0A = D_801EEC12;
+            D_8029020C->sub[0].unk24.desc.unk08 = D_801EEC12;
+            D_8029020C->sub[0].unk24.desc.unk0A = D_801EEC12;
             func_8014ACB4(&D_8029020C->sub[0]);
             func_8014AC1C(&D_8029020C->sub[0], NULL);
             VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &D_802902D8.unk34);
@@ -2342,7 +2332,7 @@ void func_8016A058(void) {
         /* Two separate tests, not one || chain: 0x8016B008 branches to .L8016B024
          * (skipping the unk04 check) while 0x8016B01C returns, and the
          * D_8028FBEC read sits BETWEEN them at 0x8016B028. */
-        if (D_802902D8.unkDC->unk10 != -1) {
+        if (D_802902D8.unkDC->unk10[0] != -1) {
             if (D_802902D8.unkD4->unk04 == 1) {
                 break;
             }
@@ -2456,7 +2446,7 @@ void func_8016A058(void) {
                 }
             }
         } else {
-            if (prev != D_8028FBD8.unk14 && D_802902D8.unkDC->unk10 == -1) {
+            if (prev != D_8028FBD8.unk14 && D_802902D8.unkDC->unk10[0] == -1) {
                 switch (D_8028FBD8.unk14) {
                 case 0:
                     func_80133998(&D_802902D8, 0x18, 1, 0, 0.0f);
@@ -2911,7 +2901,7 @@ void func_8016A058(void) {
             func_80147000(200) < 10) {
             func_80133998(&D_802902D8, 0x12, 0, 0, 0.0f);
         }
-        if (D_8028FBD8.unk4D4[1] <= 0.92) { func_80167604(0x1B); }
+        if (D_8028FBD8.unk4D4[0]->unk00.y <= 0.92) { func_80167604(0x1B); }
         D_802902D8.unkD8->unk188 = 1;
         break;
     case 26:    /* 0x8016D224 */
@@ -3602,7 +3592,7 @@ void func_8016A058(void) {
             if (D_802902D8.unkD8->unk000[0] == NULL) { break; }
             if (!(0.0f < D_802902D8.unkD8->unk000[0]->unk00.y)) { break; }
         }
-        if (D_802902D8.unkDC->unk10 != -1) { break; }
+        if (D_802902D8.unkDC->unk10[0] != -1) { break; }
         if (D_802902D8.unkDC->unk02 != 7) { break; }
         if (!((f32)(D_802902D8.unkDC->unk48[7].unk00 + 5) <
               D_802902D8.unkDC->unk4C)) { break; }
@@ -3772,10 +3762,10 @@ void func_8016A058(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->unk24.unk0A +
+                    sva = pp->unk24.desc.unk0A +
                          (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
-                    pp->unk24.unk0A = sva;
-                    pp->unk24.unk08 = sva;
+                    pp->unk24.desc.unk0A = sva;
+                    pp->unk24.desc.unk08 = sva;
                     pp->unk1A = sva;
                     pp->unk18 = sva;
                 }
@@ -4002,9 +3992,9 @@ void func_8016A058(void) {
             for (i = 0; i < 2; i++) {
                 pq = D_8028FBD8.unk568[i];
                 if (pq != NULL) {
-                    svb = (s16)((u16)pq->unk24.unk0A >> 1);
-                    pq->unk24.unk0A = svb;
-                    pq->unk24.unk08 = svb;
+                    svb = (s16)((u16)pq->unk24.desc.unk0A >> 1);
+                    pq->unk24.desc.unk0A = svb;
+                    pq->unk24.desc.unk08 = svb;
                     pq->unk1A = svb;
                     pq->unk18 = svb;
                 }
@@ -5236,9 +5226,8 @@ s32 func_80174B58(void) {
  *    compare with each arm narrowed by itself (c.lt.d against two mtc1
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
- *    (unk20 - 1000) at 0x80174FB4 and 0x80175178.  Its definition in
- *    src/code_801A8E30.c takes three and is matched, so no prototype of it
- *    was in scope here (the PROTOTYPE EXCEPTION at this file's declaration);
+ *    (unk20 - 1000) at 0x80174FB4 and 0x80175178, as its definition in
+ *    src/code_801A8E30.c declares (functions.h);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void func_80174D4C(void) {
@@ -5733,7 +5722,7 @@ void func_801764A8(void) {
         if (D_8028FBD8.unk4F0->unkDC->unk02 == 0xF) {
             D_8028FBD8.unk4F0->unkDC->unk0C = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
         } else {
-            D_8028FBD8.unk4F0->unkDC->unk30 = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
+            D_8028FBD8.unk4F0->unkDC->unk30[0] = D_8028FBD8.unk4F0->unkDC->unk48[15].unk04;
         }
     } else if (D_8028FBD8.unk4F0->unk20 == 0x1D) {
         func_80133998(D_8028FBD8.unk4F0, 5, 1, 0, 0.0f);
@@ -6043,8 +6032,8 @@ void func_80177390(void *arg0) {
         D_8028FBD8.unk568[i]->unk1F = 0xFF;
         D_8028FBD8.unk568[i]->unk18 = 0;
         D_8028FBD8.unk568[i]->unk1A = 0;
-        D_8028FBD8.unk568[i]->unk24.unk08 = 0;
-        D_8028FBD8.unk568[i]->unk24.unk0A = 0;
+        D_8028FBD8.unk568[i]->unk24.desc.unk08 = 0;
+        D_8028FBD8.unk568[i]->unk24.desc.unk0A = 0;
     }
     func_8014AC1C(D_8028FBD8.unk568[0], NULL);
     func_8014AC1C(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
@@ -6105,8 +6094,8 @@ void func_80177888(Vec3f *a) {
         p->act.unk24 = 1;
         p->unkE8.unk18 = D_801EEC10;
         p->unkE8.unk1A = D_801EEC10;
-        p->unkE8.unk24.unk08 = D_801EEC10;
-        p->unkE8.unk24.unk0A = D_801EEC10;
+        p->unkE8.unk24.desc.unk08 = D_801EEC10;
+        p->unkE8.unk24.desc.unk0A = D_801EEC10;
         func_8014ACB4(&p->unkE8);
         func_8014AC1C(&p->unkE8, NULL);
     }

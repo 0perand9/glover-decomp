@@ -25,6 +25,8 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
+| `func_8014B8F8` | `code_8014A5C0.c` | 166/166 | **166/166** | 0 (2 bytes linked) | exact | NOT a cc1 question: the residual is where the assembler puts a HI/LO nop relative to a label. Byte-exact linked with `notes/fixup_asm-hilo-label.patch`; see `func_8014B8F8_166of166_NEEDS_fixup_hilo_label.c` |
+| `func_80160EFC` | `code_8015C350.c` | 794/1240 | **1238/1240** | 2 | -2 | NOT a cc1 question: the two words are assembler nops at `mul / j / nop / nop / mul` sites (0x80161B14, 0x80161B6C). 1240/1240 and `make verify` OK with `notes/fixup_asm-mul-behind-hoisted-j.patch` (pending); see `func_80160EFC_1240of1240_NEEDS_FIXUP_RULE.c` |
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
 | `func_801963AC` | `code_80191120.c` | 6/65 | **62/65** | 3 | -2 | residual is ONE duplicated global load; see the file header |
 | `func_801A02A0` | `code_8019A990.c` | 89/105 | **101/105** | 4 | exact | residual is ONE basic block's schedule; multiset and length correct |
@@ -35,12 +37,10 @@ score is only a lower bound.
 | `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
-| `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
 | `func_8018A050` | `code_80188F90.c` | 593/606 | **598/606** | 13 | exact | — |
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
-| `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
 | `_Ldtob` | `libultra/libc/xldtob.c` | 266/272 | **266/272** | 6 | exact | needs `--no-pool-doubles` + `--no-construct-floats`; see below |
@@ -391,13 +391,13 @@ is the ROM's, and it was found by a link error, not by a score.
   `xexp < px->prec` or px->prec is loaded ahead of the cheap constant test and
   the function comes out eight instructions short.
 
-- **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
+- **`func_801857D4`** — **MATCHED 787/787 (linked), 2026-12-07; the text below is the superseded diagnosis, kept for the record. What closed it is in the function's comment in `src/code_80182090.c`: the two clamps are a `MIN(a, b) ((a) > (b) ? (b) : (a))` inside their expressions, and the third opcode is an `if` block with `return 0` behind it.** Formerly: 189/787 flat, 762/787 LCS, one word short.
   Rebuilt from scratch this session; the previously reported 754/787 was never
   preserved and was not recoverable from any branch, so nothing was carried
   over. Files: `func_801857D4_754of787.c` (the first complete decode) and
-  `func_801857D4_762of787.c` (current best). Measure with
+  `func_801857D4_769of787_LCS.c` (current best; it replaced `func_801857D4_762of787.c`). Measure with
 
-      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_762of787.c \
+      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_769of787_LCS.c \
           func_801857D4 '-O2 -G0'
 
   It is the platform opcodes of the same script parser: `0x8D` Rope_Plat,
@@ -627,7 +627,7 @@ is the ROM's, and it was found by a link error, not by a score.
   and has landed, via the chained assignment
   `sentinel.next = sentinel.prev = &sentinel`; see `notes/MAIN1F_CARVE.md`.
   This is the second vindication of the rule after `func_8014D3AC`.
-- **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
+- **`func_80189908`** — MATCHED (84/84 linked). The clamp is `n->uv[i] += cond ? a : b`, one per sign; see README_code_80188F90.md.  Superseded text follows: the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
 - **`func_8014B110`** — blocker SOLVED, but **the +0x78 claim is RETRACTED**:
   `D_8028DA38` is a *standalone* `Gfx *` graphics-buffer pointer, not part of the
   list object -- it is referenced by name from three other TUs. The FP-pool fix is
@@ -957,15 +957,55 @@ Concrete finding in segments 6-10 — the log/assert region that calls
   only when both MEMs carry `MEM_IN_STRUCT_P`. A byte-exact candidate exists
   and is **rejected** — `func_80186420_1033of1033_INADMISSIBLE.c`, kept as
   documentation of the mechanism. Do not merge it.
-- **`func_80143AFC`** — best candidate `func_80143AFC_693of1023.c`:
-  **693/1023 flat, 958/1023 LCS**, up from 611/865. Everything outside
-  segments 13/14/15 is now exact except one FP register swap, and that swap is
-  **coupled to the closed deficit** rather than independent — it needs
-  `Lsx >= 531` against 508, and the live range that would supply it is exactly
-  the display-list region whose 14 instructions are proven unreachable from
-  `cse.c`. Recovering the deficit alone takes `Lsx` to only ~522. So this
-  function is at its admissible ceiling unless someone overturns the `cse.c`
-  result; do not attack the swap separately.
+- **`func_80143AFC`** — **LANDED, 1023/1023** by a linked `make verify`
+  (`src/code_801425D0.c`). The four `func_80143AFC_*.c` files here are
+  historical; `func_80143AFC_693of1023.c` is the body that landed, bar the
+  change below. It was recorded here as closed ("14 instructions proven
+  unreachable from `cse.c`"). The `cse.c` reading was right and the conclusion
+  was wrong, because the premise about the SOURCE was wrong:
+
+  * What `cse.c` says, and it holds: a cached `D_80202240` survives every
+    store in the matrix-load block, and only a `CODE_LABEL` ends a cse block
+    in both passes. The old note then looked for that label in the ROM's
+    instruction stream between 0x80144614 and 0x80144660, found none, and
+    stopped.
+  * The label is not in the ROM because **jump2 deleted it**. The matrix load
+    (`g = D_80202240++; w0 = 0x01040040; w1 = &mtx[D_801EC86C++]`) and the
+    `D_801EC870++` behind it are written at the end of BOTH arms of the
+    `if (D_801EC87C == 1 || D_8026A144 == 0) { ... } else { ... }` in front of
+    them. So through cse1, loop, cse2, flow and both scheduling passes there
+    are two copies, each ending at the join label of the if/else, and the
+    `m->unk18` test and everything behind it start a new cse block with an
+    empty table. After reload, cross-jumping finds the two tails identical,
+    keeps one and moves the label up to its head (0x801445F8); the old join
+    label loses its last use and goes.
+  * Dump evidence, counting `(mem:SI (symbol_ref "D_80202240"))` loads in
+    this function: written once, `.rtl` 8 and `.cse` 3 (five deleted, 14
+    words); written in both arms, 9 in every dump from `.rtl` to `.sched2`
+    and 8 in `.jump2` -- the ROM's eight.
+  * The FP register swap went with it, as the old note predicted it would:
+    `.lreg` now has sx at 7 refs / 532 insns against the 531 the formula
+    asked for, and `.greg` gives `80 in 56` (pz, $f24), `81 in 58` (sx, $f26).
+  * The tails have to be identical to the end of the block. Measured, each
+    against 1023: `D_801EC870++` once after the join 993; `D_801EC86C++` as
+    its own statement in both arms 993 (it is inside the `w1` expression, as
+    in the byte-exact `func_801A6FD0`); only the Gfx block in both arms and
+    both counters after the join 695 flat, two instructions long. `-O3`
+    gives the same 1023 as `-O2`.
+  * Two smaller things came out once the length was right: the geometry-mode
+    arms are `if ((flags & 8) == 0) clear else set` (the ROM's `bnez` with
+    the 0xB700 arm falling through), and the `m->unk18` display-list command
+    is the ordinary `g = D_80202240++` form -- the interleaved spelling in the
+    693 file was fitted to a block that was not yet the right block.
+
+  **The lesson, which is general:** when a load "should have been CSE'd" and
+  no store or label in the ROM explains why it was not, look at what
+  PRECEDES the block for an if/else whose arms could both have ended in the
+  same statements. Cross-jumping runs after both cse passes and both
+  scheduling passes and leaves one copy and no label. Nothing in the ROM's
+  instruction stream distinguishes the merged copy from a single one (reorg
+  treats both alike), so the place to see it is the dumps: one more load in
+  `.sched2` than in `.jump2`.
 - **`func_80144AF8_decode.c`** — historical. That function matched 261/261.
 
 - **`func_801CD578`** (`sprite.c`, the SDK sprite library's sprite-draw entry)
@@ -1065,3 +1105,32 @@ And one thing it recorded that was a real integration detail: each candidate
 carried its own copy of `typedef struct OSPiHandle_s`, byte-identical to
 `piint.h`'s, which is a redefinition error once compiled in-tree. The landed
 files use `piint.h`'s.
+
+### Round of 2026-12-07 (`feat/allc-high`): three candidates, none landable as it stands
+
+| function | TU | score | what holds it |
+|---|---|---|---|
+| `func_801B1B4C` | `code_801AE510.c` | 190 built / 191 with the tool as it is; **191/191 and a byte-exact linked ROM** with `notes/fixup_asm-likely-fp-branch-pads.patch` | nothing in the C. One site of the parked second-pad rule (0x801B1C0C). Measured: 0 of 168 objects change with the patch (`notes/fixup_asm-likely-fp-branch-pads.MEASURED.md`). File: `func_801B1B4C_191of191_NEEDS_FIXUP_RULE.c` |
+| `func_801B2B58` | `code_801AE510.c` | **404/404, byte-exact through the link** | a ruling: one repeated test, `if (k >= 0.0f) { if (k >= 0.0f) return; }`. The ROM has two conditional branches on one compare there (the only such place in the ROM); a single test is 402 instructions, all of them the ROM's. File: `func_801B2B58_404of404_NEEDS_RULING.c` |
+| `func_801A7B8C` | `code_801A6820.c` | **615/615, byte-exact through the link** (round 3; it was 605/615) | a ruling: one local `Actor *pl` and `pl = &D_802902D8;` first in the body of the bullet loop, where nothing reads it, and of the actor loop, where `a == pl` does. The actor loop needs a compare against a register cse1 knows nothing about (the literal folds every `a->` load: 589); the bullet loop needs one movable ahead of its 360000.0f that loop.c moves and flow deletes (61 - 3 < 60), which only an assignment to a variable read elsewhere gives. File: `func_801A7B8C_615of615_NEEDS_RULING.c`; to land: `func_801A7B8C_integration.patch` |
+
+`func_801A76CC_59of67.c` is gone: the function landed (the clamp is `MAX()`
+over the whole expression).
+
+Second pass of the same round:
+
+| function | TU | score | what holds it |
+|---|---|---|---|
+| `func_801AEE04` | `code_801AE510.c` | **2038/2038 and a byte-exact linked ROM** with the pending `fixup_asm-mul-behind-hoisted-j.patch`; 2035 built / 2032 LCS with the tool as it is | nothing in the C. Three sites of the pending `mul / j / nop / nop / mul` rule (0x801B0930, 0x801B097C, 0x801B09C8). The speed clamp closed as `VSCALE(&D_8029F978.unk58, MAX(0.9, lim / spd))`: `&obj.member` is a PLUS_EXPR in this front end, so `(&obj.vec)->y` is not folded back to the member and the vector's address goes into a register per statement (round 3, 2026-12-07). File: `func_801AEE04_2038of2038_NEEDS_FIXUP_RULE.c`; to land: `func_801AEE04_integration.patch` (it also turns ActCol's spheres into `Hit unk058[8]`) |
+| `func_801B4078` | `code_801B4010.c` | plain spelling 531/535 at -O2 and -O3; 535/535 only with a single-use address local | re-measured, thirteen spellings: table in `func_801B4078_535of535_NEEDS_RULING.c` |
+
+`func_801B1E70` landed.
+
+Round 3 (`feat/allc-high2`, 2026-12-07): `func_801AEE04` is exact under the pending rule and `func_801A7B8C` is byte-exact and held for a ruling (rows above). Both keep their pragmas.
+
+### Round of 2026-12-07 (`feat/allc-mid2`): one landed, one held for a ruling
+
+| function | TU | score | what holds it |
+|---|---|---|---|
+| `func_8014308C` | `code_801425D0.c` | **72/72, landed** | nothing. `func_8014308C_premises_tested.c` is removed; `notes/ALLC_MID2_NOTES.md` section 2 says what in it held |
+| `func_80162FF8` | `code_80162BE0.c` | **1292/1292, byte-exact through the link** (was 1280) | a ruling: `Plane *p = NULL;`, an initialiser nothing reads. The ROM shows the variable was assigned before the block that uses it (cse.c `make_regs_eqv`, the first-reference clause) and that the assignment left no instruction; which assignment it was is not recoverable. Files: `func_80162FF8_1292of1292_NEEDS_RULING.c` (exclusion argument, placement table, dumps) and `.patch` (link-verified, applies to `src/code_80162BE0.c`) |

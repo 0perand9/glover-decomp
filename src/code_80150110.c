@@ -391,9 +391,9 @@ void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
                 } else if (arg2->name[0] == 'c' && arg2->name[1] == 'b' && arg2->name[2] == 'a' && arg2->name[3] == 'l' && arg2->name[4] == 'l' && arg2->name[5] == 0) {
                     D_8029F45C = pp;
                 } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'L' && arg2->name[6] == 0) {
-                    D_8028FBB0 = pp;
+                    D_8028FBB0[0] = pp;
                 } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'R' && arg2->name[6] == 0) {
-                    D_8028FBB4 = pp;
+                    D_8028FBB0[1] = pp;
                 } else if (D_8029F968 == 0 && arg2->name[0] == 'g' && arg2->name[1] == 'b' && arg2->name[2] == 'l' && arg2->name[3] == '_' && arg2->name[4] == 'b' && arg2->name[5] == 't' && arg2->name[6] == 0) {
                     D_8029F968 = pp;
                 }
@@ -410,9 +410,9 @@ void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
                 } else if (arg2->name[0] == 'c' && arg2->name[1] == 'b' && arg2->name[2] == 'a' && arg2->name[3] == 'l' && arg2->name[4] == 'l' && arg2->name[5] == 0) {
                     D_8029FA5C = pp;
                 } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'L' && arg2->name[6] == 0) {
-                    D_802902D0 = pp;
+                    D_802902D0[0] = pp;
                 } else if (arg2->name[0] == 'G' && arg2->name[1] == 'S' && arg2->name[2] == 'h' && arg2->name[3] == 'i' && arg2->name[4] == 'n' && arg2->name[5] == 'R' && arg2->name[6] == 0) {
-                    D_802902D4 = pp;
+                    D_802902D0[1] = pp;
                 } else if (D_8029F5D0 == 0 && arg2->name[0] == 'g' && arg2->name[1] == 'b' && arg2->name[2] == 'l' && arg2->name[3] == '_' && arg2->name[4] == 'b' && arg2->name[5] == 't' && arg2->name[6] == 0) {
                     D_8029F5D0 = pp;
                 }

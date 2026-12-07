@@ -298,6 +298,104 @@ def _slot_filled(lines, j):
     return lines[k].split("#")[0].strip() != "nop"
 
 
+# Pass 0c (game assembler only): the second nop behind an emptied bc1fl slot.
+#
+# Pass 0b moves a multiply out of the annulled slot of a likely branch and
+# leaves a nop there.  When the next instruction cc1 wrote behind that slot is
+# itself an FP multiply, the ROM has a SECOND nop behind the first:
+#
+#     cc1                                 ROM (0x801B1C0C, func_801B1B4C)
+#         c.lt.d  $f4,$f0                 c.lt.d  $f4,$f0
+#         bc1fl   $L                      nop                  pass 0a
+#          mul.d  $f0,$f2,$f0   A         mul.d   $f0,$f2,$f0  A, hoisted
+#         mul.d   $f0,$f2,$f4   B         bc1fl   +3
+#     $L:                                 nop                  the emptied slot
+#                                         nop                  <- this rule
+#                                         mul.d   $f0,$f2,$f4  B
+#
+# It is the mul->mul pad of pass 1b, decided on the stream as cc1 wrote it,
+# while A still stood directly ahead of B, and kept when A was moved in front
+# of its branch.  The same when B is not behind the slot itself but in the
+# slot of an unconditional `j` that is: pass 0 moves B in front of that jump,
+# which is directly behind A's slot --
+#
+#     cc1                                 ROM (0x80117A44, func_801170DC)
+#         c.lt.s  $f0,$f4                 c.lt.s / nop
+#         bc1fl   $L199                   mul.s   $f0,$f0,$f6  A, hoisted
+#          mul.s  $f0,$f0,$f6   A         bc1fl
+#         j       $L199                   nop                  the emptied slot
+#          mul.s  $f0,$f6,$f4   B         nop                  <- this rule
+#                                         mul.s   $f0,$f6,$f4  B, hoisted
+#                                         j / nop
+#
+# THE ROM (the game's .text, 0x8010C920..0x801BB6A0;
+# notes/code_80165340/scan_mul_likely_slot.py,
+# notes/code_80112830/scan_mul_jump_slot.py, notes/staged/scan_pad_targets.py).
+# Of the 500 FP likely branches, 11 have a nop in the slot, and all 11 have a
+# multiply directly in front (pass 0b's count).  By what stands behind the
+# slot:
+#
+#     mul / bc1xl / nop / nop / mul        9     this rule
+#     mul / bc1xl / nop / mul              0
+#     mul / bc1xl / nop / anything else    2     func_801A77D8, pass 0b as it was
+#
+# The nine, by the address of the branch:
+#     B directly behind the slot (1)   0x801B1C18                  func_801B1B4C
+#     B hoisted out of a `j` (8)       0x801137E0  0x801139C0
+#                                      0x80113BA4  0x80113D88      func_80112F80
+#                                      0x80117A50  0x80117C10
+#                                      0x80117DD4  0x801180C4      func_801170DC
+#
+# WHAT THE NINE DO NOT SHOW, and the rule therefore does not reach:
+#   - all nine are bc1fl.  No bc1tl has a multiply behind its emptied slot
+#     (0 padded, 0 bare); the rule takes both spellings, as pass 0b does, on
+#     the nine alone.
+#   - an INTEGER likely branch with a multiply behind its emptied slot: no
+#     site, padded or bare.  Pass 0b goes on refusing to hoist there.
+#   - a label between the slot and B: at none of the nine is the pad or B a
+#     branch target, so where the pad would stand relative to a label is not
+#     shown.  With a label there the tool does what it did before this rule.
+#   - an unconditional `b` in the jump's place: cc1 writes `j`, and the ROM
+#     has no `b` with a multiply hoisted in front of it at all.
+#
+# The pad is written directly behind the slot's nop, inside cc1's own
+# `.set noreorder` bracket, so gas keeps it.  Pass 1b does not see the pair
+# afterwards (the branch and two nops stand between), so nothing is doubled.
+#
+# MEASURED when it went in (2026-12-07, rule alone, no new C): from an empty
+# build/, 0 of 170 .raw.s, 0 of 170 .fixed.s and 0 of 403 objects differ from
+# the verified build before it; make verify OK byte-for-byte.  The functions
+# it lands: func_801170DC 1321/1321 with it and 1317 instructions without,
+# func_801B1B4C 191/191 with it and 190 without, and four of func_80112F80's
+# eight missing nops (the other four are pass 0d's).
+UNCOND_J = re.compile(r'^\s*j\s')
+
+
+def _mul_behind_likely_slot(lines, k):
+    """Pass 0c's test: lines[k] is the multiply in a likely branch's slot.  Is
+    the next instruction cc1 wrote an FP multiply, either directly behind the
+    slot or in the slot of an unconditional `j` directly behind it?  Only
+    directives and comments may stand between; a label ends the search."""
+    m = k + 1
+    noreorder = True                 # the slot is inside cc1's bracket
+    while m < len(lines) and SKIPPABLE.match(lines[m]):
+        if re.match(r'^\s*\.set\s+reorder\s*$', lines[m]):
+            noreorder = False
+        elif NOREORDER.match(lines[m]):
+            noreorder = True
+        m += 1
+    if m >= len(lines):
+        return False
+    if FPMUL.match(lines[m]):
+        return True
+    if noreorder and UNCOND_J.match(lines[m]):
+        m += 1
+        while m < len(lines) and SKIPPABLE.match(lines[m]):
+            m += 1
+        return m < len(lines) and bool(FPMUL.match(lines[m]))
+    return False
+
+
 def bump(offset):
     """Return the operand text for offset+4, numeric or %lo(sym) form."""
     off = offset.strip()
@@ -309,6 +407,133 @@ def bump(offset):
         return hex(int(off, 0) + 4)
     # anything else: fall back to explicit addition so it is at least visible
     return "%s + 0x4" % off
+
+
+# Pass 0d (game assembler only): the nop behind a multiply hoisted out of the
+# delay slot of an unconditional `j`.
+#
+# Pass 0 moves an FP multiply A out of the slot of a `j` and leaves a nop
+# there.  When the next instruction cc1 wrote behind that slot is itself an FP
+# multiply B, the ROM has a second nop, directly in front of B and BEHIND B's
+# label:
+#
+#     cc1 (func_80112F80)                 ROM
+#         j       $L179                   801137EC  mul.s  $f0,$f2,$f14   A, hoisted
+#          mul.s  $f0,$f2,$f14   A        801137F0  j      0x801137A4
+#     $L78:                               801137F4   nop           the emptied slot
+#         mul.s   $f0,$f2,$f24   B        801137F8  nop            <- this rule; $L78
+#         mul.s   $f0,$f0,$f6             801137FC  mul.s  $f0,$f2,$f24   B
+#                                         80113800  nop            pass 1b
+#                                         80113804  mul.s  $f0,$f0,$f6
+#
+# and the same when B is itself in the slot of a `j`, which pass 0 moves in
+# front of that jump:
+#
+#     cc1 (func_80157708)                 ROM
+#         j       $L267                   80157CF0  mul.s  $f20,$f0,$f8   A, hoisted
+#          mul.s  $f20,$f0,$f8   A        80157CF4  j      0x80157D14
+#     $L280:                              80157CF8   nop           the emptied slot
+#         j       $L267                   80157CFC  nop            <- this rule; $L280
+#          mul.s  $f20,$f0,$f8   B        80157D00  mul.s  $f20,$f0,$f8   B, hoisted
+#                                         80157D04  j      0x80157D14
+#                                         80157D08   nop
+#
+# It is the mul->mul pad of pass 1b again, decided on the stream as cc1 wrote
+# it: the label carries no bytes and a jump about to have its slot's multiply
+# moved in front of it does not stand between that multiply and the one
+# before.  Pass 1b cannot see the pair afterwards (the jump and its nop stand
+# between).
+#
+# THE ROM (the game's .text, 0x8010C920..0x801BB6A0;
+# notes/code_80112830/scan_mul_jump_slot.py,
+# notes/code_80155B90/scan_mul_behind_hoist.py,
+# notes/staged/scan_pad_targets.py).  Every branch or jump with an FP multiply
+# directly in front of it and a nop in its slot, by what stands behind the
+# slot:
+#
+#                     nop + multiply   multiply, no nop   anything else
+#     j                     10                0                23
+#     jal                    0                0                 6
+#     non-likely branch      0                0                 9
+#     likely branch          9                0                 5    (pass 0b/0c)
+#     b                      0                0                 0
+#
+# The ten, by the address of the `j`:
+#     B an ordinary instruction (9)   0x801137F0  0x801139D0
+#                                     0x80113BB4  0x80113D98      func_80112F80
+#                                     0x80161B0C  0x80161B64      func_80160EFC
+#                                     0x801B0928  0x801B0974
+#                                     0x801B09C0                  func_801AEE04
+#     B hoisted out of a `j` (1)      0x80157CF4                  func_80157708
+# At all ten a branch lands on the PAD and none lands on B: the pad stands
+# behind the label, which is where this writes it.
+#
+# SCOPE.  `j` only, 10 of 10.  Behind a jal or a non-likely conditional branch
+# no site has a multiply (0 either way), and no `b` has a multiply hoisted in
+# front of it at all; what the assembler did there is not shown and the rule
+# does not reach them.  For the same reason B, when it is in a slot, must be
+# in the slot of a `j`: that is the one site.
+#
+# The pad in front of an ordinary B is written the way pass 1b writes its own
+# (a bare nop in reorder mode is the assembler's to drop); the one in front of
+# a hoisted B is already inside cc1's `.set noreorder` bracket.
+#
+# Two parked patches described this rule from different functions and each
+# had one half: notes/fixup_asm-jump-slot-mul-pad.patch only the ordinary B
+# (func_80112F80), notes/fixup_asm-mul-behind-hoisted-j.patch both, with the
+# ordinary B unexercised on its own branch.  With both functions in one tree
+# each half is exercised, so both are here.
+#
+# MEASURED when it went in (2026-12-07, on top of pass 0c, no new C): from an
+# empty build/, 0 of 170 .raw.s, 0 of 170 .fixed.s and 0 of 403 objects differ
+# from the verified build before it; make verify OK byte-for-byte.  The
+# functions it lands: func_80157708 1423/1423 with it and 1422 without;
+# func_80112F80 1417/1417 with it and pass 0c, 1413 with pass 0c alone.
+# func_80160EFC and func_801AEE04 (five sites) are still assembly.
+HOISTED_J = re.compile(r'^\s*j\s')
+
+
+def _pads_behind_hoisted_j(lines):
+    """Pass 0d.  {index of the line the pad goes in front of: True when the
+    pad needs its own .set noreorder bracket}."""
+    pads = {}
+    set_reorder = re.compile(r'^\s*\.set\s+reorder\s*$')
+    noreorder = False
+    for i, line in enumerate(lines):
+        if NOREORDER.match(line):
+            noreorder = True
+        elif set_reorder.match(line):
+            noreorder = False
+        if not (noreorder and HOISTED_J.match(line)):
+            continue
+        k = i + 1
+        while k < len(lines) and SKIPPABLE.match(lines[k]):
+            k += 1
+        if not (k < len(lines) and FPMUL.match(lines[k])):
+            continue
+        # The first instruction cc1 wrote behind the slot.  Directives,
+        # comments and labels carry no bytes.
+        m = k + 1
+        nr = True
+        while m < len(lines) and (SKIPPABLE.match(lines[m])
+                                  or LABEL.match(lines[m])):
+            if NOREORDER.match(lines[m]):
+                nr = True
+            elif set_reorder.match(lines[m]):
+                nr = False
+            m += 1
+        if m >= len(lines):
+            continue
+        if FPMUL.match(lines[m]):
+            pads[m] = not nr
+        elif nr and HOISTED_J.match(lines[m]):
+            k2 = m + 1
+            while k2 < len(lines) and SKIPPABLE.match(lines[k2]):
+                k2 += 1
+            if k2 < len(lines) and FPMUL.match(lines[k2]):
+                # in front of the `j`, where pass 0 puts its multiply
+                pads[m] = False
+    return pads
 
 
 _BRANCH = re.compile(r'^\s*(jal|jalr|j|jr|b|bal|beq|bne|beqz|bnez|blez|bgtz|bltz|bgez|bltzal|bgezal|bc1t|bc1f)\s')
@@ -507,6 +732,102 @@ def hilo_pass(lines):
 
 
 
+# 10. (game assembler only, NOT --sdk) a HI/LO hazard nop at a label stands
+#     BEHIND the label.
+#
+#     mult/multu/div/divu within two instructions of an mfhi/mflo is padded
+#     with nops by the game's assembler and by GNU as -march=vr4300 alike.
+#     They differ in where a label at that spot ends up.  GNU as emits the
+#     nops and then moves every label defined there past them (tc-mips.c:
+#     mips_emit_delays / append_insn -> mips_move_text_labels), so a branch
+#     to the label lands on the writer.  The period assembler padded when it
+#     reached the writer, with the label already bound: the branch lands on
+#     the nop.
+#
+#         cc1 (func_8014B8F8)          ROM                     GNU as, unaided
+#         mflo  $2                     mflo  $v0               mflo  $v0
+#         addu  $4,$4,-1               addiu $a0,$a0,-1        addiu $a0,$a0,-1
+#       $L36:                        L: nop        <- j L      nop
+#         div   $2,$2,$4               div   $zero,$v0,$a0  L: div ...  <- j L
+#
+#     Every instruction is the same; only the 26-bit target of the jumps
+#     into the block differs, which no unlinked comparison can see.
+#
+#     THE ROM (notes/code_8014A5C0/scan_hilo_label.py, the game's .text
+#     0x8010C920..0x801BB6A0), AND HOW LITTLE OF IT THERE IS.  14 HI/LO
+#     writers stand behind a hazard nop with the mfhi/mflo inside the window
+#     on the fall-through path (div 7, divu 2, mult 5; eleven with one nop,
+#     three with two).  That the assembler pads is those fourteen, and GNU as
+#     pads them the same without help.  Where a LABEL stands is shown by the
+#     ones a branch reaches, and there are two:
+#
+#         padded writers reached by a branch or jump       2 of 14
+#           ...the branch lands on the nop                 2
+#           ...the branch lands on the writer              0
+#         unpadded writers that are a branch target
+#           with a reader in the window                    0
+#
+#     The two are 0x8014B99C and 0x8014BA2C, the two inlined copies of one
+#     divide in ONE function, func_8014B8F8, which is also the function the
+#     rule lands: both `div`, both with one nop.  So this is two sites and no
+#     counter-example, not a count like the compare or multiply rules'; the
+#     rule was written from the function it is tested on.  Nothing else in
+#     the game's .text can exercise it either way (the last row is 0), and
+#     for mult, multu, divu and the two-nop window the label's place is not
+#     shown at all: the rule treats them like the div on the mechanism alone.
+#     The SDK assembler has the same convention at its own seven sites
+#     (section 9, "the ROM's branch targets are the nop").
+#
+#     The rule: a HI/LO writer directly at a cc1 label ($Lnn:), with an
+#     mfhi/mflo among the two instructions in front of the label and no
+#     branch, jump or other label in between, gets its nops written out
+#     behind the label, in reorder mode.  GNU as then sees the window closed
+#     and adds none of its own (an explicit nop writes neither HI nor LO, so
+#     it draws no padding itself and the label stays in front of it).
+#
+#     MEASURED when it went in (2026-12-07, on top of passes 0c and 0d, no
+#     new C): from an empty build/, 0 of 170 .raw.s, 0 of 170 .fixed.s and
+#     0 of 403 objects differ from the verified build before it; make verify
+#     OK byte-for-byte.  The function it lands: func_8014B8F8 links
+#     byte-for-byte with it; without it the same C gives 2 differing bytes
+#     (0x04C96F and 0x04C9FF, the low byte of the two jumps' targets).
+HILO_LABEL_FLOW = re.compile(r'^\s*(j|jal|jr|jalr|b[a-z0-9]*)\s')
+
+
+def hilo_label_pass(lines):
+    want = {}
+    for i, line in enumerate(lines):
+        if not HILO_WRITE.match(line):
+            continue
+        j = i - 1
+        while j >= 0 and HILO_SKIPPABLE.match(lines[j]) and not HILO_ANY_LABEL.match(lines[j]):
+            j -= 1
+        if j < 0 or not HILO_CC1_LABEL.match(lines[j]):
+            continue
+        label = j
+        k, gap = label - 1, 0
+        while k >= 0 and gap < 2:
+            s = lines[k]
+            if HILO_ANY_LABEL.match(s) or HILO_LABEL_FLOW.match(s):
+                break
+            if HILO_SKIPPABLE.match(s):
+                k -= 1
+                continue
+            if HILO_READ.match(s):
+                want[label] = 2 - gap
+                break
+            gap += 1
+            k -= 1
+    if not want:
+        return lines
+    out = []
+    for i, line in enumerate(lines):
+        out.append(line)
+        if i in want:
+            out += ["\tnop\n"] * want[i]
+    return out
+
+
 def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
           pool_doubles=True, hilo_pad=False):
     out = []
@@ -543,8 +864,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # because the assembler hoisted those as well: 14 sites.  The three behind
     # an INTEGER likely branch and the two behind a bc1tl with an ordinary
     # instruction behind the slot are handled by pass 0b below; the nine
-    # bc1tl/bc1fl sites with a second multiply behind the slot are still left
-    # alone, see "the eleven likely branches" under pass 0a.]
+    # bc1fl sites with a second multiply behind the slot by pass 0c, see
+    # "the eleven likely branches" under pass 0a.]
     #
     # It runs FIRST so passes 1/1b see the hoisted order: a hoisted multiply
     # that now sits right after another multiply gets its mul->mul nop.
@@ -613,10 +934,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     #         c.cond / nop / mul A / bc1xl / nop / nop / mul B
     #     two nops after the branch: the emptied slot, and the mul->mul pad of
     #     pass 1b between A and B, decided while A still sat in the slot
-    #     directly ahead of B.  NOT implemented, deliberately -- nothing in
-    #     the tree exercises them yet; pass 0b refuses to hoist when a
-    #     multiply stands behind the slot, so these keep cc1's order.
-    #     notes/fixup_asm-likely-fp-branch-pads.patch is the unmeasured rule.
+    #     directly ahead of B.  That is pass 0c (_mul_behind_likely_slot,
+    #     above fixup()), which has the count and the measurement.
     # tools/MATCHING_GUIDE.md, "Assembler-expansion rules", has the sites in
     # full.
     #
@@ -669,8 +988,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     #     stand there is not known; the nine FP sites of that kind need a
     #     mul->mul pad behind the slot that was decided before the hoist, and
     #     hoisting alone would give them a third shape that is neither cc1's
-    #     nor the ROM's.  notes/fixup_asm-likely-fp-branch-pads.patch is that
-    #     unmeasured rest.
+    #     nor the ROM's.  Pass 0c hoists those nine with their pad.
     #   - for bltzall/bgezall, which cc1 does not write.
     #
     # bc1tl/bc1fl (owner-approved 2026-12-01).  The same hoist, with pass 0a's
@@ -713,8 +1031,17 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
         # "bc1f $L42 / mul.s" -- a multiply there is not in a slot and must
         # not be touched.
         noreorder = False
+        pad_at = _pads_behind_hoisted_j(lines)          # pass 0d
         while i < len(lines):
             line = lines[i]
+            if i in pad_at:
+                if pad_at[i]:
+                    hoisted.append("\t.set\tnoreorder\n")
+                    hoisted.append("\tnop\n")
+                    hoisted.append("\t.set\treorder\n")
+                else:
+                    hoisted.append("\tnop\n")
+                n_fp += 1
             hoisted.append(line)
             if re.match(r'^\s*\.set\s+noreorder\s*$', line):
                 noreorder = True
@@ -732,16 +1059,23 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
                 while k < len(lines) and SKIPPABLE.match(lines[k]):
                     k += 1
                 ok = k < len(lines) and FPMUL.match(lines[k])
+                pad_behind = False
                 if ok and (INT_LIKELY.match(line) or FP_LIKELY.match(line)):
                     # Pass 0b: not when another multiply stands directly
-                    # behind the slot (no integer site in the ROM; the nine
-                    # FP ones need a pad that is not implemented; see above).
+                    # behind the slot (no integer site in the ROM, and no FP
+                    # one with a label in between; see above and pass 0c).
                     m = k + 1
                     while m < len(lines) and (SKIPPABLE.match(lines[m])
                                               or LABEL.match(lines[m])):
                         m += 1
                     if m < len(lines) and FPMUL.match(lines[m]):
                         ok = False
+                    # Pass 0c: an FP likely branch with the next multiply
+                    # directly behind its slot, or in the slot of a `j`
+                    # directly behind it, is hoisted and keeps the pad.
+                    if (FP_LIKELY.match(line)
+                            and _mul_behind_likely_slot(lines, k)):
+                        ok = pad_behind = True
                 if ok:
                     # emit: mul, <directives between>, branch, nop
                     hoisted.pop()
@@ -760,6 +1094,9 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
                     hoisted.append(line)
                     hoisted.extend(lines[i + 1:k])
                     hoisted.append("\tnop\n")
+                    if pad_behind:
+                        hoisted.append("\tnop\n")      # pass 0c
+                        n_fp += 1
                     i = k + 1
                     continue
             i += 1
@@ -1315,6 +1652,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # the gap.
     if sdk:
         out = _old_gas_no_swap_after_noreorder(out)
+    else:
+        out = hilo_label_pass(out)
     if hilo_pad:
         # after every other pass, so the div expansion's mflo is visible
         # (see section 9 above hilo_pass for the evidence and the window rule)
