@@ -80,6 +80,13 @@
  * is `struct ObjPlane *` in include/structs.h now, and the plane opens with
  * its normal (p->unk00).  Same RTL.
  *
+ * ONE MORE CHANGE AGAINST THE 1280 BODY, byte-neutral: its
+ * `else { if (unk12C != 0) { goto skip; } ... } ...; skip:` is
+ * `else if (unk12C == 0) { ... }` here. The second test of unk12C behind the
+ * block is threaded past by jump.c either way (1292/1292 with the goto, as
+ * `else if`, and as `else { if (unk12C == 0) { ... } }`), so the goto was
+ * never needed and is gone.
+ *
  * TO LAND: apply the .patch beside this file (it replaces the pragma with
  * the function and its comment, and adds six externs, ABS and a forward
  * declaration).  Nothing else changes; no other file is touched.
@@ -460,10 +467,7 @@ void func_80162FF8(void) {
             sp10.z *= 20.0f;
         }
         VSUB(&D_8028F8E0.unk34, &D_8028F8E0.unk34, &sp10);
-    } else {
-        if (D_8028F9C8.unk12C != 0) {
-            goto skip;
-        }
+    } else if (D_8028F9C8.unk12C == 0) {
         if (D_8028F9C8.unk14C == 1) {
             D_8028F9C8.unk158 = D_8028F9C8.unk150;
             VSUB(&sp20, &D_802902D8.unk34, &D_8028F8E0.unk34);
@@ -567,7 +571,6 @@ void func_80162FF8(void) {
         sp10.y -= D_8028F9C8.unk000 / 3.0f + D_8028F9C8.unk0F8;
         D_8028F8E0.unk58.y -= sp10.y / 8.0f;
     }
-skip:
     if (D_8028F9C8.unk1C8 != 0) {
         if (D_802902D8.unkCC->unk00 == -1.0f) {
             D_8028F9C8.unk15C = MAX(10.0, D_8028F9C8.unk15C / 2.0);

@@ -90,6 +90,11 @@ variable had been assigned before. Flow then has to delete that assignment
 for local-alloc to treat the variable as block-local, so it is a store
 nothing reads, which is why the function is held and not landed.
 
+The body on record also carried a `goto skip` over the last block. It was
+never needed: `else if (unk12C == 0) { ... }` is byte-identical (jump.c
+threads the second test of unk12C), and the held body and patch are
+goto-free.
+
 ## 4. An instrumented cc1 that reproduces cc1-sn0001
 
 `oldgcc/gcc-2.7.2.3` (the stock tree the README's compiler table mentions)
@@ -110,8 +115,12 @@ warning. That makes three things cheap that are not under Wine:
 * trying shapes: about 0.1 s a compile.
 * `-da` dumps, identical in structure to the SN ones.
 
-It is a finding aid only. Every number in a note or a comment here was
-re-measured with cc1-sn0001, and the landing is the linked `make verify`.
+It is a finding aid only, and only where it has been shown to agree: on
+`func_80162FF8` (floating point throughout) the same build scores 251/1292
+where cc1-sn0001 scores 1292, so diff the two compilers' output for the
+function in hand before trusting a trace. Every number in a note or a
+comment here was re-measured with cc1-sn0001, and the landing is the linked
+`make verify`.
 The copy used was in the session scratch directory and is not kept; the
 recipe is `oldgcc/build272f.sh` plus the flags above.
 
