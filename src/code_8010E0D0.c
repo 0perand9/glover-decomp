@@ -203,7 +203,6 @@ extern s16    D_801E7658;
 extern u32    D_801E64B8;
 extern u32    D_801E64BC;
 extern s32    D_801E58B0;
-extern s32    D_801E6608;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
  * rotation term is read from unk78[1] and written back, displaced, to
