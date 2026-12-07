@@ -1013,7 +1013,12 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat);
  *    becomes a mask (`sltiu/negu/and`).
  *  - the push block is the else of an empty test: the ROM tests the three
  *    states with `==` and `||` and branches round the block when one holds.
- *    Negated, fold turns the test into three `!=` anded together.
+ *    Negated, fold turns the test into three `!=` anded together.  Both
+ *    plainer spellings were built and neither matches: `if (!(A || B ||
+ *    ...)) { block }` and the De Morgan form (`!=` joined by `&&`) each give
+ *    2404 of 2408 words, the same length, differing at 0x8015A8B4 and
+ *    0x8015A8BC..0x8015A8C4 (the same four words in both).  So the empty
+ *    then-arm stays.
  *  - inside `if (a == &D_8029F978 ...)` the ball is named: the ROM's loads
  *    are absolute.  (In func_80157708 the same shape is `a->`; there cse
  *    folds a's value into the addresses, here it does not reach.)
