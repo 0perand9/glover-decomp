@@ -158,44 +158,12 @@ D_8011C7F0 = 0x8011C7F0;
  * 0x802994B4. */
 D_802994B0 = 0x802994B0;
 
-D_80106194 = 0x80106194;
-D_8010619C = 0x8010619C;
-D_801061A4 = 0x801061A4;
-
-/* func_80147460's -1.570796327 (src/code_80147000.c), the run-22 double at
- * 0x801061F4, 4 mod 8: the ROM reaches it as "D_801061F0 + 0x4"/"D_801061F8",
- * splat's two 8-aligned neighbours. */
-D_801061F4 = 0x801061F4;
-
-/* func_80149C4C's three acos range doubles (src/code_80147000.c), run 22,
- * 4 mod 8: 1.000001, -1.000001, 1.0. The ROM reaches them as
- * "D_801063A0 + 0x4", "D_801063A8 + 0x4", "D_801063B0 + 0x4". */
-D_801063A4 = 0x801063A4;
-D_801063AC = 0x801063AC;
-D_801063B4 = 0x801063B4;
-
-/* The acos range doubles of func_80147B10 / func_80148000's written-out
- * table lookups (src/code_80147000.c), run 22, 4 mod 8: three copies per
- * function of 1.000001, -1.000001, 1.0. The ROM reaches each as
- * "<8-aligned neighbour> + 0x4". */
-D_8010622C = 0x8010622C;
-D_80106234 = 0x80106234;
-D_8010623C = 0x8010623C;
-D_8010624C = 0x8010624C;
-D_80106254 = 0x80106254;
-D_8010625C = 0x8010625C;
-D_8010626C = 0x8010626C;
-D_80106274 = 0x80106274;
-D_8010627C = 0x8010627C;
-D_8010628C = 0x8010628C;
-D_80106294 = 0x80106294;
-D_8010629C = 0x8010629C;
-D_801062AC = 0x801062AC;
-D_801062B4 = 0x801062B4;
-D_801062BC = 0x801062BC;
-D_801062CC = 0x801062CC;
-D_801062D4 = 0x801062D4;
-D_801062DC = 0x801062DC;
+/* "\n%f\n" and "ACOS" in src/code_80147000.c's own .rodata (run 22). The C
+ * emits them as literals of func_80147114, so no object labels them, and
+ * func_8014A040 -- still assembly, with an expanded copy of func_80147114 in
+ * it -- refers to them by these names. Both go when func_8014A040 is C. */
+D_80106184 = 0x80106184;
+D_8010618C = 0x8010618C;
 
 /* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0

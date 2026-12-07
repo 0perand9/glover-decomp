@@ -1546,3 +1546,34 @@ D_801EC772 = 0x801EC772; // defined:True
 // two elements of one array would not be.
 D_801FA758 = 0x801FA758; // size:0xE4
 D_801E76FB = 0x801E76FB; // type:u8 size:0x1
+
+// code_80147000 owns rcsid run 22, ROM 0x7160..0x7434 (vram 0x80106160..
+// 0x80106434). Entries for the functions of that object still in assembly,
+// each undoing one thing that stops spimdisasm from migrating a literal into
+// the function that owns it.
+//
+// 0x801061B4 "ACOSBETTER": func_80147260's diagnostic, also referenced by the
+// two functions that contain an expanded copy of it (func_80147704,
+// func_801489F0). One string, three referents; the out-of-line function owns
+// it, as in the ROM, where it leads that function's pool.
+//
+// The period assembler pooled this object's li.d constants with no alignment,
+// so in two functions a double sits 4 mod 8 directly behind a float:
+//   0x80106210  func_80147704's -1.0f | its 10000.0 (f64) at 0x80106214
+//   0x80106308  func_801489F0's -1.0f | its 10000.0 (f64) at 0x8010630C
+// spimdisasm would cut at the 8-aligned address; every word is typed f32 so
+// that it cuts on the constants and writes no .align 3.
+// 0x80106228 is func_80147704's last float (pi/2); the word behind it belongs
+// to func_80147B10 (the high half of its first 1.000001, 4 mod 8). Without an
+// entry of its own spimdisasm writes that word out behind D_80106228, inside
+// func_80147704's .s; given to its real owner, which is C, it is not written
+// by splat at all.
+D_801061B4 = 0x801061B4; // type:asciz size:0xC function_owner:func_80147260
+D_80106210 = 0x80106210; // type:f32 size:0x4 function_owner:func_80147704
+D_80106214 = 0x80106214; // type:f32 size:0x4 function_owner:func_80147704
+D_80106218 = 0x80106218; // type:f32 size:0x4 function_owner:func_80147704
+D_80106228 = 0x80106228; // type:f32 size:0x4 function_owner:func_80147704
+D_8010622C = 0x8010622C; // type:f32 size:0x4 function_owner:func_80147B10
+D_80106308 = 0x80106308; // type:f32 size:0x4 function_owner:func_801489F0
+D_8010630C = 0x8010630C; // type:f32 size:0x4 function_owner:func_801489F0
+D_80106310 = 0x80106310; // type:f32 size:0x4 function_owner:func_801489F0
