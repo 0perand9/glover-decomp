@@ -750,8 +750,8 @@ void func_801A87CC(s16 arg0) {
         w.z = D_802902D8.unk58.z / 1.5;
         q = func_801B66D4(3, &v, &w, 0, 0);
         if (q != NULL) {
-            q->unkE8.unk24.unk08 *= 0.5;
-            q->unkE8.unk24.unk0A *= 0.5;
+            q->unkE8.unk24.desc.unk08 *= 0.5;
+            q->unkE8.unk24.desc.unk0A *= 0.5;
             if (func_80147000(10) < 5) {
                 q->unkE8.unk21 |= 2;
             }

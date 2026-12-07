@@ -5245,16 +5245,16 @@ void func_80128F74(void) {
             if (pcl != NULL) {
                 pcl->act.unk34.y += D_801E7688;
                 pcl->unkE8.unk0C.y += D_801E7688;
-                pcl->unkE8.unk24.unk08 = (f32)pcl->unkE8.unk24.unk08 * 0.6;
-                pcl->unkE8.unk24.unk0A = (f32)pcl->unkE8.unk24.unk0A * 0.6;
+                pcl->unkE8.unk24.desc.unk08 = (f32)pcl->unkE8.unk24.desc.unk08 * 0.6;
+                pcl->unkE8.unk24.desc.unk0A = (f32)pcl->unkE8.unk24.desc.unk0A * 0.6;
                 pcl->unkE8.unk18 = (f32)pcl->unkE8.unk18 * 0.6;
                 pcl->unkE8.unk1A = (f32)pcl->unkE8.unk1A * 0.6;
                 pcl->unkE8.unk1D = 0xFF;
                 pcl->unkE8.unk1E = 0xFF;
                 pcl->unkE8.unk1F = 0xFF;
                 pcl->unkE8.unk20 = 0xFF;
-                pcl->unkE8.unk24.unk06 = 0xFF;
-                pcl->unkE8.unk24.unk07 = 0x40;
+                pcl->unkE8.unk24.desc.unk06 = 0xFF;
+                pcl->unkE8.unk24.desc.unk07 = 0x40;
             }
         }
     }
@@ -5404,8 +5404,8 @@ void func_80129AFC(void) {
             m->act.unk58.y = func_80147000(4) + 4;
             m->act.unk58.z = 0.0f;
             func_801A96A8(m, 0, 0);
-            m->sub[0].unk24.unk08 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
-            m->sub[0].unk24.unk0A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
+            m->sub[0].unk24.desc.unk08 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
+            m->sub[0].unk24.desc.unk0A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
             m->sub[0].unk1D = D_801E76A0.r + func_80147000(0x28);
             m->sub[0].unk1E = D_801E76A0.g;
             m->sub[0].unk1F = D_801E76A0.b + func_80147000(0x28);
@@ -5429,10 +5429,10 @@ void func_80129AFC(void) {
             m->act.unk58.y = func_80147000(4) + 7;
             m->act.unk58.z = func_80147000(10) - 5;
             func_801A96A8(m, 0, 0);
-            m->sub[0].unk24.unk08 = (func_80147000(0x100) + 0xD4) / 3;
-            m->sub[0].unk24.unk0A = (func_80147000(0x38) + 0x100) / 3;
-            m->sub[1].unk24.unk08 = (func_80147000(0x100) + 0xD4) / 3;
-            m->sub[1].unk24.unk0A = (func_80147000(0x38) + 0x100) / 3;
+            m->sub[0].unk24.desc.unk08 = (func_80147000(0x100) + 0xD4) / 3;
+            m->sub[0].unk24.desc.unk0A = (func_80147000(0x38) + 0x100) / 3;
+            m->sub[1].unk24.desc.unk08 = (func_80147000(0x100) + 0xD4) / 3;
+            m->sub[1].unk24.desc.unk0A = (func_80147000(0x38) + 0x100) / 3;
             func_801A8E54(m);
         }
     }

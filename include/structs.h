@@ -1147,6 +1147,22 @@ typedef struct WidgetDesc {
                                       * tests it and divides by it). sh at 0x8019C808, 0x801962CC */
 } WidgetDesc; /* 0x10 */
 
+/* A sprite's animation state, the last 0x14 bytes of a Spr: the WidgetDesc it
+ * was started from, copied whole, and three counters behind it. One object
+ * and not four members of Spr, because func_8014B8F8 addresses the counters
+ * off the SAME base register as the copy (`lhu $v1,0x10($a1)`,
+ * `lbu 0x12($a1)`, `lb 0x13($a1)` with $a1 = sprite + 0x24). */
+typedef struct WidgetAnim {
+    /* 0x00 */ WidgetDesc desc;      /* a whole struct: func_8014B7F0 assigns it from *desc */
+    /* 0x10 */ u16   unk10;          /* Spr+0x34. unsigned: func_8014B8F8 counts it down and
+                                      * tests the stored value with `andi 0xFFFF` (0x8014B918),
+                                      * and multiplies by it off `lhu` (0x8014B960). sh at
+                                      * 0x8014B8A4, 0x8019C804 */
+    /* 0x12 */ u8    unk12;          /* Spr+0x36. the frame index. sb at 0x8014B874 */
+    /* 0x13 */ s8    unk13;          /* Spr+0x37. a timer, signed: func_8014B8F8 reads it with
+                                      * `lb` and tests it > 0. sb at 0x8014B838 */
+} WidgetAnim; /* 0x14 */
+
 /* A sprite: 0x38 bytes, and the size is the ROM's. It is allocated as
  * func_8013FCDC(0x38, 1, "Spr") (func_80177390) and (0x38, 1, "Obj_Sprite")
  * (code_8015C350.c), and the name here is the first of those. A node of the
@@ -1176,13 +1192,7 @@ typedef struct Spr {
     /* 0x21 */ u8    unk21;          /* lbu at 0x8014AC48 */
     /* 0x22 */ s8    unk22;          /* signed: lb at 0x8014C330. func_80177390 stores -width/2 */
     /* 0x23 */ s8    unk23;          /* lb at 0x8014C3C0 */
-    /* 0x24 */ WidgetDesc unk24;     /* a whole struct: func_8014B7F0 assigns it from *desc */
-    /* 0x34 */ u16   unk34;          /* unsigned: func_8014B8F8 counts it down and tests the
-                                      * stored value with `andi 0xFFFF` (0x8014B918), and
-                                      * multiplies by it off `lhu` (0x8014B960). sh at
-                                      * 0x8014B8A4, 0x8019C804 */
-    /* 0x36 */ u8    unk36;          /* the frame index. sb at 0x8014B874 */
-    /* 0x37 */ u8    unk37;          /* sb at 0x8014B838 */
+    /* 0x24 */ WidgetAnim unk24;     /* the WidgetDesc copy and its counters (above) */
 } Spr; /* 0x38 */
 
 /* The list of sprites at 0x802892D8. That the count sits in the same object

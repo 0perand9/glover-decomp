@@ -224,7 +224,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         p->act.unk58.y = 1.0f;
     } else {
         p->unkE5 = kind;
-        p->unkE8.unk36 = 0;
+        p->unkE8.unk24.unk12 = 0;
     }
     p->act.unkC8 = NULL;
     p->act.unk78.x = 0.0f;
@@ -243,8 +243,8 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
         func_8014B7F0(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
         if (kind >= 0x17) {
-            p->unkE8.unk36 = kind - 0x17;
-            p->unkE8.unk08 = p->unkE8.unk24.unk00->unk00[p->unkE8.unk36];
+            p->unkE8.unk24.unk12 = kind - 0x17;
+            p->unkE8.unk08 = p->unkE8.unk24.desc.unk00->unk00[p->unkE8.unk24.unk12];
         }
         p->unkE8.unk1F = p->unkE8.unk1E = p->unkE8.unk1D = 0xFF;
         p->unkE8.unk22 = -p->unkE8.unk08->unk0C / 2;
@@ -253,7 +253,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         func_8014AC1C(&p->unkE8, (Spr *)arg3);
     } else {
         p->unkE8.unk08 = NULL;
-        p->unkE8.unk24.unk05 = 0;
+        p->unkE8.unk24.desc.unk05 = 0;
         p->act.unk26 = 0x64;
     }
     if (p->act.unk28 & 0x18) {
@@ -364,8 +364,8 @@ void func_801B6B3C(void) {
                                 if (q != NULL) {
                                     q->unkE8.unk18 *= 2;
                                     q->unkE8.unk1A *= 2;
-                                    q->unkE8.unk24.unk08 *= 2;
-                                    q->unkE8.unk24.unk0A *= 2;
+                                    q->unkE8.unk24.desc.unk08 *= 2;
+                                    q->unkE8.unk24.desc.unk0A *= 2;
                                 }
                             }
                         }
@@ -404,8 +404,8 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
             }
             p->unkE8.unk18 *= scale;
             p->unkE8.unk1A *= scale;
-            p->unkE8.unk24.unk0A *= scale;
-            p->unkE8.unk24.unk08 *= scale;
+            p->unkE8.unk24.desc.unk0A *= scale;
+            p->unkE8.unk24.desc.unk08 *= scale;
         }
     }
 }
@@ -516,8 +516,8 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
             p->act.unk58.y = 8.0f;
             p->act.unk58.x *= 2;
             p->act.unk58.z *= 2;
-            p->unkE8.unk24.unk08 *= 2;
-            p->unkE8.unk24.unk0A *= 2;
+            p->unkE8.unk24.desc.unk08 *= 2;
+            p->unkE8.unk24.desc.unk0A *= 2;
             p->unkE8.unk18 *= 2;
             p->unkE8.unk1A *= 2;
         }
@@ -554,8 +554,8 @@ void func_801B7984(Vec3f *pos, f32 y) {
             }
             p->unkE8.unk18 *= 2;
             p->unkE8.unk1A *= 2;
-            p->unkE8.unk24.unk0A *= 2;
-            p->unkE8.unk24.unk08 *= 2;
+            p->unkE8.unk24.desc.unk0A *= 2;
+            p->unkE8.unk24.desc.unk08 *= 2;
         }
     }
 }

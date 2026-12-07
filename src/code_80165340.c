@@ -1895,8 +1895,8 @@ void func_80167604(s32 state) {
             D_8029020C->sub[0].unk21 = 0;
             D_8029020C->sub[0].unk18 = D_801EEC12;
             D_8029020C->sub[0].unk1A = D_801EEC12;
-            D_8029020C->sub[0].unk24.unk08 = D_801EEC12;
-            D_8029020C->sub[0].unk24.unk0A = D_801EEC12;
+            D_8029020C->sub[0].unk24.desc.unk08 = D_801EEC12;
+            D_8029020C->sub[0].unk24.desc.unk0A = D_801EEC12;
             func_8014ACB4(&D_8029020C->sub[0]);
             func_8014AC1C(&D_8029020C->sub[0], NULL);
             VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &D_802902D8.unk34);
@@ -3761,10 +3761,10 @@ void func_8016A058(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->unk24.unk0A +
+                    sva = pp->unk24.desc.unk0A +
                          (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
-                    pp->unk24.unk0A = sva;
-                    pp->unk24.unk08 = sva;
+                    pp->unk24.desc.unk0A = sva;
+                    pp->unk24.desc.unk08 = sva;
                     pp->unk1A = sva;
                     pp->unk18 = sva;
                 }
@@ -3991,9 +3991,9 @@ void func_8016A058(void) {
             for (i = 0; i < 2; i++) {
                 pq = D_8028FBD8.unk568[i];
                 if (pq != NULL) {
-                    svb = (s16)((u16)pq->unk24.unk0A >> 1);
-                    pq->unk24.unk0A = svb;
-                    pq->unk24.unk08 = svb;
+                    svb = (s16)((u16)pq->unk24.desc.unk0A >> 1);
+                    pq->unk24.desc.unk0A = svb;
+                    pq->unk24.desc.unk08 = svb;
                     pq->unk1A = svb;
                     pq->unk18 = svb;
                 }
@@ -6031,8 +6031,8 @@ void func_80177390(void *arg0) {
         D_8028FBD8.unk568[i]->unk1F = 0xFF;
         D_8028FBD8.unk568[i]->unk18 = 0;
         D_8028FBD8.unk568[i]->unk1A = 0;
-        D_8028FBD8.unk568[i]->unk24.unk08 = 0;
-        D_8028FBD8.unk568[i]->unk24.unk0A = 0;
+        D_8028FBD8.unk568[i]->unk24.desc.unk08 = 0;
+        D_8028FBD8.unk568[i]->unk24.desc.unk0A = 0;
     }
     func_8014AC1C(D_8028FBD8.unk568[0], NULL);
     func_8014AC1C(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
@@ -6093,8 +6093,8 @@ void func_80177888(Vec3f *a) {
         p->act.unk24 = 1;
         p->unkE8.unk18 = D_801EEC10;
         p->unkE8.unk1A = D_801EEC10;
-        p->unkE8.unk24.unk08 = D_801EEC10;
-        p->unkE8.unk24.unk0A = D_801EEC10;
+        p->unkE8.unk24.desc.unk08 = D_801EEC10;
+        p->unkE8.unk24.desc.unk0A = D_801EEC10;
         func_8014ACB4(&p->unkE8);
         func_8014AC1C(&p->unkE8, NULL);
     }

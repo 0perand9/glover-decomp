@@ -937,8 +937,8 @@ void func_801B922C(NodeN *n) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].unk18 *= 2;
                     b->sub[i].unk1A *= 2;
-                    b->sub[i].unk24.unk08 *= 2;
-                    b->sub[i].unk24.unk0A *= 2;
+                    b->sub[i].unk24.desc.unk08 *= 2;
+                    b->sub[i].unk24.desc.unk0A *= 2;
                 }
             } else if (n->unk0C == 0x18) {
                 func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
@@ -1596,7 +1596,7 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
         p->unkE8.unk1F = D_801F20F4[i][2];
         p->unkE8.unk1A = 0;
         p->unkE8.unk18 = 0;
-        p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * scale;
-        p->unkE8.unk24.unk0A = p->unkE8.unk24.unk0A * scale;
+        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * scale;
+        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * scale;
     }
 }

@@ -489,7 +489,7 @@ void func_8018B650(void) {
                     v.z += s->unk18.unk0C.z;
                     q = func_801B66D4(D_801EFD60, &v, &D_801ED3C4, 0, 0);
                     if (q != NULL) {
-                        q->act.unk24 = q->unkE6 = q->unkE8.unk24.unk0E = q->unkE8.unk34 = 10;
+                        q->act.unk24 = q->unkE6 = q->unkE8.unk24.desc.unk0E = q->unkE8.unk24.unk10 = 10;
                     }
                 }
             }
@@ -721,7 +721,7 @@ void func_8018BFA4(void) {
                 v.z += n->act.unk34.z;
                 p = func_801B66D4(D_801EFD60, &v, &D_801ED3C4, 0, 0);
                 if (p != NULL) {
-                    p->act.unk24 = p->unkE6 = p->unkE8.unk24.unk0E = p->unkE8.unk34 = 10;
+                    p->act.unk24 = p->unkE6 = p->unkE8.unk24.desc.unk0E = p->unkE8.unk24.unk10 = 10;
                 }
             }
         }

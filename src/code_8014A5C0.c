@@ -620,7 +620,7 @@ void func_8014AC1C(Spr *node, Spr *after) {
 
 void func_8014ACB4(Spr *node) {
     if (node->next != NULL) {
-        node->unk24.unk05 = 0;
+        node->unk24.desc.unk05 = 0;
         node->prev->next = node->next;
         node->next->prev = node->prev;
         if (node->unk1C == 0) {
@@ -907,25 +907,25 @@ void func_8014B4A4(ObjC *n) {
 }
 
 void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
-    self->unk24 = *desc;
-    self->unk21 = self->unk24.unk0C;
-    self->unk37 = 0;
-    self->unk20 = self->unk24.unk06;
-    if (self->unk24.unk05 == 6) {
-        self->unk36 = self->unk24.unk00->unk04 - 1;
-        self->unk18 = self->unk1A = self->unk24.unk0A;
+    self->unk24.desc = *desc;
+    self->unk21 = self->unk24.desc.unk0C;
+    self->unk24.unk13 = 0;
+    self->unk20 = self->unk24.desc.unk06;
+    if (self->unk24.desc.unk05 == 6) {
+        self->unk24.unk12 = self->unk24.desc.unk00->unk04 - 1;
+        self->unk18 = self->unk1A = self->unk24.desc.unk0A;
         self->unk21 |= 0x10;
     } else {
-        self->unk36 = 0;
-        self->unk18 = self->unk1A = self->unk24.unk08;
+        self->unk24.unk12 = 0;
+        self->unk18 = self->unk1A = self->unk24.desc.unk08;
         self->unk21 &= 0xEF;
     }
-    self->unk34 = self->unk24.unk0E = arg2;
-    if (self->unk24.unk05 == 4) {
-        self->unk36 = func_80147000(self->unk24.unk00->unk04);
-        self->unk24.unk05 = 1;
+    self->unk24.unk10 = self->unk24.desc.unk0E = arg2;
+    if (self->unk24.desc.unk05 == 4) {
+        self->unk24.unk12 = func_80147000(self->unk24.desc.unk00->unk04);
+        self->unk24.desc.unk05 = 1;
     }
-    self->unk08 = desc->unk00->unk00[self->unk36];
+    self->unk08 = desc->unk00->unk00[self->unk24.unk12];
 }
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B8F8.s")
@@ -966,7 +966,7 @@ Spr *func_8014BB90(void) {
         p = D_802892D8.sentinel.next;
         while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
             func_8014C054(p);
-            if (p->unk24.unk05 != 0) {
+            if (p->unk24.desc.unk05 != 0) {
                 func_8014B8F8(p);
             }
             p = p->next;
@@ -1004,7 +1004,7 @@ void func_8014BE1C(Spr *arg0) {
     } else {
         while (p != &D_802892D8.sentinel) {
             func_8014C054(p);
-            if (p->unk24.unk05 != 0) {
+            if (p->unk24.desc.unk05 != 0) {
                 func_8014B8F8(p);
             }
             p = p->next;

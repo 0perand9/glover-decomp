@@ -449,7 +449,7 @@ void func_801B4D90(void) {
             func_80148D0C(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
             if (p != NULL) {
-                p->unkE8.unk24.unk04 = 0;
+                p->unkE8.unk24.desc.unk04 = 0;
             }
         }
         if (a->unkD4 != NULL) {

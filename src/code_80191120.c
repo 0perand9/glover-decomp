@@ -2356,8 +2356,8 @@ void func_80195D50(Unk300 *o) {
             if (o->actor.unk20 == 9 && pc != NULL) {
                 pc->unkE8.unk18 *= 2;
                 pc->unkE8.unk1A *= 2;
-                pc->unkE8.unk24.unk08 *= 2;
-                pc->unkE8.unk24.unk0A *= 2;
+                pc->unkE8.unk24.desc.unk08 *= 2;
+                pc->unkE8.unk24.desc.unk0A *= 2;
                 pc->act.unk58.x = pc->act.unk58.x * 1.6;
                 pc->act.unk58.z = pc->act.unk58.z * 1.6;
                 pc->unkE8.unk1D = 0xFF;
@@ -2365,8 +2365,8 @@ void func_80195D50(Unk300 *o) {
                 pc->unkE8.unk1F = 0;
                 pc->act.unk24 = 9;
                 pc->unkE6 = 9;
-                pc->unkE8.unk34 = 9;
-                pc->unkE8.unk24.unk0E = 9;
+                pc->unkE8.unk24.unk10 = 9;
+                pc->unkE8.unk24.desc.unk0E = 9;
                 pc->act.unk28 &= ~1;
                 pc->act.unk70 = 1.0f;
             }
