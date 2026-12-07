@@ -193,6 +193,7 @@ extern Vec3f D_8025D678;
  * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. (code_80147000.c) */
 extern MtxStack D_80284870;
 
+extern s32 D_80284E98;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
