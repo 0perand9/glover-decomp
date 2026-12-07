@@ -5,11 +5,12 @@
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
  * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
  *
- * RODATA.  This object owns rcsid run 45, ROM 0xC200..0xC570
- * (vram 0x8010B200..0x8010B570).  notes/TU_MAP.md's stamp oracle says a
- * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010B224 is referenced by func_801A9054 -- the first
- * rodata-referencing function of this text range.  Reference closure over the
+ * RODATA.  This object owns rcsid run 45, ROM 0xC200..0xC568
+ * (vram 0x8010B200..0x8010B568; the eight bytes up to the next run's pair
+ * are linker fill, a subsegment of their own in glover.yaml).
+ * notes/TU_MAP.md's stamp oracle says a file's literals begin at its
+ * "$Revision:" pair + 0x24, and 0x8010B224 is referenced by func_801A9054 --
+ * the first rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
  * strictly monotonic and non-overlapping.
@@ -2174,7 +2175,3 @@ void func_801AE348(Vec3f *pos) {
         p->unkE8.unk24.unk08 = p->unkE8.unk24.unk08 * 4;
     }
 }
-
-/* The last eight bytes of the run, after func_801AE348's pool: nothing in
- * .text names them, so they are carried by hand. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B568.s")

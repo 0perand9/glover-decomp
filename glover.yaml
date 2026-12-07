@@ -595,6 +595,15 @@ segments:
       - [0xB830, .rodata, code_8019A990]
       - [0xC0E0, .rodata, code_801A6820]
       - [0xC200, .rodata, code_801A8E30]
+      # The eight bytes between run 45's last literal (func_801AE348's pool
+      # ends at 0xC568) and run 46's 16-aligned pair: 000A92B6 000A8FB0.
+      # Nothing in .text names them and they are not a literal of either
+      # object -- the linker's fill, the same debris the note above quotes
+      # below run 45's pair. A subsegment of their own, as at 0x81B4 and
+      # 0x8498, so that no source file has to carry them; standalone, it is
+      # emitted just ahead of the next .rodata-owning object's run, which is
+      # where they are. Word-aligned start, two whole words.
+      - [0xC568, rodata, main_rdata2c_r46]
       - [0xC570, .rodata, code_801AE510]
       - [0xCAC0, .rodata, code_801B4010]
       - [0xCCC0, .rodata, code_801B6370]
