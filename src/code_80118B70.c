@@ -41,13 +41,6 @@ typedef struct ActSkel {
 
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. An item's unk0C is called when the state is left. */
-typedef struct MenuItem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ void (*unk0C)(void);
-    /* 0x10 */ s32 unk10;
-} MenuItem; /* 0x14 */
 
 typedef struct State {
     /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);

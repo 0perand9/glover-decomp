@@ -2138,4 +2138,13 @@ typedef struct PlatRest {
     /* 0x1C */ f32 unk1C; /* 80179810 */
 } ObjRest; /* 0x20 */
 
+/* MenuItem: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_80112830.c's. */
+typedef struct MenuItem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ void (*unk0C)(void);
+    /* 0x10 */ s32 unk10;
+} MenuItem; /* 0x14 */
+
 #endif /* STRUCTS_H */

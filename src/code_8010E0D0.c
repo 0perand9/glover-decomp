@@ -154,13 +154,6 @@ typedef struct Ambient Ambient;
  * through the State it is handed. Item unk00 is the kind (1..3 selectable, 3
  * skipped by up/down, 4 the terminator), unk04/unk08 the cursor position and
  * unk10 the state to enter. */
-typedef struct MenuItem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-} MenuItem; /* 0x14 */
 
 typedef struct State {
     /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
