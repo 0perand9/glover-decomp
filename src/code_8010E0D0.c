@@ -139,13 +139,6 @@ typedef struct ObjC {
 /* The scene-object bank table and the two allocation arrays, exactly as
  * src/code_8011C7F0.c declares them for func_8011CAF8. */
 
-typedef struct Unk8028F82C {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Unk80150EA4Elem *unk08;
-    /* 0x0C */ s32 unk0C;
-} Unk8028F82C;
-
 /* src/code_80188F90.c's 0x58-byte light node; only the link is written
  * here. Its Ambient is passed by address and never looked into. */
 typedef struct Node {

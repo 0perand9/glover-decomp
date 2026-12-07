@@ -2052,4 +2052,12 @@ typedef struct GfxB {
     /* 0x32 */ u16   unk32;
 } GfxB;
 
+/* Unk8028F82C: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
+typedef struct Unk8028F82C {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ Unk80150EA4Elem *unk08;
+    /* 0x0C */ s32 unk0C;
+} Unk8028F82C;
+
 #endif /* STRUCTS_H */

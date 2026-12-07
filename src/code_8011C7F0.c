@@ -142,13 +142,6 @@ typedef struct ListC {
  * a 0x10-byte record per bank, holding the allocation to free, a live count,
  * and a pointer to 8-byte entries. Reproduced at its offsets. */
 
-typedef struct Unk8028F82C {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Unk80150EA4Elem *unk08;
-    /* 0x0C */ s32 unk0C;
-} Unk8028F82C;
-
 /* Two further arrays of records whose first member is the allocation
  * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
  * 0x10; nothing else about either record is reached from here. */
