@@ -292,7 +292,6 @@ extern f32  func_80147460(f32 y, f32 x);
 
 /* func_8014D66C's globals. None of these is referenced anywhere else in this
  * file. */
-extern u8    D_801ED408;
 extern s32   D_801ED640;
 extern s32   D_801ED644;
 extern s32   D_801ED648;
