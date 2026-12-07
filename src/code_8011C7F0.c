@@ -209,15 +209,6 @@ extern World D_801E7390[];
  * one symbol per access, so alias analysis sees nothing new -- the full build
  * re-verifies with the rename. The name's length is a ceiling (the next
  * thing proved is the word at +0x2C), not a measured string length. */
-typedef struct Level {
-    /* 0x00 */ char name[0x28];
-    /* 0x28 */ s32  unk28;      /* an object bank: func_8011D88C, lw at 0x8011DE10 */
-    /* 0x2C */ s32  unk2C;
-    /* 0x30 */ s32  unk30;      /* func_8011FF40, lw at 0x8012014C */
-    /* 0x34 */ u8   pad34;
-    /* 0x35 */ u8   unk35;
-    /* 0x36 */ u8   pad36[2];
-} Level; /* 0x38 */
 
 extern Level D_801E6910[];
 

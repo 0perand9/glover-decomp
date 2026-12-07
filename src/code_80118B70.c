@@ -59,16 +59,6 @@ typedef struct State {
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */
 
-typedef struct Level {
-    /* 0x00 */ char name[0x28];
-    /* 0x28 */ s32  unk28;
-    /* 0x2C */ s32  unk2C;
-    /* 0x30 */ s32  unk30;
-    /* 0x34 */ u8   pad34;
-    /* 0x35 */ u8   unk35;
-    /* 0x36 */ u8   pad36[2];
-} Level; /* 0x38 */
-
 /* src/code_8011C7F0.c's sprite node, as far as this file reaches. */
 typedef struct ObjB {
     /* 0x00 */ u8  pad00[0xC];

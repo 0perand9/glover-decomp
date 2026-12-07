@@ -158,12 +158,6 @@ extern s32 D_801FA750;
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
  * Level): its name, an index into D_801E6790 and its time limit. */
-typedef struct Level {
-    /* 0x00 */ char name[0x2C];
-    /* 0x2C */ s32  unk2C;
-    /* 0x30 */ u8   pad30[6];
-    /* 0x36 */ u16  unk36;
-} Level; /* 0x38 */
 extern Level D_801E6910[];
 
 extern LevelBest D_801E6790[];

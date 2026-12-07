@@ -2084,4 +2084,15 @@ typedef struct ListR {
     /* 0x4C */ s32   count;
 } ListR;
 
+/* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
+typedef struct Level {
+    /* 0x00 */ char name[0x28]; /* 8011C7F0 */
+    /* 0x28 */ s32 unk28; /* 8011C7F0 */
+    /* 0x2C */ s32 unk2C; /* 80118B70 */
+    /* 0x30 */ s32 unk30; /* 8011C7F0 */
+    /* 0x34 */ u8 pad34[0x1];
+    /* 0x35 */ u8 unk35; /* 8011C7F0 */
+    /* 0x36 */ u16 unk36; /* 8012C5E0 */
+} Level; /* 0x38 */
+
 #endif /* STRUCTS_H */
