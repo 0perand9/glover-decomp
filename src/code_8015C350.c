@@ -79,14 +79,6 @@ typedef struct PlatStr {
 } PlatAnim;
 
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
-typedef struct Unk58 {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    pad20[2];
-    /* 0x22 */ u16   unk22;
-} Unk58;
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
 typedef struct ObjPlane {

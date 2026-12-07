@@ -112,12 +112,6 @@ typedef struct Ctx {
 } Ctx;
 
 typedef struct {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0x16];
-    /* 0x22 */ u16   unk22;
-} Unk58;
-
-typedef struct {
     /* 0x000 */ u8    pad000[0x58];
     /* 0x058 */ Unk58 unk58[8];
     /* 0x178 */ u8    pad178[0x10];
