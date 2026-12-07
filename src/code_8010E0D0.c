@@ -155,13 +155,6 @@ typedef struct Ambient Ambient;
  * skipped by up/down, 4 the terminator), unk04/unk08 the cursor position and
  * unk10 the state to enter. */
 
-typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
-    /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
-} State; /* 0xEC */
-
 
 /* Sprite and ObjB are the layouts src/code_8014A5C0.c recovered and
  * src/code_80147000.c and src/code_8011C7F0.c copy; only the members this

@@ -2147,4 +2147,12 @@ typedef struct MenuItem {
     /* 0x10 */ s32 unk10;
 } MenuItem; /* 0x14 */
 
+/* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_8010E0D0.c's. */
+typedef struct State {
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
+    /* 0x1C */ u32 cur;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ MenuItem items[10];
+} State; /* 0xEC */
+
 #endif /* STRUCTS_H */

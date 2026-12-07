@@ -39,13 +39,6 @@
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. An item's unk0C is called when the state is left. */
 
-typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
-    /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
-} State; /* 0xEC */
-
 /* Sprite and ObjB as src/code_8014A5C0.c recovered them. */
 typedef struct Tile Tile;
 

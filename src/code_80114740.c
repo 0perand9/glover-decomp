@@ -62,13 +62,6 @@ typedef struct ObjB {
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. An item's unk0C is called when the state is left. */
 
-typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
-    /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
-} State; /* 0xEC */
-
 /* 8-byte records holding two text pointers; a record whose second string
  * starts with three spaces ends the table. */
 

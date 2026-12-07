@@ -65,13 +65,6 @@ typedef struct ObjB {
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. */
 
-typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
-    /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
-} State; /* 0xEC */
-
 /* The sprite animation records, src/code_8010E0D0.c's table. */
 
 extern s32  D_801E64C8;
