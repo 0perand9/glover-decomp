@@ -141,12 +141,6 @@ typedef struct PlatMvSpn {
 /* The motion-blur trail func_801877C0 hangs off a platform. Only the two
  * fields it touches are named; the rest is the 0x580 bytes the allocation
  * asks for. */
-typedef struct Blur {
-    /* 0x000 */ u8  unk000[0x577];
-    /* 0x577 */ u8  unk577;
-    /* 0x578 */ f32 unk578;
-    /* 0x57C */ u8  unk57C[4];
-} Blur;
 
 /* Per-behaviour records func_80186420 allocates and hangs off a Plat
  * (the strings are the func_8013FCDC allocation tags it passes: "Plat_Cat",

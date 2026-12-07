@@ -172,10 +172,6 @@ typedef struct PlatMvSpn {
 /* What hangs off Plat+0x58, handed to func_801BA700 with two points; one
  * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */
-typedef struct Blur {
-    /* 0x000 */ u8  pad000[0x578];
-    /* 0x578 */ f32 unk578;
-} Trail;
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
@@ -297,7 +293,7 @@ void func_8017D0FC(Plat *a0);
 void func_8017E324(Plat *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
-void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
+void func_801BA700(Blur *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
 void func_80162FF8(void);
@@ -1293,7 +1289,7 @@ void func_8017BDD0(Plat *o) {
  * the short way round by at most `acc` a frame, and stops on it when it is
  * within 0.01 or slower than `acc`; past unk24 from the goal the turn grows
  * by 1.3 and the acceleration is switched off.  A spring (unk18) pulls the
- * angle back to zero, drawing a Trail segment if the object has one.  The
+ * angle back to zero, drawing a Blur segment if the object has one.  The
  * angle is advanced and wrapped, and held within the limits either side of
  * unk30 -- reaching a limit that is the full unk28 ends the seeking and
  * plays the stop sound.  The turn is damped by unk6C and zeroed below

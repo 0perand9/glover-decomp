@@ -2036,4 +2036,12 @@ typedef struct Weather {
     /* 0x12 */ u8 unk12;
 } Weather;
 
+/* Blur: one definition for 2 files (80182090, 80179810). The text is src/code_80182090.c's. */
+typedef struct Blur {
+    /* 0x000 */ u8  unk000[0x577];
+    /* 0x577 */ u8  unk577;
+    /* 0x578 */ f32 unk578;
+    /* 0x57C */ u8  unk57C[4];
+} Blur;
+
 #endif /* STRUCTS_H */
