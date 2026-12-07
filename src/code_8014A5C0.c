@@ -928,7 +928,109 @@ void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
     self->unk08 = desc->unk00->unk00[self->unk24.unk12];
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/func_8014B8F8.s")
+/* The sprite's per-frame animation step.
+ *
+ * ASSEMBLER RULE: byte-exact in the LINKED ROM only with tools/fixup_asm.py's
+ * rule 10 (a label stays in front of the HI/LO hazard nop).  All 166
+ * instructions are the ROM's with or without it; what differs is the target
+ * of the two `j` into the shared divide of each helper, which land on the
+ * hazard nop in the ROM (0x8014B998, 0x8014BA28) and, with GNU as unaided, on
+ * the `div` behind it: 2 bytes, rom 0x04C96F and 0x04C9FF.  cc1 writes
+ * `mflo $2 / #nop / addu $4,$4,-1 / $L36: / div $2,$2,$4`: the label is on
+ * the div and the nop is the assembler's, so no source shape can move it.
+ * No unlinked comparison sees this (jump targets are relocations there).
+ *
+ * What the body needed, each measured:
+ * - The two interpolations are an inline helper each, with the STORE inside
+ *   and written in BOTH arms. The ROM skips the store when from == to, so
+ *   the helper cannot return the value; and the divide, the add and the store
+ *   are one shared tail that the if-arm jumps into, which is jump2
+ *   cross-jumping two identical tails. Written with `num`/`den` locals and
+ *   one divide after the if/else the multiply is cross-jumped too (164
+ *   instructions), or `den` becomes a pseudo of its own (170).
+ * - `from` is a u8 (u16) PARAMETER and `to` is an int. The ROM masks `from`
+ *   once (`andi $a2,$t1,0xFF`) for the compare and the subtraction and adds
+ *   the raw load at the end; `to` is used straight off its `lbu`. That is a
+ *   promoted-subreg parameter (MATCHING_GUIDE), on one of the two only.
+ * - The helpers take `self` and the anim pointer; with the value returned
+ *   and stored by the caller `self` comes out in $a3 instead of $t0.
+ * - The 8-byte frame with nothing in it is the inliner's (it falls out of
+ *   the two inlined calls; nothing in the source asks for it).
+ * - `a` is the WidgetAnim at +0x24 (include/structs.h): the ROM addresses the
+ *   count, the frame index and the timer off the same base register as the
+ *   WidgetDesc copy (`lhu $v1,0x10($a1)`, `lbu 0x12($a1)`, `lb 0x13($a1)`). */
+static __inline void step8(Spr *self, WidgetAnim *a, u8 from, s32 to) {
+    if (from != to) {
+        if (a->desc.unk0E != 0) {
+            self->unk20 = from + (to - from) * a->unk10 / a->desc.unk0E;
+        } else {
+            self->unk20 = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+        }
+    }
+}
+
+static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
+    if (from != to) {
+        if (a->desc.unk0E != 0) {
+            self->unk18 = self->unk1A = from + (to - from) * a->unk10 / a->desc.unk0E;
+        } else {
+            self->unk18 = self->unk1A = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+        }
+    }
+}
+
+void func_8014B8F8(Spr *self) {
+    WidgetAnim *a = &self->unk24;
+
+    if (self->unk24.desc.unk0E != 0) {
+        self->unk24.unk10--;
+        if (self->unk24.unk10 == 0) {
+            self->unk08 = 0;
+            self->unk24.desc.unk05 = 0;
+            return;
+        }
+    }
+    if (a->desc.unk05 == 7) {
+        return;
+    }
+    step8(self, a, a->desc.unk07, a->desc.unk06);
+    step16(self, a, a->desc.unk0A, a->desc.unk08);
+    if (a->desc.unk05 == 5) {
+        return;
+    }
+    if (a->unk12 >= a->desc.unk00->unk04) {
+        if (a->desc.unk05 == 1) {
+            a->unk12 = 0;
+        } else if (a->desc.unk05 == 2) {
+            self->unk08 = 0;
+            return;
+        }
+    } else if (a->desc.unk05 == 6) {
+        if (a->unk12 == 0) {
+            self->unk08 = 0;
+            return;
+        }
+    }
+    self->unk08 = a->desc.unk00->unk00[a->unk12];
+    if (a->unk13 > 0) {
+        a->unk13 -= 0x20;
+        return;
+    }
+    if (self->unk21 & 0x10) {
+        a->unk12--;
+    } else {
+        a->unk12++;
+    }
+    a->unk13 += a->desc.unk04;
+    if (a->desc.unk05 == 3) {
+        if (a->unk12 >= a->desc.unk00->unk04) {
+            self->unk21 |= 0x10;
+            a->unk12--;
+        } else if (a->unk12 == 0) {
+            self->unk21 &= 0xEF;
+        }
+    }
+}
 
 /* Draws the SprList chain from the head until it reaches a node flagged
  * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
