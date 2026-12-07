@@ -286,12 +286,6 @@ struct PlatCat {
     /* 0x14 */ s16   unk14;
 };
 
-typedef struct NmeType {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 unk08;
-} NmeType;
-
 typedef struct NodeN {
     /* 0x00 */ struct NodeN *prev;
     /* 0x04 */ struct NodeN *next;

@@ -144,11 +144,6 @@ extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
  * the float at 0x801EFDE8 the same way) and a word func_80195D50 hands to
  * func_8018E260 when one dies (0x801EFDEC).  Three addresses one stride
  * apart, so one table of three-member records. */
-typedef struct NmeType {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 unk08;
-} NmeType;
 extern NmeType D_801EFDE4[];
 
 /* The collectible an enemy leaves behind and the group it is put in, as

@@ -1790,4 +1790,11 @@ typedef struct {
     s32 unk48;
 } Unk80150EA4Obj;
 
+/* NmeType: one definition for 3 files (8018E660, 80191120, 8019A990). The text is src/code_80191120.c's. */
+typedef struct NmeType {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ f32 scale;
+    /* 0x08 */ s32 unk08;
+} NmeType;
+
 #endif /* STRUCTS_H */

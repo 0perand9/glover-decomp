@@ -144,11 +144,6 @@ typedef struct LaunchParams {
  * 40's twice round a store through the enemy (la / lwc1 0($a0) at
  * 0x801A1624 and 0x801A1674), where a float of its own is loaded once and
  * kept (773/792 aligned). */
-typedef struct NmeType {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 unk08;
-} NmeType; /* 0xC */
 extern NmeType D_801EFDE4[];
 
 
