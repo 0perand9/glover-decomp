@@ -1076,3 +1076,12 @@ files use `piint.h`'s.
 
 `func_801A76CC_59of67.c` is gone: the function landed (the clamp is `MAX()`
 over the whole expression).
+
+Second pass of the same round:
+
+| function | TU | score | what holds it |
+|---|---|---|---|
+| `func_801AEE04` | `code_801AE510.c` | 1996/2038 LCS (2034 built); **1999/2038 (2037 built)** with the pending `fixup_asm-mul-behind-hoisted-j.patch` | one block, the speed clamp at 0x801B08E4..0x801B09D4: the ROM stores the three components through a register holding `&unk58` (rebuilt per statement) while loading them symbolically; no spelling found gives that. Needs `Unk164.unk108` as f32 and `unk11C` as two s32 in `include/structs.h`. File: `func_801AEE04_1996of2038.c` |
+| `func_801B4078` | `code_801B4010.c` | plain spelling 531/535 at -O2 and -O3; 535/535 only with a single-use address local | re-measured, thirteen spellings: table in `func_801B4078_535of535_NEEDS_RULING.c` |
+
+`func_801B1E70` landed. `func_801A7B8C` has a second round of measurements in its file (still 605/615).
