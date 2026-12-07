@@ -24,18 +24,6 @@ typedef struct Tile {
  * is written by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF,
  * sh 0x10/0x12); the 0x18 stride comes from ObjC holding two of them, at
  * +0x18 and +0x30. */
-typedef struct Prim {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s8  unk0E;
-    /* 0x0F */ s8  unk0F;
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ u8  pad14[4];
-} Prim; /* 0x18 */
 
 /* The 0x44-byte sprite record. D_801ED34C is the template that func_8014A5C0
  * struct-assigns into each new ObjB. */

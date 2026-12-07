@@ -1930,4 +1930,11 @@ typedef struct PairAC {
     /* 0x02 */ s16 unkAE;
 } PairAC;
 
+/* Prim: one definition for 2 files (8014A5C0, 80191120). The text is src/code_80191120.c's. */
+typedef struct Prim {
+    /* 0x00 */ u8   pad00[0x4];
+    /* 0x04 */ Spr  *unk04;      /* its sprite: func_8014B7F0 is given it */
+    /* 0x08 */ u8   pad08[0x10];
+} Prim;
+
 #endif /* STRUCTS_H */
