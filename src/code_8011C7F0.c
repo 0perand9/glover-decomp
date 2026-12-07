@@ -238,13 +238,6 @@ extern Level D_801E6910[];
  * 162/162. func_8012A738, the only other user, is byte-neutral under the
  * rewrite. */
 
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ GfxC *unk14;
-    /* 0x18 */ u8    pad18[0x1A];
-    /* 0x32 */ u16   unk32;
-} GfxB;
-
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;

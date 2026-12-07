@@ -2044,4 +2044,12 @@ typedef struct Blur {
     /* 0x57C */ u8  unk57C[4];
 } Blur;
 
+/* GfxB: one definition for 4 files (8010E0D0, 80112830, 80118B70, 8011C7F0). The text is src/code_8011C7F0.c's. */
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ GfxC *unk14;
+    /* 0x18 */ u8    pad18[0x1A];
+    /* 0x32 */ u16   unk32;
+} GfxB;
+
 #endif /* STRUCTS_H */

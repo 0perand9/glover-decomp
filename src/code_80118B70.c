@@ -33,10 +33,6 @@
 
 /* An actor's graphics chain as src/code_8010E0D0.c spells it, down to the
  * flags func_8010EEF8 sets for a translucent model. */
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x32];
-    /* 0x32 */ u16   unk32;
-} GfxB;
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];

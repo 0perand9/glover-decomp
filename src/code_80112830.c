@@ -48,10 +48,6 @@ typedef struct State {
 } State; /* 0xEC */
 
 /* The actor's graphics chain, src/code_8010E0D0.c's spelling of it. */
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x32];
-    /* 0x32 */ u16   unk32;
-} GfxB;
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];

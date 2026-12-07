@@ -111,13 +111,6 @@ typedef struct Tile Tile;
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
  * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
 
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ GfxC *unk14;
-    /* 0x18 */ u8    pad18[0x1A];
-    /* 0x32 */ u16   unk32;
-} GfxB;
-
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;
