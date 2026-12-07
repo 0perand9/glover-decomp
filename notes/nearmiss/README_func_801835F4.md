@@ -28,16 +28,23 @@
 > with the sprite set-up under `if (slot.unk11 != 0 || tip->unk18 != 0x1F)`.
 > Written as an early `return 1`, the two-insn block `li v0,1; j ret` is a
 > return-1 tail of its own. jump2's cross-jumping walks the return-1 tails
-> from the end of the function backwards, one merge per pass (each tail that
-> has been jumped into gets a label, and a labelled tail merges into the
-> next one up the `jump_chain`); with the early return in the way the walk
-> runs one tail further, into case `0xBB`'s, and the early return's block
-> is folded into that. So the representative is case `0xBB`'s tail instead
-> of case `0x98`'s (the two far branches), and the test's branch reaches a
-> shared label instead of owning its fall-through, which is where `beql` and
-> the empty slot came from. The third session's "it is the `for` loop in
-> case `0x99`" was the far end of the same chain: the loop's exit label is
-> what starts the walk.
+> from the end of the function backwards, one merge per pass (a tail that
+> has been jumped into has a label in front of its `li v0,1`, and
+> find_cross_jump lets a labelled tail merge into the next one down the
+> `jump_chain` on one matching insn). In the `-da` dump of the early-return
+> build the six labels that walk makes are uids 2679..2684, and the last of
+> them stands in case `0xBB`'s tail with the early return's branch
+> re-pointed at it: the walk has run one tail past case `0x98`'s and taken
+> the early return's block with it. So the representative is case `0xBB`'s
+> tail instead of case `0x98`'s (the two far branches, `801836F0` and
+> `801847A8`), and the test's branch reaches a shared label instead of
+> owning its fall-through, which is where `beql` and the empty slot came
+> from. With one `return 1` the tail behind `func_8014AC1C` has a label
+> from the start, merges away in the first pass, and the walk stops at case
+> `0x98`'s: the ROM. The third session's "it is the `for` loop in case
+> `0x99`" was a perturbation of the same chain (without the loop the walk
+> ends on the early return's own block: the far branch then goes to
+> `801838A8`, measured), not a cause.
 >
 > The codegen facts numbered 1-7 below stand as measured, except 7 (the
 > helper is the file's own `func_80183240`, not a new `static __inline`),
