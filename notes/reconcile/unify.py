@@ -8,10 +8,15 @@ finds a definition that SERVES every file (each member any file's code reaches
 has a member of the same shape at the same offset in it), moves that
 definition's text to include/structs.h, and has every file adopt it with
 `retype.py fit` (member accesses are respelled BY OFFSET, the local definition
-is deleted). The judge is the build: the files are recompiled and
-`objcheck.py check` must find each object linking to the same bytes as the
-verified baseline. A candidate that fails anything is reverted and logged; one
-that passes is committed by itself.
+is deleted). A definition under another name in another file joins in when it
+completes the same struct TAG (`typedef struct ObjPlane {...} Poly;` beside
+`typedef struct ObjPlane {...} Plane;`): one tag is one object.
+
+The judge is the build: EVERY game object is recompiled (a name or tag moved to
+the header can break a file that never defined the struct) and
+`objcheck.py check` must find each linking to the same bytes as the verified
+baseline. A candidate that fails anything is reverted and logged; one that
+passes is committed by itself.
 
     unify.py plan               what would be tried, and what is skipped and why
     unify.py run [NAME ...]     do it (all candidates, or the names given)
@@ -129,25 +134,41 @@ def conflict_hard(a, b):
 
 
 def analyse(tus, merge=False):
-    """-> (ready, skipped): ready = [dict(name, base, files, text?)], skipped = {name: why}"""
+    """-> (ready, skipped): ready = [dict(name, base, members=[(path, local)], text?)], skipped = {name: why}"""
     hdr = header_names()
     by_name = collections.defaultdict(list)
+    by_tag = collections.defaultdict(list)
     for tu in tus:
         for r in local_named(tu):
             by_name[r.names[0]].append((tu.path, r))
+            if r.tag:
+                by_tag[r.tag].append((tu.path, r))
     ready, skipped = [], {}
-    for name, defs in sorted(by_name.items()):
+    for name, same in sorted(by_name.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        defs = list(same)
+        have = {d[0] for d in defs}
+        # other names for the same tag, in files that do not also define `name`
+        for tag in {d[1].tag for d in same if d[1].tag}:
+            for path, r in by_tag[tag]:
+                if path not in have:
+                    defs.append((path, r))
+                    have.add(path)
         if len(defs) < 2:
             continue
         if name in hdr:
             skipped[name] = "a header already defines %s" % name
             continue
-        order = sorted(defs, key=lambda d: (-(I.layout(d[1]) or (0,))[0], -len(reached(d[1]) or []), d[0]))
+        clash = [tu.path for tu in tus if tu.path not in have and name in tu.typedefs]
+        if clash:
+            skipped[name] = "%s is another type's name in %s" % (name, ", ".join(R_short(c) for c in clash))
+            continue
+        order = sorted(same, key=lambda d: (-(I.layout(d[1]) or (0,))[0], -len(reached(d[1]) or []), d[0]))
         base = None
         for cand in order:
             if all(serves(cand[1], o[1]) for o in defs if o is not cand):
                 base = cand
                 break
+        members = [(d[0], d[1].names[0]) for d in defs]
         if base is None:
             hard = any(conflict_hard(a[1], b[1]) for i, a in enumerate(defs) for b in defs[i + 1:])
             if hard:
@@ -162,17 +183,17 @@ def analyse(tus, merge=False):
                 continue
             deps = set()
             for _, r in defs:
-                deps |= local_deps(r)
+                deps |= {d for d in local_deps(r) if d not in {m[1] for m in members}}
             if deps:
                 skipped[name] = "merged definition names types local to the files: %s" % ", ".join(sorted(deps))
                 continue
-            ready.append(dict(name=name, base=None, files=[d[0] for d in defs], text=text))
+            ready.append(dict(name=name, base=None, members=members, text=text))
             continue
         deps = local_deps(base[1])
         if deps:
             skipped[name] = "its definition (%s) names types only that file has: %s" % (base[0], ", ".join(sorted(deps)))
             continue
-        ready.append(dict(name=name, base=base[0], files=[d[0] for d in defs], text=None))
+        ready.append(dict(name=name, base=base[0], members=members, text=None))
     return ready, skipped
 
 
@@ -238,48 +259,65 @@ def add_to_header(name, text, files, base):
 
 def revert(files):
     sh(["git", "checkout", "--", HDR] + files)
+    # the objects on disk are the failed attempt's; the checkout gave the
+    # sources new mtimes, so the next `make` rebuilds them
+
+
+def all_objects():
+    return ["build/%s.o" % f for f in game_files()]
 
 
 def attempt(c, log):
-    name, files = c["name"], c["files"]
+    name, members = c["name"], c["members"]
+    files = [m[0] for m in members]
+    c["files"] = files
     t0 = time.time()
     text = c["text"] or def_text(c["base"], name)
     if text is None:
         return fail(c, log, "cannot find the definition's text in %s" % c["base"])
     add_to_header(name, text, files, c["base"])
-    for f in files:
-        rc, out = sh([PY, "notes/reconcile/retype.py", "fit", f, name, name])
+    for f, local in members:
+        rc, out = sh([PY, "notes/reconcile/retype.py", "fit", f, local, name])
         if rc != 0:
             revert(files)
-            return fail(c, log, "retype fit %s: %s" % (f, " | ".join(l.strip() for l in out.strip().split("\n")[-4:])))
-    objs = ["build/%s.o" % f for f in files]
-    rc, out = sh(["make"] + objs)
+            return fail(c, log, "retype fit %s %s: %s" % (f, local, " | ".join(l.strip() for l in out.strip().split("\n")[-4:])))
+    objs = all_objects()
+    rc, out = sh(["make", "-k"] + objs)
     if rc != 0:
-        err = [l for l in out.split("\n") if "rror" in l or "conflicting" in l or "undeclared" in l or "parse" in l][:3]
+        # make does not show cc1's diagnostics: run the failing compile again
+        bad = sorted(set(re.findall(r"build/(src/\w+\.c)\.o\] Error", out)))
+        cmds = [l for l in out.split("\n") if l.startswith("tools/sn272/cc1") and bad and ("build/%s" % bad[0][:-2]) in l]
+        err = []
+        if cmds:
+            _, o2 = sh(["bash", "-c", cmds[-1]])
+            err = [l for l in o2.split("\n") if l.strip() and "warning" not in l and "In function" not in l and "At top level" not in l][:2]
         revert(files)
-        return fail(c, log, "does not compile: %s" % (" | ".join(e.strip()[-160:] for e in err) or out.strip()[-200:]))
+        return fail(c, log, "does not compile (%s): %s" % (", ".join(R_short(x) for x in bad) or "?", " | ".join(e.strip()[-150:] for e in err) or out.strip()[-200:]))
     rc, out = sh(["../.venv/bin/python", "notes/reconcile/objcheck.py", "check"] + objs)
     if rc != 0:
         bad = [l.split()[1] for l in out.split("\n") if l.startswith("DIFFERS")]
         fn = [l.strip() for l in out.split("\n") if "functions whose" in l][:2]
         revert(files)
         return fail(c, log, "objects differ: %s %s" % (", ".join(bad), " | ".join(fn)[:300]))
+    other = sorted({m[1] for m in members if m[1] != name})
     sh(["git", "add", HDR] + files)
-    rc, out = sh(["git", "commit", "-q", "-m", "structs.h: one definition of %s (%d files: %s)\n\n%s\nEvery object of those files links to the same bytes (objcheck)." % (
+    rc, out = sh(["git", "commit", "-q", "-m", "structs.h: one definition of %s (%d files: %s)\n\n%s%s\nEvery game object links to the same bytes (objcheck)." % (
         name, len(files), ", ".join(R_short(f) for f in files),
         ("The text is src/code_%s.c's; the others adopt it by offset (retype.py fit)." % R_short(c["base"])) if c["base"] else
-        "No one file's definition served the others; this one is merged from the members each file's code reaches.")])
+        "No one file's definition served the others; this one is merged from the members each file's code reaches.",
+        ("\nIt was also called %s (same struct tag)." % ", ".join(other)) if other else "")])
     if rc != 0:
         revert(files)
         return fail(c, log, "commit failed: " + out.strip()[-200:])
-    log.append(("OK", name, len(files), "base %s" % (R_short(c["base"]) if c["base"] else "merged"), time.time() - t0))
-    print("OK    %-22s %2d files  %.0fs" % (name, len(files), time.time() - t0), flush=True)
+    how = "base %s" % (R_short(c["base"]) if c["base"] else "merged") + ("; also called %s" % ", ".join(other) if other else "")
+    log.append(("OK", name, len(files), how, time.time() - t0))
+    print("OK    %-22s %2d files  %.0fs  %s" % (name, len(files), time.time() - t0, how), flush=True)
     return True
 
 
 def fail(c, log, why):
-    log.append(("FAIL", c["name"], len(c["files"]), why, 0))
-    print("FAIL  %-22s %2d files  %s" % (c["name"], len(c["files"]), why[:200]), flush=True)
+    log.append(("FAIL", c["name"], len(c["members"]), why, 0))
+    print("FAIL  %-22s %2d files  %s" % (c["name"], len(c["members"]), why[:300]), flush=True)
     return False
 
 
@@ -309,7 +347,8 @@ def main():
         tus = [I.load(f) for f in game_files()]
         ready, skipped = analyse(tus, merge)
         for c in ready:
-            print("READY %-22s %2d files  base %s" % (c["name"], len(c["files"]), R_short(c["base"]) if c["base"] else "(merged)"))
+            print("READY %-22s %2d files  base %s%s" % (c["name"], len(c["members"]), R_short(c["base"]) if c["base"] else "(merged)",
+                  "  +" + ",".join(sorted({m[1] for m in c["members"] if m[1] != c["name"]})) if any(m[1] != c["name"] for m in c["members"]) else ""))
         for n, w in sorted(skipped.items()):
             print("SKIP  %-22s %s" % (n, w))
         print("%d ready, %d skipped" % (len(ready), len(skipped)))
