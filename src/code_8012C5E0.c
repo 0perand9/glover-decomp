@@ -212,7 +212,6 @@ extern s32 D_801FA74C;
 
 
 
-extern Vec3f D_801EE8E4;
 
 f32 sqrtf(f32 x);
 s32 func_80139CA0(char *name);
