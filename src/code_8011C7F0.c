@@ -733,7 +733,6 @@ void func_8011CCF0(void) {
  * s32. D_801EF494 and D_801EF894 are two of code_801779C0.c's cue tables,
  * passed by address only. */
 extern u8     D_801EC7A4;
-extern s16    D_801E7658;
 extern s16    D_801EEB78;
 extern u8     D_801ED408;
 extern char  *D_801F0124;
