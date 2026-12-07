@@ -136,15 +136,6 @@ typedef struct Surf {
 } Surf;
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
-typedef struct SurfType {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18;
-} SurfType;
 
 extern SurfType D_801ED74C[];
 extern Vec3f D_801ED68C[];

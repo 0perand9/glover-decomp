@@ -1721,4 +1721,15 @@ typedef struct Quake {
     /* 0x10 */ s32 unk10;
 } Quake;
 
+/* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/code_8015C350.c's. */
+typedef struct SurfType {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ f32 unk14;
+    /* 0x18 */ f32 unk18;
+} SurfType;
+
 #endif /* STRUCTS_H */

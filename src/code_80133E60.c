@@ -132,15 +132,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C (the ROM
  * indexes it as ((i << 3) - i) << 2), as src/code_8015C350.c declares it. */
-typedef struct SurfType {
-    /* 0x00 */ f32 unk00;      /* lwc1 at 0x8013829C */
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;      /* lwc1 of D_801ED75C + index at 0x801386D4 */
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18;
-} SurfType; /* 0x1C */
 
 /* The 0x1C-byte save slot, as src/code_8011C7F0.c and src/code_80165340.c
  * declare it; this object reads unk11 of the current one (0x801396CC). */

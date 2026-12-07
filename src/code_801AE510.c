@@ -193,10 +193,6 @@ typedef struct PlatSpin {
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * src/code_80133E60.c declares it (only unk00 is read here). */
-typedef struct SurfType {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8 unk04[0x18];
-} SurfType;
 
 /* D_801ED938 is an array of fixed 0x50-byte records; only the f32 at offset 0
  * is read here (the per-mode threshold distance).  The stride is a recovery:

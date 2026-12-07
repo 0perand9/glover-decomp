@@ -190,15 +190,6 @@ typedef struct ActSkel {
 
 /* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
  * src/code_8015C350.c and src/code_80133E60.c declare them. */
-typedef struct SurfType {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;      /* func_8017574C: lwc1 of D_801ED75C + index, 0x80175774 */
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18;      /* func_8017574C: lwc1 of D_801ED764 + index, 0x801757E8 */
-} SurfType;                                /* 0x1C */
 
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
