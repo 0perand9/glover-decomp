@@ -810,7 +810,6 @@ extern u32 D_801ED8D4;
 extern u32 D_801ED8D8;
 extern u32 D_801ED8DC;
 extern s32 D_801ED8E0;
-extern u8 D_801ED684;
 extern f32 D_801ED688;
 extern Poly *D_8028F880[4];
 extern Vec3f D_8028F890;
