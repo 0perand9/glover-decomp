@@ -236,7 +236,6 @@ extern s16    D_801E6590;
 /* The cursor's target scale and x offset, and the integer position it is
  * easing towards (also written by func_80112F80 in the next object). */
 extern f32    D_801E5890;
-extern s32    D_801F6400;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
