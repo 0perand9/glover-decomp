@@ -1373,7 +1373,132 @@ s32 func_801AB88C(Bullet *b) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ABD38.s")
+extern f32 D_801F1A64;
+extern f32 D_801F1A68;
+extern f32 D_801F1A70;
+extern f32 D_801F1A74;
+extern s16 D_801F0F0C;
+extern struct ActSkel *D_8029F0F0;
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* RULING NEEDED: the red channel is a variable.  `r`, `g` and `bl` are the
+ * colour func_8014D61C is called with, set as a triple in each arm of the
+ * inner if; `r` is 0xFF in both.
+ *
+ * What the ROM shows: $a0 is loaded with 0xFF BEFORE the label the two arms
+ * merge at (`addiu $a0,$zero,0xFF` at 0x801ABE4C, in the delay slot of the
+ * non-likely bc1f that picks g/bl, live on both arms; nothing else sets $a0
+ * before the jal at 0x801ABEEC), and the merged tail sign-extends $a1 and $a2
+ * (sll/sra 16 at 0x801ABEC8..D4), so g and bl are s16 variables converted at
+ * ONE call.  A literal argument of that one call is loaded where the call is
+ * expanded, behind the label, and no pass moves it up (the label has two
+ * predecessors, so it starts a block for cse and sched alike, and reorg's
+ * thread for the bc1f ends at it).  The 0xFF ahead of the merge is therefore
+ * a pseudo live across it: a variable.
+ *
+ * What the ROM does not show: where it was assigned.  Two spellings are
+ * 367/367 -- this one, the whole triple at the head of BOTH arms (reorg
+ * fills the slot from the else arm and try_merge_delay_insns deletes the
+ * then-arm's copy), and a single `r = 0xFF;` ahead of the inner if.  This is
+ * the one that holds no literal pre-loaded ahead of a branch.  Measured
+ * against (words of 367): literal 0xFF at the one call with g and bl
+ * variables 336; the call written in each arm 331 (LCS), with or without
+ * locals; one call with g and bl as two ?: on the test 337 (LCS).  The three
+ * are s16: as s32, $a0 gets a sign-extension the ROM does not have (336).
+ *
+ * func_8014D61C's first three parameters are s16 (code_8014A5C0.c): this is
+ * the one caller in the ROM that passes them variables, and it sign-extends
+ * them where a u8 parameter would be masked with `andi 0xFF`.
+ *
+ * Other recoveries, all measured:
+ *  - `if (D_801E7530[0].unk01 != 40) { ...both pushes... }` and NOT an early
+ *    `return 0`: with the early return, cse's extended block after the MAX
+ *    join is fresh, so the player's unk70 / unk34.y accesses come out as
+ *    absolute addresses (lui pairs) where the ROM has 0x3C($s0)/0x4($s0) off
+ *    &D_802902D8.unk34 (276/367 -> 367/367);
+ *  - the clamp is MAX(5.0f, y): the ROM stores unconditionally after a bc1tl
+ *    that picks 5.0f (an `if` gives a conditional store);
+ *  - unkBC.x += D_801F1A64 * 2 / ... : fold turns *2 into the add.s
+ *    $f2,$f2,$f2 at 0x801ABF24;
+ *  - unk0C's clamp is `x < 0.6 ? 0.6 : x` in double: the compare is against
+ *    the double 0.6 and fold pushes the float conversion into the arms, which
+ *    is where the single 0.6f at 0x8010B458 comes from. */
+s32 func_801ABD38(Bullet *b) {
+    Vec3f d1;
+    Vec3f d2;
+    f32 dist1;
+    f32 dist2;
+    s16 r;
+    s16 g;
+    s16 bl;
+
+    if (b->act.unk24 <= D_801F1A6C) {
+        if (b->act.unk24 == D_801F1A6C) {
+            func_80178134(0x63, &b->act.unk34, 0xFF, 0x80);
+            func_801B9974(&b->act.unk34, 0x32, 3000.0f, 0.0f, 1, 6);
+            b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = 0.0f;
+            b->act.unkC8 = D_8029F0F0;
+            b->act.unk28 &= ~0x19;
+        }
+        if (D_801F1A6C / 2.0f < b->act.unk24) {
+            if (D_801F1A6C * 7.0f / 8.0f < b->act.unk24) {
+                r = 0xFF;
+                g = 0xFF;
+                bl = 0xFF;
+            } else {
+                r = 0xFF;
+                g = b->act.unk24 * 8 / (D_801F1A6C * 7.0f) * 255.0f;
+                bl = (b->act.unk24 - D_801F1A6C / 2.0f) * 16.0f / (D_801F1A6C * 7.0f) * 255.0f;
+            }
+            func_8014D61C(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
+        }
+        if (D_801E7530[0].unk01 == 40) {
+            b->act.unkBC.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.unk24);
+            b->act.unk24--;
+        } else {
+            b->act.unkBC.x += D_801F1A64 / (D_801F1A6C * D_801F1A70 - b->act.unk24);
+        }
+        b->act.unkBC.y = b->act.unkBC.x * 0.9;
+        b->act.unkBC.z = b->act.unkBC.x;
+        b->act.unk26 = b->act.unk24 / D_801F1A6C * 100.0f;
+        b->act.unk78.y = func_801496C8(b->act.unk78.y + 0.2);
+        func_8015C350(&b->act.unk9C, &b->act.unk78.x);
+        if (D_801E7530[0].unk01 != 40) {
+        d1.x = D_802902D8.unk34.x - b->act.unk34.x;
+        d1.y = D_802902D8.unk34.y - b->act.unk34.y;
+        d1.z = D_802902D8.unk34.z - b->act.unk34.z;
+        dist1 = sqrtf(d1.x * d1.x + d1.z * d1.z);
+        d2.x = D_8029F978.unk34.x - b->act.unk34.x;
+        d2.y = D_8029F978.unk34.y - b->act.unk34.y;
+        d2.z = D_8029F978.unk34.z - b->act.unk34.z;
+        dist2 = sqrtf(d2.x * d2.x + d2.z * d2.z);
+        if (D_8028FBD8.unk1E == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
+            if (D_801F1A74 <= b->act.unk26) {
+                func_80174058(0);
+            }
+            func_80148D0C(&D_802902D8.unk58, &d1, 14.0f / dist1);
+            D_802902D8.unk58.y = MAX(5.0f, D_802902D8.unk58.y);
+            D_802902D8.unk28 |= 0x1002010;
+            D_802902D8.unk70 = D_8028FBCC;
+            D_802902D8.unk34.y += 1.0f;
+        }
+        if (dist2 <= b->act.unkBC.x * D_801F1A68) {
+            if (D_801F1A74 <= b->act.unk26) {
+                func_801B0DDC();
+            }
+            func_80148D0C(&D_8029F978.unk58, &d2, 7.0f / dist2);
+            D_8029F978.unk58.y = MAX(5.0f, D_8029F978.unk58.y);
+        }
+        }
+    } else {
+        b->act.unkDC->unk0C = ((D_801F0F0C - b->act.unk24) * 0.03 < 0.6) ?
+                                  0.6 : (D_801F0F0C - b->act.unk24) * 0.03;
+        if (func_801A2944(10.0f, &b->act) != 0) {
+            func_80178134(0xB6, &b->act.unk34, 0xFF, 0x80);
+        }
+    }
+    return 0;
+}
 
 s32 func_801AC2F4(Bullet *o) {
     NodeJ *p;
