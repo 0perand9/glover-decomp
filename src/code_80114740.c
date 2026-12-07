@@ -100,7 +100,6 @@ extern s32         D_801F6CC4;
 extern s32         D_801F6DB0;
 extern s32         D_801E6680;
 extern s32         D_801E668C;
-extern s32         D_801F6528;
 extern u8          D_801F652B;
 extern s32         D_801F6C9C;
 extern s16         D_801F6CA0;
