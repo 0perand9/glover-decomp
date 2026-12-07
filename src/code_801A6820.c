@@ -173,7 +173,6 @@ typedef union {
  * in it. Then the quad D_801F0238. */
 extern s16 D_801F0232;
 extern MtxF D_801F0238;
-extern s32 D_801EC86C;
 
 f32 sqrtf(f32 x);
 void func_80149C4C(Quat *q, Vec3f *dir);
