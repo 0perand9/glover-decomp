@@ -35,6 +35,20 @@
  *    output, test, add in place) has that shape but does not fire here,
  *    because the arms are double (`(double)r + 2pi` : `(double)r`) and the
  *    copy would be the cvt.d.s. Not resolved.
+ *    Also measured, all 263 insns: the two steps as two inline helpers
+ *    composed (`lo(hi(h))`, either at the call site or inside one wrapper)
+ *    -- cse forwards the inner result into the outer parameter and the same
+ *    single pseudo comes out (259 LCS with `h` a local, 253 without); the
+ *    result held in a local before the store (253); the second step as a
+ *    statement `if (r < 0.0f) r += 2pi` (the helper alone is then 19/23).
+ *    What the ROM's order `mtc1 $zero,$f0 / mov.s $f4,$f2 / c.lt.s $f4,$f0`
+ *    asks for, read against sched.c: the copy is a single-assignment pseudo
+ *    (it is promoted together with the zero load and wins the tie as the
+ *    unit-latency insn), so the `+ 2pi` arm writes a different pseudo that
+ *    merely shares $f4, and the copy exists before cse1 (the compare and the
+ *    add read the COPY). A parameter copy that cse does not forward is the
+ *    only construct found with that description; no source that produces
+ *    one was found.
  *
  * Score: bash tools/try_match.sh <this> func_8014A040 '-O2 -G0' (the helpers
  * are static here so that the object holds this one function).
