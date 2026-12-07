@@ -195,7 +195,7 @@ void func_80158D44(Vec3f *arg0, Vec3f *arg1);
 f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
 extern void func_801484F0(Quat *q, f32 *m);
-void func_8015739C(s16 n, Poly *polys, s32 i);
+void func_8015739C(s32 n, Poly *polys, s32 i);
 
 
 /* The head of this object's .rodata run (rcsid run 26): the unreferenced
@@ -298,7 +298,78 @@ f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot,
     return max;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_8015739C.s")
+/* Marks the edges of polys[i] that need no test of their own. An edge's
+ * length is unk10[18 + edge]; -1.0f there is what func_80158DC4 skips.
+ *
+ * A triangle with two corners within 0.001 of each other loses all three.
+ * Otherwise, for every later triangle whose three corners lie within 0.01 of
+ * this one's plane, an edge the two share -- corner k and the corner after it
+ * each coinciding with a corner of the other -- is dropped from both. On the
+ * other triangle the two corners are l and m, and edge[l + m - 1] is the edge
+ * between them: 0+1 is edge 0, 0+2 edge 2, 1+2 edge 1.
+ *
+ * edge's initialiser is the four bytes at 0x80106F30 (three and cc1's pad),
+ * ahead of this function's pool.
+ *
+ * `next` is a variable, assigned where the ROM computes it. With
+ * `(k + 1) % 3` written in the m loop's call, loop.c moves the whole
+ * division out of BOTH inner loops, as temporaries; it cannot move the set of
+ * a user variable out of the conditional block it sits in (a variable used
+ * in another block: scan_loop's REG_USERVAR_P test, loop.c:695), so the ROM's
+ * split --
+ * k + 1 and the multiply's high word ahead of the l loop, the shift and the
+ * rest behind the test -- is the trace of the assignment: 101/219 without.
+ *
+ * n is an int here: the ROM homes $a0 as a word and compares with sltu, no
+ * sign extension. The other triangle is polys[j] throughout, not a pointer:
+ * loop.c then eliminates j and tests &polys[j] against &polys[n], rebuilt
+ * from the two homed arguments on every pass, which is the ROM's loop end. */
+void func_8015739C(s32 n, Poly *polys, s32 i) {
+    u8 edge[3] = { 0, 2, 1 };
+    Poly *p;
+    u32 j;
+    u32 k;
+    u32 l;
+    u32 m;
+    u32 next;
+    s32 far;
+    f32 d;
+
+    p = &polys[i];
+    if (func_80148E48((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 3)) < 0.001 ||
+        func_80148E48((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 6)) < 0.001 ||
+        func_80148E48((Vec3f *)(p->unk10 + 6), (Vec3f *)(p->unk10 + 3)) < 0.001) {
+        *(p->unk10 + 18) = *(p->unk10 + 19) = *(p->unk10 + 20) = -1.0f;
+        return;
+    }
+    for (j = i + 1; j < n; j++) {
+        far = 0;
+        for (k = 0; k < 3; k++) {
+            d = *(polys[j].unk10 + k * 3) * p->unk00 + *(polys[j].unk10 + k * 3 + 1) * p->unk04 +
+                *(polys[j].unk10 + k * 3 + 2) * p->unk08 + p->unk0C;
+            if (ABS(d) > 0.01) {
+                far = 1;
+            }
+        }
+        if (far == 1) {
+            continue;
+        }
+        for (k = 0; k < 3; k++) {
+            for (l = 0; l < 3; l++) {
+                if (func_80148E48((Vec3f *)(p->unk10 + k * 3), (Vec3f *)(polys[j].unk10 + l * 3)) < 0.01) {
+                    next = (k + 1) % 3;
+                    for (m = 0; m < 3; m++) {
+                        if (func_80148E48((Vec3f *)(p->unk10 + next * 3), (Vec3f *)(polys[j].unk10 + m * 3)) < 0.01) {
+                            *(p->unk10 + k + 18) = -1.0f;
+                            *(polys[j].unk10 + edge[l + m - 1] + 18) = -1.0f;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80157708.s")
 
