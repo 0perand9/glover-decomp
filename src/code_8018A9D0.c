@@ -90,15 +90,6 @@ typedef struct PlatSpin {
 /* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
  * an on flag, a strength (its sign picks which actors it moves, by flag
  * 0x800 or 0x400) and three factors func_8018AA60 reads. */
-typedef struct PlatFan {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-} PlatFan; /* 0x20 */
 
 f32 sqrtf(f32 x);
 

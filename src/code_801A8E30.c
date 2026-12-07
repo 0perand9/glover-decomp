@@ -207,18 +207,6 @@ typedef struct Blk {
 } Blk;
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
-typedef struct NodeJ {
-    /* 0x00 */ struct NodeJ *prev;
-    /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[4];
-    /* 0x0C */ Box unk0C;
-    /* 0x24 */ u8 unk24[0x18];
-} NodeJ;
-
-typedef struct ListJ {
-    /* 0x00 */ NodeJ sentinel;
-    /* 0x3C */ s32 count;
-} ListJ;
 
 /* The nested list at 0x802993A0 func_801AB404 walks: each group heads a list
  * of its own at +8 (sentinel prev/next at +8/+0xC), as code_80165340.c and
@@ -243,16 +231,6 @@ typedef struct Group {
 
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
-typedef struct Rgb {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 pad03;
-    /* 0x04 */ u8 r2;
-    /* 0x05 */ u8 g2;
-    /* 0x06 */ u8 b2;
-    /* 0x07 */ u8 pad07;
-} Rgb; /* 0x08 */
 
 extern Rgb D_801F19C0[];
 extern ListJ D_80299250;
@@ -1773,7 +1751,7 @@ void func_801ACDFC(void) {
         if (b->act.unk28 & 0x200000) {
             b->act.unkD4->unk09 = 0;
             for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
-                if (func_80148F10(&p->unk0C, &b->act.unk34) != 0) {
+                if (func_80148F10(&p->box, &b->act.unk34) != 0) {
                     func_801B5F74(&b->act, p, 1);
                 }
             }

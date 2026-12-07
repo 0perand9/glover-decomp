@@ -110,13 +110,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-typedef struct {
-    /* 0x000 */ MtxF stack[20];
-    /* 0x500 */ s16 top;
-    /* 0x502 */ u8 pad502[2];
-    /* 0x504 */ MtxF cur;
-} MtxStack; /* 0x544 */
-
 /* The 0x74-byte sprite object of src/code_8014A5C0.c (ObjB there), as far
  * as func_8014A460 / func_8014A50C touch it. Member names and offsets are
  * that file's; unk3C (inside its Sprite unk28, which starts at 0x28) and

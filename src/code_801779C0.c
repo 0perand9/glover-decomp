@@ -40,20 +40,6 @@
  * offset unk24 from unk3C when it is attached to an object) and its repeat
  * timing -- unk44 counts down to the next start, reloaded from unk46 or from
  * unk40 plus a random part of unk42. */
-typedef struct NodeP {
-    /* 0x00 */ struct NodeP *prev;
-    /* 0x04 */ struct NodeP *next;
-    /* 0x08 */ SfxSlot slot;
-    /* 0x24 */ Vec3f unk24;
-    /* 0x30 */ Vec3f unk30;
-    /* 0x3C */ Plat *unk3C;
-    /* 0x40 */ s16  unk40;
-    /* 0x42 */ s16  unk42;
-    /* 0x44 */ s16  unk44;
-    /* 0x46 */ s16  unk46;
-    /* 0x48 */ s16  unk48;
-    /* 0x4A */ s16  unk4A;
-} NodeP; /* 0x4C */
 
 /* The count MUST be a member of the same object as the sentinel, and here the
  * ROM proves it rather than merely permitting it.  func_801779C0 references
@@ -65,10 +51,6 @@ typedef struct NodeP {
  * a different five instructions (two lui/%lo macro pairs instead of one
  * address computation).  The measured cc1 rule is tabulated in
  * notes/TU_MAP.md under code_8014A5C0. */
-typedef struct ListR {
-    /* 0x00 */ NodeP sentinel;
-    /* 0x4C */ s32   count;
-} ListR;
 
 extern ListR D_802903C0;
 extern s32   D_801EF480;
@@ -140,10 +122,6 @@ void func_801779F0(void) {
  * the object is this pair and nothing wider is claimed for it.
  * src/code_8017F25C.c declares 0x80290424 as `extern void *D_80290424;`;
  * its one reference cannot tell the two forms apart. */
-typedef struct Song {
-    /* 0x00 */ u8 *data;
-    /* 0x04 */ s32 handle;
-} Song;
 
 extern u8   *D_80290410;
 extern Song  D_80290420;

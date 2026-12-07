@@ -61,40 +61,14 @@ typedef struct ObjB {
 
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. An item's unk0C is called when the state is left. */
-typedef struct MenuItem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ void (*unk0C)(void);
-    /* 0x10 */ s32 unk10;
-} MenuItem; /* 0x14 */
-
-typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
-    /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
-} State; /* 0xEC */
 
 /* 8-byte records holding two text pointers; a record whose second string
  * starts with three spaces ends the table. */
-typedef struct Unk801EAF00 {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ u8 *unk04;
-} Unk801EAF00;
 
 /* A level's best-time record, as src/code_8011C7F0.c recovered it. */
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
 
 extern LevelBest   D_801E6790[];
 /* The six-entry high-score table, src/code_8011C7F0.c's record. */
-typedef struct HiScore {
-    /* 0x00 */ s32  score;
-    /* 0x04 */ char name[4];
-} HiScore; /* 0x08 */
 
 extern HiScore     D_801EA9E4[];
 /* The six best-times headings and the two page titles, one pointer per

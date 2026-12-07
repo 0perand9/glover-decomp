@@ -89,14 +89,6 @@ typedef struct Tile Tile;
  * this object actually reaches are named here, the rest is padding at the
  * established offsets. Contradicting a sibling's layout is not an option, so
  * these are copied rather than re-derived. */
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 typedef struct Sprite {
     /* 0x00 */ u8    pad00[0x34];
@@ -149,36 +141,10 @@ typedef struct ListC {
 /* The three types src/code_8014FE88.c recovered for the scene-object table:
  * a 0x10-byte record per bank, holding the allocation to free, a live count,
  * and a pointer to 8-byte entries. Reproduced at its offsets. */
-typedef struct Unk80150EA4Obj {
-    /* 0x00 */ s32 pad00[3];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 pad10[14];
-} Unk80150EA4Obj;
-
-typedef struct Unk80150EA4Elem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-} Unk80150EA4Elem;
-
-typedef struct Unk8028F82C {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Unk80150EA4Elem *unk08;
-    /* 0x0C */ s32 unk0C;
-} Unk8028F82C;
 
 /* Two further arrays of records whose first member is the allocation
  * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
  * 0x10; nothing else about either record is reached from here. */
-typedef struct Unk8028F7DC {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[8];
-} Unk8028F7DC; /* 0xC */
-
-typedef struct Unk801F1B24 {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[0xC];
-} Unk801F1B24; /* 0x10 */
 
 extern ListC D_8028F350;
 extern ListB D_8028D9C0;
@@ -209,22 +175,6 @@ void func_8011CD50(s32 arg0);
  * on +0x11. The member offsets themselves are NOT proved by the codegen --
  * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
  * whether the source said a member or a separate scalar. */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-} SaveSlot; /* 0x1C */
 
 extern SaveSlot D_801EAA44[];
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
@@ -259,15 +209,6 @@ extern World D_801E7390[];
  * one symbol per access, so alias analysis sees nothing new -- the full build
  * re-verifies with the rename. The name's length is a ceiling (the next
  * thing proved is the word at +0x2C), not a measured string length. */
-typedef struct Level {
-    /* 0x00 */ char name[0x28];
-    /* 0x28 */ s32  unk28;      /* an object bank: func_8011D88C, lw at 0x8011DE10 */
-    /* 0x2C */ s32  unk2C;
-    /* 0x30 */ s32  unk30;      /* func_8011FF40, lw at 0x8012014C */
-    /* 0x34 */ u8   pad34;
-    /* 0x35 */ u8   unk35;
-    /* 0x36 */ u8   pad36[2];
-} Level; /* 0x38 */
 
 extern Level D_801E6910[];
 
@@ -280,20 +221,6 @@ extern Level D_801E6910[];
  * (76/162). As a struct member the two loads per block come back and it is
  * 162/162. func_8012A738, the only other user, is byte-neutral under the
  * rewrite. */
-typedef struct GfxC {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ u8    pad02[0x16];
-    /* 0x18 */ u8   *unk18;
-    /* 0x1C */ u8    pad1C[4];
-    /* 0x20 */ Src **unk20;
-} GfxC;
-
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ GfxC *unk14;
-    /* 0x18 */ u8    pad18[0x1A];
-    /* 0x32 */ u16   unk32;
-} GfxB;
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
@@ -382,38 +309,6 @@ extern Unk164 D_8029F468;
  * bytes as a 0x80 NodeO followed by the count, and likewise ListN. These two
  * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
-typedef struct NodeO {
-    /* 0x00 */ struct NodeO *prev;
-    /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ u8      pad08[0x22];
-    /* 0x2A */ s16     id;
-    /* 0x2C */ u8      pad2C[0x2C];
-    /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ u8      pad74[0xC];
-} NodeO; /* 0x80 */
-
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
-    /* 0x80 */ s32   count;
-} ListO;
-
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
-    /* 0x08 */ s16     unk08;
-    /* 0x0A */ s16     id;
-    /* 0x0C */ u8      unk0C;
-    /* 0x0D */ u8      unk0D;
-    /* 0x0E */ s16     unk0E;
-    /* 0x10 */ u8      pad10[0x38];
-    /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ u8      pad64[0xC];
-} NodeN; /* 0x70 */
-
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x70 */ s32   count;
-} ListN;
 
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
@@ -435,11 +330,6 @@ void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 sta
  * Only unk00 is reached from here, by an `lbu` at index * 4. A plain
  * `u8 D_801E7500[][4]` is byte-identical, so the struct is the data's shape
  * rather than something the codegen proves. */
-typedef struct Difficulty {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ s16 unk02;
-} Difficulty; /* 0x04 */
 
 extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */
@@ -591,10 +481,6 @@ s32  func_80139CA0(char *name);
  * src/code_80132940.c declare the same symbol `extern u8 D_801EA9E4[]`, which
  * is not a contradiction: they only hand it to memcpy and osEepromLongRead as
  * a byte blob, where both spellings are identical. */
-typedef struct HiScore {
-    /* 0x00 */ s32  score;
-    /* 0x04 */ char name[4];
-} HiScore; /* 0x08 */
 
 extern HiScore D_801EA9E4[];
 
@@ -621,10 +507,6 @@ void func_8012ACC0(void);
  * src/code_80132940.c checksums and EEPROM-writes as `extern u8
  * D_801E6790[]`. Not a contradiction: that file only hands the symbol over as
  * a length-counted blob, where both spellings are identical. */
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
 
 extern LevelBest D_801E6790[];
 /* An array, not a scalar. func_80128DF8 materialises the address once and
@@ -974,11 +856,6 @@ typedef struct NodeF {
 
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
-typedef struct Joint {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8    pad18[0xC];
-} Joint; /* 0x24 */
 
 extern NodeH   D_802994B0;
 extern Link    D_8029F170;
@@ -4205,13 +4082,6 @@ void func_80125794(void) {
 
 /* What hangs off Plat+0x54, as src/code_80179810.c has it, with the members
  * func_8012643C reaches. */
-struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8    pad10[4];
-    /* 0x14 */ s16   unk14;
-};
 
 /* The pause menu (func_8012643C).
  *
@@ -5279,13 +5149,6 @@ typedef struct Caption {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
 } Caption;
-
-typedef struct Rgb {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 pad03[5];
-} Rgb; /* 0x08 */
 
 extern Caption D_801E743C[];
 extern char   *D_801EAC68[][3];

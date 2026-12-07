@@ -101,28 +101,6 @@ void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 /* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
  * is the score per extra life. */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-} SaveSlot; /* 0x1C */
-
-typedef struct Difficulty {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ s16 unk02;
-} Difficulty; /* 0x04 */
 
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. */
 typedef struct Meter {

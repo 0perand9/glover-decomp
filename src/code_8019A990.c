@@ -120,10 +120,6 @@ typedef struct SpanList {
 
 /* 4-byte element of D_801F21AC, indexed by the stage number for the
  * func_801785E0 call (func_801A6170). */
-typedef struct PairAC {
-    /* 0x00 */ s16 unkAC;
-    /* 0x02 */ s16 unkAE;
-} PairAC;
 
 typedef struct Row44 { u8 unk[44]; } Row44;
 
@@ -144,11 +140,6 @@ typedef struct LaunchParams {
  * 40's twice round a store through the enemy (la / lwc1 0($a0) at
  * 0x801A1624 and 0x801A1674), where a float of its own is loaded once and
  * kept (773/792 aligned). */
-typedef struct NmeType {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 unk08;
-} NmeType; /* 0xC */
 extern NmeType D_801EFDE4[];
 
 
@@ -196,14 +187,6 @@ extern Unk164 D_8029F468;
 
 /* The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
  * unk00 is non-zero while one is running. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 extern Quake D_802AA708;
 
 extern s32   D_8029F160;

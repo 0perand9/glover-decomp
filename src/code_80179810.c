@@ -107,14 +107,6 @@ typedef struct PlatSpin {
 } Spin; /* 0x98 */
 
 /* One stop on an object's path. */
-typedef struct Stop {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[4];
-    /* 0x12 */ s16   unk12;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
-} Stop;
 
 /* The path an object moves along (Plat+0x38): up to twenty stops, a
  * countdown, the direction of travel, how many stops there are, the one
@@ -180,24 +172,10 @@ typedef struct PlatMvSpn {
 /* What hangs off Plat+0x58, handed to func_801BA700 with two points; one
  * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */
-typedef struct Blur {
-    /* 0x000 */ u8  pad000[0x578];
-    /* 0x578 */ f32 unk578;
-} Trail;
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
  * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
-typedef struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8    pad10[4];
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16[2];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-} Port;
 
 /* What hangs off Plat+0x24: what an object leaves behind when it is
  * destroyed -- how many pieces, the model they use and a sound. */
@@ -305,7 +283,7 @@ void func_8017D0FC(Plat *a0);
 void func_8017E324(Plat *o);
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void func_801489F0(Quat *dst, Quat *src);
-void func_801BA700(Trail *t, Vec3f *a, Vec3f *b);
+void func_801BA700(Blur *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
 void func_80162FF8(void);
@@ -1301,7 +1279,7 @@ void func_8017BDD0(Plat *o) {
  * the short way round by at most `acc` a frame, and stops on it when it is
  * within 0.01 or slower than `acc`; past unk24 from the goal the turn grows
  * by 1.3 and the acceleration is switched off.  A spring (unk18) pulls the
- * angle back to zero, drawing a Trail segment if the object has one.  The
+ * angle back to zero, drawing a Blur segment if the object has one.  The
  * angle is advanced and wrapped, and held within the limits either side of
  * unk30 -- reaching a limit that is the full unk28 ends the seeking and
  * plays the stop sound.  The turn is damped by unk6C and zeroed below
@@ -1933,7 +1911,7 @@ void func_8017DC10(void) {
     }
 }
 
-/* An object with a Port (Plat+0x54): ease its scale an eighth of the way to
+/* An object with a ObjRest (Plat+0x54): ease its scale an eighth of the way to
  * the port's target each frame, and while it is armed watch for the second
  * actor (D_8029F978) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
@@ -1946,7 +1924,7 @@ void func_8017DC10(void) {
  * $f20. */
 void func_8017E324(Plat *o) {
     Vec3f sp10;
-    Port *t = o->unk54;
+    ObjRest *t = o->unk54;
     u8 i;
 
     if (t == NULL) {
@@ -1973,8 +1951,8 @@ void func_8017E324(Plat *o) {
     }
 }
 
-/* The Port sequence: what happens once func_8017E324 has made an object
- * D_8028FBD8.unk508.  The port's countdown (Port+0x02) is started elsewhere
+/* The ObjRest sequence: what happens once func_8017E324 has made an object
+ * D_8028FBD8.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
  * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
@@ -2019,7 +1997,7 @@ void func_8017E324(Plat *o) {
  *   directly: the ROM has the stack copy in one and not in the other. */
 void func_8017E49C(void) {
     Vec3f sp20;
-    Port *t;
+    ObjRest *t;
     s32 i;
     f32 k;
     f64 d;

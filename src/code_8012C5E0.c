@@ -58,10 +58,6 @@ typedef struct PlatSpin {
     /* 0x6C */ f32   unk6C;
 } Spin;
 
-typedef struct Stop {
-    /* 0x00 */ Vec3f pos;
-} Stop;
-
 typedef struct PlatPath {
     /* 0x00 */ Stop *stops[20];
     /* 0x50 */ s16   unk50;
@@ -79,10 +75,6 @@ typedef struct PlatPath {
 
 /* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
  * is at +0x30. */
-typedef struct NodeJ {
-    /* 0x00 */ u8  pad00[0x30];
-    /* 0x30 */ f32 unk30;
-} NodeJ;
 
 /* What D_80299244 points to: this file reads the float at +4 and stores
  * the one at +0x10. */
@@ -96,18 +88,6 @@ extern Unk80299244 *D_80299244;
 
 /* A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
  * the two words are src/code_8011C7F0.c's). */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  pad12[0xA];
-} SaveSlot; /* 0x1C */
 extern SaveSlot D_801EAA44[];
 
 extern Quat D_801E76E0;
@@ -133,9 +113,6 @@ typedef struct ActSkel {
 
 extern Pad190 D_801FAA90[];
 
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-} Quake;
 extern Quake D_802AA708;
 
 extern WidgetDesc D_801F0320;
@@ -181,18 +158,8 @@ extern s32 D_801FA750;
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
  * Level): its name, an index into D_801E6790 and its time limit. */
-typedef struct Level {
-    /* 0x00 */ char name[0x2C];
-    /* 0x2C */ s32  unk2C;
-    /* 0x30 */ u8   pad30[6];
-    /* 0x36 */ u16  unk36;
-} Level; /* 0x38 */
 extern Level D_801E6910[];
 
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
 extern LevelBest D_801E6790[];
 
 extern f32 D_801E76D0;
@@ -235,10 +202,6 @@ extern Unk801F21BC D_801F21BC[];
 extern u8 D_801F2198[];
 
 /* 8-byte records whose first word points to text. */
-typedef struct Unk801EAF00 {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ u8  pad04[4];
-} Unk801EAF00;
 extern Unk801EAF00 D_801EAF00[];
 extern s32 D_801F6CB0;
 

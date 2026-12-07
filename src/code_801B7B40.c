@@ -43,6 +43,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* Four registries, all the circular-doubly-linked-with-embedded-sentinel shape
  * this whole region is built out of. They differ in the node's size and in
@@ -56,30 +57,6 @@
  * unk0E and unk0F are two bytes -- func_801B922C tests and clears the first
  * with lbu/sb and divides by the second -- where both this file and that one
  * had carried a single unverified s16. */
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 id;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-    /* 0x0F */ u8 unk0F;
-    /* 0x10 */ u16 unk10[6];
-    /* 0x1C */ u16 unk1C[6];
-    /* 0x28 */ s16 unk28;
-    /* 0x2A */ s16 unk2A;
-    /* 0x2C */ Vec3f unk2C;
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Plat *unk44;
-    /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ Vec3f unk64;
-} NodeN; /* 0x70 */
-
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x70 */ s32 count;
-} ListN;
 
 extern ListN D_802AAF60;
 
@@ -99,36 +76,6 @@ extern f32 D_801F211C;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
-typedef struct NodeO {
-    /* 0x00 */ struct NodeO *prev;
-    /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ Vec3f unk14;
-    /* 0x20 */ Plat *unk20;
-    /* 0x24 */ Plat *unk24;
-    /* 0x28 */ s16 unk28;
-    /* 0x2A */ s16 id;
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 unk2E;
-    /* 0x2F */ u8 unk2F;
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31;
-    /* 0x32 */ s16 unk32;
-    /* 0x34 */ u16 unk34[6];
-    /* 0x40 */ u16 unk40[6];
-    /* 0x4C */ s16 unk4C;
-    /* 0x4E */ s16 unk4E;
-    /* 0x50 */ f32 unk50;
-    /* 0x54 */ f32 unk54;
-    /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ Vec3f unk74;
-} NodeO; /* 0x80 */
-
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
-    /* 0x80 */ s32 count;
-} ListO;
 
 extern ListO D_802AA7A0;
 extern s32 D_802AA794;
@@ -138,23 +85,8 @@ extern s32 D_802AA794;
  * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 
 extern Quake D_802AA708;
-
-typedef struct NodeP {
-    /* 0x00 */ struct NodeP *prev;
-    /* 0x04 */ struct NodeP *next;
-    /* 0x08 */ u8 unk08[0x42];
-    /* 0x4A */ s16 id;
-} NodeP;
 
 /* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
  * the player talks to it. src/code_80182090.c walks the same list as `Decal`
@@ -239,11 +171,6 @@ extern s16 D_802AA700;
  * that any function here touches. */
 extern NodeP D_802903C0;
 
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
-
 /* gbi.h's vertex, union and all. The alignment member is not decoration here:
  * every copy of one in this file is four word moves, which move_by_pieces
  * only emits for an object aligned to 4 or more -- the members alone are
@@ -309,20 +236,6 @@ extern Gfx D_801F2130[];
 /* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
  * these members off a single hoisted register (0x802AAFE8, offsets -0xE..+2). */
-typedef struct Weather {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-    /* 0x0F */ u8 unk0F;
-    /* 0x10 */ s8 unk10;
-    /* 0x11 */ s8 unk11;
-    /* 0x12 */ u8 unk12;
-} Weather;
 
 extern Weather D_802AAFD8;
 
@@ -988,7 +901,7 @@ NodeP *func_801B9824(NodeP *n, s32 id) {
     NodeP *p;
 
     for (p = n->prev; p != &D_802903C0; p = p->prev) {
-        if (p->id == id) {
+        if (p->unk4A == id) {
             return p;
         }
     }

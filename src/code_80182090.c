@@ -141,12 +141,6 @@ typedef struct PlatMvSpn {
 /* The motion-blur trail func_801877C0 hangs off a platform. Only the two
  * fields it touches are named; the rest is the 0x580 bytes the allocation
  * asks for. */
-typedef struct Blur {
-    /* 0x000 */ u8  unk000[0x577];
-    /* 0x577 */ u8  unk577;
-    /* 0x578 */ f32 unk578;
-    /* 0x57C */ u8  unk57C[4];
-} Blur;
 
 /* Per-behaviour records func_80186420 allocates and hangs off a Plat
  * (the strings are the func_8013FCDC allocation tags it passes: "Plat_Cat",
@@ -165,28 +159,6 @@ typedef struct PlatCat {
     /* 0x20 */ u16 unk20;
     /* 0x22 */ u8  pad22[2];
 } Cat;
-
-typedef struct PlatFan {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ u8  pad0E[2];
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-} Fan;
-
-typedef struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8    pad10[4];
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16;
-    /* 0x17 */ u8    unk17;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-} Rest;
 
 typedef struct PlatCrumb {
     /* 0x00 */ u8    pad00[2];
@@ -223,14 +195,6 @@ struct PlatTele;
 
 
 /* "Plat_Tele" (0x18 bytes), func_80186420 op 0x89. */
-typedef struct PlatTele {
-    /* 0x00 */ f32   unk00[3];
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ u16   unk10;
-    /* 0x12 */ u16   unk12;
-    /* 0x14 */ Plat *unk14;
-} Tele;
 
 /* "Buzzer" (0x80 bytes) held in D_801EFD04, func_80186420 ops 0xB5/0xB6.
  * Same shape family as Vent (D_801EFCE8) but a different, larger record, so
@@ -1013,13 +977,6 @@ typedef struct Light {
 
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
-typedef struct Joint {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ s32   unk18;
-    /* 0x1C */ u8    pad1C[0x6];
-    /* 0x22 */ s16   unk22;
-} Joint; /* 0x24 */
 
 /* src/code_8018A9D0.c's Node, a wind volume. */
 typedef struct Wind {
@@ -1076,30 +1033,7 @@ typedef struct ListC {
     /* 0x70 */ s32  count;
 } ListC;
 
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
-
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ u8  pad14[0x8];
-} SaveSlot; /* 0x1C */
 
 typedef struct Lights {
     /* 0x00 */ u8 col[3];

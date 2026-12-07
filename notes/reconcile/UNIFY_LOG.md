@@ -1,0 +1,171 @@
+# unify.py: one definition per struct
+
+Result of `notes/reconcile/unify.py` on 2026-12-08 (branch `cleanup/structs`, from main a723757).
+51 struct names now have ONE definition; 170 local definitions were replaced. Each name is one commit,
+made only after every game object was rebuilt and `objcheck.py` found it linking to the same bytes as the
+verified baseline; the branch was then verified byte-for-byte from a from-scratch split.
+
+How a name is unified, and what the driver refuses, is in the script's docstring.
+
+## Unified
+
+| name | files that had their own copy | now defined in |
+|---|---|---|
+| `SaveSlot` | 12 | `include/structs.h` |
+| `Gfx` | 10 | `include/PR/gbi.h` |
+| `Fog` | 9 | `include/structs.h` |
+| `ObjRest` | 7 | `include/structs.h` |
+| `MenuItem` | 6 | `include/structs.h` |
+| `State` | 6 | `include/structs.h` |
+| `Quake` | 5 | `include/structs.h` |
+| `SurfType` | 5 | `include/structs.h` |
+| `GfxB` | 4 | `include/structs.h` |
+| `LevelBest` | 4 | `include/structs.h` |
+| `NodeJ` | 4 | `include/structs.h` |
+| `Stop` | 4 | `include/structs.h` |
+| `Unk80150EA4Elem` | 4 | `include/structs.h` |
+| `Unk80150EA4Obj` | 4 | `include/structs.h` |
+| `Unk8028F82C` | 4 | `include/structs.h` |
+| `Level` | 3 | `include/structs.h` |
+| `ListN` | 3 | `include/structs.h` |
+| `ListO` | 3 | `include/structs.h` |
+| `NmeType` | 3 | `include/structs.h` |
+| `NodeN` | 3 | `include/structs.h` |
+| `NodeO` | 3 | `include/structs.h` |
+| `NodeP` | 3 | `include/structs.h` |
+| `PlatFan` | 3 | `include/structs.h` |
+| `Rgb` | 3 | `include/structs.h` |
+| `Unk801F1B24` | 3 | `include/structs.h` |
+| `Blur` | 2 | `include/structs.h` |
+| `Difficulty` | 2 | `include/structs.h` |
+| `DmaWord` | 2 | `include/structs.h` |
+| `GfxC` | 2 | `include/structs.h` |
+| `HiScore` | 2 | `include/structs.h` |
+| `Joint` | 2 | `include/structs.h` |
+| `ListJ` | 2 | `include/structs.h` |
+| `ListR` | 2 | `include/structs.h` |
+| `MtxStack` | 2 | `include/structs.h` |
+| `Obj_8014FE88` | 2 | `include/structs.h` |
+| `PairAC` | 2 | `include/structs.h` |
+| `Prim` | 2 | `include/structs.h` |
+| `RGBA` | 2 | `include/structs.h` |
+| `S1` | 2 | `include/structs.h` |
+| `S2` | 2 | `include/structs.h` |
+| `S3` | 2 | `include/structs.h` |
+| `Song` | 2 | `include/structs.h` |
+| `Tele` | 2 | `include/structs.h` |
+| `Unk58` | 2 | `include/structs.h` |
+| `Unk80151EC0` | 2 | `include/structs.h` |
+| `Unk80152220` | 2 | `include/structs.h` |
+| `Unk801EAF00` | 2 | `include/structs.h` |
+| `Unk8028F7D8` | 2 | `include/structs.h` |
+| `Unk8028F7DC` | 2 | `include/structs.h` |
+| `Uv` | 2 | `include/structs.h` |
+| `Weather` | 2 | `include/structs.h` |
+
+## Tried and reverted (the tree is as it was for these)
+
+| name | why |
+|---|---|
+| `AnimSeg` | retype.py cannot find the text of the definition in code_80133900.c |
+| `Asset` | the bytes of func_801456DC (code_80145680.c) change: the definitions really differ |
+| `Entry` | accesses in code_80150110.c are left on the old member names (`prev`, `unk0`) |
+| `Fall` | accesses in code_8011C7F0.c and code_80182090.c are left on the old member names (`sfx`) |
+| `Garib` | the merged definition does not parse (a member type the header cannot spell) |
+| `Light` | the game's `Light` is not the SDK's (members at +0x18 and +0x1C have no counterpart): a different struct that shares the name |
+| `Mtx` | include/PR/gu.h brings its own `MtxF`, which include/structs.h also defines |
+| `NodeF` | the merged definition does not parse (a member type the header cannot spell) |
+| `NodeU` | the merged definition does not parse (a member type the header cannot spell) |
+| `Path` | accesses in code_8011AB30.c and code_80182090.c are left on the old member names |
+| `Sprite` | adopting include/PR/sp.h clashes with code_8014A5C0.c's own prototype of `spColor` |
+| `Tri` | one file names its members through a macro argument (`EMIT(0, unk00)` in code_80150110.c), which retype.py cannot respell; no other definition as the text fixes it |
+
+## Not tried
+
+"HARD" means two definitions of the name describe the same bytes differently and BOTH files' code uses those
+bytes. Most of these are generic names (`Node`, `List`, `Entry`, `Slot`, `Obj`) that different files use for
+unrelated records, so they are several structs under one name, not one struct defined several times; giving
+each its own name comes before any of them can be shared. `notes/reconcile/inventory_structs.md` has the
+member-by-member comparison for every one.
+
+| name | why |
+|---|---|
+| `ActCol` | definitions conflict where both files use the bytes (HARD): 25 definitions |
+| `ActSkel` | definitions conflict where both files use the bytes (HARD): 17 definitions |
+| `Ambient` | Ambient is another type's name in 8010E0D0 |
+| `Anim` | definitions conflict where both files use the bytes (HARD): 10 definitions |
+| `Bank` | its definition (src/code_80150110.c) names types only that file has: Entry |
+| `Blk` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `Burst` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `CamAction` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `CamTarget` | definitions conflict where both files use the bytes (HARD): 25 definitions |
+| `Cat` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `Col` | definitions conflict where both files use the bytes (HARD): 25 definitions |
+| `Cond` | its definition (src/code_80182090.c) names types only that file has: CamCond |
+| `Conf` | merge: +0x0 is f32 [3] in one file and f32 [6] in another |
+| `Crumb` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `Ctl` | definitions conflict where both files use the bytes (HARD): 25 definitions |
+| `Cue` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `Drv` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `Elem` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `Floor` | merge: +0x0 is Vec3f in one file and f32 in another |
+| `GaribGp` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `Gear` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `GfxA` | definitions conflict where both files use the bytes (HARD): 17 definitions |
+| `Group` | merge: two files rely on different sizes (0x4, 0xD0) |
+| `Holder` | its definition (src/code_80182090.c) names types only that file has: Mesh |
+| `Lights` | its definition (src/code_8011C7F0.c) names types only that file has: Link |
+| `List` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `ListB` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `ListC` | definitions conflict where both files use the bytes (HARD): 6 definitions |
+| `Mdl` | merge: +0x32 overlaps the member before it |
+| `Mesh` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `MeshA` | definitions conflict where both files use the bytes (HARD): 17 definitions |
+| `MeshB` | its definition (src/code_8012C5E0.c) names types only that file has: MeshC |
+| `MeshC` | merged definition names types local to the files: Tri |
+| `Meter` | its definition (src/code_8014A5C0.c) names types only that file has: Entry |
+| `Model` | its definition (src/code_80150110.c) names types only that file has: Tri |
+| `Model_80153588` | its definition (src/code_80150110.c) names types only that file has: Tri |
+| `Node` | definitions conflict where both files use the bytes (HARD): 13 definitions |
+| `Node2` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `NodeG` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `NodeH` | its definition (src/code_8018E660.c) names types only that file has: ListF, ListG |
+| `NodeQ` | its definition (src/code_801B7B40.c) names types only that file has: Seg, Vtx |
+| `Obj` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `ObjB` | definitions conflict where both files use the bytes (HARD): 10 definitions |
+| `ObjC` | definitions conflict where both files use the bytes (HARD): 6 definitions |
+| `ObjCat` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `ObjDef` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `ObjGear` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `ObjPath` | definitions conflict where both files use the bytes (HARD): 9 definitions |
+| `ObjSpin` | definitions conflict where both files use the bytes (HARD): 12 definitions |
+| `Obj_801528E0` | its definition (src/code_80150110.c) names types only that file has: Model |
+| `Obj_80153588` | its definition (src/code_80150110.c) names types only that file has: Model |
+| `Orbit` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `Orbit98` | definitions conflict where both files use the bytes (HARD): 12 definitions |
+| `Owner` | its definition (src/code_8017F25C.c) names types only that file has: Node |
+| `Plane` | merge: +0x0 is Vec3f in one file and f32 in another |
+| `PlatAnim` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `PlatPath` | definitions conflict where both files use the bytes (HARD): 9 definitions |
+| `PlatSpin` | definitions conflict where both files use the bytes (HARD): 12 definitions |
+| `PlatView` | definitions conflict where both files use the bytes (HARD): 12 definitions |
+| `Poly` | merge: +0x0 is f32 in one file and Vec3f in another |
+| `PolyInfo` | merge: +0x0 is f32 in one file and Vec3f in another |
+| `Push` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `Rec40` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `SceneObj` | its definition (src/code_8015C350.c) names types only that file has: Elem, Mesh |
+| `Seg` | definitions conflict where both files use the bytes (HARD): 6 definitions |
+| `Skel` | its definition (src/code_801425D0.c) names types only that file has: Mdl |
+| `Slot` | definitions conflict where both files use the bytes (HARD): 5 definitions |
+| `Spawn` | definitions conflict where both files use the bytes (HARD): 25 definitions |
+| `Spin` | definitions conflict where both files use the bytes (HARD): 12 definitions |
+| `Thing` | definitions conflict where both files use the bytes (HARD): 3 definitions |
+| `Tip` | merge: two files rely on different sizes (0xB8, 0x30) |
+| `Unk24` | definitions conflict where both files use the bytes (HARD): 2 definitions |
+| `Unk30` | definitions conflict where both files use the bytes (HARD): 4 definitions |
+| `Unk80154300` | Unk80154300 is another type's name in 80188F90 |
+| `UnkC8` | definitions conflict where both files use the bytes (HARD): 17 definitions |
+| `UnkD8` | definitions conflict where both files use the bytes (HARD): 25 definitions |
+| `View` | definitions conflict where both files use the bytes (HARD): 12 definitions |
+| `Vtx` | Vtx is another type's name in 801A6820 |
+| `Wave` | definitions conflict where both files use the bytes (HARD): 5 definitions |

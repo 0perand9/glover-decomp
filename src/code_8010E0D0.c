@@ -110,40 +110,11 @@ typedef struct Tile Tile;
 /* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
  * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
-typedef struct GfxC {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ u8    pad02[0x1E];
-    /* 0x20 */ Src **unk20;
-} GfxC;
-
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ GfxC *unk14;
-    /* 0x18 */ u8    pad18[0x1A];
-    /* 0x32 */ u16   unk32;
-} GfxB;
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
-
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ u8  pad14[4];
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-} SaveSlot; /* 0x1C */
 
 /* The backdrop node: src/code_8014A5C0.c's ObjC at its offsets, with only
  * the members this object writes named. */
@@ -165,44 +136,8 @@ typedef struct ObjC {
 
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
-
 /* The scene-object bank table and the two allocation arrays, exactly as
  * src/code_8011C7F0.c declares them for func_8011CAF8. */
-typedef struct Unk80150EA4Obj {
-    /* 0x00 */ s32 pad00[3];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 pad10[14];
-} Unk80150EA4Obj;
-
-typedef struct Unk80150EA4Elem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-} Unk80150EA4Elem;
-
-typedef struct Unk8028F82C {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Unk80150EA4Elem *unk08;
-    /* 0x0C */ s32 unk0C;
-} Unk8028F82C;
-
-typedef struct Unk8028F7DC {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[8];
-} Unk8028F7DC; /* 0xC */
-
-typedef struct Unk801F1B24 {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[0xC];
-} Unk801F1B24; /* 0x10 */
 
 /* src/code_80188F90.c's 0x58-byte light node; only the link is written
  * here. Its Ambient is passed by address and never looked into. */
@@ -219,20 +154,6 @@ typedef struct Ambient Ambient;
  * through the State it is handed. Item unk00 is the kind (1..3 selectable, 3
  * skipped by up/down, 4 the terminator), unk04/unk08 the cursor position and
  * unk10 the state to enter. */
-typedef struct MenuItem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-} MenuItem; /* 0x14 */
-
-typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
-    /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
-} State; /* 0xEC */
 
 
 /* Sprite and ObjB are the layouts src/code_8014A5C0.c recovered and

@@ -1,5 +1,34 @@
 # Reconciliation: where it stands
 
+## 2026-12-08: the struct pass (`unify.py`)
+
+After the 2026-12-07 session every function agent had left its own local
+declarations behind, and the counts below had grown well past this file's
+table. One automated pass then gave 51 struct names a single definition:
+
+| | before the pass (main a723757) | after |
+|---|---|---|
+| types in `include/structs.h` | 39 | 89 |
+| named struct definitions in the game files | 599 | 480 |
+| struct names defined 2+ times | 121 | 73 |
+
+`UNIFY_LOG.md` lists every name unified, every one tried and reverted and why,
+and every one not tried. `unify.py`'s docstring says how it decides. What is
+left is mostly not mechanical: about fifty names are generic ones (`Node`,
+`List`, `Entry`, `Slot`) that several files use for unrelated records, or
+records two files really read differently; they need a name each, or a ruling
+from the code, before they can be shared. `unify.py plan --merge` shows the
+current list.
+
+Not done by that pass, and still the order of work below: the same struct
+under different names where no struct tag links them (`inventory_classes.md`),
+globals declared in several files (`var.py auto`), and prototypes
+(`INVENTORY.md`: 426 declarations of C-defined functions are still written in
+a caller's `.c`).
+
+The rest of this file is as it stood before that pass; its numbers are older.
+
+
 State of `feat/reconcile`. Every commit on it passed `make objcheck` and
 `make verify`; each round handed over was also verified from a clean split.
 `RENAMES.md` lists every change to something already published in the shared

@@ -79,10 +79,6 @@ typedef struct PlatCat {
 /* Plat.unk54 ("Plat_Rest"): this file reads and writes only the s16 at +2
  * (it used ActAnim for the pointee, whose s16 at +2 gave the same code).
  * src/code_80179810.c and src/code_80182090.c have more of the block. */
-typedef struct PlatRest {
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s16 unk02;
-} ObjRest;
 
 /* The nested list walked by cases 42 and 44: an outer list at D_802993A0
  * whose nodes each carry an inner list (sentinel at +8, first element at
@@ -190,15 +186,6 @@ typedef struct ActSkel {
 
 /* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
  * src/code_8015C350.c and src/code_80133E60.c declare them. */
-typedef struct SurfType {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;      /* func_8017574C: lwc1 of D_801ED75C + index, 0x80175774 */
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18;      /* func_8017574C: lwc1 of D_801ED764 + index, 0x801757E8 */
-} SurfType;                                /* 0x1C */
 
 /* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
@@ -237,22 +224,6 @@ typedef struct NodeQ {
 } NodeQ;
 
 /* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ u8  pad14[4];
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-} SaveSlot;                                    /* 0x1C */
 
 extern s16      D_801E7460;
 extern s16      D_801E7462;
@@ -278,14 +249,6 @@ extern Vec3f    D_80290210[];
 extern Vec3f    D_80290270[];
 /* The screen shake's record, as src/code_801B7B40.c defines it; this file
  * reads its first word. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 extern Quake    D_802AA708;
 extern SurfType D_801ED74C[];
 extern ActBeh   D_801EE4D0;

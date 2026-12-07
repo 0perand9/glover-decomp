@@ -81,14 +81,6 @@ struct AnimSeg {
 extern Vec3f  D_802978F4;
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
  * countdown, nonzero while one is running. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 extern Quake  D_802AA708;
 /* A per-frame count func_8019787C keeps and func_80198C20 clears; only this
  * object touches it. */

@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *
@@ -42,43 +43,6 @@
 
 
 
-typedef struct {
-    /* 0x0 */ u8 *unk00;   /* func_8014FCF8 uses this member as a pointer */
-    /* 0x4 */ s32 unk04;
-    /* 0x8 */ s32 unk08;
-} Unk8028F7D8;
-
-typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-} Unk80151EC0;
-
-typedef struct Unk80152220 {
-    s32 unk00;
-    s8 pad04[0x30];
-    struct Unk80152220 *unk34;
-    struct Unk80152220 *unk38;
-} Unk80152220;
-
-
-typedef struct S1 {
-    s16 unk00;
-    s16 unk02;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 *unk20;
-} S1;
-
-typedef struct S2 {
-    s32 unk00;
-    s8  pad04[0x14];
-} S2;
 
 typedef struct Obj {
     s32 unk00;
@@ -94,12 +58,6 @@ typedef struct Obj {
     struct Obj *unk34;
     struct Obj *unk38;
 } Obj;
-
-typedef struct S3 {
-    s8  pad00[0x1C];
-    s32 unk1C;
-    s32 unk20;
-} S3;
 
 
 typedef struct {
@@ -137,11 +95,6 @@ typedef struct {
 
 
 typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
-typedef struct {
     s8 unk00[0xC];
     u16 unk0C;
     u16 unk0E;
@@ -156,10 +109,6 @@ typedef struct {
 
 
 typedef struct { s16 unk00, unk02, unk04; } Tri;
-
-typedef struct { u8 r, g, b, a; } RGBA;
-
-typedef struct { u16 u, v; } Uv;
 
 typedef struct {
     s16 x;
@@ -210,51 +159,6 @@ typedef struct {
 } Obj_80153588;
 
 
-typedef struct {
-    /* 0x00 */ s32  unk0;
-    /* 0x04 */ u8   unk4;
-    /* 0x05 */ u8   unk5;
-    /* 0x06 */ u8   unk6[2];
-    /* 0x08 */ s16  unk8;
-    /* 0x0A */ s16  unkA;
-    /* 0x0C */ u8   unkC[0x14];
-    /* 0x20 */ u16 *unk20;
-} Obj_8014FE88;
-
-
-typedef struct {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-} Unk80150EA4Obj;
-
-typedef struct {
-    s32 unk00;
-    s32 unk04;
-} Unk80150EA4Elem;
-
-typedef struct {
-    s32 unk00;
-    s32 unk04;
-    Unk80150EA4Elem *unk08;
-    s32 unk0C;
-} Unk8028F82C;
 
 extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];
@@ -299,8 +203,6 @@ extern Gfx *D_80202240;
 extern u8 D_80106864[];
 
 
-
-typedef union { u32 v; u64 align; } DmaWord;
 
 extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);

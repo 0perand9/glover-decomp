@@ -2,9 +2,9 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 typedef struct GlyphEntry { u32 unk0; u32 unk4; u32 unk8; u32 unkC; } GlyphEntry;
-typedef struct Gfx { u32 w0; u32 w1; } Gfx;
 typedef struct Tex { u8 pad[0x20]; u32 unk20; } Tex;
 typedef struct FontInfo {
     u8 *chars;            /* 0x00 */

@@ -2,11 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
-
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
+#include "PR/gbi.h"
 
 /* One entry of the tile list func_8014A760 builds: source rect plus a pointer
  * into the image data. */
@@ -24,18 +20,6 @@ typedef struct Tile {
  * is written by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF,
  * sh 0x10/0x12); the 0x18 stride comes from ObjC holding two of them, at
  * +0x18 and +0x30. */
-typedef struct Prim {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s8  unk0E;
-    /* 0x0F */ s8  unk0F;
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ u8  pad14[4];
-} Prim; /* 0x18 */
 
 /* The 0x44-byte sprite record. D_801ED34C is the template that func_8014A5C0
  * struct-assigns into each new ObjB. */
@@ -63,14 +47,6 @@ typedef struct Sprite {
 typedef f32 Mtx4[4][4];
 
 /* Exactly the layout src/code_801425D0.c already recovered and uses. */
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
@@ -249,12 +225,6 @@ typedef struct Boss {
 } Boss;
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
-typedef struct Rgb {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 pad03[5];
-} Rgb; /* 0x08 */
 
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;

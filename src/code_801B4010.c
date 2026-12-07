@@ -84,22 +84,6 @@
  * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
  * are at +0x00/+0x04. They are separate record types in separate modules. */
-typedef struct NodeJ {
-    /* 0x00 */ struct NodeJ *prev;
-    /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ Actor *unk08;    /* moved with the surface (func_801B4D90) */
-    /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
-    /* 0x24 */ Vec3f unk24;     /* its current, added to what floats in it */
-    /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
-    /* 0x34 */ f32 unk34;       /* the height it is moving to */
-    /* 0x38 */ s16 id;
-    /* 0x3A */ s16 unk3A;
-} NodeJ;
-
-typedef struct ListJ {
-    /* 0x00 */ NodeJ sentinel;
-    /* 0x3C */ s32 count;
-} ListJ;
 
 extern ListJ D_80299250;
 
@@ -144,14 +128,6 @@ typedef struct ObjPlane {
 /* The fog the display lists are built with (src/code_80188F90.c and four
  * other files have the same record under the same name), and the level's own
  * at 0x8028D7E0 in the same layout. */
-typedef struct Fog {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 /* The two ambient colours at 0x802991A0 (src/code_80188F90.c's Ambient). */
 typedef struct Ambient {
@@ -185,10 +161,6 @@ typedef struct ListC {
 } ListC;
 
 /* The music player's song (src/code_801779C0.c's Song). */
-typedef struct Song {
-    /* 0x00 */ u8 *data;
-    /* 0x04 */ s32 handle;
-} Song;
 
 extern Fog D_801ED400;
 extern Fog D_8028D7E0;

@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+#include "PR/gbi.h"
 
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.
@@ -42,11 +43,6 @@
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
-
-typedef struct Gfx {
-    /* 0x00 */ u32 w0;
-    /* 0x04 */ u32 w1;
-} Gfx;
 
 /* One triangle of the deform mesh. The outer-loop giv advances by 6 bytes,
  * so the row is an object of its own rather than a flat s16 array; spelling
@@ -182,15 +178,6 @@ typedef struct Vec3fG {
     /* 0x04 */ f32 unk04;
     /* 0x08 */ f32 unk08;
 } Vec3fG;
-
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 extern Chunk  *D_80269F68;
 extern Node   *D_8026A140;
@@ -600,11 +587,6 @@ void func_80142A10(void) {
 /* The matrix stack of src/code_80147000.c (its MtxStack, private to that
  * file; the layout is argued there). This file needs the current matrix,
  * the member at +0x504, which the disassembly labels D_80284D74. */
-typedef struct MtxStack {
-    /* 0x000 */ MtxF stack[20];
-    /* 0x500 */ s16  top;
-    /* 0x504 */ MtxF cur;
-} MtxStack; /* 0x544 */
 
 extern MtxStack D_80284870;
 

@@ -141,10 +141,6 @@ typedef struct CondCyl {
 
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
-typedef struct Stop {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ s16   unk0C;
-} Stop;
 
 struct PlatPath {
     /* 0x00 */ Stop *stops[20];
@@ -265,23 +261,8 @@ void func_8018E914(ListG *l);
  * members used here and padded to the owners' sizes. */
 struct StatsTrig;
 
-struct PlatRest {
-    /* 0x00 */ u8  pad00[2];
-    /* 0x02 */ s16 unk02;
-};
 
-struct PlatFan {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
-};
 
-struct PlatTele {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-};
 
 struct PlatCat {
     /* 0x00 */ Vec3f unk00;
@@ -289,64 +270,6 @@ struct PlatCat {
     /* 0x10 */ f32   unk10;
     /* 0x14 */ s16   unk14;
 };
-
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
-
-typedef struct NmeType {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 unk08;
-} NmeType;
-
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
-    /* 0x08 */ u8 pad08[5];
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 pad0E[0x3A];
-    /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ Vec3f unk64;
-} NodeN; /* 0x70 */
-
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x70 */ s32 count;
-} ListN;
-
-typedef struct NodeO {
-    /* 0x00 */ struct NodeO *prev;
-    /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ u8 pad08[0x28];
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31;
-    /* 0x32 */ u8 pad32[0x26];
-    /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ Vec3f unk74;
-} NodeO; /* 0x80 */
-
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
-    /* 0x80 */ s32 count;
-} ListO;
-
-typedef struct NodeP {
-    /* 0x00 */ struct NodeP *prev;
-    /* 0x04 */ struct NodeP *next;
-    /* 0x08 */ SfxSlot slot;
-    /* 0x24 */ u8 pad24[0x28];
-} NodeP; /* 0x4C */
-
-typedef struct ListR {
-    /* 0x00 */ NodeP sentinel;
-    /* 0x4C */ s32   count;
-} ListR;
 
 typedef struct Node {
     /* 0x00 */ u8  pad00[0x24];
@@ -375,11 +298,6 @@ typedef struct ListC {
     /* 0x00 */ ObjC head;
     /* 0x70 */ s32  count;
 } ListC;
-
-typedef struct NodeJ {
-    /* 0x00 */ u8  pad00[0x34];
-    /* 0x34 */ f32 unk34;
-} NodeJ;
 
 extern ListN D_802AAF60;
 extern ListO D_802AA7A0;

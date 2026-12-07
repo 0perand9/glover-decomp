@@ -79,14 +79,6 @@ typedef struct PlatStr {
 } PlatAnim;
 
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
-typedef struct Unk58 {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    pad20[2];
-    /* 0x22 */ u16   unk22;
-} Unk58;
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
 typedef struct ObjPlane {
@@ -136,15 +128,6 @@ typedef struct Surf {
 } Surf;
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
-typedef struct SurfType {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18;
-} SurfType;
 
 extern SurfType D_801ED74C[];
 extern Vec3f D_801ED68C[];

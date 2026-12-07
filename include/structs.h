@@ -1683,4 +1683,476 @@ typedef struct MenuInput {
     /* 0x00 */ s32 code;
 } MenuInput;
 
+/* SaveSlot: one definition for 12 files (8010E0D0, 80110520, 80112830, 80118B70, 8011C7F0, 8012C5E0, 80132940, 80133E60, 80165340, 80182090, 8018B310, 801AE510). The text is src/code_8011C7F0.c's. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
+/* Fog: one definition for 9 files (8010E0D0, 8011C7F0, 801425D0, 8014A5C0, 80182090, 80188F90, 8018E660, 801A6820, 801B4010). The text is src/code_8010E0D0.c's. */
+typedef struct Fog {
+    /* 0x00 */ u8  r;
+    /* 0x01 */ u8  g;
+    /* 0x02 */ u8  b;
+    /* 0x03 */ u8  enable;
+    /* 0x04 */ s16 min;
+    /* 0x06 */ s16 max;
+} Fog;
+
+/* Quake: one definition for 5 files (8012C5E0, 80165340, 80197360, 8019A990, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct Quake {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} Quake;
+
+/* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/code_8015C350.c's. */
+typedef struct SurfType {
+    /* 0x00 */ f32 unk00;
+    /* 0x04 */ f32 unk04;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ f32 unk14;
+    /* 0x18 */ f32 unk18;
+} SurfType;
+
+/* LevelBest: one definition for 4 files (80114740, 80118B70, 8011C7F0, 8012C5E0). The text is src/code_80114740.c's. */
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+
+/* NodeJ: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct NodeJ {
+    /* 0x00 */ struct NodeJ *prev;
+    /* 0x04 */ struct NodeJ *next;
+    /* 0x08 */ Actor *unk08;    /* moved with the surface (func_801B4D90) */
+    /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
+    /* 0x24 */ Vec3f unk24;     /* its current, added to what floats in it */
+    /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
+    /* 0x34 */ f32 unk34;       /* the height it is moving to */
+    /* 0x38 */ s16 id;
+    /* 0x3A */ s16 unk3A;
+} NodeJ;
+
+/* Stop: one definition for 4 files (8011AB30, 8012C5E0, 80179810, 8018E660). The text is src/code_80179810.c's. */
+typedef struct Stop {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[4];
+    /* 0x12 */ s16   unk12;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ s16   unk16;
+} Stop;
+
+/* Unk80150EA4Elem: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
+typedef struct Unk80150EA4Elem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+} Unk80150EA4Elem;
+
+/* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct {
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    s32 unk0C;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    s32 unk1C;
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2C;
+    s32 unk30;
+    s32 unk34;
+    s32 unk38;
+    s32 unk3C;
+    s32 unk40;
+    s32 unk44;
+    s32 unk48;
+} Unk80150EA4Obj;
+
+/* NmeType: one definition for 3 files (8018E660, 80191120, 8019A990). The text is src/code_80191120.c's. */
+typedef struct NmeType {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ f32 scale;
+    /* 0x08 */ s32 unk08;
+} NmeType;
+
+/* NodeN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct NodeN {
+    /* 0x00 */ struct NodeN *prev;
+    /* 0x04 */ struct NodeN *next;
+    /* 0x08 */ s16 unk08;
+    /* 0x0A */ s16 id;
+    /* 0x0C */ u8 unk0C;
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ u8 unk0E;
+    /* 0x0F */ u8 unk0F;
+    /* 0x10 */ u16 unk10[6];
+    /* 0x1C */ u16 unk1C[6];
+    /* 0x28 */ s16 unk28;
+    /* 0x2A */ s16 unk2A;
+    /* 0x2C */ Vec3f unk2C;
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Plat *unk44;
+    /* 0x48 */ SfxSlot sfx;
+    /* 0x64 */ Vec3f unk64;
+} NodeN; /* 0x70 */
+
+/* NodeO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct NodeO {
+    /* 0x00 */ struct NodeO *prev;
+    /* 0x04 */ struct NodeO *next;
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ Vec3f unk14;
+    /* 0x20 */ Plat *unk20;
+    /* 0x24 */ Plat *unk24;
+    /* 0x28 */ s16 unk28;
+    /* 0x2A */ s16 id;
+    /* 0x2C */ u8 unk2C;
+    /* 0x2D */ u8 unk2D;
+    /* 0x2E */ u8 unk2E;
+    /* 0x2F */ u8 unk2F;
+    /* 0x30 */ u8 unk30;
+    /* 0x31 */ u8 unk31;
+    /* 0x32 */ s16 unk32;
+    /* 0x34 */ u16 unk34[6];
+    /* 0x40 */ u16 unk40[6];
+    /* 0x4C */ s16 unk4C;
+    /* 0x4E */ s16 unk4E;
+    /* 0x50 */ f32 unk50;
+    /* 0x54 */ f32 unk54;
+    /* 0x58 */ SfxSlot sfx;
+    /* 0x74 */ Vec3f unk74;
+} NodeO; /* 0x80 */
+
+/* NodeP: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
+typedef struct NodeP {
+    /* 0x00 */ struct NodeP *prev;
+    /* 0x04 */ struct NodeP *next;
+    /* 0x08 */ SfxSlot slot;
+    /* 0x24 */ Vec3f unk24;
+    /* 0x30 */ Vec3f unk30;
+    /* 0x3C */ Plat *unk3C;
+    /* 0x40 */ s16  unk40;
+    /* 0x42 */ s16  unk42;
+    /* 0x44 */ s16  unk44;
+    /* 0x46 */ s16  unk46;
+    /* 0x48 */ s16  unk48;
+    /* 0x4A */ s16  unk4A;
+} NodeP; /* 0x4C */
+
+/* Rgb: one definition for 3 files (8011C7F0, 8014A5C0, 801A8E30). The text is src/code_801A8E30.c's. */
+typedef struct Rgb {
+    /* 0x00 */ u8 r;
+    /* 0x01 */ u8 g;
+    /* 0x02 */ u8 b;
+    /* 0x03 */ u8 pad03;
+    /* 0x04 */ u8 r2;
+    /* 0x05 */ u8 g2;
+    /* 0x06 */ u8 b2;
+    /* 0x07 */ u8 pad07;
+} Rgb; /* 0x08 */
+
+/* Unk801F1B24: one definition for 3 files (8010E0D0, 80117020, 8011C7F0). The text is src/code_8010E0D0.c's. */
+typedef struct Unk801F1B24 {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[0xC];
+} Unk801F1B24; /* 0x10 */
+
+/* Difficulty: one definition for 2 files (8011C7F0, 8018B310). The text is src/code_8018B310.c's. */
+typedef struct Difficulty {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ s16 unk02;
+} Difficulty; /* 0x04 */
+
+/* DmaWord: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef union { u32 v; u64 align; } DmaWord;
+
+/* GfxC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8011C7F0.c's. */
+typedef struct GfxC {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ u8    pad02[0x16];
+    /* 0x18 */ u8   *unk18;
+    /* 0x1C */ u8    pad1C[4];
+    /* 0x20 */ Src **unk20;
+} GfxC;
+
+/* HiScore: one definition for 2 files (80114740, 8011C7F0). The text is src/code_80114740.c's. */
+typedef struct HiScore {
+    /* 0x00 */ s32  score;
+    /* 0x04 */ char name[4];
+} HiScore; /* 0x08 */
+
+/* MtxStack: one definition for 2 files (801425D0, 80147000). The text is src/code_80147000.c's. */
+typedef struct {
+    /* 0x000 */ MtxF stack[20];
+    /* 0x500 */ s16 top;
+    /* 0x502 */ u8 pad502[2];
+    /* 0x504 */ MtxF cur;
+} MtxStack; /* 0x544 */
+
+/* Obj_8014FE88: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
+typedef struct {
+    /* 0x00 */ s32  unk0;
+    /* 0x04 */ u8   unk4;
+    /* 0x05 */ u8   unk5;
+    /* 0x06 */ u8   unk6[2];
+    /* 0x08 */ s16  unk8;
+    /* 0x0A */ s16  unkA;
+    /* 0x0C */ u8   unkC[0x14];
+    /* 0x20 */ u16 *unk20;
+} Obj_8014FE88;
+
+/* PairAC: one definition for 2 files (8019A990, 801BB710). The text is src/code_8019A990.c's. */
+typedef struct PairAC {
+    /* 0x00 */ s16 unkAC;
+    /* 0x02 */ s16 unkAE;
+} PairAC;
+
+/* Prim: one definition for 2 files (8014A5C0, 80191120). The text is src/code_80191120.c's. */
+typedef struct Prim {
+    /* 0x00 */ u8   pad00[0x4];
+    /* 0x04 */ Spr  *unk04;      /* its sprite: func_8014B7F0 is given it */
+    /* 0x08 */ u8   pad08[0x10];
+} Prim;
+
+/* RGBA: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct { u8 r, g, b, a; } RGBA;
+
+/* S1: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct S1 {
+    s16 unk00;
+    s16 unk02;
+    s32 unk04;
+    s32 unk08;
+    s32 unk0C;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    s32 unk1C;
+    s32 *unk20;
+} S1;
+
+/* S2: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct S2 {
+    s32 unk00;
+    s8  pad04[0x14];
+} S2;
+
+/* S3: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct S3 {
+    s8  pad00[0x1C];
+    s32 unk1C;
+    s32 unk20;
+} S3;
+
+/* Song: one definition for 2 files (801779C0, 801B4010). The text is src/code_801779C0.c's. */
+typedef struct Song {
+    /* 0x00 */ u8 *data;
+    /* 0x04 */ s32 handle;
+} Song;
+
+/* Unk58: one definition for 2 files (80155B90, 8015C350). The text is src/code_8015C350.c's. */
+typedef struct Unk58 {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ u8    pad20[2];
+    /* 0x22 */ u16   unk22;
+} Unk58;
+
+/* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct {
+    s16 unk00;
+    s16 unk02;
+    Vec3f *unk04;
+} Unk80151EC0;
+
+/* Unk80152220: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct Unk80152220 {
+    s32 unk00;
+    s8 pad04[0x30];
+    struct Unk80152220 *unk34;
+    struct Unk80152220 *unk38;
+} Unk80152220;
+
+/* Unk801EAF00: one definition for 2 files (80114740, 8012C5E0). The text is src/code_80114740.c's. */
+typedef struct Unk801EAF00 {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ u8 *unk04;
+} Unk801EAF00;
+
+/* Unk8028F7D8: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
+typedef struct {
+    /* 0x0 */ u8 *unk00;   /* func_8014FCF8 uses this member as a pointer */
+    /* 0x4 */ s32 unk04;
+    /* 0x8 */ s32 unk08;
+} Unk8028F7D8;
+
+/* Unk8028F7DC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8010E0D0.c's. */
+typedef struct Unk8028F7DC {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[8];
+} Unk8028F7DC; /* 0xC */
+
+/* Uv: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct { u16 u, v; } Uv;
+
+/* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct Weather {
+    /* 0x00 */ s16 unk00;
+    /* 0x02 */ s16 unk02;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ u8 unk0C;
+    /* 0x0D */ u8 unk0D;
+    /* 0x0E */ u8 unk0E;
+    /* 0x0F */ u8 unk0F;
+    /* 0x10 */ s8 unk10;
+    /* 0x11 */ s8 unk11;
+    /* 0x12 */ u8 unk12;
+} Weather;
+
+/* Blur: one definition for 2 files (80182090, 80179810). The text is src/code_80182090.c's. */
+typedef struct Blur {
+    /* 0x000 */ u8  unk000[0x577];
+    /* 0x577 */ u8  unk577;
+    /* 0x578 */ f32 unk578;
+    /* 0x57C */ u8  unk57C[4];
+} Blur;
+
+/* GfxB: one definition for 4 files (8010E0D0, 80112830, 80118B70, 8011C7F0). The text is src/code_8011C7F0.c's. */
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x14];
+    /* 0x14 */ GfxC *unk14;
+    /* 0x18 */ u8    pad18[0x1A];
+    /* 0x32 */ u16   unk32;
+} GfxB;
+
+/* Unk8028F82C: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
+typedef struct Unk8028F82C {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ Unk80150EA4Elem *unk08;
+    /* 0x0C */ s32 unk0C;
+} Unk8028F82C;
+
+/* ListN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct ListN {
+    /* 0x00 */ NodeN sentinel;
+    /* 0x70 */ s32 count;
+} ListN;
+
+/* ListO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct ListO {
+    /* 0x00 */ NodeO sentinel;
+    /* 0x80 */ s32 count;
+} ListO;
+
+/* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct ListJ {
+    /* 0x00 */ NodeJ sentinel;
+    /* 0x3C */ s32 count;
+} ListJ;
+
+/* ListR: one definition for 2 files (801779C0, 8018E660). The text is src/code_801779C0.c's. */
+typedef struct ListR {
+    /* 0x00 */ NodeP sentinel;
+    /* 0x4C */ s32   count;
+} ListR;
+
+/* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
+typedef struct Level {
+    /* 0x00 */ char name[0x28]; /* 8011C7F0 */
+    /* 0x28 */ s32 unk28; /* 8011C7F0 */
+    /* 0x2C */ s32 unk2C; /* 80118B70 */
+    /* 0x30 */ s32 unk30; /* 8011C7F0 */
+    /* 0x34 */ u8 pad34[0x1];
+    /* 0x35 */ u8 unk35; /* 8011C7F0 */
+    /* 0x36 */ u16 unk36; /* 8012C5E0 */
+} Level; /* 0x38 */
+
+/* Joint: one definition for 2 files (8011C7F0, 80182090). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
+typedef struct Joint {
+    /* 0x00 */ Vec3f unk00; /* 8011C7F0 */
+    /* 0x0C */ Vec3f unk0C; /* 8011C7F0 */
+    /* 0x18 */ s32 unk18; /* 80182090 */
+    /* 0x1C */ u8 pad1C[0x6];
+    /* 0x22 */ s16 unk22; /* 80182090 */
+} Joint; /* 0x24 */
+
+/* PlatFan: one definition for 3 files (8018A9D0, 80182090, 8018E660). The text is src/code_8018A9D0.c's. */
+typedef struct PlatFan {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+} PlatFan; /* 0x20 */
+
+/* Tele: one definition for 2 files (80182090, 8018E660). The text is src/code_80182090.c's. */
+typedef struct PlatTele {
+    /* 0x00 */ f32   unk00[3];
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ u16   unk10;
+    /* 0x12 */ u16   unk12;
+    /* 0x14 */ Plat *unk14;
+} Tele;
+
+/* ObjRest: one definition for 7 files (80165340, 8011C7F0, 80179810, 80182090, 8018E660, 801A6820, 801AE510). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
+typedef struct PlatRest {
+    /* 0x00 */ u8 pad00[0x2];
+    /* 0x02 */ s16 unk02; /* 80165340 */
+    /* 0x04 */ Vec3f unk04; /* 8011C7F0 */
+    /* 0x10 */ f32 unk10; /* 801A6820 */
+    /* 0x14 */ s16 unk14; /* 8011C7F0 */
+    /* 0x16 */ u8 pad16[0x1];
+    /* 0x17 */ u8 unk17; /* 80182090 */
+    /* 0x18 */ f32 unk18; /* 80179810 */
+    /* 0x1C */ f32 unk1C; /* 80179810 */
+} ObjRest; /* 0x20 */
+
+/* MenuItem: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_80112830.c's. */
+typedef struct MenuItem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ u32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ void (*unk0C)(void);
+    /* 0x10 */ s32 unk10;
+} MenuItem; /* 0x14 */
+
+/* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_8010E0D0.c's. */
+typedef struct State {
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
+    /* 0x1C */ u32 cur;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ MenuItem items[10];
+} State; /* 0xEC */
+
 #endif /* STRUCTS_H */
