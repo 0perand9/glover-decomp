@@ -62,7 +62,6 @@ extern s32 D_801EFCBC;
 extern Plat *D_801EFCB4;
 
 extern Rec D_801EAA48[];
-extern u8 D_801EFCA0;
 extern Vec3f D_802978E8;
 extern Vec3f D_802978F4;
 extern Group D_802991A0;
