@@ -144,14 +144,6 @@ typedef struct ObjPlane {
 /* The fog the display lists are built with (src/code_80188F90.c and four
  * other files have the same record under the same name), and the level's own
  * at 0x8028D7E0 in the same layout. */
-typedef struct Fog {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 /* The two ambient colours at 0x802991A0 (src/code_80188F90.c's Ambient). */
 typedef struct Ambient {

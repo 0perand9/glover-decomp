@@ -128,14 +128,6 @@ typedef struct {
  * member is what the ROM's schedule requires -- a struct reference conflicts
  * with the display-list stores made through a Gfx *, so the load cannot float
  * above them the way a bare scalar's would. */
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 typedef struct Unk80154300 Unk80154300;
 

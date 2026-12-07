@@ -53,14 +53,6 @@ typedef struct Gfx {
 } Gfx;
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 /* Actor.unkD8: its hit spheres, which func_801A8528 indexes 1-based by the
  * shadow's unk50 (0x34 + i*0x24 off the record), and the two ends

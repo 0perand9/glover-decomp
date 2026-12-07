@@ -89,14 +89,6 @@ typedef struct Tile Tile;
  * this object actually reaches are named here, the rest is padding at the
  * established offsets. Contradicting a sibling's layout is not an option, so
  * these are copied rather than re-derived. */
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
 
 typedef struct Sprite {
     /* 0x00 */ u8    pad00[0x34];

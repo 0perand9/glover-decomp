@@ -148,15 +148,6 @@ typedef struct ObjC {
 
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
-
 /* The scene-object bank table and the two allocation arrays, exactly as
  * src/code_8011C7F0.c declares them for func_8011CAF8. */
 typedef struct Unk80150EA4Obj {

@@ -1076,15 +1076,6 @@ typedef struct ListC {
     /* 0x70 */ s32  count;
 } ListC;
 
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
-
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
 
 typedef struct Lights {

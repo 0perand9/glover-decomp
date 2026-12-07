@@ -183,15 +183,6 @@ typedef struct Vec3fG {
     /* 0x08 */ f32 unk08;
 } Vec3fG;
 
-typedef struct Fog {
-    /* 0x00 */ u8  r;
-    /* 0x01 */ u8  g;
-    /* 0x02 */ u8  b;
-    /* 0x03 */ u8  enable;
-    /* 0x04 */ s16 min;
-    /* 0x06 */ s16 max;
-} Fog;
-
 extern Chunk  *D_80269F68;
 extern Node   *D_8026A140;
 
