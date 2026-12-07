@@ -1084,3 +1084,10 @@ Second pass of the same round:
 | `func_801B4078` | `code_801B4010.c` | plain spelling 531/535 at -O2 and -O3; 535/535 only with a single-use address local | re-measured, thirteen spellings: table in `func_801B4078_535of535_NEEDS_RULING.c` |
 
 `func_801B1E70` landed. `func_801A7B8C` has a second round of measurements in its file (still 605/615).
+
+### Round of 2026-12-07 (`feat/allc-mid2`): one landed, one held for a ruling
+
+| function | TU | score | what holds it |
+|---|---|---|---|
+| `func_8014308C` | `code_801425D0.c` | **72/72, landed** | nothing. `func_8014308C_premises_tested.c` is removed; `notes/ALLC_MID2_NOTES.md` section 2 says what in it held |
+| `func_80162FF8` | `code_80162BE0.c` | **1292/1292, byte-exact through the link** (was 1280) | a ruling: `Plane *p = NULL;`, an initialiser nothing reads. The ROM shows the variable was assigned before the block that uses it (cse.c `make_regs_eqv`, the first-reference clause) and that the assignment left no instruction; which assignment it was is not recoverable. Files: `func_80162FF8_1292of1292_NEEDS_RULING.c` (exclusion argument, placement table, dumps) and `.patch` (link-verified, applies to `src/code_80162BE0.c`) |

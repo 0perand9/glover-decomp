@@ -514,10 +514,12 @@ library region are RSP microcode, not CPU code, and are not decompilation work.
 
 ## Closed questions — do not re-litigate
 
-- **`func_8014308C`** — 71/72, one bit: ROM has `beql`, cc1 emits `beqz`. Proven
-  unreachable from C. The adjacent `bnel` matches because *its* annulled store
-  would clobber on the fall-through; here the slot register is reset by the
-  `jal`'s own delay slot, so cc1 proves annulling unnecessary.
+- **`func_8014308C`** — REOPENED AND LANDED (2026-12-07, 72/72). This entry
+  said "71/72, one bit: ROM has `beql`, cc1 emits `beqz`. Proven unreachable
+  from C". It was a fact about the source: the else arm leaves with
+  `continue` and the matrix work stands behind the if/else. The comment at
+  the function and `notes/ALLC_MID2_NOTES.md` have the mechanism (reorg's
+  liveness scan is overruled only by an unconditional jump on the path).
 - **`func_801877C0`** was closed at 818/825 *until* rodata ownership landed,
   then matched 825/825. Its constants were its own compiler pool. This is the
   pattern: if the remaining diff is register *names* around FP constants,

@@ -628,9 +628,9 @@ extern void guMtxF2L(f32 *mf, void *m);
  *    0x3C and the two matrix addresses sit in $s3/$s2/$s1. loop.c moves an
  *    invariant out when threshold * uses * lifetime >= the loop's insn
  *    count, and takes 3 off the threshold for each one moved: 61, 58, 55,
- *    then 52 for the address, the fourth. This body's loop is 53 insns
- *    (the arm's jump is the extra one); with the work in the arm it is 52
- *    and the address goes to a fourth callee-saved register.
+ *    then 52 for the address, the fourth. This body's loop is 53 insns,
+ *    one jump more than with the work in the arm, where it is 52 and the
+ *    address goes to a fourth callee-saved register.
  *  - 0x801430F4: the result is stored before guTranslateF's arguments are
  *    loaded, which is the order written. With the work in the arm the
  *    store shares a basic block with those loads, sched1 puts it behind
