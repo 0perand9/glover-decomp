@@ -149,7 +149,6 @@ extern s32 D_801FA6FC;
 extern Spr D_801FA700;
 extern u8 D_801FA738;
 extern s32 D_801FA73C;
-extern s32 D_801FA750;
 
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's

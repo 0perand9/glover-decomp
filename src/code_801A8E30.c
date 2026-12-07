@@ -285,7 +285,6 @@ void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
 void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
 void func_801AEC14(void);
-extern s32 D_801FA750;
 extern s16 D_801F18CE;
 extern f32 D_801F1A58;
 extern f32 D_801F1A5C;
