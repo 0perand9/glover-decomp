@@ -70,7 +70,7 @@ typedef struct MenuItem {
 } MenuItem; /* 0x14 */
 
 typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
     /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
@@ -154,14 +154,14 @@ void func_8010E560(void);
 void func_8010F0B8(s32 n);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
-s32  func_80115CE4(s32 *arg0, State *arg1);
+s32  func_80115CE4(MenuInput *arg0, State *arg1);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
 void func_8011541C(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
 void func_8012519C(void);
-s32  func_801100B8(s32 *input, State *state);
+s32  func_801100B8(MenuInput *input, State *state);
 void func_80146CC8(u8 *str);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -239,7 +239,7 @@ s32 func_80114C5C(void) {
     return 1;
 }
 
-s32 func_80114CC0(s32 *arg0, State *arg1) {
+s32 func_80114CC0(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 y;
 
@@ -258,7 +258,7 @@ s32 func_80114CC0(s32 *arg0, State *arg1) {
     }
     func_8012519C();
     func_801100B8(arg0, arg1);
-    if (*arg0 == 4 || *arg0 == 5) {
+    if (arg0->code == 4 || arg0->code == 5) {
         if (D_801E64C0 != 1 || D_801E64C8 != 0) {
             func_8010E400();
             D_801E58A4 = 3;
@@ -291,7 +291,7 @@ s32 func_80114F64(void) {
     return 1;
 }
 
-s32 func_80115144(s32 *arg0, State *arg1) {
+s32 func_80115144(MenuInput *arg0, State *arg1) {
     s32 ret;
 
     if (D_801E64C8 != 0) {
@@ -308,7 +308,7 @@ s32 func_80115144(s32 *arg0, State *arg1) {
     return ret;
 }
 
-s32 func_801151C8(s32 *arg0, State *arg1) {
+s32 func_801151C8(MenuInput *arg0, State *arg1) {
     D_801F6C90 = 0xFF;
     D_801F6C94 = 0;
     D_801F6CA8 = 0xFF;
@@ -408,7 +408,7 @@ void func_8011541C(char *title, s32 first) {
  *    the ROM converts the old speed to double before it loads the bounce
  *    count (0x80116424, 0x8011642C).
  *  - the leave test is `if (D_801E64C0 == 1 && D_801E64C8 == 0) return 0;`
- *    inside `*arg0 == 5`, as func_801190BC has it: written as one
+ *    inside `arg0->code == 5`, as func_801190BC has it: written as one
  *    condition around the body, cse carries the compared 1 across the two
  *    calls in a saved register and stores it to D_801F6CA4; the ROM loads a
  *    fresh one (0x80116EE4).
@@ -416,7 +416,7 @@ void func_8011541C(char *title, s32 first) {
  *    with the two actor loops ($s0) trades their registers.
  *  - buf is recovered as 57..64 bytes (a BLK local rounds up to 8; the
  *    frame's other 16 bytes of locals are reload's). */
-s32 func_80115CE4(s32 *arg0, State *arg1) {
+s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     char buf[64];
     s32 i;
     s32 j;
@@ -595,7 +595,7 @@ s32 func_80115CE4(s32 *arg0, State *arg1) {
     func_801100B8(arg0, arg1);
     if (D_801E6640 != 0) {
         D_801F9208.unk0C = 560.0f;
-        if (*arg0 == 4) {
+        if (arg0->code == 4) {
             switch (D_801E6644) {
             case -1:
                 memcpy(D_801EA9E4, D_801EAA14, 6 * sizeof(HiScore));
@@ -619,15 +619,15 @@ s32 func_80115CE4(s32 *arg0, State *arg1) {
                 memcpy(&D_801E6790[25], &D_801E6850[25], 5 * sizeof(LevelBest));
                 break;
             }
-            *arg0 = 6;
+            arg0->code = 6;
             D_801E6640 = 0;
         }
-        if (*arg0 == 5) {
+        if (arg0->code == 5) {
             D_801E6640 = 0;
-            *arg0 = 6;
+            arg0->code = 6;
         }
     }
-    if (*arg0 == 5) {
+    if (arg0->code == 5) {
         if (D_801E64C0 == 1 && D_801E64C8 == 0) {
             return 0;
         }

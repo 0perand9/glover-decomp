@@ -64,7 +64,7 @@ typedef struct MenuItem {
 } MenuItem; /* 0x14 */
 
 typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
     /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
@@ -95,7 +95,7 @@ void func_8010F0B8(s32 n);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
-s32  func_80110598(s32 *arg0, State *arg1);
+s32  func_80110598(MenuInput *arg0, State *arg1);
 
 void func_80110520(void) {
     if (D_801E65A0 == 0) {
@@ -109,7 +109,7 @@ void func_80110520(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80110520/func_80110598.s")
 
-s32 func_80112338(s32 *arg0, State *arg1) {
+s32 func_80112338(MenuInput *arg0, State *arg1) {
     func_8010E560();
     D_801EAB24 = 0;
     arg1->cur = 1;
@@ -141,7 +141,7 @@ s32 func_80112338(s32 *arg0, State *arg1) {
     return 1;
 }
 
-s32 func_801126C4(s32 *arg0, State *arg1) {
+s32 func_801126C4(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_80110598(arg0, arg1);
         func_8010F23C(3);

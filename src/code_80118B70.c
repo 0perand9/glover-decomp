@@ -54,7 +54,7 @@ typedef struct MenuItem {
 } MenuItem; /* 0x14 */
 
 typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
     /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
@@ -162,10 +162,10 @@ void func_8010F23C(s32 arg0);
 void func_8010E400(void);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
-s32  func_801100B8(s32 *input, State *state);
+s32  func_801100B8(MenuInput *input, State *state);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-s32  func_801190BC(s32 *arg0, State *arg1);
-s32  func_801198D0(s32 *arg0, State *arg1);
+s32  func_801190BC(MenuInput *arg0, State *arg1);
+s32  func_801198D0(MenuInput *arg0, State *arg1);
 void func_8012643C(void);
 s32  abs(s32 x);
 /* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
@@ -174,7 +174,7 @@ s32  abs(s32 x);
  * ROM passes arguments that the definition does not take. */
 s32  func_8010E0D8();
 
-s32 func_80118B70(s32 *arg0, State *arg1) {
+s32 func_80118B70(MenuInput *arg0, State *arg1) {
     D_801E65B0 = 1;
     func_8010E560();
     func_80145680(0);
@@ -194,7 +194,7 @@ s32 func_80118B70(s32 *arg0, State *arg1) {
  * as func_801190BC in state 6. The ROM reads D_801E6614[0] back once, just
  * after zeroing it, and keeps it in $f22 across both func_8010EEF8 calls,
  * so it is a local. */
-s32 func_80118D54(s32 *arg0, State *arg1) {
+s32 func_80118D54(MenuInput *arg0, State *arg1) {
     f32 x;
 
     D_801E5898 = 0;
@@ -220,7 +220,7 @@ s32 func_80118D54(s32 *arg0, State *arg1) {
     D_801E650C[1] = 3;
     D_801E650C[2] = 0;
     D_801E650C[3] = 2;
-    *arg0 = 6;
+    arg0->code = 6;
     func_801190BC(arg0, arg1);
     return 1;
 }
@@ -277,7 +277,7 @@ __inline void func_80118FE4(void) {
  * is only needed when the index can be negative. The third label does
  * nothing; any value above 1 compiles to the same bytes, so the 2 is not
  * recovered, only that a label was there. */
-s32 func_801190BC(s32 *arg0, State *arg1) {
+s32 func_801190BC(MenuInput *arg0, State *arg1) {
     char buf[2];
 
     func_80145680(1);
@@ -307,21 +307,21 @@ s32 func_801190BC(s32 *arg0, State *arg1) {
     D_80269F40[1]->unk78.x = D_801E6614[0];
     D_80269F40[1]->unk78.y = sinf(D_801E58A0 * 0.3) * 0.1 + 3.14;
     D_80269F40[1]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
-    if (*arg0 == 0 || *arg0 == 1) {
+    if (arg0->code == 0 || arg0->code == 1) {
         D_801E6614[arg1->cur] = 6.28f;
     }
     D_801E6614[0] *= 0.9;
     D_801E6614[1] *= 0.9;
     D_801E6614[2] *= 0.9;
     D_801E6614[3] *= 0.9;
-    if (*arg0 == 5) {
+    if (arg0->code == 5) {
         D_801E58A4 = 5;
         D_801E6720 = 0;
         func_8010E400();
         func_8010F1AC(2);
         return 1;
     }
-    if (*arg0 == 4) {
+    if (arg0->code == 4) {
         if (D_801E64C0 == 1 && D_801E64C8 == 0) {
             return 0;
         }
@@ -378,7 +378,7 @@ s32 func_801190BC(s32 *arg0, State *arg1) {
  *    D_801E6704 or the loop counters; the globals are a CHOICE.
  *  - abs() and not a written-out test: bltzl / negu in place
  *    (0x8011A0FC) is the built-in's single insn. */
-s32 func_801198D0(s32 *arg0, State *arg1) {
+s32 func_801198D0(MenuInput *arg0, State *arg1) {
     s32 n;
     s32 i;
     s32 j;
@@ -536,7 +536,7 @@ s32 func_801198D0(s32 *arg0, State *arg1) {
     if (D_801E671C != 0) {
         D_801E671C--;
     }
-    if (*arg0 == 5) {
+    if (arg0->code == 5) {
         if (D_801E58A4 != 2) {
             func_801793DC(0xD9, 100, 0x80, 0x80);
             D_801E58A4 = 2;
@@ -551,7 +551,7 @@ s32 func_801198D0(s32 *arg0, State *arg1) {
 /* On leaving the fade with D_801E64C8 set, a save slot in state 2 writes the
  * name into the current level's best-time record and saves before going on
  * as func_8010E0D8. */
-s32 func_8011A6EC(s32 *arg0, State *arg1) {
+s32 func_8011A6EC(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_8010F23C(2);
         func_801198D0(arg0, arg1);
@@ -606,7 +606,7 @@ s32 func_8011A900(void) {
 
 /* With D_801E64C8 set and D_801E6720 set, resets the fade and both frame
  * buffers as func_8011A900 does and then calls func_80118FE4 (inlined). */
-s32 func_8011A99C(s32 *arg0, State *arg1) {
+s32 func_8011A99C(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_801190BC(arg0, arg1);
         func_8010F23C(2);

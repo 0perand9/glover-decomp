@@ -1633,4 +1633,30 @@ typedef struct SeqList {
     /* 0x60 */ s32 count;           /* 8012ACC0, 80139D70 */
 } SeqList;
 
+/* What a front-end state handler is handed as its first argument (State's
+ * funcs[], src/code_8010E0D0.c): the tick's input code -- 0/1 stick down/up,
+ * 2/3 next/previous, 4 select, 5 back, 6 nothing -- as the first member of a
+ * record, not as a bare `s32 *`.
+ *
+ * The ROM shows it at one site, func_80110598 (src/code_80110520.c) at
+ * 0x80111CF8: `arg0->code = 6; D_801E65A8 = 0; arg1->cur = D_801F6860;`
+ * reads D_801F6860 AHEAD of the store through arg0. sched1 lifts a fixed
+ * scalar's load over a varying store only when that store is a member store
+ * (true_dependence's MEM_IN_STRUCT_P exemption). Through `s32 *arg0` the
+ * .sched dump has the load depending on the store, and all six orders of the
+ * three statements leave it behind (1893 of 1896 words at best); through the
+ * member the dependence is gone and the source order above is exact. The one
+ * other spelling that reaches the ROM's order is the forbidden one, reading
+ * D_801F6860 into a single-use local first.
+ * Nothing contradicts it: with the record every handler of the five screen
+ * objects, func_801100B8 and the two callers that own the word
+ * (func_8010FC84's `input`, func_801282BC's `mode`) are byte-identical
+ * (make objcheck, 170 of 170 objects; func_80115CE4's two store pairs
+ * included), and so are the two complete bodies held in notes/nearmiss
+ * (func_801170DC, func_80112F80).
+ * Only the first word is shown: no handler reads past it. */
+typedef struct MenuInput {
+    /* 0x00 */ s32 code;
+} MenuInput;
+
 #endif /* STRUCTS_H */
