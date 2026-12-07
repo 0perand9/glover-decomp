@@ -78,7 +78,6 @@ extern ObjB D_801F9208;
 extern s32 D_801F6128[];
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
-extern f32 D_801E6614[4];
 extern u32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
