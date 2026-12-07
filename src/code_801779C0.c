@@ -122,7 +122,6 @@ void func_801779F0(void) {
  * src/code_8017F25C.c declares 0x80290424 as `extern void *D_80290424;`;
  * its one reference cannot tell the two forms apart. */
 
-extern Song  D_80290420;
 
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;
  * each ends where the next begins.  D_B04DA9A0..D_B04E3EE0 is the sample

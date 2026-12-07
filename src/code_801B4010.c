@@ -167,7 +167,6 @@ extern u8 D_801ED427;
 extern u16 D_801F1B10;
 extern s32 D_801F1B14;
 extern ListC D_8028F350;
-extern Song D_80290420;
 extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
