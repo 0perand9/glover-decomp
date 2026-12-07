@@ -241,13 +241,6 @@ extern Level D_801E6910[];
  * (76/162). As a struct member the two loads per block come back and it is
  * 162/162. func_8012A738, the only other user, is byte-neutral under the
  * rewrite. */
-typedef struct GfxC {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ u8    pad02[0x16];
-    /* 0x18 */ u8   *unk18;
-    /* 0x1C */ u8    pad1C[4];
-    /* 0x20 */ Src **unk20;
-} GfxC;
 
 typedef struct GfxB {
     /* 0x00 */ u8    pad00[0x14];

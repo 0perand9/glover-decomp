@@ -1889,4 +1889,13 @@ typedef struct Difficulty {
 /* DmaWord: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef union { u32 v; u64 align; } DmaWord;
 
+/* GfxC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8011C7F0.c's. */
+typedef struct GfxC {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ u8    pad02[0x16];
+    /* 0x18 */ u8   *unk18;
+    /* 0x1C */ u8    pad1C[4];
+    /* 0x20 */ Src **unk20;
+} GfxC;
+
 #endif /* STRUCTS_H */

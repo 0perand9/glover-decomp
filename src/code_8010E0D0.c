@@ -110,11 +110,6 @@ typedef struct Tile Tile;
 /* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
  * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
-typedef struct GfxC {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ u8    pad02[0x1E];
-    /* 0x20 */ Src **unk20;
-} GfxC;
 
 typedef struct GfxB {
     /* 0x00 */ u8    pad00[0x14];
