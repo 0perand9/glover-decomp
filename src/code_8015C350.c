@@ -151,7 +151,6 @@ extern void  func_801B31A8(Actor *arg0);
 extern s32   func_80139CA0(u8 *name);
 extern void  func_80151FD0(Holder **dst, s32 handle, u8 *name, s32 arg3);
 extern void  func_80195CD4(Unk300 *o, s32 idx);
-extern u8   *D_801F00A8[];
 extern void  func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
 extern void  func_801B182C(void);
 extern void  func_801B1E70(void);
