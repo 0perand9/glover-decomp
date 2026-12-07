@@ -1487,10 +1487,14 @@ typedef struct Unk164 {
     /* 0x01F */ s8    unk1F;
     /* 0x020 */ Actor unk020;     /* see above */
     /* 0x104 */ s32   unk104;
-    /* 0x108 */ u8    unk108[4];
+    /* 0x108 */ f32   unk108;     /* 801AE510: lwc1 at 0x801AFFA0 and 0x801AFFE8 (as +4 off a
+                                   * register holding &unk104), swc1 at 0x801AFFD8; func_801AEE04
+                                   * eases it between 0 and 1 while unk104 counts down */
     /* 0x10C */ s32   unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
     /* 0x110 */ Vec3f unk110;     /* 80191120: an actor's unk78 copied here whole (0x80194EF8) */
-    /* 0x11C */ u8    unk11C[8];
+    /* 0x11C */ s32   unk11C;     /* 801AE510: a frame count; lwc1 / cvt.s.w at 0x801AF6CC, lw /
+                                   * addiu 1 / sw at 0x801AF70C..20 */
+    /* 0x120 */ s32   unk120;     /* 801AE510: lw into $a1 for func_801B39DC at 0x801AF6F4 */
     /* 0x124 */ SfxSlot unk124[2]; /* 8011C7F0 (it was D_8029F58C there): addiu at 0x8011CDC4, lw at
                                    * 0x8011CDF4 and 0x8012AB8C; handles tested, slots passed to
                                    * func_80178704 */
