@@ -194,7 +194,6 @@ extern Unk801F21BC D_801F21BC[];
 extern u8 D_801F2198[];
 
 /* 8-byte records whose first word points to text. */
-extern Unk801EAF00 D_801EAF00[];
 extern s32 D_801F6CB0;
 
 extern OSContPad D_801FB280[];
