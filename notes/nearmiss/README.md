@@ -25,6 +25,7 @@ score is only a lower bound.
 
 | function | TU | flat | LCS | words left | length | flags |
 |---|---|---|---|---|---|---|
+| `func_8014B8F8` | `code_8014A5C0.c` | 166/166 | **166/166** | 0 (2 bytes linked) | exact | NOT a cc1 question: the residual is where the assembler puts a HI/LO nop relative to a label. Byte-exact linked with `notes/fixup_asm-hilo-label.patch`; see `func_8014B8F8_166of166_NEEDS_fixup_hilo_label.c` |
 | `func_8014E9F4` | `code_8014A5C0.c` | 59/206 | **203/206** | 3 | +1 | — |
 | `func_801963AC` | `code_80191120.c` | 6/65 | **62/65** | 3 | -2 | residual is ONE duplicated global load; see the file header |
 | `func_801A02A0` | `code_8019A990.c` | 89/105 | **101/105** | 4 | exact | residual is ONE basic block's schedule; multiset and length correct |

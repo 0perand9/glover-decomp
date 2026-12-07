@@ -322,11 +322,3 @@ void alSynDelete(ALSynth *drvr)
 {
     drvr->head = 0;
 }
-
-/* Not this object's bytes. cc1's constant pool ends at 0x8010C652 and the
- * original linker padded from there to the next object's 16-byte boundary,
- * leaving fourteen zero bytes. They have to be emitted from inside this file's
- * subsegment because that is the only place an .align resolving against the
- * object's own 16-aligned .rodata base can come from -- see save.c and
- * sirawwrite.c, which carry their tails the same way. */
-#pragma GLOBAL_ASM("asm/nonmatchings/libaudio/synthesizer/D_8010C654.s")

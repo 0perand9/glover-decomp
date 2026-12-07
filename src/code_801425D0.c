@@ -6,7 +6,7 @@
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.
  *
- * This object owns the .rodata block 0x80105F74-0x801060E3, declared in
+ * This object owns the .rodata block 0x80105F50-0x801060E3, declared in
  * glover.yaml. The ROM shows an assembler-built pool at its tail: 20.0f,
  * 8.0f, 300.0f, 2^31, 20.0f, a double, 25.0f, then 1.0f, 1.0f and the
  * double 0.1 -- the first-use order of func_80144F0C followed by
@@ -27,12 +27,21 @@
  * hoisted above a preceding call however it is spelled, which costs
  * func_80142A10 a 4-word shift at 329/415.
  *
- * Literals belonging to functions that were matched before ownership landed
- * stay externs (their bytes ride as standalone pragmas below, pinned by
- * force_not_migration in symbol_addrs.txt); functions decompiled after it
- * write theirs as plain literals. The block starts at 4 mod 8, so no unit
- * may emit an .align 3 into it -- symbol_addrs.txt types the two 8-byte
- * constants as f32 pairs to keep spimdisasm from doing so. */
+ * Every decompiled function writes its literals as plain literals; the
+ * functions matched before ownership landed referenced theirs as externs
+ * with the bytes in standalone pragmas, and were respelled byte-neutrally.
+ * The first literal is at 4 mod 8 behind the 0x24-byte "$Revision:" pair, so
+ * no unit may emit an .align 3 into the block -- symbol_addrs.txt types the
+ * two 8-byte constants as f32 pairs to keep spimdisasm from doing so. */
+
+/* The head of this object's .rodata run (rcsid run 20, ROM 0x6F50): the
+ * unreferenced "$Revision:" pair every source file in this ROM emits, written
+ * as the two `#ident` lines it came from. cc1 puts them at the head of .rdata,
+ * unlabelled and unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the
+ * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 typedef struct Gfx {
     /* 0x00 */ u32 w0;
@@ -173,10 +182,7 @@ typedef struct Fog {
 
 extern Chunk  *D_80269F68;
 extern Node   *D_8026A140;
-extern f32     D_80105FBC;
-extern f32     D_80106098;
 
-extern u8      D_80106090[];
 extern u8      D_8028F914[];
 extern u8      D_8029F5C9;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
@@ -205,14 +211,6 @@ extern Vec3fG  D_80269EC0;
 extern s32     D_801EC868;
 extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
-extern u8      D_80105F74[];
-extern u8      D_80105F80[];
-extern u8      D_80105F8C[];
-extern u8      D_80105F98[];
-extern u8      D_80105FA4[];
-extern f32     D_80105FB0;
-extern f32     D_80105FB4;
-extern f32     D_80105FB8;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
 extern MtxF    D_801F0238;
@@ -273,29 +271,6 @@ s32  func_80145258(Actor *a);
  * not `f += base`: only that order gives `addu $v0,$v1,$v0`, and with it the
  * ROM's register allocation. Spelled the other way the function scores 49/76.
  */
-/* This object's .rodata starts here (0x80105F74). These literals belong to
- * functions that are already C and reference them as externs, so the bytes
- * come from standalone pragmas (force_not_migration in symbol_addrs.txt),
- * listed in address order ahead of the functions whose migrated chunks
- * follow them. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F74.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F80.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F8C.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105F98.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FA4.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB4.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FB8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80105FBC.s")
-
 s32 func_801425D0(Node **pp, s16 arg) {
     Chunk *c;
     s32 size;
@@ -338,14 +313,14 @@ void func_80142700(Actor *actor, s32 flags) {
     char buf[0x18];
     s32 i;
 
-    actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80105FB0;
+    actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
     if (flags & 1) {
-        sprintf(buf, D_80105F74, D_801EC814++);
+        sprintf(buf, "ActBeh%d", D_801EC814++);
         actor->unkD0 = func_8013FCDC(0x50, 1, buf);
-        actor->unkD0->unk2C = D_80105FB4;
+        actor->unkD0->unk2C = 2.5f;
     }
     if (flags & 2) {
-        sprintf(buf, D_80105F80, D_801EC810++);
+        sprintf(buf, "ActCol%d", D_801EC810++);
         actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
         actor->unkD8->unk7A = 0x20;
@@ -356,22 +331,22 @@ void func_80142700(Actor *actor, s32 flags) {
     }
     if (flags & 4) {
         if (actor->unkC8 != 0 && actor->unkC8->unk18 != 0) {
-            actor->unkDC = func_8013FCDC(0x50, 1, D_80105F8C);
+            actor->unkDC = func_8013FCDC(0x50, 1, "Act_Anim");
             func_80133900(actor);
         }
     }
     if (flags & 8) {
-        actor->unkCC = func_8013FCDC(0x58, 1, D_80105F98);
+        actor->unkCC = func_8013FCDC(0x58, 1, "Act_Shad");
         actor->unkCC->unk10 = D_801F0238;
         actor->unkCC->unk0C = actor->unkCC->unk0D = 0xFF;
         actor->unkCC->unk0E = 0xA;
     }
     if (flags & 0x10) {
-        actor->unkD4 = func_8013FCDC(0x34, 1, D_80105FA4);
+        actor->unkD4 = func_8013FCDC(0x34, 1, "Act_Stats");
         actor->unkD4->unk02 = -1;
         actor->unkD4->unk18.i = 0;
-        actor->unkD4->unk10 = D_80105FB8;
-        actor->unkD4->unk14 = D_80105FB8;
+        actor->unkD4->unk10 = 1.0f;
+        actor->unkD4->unk14 = 1.0f;
     }
     actor->unk22 = 1;
     actor->unk26 = 0x64;
@@ -387,7 +362,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
         actor->unk34.x = x;
         actor->unk34.y = y;
         actor->unk34.z = z;
-        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = D_80105FBC;
+        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
         actor->unk9C = D_801ED3D0;
     }
 }
@@ -612,13 +587,6 @@ void func_80142A10(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_8014308C.s")
 
-/* "NEAR" and the 1.0f after it are referenced from C below as externs, so
- * their bytes ride as standalone pragmas, kept in the block's address order
- * (after func_8014308C's "statMtx", before func_80143AFC's floats). */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80106090.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/D_80106098.s")
-
 /* The frame's render-pass driver: opaque list, the 120-slot object array and
  * the wrapped list, then the same three again for the translucent pass, then
  * the reflection pass, then the sorted list. Emits the fog colour and
@@ -648,7 +616,7 @@ void func_801431AC(void) {
     s32 i;
     s32 d;
 
-    func_801804A0(3, D_80106090);
+    func_801804A0(3, "NEAR");
     if (D_8029F5C9 != 0) {
         func_801B3D60();
     }
@@ -665,7 +633,7 @@ void func_801431AC(void) {
     D_801EC7E6 = 1;
     D_801EC866 = 0;
     D_80269F3C = D_80263AC0 + D_801EC7F4 * 12800;
-    func_801804A0(3, D_80106090);
+    func_801804A0(3, "NEAR");
     D_801EC7EB = D_801EC7D1;
     func_8013CEEC();
     func_8013A874();
@@ -841,7 +809,7 @@ void func_801437E4(Actor *a) {
         D_80263AB0.unk00 = a->unkBC.x;
         D_80263AB0.unk04 = a->unkBC.y;
         D_80263AB0.unk08 = a->unkBC.z;
-        D_80269EC0.unk00 = D_80269EC0.unk04 = D_80269EC0.unk08 = D_80106098;
+        D_80269EC0.unk00 = D_80269EC0.unk04 = D_80269EC0.unk08 = 1.0f;
         D_801EC868 = 0;
         val = 0.0f;
         if (a->unkDC != NULL && a->unkDC->unk48 != 0) {

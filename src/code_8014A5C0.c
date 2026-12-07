@@ -294,14 +294,6 @@ extern u8  D_801ED4C0[];
 extern u8  D_801ED538[];
 extern Mtx4 D_8028DC88;
 
-extern char D_80106464[];
-extern char D_8010646C[];
-extern char D_80106548[];
-extern char D_80106554[];
-extern char D_80106564[];
-extern char D_80106574[];
-extern char D_80106580[];
-extern char D_80106588[];
 
 /* The six texture-bank handles. They are Src * variables, not byte arrays:
  * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
@@ -397,21 +389,21 @@ static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
 }
 
-/* This object owns ROM 0x7434..0x75F4 of .rodata, so every byte of that run has
- * to be emitted from this file, in ascending rodata address order. Three kinds
- * of unit carry bytes: a function pragma carries the literals splat migrated
- * into its .s, a decompiled function carries whatever cc1 pools for it, and a
- * standalone D_*.s pragma carries what neither can. These three are the third
- * kind -- the object's own unreferenced 12-byte build stamp and "$Revision:"
- * rcsid pair that open the run, and the two strings whose only referents
- * (func_8014A5C0 and func_8014AB20) are already C and name them as externs.
- * Note splat only writes a standalone D_*.s if this file already names it in a
- * pragma, so these lines have to exist before the split that produces them. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106434.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106464.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_8010646C.s")
+/* This object owns ROM 0x7440..0x75F4 of .rodata (rcsid run 23), so every
+ * byte of that run has to be emitted from this file, in ascending rodata
+ * address order: a function pragma carries the literals splat migrated into
+ * its .s, a decompiled function carries whatever cc1 pools for it.
+ *
+ * The head of the run is the unreferenced "$Revision:" pair every source file
+ * in this ROM emits, written as the two `#ident` lines it came from. cc1 puts
+ * them at the head of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. The
+ * twelve-byte build stamp under the pair (0x80106434) is not the compiler's
+ * and stays in the blob below this run, as it does for every other file that
+ * spells its pair this way. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_8014A5C0(ObjB *arg0) {
     char sp10[16];
@@ -430,7 +422,7 @@ void func_8014A5C0(ObjB *arg0) {
     }
     n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
 
-    sprintf(sp10, D_80106464, D_801ED628++);
+    sprintf(sp10, "bit-%d", D_801ED628++);
     arg0->unk24 = func_8013FCDC(n << 4, 1, sp10);
     arg0->unk22 = 0xFF;
     arg0->unk21 = 0xFF;
@@ -585,7 +577,7 @@ __inline void func_8014AB20(ObjB *node) {
     p = D_8028D9C0.head.next;
     while (p != &D_8028D9C0.head) {
         if (p == NULL) {
-            func_80139D70(sprintf(D_8025D578, D_8010646C));
+            func_80139D70(sprintf(D_8025D578, "oo la la\n"));
         }
         if (p->unk14 < node->unk14) {
             break;
@@ -1511,7 +1503,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
  * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
  *
  * The float constants are written as plain literals because this object owns
- * its own .rodata block (ROM 0x7434..0x75F4); as externs they become MEMs and
+ * its own .rodata block (ROM 0x7440..0x75F4); as externs they become MEMs and
  * the global allocator ranks them differently. 3.141592654 is a double, hence
  * the cvt.d.s / div.d / cvt.s.d around the divide. */
 void func_8014CF98(void) {
@@ -2091,22 +2083,8 @@ void func_8014D66C(void) {
     }
 }
 
-/* The six texture-bank filenames, sitting in the run between func_8014D66C's
- * literals and func_8014E8B4's. Their only referent is func_8014E760 below,
- * which is already C, so they are standalone pragmas for the same reason as the
- * three at the head of the file. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106548.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106554.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106564.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106574.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106580.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8014A5C0/D_80106588.s")
-
+/* Loads the six texture banks. The six filenames are this function's own
+ * literals, in the run between func_8014D66C's and func_8014E8B4's. */
 void func_8014E760(void) {
     Slot *p;
     s32 i;
@@ -2123,12 +2101,12 @@ void func_8014E760(void) {
         p->unk00 = 0;
     }
 
-    func_8014FCF8(&D_8028D8CC, func_80139CA0(D_80106548), 0);
-    func_8014FCF8(&D_80289394, func_80139CA0(D_80106554), 0);
-    func_8014FCF8(&D_8028D7D8, func_80139CA0(D_80106564), 0);
-    func_8014FCF8(&D_8028D8D0, func_80139CA0(D_80106574), 0);
-    func_8014FCF8(&D_8028D8D4, func_80139CA0(D_80106580), 0);
-    func_8014FCF8(&D_8028F3C8, func_80139CA0(D_80106588), 0);
+    func_8014FCF8(&D_8028D8CC, func_80139CA0("sspark1.bmp"), 0);
+    func_8014FCF8(&D_80289394, func_80139CA0("numlives01.bmp"), 0);
+    func_8014FCF8(&D_8028D7D8, func_80139CA0("raindrop.bmp"), 0);
+    func_8014FCF8(&D_8028D8D0, func_80139CA0("ai_snow.bmp"), 0);
+    func_8014FCF8(&D_8028D8D4, func_80139CA0("yes.bmp"), 0);
+    func_8014FCF8(&D_8028F3C8, func_80139CA0("no.bmp"), 0);
 }
 
 /* Spreads `count` debris sprites evenly around a circle, one call to

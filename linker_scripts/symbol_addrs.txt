@@ -137,39 +137,17 @@ D_801095E0 = 0x801095E0; // type:f32 size:0x4
 D_801095E4 = 0x801095E4; // type:f32 size:0x4
 D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
 
-// code_8014A5C0 owns ROM 0x7434..0x75F4 of .rodata (see glover.yaml for why).
-// These are the members of that block that no remaining GLOBAL_ASM function can
-// carry: the object's own unreferenced build stamp and "$Revision:" rcsid pair
-// at the head of the run, and the literals whose only referents are functions
-// that are already C and name them as externs. Migration would attach them to
-// asm that no longer exists, so they are emitted standalone and listed in
-// code_8014A5C0.c in rodata address order.
-D_80106434 = 0x80106434; // force_not_migration:True
-D_80106464 = 0x80106464; // force_not_migration:True
-D_8010646C = 0x8010646C; // force_not_migration:True
-D_80106548 = 0x80106548; // force_not_migration:True
-D_80106554 = 0x80106554; // force_not_migration:True
-D_80106564 = 0x80106564; // force_not_migration:True
-D_80106574 = 0x80106574; // force_not_migration:True
-D_80106580 = 0x80106580; // force_not_migration:True
-D_80106588 = 0x80106588; // force_not_migration:True
+// code_8014A5C0 owns ROM 0x7440..0x75F4 of .rodata (see glover.yaml for why).
+// The "$Revision:" pair and the eight strings that used to be listed here as
+// force_not_migration blobs are emitted by the C now (two `#ident` lines and
+// string literals at their use sites), so the entries are gone with the
+// pragmas that included them.
 
-// code_801425D0 owns ROM 0x6F74..0x70E4 of .rodata. The block's rodata for
-// functions that are already decompiled: their literals are referenced from C
-// as externs, so the bytes must come from standalone pragmas listed in
-// code_801425D0.c in address order -- migration would attach them to asm that
-// no longer exists.
-D_80105F74 = 0x80105F74; // force_not_migration:True
-D_80105F80 = 0x80105F80; // force_not_migration:True
-D_80105F8C = 0x80105F8C; // force_not_migration:True
-D_80105F98 = 0x80105F98; // force_not_migration:True
-D_80105FA4 = 0x80105FA4; // force_not_migration:True
-D_80105FB0 = 0x80105FB0; // force_not_migration:True
-D_80105FB4 = 0x80105FB4; // force_not_migration:True
-D_80105FB8 = 0x80105FB8; // force_not_migration:True
-D_80105FBC = 0x80105FBC; // force_not_migration:True
-D_80106090 = 0x80106090; // force_not_migration:True
-D_80106098 = 0x80106098; // force_not_migration:True
+// code_801425D0 owns ROM 0x6F50..0x70E4 of .rodata. The literals of its
+// functions that are already decompiled (five actor-buffer names and four
+// floats of func_80142700 / func_80142928, "NEAR" and a 1.0f of func_801431AC
+// / func_801437E4) used to be listed here as force_not_migration blobs; the C
+// writes them as literals now, so the entries are gone with their pragmas.
 
 // The same block's assembler-built li.s/li.d pool (0x801060B4..0x801060E3).
 // The section starts at 0x80105F74, 4 mod 8, and GNU as resolves .align
@@ -219,39 +197,13 @@ D_80106054 = 0x80106054; // type:asciz size:0xC
 // along in sprawdma.c as an unreferenced blob.
 D_8010C690 = 0x8010C690; // force_not_migration:True
 
-// sirawwrite.c: pool is 0x8010C6B0..0x8010C6C1 (17 bytes). The three bytes at
-// 0x8010C6C1 are zero padding and the twelve at 0x8010C6C4 are the
-// uninitialised text "_p__winminor" the original linker left in its buffer --
-// the rodata analogue of the SN object records that mark seams in .text lower
-// down. align:4 makes spimdisasm emit the ".align 2" that supplies the three
-// padding bytes; without it a word-typed symbol gets no alignment directive.
-D_8010C6C4 = 0x8010C6C4; // align:4 force_not_migration:True
-
-// epirawread.c: same shape as sirawwrite.c above. cc1's pool is
-// 0x8010C710..0x8010C721 (17 bytes), the three bytes at 0x8010C721 are zero
-// padding and the twelve at 0x8010C724 are uninitialised text ("ther",
-// "r\0__", "_thr") out of the original linker's buffer. align:4 makes
-// spimdisasm emit the ".align 2" that supplies the three padding bytes.
-D_8010C724 = 0x8010C724; // align:4 force_not_migration:True
-// save.c: cc1's pool is 11 bytes ("EX\0" rounded to 4, then "save.c\0"), one
-// short of the 12 the original object contributed. The four bytes at
-// 0x8010C61C are the uninitialised text "lein" the original linker left in its
-// buffer -- the rodata analogue of the SN object-seam records lower down.
-// align:4 makes spimdisasm emit the ".align 2" that supplies the missing
-// padding byte; without it .rodata comes out one byte short and every .text
-// address after it loses its 4-byte alignment.
-D_8010C61C = 0x8010C61C; // align:4 force_not_migration:True
-// synthesizer.c: cc1's pool ends at 0x8010C652 and the original object
-// contributed bytes to the next 16-byte boundary at 0x8010C660. Those 14 zero
-// bytes have to be emitted from inside this file's own subsegment, because a
-// separate subsegment's .align is relative to its own section start and emits
-// nothing -- .rodata would come out short and every .text address after it
-// would lose its 4-byte alignment. The symbol is placed at 0x8010C654 rather
-// than at 0x8010C652 for two reasons: spimdisasm works in whole words and
-// silently drops the remainder of a symbol that does not start 4-aligned, and
-// align:4 then makes it emit the ".align 2" that supplies the two bytes
-// between the end of the pool and the symbol.
-D_8010C654 = 0x8010C654; // align:4 force_not_migration:True
+// sirawwrite.c, epirawread.c, save.c and synthesizer.c each had an
+// "align:4 force_not_migration" entry here (D_8010C6C4, D_8010C724,
+// D_8010C61C, D_8010C654) for the filler between the end of cc1's pool and
+// the next object's boundary, which the .c carried as a GLOBAL_ASM blob. The
+// filler is in glover.yaml now (a `pad` subsegment plus a `rodata` blob for
+// the first three, the object's own --pad-rodata16 for synthesizer.c), so
+// the entries are gone with the pragmas.
 __assert = 0x801CA030; // IRIX assert handler, called by every SDK object here
 __osSiRawReadIo = 0x801CF410; // libultra si/sirawread.c, confirmed against libreultra
 __osSiDeviceBusy = 0x801CF4A0; // libultra, its own object -- one accessor per object here
@@ -1189,8 +1141,8 @@ D_80100C04 = 0x80100C04; // type:f32 size:0x4
 // 0x80107498). Three entries, each undoing one thing that stops spimdisasm
 // from migrating a literal into the function that owns it.
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_801071C0 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma any more:
+// the .c emits it from two `#ident` lines.
 //
 // 0x801072D4: the period assembler pooled this object's li.d constants with
 // no alignment, so func_8015F098's first double (0.05) sits 4 mod 8, directly
@@ -1203,7 +1155,6 @@ D_80100C04 = 0x80100C04; // type:f32 size:0x4
 // functions besides: func_801626EC and the copy of it inlined into
 // func_801627AC. The out-of-line function owns it, as in the ROM, where it
 // precedes func_801628F4's pool.
-D_801071C0 = 0x801071C0; // force_not_migration:True
 D_801072D4 = 0x801072D4; // type:f32 size:0x4 function_owner:func_8015F098
 D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
 
@@ -1413,8 +1364,8 @@ D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 // 0x8010770C). Three entries, each undoing one thing that stops spimdisasm
 // from migrating a literal into the function that owns it.
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_801074A0 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma any more:
+// the .c emits it from two `#ident` lines.
 //
 // The period assembler pooled this object's li.d constants with no alignment,
 // and two function-to-function boundaries fall at 4 mod 8, in the middle of
@@ -1425,7 +1376,6 @@ D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 //   0x801076F8  func_801648E0's 2.0f   | func_80165230's 3.141592654
 // Declaring the upper word as its own f32 puts the cut on the function
 // boundary.
-D_801074A0 = 0x801074A0; // force_not_migration:True
 D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
 D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
 

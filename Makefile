@@ -707,6 +707,15 @@ build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
 build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
+# __udivmoddi4 and __umoddi3: the same libgcc.a, the same settings. Measured on
+# both: __umoddi3's epilogue has the empty slot -O1 leaves, and __udivmoddi4
+# is 399/399 at -O1.
+build/src/libgcc/udivmoddi4.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/udivmoddi4.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/udivmoddi4.c.o: FIXUPFLAGS := --sdk
+build/src/libgcc/umoddi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/umoddi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/umoddi3.c.o: FIXUPFLAGS := --sdk
 
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
@@ -737,7 +746,10 @@ build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 --no-con
 build/src/libaudio/save.c.o:        FIXUPFLAGS := --sdk
 build/src/libaudio/synthesizer.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk
+# --pad-rodata16: cc1's pool is 0x32 bytes and the original object's run is
+# 0x40, fourteen zero bytes of padding to the 16-byte line (was a GLOBAL_ASM
+# blob in the .c).
+build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The rest of libaudio, carved out of 0x801C7EB0-0x801CBF70. Identical regime
 # to the four above; listed as a variable because there are a dozen of them.
 SDK_LIBAUDIO_TUS := \
@@ -762,6 +774,10 @@ SDK_LIBAUDIO_TUS := \
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 $(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
+# drvrnew.c owns a .rodata run (two per-function pools and alFxNew's jump
+# table) that ends eight bytes short of env.c's 16-byte line; the trailing
+# .align 4 supplies them. Must follow the SDK_LIBAUDIO_TUS line it overrides.
+build/src/libaudio/drvrnew.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The assert handler at 0x801CA030, which every asserting SDK object calls. It
 # is two words and holds no constants, so it needs the --sdk assembler regime
 # but not --no-construct-floats.
