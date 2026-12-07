@@ -16,12 +16,6 @@ typedef struct ActSkel {
     /* 0x0C */ PathNode *unk0C;
 } Holder;
 
-/* A 0x36-byte BMP file header, written out verbatim; func_80181B4C only ever
- * copies the template at D_80108AA0 into a local and writes it to the file. */
-typedef struct BmpHdr {
-    u8 b[0x36];
-} BmpHdr;
-
 typedef struct PlatStr {
     /* 0x00 */ u8 pad00[0x4];
     /* 0x04 */ f32 unk04;
@@ -54,14 +48,6 @@ typedef struct Group {
 } Group;
 
 extern u16 D_80092030[];
-extern BmpHdr D_80108AA0;
-extern char D_80108AD8[];
-extern char D_80108AE0[];
-extern char D_80108AF4[];
-extern char D_80108B08[];
-extern char D_80108B18[];
-extern char D_80108B20[];
-extern char D_80108B40[];
 extern s32 D_80297BEC;
 extern s32 D_801EFCB8;
 extern s32 D_801EFCBC;
@@ -467,31 +453,31 @@ void func_80181A40(u8 *buf, u32 count, u32 stride) {
     }
 }
 
-/* func_80181B4C's eight strings. It is already C and names them as externs, so
- * migration cannot attach them to any .s and they have to be emitted from here,
- * between func_80181A40 (which pools nothing) and func_80181B4C itself, in
- * ascending rodata address order. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108AA0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108AD8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108AE0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108AF4.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108B08.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108B18.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108B20.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80180A80/D_80108B40.s")
-
+/* Screen-shot dump: writes the 320x240 framebuffer at D_80092030 to
+ * c:\n64NNNN.bmp on the development host as a 24-bit BMP, bottom row first.
+ * The function owns its rodata (0x80108AA0..0x80108B44 of run 34): cc1 emits
+ * the header's initialiser image first, 0x36 bytes padded to 0x38 by the next
+ * string's alignment, then the seven strings in order of use. `fb` is
+ * initialised ahead of `hdr` because the ROM loads the framebuffer address
+ * between the header copy's alignment test and the copy itself (0x80181B68);
+ * with `hdr` first the load lands after the whole copy. */
 void func_80181B4C(void) {
     char name[16];
     u8 line[320 * 4];
-    BmpHdr hdr;
-    u16 *fb;
+    u16 *fb = D_80092030;
+    u8 hdr[0x36] = {
+        'B', 'M',               /* bfType */
+        0x36, 0x84, 0x03, 0x00, /* bfSize: 0x38436 = 0x36 + 320 * 240 * 3 */
+        0x00, 0x00, 0x00, 0x00, /* bfReserved1, bfReserved2 */
+        0x36, 0x00, 0x00, 0x00, /* bfOffBits */
+        0x28, 0x00, 0x00, 0x00, /* biSize */
+        0x40, 0x01, 0x00, 0x00, /* biWidth: 320 */
+        0xF0, 0x00, 0x00, 0x00, /* biHeight: 240 */
+        0x01, 0x00,             /* biPlanes */
+        0x18, 0x00,             /* biBitCount: 24 */
+        0x00, 0x00, 0x00, 0x00, /* biCompression */
+        0x00, 0x84, 0x03, 0x00  /* biSizeImage: 0x38400 */
+    };
     s32 fd;
     s32 x;
     s32 y;
@@ -499,20 +485,18 @@ void func_80181B4C(void) {
     u16 c;
     s32 t;
 
-    fb = D_80092030;
-    hdr = D_80108AA0;
-    func_80155A44(D_80108AD8);
+    func_80155A44("scchot");
     D_801EC7A8 = 1;
-    func_80139D70(sprintf(D_8025D578, D_80108AE0));
-    func_80139D70(sprintf(D_8025D578, D_80108AF4));
-    sprintf(name, D_80108B08, D_801EFCBC++);
+    func_80139D70(sprintf(D_8025D578, "==================\n"));
+    func_80139D70(sprintf(D_8025D578, "Taking screen shot\n"));
+    sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
     fd = func_8010D4DC(name, 0);
     if (fd == -1) {
-        func_80155AE4(D_80108B18);
-        func_80139D70(sprintf(D_8025D578, D_80108B20));
+        func_80155AE4("scsho");
+        func_80139D70(sprintf(D_8025D578, "FILEERROR:could not open file:\n"));
         return;
     }
-    func_8010D728(fd, &hdr, 0x36);
+    func_8010D728(fd, hdr, 0x36);
     y = 239;
     while (y >= 0) {
         for (x = 0, i = 0; x < 320; x++) {
@@ -532,7 +516,7 @@ void func_80181B4C(void) {
     }
     func_8010D5FC(fd);
     D_801EC7A8 = 0;
-    func_80155AE4(D_80108B40);
+    func_80155AE4("bum");
 }
 
 /* func_80181DC8 -- per-channel colour curve on three u8s passed by pointer
