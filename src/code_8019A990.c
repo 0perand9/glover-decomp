@@ -2978,7 +2978,6 @@ extern f32 D_801F0204;
 extern s32 D_801F0208;
 /* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
  * here the bomb of level 0x12). */
-extern Actor D_801FA840;
 extern f32 D_801ED680;
 /* Assembly in src/code_8018B310.c; from the call at 0x801A2AE4, whose third
  * argument is the 0.2f also stored into the enemy (mfc1 $a2). */

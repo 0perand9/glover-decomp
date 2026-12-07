@@ -142,7 +142,6 @@ extern u8 D_801E76F2;
 extern u8 D_801E76F3;
 extern Vec3f D_8025D678;
 extern Actor D_801FA758;
-extern Actor D_801FA840;
 extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;
 extern s32 D_801FA6FC;
