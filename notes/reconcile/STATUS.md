@@ -26,6 +26,11 @@ globals declared in several files (`var.py auto`), and prototypes
 (`INVENTORY.md`: 426 declarations of C-defined functions are still written in
 a caller's `.c`).
 
+**The globals pass, same day (`var.py auto`).** Of 182 globals declared in two
+or more game files, 99 are now declared once in `include/variables.h`; 67 are
+declared differently from file to file and were left; 16 wait on a struct that
+is not shared yet. `GLOBALS_LOG.md` has all three lists.
+
 The rest of this file is as it stood before that pass; its numbers are older.
 
 
