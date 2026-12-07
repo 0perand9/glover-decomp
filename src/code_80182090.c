@@ -380,7 +380,6 @@ typedef struct PlatRec {
 extern s16    D_80297C12;
 extern s16    D_80297C22;
 extern s32    D_801EFDD0;
-extern Vec3f  D_801EFCCC;
 extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;

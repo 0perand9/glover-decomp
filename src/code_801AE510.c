@@ -467,7 +467,6 @@ extern f32 D_801F1AD4;
  * is these three floats is read from their use, one per colour channel. */
 extern f32 D_801F1AD8[3];
 extern s32 D_801F1AE4;
-extern Vec3f D_801EFCCC;
 extern s32 D_8028F1FC[];
 extern u8 D_801F21A0;
 extern Vec3f D_801EFDE8[];

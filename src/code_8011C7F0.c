@@ -3842,7 +3842,6 @@ extern Unk8029F458 *D_8029F458;
 extern s32    *D_8029FA5C;
 extern s32     D_801F8428;
 extern SfxSlot D_801F842C;
-extern Vec3f   D_801EFCCC;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
 f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
