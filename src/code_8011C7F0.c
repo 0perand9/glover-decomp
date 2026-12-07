@@ -518,10 +518,6 @@ s32  func_80139CA0(char *name);
  * src/code_80132940.c declare the same symbol `extern u8 D_801EA9E4[]`, which
  * is not a contradiction: they only hand it to memcpy and osEepromLongRead as
  * a byte blob, where both spellings are identical. */
-typedef struct HiScore {
-    /* 0x00 */ s32  score;
-    /* 0x04 */ char name[4];
-} HiScore; /* 0x08 */
 
 extern HiScore D_801EA9E4[];
 

@@ -87,10 +87,6 @@ typedef struct Unk801EAF00 {
 
 extern LevelBest   D_801E6790[];
 /* The six-entry high-score table, src/code_8011C7F0.c's record. */
-typedef struct HiScore {
-    /* 0x00 */ s32  score;
-    /* 0x04 */ char name[4];
-} HiScore; /* 0x08 */
 
 extern HiScore     D_801EA9E4[];
 /* The six best-times headings and the two page titles, one pointer per

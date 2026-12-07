@@ -1898,4 +1898,10 @@ typedef struct GfxC {
     /* 0x20 */ Src **unk20;
 } GfxC;
 
+/* HiScore: one definition for 2 files (80114740, 8011C7F0). The text is src/code_80114740.c's. */
+typedef struct HiScore {
+    /* 0x00 */ s32  score;
+    /* 0x04 */ char name[4];
+} HiScore; /* 0x08 */
+
 #endif /* STRUCTS_H */
