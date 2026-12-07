@@ -77,7 +77,6 @@ extern char       *D_801EABA8[][3];
 extern char       *D_801EAD80[];
 extern char       *D_801EAD8C[];
 extern char       *D_801EAE70[];
-extern f32         D_801E58A0;
 extern f32         D_801E6630;
 extern f32         D_801E6634;
 extern s32         D_801E6640;

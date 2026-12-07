@@ -199,7 +199,6 @@ extern s32    D_801E64C0;
 extern f32    D_801E64C4;
 extern s32    D_801E64C8;
 extern s32    D_801E64CC;
-extern f32    D_801E58A0;
 extern State  D_801E58BC[];
 extern s32    D_801F613C;
 extern s16    D_801E7658;

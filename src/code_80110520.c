@@ -68,7 +68,6 @@ typedef struct ObjB {
     /* 0x70 */ void  *unk70;
 } ObjB; /* 0x74 */
 
-extern f32      D_801E58A0;
 extern s32      D_801E58A4;
 extern s32      D_801E64C8;
 extern f32      D_801E6598;
