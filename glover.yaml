@@ -364,6 +364,30 @@ segments:
       # corrected to 0x80150110.
       - [0x7908, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
+      # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
+      # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is
+      # 16-aligned (the twelve bytes below it, 0x7E94, are the tail of run
+      # 25's last string and its pad, not a stamp of this object's).
+      #
+      # The run is closed: parsed from the ROM, every %hi/%lo into
+      # [0x80106EC4, 0x801071B4) comes from a function in
+      # [0x80155B90, 0x8015C34C), and the functions' pools ascend in text
+      # order with no gap: func_80155B90 0x6EC4, func_80155D54 0x6EC8,
+      # func_8015739C 0x6F30 (the initialiser of its local table, then its
+      # pool), func_80157708 0x6F4C (a string, floats, a seven-entry jump
+      # table, the pool), func_80158DC4 0x7028, func_80158F84 0x702C,
+      # func_8015B524 0x7160, func_8015B878 0x717C. It is the period
+      # assembler's li.s/li.d pool: doubles at 4 mod 8 (0x80106ED4,
+      # 0x80106F0C, 0x80106F34 ...) and equal values repeated.
+      #
+      # The upper cut is 0x81B4: the last literal is func_8015B878's
+      # 1000000.0f at 0x81B0, and the twelve bytes after it
+      # (0C040300 1A10176F "pera") are the linker's fill up to run 27's
+      # 16-aligned head. As at run 27's own tail they are a subsegment of
+      # their own, so that they do not ride in a function's .s and vanish
+      # when it becomes C.
+      - [0x7EA0, .rodata, code_80155B90]
+      - [0x81B4, rodata, main_rdata2c_r27]
       # Run 27 -- src/code_8015C350.c (ROM 0x81C0..0x8498, vram
       # 0x801071C0..0x80107498), cut AT the "$Revision:" pair as
       # notes/MAIN1D_CARVE.md prescribes: the pair is 16-aligned, so every
@@ -571,6 +595,15 @@ segments:
       - [0xB830, .rodata, code_8019A990]
       - [0xC0E0, .rodata, code_801A6820]
       - [0xC200, .rodata, code_801A8E30]
+      # The eight bytes between run 45's last literal (func_801AE348's pool
+      # ends at 0xC568) and run 46's 16-aligned pair: 000A92B6 000A8FB0.
+      # Nothing in .text names them and they are not a literal of either
+      # object -- the linker's fill, the same debris the note above quotes
+      # below run 45's pair. A subsegment of their own, as at 0x81B4 and
+      # 0x8498, so that no source file has to carry them; standalone, it is
+      # emitted just ahead of the next .rodata-owning object's run, which is
+      # where they are. Word-aligned start, two whole words.
+      - [0xC568, rodata, main_rdata2c_r46]
       - [0xC570, .rodata, code_801AE510]
       - [0xCAC0, .rodata, code_801B4010]
       - [0xCCC0, .rodata, code_801B6370]
@@ -1430,9 +1463,8 @@ segments:
       # anywhere in [0x80155B90, 0x8015C350), no function in the range
       # references a second run, and no label in it lacks a jr $ra.
       #
-      # Its rodata is run 26, ROM 0x7EA0..0x81C0, still left in main_rdata --
-      # not claimed, for the reason notes/MAIN1D_CARVE.md gives: ownership only
-      # pays when a function being matched uses pooled literals.
+      # Its rodata is run 26, ROM 0x7EA0..0x81B4, the ".rodata, code_80155B90"
+      # subsegment above.
       - [0x056B90, c, code_80155B90]
       # The four-byte SN object record at 0x8015C34C (0x00001700), padding this
       # object's .text up to the 16-byte boundary at 0x8015C350. Its own asm
