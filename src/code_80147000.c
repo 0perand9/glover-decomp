@@ -197,10 +197,6 @@ extern u16 D_801DDE22;
 extern u16 D_80284DB4;
 extern u16 D_80284DB6;
 
-/* The matrix stack (see MtxStack above), and the shared debug-print buffer
- * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. */
-extern MtxStack D_80284870;
-
 /* The arc-cosine table in .data (asm/data/main_data.data.s; 0xF56F =
  * pi*20000 at its head, ~pi/2*20000 at D_801D8FF0, its middle), u16 because
  * every read is lhu. */

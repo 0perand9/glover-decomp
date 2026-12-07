@@ -586,7 +586,6 @@ void func_80142A10(void) {
  * file; the layout is argued there). This file needs the current matrix,
  * the member at +0x504, which the disassembly labels D_80284D74. */
 
-extern MtxStack D_80284870;
 
 extern void func_80149940(void);
 extern void guMtxF2L(f32 mf[4][4], void *m);
