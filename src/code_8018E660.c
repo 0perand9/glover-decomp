@@ -261,10 +261,6 @@ void func_8018E914(ListG *l);
  * members used here and padded to the owners' sizes. */
 struct StatsTrig;
 
-struct PlatRest {
-    /* 0x00 */ u8  pad00[2];
-    /* 0x02 */ s16 unk02;
-};
 
 
 

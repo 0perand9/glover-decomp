@@ -477,10 +477,6 @@ extern s32 D_8028F1FC[];
 extern u8 D_801F21A0;
 extern Vec3f D_801EFDE8[];
 extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
-struct PlatRest {
-    /* 0x00 */ u8  pad00[2];
-    /* 0x02 */ s16 unk02;
-};
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
 /* A vector copied through two addresses, as the header's vector macros take

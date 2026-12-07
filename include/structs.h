@@ -2125,4 +2125,17 @@ typedef struct PlatTele {
     /* 0x14 */ Plat *unk14;
 } Tele;
 
+/* ObjRest: one definition for 7 files (80165340, 8011C7F0, 80179810, 80182090, 8018E660, 801A6820, 801AE510). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
+typedef struct PlatRest {
+    /* 0x00 */ u8 pad00[0x2];
+    /* 0x02 */ s16 unk02; /* 80165340 */
+    /* 0x04 */ Vec3f unk04; /* 8011C7F0 */
+    /* 0x10 */ f32 unk10; /* 801A6820 */
+    /* 0x14 */ s16 unk14; /* 8011C7F0 */
+    /* 0x16 */ u8 pad16[0x1];
+    /* 0x17 */ u8 unk17; /* 80182090 */
+    /* 0x18 */ f32 unk18; /* 80179810 */
+    /* 0x1C */ f32 unk1C; /* 80179810 */
+} ObjRest; /* 0x20 */
+
 #endif /* STRUCTS_H */

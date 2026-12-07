@@ -176,16 +176,6 @@ typedef struct PlatMvSpn {
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
  * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
-typedef struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8    pad10[4];
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16[2];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-} Port;
 
 /* What hangs off Plat+0x24: what an object leaves behind when it is
  * destroyed -- how many pieces, the model they use and a sound. */
@@ -1921,7 +1911,7 @@ void func_8017DC10(void) {
     }
 }
 
-/* An object with a Port (Plat+0x54): ease its scale an eighth of the way to
+/* An object with a ObjRest (Plat+0x54): ease its scale an eighth of the way to
  * the port's target each frame, and while it is armed watch for the second
  * actor (D_8029F978) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
@@ -1934,7 +1924,7 @@ void func_8017DC10(void) {
  * $f20. */
 void func_8017E324(Plat *o) {
     Vec3f sp10;
-    Port *t = o->unk54;
+    ObjRest *t = o->unk54;
     u8 i;
 
     if (t == NULL) {
@@ -1961,8 +1951,8 @@ void func_8017E324(Plat *o) {
     }
 }
 
-/* The Port sequence: what happens once func_8017E324 has made an object
- * D_8028FBD8.unk508.  The port's countdown (Port+0x02) is started elsewhere
+/* The ObjRest sequence: what happens once func_8017E324 has made an object
+ * D_8028FBD8.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
  * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
@@ -2007,7 +1997,7 @@ void func_8017E324(Plat *o) {
  *   directly: the ROM has the stack copy in one and not in the other. */
 void func_8017E49C(void) {
     Vec3f sp20;
-    Port *t;
+    ObjRest *t;
     s32 i;
     f32 k;
     f64 d;

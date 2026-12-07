@@ -79,10 +79,6 @@ typedef struct PlatCat {
 /* Plat.unk54 ("Plat_Rest"): this file reads and writes only the s16 at +2
  * (it used ActAnim for the pointee, whose s16 at +2 gave the same code).
  * src/code_80179810.c and src/code_80182090.c have more of the block. */
-typedef struct PlatRest {
-    /* 0x00 */ u8  unk00[2];
-    /* 0x02 */ s16 unk02;
-} ObjRest;
 
 /* The nested list walked by cases 42 and 44: an outer list at D_802993A0
  * whose nodes each carry an inner list (sentinel at +8, first element at

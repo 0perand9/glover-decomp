@@ -98,17 +98,6 @@ typedef struct Group {
  * src/code_80179810.c have it, plus the two members func_801A76CC reads: the
  * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
  * 0x801A776C). */
-struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16;
-    /* 0x17 */ u8    unk17;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-}; /* 0x20 */
 
 /* One collision triangle, what func_8015B524 hands back: the plane's normal
  * first (src/code_80179810.c's Poly). */

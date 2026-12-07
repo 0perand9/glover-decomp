@@ -160,18 +160,6 @@ typedef struct PlatCat {
     /* 0x22 */ u8  pad22[2];
 } Cat;
 
-typedef struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8    pad10[4];
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16;
-    /* 0x17 */ u8    unk17;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-} Rest;
-
 typedef struct PlatCrumb {
     /* 0x00 */ u8    pad00[2];
     /* 0x02 */ u16   unk02;

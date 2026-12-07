@@ -4082,13 +4082,6 @@ void func_80125794(void) {
 
 /* What hangs off Plat+0x54, as src/code_80179810.c has it, with the members
  * func_8012643C reaches. */
-struct PlatRest {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ Vec3f unk04;
-    /* 0x10 */ u8    pad10[4];
-    /* 0x14 */ s16   unk14;
-};
 
 /* The pause menu (func_8012643C).
  *
