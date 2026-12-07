@@ -78,7 +78,6 @@ extern u8       D_801EC7A7;
 extern ObjB     D_801F65A8[];
 extern s32      D_801F6860;
 extern s16      D_801F6864;
-extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
 /* The name drawn on an empty slot, by language. */
 extern char    *D_801EAD5C[];

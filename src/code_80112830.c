@@ -76,7 +76,6 @@ extern u8       D_800B7830[];
 extern s32      D_801E660C;
 extern u8       D_801E662C;
 extern u8       D_801F1CD4[0x10];
-extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
 
 void func_8010E558(void);
