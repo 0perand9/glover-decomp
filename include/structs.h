@@ -2004,4 +2004,11 @@ typedef struct Unk801EAF00 {
     /* 0x04 */ u8 *unk04;
 } Unk801EAF00;
 
+/* Unk8028F7D8: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
+typedef struct {
+    /* 0x0 */ u8 *unk00;   /* func_8014FCF8 uses this member as a pointer */
+    /* 0x4 */ s32 unk04;
+    /* 0x8 */ s32 unk08;
+} Unk8028F7D8;
+
 #endif /* STRUCTS_H */

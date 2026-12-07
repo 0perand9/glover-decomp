@@ -42,12 +42,6 @@
 
 
 
-typedef struct {
-    /* 0x0 */ u8 *unk00;   /* func_8014FCF8 uses this member as a pointer */
-    /* 0x4 */ s32 unk04;
-    /* 0x8 */ s32 unk08;
-} Unk8028F7D8;
-
 
 typedef struct Obj {
     s32 unk00;
