@@ -4795,9 +4795,9 @@ s32 func_8012801C(void) {
  * local: that is what re-loads D_80202218 and re-computes the 400x index
  * after the `mode = 4` store, which is what the ROM does. */
 void func_801282BC(void) {
-    s32 mode;
+    MenuInput mode;
 
-    mode = 6;
+    mode.code = 6;
     if (D_801E747C == 0) {
         D_80201004 = 0;
         D_802004E0 = 0;
@@ -4827,13 +4827,13 @@ void func_801282BC(void) {
     }
     D_801E747C = D_801E747C + 1;
     if (D_801EC7D8 == 0) {
-        mode = 6;
+        mode.code = 6;
         if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[1] != 0 ||
             D_801FAA90[D_80202218].unk036[3] != 0) {
-            mode = 4;
+            mode.code = 4;
         }
         if (D_801FAA90[D_80202218].unk036[2] != 0) {
-            mode = 5;
+            mode.code = 5;
         }
         if (D_801E766A == 0) {
             if (D_801FAA90[D_80202218].stickY != 0) {
@@ -4841,9 +4841,9 @@ void func_801282BC(void) {
                     D_801E766A = 2;
                 }
                 if (D_801FAA90[D_80202218].stickY >= 0x29) {
-                    mode = 1;
+                    mode.code = 1;
                 } else if (D_801FAA90[D_80202218].stickY < -0x28) {
-                    mode = 0;
+                    mode.code = 0;
                 }
             }
         } else {

@@ -228,7 +228,7 @@ typedef struct MenuItem {
 } MenuItem; /* 0x14 */
 
 typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
     /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
@@ -937,7 +937,7 @@ void func_8010F94C(void) {
  * store sinks below that load and an array element's does not, presumably
  * MEM_IN_STRUCT_P; not confirmed in a dump. func_8010F520 rules the scalar
  * declaration out.) */
-void func_8010F9C0(s32 *arg0) {
+void func_8010F9C0(MenuInput *arg0) {
     D_801F613C = D_801E58BC[D_801E58B4].count;
     D_801F6128[4] = 0;
     if (D_801E58A8 >= 7) {
@@ -1020,7 +1020,7 @@ s32 func_8010FC10(s32 *arg0) {
  *    arms it shares an address register with the `enable = 0` above, which
  *    costs $s1 and a larger frame. */
 void func_8010FC84(void) {
-    s32 input = 6;
+    MenuInput input = { 6 };
 
     if (D_801E747C == 0) {
         func_80155A44("domenu");
@@ -1072,17 +1072,17 @@ void func_8010FC84(void) {
         func_80145680(1);
         func_80155AE4("domenu");
     }
-    input = 6;
+    input.code = 6;
     D_801E747C++;
     if (D_801E5898 != 0) {
         if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
-            input = 4;
+            input.code = 4;
         }
     }
     if (D_801E5898 != 0) {
         if (D_801FAA90[D_80202218].unk036[1] != 0) {
             if (D_801E58B4 != 1) {
-                input = 5;
+                input.code = 5;
             }
         }
     }
@@ -1092,9 +1092,9 @@ void func_8010FC84(void) {
                 D_801E6590 = 6;
             }
             if (D_801FAA90[D_80202218].stickY > 40) {
-                input = 1;
+                input.code = 1;
             } else if (D_801FAA90[D_80202218].stickY < -40) {
-                input = 0;
+                input.code = 0;
             }
         }
     } else {
@@ -1116,7 +1116,7 @@ void func_8010FC84(void) {
  * item kind is two nested ifs; `> 0 && < 4` folds to addiu -1 / sltiu 3. The
  * jump table has seven slots, so input 6 has a case of its own. Case 3's
  * wrap stores `count`, not count - 1, as the ROM does. */
-s32 func_801100B8(s32 *input, State *state) {
+s32 func_801100B8(MenuInput *input, State *state) {
     D_801F63FC = (f32)state->items[state->cur].unk04 + D_801E6598;
     D_801F6400 = state->items[state->cur].unk08;
     D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
@@ -1136,7 +1136,7 @@ s32 func_801100B8(s32 *input, State *state) {
         D_801F9208.unk18 = 0x400;
         D_801F9208.unk1C = 0x400;
     }
-    switch (*input) {
+    switch (input->code) {
     case 0:
         if (state->cur < D_801F613C - 1) {
             func_801793DC(0xD4, 100, 0x80, 0x80);

@@ -20,7 +20,7 @@
  *
  * To land (owner's call on the two tool rules): apply both patches; in
  * src/code_80112830.c change the prototype `s32 func_80112F80(void *arg0,
- * void *arg1);` to `(s32 *arg0, State *arg1)` and replace the pragma with
+ * void *arg1);` to `(MenuInput *arg0, State *arg1)` and replace the pragma with
  * everything below; append `D_801F69D0 = 0x801F69D0; // size:0x2B8` to
  * linker_scripts/symbol_addrs.txt; split from scratch, make verify.
  *
@@ -101,13 +101,13 @@ f32  sinf(f32 x);
         : (full))
 #define PULSE(k) (sinf(D_801E58A0 * (k)) * 90.0f + 128.0f + 38.0f)
 
-s32 func_80112F80(s32 *arg0, State *arg1) {
+s32 func_80112F80(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 j;
 
     D_801E589C = 0;
     func_8012643C();
-    if (*arg0 != 6) {
+    if (arg0->code != 6) {
         D_801E6628 = 600;
     }
     for (i = 0; i < 6; i++) {
@@ -231,7 +231,7 @@ s32 func_80112F80(s32 *arg0, State *arg1) {
     if (arg1->cur == 0 && !(D_80297BEC & 0x800000)) {
         arg1->cur = 1;
     }
-    if (*arg0 == 0 || *arg0 == 1) {
+    if (arg0->code == 0 || arg0->code == 1) {
         if ((s32)arg1->cur > 0) {
             D_801E6614[arg1->cur - 1] = 6.28f;
         }
@@ -240,7 +240,7 @@ s32 func_80112F80(s32 *arg0, State *arg1) {
     D_801E6614[1] *= 0.9;
     D_801E6614[2] *= 0.9;
     D_801E6614[3] *= 0.9;
-    if (*arg0 == 4 || *arg0 == 5) {
+    if (arg0->code == 4 || arg0->code == 5) {
         if (D_801E64C0 == 1 && D_801E64C8 == 0) {
             return 0;
         }
