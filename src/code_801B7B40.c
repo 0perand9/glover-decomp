@@ -138,14 +138,6 @@ extern s32 D_802AA794;
  * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 
 extern Quake D_802AA708;
 

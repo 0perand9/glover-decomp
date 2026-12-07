@@ -196,14 +196,6 @@ extern Unk164 D_8029F468;
 
 /* The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
  * unk00 is non-zero while one is running. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 extern Quake D_802AA708;
 
 extern s32   D_8029F160;

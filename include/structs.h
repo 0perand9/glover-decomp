@@ -1711,4 +1711,14 @@ typedef struct Fog {
     /* 0x06 */ s16 max;
 } Fog;
 
+/* Quake: one definition for 5 files (8012C5E0, 80165340, 80197360, 8019A990, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct Quake {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s16 unk04;
+    /* 0x06 */ s16 unk06;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ s32 unk10;
+} Quake;
+
 #endif /* STRUCTS_H */

@@ -121,9 +121,6 @@ typedef struct ActSkel {
 
 extern Pad190 D_801FAA90[];
 
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-} Quake;
 extern Quake D_802AA708;
 
 extern WidgetDesc D_801F0320;

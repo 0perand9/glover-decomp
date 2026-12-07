@@ -262,14 +262,6 @@ extern Vec3f    D_80290210[];
 extern Vec3f    D_80290270[];
 /* The screen shake's record, as src/code_801B7B40.c defines it; this file
  * reads its first word. */
-typedef struct Quake {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
-} Quake;
 extern Quake    D_802AA708;
 extern SurfType D_801ED74C[];
 extern ActBeh   D_801EE4D0;
