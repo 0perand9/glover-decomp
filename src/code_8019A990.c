@@ -2234,7 +2234,6 @@ typedef struct PlatPath {
 } PlatPath;
 
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
-extern s16 D_801E7460;
 extern f32 D_801F01C4;
 extern s32 D_801F01C8;
 extern s32 D_801F01CC;
