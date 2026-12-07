@@ -1990,4 +1990,12 @@ typedef struct {
     Vec3f *unk04;
 } Unk80151EC0;
 
+/* Unk80152220: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct Unk80152220 {
+    s32 unk00;
+    s8 pad04[0x30];
+    struct Unk80152220 *unk34;
+    struct Unk80152220 *unk38;
+} Unk80152220;
+
 #endif /* STRUCTS_H */
