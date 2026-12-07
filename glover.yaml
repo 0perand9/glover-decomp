@@ -300,12 +300,15 @@ segments:
       # two functions, or by two call sites in one), which one object can
       # only do with one copy of the literal: the bytes have to be cc1's.
       - [0x6D84, .rodata, code_8013FBC0]
-      # 0x6F44 is run 20's unreferenced 12-byte build stamp and its
-      # "$Revision:" pair, 0x30 bytes, all words. It was the tail of
-      # main_rdata2a (inside D_80105F20) until the run above was cut out.
+      # 0x6F44 is run 20's unreferenced 12-byte build stamp, all words. It was
+      # the tail of main_rdata2a (inside D_80105F20) until the run above was
+      # cut out. The "$Revision:" pair behind it (0x6F50, 0x24 bytes) used to
+      # ride here too; it is the head of code_801425D0's run now, emitted by
+      # that file's two `#ident` lines.
       - [0x6F44, rodata, main_rdata2a_r20pre]
-      # code_801425D0's read-only data (ROM 0x6F74..0x70E4, vram
-      # 0x80105F74..0x801060E4). Boundary derived, not guessed: the 12
+      # code_801425D0's read-only data (ROM 0x6F50..0x70E4, vram
+      # 0x80105F50..0x801060E4: the "$Revision:" pair, then the literals from
+      # 0x6F74). Boundary derived, not guessed: the 12
       # functions of that TU reference the unbroken run of labels
       # D_80105F74..D_801060E0 and nothing outside the TU references into the
       # range. The tail from 0x70B4 is an assembler-built li.s/li.d pool
@@ -314,7 +317,7 @@ segments:
       # source. The block starts 4 mod 8, so nothing in it may carry an
       # .align 3 -- the two 8-byte constants are typed as f32 pairs in
       # symbol_addrs.txt to keep spimdisasm from emitting one.
-      - [0x6F74, .rodata, code_801425D0]
+      - [0x6F50, .rodata, code_801425D0]
       # The block ends at 0x70E4, which is 4 mod 16. The remainder of the old
       # main_rdata2a run contains .double entries whose .align 3 GNU as
       # resolves against the section start, so the main piece must start

@@ -143,22 +143,11 @@ D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
 // string literals at their use sites), so the entries are gone with the
 // pragmas that included them.
 
-// code_801425D0 owns ROM 0x6F74..0x70E4 of .rodata. The block's rodata for
-// functions that are already decompiled: their literals are referenced from C
-// as externs, so the bytes must come from standalone pragmas listed in
-// code_801425D0.c in address order -- migration would attach them to asm that
-// no longer exists.
-D_80105F74 = 0x80105F74; // force_not_migration:True
-D_80105F80 = 0x80105F80; // force_not_migration:True
-D_80105F8C = 0x80105F8C; // force_not_migration:True
-D_80105F98 = 0x80105F98; // force_not_migration:True
-D_80105FA4 = 0x80105FA4; // force_not_migration:True
-D_80105FB0 = 0x80105FB0; // force_not_migration:True
-D_80105FB4 = 0x80105FB4; // force_not_migration:True
-D_80105FB8 = 0x80105FB8; // force_not_migration:True
-D_80105FBC = 0x80105FBC; // force_not_migration:True
-D_80106090 = 0x80106090; // force_not_migration:True
-D_80106098 = 0x80106098; // force_not_migration:True
+// code_801425D0 owns ROM 0x6F50..0x70E4 of .rodata. The literals of its
+// functions that are already decompiled (five actor-buffer names and four
+// floats of func_80142700 / func_80142928, "NEAR" and a 1.0f of func_801431AC
+// / func_801437E4) used to be listed here as force_not_migration blobs; the C
+// writes them as literals now, so the entries are gone with their pragmas.
 
 // The same block's assembler-built li.s/li.d pool (0x801060B4..0x801060E3).
 // The section starts at 0x80105F74, 4 mod 8, and GNU as resolves .align
