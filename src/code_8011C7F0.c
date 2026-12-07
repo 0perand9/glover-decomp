@@ -141,11 +141,6 @@ typedef struct ListC {
 /* The three types src/code_8014FE88.c recovered for the scene-object table:
  * a 0x10-byte record per bank, holding the allocation to free, a live count,
  * and a pointer to 8-byte entries. Reproduced at its offsets. */
-typedef struct Unk80150EA4Obj {
-    /* 0x00 */ s32 pad00[3];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 pad10[14];
-} Unk80150EA4Obj;
 
 typedef struct Unk8028F82C {
     /* 0x00 */ s32 unk00;

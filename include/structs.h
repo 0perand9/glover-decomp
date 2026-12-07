@@ -1767,4 +1767,27 @@ typedef struct Unk80150EA4Elem {
     /* 0x04 */ s32 unk04;
 } Unk80150EA4Elem;
 
+/* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct {
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    s32 unk0C;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    s32 unk1C;
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2C;
+    s32 unk30;
+    s32 unk34;
+    s32 unk38;
+    s32 unk3C;
+    s32 unk40;
+    s32 unk44;
+    s32 unk48;
+} Unk80150EA4Obj;
+
 #endif /* STRUCTS_H */
