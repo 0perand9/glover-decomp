@@ -57,11 +57,6 @@
  * with lbu/sb and divides by the second -- where both this file and that one
  * had carried a single unverified s16. */
 
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x70 */ s32 count;
-} ListN;
-
 extern ListN D_802AAF60;
 
 typedef struct ActCol {

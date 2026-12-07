@@ -286,11 +286,6 @@ struct PlatCat {
     /* 0x14 */ s16   unk14;
 };
 
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x70 */ s32 count;
-} ListN;
-
 typedef struct ListO {
     /* 0x00 */ NodeO sentinel;
     /* 0x80 */ s32 count;

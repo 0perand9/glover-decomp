@@ -324,11 +324,6 @@ typedef struct ListO {
     /* 0x80 */ s32   count;
 } ListO;
 
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
-    /* 0x70 */ s32   count;
-} ListN;
-
 extern ListO   D_802AA7A0;
 extern ListN   D_802AAF60;
 

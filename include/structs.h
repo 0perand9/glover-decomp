@@ -2060,4 +2060,10 @@ typedef struct Unk8028F82C {
     /* 0x0C */ s32 unk0C;
 } Unk8028F82C;
 
+/* ListN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct ListN {
+    /* 0x00 */ NodeN sentinel;
+    /* 0x70 */ s32 count;
+} ListN;
+
 #endif /* STRUCTS_H */
