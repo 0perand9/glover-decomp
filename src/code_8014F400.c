@@ -314,7 +314,6 @@ extern Bank D_8028F828[];
 extern void memcpy(void *dst, void *src, s32 len);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern Unk8028F7D8 D_8028F7D8[5];
 extern f32 func_801C4030(f32 arg0);
 
 
