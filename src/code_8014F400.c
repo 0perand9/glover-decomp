@@ -79,12 +79,6 @@ typedef struct {
     /* 0x8 */ s32 unk08;
 } Unk8028F7D8;
 
-typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-} Unk80151EC0;
-
 typedef struct Unk80152220 {
     s32 unk00;
     s8 pad04[0x30];

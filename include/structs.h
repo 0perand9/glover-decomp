@@ -1983,4 +1983,11 @@ typedef struct Unk58 {
     /* 0x22 */ u16   unk22;
 } Unk58;
 
+/* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct {
+    s16 unk00;
+    s16 unk02;
+    Vec3f *unk04;
+} Unk80151EC0;
+
 #endif /* STRUCTS_H */
