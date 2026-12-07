@@ -187,6 +187,41 @@
  * What it still says is in the second round's last paragraph: the copy T
  * was made behind the allocation call (it has a call-clobbered register)
  * and was still referenced after cse.
+ *
+ * FOURTH ROUND: -O3, and what cse must have seen.
+ *   -O3 (-finline-functions) with the `__inline` keyword deleted builds the
+ *   same 132 words as -O2 with it, for the plain call and for
+ *   `n = ...; n = f(n); ... = n` (133), and func_80191120 stays 80/80 under
+ *   -O3.  So the keyword is not needed if the object is an -O3 one, and -O3
+ *   changes nothing about (A) or (B).
+ *
+ *   Two corrections to the second round, from the .rtl/.cse/.sched/.lreg
+ *   dumps of the `n = f(n)` build:
+ *   - "T was made behind the call" does not follow.  integrate.c emits the
+ *     argument copies ahead of the body (insns 56/58 ahead of the allocation
+ *     call) and sched1 moves a register copy across the call (58 sits behind
+ *     it in .lreg), so the ROM's position of T and S says nothing about
+ *     where they were written.
+ *   - the ROM's `addiu $t0,$a2,0x40` is the RTL as mips.c's block_move_loop
+ *     emits it (`final = src_reg + 64`); every build has it rewritten to the
+ *     long-lived pointer by cse (canon_reg takes the class's first register)
+ *     and local-alloc cannot have put it back: optimize_reg_copy_1 on
+ *     `src_reg = S` only fires if S dies inside the block, and S is $s3,
+ *     read again behind the copy loop (0x80191370, 0x801913DC).
+ *   So at cse time the register the block move copied its source address
+ *   from was in an equivalence class whose first register had its last
+ *   textual reference ahead of the copy loop's `bne` (cse.c make_regs_eqv:
+ *   src_reg only becomes the class's first if it outlives it), i.e. cse did
+ *   not know, at that insn, that the block move's source and the pointer
+ *   `->count` is read through were the same value -- although the ROM's
+ *   `addu $a2,$s3` copies from that very pointer.  With (A) that is two
+ *   signs of one thing: the mesh copy was not in the same cse block (and not
+ *   in the same sched1 block) as what stands ahead of it, and something that
+ *   was a label through sched1 is gone from the ROM -- which is what jump2
+ *   does to a branch whose arm has emptied (delete_jump takes the test's
+ *   computation with it).  No spelling of that has evidence in the ROM, so
+ *   none was built into a candidate; the `do {} while (0)` probe remains the
+ *   only form that shows the mechanism, and it stops at (B).
  */
 #include "common.h"
 #include "structs.h"

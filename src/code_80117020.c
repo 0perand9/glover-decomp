@@ -73,7 +73,7 @@ typedef struct MenuItem {
 } MenuItem; /* 0x14 */
 
 typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
     /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
@@ -118,12 +118,12 @@ void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
 void func_8012519C(void);
 void func_8012643C(void);
-s32  func_801100B8(s32 *input, State *state);
+s32  func_801100B8(MenuInput *input, State *state);
 void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
-s32 func_80117020(s32 *arg0, State *arg1) {
+s32 func_80117020(MenuInput *arg0, State *arg1) {
     s32 i;
 
     if (D_801E64C8 == 0) {
@@ -306,7 +306,7 @@ s32 func_80118580(void) {
  * the two volume levels (D_801E65C4 on the upper row, D_801E65C0 on the
  * lower; a segment past (level - 5) / 10 is dimmed to 0x5A), four banners,
  * the glove, and the horn and note sprites with their animation records. */
-s32 func_80118590(s32 *arg0, State *arg1) {
+s32 func_80118590(MenuInput *arg0, State *arg1) {
     s32 i;
 
     func_8010E560();

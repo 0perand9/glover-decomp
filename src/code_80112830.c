@@ -41,7 +41,7 @@ typedef struct MenuItem {
 } MenuItem; /* 0x14 */
 
 typedef struct State {
-    /* 0x00 */ s32 (*funcs[7])(s32 *, struct State *);
+    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
     /* 0x1C */ u32 cur;
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
@@ -153,7 +153,7 @@ void func_80112830(void) {
  * calls func_8010EEF8 makes, with a name of their own for the allocation and
  * no quaternion pass), the glove as the fifth foreground actor, and the four
  * swing slots. The banners are shifted sideways by D_801E660C. */
-s32 func_801128C8(s32 *arg0, State *arg1) {
+s32 func_801128C8(MenuInput *arg0, State *arg1) {
     func_8010E560();
     D_801E65B0 = 1;
     arg1->cur = 1;
@@ -219,7 +219,7 @@ s32 func_801128C8(s32 *arg0, State *arg1) {
     return 1;
 }
 
-s32 func_80112E18(s32 *arg0, State *arg1) {
+s32 func_80112E18(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_8010F23C(4);
         if (D_801E58A4 == 9 || D_801E58A4 == 12) {

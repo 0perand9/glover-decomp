@@ -254,9 +254,11 @@ typedef struct ActBeh {
     /* 0x30 */ f32 unk30;           /* 80197360: passed on as a float argument,
                                      * lw $a3,0x30($v0) at 0x80199A38 (func_8019993C) */
     /* 0x34 */ f32 unk34;           /* 801AE510: lwc1 0x34($v0) at 0x801B10F8 (func_801B10B8) */
-    /* 0x38 */ f32 unk38;           /* 801A8E30: swc1 0x38($v0) at 0x801A9FA8 (func_801A96A8) */
+    /* 0x38 */ f32 unk38;           /* 801A8E30: swc1 0x38($v0) at 0x801A9FA8 (func_801A96A8);
+                                     * 8015C350: lwc1 0x38($v0) at 0x8015D2FC (func_8015D020) */
     /* 0x3C */ f32 unk3C;           /* 801AE510: lwc1 0x3C($v0) at 0x801B2284 (func_801B10B8) */
-    /* 0x40 */ f32 unk40;           /* 801A8E30: swc1 0x40($v0) at 0x801A9FC8 (func_801A96A8) */
+    /* 0x40 */ f32 unk40;           /* 801A8E30: swc1 0x40($v0) at 0x801A9FC8 (func_801A96A8);
+                                     * 8015C350: lwc1 0x40($v0) at 0x8015D2C4 (func_8015D020) */
     /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
     /* 0x48 */ f32 unk48;           /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
                                      * func_801A40F4). 80191120 names it too; no instruction of its own */
@@ -289,7 +291,8 @@ typedef struct ActStats {
     /* 0x0A */ u8  unk0A;           /* named by 801B4010 ("it has been under one"). 80165340 clears the
                                      * ball's: `sb $zero,0xA($v0)` at 0x80168950 and `sb $zero,0xA($t0)` at
                                      * 0x80169488 (func_80167604) */
-    /* 0x0B */ u8  unk0B;           /* 80155B90: sb 0xB($v1) at 0x8015A6D8 (func_80158F84) */
+    /* 0x0B */ u8  unk0B;           /* 80155B90: sb 0xB($v1) at 0x8015A6D8 (func_80158F84);
+                                     * 8015C350: sb $zero,0xB($v0) at 0x8015E164 (func_8015E0A0) */
     /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
     /* 0x10 */ f32 unk10;           /* 801425D0 */
     /* 0x14 */ f32 unk14;           /* 801425D0 */
@@ -1643,5 +1646,31 @@ typedef struct SeqList {
     /* 0x14 */ u8  pad14[0x4C];
     /* 0x60 */ s32 count;           /* 8012ACC0, 80139D70 */
 } SeqList;
+
+/* What a front-end state handler is handed as its first argument (State's
+ * funcs[], src/code_8010E0D0.c): the tick's input code -- 0/1 stick down/up,
+ * 2/3 next/previous, 4 select, 5 back, 6 nothing -- as the first member of a
+ * record, not as a bare `s32 *`.
+ *
+ * The ROM shows it at one site, func_80110598 (src/code_80110520.c) at
+ * 0x80111CF8: `arg0->code = 6; D_801E65A8 = 0; arg1->cur = D_801F6860;`
+ * reads D_801F6860 AHEAD of the store through arg0. sched1 lifts a fixed
+ * scalar's load over a varying store only when that store is a member store
+ * (true_dependence's MEM_IN_STRUCT_P exemption). Through `s32 *arg0` the
+ * .sched dump has the load depending on the store, and all six orders of the
+ * three statements leave it behind (1893 of 1896 words at best); through the
+ * member the dependence is gone and the source order above is exact. The one
+ * other spelling that reaches the ROM's order is the forbidden one, reading
+ * D_801F6860 into a single-use local first.
+ * Nothing contradicts it: with the record every handler of the five screen
+ * objects, func_801100B8 and the two callers that own the word
+ * (func_8010FC84's `input`, func_801282BC's `mode`) are byte-identical
+ * (make objcheck, 170 of 170 objects; func_80115CE4's two store pairs
+ * included), and so are the two complete bodies held in notes/nearmiss
+ * (func_801170DC, func_80112F80).
+ * Only the first word is shown: no handler reads past it. */
+typedef struct MenuInput {
+    /* 0x00 */ s32 code;
+} MenuInput;
 
 #endif /* STRUCTS_H */

@@ -43,15 +43,14 @@ code_80114740.c, code_80118B70.c and code_8012ACC0.c have no pragma left.
   function in the source and `D_801F69D0` in symbol_addrs.txt a from-scratch
   split and `make verify` report the ROM identical. Nothing of that is
   committed: the pragma stands.
-- `func_80110598` (code_80110520.c, 1896 instructions): **near-miss, two
-  sites.** notes/nearmiss/func_80110598_1877of1896.c (1894 instructions
-  built, LCS 1877/1896, not linked). (A) the third button's text row,
-  fifteen instructions: the ROM multiplies by three in both arms of the
-  condition and reuses the flag it tested in the false arm; no spelling
-  found. (B) one load of D_801F6860 that the ROM schedules ahead of a store
-  through `arg0`: exact when that store is a member store through a struct
-  pointer, which would make the handlers' first argument a record -- a
-  question for the owner, not for one function.
+- `func_80110598` (code_80110520.c, 1896 instructions): **LANDED since, on
+  feat/allc-110598** (the near-miss file is gone). (A) the third button's
+  text row is `D_801E65A0 + 2 + (D_801E65A0 ? (D_801EAB24 == D_801F6864) : 0)`:
+  fold distributes `+` and then the row scale over a conditional addend and
+  saves the other operand, which is the ROM's multiply in both arms. (B) the
+  handlers' first argument is a record, `MenuInput` in include/structs.h:
+  every handler in the seven objects is byte-identical with it and this site
+  needs it. The evidence is at the function and at the declaration.
 
 ## main2z
 

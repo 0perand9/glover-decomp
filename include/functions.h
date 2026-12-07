@@ -37,7 +37,7 @@ void func_8010E6AC(void);
 /* As src/code_8010E0D0.c defines it. (code_8019A990.c) */
 void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void func_8010F94C(void);
-void func_8010F9C0(s32 *arg0);
+void func_8010F9C0(MenuInput *arg0);
 void func_8010FC84(void);
 
 /* src/code_8011AB30.c */
@@ -253,7 +253,6 @@ void func_8015C840(Actor *arg0);
 void func_8015C924(Actor *arg0);
 void func_8015CB44(Actor *arg0);
 void func_8015CC70(f32 *arg0, f32 *arg1);
-void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void func_80160228(Actor *arg0, s32 arg1);
 void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
 void func_80160610(Actor *arg0, f32 arg1, f32 arg2);
