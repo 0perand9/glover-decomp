@@ -323,7 +323,8 @@ segments:
       # 0x70F0 is its 16-aligned "$Revision:" rcsid pair.
       - [0x70E4, rodata, main_rdata2a1pre]
       - [0x70F0, rodata, main_rdata2a1]
-      # code_8014A5C0 (the HUD/sprite cluster) owns 0x7434..0x75F4, the run the
+      # code_8014A5C0 (the HUD/sprite cluster) owns 0x7440..0x75F4 (0x7434 before
+      # its "$Revision:" pair became `#ident` lines, see the cut below), the run the
       # `c` segment comment below already derives from the rcsid markers. It was
       # previously carved WITHOUT a .rodata subsegment on the reasoning that the
       # TU contains no jump table and therefore needs none. That reasoning is
@@ -338,10 +339,13 @@ segments:
       # cc1's: 0x8010659C, 0x801065CC and 0x801065D4 hold doubles at 4-byte
       # alignment, which cc1 never emits (it 8-aligns its own pool) and which
       # fixup_asm's li.d rewrite reproduces exactly.
-      # The block starts 4 mod 8, so as with code_801425D0 nothing inside it may
-      # carry an .align 3 -- every 8-byte constant is typed as an f32 pair in
+      # The pooled doubles sit 4 mod 8, so nothing inside the block may carry an
+      # .align 3 -- every 8-byte constant is typed as an f32 pair in
       # symbol_addrs.txt to stop spimdisasm emitting one.
-      - [0x7434, .rodata, code_8014A5C0]
+      # The cut is AT the "$Revision:" pair (0x7440), which the .c emits from two
+      # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
+      # the compiler's and rides at the end of main_rdata2a1.
+      - [0x7440, .rodata, code_8014A5C0]
       # 0x75F4 is the next object's unreferenced 12-byte build stamp followed by
       # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
       # in this ROM emits ahead of its own literals.

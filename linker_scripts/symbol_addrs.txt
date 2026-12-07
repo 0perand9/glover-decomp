@@ -137,22 +137,11 @@ D_801095E0 = 0x801095E0; // type:f32 size:0x4
 D_801095E4 = 0x801095E4; // type:f32 size:0x4
 D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
 
-// code_8014A5C0 owns ROM 0x7434..0x75F4 of .rodata (see glover.yaml for why).
-// These are the members of that block that no remaining GLOBAL_ASM function can
-// carry: the object's own unreferenced build stamp and "$Revision:" rcsid pair
-// at the head of the run, and the literals whose only referents are functions
-// that are already C and name them as externs. Migration would attach them to
-// asm that no longer exists, so they are emitted standalone and listed in
-// code_8014A5C0.c in rodata address order.
-D_80106434 = 0x80106434; // force_not_migration:True
-D_80106464 = 0x80106464; // force_not_migration:True
-D_8010646C = 0x8010646C; // force_not_migration:True
-D_80106548 = 0x80106548; // force_not_migration:True
-D_80106554 = 0x80106554; // force_not_migration:True
-D_80106564 = 0x80106564; // force_not_migration:True
-D_80106574 = 0x80106574; // force_not_migration:True
-D_80106580 = 0x80106580; // force_not_migration:True
-D_80106588 = 0x80106588; // force_not_migration:True
+// code_8014A5C0 owns ROM 0x7440..0x75F4 of .rodata (see glover.yaml for why).
+// The "$Revision:" pair and the eight strings that used to be listed here as
+// force_not_migration blobs are emitted by the C now (two `#ident` lines and
+// string literals at their use sites), so the entries are gone with the
+// pragmas that included them.
 
 // code_801425D0 owns ROM 0x6F74..0x70E4 of .rodata. The block's rodata for
 // functions that are already decompiled: their literals are referenced from C
