@@ -355,6 +355,13 @@ build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80180A80.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x99D0..0x9BA0 and its last literal,
+# func_80181DC8's 17-entry pool, ends at 0x9B9C; the zero word up to
+# code_80182090's pair belongs to no symbol, so the section's own trailing
+# .align emits it (as for code_801779C0 above; the two functions behind
+# func_80181DC8 pool nothing, so the end of the section is the end of that
+# pool). Until this line the same .align was an asm() statement in the .c.
+build/src/code_80180A80.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80182090.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # This object's .rodata run is ROM 0x9BA0..0xA4F0 and its last literal,
@@ -369,6 +376,12 @@ build/src/code_80182090.c.o: FIXUPFLAGS := --pad-rodata16
 # calls. Assembler stays at -O1 so gas neither fills nor swaps delay slots.
 build/src/code_80188F90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0xA4F0..0xA590 and its last literal,
+# func_8018A050's 8.0f, ends at 0xA584; the three zero words up to
+# code_8018A9D0's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for code_801779C0 above). Until this line the same
+# .align was an asm() statement at the end of the .c.
+build/src/code_80188F90.c.o: FIXUPFLAGS := --pad-rodata16
 # --- the fourteen objects carved out of main1f, vram 0x8018A9D0-0x801BC710 ---
 # All -O2, and that is measured for the whole subsegment rather than inferred
 # from a neighbour: there is not one "addu $fp, $sp, $zero" anywhere in main1f,

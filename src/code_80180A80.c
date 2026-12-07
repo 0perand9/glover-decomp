@@ -632,26 +632,6 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
     *arg2 = b;                     /* 0x80181FC0 sb $v1 in jr's delay slot */
 }
 
-/* Run 34's trailing alignment pad, ROM 0x9B9C (vram 0x80108B9C, one zero
- * word). WHY IT IS NEEDED: func_80181DC8's 17-entry pool ends at 0x80108B9C
- * and run 35's object starts its .rodata at the 16-aligned 0x80108BA0. The
- * original linker produced the gap from the next object's 16-byte section
- * alignment; splat's script has SUBALIGN(1), which discards that, so while
- * this function was GLOBAL_ASM the zero word came from its migrated .s and
- * now that it is C nothing emits it -- without this the whole ROM above it
- * shifts down 4 bytes (measured: D_80108BA0 linked at 0x80108B9C).
- * An `.align 4` in .rdata is CONTENT, not an attribute, so gas lays the fill
- * into the section and it survives SUBALIGN(1) -- the same mechanism as
- * fixup_asm's --pad-rodata16 (devmgr.c, sirawdma.c), but kept inside this
- * file so the landing needs no Makefile change. (Measured equivalent: removing
- * this and adding `build/src/code_80180A80.c.o: FIXUPFLAGS := --pad-rodata16`
- * to the Makefile also verifies.) WHY HERE: it must sit AFTER
- * func_80181DC8, the last function in the object that pools anything (the
- * two below pool nothing), so the pad follows that pool; the object's rodata
- * starts at 0x801089D0, 16-aligned, so aligning the running offset to 16 is
- * exactly aligning the address to 0x80108BA0. */
-asm(".rdata\n\t.align\t4\n\t.text");
-
 void func_80181FC4(PathNode *node) {
     node->flags |= 2;
     if (node->unk34 != NULL) {

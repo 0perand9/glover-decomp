@@ -813,22 +813,3 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
                  | (((i * 2 + 3) * 2) & 0xFF); }
     }
 }
-
-/* This object's trailing .rodata alignment pad, ROM 0xA584..0xA58F (vram
- * 0x80109584..0x8010958F, three zero words). WHY IT IS NEEDED: func_8018A050's
- * pool is the last literal run in the object and ends at 0x80109584 (8.0f at
- * D_80109580); the next object's .rodata starts at the 16-aligned 0x80109590.
- * The original linker produced the gap from that object's 16-byte section
- * alignment; splat's script has SUBALIGN(1), which discards it, so while
- * func_8018A050 was GLOBAL_ASM the three zero words came from its migrated .s
- * (the `.float 0` x3 after D_80109580). Now that it is C nothing emits them --
- * measured: without this line the whole ROM above shifts down 12 bytes
- * (every jump-table/pointer into main reads 0xC low).
- * An `.align 4` in .rdata is CONTENT, not an attribute, so gas lays the fill
- * into the section and it survives SUBALIGN(1) -- the same in-file mechanism
- * as code_80180A80.c's pad after func_80181DC8 (equivalent to fixup_asm's
- * --pad-rodata16), so the landing needs no Makefile change. WHY HERE: it must
- * follow the last pooling function (func_8018A050 is the object's last
- * function); the object's rodata starts at 0x801094F0, 16-aligned, so aligning
- * the running offset to 16 is exactly aligning the address to 0x80109590. */
-asm(".rdata\n\t.align\t4\n\t.text");
