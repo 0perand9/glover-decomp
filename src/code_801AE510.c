@@ -469,7 +469,6 @@ extern f32 D_801F1AD8[3];
 extern s32 D_801F1AE4;
 extern s32 D_8028F1FC[];
 extern u8 D_801F21A0;
-extern Vec3f D_801EFDE8[];
 extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)

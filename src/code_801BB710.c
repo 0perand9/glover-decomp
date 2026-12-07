@@ -158,7 +158,6 @@ extern CGroup D_802993A0;
  * D_801F00A8 and the scales D_801EFDE8. */
 extern u8     D_801F21A0;
 extern u8    *D_801F00A8[];
-extern Vec3f  D_801EFDE8[];
 /* The switches that are on, bit n for record n. UNSIGNED, and the ROM
  * decides it: func_801BB9AC tests `D_80297BEC & (1 << n)` by building the
  * mask (`sllv` / `and`, 0x801BBA20 and 0x801BC078). On an s32 fold rewrites
