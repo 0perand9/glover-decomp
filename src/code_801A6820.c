@@ -32,8 +32,8 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Thirteen of the sixteen functions are C.  func_801A6C24, func_801A6FD0 and
- * func_801A7B8C are still GLOBAL_ASM.
+ * Fifteen of the sixteen functions are C.  func_801A7B8C is still
+ * GLOBAL_ASM.
  */
 
 #include "common.h"
@@ -123,10 +123,11 @@ struct ObjPlane {
     /* 0x74 */ u8    unk74;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
 }; /* 0x78 */
 
-/* The two shadow pictures ("newshadow.bmp" and "gloveprnt.bmp", bound by
- * src/code_8011C7F0.c), handed on as func_801A6844's s32. */
-extern s32 D_80297908;
-extern s32 D_8029793C;
+/* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
+ * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
+extern void *D_80297908;
+extern void *D_80297910;
+extern void *D_8029793C;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
  * it is drawn in there. */
 extern u8 D_801F0278;
@@ -356,7 +357,83 @@ void func_801A6B5C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6C24.s")
+void func_801A6FD0(Ptcl *p);
+void func_801A76CC(Ptcl *p);
+
+/* The records' frame: draws them, then ages them.
+ * Drawing sets the render state once (with or without fog) and walks the
+ * list, loading a picture (func_80154300) only when it differs from the one
+ * before -- which is why func_801A69F8 keeps records of one picture
+ * together.
+ * Ageing, per record: counts unk42 up; retires one that has faded out;
+ * counts the lifetime unk40 down and at zero starts the fade (flag 8) or
+ * retires it; steps the alpha unk2F towards unk30 by unk8A; sizes it --
+ * func_801A76CC for one on a platform with a rest block, otherwise towards
+ * unk3C by the fraction unk34, or (unk34 not positive) by a clamped step;
+ * and hands a flat blast ring that is not the player's to func_801A0064
+ * (not in level 0x28).
+ * `last` is initialised where it is declared: the ROM clears it ahead of the
+ * fog test (the `beqz`'s delay slot at 0x801A6C88), not at the loop. */
+void func_801A6C24(void) {
+    Ptcl *p;
+    Ptcl *next;
+    void *last = NULL;
+
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB6000000;
+        _g->w1 = 0x00020000;
+    }
+    gDPPipeSync(D_80202240++);
+    if (D_801ED400.enable) {
+        gDPSetRenderMode(D_80202240++, 0xC8104B50);
+        gDPSetCombine(D_80202240++, 0x1197FF, 0xFFFFFE38);
+    } else {
+        gDPSetRenderMode(D_80202240++, 0x00504B50);
+        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
+    }
+    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = p->prev) {
+        if (p->unk08 != NULL && p->unk8B == 0 && p->unk2F != 0) {
+            if (p->unk08 != last) {
+                func_80154300(p->unk08);
+            }
+            last = p->unk08;
+            func_801A6FD0(p);
+        }
+    }
+    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+        next = p->prev;
+        p->unk42++;
+        if (p->unk30 == 0 && p->unk2F == 0 && p->unk8B == 0) {
+            func_801A6FC0(p);
+        }
+        if (p->unk40 > 0) {
+            p->unk40--;
+            if (p->unk40 == 0) {
+                if (p->unk31 & 8) {
+                    p->unk30 = 0;
+                } else {
+                    func_801A6FC0(p);
+                }
+            }
+        }
+        if (p->unk2F < p->unk30) {
+            p->unk2F += p->unk8A;
+        } else if (p->unk2F > p->unk30) {
+            p->unk2F -= p->unk8A;
+        }
+        if (p->unk0C != NULL && p->unk0C->unk54 != NULL) {
+            func_801A76CC(p);
+        } else if (p->unk34 > 0.0f) {
+            p->unk38 += (p->unk3C - p->unk38) * p->unk34;
+        } else {
+            p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
+        }
+        if (D_801E7530[0].unk01 != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+            func_801A0064(p);
+        }
+    }
+}
 
 void func_801A6FC0(Ptcl *o) {
     o->unk2F = 0;
@@ -487,7 +564,7 @@ void func_801A7360(void) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
             q = func_8013FCDC(0x90, 1, "Footprint");
-            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
+            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, (s32)D_80297908, 5, 0x400);
             q->unk0C = p;
             q->unk2F = q->unk30 = 200;
             q->unk2C = q->unk2D = q->unk2E = 0;
@@ -705,7 +782,7 @@ void func_801A87CC(s16 arg0) {
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, (s32)D_8029793C, 0xE, 0x200)) {
             f->unk2F = f->unk30 = alpha;
             if (alpha == D_801F0278) {
                 f->unk2C = f->unk2D = f->unk2E = D_801F0279;
