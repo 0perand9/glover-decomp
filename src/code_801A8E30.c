@@ -40,13 +40,11 @@
  * never as a const global: that makes the constant a MEM instead of a
  * CONST_DOUBLE and moves it to a different callee-saved FP register.
  *
- * The five functions decompiled before the carve still name their pooled f32s
- * as externs (D_8010B38C, D_8010B544, ...).  That links and is byte-exact, but
- * it is not what the original source said, and it costs a hand-written
- * standalone pragma plus a force_not_migration:True entry per literal to keep
- * the bytes in the run.  Writing the literal in the function is the better
- * spelling now that it is available; the externs are left alone only because
- * each change has to be re-verified.
+ * The functions decompiled before the carve used to name their pooled f32s
+ * as externs (D_8010B38C, D_8010B3A8, D_8010B544), each with a standalone
+ * pragma to keep its bytes in the run.  They now write the literal -- 1600.0f
+ * in func_801AAA98, -8.0f in func_801AB0AC, 5.0f in func_801AE2E8 -- and the
+ * pool entry falls at the same address by itself.
  *
  * WHAT THE CARVE FIXED, corrected from the pre-carve note in this header.
  * That note said a pooled double "cannot be referenced at all: every one of
@@ -236,9 +234,6 @@ extern s16 D_801F19B0;
 extern f32 D_801F1998;
 extern f32 D_801EEC14[];
 extern s32 D_80297BEC;
-extern f32 D_8010B38C;
-extern f32 D_8010B3A8;
-extern f32 D_8010B544;
 
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);
@@ -308,13 +303,15 @@ __inline void func_801A8E54(Bullet *n) {
 
 /* THE HEAD OF THIS OBJECT'S OWN .rodata RUN (rcsid run 45, ROM
  * 0xC200..0xC570): the unreferenced 0x24-byte "$Revision:" pair every source
- * file in this ROM emits.  Nothing points at it, so rodata migration cannot
- * place it and splat drops it wherever its own ordering falls.  It has to lead
- * the file's rodata by hand or every later literal in the run is emitted 0x24
- * bytes early.  Everything below is in ascending rodata order for the same
- * reason: within an owned block the order of the units in this .c IS the order
- * of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B200.s")
+ * file in this ROM emits, written as the two `#ident` lines it came from.
+ * cc1 puts them at the head of .rdata, unlabelled and unaligned
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata:
+ * within an owned block the order of the units in this .c IS the order of
+ * the bytes. Until this was done the pair was a GLOBAL_ASM pragma for
+ * D_8010B200. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* Unlinks a node from the D_8029F210 registry: the exact inverse of the inline
  * append func_801A8E54 above, built from the same two-tally kind test.  The
@@ -478,7 +475,7 @@ void func_801AAA98(Actor *b) {
 
     func_80178134(0x6A, pos, 100, 128);
     func_801B7344(pos, 5, 1.0f);
-    if (func_80148EBC(&D_80290300.unk00C, pos) < D_8010B38C) {
+    if (func_80148EBC(&D_80290300.unk00C, pos) < 1600.0f) {
         func_801743A8(2, 1);
     }
 }
@@ -559,12 +556,6 @@ void func_801AAD50(Actor *b) {
 void func_801AADDC(Actor *b) {
     func_801AA8D4(b);
 }
-
-/* func_801AAA98's own pooled 0.2f.  That function is already C and names the
- * constant as an extern, so there is no .s for the bytes to ride along in and
- * migration would drop them: linker_scripts/symbol_addrs.txt blocks migration
- * and they come in here, at the address they occupy in the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B38C.s")
 
 /* Spawns a burst of six randomised effects at this body's position, then fires
  * off a fixed sequence of follow-up effects/sounds.
@@ -664,7 +655,7 @@ s32 func_801AB0AC(Bullet *o) {
     if (o->unk15C >= 21) {
         if (o->act.unkD8->unk188 != 0) {
             if (o->act.unkD8->unk189 == 0) {
-                if (o->act.unk64.y <= D_8010B3A8) {
+                if (o->act.unk64.y <= -8.0f) {
                     return 1;
                 }
             }
@@ -672,9 +663,6 @@ s32 func_801AB0AC(Bullet *o) {
     }
     return 0;
 }
-
-/* func_801AB0AC's own pooled literal -- same case as D_8010B38C above. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B3A8.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AB140.s")
 
@@ -1088,10 +1076,6 @@ void func_801ADAF8(Bullet *b) {
     }
 }
 
-/* func_801AE2E8's own pooled literal -- same case as D_8010B38C above: the
- * function is C, so migration has nowhere to put the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/D_8010B544.s")
-
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ADDC4.s")
 
 /* The i == 4 test is spelled inverted -- `if (i != 4) { table } else { call }`
@@ -1205,7 +1189,7 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2) {
         p->unkE8.unk34 = 0xF;
         p->unkE8.unk24.unk0E = 0xF;
         p->act.unk28 = p->act.unk28 | 1;
-        p->act.unk34.y = p->act.unk34.y - D_8010B544;
+        p->act.unk34.y = p->act.unk34.y - 5.0f;
     }
 }
 
