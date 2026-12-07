@@ -133,6 +133,7 @@ struct ActCol {
     /* 0x178 */ u8 unk178[0x10];
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189;
+    /* 0x18A */ u8 unk18A;
 };
 
 /* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
@@ -247,6 +248,8 @@ extern s32 D_8029F43C;
 extern s32 D_8029F460;
 extern f32 D_801F1A78;
 extern f32 D_801F1A7C;
+extern f32 D_801F1A80;
+extern f32 D_801F1A84;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
 extern s16 D_801F19B0;
@@ -272,6 +275,10 @@ f32 sqrtf(f32 x);
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+/* Defined in code_80155B90.c on a view of its own; what it is handed here is
+ * Glover's actor. */
+void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);
@@ -1085,7 +1092,125 @@ s32 func_801AC398(Bullet *b) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801AC518.s")
+/* Slot-1 handler of record -7: a drifting sphere bigger than Glover
+ * (D_802902D8), which takes him in.  Bit 0 of D_8028FBD8.unk55C says one of
+ * them holds him.  While that is set the sphere just rises on
+ * func_80149724's wave, wanders and speeds up like func_801AC398's;
+ * otherwise it homes on him (unk164).  Above y = 320 it is done (returns 1).
+ * Then, if it is the bigger of the two and nothing holds him yet:
+ *  - his centre well inside it (closer than its radius less half his): it
+ *    takes him -- sets the bit, mixes the two velocities (func_801493EC),
+ *    pushes him out to its own surface (func_80155B90) and, once he rests on
+ *    something, hands him its own rise.  In his state 0x13 with
+ *    D_8028FBD8.unk12 == 1 he knocks it down instead and costs it one of its
+ *    unkD4->unk00; at none it is marked (unk24 = 1).
+ *  - the two merely touching: they are drawn together, the sphere at 1.5
+ *    along the line to him plus his velocity, he stopped dead on that line
+ *    in state 0x12 and nudged along it otherwise; a ball he is holding is
+ *    let go (func_80167604(9)).
+ *
+ * The radius test is `b > his`: the ROM loads the bullet's first
+ * (0x801AC74C) and compares the other way round. */
+s32 func_801AC518(Bullet *b) {
+    Vec3f d;
+    f32 bob;
+    f32 s;
+    f32 dist;
+
+    b->act.unk26 = 100;
+    if (D_8028FBD8.unk55C & 1) {
+        b->unk164 = NULL;
+        bob = func_80149724(12.0f, 0.0f, D_802004E0) / 10.0f;
+        if (bob > 0.0f) {
+            bob = bob * 2.5;
+        }
+        b->act.unk58.y += bob;
+        if (sqrtf(b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z) == 0.0f) {
+            b->act.unk58.x = 0.1f;
+        }
+        func_801490AC(&b->act.unk58, &b->act.unk58, (f32)(func_80147000(21) - 10) / 100.0f);
+        b->act.unk58.x *= D_801F0330[b->kind].unk88 + 1.0f;
+        b->act.unk58.z *= D_801F0330[b->kind].unk88 + 1.0f;
+    } else {
+        b->unk164 = &D_802902D8;
+    }
+    if (b->act.unk34.y > 320.0f) {
+        return 1;
+    }
+    if (b->act.unkBC.x != D_801F1A84) {
+        s = b->act.unkD8->unk058[0].unk18 * D_801F1A84 / b->act.unkD8->unk058[0].unk1C;
+        b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
+        b->act.unkCC->unk08 = b->act.unk30 * 0.85;
+    }
+    if (b->act.unkD4->unk18.f < D_801F1A80) {
+        b->act.unkD4->unk18.f = D_801F1A80;
+    }
+    if (b->act.unk30 > D_802902D8.unk30 && !(D_8028FBD8.unk55C & 1)) {
+        dist = func_80148E48(&b->act.unk34, &D_802902D8.unk34);
+        if (dist < b->act.unk30 - D_802902D8.unk30 / 2.0f) {
+            b->unk164 = NULL;
+            if (b->act.unkD8->unk18A != 0) {
+                b->act.unk58.y = b->act.unk34.y - b->act.unk40.y;
+            }
+            D_8028FBD8.unk504 = 2;
+            D_8028FBD8.unk55C |= 1;
+            if (b->unk160 & 2) {
+                b->unk160 &= ~2;
+                b->act.unk58.y = 0.0f;
+            }
+            func_801493EC(&b->act.unk58, &b->act.unk58, 0.9f, &D_802902D8.unk58, 0.1f);
+            func_80155B90(&D_802902D8, &b->act.unk34, b->act.unk30);
+            if (D_802902D8.unkD8->unk188 != 0) {
+                func_80149318(&D_802902D8.unk58, &b->act.unk58);
+                D_802902D8.unk58.x *= 0.6;
+                D_802902D8.unk58.z *= 0.6;
+                D_802902D8.unk58.y = b->act.unk58.y;
+            }
+            if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 1) {
+                func_801B10B8(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.unkD0->unk30);
+                b->act.unkD4->unk1C = b->act.unkD0->unk3C * -3.141592654 / 10.0;
+                b->act.unk26 = 200;
+                b->act.unk28 |= 0x1000000;
+                b->act.unk58.y -= 5.0f;
+                if (--b->act.unkD4->unk00 == 0) {
+                    b->act.unk24 = 1;
+                }
+            } else if (!(b->act.unk28 & 0x1000000) || b->act.unk58.y >= -0.5) {
+                b->act.unk28 &= ~0x1000000;
+                bob = func_80149724(12.0f, 0.0f, D_802004E0) / 10.0f;
+                if (bob > 0.0f) {
+                    bob = bob * 2.5;
+                }
+                b->act.unk58.y += bob;
+            }
+        } else if (dist < b->act.unk30 + D_802902D8.unk30) {
+            if (D_802902D8.unkD4->unk04 == 0x12 || D_802902D8.unkD4->unk04 == 0x13) {
+                D_8028FBD8.unk55C |= 1;
+            }
+            if (D_8029F978.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0) {
+                func_80167604(9);
+            }
+            d.x = D_802902D8.unk34.x - b->act.unk34.x;
+            d.y = D_802902D8.unk34.y - b->act.unk34.y;
+            d.z = D_802902D8.unk34.z - b->act.unk34.z;
+            func_80149568(&d);
+            d.x *= 1.5;
+            d.y *= 1.5;
+            d.z *= 1.5;
+            b->act.unk58.x = d.x + D_802902D8.unk58.x;
+            b->act.unk58.y = d.y + D_802902D8.unk58.y;
+            b->act.unk58.z = d.z + D_802902D8.unk58.z;
+            func_801492D4(&d);
+            if (D_802902D8.unkD4->unk04 == 0x12) {
+                D_802902D8.unk58 = d;
+            } else {
+                func_80148D50(&D_802902D8.unk58, &d, 0.2f);
+            }
+        }
+    }
+    return 0;
+}
+
 
 /* vel's initializer is the twelve bytes at 0x8010B4EC: cc1 puts it in this
  * function's .rdata chunk, ahead of its float pool, and copies it with three
