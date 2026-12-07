@@ -171,25 +171,24 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
 
-/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape (only
- * cn[3], the alpha, is reached) and Mtx the RSP fixed-point matrix of
- * include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
+/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape, the
+ * type of the four a Ptcl carries (include/structs.h), and Mtx the RSP
+ * fixed-point matrix of include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
  * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
  * D_801F0238 is declared MtxF as code_801425D0.c does (it copies it, 0x40
  * bytes, into ActShad.unk10); the bytes are four Vtx-shaped records, and the
  * only use here is the address. */
-typedef struct Vtx {
-    /* 0x00 */ s16 ob[3];
-    /* 0x06 */ u16 flag;
-    /* 0x08 */ s16 tc[2];
-    /* 0x0C */ u8  cn[4];
-} Vtx;
+typedef PtclVtx Vtx;
 
 typedef union {
     s32 m[4][4];
     s16 i[16];
 } Mtx;
 
+/* This object's .data begins at 0x801F0230 with eight bytes of which only
+ * this halfword is ever touched: func_801A6FD0 stores the picture's unk18
+ * in it. Then the quad D_801F0238. */
+extern s16 D_801F0232;
 extern MtxF D_801F0238;
 extern s32 D_801EC86C;
 
@@ -364,7 +363,113 @@ void func_801A6FC0(Ptcl *o) {
     o->unk8B = 5;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A6FD0.s")
+/* Draws a record: a textured quad of half-size 10 lying in the plane of its
+ * normal, scaled by unk38, tinted by its colour and alpha. One riding a
+ * platform that has no rest block is carried by it (its offset turned by
+ * the platform's rotation and added to its position, and the stored normal
+ * pointer used); the platform's collision is rebuilt first if it is stale.
+ * The four vertices are the record's own and are filled in here every time,
+ * in the order written: with more than 32 stores pending sched1 gives up
+ * tracking them, which is what scatters the ROM's order (0x801A71F0..
+ * 0x801A72D0). unk88 is the texture's extent in s and t. The second triangle
+ * is drawn only for flag 0x20. */
+void func_801A6FD0(Ptcl *p) {
+    Quat q;
+    MtxF rot;
+    MtxF scale;
+    MtxF trans;
+    MtxF m;
+    Vec3f pos;
+    Vec3f *dir;
+
+    D_801F0232 = ((Src *)p->unk08)->unk18;
+    gDPSetPrimColor(D_80202240++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
+    dir = &p->unk20;
+    if (p->unk0C != NULL && p->unk0C->unk54 == NULL) {
+        func_801499A0(&pos, &p->unk14, &p->unk0C->act.unk9C);
+        pos.x += p->unk0C->act.unk34.x;
+        pos.y += p->unk0C->act.unk34.y;
+        pos.z += p->unk0C->act.unk34.z;
+        if (p->unk0C->unk6E < D_802004E0) {
+            func_8017D7B8(p->unk0C);
+        }
+        dir = p->unk10;
+    } else {
+        pos = p->unk14;
+    }
+    func_80149C4C(&q, dir);
+    func_801484F0(&q, &rot);
+    guTranslateF(trans.m, pos.x, pos.y, pos.z);
+    guScaleF(scale.m, p->unk38, 1.0f, p->unk38);
+    guMtxCatF(rot.m, trans.m, m.m);
+    guMtxCatF(scale.m, m.m, m.m);
+    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0x01040040;
+        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+    }
+    p->unk48[0].ob[0] = 10;
+    p->unk48[0].ob[1] = 0;
+    p->unk48[0].ob[2] = 10;
+    p->unk48[0].flag = 0;
+    p->unk48[0].tc[0] = 0;
+    p->unk48[0].tc[1] = 0;
+    p->unk48[0].cn[0] = 0xFF;
+    p->unk48[0].cn[1] = 0xFF;
+    p->unk48[0].cn[2] = 0xFF;
+    p->unk48[0].cn[3] = p->unk2F;
+    p->unk48[1].ob[0] = 10;
+    p->unk48[1].ob[1] = 0;
+    p->unk48[1].ob[2] = -10;
+    p->unk48[1].flag = 0;
+    p->unk48[1].tc[0] = 0;
+    p->unk48[1].tc[1] = p->unk88;
+    p->unk48[1].cn[0] = 0xFF;
+    p->unk48[1].cn[1] = 0xFF;
+    p->unk48[1].cn[2] = 0xFF;
+    p->unk48[1].cn[3] = p->unk2F;
+    p->unk48[2].ob[0] = -10;
+    p->unk48[2].ob[1] = 0;
+    p->unk48[2].ob[2] = -10;
+    p->unk48[2].flag = 0;
+    p->unk48[2].tc[0] = p->unk88;
+    p->unk48[2].tc[1] = p->unk88;
+    p->unk48[2].cn[0] = 0xFF;
+    p->unk48[2].cn[1] = 0xFF;
+    p->unk48[2].cn[2] = 0xFF;
+    p->unk48[2].cn[3] = p->unk2F;
+    p->unk48[3].ob[0] = -10;
+    p->unk48[3].ob[1] = 0;
+    p->unk48[3].ob[2] = 10;
+    p->unk48[3].flag = 0;
+    p->unk48[3].tc[0] = p->unk88;
+    p->unk48[3].tc[1] = 0;
+    p->unk48[3].cn[0] = 0xFF;
+    p->unk48[3].cn[1] = 0xFF;
+    p->unk48[3].cn[2] = 0xFF;
+    p->unk48[3].cn[3] = p->unk2F;
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0x0400103F;
+        _g->w1 = (u32)p->unk48;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB1040002;
+        _g->w1 = 0x00060004;
+    }
+    if (p->unk31 & 0x20) {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xB1000402;
+        _g->w1 = 0x00040006;
+    }
+    {
+        Gfx *_g = D_80202240++;
+        _g->w0 = 0xBD000000;
+        _g->w1 = 0;
+    }
+}
 
 /* Gives every platform that has a rest block a shadow: a "Footprint" record
  * on the ground below it (the name is the ROM's, and it is one string for

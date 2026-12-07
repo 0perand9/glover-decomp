@@ -833,6 +833,18 @@ typedef struct PlatList {
 
 /* ---- the footprint record -------------------------------------------------- */
 
+/* One RSP vertex, the SDK's Vtx_t: position, flag, texture coordinates,
+ * colour. A Ptcl carries four of them (below). Five files have a `Vtx` of
+ * their own with this shape; this one has a tag of its own so that it
+ * collides with none of them (code_801A6820.c makes its Vtx this type). */
+typedef struct PtclVtx {
+    /* 0x00 */ s16 ob[3];
+    /* 0x06 */ u16 flag;
+    /* 0x08 */ s16 tc[2];
+    /* 0x0C */ u8  cn[4];
+} PtclVtx; /* 0x10 */
+
+
 /* 0x90 bytes, and the size is the ROM's: it is allocated as
  * func_8013FCDC(0x90, 1, "Footprint") (0x801A73F4, 0x801A8A78, 0x801AD808,
  * 0x801B5348, 0x801B6214) and (0x90, 1, "Footprnt") (0x80176CAC,
@@ -885,7 +897,10 @@ typedef struct Ptcl {
     /* 0x40 */ s16    unk40;         /* 801A6820: sh at 0x801A68FC of a bare trunc.w.s of an f32;
                                       * signed by the ROM (as u16 func_801A6844 is 41/109) */
     /* 0x42 */ s16    unk42;         /* signed by the ROM: lh at 0x801A6AB0, slt against an s32 */
-    /* 0x44 */ u8     pad44[0x44];
+    /* 0x44 */ u8     pad44[4];
+    /* 0x48 */ PtclVtx unk48[4];     /* 801A6820: the quad it is drawn with. func_801A6FD0 fills the
+                                      * four in (sh 0x48..0x82, sb 0x54..0x87 off the record) and
+                                      * hands their address to the RSP (addiu 0x48 at 0x801A72C8) */
     /* 0x88 */ s16    unk88;         /* 801A6820: sh at 0x801A6888 from an int argument. Stored
                                       * only: the sign is CHOICE (EXCEPTIONS.md) */
     /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
