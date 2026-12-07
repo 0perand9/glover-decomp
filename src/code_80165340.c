@@ -254,7 +254,6 @@ extern f32      D_801EEC00;
 extern f32      D_801EEC04;
 extern u16      D_801EEC10;
 extern f32      D_801EEBE8;
-extern f32      D_801EEC14[];
 extern f32      D_801EEC3C;
 extern f32      D_801EEC40;
 extern ActBeh   D_801EEB10;
