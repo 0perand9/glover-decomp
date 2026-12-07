@@ -2,8 +2,10 @@
 
 `src/code_80162BE0.c` is run 28's object, vram `[0x80162BE0, 0x80165338)`: the
 camera. Seven of its eight functions are C and the object owns its `.rodata`
-run (ROM `0x84A0..0x870C`). `func_80162FF8` is a pragma at 1280/1292
-(`notes/nearmiss/func_80162FF8_1280of1292.c`). The per-function reasoning is
+run (ROM `0x84A0..0x870C`). `func_80162FF8` is a pragma that is byte-exact
+through the link with one initialiser nothing reads, held for the owner
+(`notes/nearmiss/func_80162FF8_1292of1292_NEEDS_RULING.c` and `.patch`; it
+was 1280/1292 without). The per-function reasoning is
 in the comments above each function; this file is the parts another object
 can reuse.
 
@@ -51,11 +53,23 @@ Consequence, closed two sites of `func_80162FF8`:
 * A value in two different registers at two sites was two variables (the
   angle at 0x8016384C is in `$f6`, the function-wide one in `$f4`).
 
-And the open site: a copy `n = T` survives both cse passes as a separate,
-block-local pseudo only if a label reached by more than one jump stands
-between the copy and `n`'s last use during cse1 and cse2. Reproduced by
-experiment (the near-miss file has it); what the original had there is not
-recovered.
+And the site that stayed open until 2026-12-07: a copy `n = T` survives both
+cse passes as a separate, block-local pseudo if a label reached by more than
+one jump stands between the copy and `n`'s last use during cse1 and cse2
+(reproduced by experiment, but no ordinary source leaves such a label and no
+instruction) -- **or if `n` was already assigned before the path cse is
+scanning**. That is the other half of the same condition in `make_regs_eqv`
+(`uid_cuid[regno_first_uid[new]] < cse_basic_block_start`), which the
+paragraph above left out. With `Plane *p = NULL;` at the declaration the
+copy stays, flow deletes the initialiser, the variable is a quantity of the
+one block and local-alloc gives it `$s0`: all twelve words, linked.
+
+**The general form, worth trying wherever a value the source "obviously"
+keeps in one variable sits in a block-local register after being tested in
+an earlier block: the variable was assigned twice.** An initialised
+declaration is enough. Where the earlier assignment sits decides it: ahead
+of the path cse scans it works, inside it the copy is merged again (the
+near-miss file has the placement rows).
 
 ## 3. Reading register allocation off `.lreg`
 
