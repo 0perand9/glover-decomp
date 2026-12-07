@@ -299,7 +299,6 @@ typedef struct ListC {
 } ListC;
 
 extern ListN D_802AAF60;
-extern ListO D_802AA7A0;
 extern ListR D_802903C0;
 extern List D_80299210;
 extern ListC D_8028F350;

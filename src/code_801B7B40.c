@@ -77,7 +77,6 @@ extern f32 D_801F211C;
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
 
-extern ListO D_802AA7A0;
 extern s32 D_802AA794;
 
 /* The timed shake func_801B9894 arms and func_801B9C44 runs. One object:

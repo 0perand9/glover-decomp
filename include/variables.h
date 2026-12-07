@@ -216,6 +216,7 @@ extern Actor D_8029F5D8[];
  * unk00 is non-zero while one is running. (code_8019A990.c) */
 extern Quake D_802AA708;
 
+extern ListO D_802AA7A0;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
