@@ -68,36 +68,130 @@ Two things from these that generalise:
   same block cse folds it to `nor`; in a variable set in another block it is a
   register subtraction.
 
+## Second round: the six function pragmas
+
+| function | state |
+|---|---|
+| `func_8018FF50` (1077) | landed, `code_8018E660.c` |
+| `func_8018E9AC` (1339) | landed, `code_8018E660.c`; the file is all C |
+| `func_801835F4` (1160) | landed, `code_80182090.c`; the file is all C |
+| `func_8018D39C` (607), `func_8018C700` (807) | byte-exact and linked, HELD: `notes/nearmiss/*_NEEDS_RULING.*` (two pointer pairs as arrays, a shared header and an out-of-scope file) |
+| `func_80191284` (134) | not landed: 132 words built, 117 whole words on the LCS; `notes/nearmiss/func_80191284_124of134_LCS.c`, four rounds |
+
+(The first round's counts for these included their rodata lines; the numbers
+above are instructions.)
+
+### What closed `func_801835F4`
+
+Three sessions had four sites of it down as out of reach of C. They were two
+things, and neither was a codegen question:
+
+* **The reads were written out by hand.** The file has a read-and-advance
+  function, `func_801831FC`, and a model set-up function, `func_80183240`,
+  both defined above `func_801835F4`; the candidate spelled the first as
+  `memcpy(dst, *pp, n); *pp += n;` sixty-one times and had re-invented the
+  second as a `static __inline`. Written as calls and expanded, the
+  destination of each copy reaches `memcpy` as a constant sum and never as a
+  pseudo, so cse has nothing to carry from one read to the next, and the ROM's
+  re-formed `&sp38`, `&D_801EFCC0` and `&D_801ED400` come out by themselves.
+  1131 to 1153 on that alone, and five steering locals fell out of the body.
+* **One `return 1` where the candidate had two.** See the next section.
+
+`func_80183240` has no `jal` anywhere in the ROM. That is the signature to
+look for: an out-of-line function nobody calls, in front of a function that
+carries its body.
+
+### A second `return` is not free: jump2 walks the return tails
+
+Every `return 1;` whose value load stands directly in front of the jump to
+the epilogue is a two-insn tail, `li v0,1; j ret`. find_cross_jump merges two
+jumps to one label on two matching insns -- or on ONE if the first of them has
+a label in front of it ("we will get to this code by jumping"). So:
+
+* a tail that something jumps into (the end of an `if` without `else`, a loop
+  exit, a tail an earlier merge was pointed at) merges into the first other
+  tail down the `jump_chain`, which is the last one in the function;
+* that one now has a label, and merges in the next pass; and so on, one tail
+  per pass, from the end of the function towards its head, until a tail has
+  no mergeable tail in front of it. The survivor is the one every far branch
+  to "return 1" reaches. The labels the walk makes are visible in the
+  `.jump2` dump as the highest uids.
+
+What it costs when the source has a `return` the original did not: the walk
+ends somewhere else (two branch targets in `func_801835F4`), and the early
+return's own block is folded into the survivor, so its test branches to a
+shared label instead of owning its fall-through, and reorg can no longer fill
+the slots from it (`beql` and a `nop` where the ROM has `beq` and a filled
+slot). `if (c) return 1; rest; return 1;` and `if (!c) { rest } return 1;`
+are different programs to this compiler. Read the far branches' targets
+first: they name the survivor.
+
+### `-O3` over the ten objects and `code_801802E0`
+
+Measured with `notes/allc-8018_o3check.py`, which runs the Makefile's own
+commands into a temporary directory: each object built from the tree, and
+built again at `-O3` from the
+same source with every `inline` / `__inline` keyword deleted. Sections,
+relocations and symbols compared.
+
+| object | keywords deleted | `-O3` vs the tree's `-O2` |
+|---|---|---|
+| `code_801802E0`, `code_8018A9D0`, `code_8018E380`, `code_8018E660` | 0 | identical |
+| `code_80180A80` | 1 | identical (see below) |
+| `code_80182090` | 2 | identical |
+| `code_80188F90`, `code_80197360` | 1 | identical |
+| `code_8018B310`, `code_80191120` | 4 | identical |
+| `code_8019A990` | 2 | identical |
+
+`code_80180A80` was the one that differed, by 29 words: `func_80182018`
+carried `func_80181FC4`'s body by hand, and `-O3` expanded each of the two
+calls in that copy once more. As the plain call it is the ROM at `-O2` with
+`inline` and at `-O3` without, and that is how it now stands. So in these
+eleven objects every `jal` from one function to another above it is one
+`-O3` would also have left a call, and every keyword in them is doing what
+`-O3` does unasked. No Makefile flag was changed.
+
+### Other findings
+
+* **A value stored and then tested is tested as stored.** `func_801835F4`'s
+  `lhu`, `sh`, `sll`/`sra` is `p->unk18 = buf[0]; if (p->unk18 == 0xE)`: cse
+  forwards the stored register and re-extends it. Testing `buf[0]` again
+  loads it twice, and a local for it is not needed.
+* **`x >= 0 && x < 8` on a signed byte is `lbu` and `sltiu`.** fold turns the
+  range into one unsigned compare; a lone `(u8)` cast among `lb` reads of the
+  same byte is that.
+* **`a[n++]` and `a[n]; n++;` differ** when `n` is a short global: the first
+  keeps the old value in the register that is incremented in place.
+* **Statement order shows in what a load could not cross.** sched1 will sink
+  a store to one global past a block copy between two others (reg_known_value
+  makes the three addresses distinct constants) but will not lift a load
+  through a pointer over that copy, nor over a store through another pointer;
+  so a load ahead of such a store was written ahead of it
+  (`func_8018E9AC` cases 41, 14, 29, 32).
+* **do/while, while and for are told apart by the bottom of the loop and by
+  reorg.** A registry walk `do { p = next(p); if (p) {...} } while (p);` ends
+  in `bnez`; `while ((p = next(p)) != NULL)` has no bottom test; a `for` with
+  an `if` as its whole body gets the increment in an annulled slot (`beql`)
+  where a do/while gets the first insn of the `if`'s body.
+* **Two registers for one pointer are two variables** (`it`/`p` in both
+  `code_8018E660` functions, `r`/`q` in `func_8018E9AC`, where one of them
+  has its address taken).
+* The earlier rules of this branch, used again and holding: the offset-0
+  aggregate member loaded twice when tested and then stored through; the
+  cross-jump difference between `if (a || b) return` and two `if`s; ARRAY_REF
+  on a struct's array member adding the base first for `[i - K]`.
+
 ## Not done
 
-`func_8018C700` (839), `func_8018D39C` (632), `func_8018E9AC` (1416),
-`func_8018FF50` (1132): not started. `func_8018D39C` and `func_8018C700` are
-switches over the power-up kind with a jump table each, and they touch a
-dozen objects at 0x8029F438..0x8029FA5C that no file declares yet; whoever
-takes them should settle those declarations first.
+`func_80191284`: `notes/nearmiss/func_80191284_124of134_LCS.c`. What is left
+is one thing seen twice -- a block boundary in front of the mesh copy that
+the ROM had through sched1 and has no more, and integrate's argument copies
+surviving cse behind it. No spelling with evidence in the ROM produces
+either; the `do {} while (0)` probe that shows the mechanism stops four words
+short and is not source.
 
-`func_801835F4` (1131/1160) and `func_80191284` (124/134 LCS): no new
-measurement this session; the candidates and diagnoses in `notes/nearmiss/`
-stand as they were. `func_801857D4`'s closure says how to read them: its
-"cannot be reached from C" verdict rested on a statement split in two and on
-where a `return` stood, and both residuals looked like scheduling.
-`HANDOFF.md`'s "Closed questions" entry for it is now wrong (that file is not
-in this branch's commit paths).
+`func_8018D39C`, `func_8018C700`: with the owner.
 
-One observation on `func_80191284` that the near-miss file does not have: the
-ROM's `T = X` / `S = T` copies behind the allocation call are where sched1
-would put integrate's two argument copies (they are register copies of
-pseudos, free to move across the call, and a birthing insn is planted in
-front of its first consumer), so their position says nothing about where they
-were generated; what is unexplained is only that cse did not fold the chain.
-
-One observation on `func_801835F4`, from scoring the stored candidate once
-(1161 built against 1160, 1131 LCS) and not followed up: the largest group of
-residual words is `addiu $a0,$sp,0x38` / `addiu $a2,$sp,0x38` /
-`addiu $a1,$sp,0x38` formed afresh at each use in the ROM (0x801836AC,
-0x801836F4, 0x801841C8, 0x801841E8) where the candidate holds the address in
-`$s0`. `tools/MATCHING_GUIDE.md` ("A local's address becomes a pseudo iff the
-local is NOT at frame-vars offset 0") reads that as: the buffer at
-0x38($sp) is the FIRST local of the frame in the original, i.e. everything
-below it is outgoing-argument area. The candidate has locals below it. Check
-the widest call's argument list before anything else.
+`HANDOFF.md`'s "Closed questions" entries for `func_801857D4` and
+`func_801835F4` are now wrong, and `include/variables.h` still declares
+`D_801090D0`; neither file is in this branch's commit paths.
