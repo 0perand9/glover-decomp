@@ -1167,8 +1167,8 @@ D_80100C04 = 0x80100C04; // type:f32 size:0x4
 // 0x80107498). Three entries, each undoing one thing that stops spimdisasm
 // from migrating a literal into the function that owns it.
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_801071C0 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma any more:
+// the .c emits it from two `#ident` lines.
 //
 // 0x801072D4: the period assembler pooled this object's li.d constants with
 // no alignment, so func_8015F098's first double (0.05) sits 4 mod 8, directly
@@ -1181,7 +1181,6 @@ D_80100C04 = 0x80100C04; // type:f32 size:0x4
 // functions besides: func_801626EC and the copy of it inlined into
 // func_801627AC. The out-of-line function owns it, as in the ROM, where it
 // precedes func_801628F4's pool.
-D_801071C0 = 0x801071C0; // force_not_migration:True
 D_801072D4 = 0x801072D4; // type:f32 size:0x4 function_owner:func_8015F098
 D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
 
@@ -1391,8 +1390,8 @@ D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 // 0x8010770C). Three entries, each undoing one thing that stops spimdisasm
 // from migrating a literal into the function that owns it.
 //
-// The "$Revision:" pair at the head: nothing references it, so it is the
-// hand-placed D_801074A0 pragma leading the .c.
+// The "$Revision:" pair at the head needs no entry and no pragma any more:
+// the .c emits it from two `#ident` lines.
 //
 // The period assembler pooled this object's li.d constants with no alignment,
 // and two function-to-function boundaries fall at 4 mod 8, in the middle of
@@ -1403,7 +1402,6 @@ D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 //   0x801076F8  func_801648E0's 2.0f   | func_80165230's 3.141592654
 // Declaring the upper word as its own f32 puts the cut on the function
 // boundary.
-D_801074A0 = 0x801074A0; // force_not_migration:True
 D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
 D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
 

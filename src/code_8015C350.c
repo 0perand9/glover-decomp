@@ -155,11 +155,14 @@ __inline void func_801626EC(SceneObj *arg0);
 void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
- * the unreferenced "$Revision:" pair every source file in this ROM emits.
- * Nothing points at it, so splat cannot place it by migration; it has to lead
- * the file's rodata by hand or every later literal in the run is emitted 0x24
- * bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8015C350/D_801071C0.s")
+ * the unreferenced "$Revision:" pair every source file in this ROM emits,
+ * written as the two `#ident` lines it came from. cc1 puts them at the head
+ * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. Until
+ * this was done the pair was a GLOBAL_ASM pragma for D_801071C0. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_8015C350(Quat *arg0, f32 *arg1) {
     Quat sp10;
