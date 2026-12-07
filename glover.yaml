@@ -133,14 +133,21 @@ segments:
       # tables and a 53.0f at 0x80100834), run 7 [0x80100A94, 0x80100C24)
       # only from 0x80118B70..0x8011AB30; none of the four objects references
       # rodata outside its own run.
-      # Run 6 (code_80117020) has no function waiting on a literal and stays
-      # verbatim, pair included, in main_rdata_r6 after run 5's debris.
+      # Run 6 (code_80117020), vram 0x80100840..0x80100A6C, is cut the same
+      # way now that func_80118590 is C and names five strings and pools a
+      # double and ten floats: [0x80100864, 0x80100A6C) is referenced only
+      # from text 0x80117020..0x80118B70 (func_801170DC up to 0x801009EC,
+      # func_80118590 from 0x801009F0), and that object references no rodata
+      # outside it. Run 5's debris ("char_tra", 0x80100838) and run 6's own
+      # (07170C00 at 0x80100A6C) are asm subsegments like the others.
       - [0x1220, .rodata, code_80110520]
       - [0x13FC, rodata, main_rdata_r3z]
       - [0x1400, .rodata, code_80112830]
       - [0x15F8, rodata, main_rdata_r4z]
       - [0x1600, .rodata, code_80114740]
-      - [0x1838, rodata, main_rdata_r6]
+      - [0x1838, rodata, main_rdata_r5z]
+      - [0x1840, .rodata, code_80117020]
+      - [0x1A6C, rodata, main_rdata_r6z]
       - [0x1A70, .rodata, code_80118B70]
       # Run 7's debris, by itself: run 8's pair is main_rdata_r8pre.
       - [0x1C24, rodata, main_rdata_r7z]
