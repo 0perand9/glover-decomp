@@ -445,7 +445,6 @@ void func_801AEC14(void) {
 void func_8017479C(void);
 f32 sqrtf(f32 x);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
-extern f32 D_801F1A94;
 extern s16 D_801F1AA4;
 extern s16 D_801F1AA8[];
 extern s16 D_801F1AB8[];
