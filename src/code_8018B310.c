@@ -57,6 +57,18 @@ void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
 extern u8 *D_801EFD08[];
 extern s16 D_801EFD60;
+extern s16 D_801EFD62;
+extern s16 D_801EFDB4;
+extern s16 D_801EFDB6;
+extern s16 D_801EFDB8;
+extern f32 D_801EFDA4[];
+/* The HUD sprite src/code_8014A5C0.c and src/code_8011C7F0.c call ObjB
+ * D_80289320; func_8018B650 reads its position's x and y (0x8028932C, +0xC). */
+extern Spr D_80289320;
+int abs(int x);
+void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void func_8018DF4C(void);
+void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
@@ -143,7 +155,7 @@ extern ListB D_80299290;
 typedef struct NodeCSub {
     /* 0x00 */ struct NodeCSub *prev;
     /* 0x04 */ struct NodeCSub *next;
-    /* 0x08 */ s32 unk08;
+    /* 0x08 */ f32 unk08;           /* fall speed: lwc1/swc1 0x8 throughout func_8018B650 */
     /* 0x0C */ u8  pad0C;
     /* 0x0D */ s8  unk0D;
     /* 0x0E */ u8  unk0E;
@@ -152,7 +164,8 @@ typedef struct NodeCSub {
     /* 0x14 */ f32 unk14;
     /* 0x18 */ Spr unk18;
     /* 0x50 */ f32 unk50;
-    /* 0x54 */ u8  unk54[0x24];
+    /* 0x54 */ u8  unk54[0x54];
+    /* 0xA8 */ f32 unkA8;           /* squared distance from the camera, swc1 at 0x8018B744 */
 } NodeCSub;
 
 typedef struct NodeC {
@@ -346,7 +359,249 @@ void func_8018B4C4(s16 id, f32 height) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018B310/func_8018B650.s")
+/* dst = a - b. A static inline, and not the three statements written out at
+ * its two uses in func_8018B650: there the ROM reads each component of the
+ * ball's and the player's position by its own address (lui/lwc1 %lo, nine
+ * loads from 0x8018BA58 on) and has no register holding the object's address,
+ * which is what an inlined pointer parameter bound to a constant gives
+ * (integrate substitutes the constant into every MEM). Written out as
+ * D_8029F978.unk34.x and so on, cse shares one base register for the
+ * object's members, loop.c hoists it and the function runs out of registers
+ * (485/597 by LCS, `who` spilled to the stack); through a pointer variable
+ * the x component stays on a register (564/597). Whether the inline also
+ * returned the squared length the ROM does not say: that form is
+ * byte-identical. It has no out-of-line copy in this object. */
+static __inline void vecSub(Vec3f *d, Vec3f *a, Vec3f *b) {
+    d->x = a->x - b->x;
+    d->y = a->y - b->y;
+    d->z = a->z - b->z;
+}
+
+/* The garibs' frame update, per group (registry C) and per garib in it.
+ *
+ * D_801EFDB4 is the combo timer and D_801EFDB6 the combo count: the count is
+ * dropped when the timer runs out.
+ *
+ * 1. Every live garib (unk0D != 0; values above 1 count down to 1) records
+ *    its squared distance from the camera, falls and bounces while its group
+ *    is loose (unkD0 == 0) until the bounce is under half a unit, when it
+ *    comes to rest (unk0D = -1), eases its size, and, for kind 2, sheds a
+ *    circling particle a frame. The first garib of a group that is still
+ *    falling carries the group's centre (unkC0.y) with it.
+ * 2. Unless both the player and the ball are further from the group's centre
+ *    than unkCC, every garib at 1 or -1 is tested against the nearer of the
+ *    ball (radius * 1.5, worth double with D_8029F468.unk1F == 6) and the
+ *    player, and collected within radius + 15: the combo count goes up by
+ *    one for the player and two for the ball, the score and the particle
+ *    depend on the count (10, 20, 50, 100, then 500, times the multiplier),
+ *    and a garib of kind 1 or 2 scores 500 and counts towards D_80290188[3].
+ *
+ * What the ROM fixes that is not obvious:
+ *  - `r` is one variable: the rest height looked up in the first pass
+ *    (D_801EFDA4[kind]) and the collecting radius in the second are both in
+ *    $f22, and with two variables the second lands elsewhere (588/597).
+ *  - the fall speed is clamped in an expression and then stored: the ROM
+ *    has the -15.0 twice, as a double for the test and as a float for the
+ *    value (0x8018B784, 0x8018B798), which is fold moving the conversion
+ *    into the arms of `a > -15.0 ? a : -15.0`, and one store behind the
+ *    merge (0x8018B7B0), which needs the temporary `vel`; assigned straight
+ *    to the member there is a store in each arm.
+ *  - `q`, the first pass's particle, is not `p`: the ROM uses the call's
+ *    result where it is ($v0, 0x8018B99C) while `p` lives in $s1 across the
+ *    second pass's calls; one variable for both is copied into $s1 here too.
+ *  - `rPlayer` is read ahead of the comparison: 0x8018BB50 loads the
+ *    player's radius between the compare and its branch and the taken path
+ *    only copies it (0x8018BB60). Read inside the if it is one instruction
+ *    short (586/597).
+ *  - `best` is computed first and copied to `dBall` (add.s into $f20 at
+ *    0x8018BACC, mov.s $f28,$f20 in the slot at 0x8018BADC).
+ *  - READS OF UNASSIGNED LOCALS, each one the ROM's own. With
+ *    D_8029F468.unk00 set the ball block (0x8018BA58..0x8018BAE0) is skipped
+ *    and `dPlayer < dBall` at 0x8018BB48 reads $f28 as an earlier garib left
+ *    it; with the player in state 3 as well (branch at 0x8018BAF4) the
+ *    radius test at 0x8018BB7C reads `r` ($f22) as the first pass left it,
+ *    and `who` and `mult` ($s6, $s3) at 0x8018BBC0 and 0x8018BC6C likewise;
+ *    and the fifth-garib test `best == dPlayer` at 0x8018BE0C reads $f24
+ *    when the player block was skipped. */
+void func_8018B650(void) {
+    NodeC *n;
+    NodeCSub *s;
+    Vec3f v;
+    Pcl *p;
+    Pcl *q;
+    s32 first;
+    s32 who;
+    s32 mult;
+    s32 pitch;
+    f32 r;
+    f32 best;
+    f32 dBall;
+    f32 dPlayer;
+    f32 rPlayer;
+    f32 vel;
+
+    if (D_801EFDB4 == 0 || --D_801EFDB4 == 0) {
+        D_801EFDB6 = 0;
+    }
+    for (n = D_802993A0.sentinel.next; n != &D_802993A0.sentinel; n = n->next) {
+        first = 1;
+        for (s = n->unk0C; s != (NodeCSub *)&n->unk08; s = s->next) {
+            if (s->unk0D != 0) {
+                if (s->unk0D >= 2) {
+                    s->unk0D--;
+                }
+                s->unkA8 = func_80148EBC(&s->unk18.unk0C, &D_8028F8E0.unk34);
+                r = D_801EFDA4[s->unk0E];
+                if (n->unkD0 == 0 && s->unk0D != -1) {
+                    vel = (s->unk08 - D_801ED680 > -15.0) ? s->unk08 - D_801ED680 : -15.0;
+                    s->unk08 = vel;
+                    s->unk18.unk0C.y += s->unk08;
+                    if (first) {
+                        n->unkC0.y += s->unk08;
+                    }
+                    if (s->unk0F == 0) {
+                        s->unk50 += s->unk08;
+                    }
+                    if (s->unk50 < r && s->unk08 <= 0.0f) {
+                        s->unk08 = -s->unk08 * 0.7;
+                        s->unk18.unk0C.y += s->unk08;
+                        if (first) {
+                            n->unkC0.y += s->unk08;
+                        }
+                        if (s->unk0F == 0) {
+                            s->unk50 += s->unk08;
+                        }
+                        if (((s->unk08 > 0.0f) ? s->unk08 : -s->unk08) < 0.5) {
+                            s->unk0D = -1;
+                        }
+                    }
+                    first = 0;
+                }
+                s->unk10 = s->unk10 - (s->unk10 - s->unk14) / 2.0f;
+                s->unk18.unk1A = s->unk18.unk18 = s->unk10 * 64.0f;
+                if (s->unk0E == 2) {
+                    v.x = 0.0f;
+                    v.y = func_80149724(5.0f, 0.0f, D_802004E0) * 5.0f;
+                    v.z = 10.0f;
+                    func_801490AC(&v, &v, (f32)D_802004E0 / 3.0);
+                    v.x += s->unk18.unk0C.x;
+                    v.y += s->unk18.unk0C.y;
+                    v.z += s->unk18.unk0C.z;
+                    q = func_801B66D4(D_801EFD60, &v, &D_801ED3C4, 0, 0);
+                    if (q != NULL) {
+                        q->act.unk24 = q->unkE6 = q->unkE8.unk24.unk0E = q->unkE8.unk34 = 10;
+                    }
+                }
+            }
+        }
+        if (func_80148E48(&n->unkC0, &D_802902D8.unk34) > n->unkCC &&
+            func_80148E48(&n->unkC0, &D_8029F978.unk34) > n->unkCC) {
+            continue;
+        }
+        for (s = n->unk0C; s != (NodeCSub *)&n->unk08; s = s->next) {
+            if (abs(s->unk0D) == 1) {
+                best = 100000.0f;
+                if (D_8029F468.unk00 == 0) {
+                    r = D_8029F978.unk30 * 1.5;
+                    vecSub(&v, &D_8029F978.unk34, &s->unk18.unk0C);
+                    best = v.x * v.x + v.y * v.y + v.z * v.z;
+                    dBall = best;
+                    who = 2;
+                    mult = 1;
+                    if (D_8029F468.unk1F == 6) {
+                        mult = 2;
+                    }
+                }
+                if (D_802902D8.unkD4->unk04 != 3) {
+                    vecSub(&v, &D_802902D8.unk34, &s->unk18.unk0C);
+                    dPlayer = v.x * v.x + v.y * v.y + v.z * v.z;
+                    rPlayer = D_802902D8.unk30;
+                    if (dPlayer < dBall) {
+                        r = rPlayer;
+                        best = dPlayer;
+                        who = 1;
+                        mult = 1;
+                    }
+                }
+                if (best < (r + 15.0) * (r + 15.0)) {
+                    s->unk0D = 0;
+                    func_8014ACB4(&s->unk18);
+                    func_801B66D4(5, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                    if (who == 1) {
+                        if (D_801EFDB6 < 5) {
+                            D_801EFDB6++;
+                        }
+                    } else {
+                        if (D_801EFDB6 < 6) {
+                            D_801EFDB6 += 2;
+                        }
+                    }
+                    D_801EFDB4 = 20;
+                    if (s->unk0E != 0) {
+                        if (D_80290188[3] < 3) {
+                            D_80290188[3]++;
+                            D_80284DC0[2].unk00 = 0x800;
+                        }
+                        p = func_801B66D4(0x1B, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        func_8018E260(mult * 500);
+                        D_80284DC0[0].unk00 = 0x800;
+                        func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
+                        if (s->unk0E == 2) {
+                            func_8018DF4C();
+                        } else {
+                            func_8018DFAC(&s->unk18.unk0C, 0x80, 0x8C);
+                        }
+                    } else {
+                        func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
+                        pitch = (D_801EFDB6 - 1) * D_801EFDB8 + 0x80;
+                        switch (D_801EFDB6) {
+                        case 1:
+                            p = func_801B66D4(0x17, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            func_8018E260(mult * 10);
+                            break;
+                        case 2:
+                            p = func_801B66D4(0x18, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            func_8018E260(mult * 20);
+                            break;
+                        case 3:
+                            p = func_801B66D4(0x19, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            func_8018E260(mult * 50);
+                            break;
+                        case 4:
+                            p = func_801B66D4(0x1A, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            func_8018E260(mult * 100);
+                            break;
+                        default:
+                            if (best == dPlayer) {
+                                pitch -= D_801EFDB8;
+                                p = func_801B66D4(0x1A, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                                func_8018E260(mult * 100);
+                            } else {
+                                p = func_801B66D4(0x1B, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                                func_8018E260(mult * 500);
+                            }
+                            break;
+                        }
+                        if (mult == 1) {
+                            func_8018DFAC(&s->unk18.unk0C, pitch, 0x8C);
+                        } else {
+                            func_8018DFAC(&s->unk18.unk0C, pitch, D_801EFD62);
+                        }
+                    }
+                    if (p != NULL) {
+                        p->act.unk34.y += 6.0f;
+                    }
+                    if (mult == 2) {
+                        p = func_801B66D4(0x1C, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        if (p != NULL) {
+                            p->act.unk34.y -= 2.0f;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 /* The pickups' frame update, three passes.
  *
