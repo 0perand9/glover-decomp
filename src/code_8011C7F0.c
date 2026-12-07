@@ -865,7 +865,6 @@ extern NodeG   D_802993A0;
 extern NodeF   D_80299210;
 extern Lights  D_802991A0;
 extern Actor   D_8029F5D8[];
-extern Joint  *D_801E76B0;
 extern s32    *D_8028DA38;
 extern s32     D_80284E98;
 extern s32     D_80289398;

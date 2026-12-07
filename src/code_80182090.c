@@ -1048,7 +1048,6 @@ extern Fog    D_8028D7E0;
 extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;
 extern Joint  D_801F95F0;
-extern Joint *D_801E76B0;
 extern s16    D_80297C20;
 extern ListC  D_8028F350;
 
