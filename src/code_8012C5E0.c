@@ -79,10 +79,6 @@ typedef struct PlatPath {
 
 /* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
  * is at +0x30. */
-typedef struct NodeJ {
-    /* 0x00 */ u8  pad00[0x30];
-    /* 0x30 */ f32 unk30;
-} NodeJ;
 
 /* What D_80299244 points to: this file reads the float at +4 and stores
  * the one at +0x10. */

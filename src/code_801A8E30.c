@@ -207,13 +207,6 @@ typedef struct Blk {
 } Blk;
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
-typedef struct NodeJ {
-    /* 0x00 */ struct NodeJ *prev;
-    /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[4];
-    /* 0x0C */ Box unk0C;
-    /* 0x24 */ u8 unk24[0x18];
-} NodeJ;
 
 typedef struct ListJ {
     /* 0x00 */ NodeJ sentinel;
@@ -1773,7 +1766,7 @@ void func_801ACDFC(void) {
         if (b->act.unk28 & 0x200000) {
             b->act.unkD4->unk09 = 0;
             for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
-                if (func_80148F10(&p->unk0C, &b->act.unk34) != 0) {
+                if (func_80148F10(&p->box, &b->act.unk34) != 0) {
                     func_801B5F74(&b->act, p, 1);
                 }
             }

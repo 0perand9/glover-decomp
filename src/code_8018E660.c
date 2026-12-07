@@ -367,11 +367,6 @@ typedef struct ListC {
     /* 0x70 */ s32  count;
 } ListC;
 
-typedef struct NodeJ {
-    /* 0x00 */ u8  pad00[0x34];
-    /* 0x34 */ f32 unk34;
-} NodeJ;
-
 extern ListN D_802AAF60;
 extern ListO D_802AA7A0;
 extern ListR D_802903C0;

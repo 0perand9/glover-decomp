@@ -1738,4 +1738,17 @@ typedef struct LevelBest {
     /* 0x02 */ char name[4];
 } LevelBest; /* 0x06 */
 
+/* NodeJ: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct NodeJ {
+    /* 0x00 */ struct NodeJ *prev;
+    /* 0x04 */ struct NodeJ *next;
+    /* 0x08 */ Actor *unk08;    /* moved with the surface (func_801B4D90) */
+    /* 0x0C */ Box box;         /* func_801B5F74 hands it to func_80148FA8 */
+    /* 0x24 */ Vec3f unk24;     /* its current, added to what floats in it */
+    /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
+    /* 0x34 */ f32 unk34;       /* the height it is moving to */
+    /* 0x38 */ s16 id;
+    /* 0x3A */ s16 unk3A;
+} NodeJ;
+
 #endif /* STRUCTS_H */
