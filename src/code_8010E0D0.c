@@ -210,15 +210,6 @@ extern f32    D_801E652C[];
 extern f32    D_801E654C[];
 extern f32    D_801E656C[];
 extern f32    D_801F6430[];
-/* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
- * it has to be reached through this array: func_8010F520 loads it as
- * 0x10($s2) off the register holding &D_801F6128[0], which only an address
- * expressed against the same symbol can become -- as a separate
- * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
- * original was a longer array or a struct of {s32[4]; s32} the codegen does
- * not say (both spellings are byte-identical). Nothing shows the word after
- * it, D_801F613C, to belong to the same object, so that one stays a scalar. */
-extern s32    D_801F6128[];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
 extern s32    D_801E64FC[];

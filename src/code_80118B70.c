@@ -74,7 +74,6 @@ extern char D_801E66FC[];
 extern char *D_801EAD44[];
 extern char *D_801EAD98[];
 extern ObjB D_801F9208;
-extern s32 D_801F6128[];
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
 extern u32 D_801F7D34;
