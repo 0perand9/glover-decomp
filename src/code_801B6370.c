@@ -54,6 +54,19 @@ typedef struct PclKind {
 } PclKind; /* 0x14 */
 
 extern PclKind D_801F1F04[];
+/* What each kind's sprite animates from, indexed like D_801F1F04
+ * (`sll $v1,$a0,4` at 0x801B6920); it sits directly behind the 38 textures
+ * of D_801F1B24, whose frame arrays its entries point into. */
+extern WidgetDesc D_801F1D84[];
+/* Set to turn particles off: func_801B66D4 makes none. */
+extern s32 D_801F1B20;
+
+/* An actor's collision block, as far as this file reaches into it: the
+ * two radii of its first sphere, +0x70 and +0x74 (swc1 at 0x801B6A2C/30). */
+struct ActCol {
+    /* 0x00 */ u8  pad00[0x58];
+    /* 0x58 */ Hit unk58[8];
+};
 
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
  * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
@@ -170,7 +183,88 @@ void func_801B6370(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801B6370/func_801B66D4.s")
+/* Makes a particle of the given kind at `pos`, moving by `vel`, and returns
+ * it; NULL when particles are off, when the place is too far from the camera
+ * (1500 units, except in level 0x28) or behind it, or when the pool is full.
+ * `arg4` is a particle to reuse instead of taking a free one
+ * (func_801B6A78 passes the dying one); `arg3` is the sprite the new one is
+ * linked behind. Kinds from 0x17 up are kind 0x17 drawn with frame
+ * kind - 0x17.
+ * The four chained assignments are the ROM's store order (right to left):
+ * unkD0->unk18 before unk70, unkE4 before unk22, unkE6 before unk24, and
+ * the collision radii +0x74 before +0x70. */
+Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
+    Pcl *p = (Pcl *)arg4;
+    s32 i;
+
+    if (D_801F1B20 != 0) {
+        return NULL;
+    }
+    if (D_801E7530[0].unk01 != 0x28) {
+        if (func_80148EBC(&D_8028F8E0.unk34, pos) > 2250000.0f) {
+            return NULL;
+        }
+    }
+    if (!func_80160E80(&D_8028F8E0, pos, 3.1415927f)) {
+        return NULL;
+    }
+    if (p == NULL) {
+        i = 0;
+        while (D_802A2000[i].unkE4 != 0) {
+            i++;
+        }
+        if (i >= 0x78) {
+            return NULL;
+        }
+        p = &D_802A2000[i];
+    }
+    p->act.unk58 = *vel;
+    if (kind >= 0x17) {
+        p->unkE5 = 0x17;
+        p->act.unk58.y = 1.0f;
+    } else {
+        p->unkE5 = kind;
+        p->unkE8.unk36 = 0;
+    }
+    p->act.unkC8 = NULL;
+    p->act.unk78.x = 0.0f;
+    p->act.unk78.y = 0.0f;
+    p->act.unk78.z = 0.0f;
+    p->act.unkBC.x = 1.0f;
+    p->act.unkBC.y = 1.0f;
+    p->act.unkBC.z = 1.0f;
+    p->act.unk30 = D_801F1F04[p->unkE5].unk08;
+    p->act.unk28 = D_801F1F04[p->unkE5].unk00;
+    p->act.unk70 = p->act.unkD0->unk18 = D_801F1F04[p->unkE5].unk0C;
+    p->act.unk34 = *pos;
+    p->act.unk40 = *pos;
+    p->act.unk22 = p->unkE4 = 1;
+    p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + func_80147000(D_801F1F04[p->unkE5].unk06);
+    if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
+        func_8014B7F0(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
+        if (kind >= 0x17) {
+            p->unkE8.unk36 = kind - 0x17;
+            p->unkE8.unk08 = p->unkE8.unk24.unk00->unk00[p->unkE8.unk36];
+        }
+        p->unkE8.unk1F = p->unkE8.unk1E = p->unkE8.unk1D = 0xFF;
+        p->unkE8.unk22 = -p->unkE8.unk08->unk0C / 2;
+        p->unkE8.unk23 = -p->unkE8.unk08->unk0E / 2;
+        p->unkE8.unk0C = p->act.unk34;
+        func_8014AC1C(&p->unkE8, (Spr *)arg3);
+    } else {
+        p->unkE8.unk08 = NULL;
+        p->unkE8.unk24.unk05 = 0;
+        p->act.unk26 = 0x64;
+    }
+    if (p->act.unk28 & 0x18) {
+        func_80142700(&p->act, 2);
+        p->act.unkD8->unk58[0].unk18 = p->act.unkD8->unk58[0].unk1C = p->act.unk30;
+    }
+    if (p->unkE5 == 0xD) {
+        func_80142700(&p->act, 0x18);
+    }
+    return p;
+}
 
 void func_801B6A78(Pcl *p) {
     if (D_801F1F04[p->unkE5].unk10 != 0x18) {

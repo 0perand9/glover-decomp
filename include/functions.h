@@ -214,7 +214,8 @@ void func_8014ACB4(Spr *node);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);
-void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2);
+/* The third argument is UNSIGNED: func_801B66D4, the one caller that does not pass a literal 0, loads it from an s16 member with `lhu $a2,0xE6($s0)` (0x801B6948); for an s16 parameter that load is `lh`. The definition only stores it (sh), so its own code is the same either way. */
+void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
 Spr *func_8014BB90(void);
 void func_8014BE1C(Spr *arg0);
 void func_8014CF98(void);

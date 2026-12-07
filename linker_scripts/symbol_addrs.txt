@@ -1463,6 +1463,11 @@ D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
 // func_801B6B3C's 0.7f plus the high word of func_801B70F8's 4-aligned 2pi, and
 // 0x8010BD48 is func_801B70F8's 2^31 float plus func_801B7344's 2pi high word.
 // Uncut, each word is emitted twice once both owners are C (+16 bytes).
+D_8010BD18 = 0x8010BD18; // type:f32 size:0x4
+D_8010BD1C = 0x8010BD1C; // type:f32 size:0x4 function_owner:func_801B6B3C
+D_8010BD20 = 0x8010BD20; // type:f32 size:0x4 function_owner:func_801B6B3C
+D_8010BD24 = 0x8010BD24; // type:f32 size:0x4 function_owner:func_801B6B3C
+D_8010BD28 = 0x8010BD28; // type:f32 size:0x4 function_owner:func_801B6B3C
 D_8010BD3C = 0x8010BD3C; // type:f32 size:0x4 function_owner:func_801B70F8
 D_8010BD4C = 0x8010BD4C; // type:f32 size:0x4 function_owner:func_801B7344
 D_8010BDA4 = 0x8010BDA4; // type:f32 size:0x4 function_owner:func_801B7984
