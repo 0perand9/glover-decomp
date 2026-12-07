@@ -1079,25 +1079,8 @@
 "func_8018BFA4": "bde78f13682ca33e",
 "func_8018C55C": "cbd4bf6c31dd4f6c",
 "func_8018C584": "54b0475c445402e6",
-"func_8018C700": "5da4c914bd9b2c0f",
-"func_8018C808": "1a7bdeda0ad5319f",
-"func_8018C878": "23dd6e2a5a1f6e99",
-"func_8018C8A8": "459e8dfec39e53d9",
-"func_8018CC6C": "738bf6ddac7703cf",
-"func_8018CCE0": "8e7066083273f09c",
-"func_8018CEA4": "b236dfaaab400ba5",
-"func_8018CEBC": "ea87879b382078c9",
-"func_8018CEE0": "655fe6d2047b5538",
-"func_8018D1A0": "6e32dcaab39610de",
-"func_8018D30C": "6265c4e2d50edd61",
-"func_8018D348": "0a74fa52dde17be0",
-"func_8018D374": "904484bc4c4f0cff",
-"func_8018D39C": "11b8a399776668eb",
-"func_8018D548": "adc78a650746e208",
-"func_8018D650": "2bea69445772246b",
-"func_8018D89C": "8cda6ad47a6e5d96",
-"func_8018DAF8": "8e6e2d686d1cda76",
-"func_8018DD04": "a31394766e204a0c",
+"func_8018C700": "24acf1f5a2f7e01d",
+"func_8018D39C": "fa5a2b75d06acc41",
 "func_8018DD18": "0407828bcee3e074",
 "func_8018DD54": "e103b0da3cc49ce5",
 "func_8018DF4C": "119e03f735e2e337",
@@ -1108,9 +1091,9 @@
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".rodata": "1 2 1d0 16 c2919d3e1a0e55fc",
-".text": "1 6 306c 16 18fcaebf779b5587"
+".text": "1 6 306c 16 b285ff2ed08314ea"
 },
-"symbols": "97 c69e86dfd4f34519"
+"symbols": "20 fe9221574d3c128e"
 },
 "build/src/code_8018E380.c.o": {
 "functions": {
