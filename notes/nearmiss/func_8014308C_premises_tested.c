@@ -56,10 +56,25 @@
  *    the loop). Nothing in the final code shows those insns, so they are
  *    insns later passes delete (copies, dead computations) or combine.
  *
- * So the function is three source facts short, not one compiler bit: the
+ * 4. One more word differs in both bodies and it is a lead, not noise. The
+ *    ROM stores the allocation result BEFORE loading guTranslateF's three
+ *    arguments (`sw $v0,0x1C($s0)` at 0x801430F4, then `lw $a1/$a2/$a3`, with
+ *    `addu $a0,$s2,$zero` in the jal's slot). Both bodies leave the store
+ *    last, in the slot. x.i.sched: the store and `a0 = &m2` are ready
+ *    together at T-26 and "insn 46 has a greater potential hazard", so the
+ *    store is taken first, i.e. emitted last; it would be emitted first only
+ *    if the three loads DEPENDED on it, and sched.c drops that dependence
+ *    exactly when store and loads are (same base register + different
+ *    constants). So in the original the store did not go through the
+ *    pseudo the loads use. Tried and excluded: an inline helper for the
+ *    free-and-allocate pair (cse1 carries the parameter's equivalence across
+ *    the skipped call block, the store comes out through `p` again), and
+ *    Vec3f-by-value prototypes for the two gu calls (identical code).
+ *
+ * So the function is four source facts short, not one compiler bit: the
  * shape that puts a BARRIER in front of the work block, the shape that still
- * lets the kind test come out `bnel`, and whatever made the loop ten insns
- * longer. Next attempt: start from the loop size (item 3), which is the one
+ * lets the kind test come out `bnel`, whatever made the loop ten insns
+ * longer, and the second pointer the result is stored through. Next attempt: start from the loop size (item 3), which is the one
  * with a number attached.
  *
  * Scores (bash tools/try_match.sh <file> func_8014308C '-O2 -G0'; each body
