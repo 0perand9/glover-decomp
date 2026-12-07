@@ -412,8 +412,9 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80158F84.s")
 
-/* The five functions below were byte-exact in src/code_8015B524.c before this
- * re-head and are unchanged; only the object they belong to changed. */
+/* The five functions below were byte-exact in src/code_8015B524.c before the
+ * re-head. Their constants were externs there; they are literals now that
+ * the object owns its run. */
 f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     Vec3f sp10;
     Vec3f sp20;
