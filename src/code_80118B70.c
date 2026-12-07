@@ -117,6 +117,20 @@ extern s32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
 extern u8  D_801FA9A8[];
+extern s32 D_801E58A4;
+extern f32 D_801E58A0;
+extern s32 D_801E64C0;
+extern s32 D_801E672C;
+extern f32 D_801F60A0[];
+/* Menu text, one pointer per language. */
+extern char *D_801EADB0[];
+extern char *D_801EADBC[];
+extern char *D_801EADE0[];
+extern char *D_801EAE70[];
+extern char *D_801EAEA0[];
+
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 void func_8010E558(void);
 void func_8010E560(void);
@@ -125,7 +139,12 @@ void func_8010EBE8(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
 void func_8010F23C(s32 arg0);
-void func_801190BC(s32 *arg0, State *arg1);
+void func_8010E400(void);
+void func_8010F1AC(s32 n);
+void func_8010F520(s32 n);
+s32  func_801100B8(s32 *input, State *state);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+s32  func_801190BC(s32 *arg0, State *arg1);
 void func_801198D0(s32 *arg0, State *arg1);
 /* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
  * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
@@ -215,7 +234,96 @@ __inline void func_80118FE4(void) {
     func_8011FF40(0x2E);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801190BC.s")
+/* The two-choice screen func_80118D54 sets up, drawn and run every frame:
+ * the heading, a line whose alpha D_801E672C rises while choice 0 is
+ * selected and falls otherwise, and the two choices, the selected one at
+ * full size and pulsing; the two banners sway. Input 5 backs out; input 4
+ * clears the current save slot and sets its unk11 to the choice.
+ *
+ * `buf` is never used. The frame says it was declared: 0x30..0x38($sp), the
+ * eight bytes between the outgoing arguments and the saved registers, belong
+ * to nothing else, and func_801198D0 in this file has a two-character
+ * buffer in the same place (sb 0x30/0x31($sp)). Its size is not recoverable
+ * beyond "eight bytes or fewer".
+ *
+ * The switch is on a signed value and has a third case: the ROM tests
+ * `cur == 1`, then `cur < 2` (slti) to leave, then `cur != 0`. That is the
+ * decision tree of three labels with 1 in the middle -- two labels give
+ * `beq 0 / beq 1` with no range test -- and the `bnez` behind the range test
+ * is only needed when the index can be negative. The third label does
+ * nothing; any value above 1 compiles to the same bytes, so the 2 is not
+ * recovered, only that a label was there. */
+s32 func_801190BC(s32 *arg0, State *arg1) {
+    char buf[2];
+
+    func_80145680(1);
+    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
+    func_801469E4(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EAEA0[D_801E7530[0].unk56], 1);
+    if (arg1->cur == 0) {
+        D_801E672C = MIN(D_801E672C + 30, 255);
+    } else {
+        D_801E672C = MAX(D_801E672C - 30, 0);
+    }
+    func_80145680(0);
+    func_801469E4(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADE0[D_801E7530[0].unk56], 1);
+    func_801469E4(D_801F60A0[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
+                  (arg1->cur == 0) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
+                  D_801EADB0[D_801E7530[0].unk56], 1);
+    func_801469E4(160.0f - D_801F60A0[0], 139, 0xFF, 0xFF, 0xFF,
+                  (arg1->cur == 1) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
+                  D_801EADBC[D_801E7530[0].unk56], 1);
+    if (D_801E64C8 != 0) {
+        func_801100B8(arg0, arg1);
+    }
+    D_80269F40[0]->unk78.x = D_801E6614[1];
+    D_80269F40[0]->unk78.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;
+    D_80269F40[0]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    D_80269F40[1]->unk78.x = D_801E6614[0];
+    D_80269F40[1]->unk78.y = sinf(D_801E58A0 * 0.3) * 0.1 + 3.14;
+    D_80269F40[1]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    if (*arg0 == 0 || *arg0 == 1) {
+        D_801E6614[arg1->cur] = 6.28f;
+    }
+    D_801E6614[0] *= 0.9;
+    D_801E6614[1] *= 0.9;
+    D_801E6614[2] *= 0.9;
+    D_801E6614[3] *= 0.9;
+    if (*arg0 == 5) {
+        D_801E58A4 = 5;
+        D_801E6720 = 0;
+        func_8010E400();
+        func_8010F1AC(2);
+        return 1;
+    }
+    if (*arg0 == 4) {
+        if (D_801E64C0 == 1 && D_801E64C8 == 0) {
+            return 0;
+        }
+        switch ((s32)arg1->cur) {
+        case 0:
+            func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
+            D_801EAA44[D_801EAB24].unk11 = 0;
+            D_801E6720 = 1;
+            D_801E5894 = 1;
+            break;
+        case 1:
+            func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
+            D_801EAA44[D_801EAB24].unk11 = 1;
+            D_801E6720 = 1;
+            D_801E5894 = 1;
+            break;
+        case 2:
+            break;
+        }
+        func_8010F1AC(2);
+        func_8010E400();
+        return 1;
+    }
+    func_8010F520(2);
+    return 0;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801198D0.s")
 
