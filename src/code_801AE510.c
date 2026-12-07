@@ -784,7 +784,151 @@ void func_801B1E48(void) {
     func_801B1B4C(&D_802902D8.unk34, &sp10);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801B1E70.s")
+/* How far the ball is held above (or sunk below) the hand, now and where it
+ * is heading; func_80175388 eases the second, and each frame the first
+ * moves half the way to it, at most D_801F1AF4 either way. D_801F1AF0 is
+ * the full hold height, lower with the power-up D_80290188[9]. */
+extern f32 D_8029F430;
+extern f32 D_8029F434;
+extern f32 D_801F1AF0;
+extern f32 D_801F1AF4;
+
+#define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
+
+/* The ball while the player carries it: by the player's animation
+ * (ActAnim.unk02) the hold height is steered -- raised for a throw (0x10,
+ * with the ball's spin damped), dropped for a slam (0x38, 0x40), bounced
+ * (0x41), sunk (3) -- and the ball is then put where the hand is: behind the
+ * player at its radius when the offset is zero, otherwise straight below by
+ * the offset. Cases 0x10 and 0x41 also run func_801B182C when the ball's
+ * radius is not the stock 9, keeping the player's height and vertical speed
+ * across it; then only the ball's height follows.
+ * What the ROM decided:
+ *  - D_801F1AF0 is set by an if/else, a store in each arm: the ROM reads it
+ *    back from memory in every case (0x801B1FEC, 0x801B2540). As
+ *    `D_801F1AF0 = c ? 14.5f : 16.5f` both constants are loaded and the
+ *    value is kept in $f4.
+ *  - the step is `+= CLAMP(...)`, MIN over MAX: fold distributes the sum
+ *    over both conditionals, which is the ROM's three arms (D + t, D - lim,
+ *    D + lim) with the half-difference computed twice.
+ *  - the last test has its short arm first (`bc1t` over a `j`, 0x801B2884):
+ *    `if (D_8029F430 != 0.0f) v.z = 0.0f; else ...`. The ROM compares with
+ *    v.y read back from the frame and stores that register to v.z; that is
+ *    cse (v.y has just been set to the same 0.0f), not a spelling -- written
+ *    `!= v.y` / `v.z = v.y` the bytes are the same.
+ *  - case 0xE leaves v as (1, 0, 0) for the tail; so does the ROM. */
+void func_801B1E70(void) {
+    Vec3f v;
+    s32 moved;
+    f32 y;
+    f32 vy;
+    f32 t;
+
+    moved = 0;
+    v.x = 0.0f;
+    if (D_80290188[9] != 0) {
+        D_801F1AF0 = 14.5f;
+    } else {
+        D_801F1AF0 = 16.5f;
+    }
+    switch (D_802902D8.unkDC->unk02) {
+    case 0x10:
+        D_8029F978.unkAC.w *= 0.8;
+        if (D_802902D8.unkDC->unk0C > 0.0f && func_801A2944(1285.0f, (Unk300 *)&D_802902D8)) {
+            D_8029F430 = 0.0f;
+            func_80175388(&D_8029F434, (D_801F1AF0 - 3.0f) + (D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05) * 0.9);
+        } else if (D_802902D8.unkDC->unk0C < 0.0f && D_802902D8.unkDC->unk4C <= 1286.0f &&
+                   D_802902D8.unkDC->unk0C + 1286.0f < D_802902D8.unkDC->unk4C) {
+            D_8029F434 = 0.0f;
+            func_80175388(&D_802902D8.unkD8->unk074, D_8029F978.unkD8->unk074 + 0.05);
+        }
+        if (ABS(D_8029F978.unk30 - 9.0) > 0.2) {
+            y = D_802902D8.unk34.y;
+            vy = D_802902D8.unk58.y;
+            func_801B182C();
+            moved = 1;
+            D_802902D8.unk34.y = y;
+            D_802902D8.unk58.y = vy;
+        }
+        D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        break;
+    case 0xE:
+        v.x = 1.0f;
+        v.y = 0.0f;
+        v.z = 0.0f;
+        func_801490AC(&D_8029F978.unkAC.xyz, &v, D_802902D8.unk78.y);
+        D_8029F978.unkAC.w = -4.05 / D_8029F978.unk30;
+        D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        break;
+    case 0x41:
+        D_8029F434 = 0.0f;
+        func_80175388(&D_802902D8.unkD8->unk074, D_8029F978.unkD8->unk074 + 0.05);
+        if (D_8029F430 != D_8029F434) {
+            D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        }
+        if (ABS(D_8029F978.unk30 - 9.0) > 0.2) {
+            y = D_802902D8.unk34.y;
+            vy = D_802902D8.unk58.y;
+            func_801B182C();
+            moved = 1;
+            D_802902D8.unk34.y = y;
+            D_802902D8.unk58.y = vy;
+        }
+        break;
+    case 0x38:
+        if (D_802902D8.unkDC->unk4C < 413.0f) {
+            D_8029F430 = 0.0f;
+            func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05) * 0.85);
+        } else if (D_8029F430 != D_8029F434) {
+            D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+            D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
+            t = ABS(D_8029F978.unkAC.w);
+            if (t <= 0.01) {
+                func_80178134(0xA8, &D_8029F978.unk34, 100, 0x80);
+            }
+            D_8029F978.unkAC.w = 2.0f;
+        }
+        break;
+    case 0x40:
+        if (D_8029F468.unk160 > 0) {
+            func_801B3CA8();
+        }
+        func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05) * 0.85);
+        if (D_8029F430 != D_8029F434) {
+            D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
+        }
+        break;
+    case 3:
+        D_8029F430 -= 0.5;
+        break;
+    default:
+        D_8029F430 = 0.0f;
+        break;
+    }
+    v.y = 0.0f;
+    if (D_8029F430 != 0.0f) {
+        v.z = 0.0f;
+    } else {
+        v.z = D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05;
+        if (D_80290188[9] != 0) {
+            v.z -= 2.0f;
+        }
+        func_8014915C(&v, &v, 1.0f - D_802902D8.unk78.x, 0);
+        func_801490AC(&v, &v, func_801496C8(D_802902D8.unk78.y + 3.141592654));
+    }
+    v.y -= D_8029F430;
+    if (moved) {
+        D_8029F978.unk34.y = D_802902D8.unk34.y - v.y;
+    } else {
+        D_8029F978.unk34.x = D_802902D8.unk34.x - v.x;
+        D_8029F978.unk34.y = D_802902D8.unk34.y - v.y;
+        D_8029F978.unk34.z = D_802902D8.unk34.z - v.z;
+    }
+    func_801B2A1C();
+    if (D_802902D8.unkD4->unk04 != 0x2B) {
+        D_8029F978.unkAC.w = 0.0f;
+    }
+}
 
 /* The three reads of D_80290300.unk054 are what puts its address in a
  * callee-saved register; as a bare "extern f32 D_80290354" each read is its own
