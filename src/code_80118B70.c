@@ -94,6 +94,14 @@ typedef struct LevelBest {
     /* 0x02 */ char name[4];
 } LevelBest; /* 0x06 */
 
+/* src/code_8011C7F0.c's sprite node, as far as this file reaches. */
+typedef struct ObjB {
+    /* 0x00 */ u8  pad00[0xC];
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ u8  pad14[0x60];
+} ObjB; /* 0x74 */
+
 extern s32       D_801E64C8;
 extern SaveSlot  D_801EAA44[];
 extern Level     D_801E6910[];
@@ -105,18 +113,44 @@ extern u8  D_800B7830[];
 extern s32 D_801E5894;
 extern s32 D_801E6720;
 extern s32 D_801E65B0;
-extern s32 D_801E6704;
-extern s32 D_801E6708;
+extern u32 D_801E6704;
+extern u32 D_801E6708;
+extern u32 D_801E670C;
+extern u32 D_801E6710;
+extern u32 D_801E6714;
+extern u32 D_801E6718;
+extern s32 D_801E671C;
 extern s32 D_801E6724;
+extern char D_801E66F4[];
+extern char D_801E66F8[];
+extern char D_801E66FC[];
+extern char *D_801EAD44[];
+extern char *D_801EAD98[];
+extern ObjB D_801F9208;
 extern s32 D_801E5898;
 extern s32 D_801E650C[];
+extern s32 D_801F6128[];
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
 extern f32 D_801E6614[4];
-extern s32 D_801F7D34;
+extern u32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
 extern u8  D_801FA9A8[];
+extern s32 D_801E58A4;
+extern f32 D_801E58A0;
+extern s32 D_801E64C0;
+extern s32 D_801E672C;
+extern f32 D_801F60A0[];
+/* Menu text, one pointer per language. */
+extern char *D_801EADB0[];
+extern char *D_801EADBC[];
+extern char *D_801EADE0[];
+extern char *D_801EAE70[];
+extern char *D_801EAEA0[];
+
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 void func_8010E558(void);
 void func_8010E560(void);
@@ -125,8 +159,15 @@ void func_8010EBE8(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
 void func_8010F23C(s32 arg0);
-void func_801190BC(s32 *arg0, State *arg1);
-void func_801198D0(s32 *arg0, State *arg1);
+void func_8010E400(void);
+void func_8010F1AC(s32 n);
+void func_8010F520(s32 n);
+s32  func_801100B8(s32 *input, State *state);
+void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+s32  func_801190BC(s32 *arg0, State *arg1);
+s32  func_801198D0(s32 *arg0, State *arg1);
+void func_8012643C(void);
+s32  abs(s32 x);
 /* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
  * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
  * object saw no prototype for it. Admissible by owner ruling 2026-12-01: the
@@ -215,9 +256,297 @@ __inline void func_80118FE4(void) {
     func_8011FF40(0x2E);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801190BC.s")
+/* The two-choice screen func_80118D54 sets up, drawn and run every frame:
+ * the heading, a line whose alpha D_801E672C rises while choice 0 is
+ * selected and falls otherwise, and the two choices, the selected one at
+ * full size and pulsing; the two banners sway. Input 5 backs out; input 4
+ * clears the current save slot and sets its unk11 to the choice.
+ *
+ * `buf` is never used. The frame says it was declared: 0x30..0x38($sp), the
+ * eight bytes between the outgoing arguments and the saved registers, belong
+ * to nothing else, and func_801198D0 in this file keeps its text buffer
+ * in the same place (0x30($sp)). It is not a dead spill slot
+ * of reload's, the other thing that pads a frame: $s6, $s7 and $fp are free
+ * here, so nothing was spilled. Its size is not recoverable beyond "eight
+ * bytes or fewer".
+ *
+ * The switch is on a signed value and has a third case: the ROM tests
+ * `cur == 1`, then `cur < 2` (slti) to leave, then `cur != 0`. That is the
+ * decision tree of three labels with 1 in the middle -- two labels give
+ * `beq 0 / beq 1` with no range test -- and the `bnez` behind the range test
+ * is only needed when the index can be negative. The third label does
+ * nothing; any value above 1 compiles to the same bytes, so the 2 is not
+ * recovered, only that a label was there. */
+s32 func_801190BC(s32 *arg0, State *arg1) {
+    char buf[2];
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80118B70/func_801198D0.s")
+    func_80145680(1);
+    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
+    func_801469E4(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EAEA0[D_801E7530[0].unk56], 1);
+    if (arg1->cur == 0) {
+        D_801E672C = MIN(D_801E672C + 30, 255);
+    } else {
+        D_801E672C = MAX(D_801E672C - 30, 0);
+    }
+    func_80145680(0);
+    func_801469E4(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADE0[D_801E7530[0].unk56], 1);
+    func_801469E4(D_801F60A0[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
+                  (arg1->cur == 0) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
+                  D_801EADB0[D_801E7530[0].unk56], 1);
+    func_801469E4(160.0f - D_801F60A0[0], 139, 0xFF, 0xFF, 0xFF,
+                  (arg1->cur == 1) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
+                  D_801EADBC[D_801E7530[0].unk56], 1);
+    if (D_801E64C8 != 0) {
+        func_801100B8(arg0, arg1);
+    }
+    D_80269F40[0]->unk78.x = D_801E6614[1];
+    D_80269F40[0]->unk78.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;
+    D_80269F40[0]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    D_80269F40[1]->unk78.x = D_801E6614[0];
+    D_80269F40[1]->unk78.y = sinf(D_801E58A0 * 0.3) * 0.1 + 3.14;
+    D_80269F40[1]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    if (*arg0 == 0 || *arg0 == 1) {
+        D_801E6614[arg1->cur] = 6.28f;
+    }
+    D_801E6614[0] *= 0.9;
+    D_801E6614[1] *= 0.9;
+    D_801E6614[2] *= 0.9;
+    D_801E6614[3] *= 0.9;
+    if (*arg0 == 5) {
+        D_801E58A4 = 5;
+        D_801E6720 = 0;
+        func_8010E400();
+        func_8010F1AC(2);
+        return 1;
+    }
+    if (*arg0 == 4) {
+        if (D_801E64C0 == 1 && D_801E64C8 == 0) {
+            return 0;
+        }
+        switch ((s32)arg1->cur) {
+        case 0:
+            func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
+            D_801EAA44[D_801EAB24].unk11 = 0;
+            D_801E6720 = 1;
+            D_801E5894 = 1;
+            break;
+        case 1:
+            func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
+            D_801EAA44[D_801EAB24].unk11 = 1;
+            D_801E6720 = 1;
+            D_801E5894 = 1;
+            break;
+        case 2:
+            break;
+        }
+        func_8010F1AC(2);
+        func_8010E400();
+        return 1;
+    }
+    func_8010F520(2);
+    return 0;
+}
+
+/* The name entry screen, drawn and run every frame: the heading (unless the
+ * save slot is in state 2), the two swaying boxes fading in, the grid of
+ * D_801E6708 rows by D_801F7D34 characters out of D_801E66C0 with the one
+ * under the cursor half as large again, the name so far, and a prompt. The
+ * stick moves the cursor (D_801E6704, skipping '@' cells, with a seven-frame
+ * repeat delay in D_801E671C); one button deletes; the other takes the
+ * cell: '$' deletes, 0xA3 ends, anything else is appended, and the third
+ * character moves the cursor to the last cell.
+ *
+ * What the ROM decided:
+ *  - `buf` is a 20-byte array initialised from "M" inside the loop body: the
+ *    ROM copies the literal's two bytes and clears the other 0x12 with
+ *    memset (func_8012C2B0) on every pass, 0x80119C84..0x80119CA8.
+ *  - the '@' cell is `memcpy(buf, " ", strlen(" "))` like the other three:
+ *    the ROM loads the byte out of the literal " " (lbu at 0x80119D70)
+ *    where an assignment of ' ' would be an immediate.
+ *  - the second '@' skip of each direction stands BEHIND the if/else, not in
+ *    its else-arm: the first arm's loop falls into it (j at 0x8011A1E8).
+ *  - the append stores the terminator at strlen + 1, AFTER the character
+ *    has made the string one longer (0x8011A618..0x8011A628): with two
+ *    characters in, the third's terminator lands on D_801E6704's first
+ *    byte, which the next statement rewrites.
+ *  - the grid's cell positions go to float as UNSIGNED (cvt.d.w, a 2^32
+ *    correction, cvt.s.d), and the row and column tests are sltu.
+ *    D_801E6718 is u32 by its own conversion at 0x80119F54. For the rest
+ *    the ROM asks only that one side be unsigned -- the six words from
+ *    D_801E6704 or the loop counters; the globals are a CHOICE.
+ *  - abs() and not a written-out test: bltzl / negu in place
+ *    (0x8011A0FC) is the built-in's single insn. */
+s32 func_801198D0(s32 *arg0, State *arg1) {
+    s32 n;
+    s32 i;
+    s32 j;
+    s32 k;
+    f32 scale;
+
+    func_8010F520(2);
+    func_80145680(1);
+    n = 0;
+    if (D_801EAA44[D_801EAB24].unk11 != 2) {
+        func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
+    }
+    func_80145680(0);
+    func_8012643C();
+    D_80269F40[0]->unk34.x = 0.0f;
+    D_80269F40[1]->unk34.x = 0.0f;
+    D_80269F40[0]->unk34.y = -38.0f;
+    D_80269F40[1]->unk34.y = -38.0f;
+    D_80269F40[0]->unk78.x = 0.0f;
+    D_80269F40[1]->unk78.x = 0.0f;
+    D_80269F40[0]->unk78.y = 0.0f;
+    D_80269F40[1]->unk78.y = 0.0f;
+    D_80269F40[0]->unk78.z = sinf(D_801E58A0 / 7.0f) * 0.05 + 3.14;
+    D_80269F40[1]->unk78.z = sinf(D_801E58A0 / 7.0f) * 0.05 + 3.14;
+    D_80269F40[0]->unk26 = (D_801F6128[4] < 2)
+        ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f)
+            ? 0xFF
+            : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
+        : 0xFF;
+    D_80269F40[1]->unk26 = (D_801F6128[4] < 2)
+        ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f)
+            ? 0x7F
+            : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f / 2.0f))
+        : 0x7F;
+    for (k = 0; k < D_801EC860; k++) {
+        func_8015C350(&D_80269F40[k]->unk9C, &D_80269F40[k]->unk78.x);
+    }
+    for (i = 0; i < D_801E6708; i++) {
+        for (j = 0; j < D_801F7D34; j++) {
+            char buf[20] = "M";
+
+            buf[0] = D_801E66C0[n];
+            scale = 0.8f;
+            switch (D_801E66C0[n]) {
+            case '$':
+                memcpy(buf, D_801E66F4, strlen(D_801E66F4));
+                break;
+            case 0xA3:
+                memcpy(buf, D_801E66FC, strlen(D_801E66FC));
+                break;
+            case ' ':
+                memcpy(buf, D_801E66F8, strlen(D_801E66F8));
+                break;
+            case '@':
+                memcpy(buf, " ", strlen(" "));
+                break;
+            }
+            if (n == D_801E6704) {
+                scale *= 1.5;
+            }
+            if (i & 1) {
+                func_801469E4((D_801E670C + j * 20) - D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+            } else {
+                func_801469E4((D_801E670C + j * 20) + D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+            }
+            if (n == D_801E6704) {
+                D_801F9208.unk0C -= (D_801F9208.unk0C - (D_801E670C + j * 20 - 10)) / 4.0f;
+                D_801F9208.unk10 -= (D_801F9208.unk10 - (D_801E6710 + i * 20 - 10)) / 4.0f;
+            }
+            n++;
+        }
+    }
+    func_801469E4(D_801E6714, D_801E6718 + D_801F60A0[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801E6700, 0);
+    if (D_801EAA44[D_801EAB24].unk11 == 2) {
+        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD98[D_801E7530[0].unk56], 1);
+    } else {
+        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD44[D_801E7530[0].unk56], 1);
+    }
+    if (abs(D_801FAA90[D_80202218].stickX) > 20 && D_801E671C == 0) {
+        func_801793DC(0xD4, 100, 0x80, 0x80);
+        if (D_801FAA90[D_80202218].stickX > 0) {
+            if (D_801E6704 % D_801F7D34 == D_801F7D34 - 1) {
+                D_801E6704 -= 9;
+            } else {
+                D_801E6704++;
+            }
+            while (D_801E66C0[D_801E6704] == '@') {
+                D_801E6704++;
+            }
+        } else {
+            if (D_801E6704 % D_801F7D34 == 0) {
+                D_801E6704 += 9;
+            } else {
+                D_801E6704--;
+            }
+        }
+        while (D_801E66C0[D_801E6704] == '@') {
+            D_801E6704--;
+        }
+        D_801E671C = 7;
+    }
+    if (abs(D_801FAA90[D_80202218].stickY) > 20 && D_801E671C == 0) {
+        func_801793DC(0xD4, 100, 0x80, 0x80);
+        if (D_801FAA90[D_80202218].stickY > 0) {
+            if (D_801E6704 >= D_801F7D34) {
+                D_801E6704 -= D_801F7D34;
+            } else {
+                D_801E6704 += 40;
+            }
+            while (D_801E66C0[D_801E6704] == '@') {
+                D_801E6704 -= D_801F7D34;
+            }
+        } else {
+            if (D_801E6704 >= strlen(D_801E66C0) - D_801F7D34) {
+                D_801E6704 -= 40;
+            } else {
+                D_801E6704 += D_801F7D34;
+            }
+        }
+        while (D_801E66C0[D_801E6704] == '@') {
+            D_801E6704++;
+        }
+        D_801E671C = 7;
+    }
+    if ((D_801E64C8 != 0 || D_801E64C0 != 1) && D_801E5898 != 0) {
+        if (D_801FAA90[D_80202218].unk036[2] != 0 && strlen(D_801E6700) != 0) {
+            D_801E6700[strlen(D_801E6700) - 1] = 0;
+            func_801793DC(0xD9, 100, 0x80, 0x80);
+        }
+    }
+    if (D_801E5898 != 0 && D_801FAA90[D_80202218].unk036[0] != 0 && D_801E6724 == 0) {
+        func_801793DC(0xD8, 100, 0x80, 0x80);
+        if (D_801E66C0[D_801E6704] == '$') {
+            if (strlen(D_801E6700) != 0) {
+                D_801E6700[strlen(D_801E6700) - 1] = 0;
+            }
+        } else if (D_801E66C0[D_801E6704] == 0xA3) {
+            func_8010E400();
+            D_801E58A4 = 10;
+            func_8010F1AC(2);
+            D_801E6724 = 1;
+            return 1;
+        } else {
+            if (strlen(D_801E6700) < 3) {
+                D_801E6700[strlen(D_801E6700)] = D_801E66C0[D_801E6704];
+                D_801E6700[strlen(D_801E6700) + 1] = 0;
+                if (strlen(D_801E6700) == 3) {
+                    D_801E6704 = strlen(D_801E66C0) - 1;
+                }
+            } else {
+                D_801E6704 = strlen(D_801E66C0) - 1;
+            }
+        }
+    }
+    if (D_801E671C != 0) {
+        D_801E671C--;
+    }
+    if (*arg0 == 5) {
+        if (D_801E58A4 != 2) {
+            func_801793DC(0xD9, 100, 0x80, 0x80);
+            D_801E58A4 = 2;
+            func_8010E400();
+            func_8010F1AC(2);
+            return 1;
+        }
+    }
+    return 0;
+}
 
 /* On leaving the fade with D_801E64C8 set, a save slot in state 2 writes the
  * name into the current level's best-time record and saves before going on

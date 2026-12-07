@@ -2,8 +2,7 @@
  * vram 0x80112830-0x80114740 (0x1F10 bytes, 6 functions), -O2.
  *
  * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all; nothing here is decompiled yet, so the
- * value of the file is the boundary. Method and oracles:
+ * had no translation unit at all. func_80112F80 is the one function still in assembly. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
  * rodata run 4: 0x80100400-0x80100600. First literal 0x80100424 (= pair +
@@ -47,6 +46,17 @@ typedef struct State {
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */
+
+/* The actor's graphics chain, src/code_8010E0D0.c's spelling of it. */
+typedef struct GfxB {
+    /* 0x00 */ u8    pad00[0x32];
+    /* 0x32 */ u16   unk32;
+} GfxB;
+
+typedef struct ActSkel {
+    /* 0x00 */ u8    pad00[0xC];
+    /* 0x0C */ GfxB *unk0C;
+} GfxA;
 
 /* The save slot as src/code_8011C7F0.c recovered it. */
 typedef struct SaveSlot {
@@ -101,6 +111,11 @@ extern s32      D_801E5894;
 extern s32      D_801E58A4;
 extern s32      D_801E64C8;
 extern s32      D_801E65B0;
+extern s32      D_801E650C[];
+extern f32      D_801E6598;
+extern s32      D_801E660C;
+extern f32      D_801E6614[4];
+extern s32      D_801F6128[];
 extern s32      D_801E6608;
 extern u8       D_801E662C;
 extern SaveSlot D_801EAA44[];
@@ -110,6 +125,8 @@ extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
 
 void func_8010E558(void);
+void func_8010E560(void);
+void func_8010F0B8(s32 n);
 void func_8010EBE8(void);
 void func_8010F23C(s32 n);
 void func_8011F9F4(void);
@@ -132,7 +149,75 @@ void func_80112830(void) {
     D_801ED3BC = 1.0f;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80112830/func_801128C8.s")
+/* Sets up the title screen: four "newwave.ndo" banners built by hand (the
+ * calls func_8010EEF8 makes, with a name of their own for the allocation and
+ * no quaternion pass), the glove as the fifth foreground actor, and the four
+ * swing slots. The banners are shifted sideways by D_801E660C. */
+s32 func_801128C8(s32 *arg0, State *arg1) {
+    func_8010E560();
+    D_801E65B0 = 1;
+    arg1->cur = 1;
+    D_801F6128[4] = 1;
+    D_801E650C[0] = 1;
+    D_801E650C[1] = 2;
+    D_801E650C[2] = 0;
+    D_801E650C[3] = 3;
+    D_801E6614[0] = 0.0f;
+    D_801E6614[1] = 0.0f;
+    D_801E6614[2] = 0.0f;
+    D_801E6614[3] = 0.0f;
+    D_80269F40[0] = func_8013FCDC(0xE4, 1, "TitA1");
+    func_80142928(D_80269F40[0], "newwave.ndo", -15.0f, -30.0f, 400.0f, 0);
+    D_80269F40[0]->unk78.z = 3.14f;
+    D_80269F40[0]->unk78.y = 0.0f;
+    D_80269F40[0]->unk78.x = -0.2f;
+    D_80269F40[0]->unk26 = 0xFF;
+    D_80269F40[0]->unkC8->unk0C->unk32 |= 2;
+    func_80142700(D_80269F40[0], 4);
+    func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
+    D_80269F40[1] = func_8013FCDC(0xE4, 1, "TitA1");
+    func_80142928(D_80269F40[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
+    D_80269F40[1]->unk78.z = 3.14f;
+    D_80269F40[1]->unk78.y = 0.0f;
+    D_80269F40[1]->unk78.x = -0.2f;
+    D_80269F40[1]->unkBC.y = 0.6f;
+    D_80269F40[1]->unk26 = 0xFF;
+    D_80269F40[1]->unkC8->unk0C->unk32 |= 2;
+    func_80142700(D_80269F40[1], 4);
+    func_80133998(D_80269F40[1], 0, 1, 1, 0.8f);
+    D_80269F40[2] = func_8013FCDC(0xE4, 1, "TitA1");
+    func_80142928(D_80269F40[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
+    D_80269F40[2]->unk78.z = 3.14f;
+    D_80269F40[2]->unk78.y = 0.0f;
+    D_80269F40[2]->unk26 = 0xFF;
+    D_80269F40[2]->unkC8->unk0C->unk32 |= 2;
+    func_80142700(D_80269F40[2], 4);
+    func_80133998(D_80269F40[2], 0, 1, 1, 1.1f);
+    D_80269F40[3] = func_8013FCDC(0xE4, 1, "TitA1");
+    func_80142928(D_80269F40[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
+    D_80269F40[3]->unk78.z = 3.14f;
+    D_80269F40[3]->unk78.y = 0.0f;
+    D_80269F40[3]->unk26 = 0xFF;
+    D_80269F40[3]->unkC8->unk0C->unk32 |= 2;
+    func_80142700(D_80269F40[3], 4);
+    func_80133998(D_80269F40[3], 0, 1, 1, 1.1f);
+    D_801EC860 = 4;
+    func_8010EEF8("newglove.ndo", 325.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
+    func_80142700(D_80269F40[4], 4);
+    func_80133998(D_80269F40[4], 0, 0, 0, 1.0f);
+    func_80133998(D_80269F40[4], 3, 0, 1, 1.0f);
+    func_80133998(D_80269F40[4], 2, 1, 1, 1.0f);
+    D_80269F40[0]->unk34.x += D_801E660C;
+    D_80269F40[1]->unk34.x += D_801E660C;
+    D_80269F40[2]->unk34.x += D_801E660C;
+    D_80269F40[3]->unk34.x += D_801E660C;
+    func_8010F0B8(4);
+    D_801E6598 = 0.0f;
+    func_80112F80(arg0, arg1);
+    func_8010E560();
+    func_80155AE4("inittitlewait");
+    return 1;
+}
 
 s32 func_80112E18(s32 *arg0, State *arg1) {
     if (D_801E64C8 == 0) {

@@ -1,0 +1,93 @@
+MEASURED, NOT APPLIED (tools/fixup_asm.py is not this branch's to change).
+The second half of the likely-branch hoist, for the nine `bc1fl` sites with a
+multiply in each arm (tools/MATCHING_GUIDE.md, "The hoisted multiply";
+func_80112F80 x4, func_801170DC x4, func_801B1B4C).
+
+It is notes/fixup_asm-likely-fp-branch-pads.patch (the mul->mul pad kept
+behind the emptied slot) plus ONE ARM that patch did not have, and without
+which it does not fire at eight of the nine sites. What cc1 writes at the
+four sites of func_801170DC is
+
+    c.lt.s  $f0,$f4
+    bc1fl   $L199
+     mul.s  $f0,$f0,$f6          arm A, annulled slot
+    j       $L199
+     mul.s  $f0,$f6,$f4          arm B, in the SLOT OF THE JUMP
+
+so the instruction behind A's slot is not a multiply but a `j` whose own slot
+holds one. The ROM (0x80117A44, 0x80117C04, 0x80117DC8, 0x801180B8):
+
+    c.lt.s / nop / mul A / bc1fl / nop / nop / mul B / j / nop
+
+i.e. B was moved in front of its jump first (pass 0, as today), which put it
+directly behind A's slot; A and B were padded apart; then A was hoisted. The
+added arm looks through an unconditional `j`/`b` to the multiply in its slot.
+(Only the fall-through form, where B stands directly behind the slot, is what
+the earlier patch tests for; func_801B1B4C is that form and is not measured
+here.)
+
+MEASUREMENT (this branch, feat/allc-low, on top of baaf546):
+  * the function it lands: func_801170DC (notes/nearmiss/
+    func_801170DC_1321of1321_NEEDS_FIXUP_RULE.c) is 1321/1321 with the rule
+    and 1317 instructions without (one nop short at each of the four sites,
+    every other word identical);
+  * linked: with the rule in tools/fixup_asm.py and the function in
+    src/code_80117020.c, `make verify` (every object re-fixed, since the tool
+    is a prerequisite) reports the ROM IDENTICAL, sha1
+    270be17b3c8da9b88a7b99c2a545b0bce16837f4;
+  * the rest of the tree: re-running the patched tool over all 168 .raw.s of
+    a from-scratch build with each object's own flags gives output identical
+    to the stock tool's for 168 of 168 (code_80133E60's .fixed.s differs from
+    BOTH by the Makefile's COMM_IN_ORDER sed step, which runs after fixup);
+    the new arm and the old one fire at no site in any object that is C
+    today;
+  * ROM count: the nine sites of the guide; all nine read
+    `c.cond / nop / mul / bc1fl / nop / nop / mul`.
+NOT MEASURED: the integer-likely half the earlier patch also enables (no site
+in the ROM), and the fall-through form (func_801B1B4C).
+
+diff --git a/tools/fixup_asm.py b/tools/fixup_asm.py
+index 74fd576..c45686e 100755
+--- a/tools/fixup_asm.py
++++ b/tools/fixup_asm.py
+@@ -732,16 +732,27 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
+                 while k < len(lines) and SKIPPABLE.match(lines[k]):
+                     k += 1
+                 ok = k < len(lines) and FPMUL.match(lines[k])
++                # UNMEASURED (pass 0c): the mul->mul pad of pass 1b was decided
++                # on the stream as cc1 wrote it, while the slot multiply still
++                # stood directly ahead of the next one, and stays behind the
++                # emptied slot: c.cond / nop / mul A / bc1xl / nop / nop / mul B.
++                pad_behind = False
+                 if ok and (INT_LIKELY.match(line) or FP_LIKELY.match(line)):
+-                    # Pass 0b: not when another multiply stands directly
+-                    # behind the slot (no integer site in the ROM; the nine
+-                    # FP ones need a pad that is not implemented; see above).
+                     m = k + 1
+                     while m < len(lines) and (SKIPPABLE.match(lines[m])
+                                               or LABEL.match(lines[m])):
+                         m += 1
+                     if m < len(lines) and FPMUL.match(lines[m]):
+-                        ok = False
++                        pad_behind = True
++                    elif m < len(lines) and re.match(r'^\s*(j|b)\s', lines[m]):
++                        # ... or behind an unconditional jump whose own slot
++                        # holds the multiply: this pass moves that one in
++                        # front of the jump, i.e. directly behind this slot.
++                        m2 = m + 1
++                        while m2 < len(lines) and SKIPPABLE.match(lines[m2]):
++                            m2 += 1
++                        if m2 < len(lines) and FPMUL.match(lines[m2]):
++                            pad_behind = True
+                 if ok:
+                     # emit: mul, <directives between>, branch, nop
+                     hoisted.pop()
+@@ -760,6 +771,8 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
+                     hoisted.append(line)
+                     hoisted.extend(lines[i + 1:k])
+                     hoisted.append("\tnop\n")
++                    if pad_behind:
++                        hoisted.append("\tnop\n")
+                     i = k + 1
+                     continue
+             i += 1

@@ -1617,3 +1617,8 @@ D_80106FAC = 0x80106FAC; // type:f32 size:0x4
 D_80106FB4 = 0x80106FB4; // type:f32 size:0x4
 D_80106FBC = 0x80106FBC; // type:f32 size:0x4
 D_80106FC4 = 0x80106FC4; // type:f32 size:0x4
+
+// 0x801E6714 is a word of the name entry screen's block (0x801E6704..0x801E6724,
+// all words). The ROM reaches it only through its low half, `lh` of
+// 0x801E6716 for an s16 argument (0x80119F50), so splat names that half.
+D_801E6714 = 0x801E6714; // size:0x4

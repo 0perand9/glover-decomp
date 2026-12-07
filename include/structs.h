@@ -567,7 +567,7 @@ typedef struct ActorList {
 typedef struct Camera {
     /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
     /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
-    /* 0x0E8 */ u8    pad0E8[4];
+    /* 0x0E8 */ f32   unk0E8;       /* 8012ACC0 (func_8012B048): lwc1 at 0x8012B954 */
     /* 0x0EC */ f32   unk0EC;
     /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
     /* 0x0F4 */ u8    pad0F4[4];
@@ -1588,6 +1588,16 @@ typedef struct SeqStep {
     /* 0x04 */ s16 unk04;       /* 8012ACC0 */
     /* 0x06 */ s16 unk06;       /* 8012ACC0 */
     /* 0x08 */ s16 unk08;       /* 8012ACC0, 8019A990 */
+    /* 0x0A */ s16 unk0A;       /* 8012ACC0 (func_8012B048): who the step acts on. lh at 0x8012B0D0 */
+    /* 0x0C */ union {          /* the step's operand, by opcode (func_8012B048): */
+                   struct {
+                       s16 unk00;   /* lh at 0x8012B124, 0x8012B9F4 */
+                       s16 unk02;   /* lh at 0x8012B098, 0x8012BB28 */
+                   } s;
+                   f32   f;     /* lwc1 at 0x8012B2C0, 0x8012B368 */
+                   Vec3f v;     /* copied whole at 0x8012B8B4; its address taken at 0x8012B18C */
+               } unk0C;
+    /* 0x18 */ f32 unk18;       /* lwc1 at 0x8012B12C, 0x8012B830 */
 } SeqStep;
 
 typedef struct Seq {
