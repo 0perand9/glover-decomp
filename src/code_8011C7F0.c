@@ -2111,7 +2111,6 @@ extern Meter  D_80284DC0[];
 extern s32    D_801EF480;
 extern s32    D_801EF484;
 extern s32    D_801EFDC0;
-extern s16    D_801E7464;
 extern s16    D_802AAFDC;
 extern u8     D_801F1BE4[];
 s32  func_80128D34(void);
