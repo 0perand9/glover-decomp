@@ -1,7 +1,8 @@
-/* WORK IN PROGRESS func_80158F84 (src/code_80155B90.c): first full decode,
- * 2130/2408 LCS (built 2412 insns). Needs func_80158D44 declared __inline
- * (it is open-coded at 0x80159860) and the ActCol/ActStats members already in
- * the tree. Superseded by a later file if one exists. */
+/* WORK IN PROGRESS func_80158F84 (src/code_80155B90.c): 2406/2408 words
+ * (try_match, whole file around it; same length). The two words left are
+ * `addu $v0,$s5,$s0` at 0x80159E3C and 0x80159EB0, the address of plat->unk74[k]:
+ * the ROM adds plat + k, this adds k + plat. Needs func_80158D44 declared
+ * __inline. Superseded by a later file if one exists. */
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 struct PlatSpin {
@@ -61,6 +62,7 @@ void func_801B3408(void);
 s32 func_8016225C(Actor *arg0, Plat *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 void func_801489F0(Quat *dst, Quat *src);
+f32 func_80147460(f32 y, f32 x);
 
 #define PDOT(v, p) ((v)->x * (p)->unk00 + (v)->y * (p)->unk04 + (v)->z * (p)->unk08)
 
@@ -80,14 +82,15 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
     Quat sp148;
     Quat sp158;
     Quat sp168;
-    Vec3f *n;
-    s32 i;
-    s32 res;
+    u32 axis;
     s32 bounced;
+    s32 res;
+    s32 i;
+    Vec3f *n;
     s32 onTop;
     u32 k;
+    u32 j;
     u32 m;
-    u32 axis;
     f32 d;
     f32 r;
     f32 u;
@@ -95,17 +98,14 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
     f32 s;
     f32 t;
     f32 dist;
-    f32 dv;
-    f32 len;
-    f32 spd;
-    f32 ang;
+    f32 fa;
+    f32 fb;
+    f32 fc;
+    f32 vn;
 
-    res = 0;
     bounced = 0;
-    if (p->unk6C == 0.0f && p->unk70 == 0.0f) {
-        return 0;
-    }
-    if (p->unk64 == 0.0f && p->unk68 == 0.0f) {
+    res = 0;
+    if ((p->unk6C == 0.0f && p->unk70 == 0.0f) || (p->unk64 == 0.0f && p->unk68 == 0.0f)) {
         return 0;
     }
     n = (Vec3f *)p;
@@ -123,7 +123,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->unk0C);
         r = a->unkD8->unk058[i].unk18;
         if (d > 0.0f) {
-            if (-(a->unk40.x * n->x + a->unk40.y * n->y + a->unk40.z * n->z + p->unk0C) > 0.0f) {
+            if (!(-(a->unk40.x * n->x + a->unk40.y * n->y + a->unk40.z * n->z + p->unk0C) <= 0.0f)) {
                 continue;
             }
             axis = 0;
@@ -195,7 +195,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 D_8028F8C0 = dist;
                 D_8028F8BC = p;
                 D_801ED8DC = i;
-                if (D_8028F89C == NULL || p->unk04 < D_8028F89C->unk04) {
+                if (D_8028F89C == NULL || D_8028F89C->unk04 > p->unk04) {
                     D_8028F89C = p;
                 }
             }
@@ -225,9 +225,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             } else {
                 refl[D_801ED8D8] = a->unk58;
                 if (plat != NULL) {
-                    refl[D_801ED8D8].x -= plat->act.unk58.x;
-                    refl[D_801ED8D8].y -= plat->act.unk58.y;
-                    refl[D_801ED8D8].z -= plat->act.unk58.z;
+                    VSUB(&refl[D_801ED8D8], &refl[D_801ED8D8], &plat->act.unk58);
                 }
                 func_80158D44(&refl[D_801ED8D8], n);
                 if (D_8028F8C0 == 0.0f && ABS(a->unk58.y) < 2.0 && a->unk58.y < 0.0f) {
@@ -248,15 +246,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                     }
                     spD8 = a->unk58;
                     func_80149568(&spD8);
-                    dv = spD8.x * n->x + spD8.y * n->y + spD8.z * n->z;
-                    if (dv > -0.3) {
+                    fa = spD8.x * n->x + spD8.y * n->y + spD8.z * n->z;
+                    if (fa > -0.3 || (fa > -0.8 && (a->unkD0->unk20 <= 0.0f || a->unkD8->unk188 != 0))) {
                         bounced = 0;
-                    } else if (dv > -0.8) {
-                        if (a->unkD0->unk20 <= 0.0f) {
-                            bounced = 0;
-                        } else if (a->unkD8->unk188 != 0) {
-                            bounced = 0;
-                        }
                     }
                 }
                 if (bounced == 1) {
@@ -264,10 +256,10 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         func_801B48DC(pos.y + d + 2.0f, a, (Vec3f *)p, 1);
                     }
                     if (p->unk74 == 0xC) {
-                        res |= 4;
                         func_801B52BC(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
                                       MIN(MAX(ABS(PDOT(&a->unk58, p)) / 4.0f, 1.0f), 5.0f), 2, (Vec3f *)p,
                                       D_80297910, 0x800);
+                        res |= 4;
                     }
                     if (a->unkD0->unk30 != 0.0f && !(a->unk28 & 0x2000000)) {
                         func_801B10B8(a, n, -(a->unk58.x * n->x + a->unk58.y * n->y + a->unk58.z * n->z) / 25.0f,
@@ -278,9 +270,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                             func_8015CE38(&D_8028F8C8, plat, &a->unk34, 0);
                         }
                         for (k = 0; k < 3; k++) {
-                            if ((&plat->unk74)[k] != 0) {
+                            if (*(&plat->unk74 + k) != 0) {
                                 func_80178134(0x12, &a->unk34, 100, func_80147000(0x32) + 100);
-                                (&refl[D_801ED8D8].x)[k] *= plat->unk70;
+                                { f32 *q = &refl[D_801ED8D8].x; q[k] *= plat->unk70; }
                             }
                         }
                     }
@@ -303,11 +295,11 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         func_801B614C(&pos, &a->unk58, plat, pos.y + d + 2.0f, D_8028F8C4, (Quat *)p);
                     }
                     if (p->unk74 == 0xC) {
-                        dv = PDOT(&a->unk58, p);
-                        if (dv < -0.5) {
-                            res |= 4;
+                        vn = PDOT(&a->unk58, p);
+                        if (vn < -0.5) {
                             func_801B52BC(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
-                                          MIN(MAX(ABS(dv) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, D_80297910, 0x800);
+                                          MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, D_80297910, 0x800);
+                            res |= 4;
                         }
                     }
                     if (p->unk04 > 0.3 || (a->unk28 & 0x8000)) {
@@ -317,11 +309,11 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
         }
         if (a == &D_8029F978 && D_8029F468.unk1F == 6 && D_802902D8.unkDC->unk02 != 0x41 && D_801E7620 == 0) {
-            VSUB(&sp128, &a->unk34, &a->unk40);
-            spd = ABS(PDOT(&sp128, p));
-            spd = MAX(spd, ABS(PDOT(&a->unk58, p)));
-            if (D_801ED74C[p->unk74].unk14 < spd ||
-                (D_801ED74C[p->unk74].unk14 < a->unk74 && D_801ED74C[p->unk74].unk14 / 1.5 < spd)) {
+            VSUB(&sp128, &D_8029F978.unk34, &D_8029F978.unk40);
+            fa = ABS(PDOT(&sp128, p));
+            fa = MAX(fa, ABS(PDOT(&D_8029F978.unk58, p)));
+            if (D_801ED74C[p->unk74].unk14 < fa ||
+                (D_801ED74C[p->unk74].unk14 < D_8029F978.unk74 && D_801ED74C[p->unk74].unk14 / 1.5 < fa)) {
                 func_801B3408();
                 res |= 1;
                 break;
@@ -413,18 +405,19 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             spE8 = plat->unk2C->unk50;
             axis = 0;
             m = 0;
-            for (k = 0; k < 3; k++) {
-                if (plat->unk2C->unk04[k] != 0) {
-                    axis = k;
+            for (j = 0; j < 3; j++) {
+                if (plat->unk2C->unk04[j] == 0) {
+                    others[m++] = j;
                 } else {
-                    others[m++] = k;
+                    axis = j;
                 }
             }
         }
         if (a->unkD0->unk00 != 0.0f) {
-            if (plat->unk40 != NULL && plat->unk40->unk04 != 0.0f && !(a->unk28 & 0x40000000) &&
-                !(a == &D_802902D8 &&
-                  (D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0xB))) {
+            if (plat->unk40 == NULL || plat->unk40->unk04 == 0.0f || (a->unk28 & 0x40000000) ||
+                (a == &D_802902D8 &&
+                 (D_802902D8.unkD4->unk04 == 3 || D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0xB))) {
+            } else {
                 VSUB(&spF8, &a->unk58, &plat->act.unk58);
                 onTop = 0;
                 if (a->unkD8->unk178 == plat || a->unkD8->unk17C == plat) {
@@ -448,18 +441,18 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 spF8.y *= a->unkD0->unk00 / plat->unk40->unk04;
                 spF8.z *= a->unkD0->unk00 / plat->unk40->unk04;
                 if (!onTop) {
-                    len = -(n->x * spF8.x + n->y * spF8.y + n->z * spF8.z) - 0.2;
+                    fb = -(n->x * spF8.x + n->y * spF8.y + n->z * spF8.z) - 0.2;
                 } else {
-                    len = -spF8.y;
+                    fb = -spF8.y;
                 }
-                if (len > 0.0f) {
+                if (fb > 0.0f) {
                     sp50 = *n;
-                    sp50.x *= -len;
-                    sp50.y *= -len;
-                    sp50.z *= -len;
-                    for (k = 0; k < 3; k++) {
-                        if (plat->unk40->unk00[k] == 0) {
-                            (&sp50.x)[k] = 0.0f;
+                    sp50.x *= -fb;
+                    sp50.y *= -fb;
+                    sp50.z *= -fb;
+                    for (j = 0; j < 3; j++) {
+                        if (plat->unk40->unk00[j] == 0) {
+                            (&sp50.x)[j] = 0.0f;
                         }
                     }
                     VADD(&plat->act.unk58, &plat->act.unk58, &sp50);
@@ -475,12 +468,12 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
             if (plat->unk14 & 0x10000) {
                 func_80149428(&sp108, &a->unk34, &plat->act.unk34);
-                len = sqrtf(sp108.x * sp108.x + sp108.z * sp108.z);
-                if (len != 0.0f) {
-                    sp148.xyz.z = sp108.x / len;
-                    sp148.xyz.x = -sp108.z / len;
+                fa = sqrtf(sp108.x * sp108.x + sp108.z * sp108.z);
+                if (fa != 0.0f) {
+                    sp148.xyz.z = sp108.x / fa;
+                    sp148.xyz.x = -sp108.z / fa;
                     sp148.xyz.y = 0.0f;
-                    sp148.w = a->unkD0->unk00 * a->unk58.y * len / plat->unk2C->unk70;
+                    sp148.w = a->unkD0->unk00 * a->unk58.y * fa / plat->unk2C->unk70;
                     func_80148C3C(&sp168, &sp148);
                     func_80148C3C(&sp158, &plat->act.unkAC);
                     func_801488C0(&sp148, &sp158, &sp168);
@@ -492,29 +485,29 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 if (a->unk28 & 1) {
                     sp50.y -= D_801ED680;
                 }
-                len = sqrtf((&sp50.x)[others[0]] * (&sp50.x)[others[0]] + (&sp50.x)[others[1]] * (&sp50.x)[others[1]]);
-                if (len != 0.0f) {
-                    (&sp50.x)[others[0]] /= len;
-                    (&sp50.x)[others[1]] /= len;
+                fa = sqrtf((&sp50.x)[others[0]] * (&sp50.x)[others[0]] + (&sp50.x)[others[1]] * (&sp50.x)[others[1]]);
+                if (fa != 0.0f) {
+                    (&sp50.x)[others[0]] /= fa;
+                    (&sp50.x)[others[1]] /= fa;
                 }
-                dv = (&sp50.x)[others[0]] * (&p->unk00)[others[0]] + (&sp50.x)[others[1]] * (&p->unk00)[others[1]];
-                if (dv < 0.0f) {
+                fb = (&sp50.x)[others[0]] * (&p->unk00)[others[0]] + (&sp50.x)[others[1]] * (&p->unk00)[others[1]];
+                if (!(fb >= 0.0f)) {
                     VSUB(&spD8, &proj, &plat->act.unk34);
                     if (plat->unk2C->unk3C != 0.0f) {
                         func_801490AC(&spD8, &spD8, -plat->unk2C->unk3C);
                     }
-                    ang = sqrtf((&spD8.x)[others[0]] * (&spD8.x)[others[0]] +
-                                (&spD8.x)[others[1]] * (&spD8.x)[others[1]]) * (-dv * len);
-                    dv = (&sp50.x)[others[0]] * (&spD8.x)[others[1]] - (&sp50.x)[others[1]] * (&spD8.x)[others[0]];
-                    if (ABS(dv) >= 0.25) {
-                        ang *= dv;
+                    fc = sqrtf((&spD8.x)[others[0]] * (&spD8.x)[others[0]] +
+                               (&spD8.x)[others[1]] * (&spD8.x)[others[1]]) * (-fb * fa);
+                    fb = (&sp50.x)[others[0]] * (&spD8.x)[others[1]] - (&sp50.x)[others[1]] * (&spD8.x)[others[0]];
+                    if (!(ABS(fb) < 0.25)) {
+                        fc *= fb;
                         plat->unk2C->unk20 = 0;
-                        ang *= a->unkD0->unk00;
-                        ang /= plat->unk2C->unk70 * 100000.0f;
+                        fc *= a->unkD0->unk00;
+                        fc /= plat->unk2C->unk70 * 100000.0f;
                         if (axis == 1) {
-                            plat->unk2C->unk50.y += ang;
+                            plat->unk2C->unk50.y += fc;
                         } else {
-                            (&plat->unk2C->unk50.x)[axis] -= ang;
+                            (&plat->unk2C->unk50.x)[axis] -= fc;
                         }
                     }
                 }
@@ -537,23 +530,23 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         }
         VSUB(&hit, &proj, &plat->act.unk34);
         (&hit.x)[axis] = 0.0f;
-        len = sqrtf(hit.x * hit.x + hit.y * hit.y + hit.z * hit.z);
-        ang = func_80147460((&hit.x)[others[1]], (&hit.x)[others[0]]);
+        fc = sqrtf(hit.x * hit.x + hit.y * hit.y + hit.z * hit.z);
+        fa = func_80147460((&hit.x)[others[1]], (&hit.x)[others[0]]);
         if (axis == 1) {
-            ang += spE8.y;
+            fa += spE8.y;
         } else {
-            ang -= (&spE8.x)[axis];
+            fa -= (&spE8.x)[axis];
         }
-        (&spD8.x)[others[0]] = (&hit.x)[others[0]] - len * cosf(ang);
-        (&spD8.x)[others[1]] = (&hit.x)[others[1]] - len * sinf(ang);
+        (&spD8.x)[others[0]] = (&hit.x)[others[0]] - fc * cosf(fa);
+        (&spD8.x)[others[1]] = (&hit.x)[others[1]] - fc * sinf(fa);
         (&spD8.x)[axis] = 0.0f;
         func_80149568(&spD8);
         VSUB(&hit, &a->unk34, &proj);
         VADD(&hit, &hit, &D_801ED68C[i]);
         if ((&spE8.x)[axis] != 0.0f && (plat->unk14 & 0x10)) {
-            for (k = 0; a->unkD8->unk000[k] != NULL; k++) {
-                if (p != a->unkD8->unk000[k]) {
-                    if (VDOT(&spD8, (Vec3f *)a->unkD8->unk000[k]) < -0.5) {
+            for (j = 0; a->unkD8->unk000[j] != NULL; j++) {
+                if (p != a->unkD8->unk000[j]) {
+                    if (VDOT(&spD8, (Vec3f *)a->unkD8->unk000[j]) < -0.5) {
                         (&plat->unk2C->unk50.x)[axis] = -(&plat->unk2C->unk50.x)[axis] * a->unkD0->unk20;
                     }
                 }
@@ -562,9 +555,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         if (axis == 1) {
             continue;
         }
-        spD8.x *= len * ABS((&spE8.x)[axis]);
-        spD8.y *= len * ABS((&spE8.x)[axis]);
-        spD8.z *= len * ABS((&spE8.x)[axis]);
+        spD8.x *= fc * ABS((&spE8.x)[axis]);
+        spD8.y *= fc * ABS((&spE8.x)[axis]);
+        spD8.z *= fc * ABS((&spE8.x)[axis]);
         VADD(&a->unk58, &a->unk58, &spD8);
         VSUB(&a->unk40, &a->unk40, &spD8);
         if (D_801ED8D8 != 0) {
