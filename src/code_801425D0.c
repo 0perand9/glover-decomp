@@ -597,13 +597,13 @@ typedef struct MtxStack {
 extern MtxStack D_80284870;
 
 extern void func_80149940(void);
-extern void guMtxF2L(f32 *mf, void *m);
+extern void guMtxF2L(f32 mf[4][4], void *m);
 
 /* Gives every actor of kind 0x3C in the D_8026A148 list a baked matrix:
  * unk1C is (re)allocated as a 0x40-byte "statMtx" and filled with
  * translate * rotate * scale, built on the matrix stack and converted to
- * fixed point. Every other actor's unk1C is cleared. func_801437E4 draws
- * an actor from that matrix when it has one.
+ * fixed point. Every other actor's unk1C is cleared. func_801437E4 builds
+ * no transform for an actor that has one (while D_801EC87C is 0).
  *
  * The else arm leaves with `continue` and the matrix work stands behind the
  * if/else, not inside its first arm. The ROM shows which it was, four ways
@@ -664,7 +664,7 @@ void func_8014308C(void) {
         func_801C5F20(m1, p->unkBC.x, p->unkBC.y, p->unkBC.z);
         func_80149834(m1);
         func_80149940();
-        guMtxF2L(D_80284870.cur.m[0], (void *)p->unk1C);
+        guMtxF2L(D_80284870.cur.m, (void *)p->unk1C);
         func_801498CC();
         func_801498CC();
         func_801498CC();
