@@ -288,7 +288,7 @@ extern ColNode D_80299250;    /* collision-registry sentinel */
 f32 sqrtf(f32 x);
 extern void func_801B4078(ColNode *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
-void func_8015739C(s16 n, Poly *polys, s32 i);
+void func_8015739C(s32 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8017D558(Plat *o, f32 arg1);
