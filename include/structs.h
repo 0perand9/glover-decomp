@@ -2104,4 +2104,15 @@ typedef struct Joint {
     /* 0x22 */ s16 unk22; /* 80182090 */
 } Joint; /* 0x24 */
 
+/* PlatFan: one definition for 3 files (8018A9D0, 80182090, 8018E660). The text is src/code_8018A9D0.c's. */
+typedef struct PlatFan {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+} PlatFan; /* 0x20 */
+
 #endif /* STRUCTS_H */

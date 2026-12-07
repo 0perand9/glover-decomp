@@ -266,12 +266,6 @@ struct PlatRest {
     /* 0x02 */ s16 unk02;
 };
 
-struct PlatFan {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
-};
 
 struct PlatTele {
     /* 0x00 */ Vec3f unk00;
