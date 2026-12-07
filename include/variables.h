@@ -207,6 +207,7 @@ extern Song D_80290420;
 /* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. (code_80197360.c) */
 extern Vec3f D_802978F4;
 
+extern Actor D_8029F5D8[];
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

@@ -157,7 +157,6 @@ extern CGroup D_802993A0;
  * that test as `(D_80297BEC >> n) & 1` (`srav` / `andi 1`). Two other files
  * have it u32, seven s32; theirs are tests against constant masks. */
 extern u32    D_80297BEC;
-extern Actor  D_8029F5D8[];
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see

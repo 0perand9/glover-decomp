@@ -253,7 +253,6 @@ extern Rank D_801ED938[];
  * file reads the byte at +0x11 of the one in use. */
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
-extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
 extern f32 D_801F1AE8;
 extern f32 D_801F1AEC;
