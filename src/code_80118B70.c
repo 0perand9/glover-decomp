@@ -61,7 +61,6 @@ extern u8        D_801E6700[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
 extern s32 D_801E6720;
-extern s32 D_801E65B0;
 extern u32 D_801E6704;
 extern u32 D_801E6708;
 extern u32 D_801E670C;

@@ -72,7 +72,6 @@ extern s32      D_801E65A0;
 extern s32      D_801E65A4;
 extern s32      D_801E65A8;
 extern s32      D_801E65AC;
-extern s32      D_801E65B0;
 extern s32      D_801E65B4;
 extern s32      D_801E65B8;
 extern f32      D_801E6614[4];
