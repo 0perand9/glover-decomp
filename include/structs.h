@@ -1954,4 +1954,10 @@ typedef struct S1 {
     s32 *unk20;
 } S1;
 
+/* S2: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct S2 {
+    s32 unk00;
+    s8  pad04[0x14];
+} S2;
+
 #endif /* STRUCTS_H */

@@ -62,11 +62,6 @@ typedef struct Unk80152220 {
 } Unk80152220;
 
 
-typedef struct S2 {
-    s32 unk00;
-    s8  pad04[0x14];
-} S2;
-
 typedef struct Obj {
     s32 unk00;
     u8  name[0x10];
