@@ -170,15 +170,12 @@ typedef struct ObjPlane {
 typedef struct ActCol {
     /* 0x000 */ Plane *unk000[4];
     /* 0x010 */ u8 unk010[0x44];
-    /* 0x054 */ u8 unk054[4];       /* one per plane of unk000: func_801B2B58 (still
-                                     * assembly) indexes it, lbu 0x54 at 0x801B2C44 */
-    /* 0x058 */ u8 unk058[0x18];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[4];
-    /* 0x07C */ Hit unk07C[7];      /* spheres 1..7 of the eight at +0x58 (sphere 0's radii
-                                     * are unk070 and unk074 above). func_801AE510 sets the
-                                     * first three up: +0x7C..0x98, +0xA0..0xBC, +0xC4..0xE0 */
+    /* 0x054 */ u8 unk054[4];       /* one per plane of unk000: func_801B2B58 indexes it,
+                                     * lbu 0x54 at 0x801B2C44 */
+    /* 0x058 */ Hit unk058[8];      /* the eight spheres. [0] is the ball's own (its radii at
+                                     * +0x70 and +0x74); func_801AE510 sets [1]..[3] up, the
+                                     * hands' (+0x7C..0x98, +0xA0..0xBC, +0xC4..0xE0), and
+                                     * func_801AEE04 indexes them [i + 1] */
     /* 0x178 */ Plat *unk178[4];    /* four, as src/code_80165340.c and src/code_80179810.c
                                      * have them: func_801B2B58 reads [0], [1] and [2]
                                      * (lw 0x178, 0x17C, 0x180 at 0x801B2C5C, 0x801B2CA4,
@@ -390,25 +387,25 @@ void func_801AE510(void) {
     D_8029F978.unk20 = 2;
     D_8029F978.unk28 = 0x60493D;
     D_8029F978.unk34.x = 10.0f;
-    D_8029F978.unkD8->unk070 = D_8029F978.unkD8->unk074 = D_801EEC40 * 9.0 / 0.05;
-    D_8029F978.unkD8->unk07C[0].unk18 = D_8029F978.unkD8->unk07C[0].unk1C = 4.0f;
-    D_8029F978.unkD8->unk07C[0].unk00.y = 7.5f;
-    D_8029F978.unkD8->unk07C[0].unk1C = 5.6f;
-    D_80297940[0].unk58 = D_8029F978.unkD8->unk07C[0].unk00;
-    D_8029F978.unkD8->unk07C[1].unk18 = D_8029F978.unkD8->unk07C[1].unk1C = 4.0f;
-    D_8029F978.unkD8->unk07C[1].unk00.x = 4.0f;
-    D_8029F978.unkD8->unk07C[1].unk00.y = -2.0f;
-    D_8029F978.unkD8->unk07C[1].unk00.z = 3.0f;
-    D_8029F978.unkD8->unk07C[1].unk1C = 5.7f;
-    D_80297940[1].unk58 = D_8029F978.unkD8->unk07C[1].unk00;
-    D_8029F978.unkD8->unk07C[2].unk18 = D_8029F978.unkD8->unk07C[2].unk1C = 4.0f;
-    D_8029F978.unkD8->unk07C[2].unk00.x = -2.0f;
-    D_8029F978.unkD8->unk07C[2].unk00.y = 0.0f;
-    D_8029F978.unkD8->unk07C[2].unk00.z = -5.5f;
-    D_8029F978.unkD8->unk07C[2].unk1C = 6.5f;
-    D_80297940[2].unk58 = D_8029F978.unkD8->unk07C[2].unk00;
+    D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
+    D_8029F978.unkD8->unk058[1].unk18 = D_8029F978.unkD8->unk058[1].unk1C = 4.0f;
+    D_8029F978.unkD8->unk058[1].unk00.y = 7.5f;
+    D_8029F978.unkD8->unk058[1].unk1C = 5.6f;
+    D_80297940[0].unk58 = D_8029F978.unkD8->unk058[1].unk00;
+    D_8029F978.unkD8->unk058[2].unk18 = D_8029F978.unkD8->unk058[2].unk1C = 4.0f;
+    D_8029F978.unkD8->unk058[2].unk00.x = 4.0f;
+    D_8029F978.unkD8->unk058[2].unk00.y = -2.0f;
+    D_8029F978.unkD8->unk058[2].unk00.z = 3.0f;
+    D_8029F978.unkD8->unk058[2].unk1C = 5.7f;
+    D_80297940[1].unk58 = D_8029F978.unkD8->unk058[2].unk00;
+    D_8029F978.unkD8->unk058[3].unk18 = D_8029F978.unkD8->unk058[3].unk1C = 4.0f;
+    D_8029F978.unkD8->unk058[3].unk00.x = -2.0f;
+    D_8029F978.unkD8->unk058[3].unk00.y = 0.0f;
+    D_8029F978.unkD8->unk058[3].unk00.z = -5.5f;
+    D_8029F978.unkD8->unk058[3].unk1C = 6.5f;
+    D_80297940[2].unk58 = D_8029F978.unkD8->unk058[3].unk00;
     D_8029F978.unkD8->unk18B = 1;
-    D_8029F978.unkCC->unk08 = D_8029F978.unkD8->unk070 * 0.85;
+    D_8029F978.unkCC->unk08 = D_8029F978.unkD8->unk058[0].unk18 * 0.85;
     D_8029F978.unkCC->unk00 = -1.0f;
     D_8029F978.unk22 = 1;
     D_8029F468.unk1E = 0;
@@ -449,7 +446,7 @@ void func_801AEB0C(void *arg0) {
 void func_801AEC14(void) {
     if (D_8029F468.unk162 == 0) {
         if (D_8029F468.unk15C != 0.0f
-            && D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+            && D_8029F978.unkD8->unk058[0].unk18 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
             func_801B3EF4(1.0f, 3.0f, 1.5f);
         } else if (D_8029F468.unk1F != 1 && D_8029F468.unk1F != 3) {
             if (D_8029F468.unk161 == D_8029F468.unk163 || D_8029F468.unk1F == 6) {
@@ -480,7 +477,7 @@ void func_801AEC14(void) {
 void func_801B0DDC(void) {
     if (D_8029F468.unk1E != 2) {
         if (D_8029F468.unk15C != 0.0f) {
-            if (D_8029F978.unkD8->unk070 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+            if (D_8029F978.unkD8->unk058[0].unk18 > D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
                 func_801B362C(&D_8029F978, D_8029F460, 8, 1.0f);
             }
             func_8018D39C(0xB);
@@ -649,8 +646,8 @@ f32 func_801B150C(void) {
 }
 
 /* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
- * func_80148DB0 between them under 0.8 of the collision unk070, and the
- * height difference under unk30 + unk070 + 5 (+3 more when unk09 is set). */
+ * func_80148DB0 between them under 0.8 of the collision unk058[0].unk18, and the
+ * height difference under unk30 + unk058[0].unk18 + 5 (+3 more when unk09 is set). */
 s32 func_801B1580(void) {
     f32 r;
     f32 dy;
@@ -664,7 +661,7 @@ s32 func_801B1580(void) {
     if (!(D_8029F978.unk28 & 8)) {
         return 0;
     }
-    if (D_8029F978.unk34.y + D_8029F978.unkD8->unk070 + D_802902D8.unk58.y > D_802902D8.unk34.y) {
+    if (D_8029F978.unk34.y + D_8029F978.unkD8->unk058[0].unk18 + D_802902D8.unk58.y > D_802902D8.unk34.y) {
         return 0;
     }
     if (D_80290188[19] != 0) {
@@ -688,14 +685,14 @@ s32 func_801B1580(void) {
     if (D_8029F978.unkD8->unk188 == 0 && D_8029F978.unkD4->unk09 == 0) {
         return 0;
     }
-    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk070 * 0.8)) {
+    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk058[0].unk18 * 0.8)) {
         return 0;
     }
     if (D_8028FBD8.unk532 != 0
         && D_802902D8.unk34.y - D_802902D8.unk30 - D_802902D8.unk58.y > D_8029F978.unk34.y) {
         return 1;
     }
-    r = D_802902D8.unk30 + D_8029F978.unkD8->unk070 + 5.0;
+    r = D_802902D8.unk30 + D_8029F978.unkD8->unk058[0].unk18 + 5.0;
     dy = D_802902D8.unk34.y - D_8029F978.unk34.y;
     if (D_8029F978.unkD4->unk09 != 0) {
         r += 3.0;
@@ -806,10 +803,10 @@ s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
 
     v.x = 0.0f;
     v.y = 0.0f;
-    v.z = MAX(-5.0, D_8029F978.unkD8->unk070 - 9.0) / (0.05 * 0.05) * D_801EEC40 * MIN(0.05, D_802902D8.unkBC.x);
+    v.z = MAX(-5.0, D_8029F978.unkD8->unk058[0].unk18 - 9.0) / (0.05 * 0.05) * D_801EEC40 * MIN(0.05, D_802902D8.unkBC.x);
     if (D_80290188[9] != 0) {
-        if (D_8029F978.unkD8->unk070 < 9.0) {
-            v.y = 9.0 - D_8029F978.unkD8->unk070;
+        if (D_8029F978.unkD8->unk058[0].unk18 < 9.0) {
+            v.y = 9.0 - D_8029F978.unkD8->unk058[0].unk18;
         }
         v.z -= 2.0f;
     }
@@ -890,11 +887,11 @@ void func_801B1E70(void) {
         D_8029F978.unkAC.w *= 0.8;
         if (D_802902D8.unkDC->unk0C > 0.0f && func_801A2944(1285.0f, (Unk300 *)&D_802902D8)) {
             D_8029F430 = 0.0f;
-            func_80175388(&D_8029F434, (D_801F1AF0 - 3.0f) + (D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05) * 0.9);
+            func_80175388(&D_8029F434, (D_801F1AF0 - 3.0f) + (D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05) * 0.9);
         } else if (D_802902D8.unkDC->unk0C < 0.0f && D_802902D8.unkDC->unk4C <= 1286.0f &&
                    D_802902D8.unkDC->unk0C + 1286.0f < D_802902D8.unkDC->unk4C) {
             D_8029F434 = 0.0f;
-            func_80175388(&D_802902D8.unkD8->unk074, D_8029F978.unkD8->unk074 + 0.05);
+            func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, D_8029F978.unkD8->unk058[0].unk1C + 0.05);
         }
         if (ABS(D_8029F978.unk30 - 9.0) > 0.2) {
             y = D_802902D8.unk34.y;
@@ -916,7 +913,7 @@ void func_801B1E70(void) {
         break;
     case 0x41:
         D_8029F434 = 0.0f;
-        func_80175388(&D_802902D8.unkD8->unk074, D_8029F978.unkD8->unk074 + 0.05);
+        func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, D_8029F978.unkD8->unk058[0].unk1C + 0.05);
         if (D_8029F430 != D_8029F434) {
             D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
         }
@@ -932,7 +929,7 @@ void func_801B1E70(void) {
     case 0x38:
         if (D_802902D8.unkDC->unk4C < 413.0f) {
             D_8029F430 = 0.0f;
-            func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05) * 0.85);
+            func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05) * 0.85);
         } else if (D_8029F430 != D_8029F434) {
             D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
             D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
@@ -947,7 +944,7 @@ void func_801B1E70(void) {
         if (D_8029F468.unk160 > 0) {
             func_801B3CA8();
         }
-        func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05) * 0.85);
+        func_80175388(&D_8029F434, D_801F1AF0 + (D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05) * 0.85);
         if (D_8029F430 != D_8029F434) {
             D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
         }
@@ -963,7 +960,7 @@ void func_801B1E70(void) {
     if (D_8029F430 != 0.0f) {
         v.z = 0.0f;
     } else {
-        v.z = D_8029F978.unkD8->unk070 - D_801EEC40 * 9.0 / 0.05;
+        v.z = D_8029F978.unkD8->unk058[0].unk18 - D_801EEC40 * 9.0 / 0.05;
         if (D_80290188[9] != 0) {
             v.z -= 2.0f;
         }
@@ -1273,12 +1270,12 @@ void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx) {
 }
 
 /* The cases are in the ROM's body order (6, 1, 3), which is source order;
- * the zeroing chains store innermost first, as the ROM does (unk074 before
- * unk070, z before y before x). */
+ * the zeroing chains store innermost first, as the ROM does (unk058[0].unk1C before
+ * unk058[0].unk18, z before y before x). */
 void func_801B3408(void) {
     s32 i;
 
-    D_8029F978.unkD8->unk070 = D_8029F978.unkD8->unk074 = 0.0f;
+    D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
     D_8029F978.unk26 = 0;
     D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
     switch (D_8029F468.unk1F) {
@@ -1501,7 +1498,7 @@ void func_801B3D60(void) {
  *  - the mode is D_8029F468.unk1F, not the bare s8 D_8029F487: the member access
  *    register-izes its address into the callee-saved $s0 (la $s0,D_8029F468+0x1F)
  *    because the two reads straddle the call, which the bare scalar does not do.
- *  - the compare is written cursor-first (unk070 > rank+0.7); the other order
+ *  - the compare is written cursor-first (unk058[0].unk18 > rank+0.7); the other order
  *    swaps the two cvt.d.s operands and the c.lt.d register pair.
  *
  * ARGUMENTS.  (f32 arg0, f32 arg1, f32 arg2): arg0/arg1 arrive in $f12/$f14 as
@@ -1518,14 +1515,14 @@ void func_801B3D60(void) {
  * ROM has it.
  *
  * The second comparison is single precision (c.le.s): the per-mode threshold is
- * compared against the cursor's own unk074 with no conversion. */
+ * compared against the cursor's own unk058[0].unk1C with no conversion. */
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
+    if ((f64) D_8029F978.unkD8->unk058[0].unk18 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
         func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
     }
-    D_8029F978.unkD8->unk074 -= arg1;
-    D_8029F978.unkD8->unk070 -= arg2;
-    if (D_8029F978.unkD8->unk074 <= D_801ED938[D_8029F468.unk1F].unk00) {
+    D_8029F978.unkD8->unk058[0].unk1C -= arg1;
+    D_8029F978.unkD8->unk058[0].unk18 -= arg2;
+    if (D_8029F978.unkD8->unk058[0].unk1C <= D_801ED938[D_8029F468.unk1F].unk00) {
         func_8018D39C(0xB);
     }
 }
