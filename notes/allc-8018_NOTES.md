@@ -90,3 +90,14 @@ would put integrate's two argument copies (they are register copies of
 pseudos, free to move across the call, and a birthing insn is planted in
 front of its first consumer), so their position says nothing about where they
 were generated; what is unexplained is only that cse did not fold the chain.
+
+One observation on `func_801835F4`, from scoring the stored candidate once
+(1161 built against 1160, 1131 LCS) and not followed up: the largest group of
+residual words is `addiu $a0,$sp,0x38` / `addiu $a2,$sp,0x38` /
+`addiu $a1,$sp,0x38` formed afresh at each use in the ROM (0x801836AC,
+0x801836F4, 0x801841C8, 0x801841E8) where the candidate holds the address in
+`$s0`. `tools/MATCHING_GUIDE.md` ("A local's address becomes a pseudo iff the
+local is NOT at frame-vars offset 0") reads that as: the buffer at
+0x38($sp) is the FIRST local of the frame in the original, i.e. everything
+below it is outgoing-argument area. The candidate has locals below it. Check
+the widest call's argument list before anything else.
