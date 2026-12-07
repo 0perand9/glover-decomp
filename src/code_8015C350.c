@@ -129,7 +129,6 @@ typedef struct Surf {
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
 
-extern SurfType D_801ED74C[];
 extern s32   D_801EEB64;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

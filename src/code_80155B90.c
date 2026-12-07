@@ -1245,7 +1245,6 @@ struct PlatPush {
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 
-extern SurfType D_801ED74C[];
 extern s32 D_80297910;
 
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);

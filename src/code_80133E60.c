@@ -220,7 +220,6 @@ f32 D_801EC794 = 6.0f;
 f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
-extern SurfType D_801ED74C[];
 extern f32 D_801EEB84;
 extern f32 D_801EF474;
 extern f32 D_801F1A94;
