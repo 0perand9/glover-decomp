@@ -856,11 +856,6 @@ typedef struct NodeF {
 
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
-typedef struct Joint {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8    pad18[0xC];
-} Joint; /* 0x24 */
 
 extern NodeH   D_802994B0;
 extern Link    D_8029F170;

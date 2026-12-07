@@ -1007,13 +1007,6 @@ typedef struct Light {
 
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
-typedef struct Joint {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ s32   unk18;
-    /* 0x1C */ u8    pad1C[0x6];
-    /* 0x22 */ s16   unk22;
-} Joint; /* 0x24 */
 
 /* src/code_8018A9D0.c's Node, a wind volume. */
 typedef struct Wind {

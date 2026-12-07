@@ -2095,4 +2095,13 @@ typedef struct Level {
     /* 0x36 */ u16 unk36; /* 8012C5E0 */
 } Level; /* 0x38 */
 
+/* Joint: one definition for 2 files (8011C7F0, 80182090). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
+typedef struct Joint {
+    /* 0x00 */ Vec3f unk00; /* 8011C7F0 */
+    /* 0x0C */ Vec3f unk0C; /* 8011C7F0 */
+    /* 0x18 */ s32 unk18; /* 80182090 */
+    /* 0x1C */ u8 pad1C[0x6];
+    /* 0x22 */ s16 unk22; /* 80182090 */
+} Joint; /* 0x24 */
+
 #endif /* STRUCTS_H */
