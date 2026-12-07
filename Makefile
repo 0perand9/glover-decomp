@@ -382,6 +382,11 @@ build/src/code_8018B310.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018B310.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8018E380.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018E380.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0xA7D0..0xA810 and its last literal,
+# func_8018E380's pool, ends at 0xA80C; the zero word up to code_8018E660's
+# pair belongs to no symbol, so the section's own trailing .align emits it
+# (as for code_801779C0 above). It was a GLOBAL_ASM pragma for D_8010980C.
+build/src/code_8018E380.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_8018E660.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8018E660.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80191120.c.o: CC1FLAGS  := -O2 -G0 -quiet
