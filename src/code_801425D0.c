@@ -597,7 +597,91 @@ void func_80142A10(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801425D0/func_8014308C.s")
+/* The matrix stack of src/code_80147000.c (its MtxStack, private to that
+ * file; the layout is argued there). This file needs the current matrix,
+ * the member at +0x504, which the disassembly labels D_80284D74. */
+typedef struct MtxStack {
+    /* 0x000 */ MtxF stack[20];
+    /* 0x500 */ s16  top;
+    /* 0x504 */ MtxF cur;
+} MtxStack; /* 0x544 */
+
+extern MtxStack D_80284870;
+
+extern void func_80149940(void);
+extern void guMtxF2L(f32 mf[4][4], void *m);
+
+/* Gives every actor of kind 0x3C in the D_8026A148 list a baked matrix:
+ * unk1C is (re)allocated as a 0x40-byte "statMtx" and filled with
+ * translate * rotate * scale, built on the matrix stack and converted to
+ * fixed point. Every other actor's unk1C is cleared. func_801437E4 builds
+ * no transform for an actor that has one (while D_801EC87C is 0).
+ *
+ * The else arm leaves with `continue` and the matrix work stands behind the
+ * if/else, not inside its first arm. The ROM shows which it was, four ways
+ * (the whole body in the first arm is 73 instructions, 61 of them the
+ * ROM's):
+ *  - 0x801430D0 is `beql`. The slot holds the `li $a0,0x40` of the
+ *    allocator call, and reorg annuls it unless it finds $a0 dead on the
+ *    fall-through. Scanning forward from there (reorg.c
+ *    mark_target_live_regs) it counts $a0 live once it reaches the matrix
+ *    work: the `a0 = m2` it has already moved into guTranslateF's delay
+ *    slot leaves a marker that says so. Only an unconditional jump on the
+ *    way overrules that, by what is live at the jump's target. With the
+ *    work inside the arm there is such a jump, the one round the else arm
+ *    to the loop's bottom, where $a0 is dead: `beqz`. Here the only jump is
+ *    the arm's own, onto the work.
+ *  - 0x801430C4 is `bnel` with the clearing store in its slot: the else
+ *    arm is still a block of its own that only this branch reaches, so the
+ *    store is lifted out of it. Written `if (!= 0x3C) { clear; continue; }`
+ *    ahead of everything, the store is the fall-through and the ROM's two
+ *    words become four (`beq`, `nop`, `j`, store: 75 instructions).
+ *  - 0x8014317C forms &D_8026A148 again at the bottom of every pass, while
+ *    0x3C and the two matrix addresses sit in $s3/$s2/$s1. loop.c moves an
+ *    invariant out when threshold * uses * lifetime >= the loop's insn
+ *    count, and takes 3 off the threshold for each one moved: 61, 58, 55,
+ *    then 52 for the address, the fourth. This body's loop is 53 insns,
+ *    one jump more than with the work in the arm, where it is 52 and the
+ *    address goes to a fourth callee-saved register.
+ *  - 0x801430F4: the result is stored before guTranslateF's arguments are
+ *    loaded, which is the order written. With the work in the arm the
+ *    store shares a basic block with those loads, sched1 puts it behind
+ *    them (the loads have to lead the call by their latency) and reorg
+ *    takes it for the call's delay slot; here the join label is between.
+ *
+ * `l` is this file's list walk (func_801431AC has the note): the head is
+ * read through the local, the end is compared with the constant address. */
+void func_8014308C(void) {
+    f32 m0[16];
+    f32 m1[16];
+    f32 m2[16];
+    ActorList *l;
+    Actor *p;
+
+    l = &D_8026A148;
+    for (p = l->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
+        if (p->unk20 == 0x3C) {
+            if (p->unkC8 != NULL) {
+                func_80141720((void **)&p->unk1C);
+            }
+            p->unk1C = (s32)func_8013FCDC(0x40, 1, "statMtx");
+        } else {
+            p->unk1C = 0;
+            continue;
+        }
+        func_801C61A0(m2, p->unk34.x, p->unk34.y, p->unk34.z);
+        func_80149834(m2);
+        func_801484F0(&p->unk9C, m0);
+        func_80149834(m0);
+        func_801C5F20(m1, p->unkBC.x, p->unkBC.y, p->unkBC.z);
+        func_80149834(m1);
+        func_80149940();
+        guMtxF2L(D_80284870.cur.m, (void *)p->unk1C);
+        func_801498CC();
+        func_801498CC();
+        func_801498CC();
+    }
+}
 
 /* The frame's render-pass driver: opaque list, the 120-slot object array and
  * the wrapped list, then the same three again for the translucent pass, then

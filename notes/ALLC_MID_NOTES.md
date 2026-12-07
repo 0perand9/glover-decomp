@@ -62,7 +62,9 @@ declared in `include/structs.h`.
 
 ## 5. func_8014308C: four measured facts, see the near-miss file
 
-`notes/nearmiss/func_8014308C_premises_tested.c`.
+`notes/nearmiss/func_8014308C_premises_tested.c`. (Landed since, on
+feat/allc-mid2; that file is gone and `notes/ALLC_MID2_NOTES.md` section 2
+says which of the four facts held.)
 
 ## 6. code_80147000.c: DONE -- the object owns its rodata, is built -O3, and has no pragma
 

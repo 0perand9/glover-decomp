@@ -350,10 +350,7 @@ void func_80162FF8(void) {
             sp10.z *= 20.0f;
         }
         VSUB(&D_8028F8E0.unk34, &D_8028F8E0.unk34, &sp10);
-    } else {
-        if (D_8028F9C8.unk12C != 0) {
-            goto skip;
-        }
+    } else if (D_8028F9C8.unk12C == 0) {
         if (D_8028F9C8.unk14C == 1) {
             D_8028F9C8.unk158 = D_8028F9C8.unk150;
             VSUB(&sp20, &D_802902D8.unk34, &D_8028F8E0.unk34);
@@ -457,7 +454,6 @@ void func_80162FF8(void) {
         sp10.y -= D_8028F9C8.unk000 / 3.0f + D_8028F9C8.unk0F8;
         D_8028F8E0.unk58.y -= sp10.y / 8.0f;
     }
-skip:
     if (D_8028F9C8.unk1C8 != 0) {
         if (D_802902D8.unkCC->unk00 == -1.0f) {
             D_8028F9C8.unk15C = MAX(10.0, D_8028F9C8.unk15C / 2.0);
