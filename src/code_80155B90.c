@@ -52,9 +52,16 @@
  * half is pulled into the preceding jr $ra delay slot and the function comes
  * out four bytes short.
  *
- * RODATA: run 26, ROM 0x7EA0..0x81C0, deliberately NOT claimed as a .rodata
- * subsegment -- every literal this file touches is an extern, which is what
- * lets the five matched functions stay matched across the re-head.
+ * RODATA: run 26, ROM 0x7EA0..0x81B4 (vram 0x80106EA0..0x801071B4), owned:
+ * a ".rodata, code_80155B90" subsegment in glover.yaml, which has the
+ * derivation. So a function here writes its floating constants as ordinary C
+ * literals -- 1.0f, 0.95 -- and fixup_asm appends them to the function's pool
+ * in first-use order with no alignment, as the period assembler did: the
+ * doubles at 4 mod 8 (func_8015B524's 0.95 at 0x80107164) and the four
+ * separate 1000000.0f of that function are the trace of it. Never as an
+ * extern, which is how this file named them while the run was unclaimed.
+ * Within the run the order of the units in this file IS the order of the
+ * bytes.
  */
 
 
@@ -150,27 +157,8 @@ typedef struct Holder {
 
 
 
-extern u8   D_801071E8[];
-
-extern const f32 D_80107160;
-extern const f64 D_80107164;
-extern const f32 D_8010716C;
-extern const f32 D_80107170;
-extern const f32 D_80107174;
-extern const f32 D_80107178;
-extern f32 D_8010717C;
-extern f64 D_80107180;
-extern f64 D_80107188;
-extern f64 D_80107190;
-extern f64 D_80107198;
-extern f64 D_801071A0;
-extern f64 D_801071A8;
-extern f32 D_801071B0;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
-extern const f32 D_801071E4;
-extern const f32 D_80107028;
-extern const f32 D_80106EC4;
 
 
 
@@ -210,6 +198,15 @@ extern void func_801484F0(Quat *q, f32 *m);
 void func_8015739C(s16 n, Poly *polys, s32 i);
 
 
+/* The head of this object's .rodata run (rcsid run 26): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, written as the two
+ * `#ident` lines it came from. cc1 puts them at the head of .rdata, unlabelled
+ * and unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the
+ * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
+
 void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
     Vec3f d;
     f32 dist;
@@ -223,7 +220,7 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
     if (dist == 0.0f) {
         return;
     }
-    s = D_80106EC4 / dist;
+    s = 1.0f / dist;
     d.x *= s;
     d.y *= s;
     d.z *= s;
@@ -321,7 +318,7 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
     s16 i;
 
     for (i = 0; i < 3; i++) {
-        if (*(arg1->unk10 + i + 18) == D_80107028) {
+        if (*(arg1->unk10 + i + 18) == -1.0f) {
             continue;
         }
         t = *(arg1->unk10 + i * 3 + 9) * arg0->x + *(arg1->unk10 + i * 3 + 10) * arg0->y + *(arg1->unk10 + i * 3 + 11) * arg0->z -
@@ -356,13 +353,13 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     f32 best;
     u32 i;
 
-    best = D_80107160;
+    best = 1000000.0f;
     sp20 = *arg0;
     *arg1 = NULL;
     *arg2 = NULL;
     if (arg3 != NULL) {
         poly = arg3->unk000;
-        if (poly != NULL && poly->unk04 >= D_80107164 && arg0->y >= arg3->unk014) {
+        if (poly != NULL && poly->unk04 >= 0.95 && arg0->y >= arg3->unk014) {
             *arg1 = poly;
             *arg2 = arg3->unk178;
             return arg0->y - arg3->unk014;
@@ -379,7 +376,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
         for (i = 0; i < ent->unkC8->unk0C->unk14->unk00; i++) {
             dist = func_8015B878(arg0, &ent->unkE0[i], (f32 *)&sp20, best);
-            if (dist != D_8010716C) {
+            if (dist != 1000000.0f) {
                 best = dist;
                 *arg1 = &ent->unkE0[i];
             }
@@ -402,7 +399,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
         for (i = 0; i < actor->act.unkC8->unk0C->unk14->unk00; i++) {
             dist = func_8015B878(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);
-            if (dist != D_80107170) {
+            if (dist != 1000000.0f) {
                 best = dist;
                 *arg1 = &actor->act.unkE0[i];
                 *arg2 = actor;
@@ -410,8 +407,8 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    dist = D_80107178;
-    if (best != D_80107174) {
+    dist = -1.0f;
+    if (best != 1000000.0f) {
         dist = best;
     }
     return dist;
@@ -425,7 +422,7 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
     f32 dy;
 
     if (arg1->unk04 <= 0.0f) {
-        return D_801071B0;
+        return 1000000.0f;
     }
     {
         t = arg0->x * arg1->unk00 + arg0->y * arg1->unk04 + arg0->z * arg1->unk08 + arg1->unk0C;
@@ -434,28 +431,28 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
             arg2[1] = arg0->y - t;
             dx = arg2[arg1->unk75] - arg1->unk10[arg1->unk75];
             dy = arg2[arg1->unk76] - arg1->unk10[arg1->unk76];
-            v = D_8010717C;
+            v = -1.0f;
             if (arg1->unk64 == 0.0f) {
                 u = dx / arg1->unk68;
-                if (u >= D_80107180 && u <= D_80107188) {
+                if (u >= -0.001 && u <= 1.001) {
                     v = (dy - u * arg1->unk70) / arg1->unk6C;
                 }
             } else {
                 u = (dy * arg1->unk64 - dx * arg1->unk6C) / (arg1->unk70 * arg1->unk64 - arg1->unk68 * arg1->unk6C);
-                if (u >= D_80107190 && u <= D_80107198) {
+                if (u >= -0.001 && u <= 1.001) {
                     v = (dx - u * arg1->unk68) / arg1->unk64;
                 }
             }
-            if (v < D_801071A0) {
-                return D_801071B0;
+            if (v < -0.001) {
+                return 1000000.0f;
             }
-            if (v + u > D_801071A8) {
-                return D_801071B0;
+            if (v + u > 1.001) {
+                return 1000000.0f;
             }
             return t;
         }
     }
-    return D_801071B0;
+    return 1000000.0f;
 }
 
 void func_8015BA6C(Poly *arg0) {
