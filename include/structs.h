@@ -1732,4 +1732,10 @@ typedef struct SurfType {
     /* 0x18 */ f32 unk18;
 } SurfType;
 
+/* LevelBest: one definition for 4 files (80114740, 80118B70, 8011C7F0, 8012C5E0). The text is src/code_80114740.c's. */
+typedef struct LevelBest {
+    /* 0x00 */ s16  score;
+    /* 0x02 */ char name[4];
+} LevelBest; /* 0x06 */
+
 #endif /* STRUCTS_H */

@@ -84,10 +84,6 @@ typedef struct Unk801EAF00 {
 } Unk801EAF00;
 
 /* A level's best-time record, as src/code_8011C7F0.c recovered it. */
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
 
 extern LevelBest   D_801E6790[];
 /* The six-entry high-score table, src/code_8011C7F0.c's record. */

@@ -73,11 +73,6 @@ typedef struct Level {
     /* 0x36 */ u8   pad36[2];
 } Level; /* 0x38 */
 
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
-
 /* src/code_8011C7F0.c's sprite node, as far as this file reaches. */
 typedef struct ObjB {
     /* 0x00 */ u8  pad00[0xC];

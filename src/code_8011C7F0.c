@@ -597,10 +597,6 @@ void func_8012ACC0(void);
  * src/code_80132940.c checksums and EEPROM-writes as `extern u8
  * D_801E6790[]`. Not a contradiction: that file only hands the symbol over as
  * a length-counted blob, where both spellings are identical. */
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
 
 extern LevelBest D_801E6790[];
 /* An array, not a scalar. func_80128DF8 materialises the address once and

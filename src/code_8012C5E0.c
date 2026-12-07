@@ -174,10 +174,6 @@ typedef struct Level {
 } Level; /* 0x38 */
 extern Level D_801E6910[];
 
-typedef struct LevelBest {
-    /* 0x00 */ s16  score;
-    /* 0x02 */ char name[4];
-} LevelBest; /* 0x06 */
 extern LevelBest D_801E6790[];
 
 extern f32 D_801E76D0;
