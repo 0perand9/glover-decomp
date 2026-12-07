@@ -209,7 +209,6 @@ extern s32    D_801E58B0;
 extern f32    D_801E652C[];
 extern f32    D_801E654C[];
 extern f32    D_801E656C[];
-extern f32    D_801F60A0[];
 extern f32    D_801F6430[];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
  * it has to be reached through this array: func_8010F520 loads it as
