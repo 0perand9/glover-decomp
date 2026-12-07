@@ -1390,13 +1390,7 @@
 "functions": {
 "func_801B4010": "fe448c9109f9baff",
 "func_801B4030": "730b51b143bb19c2",
-"func_801B4078": "1b73f81edfefdebd",
-"func_801B40D8": "b361eab1f21a460a",
-"func_801B4444": "8fedafc94ed4fd9f",
-"func_801B4510": "02b65bfe7799bc22",
-"func_801B4880": "b8ae4468742c7fa0",
-"func_801B488C": "219276ce4dde96af",
-"func_801B48A8": "690ee0dc1eaf8b12",
+"func_801B4078": "a9a530fab1c2f9c4",
 "func_801B48D4": "fcaee431e1f242ad",
 "func_801B48DC": "3dc5b461a905318c",
 "func_801B4BBC": "226c61361f298213",
@@ -1411,9 +1405,9 @@
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
 ".data": "1 3 0 16 da39a3ee5e6b4b0d",
 ".rodata": "1 2 1fc 16 cd603b11c5dde4ca",
-".text": "1 6 2354 16 0654c3151d0b0047"
+".text": "1 6 2354 16 7483f65980acad0a"
 },
-"symbols": "71 6e20762aa3a5cce1"
+"symbols": "12 756166ad83c049bb"
 },
 "build/src/code_801B6370.c.o": {
 "functions": {
