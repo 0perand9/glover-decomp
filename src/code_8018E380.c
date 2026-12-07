@@ -77,17 +77,15 @@ f32 sqrtf(f32 x);
  * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
  * the rodata runs", has the mechanism.
  *
- * The pragma below carries the unreferenced 0x24-byte "$Revision:" pair at the
- * head of the run.  Nothing points at it, so rodata migration cannot place it
- * and splat drops it wherever its own ordering falls; it has to lead the
- * file's rodata by hand or every literal in the run lands 0x24 bytes early.
- * Every standalone D_* pragma in this file is an unreferenced or shared pool
- * entry, and they are listed ASCENDING BY RODATA ADDRESS along with the
- * function pragmas -- inside an owned block the order of the units in this .c
- * is the order of the bytes. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/D_801097D0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/D_801097F0.s")
+ * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
+ * pair at the head of the run, the one every source file in this ROM emits.
+ * cc1 puts them at the head of .rdata, unlabelled and unaligned
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe),
+ * so they have to stay ahead of everything in this file that emits rodata.
+ * Until this was done the pair was two GLOBAL_ASM pragmas (D_801097D0 and the
+ * four bytes splat cut off its tail as a float). */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_8018E380(void) {
     NodeE *n;
@@ -118,9 +116,6 @@ void func_8018E380(void) {
         }
     }
 }
-
-/* Not a literal: the zero word that pads run 39 out to 0x80109810. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8018E380/D_8010980C.s")
 
 void func_8018E5F0(void) {
     D_80299488.count = 0;

@@ -170,12 +170,15 @@ f32 sqrtf(f32 x);
 void func_80189908(Node *n);
 void func_80189A58(Node *n);
 
-/* The head of this object's .rodata run: the unreferenced rcsid pair every
- * source file in this ROM emits. Nothing points at it, so splat cannot place
- * it by migration and drops it wherever its own ordering happens to fall; it
- * has to lead the file by hand or every later literal in the run is emitted
- * 0x24 bytes early. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/D_801094F0.s")
+/* The head of this object's .rodata run (rcsid run 36, ROM 0xA4F0..0xA590):
+ * the unreferenced "$Revision:" pair every source file in this ROM emits,
+ * written as the two `#ident` lines it came from. cc1 puts them at the head
+ * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
+ * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * They have to stay ahead of everything in this file that emits rodata. Until
+ * this was done the pair was a GLOBAL_ASM pragma for D_801094F0. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 void func_80188F90(void) {
     Node *sentinel = (Node *)&D_802991A8;
@@ -425,7 +428,49 @@ void func_8018978C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189908.s")
+/* Per-frame turn of one light: add the two spin rates to the angle pair
+ * (uv), step each angle towards its target (duv) by at most unk54 either way,
+ * wrap it, and rebuild the light's direction as (0, 0, 127) rotated by the
+ * two angles.
+ *
+ * The clamp is `angle += cond ? a : b`, one statement per sign of the
+ * difference, and the ROM says so: fold distributes the `+` over the ?: with
+ * the left operand in a SAVE_EXPR, which is the one construct that loads
+ * n->uv[i] ONCE ahead of the inner branch (0x80189984, 0x801899A4, each
+ * between the compare and its bc1) and then adds in both arms (0x80189994 /
+ * 0x801899B8, and the `+ -unk54` arm folded to the sub.s at 0x801899B4). The
+ * same statement accounts for the pointer: the lvalue's address is taken
+ * before the right-hand side is expanded, once per outer arm, and after
+ * loop.c reduces it that is the `addu $v0,$s1,$zero` in the two branch delay
+ * slots (0x8018998C, 0x801899AC) feeding the single cross-jumped store at
+ * 0x801899BC. Written as four `n->uv[i] = t + ...` assignments under nested
+ * ifs it is 82 instructions against the ROM's 84, with three loads; with an
+ * explicit `f32 *u` it gets a second induction variable
+ * (notes/nearmiss/README_code_80188F90.md has both). */
+void func_80189908(Node *n) {
+    Vec3f v;
+    f32 d;
+    s32 i;
+
+    n->uv[0] += n->unk18;
+    n->uv[1] += n->unk1C;
+    for (i = 0; i < 2; i++) {
+        d = func_801494CC(n->duv[i], n->uv[i]);
+        if (0.0f < d) {
+            n->uv[i] += (d < n->unk54) ? d : n->unk54;
+        } else {
+            n->uv[i] += (d < -n->unk54) ? -n->unk54 : d;
+        }
+        n->uv[i] = func_801496C8(n->uv[i]);
+    }
+    v.x = v.y = 0.0f;
+    v.z = 127.0f;
+    func_8014915C(&v, &v, n->uv[0], 0);
+    func_801490AC(&v, &v, n->uv[1]);
+    n->unk0C.x = v.x;
+    n->unk0C.y = v.y;
+    n->unk0C.z = v.z;
+}
 
 /* Step cur toward tgt by rate along the unit vector between them, clamping
  * each component at zero. */
@@ -810,22 +855,3 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
                  | (((i * 2 + 3) * 2) & 0xFF); }
     }
 }
-
-/* This object's trailing .rodata alignment pad, ROM 0xA584..0xA58F (vram
- * 0x80109584..0x8010958F, three zero words). WHY IT IS NEEDED: func_8018A050's
- * pool is the last literal run in the object and ends at 0x80109584 (8.0f at
- * D_80109580); the next object's .rodata starts at the 16-aligned 0x80109590.
- * The original linker produced the gap from that object's 16-byte section
- * alignment; splat's script has SUBALIGN(1), which discards it, so while
- * func_8018A050 was GLOBAL_ASM the three zero words came from its migrated .s
- * (the `.float 0` x3 after D_80109580). Now that it is C nothing emits them --
- * measured: without this line the whole ROM above shifts down 12 bytes
- * (every jump-table/pointer into main reads 0xC low).
- * An `.align 4` in .rdata is CONTENT, not an attribute, so gas lays the fill
- * into the section and it survives SUBALIGN(1) -- the same in-file mechanism
- * as code_80180A80.c's pad after func_80181DC8 (equivalent to fixup_asm's
- * --pad-rodata16), so the landing needs no Makefile change. WHY HERE: it must
- * follow the last pooling function (func_8018A050 is the object's last
- * function); the object's rodata starts at 0x801094F0, 16-aligned, so aligning
- * the running offset to 16 is exactly aligning the address to 0x80109590. */
-asm(".rdata\n\t.align\t4\n\t.text");

@@ -35,12 +35,10 @@ score is only a lower bound.
 | `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
-| `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
 | `func_8018A050` | `code_80188F90.c` | 593/606 | **598/606** | 13 | exact | — |
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
-| `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
 | `_Ldtob` | `libultra/libc/xldtob.c` | 266/272 | **266/272** | 6 | exact | needs `--no-pool-doubles` + `--no-construct-floats`; see below |
@@ -391,13 +389,13 @@ is the ROM's, and it was found by a link error, not by a score.
   `xexp < px->prec` or px->prec is loaded ahead of the cheap constant test and
   the function comes out eight instructions short.
 
-- **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
+- **`func_801857D4`** — **MATCHED 787/787 (linked), 2026-12-07; the text below is the superseded diagnosis, kept for the record. What closed it is in the function's comment in `src/code_80182090.c`: the two clamps are a `MIN(a, b) ((a) > (b) ? (b) : (a))` inside their expressions, and the third opcode is an `if` block with `return 0` behind it.** Formerly: 189/787 flat, 762/787 LCS, one word short.
   Rebuilt from scratch this session; the previously reported 754/787 was never
   preserved and was not recoverable from any branch, so nothing was carried
   over. Files: `func_801857D4_754of787.c` (the first complete decode) and
-  `func_801857D4_762of787.c` (current best). Measure with
+  `func_801857D4_769of787_LCS.c` (current best; it replaced `func_801857D4_762of787.c`). Measure with
 
-      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_762of787.c \
+      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_769of787_LCS.c \
           func_801857D4 '-O2 -G0'
 
   It is the platform opcodes of the same script parser: `0x8D` Rope_Plat,
@@ -627,7 +625,7 @@ is the ROM's, and it was found by a link error, not by a score.
   and has landed, via the chained assignment
   `sentinel.next = sentinel.prev = &sentinel`; see `notes/MAIN1F_CARVE.md`.
   This is the second vindication of the rule after `func_8014D3AC`.
-- **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
+- **`func_80189908`** — MATCHED (84/84 linked). The clamp is `n->uv[i] += cond ? a : b`, one per sign; see README_code_80188F90.md.  Superseded text follows: the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
 - **`func_8014B110`** — blocker SOLVED, but **the +0x78 claim is RETRACTED**:
   `D_8028DA38` is a *standalone* `Gfx *` graphics-buffer pointer, not part of the
   list object -- it is referenced by name from three other TUs. The FP-pool fix is
