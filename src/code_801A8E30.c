@@ -70,6 +70,8 @@
  * notes/MAIN1F_CARVE.md has the mechanism and the traps.
  */
 
+#define LOCAL_PROTOTYPE_func_8014B7F0
+
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -145,10 +147,21 @@ struct ActCol {
  * func_801A9054 reads the two tables of four vectors (stride 0xC from +0x28
  * and +0x58, 0x801A91D8..E0), how many of them count (lbu +0x92) and a
  * second flag word at +0xB4. */
+/* One of a kind's sprites: what it animates from and its colour. */
+typedef struct KindSpr {
+    /* 0x00 */ WidgetDesc *desc;
+    /* 0x04 */ u8 r;
+    /* 0x05 */ u8 g;
+    /* 0x06 */ u8 b;
+    /* 0x07 */ u8 pad07;
+} KindSpr; /* 0x08 */
+
 typedef struct Kind {
-    /* 0x00 */ u8  unk00[0x14];
+    /* 0x00 */ u8  unk00[0x10];
+    /* 0x10 */ struct ActSkel *unk10;
     /* 0x14 */ s16 count;
-    /* 0x16 */ u8  pad16[0x12];
+    /* 0x16 */ u8  pad16[2];
+    /* 0x18 */ KindSpr unk18[2];
     /* 0x28 */ Vec3f unk28[4];
     /* 0x58 */ Vec3f unk58[4];
     /* 0x88 */ f32 unk88;
@@ -288,6 +301,15 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
  * Glover's actor. */
 void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
+/* PROTOTYPE EXCEPTION: func_8014B7F0 is defined in src/code_8014A5C0.c as
+ * `void func_8014B7F0(Spr *self, WidgetDesc *desc, s16 arg2)`.  func_801A96A8
+ * here passes a bullet's unk24, an s16 member, and the ROM loads it with
+ * `lhu` (0x801AA464): the caller saw an unsigned parameter.  With the s16
+ * prototype that load is `lh`, 964 of 965 words.  The definition itself is
+ * 66/66 with either type (it only stores the value to two 16-bit members),
+ * so its type is open and this caller is the one that decides it; every
+ * other caller passes 0.  Changing the definition to u16 retires this. */
+void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);
 void func_801AD764(Bullet *b, Actor *t);
@@ -534,7 +556,302 @@ Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2) {
 }
 
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A96A8.s")
+/* The object at 0x801EFE48: 0x168 bytes of mixed words up to the next thing
+ * anything names (0x801EFFB0), opening with a float.  Only that float is read
+ * here, and as a member: func_801A96A8 forms the address once and loads
+ * through it three times (lui/addiu at 0x801A9B28, lwc1 0x0($v0) x3), where a
+ * scalar of its own is loaded by name each time. */
+typedef struct Unk801EFE48 {
+    /* 0x000 */ f32 unk00;
+    /* 0x004 */ u8  unk04[0x164];
+} Unk801EFE48; /* 0x168 */
+
+extern Unk801EFE48 D_801EFE48;
+/* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
+ * Kinds 0x16 and 0x19 take a copy of the first. */
+extern ActBeh D_801ED8F0[];
+extern f32 D_801F1760;
+extern f32 D_801F1A4C;
+void func_80133900(Actor *a);
+
+/* Dresses a new bullet.  A kind with no sprites (count 0) is a model: it
+ * gets the kind's skeleton and whatever its kind needs -- size and
+ * orientation from the actor that fired it (src), a spin (unkAC), a
+ * behaviour record, a sound -- and the two flags 0x14000.  A kind with
+ * sprites gets each one bound to the kind's animation and colour, centred on
+ * its picture, placed on the bullet and chained behind the one before.
+ * Kind 0x1A also throws three kind-4 bullets of its own, which is the one
+ * place this calls itself.
+ *
+ * The case order is the ROM's block order, which is the source's (0x1A
+ * first, 0x15 last); 0x19 falls into 0x16, 0x1C into 0xF and 0x12 into 0x13,
+ * each of which then asks which of the two it is.
+ *
+ * What the ROM decided:
+ *  - where one float goes to several members, the stores are separate
+ *    statements when the ROM stores x, y, z and reloads the base in between
+ *    (cases 0x17, 0x13, 0x15, 0xB's unkD0), and a chain when it stores in
+ *    reverse through one base: `unk0C = unk08 = 1000.0f` (0x801A9C94).
+ *  - case 0x16's scale goes through `s`: one computation, three stores in
+ *    x, y, z order.
+ *  - cases 0x17 and 0x13 end in the same four statements, written in both;
+ *    jump2 merges them from the quaternion copy on (0x801AA318), which is
+ *    why 0.43f is in the pool once and 14.0f twice.  Likewise the last
+ *    store of cases 0xF and 0x15 (0x801AA3D4).
+ *  - case 0x1B sets unkD0->unk1C twice, either side of the spin.
+ *  - arg2 is only read by case 0xE (0x801A9EE8), which turns the bullet
+ *    half round when it is 0. */
+void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
+    Vec3f d;
+    Quat q;
+    Quat r;
+    Bullet *o;
+    s32 i;
+    f32 s;
+
+    if (D_801F0330[b->kind].count == 0) {
+        b->act.unkC8 = D_801F0330[b->kind].unk10;
+        switch (b->kind) {
+        case 0x1A:
+            func_801785E0(&b->sfx, 0x24, 0x46, &b->act.unk34, 100);
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 4.0f;
+            b->act.unkBC.y *= 4.0f;
+            b->act.unkBC.z *= 4.0f;
+            func_80149428(&d, &D_802902D8.unk34, &b->act.unk34);
+            if (func_80147000(0x18) < (D_802996E8[0].actor.unkD4->unk00 - 1) * 3) {
+                b->act.unk58.y = -2.0f;
+                if (d.x > 0.0f) {
+                    d.x += 400.0f;
+                } else {
+                    d.x -= 400.0f;
+                }
+                b->unk15C = -1;
+            }
+            func_80149604(&d);
+            D_801ED3E0.w = func_801496C8(func_80147460(d.x, d.z));
+            func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+            D_801ED3E0.w = func_801496C8(D_801ED3E0.w + 3.141592654);
+            func_801490AC(&b->act.unk58, &b->act.unk58, D_801ED3E0.w);
+            b->act.unk30 = D_801F1760;
+            b->act.unkAC.xyz.x = d.x;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = d.z;
+            b->act.unkAC.w = 0.2f;
+            b->act.unkD0->unk1C = 1.0f;
+            for (i = 0; i < 3; i++) {
+                o = func_801AA5BC(4);
+                o->act.unk34 = b->act.unk34;
+                o->act.unk58 = b->act.unk58;
+                o->act.unk58.x += func_80147000(21) - 10;
+                o->act.unk58.y += func_80147000(21) - 10;
+                func_801A96A8(o, 0, 0);
+                func_801A8E54(o);
+                o->sub[0].unk24.unk08 = func_80147000(0x100) + 0x138;
+                o->sub[0].unk24.unk0A = func_80147000(0x38) + 0x164;
+                o->sub[1].unk24.unk08 = func_80147000(0x100) + 0x138;
+                o->sub[1].unk24.unk0A = func_80147000(0x38) + 0x164;
+                o->act.unk28 = o->act.unk28 & ~0x20000;
+            }
+            break;
+        case 0x1B:
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= D_801F1A4C;
+            b->act.unkBC.y *= D_801F1A4C;
+            b->act.unkBC.z *= D_801F1A4C;
+            func_80149428(&d, &b->act.unk34, &D_802902D8.unk34);
+            func_80149604(&d);
+            D_801ED3E0.w = func_801496C8(func_80147460(d.x, d.z));
+            func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+            b->act.unkD0->unk1C = 1.0f;
+            b->act.unkAC.xyz.x = d.x;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = d.z;
+            b->act.unkAC.w = 1.0f;
+            b->act.unkD0->unk1C = 1.0f;
+            break;
+        case 0x18:
+            b->act.unkBC.x = D_801EFE48.unk00;
+            b->act.unkBC.y = D_801EFE48.unk00;
+            b->act.unkBC.z = D_801EFE48.unk00;
+            func_80162B60(&b->act);
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkAC.w = 2.0f;
+            b->act.unkD0->unk1C = D_801ED8F0[0].unk1C;
+            break;
+        case 0x19:
+            func_80178134(0x1B, &b->act.unk34, 0x50, func_80147000(0x18) + 0x74);
+        case 0x16:
+            s = b->act.unkD8->unk058[0].unk18 * 0.05 / 9.0;
+            b->act.unkBC.x = s;
+            b->act.unkBC.y = s;
+            b->act.unkBC.z = s;
+            func_80162B60(&b->act);
+            b->act.unkAC.w = 2.0f;
+            func_80148C3C(&b->act.unk9C, &b->act.unkAC);
+            b->act.unk20 = 2;
+            b->act.unkAC.w = 1.0f;
+            *b->act.unkD0 = D_801ED8F0[0];
+            if (b->kind == 0x16) {
+                b->act.unk70 = b->act.unkD0->unk18;
+            } else {
+                b->act.unkD0->unk0C = b->act.unkD0->unk08 = 1000.0f;
+            }
+            break;
+        case 0x10:
+            b->act.unk9C = src->unk9C;
+            b->act.unkBC = src->unkBC;
+            break;
+        case 0x1C:
+            b->act.unk58.y += (f32)func_80147000(0x18) / 3.0;
+            b->act.unkD4->unk00 = 2;
+            b->unk15C = func_80147000(8) * 3;
+            func_80149428(&d, &b->act.unk34, &D_802902D8.unk34);
+            func_80149604(&d);
+            D_801ED3E0.w = func_801496C8(func_80147460(d.x, d.z) + 1.570796327);
+            func_80148C3C(&b->act.unk9C, &D_801ED3E0);
+        case 0xF:
+            func_80142700(&b->act, 4);
+            func_80133900(&b->act);
+            if (b->kind == 0xF) {
+                func_80133998(&b->act, 0, 1, 0, 0.0f);
+                b->act.unk9C = src->unk9C;
+            } else {
+                b->act.unkDC->unk4C = 1.0f;
+            }
+            b->act.unkD0->unk20 = 0.7f;
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 4.0f;
+            b->act.unkBC.y *= 4.0f;
+            b->act.unkBC.z *= 4.0f;
+            break;
+        case 0xA:
+            b->act.unk9C = src->unk9C;
+            b->act.unkD0->unk20 = 0.0f;
+            b->act.unkBC = src->unkBC;
+            break;
+        case 0xE:
+            b->act.unk9C = src->unk9C;
+            b->act.unkD0->unk20 = 0.0f;
+            b->act.unkBC = src->unkBC;
+            if (arg2 == 0) {
+                q.xyz.x = 0.0f;
+                q.xyz.y = 0.0f;
+                q.xyz.z = 1.0f;
+                q.w = 3.1415927f;
+                func_80148C3C(&r, &q);
+                func_801488C0(&q, &b->act.unk9C, &r);
+                b->act.unk9C = q;
+            }
+            break;
+        case 0xB:
+            b->act.unkD4->unk00 = 3;
+            b->act.unkD0->unk20 = 1.0f;
+            b->act.unkD0->unk30 = 0.3f;
+            b->act.unkD0->unk34 = 3.0f;
+            b->act.unkD0->unk38 = 0.01f;
+            b->act.unkD0->unk3C = -40.0f;
+            b->act.unkD0->unk40 = 0.95f;
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 0.3;
+            b->act.unkBC.y *= 0.3;
+            b->act.unkBC.z *= 0.3;
+            b->act.unk9C = D_801ED3D0;
+            func_801B10B8(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.unkD0->unk30);
+            b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C / 8.0f;
+            b->act.unkD0->unk4C = 0.5f;
+            b->act.unkCC->unk0C = 0;
+            b->act.unkCC->unk0D = 0xB4;
+            b->act.unkD0->unk1C = 1.0f;
+            b->act.unkAC.xyz.x = 1.0f;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = 0.0f;
+            b->act.unkAC.w = 0.1f;
+            b->act.unk2C = &D_802902D8;
+            break;
+        case 0xC:
+            b->act.unkD0->unk20 = 1.0f;
+            b->act.unkD0->unk30 = 0.4f;
+            b->act.unkD0->unk34 = 3.0f;
+            b->act.unkD0->unk38 = 0.01f;
+            b->act.unkD0->unk3C = -40.0f;
+            b->act.unkD0->unk40 = 1.0f;
+            b->act.unkBC = src->unkBC;
+            b->act.unkBC.x *= 0.3;
+            b->act.unkBC.y *= 0.3;
+            b->act.unkBC.z *= 0.3;
+            b->act.unk9C = D_801ED3D0;
+            d.x = func_80147000(5) + 1;
+            d.y = func_80147000(11) - 5;
+            d.z = func_80147000(11) - 5;
+            func_80149568(&d);
+            func_801B10B8(&b->act, &d, 0.07f, b->act.unkD0->unk30);
+            b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C / 6.0f;
+            b->act.unkD0->unk4C = 0.2f;
+            b->act.unkCC->unk0C = 0;
+            b->act.unkCC->unk0D = 0xB4;
+            b->act.unkD0->unk1C = 1.0f;
+            b->act.unkAC.xyz.x = 1.0f;
+            b->act.unkAC.xyz.y = 0.0f;
+            b->act.unkAC.xyz.z = 0.0f;
+            b->act.unkAC.w = 0.1f;
+            break;
+        case 0x17:
+            b->act.unkD0->unk20 = 0.0f;
+            b->act.unkD0->unk14 = 0.99f;
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkBC.x = 0.43f;
+            b->act.unkBC.y = 0.43f;
+            b->act.unkBC.z = 0.43f;
+            b->act.unkCC->unk08 = 14.0f;
+            break;
+        case 0x12:
+            func_801785E0(&b->sfx, 0x67, 0x78, &b->act.unk34, 0x50);
+        case 0x13:
+            if (b->kind == 0x13) {
+                func_801785E0(&b->sfx, 0x4A, 0x78, &b->act.unk34, 0x3C);
+            }
+            b->act.unkD0->unk20 = -1.0f;
+            b->act.unkD0->unk14 = 0.99f;
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkBC.x = 0.43f;
+            b->act.unkBC.y = 0.43f;
+            b->act.unkBC.z = 0.43f;
+            b->act.unkCC->unk08 = 14.0f;
+            break;
+        case 0x14:
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkCC->unk08 = 20.0f;
+            break;
+        case 0x15:
+            b->act.unk9C = D_801ED3D0;
+            b->act.unkBC.x = 0.05f;
+            b->act.unkBC.y = 0.05f;
+            b->act.unkBC.z = 0.05f;
+            break;
+        }
+        b->act.unk28 |= 0x14000;
+    } else {
+        if (b->act.unk28 & 0x200000) {
+            b->act.unkD0->unk2C = 1.5f;
+        }
+        for (i = 0; i < D_801F0330[b->kind].count; i++) {
+            func_8014B7F0(&b->sub[i], D_801F0330[b->kind].unk18[i].desc, b->act.unk24);
+            b->sub[i].unk22 = -b->sub[i].unk08->unk0C / 2;
+            b->sub[i].unk23 = -b->sub[i].unk08->unk0E / 2;
+            b->sub[i].unk0C = b->act.unk34;
+            b->sub[i].unk1D = D_801F0330[b->kind].unk18[i].r;
+            b->sub[i].unk1E = D_801F0330[b->kind].unk18[i].g;
+            b->sub[i].unk1F = D_801F0330[b->kind].unk18[i].b;
+            if (i == 0) {
+                func_8014AC1C(&b->sub[0], NULL);
+            } else {
+                func_8014AC1C(&b->sub[i], &b->sub[i - 1]);
+            }
+        }
+    }
+}
+
 
 Bullet *func_801AA5BC(s16 kind) {
     Kind *k = &D_801F0330[kind];
