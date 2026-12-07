@@ -307,7 +307,6 @@ extern ListC D_8028F350;
 extern Fog D_801ED400;
 extern Fog D_8028D7E0;
 extern NmeType D_801EFDE4[];
-extern s32 D_801EEB74;
 /* Where the camera was last sent by action 19, and the frame it was. */
 extern Vec3f D_802994A0;
 extern s32 D_802994AC;

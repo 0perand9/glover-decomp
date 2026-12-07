@@ -3843,7 +3843,6 @@ typedef struct Unk8029F458 {
 
 extern Unk8029F458 *D_8029F458;
 extern s32    *D_8029FA5C;
-extern s32     D_801EEB74;
 extern s32     D_801F8428;
 extern SfxSlot D_801F842C;
 extern Vec3f   D_801EFCCC;
