@@ -207,14 +207,6 @@ struct PlatTele;
 
 
 /* "Plat_Tele" (0x18 bytes), func_80186420 op 0x89. */
-typedef struct PlatTele {
-    /* 0x00 */ f32   unk00[3];
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ u16   unk10;
-    /* 0x12 */ u16   unk12;
-    /* 0x14 */ Plat *unk14;
-} Tele;
 
 /* "Buzzer" (0x80 bytes) held in D_801EFD04, func_80186420 ops 0xB5/0xB6.
  * Same shape family as Vent (D_801EFCE8) but a different, larger record, so

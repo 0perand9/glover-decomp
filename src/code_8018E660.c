@@ -267,11 +267,6 @@ struct PlatRest {
 };
 
 
-struct PlatTele {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-};
 
 struct PlatCat {
     /* 0x00 */ Vec3f unk00;

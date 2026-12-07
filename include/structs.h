@@ -2115,4 +2115,14 @@ typedef struct PlatFan {
     /* 0x1C */ f32   unk1C;
 } PlatFan; /* 0x20 */
 
+/* Tele: one definition for 2 files (80182090, 8018E660). The text is src/code_80182090.c's. */
+typedef struct PlatTele {
+    /* 0x00 */ f32   unk00[3];
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ u16   unk10;
+    /* 0x12 */ u16   unk12;
+    /* 0x14 */ Plat *unk14;
+} Tele;
+
 #endif /* STRUCTS_H */
