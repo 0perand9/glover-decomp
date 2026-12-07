@@ -39,7 +39,6 @@ score is only a lower bound.
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
 | `func_8014C6B0` | `code_8014A5C0.c` | 512/570 | **542/570** | 28 | -3 | — |
-| `func_801857D4` | `code_80182090.c` | 189/787 | **762/787** | 25 | -1 | rebuilt from scratch |
 | `func_801835F4` | `code_80182090.c` | 340/1160 | **1131/1160** | 29 | +1 | — |
 | `_Printf` | `libultra/libc/xprintf.c` | 55/348 | **338/348** | 2 | -2 | SDK: needs `SDK=1 AS_OPT=-O2`; residual PROVED to be 2 insn |
 | `_Ldtob` | `libultra/libc/xldtob.c` | 266/272 | **266/272** | 6 | exact | needs `--no-pool-doubles` + `--no-construct-floats`; see below |
@@ -390,13 +389,13 @@ is the ROM's, and it was found by a link error, not by a score.
   `xexp < px->prec` or px->prec is loaded ahead of the cheap constant test and
   the function comes out eight instructions short.
 
-- **`func_801857D4`** — **189/787 flat, 762/787 LCS, one word short.**
+- **`func_801857D4`** — **MATCHED 787/787 (linked), 2026-12-07; the text below is the superseded diagnosis, kept for the record. What closed it is in the function's comment in `src/code_80182090.c`: the two clamps are a `MIN(a, b) ((a) > (b) ? (b) : (a))` inside their expressions, and the third opcode is an `if` block with `return 0` behind it.** Formerly: 189/787 flat, 762/787 LCS, one word short.
   Rebuilt from scratch this session; the previously reported 754/787 was never
   preserved and was not recoverable from any branch, so nothing was carried
   over. Files: `func_801857D4_754of787.c` (the first complete decode) and
-  `func_801857D4_762of787.c` (current best). Measure with
+  `func_801857D4_769of787_LCS.c` (current best; it replaced `func_801857D4_762of787.c`). Measure with
 
-      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_762of787.c \
+      SEGSCORE=1 bash tools/try_match.sh notes/nearmiss/func_801857D4_769of787_LCS.c \
           func_801857D4 '-O2 -G0'
 
   It is the platform opcodes of the same script parser: `0x8D` Rope_Plat,

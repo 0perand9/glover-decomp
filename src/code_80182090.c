@@ -50,7 +50,7 @@ typedef struct PlatPath {
     /* 0x55 */ u8 numPoints;
     /* 0x56 */ u8 unk56;
     /* 0x57 */ u8 unk57;
-    /* 0x58 */ s32 unk58;
+    /* 0x58 */ f32 unk58;           /* swc1 at 0x80185F7C (func_801857D4) */
 } Path;
 
 typedef struct PlatOrbit {
@@ -268,7 +268,6 @@ typedef struct Cameo {
 extern Cameo *D_801EFCEC;
 extern void func_8012ACE4(Cameo *c);
 
-extern char D_801090B8[];
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
 typedef struct PlatDest {
@@ -353,7 +352,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
 extern void func_80151FD0(Holder **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];
-extern u8  D_80109100[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
 extern void  func_801BAF8C(Blur *blur);
@@ -414,11 +412,21 @@ typedef struct Unk12 {
     /* 0x04 */ u8  pad04[0x8];
 } Unk12;
 
+/* One record per rope (opcode 0x8D): the ids of its first and last plank
+ * and the float the script gives the rope. func_80182090 clears ten of them;
+ * func_801857D4 fills one per rope and counts them in D_80297C22. */
+typedef struct PlatRec {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ s32 unk0C;
+} PlatRec;
+
 extern s16    D_80297C12;
 extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern Vec3f  D_801EFCCC;
-extern u8     D_80290430[];
+extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
 extern Group  D_802993A0;
@@ -582,7 +590,7 @@ void func_80182090(s32 arg0) {
 
     p = func_80152498(arg0);
     for (i = 0; i < 10; i++) {
-        func_8013FBC0(&D_80290430[i * 0x10], 0x10);
+        func_8013FBC0(&D_80290430[i], 0x10);
     }
     func_8018B3B8();
     func_801B6370();
@@ -1444,7 +1452,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x7B) {
         arg2->unk14 |= 0x40;
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
         }
         parent = arg2->unk20;
         if (parent == NULL) {
@@ -1491,15 +1499,264 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-/* "Plat_Spin", func_801852EC's last string. It is still a pragma, and
- * func_801852EC and seven later functions still name it as an extern, because
- * func_801857D4's assembly references the symbol; it becomes a literal at its
- * first use in func_801852EC when that function lands (so do D_801090D0 and
- * D_80109100, which func_801857D4's own .s defines and later C functions
- * share). */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/D_801090B8.s")
+/* The smaller of two ints, in the one spelling the ROM has: both uses in
+ * func_801857D4 test `a > b` and take b on that side (0x80185BC8,
+ * 0x801862C4), and `b < a ? b : a`, `a <= b ? a : b` and `b >= a ? a : b`
+ * each lay the two arms out the other way round. */
+#define MIN(a, b) ((a) > (b) ? (b) : (a))
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80182090/func_801857D4.s")
+/* Three script opcodes that each make a row of platforms, one "Plat_Plane"
+ * actor apiece: 0x8D a rope bridge (planks that spin about an axis, each
+ * plank's sag weighted by its distance from the nearer end, the row recorded
+ * in D_80290430[D_80297C22]), 0x90 a row of "Sine_Plat" platforms, each
+ * with a two-point path, 0x8F a ring of orbiting platforms. Returns 1 when
+ * the opcode was one of the three.
+ *
+ * This function was carried as "closed at 762/787: the C cannot reach both
+ * the hoisted load and the unfilled delay slot". Neither was a limit of the
+ * compiler; three ordinary spellings were wrong:
+ *
+ *  - THE SAG, `sp18[3] + MIN(i, last - i - first) * sp18[6]`, IS ONE
+ *    EXPRESSION. With the distance computed into a variable in a statement
+ *    of its own, the lvalue plat->unk2C->unk28 and the multiplier sp18[6]
+ *    are loaded behind that arithmetic; the ROM loads them ahead of it
+ *    (0x80185B98, 0x80185B9C) because they are evaluated first and the
+ *    index arithmetic is the right-hand operand. That was the "hoisted
+ *    load". fold distributes the multiply over MIN's ?: (the cvt.s.w/mul.s
+ *    pair in both arms, 0x80185BD4 and 0x80185BE8) and the operand order is
+ *    the ROM's `mul.s $f0,$f0,$f4`.
+ *  - THE RING'S SLOT, `j = MIN(i, n - i - 1) + sp40[2]`, likewise: fold
+ *    distributes the `+` and moves the literal onto the other operand, which
+ *    is the `addiu $v0,$v1,-1` at 0x801862CC that no if/else or written-out
+ *    sum produces (tools/MATCHING_GUIDE.md had it as "the - 1 was a separate
+ *    statement"; it was the macro).
+ *  - THE LAST OPCODE IS AN `if` BLOCK LIKE THE OTHER TWO, with `return 0`
+ *    behind it. Written `if (arg0 != 0x8F) return 0;` ahead of the block,
+ *    every instruction is the same and the two loop branches at 0x80185FC4
+ *    and 0x801863EC come out `bnel` where the ROM has `bnez`: only the
+ *    annul bit, i.e. only reorg's view of whether `li $a0,0x180` may run on
+ *    the fall-through, which it takes from the blocks around the function's
+ *    return paths. That was the "unfilled delay slot" (the slot is filled
+ *    either way). An else-if chain with one `return 1` is 789 instructions
+ *    and a switch 792.
+ *
+ * The frame fixes the two arrays only to their rounded sizes (0x28 and
+ * 0x10); f32[10] and s16[8] are the sibling functions' and the codegen does
+ * not discriminate. */
+s32 func_801857D4(s16 arg0, u8 **pp) {
+    f32 sp18[10];
+    s16 sp40[8];
+    s16 sp50;
+    s32 sp54;
+    f32 sp58;
+    f32 sp5C;
+    f32 sp60;
+    f32 sp64;
+    f32 sp68;
+    f32 sp6C;
+    f32 sp70;
+    f32 sp74;
+    f32 sp78;
+    Plat *plat;
+    s32 i;
+    s32 j;
+
+    if (arg0 == 0x8D) {
+        memcpy(sp40, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp50, *pp, 2);
+        *pp = *pp + 2;
+        memcpy(&sp54, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(D_80297C18, *pp, 8);
+        *pp = *pp + 8;
+        memcpy(sp18, *pp, 0x1C);
+        *pp = *pp + 0x1C;
+        memcpy(&sp58, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp5C, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp60, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp64, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp68, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp6C, *pp, 4);
+        *pp = *pp + 4;
+
+        D_80290430[D_80297C22].unk00 = D_80297C12;
+        D_80290430[D_80297C22].unk08 = sp18[0];
+        D_80290430[D_80297C22].unk04 = D_80297C12 + sp40[0] - 1;
+        for (i = 0; i < sp40[0]; i++) {
+            plat = func_8013FCDC(0x180, 1, "Rope_Plat");
+            func_80179ECC(plat);
+            plat->act.unk20 = 0x3B;
+            func_80142700(&plat->act, 0);
+            func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
+            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->numPolys * 0x78, 1, "Plat_Plane");
+            plat->act.unk28 = 4;
+            func_8015C840(&plat->act);
+            plat->act.unk9C = D_801ED3D0;
+            plat->act.unk70 = 1.0f;
+            func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
+            if (plat->unk2C == NULL) {
+                plat->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            } else {
+                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
+                func_8013FBC0(plat->unk2C, 0x98);
+            }
+            plat->unk2C->unk10 |= 3;
+            plat->unk2C->unk04.b[sp50] = 1;
+            plat->unk2C->unk38[sp50] = plat->unk2C->unk30 = plat->unk2C->unk5C[sp50] = sp18[4];
+            if (sp18[2] > 0.0f) {
+                if (i == 0 || i == sp40[0] - 1) {
+                    plat->unk2C->unk68[sp50] = 1;
+                }
+            }
+            plat->unk14 |= 0x10;
+            plat->id = D_80297C12;
+            plat->unk2C->unk6C = sp18[1];
+            D_80297C12 = D_80297C12 + 1;
+            plat->unk2C->unk1C = sp18[2];
+            plat->unk2C->unk28 = sp18[3] + MIN(i, D_80290430[D_80297C22].unk04 - i - D_80290430[D_80297C22].unk00) * sp18[6];
+            plat->unk2C->unk2C = sp18[5];
+            plat->unk2C->unk70 = (f32)sp40[1];
+            func_8017D21C(plat, 0.0f);
+        }
+        if (sp18[6] == 0.0f) {
+            D_80290430[D_80297C22].unk0C = 1;
+        }
+        D_80297C22 = D_80297C22 + 1;
+        return 1;
+    }
+    if (arg0 == 0x90) {
+        memcpy(sp40, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp54, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(D_80297C18, *pp, 8);
+        *pp = *pp + 8;
+        memcpy(&sp58, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp5C, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp60, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp64, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp68, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp6C, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp70, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp74, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp78, *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp18[0], *pp, 4);
+        *pp = *pp + 4;
+        memcpy(&sp18[1], *pp, 4);
+        *pp = *pp + 4;
+
+        for (i = 0; i < sp40[0]; i++) {
+            plat = func_8013FCDC(0x180, 1, "Sine_Plat");
+            func_80179ECC(plat);
+            plat->act.unk20 = 0x3B;
+            func_80142700(&plat->act, 0);
+            func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
+            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->numPolys * 0x78, 1, "Plat_Plane");
+            plat->act.unk28 = 4;
+            func_8015C840(&plat->act);
+            plat->act.unk9C = D_801ED3D0;
+            plat->act.unk70 = 1.0f;
+            func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
+            func_80182F64(plat, sp58 + i * sp64 + sp70, sp5C + i * sp68 + sp74,
+                          sp60 + i * sp6C + sp78, 0);
+            plat->unk1C = sp18[0];
+            plat->unk38->unk58 = sp18[1];
+            for (j = 0; j < i * sp40[1]; j++) {
+                func_8017CF00(plat);
+            }
+        }
+        return 1;
+    }
+    if (arg0 == 0x8F) {
+    memcpy(&sp50, *pp, 2);
+    *pp = *pp + 2;
+    memcpy(sp40, *pp, 6);
+    *pp = *pp + 6;
+    memcpy(&sp54, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(D_80297C18, *pp, 8);
+    *pp = *pp + 8;
+    memcpy(&sp58, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp5C, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp60, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp64, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp68, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp6C, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp70, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp74, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp78, *pp, 4);
+    *pp = *pp + 4;
+    memcpy(&sp18[0], *pp, 4);
+    *pp = *pp + 4;
+
+    for (i = 0; i < sp40[0]; i++) {
+        plat = func_8013FCDC(0x180, 1, "Orbit_Plat");
+        func_80179ECC(plat);
+        plat->act.unk20 = 0x3B;
+        func_80142700(&plat->act, 0);
+        func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
+        plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->numPolys * 0x78, 1, "Plat_Plane");
+        plat->act.unk28 = 4;
+        func_8015C840(&plat->act);
+        plat->act.unk9C = D_801ED3D0;
+        plat->act.unk70 = 1.0f;
+        plat->unk28 = func_8013FCDC(0x4C, 1, "Plat_Orbit");
+        plat->unk28->unk00 = sp18[0];
+        plat->unk28->unk18[0] = sp58 + i * sp64;
+        plat->unk28->unk18[1] = sp5C + i * sp64;
+        plat->unk28->unk18[2] = sp60 + i * sp64;
+        if (sp40[2] == -1) {
+            plat->act.unk34.x = sp58 + i * sp64 + sp70;
+            plat->act.unk34.y = sp5C + i * sp68 + sp74;
+            plat->act.unk34.z = sp60 + i * sp6C + sp78;
+        } else {
+            j = MIN(i, sp40[0] - i - 1) + sp40[2];
+            plat->act.unk34.x = sp58 + i * sp64 + j * sp70;
+            plat->act.unk34.y = sp5C + i * sp68 + j * sp74;
+            plat->act.unk34.z = sp60 + i * sp6C + j * sp78;
+        }
+        switch (sp50) {
+        case 0x58:
+            plat->unk28->unk04[0] = 1;
+            break;
+        case 0x59:
+            plat->unk28->unk04[1] = 1;
+            break;
+        case 0x5A:
+            plat->unk28->unk04[2] = 1;
+            break;
+        }
+        for (j = 0; j < i * sp40[1]; j++) {
+            func_8017CF00(plat);
+        }
+    }
+    return 1;
+    }
+    return 0;
+}
 
 /*
  * func_80186420 -- 1033/1033 (full word match, non-SDK vr4300 assembler, -O1 gas,
@@ -1668,10 +1925,10 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x69) {
         arg2->unk50 = func_8013FCDC(0x24, 1, "Plat_Cat");
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
             arg2->unk2C->unk04.b[0] = 1;
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         arg2->unk2C->unk6C = 1.0f;
@@ -1941,7 +2198,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x75) {
-        arg2->unk28 = func_8013FCDC(0x4C, 1, D_80109100);
+        arg2->unk28 = func_8013FCDC(0x4C, 1, "Plat_Orbit");
         memcpy(sp10, *arg1, 2);
         *arg1 += 2;
         arg2->unk28->unk04[(s16)sp10[0]] = 1;
@@ -2026,9 +2283,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x9F) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -2074,9 +2331,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x7F) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -2092,9 +2349,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x80) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -2127,9 +2384,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x81) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -2159,9 +2416,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x60) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
@@ -2179,9 +2436,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x61) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
@@ -2198,9 +2455,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x70) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, D_801090D0));
+            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
             func_8013FBC0(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
@@ -2288,9 +2545,9 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0x5E) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -2311,9 +2568,9 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0x5F) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, D_801090B8);
+                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, D_801090D0));
+                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
                 func_8013FBC0(arg2->unk2C, 0x98);
             }
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);

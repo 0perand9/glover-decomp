@@ -5,7 +5,7 @@ functions that sat in `asm/main1e.s`. Every commit was made after a linked
 `make verify` reported the ROM byte-for-byte; the yaml changes were verified
 from an empty `asm/` and `build/`.
 
-## Data pragmas: 39 of 40 gone
+## Data pragmas: 40 of 40 gone
 
 | what | how |
 |---|---|
@@ -16,10 +16,10 @@ from an empty `asm/` and `build/`.
 | the head blobs of runs 35 and 41 (pair + model names) | the names are the strings of a file-scope `char *[]` initialiser, so the two tables are defined in C (below) |
 | the debris words behind runs 41, 42, 43 | `rodata` fillers `main_rdata2c_r41z/r42z/r43z`; they are the original linker's unzeroed fill and no C expresses them |
 
-Left: `D_801090B8` ("Plat_Spin") in `code_80182090.c`. `func_801857D4`'s
-assembly references the symbol, so the string cannot become a literal until
-that function is C. `D_801090D0` and `D_80109100` are in the same position
-(defined by that function's `.s`, shared by later C functions).
+The last one, `D_801090B8` ("Plat_Spin"), went with `func_801857D4`: that
+function's assembly was what still needed the symbol. `D_801090D0` and
+`D_80109100` became literals at the same time; `include/variables.h` still
+declares `D_801090D0`, which no object defines or uses any more.
 
 ### The two model-name tables
 
@@ -50,6 +50,7 @@ tables referenced by these five functions only, one optimisation level.
 | `func_80189908` | 84/84 | the clamp is `n->uv[i] += cond ? a : b`: fold distributes the `+` over the `?:` (one load ahead of the inner branch, the add in both arms) and the compound assignment takes the lvalue's address per outer arm (the two `addu $v0,$s1,$zero`). No pointer variable. |
 | `func_8018BFA4` | 366/366 | one float scratch for the three size computations; the player's position through a pointer set at the top of the second loop's body (x on a hoisted register, y and z by address) |
 | `func_8018B650` | 597/597 | the vector difference is a static inline with constant arguments (every component read by its own address, no base register); the player's radius read ahead of the comparison; five reads of unassigned locals the ROM itself performs |
+| `func_801857D4` | 787/787 | carried as "closed at 762/787". The two clamps are `MIN(a, b) ((a) > (b) ? (b) : (a))` INSIDE their expressions (that was the "hoisted load": the lvalue and the multiplier are evaluated ahead of the macro's argument), and the third opcode is an `if` block with `return 0` behind it instead of an early `if (arg0 != 0x8F) return 0;` (that was the "unfilled delay slot": only the annul bit of two loop branches) |
 | the four profiler functions | 76, 37, 68, 270 | `max = 0xFFFFFFFF` is a variable (register subtraction in the loop, set in the entry block); `x`, `y`, `y2` are variables assigned after the scale lines |
 
 Two things from these that generalise:
@@ -75,11 +76,13 @@ switches over the power-up kind with a jump table each, and they touch a
 dozen objects at 0x8029F438..0x8029FA5C that no file declares yet; whoever
 takes them should settle those declarations first.
 
-`func_801835F4` (1131/1160), `func_801857D4` (762/787) and `func_80191284`
-(124/134 LCS): no new measurement this session; the candidates and diagnoses
-in `notes/nearmiss/` stand as they were. For `func_801857D4` the recorded
-verdict ("the C cannot reach both the hoisted load and the unfilled delay
-slot") was NOT re-tested and should be read as a hypothesis, not a result.
+`func_801835F4` (1131/1160) and `func_80191284` (124/134 LCS): no new
+measurement this session; the candidates and diagnoses in `notes/nearmiss/`
+stand as they were. `func_801857D4`'s closure says how to read them: its
+"cannot be reached from C" verdict rested on a statement split in two and on
+where a `return` stood, and both residuals looked like scheduling.
+`HANDOFF.md`'s "Closed questions" entry for it is now wrong (that file is not
+in this branch's commit paths).
 
 One observation on `func_80191284` that the near-miss file does not have: the
 ROM's `T = X` / `S = T` copies behind the allocation call are where sched1
