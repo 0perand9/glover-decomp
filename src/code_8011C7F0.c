@@ -730,7 +730,6 @@ void func_8011CCF0(void) {
  * this file's D_80297900; code_801B4010.c has D_80297BF0 and D_8029790C as
  * s32. D_801EF494 and D_801EF894 are two of code_801779C0.c's cue tables,
  * passed by address only. */
-extern s16    D_801EEB78;
 extern char  *D_801F0124;
 extern s32    D_801E7590;
 extern ObjB   D_801F8BD0[];

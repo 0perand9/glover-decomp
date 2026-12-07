@@ -30,7 +30,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-extern s16    D_801EEB78;
 extern f32    D_801EEB7C[];
 /* Two u8 globals, not `u8 D_801EEBC8[2]`: func_801648E0 reads, decrements and
  * writes each back by absolute address (0x801649A0/D4, 0x80164A00/18); as an
