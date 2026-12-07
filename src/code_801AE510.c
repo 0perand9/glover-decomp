@@ -39,10 +39,9 @@
  * moves it to a different callee-saved FP register.  func_801B1498's jump
  * table, jtbl_8010B880, is likewise inside the run and now nameable.
  *
- * The functions decompiled before the carve still name their pooled f32s as
- * externs (D_8010B8AC/B0/B4, D_8010BAA8).  That links and is byte-exact, but
- * it is not what the original source said, and each one costs a standalone
- * pragma plus a force_not_migration:True entry to keep its bytes in the run.
+ * (The functions decompiled before the carve used to name their pooled f32s
+ * as externs -- D_8010B8AC/B0/B4, D_8010BAA8, the 0.7 double at 0x8010BAAC --
+ * each at the cost of a standalone pragma.  They are literals now.)
  *
  * The pre-carve note in this header said a pooled double "cannot be referenced
  * at all: every one of them sits at an address 4 mod 8 ... 113 distinct pooled
@@ -257,14 +256,9 @@ extern s32 D_802901B8[];
 extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
-extern f32 D_8010B8AC;
-extern f32 D_8010B8B0;
-extern f32 D_8010B8B4;
-extern f32 D_8010BAA8;
 extern Rank D_801ED938[];
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
-extern f64 D_8010BAAC;
 extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
 extern SurfType D_801ED74C[];
@@ -293,7 +287,15 @@ void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
  * wherever its own ordering falls; it has to lead the file's rodata by hand or
  * every later literal lands 0x24 bytes early.  Everything below is in
  * ascending rodata order -- within an owned block the order of the units in
- * this .c IS the order of the bytes. */
+ * this .c IS the order of the bytes.
+ *
+ * It cannot be the two `#ident` lines yet (the recipe of
+ * src/code_80133E60.c): tried, and the object came out 8 bytes long. cc1
+ * writes the pair at the head of ITS output, and asm_processor splices the
+ * first pragma's .s -- func_801AE510, whose strings are the first literals of
+ * the run -- in ahead of everything cc1 wrote, so the pair lands behind
+ * "newball2.bmp"... instead of in front. It becomes `#ident` on the day
+ * func_801AE510 is C. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B570.s")
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/func_801AE510.s")
@@ -505,7 +507,7 @@ f32 func_801B1498(void) {
 
 f32 func_801B150C(void) {
     if (D_80290188[10] != 0) {
-        return D_8010B8AC;
+        return 14.0f;
     }
     switch (D_8029F468.unk1F) {
     case 0:
@@ -514,22 +516,12 @@ f32 func_801B150C(void) {
     case 3:
     case 4:
     case 5:
-        return D_8010B8B0;
+        return 7.0f;
     case 6:
-        return D_8010B8B4;
+        return 8.4f;
     }
     return 0.0f;
 }
-
-/* func_801B150C's three pooled floats, the ones the function just above reads
- * as externs.  It is already C, so there is no .s for them to ride along in
- * and migration would drop them; symbol_addrs.txt blocks migration and they
- * come in here, at the addresses they occupy in the run. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8AC.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B0.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010B8B4.s")
 
 /* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
  * func_80148DB0 between them under 0.8 of the collision unk070, and the
@@ -918,18 +910,6 @@ void func_801B39DC(s32 arg0, s32 arg1, f32 arg2) {
     }
 }
 
-/* The tail of run 46.  D_8010BAA8 is func_801B3CA8's pooled entry (that
- * function is C, so migration is blocked in symbol_addrs.txt); D_8010BAB0
- * carries the low half of the 0.7 double at 0x8010BAAC -- 4 mod 8, so
- * spimdisasm can only attribute its high word -- followed by the twelve bytes
- * of linker debris ("?\?0__non_rtt") that pad the object up to the next run's
- * 16-byte line.  Those twelve bytes are NOT this object's data; they are the
- * fill between sections and are carried here only because a run has to be
- * emitted whole. */
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAA8.s")
-
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB0.s")
-
 /* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result
  * straight into the s32 at 0x8029F588, whereas an s8 local costs an lbu plus
@@ -982,7 +962,7 @@ void func_801B3CA8(void) {
      * Vec3f first member (include/structs.h). */
     D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
     D_8029F5C4.unk04 = -20;
-    D_8029F978.unkAC.w = D_8010BAA8;
+    D_8029F978.unkAC.w = 2.0f;
     func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }
 
@@ -1022,15 +1002,14 @@ void func_801B3D60(void) {
  *
  * THE 0.7 IS A DOUBLE.  The first comparison is done in double precision: the
  * ROM cvt.d.s both sides and adds the double literal 0.7 (0x3FE666666666666...,
- * pooled at 0x8010BAAC, 4 mod 8).  Writing 0.7 as an ordinary double literal is
- * the honest spelling; because that address is 4 mod 8 the constant is carried
- * by the D_8010BAA8/D_8010BAB0 data pragmas and reached through the extern
- * double D_8010BAAC rather than re-pooled, which keeps run 46 byte-identical.
+ * pooled at 0x8010BAAC, 4 mod 8), written as the ordinary double literal it
+ * was: fixup_asm pools it unaligned behind func_801B3CA8's 2.0f, where the
+ * ROM has it.
  *
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk074 with no conversion. */
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
-    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + D_8010BAAC) {
+    if ((f64) D_8029F978.unkD8->unk070 > (f64) D_801ED938[D_8029F468.unk1F].unk00 + 0.7) {
         func_801B362C(&D_8029F978, D_8029F460, 8, arg0);
     }
     D_8029F978.unkD8->unk074 -= arg1;
@@ -1039,3 +1018,11 @@ void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2) {
         func_8018D39C(0xB);
     }
 }
+
+/* The last pragma of this file, and it stays one: the twelve bytes behind
+ * func_801B3EF4's 0.7, 3F3F305F 5F6E6F6E 5F727474 ("??0__non_rtt"), are not
+ * data of this object. They are what the period linker left in its buffer
+ * when it padded the run up to the next object's 16-byte boundary
+ * (0x8010BAC0), the same fill as the pad_* units in .text; no C produces
+ * them. */
+#pragma GLOBAL_ASM("asm/nonmatchings/code_801AE510/D_8010BAB4.s")
