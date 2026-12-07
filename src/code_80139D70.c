@@ -149,7 +149,6 @@ extern Vec3f  D_8025D678;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
 
-extern u8 D_801ED403;
 extern u8 D_801EC7E5;
 extern u16 D_801EC878;
 

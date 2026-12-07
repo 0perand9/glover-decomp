@@ -233,7 +233,6 @@ extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
 extern s32 D_801ED628;
-extern u8  D_801ED403;
 extern s16 D_801ED404[];
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
