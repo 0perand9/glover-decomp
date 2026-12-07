@@ -82,6 +82,15 @@
  *    17-statement loop is what an inlined accessor would leave; nothing in
  *    the ROM names one, and none was found that keeps the three reloads of
  *    the shadow pointer the ROM makes (0x801A7EB8, 0x801A7F18, 0x801A7F40).
+ *    -O3 (2026-12-07). src/code_801A6820.c is byte-identical at -O3 with its
+ *    `inline` keywords deleted, so a small static function defined earlier
+ *    and expanded here by -finline-functions is a real possibility, and it
+ *    would leave exactly such copies. Measured at -O3: this body unchanged
+ *    scores the same; a static wrapper for the draw taking (actor, position,
+ *    offset), used in the bullet loop alone or in the actor loop's two plain
+ *    arms as well, still gives 59 insns in the bullet loop and is eight words
+ *    worse (597 LCS). No earlier function of the file (func_801A6820 ..
+ *    func_801A7AC4) has a body that appears in this one.
  *    The inline `isPl(a)` of section 2 has no independent trace either (no
  *    out-of-line copy, no second open-coded copy), so by the owner's test it
  *    is not admissible and the plain spelling is the one that is 9 words
