@@ -276,7 +276,7 @@ typedef struct ActStats {
                                      * `unk00--` (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50): that is
                                      * lbu / addiu -1 / sb under either type, as is the same decrement in
                                      * func_801308A4 (0x80130C54) */
-    /* 0x01 */ u8  pad01;
+    /* 0x01 */ u8  unk01;           /* 80155B90: lbu 0x1($v0) at 0x801562A0 (func_80155D54) */
     /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
     /* 0x03 */ s8  unk03;           /* 8015C350 */
     /* 0x04 */ s16 unk04;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
