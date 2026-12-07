@@ -249,9 +249,6 @@ extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
 extern Rank D_801ED938[];
-/* The ball's ActBeh (src/code_80191120.c points other actors at elements of
- * the same array). */
-extern ActBeh D_801ED8F0[];
 /* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
  * file reads the byte at +0x11 of the one in use. */
 extern s32 D_8029F460;

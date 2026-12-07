@@ -89,7 +89,7 @@ struct ActCol {
 
 extern Pal *D_8029F440[];       /* the ball's textures, by ball kind; `Grid *` in src/code_801AE510.c */
 extern Pal *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
-extern ActBeh D_801ED8F0[];     /* the ball kinds' behaviour records */
+/* the ball kinds' behaviour records */
 extern Actor D_8029F5D8[];
 extern s32 D_80297BEC;
 extern s32 D_8029F460;

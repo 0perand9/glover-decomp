@@ -129,6 +129,11 @@ extern u8 D_801ED684;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
 extern SurfType D_801ED74C[];
+
+/* The ball's ActBeh (src/code_80191120.c points other actors at elements of
+ * the same array). (code_801AE510.c) */
+extern ActBeh D_801ED8F0[];
+
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
