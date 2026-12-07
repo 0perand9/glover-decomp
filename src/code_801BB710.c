@@ -76,7 +76,6 @@ typedef struct Cheat {
  * D_801F2190 is the playing note's sound handle and D_802AAFFC the frames
  * until it is stopped. */
 extern u8     D_801F2198[8];
-extern u8     D_801F21A1;
 extern Cheat  D_801F21BC[];
 extern PairAC D_801F21AC[];
 extern s32    D_801F2190;

@@ -4092,7 +4092,6 @@ extern u8     D_801E7664;
 extern u8     D_801E7665;
 extern u8     D_801E7666;
 extern u8     D_801E7667;
-extern u8     D_801F21A1;
 extern Slot  *D_801E7650;
 extern Slot  *D_801E7654;
 extern s32    D_801E765C;
