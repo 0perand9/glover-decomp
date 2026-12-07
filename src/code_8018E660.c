@@ -298,7 +298,6 @@ typedef struct ListC {
     /* 0x70 */ s32  count;
 } ListC;
 
-extern ListN D_802AAF60;
 extern ListR D_802903C0;
 extern List D_80299210;
 extern ListC D_8028F350;

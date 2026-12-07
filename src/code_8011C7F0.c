@@ -307,7 +307,6 @@ extern Unk164 D_8029F468;
  * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
-extern ListN   D_802AAF60;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 

@@ -58,7 +58,6 @@
  * with lbu/sb and divides by the second -- where both this file and that one
  * had carried a single unverified s16. */
 
-extern ListN D_802AAF60;
 
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x188];
