@@ -218,6 +218,7 @@ extern Quake D_802AA708;
 
 extern ListO D_802AA7A0;
 extern ListN D_802AAF60;
+extern Weather D_802AAFD8;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

@@ -234,7 +234,6 @@ extern Gfx D_801F2130[];
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
  * these members off a single hoisted register (0x802AAFE8, offsets -0xE..+2). */
 
-extern Weather D_802AAFD8;
 
 
 extern u8 D_801F20F4[][3];

@@ -51,7 +51,6 @@ typedef struct ActCol {
 
 /* The weather emitter's state, src/code_801B7B40.c's record. */
 
-extern Weather D_802AAFD8;
 /* The camera's two followed pointers as case 1 found them, and a position of
  * the file's own for the camera to follow. */
 extern Vec3f *D_801F95C0;
