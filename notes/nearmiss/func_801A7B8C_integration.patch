@@ -1,0 +1,262 @@
+diff --git a/src/code_801A6820.c b/src/code_801A6820.c
+index 509fbb7..245ed74 100644
+--- a/src/code_801A6820.c
++++ b/src/code_801A6820.c
+@@ -81,12 +81,17 @@ typedef struct Node2 {
+     /* 0x0D */ s8    unk0D;
+     /* 0x0E */ u8    pad0E;
+     /* 0x0F */ u8    unk0F;
+-    /* 0x10 */ u8    pad10[0x14];
++    /* 0x10 */ f32   unk10;
++    /* 0x14 */ u8    pad14[0xC];
++    /* 0x20 */ Src   *unk20;
+     /* 0x24 */ Vec3f unk24;
+     /* 0x30 */ u8    pad30[0x20];
+     /* 0x50 */ f32   unk50;
+     /* 0x54 */ struct ObjPlane *unk54;
+-    /* 0x58 */ u8    pad58[0x50];
++    /* 0x58 */ u8    pad58[4];
++    /* 0x5C */ u8    unk5C;
++    /* 0x5D */ u8    unk5D;
++    /* 0x5E */ u8    pad5E[0x4A];
+     /* 0xA8 */ f32   unkA8;
+ } Node2;
+ 
+@@ -669,7 +674,236 @@ void func_801A7AC4(u8 alpha) {
+     gDPSetPrimColor(D_80202240++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
+ }
+ 
+-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A6820/func_801A7B8C.s")
++/* A water surface, src/code_801B4010.c's NodeJ as far as this file reads it:
++ * the actor it moves with. func_801B5458 finds one by id. */
++typedef struct Pool {
++    /* 0x00 */ struct Pool *prev;
++    /* 0x04 */ struct Pool *next;
++    /* 0x08 */ Actor *unk08;
++} Pool;
++Pool *func_801B5458(s32 id);
++
++/* A record of the list at D_802AA918 (src/code_80182090.c's Decal, whose
++ * shadows these are): a position, a height, the normal it lies on and an
++ * opacity. */
++typedef struct Tip {
++    /* 0x00 */ struct Tip *prev;
++    /* 0x04 */ struct Tip *next;
++    /* 0x08 */ Vec3f unk08;
++    /* 0x14 */ u8    pad14[0xC];
++    /* 0x20 */ f32   unk20;
++    /* 0x24 */ Vec3f *unk24;
++    /* 0x28 */ u8    pad28[4];
++    /* 0x2C */ u8    unk2C;         /* lbu at 0x801A84D8 */
++} Tip;
++extern Tip D_802AA918;
++
++/* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
++ * load) and draws a shadow quad with func_801A77D8 under every bullet, every
++ * actor, the player's water-level shadow and the platforms above the water
++ * in level 0x18, every blob node, the actor at D_8028FBD8.unk518 and every
++ * record of D_802AA918. A shadow's opacity (unk0C) moves towards its target
++ * (unk0D) by unk0E a frame, the nodes' by 10; actors of kinds 3..0x3A and
++ * the nodes lose their shadow beyond 570 units (324900 is 570 squared) and
++ * nothing further than 600 is drawn, the player and the ball excepted. The
++ * player's own shadow lies on the plane D_8028FBD8.unk4E4 when there is one,
++ * and an actor whose shadow names a hit sphere (unk50) has it under that.
++ *
++ * What the ROM fixes that is not obvious:
++ *  - The fade, three times:
++ *        if (cur > target)      cur = MAX(target, cur - step);
++ *        else if (cur < target) cur = (cur + step < target) ? (u8)(cur + step) : target;
++ *    The first arm is a MAX_EXPR with the TARGET first (move res,target /
++ *    slt / bnel / move res,diff); MAX(cur - step, target) is the mirror
++ *    image. The second is NOT a MIN_EXPR: the ROM compares the int sum and
++ *    then picks between the BYTE sum of the raw loaded bytes and the raw
++ *    target (addu $v0,$t0,$a1 / addu $v0,$a3,$zero), a conditional whose arm
++ *    is not the compared operand -- the (u8) cast. MIN(cur + step, target)
++ *    loses the two `andi 0xFF`; an if/else of two assignments is two stores.
++ *  - func_801A77D8's register arguments are expanded before the stack ones,
++ *    which is why the shadow pointer is reloaded once, for the vertices.
++ *  - `up` is assigned and never read; the ROM stores it (0x801A8240..4C).
++ *    The zero goes through an FP register, so x and z are one chain.
++ *  - The picture is bound with the SDK's gDPLoadTextureBlock, spelled like
++ *    src/code_80150110.c's (MIN and MAX in the LoadBlock word).
++ *  - Hit.pad0C is a sphere's second vector (the actor loop passes it).
++ *  - `pl`. Two things in the ROM, one variable:
++ *    (1) the actor loop. At 0x801A80C0 the actor is compared with a
++ *        register holding &D_802902D8 ($s3, loaded ahead of the loop at
++ *        0x801A7F94) and on the equal path its members are still read off
++ *        the loop pointer (lw 0xCC($s0), lw 0x30($s0), addiu $a0,$s0,0x34).
++ *        Compared with the address itself, cse records a == &D_802902D8 at
++ *        the jump and folds every a->member behind it into an absolute
++ *        address (589 of the 615 instructions). So what `a` is compared with
++ *        was a register whose value cse did not know there: a variable, set
++ *        in an earlier block. It is set in the loop's body and not ahead of
++ *        the loop, since the load stands behind the loop's entry test, where
++ *        loop.c puts what it moves (set in the for's first clause: 599).
++ *        Unparenthesised in the first test, `a == pl` is two simple operands
++ *        and fold makes the OR unconditional (606).
++ *    (2) the bullet loop. It rebuilds all four of its constants every pass
++ *        (360000.0f at 0x801A7EA0, -1.0f at 0x801A7F1C, &D_801ED3E0 at
++ *        0x801A7F44, the list's head at 0x801A7F70). loop.c moves a constant
++ *        out of a loop that calls while 61 - 3 * (already moved) >= the
++ *        loop's instruction count, and this loop has 59 without the
++ *        assignment: the 360000.0f is then moved to $f20 (605 of 615, a
++ *        frame 8 bytes larger). With `pl` assigned first in the body the
++ *        assignment is what loop.c moves (60 instructions; then 58 < 60 for
++ *        the rest), and flow deletes it, nothing in or behind the loop
++ *        reading it before the actor loop assigns it again. Assigned inside
++ *        the `if` it is not moved and the constant is (605). */
++void func_801A7B8C(void) {
++    Vec3f up;
++    Bullet *b;
++    Actor *a;
++    Pool *e;
++    Plat *p;
++    Group *g;
++    Node2 *n;
++    Tip *t;
++    Actor *pl;
++
++    if (D_801ED400.enable) {
++        gDPSetRenderMode(D_80202240++, 0xC8104B50);
++        gDPSetCombine(D_80202240++, 0x1197FF, 0xFFFFFE38);
++    } else {
++        gDPSetRenderMode(D_80202240++, 0x00504B50);
++        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xBA000E02;
++        _g->w1 = 0;
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xFD700000;
++        _g->w1 = ((Src *)D_80297908)->unk1C;
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xF5700000;
++        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((((Src *)D_80297908)->unk12 & 0xF) << 14) | 0 | (2 << 8) |
++                 ((((Src *)D_80297908)->unk10 & 0xF) << 4) | 0;
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xE6000000;
++        _g->w1 = 0;
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xF3000000;
++        _g->w1 = 0x07000000 | ((MIN(((Src *)D_80297908)->unk0C * ((Src *)D_80297908)->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
++                 (((0x800 + MAX(1, ((Src *)D_80297908)->unk0C * 2 / 8) - 1) / MAX(1, ((Src *)D_80297908)->unk0C * 2 / 8)) & 0xFFF);
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xE7000000;
++        _g->w1 = 0;
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xF5700000 | (((((Src *)D_80297908)->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
++        _g->w1 = 0 | 0 | (2 << 18) | ((((Src *)D_80297908)->unk12 & 0xF) << 14) | 0 | (2 << 8) |
++                 ((((Src *)D_80297908)->unk10 & 0xF) << 4) | 0;
++    }
++    {
++        Gfx *_g = D_80202240++;
++        _g->w0 = 0xF2000000;
++        _g->w1 = 0 | (((((Src *)D_80297908)->unk0C - 1) << 2) & 0xFFF) << 12 | (((((Src *)D_80297908)->unk0E - 1) << 2) & 0xFFF);
++    }
++    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
++        pl = &D_802902D8;
++        if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
++            if (b->act.unkCC->unk0C > b->act.unkCC->unk0D) {
++                b->act.unkCC->unk0C = MAX(b->act.unkCC->unk0D, b->act.unkCC->unk0C - b->act.unkCC->unk0E);
++            } else if (b->act.unkCC->unk0C < b->act.unkCC->unk0D) {
++                b->act.unkCC->unk0C = (b->act.unkCC->unk0C + b->act.unkCC->unk0E < b->act.unkCC->unk0D) ? (u8)(b->act.unkCC->unk0C + b->act.unkCC->unk0E) : b->act.unkCC->unk0D;
++            }
++            if (b->act.unkCC->unk00 != -1.0f) {
++                func_801A77D8(&b->act.unk34, &b->act.unkCC->unk04->n, b->act.unkCC->unk08, b->act.unkCC->unk00,
++                              b->act.unkCC->unk0C, (Vtx *)&b->act.unkCC->unk10, &D_801ED3E0.xyz);
++            }
++        }
++    }
++    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
++        pl = &D_802902D8;
++        if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
++            if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
++                if (a->unk18 > 324900.0f) {
++                    a->unkCC->unk0D = 0;
++                } else {
++                    a->unkCC->unk0D = 0xFF;
++                }
++            }
++            if (a->unkCC->unk0C > a->unkCC->unk0D) {
++                a->unkCC->unk0C = MAX(a->unkCC->unk0D, a->unkCC->unk0C - a->unkCC->unk0E);
++            } else if (a->unkCC->unk0C < a->unkCC->unk0D) {
++                a->unkCC->unk0C = (a->unkCC->unk0C + a->unkCC->unk0E < a->unkCC->unk0D) ? (u8)(a->unkCC->unk0C + a->unkCC->unk0E) : a->unkCC->unk0D;
++            }
++            if (a->unkCC->unk00 != -1.0f && a->unkCC->unk0C != 0) {
++                if (a == pl && D_8028FBD8.unk4E4 != NULL) {
++                    func_801A77D8(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->unk08, a->unk30,
++                                  D_802902D8.unkCC->unk0C, (Vtx *)&a->unkCC->unk10, &D_8028FBD8.unk4E4->n);
++                } else if (a->unkCC->unk50 == 0) {
++                    func_801A77D8(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
++                                  (Vtx *)&a->unkCC->unk10, &D_801ED3E0.xyz);
++                } else {
++                    func_801A77D8((Vec3f *)a->unkD8->unk058[a->unkCC->unk50 - 1].pad0C, &a->unkCC->unk04->n,
++                                  a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C, (Vtx *)&a->unkCC->unk10,
++                                  &D_801ED3E0.xyz);
++                }
++            }
++        }
++    }
++    if (D_801E7530[0].unk01 == 0x18) {
++        e = func_801B5458(0x9F);
++        func_801A77D8(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
++                      D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
++                      (Vtx *)&D_802902D8.unkCC->unk10, &D_801ED3E0.xyz);
++        if (D_802004E0 > 0) {
++            up.x = up.z = 0.0f;
++            up.y = 1.0f;
++            for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
++                if (p->act.unk34.y > e->unk08->unk34.y) {
++                    func_801A77D8(&p->act.unk34, &p->act.unkCC->unk04->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
++                                  (Vtx *)&p->act.unkCC->unk10, &D_801ED3E0.xyz);
++                }
++            }
++        }
++    }
++    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
++        for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
++            if (!(n->unkA8 > 360000.0f)) {
++                if (n->unk5C > n->unk5D) {
++                    n->unk5C = MAX(n->unk5D, n->unk5C - 10);
++                } else if (n->unk5C < n->unk5D) {
++                    n->unk5C = (n->unk5C + 10 < n->unk5D) ? (u8)(n->unk5C + 10) : n->unk5D;
++                }
++                if (n->unk0D != 0 && n->unk50 != -1.0f) {
++                    if (n->unkA8 > 324900.0f) {
++                        n->unk5D = 0;
++                    } else {
++                        n->unk5D = 0xFF;
++                    }
++                    func_801A77D8(&n->unk24, &n->unk54->n, n->unk10 * n->unk20->unk0C * 0.25, n->unk50, n->unk5C,
++                                  (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
++                }
++            }
++        }
++    }
++    if (D_8028FBD8.unk518 != NULL) {
++        if (D_8028FBD8.unk518->act.unkCC->unk00 != -1.0f) {
++            func_801A77D8(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
++                          D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
++        }
++    }
++    for (t = D_802AA918.prev; t != &D_802AA918; t = t->prev) {
++        func_801A77D8(&t->unk08, t->unk24, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
++    }
++}
++
+ 
+ /* Re-probes the ground under everything near enough to matter (360000 is
+  * 600 squared): bullets, actors (the two players always), the blob nodes, and
