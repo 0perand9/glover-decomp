@@ -80,10 +80,6 @@ typedef struct State {
 } State; /* 0xEC */
 
 /* The sprite animation records, src/code_8010E0D0.c's table. */
-typedef struct Unk801F1B24 {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[0xC];
-} Unk801F1B24; /* 0x10 */
 
 extern s32  D_801E64C8;
 extern s32  D_801E6608;

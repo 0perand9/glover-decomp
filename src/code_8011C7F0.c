@@ -157,11 +157,6 @@ typedef struct Unk8028F7DC {
     /* 0x04 */ u8    pad04[8];
 } Unk8028F7DC; /* 0xC */
 
-typedef struct Unk801F1B24 {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[0xC];
-} Unk801F1B24; /* 0x10 */
-
 extern ListC D_8028F350;
 extern ListB D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];

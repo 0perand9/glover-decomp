@@ -1873,4 +1873,10 @@ typedef struct Rgb {
     /* 0x07 */ u8 pad07;
 } Rgb; /* 0x08 */
 
+/* Unk801F1B24: one definition for 3 files (8010E0D0, 80117020, 8011C7F0). The text is src/code_8010E0D0.c's. */
+typedef struct Unk801F1B24 {
+    /* 0x00 */ void *unk00;
+    /* 0x04 */ u8    pad04[0xC];
+} Unk801F1B24; /* 0x10 */
+
 #endif /* STRUCTS_H */

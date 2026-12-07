@@ -163,11 +163,6 @@ typedef struct Unk8028F7DC {
     /* 0x04 */ u8    pad04[8];
 } Unk8028F7DC; /* 0xC */
 
-typedef struct Unk801F1B24 {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ u8    pad04[0xC];
-} Unk801F1B24; /* 0x10 */
-
 /* src/code_80188F90.c's 0x58-byte light node; only the link is written
  * here. Its Ambient is passed by address and never looked into. */
 typedef struct Node {
