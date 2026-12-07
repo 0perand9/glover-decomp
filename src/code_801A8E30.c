@@ -238,7 +238,6 @@ extern Blk D_80290300;
 extern Kind D_801F0330[];
 
 extern u16 D_80290118[];
-extern s32 D_8029019C[];
 extern s32 D_801F19B4;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;

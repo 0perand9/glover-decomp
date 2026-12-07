@@ -308,7 +308,6 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_8029019C[];
 extern Boss *D_802997BC[];
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
