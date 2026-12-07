@@ -335,7 +335,6 @@ extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
-extern s32   D_801E65C4;
 extern f32   D_801E762C;
 
 f32  sinf(f32 x);
