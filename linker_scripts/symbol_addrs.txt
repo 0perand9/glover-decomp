@@ -1138,24 +1138,21 @@ D_80100C00 = 0x80100C00; // type:f32 size:0x4
 D_80100C04 = 0x80100C04; // type:f32 size:0x4
 
 // code_8015C350 owns rcsid run 27, ROM 0x81C0..0x8498 (vram 0x801071C0..
-// 0x80107498). Three entries, each undoing one thing that stops spimdisasm
-// from migrating a literal into the function that owns it.
+// 0x80107498). One entry, undoing the thing that stops spimdisasm from
+// migrating a literal into the function that owns it.
 //
 // The "$Revision:" pair at the head needs no entry and no pragma any more:
 // the .c emits it from two `#ident` lines.
-//
-// 0x801072D4: the period assembler pooled this object's li.d constants with
-// no alignment, so func_8015F098's first double (0.05) sits 4 mod 8, directly
-// behind func_8015EE6C's last float (4.0f at 0x801072D0). spimdisasm cuts at
-// the 8-aligned address and makes one "double" of the two; declaring the
-// upper word as its own f32 puts the cut on the function boundary.
 //
 // 0x8010745C: "Freeing sprite %d from %s\n". With `compiler: IDO` a string is
 // not migrated on a reference alone, and this one has two referencing
 // functions besides: func_801626EC and the copy of it inlined into
 // func_801627AC. The out-of-line function owns it, as in the ROM, where it
 // precedes func_801628F4's pool.
-D_801072D4 = 0x801072D4; // type:f32 size:0x4 function_owner:func_8015F098
+//
+// (0x801072D4, func_8015F098's first double sitting 4 mod 8 behind
+// func_8015EE6C's last float, had an f32 entry here while that function was
+// assembly. It is C now.)
 D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
 
 // code_801779C0 owns rcsid run 30, ROM 0x9570..0x9780 (vram 0x80108570..
