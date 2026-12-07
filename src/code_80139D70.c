@@ -145,7 +145,6 @@ extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
 extern s16 D_8029010A;
-extern Vec3f  D_8025D678;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
 
