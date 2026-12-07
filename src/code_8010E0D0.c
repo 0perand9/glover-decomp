@@ -226,7 +226,6 @@ extern Fog    D_801ED400;
 /* osTvType. */
 extern ListB  D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
-extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;

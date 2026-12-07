@@ -149,7 +149,6 @@ typedef struct ListC {
 extern ListC D_8028F350;
 extern ListB D_8028D9C0;
 extern Unk8028F82C D_8028F82C[];
-extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 
 void func_80162694(void *arg0);
