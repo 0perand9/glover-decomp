@@ -1112,7 +1112,7 @@ files use `piint.h`'s.
 |---|---|---|---|
 | `func_801B1B4C` | `code_801AE510.c` | 190 built / 191 with the tool as it is; **191/191 and a byte-exact linked ROM** with `notes/fixup_asm-likely-fp-branch-pads.patch` | nothing in the C. One site of the parked second-pad rule (0x801B1C0C). Measured: 0 of 168 objects change with the patch (`notes/fixup_asm-likely-fp-branch-pads.MEASURED.md`). File: `func_801B1B4C_191of191_NEEDS_FIXUP_RULE.c` |
 | `func_801B2B58` | `code_801AE510.c` | **404/404, byte-exact through the link** | a ruling: one repeated test, `if (k >= 0.0f) { if (k >= 0.0f) return; }`. The ROM has two conditional branches on one compare there (the only such place in the ROM); a single test is 402 instructions, all of them the ROM's. File: `func_801B2B58_404of404_NEEDS_RULING.c` |
-| `func_801A7B8C` | `code_801A6820.c` | 605/615 LCS, 618 built for 615 | loop.c hoists the bullet loop's 360000.0f because the loop is 59 insns after cse1 and the ROM's had at least 62 (threshold arithmetic in the file); and the body contains an inline `isPl(a)` that would need a ruling. File: `func_801A7B8C_605of615.c` |
+| `func_801A7B8C` | `code_801A6820.c` | **615/615, byte-exact through the link** (round 3; it was 605/615) | a ruling: one local `Actor *pl` and `pl = &D_802902D8;` first in the body of the bullet loop, where nothing reads it, and of the actor loop, where `a == pl` does. The actor loop needs a compare against a register cse1 knows nothing about (the literal folds every `a->` load: 589); the bullet loop needs one movable ahead of its 360000.0f that loop.c moves and flow deletes (61 - 3 < 60), which only an assignment to a variable read elsewhere gives. File: `func_801A7B8C_615of615_NEEDS_RULING.c`; to land: `func_801A7B8C_integration.patch` |
 
 `func_801A76CC_59of67.c` is gone: the function landed (the clamp is `MAX()`
 over the whole expression).
@@ -1124,9 +1124,9 @@ Second pass of the same round:
 | `func_801AEE04` | `code_801AE510.c` | **2038/2038 and a byte-exact linked ROM** with the pending `fixup_asm-mul-behind-hoisted-j.patch`; 2035 built / 2032 LCS with the tool as it is | nothing in the C. Three sites of the pending `mul / j / nop / nop / mul` rule (0x801B0930, 0x801B097C, 0x801B09C8). The speed clamp closed as `VSCALE(&D_8029F978.unk58, MAX(0.9, lim / spd))`: `&obj.member` is a PLUS_EXPR in this front end, so `(&obj.vec)->y` is not folded back to the member and the vector's address goes into a register per statement (round 3, 2026-12-07). File: `func_801AEE04_2038of2038_NEEDS_FIXUP_RULE.c`; to land: `func_801AEE04_integration.patch` (it also turns ActCol's spheres into `Hit unk058[8]`) |
 | `func_801B4078` | `code_801B4010.c` | plain spelling 531/535 at -O2 and -O3; 535/535 only with a single-use address local | re-measured, thirteen spellings: table in `func_801B4078_535of535_NEEDS_RULING.c` |
 
-`func_801B1E70` landed. `func_801A7B8C` has a second round of measurements in its file (still 605/615).
+`func_801B1E70` landed.
 
-Round 3 (`feat/allc-high2`, 2026-12-07): `func_801AEE04` is exact under the pending rule (row above).
+Round 3 (`feat/allc-high2`, 2026-12-07): `func_801AEE04` is exact under the pending rule and `func_801A7B8C` is byte-exact and held for a ruling (rows above). Both keep their pragmas.
 
 ### Round of 2026-12-07 (`feat/allc-mid2`): one landed, one held for a ruling
 
