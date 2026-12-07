@@ -250,3 +250,10 @@ D_801E7667 = 0x801E7667;
  * file's start address. Owner ruling 2026-12-01. */
 _B04D58A0SegmentRomEnd = 0xB04DA9A0;
 _B04E3EE0SegmentRomStart = 0xB04E3EE0;
+
+/* cc1 clears the tail of an initialised automatic array with a call it emits
+ * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
+ * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's
+ * (dst, c, n) fill routine: the same routine under the name the compiler
+ * chose, as for sqrtf above -- a second name, not a second definition. */
+memset = 0x8012C2B0;

@@ -1596,3 +1596,7 @@ D_801EC772 = 0x801EC772; // defined:True
 // two elements of one array would not be.
 D_801FA758 = 0x801FA758; // size:0xE4
 D_801E76FB = 0x801E76FB; // type:u8 size:0x1
+// 0x801E6714 is a word of the name entry screen's block (0x801E6704..0x801E6724,
+// all words). The ROM reaches it only through its low half, `lh` of
+// 0x801E6716 for an s16 argument (0x80119F50), so splat names that half.
+D_801E6714 = 0x801E6714; // size:0x4
