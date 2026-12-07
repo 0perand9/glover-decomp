@@ -5220,13 +5220,6 @@ typedef struct Caption {
     /* 0x02 */ s16 unk02;
 } Caption;
 
-typedef struct Rgb {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 pad03[5];
-} Rgb; /* 0x08 */
-
 extern Caption D_801E743C[];
 extern char   *D_801EAC68[][3];
 extern Entry  *D_801F847C;

@@ -241,12 +241,6 @@ typedef struct Boss {
 } Boss;
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
-typedef struct Rgb {
-    /* 0x00 */ u8 r;
-    /* 0x01 */ u8 g;
-    /* 0x02 */ u8 b;
-    /* 0x03 */ u8 pad03[5];
-} Rgb; /* 0x08 */
 
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
