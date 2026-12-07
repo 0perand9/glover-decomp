@@ -86,7 +86,6 @@ extern s32 D_802AA794;
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
 
-extern Quake D_802AA708;
 
 /* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
  * the player talks to it. src/code_80182090.c walks the same list as `Decal`

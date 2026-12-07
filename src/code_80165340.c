@@ -241,7 +241,6 @@ extern Vec3f    D_80290210[];
 extern Vec3f    D_80290270[];
 /* The screen shake's record, as src/code_801B7B40.c defines it; this file
  * reads its first word. */
-extern Quake    D_802AA708;
 extern ActBeh   D_801EE4D0;
 extern NodeQ    *D_801EEBD0;
 extern NodeQ    *D_801EEBD4;

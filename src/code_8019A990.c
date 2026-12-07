@@ -185,10 +185,6 @@ extern Camera D_8028F9C8;
  * if any. */
 extern Unk164 D_8029F468;
 
-/* The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
- * unk00 is non-zero while one is running. */
-extern Quake D_802AA708;
-
 extern s32   D_8029F160;
 extern s32   D_8029F158;
 extern SpanList *D_8029F15C;

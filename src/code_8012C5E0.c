@@ -109,7 +109,6 @@ typedef struct ActSkel {
 
 extern Pad190 D_801FAA90[];
 
-extern Quake D_802AA708;
 
 extern WidgetDesc D_801F0320;
 extern f32 D_801E772C;
