@@ -1912,4 +1912,16 @@ typedef struct {
     /* 0x504 */ MtxF cur;
 } MtxStack; /* 0x544 */
 
+/* Obj_8014FE88: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
+typedef struct {
+    /* 0x00 */ s32  unk0;
+    /* 0x04 */ u8   unk4;
+    /* 0x05 */ u8   unk5;
+    /* 0x06 */ u8   unk6[2];
+    /* 0x08 */ s16  unk8;
+    /* 0x0A */ s16  unkA;
+    /* 0x0C */ u8   unkC[0x14];
+    /* 0x20 */ u16 *unk20;
+} Obj_8014FE88;
+
 #endif /* STRUCTS_H */
