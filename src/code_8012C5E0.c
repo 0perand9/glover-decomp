@@ -96,18 +96,6 @@ extern Unk80299244 *D_80299244;
 
 /* A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
  * the two words are src/code_8011C7F0.c's). */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  pad12[0xA];
-} SaveSlot; /* 0x1C */
 extern SaveSlot D_801EAA44[];
 
 extern Quat D_801E76E0;

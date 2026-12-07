@@ -209,22 +209,6 @@ void func_8011CD50(s32 arg0);
  * on +0x11. The member offsets themselves are NOT proved by the codegen --
  * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
  * whether the source said a member or a separate scalar. */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-} SaveSlot; /* 0x1C */
 
 extern SaveSlot D_801EAA44[];
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also

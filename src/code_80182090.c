@@ -1086,20 +1086,6 @@ typedef struct Fog {
 } Fog;
 
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
-typedef struct SaveSlot {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[1];
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  unk11;
-    /* 0x12 */ u8  unk12;
-    /* 0x13 */ u8  unk13;
-    /* 0x14 */ u8  pad14[0x8];
-} SaveSlot; /* 0x1C */
 
 typedef struct Lights {
     /* 0x00 */ u8 col[3];

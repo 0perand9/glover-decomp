@@ -1683,4 +1683,22 @@ typedef struct MenuInput {
     /* 0x00 */ s32 code;
 } MenuInput;
 
+/* SaveSlot: one definition for 12 files (8010E0D0, 80110520, 80112830, 80118B70, 8011C7F0, 8012C5E0, 80132940, 80133E60, 80165340, 80182090, 8018B310, 801AE510). The text is src/code_8011C7F0.c's. */
+typedef struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+} SaveSlot; /* 0x1C */
+
 #endif /* STRUCTS_H */

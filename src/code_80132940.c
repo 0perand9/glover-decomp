@@ -42,15 +42,6 @@
  * reaches them as %lo(D_801EAA44 + k), which assembles identically whether
  * the source said a struct member or a separate scalar at that address. The
  * struct is the plausible reading of a stride-0x1C array, not a deduction. */
-typedef struct {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03[9];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  unk10;
-    /* 0x11 */ u8  pad11[11];
-} SaveSlot; /* 0x1C */
 
 /* The command queue. D_801EAB28 is the number of commands pending and
  * D_801FA9B0 is the ring of command bytes; the ROM loads both with lbu, and
