@@ -595,6 +595,17 @@ segments:
       # whose seam has not been established. No .align 3 in it, so starting
       # at 4 mod 8 is harmless.
       - [0xD064, rodata, main_rdata2c2f]
+      # libgcc's __udivmoddi4 owns the 0x100-byte table: ROM 0xD070..0xD170,
+      # vram 0x8010C070..0x8010C170. It is libgcc2.c's __clz_tab (significant
+      # bits per byte, 0..8), a static of the object that holds the 64-bit
+      # divide worker at 0x801D3B60, and that function is its only reference.
+      # The twelve bytes left in main_rdata2c2f above are stale linker-buffer
+      # text padding this object's .rodata up to its 16-byte line, and the
+      # table ends flush on 0xD170, so cc1's 0x100 bytes are the whole run.
+      # The rest of the old main_rdata2c2f (series coefficients, seam still
+      # not established) continues as main_rdata2c2f2.
+      - [0xD070, .rodata, libgcc/udivmoddi4]
+      - [0xD170, rodata, main_rdata2c2f2]
       # --- gu/ rodata, 0xD210..0xD368 -------------------------------------
       # Three of the gu objects own .rodata and the runs are assigned by
       # ordering: each run is 16-aligned, and their order (cosf, libm_vals,
@@ -2897,7 +2908,15 @@ segments:
       # leaves the stack adjustment ahead of the jump and a nop in the delay
       # slot, which -O2 would have filled.
       - [0xD4B40, c, libgcc/udivdi3]
-      - [0xD4B60, asm, main_after2h]
+      # libgcc's __udivmoddi4, vram 0x801D3B60-0x801D419C: the shared 64-bit
+      # divide worker, one function, with its table at ROM 0xD070 (above).
+      # Flush against __udivdi3 below; the four bytes at 0x801D419C above are
+      # an SN object record ("$bas") and stay in an asm segment of their own.
+      - [0xD4B60, c, libgcc/udivmoddi4]
+      - [0xD519C, asm, pad_801D419C]
+      # libgcc's __umoddi3, vram 0x801D41A0-0x801D41CC, the last code in the
+      # image. Named by cc1 ("ull % base" in _Litob is a call site).
+      - [0xD51A0, c, libgcc/umoddi3]
       # GNU as resolves .align relative to the *section* start, not the absolute
       # address. .rodata proper begins at vram 0x801D41CC, which is 4 mod 8, so
       # every .align 3 before a double lands 4 bytes off and as inserts padding.

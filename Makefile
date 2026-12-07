@@ -678,6 +678,15 @@ build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
 build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
 build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
+# __udivmoddi4 and __umoddi3: the same libgcc.a, the same settings. Measured on
+# both: __umoddi3's epilogue has the empty slot -O1 leaves, and __udivmoddi4
+# is 399/399 at -O1.
+build/src/libgcc/udivmoddi4.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/udivmoddi4.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/udivmoddi4.c.o: FIXUPFLAGS := --sdk
+build/src/libgcc/umoddi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
+build/src/libgcc/umoddi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/libgcc/umoddi3.c.o: FIXUPFLAGS := --sdk
 
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
