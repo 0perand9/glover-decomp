@@ -74,7 +74,6 @@ extern s32  D_801E65C0;
 extern s32  D_801E65C4;
 extern f32  D_801E6614[4];
 extern Unk801F1B24 D_801F1B24[];
-extern s32  D_801E64C0;
 extern s32  D_801E66B4;
 extern f32  D_801F60A0[];
 extern s32  D_801F6128[];
