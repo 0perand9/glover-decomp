@@ -118,20 +118,19 @@
  * and from func_80148EBC's own body, not from a score. */
 
 /* What an actor's unkD8 points at, as far as this file reads it: the four
- * plane pointers (func_801ACBD0 tests the first), the two floats func_801AC398
- * scales by (named as code_80133E60.c and code_801AE510.c name them), the
- * float func_801ADDC4 stores (swc1 0x170 at 0x801ADE84) and the two bytes
- * func_801AB0AC tests. */
+ * plane pointers (func_801ACBD0 tests the first), the eight collision
+ * spheres (Hit, include/structs.h; func_801A9054 indexes them with a
+ * variable, 0x801A9354) and the two bytes func_801AB0AC tests.  The two
+ * floats func_801AC398 scales by, +0x70 and +0x74, are the first sphere's
+ * unk18 and unk1C, and the +0x170 func_801ADDC4 stores is the last one's
+ * unk1C. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *unk000[4];
     /* 0x010 */ u8 unk010[0x44];
     /* 0x054 */ u8 unk054;
-    /* 0x055 */ u8 unk055[0x1B];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8 unk078[0xF8];
-    /* 0x170 */ f32 unk170;
-    /* 0x174 */ u8 unk174[0x14];
+    /* 0x055 */ u8 unk055[3];
+    /* 0x058 */ Hit unk058[8];
+    /* 0x178 */ u8 unk178[0x10];
     /* 0x188 */ u8 unk188;
     /* 0x189 */ u8 unk189;
 };
@@ -141,13 +140,20 @@ struct ActCol {
  * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
  * same thirty records from the same base (its `Slot`, which names +0x14 as
  * the s16 it tests).  func_801A8EF8 reads that s16 as the bullet's sprite
- * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88. */
+ * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88.
+ * func_801A9054 reads the two tables of four vectors (stride 0xC from +0x28
+ * and +0x58, 0x801A91D8..E0), how many of them count (lbu +0x92) and a
+ * second flag word at +0xB4. */
 typedef struct Kind {
     /* 0x00 */ u8  unk00[0x14];
     /* 0x14 */ s16 count;
-    /* 0x16 */ u8  pad16[0x72];
+    /* 0x16 */ u8  pad16[0x12];
+    /* 0x28 */ Vec3f unk28[4];
+    /* 0x58 */ Vec3f unk58[4];
     /* 0x88 */ f32 unk88;
-    /* 0x8C */ u8  pad8C[8];
+    /* 0x8C */ u8  pad8C[6];
+    /* 0x92 */ u8  unk92;
+    /* 0x93 */ u8  pad93;
     /* 0x94 */ f32 unk94;
     /* 0x98 */ u8  pad98[4];
     /* 0x9C */ u16 unk9C;
@@ -158,7 +164,7 @@ typedef struct Kind {
     /* 0xA8 */ f32 unkA8;
     /* 0xAC */ f32 unkAC;
     /* 0xB0 */ f32 unkB0;
-    /* 0xB4 */ u8  padB4[4];
+    /* 0xB4 */ u32 unkB4;
     /* 0xB8 */ void (*unkB8)(Actor *);
     /* 0xBC */ u8  padBC[4];
 } Kind;
@@ -218,6 +224,16 @@ typedef struct Group {
     /* 0x0C */ GrpNode *first;
 } Group;
 
+/* One colour of the palette at D_801F19C0, 8-byte stride, as
+ * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
+typedef struct Rgb {
+    /* 0x00 */ u8 r;
+    /* 0x01 */ u8 g;
+    /* 0x02 */ u8 b;
+    /* 0x03 */ u8 pad03[5];
+} Rgb; /* 0x08 */
+
+extern Rgb D_801F19C0[];
 extern ListJ D_80299250;
 extern Group D_802993A0;
 extern Blk D_80290300;
@@ -258,6 +274,7 @@ void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 void func_801AA8D4(Actor *b);
+void func_801ADAF8(Bullet *b, Vec3f *pos);
 void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
 void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
@@ -362,7 +379,141 @@ void func_801A8EF8(Bullet *n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A9054.s")
+/* Fires bullets of one kind from src and returns the last one made.  A kind
+ * carries up to four muzzles: unk28[] the velocities, unk58[] the offsets,
+ * unk92 how many.  An enemy (an actor whose unkD4->unk02 names one) fires
+ * all of them at once in mode 2 (ai.unk1A4), otherwise the one ai.unk1A5
+ * counts, which mode 1 steps round the kind's unk92; anything else fires the
+ * first, or every one when the kind is 1.  The second flag word, unkB4, says
+ * how velocity and position are made: 2 turns the velocity by the actor's
+ * heading, 1 by its orientation, 4 scatters it, 8 adds the actor's own; 0x40
+ * puts the bullet on one of the actor's collision spheres (the offset's x is
+ * the sphere's number) instead of scaling the offset by the actor's size.
+ * arg2 puts the muzzle flash, func_801AE348, on the first bullet.  The append
+ * at the end is func_801A8E54 inlined.
+ *
+ * What the ROM decided:
+ *  - `cur` is read ahead of the mode test: lbu 0x289 at 0x801A90E4 stands in
+ *    front of lbu 0x288 and the branch on it, and the value is extended
+ *    there too (andi, in the branch's slot).  With `first = ...unk1A5` in
+ *    the else arm the load is behind the branch (370 of 405, LCS).
+ *  - the count in the first block is D_801F0330[kind].unk92 and not
+ *    k->unk92: the ROM indexes the symbol by kind * 0xC0 (0x801A9100,
+ *    0x801A9154), and where kind is known to be 1 cse folds the whole
+ *    address to 0x801F0482 (k->unk92: 364 of 405, LCS).
+ *  - `first = 0;` is written in both arms of the last else-if.  One
+ *    statement ahead of an if/else on the count leaves a one-insn arm, and
+ *    jump.c then loads the 1 ahead of the test and drops the else
+ *    (jump.c:699; 382 of 405, LCS); the ROM keeps both arms and has the
+ *    zero in the test's delay slot, which is reorg merging the two copies.
+ *  - the sphere is `(unk058 + n)->unk00`: the ROM adds the base to the scaled
+ *    index (addu $v0,$v0,$a0 at 0x801A9360); `unk058[n].unk00` adds them the
+ *    other way round and takes other registers (399/405).
+ *  - func_801ADAF8 is handed the actor's position as a second argument
+ *    (addiu $a1,$s1,0x34 at 0x801A951C), as it is by func_801ACDFC; it does
+ *    not read it. */
+Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2) {
+    Vec3f off;
+    Kind *k = &D_801F0330[kind];
+    Bullet *b;
+    s32 first;
+    s32 count;
+    s32 i;
+    s32 cur;
+
+    if (src->unkD4 != NULL && src->unkD4->unk02 != -1) {
+        cur = D_802996E8[src->unkD4->unk02].ai.unk1A5;
+        if (D_802996E8[src->unkD4->unk02].ai.unk1A4 == 2) {
+            count = D_801F0330[kind].unk92;
+            first = 0;
+        } else {
+            first = cur;
+            count = first + 1;
+            if (D_802996E8[src->unkD4->unk02].ai.unk1A4 == 1) {
+                D_802996E8[src->unkD4->unk02].ai.unk1A5++;
+                if (D_802996E8[src->unkD4->unk02].ai.unk1A5 >= D_801F0330[kind].unk92) {
+                    D_802996E8[src->unkD4->unk02].ai.unk1A5 = 0;
+                }
+            }
+        }
+    } else if (kind == 1) {
+        first = 0;
+        count = D_801F0330[kind].unk92;
+    } else {
+        first = 0;
+        count = 1;
+    }
+    for (i = first; i < count; i++) {
+        b = func_801AA5BC(kind);
+        b->act.unk2C = src;
+        if (src == &D_802902D8) {
+            b->unk162 = D_80290188[23];
+            b->unk163 = D_80290188[24];
+            D_80290188[23] = 0xF;
+            b->unk15E = D_8028FBD8.unk556;
+        } else {
+            b->unk162 = 0xF;
+        }
+        if (k->unkB4 & 2) {
+            func_801490AC(&b->act.unk58, &k->unk28[i], src->unk78.y);
+        } else if (k->unkB4 & 1) {
+            func_801499A0(&b->act.unk58, &k->unk28[i], &src->unk9C);
+        } else {
+            b->act.unk58 = k->unk28[i];
+        }
+        if (k->unkB4 & 4) {
+            b->act.unk58.x += (func_80147000(11) - 5) / 20.0f;
+            b->act.unk58.y += (func_80147000(11) - 5) / 20.0f;
+            b->act.unk58.z += (func_80147000(11) - 5) / 20.0f;
+        }
+        if (k->unkB4 & 0x40) {
+            off.x = 0.0f;
+            off.y = 0.0f;
+            off.z = k->unk58[i].z;
+            func_801499A0(&off, &off, &src->unk9C);
+            b->act.unk34 = (src->unkD8->unk058 + (s32)k->unk58[i].x)->unk00;
+            b->act.unk34.x += off.x;
+            b->act.unk34.y += off.y;
+            b->act.unk34.z += off.z;
+        } else {
+            if (src == &D_802902D8 && D_802902D8.unkD4->unk04 == 0x2A) {
+                off.x = 0.0f;
+                off.y = 2.0f;
+                off.z = 8.0f;
+                func_801499A0(&off, &off, &src->unk9C);
+            } else {
+                func_801499A0(&off, &k->unk58[i], &src->unk9C);
+            }
+            off.x *= src->unkBC.x / 0.05;
+            off.y *= src->unkBC.x / 0.05;
+            off.z *= src->unkBC.x / 0.05;
+            b->act.unk34.x = src->unk34.x + off.x;
+            b->act.unk34.y = src->unk34.y + off.y;
+            b->act.unk34.z = src->unk34.z + off.z;
+        }
+        b->act.unk34.x += b->act.unk58.x;
+        b->act.unk34.y += b->act.unk58.y;
+        b->act.unk34.z += b->act.unk58.z;
+        if (k->unkB4 & 8) {
+            b->act.unk58.x += src->unk58.x;
+            b->act.unk58.y += src->unk58.y;
+            b->act.unk58.z += src->unk58.z;
+        }
+        func_801A96A8(b, src, i);
+        func_801ADAF8(b, &src->unk34);
+        if (src == &D_802902D8 && b->unk163 != 0xF) {
+            b->sub[0].unk1D = D_801F19C0[b->unk163 + 1].r;
+            b->sub[0].unk1E = D_801F19C0[b->unk163 + 1].g;
+            b->sub[0].unk1F = D_801F19C0[b->unk163 + 1].b;
+        }
+        if (arg2 != 0 && i == first) {
+            func_801AE348(&b->act.unk34);
+        }
+        func_801A8E54(b);
+    }
+    return b;
+}
+
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801A96A8.s")
 
@@ -395,7 +546,7 @@ Bullet *func_801AA5BC(s16 kind) {
     b->unk160 = k->unkA0;
     b->act.unkD0->unk08 = k->unkA8;
     if (b->act.unkD8 != NULL) {
-        b->act.unkD8->unk070 = b->act.unkD8->unk074 = b->act.unk30 = k->unkB0;
+        b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C = b->act.unk30 = k->unkB0;
     }
     b->act.unk70 = k->unkAC;
     b->act.unkD0->unk18 = k->unkAC;
@@ -808,8 +959,8 @@ s32 func_801AB58C(Bullet *o) {
                 D_8029F468.unk1F != 6) {
                 func_8018C700(0xB, 1);
             }
-            D_8029F978.unkD8->unk074 = (D_8029F978.unkD8->unk074 + 3.0f < 18.0f)
-                                           ? D_8029F978.unkD8->unk074 + 3.0f : 18.0f;
+            D_8029F978.unkD8->unk058[0].unk1C = (D_8029F978.unkD8->unk058[0].unk1C + 3.0f < 18.0f)
+                                           ? D_8029F978.unkD8->unk058[0].unk1C + 3.0f : 18.0f;
             D_8029F978.unk64.x = D_8029F978.unk64.y = D_8029F978.unk64.z =
                 D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
             return 1;
@@ -927,7 +1078,7 @@ s32 func_801AC398(Bullet *b) {
     b->act.unk58.x *= D_801F0330[b->kind].unk88 + 1.0f;
     b->act.unk58.z *= D_801F0330[b->kind].unk88 + 1.0f;
     if (b->act.unkBC.x != D_801F1A7C) {
-        s = b->act.unkD8->unk070 * D_801F1A7C / b->act.unkD8->unk074;
+        s = b->act.unkD8->unk058[0].unk18 * D_801F1A7C / b->act.unkD8->unk058[0].unk1C;
         b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
         b->act.unkCC->unk08 = b->act.unk30 * 0.85;
     }
@@ -1067,7 +1218,7 @@ void func_801AD764(Bullet *b, Actor *t) {
  * POSITION, not an actor: the nearest enemy's is turned into &actor->unk34
  * (`addiu 0x34` on the stored pointer at 0x801ADCDC) and a group element's
  * &spr.unk0C is stored as is (0x801ADD44). */
-void func_801ADAF8(Bullet *b) {
+void func_801ADAF8(Bullet *b, Vec3f *pos) {
     f32 best;
     f32 d;
     s32 i;
@@ -1122,8 +1273,9 @@ void func_801ADAF8(Bullet *b) {
 
 /* A hit of kind idx on the enemy whose actor is t: adds delta to that enemy's
  * tally and acts on it.  Kind 0 stops its two sounds.  Kind 2 copies the
- * unk48 of the actor's behaviour record into its collision record (unk074
- * for actor kinds 0x21 and 0x26; unk170 in level 0x17) and clears the tally
+ * unk48 of the actor's behaviour record into the unk1C of one of its
+ * collision spheres (the first for actor kinds 0x21 and 0x26; the last in
+ * level 0x17) and clears the tally
  * -- except that in level 0x17 an actor that is not kind 0x28 stands for
  * enemy 0: it gets the copy only once enemies 1 and 2 have a zero tally, and
  * until then its own tally is pinned at 50.
@@ -1156,16 +1308,16 @@ void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
         case 2:
             if (D_801E7530[0].unk01 == 0x17) {
                 if (t->unk20 == 0x28) {
-                    t->unkD8->unk170 = t->unkD0->unk48;
+                    t->unkD8->unk058[7].unk1C = t->unkD0->unk48;
                     D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
                 } else if (D_802996E8[1].ai.unk1D0[2] == 0 && D_802996E8[2].ai.unk1D0[2] == 0) {
-                    D_802996E8[0].actor.unkD8->unk170 = D_802996E8[0].actor.unkD0->unk48;
+                    D_802996E8[0].actor.unkD8->unk058[7].unk1C = D_802996E8[0].actor.unkD0->unk48;
                     D_802996E8[0].ai.unk1D0[2] = 0;
                 } else {
                     D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 50;
                 }
             } else if (t->unk20 == 0x21 || t->unk20 == 0x26) {
-                t->unkD8->unk074 = t->unkD0->unk48;
+                t->unkD8->unk058[0].unk1C = t->unkD0->unk48;
                 D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
             }
             break;
