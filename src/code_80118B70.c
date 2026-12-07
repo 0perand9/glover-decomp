@@ -87,7 +87,6 @@ extern f32 D_801F60A0[];
 extern char *D_801EADB0[];
 extern char *D_801EADBC[];
 extern char *D_801EADE0[];
-extern char *D_801EAE70[];
 extern char *D_801EAEA0[];
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

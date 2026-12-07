@@ -73,7 +73,6 @@ extern f32  D_801F60A0[];
 extern s32  D_801F6128[];
 extern char *D_801EAD38[];
 extern char *D_801EADEC[];
-extern char *D_801EAE70[];
 extern ObjB D_801F6DC0;
 extern ObjB D_801F6E38[];
 extern ObjB D_801F7578[];
