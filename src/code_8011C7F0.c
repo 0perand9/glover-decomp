@@ -147,11 +147,6 @@ typedef struct Unk80150EA4Obj {
     /* 0x10 */ s32 pad10[14];
 } Unk80150EA4Obj;
 
-typedef struct Unk80150EA4Elem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-} Unk80150EA4Elem;
-
 typedef struct Unk8028F82C {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s32 unk04;

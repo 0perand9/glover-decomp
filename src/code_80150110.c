@@ -247,11 +247,6 @@ typedef struct {
 typedef struct {
     s32 unk00;
     s32 unk04;
-} Unk80150EA4Elem;
-
-typedef struct {
-    s32 unk00;
-    s32 unk04;
     Unk80150EA4Elem *unk08;
     s32 unk0C;
 } Unk8028F82C;

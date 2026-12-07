@@ -1761,4 +1761,10 @@ typedef struct Stop {
     /* 0x16 */ s16   unk16;
 } Stop;
 
+/* Unk80150EA4Elem: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
+typedef struct Unk80150EA4Elem {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+} Unk80150EA4Elem;
+
 #endif /* STRUCTS_H */
