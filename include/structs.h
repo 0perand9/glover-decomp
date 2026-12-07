@@ -1937,4 +1937,7 @@ typedef struct Prim {
     /* 0x08 */ u8   pad08[0x10];
 } Prim;
 
+/* RGBA: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct { u8 r, g, b, a; } RGBA;
+
 #endif /* STRUCTS_H */
