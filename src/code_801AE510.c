@@ -254,7 +254,6 @@ extern Rank D_801ED938[];
 extern ActBeh D_801ED8F0[];
 /* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
  * file reads the byte at +0x11 of the one in use. */
-extern SaveSlot D_801EAA44[];
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
 extern Actor D_8029F5D8[];

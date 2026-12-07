@@ -176,7 +176,6 @@ void func_8011CD50(s32 arg0);
  * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
  * whether the source said a member or a separate scalar. */
 
-extern SaveSlot D_801EAA44[];
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 extern s32 D_80297BEC;

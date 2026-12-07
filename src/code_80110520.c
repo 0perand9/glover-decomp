@@ -82,7 +82,6 @@ extern s32      D_801F6860;
 extern s16      D_801F6864;
 extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
-extern SaveSlot D_801EAA44[];
 /* The name drawn on an empty slot, by language. */
 extern char    *D_801EAD5C[];
 /* The slot screen's texts, [text][language]. The ROM scales the two indices

@@ -86,10 +86,6 @@ typedef struct Unk80299244 {
 } Unk80299244;
 extern Unk80299244 *D_80299244;
 
-/* A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
- * the two words are src/code_8011C7F0.c's). */
-extern SaveSlot D_801EAA44[];
-
 extern Quat D_801E76E0;
 
 /* An actor's model: the chain to the vertex colours of its first mesh

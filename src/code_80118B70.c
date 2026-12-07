@@ -53,7 +53,6 @@ typedef struct ObjB {
     /* 0x14 */ u8  pad14[0x60];
 } ObjB; /* 0x74 */
 
-extern SaveSlot  D_801EAA44[];
 extern Level     D_801E6910[];
 extern LevelBest D_801E6790[];
 /* Three name bytes copied into a best-time record, read with lbu. */

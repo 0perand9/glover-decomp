@@ -1039,7 +1039,6 @@ typedef struct Lights {
     /* 0x00 */ u8 col[3];
 } Lights;
 
-extern SaveSlot D_801EAA44[];
 extern Src   *D_802AA798[2];
 extern Lights D_802991A0;
 extern Vec3f  D_801EFCC0;
