@@ -152,13 +152,15 @@ typedef struct Kind {
     /* 0x28 */ Vec3f unk28[4];
     /* 0x58 */ Vec3f unk58[4];
     /* 0x88 */ f32 unk88;
-    /* 0x8C */ u8  pad8C[6];
+    /* 0x8C */ f32 unk8C;
+    /* 0x90 */ u8  unk90;
+    /* 0x91 */ u8  unk91;
     /* 0x92 */ u8  unk92;
     /* 0x93 */ u8  pad93;
     /* 0x94 */ f32 unk94;
     /* 0x98 */ u8  pad98[4];
     /* 0x9C */ u16 unk9C;
-    /* 0x9E */ u8  pad9E[2];
+    /* 0x9E */ s16 unk9E;
     /* 0xA0 */ u8  unkA0;
     /* 0xA1 */ u8  padA1[3];
     /* 0xA4 */ u32 flags;
@@ -167,7 +169,7 @@ typedef struct Kind {
     /* 0xB0 */ f32 unkB0;
     /* 0xB4 */ u32 unkB4;
     /* 0xB8 */ void (*unkB8)(Actor *);
-    /* 0xBC */ u8  padBC[4];
+    /* 0xBC */ s32 (*unkBC)(Bullet *);
 } Kind;
 
 /* The block whose base address func_801AAC30 keeps in one register.  Its
@@ -196,7 +198,9 @@ typedef struct Blk {
 typedef struct NodeJ {
     /* 0x00 */ struct NodeJ *prev;
     /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ u8 unk08[0x34];
+    /* 0x08 */ u8 unk08[4];
+    /* 0x0C */ Box unk0C;
+    /* 0x24 */ u8 unk24[0x18];
 } NodeJ;
 
 typedef struct ListJ {
@@ -231,7 +235,11 @@ typedef struct Rgb {
     /* 0x00 */ u8 r;
     /* 0x01 */ u8 g;
     /* 0x02 */ u8 b;
-    /* 0x03 */ u8 pad03[5];
+    /* 0x03 */ u8 pad03;
+    /* 0x04 */ u8 r2;
+    /* 0x05 */ u8 g2;
+    /* 0x06 */ u8 b2;
+    /* 0x07 */ u8 pad07;
 } Rgb; /* 0x08 */
 
 extern Rgb D_801F19C0[];
@@ -282,6 +290,10 @@ void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);
+void func_801AD764(Bullet *b, Actor *t);
+/* Still assembly (code_8015C350.c); code_80139D70.c hands it the three
+ * actors. */
+void func_8015D020(Actor *a);
 void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
 void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
@@ -1254,7 +1266,239 @@ s32 func_801ACBD0(Bullet *b) {
     return 0;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801A8E30/func_801ACDFC.s")
+/* The bullets' frame: for every bullet, its sound, its kind's slot-1 handler
+ * (a non-zero return starts its end), the boxes of code_801B4010's registry
+ * it is inside (flag 0x200000, func_801B5F74), its fuse (unk24 counts down
+ * to the slot-0 handler, the kind's end effect unk91 and removal), its move
+ * (func_8015D020), what it touches -- the actor func_8015D020 left in
+ * unk2C, D_802902D8 or D_8029F978 by flags -- its sprites, its trail (the
+ * kind's unk90, tinted by unk162) and finally the steering towards unk164.
+ *
+ * The steering: `d` is the way to the target, which for kind 0x1D is a bare
+ * position (func_801ADAF8 stores one there).  Inside the two radii the
+ * bullet hits (func_801AD764).  Kinds flagged 0x20 are simply pushed along
+ * `d`.  The rest turn their heading towards the target's by at most the
+ * kind's unk8C a frame (times the bullet's age under flag 0x10), keep their
+ * horizontal speed plus the kind's unk88, and climb or dive by unk88 a frame
+ * according to whether the height they would still gain or lose while
+ * braking at that rate, (a + |vy|) * vy / 2a, falls short of the target's.
+ *
+ * What the ROM decided:
+ *  - the three removals and the two hits are written out where they happen;
+ *    jump2 merges them (0x801AD194, 0x801AD440).
+ *  - `if (kind == 0x1A) ... else if (kind == 0x1B) ...` with the same body
+ *    twice: one `||` of the two is folded into a range test, as the ROM has
+ *    for the same shape in func_801AC518 (593 of 602, LCS); here it tests
+ *    26, then 27, and jump2 merges the bodies.
+ *  - the turn is clamped with MIN inside the one argument: fold spreads the
+ *    subtraction over the ?:, so each arm computes its angle straight into
+ *    $f12 and there are two calls for jump2 to merge, not four.  It is also
+ *    what keeps the loop at 576 insns for loop.c: at 582, the four-call
+ *    spelling, &D_8029F978.unk34 is no longer worth a register (measured:
+ *    moved at 577, not at 581), and the ROM has it in $s5.
+ *  - `stop` is the product in one statement: fold spreads `* vy` over the
+ *    ?: of ABS as well, saving vy once ahead of the test, and jump2 merges
+ *    the two multiplies behind the arms.  A local for vy, or the sum in a
+ *    statement of its own, loads or orders them differently.
+ *  - `t` is one variable for sqrtf's argument and for the kind's unk88 at
+ *    the end: the second lives in $f12 (0x801AD66C), the register the first
+ *    is tied to by sqrtf's out-of-line call, where a temporary of its own
+ *    would take $f4.  Likewise `turn` is reused for the climb: it is in $f22
+ *    both times, and a variable of its own takes $f2.
+ *  - d is set x, z, y for kind 2, as func_801AA74C sets its vector: the ROM
+ *    stores z ahead of y and has x in the call's delay slot.  z, x, y and
+ *    z, y, x give the same bytes; the four orders and chains with y ahead
+ *    of z do not (600/602).
+ *  - func_801AE2E8 is handed the bullet's unk163 as a fourth argument
+ *    (lb $a3 at 0x801AD2F8), as every caller in the ROM hands it one; it
+ *    does not read it. */
+void func_801ACDFC(void) {
+    Vec3f d;
+    Bullet *b;
+    Bullet *next;
+    NodeJ *p;
+    Actor *held;
+    Pcl *o;
+    s32 i;
+    f32 turn;
+    f32 speed;
+    f32 want;
+    f32 cur;
+    f32 diff;
+    f32 t;
+    f32 stop;
+
+    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = next) {
+        next = b->prev;
+        if (b->sfx.unk04 != 0) {
+            func_80178760(&b->sfx);
+        }
+        if (D_801F0330[b->kind].unkBC != NULL) {
+            if (D_801F0330[b->kind].unkBC(b) != 0) {
+                b->act.unk24 = 1;
+            }
+        }
+        if (b->act.unk28 & 0x200000) {
+            b->act.unkD4->unk09 = 0;
+            for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
+                if (func_80148F10(&p->unk0C, &b->act.unk34) != 0) {
+                    func_801B5F74(&b->act, p, 1);
+                }
+            }
+        }
+        if (b->act.unk24 > 0) {
+            b->act.unk24--;
+            if (b->act.unk24 <= 0) {
+                if (D_801F0330[b->kind].unkB8 != NULL) {
+                    D_801F0330[b->kind].unkB8(&b->act);
+                }
+                if (D_801F0330[b->kind].unk91 != 0x18) {
+                    func_801B66D4(D_801F0330[b->kind].unk91, &b->act.unk34, &D_801ED3C4, 0, 0);
+                }
+                func_801A8EF8(b);
+                continue;
+            }
+        }
+        if (b->act.unkC8 == NULL && b->sub[0].unk08 == NULL) {
+            if (D_801F0330[b->kind].unkB8 != NULL) {
+                D_801F0330[b->kind].unkB8(&b->act);
+            }
+            func_801A8EF8(b);
+            continue;
+        }
+        held = b->act.unk2C;
+        b->act.unk28 &= ~0x44000000;
+        func_8015D020(&b->act);
+        if (held != b->act.unk2C) {
+            func_801AD764(b, b->act.unk2C);
+            continue;
+        }
+        if (D_801E7530[0].unk01 != 40 && !(b->act.unk28 & 8)) {
+            if (b->act.unk28 & 0x20000) {
+                if (func_80148EBC(&D_802902D8.unk34, &b->act.unk34) <=
+                    (D_802902D8.unk30 + b->act.unk30) * (D_802902D8.unk30 + b->act.unk30)) {
+                    if (b->unk160 & 0x10) {
+                        D_8028FBD8.unk560 = 40;
+                    }
+                    func_801743A8(0, 1);
+                    if (b->kind == 0x1A) {
+                        b->act.unk24 = 1;
+                    }
+                }
+            }
+            if (b->act.unk28 & 0x140000) {
+                if (func_80148EBC(&D_8029F978.unk34, &b->act.unk34) <=
+                    (D_802902D8.unk30 + b->act.unk30) * (D_8029F978.unk30 + b->act.unk30)) {
+                    if (b->act.unk28 & 0x100000) {
+                        func_801B0DDC();
+                    } else {
+                        func_801AEC14();
+                    }
+                }
+            }
+        }
+        for (i = 0; i < D_801F0330[b->kind].count; i++) {
+            b->sub[i].unk0C = b->act.unk34;
+        }
+        if (b->act.unk22 == 0) {
+            func_801A8EF8(b);
+            continue;
+        }
+        b->unk15C++;
+        if (D_801F0330[b->kind].unk90 != 0x18) {
+            o = func_801B66D4(D_801F0330[b->kind].unk90, &b->act.unk40, &D_801ED3C4, 0, 0);
+            if (o != NULL) {
+                o->unkE8.unk1D = D_801F19C0[b->unk162 + 1].r2;
+                o->unkE8.unk1E = D_801F19C0[b->unk162 + 1].g2;
+                o->unkE8.unk1F = D_801F19C0[b->unk162 + 1].b2;
+                if (b->kind == 0x1A) {
+                    o->unkE8.unk18 = o->unkE8.unk18 * 5;
+                    o->unkE8.unk1A = o->unkE8.unk1A * 5;
+                    o->unkE8.unk24.unk08 = o->unkE8.unk24.unk08 * 5;
+                    o->unkE8.unk24.unk0A = o->unkE8.unk24.unk0A * 5;
+                }
+            }
+        }
+        if (b->unk160 & 8) {
+            func_801ADAF8(b, &b->act.unk34);
+        }
+        if (b->kind == 2) {
+            d.x = 4.0f;
+            d.z = 0.0f;
+            d.y = 0.0f;
+            func_801490AC(&d, &d, func_80147000(7));
+            func_801AE2E8(10, &b->act.unk40, &d, b->unk163);
+        }
+        if (b->unk164 == NULL) {
+            continue;
+        }
+        if (b->kind == 0x1D) {
+            d.x = ((Vec3f *)b->unk164)->x - b->act.unk34.x;
+            d.y = ((Vec3f *)b->unk164)->y - b->act.unk34.y;
+            d.z = ((Vec3f *)b->unk164)->z - b->act.unk34.z;
+        } else {
+            d.x = b->unk164->unk34.x - b->act.unk34.x;
+            d.y = b->unk164->unk34.y - b->act.unk34.y;
+            d.z = b->unk164->unk34.z - b->act.unk34.z;
+        }
+        if (b->kind == 0x1A) {
+            d.y += 150.0f;
+        } else if (b->kind == 0x1B) {
+            d.y += 150.0f;
+        }
+        if (!(b->act.unk28 & 8) && b->unk15C > D_801F0330[b->kind].unk9E &&
+            d.x * d.x + d.y * d.y + d.z * d.z <=
+                (b->unk164->unk30 + b->act.unk30) * (b->unk164->unk30 + b->act.unk30)) {
+            func_801AD764(b, b->unk164);
+            continue;
+        }
+        if (b->unk15C < -D_801F0330[b->kind].unk9E) {
+            continue;
+        }
+        if (D_801F0330[b->kind].unkB4 & 0x20) {
+            func_80149568(&d);
+            func_80148D0C(&b->act.unk58, &d, D_801F0330[b->kind].unk88);
+            continue;
+        }
+        if (D_801F0330[b->kind].unkB4 & 0x10) {
+            turn = D_801F0330[b->kind].unk8C * b->unk15C;
+        } else {
+            turn = D_801F0330[b->kind].unk8C;
+        }
+        t = b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z;
+        speed = sqrtf(t);
+        want = func_801496C8(func_80147460(d.x, d.z));
+        if (speed != 0.0f) {
+            b->act.unk58.x *= 1.0f / speed;
+            b->act.unk58.z *= 1.0f / speed;
+            cur = func_801496C8(func_80147460(b->act.unk58.x, b->act.unk58.z));
+        } else {
+            cur = want;
+        }
+        diff = func_801494CC(cur, want);
+        if (diff > 0.0f) {
+            cur = func_801496C8(cur - MIN(turn, diff));
+        } else if (diff < 0.0f) {
+            cur = func_801496C8(cur + MIN(turn, -diff));
+        }
+        b->act.unk58.x = sinf(cur);
+        b->act.unk58.z = cosf(cur);
+        stop = (D_801F0330[b->kind].unk88 + ABS(b->act.unk58.y)) * b->act.unk58.y;
+        t = D_801F0330[b->kind].unk88;
+        stop = stop / (t * 2.0f);
+        if (stop < d.y) {
+            turn = t;
+        } else {
+            turn = -t;
+        }
+        if (b->unk15C >= 0) {
+            b->act.unk58.y += turn;
+            b->act.unk58.x *= speed + D_801F0330[b->kind].unk88;
+            b->act.unk58.z *= speed + D_801F0330[b->kind].unk88;
+        }
+    }
+}
+
 
 /* A bullet hitting t.  The footprint's unk8A is computed AFTER the unk0C,
  * unk38 and unk30 stores: each is a store through a varying struct address,
@@ -1564,7 +1808,12 @@ void func_801AE244(void) {
     }
 }
 
-void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2) {
+/* A particle of kind arg0 with a short life, sunk by 5.  arg3 is not read,
+ * and it is a parameter all the same: all four callers in the ROM load $a3
+ * for it (func_801ACDFC here, lb at 0x801AD2F8; func_80174D4C twice and
+ * func_801AEE04 with `addiu $a3,$a3,-0x3E8` ahead of the jal).  An s32: with
+ * an s16 the callers would narrow the value they compute. */
+void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
     Pcl *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {
