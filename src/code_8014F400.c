@@ -93,19 +93,6 @@ typedef struct Unk80152220 {
 } Unk80152220;
 
 
-typedef struct S1 {
-    s16 unk00;
-    s16 unk02;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 *unk20;
-} S1;
-
 typedef struct S2 {
     s32 unk00;
     s8  pad04[0x14];

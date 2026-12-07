@@ -1940,4 +1940,18 @@ typedef struct Prim {
 /* RGBA: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct { u8 r, g, b, a; } RGBA;
 
+/* S1: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+typedef struct S1 {
+    s16 unk00;
+    s16 unk02;
+    s32 unk04;
+    s32 unk08;
+    s32 unk0C;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    s32 unk1C;
+    s32 *unk20;
+} S1;
+
 #endif /* STRUCTS_H */
