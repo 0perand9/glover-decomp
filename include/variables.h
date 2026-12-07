@@ -76,7 +76,151 @@ extern u8 D_80106E2C[];
 extern u8 D_80106E4C[];
 extern u8 D_80106E54[];
 extern u8 D_80106E78[];
+extern s32 D_801E5894;
+extern s32 D_801E5898;
+extern s32 D_801E589C;
+extern f32 D_801E58A0;
+extern s32 D_801E58A4;
 extern s32 D_801E58A8;
+extern s32 D_801E58B4;
+extern s32 D_801E58B8;
+extern s32 D_801E64C0;
+extern s32 D_801E64C8;
+
+/* The four swing slots' kinds, src/code_8010E0D0.c's array. (code_80110520.c) */
+extern s32 D_801E650C[];
+
+extern f32 D_801E6598;
+extern s32 D_801E65B0;
+extern s32 D_801E65C0;
+extern s32 D_801E65C4;
+extern s32 D_801E6608;
+extern f32 D_801E6614[4];
+extern s16 D_801E7460;
+extern s16 D_801E7464;
+extern Difficulty D_801E7500[];
+extern s16 D_801E7620;
+extern s16 D_801E7658;
+extern Joint *D_801E76B0;
+extern s16 D_801E76D4;
+extern s16 D_801E76DC;
+
+/* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
+ * src/code_8011C7F0.c added. (code_8010E0D0.c)
+ *
+ * A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
+ * the two words are src/code_8011C7F0.c's). (code_8012C5E0.c) */
+extern SaveSlot D_801EAA44[];
+
+extern char *D_801EAD20[][3];
+extern char *D_801EAD8C[];
+extern char *D_801EADC8[];
+extern char *D_801EAE70[];
+extern Unk801EAF00 D_801EAF00[];
+extern f32 D_801EC7A0;
+extern u8 D_801EC7A4;
+extern u8 D_801EC7E2;
+extern u8 D_801EC7E3;
+extern s32 D_801EC86C;
+extern u8 D_801EC879;
+extern u8 D_801ED403;
+extern u8 D_801ED408;
+extern u8 D_801ED684;
+extern Vec3f D_801ED68C[];
+extern Vec3f D_801ED6EC[];
+extern SurfType D_801ED74C[];
+
+/* The ball's ActBeh (src/code_80191120.c points other actors at elements of
+ * the same array). (code_801AE510.c) */
+extern ActBeh D_801ED8F0[];
+
+extern Vec3f D_801EE8E4;
+extern f32 D_801EEB68;
+extern s32 D_801EEB70;
+extern s32 D_801EEB74;
+extern s16 D_801EEB78;
+extern u8 D_801EEBAC;
+extern f32 D_801EEC14[];
+extern f32 D_801EF474;
+extern s32 D_801EF480;
+extern s32 D_801EF484;
+extern u8 D_801EFCA0;
+extern Vec3f D_801EFCCC;
+extern s32 D_801EFDC0;
+extern Vec3f D_801EFDE8[];
+extern f32 D_801F00A0;
+extern u8 *D_801F00A8[];
+extern MtxF D_801F0238;
+extern s16 D_801F19B0;
+extern Rgb D_801F19C0[];
+extern f32 D_801F1A94;
+
+/* The model the "big ball" switch gives the ball, an index into the names
+ * D_801F00A8 and the scales D_801EFDE8. (code_801BB710.c) */
+extern u8 D_801F21A0;
+
+extern u8 D_801F21A1;
+extern s32 D_801F21A8;
+extern PairAC D_801F21AC[];
+extern f32 D_801F60A0[];
+
+/* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
+ * it has to be reached through this array: func_8010F520 loads it as
+ * 0x10($s2) off the register holding &D_801F6128[0], which only an address
+ * expressed against the same symbol can become -- as a separate
+ * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
+ * original was a longer array or a struct of {s32[4]; s32} the codegen does
+ * not say (both spellings are byte-identical). Nothing shows the word after
+ * it, D_801F613C, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
+extern s32 D_801F6128[];
+
+extern s32 D_801F63FC;
+extern s32 D_801F6400;
+extern s32 D_801F6528;
+extern s32 D_801F6C88;
+
+/* 8-byte records whose first word points to text. (code_8012C5E0.c) */
+extern s32 D_801F6CB0;
+
+extern s32 D_801F7D84;
+extern s32 D_801F7D88;
+extern s32 D_801FA750;
+extern s16 D_801FA754;
+extern Actor D_801FA840;
+extern Vec3f D_8025D678;
+
+/* The matrix stack (see MtxStack above), and the shared debug-print buffer
+ * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. (code_80147000.c) */
+extern MtxStack D_80284870;
+
+extern s32 D_80284E98;
+extern s32 D_80289398;
+extern Fog D_8028D7E0;
+extern s32 D_8028F1FC[];
+extern Unk8028F7D8 D_8028F7D8[5];
+extern Unk8028F7DC D_8028F7DC[];
+extern Unk8028F82C D_8028F82C[];
+extern s32 D_8029019C[];
+extern u8 *D_80290410;
+extern Song D_80290420;
+
+/* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. (code_80197360.c) */
+extern Vec3f D_802978F4;
+
+extern Actor D_8029F5D8[];
+
+/* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
+ * countdown, nonzero while one is running. (code_80197360.c)
+ *
+ * The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
+ * unk00 is non-zero while one is running. (code_8019A990.c) */
+extern Quake D_802AA708;
+
+extern ListO D_802AA7A0;
+extern ListN D_802AAF60;
+extern Weather D_802AAFD8;
+extern u8 D_B04DA9A0[];
+extern u8 D_B04E3EE0[];
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

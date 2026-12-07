@@ -151,8 +151,6 @@ typedef struct Holder {
 
 
 
-extern Vec3f D_801ED68C[];
-extern Vec3f D_801ED6EC[];
 
 
 
@@ -810,7 +808,6 @@ extern u32 D_801ED8D4;
 extern u32 D_801ED8D8;
 extern u32 D_801ED8DC;
 extern s32 D_801ED8E0;
-extern u8 D_801ED684;
 extern f32 D_801ED688;
 extern Poly *D_8028F880[4];
 extern Vec3f D_8028F890;
@@ -1248,8 +1245,6 @@ struct PlatPush {
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 
-extern SurfType D_801ED74C[];
-extern s16 D_801E7620;
 extern s32 D_80297910;
 
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);

@@ -86,10 +86,6 @@ typedef struct Unk80299244 {
 } Unk80299244;
 extern Unk80299244 *D_80299244;
 
-/* A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
- * the two words are src/code_8011C7F0.c's). */
-extern SaveSlot D_801EAA44[];
-
 extern Quat D_801E76E0;
 
 /* An actor's model: the chain to the vertex colours of its first mesh
@@ -113,7 +109,6 @@ typedef struct ActSkel {
 
 extern Pad190 D_801FAA90[];
 
-extern Quake D_802AA708;
 
 extern WidgetDesc D_801F0320;
 extern f32 D_801E772C;
@@ -144,16 +139,13 @@ extern u8 D_801E76F0;
 extern u8 D_801E76F1;
 extern u8 D_801E76F2;
 extern u8 D_801E76F3;
-extern Vec3f D_8025D678;
 extern Actor D_801FA758;
-extern Actor D_801FA840;
 extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;
 extern s32 D_801FA6FC;
 extern Spr D_801FA700;
 extern u8 D_801FA738;
 extern s32 D_801FA73C;
-extern s32 D_801FA750;
 
 
 /* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
@@ -163,17 +155,10 @@ extern Level D_801E6910[];
 extern LevelBest D_801E6790[];
 
 extern f32 D_801E76D0;
-extern s16 D_801E76D4;
 extern s16 D_801E76D6;
 extern s16 D_801E76D8;
 extern s16 D_801E76DA;
-extern s16 D_801E76DC;
 extern s16 D_801FA6A0;
-extern s16 D_801FA754;
-extern s16 D_801E7460;
-extern s16 D_801E7620;
-extern s32 D_801F7D84;
-extern s32 D_801F7D88;
 extern u8 D_801F92F8[];
 extern char *D_801EAEF4[];
 extern char *D_801EAB9C[];
@@ -201,10 +186,6 @@ typedef struct Unk801F21BC {
 extern Unk801F21BC D_801F21BC[];
 extern u8 D_801F2198[];
 
-/* 8-byte records whose first word points to text. */
-extern Unk801EAF00 D_801EAF00[];
-extern s32 D_801F6CB0;
-
 extern OSContPad D_801FB280[];
 
 extern s32 D_801FA740;
@@ -221,7 +202,6 @@ extern s32 D_801FA74C;
 
 
 
-extern Vec3f D_801EE8E4;
 
 f32 sqrtf(f32 x);
 s32 func_80139CA0(char *name);

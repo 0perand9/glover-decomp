@@ -64,7 +64,6 @@ typedef struct ActCol {
     /* 0x188 */ u8  unk188;
 } ActCol;
 
-extern s32 D_801EFDC0;
 void func_801B0DDC(void);
 f32 sqrtf(f32 x);
 

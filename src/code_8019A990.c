@@ -185,10 +185,6 @@ extern Camera D_8028F9C8;
  * if any. */
 extern Unk164 D_8029F468;
 
-/* The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
- * unk00 is non-zero while one is running. */
-extern Quake D_802AA708;
-
 extern s32   D_8029F160;
 extern s32   D_8029F158;
 extern SpanList *D_8029F15C;
@@ -211,7 +207,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 extern Meter D_80284DC0[];
 extern Row44 D_801F21DC[];
-extern PairAC D_801F21AC[];
 
 
 extern s32  sprintf(void *buf, void *fmt, ...);
@@ -1821,7 +1816,6 @@ void func_8019E7E8(Unk300 *o) {
 }
 
 extern f32 D_8028FBCC;
-extern s32 D_801EEB70;
 
 /* The frame of the second rider on enemy record 0 (func_8019F9F4 is the
  * first): until it is let go it sits on that record's second sphere.  It
@@ -2234,7 +2228,6 @@ typedef struct PlatPath {
 } PlatPath;
 
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
-extern s16 D_801E7460;
 extern f32 D_801F01C4;
 extern s32 D_801F01C8;
 extern s32 D_801F01CC;
@@ -2981,7 +2974,6 @@ extern f32 D_801F0204;
 extern s32 D_801F0208;
 /* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
  * here the bomb of level 0x12). */
-extern Actor D_801FA840;
 extern f32 D_801ED680;
 /* Assembly in src/code_8018B310.c; from the call at 0x801A2AE4, whose third
  * argument is the 0.2f also stored into the enemy (mfc1 $a2). */

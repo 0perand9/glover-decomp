@@ -148,7 +148,6 @@ typedef struct ActCol {                        /* Actor.unkD8 */
  * place on the false side (0x80136FDC..0x80137018). */
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-extern SaveSlot D_801EAA44[];
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EC740, 0x801EC7A0),
  * 0x60 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
  * out of main_data; notes/code_80133E60_GLOBALS.md has the extent's evidence,
@@ -221,10 +220,7 @@ f32 D_801EC794 = 6.0f;
 f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
-extern SurfType D_801ED74C[];
 extern f32 D_801EEB84;
-extern f32 D_801EF474;
-extern f32 D_801F1A94;
 extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
  * 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range

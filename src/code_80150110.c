@@ -160,7 +160,6 @@ typedef struct {
 
 
 
-extern Unk8028F82C D_8028F82C[];
 extern u8 D_802846F8[];
 
 #define EMIT_80153588(vi, fld)                              \
@@ -193,7 +192,6 @@ extern u8 D_802846F8[];
     D_80269F3C[vi].a = D_801EC879;
 
 extern Vtx *D_80269F3C;
-extern u8 D_801EC879;
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -218,7 +216,6 @@ extern Bank D_8028F828[];
 extern void memcpy(void *dst, void *src, s32 len);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern Unk8028F7D8 D_8028F7D8[5];
 extern f32 func_801C4030(f32 arg0);
 
 

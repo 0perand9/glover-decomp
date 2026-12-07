@@ -225,20 +225,12 @@ typedef struct NodeQ {
 
 /* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
 
-extern s16      D_801E7460;
 extern s16      D_801E7462;
-extern SaveSlot D_801EAA44[];
-extern u8       D_801ED684;
-extern Vec3f    D_801ED68C[];
-extern Vec3f    D_801ED6EC[];
 extern s32      D_801ED8D4;
-extern s16      D_801E7464;
-extern f32      D_801EEB68;
 extern f32      D_801EEBF8;
 extern f32      D_801EEBFC;
 extern u16      D_801EEC12;
 extern f32      D_801EF438;
-extern s16      D_801F19B0;
 extern s16      D_801F19B2;
 extern Quat     D_8028FBA0;
 extern Vec3f    D_8028FBC0;
@@ -249,8 +241,6 @@ extern Vec3f    D_80290210[];
 extern Vec3f    D_80290270[];
 /* The screen shake's record, as src/code_801B7B40.c defines it; this file
  * reads its first word. */
-extern Quake    D_802AA708;
-extern SurfType D_801ED74C[];
 extern ActBeh   D_801EE4D0;
 extern NodeQ    *D_801EEBD0;
 extern NodeQ    *D_801EEBD4;
@@ -262,7 +252,6 @@ extern f32      D_801EEC00;
 extern f32      D_801EEC04;
 extern u16      D_801EEC10;
 extern f32      D_801EEBE8;
-extern f32      D_801EEC14[];
 extern f32      D_801EEC3C;
 extern f32      D_801EEC40;
 extern ActBeh   D_801EEB10;
@@ -283,12 +272,9 @@ extern u8       D_801EF46E;
 extern u8       D_801EF46F;
 extern u8       D_801EF470;
 extern u8       D_801EF471;
-extern f32      D_801EF474;
 extern f32      D_801EF478;
-extern f32      D_801F00A0;
 extern Pad190   D_801FAA90[];
 extern s32      D_80284DF0;
-extern s32      D_8028F1FC[];
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern void    *D_8028FBB8[2];

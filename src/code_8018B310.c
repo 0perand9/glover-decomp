@@ -89,8 +89,7 @@ struct ActCol {
 
 extern Pal *D_8029F440[];       /* the ball's textures, by ball kind; `Grid *` in src/code_801AE510.c */
 extern Pal *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
-extern ActBeh D_801ED8F0[];     /* the ball kinds' behaviour records */
-extern Actor D_8029F5D8[];
+/* the ball kinds' behaviour records */
 extern s32 D_80297BEC;
 extern s32 D_8029F460;
 void func_8017797C(void);
@@ -112,8 +111,6 @@ typedef struct Meter {
     /* 0x14 */ struct Entry *unk14;
 } Meter; /* 0x18 */
 
-extern SaveSlot   D_801EAA44[];
-extern Difficulty D_801E7500[];
 extern Meter      D_80284DC0[];
 
 /* Three separate registries live in this object, all the same circular

@@ -159,8 +159,6 @@ extern Vec3f   D_801F7D64;
 extern u8    *D_801F0118[];
 extern s32    D_801F7D70;
 extern s32    D_801F7D74;
-extern s32    D_801F7D84;
-extern s32    D_801F7D88;
 extern f32    D_801F7D78;
 extern s32    D_801E6744;
 extern s32    D_801E6748;

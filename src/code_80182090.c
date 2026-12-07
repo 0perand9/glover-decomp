@@ -380,7 +380,6 @@ typedef struct PlatRec {
 extern s16    D_80297C12;
 extern s16    D_80297C22;
 extern s32    D_801EFDD0;
-extern Vec3f  D_801EFCCC;
 extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
@@ -1039,16 +1038,13 @@ typedef struct Lights {
     /* 0x00 */ u8 col[3];
 } Lights;
 
-extern SaveSlot D_801EAA44[];
 extern Src   *D_802AA798[2];
 extern Lights D_802991A0;
 extern Vec3f  D_801EFCC0;
 extern Fog    D_801ED400;
-extern Fog    D_8028D7E0;
 extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;
 extern Joint  D_801F95F0;
-extern Joint *D_801E76B0;
 extern s16    D_80297C20;
 extern ListC  D_8028F350;
 

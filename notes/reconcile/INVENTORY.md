@@ -23,8 +23,8 @@ Expression typing resolved 104642 of 104889 identifier and member references (99
 | functions not defined in C, declared in 2+ places | 16 |
 | ... of those with differing declarations | 6 |
 | calls with no declaration in scope (name, file) | 21 |
-| globals in include/variables.h | 209 |
-| global addresses declared from 2+ places | 229 |
+| globals in include/variables.h | 308 |
+| global addresses declared from 2+ places | 133 |
 | ... whose declared types differ in layout (TYPE) | 55 |
 | ... that differ only in an array bound (BOUND) | 7 |
 | ... that differ only in type or symbol spelling (NAMES) | 17 |

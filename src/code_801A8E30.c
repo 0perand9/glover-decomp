@@ -232,14 +232,12 @@ typedef struct Group {
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
-extern Rgb D_801F19C0[];
 extern ListJ D_80299250;
 extern Group D_802993A0;
 extern Blk D_80290300;
 extern Kind D_801F0330[];
 
 extern u16 D_80290118[];
-extern s32 D_8029019C[];
 extern s32 D_801F19B4;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -250,9 +248,7 @@ extern f32 D_801F1A80;
 extern f32 D_801F1A84;
 extern f32 D_801F1A50;
 extern f32 D_801F1A54;
-extern s16 D_801F19B0;
 extern f32 D_801F1998;
-extern f32 D_801EEC14[];
 extern s32 D_80297BEC;
 
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
@@ -288,7 +284,6 @@ void func_801ADDC4(Actor *arg0, s16 arg1, s16 arg2);
 void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
 void func_801AEC14(void);
-extern s32 D_801FA750;
 extern s16 D_801F18CE;
 extern f32 D_801F1A58;
 extern f32 D_801F1A5C;
@@ -537,7 +532,6 @@ typedef struct Unk801EFE48 {
 extern Unk801EFE48 D_801EFE48;
 /* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
  * Kinds 0x16 and 0x19 take a copy of the first. */
-extern ActBeh D_801ED8F0[];
 extern f32 D_801F1760;
 extern f32 D_801F1A4C;
 void func_80133900(Actor *a);

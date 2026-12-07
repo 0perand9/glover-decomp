@@ -192,25 +192,15 @@ typedef struct ListB {
 
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
 extern ObjB   D_801F6440[];
-extern s32    D_801F6528;
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
-extern s32    D_801E64C0;
 extern f32    D_801E64C4;
-extern s32    D_801E64C8;
 extern s32    D_801E64CC;
-extern s32    D_801E589C;
-extern s32    D_801E5894;
-extern f32    D_801E58A0;
 extern State  D_801E58BC[];
 extern s32    D_801F613C;
-extern s16    D_801E7658;
 extern u32    D_801E64B8;
 extern u32    D_801E64BC;
-extern s32    D_801E58A4;
 extern s32    D_801E58B0;
-extern s32    D_801E58B4;
-extern s32    D_801E6608;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
  * rotation term is read from unk78[1] and written back, displaced, to
@@ -218,27 +208,13 @@ extern s32    D_801E6608;
 extern f32    D_801E652C[];
 extern f32    D_801E654C[];
 extern f32    D_801E656C[];
-extern f32    D_801F60A0[];
 extern f32    D_801F6430[];
-/* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
- * it has to be reached through this array: func_8010F520 loads it as
- * 0x10($s2) off the register holding &D_801F6128[0], which only an address
- * expressed against the same symbol can become -- as a separate
- * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
- * original was a longer array or a struct of {s32[4]; s32} the codegen does
- * not say (both spellings are byte-identical). Nothing shows the word after
- * it, D_801F613C, to belong to the same object, so that one stays a scalar. */
-extern s32    D_801F6128[];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
-extern s32    D_801E650C[];
 extern s32    D_801E64FC[];
 extern f32    D_801E64E8[];
 extern f32    D_801E658C;
 extern s32    D_801E64F8;
-/* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
- * src/code_8011C7F0.c added. */
-extern SaveSlot D_801EAA44[];
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
  * which screen is up, and the backdrop node they draw. */
 extern u32    D_801E64D4;
@@ -249,21 +225,14 @@ extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
 extern ListB  D_8028D9C0;
-extern Unk8028F82C D_8028F82C[];
-extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
-extern s32    D_801E58B8;
-extern s32    D_801E5898;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
 /* The cursor's target scale and x offset, and the integer position it is
  * easing towards (also written by func_80112F80 in the next object). */
 extern f32    D_801E5890;
-extern f32    D_801E6598;
-extern s32    D_801F63FC;
-extern s32    D_801F6400;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 /* Two RGBA byte quads 0x78 apart, written only here and read by nothing that

@@ -233,7 +233,6 @@ extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
 extern s32 D_801ED628;
-extern u8  D_801ED403;
 extern s16 D_801ED404[];
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
@@ -293,7 +292,6 @@ extern f32  func_80147460(f32 y, f32 x);
 
 /* func_8014D66C's globals. None of these is referenced anywhere else in this
  * file. */
-extern u8    D_801ED408;
 extern s32   D_801ED640;
 extern s32   D_801ED644;
 extern s32   D_801ED648;
@@ -302,7 +300,6 @@ extern s16   D_801ED650;
 extern f32   D_801ED654;
 extern s16   D_801ED658;
 extern s16   D_801ED65A;
-extern Rgb   D_801F19C0[];
 extern ObjB  D_801F8BD0[];
 extern Meter D_80284DC0[];
 extern ObjB  D_80289320;
@@ -311,7 +308,6 @@ extern ObjB  D_8028F3D0[];
 extern ObjB  D_8028F5A0;
 extern ObjB  D_8028F618;
 extern ObjB  D_8028F708;
-extern s32   D_8029019C[];
 extern Boss *D_802997BC[];
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *

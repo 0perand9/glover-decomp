@@ -78,13 +78,12 @@ typedef struct {
 } AudioConfig; /* 0x48 */
 
 extern u8 D_80077070[];
-extern u8 D_B04D58A0[], D_B04DA9A0[], D_B04E3EE0[], D_B0607280[];
+extern u8 D_B04D58A0[], D_B0607280[];
 /* Two names for each of two addresses: see linker_scripts/hardcoded_syms.txt.
  * cse merges a repeated symbol in this branch-free function, and the ROM
  * rebuilds 0xB04DA9A0 for the second call and 0xB04E3EE0 for the third, so
  * each is a second symbol. Landed by owner ruling 2026-12-01. */
 extern u8 _B04D58A0SegmentRomEnd[], _B04E3EE0SegmentRomStart[];
-extern u8 *D_80290410;
 extern u8 D_801EC7AB;
 extern u8 D_801FFE60[];
 extern u8 D_8002DC90[];

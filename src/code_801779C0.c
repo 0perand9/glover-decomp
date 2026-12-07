@@ -53,7 +53,6 @@
  * notes/TU_MAP.md under code_8014A5C0. */
 
 extern ListR D_802903C0;
-extern s32   D_801EF480;
 extern s32   D_801EF488;
 extern u16   D_801EF48C;
 
@@ -123,13 +122,11 @@ void func_801779F0(void) {
  * src/code_8017F25C.c declares 0x80290424 as `extern void *D_80290424;`;
  * its one reference cannot tell the two forms apart. */
 
-extern u8   *D_80290410;
-extern Song  D_80290420;
 
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;
  * each ends where the next begins.  D_B04DA9A0..D_B04E3EE0 is the sample
  * bank, whose length is the offset of the song area in the heap. */
-extern u8 D_B04DA9A0[], D_B04E3EE0[], D_B06F8720[], D_B06FB420[];
+extern u8 D_B06F8720[], D_B06FB420[];
 extern u8 D_B06FE820[], D_B0701460[], D_B0706220[], D_B070C5E0[];
 extern u8 D_B07126C0[], D_B07187E0[], D_B071D800[], D_B07245A0[];
 extern u8 D_B07282E0[], D_B072DDC0[], D_B07318E0[], D_B07356A0[];
@@ -434,7 +431,6 @@ void func_80177A14(u8 arg0) {
     }
 }
 
-extern s32   D_801EF484;
 
 f32  sqrtf(f32 x);
 f32  func_80147460(f32 y, f32 x);

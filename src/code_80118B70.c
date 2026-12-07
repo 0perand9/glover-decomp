@@ -53,17 +53,13 @@ typedef struct ObjB {
     /* 0x14 */ u8  pad14[0x60];
 } ObjB; /* 0x74 */
 
-extern s32       D_801E64C8;
-extern SaveSlot  D_801EAA44[];
 extern Level     D_801E6910[];
 extern LevelBest D_801E6790[];
 /* Three name bytes copied into a best-time record, read with lbu. */
 extern u8        D_801E6700[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
-extern s32 D_801E5894;
 extern s32 D_801E6720;
-extern s32 D_801E65B0;
 extern u32 D_801E6704;
 extern u32 D_801E6708;
 extern u32 D_801E670C;
@@ -78,26 +74,17 @@ extern char D_801E66FC[];
 extern char *D_801EAD44[];
 extern char *D_801EAD98[];
 extern ObjB D_801F9208;
-extern s32 D_801E5898;
-extern s32 D_801E650C[];
-extern s32 D_801F6128[];
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
-extern f32 D_801E6614[4];
 extern u32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
 extern u8  D_801FA9A8[];
-extern s32 D_801E58A4;
-extern f32 D_801E58A0;
-extern s32 D_801E64C0;
 extern s32 D_801E672C;
-extern f32 D_801F60A0[];
 /* Menu text, one pointer per language. */
 extern char *D_801EADB0[];
 extern char *D_801EADBC[];
 extern char *D_801EADE0[];
-extern char *D_801EAE70[];
 extern char *D_801EAEA0[];
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

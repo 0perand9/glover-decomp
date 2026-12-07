@@ -249,17 +249,11 @@ extern s32 D_8029F570;
 extern f32 D_802900F8;
 extern f32 D_802900FC;
 extern Rank D_801ED938[];
-/* The ball's ActBeh (src/code_80191120.c points other actors at elements of
- * the same array). */
-extern ActBeh D_801ED8F0[];
 /* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
  * file reads the byte at +0x11 of the one in use. */
-extern SaveSlot D_801EAA44[];
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
-extern Actor D_8029F5D8[];
 extern f32 D_801F1A90;
-extern SurfType D_801ED74C[];
 extern f32 D_801F1AE8;
 extern f32 D_801F1AEC;
 
@@ -450,7 +444,6 @@ void func_801AEC14(void) {
 void func_8017479C(void);
 f32 sqrtf(f32 x);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
-extern f32 D_801F1A94;
 extern s16 D_801F1AA4;
 extern s16 D_801F1AA8[];
 extern s16 D_801F1AB8[];
@@ -472,10 +465,6 @@ extern f32 D_801F1AD4;
  * is these three floats is read from their use, one per colour channel. */
 extern f32 D_801F1AD8[3];
 extern s32 D_801F1AE4;
-extern Vec3f D_801EFCCC;
-extern s32 D_8028F1FC[];
-extern u8 D_801F21A0;
-extern Vec3f D_801EFDE8[];
 extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)

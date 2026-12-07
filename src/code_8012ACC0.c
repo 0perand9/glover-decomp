@@ -33,7 +33,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-extern Vec3f D_801EE8E4;
 extern struct ObjB D_801F92F8;
 /* Two text tables: a line per language at 0x801EAB30, and a three-line
  * message at 0x801EAB3C (D_801EAB48, src/code_8011C7F0.c, follows it). */
@@ -52,8 +51,6 @@ typedef struct ActCol {
 
 /* The weather emitter's state, src/code_801B7B40.c's record. */
 
-extern Weather D_802AAFD8;
-extern s16 D_801E7620;
 /* The camera's two followed pointers as case 1 found them, and a position of
  * the file's own for the camera to follow. */
 extern Vec3f *D_801F95C0;

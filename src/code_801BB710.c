@@ -76,9 +76,7 @@ typedef struct Cheat {
  * D_801F2190 is the playing note's sound handle and D_802AAFFC the frames
  * until it is stopped. */
 extern u8     D_801F2198[8];
-extern u8     D_801F21A1;
 extern Cheat  D_801F21BC[];
-extern PairAC D_801F21AC[];
 extern s32    D_801F2190;
 extern s32    D_802AAFFC;
 
@@ -107,7 +105,6 @@ typedef struct Entry {
  * D_801F21A8 the frames it has been scrolling. */
 extern u8     D_802AB000[];
 extern Entry *D_801F21A4;
-extern s32    D_801F21A8;
 extern s32    D_801F2638;
 extern s32    D_801F2194;
 
@@ -154,18 +151,12 @@ typedef struct CGroup {
 
 extern BallKind D_801ED934[];
 extern CGroup D_802993A0;
-/* The model the "big ball" switch gives the ball, an index into the names
- * D_801F00A8 and the scales D_801EFDE8. */
-extern u8     D_801F21A0;
-extern u8    *D_801F00A8[];
-extern Vec3f  D_801EFDE8[];
 /* The switches that are on, bit n for record n. UNSIGNED, and the ROM
  * decides it: func_801BB9AC tests `D_80297BEC & (1 << n)` by building the
  * mask (`sllv` / `and`, 0x801BBA20 and 0x801BC078). On an s32 fold rewrites
  * that test as `(D_80297BEC >> n) & 1` (`srav` / `andi 1`). Two other files
  * have it u32, seven s32; theirs are tests against constant masks. */
 extern u32    D_80297BEC;
-extern Actor  D_8029F5D8[];
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see

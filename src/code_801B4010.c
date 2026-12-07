@@ -163,12 +163,10 @@ typedef struct ListC {
 /* The music player's song (src/code_801779C0.c's Song). */
 
 extern Fog D_801ED400;
-extern Fog D_8028D7E0;
 extern u8 D_801ED427;
 extern u16 D_801F1B10;
 extern s32 D_801F1B14;
 extern ListC D_8028F350;
-extern Song D_80290420;
 extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
@@ -180,7 +178,6 @@ extern f32 D_801F1B08;
 extern f32 D_801F1B00;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
-extern f32 D_801EC7A0;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

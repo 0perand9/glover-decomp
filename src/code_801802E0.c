@@ -33,7 +33,6 @@ extern ProfTimer D_802972A0[10]; /* the frame being measured */
 extern ProfTimer D_80296C60[10]; /* the last complete frame, which is drawn */
 extern u32 D_80296C30;           /* osGetCount() at the top of the frame */
 extern u32 D_802586E8;           /* ticks the last frame took */
-extern u8 D_801EFCA0;
 extern Gfx *D_80202240;
 
 extern u32 osGetCount(void);

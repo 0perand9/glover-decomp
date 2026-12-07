@@ -58,7 +58,6 @@
  * with lbu/sb and divides by the second -- where both this file and that one
  * had carried a single unverified s16. */
 
-extern ListN D_802AAF60;
 
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x188];
@@ -77,7 +76,6 @@ extern f32 D_801F211C;
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
 
-extern ListO D_802AA7A0;
 extern s32 D_802AA794;
 
 /* The timed shake func_801B9894 arms and func_801B9C44 runs. One object:
@@ -86,7 +84,6 @@ extern s32 D_802AA794;
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
 
-extern Quake D_802AA708;
 
 /* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
  * the player talks to it. src/code_80182090.c walks the same list as `Decal`
@@ -237,7 +234,6 @@ extern Gfx D_801F2130[];
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
  * these members off a single hoisted register (0x802AAFE8, offsets -0xE..+2). */
 
-extern Weather D_802AAFD8;
 
 
 extern u8 D_801F20F4[][3];

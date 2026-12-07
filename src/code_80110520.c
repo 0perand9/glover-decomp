@@ -68,28 +68,17 @@ typedef struct ObjB {
     /* 0x70 */ void  *unk70;
 } ObjB; /* 0x74 */
 
-extern s32      D_801E5894;
-extern f32      D_801E58A0;
-extern s32      D_801E58A4;
-extern s32      D_801E64C8;
-extern f32      D_801E6598;
 extern s32      D_801E65A0;
 extern s32      D_801E65A4;
 extern s32      D_801E65A8;
 extern s32      D_801E65AC;
-extern s32      D_801E65B0;
 extern s32      D_801E65B4;
 extern s32      D_801E65B8;
-extern f32      D_801E6614[4];
 extern u8       D_801EC7A7;
-extern f32      D_801F60A0[];
-extern s32      D_801F6128[];
 extern ObjB     D_801F65A8[];
 extern s32      D_801F6860;
 extern s16      D_801F6864;
-extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
-extern SaveSlot D_801EAA44[];
 /* The name drawn on an empty slot, by language. */
 extern char    *D_801EAD5C[];
 /* The slot screen's texts, [text][language]. The ROM scales the two indices
@@ -97,8 +86,6 @@ extern char    *D_801EAD5C[];
  * register holding &[12] (0x80110938) and [8][lang] as +0x18 off &[6]
  * (0x80111B14). */
 extern char    *D_801EADF8[][3];
-/* The four swing slots' kinds, src/code_8010E0D0.c's array. */
-extern s32      D_801E650C[];
 
 int  abs(int x);
 s32  sprintf(char *s, const char *fmt, ...);

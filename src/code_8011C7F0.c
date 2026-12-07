@@ -148,8 +148,6 @@ typedef struct ListC {
 
 extern ListC D_8028F350;
 extern ListB D_8028D9C0;
-extern Unk8028F82C D_8028F82C[];
-extern Unk8028F7DC D_8028F7DC[];
 extern Unk801F1B24 D_801F1B24[];
 
 void func_80162694(void *arg0);
@@ -176,7 +174,6 @@ void func_8011CD50(s32 arg0);
  * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
  * whether the source said a member or a separate scalar. */
 
-extern SaveSlot D_801EAA44[];
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 extern s32 D_80297BEC;
@@ -310,8 +307,6 @@ extern Unk164 D_8029F468;
  * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
-extern ListO   D_802AA7A0;
-extern ListN   D_802AAF60;
 
 void func_801C0C70(s32 arg0, s32 arg1);
 
@@ -331,12 +326,9 @@ void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 sta
  * `u8 D_801E7500[][4]` is byte-identical, so the struct is the data's shape
  * rather than something the codegen proves. */
 
-extern Difficulty D_801E7500[];
 /* src/code_80182090.c's own spelling */
 extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
-extern s32   D_801E65C0;
-extern s32   D_801E65C4;
 extern f32   D_801E762C;
 
 f32  sinf(f32 x);
@@ -435,7 +427,6 @@ extern u8   D_801E7599;
 extern s32  D_801E7594;
 extern s32  D_801F7D90[];
 extern char *D_801EACE0;
-extern char *D_801EAD20[][3];
 /* func_8011E51C (the level-select screen). The cursor, the cursor value the
  * list was last built for (999 forces a rebuild) and the stick repeat delay:
  * all `lw`/`sw` words. D_801F7DC8 is the number of levels (42) and
@@ -735,13 +726,8 @@ void func_8011CCF0(void) {
  * this file's D_80297900; code_801B4010.c has D_80297BF0 and D_8029790C as
  * s32. D_801EF494 and D_801EF894 are two of code_801779C0.c's cue tables,
  * passed by address only. */
-extern u8     D_801EC7A4;
-extern s16    D_801E7658;
-extern s16    D_801EEB78;
-extern u8     D_801ED408;
 extern char  *D_801F0124;
 extern s32    D_801E7590;
-extern f32    D_801EC7A0;
 extern ObjB   D_801F8BD0[];
 extern ObjB   D_802AA720;
 extern ObjB   D_802AA828;
@@ -868,11 +854,7 @@ extern LinkJ   D_80299250;
 extern NodeG   D_802993A0;
 extern NodeF   D_80299210;
 extern Lights  D_802991A0;
-extern Actor   D_8029F5D8[];
-extern Joint  *D_801E76B0;
 extern s32    *D_8028DA38;
-extern s32     D_80284E98;
-extern s32     D_80289398;
 extern Vec3f   D_801EC7B0;
 extern Vec3f   D_801EC7BC;
 extern ObjB    D_80289320;
@@ -1659,10 +1641,7 @@ extern s32   D_801F7F78;
 extern s32   D_801E75AC;
 extern s32   D_801E75B0;
 extern s32   D_801E75B4;
-extern s32   D_801E58B4;
 extern char *D_801EADA4[];
-extern char *D_801EADC8[];
-extern char *D_801EAE70[];
 extern char *D_801EAEAC[][3];
 void func_8011CD50(s32 arg0);
 
@@ -2092,9 +2071,7 @@ void func_8011FF08(ObjB *node) {
 /* func_801246AC's timers (the warp lock, the hub exit's repeat delay, the
  * goal's; func_8011FF40 clears the first and the last) and the angle and step of its sparks; D_801E7460 is s16 in
  * src/code_80165340.c too. */
-extern s16 D_801E7460;
 extern s16 D_801E7466;
-extern s16 D_801E7620;
 extern f32 D_801E7624;
 extern f32 D_801E7628;
 
@@ -2112,10 +2089,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 
 extern Meter  D_80284DC0[];
-extern s32    D_801EF480;
-extern s32    D_801EF484;
-extern s32    D_801EFDC0;
-extern s16    D_801E7464;
 extern s16    D_802AAFDC;
 extern u8     D_801F1BE4[];
 s32  func_80128D34(void);
@@ -3112,9 +3085,6 @@ void func_801230A8(void) {
 }
 
 
-extern s32 D_801E589C;
-extern s32 D_801E58B8;
-extern s16 D_801E76D4;
 void func_8010D5FC(s32 fd);
 void func_80125794(void);
 void func_80128F74(void);
@@ -3862,10 +3832,8 @@ typedef struct Unk8029F458 {
 
 extern Unk8029F458 *D_8029F458;
 extern s32    *D_8029FA5C;
-extern s32     D_801EEB74;
 extern s32     D_801F8428;
 extern SfxSlot D_801F842C;
-extern Vec3f   D_801EFCCC;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
 f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
@@ -4117,14 +4085,10 @@ extern u8     D_801E7664;
 extern u8     D_801E7665;
 extern u8     D_801E7666;
 extern u8     D_801E7667;
-extern u8     D_801F21A1;
 extern Slot  *D_801E7650;
 extern Slot  *D_801E7654;
 extern s32    D_801E765C;
 extern f32    D_801E7660;
-extern s16    D_801E76DC;
-extern s16    D_801FA754;
-extern s32    D_801E589C;
 extern s32    D_801F8448;
 extern s32    D_801F844C;
 extern s32    D_801F8450;
@@ -4957,7 +4921,6 @@ s32 func_80128F0C(void) {
 extern Bullet *D_801F8468;
 extern Vec3f  D_801F846C;
 extern ObjC  *D_801F8478;
-extern Fog    D_8028D7E0;
 extern s16    D_801E767C;
 extern f32    D_801E7680;
 extern f32    D_801E7684;
@@ -5163,7 +5126,6 @@ extern f32     D_801E7698;
 extern u8      D_802988B8;
 extern u8      D_802988B9;
 extern u8      D_802988BA;
-extern Rgb     D_801F19C0[];
 void func_801B7344(Vec3f *a, s32 b, f32 c);
 
 /* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a

@@ -102,7 +102,6 @@ typedef struct ActSkel {
 } UnkC8;
 
 extern u8 D_802996A8[59];
-extern ActBeh D_801ED8F0[];
 
 /* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
  * externs only while func_80191284, which open-codes func_80191120 and so
@@ -127,7 +126,6 @@ extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
-extern f32  D_801F00A0;
 extern UnkC8 *D_802996E4;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);

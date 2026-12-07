@@ -73,21 +73,9 @@ typedef struct ObjB {
 
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
-extern s32      D_801E5894;
-extern s32      D_801E58A4;
-extern s32      D_801E64C8;
-extern s32      D_801E65B0;
-extern s32      D_801E650C[];
-extern f32      D_801E6598;
 extern s32      D_801E660C;
-extern f32      D_801E6614[4];
-extern s32      D_801F6128[];
-extern s32      D_801E6608;
 extern u8       D_801E662C;
-extern SaveSlot D_801EAA44[];
 extern u8       D_801F1CD4[0x10];
-extern s32      D_801F21A8;
-extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
 
 void func_8010E558(void);
@@ -275,9 +263,6 @@ s32 func_80112F58(void *arg0, void *arg1) {
  *    func_801100B8 (src/code_8010E0D0.c) written out again.
  *  - D_801E7584 is D_801E7530[0].unk54 and D_801FB108 is
  *    D_801FAA90[4].unk036[2] (notes/reconcile/BLOCKERS.md). */
-extern s32      D_801E589C;
-extern f32      D_801E58A0;
-extern s32      D_801E64C0;
 extern s32      D_801E65C8[4];
 extern s32      D_801E65D8[4];
 extern f32      D_801E65E8[4];
@@ -286,11 +271,6 @@ extern u8       D_801E6624;
 extern u8       D_801E6625;
 extern u8       D_801E6626;
 extern s32      D_801E6628;
-extern char    *D_801EAD20[][3];
-extern char    *D_801EADC8[];
-extern f32      D_801F60A0[];
-extern s32      D_801F63FC;
-extern s32      D_801F6400;
 extern ObjB     D_801F69D0[];
 extern s32      D_80297BEC;
 

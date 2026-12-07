@@ -92,11 +92,8 @@ extern void func_80180370(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
-extern u8    D_801EC7A4;
 extern Vec3f D_801F95C8;
 extern Vec3f D_801F95F0;
-extern s32   D_80284E98;
-extern s32   D_80289398;
 extern s32  *D_8028DA38;
 extern s32   D_80105CCC;
 extern f32   D_80105CD8;
@@ -146,13 +143,9 @@ extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
 extern s16 D_8029010A;
-extern Vec3f  D_8025D678;
 extern Vec3f  D_802900F8;
 extern Vec3f  D_80290350;
 
-extern u8 D_801ED403;
-extern u8 D_801EC7E2;
-extern u8 D_801EC7E3;
 extern u8 D_801EC7E5;
 extern u16 D_801EC878;
 

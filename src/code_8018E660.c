@@ -249,7 +249,6 @@ typedef union Vec3fA {
 
 extern ListH D_802994B0;
 extern s32 D_80299508[100];
-extern u8 D_801EEBAC;
 
 void func_8018E7A4(NodeH *n);
 void func_8018E888(ListG *l);
@@ -299,16 +298,11 @@ typedef struct ListC {
     /* 0x70 */ s32  count;
 } ListC;
 
-extern ListN D_802AAF60;
-extern ListO D_802AA7A0;
 extern ListR D_802903C0;
 extern List D_80299210;
 extern ListC D_8028F350;
 extern Fog D_801ED400;
-extern Fog D_8028D7E0;
 extern NmeType D_801EFDE4[];
-extern s32 D_801EEB70;
-extern s32 D_801EEB74;
 /* Where the camera was last sent by action 19, and the frame it was. */
 extern Vec3f D_802994A0;
 extern s32 D_802994AC;

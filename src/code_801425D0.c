@@ -187,7 +187,6 @@ extern u8      D_8029F5C9;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
-extern s32     D_801EC86C;
 extern u8      D_801EC866;
 extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
@@ -212,10 +211,8 @@ extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
-extern MtxF    D_801F0238;
 /* func_80142A10's globals. The model handles are Skel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
-extern Actor   D_8029F5D8[];
 extern Slot    D_801F0330[];
 extern Skel   *D_8029F5CC;
 extern Skel   *D_8029FA60;
@@ -588,7 +585,6 @@ void func_80142A10(void) {
  * file; the layout is argued there). This file needs the current matrix,
  * the member at +0x504, which the disassembly labels D_80284D74. */
 
-extern MtxStack D_80284870;
 
 extern void func_80149940(void);
 extern void guMtxF2L(f32 mf[4][4], void *m);
@@ -942,8 +938,6 @@ typedef struct Mtx {
     /* 0x00 */ s32 m[4][4];
 } Mtx;
 
-extern u8      D_801EC7E2;
-extern u8      D_801EC7E3;
 extern u8      D_801EC8E4;
 extern s16     D_801EC878;
 /* The matrix stack's current matrix: `cur` of the MtxStack that

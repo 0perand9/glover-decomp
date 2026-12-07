@@ -359,6 +359,16 @@ the choice is marked `CHOICE` at the member and listed in
 `notes/reconcile/EXCEPTIONS.md`. Progress and the remaining order of work are in
 `notes/reconcile/STATUS.md`.
 
+As of 2026-12-08 the shared headers hold 89 struct types, 308 globals and 366
+prototypes. One automated pass (`notes/reconcile/unify.py`, then `var.py auto`)
+gave 51 struct names a single definition in place of 170 local copies and 99
+globals a single declaration in place of 270. Still open: 73 struct names are
+defined in more than one file, most of them generic names (`Node`, `List`,
+`Entry`) that different files use for unrelated records and that need a name
+each before anything can be shared; 133 global addresses are declared from more
+than one place, 67 of them with types that disagree. `UNIFY_LOG.md` and
+`GLOBALS_LOG.md` in `notes/reconcile/` list every case and why it was left.
+
 ### Globals defined in C
 
 This is the part of the job that is still open. For most of the project no game
