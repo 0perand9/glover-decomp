@@ -23,7 +23,11 @@
  * To land: apply the patch to tools/fixup_asm.py, replace the pragma in
  * src/code_80155B90.c with everything below the dashed line, verify.  The
  * struct ActCol members it reads (unk000, unk040, unk044) are already in the
- * file.
+ * file.  The extern block and the func_80158F84 prototype below repeat
+ * declarations func_80158F84's own block now makes further down the file;
+ * when this lands, move that block up here and drop these.  Re-scored after
+ * func_80158F84 landed: still 1422 instructions for 1423, the nop the only
+ * difference.
  *
  * What the ROM decided (all measured):
  *  - the seven globals cleared at the top are one chain for the three

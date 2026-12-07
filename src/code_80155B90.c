@@ -803,6 +803,15 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
 }
 
 
+/* func_80157708, the actor-against-the-world pass that calls func_80158F84
+ * for every triangle in reach and resolves what it recorded, is the one
+ * function of this object still in assembly, and not for want of its C:
+ * notes/nearmiss/func_80157708_1422of1423_NEEDS_FIXUP_RULE.c is every
+ * instruction of it.  The one word missing is a nop the period assembler put
+ * between two FP multiplies, each in the delay slot of a `j` (0x80157CFC),
+ * which tools/fixup_asm.py does not emit yet; the rule and its ROM-wide count
+ * are in notes/fixup_asm-mul-behind-hoisted-j.patch.  With that patch the
+ * body links byte-for-byte. */
 #pragma GLOBAL_ASM("asm/nonmatchings/code_80155B90/func_80157708.s")
 
 /* Reflects the unit vector arg0 in the plane whose normal is arg1.
