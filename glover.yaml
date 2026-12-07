@@ -460,8 +460,15 @@ segments:
       # pooled constant and none of them can be built from C until the object
       # owns the run.
       - [0x9780, .rodata, code_80179810]
-      # Runs 32 and 33 (code_8017F25C, code_801802E0), still verbatim.
+      # Run 32 (code_8017F25C), still verbatim.
       - [0x9960, rodata, main_rdata2c_r32]
+      # Run 33 -- src/code_801802E0.c (ROM 0x99A0..0x99D0, vram
+      # 0x801089A0..0x801089D0): the "$Revision:" pair and nothing else, the
+      # twelve zero bytes behind it being the pad up to run 34's pair. No
+      # text references the range. The pair is two `#ident` lines in the .c
+      # and the pad is the section's trailing .align (--pad-rodata16 in the
+      # Makefile). See the object's text segment for why it is this object's.
+      - [0x99A0, .rodata, code_801802E0]
       # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):
@@ -1576,11 +1583,40 @@ segments:
       # 16-aligned and starts a real prologue, so this is a pad and that
       # boundary is proved rather than a flush bet.
       - [0x0812D8, asm, pad_801802D8]
+      # The object runs to 0x80180A7C: func_801802E0 and the four functions
+      # that used to sit in main1e (func_80180370, func_801804A0,
+      # func_80180534, func_80180644) are one translation unit, the frame
+      # profiler. What that rests on, read from the ROM:
+      #  - both ends are FILL proofs: "    729 " below, and above the "_fin"
+      #    record at 0x80180A7C behind func_80180644's jr $ra and delay slot
+      #    (check_boundaries.py: FILL for 0x801802E0 and for 0x80180A80);
+      #  - the rcsid partition: text below 0x801802D8 references run 32
+      #    (last from 0x8017FE74) and text from 0x80180A80 references run 34,
+      #    and exactly one "$Revision:" pair lies between them, run 33 at
+      #    0x801089A0, with NO literal behind it (twelve zero bytes up to run
+      #    34's pair). So one pair-emitting object owns this text, and it has
+      #    no strings, floats or jump tables: no instruction in
+      #    [0x801802E0, 0x80180A7C) forms a .rodata address;
+      #  - reference closure over .bss: the profiler's two tables,
+      #    0x80296C60..0x802972A0 and 0x802972A0..0x802978E0, are referenced
+      #    by all five of these functions and by no other instruction in the
+      #    ROM (every lui/lo pair in .text, 0x8010C920..0x801D41CC);
+      #  - one optimisation level: no `addu $fp,$sp,$zero` in the range,
+      #    values held in $s0-$s7 across calls ($fp in func_80180644 is a
+      #    ninth callee-saved register, saved at 0x28($sp), not a frame
+      #    pointer);
+      #  - no COP0, no `break`, no $k0/$k1: it is compiled C.
+      # The two interior 16-aligned function starts (0x80180370, 0x801804A0)
+      # are each directly behind a jr $ra and its delay slot, so the fill
+      # oracle is silent there; the pair count and the shared tables are what
+      # exclude a seam at either. find_boundaries.py proposes nothing in the
+      # range.
       - [0x0812E0, c, code_801802E0]
-      # Ends with the 4-byte "_fin" object record at 0x81A7C, which marks the
-      # lower parser object's seam and must stay in an asm segment (splat
-      # silently drops a trailing data symbol at the end of a c segment).
-      - [0x081370, asm, main1e]
+      # The 4-byte "_fin" object record at 0x81A7C, the seam between the
+      # profiler object and the lower parser object. It must stay in an asm
+      # segment (splat silently drops a trailing data symbol at the end of a
+      # c segment).
+      - [0x081A7C, asm, main1e]
       # Level/object script parser, LOWER object: seven functions,
       # vram 0x80180A80..0x80182090, owning rodata run 34 declared above.
       # Its lower seam is the "_fin" record at 0x80180A7C; its upper seam is

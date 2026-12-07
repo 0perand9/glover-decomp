@@ -351,6 +351,11 @@ build/src/code_80179810.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_80179810.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_801802E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801802E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# This object's .rodata run is ROM 0x99A0..0x99D0: the 0x24-byte "$Revision:"
+# pair and twelve zero bytes up to code_80180A80's pair, which belong to no
+# symbol, so the section's own trailing .align emits them (as for
+# code_801779C0 above).
+build/src/code_801802E0.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
