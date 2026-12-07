@@ -74,6 +74,25 @@ def header_names():
     return names
 
 
+def header_of(name):
+    """The header under include/ whose text ends a struct with `} NAME;`, as an #include path."""
+    for d, _, fs in os.walk(os.path.join(ROOT, "include")):
+        for f in sorted(fs):
+            if f.endswith(".h") and re.search(r"\}\s*%s\s*;" % re.escape(name), P.blank_comments(open(os.path.join(d, f), errors="replace").read())):
+                return os.path.relpath(os.path.join(d, f), os.path.join(ROOT, "include"))
+    return None
+
+
+def ensure_include(path, header):
+    p = os.path.join(ROOT, path)
+    lines = open(p).read().split("\n")
+    if any(re.match(r'\s*#include\s+"%s"' % re.escape(header), l) for l in lines):
+        return
+    last = max(i for i, l in enumerate(lines) if re.match(r"\s*#include\b", l))
+    lines.insert(last + 1, '#include "%s"' % header)
+    open(p, "w").write("\n".join(lines))
+
+
 def local_named(tu):
     return [r for r in tu.recs if r.fields is not None and r.names and not r.origin.startswith("include/")]
 
@@ -171,7 +190,13 @@ def analyse(tus, merge=False):
         if len(defs) < 2:
             continue
         if name in hdr:
-            skipped[name] = "a header already defines %s" % name
+            h = header_of(name)
+            if h is None or h == "structs.h":
+                skipped[name] = "a header already defines %s" % name
+                continue
+            # an SDK type the files each wrote out for themselves: adopt the header's
+            ready.append(dict(name=name, base=None, text=None, header=h,
+                              members=[(d[0], d[1].names[0], False) for d in same]))
             continue
         clash = [tu.path for tu in tus if tu.path not in have and name in tu.typedefs]
         if clash:
@@ -290,15 +315,20 @@ def attempt(c, log):
     files = [m[0] for m in members]
     c["files"] = files
     t0 = time.time()
-    text = c["text"] or def_text(c["base"], name)
-    if text is None:
-        return fail(c, log, "cannot find the definition's text in %s" % c["base"])
+    if c.get("header"):
+        for f in files:
+            ensure_include(f, c["header"])
+        text = None
+    else:
+        text = c["text"] or def_text(c["base"], name)
+        if text is None:
+            return fail(c, log, "cannot find the definition's text in %s" % c["base"])
     # the bare `struct TAG` definitions are completed by the shared one, so it
     # has to carry that tag
     tags = sorted({m[1] for m in members if m[2]})
     if len(tags) > 1:
         return fail(c, log, "its files complete more than one bare tag: %s" % ", ".join(tags))
-    if tags:
+    if tags and text is not None:
         m = re.match(r"(\s*typedef\s+(?:struct|union))(\s+\w+)?(\s*\{)", text)
         if not m:
             return fail(c, log, "cannot give the definition the tag %s" % tags[0])
@@ -306,7 +336,8 @@ def attempt(c, log):
         text = m.group(1) + " " + tags[0] + m.group(3) + text[m.end():]
         if old and old != tags[0]:
             text = re.sub(r"\b(struct|union)\s+%s\b" % re.escape(old), r"\1 " + tags[0], text)
-    add_to_header(name, text, files, c["base"])
+    if text is not None:
+        add_to_header(name, text, files, c["base"])
     for f, local, bare in members:
         # a bare tag keeps its spelling (`struct TAG *`): fit it to the shared
         # definition by that tag, then delete the local body
@@ -337,15 +368,16 @@ def attempt(c, log):
         return fail(c, log, "objects differ: %s %s" % (", ".join(bad), " | ".join(fn)[:300]))
     other = sorted({("struct " if m[2] else "") + m[1] for m in members if m[1] != name})
     sh(["git", "add", HDR] + files)
-    rc, out = sh(["git", "commit", "-q", "-m", "structs.h: one definition of %s (%d files: %s)\n\n%s%s\nEvery game object links to the same bytes (objcheck)." % (
-        name, len(files), ", ".join(R_short(f) for f in files),
+    rc, out = sh(["git", "commit", "-q", "-m", "%s: one definition of %s (%d files: %s)\n\n%s%s\nEvery game object links to the same bytes (objcheck)." % (
+        ("include/" + c["header"]) if c.get("header") else "structs.h", name, len(files), ", ".join(R_short(f) for f in files),
+        ("The files each had their own copy of the type include/%s defines; they include it now." % c["header"]) if c.get("header") else
         ("The text is src/code_%s.c's; the others adopt it by offset (retype.py fit)." % R_short(c["base"])) if c["base"] else
         "No one file's definition served the others; this one is merged from the members each file's code reaches.",
         ("\nIt was also called %s (same struct tag)." % ", ".join(other)) if other else "")])
     if rc != 0:
         revert(files)
         return fail(c, log, "commit failed: " + out.strip()[-200:])
-    how = "base %s" % (R_short(c["base"]) if c["base"] else "merged") + ("; also called %s" % ", ".join(other) if other else "")
+    how = ("include/%s" % c["header"]) if c.get("header") else "base %s" % (R_short(c["base"]) if c["base"] else "merged") + ("; also called %s" % ", ".join(other) if other else "")
     log.append(("OK", name, len(files), how, time.time() - t0))
     print("OK    %-22s %2d files  %.0fs  %s" % (name, len(files), time.time() - t0, how), flush=True)
     return True
