@@ -591,11 +591,6 @@ void func_80142A10(void) {
 /* The matrix stack of src/code_80147000.c (its MtxStack, private to that
  * file; the layout is argued there). This file needs the current matrix,
  * the member at +0x504, which the disassembly labels D_80284D74. */
-typedef struct MtxStack {
-    /* 0x000 */ MtxF stack[20];
-    /* 0x500 */ s16  top;
-    /* 0x504 */ MtxF cur;
-} MtxStack; /* 0x544 */
 
 extern MtxStack D_80284870;
 

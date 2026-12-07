@@ -1904,4 +1904,12 @@ typedef struct HiScore {
     /* 0x04 */ char name[4];
 } HiScore; /* 0x08 */
 
+/* MtxStack: one definition for 2 files (801425D0, 80147000). The text is src/code_80147000.c's. */
+typedef struct {
+    /* 0x000 */ MtxF stack[20];
+    /* 0x500 */ s16 top;
+    /* 0x502 */ u8 pad502[2];
+    /* 0x504 */ MtxF cur;
+} MtxStack; /* 0x544 */
+
 #endif /* STRUCTS_H */
