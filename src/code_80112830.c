@@ -77,7 +77,6 @@ extern s32      D_801E660C;
 extern s32      D_801F6128[];
 extern u8       D_801E662C;
 extern u8       D_801F1CD4[0x10];
-extern s32      D_801F21A8;
 extern s32      D_801F6C88;
 extern ObjB     D_801F9208;
 

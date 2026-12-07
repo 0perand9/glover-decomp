@@ -106,7 +106,6 @@ typedef struct Entry {
  * D_801F21A8 the frames it has been scrolling. */
 extern u8     D_802AB000[];
 extern Entry *D_801F21A4;
-extern s32    D_801F21A8;
 extern s32    D_801F2638;
 extern s32    D_801F2194;
 
