@@ -428,7 +428,49 @@ void func_8018978C(void) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80188F90/func_80189908.s")
+/* Per-frame turn of one light: add the two spin rates to the angle pair
+ * (uv), step each angle towards its target (duv) by at most unk54 either way,
+ * wrap it, and rebuild the light's direction as (0, 0, 127) rotated by the
+ * two angles.
+ *
+ * The clamp is `angle += cond ? a : b`, one statement per sign of the
+ * difference, and the ROM says so: fold distributes the `+` over the ?: with
+ * the left operand in a SAVE_EXPR, which is the one construct that loads
+ * n->uv[i] ONCE ahead of the inner branch (0x80189984, 0x801899A4, each
+ * between the compare and its bc1) and then adds in both arms (0x80189994 /
+ * 0x801899B8, and the `+ -unk54` arm folded to the sub.s at 0x801899B4). The
+ * same statement accounts for the pointer: the lvalue's address is taken
+ * before the right-hand side is expanded, once per outer arm, and after
+ * loop.c reduces it that is the `addu $v0,$s1,$zero` in the two branch delay
+ * slots (0x8018998C, 0x801899AC) feeding the single cross-jumped store at
+ * 0x801899BC. Written as four `n->uv[i] = t + ...` assignments under nested
+ * ifs it is 82 instructions against the ROM's 84, with three loads; with an
+ * explicit `f32 *u` it gets a second induction variable
+ * (notes/nearmiss/README_code_80188F90.md has both). */
+void func_80189908(Node *n) {
+    Vec3f v;
+    f32 d;
+    s32 i;
+
+    n->uv[0] += n->unk18;
+    n->uv[1] += n->unk1C;
+    for (i = 0; i < 2; i++) {
+        d = func_801494CC(n->duv[i], n->uv[i]);
+        if (0.0f < d) {
+            n->uv[i] += (d < n->unk54) ? d : n->unk54;
+        } else {
+            n->uv[i] += (d < -n->unk54) ? -n->unk54 : d;
+        }
+        n->uv[i] = func_801496C8(n->uv[i]);
+    }
+    v.x = v.y = 0.0f;
+    v.z = 127.0f;
+    func_8014915C(&v, &v, n->uv[0], 0);
+    func_801490AC(&v, &v, n->uv[1]);
+    n->unk0C.x = v.x;
+    n->unk0C.y = v.y;
+    n->unk0C.z = v.z;
+}
 
 /* Step cur toward tgt by rate along the unit vector between them, clamping
  * each component at zero. */

@@ -35,7 +35,6 @@ score is only a lower bound.
 | `func_80184FC0` | `code_80182090.c` | 174/203 | **199/203** | 4 | +1 | ceiling proved, see below |
 | `func_8014ED9C` | `code_8014A5C0.c` | 347/380 | **372/380** | 8 | -1 | — |
 | `func_80189E78` | `code_80188F90.c` | 104/118 | **106/118** | 12 | exact | — |
-| `func_80189908` | `code_80188F90.c` | 37/84 | **71/84** | 13 | -2 | — |
 | `func_8018A050` | `code_80188F90.c` | 593/606 | **598/606** | 13 | exact | — |
 | `func_8014B110` | `code_8014A5C0.c` | 84/148 | **129/148** | 19 | -1 | — |
 | `func_80181DC8` | `code_80180A80.c` | 103/127 | **103/127** | 24 | exact | — |
@@ -627,7 +626,7 @@ is the ROM's, and it was found by a link error, not by a score.
   and has landed, via the chained assignment
   `sentinel.next = sentinel.prev = &sentinel`; see `notes/MAIN1F_CARVE.md`.
   This is the second vindication of the rule after `func_8014D3AC`.
-- **`func_80189908`** — the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
+- **`func_80189908`** — MATCHED (84/84 linked). The clamp is `n->uv[i] += cond ? a : b`, one per sign; see README_code_80188F90.md.  Superseded text follows: the clamp is a temp read once per *outer* arm plus a `f32 *u = &n->uv[i]` store. Everything but the loop induction is solved; see `README_code_80188F90.md` for the probe that makes the whole if-region byte-exact
 - **`func_8014B110`** — blocker SOLVED, but **the +0x78 claim is RETRACTED**:
   `D_8028DA38` is a *standalone* `Gfx *` graphics-buffer pointer, not part of the
   list object -- it is referenced by name from three other TUs. The FP-pool fix is
