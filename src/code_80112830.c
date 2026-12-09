@@ -35,11 +35,6 @@
 
 /* The actor's graphics chain, src/code_8010E0D0.c's spelling of it. */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} GfxA;
-
 /* The save slot as src/code_8011C7F0.c recovered it. */
 
 extern u8       D_80092030[];

@@ -103,11 +103,6 @@ extern Unk80299244 *D_80299244;
 /* An actor's model: the chain to the vertex colours of its first mesh
  * (src/code_8011C7F0.c's GfxA/GfxB/GfxC). */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} ActSkel;
-
 extern Pad190 D_801FAA90[];
 
 /* THIS OBJECT'S DATA, defined here in the ROM's order; every value is the

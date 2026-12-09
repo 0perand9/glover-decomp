@@ -82,11 +82,6 @@ typedef struct ObjPlane {
     /* 0x77 */ u8  unk77;
 } Poly;
 
-typedef struct ActSkel {
-    /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} MeshA;
-
 typedef struct Ctx {
     /* 0x000 */ Poly  *unk000;
     /* 0x004 */ u8     pad004[0x10];

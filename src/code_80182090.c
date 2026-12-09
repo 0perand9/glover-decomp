@@ -6,16 +6,9 @@
 /* The model an actor draws (Actor.unkC8, `struct ActSkel` in
  * include/structs.h) and the mesh node at +0xC of it, as far as this file
  * reads them. They were here under seven names, one or two per function
- * (PathNode, Geom, MdlNode for the node; Holder, Holder, Holder,
- * Holder for the model); the members are the union, at the offsets those
+ * (PathNode, Geom, MdlNode for the node; ActSkel, ActSkel, ActSkel,
+ * ActSkel for the model); the members are the union, at the offsets those
  * had. */
-
-typedef struct ActSkel {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-    /* 0x10 */ u8 pad10[0x8];
-    /* 0x18 */ void *unk18;
-} Holder;
 
 typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
@@ -118,7 +111,7 @@ extern s16 D_801EFD44;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern void func_80151FD0(Holder **dst, s32 arg1, u8 *name, s32 arg3);
+extern void func_80151FD0(ActSkel **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);

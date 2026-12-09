@@ -198,10 +198,11 @@ typedef struct MtxF {
  * The four below are merged from every file's own definition: a member is
  * named when some file's matched code reaches it, the files are listed
  * after it, and the size is the allocator's. No two files disagreed about a
- * member of these four except where noted. ActSkel and ActCol are still
- * declared by tag only: every file that looks inside one defines the members
- * it needs itself, under that tag, so the files agree on WHICH object hangs
- * at which offset and not yet on its layout
+ * member of these four except where noted. ActSkel is completed further
+ * down (with the model tree it points to). ActCol is still declared by tag
+ * only: every file that looks inside one defines the members it needs
+ * itself, under that tag, so the files agree on WHICH object hangs at which
+ * offset and not yet on its layout
  * (notes/reconcile/inventory_classes.md has the definitions side by side). */
 struct ActSkel;
 struct ActCol;
@@ -2633,6 +2634,21 @@ typedef struct MdlNode {
     /* 0x3C */ struct Hit *unk3C;      /* a point that rides the node; unk20/unk21 platform
                                         * numbers func_8017DBA0 looks up */
 } MdlNode; /* 0x40 */
+
+/* An actor's model (Actor.unkC8): its node tree at +0x0C and its own
+ * animation record at +0x18. 17 files completed the tag, under eight names
+ * (GfxA, Skel, MeshA, Holder, UnkC8, ActSkel and three bare); all agree.
+ * +0x18 is an ActAnim * by code_80133900.c, which plays it; code_801425D0.c
+ * only tests it against zero. func_80151FD0 loads one; func_801B362C hands
+ * one to each particle it throws; func_801A6170 (code_8019A990.c) hands
+ * +0x0C to func_80152220 to look a bone up by name. Only what the code
+ * reaches is shown. */
+typedef struct ActSkel {
+    /* 0x00 */ u8       pad00[0xC];
+    /* 0x0C */ MdlNode *unk0C;
+    /* 0x10 */ u8       pad10[8];
+    /* 0x18 */ ActAnim *unk18;       /* the model's own animation record */
+} ActSkel; /* 0x1C shown */
 
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {

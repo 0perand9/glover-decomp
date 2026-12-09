@@ -34,11 +34,6 @@
 /* An actor's graphics chain as src/code_8010E0D0.c spells it, down to the
  * flags func_8010EEF8 sets for a translucent model. */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} GfxA;
-
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. An item's unk0C is called when the state is left. */
 

@@ -41,11 +41,6 @@
 #ident "$Revision: 1.49 $"
 
 /* Actor.unkC8 as this file reaches into it. */
-struct ActSkel {
-    /* 0x00 */ u8 pad00[0x18];
-    /* 0x18 */ ActAnim *unk18;  /* the model's own animation record */
-};
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 

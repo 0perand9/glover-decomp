@@ -171,12 +171,6 @@ typedef struct BallKind {
     /* 0x08 */ u8  pad08[0x48];
 } BallKind; /* 0x50 */
 
-/* A model: only the mesh pointer at +0xC, as three other files have it. */
-struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ void *unk0C;
-};
-
 /* An actor's collision block: the two radii of its first sphere. */
 struct ActCol {
     /* 0x00 */ u8  pad00[0x70];

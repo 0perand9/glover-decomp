@@ -234,12 +234,7 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
  * recovered in src/code_8011AB30.c. */
 /* Actor.unk0C8 and what hangs off it, as far as case 40 follows it.  The
  * names are src/code_801425D0.c's, which has the same +0xC step in its own
- * `Skel`; func_80145298, defined there, takes what +0x34 holds. */
-
-typedef struct ActSkel {
-    /* 0x00 */ u8   unk00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} Skel;
+ * `ActSkel`; func_80145298, defined there, takes what +0x34 holds. */
 
 /* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
  * src/code_8015C350.c and src/code_80133E60.c declare them. */

@@ -83,13 +83,6 @@ struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 };
 
-/* The model handle, Actor.unkC8: the word at 0xC is what func_801A6170 hands
- * to func_80152220 to look a bone up by name. */
-struct ActSkel {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ s32 unk0C;
-};
-
 /* The 20-byte element behind SpanList.unk20; only offset 0x4 (an f32) is
  * touched, by func_801A6170's four decay/grow loops. */
 typedef struct SpanElem {

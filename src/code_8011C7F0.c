@@ -153,18 +153,13 @@ extern Level D_801E6910[];
 
 /* The per-actor graphics chain. 0x8028D8B0 is NOT a global of its own -- it
  * is D_8028D7E8.unkC8, and 0x8028D9A0 is D_8028D8D8.unkC8. The codegen proves
- * it rather than merely allowing it: as a bare `extern GfxA *` a cached
+ * it rather than merely allowing it: as a bare `extern ActSkel *` a cached
  * pointer load is exempted by true_dependence's !MEM_IN_STRUCT_P clause, so
  * it survives the `sh ...,0x32($v1)` store and cse folds the second load
  * away, and func_80120A90 builds 156 instructions against the ROM's 162
  * (76/162). As a struct member the two loads per block come back and it is
  * 162/162. func_8012A738, the only other user, is byte-neutral under the
  * rewrite. */
-
-typedef struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} GfxA;
 
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */

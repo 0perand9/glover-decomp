@@ -109,11 +109,6 @@
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
  * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} GfxA;
-
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
 /* The scene-object bank table and the two allocation arrays, exactly as

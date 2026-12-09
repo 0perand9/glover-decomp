@@ -71,7 +71,7 @@ typedef struct ActCol {
 /* The record an enemy's unkDC points to; only its
  * +0x08 word is ever written (func_801963AC's 0x29 block, via the sw pair at
  * 0xDC/0xE0), and the 8-byte lead-in before it is forced by that store's
- * address, exactly as UnkC8/ActBeh/ActStats/UnkD8 are typed by their own accessors. */
+ * address, exactly as ActSkel/ActBeh/ActStats/UnkD8 are typed by their own accessors. */
 
 /* func_8019149C's tree node -- a different object from Unk300: it is walked
  * recursively through two child pointers and has an inline array of element
@@ -80,11 +80,6 @@ typedef struct ActCol {
  * func_8013FCDC for 0x40 bytes and copies 0x40, and 0x18 for each element
  * (MdlSpr, structs.h, which is word-aligned: as a bare u8[0x18] cc1 copies
  * it with lwl/lwr/swl/swr pairs, twelve instructions too many). */
-
-typedef struct ActSkel {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} UnkC8;
 
 extern u8 D_802996A8[59];
 
@@ -107,7 +102,7 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
+extern void func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void func_80195CD4(Unk300 *o, s32 idx);

@@ -29,11 +29,6 @@
 /* The deform mesh a model node points at; only the buffer at +0x14 is touched
  * here (code_801425D0.c's `MdlMesh` has the rest). */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} Holder;
-
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
@@ -100,7 +95,7 @@ extern void  func_8015C1D4(Actor *arg0);
 extern void  func_801B2B58(Actor *arg0, f32 arg1, f32 arg2);
 extern void  func_801B31A8(Actor *arg0);
 extern s32   func_80139CA0(u8 *name);
-extern void  func_80151FD0(Holder **dst, s32 handle, u8 *name, s32 arg3);
+extern void  func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void  func_80195CD4(Unk300 *o, s32 idx);
 extern void  func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
 extern void  func_801B182C(void);

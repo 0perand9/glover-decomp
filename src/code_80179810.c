@@ -56,11 +56,6 @@ typedef struct ObjPlane {
     /* 0x34 */ u8    pad34[0x44];
 } Poly; /* 0x78 */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} MeshA;
-
 /* What an actor is standing on, as far as this file reads it: four object
  * pointers at +0x178 of the 0x18C-byte "ActCol" block (include/structs.h has
  * the tag).  func_80179F5C clears whichever of them name a dying object. */

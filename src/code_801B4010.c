@@ -98,11 +98,6 @@ typedef struct ActCol {
 /* What Actor.unkC8->unk0C points at: src/code_801425D0.c's MdlNode, the deforming
  * mesh func_80144F0C and func_80144AF8 work on. */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8 unk00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} Skel;
-
 /* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
  * src/code_80182090.c's PolyInfo). */
 typedef struct ObjPlane {

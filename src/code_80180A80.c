@@ -3,11 +3,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct ActSkel {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
-} Holder;
-
 
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x178];
