@@ -55,28 +55,29 @@
 #include <PR/sp.h>
 #include <assert.h>
 
-/* File-scope state. All six are static in the original: nothing outside this
- * object's text touches any of them, which is how the object's boundaries
- * were closed in the first place -- the four scissor bounds are referenced
- * from 38 sites between 0x801CC0F4 and 0x801CE038 and nowhere else, and the
- * two caches from 12 sites between 0x801CC2B8 and 0x801CE2A4 and nowhere
- * else. They are declared extern here only because their storage still lives
- * in the raw .data and .bss segments; carving those is a separate job.
+/* File-scope state. All six are static: nothing outside this object's text
+ * touches any of them, which is how the object's boundaries were closed in
+ * the first place -- the four scissor bounds are referenced from 38 sites
+ * between 0x801CC0F4 and 0x801CE038 and nowhere else, and the two caches from
+ * 12 sites between 0x801CC2B8 and 0x801CE2A4 and nowhere else.
  *
- * Both the .bss order (xmax, ymax, xmin, ymin) and the .data order
- * (prev_bmbuf then sp_attr) are the declaration order the reference uses,
- * which is independent corroboration of the names.
+ * The scissor bounds are the object's .bss, vram 0x802AD620-0x802AD630 (four
+ * .lcomm words in this order, flush against io/sptask.c's tmpTask). The two
+ * caches are its .data, vram 0x801F46E0-0x801F46E6, then ten zero bytes up to
+ * io/aisetnextbuf.c's line (--pad-data16): explicitly zero-initialised, which
+ * this cc1 puts in .data. Both orders are the declaration order the reference
+ * uses, which is independent corroboration of the names.
  *
  * prev_bmbuf caches the last bitmap loaded into TMEM so that a repeat can
  * skip the load; spDraw clears it on entry. sp_attr caches the attribute
  * word the emitted RDP state currently reflects, so that spDraw only emits
  * the state that actually changed and spFinish knows what to put back. */
-extern s32 scissor_xmax;    /* 0x802AD620 */
-extern s32 scissor_ymax;    /* 0x802AD624 */
-extern s32 scissor_xmin;    /* 0x802AD628 */
-extern s32 scissor_ymin;    /* 0x802AD62C */
-extern void *prev_bmbuf;    /* 0x801F46E0 */
-extern u16 sp_attr;         /* 0x801F46E4 */
+static s32 scissor_xmax;    /* 0x802AD620 */
+static s32 scissor_ymax;    /* 0x802AD624 */
+static s32 scissor_xmin;    /* 0x802AD628 */
+static s32 scissor_ymin;    /* 0x802AD62C */
+static void *prev_bmbuf = NULL;   /* 0x801F46E0 */
+static u16 sp_attr = 0;           /* 0x801F46E4 */
 
 /* Append one command and step the packet pointer -- the shape every gbi macro
  * expands to. A stand-in for the macros themselves; see the file header. */

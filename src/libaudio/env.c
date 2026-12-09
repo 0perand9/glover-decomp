@@ -98,14 +98,31 @@
 #include <assert.h>
 
 /* The equal-power pan table: 128 s16 entries, indexed by pan for the left
- * channel and by 127-pan for the right. It is this object's own private table
- * -- the only three references in the ROM are at 0x801C9354, 0x801C9A40 and
- * 0x801C9AAC, all inside this file -- but it still lives in the uncarved data
- * segment, so it is reached as an extern until that region is carved. */
+ * channel and by 127-pan for the right. This object's .data, vram
+ * 0x801F45B0-0x801F46B0, exactly 0x100 bytes ending on reverb.c's 16-byte
+ * line; the only three references in the ROM are at 0x801C9354, 0x801C9A40
+ * and 0x801C9AAC, all inside this file. The values are the ROM's. */
 #define EQPOWER_LENGTH     128
 #define AL_MAX_RSP_SAMPLES 160
 #define AL_RESAMPLER_OUT   0
-extern s16 eqpower[];
+static s16 eqpower[EQPOWER_LENGTH] = {
+    32767, 32764, 32757, 32744, 32727, 32704, 32677, 32644,
+    32607, 32564, 32517, 32464, 32407, 32344, 32277, 32205,
+    32127, 32045, 31958, 31866, 31770, 31668, 31561, 31450,
+    31334, 31213, 31087, 30957, 30822, 30682, 30537, 30388,
+    30234, 30075, 29912, 29744, 29572, 29395, 29214, 29028,
+    28838, 28643, 28444, 28241, 28033, 27821, 27605, 27385,
+    27160, 26931, 26698, 26461, 26220, 25975, 25726, 25473,
+    25216, 24956, 24691, 24423, 24151, 23875, 23596, 23313,
+    23026, 22736, 22442, 22145, 21845, 21541, 21234, 20924,
+    20610, 20294, 19974, 19651, 19325, 18997, 18665, 18331,
+    17993, 17653, 17310, 16965, 16617, 16266, 15913, 15558,
+    15200, 14840, 14477, 14113, 13746, 13377, 13006, 12633,
+    12258, 11881, 11503, 11122, 10740, 10357,  9971,  9584,
+     9196,  8806,  8415,  8023,  7630,  7235,  6839,  6442,
+     6044,  5646,  5246,  4845,  4444,  4042,  3640,  3237,
+     2833,  2429,  2025,  1620,  1216,   810,   405,     0
+};
 
 /* Defined below, in the ROM's order; alEnvmixerPull reaches it from above. The
  * declaration is kept on one line deliberately: tools/asm_processor.py decides

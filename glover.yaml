@@ -3191,7 +3191,18 @@ segments:
       # old main_data_a, env.c's eqpower table onwards -- is hoisted in front
       # of the next sibling.
       - [0xF5420, .data, libaudio/drvrnew]
-      - [0xF55B0, data, main_data_a2]
+      # The rest of the old main_data_a2, one sibling per object, each at its
+      # text position and each closing on the next 16-byte line with its own
+      # --pad-data16 tail: env.c's eqpower[128] (0x801F45B0, exactly 0x100),
+      # reverb.c's L_INC and _loadOutputBuffer's three f32 statics
+      # (0x801F46B0, unreferenced; the owner is argued in notes/SDK_DATA.md),
+      # sl.c's alGlobals (0x801F46D0) and sprite.c's prev_bmbuf and sp_attr
+      # (0x801F46E0). No object with text between drvrnew.c and
+      # aisetnextbuf.c has any other .data, so no filler is needed.
+      - [0xF55B0, .data, libaudio/env]
+      - [0xF56B0, .data, libaudio/reverb]
+      - [0xF56D0, .data, libaudio/sl]
+      - [0xF56E0, .data, sp/sprite]
       # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
       # 0x801F46F0, which the function reads and writes as its hardware-fixup
       # flag. It is .data and not .bss even though it initialises to zero --
@@ -3355,6 +3366,10 @@ segments:
       # (splat writes its labels at absolute addresses inside a .space run).
       - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: code_80133E60 }
       - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
+      # sp/sprite.c's four scissor statics, 0x802AD620..0x802AD630, flush
+      # against tmpTask. main_bss_r18 is hoisted in front of this sibling now;
+      # no object with text between sprite.c and io/sptask.c has .bss.
+      - { start: 0xF6680, type: .bss, vram: 0x802AD620, name: sp/sprite }
       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
       #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
       #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.

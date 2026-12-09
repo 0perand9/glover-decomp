@@ -27,6 +27,15 @@
 #include <PR/os_internal.h>
 #include <assert.h>
 
+/* .data, vram 0x801F46B0-0x801F46D0: this table, then the three f32 statics
+ * of _loadOutputBuffer, then eight zero bytes up to sl.c's line
+ * (--pad-data16). Nothing in the ROM reads any of the six words, so the
+ * owner is read off position (between env.c's and sl.c's data, where this
+ * object's text is) and off the values: {16, 16, 32} and {0.0, -10.0, 0.0}
+ * are exactly the references' reverb.c data, and no other object with text
+ * there has initialised data (notes/SDK_DATA.md). */
+static s32 L_INC[] = { 16, 16, 32 };
+
 /* The filter's pull entry point. Runs the upstream filter, folds its stereo
  * aux output down to mono in AL_AUX_L_OUT, writes that into the head of the
  * DRAM delay line, then walks the taps: each one reads its delayed samples out
@@ -261,6 +270,8 @@ Acmd *_loadOutputBuffer(ALFx *r, ALDelay *d, s32 buff, s32 incount, Acmd *p)
     s16  *out_ptr;
     f32   fincount, fratio, delta;
     s32   ramalign = 0, length;
+    static f32 val = 0.0, lastval = -10.0;
+    static f32 blob = 0;
 
     if (d->rs) {
         length = d->output - d->input;

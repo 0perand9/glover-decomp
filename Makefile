@@ -874,8 +874,11 @@ build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 SDK_DATA16_TUS := \
   src/libultra/os/initialize.c \
   src/libultra/os/thread.c \
-  src/libultra/os/timerintr.c
+  src/libultra/os/timerintr.c \
+  src/libaudio/reverb.c \
+  src/libaudio/sl.c
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
+build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --pad-data16 --hilo-pad
 # The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
 # the io objects above and for the same reason, but here the three behaviours
 # --sdk selects are all load-bearing rather than incidental, because this is
