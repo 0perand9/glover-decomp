@@ -475,3 +475,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Grid *D_8029F440[]` (code_801AE510.c: `.cells`, `.unk20` as `u8 *`/`u16 *`), `Pal` (code_8018B310.c) | `Src *D_8029F440[]` (variables.h); `.cells[k]` -> `((u8 *)x->unk1C)[k]`, `.unk20[i]` -> `((u16 *)x->unk20)[i]`; `(s32)x->cells` -> `x->unk1C`; `Pal` -> `Src` |
 | `Lights`, `Group` (four files), `extern Ambient D_802991A0` (three), code_80188F90.c's `List`, `Tint`, `Colour`; `D_802991A8`, `D_802988C8` | `Lights` (structs.h), `LightList`, the SDK's `Light`; `D_802991A8` -> `D_802991A0.list`, `.head`/`.tail` -> `.list.sentinel.next/.prev`; `D_802991A0.col` -> `.a.l.col`; `Tint.cur/.base/.tgt` -> `Light.l.col/.colc/.dir` (+ pads) |
 | `Link` (code_8011C7F0.c) | gone: every list its teardown walks has its node type now |
+| `Obj_801528E0`, `Obj_80153588` (code_8014F400.c, code_80150110.c: `{ pad[0x14]; MdlMesh *unk14; }`) | `MdlNode` |
