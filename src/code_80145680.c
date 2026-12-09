@@ -16,35 +16,18 @@ typedef struct FontInfo {
         struct { u16 hi; u16 unk12; } h; /*   big-endian: unk12 at 0x12 */
     } u10;
 } FontInfo;
-typedef struct TextCtx {
-    u8  unk00[4];
-    s16 unk04;
-    s16 unk06;
-    u8  unk08[8];
-    s16 unk10;
-    u8  unk12[14];
-    u32 unk20;
-    u8  unk24[4];
-    s16 unk28;            /* 0x28 */
-    u8  unk2A[10];
-    GlyphEntry *unk34;    /* 0x34 */
-    u8  unk38[4];
-    u32 unk3C;
-} TextCtx;
-
 extern u8 D_801ED390;
 extern u8 D_801ED391;
 extern u8 D_801ED392;
 extern u8 D_801ED393;
-/* The N64 SDK sprite library, src/sp/sprite.c and its three one-function
- * neighbours. This file's TextCtx is that library's Sprite -- every offset
- * recovered here lines up with one (unk04/unk06 width/height, unk10 expx,
- * unk20 LUT, unk28 nbitmaps, unk34 bitmap, unk3C rsp_dl_next) -- but these
- * declarations still carry this TU's own provisional types rather than
- * <PR/sp.h>'s. Retyping them belongs to this TU's work, not the library's. */
-extern void spFinish(u8 **arg0);
-extern void spSetAttribute(TextCtx *arg0, s32 arg1);
-extern void spClearAttribute(TextCtx *arg0, s32 arg1);
+/* The text is drawn as one sprite of the N64 SDK's sprite library
+ * (<PR/sp.h>, through structs.h), D_801ED34C, whose bitmap array
+ * func_80146008 fills with the font's glyphs.
+ *
+ * The glyph table is that library's Bitmap array too: the font's glyph
+ * pointer (D_801ED324 + 4) is 0x801ECAA4, so D_801ECAAC below is the first
+ * glyph's +8, its buf, which func_801456DC relocates glyph by glyph. Kept as
+ * GlyphEntry, based at +8, until those globals are respelled as members. */
 extern f64 D_801ED3A8;
 extern f64 D_801ED3B0;
 extern s32 D_801ED324;
@@ -70,7 +53,7 @@ typedef struct Entry {
     s32  unk60;           /* 0x60 */
 } Entry;
 
-extern u8 *D_80202240;
+extern Gfx *D_80202240;
 
 typedef struct Asset { u8 pad[0x1C]; s32 unk1C; } Asset;
 
@@ -92,22 +75,17 @@ extern s32 func_80139CA0(s32 *arg0);
 
 
 
-extern TextCtx D_801ED34C;
+extern Sprite D_801ED34C;
 extern s32 D_801ED3B8;
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
-extern void func_80146008(TextCtx *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
-extern void spMove(TextCtx *ctx, s32 a, s32 b);
-extern void spColor(TextCtx *ctx, u8 r, u8 g, u8 b, u8 a);
-extern void spScale(TextCtx *ctx, f32 a, f32 b);
-extern u32 spDraw(TextCtx *ctx);
+extern void func_80146008(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern s16 D_801EC904;
 extern Entry *D_802847F8;
 extern s32 D_8010614C;
 extern f32 D_80106134;
 extern f32 D_80106138;
-/* func_80146468 takes &D_80202240 as u8 ** */
 void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info);
 
 typedef struct Node {
@@ -120,10 +98,10 @@ typedef struct Node {
  * the real definition -- and cc1 2.7.2.3 segfaults on that rather than
  * reporting it cleanly.
  */
-void func_80146380(s32 *arg0);
+void func_80146380(Gfx **arg0);
 void func_801464BC(s32 arg0, s32 arg1);
 void func_801464FC(s32 arg0, s32 arg1);
-void func_80146468(u8 **arg0);
+void func_80146468(Gfx **arg0);
 void func_80146594(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
 void func_8014653C(f64 arg0, f64 arg1);
 void func_80146604(s32 arg0);
@@ -137,7 +115,6 @@ void func_80145CEC(Node *node);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32 strlen(u8 *arg0);
-extern void spInit(s32 *arg0);
 extern s32 D_801ED384;
 extern s32 D_801ED388;
 extern f64 D_8010613C;
@@ -346,13 +323,13 @@ void func_80145E30(void) {
 void func_80145EAC(void) {
     Entry *p;
 
-    func_80146380((s32 *)&D_80202240);
+    func_80146380(&D_80202240);
     for (p = (Entry *)D_80284800; p != (Entry *)&D_80284800; p = p->next) {
         if (p->state != 2) {
             func_801464FC(p->x - 1, p->y - 1);
             func_80146594(p->r, p->g, p->b, p->a);
             func_8014653C(p->scaleX, p->scaleY);
-            func_8014666C((Gfx **)&D_80202240, p->text, (FontInfo *)p->unk60);
+            func_8014666C(&D_80202240, p->text, (FontInfo *)p->unk60);
             if (p->state == 1) {
                 p->state = 2;
             }
@@ -371,7 +348,7 @@ void func_80145EAC(void) {
  *     order (outIdx, srcIdx, col); the ROM advances col first, which is what
  *     the for-increment produces.
  */
-void func_80146008(TextCtx *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
+void func_80146008(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
     s32 outIdx;
     s32 srcIdx;
     s32 col;
@@ -379,9 +356,9 @@ void func_80146008(TextCtx *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
     u8 *g;
     GlyphEntry *buf;
 
-    ctx->unk04 = cols * 16;
-    ctx->unk06 = rows * 16;
-    buf = ctx->unk34;
+    ctx->width = cols * 16;
+    ctx->height = rows * 16;
+    buf = (GlyphEntry *)ctx->bitmap;
     outIdx = 0;
     srcIdx = 0;
     for (row = 0; row < rows; row++) {
@@ -389,7 +366,7 @@ void func_80146008(TextCtx *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
             if (text[srcIdx] == '\0') {
                 buf[outIdx] = font->glyphs[0];
                 *(s16 *)&buf[outIdx] = -1;
-                ctx->unk28 = outIdx;
+                ctx->nbitmaps = outIdx;
                 return;
             }
             if (text[srcIdx] == '\n') {
@@ -407,7 +384,7 @@ void func_80146008(TextCtx *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
             srcIdx++;
         }
     }
-    ctx->unk28 = outIdx;
+    ctx->nbitmaps = outIdx;
 }
 
 
@@ -439,8 +416,8 @@ u8 *func_801462E0(u8 *str, u8 c) {
 /* Reset the text renderer to its default state: white, no offset, size 0x28,
  * and the two default f64 pairs from the constant pool.
  */
-void func_80146380(s32 *arg0) {
-    s32 sp10;
+void func_80146380(Gfx **arg0) {
+    Gfx *sp10;
 
     sp10 = *arg0;
     spInit(&sp10);
@@ -458,11 +435,12 @@ void func_80146380(s32 *arg0) {
     D_801ED3B0 = D_80106144;
 }
 
-/* Hand a copy of the pointer to the callee, then store it back biased by 8. */
-void func_80146468(u8 **arg0) {
-    u8 *p = *arg0;
+/* Hand a copy of the pointer to the callee, then store it back one command
+ * (8 bytes) back, as func_8014B110 does with the same cursor. */
+void func_80146468(Gfx **arg0) {
+    Gfx *p = *arg0;
     spFinish(&p);
-    *arg0 = p - 8;
+    *arg0 = p - 1;
 }
 
 void func_801464BC(s32 arg0, s32 arg1) {
@@ -511,7 +489,7 @@ void func_80146604(s32 arg0) {
  * full lw the ROM has. Same arithmetic, different codegen.
  */
 void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
-    TextCtx *ctx;
+    Sprite *ctx;
     Gfx *gfx;
     Gfx *tmp;
 
@@ -524,21 +502,21 @@ void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
 
     gfx = *gfxp;
     ctx = &D_801ED34C;
-    ctx->unk20 = info->unkC->unk20;
-    ctx->unk04 = D_801ED39C * 8 + 8;
-    ctx->unk06 = D_801ED3A0 * 16 + 8;
+    ctx->LUT = (void *)info->unkC->unk20;
+    ctx->width = D_801ED39C * 8 + 8;
+    ctx->height = D_801ED3A0 * 16 + 8;
     func_80146008(ctx, text, info, D_801ED39C, D_801ED3A0);
-    ctx->unk10 = info->u10.h.unk12;
-    ctx->unk3C = D_8028DA38;
+    ctx->expx = info->u10.h.unk12;
+    ctx->rsp_dl_next = (Gfx *)D_8028DA38;
     spMove(ctx, D_801ED394, D_801ED398);
     spColor(ctx, D_801ED390, D_801ED391, D_801ED392, D_801ED393);
     spScale(ctx, (f32)D_801ED3A8, (f32)D_801ED3B0);
     tmp = gfx++;
     tmp->w0 = 0x06000000;
-    tmp->w1 = spDraw(ctx);
-    D_8028DA38 = ctx->unk3C;
+    tmp->w1 = (u32)spDraw(ctx);
+    D_8028DA38 = (u32)ctx->rsp_dl_next;
     *gfxp = gfx;
-    ctx->unk10 = 0;
+    ctx->expx = 0;
 }
 
 /* Copy a string, folding lower case to upper case, and terminate it. */

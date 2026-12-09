@@ -40,14 +40,6 @@
  * recovered them. An item's unk0C is called when the state is left. */
 
 /* Sprite and ObjB as src/code_8014A5C0.c recovered them. */
-typedef struct Tile Tile;
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
@@ -62,7 +54,7 @@ typedef struct ObjB {
     /* 0x21 */ u8     unk21;
     /* 0x22 */ u8     unk22;
     /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
+    /* 0x24 */ Bitmap *unk24;
     /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32    unk6C;
     /* 0x70 */ void  *unk70;

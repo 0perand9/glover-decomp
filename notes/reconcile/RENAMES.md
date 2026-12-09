@@ -46,6 +46,7 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
 | `SfxSlot` | struct, 0x1C. `src/code_80179810.c` and `src/code_80197360.c`, both held when it was introduced, define it locally and must drop their definition when they meet the header | the commit that adds this row |
+| `Sprite`, `Bitmap` and the `sp*` prototypes | `include/structs.h` includes `PR/sp.h` (feat/shared-types). A game file's own `Sprite`, `Tile` or `sp*` declaration no longer compiles: `Tile` is `Bitmap`, `TextCtx` (code_80145680.c) is `Sprite`; the members by offset are sp.h's (`unk34` -> `bitmap`, `unk3C` -> `rsp_dl_next`, `unk28` -> `nbitmaps`, `unk04`/`unk06` -> `width`/`height`, `unk10` -> `expx`, `unk20` -> `LUT`; Bitmap `unk00`..`unk0E` -> `width`, `width_img`, `s`, `t`, `buf`, `actualHeight`, `LUToffset`) | the commit that adds this row |
 
 ## Spellings the merge of main @ 5e866fe changed in files that landed there
 

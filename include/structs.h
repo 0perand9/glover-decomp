@@ -15,13 +15,14 @@
  * include it. It is the layout the other N64 decompilations use, so the next
  * reader knows where to look. The game files include all three after
  * common.h; the SDK directories include none of them (the SDK has types named
- * Gfx, Vtx, Mtx and Sprite of its own, and so do several game files).
+ * Gfx, Vtx and Mtx of its own, and so do several game files).
  *
  * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
  * PUBLIC header that defines them, one small header per need, and no game
  * file keeps a copy. Today: PR/os_cont.h (OSContStatus, OSContPad),
  * PR/os_thread.h (OSPri, OSId), PR/os_message.h (OSMesg, OSMesgQueue,
- * OSEvent) and PR/os_time.h (OSTime, OSTimer). The SDK's private headers
+ * OSEvent), PR/os_time.h (OSTime, OSTimer) and PR/sp.h (Sprite, Bitmap, and
+ * the sprite library's prototypes). The SDK's private headers
  * (src/libultra/os/osint.h and the ones beside the sources) are not included
  * from here: they carry the library's internals.
  *
@@ -47,6 +48,7 @@
 #include "PR/os_message.h"
 #include "PR/os_time.h"
 #include "PR/os_vi.h"
+#include "PR/sp.h"
 
 /* ---- basic value types -------------------------------------------------- */
 

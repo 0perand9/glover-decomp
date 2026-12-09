@@ -105,8 +105,6 @@
  * come out of assembly in text order.
  */
 
-typedef struct Tile Tile;
-
 /* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
  * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
@@ -159,12 +157,6 @@ typedef struct Ambient Ambient;
 /* Sprite and ObjB are the layouts src/code_8014A5C0.c recovered and
  * src/code_80147000.c and src/code_8011C7F0.c copy; only the members this
  * object reaches are named. */
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
@@ -179,7 +171,7 @@ typedef struct ObjB {
     /* 0x21 */ u8     unk21;
     /* 0x22 */ u8     unk22;
     /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
+    /* 0x24 */ Bitmap *unk24;
     /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32    unk6C;
     /* 0x70 */ void  *unk70;

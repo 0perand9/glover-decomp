@@ -82,19 +82,11 @@
 
 f32  sqrtf(f32 x);
 
-typedef struct Tile Tile;
-
 /* Fog, Sprite, ObjB, ObjC and ListC are the layouts src/code_801425D0.c and
  * src/code_8014A5C0.c already recovered and match against; only the members
  * this object actually reaches are named here, the rest is padding at the
  * established offsets. Contradicting a sibling's layout is not an option, so
  * these are copied rather than re-derived. */
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
 
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
@@ -108,7 +100,7 @@ typedef struct ObjB {
     /* 0x21 */ u8     unk21;
     /* 0x22 */ u8     unk22;
     /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
+    /* 0x24 */ Bitmap *unk24;
     /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32    unk6C;
     /* 0x70 */ void  *unk70;
@@ -2049,10 +2041,10 @@ void func_8011FE48(void) {
 }
 
 /* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
- * Tile * at 0x34 -- so this drops the sprite's tile and then the node's. */
+ * bitmap at 0x34 -- so this drops the sprite's tiles and then the node's. */
 void func_8011FF08(ObjB *node) {
     func_8014AAB8(node);
-    func_80141720(&node->unk28.unk34);
+    func_80141720(&node->unk28.bitmap);
     func_80141720(&node->unk24);
 }
 

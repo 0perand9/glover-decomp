@@ -36,14 +36,6 @@
 #ident "$Revision: 1.49 $"
 
 /* src/code_8011C7F0.c's sprite node. */
-typedef struct Tile Tile;
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ u8     pad04[8];
@@ -56,7 +48,7 @@ typedef struct ObjB {
     /* 0x21 */ u8     unk21;
     /* 0x22 */ u8     unk22;
     /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
+    /* 0x24 */ Bitmap *unk24;
     /* 0x28 */ Sprite unk28;
     /* 0x6C */ s32    unk6C;
     /* 0x70 */ void  *unk70;
