@@ -406,3 +406,6 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Tip.unk24` as `Vec3f *` or `Vec3f` | `struct ObjPlane *`; passed as the normal, `&t->unk24->n` |
 | `extern Tip D_802AA918;`, `Decal`, `Link` (code_801A6820.c, code_80182090.c, code_8011C7F0.c) | `ListP D_802AA918`; `.prev`/`.next` -> `.sentinel.prev`, `&D_802AA918` -> `&D_802AA918.sentinel` |
 | `Cue` for a line of hint text (code_801B7B40.c, code_801EAB30.c) | `TipLine`. code_801779C0.c's `Cue` (a music cue) keeps its name |
+| a local `Vtx` `{ x, y, z, flag, u, v, r, g, b, a }` (code_8014F400.c, code_80150110.c, code_80188F90.c) | the SDK's `Vtx` (`PR/gbi.h`, through structs.h): `.v.ob[0..2]`, `.v.flag`, `.v.tc[0..1]`, `.v.cn[0..3]` |
+| a local `Vtx_t` / `union Vtx` (code_801B7B40.c); `typedef PtclVtx Vtx;` (code_801A6820.c) | delete it; `PR/gbi.h` defines both. `vtx[i].cn[3]` -> `vtx[i].v.cn[3]` |
+| `PtclVtx` (structs.h, `Ptcl.unk48[4]`) | `Vtx_t`, the same struct |

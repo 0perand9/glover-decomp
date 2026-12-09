@@ -154,14 +154,13 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
 
-/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape, the
- * type of the four a Ptcl carries (include/structs.h), and Mtx the RSP
+/* func_801A77D8's types and callees. Vtx is the SDK's (PR/gbi.h); a Ptcl
+ * carries four of its Vtx_t. Mtx is the RSP
  * fixed-point matrix of include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
  * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
  * D_801F0238 is declared MtxF as code_801425D0.c does (it copies it, 0x40
  * bytes, into ActShad.unk10); the bytes are four Vtx-shaped records, and the
  * only use here is the address. */
-typedef PtclVtx Vtx;
 
 typedef union {
     s32 m[4][4];
@@ -602,7 +601,7 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
     gDPSetPrimColor(D_80202240++, 0, 0, 0, 0, 0, alpha);
     if (vtx != (Vtx *)&D_801F0238) {
         for (i = 0; i < 4; i++) {
-            vtx[i].cn[3] = alpha;
+            vtx[i].v.cn[3] = alpha;
         }
     }
     func_80149C4C(&q, dir);

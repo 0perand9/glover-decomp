@@ -104,24 +104,6 @@ extern s16 D_802AA700;
  * that any function here touches. */
 extern NodeP D_802903C0;
 
-/* gbi.h's vertex, union and all. The alignment member is not decoration here:
- * every copy of one in this file is four word moves, which move_by_pieces
- * only emits for an object aligned to 4 or more -- the members alone are
- * 2-aligned and would be copied as eight halfwords -- and NodeQ's first vertex
- * array sits at 0x1B0, four bytes past the end of the fifteen 0x1C-byte
- * segments ahead of it. */
-typedef struct Vtx_t {
-    /* 0x00 */ s16 ob[3];
-    /* 0x06 */ u16 flag;
-    /* 0x08 */ s16 tc[2];
-    /* 0x0C */ u8 cn[4];
-} Vtx_t;
-
-typedef union Vtx {
-    Vtx_t v;
-    long long int force_structure_alignment;
-} Vtx;
-
 /* One cross-section of a trail: its two ends and their two alphas. */
 typedef struct Seg {
     /* 0x00 */ Vec3f unk00;

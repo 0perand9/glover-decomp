@@ -28,4 +28,24 @@ typedef struct Gfx {
     /* 0x04 */ u32 w1;
 } Gfx;
 
+/* One RSP vertex: position, flag, texture coordinates, colour (G_VTX loads
+ * them, 0x10 bytes each). code_8014F400.c, code_80150110.c and
+ * code_80188F90.c fill them member by member; a Ptcl carries four.
+ *
+ * The union's alignment member is the SDK's and is not decoration:
+ * code_801B7B40.c copies vertices whole, and each copy is four word moves,
+ * which move_by_pieces only emits for an object aligned to 4 or more -- the
+ * members alone are 2-aligned and would be copied as eight halfwords. */
+typedef struct Vtx_t {
+    /* 0x00 */ s16 ob[3];
+    /* 0x06 */ u16 flag;
+    /* 0x08 */ s16 tc[2];
+    /* 0x0C */ u8  cn[4];
+} Vtx_t; /* 0x10 */
+
+typedef union Vtx {
+    Vtx_t v;
+    long long int force_structure_alignment;
+} Vtx;
+
 #endif /* _GBI_H_ */
