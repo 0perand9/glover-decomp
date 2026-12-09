@@ -2023,7 +2023,6 @@ typedef struct Meter {
 } Meter; /* 0x18 */
 
 extern Meter  D_80284DC0[];
-extern s16    D_802AAFDC;
 extern u8     D_801F1BE4[];
 s32  func_80128D34(void);
 
@@ -2108,7 +2107,7 @@ void func_8011FF40(s32 level) {
     D_801E7530[0].unk0C = 300;
     D_801E7530[0].unk54 &= ~3;
     func_8014E760();
-    D_802AAFDC = 0;
+    D_802AAFD8.unk04 = 0;
     func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
     D_801EF484 = (D_801E7530[0].unk01 == 0x18 || D_801E7530[0].unk01 == 8 || D_801E7530[0].unk01 == 0x1D ||

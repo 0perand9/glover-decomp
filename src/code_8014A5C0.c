@@ -2255,14 +2255,6 @@ extern f32 D_801ED65C;
 extern f32 D_801ED660;
 extern f32 D_801ED664;
 extern f32 D_801ED668;
-typedef struct Env {
-    /* 0x00 */ u8 pad00[6];
-    /* 0x06 */ u8 unk06;
-    /* 0x07 */ u8 pad07[2];
-    /* 0x09 */ s8 unk09;
-    /* 0x0A */ u8 unk0A;
-} Env;
-extern Env D_802AAFE0;
 extern f32  func_801C6000(f32 a);
 
 void func_8014ED9C(Slot *p) {
@@ -2292,9 +2284,9 @@ void func_8014ED9C(Slot *p) {
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
                 p->unk84 = p->unk86 = D_801ED668;
             }
-            n = D_802AAFE0.unk06 >> 1;
+            n = D_802AAFD8.unk0E >> 1;
             p->unk80 = p->unk82 = (f32)n + (f32)((255 - n) * p->unk84) / D_801ED668;
-            p->unk78 = D_802AAFE0.unk09 * 0.25 + (f32)(D_802AAFE0.unk09 * p->unk84) / D_801ED668;
+            p->unk78 = D_802AAFD8.unk11 * 0.25 + (f32)(D_802AAFD8.unk11 * p->unk84) / D_801ED668;
         }
     }
 
