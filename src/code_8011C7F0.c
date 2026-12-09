@@ -465,18 +465,14 @@ s32  func_80139CA0(char *name);
  * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
  * a descending score followed by three initials and a NUL at +4, and the
  * backup copy at D_801EAA14 is memcpy'd as 0x30 bytes in the already-matching
- * src/code_80139D70.c -- 6 * 8 = 0x30 exactly. src/code_80139D70.c and
- * src/code_80132940.c declare the same symbol `extern u8 D_801EA9E4[]`, which
- * is not a contradiction: they only hand it to memcpy and osEepromLongRead as
- * a byte blob, where both spellings are identical. */
+ * src/code_80139D70.c -- 6 * 8 = 0x30 exactly. src/code_80132940.c defines
+ * it so; src/code_80139D70.c declares `extern u8 D_801EA9E4[]`, which is not
+ * a contradiction: it only hands it to memcpy as a byte blob. */
 
 extern HiScore D_801EA9E4[];
 
-/* The entered initials. src/code_80139D70.c declares this as a bare
- * `extern u8 D_801FA9A8` because it only stores one byte into it, which at
- * offset 0 assembles identically; this object passes its ADDRESS, so the
- * array spelling is the one that reconciles both. */
-extern u8 D_801FA9A8[];
+/* The entered initials, D_801FA9A8[3], are code_80132940.c's and declared in
+ * include/variables.h. */
 
 /* The prototype src/code_8014F510.c already established. */
 extern s32 sprintf(void *buf, void *fmt, ...);

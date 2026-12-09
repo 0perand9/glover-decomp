@@ -77,7 +77,6 @@ extern ObjB D_801F9208;
 extern u32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
-extern u8  D_801FA9A8[];
 extern s32 D_801E672C;
 /* Menu text, one pointer per language. */
 

@@ -480,7 +480,10 @@ build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # notes/MAIN_CARVE.md and each file's header. Assembler stays at -O1 so gas
 # neither fills the -O0 delay slots nor swaps branches.
 build/src/code_80132940.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_80132940_DATA.md): -G 0 for gas
+# and COMM_IN_ORDER, for the reasons given at code_80133E60 below.
+build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80132940.c.o: COMM_IN_ORDER := 1
 build/src/code_8012C2B0.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's

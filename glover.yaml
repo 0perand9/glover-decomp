@@ -239,6 +239,12 @@ segments:
       # else) and run 14's (code_80132940's, with its "GVR8"), each followed
       # by twelve or seven bytes of debris, up to run 15.
       - [0x2F70, rodata, main_rdata1b_r13]
+      # Run 14 -- src/code_80132940.c (ROM 0x2FA0..0x2FC9): its pair, cut AT
+      # the pair, and "GVR8", the string of D_801EAB2C's initialiser.
+      - [0x2FA0, .rodata, code_80132940]
+      # Seven bytes behind "GVR8\0" up to run 15's pair: "unnamed", linker
+      # debris, starting 1 mod 4 -- a bin in .rodata order, as r12z above.
+      - {start: 0x2FC9, type: bin, name: main_rdata1b_r14z, linker_section_order: .rodata}
       # Run 15 -- src/code_801EAB30.c, the object with no text (ROM
       # 0x2FD0..0x6902, vram 0x80101FD0..0x80105902): its pair and the
       # strings of every message table, which that file's initialisers emit
@@ -3130,6 +3136,14 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # src/code_80132940.c's .data, ROM 0xEB9E0..0xEBB30, vram
+      # 0x801EA9E0..0x801EAB30: the save layer's persistent state (the EEPROM
+      # flag, the high scores and their defaults, the save slots and their
+      # default, the slot in play, the command count, the signature flag and
+      # pointer). 16-aligned below, behind twelve bytes of linker debris
+      # ("V?$allocator"); flush against code_801EAB30's above.
+      # notes/code_80132940_DATA.md.
+      - [0xEB9E0, .data, code_80132940]
       # src/code_801EAB30.c's .data, ROM 0xEBB30..0xED740, vram
       # 0x801EAB30..0x801EC740: the message tables (pointers into run 15)
       # and Mr Tip's three hint tables, nineteen + four definitions, 0x1C10
@@ -3352,6 +3366,13 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # src/code_80132940.c's .bss, vram 0x801FA9A8..0x801FA9D8: the
+      # initials, the command queue and the eight checksums, one list on the
+      # .lcomm ladder (COMM_IN_ORDER). It starts 8 mod 16; the 0x20 bytes
+      # below it that nothing references are left in main_bss, as are the
+      # eight above it (main_bss_r14). notes/code_80132940_DATA.md.
+      - { start: 0xF6680, type: .bss, vram: 0x801FA9A8, name: code_80132940 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FA9D8, name: main_bss_r14 }
       # src/code_80133E60.c's .bss, vram 0x801FA9E0..0x801FB298 (0x8B8): the
       # first GAME object to define its own uninitialised globals, fourteen of
       # them, among them the controller state Pad190 D_801FAA90[5] that
