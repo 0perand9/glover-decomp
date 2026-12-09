@@ -450,3 +450,9 @@ an address in it (xref.py on the merged build: the only references into
 no symbol below 0x801F3E00, and the 12-byte (flags, scale, word) pattern
 runs through it unbroken from 0x801EFDE4 to 0x801F00A8. So it is taken as
 this object's; flagged for the driver.
+
+### Shift test (at 1b14281)
+
+3055 symbols moved; the five offset names moved; all 161 references
+followed; no name of the object is a number; the raw hits are in the asset
+pack.
