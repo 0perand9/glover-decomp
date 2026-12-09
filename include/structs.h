@@ -1903,6 +1903,18 @@ typedef struct NodeP {
     /* 0x4A */ s16  unk4A;
 } NodeP; /* 0x4C */
 
+/* One line of a hint's text and what follows it (0 another line, 1 a new
+ * page, 2 the end). The hints are three tables of these, one per language,
+ * defined in code_801EAB30.c (D_801EB538, D_801EBB30, D_801EC130);
+ * func_801B7B40 (code_801B7B40.c) picks one into D_802AA9D8.
+ * Both files called it Cue, which is code_801779C0.c's name for a different
+ * record (a music cue, 0x10 bytes); this one is named after the hint-giver
+ * it is read for. */
+typedef struct TipLine {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ s32 unk04;            /* lw at 0x801B821C (func_801B80A4) */
+} TipLine; /* 0x08 */
+
 /* A hint-giver, "tip" to its allocator (func_8013FCDC(sizeof(Tip), 1, "tip")
  * in code_80182090.c), a node of the registry at 0x802AA918 (ListP): a
  * position, the plane under it and its height above that plane

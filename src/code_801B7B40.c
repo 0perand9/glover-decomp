@@ -85,18 +85,11 @@ extern ListP D_802AA918;
 
 
 
-/* One entry of a cue table: a line of text and what follows it (0 another
- * line, 1 a new page, 2 the end). D_802AA9D8 is the table in use, one of
- * three by language. */
-typedef struct Cue {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ s32 unk04;
-} Cue;
-
-extern Cue D_801EB538[];
-extern Cue D_801EBB30[];
-extern Cue D_801EC130[];
-extern Cue *D_802AA9D8;
+/* D_802AA9D8 is the hint table in use, one of the three by language. */
+extern TipLine D_801EB538[];
+extern TipLine D_801EBB30[];
+extern TipLine D_801EC130[];
+extern TipLine *D_802AA9D8;
 
 
 /* The hint panel: three ObjB screen sprites. */

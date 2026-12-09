@@ -389,3 +389,20 @@ sprites at +0xEC) and the list of them at 0x8029F210 are in `structs.h`.
 | a local `Part` (code_8011AB30.c: what func_801A9054 returns); `.unk038`, `.unk03C`, `.unk060`, `.unk0C0`, `.unk0D0` (`Skel *`), `.unk0E0` (`Mat *`, its `unk70`) | `Bullet`; `.act.unk30`, `.act.unk34`, `.act.unk58`, `.act.unkAC.w`, `.act.unkC8` (`struct ActSkel *`), `.act.unkD8` (`struct ActCol *`, its `unk058[0].unk18`: the first sphere) |
 | a local `Part` (code_80197360.c); `.unk60` | `Bullet`; `.act.unk58` |
 | a local `Wrap` (a link, a word, an `Actor`) and `ListW` (code_801425D0.c); `lw->next`, `w->unk00`, `w->unk08`, `(Wrap *)&D_8029F210` | `Bullet`, `BulletList`; `lw->sentinel.prev`, `w->prev`, `w->act`, `&D_8029F210.sentinel` |
+
+## The .bss blockers of code_801B7B40.c (feat/shared-types)
+
+`ObjB`, `Tip`, `ListP` and `TipLine` are defined in `structs.h`; `Sprite`
+and `Bitmap` come from `PR/sp.h` through it.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Sprite`, `typedef struct Tile Tile;` (seven files) | delete both; `Tile` is `Bitmap`, `.unk28.unk34` is `.unk28.bitmap` |
+| `TextCtx` (code_80145680.c) | `Sprite`; `unk04`, `unk06`, `unk10`, `unk20`, `unk28`, `unk34`, `unk3C` are `width`, `height`, `expx`, `LUT`, `nbitmaps`, `bitmap`, `rsp_dl_next` |
+| a local `ObjB` (ten files) | delete it; the members are the same |
+| `ObjB.unk3C` (code_80147000.c) | `.unk28.attr` |
+| a local `Tip` (code_801B7B40.c, code_80182090.c, code_801A6820.c); `Decal` (code_80182090.c) | `Tip`. `.next` at +0 (Decal) is `.prev` |
+| `Tip.unk80`, `.unk84`, `.unk90`, `.unk92`, `.unk98` (code_801B7B40.c) | `.unk78.unk08`, `.unk78.unk0C`, `.unk78.unk18`, `.unk78.unk1A`, `.unk78.unk20` |
+| `Tip.unk24` as `Vec3f *` or `Vec3f` | `struct ObjPlane *`; passed as the normal, `&t->unk24->n` |
+| `extern Tip D_802AA918;`, `Decal`, `Link` (code_801A6820.c, code_80182090.c, code_8011C7F0.c) | `ListP D_802AA918`; `.prev`/`.next` -> `.sentinel.prev`, `&D_802AA918` -> `&D_802AA918.sentinel` |
+| `Cue` for a line of hint text (code_801B7B40.c, code_801EAB30.c) | `TipLine`. code_801779C0.c's `Cue` (a music cue) keeps its name |
