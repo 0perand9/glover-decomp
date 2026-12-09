@@ -2552,7 +2552,9 @@ typedef struct Unk8028F7DC {
 /* One triangle of a mesh: three vertex indices (6 bytes). Five files: three
  * had it as `s16 v[3]`, code_8014F400.c and code_80150110.c as three named
  * s16 (which their EMIT macros name through an argument, now `v[0]`..`v[2]`;
- * byte-identical). */
+ * byte-identical). A struct and not a flat s16 array: in code_801425D0.c's
+ * deform loop the outer giv advances by 6 bytes, and the struct is what
+ * orders the two halves of the element address as the ROM has them. */
 typedef struct Tri {
     /* 0x00 */ s16 v[3];
 } Tri; /* 0x6 */
