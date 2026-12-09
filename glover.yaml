@@ -3232,6 +3232,12 @@ segments:
       # of two bytes of fill, so it stays in main_data_r41z.
       - [0xF11B0, .data, code_8019A990]
       - [0xF1228, data, main_data_r41z]
+      # src/code_801A6820.c's .data, ROM 0xF1230..0xF1278, vram
+      # 0x801F0230..0x801F0278: a halfword and the shadow quad D_801F0238
+      # (notes/DATA_HIGH_EXTENTS.md). Its two bytes at 0x801F0278 end off a
+      # word boundary in front of fill and stay in main_data_r43z.
+      - [0xF1230, .data, code_801A6820]
+      - [0xF1278, data, main_data_r43z]
       # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
       # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
       # bullet kinds, the palette and the tuning words

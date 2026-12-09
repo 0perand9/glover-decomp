@@ -378,15 +378,34 @@ references from code_80191120, code_801A8E30 and code_8012C5E0 at its low end
 (0x80299930..0x802999E8), so its lower boundary needs the code_80191120
 block settled first. Not attempted.
 
-## code_801A6820 (footprints, shadows): NOT DONE
+## code_801A6820 (footprints, shadows)
 
-Its `.data` is `[0x801F0230, 0x801F027A)`: two halfwords (only 0x801F0232
-referenced), `D_801F0238` (0x40 bytes) and the two bytes `D_801F0278/9`. The
-blocker is `D_801F0238`'s type: `include/variables.h` declares it `MtxF`,
-which `code_801425D0.c` needs (it copies it whole into an `ActShad.unk10`),
-while its bytes are four vertices (`PtclVtx`, as code_801A6820 uses the
-address), integers and not floats. A definition has to agree with the
-header's declaration in the defining file, and an `MtxF` initialiser of
-these bytes would be floats no one wrote. Needs a ruling on the type (or the
-header declaring it as the vertices and code_801425D0 reading it as such,
-byte-neutral or not).
+### `.data`: `[0x801F0230, 0x801F0278)` defined; 0x801F0278/9 left in the filler
+
+| address | size | bytes | type | references |
+|---|---|---|---|---|
+| *0x801F022E* | 2 | "ar" | | fill behind code_8019A990's `s16[3]` |
+| 0x801F0230 | 2 | 0 | **unknown**, `u8[2]` | none |
+| 0x801F0232 | 2 | 0 | `s16` | 801A6820 only (func_801A6FD0 stores) |
+| *0x801F0234* | 4 | 0 | cc1's `.align 3` ahead of the quad | |
+| 0x801F0238 | 0x40 | four vertices | `ShadQuad` (variables.h) | 801A6820 (address x4), 801425D0 (whole copy) |
+| 0x801F0278, 0x801F0279 | 1 + 1 | 0x78, 0x50 | `u8` each | 801A6820 only. **Not defined**: end off a word boundary in front of fill |
+| *0x801F027A* | 6 | "DU?$ch" | | fill in front of code_801A8E30's block |
+
+`D_801F0238` was `MtxF` in `include/variables.h` and `ActShad.unk10` (owner
+ruling 2026-12-09 to retype it to the vertex data its bytes are, kept only if
+code_801425D0 stays byte-identical). Its bytes are four `Vtx_t`: positions
+(+-1, 0, +-1), flag 0, texture coordinates 0/0x400, cn (0, 127, 0, 255).
+Measured with objcheck: a struct of four bare `PtclVtx` (2-aligned) changes
+code_801425D0 in eight functions (the 0x40-byte copy in func_80142700 stops
+being four-word lw/sw steps and everything behind moves); the same four
+inside the SDK `Vtx`'s union with `long long` (8-aligned) gives all 181
+objects identical. So `ShadQuad` (include/structs.h, placed just ahead of
+`ActShad`, with `PtclVtx` moved up with it) is that, and the 8-alignment
+also explains the four zero bytes at 0x801F0234 as cc1's own `.align 3`.
+
+### `.bss`: not done
+
+`D_8029F170` (the footprint list `PtclList`, three objects), 0x8029F174 and
+0x8029F200 are this object's. It is next to code_8019A990's and
+code_801A8E30's blocks, which wait for feat/shared-types; done with them.

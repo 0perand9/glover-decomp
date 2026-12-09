@@ -152,7 +152,7 @@ extern s32 D_801EFDC0;
 extern Vec3f D_801EFDE8[];
 extern f32 D_801F00A0;
 extern u8 *D_801F00A8[];
-extern MtxF D_801F0238;
+extern ShadQuad D_801F0238;
 extern s16 D_801F19B0;
 extern Rgb D_801F19C0[];
 extern f32 D_801F1A94;

@@ -1670,3 +1670,7 @@ D_801F020C = 0x801F020C; // size:0xF
 // the loop body func_8010CA0C. 0x8010CA0C is no jal target and no pointer
 // target; the only branch to it is the loop's own back edge at 0x8010CA34.
 func_8010C9FC = 0x8010C9FC; // type:func size:0x48
+
+// src/code_801A6820.c DEFINES its .data: an s16 at 2 mod 4 that splat would
+// otherwise pin over the definition.
+D_801F0232 = 0x801F0232; // defined:True
