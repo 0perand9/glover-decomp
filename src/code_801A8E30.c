@@ -237,7 +237,6 @@ extern Group D_802993A0;
 extern Blk D_80290300;
 extern Kind D_801F0330[];
 
-extern u16 D_80290118[];
 extern s32 D_801F19B4;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -2116,7 +2115,7 @@ void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
 void func_801ADFC8(s16 arg0) {
     s32 i;
 
-    D_80290118[arg0] = D_80290118[arg0] + D_801F19B4;
+    D_8028FBD8.unk540[arg0] += D_801F19B4;
     if (arg0 == 2) {
         if (D_8029F978.unk2C == &D_802902D8) {
             func_80167604(9);
@@ -2124,10 +2123,10 @@ void func_801ADFC8(s16 arg0) {
             D_8029F978.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {
-            if (D_8029019C[i] >= 41) {
+            if (D_80290188[i + 5] >= 41) {
                 if (i < 7 || i > 12) {
                     if (i != 4) {
-                        D_8029019C[i] = 40;
+                        D_80290188[i + 5] = 40;
                     } else {
                         func_8018D39C(4);
                         D_8028FBD8.unk510 = 0;

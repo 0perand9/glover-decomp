@@ -410,7 +410,9 @@ extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
 extern void    func_801B87E8(Buzzer *arg0);
 /*
- * D_802900E0 ("current Plat_Rest platform") MUST be MEM_IN_STRUCT_P: a member of an
+ * The current Plat_Rest platform, 0x802900E0, is D_8028FBD8.unk508 (Unk5AC,
+ * include/structs.h); this file declared it as a one-field struct `CurPlat` of its
+ * own. What follows is the measurement that it MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
  * with [0] also scores 1033/1033, file v_array.c).
  *
@@ -447,12 +449,11 @@ extern void    func_801B87E8(Buzzer *arg0);
  *     for a struct (&g.field). It only rules out a Plat* ARRAY spanning E0..EC.
  *   - "D_802900F0 is a matched plain scalar": a one-field struct (or a struct ending
  *     before 0xF0) does not touch F0.
- * The struct's true extent is NOT determined by the ROM evidence found here (the only
- * matched neighbour access, "D_802900E8 = 0;" in func_801ADFC8, sits alone in its block
- * after a call and cannot discriminate), so the minimal one-field form is used.
+ * The object's extent was not determined from this file (the only matched neighbour
+ * access, "D_802900E8 = 0;" in func_801ADFC8, sits alone in its block after a call and
+ * cannot discriminate); it is Unk5AC's, derived in src/code_80165340.c, and 0x802900E8
+ * and 0x802900F0 are its unk510 and unk518.
  */
-typedef struct CurPlat { Plat *cur; } CurPlat;
-extern CurPlat D_802900E0;
 
 /* This object owns ROM 0x9BA0..0xA4F0 of .rodata (rcsid run 35), so every byte
  * of that run has to be emitted from this file in ascending rodata address
@@ -2185,7 +2186,8 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
- *  - The D_802900E0 store is "D_802900E0.cur = arg2" (see its declaration).
+ *  - The 0x802900E0 store is "D_8028FBD8.unk508 = arg2", a member (the
+ *    measurement is above, after func_801B87E8's prototype).
  */
 s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     s16 sp18[8];
@@ -2469,7 +2471,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            D_802900E0.cur = arg2;
+            D_8028FBD8.unk508 = arg2;
             arg2->unk54->unk04.x = 0.0f;
             if (D_801E7530[0].unk01 == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;

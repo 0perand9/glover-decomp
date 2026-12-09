@@ -172,18 +172,13 @@ extern void func_801B7984(Vec3f *p, f32 a);
  * declarations, which cite where src/code_80165340.c derives each base and
  * extent). ---- */
 
-/* The 0x5AC-byte object at 0x8028FBD8.  unk4F0 is the enemy the player is
- * riding, if any. */
-extern Unk5AC D_8028FBD8;
-extern s32 D_80290188[25];
+/* D_8028FBD8.unk4F0 is the enemy the player is riding, if any. */
 
 /* The camera object (include/structs.h); unk100 and unk108 are the position
  * and the velocity it follows. */
 extern Camera D_8028F9C8;
 
-/* The object at 0x8029F468.  unk04 is the enemy the player is holding on to,
- * if any. */
-extern Unk164 D_8029F468;
+/* D_8029F468.unk04 is the enemy the player is holding on to, if any. */
 
 extern s32   D_8029F160;
 extern s32   D_8029F158;

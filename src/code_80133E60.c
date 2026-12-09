@@ -281,10 +281,6 @@ extern s32 D_8028FB98;
 /* Between the camera object and D_8028FBD8; src/code_801AE510.c declares it
  * the same way. */
 extern f32 D_8028FBCC;
-extern Unk5AC D_8028FBD8;
-/* The 100 bytes behind D_8028FBD8, twenty-five words, as
- * src/code_80165340.c and src/code_8011C7F0.c declare them. */
-extern s32 D_80290188[25];
 extern Actor D_802902D8;
 extern Actor D_8029F978;
 

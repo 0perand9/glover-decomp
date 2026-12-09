@@ -19,10 +19,10 @@ extern u8 D_801EEC44[][45];
 
 /* ---- func_8016A058: its types, the objects it touches, its prototypes ----
  * Only the members that function reads or writes are named.  Constructs that
- * are not recovered source are tagged ODDITY: and listed in its header.
- * ODDITY: several of these declarations disagree with other matched files'
- * (names, member types, and in three cases an object's base); see the last
- * entry of that list. */
+ * are not recovered source are tagged ODDITY: and listed in its header.  The
+ * objects it shares with other files are declared once, in
+ * include/variables.h; the per-file views of the record types below are the
+ * repository-wide struct work (notes/reconcile/UNIFY_LOG.md). */
 
 typedef struct AnimSeg {
     /* 0x00 */ s16 unk00;
@@ -1903,9 +1903,15 @@ void func_80167604(s32 state) {
  * some oddities in my opinion. i would say start an agent and start including
  * that in the build please".  It covers this function, for now, and is not
  * a precedent for another function.  Twenty entries landed; these are what
- * is left after the follow-up, each with what the ROM shows and what it does
+ * is left after the follow-ups, each with what the ROM shows and what it does
  * not.  Each is tagged `ODDITY:` at its site; an entry comes off this list
- * when it is resolved.
+ * when it is resolved.  (The fifth, the other files' declarations of the
+ * objects this function shares, came off on 2026-12-09: D_8028FBD8,
+ * D_80290188 and D_8029F468 are declared once, in include/variables.h, the
+ * camera object is the shared Camera everywhere, and no matched file
+ * declares an address inside one of them as a global of its own except
+ * D_8029F487 in src/code_801AE510.c's func_801B3BB8, a measured
+ * FREE-STANDING EXCEPTION of that function, notes/reconcile/EXCEPTIONS.md.)
  *
  *    1. Two object bases are inferred at their low end, not shown.
  *       `Unk164 D_8029F468`: from +4 on it is one object by two results (see
@@ -1921,10 +1927,13 @@ void func_80167604(s32 state) {
  *       ROM's 0x68..0xCF is 104 untouched bytes; 80 are ten stack slots reload
  *       allocates for this source and abandons (shown in cc1's dump), 24 are
  *       unexplained: three more such slots, or an unused aggregate in the
- *       original.  Measured: unused scalars add nothing, `x--` / `x -= 1`
- *       spellings of the twelve increments change nothing.  Resolved by: a
- *       spelling, somewhere, that makes reload abandon three more slots
- *       without changing an instruction -- or never, if it was a declaration.
+ *       original.  Each of the ten is a pseudo whose only reference is a USE
+ *       that combine left at a block head after folding its setter away (the
+ *       sites are listed at the declaration).  Measured: unused scalars add
+ *       nothing, `x--` / `x -= 1` spellings of the twelve increments change
+ *       nothing.  Resolved by: a spelling, somewhere, that gives combine three
+ *       more such folds without changing an instruction -- or never, if it
+ *       was a declaration.
  *    3. Case 44 reads `pick` on a path where it was never assigned.  This is
  *       the ROM's: 0x8016F050 `bc1f 0x8016F16C`, 0x8016F174 `beqz $a2,
  *       0x8016F228`, and 0x8016F228 is `bltz $s6`, with $s6 written only at
@@ -1940,16 +1949,6 @@ void func_80167604(s32 state) {
  *       `li; beq` form, two words off.  So a value is the ROM's; a variable
  *       is the plainest thing that makes one.  Three spellings with a value
  *       are byte-identical and the ROM cannot choose among them.
- *    5. This file's declarations and the other matched files' disagree in
- *       places.  PARTLY RESOLVED (notes/reconcile/STATUS.md): the actor
- *       record and the game-state record at 0x801E7530 are one definition
- *       each in include/structs.h now, and this file uses them.  STILL OPEN:
- *       src/code_8011AB30.c bases its `Aud` at 0x8028FA00 where the ROM
- *       shows 0x8028F9C8 (the shared `Camera`), and several files declare addresses
- *       inside D_8028FBD8, D_80290188 and D_8029F468 as their own externs.
- *       Each assembles identically where it is used; they cannot all be
- *       what the original said.  Resolved by: those three objects moving to
- *       the shared headers, and the other files onto them one at a time.
  *
  * History, measurements and the exclusion scripts behind the statements
  * above: notes/func_8016A058/HANDOFF.md, LINKING.md and reports/.  This file
@@ -2029,7 +2028,34 @@ void func_8016A058(void) {
      * at sp+0x80..0xCF that reload assigned and did not use in the end.
      * (The same dump has reload spilling $t8, $f28 and $f29; that this is
      * why the ROM saves $f28/$f29 without using them is a reading of the
-     * dump, not traced.)  The other 24 bytes are not accounted for.  Three more such slots would fill the gap
+     * dump, not traced.)
+     * Where the ten come from (traced, 2026-12-09, in the .combine dump):
+     * each USE is combine's, not reload's.  When combine folds away the insn
+     * that set a pseudo and the pseudo's REG_DEAD note finds no insn to sit
+     * on before the head of the block, distribute_notes (combine.c) parks it
+     * on a new `(use (reg))` there.  That USE is then the pseudo's only
+     * reference, global alloc gives it no register, reload gives it a slot,
+     * and nothing touches the slot.  The ten pseudos, by kind:
+     *   - four sign extensions, where an s16 member is tested and then
+     *     decremented from the same load (`lh` is folded into the shift pair
+     *     3->2, the HI copy kept for the store): the head's unk04 and
+     *     unk504, and unk02 in cases 6/16 and 4.  Case 36's unk02 countdown
+     *     makes none: an earlier test jumps into it, so the load is not
+     *     reused and the fold is 3->1;
+     *   - four entry tests of `for (i = 0; i < D_801F0198; i++)` (cases 44
+     *     twice, 40, 42): loop copies the exit test, i = 0 turns `slt; beqz`
+     *     into `blez`, and the slt's result is gone;
+     *   - two element addresses in case 44, D_8029F398[unk12].x and .y, where
+     *     the symbol is folded into the store's address (.z, where the
+     *     symbol's register dies, makes none).
+     * So three more slots need three more such folds in code that compiles
+     * to the same instructions: a different RTL route to the same output,
+     * not a different output.  None was found (unused scalars and the `--`
+     * / `-=` spellings measured earlier add nothing; on probes, an inline
+     * function with six scalar arguments adds no frame, and one with a
+     * struct argument, a struct result or a local aggregate adds frame only
+     * with stores into it).  The other 24
+     * bytes are not accounted for.  Three more such slots would fill the gap
      * exactly (13 x 8 = 104), and so would an aggregate the original
      * declared and never used; the instructions are the same either way and
      * the ROM cannot say which.  Declared here as bytes, not as variables. */
