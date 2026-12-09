@@ -3170,10 +3170,16 @@ segments:
       - [0xF53A0, .data, libultra/gu/rotate]
       - [0xF53B0, data, main_data_b]
       # os/initialize.c's .data: osClockRate (the 8-byte OSTime at +0),
-      # osViClock (+8) and __osShutdown (+C), 16 bytes ending flush on the
-      # boundary at 0x801F43E0, where the rest of the run continues.
+      # osViClock (+8), __osShutdown (+C) and __OSGlobalIntMask (+10), then
+      # its --pad-data16 tail to the 16-byte line at 0x801F43F0. The next two
+      # are os/thread.c's five queue globals (0x801F43F0, eight bytes of pad)
+      # and os/timerintr.c's __osTimerList (0x801F4410, twelve of pad). Each is
+      # a sibling emitted at its object's text position, and nothing with text
+      # between initialize.c and drvrnew.c has .data, so the chain needs no
+      # filler. Ownership: notes/SDK_DATA.md.
       - [0xF53D0, .data, libultra/os/initialize]
-      - [0xF53E0, data, main_data_a]
+      - [0xF53F0, .data, libultra/os/thread]
+      - [0xF5410, .data, libultra/os/timerintr]
       # libaudio/drvrnew.c's .data: ROM 0xF5420..0xF55B0, vram
       # 0x801F4420..0x801F45B0. The six effect parameter tables alFxNew's
       # switch selects between (small room, big room, echo, chorus, flange and

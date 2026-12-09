@@ -23,13 +23,23 @@
  * thread.c holds exactly this one function, which corroborates the grouping
  * and the file name.
  *
- * Note on data: the SDK's thread.c also defines __osThreadTail, __osRunQueue,
- * __osActiveQueue, __osRunningThread and __osFaultedThread. Those live in data
- * segments this carve does not own, so they are declared in osint.h rather
- * than defined here -- defining them would emit words into .data that the ROM
- * already provides.
+ * Data: the object's .data is 0x801F43F0-0x801F4410, the five globals below
+ * in declaration order -- __osThreadTail {NULL, -1}, __osRunQueue and
+ * __osActiveQueue (both the address of the tail, which the ROM holds as
+ * relocations), __osRunningThread and __osFaultedThread -- and eight zero
+ * bytes up to timerintr.c's block on the 16-byte line (--pad-data16). The
+ * block is used by a dozen os objects and the exception handler, so no
+ * reference picks an owner; its position between initialize.c's and
+ * timerintr.c's data, which is this object's place in text, does
+ * (notes/SDK_DATA.md). __osFaultedThread is read by exceptasm.s only.
  */
 #include "osint.h"
+
+struct __osThreadTail_s __osThreadTail = { NULL, -1 };
+OSThread *__osRunQueue = (OSThread *)&__osThreadTail;
+OSThread *__osActiveQueue = (OSThread *)&__osThreadTail;
+OSThread *__osRunningThread = NULL;
+OSThread *__osFaultedThread = NULL;
 
 void __osDequeueThread(register OSThread **queue, register OSThread *t) {
     register OSThread *pred;

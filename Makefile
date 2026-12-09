@@ -867,7 +867,15 @@ build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
 build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles
 build/src/libultra/libc/xldtob.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
 build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-
+# The SDK objects whose .data was cut out of the blobs on feat/data-sdk
+# (notes/SDK_DATA.md). Each object's .data ends short of the 16-byte line where
+# the next object's starts, and the zero bytes between are the original
+# linker's alignment, emitted from the object as aisetnextbuf.c's are.
+SDK_DATA16_TUS := \
+  src/libultra/os/initialize.c \
+  src/libultra/os/thread.c \
+  src/libultra/os/timerintr.c
+$(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
 # The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
 # the io objects above and for the same reason, but here the three behaviours
 # --sdk selects are all load-bearing rather than incidental, because this is

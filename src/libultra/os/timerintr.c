@@ -18,13 +18,21 @@
  * Boundaries: 12-byte pad ending at 0x801C7A80 below, 8-byte pad at 0x801C7D78
  * above. Both ends pad-proved.
  *
- * Note on data: the SDK's timerintr.c also defines __osCurrentTime,
- * __osBaseCounter, __osViIntrCount, __osTimerCounter, __osBaseTimer and
- * __osTimerList. Those live in data segments this carve does not own, so they
- * are declared in osint.h rather than defined here -- defining them would emit
- * words into .data and .bss that the ROM already provides.
+ * Data: the object's .data is 0x801F4410-0x801F4420, __osTimerList
+ * initialised to the sentinel's address (the word 0x802AD600, a relocation in
+ * the ROM), then twelve zero bytes up to drvrnew.c's tables on the 16-byte
+ * line (--pad-data16). The sentinel itself, __osCurrentTime, __osBaseCounter,
+ * __osViIntrCount and __osTimerCounter are this object's .bss
+ * (0x802AD5E0-0x802AD620) and are still declared, not defined: the ROM lays
+ * them out base counter, VI count, clock, timer counter, sentinel, and GNU ld
+ * cannot reproduce an order of appearance that is not an alignment sort
+ * (notes/SDK_DATA.md).
  */
 #include "osint.h"
+
+extern OSTimer __osBaseTimer;
+
+OSTimer *__osTimerList = &__osBaseTimer;
 
 /* Clears the software clock and resets the timer list to an empty ring whose
  * only member is the sentinel it points at.

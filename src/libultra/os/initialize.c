@@ -1,8 +1,13 @@
 /* os/initialize.c -- osInitialize, vram 0x801C7110-0x801C7320. One function,
- * 132 words, plus the object's own 16-byte .data at 0x801F43D0-0x801F43E0:
+ * 132 words, plus the object's own .data at 0x801F43D0-0x801F43F0:
  * osClockRate (the 8-byte OSTime whose halves the ROM writes as two sws at
- * +0x0/+0x4), osViClock at +0x8 and __osShutdown at +0xC, in declaration
- * order. The lower seam is pad_801C7104; the upper seam at 0x801C7320 is
+ * +0x0/+0x4), osViClock at +0x8, __osShutdown at +0xC and __OSGlobalIntMask
+ * at +0x10 (0x003FFF01), in declaration order, then twelve zero bytes up to
+ * thread.c's block on the 16-byte line (--pad-data16). The mask is read by
+ * the exception handler, setintmask.s and leointerrupt.c and written by the
+ * two global-int-mask accessors; none of them has data here, and the word is
+ * flush against __osShutdown, so it is this object's (notes/SDK_DATA.md).
+ * The lower seam is pad_801C7104; the upper seam at 0x801C7320 is
  * FLUSH (the function happens to end 16-aligned) and is os/getsr.s.
  *
  * Written as the SDK's own source (libreultra's src/os/initialize.c, single
@@ -62,6 +67,7 @@ extern __osExceptionVector __osException;
 OSTime osClockRate = OS_CLOCK_RATE;
 s32    osViClock = VI_NTSC_CLOCK;
 u32    __osShutdown = 0;
+u32    __OSGlobalIntMask = OS_IM_ALL;
 
 extern void bzero(void *b, s32 len);
 
