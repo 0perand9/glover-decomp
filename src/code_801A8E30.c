@@ -271,6 +271,11 @@ s32 func_801AC398(Bullet *b);
 s32 func_801AC518(Bullet *b);
 s32 func_801ACBD0(Bullet *b);
 
+/* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the bullet list at
+ * [0x8029F210, 0x8029F398) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * declares it). */
+BulletList D_8029F210;
+
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0280,
  * 0x801F1A88), DEFINED here in the ROM's order (glover.yaml carves the range
  * out of the old main_data_r18c; notes/DATA_HIGH_EXTENTS.md has the extent's

@@ -263,13 +263,16 @@ functions, free-standing) are offsets in `hardcoded_syms.txt`;
 `D_801F19B2` is `defined:True`. `D_801F19B6` is still generated as a number;
 nothing names it (it is `D_801F19B4 + 2`).
 
-### `.bss`: NOT DEFINED
+### `.bss`: `[0x8029F210, 0x8029F398)` defined; the rest of the block left
 
-`D_8029F210` (the bullet list, five objects), 0x8029F214 and the word
-0x8029F394 (three objects) are this object's by position; the block's upper
-end is not settled (0x8029F398..0x8029F3AC are referenced only by
-code_80165340, 0x8029F428 only by code_8018B310). Left with code_801AE510's
-block, which has the same question.
+`BulletList D_8029F210` (0x188: the Bullet sentinel, 0x8029F214 its `next`,
+and the count at 0x8029F394). The block continues above it, since a new
+object cannot start at 0x8029F398, but what is there is not shown well
+enough to define: `Vec3f D_8029F398[]` is read only by code_80165340 (two
+elements by index, extent unknown: nothing is referenced from 0x8029F3B0 to
+0x8029F428, which only code_8018B310 reads), and where this block ends and
+code_801AE510's begins below 0x8029F430 is not settled. Only the list is
+claimed; the rest stays in the filler `main_bss_r44z`.
 
 ### Shift test (`.data` only, at a901206)
 
@@ -332,11 +335,14 @@ objects identical. So `ShadQuad` (include/structs.h, placed just ahead of
 `ActShad`, with `PtclVtx` moved up with it) is that, and the 8-alignment
 also explains the four zero bytes at 0x801F0234 as cc1's own `.align 3`.
 
-### `.bss`: not done
+### `.bss`: `[0x8029F170, 0x8029F204)`, defined
 
-`D_8029F170` (the footprint list `PtclList`, three objects), 0x8029F174 and
-0x8029F200 are this object's. It is next to code_8019A990's and
-code_801A8E30's blocks, which wait for feat/shared-types; done with them.
+`PtclList D_8029F170` (0x94: the 0x90-byte sentinel and the count at
+0x8029F200; 0x8029F174 is the sentinel's `next`). Below, code_8019A990's
+last word is 0x8029F160; above, code_801A8E30's bullet list starts at
+0x8029F210, a 16-byte boundary eight bytes past this block's end, which the
+global ladder (8 for 8 bytes or more) does not explain: an object boundary.
+The eight bytes stay in the filler.
 
 ### Shift test (at 9c2abc0)
 

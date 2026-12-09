@@ -3599,6 +3599,15 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
+      # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
+      # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and
+      # above the second (0x8029F398.., read by code_80165340 and
+      # code_8018B310, then code_801AE510's block) stays in the fillers.
+      - { start: 0xF6680, type: .bss, vram: 0x8029F170, name: code_801A6820 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F204, name: main_bss_r43z }
+      - { start: 0xF6680, type: .bss, vram: 0x8029F210, name: code_801A8E30 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F398, name: main_bss_r44z }
       # src/code_801B4010.c's .bss: one word, 0x8029FA70; the twelve bytes
       # behind it are unreferenced and stay in main_bss_r47z.
       - { start: 0xF6680, type: .bss, vram: 0x8029FA70, name: code_801B4010 }
