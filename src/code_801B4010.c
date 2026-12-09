@@ -107,7 +107,8 @@ typedef struct ObjPlane {
 /* The music player's song (src/code_801779C0.c's Song). */
 
 extern Fog D_801ED400;
-extern u8 D_801ED427;
+/* The colour table (code_8014A5C0.c), RGBA per entry. */
+extern u8 D_801ED40C[][4];
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1B00,
  * 0x801F1B18), DEFINED here in the ROM's order (glover.yaml;
@@ -839,7 +840,7 @@ void func_801B5490(void) {
         g = D_8028D7E0.g;
         b = D_8028D7E0.b;
         dist = D_8028D7E0.min;
-        alpha = (D_801E7530[0].unk01 == 6) ? D_801ED427 : 0xFF;
+        alpha = (D_801E7530[0].unk01 == 6) ? D_801ED40C[6][3] : 0xFF;
     }
     d = D_801ED400.r - r;
     if (ABS(d) > 1.0f) {
