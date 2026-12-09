@@ -238,6 +238,57 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
 
+# --- IDO -----------------------------------------------------------------------
+# Three objects were not compiled by the game's cc1 but by SGI's IDO: the audio
+# sequencer, audio manager and synth/FX setup at [0x801BF800, 0x801C4030)
+# (owner's ruling of 2026-12-09; notes/FUNCTION_REGIONS.md for how the ROM
+# shows it, notes/IDO_AUDIO.md for everything below). IDO for these three only.
+#
+# Version and flags, measured against the ROM on leaf functions of
+# code_801BF800 (notes/IDO_AUDIO.md has the table):
+#   * 7.1, not 5.3. func_801BF824 is 14/14 words under 7.1 with either of two
+#     spellings and 4-5/15 under 5.3 with the same sources: 5.3 allocates the
+#     masked byte to a fresh temporary and comes out a word longer.
+#   * -O2. -O1 does not schedule (func_801BF824 0/19, func_801BF85C 2/10);
+#     -O3 and -g3 both come out a word longer (func_801BF800 1/10 for 9).
+#   * -mips2. -mips1 puts a load-delay nop behind every load whose result is
+#     used next (func_801BF85C 5/10, func_801BFF40 4/9); the ROM has none.
+#   * -G 0: every global is lui-addressed, as in the rest of the ROM.
+#   * -Wab,-r4300_mul (as1's VR4300 multiply workaround) and -Xcpluscomm (//
+#     comments) are the usual N64 IDO settings. Neither changed a byte of any
+#     test compiled, integer, float and 64-bit multiplies included.
+#
+# IDO assembles its own output (cfe -> uopt -> ugen -> as1), and as1 is what
+# schedules and fills delay slots, so the compiler is run all the way to an
+# object; `cc -S` + GNU as would lose as1's scheduling. A GLOBAL_ASM pragma
+# is therefore handled by the standard asm-processor (tools/asm-processor,
+# vendored, public domain), not by tools/asm_processor.py: it compiles a
+# placeholder of the right size and overwrites it with the function's .s
+# assembled by GNU as. No fixup_asm.py pass: that tool rewrites cc1's output
+# for the game's assembler, and IDO's as1 already wrote the final bytes.
+#
+# IDO's .text is a multiple of 16 bytes. The 8-, 8- and 12-byte zero runs
+# that close the three objects are that padding, so they belong to the
+# objects (glover.yaml has no pad_ segments between them).
+IDO_CC      := tools/ido/cc
+IDO_CFLAGS  := -c -non_shared -G 0 -Xcpluscomm -Wab,-r4300_mul -mips2 -O2 -Iinclude -I.
+IDO_ASFLAGS := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -Iinclude -I.
+IDO_TUS := \
+  src/code_801BF800.c \
+  src/code_801C2C10.c \
+  src/code_801C3710.c
+IDO_O_FILES := $(foreach f,$(IDO_TUS),build/$(f).o)
+
+$(IDO_O_FILES): build/%.c.o: %.c tools/asm-processor/build.py tools/asm-processor/asm_processor.py tools/asm-processor/prelude.inc
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/asm-processor/build.py --asm-prelude tools/asm-processor/prelude.inc \
+	  $(IDO_CC) -- $(AS) $(IDO_ASFLAGS) -- $(IDO_CFLAGS) -o $@ $<
+	@# Header dependencies, from IDO's preprocessor (cc -M) on the real
+	@# source; asm-processor writes its own .asmproc.d for the .s files.
+	@$(IDO_CC) -M -Iinclude -I. -I$(dir $<) $< 2>/dev/null \
+	  | sed 's|^[^:]*:|$@:|' > build/$*.d || rm -f build/$*.d
+-include $(foreach f,$(IDO_O_FILES),$(f:.o=.asmproc.d))
+
 # Header dependencies, one generated file per C object (see -MMD above). The
 # stripped source is the preprocessor's main file, so every .d also names
 # build/<x>.stripped.c; the empty rule keeps make from failing on one that is
@@ -513,11 +564,8 @@ build/src/code_801BB710.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801BB710.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801BB710.c.o: COMM_IN_ORDER := 1
 # The three IDO-compiled audio objects at [0x801BF800, 0x801C4030), carved out
-# of what was counted as RSP microcode (notes/FUNCTION_REGIONS.md). They are
-# GLOBAL_ASM only: cc1 here compiles nothing but the pragma placeholders, and
-# the assembler flags only matter once a function is C -- at which point the
-# file needs IDO, not this cc1, and this rule has to change with it.
-build/src/code_801BF800.c.o build/src/code_801C2C10.c.o build/src/code_801C3710.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# of what was counted as RSP microcode (notes/FUNCTION_REGIONS.md). These are
+# built by IDO 7.1, not by cc1: see the IDO_TUS rule below.
 # HUD / sprite-and-bank cluster. -O2: loop-invariant constants are hoisted into
 # $a1-$t0 above the loop, induction variables are strength-reduced (+0x90 per
 # iteration instead of a multiply), every delay slot is filled, and no function

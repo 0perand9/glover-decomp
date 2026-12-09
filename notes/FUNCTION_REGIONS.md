@@ -39,7 +39,7 @@ still count as assembly because they are pragmas.
 | 0x801BF800-0x801C2C08 | 13,320 | IDO audio object 1: sequencer, 93 functions | **yes, needs IDO** | see "main1f2" below | certain |
 | 0x801C2C10-0x801C3708 | 2,808 | IDO audio object 2: audio manager, 7 functions | **yes, needs IDO** | same | certain |
 | 0x801C3710-0x801C4024 | 2,324 | IDO audio object 3: synth/FX construction, 9 functions | **yes, needs IDO** | same | certain |
-| 0x801C2C08, 0x801C3708, 0x801C4024 | 28 | zero pads closing the three IDO objects | no | 2, 2 and 3 zero words after a spent `jr $ra` slot, next start 16-aligned | certain |
+| 0x801C2C08, 0x801C3708, 0x801C4024 | 28 | zero pads closing the three IDO objects | no | 2, 2 and 3 zero words after a spent `jr $ra` slot, next start 16-aligned; IDO's own `.text` padding to 16, now emitted by the objects (`notes/IDO_AUDIO.md`) | certain |
 | libultra `.s` objects (18 files) | 4,448 | `sqrtf`, `getcount`, `invaldcache`, `parameters`, `setintmask`, `writebackdcache`, `writebackdcacheall`, `exceptasm`, `interrupt`, `getsr`, `invalicache`, `setfpccsr`, `setsr`, `maptlbrdb`, `setcompare`, `probetlb`, `bcopy`, `bzero` | no | every one is a `.s` in both `ultralib/src` and `libreultra/src` (checked file by file); 0 stack-frame prologues in any of them; `parameters.s` is 96 zero bytes of data | certain |
 | 147 seam/pad subsegments (`main_seam_*`, `pad_*`, `main1*`, `main2*`, `main_after*`) | 1,228 | linker fill: zero pads (SDK region) and PE-image debris (`_imp_??_`, `.idata$4`, `INK 4.20`, `@streamb` ...) in the game region | no | each dumped: 4-12 bytes, all either zero or non-instruction ASCII/record words, none contains `jr $ra` or a frame | certain |
 | `func_80191284` | 536 | the one game function left (`code_80191120.c`) | yes | known | -- |
@@ -108,7 +108,8 @@ Leaf functions store unused arguments to their home slots
 (`sw $a1,4($sp)` at 0x801BF800). That is IDO. The SN-built objects
 cannot share a translation unit with it, and decompiling it means building
 these three files with IDO (`tools/ido`, `tools/ido53` in the primary), plus
-IDO's own `.rodata`/`.data` placement: its pooled constants are .rodata
+IDO's own `.rodata`/`.data` placement (since done; `notes/IDO_AUDIO.md` has the
+measured ranges, which correct the .data ones below): its pooled constants are .rodata
 0x8010C170-0x8010C1F0 and 0x8010C200, its tables .data 0x801F3E00-0x801F43A0
 (the handler table is 0x801F40C0, 43 entries), its
 .bss 0x802AB010.., 0x802AD370 and 0x802B0000... The `.data` upper end was
