@@ -153,7 +153,6 @@ typedef struct Mode {
     /* 0x04 */ s16 unk04;
 } Mode;
 
-extern Blk D_80290300;
 extern Quat D_8029FA14;
 /* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8029F487 is
  * D_8029F468.unk1F, and every other function of this file reads it as that

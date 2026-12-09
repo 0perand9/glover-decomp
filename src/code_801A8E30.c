@@ -124,7 +124,6 @@
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
-extern Blk D_80290300;
 /* The particle textures (src/code_801B6370.c), as far as this table needs
  * them: records of 0x10 bytes, whose head is a WidgetSub. */
 extern Unk801F1B24 D_801F1B24[];

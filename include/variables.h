@@ -126,6 +126,7 @@ extern Meter D_80284DC0[];
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 
+extern Blk D_80290300;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
  * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
