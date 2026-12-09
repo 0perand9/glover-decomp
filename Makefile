@@ -315,9 +315,13 @@ build/%.stripped.c: ;
 # mechanisms that do. (These two replace three files: code_8014F510.c was a
 # spurious split of run 24's object and code_8014FE88.c's head was 8 mod 16.)
 build/src/code_8014F400.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8014F400.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_8014F400.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8014F400.c.o: COMM_IN_ORDER := 1
 build/src/code_80150110.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80150110.c.o: COMM_IN_ORDER := 1
 # -G0 disables the small-data threshold. Without it cc1 puts short string
 # literals ("NEAR", "doPolu") in .sdata with gp-relative addressing, while the
 # ROM has every literal in .rdata alongside the jump tables. It is also what
@@ -339,7 +343,9 @@ build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # The assembler stays at -O1 -- the ROM's delay slots after bc1t/bc1f are
 # unfilled, so gas must still not swap branches.
 build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80155B90.c.o: COMM_IN_ORDER := 1
 # SN's PC file-server client, [0x8010C920, 0x8010D860) -- the compiled half
 # of what was asm/main.s (notes/FUNCTION_REGIONS.md). -O2, measured: no
 # `addu $fp,$sp,$zero` in the range, s-registers held across calls.

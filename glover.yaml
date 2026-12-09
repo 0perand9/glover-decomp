@@ -3679,6 +3679,16 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # Three lower upper-objects' .bss (notes/DATA_HIGH_EXTENTS.md):
+      # code_8014F400's tables, code_80150110's object banks (the eight
+      # unreferenced bytes in front, from its block's start at 0x8028F820,
+      # stay in the filler), code_80155B90's collision state.
+      - { start: 0xF6680, type: .bss, vram: 0x8028F780, name: code_8014F400 }
+      - { start: 0xF6680, type: bss,  vram: 0x8028F818, name: main_bss_r24z }
+      - { start: 0xF6680, type: .bss, vram: 0x8028F828, name: code_80150110 }
+      - { start: 0xF6680, type: bss,  vram: 0x8028F878, name: main_bss_r25z }
+      - { start: 0xF6680, type: .bss, vram: 0x8028F880, name: code_80155B90 }
+      - { start: 0xF6680, type: bss,  vram: 0x8028F8D4, name: main_bss_r26z }
       # src/code_8017F25C.c's .bss from 0x80292C10: a byte, the mode record
       # and two thread stacks, to 0x80296C30 (notes/DATA_HIGH_EXTENTS.md).
       # The third stack below 0x80292C10 and the word at 0x80296C30 stay in

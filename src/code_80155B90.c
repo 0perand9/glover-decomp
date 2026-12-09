@@ -783,15 +783,19 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
  * D_8028F8C4), the sum of the bounces (D_8028F8B0) and the platforms' push
  * (D_8028F8C8).  D_801ED684 is set for the camera's two actors, which only
  * record. */
-extern Poly *D_8028F880[4];
-extern Vec3f D_8028F890;
-extern Poly *D_8028F89C;
-extern Vec3f D_8028F8A0;
-extern Vec3f D_8028F8B0;
-extern Poly *D_8028F8BC;
-extern f32 D_8028F8C0;
-extern f32 D_8028F8C4;
-extern Vec3f D_8028F8C8;
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F880,
+ * 0x8028F8D4), defined here in address order (their first declarations;
+ * COMM_IN_ORDER keeps it; the header declares none). Every gap is the
+ * global ladder's (notes/DATA_HIGH_EXTENTS.md). */
+Poly *D_8028F880[4];
+Vec3f D_8028F890;
+Poly *D_8028F89C;
+Vec3f D_8028F8A0;
+Vec3f D_8028F8B0;
+Poly *D_8028F8BC;
+f32 D_8028F8C0;
+f32 D_8028F8C4;
+Vec3f D_8028F8C8;
 s32 func_80158F84(Actor *a, Poly *p, Plat *plat);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

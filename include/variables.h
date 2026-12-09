@@ -48,6 +48,8 @@
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
+ *   src/code_8014F400.c   all    its four, D_8028F780 .. D_8028F814.
+ *   src/code_80150110.c   all    its one, D_8028F828.
  *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
  *   src/code_8018A9D0.c   all    its one, D_80299210.
  *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
@@ -480,11 +482,14 @@ extern Fog D_8028D7E0;
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
 extern s32 D_8028F1FC[];
+/* code_8014F400.c's .bss, with an unreferenced word between the two
+ * tables (see its definitions). */
 extern s32 D_8028F780[20];
+extern u8 D_8028F7D0[4];
 extern Unk8028F7D8 D_8028F7D8[5];
 extern Unk8028F7DC D_8028F7DC[];
 extern s32 D_8028F814;
-extern ObjBank D_8028F828[];
+extern ObjBank D_8028F828[5];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to

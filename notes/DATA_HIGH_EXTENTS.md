@@ -836,3 +836,51 @@ Defined as globals in first-declaration order (the header declares none).
 Shift tests: code_8015C350 (at 6a0c7ea) 56/56 references followed, the nine
 offset names moved, raw hits only in the asset pack; code_8017F25C (at
 8fa137f) 6/6, every symbol moved.
+
+## The lower upper-objects' `.bss`, 0x8028F780..0x8028F8D4
+
+| block | owner | contents | gaps |
+|---|---|---|---|
+| `[0x8028F780, 0x8028F818)` | code_8014F400 | `s32[20]`, **unknown** `u8[4]` at 0x8028F7D0, `Unk8028F7D8[5]`, `s32` | the table of five (0x3C) goes on 8 under either rule and would sit at 0x8028F7D0; something unreferenced lies there. Four bytes, the smaller claim (eight would place the same). `D_8028F7DC` (code_8010E0D0, code_8011C7F0) is the table's +4, an offset |
+| `[0x8028F828, 0x8028F878)` | code_80150110 | `ObjBank[5]` (0x10 each) | the block starts on the 16-byte line at 0x8028F820; the eight bytes in front are unreferenced and not defined |
+| `[0x8028F880, 0x8028F8D4)` | code_80155B90 | `Poly *[4]`, `Vec3f`, `Poly *`, `Vec3f`, `Vec3f`, `Poly *`, `f32`, `f32`, `Vec3f` | every gap the global ladder's |
+
+Each object's words are its own by reference (code_8019A990 also reads
+0x8028F780; code_8011C7F0, code_8010E0D0, code_80180A80 read the 14F400 and
+150110 tables), and the blocks ascend with the text.
+
+Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
+28/28 references followed, 80150110 22/22, 80155B90 61/61.
+
+## Still to do in `.bss` 0x8028F8D4..0x80297C00 (mapped, not defined)
+
+- **code_801779C0, 0x802903C0..0x8029042C.** `ListR D_802903C0` (0x50: a
+  NodeP sentinel and the count at 0x8029040C), `u8 *D_80290410`, an
+  unreferenced word at 0x80290414, `PtrBank D_80290418`, `Song D_80290420`
+  (its `handle` is 0x80290424), `s32 D_80290428`. Blocked by three
+  declarations of the list head that disagree: `ListR` (code_801779C0),
+  `NodeP` (code_801B7B40, the sentinel), `NodeR` (code_8011C7F0); and
+  0x80290424 as `void *` / `s32` (code_801B4010 / code_8017F25C). The header
+  rule needs one declaration of the head in include/variables.h; the other
+  two files would have to spell it as `D_802903C0.sentinel` (byte-neutral is
+  expected but has to be measured per file).
+- **code_80179810, 0x80290430..0x802904DC.** `D_80290430` is `Chain[10]` in
+  code_80179810 and `PlatRec[]` in code_80182090; then `PlatList D_802904D0`
+  (0x184, variables.h), whose sentinel code_8011AB30 and ten more reach as
+  `D_802904D4`. Needs the two views of 0x80290430 reconciled. The
+  unreferenced 0x80290654..0x80292C10 lies between this block and
+  code_8017F25C's byte: code_8017F25C's third stack (top 0x80292C10) is in
+  there, but its base, and so how much belongs to which object, is not shown.
+- **code_801802E0, 0x80296C60..0x80297340** (its own words only), and the
+  timer `D_80296C30` in front (code_80139D70 writes it, code_801802E0 reads
+  it; code_8017F25C passed it as a stack top): by position the word right
+  behind code_8017F25C's last stack, on the ladder; whether it is that
+  object's or the start of code_801802E0's block is not shown.
+- **code_80180A80, 0x802978E8..** and the words up to 0x80297BF0, which mix
+  code_80180A80, code_8011C7F0, code_80139D70, code_801AE510 and
+  code_801A6820 references (out of text order): not mapped yet.
+- **code_80162BE0 and code_80165340, 0x8028F8E0..0x802903B8.** The shared
+  player and camera records (`Actor D_8028F8E0`, `Camera D_8028F9C8`, the
+  Unk5AC at 0x8028FBD8, `D_80290188[]`, `Blk D_80290300`, ...), read by up
+  to twenty-five objects each, with documented doubts about two bases in
+  func_8016A058's header. Not started; to be mapped as the `.data` was.
