@@ -543,3 +543,6 @@ fill between (0x801EFCC0, a 16-byte boundary); every word except the
 unreferenced one is referenced by this object, and the words only other
 objects reference (8011C7F0 reads D_801EFCD8's y and z) are members of its
 variables. It ends at its s16 `D_801EFD44`, which stays extern as before.
+
+Shift test (at 87a3862): 3084 symbols moved; all 168 references followed;
+no name of the object is a number; no raw word holds an address in it.
