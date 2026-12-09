@@ -155,39 +155,7 @@ f32 D_801EF478 = 10.0f;
  * that actor's unk58 and unk34.  The two views this file used to have (`Sub`,
  * with the float at +0x70, for ActCol.unk178, and an `Obj` of the list) were
  * one record: func_801748D0 hands &D_802904D4 and an ActCol.unk178 entry to
- * the same search function.  The blocks below are the ones that hang off a
- * platform, as far as this file reads them, under the header's tags. */
-typedef struct PlatMvSpn {                 /* Plat.unk34; src/code_80179810.c's `Gear` */
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C[4];             /* an array: its address is tested against
-                                            * NULL (0x80174918) and [0] is an id */
-    /* 0x14 */ u8    unk14[0x20];
-    /* 0x34 */ Vec3f unk34;
-} ObjGear;
-
-typedef struct PlatSpin {                  /* Plat.unk2C; that file's `Spin` */
-    /* 0x00 */ u8    unk00[0x38];
-    /* 0x38 */ Vec3f unk38;                /* its angles */
-    /* 0x44 */ Vec3f unk44;                /* the angles a frame ago */
-    /* 0x50 */ Vec3f unk50;                /* the turn applied to each */
-} ObjSpin;
-
-/* Plat.unk50: a catapult's arm.  Read off func_801735E8, the only function
- * that looks inside one: where the thing thrown is drawn to (relative to the
- * platform), the push and the upward speed it leaves with, an armed flag,
- * two countdowns and the arm's swing. */
-typedef struct PlatCat {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ s32   unk20;
-} ObjCat;
-
+ * the same search function. */
 /* Plat.unk54 ("Plat_Rest"): this file reads and writes only the s16 at +2
  * (it used ActAnim for the pointee, whose s16 at +2 gave the same code).
  * src/code_80179810.c and src/code_80182090.c have more of the block. */
@@ -369,7 +337,6 @@ void func_8014A040(Actor *a, Quat *out, Plane *pl);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
-void *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 Mdl *func_80152220(Mdl *root, s32 key);
 void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
 s32 func_8016536C(s32 state);

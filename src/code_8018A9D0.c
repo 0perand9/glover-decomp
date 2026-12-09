@@ -79,14 +79,6 @@ typedef struct List {
 
 extern List D_80299210;
 
-/* The object's own rotation (Plat+0x2C; src/code_80179810.c's Spin): the
- * angles this frame and last. */
-typedef struct PlatSpin {
-    /* 0x00 */ u8    pad00[0x38];
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Vec3f unk44;
-} PlatSpin;
-
 /* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
  * an on flag, a strength (its sign picks which actors it moves, by flag
  * 0x800 or 0x400) and three factors func_8018AA60 reads. */

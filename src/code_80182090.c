@@ -32,124 +32,9 @@ typedef struct ActSkel {
 typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 
-typedef struct PlatOrbit {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ s8  unk04[4];
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C;
-    /* 0x0D */ u8  unk0D;
-    /* 0x0E */ u8  unk0E[2];
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18[3];
-    /* 0x24 */ f32 unk24;
-    /* 0x28 */ s32 unk28;
-    /* 0x2C */ s32 unk2C;
-    /* 0x30 */ s32 unk30;
-    /* 0x34 */ s32 unk34;
-    /* 0x38 */ u16 unk38;
-    /* 0x3A */ u16 unk3A;
-    /* 0x3C */ u8  unk3C[8];
-    /* 0x44 */ s32 unk44;
-    /* 0x48 */ u16 unk48;
-    /* 0x4A */ u16 unk4A;
-} Orbit;
-
-typedef union Axes4 {
-    s8  b[4];
-    s32 w;
-} Axes4;
-
-typedef struct PlatSpin {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ Axes4 unk04;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ u16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
-    /* 0x0E */ u8    unk0E[2];
-    /* 0x10 */ u16   unk10;
-    /* 0x12 */ u8    unk12[2];
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
-    /* 0x30 */ f32   unk30;
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ f32   unk38[3];
-    /* 0x44 */ f32   unk44[3];
-    /* 0x50 */ f32   unk50[3];
-    /* 0x5C */ f32   unk5C[3];
-    /* 0x68 */ u8    unk68[4];
-    /* 0x6C */ f32   unk6C;
-    /* 0x70 */ f32   unk70;
-    /* 0x74 */ f32   unk74;
-    /* 0x78 */ s32   unk78;
-    /* 0x7C */ s32   unk7C;
-    /* 0x80 */ s32   unk80;
-    /* 0x84 */ u16   unk84;
-    /* 0x86 */ u16   unk86;
-    /* 0x88 */ u8    unk88[8];
-    /* 0x90 */ s32   unk90;
-    /* 0x94 */ u16   unk94;
-    /* 0x96 */ u16   unk96;
-} Orbit98;
-
-typedef struct PlatMvSpn {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ u8  unk0E[2];
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8  unk16[2];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ s16 unk1C;
-    /* 0x1E */ u8  unk1E[2];
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ s16 unk24;
-    /* 0x26 */ u8  unk26[2];
-    /* 0x28 */ f32 unk28[3];
-    /* 0x34 */ f32 unk34[3];
-} Rec40;
-
 /* The motion-blur trail func_801877C0 hangs off a platform. Only the two
  * fields it touches are named; the rest is the 0x580 bytes the allocation
  * asks for. */
-
-/* Per-behaviour records func_80186420 allocates and hangs off a Plat
- * (the strings are the func_8013FCDC allocation tags it passes: "Plat_Cat",
- * "Plat_Fan"/"Plat_Magnet", "Plat_Rest", "Plat_Crumb", "Plat_Push",
- * "Plat_Conf"; sizes match the 0x24/0x20/0x20/0x34/8/0x18 it asks for).
- * They are defined here, ahead of Plat, because Plat's 0x3C..0x54 members
- * point at them -- typedef names must be complete-or-declared before use.
- * Only the members func_80186420 touches are named. */
-typedef struct PlatCat {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8  pad16[6];
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ u16 unk20;
-    /* 0x22 */ u8  pad22[2];
-} Cat;
-
-typedef struct PlatPush {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03;
-    /* 0x04 */ f32 unk04;
-} Push;
-
-typedef struct PlatConf {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ f32 unk0C[3];
-} Conf;
 
 /* Tele points back at a Plat, so it is defined after Plat; Plat only needs
  * the incomplete tag for its 0x4C pointer. */
@@ -196,23 +81,6 @@ extern void func_8012ACE4(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
-typedef struct PlatDest {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ Holder *unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-} Unk24;
-
-typedef struct PlatStr {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ u8 unk0C[0xC];
-    /* 0x18 */ u16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u16 unk1C;
-    /* 0x1E */ u8 pad1E[0xA];
-} Unk30;
-
 typedef struct Unk82 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8 pad04[0x4];
@@ -960,37 +828,6 @@ typedef struct Water {
     /* 0x3A */ u8     pad3A[0x2];
 } Water; /* 0x3C */
 
-/* src/code_8014A5C0.c's ObjC, a backdrop layer. */
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ struct ObjC *unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[0x34];
-    /* 0x48 */ Src *unk48;
-    /* 0x4C */ u8  pad4C[0x8];
-    /* 0x54 */ s32 unk54;
-    /* 0x58 */ s16 unk58;
-    /* 0x5A */ s16 unk5A;
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-    /* 0x60 */ u8  pad60[0x2];
-    /* 0x62 */ s16 unk62;
-    /* 0x64 */ s16 unk64;
-    /* 0x66 */ s16 unk66;
-    /* 0x68 */ u8  pad68[0x4];
-    /* 0x6C */ u8  unk6C;
-    /* 0x6D */ u8  unk6D;
-    /* 0x6E */ u8  unk6E;
-    /* 0x6F */ u8  unk6F;
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32  count;
-} ListC;
-
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
 
 typedef struct Lights {
@@ -1003,7 +840,6 @@ extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;
 extern Joint  D_801F95F0;
 extern s16    D_80297C20;
-extern ListC  D_8028F350;
 
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
@@ -1328,7 +1164,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             bd->unk6F = 0xFF;
         }
         if (sp28[0] != 0) {
-            bd->unk08 = &D_8028F350.head;
+            bd->unk08 = &D_8028F350.sentinel;
             for (sp58 = 0; sp58 < sp28[0]; sp58++) {
                 bd->unk08 = bd->unk08->next;
             }
@@ -1751,7 +1587,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         memcpy(&arg2->unk34->unk20, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk34->unk28[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk28.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1786,7 +1622,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         }
         memcpy(&arg2->unk34->unk0C, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk34->unk00[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk00.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1794,7 +1630,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk34[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk34.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1814,8 +1650,8 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         k = 10;
         j = 0;
         for (i = 0; i < 3; i++) {
-            arg2->unk2C->unk38[i] += parent->unk2C->unk38[i];
-            arg2->unk2C->unk5C[i] += parent->unk2C->unk38[i];
+            (&arg2->unk2C->unk38.x)[i] += (&parent->unk2C->unk38.x)[i];
+            (&arg2->unk2C->unk5C.x)[i] += (&parent->unk2C->unk38.x)[i];
             if (parent->unk2C->unk04.b[i] == 0) {
                 sp10[j] = (&arg2->act.unk34.x)[i] - (&parent->act.unk34.x)[i];
                 j++;
@@ -1829,9 +1665,9 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         dist = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
         ang = func_80147460(sp10[1], sp10[0]);
         if (k == 1) {
-            ang -= parent->unk2C->unk38[1];
+            ang -= parent->unk2C->unk38.y;
         } else {
-            ang += parent->unk2C->unk38[k];
+            ang += (&parent->unk2C->unk38.x)[k];
         }
         ang = func_801496C8(ang);
         sp10[0] = dist * func_801C4040(ang);
@@ -1957,7 +1793,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             }
             plat->unk2C->unk10 |= 3;
             plat->unk2C->unk04.b[sp50] = 1;
-            plat->unk2C->unk38[sp50] = plat->unk2C->unk30 = plat->unk2C->unk5C[sp50] = sp18[4];
+            (&plat->unk2C->unk38.x)[sp50] = plat->unk2C->unk30 = (&plat->unk2C->unk5C.x)[sp50] = sp18[4];
             if (sp18[2] > 0.0f) {
                 if (i == 0 || i == sp40[0] - 1) {
                     plat->unk2C->unk68[sp50] = 1;
@@ -2074,9 +1910,9 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         plat->act.unk70 = 1.0f;
         plat->unk28 = func_8013FCDC(0x4C, 1, "Plat_Orbit");
         plat->unk28->unk00 = sp18[0];
-        plat->unk28->unk18[0] = sp58 + i * sp64;
-        plat->unk28->unk18[1] = sp5C + i * sp64;
-        plat->unk28->unk18[2] = sp60 + i * sp64;
+        plat->unk28->unk18.x = sp58 + i * sp64;
+        plat->unk28->unk18.y = sp5C + i * sp64;
+        plat->unk28->unk18.z = sp60 + i * sp64;
         if (sp40[2] == -1) {
             plat->act.unk34.x = sp58 + i * sp64 + sp70;
             plat->act.unk34.y = sp5C + i * sp68 + sp74;
@@ -2128,7 +1964,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  * Spelling notes for landing in this TU (codegen-neutral, re-scored 1033/1033):
  *  - memcpy/sprintf are this file's names for 0x801D211C/0x801D2150
  *    (linker_scripts/symbol_addrs.txt); same prototypes as before.
- *  - Orbit98's 0x04 member is the Axes4 union here, so the "[0] = 1" store
+ *  - PlatSpin's 0x04 member is the Axes4 union, so the "[0] = 1" store
  *    is spelled .b[0].
  *  - D_80297C10 is used as the plain s16 scalar it is (see its declaration:
  *    the ROM's ++ needs the variable itself as the lvalue, not a cast deref).
@@ -2495,13 +2331,13 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
-            arg2->unk40->unk00 = 1;
+            arg2->unk40->unk00[0] = 1;
         }
         if (sp18[0] & 2) {
-            arg2->unk40->unk01 = 1;
+            arg2->unk40->unk00[1] = 1;
         }
         if (sp18[0] & 4) {
-            arg2->unk40->unk02 = 1;
+            arg2->unk40->unk00[2] = 1;
         }
         memcpy(&arg2->unk40->unk04, *arg1, 4);
         *arg1 += 4;
@@ -2515,7 +2351,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk44 = func_8013FCDC(0x18, 1, "Plat_Conf");
         memcpy(arg2->unk44, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk44->unk0C[0], *arg1, 0xC);
+        memcpy(&arg2->unk44->unk00[3], *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -2525,7 +2361,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp10[8];
     f32 sp20[2];
-    Orbit *p;
+    PlatOrbit *p;
     s32 i;
     s32 j;
     s32 v;
@@ -2533,10 +2369,10 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC4) {
         memcpy(sp10, *arg1, 6);
         *arg1 += 6;
-        arg2->unk28->unk3A = sp10[0];
-        arg2->unk28->unk2C = (s16)sp10[1];
-        arg2->unk28->unk34 = (s16)sp10[1];
-        arg2->unk28->unk38 = sp10[2];
+        arg2->unk28->sfx.unk12 = sp10[0];
+        arg2->unk28->sfx.unk04 = (s16)sp10[1];
+        arg2->unk28->sfx.unk0C = (s16)sp10[1];
+        arg2->unk28->sfx.unk10 = sp10[2];
         return 1;
     }
     if (arg0 == 0xC6) {
@@ -2553,7 +2389,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         arg2->unk28->unk04[(s16)sp10[0]] = 1;
         if (arg2->unk38 == 0 || arg2->unk38->numPoints < 2) {
-            memcpy(&arg2->unk28->unk18[0], *arg1, 0xC);
+            memcpy(&arg2->unk28->unk18.x, *arg1, 0xC);
             *arg1 += 0xC;
             memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
@@ -2563,7 +2399,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         j = 0;
         for (i = 0; i < 3; i++) {
             if (arg2->unk28->unk04[i] == 0) {
-                sp20[j] = (&arg2->act.unk34.x)[i] - arg2->unk28->unk18[i];
+                sp20[j] = (&arg2->act.unk34.x)[i] - (&arg2->unk28->unk18.x)[i];
                 j++;
             }
         }
@@ -2609,7 +2445,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 sp7C;
     f32 sp80;
     f32 sp84;
-    Orbit98 *p;
+    PlatSpin *p;
     s32 i;
     s32 j;
     f32 t;
@@ -2617,10 +2453,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC3) {
         memcpy(sp48, *arg1, 6);
         *arg1 += 6;
-        arg2->unk2C->unk86 = sp48[0];
-        arg2->unk2C->unk78 = (s16)sp48[1];
-        arg2->unk2C->unk80 = (s16)sp48[1];
-        arg2->unk2C->unk84 = sp48[2];
+        arg2->unk2C->sfx.unk12 = sp48[0];
+        arg2->unk2C->sfx.unk04 = (s16)sp48[1];
+        arg2->unk2C->sfx.unk0C = (s16)sp48[1];
+        arg2->unk2C->sfx.unk10 = sp48[2];
         return 1;
     }
     if (arg0 == 0xC5) {
@@ -2691,7 +2527,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
         memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
         *arg1 += 4;
-        arg2->unk2C->unk30 = arg2->unk2C->unk38[(s16)sp48[0]];
+        arg2->unk2C->unk30 = (&arg2->unk2C->unk38.x)[(s16)sp48[0]];
         memcpy(arg2->unk2C, *arg1, 4);
         *arg1 += 4;
         arg2->unk2C->unk6C = 1.0f;
@@ -2719,7 +2555,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(&sp48[1], *arg1, 2);
         *arg1 += 2;
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
-        arg2->unk2C->unk38[(s16)sp48[0]] = arg2->unk2C->unk30 = arg2->unk2C->unk5C[(s16)sp48[0]] = sp80;
+        (&arg2->unk2C->unk38.x)[(s16)sp48[0]] = arg2->unk2C->unk30 = (&arg2->unk2C->unk5C.x)[(s16)sp48[0]] = sp80;
         if (sp78 > 0.0f) {
             arg2->unk2C->unk68[(s16)sp48[0]] = 1;
         }
@@ -2815,7 +2651,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
         memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
         *arg1 += 4;
-        arg2->unk2C->unk30 = arg2->unk2C->unk38[(s16)sp48[0]];
+        arg2->unk2C->unk30 = (&arg2->unk2C->unk38.x)[(s16)sp48[0]];
         memcpy(&arg2->unk2C->unk18, *arg1, 4);
         *arg1 += 4;
         arg2->unk2C->unk6C = 1.0f;
@@ -2825,16 +2661,16 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         for (i = 0; i < (s16)sp48[1]; i++) {
             for (j = 0; j < 3; j++) {
-                arg2->unk2C->unk50[j] -= func_801494CC(arg2->unk2C->unk38[j], 0.0f) / arg2->unk2C->unk18;
-                arg2->unk2C->unk38[j] += arg2->unk2C->unk50[j];
-                arg2->unk2C->unk38[j] = func_801496C8(arg2->unk2C->unk38[j]);
-                t = arg2->unk2C->unk50[j];
+                (&arg2->unk2C->unk50.x)[j] -= func_801494CC((&arg2->unk2C->unk38.x)[j], 0.0f) / arg2->unk2C->unk18;
+                (&arg2->unk2C->unk38.x)[j] += (&arg2->unk2C->unk50.x)[j];
+                (&arg2->unk2C->unk38.x)[j] = func_801496C8((&arg2->unk2C->unk38.x)[j]);
+                t = (&arg2->unk2C->unk50.x)[j];
                 if (t > 0.0f) {
                 } else {
                     t = -t;
                 }
                 if (t <= 0.0005) {
-                    arg2->unk2C->unk50[j] = 0.0f;
+                    (&arg2->unk2C->unk50.x)[j] = 0.0f;
                 }
             }
         }
@@ -2907,7 +2743,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk14 |= 0x1000;
             arg2->unk2C->unk68[1] = 1;
             arg2->unk2C->unk04.b[1] = 1;
-            arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
+            arg2->unk2C->unk5C.y = arg2->unk2C->unk38.y =
                 func_801496C8(func_80147460(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
                                             arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
         } else {
@@ -2938,7 +2774,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[1] = 1;
             arg2->unk2C->unk68[0] = 1;
             arg2->unk2C->unk04.b[1] = 1;
-            arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
+            arg2->unk2C->unk5C.y = arg2->unk2C->unk38.y =
                 func_801496C8(func_80147460(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
                                             arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
         } else {
@@ -3113,13 +2949,13 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x7A) {
         arg2->unk30 = func_8013FCDC(0x28, 1, "Plat_Str");
-        memcpy(arg2->unk30->unk0C, *arg1, 0xC);
+        memcpy(&arg2->unk30->b, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk30->unk18, *arg1, 2);
+        memcpy(&arg2->unk30->count, *arg1, 2);
         *arg1 += 2;
         memcpy(&arg2->unk30->unk1C, *arg1, 2);
         *arg1 += 2;
-        arg2->unk30->unk1A = 1;
+        arg2->unk30->cc = 1;
         return 1;
     }
     return 0;

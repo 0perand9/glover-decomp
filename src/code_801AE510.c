@@ -182,12 +182,6 @@ typedef struct ActCol {
     /* 0x18B */ u8 unk18B;
 } Spawn;
 
-/* Plat.unk2C, "Plat_Spin"; +0x3C is its angle, as src/code_8011C7F0.c has it. */
-typedef struct PlatSpin {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 unk3C;
-} PlatSpin;
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * src/code_80133E60.c declares it (only unk00 is read here). */
 
@@ -1675,7 +1669,7 @@ void func_801B31A8(Actor *a) {
     }
     if (p != NULL && (p->unk14 & 0x200) && p->unk68 == 0.0f) {
         if (p->unk2C != NULL) {
-            ang = -p->unk2C->unk3C;
+            ang = -p->unk2C->unk38.y;
             vx = -p->unk5C.x;
             vz = -p->unk5C.z;
             x = cosf(ang) * vx - sinf(ang) * vz;

@@ -142,31 +142,6 @@ typedef struct CondCyl {
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
-struct PlatSpin {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ s8  unk04[3];
-    /* 0x07 */ u8  pad07[3];
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C;
-    /* 0x0D */ u8  unk0D;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  pad10[0x40];
-    /* 0x50 */ f32 unk50[3];
-};
-
-struct PlatOrbit {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8  pad04[4];
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C;
-    /* 0x0D */ u8  unk0D;
-};
-
-struct PlatConf {
-    /* 0x00 */ f32 unk00[6];
-};
-
 /* Actor.unkD8: the four platforms an actor stands on or touches, as
  * src/code_80165340.c has them. */
 struct ActCol {
@@ -253,13 +228,6 @@ struct StatsTrig;
 
 
 
-struct PlatCat {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-};
-
 typedef struct Node {
     /* 0x00 */ u8  pad00[0x24];
     /* 0x24 */ s32 unk24;
@@ -276,21 +244,8 @@ typedef struct Asset {
     /* 0x0E */ u16 unk0E;
 } Asset;
 
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ u8   pad04[0x44];
-    /* 0x48 */ Asset *unk48;
-    /* 0x4C */ u8   pad4C[0x24];
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32  count;
-} ListC;
-
 extern ListR D_802903C0;
 extern List D_80299210;
-extern ListC D_8028F350;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
 /* Where the camera was last sent by action 19, and the frame it was. */
@@ -577,8 +532,8 @@ void func_8018E9AC(NodeG *a) {
         D_8028D7E0 = D_801ED400;
         break;
     case 40:
-        func_8014FCF8((void **)&D_8028F350.head.next->unk48, *(s32 *)a->unk24, 1);
-        D_8028F350.head.next->unk48->unk0E--;
+        func_8014FCF8((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->unk24, 1);
+        D_8028F350.sentinel.next->unk48->unk0E--;
         break;
     case 39:
         if (a->unk14.w[1] > 0) {
@@ -850,8 +805,8 @@ void func_8018E9AC(NodeG *a) {
                                 p->unk2C->unk0E = 1;
                             }
                             for (i = 0; i < 3; i++) {
-                                if (p->unk2C->unk04[i] != 0) {
-                                    p->unk2C->unk50[i] = a->unk10;
+                                if (p->unk2C->unk04.b[i] != 0) {
+                                    (&p->unk2C->unk50.x)[i] = a->unk10;
                                 }
                             }
                         }
@@ -876,8 +831,8 @@ void func_8018E9AC(NodeG *a) {
                     p->unk38->unk50 = 1;
                     break;
                 case 6:
-                    p->unk2C->unk04[0] = p->unk2C->unk04[1] = p->unk2C->unk04[2] = 0;
-                    p->unk2C->unk04[(s32)a->unk10] = 1;
+                    p->unk2C->unk04.b[0] = p->unk2C->unk04.b[1] = p->unk2C->unk04.b[2] = 0;
+                    p->unk2C->unk04.b[(s32)a->unk10] = 1;
                     break;
                 case 4:
                     p->unk2C->unk0D = a->unk10;

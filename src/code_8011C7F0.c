@@ -82,36 +82,6 @@
 
 f32  sqrtf(f32 x);
 
-/* ObjC and ListC are the layouts src/code_801425D0.c and
- * src/code_8014A5C0.c already recovered and match against; only the members
- * this object actually reaches are named here, the rest is padding at the
- * established offsets. Contradicting a sibling's layout is not an option, so
- * these are copied rather than re-derived. */
-
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ u8   pad04[0x44];
-    /* 0x48 */ struct Asset *unk48;
-    /* 0x4C */ u8   pad4C[0xC];
-    /* 0x58 */ s16  unk58;
-    /* 0x5A */ s16  unk5A;
-    /* 0x5C */ u8   pad5C[0x10];
-    /* 0x6C */ u8   unk6C;
-    /* 0x6D */ u8   unk6D;
-    /* 0x6E */ u8   unk6E;
-    /* 0x6F */ u8   unk6F;
-} ObjC; /* 0x70 */
-
-typedef struct ListB {
-    /* 0x00 */ ObjB head;
-    /* 0x74 */ s32  count;
-} ListB;
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32  count;
-} ListC;
-
 /* The three types src/code_8014FE88.c recovered for the scene-object table:
  * a 0x10-byte record per bank, holding the allocation to free, a live count,
  * and a pointer to 8-byte entries. Reproduced at its offsets. */
@@ -120,8 +90,6 @@ typedef struct ListC {
  * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
  * 0x10; nothing else about either record is reached from here. */
 
-extern ListC D_8028F350;
-extern ListB D_8028D9C0;
 extern Unk801F1B24 D_801F1B24[];
 
 void func_80162694(void *arg0);
@@ -224,21 +192,6 @@ typedef struct Asset {
     /* 0x1C */ u8 *unk1C;
 } Asset; /* 0x20 */
 
-/* SfxSlot (structs.h), the 0x1C-byte record the mixer wants, is embedded at
- * seven different offsets in the five owners below. */
-typedef struct PlatOrbit {
-    /* 0x00 */ u8      pad00[0x28];
-    /* 0x28 */ SfxSlot sfx;
-} Orbit;
-
-typedef struct PlatSpin {
-    /* 0x00 */ u8      pad00[0x3C];
-    /* 0x3C */ f32     unk3C;
-    /* 0x40 */ u8      pad40[0x34];
-    /* 0x74 */ SfxSlot sfx;
-    /* 0x90 */ u8      pad90[8];
-} Orbit98; /* 0x98 */
-
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and
@@ -338,24 +291,6 @@ extern s16 D_801E766A;
 
 int  abs(int x);
 
-/* The text-entry record src/code_80145680.c recovered; func_80125294 writes
- * the `y` of two of them. */
-typedef struct Entry {
-    /* 0x00 */ struct Entry *next;
-    /* 0x04 */ struct Entry *prev;
-    /* 0x08 */ u8   text[0x40];
-    /* 0x48 */ s32  x;
-    /* 0x4C */ s32  y;
-    /* 0x50 */ f32  scaleX;
-    /* 0x54 */ f32  scaleY;
-    /* 0x58 */ u8   r;
-    /* 0x59 */ u8   g;
-    /* 0x5A */ u8   b;
-    /* 0x5B */ u8   a;
-    /* 0x5C */ s32  state;
-    /* 0x60 */ s32  unk60;
-} Entry;
-
 /* Both of these have to be AGGREGATE references, and the reason is cse, not
  * style. expand_expr forces an aggregate's base into a register at offset 0 --
  * the ROM's `la $a0,D_801F8420` with four `0($a0)` accesses -- and
@@ -367,7 +302,7 @@ typedef struct Entry {
  * short plus a whole segment of wrong allocation for D_801F8414. By contrast
  * D_801F841C stays a bare f32 -- symbolic at all four references and never
  * invalidated, which an aggregate at offset 0 would have changed. */
-extern Entry *D_801F8414[2];
+extern TextEntry *D_801F8414[2];
 extern f32    D_801F8420[2];
 extern f32    D_801F841C;
 
@@ -528,7 +463,7 @@ void func_8011C810(void) {
     ObjC *n;
     ObjC *next;
 
-    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = next) {
         next = n->next;
         func_80141720(&n);
     }
@@ -542,7 +477,7 @@ static __inline void drainSceneList(void) {
     ObjC *n;
     ObjC *next;
 
-    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = next) {
         next = n->next;
         func_80141720(&n);
     }
@@ -646,7 +581,7 @@ void func_8011CAF8(void) {
     for (i = 0; i < 38; i++) {
         func_80141720(&D_801F1B24[i].unk00);
     }
-    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
         bnext = b->next;
         func_80141720(&b);
     }
@@ -1035,7 +970,7 @@ void func_8011CD50(s32 arg0) {
         }
         func_80141720(&k);
     }
-    for (ob = D_8028D9C0.head.next; ob != &D_8028D9C0.head; ob = obnext) {
+    for (ob = D_8028D9C0.sentinel.next; ob != &D_8028D9C0.sentinel; ob = obnext) {
         obnext = ob->next;
         func_8011FF08(ob);
         ob->next = NULL;
@@ -2028,17 +1963,6 @@ extern f32 D_801E7628;
  * record (nine of them end exactly at 0x80284E98); the demo cursor pair is
  * src/code_80133E60.c's (`u16 *`: the second is the first plus four bytes at
  * 0x80120190). D_801F1BE4 is stored by address only. */
-typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ void *unk14;
-} Meter; /* 0x18 */
-
-extern Meter  D_80284DC0[];
-extern s16    D_802AAFDC;
 extern u8     D_801F1BE4[];
 s32  func_80128D34(void);
 
@@ -2123,7 +2047,7 @@ void func_8011FF40(s32 level) {
     D_801E7530[0].unk0C = 300;
     D_801E7530[0].unk54 &= ~3;
     func_8014E760();
-    D_802AAFDC = 0;
+    D_802AAFD8.unk04 = 0;
     func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
     D_801EF484 = (D_801E7530[0].unk01 == 0x18 || D_801E7530[0].unk01 == 8 || D_801E7530[0].unk01 == 0x1D ||
@@ -3711,9 +3635,9 @@ void func_80125294(void) {
     if (D_801E7470 == 1) {
         func_80177A14(D_801E7530[0].unk03 * 4 + 30 + func_80147000(2));
         func_80145680(0);
-        D_801F8414[0] = (Entry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
+        D_801F8414[0] = (TextEntry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB54[D_801E7530[0].unk56], 1);
-        D_801F8414[1] = (Entry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
+        D_801F8414[1] = (TextEntry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB60[D_801E7530[0].unk56], 1);
         D_801F841C = 0.0f;
         D_801F8420[0] = -32.0f;
@@ -3906,7 +3830,7 @@ void func_80125794(void) {
                         sp28.x = 25.0f;
                         sp28.y = 0.0f;
                         sp28.z = 0.0f;
-                        func_801490AC(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk3C);
+                        func_801490AC(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk38.y);
                         if (D_801F842C.handle == 0) {
                             func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {
@@ -4013,25 +3937,17 @@ void func_80125794(void) {
  * a struct; `la $a0,D_801E7667` at 0x80127F40 where the ROM has two %lo).
  * D_801F21A1 likewise is not D_801F2198[9] (1737). D_801E7650 and
  * D_801E7654 are the prompt's two sprites (what func_8014E9F4 returns: its
- * Slot, of which this file reaches three members). D_801F844C counts the
+ * SprSlot, of which this file reaches three members). D_801F844C counts the
  * platforms line 1 can pick among, D_801F8448 is the one picked, D_801F8454
  * its node and D_801F8450 the stick's repeat delay. D_801EACE4 is five rows
  * of three languages (it ends where D_801EAD20 begins), read as [k][lang]
  * with k a variable at 0x801271B4. */
-typedef struct Slot {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[0x79];
-    /* 0x8D */ u8  unk8D;
-} Slot;
-
 extern u8     D_801E7664;
 extern u8     D_801E7665;
 extern u8     D_801E7666;
 extern u8     D_801E7667;
-extern Slot  *D_801E7650;
-extern Slot  *D_801E7654;
+extern SprSlot  *D_801E7650;
+extern SprSlot  *D_801E7654;
 extern s32    D_801E765C;
 extern f32    D_801E7660;
 extern s32    D_801F8448;
@@ -4046,8 +3962,6 @@ extern u8     D_801F2198[];
 extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
 
-void  func_8014ED9C(Slot *arg0);
-Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void  func_8014AB20(ObjB *node);
 u8    func_801BB710(void);
 
@@ -5060,7 +4974,7 @@ typedef struct Caption {
 
 extern Caption D_801E743C[];
 extern char   *D_801EAC68[][3];
-extern Entry  *D_801F847C;
+extern TextEntry  *D_801F847C;
 extern Bullet  *D_801F8480[3];
 extern s32     D_801F848C;
 extern s16     D_801E76A4;
@@ -5147,8 +5061,8 @@ void func_80129AFC(void) {
         D_801ED400.min = 0x3D4;
         D_8028D7E0 = D_801ED400;
         D_801EC7DA = 3000;
-        func_8014FCF8(&D_8028F350.head.next->unk48, func_80139CA0("hubevil.bmp"), 1);
-        D_8028F350.head.next->unk48->unk0E--;
+        func_8014FCF8(&D_8028F350.sentinel.next->unk48, func_80139CA0("hubevil.bmp"), 1);
+        D_8028F350.sentinel.next->unk48->unk0E--;
     }
     if (D_802004E0 >= 0x35C && D_802004E0 <= 0x36C) {
         if (D_802004E0 == 0x36C) {
