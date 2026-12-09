@@ -37,57 +37,355 @@
  * func_8010D170 is the debugger's command loop that the exception stub there
  * enters.
  *
- * func_8010D170 must stay assembly while .rodata is owned by the blobs: its
+ * 23 of the 24 functions are C and byte-exact. func_8010D170 must stay
+ * assembly while .rodata is owned by the blobs: its
  * switch table is jtbl_80100040, the first word of .rodata, and the C would
  * emit that table into this object.
  */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010C920.s")
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010C958.s")
+extern u32 func_8010D9B4(void);
+extern void func_8010D9C0(u32 sr);
+extern void func_8010D8D0(void);
+extern volatile s32 D_801F5680;
+extern u8 D_801F5690[];
+extern u8 D_801F59B0;
+extern u8 D_801F59B2;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010C988.s")
+typedef struct {
+    u32 end;
+    u32 flags;
+} MemRegion;
+extern MemRegion D_801E5840[];
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010C9C0.s")
+s32 func_8010C920(void) {
+    u32 sr = func_8010D9B4();
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010C9FC.s")
+    func_8010D9C0(sr & ~1);
+    return sr & 1;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CA44.s")
+void func_8010C958(s32 ie) {
+    func_8010D9C0(func_8010D9B4() | ie);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CA84.s")
+void func_8010C988(u32 addr, u32 value) {
+    while (*(volatile u32 *)0xA4600010 & 3) {
+    }
+    *(u32 *)addr = value;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CB60.s")
+u32 func_8010C9C0(u32 addr) {
+    while (*(volatile u32 *)0xA4600010 & 3) {
+    }
+    return *(u32 *)addr;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CB9C.s")
+void func_8010C9FC(s32 n) {
+    for (D_801F5680 = 0; D_801F5680 < n; D_801F5680++) {
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CCB0.s")
+u8 func_8010CA44(u32 addr) {
+    s32 shift = (~addr & 3) * 8;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CD28.s")
+    return func_8010C9C0(addr & ~3) >> shift;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CE14.s")
+void func_8010CA84(u32 src, u8 *dst, u32 n) {
+    u32 w;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CEE0.s")
+    while (n != 0) {
+        if ((src & 3) == 0) {
+            break;
+        }
+        *dst++ = func_8010CA44(src++);
+        n--;
+    }
+    while (n >= 4) {
+        w = func_8010C9C0(src);
+        *dst++ = w >> 24;
+        *dst++ = w >> 16;
+        *dst++ = w >> 8;
+        *dst++ = w;
+        src += 4;
+        n -= 4;
+    }
+    while (n != 0) {
+        *dst++ = func_8010CA44(src++);
+        n--;
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010CF54.s")
+void func_8010CB60(u32 addr, u8 value) {
+    s32 shift = (~addr & 3) * 8;
+    u32 *p = (u32 *)(addr & ~3);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D104.s")
+    *p = (*p & ~(0xFF << shift)) | (value << shift);
+}
+
+void func_8010CB9C(u32 src, u32 dst, u32 n) {
+    u32 w;
+
+    while (n != 0) {
+        if ((src & 3) == 0) {
+            break;
+        }
+        func_8010CB60(dst++, func_8010CA44(src++));
+        n--;
+    }
+    while (n >= 4) {
+        w = func_8010C9C0(src);
+        func_8010CB60(dst++, w >> 24);
+        func_8010CB60(dst++, w >> 16);
+        func_8010CB60(dst++, w >> 8);
+        func_8010CB60(dst++, w);
+        src += 4;
+        n -= 4;
+    }
+    while (n != 0) {
+        func_8010CB60(dst++, func_8010CA44(src++));
+        n--;
+    }
+}
+
+void func_8010CCB0(u32 addr, u8 value) {
+    s32 shift = (~addr & 3) * 8;
+
+    addr &= ~3;
+    func_8010C988(addr, (func_8010C9C0(addr) & ~(0xFF << shift)) | (value << shift));
+}
+
+void func_8010CD28(u32 dst, u8 *src, u32 n) {
+    while (n != 0) {
+        if ((dst & 3) == 0) {
+            break;
+        }
+        func_8010CCB0(dst++, *src++);
+        n--;
+    }
+    while (n >= 4) {
+        func_8010C988(dst, (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3]);
+        dst += 4;
+        src += 4;
+        n -= 4;
+    }
+    while (n != 0) {
+        func_8010CCB0(dst++, *src++);
+        n--;
+    }
+}
+
+void func_8010CE14(u32 dst, u8 c, u32 n) {
+    u32 w;
+
+    while (n != 0) {
+        if ((dst & 3) == 0) {
+            break;
+        }
+        func_8010CCB0(dst++, c);
+        n--;
+    }
+    /* The fill word is built after the n >= 4 test and held in $s2. Built
+     * inside a plain while, loop.c hoists only part of it (6/53). */
+    if (n >= 4) {
+        w = (c << 24) | (c << 16) | (c << 8) | c;
+        do {
+            func_8010C988(dst, w);
+            n -= 4;
+            dst += 4;
+        } while (n >= 4);
+    }
+    while (n != 0) {
+        func_8010CCB0(dst++, c);
+        n--;
+    }
+}
+
+void func_8010CEE0(u32 dst, u32 src, u32 n) {
+    while (n--) {
+        func_8010CCB0(dst++, func_8010CA44(src++));
+    }
+}
+
+void func_8010CF54(s32 mode) {
+    u32 buf = 0xB1FE0000;
+    u32 addr = func_8010C9C0(0xB1FFFFF4);
+    u32 len = func_8010C9C0(0xB1FFFFF8);
+    u32 n;
+    u32 flags;
+    s32 i;
+
+    if (addr > 0xEFFFFFFF) {
+        addr += (u32)D_801F5690 - 0xF1000000;
+    }
+    while (len != 0) {
+        for (i = 0; D_801E5840[i].end < addr; i++) {
+        }
+        /* `end - addr + 1` is 103/108: fold reassociates it into an add of 1
+         * after the subtract, where the ROM subtracts addr - 1. */
+        n = D_801E5840[i].end + 1 - addr;
+        if (len < n) {
+            n = len;
+        }
+        flags = D_801E5840[i].flags;
+        if (!(flags & mode)) {
+            if (mode == 1) {
+                func_8010CE14(buf, 0, n);
+            }
+        } else if (flags & 4) {
+            if (mode == 1) {
+                func_8010CEE0(buf, addr, n);
+            } else {
+                func_8010CEE0(addr, buf, n);
+            }
+        } else if (mode == 1) {
+            func_8010CD28(buf, (u8 *)addr, n);
+        } else if (flags & 8) {
+            func_8010CB9C(buf, addr, n);
+        } else {
+            func_8010CA84(buf, (u8 *)addr, n);
+        }
+        buf += n;
+        len -= n;
+        addr += n;
+    }
+}
+
+void func_8010D104(void) {
+    s32 ie = func_8010C920();
+
+    func_8010D8D0();
+    func_8010C988(0xB1FFFFF0, 0);
+    func_8010C988(0xB1FFFFFC, 0);
+    D_801F59B0 = 1;
+    D_801F59B2 = 0xFF;
+    func_8010C958(ie);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D170.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D39C.s")
+s32 func_8010D39C(s32 cmd, s32 arg0, s32 arg1, s32 arg2) {
+    func_8010C988(0xB1FFFFE4, arg0);
+    func_8010C988(0xB1FFFFE8, arg1);
+    func_8010C988(0xB1FFFFEC, arg2);
+    func_8010C988(0xB1FFFFE0, cmd);
+    do {
+        func_8010C9FC(1000);
+        if (func_8010C9C0(0xB1FFFFF0) != 0) {
+            func_8010C988(0xB1FFFFE0, 0);
+            /* `break 1` at 0x8010D420: a debugger trap, which C has no
+             * spelling for. The original had inline assembly here too. */
+            __asm__("break 1");
+            func_8010C988(0xB1FFFFE0, cmd);
+        }
+    } while (func_8010C9C0(0xB1FFFFE0) != 0);
+    return func_8010C9C0(0xB1FFFFDC);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D470.s")
+s32 func_8010D470(char *s) {
+    char *p = s;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D490.s")
+    while (*p++ != 0) {
+    }
+    return p - s;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D4DC.s")
+s32 func_8010D490(void) {
+    s32 ie = func_8010C920();
+    s32 ret = func_8010D39C(0x101, 0, 0, 0);
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D56C.s")
+    func_8010C958(ie);
+    return ret;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D5FC.s")
+s32 func_8010D4DC(char *name, s32 mode) {
+    s32 ie = func_8010C920();
+    s32 len = func_8010D470(name);
+    s32 ret;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D664.s")
+    func_8010CD28(0xB1FF0000, (u8 *)name, len);
+    ret = func_8010D39C(0x202, len, mode, 0);
+    if (ret & 0x8000) {
+        ret |= 0xFFFF0000;
+    }
+    func_8010C958(ie);
+    return ret;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D728.s")
+s32 func_8010D56C(char *name, s32 attr) {
+    s32 ie = func_8010C920();
+    s32 len = func_8010D470(name);
+    s32 ret;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D7F0.s")
+    func_8010CD28(0xB1FF0000, (u8 *)name, len);
+    ret = func_8010D39C(0x303, len, attr, 0);
+    if (ret & 0x8000) {
+        ret |= 0xFFFF0000;
+    }
+    func_8010C958(ie);
+    return ret;
+}
+
+s32 func_8010D5FC(s32 fd) {
+    s32 ie = func_8010C920();
+    s32 ret = func_8010D39C(0x404, fd, 0, 0);
+
+    if (ret & 0x8000) {
+        ret |= 0xFFFF0000;
+    }
+    func_8010C958(ie);
+    return ret;
+}
+
+/* A zero-length reply returns without restoring the interrupt state: the ROM
+ * branches straight to the epilogue at 0x8010D6F8, past the call at
+ * 0x8010D6F0. func_8010D728 does the same at 0x8010D7A0. */
+s32 func_8010D664(s32 fd, u8 *buf, u32 len) {
+    s32 ie = func_8010C920();
+    s32 total = 0;
+    u32 n;
+
+    while (len != 0) {
+        n = func_8010D39C(0x505, fd, MIN(len, 0x8000), 0);
+        if (n == 0) {
+            return total;
+        }
+        func_8010CA84(0xB1FF0000, buf, n);
+        buf += n;
+        len -= n;
+        total += n;
+    }
+    func_8010C958(ie);
+    return total;
+}
+
+s32 func_8010D728(s32 fd, u8 *buf, u32 len) {
+    s32 ie = func_8010C920();
+    s32 total = 0;
+    u32 chunk;
+    u32 n;
+
+    while (len != 0) {
+        chunk = MIN(len, 0x8000);
+        func_8010CD28(0xB1FF0000, buf, chunk);
+        n = func_8010D39C(0x606, fd, chunk, 0);
+        if (n == 0) {
+            return total;
+        }
+        buf += n;
+        len -= n;
+        total += n;
+    }
+    func_8010C958(ie);
+    return total;
+}
+
+s32 func_8010D7F0(s32 fd, s32 offset, s32 whence) {
+    s32 ie = func_8010C920();
+    s32 ret = func_8010D39C(0x707, fd, offset, whence);
+
+    func_8010C958(ie);
+    return ret;
+}
