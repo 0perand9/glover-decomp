@@ -221,6 +221,11 @@ extern struct ActSkel *D_8029F5CC;
 extern Actor D_8029F5D8[];
 
 extern struct ActSkel *D_8029F970;
+
+/* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
+ * file reads the byte at +0x11 of the one in use. (code_801AE510.c) */
+extern struct ActSkel *D_8029FA60;
+
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
  * countdown, nonzero while one is running. (code_80197360.c)
  *

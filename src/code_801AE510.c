@@ -238,9 +238,6 @@ extern Src *D_80297900;
  * does not say. */
 extern s8 D_8029F487;
 extern Rank D_801ED938[];
-/* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
- * file reads the byte at +0x11 of the one in use. */
-extern s32 D_8029FA60;
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1A90,
  * 0x801F1AF8), DEFINED here in the ROM's order (glover.yaml;
