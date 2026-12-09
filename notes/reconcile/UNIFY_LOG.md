@@ -196,3 +196,4 @@ commit, `make objcheck` and `make verify` byte-for-byte.
 | `Node` (code_8011AB30.c), `Push`, bare `struct PlatPush` | 3 | `PlatPush` (Plat+0x40, 8). The flags are `s8` (as `u8` func_80158F84 changes) |
 | `Conf` (two files), bare `struct PlatConf` (`struct PlatConf`) | 3 | `PlatConf` (Plat+0x44, 0x18) as one `f32 unk00[6]`: code_8018E660.c indexes all six with one variable; the others' `unk0C[i]` is `unk00[3 + i]`, byte-identical |
 | `ObjCat`, `Cat`, two bare `struct PlatCat` (`struct PlatCat`) | 4 | `PlatCat` (Plat+0x50, 0x24), code_80165340.c's text. +0x20 is `s32` (as `s16` func_801735E8 changes; the loader only memcpy's to it) |
+| `ListB` | 4 | three were code_8014A5C0.c's sprite list at 0x8028D9C0 (`ObjB` sentinel, count, the display-list cursor at +0x78), now shared; code_8018B310.c's was its "Collect" list and is `CollectList` there |

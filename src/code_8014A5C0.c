@@ -33,18 +33,6 @@ typedef f32 Mtx4[4][4];
  * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
 
-/* unk78 is the display-list cursor the sprite draws advance (splat's
- * D_8028DA38). It is a member, not a scalar: func_8014B110 reaches it both as
- * bare %hi/%lo (one use per block) and as an `la` held in $s1 across three
- * calls (two uses in one block), which is exactly what one member reference
- * compiles to; the object also provably extends past it (D_8028DA40 =
- * head + 0x80 is referenced). See notes/nearmiss/README_func_8014B110.md. */
-typedef struct ListB {
-    /* 0x00 */ ObjB head;
-    /* 0x74 */ s32 count;
-    /* 0x78 */ Gfx *unk78;
-} ListB;
-
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
     /* 0x04 */ struct ObjC *prev;
@@ -418,7 +406,7 @@ void func_8014A760(ObjB *obj) {
 
 
 void func_8014A9D8(void) {
-    D_8028D9C0.head.next = D_8028D9C0.head.prev = &D_8028D9C0.head;
+    D_8028D9C0.sentinel.next = D_8028D9C0.sentinel.prev = &D_8028D9C0.sentinel;
     D_8028D9C0.count = 0;
 }
 
@@ -473,8 +461,8 @@ __inline void func_8014AB20(ObjB *node) {
     if (node->next != NULL) {
         return;
     }
-    p = D_8028D9C0.head.next;
-    while (p != &D_8028D9C0.head) {
+    p = D_8028D9C0.sentinel.next;
+    while (p != &D_8028D9C0.sentinel) {
         if (p == NULL) {
             func_80139D70(sprintf(D_8025D578, "oo la la\n"));
         }
@@ -551,8 +539,8 @@ void func_8014AD0C(void) {
     gfx->w1 = (u32)D_801ED430;
 
     if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.head.next;
-        while (p != &D_8028D9C0.head) {
+        p = D_8028D9C0.sentinel.next;
+        while (p != &D_8028D9C0.sentinel) {
             if (p->unk6C != 0) {
                 func_8014B110(p);
             }
@@ -598,8 +586,8 @@ void func_8014B03C(void) {
     gfx->w1 = (u32)D_801ED430;
 
     if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.head.next;
-        while (p != &D_8028D9C0.head) {
+        p = D_8028D9C0.sentinel.next;
+        while (p != &D_8028D9C0.sentinel) {
             if (p->unk6C == 0) {
                 func_8014B110(p);
             }

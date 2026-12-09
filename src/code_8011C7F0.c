@@ -102,11 +102,6 @@ typedef struct ObjC {
     /* 0x6F */ u8   unk6F;
 } ObjC; /* 0x70 */
 
-typedef struct ListB {
-    /* 0x00 */ ObjB head;
-    /* 0x74 */ s32  count;
-} ListB;
-
 typedef struct ListC {
     /* 0x00 */ ObjC head;
     /* 0x70 */ s32  count;
@@ -631,7 +626,7 @@ void func_8011CAF8(void) {
     for (i = 0; i < 38; i++) {
         func_80141720(&D_801F1B24[i].unk00);
     }
-    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
         bnext = b->next;
         func_80141720(&b);
     }
@@ -1020,7 +1015,7 @@ void func_8011CD50(s32 arg0) {
         }
         func_80141720(&k);
     }
-    for (ob = D_8028D9C0.head.next; ob != &D_8028D9C0.head; ob = obnext) {
+    for (ob = D_8028D9C0.sentinel.next; ob != &D_8028D9C0.sentinel; ob = obnext) {
         obnext = ob->next;
         func_8011FF08(ob);
         ob->next = NULL;

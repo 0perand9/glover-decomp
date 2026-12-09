@@ -1493,6 +1493,23 @@ typedef struct ObjB {
                                       * (sw $zero at 0x8014A4C4) */
 } ObjB; /* 0x74 */
 
+/* The list of screen sprites at 0x8028D9C0 (code_8014A5C0.c), with its count
+ * at head + 0x74 (a member, not a scalar: see that file's header comment) and
+ * the display-list cursor behind it.
+ * unk78 is the cursor the sprite draws advance (splat's D_8028DA38). It is a
+ * member, not a scalar: func_8014B110 reaches it both as bare %hi/%lo (one
+ * use per block) and as an `la` held in $s1 across three calls (two uses in
+ * one block), which is exactly what one member reference compiles to; the
+ * object also provably extends past it (D_8028DA40 = head + 0x80 is
+ * referenced). See notes/nearmiss/README_func_8014B110.md.
+ * Four files had a ListB; code_8018B310.c's was another list (CollectList).
+ * CHOICE: `sentinel`, as the other lists here (three files said `head`). */
+typedef struct ListB {
+    /* 0x00 */ ObjB sentinel;
+    /* 0x74 */ s32  count;
+    /* 0x78 */ Gfx *unk78;
+} ListB; /* 0x7C */
+
 /* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
  * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
  * count). code_801425D0.c's func_801431AC walks the pool by that stride and

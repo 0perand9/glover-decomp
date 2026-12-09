@@ -154,11 +154,6 @@ typedef struct Ambient Ambient;
  * unk10 the state to enter. */
 
 
-typedef struct ListB {
-    /* 0x00 */ ObjB head;
-    /* 0x74 */ s32  count;
-} ListB;
-
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
 extern ObjB   D_801F6440[];
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
@@ -567,7 +562,7 @@ void func_8010EBE8(void) {
     for (i = 0; i < 38; i++) {
         func_80141720(&D_801F1B24[i].unk00);
     }
-    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
         bnext = b->next;
         func_8011FF08(b);
         b->next = NULL;
