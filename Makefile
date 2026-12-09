@@ -619,7 +619,10 @@ build/src/code_801E7760.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pa
 # delay slot, which gas -O2 fills with the stack adjustment. func_8011BCB8
 # reads 39/42 at gas -O2 and is byte-exact at -O1.
 build/src/code_8011AB30.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8011AB30_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8011AB30.c.o: COMM_IN_ORDER := 1
 # code_80110520 and code_80117020, two more objects of the carved `main` blob.
 # -O2 (as recorded in their headers: no $fp frame, values in $s0-$s2 across
 # calls, delay slots filled). Assembler at -O1 like the rest of the blob, and
@@ -627,7 +630,10 @@ build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_80110520.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80110520.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80117020.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_80117020_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80117020.c.o: COMM_IN_ORDER := 1
 # code_80114740. -O2 with gas at -O1, measured: func_80116F4C is byte-exact
 # at gas -O1 and 21/51 with a length mismatch at -O2 (gas splits the lui/lw
 # of a global load into the jal delay slots the ROM leaves unfilled), and
@@ -643,7 +649,10 @@ build/src/code_80112830.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # epilogue unfilled; at gas -O2 the store of the fade pair moves into one and
 # func_8011A900 comes out 37 words against 39, at -O1 both are byte-exact.
 build/src/code_80118B70.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_80118B70_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80118B70.c.o: COMM_IN_ORDER := 1
 # code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
 # 48 functions). -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s7 across calls, loops are strength-reduced and delay slots are

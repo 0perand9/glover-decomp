@@ -1748,3 +1748,10 @@ D_801E7500 = 0x801E7500; // size:0xC
 D_801E7530 = 0x801E7530; // size:0x60
 D_801E75B8 = 0x801E75B8; // size:0xC
 D_801E76A0 = 0x801E76A0; // size:0x3
+// src/code_80118B70.c and src/code_8011AB30.c's .data: the same reason.
+// 0x801E66FF is D_801E6700[-1] as func_801198D0 forms it (a C relocation
+// against D_801E6700); D_801E66FC's slot is its two bytes and cc1's pad.
+D_801E66FC = 0x801E66FC; // size:0x4
+D_801E6700 = 0x801E6700; // size:0x4
+D_801E672C = 0x801E672C; // size:0x4
+D_801E6752 = 0x801E6752; // defined:True

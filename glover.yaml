@@ -3196,6 +3196,19 @@ segments:
       # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      # src/code_80117020.c's .data, ROM 0xE76B0..0xE76BC: three words between
+      # debris ("ey_get@G$0A@" below; "f_it" above, main_data_r6d).
+      # notes/code_80117020_DATA.md.
+      - [0xE76B0, .data, code_80117020]
+      - [0xE76BC, data, main_data_r6d]
+      # src/code_80118B70.c's .data, ROM 0xE76C0..0xE7730, and
+      # src/code_8011AB30.c's, ROM 0xE7730..0xE7784: flush against each
+      # other on the 16-byte boundary (no debris; the two objects' references
+      # do not overlap); "streambuf_it" debris above, main_data_r8d.
+      # notes/code_80118B70_DATA.md, notes/code_8011AB30_DATA.md.
+      - [0xE76C0, .data, code_80118B70]
+      - [0xE7730, .data, code_8011AB30]
+      - [0xE7784, data, main_data_r8d]
       # src/code_8011C7F0.c's .data, ROM 0xE7790..0xE86A6, vram 0x801E6790..
       # 0x801E76A6: the best times and their defaults, the levels, the
       # worlds, the captions, the difficulties, the state record and about
@@ -3576,6 +3589,16 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # src/code_80117020.c's .bss, vram 0x801F6DC0..0x801F7D2C (four ObjB
+      # blocks); src/code_80118B70.c's one word at 0x801F7D34 (the four bytes
+      # in front of it are not claimed); src/code_8011AB30.c's, vram
+      # 0x801F7D40..0x801F7D8C. The gaps are the fillers between.
+      - { start: 0xF6680, type: .bss, vram: 0x801F6DC0, name: code_80117020 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F7D2C, name: main_bss_r6 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F7D34, name: code_80118B70 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F7D38, name: main_bss_r7 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F7D40, name: code_8011AB30 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F7D8C, name: main_bss_r8 }
       # src/code_8011C7F0.c's .bss, vram 0x801F7D90..0x801F95BC, 16-aligned
       # behind code_8011AB30's last referenced word (0x801F7D88); its end is
       # the 16-aligned start of code_8012ACC0's less four bytes, which stay

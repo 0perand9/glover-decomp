@@ -41,12 +41,25 @@
 /* The sprite animation records, src/code_8010E0D0.c's table. */
 
 extern Unk801F1B24 D_801F1B24[];
-extern s32  D_801E66B4;
 extern char *D_801EADEC[];
-extern ObjB D_801F6DC0;
-extern ObjB D_801F6E38[];
-extern ObjB D_801F7578[];
-extern ObjB D_801F7CB8;
+
+/* THIS OBJECT'S DATA, defined here (notes/code_80117020_DATA.md).
+ *
+ * .data, vram 0x801E66B0..0x801E66BC: three words between two runs of linker
+ * debris ("ey_get@G$0A@" below, "f_it" above). Only the middle one is
+ * referenced. The other two are UNKNOWN: s32 is the smallest declaration
+ * that holds each place, not a recovered type. */
+s32 D_801E66B0 = 0;
+s32 D_801E66B4 = 5;
+s32 D_801E66B8 = 3;
+
+/* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ObjB, two
+ * arrays of sixteen and another ObjB, all globals on the ladder
+ * (notes/BSS_ALIGNMENT.md). include/variables.h declares none of them. */
+ObjB D_801F6DC0;
+ObjB D_801F6E38[16];
+ObjB D_801F7578[16];
+ObjB D_801F7CB8;
 
 void func_8011FF08(ObjB *node);
 void func_8010F23C(s32 n);

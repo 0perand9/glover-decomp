@@ -111,6 +111,26 @@
  */
 #include "common.h"
 #include "structs.h"
+
+/* THIS OBJECT'S .bss, vram 0x801F7D40..0x801F7D8C (notes/code_8011AB30_DATA.md),
+ * defined above variables.h because two of it are static, which a header
+ * cannot declare ahead of the definition, and its order is the order of
+ * first declaration. variables.h declares the nine globals.
+ *
+ * D_801F7D4C and D_801F7D64 are static: each is a 12-byte Vec3f at 4 mod 8
+ * directly behind another, which only a static's alignment allows
+ * (notes/BSS_ALIGNMENT.md); this file alone uses them. */
+Vec3f D_801F7D40;
+static Vec3f D_801F7D4C;
+Vec3f D_801F7D58;
+static Vec3f D_801F7D64;
+s32 D_801F7D70;
+s32 D_801F7D74;
+f32 D_801F7D78;
+s32 D_801F7D7C;
+s32 D_801F7D80;
+s32 D_801F7D84;
+s32 D_801F7D88;
 #include "functions.h"
 #include "variables.h"
 
@@ -119,41 +139,44 @@
  * src/code_80182090.c have the stop whole; +4 is the y of its position).
  * This file had used `Node`, its view of the "Plat_Push" block, for both. */
 
-extern Vec3f   D_801F7D40;
-extern Vec3f   D_801F7D4C;
-extern Vec3f   D_801F7D58;
-extern Vec3f   D_801F7D64;
 extern u8    *D_801F0118[];
-extern s32    D_801F7D70;
-extern s32    D_801F7D74;
-extern f32    D_801F7D78;
-extern s32    D_801E6744;
-extern s32    D_801E6748;
-extern s16    D_801E6752;
-extern f32    D_801E6730;
-extern f32    D_801E6734;
-extern f32    D_801E6738;
-extern f32    D_801E673C;
-extern f32    D_801E6740;
-extern f32    D_801E674C;
 extern f32    D_801EE1F8;
 extern f32    D_801EE248;
 extern f32    D_801EE298;
 extern u8     D_802999E8[];
 extern f32    D_80299A40[];
-extern s32    D_801F7D80;
-extern f32    D_801E677C;
-extern f32    D_801E6780;
-extern s32    D_801F7D7C;
-extern s32    D_801E6764;
-extern s32    D_801E6768;
-extern s32    D_801E676C;
-extern s32    D_801E6770;
-extern s32    D_801E6774;
-extern s32    D_801E6778;
-extern f32    D_801E6754;
-extern f32    D_801E6758;
-extern f32    D_801E675C;
+
+/* THIS OBJECT'S .data, vram 0x801E6730..0x801E6784 (ROM 0xE7730..0xE7784),
+ * in the ROM's order: 16-aligned and flush against code_80118B70's last
+ * word below (no debris there; the seam is the 16-byte boundary and the two
+ * objects' references, which do not overlap), "streambuf_it" debris above.
+ * notes/code_8011AB30_DATA.md. */
+f32 D_801E6730 = 2000.0f;
+f32 D_801E6734 = 2000.0f;
+f32 D_801E6738 = -4.0f;
+f32 D_801E673C = 0.8f;
+f32 D_801E6740 = 0.9f;
+s32 D_801E6744 = 5;
+s32 D_801E6748 = 4;
+f32 D_801E674C = 5000.0f;
+/* UNKNOWN: two zero bytes nothing references; an s16 at 0x801E6752 behind
+ * the float would otherwise sit at 0x801E6750. */
+s16 D_801E6750 = 0;
+s16 D_801E6752 = 304;
+f32 D_801E6754 = 0.9f;
+f32 D_801E6758 = 0.9f;
+f32 D_801E675C = 10.0f;
+/* UNKNOWN: a word nothing references; its bytes are 4.0f, which is why it
+ * is an f32 here (as code_80133E60's D_801EC790). */
+f32 D_801E6760 = 4.0f;
+s32 D_801E6764 = 100;
+s32 D_801E6768 = 100;
+s32 D_801E676C = 0;
+s32 D_801E6770 = -3700;
+s32 D_801E6774 = -4100;
+s32 D_801E6778 = -3865;
+f32 D_801E677C = 17.0f;
+f32 D_801E6780 = 900.0f;
 
 s32   func_80139CA0(u8 *arg0);
 void  func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
