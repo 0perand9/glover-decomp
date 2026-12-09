@@ -171,19 +171,21 @@ extern struct __osThreadTail_s {
     OSPri     priority;
 } __osThreadTail;
 
-/* Kernel state. __osCurrentTime at 0x802AD5E8 is the 64-bit software clock and
- * __osBaseCounter at 0x802AD5E0 is the CP0 Count value it was last aligned to;
- * osGetTime reads exactly those two and nothing else.
+/* Kernel state, timerintr.c's commons, declared here in the order the ROM
+ * lays them out (0x802AD5E0..0x802AD620): cc1 writes an object's `.comm`
+ * lines in the order of each symbol's FIRST declaration, headers included,
+ * and the SDK's linker allocated them in that order (Makefile,
+ * SDK_COMM_IN_ORDER). __osBaseCounter at 0x802AD5E0 is the CP0 Count value
+ * the software clock was last aligned to; __osViIntrCount at 0x802AD5E4 sits
+ * between it and __osCurrentTime, the 64-bit clock at 0x802AD5E8 (8-aligned);
+ * __osTimerServicesInit clears those three in that order, and osGetTime reads
+ * the first and the third. __osTimerCounter at 0x802AD5F0 is the CP0 Count
+ * value the timer list was last serviced at.
  */
-extern OSTime __osCurrentTime;
 extern u32    __osBaseCounter;
-
-/* __osViIntrCount sits at 0x802AD5E4, in the word between __osBaseCounter and
- * __osCurrentTime -- __osTimerServicesInit clears all three in that order.
- * __osTimerCounter is the CP0 Count value the timer list was last serviced at.
- */
-extern u32 __osViIntrCount;
-extern u32 __osTimerCounter;
+extern u32    __osViIntrCount;
+extern OSTime __osCurrentTime;
+extern u32    __osTimerCounter;
 
 extern u32  osGetCount(void);
 extern u32  __osDisableInt(void);

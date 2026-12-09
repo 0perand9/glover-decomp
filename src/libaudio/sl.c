@@ -14,10 +14,10 @@
  * of alSynDelete and the only place that clears the global, and the two list
  * primitives are called from synthesizer.c's free-list handling.
  *
- * alGlobals itself is left to the data splat. The reference's sl.c defines it
- * (`ALGlobals *alGlobals = 0;`), but a zero-initialised global lands in .bss
- * and the data segment holding 0x801F46D0 is not carved yet, so which object
- * owns that word is not decided here.
+ * alGlobals is this object's .data, vram 0x801F46D0, then twelve zero bytes up
+ * to sprite.c's data on the 16-byte line (--pad-data16). An explicit `= 0` is
+ * .data to this cc1, not .bss, which is why the word sits in the data run;
+ * the two functions above are its only writers (notes/SDK_DATA.md).
  *
  * The list primitives pin ALLink's layout: alLink writes the argument `to`
  * into +0x04 of the new node and `to`'s old successor into +0x00, so +0x00 is
@@ -25,6 +25,8 @@
  * because `ln` and `to` may alias, so the compiler cannot reuse the first.
  */
 #include "synthInternals.h"
+
+ALGlobals *alGlobals = 0;
 
 void alInit(ALGlobals *g, ALSynConfig *c)
 {

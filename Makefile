@@ -119,6 +119,19 @@ FIXUPFLAGS :=
 COMM_IN_ORDER :=
 # In a variable because the expression has commas, which $(if) would split on.
 COMM_IN_ORDER_CMD = sed -i -E 's/^\t\.comm\t([^,]+),/\t.globl\t\1\n\t.lcomm\t\1,/'
+# The SDK's counterpart, set to 1 per object. WHAT THE ROM SHOWS: an SDK
+# object's commons are one run in the order cc1 wrote their `.comm` lines,
+# each aligned to the power of two at or above its size, capped at 16 -- the
+# alignment gas records for a bare `.comm`, so the same as ld's, but NOT
+# ld's order: os/timerintr.c's five lie 4, 4, 8, 4, 16 and io/controller.c's
+# six 16, 16, 4, 1, 16, 1, which no sort by alignment produces
+# (notes/IO_REST_NOTES.md, correction 7; notes/SDK_DATA.md). So each
+# `.comm name,size` becomes `.globl name` plus a definition in .bss behind an
+# `.align` of that rule: the same global symbol, allocated by the assembler
+# in line order. An object that also has `.lcomm` statics must be checked
+# before it is switched on: gas allocates those as it meets them.
+SDK_COMM_IN_ORDER :=
+SDK_COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.comm\t/ { s = $$4 + 0; a = 1; k = 0; while (a < s && a < 16) { a *= 2; k++ }; printf "\t.globl\t%s\n\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n", $$3, k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
 # The *_auto.txt fragments are pure symbol assignments emitted by splat for
 # addresses it could not attribute to a split section (mostly .bss). They must
 # be fed to ld alongside the main script or the link fails on undefined refs.
@@ -207,6 +220,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD) build/$*.fixed.s)
+	$(if $(SDK_COMM_IN_ORDER),$(SDK_COMM_IN_ORDER_CMD))
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
 
@@ -672,6 +686,10 @@ SDK_IO_TUS := \
   src/libultra/io/vi.c \
   src/libultra/io/vigetnextframebuf.c \
   src/libultra/io/vimgr.c \
+  src/libultra/io/vitbl.c \
+  src/libultra/io/vimodentsclan1.c \
+  src/libultra/io/vimodepallan1.c \
+  src/libultra/io/vimodempallan1.c \
   src/libultra/io/vigetcurrcontext.c \
   src/libultra/io/visetevent.c \
   src/libultra/io/visetmode.c \
@@ -851,7 +869,8 @@ SDK_OS_TUS := \
   src/libultra/os/timerintr.c \
   src/libultra/os/jammesg.c \
   src/libultra/os/startthread.c \
-  src/libultra/os/initialize.c
+  src/libultra/os/initialize.c \
+  src/libultra/os/kdebugserver.c
 
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
@@ -884,10 +903,33 @@ build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
 # (_Ldunscale is byte-exact and has no FP constants) and is settled by
 # measurement. See MATCHING_GUIDE: the claim that the two routes leave .text
 # identical was wrong.
-build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles
+build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 build/src/libultra/libc/xldtob.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
 build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-
+# The SDK objects whose .data was cut out of the blobs on feat/data-sdk
+# (notes/SDK_DATA.md). Each object's .data ends short of the 16-byte line where
+# the next object's starts, and the zero bytes between are the original
+# linker's alignment, emitted from the object as aisetnextbuf.c's are.
+SDK_DATA16_TUS := \
+  src/libultra/os/initialize.c \
+  src/libultra/os/thread.c \
+  src/libultra/os/timerintr.c \
+  src/libaudio/reverb.c \
+  src/libaudio/sl.c \
+  src/libultra/io/vimgr.c \
+  src/libultra/io/siacs.c \
+  src/libultra/io/controller.c \
+  src/libultra/io/pimgr.c \
+  src/libultra/io/piacs.c \
+  src/libultra/io/vi.c
+$(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
+# Objects whose commons are allocated in line order (see SDK_COMM_IN_ORDER).
+build/src/libultra/os/timerintr.c.o: SDK_COMM_IN_ORDER := 1
+# The same for .rodata: each pool ends short of the next object's 16-byte line
+# and the zeros between are the object's trailing .align, not a blob.
+build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16
+build/src/libaudio/resample.c.o: FIXUPFLAGS := --sdk --pad-rodata16
+build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --pad-data16 --hilo-pad
 # The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
 # the io objects above and for the same reason, but here the three behaviours
 # --sdk selects are all load-bearing rather than incidental, because this is
@@ -936,6 +978,9 @@ $(foreach f,$(SDK_GU_TUS),build/$(f).o): FIXUPFLAGS := --sdk --no-pool-doubles
 # win and shed the 12 pad bytes, shifting everything above main_data's split by
 # 0xC -- which is exactly how the first landing attempt failed.
 build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-data16
+# lookathil.c: its five doubles end eight bytes short of perspective.c's run on
+# the 16-byte line, and the zeros between are its trailing .align.
+build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

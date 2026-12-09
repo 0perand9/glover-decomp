@@ -1,8 +1,13 @@
 /* os/initialize.c -- osInitialize, vram 0x801C7110-0x801C7320. One function,
- * 132 words, plus the object's own 16-byte .data at 0x801F43D0-0x801F43E0:
+ * 132 words, plus the object's own .data at 0x801F43D0-0x801F43F0:
  * osClockRate (the 8-byte OSTime whose halves the ROM writes as two sws at
- * +0x0/+0x4), osViClock at +0x8 and __osShutdown at +0xC, in declaration
- * order. The lower seam is pad_801C7104; the upper seam at 0x801C7320 is
+ * +0x0/+0x4), osViClock at +0x8, __osShutdown at +0xC and __OSGlobalIntMask
+ * at +0x10 (0x003FFF01), in declaration order, then twelve zero bytes up to
+ * thread.c's block on the 16-byte line (--pad-data16). The mask is read by
+ * the exception handler, setintmask.s and leointerrupt.c and written by the
+ * two global-int-mask accessors; none of them has data here, and the word is
+ * flush against __osShutdown, so it is this object's (notes/SDK_DATA.md).
+ * The lower seam is pad_801C7104; the upper seam at 0x801C7320 is
  * FLUSH (the function happens to end 16-aligned) and is os/getsr.s.
  *
  * Written as the SDK's own source (libreultra's src/os/initialize.c, single
@@ -15,7 +20,7 @@
  *   - frame 0x20; pifdata lives at 0x10(sp) (the read loop's la $a1,sp+0x10
  *     and the write loop's reload `lw $a1,0x10($sp)` pin both slots), clock
  *     at 0x14, initialised by `sw $zero,0x14($sp)` -- `u32 clock = 0`;
- *   - the __osFinalrom store to D_802AD3A0 sits in the delay slot of
+ *   - the __osFinalrom store sits in the delay slot of
  *     jal __osGetSR, storing addiu $v0,1 staged before the lui;
  *   - FPCSR is loaded lui(0x100)>>16 / ori -- FPCSR_FS|FPCSR_EV exactly;
  *   - each vector copy is three lw+sw pairs plus a fourth single pair, and
@@ -56,12 +61,17 @@ typedef struct {
 /* The boot globals, all bound by ABS() in os/parameters.s. */
 extern u32   osTvType, osResetType;
 extern u8    osAppNMIBuffer[];
-extern u32   D_802AD3A0;    /* the reference clones call this __osFinalrom */
 extern __osExceptionVector __osException;
 
 OSTime osClockRate = OS_CLOCK_RATE;
 s32    osViClock = VI_NTSC_CLOCK;
 u32    __osShutdown = 0;
+u32    __OSGlobalIntMask = OS_IM_ALL;
+/* The object's one uninitialised global and its whole .bss, at 0x802AD3A0: a
+ * flag osInitialize sets to TRUE and nothing in the ROM reads. The name is the
+ * references' (whose non-final-ROM arm has __kmc_pt_mode here instead; the
+ * TRUE store is __osFinalrom's). */
+u32    __osFinalrom;
 
 extern void bzero(void *b, s32 len);
 
@@ -69,7 +79,7 @@ void osInitialize(void) {
     u32 pifdata;
     u32 clock = 0;
 
-    D_802AD3A0 = TRUE;
+    __osFinalrom = TRUE;
     __osSetSR(__osGetSR() | SR_CU1);        /* enable fpu */
     __osSetFpcCsr(FPCSR_FS | FPCSR_EV);     /* flush denorm to zero, enable invalid op */
 

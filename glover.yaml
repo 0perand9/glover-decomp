@@ -739,11 +739,11 @@ segments:
       # for each of the two functions. The first reciprocal square root is
       # negated and the other two are not, which is why -1.0 appears at all.
       - [0xD280, .rodata, libultra/gu/lookat]
-      # 0xD2A0..0xD2C8: gu/lookathil.c's five doubles (--1.0, 1.0, 0.1, 1.0,
-      # 0.1), emitted by the C. The eight bytes at 0xD2C8 are the next
-      # object's alignment and stay in the asm run.
+      # 0xD2A0..0xD2D0: gu/lookathil.c's five doubles (--1.0, 1.0, 0.1, 1.0,
+      # 0.1), emitted by the C, then the eight zero bytes up to
+      # perspective.c's line, which are the object's trailing .align
+      # (--pad-rodata16 in the Makefile).
       - [0xD2A0, .rodata, libultra/gu/lookathil]
-      - [0xD2C8, rodata, main_rdata2c2gu1b]
       # gu/perspective.c: 0xD2D0..0xD310, 64 bytes. The same four doubles
       # twice -- 3.1415926/180.0, 2.0, 131072.0 and 2147483648.0 -- because
       # the assembler pooled each li.d where it met it and cc1 pools per
@@ -791,14 +791,12 @@ segments:
       # cc1's pool is 0x2C bytes -- 8 for the double, 0x24 for the nine-entry
       # table -- and the ROM's run is 0x30, because the original object's
       # section was padded up to the 16-byte line where reverb.c's begins.
-      # cc1 emits no trailing .align of its own (nothing follows the table in
-      # this TU), so those four bytes cannot come from the source. Leaving them
-      # inside this subsegment costs .rodata four bytes and shifts every later
-      # address: a full verify came back with 728 differing ranges, all of them
-      # a uniform four-byte slide. They are carried as their own splat blob
-      # instead, which is the same fix sirawdma.c's one padding byte needed.
+      # cc1 emits no trailing .align of its own, so the four zero bytes come
+      # from fixup_asm's --pad-rodata16 (Makefile), sirawdma.c's mechanism.
+      # (Before that existed they were a blob of their own: leaving them in
+      # this subsegment with nothing to emit them slid every later address by
+      # four.)
       - [0xD580, .rodata, libaudio/resample]
-      - [0xD5AC, rodata, main_rdata2c2y2]
       # reverb.c's own .rodata run: ROM 0xD5B0..0xD610, vram
       # 0x8010C5B0..0x8010C610. The assert pair, alFxParamHdl's eight-entry
       # jump table at 0xD5C0 and that function's two doubles ride in on the
@@ -859,20 +857,9 @@ segments:
       # last one in the ROM is #50 at 0xCF40 -- so the stamp oracle does not
       # apply here; the embedded __FILE__ string replaces it.
       #
-      # Still assembly, because func_801CD578 (813 instructions) is still a
-      # pragma and its .s carries the sixteen bytes verbatim. When it is
-      # decompiled the same treatment as the four raw-access objects below
-      # applies, and the recipe is already worked out: write the real
-      # assert() with `#line 715 "sprite.c"` (715 = 0x2CB, the immediate of
-      # the `addiu $a2, $zero, 0x2CB` at 0x801CE1C4, the only assert in the
-      # object; func_801CC118 references no rodata at all). cc1's pool is
-      # then 13 bytes -- 4 for "EX\0" rounded up, 9 for "sprite.c\0" -- three
-      # short of 0xD670, so extend this subsegment to 0xD680, mark
-      # D_8010C670 force_not_migration in symbol_addrs.txt and GLOBAL_ASM its
-      # .s into sprite.c after the function: the .align 3 spimdisasm writes
-      # ahead of that 8-byte constant pair supplies the three padding bytes,
-      # exactly as D_8010C690 does for sprawdma.c. The
-      # `- [0xD670, rodata, main_rdata2c2b]` line then goes away.
+      # The function is C now: the assert is written with `#line 715
+      # "sprite.c"` (0x2CB, the immediate at 0x801CE1C4), cc1's pool is 13
+      # bytes, and the three to 0xD670 are the object's --pad-rodata16 tail.
       - [0xD660, .rodata, sp/sprite]
       # The four SI/SP/PI raw-access objects below own their own .rodata runs.
       # Each is a single function whose only rodata is the pair the IRIX
@@ -909,12 +896,10 @@ segments:
       # (2^32) its unsigned-int-to-float conversion asks the assembler for as
       # "li.d". Not an assert pair and not a program constant -- the region map
       # previously recorded it as "a lone 30.0f", which was 0x41F00000 read as a
-      # single when it is the high word of the double. The remaining eight bytes
-      # to 0xD680 are the original linker's alignment of the next run and get
-      # their own subsegment, which works here only because 0xD678 is 4-aligned
-      # (spimdisasm drops the remainder of a run that starts unaligned).
+      # single when it is the high word of the double. The remaining eight
+      # zero bytes to 0xD680 are the original linker's alignment of the next
+      # run, emitted as this object's trailing .align (--pad-rodata16).
       - [0xD670, .rodata, libultra/io/aisetfreq]
-      - [0xD678, rodata, main_rdata2c2b]
       # sp/sprawdma.c: pool 0xD680..0xD68F ("EX" + "sprawdma.c"), 15 bytes, plus
       # the one padding byte at 0xD68F from its trailing .align 4
       # (--pad-rodata16 in the Makefile).
@@ -996,18 +981,14 @@ segments:
       # libc/xldtob.c's .rodata since 2026-10-30: the powers-of-ten ladder at
       # 0x8010C8B0, "NaN"/"Inf" at 0x8010C8F8/0x8010C8FC (file-scope statics,
       # in declaration order), then _Ldtob's pooled 1.0 and 1e8 at C900/C908.
-      # The object's .rodata section is 98 bytes; the subsegment closes at
-      # C910 because _Genld's "0" pad is NOT emitted by the C -- it references
-      # the blob byte by name (extern char D_8010C910[]), the D_80108CAC
-      # mechanism: only the resolved address matters for matching. (Letting
-      # the C emit the 2-byte literal made the section 98B and left the sliver
-      # a 6-byte, non-word-aligned remainder -- spimdisasm emits 4 of the 6,
-      # and everything above shifted -2 bytes: link errors "jump to a
-      # non-instruction-aligned address".)
+      # _Genld's "0" at 0x8010C910 is the C's own literal, and the fourteen
+      # zero bytes after it, up to the 16-byte line where `main`'s text
+      # begins, are the object's trailing .align (--pad-rodata16 in the
+      # Makefile), so the section is 0x70 and the run closes on 0xD920. (The
+      # object used to stop at C910 and reach the "0" by the blob's label,
+      # because the literal alone left a 6-byte, non-word-aligned remainder
+      # that spimdisasm truncated; the trailing .align removes the remainder.)
       - [0xD8B0, .rodata, libultra/libc/xldtob]
-      # _Genld's "0" pad at 0x8010C910 plus the run's tail padding.
-      - [0xD910, rodata, main_rdata2c2e]
-      - [0xD918, rodata, main_rdata2b]
       # === the `main` blob, vram 0x8010C920-0x80139D70, carved ==================
       #
       # This 185 KB subsegment had no translation unit at all. Twelve objects are
@@ -3259,10 +3240,16 @@ segments:
       - [0xF53A0, .data, libultra/gu/rotate]
       - [0xF53B0, data, main_data_b]
       # os/initialize.c's .data: osClockRate (the 8-byte OSTime at +0),
-      # osViClock (+8) and __osShutdown (+C), 16 bytes ending flush on the
-      # boundary at 0x801F43E0, where the rest of the run continues.
+      # osViClock (+8), __osShutdown (+C) and __OSGlobalIntMask (+10), then
+      # its --pad-data16 tail to the 16-byte line at 0x801F43F0. The next two
+      # are os/thread.c's five queue globals (0x801F43F0, eight bytes of pad)
+      # and os/timerintr.c's __osTimerList (0x801F4410, twelve of pad). Each is
+      # a sibling emitted at its object's text position, and nothing with text
+      # between initialize.c and drvrnew.c has .data, so the chain needs no
+      # filler. Ownership: notes/SDK_DATA.md.
       - [0xF53D0, .data, libultra/os/initialize]
-      - [0xF53E0, data, main_data_a]
+      - [0xF53F0, .data, libultra/os/thread]
+      - [0xF5410, .data, libultra/os/timerintr]
       # libaudio/drvrnew.c's .data: ROM 0xF5420..0xF55B0, vram
       # 0x801F4420..0x801F45B0. The six effect parameter tables alFxNew's
       # switch selects between (small room, big room, echo, chorus, flange and
@@ -3274,7 +3261,18 @@ segments:
       # old main_data_a, env.c's eqpower table onwards -- is hoisted in front
       # of the next sibling.
       - [0xF5420, .data, libaudio/drvrnew]
-      - [0xF55B0, data, main_data_a2]
+      # The rest of the old main_data_a2, one sibling per object, each at its
+      # text position and each closing on the next 16-byte line with its own
+      # --pad-data16 tail: env.c's eqpower[128] (0x801F45B0, exactly 0x100),
+      # reverb.c's L_INC and _loadOutputBuffer's three f32 statics
+      # (0x801F46B0, unreferenced; the owner is argued in notes/SDK_DATA.md),
+      # sl.c's alGlobals (0x801F46D0) and sprite.c's prev_bmbuf and sp_attr
+      # (0x801F46E0). No object with text between drvrnew.c and
+      # aisetnextbuf.c has any other .data, so no filler is needed.
+      - [0xF55B0, .data, libaudio/env]
+      - [0xF56B0, .data, libaudio/reverb]
+      - [0xF56D0, .data, libaudio/sl]
+      - [0xF56E0, .data, sp/sprite]
       # io/aisetnextbuf.c's one static: the byte at ROM 0xF56F0, vram
       # 0x801F46F0, which the function reads and writes as its hardware-fixup
       # flag. It is .data and not .bss even though it initialises to zero --
@@ -3299,11 +3297,9 @@ segments:
       # "&vi[0]" and "&vi[1]" written out by the compiler, so __osViCurr and
       # __osViNext are this object's own initialised data and not somebody
       # else's.
+      # The eight zero bytes after it, to io/vimgr.c's record on the 16-byte
+      # line at 0x801F4770, are the object's --pad-data16 tail.
       - [0xF5700, .data, libultra/io/vi]
-      # Eight bytes of the original linker's alignment padding: io/vi.c's data
-      # ends at 0x801F4768 and io/vimgr.c's begins on the 16-byte boundary at
-      # 0x801F4770. Nothing in the ROM references either word.
-      - [0xF5768, data, main_data_c_pre]
       # io/vimgr.c's .data, ROM 0xF5770..0xF578C, vram 0x801F4770..0x801F478C:
       # __osViDevMgr, the seven-word OSDevMgr the VI manager installs itself
       # into. It is .data and not .bss because it is explicitly zero-initialised
@@ -3312,54 +3308,43 @@ segments:
       # is closed by reference: every reference to these seven words anywhere in
       # the ROM is one of osCreateViManager's own, and there are no others.
       - [0xF5770, .data, libultra/io/vimgr]
-      - [0xF578C, data, main_data_c]
+      # From here to xprintf.c's strings every object closes its .data on the
+      # next 16-byte line with its own --pad-data16 tail (vimgr.c, siacs.c,
+      # controller.c, pimgr.c, piacs.c), so the zero runs that were fillers
+      # here are gone, and the four objects with NO text sit between them:
+      # io/vitbl.c's osViModeTable (0x801F4790, 42 records of 0x50) and the
+      # three single modes vi.c selects at boot (0x801F54D0, 0x801F5520,
+      # 0x801F5570). A text-less `.data` line has no `c` sibling to be emitted
+      # at, so splat writes it where it stands, like a filler: hoisted to just
+      # before the next sibling, which here is the object that follows it in
+      # the ROM. Ownership of every row: notes/SDK_DATA.md.
+      - [0xF5790, .data, libultra/io/vitbl]
       # io/siacs.c's one static: the created-once flag for the SI access
-      # mutex, ROM 0xF64B0, vram 0x801F54B0. .data and not .bss for the same
-      # reason as io/aisetnextbuf.c's flag -- cc1-sn0001 emits an explicitly
-      # zero-initialised static as ".data / .word 0". Four bytes exactly; the
-      # 0x1C zero bytes above it stay with the filler, because this object's
-      # .data needs no trailing alignment of its own (the next NAMED object's
-      # data is osViModeNtscLan1 at 0x801F54D0, which the filler covers).
-      # Ownership is closed by reference: 0x801F54B0 is read or written only
-      # by __osSiGetAccess and __osSiCreateAccessQueue.
+      # mutex, vram 0x801F54B0. .data and not .bss for the same reason as
+      # io/aisetnextbuf.c's flag -- cc1-sn0001 emits an explicitly
+      # zero-initialised static as ".data / .word 0". Ownership is closed by
+      # reference: 0x801F54B0 is read or written only by __osSiGetAccess and
+      # __osSiCreateAccessQueue.
       - [0xF64B0, .data, libultra/io/siacs]
-      # Twelve zero bytes: siacs.c's flag ends at 0x801F54B4 and the original
-      # linker put the next object's .data on the 16-byte boundary at
-      # 0x801F54C0. Nothing in the ROM references them.
-      - [0xF64B4, data, main_data_c2_pre]
       # io/controller.c's one initialised global: __osContinitialized, the
-      # ran-once flag osContInit tests and sets, ROM 0xF64C0, vram 0x801F54C0.
-      # .data and not .bss for the same reason as siacs.c's flag sixteen bytes
-      # below. Four bytes exactly; the twelve zero bytes above it stay with
-      # the filler as siacs.c's do, being the alignment of osViModeNtscLan1 at
-      # 0x801F54D0 rather than anything this object emits. Ownership is closed
-      # by reference: 0x801F54C0 is touched only by osContInit, the lui/lw at
-      # 0x801CF8C0 and the lui/sw at 0x801CF908. The chain is expressible
-      # because controller follows siacs in text (0x801CF7D0 < 0x801CF8C0) as
-      # it does in .data.
+      # ran-once flag osContInit tests and sets, vram 0x801F54C0. Ownership is
+      # closed by reference: 0x801F54C0 is touched only by osContInit, the
+      # lui/lw at 0x801CF8C0 and the lui/sw at 0x801CF908. The chain is
+      # expressible because controller follows siacs in text (0x801CF7D0 <
+      # 0x801CF8C0) as it does in .data.
       - [0xF64C0, .data, libultra/io/controller]
-      - [0xF64C4, data, main_data_c2]
-      # io/pimgr.c's .data, ROM 0xF65C0..0xF65DC, vram 0x801F55C0..0x801F55DC:
-      # __osPiDevMgr, the seven-word OSDevMgr record osCreatePiManager fills.
-      # .data and not .bss because it is explicitly zero-initialised, the same
-      # rule vimgr's header documents for __osViDevMgr; the record's shape and
-      # the first three offsets are fixed independently by osPiGetCmdQueue.
-      # main_data_c2 now ends where this begins; the 0x14 bytes above it are
-      # the tail of the old c2 range -- __osPiTable's head word at 0x801F55DC
-      # (piint.h), the `{&CartRomHandle, &LeoDiskHandle}` initialiser at
-      # 0x801F55E0, and the eight bytes of padding above it -- and they stay
-      # unattributed in main_data_c2b.
+      - [0xF64D0, .data, libultra/io/vimodentsclan1]
+      - [0xF6520, .data, libultra/io/vimodepallan1]
+      - [0xF6570, .data, libultra/io/vimodempallan1]
+      # io/pimgr.c's .data, vram 0x801F55C0..0x801F55E8: __osPiDevMgr, the
+      # seven-word OSDevMgr record osCreatePiManager fills, then __osPiTable
+      # and __osCurrentHandle[2] = {&CartRomHandle, &LeoDiskHandle}, each flush
+      # behind the one before. __osPiDevMgr's shape and first three offsets
+      # are fixed independently by osPiGetCmdQueue.
       - [0xF65C0, .data, libultra/io/pimgr]
-      - [0xF65DC, data, main_data_c2b]
-      # io/piacs.c's twin of the above, ROM 0xF65F0, vram 0x801F55F0, and the
-      # same closure: only __osPiGetAccess and __osPiCreateAccessQueue touch
-      # it.
+      # io/piacs.c's twin of siacs.c's flag, vram 0x801F55F0, and the same
+      # closure: only __osPiGetAccess and __osPiCreateAccessQueue touch it.
       - [0xF65F0, .data, libultra/io/piacs]
-      # main_data_c3 now runs only to 0xF6600: its last eighty bytes are the
-      # two pad strings below, and the eight-byte 16-boundary pad above xlitob's
-      # digits stays inside the xprintf section's own --pad-data16 tail. What
-      # remains raw here is twelve bytes: one OSMesgQueue record's worth.
-      - [0xF65F4, data, main_data_c3]
       # libc/xprintf.c's .data, ROM 0xF6600..0xF6650, vram
       # 0x801F5600..0x801F5650 (the LROM offset of its vram -- this chain is
       # listed in LROM): the 32-space and 32-zero pad strings _Printf's PUT/PAD
@@ -3454,6 +3439,28 @@ segments:
       # stay in main_bss_r50z, whose vram is where the link puts it.
       - { start: 0xF6680, type: .bss, vram: 0x802AAFF0, name: code_801BB710 }
       - { start: 0xF6680, type: bss,  vram: 0x802AB009, name: main_bss_r50z }
+      # The SDK's .bss below io/sptask.c (notes/SDK_DATA.md): os/initialize.c's
+      # __osFinalrom (0x802AD3A0, one common), twelve bytes of the original
+      # linker's alignment, os/kdebugserver.c's __osThreadSave (0x802AD3B0,
+      # 0x1B0, an object with no text, so its line stands where it is as a
+      # filler's would), os/seteventmesg.c's __osEventStateTab (0x802AD560,
+      # fifteen entries), main_bss_sdk2 (eight bytes of alignment) and
+      # os/timerintr.c's block. main_bss_r50z (behind the game objects'
+      # chain above) is hoisted in front of initialize.c's sibling; the two fillers and the text-less line in
+      # front of the next sibling, in this order. No object with text
+      # between os/initialize.c and sp/sprite.c has .bss of its own.
+      - { start: 0xF6680, type: .bss, vram: 0x802AD3A0, name: libultra/os/initialize }
+      - { start: 0xF6680, type: bss,  vram: 0x802AD3A4, name: main_bss_sdk1 }
+      - { start: 0xF6680, type: .bss, vram: 0x802AD3B0, name: libultra/os/kdebugserver }
+      - { start: 0xF6680, type: .bss, vram: 0x802AD560, name: libultra/os/seteventmesg }
+      - { start: 0xF6680, type: bss,  vram: 0x802AD5D8, name: main_bss_sdk2 }
+      # os/timerintr.c's five commons, 0x802AD5E0..0x802AD620, allocated in
+      # line order by SDK_COMM_IN_ORDER (Makefile).
+      - { start: 0xF6680, type: .bss, vram: 0x802AD5E0, name: libultra/os/timerintr }
+      # sp/sprite.c's four scissor statics, 0x802AD620..0x802AD630, flush
+      # against tmpTask. main_bss_r50z is hoisted in front of this sibling now;
+      # no object with text between sprite.c and io/sptask.c has .bss.
+      - { start: 0xF6680, type: .bss, vram: 0x802AD620, name: sp/sprite }
       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
       #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
       #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.

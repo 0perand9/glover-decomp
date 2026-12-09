@@ -28,8 +28,19 @@
  *
  * Boundaries: 12-byte pad ending at 0x801C7690 below (osSendMesg is under it),
  * 4-byte pad at 0x801C76EC above. Both ends pad-proved.
+ *
+ * .bss: the table itself, 0x802AD560, the object's one common. Its length is
+ * the references' OS_NUM_EVENTS, fifteen entries: the ROM bounds it at
+ * sixteen (timerintr.c's block starts at 0x802AD5E0) and cannot tell fifteen
+ * plus the original linker's eight bytes of alignment from sixteen, since
+ * .bss has no bytes in the image. The highest index the ROM itself uses is 8
+ * (leointerrupt.c's PI slot at 0x802AD5A0).
  */
 #include "osint.h"
+
+#define OS_NUM_EVENTS 15
+
+__OSEventState __osEventStateTab[OS_NUM_EVENTS];
 
 void osSetEventMesg(OSEvent event, OSMesgQueue *mq, OSMesg msg) {
     register u32 saveMask;
