@@ -409,3 +409,8 @@ also explains the four zero bytes at 0x801F0234 as cc1's own `.align 3`.
 `D_8029F170` (the footprint list `PtclList`, three objects), 0x8029F174 and
 0x8029F200 are this object's. It is next to code_8019A990's and
 code_801A8E30's blocks, which wait for feat/shared-types; done with them.
+
+### Shift test (at 9c2abc0)
+
+3007 symbols moved; all 6 references followed; no name of the object is a
+number; one unaligned raw hit, not a pointer.
