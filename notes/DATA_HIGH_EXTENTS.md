@@ -98,3 +98,71 @@ the rest stays in the filler `main_bss_r50z`.
 sizes there. `D_801F2197 = 0x801F2197;` is still generated and is harmless: no
 object names it (the one access is `D_801F2198 - 1`). `D_801F21DC` is
 `D_801F21BC + 0x20` in `hardcoded_syms.txt`, a debt of `code_8019A990.c`.
+
+### Shift test (`notes/stitchfree/shift_obj.sh`, at 966fea7)
+
+16 bytes in at the head of the object's `.data` and of its `.bss`: 2915
+symbols defined by objects in the shifted region all moved as expected; all
+66 references to this object's globals followed; `D_801F21DC` (an offset)
+moved; the one number left is `D_801F2197`, which nothing names. No word of
+the image changed that is not a relocation site. Raw words holding an address
+in the extents: 481 are halves of relocated `lui`s; one word-aligned
+(ROM 0x232258) and nine unaligned hits are in the RSP microcode's text
+(ROM 0xC3FC2..0xC4F1A) and the asset pack, none of them a boundary of a
+variable here except by chance (0x801F21FD, 0x801F2631 are odd addresses).
+
+## code_801B7B40 (hints, beams, launchers, shake, trails, weather)
+
+### `.data`: `[0x801F20F0, 0x801F2180)` defined; 0x801F2180 left in the filler
+
+| address | size | bytes | type | references |
+|---|---|---|---|---|
+| *0x801F20EC* | 4 | 00004010 | | none: fill in front of the 16-byte boundary; `code_801B6370`'s block ends below it |
+| 0x801F20F0 | 1 | 0 | `u8` (variables.h) | 801B7B40, 8011C7F0, 80133E60 |
+| 0x801F20F4 | 0xF | five RGB triples | `u8[5][3]` | 801B7B40 only (+0, +1, +2) |
+| 0x801F2104 | 4 | 0 | `s32` | 801B7B40 only |
+| 0x801F2108 | 4 | 0.0 | `f32` | 801B7B40 only |
+| 0x801F210C | 1 | 0 | `u8` | 801B7B40 only |
+| 0x801F2110..0x801F211C | 4 x 4 | 10, 60, 0.1, 0.05 | `f32` each | 801B7B40 only |
+| 0x801F2120 | 0x10 | the trail vertex | `Vtx` | 801B7B40 only |
+| 0x801F2130 | 0x50 | ten commands | `Gfx[10]` | 801B7B40 only (the G_DL in func_801BB0A4) |
+| 0x801F2180 | 1 | 0 | `u8` | 801B7B40 only. **Not defined**: see below |
+| *0x801F2181..0x801F218F* | 15 | 0 x11, then 00004010 | | none |
+
+The display list was decoded command by command against F3D's encoding (the
+annotation at each line); ten commands, the last `gsSPEndDisplayList()`,
+ending exactly at 0x801F2180. The colours: five triples whose bytes are all
+plausible RGB and whose count is the `func_80147000(5)`-style pick in
+func_801BB5C4 cannot be read off the ROM; the extent (15 bytes, then the s32 at
+0x801F2104 on its word) is what fixes five.
+
+`D_801F2180` is this object's by reference, but the bytes behind it up to
+code_801BB710's block are not anyone's (eleven zeros, then the fill word), so
+the object's `.data` really ends at 0x801F2181. A `data` subsegment cannot
+start there (spimdisasm works in whole words), and `--pad-data16` would emit
+zeros where the ROM has 00004010. So the byte stays `extern`, in
+`main_data_r49z` with the pad, exactly as code_80182090 leaves its s16 at
+0x801EFD44. It costs one variable that is a declaration and could be a
+definition; no address depends on it.
+
+### `.bss`: NOT DEFINED, blocked by the header rule
+
+The block is `[0x802AA700, 0x802AAFEB)`: s16 0x802AA700, Quake 0x802AA708,
+ObjB 0x802AA720, s32 0x802AA794, void *[2] 0x802AA798, ListO 0x802AA7A0,
+ObjB 0x802AA828, ObjB 0x802AA8A0, ListP 0x802AA918 (count at 0x802AA9D0),
+four unreferenced bytes at 0x802AA9D4 (or a ListP padded to 0xC0), Cue *
+0x802AA9D8, ListQ 0x802AA9E0 (count at 0x802AAF58), ListN 0x802AAF60 (count
+at 0x802AAFD0), Weather 0x802AAFD8. That is consistent with the 2/4/8 ladder
+everywhere except 0x802AA9D4. Below it nothing is referenced from 0x802A2108
+(code_801B6370's last byte) to 0x802AA700.
+
+What stops it: `include/variables.h` already declares four of these
+(`D_802AA708` Quake, `D_802AA7A0` ListO, `D_802AAF60` ListN, `D_802AAFD8`
+Weather), so by the rule at its top it must declare all of them, in address
+order, once the file defines them. The others are of types that are still
+per-file: `ObjB` is typedef'd in ten files, `Tip` in three, `Cue` means a
+different record in `code_801779C0.c`, `NodeQ` a different one in
+`code_80165340.c`, and `code_8011C7F0.c` declares `D_802AA918` and
+`D_802AA9E0` as `Link`. Declaring them in the header needs those reconciled
+first (notes/reconcile/), or the four taken back out of the header, which
+edits lower objects' files. Left for that decision.

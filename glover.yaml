@@ -3164,6 +3164,13 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_801B7B40.c's .data, ROM 0xF30F0..0xF3180, vram
+      # 0x801F20F0..0x801F2180 (notes/DATA_HIGH_EXTENTS.md). The byte at
+      # 0x801F2180 (D_801F2180) is the object's too but stays in the filler
+      # behind it: the fifteen bytes after it are not, and a `data` filler
+      # cannot start off a word boundary.
+      - [0xF30F0, .data, code_801B7B40]
+      - [0xF3180, data, main_data_r49z]
       # src/code_801BB710.c's .data, ROM 0xF3190..0xF363C, vram
       # 0x801F2190..0x801F263C: the cheat-code state and the 26-record code
       # table. Extent and evidence: notes/DATA_HIGH_EXTENTS.md. The word in
