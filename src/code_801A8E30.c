@@ -794,7 +794,6 @@ extern Unk801EFE48 D_801EFE48;
 /* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
  * Kinds 0x16 and 0x19 take a copy of the first. */
 extern f32 D_801F1760;
-void func_80133900(Actor *a);
 
 /* Dresses a new bullet.  A kind with no sprites (count 0) is a model: it
  * gets the kind's skeleton and whatever its kind needs -- size and

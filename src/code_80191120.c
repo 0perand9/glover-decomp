@@ -187,7 +187,6 @@ extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
  * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
  * match only because their call sites pass constants. */
 extern f32  func_80147460(f32 y, f32 x);
-extern void func_80133900(Unk300 *o);
 
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);

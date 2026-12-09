@@ -284,7 +284,6 @@ extern u32      D_80297BEC;
 extern ONode    D_802993A0;
 extern Vec3f     D_8029F398[];
 
-void func_80133900(Actor *a);
 s32 func_80133E24(Actor *a, f32 frame);
 s32 func_80139CA0(char *name);
 void func_80133B90(Actor *a, f32 b);
