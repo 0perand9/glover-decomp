@@ -336,3 +336,11 @@ nothing names it (it is `D_801F19B4 + 2`).
 end is not settled (0x8029F398..0x8029F3AC are referenced only by
 code_80165340, 0x8029F428 only by code_8018B310). Left with code_801AE510's
 block, which has the same question.
+
+### Shift test (`.data` only, at a901206)
+
+2945 symbols moved; the seven offset names moved; all 146 references
+followed; the one number is `D_801F19B6`, which nothing names. Every raw hit
+is in the asset pack or the microcode. The word at 0x801F1908 that the
+code_801B6370 test found not following is now `&D_801F1D84[22]`, a
+relocation.
