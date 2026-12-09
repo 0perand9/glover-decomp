@@ -19,16 +19,15 @@
  * declaration order of the statics below (P[5], rpi, pihi, pilo, zero) and
  * then the assembler's own pool -- the two copies of 0.5, one for the "+ 0.5"
  * and one for the "- 0.5", undeduplicated as that assembler always leaves
- * them. The eight zero bytes the ROM has at 0x8010C268 are NOT this object's:
- * they are the original linker aligning gu/libm_vals.s up to 0x8010C270, and
- * they stay in the surrounding asm rodata subsegment. The run's start is
+ * them. The eight zero bytes the ROM has at 0x8010C268 are the original
+ * linker's fill up to gu/libm_vals.s's 16-byte line, emitted as this object's
+ * trailing .align (--pad-rodata16), as for every SDK run here. The run's start is
  * 16-aligned, its position is between nothing below and libm_vals above, and
  * its order matches this object's position in .text -- rodata ordering assigns
  * it here.
  *
- * __libm_qnan_f at 0x8010C270 is a different object: four bytes on their own
- * 16-byte boundary with twelve of padding after, which is gu/libm_vals.s's
- * ".align 4" and the reason this object's pool cannot reach 0x8010C270.
+ * __libm_qnan_f at 0x8010C270 is a different object, gu/libm_vals.s: four
+ * bytes on their own 16-byte boundary with twelve of padding after.
  *
  * Boundaries. Below: the 8-byte pad at 0x801C4038 that ends gu/sqrtf.s, a
  * proof. Above: flush on 0x801C4190, where gu/lookat.c begins -- a flush bet,

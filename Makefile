@@ -992,6 +992,7 @@ build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-da
 # lookathil.c: its five doubles end eight bytes short of perspective.c's run on
 # the 16-byte line, and the zeros between are its trailing .align.
 build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
+build/src/libultra/gu/cosf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

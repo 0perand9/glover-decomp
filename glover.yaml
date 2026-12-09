@@ -740,18 +740,15 @@ segments:
       #
       # gu/cosf.c: 0xD210..0xD268. P[5], rpi, pihi, pilo and zero in
       # declaration order, then the period assembler's own pool -- two
-      # undeduplicated copies of 0.5, one per li.d, 8-aligned. The eight zero
-      # bytes at 0xD268 are NOT this object's: they are the original linker
-      # aligning gu/libm_vals.s's four bytes up to 0xD270, which that file
-      # asks for with .align 4. They stay in the asm run below, which is what
-      # lets cosf.c own its pool exactly -- cc1 emits 88 bytes and 88 bytes is
-      # what the subsegment is.
+      # undeduplicated copies of 0.5, one per li.d, 8-aligned. cc1 emits 88
+      # bytes; the eight zeros at 0xD268 are the original linker's fill up to
+      # the next object's 16-byte line, emitted as this object's trailing
+      # .align (--pad-rodata16), the convention every SDK run here follows.
       - [0xD210, .rodata, libultra/gu/cosf]
-      # 0xD268..0xD280: cosf.c's trailing alignment, then gu/libm_vals.s
-      # (__libm_qnan_f at 0xD270, 4 bytes on its own 16-byte boundary with 12
-      # of padding after -- a text-less object, which is why it has a rodata
-      # run and no .text).
-      - [0xD268, rodata, main_rdata2c2gu1]
+      # gu/libm_vals.s, an assembly object in the SDK with no text: .rdata
+      # holding __libm_qnan_f (0x7F810000) at 0xD270, then twelve zeros to
+      # lookat.c's line. It stays assembly, as the SDK has it.
+      - [0xD270, rodata, libultra/gu/libm_vals]
       # gu/lookat.c: 0xD280..0xD2A0, 32 bytes. -1.0 and 1.0 as doubles, once
       # for each of the two functions. The first reciprocal square root is
       # negated and the other two are not, which is why -1.0 appears at all.
