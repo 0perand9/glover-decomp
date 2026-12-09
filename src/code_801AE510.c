@@ -237,7 +237,6 @@ extern Src *D_80297900;
  * here; what it did instead (a second symbol, an accessor, a copy) the ROM
  * does not say. */
 extern s8 D_8029F487;
-extern s32 D_8029F5CC;
 extern Rank D_801ED938[];
 /* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
  * file reads the byte at +0x11 of the one in use. */
