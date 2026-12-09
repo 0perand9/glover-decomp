@@ -1,5 +1,6 @@
 #include "common.h"
 #include "libaudio/synthInternals.h"
+#include "audiomgr.h"
 
 /* IDO-COMPILED AUDIO OBJECT 1 of 3: vram [0x801BF800, 0x801C2C10), 93
  * functions in [0x801BF800, 0x801C2C08) and then IDO's own padding of .text
@@ -232,12 +233,6 @@ typedef struct {
     /* 0x40 */ s32 numDMABuffers;
     /* 0x44 */ s32 dmaBufferLength;
 } SeqConfig;
-
-typedef struct {
-    /* 0x00 */ u32 outputRate;
-    /* 0x04 */ u32 framesPerField;
-    /* 0x08 */ u32 maxACMDSize;
-} AMConfig;
 
 extern s32 osTvType;
 extern void func_801C2C10(void *sched, ALSynConfig *c, s32 pri, AMConfig *amc, s32 numBuffers, s32 bufferLength, s32 rate);
