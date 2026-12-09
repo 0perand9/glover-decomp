@@ -1,8 +1,8 @@
 #include "common.h"
 
-/* IDO-COMPILED AUDIO OBJECT 3 of 3: vram [0x801C3710, 0x801C4024), 9
- * functions, followed by a 12-byte zero pad (asm/pad_801C4024.s) and then
- * gu/sqrtf.s. Lower seam pad-proved: two zero words after func_801C35F0's
+/* IDO-COMPILED AUDIO OBJECT 3 of 3: vram [0x801C3710, 0x801C4030), 9
+ * functions in [0x801C3710, 0x801C4024), then IDO's padding of .text to 16
+ * bytes, then gu/sqrtf.s. Lower seam pad-proved: two zero words after func_801C35F0's
  * spent delay slot.
  *
  * Synthesizer construction: func_801C3758 calls the same drvrnew.c
@@ -10,8 +10,8 @@
  * (_init_lpfilter, 30.0f and 1000.0f constants). One pooled literal at
  * .rodata 0x8010C200.
  *
- * IDO-compiled like the two objects below it (see code_801BF800.c and
- * notes/FUNCTION_REGIONS.md). Every function is GLOBAL_ASM.
+ * IDO 7.1 -O2 -mips2, like the two objects below it (Makefile, IDO_TUS;
+ * notes/IDO_AUDIO.md).
  */
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801C3710/func_801C3710.s")

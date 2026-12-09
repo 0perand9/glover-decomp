@@ -1,7 +1,8 @@
 #include "common.h"
 
-/* IDO-COMPILED AUDIO OBJECT 1 of 3: vram [0x801BF800, 0x801C2C08), 93
- * functions, followed by an 8-byte zero pad (asm/pad_801C2C08.s).
+/* IDO-COMPILED AUDIO OBJECT 1 of 3: vram [0x801BF800, 0x801C2C10), 93
+ * functions in [0x801BF800, 0x801C2C08) and then IDO's own padding of .text
+ * to a multiple of 16 bytes.
  *
  * Until 2026-12-09 these bytes were the tail of asm/main1f2.s and were counted
  * as RSP microcode. They are CPU code, and NOT the game's compiler's: see the
@@ -22,9 +23,7 @@
  * an exp2 polynomial), its handler table and state are .data 0x801F3E00..,
  * its .bss is 0x802AB010.. -- none of which this file owns yet.
  *
- * Every function is GLOBAL_ASM. Decompiling them needs IDO in the build for
- * this file (the vendored tools/ido, tools/ido53); this project's cc1 cannot
- * produce `or` moves or the home-slot stores. Not attempted.
+ * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
  */
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801BF800.s")

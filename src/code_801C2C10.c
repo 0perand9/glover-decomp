@@ -1,8 +1,9 @@
 #include "common.h"
 
-/* IDO-COMPILED AUDIO OBJECT 2 of 3: vram [0x801C2C10, 0x801C3708), 7
- * functions, followed by an 8-byte zero pad (asm/pad_801C3708.s). Lower seam
- * pad-proved: two zero words after func_801C2BB0's spent delay slot.
+/* IDO-COMPILED AUDIO OBJECT 2 of 3: vram [0x801C2C10, 0x801C3710), 7
+ * functions in [0x801C2C10, 0x801C3708) and then IDO's padding of .text to
+ * 16 bytes. Lower seam pad-proved: two zero words after func_801C2BB0's spent
+ * delay slot.
  *
  * The audio manager. func_801C2C10 creates it: osCreateMesgQueue,
  * osCreateThread/osStartThread, alHeapDBAlloc, osAiSetFrequency,
@@ -11,8 +12,8 @@
  * osSendMesg). The shape is that of the SDK sample audio manager that many
  * games copied; the names are not recovered here.
  *
- * IDO-compiled like the object below it (see code_801BF800.c and
- * notes/FUNCTION_REGIONS.md). Every function is GLOBAL_ASM.
+ * IDO 7.1 -O2 -mips2, like the object below it (Makefile, IDO_TUS;
+ * notes/IDO_AUDIO.md).
  */
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801C2C10/func_801C2C10.s")

@@ -1,0 +1,83 @@
+# The three IDO-compiled audio objects
+
+`src/code_801BF800.c` (sequencer), `src/code_801C2C10.c` (audio manager),
+`src/code_801C3710.c` (synth/FX construction): vram [0x801BF800, 0x801C4030).
+Why they are IDO's and not cc1's is in `notes/FUNCTION_REGIONS.md`
+("main1f2"). The owner ruled on 2026-12-09 that IDO goes into the build for
+these three files only.
+
+## Compiler version and flags
+
+**IDO 7.1, `-O2 -mips2 -G 0`**, plus the usual `-non_shared -Xcpluscomm
+-Wab,-r4300_mul`. Measured by compiling small leaf functions of
+`code_801BF800` with both vendored compilers and every candidate flag set
+and comparing each word with the ROM (relocated words compared on opcode /
+upper half only):
+
+| flags | `func_801BF800` | `func_801BF824` | `func_801BF85C` | `func_801BFF40` | `func_801BFF9C` |
+|---|---|---|---|---|---|
+| ROM (words) | 9 | 14 | 9 | 8 | 8 |
+| 7.1 -O2 -mips2 | **9/9** | **14/14** | **9/9** | **8/8** | **8/8** |
+| 7.1 -O2 -mips1 | 9/9 | 14/14 | 5/10 | 4/9 | 8/8 |
+| 7.1 -O1 -mips2 | 9/9 | 0/19 | 2/10 | 8/8 | 8/8 |
+| 7.1 -O2 -g3 -mips2 | 1/10 | 9/15 | 2/10 | 6/9 | 6/9 |
+| 7.1 -O3 -mips2 | 1/10 | 9/15 | 2/10 | 6/9 | 6/9 |
+| 5.3 -O2 -mips2 | 9/9 | 5/15 | 9/9 | 8/8 | 8/8 |
+| 5.3 -O2 -mips1 | 9/9 | 5/15 | 5/10 | 4/9 | 8/8 |
+
+* **7.1 against 5.3** is decided by `func_801BF824` (a two-byte
+  variable-length number). Two different spellings of it are both 14/14 under
+  7.1 and 4/15 and 5/15 under 5.3: 5.3 gives the masked byte its own
+  temporary and comes out a word longer. Nothing else measured separates
+  them.
+* **-mips2**: -mips1 puts a load-delay `nop` behind every load whose result
+  is used by the next instruction; the ROM has none.
+* **-O2**: -O1 does not schedule; -O3 and -g3 both lose the `jr $ra` slot
+  fill. (asm-processor does not support -O3 anyway.)
+* **-G 0**: every global is `lui`-addressed, as in the rest of the ROM.
+* `-Wab,-r4300_mul` and `-Xcpluscomm` changed no byte of any test, including
+  integer, float and 64-bit multiplies; they are kept as the usual N64
+  settings.
+
+## Assembler: IDO's own
+
+IDO's `cc` runs cfe -> uopt -> ugen -> as1, and **as1** is the pass that
+schedules and fills delay slots. So the compiler is run all the way to an
+object and its bytes are used as they are; `cc -S` + GNU as would lose as1's
+scheduling and `tools/fixup_asm.py` (which emulates the *game's* assembler
+for cc1 output) has nothing to do here.
+
+A `GLOBAL_ASM` pragma in an IDO file is handled the standard way, by
+asm-processor (`tools/asm-processor/`, vendored from
+github.com/simonlindholm/asm-processor at f3b2f85, public domain): it
+compiles a dummy function of the same size in the pragma's place and
+overwrites it with the `.s` assembled by GNU as (`-march=vr4300 -G 0`), with
+`tools/asm-processor/prelude.inc` (noreorder, noat, splat's macros) in front.
+Not the project's `tools/asm_processor.py`, which splices cc1 assembly.
+
+Measured with every function still `GLOBAL_ASM`: the three IDO-built
+objects' `.text` is byte-identical to what the cc1 rule produced, plus the
+padding below, and `make objcheck` against a baseline made from the parent
+commit differs in exactly these three objects (section set only: IDO writes
+`.options`/`.mdebug` and no empty `.data`/`.bss`, all of which the linker
+script discards or ignores).
+
+## Section padding
+
+**IDO pads `.text` to a multiple of 16 bytes.** The three objects' `.text`
+came out 0x3410, 0xB00 and 0x920 bytes for 0x3408, 0xAF8 and 0x914 of
+functions, and the 8, 8 and 12 zero bytes are exactly the runs the ROM has
+after each object's last `jr $ra` slot (the "pad_801C2C08", "pad_801C3708",
+"pad_801C4024" segments of the earlier carve). Those segments are gone from
+`glover.yaml`: the padding is the compiler's and belongs to the objects.
+
+The data-section rules (.rodata, .data, .bss placement and padding) are
+measured in the data section of this note when the data lands.
+
+## Build rule
+
+`Makefile`, "IDO": `IDO_TUS` lists the three files, a static pattern rule
+builds them with `tools/asm-processor/build.py`, `IDO_CC := tools/ido/cc`
+(the recomp binaries ignore `-B` and find their passes beside themselves).
+Header dependencies come from `cc -M`; asm-processor writes `.asmproc.d` for
+the included `.s` files. Nothing else in the build changed.
