@@ -58,8 +58,8 @@ asm/main.s's block and code_8010E0D0's; its owner is not settled.
 | (none; flush on 16 behind code_80133E60) | | 0x801EC7A0 code_80139D70 | **done** (notes/code_80139D70_DATA.md) |
 | "aits..llocator" 0x801EC7FC | code_80139D70 | 0x801EC810 code_801425D0 (code_8013FBC0 has no .data) | **done** |
 | "00V?$ostream" 0x801EC8F4 | code_801425D0 | 0x801EC900 code_80145680 | done |
-| 0x801ED3C0 (0x1E6D3457, unreferenced; 16-aligned) | code_80145680 ends 0x801ED3C0 | 0x801ED3C0..0x801ED3E0: shared globals (0x801ED3C4 used by ~30 files, 0x801ED3C8/CC by code_8015C350, 0x801ED3D0 by ~12) that neither neighbour uses -- probably a text-less object; undecided | not done |
-| (16-aligned) | | 0x801ED3E0..0x801ED3F4 code_80147000 | not done |
+| 0x801ED3C0 (0x1E6D3457, unreferenced; 16-aligned) | code_80145680 ends 0x801ED3C0 | 0x801ED3C0..0x801ED3E0: shared globals (0x801ED3C4 used by ~30 files, 0x801ED3C8/CC by code_8015C350, 0x801ED3D0 by ~12) that neither neighbour uses -- claimed by code_80147000 by position and subject (notes/code_80147000_DATA.md) | done |
+| (16-aligned) | | 0x801ED3E0..0x801ED3F4 code_80147000 | done |
 | "DD@Z..?do" 0x801ED3F8 | code_80147000 | 0x801ED400 code_8014A5C0 | not done |
 | "@?$c" 0x801ED66C | code_8014A5C0 | 0x801ED670: code_80150110's word (data-high's, done) | |
 
