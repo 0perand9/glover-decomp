@@ -26,6 +26,19 @@ it, RENAMES.md (last section) every respelling.
   its definition; code_80133900.c's four functions and code_8010C920.c's
   three are in `functions.h`.
 
+- **Then by count of definitions:** `AnimSeg` (5 files; the tag completed),
+  `PlatCrumb` (4), `PlatPath` (9) with `Stop` taking in the loader's
+  `PathPoint` (+0x10 is a word: the reader's `lh 0x12` is cc1 narrowing it
+  to an s16 argument, measured). `unify.py` now finds the objcheck Python
+  through `PYTHON`; note that `unify.py run` REWRITES UNIFY_LOG.md (restore
+  it with git afterwards). After this: 300 named struct definitions in the
+  game files, 54 names defined twice or more (`Node` 11, `Col`, `Entry`,
+  `ObjC`, `ListC` 6 each).
+- **Next:** `PlatSpin` (twelve views of Plat+0x2C): `Vec3f` against indexed
+  `f32[3]` at +0x38..+0x5C, signedness at +0x08/+0x0A/+0x0E, `s32` against
+  `f32` at +0x20, and the loader's floats over the `SfxSlot` at +0x74, each
+  to measure; then `ActSkel`/`ActCol` and the 0x802991A0.. list heads.
+
 **RULING NEEDED: `Src.unk1C` / `Src.unk20`.** `D_8029F440[]` (the ball's
 seven pictures, code_801AE510.c binds each with func_8014FCF8 as a `Src`)
 is `Pal *[]` in code_8018B310.c (Src's layout exactly) and `Grid *[]` in
