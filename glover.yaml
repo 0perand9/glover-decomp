@@ -1076,7 +1076,30 @@ segments:
       # 0xB1FF0000, the exception vectors at 0x8010D860/0x8010D898, the
       # vector installer, the ICache/DCache invalidate loops, and an
       # exception dump that reads all 32 COP0 registers.
-      - [0xD920, asm, main]
+      #
+      # CORRECTION (2026-12-09, notes/FUNCTION_REGIONS.md): the "NOT C" above
+      # holds only from 0x8010D860 up. The same five counts split at that
+      # address are
+      #
+      #                          [0x8010C920,       [0x8010D860,
+      #                           0x8010D860)        0x8010E0D0)
+      #   COP0 (mfc0/mtc0/eret)          0                 51
+      #   cache                          0                  2
+      #   ld / sd (64-bit)               0                121
+      #   $k0 or $k1 as an operand       0                153
+      #   addiu $sp,$sp,-N prologue     20                  0
+      #   addu rd,rs,$zero (cc1 move)  164                  0
+      #
+      # so the lower 3904 bytes are 24 compiled functions in this ROM's own
+      # cc1 shape and the upper 2160 are the hand-written part. The lower part
+      # is SN's PC file-server client (PCinit/PCopen/PCcreat/PCclose/PCread/
+      # PCwrite/PClseek as commands 0x101..0x707 on the board's mailbox), which
+      # the game calls from code_80180A80.c and code_8011C7F0.c. 0x8010D860 is
+      # 16-aligned and the language changes there, so it is the seam; whether
+      # the lower part is one object or several cannot be told (no fill inside
+      # it, every seam FLUSH) and it is carved as one.
+      - [0xD920, c, code_8010C920]
+      - [0xE860, asm, main]
       # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
       #
       # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
@@ -1904,12 +1927,34 @@ segments:
       # 00000800 00000700 8C003F3F -- the third word is "lw $zero, 0x3F3F($zero)".
       - [0x0BC704, asm, pad_801BB704]
       - [0x0BC710, c, code_801BB710]
-      # One zero word of pad, then RSP microcode. Everything from 0x801BC710 up
-      # to the gu/ library at 0x801C4030 is RSP vector code, not CPU code, and
-      # is not decompilation work: the "functions" there use COP2 opcodes
-      # (0x4Axxxxxx), the RSP's lqv/sqv loads and its own branch encodings, and
-      # most of them never execute a jr $ra. Left as one asm subsegment.
+      # One zero word of pad, then RSP microcode from 0x801BC710 to 0x801BF800.
+      # That part is RSP vector code, not CPU code, and is not decompilation
+      # work: COP2 opcodes (0x4Axxxxxx), the RSP's lqv/sqv loads, and 171
+      # j/jal whose targets are IMEM addresses (0x040010xx-0x04001FFF) against
+      # 0 with a CPU target. It ends with `j 0x04001118; nop` and two zero
+      # words at 0x801BF7F8.
+      #
+      # CORRECTION (2026-12-09, notes/FUNCTION_REGIONS.md): this segment used
+      # to run on to 0x801C4030 and the whole of it was counted as "RSP
+      # microcode, not decompilation work". [0x801BF800, 0x801C4030) is 18,480
+      # bytes of CPU code: 159 j/jal with CPU targets (osCreateThread,
+      # osAiSetNextBuffer, alHeapDBAlloc x24, the syn* setters, ...) and 0
+      # with an IMEM target, no COP2 op, 21 stack frames, 0x801F40C0 a
+      # 43-entry table of its handlers. It was not compiled by the game's
+      # compiler: its moves are `or rd,rs,$zero` 357 times and `addu` twice,
+      # where every other byte of .text has `addu` (7,291 in the game's
+      # objects, 1,225 in the SDK's, 164 in code_8010C920) and never `or`;
+      # unused arguments are stored to their home slots in leaf functions
+      # (`sw $a1,4($sp)` at 0x801BF800), and float<->unsigned conversions use
+      # 0x4F800000. That is IDO's code. Three objects, both seams pad-proved
+      # (two zero words after a spent delay slot, 16-aligned next start).
       - [0x0BD70C, asm, main1f2]
+      - [0x0C0800, c, code_801BF800]
+      - [0x0C3C08, asm, pad_801C2C08]
+      - [0x0C3C10, c, code_801C2C10]
+      - [0x0C4708, asm, pad_801C3708]
+      - [0x0C4710, c, code_801C3710]
+      - [0x0C5024, asm, pad_801C4024]
       # === gu/, the SDK's graphics-utility library, 0x801C4030-0x801C61A0 ===
       # Twelve objects. The whole block is -O2 and went through the SDK's
       # assembler, not the game's: real ldc1/sdc1, li.s expanded inline,
