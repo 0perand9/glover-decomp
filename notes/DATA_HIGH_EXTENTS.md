@@ -607,3 +607,6 @@ Shift test (at db26932): all 3 references followed; 3276 symbols moved.
 
 Shift test (at bb6acdf): 2894 symbols moved; `D_801EEC3C` moved; all 116
 references followed; no raw word-aligned hit.
+
+Shift tests (at 20986b0, .bss pads): code_801A6820 34/34 references followed,
+code_801A8E30 38/38; every symbol in the shifted region moved.
