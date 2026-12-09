@@ -687,3 +687,24 @@ now points at the definition.
 Shift tests (at 76e71ed, each from a verified build, .bss pads): 8018A9D0
 13/13 references followed, 8018B310 81/81, 8018E380 7/7, 8018E660 29/29;
 every symbol moved, the offset names with them.
+
+### Above the enemies: `[0x8029F0E8, 0x8029F170)`
+
+| address | referenced by | decision |
+|---|---|---|
+| 0x8029F0F0 | 801425D0, 801A8E30 (`struct ActSkel *`, variables.h) | between code_80191120's block and code_80197360's word; either object's by position, neither references it. **Left** |
+| 0x8029F100 | code_80197360 only (`s32`) | on a 16-byte boundary. **Defined** in code_80197360 (a global: a four-byte variable aligns to 4 as a static too, so nothing shows `static`) |
+| 0x8029F110..0x8029F163 | code_8019A990 only | **Not defined**, see below |
+
+code_8019A990's sixteen words do not fit either alignment rule
+(notes/BSS_ALIGNMENT.md) as the file declares them: `Vec3f D_8029F124[2]`
+(0x18 bytes) sits at 4 mod 8, where a global of that size goes on 8 by the
+ladder and a static on 8 by divisibility; and `u8 D_8029F144[3]` is followed
+by a byte the object reads at 0x8029F146 that no declaration covers, and a
+`u8` at 0x8029F148 that the ladder (no alignment for one byte) would have put
+at 0x8029F147. So the declarations are not the original variables here: two
+separate twelve-byte statics at 0x8029F124 and 0x8029F130 would fit (a
+static of 12 aligns to 4), as would a 4-byte `D_8029F144`, but each means
+respelling matched code (`D_8029F124[1]`) and measuring it. Left for that
+work; nothing is defined in the block. (For feat/shared-types: no struct
+type is involved, only how code_8019A990 declares these.)

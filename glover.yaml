@@ -3633,6 +3633,10 @@ segments:
       # (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x802996A8, name: code_80191120 }
       - { start: 0xF6680, type: bss,  vram: 0x8029F0E8, name: main_bss_r41z }
+      # src/code_80197360.c's .bss: the word at 0x8029F100, on a 16-byte
+      # boundary between the enemies and code_8019A990's words.
+      - { start: 0xF6680, type: .bss, vram: 0x8029F100, name: code_80197360 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F104, name: main_bss_r42z }
       # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
       # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
       # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and
