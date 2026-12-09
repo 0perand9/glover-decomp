@@ -3450,7 +3450,7 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x802AA700, name: main_bss_r48z }
       # src/code_801BB710.c's .bss, vram 0x802AAFF0..0x802AB009: three
       # globals (notes/DATA_HIGH_EXTENTS.md). The last one's length is a
-      # minimum; the bytes above it, unreferenced up to os/initialize's .bss,
+      # minimum; the bytes above it, unreferenced up to the IDO audio objects' .bss at 0x802AB010,
       # stay in main_bss_r50z, whose vram is where the link puts it.
       - { start: 0xF6680, type: .bss, vram: 0x802AAFF0, name: code_801BB710 }
       - { start: 0xF6680, type: bss,  vram: 0x802AB009, name: main_bss_r50z }
