@@ -106,7 +106,8 @@ typedef struct Mdl {
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
     /* 0x34 */ struct Mdl *unk34;    /* first child */
     /* 0x38 */ struct Mdl *unk38;    /* next sibling */
-    /* 0x3C */ struct Part *unk3C;
+    /* 0x3C */ struct Hit *unk3C;  /* a point that rides the node; unk20/unk21 platform
+                                    * numbers func_8017DBA0 looks up */
 } Mdl;
 
 typedef struct ActSkel {
@@ -895,25 +896,10 @@ void func_801437E4(Actor *a) {
     }
 }
 
-/* What a model node's unk3C and each of its Sub entries point at: a point
- * that rides the node. `cur` and `unk0C` are its position this frame and
- * last, unk18/unk1A a size, unk20 an alpha and unk21 flags. Through unk3C,
- * unk20 and unk21 are platform numbers instead (func_8017DBA0 looks them
- * up). One type for both because the members used agree; nothing here shows
- * whether the original had one record or two. */
-typedef struct Part {
-    /* 0x00 */ Vec3f cur;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ u8    pad1C[0x4];
-    /* 0x20 */ u8    unk20;
-    /* 0x21 */ u8    unk21;
-} Part;
-
 typedef struct Sub {
     /* 0x00 */ u8    pad00[0x4];
-    /* 0x04 */ Part *unk04;
+    /* 0x04 */ Spr  *unk04;      /* a sprite that rides the node: its position, half-
+                                  * extents, alpha and flags are set here */
     /* 0x08 */ s16   unk08;
     /* 0x0A */ s16   unk0A;
     /* 0x0C */ s16   unk0C;
@@ -1000,7 +986,7 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
     s32 k;
     s16 i0, i1;
     s16 lo, hi;
-    Part *part;
+    Spr *part;
     Plat *plat;
 
     i0 = -1;
@@ -1283,8 +1269,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
 
     if (m->unk3C != NULL) {
         guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
-        m->unk3C->unk0C = m->unk3C->cur;
-        m->unk3C->cur = pos;
+        m->unk3C->unk0C = m->unk3C->unk00;
+        m->unk3C->unk00 = pos;
         if (m->unk3C->unk20 != 0) {
             plat = func_8017DBA0(m->unk3C->unk20);
             plat->act.unk34 = pos;

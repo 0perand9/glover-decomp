@@ -445,3 +445,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Slot` (code_8014A5C0.c, code_8011C7F0.c, code_801B7B40.c: the debris sprite) | `SprSlot` (structs.h) |
 | `Slot` (code_801425D0.c: D_801F0330[]) | `Kind`, code_801A8E30.c's name for the same table's record |
 | `Joint` (structs.h; D_801E76B0, D_801F95C8, D_801F95F0; a model node's unk3C in code_80182090.c) | `Hit`; `.unk22` -> `.flags`. `Hit.pad0C` -> `Vec3f unk0C` |
+| `Part` (code_801425D0.c) | `struct Hit *` at Mdl.unk3C (`.cur` -> `.unk00`); `Spr *` at Sub.unk04 |
