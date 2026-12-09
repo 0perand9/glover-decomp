@@ -150,121 +150,43 @@ zeros where the ROM has 00004010. So the byte stays `extern`, in
 0x801EFD44. It costs one variable that is a declaration and could be a
 definition; no address depends on it.
 
-### `.bss`: NOT DEFINED, blocked by the header rule
+### `.bss`: `[0x802AA700, 0x802AAFEC)`, defined (after feat/shared-types)
 
-The block is `[0x802AA700, 0x802AAFEB)`: s16 0x802AA700, Quake 0x802AA708,
-ObjB 0x802AA720, s32 0x802AA794, void *[2] 0x802AA798, ListO 0x802AA7A0,
-ObjB 0x802AA828, ObjB 0x802AA8A0, ListP 0x802AA918 (count at 0x802AA9D0),
-four unreferenced bytes at 0x802AA9D4 (or a ListP padded to 0xC0), Cue *
-0x802AA9D8, ListQ 0x802AA9E0 (count at 0x802AAF58), ListN 0x802AAF60 (count
-at 0x802AAFD0), Weather 0x802AAFD8. That is consistent with the 2/4/8 ladder
-everywhere except 0x802AA9D4. Below it nothing is referenced from 0x802A2108
-(code_801B6370's last byte) to 0x802AA700.
-
-**Unblocked (feat/shared-types, 2026-12-09):** every type is now shared
-(`ObjB`, `Tip`/`ListP`, `TipLine` for the 8-byte `Cue`, `NodeQ`/`ListQ`) and
-`include/variables.h` declares all thirteen as one run in address order, so
-the file can define them without a header change. What follows is how it
-stood before.
-
-What stopped it: `include/variables.h` already declares four of these
-(`D_802AA708` Quake, `D_802AA7A0` ListO, `D_802AAF60` ListN, `D_802AAFD8`
-Weather), so by the rule at its top it must declare all of them, in address
-order, once the file defines them. The others are of types that are still
-per-file: `ObjB` is typedef'd in ten files, `Tip` in three, `Cue` means a
-different record in `code_801779C0.c`, `NodeQ` a different one in
-`code_80165340.c`, and `code_8011C7F0.c` declares `D_802AA918` and
-`D_802AA9E0` as `Link`. Declaring them in the header needs those reconciled
-first (notes/reconcile/), or the four taken back out of the header, which
-edits lower objects' files. Left for that decision.
-
-### Shift test (`.data` only, at d08ba0d)
-
-2928 symbols in the shifted region moved as expected; all 51 references to
-the object's globals followed; no name of the object is a number; no raw word
-in the image holds an address in `[0x801F20F0, 0x801F2180)`.
-
-## code_801B6370 (the particle system)
-
-### `.data`: `[0x801F1B20, 0x801F20E4)`, 0x5C4 bytes
-
-| address | size | type | references |
+| address | size | type | gap before it |
 |---|---|---|---|
-| *0x801F1B18* | 8 | | none: `02001D00 00007F4D`, fill behind code_801B4010's block (its last referenced word is 0x801F1B14) |
-| 0x801F1B20 | 4 | `s32` = 0 | 801B6370 only |
-| 0x801F1B24 | 0x260 | `PclTex[38]` | 801B6370; 8010E0D0, 8011C7F0, 80112830, 80117020 (records by address); the WidgetDesc tables of other objects at 0x801EFD64.. and 0x801F0280.. (raw words in the blobs) |
-| 0x801F1D84 | 0x180 | `WidgetDesc[24]` | 801B6370 only |
-| 0x801F1F04 | 0x1E0 | `PclKind[24]` | 801B6370 only |
-| *0x801F20E4* | 0xC | | none: 8 zero bytes and the fill word 00004010 in front of code_801B7B40's block at 0x801F20F0 |
+| 0x802AA700 | 2 | `s16` | flush behind code_801B6370's pool |
+| 0x802AA708 | 0x14 | `Quake` | 6: the ladder (8 for 8 bytes or more) |
+| 0x802AA720 | 0x74 | `ObjB` | 4: ladder |
+| 0x802AA794 | 4 | `s32` | 0 |
+| 0x802AA798 | 8 | `Src *[2]` | 0 |
+| 0x802AA7A0 | 0x84 | `ListO` | 0 |
+| 0x802AA828 | 0x74 | `ObjB` | 4: ladder |
+| 0x802AA8A0 | 0x74 | `ObjB` | 4: ladder |
+| 0x802AA918 | 0xBC | `ListP` | 4: ladder |
+| 0x802AA9D4 | 4 | **unknown**, `u8[4]` | none referenced; see below |
+| 0x802AA9D8 | 4 | `TipLine *` | 0 |
+| 0x802AA9E0 | 0x57C | `ListQ` | 4: ladder |
+| 0x802AAF60 | 0x74 | `ListN` | 4: ladder |
+| 0x802AAFD8 | 0x14 | `Weather` | 4: ladder |
+| *0x802AAFEC* | 4 | | the filler, to code_801BB710's block at 0x802AAFF0 |
 
-Counts: 38 textures is the ROM's loop bound (`slti $v0,$s5,0x26` at
-0x801B6534) and 0x260 bytes is exactly the distance to 0x801F1D84; 24 kinds is
-func_801B66D4's clamp (0x17) and both 0x180 = 24 x 0x10 and 0x1E0 = 24 x 0x14
-are exactly the distances to the next table and to the pad. Every texture's
-name ends in NULs to +8 and every frames pointer is zero; every non-zero
-WidgetDesc pointer is 0x801F1B24 + k x 0x10 for k < 38, written as
-`(WidgetSub *)&D_801F1B24[k]`.
+All fourteen are globals (the header rule: `include/variables.h` declares
+the run, the unknown included). Every gap is the global ladder's except one:
+the `ListP` (Tip 0xB8 + count) ends at 0x802AA9D4, and the pointer behind it,
+which the ladder puts on 4, is at 0x802AA9D8. The four bytes are defined as
+an unknown variable of their own, the smaller claim; the other reading, a
+ListP padded to 0xC0, would change a shared type (not this branch's).
+Nothing would separate the two in the ROM, and `static` (BSS_ALIGNMENT.md)
+does not enter: a four-byte static aligns to 4 as well.
 
-The references from 801B6370 to 0x801F1B14 and 0x801F1B18 are
-`D_801F1B24[i - 1]` (addends -0x10, -0xC), not variables.
+Names of members other files use: `D_802AAFDC` (code_8011C7F0, Weather.unk04)
+and `D_802AAFE0` (code_8014A5C0's `Env`, a view of Weather from +8: its
+unk06, unk09, unk0A are Weather's unk0E, unk11, unk12) are offsets in
+`hardcoded_syms.txt`. For shared-types: `Env` is a second view of `Weather`.
 
-### `.bss`: `[0x8029FA80, 0x802AA700)`
-
-`ActBeh D_8029FA80[120]` then `Pcl D_802A2000[120]`: 120 x 0x50 =
-0x2580 ends exactly at 0x802A2000, and 120 x 0x120 = 0x8700 ends exactly at
-0x802AA700, where code_801B7B40's first variable is. Below, code_801B4010's
-last referenced address is 0x8029FA70. Only element 0's members are referenced
-by absolute address; nothing else lies in the 0x85F9 bytes splat had as one
-label behind 0x802A2107.
-
-### Names inside
-
-`D_801F1BE4`, `D_801F1CD4`, `D_801F1CE4`, `D_801F1D34` (records 12, 27, 28,
-33, which code_8011C7F0, code_80112830 and code_80117020 declare as arrays of
-their own) are offsets in `hardcoded_syms.txt`. The sizes in
-`symbol_addrs.txt` make every other name inside the tables (the blobs' raw
-pointers into the textures among them) an offset.
-
-### Shift test (at a8db19d)
-
-2892 symbols moved as expected; the four offset names moved; all 113
-references followed; no name of the object is a number. **One raw word does
-not follow**: ROM 0xF2908 (vram 0x801F1908) holds 0x801F1EE4, which is
-`&D_801F1D84[22]`, inside code_801A8E30's table of records (the ones holding
-function pointers 0x801AADDC / 0x801AB88C). splat left it as a `.float`
-because nothing gave it a reason to symbolise the word. It is the stitch
-`census.py` counts ("6 into .data"): it goes when that table is defined in C
-with `&D_801F1D84[22]` as the initialiser (code_801A8E30 is in this scope;
-see its section). The other word-aligned hits are in the asset pack (ROM
-0x10B74C and up) and in instruction streams; none of them is a pointer.
-
-## code_801B4010 (the ball)
-
-### `.data`: `[0x801F1B00, 0x801F1B18)`
-
-| address | size | bytes | type | references |
-|---|---|---|---|---|
-| *0x801F1AF8* | 8 | 00000000 400030C0 | | none; fill behind code_801AE510's last word (0x801F1AF4) |
-| 0x801F1B00 | 4 | 6.0 | `f32` | 801B4010 only |
-| 0x801F1B04 | 4 | 10 | `s32` | 801B4010 only (a particle kind) |
-| 0x801F1B08 | 4 | -6.0 | `f32` | 801B4010 only |
-| 0x801F1B0C | 4 | 0000FF00 | **unknown**, `u8[4]` | none |
-| 0x801F1B10 | 2 | 920 | `u16` | 801B4010 only (`lhu`) |
-| *0x801F1B12* | 2 | 0 | cc1's `.align 2` | |
-| 0x801F1B14 | 4 | 0 | `s32` | 801B4010; 801B6370's one hit is `D_801F1B24[i - 1]` |
-| *0x801F1B18* | 8 | 02001D00 00007F4D | | none; fill in front of code_801B6370 |
-
-### `.bss`: `[0x8029FA70, 0x8029FA74)`
-
-One `s32`, 801B4010 only. Below, code_801AE510's last referenced address is
-0x8029FA60 (an `s32`/pointer two files use); above, the twelve bytes up to
-code_801B6370's block at 0x8029FA80 are referenced by nothing and stay in
-the filler.
-
-### Shift test (at 8d546e7)
-
-2901 symbols moved as expected; all 13 references followed; no name of the
-object is a number; no raw word holds an address in either extent.
+Shift test (at a379e72, `.data` and `.bss` both padded): every symbol in the
+shifted region moved; the two offset names moved; all 268 references
+followed; one word-aligned raw hit, in the asset pack.
 
 ## code_801AE510 (the ball's handling)
 
@@ -289,9 +211,12 @@ object is a number; no raw word holds an address in either extent.
 The two eight-halfword tables are indexed by the ball kind; whether their
 last (zero) halfword is an element or alignment is not shown.
 
-### `.bss`: NOT DEFINED
+### `.bss`: NOT DEFINED (waits for the D_8029F440 ruling)
 
-The object's block is the ball's state, `[0x8029F430?, 0x8029FA64)`, and its
+`D_8029F440` (`Src *` against `s32`) is pending an owner ruling, and the
+header rule needs every one of this object's globals declared alike. Until
+then, as before: the object's block is the ball's state,
+`[0x8029F430?, 0x8029FA64)`, and its
 lower end is not settled: 0x8029F398..0x8029F3AC are referenced only by
 code_80165340 and 0x8029F428 only by code_8018B310, between code_801A8E30's
 0x8029F394 and this object's first own word 0x8029F430. The block holds the
@@ -341,13 +266,16 @@ functions, free-standing) are offsets in `hardcoded_syms.txt`;
 `D_801F19B2` is `defined:True`. `D_801F19B6` is still generated as a number;
 nothing names it (it is `D_801F19B4 + 2`).
 
-### `.bss`: NOT DEFINED
+### `.bss`: `[0x8029F210, 0x8029F398)` defined; the rest of the block left
 
-`D_8029F210` (the bullet list, five objects), 0x8029F214 and the word
-0x8029F394 (three objects) are this object's by position; the block's upper
-end is not settled (0x8029F398..0x8029F3AC are referenced only by
-code_80165340, 0x8029F428 only by code_8018B310). Left with code_801AE510's
-block, which has the same question.
+`BulletList D_8029F210` (0x188: the Bullet sentinel, 0x8029F214 its `next`,
+and the count at 0x8029F394). The block continues above it, since a new
+object cannot start at 0x8029F398, but what is there is not shown well
+enough to define: `Vec3f D_8029F398[]` is read only by code_80165340 (two
+elements by index, extent unknown: nothing is referenced from 0x8029F3B0 to
+0x8029F428, which only code_8018B310 reads), and where this block ends and
+code_801AE510's begins below 0x8029F430 is not settled. Only the list is
+claimed; the rest stays in the filler `main_bss_r44z`.
 
 ### Shift test (`.data` only, at a901206)
 
@@ -377,12 +305,20 @@ subsegment cannot start at 0x801F022E, so the array stays `extern` in
 `D_801F01BA` and `D_801F01BE` are `defined:True` and `D_801F020C` has its
 size in `symbol_addrs.txt`; no name in the range is a number after the split.
 
-### `.bss`: NOT DEFINED
+### `.bss`: NOT DEFINED (ownership too weak)
 
-The object's block is roughly `[0x80299930, 0x8029F164)`, interleaved with
-references from code_80191120, code_801A8E30 and code_8012C5E0 at its low end
-(0x80299930..0x802999E8), so its lower boundary needs the code_80191120
-block settled first. Not attempted.
+Re-examined after feat/shared-types (no type conflicts remain). The range
+`[0x80299930, 0x8029F164)` is not one object's block by reference: inside it
+other objects each have words they ALONE reference, interleaved with this
+object's -- 0x8029993C..0x80299944 (code_8012C5E0), 0x80299970..0x802999C4
+(code_801A8E30, code_80179810, code_80182090), 0x80299A1C (code_8012ACC0),
+0x80299A40 (code_8011AB30), 0x8029F0F0 (code_801425D0, code_801A8E30) and
+0x8029F100 (code_80197360) -- with 0x80299964 read by six objects. Only
+0x8029F110..0x8029F164 is this object's alone, and it cannot be the object's
+whole block, because the object also references 0x80299A10..0x80299FA0 far
+below. That is the shared band's shape again (a globals file, or data not
+in text order); the reference table does not say which file defined what.
+Left in the filler.
 
 ## code_801A6820 (footprints, shadows)
 
@@ -410,11 +346,14 @@ objects identical. So `ShadQuad` (include/structs.h, placed just ahead of
 `ActShad`, with `PtclVtx` moved up with it) is that, and the 8-alignment
 also explains the four zero bytes at 0x801F0234 as cc1's own `.align 3`.
 
-### `.bss`: not done
+### `.bss`: `[0x8029F170, 0x8029F204)`, defined
 
-`D_8029F170` (the footprint list `PtclList`, three objects), 0x8029F174 and
-0x8029F200 are this object's. It is next to code_8019A990's and
-code_801A8E30's blocks, which wait for feat/shared-types; done with them.
+`PtclList D_8029F170` (0x94: the 0x90-byte sentinel and the count at
+0x8029F200; 0x8029F174 is the sentinel's `next`). Below, code_8019A990's
+last word is 0x8029F160; above, code_801A8E30's bullet list starts at
+0x8029F210, a 16-byte boundary eight bytes past this block's end, which the
+global ladder (8 for 8 bytes or more) does not explain: an object boundary.
+The eight bytes stay in the filler.
 
 ### Shift test (at 9c2abc0)
 
@@ -631,13 +570,35 @@ That shape is what a separate, text-less "globals" object would look like,
 or what objects whose data does not follow their text would; either way the
 reference table does not say which file defined what. Left in the blob.
 
-### code_80165340: `[0x801EEBD0, 0x801EF47C)`, held
+### code_80165340: `[0x801EEBD0, 0x801EF47C)`, defined (after feat/shared-types)
 
-Clean by reference (fill "?is_bo" below, "ic_f" above; everything inside is
-80165340's or a member of a table it owns: `Quat` identity at 0x801EEBD8,
-`f32 D_801EEC14[11]` read [0..10], `u8 D_801EEC44[45][45]` + 3 pad, then the
-scalars to 0x801EF478). Not defined yet: its declarations use `NodeQ`, which
-feat/shared-types is unifying; doing it after that lands avoids a conflict.
+Fill on both sides ("?is_bo" below, "ic_f" above); every referenced word is
+code_80165340's, a few also read by 133E60, 162BE0, 179810, 19A990, 1A8E30
+or 1AE510 (`D_801EEC14`, `D_801EEC40`, `D_801EF444`, `D_801EF474`, all in
+variables.h). The layout, in definition order:
+
+| address | type | notes |
+|---|---|---|
+| 0x801EEBD0, 0x801EEBD4 | `NodeQ *` x2 | the "Blur" trails of func_8016A058 |
+| 0x801EEBD8 | `Quat` (0,0,0,1) | |
+| 0x801EEBE8, 0x801EEBEC | `f32` -0.4, `s32` 0 | |
+| 0x801EEBF0 | **unknown**, `u8[2]` | unreferenced |
+| 0x801EEBF2, 0x801EEBF4 | `s16` 257, `s32` 275 | |
+| 0x801EEBF8..0x801EEC04 | `f32` 7, 7, 8, 10 | |
+| 0x801EEC08, 0x801EEC0C | **unknown**, `f32` 10.0, 1.0 by their bytes | unreferenced |
+| 0x801EEC10, 0x801EEC12 | `u16` 28, 48 | |
+| 0x801EEC14 | `f32[11]` | [0] a reach (here and 1A8E30), [1..10] squash steps; [10] also read as `D_801EEC3C` (offset in hardcoded_syms.txt) |
+| 0x801EEC40 | `f32` 0.05 | |
+| 0x801EEC44 | `u8[45][45]` | the state-transition table, 0/1; + 3 bytes cc1 `.align 2` |
+| 0x801EF430..0x801EF458 | `f32` x11 | |
+| 0x801EF45C, 0x801EF460, 0x801EF464, 0x801EF468 | `s32` 20, `f32` 0, `s32` 4, `s32` 1 | |
+| 0x801EF46C..0x801EF471 | `u8` x6 FF 80 00 FF FF FF | + 2 bytes cc1 `.align 2` |
+| 0x801EF474, 0x801EF478 | `f32` 0.5, 10.0 | |
+
+`D_801EEC14`'s count: indices 0..10 are read (unk510 runs 1..10 and is
+reset when it passes 10; [0] by two functions), and the next variable is at
++0x2C. The grid's 45 is the row stride of the code (cc1's multiply by 45)
+and 2025 bytes plus the three pad bytes is exactly the extent.
 
 ## code_80150110: one word
 
@@ -654,3 +615,9 @@ no `.data` to define. code_80155B90 and code_8015C350's `.data` are inside
 the interleaved run at 0x801ED680.. (above): not done.
 
 Shift test (at db26932): all 3 references followed; 3276 symbols moved.
+
+Shift test (at bb6acdf): 2894 symbols moved; `D_801EEC3C` moved; all 116
+references followed; no raw word-aligned hit.
+
+Shift tests (at 20986b0, .bss pads): code_801A6820 34/34 references followed,
+code_801A8E30 38/38; every symbol in the shifted region moved.
