@@ -81,38 +81,6 @@ extern s32 D_802AA794;
  * its address in a register. */
 
 
-/* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
- * the player talks to it. src/code_80182090.c walks the same list as `Decal`
- * and names 0x08, 0x20 (an f32) and 0x24. It is NOT a NodeP, which the carve
- * had borrowed for it: 0x4A is not an id here. */
-typedef struct Tip {
-    /* 0x00 */ struct Tip *prev;
-    /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8 unk14;
-    /* 0x15 */ u8 unk15;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ u8 pad1A[0x12];
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 pad2E[0x52];
-    /* 0x80 */ void *unk80;
-    /* 0x84 */ Vec3f unk84;
-    /* 0x90 */ s16 unk90;
-    /* 0x92 */ s16 unk92;
-    /* 0x94 */ u8 pad94[4];
-    /* 0x98 */ u8 unk98;
-    /* 0x99 */ u8 pad99[0x17];
-    /* 0xB0 */ s16 unkB0;
-    /* 0xB2 */ u8 padB2[6];
-} Tip; /* 0xB8 */
-
-typedef struct ListP {
-    /* 0x00 */ Tip sentinel;
-    /* 0xB8 */ s32 count;
-} ListP;
-
 extern ListP D_802AA918;
 
 
@@ -389,35 +357,35 @@ void func_801B7C0C(void) {
         if (D_801EC7D2 == 0 && p->unk14 == 0) {
             if (p->unk15 == 0) {
                 bob = func_80149724(5.0f, D_802004E0, 0) * 10.0f;
-                p->unk90 = bob + 48.0f;
-                p->unk92 = 48.0f - bob;
+                p->unk78.unk18 = bob + 48.0f;
+                p->unk78.unk1A = 48.0f - bob;
                 bob = func_80149724(2.0f, p->unkB0 / 3.0f, 0);
                 dir.x = 1.0f;
                 dir.y = -0.5f;
                 dir.z = 0.0f;
                 func_801490AC(&dir, &dir, D_802004E0);
                 pos = p->unk08;
-                p->unk84.y = p->unk08.y + bob * 4.0f + 10.0f;
+                p->unk78.unk0C.y = p->unk08.y + bob * 4.0f + 10.0f;
                 pos.y += bob;
                 if (D_802004E0 & 1) {
-                    pos = p->unk84;
+                    pos = p->unk78.unk0C;
                     pos.x += func_80147000(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += func_80147000(7) - 3;
                     func_801B66D4(7, &pos, &dir, 0, 0);
                 }
                 if (func_80147000(0x14) == 1) {
-                    p->unk80 = D_802AA798[1];
+                    p->unk78.unk08 = D_802AA798[1];
                 } else {
-                    p->unk80 = D_802AA798[0];
+                    p->unk78.unk08 = D_802AA798[0];
                 }
-                p->unk98 = 0xF0;
+                p->unk78.unk20 = 0xF0;
             } else {
                 bob = func_80149724(10.0f, D_802004E0, 0) * 10.0f;
-                p->unk90 = bob + 48.0f;
-                p->unk92 = 48.0f - bob;
-                p->unk98 = (func_80149724(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
-                p->unk80 = D_802AA798[1];
+                p->unk78.unk18 = bob + 48.0f;
+                p->unk78.unk1A = 48.0f - bob;
+                p->unk78.unk20 = (func_80149724(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->unk78.unk08 = D_802AA798[1];
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }

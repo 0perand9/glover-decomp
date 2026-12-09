@@ -658,20 +658,9 @@ typedef struct Pool {
 } Pool;
 Pool *func_801B5458(s32 id);
 
-/* A record of the list at D_802AA918 (src/code_80182090.c's Decal, whose
- * shadows these are): a position, a height, the normal it lies on and an
- * opacity. */
-typedef struct Tip {
-    /* 0x00 */ struct Tip *prev;
-    /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8    pad14[0xC];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ Vec3f *unk24;
-    /* 0x28 */ u8    pad28[4];
-    /* 0x2C */ u8    unk2C;         /* lbu at 0x801A84D8 */
-} Tip;
-extern Tip D_802AA918;
+/* The hint-givers (Tip), whose shadows these are: a position, a height, the
+ * plane it lies on and an opacity. */
+extern ListP D_802AA918;
 
 /* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
  * load) and draws a shadow quad with func_801A77D8 under every bullet, every
@@ -878,8 +867,8 @@ void func_801A7B8C(void) {
                           D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
         }
     }
-    for (t = D_802AA918.prev; t != &D_802AA918; t = t->prev) {
-        func_801A77D8(&t->unk08, t->unk24, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+    for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
+        func_801A77D8(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
     }
 }
 

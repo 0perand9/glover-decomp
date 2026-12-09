@@ -1903,6 +1903,41 @@ typedef struct NodeP {
     /* 0x4A */ s16  unk4A;
 } NodeP; /* 0x4C */
 
+/* A hint-giver, "tip" to its allocator (func_8013FCDC(sizeof(Tip), 1, "tip")
+ * in code_80182090.c), a node of the registry at 0x802AA918 (ListP): a
+ * position, the plane under it and its height above that plane
+ * (code_80182090.c fills both from func_8015B524, whose out-parameter +0x24
+ * is; code_801A6820.c draws its shadow from them), and the sprite it is
+ * drawn as at +0x78.
+ * Four views in four files: Tip in three, Decal in code_80182090.c (+0x24 as
+ * a Vec3f there, which `&dc->unk24` passed as the plane ** contradicts), and
+ * code_8011C7F0.c walked the list through a bare link. code_801B7B40.c had the
+ * sprite flattened (unk80, unk84, unk90, unk92, unk98: its unk08, unk0C,
+ * unk18, unk1A, unk20).
+ * It is not a NodeP, which the carve of code_801B7B40.c had borrowed for it:
+ * +0x4A is not an id here.
+ * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as NodeO's;
+ * the other two called +0 `next`. */
+typedef struct Tip {
+    /* 0x00 */ struct Tip *prev;
+    /* 0x04 */ struct Tip *next;
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ u8    unk14;
+    /* 0x15 */ u8    unk15;
+    /* 0x16 */ s16   unk16;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ u8    pad1A[6];
+    /* 0x20 */ f32   unk20;
+    /* 0x24 */ struct ObjPlane *unk24;
+    /* 0x28 */ u8    pad28[4];
+    /* 0x2C */ u8    unk2C;          /* the shadow's opacity: lbu at 0x801A84D8 */
+    /* 0x2D */ u8    unk2D;
+    /* 0x2E */ u8    pad2E[0x4A];
+    /* 0x78 */ Spr   unk78;
+    /* 0xB0 */ s16   unkB0;
+    /* 0xB2 */ u8    padB2[6];
+} Tip; /* 0xB8 */
+
 /* Rgb: one definition for 3 files (8011C7F0, 8014A5C0, 801A8E30). The text is src/code_801A8E30.c's. */
 typedef struct Rgb {
     /* 0x00 */ u8 r;
@@ -2125,6 +2160,13 @@ typedef struct ListR {
     /* 0x00 */ NodeP sentinel;
     /* 0x4C */ s32   count;
 } ListR;
+
+/* The hint-givers' registry, 0x802AA918 (code_801B7B40.c). The count is a
+ * member: func_801B7BD0 is byte-exact only so (the measurement is there). */
+typedef struct ListP {
+    /* 0x00 */ Tip sentinel;
+    /* 0xB8 */ s32 count;
+} ListP;
 
 /* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
 typedef struct Level {

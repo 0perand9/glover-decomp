@@ -353,15 +353,6 @@ typedef struct Shadow {
     /* 0xE0 */ PolyInfo *unkE0;
 } Shadow;
 
-typedef struct Decal {
-    /* 0x00 */ struct Decal *next;
-    /* 0x04 */ u8 pad04[0x4];
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8 pad14[0xC];
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ Vec3f unk24;
-} Decal;
-
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8  pad04[0x8];
@@ -384,7 +375,7 @@ extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
 extern Group  D_802993A0;
-extern Decal  D_802AA918;
+extern ListP  D_802AA918;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -501,7 +492,7 @@ void func_80182090(s32 arg0) {
     Actor *actor;
     Actor *nextActor;
     Shadow *sh;
-    Decal *dc;
+    Tip *dc;
     Node2 *n;
     s32 i;
     s16 op;
@@ -768,7 +759,7 @@ void func_80182090(s32 arg0) {
         }
     }
 
-    for (dc = D_802AA918.next; dc != &D_802AA918; dc = dc->next) {
+    for (dc = D_802AA918.sentinel.prev; dc != &D_802AA918.sentinel; dc = dc->prev) {
         dc->unk20 = func_8015B524(&dc->unk08, &dc->unk24, &plat, 0);
     }
 }
@@ -948,23 +939,6 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 }
 
 /* What func_801835F4 builds or fills in, each as far as it does. */
-
-/* A hint-giver, "tip": src/code_801B7B40.c's Tip (the registry at
- * 0x802AA918, which this file walks as Decal). Its last 0x38 bytes are a
- * sprite. */
-typedef struct Tip {
-    /* 0x00 */ u8    pad00[0x8];
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8    unk14;
-    /* 0x15 */ u8    pad15[0x3];
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ u8    pad1A[0x12];
-    /* 0x2C */ u8    unk2C;
-    /* 0x2D */ u8    pad2D[0x4B];
-    /* 0x78 */ Spr   unk78;
-    /* 0xB0 */ s16   unkB0;
-    /* 0xB2 */ u8    padB2[0x6];
-} Tip; /* 0xB8 */
 
 /* src/code_80188F90.c's Node, a light. */
 typedef struct Light {
