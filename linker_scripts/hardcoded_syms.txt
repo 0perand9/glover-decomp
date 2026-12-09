@@ -259,6 +259,14 @@ D_801F1760 = D_801F0330 + 0x1430; /* code_801A8E30.c: D_801F0330[26].unkB0 */
 D_801F18CE = D_801F0330 + 0x159E; /* code_801A8E30.c: D_801F0330[28].unk9E */
 D_801F1998 = D_801F0330 + 0x1668; /* code_801A8E30.c: D_801F0330[29].unkA8 */
 
+/* Names for elements of src/code_80162BE0.c's zoom tables (its .data), which
+ * code_80139D70.c and code_80133E60.c declare as globals of their own.
+ * Offsets, not numbers; each is a debt of the file named. */
+D_801EEB80 = D_801EEB7C + 0x4; /* code_80139D70.c: D_801EEB7C[1] */
+D_801EEB84 = D_801EEB7C + 0x8; /* code_80133E60.c, code_80139D70.c: D_801EEB7C[2] */
+D_801EEB98 = D_801EEB94 + 0x4; /* code_80139D70.c: D_801EEB94[1] */
+D_801EEB9C = D_801EEB94 + 0x8; /* code_80139D70.c: D_801EEB94[2] */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

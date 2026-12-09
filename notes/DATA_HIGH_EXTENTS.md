@@ -577,3 +577,54 @@ they are code_80165340's (below this block), not this object's.
 
 Shift test (at 121cad8): 3109 symbols moved; all 45 references followed; no
 name of the object is a number; one raw word-aligned hit in the asset pack.
+
+## code_80162BE0 (the camera)
+
+### `.data`: `[0x801EEB70, 0x801EEBC8)` defined; 0x801EEBC8/9 left in the filler
+
+| address | bytes | type | references |
+|---|---|---|---|
+| *0x801EEB6C* | "char" | fill | |
+| 0x801EEB70, 0x801EEB74 | -30, 100 | `s32` (variables.h) | 80162BE0, 8018E660, 8019A990, 8011C7F0 |
+| 0x801EEB78 | 1 (+2 pad) | `s16` (variables.h) | 80162BE0, 8011C7F0 |
+| 0x801EEB7C | 0.8 1.2 1.6 | `f32[3]` | 80162BE0 (indexed by the 0..2 zoom step), 80139D70 ([0], [1]), 80133E60 ([2]) |
+| 0x801EEB88 | 0.2 0.5 0.7 | **unknown**, `f32[3]` by its bytes | none |
+| 0x801EEB94 | 0.8 1.2 1.6 | `f32[3]` | 80139D70 only (all three) |
+| 0x801EEBA0 | 0.2 0.5 0.7 | **unknown**, `f32[3]` by its bytes | none |
+| 0x801EEBAC | 0 (+3 pad) | `u8` (variables.h) | 80162BE0, 8018E660 |
+| 0x801EEBB0 | 20.0 | **unknown**, `f32` by its bytes | none |
+| 0x801EEBB4..0x801EEBC4 | 0.6 1.0 0.3 0 0 | `f32` x5 | 80162BE0 only |
+| 0x801EEBC8, 0x801EEBC9 | 0, 0 | `u8` x2, **not defined** (end off a word boundary) | 80162BE0 only |
+| *0x801EEBCA* | "?is_bo" | fill | |
+
+Owner by position: the run is fenced by linker fill on both sides, and the
+only object with text inside the right range that references it is
+code_80162BE0; code_80139D70 (lower) reads the second zoom table and
+rescales the first, code_80133E60 reads the zoom. The two unreferenced
+triples repeat the tail of a 0.8/1.2/1.6/0.2/0.5/0.7 pattern: they may be
+elements 3..5 of the two tables, which nothing shows; they are declared on
+their own as the smaller claim.
+
+### The rest of the shared band, `[0x801ED670, 0x801EEB70)`: NOT DONE
+
+Mapped and left, because ownership by reference does not decide it:
+- 0x801ED680..0x801ED8E0: 155B90, 15C350 and 165340 interleave word by word
+  (0x801ED680 is read by fifteen objects), with 18B310's 0x801ED710 inside.
+- 0x801ED8F0..0x801EDA80: tables read only by 180A80, 18B310, 191120,
+  1A8E30, 1AE510, 1BB710, i.e. objects whose own blocks are higher up.
+- 0x801EE1F8..0x801EE298 read only by code_8011AB30, 0x801EE8E4 by
+  code_8012ACC0/code_8012C5E0, 0x801EEB80.. by code_80139D70: lower objects'
+  data in the middle of the upper band.
+- 0x801EEB58 (191120) and 0x801EEB60..0x801EEB68 (15C350 with others),
+  between fills.
+That shape is what a separate, text-less "globals" object would look like,
+or what objects whose data does not follow their text would; either way the
+reference table does not say which file defined what. Left in the blob.
+
+### code_80165340: `[0x801EEBD0, 0x801EF47C)`, held
+
+Clean by reference (fill "?is_bo" below, "ic_f" above; everything inside is
+80165340's or a member of a table it owns: `Quat` identity at 0x801EEBD8,
+`f32 D_801EEC14[11]` read [0..10], `u8 D_801EEC44[45][45]` + 3 pad, then the
+scalars to 0x801EF478). Not defined yet: its declarations use `NodeQ`, which
+feat/shared-types is unifying; doing it after that lands avoids a conflict.

@@ -3222,6 +3222,12 @@ segments:
       # code_80180A80's debug-camera words. 0x801EFCA0, one byte two objects
       # use, ends off a word boundary in front of fill and stays in
       # main_data_r33z.
+      # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
+      # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
+      # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
+      # two bytes end off a word boundary and stay in main_data_r28z.
+      - [0xEFB70, .data, code_80162BE0]
+      - [0xEFBC8, data, main_data_r28z]
       # code_801779C0's .data, ROM 0xF0480..0xF0C74, vram
       # 0x801EF480..0x801EFC74: the positioned-sound range, the cue state and
       # the two cue tables (notes/DATA_HIGH_EXTENTS.md). The fill behind it

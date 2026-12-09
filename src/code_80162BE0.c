@@ -30,8 +30,48 @@ typedef struct ActCol {                        /* Actor.unkD8 */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
 
-extern f32    D_801EEB7C[];
-/* Two u8 globals, not `u8 D_801EEBC8[2]`: func_801648E0 reads, decrements and
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EEB70,
+ * 0x801EEBC8), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of these lines is the layout; the pads at
+ * 0x801EEB7A and 0x801EEBAD are cc1's `.align 2`.
+ *
+ * The camera's height and distance (include/variables.h declares them, with
+ * the zoom step D_801EEB78, 0..2). */
+s32 D_801EEB70 = -30;
+s32 D_801EEB74 = 100;
+s16 D_801EEB78 = 1;
+/* The zoom factor of each step. src/code_80139D70.c rescales the three from
+ * D_801EEB94 below, and names them as globals of their own (D_801EEB80;
+ * src/code_80133E60.c D_801EEB84): offsets in
+ * linker_scripts/hardcoded_syms.txt. */
+f32 D_801EEB7C[3] = { 0.8f, 1.2f, 1.6f };
+/* UNKNOWN. Three words nothing in the ROM references, 0.2f, 0.5f and 0.7f
+ * by their bytes; defined as what the bytes say because the next table's
+ * address depends on them. Whether they are three more elements of the
+ * zoom table the ROM does not show. */
+f32 D_801EEB88[3] = { 0.2f, 0.5f, 0.7f };
+/* The zoom factors D_801EEB7C is rescaled from (src/code_80139D70.c reads
+ * all three by name). */
+f32 D_801EEB94[3] = { 0.8f, 1.2f, 1.6f };
+/* UNKNOWN, as D_801EEB88: the same three values, nothing references them. */
+f32 D_801EEBA0[3] = { 0.2f, 0.5f, 0.7f };
+/* Set: button 13 only makes a sound (include/variables.h). */
+u8 D_801EEBAC = 0;
+/* UNKNOWN. A word nothing references, 20.0f by its bytes. */
+f32 D_801EEBB0 = 20.0f;
+/* The run-turn: the speed above which the eye turns behind the player, the
+ * factor, the angle window, the turn of this frame, and the slope rise. */
+f32 D_801EEBB4 = 0.6f;
+f32 D_801EEBB8 = 1.0f;
+f32 D_801EEBBC = 0.3f;
+f32 D_801EEBC0 = 0.0f;
+f32 D_801EEBC4 = 0.0f;
+/* This object's last two .data bytes, 0x801EEBC8 and 0x801EEBC9, NOT
+ * DEFINED: they end off a word boundary in front of fill ("?is_bo"), where a
+ * `data` filler cannot start; they stay in main_data_r28z (the
+ * code_80182090 precedent).
+ * Two u8 globals, not `u8 D_801EEBC8[2]`: func_801648E0 reads, decrements and
  * writes each back by absolute address (0x801649A0/D4, 0x80164A00/18); as an
  * array the first becomes `la $a0` and two 0($a0) (520/536). */
 extern u8     D_801EEBC8;
@@ -148,11 +188,6 @@ void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 a
     }
 }
 
-extern f32 D_801EEBB4;
-extern f32 D_801EEBB8;
-extern f32 D_801EEBBC;
-extern f32 D_801EEBC0;
-extern f32 D_801EEBC4;
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 
