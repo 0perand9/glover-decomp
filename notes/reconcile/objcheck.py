@@ -67,7 +67,40 @@ def address(name):
                 m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;", ln)
                 if m:
                     _ADDR.setdefault(m.group(1), int(m.group(2), 16))
+        # Last: the RSP microcode's SDK names (rspbootTextEnd, aspMainDataStart,
+        # ...), which build/rsp/*.o define rather than a linker_scripts line
+        # (Makefile). Their address is the one the link gave them, so this
+        # needs a linked build/glover.elf. Only those names: anything else
+        # still unknown is reported as before.
+        rsp = set()
+        for o in glob.glob(os.path.join(ROOT, "build", "rsp", "*.o")):
+            rsp |= set(elf_symbols(o))
+        for n, v in elf_symbols(os.path.join(ROOT, "build", "glover.elf")).items():
+            if n in rsp:
+                _ADDR.setdefault(n, v)
     return _ADDR.get(name)
+
+
+def elf_symbols(path):
+    """Defined symbols of an ELF32 big-endian file, name -> value."""
+    try:
+        d = open(path, "rb").read()
+    except OSError:
+        return {}
+    shoff, = struct.unpack_from(">I", d, 0x20)
+    shentsize, shnum = struct.unpack_from(">HH", d, 0x2E)
+    out = {}
+    for i in range(shnum):
+        sh = struct.unpack_from(">10I", d, shoff + i * shentsize)
+        if sh[1] != 2:               # SHT_SYMTAB
+            continue
+        st = struct.unpack_from(">10I", d, shoff + sh[6] * shentsize)
+        for k in range(sh[5] // 16):
+            name, value, size, info, other, shndx = struct.unpack_from(">IIIBBH", d, sh[4] + k * 16)
+            if name and shndx:
+                e = d.index(b"\0", st[4] + name)
+                out.setdefault(d[st[4] + name:e].decode(), value)
+    return out
 
 
 def s16(x):

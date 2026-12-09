@@ -33,9 +33,9 @@ still count as assembly because they are pragmas.
 | 0x8010C920-0x8010D860 | 3,904 | SN PC file-server client, `code_8010C920.c` | **yes -- done bar one** | see "main.s" below | certain |
 | of which `func_8010D170` | 556 | debugger command loop, still `GLOBAL_ASM` | yes, blocked on .rodata ownership | its `switch` table `jtbl_80100040` sits in `main_rdata`, owned by a blob | certain |
 | 0x8010D860-0x8010E0D0 | 2,160 | `asm/main.s`: SN exception vectors, vector installer, cache loops, `__osGetSR/__osSetSR`-shaped leaves, register dump, `eret` paths | no | 51 COP0 ops, 2 `cache`, 121 `ld/sd`, 153 `$k0/$k1` operands, 2 `eret`, 0 stack frames, 0 cc1 moves | certain |
-| 0x8011C720-0x8011C7F0 | 208 | `main_asmblob_8011C720`: rspboot | no | RSP code (`mtc0` on RSP regs, IMEM jumps `09000419`..`09000402`), exactly 0xD0 bytes; both neighbours end/start with complete cc1 functions | certain |
+| 0x8011C720-0x8011C7F0 | 208 | rspboot, now `src/rsp/rspboot.s` (armips; `notes/MICROCODE.md`) | no | RSP code (`mtc0` on RSP regs, IMEM jumps `09000419`..`09000402`), exactly 0xD0 bytes; both neighbours end/start with complete cc1 functions | certain |
 | 0x801BC70C | 4 | zero pad before the RSP text | no | lone zero after `jr $ra` slot, next is 16-aligned | high |
-| 0x801BC710-0x801BF800 | 12,528 | RSP microcode (graphics + audio ucode text) | no | 171 j/jal with IMEM targets (0x040010xx-0x04001FFF), **0** with a CPU target; COP2 and LWC2/SWC2 throughout; ends `j 0x04001118; nop` + two zero words | certain |
+| 0x801BC710-0x801BF800 | 12,528 | RSP microcode: gspF3DEX_fifo, gspSprite2D, aspMain text, now `src/rsp/*.s` (armips; `notes/MICROCODE.md`) | no | 171 j/jal with IMEM targets (0x040010xx-0x04001FFF), **0** with a CPU target; COP2 and LWC2/SWC2 throughout; ends `j 0x04001118; nop` + two zero words | certain |
 | 0x801BF800-0x801C2C08 | 13,320 | IDO audio object 1: sequencer, 93 functions | **yes, needs IDO** | see "main1f2" below | certain |
 | 0x801C2C10-0x801C3708 | 2,808 | IDO audio object 2: audio manager, 7 functions | **yes, needs IDO** | same | certain |
 | 0x801C3710-0x801C4024 | 2,324 | IDO audio object 3: synth/FX construction, 9 functions | **yes, needs IDO** | same | certain |

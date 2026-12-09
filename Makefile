@@ -193,12 +193,24 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
 # -L follows symlinks: a git worktree symlinks asm/ and assets/ back to the
 # primary checkout (they are generated, so untracked), and plain find would
 # silently descend into nothing and link a ROM with no assembly in it.
+#
+# RSP microcode (notes/MICROCODE.md). Each src/rsp/<name>.s is armips source
+# for one microcode, which writes its IMEM text and DMEM data as two raw
+# images; a two-section wrapper turns them into build/rsp/<name>.o, the
+# object glover.yaml's `o` segments place (text at 0x8011C720 / 0x801BC710
+# up, data at 0x801F2640 up). The wrapper defines the SDK's names for the
+# extents, <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the
+# OSTask setups in the C reference.
+ARMIPS     ?= armips
+RSP_UCODES := rspboot gspF3DEX_fifo gspSprite2D aspMain
+RSP_O_FILES := $(foreach n,$(RSP_UCODES),build/rsp/$(n).o)
 C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
 S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
 BIN_FILES := $(shell find -L assets -name '*.bin' 2>/dev/null)
 O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
              $(foreach f,$(C_FILES),build/$(f).o) \
-             $(foreach f,$(BIN_FILES),build/$(f).o)
+             $(foreach f,$(BIN_FILES),build/$(f).o) \
+             $(RSP_O_FILES)
 
 .PHONY: all split verify progress clean distclean check-tools objcheck \
         assets-extract assets-pack assets-verify
@@ -213,6 +225,20 @@ split: $(BASEROM)
 build/%.s.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) -o $@ $<
+
+# RSP microcode: armips writes the text and data images (the source opens
+# TEXT_BIN and DATA_BIN; rspboot has no data and writes an empty one).
+build/rsp/%.text.bin build/rsp/%.data.bin: src/rsp/%.s
+	@mkdir -p build/rsp
+	$(ARMIPS) -strequ TEXT_BIN build/rsp/$*.text.bin \
+	          -strequ DATA_BIN build/rsp/$*.data.bin $<
+
+build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
+	{ printf '%s\n' '.section .text' '.globl $*TextStart' '$*TextStart:' \
+	    '.incbin "build/rsp/$*.text.bin"' '.globl $*TextEnd' '$*TextEnd:'; \
+	  if [ -s build/rsp/$*.data.bin ]; then printf '%s\n' '.section .data' \
+	    '.globl $*DataStart' '$*DataStart:' '.incbin "build/rsp/$*.data.bin"' \
+	    '.globl $*DataEnd' '$*DataEnd:'; fi; } | $(AS) $(ASFLAGS) -o $@ -
 
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while

@@ -45,7 +45,7 @@ What the 19.48% is, measured from the linker map:
 |---|---|---|
 | 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/code_80133E60.c` shows the recipe (`notes/STITCH_FREE.md`) |
 | 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`src/code_801BF800.c`, `code_801C2C10.c`, `code_801C3710.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
-| 12,532 | RSP microcode (`main1f2`) | no |
+| 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `src/rsp/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
 | 2,160 | SN's hand-written exception code (`asm/main.s`) | no -- assembly in the original |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
 | 1,228 | linker fill and seam records | no |

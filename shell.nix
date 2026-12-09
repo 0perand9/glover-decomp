@@ -10,6 +10,7 @@ pkgs.mkShell {
     pkgs.python3
     pkgs.gcc                        # host cc for build tools
     pkgs.pkg-config
+    pkgs.armips                     # RSP microcode, src/rsp/*.s
   ];
   shellHook = ''
     export CROSS=mips-unknown-linux-gnu-
