@@ -34,14 +34,6 @@ extern u8 D_801EEC44[][45];
  * one record: func_801748D0 hands &D_802904D4 and an ActCol.unk178 entry to
  * the same search function.  The blocks below are the ones that hang off a
  * platform, as far as this file reads them, under the header's tags. */
-typedef struct PlatMvSpn {                 /* Plat.unk34; src/code_80179810.c's `Gear` */
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C[4];             /* an array: its address is tested against
-                                            * NULL (0x80174918) and [0] is an id */
-    /* 0x14 */ u8    unk14[0x20];
-    /* 0x34 */ Vec3f unk34;
-} ObjGear;
-
 /* Plat.unk50: a catapult's arm.  Read off func_801735E8, the only function
  * that looks inside one: where the thing thrown is drawn to (relative to the
  * platform), the push and the upward speed it leaves with, an armed flag,

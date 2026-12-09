@@ -43,28 +43,6 @@ typedef struct ColNode {
 /* One stop on an object's path. */
 
 
-/* What hangs off Plat+0x34: three couplings to other objects, each a factor
- * and the id of the objects driven.  This object's turn times unk10 scales a
- * velocity (unk00 plus the driven object's own unk34) given to the objects
- * with id unk14; its turn times unk18 becomes the Spin speed of the objects
- * with id unk1C; and its movement along unk28 times unk20 the Spin speed of
- * those with id unk24. */
-typedef struct PlatMvSpn {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[4];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16[2];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ s16   unk1C;
-    /* 0x1E */ u8    pad1E[2];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ s16   unk24;
-    /* 0x26 */ u8    pad26[2];
-    /* 0x28 */ Vec3f unk28;
-    /* 0x34 */ Vec3f unk34;
-} Gear;
-
 /* What hangs off Plat+0x58, handed to func_801BA700 with two points; one
  * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */

@@ -32,23 +32,6 @@ typedef struct ActSkel {
 typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 
-typedef struct PlatMvSpn {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ u8  unk0E[2];
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8  unk16[2];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ s16 unk1C;
-    /* 0x1E */ u8  unk1E[2];
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ s16 unk24;
-    /* 0x26 */ u8  unk26[2];
-    /* 0x28 */ f32 unk28[3];
-    /* 0x34 */ f32 unk34[3];
-} Rec40;
-
 /* The motion-blur trail func_801877C0 hangs off a platform. Only the two
  * fields it touches are named; the rest is the 0x580 bytes the allocation
  * asks for. */
@@ -1667,7 +1650,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         memcpy(&arg2->unk34->unk20, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk34->unk28[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk28.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1702,7 +1685,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         }
         memcpy(&arg2->unk34->unk0C, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk34->unk00[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk00.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1710,7 +1693,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->unk34 == NULL) {
             arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk34[0], *arg1, 0xC);
+        memcpy(&arg2->unk34->unk34.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }

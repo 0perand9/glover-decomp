@@ -927,6 +927,34 @@ typedef struct PlatStr {
     /* 0x1E */ u8    pad1E[0xA];
 } PlatStr; /* 0x28 */
 
+/* What hangs off Plat+0x34, "Plat_MvSpn" (0x40 bytes): three couplings to
+ * other objects, each a factor and the id of the objects driven. This
+ * object's turn times unk10 scales a velocity (unk00 plus the driven object's
+ * own unk34) given to the objects with id unk14; its turn times unk18 becomes
+ * the PlatSpin speed of the objects with id unk1C; and its movement along
+ * unk28 times unk20 the PlatSpin speed of those with id unk24.
+ * code_80179810.c's Gear (whose description that is), code_80182090.c's Rec40 (the loader, which indexes the two vectors
+ * as f32[3]; `(&v.x)[i]` here, byte-identical) and code_80165340.c's
+ * ObjGear. +0x0C is an array: code_80165340.c tests its address against
+ * NULL (0x80174918) and reads [0] as an id; the loader memcpy's two bytes to
+ * it. CHOICE of its length: two, all the room there is before the f32 at
+ * +0x10 (code_80165340.c had four, running over it). */
+typedef struct PlatMvSpn {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ s16   unk0C[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ u8    pad16[2];
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ s16   unk1C;
+    /* 0x1E */ u8    pad1E[2];
+    /* 0x20 */ f32   unk20;
+    /* 0x24 */ s16   unk24;
+    /* 0x26 */ u8    pad26[2];
+    /* 0x28 */ Vec3f unk28;
+    /* 0x34 */ Vec3f unk34;
+} PlatMvSpn; /* 0x40 */
+
 /* Which of a spinning platform's three axes turn: a byte each, and the
  * word they make, which code_80182090.c copies whole from a parent's
  * (lw/sw). The name is code_80182090.c's. */

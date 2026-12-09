@@ -192,3 +192,4 @@ commit, `make objcheck` and `make verify` byte-for-byte.
 | `Burst`, `Unk24` (`struct PlatDest`) | 2 | `PlatDest` (Plat+0x24, 0x10). +0x08 a word (loader `sw`, reader narrowed `lh 0xA`) |
 | `Orbit` (three files), bare `struct PlatOrbit` (`struct PlatOrbit`) | 4 | `PlatOrbit` (Plat+0x28, 0x4C). The loader's f32[3] at +0x18 is a `Vec3f`, its +0x28..+0x3A the `SfxSlot`; +0x44 a word read narrowed at +0x46 |
 | `Drv`, `Unk30`, `PlatAnim`, `ObjDef` (`struct PlatStr`) | 4 | `PlatStr` (Plat+0x30, 0x28), code_80179810.c's names. The loader only memcpy's and sets +0x1A |
+| `Gear`, `Rec40`, `ObjGear` (`struct PlatMvSpn`) | 3 | `PlatMvSpn` (Plat+0x34, 0x40). The loader's f32[3]s are `Vec3f`; +0x0C an `s16[2]` (code_80165340.c's `[4]` ran over the f32 at +0x10) |
