@@ -74,14 +74,12 @@ extern HiScore     D_801EA9E4[];
 /* The six best-times headings and the two page titles, one pointer per
  * language. */
 extern char       *D_801EABA8[][3];
-extern char       *D_801EAD80[];
 extern f32         D_801E6630;
 extern f32         D_801E6634;
 extern s32         D_801E6640;
 extern s32         D_801E66A0;
 extern f32         D_801F6CBC;
 /* The five rank labels, one pointer per language. */
-extern char       *D_801EABF0[][3];
 extern f32         D_801E6638;
 extern f32         D_801E663C;
 extern s32         D_801E6644;
@@ -312,31 +310,31 @@ void func_8011541C(char *title, s32 first) {
 
     func_801469E4(40.0f - D_801E6698, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
     func_80145680(1);
-    sprintf(buf, "%6s", D_801EABF0[0][D_801E7530[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[6][D_801E7530[0].unk56]);
     func_801469E4(D_801E6698 + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first].name);
     func_801469E4(D_801E6698 + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first].score / 60), (s16)(D_801E6790[first].score % 60));
     func_801469E4(D_801E6698 + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABF0[1][D_801E7530[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[7][D_801E7530[0].unk56]);
     func_801469E4(55.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 1].name);
     func_801469E4(170.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 1].score / 60), (s16)(D_801E6790[first + 1].score % 60));
     func_801469E4(235.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABF0[2][D_801E7530[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[8][D_801E7530[0].unk56]);
     func_801469E4(D_801E6698 + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 2].name);
     func_801469E4(D_801E6698 + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 2].score / 60), (s16)(D_801E6790[first + 2].score % 60));
     func_801469E4(D_801E6698 + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABF0[3][D_801E7530[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[9][D_801E7530[0].unk56]);
     func_801469E4(55.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 3].name);
     func_801469E4(170.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 3].score / 60), (s16)(D_801E6790[first + 3].score % 60));
     func_801469E4(235.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABF0[4][D_801E7530[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[10][D_801E7530[0].unk56]);
     func_801469E4(D_801E6698 + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 4].name);
     func_801469E4(D_801E6698 + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
@@ -376,15 +374,17 @@ void func_8011541C(char *title, s32 first) {
  *    fresh one (0x80116EE4).
  *  - the high-score loop has a counter of its own (`j`, $s4): sharing `i`
  *    with the two actor loops ($s0) trades their registers.
- *  - buf is recovered as 57..64 bytes (a BLK local rounds up to 8; the
- *    frame's other 16 bytes of locals are reload's). */
+ *  - buf is recovered as 49..56 bytes (a BLK local rounds up to 8; the
+ *    frame's other 24 bytes of locals are reload's). It read 57..64 while
+ *    the menu rows D_801EAD20[8] and [9] were symbols of their own; as rows
+ *    of one table (src/code_801EAB30.c) cc1 keeps one more slot itself. */
 s32 func_80115CE4(MenuInput *arg0, State *arg1) {
-    char buf[64];
+    char buf[56];
     s32 i;
     s32 j;
 
     func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
+    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
     func_80145680(0);
     D_801F6CC8[0].unk18 = 0x400;
     D_801F6CC8[0].unk1C = 0x400;
@@ -523,8 +523,8 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     }
     D_801F6C90 -= (D_801F6C90 - D_801F6CA8) / 5;
     D_801F6C94 -= (D_801F6C94 - D_801F6CAC) / 5;
-    func_801469E4(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD8C[D_801E7530[0].unk56], 1);
-    func_801469E4(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD80[D_801E7530[0].unk56], 1);
+    func_801469E4(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][D_801E7530[0].unk56], 1);
+    func_801469E4(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][D_801E7530[0].unk56], 1);
     switch (D_801E6644) {
     case -1:
         func_80145680(1);

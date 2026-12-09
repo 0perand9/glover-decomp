@@ -12,8 +12,15 @@ object's .data up should then be 16 higher, and everything from its .bss up
 """
 import struct, sys, collections
 
-DATA0, BSS0 = 0x801EC740, 0x801FA9E0          # where the two pads went in
-DATA_END, BSS_END = 0x801EC7A0, 0x801FB298    # the object's own extents
+import os
+# The object under test. The defaults are src/code_80133E60.c's; another
+# object sets SHIFT_DATA0/SHIFT_DATA_END/SHIFT_BSS0/SHIFT_BSS_END (hex). An
+# object with no .bss leaves SHIFT_BSS0 unset: nothing then moves by 2 * PAD.
+_e = lambda k, d: int(os.environ[k], 16) if k in os.environ else d
+DATA0, BSS0 = _e('SHIFT_DATA0', 0x801EC740), _e('SHIFT_BSS0', 0x801FA9E0)   # where the pads went in
+DATA_END, BSS_END = _e('SHIFT_DATA_END', 0x801EC7A0), _e('SHIFT_BSS_END', 0x801FB298)
+if 'SHIFT_DATA0' in os.environ and 'SHIFT_BSS0' not in os.environ:
+    BSS0 = BSS_END = 0xFFFFFFFF
 IMG_END = 0x802B0D10
 PAD = 16
 

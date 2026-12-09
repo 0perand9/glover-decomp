@@ -9,16 +9,26 @@
 set -e
 S=${1:?scratch dir}
 PY=${PYTHON:-python3}
-C=src/code_80133E60.c
+# Another object: SHIFT_C=src/x.c SHIFT_DATA_ANCHOR='first .data definition line'
+# [SHIFT_BSS_ANCHOR='first .bss definition line'] and the SHIFT_* extents
+# shiftcheck.py reads.
+C=${SHIFT_C:-src/code_80133E60.c}
+DA=${SHIFT_DATA_ANCHOR:-'s32 D_801EC740 = 1;'}
+BA=${SHIFT_BSS_ANCHOR-'s32 D_801FA9E0;'}
+export C DA BA
 git diff --quiet -- $C || { echo "$C has uncommitted changes"; exit 1; }
 mkdir -p $S/b0 $S/b1
 cp build/glover.elf build/glover.z64 build/glover.map $S/b0/
 $PY notes/stitchfree/xref.py dump $S/b0/xref.tsv
 $PY - <<'PYEOF'
-p = 'src/code_80133E60.c'
+import os
+p = os.environ['C']
 s = open(p).read()
-for a, pad in (('s32 D_801EC740 = 1;\n', 'u8 SHIFT_TEST_DATA[16] = { 0 };\n'), ('s32 D_801FA9E0;\n', 'u8 SHIFT_TEST_BSS[16];\n')):
-    assert s.count(a) == 1
+pads = [(os.environ['DA'] + '\n', 'u8 SHIFT_TEST_DATA[16] = { 0 };\n')]
+if os.environ['BA']:
+    pads.append((os.environ['BA'] + '\n', 'u8 SHIFT_TEST_BSS[16];\n'))
+for a, pad in pads:
+    assert s.count(a) == 1, a
     s = s.replace(a, pad + a)
 open(p, 'w').write(s)
 PYEOF

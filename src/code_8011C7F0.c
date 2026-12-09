@@ -415,8 +415,7 @@ extern u8     D_801E764C;
 extern f32    D_801F83E0;   /* the summary screen's fade distance */
 extern char  *D_801EAB54[];
 extern char  *D_801EAB60[];
-extern char  *D_801EAB78[];
-extern char  *D_801EAB84[];
+extern char  *D_801EAB78[][3];
 
 void   func_8012AD30(s32 arg0);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
@@ -1636,7 +1635,6 @@ extern s32   D_801F7F78;
 extern s32   D_801E75AC;
 extern s32   D_801E75B0;
 extern s32   D_801E75B4;
-extern char *D_801EADA4[];
 extern char *D_801EAEAC[][3];
 void func_8011CD50(s32 arg0);
 
@@ -1658,9 +1656,9 @@ void func_8011CD50(s32 arg0);
  *    of them is used: all nine call-saved registers are taken, so the
  *    second y giv lives at 0x64($sp), and 18, 0xFF, 1 and two addresses are
  *    materialised into $t1 at each use.
- *  - D_801EAE70[lang + 9] is one array with [lang]: with 0x801EAE94 as a
+ *  - D_801EADF8[13][lang] is one array with [10][lang]: with 0x801EAE94 as a
  *    symbol of its own the function is 973 words. 0x801EAEAC, the world
- *    names, is NOT part of it: as D_801EAE70[5 + world][lang] its address
+ *    names, is NOT part of it: as D_801EADF8[15 + world][lang] its address
  *    is related to the others and hoisted (954/975); the ROM forms it by
  *    itself inside the loop (0x8011EED8).
  *  - the times are `(s16)(t / 60)` and `(s16)(t % 60)` on the s16 member
@@ -1704,7 +1702,7 @@ void func_8011EAB8(void) {
             }
         }
         D_801F7E0C[11][0] = func_801469E4(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          D_801EADC8[D_801E7530[0].unk56], 1);
+                                          D_801EADB0[2][D_801E7530[0].unk56], 1);
         D_801E75B4 = 0;
         D_801E75B0 = 999;
         D_801F7F74 = 0;
@@ -1717,12 +1715,12 @@ void func_8011EAB8(void) {
             }
         }
         func_80145680(1);
-        D_801F7E0C[12][0] = func_801469E4((s16)(0x104 - func_80145928(D_801EAE70[D_801E7530[0].unk56], 1.0f, 1.0f) / 2),
+        D_801F7E0C[12][0] = func_801469E4((s16)(0x104 - func_80145928(D_801EADF8[10][D_801E7530[0].unk56], 1.0f, 1.0f) / 2),
                                           0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          D_801EAE70[D_801E7530[0].unk56], 0);
+                                          D_801EADF8[10][D_801E7530[0].unk56], 0);
         if (D_801F7F74 != 0) {
             D_801F7E0C[13][0] = func_801469E4(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                              D_801EAE70[D_801E7530[0].unk56 + 9], 0);
+                                              D_801EADF8[13][D_801E7530[0].unk56], 0);
         }
         func_80145680(0);
         func_80155AE4("timetrial");
@@ -1750,10 +1748,10 @@ void func_8011EAB8(void) {
                 if (D_801F7E08 != 0) {
                     D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
-                                                            D_801EAE70[D_801E7530[0].unk56 + 9], 0);
+                                                            D_801EADF8[13][D_801E7530[0].unk56], 0);
                     D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
-                                                            D_801EAE70[D_801E7530[0].unk56], 0);
+                                                            D_801EADF8[10][D_801E7530[0].unk56], 0);
                 } else {
                     D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1, D_802846F8, 0);
@@ -1779,15 +1777,15 @@ void func_8011EAB8(void) {
         switch (D_801E7530[0].unk56) {
         case 0:
             fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
-            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EADA4[D_801E7530[0].unk56], 1);
+            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EAD20[11][D_801E7530[0].unk56], 1);
             break;
         case 1:
             fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
-            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EADA4[D_801E7530[0].unk56], 1);
+            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][D_801E7530[0].unk56], 1);
             break;
         case 2:
             fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
-            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EADA4[D_801E7530[0].unk56], 1);
+            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][D_801E7530[0].unk56], 1);
             break;
         }
     }
@@ -2700,9 +2698,7 @@ extern u8     D_801F830C;
 extern ObjC  *D_801F83D8;
 extern Node   D_801F91B0;
 extern char  *D_801EAB9C[][3];
-extern char  *D_801EAC2C[];
-extern char  *D_801EAC38[];
-extern char  *D_801EAC50[];
+extern char  *D_801EAC2C[][3];
 u32  strlen(const char *s);
 void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(Node *n);
@@ -2734,24 +2730,23 @@ void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
  *    with the gravity a double (1.3; 1.1 for the trophy).
  *  - `x` is unsigned: the conversion from double is the 2147483648.0 kind.
  *
- * AN UNUSED LOCAL THE FRAME REQUIRES: `sp30`. The frame is 0xB8. The code
- * touches 0x10..0x2B($sp) (outgoing arguments) and the saved registers from
- * 0x70($sp) up; 0x30..0x6F, 0x40 bytes, are never read or written. cc1
- * accounts for 0x38 of them by itself: seven pseudos end up without a
- * register and are given a slot each that reload then never uses (the -da
- * dumps show them: each is left behind by combine as a `(use)` at a label --
- * the three loop entry tests that become `blez`, the D_801EAC38 address
- * whose `la` stays behind its folded first use, and the three bounce
- * counters' sign extensions). Without a declaration the function is 859/861:
- * `addiu $sp,-0xB0`. An 8-byte aggregate makes it 0xB8 and every word match;
- * its type and what it was for the ROM cannot show. Built without it and
- * still 0xB0: the width in a local of each type, the unsigned result as
- * s16/u16/s32, the conditional-expression form of the bank, three places for
- * `i = 0`.
+ * THE FRAME. It is 0xB8. The code touches 0x10..0x2B($sp) (outgoing
+ * arguments) and the saved registers from 0x70($sp) up; 0x30..0x6F, 0x40
+ * bytes, are never read or written. They are all cc1's: pseudos that end up
+ * without a register get a slot each that reload then never uses (the -da
+ * dumps show them, each left behind by combine as a `(use)` at a label --
+ * the three loop entry tests that become `blez`, the address of the
+ * messages table whose `la` stays behind its folded first use, the three
+ * bounce counters' sign extensions, and one more address of that table).
+ * While "WELL", "COMPLETE" and "DONE!" were three symbols (D_801EAC2C,
+ * D_801EAC38, D_801EAC50) cc1 made seven such slots, the frame came out
+ * 0xB0 (859/861), and the function carried an unused `u8 sp30[8]` to reach
+ * 0xB8. As rows of the one table the ROM's string order shows they are
+ * (src/code_801EAB30.c), cc1 makes the eighth slot itself and the local is
+ * gone, byte-identical.
  *
  * func_80147000: two calls, integer constants. */
 void func_80121FF4(void) {
-    u8 sp30[8];
     s32 i;
     s32 j;
     s32 k;
@@ -2826,9 +2821,9 @@ void func_80121FF4(void) {
         D_801E7600 = 0;
     }
     func_801469E4((s16)(D_801E75DC[D_801E7530[0].unk56] - D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  D_801EAC2C[D_801E7530[0].unk56], 1);
+                  D_801EAC2C[0][D_801E7530[0].unk56], 1);
     func_801469E4((s16)(D_801E75E8[D_801E7530[0].unk56] + D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  D_801EAC50[D_801E7530[0].unk56], 1);
+                  D_801EAC2C[3][D_801E7530[0].unk56], 1);
     k = func_80145928(D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56], 1.0f, 1.0f);
     x = 160.0 - (f32)k / 2.0;
     for (i = 0; i < D_801F830C; i++) {
@@ -2837,14 +2832,14 @@ void func_80121FF4(void) {
         x += func_80145928(&D_801F82A8[i * 2], 1.0f, 1.0f) - 3;
     }
     func_801469E4((s16)(160.0f - D_801F7F88[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                  D_801EAC38[D_801E7530[0].unk56], 1);
+                  D_801EAC2C[1][D_801E7530[0].unk56], 1);
     if (func_80128D34() != 0) {
         func_801469E4((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      D_801EAC38[D_801E7530[0].unk56 + 3], 1);
+                      D_801EAC2C[2][D_801E7530[0].unk56], 1);
     } else {
         func_80145680(1);
         func_801469E4((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      D_801EAC38[D_801E7530[0].unk56 + 9], 1);
+                      D_801EAC2C[4][D_801E7530[0].unk56], 1);
         func_80145680(0);
     }
     D_80269F40[2]->unk34.y = D_801E7604 * 1.7 + 87.0;
@@ -3045,7 +3040,7 @@ void func_801230A8(void) {
             }
         }
         func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                      D_801EAB78[D_801E7530[0].unk56], 1);
+                      D_801EAB78[0][D_801E7530[0].unk56], 1);
     }
     for (i = 0; i < 6; i++) {
         mask = 1 << (i * 5 + 4);
@@ -3055,7 +3050,7 @@ void func_801230A8(void) {
     }
     if (n != 0) {
         mode = &D_801E7530[0].unk56;
-        sprintf(buf, "%s %d", D_801EAB84[*mode], n);
+        sprintf(buf, "%s %d", D_801EAB78[1][*mode], n);
         scale = 0.9f;
         if (*mode == 0) {
             scale = 1.0f;
@@ -3063,7 +3058,7 @@ void func_801230A8(void) {
         func_801469E4((s16)(D_801F83E0 + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, buf, 1);
         func_801469E4((s16)(160.0f - D_801F83E0), 120, 0xFF, 0xFF, 0xFF, 0xFF,
-                      scale, scale, 1, D_801EAB84[*mode + 3], 1);
+                      scale, scale, 1, D_801EAB78[2][*mode], 1);
     }
     if (func_8014D5E0() != 0) {
         D_801E7618 = 0;
@@ -4348,7 +4343,7 @@ void func_8012643C(void) {
         }
         if (D_801EAA44[D_801EAB24].unk11 == 2) {
             func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f,
-                          (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f, 1, D_801EADC8[D_801E7530[0].unk56],
+                          (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f, 1, D_801EADB0[2][D_801E7530[0].unk56],
                           1);
         } else {
             func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f,

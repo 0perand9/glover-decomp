@@ -69,7 +69,6 @@ typedef struct ObjB {
 
 extern Unk801F1B24 D_801F1B24[];
 extern s32  D_801E66B4;
-extern char *D_801EAD38[];
 extern char *D_801EADEC[];
 extern ObjB D_801F6DC0;
 extern ObjB D_801F6E38[];
@@ -159,7 +158,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
     s32 j;
 
     func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
+    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
     func_80145680(0);
     if (D_801E6608 == 0) {
         D_80269F40[0]->unk78.x = D_801E6614[1];
@@ -237,11 +236,11 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
         func_801469E4(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[D_801E7530[0].unk56], 1);
     }
     if (arg1->cur == 3) {
-        func_801469E4(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD8C[D_801E7530[0].unk56], 1);
+        func_801469E4(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][D_801E7530[0].unk56], 1);
     } else {
-        func_801469E4(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD8C[D_801E7530[0].unk56], 1);
+        func_801469E4(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][D_801E7530[0].unk56], 1);
     }
-    func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD38[D_801E7530[0].unk56], 1);
+    func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][D_801E7530[0].unk56], 1);
     func_8012519C();
     func_801100B8(arg0, arg1);
     if (arg0->code == 0 || arg0->code == 1) {
