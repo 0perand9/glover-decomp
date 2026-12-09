@@ -211,12 +211,12 @@ typedef struct NodeC {
     /* 0xD4 */ u8  padD4[4];
 } NodeC;
 
-typedef struct ListC {
+typedef struct NodeCList {
     /* 0x00 */ NodeC sentinel;
     /* 0xD8 */ s32 count;
-} ListC;
+} NodeCList;
 
-extern ListC D_802993A0;
+extern NodeCList D_802993A0;
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 
 /* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */
