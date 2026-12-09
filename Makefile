@@ -835,7 +835,8 @@ SDK_OS_TUS := \
   src/libultra/os/timerintr.c \
   src/libultra/os/jammesg.c \
   src/libultra/os/startthread.c \
-  src/libultra/os/initialize.c
+  src/libultra/os/initialize.c \
+  src/libultra/os/kdebugserver.c
 
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
 $(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.

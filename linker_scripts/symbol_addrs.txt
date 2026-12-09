@@ -514,6 +514,7 @@ __osViIntrCount = 0x802AD5E4; // cleared by __osTimerServicesInit, between __osB
 __osTimerCounter = 0x802AD5F0; // CP0 Count the timer list was last serviced at
 __osEventStateTab = 0x802AD560; // 8-byte entries, written by osSetEventMesg and read by send_mesg
 __osFaultedThread = 0x801F4404; // os/thread.c's fifth global, read by exceptasm.s only
+__osThreadSave = 0x802AD3B0; // os/kdebugserver.c, an OSThread the exception handler saves into
 __osBaseTimer = 0x802AD600; // os/timerintr.c's list sentinel, 0x20 bytes, __osTimerList's initialiser
 
 // The two global interrupt mask accessors. NOTE the region map has these
