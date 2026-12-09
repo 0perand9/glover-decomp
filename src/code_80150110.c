@@ -67,15 +67,8 @@ typedef struct Obj {
 
 
 typedef struct {
-    /* 0x00 */ s32   unk0;
-    /* 0x04 */ s32   unk4;
-    /* 0x08 */ s32   unk8;
-    /* 0x0C */ void *unkC;
-} Thing;
-
-typedef struct {
     /* 0x0 */ s32    unk0;
-    /* 0x4 */ Thing *unk4;
+    /* 0x4 */ ActSkel *unk4;
 } BankEntry;
 
 typedef struct {
@@ -190,7 +183,7 @@ extern f32 func_801C4030(f32 arg0);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
 f32 func_80151EC0(Unk80151EC0 *arg0);
-void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose);
+void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
 void func_801528E0(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
@@ -724,7 +717,7 @@ f32 func_80151EC0(Unk80151EC0 *arg0) {
 
 
 
-void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose) {
+void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     s32 i;
     s32 j;
     s32 x;
@@ -793,7 +786,7 @@ void func_80152330(void **out, s32 arg1) {
     for (i = 0; i < 5; i++) {
         if (D_8028F828[i].unk4 != 0) {
             for (j = 0; j < D_8028F828[i].unk8; j++) {
-                x = D_8028F828[i].unkC[j].unk4->unkC;
+                x = D_8028F828[i].unkC[j].unk4->unk0C;
                 r = func_80152220(x, arg1);
                 if (r != 0) {
                     *out = r;
