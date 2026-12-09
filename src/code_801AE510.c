@@ -1889,7 +1889,7 @@ void func_801B3BB8(s32 arg0) {
     s32 old;
 
     if ((arg0 == 6 && D_8029F487 != arg0) || (D_8029F487 == 6 && arg0 != 6)) {
-        s32 t = D_8029F5CC;
+        struct ActSkel *t = D_8029F5CC;
 
         D_8029F5CC = D_8029F978.unkC8;
         D_8029F978.unkC8 = t;
