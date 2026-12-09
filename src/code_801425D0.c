@@ -48,10 +48,6 @@
  * so the row is an object of its own rather than a flat s16 array; spelling
  * it as a struct is also what orders the two halves of the element address
  * the way the ROM has them. */
-typedef struct Tri {
-    /* 0x00 */ s16 v[3];
-} Tri;
-
 /* One vertex's wave pair. The table is addressed as an array of these, not as
  * a flat u16 array: func_80144AF8's fix-up loops walk it with a single giv
  * whose two accesses differ only by the +2 displacement, which is what the

@@ -114,8 +114,6 @@ typedef struct {
 } Unk80154300;
 
 
-typedef struct { s16 unk00, unk02, unk04; } Tri;
-
 typedef struct {
     s16 unk00;
     s16 unk02;
@@ -961,9 +959,9 @@ void func_801528E0(Obj_801528E0 *arg0) {
             }
             sp34 = sp30 + sp18;
             sp4C = sp50 + sp18;
-            EMIT(0, unk00)
-            EMIT(1, unk02)
-            EMIT(2, unk04)
+            EMIT(0, v[0])
+            EMIT(1, v[1])
+            EMIT(2, v[2])
             sp18++;
             D_80269F3C = D_80269F3C + 3;
             sp14++;
@@ -999,9 +997,9 @@ void func_801528E0(Obj_801528E0 *arg0) {
         }
         sp34 = sp30 + sp18;
         sp4C = sp50 + sp18;
-        EMIT(0, unk00)
-        EMIT(1, unk02)
-        EMIT(2, unk04)
+        EMIT(0, v[0])
+        EMIT(1, v[1])
+        EMIT(2, v[2])
         sp18++;
         D_80269F3C = D_80269F3C + 3;
         sp14++;
@@ -1083,9 +1081,9 @@ void func_80153588(Obj_80153588 *arg0) {
                 break;
             }
             sp34 = sp30 + sp18;
-            EMIT_80153588(0, unk00)
-            EMIT_80153588(1, unk02)
-            EMIT_80153588(2, unk04)
+            EMIT_80153588(0, v[0])
+            EMIT_80153588(1, v[1])
+            EMIT_80153588(2, v[2])
             sp18++;
             D_80269F3C = D_80269F3C + 3;
             sp14++;
@@ -1123,9 +1121,9 @@ void func_80153588(Obj_80153588 *arg0) {
             break;
         }
         sp34 = sp30 + sp18;
-        EMIT_80153588(0, unk00)
-        EMIT_80153588(1, unk02)
-        EMIT_80153588(2, unk04)
+        EMIT_80153588(0, v[0])
+        EMIT_80153588(1, v[1])
+        EMIT_80153588(2, v[2])
         sp18++;
         D_80269F3C = D_80269F3C + 3;
         sp14++;

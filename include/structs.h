@@ -2549,6 +2549,14 @@ typedef struct Unk8028F7DC {
     /* 0x04 */ u8    pad04[8];
 } Unk8028F7DC; /* 0xC */
 
+/* One triangle of a mesh: three vertex indices (6 bytes). Five files: three
+ * had it as `s16 v[3]`, code_8014F400.c and code_80150110.c as three named
+ * s16 (which their EMIT macros name through an argument, now `v[0]`..`v[2]`;
+ * byte-identical). */
+typedef struct Tri {
+    /* 0x00 */ s16 v[3];
+} Tri; /* 0x6 */
+
 /* Uv: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct { u16 u, v; } Uv;
 

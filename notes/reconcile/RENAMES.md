@@ -448,3 +448,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Part` (code_801425D0.c) | `struct Hit *` at Mdl.unk3C (`.cur` -> `.unk00`); `Spr *` at Sub.unk04 |
 | `Sub` (code_801425D0.c), `Elem` (code_80155B90.c, code_8015C350.c), `S2` (structs.h), `Prim` as a model node's entry (code_80191120.c) | `MdlSpr` (structs.h). code_80191120.c: `Prim *unk2C[1]` -> `MdlSpr *unk2C`, `pp = n->unk2C` -> `pp = &n->unk2C`, `n->unk2C[0]->unk04` -> `n->unk2C->unk04`, `unk2C[0][j]` -> `unk2C[j]` |
 | `Prim.unk04` (`Spr *`, structs.h) | gone: `Prim` is `u8 pad00[0x18]`, func_801C6270's record |
+| `Tri { s16 unk00, unk02, unk04; }` (code_8014F400.c, code_80150110.c), `Tri { s16 v[3]; }` (three files) | `Tri { s16 v[3]; }` (structs.h); `EMIT(n, unk00)` -> `EMIT(n, v[0])` ... |

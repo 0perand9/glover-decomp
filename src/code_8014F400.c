@@ -139,8 +139,6 @@ typedef struct {
 } Unk80154300;
 
 
-typedef struct { s16 unk00, unk02, unk04; } Tri;
-
 typedef struct {
     s16 unk00;
     s16 unk02;

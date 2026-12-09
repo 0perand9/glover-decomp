@@ -65,10 +65,6 @@ typedef struct ObjPlane {
  * 6-byte stride, but an array-of-arrays row expands the row-base load ahead
  * of the column shift and an array-of-structs row the shift first, which is
  * what puts the shift in $v0 in func_8017D558 (147/152 with the array). */
-typedef struct Tri {
-    /* 0x00 */ s16 v[3];
-} Tri; /* 0x6 */
-
 typedef struct MeshC {
     /* 0x00 */ s16    count;
     /* 0x02 */ u8     pad02[2];

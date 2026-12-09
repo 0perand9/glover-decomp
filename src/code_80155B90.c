@@ -82,10 +82,6 @@ typedef struct ObjPlane {
     /* 0x77 */ u8  unk77;
 } Poly;
 
-typedef struct Tri {
-    /* 0x00 */ s16 v[3];
-} Tri; /* 0x6 */
-
 typedef struct MeshC {
     /* 0x00 */ s16    unk00;
     /* 0x02 */ u8     pad02[2];
