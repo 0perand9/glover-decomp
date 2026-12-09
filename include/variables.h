@@ -106,6 +106,11 @@ extern s32 D_801E65C4;
 extern s32 D_801E6608;
 extern f32 D_801E6614[4];
 
+/* The alpha last sent to the RDP. s16 by the ROM: as u16 func_80143AFC
+ * (code_801425D0.c) changes; code_80139D70.c, which had u16, is identical
+ * either way. */
+extern s16 D_801EC878;
+
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
@@ -694,6 +699,5 @@ extern u8 D_B04DA9A0[];
 extern u8 D_B04E3EE0[];
 extern u8 D_B077BBE0[];
 extern u8 D_B077DE20[];
-
 
 #endif /* VARIABLES_H */

@@ -931,7 +931,6 @@ typedef struct Mtx {
 } Mtx;
 
 extern u8      D_801EC8E4;
-extern s16     D_801EC878;
 /* The matrix stack's current matrix: `cur` of the MtxStack that
  * src/code_80147000.c declares at D_80284870. */
 extern MtxF    D_80284D74;
