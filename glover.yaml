@@ -3576,14 +3576,20 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
-      # src/code_8012C2B0.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
-      # window and its index. 16-aligned below; the fourteen bytes above it
-      # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
+      # src/code_8011C7F0.c's .bss, vram 0x801F7D90..0x801F95BC, 16-aligned
+      # behind code_8011AB30's last referenced word (0x801F7D88); its end is
+      # the 16-aligned start of code_8012ACC0's less four bytes, which stay
+      # in main_bss_r9. notes/code_8011C7F0_DATA.md.
+      - { start: 0xF6680, type: .bss, vram: 0x801F7D90, name: code_8011C7F0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F95BC, name: main_bss_r9 }
       # src/code_8012ACC0.c's .bss, vram 0x801F95C0..0x801F968C, 16-aligned
       # behind code_8011C7F0's last object (an ObjB ending 0x801F95BC); the
       # four bytes above it are main_bss_r10. notes/code_8012ACC0_DATA.md.
       - { start: 0xF6680, type: .bss, vram: 0x801F95C0, name: code_8012ACC0 }
       - { start: 0xF6680, type: bss,  vram: 0x801F968C, name: main_bss_r10 }
+      # src/code_8012C2B0.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
+      # window and its index. 16-aligned below; the fourteen bytes above it
+      # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
       - { start: 0xF6680, type: .bss, vram: 0x801F9690, name: code_8012C2B0 }
       - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
       # src/code_8012C5E0.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;

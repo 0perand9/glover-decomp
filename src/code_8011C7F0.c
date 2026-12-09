@@ -67,6 +67,102 @@
  */
 #include "common.h"
 #include "structs.h"
+
+/* THIS OBJECT'S .bss, vram 0x801F7D90..0x801F95BC, defined here at the top of
+ * the file (notes/code_8011C7F0_DATA.md). The block is one list in the order
+ * the file FIRST DECLARES its variables, and eight of them are `static`,
+ * which a header cannot declare ahead of the definition; so it stands above
+ * every other declaration of them, variables.h included (variables.h's second
+ * way out of its .bss rule; the header declares none of this file's .bss).
+ * The Slide type stands with it because D_801F90D0 needs it here.
+ *
+ * WHICH ARE static, and why: notes/BSS_ALIGNMENT.md. A global of eight bytes
+ * or more lands on 8; a static on the largest power of two dividing its size,
+ * at most 4. The eight below each sit at 4 mod 8 directly behind the end of
+ * the object before it, which only a static's alignment allows, and each is
+ * used by this file alone. Nothing says which of the others were static. */
+typedef struct Slide {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ f32   unk04;
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ ObjB *unk14;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ s32   unk1C;
+} Slide; /* 0x20 */
+
+s32 D_801F7D90[14];
+s32 D_801F7DC8;
+static s32 D_801F7DCC[14];
+s32 D_801F7E04;
+s32 D_801F7E08;
+static s32 D_801F7E0C[14][3];
+static s32 D_801F7EB4[48];
+s32 D_801F7F74;
+s32 D_801F7F78;
+s16 D_801F7F7C;
+s32 D_801F7F80;
+s32 D_801F7F84;
+f32 D_801F7F88[100];
+f32 D_801F8118[100];
+char D_801F82A8[100];
+u8 D_801F830C;
+s16 D_801F8310[100];
+ObjC *D_801F83D8;
+/* UNKNOWN: four bytes nothing references. The f32 behind them would sit at
+ * 0x801F83DC without them; s32 is the smallest declaration that keeps it at
+ * 0x801F83E0, not a recovered type. */
+s32 D_801F83DC;
+f32 D_801F83E0;
+static Vec3f D_801F83E4;
+Vec3f D_801F83F0;
+static Vec3f D_801F83FC;
+Vec3f D_801F8408;
+static TextEntry *D_801F8414[2];
+f32 D_801F841C;
+f32 D_801F8420[2];
+s32 D_801F8428;
+static SfxSlot D_801F842C;
+s32 D_801F8448;
+s32 D_801F844C;
+s32 D_801F8450;
+Plat *D_801F8454;
+u8 D_801F8458[2];
+u8 D_801F845C[4];
+u8 D_801F8460;
+/* UNKNOWN: three bytes nothing references, between two u8. Three u8 are the
+ * smallest declarations that keep D_801F8464 in place (a u8[3] global would
+ * be 2-aligned); what they were is not shown. */
+u8 D_801F8461;
+u8 D_801F8462;
+u8 D_801F8463;
+u8 D_801F8464;
+Bullet *D_801F8468;
+static Vec3f D_801F846C;
+ObjC *D_801F8478;
+TextEntry *D_801F847C;
+Bullet *D_801F8480[3];
+s32 D_801F848C;
+/* UNKNOWN: 0x740 bytes nothing references, exactly sixteen ObjBs' worth,
+ * directly in front of the ObjB array D_801F8BD0. Whether they are ObjBs the
+ * ROM does not show; u8 is the smallest claim. */
+u8 D_801F8490[0x740];
+ObjB D_801F8BD0[11];
+Slide D_801F90D0[7];
+LightNode D_801F91B0;
+/* Used only by code_8010E0D0, code_80110520, code_80112830, code_80114740 and
+ * code_80118B70, never by this file: OWNERSHIP IS BY POSITION ONLY, among
+ * this file's ObjBs. */
+ObjB D_801F9208;
+ObjB D_801F9280;
+ObjB D_801F92F8;
+ObjB D_801F9370[3];
+f32 D_801F94CC;
+ObjB D_801F94D0;
+ObjB D_801F9548;
+
 #include "functions.h"
 #include "variables.h"
 
@@ -238,7 +334,6 @@ void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 sta
  * rather than something the codegen proves. */
 
 /* src/code_80182090.c's own spelling */
-extern Vec3f D_801F83E4;
 extern Vec3f D_801F83F0;
 extern f32   D_801E762C;
 
@@ -268,7 +363,6 @@ extern u8    D_801EC7EA;
 extern Vec3f D_801E7630;
 extern Vec3f D_801E763C;
 extern f32   D_801E7648;
-extern Vec3f D_801F83FC;
 extern Vec3f D_801F8408;
 extern s32   D_801E746C;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
@@ -297,7 +391,6 @@ int  abs(int x);
  * short plus a whole segment of wrong allocation for D_801F8414. By contrast
  * D_801F841C stays a bare f32 -- symbolic at all four references and never
  * invalidated, which an aggregate at offset 0 would have changed. */
-extern TextEntry *D_801F8414[2];
 extern f32    D_801F8420[2];
 extern f32    D_801F841C;
 
@@ -332,7 +425,6 @@ extern s32  D_801E75A0;
 extern s32  D_801E75A4;
 extern s32  D_801E75A8;
 extern s32  D_801F7DC8;
-extern s32  D_801F7DCC[];
 extern char D_802846F8[];
 /* Called only from func_8011E51C here; both still ship as assembly
  * elsewhere, so the prototypes are the call sites' own shapes: two
@@ -1476,8 +1568,6 @@ void func_8011E51C(void) {
  * their own -- see the function. */
 extern s32   D_801F7E04;
 extern s32   D_801F7E08;
-extern s32   D_801F7E0C[14][3];
-extern s32   D_801F7EB4[48];
 extern s32   D_801F7F74;
 extern s32   D_801F7F78;
 extern s32   D_801E75AC;
@@ -2164,17 +2254,7 @@ void func_80120A90(void) {
  * (+0, +0x10, +0x20). D_801F7F7C is the screen's hold-off timer (-1 until
  * the score has counted down), D_801F7F80 what func_8012801C returned, and
  * D_801F7F84 the level's best time before this run. */
-typedef struct Slide {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ f32   unk04;
-    /* 0x08 */ f32   unk08;
-    /* 0x0C */ s32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ ObjB *unk14;
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ s32   unk1C;
-} Slide; /* 0x20 */
+/* (Slide itself is defined at the top of the file, with the .bss that uses it.) */
 
 extern Slide  D_801F90D0[7];
 extern ObjB   D_801F9280;
@@ -3640,7 +3720,6 @@ typedef struct Unk8029F458 {
 extern Unk8029F458 *D_8029F458;
 extern s32    *D_8029FA5C;
 extern s32     D_801F8428;
-extern SfxSlot D_801F842C;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
 f32  func_801570AC(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
@@ -4716,7 +4795,6 @@ s32 func_80128F0C(void) {
  * only by func_80128F74. D_8028D7E0 is the level's own fog
  * (src/code_801B4010.c). */
 extern Bullet *D_801F8468;
-extern Vec3f  D_801F846C;
 extern ObjC  *D_801F8478;
 extern s16    D_801E767C;
 extern f32    D_801E7680;
