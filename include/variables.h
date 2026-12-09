@@ -177,9 +177,6 @@ extern Difficulty D_801E7500[];
  * established about it. */
 extern Unk801E7530 D_801E7530[];
 
-/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
- * this object passes its address as a message string. (code_8011C7F0.c) */
-extern u8 D_801E7544[];
 
 extern s16 D_801E7620;
 extern s16 D_801E7658;

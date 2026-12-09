@@ -106,3 +106,15 @@ the head of each section:
 
 The raw word-aligned hits are one in the boot code (ROM 0xE38) and the rest
 in the asset pack, all coincidences.
+
+## Later: the message buffer named
+
+`Unk801E7530`'s 0x40 bytes at +0x14 are now `char unk14[0x40]`, a message
+line: code_8011C7F0 draws it and code_80150110 sprintf's into it. Both files
+spell `D_801E7530[0].unk14`. The `D_801E7544` name is gone from
+include/variables.h, and its line is gone from hardcoded_syms.txt. `make
+verify` is byte-identical. objcheck reports func_80122D90 as changed, but
+only the relocation's form differs: it is now against `D_801E7530` with
++0x14 in the `addiu`, where before it was against a linker-script name.
+
+`D_801E76A0` stays `u8[3]`: include/structs.h has no 3-byte colour type.

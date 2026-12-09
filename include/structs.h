@@ -2004,7 +2004,7 @@ typedef struct Unk801E7530 {
                                  * to it (func_80128DF8, func_801246AC; func_801A0444 in 8019A990):
                                  * `sb` under either type */
     /* 0x12 */ s16 unk12;       /* 801B7B40 */
-    /* 0x14 */ s32 pad14[0x10];
+    /* 0x14 */ char unk14[0x40];  /* a message line: 8011C7F0 draws it, 80150110 sprintf's into it */
     /* 0x54 */ u8  unk54;       /* 8011C7F0 */
     /* 0x55 */ u8  unk55;       /* 8011C7F0: func_80125794's step counter, `la $v1` + `lbu`/`sb 0($v1)` at 0x80125C14 */
     /* 0x56 */ s16 unk56;       /* language. 801B7B40 */

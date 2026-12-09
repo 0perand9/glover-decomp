@@ -710,12 +710,12 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     if (name != 0) {
         if (verbose != 0) {
             func_80139D70(sprintf(D_8025D578, D_80106D60, name));
-            sprintf(D_801E7544, D_80106D78, name);
+            sprintf(D_801E7530[0].unk14, D_80106D78, name);
         }
     } else {
         func_80139D70(sprintf(D_8025D578, D_80106D98, key));
         if (verbose != 0) {
-            sprintf(D_801E7544, D_80106DB8);
+            sprintf(D_801E7530[0].unk14, D_80106DB8);
         }
     }
     if (verbose != 0) {
@@ -789,7 +789,7 @@ s32 func_80152498(s32 count) {
         if (p >= D_B04D5890) {
             func_80155A44(D_80106DE4);
             D_801E7530[0].unk00 = 0xD;
-            sprintf(D_801E7544, D_80106DF4);
+            sprintf(D_801E7530[0].unk14, D_80106DF4);
             return 0;
         }
     }
@@ -820,7 +820,7 @@ s32 func_801526C4(s32 count) {
         if (p >= D_B077DE20) {
             func_80155A44(D_80106E20);
             D_801E7530[0].unk00 = 0xD;
-            sprintf(D_801E7544, D_80106E2C);
+            sprintf(D_801E7530[0].unk14, D_80106E2C);
             return 0;
         }
     }

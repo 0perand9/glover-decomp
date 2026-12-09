@@ -192,13 +192,6 @@ D_801EEBC9 = 0x801EEBC9;
  * as numbers until src/code_8011C7F0.c defined them: they are four scalars
  * there now, and symbol_addrs.txt marks the odd ones defined. */
 
-/* A MEMBER OF D_801E7530 (src/code_8011C7F0.c defines it: Unk801E7530[1]).
- * include/variables.h declares 0x801E7544 as `u8 D_801E7544[]`, a message
- * buffer at +0x14 that code_8011C7F0 and code_80150110 sprintf into; the
- * record's type calls those 0x40 bytes pad14. An offset from the object, so
- * it moves with the definition; it goes when Unk801E7530 names the member. */
-D_801E7544 = D_801E7530 + 0x14;
-
 /* Second names for two ROM file bounds (cart-domain addresses), used by
  * func_801326F0 (src/code_801326F0.c). The audio files [0xB04D58A0,
  * 0xB04DA9A0), [0xB04DA9A0, 0xB04E3EE0) and the one from 0xB04E3EE0 lie back
