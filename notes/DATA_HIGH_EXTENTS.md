@@ -981,3 +981,7 @@ Reconciled on the way, the ROM byte-identical:
 The bases: Camera stays at 0x8028F9C8 and the player actor at 0x802902D8;
 nothing in this work relates a doubted word to a neighbour. objcheck: only
 the two defining objects changed.
+
+Shift tests (at 5667c24, each from a verified build, .bss pads):
+code_80162BE0 791/791 references followed; code_80165340 3151/3151; every
+symbol in the shifted region moved, the offset names with them.
