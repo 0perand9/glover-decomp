@@ -52,7 +52,6 @@ extern char D_802846F8[];
 extern Ent D_801E6910[];
 
 extern u32 strlen(const char *s);
-extern void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv);
 extern void func_801B760C(Vec3f *v);
 extern void func_801AEC14(void);
 
