@@ -211,9 +211,12 @@ followed; one word-aligned raw hit, in the asset pack.
 The two eight-halfword tables are indexed by the ball kind; whether their
 last (zero) halfword is an element or alignment is not shown.
 
-### `.bss`: NOT DEFINED
+### `.bss`: NOT DEFINED (waits for the D_8029F440 ruling)
 
-The object's block is the ball's state, `[0x8029F430?, 0x8029FA64)`, and its
+`D_8029F440` (`Src *` against `s32`) is pending an owner ruling, and the
+header rule needs every one of this object's globals declared alike. Until
+then, as before: the object's block is the ball's state,
+`[0x8029F430?, 0x8029FA64)`, and its
 lower end is not settled: 0x8029F398..0x8029F3AC are referenced only by
 code_80165340 and 0x8029F428 only by code_8018B310, between code_801A8E30's
 0x8029F394 and this object's first own word 0x8029F430. The block holds the
@@ -302,12 +305,20 @@ subsegment cannot start at 0x801F022E, so the array stays `extern` in
 `D_801F01BA` and `D_801F01BE` are `defined:True` and `D_801F020C` has its
 size in `symbol_addrs.txt`; no name in the range is a number after the split.
 
-### `.bss`: NOT DEFINED
+### `.bss`: NOT DEFINED (ownership too weak)
 
-The object's block is roughly `[0x80299930, 0x8029F164)`, interleaved with
-references from code_80191120, code_801A8E30 and code_8012C5E0 at its low end
-(0x80299930..0x802999E8), so its lower boundary needs the code_80191120
-block settled first. Not attempted.
+Re-examined after feat/shared-types (no type conflicts remain). The range
+`[0x80299930, 0x8029F164)` is not one object's block by reference: inside it
+other objects each have words they ALONE reference, interleaved with this
+object's -- 0x8029993C..0x80299944 (code_8012C5E0), 0x80299970..0x802999C4
+(code_801A8E30, code_80179810, code_80182090), 0x80299A1C (code_8012ACC0),
+0x80299A40 (code_8011AB30), 0x8029F0F0 (code_801425D0, code_801A8E30) and
+0x8029F100 (code_80197360) -- with 0x80299964 read by six objects. Only
+0x8029F110..0x8029F164 is this object's alone, and it cannot be the object's
+whole block, because the object also references 0x80299A10..0x80299FA0 far
+below. That is the shared band's shape again (a globals file, or data not
+in text order); the reference table does not say which file defined what.
+Left in the filler.
 
 ## code_801A6820 (footprints, shadows)
 
