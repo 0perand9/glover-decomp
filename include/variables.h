@@ -105,14 +105,50 @@ extern s32 D_801E65C0;
 extern s32 D_801E65C4;
 extern s32 D_801E6608;
 extern f32 D_801E6614[4];
+
+/* The default best times, D_801E6790's backup: six-byte records at alignment
+ * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
+ * A complete type and not `u8[]`, because code decides it: func_80115CE4
+ * (code_80114740.c, -O2) copies five records at a time with inline
+ * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
+ * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
+ * cast does not carry alignment into memcpy and an incomplete tag fixes the
+ * declaration's at 1 (both measured: lb/sb tails). Spelled inline, without
+ * a tag, until LevelBest moves to structs.h: a named type here would
+ * collide with those files' own typedefs. The two -O0 objects that pass it to
+ * memcpy as bytes (code_80132940.c, code_80139D70.c) emit calls either way. */
+extern struct { s16 score; char name[4]; } D_801E6850[];
+
 extern s16 D_801E7460;
 extern s16 D_801E7464;
+extern s32 D_801E7470;
+extern s32 D_801E747C;
 extern Difficulty D_801E7500[];
+
+/* The game-state record; see Unk801E7530 in structs.h for what is and is not
+ * established about it. */
+extern Unk801E7530 D_801E7530[];
+
+/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
+ * this object passes its address as a message string. (code_8011C7F0.c) */
+extern u8 D_801E7544[];
+
 extern s16 D_801E7620;
 extern s16 D_801E7658;
+
+/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
+ * constant -- it drives a real `mult`. (code_8011C7F0.c) */
+extern s16 D_801E765A;
+
 extern Joint *D_801E76B0;
 extern s16 D_801E76D4;
 extern s16 D_801E76DC;
+
+/* The default high-score table, D_801EA9E4's backup: six 8-byte records,
+ * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
+ * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
+ * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
+extern HiScore D_801EAA14[];
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
  * src/code_8011C7F0.c added. (code_8010E0D0.c)
@@ -121,18 +157,71 @@ extern s16 D_801E76DC;
  * the two words are src/code_8011C7F0.c's). (code_8012C5E0.c) */
 extern SaveSlot D_801EAA44[];
 
+/* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
+extern s16 D_801EAB24;
+
+/* Set by func_80133264 when the EEPROM's four-byte signature matches. (code_80132940.c) */
+extern u8 D_801EAB29;
+
 extern char *D_801EAD20[][3];
 extern char *D_801EADB0[][3];
 extern char *D_801EADF8[][3];
 extern Unk801EAF00 D_801EAF00[];
+extern s32 D_801EC740;
+extern u8 D_801EC748;
+extern u8 D_801EC749;
+extern s16 *D_801EC768;
 extern f32 D_801EC7A0;
 extern u8 D_801EC7A4;
+extern u8 D_801EC7A5;
+extern u8 D_801EC7A6;
+extern u8 D_801EC7A7;
+extern u8 D_801EC7A8;
+extern Vec3f D_801EC7B0;
+extern s32 D_801EC7C8;
+
+/* func_8013FCDC's switch between the two ends of the table: allocations made
+ * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
+ * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
+extern s32 D_801EC7CC;
+
+extern u8 D_801EC7D0;
+extern u8 D_801EC7D2;
+extern u8 D_801EC7D3;
+extern u8 D_801EC7D8;
+extern s16 D_801EC7DA;
+extern s16 D_801EC7DC;
+extern s16 D_801EC7DE;
+extern s16 D_801EC7E0;
 extern u8 D_801EC7E2;
 extern u8 D_801EC7E3;
+extern u8 D_801EC7E6;
+extern u8 D_801EC7EB;
+extern u8 D_801EC7EC;
+extern s32 D_801EC7F0;
+extern u8 D_801EC7F4;
+extern s32 D_801EC818;
+extern s32 D_801EC860;
 extern s32 D_801EC86C;
 extern u8 D_801EC879;
+extern f32 D_801ED3BC;
+
+/* The zero vector (.data, all zeros): passed as the velocity of a particle
+ * that starts at rest, and copied whole. Its members are floats:
+ * func_8011C870 copies it into D_802978E8's leading vector and then writes
+ * that vector's .y with swc1. Seventeen files. */
+extern Vec3f D_801ED3C4;
+
+extern Quat D_801ED3D0;
+
+/* An axis and an angle: its vector part is copied whole and passed on its own
+ * (see Quat in include/structs.h). Five files. */
+extern Quat D_801ED3E0;
+
 extern u8 D_801ED403;
 extern u8 D_801ED408;
+extern s32 D_801ED670;
+extern f32 D_801ED680;
 extern u8 D_801ED684;
 extern Vec3f D_801ED68C[];
 extern Vec3f D_801ED6EC[];
@@ -143,25 +232,47 @@ extern SurfType D_801ED74C[];
 extern ActBeh D_801ED8F0[];
 
 extern Vec3f D_801EE8E4;
+extern u8 D_801EEB60;
 extern f32 D_801EEB68;
 extern s32 D_801EEB70;
 extern s32 D_801EEB74;
 extern s16 D_801EEB78;
+extern f32 D_801EEB84;
 extern u8 D_801EEBAC;
 extern f32 D_801EEC14[];
+extern f32 D_801EEC40;
+extern f32 D_801EF444;
 extern f32 D_801EF474;
 extern s32 D_801EF480;
 extern s32 D_801EF484;
+extern s8 D_801EFC80[];
+extern u8 D_801EFC92;
 extern u8 D_801EFCA0;
 extern Vec3f D_801EFCCC;
+extern Vec3f D_801EFCD8;
+extern s32 D_801EFCF8;
+extern s32 D_801EFCFC;
+extern s32 D_801EFD00;
+extern s32 D_801EFD50;
+
+/* What the game's stock sprites animate from: func_8014B7F0 is given an
+ * element (three files; one had declared them as pictures). */
+extern WidgetDesc D_801EFD64[];
+
 extern s32 D_801EFDC0;
 extern Vec3f D_801EFDE8[];
 extern f32 D_801F00A0;
 extern u8 *D_801F00A8[];
+extern s32 D_801F0198;
 extern MtxF D_801F0238;
 extern s16 D_801F19B0;
+extern s32 D_801F19B8;
+extern s32 D_801F19BC;
 extern Rgb D_801F19C0[];
+extern f32 D_801F1A6C;
 extern f32 D_801F1A94;
+extern s16 D_801F1A98[];
+extern u8 D_801F20F0;
 
 /* The model the "big ball" switch gives the ball, an index into the names
  * D_801F00A8 and the scales D_801EFDE8. (code_801BB710.c) */
@@ -170,6 +281,10 @@ extern u8 D_801F21A0;
 extern u8 D_801F21A1;
 extern s32 D_801F21A8;
 extern PairAC D_801F21AC[];
+
+/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
+extern u64 D_801F43D0;
+
 extern f32 D_801F60A0[];
 
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
@@ -192,190 +307,29 @@ extern s32 D_801F6CB0;
 
 extern s32 D_801F7D84;
 extern s32 D_801F7D88;
-extern s32 D_801FA750;
-extern s16 D_801FA754;
-extern Actor D_801FA840;
-extern Vec3f D_8025D678;
-
-/* The matrix stack (see MtxStack above), and the shared debug-print buffer
- * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. (code_80147000.c) */
-extern MtxStack D_80284870;
-
-extern s32 D_80284E98;
-extern s32 D_80289398;
-extern Fog D_8028D7E0;
-extern s32 D_8028F1FC[];
-extern Unk8028F7D8 D_8028F7D8[5];
-extern Unk8028F7DC D_8028F7DC[];
-extern Unk8028F82C D_8028F82C[];
-extern u8 *D_80290410;
-extern Song D_80290420;
-
-extern Vec3f D_802978F4;
-
-extern struct ActSkel *D_802996E4;
-extern struct ActSkel *D_8029F0F0;
-extern struct ActSkel *D_8029F43C;
-extern struct ActSkel *D_8029F460;
-extern struct ActSkel *D_8029F5CC;
-extern Actor D_8029F5D8[];
-
-extern struct ActSkel *D_8029F970;
-
-/* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
- * file reads the byte at +0x11 of the one in use. (code_801AE510.c) */
-extern struct ActSkel *D_8029FA60;
-
-/* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
- * countdown, nonzero while one is running. (code_80197360.c)
- *
- * The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
- * unk00 is non-zero while one is running. (code_8019A990.c) */
-extern s16 D_802AA700;
-extern Quake D_802AA708;
-/* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
-extern ObjB D_802AA720;
-extern s32 D_802AA794;
-/* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; func_8011D88C
- * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
- * frame. */
-extern Src *D_802AA798[2];
-extern ListO D_802AA7A0;
-extern ObjB D_802AA828;
-extern ObjB D_802AA8A0;
-extern ListP D_802AA918;
-/* The hint table in use, one of the three by language (func_801B7B40). */
-extern TipLine *D_802AA9D8;
-extern ListQ D_802AA9E0;
-extern ListN D_802AAF60;
-extern Weather D_802AAFD8;
-extern u8 D_B04DA9A0[];
-extern u8 D_B04E3EE0[];
-/* The default best times, D_801E6790's backup: six-byte records at alignment
- * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
- * A complete type and not `u8[]`, because code decides it: func_80115CE4
- * (code_80114740.c, -O2) copies five records at a time with inline
- * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
- * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
- * cast does not carry alignment into memcpy and an incomplete tag fixes the
- * declaration's at 1 (both measured: lb/sb tails). Spelled inline, without
- * a tag, until LevelBest moves to structs.h: a named type here would
- * collide with those files' own typedefs. The two -O0 objects that pass it to
- * memcpy as bytes (code_80132940.c, code_80139D70.c) emit calls either way. */
-extern struct { s16 score; char name[4]; } D_801E6850[];
-extern s32 D_801E7470;
-extern s32 D_801E747C;
-
-/* The game-state record; see Unk801E7530 in structs.h for what is and is not
- * established about it. */
-extern Unk801E7530 D_801E7530[];
-
-/* u8[] in src/code_8014F400.c, src/code_8014F510.c and src/code_8014FE88.c;
- * this object passes its address as a message string. (code_8011C7F0.c) */
-extern u8 D_801E7544[];
-
-/* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
- * constant -- it drives a real `mult`. (code_8011C7F0.c) */
-extern s16 D_801E765A;
-
-/* The default high-score table, D_801EA9E4's backup: six 8-byte records,
- * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
- * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
- * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
-extern HiScore D_801EAA14[];
-
-/* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
-extern s16 D_801EAB24;
-
-/* Set by func_80133264 when the EEPROM's four-byte signature matches. (code_80132940.c) */
-extern u8 D_801EAB29;
-
-extern s32 D_801EC740;
-extern u8 D_801EC748;
-extern u8 D_801EC749;
-extern s16 *D_801EC768;
-extern u8 D_801EC7A5;
-extern u8 D_801EC7A6;
-extern u8 D_801EC7A7;
-extern u8 D_801EC7A8;
-extern Vec3f D_801EC7B0;
-extern s32 D_801EC7C8;
-
-/* func_8013FCDC's switch between the two ends of the table: allocations made
- * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
- * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
-extern s32 D_801EC7CC;
-
-extern u8 D_801EC7D0;
-extern u8 D_801EC7D2;
-extern u8 D_801EC7D3;
-extern u8 D_801EC7D8;
-extern s16 D_801EC7DA;
-extern s16 D_801EC7DC;
-extern s16 D_801EC7DE;
-extern s16 D_801EC7E0;
-extern u8 D_801EC7E6;
-extern u8 D_801EC7EB;
-extern u8 D_801EC7EC;
-extern s32 D_801EC7F0;
-extern u8 D_801EC7F4;
-extern s32 D_801EC818;
-extern s32 D_801EC860;
-extern f32 D_801ED3BC;
-
-/* The zero vector (.data, all zeros): passed as the velocity of a particle
- * that starts at rest, and copied whole. Its members are floats:
- * func_8011C870 copies it into D_802978E8's leading vector and then writes
- * that vector's .y with swc1. Seventeen files. */
-extern Vec3f D_801ED3C4;
-
-extern Quat D_801ED3D0;
-/* An axis and an angle: its vector part is copied whole and passed on its own
- * (see Quat in include/structs.h). Five files. */
-extern Quat D_801ED3E0;
-extern s32 D_801ED670;
-extern f32 D_801ED680;
-extern u8 D_801EEB60;
-extern f32 D_801EEB84;
-extern f32 D_801EEC40;
-extern f32 D_801EF444;
-extern s8 D_801EFC80[];
-extern u8 D_801EFC92;
-extern Vec3f D_801EFCD8;
-extern s32 D_801EFCF8;
-extern s32 D_801EFCFC;
-extern s32 D_801EFD00;
-extern s32 D_801EFD50;
-
-/* What the game's stock sprites animate from: func_8014B7F0 is given an
- * element (three files; one had declared them as pictures). */
-extern WidgetDesc D_801EFD64[];
-
-extern s32 D_801F0198;
-extern s32 D_801F19B8;
-extern s32 D_801F19BC;
-extern f32 D_801F1A6C;
-extern s16 D_801F1A98[];
-
-extern u8 D_801F20F0;
-/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
-extern u64 D_801F43D0;
 
 /* The sequence list and its count: see SeqList. (code_8011AB30.c,
  * code_8011C7F0.c, code_8012ACC0.c, code_8012C5E0.c, code_80139D70.c,
  * code_8019A990.c) */
 extern SeqList D_801F9628;
 
+extern s32 D_801FA750;
+extern s16 D_801FA754;
+extern Actor D_801FA840;
+
 /* THE .bss OF src/code_80132940.c, WHOLE AND IN ORDER (the rule at the top
  * of this file): three lines, D_801FA9A8 to D_801FA9B8. */
 extern u8 D_801FA9A8[];
+
 extern u8 D_801FA9B0[];
 extern s32 D_801FA9B8[];
+
 /* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
  * this file): fourteen lines, D_801FA9E0 to D_801FB280. Do not remove one,
  * reorder them, or declare one of them earlier in any header; the file's own
  * definitions carry the evidence for each type. */
 extern s32 D_801FA9E0;
+
 extern u16 D_801FA9E4;
 extern s32 D_801FA9E8;
 extern OSMesgQueue D_801FA9F0;
@@ -389,10 +343,12 @@ extern s16 *D_801FB260;
 extern OSMesg D_801FB264[1];
 extern OSMesgQueue D_801FB268;
 extern OSContPad D_801FB280[4];
+
 /* end of the .bss of src/code_80133E60.c */
 extern s32 D_802004E0;
 
 extern s32 D_80201004;
+
 /* The queue the game's PI reads wait on: osCreateMesgQueue(&D_80201008,
  * &D_802586EC, 1) in src/code_80139D70.c. Five files; four had it as bytes. */
 extern OSMesgQueue D_80201008;
@@ -406,28 +362,46 @@ extern u8 D_8025CF00[];
 extern u8 D_8025D0B0;
 extern u8 *D_8025D0C0;
 extern u8 D_8025D558[];
+
 /* The shared buffer every file formats its debug output into; the result
  * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
 extern u8 D_8025D578[];
+
+extern Vec3f D_8025D678;
+
 /* A table of actor pointers: func_801431AC walks it after the three lists
  * below (five files). */
 extern Actor *D_80269F40[];
+
 /* The three lists of actors (ActorList in include/structs.h has the evidence
  * that each is one object with its count): chained through unk10/unk14,
  * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
  * second ends at 0x8026A140 and the third starts at 0x8026A148, with two
  * symbols of their own, D_8026A140 and D_8026A144, between. */
 extern ActorList D_80269F70;
+
 extern ActorList D_8026A058;
 extern ActorList D_8026A148;
+
+/* The matrix stack (see MtxStack above), and the shared debug-print buffer
+ * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. (code_80147000.c) */
+extern MtxStack D_80284870;
+
+extern s32 D_80284E98;
 
 /* The list of sprites (SprList, include/structs.h). Four files. */
 extern SprList D_802892D8;
 
+extern s32 D_80289398;
+extern Fog D_8028D7E0;
 extern Actor D_8028D7E8;
 extern Actor D_8028D8D8;
+extern s32 D_8028F1FC[];
 extern s32 D_8028F780[20];
+extern Unk8028F7D8 D_8028F7D8[5];
+extern Unk8028F7DC D_8028F7DC[];
 extern s32 D_8028F814;
+extern Unk8028F82C D_8028F82C[];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to
@@ -482,6 +456,7 @@ extern Camera D_8028F9C8;
  * pair is the smallest aggregate the ROM requires and the largest its users
  * show. */
 extern s32 *D_8028FBB0[2];
+
 extern f32 D_8028FBCC;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
@@ -530,9 +505,12 @@ extern s32 *D_802902D0[2];
  * is from its being passed where an actor is expected. */
 extern Actor D_802902D8;
 
+extern u8 *D_80290410;
+
 /* (code_801326F0.c, code_801779C0.c) */
 extern PtrBank D_80290418;
 
+extern Song D_80290420;
 extern s32 D_80290428;
 
 /* The list of platforms: see PlatList in include/structs.h for why the count
@@ -540,10 +518,12 @@ extern s32 D_80290428;
  * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
 extern PlatList D_802904D0;
 
+extern Vec3f D_802978F4;
 extern Actor D_80297940[];
 extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
+
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and func_8012801C needs the aggregate for its own neighbour. Spelling
  * this store as an array element costs func_8011FB8C 14 words (104/118):
@@ -554,6 +534,8 @@ extern u8 D_802988BA;
  * D_801FA9A8. (code_8011C7F0.c) */
 extern s32 D_80299398;
 
+extern struct ActSkel *D_802996E4;
+
 /* The enemies (Unk300, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
  * it (0x801F0194), and ten files index it from this base. The ROM also has
  * the address 0x802993E8, one record lower, at three places in two matched
@@ -562,6 +544,8 @@ extern s32 D_80299398;
  * are byte-identical), not an object; 0x802993E8 lies inside the list at
  * 0x802993A0. */
 extern Unk300 D_802996E8[];
+
+extern struct ActSkel *D_8029F0F0;
 
 /* The footprints (Ptcl), code_801A6820.c's list. */
 extern PtclList D_8029F170;
@@ -575,15 +559,20 @@ extern PtclList D_8029F170;
 extern BulletList D_8029F210;
 
 extern s32 *D_8029F438;
+extern struct ActSkel *D_8029F43C;
 extern s32 *D_8029F45C;
+extern struct ActSkel *D_8029F460;
 
 /* The object at 0x8029F468; see Unk164 in include/structs.h for its layout
  * and what is and is not shown about its base and extent. */
 extern Unk164 D_8029F468;
 
+extern struct ActSkel *D_8029F5CC;
 extern s32 *D_8029F5D0;
+extern Actor D_8029F5D8[];
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
+extern struct ActSkel *D_8029F970;
 
 /* An actor record: the ball, in the same reading. BASE: func_801B3BB8
  * (code_801AE510.c) forms
@@ -598,12 +587,47 @@ extern Actor D_8029F978;
 
 extern s32 *D_8029FA5C;
 
+/* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
+ * file reads the byte at +0x11 of the one in use. (code_801AE510.c) */
+extern struct ActSkel *D_8029FA60;
+
 /* The pool of particles func_801B66D4 hands out; the count is declared by
  * code_80179810.c and code_801B4010.c, whose loops stop at 120. Four files. */
 extern s32 D_8029FA70;
+
 extern ActBeh D_8029FA80[120];
 extern Pcl D_802A2000[120];
 
+/* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
+ * countdown, nonzero while one is running. (code_80197360.c)
+ *
+ * The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
+ * unk00 is non-zero while one is running. (code_8019A990.c) */
+extern s16 D_802AA700;
+
+extern Quake D_802AA708;
+
+/* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
+extern ObjB D_802AA720;
+
+extern s32 D_802AA794;
+
+/* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; func_8011D88C
+ * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
+ * frame. */
+extern Src *D_802AA798[2];
+
+extern ListO D_802AA7A0;
+extern ObjB D_802AA828;
+extern ObjB D_802AA8A0;
+extern ListP D_802AA918;
+
+/* The hint table in use, one of the three by language (func_801B7B40). */
+extern TipLine *D_802AA9D8;
+
+extern ListQ D_802AA9E0;
+extern ListN D_802AAF60;
+extern Weather D_802AAFD8;
 extern u8 D_802AAFF0[];
 extern s32 D_802AAFFC;
 extern u8 D_802AB000[];
@@ -666,7 +690,10 @@ extern u8 D_B047DA80[];
 extern u8 D_B0485880[];
 extern u8 D_B0492500[];
 extern u8 D_B04D5890[];
+extern u8 D_B04DA9A0[];
+extern u8 D_B04E3EE0[];
 extern u8 D_B077BBE0[];
 extern u8 D_B077DE20[];
+
 
 #endif /* VARIABLES_H */
