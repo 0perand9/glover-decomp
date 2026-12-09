@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gloverassets"
+version = "1.0.0"
+description = "Extract, view and byte-exactly repack the assets of Glover (N64, USA)"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = []
+
+[project.scripts]
+gloverassets = "gloverassets.__main__:main"
+
+[tool.setuptools]
+packages = ["gloverassets"]

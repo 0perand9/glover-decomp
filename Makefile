@@ -197,7 +197,8 @@ O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
              $(foreach f,$(C_FILES),build/$(f).o) \
              $(foreach f,$(BIN_FILES),build/$(f).o)
 
-.PHONY: all split verify progress clean distclean check-tools objcheck
+.PHONY: all split verify progress clean distclean check-tools objcheck \
+        assets-extract assets-pack assets-verify
 
 all: $(TARGET)
 
@@ -1118,6 +1119,24 @@ verify-quick: $(TARGET)
 
 progress:
 	@$(PYTHON) tools/progress.py
+
+# --- assets: tools/gloverassets/README.md --------------------------------------
+# assets-extract dumps every asset to $(ASSET_DUMP)/ (open index.html there);
+# assets-pack rebuilds the asset region from $(ASSET_DUMP)/rom_files and a whole
+# ROM beside it; assets-verify proves an unedited dump packs back to the ROM.
+ASSET_DUMP  ?= assets_dump
+ASSETS_TOOL := PYTHONPATH=tools/gloverassets $(PYTHON) -m gloverassets
+
+assets-extract: $(BASEROM)
+	$(ASSETS_TOOL) extract $(BASEROM) $(ASSET_DUMP)
+
+assets-pack:
+	@mkdir -p build
+	$(ASSETS_TOOL) pack $(ASSET_DUMP) -o build/assets.bin --syms build/assets_syms.txt
+	$(ASSETS_TOOL) pack $(ASSET_DUMP) --rom $(BASEROM) -o build/$(BASENAME)_assets.z64
+
+assets-verify:
+	$(ASSETS_TOOL) verify $(ASSET_DUMP) $(BASEROM)
 
 check-tools:
 	@command -v $(AS) >/dev/null || { echo "missing $(AS) - run: nix-shell"; exit 1; }

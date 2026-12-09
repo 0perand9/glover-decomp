@@ -10,6 +10,9 @@ linker_scripts/glover.ld
 linker_scripts/undefined_syms_auto.txt
 linker_scripts/undefined_funcs_auto.txt
 
+# Written by `make assets-extract`; derived from the ROM like assets/.
+assets_dump/
+
 # The ROM itself. It is the user's own dumped cartridge and the input to the
 # whole process, not a project artifact.
 baserom.z64

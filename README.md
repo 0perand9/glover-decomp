@@ -313,7 +313,13 @@ make verify          # prove build/glover.z64 == baserom.z64
 make verify-quick    # hash only, no diff attribution
 make objcheck        # rebuild C objects, compare each with a verified baseline
 make progress        # how much is decompiled to C
+make assets-extract  # dump every texture/model/sound to assets_dump/ (index.html)
+make assets-verify   # prove the dump packs back to the ROM's asset region
 ```
+
+The asset tools are `tools/gloverassets/` (see its README): they unpack the
+7.4 MB asset region into browsable PNG/OBJ/WAV files plus the game's own files,
+and repack those byte for byte, including the FLA2 compression.
 
 ### How matching stays guaranteed
 
