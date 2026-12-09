@@ -13,30 +13,16 @@
  * at all before writing, because osLeoDiskInit's own baseAddress compare is
  * the first thing in the function.
  *
- * ONE OPEN QUESTION, and it is a layout question rather than a codegen one.
  * __osDiskHandle is the four-byte pointer at 0x802AFC54, which is exactly
  * LeoDiskHandle + 0x74 -- flush against the end of this object's handle with
- * no alignment gap. That is consistent with TWO readings and the ROM does not
- * separate them: it could be this object's second COMMON symbol, or the first
- * COMMON symbol of whichever object the linker placed next (that object is
- * now known: io/leointerrupt.c, whose 0x1000-byte leoDiskStack is at
- * 0x802AFC60 -- 16-aligned, so eight pad bytes separate the two either way
- * and the gap decides nothing). It is declared `extern`
- * here, which is the weaker of the two claims -- the four bytes stay inside
- * the unattributed .bss filler and no object claims them.
- *
- * This build cannot express the other reading, and that is worth recording
- * because it is a property of GNU ld and not of the source. The original
- * linker allocated an object's commons in ORDER OF APPEARANCE, each aligned to
- * the power of two at or above its size capped at 16; io/siacs.c and
- * io/piacs.c prove it, because there a four-byte buffer precedes a 0x18 queue.
- * GNU ld offers only --sort-common=ascending or descending, i.e. by alignment,
- * plus an unsorted mode that is really link-hash-table order. Under
- * "ascending" -- which is what io/siacs.c and io/piacs.c need -- a 0x74 handle
- * declared before a four-byte pointer comes out in the opposite order, putting
- * the pointer below the handle instead of above it. So if the two really are
- * one object, this file is one declaration away from being right and the
- * blocker is the linker.
+ * no alignment gap. The ROM does not separate two readings: this object's
+ * second common, or the first common of the object linked next
+ * (io/leointerrupt.c, whose leoDiskStack is 16-aligned at 0x802AFC60, so the
+ * eight bytes between decide nothing). Both references define it here, and it
+ * is defined here. GNU ld's alignment sort would put the pointer BELOW the
+ * 0x74 handle, so this object takes SDK_COMM_IN_ORDER (Makefile), which lays
+ * the two out in declaration order with the SDK linker's alignment, as the
+ * ROM has them (notes/SDK_DATA.md).
  *
  * Boundaries: 12-byte pads on both sides, at 0x801D0B84 and 0x801D0C84.
  */
@@ -48,7 +34,7 @@ extern void bzero(void *, s32);
 
 OSPiHandle LeoDiskHandle;
 
-extern OSPiHandle *__osDiskHandle;
+OSPiHandle *__osDiskHandle;
 
 OSPiHandle *osLeoDiskInit(void) {
     u32 saveMask;

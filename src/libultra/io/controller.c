@@ -121,6 +121,18 @@ extern s32 osSetTimer(OSTimer *t, OSTime countdown, OSTime interval, OSMesgQueue
 
 u32 __osContinitialized = 0;
 
+/* The object's .bss, 0x802AE8C0-0x802AE941: six commons, laid out in the
+ * order controller.h first declares them (cc1 writes `.comm` lines in
+ * first-declaration order) with the SDK linker's power-of-two-capped-at-16
+ * alignment -- 16, 16, 4, 1, 16, 1, which is no sort by alignment, so this
+ * object takes SDK_COMM_IN_ORDER (Makefile; notes/SDK_DATA.md). */
+OSTimer     __osEepromTimer;
+OSMesgQueue __osEepromTimerQ;
+OSMesg      __osEepromTimerMsg;
+u8          __osMaxControllers;
+OSPifRam    __osContPifRam;
+u8          __osContLastCmd;
+
 s32 osContInit(OSMesgQueue *mq, u8 *bitpattern, OSContStatus *data) {
     OSMesg dummy;
     s32 ret;

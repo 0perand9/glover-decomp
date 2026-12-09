@@ -105,7 +105,9 @@ extern s32 __osSiRawStartDma(s32 direction, void *dramAddr);
 extern void __osContGetInitData(u8 *pattern, OSContStatus *data);
 extern void __osPackRequestData(u8 cmd);
 
-/* The controller-side globals, 0x802AE8C0-0x802AE941, in address order. Their
+/* The controller-side globals, defined in controller.c, 0x802AE8C0-0x802AE941,
+ * in address order -- which this list also fixes, being their first
+ * declaration (see controller.c). Their
  * widths are read off the accesses: the two u8s are only ever lbu/sb, the PIF
  * image is word-stored and handed to a 64-byte DMA, and the timer queue and
  * its one-slot buffer are the pair osContInit gives osCreateMesgQueue with a

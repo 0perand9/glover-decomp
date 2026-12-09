@@ -535,6 +535,12 @@ Five, each measured. The first two supersede claims above.
    disassembly resolves against the C definition. Verified byte-identical from
    a clean split. No link flag changed.
 
+   **Update, feat/data-sdk (2026-12-09):** `__osDiskHandle` is now defined in
+   `leodiskinit.c`, the references' file, with `SDK_COMM_IN_ORDER` laying it
+   out after `LeoDiskHandle` as the ROM has it. The ROM still cannot separate
+   the two readings below; what changed is that the references' reading is
+   now expressible.
+
    It does **not** settle `__osDiskHandle`. The four bytes at 0x802AFC54 are
    still consistent with both readings, and now for a sharper reason: a 4-byte
    common followed by a 16-aligned one lands at 0x802AFC54 / 0x802AFC60
@@ -604,6 +610,13 @@ Five, each measured. The first two supersede claims above.
    count, timer, queue, message, and the one that ships a controller header
    declares them last command, timer, message, queue, PIF image, controller
    count.
+
+   **Resolved on feat/data-sdk (2026-12-09).** The six are now defined in
+   `controller.c` with the Makefile's `SDK_COMM_IN_ORDER`, which allocates an
+   SDK object's commons in `.comm` line order with the pow2-capped-16
+   alignment, and the header's declaration order gives exactly the ROM's
+   layout. `__osEepPifRam` (0x802AE950) is defined in `conteepread.c`, the
+   references' file; see `notes/SDK_DATA.md`.
 
    Where the ROM and the references differ otherwise: nowhere in the six
    bodies. The two spellings the references disagree with each other on

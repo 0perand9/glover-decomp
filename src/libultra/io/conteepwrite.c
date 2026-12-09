@@ -16,10 +16,9 @@
  * fixes the grouping: osEepromProbe (0x801CFBE8) and osEepromRead (0x801D005C,
  * 0x801D00C0) both call INTO this object for it.
  *
- * __osEepPifRam, the 64-byte image at 0x802AE950, is declared extern and
- * OWNERSHIP IS PENDING: its bytes are still in the .bss filler. The reference
- * decompilations (ultralib, libreultra) define it in conteepread.c; nothing in
- * the code of either object here says which of them owns it.
+ * __osEepPifRam, the 64-byte image at 0x802AE950, is declared extern: it is
+ * conteepread.c's, as in the reference decompilations; nothing in the code of
+ * either object here says which of them owns it.
  *
  * What the ROM decides, and where it parts from the references:
  *

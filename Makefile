@@ -934,6 +934,8 @@ SDK_DATA16_TUS := \
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
 # Objects whose commons are allocated in line order (see SDK_COMM_IN_ORDER).
 build/src/libultra/os/timerintr.c.o: SDK_COMM_IN_ORDER := 1
+build/src/libultra/io/controller.c.o: SDK_COMM_IN_ORDER := 1
+build/src/libultra/io/leodiskinit.c.o: SDK_COMM_IN_ORDER := 1
 # The same for .rodata: each pool ends short of the next object's 16-byte line
 # and the zeros between are the object's trailing .align, not a blob.
 build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16
@@ -990,6 +992,8 @@ build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-da
 # lookathil.c: its five doubles end eight bytes short of perspective.c's run on
 # the 16-byte line, and the zeros between are its trailing .align.
 build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
+build/src/libultra/gu/cosf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
+build/src/libultra/gu/sinf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
