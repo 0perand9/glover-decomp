@@ -213,7 +213,6 @@ f32 D_801F0224 = 0.0f;
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
-void func_80133BD0(Unk300 *o);
 void func_801B0DDC(void);
 extern f32 D_801F0DA0;
 
