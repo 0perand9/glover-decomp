@@ -135,28 +135,6 @@ void func_801B760C(Vec3f *v);
  * negative addiu only appears if the two are members of one object, so that
  * cse can treat the sentinel's address as a related value of the count's. */
 
-/* --- registry B: node 0x100 bytes, count at +0x100 ----------------------- */
-/* "Collect" to its allocator (func_8013FCDC(0x100, 1, "Collect")). */
-typedef struct Collect {
-    /* 0x000 */ struct Collect *prev;
-    /* 0x004 */ struct Collect *next;
-    /* 0x008 */ f32 unk08;
-    /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
-    /* 0x00D */ u8  unk0D;
-    /* 0x00E */ s16 unk0E;
-    /* 0x010 */ s16 unk10;          /* collect/respawn timer, func_8018BFA4 */
-    /* 0x012 */ s16 unk12;
-    /* 0x014 */ Actor act;          /* func_801627AC is its destructor */
-    /* 0x0F8 */ f32 unkF8;
-    /* 0x0FC */ s16 unkFC;
-    /* 0x0FE */ u8  padFE[2];
-} Collect; /* 0x100: the func_8013FCDC size, func_8018DD54 */
-
-typedef struct CollectList {
-    /* 0x000 */ Collect sentinel;
-    /* 0x100 */ s32 count;
-} CollectList;
-
 extern CollectList D_80299290;
 
 /* --- registry C: node 0xD8 bytes, count at +0xD8 ------------------------- */

@@ -697,7 +697,7 @@ typedef struct NodeH {
 extern NodeH   D_802994B0;
 extern NodeR   D_802903C0;
 extern Link    D_8029948C;
-extern Link    D_80299290;
+extern CollectList D_80299290;
 extern LinkJ   D_80299250;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
@@ -765,7 +765,8 @@ void func_8011CD50(s32 arg0) {
     ObjB *ob;
     ObjB *obnext;
     Link *l2;
-    Link *l3;
+    Collect *c3;
+    Collect *c3next;
     Link *l4;
     Garib *e;
     Garib *enext;
@@ -944,9 +945,9 @@ void func_8011CD50(s32 arg0) {
         lnext = l2->next;
         func_80141720(&l2);
     }
-    for (l3 = D_80299290.next; l3 != &D_80299290; l3 = lnext) {
-        lnext = l3->next;
-        func_80141720(&l3);
+    for (c3 = D_80299290.sentinel.prev; c3 != &D_80299290.sentinel; c3 = c3next) {
+        c3next = c3->prev;
+        func_80141720(&c3);
     }
     for (l4 = D_80299250.sentinel.next; l4 != &D_80299250.sentinel; l4 = lnext) {
         lnext = l4->next;

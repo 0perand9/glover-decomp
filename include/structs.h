@@ -2785,6 +2785,35 @@ typedef struct GaribList {
     /* 0xD8 */ s32      count;
 } GaribList;
 
+/* A pickup, "Collect" to its allocator (func_8013FCDC(0x100, 1, "Collect"),
+ * code_8018B310.c, which owns the registry at 0x80299290, CollectList): a
+ * respawn timer and an actor at +0x14. Four views: code_8018B310.c's (the
+ * text), code_8018E660.c's Pickup, code_80182090.c's Shadow (which had the
+ * actor flattened: its +0x48 is act.unk34, and its +0xE0, a "PolyInfo *"
+ * whose +0x00 and +0x04 it hands to func_8015B524 as the height and the
+ * plane **, is act.unkCC, the ActShad that has exactly those), and
+ * code_8011C7F0.c's bare link. The count is a member: the ROM reaches the
+ * sentinel by subtracting from the count's address (-0x100 at 0x8018B33C). */
+typedef struct Collect {
+    /* 0x000 */ struct Collect *prev;
+    /* 0x004 */ struct Collect *next;
+    /* 0x008 */ f32 unk08;
+    /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
+    /* 0x00D */ u8  unk0D;
+    /* 0x00E */ s16 unk0E;
+    /* 0x010 */ s16 unk10;          /* collect/respawn timer, func_8018BFA4 */
+    /* 0x012 */ s16 unk12;
+    /* 0x014 */ Actor act;          /* func_801627AC is its destructor */
+    /* 0x0F8 */ f32 unkF8;
+    /* 0x0FC */ s16 unkFC;
+    /* 0x0FE */ s16 unkFE;          /* code_8018E660.c */
+} Collect; /* 0x100: the func_8013FCDC size, func_8018DD54 */
+
+typedef struct CollectList {
+    /* 0x000 */ Collect sentinel;
+    /* 0x100 */ s32 count;
+} CollectList;
+
 /* A light, "Light" to its allocator (func_8013FCDC(0x58, 1, "Light") in
  * code_80165340.c and code_80182090.c), a node of code_80188F90.c's two
  * light registries (0x802991A8 and 0x802988C8). Named LightNode because the

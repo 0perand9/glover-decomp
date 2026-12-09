@@ -127,14 +127,6 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor);
 s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2);
 
-typedef struct Shadow {
-    /* 0x00 */ struct Shadow *next;
-    /* 0x04 */ u8 pad04[0x44];
-    /* 0x48 */ Vec3f unk48;
-    /* 0x54 */ u8 pad54[0x8C];
-    /* 0xE0 */ PolyInfo *unkE0;
-} Shadow;
-
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8  pad04[0x8];
@@ -155,7 +147,7 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
-extern Shadow D_80299290;
+extern CollectList D_80299290;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -299,7 +291,7 @@ void func_80182090(s32 arg0) {
     GaribGp *nextG;
     Actor *actor;
     Actor *nextActor;
-    Shadow *sh;
+    Collect *sh;
     Tip *dc;
     Garib *n;
     s32 i;
@@ -534,8 +526,8 @@ void func_80182090(s32 arg0) {
         }
     }
 
-    for (sh = D_80299290.next; sh != &D_80299290; sh = sh->next) {
-        sh->unkE0->unk00 = func_8015B524(&sh->unk48, &sh->unkE0->unk04, &plat, 0);
+    for (sh = D_80299290.sentinel.prev; sh != &D_80299290.sentinel; sh = sh->prev) {
+        sh->act.unkCC->unk00 = func_8015B524(&sh->act.unk34, &sh->act.unkCC->unk04, &plat, 0);
     }
 
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = nextG) {

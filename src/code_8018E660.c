@@ -145,20 +145,7 @@ typedef struct CondCyl {
 /* The pickup and garib registries of src/code_8018B310.c (its ListB and
  * ListC), as far as func_8018FF50 walks them and func_8018E9AC sets up the
  * pickup func_8018DD54 hands back. */
-typedef struct Pickup {
-    /* 0x00 */ struct Pickup *prev;
-    /* 0x04 */ u8  pad04[0x10];
-    /* 0x14 */ Actor act;
-    /* 0xF8 */ u8  padF8[6];
-    /* 0xFE */ s16 unkFE;
-} Pickup;
-
-typedef struct PickupList {
-    /* 0x000 */ Pickup sentinel;
-    /* 0x100 */ s32 count;
-} PickupList;
-
-extern PickupList D_80299290;
+extern CollectList D_80299290;
 f32 sqrtf(f32 x);
 
 /* A Vec3f read as three floats by index. THE ROM NEEDS THE ARRAY, and
@@ -219,7 +206,7 @@ void func_801779C0(NodeP *n);
 void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
 void func_8018E260(s32 points);
-Pickup *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
+Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8012AD30(s32 arg0);
 NodeJ *func_801B5458(s32 id);
@@ -433,7 +420,7 @@ void func_8018E9AC(NodeG *a) {
     NodeO *o;
     NodeP *r;
     Wind *b;
-    Pickup *g;
+    Collect *g;
     s32 i;
 
     if (func_80191024(a->unk0C)) {
@@ -929,7 +916,7 @@ s32 func_8018FF50(Cond *c) {
     Vec3f v;
     Plat *p;
     Plat *it;
-    Pickup *n;
+    Collect *n;
     GaribGp *g;
     Garib *s;
     s32 i;

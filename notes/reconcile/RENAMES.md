@@ -465,3 +465,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Garib`, `Node2`, `NodeCSub`, `INode`, `GrpNode`, `CNode`, `SubG` (ten views) | `Garib` (structs.h); `.unk24` -> `.unk18.unk0C`; a byte array at +0x54 -> `struct ObjPlane *unk54`, its use `&n->unk54` |
 | `GaribGp`, `Group` (code_80182090.c, code_801A6820.c, code_801A8E30.c), `ONode`, `NodeC`, `NodeG` (code_8011C7F0.c), `CGroup`, `GaribGroup` | `GaribGp` (structs.h); a byte array at +0x08 -> `Garib *unk08`, passed as `&g->unk08` |
 | `NodeCList`, `GaribList`, and a bare group for `D_802993A0` (six files) | `GaribList`; `D_802993A0.next` -> `.sentinel.next`, `&D_802993A0` -> `&D_802993A0.sentinel` |
+| `Pickup`, `PickupList` (code_8018E660.c), `Shadow` (code_80182090.c), `extern Link D_80299290` (code_8011C7F0.c) | `Collect`, `CollectList` (structs.h); `Shadow.next` -> `.prev`, `.unk48` -> `.act.unk34`, `.unkE0` -> `.act.unkCC` |
