@@ -245,7 +245,7 @@ s32 func_801190BC(MenuInput *arg0, State *arg1) {
         if (D_801E64C0 == 1 && D_801E64C8 == 0) {
             return 0;
         }
-        switch ((s32)arg1->cur) {
+        switch (arg1->cur) {
         case 0:
             func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
             D_801EAA44[D_801EAB24].unk11 = 0;

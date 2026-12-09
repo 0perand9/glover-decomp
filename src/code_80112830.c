@@ -225,7 +225,7 @@ s32 func_80112F58(void *arg0, void *arg1) {
  *    ahead of D_801E65C8's (0x801140E8, 0x80114108).
  *  - both clamps have an `else` that stores the target, so the second undoes
  *    the first's step: the ROM's own logic.
- *  - `(s32)arg1->cur > 0` is a signed test (blez at 0x801143A8), as
+ *  - `arg1->cur > 0` is a signed test (blez at 0x801143A8), as
  *    func_801170DC's and func_801190BC's are.
  *  - D_801F69D0 is six ObjB directly ahead of D_801F6C88 (0x801F69D0 +
  *    6 * 0x74 = 0x801F6C88); the ROM walks their unk0C from 0x801F69DC in
@@ -394,7 +394,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         arg1->cur = 1;
     }
     if (arg0->code == 0 || arg0->code == 1) {
-        if ((s32)arg1->cur > 0) {
+        if (arg1->cur > 0) {
             D_801E6614[arg1->cur - 1] = 6.28f;
         }
     }

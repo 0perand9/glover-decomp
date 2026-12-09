@@ -2278,7 +2278,10 @@ typedef struct MenuItem {
 /* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_8010E0D0.c's. */
 typedef struct State {
     /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
+    /* 0x1C */ s32 cur;              /* signed in the four screens (bgtz/blez/slti at 0x80111114,
+                                      * 0x80111138, 0x80111B4C, 0x80111D4C and more), unsigned in
+                                      * func_801100B8's two bound tests (sltu at 0x8011027C,
+                                      * 0x80110328), which cast: EXCEPTIONS.md */
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */

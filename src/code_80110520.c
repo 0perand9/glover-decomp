@@ -154,7 +154,7 @@ __inline void func_80110520(void) {
  *    wrong place or the first tail merged into the other two).
  *  - case 3's toggle is a call of func_80110520, expanded in place (see
  *    there). Written out statement by statement it is the same bytes.
- *  - `(s32)arg1->cur` is tested signed throughout (bgtz/blez/slti at
+ *  - `arg1->cur` (s32) is tested signed throughout (bgtz/blez/slti at
  *    0x80111114, 0x80111138, 0x80111B4C, 0x80111D4C). */
 
 /* The selected item's alpha, swinging between 76 and 256; a button's alpha
@@ -331,12 +331,12 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         if (D_801E65B0 != 0) {
             func_801100B8(arg0, arg1);
         }
-        if ((s32)arg1->cur <= 0) {
+        if (arg1->cur <= 0) {
             if (D_801E65A8 == 0) {
                 arg1->cur = 1;
             }
         }
-        if ((s32)arg1->cur > 0) {
+        if (arg1->cur > 0) {
             if (D_801E65A8 != 0) {
                 arg1->cur = 0;
             }
@@ -371,10 +371,10 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             func_801469E4(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[8][D_801E7530[0].unk56], 1);
         }
         func_80145680(0);
-        if ((s32)arg1->cur < 2) {
+        if (arg1->cur < 2) {
             arg1->cur = 2;
         }
-        if ((s32)arg1->cur > 3) {
+        if (arg1->cur > 3) {
             arg1->cur = 3;
         }
         if (arg0->code == 4) {
@@ -413,7 +413,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         D_801F6128[5] = 0;
     }
     if (arg0->code == 0 || arg0->code == 1) {
-        if ((s32)arg1->cur > 0) {
+        if (arg1->cur > 0) {
             D_801E6614[arg1->cur - 1] = 6.28f;
         }
     }

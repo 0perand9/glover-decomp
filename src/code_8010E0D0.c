@@ -997,7 +997,7 @@ s32 func_801100B8(MenuInput *input, State *state) {
     }
     switch (input->code) {
     case 0:
-        if (state->cur < D_801F613C - 1) {
+        if ((u32)state->cur < D_801F613C - 1) {
             func_801793DC(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
@@ -1009,7 +1009,7 @@ s32 func_801100B8(MenuInput *input, State *state) {
         }
         break;
     case 1:
-        if (state->cur > D_801F6128[4]) {
+        if ((u32)state->cur > D_801F6128[4]) {
             func_801793DC(0xD4, 100, 0x80, 0x80);
         }
         if (state->cur == 0) {
