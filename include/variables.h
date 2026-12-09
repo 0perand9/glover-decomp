@@ -116,9 +116,8 @@ extern s16 D_801E76DC;
 extern SaveSlot D_801EAA44[];
 
 extern char *D_801EAD20[][3];
-extern char *D_801EAD8C[];
-extern char *D_801EADC8[];
-extern char *D_801EAE70[];
+extern char *D_801EADB0[][3];
+extern char *D_801EADF8[][3];
 extern Unk801EAF00 D_801EAF00[];
 extern f32 D_801EC7A0;
 extern u8 D_801EC7A4;
@@ -253,7 +252,7 @@ extern s16 D_801E765A;
  * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
  * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
  * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
-extern struct { s32 score; char name[4]; } D_801EAA14[];
+extern HiScore D_801EAA14[];
 
 /* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
 extern s16 D_801EAB24;
@@ -337,8 +336,11 @@ extern u64 D_801F43D0;
  * code_8019A990.c) */
 extern SeqList D_801F9628;
 
-extern u8 D_801FA9A9;
-extern u8 D_801FA9AA;
+/* THE .bss OF src/code_80132940.c, WHOLE AND IN ORDER (the rule at the top
+ * of this file): three lines, D_801FA9A8 to D_801FA9B8. */
+extern u8 D_801FA9A8[];
+extern u8 D_801FA9B0[];
+extern s32 D_801FA9B8[];
 /* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
  * this file): fourteen lines, D_801FA9E0 to D_801FB280. Do not remove one,
  * reorder them, or declare one of them earlier in any header; the file's own

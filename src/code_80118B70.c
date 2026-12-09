@@ -71,21 +71,14 @@ extern s32 D_801E6724;
 extern char D_801E66F4[];
 extern char D_801E66F8[];
 extern char D_801E66FC[];
-extern char *D_801EAD44[];
-extern char *D_801EAD98[];
 extern ObjB D_801F9208;
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
 extern u32 D_801F7D34;
 extern char D_801E66C0[];
 /* The live name: three bytes, copied into the current save slot. */
-extern u8  D_801FA9A8[];
 extern s32 D_801E672C;
 /* Menu text, one pointer per language. */
-extern char *D_801EADB0[];
-extern char *D_801EADBC[];
-extern char *D_801EADE0[];
-extern char *D_801EAEA0[];
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -200,13 +193,12 @@ __inline void func_80118FE4(void) {
  * full size and pulsing; the two banners sway. Input 5 backs out; input 4
  * clears the current save slot and sets its unk11 to the choice.
  *
- * `buf` is never used. The frame says it was declared: 0x30..0x38($sp), the
- * eight bytes between the outgoing arguments and the saved registers, belong
- * to nothing else, and func_801198D0 in this file keeps its text buffer
- * in the same place (0x30($sp)). It is not a dead spill slot
- * of reload's, the other thing that pads a frame: $s6, $s7 and $fp are free
- * here, so nothing was spilled. Its size is not recoverable beyond "eight
- * bytes or fewer".
+ * The frame has eight bytes, 0x30..0x38($sp), that no instruction touches.
+ * They were carried as an unused `char buf[2]` until the messages became rows
+ * of their tables (D_801EADB0[0], [1], [4]; D_801EADF8[10], [14]; see
+ * src/code_801EAB30.c). With those rows, cc1 leaves the slot itself, for an
+ * address pseudo, and the local is gone (byte-identical; it was the only
+ * spelling that matched while each row was a symbol of its own).
  *
  * The switch is on a signed value and has a third case: the ROM tests
  * `cur == 1`, then `cur < 2` (slti) to leave, then `cur != 0`. That is the
@@ -216,26 +208,24 @@ __inline void func_80118FE4(void) {
  * nothing; any value above 1 compiles to the same bytes, so the 2 is not
  * recovered, only that a label was there. */
 s32 func_801190BC(MenuInput *arg0, State *arg1) {
-    char buf[2];
-
     func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
-    func_801469E4(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EAEA0[D_801E7530[0].unk56], 1);
+    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
+    func_801469E4(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EADF8[14][D_801E7530[0].unk56], 1);
     if (arg1->cur == 0) {
         D_801E672C = MIN(D_801E672C + 30, 255);
     } else {
         D_801E672C = MAX(D_801E672C - 30, 0);
     }
     func_80145680(0);
-    func_801469E4(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADE0[D_801E7530[0].unk56], 1);
+    func_801469E4(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][D_801E7530[0].unk56], 1);
     func_801469E4(D_801F60A0[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 0) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[D_801E7530[0].unk56], 1);
+                  D_801EADB0[0][D_801E7530[0].unk56], 1);
     func_801469E4(160.0f - D_801F60A0[0], 139, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 1) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
-                  D_801EADBC[D_801E7530[0].unk56], 1);
+                  D_801EADB0[1][D_801E7530[0].unk56], 1);
     if (D_801E64C8 != 0) {
         func_801100B8(arg0, arg1);
     }
@@ -327,7 +317,7 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
     func_80145680(1);
     n = 0;
     if (D_801EAA44[D_801EAB24].unk11 != 2) {
-        func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EAE70[D_801E7530[0].unk56], 1);
+        func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
     }
     func_80145680(0);
     func_8012643C();
@@ -391,9 +381,9 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
     }
     func_801469E4(D_801E6714, D_801E6718 + D_801F60A0[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801E6700, 0);
     if (D_801EAA44[D_801EAB24].unk11 == 2) {
-        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD98[D_801E7530[0].unk56], 1);
+        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][D_801E7530[0].unk56], 1);
     } else {
-        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD44[D_801E7530[0].unk56], 1);
+        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][D_801E7530[0].unk56], 1);
     }
     if (abs(D_801FAA90[D_80202218].stickX) > 20 && D_801E671C == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);

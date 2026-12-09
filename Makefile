@@ -312,6 +312,12 @@ build/src/code_80133E60.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # COMM_IN_ORDER. See the rule's comment.
 build/src/code_80133E60.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80133E60.c.o: COMM_IN_ORDER := 1
+# Run 15's object, which has no text: the message tables and their strings
+# (src/code_801EAB30.c; notes/code_801EAB30_DATA.md). -G0 is what matters:
+# without it cc1 would put its one 4-byte definition, D_801EACE0, in .sdata.
+# The optimisation level cannot be measured (no code) and changes no data.
+build/src/code_801EAB30.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801EAB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 # The three-function CRC object, [0x80139C40, 0x80139D70). -O2, and measured
 # for the object itself: no $fp frame in its 304 bytes, while BOTH neighbours
 # are -O0 (9 frames below, 26 above). That sandwich is two of the four proofs
@@ -508,7 +514,10 @@ build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # notes/MAIN_CARVE.md and each file's header. Assembler stays at -O1 so gas
 # neither fills the -O0 delay slots nor swaps branches.
 build/src/code_80132940.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_80132940_DATA.md): -G 0 for gas
+# and COMM_IN_ORDER, for the reasons given at code_80133E60 below.
+build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80132940.c.o: COMM_IN_ORDER := 1
 build/src/code_8012C2B0.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's

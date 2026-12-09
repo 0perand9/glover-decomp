@@ -1558,6 +1558,15 @@ D_801EC749 = 0x801EC749; // defined:True
 D_801EC74C = 0x801EC74C; // size:0x1C
 D_801EC772 = 0x801EC772; // defined:True
 
+// src/code_80132940.c's .data (notes/code_80132940_DATA.md), for the same
+// reason as the three above: without these, undefined_syms_auto.txt pins
+// D_801EAB29 (a variable the file defines) and eight odd addresses inside the
+// high-score table, the slots and the default slot to numbers.
+D_801EA9E4 = 0x801EA9E4; // size:0x30
+D_801EAA44 = 0x801EAA44; // size:0xC4
+D_801EAB08 = 0x801EAB08; // size:0x1C
+D_801EAB29 = 0x801EAB29; // defined:True
+
 // code_8012C5E0's own objects that no assembly names, so splat has no symbol
 // for them once the functions that reach them are C.
 //

@@ -80,12 +80,10 @@ extern s32      D_801F6860;
 extern s16      D_801F6864;
 extern ObjB     D_801F9208;
 /* The name drawn on an empty slot, by language. */
-extern char    *D_801EAD5C[];
 /* The slot screen's texts, [text][language]. The ROM scales the two indices
  * separately (0x80111694), and cse reaches [11][lang] as -0xC off the
  * register holding &[12] (0x80110938) and [8][lang] as +0x18 off &[6]
  * (0x80111B14). */
-extern char    *D_801EADF8[][3];
 
 int  abs(int x);
 s32  sprintf(char *s, const char *fmt, ...);
@@ -334,7 +332,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         }
         func_80145680(1);
         if (func_80112808(i)) {
-            func_801469E4(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, D_801EAD5C[D_801E7530[0].unk56], 1);
+            func_801469E4(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[5][D_801E7530[0].unk56], 1);
         } else {
             func_801469E4(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, &D_801EAA44[i], 1);
         }

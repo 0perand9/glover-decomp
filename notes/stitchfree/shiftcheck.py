@@ -12,10 +12,16 @@ object's .data up should then be 16 higher, and everything from its .bss up
 """
 import struct, sys, collections, os
 
-DATA0, BSS0 = 0x801EC740, 0x801FA9E0          # where the two pads went in
-DATA_END, BSS_END = 0x801EC7A0, 0x801FB298    # the object's own extents
-# Another object's extents, from shift_obj.sh: SHIFT_EXTENTS="D0 DEND B0 BEND"
-# (hex vram; a missing section is given as an empty range, e.g. "0 0").
+# The object under test. The defaults are src/code_80133E60.c's. Another
+# object gives its extents (hex vram) either as shift_obj.sh does,
+# SHIFT_EXTENTS="D0 DEND B0 BEND" with "0 0" for a missing section, or as
+# shift_test.sh does, SHIFT_DATA0/SHIFT_DATA_END/SHIFT_BSS0/SHIFT_BSS_END with
+# SHIFT_BSS0 left unset for an object with no .bss.
+_e = lambda k, d: int(os.environ[k], 16) if k in os.environ else d
+DATA0, BSS0 = _e('SHIFT_DATA0', 0x801EC740), _e('SHIFT_BSS0', 0x801FA9E0)   # where the pads went in
+DATA_END, BSS_END = _e('SHIFT_DATA_END', 0x801EC7A0), _e('SHIFT_BSS_END', 0x801FB298)
+if 'SHIFT_DATA0' in os.environ and 'SHIFT_BSS0' not in os.environ:
+    BSS0 = 0
 if os.environ.get('SHIFT_EXTENTS'):
     DATA0, DATA_END, BSS0, BSS_END = (int(x, 16) for x in os.environ['SHIFT_EXTENTS'].split())
 DPAD = BPAD = 16

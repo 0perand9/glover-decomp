@@ -261,3 +261,13 @@ D_801F1998 = D_801F0330 + 0x1668; /* code_801A8E30.c: D_801F0330[29].unkA8 */
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
 memset = 0x8012C2B0;
+
+/* A MEMBER OF D_801EAA44 (src/code_80132940.c defines it: SaveSlot[7]).
+ * src/code_80180A80.c declares 0x801EAA48, the slot's unk04, as an array of
+ * its own (`Rec D_801EAA48[]`, stride 0x1C). An offset from the object, not a
+ * number, so it moves with the definition. The line is that file's debt and
+ * goes when it spells D_801EAA44[i].unk04. */
+D_801EAA48 = D_801EAA44 + 0x4;
+/* The same for src/code_80182090.c's `u8 D_801EAA55[]`, read as
+ * D_801EAA55[slot * 0x1C]: the slot's unk11. */
+D_801EAA55 = D_801EAA44 + 0x11;

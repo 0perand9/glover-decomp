@@ -77,7 +77,6 @@ extern u8 D_801E68E6[];
 extern u8  D_801EC7AE;
 extern u8  D_801EC7AD;
 extern s32 D_80297BEC;
-extern u8  D_801FA9A8;
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
@@ -86,7 +85,6 @@ extern u8  D_801FA9A8;
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s16 D_801EC7F6;
 extern s32 D_80296C30;
-extern u8  D_801FA9B0;
 extern s32  osGetCount(void);
 extern void func_80180370(void);
 extern void func_801CF530(s32 *arg0);
@@ -994,9 +992,9 @@ void func_8013D990(s32 arg0) {
         func_80132CAC();
         func_80132D00();
         func_80132DA8();
-        D_801FA9A8 = 0x42;
-        D_801FA9A9 = 0x54;
-        D_801FA9AA = 0x41;
+        D_801FA9A8[0] = 0x42;
+        D_801FA9A8[1] = 0x54;
+        D_801FA9A8[2] = 0x41;
     }
 
     D_801E7530[0].unk00 = 1;
@@ -1105,10 +1103,10 @@ void func_8013DF34(s32 arg0) {
                     func_8013407C(D_80202218);
                 }
                 func_80180534(2);
-                if (D_801FA9B0 != 0) {
+                if (D_801FA9B0[0] != 0) {
                     sp54 = D_801EC7F6;
                     D_801EC7F6 = 1;
-                    switch (D_801FA9B0) {
+                    switch (D_801FA9B0[0]) {
                         case 1:
                             func_80132FF4();
                             break;
