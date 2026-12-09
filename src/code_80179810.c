@@ -241,10 +241,6 @@ typedef struct ActCol {
     /* 0x188 */ u8   pad188[4];
 } Col; /* 0x18C */
 
-/* PtclList is in include/structs.h; the declaration is still here because
- * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
- * own, so include/variables.h cannot carry it yet. */
-extern PtclList D_8029F170;
 /* the zero vector */
 extern f32 D_801EFC84;        /* 1.0f, in main .data */
 /* Ten runs of objects with consecutive ids whose rotations are coupled

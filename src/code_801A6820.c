@@ -43,10 +43,6 @@
 #include "PR/gbi.h"
 
 
-/* PtclList is in include/structs.h; the declaration is still here because
- * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
- * own, so include/variables.h cannot carry it yet. */
-extern PtclList D_8029F170;
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 

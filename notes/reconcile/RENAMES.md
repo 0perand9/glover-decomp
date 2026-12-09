@@ -412,3 +412,6 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Seg` (code_801B7B40.c, a trail's cross-section) | `BlurSeg` |
 | a local `NodeQ` (code_801B7B40.c; code_80165340.c, links only), `ListQ` (code_801B7B40.c) | delete them; structs.h's are the same |
 | `extern Link D_802AA9E0;` (code_8011C7F0.c) | `ListQ D_802AA9E0`, walked with `NodeQ *` through `.sentinel.prev` |
+| `extern Link D_8029F170;` (code_8011C7F0.c), `extern PtclList D_8029F170;` (two files) | `PtclList D_8029F170` in `variables.h`; code_8011C7F0.c walks it with `Ptcl *` through `.sentinel.prev` |
+| `s32` / `Skel *` / `UnkC8 *` for the model pointers `D_802996E4`, `D_8029F0F0`, `D_8029F43C`, `D_8029F460`, `D_8029F5CC`, `D_8029F970`, `D_8029FA60` | `struct ActSkel *` in `variables.h` (func_80151FD0 loads each; they are stored into `Actor.unkC8`) |
+| `func_801B362C(Actor *, s32, s32, f32)` (five declarations) | `functions.h`: `(Actor *a, struct ActSkel *model, s32 n, f32 speed)` |

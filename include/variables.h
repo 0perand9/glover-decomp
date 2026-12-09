@@ -563,6 +563,9 @@ extern s32 D_80299398;
  * 0x802993A0. */
 extern Unk300 D_802996E8[];
 
+/* The footprints (Ptcl), code_801A6820.c's list. */
+extern PtclList D_8029F170;
+
 /* The list of bullets (BulletList, include/structs.h). 0x8029F394 is its
  * count, a member and not a scalar of its own, in two files' code: in
  * code_801A8E30.c (see the type), and in code_8011AB30.c's func_8011AB30,
