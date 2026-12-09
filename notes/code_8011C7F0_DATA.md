@@ -95,3 +95,14 @@ first-declaration order. The file-local `Slide` type moved up with it,
 unchanged. include/variables.h declares none of this file's `.bss`.
 
 Verified from a clean split; no pins in either extent.
+
+## Shift test
+
+`notes/stitchfree/shift_result_8011C7F0.txt`. With 16 bytes pushed in at
+the head of each section:
+- 3,494 of 3,494 symbols moved, including `D_801E7544`, the offset name;
+- 1,539 of 1,539 references followed;
+- no word that is not a relocation changed.
+
+The raw word-aligned hits are one in the boot code (ROM 0xE38) and the rest
+in the asset pack, all coincidences.
