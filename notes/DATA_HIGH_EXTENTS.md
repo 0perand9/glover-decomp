@@ -605,6 +605,10 @@ triples repeat the tail of a 0.8/1.2/1.6/0.2/0.5/0.7 pattern: they may be
 elements 3..5 of the two tables, which nothing shows; they are declared on
 their own as the smaller claim.
 
+Shift test (at c2ca530): 3199 symbols moved; the four offset names moved;
+all 59 references followed; no name of the object is a number; no raw word
+holds an address in it.
+
 ### The rest of the shared band, `[0x801ED670, 0x801EEB70)`: NOT DONE
 
 Mapped and left, because ownership by reference does not decide it:
