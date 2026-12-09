@@ -381,6 +381,7 @@ void func_8018E610(Spike *n);
 void func_8018E660(DLink *n, CondList *l);
 void func_8018E698(DLink *n, ActionList *l);
 void func_8018E6F8(void);
+Puzzle *func_8018E738(void);
 
 /* src/code_80191120.c */
 void func_80191260(void);

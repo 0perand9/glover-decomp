@@ -1105,7 +1105,6 @@ extern Action *D_80297C04;
 extern Condition   *D_80297C08;
 
 
-extern Puzzle *func_8018E738(void);
 extern s32     func_801910AC(s16 arg0);
 extern s32     func_80191024(s16 arg0);
 
