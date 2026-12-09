@@ -158,7 +158,7 @@ extern Fog    D_801ED400;
 /* osTvType. */
 extern Unk801F1B24 D_801F1B24[];
 extern LightNode   D_801F6040;
-extern Ambient D_802991A0;
+extern Lights D_802991A0;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
 /* The cursor's target scale and x offset, and the integer position it is
@@ -188,7 +188,7 @@ s32  func_80139CA0(char *name);
 void func_80162694(void *arg0);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(LightNode *n);
-void func_801891E4(Ambient *t, u8 r, u8 g, u8 b);
+void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 void func_801B6370(void);
 void func_8010E558(void);
 s32  func_8010FC10(s32 *arg0);

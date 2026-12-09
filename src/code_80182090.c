@@ -749,10 +749,6 @@ typedef struct Water {
 
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
 
-typedef struct Lights {
-    /* 0x00 */ u8 col[3];
-} Lights;
-
 extern Lights D_802991A0;
 extern Fog    D_801ED400;
 extern u8     D_801ED40C[][4];

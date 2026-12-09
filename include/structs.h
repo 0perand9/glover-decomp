@@ -2951,6 +2951,30 @@ typedef struct LightNode {
     /* 0x54 */ f32 unk54;
 } LightNode; /* 0x58 */
 
+/* A light registry (code_80188F90.c): a LightNode sentinel (so (LightNode *)
+ * &list is a usable node) and the count. The count is a member: gcc 2.7's
+ * alias rule (MEM_IN_STRUCT_P) lets a non-struct scalar load move above
+ * stores made through a struct pointer, which reorders the "n->id = count"
+ * load in func_80188FD8 and func_80189098; as a member it stays where the ROM
+ * has it. */
+typedef struct LightList {
+    /* 0x00 */ LightNode sentinel;
+    /* 0x58 */ s16 count;
+    /* 0x5A */ s16 unk5A;
+} LightList;
+
+/* A lighting set: the ambient light the RSP is handed (func_80189224 passes
+ * &D_802991A0 as the frame's last gSPLight) and the registry of lights behind
+ * it. There are two, at 0x802991A0 and 0x802988C0. One object: code_8011C7F0.c
+ * reaches the list as `lw 0x8($v1)` off the register holding &D_802991A0
+ * (0x8012A1A0). Views: Lights (code_8011C7F0.c, code_80182090.c), Group
+ * (code_80188F90.c, code_80180A80.c), Ambient (three files), and the list
+ * declared on its own at 0x802991A8 / 0x802988C8. */
+typedef struct Lights {
+    /* 0x00 */ Ambient   a;
+    /* 0x08 */ LightList list;
+} Lights;
+
 /* A wind volume, "Wind" to its allocator (func_8013FCDC(0x3C, 1, "Wind") in
  * code_80182090.c's loader), and a node of code_8018A9D0.c's registry at
  * 0x80299210 (WindList). The links are at +0x34/+0x38 rather than at the
