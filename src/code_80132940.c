@@ -75,7 +75,6 @@ extern u8 *D_801EAB2C;
  * here; these are spelled as scalars because nothing in this object shows a
  * stride. */
 extern u8 D_801FA9A8;
-extern u8 D_80290193;
 
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void *memcpy(void *dst, const void *src, u32 n);
@@ -315,7 +314,9 @@ void func_801335A8(u8 arg0) {
     D_801EAA44[D_801EAB24].unk01 = D_801FA9A9;
     D_801EAA44[D_801EAB24].unk02 = D_801FA9AA;
     D_801EAA44[D_801EAB24].unk0C = D_80290188[0] + D_80290188[1] * 10;
-    D_801EAA44[D_801EAB24].unk10 = D_80290193;
+    /* `lbu %lo(D_80290188+0xB)`: the low byte of [2], the u8 store narrowing
+     * the word read (this file had the byte as a global, D_80290193). */
+    D_801EAA44[D_801EAB24].unk10 = D_80290188[2];
     func_80132CAC();
     func_80132DA8();
 }
