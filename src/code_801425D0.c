@@ -47,20 +47,13 @@
 /* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
  * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
  * other, which is what the union spells. */
-/* One keyframe of an animation track: a position (x,y,z) or a quaternion,
- * plus the tick it lands on. Both tracks share the 0x14-byte stride. */
-typedef struct Key {
-    /* 0x00 */ f32 v[4];
-    /* 0x10 */ s32 t;
-} Key;
-
 typedef struct Anim {
     /* 0x00 */ u8   pad00[0x10];
     /* 0x10 */ s16  nPos;
     /* 0x12 */ s16  nRot;
     /* 0x14 */ u8   pad14[0xC];
-    /* 0x20 */ Key *pos;
-    /* 0x24 */ Key *rot;
+    /* 0x20 */ MdlKey *pos;
+    /* 0x24 */ MdlKey *rot;
 } Anim;
 
 typedef struct Mdl {
@@ -71,9 +64,9 @@ typedef struct Mdl {
     /* 0x12 */ s16   nRot;
     /* 0x14 */ MdlMesh *unk14;
     /* 0x18 */ Gfx  *unk18;      /* the node's own display list, if it has one */
-    /* 0x1C */ Key  *scale;
-    /* 0x20 */ Key  *pos;
-    /* 0x24 */ Key  *rot;
+    /* 0x1C */ MdlKey  *scale;
+    /* 0x20 */ MdlKey  *pos;
+    /* 0x24 */ MdlKey  *rot;
     /* 0x28 */ s32   nSub;
     /* 0x2C */ MdlSpr *sub;
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
@@ -205,7 +198,7 @@ extern void func_801C5580(f32 *d, f32 *a, f32 *b);
  * byte-identical under this prototype, so func_80142700 is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
-extern void func_80147704(Key *a, Key *b, f32 t, Quat *out);
+extern void func_80147704(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void func_80148654(f32 *m, u8 *name);
 extern int  abs(int x);

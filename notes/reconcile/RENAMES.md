@@ -451,3 +451,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Tri { s16 unk00, unk02, unk04; }` (code_8014F400.c, code_80150110.c), `Tri { s16 v[3]; }` (three files) | `Tri { s16 v[3]; }` (structs.h); `EMIT(n, unk00)` -> `EMIT(n, v[0])` ... |
 | `Mesh` as a node's mesh (code_801425D0.c, code_8015C350.c, code_801B4010.c), `MeshC` (code_8012C5E0.c, code_80155B90.c, code_80179810.c), `GfxC` (structs.h), `MeshInfo` (code_80182090.c), `Model`, `Model_80153588` (code_8014F400.c, code_80150110.c) | `MdlMesh` (structs.h); `.unk00`/`.numPolys` -> `.count`, `.unk04` -> `.verts`, `.unk08` -> `.tris`, `.wave`/`.base` -> `.unk10`/`.unk14`; `GfxB.unk14` is `struct MdlMesh *` |
 | `Wave { u16 a, b; }` (code_801425D0.c) | `Uv`; `.a`, `.b` -> `.u`, `.v` |
+| `Key` (code_801425D0.c), `MdlKey` (code_80165340.c) | `MdlKey` (structs.h) |

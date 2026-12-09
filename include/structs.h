@@ -1449,6 +1449,15 @@ typedef struct Spr {
     /* 0x24 */ WidgetAnim unk24;     /* the WidgetDesc copy and its counters (above) */
 } Spr; /* 0x38 */
 
+/* One key of a model node's animation track: a value (a vector, or a
+ * quaternion for the rotation track; code_80165340.c's func_80175EC0
+ * samples [1] of the scale and position tracks and the quaternion of the
+ * rotation one) and its time. Two files, identical (Key, MdlKey). */
+typedef struct MdlKey {
+    /* 0x00 */ f32 v[4];
+    /* 0x10 */ s32 t;
+} MdlKey; /* 0x14 */
+
 /* One sprite entry of a model node: a node's +0x2C points at its entries and
  * +0x28 counts them. 0x18 bytes; code_80191120.c allocates a copy of one as
  * "UniqSpr" (D_80109D0C), beside the node copy's "UniqAct". The picture

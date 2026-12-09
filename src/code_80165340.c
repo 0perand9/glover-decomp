@@ -235,13 +235,6 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
 /* Actor.unk0C8 and what hangs off it, as far as case 40 follows it.  The
  * names are src/code_801425D0.c's, which has the same +0xC step in its own
  * `Skel`; func_80145298, defined there, takes what +0x34 holds. */
-/* One key of a model's animation track (src/code_801425D0.c's `Key`): a
- * position, a scale or a quaternion and the tick it lands on. */
-typedef struct MdlKey {
-    /* 0x00 */ f32 v[4];
-    /* 0x10 */ s32 t;
-} MdlKey;                                  /* 0x14 */
-
 typedef struct Mdl {
     /* 0x00 */ u8    unk00[0xE];
     /* 0x0E */ s16   unk0E;    /* the three tracks' key counts and, below, the */
