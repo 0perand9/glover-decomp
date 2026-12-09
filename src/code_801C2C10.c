@@ -16,11 +16,9 @@
  * sample DMA (func_801C33A4) and with the buffer count, buffer length and
  * field rate as parameters; the names are not recovered here.
  *
- * func_801C3364 is still GLOBAL_ASM: it tests and clears a function-local
- * static (it is the only form IDO addresses with a fresh lui at the load
- * and at the store; a file-scope static or an extern shares one address
- * register, 12/16), and that static is this object's .data, which it does
- * not own yet.
+ * func_801C3364's flag is a function-local static: that is the only form
+ * IDO addresses with a fresh lui at the load and at the store (a file-scope
+ * static or an extern shares one address register, 12/16).
  *
  * IDO 7.1 -O2 -mips2, like the object below it (Makefile, IDO_TUS;
  * notes/IDO_AUDIO.md).
@@ -137,12 +135,11 @@ extern s32 D_802AD360;
 extern s32 D_802AD364;
 extern void *D_802AD368;
 extern void *D_802AD36C;
-extern u32 D_801F4170;
-extern u32 D_801F4174;
-extern u32 D_801F4178;
-extern s32 D_801F417C;
-extern AudioInfo *D_801F4180;
-extern s32 D_801F4184;
+u32 D_801F4170 = 0;
+u32 D_801F4174 = 0;
+u32 D_801F4178 = 0;
+s32 D_801F417C = FALSE;
+AudioInfo *D_801F4180 = NULL;
 extern s32 D_802AB070;
 extern u64 D_801BE9E0[];
 extern u64 D_801F3E00[];
@@ -306,7 +303,13 @@ s32 func_801C3198(AudioInfo *info, AudioInfo *lastInfo) {
     return TRUE;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801C2C10/func_801C3364.s")
+void func_801C3364(AudioInfo *info) {
+    static s32 D_801F4184 = TRUE;
+
+    if ((osAiGetLength() >> 2) == 0 && D_801F4184 == FALSE) {
+        D_801F4184 = FALSE;
+    }
+}
 
 s32 func_801C33A4(s32 addr, s32 len, void *state) {
     void *foundBuffer;

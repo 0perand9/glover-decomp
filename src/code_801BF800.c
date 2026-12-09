@@ -133,6 +133,8 @@ typedef struct SeqTrack {
     /* 0x128 */ u8 pad128[0x134 - 0x128];
 } SeqTrack;
 
+typedef u8 *(*SeqHandler)(struct SeqTrack *t, u8 *p);
+
 typedef struct SeqSong {
     /* 0x00 */ s32 numTracks;
     /* 0x04 */ u8 **tracks;
@@ -1258,3 +1260,24 @@ void func_801C2BB0(s32 id, u32 clear, u32 set) {
         }
     }
 }
+
+u8 *func_801BFAF4(SeqTrack *t, u8 *p);
+u8 *func_801BFB88(SeqTrack *t, u8 *p);
+
+SeqHandler D_801F40C0[] = {
+    func_801BF800, func_801BF824, func_801BF85C,
+    func_801BF880, func_801BF88C, func_801BF9E4,
+    func_801BFAC4, func_801BFAB0, func_801BFAF4,
+    func_801BFB88, func_801BFC20, func_801BFC34,
+    func_801BFC78, func_801BFC88, func_801BFC98,
+    func_801BFCA8, func_801BFD0C, func_801BFD6C,
+    func_801BFD7C, func_801BFD88, func_801BFD98,
+    func_801BFDA4, func_801BFE90, func_801BFF40,
+    func_801BFF60, func_801BFF6C, func_801BFF7C,
+    func_801BFF88, func_801BFF9C, func_801BFFBC,
+    func_801BFFC8, func_801BFFF0, func_801BFFFC,
+    func_801C0008, func_801C006C, func_801C007C,
+    func_801C00CC, func_801C011C, func_801C016C,
+    func_801C017C, func_801C025C, func_801C02AC,
+    func_801C02BC,
+};

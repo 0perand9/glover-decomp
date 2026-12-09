@@ -742,9 +742,15 @@ segments:
       # text padding this object's .rodata up to its 16-byte line, and the
       # table ends flush on 0xD170, so cc1's 0x100 bytes are the whole run.
       # The rest of the old main_rdata2c2f (series coefficients, seam still
-      # not established) continues as main_rdata2c2f2.
+      # not established) is the IDO audio objects' .rodata, below.
       - [0xD070, .rodata, libgcc/udivmoddi4]
-      - [0xD170, rodata, main_rdata2c2f2]
+      # The IDO audio objects' .rodata (notes/IDO_AUDIO.md): code_801BF800's
+      # literals 0x8010C170..0x8010C1F4 (2*pi twice, the exp2 series twice
+      # over, three floats), then IDO's padding of the section to 16;
+      # code_801C3710's one double at 0x8010C200, padded likewise. Every
+      # reference into each run is from its own object.
+      - [0xD170, .rodata, code_801BF800]
+      - [0xD200, .rodata, code_801C3710]
       # --- gu/ rodata, 0xD210..0xD368 -------------------------------------
       # Three of the gu objects own .rodata and the runs are assigned by
       # ordering: each run is 16-aligned, and their order (cosf, libm_vals,
@@ -3370,6 +3376,14 @@ segments:
       # microcode's data, not a game object's. Same chain as the tables above.
       - [0xF3190, .data, code_801BB710]
       - [0xF363C, data, main_data_r50z]
+      # The IDO audio objects' .data (notes/IDO_AUDIO.md). Below 0x801F40C0
+      # is the audio microcode's data (code_801C2C10 passes 0x801F3E00 as
+      # the task's ucode_data); from there, in text order: code_801BF800's
+      # 43-entry handler table (0xAC bytes, padded to 16), code_801C2C10's
+      # six words of state, code_801C3710's effect settings up to gu/rotate.c.
+      - [0xF50C0, .data, code_801BF800]
+      - [0xF5170, .data, code_801C2C10]
+      - [0xF5190, .data, code_801C3710]
       # gu/rotate.c's only static: the f32 pi/180 at vram 0x801F43A0, word
       # 0x3C8EFA35, whose section --pad-data16 pads to the 16-byte boundary
       # at 0x801F43B0. The run continues to os/initialize.c's block.

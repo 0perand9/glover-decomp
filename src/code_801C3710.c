@@ -14,20 +14,20 @@
  * settings (func_801C3F30/func_801C3F78); func_801C3C34 loads one setting
  * into those buffers and func_801C3FC0 switches to setting n at run time.
  *
- * Two functions are still GLOBAL_ASM:
+ * One function is still GLOBAL_ASM:
  *   func_801C3758  byte-exact only with two pointer locals that are declared
  *                  and never used (the frame is 0x78 with them, 0x70 with
  *                  none, and one shifts the spill slots: 187/192). They are
  *                  the two unused locals of the library's alSynNew, which
  *                  this is a copy of. Held for the owner's ruling;
  *                  notes/nearmiss/func_801C3758_192of192_PENDING_RULING.c.
- *   func_801C3C34  byte-exact as C, but it pools CONVERT as a double in
- *                  .rodata (0x8010C200), which this object does not own yet;
- *                  notes/nearmiss/func_801C3C34_185of185_NEEDS_RODATA.c.
  *
  * IDO 7.1 -O2 -mips2, like the two objects below it (Makefile, IDO_TUS;
  * notes/IDO_AUDIO.md).
  */
+
+#define RANGE   2.0
+#define CONVERT 173123.404906676
 
 /* One record, not six globals: func_801C3AFC stores all six buffers off a
  * single base register. Nothing in these objects touches +0x04..+0x0F. */
@@ -43,9 +43,52 @@ typedef struct {
 } FxStore;
 
 extern FxStore D_802AD370;
-extern s32 D_801F41F8[];
-extern s32 D_801F4380;
-extern s32 *D_801F4384[];
+/* The effect settings, in alFxNew's parameter layout: section count, buffer
+ * length, then eight words per section. D_801F4384 lists them for
+ * func_801C3FC0, NULL-terminated, with their count in D_801F4380. */
+s32 D_801F4190[] = {
+    3, 4000,
+    0, 2160, 9830, -9830, 0, 0, 0, 0,
+    760, 1520, 3276, -3276, 0x3FFF, 0, 0, 0,
+    0, 2400, 5000, 0, 0, 0, 0, 0x5000,
+};
+
+s32 D_801F41F8[] = {
+    4, 4000,
+    0, 2640, 9830, -9830, 0, 0, 0, 0,
+    880, 2160, 3276, -3276, 0x3FFF, 0, 0, 0,
+    2640, 3640, 3276, -3276, 0x3FFF, 0, 0, 0,
+    0, 3760, 8000, 0, 0, 0, 0, 0x5000,
+};
+
+s32 D_801F4280[] = {
+    1, 8000,
+    0, 7160, 12000, 0, 0x7FFF, 0, 0, 0,
+};
+
+/* The ROM has 24 zero words after this setting's ten, referenced by nothing,
+ * before the next one: the table's length is 34, the size of the largest
+ * (four-section) setting. */
+s32 D_801F42A8[34] = {
+    1, 800,
+    0, 200, 0x4000, 0, 0x7FFF, 7600, 700, 0,
+};
+
+s32 D_801F4330[] = {
+    1, 800,
+    0, 200, 0, 0x5FFF, 0x7FFF, 380, 500, 0,
+};
+
+s32 D_801F4358[] = {
+    1, 800,
+    0, 200, 0, 0, 0, 0, 0, 0,
+};
+
+s32 D_801F4380 = 6;
+
+s32 *D_801F4384[] = {
+    D_801F4358, D_801F4190, D_801F41F8, D_801F42A8, D_801F4330, D_801F4280, NULL,
+};
 
 void func_801C3758(ALSynth *drvr, ALSynConfig *c);
 ALFx *func_801C3A58(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp);
@@ -87,7 +130,58 @@ void func_801C3AFC(ALFx *r, ALSynConfig *c, ALHeap *hp) {
     func_801C3C34(c->params);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801C3710/func_801C3C34.s")
+void func_801C3C34(s32 *params) {
+    u16 i;
+    u16 j;
+    ALDelay *d;
+    ALFx *r = &D_802AD370.synth->auxBus->fx[0];
+
+    j = 0;
+    r->section_count = params[j++];
+    r->length = params[j++];
+
+    r->delay = D_802AD370.delay;
+    r->base = D_802AD370.base;
+    r->input = r->base;
+
+    for (i = 0; i < r->length; i++) {
+        r->base[i] = 0;
+    }
+
+    for (i = 0; i < r->section_count; i++) {
+        d = &r->delay[i];
+
+        d->input = params[j++];
+        d->output = params[j++];
+        d->fbcoef = params[j++];
+        d->ffcoef = params[j++];
+        d->gain = params[j++];
+
+        if (params[j]) {
+            d->rsinc = ((((f32)params[j++]) / 1000) * RANGE) / D_802AD370.synth->outputRate;
+            d->rsgain = (((f32)params[j++]) / CONVERT) * (d->output - d->input);
+            d->rsval = 1.0;
+            d->rsdelta = 0;
+            d->rs = D_802AD370.rs;
+            d->rs->state = D_802AD370.rsState;
+            d->rs->delta = 0;
+            d->rs->first = 1;
+        } else {
+            d->rs = NULL;
+            j += 2;
+        }
+
+        if (params[j]) {
+            d->lp = D_802AD370.lp;
+            d->lp->fstate = D_802AD370.lpState;
+            d->lp->fc = params[j++];
+            _init_lpfilter(d->lp);
+        } else {
+            d->lp = NULL;
+            j++;
+        }
+    }
+}
 
 void func_801C3F18(ALSynConfig *c) {
     c->fxType = AL_FX_CUSTOM;
