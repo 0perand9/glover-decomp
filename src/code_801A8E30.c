@@ -1376,6 +1376,11 @@ extern struct ActSkel *D_8029F0F0;
  * variables 336; the call written in each arm 331 (LCS), with or without
  * locals; one call with g and bl as two ?: on the test 337 (LCS).  The three
  * are s16: as s32, $a0 gets a sign-extension the ROM does not have (336).
+ * Revisited 2026-12-09: this is the argument of the ruling on func_801835F4's
+ * `alpha` (a constant in one register across a merge can only be one pseudo,
+ * so a variable), with the alternative mechanism excluded by the 336 row; the
+ * triple in each arm is the spelling of the two that keeps r, g and bl alike.
+ * Demonstrated, for a ruling (notes/BLANKET_REVISIT.md).
  *
  * func_8014D61C's first three parameters are s16 (code_8014A5C0.c): this is
  * the one caller in the ROM that passes them variables, and it sign-extends

@@ -143,19 +143,19 @@ tree **without** having passed the test above one by one, and none of them is a
 precedent. Each carries its evidence in a comment at the site; the list, for
 whoever revisits them:
 
-| what | where |
-|---|---|
-| a variable for the red channel, set in both arms | `func_801ABD38` |
-| a repeated `if (k >= 0.0f)` test (the ROM has two branches on one compare) | `func_801B2B58` |
-| a single-use local holding the ball actor's address | `func_801B4078` |
-| `Plane *p = NULL;`, an initialiser nothing reads | `func_80162FF8` |
-| `pl = &D_802902D8;` at the head of a loop body that does not read it | `func_801A7B8C` |
-| `goto done` out of two nested list walks | `func_80157708` |
-| two left/right pointer pairs declared as arrays of two (`D_8028FBB0`, `D_802902D0`) | `func_8018C700`, `func_8018D39C` |
-| three adjacent floats declared as one array (`D_801F1AD8[3]`) | `func_801AEE04` |
-| the run 15/16 seam: six functions carved as ONE object, `src/code_80133900.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` |
-| `src/code_80147000.c` built `-O3` | `Makefile` |
-| three assembler rules in `tools/fixup_asm.py`, each with its ROM count in its comment: the second nop behind an emptied `bc1fl` slot (9 of 9 sites), the nop behind a multiply hoisted out of a `j` (10 of 10), a label kept in front of the HI/LO hazard nop (2 sites, both in the function it lands -- the thin one) | `func_801170DC`, `func_801B1B4C`, `func_80112F80`, `func_80157708`, `func_80160EFC`, `func_801AEE04`, `func_8014B8F8` |
+| what | where | revisited 2026-12-09 (`notes/BLANKET_REVISIT.md`) |
+|---|---|---|
+| a variable for the red channel, set in both arms | `func_801ABD38` | demonstrated, for a ruling: the 0xFF is one pseudo across a merge (the `alpha` argument of `func_801835F4`) |
+| a repeated `if (k >= 0.0f)` test (the ROM has two branches on one compare) | `func_801B2B58` | demonstrated in kind (a second test of the one compare), not in letter; not re-measured |
+| a single-use local holding the ball actor's address | `func_801B4078` | open; `?:` and operand-order spellings ruled out |
+| `Plane *p = NULL;`, an initialiser nothing reads | `func_80162FF8` | demonstrated in kind (an earlier reference flow deletes), not in letter |
+| `pl = &D_802902D8;` at the head of a loop body that does not read it | `func_801A7B8C` | open; six more spellings ruled out |
+| `goto done` out of two nested list walks | `func_80157708` | demonstrated, for a ruling: the control flow itself; the goto-free form (a flag) is excluded |
+| two left/right pointer pairs declared as arrays of two (`D_8028FBB0`, `D_802902D0`) | `func_8018C700`, `func_8018D39C` | demonstrated, for a ruling: an aggregate is required; no larger struct is shown |
+| three adjacent floats declared as one array (`D_801F1AD8[3]`) | `func_801AEE04` | demonstrated, for a ruling: an aggregate is required; its extent is not shown (a struct over the whole run is also exact) |
+| the run 15/16 seam: six functions carved as ONE object, `src/code_80133900.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` | not taken (out of scope) |
+| `src/code_80147000.c` built `-O3` | `Makefile` | not taken (out of scope) |
+| three assembler rules in `tools/fixup_asm.py`, each with its ROM count in its comment: the second nop behind an emptied `bc1fl` slot (9 of 9 sites), the nop behind a multiply hoisted out of a `j` (10 of 10), a label kept in front of the HI/LO hazard nop (2 sites, both in the function it lands -- the thin one) | `func_801170DC`, `func_801B1B4C`, `func_80112F80`, `func_80157708`, `func_80160EFC`, `func_801AEE04`, `func_8014B8F8` | not taken (out of scope) |
 
 An uninitialised read added to *steer* code generation, rather than one the ROM
 performs, is still rejected.
