@@ -641,3 +641,6 @@ references followed; no raw word-aligned hit.
 
 Shift tests (at 20986b0, .bss pads): code_801A6820 34/34 references followed,
 code_801A8E30 38/38; every symbol in the shifted region moved.
+
+Shift test (at 5cebfb9, .bss pad): 125 symbols in the shifted region moved;
+the three offset names moved; all 1669 references followed.
