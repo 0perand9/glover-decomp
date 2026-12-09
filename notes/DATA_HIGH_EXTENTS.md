@@ -916,3 +916,6 @@ model-name buffer func_801831FC reads eight bytes into; on 8, so the word
 at 0x80297C14 is the ladder's pad), `s16` x2. Every word is code_80182090's
 alone. Its start is the 16-byte line behind code_80180A80's block (which
 ends at 0x80297BF4); its end is 0xC bytes short of code_80188F90's block.
+
+Shift tests: code_80180A80 (at 89acdd3) 132/132 references followed;
+code_80182090 (6eabe12) 79/79.
