@@ -879,7 +879,12 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat);
  *    1433 instructions for 1423 and a register for the flag.  It is the one
  *    construct here that needs the owner's eye: the goto is what the control
  *    flow is (C has no two-level break) and not a codegen device, but the
- *    contract names gotos. */
+ *    contract names gotos.  Revisited 2026-12-09: the exits skip the
+ *    D_801ED684 test as well as both loops, so the goto-free C of the same
+ *    control flow is the flag above, which the ROM excludes; and the
+ *    contract's forbidden list does not in fact name gotos (code_8010E0D0.c
+ *    and code_8013FBC0.c have landed ones, each forced by the ROM).
+ *    Demonstrated, for a ruling (notes/BLANKET_REVISIT.md). */
 void func_80157708(Actor *a) {
     Vec3f hit;
     Vec3f mv;
