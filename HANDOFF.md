@@ -152,7 +152,8 @@ authority. Two rules govern what may land:
      - *A text-less object is named after its `.data` address*
        (`src/code_801EAB30.c`).
      - *The SDK owns `.data` 0x801F43A0..0x801F46D0*; the IDO objects' `.data`
-       is 0x801F3E00..0x801F43A0 (and 0x801F0000..0x801F008C). Every reference
+       is 0x801F3E00..0x801F43A0 only (0x801F0000..0x801F008C, also first listed
+       as theirs, is code_80191120's enemy-type records). Every reference
        above 0x801F41F8 is the SDK's.
      - *`D_801F0238` may be retyped from `MtxF` to the vertex data its bytes
        are*, kept only if `code_801425D0.c`'s whole-object copy stays
