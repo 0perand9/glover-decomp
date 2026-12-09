@@ -146,12 +146,6 @@ typedef struct Blk {
  * slot cannot be filled, and the function comes out a word long. */
 
 
-typedef struct Grid {
-    /* 0x00 */ u8 unk00[0x1C];
-    /* 0x1C */ u8 *cells;
-    /* 0x20 */ u16 *unk20;
-} Grid;
-
 
 /* The surface an actor stands on, as src/code_80133E60.c has it: a material
  * byte at +0x74 indexing D_801ED74C. */
@@ -181,7 +175,7 @@ typedef struct Mode {
 } Mode;
 
 extern Blk D_80290300;
-extern Grid *D_8029F440[];
+extern Src *D_8029F440[];
 extern Quat D_8029FA14;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
@@ -768,12 +762,12 @@ void func_801AEE04(void) {
         }
         D_8029F468.unk104--;
         if (D_8029F468.unk104 == 0) {
-            *D_8029F438 = (s32)D_8029F440[D_8029F468.unk1F]->cells;
-            *D_8029F96C = (s32)D_8029F440[D_8029F468.unk1F]->unk20;
-            *D_8029F45C = (s32)D_8029F440[D_8029F468.unk1F]->cells;
-            *D_8029FA5C = (s32)D_8029F440[D_8029F468.unk1F]->unk20;
-            *D_8029F968 = (s32)D_8029F440[D_8029F468.unk1F]->cells;
-            *D_8029F5D0 = (s32)D_8029F440[D_8029F468.unk1F]->unk20;
+            *D_8029F438 = D_8029F440[D_8029F468.unk1F]->unk1C;
+            *D_8029F96C = D_8029F440[D_8029F468.unk1F]->unk20;
+            *D_8029F45C = D_8029F440[D_8029F468.unk1F]->unk1C;
+            *D_8029FA5C = D_8029F440[D_8029F468.unk1F]->unk20;
+            *D_8029F968 = D_8029F440[D_8029F468.unk1F]->unk1C;
+            *D_8029F5D0 = D_8029F440[D_8029F468.unk1F]->unk20;
             D_8029F978.unkD8->unk18B = 1;
             for (i = 0; i < 3; i++) {
                 func_8015CB44(&D_80297940[i]);
@@ -1805,10 +1799,10 @@ void func_801B392C(s32 arg0) {
             s32 k = i * 16 + j;
             s32 v;
 
-            D_8029F440[arg0]->cells[k] = D_8029F440[arg0]->cells[k] & 0xF;
-            v = (D_8029F440[D_8029F468.unk1F]->cells[k] & 0xF) + 1;
-            D_8029F440[arg0]->cells[k] =
-                D_8029F440[arg0]->cells[k] + ((v < 16 ? v : 15) << 4);
+            ((u8 *)D_8029F440[arg0]->unk1C)[k] = ((u8 *)D_8029F440[arg0]->unk1C)[k] & 0xF;
+            v = (((u8 *)D_8029F440[D_8029F468.unk1F]->unk1C)[k] & 0xF) + 1;
+            ((u8 *)D_8029F440[arg0]->unk1C)[k] =
+                ((u8 *)D_8029F440[arg0]->unk1C)[k] + ((v < 16 ? v : 15) << 4);
         }
     }
 }
@@ -1826,19 +1820,19 @@ void func_801B39DC(s32 arg0, s32 arg1, f32 arg2) {
         if (arg2 >= 0.99) {
             if (arg2 <= 2.0f) {
                 for (j = 1; j < 16; j++) {
-                    D_8029F440[arg0]->unk20[j * 16 + i] = D_8029F440[arg0]->unk20[i];
+                    ((u16 *)D_8029F440[arg0]->unk20)[j * 16 + i] = ((u16 *)D_8029F440[arg0]->unk20)[i];
                 }
             }
         } else {
             for (j = 1; j < 16; j++) {
-                u16 c0 = D_8029F440[arg0]->unk20[i];
-                u16 c1 = D_8029F440[arg1]->unk20[j - 1];
+                u16 c0 = ((u16 *)D_8029F440[arg0]->unk20)[i];
+                u16 c1 = ((u16 *)D_8029F440[arg1]->unk20)[j - 1];
                 f32 r = (c0 >> 11) * arg2 + (c1 >> 11) * (1.0f - arg2);
                 f32 g = ((c0 & 0x7C0) >> 6) * arg2 + ((c1 & 0x7C0) >> 6) * (1.0f - arg2);
                 f32 b = ((c0 & 0x3E) >> 1) * arg2 + ((c1 & 0x3E) >> 1) * (1.0f - arg2);
 
                 c0 = (((s32)r << 11) + ((s32)g << 6) + ((s32)b << 1)) | 1;
-                D_8029F440[arg0]->unk20[j * 16 + i] = c0;
+                ((u16 *)D_8029F440[arg0]->unk20)[j * 16 + i] = c0;
             }
         }
     }

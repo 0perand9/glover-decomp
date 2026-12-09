@@ -472,3 +472,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | code_80182090.c: `Cond`, `CamAction` (f32[3], s32), `Action` (flat s16 at +0x14..+0x1E), `Puzzle` (`unk1C`, `unk1E`) | `Condition`; `CamAction` (Vec3f, f32; `memcpy(x->unk00, ...)` -> `memcpy(&x->unk00, ...)`); `Action` (`.unk14.w[0..5]`); `Puzzle` (`.unk08.unk14`, `.unk08.unk16`) |
 | code_8011C7F0.c: `SubA`, `SubB`, `NodeH` | `Action`, `Condition`, `Puzzle`; walked through casts from the lists' DLink sentinels |
 | local `Light_t`/`Light`/`Ambient_t`/`Ambient` (code_80188F90.c, s32 fillers), `struct Ambient` (code_801B4010.c), a forward `Ambient` (code_8010E0D0.c) | the SDK's in `PR/gbi.h` (long long fillers); code_801B4010.c's `.col[i]` -> `.l.col[i]` |
+| `Grid *D_8029F440[]` (code_801AE510.c: `.cells`, `.unk20` as `u8 *`/`u16 *`), `Pal` (code_8018B310.c) | `Src *D_8029F440[]` (variables.h); `.cells[k]` -> `((u8 *)x->unk1C)[k]`, `.unk20[i]` -> `((u16 *)x->unk20)[i]`; `(s32)x->cells` -> `x->unk1C`; `Pal` -> `Src` |
