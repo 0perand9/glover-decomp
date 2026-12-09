@@ -103,7 +103,6 @@ extern OSMesg D_80202220[8];
 extern u8 D_80202210[];
 extern u8 D_801EA9E4[];
 extern u8 D_801E6790[];
-extern s32 D_80297BEC;
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM

@@ -131,7 +131,6 @@ s32 D_801F1B14 = 0;
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the one word at 0x8029FA70
  * (func_801B5490's shake phase). include/variables.h declares it. */
 s32 D_8029FA70;
-extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;

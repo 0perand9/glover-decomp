@@ -614,6 +614,13 @@ extern PlatList D_802904D0;
 
 extern Vec3f D_802978F4;
 extern Actor D_80297940[];
+/* The cheat switches that are on, bit n for cheat n (code_801BB710.c).
+ * UNSIGNED, and the ROM decides it: func_801BB9AC tests
+ * `D_80297BEC & (1 << n)` by building the mask (`sllv` / `and`, 0x801BBA20
+ * and 0x801BC078); on an s32 fold rewrites that as `(D_80297BEC >> n) & 1`
+ * (`srav` / `andi 1`). The other twelve files test it against constant masks
+ * and are byte-identical either way (measured). */
+extern u32 D_80297BEC;
 /* code_80188F90.c's .bss, in its order: a counter, the light slots, three
  * bytes, a picture, the scene's lights, ribbon scratch, the requests and the
  * level's lights. */

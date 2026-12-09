@@ -214,7 +214,6 @@ void func_8011CD50(s32 arg0);
 
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
-extern s32 D_80297BEC;
 /* 0x18-byte per-world records: the object bank and the texture bank the
  * world's levels load (func_8011D88C hands unk00 to func_80150EA4 and unk01
  * to func_8014F510), then the first and last level index. The base is

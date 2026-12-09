@@ -20,7 +20,6 @@ typedef struct Slot {
 } Slot;
 
 extern u16 D_80092030[];
-extern s32 D_80297BEC;
 
 /* --- func_80180B78 (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the

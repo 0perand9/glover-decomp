@@ -172,12 +172,8 @@ typedef struct BallKind {
 } BallKind; /* 0x50 */
 
 extern BallKind D_801ED934[];
-/* The switches that are on, bit n for record n. UNSIGNED, and the ROM
- * decides it: func_801BB9AC tests `D_80297BEC & (1 << n)` by building the
- * mask (`sllv` / `and`, 0x801BBA20 and 0x801BC078). On an s32 fold rewrites
- * that test as `(D_80297BEC >> n) & 1` (`srav` / `andi 1`). Two other files
- * have it u32, seven s32; theirs are tests against constant masks. */
-extern u32    D_80297BEC;
+/* D_80297BEC, the switches that are on (bit n for record n), is u32 for
+ * this file's sake; include/variables.h has the evidence. */
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see

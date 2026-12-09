@@ -249,7 +249,6 @@ extern Vec3f     D_80290200;
 extern Bullet *D_8029020C;
 extern Plat     D_802904D4;
 extern Src *D_80297910;
-extern u32      D_80297BEC;
 extern Vec3f     D_8029F398[];
 
 s32 func_80139CA0(char *name);
