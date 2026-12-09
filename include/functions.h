@@ -359,8 +359,10 @@ void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 /* src/code_80188F90.c */
 void func_80188F90(void);
 void func_80188FB4(void);
+void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 void func_80189224(Actor *arg0);
 void func_8018978C(void);
+void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv);
 void func_80189C9C(void);
 void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 
@@ -378,7 +380,10 @@ void func_8018E5F0(void);
 void func_8018E610(Spike *n);
 
 /* src/code_8018E660.c */
+void func_8018E660(DLink *n, CondList *l);
+void func_8018E698(DLink *n, ActionList *l);
 void func_8018E6F8(void);
+Puzzle *func_8018E738(void);
 
 /* src/code_80191120.c */
 void func_80191260(void);

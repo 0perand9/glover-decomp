@@ -125,6 +125,29 @@ it, RENAMES.md (last section) every respelling.
   files (left as asked; code_80155B90.c's and code_8017F25C.c's `Obj` are
   unrelated records that share the name).
 
+- **Fifth session (after main 34addce).** The owner's rulings: `Src`
+  +0x1C/+0x20 stay s32 (pointer types would need about 37 casts; measured,
+  EXCEPTIONS.md) and `D_8029F440` is `Src *[]`; Blur/NodeQ and ObjPlane are
+  recorded in EXCEPTIONS.md. Then the puzzle registry (`Puzzle`,
+  `Condition`, `Action`, `CamAction`, `CondList`, `ActionList`,
+  `PuzzleList`, `DLink`; CamAction+0x0C is f32), the SDK's `Light`/`Ambient`
+  in PR/gbi.h (the SDK's long long alignment, byte-identical; measured), the
+  two lighting sets `Lights`/`LightList` (0x802991A0, 0x802988C0; the lists
+  as their members), and code_8014F400.c's/code_80150110.c's two MdlNode
+  views. code_8011C7F0.c's `Link` is gone.
+- **Left, mapped, no ruling needed:**
+  - `Thing` in code_8014F400.c/code_80150110.c is what func_80151FD0 loads,
+    an `ActSkel` (every other caller passes `struct ActSkel **`); its s32 at
+    +0x00..+0x08 would become ActSkel members.
+  - `Bank` (`D_8028F828[]`, two identical copies) overlaps the shared
+    `Unk8028F82C` four bytes in (0x8028F82C): one table seen from two bases.
+  - `Unk80154300` (two identical copies) is a `Src` view with u16 where Src
+    has s16 at +0x10/+0x12 and u32 at +0x1C/+0x20: measure.
+  - code_80139D70.c's `Thing` is a `Src` view too.
+  - `Blk`, `Owner`, `Asset`, `Kind`, `Mtx` (two copies of the SDK's
+    fixed-point matrix; PR/gu.h's MtxF collides with structs.h's), and
+    `AMConfig` (two IDO audio objects).
+
 **RULING NEEDED: `struct ObjPlane` +0x10.** The collision triangle's
 corners: code_80165340.c (func_80173D28), code_80179810.c and
 code_801A6820.c walk them as `Vec3f[3]`; code_80155B90.c and code_801B4010.c

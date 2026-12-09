@@ -103,16 +103,10 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A texture's two palette words, as src/code_8011C7F0.c reads them
  * (Unk8029F458). */
-typedef struct Pal {
-    /* 0x00 */ u8  pad00[0x1C];
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
-} Pal;
-
 /* Actor.unkD8 as far as this file reaches into it: the contact records at
  * +0x58, src/code_80165340.c's layout. */
-extern Pal *D_8029F440[];       /* the ball's textures, by ball kind; `Grid *` in src/code_801AE510.c */
-extern Pal *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
+/* the ball's textures, by ball kind */
+extern Src *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
 extern s32 D_80297BEC;
 void func_8017797C(void);

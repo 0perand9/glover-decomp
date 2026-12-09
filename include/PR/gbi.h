@@ -48,4 +48,37 @@ typedef union Vtx {
     long long int force_structure_alignment;
 } Vtx;
 
+/* The lighting records the RSP reads (G_MOVEMEM): a directional light and
+ * the ambient one, each a colour and its copy, the light with a direction.
+ * code_80188F90.c builds the frame's lights in them.
+ * The SDK's long long alignment: code_80188F90.c had spelled the unions with
+ * s32 fillers (4-aligned), and every object is byte-identical either way
+ * (measured, all 182); the objects of these types the ROM has are 8-aligned
+ * anyway (0x80297C38, 0x802991A0, 0x802988C0). */
+typedef struct {
+    /* 0x00 */ u8 col[3];
+    /* 0x03 */ s8 pad1;
+    /* 0x04 */ u8 colc[3];
+    /* 0x07 */ s8 pad2;
+    /* 0x08 */ s8 dir[3];
+    /* 0x0B */ s8 pad3;
+} Light_t;
+
+typedef union {
+    Light_t l;
+    long long int force_structure_alignment[2];
+} Light;
+
+typedef struct {
+    /* 0x00 */ u8 col[3];
+    /* 0x03 */ s8 pad1;
+    /* 0x04 */ u8 colc[3];
+    /* 0x07 */ s8 pad2;
+} Ambient_t;
+
+typedef union {
+    Ambient_t l;
+    long long int force_structure_alignment[1];
+} Ambient;
+
 #endif /* _GBI_H_ */

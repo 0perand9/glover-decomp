@@ -220,3 +220,60 @@ other operands unsigned instead is contradicted: `D_801F6128` as `u32[]`
 changes five objects. CHOICE: `s32`, the two casts at the driver's bound
 tests. The original very likely had two views of the record (or of the
 count it is compared with); the ROM does not say which.
+
+## Light, Ambient: the SDK's alignment (measured, no exception)
+
+`PR/gbi.h` has the SDK's `Light`/`Ambient` unions with `long long` fillers.
+code_80188F90.c had them with `s32` fillers (4-aligned) and
+code_801B4010.c had `Ambient` as a plain struct (1-aligned). All 182 objects
+are byte-identical with the SDK's spelling, so the ROM's code does not
+decide; the objects of these types are at 8-aligned addresses (0x80297C38,
+0x802991A0, 0x802988C0), which the SDK's alignment agrees with.
+
+## Src.unk1C / Src.unk20 stay s32 (owner ruling of 2026-12-09, second set)
+
+The ruling: `u8 *` / `u16 *` if the users can be written as ordinary pointer
+code, byte-identical; not if it takes a cast at every use. Measured:
+`u8 *`/`u16 *` is byte-identical in all objects, but nearly every use is
+writing the picture's address into a display-list word, which this
+repository spells as integer words:
+- `*D_8029F438 = src->unk1C` and its five siblings (code_8018B310.c 24
+  sites, code_801AE510.c 12): the six slot globals are `s32 *` into the
+  words code_80150110.c's loader relocates as integers (`pp = (s32 *)(p +
+  4); t = *pp; ... *pp = t`);
+- `g->w1 = src->unk1C` (code_8014A5C0.c 6, code_801A6820.c 1), and
+  func_801C6270's two `s32` texture arguments (code_8014A5C0.c 4).
+That is about 37 `(s32)`/`(u32)` casts. Retyping the six slot globals as
+pointers to pointers instead moves ten casts into code_80150110.c's
+relocation code, which is to keep its s32 view. So both stay `s32`.
+
+The one file that reads the texels and the palette as arrays,
+code_801AE510.c (func_801B392C), reads them through a view of the word:
+`((u8 *)D_8029F440[n]->unk1C)[k]`, `((u16 *)D_8029F440[n]->unk20)[i]`
+(nine sites; byte-identical). `D_8029F440` is `Src *[]` in variables.h; it
+had been `Grid *[]` there and `Pal *[]` in code_8018B310.c.
+
+## Blur and NodeQ stay two types (owner ruling of 2026-12-09, second set)
+
+`NodeQ` (0x578, structs.h) is the motion-blur trail node of the list at
+0x802AA9E0, whose count is at +0x578; `Blur` (0x580, structs.h) is what a
+platform allocates under the same name, with an f32 at +0x578. No code shows
+one containing the other (code_80182090.c writes the f32 at +0x578 of its
+0x580-byte allocation and passes the pointer to code_801B7B40.c's trail
+functions, which never read past +0x577). They stay separate types.
+
+## ObjPlane: the twelve local definitions stay (owner ruling of 2026-12-09, second set)
+
+The collision triangle's corners at +0x10: code_80165340.c
+(func_80173D28), code_80179810.c and code_801A6820.c walk them as
+`Vec3f[3]` with a 12-byte stride; code_80155B90.c and code_801B4010.c index
+21 floats flat (`unk10[i * 3]`, `unk10[18 + edge]` for the edge lengths at
++0x58, `unk10[axis]`), and code_801B4010.c measured `Vec3f unk10[3]`
+indexed `[j]` at 323/331 (the 0x10 is folded into the index instead of
+riding on the loads). Measured for this ruling: with `Vec3f` corners,
+code_801B4010.c's site written `((f32 *)p->unk10)[k * 3]` is
+byte-identical. One definition is therefore reachable only with a cast
+chosen for the codegen on one side (every flat site of code_80155B90.c, or
+the reverse in the three Vec3f files). The tag `struct ObjPlane` stays
+completed per file under the files' names (`Plane`, `Poly`, `Floor`,
+`PolyInfo`).

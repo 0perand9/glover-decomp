@@ -19,10 +19,6 @@ typedef struct Slot {
     /* 0x04 */ u8 pad04[0x4C];
 } Slot;
 
-typedef struct Group {
-    /* 0x00 */ u8 pad00[0x4];
-} Group;
-
 extern u16 D_80092030[];
 extern s32 D_80297BEC;
 
@@ -51,13 +47,11 @@ s32 D_801EFCBC = 0;
 
 extern Rec D_801EAA48[];
 extern Vec3f D_802978E8;
-extern Group D_802991A0;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
 
 extern u32 strlen(const char *s);
-extern void func_80189BE8(Group *g, s32 id, f32 du, f32 dv);
 extern void func_801B760C(Vec3f *v);
 extern void func_801AEC14(void);
 

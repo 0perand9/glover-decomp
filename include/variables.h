@@ -121,11 +121,14 @@ extern Meter D_80284DC0[];
 
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
+extern Lights D_802991A0;
 extern WindList D_80299210;
 extern ListJ D_80299250;
 extern CollectList D_80299290;
 extern GaribList D_802993A0;
 extern SpikeList D_80299488;
+extern PuzzleList D_802994B0;
+extern Src *D_8029F440[];
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

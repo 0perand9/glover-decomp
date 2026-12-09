@@ -629,27 +629,7 @@ void func_8011C8F4(s32 level);
 /* The lists func_8011CD50 empties. Each is declared with the node type of
  * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
  * ListQ, PtclList, WindList, CollectList, ListJ, GaribList, SpikeList,
- * Plat); for the
- * rest only the links and the members the teardown frees are named.
- *
- * Link: a node of which only the link at +0 is reached. The sentinels at
- * 0x802991A8 and 0x802892D8 (SprList) are walked that way. */
-typedef struct Link {
-    /* 0x00 */ struct Link *next;
-} Link;
-
-/* 0x802991A0: the two ambient colours (src/code_80188F90.c's Ambient) and,
- * at +8, the head of the list of scrolling-texture nodes. One object:
- * func_80129AFC loads the list's first node as `lw 0x8($v1)` off the
- * register holding &D_802991A0 (0x8012A1A0) and forms the sentinel's address
- * as that register + 8. Other files declare 0x802991A8 by itself. */
-typedef struct Lights {
-    /* 0x00 */ u8   col[3];
-    /* 0x03 */ u8   pad03;
-    /* 0x04 */ u8   colc[3];
-    /* 0x07 */ u8   pad07;
-    /* 0x08 */ Link list;
-} Lights;
+ * PuzzleList, Lights, Plat). */
 
 /* 0x802903C0: a sound slot behind the link. */
 typedef struct NodeR {
@@ -658,39 +638,10 @@ typedef struct NodeR {
     /* 0x08 */ SfxSlot sfx;
 } NodeR;
 
-/* 0x802994B0 (src/code_8018E660.c's ListH, linked at +4): each node heads
- * two lists of its own, at +0x08 and +0x20, whose nodes are linked at +4 and
- * own an allocation at +0xC and +0x24. */
-typedef struct SubA {
-    /* 0x00 */ struct SubA *prev;
-    /* 0x04 */ struct SubA *next;
-    /* 0x08 */ u8    pad08[0x1C];
-    /* 0x24 */ void *unk24;
-} SubA;
-
-typedef struct SubB {
-    /* 0x00 */ struct SubB *prev;
-    /* 0x04 */ struct SubB *next;
-    /* 0x08 */ u8    pad08[4];
-    /* 0x0C */ void *unk0C;
-} SubB;
-
-typedef struct NodeH {
-    /* 0x00 */ struct NodeH *prev;
-    /* 0x04 */ struct NodeH *next;
-    /* 0x08 */ SubB *unk08;
-    /* 0x0C */ SubB *unk0C;
-    /* 0x10 */ u8    pad10[0x10];
-    /* 0x20 */ SubA *unk20;
-    /* 0x24 */ SubA *unk24;
-} NodeH;
-
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
-extern NodeH   D_802994B0;
 extern NodeR   D_802903C0;
-extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
 extern Vec3f   D_801EC7BC;
@@ -734,15 +685,14 @@ void func_8011FE48(void);
 void func_8011CD50(s32 arg0) {
     s32 i;
     s32 j;
-    SubA *a;
-    SubA *anext;
-    SubB *b;
-    SubB *bnext;
-    NodeH *h;
-    NodeH *hnext;
+    Action *a;
+    Action *anext;
+    Condition *b;
+    Condition *bnext;
+    Puzzle *h;
+    Puzzle *hnext;
     Ptcl *c;
     Ptcl *cnext;
-    Link *lnext;
     NodeR *r;
     NodeR *rnext;
     NodeQ *q;
@@ -767,7 +717,8 @@ void func_8011CD50(s32 arg0) {
     GaribGp *gnext;
     Wind *f;
     Wind *fnext;
-    Link *l5;
+    LightNode *l5;
+    LightNode *l5next;
     NodeN *n;
     NodeN *nnext;
     Actor *act;
@@ -879,16 +830,16 @@ void func_8011CD50(s32 arg0) {
     for (i = 0; i < 120; i++) {
         func_801625F0(&D_802A2000[i].act, -1);
     }
-    for (h = D_802994B0.next; h != &D_802994B0; h = hnext) {
-        a = h->unk24;
+    for (h = D_802994B0.sentinel.next; h != &D_802994B0.sentinel; h = hnext) {
+        a = (Action *)h->unk20.sentinel.next;
         hnext = h->next;
-        for (; a != (SubA *)&h->unk20; a = anext) {
-            anext = a->next;
+        for (; a != (Action *)&h->unk20.sentinel; a = anext) {
+            anext = (Action *)a->links.next;
             func_80141720(&a->unk24);
             func_80141720(&a);
         }
-        for (b = h->unk0C; b != (SubB *)&h->unk08; b = bnext) {
-            bnext = b->next;
+        for (b = (Condition *)h->unk08.sentinel.next; b != (Condition *)&h->unk08.sentinel; b = bnext) {
+            bnext = (Condition *)b->links.next;
             func_80141720(&b->unk0C);
             func_80141720(&b);
         }
@@ -960,8 +911,8 @@ void func_8011CD50(s32 arg0) {
         fnext = f->prev;
         func_80141720(&f);
     }
-    for (l5 = D_802991A0.list.next; l5 != &D_802991A0.list; l5 = lnext) {
-        lnext = l5->next;
+    for (l5 = D_802991A0.list.sentinel.next; l5 != &D_802991A0.list.sentinel; l5 = l5next) {
+        l5next = l5->next;
         func_80141720(&l5);
     }
     if (arg0 != 0) {
@@ -2533,7 +2484,6 @@ extern char  *D_801EAC2C[][3];
 u32  strlen(const char *s);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(LightNode *n);
-void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
  * world's name split into letters, the backdrop, the two title boxes and the
@@ -5060,21 +5010,21 @@ void func_80129AFC(void) {
     }
     if (D_802004E0 > D_801E7690 && D_802004E0 <= D_801E7694) {
         if (D_802004E0 == D_801E7694) {
-            D_802991A0.col[0] = D_802991A0.colc[0] = D_802988B8 = 0x6E;
-            D_802991A0.col[1] = D_802991A0.colc[1] = D_802988B9 = 0x6E;
-            D_802991A0.col[2] = D_802991A0.colc[2] = D_802988BA = 0x96;
+            D_802991A0.a.l.col[0] = D_802991A0.a.l.colc[0] = D_802988B8 = 0x6E;
+            D_802991A0.a.l.col[1] = D_802991A0.a.l.colc[1] = D_802988B9 = 0x6E;
+            D_802991A0.a.l.col[2] = D_802991A0.a.l.colc[2] = D_802988BA = 0x96;
             i = 0;
-            for (n = (LightNode *)D_802991A0.list.next; n != (LightNode *)&D_802991A0.list; n = n->next) {
+            for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
                 n->cur.x = n->tgt.x = 160.0f;
                 n->cur.y = n->tgt.y = 160.0f;
                 n->cur.z = n->tgt.z = i * 60 + 160;
                 i++;
             }
         } else {
-            D_802991A0.col[0] = D_802991A0.colc[0] = D_802988B8 = D_802991A0.col[0] * D_801E7698;
-            D_802991A0.col[1] = D_802991A0.colc[1] = D_802988B9 = D_802991A0.col[1] * D_801E7698;
-            D_802991A0.col[2] = D_802991A0.colc[2] = D_802988BA = D_802991A0.col[2] * D_801E7698;
-            for (n = (LightNode *)D_802991A0.list.next; n != (LightNode *)&D_802991A0.list; n = n->next) {
+            D_802991A0.a.l.col[0] = D_802991A0.a.l.colc[0] = D_802988B8 = D_802991A0.a.l.col[0] * D_801E7698;
+            D_802991A0.a.l.col[1] = D_802991A0.a.l.colc[1] = D_802988B9 = D_802991A0.a.l.col[1] * D_801E7698;
+            D_802991A0.a.l.col[2] = D_802991A0.a.l.colc[2] = D_802988BA = D_802991A0.a.l.col[2] * D_801E7698;
+            for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
                 n->cur.x = n->tgt.x = n->cur.x * D_801E7698;
                 n->cur.y = n->tgt.y = n->cur.y * D_801E7698;
                 n->cur.z = n->tgt.z = n->cur.z * D_801E7698;

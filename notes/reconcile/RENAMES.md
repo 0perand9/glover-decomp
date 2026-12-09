@@ -468,3 +468,11 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Pickup`, `PickupList` (code_8018E660.c), `Shadow` (code_80182090.c), `extern Link D_80299290` (code_8011C7F0.c) | `Collect`, `CollectList` (structs.h); `Shadow.next` -> `.prev`, `.unk48` -> `.act.unk34`, `.unkE0` -> `.act.unkCC` |
 | `ColNode` (code_80179810.c), `LinkJ` (code_8011C7F0.c) for 0x80299250 | `NodeJ`, `ListJ` (structs.h, already shared); `D_80299250.prev` -> `.sentinel.prev` |
 | `NodeE`, `ListE` (code_8018E380.c), `Unk82` (code_80182090.c), `extern Link D_8029948C` (code_8011C7F0.c) | `Spike`, `SpikeList` (structs.h); `D_8029948C` -> `D_80299488.sentinel`; `Unk82.unk00` -> `.prev` |
+| code_8018E660.c: `NodeF`, `ListF`, `ListG`, `NodeG`, `NodeH`, `ListH`, `Cond` | `DLink`, `CondList`, `ActionList`, `Action`, `Puzzle`, `PuzzleList`, `Condition` (structs.h) |
+| code_80182090.c: `Cond`, `CamAction` (f32[3], s32), `Action` (flat s16 at +0x14..+0x1E), `Puzzle` (`unk1C`, `unk1E`) | `Condition`; `CamAction` (Vec3f, f32; `memcpy(x->unk00, ...)` -> `memcpy(&x->unk00, ...)`); `Action` (`.unk14.w[0..5]`); `Puzzle` (`.unk08.unk14`, `.unk08.unk16`) |
+| code_8011C7F0.c: `SubA`, `SubB`, `NodeH` | `Action`, `Condition`, `Puzzle`; walked through casts from the lists' DLink sentinels |
+| local `Light_t`/`Light`/`Ambient_t`/`Ambient` (code_80188F90.c, s32 fillers), `struct Ambient` (code_801B4010.c), a forward `Ambient` (code_8010E0D0.c) | the SDK's in `PR/gbi.h` (long long fillers); code_801B4010.c's `.col[i]` -> `.l.col[i]` |
+| `Grid *D_8029F440[]` (code_801AE510.c: `.cells`, `.unk20` as `u8 *`/`u16 *`), `Pal` (code_8018B310.c) | `Src *D_8029F440[]` (variables.h); `.cells[k]` -> `((u8 *)x->unk1C)[k]`, `.unk20[i]` -> `((u16 *)x->unk20)[i]`; `(s32)x->cells` -> `x->unk1C`; `Pal` -> `Src` |
+| `Lights`, `Group` (four files), `extern Ambient D_802991A0` (three), code_80188F90.c's `List`, `Tint`, `Colour`; `D_802991A8`, `D_802988C8` | `Lights` (structs.h), `LightList`, the SDK's `Light`; `D_802991A8` -> `D_802991A0.list`, `.head`/`.tail` -> `.list.sentinel.next/.prev`; `D_802991A0.col` -> `.a.l.col`; `Tint.cur/.base/.tgt` -> `Light.l.col/.colc/.dir` (+ pads) |
+| `Link` (code_8011C7F0.c) | gone: every list its teardown walks has its node type now |
+| `Obj_801528E0`, `Obj_80153588` (code_8014F400.c, code_80150110.c: `{ pad[0x14]; MdlMesh *unk14; }`) | `MdlNode` |

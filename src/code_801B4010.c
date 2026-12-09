@@ -104,14 +104,6 @@ typedef struct ObjPlane {
  * other files have the same record under the same name), and the level's own
  * at 0x8028D7E0 in the same layout. */
 
-/* The two ambient colours at 0x802991A0 (src/code_80188F90.c's Ambient). */
-typedef struct Ambient {
-    /* 0x00 */ u8 col[3];
-    /* 0x03 */ s8 pad1;
-    /* 0x04 */ u8 colc[3];
-    /* 0x07 */ s8 pad2;
-} Ambient;
-
 /* The music player's song (src/code_801779C0.c's Song). */
 
 extern Fog D_801ED400;
@@ -141,8 +133,6 @@ s32 D_801F1B14 = 0;
 s32 D_8029FA70;
 extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
-extern Ambient D_802991A0;
-extern LightNode D_802991A8;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
 
@@ -910,7 +900,7 @@ void func_801B5490(void) {
             D_8029FA70 = -D_802004E0;
         }
         func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
-        for (p = D_802991A8.next; p != &D_802991A8; p = p->next) {
+        for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
             p->duv[0] = func_801496C8(p->duv[1] + 0.05);
             p->duv[1] = func_801496C8(p->duv[1] + 0.1);
         }
@@ -929,28 +919,28 @@ void func_801B5490(void) {
         b = D_802988BA;
         func_80149398(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
         func_80149568(&D_801EC7BC);
-        for (p = D_802991A8.next; p != &D_802991A8; p = p->next) {
+        for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
             p->duv[0] = p->unk4C[0];
             p->duv[1] = p->unk4C[1];
         }
     }
-    d = D_802991A0.col[0] - r;
+    d = D_802991A0.a.l.col[0] - r;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_802991A0.col[0] = D_802991A0.col[0] - d;
-        D_802991A0.colc[0] = D_802991A0.colc[0] - d;
+        D_802991A0.a.l.col[0] = D_802991A0.a.l.col[0] - d;
+        D_802991A0.a.l.colc[0] = D_802991A0.a.l.colc[0] - d;
     }
-    d = D_802991A0.col[1] - g;
+    d = D_802991A0.a.l.col[1] - g;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_802991A0.col[1] = D_802991A0.col[1] - d;
-        D_802991A0.colc[1] = D_802991A0.colc[1] - d;
+        D_802991A0.a.l.col[1] = D_802991A0.a.l.col[1] - d;
+        D_802991A0.a.l.colc[1] = D_802991A0.a.l.colc[1] - d;
     }
-    d = D_802991A0.col[2] - b;
+    d = D_802991A0.a.l.col[2] - b;
     if (ABS(d) > 1.0f) {
         d = d / 4.0f;
-        D_802991A0.col[2] = D_802991A0.col[2] - d;
-        D_802991A0.colc[2] = D_802991A0.colc[2] - d;
+        D_802991A0.a.l.col[2] = D_802991A0.a.l.col[2] - d;
+        D_802991A0.a.l.colc[2] = D_802991A0.a.l.colc[2] - d;
     }
     D_8028F8E0.unkD4->unk09 = D_801F1B14;
 }

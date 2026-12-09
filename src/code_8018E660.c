@@ -40,90 +40,7 @@
 #include "functions.h"
 #include "variables.h"
 
-/* Generic list links: these four take the list as a parameter rather than
- * naming a global, so the same pair of link functions serves two different
- * owning types -- ListF, whose count is at +0x10, and ListG, whose count is at
- * +0x28. The list's own first two words are the sentinel's links. */
-typedef struct NodeF {
-    /* 0x00 */ struct NodeF *prev;
-    /* 0x04 */ struct NodeF *next;
-} NodeF;
-
-typedef struct ListF {
-    /* 0x00 */ NodeF sentinel;
-    /* 0x08 */ u8 unk08[8];
-    /* 0x10 */ s32 count;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;
-} ListF;
-
-typedef struct ListG {
-    /* 0x00 */ NodeF sentinel;
-    /* 0x08 */ u8 unk08[0x20];
-    /* 0x28 */ s32 count;
-    /* 0x2C */ s32 unk2C;
-} ListG;
-
-/* What a camera action carries (src/code_80182090.c allocates it, 0x18
- * bytes, "CamAction"): a position or a single value in its first word, and
- * a fourth float. Kind 40's first word is a picture's key instead. */
-typedef struct CamAction {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ u8    pad10[8];
-} CamAction;
-
-/* What a ListG holds, one action of a puzzle: a countdown at +0x08, reloaded
- * from +0x0A (plus a random 0..5 step when flag 0x200 is set) and fired
- * through func_8018E9AC when it reaches zero; -1 is idle. The twelve bytes
- * at +0x14 are read both ways by func_8018E9AC -- as up to six halfwords
- * (lh at 0x8018ECB0..0x8018ECD4, lhu at 0x8018EC08) and as a vector (copied
- * whole at 0x8018F114, lwc1 at 0x8018FDC4) -- and the loader fills them
- * either way by kind, so they are a union. */
-typedef struct NodeG {
-    /* 0x00 */ NodeF links;
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ union {
-        Vec3f vec;
-        s16   w[6];
-    } unk14;
-    /* 0x20 */ s32 unk20;
-    /* 0x24 */ CamAction *unk24;
-} NodeG;
-
-/* A third registry, a file-scope one this time: node 0x50 bytes, count at
- * +0x50, plus the 100-entry table func_8018E6F8 clears alongside it.  Each
- * node is func_8018E738's "Puzzle" allocation and embeds one list of each
- * kind, initialised there exactly as func_8018E6D0 and func_8018E6E8 do. */
-typedef struct NodeH {
-    /* 0x00 */ struct NodeH *prev;
-    /* 0x04 */ struct NodeH *next;
-    /* 0x08 */ ListF unk08;
-    /* 0x20 */ ListG unk20;
-} NodeH;
-
-typedef struct ListH {
-    /* 0x00 */ NodeH sentinel;
-    /* 0x50 */ s32 count;
-} ListH;
-
-/* One condition of a puzzle: a node of NodeH.unk08. unk08 is the kind of
- * test, unk09 what it is about (a platform id, a variable, a group, a
- * power-up) and unk0A the value expected; the three volume kinds carry a
- * shape in unk0C. func_8018FF50 evaluates one. */
-typedef struct Cond {
-    /* 0x00 */ NodeF links;
-    /* 0x08 */ u8    unk08;
-    /* 0x09 */ u8    unk09;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ void *unk0C;
-} Cond;
-
-/* The shapes behind Cond.unk0C: a box (kinds 26, 28, 30; func_80148F10
+/* The shapes behind Condition.unk0C: a box (kinds 26, 28, 30; func_80148F10
  * takes it), the same record read as a centre and a radius at +0x18 (27,
  * 29, 31), and an upright cylinder (32). */
 typedef struct CondSphere {
@@ -168,12 +85,11 @@ typedef union Vec3fA {
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-extern ListH D_802994B0;
 extern s32 D_80299508[100];
 
-void func_8018E7A4(NodeH *n);
-void func_8018E888(ListG *l);
-void func_8018E914(ListG *l);
+void func_8018E7A4(Puzzle *n);
+void func_8018E888(ActionList *l);
+void func_8018E914(ActionList *l);
 /* What func_8018E9AC reaches, each as far as it reads it. The registries
  * are the owning files' (the list types and their names are theirs:
  * src/code_801B7B40.c's ListN and ListO, src/code_801779C0.c's ListR,
@@ -214,12 +130,12 @@ Wind *func_8018B2D4(Wind *n, s32 id);
 void func_8018B4C4(s16 id, f32 height);
 f32 func_80147460(f32 y, f32 x);
 
-void func_8018E9AC(NodeG *a);
-s32 func_8018FE98(ListF *l);
-s32 func_8018FF50(Cond *c);
+void func_8018E9AC(Action *a);
+s32 func_8018FE98(CondList *l);
+s32 func_8018FF50(Condition *c);
 
 /* Inserts at the head of the caller's list. */
-void func_8018E660(NodeF *n, ListF *l) {
+void func_8018E660(DLink *n, CondList *l) {
     if (n->next == NULL) {
         l->count++;
         n->prev = &l->sentinel;
@@ -231,7 +147,7 @@ void func_8018E660(NodeF *n, ListF *l) {
 
 /* The mirror of func_8018E660: appends at the tail, and on a list whose count
  * is at +0x28 rather than +0x10. */
-void func_8018E698(NodeF *n, ListG *l) {
+void func_8018E698(DLink *n, ActionList *l) {
     if (n->next == NULL) {
         l->count++;
         n->next = &l->sentinel;
@@ -241,14 +157,14 @@ void func_8018E698(NodeF *n, ListG *l) {
     }
 }
 
-void func_8018E6D0(ListF *l) {
+void func_8018E6D0(CondList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
     l->unk16 = -1;
 }
 
-void func_8018E6E8(ListG *l) {
+void func_8018E6E8(ActionList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
@@ -300,8 +216,8 @@ void func_8018E6F8(void) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-NodeH *func_8018E738(void) {
-    NodeH *n = func_8013FCDC(0x50, 1, "Puzzle");
+Puzzle *func_8018E738(void) {
+    Puzzle *n = func_8013FCDC(0x50, 1, "Puzzle");
 
     func_8018E7A4(n);
     n->unk08.count = 0;
@@ -315,7 +231,7 @@ NodeH *func_8018E738(void) {
 }
 
 /* Inserts at the head of the file-scope registry func_8018E6F8 initialises. */
-void func_8018E7A4(NodeH *n) {
+void func_8018E7A4(Puzzle *n) {
     if (n->next == NULL) {
         D_802994B0.count++;
         n->prev = &D_802994B0.sentinel;
@@ -326,7 +242,7 @@ void func_8018E7A4(NodeH *n) {
 }
 
 void func_8018E7F4(void) {
-    NodeH *n;
+    Puzzle *n;
 
     D_801EEBAC = 0;
     for (n = D_802994B0.sentinel.next; n != &D_802994B0.sentinel; n = n->next) {
@@ -340,11 +256,11 @@ void func_8018E7F4(void) {
     }
 }
 
-void func_8018E888(ListG *l) {
-    NodeG *n;
+void func_8018E888(ActionList *l) {
+    Action *n;
     s32 done = 0;
 
-    for (n = (NodeG *)l->sentinel.next; n != (NodeG *)&l->sentinel; n = (NodeG *)n->links.next) {
+    for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
         if (n->unk08 != -1) {
             if (n->unk08 == 0) {
                 func_8018E9AC(n);
@@ -359,11 +275,11 @@ void func_8018E888(ListG *l) {
     }
 }
 
-void func_8018E914(ListG *l) {
-    NodeG *n;
+void func_8018E914(ActionList *l) {
+    Action *n;
 
     l->unk2C = 1;
-    for (n = (NodeG *)l->sentinel.next; n != (NodeG *)&l->sentinel; n = (NodeG *)n->links.next) {
+    for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
         if (n->unk08 == -1) {
             if (n->unk20 & 0x200) {
                 n->unk08 = n->unk0A + func_80147000(6) * 5;
@@ -409,7 +325,7 @@ void func_8018E914(ListG *l) {
  *    do/while puts the shift in the branch's delay slot instead of the
  *    annulled increment, 0x8018FA64).
  * The object builds the same 1339 words at -O3. */
-void func_8018E9AC(NodeG *a) {
+void func_8018E9AC(Action *a) {
     Vec3f v;
     Vec3f d;
     NodeP *q;
@@ -847,13 +763,13 @@ void func_8018E9AC(NodeG *a) {
     }
 }
 
-s32 func_8018FE98(ListF *l) {
-    NodeF *n;
+s32 func_8018FE98(CondList *l) {
+    DLink *n;
     s32 i;
 
     if (l->unk14 == 0) {
         for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
-            if (!func_8018FF50((Cond *)n)) {
+            if (!func_8018FF50((Condition *)n)) {
                 return 0;
             }
         }
@@ -861,7 +777,7 @@ s32 func_8018FE98(ListF *l) {
     }
     i = 0;
     for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
-        if (func_8018FF50((Cond *)n) == 1) {
+        if (func_8018FF50((Condition *)n) == 1) {
             i++;
             if (i == l->unk14) {
                 return 1;
@@ -911,7 +827,7 @@ s32 func_8018FE98(ListF *l) {
  *    sixteen combinations were built and only this one is exact (c.eq.s
  *    comes out with the operands swapped for the two `[i]` tests and in
  *    source order for the two `[i - 3]` ones, 0x80190D84, 0x80190DB0). */
-s32 func_8018FF50(Cond *c) {
+s32 func_8018FF50(Condition *c) {
     Vec3f v;
     Plat *p;
     Plat *it;
