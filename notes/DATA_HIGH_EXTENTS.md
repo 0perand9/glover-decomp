@@ -527,3 +527,19 @@ behind it) and stays extern.
 Shift tests (at aabf765, each from a verified build): code_80179810 8/8
 references followed, code_8017F25C 47/47, code_80180A80 18/18; every symbol
 in the shifted region moved; no raw word holds an address in any of them.
+
+## code_80182090: the rest of its `.data`
+
+`[0x801EFCC0, 0x801EFD44)` now defined (was the table at 0x801EFD08 only):
+three `Vec3f` (0x801EFCC0 this object only; 0x801EFCCC and 0x801EFCD8,
+variables.h, also 8011C7F0 and 801AE510), one unreferenced zero word
+(0x801EFCE4, `u8[4]`), the level's `Vent *`, `Cameo *`, `Actor *` (this
+object only), an `f32` (op 0xB7), the three checkpoint words 0x801EFCF8..
+0x801EFD00 (variables.h; up to ten objects read them) and the `Buzzer *`. All
+zero but `D_801EFD00` = -1.
+
+Owner: the block starts directly behind code_80180A80's sixteen bytes with no
+fill between (0x801EFCC0, a 16-byte boundary); every word except the
+unreferenced one is referenced by this object, and the words only other
+objects reference (8011C7F0 reads D_801EFCD8's y and z) are members of its
+variables. It ends at its s16 `D_801EFD44`, which stays extern as before.

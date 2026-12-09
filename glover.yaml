@@ -3227,8 +3227,10 @@ segments:
       - [0xF0C90, .data, code_8017F25C]
       - [0xF0CA0, data, main_data_r33z]
       - [0xF0CB0, .data, code_80180A80]
-      - [0xF0CC0, data, main_data_r34z]
-      - [0xF0D08, .data, code_80182090]
+      # code_80182090's block starts directly behind code_80180A80's, with
+      # no fill between: the three Vec3f and the level-state words in front
+      # of its model-name table are its own (notes/DATA_HIGH_EXTENTS.md).
+      - [0xF0CC0, .data, code_80182090]
       - [0xF0D44, data, main_data_r18b]
       # Three one-object blocks between code_80182090's and code_80191120's,
       # each after fill and on a 16-byte boundary (notes/DATA_HIGH_EXTENTS.md):
