@@ -130,5 +130,30 @@ place where two names (`D_801EAB78`, `D_801EAB84`) are one initialiser.
 
 After the clean split, nothing in `[0x801EAB30, 0x801EC740)` appears in
 `undefined_syms_auto.txt`, `undefined_funcs_auto.txt`, `hardcoded_syms.txt`
-or `glover.ld`. No `symbol_addrs.txt` entries were needed. The shift test
-result is below.
+or `glover.ld`. No `symbol_addrs.txt` entries were needed.
+
+## The shift test
+
+`notes/stitchfree/shift_test.sh` now takes the object as parameters:
+
+    SHIFT_C=src/code_801EAB30.c \
+    SHIFT_DATA_ANCHOR='char *D_801EAB30[3] = { "PRESS START", "APPUIE SUR START", "DR\334CKE START" };' \
+    SHIFT_BSS_ANCHOR= SHIFT_DATA0=801EAB30 SHIFT_DATA_END=801EC740 \
+    bash notes/stitchfree/shift_test.sh /scratch/shift
+
+The output is in `notes/stitchfree/shift_result_801EAB30.txt`. With 16 bytes
+pushed in at the head of the object's `.data`:
+- all 3,861 symbols that objects define above the pad moved; all 23 of this
+  object's moved by +16;
+- 99 of 99 references to them followed (none is a number, and none is an
+  offset in `hardcoded_syms.txt`);
+- the 86 names that did not follow are other objects' numbers above
+  0x801EC7A0, unchanged by this work;
+- raw words in the image holding an address in the range: none outside the
+  asset pack (ROM 0x12AFDC and up; 457 of the 467 unaligned hits are the low
+  halves of relocated `lui`s).
+
+What is NOT shifted: `.rodata`. The 1,208 pointers from the tables to the
+strings are now relocations the compiler writes (`.word $LCn`), not raw
+numbers, so they follow the strings by construction. No test moved the
+strings themselves.

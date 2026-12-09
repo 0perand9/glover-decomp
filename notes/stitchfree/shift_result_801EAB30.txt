@@ -1,0 +1,52 @@
+1. SYMBOLS
+   3861 symbols defined by an object in the shifted region; 3861 moved as expected
+   88 symbols in the shifted region are given their value by a linker script, not by an object:
+     2 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     86 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 86
+   this object's own, defined by the object:
+     D_801EAB30   801EAB30 -> 801EAB40  +16
+     D_801EAB3C   801EAB3C -> 801EAB4C  +16
+     D_801EAB48   801EAB48 -> 801EAB58  +16
+     D_801EAB54   801EAB54 -> 801EAB64  +16
+     D_801EAB60   801EAB60 -> 801EAB70  +16
+     D_801EAB6C   801EAB6C -> 801EAB7C  +16
+     D_801EAB78   801EAB78 -> 801EAB88  +16
+     D_801EAB9C   801EAB9C -> 801EABAC  +16
+     D_801EABA8   801EABA8 -> 801EABB8  +16
+     D_801EAC2C   801EAC2C -> 801EAC3C  +16
+     D_801EAC68   801EAC68 -> 801EAC78  +16
+     D_801EACE0   801EACE0 -> 801EACF0  +16
+     D_801EACE4   801EACE4 -> 801EACF4  +16
+     D_801EAD20   801EAD20 -> 801EAD30  +16
+     D_801EADB0   801EADB0 -> 801EADC0  +16
+     D_801EADEC   801EADEC -> 801EADFC  +16
+     D_801EADF8   801EADF8 -> 801EAE08  +16
+     D_801EAEAC   801EAEAC -> 801EAEBC  +16
+     D_801EAEF4   801EAEF4 -> 801EAF04  +16
+     D_801EAF00   801EAF00 -> 801EAF10  +16
+     D_801EB538   801EB538 -> 801EB548  +16
+     D_801EBB30   801EBB30 -> 801EBB40  +16
+     D_801EC130   801EC130 -> 801EC140  +16
+2. RELOCATIONS
+   99 references to this object's globals; 99 followed
+   references to OTHER symbols of the shifted region that did not follow: 371, to 59 symbols
+     D_801EC7A5(6) D_801EC7A6(6) D_801EC7A7(6) D_801EC7AA(1) D_801EC7AB(1) D_801EC7AD(1) D_801EC7AE(1) D_801EC7D1(2) D_801EC7D2(44) D_801EC7D3(7) D_801EC7D9(2) D_801EC7DA(16) D_801EC7DE(19) D_801EC7E2(8) D_801EC7E3(7) D_801EC7E5(30) D_801EC7E6(32) D_801EC7E7(1) D_801EC7E9(6) D_801EC7EA(2) D_801EC7EB(3) D_801EC7F6(4) D_801EC866(3) D_801EC879(12) D_801EC87A(2) D_801ED391(3) D_801ED392(3) D_801ED393(3) D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801EEBF2(1) D_801EEC12(1) D_801EF46D(1) D_801EF46E(1) D_801EF46F(1) D_801EF471(1) D_801EFC91(8) D_801EFC92(11) D_801EFD62(1) D_801EFDB6(5) D_801EFDD5(6) D_801EFDD6(6) D_801EFDD7(6) D_801EFDD9(24) D_801F01BA(3) D_801F01BE(2) D_801F0232(1) D_801F0279(1) D_801F18CE(1) D_801F19B2(1) D_801F21A1(9) D_801F43D0(6) D_801F43DC(1) D_80269F70(13) D_802994B0(8)
+3. WORDS OF THE IMAGE
+   13997 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 472
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 5 rom 0x12AFDC=801EB594 rom 0x2CA00C=801EB120 rom 0x360E68=801EB0B1 rom 0x3B71B0=801EC01D rom 0x5831E4=801EB3F0
+     unaligned: 467, of which 457 are the low half of a relocated lui followed by the next opcode
+       other: rom 0x18E242=801EB800
+       other: rom 0x2CCD81=801EB01E
+       other: rom 0x2CEAFE=801EC6C6
+       other: rom 0x3EFC16=801EC424
+       other: rom 0x51C411=801EC085
+       other: rom 0x571D5F=801EC2E5
+       other: rom 0x63F301=801EAF83
+       other: rom 0x6E0A1F=801EC463
+       other: rom 0x6F0705=801EBDDD
+       other: rom 0x6F7B87=801EC441
