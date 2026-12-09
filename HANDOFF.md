@@ -158,6 +158,39 @@ authority. Two rules govern what may land:
      - *`D_801F0238` may be retyped from `MtxF` to the vertex data its bytes
        are*, kept only if `code_801425D0.c`'s whole-object copy stays
        byte-identical.
+   - **Owner rulings of 2026-12-09, second set** ("do your recommendations").
+     - *`.bss` alignment differs for globals and statics*
+       (`notes/BSS_ALIGNMENT.md`): globals on gas's 8/4/2 ladder by size,
+       statics on the largest power of two dividing the size, at most 8.
+       `COMM_IN_ORDER` writes an explicit `.align` per allocation. A
+       variable may be made `static` on this evidence (as
+       `code_8012C5E0.c`'s three Vec3fs are), with the measurement at the
+       site. The rule rests on two objects; revise it if a third breaks it.
+     - *An object may own a variable by position alone* when it lies inside
+       that object's run between seam records (`Joint *D_801E76B0` in
+       `code_8012ACC0.c`). Say so in a comment at the definition.
+     - *`Src.unk1C` / `Src.unk20` become `u8 *` / `u16 *`* if the users can
+       be written as ordinary pointer code, byte-identical. Forty `(s32)`
+       casts are not that; then they stay `s32`.
+     - *`Blur` (0x580) and `NodeQ` (0x578) stay separate types*, unless code
+       shows one containing the other.
+     - *Locals declared and never used, where a reference shows the original
+       declared them* (`func_801C3758`, the game's copy of `alSynNew`, whose
+       two unused pointer locals the SDK's own `alSynNew` declares; without
+       them the frame is 8 bytes short). Admissible because the reference
+       shows the source, not because the frame needs padding: a padding
+       local with no such evidence is still a lever. Cite the reference as
+       fact only; no text from it.
+     - *Two statements on one line where the ROM requires it* (IDO only:
+       as1 reorders within a source line and not across lines;
+       `func_801C0B00`, `func_801C0C70`, `func_801C0CD4`). It records the
+       original's layout, as `#line` records a file name. Only where the
+       two-line form is measured not to match, with that measurement at the
+       site.
+     - *`ObjPlane`'s corners are not forced into one definition*: three files
+       walk them as `Vec3f[3]`, two index the floats flat, and one
+       definition needs a cast chosen for codegen on one side. The local
+       definitions stay; recorded in `notes/reconcile/EXCEPTIONS.md`.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
