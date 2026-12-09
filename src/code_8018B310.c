@@ -153,9 +153,10 @@ extern Meter      D_80284DC0[];
  * cse can treat the sentinel's address as a related value of the count's. */
 
 /* --- registry B: node 0x100 bytes, count at +0x100 ----------------------- */
-typedef struct NodeB {
-    /* 0x000 */ struct NodeB *prev;
-    /* 0x004 */ struct NodeB *next;
+/* "Collect" to its allocator (func_8013FCDC(0x100, 1, "Collect")). */
+typedef struct Collect {
+    /* 0x000 */ struct Collect *prev;
+    /* 0x004 */ struct Collect *next;
     /* 0x008 */ f32 unk08;
     /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
     /* 0x00D */ u8  unk0D;
@@ -166,14 +167,14 @@ typedef struct NodeB {
     /* 0x0F8 */ f32 unkF8;
     /* 0x0FC */ s16 unkFC;
     /* 0x0FE */ u8  padFE[2];
-} NodeB; /* 0x100: the func_8013FCDC size, func_8018DD54 */
+} Collect; /* 0x100: the func_8013FCDC size, func_8018DD54 */
 
-typedef struct ListB {
-    /* 0x000 */ NodeB sentinel;
+typedef struct CollectList {
+    /* 0x000 */ Collect sentinel;
     /* 0x100 */ s32 count;
-} ListB;
+} CollectList;
 
-extern ListB D_80299290;
+extern CollectList D_80299290;
 
 /* --- registry C: node 0xD8 bytes, count at +0xD8 ------------------------- */
 /* The groups src/code_80182090.c (Group/Node2) and src/code_80165340.c
@@ -242,7 +243,7 @@ typedef struct Owner {
  * data blob. They are declared in linker_scripts/symbol_addrs.txt.
  * func_8018B310 is non-static __inline: func_8018DD54 ends with an open-coded
  * copy of its body (0x8018DED8..0x8018DF24). */
-__inline void func_8018B310(NodeB *n) {
+__inline void func_8018B310(Collect *n) {
     if (n->prev == NULL) {
         D_80299290.count++;
         n->next = &D_80299290.sentinel;
@@ -258,7 +259,7 @@ __inline void func_8018B310(NodeB *n) {
  * ADDRESS of the caller's pointer -- which is why the parameter is spilled to
  * 0x18($sp) in the branch's delay slot at 0x8018B368 -- and is the same
  * free-and-clear helper code_80188F90 calls the same way. */
-__inline void func_8018B358(NodeB *n) {
+__inline void func_8018B358(Collect *n) {
     if (n->prev != NULL) {
         D_80299290.count--;
         n->prev->next = n->next;
@@ -678,8 +679,8 @@ void func_8018B650(void) {
  *  - the three position components are stored to `v` although nothing reads
  *    them back (0x8018C3AC, C4, DC): the body of func_80148EBC, written out. */
 void func_8018BFA4(void) {
-    NodeB *n;
-    NodeB *next;
+    Collect *n;
+    Collect *next;
     Vec3f v;
     Pcl *p;
     f32 f;
@@ -1035,7 +1036,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
 void func_8018D39C(s32 arg0) {
     Vec3f sp10;
     struct ActCol *col;
-    NodeB *n;
+    Collect *n;
     s32 i;
 
     if (arg0 == 11 && D_8029F468.unk15C != 0.0f) {
@@ -1206,8 +1207,8 @@ void func_8018DD18(void) {
     }
 }
 
-NodeB *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
-    NodeB *n;
+Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
+    Collect *n;
     void *plat;
 
     n = func_8013FCDC(0x100, 1, "Collect");

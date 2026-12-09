@@ -435,3 +435,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Conf { f32 unk00[3]; f32 unk0C[3]; }` (code_80179810.c, code_80182090.c), `struct PlatConf { f32 unk00[6]; }` (code_8018E660.c) | `PlatConf { f32 unk00[6]; }`; `.unk0C[i]` -> `.unk00[3 + i]` |
 | `Env D_802AAFE0` (code_8014A5C0.c: `.unk06`, `.unk09`); `extern s16 D_802AAFDC` (code_8011C7F0.c) | `D_802AAFD8.unk0E`, `.unk11`; `D_802AAFD8.unk04` (Weather). Their two offset names in hardcoded_syms.txt are gone |
 | `ObjCat` (code_80165340.c), `Cat` (code_80182090.c), a bare `struct PlatCat` (code_8015C350.c, code_8018E660.c) | `PlatCat`; the members are the same |
+| `NodeB`, `ListB` (code_8018B310.c: the 0x100-byte nodes at 0x80299290) | `Collect`, `CollectList` (the allocation name); `ListB` is code_8014A5C0.c's sprite list |
