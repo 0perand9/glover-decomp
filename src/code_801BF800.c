@@ -13,16 +13,36 @@
  *
  * What it is: a music sequencer. The first 43 functions are leaf event
  * handlers, each taking (state, stream pointer) and returning the advanced
- * stream pointer; their addresses are the table at 0x801F40C0 (in the
- * .data blob), which func_801C15B8 indexes and calls through `jalr`. The
+ * stream pointer; their addresses are the table at 0x801F40C0 (the end of
+ * this file), which func_801C15B8 indexes and calls through `jalr`. The
  * stream is read a byte at a time with MIDI-style variable-length numbers
  * (the `andi 0x80` continuation test in func_801BF824). func_801C0300 is its
  * initialiser (alHeapInit, alHeapDBAlloc, alSynAllocVoice, alSynAddPlayer,
  * and the audio-manager constructor func_801C2C10 in the next object);
- * func_801C1338/func_801C15B8 drive the alSynSet* setters per voice. Its
- * pooled constants are .rodata 0x8010C170..0x8010C1F0 (2*pi twice, ln 2 and
- * an exp2 polynomial), its handler table and state are .data 0x801F3E00..,
- * its .bss is 0x802AB010.. -- none of which this file owns yet.
+ * func_801C1338 is the synthesizer player's tick and func_801C15B8 steps one
+ * track. func_801C0694 starts a song (relocating its offset tables in place
+ * the first time), func_801C08E4/func_801C0808 a sound effect; the
+ * func_801C0A2C..func_801C0FD8 group are the per-song controls; requests
+ * from other threads go through the ring in func_801C12A0/func_801C1184.
+ * .rodata 0x8010C170..0x8010C200, .data 0x801F40C0..0x801F4170 (the handler
+ * table) and .bss 0x802AB010..0x802AB090 are this object's own.
+ *
+ * The count loops over the track array are spelt `while (i < n) { i++; ...`
+ * where the ROM requires it: that is the form whose counter is live in $v0
+ * from before the bounds load (func_801C0C1C 21/21, 14/21 as a `for`).
+ *
+ * Still GLOBAL_ASM, with the best attempt of each in notes/nearmiss/ido_audio/:
+ *   func_801C0300  the initialiser; not attempted.
+ *   func_801C0B00, func_801C0C70, func_801C0CD4  26/28, 23/25, 25/27: two
+ *                  instructions of the loop preheader in the other order (the
+ *                  `move $v0,$zero` against the load of the track base), in
+ *                  every declaration and initialisation order tried.
+ *   func_801C15B8  the track step; partial (85/273 at best).
+ *   func_801C1C1C  pitch: 4/75, the f32 parameter is homed in $f14 in the
+ *                  ROM and $f12 in every spelling tried.
+ *   func_801C249C  bank relocation; 23/115, register and frame differences.
+ *   func_801C2A84  table relocation; IDO's unrolled loop with a different
+ *                  register assignment (moves the base out of $a1).
  *
  * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
  */
@@ -593,7 +613,14 @@ u8 *func_801C02BC(SeqTrack *t, u8 *p) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0300.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C066C.s")
+void func_801C066C(s32 mask, s32 vol) {
+    if (mask & 1) {
+        D_802AB054 = vol;
+    }
+    if (mask & 2) {
+        D_802AB056 = vol;
+    }
+}
 
 s32 func_801C0694(SeqSongHdr *song) {
     s32 n = song->numTracks;

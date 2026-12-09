@@ -121,3 +121,26 @@ misplaced one changes code bytes):
 
 Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
 .comm and need COMM_IN_ORDER; none of that applies here.
+
+## Status (2026-12-09)
+
+| object | functions in C | still GLOBAL_ASM |
+|---|---|---|
+| code_801BF800 | 85 of 93 | func_801C0300, func_801C0B00, func_801C0C70, func_801C0CD4, func_801C15B8, func_801C1C1C, func_801C249C, func_801C2A84 |
+| code_801C2C10 | 7 of 7 | -- |
+| code_801C3710 | 8 of 9 | func_801C3758 (byte-exact, pending a ruling on two unused locals) |
+
+Near-misses and their diagnoses: `notes/nearmiss/ido_audio/`.
+
+Things found on the way that the C relies on:
+
+* IDO keeps statement order for stores only loosely: as1 schedules a store
+  into a load's delay slot, and assignments written in reverse appear in
+  forward order (func_801BF800's six clears are written last-first). Where a
+  chain `a = b = x` stores b first, the ROM's store order picks the chain.
+* The type of a local decides IDO's register reuse: `u32 done` (not s32) in
+  func_801C3040 because an s32 1 is shared with OS_MESG_BLOCK's; `u32 i` in
+  func_801C2C10 because the loop test is `beqz` on numBuffers - 1; `u8 v`
+  in the variable-length readers.
+* Unsigned u8 -> float conversions carry IDO's 2^32 fix-up (`bgez` +
+  0x4F800000); a conversion without it was an int expression in the source.
