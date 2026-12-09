@@ -1218,19 +1218,6 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
  * include/structs.h, completed per file): the spin block's axis flags, its
  * angles and its inertia; the path block's state; the crumble block's two
  * counters; the push block's axis flags and mass. */
-struct PlatSpin {
-    /* 0x00 */ u8    pad00[4];
-    /* 0x04 */ s8    unk04[3];
-    /* 0x07 */ u8    pad07[0x19];
-    /* 0x20 */ s32   unk20;
-    /* 0x24 */ u8    pad24[0x18];
-    /* 0x3C */ f32   unk3C;
-    /* 0x40 */ u8    pad40[0x10];
-    /* 0x50 */ Vec3f unk50;
-    /* 0x5C */ u8    pad5C[0x14];
-    /* 0x70 */ f32   unk70;
-};
-
 struct PlatPush {
     /* 0x00 */ s8  unk00[3];
     /* 0x03 */ u8  pad03;
@@ -1684,7 +1671,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             axis = 0;
             m = 0;
             for (j = 0; j < 3; j++) {
-                if (plat->unk2C->unk04[j] == 0) {
+                if (plat->unk2C->unk04.b[j] == 0) {
                     others[m++] = j;
                 } else {
                     axis = j;
@@ -1771,8 +1758,8 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 fb = (&sp50.x)[others[0]] * (&p->unk00)[others[0]] + (&sp50.x)[others[1]] * (&p->unk00)[others[1]];
                 if (!(fb >= 0.0f)) {
                     VSUB(&spD8, &proj, &plat->act.unk34);
-                    if (plat->unk2C->unk3C != 0.0f) {
-                        func_801490AC(&spD8, &spD8, -plat->unk2C->unk3C);
+                    if (plat->unk2C->unk38.y != 0.0f) {
+                        func_801490AC(&spD8, &spD8, -plat->unk2C->unk38.y);
                     }
                     fc = sqrtf((&spD8.x)[others[0]] * (&spD8.x)[others[0]] +
                                (&spD8.x)[others[1]] * (&spD8.x)[others[1]]) * (-fb * fa);

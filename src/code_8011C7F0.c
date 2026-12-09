@@ -231,14 +231,6 @@ typedef struct PlatOrbit {
     /* 0x28 */ SfxSlot sfx;
 } Orbit;
 
-typedef struct PlatSpin {
-    /* 0x00 */ u8      pad00[0x3C];
-    /* 0x3C */ f32     unk3C;
-    /* 0x40 */ u8      pad40[0x34];
-    /* 0x74 */ SfxSlot sfx;
-    /* 0x90 */ u8      pad90[8];
-} Orbit98; /* 0x98 */
-
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and
@@ -3906,7 +3898,7 @@ void func_80125794(void) {
                         sp28.x = 25.0f;
                         sp28.y = 0.0f;
                         sp28.z = 0.0f;
-                        func_801490AC(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk3C);
+                        func_801490AC(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk38.y);
                         if (D_801F842C.handle == 0) {
                             func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {

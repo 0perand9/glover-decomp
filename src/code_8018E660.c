@@ -142,18 +142,6 @@ typedef struct CondCyl {
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
-struct PlatSpin {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ s8  unk04[3];
-    /* 0x07 */ u8  pad07[3];
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C;
-    /* 0x0D */ u8  unk0D;
-    /* 0x0E */ s16 unk0E;
-    /* 0x10 */ u8  pad10[0x40];
-    /* 0x50 */ f32 unk50[3];
-};
-
 struct PlatOrbit {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ u8  pad04[4];
@@ -850,8 +838,8 @@ void func_8018E9AC(NodeG *a) {
                                 p->unk2C->unk0E = 1;
                             }
                             for (i = 0; i < 3; i++) {
-                                if (p->unk2C->unk04[i] != 0) {
-                                    p->unk2C->unk50[i] = a->unk10;
+                                if (p->unk2C->unk04.b[i] != 0) {
+                                    (&p->unk2C->unk50.x)[i] = a->unk10;
                                 }
                             }
                         }
@@ -876,8 +864,8 @@ void func_8018E9AC(NodeG *a) {
                     p->unk38->unk50 = 1;
                     break;
                 case 6:
-                    p->unk2C->unk04[0] = p->unk2C->unk04[1] = p->unk2C->unk04[2] = 0;
-                    p->unk2C->unk04[(s32)a->unk10] = 1;
+                    p->unk2C->unk04.b[0] = p->unk2C->unk04.b[1] = p->unk2C->unk04.b[2] = 0;
+                    p->unk2C->unk04.b[(s32)a->unk10] = 1;
                     break;
                 case 4:
                     p->unk2C->unk0D = a->unk10;

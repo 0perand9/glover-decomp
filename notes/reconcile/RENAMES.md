@@ -422,3 +422,8 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Stop` +0x0E..+0x13 (structs.h): `u8 pad0E[4]; s16 unk12;` | `u8 pad0E[2]; s32 unk10;` (the loader stores a word there); code_80179810.c's `->unk12` -> `->unk10`, the same `lh 0x12` |
 | `PathPoint` (code_80182090.c); `.x`, `.y`, `.z` | `Stop`; `.pos.x`, `.pos.y`, `.pos.z` |
 | `Path` (four files), `Anim` (code_8011AB30.c), `ObjPath` (code_80165340.c), a bare `struct PlatPath` (two files) | `PlatPath` (structs.h); `.unk55` -> `.numPoints`; `.points` -> `.stops`; code_8011AB30.c's `.unk00`, `.unk04` -> `.stops[0]`, `.stops[1]` |
+| `Spin` (code_80179810.c, code_8012C5E0.c), `Orbit98` (code_80182090.c, code_8011C7F0.c), `View` (code_8011AB30.c), `PlatView` (code_8015C350.c), `ObjSpin` (code_80165340.c), a local `PlatSpin` (three files), a bare `struct PlatSpin` (two files) | `PlatSpin` (structs.h); `Axes4` moved there from code_80182090.c |
+| `PlatSpin` +0x38/+0x44/+0x50/+0x5C as `f32[3]` (code_8015C350.c, code_80182090.c, code_8018E660.c) or scalars (code_8011AB30.c's `unk38`, `unk3C`, `unk44`, `unk48`; `unk3C` in three files; code_8012C5E0.c's `unk54`) | `Vec3f`: `[0]`..`[2]` -> `.x`..`.z`, `[i]` -> `(&v.x)[i]`; `unk3C` -> `unk38.y`, `unk48` -> `unk44.y`, `unk54` -> `unk50.y` |
+| `PlatSpin.unk04[i]` (`s8[3]`, four files) | `.unk04.b[i]` |
+| `PlatSpin.slot` (code_80179810.c); `.unk78`, `.unk80`, `.unk84`, `.unk86` (code_80182090.c) | `.sfx`; `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
+| `PlatSpin.unk92` (`s16`, code_80179810.c) | `.unk90` (`s32`; the same `lh 0x92`) |

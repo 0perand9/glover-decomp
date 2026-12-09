@@ -114,16 +114,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct PlatSpin {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8  pad04[0x34];
-    /* 0x38 */ f32 unk38;
-    /* 0x3C */ f32 unk3C;
-    /* 0x40 */ u8  pad40[4];
-    /* 0x44 */ f32 unk44;
-    /* 0x48 */ f32 unk48;
-} View;
-
 typedef struct PlatPush {
     /* 0x00 */ u8  unk00[4];
     /* 0x04 */ f32 unk04;
@@ -186,7 +176,7 @@ void func_8011AB30(void) {
     Bullet *p;
     Pcl *q;
     Ctl *m;
-    View *v;
+    PlatSpin *v;
     s32 i;
     s32 n;
     f32 t;
@@ -201,7 +191,7 @@ void func_8011AB30(void) {
         D_801F7D74 = 0;
         D_801F7D84 = 0;
         D_801F7D70 = 0;
-        cam->unk2C->unk38 = 5.9f;
+        cam->unk2C->unk38.x = 5.9f;
         D_802902D8.unk2C = &D_8029F978;
         func_80133998(&D_802902D8, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
@@ -253,30 +243,30 @@ void func_8011AB30(void) {
     D_802902D8.unk28 = 0;
     D_802902D8.unkD4->unk04 = 0x29;
     cam->act.unk28 = cam->act.unk28 | 0x4000;
-    cam->unk2C->unk48 = cam->unk2C->unk3C;
-    cam->unk2C->unk44 = cam->unk2C->unk38;
+    cam->unk2C->unk44.y = cam->unk2C->unk38.y;
+    cam->unk2C->unk44.x = cam->unk2C->unk38.x;
     if (D_801EC7D2 == 0) {
         if (D_801F9628.head.next == NULL || D_801F9628.head.next->unk08 == 0) {
-            cam->unk2C->unk3C = func_801496C8(
-                cam->unk2C->unk3C -
+            cam->unk2C->unk38.y = func_801496C8(
+                cam->unk2C->unk38.y -
                 (f32)D_801FAA90[D_80202218].stickX / D_801E6730);
-            t = cam->unk2C->unk38 +
+            t = cam->unk2C->unk38.x +
                 (f32)D_801FAA90[D_80202218].stickY / D_801E6734;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
                 }
-                cam->unk2C->unk38 = t;
+                cam->unk2C->unk38.x = t;
             } else {
                 t = 6.282185308;
-                cam->unk2C->unk38 = t;
+                cam->unk2C->unk38.x = t;
             }
         }
     }
-    speed = func_8014944C(cam->unk2C->unk48, cam->unk2C->unk3C);
-    speed = (speed > func_8014944C(cam->unk2C->unk44, cam->unk2C->unk38))
+    speed = func_8014944C(cam->unk2C->unk44.y, cam->unk2C->unk38.y);
+    speed = (speed > func_8014944C(cam->unk2C->unk44.x, cam->unk2C->unk38.x))
                 ? speed
-                : func_8014944C(cam->unk2C->unk44, cam->unk2C->unk38);
+                : func_8014944C(cam->unk2C->unk44.x, cam->unk2C->unk38.x);
     if (speed != 0.0f) {
         if (D_8028FBD8.unk574[0].handle == 0) {
             func_801785E0(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
@@ -291,26 +281,26 @@ void func_8011AB30(void) {
             func_80178704(D_8028FBD8.unk574);
         }
     }
-    if (cam->unk2C->unk38 != cam->unk2C->unk44 ||
-        cam->unk2C->unk3C != cam->unk2C->unk48) {
+    if (cam->unk2C->unk38.x != cam->unk2C->unk44.x ||
+        cam->unk2C->unk38.y != cam->unk2C->unk44.y) {
         D_801F7D78 = ((f32)func_80147000((D_801E6748 << 1) | 1) -
                       (f32)D_801E6748) / 10.0;
     } else {
         D_801F7D78 = D_801F7D78 / 2.0f;
     }
     o = func_8017DBA0(2);
-    o->unk2C->unk3C = cam->unk2C->unk3C;
+    o->unk2C->unk38.y = cam->unk2C->unk38.y;
     D_801F7D64.x = -12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
-    func_801490AC(&o->act.unk34, &D_801F7D64, o->unk2C->unk3C);
+    func_801490AC(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
     o = func_8017DBA0(3);
-    o->unk2C->unk3C = cam->unk2C->unk3C;
+    o->unk2C->unk38.y = cam->unk2C->unk38.y;
     D_801F7D64.x = 12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
-    func_801490AC(&o->act.unk34, &D_801F7D64, o->unk2C->unk3C);
-    func_8015C350(&cam->act.unk9C, &cam->unk2C->unk38);
+    func_801490AC(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
+    func_8015C350(&cam->act.unk9C, &cam->unk2C->unk38.x);
     D_802902D8.unk9C = cam->act.unk9C;
     D_801F7D64.x = 0.0f;
     D_801F7D64.z = 0.0f;

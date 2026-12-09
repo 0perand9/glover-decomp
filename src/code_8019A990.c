@@ -2241,16 +2241,6 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
     }
 }
 
-/* A moving object of the level (the shared Plat, which func_8017DBA0 finds by
- * id): two of its sub-blocks, as far as func_801A0444 and func_801A44F8 touch
- * them (src/code_80179810.c has both whole). */
-typedef struct PlatSpin {
-    /* 0x00 */ u8    pad00[0x38];
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ u8    pad44[0x28];
-    /* 0x6C */ f32   unk6C;    /* its damping; func_801A44F8 sets 1.0f (swc1 at 0x801A51F4) */
-} PlatSpin;
-
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
 
 /* Zeroes a vector through its address, as the header's vector macros do

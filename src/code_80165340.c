@@ -42,13 +42,6 @@ typedef struct PlatMvSpn {                 /* Plat.unk34; src/code_80179810.c's 
     /* 0x34 */ Vec3f unk34;
 } ObjGear;
 
-typedef struct PlatSpin {                  /* Plat.unk2C; that file's `Spin` */
-    /* 0x00 */ u8    unk00[0x38];
-    /* 0x38 */ Vec3f unk38;                /* its angles */
-    /* 0x44 */ Vec3f unk44;                /* the angles a frame ago */
-    /* 0x50 */ Vec3f unk50;                /* the turn applied to each */
-} ObjSpin;
-
 /* Plat.unk50: a catapult's arm.  Read off func_801735E8, the only function
  * that looks inside one: where the thing thrown is drawn to (relative to the
  * platform), the push and the upward speed it leaves with, an armed flag,

@@ -82,16 +82,6 @@ Vec3f D_801FA930;
  * the direction of travel, the stop being made for and the one last
  * reached. */
 
-/* An object's own rotation (Plat+0x2C; src/code_80179810.c's Spin). */
-typedef struct PlatSpin {
-    /* 0x00 */ u8    pad00[0x28];
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ u8    pad2C[0x28];
-    /* 0x54 */ f32   unk54;
-    /* 0x58 */ u8    pad58[0x14];
-    /* 0x6C */ f32   unk6C;
-} Spin;
-
 /* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
  * Plat, 0x180 bytes there; it carries an actor at +0x80). */
 
@@ -629,7 +619,7 @@ void func_8012D478(void) {
         p = func_8017DBD8(&D_802904D0.sentinel, 10);
         sp28.y = 0.0f;
         func_80149318(&sp18, &D_8029F978.unk34);
-        func_801490AC(&sp18, &sp18, p->unk2C->unk54);
+        func_801490AC(&sp18, &sp18, p->unk2C->unk50.y);
         func_80149428(&sp28, &sp18, &D_8029F978.unk34);
         VEC_SCALE_XZ(&sp28, VEC_LEN_XZ(&D_8029F978.unk34) / 300.0f);
         func_8015CC70(&D_8029F978.unk58, &sp28);
@@ -886,16 +876,16 @@ void func_8012D478(void) {
         }
     }
     p = func_8017DBD8(&D_802904D0.sentinel, 10);
-    o->unk2C8[0].unk10 = p->unk2C->unk54 * 1000.0f;
-    o->unk2C8[0].unk04 = MIN(p->unk2C->unk54 * 2.0f, 1.0f) * 1000.0f;
+    o->unk2C8[0].unk10 = p->unk2C->unk50.y * 1000.0f;
+    o->unk2C8[0].unk04 = MIN(p->unk2C->unk50.y * 2.0f, 1.0f) * 1000.0f;
     if (a->unkDC->unk02 == 1 && a->unkDC->unk4C >= 94.0f && a->unkDC->unk4C < 102.0f) {
         p = func_8017DBD8(&D_802904D0.sentinel, 10);
         if (o->actor.unkD4->unk00 == 1) {
-            p->unk2C->unk54 += 0.004;
+            p->unk2C->unk50.y += 0.004;
             D_801E76F3 = 1;
             p->unk2C->unk6C = 1.0f;
         } else {
-            p->unk2C->unk54 += 0.008;
+            p->unk2C->unk50.y += 0.008;
             p->unk2C->unk6C = 0.99f;
         }
     }

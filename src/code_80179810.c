@@ -52,51 +52,6 @@ typedef struct PlatStr {
 /* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
  * weight, the place the object goes back to and the sound it makes. */
 
-/* The object's own rotation state (Plat+0x2C): a speed, per-axis "this axis
- * turns" flags, the angles this frame and last and the turn applied to each,
- * either a number of equal stops round the circle (unk0C of them, unk0D the
- * next) or an arc to swing through (unk14 either side of unk30), a countdown
- * that holds it at a stop (unk0E, reloaded from unk0A), and its sounds.
- * func_8017C17C adds the rest: per-axis "seek the angle in unk5C" flags
- * (unk68) with an acceleration (unk1C) and a speed limit (unk2C), a spring
- * back to zero (unk18), limits either side of unk30 (unk28, or fractions of
- * unk24, chosen by the bits of unk10) and a damping factor (unk6C). */
-typedef struct PlatSpin {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ s8    unk04[3];
-    /* 0x07 */ u8    pad07;
-    /* 0x08 */ u8    unk08;
-    /* 0x09 */ u8    pad09;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ u16   unk10;
-    /* 0x12 */ u8    pad12[2];
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ s32   unk20;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
-    /* 0x30 */ f32   unk30;
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Vec3f unk44;
-    /* 0x50 */ Vec3f unk50;
-    /* 0x5C */ Vec3f unk5C;
-    /* 0x68 */ s8    unk68[3];
-    /* 0x6B */ u8    pad6B;
-    /* 0x6C */ f32   unk6C;
-    /* 0x70 */ u8    pad70[4];
-    /* 0x74 */ SfxSlot slot;
-    /* 0x90 */ u8    pad90[2];
-    /* 0x92 */ s16   unk92;
-    /* 0x94 */ s16   unk94;
-    /* 0x96 */ s16   unk96;
-} Spin; /* 0x98 */
-
 /* One stop on an object's path. */
 
 
@@ -480,8 +435,8 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk164.handle != 0) {
         func_80178704(&o->unk164);
     }
-    if (o->unk2C != NULL && o->unk2C->slot.handle != 0) {
-        func_80178704(&o->unk2C->slot);
+    if (o->unk2C != NULL && o->unk2C->sfx.handle != 0) {
+        func_80178704(&o->unk2C->sfx);
     }
     if (o->unk28 != NULL && o->unk28->slot.handle != 0) {
         func_80178704(&o->unk28->slot);
@@ -882,7 +837,7 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
             (&o->unk2C->unk38.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i] + (&par->unk2C->unk38.x)[i] - (&par->unk2C->unk44.x)[i]);
             (&o->unk2C->unk5C.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i] + (&par->unk2C->unk38.x)[i] - (&par->unk2C->unk44.x)[i]);
         }
-        if (par->unk2C->unk04[i] != 0) {
+        if (par->unk2C->unk04.b[i] != 0) {
             axis = i;
         }
     }
@@ -955,7 +910,7 @@ void func_8017B178(Plat *o) {
     }
     if (o->unk2C != NULL && o->unk2C->unk00 != 0.0f) {
         for (i = 0; i < 3; i++) {
-            if (o->unk2C->unk04[i] != 0) {
+            if (o->unk2C->unk04.b[i] != 0) {
                 if (o->unk2C->unk0E > 0) {
                     o->unk2C->unk0E--;
                     if (o->unk2C->unk0C == 1 && o->unk2C->unk0E == 0) {
@@ -981,8 +936,8 @@ void func_8017B178(Plat *o) {
                                 (&o->unk2C->unk38.x)[i] = b;
                             }
                             o->unk2C->unk0D = (o->unk2C->unk0D + 1) % o->unk2C->unk0C;
-                            if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
-                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                            if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
+                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                             }
                         }
                     } else if (o->unk2C->unk14 != 0.0f) {
@@ -998,9 +953,9 @@ void func_8017B178(Plat *o) {
                             if ((o->unk7A & 2) || (o->unk2C->unk0D == 1 && (o->unk7A & 1))) {
                                 o->unk2C->unk00 = 0.0f;
                             }
-                            func_80178704(&o->unk2C->slot);
+                            func_80178704(&o->unk2C->sfx);
                             if (o->unk2C->unk96 != 0) {
-                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                             }
                         }
                     }
@@ -1371,7 +1326,7 @@ void func_8017C17C(Plat *o) {
             }
         }
         o->unk2C->unk20++;
-        if (o->unk2C->unk18 != 0.0f && o->unk2C->unk04[i] != 0) {
+        if (o->unk2C->unk18 != 0.0f && o->unk2C->unk04.b[i] != 0) {
             if (o->unk58 != NULL) {
                 sp18.x = 0.0f;
                 sp18.y = -o->unk08.y;
@@ -1399,7 +1354,7 @@ void func_8017C17C(Plat *o) {
         }
         (&o->unk2C->unk38.x)[i] += (&o->unk2C->unk50.x)[i];
         (&o->unk2C->unk38.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i]);
-        if (o->unk2C->unk28 > 0.0f && o->unk2C->unk04[i] == 1) {
+        if (o->unk2C->unk28 > 0.0f && o->unk2C->unk04.b[i] == 1) {
             d = ((&o->unk2C->unk38.x)[i] > 3.141592654) ? (&o->unk2C->unk38.x)[i] - 6.283185308 : (&o->unk2C->unk38.x)[i];
             d = (d < -3.141592654) ? d + 6.283185308 : d;
             if (o->unk2C->unk10 & 1) {
@@ -1413,8 +1368,8 @@ void func_8017C17C(Plat *o) {
                 if (o->unk2C->unk24 != 0.0f && lim == o->unk2C->unk28) {
                     o->unk14 &= ~0x10;
                     o->unk2C->unk68[i] = 0;
-                    if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
-                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                    if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
+                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                     }
                 }
             }
@@ -1429,8 +1384,8 @@ void func_8017C17C(Plat *o) {
                 if (o->unk2C->unk24 != 0.0f && lim == o->unk2C->unk28) {
                     o->unk14 &= ~0x10;
                     o->unk2C->unk68[i] = 0;
-                    if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
-                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                    if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
+                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                     }
                 }
             }
@@ -1482,21 +1437,21 @@ void func_8017C17C(Plat *o) {
         }
     }
     if (moving == 0.0f) {
-        if (o->unk2C->slot.handle != 0) {
-            func_80178760(&o->unk2C->slot);
-            o->unk2C->slot.unk04 -= 0x3C;
-            if (o->unk2C->slot.unk04 <= 0) {
-                func_80178704(&o->unk2C->slot);
+        if (o->unk2C->sfx.handle != 0) {
+            func_80178760(&o->unk2C->sfx);
+            o->unk2C->sfx.unk04 -= 0x3C;
+            if (o->unk2C->sfx.unk04 <= 0) {
+                func_80178704(&o->unk2C->sfx);
                 if (o->unk2C->unk96 != 0) {
-                    func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                    func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                 }
             }
         }
-    } else if (o->unk2C->slot.unk12 != 0) {
-        if (o->unk2C->slot.handle == 0) {
-            func_801785E0(&o->unk2C->slot, o->unk2C->slot.unk12, o->unk2C->slot.unk0C, &o->act.unk34, o->unk2C->slot.unk10);
+    } else if (o->unk2C->sfx.unk12 != 0) {
+        if (o->unk2C->sfx.handle == 0) {
+            func_801785E0(&o->unk2C->sfx, o->unk2C->sfx.unk12, o->unk2C->sfx.unk0C, &o->act.unk34, o->unk2C->sfx.unk10);
         } else {
-            func_80178760(&o->unk2C->slot);
+            func_80178760(&o->unk2C->sfx);
         }
     }
 }

@@ -868,6 +868,77 @@ typedef struct PlatList {
     /* 0x004 */ Plat sentinel;
 } PlatList; /* 0x184 */
 
+/* Which of a spinning platform's three axes turn: a byte each, and the
+ * word they make, which code_80182090.c copies whole from a parent's
+ * (lw/sw). The name is code_80182090.c's. */
+typedef union Axes4 {
+    s8  b[4];
+    s32 w;
+} Axes4;
+
+/* What hangs off Plat+0x2C, "Plat_Spin" to its allocator (0x98 bytes,
+ * func_8013FCDC in thirteen places in code_80182090.c's loader): the
+ * platform's own rotation state. A speed, per-axis "this axis turns" flags,
+ * the angles this frame and last and the turn applied to each, either a
+ * number of equal stops round the circle (unk0C of them, unk0D the next) or
+ * an arc to swing through (unk14 either side of unk30), a countdown that
+ * holds it at a stop (unk0E, reloaded from unk0A), and its sounds.
+ * func_8017C17C adds the rest: per-axis "seek the angle in unk5C" flags
+ * (unk68) with an acceleration (unk1C) and a speed limit (unk2C), a spring
+ * back to zero (unk18), limits either side of unk30 (unk28, or fractions of
+ * unk24, chosen by the bits of unk10) and a damping factor (unk6C).
+ * (code_80179810.c's description.)
+ * Twelve views in twelve files (Spin, Orbit98, View, PlatView, ObjSpin,
+ * PlatSpin, two bare completions of the tag). What decided them:
+ *  - +0x38..+0x5C are Vec3f: code_80179810.c copies unk38 into unk44 whole;
+ *    the files that had f32[3] index them, `(&v.x)[i]` here;
+ *  - +0x04 is a union: code_80182090.c copies it as one word, the others
+ *    index its bytes;
+ *  - +0x90 is a word: the loader stores an s16 into it with `sw`;
+ *    code_80179810.c passes it to func_80178134's s16 parameter, which cc1
+ *    narrows to `lh 0x92`, as Stop's +0x10;
+ *  - +0x20 is an s32 counter (code_80179810.c increments it and compares
+ *    it, code_80155B90.c clears it);
+ *  - the loader's +0x78..+0x86 are the SfxSlot's members, stores only; its
+ *    other u16 views (+0x0A, +0x94, +0x96) are stores of what the other
+ *    files read signed.
+ * CHOICE of names: the typedef after the allocation and the tag, as
+ * PlatCrumb; `sfx` as there. */
+typedef struct PlatSpin {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ Axes4 unk04;
+    /* 0x08 */ u8    unk08;          /* a byte: func_8017C17C tests it >= 2 and divides pi by
+                                      * it (lbu); the loader memcpy's two bytes to its address */
+    /* 0x09 */ u8    pad09;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ u8    unk0D;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ u16   unk10;
+    /* 0x12 */ u8    pad12[2];
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ f32   unk18;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ s32   unk20;
+    /* 0x24 */ f32   unk24;
+    /* 0x28 */ f32   unk28;
+    /* 0x2C */ f32   unk2C;
+    /* 0x30 */ f32   unk30;
+    /* 0x34 */ f32   unk34;
+    /* 0x38 */ Vec3f unk38;
+    /* 0x44 */ Vec3f unk44;
+    /* 0x50 */ Vec3f unk50;
+    /* 0x5C */ Vec3f unk5C;
+    /* 0x68 */ s8    unk68[3];
+    /* 0x6B */ u8    pad6B;
+    /* 0x6C */ f32   unk6C;          /* its damping; func_801A44F8 sets 1.0f (swc1 at 0x801A51F4) */
+    /* 0x70 */ f32   unk70;
+    /* 0x74 */ SfxSlot sfx;
+    /* 0x90 */ s32   unk90;
+    /* 0x94 */ s16   unk94;
+    /* 0x96 */ s16   unk96;
+} PlatSpin; /* 0x98 */
+
 /* What hangs off Plat+0x3C, "Plat_Crumb" to its allocator (0x34 bytes,
  * func_8013FCDC at 0x80187144's call): a platform that crumbles. A frame
  * counter and its two bounds, a float, a vector and the sound it plays.
