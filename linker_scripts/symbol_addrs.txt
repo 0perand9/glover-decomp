@@ -283,6 +283,9 @@ osViClock = 0x801F43D8;
 // __osViGetCurrentContext returns outright, which is what tells them apart.
 // Both are now emitted from vi.c itself, initialised, which is why the ROM has
 // 0x801F4700 and 0x801F4730 in them.
+// vi.c's static vi[2] itself, sized so splat's scan of vi.c's code (which
+// reaches vi[n].retraceCount at +2) does not pin D_801F4702/D_801F4732.
+D_801F4700 = 0x801F4700; // size:0x60
 __osViCurr = 0x801F4760;
 __osViNext = 0x801F4764;
 // The three OSViMode tables __osViInit chooses between on osTvType, 0x50 bytes
