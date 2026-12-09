@@ -996,18 +996,14 @@ segments:
       # libc/xldtob.c's .rodata since 2026-10-30: the powers-of-ten ladder at
       # 0x8010C8B0, "NaN"/"Inf" at 0x8010C8F8/0x8010C8FC (file-scope statics,
       # in declaration order), then _Ldtob's pooled 1.0 and 1e8 at C900/C908.
-      # The object's .rodata section is 98 bytes; the subsegment closes at
-      # C910 because _Genld's "0" pad is NOT emitted by the C -- it references
-      # the blob byte by name (extern char D_8010C910[]), the D_80108CAC
-      # mechanism: only the resolved address matters for matching. (Letting
-      # the C emit the 2-byte literal made the section 98B and left the sliver
-      # a 6-byte, non-word-aligned remainder -- spimdisasm emits 4 of the 6,
-      # and everything above shifted -2 bytes: link errors "jump to a
-      # non-instruction-aligned address".)
+      # _Genld's "0" at 0x8010C910 is the C's own literal, and the fourteen
+      # zero bytes after it, up to the 16-byte line where `main`'s text
+      # begins, are the object's trailing .align (--pad-rodata16 in the
+      # Makefile), so the section is 0x70 and the run closes on 0xD920. (The
+      # object used to stop at C910 and reach the "0" by the blob's label,
+      # because the literal alone left a 6-byte, non-word-aligned remainder
+      # that spimdisasm truncated; the trailing .align removes the remainder.)
       - [0xD8B0, .rodata, libultra/libc/xldtob]
-      # _Genld's "0" pad at 0x8010C910 plus the run's tail padding.
-      - [0xD910, rodata, main_rdata2c2e]
-      - [0xD918, rodata, main_rdata2b]
       # === the `main` blob, vram 0x8010C920-0x80139D70, carved ==================
       #
       # This 185 KB subsegment had no translation unit at all. Twelve objects are

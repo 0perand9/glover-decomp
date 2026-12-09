@@ -868,7 +868,7 @@ build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
 # (_Ldunscale is byte-exact and has no FP constants) and is settled by
 # measurement. See MATCHING_GUIDE: the claim that the two routes leave .text
 # identical was wrong.
-build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles
+build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 build/src/libultra/libc/xldtob.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
 build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 # The SDK objects whose .data was cut out of the blobs on feat/data-sdk

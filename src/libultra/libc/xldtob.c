@@ -30,13 +30,14 @@
  *   assert. The grouping, the order and the call structure are the ROM's.
  *
  * _Ldtob LANDED 2026-10-30, 272/272. It now owns the .rodata run at
- * 0x8010C8B0-0x8010C910 through a ".rodata, libultra/libc/xldtob" subsegment
+ * 0x8010C8B0-0x8010C920 through a ".rodata, libultra/libc/xldtob" subsegment
  * (the xprintf.c precedent): the nine-double ladder and the "NaN"/"Inf"
  * strings are file-scope statics, emitted at parse time, so they come first
  * and in declaration order (ladder at C8B0, "NaN\0" at C8F8, "Inf\0" at
  * C8FC), and 1.0 and 1e8 are cc1's pooled literals, landing 8-aligned right
- * after at C900/C908. _Genld's "0" pad at 0x8010C910 and the run's tail
- * padding still live in main_rdata2c2e, which is re-cut at 0xD910.
+ * after at C900/C908. _Genld's "0" literal follows at 0x8010C910, and the
+ * fourteen zero bytes from 0x8010C912 to the 16-byte line at 0x8010C920 are
+ * this object's own trailing .align (--pad-rodata16); the section is 0x70.
  *
  * HOW THE LAST SIX WORDS CLOSED, because it retracts two claims of the
  * preserved candidate (notes/nearmiss/_Ldtob_266of272.c kept for its other
@@ -68,14 +69,10 @@
 #include <string.h>
 #include "xstdio.h"
 
-/* Forward declarations. _Genld's definition lives below _Ldunscale because the
+/* Forward declaration. _Genld's definition lives below _Ldunscale because the
  * ROM lays the three texts out in that order (entry point first), but _Ldtob
- * calls it; D_8010C910 is the "0" pad itself -- the object references the
- * blob byte by name, the same mechanism the guide documents for D_80108CAC
- * (only the resolved address matters; %lo(D_8010C910) assembles identically
- * to a literal's section-symbol reference). */
+ * calls it. */
 extern void _Genld(_Pfd *px, char code, char *p, short nsig, short xexp);
-extern char D_8010C910[];
 
 static const double powers[] = {
     1e1, 1e2, 1e4, 1e8, 1e16, 1e32, 1e64, 1e128, 1e256,
@@ -243,7 +240,7 @@ void _Genld(_Pfd *px, char code, char *p, short nsig, short xexp)
     {
         nsig = 1,
 
-        p = D_8010C910;   /* the pad lands at 0x8010C910, in main_rdata2c2e */
+        p = "0";
     }
 
     if (code == 'f' || ((code == 'g' || code == 'G') && (-4 <= xexp) && (xexp < px->prec)))
