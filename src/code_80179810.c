@@ -67,7 +67,6 @@ s8 D_801EFC80[3] = { 1, 2, 0 };
 /* The height margin func_8017BDD0 adds (`lim = o->unk08.y + D_801EFC84`). */
 f32 D_801EFC84 = 1.0f;
 
-extern u32 D_80297BEC;
 
 
 /* collision-registry sentinel */

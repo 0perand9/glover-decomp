@@ -120,7 +120,6 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 /* the ball's textures, by ball kind */
 extern Src *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
-extern s32 D_80297BEC;
 void func_8017797C(void);
 void func_801B3BB8(s32 arg0);
 void func_801B760C(Vec3f *v);

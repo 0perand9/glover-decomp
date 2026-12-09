@@ -407,7 +407,6 @@ f32 D_801F1A80 = 0.08f;
 f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
-extern s32 D_80297BEC;
 
 void func_801B7344(Vec3f *arg0, s32 arg1, f32 arg2);
 void func_801B7494(Vec3f *arg0, s32 arg1, f32 arg2);

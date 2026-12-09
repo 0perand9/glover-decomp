@@ -3,6 +3,29 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802978E8,
+ * 0x80297BF4), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). OWNER BY POSITION ONLY (owner ruling:
+ * acceptable between seam records): the block lies between
+ * src/code_801802E0.c's profiler tables (ending 0x802978E0) and
+ * src/code_80182090.c's block (0x80297C00), and this is the only object
+ * with text between them; it reads the camera and the cheat switches, and
+ * code_8011C7F0 binds most of the pictures. Every gap is the global
+ * ladder's (the word at 0x80297914 pads the picture record to 8). The eight
+ * bytes at 0x802978E0 in front, which the ladder would have filled with the
+ * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
+Cam D_802978E8;
+Src *D_80297900;
+Src *D_80297904;
+Src *D_80297908;
+Src *D_8029790C;
+Src *D_80297910;
+Src D_80297918[1];
+Src *D_8029793C;
+Actor D_80297940[3];
+u32 D_80297BEC;
+Src *D_80297BF0;
+
 
 typedef struct Rec {
     /* 0x00 */ s32 unk00;
@@ -20,7 +43,6 @@ typedef struct Slot {
 } Slot;
 
 extern u16 D_80092030[];
-extern s32 D_80297BEC;
 
 /* --- func_80180B78 (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the
@@ -46,7 +68,6 @@ s32 D_801EFCB8 = 2;
 s32 D_801EFCBC = 0;
 
 extern Rec D_801EAA48[];
-extern Vec3f D_802978E8;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];
@@ -257,46 +278,46 @@ void func_80180B78(void) {
     }
     if (D_801FAA90[4].unk01A[2]) {
         if (D_801FAA90[4].stickX >= 0x10) {
-            D_802978F4.x += 10.0;
+            D_802978E8.unk0C.x += 10.0;
         }
         if (D_801FAA90[4].stickX < -0xF) {
-            D_802978F4.x -= 10.0;
+            D_802978E8.unk0C.x -= 10.0;
         }
         if (D_801FAA90[4].stickY >= 0x10) {
-            D_802978F4.z += 10.0;
+            D_802978E8.unk0C.z += 10.0;
         }
         if (D_801FAA90[4].stickY < -0xF) {
-            D_802978F4.z -= 10.0;
+            D_802978E8.unk0C.z -= 10.0;
         }
         if (D_801FAA90[4].unk01A[1]) {
-            D_802978F4.y += 10.0;
+            D_802978E8.unk0C.y += 10.0;
         }
         if (D_801FAA90[4].unk01A[0]) {
-            D_802978F4.y -= 10.0;
+            D_802978E8.unk0C.y -= 10.0;
         }
     } else {
         if (D_801FAA90[4].stickX > 0) {
-            D_802978E8.x += 10.0;
+            D_802978E8.unk00.x += 10.0;
         }
         if (D_801FAA90[4].stickX < 0) {
-            D_802978E8.x -= 10.0;
+            D_802978E8.unk00.x -= 10.0;
         }
         if (D_801FAA90[4].stickY > 0) {
-            D_802978E8.z -= 10.0;
+            D_802978E8.unk00.z -= 10.0;
         }
         if (D_801FAA90[4].stickY < 0) {
-            D_802978E8.z += 10.0;
+            D_802978E8.unk00.z += 10.0;
         }
         if (D_801FAA90[4].unk01A[1]) {
-            D_802978E8.y += 10.0;
+            D_802978E8.unk00.y += 10.0;
         }
         if (D_801FAA90[4].unk01A[0]) {
-            D_802978E8.y -= 10.0;
+            D_802978E8.unk00.y -= 10.0;
         }
     }
-    D_802978F4.x = (D_802978F4.x < 10.0f) ? 10.0f : D_802978F4.x;
-    D_802978F4.y = (D_802978F4.y < 10.0f) ? 10.0f : D_802978F4.y;
-    D_802978F4.z = (D_802978F4.z < 10.0f) ? 10.0f : D_802978F4.z;
+    D_802978E8.unk0C.x = (D_802978E8.unk0C.x < 10.0f) ? 10.0f : D_802978E8.unk0C.x;
+    D_802978E8.unk0C.y = (D_802978E8.unk0C.y < 10.0f) ? 10.0f : D_802978E8.unk0C.y;
+    D_802978E8.unk0C.z = (D_802978E8.unk0C.z < 10.0f) ? 10.0f : D_802978E8.unk0C.z;
     if (D_801FAA90[4].unk036[6]) {
         func_80177A14((D_80290428 - 1) % 61);
     }

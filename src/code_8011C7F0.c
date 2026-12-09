@@ -214,7 +214,6 @@ void func_8011CD50(s32 arg0);
 
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
-extern s32 D_80297BEC;
 /* 0x18-byte per-world records: the object bank and the texture bank the
  * world's levels load (func_8011D88C hands unk00 to func_80150EA4 and unk01
  * to func_8014F510), then the first and last level index. The base is
@@ -327,18 +326,6 @@ extern f32   D_801E762C;
 
 f32  sinf(f32 x);
 
-/* The title-screen camera: a leading position vector, then three floats
- * func_80180B78 also reaches with lwc1/swc1. Whether 0xC/0x10/0x14 are
- * members of this object or three separate f32 scalars is NOT decided by the
- * bytes -- %lo(sym+0xC) and %lo(sym_plus_C) assemble identically. */
-typedef struct Cam {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-} Cam;
-
-extern Cam   D_802978E8;
 extern u8    D_801EC7EA;
 /* The vector at 0x801E7630 is (0.0, 600.0, 900.0) in main_data and is a
  * SEPARATE object from the bare f32 at 0x801E762C: func_80125040 reaches
@@ -570,9 +557,9 @@ __inline void func_8011C870(void) {
     D_802978E8.unk00 = D_801ED3C4;
     D_801EC7EA = 2;
     D_802978E8.unk00.y = -700.0f;
-    D_802978E8.unk0C = 50.0f;
-    D_802978E8.unk10 = 50.0f;
-    D_802978E8.unk14 = 50.0f;
+    D_802978E8.unk0C.x = 50.0f;
+    D_802978E8.unk0C.y = 50.0f;
+    D_802978E8.unk0C.z = 50.0f;
     func_80141874();
 }
 

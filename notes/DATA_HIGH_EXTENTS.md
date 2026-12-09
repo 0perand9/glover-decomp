@@ -881,18 +881,25 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
   nothing references; if it is this object's (block at 0x80296C30) the
   0x24..0x2C bytes behind it are unreferenced instead. Either reading needs
   an unknown, and nothing chooses.
-- **`[0x802978E0, 0x80297C00)`, code_80180A80's by position** (the only
-  object with text between code_801802E0's block and code_80182090's).
-  Mapped: 0x802978E8 (`Cam` in code_80180A80, `Vec3f` elsewhere),
-  `Vec3f D_802978F4`, the pictures 0x80297900..0x80297910 (`Src *`, `void *`
-  or `s32` by file), `Src D_80297918[]` (one record to 0x8029793C),
-  0x8029793C (`Src *` / `void *`), `Actor D_80297940[3]` (3 x 0xE4 ends
-  exactly at 0x80297BEC), the cheat switches `D_80297BEC` (`u32` in
-  code_801BB710, where the codegen requires it, `s32` in eight files) and
-  0x80297BF0 (`s32` / `Src *`). Not defined: seven of these names have
-  declarations that disagree, each to be reconciled (or recorded in
-  EXCEPTIONS.md) first; the `s32`/`u32` of `D_80297BEC` is the one most
-  likely to be a real per-file codegen difference.
+- **code_80180A80, 0x802978E8..0x80297BF4: DEFINED** (owner by position:
+  the only object with text between code_801802E0's and code_80182090's
+  blocks). `Cam D_802978E8` (0x18), `Src *` x5 (0x80297900..0x80297910),
+  `Src D_80297918[1]` (0x24, on 8: 0x80297914 is the ladder's pad),
+  `Src *D_8029793C`, `Actor D_80297940[3]` (to 0x80297BEC exactly),
+  `u32 D_80297BEC`, `Src *D_80297BF0`. The eight bytes at 0x802978E0 in
+  front, where the ladder would have put the camera, are not claimed.
+  Reconciled first, each measured byte-neutral with objcheck:
+  - `D_80297BEC`: the eight files with `s32` (and the three with `u32`) are
+    byte-identical with `u32`, which code_801BB710's codegen requires; one
+    `extern u32` in variables.h with that evidence, every local copy gone.
+  - `Cam`: code_8011C7F0's `{Vec3f; f32 x3}` and code_80180A80's /
+    code_80197360's two Vec3f (`D_802978E8`, `D_802978F4`) are one record;
+    `Cam {Vec3f unk00; Vec3f unk0C;}` in structs.h, the second vector spelled
+    as the member everywhere (`D_802978F4` no longer exists).
+  - `D_8029790C`, `D_80297BF0`: code_801B4010 had `s32`; it passes them on
+    as func_801A6844's `Src *arg5` (through func_801B52BC's `arg6`, now
+    `Src *` in both prototypes). `Src *` everywhere.
+  Nothing went into EXCEPTIONS.md: no respelling changed an object.
 - **code_80162BE0 and code_80165340, 0x8028F8E0..0x802903B8.** The shared
   player and camera records (`Actor D_8028F8E0`, `Camera D_8028F9C8`, the
   Unk5AC at 0x8028FBD8, `D_80290188[]`, `Blk D_80290300`, ...), read by up
@@ -901,3 +908,14 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
 
 Shift tests: code_801779C0 (at d63f091) 38/38 references followed;
 code_80179810 (d3d67d2) 146/146; code_801802E0 (fe9f379) 22/22.
+
+## code_80182090's `.bss`: `[0x80297C00, 0x80297C24)`, defined
+
+`Puzzle *`, `Action *`, `Condition *`, `GaribGp *`, `s16` x2, `u8[8]` (the
+model-name buffer func_801831FC reads eight bytes into; on 8, so the word
+at 0x80297C14 is the ladder's pad), `s16` x2. Every word is code_80182090's
+alone. Its start is the 16-byte line behind code_80180A80's block (which
+ends at 0x80297BF4); its end is 0xC bytes short of code_80188F90's block.
+
+Shift tests: code_80180A80 (at 89acdd3) 132/132 references followed;
+code_80182090 (6eabe12) 79/79.

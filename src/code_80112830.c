@@ -263,7 +263,6 @@ u8 D_801E6626 = 0xFF;
 s32 D_801E6628 = 600;
 u8 D_801E662C = 0;
 extern ObjB     D_801F69D0[];
-extern s32      D_80297BEC;
 
 void func_8010E400(void);
 void func_8010F1AC(s32 n);

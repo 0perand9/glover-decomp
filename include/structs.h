@@ -2697,6 +2697,16 @@ typedef struct Chain {
     /* 0x0C */ s32 unk0C;
 } Chain; /* 0x10 */
 
+/* Cam: the title-screen camera at 0x802978E8 (code_80180A80.c defines it): a
+ * position and a second vector. code_80180A80.c (func_80180B78) and
+ * code_80197360.c step and clamp the second one's x, y and z as a vector
+ * (they named it D_802978F4); code_8011C7F0.c sets its three components to
+ * 50. It was code_8011C7F0.c's Cam with three f32 at +0xC; the same bytes. */
+typedef struct Cam {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ Vec3f unk0C;
+} Cam; /* 0x18 */
+
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {
     /* 0x00 */ s16 unk00;

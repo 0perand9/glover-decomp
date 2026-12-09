@@ -455,7 +455,6 @@ void func_801AEC14(void) {
 void func_8017479C(void);
 f32 sqrtf(f32 x);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
-extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
 /* A vector copied through two addresses, as the header's vector macros take
