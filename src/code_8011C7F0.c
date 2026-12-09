@@ -658,37 +658,10 @@ typedef struct NodeR {
     /* 0x08 */ SfxSlot sfx;
 } NodeR;
 
-/* 0x802994B0 (src/code_8018E660.c's ListH, linked at +4): each node heads
- * two lists of its own, at +0x08 and +0x20, whose nodes are linked at +4 and
- * own an allocation at +0xC and +0x24. */
-typedef struct SubA {
-    /* 0x00 */ struct SubA *prev;
-    /* 0x04 */ struct SubA *next;
-    /* 0x08 */ u8    pad08[0x1C];
-    /* 0x24 */ void *unk24;
-} SubA;
-
-typedef struct SubB {
-    /* 0x00 */ struct SubB *prev;
-    /* 0x04 */ struct SubB *next;
-    /* 0x08 */ u8    pad08[4];
-    /* 0x0C */ void *unk0C;
-} SubB;
-
-typedef struct NodeH {
-    /* 0x00 */ struct NodeH *prev;
-    /* 0x04 */ struct NodeH *next;
-    /* 0x08 */ SubB *unk08;
-    /* 0x0C */ SubB *unk0C;
-    /* 0x10 */ u8    pad10[0x10];
-    /* 0x20 */ SubA *unk20;
-    /* 0x24 */ SubA *unk24;
-} NodeH;
-
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
-extern NodeH   D_802994B0;
+extern PuzzleList D_802994B0;
 extern NodeR   D_802903C0;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
@@ -734,12 +707,12 @@ void func_8011FE48(void);
 void func_8011CD50(s32 arg0) {
     s32 i;
     s32 j;
-    SubA *a;
-    SubA *anext;
-    SubB *b;
-    SubB *bnext;
-    NodeH *h;
-    NodeH *hnext;
+    Action *a;
+    Action *anext;
+    Condition *b;
+    Condition *bnext;
+    Puzzle *h;
+    Puzzle *hnext;
     Ptcl *c;
     Ptcl *cnext;
     Link *lnext;
@@ -879,16 +852,16 @@ void func_8011CD50(s32 arg0) {
     for (i = 0; i < 120; i++) {
         func_801625F0(&D_802A2000[i].act, -1);
     }
-    for (h = D_802994B0.next; h != &D_802994B0; h = hnext) {
-        a = h->unk24;
+    for (h = D_802994B0.sentinel.next; h != &D_802994B0.sentinel; h = hnext) {
+        a = (Action *)h->unk20.sentinel.next;
         hnext = h->next;
-        for (; a != (SubA *)&h->unk20; a = anext) {
-            anext = a->next;
+        for (; a != (Action *)&h->unk20.sentinel; a = anext) {
+            anext = (Action *)a->links.next;
             func_80141720(&a->unk24);
             func_80141720(&a);
         }
-        for (b = h->unk0C; b != (SubB *)&h->unk08; b = bnext) {
-            bnext = b->next;
+        for (b = (Condition *)h->unk08.sentinel.next; b != (Condition *)&h->unk08.sentinel; b = bnext) {
+            bnext = (Condition *)b->links.next;
             func_80141720(&b->unk0C);
             func_80141720(&b);
         }

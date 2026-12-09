@@ -1100,53 +1100,13 @@ typedef struct CamCond {
     /* 0x1C */ u8  pad1C[0x8];
 } CamCond;
 
-typedef struct Cond {
-    /* 0x00 */ u8       pad00[0x8];
-    /* 0x08 */ u8       unk08;
-    /* 0x09 */ u8       unk09;
-    /* 0x0A */ s16      unk0A;
-    /* 0x0C */ CamCond *unk0C;
-} Cond;
-
-typedef struct CamAction {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ u8  pad10[0x8];
-} CamAction;
-
-typedef struct Action {
-    /* 0x00 */ u8         pad00[0x8];
-    /* 0x08 */ s16        unk08;
-    /* 0x0A */ s16        unk0A;
-    /* 0x0C */ s16        unk0C;
-    /* 0x0E */ s16        unk0E;
-    /* 0x10 */ f32        unk10;
-    /* 0x14 */ s16        unk14;
-    /* 0x16 */ s16        unk16;
-    /* 0x18 */ s16        unk18;
-    /* 0x1A */ s16        unk1A;
-    /* 0x1C */ s16        unk1C;
-    /* 0x1E */ s16        unk1E;
-    /* 0x20 */ s32        unk20;
-    /* 0x24 */ CamAction *unk24;
-} Action;
-
-typedef struct Puzzle {
-    /* 0x00 */ u8  pad00[0x8];
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u8  pad0C[0x10];
-    /* 0x1C */ s16 unk1C;
-    /* 0x1E */ s16 unk1E;
-    /* 0x20 */ s32 unk20;
-} Puzzle;
-
 extern Puzzle *D_80297C00;
 extern Action *D_80297C04;
-extern Cond   *D_80297C08;
+extern Condition   *D_80297C08;
 
 
 extern Puzzle *func_8018E738(void);
-extern void    func_8018E660(Cond *cond, void *arg1);
+extern void    func_8018E660(Condition *cond, void *arg1);
 extern void    func_8018E698(Action *action, void *arg1);
 extern s32     func_801910AC(s16 arg0);
 extern s32     func_80191024(s16 arg0);
@@ -1163,7 +1123,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 5) {
         if (D_80297C00 != NULL) {
-            D_80297C00->unk1C = 0;
+            D_80297C00->unk08.unk14 = 0;
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
         }
@@ -1171,7 +1131,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 6) {
         if (D_80297C00 != NULL) {
-            D_80297C00->unk1C = 1;
+            D_80297C00->unk08.unk14 = 1;
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
         }
@@ -1179,7 +1139,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 7) {
         if (D_80297C00 != NULL) {
-            memcpy(&D_80297C00->unk1E, *arg1, 2);
+            memcpy(&D_80297C00->unk08.unk16, *arg1, 2);
             *arg1 += 2;
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
@@ -1188,7 +1148,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 8) {
         if (D_80297C00 != NULL) {
-            memcpy(&D_80297C00->unk1C, *arg1, 2);
+            memcpy(&D_80297C00->unk08.unk14, *arg1, 2);
             *arg1 += 2;
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
@@ -1269,38 +1229,38 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                     *arg1 += 0xA;
                     break;
                 case 0x55:
-                    memcpy(D_80297C04->unk24->unk00, *arg1, 4);
+                    memcpy(&D_80297C04->unk24->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x54:
                     memcpy(sp10, *arg1, 0x10);
                     *arg1 += 0x10;
-                    memcpy(D_80297C04->unk24->unk00, *arg1, 0xC);
+                    memcpy(&D_80297C04->unk24->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    D_80297C04->unk14 = sp10[0];
-                    D_80297C04->unk16 = sp10[1];
-                    D_80297C04->unk18 = sp10[2];
-                    D_80297C04->unk1A = sp10[3];
-                    D_80297C04->unk1C = sp10[4];
-                    D_80297C04->unk1E = sp10[5];
+                    D_80297C04->unk14.w[0] = sp10[0];
+                    D_80297C04->unk14.w[1] = sp10[1];
+                    D_80297C04->unk14.w[2] = sp10[2];
+                    D_80297C04->unk14.w[3] = sp10[3];
+                    D_80297C04->unk14.w[4] = sp10[4];
+                    D_80297C04->unk14.w[5] = sp10[5];
                     D_80297C04->unk10 = sp10[6];
                     D_80297C04->unk0E = sp10[7];
                     break;
                 case 0x46:
                 case 0x47:
                 case 0x48:
-                    memcpy(D_80297C04->unk24->unk00, *arg1, 4);
+                    memcpy(&D_80297C04->unk24->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x4A:
-                    memcpy(D_80297C04->unk24->unk00, *arg1, 4);
+                    memcpy(&D_80297C04->unk24->unk00, *arg1, 4);
                     *arg1 += 4;
                     memcpy(&D_80297C04->unk24->unk0C, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x49:
                 case 0x4D:
-                    memcpy(D_80297C04->unk24->unk00, *arg1, 0xC);
+                    memcpy(&D_80297C04->unk24->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
                 }
