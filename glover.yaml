@@ -3164,6 +3164,12 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_801B6370.c's .data, ROM 0xF2B20..0xF30E4, vram
+      # 0x801F1B20..0x801F20E4: the particle system's switch and its three
+      # tables (notes/DATA_HIGH_EXTENTS.md). The twelve bytes behind it,
+      # zeros and the fill word 00004010, stay in main_data_r48z.
+      - [0xF2B20, .data, code_801B6370]
+      - [0xF30E4, data, main_data_r48z]
       # src/code_801B7B40.c's .data, ROM 0xF30F0..0xF3180, vram
       # 0x801F20F0..0x801F2180 (notes/DATA_HIGH_EXTENTS.md). The byte at
       # 0x801F2180 (D_801F2180) is the object's too but stays in the filler
@@ -3364,6 +3370,12 @@ segments:
       # (splat writes its labels at absolute addresses inside a .space run).
       - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: code_80133E60 }
       - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
+      # src/code_801B6370.c's .bss, vram 0x8029FA80..0x802AA700: the
+      # particles' ActBeh records and the pool of 120 particles
+      # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
+      # which is still in the filler behind it.
+      - { start: 0xF6680, type: .bss, vram: 0x8029FA80, name: code_801B6370 }
+      - { start: 0xF6680, type: bss,  vram: 0x802AA700, name: main_bss_r48z }
       # src/code_801BB710.c's .bss, vram 0x802AAFF0..0x802AB009: three
       # globals (notes/DATA_HIGH_EXTENTS.md). The last one's length is a
       # minimum; the bytes above it, unreferenced up to os/initialize's .bss,

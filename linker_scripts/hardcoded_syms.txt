@@ -222,6 +222,16 @@ D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
  * gone when it spells the member. */
 D_801F21DC = D_801F21BC + 0x20; /* code_8019A990.c: D_801F21BC[0].unk20 */
 
+/* Names for records of D_801F1B24, the particle textures src/code_801B6370.c
+ * defines (its .data), that three files declare as arrays of their own:
+ * code_80112830.c record 27, code_8011C7F0.c record 12 and records 28.. (as
+ * [][0x10]), code_80117020.c record 33. Offsets, not numbers; each is a debt of the file
+ * named, gone when it spells the element. */
+D_801F1BE4 = D_801F1B24 + 0x0C0; /* code_8011C7F0.c: &D_801F1B24[12] */
+D_801F1CD4 = D_801F1B24 + 0x1B0; /* code_80112830.c: &D_801F1B24[27] */
+D_801F1CE4 = D_801F1B24 + 0x1C0; /* code_8011C7F0.c: &D_801F1B24[28] */
+D_801F1D34 = D_801F1B24 + 0x210; /* code_80117020.c: &D_801F1B24[33] */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

@@ -171,3 +171,44 @@ edits lower objects' files. Left for that decision.
 2928 symbols in the shifted region moved as expected; all 51 references to
 the object's globals followed; no name of the object is a number; no raw word
 in the image holds an address in `[0x801F20F0, 0x801F2180)`.
+
+## code_801B6370 (the particle system)
+
+### `.data`: `[0x801F1B20, 0x801F20E4)`, 0x5C4 bytes
+
+| address | size | type | references |
+|---|---|---|---|
+| *0x801F1B18* | 8 | | none: `02001D00 00007F4D`, fill behind code_801B4010's block (its last referenced word is 0x801F1B14) |
+| 0x801F1B20 | 4 | `s32` = 0 | 801B6370 only |
+| 0x801F1B24 | 0x260 | `PclTex[38]` | 801B6370; 8010E0D0, 8011C7F0, 80112830, 80117020 (records by address); the WidgetDesc tables of other objects at 0x801EFD64.. and 0x801F0280.. (raw words in the blobs) |
+| 0x801F1D84 | 0x180 | `WidgetDesc[24]` | 801B6370 only |
+| 0x801F1F04 | 0x1E0 | `PclKind[24]` | 801B6370 only |
+| *0x801F20E4* | 0xC | | none: 8 zero bytes and the fill word 00004010 in front of code_801B7B40's block at 0x801F20F0 |
+
+Counts: 38 textures is the ROM's loop bound (`slti $v0,$s5,0x26` at
+0x801B6534) and 0x260 bytes is exactly the distance to 0x801F1D84; 24 kinds is
+func_801B66D4's clamp (0x17) and both 0x180 = 24 x 0x10 and 0x1E0 = 24 x 0x14
+are exactly the distances to the next table and to the pad. Every texture's
+name ends in NULs to +8 and every frames pointer is zero; every non-zero
+WidgetDesc pointer is 0x801F1B24 + k x 0x10 for k < 38, written as
+`(WidgetSub *)&D_801F1B24[k]`.
+
+The references from 801B6370 to 0x801F1B14 and 0x801F1B18 are
+`D_801F1B24[i - 1]` (addends -0x10, -0xC), not variables.
+
+### `.bss`: `[0x8029FA80, 0x802AA700)`
+
+`ActBeh D_8029FA80[120]` then `Pcl D_802A2000[120]`: 120 x 0x50 =
+0x2580 ends exactly at 0x802A2000, and 120 x 0x120 = 0x8700 ends exactly at
+0x802AA700, where code_801B7B40's first variable is. Below, code_801B4010's
+last referenced address is 0x8029FA70. Only element 0's members are referenced
+by absolute address; nothing else lies in the 0x85F9 bytes splat had as one
+label behind 0x802A2107.
+
+### Names inside
+
+`D_801F1BE4`, `D_801F1CD4`, `D_801F1CE4`, `D_801F1D34` (records 12, 27, 28,
+33, which code_8011C7F0, code_80112830 and code_80117020 declare as arrays of
+their own) are offsets in `hardcoded_syms.txt`. The sizes in
+`symbol_addrs.txt` make every other name inside the tables (the blobs' raw
+pointers into the textures among them) an offset.

@@ -1624,3 +1624,13 @@ D_801F21BC = 0x801F21BC; // size:0x478
 // D_801F20F6, which splat writes into undefined_syms_auto.txt for the
 // indexed colour reads, offsets into the array.
 D_801F20F4 = 0x801F20F4; // size:0xF
+
+// src/code_801B6370.c DEFINES its .data and .bss. The sizes make the names
+// inside the particle textures and the pool offsets, both in the blobs that
+// still point into the texture table (WidgetDesc tables at 0x801EFD64 and
+// 0x801F0280..) and in splat's disassembly.
+D_801F1B24 = 0x801F1B24; // size:0x260
+D_801F1D84 = 0x801F1D84; // size:0x180
+D_801F1F04 = 0x801F1F04; // size:0x1E0
+D_8029FA80 = 0x8029FA80; // size:0x2580
+D_802A2000 = 0x802A2000; // size:0x8700
