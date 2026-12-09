@@ -108,7 +108,8 @@ Leaf functions store unused arguments to their home slots
 (`sw $a1,4($sp)` at 0x801BF800). That is IDO. The SN-built objects
 cannot share a translation unit with it, and decompiling it means building
 these three files with IDO (`tools/ido`, `tools/ido53` in the primary), plus
-IDO's own `.rodata`/`.data` placement: its pooled constants are .rodata
+IDO's own `.rodata`/`.data` placement (since done; `notes/IDO_AUDIO.md` has the
+measured ranges, which correct the .data ones below): its pooled constants are .rodata
 0x8010C170-0x8010C1F0 and 0x8010C200, its tables .data 0x801F3E00-0x801F43A0
 (the handler table is 0x801F40C0, 43 entries), its
 .bss 0x802AB010.., 0x802AD370 and 0x802B0000... The `.data` upper end was

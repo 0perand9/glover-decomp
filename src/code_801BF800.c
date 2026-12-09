@@ -72,7 +72,7 @@ typedef struct SeqTrack {
     /* 0x090 */ u32 unk090;
     /* 0x094 */ s16 unk094;
     /* 0x096 */ u16 unk096;
-    /* 0x098 */ s16 unk098;
+    /* 0x098 */ u16 unk098;
     /* 0x09A */ s16 unk09A;
     /* 0x09C */ u16 unk09C;
     /* 0x09E */ u16 unk09E;
@@ -190,6 +190,21 @@ SeqMsg *D_802AB080;
 
 extern f32 sinf(f32);
 f32 func_801C2314(f32 x);
+void func_801C15B8(SeqTrack *t, s32 voice);
+void func_801C19FC(SeqTrack *t, s32 voice);
+void func_801C1A90(SeqTrack *t, s32 voice);
+void func_801C1C1C(SeqTrack *t, s32 voice, f32 offset);
+void func_801C1D48(SeqTrack *t);
+void func_801C1DB4(SeqTrack *t);
+void func_801C1FBC(SeqTrack *t);
+void func_801C1FD8(SeqTrack *t);
+f32 func_801C2088(SeqTrack *t);
+f32 func_801C20D8(SeqTrack *t);
+void func_801C2144(SeqTrack *t);
+void func_801C21FC(SeqTrack *t);
+void func_801C1184(void);
+u8 *func_801BF800(SeqTrack *t, u8 *p);
+
 
 s32 func_801C2668(s32 n);
 extern s32 func_801C3FC0(s32);
@@ -968,7 +983,64 @@ s32 func_801C12A0(SeqMsg *msg) {
     return TRUE;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1338.s")
+s32 func_801C1338(void *player) {
+    s32 i;
+    SeqTrack *tr;
+    f32 pitch;
+
+    func_801C1184();
+    for (i = 0, tr = D_802AB040; i < D_802AB038; i++, tr++) {
+        if (tr->unk004 == NULL || (tr->flags & 1)) {
+            continue;
+        }
+        if (tr->unk008) {
+            func_801C19FC(tr, i);
+        }
+        tr->unk00C += tr->unk098;
+        if (tr->unk096 != 0x7FFF) {
+            while (tr->unk03C < tr->unk00C && tr->unk004) {
+                func_801C15B8(tr, i);
+            }
+            if (!tr->unk004) {
+                continue;
+            }
+        }
+        if (tr->unk038 && tr->unk014 < tr->unk00C) {
+            func_801C2144(tr);
+        }
+        if (tr->unk034 && tr->unk018 < tr->unk00C) {
+            func_801C21FC(tr);
+        }
+        if (tr->unk010 != -1 && --tr->unk010 == -1) {
+            tr->unk004 = func_801BF800(tr, NULL);
+            if (tr->unk0C5) {
+                tr->unk0C5 = 0;
+                alSynStopVoice(&D_802AB2C8.drvr, &D_802AB03C[i]);
+            }
+        }
+        if (tr->unk0C5) {
+            if (tr->unk0BF) {
+                func_801C1DB4(tr);
+            }
+            if (tr->unk0D0 && tr->unk090 < tr->unk00C) {
+                func_801C1FD8(tr);
+            }
+            pitch = tr->unk030;
+            if (tr->unk0D1) {
+                pitch += func_801C20D8(tr);
+            }
+            if (tr->unk0CA) {
+                pitch += func_801C2088(tr);
+            }
+            if (tr->unk008 == 0) {
+                func_801C1C1C(tr, i, pitch);
+                func_801C1A90(tr, i);
+            }
+        }
+        tr->unk0A6 = (tr->unk00C - tr->unk040) >> 8;
+    }
+    return D_802AB050;
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C15B8.s")
 
