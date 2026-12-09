@@ -27,6 +27,8 @@
  * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
  */
 
+#define PI 3.1415926
+
 #define TRUE 1
 #define FALSE 0
 
@@ -168,6 +170,7 @@ extern u16 D_802AB054;
 extern u16 D_802AB056;
 extern ALSynth D_802AB2C8;
 extern f32 sinf(f32);
+f32 func_801C2314(f32 x);
 extern s32 D_802AB038;
 extern s32 *D_802AB048;
 extern SeqBank *D_802AB060;
@@ -298,9 +301,21 @@ u8 *func_801BFAC4(SeqTrack *t, u8 *p) {
     return p;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801BFAF4.s")
+u8 *func_801BFAF4(SeqTrack *t, u8 *p) {
+    t->unk0B2 = *p++;
+    t->unk0D1 = *p++;
+    t->unk020 = (f32)*p++ / 50.0;
+    t->unk0D8 = (2 * PI) / (f32)t->unk0D1;
+    return p;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801BFB88.s")
+u8 *func_801BFB88(SeqTrack *t, u8 *p) {
+    t->unk0B2 = *p++;
+    t->unk0D1 = *p++;
+    t->unk020 = -(f32)*p++ / 50.0;
+    t->unk0D8 = (2 * PI) / (f32)t->unk0D1;
+    return p;
+}
 
 u8 *func_801BFC20(SeqTrack *t, u8 *p) {
     t->unk0D1 = 0;
@@ -1161,7 +1176,25 @@ void func_801C21FC(SeqTrack *t) {
     } while (t->unk018 < t->unk00C);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2314.s")
+f32 func_801C2314(f32 x) {
+    f32 x2;
+    f32 x4;
+
+    if (x == 0.0f) {
+        return 1.0f;
+    }
+    if (x > 0.0f) {
+        x2 = x * x;
+        x4 = x2 * x2;
+        return 1.0 + x * 0.693147180559945 + x2 * 0.240226506959101 + x2 * x * 0.0555041086648216 +
+               x4 * 0.00961812910762848 + x4 * x * 0.00133335581464284 + x4 * x2 * 0.000154035303933816;
+    }
+    x = -x;
+    x2 = x * x;
+    x4 = x2 * x2;
+    return 1.0 / (1.0 + x * 0.693147180559945 + x2 * 0.240226506959101 + x2 * x * 0.0555041086648216 +
+                  x4 * 0.00961812910762848 + x4 * x * 0.00133335581464284 + x4 * x2 * 0.000154035303933816);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C249C.s")
 
@@ -1182,7 +1215,50 @@ s32 func_801C2668(s32 n) {
     return n * r;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2768.s")
+void func_801C2768(SeqTrack *t) {
+    s32 i;
+    u8 c5;
+    u8 *p;
+    u16 tempo;
+
+    t->unk004 = NULL;
+    c5 = t->unk0C5;
+    p = (u8 *)t;
+    for (i = 0; i < sizeof(SeqTrack); i++) {
+        *p++ = 0;
+    }
+    t->unk09C = 0xFFFF;
+    t->unk0C8 = 0xFF;
+    t->unk0BA = 0xFF;
+    t->unk028 = 99.9f;
+    tempo = 0x6000 / D_802AB04C;
+    t->unk0A4 = tempo;
+    t->unk098 = tempo;
+    t->unk096 = 1;
+    t->unk0CE = 0;
+    t->unk0CF = 0x7F;
+    t->unk0B8 = 0x7F;
+    t->unk0B9 = 0x40;
+    t->unk09E = 1;
+    t->unk0A0 = 1;
+    t->unk010 = -1;
+    t->unk09A = 0x80;
+    t->unk0AC = 0x80;
+    t->unk094 = 0x80;
+    t->unk0BB = 1;
+    t->unk0C2 = 1;
+    t->unk0BD = 0x7F;
+    t->unk0C3 = 0xFF;
+    t->unk06C = 1.0f / 32;
+    t->unk058 = 1.0f;
+    t->unk05C = 1.0f / 255;
+    t->unk0BE = 0x7F;
+    t->unk0C4 = 15;
+    t->unk060 = 1.0f / 15;
+    t->unk078 = (s32)D_802AB060;
+    t->unk0C5 = c5;
+    t->unk0D1 = 0;
+}
 
 s32 func_801C28A0(SeqSongHdr *song, s32 idx) {
     s32 i;
@@ -1260,9 +1336,6 @@ void func_801C2BB0(s32 id, u32 clear, u32 set) {
         }
     }
 }
-
-u8 *func_801BFAF4(SeqTrack *t, u8 *p);
-u8 *func_801BFB88(SeqTrack *t, u8 *p);
 
 SeqHandler D_801F40C0[] = {
     func_801BF800, func_801BF824, func_801BF85C,
