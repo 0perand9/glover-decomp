@@ -1,7 +1,7 @@
 59549 relocations -> /tmp/opencode/sdk/shift/b0/xref.tsv
 59549 relocations -> /tmp/opencode/sdk/shift/b1/xref.tsv
 1. SYMBOLS
-   2879 symbols defined by an object in the shifted region; 2879 moved as expected
+   2871 symbols defined by an object in the shifted region; 2871 moved as expected
    3 symbols in the shifted region are given their value by a linker script, not by an object:
      1 as an offset from a defined symbol; they moved as expected
        of this object: D_801F47B8
@@ -56,30 +56,22 @@
      __osSiAccessQueue 802AE8A0 -> 802AE8C0  +32
      D_802AE8B8   802AE8B8 -> 802AE8D8  +32
      D_802AE8B8.NON_MATCHING 802AE8B8 -> 802AE8D8  +32
-     __osEepromTimer.NON_MATCHING 802AE8C0 -> 802AE8E0  +32
      __osEepromTimer 802AE8C0 -> 802AE8E0  +32
      __osEepromTimerQ 802AE8E0 -> 802AE900  +32
-     __osEepromTimerQ.NON_MATCHING 802AE8E0 -> 802AE900  +32
-     __osEepromTimerMsg.NON_MATCHING 802AE8F8 -> 802AE918  +32
      __osEepromTimerMsg 802AE8F8 -> 802AE918  +32
      __osMaxControllers 802AE8FC -> 802AE91C  +32
-     __osMaxControllers.NON_MATCHING 802AE8FC -> 802AE91C  +32
-     D_802AE8FD   802AE8FD -> 802AE91D  +32
-     D_802AE8FD.NON_MATCHING 802AE8FD -> 802AE91D  +32
      __osContPifRam 802AE900 -> 802AE920  +32
-     __osContPifRam.NON_MATCHING 802AE900 -> 802AE920  +32
-     __osContLastCmd.NON_MATCHING 802AE940 -> 802AE960  +32
      __osContLastCmd 802AE940 -> 802AE960  +32
      D_802AE941.NON_MATCHING 802AE941 -> 802AE961  +32
      D_802AE941   802AE941 -> 802AE961  +32
-     __osEepPifRam.NON_MATCHING 802AE950 -> 802AE970  +32
      __osEepPifRam 802AE950 -> 802AE970  +32
      CartRomHandle 802AFB60 -> 802AFB80  +32
      D_802AFBD4   802AFBD4 -> 802AFBF4  +32
      D_802AFBD4.NON_MATCHING 802AFBD4 -> 802AFBF4  +32
      LeoDiskHandle 802AFBE0 -> 802AFC00  +32
      __osDiskHandle 802AFC54 -> 802AFC74  +32
-     __osDiskHandle.NON_MATCHING 802AFC54 -> 802AFC74  +32
+     D_802AFC58.NON_MATCHING 802AFC58 -> 802AFC78  +32
+     D_802AFC58   802AFC58 -> 802AFC78  +32
      leoDiskStack 802AFC60 -> 802AFC80  +32
      DriveRomHandle 802B0C60 -> 802B0C80  +32
      D_802B0CD4   802B0CD4 -> 802B0CF4  +32
