@@ -40,7 +40,6 @@
  * instructions (26/28 against 28/28).
  *
  * Still GLOBAL_ASM, with the best attempt of each in notes/nearmiss/ido_audio/:
- *   func_801C0300  the initialiser; not attempted.
  *   func_801C15B8  the track step; partial (85/273 at best).
  *   func_801C1C1C  pitch: 4/75, the f32 parameter is homed in $f14 in the
  *                  ROM and $f12 in every spelling tried.
@@ -214,6 +213,40 @@ SeqMsg *D_802AB080;
 
 extern f32 sinf(f32);
 f32 func_801C2314(f32 x);
+
+typedef struct {
+    /* 0x00 */ s32 flags;
+    /* 0x04 */ s32 numTracks;
+    /* 0x08 */ void *sched;
+    /* 0x0C */ s32 pri;
+    /* 0x10 */ u8 *heap;
+    /* 0x14 */ s32 heapLen;
+    /* 0x18 */ SeqBank *bank;
+    /* 0x1C */ u8 *bankBase;
+    /* 0x20 */ u8 **sounds;
+    /* 0x24 */ s32 *soundPrios;
+    /* 0x28 */ s32 numMesgs;
+    /* 0x2C */ s32 unk2C;
+    /* 0x30 */ s32 maxUpdates;
+    /* 0x34 */ u32 outputRate;
+    /* 0x38 */ u32 maxACMDSize;
+    /* 0x3C */ u32 framesPerField;
+    /* 0x40 */ s32 numDMABuffers;
+    /* 0x44 */ s32 dmaBufferLength;
+} SeqConfig;
+
+typedef struct {
+    /* 0x00 */ u32 outputRate;
+    /* 0x04 */ u32 framesPerField;
+    /* 0x08 */ u32 maxACMDSize;
+} AMConfig;
+
+extern s32 osTvType;
+extern void func_801C2C10(void *sched, ALSynConfig *c, s32 pri, AMConfig *amc, s32 numBuffers, s32 bufferLength, s32 rate);
+void func_801C066C(s32 mask, s32 vol);
+void func_801C2A18(u8 *dst, u8 value, s32 n);
+void func_801C1100(s32 n);
+s32 func_801C1338(void *player);
 void func_801C15B8(SeqTrack *t, s32 voice);
 void func_801C19FC(SeqTrack *t, s32 voice);
 void func_801C1A90(SeqTrack *t, s32 voice);
@@ -615,7 +648,64 @@ u8 *func_801C02BC(SeqTrack *t, u8 *p) {
     return p;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0300.s")
+s32 func_801C0300(SeqConfig *c) {
+    ALVoiceConfig vc;
+    ALSynConfig syn;
+    AMConfig amc;
+    s32 i;
+
+    D_802AB070 = c->flags;
+    D_802AB038 = c->numTracks;
+    D_802AB044 = c->sounds;
+    D_802AB048 = c->soundPrios;
+    if (osTvType == 0) {
+        D_802AB04C = 50;
+    } else {
+        D_802AB04C = 60;
+    }
+    D_802AB050 = 1000000 / D_802AB04C;
+    func_801C2A18(c->heap, 0, c->heapLen);
+    alHeapInit(&D_802AB028, c->heap, c->heapLen);
+    D_802AB03C = alHeapAlloc(&D_802AB028, 1, D_802AB038 * sizeof(ALVoice));
+    D_802AB040 = alHeapAlloc(&D_802AB028, 1, D_802AB038 * sizeof(SeqTrack));
+    func_801C1100(c->numMesgs);
+    func_801C2A18((u8 *)D_802AB03C, 0, D_802AB038 * sizeof(ALVoice));
+    func_801C2A18((u8 *)D_802AB040, 0, D_802AB038 * sizeof(SeqTrack));
+    if (c->bank != NULL) {
+        func_801C249C(c->bank, c->bankBase);
+        D_802AB064 = D_802AB060 = c->bank;
+    } else {
+        D_802AB064 = NULL;
+    }
+    syn.maxVVoices = D_802AB038;
+    syn.maxPVoices = D_802AB038;
+    syn.maxUpdates = c->maxUpdates;
+    syn.dmaproc = NULL;
+    syn.fxType = AL_FX_BIGROOM;
+    syn.outputRate = 0;
+    syn.heap = &D_802AB028;
+    D_802AB06C = 2;
+    amc.outputRate = c->outputRate;
+    amc.framesPerField = c->framesPerField;
+    amc.maxACMDSize = c->maxACMDSize;
+    func_801C2C10(c->sched, &syn, c->pri, &amc, c->numDMABuffers, c->dmaBufferLength, D_802AB04C);
+    func_801C066C(3, 0x7FFF);
+    D_802AB058 = 1;
+    D_802AB05C = 0x12345678;
+    D_802AB010.next = NULL;
+    D_802AB010.handler = (ALVoiceHandler)func_801C1338;
+    D_802AB010.clientData = &D_802AB010;
+    alSynAddPlayer(&D_802AB2C8.drvr, &D_802AB010);
+    for (i = 0; i < D_802AB038; i++) {
+        D_802AB040[i].unk0C5 = 0;
+        func_801C2768(&D_802AB040[i]);
+        vc.unityPitch = 0;
+        vc.priority = c->pri;
+        vc.fxBus = 0;
+        alSynAllocVoice(&D_802AB2C8.drvr, &D_802AB03C[i], &vc);
+    }
+    return D_802AB028.cur - D_802AB028.base;
+}
 
 void func_801C066C(s32 mask, s32 vol) {
     if (mask & 1) {
