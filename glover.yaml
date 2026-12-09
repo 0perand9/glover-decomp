@@ -3339,9 +3339,8 @@ segments:
       # linker's alignment, os/kdebugserver.c's __osThreadSave (0x802AD3B0,
       # 0x1B0, an object with no text, so its line stands where it is as a
       # filler's would), os/seteventmesg.c's __osEventStateTab (0x802AD560,
-      # fifteen entries), then main_bss_sdk2: eight bytes of alignment and
-      # os/timerintr.c's block, 0x802AD5E0..0x802AD620, which ld cannot lay
-      # out (see timerintr.c). main_bss_r18 is hoisted in front of
+      # fifteen entries), main_bss_sdk2 (eight bytes of alignment) and
+      # os/timerintr.c's block. main_bss_r18 is hoisted in front of
       # initialize.c's sibling; the two fillers and the text-less line in
       # front of the next sibling, in this order. No object with text
       # between os/initialize.c and sp/sprite.c has .bss of its own.
@@ -3350,6 +3349,9 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x802AD3B0, name: libultra/os/kdebugserver }
       - { start: 0xF6680, type: .bss, vram: 0x802AD560, name: libultra/os/seteventmesg }
       - { start: 0xF6680, type: bss,  vram: 0x802AD5D8, name: main_bss_sdk2 }
+      # os/timerintr.c's five commons, 0x802AD5E0..0x802AD620, allocated in
+      # line order by SDK_COMM_IN_ORDER (Makefile).
+      - { start: 0xF6680, type: .bss, vram: 0x802AD5E0, name: libultra/os/timerintr }
       # sp/sprite.c's four scissor statics, 0x802AD620..0x802AD630, flush
       # against tmpTask. main_bss_r18 is hoisted in front of this sibling now;
       # no object with text between sprite.c and io/sptask.c has .bss.

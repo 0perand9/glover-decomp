@@ -119,6 +119,19 @@ FIXUPFLAGS :=
 COMM_IN_ORDER :=
 # In a variable because the expression has commas, which $(if) would split on.
 COMM_IN_ORDER_CMD = sed -i -E 's/^\t\.comm\t([^,]+),/\t.globl\t\1\n\t.lcomm\t\1,/'
+# The SDK's counterpart, set to 1 per object. WHAT THE ROM SHOWS: an SDK
+# object's commons are one run in the order cc1 wrote their `.comm` lines,
+# each aligned to the power of two at or above its size, capped at 16 -- the
+# alignment gas records for a bare `.comm`, so the same as ld's, but NOT
+# ld's order: os/timerintr.c's five lie 4, 4, 8, 4, 16 and io/controller.c's
+# six 16, 16, 4, 1, 16, 1, which no sort by alignment produces
+# (notes/IO_REST_NOTES.md, correction 7; notes/SDK_DATA.md). So each
+# `.comm name,size` becomes `.globl name` plus a definition in .bss behind an
+# `.align` of that rule: the same global symbol, allocated by the assembler
+# in line order. An object that also has `.lcomm` statics must be checked
+# before it is switched on: gas allocates those as it meets them.
+SDK_COMM_IN_ORDER :=
+SDK_COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.comm\t/ { s = $$4 + 0; a = 1; k = 0; while (a < s && a < 16) { a *= 2; k++ }; printf "\t.globl\t%s\n\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n", $$3, k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
 # The *_auto.txt fragments are pure symbol assignments emitted by splat for
 # addresses it could not attribute to a split section (mostly .bss). They must
 # be fed to ld alongside the main script or the link fails on undefined refs.
@@ -207,6 +220,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD) build/$*.fixed.s)
+	$(if $(SDK_COMM_IN_ORDER),$(SDK_COMM_IN_ORDER_CMD))
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
 
@@ -889,6 +903,8 @@ SDK_DATA16_TUS := \
   src/libultra/io/piacs.c \
   src/libultra/io/vi.c
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
+# Objects whose commons are allocated in line order (see SDK_COMM_IN_ORDER).
+build/src/libultra/os/timerintr.c.o: SDK_COMM_IN_ORDER := 1
 # The same for .rodata: each pool ends short of the next object's 16-byte line
 # and the zeros between are the object's trailing .align, not a blob.
 build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16

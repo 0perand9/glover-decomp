@@ -21,17 +21,23 @@
  * Data: the object's .data is 0x801F4410-0x801F4420, __osTimerList
  * initialised to the sentinel's address (the word 0x802AD600, a relocation in
  * the ROM), then twelve zero bytes up to drvrnew.c's tables on the 16-byte
- * line (--pad-data16). The sentinel itself, __osCurrentTime, __osBaseCounter,
- * __osViIntrCount and __osTimerCounter are this object's .bss
- * (0x802AD5E0-0x802AD620) and are still declared, not defined: the ROM lays
- * them out base counter, VI count, clock, timer counter, sentinel, and GNU ld
- * cannot reproduce an order of appearance that is not an alignment sort
- * (notes/SDK_DATA.md).
+ * line (--pad-data16). Its .bss is the five commons below,
+ * 0x802AD5E0-0x802AD620, in osint.h's declaration order (base counter, VI
+ * count, clock, timer counter) and then the sentinel, which is declared here
+ * ahead of __osTimerList for that reason. GNU ld sorts an object's commons by
+ * alignment and cannot give 4, 4, 8, 4, 16, so the Makefile's
+ * SDK_COMM_IN_ORDER has the assembler allocate them in line order with the
+ * SDK linker's alignment instead (notes/SDK_DATA.md).
  */
 #include "osint.h"
 
 extern OSTimer __osBaseTimer;
 
+OSTime   __osCurrentTime;
+u32      __osBaseCounter;
+u32      __osViIntrCount;
+u32      __osTimerCounter;
+OSTimer  __osBaseTimer;
 OSTimer *__osTimerList = &__osBaseTimer;
 
 /* Clears the software clock and resets the timer list to an empty ring whose
