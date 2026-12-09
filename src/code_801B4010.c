@@ -172,7 +172,6 @@ extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
 extern NodeU D_802991A8;
 extern s32 D_8029FA70;
-extern Actor *D_802900F0;
 extern s32 D_801F1B04;
 extern f32 D_801F1B08;
 extern f32 D_801F1B00;
@@ -616,7 +615,7 @@ void func_801B4BBC(void) {
  *    throws, every unk23 frames, one particle from a random corner of a
  *    random plane, pushed out from the eye at 0x8028F8E0 by D_801F1B08;
  *    and every actor's "wet" flag (stats unk09, which func_801B5F74 reads
- *    back) is cleared, D_802900F0's too;
+ *    back) is cleared, and the one of D_8028FBD8.unk518's actor too;
  *  - every surface of the registry moves its level toward unk34 by a quarter
  *    of the difference, at most 1 a frame, keeps its box 25 either side of
  *    it and carries unk08 along; is tested against every listed actor that
@@ -683,8 +682,8 @@ void func_801B4D90(void) {
             a->unkD4->unk09 = 0;
         }
     }
-    if (D_802900F0 != NULL) {
-        D_802900F0->unkD4->unk09 = 0;
+    if (D_8028FBD8.unk518 != NULL) {
+        D_8028FBD8.unk518->act.unkD4->unk09 = 0;
     }
     for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
         if (n->unk30 != n->unk34) {
