@@ -2596,6 +2596,44 @@ typedef struct MdlMesh {
     /* 0x20 */ Src  **unk20;
 } MdlMesh; /* 0x24 shown */
 
+/* A node of a model's tree, 0x40 bytes (code_80191120.c allocates and
+ * copies 0x40 for one, "UniqAct"): a name of at most nine bytes, an alpha,
+ * the key counts and key tracks of its animation (scale, position,
+ * rotation), its mesh, its own display list, its sprite entries, flags, its
+ * first child and next sibling, and a collision sphere that rides it.
+ * Fourteen views in thirteen files under nine names: Mdl (code_801425D0.c,
+ * whose names these are; code_80165340.c; code_801B4010.c), Mesh
+ * (code_80182090.c), MeshB (three files), GfxB (structs.h, four files),
+ * SceneObj (two files), PathNode (code_80180A80.c), MeshNode
+ * (code_80191120.c). code_8014F400.c's and code_80150110.c's Obj is the same
+ * node as the relocation code sees it (all s32) and is not merged here.
+ * The name is nine bytes: code_801425D0.c reads the alpha at +0x0D and the
+ * key counts from +0x0E (two files had a 0x10-byte name, used only as a
+ * string).
+ * The flags word is tested both as a full word (& 0x82) and as its halves
+ * (& 8, & 0x80, |= 0x20): the ROM uses lw for one and lhu for the others,
+ * which is what the union spells (code_801425D0.c). */
+typedef struct MdlNode {
+    /* 0x00 */ s32      unk00;       /* the frame func_801B4BBC last deformed it on */
+    /* 0x04 */ char     name[9];
+    /* 0x0D */ u8       unk0D;       /* alpha */
+    /* 0x0E */ s16      nScale;      /* key counts of the three tracks */
+    /* 0x10 */ s16      nPos;
+    /* 0x12 */ s16      nRot;
+    /* 0x14 */ MdlMesh *unk14;
+    /* 0x18 */ Gfx     *unk18;       /* the node's own display list, if it has one */
+    /* 0x1C */ MdlKey  *scale;
+    /* 0x20 */ MdlKey  *pos;
+    /* 0x24 */ MdlKey  *rot;
+    /* 0x28 */ s32      nSub;
+    /* 0x2C */ MdlSpr  *sub;
+    /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
+    /* 0x34 */ struct MdlNode *unk34;  /* first child */
+    /* 0x38 */ struct MdlNode *unk38;  /* next sibling */
+    /* 0x3C */ struct Hit *unk3C;      /* a point that rides the node; unk20/unk21 platform
+                                        * numbers func_8017DBA0 looks up */
+} MdlNode; /* 0x40 */
+
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {
     /* 0x00 */ s16 unk00;
@@ -2619,14 +2657,6 @@ typedef struct Blur {
     /* 0x578 */ f32 unk578;
     /* 0x57C */ u8  unk57C[4];
 } Blur;
-
-/* GfxB: one definition for 4 files (8010E0D0, 80112830, 80118B70, 8011C7F0). The text is src/code_8011C7F0.c's. */
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ struct MdlMesh *unk14;
-    /* 0x18 */ u8    pad18[0x1A];
-    /* 0x32 */ u16   unk32;
-} GfxB;
 
 /* Unk8028F82C: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
 typedef struct Unk8028F82C {

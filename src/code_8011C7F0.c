@@ -163,7 +163,7 @@ extern Level D_801E6910[];
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ GfxB *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } GfxA;
 
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
@@ -2173,7 +2173,7 @@ void func_80120A90(void) {
     D_8028D7E8.unk78.x = -1.57f;
     D_8028D7E8.unk78.y = 0.0f;
     D_8028D7E8.unk78.z = 1.57f;
-    D_8028D7E8.unkC8->unk0C->unk32 |= 2;
+    D_8028D7E8.unkC8->unk0C->flags.h.h32 |= 2;
     D_8028D7E8.unk26 = 0x80;
     D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
     func_8015C350(&D_8028D7E8.unk9C, &D_8028D7E8.unk78.x);
@@ -2188,7 +2188,7 @@ void func_80120A90(void) {
     D_8028D8D8.unk34.x = 0.0f;
     D_8028D8D8.unk34.y = 0.0f;
     D_8028D8D8.unk34.z = 13.0f;
-    D_8028D8D8.unkC8->unk0C->unk32 |= 2;
+    D_8028D8D8.unkC8->unk0C->flags.h.h32 |= 2;
     D_8028D8D8.unk26 = 0x80;
     for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->count; i++) {
         D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;

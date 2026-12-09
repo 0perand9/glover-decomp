@@ -36,7 +36,7 @@
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ GfxB *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } GfxA;
 
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
@@ -131,11 +131,11 @@ s32 func_80118D54(MenuInput *arg0, State *arg1) {
     func_8010EEF8("newwave.ndo", x, -30.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
     func_80142700(D_80269F40[0], 4);
     func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
-    D_80269F40[0]->unkC8->unk0C->unk32 |= 2;
+    D_80269F40[0]->unkC8->unk0C->flags.h.h32 |= 2;
     func_8010EEF8("newwave.ndo", x, 25.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
     func_80142700(D_80269F40[1], 4);
     func_80133998(D_80269F40[1], 0, 1, 1, 0.9f);
-    D_80269F40[1]->unkC8->unk0C->unk32 |= 2;
+    D_80269F40[1]->unkC8->unk0C->flags.h.h32 |= 2;
     D_801E6720 = 0;
     arg1->cur = 1;
     func_8010F0B8(2);

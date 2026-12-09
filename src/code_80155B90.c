@@ -82,14 +82,9 @@ typedef struct ObjPlane {
     /* 0x77 */ u8  unk77;
 } Poly;
 
-typedef struct MeshB {
-    /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MdlMesh *unk14;
-} MeshB;
-
 typedef struct ActSkel {
     /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MeshB *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } MeshA;
 
 typedef struct Ctx {
@@ -133,18 +128,6 @@ typedef struct Holder {
 
 
 
-
-typedef struct SceneObj {
-    /* 0x00 */ u8   pad00[0xD];
-    /* 0x0D */ u8   unk0D;
-    /* 0x0E */ u8   pad0E[0x1A];
-    /* 0x28 */ s32  unk28;
-    /* 0x2C */ MdlSpr *unk2C;
-    /* 0x30 */ u16  unk30;
-    /* 0x32 */ u16  unk32;
-    /* 0x34 */ struct SceneObj *unk34;
-    /* 0x38 */ struct SceneObj *unk38;
-} SceneObj;
 
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))

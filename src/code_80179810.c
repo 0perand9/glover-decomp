@@ -56,14 +56,9 @@ typedef struct ObjPlane {
     /* 0x34 */ u8    pad34[0x44];
 } Poly; /* 0x78 */
 
-typedef struct MeshB {
-    /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MdlMesh *unk14;
-} MeshB;
-
 typedef struct ActSkel {
     /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MeshB *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } MeshA;
 
 /* What an actor is standing on, as far as this file reads it: four object

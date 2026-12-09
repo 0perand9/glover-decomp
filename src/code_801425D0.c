@@ -44,7 +44,7 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
+/* The flags word at MdlNode+0x30 is tested both as a full word (& 0x82) and as
  * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
  * other, which is what the union spells. */
 typedef struct Anim {
@@ -56,29 +56,9 @@ typedef struct Anim {
     /* 0x24 */ MdlKey *rot;
 } Anim;
 
-typedef struct Mdl {
-    /* 0x00 */ u8    pad00[0xD];
-    /* 0x0D */ u8    unk0D;      /* alpha */
-    /* 0x0E */ s16   nScale;     /* key counts of the three tracks */
-    /* 0x10 */ s16   nPos;
-    /* 0x12 */ s16   nRot;
-    /* 0x14 */ MdlMesh *unk14;
-    /* 0x18 */ Gfx  *unk18;      /* the node's own display list, if it has one */
-    /* 0x1C */ MdlKey  *scale;
-    /* 0x20 */ MdlKey  *pos;
-    /* 0x24 */ MdlKey  *rot;
-    /* 0x28 */ s32   nSub;
-    /* 0x2C */ MdlSpr *sub;
-    /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
-    /* 0x34 */ struct Mdl *unk34;    /* first child */
-    /* 0x38 */ struct Mdl *unk38;    /* next sibling */
-    /* 0x3C */ struct Hit *unk3C;  /* a point that rides the node; unk20/unk21 platform
-                                    * numbers func_8017DBA0 looks up */
-} Mdl;
-
 typedef struct ActSkel {
     /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ Mdl *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
     /* 0x10 */ u8   pad10[0x8];
     /* 0x18 */ s32  unk18;
 } Skel;
@@ -206,8 +186,8 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
-void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d);
-void func_80144F0C(Mdl *m);
+void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d);
+void func_80144F0C(MdlNode *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
 s32  func_80145258(Actor *a);
 
@@ -641,7 +621,7 @@ void func_801431AC(void) {
     Gfx *g3;
     ActorList *l2;
     BulletList *lw;
-    Mdl *m;
+    MdlNode *m;
     u16 fl;
     void *sp;
     s32 i;
@@ -874,8 +854,8 @@ extern u8      D_801EC8E4;
 extern MtxF    D_80284D74;
 
 extern void func_80149940(void);
-extern void func_80153588(Mdl *m);
-extern void func_801528E0(Mdl *m);
+extern void func_80153588(MdlNode *m);
+extern void func_801528E0(MdlNode *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
 /* Draws one node of an actor's model and recurses into its child (unk34) and
@@ -925,7 +905,7 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  *   (0x80144870). That is how it is.
  * - D_80263ABC is the s32 func_801437E4 stores from the actor; here it is the
  *   address of a matrix. */
-void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
+void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     Quat q;
     f32 m0[16];
     f32 m1[16];
@@ -1268,7 +1248,7 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
  * gives the ROM's two loop registers for the reads plus the running one. */
 void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     Vec3f *p[3];
-    Mdl *mdl;
+    MdlNode *mdl;
     Uv *w;
     Uv *wv;
     f32 t;
@@ -1374,7 +1354,7 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
  * that vertex's u16 pair. D_801EC8F0 selects between the additive "ripple"
  * pass and the absolute "flow" pass, which rebases each pair off the stored
  * base pair instead of adding to it. */
-void func_80144F0C(Mdl *m) {
+void func_80144F0C(MdlNode *m) {
     Uv *wave;
     Uv *base;
     s32 i;

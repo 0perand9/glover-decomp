@@ -29,26 +29,9 @@
 /* The deform mesh a model node points at; only the buffer at +0x14 is touched
  * here (code_801425D0.c's `MdlMesh` has the rest). */
 
-/* One node of a model's binary tree: the same record code_801425D0.c walks
- * as `Actor`.  unk04 is the node's name, printed with %s. */
-typedef struct SceneObj {
-    /* 0x00 */ u8   pad00[4];
-    /* 0x04 */ char unk04[9];
-    /* 0x0D */ u8   unk0D;
-    /* 0x0E */ u8   pad0E[6];
-    /* 0x14 */ MdlMesh *unk14;
-    /* 0x18 */ u8   pad18[0x10];
-    /* 0x28 */ s32  unk28;
-    /* 0x2C */ MdlSpr *unk2C;
-    /* 0x30 */ u16  unk30;
-    /* 0x32 */ u16  unk32;
-    /* 0x34 */ struct SceneObj *unk34;
-    /* 0x38 */ struct SceneObj *unk38;
-} SceneObj;
-
 typedef struct ActSkel {
     /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ SceneObj *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } Holder;
 
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
@@ -126,8 +109,8 @@ extern s32   func_801B2AF0(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8015C580(SceneObj *arg0);
-__inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
+void func_8015C580(MdlNode *arg0);
+__inline void func_8015CA7C(MdlNode *arg0, s32 arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 s32 func_8015E0A0(Actor *arg0);
@@ -135,8 +118,8 @@ void func_8015EE6C(Actor *arg0);
 s32 func_8015F098(Actor *arg0);
 void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
 s32 func_8016225C(Actor *arg0, Surf *arg1);
-void func_80162694(SceneObj *arg0);
-__inline void func_801626EC(SceneObj *arg0);
+void func_80162694(MdlNode *arg0);
+__inline void func_801626EC(MdlNode *arg0);
 void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
@@ -211,22 +194,22 @@ __inline s32 func_8015C4C8(void) {
     return 0;
 }
 
-void func_8015C580(SceneObj *arg0) {
+void func_8015C580(MdlNode *arg0) {
     s32 i;
     Spr *sp;
 
-    if (arg0->unk28 > 0) {
-        for (i = 0; i < arg0->unk28; i++) {
+    if (arg0->nSub > 0) {
+        for (i = 0; i < arg0->nSub; i++) {
             sp = (Spr *)func_8013FCDC(0x38, 1, "Obj_Sprite");
-            sp->unk08 = arg0->unk2C[i].unk00;
+            sp->unk08 = arg0->sub[i].unk00;
             sp->unk0C = D_801ED3C4;
-            if ((arg0->unk2C[i].unk16 & 8) == 0) {
-                arg0->unk2C[i].unk16 |= 8;
+            if ((arg0->sub[i].unk16 & 8) == 0) {
+                arg0->sub[i].unk16 |= 8;
                 if (sp->unk08->unk0C == 0x10) {
-                    arg0->unk2C[i].unk0E = arg0->unk2C[i].unk0E * 2;
+                    arg0->sub[i].unk0E = arg0->sub[i].unk0E * 2;
                 }
                 if (sp->unk08->unk0E == 0x10) {
-                    arg0->unk2C[i].unk10 = arg0->unk2C[i].unk10 * 2;
+                    arg0->sub[i].unk10 = arg0->sub[i].unk10 * 2;
                 }
             }
             sp->unk1F = 0xFF;
@@ -241,7 +224,7 @@ void func_8015C580(SceneObj *arg0) {
             sp->unk22 = -sp->unk08->unk0C / 2;
             sp->unk23 = -sp->unk08->unk0E / 2;
             func_8014AC1C(sp, 0);
-            arg0->unk2C[i].unk04 = sp;
+            arg0->sub[i].unk04 = sp;
         }
     }
     if (arg0->unk34 != 0) {
@@ -284,7 +267,7 @@ void func_8015C7C4(Actor *arg0) {
 void func_8015C840(Actor *arg0) {
     Actor *p;
     Actor *q;
-    SceneObj *o;
+    MdlNode *o;
 
     p = D_8026A148.sentinel.unk00;
     if (arg0->unk00 == 0) {
@@ -298,7 +281,7 @@ void func_8015C840(Actor *arg0) {
         }
         if (arg0->unkC8 != 0) {
             o = arg0->unkC8->unk0C;
-            if ((o->unk32 & 2) != 0) {
+            if ((o->flags.h.h32 & 2) != 0) {
                 p = &D_8026A148.sentinel;
             }
             if (o != 0) {
@@ -350,16 +333,16 @@ void func_8015C924(Actor *arg0) {
  * free them too.  `__inline` without `static`: the ROM has this out of line
  * here and also open-coded once in func_8015CB44, with the arg1 test folded
  * away and the two recursive calls left as calls. */
-__inline void func_8015CA7C(SceneObj *arg0, s32 arg1) {
+__inline void func_8015CA7C(MdlNode *arg0, s32 arg1) {
     s32 i;
 
-    if (arg0->unk2C != 0) {
-        for (i = 0; i < arg0->unk28; i++) {
-            if (arg0->unk2C[i].unk04 != 0) {
-                func_8014ACB4(arg0->unk2C[i].unk04);
+    if (arg0->sub != 0) {
+        for (i = 0; i < arg0->nSub; i++) {
+            if (arg0->sub[i].unk04 != 0) {
+                func_8014ACB4(arg0->sub[i].unk04);
             }
             if (arg1 != 0) {
-                func_80141720(&arg0->unk2C[i].unk04);
+                func_80141720(&arg0->sub[i].unk04);
             }
         }
     }
@@ -1861,7 +1844,7 @@ __inline void func_801625F0(Actor *arg0, s32 arg1) {
 }
 
 /* Free the deform buffer of every node in a model tree, children first. */
-void func_80162694(SceneObj *arg0) {
+void func_80162694(MdlNode *arg0) {
     if (arg0->unk34 != 0) {
         func_80162694(arg0->unk34);
     }
@@ -1874,13 +1857,13 @@ void func_80162694(SceneObj *arg0) {
 /* Free every sprite of a model tree, logging each.  `__inline` without
  * `static`: func_801627AC carries a copy, and the format string is emitted
  * once, here. */
-__inline void func_801626EC(SceneObj *arg0) {
+__inline void func_801626EC(MdlNode *arg0) {
     s32 i;
 
-    if (arg0->unk2C != 0) {
-        for (i = 0; i < arg0->unk28; i++) {
-            func_80141720(&arg0->unk2C[i].unk04);
-            func_80139D70(sprintf(D_8025D578, "Freeing sprite %d from %s\n", i, arg0->unk04));
+    if (arg0->sub != 0) {
+        for (i = 0; i < arg0->nSub; i++) {
+            func_80141720(&arg0->sub[i].unk04);
+            func_80139D70(sprintf(D_8025D578, "Freeing sprite %d from %s\n", i, arg0->name));
         }
     }
     if (arg0->unk34 != 0) {

@@ -3,17 +3,9 @@
 #include "functions.h"
 #include "variables.h"
 
-/* One node of the level script's path/link tree. func_80181FC4 walks it. */
-typedef struct PathNode {
-    /* 0x00 */ u8 pad00[0x32];
-    /* 0x32 */ u16 flags;
-    /* 0x34 */ struct PathNode *unk34;
-    /* 0x38 */ struct PathNode *unk38;
-} PathNode;
-
 typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ PathNode *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } Holder;
 
 
@@ -88,7 +80,7 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 void func_80180B78(void);
 void func_80181B4C(void);
 void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
-void func_80181FC4(PathNode *node);
+void func_80181FC4(MdlNode *node);
 void func_80182018(Actor *actor);
 
 /* The head of this object's .rodata run (rcsid run 34, ROM 0x99D0..0x9BA0): the unreferenced "$Revision:"
@@ -639,8 +631,8 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
  * It was written out by hand there; as the call it is, the object is also
  * the same bytes at -O3 with the keyword deleted, which the hand-written
  * copy was not (-O3 expanded each of its two calls once more). */
-inline void func_80181FC4(PathNode *node) {
-    node->flags |= 2;
+inline void func_80181FC4(MdlNode *node) {
+    node->flags.h.h32 |= 2;
     if (node->unk34 != NULL) {
         func_80181FC4(node->unk34);
     }

@@ -6,24 +6,13 @@
 /* The model an actor draws (Actor.unkC8, `struct ActSkel` in
  * include/structs.h) and the mesh node at +0xC of it, as far as this file
  * reads them. They were here under seven names, one or two per function
- * (PathNode, Geom, Mesh for the node; Holder, Holder, Holder,
+ * (PathNode, Geom, MdlNode for the node; Holder, Holder, Holder,
  * Holder for the model); the members are the union, at the offsets those
  * had. */
 
-typedef struct Mesh {
-    /* 0x00 */ u8 pad00[0x4];
-    /* 0x04 */ char name[0x10];
-    /* 0x14 */ MdlMesh *unk14;
-    /* 0x18 */ u8 pad18[0x1A];
-    /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
-    /* 0x34 */ struct Mesh *unk34;
-    /* 0x38 */ struct Mesh *unk38;
-    /* 0x3C */ struct Hit *unk3C;
-} Mesh;
-
 typedef struct ActSkel {
     /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ Mesh *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
     /* 0x10 */ u8 pad10[0x8];
     /* 0x18 */ void *unk18;
 } Holder;
@@ -846,7 +835,7 @@ extern void func_801B7BD0(Tip *tip);
 extern void func_801890EC(Light *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 extern void func_80188FD8(Light *l);
 extern void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
-extern Mesh *func_80152220(Mesh *arg0, s32 arg1);
+extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
 extern void func_801B4030(Water *w);
 extern void func_8014AA20(ObjC *node);
@@ -913,7 +902,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     s32 sp58;
     Tip *tip;
     Light *light;
-    Mesh *mesh;
+    MdlNode *mesh;
     Actor *act;
     Wind *wind;
     Water *water;
@@ -1130,7 +1119,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_80183240(act, sp58, sp48, sp4C, sp50, 0);
         func_8015C840(act);
         water->unk08 = act;
-        act->unkC8->unk0C->unk32 |= 0x20;
+        act->unkC8->unk0C->flags.h.h32 |= 0x20;
         return 1;
     }
     if (arg0 == 0x99) {
@@ -1993,9 +1982,9 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0xB3) {
         if (D_801EFD44 == 0x62) {
-            arg2->act.unkC8->unk0C->unk32 |= 0x20;
+            arg2->act.unkC8->unk0C->flags.h.h32 |= 0x20;
         } else {
-            D_801EFCF0->unkC8->unk0C->unk32 |= 0x20;
+            D_801EFCF0->unkC8->unk0C->flags.h.h32 |= 0x20;
         }
         return 1;
     }

@@ -111,7 +111,7 @@
 
 typedef struct ActSkel {
     /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ GfxB *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } GfxA;
 
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
@@ -582,7 +582,7 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
     D_80269F40[D_801EC860]->unk78.y = ry;
     D_80269F40[D_801EC860]->unk78.z = rz;
     if (alpha != 0xFF) {
-        D_80269F40[D_801EC860]->unkC8->unk0C->unk32 |= 2;
+        D_80269F40[D_801EC860]->unkC8->unk0C->flags.h.h32 |= 2;
     }
     D_80269F40[D_801EC860]->unk26 = alpha;
     D_801EC860++;

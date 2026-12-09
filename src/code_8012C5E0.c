@@ -103,16 +103,9 @@ extern Unk80299244 *D_80299244;
 /* An actor's model: the chain to the vertex colours of its first mesh
  * (src/code_8011C7F0.c's GfxA/GfxB/GfxC). */
 
-typedef struct MeshB {
-    /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MdlMesh *unk14;
-    /* 0x18 */ u8     pad18[0x24];
-    /* 0x3C */ Vec3f *unk3C;
-} MeshB;
-
 typedef struct ActSkel {
     /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MeshB *unk0C;
+    /* 0x0C */ MdlNode *unk0C;
 } ActSkel;
 
 extern Pad190 D_801FAA90[];
@@ -219,7 +212,7 @@ s32 func_80139CA0(char *name);
 void func_801B0DDC(void);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_80151FD0(struct ActSkel **dst, s32 handle, s32 arg2, s32 arg3);
-MeshB *func_80152220(MeshB *arg0, s32 arg1);
+MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 void func_8015D020(Actor *a);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 s32 sprintf(char *s, const char *fmt, ...);
