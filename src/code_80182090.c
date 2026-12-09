@@ -785,18 +785,6 @@ typedef struct Light {
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
 
-/* src/code_8018A9D0.c's Node, a wind volume. */
-typedef struct Wind {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ Vec3f unk18;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
-    /* 0x30 */ f32   unk30;
-    /* 0x34 */ u8    pad34[0x8];
-} Wind; /* 0x3C */
-
 /* src/code_801B4010.c's NodeJ, a body of water. */
 typedef struct Water {
     /* 0x00 */ u8     pad00[0x8];
@@ -1077,11 +1065,11 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         wind = func_8013FCDC(sizeof(Wind), 1, "Wind");
         func_801831FC(&wind->unk00, pp, 0xC);
         func_801831FC(&wind->unk0C, pp, 0xC);
-        func_801831FC(&wind->unk18, pp, 0xC);
+        func_801831FC(&wind->dir, pp, 0xC);
         func_801831FC(&wind->unk28, pp, 4);
         func_801831FC(&wind->unk2C, pp, 4);
         func_801831FC(&wind->unk24, pp, 4);
-        func_801831FC(&wind->unk30, pp, 4);
+        func_801831FC(&wind->id, pp, 4);
         func_8018A9F8(wind);
         return 1;
     }

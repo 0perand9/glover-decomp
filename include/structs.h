@@ -2724,6 +2724,37 @@ typedef struct ListR {
     /* 0x4C */ s32   count;
 } ListR;
 
+/* A wind volume, "Wind" to its allocator (func_8013FCDC(0x3C, 1, "Wind") in
+ * code_80182090.c's loader), and a node of code_8018A9D0.c's registry at
+ * 0x80299210 (WindList). The links are at +0x34/+0x38 rather than at the
+ * head, which is why the list's sentinel has to be the whole record: the
+ * list code dereferences (Wind *)&list, 0x34 bytes below the head pointer
+ * (the "-0x3C" in func_8018A9D0 and func_8018A9F8). Four views: code_8018A9D0.c's
+ * Node (the text), code_8018E660.c's Node, code_80182090.c's Wind (the
+ * loader; it only takes members' addresses, so its f32 at +0x24 and +0x30
+ * do not decide them: code_8018A9D0.c compares +0x24 with 1 as an integer),
+ * code_8011C7F0.c's NodeF (which walks +0x34; `prev` here). */
+typedef struct Wind {
+    /* 0x00 */ f32   unk00[3];
+    /* 0x0C */ f32   unk0C[3];
+    /* 0x18 */ Vec3f dir;
+    /* 0x24 */ s32   unk24;
+    /* 0x28 */ f32   unk28;
+    /* 0x2C */ f32   unk2C;
+    /* 0x30 */ s32   id;
+    /* 0x34 */ struct Wind *prev;
+    /* 0x38 */ struct Wind *next;
+} Wind; /* 0x3C */
+
+/* The wind registry at 0x80299210; the count is a member: as a member its
+ * address is a related value of the sentinel's, which is what lets cse form
+ * the sentinel pointer as "&count - 0x3C" (the negative addiu at 0x8018A9DC
+ * and 0x8018AA20). */
+typedef struct WindList {
+    /* 0x00 */ Wind sentinel;
+    /* 0x3C */ s32  count;
+} WindList;
+
 /* The hint-givers' registry, 0x802AA918 (code_801B7B40.c). The count is a
  * member: func_801B7BD0 is byte-exact only so (the measurement is there). */
 typedef struct ListP {

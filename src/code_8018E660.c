@@ -221,24 +221,13 @@ struct StatsTrig;
 
 
 
-typedef struct Node {
-    /* 0x00 */ u8  pad00[0x24];
-    /* 0x24 */ s32 unk24;
-    /* 0x28 */ u8  pad28[0x14];
-} Node; /* 0x3C */
-
-typedef struct List {
-    /* 0x00 */ Node sentinel;
-    /* 0x3C */ s32 count;
-} List;
-
 typedef struct Asset {
     /* 0x00 */ u8  pad00[0xE];
     /* 0x0E */ u16 unk0E;
 } Asset;
 
 extern ListR D_802903C0;
-extern List D_80299210;
+extern WindList D_80299210;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
 /* Where the camera was last sent by action 19, and the frame it was. */
@@ -259,7 +248,7 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8012AD30(s32 arg0);
 NodeJ *func_801B5458(s32 id);
 void func_801919F4(Unk300 *o, s32 type);
-Node *func_8018B2D4(Node *n, s32 id);
+Wind *func_8018B2D4(Wind *n, s32 id);
 void func_8018B4C4(s16 id, f32 height);
 f32 func_80147460(f32 y, f32 x);
 
@@ -467,7 +456,7 @@ void func_8018E9AC(NodeG *a) {
     NodeN *n;
     NodeO *o;
     NodeP *r;
-    Node *b;
+    Wind *b;
     Pickup *g;
     s32 i;
 

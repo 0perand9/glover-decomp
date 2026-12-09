@@ -716,11 +716,6 @@ typedef struct NodeG {
 } NodeG;
 
 /* 0x80299210: linked at +0x34. */
-typedef struct NodeF {
-    /* 0x00 */ u8 pad00[0x34];
-    /* 0x34 */ struct NodeF *next;
-} NodeF;
-
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
@@ -730,7 +725,7 @@ extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
 extern NodeG   D_802993A0;
-extern NodeF   D_80299210;
+extern WindList D_80299210;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
@@ -803,8 +798,8 @@ void func_8011CD50(s32 arg0) {
     SubG *enext;
     NodeG *g;
     NodeG *gnext;
-    NodeF *f;
-    NodeF *fnext;
+    Wind *f;
+    Wind *fnext;
     Link *l5;
     NodeN *n;
     NodeN *nnext;
@@ -994,8 +989,8 @@ void func_8011CD50(s32 arg0) {
         }
         func_80141720(&g);
     }
-    for (f = D_80299210.next; f != &D_80299210; f = fnext) {
-        fnext = f->next;
+    for (f = D_80299210.sentinel.prev; f != &D_80299210.sentinel; f = fnext) {
+        fnext = f->prev;
         func_80141720(&f);
     }
     for (l5 = D_802991A0.list.next; l5 != &D_802991A0.list; l5 = lnext) {
