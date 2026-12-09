@@ -726,7 +726,11 @@ extern Tip D_802AA918;
  *        assignment is what loop.c moves (60 instructions; then 58 < 60 for
  *        the rest), and flow deletes it, nothing in or behind the loop
  *        reading it before the actor loop assigns it again. Assigned inside
- *        the `if` it is not moved and the constant is (605). */
+ *        the `if` it is not moved and the constant is (605).
+ *    Revisited 2026-12-09, still open: an inline fade helper, `a = &b->act`
+ *    heading the bullet loop, `continue` forms of its test, `pl` initialised
+ *    in its declaration or assigned once ahead of the bullet loop -- none
+ *    exact (notes/BLANKET_REVISIT.md has the counts). */
 void func_801A7B8C(void) {
     Vec3f up;
     Bullet *b;
