@@ -1609,7 +1609,6 @@ s32 func_801AB88C(Bullet *b) {
 }
 
 extern s16 D_801F0F0C;
-extern struct ActSkel *D_8029F0F0;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* RULING NEEDED: the red channel is a variable.  `r`, `g` and `bl` are the
