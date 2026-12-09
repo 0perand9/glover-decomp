@@ -292,6 +292,20 @@ D_8029999C = D_802996E8 + 0x2B4; /* code_801425D0.c: D_802996E8[0] + 0x2B4 */
 D_802999E8 = D_802996E8 + 0x300; /* code_8011AB30.c: &D_802996E8[1] */
 D_80299A40 = D_802996E8 + 0x358; /* code_8011AB30.c: D_802996E8[1] + 0x58 */
 
+/* Names for records and members of D_801ED8F0, the actor behaviours
+ * (ActBeh[59], 0x50 each) src/code_8015C350.c defines (its .data), that other
+ * files declare as globals of their own. Offsets, not numbers; each is a debt
+ * of the file that declares it. */
+D_801ED934 = D_801ED8F0 + 0x044;  /* [0].unk44 as an array of 0x50-byte views */
+D_801ED938 = D_801ED8F0 + 0x048;  /* [0].unk48, likewise */
+D_801EE1F8 = D_801ED8F0 + 0x908;  /* [28].unk48 */
+D_801EE248 = D_801ED8F0 + 0x958;  /* [29].unk48 */
+D_801EE298 = D_801ED8F0 + 0x9A8;  /* [30].unk48 */
+D_801EE4D0 = D_801ED8F0 + 0xBE0;  /* [38] */
+D_801EE8E4 = D_801ED8F0 + 0xFF4;  /* [51].unk04 as a Vec3f */
+D_801EEB10 = D_801ED8F0 + 0x1220; /* [58] */
+D_801EEB58 = D_801ED8F0 + 0x1268; /* [58].unk48 */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

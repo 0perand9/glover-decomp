@@ -3327,6 +3327,11 @@ segments:
       # linker fill, owner by position (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE680, .data, code_80155B90]
       - [0xEE8E4, data, main_data_r26z]
+      # src/code_8015C350.c's .data, ROM 0xEE8F0..0xEFB6C: the actor
+      # behaviours and three words, between two runs of linker fill; owner by
+      # position only (notes/DATA_HIGH_EXTENTS.md).
+      - [0xEE8F0, .data, code_8015C350]
+      - [0xEFB6C, data, main_data_r27z]
       # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
       # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
       # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
