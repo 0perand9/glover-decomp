@@ -462,7 +462,16 @@ extern f32 D_801F1AD4;
  * the ROM shows is that the three loads are scheduled as an aggregate's
  * members are (as three scalars the function is 2032 of 2038 by LCS, the
  * same length).  What it does not show is the aggregate's extent: that it
- * is these three floats is read from their use, one per colour channel. */
+ * is these three floats is read from their use, one per colour channel.
+ * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md): the ROM
+ * cannot show one. As a Vec3f the function is byte-exact, and so is the
+ * whole run D_801F1AC8..D_801F1AE4 (the ball's other tuning words, all read
+ * only by this function) declared as ONE struct with these three as a member
+ * -- linked, `make verify` identical. As three scalars it is not. So an
+ * aggregate is required and its extent is free between the three and the
+ * whole run; the data shows no record (the run is scalars and the two s16
+ * tables D_801F1AA8/D_801F1AB8, each with its own symbol in every
+ * reference), and the values (2.1, 4.1, 6.1) are one set, used by index. */
 extern f32 D_801F1AD8[3];
 extern s32 D_801F1AE4;
 extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
