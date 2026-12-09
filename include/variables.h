@@ -216,6 +216,7 @@ extern Vec3f D_802978F4;
 extern struct ActSkel *D_802996E4;
 extern struct ActSkel *D_8029F0F0;
 extern struct ActSkel *D_8029F43C;
+extern struct ActSkel *D_8029F460;
 extern Actor D_8029F5D8[];
 
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the

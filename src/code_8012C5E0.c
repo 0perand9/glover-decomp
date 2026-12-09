@@ -174,7 +174,6 @@ typedef struct ActCol {
 } ActCol; /* 0x18C */
 
 
-extern s32 D_8029F460;
 
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the

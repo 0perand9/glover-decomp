@@ -91,7 +91,6 @@ extern Pal *D_8029F440[];       /* the ball's textures, by ball kind; `Grid *` i
 extern Pal *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
 extern s32 D_80297BEC;
-extern s32 D_8029F460;
 void func_8017797C(void);
 void func_801B3BB8(s32 arg0);
 void func_801B760C(Vec3f *v);
