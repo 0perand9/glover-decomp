@@ -172,8 +172,8 @@ s32 D_801F2638 = 20;
  * has written into it.
  * THE SIZES ARE MINIMA. 9 for D_802AAFF0 is what the code writes and any of
  * 9..12 puts D_802AAFFC where it is. Nothing past D_802AB000[8] is
- * referenced up to os/initialize.c's .bss at 0x802AD3A0, so the ROM does
- * not say how long that buffer was; the rest stays in the filler. */
+ * referenced up to the audio objects' .bss at 0x802AB010, so the ROM says
+ * only that the buffer is 9 to 16 bytes; the rest stays in the filler. */
 u8  D_802AAFF0[9];
 s32 D_802AAFFC;
 u8  D_802AB000[9];

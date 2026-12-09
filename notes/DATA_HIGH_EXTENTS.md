@@ -25,10 +25,15 @@ Read in address order, the referenced addresses fall into three bands:
 | **the shared middle** | 0x801ED670..0x801EF47C | 0x8028F780..0x802903B4 | blocks of `14F400`, `150110`, `155B90`, `15C350`, `162BE0`, `165340` interleave with variables that ten to twenty objects use (the game state, the player, the camera). Who DEFINED most of these is not decided by references; a text-less object (a "globals" file) is possible |
 | **the per-object top** | 0x801EF480..0x801F263C | 0x802903C0..0x802AB009 | one block per object, ascending with the text: `1779C0`, `179810`, `17F25C`, `180A80`, `182090`, `188F90`, `18B310`, `18E380`, `191120`, `19A990`, `1A6820`, `1A8E30`, `1AE510`, `1B4010`, `1B6370`, `1B7B40`, `1BB710` |
 
-Above the last game block, `.data` 0x801F2640..0x801F43A0 is the RSP
-microcode's data (`D_801F2640` and `D_801F2E40` are handed to the graphics
-task as `ucode_data` by `code_80139D70`), and `.bss` from 0x802AD3A0 is the
-SDK's. Neither is a game object's.
+Above the last game block, `.data` from 0x801F2640 is the RSP microcode's
+data (`D_801F2640` and `D_801F2E40` are handed to the graphics task as
+`ucode_data` by `code_80139D70`), then, from 0x801F3E00 to 0x801F46D0, the
+data of the three IDO-built audio objects at 0x801BF800..0x801C4030
+(notes/FUNCTION_REGIONS.md, found after this note was begun), whose `.bss`
+starts at 0x802AB010. Those objects also own `.data` 0x801F0000..0x801F008C,
+inside the band below, and are out of scope until the owner decides how they
+are built: nothing here touches those ranges, and the fillers that hold them
+(`main_data_r18b`, `main_data_r50z`, `main_bss_r50z`) are left whole there.
 
 So the work goes from the top down: there the blocks are clean and ownership
 by reference is good evidence; the middle needs the types settled first.
@@ -82,11 +87,12 @@ bytes 000A008E, which are none of those.
 |---|---|---|---|
 | 0x802AAFF0 | 9 (9..12) | `u8[]`, the entered code as glyphs | 801BB710, 8012C5E0 |
 | 0x802AAFFC | 4 | `s32` | 801BB710 only |
-| 0x802AB000 | 9 (9..0x23A0) | `u8[]`, the scrolled copy | 801BB710 only |
+| 0x802AB000 | 9 (9..0x10) | `u8[]`, the scrolled copy | 801BB710 only |
 
 Lower boundary: `code_801B7B40`'s last referenced byte is 0x802AAFEA;
-0x802AAFF0 is the next multiple of 16. Upper: nothing is referenced from
-0x802AB009 to os/initialize's 0x802AD3A0. The minimum sizes are what the code
+0x802AAFF0 is the next multiple of 16. Upper: the IDO audio objects' `.bss`
+begins at 0x802AB010 (notes/FUNCTION_REGIONS.md), so `D_802AB000` is at most
+0x10 bytes; nothing references 0x802AB009..0x802AB00F. The minimum sizes are what the code
 writes ([0..8] of the first; memcpy of 8 and a string read of the second,
 which needs its [8] to be zero); anything larger is not shown by the ROM, so
 the rest stays in the filler `main_bss_r50z`.
