@@ -28,6 +28,9 @@
 /* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
+/* src/code_8010C920.c */
+s32 func_8010D5FC(s32 fd);
+
 /* src/code_8010E0D0.c */
 void func_8010E6AC(void);
 /* As src/code_8010E0D0.c defines it. (code_8019A990.c) */
