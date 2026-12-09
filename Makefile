@@ -624,6 +624,15 @@ build/src/code_801326F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # and is set for the same reason the others are).
 build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801326F0.c.o: COMM_IN_ORDER := 1
+# The three text-less objects at the bottom of .data (src/code_801D41D0.c,
+# src/code_801DDE20.c, src/code_801E5840.c; notes/LOW_DATA_TABLES.md). Data
+# only: -G0 so no definition goes to .sdata; the level changes no data.
+build/src/code_801D41D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801D41D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
+build/src/code_801DDE20.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801DDE20.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
+build/src/code_801E5840.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801E5840.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 # The text-less sound-effect object (src/code_801E7760.c). Data only: -G0 so
 # no definition goes to .sdata; the optimisation level changes no data.
 build/src/code_801E7760.c.o: CC1FLAGS  := -O2 -G0 -quiet

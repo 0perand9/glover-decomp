@@ -1,4 +1,5 @@
 #include "common.h"
+#include "structs.h"
 
 /* SN SYSTEMS' PC FILE-SERVER CLIENT: vram [0x8010C920, 0x8010D860), 3904
  * bytes, 24 functions, -O2. The compiled half of what used to be asm/main.s.
@@ -56,10 +57,8 @@ extern u8 D_801F59B0;
 extern u8 D_801F59B2;
 extern s32 D_801F5808;
 
-typedef struct {
-    u32 end;
-    u32 flags;
-} MemRegion;
+/* The memory map func_8010CF54 checks a host request against: defined in
+ * src/code_801E5840.c (MemRegion is in include/structs.h). */
 extern MemRegion D_801E5840[];
 
 s32 func_8010C920(void) {

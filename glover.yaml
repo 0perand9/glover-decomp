@@ -93,6 +93,11 @@ segments:
       # in main_rdata.
       - [0x1040, .rodata, code_8010C920]
       - [0x1064, rodata, main_rdata]
+      # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, src/code_801E5840.c's
+      # by the inference that file states; twelve zero bytes behind it up to
+      # run 2.
+      - [0x1070, .rodata, code_801E5840]
+      - [0x1094, rodata, main_rdata_r1z]
       # Run 2 -- src/code_8010E0D0.c (ROM 0x10A0..0x1220, vram
       # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
       # so the .align 3 ahead of each 8-aligned double and of
@@ -3192,7 +3197,21 @@ segments:
       # section start at 0x801D41D0 (16-aligned), so section-relative and
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
-      - [0xD51D0, data, main_data]
+      # The three text-less objects at the bottom of .data
+      # (notes/LOW_DATA_TABLES.md): src/code_801D41D0.c, the arc-cosine
+      # table, ROM 0xD51D0..0xDEE12, whose fourteen zero bytes of padding
+      # start 2 mod 4 and so are a bin in .data order; src/code_801DDE20.c,
+      # the arc-tangent table, ROM 0xDEE20..0xE6838, eight bytes of padding;
+      # src/code_801E5840.c, the host memory map, ROM 0xE6840..0xE6888, eight
+      # bytes of padding up to code_8010E0D0's .data. Being text-less they are
+      # placed as the fillers are, hoisted in front of the next sibling with
+      # text.
+      - [0xD51D0, .data, code_801D41D0]
+      - {start: 0xDEE12, type: bin, name: main_data_t1z, linker_section_order: .data}
+      - [0xDEE20, .data, code_801DDE20]
+      - [0xE6838, data, main_data_t2z]
+      - [0xE6840, .data, code_801E5840]
+      - [0xE6888, data, main_data]
       # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.

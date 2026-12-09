@@ -1759,3 +1759,8 @@ D_801E6752 = 0x801E6752; // defined:True
 D_801E6625 = 0x801E6625; // defined:True
 D_801E6626 = 0x801E6626; // defined:True
 D_801E662C = 0x801E662C; // defined:True
+// The two text-less tables at the bottom of .data (src/code_801D41D0.c,
+// src/code_801DDE20.c): their sizes, so that splat writes their interiors
+// (D_801DDE22, D_801D8FF0) as offsets and not as numbers.
+D_801D41D0 = 0x801D41D0; // size:0x9C42
+D_801DDE20 = 0x801DDE20; // size:0x7A18

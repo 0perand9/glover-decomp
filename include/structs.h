@@ -3205,4 +3205,13 @@ typedef struct State {
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */
 
+/* MemRegion: one entry of the host-access memory map, src/code_801E5840.c's
+ * table, which src/code_8010C920.c's func_8010CF54 walks until `end` reaches
+ * the requested address. flags is the access allowed (func_8010CF54 tests it
+ * against the request's mode, 1 or 2, and bit 2). */
+typedef struct MemRegion {
+    /* 0x0 */ u32 end;
+    /* 0x4 */ u32 flags;
+} MemRegion;
+
 #endif /* STRUCTS_H */

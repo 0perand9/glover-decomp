@@ -152,7 +152,7 @@ extern void func_8014AB20(ObjB *node);
  *   type does not affect func_8014707C's code (a 32-bit store is `sw` either
  *   way); it is chosen for the generator that will land next to it.
  *
- * D_801DDE20 / D_801DDE22 -- the first two halfwords of a u16 table in .data
+ * D_801DDE20[0] / [1] -- the first two halfwords of the u16 table in .data
  *   (.short 0x3D0A, 0x007D, then entries). Typed u16 because every read is
  *   `lhu` (an s16 would have compiled to `lh`). func_801473F8 (still asm)
  *   indexes the same table at +4, i.e. entries start after these two header
@@ -164,12 +164,13 @@ extern void func_8014AB20(ObjB *node);
  * D_80284DB4 / D_80284DB6 -- two u16 .bss cells written by func_801473BC
  *   (`sh`) and read by func_801473F8 (`lhu`, then cvt.s.w), so u16. */
 extern u32 D_801ED3F0;
-extern u16 D_801DDE20;
-extern u16 D_801DDE22;
+/* The arc-tangent table, src/code_801DDE20.c: [0] its length, [1] its scale,
+ * then the entries. */
+extern u16 D_801DDE20[];
 extern u16 D_80284DB4;
 extern u16 D_80284DB6;
 
-/* The arc-cosine table in .data (asm/data/main_data.data.s; 0xF56F =
+/* The arc-cosine table in .data (src/code_801D41D0.c; 0xF56F =
  * pi*20000 at its head, ~pi/2*20000 at D_801D8FF0, its middle), u16 because
  * every read is lhu. */
 extern u16 D_801D41D0[];
@@ -520,8 +521,8 @@ f32 func_80147260(f32 x) {
  *   (not volatile) are CSE'd across the two statements at -O2.
  * Scored 15/15 FULL MATCH. */
 void func_801473BC(void) {
-    D_80284DB4 = D_801DDE22;
-    D_80284DB6 = D_801DDE20 / D_801DDE22;
+    D_80284DB4 = D_801DDE20[1];
+    D_80284DB6 = D_801DDE20[0] / D_801DDE20[1];
 }
 
 /* Table lookup: clamp x to D_80284DB6, scale it by D_80284DB4, and return
@@ -567,7 +568,7 @@ void func_801473BC(void) {
  *   cvt.s.w), so no cast is written.
  * Scored 26/26 FULL MATCH. */
 f32 func_801473F8(f32 x) {
-    u16 *t = &D_801DDE20;
+    u16 *t = D_801DDE20;
 
     if (x > D_80284DB6) {
         x = D_80284DB6;
