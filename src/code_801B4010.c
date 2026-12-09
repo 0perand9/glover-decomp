@@ -87,14 +87,6 @@
 
 extern ListJ D_80299250;
 
-typedef struct ActCol {
-    /* 0x000 */ Vec3f *unk000[4];   /* the planes it rests on (func_801B33A0, src/code_801AE510.c) */
-    /* 0x010 */ u8 unk010[0x168];
-    /* 0x178 */ void *unk178;
-    /* 0x17C */ u8 unk17C[0xC];
-    /* 0x188 */ u8 unk188;
-} Col;
-
 /* What Actor.unkC8->unk0C points at: src/code_801425D0.c's MdlNode, the deforming
  * mesh func_80144F0C and func_80144AF8 work on. */
 
@@ -1009,7 +1001,7 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
         }
         func_801B4078(n, a, !(a->unk28 & 0x10000000));
         if (arg2 && a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk34.y + a->unk30) {
-            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178, n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
+            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178[0], n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
             ret = 1;
         }
     }

@@ -56,18 +56,6 @@ typedef struct ObjPlane {
     /* 0x34 */ u8    pad34[0x44];
 } Poly; /* 0x78 */
 
-/* What an actor is standing on, as far as this file reads it: four object
- * pointers at +0x178 of the 0x18C-byte "ActCol" block (include/structs.h has
- * the tag).  func_80179F5C clears whichever of them name a dying object. */
-typedef struct ActCol {
-    /* 0x000 */ u8   pad000[0x70];
-    /* 0x070 */ f32  unk70;
-    /* 0x074 */ f32  unk74;
-    /* 0x078 */ u8   pad078[0x100];
-    /* 0x178 */ Plat *unk178[4];
-    /* 0x188 */ u8   pad188[4];
-} Col; /* 0x18C */
-
 /* the zero vector */
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFC80,
  * 0x801EFC88), DEFINED here in the ROM's order (glover.yaml;
@@ -1855,7 +1843,7 @@ void func_8017E49C(void) {
             func_80178704(&D_8028FBD8.unk574[0]);
         }
         func_80167604(0);
-        D_802902D8.unkD8->unk70 = D_802902D8.unkD8->unk74 = 13.0f;
+        D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = 13.0f;
         D_8028F9C8.unk100 = &D_8028FBD8.unk508->act.unk34;
         D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
         D_8028F9C8.unk108 = &D_802902D8.unk58;
@@ -1911,7 +1899,7 @@ void func_8017E49C(void) {
         D_8029F468.unk1E = 0;
         D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk70 = D_8029F978.unkD8->unk74 = 0.0f;
+            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
             D_8029F978.unk30 = 0.0f;
             D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
             D_8029F978.unk34.y += 100.0f;
@@ -2001,7 +1989,7 @@ void func_8017E49C(void) {
                 }
             }
             if (t->unk02 < 0xB) {
-                D_8029F978.unkD8->unk70 = D_8029F978.unkD8->unk74 = k * D_801EEC40 / 0.05;
+                D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = k * D_801EEC40 / 0.05;
             } else {
                 D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
                 D_8029F978.unk34.y += 100.0f;
@@ -2013,7 +2001,7 @@ void func_8017E49C(void) {
     } else {
         D_8028FBD8.unk00 = 2;
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk70 = D_8029F978.unkD8->unk74 = 0.0f;
+            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
             D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
             D_8029F978.unk34.y += 100.0f;
             D_8029F978.unk34.x += 100.0f;
@@ -2028,7 +2016,7 @@ void func_8017E49C(void) {
             D_8028F9C8.unk100 = &D_802902D8.unk34;
         }
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk70 = D_8029F978.unkD8->unk74 = D_801EEC40 * 9.0 / 0.05;
+            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
         }
         t->unk18 = 0.0f;
         t->unk14 = 0;
@@ -2036,8 +2024,8 @@ void func_8017E49C(void) {
         D_802902D8.unkBC.x *= D_801EEC40 / 0.05;
         D_802902D8.unkBC.y *= D_801EEC40 / 0.05;
         D_802902D8.unkBC.z *= D_801EEC40 / 0.05;
-        D_802902D8.unkD8->unk70 = D_802902D8.unkD8->unk74 = 13.0f;
-        D_802902D8.unkCC->unk08 = D_802902D8.unkD8->unk70 * 0.6;
+        D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = 13.0f;
+        D_802902D8.unkCC->unk08 = D_802902D8.unkD8->unk058[0].unk18 * 0.6;
         func_801758D0(0);
     }
     if (t->unk02 == 0xA) {

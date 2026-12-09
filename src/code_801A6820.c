@@ -46,16 +46,6 @@
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 
-/* Actor.unkD8: its hit spheres, which func_801A8528 indexes 1-based by the
- * shadow's unk50 (0x34 + i*0x24 off the record), and the two ends
- * func_801A87CC reads (src/code_80165340.c's view has all four). */
-struct ActCol {
-    /* 0x000 */ struct ObjPlane *unk000[4]; /* what it touches; [0] is read at 0x801A8A10 */
-    /* 0x010 */ u8  pad010[0x48];
-    /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ Plat *unk178[4];            /* what it stands on; [0]: lw 0x178 at 0x801A8A98 */
-};
-
 /* The nested list at D_802993A0, as src/code_80182090.c walks it (`Group`,
  * `Node2`): an outer list whose nodes carry an inner list, sentinel at +8. */
 typedef struct Node2 {

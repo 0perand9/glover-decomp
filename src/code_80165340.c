@@ -202,30 +202,6 @@ typedef struct ObjPlane {
     /* 0x74 */ u8   unk74;
 } Plane;
 
-typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 */
-    /* 0x000 */ Plane *unk000[4];          /* four words: cases 1 and 34 run
-                                            * i = 0..3 over them, and
-                                            * src/code_801425D0.c's view of this
-                                            * struct (`Col`) has s32 unk00[4] */
-    /* 0x010 */ Vec3f unk010;               /* func_801735E8 measures from it:
-                                            * `addiu $a0,$a0,0x10` at 0x80173B50 */
-    /* 0x01C */ u8   unk01C;
-    /* 0x01D */ u8   unk01D;
-    /* 0x01E */ u8   unk01E[0x26];
-    /* 0x044 */ s32  unk044[4];             /* one per plane of unk000: func_80171924
-                                            * reads [i], `lw 0x44` off unkD8 + i * 4,
-                                            * 0x801728C0 */
-    /* 0x054 */ u8   unk054;                /* func_80176E9C: lbu at 0x80176FBC */
-    /* 0x055 */ u8   unk055[3];
-    /* 0x058 */ Hit  unk058[8];
-
-    /* 0x178 */ Plat *unk178[4];           /* what it stands on; four, as
-                                            * src/code_80179810.c has them */
-    /* 0x188 */ u8   unk188;
-    /* 0x189 */ u8   unk189;
-    /* 0x18A */ u8   unk18A;
-} Ctl;
-
 /* Every D_8029 03xx symbol this function touches is a member of this one
  * object, not a free-standing global -- 0x80290300 is flags, 0x8029030C is
  * unk034, 0x80290374 is unk09C, 0x802903AC is unk0D4. The ROM proves it:
@@ -2327,7 +2303,7 @@ void func_8016A058(void) {
         if ((D_802902D8.unk28 & 0x8000) != 0) {
             D_802902D8.unkD0->unk0C = 2.3333333f;
             sq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
-        /* 0x8016B0C4 reads 0x188($v0), i.e. Ctl.unk188 -- not unk062 -- and the
+        /* 0x8016B0C4 reads 0x188($v0), i.e. ActCol.unk188 -- not unk062 -- and the
          * ROM tests the positive form (`unk188 == 0 && flags & 0x1000`) falling
          * into the x^2+z^2 arm, so the arms go this way round. */
         } else if (D_802902D8.unkD8->unk188 == 0 &&
@@ -3618,7 +3594,7 @@ void func_8016A058(void) {
                        D_8028FBD8.unk4F0->unk58.z * D_8028FBD8.unk4F0->unk58.z) - 8.0f;
         func_801489F0(&q48, &D_802902D8.unk9C);
         func_801499EC(&D_8028FBD8.unk4F4, &sp28, &q48);
-        /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the Ctl
+        /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the ActCol
          * pointer added to it, and three words copied from +0x58 off the sum.
          * That is the element reached through its address, as case 44 reaches
          * D_8029F398's; `unk058[D_8028FBD8.unk500].unk00` adds the other way round and
@@ -4755,8 +4731,8 @@ void func_801735E8(void) {
             func_801490AC(&sp18, &sp18, D_802902D8.unkD8->unk178[0]->unk2C->unk38.y);
         }
         VADD(&sp18, &D_802902D8.unkD8->unk178[0]->act.unk34, &sp18);
-        if ((D_802902D8.unkD4->unk04 == 3 && func_80148EBC(&D_8029F978.unkD8->unk010, &sp18) < 100.0f) ||
-            (D_802902D8.unkD4->unk04 != 3 && func_80148E48(&D_802902D8.unkD8->unk010, &sp18) < 10.0f)) {
+        if ((D_802902D8.unkD4->unk04 == 3 && func_80148EBC(&D_8029F978.unkD8->unk010[0], &sp18) < 100.0f) ||
+            (D_802902D8.unkD4->unk04 != 3 && func_80148E48(&D_802902D8.unkD8->unk010[0], &sp18) < 10.0f)) {
             if (D_802902D8.unkD4->unk04 == 3) {
                 func_80149318(&D_8029F978.unk58, &D_801ED3C4);
                 func_801B1E48();
@@ -5918,7 +5894,7 @@ void func_80176E9C(void) {
         r2 = D_8028FBD8.unk558->unk3C * D_801EF478;
         r1 = D_8028FBD8.unk558->unk38 * D_801EF478;
         D_8028FBD8.unk554--;
-        if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk054 != 0) {
+        if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk054[0] != 0) {
             if (ABS(D_8029F978.unk34.y - sp10.y - D_8029F978.unkCC->unk00) <= 10.0f) {
                 if (func_80148DB0(&D_8029F978.unk34, &sp10) <= r1) {
                     D_8029F978.unk58.y = ((r2 - r1) / 8.0f + 1.0f) * 10.0f / 10.0f;

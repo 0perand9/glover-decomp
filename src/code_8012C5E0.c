@@ -167,16 +167,6 @@ extern u8 D_801F92F8[];
 extern char *D_801EAEF4[];
 extern char *D_801EAB9C[];
 
-typedef struct ActCol {
-    /* 0x000 */ u8  pad000[0x58];
-    /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ Plat *unk178[4];
-    /* 0x188 */ u8  unk188;
-    /* 0x189 */ u8  unk189;
-    /* 0x18A */ u8  pad18A;
-    /* 0x18B */ u8  count;
-} ActCol; /* 0x18C */
-
 
 
 
@@ -694,7 +684,7 @@ void func_8012D478(void) {
             case 2:
                 func_80151FD0(&D_801FA840.unkC8, func_80139CA0("boxingg.ndo"), 0, 0);
                 func_80133900(&D_801FA840);
-                D_801FA840.unkD8->count = 2;
+                D_801FA840.unkD8->unk18B = 2;
                 func_80152220(D_801FA840.unkC8->unk0C, func_80139CA0("bglvh"))->unk3C = &D_801FA840.unkD8->unk058[1].unk00;
                 D_801FA840.unkD8->unk058[1].flags = 0x14;
                 D_801FA840.unkD8->unk058[1].unk1C = D_801FA840.unkD8->unk058[1].unk18 = 20.0f;
@@ -716,7 +706,7 @@ void func_8012D478(void) {
                 D_801FA840.unkBC.x = D_801FA840.unkBC.y = D_801FA840.unkBC.z = 0.0001f;
                 D_801FA840.unk34.y = 500.0f;
                 D_801FA840.unkD8->unk058[0].unk18 = 90.0f;
-                D_801FA840.unkD8->count = 1;
+                D_801FA840.unkD8->unk18B = 1;
                 D_801FA840.unkD0->unk48 = 90.0f;
                 D_801FA840.unk70 = 1.0f;
                 D_801FA840.unkD0->unk18 = 1.0f;

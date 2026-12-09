@@ -54,13 +54,6 @@ typedef struct PclKind {
 } PclKind; /* 0x14 */
 
 
-/* An actor's collision block, as far as this file reaches into it: the
- * two radii of its first sphere, +0x70 and +0x74 (swc1 at 0x801B6A2C/30). */
-struct ActCol {
-    /* 0x00 */ u8  pad00[0x58];
-    /* 0x58 */ Hit unk58[8];
-};
-
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
  * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
@@ -370,7 +363,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     }
     if (p->act.unk28 & 0x18) {
         func_80142700(&p->act, 2);
-        p->act.unkD8->unk58[0].unk18 = p->act.unkD8->unk58[0].unk1C = p->act.unk30;
+        p->act.unkD8->unk058[0].unk18 = p->act.unkD8->unk058[0].unk1C = p->act.unk30;
     }
     if (p->unkE5 == 0xD) {
         func_80142700(&p->act, 0x18);

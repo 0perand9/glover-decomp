@@ -56,16 +56,6 @@ typedef struct Anim {
     /* 0x24 */ MdlKey *rot;
 } Anim;
 
-typedef struct ActCol {
-    /* 0x000 */ s32 unk00[4];
-    /* 0x010 */ u8  pad10[0x34];
-    /* 0x044 */ s32 unk44[4];
-    /* 0x054 */ u8  pad54[0x26];
-    /* 0x07A */ s16 unk7A;
-    /* 0x07C */ u8  pad7C[0x10F];
-    /* 0x18B */ u8  unk18B;
-} Col;
-
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
  * passed straight to the loader, the ActSkel * it loads into, and an s16 that
  * marks the slot as already loaded. Stride 0xC0. */
@@ -249,10 +239,10 @@ void func_80142700(Actor *actor, s32 flags) {
         sprintf(buf, "ActCol%d", D_801EC810++);
         actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
-        actor->unkD8->unk7A = 0x20;
+        actor->unkD8->unk058[0].flags = 0x20;
         for (i = 0; i < 4; i++) {
-            actor->unkD8->unk00[i] = 0;
-            actor->unkD8->unk44[i] = 0;
+            actor->unkD8->unk000[i] = 0;
+            actor->unkD8->unk044[i] = 0;
         }
     }
     if (flags & 4) {

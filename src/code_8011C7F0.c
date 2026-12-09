@@ -3313,19 +3313,6 @@ void func_80123514(void) {
 }
 
 
-/* The collision sub-object ("ActCol", 0x18C bytes): only the object the
- * actor stands on, +0x178, is reached from here (src/code_80179810.c has
- * four `Obj *` there). */
-typedef struct ActCol {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ u8    pad004[0x70];
-    /* 0x074 */ f32   unk74;
-    /* 0x078 */ u8    pad078[0x100];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ u8    pad17C[0xC];
-    /* 0x188 */ u8    unk188;
-} ActCol;
-
 void func_8018D39C(s32 arg0);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
@@ -3395,7 +3382,7 @@ void func_801246AC(Plat *o) {
         pos = &D_8029F978.unk34;
     }
     if (o->unk18 == 3) {
-        if (D_8029F978.unkD8->unk178 == o && func_8015C4C8() != 0) {
+        if (D_8029F978.unkD8->unk178[0] == o && func_8015C4C8() != 0) {
             func_80173CE8(500);
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
             if (D_801E7620 == 0 && (D_801E7530[0].unk54 & 1) == 0) {
@@ -3812,7 +3799,7 @@ void func_80125794(void) {
                     D_801E7530[0].unk55 = 1;
                     D_8029F978.unk28 &= ~0x19;
                     D_8029F978.unkD8->unk188 = 0;
-                    D_8029F978.unkD8->unk00 = 0;
+                    D_8029F978.unkD8->unk000[0] = 0;
                     if (D_8029F978.unk2C == &D_802902D8) {
                         func_80167604(9);
                     }
@@ -3886,7 +3873,7 @@ void func_80125794(void) {
                             D_801E7530[0].unk55 = 0;
                             D_801EAA44[D_801EAB24].unk13++;
                             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
-                            D_8029F978.unkD8->unk74 *= 2.0f;
+                            D_8029F978.unkD8->unk058[0].unk1C *= 2.0f;
                             D_801EFCF8 = 0;
                             D_8029F978.unk34.x = 0.0f;
                             D_8029F978.unk34.y = -5000.0f;

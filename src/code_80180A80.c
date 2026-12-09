@@ -4,12 +4,6 @@
 #include "variables.h"
 
 
-typedef struct ActCol {
-    /* 0x000 */ u8 pad000[0x178];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ Plat *unk17C;
-} CamTarget;
-
 typedef struct Rec {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ s32 unk04;
@@ -198,7 +192,7 @@ void func_80180B78(void) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->unkD8->unk178 = cam->unkD8->unk17C = D_801EFCB4;
+                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
             }
         }
         cam = &D_802902D8;
@@ -217,7 +211,7 @@ void func_80180B78(void) {
         cam->unk58 = D_801ED3C4;
         cam->unk58.y -= D_801ED680;
         if (!(D_801EFCB4->unk14 & 4)) {
-            cam->unkD8->unk178 = cam->unkD8->unk17C = D_801EFCB4;
+            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right

@@ -142,13 +142,6 @@ typedef struct CondCyl {
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
-/* Actor.unkD8: the four platforms an actor stands on or touches, as
- * src/code_80165340.c has them. */
-struct ActCol {
-    /* 0x000 */ u8    pad000[0x178];
-    /* 0x178 */ Plat *unk178[4];
-};
-
 /* The pickup and garib registries of src/code_8018B310.c (its ListB and
  * ListC), as far as func_8018FF50 walks them and func_8018E9AC sets up the
  * pickup func_8018DD54 hands back. */

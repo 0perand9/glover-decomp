@@ -119,13 +119,6 @@
  * src/code_80182090.c have the stop whole; +4 is the y of its position).
  * This file had used `Node`, its view of the "Plat_Push" block, for both. */
 
-typedef struct ActCol {
-    /* 0x000 */ s32  unk000;
-    /* 0x004 */ u8   unk004[0x54];
-    /* 0x058 */ Hit  unk058[8];
-    /* 0x178 */ Plat *unk178;
-} Ctl;
-
 extern Vec3f   D_801F7D40;
 extern Vec3f   D_801F7D4C;
 extern Vec3f   D_801F7D58;
@@ -170,7 +163,7 @@ void func_8011AB30(void) {
     Plat *o;
     Bullet *p;
     Pcl *q;
-    Ctl *m;
+    ActCol *m;
     PlatSpin *v;
     s32 i;
     s32 n;
@@ -567,7 +560,7 @@ void func_8011BDE0(void) {
         D_8028FBD8.unk540[2] = D_8028FBD8.unk540[2] + 1;
     }
     D_8028F9C8.unk1B4 = 0;
-    if (D_802902D8.unkD8->unk000 != 0 && D_802902D8.unk58.y < 0.0f) {
+    if (D_802902D8.unkD8->unk000[0] != 0 && D_802902D8.unk58.y < 0.0f) {
         D_802902D8.unk58.x = D_802902D8.unk58.x * 0.6;
         D_802902D8.unk58.z = D_802902D8.unk58.z * 0.6;
     }
@@ -614,7 +607,7 @@ void func_8011BDE0(void) {
         }
         func_80155AE4("atbonus");
     }
-    q = D_802902D8.unkD8->unk178;
+    q = D_802902D8.unkD8->unk178[0];
     if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;

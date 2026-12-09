@@ -111,11 +111,6 @@ typedef struct Pal {
 
 /* Actor.unkD8 as far as this file reaches into it: the contact records at
  * +0x58, src/code_80165340.c's layout. */
-struct ActCol {
-    /* 0x000 */ u8  pad000[0x58];
-    /* 0x058 */ Hit unk058[8];
-};
-
 extern Pal *D_8029F440[];       /* the ball's textures, by ball kind; `Grid *` in src/code_801AE510.c */
 extern Pal *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */

@@ -198,12 +198,8 @@ typedef struct MtxF {
  * The four below are merged from every file's own definition: a member is
  * named when some file's matched code reaches it, the files are listed
  * after it, and the size is the allocator's. No two files disagreed about a
- * member of these four except where noted. ActSkel is completed further
- * down (with the model tree it points to). ActCol is still declared by tag
- * only: every file that looks inside one defines the members it needs
- * itself, under that tag, so the files agree on WHICH object hangs at which
- * offset and not yet on its layout
- * (notes/reconcile/inventory_classes.md has the definitions side by side). */
+ * member of these four except where noted. ActSkel and ActCol are completed
+ * further down (with the model tree and the spheres they point to). */
 struct ActSkel;
 struct ActCol;
 
@@ -2639,6 +2635,38 @@ typedef struct ActSkel {
     /* 0x10 */ u8       pad10[8];
     /* 0x18 */ ActAnim *unk18;       /* the model's own animation record */
 } ActSkel; /* 0x1C shown */
+
+/* An actor's collision state (Actor.unkD8), 0x18C bytes: func_8013FCDC(0x18C,
+ * 1, ...) in code_801425D0.c. The planes it touches, a point per plane, a
+ * counter per plane, its eight collision spheres (Hit), the platforms it is
+ * on or against, and four bytes, the last a count. 25 files completed the
+ * tag under seven names (Col, Ctl, CamTarget, UnkD8, Spawn, ActCol, bare);
+ * every member any of them reaches is here at its offset. Several had the
+ * first sphere's or the second's members flattened (+0x70, +0x74, +0x7A,
+ * +0x7C, +0x94, +0x9E: unk058[0].unk18/.unk1C/.flags,
+ * unk058[1].unk00/.unk18/.flags).
+ * Allocated per actor as "ActCol%d" (code_8019A990.c's note). +0x178 are the
+ * objects the actor stands on or touches: func_80179F5C clears whichever of
+ * them names a dying platform. func_801A8528 indexes the spheres 1-based
+ * (0x34 + i * 0x24 off the record); func_801A9054 indexes them with a
+ * variable (0x801A9354).
+ * Word-aligned, and that is the ROM's: func_8019993C and func_801990D4
+ * (code_80197360.c) test unk188 == 1 && unk189 == 0 as one masked word
+ * compare (lw 0x188 / and 0xFFFF0000 / == 0x01000000), which fold makes only
+ * in a mode the struct's alignment allows. */
+typedef struct ActCol {
+    /* 0x000 */ struct ObjPlane *unk000[4];
+    /* 0x010 */ Vec3f  unk010[4];
+    /* 0x040 */ u8     unk040[4];
+    /* 0x044 */ s32    unk044[4];
+    /* 0x054 */ u8     unk054[4];
+    /* 0x058 */ Hit    unk058[8];
+    /* 0x178 */ Plat  *unk178[4];
+    /* 0x188 */ u8     unk188;
+    /* 0x189 */ u8     unk189;
+    /* 0x18A */ u8     unk18A;
+    /* 0x18B */ u8     unk18B;
+} ActCol; /* 0x18C */
 
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {

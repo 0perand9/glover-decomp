@@ -12,17 +12,6 @@ typedef struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 } Plane;
 
-typedef struct ActCol {                        /* Actor.unkD8 */
-    /* 0x000 */ Plane *unk000[4];
-    /* 0x010 */ u8  pad010[0x34];
-    /* 0x044 */ s32 unk044;         /* lw 0x44($v1) at 0x801633CC (func_80162FF8) */
-    /* 0x048 */ u8  pad048[0x28];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8  pad078[0x113];
-    /* 0x18B */ u8  unk18B;
-} Col;
-
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
@@ -129,8 +118,8 @@ void func_80162BE0(void) {
  * stays behind the three stores through unkD0 that precede the test, where a
  * global of its own (`extern s8 D_801E7531`) rises above them (86/101). */
 void func_80162D18(void) {
-    D_8028F8E0.unkD8->unk070 = 40.0f;
-    D_8028F8E0.unkD8->unk074 = 40.0f;
+    D_8028F8E0.unkD8->unk058[0].unk18 = 40.0f;
+    D_8028F8E0.unkD8->unk058[0].unk1C = 40.0f;
     D_801EEB70 = -30;
     D_801EEB74 = 100;
     D_8028F8E0.unk28 = 0x10;
@@ -327,7 +316,7 @@ void func_80162FF8(void) {
     if (D_8028F9C8.unk130 == 0 && D_8028F9C8.unk12C == 0 && D_8028F9C8.unk1A8 == 0) {
         if (D_8028F9C8.unk168 != 0 && D_80290188[8] == 0) {
             if (who->unkD8->unk000[0] != NULL && who->unkCC->unk04 != NULL) {
-                if (who->unkD8->unk044 >= 2) {
+                if (who->unkD8->unk044[0] >= 2) {
                     p = who->unkCC->unk04;
                     sp40.x = sp40.z = 0.0f;
                     sp40.y = 1.0f;
@@ -345,7 +334,7 @@ void func_80162FF8(void) {
                         D_801EEBC4 = MAX(D_801EEBC4, -6.0f);
                     }
                 }
-            } else if (who->unkD8->unk044 >= 2) {
+            } else if (who->unkD8->unk044[0] >= 2) {
                 D_801EEBC4 = 0.0f;
             }
         } else {
@@ -549,8 +538,8 @@ s32 func_80164428(void) {
     near = 0;
     D_8028F9C8.unk198 += (D_8028F9C8.unk19C - D_8028F9C8.unk198) / 8.0f;
     sp20.x = sp20.y = sp20.z = 0.0f;
-    r = D_8028F8E0.unkD8->unk070 / 2.0f;
-    m = D_8028F8E0.unkD8->unk070 - r;
+    r = D_8028F8E0.unkD8->unk058[0].unk18 / 2.0f;
+    m = D_8028F8E0.unkD8->unk058[0].unk18 - r;
     for (i = 0; i < 4; i++) {
         p = D_8028F8E0.unkD8->unk000[i];
         if (p == NULL) {

@@ -190,23 +190,6 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
  * (Hit, include/structs.h), the resting flag, the per-frame bits it sets and
  * the sphere count.  func_80155B90 and func_8015C1D4 below still use this
  * file's older view of the same record (UnkD8). */
-struct ActCol {
-    /* 0x000 */ struct ObjPlane *unk000[4];
-    /* 0x010 */ Vec3f unk010[4];
-    /* 0x040 */ u8  unk040[4];
-    /* 0x044 */ s32 unk044[4];
-    /* 0x054 */ u8  unk054[4];
-    /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ Plat *unk17C;
-    /* 0x180 */ Plat *unk180;
-    /* 0x184 */ Plat *unk184;
-    /* 0x188 */ u8  unk188;
-    /* 0x189 */ u8  unk189;
-    /* 0x18A */ u8  unk18A;
-    /* 0x18B */ u8  unk18B;
-};
-
 void func_801AA8D4(Actor *b);
 void func_801AEC14(void);
 void func_801B0DDC(void);
@@ -1515,7 +1498,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         }
                     }
                     if (p->unk04 > 0.3 || (a->unk28 & 0x8000)) {
-                        a->unkD8->unk178 = plat;
+                        a->unkD8->unk178[0] = plat;
                     }
                 }
             }
@@ -1573,9 +1556,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
         }
         if ((a->unk28 & 0x400) && (plat->act.unk28 & 0x400)) {
-            a->unkD8->unk178 = plat;
+            a->unkD8->unk178[0] = plat;
         }
-        a->unkD8->unk180 = plat;
+        a->unkD8->unk178[2] = plat;
         if (plat->unk14 & 8) {
             a->unkD4->unk0B = 1;
         }
@@ -1632,7 +1615,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             } else {
                 VSUB(&spF8, &a->unk58, &plat->act.unk58);
                 onTop = 0;
-                if (a->unkD8->unk178 == plat || a->unkD8->unk17C == plat) {
+                if (a->unkD8->unk178[0] == plat || a->unkD8->unk178[1] == plat) {
                     onTop = 1;
                     if (plat->act.unk58.y <= 0.0f) {
                         spF8.y = -D_801ED680;
@@ -1737,7 +1720,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         if ((&spE8.x)[axis] == 0.0f) {
             continue;
         }
-        if (a->unkD8->unk184 == plat) {
+        if (a->unkD8->unk178[3] == plat) {
             continue;
         }
         VSUB(&hit, &proj, &plat->act.unk34);
