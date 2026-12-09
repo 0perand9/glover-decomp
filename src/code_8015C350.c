@@ -72,7 +72,6 @@ extern void  func_8018D39C(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
 extern void  func_80155D54(Actor *arg0);
 extern void  func_80157708(Actor *arg0);
-extern void  func_8015C1D4(Actor *arg0);
 extern void  func_801B2B58(Actor *arg0, f32 arg1, f32 arg2);
 extern void  func_801B31A8(Actor *arg0);
 extern s32   func_80139CA0(u8 *name);
