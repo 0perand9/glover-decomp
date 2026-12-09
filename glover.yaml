@@ -3221,11 +3221,12 @@ segments:
       # src/code_80191120.c's enemy model-name table, ROM 0xF10A8..0xF1194,
       # vram 0x801F00A8..0x801F0194: 59 `u8 *` into the 53 strings at the head
       # of that object's rodata run (0x80109A74..0x80109D04), again in reverse
-      # table order directly behind the pair. Only the table is claimed; the
-      # word behind it (0x801F0194, &D_802996E8) is referenced by no symbol
-      # and stays in main_data_r18c.
-      - [0xF10A8, .data, code_80191120]
-      - [0xF1194, data, main_data_r18c]
+      # table order directly behind the pair. The object's .data is the
+      # whole run [0x801EFDD0, 0x801F01A4) around the table: the bolt colour,
+      # the 59 enemy-type records ahead of the names, and four words behind
+      # them (notes/DATA_HIGH_EXTENTS.md); ROM 0xF0DD0..0xF11A4.
+      - [0xF0DD0, .data, code_80191120]
+      - [0xF11A4, data, main_data_r18c]
       # src/code_8019A990.c's .data, ROM 0xF11B0..0xF1228, vram
       # 0x801F01B0..0x801F0228 (notes/DATA_HIGH_EXTENTS.md). Its last
       # variable, the s16[3] at 0x801F0228, ends off a word boundary in front

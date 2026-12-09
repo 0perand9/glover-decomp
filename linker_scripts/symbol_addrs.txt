@@ -1674,3 +1674,12 @@ func_8010C9FC = 0x8010C9FC; // type:func size:0x48
 // src/code_801A6820.c DEFINES its .data: an s16 at 2 mod 4 that splat would
 // otherwise pin over the definition.
 D_801F0232 = 0x801F0232; // defined:True
+
+// src/code_80191120.c DEFINES its .data [0x801EFDD0, 0x801F01A4): the byte
+// colour at 0x801EFDD4..9 (two names at odd addresses) and the size of the
+// enemy-type records, which makes the names inside them offsets.
+D_801EFDD5 = 0x801EFDD5; // defined:True
+D_801EFDD6 = 0x801EFDD6; // defined:True
+D_801EFDD7 = 0x801EFDD7; // defined:True
+D_801EFDD9 = 0x801EFDD9; // defined:True
+D_801EFDE4 = 0x801EFDE4; // size:0x2C4

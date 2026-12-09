@@ -414,3 +414,39 @@ code_801A8E30's blocks, which wait for feat/shared-types; done with them.
 
 3007 symbols moved; all 6 references followed; no name of the object is a
 number; one unaligned raw hit, not a pointer.
+
+## code_80191120 (the enemies' common code): the rest of its `.data`
+
+### `.data`: `[0x801EFDD0, 0x801F01A4)` (was only the name table)
+
+| address | size | type | references |
+|---|---|---|---|
+| *0x801EFDC4* | 0xC | | "flags@@YA?AU", fill behind code_8018E380's `D_801EFDC0` |
+| 0x801EFDD0 | 4 | `GaribGp *` = NULL | 80191120 (x8), 80182090 (as `s32`, a store of 0) |
+| 0x801EFDD4..D9 | 6 x 1 | `u8` C8 C8 C8 08 01 3C | 80191120 only |
+| 0x801EFDDC, 0x801EFDE0 | 4 + 4 | `f32` 4.0, 0.7 | 80191120 only |
+| 0x801EFDE4 | 0x2C4 | `NmeType[59]` | 80191120, 80182090, 8018E660, 8019A990 (offsets of the base); as names of members: `D_801EFDE8` (8018E660, 801AE510, 801BB710), `D_801EFE48` (801A8E30), `D_801F00A0` (80165340, 80191120) |
+| 0x801F00A8 | 0xEC | `u8 *[59]` (already defined) | |
+| 0x801F0194 | 4 | `Unk300 *` = `D_802996E8` | **none** (a raw pointer word) |
+| 0x801F0198 | 4 | `s32` = 0 (variables.h) | eleven objects |
+| 0x801F019C | 4 | **unknown**, `u8[4]` 0A 00 00 00 | none |
+| 0x801F01A0 | 4 | `f32` 2.0 | 80191120 only |
+| *0x801F01A4* | 0xC | | "XZ.?uflow@?$", fill in front of code_8019A990's block |
+
+Owner: the block is between code_8018E380's word (0x801EFDC0) and
+code_8019A990's block (0x801F01B0), both ends on 16-byte boundaries after
+fill; every address in it is referenced by this object or holds its tables.
+code_8018E660, whose text lies between code_8018E380 and this object, has no
+address in it that it alone references, so nothing places a block of its own
+here. 59 enemy-type records x 12 = 0x2C4 ends exactly at the name table, and
+59 is the name table's count; each record is (flags, scale, a word handed to
+func_8018E260).
+
+**The IDO audio objects' range.** notes/FUNCTION_REGIONS.md gives those
+objects `.data` 0x801F0000..0x801F008C. That range is records 26..37 of this
+table: no relocation of the three IDO objects (or of anything else) targets
+an address in it (xref.py on the merged build: the only references into
+[0x801EFDD0, 0x801F01A4) are the ones above), the IDO objects' assembly names
+no symbol below 0x801F3E00, and the 12-byte (flags, scale, word) pattern
+runs through it unbroken from 0x801EFDE4 to 0x801F00A8. So it is taken as
+this object's; flagged for the driver.
