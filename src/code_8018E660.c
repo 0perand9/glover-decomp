@@ -228,13 +228,6 @@ struct StatsTrig;
 
 
 
-struct PlatCat {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-};
-
 typedef struct Node {
     /* 0x00 */ u8  pad00[0x24];
     /* 0x24 */ s32 unk24;

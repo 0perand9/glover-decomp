@@ -36,24 +36,6 @@ typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad
  * fields it touches are named; the rest is the 0x580 bytes the allocation
  * asks for. */
 
-/* Per-behaviour records func_80186420 allocates and hangs off a Plat
- * (the strings are the func_8013FCDC allocation tags it passes: "Plat_Cat",
- * "Plat_Fan"/"Plat_Magnet", "Plat_Rest", "Plat_Crumb", "Plat_Push",
- * "Plat_Conf"; sizes match the 0x24/0x20/0x20/0x34/8/0x18 it asks for).
- * They are defined here, ahead of Plat, because Plat's 0x3C..0x54 members
- * point at them -- typedef names must be complete-or-declared before use.
- * Only the members func_80186420 touches are named. */
-typedef struct PlatCat {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8  pad16[6];
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ u16 unk20;
-    /* 0x22 */ u8  pad22[2];
-} Cat;
-
 /* Tele points back at a Plat, so it is defined after Plat; Plat only needs
  * the incomplete tag for its 0x4C pointer. */
 struct PlatTele;

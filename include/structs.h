@@ -977,6 +977,26 @@ typedef struct PlatConf {
     /* 0x00 */ f32 unk00[6];
 } PlatConf; /* 0x18 */
 
+/* What hangs off Plat+0x50, "Plat_Cat" (0x24 bytes): a catapult's arm.
+ * Read off func_801735E8 (code_80165340.c), the only function that looks
+ * inside one: where the thing thrown is drawn to (relative to the platform),
+ * the push and the upward speed it leaves with, an armed flag, two
+ * countdowns and the arm's swing. Four views (ObjCat, the loader's Cat, two
+ * bare completions); code_80165340.c's is the text. +0x20 is a word: as an
+ * s16, func_801735E8 changes; the loader memcpy's two bytes to its address,
+ * which compiles the same either way. */
+typedef struct PlatCat {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ f32   unk0C;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ s16   unk14;
+    /* 0x16 */ s16   unk16;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ s16   unk1A;
+    /* 0x1C */ f32   unk1C;
+    /* 0x20 */ s32   unk20;
+} PlatCat; /* 0x24 */
+
 /* Which of a spinning platform's three axes turn: a byte each, and the
  * word they make, which code_80182090.c copies whole from a parent's
  * (lw/sw). The name is code_80182090.c's. */

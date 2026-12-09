@@ -76,11 +76,6 @@ typedef struct ObjPlane {
 } Floor;
 
 /* A catapult platform's own block (code_80165340.c has the rest). */
-struct PlatCat {
-    /* 0x00 */ u8  pad00[0x1A];
-    /* 0x1A */ s16 unk1A;
-};
-
 typedef struct ActCol {
     /* 0x000 */ Floor *unk000[4];
     /* 0x010 */ Vec3f unk010[4];

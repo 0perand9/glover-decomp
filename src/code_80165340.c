@@ -155,24 +155,7 @@ f32 D_801EF478 = 10.0f;
  * that actor's unk58 and unk34.  The two views this file used to have (`Sub`,
  * with the float at +0x70, for ActCol.unk178, and an `Obj` of the list) were
  * one record: func_801748D0 hands &D_802904D4 and an ActCol.unk178 entry to
- * the same search function.  The blocks below are the ones that hang off a
- * platform, as far as this file reads them, under the header's tags. */
-/* Plat.unk50: a catapult's arm.  Read off func_801735E8, the only function
- * that looks inside one: where the thing thrown is drawn to (relative to the
- * platform), the push and the upward speed it leaves with, an armed flag,
- * two countdowns and the arm's swing. */
-typedef struct PlatCat {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ s32   unk20;
-} ObjCat;
-
+ * the same search function. */
 /* Plat.unk54 ("Plat_Rest"): this file reads and writes only the s16 at +2
  * (it used ActAnim for the pointee, whose s16 at +2 gave the same code).
  * src/code_80179810.c and src/code_80182090.c have more of the block. */
